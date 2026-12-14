@@ -24,7 +24,7 @@ var launch := HBoxContainer.new()
 func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	launch.position = Vector2(165,116)
+	launch.position = Vector2(165,130)
 	add_child(launch)
 	action(launch,"Tìm người","search")
 	action(launch,"Xếp hạng","rank")

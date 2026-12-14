@@ -32,6 +32,14 @@ func _ready():
 	add_child(people)
 	add_child(team)
 	add_child(chat)
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("24221d")
+	surface.border_color = Color("aa8850")
+	surface.set_border_width_all(2)
+	surface.set_corner_radius_all(7)
+	for panel in [agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+		panel.add_theme_stylebox_override("panel",surface)
+		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
 	add_child(bag)
 	add_child(dialogue)
@@ -52,6 +60,13 @@ func _ready():
 	hint.add_theme_constant_override("outline_size",6)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func update_launchers():
+	var available:bool = not (agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	team.launcher.visible = available
+	agenda.open.visible = available
+	people.launch.visible = available
+	chat.preview.visible = available
 
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
