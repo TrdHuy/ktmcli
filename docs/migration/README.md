@@ -85,3 +85,9 @@ Kiểm tra 180 ca với dữ liệu gốc và 40 ca với vật cản đặt tro
 Bộ kiểm tra contracts hiện bao gồm 608 mẫu, 152 kiểu từ 121 file. Các số ở phần mô tả trước là mốc #7. Khi nhận lệnh 104, chỉ giải nén lớp ngoài và đọc theo kiểu role_data. Phải có mã nhân vật, tên, bản đồ, X và Y. Chỉ giữ bản ghi sau khi hoàn thành vào map. Xóa khi ngắt phiên.
 
 Kiểm tra thêm các cặp tọa độ của 15 kiểu gói, từ điển chứa danh sách, số không dấu, tên người tạo vật phẩm, chuỗi chẩn đoán, danh vọng, cấp và thời gian hồi chiêu. C# tham chiếu dùng kiểu vector hai trường float và mốc giờ server cố định cho phép kiểm tra hồi chiêu. Bản ghi nhân vật chưa được gắn vào màn hình túi đồ, giao dịch hoặc kỹ năng.
+
+## M2 và M7 · Gói có hàm đọc, ghi riêng
+
+Bộ direct chạy 675 mẫu từ ba lớp cộng điểm, dùng vật phẩm và thay đổi vật phẩm. C# ghi byte rồi đọc lại từ đoạn có phần đệm. Godot kiểm tra vị trí kết thúc, từng giá trị và toàn bộ byte khi ghi lại. Với trường ngoài định nghĩa hoặc sai kiểu, ba hàm đọc gốc báo lỗi, Godot trả null. Các kiểu hợp đồng thông thường vẫn bỏ qua trường lạ.
+
+50 mẫu còn lại đối chiếu long, double, chuỗi UTF-8 và thẻ từ điển với ProtoUtil. Chưa đối chiếu toàn bộ tùy chọn về giá trị mặc định và các kiểu đầu vào không hợp lệ của ProtoUtil. Chưa tích hợp thao tác dùng đồ hoặc cộng điểm ở giao diện.
