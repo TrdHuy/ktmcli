@@ -1,0 +1,171 @@
+"""Exercise a different map using synthetic login replies on a disposable Android emulator."""
+
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from contextlib import ExitStack
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from socketserver import StreamRequestHandler, ThreadingTCPServer
+
+DEVICE = os.environ["ANDROID_SERIAL"]
+assert DEVICE.startswith("emulator-")
+PKG = "org.wayfarerlab.audit"
+HOST = "127.0.0.1"
+
+
+def adb(*args):
+    return subprocess.check_output(["adb", "-s", DEVICE, *args], timeout=25)
+
+
+def number(value):
+    data = bytearray()
+    while value >= 128:
+        data.append(128 | (value & 127))
+        value >>= 7
+    data.append(value)
+    return bytes(data)
+
+
+def record(fields):
+    data = b""
+    for tag, value in fields.items():
+        if isinstance(value, int):
+            data += number(tag * 8) + number(value)
+        else:
+            raw = value.encode()
+            data += number(tag * 8 + 2) + number(len(raw)) + raw
+    return data
+
+
+class Account(BaseHTTPRequestHandler):
+    def do_POST(self):
+        answer = {
+            "/LoginSDK.aspx": {3: "sample"},
+            "/VerifyAccount.aspx": {1: "7", 2: "test", 3: 1, 5: "fixture"},
+        }
+        self.rfile.read(int(self.headers["Content-Length"]))
+        data = record(answer[self.path])
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def log_message(self, *args):
+        pass
+
+
+class Game(StreamRequestHandler):
+    def handle(self):
+        self.connection.settimeout(60)
+        replies = {
+            20: b"7:0:fixture:0",
+            100: b"1",
+            101: b"1:9$0$1$Sample$12$0$",
+            104: record(
+                {
+                    1: 9,
+                    2: "Sample",
+                    5: 12,
+                    12: 1,
+                    13: 5700,
+                    14: 3260,
+                    16: 45,
+                    17: 100,
+                    18: 60,
+                    19: 90,
+                    20: 20,
+                    21: 80,
+                }
+            ),
+            105: b"9:0",
+            106: b"9",
+        }
+        while header := self.rfile.read(4):
+            (size,) = struct.unpack("<I", bytes(v ^ 0x8C for v in header))
+            assert 7 <= size <= 4096
+            packet = self.rfile.read(size)
+            (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            payload = replies[cmd]
+            if cmd == 104:
+                time.sleep(0.8)
+            self.wfile.write(struct.pack("<IH", len(payload) + 2, cmd) + payload)
+
+
+def run():
+    with ExitStack() as stack:
+        root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+        settings = {"login_marker": "sample", "verify_marker": "sample"}
+        for key, server in [
+            ("sdk_port", ThreadingHTTPServer((HOST, 0), Account)),
+            ("game_port", ThreadingTCPServer((HOST, 0), Game)),
+        ]:
+            stack.enter_context(server)
+            server.daemon_threads = True
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            stack.callback(server.shutdown)
+            port = server.server_address[1]
+            settings[key] = port
+            adb("reverse", f"tcp:{port}", f"tcp:{port}")
+            stack.callback(adb, "reverse", "--remove", f"tcp:{port}")
+        config = root / "config.json"
+        config.write_text(json.dumps(settings))
+        assert Path("out/http/mode").read_text().strip() == "v2"
+        server = subprocess.Popen(
+            [sys.executable, "scripts/serve.py"],
+            env={**os.environ, "SESSION_CONFIG": str(config)},
+        )
+        stack.callback(server.wait)
+        stack.callback(server.terminate)
+        time.sleep(0.4)
+        assert server.poll() is None
+        adb("reverse", "tcp:41980", "tcp:41980")
+        adb("shell", "am", "force-stop", PKG)
+        adb("shell", "am", "start", "-n", PKG + "/com.godot.game.GodotAppLauncher")
+        time.sleep(1)
+        pid = adb("shell", "pidof", PKG).decode().strip()
+
+        def wait(token):
+            for _ in range(160):
+                log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+                assert "SCRIPT ERROR" not in log, log
+                if token in log:
+                    return
+                time.sleep(0.25)
+            raise RuntimeError(log)
+
+        def capture(name):
+            Path(f"out/region-{name}.png").write_bytes(
+                adb("exec-out", "screencap", "-p")
+            )
+
+        wait("VILLAGE_READY")
+        time.sleep(0.6)
+        capture("guest")
+        adb("shell", "input", "tap", "1080", "1000")
+        wait("SESSION cmd=101")
+        time.sleep(0.5)
+        adb("shell", "input", "tap", "1080", "1000")
+        time.sleep(0.25)
+        capture("loading")
+        if "--baseline" in sys.argv:
+            wait("SESSION cmd=104")
+            time.sleep(1)
+            assert b"ENTER_OK" not in adb("logcat", "-d", "--pid=" + pid, "-s", "godot")
+            capture("before")
+            print("REPRO baseline stops after command 104 for map 1")
+            return
+        wait("ENTER_OK map=1 spawn=(5700.0, 3260.0)")
+        time.sleep(1)
+        capture("ready")
+        assert pid == adb("shell", "pidof", PKG).decode().strip()
+        print("PASS Android synthetic role enters map 1")
+
+
+if __name__ == "__main__":
+    run()

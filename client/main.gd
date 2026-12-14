@@ -64,6 +64,8 @@ func _process(delta):
 		flow.observe(session)
 		if session.phase=="creation":
 			session.options = game.village_options(session.villages)
+		if session.phase in ["playing","lost"]:
+			game.change_region(infra.take_region())
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)

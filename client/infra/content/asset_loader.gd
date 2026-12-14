@@ -138,3 +138,15 @@ static func visuals(bytes:PackedByteArray) -> Dictionary:
 	if not records.monsters.get("Monsters") is Dictionary or not records.actions.get("ResDatas") is Dictionary:
 		return {}
 	return records
+
+func switch_images(path:String,count:int) -> bool:
+	var candidate := ZIPReader.new()
+	if count<=0 or candidate.open(path)!=OK:
+		return false
+	for i in range(1,count+1):
+		if not candidate.file_exists("t%d.webp"%i):
+			candidate.close()
+			return false
+	terrain = candidate
+	visible.clear()
+	return true

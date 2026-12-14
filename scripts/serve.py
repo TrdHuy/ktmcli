@@ -1,6 +1,9 @@
 """Local QA only. Control the response using a file outside the served paths."""
 
-import sys, os, json
+import json
+import os
+import re
+import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
@@ -18,6 +21,18 @@ class LocalOrigin(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if re.fullmatch(r"/regions/(?:[0-9]{1,6}\.json|[a-f0-9]{64}\.zip)", self.path):
+            target = root.parent / self.path[1:]
+            if not target.is_file():
+                self.send_error(404)
+                return
+            body = target.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            print("region", self.path, len(body), flush=True)
+            return
         if self.path == "/session.json":
             filename = os.getenv("SESSION_CONFIG")
             if not filename:

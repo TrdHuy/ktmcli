@@ -216,7 +216,7 @@ func enter() -> bool:
 	role_name = role[2]
 	map_id = role[12]
 	spawn = Vector2(role[13],role[14])
-	if map_id!=6:
+	if map_id<=0:
 		return false
 	var ticks := int(Time.get_unix_time_from_system()*10000000)+621355968000000000
 	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
