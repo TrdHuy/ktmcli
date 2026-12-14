@@ -9,6 +9,7 @@ var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
+var settings = preload("res://ui/settings.gd").new()
 var agenda = preload("res://ui/agenda.gd").new()
 var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
@@ -40,12 +41,13 @@ func _ready():
 	add_child(people)
 	add_child(team)
 	add_child(chat)
+	add_child(settings)
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("24221d")
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -70,7 +72,8 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	settings.launch.visible = available
 	team.launcher.visible = available
 	agenda.open.visible = available
 	people.launch.visible = available
@@ -80,6 +83,7 @@ func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
 	access.layout(view)
 	board.layout(view)
+	settings.layout(view)
 	agenda.layout(view)
 	people.layout(view)
 	team.layout(view)
@@ -103,7 +107,7 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -112,6 +116,7 @@ func drain() -> Array:
 	chat.events = []
 	team.events = []
 	people.events = []
+	settings.events = []
 	agenda.events = []
 	access.events = []
 	local_map.events = []
@@ -126,6 +131,9 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 
 func show_session(data:Dictionary):
+	settings.visible = data.phase=="playing"
+	if not settings.visible:
+		settings.panel.hide()
 	agenda.visible = data.phase=="playing"
 	if not agenda.visible:
 		agenda.panel.hide()

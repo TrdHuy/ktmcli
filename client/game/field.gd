@@ -93,11 +93,18 @@ func equip(data:Dictionary):
 	step(0.0)
 
 var supplies = preload("res://game/consumables.gd").new()
+const Display = preload("res://game/display.gd")
+var display := Display.load_values("",OS.get_name()=="Android")
+
+func display_text() -> String:
+	return Display.encode(display)
+
 var train_skills := []
 var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
 	train_skills = []
 	duel_skills = []
 	if data.phase=="playing" and spells and data.get("auto_config"):
@@ -336,11 +343,14 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var view := get_viewport_rect().size
 	var focus := (view/2+Vector2(0,44)).round()
 	var origin := focus-hero.round()*Vector2(1,-1)
-	var area := Rect2(Vector2.ZERO,view).grow(120)
+	var zoom := 300.0/clampf(display[2],150.0,450.0)
+	scale = Vector2.ONE*zoom
+	position = focus*(1-zoom)
+	var area := Rect2(focus-focus/zoom,view/zoom).grow(120)
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	state = {"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}

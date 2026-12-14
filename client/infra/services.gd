@@ -113,6 +113,8 @@ func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	return await content.unit_clip(resource,direction,motion)
 
 func audio(state:Dictionary,muted:bool):
+	if state.has("display"):
+		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)
 	if muted:
 		voice.advance("",0,"")
 	else:

@@ -128,7 +128,8 @@ func _draw():
 		label(progress.text,corner+Vector2(180,23),20,GOLD)
 		label("%d%%"%progress.percent,corner+Vector2(180,49),16)
 	for hit in state.get("hits",[]):
-		label(hit.text,hit.screen,hit.size,hit.color)
+		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
+		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)
 	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)
 
 func show_tasks(items:Array,corner:Vector2,limit:float):

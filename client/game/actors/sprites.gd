@@ -48,16 +48,21 @@ func _draw():
 	var action:String = state.action
 	var elapsed:float = state.elapsed
 	var title:String = state.title
-	var units := [[focus,null]]
+	var prefs:Array = state.get("display",[])
+	var units := []
+	if not prefs or prefs[5]==0:
+		units.append([focus,null])
 	if trial.actors==50:
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
 			units.append([pos,i])
 	if not trial.actors:
 		for entry in state.get("players",[]):
-			units.append([entry.pos,entry])
+			if not prefs or prefs[6]==0:
+				units.append([entry.pos,entry])
 		for entry in onscreen:
-			units.append([entry.pos,entry])
+			if not prefs or prefs[7]==0 or entry.portal:
+				units.append([entry.pos,entry])
 	for unit in ([] if trial.actors or crowd.live else town.folks):
 		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):
 			continue
@@ -72,7 +77,7 @@ func _draw():
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
 		elif u is Dictionary and u.has("player"):
-			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],u.title,Color("a8efff"),true)
+			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if prefs and prefs[3] else u.title,Color("a8efff"),true)
 		elif u is Dictionary:
 			var sample:Dictionary = crowd.frame(u,elapsed)
 			if sample.is_empty():
@@ -82,7 +87,8 @@ func _draw():
 			var where:Vector2 = entry[0]+Vector2(rect[4],rect[5])
 			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size))
 			var color := GOLD if u.portal else (Color("ff8f85") if u.hostile else Color("89ff95"))
-			label(u.title,Vector2(entry[0].x,where.y-8),18,color)
+			if not prefs or not prefs[3] or u.portal:
+				label(u.title,Vector2(entry[0].x,where.y-8),18,color)
 		elif u==null:
 			var clip:Dictionary = clips[action]
 			var frame:int = state.facing*int(clip.count)+floori(state.fraction*clip.count)%int(clip.count)
