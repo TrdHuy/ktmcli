@@ -40,3 +40,12 @@ Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyế
 3. Port từng phần nhỏ rồi chạy lại phép so sánh đó. Không tự thay quy tắc khi gặp dữ liệu bất thường.
 4. Chạy regression vùng bị ảnh hưởng và kiểm tra kiến trúc. Mỗi lần thay mã app, build APK local và dùng cùng bản cài cho các ca trên máy ảo. Thay hồ sơ hoặc test thuần túy thì dùng lại artifact tương thích.
 5. Mở PR theo stack, ghi kết quả, giới hạn, ảnh nếu đổi giao diện và liên kết Epic #3. Chỉ tăng số đã nghiệm thu sau review và merge.
+
+## M1 · Drawing
+
+Cài .NET SDK 8 và đặt `G`, `INPUT_ROOT` theo README. Dùng `python3 scripts/compare_points.py` sau khi import project. Lệnh biên dịch trực tiếp hai kiểu dữ liệu từ commit Unity trong thư mục tạm, không bật nhánh `NET_2_0`. Godot nhận 361 cặp tọa độ và giá trị chuẩn từ C# qua file JSONL. Test không yêu cầu chạy Unity Editor.
+
+- `Vector2i` và `Vector2` giữ tọa độ theo giá trị, so sánh, cộng độ dời và kiểm tra điểm gốc. Dùng `point_hash` khi cần giá trị XOR tương thích.
+- `nearest` làm tròn về số chẵn khi đúng nửa đơn vị. `truncate` cắt phần thập phân về 0. `ceiling` làm tròn lên.
+- C# báo OverflowException với chuyển đổi checked vượt miền Int32. GDScript trả null để nơi gọi nhận ra giá trị ngoài miền. Luồng đi bộ chỉ chuyển đổi sau khi đã kiểm tra biên bản đồ.
+- Việc chuyển tọa độ đi bộ theo thứ tự từ vị trí thế giới sang ô lưới. Các quy tắc vật cản động và di chuyển liên bản đồ còn thuộc M3 và M10.

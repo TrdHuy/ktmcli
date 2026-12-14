@@ -1,10 +1,16 @@
 extends Node2D
+const Coordinates = preload("res://game/world/coordinates.gd")
 var mask := PackedByteArray()
 var positions := {}
 var tiles := {}
 
 func walkable(p:Vector2) -> bool:
-	return p.x>=20 and p.y>=20 and p.x<14880 and p.y<6680 and mask[floori(p.x/20)*1024+floori(p.y/20)]!=0
+	if not (p.x>=20 and p.y>=20 and p.x<14880 and p.y<6680):
+		return false
+	# The movement path casts to a world point before dividing by grid size.
+	var world:Vector2i = Coordinates.truncate(p)
+	var cell:Vector2i = Coordinates.truncate(Vector2(world)/20.0)
+	return mask[cell.x*1024+cell.y]!=0
 
 func plan(origin:Vector2,area:Rect2) -> Array:
 	positions.clear()

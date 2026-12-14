@@ -4,9 +4,22 @@ const Channel = preload("res://infra/network/channel.gd")
 const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
+	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--points":
+		call_deferred("compare_points",args[1])
+		return
 	call_deferred("exercise")
 
 func exercise():
+	var map_probe = preload("res://game/world/terrain.gd").new()
+	map_probe.mask.resize(1024*1024)
+	map_probe.mask[1*1024+2] = 1
+	assert(map_probe.walkable(Vector2(39.99,40)))
+	assert(not map_probe.walkable(Vector2(40,40)))
+	assert(not map_probe.walkable(Vector2(40,39.99)))
+	assert(not map_probe.walkable(Vector2(-0.5,40)))
+	map_probe.free()
+	print("PASS movement grid boundary and axis order")
 	const Sprites = preload("res://game/actors/sprites.gd")
 	var poses := [[[0,0,8,8,-1,-1]],null]
 	for bad in [[],["a",0,0,0,0],["a",0,0,1,2],["a",0,0,-1,1],["a",0,0,1,1],["a",0,0,0,"1"]]:
@@ -75,3 +88,38 @@ func exercise():
 		assert(scene.snapshot().armed==(gear==1))
 	print("PASS framing, flow, live HTTP assets, eight headings, multitouch, release, two sets")
 	quit()
+
+func compare_points(path:String):
+	const Coordinates = preload("res://game/world/coordinates.gd")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	var mismatches := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var value := Vector2(row.x,row.y)
+		var cell := Coordinates.unpack(int(row.word))
+		var moved := cell+Vector2i(17,-13)
+		var truncated = Coordinates.truncate(value)
+		var results := {
+			"cell":cell,"moved":moved,"equal":cell==moved,
+			"empty":cell==Vector2i.ZERO,"floatEmpty":value==Vector2.ZERO,
+			"same":Vector2(cell)==value,"different":Vector2(cell)!=value,
+			"hash":Coordinates.point_hash(cell),
+			"floatHash":Coordinates.point_hash(truncated) if truncated!=null else null,
+			"nearest":Coordinates.nearest(value),"upper":Coordinates.ceiling(value),"truncated":truncated
+		}
+		for key in results:
+			var expected = row[key]
+			if expected is Array:
+				expected = Vector2i(expected[0],expected[1])
+			if expected!=results[key]:
+				if mismatches<3:
+					print("DIFF ",key," ",value," expected=",expected," actual=",results[key])
+				mismatches += 1
+		cases += 1
+	if mismatches:
+		print("FAIL coordinates ",mismatches," differences in ",cases," cases")
+		quit(1)
+	else:
+		print("PASS coordinates ",cases)
+		quit()
