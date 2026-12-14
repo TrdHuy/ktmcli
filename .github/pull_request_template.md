@@ -21,7 +21,7 @@ Dựa trên <!-- nhánh gốc hoặc PR #… -->. Gồm <!-- số --> commit.
 ## Tự kiểm tra
 
 - [ ] Đã đối chiếu các luồng trong bảng với kết quả thực tế. <!-- Ghi cách kiểm tra, kết quả và liên kết ảnh hoặc log. -->
-- [ ] Đã ghi rõ phần chưa kiểm thử và rủi ro còn lại. <!-- Phân biệt dữ liệu mẫu công khai với bản QA riêng. Với từng bản build, dẫn nguồn, phiên bản tài nguyên và SHA-256. -->
+- [ ] Đã ghi rõ phần chưa kiểm thử và rủi ro còn lại. <!-- Ghi phiên bản mã nguồn, tài nguyên, SHA-256 của APK dùng chung và kết quả đối chiếu với Unity khi port logic. -->
 
 ### Kiến trúc
 
