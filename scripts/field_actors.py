@@ -77,6 +77,21 @@ def convert(oid):
     return oid, item
 
 
+def optional_stand(path):
+    folder, _, name = path.lower().rpartition("/")
+    if folder != "resources/monsteractionset/passerby129" or not name.endswith(".unity3d"):
+        return False
+    return name.removesuffix(".unity3d").removesuffix("_0") in {"normalstand1","fightstand"}
+
+
+def action_name(folder, action, available):
+    base = f"{folder}/{action}.unity3d"
+    if not action.endswith("_0") and optional_stand(base) and base not in available:
+        if f"{folder}/{action}_0.unity3d" in available:
+            return action + "_0"
+    return action
+
+
 def sources():
     definitions = ET.fromstring(read("Client", "Assets/config/monsteractionset.xml"))
     resources = {}
@@ -96,7 +111,8 @@ def sources():
         paths = []
         for i in range(8 if row.get("Use8Dir", "false").lower() == "true" else 1):
             suffix = f"_{i}" if row.get("Use8Dir", "false").lower() == "true" else ""
-            paths.append(available.get(folder + "/normalstand1" + suffix + ".unity3d"))
+            action = action_name(folder, "normalstand1" + suffix, available)
+            paths.append(available.get(f"{folder}/{action}.unity3d"))
         groups[key] = paths
     resources["portal"] = "passerby164"
     return resources, groups

@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--lifetime":
+		call_deferred("compare_lifetime",args[1])
+		return
 	if args.size()==2 and args[0]=="--algorithms":
 		call_deferred("compare_algorithms",args[1])
 		return
@@ -1869,4 +1872,23 @@ func compare_algorithms(path:String):
 		assert(route.map(vec)==row.route.map(vec),str(count))
 		count += 1
 	print("PASS algorithm helpers ",count)
+	quit()
+
+func compare_lifetime(path:String):
+	const Lifetime = preload("res://infra/content/lifetime.gd")
+	var input := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	var gate := Lifetime.new()
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		if count%12==0:
+			gate = Lifetime.new()
+		match int(row.action):
+			0: gate.begin()
+			1: gate.finish()
+			2,3,4: gate.request(int(row.action)-2)
+			_: assert(gate.take()==row.taken)
+		assert(gate.retired==row.Retired and (gate.pending!=0)==row.HasPendingRequests)
+		count += 1
+	print("PASS bundle requests ",count)
 	quit()
