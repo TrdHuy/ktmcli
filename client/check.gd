@@ -662,6 +662,7 @@ func compare_updates(path:String):
 	check_fight()
 	check_music()
 	check_profile()
+	check_production()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3605,6 +3606,52 @@ func check_profile():
 	assert(driver.peers[7][24]==2 and driver.character[24]==1001)
 	panel.free()
 	driver.free()
+
+func check_production():
+	var service = preload("res://infra/network/driver/session.gd").new()
+	service.active = true
+	service.character = {56:{1:{2:1,3:0}}}
+	var craft = preload("res://game/crafting.gd").new()
+	var menu = preload("res://ui/crafting.gd").new()
+	root.add_child(menu)
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	craft.data = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).trades
+	archive.close()
+	assert(craft.data.TotalRecipe.size()==1751)
+	craft.items = {"2184":{"Name":"A"},"2194":{"Name":"B"}}
+	var snapshot := {"energy":[0,4],"trades":service.character[56],"goods":[],"production":service.production}
+	craft.observe(snapshot)
+	menu.refresh(craft.choices(),0)
+	assert(menu.menus[1].item_count>1)
+	craft.choose(1,5,1)
+	var list:Dictionary = craft.choices()
+	assert(list.levels.size()==1 and list.recipes[1]=="B")
+	menu.refresh(list,3)
+	craft.select(1)
+	assert(not craft.ready)
+	craft.energy[1] = 5
+	craft.select(1)
+	craft.automatic = true
+	assert(craft.request().has("warning") and not craft.automatic)
+	craft.goods = [{2:2184,9:1},{2:2184,9:2}]
+	assert(craft.quantity(2184)==3 and craft.details().contains("3/1"))
+	assert(craft.request()=={"op":"craft","id":1})
+	service.ingest(server_frame(50058,"1"))
+	craft.begin()
+	craft.advance(0.5)
+	assert(craft.percent==50)
+	craft.advance(0.5)
+	assert(craft.percent==100 and craft.pending and not craft.request())
+	service.ingest(server_frame(50059,"1:2:100"))
+	assert(service.production==[50058,50059])
+	craft.observe(snapshot)
+	assert(craft.ready and not craft.pending and craft.rank()==2)
+	assert(craft.status().text.contains("100/"))
+	service.ingest(server_frame(50059,"-1"))
+	assert(service.production.size()==3 and craft.rank()==2)
+	menu.free()
+	service.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
