@@ -1,5 +1,5 @@
 """Local QA only. Control the response using a file outside the served paths."""
-import sys
+import sys, os, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
@@ -17,6 +17,19 @@ class LocalOrigin(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/session.json":
+            filename = os.getenv("SESSION_CONFIG")
+            if not filename:
+                self.send_error(404)
+                return
+            config = json.loads(Path(filename).read_text())
+            body = json.dumps({k:config[k] for k in ("sdk_port","game_port","login_marker","verify_marker")}).encode()
+            self.send_response(200)
+            self.send_header("Cache-Control","no-store")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         mode = (root/'mode').read_text().strip()
         version = mode if mode in ('v1','v2','v3') else 'v3'
         if self.path not in ('/catalog.json','/world.zip','/actors.zip','/outfit.zip'):
