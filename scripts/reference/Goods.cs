@@ -46,14 +46,20 @@ output.WriteLine(JsonSerializer.Serialize(new {
     worn = worn.ToDictionary(e=>(int)e.Key,e=>e.Value.Id),
     weapon = new [] {weapon.GoodsID,weapon.Forge_level,weapon.Series,weapon.GCount}
 }));
-foreach (var item in Loader.Items.Values)
+foreach (var item in Loader.Items.Values) {
+    var row = new GoodsData { GoodsID=item.ItemID, Forge_level=item.ItemID%17,
+        OtherParams = new() {{ItemPramenter.Pram_1,"7|12"},{ItemPramenter.Pram_2,"12|0"}} };
     output.WriteLine(JsonSerializer.Serialize(new {
         id = item.ItemID, usable = KTGlobal.IsItemCanUse(item.ItemID),
         coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
         refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
+        label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),
+        stars = item.IsEquip ? KTGlobal.StarCalculation(row) : null,
         limit = KTGlobal.CalculateEquipMaxEnhanceLevel(item)
     }));
 
+}
+static class KTDebug { public static void LogError(string text) {} }
 namespace UnityEngine { public class AssetBundle {} }
 namespace FSPlay.KiemVu.Loader {
     static class ResourceLoader {
@@ -62,6 +68,7 @@ namespace FSPlay.KiemVu.Loader {
 }
 
 class GoodsData {
+    public Dictionary<ItemPramenter,string> OtherParams;
     public int Id, GoodsID, Forge_level, Series, GCount, Using;
 }
 class RoleData {

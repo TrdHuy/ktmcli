@@ -534,6 +534,19 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	var rewards = preload("res://ui/rewards.gd").new()
+	for row in [[1,2],[2,1],[1,3],[3,0]]:
+		rewards.push({"id":row[0],"count":row[1]})
+	assert(rewards.take(0.25).is_empty())
+	assert(rewards.take(0.25).count==5)
+	rewards.push({"id":1,"count":7})
+	assert(rewards.take(0.5).id==2)
+	assert(rewards.take(0.5).count==7)
+	assert(rewards.take(0.5).is_empty())
+	rewards.push({"id":2,"count":2})
+	rewards.clear()
+	assert(rewards.take(0.5).is_empty())
+	rewards.free()
 	check_bag_frames()
 	check_population()
 	var driver = preload("res://infra/network/driver/session.gd").new()
@@ -1075,6 +1088,7 @@ func check_conversation():
 	print("PASS NPC options, item selection, parameters, replacement and close")
 
 func compare_gear(path:String):
+	var rating = preload("res://game/rating.gd").new()
 	var goods := {}
 	var inventory = preload("res://game/inventory.gd").new()
 	var gear = preload("res://game/equipment.gd")
@@ -1096,6 +1110,7 @@ func compare_gear(path:String):
 			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
 			inventory.set_recipes(upgrades.recipes)
+			rating.setup(upgrades)
 			world.close()
 		elif row.has("id"):
 			var item:Dictionary = goods[str(int(row.id))]
@@ -1105,6 +1120,12 @@ func compare_gear(path:String):
 			assert(inventory.enhanceable(item)==row.enhanceable)
 			assert(inventory.is_refined(item)==row.refined)
 			assert(inventory.limit(item)==row.limit)
+			var forge := int(row.id)%17
+			assert(rating.label(item,forge)==row.label,str(row.id))
+			assert(rating.label(item,forge,false)==row.basic,str(row.id))
+			if item.IsEquip:
+				var score:Dictionary = rating.calculate(item,forge,{0:"7|12",1:"12|0"})
+				assert(score==(row.stars if row.stars!=null else {}),str(row.id))
 		elif row.has("worn"):
 			inventory.load_role(null)
 			assert(inventory.first(3).is_empty() and inventory.count(100)==0)

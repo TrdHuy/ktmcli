@@ -16,7 +16,7 @@ static func add(role:Dictionary,event:Dictionary) -> Dictionary:
 		6:until,7:event[7],8:event[14],9:event[5],10:event[6],11:event[11],12:event[10],
 		13:event[15],14:event[12]}
 	role[27].append(entry)
-	return {"item":entry[2],"amount":entry[9] if event[8]>0 else 0}
+	return {"row":entry,"item":entry[2],"amount":entry[9] if event[8]>0 else 0}
 
 static func change(role:Dictionary,packet:PackedByteArray) -> Dictionary:
 	var parsed = Direct.read("item_delta",packet,0,packet.size())
@@ -47,5 +47,5 @@ static func change(role:Dictionary,packet:PackedByteArray) -> Dictionary:
 				notice = "Trang bị thành công!"
 			2:
 				notice = "Gỡ trang bị thành công!"
-		return {"item":entry[2],"amount":increase,"notice":notice}
+		return {"row":entry,"item":entry[2],"amount":increase,"notice":notice}
 	return {}

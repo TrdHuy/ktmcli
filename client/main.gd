@@ -86,8 +86,11 @@ func _process(delta):
 		game.session(session)
 	ui.layout(view)
 	if not session.bag_events.is_empty():
-		for text in game.refresh_bag(session.goods,session.bag_events):
+		var changes:Array = game.refresh_bag(session.goods,session.bag_events)
+		for text in changes[0]:
 			ui.notice(text)
+		for item in changes[1]:
+			ui.rewards.push(item)
 		if ui.bag.visible:
 			ui.open_bag(game.bag())
 	if not session.dialog.is_empty():
