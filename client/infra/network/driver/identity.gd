@@ -6,6 +6,9 @@ var catalog := {}
 func apply(command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,monsters:Dictionary):
 	if not role.has(1):
 		return
+	if command in [50070,50122,50133]:
+		update_ranks(command,body.get_string_from_utf8(),role,peers)
+		return
 	if command==50069:
 		var info = Proto.decode("repute_info",body)
 		if info and role.get(59) is Array:
@@ -46,3 +49,30 @@ func apply(command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,mon
 			player[58] = row[3]
 	elif monsters.has(row[1]):
 		monsters[row[1]][2 if command==50068 else 3] = row[2]
+
+func update_ranks(command:int,text:String,role:Dictionary,peers:Dictionary):
+	var fields := text.split(":")
+	var count:int = {50070:2,50122:6,50133:4}[command]
+	if fields.size()<count:
+		return
+	var values := []
+	for i in count:
+		var token := fields[i].strip_edges()
+		if not token.is_valid_int():
+			return
+		var number := token.to_int()
+		if (command!=50070 or i!=1) and (number< -2147483648 or number>2147483647):
+			return
+		values.append(number)
+	if command==50133:
+		role[47] = values[0]
+		role[46] = values[1]
+		return
+	var actor:Dictionary = role if values[0]==role[1] else peers.get(values[0],{})
+	if not actor:
+		return
+	if command==50070:
+		actor[60] = values[1]
+	else:
+		for i in 5:
+			actor[[6,38,8,39,62][i]] = values[i+1]

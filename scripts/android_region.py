@@ -105,6 +105,7 @@ class Game(StreamRequestHandler):
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
             replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            replies[104]+=record({59:record({1:101,2:1,3:45})})
             for slot,code in [(0,3419),(1,3172),(10,3459)]:
                 replies[104]+=record({27:record({1:50+slot,2:code,3:slot,9:1})})
         visits = 0
@@ -1231,6 +1232,9 @@ def run():
         friends_tap(1230,822,None)
         assert game.title_set.wait(5)
         capture("active-title")
+        friends_tap(1310,243,None)
+        friends_tap(594,739,None)
+        capture("standing")
         friends_tap(1310,243,None)
         friends_tap(1310,243,None)
         capture("before-crafting")

@@ -320,6 +320,8 @@ func _process(delta):
 		if ui.profile.panel.visible:
 			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
 			ui.profile.titles.update_list(session.honors,session.chosen,game.tables.titles)
+			if ui.profile.standing.visible:
+				ui.profile.standing.refresh(game.tables.get("reputation",[]),session.standing,session.prestige,session.honor,session.wealth)
 	game.speed = session.speed
 	if session.phase in ["playing","loading_region"]:
 		var action:Dictionary = game.progress(session.rejection)

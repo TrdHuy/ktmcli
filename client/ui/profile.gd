@@ -1,6 +1,7 @@
 extends Control
 
 var titles = preload("res://ui/titles.gd").new()
+var standing = preload("res://ui/standing.gd").new()
 var events := []
 var panel := Panel.new()
 var launch := Button.new()
@@ -41,6 +42,14 @@ func _ready():
 	badge.pressed.connect(titles.show)
 	panel.add_child(badge)
 	panel.add_child(titles)
+	var ranks := Button.new()
+	ranks.position = Vector2(16,340)
+	ranks.size = Vector2(122,48)
+	ranks.text = "Danh vọng"
+	ranks.pressed.connect(standing.show)
+	panel.add_child(ranks)
+	panel.add_child(standing)
+	panel.hidden.connect(standing.hide)
 	panel.hidden.connect(titles.hide)
 	panel.add_child(picker)
 	picker.size = panel.size
@@ -57,6 +66,7 @@ func _ready():
 		box.add_child(close)
 	panel.hidden.connect(picker.hide)
 	titles.move_to_front()
+	standing.move_to_front()
 	picker.move_to_front()
 
 func populate(portraits:Dictionary,textures:Dictionary,sex:int):
