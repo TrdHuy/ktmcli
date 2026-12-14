@@ -133,7 +133,7 @@ class Game(StreamRequestHandler):
                 assert self.server.show_area.wait(20)
                 for code, payload in [
                     (50050,record({1:34,2:3100,3:2260,4:20022,5:"Camp"})),
-                    (50073,record({2:65,3:"Guest",8:3240,9:2240,11:90,14:10}))]:
+                    (50073,record({2:65,3:"Guest",8:3240,9:2240,11:90,14:10,16:3737,20:1}))]:
                     self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
                 assert self.server.hide_area.wait(20)
                 for code, payload in [(50051,b"34:55"),(50074,b"65:55")]:

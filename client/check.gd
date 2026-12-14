@@ -559,6 +559,8 @@ func compare_catalogs(path:String,kind:String):
 		names = ["portraits","factions","effects","elements","prayers","circle","monsters","clips","actions","cues","glow"]
 		records = Loader.visuals(FileAccess.get_file_as_bytes(path.get_base_dir()+"/visuals.json"))
 		assert(Loader.visuals("{}".to_utf8_buffer()).is_empty())
+		assert(records.parts.MaleHead["1"]=="helm11" and records.parts.FemaleHead["1"]=="helm01")
+		assert(records.parts.MaleWeapon["1"]=="danshoujian01" and records.parts.Rider["1"]=="horse01")
 		var look = preload("res://game/actors/presentation.gd")
 		assert(look.elements(records.elements)[3].name==records.elements.Water.Name)
 		assert(look.voice(records.cues,true,"Female-FreeRun")==records.cues.female.FreeRun.SoundName)
@@ -580,7 +582,7 @@ func compare_catalogs(path:String,kind:String):
 			print("FAIL ",kind," ",key)
 			quit(1)
 			return
-	print("PASS ",kind," ",records.size())
+	print("PASS ",kind," ",names.size())
 	quit()
 
 func compare_stick(path:String):
@@ -1091,6 +1093,25 @@ func check_players():
 	driver.receive_player(50134,codec.encode("role_data_mini",{2:12,15:20}))
 	game.apply_motion(driver.take_motion())
 	assert(not game.players[12].plain)
+	var parts := {"MaleArmor":{"0":"armor00"},"FemaleArmor":{"0":"armor00"},
+		"MaleWeapon":{"0":"kongshou","1":"danshoujian01"},"FemaleWeapon":{"0":"kongshou"},
+		"MaleHead":{"0":"helm00","1":"helm11"},"FemaleHead":{"0":"helm00","1":"helm01"},
+		"Rider":{"1":"horse01"}}
+	game.visuals = {"parts":parts}
+	game.items = {"3737":{"ResMale":1,"ResFemale":1}}
+	var gear := [100,0,3737,0,3737]
+	var look := preload("res://game/actors/presentation.gd")
+	assert(look.wardrobe(parts,game.items,true,gear,false).Head=="helm11")
+	var alt:Dictionary = look.wardrobe(parts,game.items,false,gear,true)
+	assert(alt.Head=="helm01" and alt.Rider=="horse01" and alt.Armor=="armor00" and alt.Mantle=="")
+	driver.receive_player(50134,codec.encode("role_data_mini",{2:12,16:3737,20:3737}))
+	game.apply_motion(driver.take_motion())
+	game.base_clips.MeleeWNormalStand = {"count":10,"period":100}
+	var armed:Array = game.advance_players(0.1,Vector2(0,200),area)
+	assert(armed.size()==1 and armed[0].player=="MeleeWNormalStand" and game.players[12].skin.Rider=="")
+	driver.receive_player(50134,codec.encode("role_data_mini",{2:12,20:3737}))
+	game.apply_motion(driver.take_motion())
+	assert(game.players[12].plain and game.players[12].pose_set=="Free")
 	driver.receive_player(127,"12:0".to_utf8_buffer())
 	game.apply_motion(driver.take_motion())
 	assert(game.players.is_empty() and driver.peers.is_empty())

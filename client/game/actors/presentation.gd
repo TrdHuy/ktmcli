@@ -21,3 +21,15 @@ static func style(table:Dictionary,category:int,series:int,level:int) -> Diction
 static func voice(cues:Dictionary,female:bool,pose:String) -> String:
 	var by_pose:Dictionary = cues.female if female else cues.male
 	return by_pose.get(pose.trim_prefix("Female-"),{}).get("SoundName","")
+
+static func wardrobe(parts:Dictionary,items:Dictionary,male:bool,ids:Array,mounted:bool) -> Dictionary:
+	var sex := "Male" if male else "Female"
+	var result := {}
+	for i in 5:
+		var slot:String = ["Armor","Weapon","Head","Mantle","Rider"][i]
+		var table:Dictionary = parts.get(slot if i==4 else sex+slot,{})
+		var item:Dictionary = items.get(str(ids[i]),{})
+		var code:int = item.get("ResMale" if male or i==4 else "ResFemale",-1)
+		var base:String = table.get("0","") if i<3 else ""
+		result[slot] = table.get(str(code),base) if i<4 or mounted else ""
+	return result
