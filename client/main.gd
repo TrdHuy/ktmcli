@@ -207,6 +207,8 @@ func _process(delta):
 			infra.perform("motion",cast_event)
 		elif cast_event.has("skill"):
 			infra.perform("cast",cast_event)
+	for notice in session.boards:
+		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
 		ui.chat.append(chat)
 	game.stamina(session.vitals)

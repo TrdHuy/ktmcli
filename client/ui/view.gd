@@ -8,6 +8,7 @@ var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
+var board = preload("res://ui/event_board.gd").new()
 var chat = preload("res://ui/chat.gd").new()
 var message_box = preload("res://ui/message_box.gd").new()
 var revival = preload("res://ui/revival.gd").new()
@@ -23,6 +24,7 @@ func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
 	add_child(servers)
+	add_child(board)
 	add_child(chat)
 	add_child(local_map)
 	add_child(bag)
@@ -48,6 +50,7 @@ func _ready():
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
 	access.layout(view)
+	board.layout(view)
 	chat.layout(view)
 	message_box.layout(view)
 	revival.layout(view)
@@ -92,6 +95,7 @@ func show_session(data:Dictionary):
 	if chat.visible:
 		chat.me = data.name
 	else:
+		board.reset()
 		chat.panel.hide()
 		if data.phase=="guest":
 			chat.reset()
@@ -134,6 +138,8 @@ func open(textures:Dictionary):
 	hud.show()
 
 func draw_state(data:Dictionary):
+	if board.active:
+		data.tasks = []
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:

@@ -179,6 +179,8 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var boards := []
+const BOARDS := {50061:"g2_c_event_notification",50062:"g2_c_kill_streak",50063:"g2_c_event_state"}
 var chat := []
 
 func send_chat(data:Dictionary) -> bool:
@@ -267,6 +269,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if BOARDS.has(frame[0]):
+				var row = Proto.decode(BOARDS[frame[0]],Proto.unwrap(frame[1]))
+				if row!=null:
+					boards.append([frame[0],row])
+				continue
 			if frame[0]==159:
 				var line = Proto.decode("sprite_chat",Proto.unwrap(frame[1]),[3])
 				if line!=null:
@@ -412,6 +419,7 @@ func resume_role() -> bool:
 
 func drop():
 	recovery_ticket = null
+	boards.clear()
 	chat.clear()
 	prompts.clear()
 	tips.clear()

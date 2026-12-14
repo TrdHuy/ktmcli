@@ -357,3 +357,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat.cs	68dd0247e50a451993bc9080731a
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ChatBoxMini/UIChatBoxMini.cs	278530440908e517149756b21863051d62e9dc4c	PARTIAL	client/ui/chat.gd	75	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Chat.cs	bc0a981689418f0fde874c1b06fd306d28d08af8	PARTIAL	client/ui/chat.gd	75	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Utils.cs	ab16825663f95bb3c62aef4dc49ea2f508dac52d	PARTIAL	client/ui/chat.gd	75	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini.cs	10f73e172dcbe22bcd1c24aec8a1fa2be984e23f	PARTIAL	client/ui/event_board.gd	76	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini_Content.cs	ce1de50461a344acc97bc7eaf8e3f7ad02c929d2	PARTIAL	client/ui/event_board.gd	76	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs	a9602eb968a9f2f65f163c378e70b5030c425e6e	PARTIAL	client/ui/event_board.gd	76	scripts/android_region.py
