@@ -1,0 +1,174 @@
+extends Node
+const Proto = preload("res://infra/network/driver/proto.gd")
+const Wire = preload("res://infra/network/driver/wire.gd")
+var socket := StreamPeerTCP.new()
+var parser := Wire.new()
+var stage := "SDK"
+var map_id := 0
+var role_id := 0
+var role_name := ""
+
+var settings := {}
+
+# Resolve only local forwarded ports. Account fields never enter this request.
+func configure() -> bool:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 5
+	http.max_redirects = 0
+	http.body_size_limit = 4096
+	http.use_threads = true
+	if http.request("http://127.0.0.1:41980/session.json") != OK:
+		http.queue_free()
+		return false
+	var response: Array = await http.request_completed
+	http.queue_free()
+	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
+		return false
+	var config = JSON.parse_string(response[3].get_string_from_utf8())
+	if not config is Dictionary:
+		return false
+	for key in ["sdk_port", "game_port"]:
+		var port = config.get(key)
+		if typeof(port) not in [TYPE_FLOAT,TYPE_INT] or int(port)!=port or port<1 or port>65535:
+			return false
+	for key in ["login_marker","verify_marker"]:
+		if not config.get(key) is String or config[key].is_empty():
+			return false
+	settings = config
+	return true
+
+func post(path: String, content_type: String, payload: PackedByteArray) -> Dictionary:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 12
+	http.max_redirects = 0
+	http.use_threads = true
+	http.body_size_limit = 1048576
+	stage = path
+	var err := http.request_raw("http://127.0.0.1:%d/" % int(settings.sdk_port)+path,["Content-Type: "+content_type],HTTPClient.METHOD_POST,payload)
+	if err != OK:
+		http.queue_free()
+		return {}
+	var response: Array = await http.request_completed
+	http.queue_free()
+	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
+		print("FIELD_HTTP result=",response[0]," status=",response[1])
+		return {}
+	return Proto.new().fields(response[3])
+
+func connect_qa() -> bool:
+	socket.disconnect_from_host()
+	socket = StreamPeerTCP.new()
+	parser = Wire.new()
+	if socket.connect_to_host("127.0.0.1",int(settings.game_port)) != OK:
+		return false
+	var end := Time.get_ticks_msec()+5000
+	while socket.get_status() == StreamPeerTCP.STATUS_CONNECTING and Time.get_ticks_msec()<end:
+		await get_tree().process_frame
+		socket.poll()
+	return socket.get_status() == StreamPeerTCP.STATUS_CONNECTED
+
+func request(command: int, body: String) -> PackedByteArray:
+	stage = "GS "+str(command)
+	if socket.put_data(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
+		return []
+	var end := Time.get_ticks_msec()+12000
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+		socket.poll()
+		if socket.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			break
+		var count := socket.get_available_bytes()
+		if count <= 0:
+			continue
+		var chunk := socket.get_data(count)
+		if chunk[0] != OK:
+			break
+		for frame in parser.feed(chunk[1]):
+			if frame[0] == command:
+				print("SESSION cmd=",command," bytes=",frame[1].size())
+				return frame[1]
+		if parser.failed:
+			break
+	return []
+
+var uid := ""
+var spawn := Vector2.ZERO
+var active := false
+
+func drop():
+	active = false
+	socket.disconnect_from_host()
+
+func _process(_dt):
+	if not active:
+		return
+	socket.poll()
+	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		var count := socket.get_available_bytes()
+		if count==0:
+			return
+		var result := socket.get_data(count)
+		if result[0]==OK:
+			parser.feed(result[1])
+			if not parser.failed:
+				return
+	drop()
+
+func login(account: String, password: String) -> bool:
+	drop()
+	role_id = 0
+	if not await configure():
+		return false
+	var form := "UserName=%s&Password=%s&LoginType=%s" % [account.uri_encode(),password.uri_encode(),(account+settings.login_marker+password).md5_text()]
+	var login := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
+	if login.get(1,0) != 0 or not login.has(3):
+		return false
+	var now := int(Time.get_unix_time_from_system())
+	var verify := Proto.verify(login[3].get_string_from_utf8(),now,(settings.verify_marker+str(now)).md5_text())
+	var verified := await post("VerifyAccount.aspx","application/octet-stream",verify)
+	if not verified.has_all([1,2,3,5]):
+		return false
+	uid = verified[1].get_string_from_utf8()
+	var user: String = verified[2].get_string_from_utf8()
+	var cm: String = verified[4].get_string_from_utf8() if verified.has(4) else "1"
+	if uid.begins_with("-") or not await connect_qa():
+		return false
+	var token := (await request(20,"20140624:%s:%s:%d:%s:%s" % [uid,user,verified[3],cm,verified[5].get_string_from_utf8()])).get_string_from_utf8().split(":")
+	if token.size()<4 or token[0]!=uid:
+		return false
+	socket.disconnect_from_host()
+	await get_tree().create_timer(0.15).timeout
+	if not await connect_qa():
+		return false
+	var session := (await request(100,"%s:%s:%s:-1:20140624:1:GodotQA:0:0:0:0::0" % [uid,user,token[2]])).get_string_from_utf8().get_slice(":",0)
+	if not session.is_valid_int() or int(session)<0:
+		return false
+	var roles := (await request(101,uid+":1")).get_string_from_utf8()
+	if not roles.begins_with("1:"):
+		return false
+	role_id = int(roles.substr(2).get_slice("$",0))
+	return role_id>0
+
+func enter() -> bool:
+	if role_id<=0:
+		return false
+	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
+	if data.size()>2 and data[0]==0x78 and (data[0]*256+data[1])%31==0:
+		data = data.decompress_dynamic(4194304,FileAccess.COMPRESSION_DEFLATE)
+	var role := Proto.new().fields(data)
+	if role.get(1,0)!=role_id or not role.has_all([2,12,13,14]):
+		return false
+	role_name = role[2].get_string_from_utf8()
+	map_id = role[12]
+	spawn = Vector2(role[13],role[14])
+	if map_id!=6:
+		return false
+	var ticks := int(Time.get_unix_time_from_system()*10000000)+621355968000000000
+	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
+	if synced.get_slice(":",0)!=str(role_id):
+		return false
+	var played := (await request(106,str(role_id))).get_string_from_utf8()
+	active = played == str(role_id)
+	return active
