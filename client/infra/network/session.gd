@@ -61,6 +61,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.people_request(data):
 				driver.interrupted()
 				phase = "disconnected"
+		"abandon":
+			if phase=="playing" and not driver.send_text(156,"%d:%d:%d"%[driver.role_id,data.db,data.id]):
+				driver.interrupted()
+				phase = "disconnected"
 		"friends":
 			var packet:Array = driver.friends.request(data,driver.role_id)
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):

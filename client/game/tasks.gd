@@ -120,3 +120,66 @@ static func destination(row:Dictionary,complete:bool) -> Dictionary:
 		9,10,11,12:
 			return {}
 	return result
+
+static func number(value:int) -> String:
+	var text := str(value)
+	var result := ""
+	for i in text.length():
+		if i>0 and (text.length()-i)%3==0:
+			result += "."
+		result += text[i]
+	return result
+
+static func money(value:int) -> String:
+	var parts := PackedStringArray()
+	if value>=100000000:
+		parts.append("%d Ức"%(value/100000000))
+	if (value/10000)%10000>0:
+		parts.append("%d Vạn"%((value/10000)%10000))
+	if value%10000 or not parts:
+		parts.append(str(value%10000))
+	return " ".join(parts)
+
+func chain(kind:int) -> Array:
+	var list := []
+	var seen := {}
+	for root in definitions.values():
+		if root.TaskClass!=kind or root.PrevTask!=-1:
+			continue
+		var row:Dictionary = root
+		while row and not seen.has(int(row.ID)):
+			var id := int(row.ID)
+			seen[id] = true
+			list.append({"id":id,"name":row.Title,"done":completed.has(id)})
+			row = definitions.get(str(int(row.NextTask)),{})
+		break
+	return list
+
+func detail(id:int,level:int,items:Dictionary,icons:Dictionary) -> Dictionary:
+	var row:Dictionary = definitions.get(str(id),{})
+	if not row:
+		return {}
+	var rewards := PackedStringArray()
+	if row.Experienceaward>0:
+		rewards.append("Kinh nghiệm: "+number(row.Experienceaward))
+	for pair in [["Bac","Bạc"],["BacKhoa","Bạc khóa"],["DongKhoa","Đồng khóa"]]:
+		if row[pair[0]]>0:
+			rewards.append(pair[1]+": "+money(row[pair[0]]))
+	var result := {"id":id,"title":row.Title,"text":row.DoingTalk,"done":completed.has(id),
+		"range":str(int(row.MinLevel)) if row.MaxLevel==-1 else "%d - %d"%[row.MinLevel,row.MaxLevel],
+		"eligible":level>=row.MinLevel and (row.MaxLevel==-1 or level<=row.MaxLevel),
+		"rewards":", ".join(rewards),"items":[],"progress":"","db":-1}
+	for group in row.Taskaward.split("#",false):
+		var fields:PackedStringArray = group.split(",")
+		if fields.size()<2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
+			continue
+		var item:Dictionary = items.get(str(int(fields[0])),{})
+		if item:
+			result.items.append({"name":item.Name,"quantity":int(fields[1]),
+				"icon":icons.get(item.IconBundleDir+"/"+item.Icon,[])})
+	for task in active:
+		if not result.done and task[2]==id:
+			result.db = task[1]
+			result.progress = "1/1" if row.TargetType==0 else "%d/%d"%[task[3],row.TargetNum]
+			break
+	return result

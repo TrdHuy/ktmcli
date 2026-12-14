@@ -654,6 +654,7 @@ func compare_updates(path:String):
 	check_mount_state()
 	check_conditions()
 	check_contacts()
+	await check_book()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3364,6 +3365,42 @@ func check_contacts():
 	menu.free()
 	driver.free()
 	print("PASS contact types, invitations, removal and reference page ranges")
+
+func check_book():
+	var tasks = preload("res://game/tasks.gd").new()
+	var row := {"ID":100,"Title":"Quest","TaskClass":0,"PrevTask":-1,"NextTask":100,"MinLevel":9,
+		"MaxLevel":-1,"DoingTalk":"Test","Taskaward":"5,3#x,1#8,4#2#5,1#5,4,1","Experienceaward":2000,
+		"Bac":0,"BacKhoa":100,"DongKhoa":0,"TargetType":0}
+	tasks.start({"100":row},[{1:4,2:100,3:0}],[])
+	var items := {"5":{"Name":"Item","Icon":"test","IconBundleDir":"a"}}
+	assert(tasks.chain(0).size()==1 and not tasks.chain(5))
+	var data:Dictionary = tasks.detail(100,9,items,{})
+	assert(data.items.size()==3 and data.items[0].quantity==3 and data.progress=="1/1")
+	assert(data.rewards=="Kinh nghiệm: 2.000, Bạc khóa: 100" and data.eligible)
+	assert(not tasks.detail(100,8,items,{}).eligible)
+	assert(tasks.money(100020003)=="1 Ức 2 Vạn 3")
+	var view = preload("res://ui/quest_book.gd").new()
+	root.add_child(view)
+	view.show()
+	view.show_list(tasks.chain(0))
+	for pair in [[1.0,1],[0.65,1],[0.55,3]]:
+		var detail := data.duplicate(true)
+		detail.items.resize(pair[1])
+		view.scale = Vector2.ONE*pair[0]
+		view.show_detail(detail)
+		await process_frame
+		await process_frame
+		assert(view.icons.get_child_count()==pair[1])
+		var edge := -INF
+		for icon in view.icons.get_children():
+			var box:Rect2 = icon.get_global_rect()
+			assert(box.size.x>0 and box.size.y>0 and box.position.x>edge)
+			assert(box.position.y>=view.awards.get_global_rect().end.y)
+			edge = box.end.x
+	view.cancel()
+	assert(view.events.back()=={"op":"abandon","id":100,"db":4})
+	view.free()
+	print("PASS quest reward layout 100%, 65%, 55%, currency and cyclic chain")
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
