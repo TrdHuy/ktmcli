@@ -116,7 +116,7 @@ func handle(intent:Dictionary):
 					ui.message_box.present(confirmation)
 		"production":
 			produce(intent)
-		"profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"sort_bag","swap_set","profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()

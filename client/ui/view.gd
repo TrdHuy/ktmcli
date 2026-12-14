@@ -138,7 +138,7 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+crafting.events+profile.events+book.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+bag.events+crafting.events+profile.events+book.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -153,6 +153,7 @@ func drain() -> Array:
 	book.events = []
 	profile.events = []
 	crafting.events = []
+	bag.events = []
 	agenda.events = []
 	access.events = []
 	local_map.events = []

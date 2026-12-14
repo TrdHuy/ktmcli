@@ -663,6 +663,7 @@ func compare_updates(path:String):
 	check_music()
 	check_profile()
 	check_production()
+	check_sort()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3652,6 +3653,19 @@ func check_production():
 	assert(service.production.size()==3 and craft.rank()==2)
 	menu.free()
 	service.free()
+
+func check_sort():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.character = {27:[{1:7}]}
+	driver.ingest(packed_frame(237,PackedByteArray([10,4,8])))
+	assert(driver.character[27][0][1]==7 and not driver.take_bag())
+	driver.ingest(packed_frame(237,PackedByteArray([10,4,8,42,88,2,10,4,8,45,88,1])))
+	assert(driver.character[27].size()==2 and driver.character[27][0][11]==2 and driver.character[27][1][1]==45)
+	assert(driver.take_bag()[0].reload)
+	driver.ingest(packed_frame(237,PackedByteArray()))
+	assert(driver.character[27]==[])
+	driver.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
