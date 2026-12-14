@@ -35,9 +35,10 @@ def convert(root, out):
     (out / "visuals.json").write_text(json.dumps(appearance, ensure_ascii=False, separators=(",", ":")))
     from map_packs import plan, blob
     from region_data import decode
-    from catalogs import settings
+    from catalogs import settings, reputation
 
     tables = catalogs()
+    tables["reputation"] = reputation()
     grids = {key: oid for key, _, oid in plan()}
     bundles = {oid: blob("ClientResources", oid) for oid in set(grids.values())}
     rules = {oid: settings(ET.fromstring(files["mapsetting.xml"])) for oid, files in decode(bundles)}

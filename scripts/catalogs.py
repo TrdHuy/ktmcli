@@ -130,3 +130,19 @@ def settings(root):
         text = root.find(tag).attrib[key]
         data[key] = list(dict.fromkeys(map(int, text.split(";")))) if text else []
     return data
+
+
+def reputation():
+    result = []
+    for group in ET.fromstring(read("Client", "Assets/config/repute.xml")).findall("camp"):
+        classes = []
+        for item in group.findall("class"):
+            row = fields(item, "Id=id DefaultLevel=default_level DailyLimit=daily_limit", "Name=name")
+            row["Tips"] = item.get("tips","")
+            row["Level"] = [
+                dict(fields(n,"Id=id LevelUp=level_up","Name=name"), RequireLevel=int(n.get("require_level",0)))
+                for n in item.findall("level")
+            ]
+            classes.append(row)
+        result.append(dict(fields(group,"Id=id","Name=name"), Class=classes))
+    return result
