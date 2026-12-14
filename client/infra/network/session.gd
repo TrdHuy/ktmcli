@@ -23,7 +23,9 @@ func snapshot() -> Dictionary:
 	driver.owners = null
 	var specials = driver.specials
 	driver.specials = null
-	return {"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
+	var challenge = driver.challenge
+	driver.challenge = null
+	return {"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
 		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
@@ -43,6 +45,14 @@ func perform(op:String,data:Dictionary):
 				phase = "loading_region"
 			else:
 				phase = "guest" if driver.resume_state.is_empty() else "disconnected"
+		"challenge":
+			if phase=="playing":
+				var ascii := ""
+				for ch in str(data.answer):
+					ascii += ch if ch.unicode_at(0)<128 else "?"
+				if not driver.send_text(50153,ascii):
+					driver.interrupted()
+					phase = "disconnected"
 		"specials":
 			if phase=="playing" and not driver.send_text(50150,""):
 				driver.interrupted()

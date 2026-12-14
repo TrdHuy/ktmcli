@@ -179,6 +179,13 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var challenge = null
+
+func receive_challenge(data:PackedByteArray):
+	var row = Proto.decode("g2_c_captcha",Proto.unwrap(data),[1])
+	if row!=null and row[1]!=null and not row[1].is_empty():
+		challenge = row
+
 var specials = null
 var owners = null
 
@@ -207,6 +214,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50153:
+				receive_challenge(frame[1])
+				continue
 			if frame[0]==50150:
 				receive_specials(frame[1])
 				continue
@@ -329,6 +339,7 @@ func resume_role() -> bool:
 	return await enter()
 
 func drop():
+	challenge = null
 	specials = null
 	owners = null
 	resume_state = {}
