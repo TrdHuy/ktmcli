@@ -22,6 +22,8 @@ func actor(key:String,pose:Array,p:Vector2,title:String,color:Color):
 	draw_set_transform(Vector2.ZERO)
 	var top := -88.0
 	for r in pose:
+		if key=="town" and not valid_region(r,textures[key].get_size()):
+			continue
 		var size := Vector2(r[2],r[3])
 		top = minf(top,r[5])
 		draw_texture_rect_region(textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size))
@@ -44,6 +46,8 @@ func _draw():
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
 			units.append([pos,i])
 	for unit in ([] if trial.actors else town.folks):
+		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):
+			continue
 		var p := origin+Vector2(unit[1],-unit[2])
 		if area.has_point(p):
 			units.append([p,unit])
@@ -59,4 +63,29 @@ func _draw():
 			var frame:int = state.facing*int(clip.count)+floori(age/clip.period)%int(clip.count)
 			actor(action,clip.poses[frame],focus,title,Color("a8efff"))
 		else:
-			actor("town",town.poses[int(u[3])+floori(elapsed*7)%int(u[4])],entry[0],u[0],Color("89ff95"))
+			var pose := npc_pose(u,town.poses,elapsed)
+			if pose.is_empty():
+				continue
+			actor("town",pose,entry[0],u[0],Color("89ff95"))
+
+# An absent animation affects only its owner. Keep the remaining draw list alive.
+static func npc_pose(unit:Array,poses:Array,elapsed:float) -> Array:
+	if unit.size()<5 or not whole(unit[3]) or not whole(unit[4]):
+		return []
+	var start := int(unit[3])
+	var count := int(unit[4])
+	if start<0 or count<=0 or start>poses.size()-count:
+		return []
+	var pose = poses[start+floori(elapsed*7)%count]
+	return pose if pose is Array else []
+
+static func whole(value) -> bool:
+	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and int(value)==value
+
+static func valid_region(region,atlas:Vector2) -> bool:
+	if not region is Array or region.size()!=6:
+		return false
+	for value in region:
+		if not whole(value):
+			return false
+	return region[0]>=0 and region[1]>=0 and region[2]>0 and region[3]>0 and region[0]+region[2]<=atlas.x and region[1]+region[3]<=atlas.y

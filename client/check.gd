@@ -7,6 +7,15 @@ func _initialize():
 	call_deferred("exercise")
 
 func exercise():
+	const Sprites = preload("res://game/actors/sprites.gd")
+	var poses := [[[0,0,8,8,-1,-1]],null]
+	for bad in [[],["a",0,0,0,0],["a",0,0,1,2],["a",0,0,-1,1],["a",0,0,1,1],["a",0,0,0,"1"]]:
+		assert(Sprites.npc_pose(bad,poses,0.0).is_empty())
+	assert(Sprites.npc_pose(["b",0,0,0,1],poses,1.0)==poses[0])
+	assert(Sprites.valid_region(poses[0][0],Vector2(8,8)))
+	assert(not Sprites.valid_region([1,0,8,8,0,0],Vector2(8,8)))
+	assert(not Sprites.valid_region(null,Vector2(8,8)))
+	print("PASS missing NPC frames, invalid count and region, adjacent valid animation")
 	var inbox := Channel.new()
 	var greeting := Channel.wrap({"op":"hello"})
 	assert(inbox.consume(greeting.slice(0,3)).is_empty())
