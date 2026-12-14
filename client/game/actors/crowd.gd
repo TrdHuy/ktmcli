@@ -7,6 +7,7 @@ var unavailable := {}
 var pending := ""
 var generation := 0
 var moving := {}
+var fallen := {}
 var previous := {}
 var live := false
 
@@ -15,6 +16,7 @@ func reset(playing:bool,markers:Dictionary):
 	live = playing
 	units.clear()
 	moving = {}
+	fallen = {}
 	previous.clear()
 	portals.clear()
 	clips.clear()
@@ -32,9 +34,12 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 	var items := []
 	if not live:
 		return items
-	for group in [portals,units]:
+	var remains := []
+	for actor in fallen.values():
+		remains.append(actor.row)
+	for group in [portals,units,remains]:
 		for row in group:
-			var unit:Dictionary = moving.get(row[0],{}) if row[6] else {}
+			var unit:Dictionary = moving.get(row[0],fallen.get(row[0],{})) if row[6] else {}
 			var point:Vector2 = unit.point if unit else Vector2(row[3],row[4])
 			var pos := origin+point*Vector2(1,-1)
 			if area.has_point(pos):
@@ -86,5 +91,5 @@ func frame(item:Dictionary,elapsed:float) -> Dictionary:
 		return {}
 	var frames:Array = clip.frames
 	var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
-	var index := floori(phase*frames.size())%frames.size()
+	var index := mini(floori(phase*frames.size()),frames.size()-1)
 	return {"image":clip.image,"rect":frames[index]}

@@ -118,6 +118,7 @@ func session(data:Dictionary):
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
 	creatures.clear()
+	fallen.clear()
 	sprites.crowd.reset(data.phase=="playing",markers)
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if frozen:
@@ -230,7 +231,8 @@ func cast_step(session:Dictionary) -> Dictionary:
 		if hit.leader:
 			hits.queue(hit,hero)
 		elif hit.monster:
-			hits.queue(hit,hit.point)
+			var source:Dictionary = creatures.get(hit.target,fallen.get(hit.target,{}))
+			hits.queue(hit,source.get("point",hit.point))
 		elif players.has(hit.target):
 			hits.queue(hit,players[hit.target].point)
 	for event in session.casts:
@@ -364,6 +366,7 @@ func change_region(data:Dictionary):
 func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.replace(population)
 	sprites.crowd.moving = creatures
+	sprites.crowd.fallen = fallen
 	return sprites.plan_units(state.area,state.origin)
 
 func actor_ready(request:Dictionary,clip:Dictionary):
@@ -383,12 +386,25 @@ func portal(dt:float,level:int) -> Dictionary:
 	return gate
 
 var creatures := {}
+var fallen := {}
 
 func creature_step(session_data:Dictionary,dt:float):
 	var units:Dictionary = session_data.monsters
 	for id in creatures.keys():
-		if not units.has(id) or units[id][9]<=0:
+		if not units.has(id):
 			creatures.erase(id)
+		elif units[id][9]<=0:
+			var actor:Dictionary = creatures[id]
+			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
+				"point":actor.point,"motion":actor.motion,"action":"die","age":0.0,"phase":0.0}
+			creatures.erase(id)
+	for id in fallen.keys():
+		var actor:Dictionary = fallen[id]
+		actor.age += dt
+		if not units.has(id) or units[id][9]>0 or actor.age>=3.0:
+			fallen.erase(id)
+		else:
+			actor.phase = minf(1.0,actor.age/0.5)
 	for id in units:
 		var row:Dictionary = units[id]
 		if row[9]<=0:
