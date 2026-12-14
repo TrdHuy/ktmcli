@@ -5,9 +5,12 @@ var buffer := PackedByteArray()
 var failed := false
 
 static func encode(command: int, text: String, ticks: int) -> PackedByteArray:
+	return payload(command,text.to_utf8_buffer(),ticks)
+
+static func payload(command:int,body:PackedByteArray,ticks:int) -> PackedByteArray:
 	var packet := PackedByteArray()
 	packet.resize(11)
-	packet.append_array(text.to_utf8_buffer())
+	packet.append_array(body)
 	packet.encode_u32(0, packet.size() - 4)
 	packet.encode_u16(4, command)
 	packet.encode_u32(7, ticks)

@@ -1,0 +1,61 @@
+extends RefCounted
+
+const DIRECTIONS := [Vector2(1,0),Vector2(1,0.41),Vector2(1,1),Vector2(0.41,1),
+	Vector2(0,1),Vector2(-0.41,1),Vector2(-1,1),Vector2(-1,0.41),
+	Vector2(-1,0),Vector2(-1,-0.41),Vector2(-1,-1),Vector2(-0.41,-1),
+	Vector2(0,-1),Vector2(0.41,-1),Vector2(1,-1),Vector2(1,-0.41)]
+var last := -1000
+var previous := -1
+var held := false
+var path := []
+var facing := 0
+var packet := {}
+
+static func sector(degree:float) -> int:
+	# The reference leaves this interval outside both neighbouring sectors.
+	if degree>=123.72 and degree<123.75:
+		return 0
+	return floori((degree+11.25)/22.5)%16
+
+func sample(intent:Vector2,now:int) -> int:
+	if intent.is_zero_approx():
+		var release := held
+		held = false
+		return -2 if release else -1
+	held = true
+	var direction := sector(fposmod(rad_to_deg(intent.angle()),360.0))
+	if now-last < (1000 if direction==previous else 200):
+		return -1
+	previous = direction
+	last = now
+	return direction
+
+func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vector2:
+	packet = {}
+	var command := sample(intent,now)
+	if command==-2:
+		path.clear()
+		packet = {"stop":Vector2i(pos),"direction":facing}
+		return pos
+	if command>=0 and speed>0:
+		var target:Vector2 = pos+DIRECTIONS[command].normalized()*speed*15*1.5
+		var result:Dictionary = world.joystick_route(pos,target)
+		if result.path:
+			var nodes := PackedStringArray()
+			path.clear()
+			for point in result.path:
+				var node := Vector2i(point)
+				nodes.append("%d_%d"%[node.x,node.y])
+				path.append(Vector2(node))
+			packet = {"origin":Vector2i(result.origin),"target":Vector2i(result.target),"path":"|".join(nodes)}
+			pos = path.pop_front()
+	var budget := dt*speed*15
+	while not path.is_empty() and budget>0:
+		var distance := pos.distance_to(path[0])
+		if distance>0:
+			facing = posmod(6-floori((rad_to_deg(pos.direction_to(path[0]).angle())+22.5)/45.0),8)
+			pos = pos.move_toward(path[0],budget)
+		if distance<=budget:
+			path.pop_front()
+		budget -= distance
+	return pos

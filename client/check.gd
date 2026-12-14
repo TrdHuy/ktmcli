@@ -20,6 +20,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
+	if args.size()==2 and args[0]=="--motion":
+		call_deferred("compare_motion",args[1])
+		return
 	if args.size()==2 and args[0]=="--stick":
 		call_deferred("compare_stick",args[1])
 		return
@@ -746,3 +749,22 @@ func check_crowd():
 	crowd.complete(crowd.next(items),{})
 	assert(crowd.next(items).resource=="20")
 	print("PASS portal and resident visibility, clip timing, stale response and missing clip")
+
+func compare_motion(path:String):
+	var motion = preload("res://game/motion.gd").new()
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		assert(motion.DIRECTIONS[motion.sector(row.angle)]==Vector2(row.x,row.y))
+		count += 1
+	assert(motion.sample(Vector2.RIGHT,0)==0)
+	assert(motion.sample(Vector2.UP,199)==-1)
+	assert(motion.sample(Vector2.UP,200)==12)
+	assert(motion.sample(Vector2.UP,1199)==-1)
+	assert(motion.sample(Vector2.UP,1200)==12)
+	assert(motion.sample(Vector2.ZERO,1210)==-2)
+	assert(motion.sample(Vector2.ZERO,1220)==-1)
+	assert(motion.sample(Vector2.UP,1420)==-1)
+	print("PASS movement directions ",count)
+	quit()

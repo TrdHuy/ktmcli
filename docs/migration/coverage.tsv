@@ -208,3 +208,6 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Monster.cs	b49f0836d58d7d92fb6f5bd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs	39cac86a2b07fdc53cfdd9760dc451d48c822fb2	PARTIAL	client/infra/network/session.gd	24	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Action.cs	78b1670174bf4031cae0530791f6ef60be48b692	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs	cee942a21368120cc871dd77c07a9b7820764b53	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs	8ca09abd80cfd2ce75d9d446c74b54eb29d2b811	PARTIAL	client/game/motion.gd	26	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs	dbece8fbc118295227d5ea1ecbd193f8978dfd01	PARTIAL	client/game/motion.gd	26	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/KTMath.cs	02b301faef5f3b6f0621f203545304d893f58e9a	PARTIAL	client/game/motion.gd	26	client/check.gd
