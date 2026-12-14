@@ -376,6 +376,10 @@ if __name__ == "__main__":
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
+    compare("algorithms", "algorithm helpers", 512, [
+        f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
+        for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
+    ])
     compare("versions", "release XML", 216, [
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])
