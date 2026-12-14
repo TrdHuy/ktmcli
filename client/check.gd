@@ -664,6 +664,7 @@ func compare_updates(path:String):
 	check_profile()
 	check_production()
 	check_sort()
+	check_titles()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3582,6 +3583,9 @@ func check_profile():
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var panel = preload("res://ui/profile.gd").new()
 	root.add_child(panel)
+	for child in panel.panel.get_children():
+		if child is Button:
+			assert(child.get_index()<panel.titles.get_index() and child.get_index()<panel.picker.get_index())
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9,24:1000,30:"5|0|0|0|0|0|0|0|0|0"}
@@ -3666,6 +3670,36 @@ func check_sort():
 	driver.ingest(packed_frame(237,PackedByteArray()))
 	assert(driver.character[27]==[])
 	driver.free()
+
+func check_titles():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.character = {1:9,2:"A",59:[{1:3,2:0,3:0}],64:-1}
+	driver.honors.catalog = {"100":{"Text":"Test","Description":"Known"}}
+	driver.ingest(server_frame(50131,"1:100")+server_frame(50131,"1:100")+server_frame(50131,"1:999"))
+	assert(driver.character[63]==[100])
+	var titles = preload("res://ui/titles.gd").new()
+	root.add_child(titles)
+	titles.update_list(driver.character[63],-1,driver.honors.catalog)
+	titles.select(0)
+	titles.send()
+	titles.send()
+	assert(titles.events==[{"op":"title","id":100}] and driver.character[64]==-1)
+	driver.ingest(server_frame(50130,"9:100"))
+	assert(driver.character[64]==100)
+	titles.update_list(driver.character[63],100,driver.honors.catalog)
+	assert(titles.apply.disabled and titles.detail.text=="Known")
+	driver.ingest(server_frame(50131,"-1:100"))
+	titles.update_list(driver.character[63],100,driver.honors.catalog)
+	assert(not titles.apply.visible and titles.selected==-1)
+	driver.ingest(packed_frame(50068,PackedByteArray([8,9,18,1,66])))
+	assert(driver.character[2]=="B" and driver.role_name=="B")
+	driver.ingest(packed_frame(50067,PackedByteArray([8,9,18,1,67,26,1,68])))
+	assert(driver.character[57]=="C" and driver.character[58]=="D")
+	driver.ingest(packed_frame(50069,PackedByteArray([8,3,16,2,24,7])))
+	assert(driver.character[59][0]=={1:3,2:2,3:7})
+	driver.free()
+	titles.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

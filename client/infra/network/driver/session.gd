@@ -343,6 +343,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [50067,50068,50069,50130,50131]:
+				honors.apply(frame[0],frame[1],character,peers,population.monsters)
+				if frame[0]==50068:
+					role_name = character.get(2,role_name)
+					population.changed = true
+				continue
 			if frame[0]==50058:
 				production.append(50058)
 				continue
@@ -1055,6 +1061,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	return reply
 
 var production := []
+var honors = preload("res://infra/network/driver/identity.gd").new()
 var profiles := []
 
 func profile_request() -> String:

@@ -40,7 +40,7 @@ func snapshot() -> Dictionary:
 	driver.profiles = []
 	var production:Array = driver.production
 	driver.production = []
-	return {"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"nearby":driver.peers,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+	return {"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"nearby":driver.peers,"group_size":driver.team.members.size(),"group_id":driver.team.id,
 		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"ping":driver.timing.label(Time.get_ticks_msec()),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
 		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
@@ -67,6 +67,10 @@ func perform(op:String,data:Dictionary):
 				phase = "disconnected"
 		"abandon":
 			if phase=="playing" and not driver.send_text(156,"%d:%d:%d"%[driver.role_id,data.db,data.id]):
+				driver.interrupted()
+				phase = "disconnected"
+		"title":
+			if phase=="playing" and not driver.send_text(50130,str(data.id)):
 				driver.interrupted()
 				phase = "disconnected"
 		"sort_bag":
@@ -261,3 +265,6 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	if phase not in ["guest","lost"]:
 		return {}
 	return await driver.account_request(action,data)
+
+func bind_titles(records:Dictionary):
+	driver.honors.catalog = records

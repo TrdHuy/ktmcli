@@ -185,6 +185,11 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(items)+2,237)+items)
                 self.server.sorted_bag.set()
                 continue
+            if cmd==50130:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"100"
+                self.wfile.write(struct.pack("<IH",7,50130)+b"9:100")
+                self.server.title_set.set()
+                continue
             if cmd==50077:
                 assert size==7
                 self.server.swapped.set()
@@ -193,6 +198,7 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
                 pair=record({1:record({1:42,2:960,3:18,4:10}),2:1})
                 self.wfile.write(struct.pack("<IH",len(pair)+2,50001)+pair)
+                self.wfile.write(struct.pack("<IH",7,50131)+b"1:100")
                 self.server.profile_open.set()
                 continue
             if cmd==50055:
@@ -631,6 +637,7 @@ def run():
                 server.profile_open = threading.Event()
                 server.sorted_bag = threading.Event()
                 server.swapped = threading.Event()
+                server.title_set = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
                 server.duel_accepted = threading.Event()
@@ -1218,6 +1225,13 @@ def run():
         game.confirm_face.set()
         wait_change("chosen",(520,307,690,467))
         capture("confirmed")
+        friends_tap(594,640,None)
+        friends_tap(700,320,None)
+        capture("titles")
+        friends_tap(1230,822,None)
+        assert game.title_set.wait(5)
+        capture("active-title")
+        friends_tap(1310,243,None)
         friends_tap(1310,243,None)
         capture("before-crafting")
         friends_tap(1850,298,None)
