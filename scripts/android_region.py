@@ -74,6 +74,8 @@ class Game(StreamRequestHandler):
                     2: "Sample",
                     3: 1,
                     24: 1000,
+                    25: 36,
+                    27: record({1: 1, 2: 3737, 3: 3, 9: 1}),
                     5: 12,
                     12: 1,
                     13: 5700,
@@ -86,7 +88,7 @@ class Game(StreamRequestHandler):
                     21: 80,
                     50: 10,
                 }
-            ),
+            ) + record({27: record({1: 2, 2: 100, 3: -1, 9: 3, 11: 2})}),
             105: b"9:0",
             106: b"9",
         }
@@ -298,6 +300,17 @@ def run():
         assert entered.wait(3)
         assert beat.wait(3)
         capture("ready")
+        adb("shell","input","tap","1743","112")
+        wait("BAG_OPEN slots=36 visible=1")
+        time.sleep(0.4)
+        capture("bag")
+        adb("shell","input","tap","900","290")
+        wait("BAG_SELECTED")
+        time.sleep(0.3)
+        capture("selection")
+        adb("shell","input","tap","1270","177")
+        time.sleep(0.3)
+        print("PASS bag from role, selected slot 2 and closed")
         with subprocess.Popen(
             ["adb", "-s", DEVICE, "shell", "input", "swipe", "245", "859", "361", "859", "850"]
         ) as gesture:

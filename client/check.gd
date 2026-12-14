@@ -1074,6 +1074,8 @@ func check_conversation():
 	print("PASS NPC options, item selection, parameters, replacement and close")
 
 func compare_gear(path:String):
+	var goods := {}
+	var inventory = preload("res://game/inventory.gd").new()
 	var gear = preload("res://game/equipment.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
@@ -1089,9 +1091,38 @@ func compare_gear(path:String):
 			assert(gear.activation(-1).is_empty() and gear.activation(13).is_empty())
 			var world := ZIPReader.new()
 			assert(world.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
-			var goods:Dictionary = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
+			var upgrades:Dictionary = JSON.parse_string(world.read_file("upgrades.json").get_string_from_utf8())
+			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
+			inventory.set_recipes(upgrades.recipes)
 			world.close()
+		elif row.has("id"):
+			var item:Dictionary = goods[str(int(row.id))]
+			assert(inventory.usable(item)==row.usable)
+			assert(inventory.coupon(item)==row.coupon)
+			assert(item.IsEquip==row.equip)
+			assert(inventory.enhanceable(item)==row.enhanceable)
+			assert(inventory.is_refined(item)==row.refined)
+			assert(inventory.limit(item)==row.limit)
+		elif row.has("worn"):
+			inventory.load_role(null)
+			assert(inventory.first(3).is_empty() and inventory.count(100)==0)
+			var entries := []
+			for i in 40:
+				entries.append({1:i+1,2:100,3:i%20-1,7:0,9:i+1,11:i})
+			inventory.load_role(entries)
+			assert(inventory.count(100)==row.count and inventory.count(0)==0)
+			assert(inventory.slots.keys()==[0,20])
+			for i in row.first.size():
+				assert(inventory.first(i).get(1,-1)==row.first[i])
+			assert(inventory.worn.size()==row.worn.size())
+			for key in row.worn:
+				assert(inventory.worn[int(key)][1]==row.worn[key])
+			var w:Dictionary = inventory.weapon({16:100,17:4,26:2},goods)
+			assert(w[2]==row.weapon[0] and w[4]==row.weapon[1] and w[13]==row.weapon[2] and w[9]==row.weapon[3])
+			assert(inventory.weapon({16:-1},goods).is_empty())
+			inventory.load_role([{3:-1,7:1,9:2,11:4},{3:-1,7:0,9:0,11:0}])
+			assert(inventory.slots.is_empty())
 		else:
 			assert(gear.fits(gear.FEEDS,row.a,row.b)==row.feeds)
 			assert(gear.fits(gear.DEFEATS,row.a,row.b)==row.defeats)

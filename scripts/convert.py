@@ -163,6 +163,7 @@ def convert(root, out):
                 "Background_HP",
                 "Background_MP",
                 "Bottom_Icon_NhanVat",
+                "Bottom_Icon_TuiDo",
                 "Skill Border Big",
             ]:
                 im.save(out / (nm + ".png"))

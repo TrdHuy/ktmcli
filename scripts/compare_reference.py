@@ -65,11 +65,26 @@ def compare(kind, label, total, sources, libraries=()):
                                             + "".join(fields) + "}}")
             (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
-            first = util.index("public static bool IsItemEquip(")
-            rule = util[first:util.index("\n        }",first)+10]
+            methods = []
+            for signature in ("bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
+                              "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
+                              "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
+                              "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip"):
+                first = util.index("public static "+signature+"(")
+                depth = 0
+                for brace in re.finditer(r"[{}]",util[first:]):
+                    depth += 1 if brace[0]=="{" else -1
+                    if depth==0:
+                        methods.append(util[first:first+brace.end()])
+                        break
+                else:
+                    raise ValueError(signature)
+            methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
             enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental"))
             (folder / "ReadItems.cs").write_text(
-                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n" + rule + "\n}}")
+                "using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
+                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
+                + "\n".join(methods) + "\n}}")
         if kind == "layers":
             from inputs import SORT
             enum_types(folder, ("Sex",))
@@ -197,7 +212,7 @@ def compare(kind, label, total, sources, libraries=()):
             assert not items and count==total
             print("PASS", label, count)
             path = folder / "equipment.jsonl"
-            kind, label, total = "equipment","equipment",65
+            kind, label, total = "equipment","equipment",13081
             count = len(path.read_bytes().splitlines())
         if kind == "layers":
             import json
