@@ -1,4 +1,6 @@
 extends Node2D
+var player_clips := {}
+var player_sheets := {}
 var textures := {}
 var clips := {}
 var town := {}
@@ -23,7 +25,7 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-func actor(key:String,pose:Array,p:Vector2,title:String,color:Color):
+func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false):
 	draw_set_transform(p,0,Vector2(1,0.32))
 	draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
 	draw_set_transform(Vector2.ZERO)
@@ -33,7 +35,7 @@ func actor(key:String,pose:Array,p:Vector2,title:String,color:Color):
 			continue
 		var size := Vector2(r[2],r[3])
 		top = minf(top,r[5])
-		draw_texture_rect_region(textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size))
+		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size))
 	label(title,p+Vector2(0,top-8),18,color)
 
 func _draw():
@@ -52,6 +54,8 @@ func _draw():
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
 			units.append([pos,i])
 	if not trial.actors:
+		for entry in state.get("players",[]):
+			units.append([entry.pos,entry])
 		for entry in onscreen:
 			units.append([entry.pos,entry])
 	for unit in ([] if trial.actors or crowd.live else town.folks):
@@ -67,6 +71,8 @@ func _draw():
 			var anim:Dictionary = clips["MeleeWNormalStand"]
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
+		elif u is Dictionary and u.has("player"):
+			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],u.title,Color("a8efff"),true)
 		elif u is Dictionary:
 			var sample:Dictionary = crowd.frame(u,elapsed)
 			if sample.is_empty():

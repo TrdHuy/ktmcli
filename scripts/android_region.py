@@ -109,6 +109,8 @@ class Game(StreamRequestHandler):
                 if cmd == 413:
                     self.server.stopped.set()
                     assert self.server.warp.wait(10)
+                    leave = b"37:0"
+                    self.wfile.write(struct.pack("<IH", len(leave) + 2, 127) + leave)
                     # Turn north on the server, then correct to a nearby point.
                     for op, fields in [
                         (166, {1: 9, 2: 45, 3: 60, 4: 20, 5: 100, 6: 90, 7: 80}),
@@ -146,6 +148,8 @@ class Game(StreamRequestHandler):
                 if visits == 2:
                     continue
                 self.server.entered.set()
+                visitor = record({2: 37, 3: "Scout", 8: 5470, 9: 3190, 11: 80, 12: 80, 14: 10, 24: 1})
+                self.wfile.write(struct.pack("<IH", len(visitor) + 2, 110) + visitor)
                 payload = record({1: 95, 2: 1825, 3: "Visitor", 5: 5790, 6: 3200, 7: 1})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 408) + payload)
                 continue
