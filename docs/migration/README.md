@@ -115,3 +115,21 @@ Kiểm tra `catalogs` gọi trực tiếp bốn loader và chín kiểu cấu h�
 Bộ visuals so trực tiếp 9 bảng trong visuals.json với kết quả đọc XML gốc. Phạm vi gồm ảnh đại diện, môn phái, trạng thái, ngũ hành, cầu phúc, vòng quay, bộ động tác quái và cấu hình kỹ năng. Các đường dẫn bundle và tên sprite là dữ liệu tra cứu. Chưa có đủ ảnh và âm thanh để hiển thị tất cả nội dung từ các bảng này.
 
 Kiểu Sprite trong chương trình tham chiếu chỉ để khai báo kiểu, không tham gia render. Chưa đối chiếu phép nhân bản trạng thái và bước gán ảnh ngũ hành. Khi cập nhật bộ chuyển đổi, cần dựng lại gói world trước khi chạy bộ so sánh.
+
+## Kiểm kê liên kết prefab, scene và plugin
+
+Chạy `python3 scripts/test_dependencies.py` và `python3 scripts/dependencies.py`. Bộ quét đọc trực tiếp blob ở mốc Unity. Có thể dùng thêm các thư mục trùng tên và phiên bản với Packages/packages-lock.json trong Library/PackageCache của checkout Client. Thiếu cache vẫn chạy được và sẽ thấy nhiều GUID chưa phân giải hơn. Phiên bản khớp không xác minh nội dung cache chưa bị sửa.
+
+Trong out/migration, xem scenes.tsv theo prefab và scene, links.tsv theo dòng và GUID, plugins.tsv theo file nguồn cùng plugin-uses.tsv theo vị trí tham chiếu. Tách riêng thư mục mẫu ngoài Assets để GUID của bản mẫu không ghi đè tài nguyên thực. Dò tên trong C# chỉ là gợi ý, có thể trùng với tên khác hoặc bỏ sót đối tượng tạo động. Chưa xem xét mã tải từ xa, phản chiếu hoặc liên kết lúc chạy.
+
+Tại mốc 67914e6 với cache local, có 154 prefab game và 1 scene game, 4 prefab plugin và 1 scene mẫu. Trong nhóm game đã phân giải 6.956 liên kết m_Script, gồm 2.401 liên kết đến 327 script trò chơi, 9 đến plugin và 4.546 đến package. Còn 2.168 liên kết tài nguyên chưa phân giải, trong đó 2.090 lần tham chiếu cùng GUID font. Không kết luận tài nguyên thiếu trong bản cài chỉ dựa vào GUID.
+
+| Plugin | Số file | Việc cần đối chiếu |
+|---|---:|---|
+| Joystick Pack | 9 | Prefab điều khiển trỏ tới FloatingJoystick. So điểm chạm, biên kéo và thả. |
+| MobilePostProcess | 1 | Camera và thay đổi thiết lập hiệu ứng. |
+| SpriteGlow | 2 | Màu, độ sáng, renderer và vòng đời hiệu ứng. |
+| SharpZLib | 73 | Đọc, ghi, giải nén và xử lý dữ liệu lỗi. |
+| MoonSharp | 257 | Chưa tìm được tham chiếu trực tiếp trong phạm vi quét. Cần rà tải động trước khi quyết định. |
+
+Không tự chuyển trạng thái của 342 file plugin. Quyết định thay thế hoặc loại trừ vẫn cần bằng chứng theo Epic #3.
