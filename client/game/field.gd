@@ -275,6 +275,9 @@ func cast_step(session:Dictionary) -> Dictionary:
 		var route:Dictionary = terrain.journey(hero,point,hero)
 		if not route.path:
 			casting.chasing = -1
+			if hunt.assigned>=0 and hunt.assigned==casting.selected:
+				hunt.path_failed(casting.selected)
+				return {}
 			return {"warning":"Vị trí đích không thể đến được!"}
 		var packet:Dictionary = motion.start(route)
 		motion.packet = {}
@@ -615,7 +618,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			casting.chasing = -1
 			motion.cancel()
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
-		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0)
+		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty())
 	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
 			not motion.path.is_empty() or casting.waiting or striking,terrain)

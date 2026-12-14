@@ -637,6 +637,7 @@ func compare_updates(path:String):
 	check_team()
 	check_overlays()
 	check_timing()
+	check_retarget()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2870,3 +2871,24 @@ func check_timing():
 	assert(not ui.network.visible)
 	ui.free()
 	print("PASS position timer, ping, timeout clock and text colors")
+
+func check_retarget():
+	var hunt = preload("res://game/hunt.gd").new()
+	for row in [[0,1002,false,false],[4999,1002,false,false],[5000,101,false,true],
+			[5000,100,false,false],[0,0,true,true]]:
+		assert(hunt.recover(row[0],row[1],row[2])==row[3])
+	var units := {4:{6:50,7:0,9:100,11:454,12:2,17:0},5:{6:80,7:0,9:100,11:454,12:2,17:0}}
+	var quest := {"type":"monster","id":454}
+	var state := {"monsters":units,"camp":1}
+	assert(hunt.tick(0,false,quest,state,Vector2.ZERO,false).attack==4)
+	hunt.path_failed(4)
+	units[4][9] = 99
+	assert(hunt.tick(200,false,quest,state,Vector2.ZERO,false).attack==4)
+	hunt.path_failed(4)
+	assert(hunt.tick(400,false,quest,state,Vector2.ZERO,false).attack==5)
+	assert(hunt.tick(5400,false,quest,state,Vector2.ONE,false,true).attack==5)
+	units[5][9] = 50
+	assert(hunt.tick(5600,false,quest,state,Vector2.ONE,false).attack==5)
+	assert(hunt.ignored.is_empty())
+	assert(hunt.tick(10600,false,quest,state,Vector2.ONE,false).attack==4)
+	print("PASS stationary recovery, failed path, movement and HP progress")

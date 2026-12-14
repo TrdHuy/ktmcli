@@ -270,7 +270,6 @@ Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SystemAndAuto.cs	dae5bef79b10
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs	bdbf5674a54f31f7ba0083cd27c8f84b310b37f4	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs	a6c96adb008d466567ef5c72369b8df8005557d0	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs	7493232bdf955fbbaa05ce466239d4922e9b178a	PARTIAL	client/game/hunt.gd	51	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs	0d560b26fcf988c878398f34cd42c2dde2dc43dd	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs	68bffff18b634b15c0e8dffdde175d1af8c5597d	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs	63a5a2e13486b3905024423a774dfbac7c7211b9	PARTIAL	client/game/gathering.gd	52	client/check.gd
@@ -397,3 +396,6 @@ tests/ClientBaseline/BaselineTests.cs	66b8c9e73d4dd313a4256c74f114df5f6b19d851	P
 Assets/Scripts/FSPlay/GameEngine/Network/TCPPing.cs	90a7415186504f994771f23354e2a2fd330de7d0	PORTED	client/infra/network/driver/timing.gd	88	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene.cs	450f4d801fe2752e38dcbbea894712a9607d8db9	PARTIAL	client/infra/network/driver/timing.gd	88	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs	3ddf1658b57405e10c8acc74882efd4a38abb7bf	PARTIAL	client/infra/network/driver/timing.gd	88	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Define.cs	9440d66fe328fb4611f6db6451b0db570675878b	PARTIAL	client/game/hunt.gd	89	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs	0d560b26fcf988c878398f34cd42c2dde2dc43dd	PARTIAL	client/game/hunt.gd	89	client/check.gd
+Assets/Tests/PlayMode/ClientUiSmokeTests.cs	805acb77e25f4ee0c6ea0b6523159230452433a9	PARTIAL	client/game/hunt.gd	89	client/check.gd
