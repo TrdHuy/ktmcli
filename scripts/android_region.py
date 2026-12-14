@@ -158,6 +158,13 @@ class Game(StreamRequestHandler):
                     data=decode(body)
                     assert data[1]=="Sample" and data[3]=="hello" and data[4]==5
                     self.server.chat_ok.set()
+                    assert self.server.board.wait(12)
+                    for op,values in [(50063,{1:20,2:1}),(50061,{1:"Sự kiện",2:"TIME|90",3:"Điểm 8"}),(50062,{1:3})]:
+                        message=record(values)
+                        self.wfile.write(struct.pack("<IH",len(message)+2,op)+message)
+                    assert self.server.board_done.wait(12)
+                    message=record({1:20,2:0})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50063)+message)
                     continue
                 elif cmd==23:
                     continue
@@ -436,6 +443,8 @@ def run():
                 server.present = present = threading.Event()
                 server.defeat = defeat = threading.Event()
                 server.open_prompt = open_prompt = threading.Event()
+                server.board = board = threading.Event()
+                server.board_done = board_done = threading.Event()
                 server.chat_ok = chat_ok = threading.Event()
                 server.received = received = threading.Event()
                 server.revived = revived = threading.Event()
@@ -768,6 +777,16 @@ def run():
             time.sleep(0.4)
         adb("shell","input","tap","1490","882")
         assert chat_ok.wait(5)
+        adb("shell","input","tap","1490","185")
+        time.sleep(0.4)
+        capture("before-event")
+        board.set()
+        wait_change("before-event",(55,285,500,605))
+        capture("event")
+        board_done.set()
+        wait_change("event",(55,285,500,605))
+        capture("after-event")
+        print("PASS event board display and return to tasks")
         print("PASS system and private messages, nearby reply 159")
         print("PASS 50060 server prompt, increment and confirmed quantity")
         print("PASS 50010 choice, 50011 reply and player revival 119")
