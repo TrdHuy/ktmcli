@@ -626,6 +626,7 @@ func compare_updates(path:String):
 	check_world_map()
 	check_interruption()
 	check_challenge()
+	check_access()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2196,3 +2197,51 @@ func check_manifest_delta():
 	assert(Release.delta(remote,repeated)==repeated)
 	assert(Release.delta({"File":[file]},local)=={"File":[],"Zip":[pack]})
 	print("PASS manifest delta, independent IDs, deferred zip, path, size, case and duplicates")
+
+func check_access():
+	var access = preload("res://app/access.gd").new()
+	var dialog = preload("res://ui/account/login/access.gd").new()
+	root.add_child(dialog)
+	dialog.layout(Vector2(1280,720))
+	dialog.open("register")
+	dialog.confirm()
+	assert(dialog.events.pop_front().action=="register")
+	var fields := {"user":"sample01","password":"example","repeat_password":"example","phone":"0123456789","email":"sample@example.org"}
+	assert(access.step("recover",{"user":"sample","email":"a@b.co"}).has("error"))
+	assert(not access.valid_secret("ABCDEFGH") and access.valid_secret("ABCDEFG!"))
+	assert(not access.phone("123") and not access.email("sample@domain"))
+	for action in ["register","recover"]:
+		var challenge:Dictionary = access.step(action,fields)
+		for i in 12:
+			assert(challenge.marked.size()==3 and challenge.text.length()==6 and challenge.seconds==30)
+			dialog.render(challenge)
+			assert(dialog.glyphs.get_child_count()==6)
+			assert(access.step("local",{"answer":" "}).has("error"))
+			dialog._process(30)
+			assert(dialog.events.pop_front().action=="refresh")
+			challenge = access.step("refresh",{})
+		var response := ""
+		for i in 6:
+			if i in challenge.marked:
+				response += challenge.text[i]
+		assert(response.length()==3)
+		assert(access.step("local",{"answer":response}).submit==action)
+		assert(access.step("local",{"answer":response}).is_empty())
+		if action=="register":
+			assert(access.complete({"code":0}).page=="done")
+		else:
+			dialog.render(access.complete({"code":200,"captcha":"sample".md5_text(),"expiry":60}))
+			assert(dialog.seconds==60 and dialog.mode=="email")
+			assert(access.step("email",{"answer":""}).has("error"))
+			assert(access.step("email",{"answer":"wrong"}).has("error"))
+			assert(access.step("email",{"answer":"sample"}).submit=="email")
+			assert(access.complete({"code":200}).page=="replace")
+			assert(access.step("replace",fields).has("error"))
+			fields.password = "Example!"
+			fields.repeat_password = fields.password
+			assert(access.step("replace",fields).submit=="replace")
+			assert(access.complete({"code":200}).page=="done")
+	dialog.cancel()
+	assert(dialog.entries.password.text.is_empty() and access.pending.is_empty())
+	dialog.free()
+	print("PASS account creation, local refresh, recovery codes and password rules")

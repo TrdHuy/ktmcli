@@ -153,3 +153,8 @@ func finish_region(loaded:bool):
 		return
 	phase = "playing"
 	print("ENTER_OK map=",driver.map_id," spawn=",driver.spawn)
+
+func account_request(action:String,data:Dictionary) -> Dictionary:
+	if phase not in ["guest","lost"]:
+		return {}
+	return await driver.account_request(action,data)

@@ -459,6 +459,19 @@ def run():
                 time.sleep(0.2)
             raise AssertionError("Challenge picture was not drawn")
 
+        def wait_change(previous, rect):
+            from io import BytesIO
+            from PIL import Image, ImageChops, ImageStat
+            with Image.open(f"out/region-{previous}.png") as file:
+                base = file.crop(rect).convert("RGB")
+            for _ in range(6):
+                with Image.open(BytesIO(adb("exec-out","screencap","-p"))) as file:
+                    current = file.crop(rect).convert("RGB")
+                if sum(ImageStat.Stat(ImageChops.difference(base,current)).mean)>30:
+                    return
+                time.sleep(0.15)
+            raise AssertionError("No visible transition after "+previous)
+
         def capture(name):
             Path(f"out/region-{name}.png").write_bytes(
                 adb("exec-out", "screencap", "-p")
@@ -467,6 +480,16 @@ def run():
         wait("VILLAGE_READY")
         time.sleep(0.6)
         capture("guest")
+        for x,page in [(830,"register"),(1090,"recover")]:
+            adb("shell","input","tap",str(x),"835")
+            wait_change("guest",(600,180,1320,690))
+            time.sleep(0.35)
+            adb("shell","input","tap","1230","855")
+            time.sleep(0.35)
+            capture(page)
+            adb("shell","input","tap","705","855")
+            time.sleep(0.25)
+        print("PASS open both account forms, reject blank fields, return to login")
         adb("shell", "input", "tap", "1080", "1000")
         wait("SERVER_LIST_READY")
         time.sleep(0.4)

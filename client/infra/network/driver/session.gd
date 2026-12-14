@@ -339,6 +339,7 @@ func resume_role() -> bool:
 	return await enter()
 
 func drop():
+	recovery_ticket = null
 	challenge = null
 	specials = null
 	owners = null
@@ -713,3 +714,43 @@ func reply_bytes(data:Dictionary) -> PackedByteArray:
 func reply_dialog(data:Dictionary) -> bool:
 	var bytes := reply_bytes(data)
 	return bytes.is_empty() or socket.put_data(Wire.payload(50006,bytes,Time.get_ticks_msec()))==OK
+
+var recovery_ticket = null
+
+func account_request(action:String,data:Dictionary) -> Dictionary:
+	if action=="cancel":
+		recovery_ticket = null
+		return {}
+	if action in ["register","recover"]:
+		recovery_ticket = null
+		if not await configure():
+			return {}
+	var endpoint := "ChangePasswordSDK.aspx"
+	var parameters := {"UserName":data.user}
+	match action:
+		"register":
+			endpoint = "RegisterSDK.aspx"
+			parameters.merge({"Password":data.password,"Email":data.email,"PhoneNumber":data.phone})
+		"recover":
+			parameters.merge({"Email":data.email,"Step":1})
+		"email","replace":
+			if recovery_ticket==null:
+				return {"code":403,"message":"Token không hợp lệ!"}
+			parameters.Token = recovery_ticket
+			if action=="email":
+				parameters.merge({"Step":2,"Email":data.email,"Answer":data.answer})
+			else:
+				parameters.merge({"Step":3,"Pass":data.password})
+		_:
+			return {}
+	var form := HTTPClient.new().query_string_from_dict(parameters)
+	var fields := await post(endpoint,"application/x-www-form-urlencoded",form.to_utf8_buffer())
+	if fields.is_empty():
+		return {}
+	var reply := Account.decode("register" if action=="register" else "change",fields)
+	if action=="recover" and reply.get("code")==200:
+		recovery_ticket = reply.ticket
+	if action=="replace" or reply.get("code")!=200:
+		recovery_ticket = null
+	reply.erase("ticket")
+	return reply

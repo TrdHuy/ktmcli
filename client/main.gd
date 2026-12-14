@@ -20,7 +20,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -94,6 +94,17 @@ func handle(intent:Dictionary):
 				ui.local_map.info.text = "Đang tự tìm đường"
 				infra.perform("motion",route)
 				print("MAP_ROUTE ",intent.map)
+		"access":
+			if intent.action=="cancel":
+				flow.access.clear()
+				await infra.account_request("cancel",{})
+				return
+			var result:Dictionary = flow.access.step(intent.action,intent.fields)
+			if result.has("submit"):
+				ui.access.set_busy(true)
+				result = flow.access.complete(await infra.account_request(result.submit,result.fields))
+				ui.access.set_busy(false)
+			ui.access.render(result)
 		"invalid":
 			ui.notice(flow.issue)
 		"login","server","back_login","select","leave","new_role","create","answer":

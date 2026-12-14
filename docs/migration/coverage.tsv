@@ -7,7 +7,6 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationMa
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d561f87582a4aa445d8fd32e396c3	PARTIAL	client/game/actors/sprites.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/sprites.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs	95bd9937ce3dda445ea0100e6c46700fbafa18da	PARTIAL	client/game/input/pad.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
-Assets/Scripts/FSPlay/KiemVu/UI/LoginGame/UILoginGame.cs	4315e388cd58557ff5385d6b654557f8b8c9f941	PARTIAL	client/ui/account/login/form.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/Drawing/Point.cs	fa52b308b34f3fda7cf46e806feffed77f3935cd	PORTED	client/game/world/coordinates.gd	5	scripts/compare_reference.py
 Assets/Scripts/FSPlay/Drawing/PointF.cs	063cc5474441788c027926f129f562150aaabda8	PORTED	client/game/world/coordinates.gd	5	scripts/compare_reference.py
 Assets/Scripts/Server/Data/VerifySIDData.cs	cf222292df052bd81c42e978395b82b9e0a0a38c	PORTED	client/infra/network/driver/proto.gd	6	scripts/compare_reference.py
@@ -344,3 +343,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Captcha/UICaptcha.cs	e7ac413f0b1ec53fda6058
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Captcha/UICaptcha_ToggleAnswer.cs	d54aef20aa883a5c549993cc6a1b5154499950fb	PORTED	client/ui/challenge.gd	69	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_AntiBot.cs	4e41ccbd0ada65adc4be4c03fc28e2caf6bd3c56	PORTED	client/ui/challenge.gd	69	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs	7660e6696f3f6aaeb75d37f377bee8e3ca549c07	PORTED	client/infra/network/driver/session.gd	69	scripts/android_region.py
+Assets/Scripts/FSPlay/Common/CaptchaGenerator.cs	311f1ab524f4c0e1f8e6d12e54917163ec4fcd20	PARTIAL	client/ui/account/login/access.gd	70	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/LoginGame/UILoginGame.cs	4315e388cd58557ff5385d6b654557f8b8c9f941	PARTIAL	client/ui/account/login/access.gd	70	client/check.gd
