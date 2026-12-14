@@ -1,0 +1,131 @@
+extends RefCounted
+
+const Proto = preload("res://infra/network/driver/proto.gd")
+var id := -1
+var leader := -1
+var members := {}
+var applicants := {}
+var invite := {}
+var changed := false
+var tip := ""
+
+func clear():
+	id = -1
+	leader = -1
+	members = {}
+	applicants = {}
+	invite = {}
+	tip = ""
+	changed = true
+
+static func request(op:String,other:int,team:int) -> Array:
+	match op:
+		"create": return [50017,""]
+		"info": return [50020,""]
+		"invite": return [50016,str(other)]
+		"request": return [50027,str(other)]
+		"accept": return [50018,"-1|%d"%team]
+		"approve": return [50018,"%d|%d"%[other,team]]
+		"decline": return [50019,"%d|-1|0"%other]
+		"reject": return [50019,"-1|%d|1"%other]
+		"kick": return [50021,str(other)]
+		"promote": return [50022,str(other)]
+		"leave": return [50025,""]
+	return []
+
+func snapshot() -> Dictionary:
+	if not changed:
+		return {}
+	changed = false
+	var result := {"id":id,"leader":leader,"members":members.duplicate(true),
+		"requests":applicants.duplicate(true),"invite":invite.duplicate(),"tip":tip}
+	tip = ""
+	return result
+
+static func person(row:Dictionary) -> Dictionary:
+	return {"name":row[3],"level":row[7],"map":row[24],"x":row[8],"y":row[9],"hp":row[11],
+		"max_hp":row[12],"portrait":row[25],"faction":row[5]}
+
+func ingest(code:int,data:PackedByteArray,me:int):
+	if code in [50016,50017,50019,50022,50025,50026]:
+		var fields := data.get_string_from_utf8().split(":")
+		if code!=50025 and not fields[0].is_valid_int():
+			return
+		var first := fields[0].to_int()
+		match code:
+			50016:
+				if fields.size()!=3 or not fields[1].is_valid_int():
+					return
+				invite = {"team":first,"from":fields[1].to_int(),"name":fields[2]}
+			50017:
+				clear()
+				id = first
+				leader = me
+				tip = "Tạo nhóm thành công!"
+			50019:
+				if fields.size()!=3:
+					return
+				applicants.erase(fields[1].to_int())
+				if me==first and fields[2]=="0":
+					tip = "Đối phương từ chối lời mời gia nhập tổ đội của bạn!"
+				elif me==fields[1].to_int() and fields[2]=="1":
+					tip = "Yêu cầu xin gia nhập nhóm của bạn bị trưởng nhóm cự tuyệt!"
+			50022:
+				if fields.size()<2:
+					return
+				leader = first
+			50025:
+				clear()
+				tip = "Bạn đã rời nhóm."
+			50026:
+				if fields.size()!=3 or first!=me:
+					return
+				id = fields[1].to_int()
+				leader = fields[2].to_int()
+	elif code==50023:
+		var rows = Proto.parse(PackedStringArray(["*team_member_attributes"]),{1:[]},Proto.unwrap(data))
+		if rows==null:
+			return
+		for row in rows[1]:
+			if members.has(row[1]):
+				var entry:Dictionary = members[row[1]]
+				for i in 7:
+					entry[["map","x","y","hp","max_hp","portrait","faction"][i]] = row[i+2]
+	else:
+		var forms := {50018:"team_info",50020:"team_info",50021:"team_member_changed",
+			50024:"team_member_changed",50027:"role_data_mini"}
+		if not forms.has(code):
+			return
+		var row = Proto.decode(forms[code],Proto.unwrap(data))
+		if row==null:
+			return
+		match code:
+			50027:
+				applicants[row[2]] = person(row)
+				tip = "%s muốn xin vào nhóm."%row[3]
+			50018,50020:
+				if code==50018:
+					tip = "Bạn đã gia nhập nhóm thành công."
+				id = row[1]
+				leader = row[2]
+				members.clear()
+				for entry in row[3]:
+					applicants.erase(entry[2])
+					members[entry[2]] = person(entry)
+				invite = {}
+			50021,50024:
+				if code==50021 and row[7]!=0:
+					return
+				if row[7]==0:
+					if row[1]==me:
+						clear()
+						tip = "Bạn bị trục xuất khỏi nhóm." if code==50021 else "Bạn đã rời nhóm."
+					else:
+						members.erase(row[1])
+						tip = ("%s bị trục xuất khỏi nhóm." if code==50021 else "%s đã rời nhóm.")%row[8]
+				elif row[7]==1:
+					members[row[1]] = {"map":row[2],"x":row[3],"y":row[4],"hp":row[5],"max_hp":row[6],
+						"name":row[8],"faction":row[9],"level":row[10],"portrait":row[17]}
+					applicants.erase(row[1])
+					tip = "%s đã gia nhập nhóm."%row[8]
+	changed = true

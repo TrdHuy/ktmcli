@@ -169,6 +169,9 @@ func inventory_frame(command:int,body:PackedByteArray):
 
 func bind_goods(role:Dictionary):
 	character = role
+	team.id = role.get(34,-1)
+	team.leader = role.get(35,-1)
+	team.changed = true
 	for data in early_items:
 		Belongings.add(character,data)
 	early_items.clear()
@@ -179,6 +182,25 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var team = preload("res://infra/network/driver/team.gd").new()
+
+func send_team(action:String,other:int) -> bool:
+	var group:int = team.id
+	if action in ["accept","decline"]:
+		if team.invite.is_empty() or other!=team.invite.from:
+			return true
+		group = team.invite.team
+		team.invite = {}
+		team.changed = true
+	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.members.has(other)):
+		return true
+	if action in ["approve","reject"] and (group==-1 or not team.applicants.has(other)):
+		return true
+	if (action=="create" and group!=-1) or (action=="leave" and group==-1):
+		return true
+	var packet:Array = team.request(action,other,group)
+	return packet.is_empty() or send_text(packet[0],packet[1])
+
 var boards := []
 const BOARDS := {50061:"g2_c_event_notification",50062:"g2_c_kill_streak",50063:"g2_c_event_state"}
 var chat := []
@@ -269,6 +291,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]>=50016 and frame[0]<=50027:
+				team.ingest(frame[0],frame[1],role_id)
+				if not character.is_empty():
+					character[34] = team.id
+					character[35] = team.leader
+				continue
 			if BOARDS.has(frame[0]):
 				var row = Proto.decode(BOARDS[frame[0]],Proto.unwrap(frame[1]))
 				if row!=null:
@@ -419,6 +447,7 @@ func resume_role() -> bool:
 
 func drop():
 	recovery_ticket = null
+	team.clear()
 	boards.clear()
 	chat.clear()
 	prompts.clear()
