@@ -51,21 +51,25 @@ def compare(kind, label, total, sources, libraries=()):
             from goods import SOURCE, EXTRA, files
             for index, name in enumerate(EXTRA):
                 (folder / f"extra{index}.xml").write_bytes(read("Client",f"Assets/config/items/{name}.xml"))
-            for index, source in enumerate(files()):
-                (folder / f"table{index}.xml").write_bytes(read("Client",source))
-            (folder / "files.txt").write_text("\n".join(f"table{i}.xml" for i in range(len(files()))))
+            import re
             src = read("Client", SOURCE).decode("utf-8-sig")
-            first = src.index("private static void LoadItemFromPath")
-            method = src[first:src.index("\n        }",first)+10]
+            keys = re.findall(r"^\s*Loader.LoadItemFromPath\(bundle, Consts\.(\w+)\);",src,re.M)
+            resources = dict(zip(keys,files(),strict=True))
+            resources.update(MagicAttribLevel="Assets/config/items/magicattriblevel.xml",
+                             SuiteActiveProp="Assets/config/items/suiteactiveprop.xml")
+            fields = []
+            for i, (key, filename) in enumerate(resources.items()):
+                (folder / f"table{i}.xml").write_bytes(read("Client",filename))
+                fields.append(f'public const string {key} = "table{i}.xml";')
+            (folder / "Paths.cs").write_text("namespace FSPlay.GameEngine.Logic { static class Consts {"
+                                            + "".join(fields) + "}}")
+            (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             first = util.index("public static bool IsItemEquip(")
             rule = util[first:util.index("\n        }",first)+10]
-            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE"))
+            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental"))
             (folder / "ReadItems.cs").write_text(
-                "using System; using System.Xml.Linq; using System.Collections.Generic; "
-                "using FSPlay.KiemVu.Entities.Config; using static FSPlay.KiemVu.Entities.Enum;"
-                "using Loader = Probe; static partial class Probe {\n" + method
-                + "\n} namespace FSPlay.KiemVu { static class KTGlobal {\n" + rule + "\n}}")
+                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n" + rule + "\n}}")
         if kind == "layers":
             from inputs import SORT
             enum_types(folder, ("Sex",))
@@ -192,7 +196,9 @@ def compare(kind, label, total, sources, libraries=()):
                         assert row[key] == value, (row["ItemID"], key)
             assert not items and count==total
             print("PASS", label, count)
-            return
+            path = folder / "equipment.jsonl"
+            kind, label, total = "equipment","equipment",65
+            count = len(path.read_bytes().splitlines())
         if kind == "layers":
             import json
             from body_sets import pieces, layers, position
@@ -300,7 +306,7 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML")])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp")])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

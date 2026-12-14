@@ -70,6 +70,50 @@ def attributes(node):
     return result
 
 
+def modifiers():
+    rows = []
+    sets = []
+    for entry in ET.fromstring(
+        read("Client", "Assets/config/items/magicattriblevel.xml")
+    ):
+        row = {k: entry.attrib[k] for k in ("Name", "Suffix", "MagicName")}
+        for key in (
+            "IsDarkness",
+            "Level",
+            "MA1Min",
+            "MA1Max",
+            "MA2Min",
+            "MA2Max",
+            "MA3Min",
+            "MA3Max",
+            "ItemValue",
+            "Series",
+        ):
+            row[key] = int(entry.attrib[key])
+        row["ReqLevel"] = float(entry.attrib["ReqLevel"])
+        rows.append(row)
+    for entry in ET.fromstring(
+        read("Client", "Assets/config/items/suiteactiveprop.xml")
+    ):
+        row = {
+            k: entry.attrib[k]
+            for k in "Name Head Body Belt Weapon Foot Cuff Amulet Ring Necklace Pendant".split()
+        }
+        row["SuiteID"] = int(entry.attrib["SuiteID"])
+        row["ListActive"] = [
+            {
+                "SuiteName": child.attrib["SuiteName"],
+                **{
+                    k: int(child.attrib[k])
+                    for k in ("SuiteMAPA1", "SuiteMAPA2", "SuiteMAPA3")
+                },
+            }
+            for child in entry.findall("ListActive")
+        ]
+        sets.append(row)
+    return {"modifiers": rows, "sets": sets}
+
+
 def extras():
     levels, recipes, values = (
         ET.fromstring(read("Client", f"Assets/config/items/{name}.xml"))
@@ -121,6 +165,7 @@ def extras():
             for n in recipes.findall("Refine")
         ],
         "values": prices,
+        **modifiers(),
     }
 
 

@@ -29,6 +29,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--gait":
 		call_deferred("compare_gait",args[1])
 		return
+	if args.size()==2 and args[0]=="--equipment":
+		call_deferred("compare_gear",args[1])
+		return
 	if args.size()==2 and args[0]=="--pulse":
 		call_deferred("compare_pulse",args[1])
 		return
@@ -1069,3 +1072,31 @@ func check_conversation():
 	view.free()
 	driver.free()
 	print("PASS NPC options, item selection, parameters, replacement and close")
+
+func compare_gear(path:String):
+	var gear = preload("res://game/equipment.gd")
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		if row.has("slots"):
+			for i in row.slots.size():
+				assert(gear.slot(i)==row.slots[i])
+			assert(gear.slot(-1)==-1 and gear.slot(19)==-1)
+			for key in row.pairs:
+				var pair:Dictionary = row.pairs[key]
+				assert(gear.activation(int(key))==[int(pair.Pos1),int(pair.Pos2)])
+			assert(gear.activation(-1).is_empty() and gear.activation(13).is_empty())
+			var world := ZIPReader.new()
+			assert(world.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+			var goods:Dictionary = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
+			assert(gear.label(goods["100"])==row.label)
+			world.close()
+		else:
+			assert(gear.fits(gear.FEEDS,row.a,row.b)==row.feeds)
+			assert(gear.fits(gear.DEFEATS,row.a,row.b)==row.defeats)
+			assert(gear.fits(gear.FED_BY,row.a,row.b)==row.fedBy)
+			assert(gear.fits(gear.DEFEATED_BY,row.a,row.b)==row.defeatedBy)
+		count+=1
+	print("PASS equipment ",count)
+	quit()
