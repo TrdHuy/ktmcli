@@ -17,6 +17,16 @@ from visuals import FILES
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "updates":
+            original = read("Client", "Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs").decode("utf-8-sig")
+            methods = []
+            for name in ("ReceiveRoleAvartaChanged", "ReceiveUpdateGatherMakePoint", "ReceiveUpdateLifeSkillLevel"):
+                start = original.index("public static void " + name + "(")
+                end = original.index("\n        }", start) + 10
+                methods.append(original[start:end])
+            (folder / "Handlers.cs").write_text(
+                "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
+            )
         if kind == "stick":
             for component in ("Base/Joystick.cs", "Joysticks/FloatingJoystick.cs"):
                 (folder / Path(component).name).write_bytes(
@@ -107,6 +117,7 @@ def compare(kind, label, total, sources, libraries=()):
 
 
 if __name__ == "__main__":
+    compare("updates", "role updates", 48, [])
     compare("stick", "floating stick", 174, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
     sdk = "FSPlay/KiemVu/Network/Data/SDKProtobuf/"

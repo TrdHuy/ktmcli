@@ -2,6 +2,9 @@ extends Node
 const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
+const Updates = preload("res://infra/network/driver/updates.gd")
+var notices := []
+var peers := {}
 var socket := StreamPeerTCP.new()
 var parser := Wire.new()
 var stage := "SDK"
@@ -71,6 +74,17 @@ func connect_qa() -> bool:
 		socket.poll()
 	return socket.get_status() == StreamPeerTCP.STATUS_CONNECTED
 
+# A read can finish the handshake and carry the first state changes together.
+func ingest(chunk:PackedByteArray,expected:=-1):
+	var reply = null
+	for frame in parser.feed(chunk):
+		if frame[0]==expected and reply==null:
+			reply = frame[1]
+		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			for message in Updates.apply(frame[0],frame[1],character,peers):
+				notices.append(message)
+	return reply
+
 func request(command: int, body: String) -> PackedByteArray:
 	stage = "GS "+str(command)
 	if socket.put_data(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
@@ -87,10 +101,10 @@ func request(command: int, body: String) -> PackedByteArray:
 		var chunk := socket.get_data(count)
 		if chunk[0] != OK:
 			break
-		for frame in parser.feed(chunk[1]):
-			if frame[0] == command:
-				print("SESSION cmd=",command," bytes=",frame[1].size())
-				return frame[1]
+		var reply = ingest(chunk[1],command)
+		if reply!=null:
+			print("SESSION cmd=",command," bytes=",reply.size())
+			return reply
 		if parser.failed:
 			break
 	return []
@@ -99,7 +113,14 @@ var uid := ""
 var spawn := Vector2.ZERO
 var active := false
 
+func drain_notices() -> Array:
+	var batch := notices
+	notices = []
+	return batch
+
 func drop():
+	notices.clear()
+	peers.clear()
 	character.clear()
 	active = false
 	socket.disconnect_from_host()
@@ -114,7 +135,7 @@ func _process(_dt):
 			return
 		var result := socket.get_data(count)
 		if result[0]==OK:
-			parser.feed(result[1])
+			ingest(result[1])
 			if not parser.failed:
 				return
 	drop()
@@ -174,8 +195,9 @@ func enter() -> bool:
 	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
+	character = role
 	var played := (await request(106,str(role_id))).get_string_from_utf8()
 	active = played == str(role_id)
-	if active:
-		character = role
+	if not active:
+		character.clear()
 	return active
