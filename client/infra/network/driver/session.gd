@@ -179,7 +179,21 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var prompts := []
+var tips := []
 var revival := {}
+
+func receive_message(data:PackedByteArray):
+	var row = Proto.decode("g2_c_show_message_box",Proto.unwrap(data))
+	if row!=null:
+		prompts.append(row)
+
+func message_reply(data:Dictionary) -> bool:
+	var text := "%d:%d:%s:%s"%[data.id,data.kind,"OK" if data.accepted else "Cancel",data.value]
+	var ascii := ""
+	for ch in text:
+		ascii += ch if ch.unicode_at(0)<128 else "?"
+	return send_text(50060,ascii)
 
 func show_revival(payload:PackedByteArray):
 	var row = Proto.decode("g2_c_show_revive_frame",Proto.unwrap(payload))
@@ -247,6 +261,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50060:
+				receive_message(frame[1])
+				continue
+			if frame[0]==50002:
+				tips.append(frame[1].get_string_from_utf8())
+				continue
 			if frame[0]==50010:
 				show_revival(frame[1])
 				continue
@@ -381,6 +401,8 @@ func resume_role() -> bool:
 
 func drop():
 	recovery_ticket = null
+	prompts.clear()
+	tips.clear()
 	revival = {}
 	challenge = null
 	specials = null

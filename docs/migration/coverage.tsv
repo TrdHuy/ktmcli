@@ -348,3 +348,7 @@ Assets/Scripts/FSPlay/KiemVu/UI/LoginGame/UILoginGame.cs	4315e388cd58557ff5385d6
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Revive/UIReviveFrame.cs	02bb328bb87af16a8843cd5b403b9dfd5f03449d	PORTED	client/ui/revival.gd	71	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Revive.cs	a6e2d5e25c36897110033af0283b1781720d0dd8	PORTED	client/ui/revival.gd	71	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs	f5ae5178bfda469445961cd29705b0ce90b9a508	PORTED	client/infra/network/driver/session.gd	71	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputNumber.cs	66c5a9eb879563f238b42d1e8d9545100869bc06	PORTED	client/ui/message_box.gd	72	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs	5aae84ae46aa0ff57004982d1386973a38910419	PORTED	client/ui/message_box.gd	72	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs	e67fcd264a1eca8717bd6801a8cc1ae2ef40ee78	PORTED	client/ui/message_box.gd	72	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs	608f7d7ee2f9c0565e80b2bb6003c2e024331d6a	PARTIAL	client/infra/network/driver/session.gd	72	scripts/android_region.py
