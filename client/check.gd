@@ -20,6 +20,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
+	if args.size()==2 and args[0]=="--pulse":
+		call_deferred("compare_pulse",args[1])
+		return
 	if args.size()==2 and args[0]=="--motion":
 		call_deferred("compare_motion",args[1])
 		return
@@ -796,3 +799,30 @@ func check_gates():
 	assert(driver.transfer and not driver.active and driver.spawn==Vector2(300,500) and driver.character[15]==3)
 	driver.free()
 	print("PASS portal radius, level, warning reset, errors, role and destination")
+
+func compare_pulse(path:String):
+	var pulse = preload("res://infra/network/driver/pulse.gd").new()
+	var proto = preload("res://infra/network/driver/proto.gd")
+	for code in ["-1","-2","-11006","-3","-10","-100","-404",""]:
+		assert(not pulse.sign_in(code).is_empty())
+		assert(pulse.due(5,60000).is_empty())
+	assert(pulse.sign_in("42").is_empty())
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var packet:PackedByteArray = pulse.due(5,int(row.now)) if row.playing else PackedByteArray()
+		assert(row.sent==not packet.is_empty())
+		if row.sent:
+			var fields = proto.decode("scclient_heart",packet,[1,2,4])
+			assert(fields[1]==5 and fields[2]==42 and fields[4]==int(row.now)*10000)
+		count += 1
+	var beat := proto.encode("scclient_heart",{1:5,3:30100})
+	pulse.sync(7,beat,30000)
+	assert(pulse.delta==0)
+	pulse.sync(5,beat,30000)
+	assert(pulse.delta==100)
+	pulse.reset()
+	assert(pulse.delta==0 and pulse.due(5,300000).is_empty())
+	print("PASS heartbeat ",count)
+	quit()

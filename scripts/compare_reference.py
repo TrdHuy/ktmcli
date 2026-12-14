@@ -47,6 +47,11 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
+        if kind == "pulse":
+            original = read("Client", "Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs").decode("utf-8-sig")
+            start = original.index("private long LastClientHearTicks")
+            method = original[start:original.index("\n        }", start)+10]
+            (folder / "Timing.cs").write_text("partial class Probe {\n" + method + "\n}")
         if kind == "motion":
             enum_types(folder, ("Direction16",))
             original = read("Client", "Assets/Scripts/FSPlay/KiemVu/KTMath.cs").decode("utf-8-sig")
@@ -152,6 +157,7 @@ if __name__ == "__main__":
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
+    compare("pulse", "heartbeat", 18, [])
     compare("motion", "movement directions", 1444, [])
     compare("stick", "floating stick", 174, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
