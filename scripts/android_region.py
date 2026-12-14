@@ -203,6 +203,10 @@ class Game(StreamRequestHandler):
                     assert self.server.stop_unit.wait(30)
                     message=record({1:490,2:3240,3:2250,5:3,6:6})
                     self.wfile.write(struct.pack("<IH",len(message)+2,413)+message)
+                    for kind in range(2):
+                        assert self.server.strike[kind].wait(30)
+                        message=record({1:490,2:2,3:2,4:3200,5:2250,6:kind})
+                        self.wfile.write(struct.pack("<IH",len(message)+2,45010)+message)
                     continue
                 elif cmd==23:
                     continue
@@ -488,6 +492,7 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.strike = strike = [threading.Event(),threading.Event()]
                 server.departed = departed = threading.Event()
                 server.board = board = threading.Event()
                 server.board_done = board_done = threading.Event()
@@ -889,6 +894,15 @@ def run():
         time.sleep(0.3)
         capture("stopped")
         print("PASS creature 490 idle, eastbound move, run and stop")
+        for kind, action in enumerate(("attack1","attack2")):
+            strike[kind].set()
+            animation = json.loads(Path(f"out/regions/units-{action}.json").read_bytes())
+            wait(animation["clips"][animation["keys"]["9"]][2]["url"])
+            time.sleep(0.9)
+        battle = json.loads(Path("out/regions/units-fightstand.json").read_bytes())
+        wait(battle["clips"][battle["keys"]["9"]][2]["url"])
+        capture("combat")
+        print("PASS creature 490 normal and special attack, return to fight stance")
         print("PASS paging ranks 1 and 2, open player 75")
         print("PASS team 4 invitation, join and leave")
         print("PASS event board display and return to tasks")

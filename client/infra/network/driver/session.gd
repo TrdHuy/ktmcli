@@ -370,6 +370,16 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [45014,45022]:
 				results_frame(frame[0],frame[1])
 				continue
+			if frame[0]==45025:
+				var speed = Proto.decode("g2_c_attack_speed_changed",Proto.unwrap(frame[1]),[1])
+				if speed!=null:
+					var target:Dictionary = character if speed[1]==role_id else peers.get(speed[1],{})
+					if target:
+						target[48] = speed[2]
+						target[55] = speed[3]
+					elif population.monsters.has(speed[1]):
+						population.monsters[speed[1]][15] = speed[2]
+				continue
 			if frame[0] in [45009,45010]:
 				var name:String = "g2_c_use_skill_result" if frame[0]==45009 else "g2_c_use_skill"
 				var cast_data = Proto.decode(name,Proto.unwrap(frame[1]))
@@ -378,6 +388,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 						casts.append({"result":cast_data[1]})
 					elif cast_data[1]==role_id:
 						casts.append({"id":cast_data[3],"facing":cast_data[2],"point":Vector2(cast_data[4],cast_data[5]),"special":cast_data[6]})
+					elif population.monsters.has(cast_data[1]):
+						steering.append({"monster":cast_data[1],"spell":cast_data[3],"direction":cast_data[2],
+							"point":Vector2(cast_data[4],cast_data[5]),"special":cast_data[6],
+							"speed":population.monsters[cast_data[1]][15]})
 				continue
 			if frame[0] in [45000,45011,45024]:
 				Abilities.update(character,frame[0],frame[1])
