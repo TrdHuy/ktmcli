@@ -1,5 +1,6 @@
 """Exercise a different map using synthetic login replies on a disposable Android emulator."""
 
+import base64
 import json
 import os
 import struct
@@ -102,7 +103,8 @@ class Game(StreamRequestHandler):
         }
         returning = self.server.disconnect.is_set()
         if returning:
-            replies[104] = record({1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            manual = record({1:record({1:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
+            replies[104] = record({52:base64.b64encode(manual).decode(),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
         visits = 0
         attacks = 0
         while header := self.rfile.read(4):
@@ -110,6 +112,12 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd==50015:
+                payload=bytes(v ^ 0x8C for v in packet[7:])
+                assert base64.b64decode(payload,validate=True)
+                assert not returning
+                self.server.saved.set()
+                continue
             if cmd==112:
                 location=decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert location[1]==9 and location[2] in (1,5,10,55)
@@ -513,6 +521,7 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.saved = threading.Event()
                 server.probes = 0
                 server.locations = set()
                 server.strike = strike = [threading.Event(),threading.Event()]
@@ -937,6 +946,7 @@ def run():
         return_unit.set()
         time.sleep(0.8)
         capture("returned")
+        assert game.saved.is_set()
         assert game.probes>=2 and {1,55}.issubset(game.locations)
         print("PASS heartbeat intervals and positions on two maps")
         print("PASS monster death clip, removal interval and return sequence")

@@ -638,6 +638,7 @@ func compare_updates(path:String):
 	check_overlays()
 	check_timing()
 	check_retarget()
+	check_preferences()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2892,3 +2893,25 @@ func check_retarget():
 	assert(hunt.ignored.is_empty())
 	assert(hunt.tick(10600,false,quest,state,Vector2.ONE,false).attack==4)
 	print("PASS stationary recovery, failed path, movement and HP progress")
+
+func check_preferences():
+	const Auto = preload("res://game/automation.gd")
+	var prefs = preload("res://infra/network/driver/preferences.gd").new()
+	prefs.load_role("")
+	assert(prefs.needs_save and prefs.accepts() and prefs.data[1][2]==50 and prefs.data[3][2]==800)
+	var encoded:String = prefs.encode()
+	prefs.load_role(encoded)
+	assert(not prefs.needs_save and prefs.data==prefs.defaults())
+	prefs.data[1][15] = false
+	prefs.data[3][4] = [2,3,4,5,-1]
+	prefs.load_role(prefs.encode())
+	assert(not prefs.accepts() and prefs.data[3][4]==[2,3,4,5,-1])
+	var trained := [{2:2,3:1,6:0},{2:3,3:2,6:0},{2:4,3:4,6:1},{2:5,3:0,6:3}]
+	var skills := {"2":{"Type":1,"IsArua":false},"3":{"Type":3,"IsArua":false},
+		"4":{"Type":1,"IsArua":true},"5":{"Type":1,"IsArua":false}}
+	assert(Auto.selections(prefs.data[3][4],trained,skills)==[2,-1,-1,-1,-1])
+	for start in [183,385]:
+		assert(not Auto.crystal_allowed(start-1,0) and not Auto.crystal_allowed(start+12,1))
+		for i in 12:
+			assert(Auto.crystal_allowed(start+i,i+1) and not Auto.crystal_allowed(start+i,i+2))
+	print("PASS defaults, saved automation, combat skills and crystal bounds")

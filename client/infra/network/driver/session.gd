@@ -211,6 +211,7 @@ func people_request(intent:Dictionary) -> bool:
 		"equipment": return send_text(111,str(intent.role))
 	return true
 
+var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
 
 func send_team(action:String,other:int) -> bool:
@@ -339,6 +340,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0]>=50016 and frame[0]<=50027:
 				team.ingest(frame[0],frame[1],role_id)
+				if frame[0]==50016 and team.invite and preferences.accepts():
+					send_team("accept",team.invite.from)
 				if not character.is_empty():
 					character[34] = team.id
 					character[35] = team.leader
@@ -513,6 +516,8 @@ func drop():
 	recovery_ticket = null
 	people.clear()
 	team.clear()
+	preferences.data = {}
+	preferences.needs_save = false
 	boards.clear()
 	chat.clear()
 	prompts.clear()
@@ -662,6 +667,7 @@ func enter() -> bool:
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
 	bind_goods(role)
+	preferences.load_role(role.get(52,"") if role.get(52) else "")
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
 		"history":role[61] if role[61] else []})
 	return true
@@ -677,6 +683,12 @@ func begin_play() -> bool:
 	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
 	if not send_text(688,"%d:%s"%[role_id,device]) or not send_text(124,""):
 		return false
+	if preferences.needs_save:
+		var encoded:String = preferences.encode()
+		if not send_text(50015,encoded):
+			return false
+		preferences.needs_save = false
+		character[52] = encoded
 	return true
 
 func write_frame(packet:PackedByteArray) -> Error:
