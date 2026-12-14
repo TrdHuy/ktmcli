@@ -653,6 +653,7 @@ func compare_updates(path:String):
 	check_layers()
 	check_mount_state()
 	check_conditions()
+	check_contacts()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3323,6 +3324,46 @@ func check_conditions():
 	game.free()
 	driver.free()
 	print("PASS role restrictions, refresh, tint order, removal and pull")
+
+func check_contacts():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var book = driver.friends
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9}
+	var menu = preload("res://ui/friends.gd").new()
+	root.add_child(menu)
+	var data := Proto.encode("friend_data",{1:6,2:12,3:"Guest",4:10,6:1})
+	var wire := PackedByteArray([10,data.size()])
+	wire.append_array(data)
+	driver.ingest(packed_frame(142,wire))
+	menu.receive(book.snapshot(),{})
+	assert(menu.panel.visible and menu.lines.get_child_count()==1)
+	assert(book.request({"action":"list"},9)==[142,"9"])
+	for i in 2:
+		driver.ingest(packed_frame(146,Proto.encode("role_data_mini",{2:22,3:"Alpha",7:48})))
+	assert(book.requests.size()==1)
+	menu.receive(book.snapshot(),{})
+	menu.select(3)
+	menu.lines.get_child(0).get_child(1).pressed.emit()
+	assert(book.request(menu.events.pop_back(),9)==[143,"-1:22:Alpha:0"])
+	assert(book.request({"action":"reject","role":22},9)==[145,"22"])
+	driver.ingest(packed_frame(145,"9:22".to_utf8_buffer()))
+	assert(book.requests.is_empty())
+	for kind in [0,1,2]:
+		driver.ingest(packed_frame(143,Proto.encode("friend_data",{1:6,2:12,3:"Guest",10:kind})))
+		assert(book.contacts.size()==1 and book.contacts[6][10]==kind)
+	assert(book.receive(143,Proto.encode("friend_data",{1:-10001,10:1}),9).contains("Chặn"))
+	assert(book.request({"action":"remove","db":6},9)==[144,"6:9"])
+	driver.ingest(packed_frame(144,"6:Guest:9".to_utf8_buffer()))
+	assert(not book.contacts)
+	assert(menu.page_rows(range(6),1)==range(5))
+	assert(menu.page_rows(range(7),2).is_empty())
+	assert(menu.page_rows(range(17),2)==range(6,17))
+	menu.free()
+	driver.free()
+	print("PASS contact types, invitations, removal and reference page ranges")
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

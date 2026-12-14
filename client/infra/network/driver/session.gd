@@ -214,6 +214,7 @@ func people_request(intent:Dictionary) -> bool:
 
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
+var friends = preload("res://infra/network/driver/friends.gd").new()
 
 func send_team(action:String,other:int) -> bool:
 	var group:int = team.id
@@ -424,6 +425,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [125,139,156]:
 				receive_task(frame[0],frame[1])
 				continue
+			if frame[0] in [142,143,144,145,146]:
+				var note:String = friends.receive(frame[0],frame[1],role_id)
+				if note:
+					tips.append(note)
+				continue
 			if frame[0]==45021:
 				var status = Proto.decode("g2_c_sprite_series_state",Proto.unwrap(frame[1]),[1,2])
 				if status!=null:
@@ -540,6 +546,7 @@ func drop():
 	recovery_ticket = null
 	people.clear()
 	team.clear()
+	friends.clear()
 	preferences.data = {}
 	preferences.needs_save = false
 	boards.clear()

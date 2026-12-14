@@ -156,6 +156,18 @@ class Game(StreamRequestHandler):
                 else:
                     self.server.saved.set()
                 continue
+            if cmd in (142,143,144,145):
+                query=bytes(v ^ 0x8C for v in packet[7:])
+                assert query=={142:b"9",143:b"-1:22:Alpha:0",144:b"6:9",145:b"23"}[cmd]
+                if cmd==142:
+                    messages=[(142,record({1:record({1:6,2:12,3:"Guest",4:10,5:1,6:1})})),
+                              (146,record({2:22,3:"Alpha",7:48})),(146,record({2:23,3:"Beta",7:31}))]
+                else:
+                    messages=[(cmd,{143:record({1:7,2:22,3:"Alpha",4:48}),144:b"6:Guest:9",145:b"9:23"}[cmd])]
+                for code,payload in messages:
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
+                self.server.contacts[cmd].set()
+                continue
             if cmd==50046:
                 assert returning and size==7
                 assert not self.server.dismount.is_set()
@@ -576,6 +588,7 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1108,6 +1121,22 @@ def run():
                 return sum(1 for r,g,b in crop.getdata() if g>35 and g>r*3 and g>b*3)
         assert green_count("poison")>green_count("cleared")+80
         print("PASS 45021 local poison tint and immediate removal")
+        def friends_tap(x,y,cmd):
+            adb("shell","input","tap",str(x),str(y))
+            if cmd:
+                assert game.contacts[cmd].wait(5)
+            time.sleep(0.5)
+        friends_tap(1490,224,142)
+        capture("contacts")
+        friends_tap(1115,185,None)
+        capture("invitations")
+        friends_tap(1260,296,143)
+        friends_tap(1465,296,145)
+        friends_tap(425,185,None)
+        friends_tap(1465,296,144)
+        capture("contacts-updated")
+        friends_tap(1480,185,None)
+        print("PASS list, accept, reject and remove friend")
         print("PASS ride state 50046 and horse resource")
         print("PASS automation settings close, reopen, save and decode 50015")
         print("PASS 147 ground item, touch, 150 pickup and authoritative removal 148")
