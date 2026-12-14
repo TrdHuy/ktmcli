@@ -11,6 +11,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--activities":
 		call_deferred("compare_activities",args[1])
 		return
+	if args.size()==2 and args[0]=="--graph":
+		call_deferred("compare_graph",args[1])
+		return
 	if args.size()==2 and args[0]=="--direct":
 		call_deferred("compare_direct",args[1])
 		return
@@ -375,4 +378,43 @@ func compare_activities(path:String):
 			return
 		cases += 1
 	print("PASS activities ",cases)
+	quit()
+
+func compare_graph(path:String):
+	const Graph = preload("res://game/world/graph.gd")
+	const Heap = preload("res://game/world/priority.gd")
+	const Travel = preload("res://game/world/travel.gd")
+	const Checks = preload("res://tests/contracts.gd")
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir()+"/travel.json"))
+	var travel := Travel.new(data)
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		cases += 1
+		match row.kind:
+			"world":
+				var route = travel.find(row.item,row.start,row.ends)
+				assert(travel.selected==row.selected and Checks.equal(route,row.path),str(cases))
+			"shortest":
+				var graph := Graph.new()
+				for edge in row.edges:
+					graph.add(edge[0],edge[1],edge[2])
+				assert(Checks.equal(graph.path(row.start,[row.ends[0]]),row.one))
+				assert(Checks.equal(graph.path(row.start,row.ends),row.many))
+				assert(Checks.equal(graph.path(row.start,[row.ends[0]],true),row.slowOne))
+				assert(Checks.equal(graph.path(row.start,row.ends,true),row.slowMany))
+			"heap":
+				var queue := Heap.new(row.reverse)
+				for i in row.weights.size():
+					queue.append(i,row.weights[i])
+				if row.weights.size()>1:
+					queue.update(1,10 if row.reverse else -1)
+				for expected in row.result:
+					assert(queue.at(0)==expected and queue.pop()==expected)
+				assert(queue.pop()==null)
+			_:
+				quit(1)
+				return
+	print("PASS graph ",cases)
 	quit()

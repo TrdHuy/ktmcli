@@ -97,3 +97,9 @@ Bộ direct chạy 675 mẫu từ ba lớp cộng điểm, dùng vật phẩm v�
 Bộ hợp đồng hiện có 700 mẫu cho 175 kiểu từ 129 file. Thời gian DateTime dùng tick nguyên, tránh mất độ chính xác khi đi qua JSON. 160 ca bổ sung dùng hàm tính của Unity để đối chiếu trạng thái quà cấp độ, đăng nhập, online, thẻ tháng, gợi ý và giá. Giá và đồng hồ đến từ dữ liệu kiểm thử. Một số hàm gốc dùng chỉ số từ 1, số khác dùng chỉ số từ 0. Giữ nguyên cả phép so sánh ID của mốc tiếp theo với số giây online trong mã gốc.
 
 XML của các sự kiện, giao diện nhận thưởng, xử lý giao dịch và đồng bộ với server vẫn đang mở. Các hàm kiểm tra thuộc tính hoạt động chưa thay đổi UI hoặc gửi yêu cầu nhận vật phẩm.
+
+## M4, M5, M6 và M10 · Tìm đường giữa các bản đồ
+
+Dùng mapconfig.xml và autopath.xml của **client** tại bản ghim. Các bản XML trong Extension khác cả số lượng lẫn thứ tự bản đồ. Bộ chuyển đổi trong scripts/travel.py ghi nhóm bản đồ, NPC, cổng và quy tắc dịch chuyển của vật phẩm vào travel.json trong world.zip. Mỗi nhóm dùng chung dữ liệu cho nhiều mã vật phẩm. Runtime chỉ giữ đồ thị đang dùng và thay khi chọn loại vật phẩm khác.
+
+Bộ graph chạy trực tiếp Loader_AutoPath, AutoPathXML, AutoPathManager, Dijkstra và BinaryTree của C# với 216 truy vấn bản đồ, 80 đồ thị nhỏ và 64 ca hàng đợi ưu tiên. Chỉ gọi phần tính lộ trình. Chưa chạy coroutine tự di chuyển hoặc chuyển cảnh qua cổng. Gói cũ thiếu travel.json cần dựng lại.
