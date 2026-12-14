@@ -50,8 +50,14 @@ class Account(BaseHTTPRequestHandler):
             "/LoginSDK.aspx": {3: "sample"},
             "/VerifyAccount.aspx": {1: "7", 2: "test", 3: 1, 5: "fixture"},
         }
-        self.rfile.read(int(self.headers["Content-Length"]))
-        data = record(answer[self.path])
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        if self.path=="/GetServerList.aspx":
+            assert body==b"strUID=-1"
+            item = record({2:7,5:"Sample A",7:4,13:"Test"})
+            busy = record({2:8,5:"Sample B",7:1})
+            data = record({1:item,2:item,3:record({2:7})})+record({1:busy,2:busy})
+        else:
+            data = record(answer[self.path])
         self.send_response(200)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -101,6 +107,8 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd == 101:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"7:7"
             if cmd == 23:
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert data[1] == 9 and data[2] == 1 and data[4] > 0
@@ -339,6 +347,8 @@ def run():
             stack.callback(server.shutdown)
             port = server.server_address[1]
             settings[key] = port
+            if key=="game_port":
+                settings["forwards"] = {"7":port}
             adb("reverse", f"tcp:{port}", f"tcp:{port}")
             stack.callback(adb, "reverse", "--remove", f"tcp:{port}")
         config = root / "config.json"
@@ -376,6 +386,17 @@ def run():
         time.sleep(0.6)
         capture("guest")
         adb("shell", "input", "tap", "1080", "1000")
+        wait("SERVER_LIST_READY")
+        time.sleep(0.4)
+        capture("recent")
+        adb("shell","input","tap","960","678")
+        time.sleep(0.5)
+        capture("servers")
+        adb("shell","input","tap","960","373")
+        wait("SERVER_UNAVAILABLE")
+        time.sleep(0.4)
+        capture("maintenance")
+        adb("shell","input","tap","960","314")
         wait("SESSION cmd=101")
         time.sleep(0.5)
         adb("shell", "input", "tap", "1080", "1000")

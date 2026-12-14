@@ -15,6 +15,9 @@ func decide(intent:Dictionary) -> String:
 			if phase in ["guest","lost"]:
 				phase = "authenticating"
 				return "login"
+		"server","back_login":
+			if phase=="servers":
+				return intent.op
 		"new_role":
 			if phase=="roster":
 				phase = "loading_villages"

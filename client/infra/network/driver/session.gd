@@ -27,6 +27,9 @@ var role_name := ""
 var character := {}
 
 var settings := {}
+var server_id := 1
+var directory = preload("res://infra/network/driver/directory.gd").new()
+var verified_account := {}
 
 # Resolve only local forwarded ports. Account fields never enter this request.
 func configure() -> bool:
@@ -56,7 +59,7 @@ func configure() -> bool:
 	settings = config
 	return true
 
-func post(path: String, content_type: String, payload: PackedByteArray) -> Dictionary:
+func fetch_sdk(path: String, content_type: String, payload: PackedByteArray) -> PackedByteArray:
 	var http := HTTPRequest.new()
 	add_child(http)
 	http.timeout = 12
@@ -67,13 +70,16 @@ func post(path: String, content_type: String, payload: PackedByteArray) -> Dicti
 	var err := http.request_raw("http://127.0.0.1:%d/" % int(settings.sdk_port)+path,["Content-Type: "+content_type],HTTPClient.METHOD_POST,payload)
 	if err != OK:
 		http.queue_free()
-		return {}
+		return PackedByteArray()
 	var response: Array = await http.request_completed
 	http.queue_free()
 	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
 		print("FIELD_HTTP result=",response[0]," status=",response[1])
-		return {}
-	return Proto.new().fields(response[3])
+		return PackedByteArray()
+	return response[3]
+
+func post(path:String,content_type:String,payload:PackedByteArray) -> Dictionary:
+	return Proto.new().fields(await fetch_sdk(path,content_type,payload))
 
 func connect_qa() -> bool:
 	socket.disconnect_from_host()
@@ -267,6 +273,9 @@ func drain_notices() -> Array:
 	return batch
 
 func drop():
+	server_id = 1
+	directory.reset()
+	verified_account = {}
 	progress_event = {}
 	identity = ""
 	villages.clear()
@@ -327,6 +336,18 @@ func login(account: String, password: String) -> bool:
 	var verified := Account.decode("reply",fields)
 	if verified.is_empty() or not fields.has_all([1,2,3,5]):
 		return false
+	if settings.has("forwards"):
+		if not settings.forwards is Dictionary:
+			return false
+		var raw := await fetch_sdk("GetServerList.aspx","application/x-www-form-urlencoded","strUID=-1".to_utf8_buffer())
+		if not directory.load_list(raw):
+			failure = "Không thể tải danh sách máy chủ. Hãy thử thoát game và đăng nhập lại."
+			return false
+		verified_account = verified
+		return true
+	return await open_server(verified)
+
+func open_server(verified:Dictionary) -> bool:
 	uid = verified.uid
 	var user: String = verified.account
 	var cm: String = verified.mode
@@ -344,7 +365,7 @@ func login(account: String, password: String) -> bool:
 	if not failure.is_empty():
 		drop()
 		return false
-	var roles := (await request(101,uid+":1")).get_string_from_utf8()
+	var roles := (await request(101,uid+":"+str(server_id))).get_string_from_utf8()
 	identity = uid+":"+user
 	if roles.get_slice(":",0)=="0":
 		return await load_villages()
@@ -431,7 +452,7 @@ func load_villages() -> bool:
 func create_role(data:Dictionary) -> bool:
 	if data.sex not in [0,1] or data.village not in villages or roster.size()>=4:
 		return false
-	var body := Creation.request(identity,data.sex,data.nickname,1,data.village)
+	var body := Creation.request(identity,data.sex,data.nickname,server_id,data.village)
 	var result := (await request(102,body)).get_string_from_utf8()
 	failure = Creation.error(result)
 	if not failure.is_empty() or not receive_roster(result):

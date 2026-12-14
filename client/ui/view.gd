@@ -2,6 +2,7 @@ extends CanvasLayer
 var hud = preload("res://ui/hud/overlay.gd").new()
 var cover := ColorRect.new()
 var message := Label.new()
+var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
@@ -14,6 +15,7 @@ var ready_to_play := false
 func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
+	add_child(servers)
 	add_child(bag)
 	add_child(dialogue)
 	add_child(rewards)
@@ -34,6 +36,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func layout(view:Vector2):
+	servers.position = (view-servers.size)/2
 	bag.layout(view)
 	dialogue.layout(view)
 	cover.size = view
@@ -47,7 +50,7 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
-	var result := events+form.drain()+dialogue.drain()
+	var result := events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	return result
 
@@ -63,7 +66,12 @@ func show_session(data:Dictionary):
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
-	form.visible = data.enabled
+	button.visible = ready_to_play and data.phase!="servers"
+	form.visible = data.enabled and data.phase!="servers"
+	if data.phase=="servers":
+		servers.open(data)
+	else:
+		servers.hide()
 	if form.visible:
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
 		if not data.get("failure","").is_empty():

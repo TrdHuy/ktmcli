@@ -19,7 +19,8 @@ func snapshot() -> Dictionary:
 	driver.rejection = {}
 	var error:String = driver.portal_error
 	driver.portal_error = ""
-	return {"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
+	return {"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
+		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
 		"effect_events":driver.take_status() if phase=="playing" else [],"effects":driver.character.get(36),
@@ -58,9 +59,36 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.move(data):
 				driver.drop()
 				phase = "lost"
+		"back_login":
+			if phase=="servers":
+				driver.drop()
+				phase = "guest"
+		"server":
+			if phase!="servers":
+				return
+			var selected:Dictionary = driver.directory.select(data.id,driver.settings.forwards)
+			if not selected.has("port"):
+				print("SERVER_UNAVAILABLE")
+				driver.failure = selected.get("error","")
+				return
+			phase = "authenticating"
+			driver.failure = ""
+			driver.settings.game_port = selected.port
+			driver.server_id = data.id if data.id!=0 else 1
+			var identity:Dictionary = driver.verified_account
+			driver.verified_account = {}
+			if await driver.open_server(identity):
+				phase = "creation" if driver.roster.is_empty() else "roster"
+			else:
+				driver.drop()
+				phase = "guest"
 		"login":
 			phase = "authenticating"
 			if await driver.login(data.user,data.password):
+				if not driver.verified_account.is_empty():
+					phase = "servers"
+					print("SERVER_LIST_READY")
+					return
 				phase = "creation" if driver.roster.is_empty() else "roster"
 			else:
 				phase = "guest"
