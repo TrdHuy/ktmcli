@@ -420,3 +420,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Setting.cs	01532b756eb6c
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPK/UIAutoFight_AutoPKTab.cs	d41a04469de92eda787f581d27ccb85f1d3028a0	PARTIAL	client/ui/auto_panel.gd	96	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoFarm/UIAutoFight_AutoFarmTab.cs	d369e8f2b9d959cfbd76480d8f3e02086ea3eb9d	PARTIAL	client/ui/auto_panel.gd	96	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPickUpItemTab.cs	f275f74dce7bc96c0cf15f45314d97014737489a	PARTIAL	client/ui/auto_panel.gd	96	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd

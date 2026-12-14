@@ -47,7 +47,7 @@ func _ready():
 		tab.pressed.connect(select.bind(i))
 		for j in group[2].size():
 			var spec:Array = group[2][j]
-			var pos := Vector2(32+446*(j%2),82+54*floori(j/2.0))
+			var pos := Vector2(32+446*(j%2),74+46*floori(j/2.0))
 			var widget
 			if spec.size()==2:
 				widget = CheckButton.new()
@@ -66,6 +66,7 @@ func _ready():
 				widget.position = pos+Vector2(244,0)
 			page.add_child(widget)
 			fields.append([group[1],spec[0],widget])
+	build_slots()
 	for save in [false,true]:
 		var button := Button.new()
 		panel.add_child(button)
@@ -73,6 +74,7 @@ func _ready():
 		button.position = Vector2(498 if save else 252,538)
 		button.size = Vector2(190,52)
 		button.pressed.connect(finish.bind(save))
+	add_picker()
 
 func select(index:int):
 	for i in pages.size():
@@ -83,10 +85,13 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
-func open(data:Dictionary):
+func open(data:Dictionary,options:Dictionary={}):
 	if not data:
 		return
 	draft = data.duplicate(true)
+	choices = options
+	picker.hide()
+	refresh()
 	for slot in fields:
 		var value = draft[slot[0]][slot[1]]
 		if slot[2] is CheckButton:
@@ -112,3 +117,98 @@ func finish(save:bool):
 				draft[slot[0]][slot[1]] = int(widget.value)
 		events.append({"op":"save_auto","values":draft})
 	panel.hide()
+
+var textures := {}
+var slots := []
+var choices := {}
+var picker := Panel.new()
+var grid := GridContainer.new()
+
+func build_slots():
+	for tab in [0,2]:
+		for i in (7 if tab==0 else 5):
+			var button := Button.new()
+			button.position = Vector2(32+i*125,451 if tab==0 else 330)
+			button.size = Vector2(120,66)
+			button.clip_text = true
+			button.add_theme_constant_override("icon_max_width",38)
+			pages[tab].add_child(button)
+			var kind := "skills" if i<5 else ("hp" if i==5 else "mp")
+			var key := (11 if tab==0 else 4) if i<5 else (12 if i==5 else 13)
+			var entry := [tab+1,key,i,kind,button]
+			button.pressed.connect(show_choices.bind(entry))
+			slots.append(entry)
+
+func add_picker():
+	panel.add_child(picker)
+	picker.hide()
+	picker.size = panel.size
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("24221d")
+	picker.add_theme_stylebox_override("panel",surface)
+	var back := Button.new()
+	back.text = "Quay lại"
+	back.position = Vector2(360,535)
+	back.size = Vector2(220,55)
+	back.pressed.connect(picker.hide)
+	picker.add_child(back)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(30,35)
+	scroll.size = Vector2(880,470)
+	picker.add_child(scroll)
+	grid.columns = 3
+	scroll.add_child(grid)
+
+func fill(button:Button,data:Dictionary):
+	var box:Array = data.icon
+	button.text = data.title
+	button.tooltip_text = data.title
+	if not box:
+		return
+	var skill := box.size()==4
+	var key := "skill_icons" if skill else "items%d"%int(box[0])
+	if textures.has(key):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = textures[key]
+		atlas.region = Rect2(box[-4],box[-3],box[-2],box[-1])
+		button.icon = atlas
+
+func refresh():
+	for slot in slots:
+		var button:Button = slot[4]
+		var value = draft[slot[0]][slot[1]]
+		var id:int = value if slot[2]>=5 else (value[slot[2]] if value is Array and value.size()>slot[2] else -1)
+		button.icon = null
+		button.tooltip_text = ""
+		button.text = "Chiêu %d"%(slot[2]+1) if slot[2]<5 else ("Thuốc HP" if slot[2]==5 else "Thuốc MP")
+		for data in choices.get(slot[3],[]):
+			if data.id==id:
+				fill(button,data)
+				break
+
+func show_choices(slot:Array):
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+	for data in choices.get(slot[3],[]):
+		var option := Button.new()
+		option.custom_minimum_size = Vector2(276,72)
+		option.clip_text = true
+		option.add_theme_constant_override("icon_max_width",48)
+		fill(option,data)
+		option.pressed.connect(assign.bind(slot,data.id))
+		grid.add_child(option)
+	picker.show()
+
+func assign(slot:Array,id:int):
+	var section:Dictionary = draft[slot[0]]
+	if slot[2]<5:
+		if not section[slot[1]] is Array:
+			section[slot[1]] = []
+		while section[slot[1]].size()<5:
+			section[slot[1]].append(-1)
+		section[slot[1]][slot[2]] = id
+	else:
+		section[slot[1]] = id
+	refresh()
+	picker.hide()

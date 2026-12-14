@@ -56,6 +56,7 @@ func _unhandled_input(event):
 		game.accept(event)
 
 var auto_options := {}
+var auto_context := {}
 
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
@@ -74,8 +75,9 @@ func handle(intent:Dictionary):
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
 		"auto_panel":
-			ui.auto_panel.open(auto_options)
+			ui.auto_panel.open(auto_options,game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route))
 		"save_auto":
+			game.update_auto(intent.values,auto_context.learned)
 			infra.perform(op,intent)
 		"settings":
 			ui.settings.open(game.display)
@@ -163,6 +165,7 @@ func _process(delta):
 	var session:Dictionary = infra.session()
 	server_ms = session.now
 	auto_options = session.auto_config
+	auto_context = {"learned":session.learned,"faction":session.faction,"route":session.route}
 	if session.phase=="playing":
 		if not session.prompt.is_empty():
 			ui.message_box.present(session.prompt)

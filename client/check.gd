@@ -646,6 +646,7 @@ func compare_updates(path:String):
 	check_loot()
 	check_auto_panel()
 	check_popup_visibility()
+	check_pickers()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3101,6 +3102,36 @@ func check_auto_panel():
 	assert(source[2][2]==800 and source[3][3]==1)
 	menu.free()
 	print("PASS automation menu bounds, mode, cancellation and untouched fields")
+
+func check_pickers():
+	const Config = preload("res://game/automation.gd")
+	var skills := {}
+	var learned := []
+	for id in range(1,8):
+		learned.append({2:id,3:0 if id==5 else 1})
+		skills[str(id)] = {"ID":id,"Type":3 if id==2 else 5,"IsArua":id==3,"Name":"A","Icon":"b",
+			"WeaponLimit":12 if id==4 else 11,"FactionID":1 if id>=6 else 0,"SubID":2 if id==7 else 0}
+	var items := {}
+	for i in range(4):
+		items[str(i)] = {"Name":"HP","IconBundleDir":"a","Icon":"b","MedicineProp":[
+			{"MagicName":"lifepotion_v" if i!=2 else "manapotion_v"}]}
+	var goods := [{2:1,9:1},{2:1,9:2},{2:2,9:1},{2:3,9:0}]
+	var result := Config.choices(learned,skills,{}, {},1,1,items,goods,{})
+	assert(result.skills.size()==2 and result.skills[0].id==1 and result.skills[1].id==6)
+	assert(result.hp.size()==1 and result.hp[0].id==1 and result.mp.size()==1 and result.mp[0].id==2)
+	var menu = preload("res://ui/auto_panel.gd").new()
+	get_root().add_child(menu)
+	var source:Dictionary = preload("res://infra/network/driver/preferences.gd").defaults()
+	menu.open(source,result)
+	for button in [0,5,6,8]:
+		menu.show_choices(menu.slots[button])
+		menu.grid.get_child(0).pressed.emit()
+	menu.finish(true)
+	var data:Dictionary = menu.events[0].values
+	assert(data[1][11][0]==1 and data[1][12]==1 and data[1][13]==2 and data[3][4][1]==1)
+	assert(source[1][12]==-1 and source[1][11][0]==-1)
+	menu.free()
+	print("PASS spell and potion filters and five separate slots per mode")
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
