@@ -2,8 +2,17 @@
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 
 root = Path(sys.argv[1] if len(sys.argv)>1 else 'out/http')
+
+
+class LocalOrigin(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer normally reverse-resolves its own address before listen().
+        # This fixture always binds numeric loopback and requires no DNS.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -31,6 +40,6 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-with ThreadingHTTPServer(('127.0.0.1',41980),Handler) as server:
+with LocalOrigin(('127.0.0.1',41980),Handler) as server:
     print('LISTENING',flush=True)
     server.serve_forever()

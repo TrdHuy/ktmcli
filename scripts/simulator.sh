@@ -27,8 +27,12 @@ xcrun simctl bootstatus "$device" -b
 python3 scripts/serve.py >out/requests.log 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
-sleep 1
+for i in {1..450}; do
+  if grep -q LISTENING out/requests.log; then break; fi
+  sleep 0.1
+done
 kill -0 "$server"
+grep -q LISTENING out/requests.log
 xcrun simctl install "$device" "$app"
 container=$(xcrun simctl get_app_container "$device" org.wayfarerlab.audit data)
 xcrun simctl launch --stdout="$PWD/out/launch.log" --stderr="$PWD/out/stderr.log" "$device" org.wayfarerlab.audit
