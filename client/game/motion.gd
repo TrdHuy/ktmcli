@@ -8,6 +8,8 @@ var last := -1000
 var previous := -1
 var held := false
 var path := []
+var final_heading := -1
+var walking := false
 var facing := 0
 var packet := {}
 
@@ -34,7 +36,7 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 	packet = {}
 	var command := sample(intent,now)
 	if command==-2:
-		path.clear()
+		cancel()
 		packet = {"stop":Vector2i(pos),"direction":facing}
 		return pos
 	if command>=0 and speed>0:
@@ -42,14 +44,14 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 		var result:Dictionary = world.joystick_route(pos,target)
 		if result.path:
 			var nodes := PackedStringArray()
-			path.clear()
+			cancel()
 			for point in result.path:
 				var node := Vector2i(point)
 				nodes.append("%d_%d"%[node.x,node.y])
 				path.append(Vector2(node))
 			packet = {"origin":Vector2i(result.origin),"target":Vector2i(result.target),"path":"|".join(nodes)}
 			pos = path.pop_front()
-	var budget := dt*speed*15
+	var budget := dt*floorf(speed*15.0/(2 if walking else 1))
 	while not path.is_empty() and budget>0:
 		var distance := pos.distance_to(path[0])
 		if distance>0:
@@ -58,4 +60,40 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 		if distance<=budget:
 			path.pop_front()
 		budget -= distance
+	if path.is_empty() and final_heading>=0:
+		facing = final_heading
+		final_heading = -1
+	return pos
+
+func cancel():
+	path.clear()
+	final_heading = -1
+	walking = false
+
+func redirect(world,pos:Vector2,event:Dictionary) -> Vector2:
+	cancel()
+	if event.has("stop"):
+		if pos.distance_to(event.stop)<=20.0:
+			facing = event.direction
+			return event.stop
+		var route:Dictionary = world.journey(pos,event.stop,pos)
+		if route.path and route.path.size()>=2:
+			path = route.path
+			final_heading = event.direction
+		return pos
+	if pos.distance_to(event.from)>=500:
+		pos = event.from
+	walking = event.walk
+	if event.nodes.is_empty():
+		var result:Dictionary = world.journey(event.from,event.to,pos)
+		if result.path and result.path.size()>=2:
+			path = result.path
+		return pos
+	var nodes:PackedStringArray = event.nodes.split("|")
+	for i in range(1,nodes.size()):
+		var point := nodes[i].split("_")
+		if point.size()<2 or not point[0].is_valid_int() or not point[1].is_valid_int():
+			cancel()
+			return pos
+		path.append(Vector2(point[0].to_int(),point[1].to_int()))
 	return pos

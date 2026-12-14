@@ -77,6 +77,7 @@ func _process(delta):
 			ui.notice(gate.warning)
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
+	game.apply_motion(session.steering)
 	game.speed = session.speed
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))

@@ -10,6 +10,7 @@ var socket := StreamPeerTCP.new()
 var parser := Wire.new()
 var stage := "SDK"
 var map_id := 0
+var steering := []
 var transfer := false
 var portal_error := ""
 var pulse = preload("res://infra/network/driver/pulse.gd").new()
@@ -90,6 +91,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [107,413,45019]:
+				receive_motion(frame[0],frame[1])
+				continue
 			if frame[0]==123:
 				map_change(frame[1])
 				if transfer:
@@ -139,6 +143,7 @@ func drop():
 	identity = ""
 	villages.clear()
 	roster.clear()
+	steering.clear()
 	transfer = false
 	portal_error = ""
 	pulse.reset()
@@ -325,6 +330,7 @@ func map_change(payload:PackedByteArray):
 			spawn = Vector2(message[4],message[5])
 			for index in range(3,7):
 				character[index+9] = message[index]
+			steering.clear()
 			peers.clear()
 			population.clear()
 			active = false
@@ -336,3 +342,24 @@ func map_change(payload:PackedByteArray):
 		4: portal_error = "Không thể tiến nhập bản đồ phía trước."
 		5: return
 		_: portal_error = "Không thể tiến nhập bản đồ phía trước, lỗi chưa rõ!"
+
+func receive_motion(command:int,payload:PackedByteArray):
+	var forms := {107:"sprite_notify_other_move_data",413:"sprite_stop_move",45019:"g2_c_move_speed_changed"}
+	var message = Proto.decode(forms[command],Proto.unwrap(payload),[1])
+	if message==null or message[1]!=role_id or character.is_empty():
+		return
+	match command:
+		45019:
+			character[50] = message[2]
+		413:
+			character[50] = message[5]
+			steering.append({"stop":Vector2(message[2],message[3]),"direction":message[6]})
+		107:
+			if character[16]>0:
+				steering.append({"from":Vector2(message[2],message[3]),"to":Vector2(message[4],message[5]),
+					"nodes":message[6] if message[6] is String else "","walk":message[7]==2})
+
+func take_motion() -> Array:
+	var batch := steering
+	steering = []
+	return batch
