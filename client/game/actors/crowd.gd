@@ -10,6 +10,7 @@ var moving := {}
 var fallen := {}
 var previous := {}
 var live := false
+const Timers = preload("res://game/actors/timers.gd")
 var watching := {}
 
 func reset(playing:bool,markers:Dictionary):
@@ -33,7 +34,9 @@ func replace(data:Dictionary):
 		units = data.units
 
 func watch(id:int,hero:Vector2,now:int):
-	watching[id] = {"next":now,"elapsed":0.0,"direction":0}
+	var timers := Timers.new()
+	timers.repeat("turn",now,10.0,200)
+	watching[id] = {"timers":timers,"direction":0}
 	orient(hero,now)
 
 func orient(hero:Vector2,now:int):
@@ -45,17 +48,15 @@ func orient(hero:Vector2,now:int):
 		if index<0:
 			watching.erase(id)
 			continue
-		if now<job.next:
+		var action:int = job.timers.advance("turn",now)
+		if action==Timers.WAITING:
 			continue
-		if job.elapsed>=10.0:
+		if action==Timers.DONE:
 			watching.erase(id)
 			continue
 		var row:Array = units[index]
 		var delta := hero-Vector2(row[3],row[4])
 		job.direction = posmod(6-floori((rad_to_deg(delta.angle())+22.5)/45.0),8)
-		job.next = now+200
-		# The original coroutine adds a single-precision period after each wait.
-		job.elapsed = Vector2(job.elapsed+0.2,0).x
 
 func visible(area:Rect2,origin:Vector2) -> Array:
 	var items := []
