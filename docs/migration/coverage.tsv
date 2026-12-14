@@ -219,3 +219,5 @@ Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs	536caa6f17f1ff8ba44284
 Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs	63e5146d6e7df165306360b2b608b06c846b485b	PARTIAL	client/game/motion.gd	29	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Moving.cs	2fba3c3fbc12bc576bfd67f3d80ce70038b4417d	PARTIAL	client/game/motion.gd	29	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs	36093db4cffc5a7e0dcebcef80b142a19d1924c3	PARTIAL	client/game/motion.gd	29	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_RoleAttributes.cs	d0260e36f01ecfcd6ade64bb8676f65c77fd7a79	PARTIAL	client/game/motion.gd	30	scripts/reference/Gait.cs
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs	feda49cdd5927a60fb7fb3e53aff5d09b9dfbf0a	PARTIAL	client/game/motion.gd	30	scripts/reference/Gait.cs

@@ -47,6 +47,17 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
+        if kind == "gait":
+            folder_name = "Assets/Scripts/FSPlay/KiemVu/Logic/"
+            attrs = read("Client",folder_name+"Global/KTGlobal_RoleAttributes.cs").decode("utf-8-sig")
+            manager = read("Client",folder_name+"KTLeaderMovingManager.cs").decode("utf-8-sig")
+            first = manager.index("internal static bool ShouldWalk()")
+            method = manager[first:manager.index(";",first)+1]
+            constants = [line for line in attrs.splitlines() if "public const " in line and "WalkRun" in line]
+            first = attrs.index("public static float MoveSpeedToFrameDuration(")
+            duration = attrs[first:attrs.index("\n        }",first)+10]
+            (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
+                + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
         if kind == "pulse":
             original = read("Client", "Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs").decode("utf-8-sig")
             start = original.index("private long LastClientHearTicks")
@@ -157,6 +168,7 @@ if __name__ == "__main__":
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
+    compare("gait", "gait", 328, [])
     compare("pulse", "heartbeat", 18, [])
     compare("motion", "movement directions", 1444, [])
     compare("stick", "floating stick", 174, [])

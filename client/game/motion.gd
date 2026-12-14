@@ -10,6 +10,7 @@ var held := false
 var path := []
 var final_heading := -1
 var walking := false
+var tired := false
 var facing := 0
 var packet := {}
 
@@ -45,6 +46,7 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 		if result.path:
 			var nodes := PackedStringArray()
 			cancel()
+			walking = tired
 			for point in result.path:
 				var node := Vector2i(point)
 				nodes.append("%d_%d"%[node.x,node.y])
@@ -83,7 +85,7 @@ func redirect(world,pos:Vector2,event:Dictionary) -> Vector2:
 		return pos
 	if pos.distance_to(event.from)>=500:
 		pos = event.from
-	walking = event.walk
+	walking = event.walk or tired
 	if event.nodes.is_empty():
 		var result:Dictionary = world.journey(event.from,event.to,pos)
 		if result.path and result.path.size()>=2:
@@ -97,3 +99,9 @@ func redirect(world,pos:Vector2,event:Dictionary) -> Vector2:
 			return pos
 		path.append(Vector2(point[0].to_int(),point[1].to_int()))
 	return pos
+
+static func cycle_ms(speed:int) -> float:
+	return 100.0+700.0*(1.0-clampi(speed,0,30)/30.0)
+
+static func should_walk(stamina:int,maximum:int) -> bool:
+	return maximum>0 and int(stamina*100.0/maximum)<=5

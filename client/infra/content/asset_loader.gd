@@ -1,6 +1,6 @@
 extends RefCounted
 const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat"]
-const ACTIONS := ["FreeNormalStand","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWRun","MeleeWCut"]
+const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
 var visible := {}
 
@@ -15,7 +15,7 @@ func animations(path:String,full:bool) -> Dictionary:
 	if zip.open(path)!=OK:
 		return {}
 	var metadata = JSON.parse_string(zip.read_file("index.json").get_string_from_utf8())
-	if not metadata is Dictionary or not metadata.has_all(ACTIONS if full else ACTIONS.slice(0,3)):
+	if not metadata is Dictionary or not metadata.has_all(ACTIONS if full else ACTIONS.slice(0,4)):
 		return {}
 	var sheets := {}
 	for key in metadata:

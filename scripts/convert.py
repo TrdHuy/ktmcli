@@ -82,7 +82,7 @@ def convert(root, out):
 
     for variant in [0, 1]:
         info = {}
-        for action, weapon, ms in ACTIONS if variant == 0 else ACTIONS[:3]:
+        for action, weapon, ms in ACTIONS if variant == 0 else ACTIONS[:4]:
             rule = rules.find(f"Action[@Name='{action}']")
             frames = {}
             stacks = []
