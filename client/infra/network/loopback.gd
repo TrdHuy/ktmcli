@@ -1,21 +1,17 @@
-extends SceneTree
-const Channel = preload("res://channel.gd")
+extends Node
+const Channel = preload("res://infra/network/channel.gd")
 
-func _initialize() -> void:
-	call_deferred("exchange")
-
-func exchange() -> void:
+func exchange() -> bool:
 	var endpoint := StreamPeerTCP.new()
 	var inbox := Channel.new()
 	var route := ["hello","roster","enter"]
 	var cursor_step := 0
 	if endpoint.connect_to_host("127.0.0.1",28761) != OK:
-		quit(1)
-		return
+		return false
 	var deadline := Time.get_ticks_msec()+5000
 	var waiting := false
 	while Time.get_ticks_msec() < deadline:
-		await process_frame
+		await get_tree().process_frame
 		endpoint.poll()
 		if endpoint.get_status() == StreamPeerTCP.STATUS_CONNECTING:
 			continue
@@ -33,12 +29,10 @@ func exchange() -> void:
 			break
 		for reply in inbox.consume(incoming[1]):
 			if reply.get("ack") != route[cursor_step] or reply.get("ok") != true:
-				quit(1)
-				return
+				return false
 			cursor_step += 1
 			waiting = false
 			if cursor_step == route.size():
 				print("PASS local handshake, roster and zone entry")
-				quit()
-				return
-	quit(1)
+				return true
+	return false

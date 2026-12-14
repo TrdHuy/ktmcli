@@ -1,42 +1,44 @@
-# Wayfarer Lab
+# Wayfarer mobile field
 
-The village scene supports a scrolling tiled map, depth-sorted actors, two equipment sets, touch controls and a frame-time recorder. Release builds in this repository use generated courier artwork. The village screenshots in the review use a separate local art pack. The public build contains no account credentials, live service client or external artwork.
+Read [architecture v1](docs/architecture.md) and [agent instructions](AGENTS.md) first. The only source project is client. Both art sets run through the same scene, input and HTTP updater.
 
-## Build and run
+## Local fixture
 
-Use the Godot 4.7.2 standard editor and matching export templates, Python 3.12 and Pillow 11.3.0. The workflow pins the editor and template hashes in scripts/engine.sh.
+Use Godot 4.7.2 standard and matching templates. CI pins the downloads in scripts/engine.sh. Run from the repository root with Python 3.12 and Pillow 11.3.0.
 
 ```sh
-python3 -m pip install pillow==11.3.0
 export G=/absolute/path/to/godot
+python3 -m pip install pillow==11.3.0
 bash scripts/verify.sh
-export FIELD_PROJECT="$(cat out/field-project.txt)"
-"$G" --path "$FIELD_PROJECT"
+python3 scripts/serve.py
 ```
 
-Verification first tests the courier scene and a synthetic TCP exchange on loopback port 28761. It then stages a fresh village project under out and feeds drag and simultaneous touch events through the viewport for eight directions and both sets. Look for three PASS lines and exit code zero.
+Keep that last terminal open. Run `"$G" --path client` in another terminal. Drag the lower left pad and tap the lower right skill. The upper right button swaps equipment. Tap the lower center button to fetch the optional outfit. Tap the map title to toggle one and fifty actors in a timed run. The public courier is generated solely as external fixture data. Verification uses loopback ports 41980 and 28761, including a synthetic session exchange.
 
-For a local art pack use the following commands after verification. Keep the pack outside Git. Supply the same file names and metadata schema as the generated fixture in scripts/stage_village.py. Each action contains eight direction groups in clockwise order from south, with ordered atlas rectangles and offsets from the foot. Tiles use eight columns and four rows starting at the lower left. The collision grid contains 1024×1024 bytes indexed by column, with zero blocking movement.
+## Android and iOS
 
-```sh
-bash scripts/check_village.sh --art /absolute/path/to/art
-export FIELD_PROJECT="$(cat out/field-project.txt)"
-"$G" --path "$FIELD_PROJECT"
-```
-
-Drag the lower left pad, press the lower right skill with a second finger and use the upper right control to change equipment. Tap the map title to start or cancel a diagnostic run. Each scene uses 30 seconds of warmup and three consecutive 60 second windows, first with one actor and then with fifty. BENCH lines show FPS and wall-clock frame intervals in milliseconds. Record memory and resolution separately.
-
-## Mobile
-
-For Android set ANDROID_HOME and JAVA_HOME with JDK 17, SDK 36 and Build Tools 36.1.0. Keep FIELD_PROJECT from the steps above.
+Use JDK 17, ANDROID_HOME, JAVA_HOME, SDK 36 and Build Tools 36.1.0. Run verification first. Packaging creates a disposable key, so use a clean emulator. The following command expects the HTTP server to be running.
 
 ```sh
 RUNNER_TEMP=$(mktemp -d) bash scripts/package.sh
-adb -s "$SERIAL" install out/courier.apk
+export ANDROID_SERIAL=emulator-5584
+python3 scripts/android_matrix.py
 ```
 
-The preview script generates a disposable signing key. Use a fresh emulator. Android CI boots an API 30 x86_64 emulator with software graphics and saves an image after the first rendered frame.
+The matrix installs once, forwards the HTTP port and changes the local fixture mode. CI saves checks and catalog digests in out/check.log, plus launch logs, screenshots, APK and checksum. On Intel macOS run `bash scripts/simulator.sh` after verification with the standalone server stopped. It starts its own origin and verifies a post-draw marker inside the simulator. The simulator archive is not a signed device release.
 
-On Intel macOS with Xcode and an iPhone simulator installed, run `bash scripts/simulator.sh`. It exports the Xcode project and compiles on the runner. A marker written by the first frame callback is checked inside the simulator sandbox. A signed device build needs a separate team, provisioning profile and distribution certificate. The simulator archive cannot be installed on a phone.
+## Authorized QA overlay
 
-The optional local data adapter can be staged as private/panel.gd inside the generated project. The pack reader only accepts SHA-256 digests supplied by the application and reads data from loopback port 41980. The test fixture is self-contained. Keep private projects out of public CI.
+Use adapter revision `5c9f5ef0c3fdbf93ea655d29144a818965bf6466` from the private handoff. scripts/stage_qa.py reads only three source files from that commit. It adjusts their paths and removes an unused disconnect signal. Use a fresh destination. Keep the private art directory, optional three-action outfit ZIP and credentials outside this checkout.
+
+```sh
+python3 scripts/stage_qa.py "$ADAPTER_REPO"
+python3 scripts/boundaries.py out/qa/client
+python3 scripts/fixture.py --art "$QA_ART" --outfit "$QA_OUTFIT" --dest out/qa/http
+"$G" --headless --path out/qa/client --import
+FIELD_PROJECT="$PWD/out/qa/client" RUNNER_TEMP=$(mktemp -d) bash scripts/package.sh
+mv out/courier.apk out/qa/field.apk
+python3 scripts/serve.py out/qa/http
+```
+
+Save public artifacts before QA packaging. Install the resulting org.wayfarerlab.fieldqa build and forward tcp:41980 to the host origin. For the optional account test also forward ports 41970 and 41911 to the isolated QA SDK and game tunnel described in the private handoff. Enter the single-role test account on device. No private overlay, credentials, server addresses beyond loopback or proprietary packs go into hosted artifacts. Never use production. Keep QA and public cache identities separate.

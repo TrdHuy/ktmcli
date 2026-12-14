@@ -1,8 +1,8 @@
 config_version=5
 [application]
-config/name="Wayfarer Lab"
-config/icon="res://mark.svg"
-run/main_scene="res://field.tscn"
+config/name="Wayfarer Village"
+config/icon="res://app/boot/assets/mark.svg"
+run/main_scene="res://main.tscn"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720

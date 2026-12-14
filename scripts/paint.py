@@ -4,8 +4,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 import json
 
-dest = Path("app/generated")
-dest.mkdir(exist_ok=True)
+dest = Path("out/generated")
+dest.mkdir(parents=True,exist_ok=True)
 planes = ["left_boot", "right_boot", "jacket", "near_glove", "far_glove", "visor", "cap"]
 motions = {"hover": 110, "stride": 70, "pulse": 65}
 ink, aqua, gold, ivory = "#112636", "#54d3b9", "#ffc16b", "#fff1cf"

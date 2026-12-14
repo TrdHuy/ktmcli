@@ -1,0 +1,62 @@
+extends Node2D
+var textures := {}
+var state := {}
+func update_state(data:Dictionary):
+	state = data
+	queue_redraw()
+
+var font := ThemeDB.fallback_font
+const GOLD := Color("ffdf92")
+const INK := Color("14191ce8")
+
+func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
+	var at := (p-Vector2(300,0)).round()
+	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
+	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
+
+func sprite(key:String,p:Vector2,diameter:float):
+	draw_texture_rect(textures[key],Rect2(p-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false)
+
+func disc(p:Vector2,r:float):
+	draw_circle(p,r,INK,true,-1,true)
+	draw_arc(p,r,0,TAU,96,GOLD,2,true)
+
+func _draw():
+	if state.is_empty():
+		return
+	var view := get_viewport_rect().size
+	var pad_margin:float = state.margin
+	var title:String = state.title
+	var town_name:String = state.town
+	var hero:Vector2 = state.hero
+	var trial:Dictionary = state.trial
+	var armed:bool = state.armed
+	var striking:bool = state.striking
+	draw_set_transform(Vector2(pad_margin,0))
+	var face := Vector2(100,78)
+	draw_rect(Rect2(100,38,220,83),INK)
+	for j in 2:
+		draw_rect(Rect2(146,77+20*j,164,14),Color("a43b31") if j==0 else Color("3076ad"))
+	label(title,Vector2(231,66),20,GOLD)
+	disc(face,56)
+	sprite("Avarta_Class",face,111)
+	sprite("Male_1",face,106)
+	sprite("Background_Level",face+Vector2(33,37),39)
+	label("1",face+Vector2(33,43),17)
+	draw_set_transform(Vector2.ZERO)
+	var middle := Vector2(view.x/2,0)
+	draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
+	label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)
+	label("%d  ·  %d"%[int(hero.x/20),int(hero.y/20)],middle+Vector2(0,71),17)
+	var base := Vector2(164+pad_margin,view.y-147)
+	sprite("Joytick",base,230)
+	sprite("Joytick_Click",base+state.intent*82,95)
+	var gear := Vector2(view.x-118-pad_margin,75)
+	disc(gear,48)
+	sprite("Bottom_Icon_NhanVat",gear,76)
+	label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
+	var attack := view-Vector2(160+pad_margin,147)
+	disc(attack,68)
+	sprite("Bottom_Icon_KyNang",attack,106)
+	if striking:
+		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)

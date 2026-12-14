@@ -15,17 +15,10 @@ export ANDROID_SERIAL=emulator-5554
 timeout 90 adb wait-for-device
 timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
 adb shell input keyevent 82
-adb install --no-incremental out/courier.apk
-adb shell monkey -p org.wayfarerlab.audit 1
-for attempt in {1..60}; do
-  adb logcat -d -s godot >out/launch.log
-  if grep VILLAGE_READY out/launch.log; then
-    sleep 3
-    adb shell pidof org.wayfarerlab.audit
-    adb exec-out screencap -p >out/android.png
-    exit 0
-  fi
-  sleep 1
-done
-cat out/launch.log
-exit 1
+python3 scripts/serve.py >out/requests.log 2>&1 &
+origin=$!
+trap 'kill "$worker" "$origin" 2>/dev/null || true' EXIT
+sleep 1
+kill -0 "$origin"
+python3 -u scripts/android_matrix.py | tee -a out/check.log
+cat out/requests.log >>out/check.log

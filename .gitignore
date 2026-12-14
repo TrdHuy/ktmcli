@@ -1,6 +1,5 @@
 .godot/
 out/
-app/generated/
 *.uid
 *.import
 *.keystore
@@ -11,6 +10,3 @@ app/generated/
 *.dll
 .env*
 __pycache__/
-
-village/art/
-village/private/

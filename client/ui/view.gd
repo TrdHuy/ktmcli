@@ -1,0 +1,55 @@
+extends CanvasLayer
+var hud = preload("res://ui/hud/overlay.gd").new()
+var form = preload("res://ui/account/login/form.gd").new()
+var hint := Label.new()
+var button := Button.new()
+var events := []
+var ready_to_play := false
+
+func _ready():
+	for child in [hud,form,hint,button]:
+		add_child(child)
+	hud.hide()
+	form.hide()
+	button.hide()
+	button.pressed.connect(queue_choice)
+	button.size = Vector2(160,48)
+	hint.add_theme_constant_override("outline_size",6)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func layout(view:Vector2):
+	form.position = Vector2(view.x/2-322,view.y-78)
+	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
+	hint.size = Vector2(650,38)
+	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
+
+func queue_choice():
+	events.append({"op":"outfit" if ready_to_play else "retry"})
+
+func drain() -> Array:
+	var result := events+form.drain()
+	events = []
+	return result
+
+func show_update_status(data:Dictionary):
+	ready_to_play = data.phase=="ready"
+	hint.text = data.phase+"  "+data.version+"  "+data.reason
+	button.visible = ready_to_play or data.phase=="error"
+	button.text = "Trang phục" if ready_to_play else "Thử lại"
+
+func show_session(data:Dictionary):
+	form.visible = data.enabled
+	if form.visible:
+		form.display(data.phase,data.get("role",0))
+
+func outfit_status(text:String,loading:bool):
+	button.disabled = loading
+	hint.text = text
+
+func open(textures:Dictionary):
+	hud.textures = textures
+	hud.show()
+
+func draw_state(data:Dictionary):
+	hud.update_state(data)

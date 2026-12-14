@@ -1,0 +1,107 @@
+extends Node2D
+var terrain = preload("res://game/world/terrain.gd").new()
+var sprites = preload("res://game/actors/sprites.gd").new()
+var pad = preload("res://game/input/pad.gd").new()
+var hero := Vector2(7800,3400)
+var armed := true
+var striking := false
+var action := ""
+var age := 0.0
+var elapsed := 0.0
+var clips := {}
+var title := "Thiếu hiệp"
+var pad_margin := 0.0
+var frozen := false
+var state := {}
+
+func _ready():
+	add_child(terrain)
+	add_child(sprites)
+
+func open(data:Dictionary):
+	terrain.mask = data.mask
+	sprites.town = data.town
+	sprites.textures = data.textures.duplicate()
+	clips = data.clips
+	sprites.clips = clips
+	step(0.0)
+
+func equip(data:Dictionary):
+	clips.merge(data.clips,true)
+	sprites.textures.merge(data.textures,true)
+	armed = false
+	striking = false
+	age = 0
+	step(0.0)
+
+func session(data:Dictionary):
+	frozen = data.phase in ["lost","entering","authenticating","roster"]
+	if frozen:
+		pad.clear_motion()
+	if data.phase=="playing" and terrain.walkable(data.spawn):
+		hero = data.spawn
+		title = data.name
+
+func pause():
+	pad.clear_motion()
+
+func accept(event:InputEvent):
+	if frozen:
+		return
+	match pad.accept(event,get_viewport_rect().size,pad_margin):
+		"pulse":
+			if not striking:
+				striking = true
+				age = 0
+		"density":
+			if not striking:
+				armed = not armed
+				print("EQUIPMENT armed=",armed)
+
+func step(dt:float):
+	elapsed += dt
+	age += dt*1000
+	var next := "MeleeW" if armed else "Free"
+	if striking and action in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
+		striking = false
+	if striking:
+		next += "Cut" if armed else "Attack"
+	elif pad.intent.length()>0:
+		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
+		var n := maxi(1,ceili(move.length()/5))
+		move /= n
+		var old := hero
+		for i in n:
+			if terrain.walkable(hero+Vector2(move.x,0)):
+				hero.x += move.x
+			if terrain.walkable(hero+Vector2(0,move.y)):
+				hero.y += move.y
+		next += "Run" if hero!=old else "NormalStand"
+	else:
+		next += "NormalStand"
+	if next!=action:
+		action = next
+		print("POSE ",action," heading=",pad.octant)
+		age = 0
+
+func advance(dt:float,trial:Dictionary,margin:float) -> Array:
+	pad_margin = margin
+	step(minf(dt,0.1))
+	var view := get_viewport_rect().size
+	var focus := (view/2+Vector2(0,44)).round()
+	var origin := focus-hero.round()*Vector2(1,-1)
+	var area := Rect2(Vector2.ZERO,view).grow(120)
+	state = {"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+		"title":title,"town":"Quảng trường","armed":armed,"striking":striking,"trial":trial,
+		"age":age,"elapsed":elapsed,"action":action,"intent":pad.intent,"facing":pad.octant,
+		"fraction":age/(clips[action].count*clips[action].period)}
+	return terrain.plan(origin,area)
+
+func render(tiles:Dictionary) -> Dictionary:
+	terrain.render(tiles)
+	sprites.render(state)
+	return state.duplicate(true)
+
+func snapshot() -> Dictionary:
+	return {"facing":pad.octant,"action":action,"armed":armed,"owner":pad.owner_finger,
+		"intent":pad.intent,"striking":striking,"hero":hero}

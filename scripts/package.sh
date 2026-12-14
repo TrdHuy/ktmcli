@@ -9,6 +9,6 @@ trap 'rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"' EXIT
 keytool -genkeypair -alias qa -dname CN=Wayfarer -keyalg RSA -keysize 2048 \
   -validity 365 -keystore "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH" \
   -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
-"$G" --headless --path "${FIELD_PROJECT:?}" --export-release Android "$PWD/out/courier.apk"
+"$G" --headless --path "${FIELD_PROJECT:-client}" --export-release Android "$PWD/out/courier.apk"
 "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify out/courier.apk
 shasum -a 256 out/courier.apk >out/SHA256SUMS

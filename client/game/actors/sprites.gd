@@ -1,0 +1,62 @@
+extends Node2D
+var textures := {}
+var clips := {}
+var town := {}
+var state := {}
+func render(data:Dictionary):
+	state = data
+	queue_redraw()
+
+var font := ThemeDB.fallback_font
+const GOLD := Color("ffdf92")
+const INK := Color("14191ce8")
+
+func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
+	var at := (p-Vector2(300,0)).round()
+	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
+	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
+
+func actor(key:String,pose:Array,p:Vector2,title:String,color:Color):
+	draw_set_transform(p,0,Vector2(1,0.32))
+	draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
+	draw_set_transform(Vector2.ZERO)
+	var top := -88.0
+	for r in pose:
+		var size := Vector2(r[2],r[3])
+		top = minf(top,r[5])
+		draw_texture_rect_region(textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size))
+	label(title,p+Vector2(0,top-8),18,color)
+
+func _draw():
+	if state.is_empty():
+		return
+	var trial:Dictionary = state.trial
+	var focus:Vector2 = state.focus
+	var origin:Vector2 = state.origin
+	var area:Rect2 = state.area
+	var action:String = state.action
+	var age:float = state.age
+	var elapsed:float = state.elapsed
+	var title:String = state.title
+	var units := [[focus,null]]
+	if trial.actors==50:
+		for i in 49:
+			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
+			units.append([pos,i])
+	for unit in ([] if trial.actors else town.folks):
+		var p := origin+Vector2(unit[1],-unit[2])
+		if area.has_point(p):
+			units.append([p,unit])
+	units.sort_custom(func(a,b): return a[0].y<b[0].y)
+	for entry in units:
+		var u = entry[1]
+		if u is int:
+			var anim:Dictionary = clips["MeleeWNormalStand"]
+			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
+			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
+		elif u==null:
+			var clip:Dictionary = clips[action]
+			var frame:int = state.facing*int(clip.count)+floori(age/clip.period)%int(clip.count)
+			actor(action,clip.poses[frame],focus,title,Color("a8efff"))
+		else:
+			actor("town",town.poses[int(u[3])+floori(elapsed*7)%int(u[4])],entry[0],u[0],Color("89ff95"))
