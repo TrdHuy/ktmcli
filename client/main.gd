@@ -62,7 +62,7 @@ func handle(intent:Dictionary):
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
 		"invalid":
 			ui.notice(flow.issue)
-		"login","select","leave","new_role","create","answer":
+		"login","server","back_login","select","leave","new_role","create","answer":
 			ui.notice("")
 			infra.perform(op,intent)
 
@@ -83,6 +83,8 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
+	if session.phase=="servers" and not session.failure.is_empty():
+		ui.notice(session.failure)
 	if previous!=session.phase:
 		previous = session.phase
 		flow.observe(session)

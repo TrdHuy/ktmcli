@@ -118,7 +118,7 @@ func session(data:Dictionary):
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
 	sprites.crowd.reset(data.phase=="playing",markers)
-	frozen = data.phase in ["lost","entering","authenticating","roster","creation","loading_villages","loading_region"]
+	frozen = data.phase in ["lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if frozen:
 		pad.clear_motion()
 	if data.phase=="playing":

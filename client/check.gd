@@ -596,6 +596,8 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_directory()
+	check_server_view()
 	check_gathering()
 	check_results()
 	check_casting()
@@ -1712,3 +1714,39 @@ func compare_weighted(path:String):
 		count+=1
 	print("PASS weighted paths ",count)
 	quit()
+
+func check_directory():
+	var servers = preload("res://infra/network/driver/directory.gd").new()
+	var codec = preload("res://infra/network/driver/proto.gd")
+	var rows := []
+	for i in 21:
+		rows.append({2:i+1,5:"Host %d"%i,7:i%4+1})
+	var test := codec.encode("buff_server_list_data_ex",{1:rows,2:[rows[3]],3:{2:6,5:"stale"}})
+	assert(servers.load_list(test))
+	assert(servers.last==6 and servers.by_id[6][5]=="Host 5")
+	assert(servers.groups.size()==4 and servers.groups[1].title=="Cụm 21 - 21")
+	assert(servers.groups[2].rows.size()==10 and servers.groups[3].rows[0].id==1)
+	assert(servers.groups[0].rows[0].status=="Tốt")
+	assert(servers.select(1,{"1":1001}).error.contains("bảo trì"))
+	assert(servers.select(6,{}).has("error"))
+	assert(servers.select(6,{"6":65536}).has("error"))
+	assert(servers.select(6,{"6":1200})=={"port":1200})
+	assert(servers.load_list(codec.encode("buff_server_list_data_ex",{1:rows.slice(0,10),3:{2:11}})))
+	assert(servers.last==-1 and servers.groups.size()==2 and servers.groups[1].title=="Cụm 1 - 10")
+	assert(not servers.load_list(PackedByteArray()) and servers.by_id.is_empty())
+	print("PASS server groups, recent, maintenance, empty and QA mapping")
+
+func check_server_view():
+	var servers = preload("res://ui/account/login/servers.gd").new()
+	root.add_child(servers)
+	var host := {"id":3,"name":"Sample","status":"Tốt","message":"Test"}
+	servers.open({"recent":3,"servers":[{"title":"Test","rows":[host]},{"title":"Group","rows":[host]}]})
+	assert(not servers.group.visible)
+	servers.list.get_child(3).pressed.emit()
+	assert(servers.group.visible and servers.list.get_child_count()==1)
+	servers.list.get_child(0).pressed.emit()
+	assert(servers.drain()==[{"op":"server","id":3}])
+	servers.back.pressed.emit()
+	assert(servers.drain()==[{"op":"back_login"}])
+	servers.free()
+	print("PASS server recent, select, group and back")
