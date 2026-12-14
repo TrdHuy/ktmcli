@@ -21,6 +21,7 @@ class Contracts
     static string Format(Type t)
     {
         if (t == typeof(byte[])) return "bytes";
+        if (t == typeof(DateTime)) return "date";
         if (t.IsArray) return "*" + Format(t.GetElementType());
         if (t.IsGenericType)
         {
@@ -42,6 +43,7 @@ class Contracts
 
     static object Create(Type t, int n)
     {
+        if (t == typeof(DateTime)) return new DateTime(621355968000000000L+n*10000L);
         if (t == typeof(string)) return n < 0 ? "" : "Thử " + n;
         if (t == typeof(byte[])) return new byte[]{0, 255, 128, 1};
         if (t.IsEnum) return Enum.GetValues(t).GetValue(Math.Abs(n)%Enum.GetValues(t).Length);
@@ -85,6 +87,7 @@ class Contracts
 
     static object Snapshot(object value)
     {
+        if (value is DateTime date) return date.Ticks.ToString();
         if (value == null || value is string || value.GetType().IsValueType) return value;
         if (value is byte[] bytes) return Convert.ToHexString(bytes).ToLowerInvariant();
         if (value is IDictionary map) return map.Keys.Cast<object>().ToDictionary(k=>Convert.ToInt32(k),k=>Snapshot(map[k]));
@@ -125,14 +128,5 @@ class Contracts
             t.IsClass && t.GetCustomAttribute<ProtoContractAttribute>()!=null).OrderBy(Key))
             typeof(Contracts).GetMethod(nameof(Cases),BindingFlags.Static|BindingFlags.NonPublic)
                 .MakeGenericMethod(type).Invoke(null,null);
-    }
-}
-namespace UnityEngine {
-    public readonly record struct Vector2(float x,float y);
-}
-namespace FSPlay.GameEngine.Logic {}
-namespace FSPlay.KiemVu {
-    public static class KTGlobal {
-        public static long GetServerTime() => 3000;
     }
 }

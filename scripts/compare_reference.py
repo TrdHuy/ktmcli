@@ -15,7 +15,7 @@ from reference_scene import scene_helpers, item_keys
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        if kind == "contracts":
+        if kind in ("contracts", "activities"):
             item_keys(folder)
         if kind in ("routes", "journeys"):
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
@@ -98,7 +98,8 @@ if __name__ == "__main__":
             if row["evidence"] == "scripts/reference/Contracts.cs"
             or row["pr"] == "6"
         ]
-    compare("contracts", "contracts", 608, models, ["ClientTools", "zlib.net"])
+    compare("contracts", "contracts", 700, models, ["ClientTools", "zlib.net"])
+    compare("activities", "activities", 160, models, ["ClientTools", "zlib.net"])
 
     routes = [
         "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs",

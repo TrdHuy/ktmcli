@@ -91,3 +91,9 @@ Kiểm tra thêm các cặp tọa độ của 15 kiểu gói, từ điển chứ
 Bộ direct chạy 675 mẫu từ ba lớp cộng điểm, dùng vật phẩm và thay đổi vật phẩm. C# ghi byte rồi đọc lại từ đoạn có phần đệm. Godot kiểm tra vị trí kết thúc, từng giá trị và toàn bộ byte khi ghi lại. Với trường ngoài định nghĩa hoặc sai kiểu, ba hàm đọc gốc báo lỗi, Godot trả null. Các kiểu hợp đồng thông thường vẫn bỏ qua trường lạ.
 
 50 mẫu còn lại đối chiếu long, double, chuỗi UTF-8 và thẻ từ điển với ProtoUtil. Chưa đối chiếu toàn bộ tùy chọn về giá trị mặc định và các kiểu đầu vào không hợp lệ của ProtoUtil. Chưa tích hợp thao tác dùng đồ hoặc cộng điểm ở giao diện.
+
+## M7 · Hoạt động và thời gian
+
+Bộ hợp đồng hiện có 700 mẫu cho 175 kiểu từ 129 file. Thời gian DateTime dùng tick nguyên, tránh mất độ chính xác khi đi qua JSON. 160 ca bổ sung dùng hàm tính của Unity để đối chiếu trạng thái quà cấp độ, đăng nhập, online, thẻ tháng, gợi ý và giá. Giá và đồng hồ đến từ dữ liệu kiểm thử. Một số hàm gốc dùng chỉ số từ 1, số khác dùng chỉ số từ 0. Giữ nguyên cả phép so sánh ID của mốc tiếp theo với số giây online trong mã gốc.
+
+XML của các sự kiện, giao diện nhận thưởng, xử lý giao dịch và đồng bộ với server vẫn đang mở. Các hàm kiểm tra thuộc tính hoạt động chưa thay đổi UI hoặc gửi yêu cầu nhận vật phẩm.

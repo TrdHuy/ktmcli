@@ -8,6 +8,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
+	if args.size()==2 and args[0]=="--activities":
+		call_deferred("compare_activities",args[1])
+		return
 	if args.size()==2 and args[0]=="--direct":
 		call_deferred("compare_direct",args[1])
 		return
@@ -191,6 +194,9 @@ func compare_contracts(path:String):
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
 		var bytes:PackedByteArray = row.hex.hex_decode()
+		for tag in row.types:
+			if row.types[tag]=="date":
+				row.fields[tag] = int(row.fields[tag])
 		var decoded = Codec.decode(row.name,bytes)
 		cases += 1
 		if decoded==null or not Checks.equal(decoded,row.fields) or not entity_matches(row,decoded):
@@ -335,4 +341,38 @@ func compare_direct(path:String):
 	assert(Direct.read("allocate",PackedByteArray(),1,0)==null)
 	assert(Direct.write("allocate",PackedInt32Array([1]))==null)
 	print("PASS direct ",cases)
+	quit()
+
+func compare_activities(path:String):
+	const Activity = preload("res://infra/network/driver/activity.gd")
+	const Sample = preload("res://tests/activity.gd")
+	const Checks = preload("res://tests/contracts.gd")
+	const REWARDS := "101,1|102,2|invalid|104,x|105,6,7|106,-3"
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var input := Sample.inputs(row,cases)
+		var levels := Activity.reward_state(input.rows,row.level,[row.bits,row.next],row.id,true)
+		var series := Activity.reward_state(input.rows,row.days,[row.bits],row.id,false)
+		var online := Activity.online(input.online,100250,130000)
+		var week := Activity.week(input.week)
+		var actual := [levels.available,levels.state,series.available,series.state,online.seconds,
+			online.available,online.next,online.current,online.info[1] if online.info!=null else null,
+			week.available,week.info[2] if week.info!=null else null]
+		actual.append_array(Activity.received(REWARDS,row.days))
+		actual.append_array(Activity.received(REWARDS,row.days))
+		actual.append(Activity.day_state(input.month,row.day))
+		Activity.set_day(input.month,row.day,1)
+		var shop := Activity.quote_price(input.tab,{2:5,12:71},input.prices)
+		actual.append_array([input.month[3],shop.original,shop.price,shop.discount])
+		for state in input.hints:
+			actual.append(Activity.hint(state))
+		actual.append_array([Activity.items(REWARDS),Activity.items(REWARDS)])
+		if not Checks.equal(actual,row.values):
+			print("FAIL activity ",cases," ",actual," expected ",row.values)
+			quit(1)
+			return
+		cases += 1
+	print("PASS activities ",cases)
 	quit()
