@@ -115,6 +115,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.portal(data):
 				driver.interrupted()
 				phase = "disconnected"
+		"use_items":
+			if phase=="playing" and not driver.use_items(data.ids):
+				driver.interrupted()
+				phase = "disconnected"
 		"location":
 			if phase=="playing" and not driver.report_position(data.point):
 				driver.interrupted()

@@ -747,6 +747,12 @@ func move(data:Dictionary) -> bool:
 		timing.sent(107,Time.get_ticks_msec())
 	return ok
 
+func use_items(ids:Array) -> bool:
+	if not active or ids.is_empty():
+		return false
+	var packet := Proto.encode("cs_spr_use_goods",{1:role_id,2:ids})
+	return write_frame(Wire.payload(160,packet,Time.get_ticks_msec()))==OK
+
 func report_position(point:Vector2) -> bool:
 	if not active or transfer:
 		return true

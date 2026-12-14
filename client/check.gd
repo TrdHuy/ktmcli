@@ -639,6 +639,7 @@ func compare_updates(path:String):
 	check_timing()
 	check_retarget()
 	check_preferences()
+	check_supplies()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2915,3 +2916,31 @@ func check_preferences():
 		for i in 12:
 			assert(Auto.crystal_allowed(start+i,i+1) and not Auto.crystal_allowed(start+i,i+2))
 	print("PASS defaults, saved automation, combat skills and crystal bounds")
+
+func check_supplies():
+	var worker = preload("res://game/consumables.gd").new()
+	var config = preload("res://infra/network/driver/preferences.gd").defaults()
+	config[1][12] = 7
+	config[1][13] = 8
+	var state := {"auto_config":config,"effects":null,"goods":[],"vitals":{"values":[50,30],"limits":[100,60]}}
+	var items := {"7":{"Name":"A"},"8":{"Name":"B"}}
+	for pair in [[1,10,20],[2,15,19],[3,15,21],[4,16,20]]:
+		items[str(pair[0])] = {"Name":"Food","MedicineProp":[{"MagicName":"lifegrow_v","Value":pair[1]},
+			{"MagicName":"managrow_v","Value":pair[2]}]}
+	for id in [1,2,3,4,7,8]:
+		state.goods.append({1:id+100,2:id,9:1})
+	assert(worker.tick(0,state,items).uses==[[103],[107,108]])
+	assert(worker.tick(999,state,items).is_empty())
+	state.vitals.values[0] = 51
+	assert(worker.tick(1000,state,items).uses==[[108]])
+	state.effects = [{1:100020}]
+	assert(worker.tick(2000,state,items).uses==[[108]])
+	state.goods.clear()
+	assert(worker.tick(3000,state,items).messages==["Không tìm thấy B!"])
+	assert(worker.tick(4000,state,items).messages.is_empty())
+	state.effects = []
+	assert(worker.tick(6000,state,items).messages==["Không tìm thấy thức ăn!"])
+	config[1][1] = false
+	config[1][4] = false
+	assert(worker.tick(14000,state,items).messages.is_empty())
+	print("PASS food buff, dual stat priority, HP/MP thresholds and notice throttle")

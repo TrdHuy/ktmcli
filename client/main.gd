@@ -251,6 +251,11 @@ func _process(delta):
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
 	if session.phase=="playing":
 		infra.perform("location",{"point":game.hero})
+		var supplies:Dictionary = game.supplies.tick(Time.get_ticks_msec(),session,game.items)
+		for dbids in supplies.get("uses",[]):
+			infra.perform("use_items",{"ids":dbids})
+		for notice in supplies.get("messages",[]):
+			ui.notice(notice)
 	ui.network_info(session.ping if session.phase=="playing" else -1)
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():

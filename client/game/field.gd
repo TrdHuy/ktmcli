@@ -92,6 +92,7 @@ func equip(data:Dictionary):
 	age = 0
 	step(0.0)
 
+var supplies = preload("res://game/consumables.gd").new()
 var train_skills := []
 var duel_skills := []
 const Automation = preload("res://game/automation.gd")
