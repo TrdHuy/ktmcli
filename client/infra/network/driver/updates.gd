@@ -5,7 +5,14 @@ const STAMINA := 50056
 const PROFESSION := 50057
 
 static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary) -> Array:
-	if player.is_empty() or command not in [PORTRAIT,STAMINA,PROFESSION]:
+	if player.is_empty():
+		return []
+	if command==141:
+		return experience(body,player)
+	if command==166:
+		resources(body,player,others)
+		return []
+	if command not in [PORTRAIT,STAMINA,PROFESSION]:
 		return []
 	var fields := body.get_string_from_utf8().split(":")
 	var needed := 3 if command==PROFESSION else 2
@@ -44,3 +51,39 @@ static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dict
 
 static func int32_delta(current:int,previous:int) -> int:
 	return ((current-previous+0x80000000)&0xffffffff)-0x80000000
+
+static func experience(body:PackedByteArray,player:Dictionary) -> Array:
+	var fields := body.get_string_from_utf8().split(":")
+	if fields.size()<4:
+		return []
+	for i in 4:
+		if not fields[i].strip_edges().is_valid_int():
+			return []
+	if fields[0].to_int()!=player[1]:
+		return []
+	var level := fields[1].to_int()
+	var progress := fields[2].to_int()
+	var reward := 0
+	if fields.size()>4:
+		if fields[4].strip_edges().is_valid_int():
+			reward = fields[4].to_int()
+	elif level==player[5]:
+		reward = progress-player[9]
+	player[5] = level
+	player[9] = progress
+	player[44] = fields[3].to_int()
+	return ["Kinh nghiệm +%d"%reward] if reward>0 else []
+
+static func resources(body:PackedByteArray,player:Dictionary,others:Dictionary):
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var values = Proto.decode("sprite_life_change_data",Proto.unwrap(body),[1])
+	if values==null:
+		return
+	var id:int = values[1]
+	if player[1]==id:
+		for i in 3:
+			player[16+2*i] = values[2+i]
+			player[17+2*i] = values[5+i]
+	elif others.has(id):
+		others[id][16] = values[2]
+		others[id][17] = values[5]

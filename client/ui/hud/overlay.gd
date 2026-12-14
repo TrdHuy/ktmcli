@@ -1,8 +1,10 @@
 extends Node2D
 var textures := {}
 var state := {}
+var meters = preload("res://ui/hud/meters.gd").new()
 func update_state(data:Dictionary):
 	state = data
+	meters.refresh(data.get("vitals",{}))
 	queue_redraw()
 
 var font := ThemeDB.fallback_font
@@ -34,15 +36,21 @@ func _draw():
 	var striking:bool = state.striking
 	draw_set_transform(Vector2(pad_margin,0))
 	var face := Vector2(100,78)
-	draw_rect(Rect2(100,38,220,83),INK)
-	for j in 2:
-		draw_rect(Rect2(146,77+20*j,164,14),Color("a43b31") if j==0 else Color("3076ad"))
+	draw_rect(Rect2(100,38,220,108 if meters.connected else 83),INK)
+	var colors := [Color("a43b31"),Color("3076ad"),Color("457f59"),GOLD]
+	for j in (4 if meters.connected else 2):
+		var y := 77+20*j
+		var h := 4 if j==3 else 14
+		draw_rect(Rect2(146,y,164,h),INK)
+		draw_rect(Rect2(146,y,164*meters.bars[j],h),colors[j])
+		if meters.connected and j<3:
+			label(meters.labels[j],Vector2(231,y+12),14)
 	label(title,Vector2(231,66),20,GOLD)
 	disc(face,56)
 	sprite("Avarta_Class",face,111)
 	sprite("Male_1",face,106)
 	sprite("Background_Level",face+Vector2(33,37),39)
-	label("1",face+Vector2(33,43),17)
+	label(str(meters.level),face+Vector2(33,43),17)
 	draw_set_transform(Vector2.ZERO)
 	var middle := Vector2(view.x/2,0)
 	draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
