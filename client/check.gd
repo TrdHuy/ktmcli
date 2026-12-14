@@ -540,6 +540,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_status()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1264,3 +1265,41 @@ func compare_spells(path:String):
 	assert(book.properties(476,101).is_empty() and book.properties(-1,1).is_empty())
 	print("PASS skill lookup ",count)
 	quit()
+
+func check_status():
+	var status = preload("res://game/effects.gd").new()
+	var codec = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 7
+	driver.character = {1:7}
+	var skills := {"9":{"Name":"Sample","FullDesc":"","Icon":"badge","IsArua":false}}
+	var icons := {"badge":[0,0,45,45]}
+	var event := {1:8,2:9,3:21,4:100,5:65100,6:3,7:1,8:""}
+	driver.ingest(packed_frame(45015,codec.encode("g2_c_sprite_buff",event)))
+	assert(driver.take_status().is_empty())
+	event[1]=7
+	var frame := packed_frame(45015,codec.encode("g2_c_sprite_buff",event))
+	driver.ingest(frame+frame)
+	assert(driver.character[36].size()==1)
+	status.start(skills,icons,driver.character[36],200)
+	assert(status.visible(200)[0].timer=="1:04")
+	for update in driver.take_status():
+		status.receive(skills,icons,update,200)
+	assert(status.visible(1200)[0].timer=="1:03")
+	assert(status.visible(65200).is_empty() and status.visuals.is_empty())
+	event[5]=-1
+	status.receive(skills,icons,event,90000)
+	assert(status.visible(120000)[0].timer=="")
+	skills["9"].IsArua = true
+	event[5]=8500
+	status.receive(skills,icons,event,100)
+	assert(status.visible(2200)[0].timer=="")
+	event[7]=0
+	driver.ingest(packed_frame(45015,codec.encode("g2_c_sprite_buff",event)))
+	status.receive(skills,icons,driver.take_status()[0],2400)
+	assert(driver.character[36].is_empty() and status.visible(2400).is_empty())
+	assert(status.clock(86499)=="1 ngày" and status.clock(3700)=="1 giờ")
+	driver.drop()
+	driver.free()
+	print("PASS skill status initial, add, replace, countdown, aura and remove")

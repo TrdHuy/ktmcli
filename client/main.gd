@@ -122,6 +122,7 @@ func _process(delta):
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
 	var state:Dictionary = game.render(infra.tiles(ids))
+	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []
 	state.vitals = session.get("vitals",{})
 	state.tasks = game.tracked if session.phase=="playing" else []
 	ui.draw_state(state)

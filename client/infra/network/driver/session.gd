@@ -88,6 +88,26 @@ func connect_qa() -> bool:
 const Belongings = preload("res://infra/network/driver/belongings.gd")
 var early_items := []
 var bag_events := []
+var status_events := []
+
+func status_frame(packet:PackedByteArray):
+	var event = Proto.decode("g2_c_sprite_buff",Proto.unwrap(packet),[1,2])
+	if event==null or event[1]!=role_id or event[7] not in [0,1] or character.is_empty():
+		return
+	if character.get(36)==null:
+		character[36] = []
+	for i in range(character[36].size()-1,-1,-1):
+		if character[36][i][1]==event[2]:
+			character[36].remove_at(i)
+	if event[7]==1:
+		character[36].append({1:event[2],2:event[4],3:event[5],4:event[6],5:0,6:event[8]})
+	status_events.append(event)
+
+func take_status() -> Array:
+	var result := status_events
+	status_events = []
+	return result
+
 
 func inventory_frame(command:int,body:PackedByteArray):
 	var event := {}
@@ -124,6 +144,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==45015:
+				status_frame(frame[1])
+				continue
 			if frame[0]==131:
 				inventory_frame(131,frame[1])
 				continue
@@ -196,6 +219,7 @@ func drop():
 	task_events.clear()
 	early_items.clear()
 	bag_events.clear()
+	status_events.clear()
 	steering.clear()
 	transfer = false
 	portal_error = ""
