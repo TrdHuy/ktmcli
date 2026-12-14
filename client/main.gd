@@ -205,6 +205,14 @@ func _process(delta):
 	for message in game.quest_updates(session.tasks):
 		ui.notice(message)
 	if session.phase=="playing":
+		if game.alive and game.reached and game.objective.get("type")=="monster" and session.auto_config:
+			var assist:Dictionary = game.camp.support(Time.get_ticks_msec(),session,game.items)
+			for id in assist.invite:
+				infra.perform("team",{"action":"invite","other":id})
+			if assist.has("wine"):
+				infra.perform("use_items",{"ids":[assist.wine]})
+			if assist.has("notice"):
+				ui.notice(assist.notice)
 		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
 		if auto.has("path"):
 			infra.perform("motion",auto)

@@ -642,6 +642,7 @@ func compare_updates(path:String):
 	check_supplies()
 	check_display()
 	check_zones()
+	check_camp()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2992,3 +2993,28 @@ func check_zones():
 	driver.drop()
 	driver.free()
 	print("PASS area replacement, bot spawn, scoped removal and peer separation")
+
+func check_camp():
+	var camp = preload("res://game/camp.gd").new()
+	var conf := preload("res://infra/network/driver/preferences.gd").defaults()
+	var session := {"auto_config":conf,"group_id":4,"group_size":5,"nearby":{7:{34:-1},9:{34:1}},
+		"effects":[],"zones":{1:{4:20022}},"goods":[{1:2,2:10,9:1},{1:3,2:10,9:1}]}
+	var items := {"10":{"Name":"A","DetailType":1,"ParticularType":48}}
+	var first:Dictionary = camp.support(0,session,items)
+	assert(first.invite==[7] and first.wine==3)
+	assert(camp.support(1999,session,items)=={"invite":[]})
+	session.group_size = 6
+	session.effects = [{1:378}]
+	assert(camp.support(5000,session,items)=={"invite":[]})
+	session.group_id = -1
+	session.group_size = 0
+	session.zones = {}
+	session.effects = []
+	assert(camp.support(10000,session,items)=={"invite":[]})
+	var points := {1:{2:20016,4:300,5:0},2:{2:20016,4:90,5:20},3:{2:20022,4:0,5:0}}
+	assert(camp.choose(0,Vector2.ZERO,points)==2)
+	assert(camp.choose(1999,Vector2.ZERO,points)==-1)
+	assert(camp.choose(2000,Vector2.ZERO,points)==1)
+	assert(camp.choose(4000,Vector2.ZERO,points)==-1)
+	assert(camp.choose(10000,Vector2.ZERO,points)==2)
+	print("PASS invitation cap, wine buff, nearby wood and exclusion expiry")

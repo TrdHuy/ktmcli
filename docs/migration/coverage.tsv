@@ -411,3 +411,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SystemSetting/UISystemSetting.cs	98a4be5d64
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Setting.cs	01532b756eb6cabdd839cdab97cac0a59cd405eb	PARTIAL	client/game/display.gd	92	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_DynamicArea.cs	3c83613ea4a082b676e22e9370ae2046b9c148d2	PARTIAL	client/infra/network/driver/population.gd	93	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs	816457377879e9bc275158a1fa235e59affc740f	PARTIAL	client/infra/network/driver/population.gd	93	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Team.cs	e3c7bb3910278477b2d383ed25c64b886fc0d0c3	PORTED	client/game/camp.gd	94	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_FireCamp.cs	829ed4a6069ec83f2c8b640f2c40ef1348d2bf73	PARTIAL	client/game/camp.gd	94	client/check.gd
