@@ -7,6 +7,7 @@ var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
+var offline = preload("res://ui/disconnected.gd").new()
 var local_map = preload("res://ui/local_map.gd").new()
 var bag = preload("res://ui/bag.gd").new()
 var rewards = preload("res://ui/rewards.gd").new()
@@ -23,6 +24,7 @@ func _ready():
 	add_child(rewards)
 	add_child(cover)
 	add_child(startup)
+	add_child(offline)
 	cover.hide()
 	hud.hide()
 	form.hide()
@@ -35,6 +37,7 @@ func _ready():
 
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
+	offline.layout(view)
 	local_map.layout(view)
 	bag.layout(view)
 	dialogue.layout(view)
@@ -49,8 +52,9 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
-	var result:Array = events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+offline.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
+	offline.events = []
 	local_map.events = []
 	return result
 
@@ -62,14 +66,15 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 
 func show_session(data:Dictionary):
+	offline.display(data.phase)
 	if data.phase!="playing":
 		rewards.clear()
 		local_map.dismiss()
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
-	button.visible = ready_to_play and data.phase!="servers"
-	form.visible = data.enabled and data.phase!="servers"
+	button.visible = ready_to_play and data.phase not in ["servers","disconnected","reconnecting"]
+	form.visible = data.enabled and data.phase not in ["servers","disconnected","reconnecting"]
 	if data.phase=="servers":
 		servers.open(data)
 	else:

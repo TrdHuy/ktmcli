@@ -273,7 +273,37 @@ func drain_notices() -> Array:
 	notices = []
 	return batch
 
+var resume_state := {}
+
+func interrupted():
+	var saved := resume_state
+	saved.role = role_id
+	saved.token = pulse.token
+	saved.server = server_id
+	drop()
+	resume_state = saved
+
+func resume_role() -> bool:
+	if not resume_state.has_all(["ticket","user","role","token","server"]) or not await connect_qa():
+		return false
+	var state := resume_state
+	role_id = state.role
+	server_id = state.server
+	var body := "%s:%s:%s:%d:%d:1:GodotQA:0:0:0:0::0" % [uid,state.user,state.ticket,state.token,PROTOCOL]
+	var reply := (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+	if reply.is_empty():
+		return false
+	failure = pulse.sign_in(reply)
+	if not failure.is_empty():
+		if reply not in ["-2","-11006"]:
+			drop()
+		return false
+	state.token = pulse.token
+	identity = uid+":"+str(state.user)
+	return await enter()
+
 func drop():
+	resume_state = {}
 	server_id = 1
 	directory.reset()
 	verified_account = {}
@@ -309,7 +339,7 @@ func _process(_dt):
 	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
 		var beat:PackedByteArray = pulse.due(role_id,local_ms())
 		if not beat.is_empty() and socket.put_data(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
-			drop()
+			interrupted()
 			return
 		var count := socket.get_available_bytes()
 		if count==0:
@@ -319,7 +349,7 @@ func _process(_dt):
 			ingest(result[1])
 			if not parser.failed:
 				return
-	drop()
+	interrupted()
 
 func login(account: String, password: String) -> bool:
 	drop()
@@ -366,6 +396,7 @@ func open_server(verified:Dictionary) -> bool:
 	if not failure.is_empty():
 		drop()
 		return false
+	resume_state = {"user":user,"ticket":token[2]}
 	var roles := (await request(101,uid+":"+str(server_id))).get_string_from_utf8()
 	identity = uid+":"+user
 	if roles.get_slice(":",0)=="0":
