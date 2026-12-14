@@ -155,3 +155,11 @@ Sau khi tạo các gói, chạy `bash scripts/verify.sh` và khởi động `pyt
 ```
 
 Dừng server local sau lượt này. Sau bộ test Android và khi origin đã trở về v2, chạy `python3 scripts/android_region.py` với ANDROID_SERIAL trỏ tới máy ảo thử nghiệm. Script khởi động lại app, dùng tài khoản giả lập trên loopback và chụp ba ảnh trong out. Tùy chọn `--baseline` dành cho APK trước khi thêm hỗ trợ địa hình nhiều map.
+
+## Kiểm tra tham chiếu tới trình thông dịch Lua
+
+Chạy `python3 scripts/test_plugin_reach.py`, `python3 scripts/test_dependencies.py` và `python3 scripts/plugin_reach.py` sau khi chuẩn bị ba checkout. Xem `out/migration/interpreter.tsv` để kiểm tra từng vị trí. Công cụ đọc blob của commit đã ghim, bỏ qua gitlink sang repo công cụ. Tên và GUID trong nội bộ plugin không được tính là nơi gọi.
+
+Ở mốc 67914e6 có 4.162 blob, trong đó có 5 DLL và 257 file mã plugin MoonSharp. Không tìm thấy tên kiểu đã dò hoặc liên kết GUID tới plugin từ phần còn lại của cây mã. Trong 212 vị trí gọi hàm có khả năng tra cứu động có 211 vị trí trong kiểm thử. Vị trí còn lại lấy tên hàm gọi để ghi log dừng tìm đường. Cả bốn đường dẫn Lua trong cấu hình NPC có đối ứng trong Extension. Không có tệp .lua, .luac hay gói tên Extension.unity3d trong cây tên tệp ClientResources ở mốc đã ghim.
+
+Đây là bằng chứng tĩnh. Công cụ chưa phân giải tên ghép lúc chạy, mã tải từ xa hoặc nội dung nén bên trong từng gói. Cần xác minh lúc chạy và ghi nhận quyết định của chủ dự án trước khi đổi trạng thái 257 file. Xử lý gói hội thoại NPC vẫn là phần bắt buộc của client.
