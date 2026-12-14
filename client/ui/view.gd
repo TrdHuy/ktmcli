@@ -1,5 +1,6 @@
 extends CanvasLayer
 var hud = preload("res://ui/hud/overlay.gd").new()
+var startup = preload("res://ui/startup.gd").new()
 var cover := preload("res://ui/loading.gd").new()
 var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
@@ -19,6 +20,7 @@ func _ready():
 	add_child(dialogue)
 	add_child(rewards)
 	add_child(cover)
+	add_child(startup)
 	cover.hide()
 	hud.hide()
 	form.hide()
@@ -34,6 +36,7 @@ func layout(view:Vector2):
 	bag.layout(view)
 	dialogue.layout(view)
 	cover.layout(view)
+	startup.layout(view)
 	form.position = Vector2(view.x/2-322,view.y-78)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	hint.size = Vector2(650,38)
@@ -48,6 +51,7 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
+	startup.display(data)
 	ready_to_play = data.phase=="ready"
 	hint.text = data.phase+"  "+data.version+"  "+data.reason
 	button.visible = ready_to_play or data.phase=="error"

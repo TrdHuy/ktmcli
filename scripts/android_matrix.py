@@ -54,6 +54,10 @@ def launch(mode, version, expected, reason=""):
     start = len(trace.read_text().splitlines())
     adb("shell", "am", "start", "-W", "-n", pkg + "/com.godot.game.GodotAppLauncher")
     pid = adb("shell", "pidof", pkg).decode().strip()
+    if mode == "v1" and expected:
+        wait(pid, "CONFIG_READY v1")
+        time.sleep(0.22)
+        shot("config-ready")
     lines = wait(pid, "VILLAGE_READY")
     requests = [row.split()[1] for row in trace.read_text().splitlines()[start:]]
     marker = "CONTENT phase=ready version=" + version + " reason=" + reason

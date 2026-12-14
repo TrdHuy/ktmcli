@@ -10,6 +10,7 @@ from PIL import Image
 
 def convert(root, out):
     export_loading(out)
+    export_startup(out)
     from travel import travel_data
     from catalogs import catalogs
     from visuals import visuals, export_voice
@@ -193,3 +194,16 @@ def export_loading(out):
                 sprite.image.save(out / (keys.pop(sprite.m_Name) + ".png"))
     if keys:
         raise ValueError("Missing loading artwork")
+
+
+def export_startup(out):
+    for name, key in (("LoadingGame", "config_back"), ("LoadingResources", "download_back")):
+        data = read("ClientResources", f"UI_0/Data/Resources/UI/{name}.unity3d")
+        for obj in UnityPy.load(data).objects:
+            if obj.type.name == "Sprite":
+                sprite = obj.read()
+                if sprite.m_Name == "Background":
+                    sprite.image.save(out / (key + ".png"))
+                    break
+        else:
+            raise ValueError("Missing startup background")

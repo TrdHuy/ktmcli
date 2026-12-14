@@ -18,7 +18,7 @@ func start_update(config:Dictionary):
 	content.start(config)
 
 func get_update_status() -> Dictionary:
-	return content.status.duplicate()
+	return content.download_status()
 
 func take_assets() -> Dictionary:
 	var result:Dictionary = content.assets
