@@ -27,6 +27,7 @@ var role_name := ""
 var character := {}
 
 var settings := {}
+const PROTOCOL := 20140624
 var server_id := 1
 var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
@@ -353,14 +354,14 @@ func open_server(verified:Dictionary) -> bool:
 	var cm: String = verified.mode
 	if uid.begins_with("-") or not await connect_qa():
 		return false
-	var token := (await request(20,"20140624:%s:%s:%d:%s:%s" % [uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
+	var token := (await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
 	if token.size()<4 or token[0]!=uid:
 		return false
 	socket.disconnect_from_host()
 	await get_tree().create_timer(0.15).timeout
 	if not await connect_qa():
 		return false
-	var session := (await request(100,"%s:%s:%s:-1:20140624:1:GodotQA:0:0:0:0::0" % [uid,user,token[2]])).get_string_from_utf8().get_slice(":",0)
+	var session := (await request(100,"%s:%s:%s:-1:%d:1:GodotQA:0:0:0:0::0" % [uid,user,token[2],PROTOCOL])).get_string_from_utf8().get_slice(":",0)
 	failure = pulse.sign_in(session)
 	if not failure.is_empty():
 		drop()

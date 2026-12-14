@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--numbers":
+		call_deferred("compare_numbers",args[1])
+		return
 	if args.size()==2 and args[0]=="--lifetime":
 		call_deferred("compare_lifetime",args[1])
 		return
@@ -1891,4 +1894,30 @@ func compare_lifetime(path:String):
 		assert(gate.retired==row.Retired and (gate.pending!=0)==row.HasPendingRequests)
 		count += 1
 	print("PASS bundle requests ",count)
+	quit()
+
+func compare_numbers(path:String):
+	const Driver = preload("res://infra/network/driver/session.gd")
+	var codes:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("codes.json")))
+	assert(Driver.PROTOCOL==codes.TCPCmdProtocolVer.VerSign)
+	const Values = preload("res://game/math/values.gd")
+	var input := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		assert(Values.whole(row.text)==row.number and Values.whole(row.text,8)==row.tiny,str(count))
+		assert(str(Values.whole(row.text,64))==row.wide,str(count))
+		assert(is_equal_approx(Values.decimal(row.text),row.real),str(count))
+		assert(PackedFloat32Array([Values.decimal(row.text,-3,true)]).to_byte_array().decode_s32(0)==row.single,str(count))
+		assert(Values.milliseconds(row.date)==row.ms,str(count))
+		var ints = Values.sequence(row.csv,"|")
+		assert(Values.join(ints)==row.joined)
+		assert(JSON.parse_string(JSON.stringify(ints))==row.ints,str(count))
+		assert(JSON.parse_string(JSON.stringify(Values.sequence(row.csv,"|",false,true)))==row.compact,str(count))
+		assert(JSON.parse_string(JSON.stringify(Values.sequence(row.csv,"|",true)))==row.floats,str(count))
+		assert(JSON.parse_string(JSON.stringify(Values.points(row.pair)))==row.a,str(count))
+		assert(JSON.parse_string(JSON.stringify(Values.points(row.pair,"_")))==row.b,str(count))
+		assert(Values.distance_units(Vector3(count,-count,0.25),count%2==0)==Vector3(row.scaled[0],row.scaled[1],row.scaled[2]))
+		count += 1
+	print("PASS numeric helpers ",count)
 	quit()

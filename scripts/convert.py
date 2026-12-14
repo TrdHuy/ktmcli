@@ -22,6 +22,8 @@ def convert(root, out):
     from spells import catalog
     (out / "spells.json").write_text(json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")))
     from modifiers import symbols, formats
+    from modifiers import gameplay_codes
+    (out / "codes.json").write_text(json.dumps(gameplay_codes(), separators=(",", ":")))
     (out / "symbols.json").write_text(json.dumps({**symbols(), **formats()}, ensure_ascii=False, separators=(",", ":")))
     (out / "journal.json").write_text(json.dumps(journal(), ensure_ascii=False, separators=(",", ":")))
     appearance = visuals()

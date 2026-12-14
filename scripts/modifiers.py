@@ -71,3 +71,20 @@ def formats():
         rules[str(ids[key])] = [str(ids[template]),[operations[field] for field in fields]]
     assert len(rules)==code.count("case MAGIC_ATTRIB.") and len(labels)==method.count("case KE_STATE.")
     return {"rules":rules,"states":labels}
+
+
+def gameplay_codes():
+    filenames = [
+        "GameEngine/Logic/Enumeration.cs",
+        "KiemVu/Entities/Enumerations.cs",
+        "GameEngine/Network/Protocol/TCPConsts.cs",
+    ]
+    result = {}
+    for filename in filenames:
+        text = read("Client","Assets/Scripts/FSPlay/"+filename).decode("utf-8-sig")
+        text = re.sub(r"//[^\n]*|/\*.*?\*/", "", text, flags=re.S)
+        for name in re.findall(r"public\s+enum\s+(\w+)", text):
+            if name in result:
+                raise ValueError("Duplicate enum " + name)
+            result[name] = enum_ids(text, name)
+    return result

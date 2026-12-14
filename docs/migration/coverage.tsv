@@ -309,3 +309,7 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AlgebraicExpression.cs	9e74cc8
 Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AStarWithBFSPathFinder.cs	92eb80d01ca0c3d0cb2fea261db2aded06906091	PARTIAL	client/tests/breadth_path.gd	60	scripts/reference/Algorithms.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BundleRequestLifetime.cs	ff1a6c0fa6473f806f8d7120de76adaca44afef9	PORTED	client/infra/content/lifetime.gd	61	scripts/reference/Lifetime.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/WebGLMonsterBundleNames.cs	9e4766dfcd70204f7536d1c2d70db2d8f13be012	PORTED	scripts/field_actors.py	61	scripts/reference/Lifetime.cs
+Assets/Scripts/FSPlay/GameEngine/Logic/Enumeration.cs	d3f8332a1cc13a5b3b220283a335b650ff58ad39	PORTED	scripts/modifiers.py	62	scripts/reference/Numbers.cs
+Assets/Scripts/FSPlay/KiemVu/Entities/Enumerations.cs	9287e41c21955b4f84b9423cad2bd9586c4fe870	PORTED	scripts/modifiers.py	62	scripts/reference/Numbers.cs
+Assets/Scripts/FSPlay/GameEngine/Network/Protocol/TCPConsts.cs	883f7881d9b86c8eb096c44cce62cab885f74c1d	PORTED	scripts/modifiers.py	62	scripts/reference/Numbers.cs
+Assets/Scripts/FSPlay/GameEngine/Common/ConvertExt.cs	6612bdeed18f638184976a5710c372b07bf03701	PARTIAL	client/game/math/values.gd	62	scripts/reference/Numbers.cs
