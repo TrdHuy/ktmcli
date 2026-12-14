@@ -449,3 +449,6 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonPressFeedback.cs	151500f7
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_ChallengeAndFight.cs	078abfd78b519d1ef2afa423c31e53a6133ff521	PARTIAL	client/game/field.gd	113	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs	95c187a678953c964568362291a42a1122ba2333	PARTIAL	client/game/field.gd	113	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs	b13eca078bcce93ff0778a18bcd2ad8c0896288d	PARTIAL	client/game/field.gd	113	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_BackgroundWork.cs	73e14a17010136391d5f1e2096b0c50f0752c906	PARTIAL	client/infra/content/music.gd	114	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Load.cs	6a8e118554c6f16d4907e201f057eac49f60d815	PARTIAL	client/infra/content/music.gd	114	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioPlayer.cs	78cb05afdddaf5a2b4b96460559b8b0d29ba5bc1	PARTIAL	client/infra/content/music.gd	114	client/check.gd

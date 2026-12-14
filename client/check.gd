@@ -660,6 +660,7 @@ func compare_updates(path:String):
 	await check_press()
 	check_duel()
 	check_fight()
+	check_music()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3552,6 +3553,27 @@ func check_fight():
 				assert(box.events.pop_front()=={"op":"fight","role":75,"confirmed":true})
 	box.free()
 	field.free()
+
+func check_music():
+	var player = preload("res://infra/content/music.gd").new()
+	root.add_child(player)
+	var clip := AudioStreamWAV.new()
+	clip.data = PackedByteArray([0,0,0,0])
+	player.change(clip)
+	for i in 8:
+		player.poll(1.0)
+	assert(not player.playing)
+	player.poll(1.0)
+	assert(player.playing)
+	player.stop()
+	player.poll(20.0)
+	assert(not player.playing and player.silent==1)
+	for i in 9:
+		player.poll(1.0)
+	assert(player.playing)
+	player.change(null)
+	assert(not player.playing and player.silent==0)
+	player.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
