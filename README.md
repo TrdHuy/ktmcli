@@ -70,6 +70,7 @@ python3 scripts/field_actors.py
 python3 scripts/test_field_actors.py
 python3 scripts/minimaps.py
 python3 scripts/test_minimaps.py
+python3 scripts/world_art.py
 ```
 
 Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.

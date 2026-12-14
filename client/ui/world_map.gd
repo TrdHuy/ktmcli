@@ -1,0 +1,200 @@
+extends Control
+
+# Logical canvas from the reference prefab, with its origin at bottom left.
+const CANVAS := Vector2(1123.1,767.8)
+const COLORS := [Color("52ff33"),Color("33beff"),Color("ff66c4"),Color.WHITE]
+var catalog := {}
+var images := {}
+var page := {}
+var factor := 1.0
+var frame := Rect2()
+var events := []
+var spots := []
+var territory = preload("res://ui/territories.gd").new()
+var land := Button.new()
+var detail := Label.new()
+var back := Button.new()
+var cross := Button.new()
+var canvas_size := CANVAS
+var selected := -1
+
+func _ready():
+	hide()
+	add_child(land)
+	land.text = "Lãnh thổ"
+	land.add_theme_font_size_override("font_size",20)
+	land.position = Vector2(380,15)
+	land.size = Vector2(158,54)
+	land.pressed.connect(query)
+	add_child(detail)
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.add_theme_font_size_override("font_size",21)
+	detail.add_theme_color_override("font_color",Color("ffe19f"))
+	add_child(back)
+	add_child(cross)
+	cross.text = "Liên server"
+	cross.size = Vector2(172,54)
+	cross.add_theme_font_size_override("font_size",20)
+	cross.position = Vector2(190,15)
+	cross.pressed.connect(open_cross)
+	back.text = "Thế giới"
+	back.add_theme_font_size_override("font_size",20)
+	back.size = Vector2(152,54)
+	back.pressed.connect(open_area.bind(-1))
+
+func layout(view:Vector2):
+	size = view
+	detail.position = Vector2(0,view.y-83)
+	detail.size = Vector2(view.x,74)
+	factor = minf((view.x-80)/canvas_size.x,(view.y-185)/canvas_size.y)
+	frame = Rect2((view-canvas_size*factor)/2,canvas_size*factor)
+	back.position = Vector2(24,15)
+	queue_redraw()
+
+func dismiss():
+	events.clear()
+	images = {}
+	catalog = {}
+	page = {}
+	spots.clear()
+	hide()
+
+func display(data:Dictionary,art:Dictionary):
+	catalog = data
+	images = art
+	show()
+	open_area(-1)
+
+func query():
+	selected = -3
+	page = {"ImageFileName":"colony-Background"}
+	canvas_size = Vector2(1659.9,1118.7)
+	layout(size)
+	back.show()
+	cross.show()
+	land.hide()
+	spots.clear()
+	detail.text = "Đang truy vấn dữ liệu..."
+	detail.show()
+	events.append({"op":"territories"})
+	queue_redraw()
+
+func populate(rows:Array):
+	if selected!=-3 or not visible:
+		return
+	territory.load_nodes(catalog,rows)
+	detail.text = ""
+	spots.clear()
+	for id in territory.spots:
+		spots.append({"point":territory.spots[id].point,"node":id})
+	print("TERRITORY_MAP ",spots.size())
+	queue_redraw()
+
+func open_cross():
+	detail.hide()
+	land.show()
+	selected = -2
+	canvas_size = Vector2(1123.1,888.8)
+	layout(size)
+	back.show()
+	cross.hide()
+	page = {"ImageFileName":"CrossServerMap"}
+	spots.clear()
+	for row in catalog.cross.Maps:
+		spots.append({"point":Vector2(row.IconPosX,row.IconPosY),"name":row.MapName,
+			"icon":row.IconName,"type":int(row.Type),"id":int(row.NPCMapCode),"npc":int(row.NPCID)})
+	print("CROSS_PAGE ",spots.size())
+	queue_redraw()
+
+func open_area(id:int):
+	detail.hide()
+	land.show()
+	canvas_size = CANVAS
+	layout(size)
+	cross.show()
+	page = catalog.atlas.WorldMap if id<0 else {}
+	for area in catalog.atlas.Areas:
+		if area.ID==id:
+			page = area
+			break
+	selected = id
+	back.visible = id>=0
+	spots.clear()
+	if page.is_empty():
+		return
+	for row in page.get("Areas",[]):
+		spots.append({"point":Vector2(row.PosX,row.PosY),"name":row.Name,"area":int(row.ID)})
+	for row in page.Places:
+		var name:String = catalog.maps.get(str(int(row.MapCode)),{}).get("Name","Chưa rõ")
+		spots.append({"point":Vector2(row.IconPosX,row.IconPosY),"name":name,
+			"icon":row.IconName,"type":int(row.Type),"id":int(row.MapCode)})
+	for row in page.get("WayPorts",[]):
+		var name:String = catalog.maps.get(str(int(row.MapCode)),{}).get("Name","Chưa rõ")
+		spots.append({"point":Vector2(row.IconPosX,row.IconPosY),"name":"Đến "+name})
+	print("WORLD_PAGE ",id," entries=",spots.size())
+	queue_redraw()
+
+func project(point:Vector2) -> Vector2:
+	return frame.position+Vector2(point.x,canvas_size.y-point.y)*factor
+
+func select_at(point:Vector2):
+	var best := (32 if selected==-3 else 48)*factor
+	var chosen := {}
+	for item in spots:
+		var distance := point.distance_to(project(item.point))
+		if distance<best and (item.has("area") or item.has("id") or item.has("node")):
+			best = distance
+			chosen = item
+	if chosen.has("node"):
+		detail.text = territory.detail(chosen.node)
+		print("TERRITORY_DETAIL ",chosen.node)
+	elif chosen.has("area"):
+		open_area(chosen.area)
+	elif chosen.has("npc"):
+		events.append({"op":"world_travel","destination":chosen.id,"npc":chosen.npc})
+	elif chosen.has("id"):
+		events.append({"op":"world_travel","destination":chosen.id})
+
+func _gui_input(event):
+	if event is InputEventScreenTouch and event.pressed and frame.has_point(event.position):
+		select_at(event.position)
+		accept_event()
+
+func _draw():
+	draw_rect(Rect2(Vector2.ZERO,size),Color("0b141d"))
+	if page.is_empty() or not images.get(page.ImageFileName):
+		return
+	draw_texture_rect(images[page.ImageFileName],frame,false)
+	var font := ThemeDB.fallback_font
+	if selected==-3:
+		var y := 124.0
+		for guild in territory.guilds.values():
+			draw_rect(Rect2(30,y-18,18,18),guild.color)
+			draw_string(font,Vector2(56,y),str(guild.name),HORIZONTAL_ALIGNMENT_LEFT,205,18)
+			y += 32
+	for spot in spots:
+		var at := project(spot.point)
+		if spot.has("node"):
+			var node:Dictionary = territory.spots[spot.node]
+			var key:String = "colony-"+territory.ICONS[clampi(node.kind,0,5)]
+			var rect := Rect2(at-Vector2(24,24)*factor,Vector2(48,48)*factor)
+			if images.get(key):
+				draw_texture_rect(images[key],rect,false,node.color)
+			continue
+		var tint := Color("ffdf92")
+		var pixels := maxi(12,roundi(24*factor))
+		if spot.has("id"):
+			tint = COLORS[clampi(spot.type,0,3)]
+			var icon:Texture2D = images.get(spot.icon)
+			if icon:
+				var extent := icon.get_size()*factor
+				draw_texture_rect(icon,Rect2(at-extent/2,extent),false)
+			if catalog.current==spot.id:
+				draw_arc(at,32*factor,0,TAU,40,Color("ffea68"),3,true)
+			at.y += 42*factor
+		elif spot.has("area"):
+			draw_rect(Rect2(at-Vector2(66,21)*factor,Vector2(132,42)*factor),Color("271a0ed9"))
+			at.y += 9*factor
+		var origin := at-Vector2(font.get_string_size(spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x/2,0)
+		draw_string_outline(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,5,Color.BLACK)
+		draw_string(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,tint)

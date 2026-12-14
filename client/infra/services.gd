@@ -120,3 +120,6 @@ func audio(state:Dictionary,muted:bool):
 
 func preview(id:int) -> Texture2D:
 	return await content.preview(id)
+
+func world_art() -> Dictionary:
+	return await content.world_art()

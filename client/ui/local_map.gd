@@ -1,5 +1,11 @@
 extends Control
 
+var quick = preload("res://ui/locations.gd").new()
+var world_map = preload("res://ui/world_map.gd").new()
+var toggle := Button.new()
+const COLORS := {"SpecialMonster":Color("ffbe8d"),"SpecialBoss":Color("ff7575"),"DragonPillard":Color("dfafff")}
+var special := []
+var poll := 0.0
 var title := Label.new()
 var info := Label.new()
 var close := Button.new()
@@ -30,12 +36,24 @@ func _ready():
 	go.text = "Đến"
 	close.text = "Đóng"
 	go.pressed.connect(submit)
+	add_child(quick)
+	add_child(world_map)
+	close.move_to_front()
+	add_child(toggle)
+	toggle.text = "Thế giới"
+	toggle.size = Vector2(160,54)
+	toggle.add_theme_font_size_override("font_size",20)
+	toggle.pressed.connect(change_tab)
 	close.pressed.connect(dismiss)
 
 func layout(view:Vector2):
 	if size==view:
 		return
 	size = view
+	quick.position = Vector2(16,88)
+	quick.size = Vector2(clampf(view.x*0.21,216,320),view.y-228)
+	world_map.layout(view)
+	toggle.position = Vector2(view.x-332,15)
 	title.position = Vector2(0,25)
 	title.size = Vector2(size.x,44)
 	close.position = Vector2(size.x-154,15)
@@ -50,7 +68,7 @@ func layout(view:Vector2):
 
 func fit():
 	if art:
-		var ratio := minf((size.x-80)/art.get_width(),(size.y-232)/art.get_height())
+		var ratio := minf((size.x-2*(quick.size.x+20))/art.get_width(),(size.y-232)/art.get_height())
 		var extent := art.get_size()*ratio
 		bounds = Rect2(Vector2((size.x-extent.x)/2,82+(size.y-232-extent.y)/2),extent)
 	queue_redraw()
@@ -59,6 +77,7 @@ func present(data:Dictionary) -> int:
 	revision += 1
 	map_id = data.id
 	locations = data.points
+	quick.display(locations)
 	title.text = data.name
 	world = data.world
 	hero = data.hero
@@ -79,7 +98,45 @@ func receive(token:int,texture:Texture2D):
 	if art:
 		print("PREVIEW_READY ",map_id)
 
+func change_tab():
+	if world_map.visible:
+		world_map.dismiss()
+		poll = 0
+		toggle.text = "Thế giới"
+	elif not toggle.disabled:
+		toggle.disabled = true
+		events.append({"op":"open_world","token":revision})
+
+func show_world(token:int,data:Dictionary,images:Dictionary):
+	if token!=revision or not visible:
+		return
+	toggle.disabled = false
+	if images.is_empty():
+		info.text = "Không thể tải bản đồ."
+		return
+	toggle.text = "Khu vực"
+	world_map.display(data,images)
+
+func replace_specials(items:Array):
+	if visible:
+		special = items
+		queue_redraw()
+
+func _process(dt:float):
+	if not visible or world_map.visible:
+		return
+	poll -= dt
+	if poll<=0:
+		poll = 2
+		events.append({"op":"specials"})
+
 func dismiss():
+	poll = 0
+	special = []
+	world_map.dismiss()
+	quick.reset()
+	toggle.disabled = false
+	toggle.text = "Thế giới"
 	revision += 1
 	art = null
 	events.clear()
@@ -92,6 +149,11 @@ func project(point:Vector2) -> Vector2:
 func unproject(point:Vector2) -> Vector2:
 	var ratio := (point-bounds.position)/bounds.size
 	return world*Vector2(ratio.x,1-ratio.y)
+
+func handle_places():
+	for point in quick.destinations:
+		request(point)
+	quick.destinations.clear()
 
 func request(point:Vector2):
 	goal = point
@@ -129,6 +191,13 @@ func _draw():
 			draw_circle(where,5,color)
 			if kind=="portal":
 				draw_string(ThemeDB.fallback_font,where+Vector2(8,0),row[1],HORIZONTAL_ALIGNMENT_LEFT,220,17,color)
+	for marker in special:
+		var where := project(marker.point)
+		if bounds.has_point(where):
+			var tint:Color = COLORS[marker.tag]
+			draw_circle(where,8,tint)
+			draw_string_outline(ThemeDB.fallback_font,where+Vector2(10,0),marker.name,HORIZONTAL_ALIGNMENT_LEFT,200,17,4,Color.BLACK)
+			draw_string(ThemeDB.fallback_font,where+Vector2(10,0),marker.name,HORIZONTAL_ALIGNMENT_LEFT,200,17,tint)
 	var center := project(hero)
 	if goal.x>=0 and bounds.has_point(project(goal)):
 		draw_line(center,project(goal),Color("f2c357"),2)

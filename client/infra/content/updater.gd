@@ -229,3 +229,22 @@ func preview(id:int) -> Texture2D:
 	var texture = loader.texture(archive,"preview")
 	archive.close()
 	return texture
+
+func world_art() -> Dictionary:
+	const Region = preload("res://infra/content/region.gd")
+	var data := await fetch(settings.origin+"regions/atlas.json",4096)
+	if data.is_empty():
+		return {}
+	var pack = JSON.parse_string(data[0].get_string_from_utf8())
+	if not Region.item(pack) or not await ensure(pack):
+		return {}
+	var zip := ZIPReader.new()
+	if zip.open(store.path(pack))!=OK:
+		return {}
+	var result := {}
+	for item in zip.get_files():
+		if item.ends_with(".png"):
+			var key := item.trim_suffix(".png")
+			result[key] = loader.texture(zip,key)
+	zip.close()
+	return result

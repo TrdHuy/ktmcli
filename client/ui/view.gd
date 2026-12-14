@@ -52,10 +52,12 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
-	var result:Array = events+offline.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	local_map.handle_places()
+	var result:Array = events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	local_map.events = []
+	local_map.world_map.events = []
 	return result
 
 func show_update_status(data:Dictionary):

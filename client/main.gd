@@ -68,6 +68,25 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"specials","territories":
+			infra.perform(op,intent)
+		"open_world":
+			var data:Dictionary = game.atlas_data()
+			var art:Dictionary = await infra.world_art()
+			ui.local_map.show_world(intent.token,data,art)
+		"world_travel":
+			ui.local_map.dismiss()
+			var destination:int = intent.destination
+			var info:Dictionary = game.atlas_data().maps.get(str(destination),{})
+			if not info.is_empty():
+				ui.notice("Dịch chuyển đến %s!"%info.Name)
+			var action:Dictionary = game.navigate_contact(destination,intent.npc) if intent.has("npc") else game.navigate_map(destination)
+			if action.has("goal"):
+				infra.perform("travel",action)
+			elif action.has("path"):
+				infra.perform("motion",action)
+			elif action.has("warning"):
+				ui.notice(action.warning)
 		"navigate_here":
 			var route:Dictionary = game.navigate_here(intent.map,intent.position)
 			ui.local_map.info.text = route.get("warning","")
@@ -110,6 +129,10 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
+	if session.specials!=null:
+		ui.local_map.replace_specials(session.specials)
+	if session.owners!=null:
+		ui.local_map.world_map.populate(session.owners)
 	if session.phase=="servers" and not session.failure.is_empty():
 		ui.notice(session.failure)
 	if session.phase in ["loading_region","entering"]:
