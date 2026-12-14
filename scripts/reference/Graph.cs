@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Collections.Generic;
 using System.Xml.Linq;
 using System.Linq;
@@ -21,7 +22,8 @@ foreach(int item in Loader.AutoPaths.TeleportItems.Keys.Concat(new[]{-1,999999})
         if(i==0) ends[0]=start;
         var path=ends.Count==1?manager.FindPathWithTeleportItem(item,start,ends[0]):
             manager.FindPathWithTeleportItem(item,start,ends);
-        Console.WriteLine(JsonSerializer.Serialize(new{kind="world",item,start,ends,path,selected=manager.Selected}));
+        var edge = path?.Count>1 ? manager.Probe(start) : null;
+        Console.WriteLine(JsonSerializer.Serialize(new{kind="world",item,start,ends,path,selected=manager.Selected,edge}));
     }
 }
 for(int i=0;i<80;i++){
@@ -54,6 +56,16 @@ namespace FSPlay.KiemVu.Logic {
     public class TTMonoBehaviour {protected void StartCoroutine(object unused)=>throw new NotSupportedException();}
     public partial class AutoPathManager {
         private List<int> currentPaths;
+        public int[] Probe(int map) {
+            var edge=GetNextEdge(map,0,new Vector2(3500,2750));
+            return new[]{edge.PosX, edge.PosY, edge.Weight,
+                         (int)GetEdgeAction(edge,new Vector2(edge.PosX+10,edge.PosY)),
+                         (int)GetEdgeAction(edge,new Vector2(edge.PosX+11,edge.PosY)),
+                         (int)GetEdgeAction(edge,new Vector2(edge.PosX+40,edge.PosY)),
+                         (int)GetEdgeAction(edge,new Vector2(edge.PosX+41,edge.PosY)),
+                         (int)GetPortalWaitAction(5,6,false), (int)GetPortalWaitAction(6,6,false),
+                         (int)GetPortalWaitAction(7,6,true)};
+        }
         public int Selected=>teleportItemUsing;
         private object DoLogic()=>throw new NotSupportedException();
     }

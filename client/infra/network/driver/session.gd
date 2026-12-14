@@ -13,6 +13,7 @@ var map_id := 0
 var task_events := []
 var steering := []
 var transfer := false
+var rejection := {}
 var portal_error := ""
 var pulse = preload("res://infra/network/driver/pulse.gd").new()
 var role_id := 0
@@ -273,6 +274,7 @@ func drop():
 	hits.clear()
 	steering.clear()
 	transfer = false
+	rejection = {}
 	portal_error = ""
 	pulse.reset()
 	role_id = 0
@@ -443,10 +445,16 @@ func move(data:Dictionary) -> bool:
 		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
 	return socket.put_data(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
 
+func transfer_to(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var body := Proto.encode("c2_g_auto_path_change_map",{1:data.goal,2:data.item,3:data.use_npc})
+	return socket.put_data(Wire.payload(50038,body,Time.get_ticks_msec()))==OK
+
 func portal(data:Dictionary) -> bool:
 	if not active:
 		return false
-	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y})
+	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
 	return socket.put_data(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 
 func map_change(payload:PackedByteArray):
@@ -473,7 +481,7 @@ func map_change(payload:PackedByteArray):
 		2: portal_error = "Cấp độ không đủ."
 		3: portal_error = "Dữ liệu cổng dịch chuyển không tồn tại."
 		4: portal_error = "Không thể tiến nhập bản đồ phía trước."
-		5: return
+		5: rejection = {"id":message[8],"goal":message[3]}
 		_: portal_error = "Không thể tiến nhập bản đồ phía trước, lỗi chưa rõ!"
 
 func receive_motion(command:int,payload:PackedByteArray):

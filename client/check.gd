@@ -449,6 +449,7 @@ func compare_activities(path:String):
 	quit()
 
 func compare_graph(path:String):
+	check_itinerary()
 	const Graph = preload("res://game/world/graph.gd")
 	const Heap = preload("res://game/world/priority.gd")
 	const Travel = preload("res://game/world/travel.gd")
@@ -464,6 +465,13 @@ func compare_graph(path:String):
 			"world":
 				var route = travel.find(row.item,row.start,row.ends)
 				assert(travel.selected==row.selected and Checks.equal(route,row.path),str(cases))
+				if row.edge!=null:
+					var link:Array = travel.edge(row.start,route[1],Vector2(3500,2750))
+					var actual := [link[2],link[3],link[6]]
+					for offset in [10,11,40,41]:
+						actual.append(Travel.action(link,Vector2(link[2]+offset,link[3])))
+					actual.append_array([Travel.wait_action(5,6,false),Travel.wait_action(6,6,false),Travel.wait_action(7,6,true)])
+					assert(Checks.equal(actual,row.edge),str([cases,actual,row.edge]))
 			"shortest":
 				var graph := Graph.new()
 				for edge in row.edges:
@@ -855,6 +863,8 @@ func check_gates():
 		driver.portal_error = ""
 		driver.map_change(proto.encode("scmap_change",{1:9,3:10,7:error}))
 		assert(driver.active and driver.map_id==1 and driver.portal_error.is_empty()==(error==5))
+	driver.map_change(proto.encode("scmap_change",{1:9,3:10,7:5,8:71}))
+	assert(driver.rejection=={"id":71,"goal":10})
 	driver.map_change(proto.encode("scmap_change",{1:10,3:10,7:-1}))
 	assert(driver.active and not driver.transfer)
 	driver.map_change(proto.encode("scmap_change",{1:9,3:10,4:300,5:500,6:3,7:-1}))
@@ -1015,7 +1025,7 @@ func compare_quests(path:String):
 	game.online = true
 	game.alive = true
 	game.map_id = 1
-	game.travel = preload("res://game/world/travel.gd").new({"groups":{"-1":{"maps":[1.0,6.0]}}})
+	game.travel = preload("res://game/world/travel.gd").new({"groups":{"-1":{"maps":[1.0,6.0]}},"items":{},"common":[]})
 	game.terrain.side = 32
 	game.terrain.mask.resize(1024)
 	game.terrain.mask.fill(1)
@@ -1028,7 +1038,7 @@ func compare_quests(path:String):
 	game.hero = game.motion.advance(game.terrain,game.hero,Vector2.ZERO,10,0,2)
 	assert(game.arrival()=={"npc":502} and game.arrival().is_empty())
 	game.map_id = 20
-	assert(game.follow(101).is_empty())
+	assert(game.follow(101).warning=="Không tìm thấy đường đi tương ứng!")
 	var count := 0
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
@@ -1453,3 +1463,42 @@ func check_results():
 	driver.drop()
 	driver.free()
 	print("PASS single and grouped hits, HP authority, filter, delay and lifetime")
+
+func check_itinerary():
+	var route = preload("res://game/world/itinerary.gd").new()
+	var graph = preload("res://game/world/travel.gd").new({"items":{"22":[0]},
+		"sets":[[[1,3,-1,-1,0,0,1]]],"common":[[1,2,60,80,0,0,100],[2,3,60,80,0,0,10]]})
+	var bag = preload("res://game/inventory.gd").new()
+	var point := Vector2(60,80)
+	assert(route.start(graph,[],1,[3],700).is_empty())
+	assert(route.tick(graph,bag,1,Vector2.ZERO,false,0).walk==point)
+	assert(route.tick(graph,bag,1,point,false,1).is_empty())
+	var first:int = route.request_id(1,2)
+	assert(first>0 and route.request_id(1,3)==0)
+	route.start(graph,[],1,[3],700)
+	route.tick(graph,bag,1,point,false,2)
+	route.rejected(1,{"id":first,"goal":2},2)
+	assert(route.deadline==8)
+	route.rejected(1,{"id":route.request_id(1,2),"goal":2},2)
+	assert(route.tick(graph,bag,1,point,false,4).step==point)
+	assert(route.tick(graph,bag,1,point,false,10).has("warning") and route.path.is_empty())
+	route.start(graph,[],1,[3],700)
+	route.entering(11)
+	route.entered(12)
+	assert(route.tick(graph,bag,2,point,false,12.8).is_empty())
+	assert(route.tick(graph,bag,2,point,false,13)=={"goal":3,"item":-1,"use_npc":true})
+	assert(route.tick(graph,bag,2,point,false,24).is_empty())
+	assert(route.tick(graph,bag,2,point,false,25).has("warning"))
+	bag.entries = [{2:22,9:1}]
+	route.start(graph,bag.entries,1,[3],700)
+	assert(route.tick(graph,bag,1,point,false,26)=={"goal":3,"item":22,"use_npc":false})
+	route.entering(27)
+	route.entered(28)
+	assert(route.tick(graph,bag,3,point,false,29)=={"npc":700})
+	assert(route.tick(graph,bag,3,point,false,30).is_empty())
+	route.start(graph,bag.entries,1,[3],700)
+	bag.entries.clear()
+	assert(route.tick(graph,bag,1,point,false,31).has("warning") and route.path==[1,2,3])
+	route.entering(32)
+	assert(route.tick(graph,bag,1,point,false,44).has("warning"))
+	print("PASS travel timeouts, stale and matching portal responses, item loss and entry")

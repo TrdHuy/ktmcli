@@ -171,6 +171,17 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH", len(npc) + 2, 408) + npc)
                     continue
                 continue
+            if cmd == 50038:
+                data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert visits == 4 and data == {1:5,2:(1<<64)-1,3:1}, data
+                self.server.travel.set()
+                payload = record({1:9,3:5,4:5590,5:2290,7:-1})
+                self.wfile.write(struct.pack("<IH",len(payload)+2,123)+payload)
+                continue
+            if cmd == 50004 and visits == 5:
+                assert bytes(v ^ 0x8C for v in packet[7:]) == b"622"
+                self.server.arrival.set()
+                continue
             if cmd == 50004:
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"621"
                 assert self.server.quest_route.is_set()
@@ -204,6 +215,15 @@ class Game(StreamRequestHandler):
                 assert len(packet) == 7
                 if visits == 3:
                     self.server.finished.set()
+                    assert self.server.dispatch.wait(12)
+                    payload = record({1:9,3:10,4:3510,5:4070,7:-1})
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,123)+payload)
+                    continue
+                if visits == 4:
+                    continue
+                if visits == 5:
+                    npc = record({1:622,2:3571,3:"Guide",5:5590,6:2290,7:5})
+                    self.wfile.write(struct.pack("<IH",len(npc)+2,408)+npc)
                     continue
                 if visits == 2:
                     continue
@@ -277,6 +297,9 @@ def run():
                 server.warp = warp = threading.Event()
                 server.accepted = accepted = threading.Event()
                 server.resume = resume = threading.Event()
+                server.dispatch = dispatch = threading.Event()
+                server.travel = travel = threading.Event()
+                server.arrival = arrival = threading.Event()
                 server.finished = finished = threading.Event()
                 server.modify_bag = modify_bag = threading.Event()
                 server.rejected = rejected = threading.Event()
@@ -436,6 +459,15 @@ def run():
         time.sleep(1)
         capture("arrival")
         print("PASS Android server relocation, portal request, loading, map 10")
+        dispatch.set()
+        wait("ENTER_OK map=10 spawn=(3510.0, 4070.0)")
+        time.sleep(0.8)
+        adb("shell","input","tap","231","309")
+        assert travel.wait(5)
+        wait("ENTER_OK map=5 spawn=(5590.0, 2290.0)")
+        assert arrival.wait(6)
+        capture("arrived-npc")
+        print("PASS tap tracker on map 10, transfer via 50038 to group map 5, talk to new instance")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         print("PASS Android synthetic role enters map 1")
 
