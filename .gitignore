@@ -1,0 +1,13 @@
+.godot/
+out/
+app/generated/
+*.uid
+*.import
+*.keystore
+*.p12
+*.mobileprovision
+*.apk
+*.ipa
+*.dll
+.env*
+__pycache__/

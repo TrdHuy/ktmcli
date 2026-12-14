@@ -1,0 +1,50 @@
+name: Mobile preview
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  preview:
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, macos-15-intel]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install pillow==11.3.0
+      - run: bash scripts/engine.sh
+      - if: runner.os == 'Linux'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: runner.os == 'Linux'
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.1.0'
+      - run: bash scripts/verify.sh
+      - if: runner.os == 'Linux'
+        run: |
+          bash scripts/package.sh
+          sudo chown "$USER" /dev/kvm
+          bash scripts/device.sh
+      - if: runner.os == 'macOS'
+        run: bash scripts/simulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          retention-days: 3
+          name: preview-${{ matrix.host }}-${{ github.sha }}
+          path: |
+            out/courier.apk
+            out/simulator.zip
+            out/*.png
+            out/SHA256SUMS
+            out/check.log
+            out/launch.log
