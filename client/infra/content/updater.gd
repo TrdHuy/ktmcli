@@ -12,7 +12,8 @@ var busy := false
 func fetch(url:String,limit:int,destination:="") -> Array:
 	var http := HTTPRequest.new()
 	add_child(http)
-	http.timeout = 30
+	http.timeout = 12 if destination.is_empty() else 120
+	http.use_threads = true
 	http.max_redirects = 0
 	http.accept_gzip = false
 	http.body_size_limit = limit
