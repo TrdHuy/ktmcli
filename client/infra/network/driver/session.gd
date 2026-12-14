@@ -11,6 +11,10 @@ var stage := "SDK"
 var map_id := 0
 var role_id := 0
 var roster := []
+const Creation = preload("res://infra/network/driver/creation.gd")
+var identity := ""
+var villages := []
+var failure := ""
 var role_name := ""
 var character := {}
 
@@ -120,6 +124,8 @@ func drain_notices() -> Array:
 	return batch
 
 func drop():
+	identity = ""
+	villages.clear()
 	roster.clear()
 	role_id = 0
 	notices.clear()
@@ -145,7 +151,7 @@ func _process(_dt):
 
 func login(account: String, password: String) -> bool:
 	drop()
-	role_id = 0
+	failure = ""
 	if not await configure():
 		return false
 	var form := "UserName=%s&Password=%s&LoginType=%s" % [account.uri_encode(),password.uri_encode(),(account+settings.login_marker+password).md5_text()]
@@ -175,6 +181,9 @@ func login(account: String, password: String) -> bool:
 	if not session.is_valid_int() or int(session)<0:
 		return false
 	var roles := (await request(101,uid+":1")).get_string_from_utf8()
+	identity = uid+":"+user
+	if roles.get_slice(":",0)=="0":
+		return await load_villages()
 	return receive_roster(roles)
 
 func receive_roster(reply:String) -> bool:
@@ -225,3 +234,18 @@ func vitals() -> Dictionary:
 		return {}
 	return {"level":character[5],"values":[character[16],character[18],character[20],character[9]],
 		"limits":[character[17],character[19],character[21],character[44]]}
+
+func load_villages() -> bool:
+	var response := await request(40000,identity)
+	villages = Creation.villages(response.get_string_from_utf8())
+	return not villages.is_empty()
+
+func create_role(data:Dictionary) -> bool:
+	if data.sex not in [0,1] or data.village not in villages or roster.size()>=4:
+		return false
+	var body := Creation.request(identity,data.sex,data.nickname,1,data.village)
+	var result := (await request(102,body)).get_string_from_utf8()
+	failure = Creation.error(result)
+	if not failure.is_empty() or not receive_roster(result):
+		return false
+	return choose(roster.size()-1)

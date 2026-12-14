@@ -42,7 +42,7 @@ func equip(data:Dictionary):
 	step(0.0)
 
 func session(data:Dictionary):
-	frozen = data.phase in ["lost","entering","authenticating","roster"]
+	frozen = data.phase in ["lost","entering","authenticating","roster","creation","loading_villages"]
 	if frozen:
 		pad.clear_motion()
 	if data.phase=="playing" and terrain.walkable(data.spawn):
@@ -112,3 +112,11 @@ func render(tiles:Dictionary) -> Dictionary:
 func snapshot() -> Dictionary:
 	return {"facing":pad.octant,"action":action,"armed":armed,"owner":pad.owner_finger,
 		"intent":pad.intent,"striking":striking,"hero":hero}
+
+func village_options(ids:Array) -> Array:
+	var choices := []
+	for id in ids:
+		var map:Dictionary = tables.maps.get(str(id),{})
+		if not map.is_empty():
+			choices.append({"id":id,"label":map.Name})
+	return choices

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Rules = preload("res://app/validation.gd")
+var issue := ""
 var phase := "guest"
 var role := 0
 
@@ -7,11 +9,25 @@ func config() -> Dictionary:
 	return preload("res://app/boot/config.gd").read()
 
 func decide(intent:Dictionary) -> String:
+	issue = ""
 	match intent.get("op",""):
 		"login":
 			if phase in ["guest","lost"]:
 				phase = "authenticating"
 				return "login"
+		"new_role":
+			if phase=="roster":
+				phase = "loading_villages"
+				return "new_role"
+		"create":
+			if phase=="creation":
+				issue = Rules.name_error(intent.get("nickname",""))
+				if issue.is_empty() and intent.get("village",-1)==-1:
+					issue = "Hãy chọn một tân thủ thôn."
+				if not issue.is_empty():
+					return "invalid"
+				phase = "entering"
+				return "create"
 		"select":
 			if phase=="roster":
 				phase = "entering"

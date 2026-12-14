@@ -5,6 +5,9 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--validation":
+		call_deferred("compare_validation",args[1])
+		return
 	if args.size()==2 and args[0]=="--roster":
 		call_deferred("compare_roster",args[1])
 		return
@@ -579,3 +582,71 @@ func compare_roster(path:String):
 	driver.free()
 	print("PASS role selection ",count)
 	quit()
+
+func compare_validation(path:String):
+	await check_creation()
+	const Rules = preload("res://app/validation.gd")
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		for bits in 16:
+			assert(Rules.accepts(row.text,bits&1!=0,bits&2!=0,bits&4!=0,bits&8!=0)==row.valid[bits],str(count))
+		assert(Rules.number(row.text)==row.number,str(count))
+		assert(Rules.email(row.text)==row.email,str(count))
+		for bits in 4:
+			assert(Rules.standardize(row.text,bits&2!=0,bits&1!=0)==row.forms[bits],str(count))
+		count += 1
+	for value in ["ĐườngMôn","123456","123456789012"]:
+		assert(Rules.name_error(value).is_empty())
+	for value in ["","12345","1234567890123","Tên Lạ","12345!"]:
+		assert(not Rules.name_error(value).is_empty())
+	print("PASS form rules ",count)
+	quit()
+
+class CreationSession:
+	extends "res://infra/network/driver/session.gd"
+
+	var requests := []
+	var replies := {}
+
+	func request(command:int,body:String) -> PackedByteArray:
+		requests.append([command,body])
+		return replies.get(command,PackedByteArray())
+
+func check_creation():
+	var driver = CreationSession.new()
+	var flow = preload("res://app/flow.gd").new()
+	var form = preload("res://ui/account/login/form.gd").new()
+	var field = preload("res://game/field.gd").new()
+	field.tables = {"maps":{"6":{"Name":"A"},"7":{"Name":"B"}}}
+	root.add_child(form)
+	root.add_child(field)
+	driver.identity = "12:fixture"
+	driver.replies[40000] = "999:6:7".to_utf8_buffer()
+	assert(await driver.load_villages())
+	assert(driver.requests[0]==[40000,"12:fixture"])
+	var options:Array = field.village_options(driver.villages)
+	assert(options.size()==2 and options[0].id==6)
+	form.display("creation",[],options)
+	flow.observe({"phase":"creation"})
+	form.submit()
+	assert(flow.decide(form.drain()[0])=="invalid" and not flow.issue.is_empty())
+	form.nickname.text = "ĐườngMôn"
+	form.sex.select(1)
+	form.submit()
+	var intent:Dictionary = form.drain()[0]
+	assert(flow.decide(intent)=="create")
+	driver.replies[102] = "-7:2345".to_utf8_buffer()
+	assert(not await driver.create_role(intent))
+	assert(driver.failure.contains("2s"))
+	assert(driver.requests[1]==[102,"12:fixture:1:0:ĐườngMôn$:1:6"])
+	driver.replies[102] = "1:10$0$0$First$5$0$|20$1$0$ĐườngMôn$1$0$".to_utf8_buffer()
+	assert(await driver.create_role(intent) and driver.role_id==20)
+	assert(driver.failure.is_empty())
+	driver.drop()
+	assert(driver.identity.is_empty() and driver.villages.is_empty())
+	form.free()
+	field.free()
+	driver.free()
+	print("PASS creation form, villages, local command 102 and newest role")
