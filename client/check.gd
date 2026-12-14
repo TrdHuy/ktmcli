@@ -719,6 +719,7 @@ func check_population():
 	check_gates()
 	check_steering()
 	check_players()
+	check_conversation()
 	const Codec = preload("res://infra/network/driver/proto.gd")
 	var state = preload("res://infra/network/driver/population.gd").new()
 	var npc := Codec.encode("npcrole",{1:21,2:90,3:"A",5:40,6:50,7:1,8:3})
@@ -1009,3 +1010,35 @@ func compare_quests(path:String):
 	driver.free()
 	print("PASS quest rules ",count)
 	quit()
+
+func check_conversation():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var view = preload("res://ui/conversation.gd").new()
+	root.add_child(view)
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var fields := {1:5,2:40,3:"Text",4:{7:"Choice"},7:{99:"ref"}}
+	driver.population.receive(408,Codec.encode("npcrole",{1:40,2:21,3:"Visitor"}),1)
+	driver.dialog_frame(50005,Codec.encode("g2_c_lua_npcdialog",fields))
+	view.display(driver.take_dialog())
+	assert(view.visible and view.header.text=="Visitor" and not view.accept.visible)
+	view.answer(7)
+	var click:Dictionary = view.drain()[0]
+	var answer = Codec.decode("c2_g_lua_npcdialog",driver.reply_bytes(click))
+	assert(answer[1]==5 and answer[2]==40 and answer[3]==7 and answer[5][99]=="ref")
+	fields[1] = 6
+	fields[5] = [{1:31,2:2,3:1}]
+	fields[6] = true
+	driver.dialog_frame(50005,Codec.encode("g2_c_lua_npcdialog",fields))
+	assert(driver.reply_bytes(click).is_empty())
+	view.display(driver.take_dialog())
+	assert(view.current.choices.is_empty() and view.accept.visible and view.accept.disabled)
+	view.pick(0)
+	view.confirm()
+	var item = Codec.decode("c2_g_lua_npcdialog",driver.reply_bytes(view.drain()[0]))
+	assert(item[3]==0 and item[4][1]==31 and item[4][2]==2 and item[4][3]==1)
+	driver.dialog_frame(50033,[])
+	view.display(driver.take_dialog())
+	assert(not view.visible)
+	view.free()
+	driver.free()
+	print("PASS NPC options, item selection, parameters, replacement and close")

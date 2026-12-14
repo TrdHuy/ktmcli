@@ -35,6 +35,9 @@ func decide(intent:Dictionary) -> String:
 		"leave":
 			if phase=="playing":
 				return "leave"
+		"answer":
+			if phase=="playing":
+				return "answer"
 		"outfit","retry":
 			return intent.op
 	return ""
