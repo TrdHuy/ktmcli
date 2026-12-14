@@ -9,7 +9,7 @@ case "$(uname -s)-$(uname -m)" in
     digest=cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
     target=android_release.apk
     ;;
-  Darwin-x86_64)
+  Darwin-x86_64|Darwin-arm64)
     platform=macos.universal
     digest=c58a24e31d720be9d62f60cb5627c4e695fb72f21b0cfe1bc9ccaa9a3b3ba63e
     target=ios.zip
