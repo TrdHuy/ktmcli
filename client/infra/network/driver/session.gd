@@ -90,6 +90,27 @@ const Belongings = preload("res://infra/network/driver/belongings.gd")
 var early_items := []
 var bag_events := []
 var casts := []
+const Results = preload("res://infra/network/driver/results.gd")
+var hits := []
+
+func take_hits() -> Array:
+	var batch := hits
+	hits = []
+	return batch
+
+func results_frame(command:int,body:PackedByteArray):
+	for row in Results.decode(command,body):
+		var event := Results.apply(row,character,population.monsters,peers)
+		if event.is_empty():
+			continue
+		if event.monster:
+			var unit:Dictionary = population.monsters[event.target]
+			event.point = Vector2(unit[6],unit[7])
+			population.changed = true
+		elif not event.leader:
+			steering.append({"peer":event.target,"hp":event.hp})
+		if event.show:
+			hits.append(event)
 
 func take_casts() -> Array:
 	var list := casts
@@ -157,6 +178,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [45014,45022]:
+				results_frame(frame[0],frame[1])
+				continue
 			if frame[0] in [45009,45010]:
 				var name:String = "g2_c_use_skill_result" if frame[0]==45009 else "g2_c_use_skill"
 				var cast_data = Proto.decode(name,Proto.unwrap(frame[1]))
@@ -246,6 +270,7 @@ func drop():
 	bag_events.clear()
 	status_events.clear()
 	casts.clear()
+	hits.clear()
 	steering.clear()
 	transfer = false
 	portal_error = ""

@@ -15,7 +15,7 @@ func snapshot() -> Dictionary:
 		print("SESSION_LOST")
 	var error:String = driver.portal_error
 	driver.portal_error = ""
-	return {"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
+	return {"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
 		"effect_events":driver.take_status() if phase=="playing" else [],"effects":driver.character.get(36),

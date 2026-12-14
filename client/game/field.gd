@@ -7,6 +7,7 @@ var rating = preload("res://game/rating.gd").new()
 var items := {}
 var symbols := {}
 const Quick = preload("res://game/quickbar.gd")
+var hits = preload("res://game/hits.gd").new()
 var casting = preload("res://game/casting.gd").new()
 var shortcuts := ""
 var bar := []
@@ -86,6 +87,7 @@ func equip(data:Dictionary):
 
 func session(data:Dictionary):
 	casting.reset()
+	hits.clear()
 	online = data.phase=="playing"
 	if data.phase in ["lost","guest","authenticating"]:
 		shortcuts = ""
@@ -192,6 +194,13 @@ func queue_cast(index:int):
 
 func cast_step(session:Dictionary) -> Dictionary:
 	var warning := ""
+	for hit in session.hits:
+		if hit.leader:
+			hits.queue(hit,hero)
+		elif hit.monster:
+			hits.queue(hit,hit.point)
+		elif players.has(hit.target):
+			hits.queue(hit,players[hit.target].point)
 	for event in session.casts:
 		if event.has("result"):
 			warning = casting.resolve(event.result)
@@ -283,7 +292,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	state = {"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}

@@ -114,6 +114,8 @@ func _draw():
 		origin.x += 52
 		if origin.x+46>middle.x-124:
 			origin = Vector2(pad_margin+342,origin.y+62)
+	for hit in state.get("hits",[]):
+		label(hit.text,hit.screen,hit.size,hit.color)
 	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)
 
 func show_tasks(items:Array,corner:Vector2,limit:float):
