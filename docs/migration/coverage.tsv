@@ -145,3 +145,7 @@ Assets/Scripts/FSPlay/KiemVu/Network/Data/Trap/TrapRole.cs	8aea3105caf0739ebf078
 Assets/Scripts/FSPlay/KiemVu/Network/Data/Buff/BufferData.cs	cb8b93a5c941960263506d6d9422097e90dfc6d1	PORTED	client/infra/network/driver/layouts.gd	10	scripts/reference/Contracts.cs
 Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/ReputeInfo.cs	6de78e7975f6a384c333d99301e1e7811b23e97f	PORTED	client/infra/network/driver/layouts.gd	10	scripts/reference/Contracts.cs
 Assets/Scripts/FSPlay/KiemVu/Network/Data/Team/TeamInfo.cs	9b011d88ab91bd1ee7c875b084d38824c7c1afa7	PARTIAL	client/infra/network/driver/layouts.gd	10	scripts/reference/Contracts.cs
+Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/CSPropAddPoint.cs	1ab254f236384bd607ec931a55ece28ac399927f	PORTED	client/infra/network/driver/direct.gd	11	scripts/reference/Direct.cs
+Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/SC_SprUseGoods.cs	0a248611a16617ed665ff8edd510583f941acbd2	PORTED	client/infra/network/driver/direct.gd	11	scripts/reference/Direct.cs
+Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/SCModGoods.cs	0c75be7ba1e2a4fbc20693ca6fdaf07a5381c984	PORTED	client/infra/network/driver/direct.gd	11	scripts/reference/Direct.cs
+Assets/Scripts/Server/Data/ProtoUtil.cs	c65c5a610b7ebb86f0b8e97497a76038908d542b	PARTIAL	client/infra/network/driver/proto.gd	11	scripts/reference/Direct.cs

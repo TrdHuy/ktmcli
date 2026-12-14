@@ -206,3 +206,11 @@ static func encode(name:String,values:Dictionary) -> PackedByteArray:
 		else:
 			append_value(data,index,kind,value)
 	return data
+
+static func dictionary_header(index:int) -> int:
+	return (index<<3)|2
+
+static func field_size(index:int,kind:String,value) -> int:
+	var data := PackedByteArray()
+	append_value(data,index,kind,value)
+	return data.size()

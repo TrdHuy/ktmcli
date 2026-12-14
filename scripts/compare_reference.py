@@ -113,3 +113,9 @@ if __name__ == "__main__":
         "FSPlay/GameEngine/Scene/GScene_AutoFindRoad.cs",
         "FSPlay/GameEngine/Scene/GScene_Moving.cs",
     ])
+    compare("direct", "direct", 725, [
+        "Server/Data/ProtoUtil.cs",
+        "FSPlay/KiemVu/Network/Data/Role/CSPropAddPoint.cs",
+        "FSPlay/KiemVu/Network/Data/Item/SCModGoods.cs",
+        "FSPlay/KiemVu/Network/Data/Item/SC_SprUseGoods.cs",
+    ], ["ClientTools", "zlib.net"])

@@ -8,6 +8,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
+	if args.size()==2 and args[0]=="--direct":
+		call_deferred("compare_direct",args[1])
+		return
 	if args.size()==2 and args[0]=="--journeys":
 		call_deferred("compare_journeys",args[1])
 		return
@@ -291,3 +294,45 @@ func entity_matches(row:Dictionary,record:Dictionary) -> bool:
 			if Entity.members(record)!=null:
 				extra = [Entity.members(record)]
 	return Checks.equal(extra,row.extra)
+
+func compare_direct(path:String):
+	const Direct = preload("res://infra/network/driver/direct.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var data:PackedByteArray = row.hex.hex_decode()
+		cases += 1
+		if row.name=="fields":
+			var tag := int(row.field)
+			var number := int(row.integer)
+			var values := [number,float(number)/8.0,row.text]
+			var types := ["long","double","text"]
+			var bytes := PackedByteArray()
+			var size := 0
+			var reader := Proto.new()
+			assert(Proto.dictionary_header(tag)==row.header)
+			for i in types.size():
+				Proto.append_value(bytes,tag+i,types[i],values[i])
+				var length := Proto.field_size(tag+i,types[i],values[i])
+				size += length
+				if length>0:
+					var code := reader.read_number(data)
+					assert(code>>3==tag+i)
+					var raw = reader.read_value(data,code&7)
+					assert(not reader.invalid and Proto.scalar_value(types[i],code&7,raw)==values[i])
+			assert(size==row.size and reader.cursor==size and data==bytes)
+		else:
+			var values := PackedInt32Array(row.values)
+			var padded := PackedByteArray([9,8,7])+data+PackedByteArray([6,5,4])
+			var result = Direct.read(row.name,padded,3,data.size())
+			assert(result!=null and result.end==row.end and result.values==values)
+			assert(Direct.write(row.name,values)==data)
+	for malformed in ["2001","0a00","08ff","00","08ffffffffffffffffff02"]:
+		var bytes:PackedByteArray = malformed.hex_decode()
+		assert(Direct.read("use_item",bytes,0,bytes.size())==null)
+	assert(Direct.read("allocate",PackedByteArray(),1,0)==null)
+	assert(Direct.write("allocate",PackedInt32Array([1]))==null)
+	print("PASS direct ",cases)
+	quit()
