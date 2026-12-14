@@ -17,6 +17,23 @@ from visuals import FILES
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "versions":
+            (folder / "built-in.xml").write_bytes(read("Client","Assets/StreamingAssets/Version.xml"))
+            text = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadVersion.cs").decode("utf-8-sig")
+            (folder / "Index.cs").write_bytes(read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Base/NativeBundleInventory.cs"))
+            (folder / "Log.cs").write_text("namespace UnityEngine { static class Debug { public static void LogWarning(string text) => Console.Error.WriteLine(text); } }".replace("Console.", "System.Console."))
+            conversion = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs").decode("utf-8-sig")
+            start = conversion.index("private const long OneKb")
+            (folder / "Units.cs").write_text(
+                "using System; static class KTGlobal {\n" + conversion[start:conversion.index("#endregion",start)] + "\n}"
+            )
+            enum = text.index("public enum LoadVersionResult")
+            method = text.index("internal static LoadVersionResult GetUpdateResult(")
+            (folder / "Decision.cs").write_text(
+                "using System; using FSPlay.KiemVu.Entities;\n"
+                + text[enum:text.index("\n    }",enum)+6] + "\npartial class Probe {\n"
+                + text[method:text.index("\n        }",method)+10] + "\n}"
+            )
         if kind == "roster":
             text = read("Client", "Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs").decode("utf-8-sig")
             start = text.index("public void AddRoleList(")
@@ -359,6 +376,9 @@ if __name__ == "__main__":
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
+    compare("versions", "release XML", 216, [
+        "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
+    ])
     compare("updates", "role updates", 48, [])
     compare("gait", "gait", 328, [])
     compare("quick","quick slots",360,[])
