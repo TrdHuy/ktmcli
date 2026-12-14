@@ -17,7 +17,10 @@ func exercise():
 	var link = preload("res://infra/network/loopback.gd").new()
 	root.add_child(link)
 	var connected:bool = await link.exchange()
-	assert(connected)
+	if not connected:
+		push_error("Loopback exchange failed")
+		quit(1)
+		return
 	assert(not Catalog.valid({"schema":2},1))
 	var flow = preload("res://app/flow.gd").new()
 	assert(flow.decide({"op":"select"})=="")
