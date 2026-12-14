@@ -1,7 +1,6 @@
 extends CanvasLayer
 var hud = preload("res://ui/hud/overlay.gd").new()
-var cover := ColorRect.new()
-var message := Label.new()
+var cover := preload("res://ui/loading.gd").new()
 var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
@@ -19,12 +18,7 @@ func _ready():
 	add_child(bag)
 	add_child(dialogue)
 	add_child(rewards)
-	cover.color = Color("13161c")
 	add_child(cover)
-	cover.add_child(message)
-	message.text = "Đang tải bản đồ…"
-	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	cover.hide()
 	hud.hide()
 	form.hide()
@@ -39,8 +33,7 @@ func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
 	bag.layout(view)
 	dialogue.layout(view)
-	cover.size = view
-	message.size = view
+	cover.layout(view)
 	form.position = Vector2(view.x/2-322,view.y-78)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	hint.size = Vector2(650,38)
@@ -85,6 +78,7 @@ func outfit_status(text:String,loading:bool):
 	hint.text = text
 
 func open(textures:Dictionary):
+	cover.textures = textures
 	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures

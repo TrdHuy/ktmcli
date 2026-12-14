@@ -810,9 +810,11 @@ func check_regions(folder:String):
 		assert(not Region.valid(doc,int(id)))
 		count += 1
 	for id in [1,6,1]:
-		var loaded:Dictionary = await updater.load_region(id,tables.maps[str(id)])
+		var progress := {"done":0,"total":0}
+		var loaded:Dictionary = await updater.load_region(id,tables.maps[str(id)],progress)
+		assert(progress.done>0 and progress.done==progress.total and not progress.has("request"))
 		assert(loaded.id==id and updater.loader.tiles([1]).size()==1)
-	assert((await updater.load_region(999999,tables.maps["6"])).is_empty())
+	assert((await updater.load_region(999999,tables.maps["6"],{"done":0})).is_empty())
 	assert(updater.loader.tiles([1]).size()==1)
 	terrain.free()
 	updater.queue_free()

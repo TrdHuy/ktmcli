@@ -57,6 +57,11 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.effects = JSON.parse_string(terrain.read_file("effects.json").get_string_from_utf8())
 	if not data.effects is Dictionary or not data.effects.get("buffs") is Dictionary or not data.effects.get("icons") is Dictionary:
 		return {}
+	if terrain.file_exists("map_back.png"):
+		for key in ["map_back","map_track","map_fill","map_handle"]:
+			data.textures[key] = texture(terrain,key)
+			if not data.textures[key]:
+				return {}
 	data.textures.skill_icons = texture(terrain,"skill_icons")
 	if not data.textures.skill_icons:
 		return {}

@@ -85,6 +85,8 @@ func _process(delta):
 	var session:Dictionary = infra.session()
 	if session.phase=="servers" and not session.failure.is_empty():
 		ui.notice(session.failure)
+	if session.phase in ["loading_region","entering"]:
+		ui.cover.report(session.loading)
 	if previous!=session.phase:
 		previous = session.phase
 		flow.observe(session)

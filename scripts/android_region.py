@@ -500,6 +500,7 @@ def run():
         time.sleep(0.7)
         capture("portal")
         assert accepted.wait(8)
+        wait("REGION_ASSETS_READY 10")
         time.sleep(0.45)
         capture("transfer")
         resume.set()

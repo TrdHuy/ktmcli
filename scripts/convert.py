@@ -9,6 +9,7 @@ from PIL import Image
 
 
 def convert(root, out):
+    export_loading(out)
     from travel import travel_data
     from catalogs import catalogs
     from visuals import visuals, export_voice
@@ -175,3 +176,20 @@ def convert(root, out):
                 "Skill Border Big",
             ]:
                 im.save(out / (nm + ".png"))
+
+
+def export_loading(out):
+    bundle = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/LoadingMap.unity3d"))
+    keys = {
+        "Background": "map_back",
+        "Background_processor": "map_track",
+        "Background_processor_loading": "map_fill",
+        "Background_processor_loading_2": "map_handle",
+    }
+    for obj in bundle.objects:
+        if obj.type.name == "Sprite":
+            sprite = obj.read()
+            if sprite.m_Name in keys:
+                sprite.image.save(out / (keys.pop(sprite.m_Name) + ".png"))
+    if keys:
+        raise ValueError("Missing loading artwork")
