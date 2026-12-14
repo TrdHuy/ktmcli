@@ -6,12 +6,16 @@ var clips := {}
 var unavailable := {}
 var pending := ""
 var generation := 0
+var moving := {}
+var previous := {}
 var live := false
 
 func reset(playing:bool,markers:Dictionary):
 	generation += 1
 	live = playing
 	units.clear()
+	moving = {}
+	previous.clear()
 	portals.clear()
 	clips.clear()
 	unavailable.clear()
@@ -30,25 +34,38 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 		return items
 	for group in [portals,units]:
 		for row in group:
-			var pos := origin+Vector2(row[3],-row[4])
+			var unit:Dictionary = moving.get(row[0],{}) if row[6] else {}
+			var point:Vector2 = unit.point if unit else Vector2(row[3],row[4])
+			var pos := origin+point*Vector2(1,-1)
 			if area.has_point(pos):
-				var key := "%s/%d"%[str(row[1]),row[5]]
-				items.append({"key":key,"pos":pos,"title":row[2] if row[2] is String else "",
-					"hostile":row[6],"portal":row[1] is String})
+				var heading:int = unit.motion.facing if unit else row[5]
+				var action := "normalrun" if unit and unit.running else "normalstand1"
+				var key := "%s/%d/%s"%[str(row[1]),heading,action]
+				if unavailable.has(key) and action!="normalstand1":
+					key = "%s/%d/normalstand1"%[str(row[1]),heading]
+				items.append({"key":key,"actor":[row[0],row[1],row[6]],"pos":pos,"title":row[2] if row[2] is String else "",
+					"phase":unit.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
 func next(items:Array) -> Dictionary:
 	if not pending.is_empty():
 		return {}
 	var keep := {}
+	var active := {}
 	var request := {}
 	for item in items:
 		var key:String = item.key
 		keep[key] = true
+		if clips.has(key):
+			active[item.actor] = key
+		elif previous.has(item.actor):
+			active[item.actor] = previous[item.actor]
+			keep[previous[item.actor]] = true
 		if pending.is_empty() and not clips.has(key) and not unavailable.has(key):
 			pending = key
 			request = {"key":key,"generation":generation,"resource":key.get_slice("/",0),
-				"direction":key.get_slice("/",1).to_int()}
+				"direction":key.get_slice("/",1).to_int(),"motion":key.get_slice("/",2)}
+	previous = active
 	for key in clips.keys():
 		if not keep.has(key):
 			clips.erase(key)
@@ -64,9 +81,10 @@ func complete(request:Dictionary,clip:Dictionary):
 	pending = ""
 
 func frame(item:Dictionary,elapsed:float) -> Dictionary:
-	var clip = clips.get(item.key)
+	var clip = clips.get(item.key,clips.get(previous.get(item.actor,"")))
 	if not clip:
 		return {}
 	var frames:Array = clip.frames
-	var index := floori(fposmod(elapsed,1.0)*frames.size())%frames.size()
+	var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
+	var index := floori(phase*frames.size())%frames.size()
 	return {"image":clip.image,"rect":frames[index]}

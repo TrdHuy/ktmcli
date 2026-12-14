@@ -22,7 +22,7 @@ class LocalOrigin(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if re.fullmatch(
-            r"/regions/(?:atlas\.json|previews\.json|units\.json|[0-9]{1,6}\.json|[a-f0-9]{64}\.zip)", self.path
+            r"/regions/(?:atlas\.json|previews\.json|units(?:-(?:normalrun|fightstand|attack1|attack2|wound|die))?\.json|[0-9]{1,6}\.json|[a-f0-9]{64}\.zip)", self.path
         ):
             target = root.parent / self.path[1:]
             if not target.is_file():

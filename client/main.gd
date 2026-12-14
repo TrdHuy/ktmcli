@@ -209,6 +209,7 @@ func _process(delta):
 			infra.perform("travel",auto)
 		elif auto.has("warning"):
 			ui.notice(auto.warning)
+		game.creature_step(session,delta)
 		var cast_event:Dictionary = game.cast_step(session)
 		if cast_event.has("warning"):
 			ui.notice(cast_event.warning)
@@ -281,7 +282,7 @@ func snapshot() -> Dictionary:
 	return game.snapshot()
 
 func load_actor(request:Dictionary):
-	var clip:Dictionary = await infra.actor_clip(request.resource,request.direction)
+	var clip:Dictionary = await infra.actor_clip(request.resource,request.direction,request.motion)
 	game.actor_ready(request,clip)
 
 func open_local_map():
