@@ -69,10 +69,10 @@ func perform(op:String,data:Dictionary):
 	if id!=loaded_map:
 		pending = await content.load_region(id,maps.get(str(id),{}))
 		if pending.is_empty():
-			connection.finish_region(false)
+			await connection.finish_region(false)
 			return
 		loaded_map = id
-	connection.finish_region(true)
+	await connection.finish_region(true)
 
 func take_region() -> Dictionary:
 	var data := pending

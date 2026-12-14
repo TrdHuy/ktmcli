@@ -4,6 +4,7 @@ const Proto = preload("res://infra/network/driver/proto.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
 var notices := []
+var population = preload("res://infra/network/driver/population.gd").new()
 var peers := {}
 var socket := StreamPeerTCP.new()
 var parser := Wire.new()
@@ -86,6 +87,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			population.receive(frame[0],frame[1],map_id)
 			for message in Updates.apply(frame[0],frame[1],character,peers):
 				notices.append(message)
 	return reply
@@ -129,6 +131,7 @@ func drop():
 	roster.clear()
 	role_id = 0
 	notices.clear()
+	population.clear()
 	peers.clear()
 	character.clear()
 	active = false
@@ -223,11 +226,30 @@ func enter() -> bool:
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
 	character = role
+	return true
+
+func begin_play() -> bool:
 	var played := (await request(106,str(role_id))).get_string_from_utf8()
 	active = played == str(role_id)
 	if not active:
-		character.clear()
-	return active
+		return false
+	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
+	if not send_text(688,"%d:%s"%[role_id,device]) or not send_text(124,""):
+		return false
+	return true
+
+func send_text(command:int,body:String) -> bool:
+	if socket.put_data(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
+		return false
+	if OS.is_debug_build():
+		print("SESSION sent=",command)
+	return true
+
+func drain_population() -> Dictionary:
+	var result:Dictionary = population.drain()
+	if OS.is_debug_build() and not result.is_empty():
+		print("POPULATION units=",result.units.size())
+	return result
 
 func vitals() -> Dictionary:
 	if not active or character.is_empty():

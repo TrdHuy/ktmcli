@@ -496,6 +496,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_population()
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.role_id = 7
 	driver.active = true
@@ -697,3 +698,27 @@ func check_regions(folder:String):
 	await process_frame
 	print("PASS map loading ",count," maps, last tile, HTTP 1/6/1, invalid descriptor")
 	quit()
+
+func check_population():
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var state = preload("res://infra/network/driver/population.gd").new()
+	var npc := Codec.encode("npcrole",{1:21,2:90,3:"A",5:40,6:50,7:1,8:3})
+	state.receive(408,npc,1)
+	state.receive(408,Codec.encode("npcrole",{1:21,2:95,3:"B"}),1)
+	assert(state.drain().units==[[21,90,"A",40,50,3,false]])
+	state.receive(409,"21:2".to_utf8_buffer(),1)
+	assert(state.drain().is_empty())
+	state.receive(409,"21:1".to_utf8_buffer(),1)
+	assert(state.drain().units.is_empty())
+	var unit := {1:66,2:"Fox",6:101,7:202,8:4,9:0,11:7}
+	state.receive(122,Codec.encode("monster_data",unit),1)
+	assert(state.drain().units.is_empty())
+	unit[9] = 250
+	state.receive(122,Codec.encode("monster_data",unit),1)
+	assert(state.drain().units==[[66,7,"Fox",101,202,4,true]])
+	state.receive(127,"66:3".to_utf8_buffer(),1)
+	assert(state.drain().units.is_empty())
+	state.receive(408,npc,1)
+	state.clear()
+	assert(state.drain().is_empty() and state.residents.is_empty())
+	print("PASS NPC duplicate, removal by map, monster HP, departure, reset")
