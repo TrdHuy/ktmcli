@@ -7,6 +7,7 @@ var rating = preload("res://game/rating.gd").new()
 var items := {}
 var symbols := {}
 const Quick = preload("res://game/quickbar.gd")
+var casting = preload("res://game/casting.gd").new()
 var shortcuts := ""
 var bar := []
 var spells:RefCounted
@@ -84,6 +85,7 @@ func equip(data:Dictionary):
 	step(0.0)
 
 func session(data:Dictionary):
+	casting.reset()
 	online = data.phase=="playing"
 	if data.phase in ["lost","guest","authenticating"]:
 		shortcuts = ""
@@ -174,13 +176,67 @@ func accept(event:InputEvent):
 		return
 	match pad.accept(event,get_viewport_rect().size,pad_margin):
 		"pulse":
-			if not striking:
+			if online:
+				queue_cast(0)
+			elif not striking:
 				striking = true
 				age = 0
 		"density":
 			if not online and not striking:
 				armed = not armed
 				print("EQUIPMENT armed=",armed)
+
+func queue_cast(index:int):
+	if online and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
+		casting.pending = bar[index]
+
+func cast_step(session:Dictionary) -> Dictionary:
+	var warning := ""
+	for event in session.casts:
+		if event.has("result"):
+			warning = casting.resolve(event.result)
+		else:
+			seeking = 0
+			motion.cancel()
+			if hero.distance_to(event.point)>=100:
+				hero = event.point
+			motion.facing = event.facing
+			pad.octant = posmod(-motion.facing,8)
+			striking = true
+			age = 0
+	if not warning.is_empty():
+		return {"warning":warning}
+	if casting.waiting or striking:
+		return {}
+	var again:bool = casting.pending<0 and casting.chasing>=0
+	if again:
+		if not pad.intent.is_zero_approx() or not session.monsters.has(casting.selected):
+			casting.chasing = -1
+			motion.cancel()
+			return {}
+		if not motion.path.is_empty():
+			return {}
+		casting.pending = casting.chasing
+	if casting.pending<0:
+		return {}
+	seeking = 0
+	motion.cancel()
+	var id:int = casting.pending
+	casting.pending = -1
+	casting.chasing = -1
+	var equipped:Dictionary = inventory.first(3)
+	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
+	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again)
+	if attempt.has("approach"):
+		var point:Vector2 = attempt.approach.move_toward(hero,attempt.stop)
+		var route:Dictionary = terrain.journey(hero,point,hero)
+		if not route.path:
+			casting.chasing = -1
+			return {"warning":"Vị trí đích không thể đến được!"}
+		var packet:Dictionary = motion.start(route)
+		motion.packet = {}
+		return packet
+	return attempt
 
 func step(dt:float):
 	elapsed += dt

@@ -91,6 +91,13 @@ func bag_at(point:Vector2) -> bool:
 func open_bag(data:Dictionary):
 	bag.display(data,hud.textures)
 
+func quick_at(point:Vector2) -> int:
+	if not cover.visible and not dialogue.visible:
+		for hit in hud.quick_hits:
+			if point.distance_to(hit[0])<=36:
+				return hit[1]
+	return -1
+
 func quest_at(point:Vector2) -> int:
 	if not cover.visible:
 		for hit in hud.task_hits:

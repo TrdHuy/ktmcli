@@ -89,6 +89,18 @@ const Abilities = preload("res://infra/network/driver/abilities.gd")
 const Belongings = preload("res://infra/network/driver/belongings.gd")
 var early_items := []
 var bag_events := []
+var casts := []
+
+func take_casts() -> Array:
+	var list := casts
+	casts = []
+	return list
+
+func cast(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var payload := Proto.encode("c2_g_use_skill",{1:data.skill,2:data.direction,3:data.target,4:data.point.x,5:data.point.y})
+	return socket.put_data(Wire.payload(45009,payload,Time.get_ticks_msec()))==OK
 var status_events := []
 
 func status_frame(packet:PackedByteArray):
@@ -145,6 +157,15 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [45009,45010]:
+				var name:String = "g2_c_use_skill_result" if frame[0]==45009 else "g2_c_use_skill"
+				var cast_data = Proto.decode(name,Proto.unwrap(frame[1]))
+				if cast_data!=null:
+					if frame[0]==45009:
+						casts.append({"result":cast_data[1]})
+					elif cast_data[1]==role_id:
+						casts.append({"id":cast_data[3],"facing":cast_data[2],"point":Vector2(cast_data[4],cast_data[5]),"special":cast_data[6]})
+				continue
 			if frame[0] in [45000,45011,45024]:
 				Abilities.update(character,frame[0],frame[1])
 				continue
@@ -224,6 +245,7 @@ func drop():
 	early_items.clear()
 	bag_events.clear()
 	status_events.clear()
+	casts.clear()
 	steering.clear()
 	transfer = false
 	portal_error = ""

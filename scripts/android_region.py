@@ -94,6 +94,7 @@ class Game(StreamRequestHandler):
             106: b"9",
         }
         visits = 0
+        attacks = 0
         while header := self.rfile.read(4):
             (size,) = struct.unpack("<I", bytes(v ^ 0x8C for v in header))
             assert 7 <= size <= 4096
@@ -121,6 +122,19 @@ class Game(StreamRequestHandler):
                 for delta in [{2:3,3:2,4:-1,6:5,7:2,8:1},{2:4,3:3,4:-1,6:0,7:1}]:
                     body = record(delta)
                     self.wfile.write(struct.pack("<IH",len(body)+2,131)+body)
+                continue
+            if cmd == 45009:
+                fields = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert fields[1]==2 and fields[3]==490 and fields[4]==5700 and fields[5]==3260,fields
+                attacks += 1
+                assert attacks<=2
+                result = record({1:3 if attacks==1 else 17})
+                self.wfile.write(struct.pack("<IH",len(result)+2,45009)+result)
+                if attacks==1:
+                    self.server.rejected.set()
+                else:
+                    action=record({1:9,2:6,3:2,4:5700,5:3260})
+                    self.wfile.write(struct.pack("<IH",len(action)+2,45010)+action)
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -190,6 +204,8 @@ class Game(StreamRequestHandler):
                 if visits == 2:
                     continue
                 self.server.entered.set()
+                enemy=record({1:490,2:"Target",6:5810,7:3260,9:100,10:100,11:1,12:1})
+                self.wfile.write(struct.pack("<IH",len(enemy)+2,122)+enemy)
                 quest = record({1: 72, 2: 101})
                 self.wfile.write(struct.pack("<IH", len(quest) + 2, 125) + quest)
                 visitor = record({2: 37, 3: "Scout", 8: 5470, 9: 3190, 11: 80, 12: 80, 14: 10, 24: 1})
@@ -259,6 +275,7 @@ def run():
                 server.resume = resume = threading.Event()
                 server.finished = finished = threading.Event()
                 server.modify_bag = modify_bag = threading.Event()
+                server.rejected = rejected = threading.Event()
                 server.commands = commands = []
                 server.stopped = stopped = threading.Event()
             stack.enter_context(server)
@@ -342,6 +359,15 @@ def run():
         time.sleep(0.3)
         print("PASS bag includes one early addition, updates while open, selects slot 2 and closes")
         capture("cleared")
+        adb("shell","input","tap","1680","860")
+        assert rejected.wait(4)
+        time.sleep(0.5)
+        assert b"POSE Female-MeleeWCut" not in adb("logcat","-d","--pid="+pid,"-s","godot")
+        capture("rejected")
+        adb("shell","input","tap","1680","860")
+        wait("POSE Female-MeleeWCut")
+        wait("POSE Female-MeleeWNormalStand",after="POSE Female-MeleeWCut")
+        print("PASS server rejects first attack, second cast reaches nearest valid target")
         print("PASS skill icons appeared and cleared on server event")
         with subprocess.Popen(
             ["adb", "-s", DEVICE, "shell", "input", "swipe", "245", "859", "361", "859", "850"]

@@ -543,6 +543,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_casting()
 	check_shortcuts()
 	check_status()
 	var rewards = preload("res://ui/rewards.gd").new()
@@ -1374,3 +1375,35 @@ func compare_quick(path:String):
 		count+=1
 	print("PASS quick slots ",count)
 	quit()
+
+func check_casting():
+	var cast = preload("res://game/casting.gd").new()
+	var monsters := {
+		1:{6:10,7:0,9:0,12:1,16:0},2:{6:20,7:0,9:1,12:0,16:0},
+		3:{6:30,7:0,9:1,12:1,16:10},4:{6:40,7:0,9:1,12:-1,16:0},
+		5:{6:801,7:0,9:1,12:1,16:0},6:{6:800,7:0,9:1,12:1,16:0}}
+	assert(cast.closest(monsters,0,Vector2.ZERO)==6)
+	monsters.erase(6)
+	assert(cast.closest(monsters,0,Vector2.ZERO)==-1)
+	var book = preload("res://game/spells.gd").new({"skills":{"2":{"ID":2,"Type":5,"AttackRadius":140,
+		"IsSkillNoTarget":false,"TargetType":"enemy","WeaponLimit":12,"FactionID":0,"SubID":0,"RawPropertiesConfig":"test"}},"curves":{}})
+	var session := {"monsters":monsters,"camp":0,"faction":0,"route":0,"now":101000,
+		"learned":[{2:2,3:1,4:100000,5:5000,6:0}],"vitals":{"values":[10,20,30]}}
+	var weapon := {"Category":12}
+	assert(cast.prepare(2,book,weapon,session,Vector2.ZERO,2,false).warning.contains("phục hồi"))
+	session.now = 105000
+	assert(cast.prepare(2,book,weapon,session,Vector2.ZERO,2,false).warning.contains("mục tiêu"))
+	assert(cast.prepare(2,book,weapon,session,Vector2(300,0),2,false).stop==120)
+	assert(cast.prepare(2,book,weapon,session,Vector2(751,0),2,true).target==5)
+	assert(cast.waiting and cast.resolve(3)=="Nội lực không đủ!" and not cast.waiting)
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var codec = preload("res://infra/network/driver/proto.gd")
+	driver.active = true
+	driver.role_id = 7
+	driver.ingest(packed_frame(45009,codec.encode("g2_c_use_skill_result",{1:3})))
+	driver.ingest(packed_frame(45010,codec.encode("g2_c_use_skill",{1:7,2:3,3:2,4:100,5:200})))
+	var events:Array = driver.take_casts()
+	assert(events.size()==2 and events[0].result==3 and events[1].point==Vector2(100,200))
+	driver.drop()
+	driver.free()
+	print("PASS casting range, target, cooldown, refusal and server action")

@@ -1,5 +1,6 @@
 extends Node2D
 var textures := {}
+var quick_hits := []
 var task_hits := []
 var state := {}
 var meters = preload("res://ui/hud/meters.gd").new()
@@ -77,6 +78,7 @@ func _draw():
 		label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
 	var attack := view-Vector2(160+pad_margin,147)
 	disc(attack,68)
+	quick_hits.clear()
 	var bar:Array = state.get("bar",[])
 	if bar.is_empty():
 		sprite("Bottom_Icon_KyNang",attack,106)
@@ -87,6 +89,7 @@ func _draw():
 			var center:Vector2 = attack if i==0 else attack+Vector2.LEFT.rotated((i-1)*0.53)*154
 			var width := 94.0 if i==0 else 58.0
 			if i>0:
+				quick_hits.append([center,i])
 				disc(center,36)
 			var box:Array = bar[i].icon
 			var tile := Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width)
