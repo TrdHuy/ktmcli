@@ -3275,9 +3275,16 @@ func check_mount_state():
 	game.inventory.entries = [{2:3459,3:10},{2:3419,3:0},{2:3172,3:1}]
 	game.update_suit()
 	assert(game.suit.Rider=="" and game.suit.Head=="helm11" and game.suit.Armor=="armor01")
+	game.alive = true
+	assert(game.mount_warning().is_empty())
+	game.conditions.active[6] = 3.0
+	assert(game.mount_warning().contains("khống chế"))
+	game.conditions.active.clear()
 	game.riding = true
 	game.update_suit()
 	assert(game.suit.Rider=="horse01")
+	game.inventory.entries.clear()
+	assert(game.mount_warning().contains("chưa trang bị"))
 	game.free()
 	print("PASS local and nearby mount status by role and equipped slots")
 
