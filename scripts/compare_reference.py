@@ -17,6 +17,14 @@ from visuals import FILES
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "roster":
+            text = read("Client", "Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs").decode("utf-8-sig")
+            start = text.index("public void AddRoleList(")
+            data = text[text.index("public class RoleSelectorData"):text.index("namespace FSPlay")]
+            (folder / "Selector.cs").write_text(
+                "using System;\n" + data + "partial class Probe {\n"
+                + text[start:text.index("\n        }",start)+10] + "\n}"
+            )
         if kind == "vitals":
             hud = read("Client", "Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart.cs").decode("utf-8-sig")
             play = read("Client", "Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs").decode("utf-8-sig")
@@ -129,6 +137,7 @@ def compare(kind, label, total, sources, libraries=()):
 
 
 if __name__ == "__main__":
+    compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
     compare("stick", "floating stick", 174, [])

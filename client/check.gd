@@ -5,6 +5,9 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--roster":
+		call_deferred("compare_roster",args[1])
+		return
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
@@ -542,4 +545,37 @@ func compare_vitals(path:String):
 	assert(not meters.connected and meters.level==1 and meters.labels==["","",""])
 	driver.free()
 	print("PASS role vitals ",count)
+	quit()
+
+func compare_roster(path:String):
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var form = preload("res://ui/account/login/form.gd").new()
+	root.add_child(form)
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		assert(driver.receive_roster("1:"+row.data))
+		form.display("roster",driver.choices())
+		assert(form.picker.selected==row.selection and driver.role_id==row.rows[0].id)
+		assert(driver.roster.size()==row.rows.size())
+		for i in row.rows.size():
+			var actual:Dictionary = driver.roster[i]
+			var expected:Dictionary = row.rows[i]
+			for key in ["id","sex","faction","name","level"]:
+				assert(actual[key]==expected[key])
+			assert(str(actual.deletion)==expected.deletion)
+			for j in 5:
+				assert(actual.gear[j]==expected.gear[j])
+			form.picker.select(i)
+			form.submit()
+			var intent:Dictionary = form.drain()[0]
+			assert(intent.op=="select" and driver.choose(intent.index) and driver.role_id==expected.id)
+		assert(not driver.choose(-1) and not driver.choose(row.rows.size()))
+		count += 1
+	for invalid in ["-2:","0:","1:","1:bad","1:0$1$2$A$1$0$","1:1$1$2$A$bad$0$"]:
+		assert(not driver.receive_roster(invalid) and driver.role_id==0)
+	form.free()
+	driver.free()
+	print("PASS role selection ",count)
 	quit()
