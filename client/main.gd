@@ -275,6 +275,9 @@ func _process(delta):
 			infra.perform("motion",action)
 		elif action.has("warning"):
 			ui.notice(action.warning)
+	if session.phase=="playing" and game.riding!=session.riding:
+		game.riding = session.riding
+		game.update_suit()
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
 	if session.phase=="playing":
 		infra.perform("location",{"point":game.hero})

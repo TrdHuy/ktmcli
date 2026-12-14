@@ -51,7 +51,8 @@ func _draw():
 	var prefs:Array = state.get("display",[])
 	var units := []
 	if not prefs or prefs[5]==0:
-		units.append([focus,null])
+		var outfit:Array = state.get("outfit",[])
+		units.append([focus,null if not outfit else {"parts":outfit,"title":title,"self":true}])
 	if trial.actors==50:
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
@@ -83,7 +84,7 @@ func _draw():
 				var span := Vector2(box[2],box[3])
 				top = minf(top,box[5])
 				draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span))
-			label("" if prefs and prefs[3] else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
+			label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):
 			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if prefs and prefs[3] else u.title,Color("a8efff"),true)
 		elif u is Dictionary:

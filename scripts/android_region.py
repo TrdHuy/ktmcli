@@ -105,6 +105,8 @@ class Game(StreamRequestHandler):
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
             replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            for slot,code in [(0,3419),(1,3172),(10,3459)]:
+                replies[104]+=record({27:record({1:50+slot,2:code,3:slot,9:1})})
         visits = 0
         attacks = 0
         while header := self.rfile.read(4):
@@ -151,6 +153,9 @@ class Game(StreamRequestHandler):
                     assert decode(config[1],raw=True,first=True)[11]==1
                     assert not self.server.auto_saved.is_set()
                     self.server.auto_saved.set()
+                    for signal,state in [(self.server.mount,b"9:1"),(self.server.dismount,b"9:0")]:
+                        assert signal.wait(15)
+                        self.wfile.write(struct.pack("<IH",len(state)+2,50046)+state)
                 else:
                     self.server.saved.set()
                 continue
@@ -560,6 +565,8 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.mount = threading.Event()
+                server.dismount = threading.Event()
                 server.auto_saved = threading.Event()
                 server.saved = threading.Event()
                 server.display_saved = threading.Event()
@@ -1053,6 +1060,27 @@ def run():
                 assert game.auto_saved.wait(5)
             else:
                 assert not game.auto_saved.is_set()
+        capture("on-foot")
+        game.mount.set()
+        horse = json.loads(Path("out/regions/layers-RideNormalStand.json").read_bytes())
+        for _ in range(40):
+            log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+            assert "SCRIPT ERROR" not in log, log
+            matched = [i for i in range(8) if all(
+                horse[folder][str(i)]["url"] in log
+                for folder in ("Rider/horse01","Male/Armor/armor01","Male/Helm/helm11"))]
+            if matched:
+                print("PASS matching rider, armor and head", matched)
+                break
+            time.sleep(0.2)
+        else:
+            raise AssertionError("Missing matching rider, armor and head")
+        time.sleep(0.7)
+        capture("mounted")
+        game.dismount.set()
+        time.sleep(0.8)
+        capture("dismounted")
+        print("PASS ride state 50046 and horse resource")
         print("PASS automation settings close, reopen, save and decode 50015")
         print("PASS 147 ground item, touch, 150 pickup and authoritative removal 148")
         print("PASS settings cancel, save, reopen and 50014")
