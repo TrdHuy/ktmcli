@@ -180,7 +180,6 @@ Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Effect.cs	20d2bc1f7eaa298fcfd1a947465
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Series.cs	d6f724410c2880b939e5577403115d999bf12267	PARTIAL	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs	5d14a36fc607a6a55dc713afe680b82abb2b3f51	PARTIAL	client/game/input/pad.gd	17	scripts/reference/Stick.cs
 Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs	fae04b0f40b2b1cfd2bfff524f6bbf20a5dda3c8	PORTED	client/game/input/pad.gd	17	scripts/reference/Stick.cs
-Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs	d0e40e4f245d61b26c47c606f9460f6c14cf2f94	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
 Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs	81c4ec718fa110bf6f723ebb38616a34b9027d23	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs	43342b0488f32c6dc6673ff78569c5073b7c34c4	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart.cs	987f763125e87a92e36db856587d292a1db2fc61	PARTIAL	client/ui/hud/meters.gd	19	scripts/reference/Vitals.cs
@@ -423,7 +422,6 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0
 Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimer.cs	62db50b41ede1858d9b977bac6d52f6127a46293	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs	abae0be6d0aef6b2c4889a9bae215dbcf9f4eba5	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/actors/presentation.gd	100	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs	023283ab35eb7b0f6eca5a86e858ec27b1e3a328	PARTIAL	client/game/actors/presentation.gd	100	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Action.cs	d501fa65d81e1f6f892b9ea82e4b6d87fc6983e9	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
@@ -433,3 +431,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimati
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Mantle.cs	df05b2e2dab3eeca11dcfffa41585ed36cc0f30a	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Horse.cs	b219fc31e306c222691496ee389932f49b2c50d8	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs	d0e40e4f245d61b26c47c606f9460f6c14cf2f94	PARTIAL	client/game/field.gd	104	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd

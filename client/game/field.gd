@@ -33,6 +33,9 @@ var sprites = preload("res://game/actors/sprites.gd").new()
 var pad = preload("res://game/input/pad.gd").new()
 var hero := Vector2(7800,3400)
 var female := false
+var riding := false
+var suit := {}
+var last_outfit := ""
 var portrait := "Male_1"
 var armed := true
 var striking := false
@@ -138,6 +141,8 @@ func session(data:Dictionary):
 	seeking = 0
 	players.clear()
 	wardrobe.reset()
+	suit = {}
+	last_outfit = ""
 	gates = Gates.new()
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
@@ -150,6 +155,8 @@ func session(data:Dictionary):
 	if data.phase=="playing":
 		if spells:
 			effects.start(spells.data.skills,effect_tables.icons,data.get("effects"),data.get("now",0))
+		female = data.get("vitals",{}).get("sex",0)==1
+		riding = data.get("riding",false)
 		inventory.load_role(data.get("goods"))
 		capacity = data.get("capacity",0)
 		shortcuts = data.get("shortcuts","")
@@ -162,7 +169,34 @@ func update_effects(events:Array,now:int) -> Array:
 		effects.receive(spells.data.skills,effect_tables.icons,event,now)
 	return effects.visible(now)
 
+func update_suit():
+	if not visuals.has("parts"):
+		return
+	var ids := []
+	for slot in [1,3,0,15,10]:
+		ids.append(inventory.first(slot).get(2,-1))
+	suit = Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
+
+func suit_frame(moving:bool,fraction:float) -> Array:
+	if not online or not suit:
+		return []
+	if not suit.Rider and not suit.Mantle and suit.Armor=="armor00" and suit.Head=="helm00":
+		if (suit.Weapon=="kongshou" and not armed) or suit.Weapon=="danshoujian01":
+			last_outfit = ""
+			return []
+	var stance := "Walk" if motion.walking else "Run"
+	if striking:
+		stance = "NormalAttack"
+	elif not moving:
+		stance = "NormalStand"
+	var key:String = wardrobe.select(suit,not female,pad.octant,stance)
+	if key:
+		last_outfit = key
+	var frames:Array = wardrobe.cache.get(last_outfit,[])
+	return [] if not frames else frames[floori(fraction*frames.size())%frames.size()]
+
 func refresh_shortcuts():
+	update_suit()
 	var weapon:Dictionary = inventory.first(3)
 	armed = not weapon.is_empty()
 	if spells:
@@ -358,7 +392,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom)
-	state = {"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
