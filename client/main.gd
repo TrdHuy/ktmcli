@@ -80,7 +80,7 @@ func _process(delta):
 		game.session(session)
 	ui.layout(view)
 	if not session.dialog.is_empty():
-		ui.show_dialog(session.dialog)
+		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():
 		ui.notice(session.portal_error)
 	if session.phase=="playing":

@@ -47,6 +47,23 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
+        if kind == "goods":
+            from goods import SOURCE, files
+            for index, source in enumerate(files()):
+                (folder / f"table{index}.xml").write_bytes(read("Client",source))
+            (folder / "files.txt").write_text("\n".join(f"table{i}.xml" for i in range(len(files()))))
+            src = read("Client", SOURCE).decode("utf-8-sig")
+            first = src.index("private static void LoadItemFromPath")
+            method = src[first:src.index("\n        }",first)+10]
+            util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
+            first = util.index("public static bool IsItemEquip(")
+            rule = util[first:util.index("\n        }",first)+10]
+            enum_types(folder, ("KE_ITEM_GENRE",))
+            (folder / "ReadItems.cs").write_text(
+                "using System; using System.Xml.Linq; using System.Collections.Generic; "
+                "using FSPlay.KiemVu.Entities.Config; using static FSPlay.KiemVu.Entities.Enum;"
+                "using Loader = Probe; static partial class Probe {\n" + method
+                + "\n} namespace FSPlay.KiemVu { static class KTGlobal {\n" + rule + "\n}}")
         if kind == "layers":
             from inputs import SORT
             enum_types(folder, ("Sex",))
@@ -156,6 +173,19 @@ def compare(kind, label, total, sources, libraries=()):
             )
         count = len(path.read_bytes().splitlines())
         print("Reference", CLIENT, count, "cases", flush=True)
+        if kind == "goods":
+            import json
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                items = json.loads(world.read("items.json"))
+            with path.open() as lines:
+                for line in lines:
+                    row = json.loads(line)
+                    item = items.pop(str(row["ItemID"]))
+                    for key,value in item.items():
+                        assert row[key] == value, (row["ItemID"], key)
+            assert not items and count==total
+            print("PASS", label, count)
+            return
         if kind == "layers":
             import json
             from body_sets import pieces, layers, position
@@ -263,6 +293,7 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/ItemDef.cs"])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

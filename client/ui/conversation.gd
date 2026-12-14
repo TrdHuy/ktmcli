@@ -1,5 +1,6 @@
 extends PanelContainer
 
+var textures := {}
 var header := Label.new()
 var content := VBoxContainer.new()
 var scroll := ScrollContainer.new()
@@ -65,12 +66,19 @@ func display(data:Dictionary):
 	for i in data.items.size():
 		var item:Dictionary = data.items[i]
 		var option := Button.new()
-		option.text = "#%d × %d"%[item.id,item.quantity]
+		option.text = "%s × %d"%[item.name,item.quantity]
+		if not item.icon.is_empty():
+			var atlas := AtlasTexture.new()
+			atlas.atlas = textures["items%d"%int(item.icon[0])]
+			atlas.region = Rect2(item.icon[1],item.icon[2],item.icon[3],item.icon[4])
+			option.icon = atlas
+			option.expand_icon = true
+			option.add_theme_constant_override("icon_max_width",46)
 		option.disabled = not data.selectable
 		option.custom_minimum_size.y = 54
 		option.toggle_mode = true
 		option.button_group = group
-		option.pressed.connect(pick.bind(i))
+		option.pressed.connect(pick.bind(item.index))
 		content.add_child(option)
 	for key in data.choices:
 		var choice := Button.new()

@@ -1,6 +1,8 @@
 extends Node2D
 var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
+var items := {}
+var icons := {}
 var journal := {}
 var tables:Dictionary
 var visuals:Dictionary
@@ -38,6 +40,8 @@ func _ready():
 	add_child(sprites)
 
 func open(data:Dictionary):
+	items = data.items
+	icons = data.icons
 	journal = data.journal
 	tables = data.tables
 	visuals = data.visuals
@@ -327,3 +331,18 @@ func arrival() -> Dictionary:
 	if nearest==-1:
 		return {"warning":"Không tìm thấy NPC tương ứng!"}
 	return {"npc":nearest} if best<=50 else {}
+
+func describe_dialog(data:Dictionary) -> Dictionary:
+	if data.has("close"):
+		return data
+	var entries := []
+	for i in data.items.size():
+		var item:Dictionary = data.items[i]
+		var definition:Dictionary = items.get(str(item.id),{})
+		if definition.is_empty():
+			continue
+		var key:String = definition.IconBundleDir+"/"+definition.Icon
+		entries.append({"index":i,"name":definition.Name,"quantity":item.quantity,
+			"bound":item.bound,"icon":icons.get(key,[])})
+	data.items = entries
+	return data

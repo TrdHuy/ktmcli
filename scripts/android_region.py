@@ -138,7 +138,7 @@ class Game(StreamRequestHandler):
             if cmd == 50004:
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"621"
                 assert self.server.quest_route.is_set()
-                response = record({1: 67, 2: 621, 3: "Chào thiếu hiệp.", 4: record({1: 12, 2: "Tiếp tục"})})
+                response = record({1: 67, 2: 621, 3: "Chào thiếu hiệp.", 4: record({1: 12, 2: "Tiếp tục"}), 5: record({1: 100, 2: 3})})
                 self.wfile.write(struct.pack("<IH",len(response)+2,50005)+response)
                 self.server.talk.set()
                 continue
@@ -332,7 +332,7 @@ def run():
         assert talk.wait(22)
         time.sleep(0.5)
         capture("conversation")
-        adb("shell","input","tap","960","441")
+        adb("shell","input","tap","960","528")
         assert answered.wait(4)
         time.sleep(0.5)
         capture("dismissed")
