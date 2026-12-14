@@ -31,7 +31,7 @@ def enum_types(folder, names):
     result = []
     for enum in names:
         [start] = [i for i, line in enumerate(lines) if line.strip() == "public enum " + enum]
-        stop = lines.index("        }", start)
+        stop = next(i for i in range(start+1,len(lines)) if lines[i].rstrip() in ("        }","        };"))
         result.extend(lines[start:stop+1])
     (folder / "ItemKeys.cs").write_text(
         "namespace FSPlay.KiemVu.Entities { public class Enum {\n"
