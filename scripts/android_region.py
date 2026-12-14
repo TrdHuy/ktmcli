@@ -91,6 +91,15 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd == 688:
+                assert bytes(v ^ 0x8C for v in packet[7:]).startswith(b"9:")
+                continue
+            if cmd == 124:
+                assert len(packet) == 7
+                self.server.entered.set()
+                payload = record({1: 95, 2: 1, 3: "Visitor", 5: 5790, 6: 3200, 7: 1})
+                self.wfile.write(struct.pack("<IH", len(payload) + 2, 408) + payload)
+                continue
             payload = replies[cmd]
             if cmd == 104:
                 time.sleep(0.8)
@@ -105,6 +114,9 @@ def run():
             ("sdk_port", ThreadingHTTPServer((HOST, 0), Account)),
             ("game_port", ThreadingTCPServer((HOST, 0), Game)),
         ]:
+            if key == "game_port":
+                entered = threading.Event()
+                server.entered = entered
             stack.enter_context(server)
             server.daemon_threads = True
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -162,6 +174,7 @@ def run():
             return
         wait("ENTER_OK map=1 spawn=(5700.0, 3260.0)")
         time.sleep(1)
+        assert entered.wait(3)
         capture("ready")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         print("PASS Android synthetic role enters map 1")

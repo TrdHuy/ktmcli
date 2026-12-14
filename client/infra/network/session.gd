@@ -9,7 +9,8 @@ func snapshot() -> Dictionary:
 	if phase=="playing" and not driver.active:
 		phase = "lost"
 		print("SESSION_LOST")
-	return {"villages":driver.villages.duplicate() if phase=="creation" else [],
+	return {"population":driver.drain_population() if phase=="playing" else {},
+		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
@@ -44,7 +45,7 @@ func pending_map() -> int:
 func finish_region(loaded:bool):
 	if phase!="loading_region":
 		return
-	if not loaded or not driver.active:
+	if not loaded or not await driver.begin_play():
 		driver.drop()
 		driver.failure = "Không thể tải bản đồ."
 		phase = "lost"
