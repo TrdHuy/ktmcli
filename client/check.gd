@@ -636,6 +636,7 @@ func compare_updates(path:String):
 	check_board()
 	check_team()
 	check_people()
+	check_agenda()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1099,6 +1100,14 @@ func compare_journal(path:String):
 			quit(1)
 			return
 		count += 1
+	for day in range(2,9):
+		var agenda:Dictionary = game.agenda(day,0)
+		var expected := 0
+		for row in game.journal.schedule.values():
+			for value in row.DayOfWeek:
+				if int(value)==day:
+					expected += 1
+		assert(expected>0 and agenda.entries.size()==expected)
 	game.free()
 	print("PASS journal ",count)
 	quit()
@@ -2485,3 +2494,30 @@ func check_people():
 	ui.free()
 	driver.free()
 	print("PASS player search, ranking pagination, invite availability and map position")
+
+func check_agenda():
+	var field = preload("res://game/field.gd").new()
+	root.add_child(field)
+	field.role_level = 19
+	field.journal = {"schedule":{"5":{"ID":5,"DayOfWeek":[2,8],"LevelJoin":20,"MsgTips":"tip","NPCID":7,
+		"MapCode":12,"ItemReward":[123],"ActivityName":"Activity","State":0,"Time":[]}}}
+	field.items = {"123":{"Name":"Reward"}}
+	field.journal = JSON.parse_string(JSON.stringify(field.journal))
+	var ui = preload("res://ui/agenda.gd").new()
+	root.add_child(ui)
+	ui.layout(Vector2(1280,720))
+	var monday:Dictionary = field.agenda(0,0)
+	assert(monday.day==2 and monday.entries[0].rewards=="Reward")
+	assert(field.agenda(0,6*86400000).day==8 and field.agenda(3,0).entries.is_empty())
+	ui.show_day(monday)
+	ui.join(monday.entries[0])
+	assert(ui.feedback.text.contains("20") and ui.events.is_empty())
+	field.role_level = 20
+	ui.join(field.agenda(8,0).entries[0])
+	assert(ui.feedback.text=="tip")
+	field.journal.schedule["5"].MsgTips = ""
+	ui.join(field.agenda(8,0).entries[0])
+	assert(ui.events.pop_front()=={"op":"world_travel","npc":7,"destination":12})
+	ui.free()
+	field.free()
+	print("PASS activities, week boundary, level, notice and NPC destination")

@@ -846,6 +846,22 @@ def run():
         assert detail.wait(5)
         time.sleep(0.4)
         capture("player")
+        adb("shell","input","tap","1480","180")
+        time.sleep(0.25)
+        adb("shell","input","tap","710","208")
+        time.sleep(0.4)
+        capture("agenda")
+        adb("shell","input","tap","1300","192")
+        time.sleep(0.35)
+        capture("sunday")
+        from PIL import Image
+        for key in ("agenda","sunday"):
+            with Image.open(f"out/region-{key}.png") as shot:
+                # The level column must have text in multiple separate rows.
+                for y in (260,356,452):
+                    levels = shot.crop((855,y,1125,y+90)).convert("L")
+                    assert sum(levels.histogram()[175:])>100, (key,y)
+        print("PASS activity rows rendered on current day and Sunday")
         print("PASS paging ranks 1 and 2, open player 75")
         print("PASS team 4 invitation, join and leave")
         print("PASS event board display and return to tasks")

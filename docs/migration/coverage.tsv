@@ -374,3 +374,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfoPopup
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationReport.cs	9120a1f9b438d5fd6191065eda47fac426471379	PARTIAL	client/ui/people.gd	78	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Ranking.cs	c17d10a551cd8b32fb92c2a677b7b57755a4fb5d	PARTIAL	client/ui/people.gd	78	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_OtherRoles.cs	61adf486bacdfb15ddc2d3db3bcbbc59e625d773	PARTIAL	client/infra/network/driver/session.gd	78	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs	ac445aa94af637001ffc3e3ad0972056f0e6b298	PARTIAL	client/ui/agenda.gd	79	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs	f5165c7f64ba2d4706f94ee858a49c90fde516f3	PARTIAL	client/ui/agenda.gd	79	client/check.gd
