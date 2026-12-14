@@ -85,6 +85,7 @@ func connect_qa() -> bool:
 		socket.poll()
 	return socket.get_status() == StreamPeerTCP.STATUS_CONNECTED
 
+const Abilities = preload("res://infra/network/driver/abilities.gd")
 const Belongings = preload("res://infra/network/driver/belongings.gd")
 var early_items := []
 var bag_events := []
@@ -144,6 +145,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [45000,45011,45024]:
+				Abilities.update(character,frame[0],frame[1])
+				continue
 			if frame[0]==45015:
 				status_frame(frame[1])
 				continue

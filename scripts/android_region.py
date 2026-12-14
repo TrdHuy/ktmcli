@@ -75,6 +75,7 @@ class Game(StreamRequestHandler):
                     3: 1,
                     24: 1000,
                     25: 36,
+                    30: "-1|101|1401|-1|-1|-1|-1|-1|-1|-1",
                     27: record({1: 1, 2: 3737, 3: 3, 9: 1}),
                     5: 12,
                     12: 1,
@@ -105,10 +106,15 @@ class Game(StreamRequestHandler):
                 self.server.beat.set()
                 payload = record({1: 9, 2: 1, 3: 1000000, 4: data[4]})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 23) + payload)
+                learning = record({1:4,2:record({1:123,2:2,3:5})})
+                timer = record({1:2,2:1000000,3:25000})
+                for op,payload in ((45000,learning),(45011,timer)):
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,op)+payload)
                 for skill in (1401,101):
                     body=record({1:9,2:skill,3:140,4:1000000,5:65000,6:1,7:1})
                     self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)
                 assert self.server.modify_bag.wait(15)
+                self.wfile.write(struct.pack("<IH",5,45024)+b"101")
                 for skill in (1401,101):
                     body=record({1:9,2:skill,3:140,7:0})
                     self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)

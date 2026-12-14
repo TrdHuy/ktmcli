@@ -6,6 +6,9 @@ var capacity := 0
 var rating = preload("res://game/rating.gd").new()
 var items := {}
 var symbols := {}
+const Quick = preload("res://game/quickbar.gd")
+var shortcuts := ""
+var bar := []
 var spells:RefCounted
 var effect_tables := {}
 var effects = preload("res://game/effects.gd").new()
@@ -83,6 +86,8 @@ func equip(data:Dictionary):
 func session(data:Dictionary):
 	online = data.phase=="playing"
 	if data.phase in ["lost","guest","authenticating"]:
+		shortcuts = ""
+		bar.clear()
 		effects.reset()
 		inventory.load_role(null)
 		capacity = 0
@@ -102,7 +107,8 @@ func session(data:Dictionary):
 			effects.start(spells.data.skills,effect_tables.icons,data.get("effects"),data.get("now",0))
 		inventory.load_role(data.get("goods"))
 		capacity = data.get("capacity",0)
-		armed = not inventory.first(3).is_empty()
+		shortcuts = data.get("shortcuts","")
+		refresh_shortcuts()
 		hero = data.spawn
 		title = data.name
 
@@ -111,9 +117,27 @@ func update_effects(events:Array,now:int) -> Array:
 		effects.receive(spells.data.skills,effect_tables.icons,event,now)
 	return effects.visible(now)
 
+func refresh_shortcuts():
+	var weapon:Dictionary = inventory.first(3)
+	armed = not weapon.is_empty()
+	if spells:
+		var category:int = items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
+		bar = Quick.arrange(spells.data.skills,shortcuts,category)
+
+func quick_slots(learned,now:int) -> Array:
+	var result := []
+	for i in mini(bar.size(),5):
+		var skill:Dictionary = spells.skill(bar[i])
+		if skill.is_empty():
+			result.append({})
+			continue
+		var timer := Quick.cooldown(learned,bar[i],now)
+		result.append({"id":bar[i],"icon":effect_tables.icons.get(skill.Icon,[]),"timer":timer})
+	return result
+
 func refresh_bag(goods,events:Array) -> Array:
 	inventory.load_role(goods)
-	armed = not inventory.first(3).is_empty()
+	refresh_shortcuts()
 	var messages := []
 	var hints := []
 	for event in events:

@@ -121,6 +121,21 @@ def compare(kind, label, total, sources, libraries=()):
             duration = attrs[first:attrs.index("\n        }",first)+10]
             (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
                 + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
+        if kind=="quick":
+            enum_types(folder, ("KE_EQUIP_POSITION","KE_EQUIP_WEAPON_CATEGORY"))
+            root="Assets/Scripts/FSPlay/KiemVu/"
+            skill=read("Client",root+"Logic/Global/KTGlobal_Skill.cs").decode("utf-8-sig")
+            first=skill.index("public static readonly HashSet<int> ListNewbieAttackSkill")
+            methods=skill[first:skill.index("#endregion",first)]
+            item=read("Client",root+"Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
+            first=item.index("public static GoodsData GetEquipData(")
+            methods+=item[first:item.index("\n        }",first)+10]
+            ui=read("Client",root+"UI/Main/MainUI/BottomBar/SkillBar/UISkillBar.cs").decode("utf-8-sig")
+            first=ui.index("public void RefreshSkillIcon()")
+            slots=ui[first:ui.index("this.ItemToSkillButton(",first)]
+            (folder/"Rules.cs").write_text("using System; using System.Linq; using System.Collections.Generic; "
+                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { public static class KTGlobal {\n"
+                +methods+"\n} public class Bar { public int[] skills=new int[10];\n"+slots+"\n}}}")
         if kind=="spells":
             from spells import FILES as spell_files
             for table in spell_files:
@@ -303,6 +318,7 @@ if __name__ == "__main__":
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
     compare("gait", "gait", 328, [])
+    compare("quick","quick slots",360,[])
     compare("effects","status definitions",1,["FSPlay/KiemVu/"+name+".cs" for name in
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/BuffXML","Loader/Loader_Buff")])
     compare("spells","skill tables",2007,["FSPlay/KiemVu/"+name+".cs" for name in

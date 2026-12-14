@@ -77,7 +77,26 @@ func _draw():
 		label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
 	var attack := view-Vector2(160+pad_margin,147)
 	disc(attack,68)
-	sprite("Bottom_Icon_KyNang",attack,106)
+	var bar:Array = state.get("bar",[])
+	if bar.is_empty():
+		sprite("Bottom_Icon_KyNang",attack,106)
+	else:
+		for i in bar.size():
+			if bar[i].is_empty():
+				continue
+			var center:Vector2 = attack if i==0 else attack+Vector2.LEFT.rotated((i-1)*0.53)*154
+			var width := 94.0 if i==0 else 58.0
+			if i>0:
+				disc(center,36)
+			var box:Array = bar[i].icon
+			var tile := Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width)
+			if not box.is_empty():
+				draw_texture_rect_region(textures.skill_icons,tile,Rect2(box[0],box[1],box[2],box[3]))
+			var timer:Dictionary = bar[i].timer
+			if timer.left>0 and timer.duration>0:
+				draw_rect(tile,Color("0c1116af"))
+				draw_arc(center,width*0.65,-PI/2,TAU*clampf(timer.left/timer.duration,0,1)-PI/2,48,GOLD,4,true)
+				label("%d"%ceili(timer.left),center+Vector2(0,8),24)
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
 	var origin := Vector2(pad_margin+342,48)
