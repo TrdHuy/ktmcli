@@ -399,7 +399,7 @@ if __name__ == "__main__":
             "IPathFinder", "PathFinder", "PathFinderFast", "PathPoint", "PriorityQueueB"
         )),
     ]
-    compare("routes", "routes", 780, routes)
+    compare("routes", "routes", 1164, routes)
     compare("journeys", "journeys", 220, routes + [
         "FSPlay/GameEngine/Scene/GScene_AutoFindRoad.cs",
         "FSPlay/GameEngine/Scene/GScene_Moving.cs",

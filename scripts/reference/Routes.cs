@@ -34,14 +34,33 @@ foreach (int size in new[]{4,8,16,32,1024}) {
                     new Point(360,120),new Point(360,160),new Point(380,180),new Point(380,220),
                     new Point(400,140),new Point(400,220),new Point(420,160),new Point(420,180)}[i];
             }
-            var route=finder.FindPath(a,b);
-            var path=route?.Select(p=>new[]{p.X,p.Y}).ToArray() ?? Array.Empty<int[]>();
-            var blocked=PathFinderFast.hasBarrier(ref grid,a.X,a.Y,b.X,b.Y);
-            var points=path.Select(p=>new Vector2(p[0],p[1])).ToList();
-            var smooth=LineSmoother.SmoothPath(points,grid).Select(p=>new[]{(int)p.x,(int)p.y});
-            var guid=ANode.GetGUID(a.X,b.Y);
-            var xy=new[]{ANode.GetGUID_X(guid),ANode.GetGUID_Y(guid)};
-            Console.WriteLine(JsonSerializer.Serialize(new{size,map=size==1024 ? "" : Convert.ToHexString(flat),start=new[]{a.X,a.Y},end=new[]{b.X,b.Y},blocked,path,smooth,guid,xy}));
+            foreach(int mode in size==1024 || seed<8 ? new[]{-1} : new[]{-1,(seed-8)*12+i}) {
+                var events=new System.Collections.Generic.List<int[]>();
+                var active=finder;
+                if(mode>=0) {
+                    var costs=new int[size,size];
+                    for(int x=0;x<size;x++) for(int y=0;y<size;y++) costs[x,y]=(x+3*y)%7;
+                    active=new PathFinderFast(grid) {
+                        Diagonals=(mode&1)!=0,HeavyDiagonals=(mode&2)!=0,
+                        Formula=(HeuristicFormula)(mode/16+1),HeuristicEstimate=1+mode%4,
+                        ReopenCloseNodes=(mode&4)!=0, PunishChangeDirection=(mode&8)!=0,
+                        MaxNum=5, Punish=costs,EnablePunish=mode%3==0,TieBreaker=mode%2==1,
+                        SearchLimit=mode%7==0?5:2000,DebugProgress=mode%11==0,DebugFoundPath=true
+                    };
+                    active.PathFinderDebug+=(x,y,u,v,kind,total,cost)=>{
+                        events.Add(new[]{x,y,u,v,(int)kind,total,cost});
+                        if(mode%22==0 && events.Count==7)active.FindPathStop();
+                    };
+                }
+                var route=active.FindPath(a,b);
+                var path=route?.Select(p=>new[]{p.X,p.Y}).ToArray() ?? Array.Empty<int[]>();
+                var blocked=PathFinderFast.hasBarrier(ref grid,a.X,a.Y,b.X,b.Y);
+                var points=path.Select(p=>new Vector2(p[0],p[1])).ToList();
+                var smooth=LineSmoother.SmoothPath(points,grid).Select(p=>new[]{(int)p.x,(int)p.y});
+                var guid=ANode.GetGUID(a.X,b.Y);
+                var xy=new[]{ANode.GetGUID_X(guid),ANode.GetGUID_Y(guid)};
+                Console.WriteLine(JsonSerializer.Serialize(new{size,mode,events,map=size==1024 ? "" : Convert.ToHexString(flat),start=new[]{a.X,a.Y},end=new[]{b.X,b.Y},blocked,path,smooth,guid,xy}));
+            }
         }
     }
 }
