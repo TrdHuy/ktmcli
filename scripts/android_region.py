@@ -165,6 +165,21 @@ class Game(StreamRequestHandler):
                     assert self.server.board_done.wait(12)
                     message=record({1:20,2:0})
                     self.wfile.write(struct.pack("<IH",len(message)+2,50063)+message)
+                    assert self.server.invite.wait(12)
+                    message=b"4:75:Leader"
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50016)+message)
+                    continue
+                elif cmd==50018:
+                    assert body==b"-1|4"
+                    members=[{2:75,3:"Leader",7:18,11:40,12:100},{2:9,3:"Sample",7:12,11:90,12:100}]
+                    message=record({1:4,2:75})+b"".join(record({3:record(person)}) for person in members)
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50018)+message)
+                    self.server.joined.set()
+                    continue
+                elif cmd==50025:
+                    assert not body
+                    self.wfile.write(struct.pack("<IH",3,50025)+b"9")
+                    self.server.departed.set()
                     continue
                 elif cmd==23:
                     continue
@@ -443,6 +458,9 @@ def run():
                 server.present = present = threading.Event()
                 server.defeat = defeat = threading.Event()
                 server.open_prompt = open_prompt = threading.Event()
+                server.invite = invite = threading.Event()
+                server.joined = joined = threading.Event()
+                server.departed = departed = threading.Event()
                 server.board = board = threading.Event()
                 server.board_done = board_done = threading.Event()
                 server.chat_ok = chat_ok = threading.Event()
@@ -786,6 +804,20 @@ def run():
         board_done.set()
         wait_change("event",(55,285,500,605))
         capture("after-event")
+        invite.set()
+        wait_change("after-event",(611,404,1306,661))
+        capture("invitation")
+        adb("shell","input","tap","770","621")
+        assert joined.wait(4)
+        time.sleep(0.5)
+        adb("shell","input","tap","125","207")
+        time.sleep(0.5)
+        capture("team")
+        adb("shell","input","tap","525","346")
+        assert departed.wait(5)
+        time.sleep(0.5)
+        capture("left-team")
+        print("PASS team 4 invitation, join and leave")
         print("PASS event board display and return to tasks")
         print("PASS system and private messages, nearby reply 159")
         print("PASS 50060 server prompt, increment and confirmed quantity")

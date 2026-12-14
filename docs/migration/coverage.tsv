@@ -360,3 +360,8 @@ Assets/Scripts/FSPlay/KiemVu/Utils.cs	ab16825663f95bb3c62aef4dc49ea2f508dac52d	P
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini.cs	10f73e172dcbe22bcd1c24aec8a1fa2be984e23f	PARTIAL	client/ui/event_board.gd	76	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini_Content.cs	ce1de50461a344acc97bc7eaf8e3f7ad02c929d2	PARTIAL	client/ui/event_board.gd	76	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs	a9602eb968a9f2f65f163c378e70b5030c425e6e	PARTIAL	client/ui/event_board.gd	76	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/TeamFrame/UITeamFrame.cs	97b8e0a8a4b2a58c9308212c4e368aa9517122bd	PARTIAL	client/ui/team.gd	77	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/TeamFrame/UITeamFrame_TeamMemberInfo.cs	468f618bf6b7e138f8401cae614c6d00811d29dd	PARTIAL	client/ui/team.gd	77	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/TeamFrame/UITeamFrame_AskToJoinPlayerInfo.cs	e93085e6ac9c88861c5e1b591687145c4d35a9c6	PARTIAL	client/ui/team.gd	77	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Team.cs	0edc38fd495095f844427da08d54ba232d7b884e	PARTIAL	client/ui/team.gd	77	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Team.cs	4b44aeb985dfaade941664694c7fa856cef1d91e	PARTIAL	client/infra/network/driver/team.gd	77	client/check.gd
