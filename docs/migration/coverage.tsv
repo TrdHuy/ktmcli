@@ -191,3 +191,6 @@ Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs	fae04b0f40b2b
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs	d0e40e4f245d61b26c47c606f9460f6c14cf2f94	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
 Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs	81c4ec718fa110bf6f723ebb38616a34b9027d23	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs	43342b0488f32c6dc6673ff78569c5073b7c34c4	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart.cs	987f763125e87a92e36db856587d292a1db2fc61	PARTIAL	client/ui/hud/meters.gd	19	scripts/reference/Vitals.cs
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs	95c187a678953c964568362291a42a1122ba2333	PARTIAL	client/ui/hud/meters.gd	19	scripts/reference/Vitals.cs
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs	081456b4fc3421f1eaf5533da89df09c76d7fdc6	PARTIAL	client/infra/network/driver/updates.gd	19	scripts/reference/Vitals.cs

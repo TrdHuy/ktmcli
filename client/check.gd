@@ -5,6 +5,9 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--vitals":
+		call_deferred("compare_vitals",args[1])
+		return
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
@@ -509,4 +512,34 @@ func compare_updates(path:String):
 	assert(driver.character.is_empty() and driver.peers.is_empty())
 	driver.free()
 	print("PASS role updates ",count)
+	quit()
+
+func compare_vitals(path:String):
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var meters = preload("res://ui/hud/meters.gd").new()
+	driver.active = true
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var n := int(row.n)
+		var cap := int(row.cap)
+		driver.character = {1:7,5:9,9:325000000}
+		var packet := server_frame(166,"")
+		packet.append_array(Proto.encode("sprite_life_change_data",{1:7,2:n,3:n+1,4:n+2,5:cap,6:cap,7:cap}))
+		packet.encode_u32(0,packet.size()-4)
+		driver.ingest(packet+server_frame(141,row.body))
+		var notices:Array = driver.drain_notices()
+		assert(notices==(["Kinh nghiệm +%d"%int(row.reward)] if row.reward>0 else []))
+		meters.refresh(driver.vitals())
+		assert(meters.level==int(row.body.get_slice(":",1)) and meters.labels==row.labels)
+		for j in 4:
+			assert(absf(meters.bars[j]-row.bars[j])<0.00001)
+		count += 1
+	driver.drop()
+	meters.refresh(driver.vitals())
+	assert(not meters.connected and meters.level==1 and meters.labels==["","",""])
+	driver.free()
+	print("PASS role vitals ",count)
 	quit()

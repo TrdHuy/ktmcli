@@ -201,3 +201,9 @@ func enter() -> bool:
 	if not active:
 		character.clear()
 	return active
+
+func vitals() -> Dictionary:
+	if not active or character.is_empty():
+		return {}
+	return {"level":character[5],"values":[character[16],character[18],character[20],character[9]],
+		"limits":[character[17],character[19],character[21],character[44]]}

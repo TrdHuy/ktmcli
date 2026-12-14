@@ -63,7 +63,9 @@ func _process(delta):
 		game.session(session)
 	ui.layout(view)
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
-	ui.draw_state(game.render(infra.tiles(ids)))
+	var state:Dictionary = game.render(infra.tiles(ids))
+	state.vitals = session.get("vitals",{})
+	ui.draw_state(state)
 
 func first_frame():
 	infra.report_frame()

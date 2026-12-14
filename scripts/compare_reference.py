@@ -17,6 +17,18 @@ from visuals import FILES
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "vitals":
+            hud = read("Client", "Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart.cs").decode("utf-8-sig")
+            play = read("Client", "Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs").decode("utf-8-sig")
+            methods = []
+            for name in ("UpdateHP", "UpdateMP", "UpdateVitality", "UpdateExp"):
+                start = hud.index("private void " + name + "(")
+                methods.append(hud[start:hud.index("\n        }",start)+10])
+            start = play.index("private static long GetExperienceAward(")
+            methods.append(play[start:play.index("\n    }",start)+6])
+            (folder / "Display.cs").write_text(
+                "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
+            )
         if kind == "updates":
             original = read("Client", "Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs").decode("utf-8-sig")
             methods = []
@@ -117,6 +129,7 @@ def compare(kind, label, total, sources, libraries=()):
 
 
 if __name__ == "__main__":
+    compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
     compare("stick", "floating stick", 174, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
