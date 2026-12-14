@@ -657,6 +657,7 @@ func compare_updates(path:String):
 	check_contacts()
 	await check_book()
 	await check_clicks()
+	await check_press()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3475,6 +3476,27 @@ func check_timers():
 	jobs.once("cancel",1000,20)
 	jobs.cancel("cancel")
 	assert(jobs.advance("cancel",1020)==jobs.WAITING)
+
+func check_press():
+	var button = preload("res://ui/bag_close.gd").new()
+	root.add_child(button)
+	button.size = Vector2(110,52)
+	button.button_down.emit()
+	await button.tween.finished
+	assert(button.graphic.scale.is_equal_approx(Vector2(0.9,0.9)) and button.size==Vector2(110,52))
+	button.mouse_exited.emit()
+	await button.tween.finished
+	assert(button.graphic.scale==Vector2.ONE)
+	button.mouse_entered.emit()
+	await button.tween.finished
+	assert(button.graphic.scale.x<1.0)
+	button.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert(button.graphic.scale==Vector2.ONE and not button.held)
+	button.button_down.emit()
+	button.button_up.emit()
+	await button.tween.finished
+	assert(button.graphic.scale==Vector2.ONE)
+	button.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

@@ -22,8 +22,7 @@ func _ready():
 	title.add_theme_color_override("font_color",Color("f7d68b"))
 	title.add_theme_font_size_override("font_size",24)
 	top.add_child(title)
-	var close := Button.new()
-	close.text = "Đóng"
+	var close := preload("res://ui/bag_close.gd").new()
 	close.custom_minimum_size = Vector2(110,52)
 	close.pressed.connect(hide)
 	top.add_child(close)
