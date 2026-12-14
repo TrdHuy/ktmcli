@@ -6,6 +6,7 @@ var infra = preload("res://infra/services.gd").new()
 var started := false
 var waiting := false
 var previous := ""
+var server_ms := 0
 
 func _ready():
 	add_child(infra)
@@ -20,7 +21,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -68,6 +69,8 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"agenda":
+			ui.agenda.show_day(game.agenda(intent.day,server_ms))
 		"whisper":
 			ui.chat.channel.select(ui.chat.channel.get_item_index(7))
 			ui.chat.select_channel(7)
@@ -145,6 +148,7 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
+	server_ms = session.now
 	if session.phase=="playing":
 		if not session.prompt.is_empty():
 			ui.message_box.present(session.prompt)
