@@ -26,11 +26,14 @@ func exercise():
 	assert(flow.decide({"op":"select"})=="select")
 	var scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
-	for i in 1200:
+	# HTTP and filesystem work finish on wall time, independent of render speed.
+	var deadline := Time.get_ticks_msec()+45000
+	while not scene.started and Time.get_ticks_msec()<deadline:
 		await process_frame
-		if scene.started:
-			break
-	assert(scene.started)
+	if not scene.started:
+		push_error("No playable content within 45 seconds")
+		quit(1)
+		return
 	var view := root.get_visible_rect().size
 	var hub := Vector2(164,view.y-147)
 	var strike := view-Vector2(160,147)
