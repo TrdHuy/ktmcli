@@ -69,10 +69,14 @@ python3 scripts/map_packs.py --workers 4
 python3 scripts/test_map_packs.py
 python3 scripts/field_actors.py --actions
 python3 scripts/test_field_actors.py --actions
+python3 scripts/layer_packs.py --workers 3
+python3 scripts/test_layer_packs.py
 python3 scripts/minimaps.py
 python3 scripts/test_minimaps.py
 python3 scripts/world_art.py
 ```
+
+Lần đầu, chạy đủ hai lệnh về lớp trang phục để tạo và kiểm tra chỉ mục cho mọi động tác. Nếu bị gián đoạn, chạy lại lệnh chuyển đổi. Script dùng lại từng gói theo mã Git của tệp nguồn và phiên bản bộ chuyển đổi sau khi kiểm tra dung lượng và SHA-256. Để chỉ xử lý một số động tác, truyền tên động tác vào sau `scripts/layer_packs.py`. Các chỉ mục và gói nằm trong `out/regions`.
 
 Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
 Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đồ khu vực. Chạm một điểm trên ảnh hoặc nhập tọa độ ô rồi chọn **Đến**. Ảnh thu nhỏ là gói tùy chọn, dùng chung theo mã băm.

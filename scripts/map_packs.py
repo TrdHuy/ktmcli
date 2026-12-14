@@ -87,7 +87,7 @@ def pack(files):
     filename = digest + ".zip"
     path = DEST / filename
     if not path.exists() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
-        tmp = path.with_suffix(".tmp")
+        tmp = path.with_suffix(f".{os.getpid()}.tmp")
         tmp.write_bytes(data)
         os.replace(tmp, path)
     return {"url": "regions/" + filename, "size": len(data), "sha256": digest}
