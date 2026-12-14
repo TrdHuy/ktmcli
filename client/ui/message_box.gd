@@ -96,6 +96,11 @@ func adjust(delta:int):
 func reply(ok:bool):
 	if not visible or not ok and not cancel.visible:
 		return
+	if details.has("fight"):
+		if ok:
+			events.append({"op":"fight","role":details.fight,"confirmed":true})
+		dismiss()
+		return
 	if details.has("duel"):
 		events.append({"op":"duel","role":details.duel,"accepted":ok})
 		dismiss()

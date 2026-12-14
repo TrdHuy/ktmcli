@@ -104,6 +104,15 @@ func handle(intent:Dictionary):
 			ui.chat.select_channel(7)
 			ui.chat.target.text = intent.name
 			ui.chat.open()
+		"fight":
+			if intent.get("confirmed"):
+				infra.perform(op,intent)
+			else:
+				var confirmation:Dictionary = game.confirm_fight(intent)
+				if confirmation.has("warning"):
+					ui.notice(confirmation.warning)
+				else:
+					ui.message_box.present(confirmation)
 		"duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
@@ -179,6 +188,8 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
 	server_ms = session.now
+	game.pk_value = session.pk_value
+	game.nearby_ids = session.nearby
 	auto_options = session.auto_config
 	auto_context = {"learned":session.learned,"faction":session.faction,"route":session.route}
 	if session.phase=="playing":

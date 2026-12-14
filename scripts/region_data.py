@@ -79,6 +79,7 @@ def decode(bundles):
                         "teleports.xml",
                         "monsters.xml",
                         "growpoints.xml",
+                        "mapsetting.xml",
                     )
                 },
             )
