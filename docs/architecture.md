@@ -14,7 +14,7 @@ client/
   tests/  touch.gd                       input samples and assertions
 ```
 
-Tooling, docs and GitHub automation live outside client. Generated files, server fixtures, temporary exports and logs belong in out. ResourceBuilder owns production packaging and publication. The fixture generator only creates deterministic test data.
+Tooling, docs and GitHub automation live outside client. Generated files, server fixtures, temporary exports and logs belong in out. ResourceBuilder owns production packaging and publication. The local converter reads selected bundles and versioned XML from three pinned checkouts. A test origin changes the data served to the same application.
 
 ## Calling convention
 
@@ -34,7 +34,7 @@ get_parent().enter()
 
 ## Content v1
 
-The public bootstrap carries code, a mark and built-in font. Fetch catalog.json from the loopback HTTP origin. The trusted fixture catalog lists schema, content version, compatible application range and logical packs with group, relative URL, byte size and SHA-256. Required world and actors ZIPs start play. Request the optional outfit separately. ZIP contains data only, never scripts. World carries WebP tiles, PNG UI and NPC atlases, JSON placements and collision bytes. Actor metadata groups ordered source rectangles and foot offsets by direction, frame and period. Neither raw engine bundles nor a monolithic game archive are inputs.
+The bootstrap carries code, a mark and built-in font. Fetch catalog.json from the loopback HTTP origin. The trusted fixture catalog lists schema, content version, compatible application range and logical packs with group, relative URL, byte size and SHA-256. Required world and actors ZIPs start play. Request the optional outfit separately. ZIP contains data only, never scripts. World carries WebP tiles, PNG UI and NPC atlases, JSON placements and collision bytes. Actor metadata groups ordered source rectangles and foot offsets by direction, frame and period. Neither raw engine bundles nor a monolithic game archive are inputs.
 
 ## Runtime and API review
 
@@ -45,7 +45,7 @@ The public bootstrap carries code, a mark and built-in font. Fetch catalog.json 
 | main → game/field | accept, pause, open, equip, advance → visible tile IDs, render → presentation values, snapshot → observable input state | Feed input and ready resources down. Clear motion on loss of focus. |
 | game/field → input, world, actors | pad returns commands, terrain returns visible IDs and collision results, sprites consume ordered regions | Apply animation time and move only through walkable cells. Draw in depth order. |
 | main → infra/services | start_update, get_update_status → phase/version/reason, take_assets → one transfer, tiles → texture table, request_outfit → data or empty dictionary | Process IO away from world and UI. Parent treats textures as immutable. |
-| infra/services → network/session | perform and snapshot → transport result, selected role and spawn | Adapter reports observations. App decides permissible actions. Only the authorized staged build includes the private protocol driver. |
+| infra/services → network/session | perform and snapshot → transport result, selected role and spawn | Adapter reports observations. App decides permissible actions. The same driver is compiled into the client. Runtime ports and protocol parameters come from a trusted local origin at login. |
 | main → infra/services → platform | margin, toggle_trial, stats, sample and report_frame | Apply safe area and record frame observations. |
 | check → tests and runtime | create touch events, submit to viewport, inspect snapshots | Test entry point and support files are excluded from both normal exports. |
 
@@ -53,10 +53,14 @@ On boot the UI can display progress or retry without content. A single writer fe
 
 The client checks schema 1 and an inclusive min_app to max_app range against the app compatibility integer. Changing content version alone does not invalidate unchanged hashes. URLs in this fixture are fixed relative names under one configured origin. HTTP and unsigned catalogs are for trusted local experiments only. Integrity checks do not authenticate publishers. Production requires authenticated distribution, capacity limits for decoded data, eviction and rollback policy. The loopback test server publishes no real release.
 
+## Unity reference
+
+Use the pinned Unity client as the behavior reference. Compare NativeBundleInventory for size and digest checks, MonsterAnimationManager for directional action names and MonsterAnimation2D for missing frames. The Godot transport uses data ZIPs and a local catalog. Its digest unit is a converted pack. An invalid NPC animation does not invalidate unrelated actors or roll back the map. Skip that animation and continue drawing the other entries. Keep transfer failures separate from unavailable animations.
+
 ## Acceptance checklist
 
-- [ ] Exactly one tracked project and five categories. Check direct imports and inspect the private overlay separately.
+- [ ] Exactly one tracked project and five categories. Check direct imports including the session driver.
 - [ ] Inspect dynamic loads, signals, shared mutable values, scene ownership and test helpers by hand. Static path checks cover literal references and common forbidden lookups, not all executable behavior.
-- [ ] Inspect mobile package entries. No gameplay art or test code. Confirm both builds start through the same content updater.
+- [ ] Inspect mobile package entries. No gameplay art or test code. Check that the installed APK digest stays constant across tests.
 - [ ] One Android install must show required-only cold, cache restart, one changed pack, invalid digest, truncated body, incompatible schema and verified fallback on restart. Test optional retrieval separately.
 - [ ] Exercise eight directions, independent touch release, equipment and ordered layers. Link device and hosted evidence with revisions, checksums and limitations.
