@@ -166,7 +166,16 @@ class Game(StreamRequestHandler):
                     messages=[(cmd,{143:record({1:7,2:22,3:"Alpha",4:48}),144:b"6:Guest:9",145:b"9:23"}[cmd])]
                 for code,payload in messages:
                     self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
+                if cmd==144:
+                    task=record({1:40,2:100})
+                    self.wfile.write(struct.pack("<IH",len(task)+2,125)+task)
                 self.server.contacts[cmd].set()
+                continue
+            if cmd==156:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:40:100"
+                task=record({1:40,2:100})
+                self.wfile.write(struct.pack("<IH",len(task)+2,156)+task)
+                self.server.cancelled.set()
                 continue
             if cmd==50046:
                 assert returning and size==7
@@ -588,6 +597,7 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.cancelled = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
@@ -1136,6 +1146,13 @@ def run():
         friends_tap(1465,296,144)
         capture("contacts-updated")
         friends_tap(1480,185,None)
+        friends_tap(1685,225,None)
+        capture("book")
+        friends_tap(1500,907,None)
+        assert game.cancelled.wait(5)
+        capture("cancelled")
+        friends_tap(1580,157,None)
+        print("PASS quest details and 156 cancellation")
         print("PASS list, accept, reject and remove friend")
         print("PASS ride state 50046 and horse resource")
         print("PASS automation settings close, reopen, save and decode 50015")
