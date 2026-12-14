@@ -409,3 +409,5 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Setting.cs	eb
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Setting.cs	5094511f710e4c4ec36afc4f362088aaf5dc3222	PARTIAL	client/game/display.gd	92	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SystemSetting/UISystemSetting.cs	98a4be5d64ecdbfdb49f649e36abb3e1b4662b6e	PARTIAL	client/game/display.gd	92	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Setting.cs	01532b756eb6cabdd839cdab97cac0a59cd405eb	PARTIAL	client/game/display.gd	92	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_DynamicArea.cs	3c83613ea4a082b676e22e9370ae2046b9c148d2	PARTIAL	client/infra/network/driver/population.gd	93	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs	816457377879e9bc275158a1fa235e59affc740f	PARTIAL	client/infra/network/driver/population.gd	93	client/check.gd

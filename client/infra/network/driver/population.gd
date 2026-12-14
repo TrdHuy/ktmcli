@@ -1,12 +1,14 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+var zones := {}
 var points := {}
 var residents := {}
 var monsters := {}
 var changed := false
 
 func clear():
+	zones.clear()
 	points.clear()
 	residents.clear()
 	monsters.clear()
@@ -14,6 +16,11 @@ func clear():
 
 func receive(command:int,payload:PackedByteArray,map_id:int):
 	match command:
+		50050:
+			var area = Proto.decode("dynamic_area",Proto.unwrap(payload),[1,4])
+			if area!=null:
+				zones[area[1]] = area
+				changed = true
 		50039:
 			var point = Proto.decode("grow_point_object",Proto.unwrap(payload),[1,2])
 			if point!=null and not points.has(point[1]):
@@ -29,7 +36,7 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 			if monster!=null:
 				monsters[monster[1]] = monster
 				changed = true
-		409,127,50040:
+		409,127,50040,50051:
 			var fields := payload.get_string_from_utf8().split(":")
 			if fields.size()!=2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
 				return
@@ -38,6 +45,8 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 				changed = residents.erase(id) or changed
 			elif command==50040 and fields[1].to_int()==map_id:
 				changed = points.erase(id) or changed
+			elif command==50051 and fields[1].to_int()==map_id:
+				changed = zones.erase(id) or changed
 			elif command==127:
 				changed = monsters.erase(id) or changed
 
@@ -53,4 +62,6 @@ func drain() -> Dictionary:
 			units.append([record[1],record[11],record[2],record[6],record[7],record[8],true])
 	for point in points.values():
 		units.append([point[1],point[2],point[3],point[4],point[5],0,false,true])
+	for zone in zones.values():
+		units.append([zone[1],zone[4],zone[5],zone[2],zone[3],0,false,true])
 	return {"units":units}

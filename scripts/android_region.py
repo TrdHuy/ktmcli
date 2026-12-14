@@ -124,6 +124,14 @@ class Game(StreamRequestHandler):
                 assert values[:3]==["100","100","300"] and values[3]=="1" and values[14]=="1",values
                 assert len(values)==15 and not self.server.display_saved.is_set()
                 self.server.display_saved.set()
+                assert self.server.show_area.wait(20)
+                for code, payload in [
+                    (50050,record({1:34,2:3100,3:2260,4:20022,5:"Camp"})),
+                    (50073,record({2:65,3:"Guest",8:3240,9:2240,11:90,14:10}))]:
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
+                assert self.server.hide_area.wait(20)
+                for code, payload in [(50051,b"34:55"),(50074,b"65:55")]:
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
                 continue
             if cmd==50015:
                 payload=bytes(v ^ 0x8C for v in packet[7:])
@@ -536,6 +544,8 @@ def run():
                 server.stop_unit = stop_unit = threading.Event()
                 server.saved = threading.Event()
                 server.display_saved = threading.Event()
+                server.show_area = threading.Event()
+                server.hide_area = threading.Event()
                 server.consumed = threading.Event()
                 server.probes = 0
                 server.locations = set()
@@ -977,6 +987,14 @@ def run():
         adb("shell","input","tap","905","226")
         time.sleep(0.3)
         capture("saved-settings")
+        adb("shell","input","tap","775","916")
+        game.show_area.set()
+        wait(index["clips"][index["keys"]["20022"]][0]["url"])
+        time.sleep(0.6)
+        capture("camp")
+        game.hide_area.set()
+        time.sleep(0.6)
+        capture("after-camp")
         print("PASS settings cancel, save, reopen and 50014")
         assert game.saved.is_set() and game.consumed.is_set()
         assert game.probes>=2 and {1,55}.issubset(game.locations)
