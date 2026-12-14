@@ -104,7 +104,7 @@ class Game(StreamRequestHandler):
         returning = self.server.disconnect.is_set()
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
-            replies[104] = record({52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
         visits = 0
         attacks = 0
         while header := self.rfile.read(4):
@@ -148,6 +148,7 @@ class Game(StreamRequestHandler):
                 if returning:
                     config=decode(base64.b64decode(payload,validate=True),raw=True)
                     assert decode(config[2])[1]==1 and decode(config[2])[2]==800
+                    assert decode(config[1],raw=True,first=True)[11]==1
                     assert not self.server.auto_saved.is_set()
                     self.server.auto_saved.set()
                 else:
@@ -480,7 +481,7 @@ class Game(StreamRequestHandler):
             self.wfile.write(packet)
 
 
-def decode(data,raw=False):
+def decode(data,raw=False,first=False):
     result = {}
     stream = iter(data)
 
@@ -502,7 +503,8 @@ def decode(data,raw=False):
                 value=value.decode()
         else:
             assert key % 8 == 0
-        result[key >> 3] = value
+        if not first or key >> 3 not in result:
+            result[key >> 3] = value
     return result
 
 
@@ -1026,6 +1028,12 @@ def run():
             time.sleep(0.3)
             if not save:
                 capture("support")
+            adb("shell","input","tap","393","800")
+            time.sleep(0.3)
+            if save:
+                capture("picker")
+            adb("shell","input","tap","490","181")
+            time.sleep(0.25)
             adb("shell","input","tap","960","142")
             time.sleep(0.2)
             adb("shell","input","tap","615","232")

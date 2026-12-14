@@ -899,3 +899,12 @@ func agenda(day:int,clock_ms:int) -> Dictionary:
 		entries.append({"name":activity.ActivityName,"time":timing.next,"level":int(activity.LevelJoin),
 			"rewards":", ".join(rewards),"tip":tip,"map":int(activity.MapCode),"npc":int(activity.NPCID),"state":timing.state})
 	return {"level":role_level,"day":day,"entries":entries}
+
+func auto_choices(learned,faction:int,route:int) -> Dictionary:
+	var equipped:Dictionary = inventory.first(3)
+	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
+	return Automation.choices(learned,spells.data.skills,effect_tables.icons,weapon,faction,route,items,inventory.entries,icons)
+
+func update_auto(config:Dictionary,learned):
+	train_skills = Automation.selections(config[3][4],learned,spells.data.skills)
+	duel_skills = Automation.selections(config[1][11],learned,spells.data.skills)

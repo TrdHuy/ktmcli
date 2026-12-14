@@ -197,6 +197,7 @@ func open(textures:Dictionary):
 	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures
+	auto_panel.textures = textures
 	hud.show()
 
 func draw_state(data:Dictionary):
