@@ -9,11 +9,11 @@ from pathlib import Path
 
 RES = "2aeeb167d2742255219eaadd28527ebe4c8d09b1"
 CLIENT = "67914e664ec805c9083f71f6ee1431f7478e4325"
-SERVER = "87bdd659fbcbfbea8b5c657fc3a59798ced225ba"
-REPOS = {"ClientResources": RES, "Client": CLIENT, "GameServer": SERVER}
+EXTENSION = "f02a9bdfd179aa60ba27cba7ba116ba9319dd134"
+REPOS = {"ClientResources": RES, "Client": CLIENT, "Extension": EXTENSION}
 ROOT = Path(os.getenv("INPUT_ROOT", ".."))
-SCENE = "GameServer/Config/MapConfig/shiguzhen/"
-CONFIG = "GameServer/Config/Config/KT_NPC/NPCs.xml"
+SCENE = "Config/MapConfig/shiguzhen/"
+CONFIG = "Config/Config/KT_NPC/NPCs.xml"
 SORT = "Assets/config/characteractionset/characteractionsetlayersort.xml"
 ACTIONS = [
     ("FreeNormalStand", "kongshou", 100),
@@ -70,7 +70,7 @@ def prepare(root):
                 )
     types = {
         x.get("ID"): x.get("ResName")
-        for x in ET.fromstring(read("GameServer", CONFIG)).iter("NPC")
+        for x in ET.fromstring(read("Extension", CONFIG)).iter("NPC")
     }
     # Unity MonsterAnimationManager.GetSprites uses the direction only for Use8Dir sets.
     directions = {
@@ -80,7 +80,7 @@ def prepare(root):
         ).iter("Set")
     }
     units = []
-    for unit in ET.fromstring(read("GameServer", SCENE + "npcs.xml")).iter("NPC"):
+    for unit in ET.fromstring(read("Extension", SCENE + "npcs.xml")).iter("NPC"):
         name = types.get(unit.get("Code"))
         if not name:
             continue

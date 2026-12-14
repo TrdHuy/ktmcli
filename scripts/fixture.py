@@ -35,7 +35,12 @@ def cached(folder, key):
         meta = json.loads((folder / "prepared.json").read_text())
         return (
             meta["key"] == key
-            and len(meta["files"]) == 12
+            and set(meta["files"])
+            == {
+                rev + "/" + name
+                for rev in ("v1", "v2", "v3")
+                for name in ("catalog.json", "actors.zip", "world.zip", "outfit.zip")
+            }
             and all(
                 hashlib.sha256((folder / name).read_bytes()).hexdigest() == sha
                 for name, sha in meta["files"].items()
@@ -71,16 +76,16 @@ def package(art, folder):
         table = json.loads(sheets["index.json"])
         sheets["index.json"] = json.dumps(table, indent=int(rev[1])).encode()
         packs["actors"] = archive(sheets)
-        doc = dict(schema=1, version=rev, min_app=1, max_app=1, packs={})
+        doc = {"schema": 1, "version": rev, "min_app": 1, "max_app": 1, "packs": {}}
         path = folder / rev
         path.mkdir(parents=True)
         for name, data in packs.items():
-            entry = dict(
-                url=name + ".zip",
-                group="optional" if name == "outfit" else "required",
-                size=len(data),
-                sha256=hashlib.sha256(data).hexdigest(),
-            )
+            entry = {
+                "url": name + ".zip",
+                "group": "optional" if name == "outfit" else "required",
+                "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+            }
             doc["packs"][name] = entry
             (path / entry["url"]).write_bytes(data)
         (path / "catalog.json").write_text(json.dumps(doc, sort_keys=True, indent=2))
@@ -109,7 +114,7 @@ def main():
                 for p in folder.glob("v*/*")
             }
             (folder / "prepared.json").write_text(
-                json.dumps(dict(key=key, files=hashes, inputs=REPOS), indent=2)
+                json.dumps({"key": key, "files": hashes, "inputs": REPOS}, indent=2)
             )
             dest.mkdir(exist_ok=True)
             for name in [*hashes, "prepared.json"]:

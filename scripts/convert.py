@@ -82,8 +82,8 @@ def convert(root, out):
             stacks = []
             for d in range(8):
                 for part in (
-                    "Armor/armor0%d" % variant,
-                    "Helm/helm0%d" % variant,
+                    f"Armor/armor0{variant}",
+                    f"Helm/helm0{variant}",
                     "Weapon/" + weapon,
                 ):
                     p = get(
@@ -107,11 +107,11 @@ def convert(root, out):
                 assert not set(frames[i]) - set(ids)
                 stacks.append([frames[i][k] for k in ids if k in frames[i]])
             print(action, len(stacks), flush=True)
-            info[action] = dict(
-                period=ms,
-                count=len(stacks) // 8,
-                poses=sheet(("alt-" if variant else "") + action, stacks),
-            )
+            info[action] = {
+                "period": ms,
+                "count": len(stacks) // 8,
+                "poses": sheet(("alt-" if variant else "") + action, stacks),
+            }
         (out / ("outfit.json" if variant else "actors.json")).write_text(
             json.dumps(info, separators=(",", ":"))
         )
@@ -131,12 +131,12 @@ def convert(root, out):
     print("npc", len(folks), len(seq), flush=True)
     (out / "town.json").write_text(
         json.dumps(
-            dict(folks=folks, poses=sheet("town", seq)),
+            {"folks": folks, "poses": sheet("town", seq)},
             ensure_ascii=False,
             separators=(",", ":"),
         )
     )
-    mask = read("GameServer", SCENE + "Obs.txt")
+    mask = read("Extension", SCENE + "Obs.txt")
     assert len(mask) == 1024 * 1024 and mask[390 * 1024 + 170]
     (out / "land.bin").write_bytes(mask)
     for bundle in ("MainGame/MainUI", "RoleAvarta"):
