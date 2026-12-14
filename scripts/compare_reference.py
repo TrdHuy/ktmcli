@@ -189,6 +189,19 @@ def compare(kind, label, total, sources, libraries=()):
         if kind in ("contracts", "activities"):
             item_keys(folder)
         if kind == "visuals":
+            from modifiers import source as read_model
+            methods=[]
+            for action,model in (("Character","CharacterActionSet"),("Monster","Monster"),("Bullet","Skill")):
+                original=read_model("Loader/Loader_"+model)
+                start=original.index("public static void Load"+action+"ActionSetSound(")
+                methods.append(original[start:original.index("\n        }",start)+10])
+                key = action.lower()
+                directory="skill" if key=="bullet" else key
+                path = f"Assets/config/{directory}actionset/{key}actionsetsound.xml"
+                (folder/(key+".bin")).write_bytes(read("Client",path))
+            (folder/"Audio.cs").write_text("namespace FSPlay.KiemVu.Loader { public static partial class Loader {"
+                                           +"\n".join(methods)+"}}")
+            (folder/"glow.xml").write_bytes(read("Client","Assets/config/weaponenhanceconfig.xml"))
             enum_types(folder, ("Elemental", "Sex"))
             for source in FILES:
                 file = source + ".xml"
@@ -426,7 +439,10 @@ if __name__ == "__main__":
             "ActivityXML","TaskDataXML","KTSeashellCircle","PlayerPrayXML")),
         base + "Loader/Loader_Quest.cs",base + "Loader/Loader_Activity.cs"
     ])
-    compare("visuals", "visuals", 9, [
+    compare("visuals", "visuals", 11, [
+        base+"Loader/Loader.cs", base+"Loader/Loader_WeaponEnhanceEffect.cs",
+        base+"Entities/Config/WeaponEnhanceConfigXML.cs",base+"Entities/ActionSet/Bullet/BulletActionSetSound.cs",
+        base+"Entities/ActionSet/Monster/MonsterActionSetSound.cs",
         *(base + "Entities/Config/" + name + ".cs" for name in (
             "RoleAvartaXML", "FactionXML", "StateEffectXML", "ElementXML", "PlayerPrayXML",
             "KTSeashellCircle", "MonsterActionSetXML", "BulletConfig", "BulletActionSetXML"

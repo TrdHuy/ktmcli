@@ -18,6 +18,10 @@ var upgrades := {}
 var icons := {}
 var journal := {}
 var tables:Dictionary
+const Presentation = preload("res://game/actors/presentation.gd")
+var elements := {}
+var glow := {}
+var cue := ""
 var visuals:Dictionary
 var travel:RefCounted
 var trip = preload("res://game/world/itinerary.gd").new()
@@ -66,6 +70,7 @@ func open(data:Dictionary):
 	journal = data.journal
 	tables = data.tables
 	visuals = data.visuals
+	elements = Presentation.elements(visuals.elements)
 	travel = preload("res://game/world/travel.gd").new(data.travel)
 	terrain.mask = data.mask
 	terrain.zones = data.zones
@@ -137,6 +142,7 @@ func refresh_shortcuts():
 	if spells:
 		var category:int = items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
 		bar = Quick.arrange(spells.data.skills,shortcuts,category)
+		glow = Presentation.style(visuals.glow,category,weapon[13],weapon[4]) if armed and visuals.has("glow") else {}
 
 func quick_slots(learned,now:int) -> Array:
 	var result := []
@@ -293,6 +299,7 @@ func step(dt:float):
 		next += "NormalStand"
 	if next!=action:
 		action = next
+		cue = Presentation.voice(visuals.cues,female,action) if visuals.has("cues") else ""
 		print("POSE ",action," heading=",pad.octant)
 		age = 0
 
@@ -306,7 +313,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	state = {"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}

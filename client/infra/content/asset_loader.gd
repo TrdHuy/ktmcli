@@ -92,6 +92,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.journal = journal(terrain.read_file("journal.json"))
 	if data.journal.is_empty():
 		return {}
+	data.sounds = character_sounds(terrain)
+	if data.sounds.is_empty():
+		return {}
 	data.visuals = visuals(terrain.read_file("visuals.json"))
 	if data.visuals.is_empty():
 		return {}
@@ -177,7 +180,7 @@ static func visuals(bytes:PackedByteArray) -> Dictionary:
 	var records = JSON.parse_string(bytes.get_string_from_utf8())
 	if not records is Dictionary:
 		return {}
-	for key in ["portraits","factions","effects","elements","circle","monsters","actions"]:
+	for key in ["portraits","factions","effects","elements","circle","monsters","actions","cues","glow"]:
 		if not records.get(key) is Dictionary:
 			return {}
 	if not records.get("prayers") is Array or not records.get("clips") is Array:
@@ -233,3 +236,14 @@ static func journal(bytes:PackedByteArray) -> Dictionary:
 			if category=="schedule" and (not row.get("Time") is Array or not row.has("State")):
 				return {}
 	return data
+
+static func character_sounds(terrain:ZIPReader) -> Dictionary:
+	var sounds := {}
+	for entry in terrain.get_files():
+		if entry.begins_with("voice-") and entry.ends_with(".wav"):
+			var name := entry.trim_prefix("voice-").trim_suffix(".wav")
+			var audio := AudioStreamWAV.load_from_buffer(terrain.read_file(entry))
+			if audio==null or audio.get_length()<=0:
+				return {}
+			sounds[name] = audio
+	return sounds

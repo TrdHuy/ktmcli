@@ -65,7 +65,7 @@ def package(art, folder):
     world = {
         p.name: p.read_bytes()
         for p in art.iterdir()
-        if p.suffix in (".png", ".webp", ".bin", ".json")
+        if p.suffix in (".png", ".webp", ".bin", ".json", ".wav")
         and p.name not in sheets
         and p.name not in ("actors.json", "outfit.json")
         and not p.name.startswith("alt-")

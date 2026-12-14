@@ -156,6 +156,7 @@ func _process(delta):
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
 	var state:Dictionary = game.render(infra.tiles(ids))
+	infra.audio(state,game.frozen)
 	state.progress = progress
 	state.bar = game.quick_slots(session.learned,session.now) if session.phase=="playing" else []
 	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []

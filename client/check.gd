@@ -501,9 +501,21 @@ func compare_catalogs(path:String,kind:String):
 	var names := ["maps","atlas","colonies","cross","titles","offices","mantles","ranks","trades","settings"]
 	var records:Dictionary
 	if kind=="visuals":
-		names = ["portraits","factions","effects","elements","prayers","circle","monsters","clips","actions"]
+		await check_audio()
+		names = ["portraits","factions","effects","elements","prayers","circle","monsters","clips","actions","cues","glow"]
 		records = Loader.visuals(FileAccess.get_file_as_bytes(path.get_base_dir()+"/visuals.json"))
 		assert(Loader.visuals("{}".to_utf8_buffer()).is_empty())
+		var look = preload("res://game/actors/presentation.gd")
+		assert(look.elements(records.elements)[3].name==records.elements.Water.Name)
+		assert(look.voice(records.cues,true,"Female-FreeRun")==records.cues.female.FreeRun.SoundName)
+		assert(look.style(records.glow,999,999,-1)==look.style(records.glow,-1,0,0))
+		for key in records.glow:
+			for element in 6:
+				for level in 17:
+					var style:Dictionary = look.style(records.glow,int(key),element,level)
+					var row:Dictionary = records.glow[key].EffectsBySeries[str(element)].EffectsByLevel[str(level)]
+					assert(style.threshold==row.BodyGlowThreshold and is_equal_approx(style.star.a,row.StarAlpha))
+		assert(look.style(records.glow,11,5,18)==look.style(records.glow,11,5,16))
 	else:
 		records = Loader.tables(FileAccess.get_file_as_bytes(path.get_base_dir()+"/tables.json"))
 		assert(Loader.tables("{}".to_utf8_buffer()).is_empty())
@@ -1569,3 +1581,25 @@ func check_gathering():
 	driver.drop()
 	driver.free()
 	print("PASS gathering spawn, closest, delay, bar, cancel, expiry and removal")
+
+func check_audio():
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	var sounds = preload("res://infra/content/asset_loader.gd").character_sounds(archive)
+	archive.close()
+	assert(sounds.size()==21)
+	var player = preload("res://infra/content/voice.gd").new()
+	root.add_child(player)
+	player.bind(sounds)
+	player.advance("FreeWalk",0,"sm001")
+	assert(player.playing and player.stream==sounds.sm001)
+	player.stop()
+	player.advance("FreeWalk",0,"sm001")
+	assert(not player.playing)
+	player.advance("FreeWalk",1,"sm001")
+	assert(player.playing)
+	player.advance("RidePuncture",0,"sb004")
+	assert(not player.playing and player.stream==null)
+	player.free()
+	await create_timer(0.15).timeout
+	print("PASS character audio 21, loop boundary and missing cue")
