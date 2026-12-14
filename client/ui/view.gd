@@ -7,6 +7,7 @@ var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
+var access = preload("res://ui/account/login/access.gd").new()
 var challenge = preload("res://ui/challenge.gd").new()
 var offline = preload("res://ui/disconnected.gd").new()
 var local_map = preload("res://ui/local_map.gd").new()
@@ -25,6 +26,7 @@ func _ready():
 	add_child(rewards)
 	add_child(cover)
 	add_child(startup)
+	add_child(access)
 	add_child(challenge)
 	add_child(offline)
 	cover.hide()
@@ -39,6 +41,7 @@ func _ready():
 
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
+	access.layout(view)
 	challenge.layout(view)
 	offline.layout(view)
 	local_map.layout(view)
@@ -56,10 +59,11 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
+	access.events = []
 	local_map.events = []
 	local_map.world_map.events = []
 	return result
@@ -73,6 +77,7 @@ func show_update_status(data:Dictionary):
 
 func show_session(data:Dictionary):
 	offline.display(data.phase)
+	access.visible = data.enabled and data.phase in ["guest","lost"]
 	if data.phase!="playing":
 		challenge.dismiss()
 		rewards.clear()

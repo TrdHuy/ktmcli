@@ -23,6 +23,7 @@ python3 -m venv out/env
 source out/env/bin/activate
 python3 -m pip install -r scripts/requirements.txt
 bash scripts/verify.sh
+python3 scripts/test_access.py
 ```
 
 Verification needs free loopback ports 41980 and 28761. It checks dependency edges, imports the project and exercises protocol, touch, equipment and NPC animation through the headless client. Use `python3 scripts/fixture.py` for content preparation alone. A second run checks pinned revisions, conversion code, library versions and output hashes before reusing the packs. It resets the test origin to v1. Missing inputs stop the command. `out/http/prepared.json` records the hashes.

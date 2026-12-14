@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://app/validation.gd")
+var access = preload("res://app/access.gd").new()
 var issue := ""
 var phase := "guest"
 var role := 0
@@ -14,6 +15,9 @@ func decide(intent:Dictionary) -> String:
 		"reconnect","exit_game":
 			if phase=="disconnected":
 				return intent.op
+		"access":
+			if phase in ["guest","lost"]:
+				return "access"
 		"login":
 			if phase in ["guest","lost"]:
 				phase = "authenticating"

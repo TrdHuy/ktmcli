@@ -123,3 +123,6 @@ func preview(id:int) -> Texture2D:
 
 func world_art() -> Dictionary:
 	return await content.world_art()
+
+func account_request(action:String,data:Dictionary) -> Dictionary:
+	return await connection.account_request(action,data)
