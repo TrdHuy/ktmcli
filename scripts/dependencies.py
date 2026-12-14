@@ -21,9 +21,9 @@ PLUGIN = {
 MATCH = {name:re.compile(r"\b(?:"+tokens+r")\b") for name,tokens in PLUGIN.items()}
 
 
-def contents(repo, files):
+def contents(repo, files, suffixes=(".meta",".prefab",".unity",".cs")):
     # Stream the pinned blobs by hash. Never resolve paths against a dirty worktree.
-    names = [p for p in files if p.endswith((".meta",".prefab",".unity",".cs"))]
+    names = [p for p in files if p.endswith(suffixes)]
     with subprocess.Popen(["git","-C",str(repo),"cat-file","--batch"],
                           stdin=subprocess.PIPE,stdout=subprocess.PIPE) as batch:
         for name in sorted(names,key=lambda p:not p.endswith(".meta")):
