@@ -313,3 +313,7 @@ Assets/Scripts/FSPlay/GameEngine/Logic/Enumeration.cs	d3f8332a1cc13a5b3b220283a3
 Assets/Scripts/FSPlay/KiemVu/Entities/Enumerations.cs	9287e41c21955b4f84b9423cad2bd9586c4fe870	PORTED	scripts/modifiers.py	62	scripts/reference/Numbers.cs
 Assets/Scripts/FSPlay/GameEngine/Network/Protocol/TCPConsts.cs	883f7881d9b86c8eb096c44cce62cab885f74c1d	PORTED	scripts/modifiers.py	62	scripts/reference/Numbers.cs
 Assets/Scripts/FSPlay/GameEngine/Common/ConvertExt.cs	6612bdeed18f638184976a5710c372b07bf03701	PARTIAL	client/game/math/values.gd	62	scripts/reference/Numbers.cs
+Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/UILocalMap.cs	b7dbe6a8949ba92322ff8a61738c13b470573827	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_LocalMapTab.cs	03259b467f0f1bd161d67b54f90eaf6c770d98a9	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap.cs	e11f304bba8a2b149447b89a01028b288b2231ee	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Entities/LoadObject/Map.cs	46dd98405e4c7bea55df9245314e0648f0fc6726	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py

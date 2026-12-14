@@ -160,6 +160,10 @@ class Game(StreamRequestHandler):
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                if cmd == 107 and visits==6:
+                    assert 2980<=data[4]<=3020 and 2270<=data[5]<=2310,data
+                    self.server.map_walk.set()
+                    continue
                 if cmd == 107 and self.server.relocate.is_set():
                     assert (data[4],data[5]) == (4750,3270)
                     assert data[6].endswith("|4750_3270")
@@ -359,6 +363,7 @@ def run():
                 server.rejected = rejected = threading.Event()
                 server.commands = commands = []
                 server.stopped = stopped = threading.Event()
+                server.map_walk = map_walk = threading.Event()
             stack.enter_context(server)
             server.daemon_threads = True
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -557,6 +562,16 @@ def run():
         cancel.set()
         wait("PROGRESS false",after="PROGRESS true")
         print("PASS quest 199 on map 55, collect 780, progress and server cancellation")
+        adb("shell","input","tap","960","48")
+        wait("PREVIEW_READY 55")
+        time.sleep(0.4)
+        capture("minimap")
+        adb("shell","input","tap","836","608")
+        wait("MAP_ROUTE 55")
+        assert map_walk.wait(3)
+        capture("destination")
+        adb("shell","input","tap","1820","42")
+        print("PASS map 55 preview, tap and route 107")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         assert not failed.is_set(), "game thread failed"
         print("PASS Android synthetic role enters map 1")

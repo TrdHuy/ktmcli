@@ -68,6 +68,9 @@ python3 scripts/map_packs.py --workers 4
 python3 scripts/test_map_packs.py
 python3 scripts/field_actors.py
 python3 scripts/test_field_actors.py
+python3 scripts/minimaps.py
+python3 scripts/test_minimaps.py
 ```
 
 Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
+Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đồ khu vực. Chạm một điểm trên ảnh hoặc nhập tọa độ ô rồi chọn **Đến**. Ảnh thu nhỏ là gói tùy chọn, dùng chung theo mã băm.

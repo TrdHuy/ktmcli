@@ -616,6 +616,7 @@ func compare_updates(path:String):
 	check_shortcuts()
 	check_status()
 	check_meter()
+	check_local_map()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1921,3 +1922,24 @@ func compare_numbers(path:String):
 		count += 1
 	print("PASS numeric helpers ",count)
 	quit()
+
+func check_local_map():
+	var panel = preload("res://ui/local_map.gd").new()
+	root.add_child(panel)
+	panel.layout(Vector2(1280,720))
+	var token:int = panel.present({"id":55,"name":"Field","points":{},"world":Vector2(8300,6800),"hero":Vector2(2881,2288)})
+	panel.bounds = Rect2(342.24,82,595.52,488)
+	var point:Vector2 = panel.unproject(Vector2(836,608)/1.5)
+	assert(point.distance_to(Vector2(3000,2290))<10)
+	assert(panel.project(point).distance_to(Vector2(836,608)/1.5)<0.01)
+	panel.submit()
+	assert(panel.events.is_empty() and not panel.info.text.is_empty())
+	panel.x_input.text = "150"
+	panel.y_input.text = "114"
+	panel.submit()
+	assert(panel.events[0].position==Vector2(3000,2280))
+	panel.dismiss()
+	panel.receive(token,null)
+	assert(not panel.visible and panel.events.is_empty())
+	panel.free()
+	print("PASS local preview input, projection, grid and dismissal")

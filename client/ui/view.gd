@@ -7,6 +7,7 @@ var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
+var local_map = preload("res://ui/local_map.gd").new()
 var bag = preload("res://ui/bag.gd").new()
 var rewards = preload("res://ui/rewards.gd").new()
 var events := []
@@ -16,6 +17,7 @@ func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
 	add_child(servers)
+	add_child(local_map)
 	add_child(bag)
 	add_child(dialogue)
 	add_child(rewards)
@@ -33,6 +35,7 @@ func _ready():
 
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
+	local_map.layout(view)
 	bag.layout(view)
 	dialogue.layout(view)
 	cover.layout(view)
@@ -46,8 +49,9 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
-	var result := events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
+	local_map.events = []
 	return result
 
 func show_update_status(data:Dictionary):
@@ -60,6 +64,7 @@ func show_update_status(data:Dictionary):
 func show_session(data:Dictionary):
 	if data.phase!="playing":
 		rewards.clear()
+		local_map.dismiss()
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
