@@ -21,3 +21,14 @@ def scene_helpers(folder):
         "namespace FSPlay.KiemVu { public static partial class KTGlobal {\n"
         + "\n".join(methods) + "\n}}\n"
     )
+
+
+def item_keys(folder):
+    source = read("Client", "Assets/Scripts/FSPlay/KiemVu/Entities/Enumerations.cs")
+    lines = source.decode("utf-8-sig").splitlines()
+    [start] = [i for i, line in enumerate(lines) if line.strip() == "public enum ItemPramenter"]
+    stop = lines.index("        }", start)
+    (folder / "ItemKeys.cs").write_text(
+        "namespace FSPlay.KiemVu.Entities { public class Enum {\n"
+        + "\n".join(lines[start:stop+1]) + "\n}}\n"
+    )

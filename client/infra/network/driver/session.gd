@@ -8,6 +8,7 @@ var stage := "SDK"
 var map_id := 0
 var role_id := 0
 var role_name := ""
+var character := {}
 
 var settings := {}
 
@@ -99,6 +100,7 @@ var spawn := Vector2.ZERO
 var active := false
 
 func drop():
+	character.clear()
 	active = false
 	socket.disconnect_from_host()
 
@@ -158,10 +160,12 @@ func enter() -> bool:
 	if role_id<=0:
 		return false
 	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
-	var role := Proto.new().fields(data)
-	if role.get(1,0)!=role_id or not role.has_all([2,12,13,14]):
+	character.clear()
+	var raw := Proto.unwrap(data)
+	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
+	if role==null or role[1]!=role_id or role[2]==null:
 		return false
-	role_name = role[2].get_string_from_utf8()
+	role_name = role[2]
 	map_id = role[12]
 	spawn = Vector2(role[13],role[14])
 	if map_id!=6:
@@ -172,4 +176,6 @@ func enter() -> bool:
 		return false
 	var played := (await request(106,str(role_id))).get_string_from_utf8()
 	active = played == str(role_id)
+	if active:
+		character = role
 	return active
