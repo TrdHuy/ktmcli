@@ -303,12 +303,39 @@ func compare_routes(path:String):
 		var row:Dictionary = JSON.parse_string(samples.get_line())
 		var mask:PackedByteArray = row.map.hex_decode() if row.size!=1024 else FileAccess.get_file_as_bytes(path.get_base_dir()+"/land.bin")
 		var grid := Route.new(mask,int(row.size))
+		var mode := int(row.mode)
+		var events := []
+		if mode>=0:
+			grid.diagonal = (mode&1)!=0
+			grid.heavy = (mode&2)!=0
+			grid.reopen = (mode&4)!=0
+			grid.turns = (mode&8)!=0
+			grid.formula = (mode>>4)+1
+			grid.estimate = 1+mode%4
+			grid.maximum = 5
+			grid.enabled = mode%3==0
+			grid.tie = mode%2==1
+			grid.limit = 5 if mode%7==0 else 2000
+			grid.debug_steps = mode%11==0
+			grid.debug_path = true
+			for x in grid.side:
+				for y in grid.side:
+					grid.penalty.append((x+3*y)%7)
+			var handle = weakref(grid)
+			grid.visit.connect(func(event):
+				events.append(event)
+				if mode%22==0 and events.size()==7:
+					handle.get_ref().cancel())
 		var expected_id := Vector2i(int(row.xy[0]),int(row.xy[1]))
 		assert(Route.key(expected_id)==int(row.guid) and Route.from_key(int(row.guid))==expected_id)
 		var ends := vector_list([row.start,row.end])
 		var found := grid.find(ends[0],ends[1])
 		var blocked := grid.barrier(ends[0],ends[1])
 		cases += 1
+		if not grid.stopped or not preload("res://tests/contracts.gd").equal(events,row.events):
+			if failed<3:
+				print("TRACE FAIL ",cases," ",events.slice(0,5)," ",row.events.slice(0,5))
+			failed+=1
 		if found!=vector_list(row.path) or grid.smooth(found)!=vector_list(row.smooth) or blocked!=row.blocked:
 			if failed<3:
 				print("FAIL route ",cases," ",found," expected ",row.path," barrier ",blocked,"/",row.blocked)

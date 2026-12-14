@@ -7,6 +7,39 @@ var cells:PackedByteArray
 var side:int
 var frontier:Array[Vector2i] = []
 var score := {}
+var diagonal := true
+var heavy := false
+var turns := false
+var reopen := true
+var estimate := 2
+var formula := 1
+var tie := false
+var limit := 2147483647
+var penalty := PackedInt32Array()
+var maximum := 0
+var enabled := false
+var debug_steps := false
+var debug_path := false
+var stopped := true
+var cancelled := false
+signal visit(event:Array)
+
+func cancel():
+	cancelled = true
+
+func report(kind:int,source:Vector2i,point:Vector2i,total:=-1,cost_so_far:=-1):
+	visit.emit([source.x,source.y,point.x,point.y,kind,total,cost_so_far])
+
+func heuristic(cell:Vector2i,goal:Vector2i,delta:Vector2i) -> int:
+	match formula:
+		2: return estimate*maxi(delta.x,delta.y)
+		4:
+			# The fast implementation uses the row for both terms.
+			var x := cell.y-goal.x
+			return int(estimate*sqrt(x*x+delta.y*delta.y))
+		5: return estimate*delta.length_squared()
+		6: return estimate*(maxi(delta.x,delta.y)+delta.x+delta.y)
+	return estimate*(delta.x+delta.y)
 
 func _init(grid:PackedByteArray,width:int):
 	cells = grid
@@ -57,37 +90,73 @@ func find(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
 	score.clear()
 	if side<=0 or cells.size()!=side*side or not inside(start) or not inside(goal):
 		return []
-	var previous := {}
+	stopped = false
+	cancelled = false
+	var processed := 0
+	if debug_steps:
+		report(1,Vector2i.ZERO,start)
+		report(2,Vector2i.ZERO,goal)
+	var previous := {start:start}
 	var distance := {start:0}
 	var closed := {}
-	score[start] = 2
+	score[start] = estimate
 	push(start)
-	while not frontier.is_empty():
+	while not frontier.is_empty() and not cancelled:
 		var current := pop()
 		if closed.has(current):
 			continue
+		if debug_steps:
+			report(16,Vector2i.ZERO,current)
 		if current==goal:
 			var result:Array[Vector2i] = [goal]
 			while current!=start:
 				current = previous[current]
 				result.append(current)
+			if debug_path:
+				for point in result:
+					report(32,previous[point],point,score[point],distance[point])
+			stopped = true
 			result.reverse()
 			return simplify(result)
+		if processed>limit:
+			break
 		for step:Vector2i in STEPS:
+			if not diagonal and step.x and step.y:
+				continue
 			var cell := current+step
 			var weight := cost(cell)
-			if weight==0:
+			if weight==0 or (not reopen and closed.has(cell)):
 				continue
+			if heavy and step.x and step.y:
+				weight = int(weight*2.41)
 			var next:int = distance[current]+weight
+			if turns:
+				var horizontal:bool = current.x!=previous[current].x
+				if (step.x and not horizontal) or (step.y and horizontal):
+					var remaining := (goal-cell).abs()
+					next+=remaining.x+remaining.y
+			if enabled and penalty.size()==cells.size():
+				next+=maximum-mini(penalty[cell.x*side+cell.y],3)
 			if distance.has(cell) and distance[cell]<=next:
 				continue
 			distance[cell] = next
 			previous[cell] = current
 			closed.erase(cell)
 			var delta := (goal-cell).abs()
-			score[cell] = next+2*(delta.x+delta.y)
+			var h := estimate*(delta.x+delta.y) if formula==1 else heuristic(cell,goal,delta)
+			if tie:
+				var a := current-goal
+				var b := start-goal
+				h+=int(absi(a.x*b.y-b.x*a.y)*0.001)
+			score[cell] = next+h
+			if debug_steps:
+				report(4,current,cell,score[cell],next)
 			push(cell)
+		processed+=1
 		closed[current] = true
+		if debug_steps:
+			report(8,Vector2i.ZERO,current,score[current],distance[current])
+	stopped = true
 	return []
 
 # Exact cell-edge hits touch both cells. Mirror single-precision line arithmetic.
