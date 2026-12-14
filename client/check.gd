@@ -32,6 +32,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--equipment":
 		call_deferred("compare_gear",args[1])
 		return
+	if args.size()==2 and args[0]=="--spells":
+		call_deferred("compare_spells",args[1])
+		return
 	if args.size()==2 and args[0]=="--magic":
 		call_deferred("compare_magic",args[1])
 		return
@@ -1231,4 +1234,33 @@ func compare_magic(path:String):
 	assert(attr.same(null,null) and not attr.different(null,null))
 	assert(attr.combine(null,"+",null)==null)
 	print("PASS attributes ",count)
+	quit()
+
+func compare_spells(path:String):
+	var world := ZIPReader.new()
+	assert(world.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	var book = preload("res://game/spells.gd").new(JSON.parse_string(world.read_file("spells.json").get_string_from_utf8()))
+	world.close()
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Array = JSON.parse_string(file.get_line())
+		var id := int(row[1])
+		var level := int(row[2])
+		var expected:Dictionary = row[4]
+		if row[0]=="auto":
+			var actual:Dictionary = book.automatic(id,level)
+			for key in expected:
+				assert(actual[key]==expected[key])
+		else:
+			var actual:Dictionary = book.properties(id,level) if row[0]=="skills" else book.enchant(id,int(row[3]),level)
+			assert(actual.size()==expected.size())
+			for key in expected:
+				var attr:Dictionary = actual[int(key)]
+				for j in 3:
+					assert(attr.values[j]==expected[key][0][j] and attr.types[j]==expected[key][1][j])
+		count+=1
+	assert(book.properties(476,66)[1290].values[0]==-2147483648)
+	assert(book.properties(476,101).is_empty() and book.properties(-1,1).is_empty())
+	print("PASS skill lookup ",count)
 	quit()

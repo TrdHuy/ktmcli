@@ -6,6 +6,7 @@ var capacity := 0
 var rating = preload("res://game/rating.gd").new()
 var items := {}
 var symbols := {}
+var spells:RefCounted
 var upgrades := {}
 var icons := {}
 var journal := {}
@@ -45,6 +46,7 @@ func _ready():
 	add_child(sprites)
 
 func open(data:Dictionary):
+	spells = preload("res://game/spells.gd").new(data.spells)
 	symbols = data.symbols
 	items = data.items
 	upgrades = data.upgrades

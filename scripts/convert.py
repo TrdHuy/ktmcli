@@ -15,6 +15,8 @@ def convert(root, out):
     from journal import journal
     from goods import build as build_items
     build_items(out)
+    from spells import catalog
+    (out / "spells.json").write_text(json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")))
     from modifiers import symbols
     (out / "symbols.json").write_text(json.dumps(symbols(), ensure_ascii=False, separators=(",", ":")))
     (out / "journal.json").write_text(json.dumps(journal(), ensure_ascii=False, separators=(",", ":")))
