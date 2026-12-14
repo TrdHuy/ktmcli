@@ -68,6 +68,12 @@ func _initialize():
 	if args.size()==2 and args[0]=="--journeys":
 		call_deferred("compare_journeys",args[1])
 		return
+	if args.size()==2 and args[0]=="--weighted":
+		call_deferred("compare_weighted",args[1])
+		return
+	if args.size()==2 and args[0]=="--legacy":
+		call_deferred("compare_legacy",args[1])
+		return
 	if args.size()==2 and args[0]=="--routes":
 		call_deferred("compare_routes",args[1])
 		return
@@ -1603,3 +1609,79 @@ func check_audio():
 	player.free()
 	await create_timer(0.15).timeout
 	print("PASS character audio 21, loop boundary and missing cue")
+
+func compare_legacy(path:String):
+	var planner = preload("res://tests/alternate_path.gd").new()
+	var checks = preload("res://tests/contracts.gd")
+	planner.resize(Vector2i(96,168))
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		planner.walls.clear()
+		for x in 96:
+			planner.set_cell(Vector2i(x,149),false)
+		for y in 168:
+			planner.set_cell(Vector2i(75,y),false)
+		for wall in row.walls:
+			planner.set_cell(Vector2i(wall[0],wall[1]),false)
+		var result = planner.search()
+		if not checks.equal(result,row.path):
+			print("FAIL alternate ",count," ",result," ",row.path)
+			quit(1)
+			return
+		count+=1
+	print("PASS alternate paths ",count)
+	quit()
+
+func compare_weighted(path:String):
+	var planner = preload("res://tests/weighted_path.gd").new()
+	var checks = preload("res://tests/contracts.gd")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	var trace := []
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var i := count
+		var p := Vector2(row.start[0],row.start[1])
+		var q := Vector2(row.goal[0],row.goal[1])
+		var geometry = preload("res://tests/line_sample.gd")
+		assert(geometry.bits(geometry.slope(p,q))==row.gradient)
+		for axis in 3:
+			assert(geometry.bits(geometry.value(p,q,axis,i+0.5))==row.lines[axis])
+		var triple := Vector3i(row.start[0],row.start[1],i)
+		assert(checks.equal([triple.x,triple.y,triple.z],row.xyz))
+		var input:Array = row.grid[0]+row.grid[1]
+		planner.heap.clear()
+		for j in input.size():
+			assert(planner.add([null,0,input[j]])==row.positions[j])
+		planner.replace(i%input.size(),i%13)
+		planner.remove_equal(i%4)
+		assert(planner.peek()[2]==row.peek)
+		for expected in row.output:
+			assert(planner.remove_best()[2]==expected)
+		assert(planner.peek()==null)
+		trace.clear()
+		var listener := func(event):
+			trace.append(event)
+			if i%39==0 and trace.size()==6:
+				planner.cancel()
+		planner.visit.connect(listener)
+		planner.diagonal = (i&1)>0
+		planner.heavy = (i&2)>0
+		planner.penalty = (i&4)>0
+		planner.reopen = (i&8)>0
+		planner.tie = (i&16)>0
+		planner.formula = (i>>5)%6+1
+		planner.limit = 3 if i%7==0 else 2000
+		planner.trace = i%13==0
+		planner.trace_path = i%11==0
+		var result = planner.find(row.grid,Vector2i(row.start[0],row.start[1]),Vector2i(row.goal[0],row.goal[1]))
+		planner.visit.disconnect(listener)
+		if not checks.equal(result,row.path) or not checks.equal(planner.smooth(result),row.smooth) or not checks.equal(trace,row.trace) or planner.stopped!=row.Stopped:
+			print("FAIL weighted ",count," ",result," ",row.path)
+			quit(1)
+			return
+		count+=1
+	print("PASS weighted paths ",count)
+	quit()
