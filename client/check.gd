@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--pcm":
+		call_deferred("compare_pcm",args[1])
+		return
 	if args.size()==2 and args[0]=="--archive":
 		call_deferred("compare_archive",args[1])
 		return
@@ -2103,6 +2106,29 @@ func check_world_map():
 	ui.free()
 	assert(pages.size()==5 and places==131 and tables.atlas.WorldMap.Areas.size()==6)
 	print("PASS atlas areas, markers and travel destinations")
+
+func compare_pcm(path:String):
+	const Pcm = preload("res://infra/content/pcm.gd")
+	var input := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		var raw := Marshalls.base64_to_raw(row.raw)
+		var meta := Pcm.inspect(raw)
+		var stream := Pcm.stream(raw)
+		if row.values==null:
+			assert(meta.is_empty() and stream==null)
+		else:
+			assert(meta.rate==row.hz and meta.channels==row.ch)
+			var values := Pcm.samples(raw,meta)
+			assert(values==PackedFloat32Array(row.values))
+			assert(stream.mix_rate==row.hz and stream.stereo==(row.ch==2))
+			assert(stream.data.size()==2*values.size())
+			for i in values.size():
+				assert(abs(stream.data.decode_s16(i*2)/32768.0-values[i])<=1.0/32768)
+		count += 1
+	print("PASS PCM samples ",count)
+	quit()
 
 func check_manifest_delta():
 	const Release = preload("res://infra/content/release_xml.gd")

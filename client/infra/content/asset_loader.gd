@@ -269,7 +269,7 @@ static func character_sounds(terrain:ZIPReader) -> Dictionary:
 	for entry in terrain.get_files():
 		if entry.begins_with("voice-") and entry.ends_with(".wav"):
 			var name := entry.trim_prefix("voice-").trim_suffix(".wav")
-			var audio := AudioStreamWAV.load_from_buffer(terrain.read_file(entry))
+			var audio := preload("res://infra/content/pcm.gd").stream(terrain.read_file(entry))
 			if audio==null or audio.get_length()<=0:
 				return {}
 			sounds[name] = audio

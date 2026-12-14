@@ -415,6 +415,7 @@ if __name__ == "__main__":
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
+    compare("pcm","PCM samples",384,["FSPlay/KiemVu/Loader/BrowserPcmAudio.cs"])
     compare("archive","zip files",96,[])
     compare("numbers", "numeric helpers", 384, NUMBER_SOURCES)
     compare("lifetime", "bundle requests", 480, [
