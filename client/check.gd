@@ -2857,6 +2857,13 @@ func check_overlays():
 
 func check_timing():
 	var timer = preload("res://infra/network/driver/timing.gd").new()
+	assert(not timer.due(23,50000))
+	timer.enter(123)
+	assert(not timer.due(23,10122) and timer.due(23,10123))
+	assert(not timer.due(23,10124) and timer.due(23,45124))
+	assert(not timer.due(23,45124) and not timer.due(23,55123))
+	timer.enter(50100)
+	assert(not timer.due(23,60099) and timer.due(23,60100))
 	timer.enter(123)
 	assert(not timer.position_due(922) and timer.position_due(923) and not timer.position_due(924))
 	assert(timer.sample(9,2122,4000).is_empty())
