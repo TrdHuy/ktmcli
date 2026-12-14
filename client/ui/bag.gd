@@ -46,12 +46,18 @@ func display(data:Dictionary,textures:Dictionary):
 		child.queue_free()
 	selected.text = ""
 	title.text = "Túi đồ   %d/%d"%[data.used,data.capacity]
+	var vacant := StyleBoxFlat.new()
+	vacant.bg_color = Color("10171c")
+	vacant.border_color = Color("4e4840")
+	vacant.set_border_width_all(1)
+	vacant.set_corner_radius_all(4)
 	for i in data.capacity:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(80,80)
 		button.disabled = not data.slots.has(i)
 		grid.add_child(button)
 		if button.disabled:
+			button.add_theme_stylebox_override("disabled",vacant)
 			continue
 		var item:Dictionary = data.slots[i]
 		var box:Array = item.icon

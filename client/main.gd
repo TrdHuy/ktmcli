@@ -85,6 +85,11 @@ func _process(delta):
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)
+	if not session.bag_events.is_empty():
+		for text in game.refresh_bag(session.goods,session.bag_events):
+			ui.notice(text)
+		if ui.bag.visible:
+			ui.open_bag(game.bag())
 	if not session.dialog.is_empty():
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():

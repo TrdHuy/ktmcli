@@ -105,6 +105,10 @@ class Game(StreamRequestHandler):
                 self.server.beat.set()
                 payload = record({1: 9, 2: 1, 3: 1000000, 4: data[4]})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 23) + payload)
+                assert self.server.modify_bag.wait(15)
+                for delta in [{2:3,3:2,4:-1,6:5,7:2,8:1},{2:4,3:3,4:-1,6:0,7:1}]:
+                    body = record(delta)
+                    self.wfile.write(struct.pack("<IH",len(body)+2,131)+body)
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -189,7 +193,11 @@ class Game(StreamRequestHandler):
             payload = replies[cmd]
             if cmd == 104:
                 time.sleep(0.8)
-            self.wfile.write(struct.pack("<IH", len(payload) + 2, cmd) + payload)
+            packet = struct.pack("<IH", len(payload) + 2, cmd) + payload
+            if cmd == 104:
+                item = record({1:9,2:3,3:100,5:1,11:1,13:-1})
+                packet += (struct.pack("<IH",len(item)+2,130)+item)*2
+            self.wfile.write(packet)
 
 
 def decode(data):
@@ -238,6 +246,7 @@ def run():
                 server.accepted = accepted = threading.Event()
                 server.resume = resume = threading.Event()
                 server.finished = finished = threading.Event()
+                server.modify_bag = modify_bag = threading.Event()
                 server.commands = commands = []
                 server.stopped = stopped = threading.Event()
             stack.enter_context(server)
@@ -301,6 +310,10 @@ def run():
         assert beat.wait(3)
         capture("ready")
         adb("shell","input","tap","1743","112")
+        wait("BAG_OPEN slots=36 visible=2")
+        time.sleep(0.4)
+        capture("before-change")
+        modify_bag.set()
         wait("BAG_OPEN slots=36 visible=1")
         time.sleep(0.4)
         capture("bag")
@@ -310,7 +323,7 @@ def run():
         capture("selection")
         adb("shell","input","tap","1270","177")
         time.sleep(0.3)
-        print("PASS bag from role, selected slot 2 and closed")
+        print("PASS bag includes one early addition, updates while open, selects slot 2 and closes")
         with subprocess.Popen(
             ["adb", "-s", DEVICE, "shell", "input", "swipe", "245", "859", "361", "859", "850"]
         ) as gesture:

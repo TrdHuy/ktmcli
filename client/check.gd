@@ -534,6 +534,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_bag_frames()
 	check_population()
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.role_id = 7
@@ -1131,3 +1132,51 @@ func compare_gear(path:String):
 		count+=1
 	print("PASS equipment ",count)
 	quit()
+
+func packed_frame(command:int,data:PackedByteArray) -> PackedByteArray:
+	var packet := server_frame(command,"")
+	packet.append_array(data)
+	packet.encode_u32(0,packet.size()-4)
+	return packet
+
+func check_bag_frames():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var codec = preload("res://infra/network/driver/proto.gd")
+	var direct = preload("res://infra/network/driver/direct.gd")
+	driver.role_id = 7
+	var body := {1:7,2:40,3:100,5:3,8:1,9:"22$24$59",11:2}
+	var add := packed_frame(130,codec.encode("add_goods_data",body))
+	driver.ingest(add+server_frame(104,"ok")+add+add,104)
+	assert(driver.early_items.size()==2)
+	driver.ingest(add,105)
+	driver.bind_goods({1:7,27:null})
+	var items:Array = driver.character[27]
+	assert(items.size()==1 and items[0][3]==-1 and items[0][6]=="22:24:59")
+	assert(driver.take_bag().is_empty())
+	driver.active = true
+	driver.ingest(add)
+	body[2] = 41
+	for bad in [{1:6},{2:-1},{7:1}]:
+		var invalid:Dictionary = body.duplicate()
+		invalid.merge(bad,true)
+		driver.ingest(packed_frame(130,codec.encode("add_goods_data",invalid)))
+	assert(items.size()==1 and driver.take_bag().is_empty())
+	for byte in packed_frame(130,codec.encode("add_goods_data",body)):
+		driver.ingest(PackedByteArray([byte]))
+	assert(items.size()==2 and driver.take_bag()[0].amount==3)
+	for change in [[-1,3,41,-1,0,9,3,1],[0,3,99,-1,0,4,2,1]]:
+		driver.ingest(packed_frame(131,direct.write("item_delta",change)))
+	assert(driver.take_bag().is_empty())
+	for change in [[0,3,41,-1,0,5,3,1],[0,1,41,3,0,1,4,0],[0,2,41,-1,0,1,3,0],[0,4,41,-1,0,0,3,1]]:
+		driver.ingest(packed_frame(131,direct.write("item_delta",change)))
+		var event:Dictionary = driver.take_bag()[0]
+		assert(event.amount==(2 if change[1]==3 else 0))
+		if change[5]>0:
+			assert(items[1][11]==change[6] and items[1][3]==change[3])
+		if change[1]==1:
+			assert(items[1][10]==1)
+	assert(items.size()==1)
+	driver.drop()
+	assert(driver.early_items.is_empty() and driver.take_bag().is_empty())
+	driver.free()
+	print("PASS bag notifications around login, repeated ID, role, site, delta and removal")

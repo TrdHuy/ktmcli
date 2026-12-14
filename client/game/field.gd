@@ -94,6 +94,17 @@ func session(data:Dictionary):
 		hero = data.spawn
 		title = data.name
 
+func refresh_bag(goods,events:Array) -> Array:
+	inventory.load_role(goods)
+	armed = not inventory.first(3).is_empty()
+	var messages := []
+	for event in events:
+		if not event.get("notice","").is_empty():
+			messages.append(event.notice)
+		if event.amount>0 and items.has(str(event.item)):
+			messages.append("%s × %d"%[items[str(event.item)].Name,event.amount])
+	return messages
+
 func bag() -> Dictionary:
 	var slots := {}
 	var used := 0

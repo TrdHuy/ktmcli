@@ -85,13 +85,48 @@ func connect_qa() -> bool:
 		socket.poll()
 	return socket.get_status() == StreamPeerTCP.STATUS_CONNECTED
 
+const Belongings = preload("res://infra/network/driver/belongings.gd")
+var early_items := []
+var bag_events := []
+
+func inventory_frame(command:int,body:PackedByteArray):
+	var event := {}
+	if command==130:
+		var data = Proto.decode("add_goods_data",Proto.unwrap(body),[1,3])
+		if data==null:
+			return
+		if character.is_empty():
+			early_items.append(data)
+			return
+		event = Belongings.add(character,data)
+	elif command==131:
+		event = Belongings.change(character,body)
+	if not event.is_empty() and active:
+		bag_events.append(event)
+
+func bind_goods(role:Dictionary):
+	character = role
+	for data in early_items:
+		Belongings.add(character,data)
+	early_items.clear()
+
+func take_bag() -> Array:
+	var batch := bag_events
+	bag_events = []
+	return batch
+
 # A read can finish the handshake and carry the first state changes together.
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	for frame in parser.feed(chunk):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
+		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
+			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==131:
+				inventory_frame(131,frame[1])
+				continue
 			if frame[0] in [50005,50033]:
 				dialog_frame(frame[0],frame[1])
 				continue
@@ -159,6 +194,8 @@ func drop():
 	conversation = {}
 	conversation_changed = false
 	task_events.clear()
+	early_items.clear()
+	bag_events.clear()
 	steering.clear()
 	transfer = false
 	portal_error = ""
@@ -250,8 +287,9 @@ func choices() -> Array:
 func enter() -> bool:
 	if role_id<=0:
 		return false
-	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
+	early_items.clear()
 	character.clear()
+	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
 	var raw := Proto.unwrap(data)
 	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
 	if role==null or role[1]!=role_id or role[2]==null:
@@ -265,7 +303,7 @@ func enter() -> bool:
 	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
-	character = role
+	bind_goods(role)
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
 		"history":role[61] if role[61] else []})
 	return true
