@@ -18,11 +18,13 @@ cleanup() {
   cat out/requests.log out/server.log | tee -a out/check.log
 }
 trap cleanup EXIT
-for i in {1..60}; do
+for i in {1..450}; do
   if grep -q LISTENING out/requests.log && grep -q LISTENING out/server.log; then break; fi
   sleep 0.1
 done
 kill -0 "$content" "$server"
+grep -q LISTENING out/requests.log
+grep -q LISTENING out/server.log
 curl --noproxy "*" --fail --silent --show-error --max-time 10 http://127.0.0.1:41980/catalog.json >/dev/null
 echo "Origin probe complete"
 "$G" --headless --path client --max-fps 120 --quit-after 15000 --script check.gd 2>&1 | tee -a out/check.log
