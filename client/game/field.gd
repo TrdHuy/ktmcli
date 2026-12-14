@@ -529,11 +529,17 @@ func update_player(event:Dictionary):
 		var walk = Motion.new()
 		walk.facing = event.direction
 		players[id] = {"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
-			"speed":event.speed,"hp":event.hp,"plain":false,"action":"","age":0.0}
+			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
 		if event.has("gear"):
-			other.plain = not event.mounted and event.gear.all(func(item): return item<=0)
+			other.plain = not event.mounted and event.gear.slice(0,4).all(func(item): return item<=0)
+			other.pose_set = "Free" if other.plain else ""
+			if visuals.has("parts"):
+				var skin := Presentation.wardrobe(visuals.parts,items,other.male,event.gear,event.mounted)
+				other.skin = skin
+				if skin.Rider.is_empty() and skin.Mantle.is_empty() and skin.Armor=="armor00" and skin.Head=="helm00":
+					other.pose_set = {"kongshou":"Free","danshoujian01":"MeleeW"}.get(skin.Weapon,"")
 		elif event.has("hp"):
 			other.hp = event.hp
 			if other.hp<=0:
@@ -552,11 +558,11 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var walk = other.motion
 		other.point = walk.advance(terrain,previous,Vector2.ZERO,other.speed,0,dt)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
-		if not area.has_point(where) or not other.plain:
+		if not area.has_point(where) or other.pose_set.is_empty():
 			continue
-		var key := "FreeNormalStand"
+		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:
-			key = "FreeWalk" if walk.walking else "FreeRun"
+			key = other.pose_set+("Walk" if walk.walking else "Run")
 		if not other.male:
 			key = "Female-"+key
 		other.age = other.age+dt*1000 if other.action==key else 0.0
