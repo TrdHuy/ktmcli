@@ -139,6 +139,9 @@ def convert(root, out):
     mask = read("Extension", SCENE + "Obs.txt")
     assert len(mask) == 1024 * 1024 and mask[390 * 1024 + 170]
     (out / "land.bin").write_bytes(mask)
+    zones = read("Extension", SCENE + "Blur.txt")
+    assert len(zones) == len(mask)
+    (out / "zones.bin").write_bytes(zones)
     for bundle in ("MainGame/MainUI", "RoleAvarta"):
         for nm, im, pos in sprites(root / f"UI_0/Data/Resources/UI/{bundle}.unity3d"):
             if nm in [

@@ -49,6 +49,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	if data.is_empty() or terrain.open(world)!=OK:
 		return {}
 	data.mask = terrain.read_file("land.bin")
+	data.zones = terrain.read_file("zones.bin")
+	if data.zones.size()!=1048576:
+		return {}
 	data.town = JSON.parse_string(terrain.read_file("town.json").get_string_from_utf8())
 	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
 		return {}

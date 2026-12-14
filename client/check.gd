@@ -8,6 +8,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
+	if args.size()==2 and args[0]=="--journeys":
+		call_deferred("compare_journeys",args[1])
+		return
 	if args.size()==2 and args[0]=="--routes":
 		call_deferred("compare_routes",args[1])
 		return
@@ -228,4 +231,41 @@ func compare_routes(path:String):
 		quit(1)
 		return
 	print("PASS routes ",cases)
+	quit()
+
+func compare_journeys(path:String):
+	var world := preload("res://game/world/terrain.gd").new()
+	world.mask = FileAccess.get_file_as_bytes(path.get_base_dir()+"/land.bin")
+	world.zones = FileAccess.get_file_as_bytes(path.get_base_dir()+"/zones.bin")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	var failed := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var ends := vector_list([row.start,row.end,row.origin,row.target])
+		if cases>=180:
+			var index := (390+cases-179)*1024+170
+			world.zones[index] = world.zones[390*1024+170]
+			world.mask[index] = 0
+			world.mask[index-1024] = 1
+		var found := world.journey(ends[0],ends[1],ends[0])
+		var match_path := (found.path==null)==(row.path==null)
+		if match_path and row.path!=null:
+			var expected := vector_list(row.path)
+			match_path = expected.size()==found.path.size()
+			if match_path:
+				for i in expected.size():
+					if Vector2(expected[i])!=found.path[i]:
+						match_path = false
+		cases += 1
+		if not match_path or found.origin!=Vector2(ends[2]) or found.target!=Vector2(ends[3]) or world.can_move(Vector2i(Vector2(ends[0])/20.0))!=row.valid:
+			if failed<3:
+				print("FAIL journey ",cases," ",found," expected ",row)
+			failed += 1
+	world.free()
+	if failed:
+		print("FAIL journeys ",failed)
+		quit(1)
+		return
+	print("PASS journeys ",cases)
 	quit()
