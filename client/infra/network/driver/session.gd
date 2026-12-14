@@ -8,6 +8,8 @@ var population = preload("res://infra/network/driver/population.gd").new()
 var peers := {}
 var socket := StreamPeerTCP.new()
 var parser := Wire.new()
+const Timing = preload("res://infra/network/driver/timing.gd")
+var timing := Timing.new()
 var stage := "SDK"
 var map_id := 0
 var task_events := []
@@ -322,6 +324,11 @@ func receive_owners(data:PackedByteArray):
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	for frame in parser.feed(chunk):
+		if active:
+			if frame[0] in [23,112,613]:
+				timing.received(frame[0],Time.get_ticks_msec())
+			else:
+				timing.waiting = 0
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
@@ -535,6 +542,7 @@ func drop():
 	rejection = {}
 	portal_error = ""
 	pulse.reset()
+	timing = Timing.new()
 	role_id = 0
 	notices.clear()
 	population.clear()
@@ -552,6 +560,8 @@ func _process(_dt):
 		if not beat.is_empty() and write_frame(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
 			interrupted()
 			return
+		if not beat.is_empty():
+			timing.sent(23,Time.get_ticks_msec())
 		var count := socket.get_available_bytes()
 		if count==0:
 			return
@@ -663,6 +673,7 @@ func begin_play() -> bool:
 		return played==str(role_id)
 	if not active:
 		return false
+	timing.enter(Time.get_ticks_msec())
 	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
 	if not send_text(688,"%d:%s"%[role_id,device]) or not send_text(124,""):
 		return false
@@ -719,7 +730,25 @@ func move(data:Dictionary) -> bool:
 		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+pulse.delta,6:data.direction})
 	else:
 		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
-	return write_frame(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
+	var ok := write_frame(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
+	if ok and not stop:
+		timing.sent(107,Time.get_ticks_msec())
+	return ok
+
+func report_position(point:Vector2) -> bool:
+	if not active or transfer:
+		return true
+	var now := Time.get_ticks_msec()
+	if timing.position_due(now):
+		var data := Proto.encode("sprite_position_data",{1:role_id,2:map_id,3:int(point.x),4:int(point.y),5:peers.keys()})
+		if write_frame(Wire.payload(112,data,now))!=OK:
+			return false
+		timing.sent(112,now)
+	if now>=timing.next_check:
+		var text := timing.sample(role_id,now,local_ms())
+		if not send_text(613,text) or (timing.waiting>10 and not OS.is_debug_build()):
+			return false
+	return true
 
 func transfer_to(data:Dictionary) -> bool:
 	if not active:

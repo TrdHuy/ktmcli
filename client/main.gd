@@ -249,6 +249,9 @@ func _process(delta):
 		elif action.has("warning"):
 			ui.notice(action.warning)
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
+	if session.phase=="playing":
+		infra.perform("location",{"point":game.hero})
+	ui.network_info(session.ping if session.phase=="playing" else -1)
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
 		infra.perform("motion",movement)

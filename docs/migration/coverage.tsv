@@ -394,3 +394,6 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs	1dbe70786e60a946b89af3f64fc8f
 Assets/Tests/Editor/ClientBaselineTests.cs	f8a9cfd491d2ac13b7a16643297a88a23701c2c2	PORTED	client/infra/content/legacy_bundle.gd	86	client/check.gd
 Assets/Tests/Editor/ResourceSliceTests.cs	60147bb39e70e3cca278bbd1e4992e49df7478d1	PORTED	client/infra/content/legacy_bundle.gd	86	client/check.gd
 tests/ClientBaseline/BaselineTests.cs	66b8c9e73d4dd313a4256c74f114df5f6b19d851	PARTIAL	client/infra/content/legacy_bundle.gd	86	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Network/TCPPing.cs	90a7415186504f994771f23354e2a2fd330de7d0	PORTED	client/infra/network/driver/timing.gd	88	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene.cs	450f4d801fe2752e38dcbbea894712a9607d8db9	PARTIAL	client/infra/network/driver/timing.gd	88	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs	3ddf1658b57405e10c8acc74882efd4a38abb7bf	PARTIAL	client/infra/network/driver/timing.gd	88	client/check.gd
