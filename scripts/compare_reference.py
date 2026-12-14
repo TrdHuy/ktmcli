@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 from inputs import CLIENT, read
@@ -13,6 +14,9 @@ from inputs import CLIENT, read
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "routes":
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                (folder / "land.bin").write_bytes(world.read("land.bin"))
         refs = "".join(
             f'<Reference Include="{lib}" HintPath="{lib}.dll"/>' for lib in libraries
         )
@@ -89,3 +93,12 @@ if __name__ == "__main__":
             or row["pr"] == "6"
         ]
     compare("contracts", "contracts", 496, models, ["ClientTools", "zlib.net"])
+
+    compare("routes", "routes", 780, [
+        "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs",
+        "FSPlay/KiemVu/Utilities/Algorithms/LineSmoother.cs",
+        "Server/Tools/AStarEx/ANode.cs", "Server/Tools/AStarEx/MathUtilX.cs",
+        *("Server/Tools/AStar/" + file + ".cs" for file in (
+            "IPathFinder", "PathFinder", "PathFinderFast", "PathPoint", "PriorityQueueB"
+        )),
+    ])

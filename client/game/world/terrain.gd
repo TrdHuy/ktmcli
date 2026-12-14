@@ -4,6 +4,10 @@ var mask := PackedByteArray()
 var positions := {}
 var tiles := {}
 
+func route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
+	var search := preload("res://game/world/route.gd").new(mask,1024)
+	return search.smooth(search.find(start,goal))
+
 func walkable(p:Vector2) -> bool:
 	if not (p.x>=20 and p.y>=20 and p.x<14880 and p.y<6680):
 		return false
