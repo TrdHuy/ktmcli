@@ -6,7 +6,7 @@ One Godot project in `client/`, one Android package (`org.wayfarerlab.audit`) an
 
 ## Prepare local inputs
 
-Use Godot 4.7.2 standard with matching export templates, Python 3.12 and Git. Set `INPUT_ROOT` to a directory containing these checkout names or symlinks. The pinned commits in [inputs.py](scripts/inputs.py) are read directly with Git. Working tree changes are ignored.
+Use Godot 4.7.2 standard with matching export templates, Python 3.12, .NET SDK 8 and Git. Set `INPUT_ROOT` to a directory containing these checkout names or symlinks. The pinned commits in [inputs.py](scripts/inputs.py) are read directly with Git. Working tree changes are ignored.
 
 | Checkout | Pinned input | Use |
 |---|---|---|

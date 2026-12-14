@@ -13,3 +13,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d56
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/sprites.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs	95bd9937ce3dda445ea0100e6c46700fbafa18da	PARTIAL	client/game/input/pad.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/UI/LoginGame/UILoginGame.cs	4315e388cd58557ff5385d6b654557f8b8c9f941	PARTIAL	client/ui/account/login/form.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
+Assets/Scripts/FSPlay/Drawing/Point.cs	fa52b308b34f3fda7cf46e806feffed77f3935cd	PORTED	client/game/world/coordinates.gd	5	scripts/compare_points.py
+Assets/Scripts/FSPlay/Drawing/PointF.cs	063cc5474441788c027926f129f562150aaabda8	PORTED	client/game/world/coordinates.gd	5	scripts/compare_points.py
