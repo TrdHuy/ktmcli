@@ -181,6 +181,20 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH",3,50025)+b"9")
                     self.server.departed.set()
                     continue
+                elif cmd==50076:
+                    assert body in (b"9:0:1",b"9:0:2")
+                    page=int(body[-1:])
+                    entry=record({2:75,3:"Leader",6:18,7:550,8:1 if page==1 else 11})
+                    message=record({1:entry,2:0,3:11})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50076)+message)
+                    self.server.rank_pages[page-1].set()
+                    continue
+                elif cmd==50099:
+                    assert body==b"75"
+                    message=record({2:75,3:"Leader",7:18,22:4,36:"Sample"})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50099)+message)
+                    self.server.detail.set()
+                    continue
                 elif cmd==23:
                     continue
                 else:
@@ -460,6 +474,8 @@ def run():
                 server.open_prompt = open_prompt = threading.Event()
                 server.invite = invite = threading.Event()
                 server.joined = joined = threading.Event()
+                server.rank_pages = rank_pages = [threading.Event(),threading.Event()]
+                server.detail = detail = threading.Event()
                 server.departed = departed = threading.Event()
                 server.board = board = threading.Event()
                 server.board_done = board_done = threading.Event()
@@ -817,6 +833,20 @@ def run():
         assert departed.wait(5)
         time.sleep(0.5)
         capture("left-team")
+        adb("shell","input","tap","1350","235")
+        time.sleep(0.3)
+        adb("shell","input","tap","514","207")
+        assert rank_pages[0].wait(5)
+        time.sleep(0.4)
+        capture("rank")
+        adb("shell","input","tap","1467","887")
+        assert rank_pages[1].wait(5)
+        time.sleep(0.4)
+        adb("shell","input","tap","930","276")
+        assert detail.wait(5)
+        time.sleep(0.4)
+        capture("player")
+        print("PASS paging ranks 1 and 2, open player 75")
         print("PASS team 4 invitation, join and leave")
         print("PASS event board display and return to tasks")
         print("PASS system and private messages, nearby reply 159")
