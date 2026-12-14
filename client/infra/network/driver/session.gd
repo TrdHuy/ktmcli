@@ -1,4 +1,5 @@
 extends Node
+const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
 var socket := StreamPeerTCP.new()
@@ -122,20 +123,22 @@ func login(account: String, password: String) -> bool:
 	if not await configure():
 		return false
 	var form := "UserName=%s&Password=%s&LoginType=%s" % [account.uri_encode(),password.uri_encode(),(account+settings.login_marker+password).md5_text()]
-	var login := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
-	if login.get(1,0) != 0 or not login.has(3):
+	var login_fields := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
+	var login := Account.decode("login",login_fields)
+	if login.is_empty() or login.code!=0 or not login_fields.has(3):
 		return false
 	var now := int(Time.get_unix_time_from_system())
-	var verify := Proto.verify(login[3].get_string_from_utf8(),now,(settings.verify_marker+str(now)).md5_text())
-	var verified := await post("VerifyAccount.aspx","application/octet-stream",verify)
-	if not verified.has_all([1,2,3,5]):
+	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())
+	var fields := await post("VerifyAccount.aspx","application/octet-stream",verify)
+	var verified := Account.decode("reply",fields)
+	if verified.is_empty() or not fields.has_all([1,2,3,5]):
 		return false
-	uid = verified[1].get_string_from_utf8()
-	var user: String = verified[2].get_string_from_utf8()
-	var cm: String = verified[4].get_string_from_utf8() if verified.has(4) else "1"
+	uid = verified.uid
+	var user: String = verified.account
+	var cm: String = verified.mode
 	if uid.begins_with("-") or not await connect_qa():
 		return false
-	var token := (await request(20,"20140624:%s:%s:%d:%s:%s" % [uid,user,verified[3],cm,verified[5].get_string_from_utf8()])).get_string_from_utf8().split(":")
+	var token := (await request(20,"20140624:%s:%s:%d:%s:%s" % [uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
 	if token.size()<4 or token[0]!=uid:
 		return false
 	socket.disconnect_from_host()
@@ -155,8 +158,6 @@ func enter() -> bool:
 	if role_id<=0:
 		return false
 	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
-	if data.size()>2 and data[0]==0x78 and (data[0]*256+data[1])%31==0:
-		data = data.decompress_dynamic(4194304,FileAccess.COMPRESSION_DEFLATE)
 	var role := Proto.new().fields(data)
 	if role.get(1,0)!=role_id or not role.has_all([2,12,13,14]):
 		return false

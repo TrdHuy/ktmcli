@@ -1,4 +1,4 @@
-"""Compile the two unmodified upstream structs outside the repository and compare results."""
+"""Compile unmodified upstream models outside the repository and compare results."""
 
 import os
 import shutil
@@ -9,25 +9,31 @@ from pathlib import Path
 from inputs import CLIENT, read
 
 
-def main():
+def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        refs = "".join(
+            f'<Reference Include="{lib}" HintPath="{lib}.dll"/>' for lib in libraries
+        )
+        for lib in libraries:
+            (folder / f"{lib}.dll").write_bytes(
+                read("Client", f"Assets/Plugins/ImportantDLLs/{lib}.dll")
+            )
         (folder / "Reference.csproj").write_text(
             '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
-            "<TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>"
+            "<TargetFramework>net8.0</TargetFramework></PropertyGroup>"
+            f"<ItemGroup>{refs}</ItemGroup></Project>"
         )
         (folder / "NuGet.Config").write_text(
             "<configuration><packageSources><clear/></packageSources></configuration>"
         )
-        for name in ("Point.cs", "PointF.cs"):
-            (folder / name).write_bytes(
-                read("Client", "Assets/Scripts/FSPlay/Drawing/" + name)
-            )
-        shutil.copy("scripts/reference/Points.cs", folder)
+        for source in sources:
+            (folder / Path(source).name).write_bytes(read("Client", "Assets/Scripts/" + source))
+        shutil.copy(f"scripts/reference/{kind.title()}.cs", folder)
         subprocess.run(
             ["dotnet", "build", "--nologo", "-c", "Release"], cwd=folder, check=True
         )
-        path = folder / "points.jsonl"
+        path = folder / f"{kind}.jsonl"
         with path.open("wb") as output:
             subprocess.run(
                 ["dotnet", "bin/Release/net8.0/Reference.dll"],
@@ -46,7 +52,7 @@ def main():
                 "--script",
                 "check.gd",
                 "--",
-                "--points",
+                "--" + kind,
                 str(path),
             ],
             capture_output=True,
@@ -55,13 +61,20 @@ def main():
         )
         print(result.stdout + result.stderr, end="")
         if (
-            count != 361
+            count != total
             or result.returncode
             or result.stderr
-            or f"PASS coordinates {count}" not in result.stdout.splitlines()
+            or f"PASS {label} {count}" not in result.stdout.splitlines()
         ):
-            raise SystemExit("Coordinate comparison failed")
+            raise SystemExit(f"{kind} comparison failed")
 
 
 if __name__ == "__main__":
-    main()
+    compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
+    sdk = "FSPlay/KiemVu/Network/Data/SDKProtobuf/"
+    compare(
+        "accounts", "account contracts", 96,
+        ["Server/Data/VerifySIDData.cs", sdk + "LoginRep.cs",
+         sdk + "RegisterRep.cs", sdk + "ChangePasswordModel.cs"],
+        ["ClientTools", "zlib.net"],
+    )

@@ -43,9 +43,15 @@ Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyế
 
 ## M1 · Drawing
 
-Cài .NET SDK 8 và đặt `G`, `INPUT_ROOT` theo README. Dùng `python3 scripts/compare_points.py` sau khi import project. Lệnh biên dịch trực tiếp hai kiểu dữ liệu từ commit Unity trong thư mục tạm, không bật nhánh `NET_2_0`. Godot nhận 361 cặp tọa độ và giá trị chuẩn từ C# qua file JSONL. Test không yêu cầu chạy Unity Editor.
+Cài .NET SDK 8 và đặt `G`, `INPUT_ROOT` theo README. Dùng `python3 scripts/compare_reference.py` sau khi import project. Lệnh biên dịch trực tiếp hai kiểu dữ liệu từ commit Unity trong thư mục tạm, không bật nhánh `NET_2_0`. Godot nhận 361 cặp tọa độ và giá trị chuẩn từ C# qua file JSONL. Test không yêu cầu chạy Unity Editor.
 
 - `Vector2i` và `Vector2` giữ tọa độ theo giá trị, so sánh, cộng độ dời và kiểm tra điểm gốc. Dùng `point_hash` khi cần giá trị XOR tương thích.
 - `nearest` làm tròn về số chẵn khi đúng nửa đơn vị. `truncate` cắt phần thập phân về 0. `ceiling` làm tròn lên.
 - C# báo OverflowException với chuyển đổi checked vượt miền Int32. GDScript trả null để nơi gọi nhận ra giá trị ngoài miền. Luồng đi bộ chỉ chuyển đổi sau khi đã kiểm tra biên bản đồ.
 - Việc chuyển tọa độ đi bộ theo thứ tự từ vị trí thế giới sang ô lưới. Các quy tắc vật cản động và di chuyển liên bản đồ còn thuộc M3 và M10.
+
+## M2 và M7 · Dữ liệu tài khoản
+
+Cùng lệnh trên biên dịch bốn file C# với ClientTools và zlib.net từ đúng commit Unity trong thư mục tạm. Chỉ dùng dữ liệu giả. Godot so từng byte của 36 yêu cầu xác minh và từng trường của 60 phản hồi. Mẫu gồm tiếng Việt, chuỗi rỗng, phản hồi nén, mốc thời gian 0, số âm và hai biên Int64.
+
+Luồng đăng nhập dùng các trường đã giải mã từ LoginSDK và VerifyAccount. Hai kiểu phản hồi đăng ký và đổi mật khẩu mới được kiểm tra ở mức dữ liệu. Màn hình, thao tác và kết nối dịch vụ cho hai luồng này vẫn còn trong phạm vi cần làm.
