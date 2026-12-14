@@ -78,7 +78,7 @@ func loading_status() -> Dictionary:
 
 func perform(op:String,data:Dictionary):
 	await connection.perform(op,data)
-	if op not in ["select","create"]:
+	if op not in ["select","create","reconnect"]:
 		return
 	await load_pending()
 

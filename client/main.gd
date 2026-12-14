@@ -20,7 +20,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -55,6 +55,10 @@ func _unhandled_input(event):
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
+		"exit_game":
+			get_tree().quit()
+		"reconnect":
+			infra.perform(op,intent)
 		"retry":
 			infra.start_update(flow.config())
 		"outfit":

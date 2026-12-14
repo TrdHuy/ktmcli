@@ -11,7 +11,7 @@ func snapshot() -> Dictionary:
 		driver.transfer = false
 		phase = "loading_region"
 	elif phase=="playing" and not driver.active:
-		phase = "lost"
+		phase = "disconnected" if driver.resume_state.has("role") else "lost"
 		print("SESSION_LOST")
 	var progress:Dictionary = driver.progress_event
 	driver.progress_event = {}
@@ -31,34 +31,42 @@ func snapshot() -> Dictionary:
 
 func perform(op:String,data:Dictionary):
 	match op:
+		"reconnect":
+			if phase!="disconnected":
+				return
+			phase = "reconnecting"
+			if await driver.resume_role():
+				phase = "loading_region"
+			else:
+				phase = "guest" if driver.resume_state.is_empty() else "disconnected"
 		"cast":
 			if phase=="playing" and not driver.cast(data):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"answer":
 			if phase=="playing" and not driver.reply_dialog(data):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"talk":
 			if phase=="playing" and not driver.send_text(50004,str(data.npc)):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"collect":
 			if phase=="playing" and not driver.send_text(50041,str(data.collect)):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"travel":
 			if phase=="playing" and not driver.transfer_to(data):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"portal":
 			if phase=="playing" and not driver.portal(data):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"motion":
 			if phase=="playing" and not driver.move(data):
-				driver.drop()
-				phase = "lost"
+				driver.interrupted()
+				phase = "disconnected"
 		"back_login":
 			if phase=="servers":
 				driver.drop()

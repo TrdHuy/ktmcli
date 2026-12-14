@@ -101,7 +101,7 @@ func session(data:Dictionary):
 		trip.entering(Time.get_ticks_msec()/1000.0)
 	elif online:
 		trip.entered(Time.get_ticks_msec()/1000.0)
-	if data.phase in ["lost","guest","authenticating"]:
+	if data.phase in ["disconnected","reconnecting","lost","guest","authenticating"]:
 		trip.stop()
 		reached = 0
 		objective = {}
@@ -118,7 +118,7 @@ func session(data:Dictionary):
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
 	sprites.crowd.reset(data.phase=="playing",markers)
-	frozen = data.phase in ["lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
+	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if frozen:
 		pad.clear_motion()
 	if data.phase=="playing":

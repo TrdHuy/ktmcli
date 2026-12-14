@@ -100,6 +100,9 @@ class Game(StreamRequestHandler):
             105: b"9:0",
             106: b"9",
         }
+        returning = self.server.disconnect.is_set()
+        if returning:
+            replies[104] = record({1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
         visits = 0
         attacks = 0
         while header := self.rfile.read(4):
@@ -107,6 +110,20 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if returning:
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                if cmd==100:
+                    fields=body.decode().split(":")
+                    assert fields[0]=="7" and fields[2]=="fixture" and fields[3]=="1"
+                elif cmd==104:
+                    assert body.startswith(b"7:9:")
+                elif cmd==124:
+                    self.server.resumed.set()
+                    continue
+                elif cmd==23:
+                    continue
+                else:
+                    assert cmd in (105,106,688),cmd
             if cmd == 101:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"7:7"
             if cmd == 23:
@@ -163,7 +180,8 @@ class Game(StreamRequestHandler):
                 if cmd == 107 and visits==6:
                     assert 2980<=data[4]<=3020 and 2270<=data[5]<=2310,data
                     self.server.map_walk.set()
-                    continue
+                    assert self.server.disconnect.wait(10)
+                    return
                 if cmd == 107 and self.server.relocate.is_set():
                     assert (data[4],data[5]) == (4750,3270)
                     assert data[6].endswith("|4750_3270")
@@ -364,6 +382,8 @@ def run():
                 server.commands = commands = []
                 server.stopped = stopped = threading.Event()
                 server.map_walk = map_walk = threading.Event()
+                server.disconnect = disconnect = threading.Event()
+                server.resumed = resumed = threading.Event()
             stack.enter_context(server)
             server.daemon_threads = True
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -572,6 +592,16 @@ def run():
         capture("destination")
         adb("shell","input","tap","1820","42")
         print("PASS map 55 preview, tap and route 107")
+        disconnect.set()
+        wait("SESSION_LOST")
+        time.sleep(0.35)
+        capture("disconnected")
+        adb("shell","input","tap","830","595")
+        assert resumed.wait(12)
+        wait("ENTER_OK map=55 spawn=(3000.0, 2280.0)",after="SESSION_LOST")
+        time.sleep(0.5)
+        capture("resumed")
+        print("PASS resume on selected server using 100, 104, 105, 106 without a second roster")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         assert not failed.is_set(), "game thread failed"
         print("PASS Android synthetic role enters map 1")

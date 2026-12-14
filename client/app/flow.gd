@@ -11,6 +11,9 @@ func config() -> Dictionary:
 func decide(intent:Dictionary) -> String:
 	issue = ""
 	match intent.get("op",""):
+		"reconnect","exit_game":
+			if phase=="disconnected":
+				return intent.op
 		"login":
 			if phase in ["guest","lost"]:
 				phase = "authenticating"

@@ -617,6 +617,7 @@ func compare_updates(path:String):
 	check_status()
 	check_meter()
 	check_local_map()
+	check_interruption()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1950,3 +1951,35 @@ func check_local_map():
 	assert(not panel.visible and panel.events.is_empty())
 	panel.free()
 	print("PASS local preview input, projection, grid and dismissal")
+
+func check_interruption():
+	var screen = preload("res://ui/disconnected.gd").new()
+	root.add_child(screen)
+	screen.display("disconnected")
+	assert(screen.timer.text.ends_with("1:00"))
+	screen._process(1.0)
+	assert(screen.timer.text.ends_with("0:59"))
+	screen._process(59.5)
+	assert(screen.timer.text.ends_with("0:00") and screen.events.is_empty())
+	screen._process(0.51)
+	assert(screen.events==[{"op":"exit_game"}])
+	screen.display("disconnected")
+	screen.choose("reconnect")
+	screen._process(62)
+	assert(screen.events==[{"op":"reconnect"}])
+	screen.display("reconnecting")
+	assert(not screen.again.visible and screen.events.is_empty())
+	screen.display("playing")
+	assert(not screen.visible)
+	screen.free()
+	var net = preload("res://infra/network/driver/session.gd").new()
+	net.resume_state = {"user":"sample","ticket":"fixture"}
+	net.server_id = 7
+	net.role_id = 9
+	net.pulse.sign_in("11")
+	net.interrupted()
+	assert(net.resume_state.server==7 and net.resume_state.role==9 and net.resume_state.token==11)
+	net.drop()
+	assert(net.resume_state.is_empty())
+	net.free()
+	print("PASS socket loss, restart, countdown, reconnect and quit")
