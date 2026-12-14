@@ -81,6 +81,7 @@ class Game(StreamRequestHandler):
                     19: 90,
                     20: 20,
                     21: 80,
+                    50: 10,
                 }
             ),
             105: b"9:0",
@@ -91,6 +92,13 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd in (107, 413):
+                data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                self.server.commands.append((cmd, data))
+                print("MOVE", cmd, data, flush=True)
+                if cmd == 413:
+                    self.server.stopped.set()
+                continue
             if cmd == 688:
                 assert bytes(v ^ 0x8C for v in packet[7:]).startswith(b"9:")
                 continue
@@ -106,6 +114,30 @@ class Game(StreamRequestHandler):
             self.wfile.write(struct.pack("<IH", len(payload) + 2, cmd) + payload)
 
 
+def decode(data):
+    result = {}
+    stream = iter(data)
+
+    def varint(byte):
+        value = byte & 127
+        shift = 7
+        while byte >= 128:
+            byte = next(stream)
+            value |= (byte & 127) << shift
+            shift += 7
+        return value
+
+    for byte in stream:
+        key = varint(byte)
+        value = varint(next(stream))
+        if key % 8 == 2:
+            value = bytes(next(stream) for _ in range(value)).decode()
+        else:
+            assert key % 8 == 0
+        result[key >> 3] = value
+    return result
+
+
 def run():
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
@@ -117,6 +149,8 @@ def run():
             if key == "game_port":
                 entered = threading.Event()
                 server.entered = entered
+                server.commands = commands = []
+                server.stopped = stopped = threading.Event()
             stack.enter_context(server)
             server.daemon_threads = True
             threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -176,6 +210,18 @@ def run():
         time.sleep(1)
         assert entered.wait(3)
         capture("ready")
+        adb("shell", "input", "swipe", "245", "859", "361", "859", "650")
+        assert stopped.wait(3), commands
+        assert [cmd for cmd, _ in commands] == [107, 413]
+        move, stop = [body for cmd, body in commands]
+        assert move[1] == stop[1] == 9
+        assert (move[2], move[3]) == (5700, 3260)
+        assert move[6].split("|")[0] == "5700_3260"
+        assert move[6].split("|")[-1] == f"{move[4]}_{move[5]}"
+        assert move[2] < stop[2] <= move[4] and stop[4] > 0
+        assert stop[6] == 6
+        capture("stopped")
+        print("PASS Android move and stop")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         print("PASS Android synthetic role enters map 1")
 

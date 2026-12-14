@@ -17,6 +17,11 @@ var elapsed := 0.0
 var clips := {}
 var title := "Thiếu hiệp"
 var pad_margin := 0.0
+const Motion = preload("res://game/motion.gd")
+var motion = Motion.new()
+var online := false
+var speed := 0
+var alive := false
 var frozen := false
 var state := {}
 
@@ -46,6 +51,9 @@ func equip(data:Dictionary):
 	step(0.0)
 
 func session(data:Dictionary):
+	online = data.phase=="playing"
+	motion = Motion.new()
+	motion.facing = data.get("direction",0)
 	sprites.crowd.reset(data.phase=="playing",markers)
 	frozen = data.phase in ["lost","entering","authenticating","roster","creation","loading_villages","loading_region"]
 	if frozen:
@@ -78,6 +86,12 @@ func step(dt:float):
 		striking = false
 	if striking:
 		next += "Cut" if armed else "Attack"
+	elif online:
+		var old := hero
+		hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
+			speed,Time.get_ticks_msec(),dt)
+		pad.octant = posmod(-motion.facing,8)
+		next += "Run" if hero!=old else "NormalStand"
 	elif pad.intent.length()>0:
 		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
 		var n := maxi(1,ceili(move.length()/5))
@@ -145,3 +159,8 @@ func actor_request(population:Dictionary) -> Dictionary:
 
 func actor_ready(request:Dictionary,clip:Dictionary):
 	sprites.crowd.complete(request,clip)
+
+func take_movement() -> Dictionary:
+	var packet:Dictionary = motion.packet
+	motion.packet = {}
+	return packet

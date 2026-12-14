@@ -9,12 +9,16 @@ func snapshot() -> Dictionary:
 	if phase=="playing" and not driver.active:
 		phase = "lost"
 		print("SESSION_LOST")
-	return {"population":driver.drain_population() if phase=="playing" else {},
+	return {"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
 	match op:
+		"motion":
+			if phase=="playing" and not driver.move(data):
+				driver.drop()
+				phase = "lost"
 		"login":
 			phase = "authenticating"
 			if await driver.login(data.user,data.password):

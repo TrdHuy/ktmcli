@@ -69,7 +69,12 @@ func _process(delta):
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)
+	game.speed = session.speed
+	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
+	var movement:Dictionary = game.take_movement()
+	if not movement.is_empty():
+		infra.perform("motion",movement)
 	var request:Dictionary = game.actor_request(session.population)
 	if not request.is_empty():
 		load_actor(request)

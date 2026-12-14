@@ -134,3 +134,16 @@ func configure(data:Dictionary,definition:Dictionary):
 	zones = data.zones
 	positions.clear()
 	tiles.clear()
+
+func joystick_route(origin:Vector2,target:Vector2) -> Dictionary:
+	var a := Vector2i(origin/20.0)
+	var b := Vector2i(target/20.0)
+	var grid := Rect2i(0,0,side,side)
+	if not grid.has_point(a) or zones.size()!=side*side or mask.size()!=zones.size():
+		return {"path":null}
+	if not grid.has_point(b) or (zones[a.x*side+a.y]>>1)!=(zones[b.x*side+b.y]>>1):
+		var limit = last_free(a,b.clamp(Vector2i.ZERO,Vector2i.ONE*(side-1)))
+		if limit==null:
+			return {"path":null}
+		target = Vector2(limit*20)
+	return journey(origin,target,origin)

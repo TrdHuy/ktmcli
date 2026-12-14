@@ -10,6 +10,7 @@ var socket := StreamPeerTCP.new()
 var parser := Wire.new()
 var stage := "SDK"
 var map_id := 0
+var clock_delta := 0
 var role_id := 0
 var roster := []
 const Creation = preload("res://infra/network/driver/creation.gd")
@@ -87,6 +88,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==23:
+				var heart = Proto.decode("scclient_heart",frame[1],[1,3])
+				if heart!=null and heart[1]==role_id:
+					clock_delta = heart[3]-local_ms()
 			population.receive(frame[0],frame[1],map_id)
 			for message in Updates.apply(frame[0],frame[1],character,peers):
 				notices.append(message)
@@ -129,6 +134,7 @@ func drop():
 	identity = ""
 	villages.clear()
 	roster.clear()
+	clock_delta = 0
 	role_id = 0
 	notices.clear()
 	population.clear()
@@ -271,3 +277,17 @@ func create_role(data:Dictionary) -> bool:
 	if not failure.is_empty() or not receive_roster(result):
 		return false
 	return choose(roster.size()-1)
+
+func local_ms() -> int:
+	return 62135596800000+int(Time.get_unix_time_from_system()*1000)+int(Time.get_time_zone_from_system().bias)*60000
+
+func move(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var stop := data.has("stop")
+	var body:PackedByteArray
+	if stop:
+		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+clock_delta,6:data.direction})
+	else:
+		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
+	return socket.put_data(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK

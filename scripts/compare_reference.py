@@ -47,6 +47,17 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
+        if kind == "motion":
+            enum_types(folder, ("Direction16",))
+            original = read("Client", "Assets/Scripts/FSPlay/KiemVu/KTMath.cs").decode("utf-8-sig")
+            methods = []
+            for name in ("Direction16 GetDirection16ByAngle360", "Vector2 Dir16ToDirVector"):
+                start = original.index("public static " + name + "(")
+                methods.append(original[start:original.index("\n        }", start)+10])
+            (folder / "Directions.cs").write_text(
+                "using Direction16 = FSPlay.KiemVu.Entities.Enum.Direction16; partial class Probe {\n"
+                + "\n".join(methods) + "\n}"
+            )
         if kind == "stick":
             for component in ("Base/Joystick.cs", "Joysticks/FloatingJoystick.cs"):
                 (folder / Path(component).name).write_bytes(
@@ -141,6 +152,7 @@ if __name__ == "__main__":
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
+    compare("motion", "movement directions", 1444, [])
     compare("stick", "floating stick", 174, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
     sdk = "FSPlay/KiemVu/Network/Data/SDKProtobuf/"
