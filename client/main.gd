@@ -26,6 +26,10 @@ func _unhandled_input(event):
 			game.pause()
 			ui.open_bag(game.bag())
 			return
+		var slot:int = ui.quick_at(event.position)
+		if slot>=0:
+			game.queue_cast(slot)
+			return
 		var id:int = ui.quest_at(event.position)
 		if id>0:
 			var result:Dictionary = game.follow(id)
@@ -105,6 +109,14 @@ func _process(delta):
 			infra.perform("portal",gate)
 	for message in game.quest_updates(session.tasks):
 		ui.notice(message)
+	if session.phase=="playing":
+		var cast_event:Dictionary = game.cast_step(session)
+		if cast_event.has("warning"):
+			ui.notice(cast_event.warning)
+		elif cast_event.has("path"):
+			infra.perform("motion",cast_event)
+		elif cast_event.has("skill"):
+			infra.perform("cast",cast_event)
 	game.stamina(session.vitals)
 	game.apply_motion(session.steering)
 	game.speed = session.speed

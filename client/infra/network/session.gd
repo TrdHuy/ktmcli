@@ -15,7 +15,8 @@ func snapshot() -> Dictionary:
 		print("SESSION_LOST")
 	var error:String = driver.portal_error
 	driver.portal_error = ""
-	return {"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
+	return {"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
+		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
 		"effect_events":driver.take_status() if phase=="playing" else [],"effects":driver.character.get(36),
 		"now":driver.local_ms()+driver.pulse.delta if phase=="playing" else 0,"bag_events":driver.take_bag() if phase=="playing" else [],"goods":driver.character.get(27),"capacity":driver.character.get(25,0),
@@ -25,6 +26,10 @@ func snapshot() -> Dictionary:
 
 func perform(op:String,data:Dictionary):
 	match op:
+		"cast":
+			if phase=="playing" and not driver.cast(data):
+				driver.drop()
+				phase = "lost"
 		"answer":
 			if phase=="playing" and not driver.reply_dialog(data):
 				driver.drop()
