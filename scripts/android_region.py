@@ -119,6 +119,12 @@ class Game(StreamRequestHandler):
                 buff=record({1:9,2:100020,4:1000000,5:500000,6:1,7:1})
                 self.wfile.write(struct.pack("<IH",len(buff)+2,45015)+buff)
                 continue
+            if cmd==150:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:31:106"
+                assert not self.server.taken.is_set()
+                self.wfile.write(struct.pack("<IH",6,148)+b"31:9")
+                self.server.taken.set()
+                continue
             if cmd==50014:
                 values=bytes(v ^ 0x8C for v in packet[7:]).decode().split("|")
                 assert values[:3]==["100","100","300"] and values[3]=="1" and values[14]=="1",values
@@ -132,6 +138,9 @@ class Game(StreamRequestHandler):
                 assert self.server.hide_area.wait(20)
                 for code, payload in [(50051,b"34:55"),(50074,b"65:55")]:
                     self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
+                assert self.server.show_drop.wait(10)
+                payload=record({1:9,2:31,3:3045,4:2280,5:106,8:"#00ff00",9:1})
+                self.wfile.write(struct.pack("<IH",len(payload)+2,147)+payload)
                 continue
             if cmd==50015:
                 payload=bytes(v ^ 0x8C for v in packet[7:])
@@ -545,6 +554,8 @@ def run():
                 server.saved = threading.Event()
                 server.display_saved = threading.Event()
                 server.show_area = threading.Event()
+                server.show_drop = threading.Event()
+                server.taken = threading.Event()
                 server.hide_area = threading.Event()
                 server.consumed = threading.Event()
                 server.probes = 0
@@ -995,6 +1006,14 @@ def run():
         game.hide_area.set()
         time.sleep(0.6)
         capture("after-camp")
+        game.show_drop.set()
+        time.sleep(0.6)
+        capture("dropped")
+        adb("shell","input","tap","1028","606")
+        assert game.taken.wait(5)
+        time.sleep(0.4)
+        capture("taken")
+        print("PASS 147 ground item, touch, 150 pickup and authoritative removal 148")
         print("PASS settings cancel, save, reopen and 50014")
         assert game.saved.is_set() and game.consumed.is_set()
         assert game.probes>=2 and {1,55}.issubset(game.locations)

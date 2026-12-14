@@ -34,6 +34,8 @@ func _unhandled_input(event):
 		if slot>=0:
 			game.queue_cast(slot)
 			return
+		if game.online and game.touch_drop(event.position):
+			return
 		var id:int = ui.quest_at(event.position)
 		if id>0:
 			var result:Dictionary = game.follow(id)
@@ -216,6 +218,8 @@ func _process(delta):
 		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
 		if auto.has("path"):
 			infra.perform("motion",auto)
+		elif auto.has("take"):
+			infra.perform("take",auto)
 		elif auto.has("collect"):
 			infra.perform("collect",auto)
 		elif auto.has("goal"):
