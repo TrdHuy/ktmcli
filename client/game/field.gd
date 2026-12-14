@@ -1,6 +1,8 @@
 extends Node2D
 var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
+var inventory = preload("res://game/inventory.gd").new()
+var capacity := 0
 var items := {}
 var upgrades := {}
 var icons := {}
@@ -43,6 +45,7 @@ func _ready():
 func open(data:Dictionary):
 	items = data.items
 	upgrades = data.upgrades
+	inventory.set_recipes(upgrades.recipes)
 	icons = data.icons
 	journal = data.journal
 	tables = data.tables
@@ -71,6 +74,8 @@ func equip(data:Dictionary):
 func session(data:Dictionary):
 	online = data.phase=="playing"
 	if data.phase in ["lost","guest","authenticating"]:
+		inventory.load_role(null)
+		capacity = 0
 		tasks.start({},[],[])
 		tracked = []
 	seeking = 0
@@ -83,8 +88,25 @@ func session(data:Dictionary):
 	if frozen:
 		pad.clear_motion()
 	if data.phase=="playing":
+		inventory.load_role(data.get("goods"))
+		capacity = data.get("capacity",0)
+		armed = not inventory.first(3).is_empty()
 		hero = data.spawn
 		title = data.name
+
+func bag() -> Dictionary:
+	var slots := {}
+	var used := 0
+	for row in inventory.entries:
+		if row[3]<0:
+			used += 1
+	for index in inventory.slots:
+		var row:Dictionary = inventory.slots[index]
+		var item:Dictionary = items.get(str(row[2]),{})
+		if not item.is_empty() and index>=0 and index<capacity:
+			var key:String = item.IconBundleDir+"/"+item.Icon
+			slots[index] = {"name":item.Name,"count":row[9],"icon":icons.get(key,[])}
+	return {"slots":slots,"capacity":capacity,"used":used}
 
 func pause():
 	pad.clear_motion()
@@ -98,7 +120,7 @@ func accept(event:InputEvent):
 				striking = true
 				age = 0
 		"density":
-			if not striking:
+			if not online and not striking:
 				armed = not armed
 				print("EQUIPMENT armed=",armed)
 

@@ -1,5 +1,5 @@
 extends RefCounted
-const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat"]
+const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat","Bottom_Icon_TuiDo"]
 const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
 var visible := {}

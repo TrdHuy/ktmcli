@@ -19,7 +19,13 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
+	if ui.bag.visible:
+		return
 	if event is InputEventScreenTouch and event.pressed:
+		if game.online and ui.bag_at(event.position):
+			game.pause()
+			ui.open_bag(game.bag())
+			return
 		var id:int = ui.quest_at(event.position)
 		if id>0:
 			var result:Dictionary = game.follow(id)

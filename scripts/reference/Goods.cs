@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Linq;
+using FSPlay.KiemVu;
+using static FSPlay.KiemVu.Entities.Enum;
 using System;
 using System.IO;
 using System.Xml.Linq;
@@ -29,9 +33,45 @@ output.WriteLine(JsonSerializer.Serialize(new {
     label = Loader.Items[100].ToString()
 }));
 
+var role = Global.Data.RoleData;
+role.GoodsDataList = new List<GoodsData>();
+for (int index = 0; index < 40; index++)
+    role.GoodsDataList.Add(new GoodsData { Id=index+1, GoodsID=100, Using=index%20-1, GCount=index+1 });
+var worn = KTGlobal.GetEquips(role);
+var tiny = new RoleDataMini { WeaponID=100, WeaponEnhanceLevel=4, WeaponSeries=2 };
+var weapon = KTGlobal.GetWeaponData(tiny);
+output.WriteLine(JsonSerializer.Serialize(new {
+    count = KTGlobal.GetItemCountInBag(100),
+    first = Enumerable.Range(0,19).Select(i=>KTGlobal.GetEquipData(role,(KE_EQUIP_POSITION)i)?.Id ?? -1),
+    worn = worn.ToDictionary(e=>(int)e.Key,e=>e.Value.Id),
+    weapon = new [] {weapon.GoodsID,weapon.Forge_level,weapon.Series,weapon.GCount}
+}));
+foreach (var item in Loader.Items.Values)
+    output.WriteLine(JsonSerializer.Serialize(new {
+        id = item.ItemID, usable = KTGlobal.IsItemCanUse(item.ItemID),
+        coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
+        refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
+        limit = KTGlobal.CalculateEquipMaxEnhanceLevel(item)
+    }));
+
 namespace UnityEngine { public class AssetBundle {} }
 namespace FSPlay.KiemVu.Loader {
     static class ResourceLoader {
         public static XElement LoadXMLFromBundle(AssetBundle bundle,string path) => XElement.Load(path);
+    }
+}
+
+class GoodsData {
+    public int Id, GoodsID, Forge_level, Series, GCount, Using;
+}
+class RoleData {
+    public List<GoodsData> GoodsDataList;
+}
+class RoleDataMini {
+    public int WeaponID, WeaponEnhanceLevel, WeaponSeries;
+}
+static class Global {
+    public static class Data {
+        public static RoleData RoleData = new();
     }
 }

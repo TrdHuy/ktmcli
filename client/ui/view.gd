@@ -6,12 +6,14 @@ var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
+var bag = preload("res://ui/bag.gd").new()
 var events := []
 var ready_to_play := false
 
 func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
+	add_child(bag)
 	add_child(dialogue)
 	cover.color = Color("13161c")
 	add_child(cover)
@@ -30,6 +32,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func layout(view:Vector2):
+	bag.layout(view)
 	dialogue.layout(view)
 	cover.size = view
 	message.size = view
@@ -54,6 +57,7 @@ func show_update_status(data:Dictionary):
 
 func show_session(data:Dictionary):
 	if data.phase!="playing":
+		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
 	form.visible = data.enabled
@@ -77,6 +81,12 @@ func open(textures:Dictionary):
 func draw_state(data:Dictionary):
 	hud.update_state(data)
 
+func bag_at(point:Vector2) -> bool:
+	return not cover.visible and not dialogue.visible and point.distance_to(hud.bag_center)<=48
+
+func open_bag(data:Dictionary):
+	bag.display(data,hud.textures)
+
 func quest_at(point:Vector2) -> int:
 	if not cover.visible:
 		for hit in hud.task_hits:
@@ -85,4 +95,6 @@ func quest_at(point:Vector2) -> int:
 	return 0
 
 func show_dialog(data:Dictionary):
+	if not data.get("close",false):
+		bag.hide()
 	dialogue.display(data)

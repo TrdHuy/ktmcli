@@ -3,6 +3,8 @@ var textures := {}
 var task_hits := []
 var state := {}
 var meters = preload("res://ui/hud/meters.gd").new()
+var bag_center := Vector2(-100,-100)
+
 func update_state(data:Dictionary):
 	state = data
 	meters.refresh(data.get("vitals",{}))
@@ -64,8 +66,13 @@ func _draw():
 	sprite("Joytick_Click",stick.center+stick.offset,stick.handle)
 	var gear := Vector2(view.x-118-pad_margin,75)
 	disc(gear,48)
-	sprite("Bottom_Icon_NhanVat",gear,76)
-	label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
+	if meters.connected:
+		bag_center = gear
+		sprite("Bottom_Icon_TuiDo",gear,76)
+	else:
+		bag_center = Vector2(-100,-100)
+		sprite("Bottom_Icon_NhanVat",gear,76)
+		label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
 	var attack := view-Vector2(160+pad_margin,147)
 	disc(attack,68)
 	sprite("Bottom_Icon_KyNang",attack,106)
