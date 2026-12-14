@@ -1,0 +1,28 @@
+extends RefCounted
+
+static func villages(reply:String) -> Array:
+	var ids := []
+	for field in reply.split(":"):
+		if not field.is_valid_int():
+			return []
+		ids.append(field.to_int())
+	return ids
+
+static func request(identity:String,sex:int,nickname:String,server:int,village:int) -> String:
+	return "%s:%d:0:%s$:%d:%d"%[identity,sex,nickname.strip_edges(),server,village]
+
+static func error(reply:String) -> String:
+	var code := reply.get_slice(":",0)
+	if not code.is_valid_int():
+		return "Lỗi chưa xác định!"
+	match code.to_int():
+		-2: return "Máy chủ hiện tại đã đầy, không thể thao tác được. Hãy chọn một máy chủ khác."
+		-3: return "Tên nhân vật có chứa ký tự đặc biệt, hãy chọn một tên khác."
+		-4: return "Tên nhân vật đã tồn tại, hãy chọn một tên khác và thử lại."
+		-5: return "Lỗi chưa xác định!"
+		-7:
+			var ticks := int(reply.get_slice(":",1))
+			if ticks>0:
+				return "Thao tác quá nhanh, vui lòng đợi %ds và tiến hành thử lại."%floori(ticks/1000.0)
+			return "Thao tác quá nhanh, hãy thử lại sau giây lát."
+	return "" if code.to_int()>0 else "Tên nhân vật đã tồn tại, vui lòng chọn một tên khác."

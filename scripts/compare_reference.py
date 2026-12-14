@@ -137,6 +137,7 @@ def compare(kind, label, total, sources, libraries=()):
 
 
 if __name__ == "__main__":
+    compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])

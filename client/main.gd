@@ -36,7 +36,10 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
-		"login","select","leave":
+		"invalid":
+			ui.notice(flow.issue)
+		"login","select","leave","new_role","create":
+			ui.notice("")
 			infra.perform(op,intent)
 
 func _process(delta):
@@ -59,6 +62,8 @@ func _process(delta):
 	if previous!=session.phase:
 		previous = session.phase
 		flow.observe(session)
+		if session.phase=="creation":
+			session.options = game.village_options(session.villages)
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)

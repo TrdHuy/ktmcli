@@ -197,3 +197,6 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs	081456b4fc3421f1eaf5533
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs	ef84e7e31e487a34080a73bf3e29a41871ee8cce	PARTIAL	client/infra/network/driver/roster.gd	20	scripts/reference/Roster.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/Services/PreGameTCPCmdHandler.cs	10ca0c4766d46c6b517512388f802ef3a983fbe1	PARTIAL	client/infra/network/driver/roster.gd	20	scripts/reference/Roster.cs
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs	dfa278c221de4e35ecceafad108a1a68ad573432	PARTIAL	client/ui/account/login/form.gd	20	scripts/reference/Roster.cs
+Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs	66394277d7d71a55d092ea52d7e19d379e722128	PORTED	client/app/validation.gd	21	scripts/reference/Validation.cs
+Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs	85b28af9bb1fa0614675dafa43a5625b7164269b	PARTIAL	client/infra/network/driver/creation.gd	21	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/CreateRole/UICreateRole.cs	93df61e4e93722f67e15f6f3aeb996cd40aff1c1	PARTIAL	client/ui/account/login/form.gd	21	client/check.gd

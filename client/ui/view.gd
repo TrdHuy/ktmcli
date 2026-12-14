@@ -41,7 +41,12 @@ func show_update_status(data:Dictionary):
 func show_session(data:Dictionary):
 	form.visible = data.enabled
 	if form.visible:
-		form.display(data.phase,data.get("choices",[]))
+		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
+		if not data.get("failure","").is_empty():
+			notice(data.failure)
+
+func notice(message:String):
+	hint.text = message
 
 func outfit_status(text:String,loading:bool):
 	button.disabled = loading
