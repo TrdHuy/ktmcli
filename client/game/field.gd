@@ -2,6 +2,7 @@ extends Node2D
 var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
 var items := {}
+var upgrades := {}
 var icons := {}
 var journal := {}
 var tables:Dictionary
@@ -41,6 +42,7 @@ func _ready():
 
 func open(data:Dictionary):
 	items = data.items
+	upgrades = data.upgrades
 	icons = data.icons
 	journal = data.journal
 	tables = data.tables

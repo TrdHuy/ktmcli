@@ -48,7 +48,9 @@ def compare(kind, label, total, sources, libraries=()):
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
         if kind == "goods":
-            from goods import SOURCE, files
+            from goods import SOURCE, EXTRA, files
+            for index, name in enumerate(EXTRA):
+                (folder / f"extra{index}.xml").write_bytes(read("Client",f"Assets/config/items/{name}.xml"))
             for index, source in enumerate(files()):
                 (folder / f"table{index}.xml").write_bytes(read("Client",source))
             (folder / "files.txt").write_text("\n".join(f"table{i}.xml" for i in range(len(files()))))
@@ -58,7 +60,7 @@ def compare(kind, label, total, sources, libraries=()):
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             first = util.index("public static bool IsItemEquip(")
             rule = util[first:util.index("\n        }",first)+10]
-            enum_types(folder, ("KE_ITEM_GENRE",))
+            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Xml.Linq; using System.Collections.Generic; "
                 "using FSPlay.KiemVu.Entities.Config; using static FSPlay.KiemVu.Entities.Enum;"
@@ -177,10 +179,15 @@ def compare(kind, label, total, sources, libraries=()):
             import json
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 items = json.loads(world.read("items.json"))
+                upgrades = json.loads(world.read("upgrades.json"))
+            reference = json.loads((folder / "upgrades.json").read_text())
+            for key, values in reference.items():
+                assert upgrades[key] == values, key
             with path.open() as lines:
                 for line in lines:
                     row = json.loads(line)
                     item = items.pop(str(row["ItemID"]))
+                    assert set(item) == {k for k,v in row.items() if v is not None}, (row["ItemID"],set(row)^set(item))
                     for key,value in item.items():
                         assert row[key] == value, (row["ItemID"], key)
             assert not items and count==total
@@ -293,7 +300,7 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/ItemDef.cs"])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML")])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

@@ -11,6 +11,17 @@ foreach(string file in File.ReadAllLines("files.txt"))
 foreach(var item in Probe.Items.Values)
     Console.WriteLine(JsonSerializer.Serialize(item));
 
+var levels = new Dictionary<short,SingNetExp>();
+var recipes = new List<EquipRefineXML>();
+foreach (var node in XElement.Load("extra0.xml").Elements("SingNetExp")) {
+    var entry = SingNetExp.Parse(node);
+    levels[entry.Level] = entry;
+}
+foreach (var node in XElement.Load("extra1.xml").Elements("Refine"))
+    recipes.Add(EquipRefineXML.Parse(node));
+var values = ItemValueCaculation.Parse(XElement.Load("extra2.xml"));
+File.WriteAllText("upgrades.json",JsonSerializer.Serialize(new { levels, recipes, values }));
+
 class AssetBundle {}
 namespace FSPlay.KiemVu.Loader {
     static class ResourceLoader {
