@@ -186,3 +186,5 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Config/BulletActionSetXML.cs	baca56fe91877
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Character.cs	7963b33ca97cbe039ebd308baa15e05728405b8e	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Effect.cs	20d2bc1f7eaa298fcfd1a9474657a36770c6a06f	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Series.cs	d6f724410c2880b939e5577403115d999bf12267	PARTIAL	scripts/visuals.py	15	scripts/reference/Visuals.cs
+Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs	5d14a36fc607a6a55dc713afe680b82abb2b3f51	PARTIAL	client/game/input/pad.gd	17	scripts/reference/Stick.cs
+Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs	fae04b0f40b2b1cfd2bfff524f6bbf20a5dda3c8	PORTED	client/game/input/pad.gd	17	scripts/reference/Stick.cs
