@@ -172,6 +172,14 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH", len(npc) + 2, 408) + npc)
                     continue
                 continue
+            if cmd == 50041:
+                assert visits == 6 and bytes(v ^ 0x8C for v in packet[7:]) == b"780"
+                data = record({1:1})+struct.pack("<BfBf",21,8.0,29,2.0)+record({4:"Đang thu thập"})
+                self.wfile.write(struct.pack("<IH",len(data)+2,50042)+data)
+                assert self.server.cancel.wait(10)
+                for op, data in [(50042,record({1:2})),(50040,b"780:55"),(139,b"74:199:-1:0:0")]:
+                    self.wfile.write(struct.pack("<IH",len(data)+2,op)+data)
+                continue
             if cmd == 50038:
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert visits == 4 and data == {1:5,2:(1<<64)-1,3:1}, data
@@ -183,6 +191,8 @@ class Game(StreamRequestHandler):
                 if self.server.arrival.is_set():
                     assert bytes(v ^ 0x8C for v in packet[7:]) == b"623"
                     self.server.pickup.set()
+                    payload = record({1:9,3:55,4:2881,5:2288,7:-1})
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,123)+payload)
                     continue
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"622"
                 for op, data in [(409,b"622:5"),(139,b"72:101:-2:0:0")]:
@@ -229,6 +239,10 @@ class Game(StreamRequestHandler):
                     assert self.server.dispatch.wait(12)
                     payload = record({1:9,3:10,4:3510,5:4070,7:-1})
                     self.wfile.write(struct.pack("<IH",len(payload)+2,123)+payload)
+                    continue
+                if visits == 6:
+                    for op, data in [(125,record({1:74,2:199})),(50039,record({1:780,2:1552,3:"Herb",4:2881,5:2288}))]:
+                        self.wfile.write(struct.pack("<IH",len(data)+2,op)+data)
                     continue
                 if visits == 4:
                     continue
@@ -311,6 +325,7 @@ def run():
                 server.dispatch = dispatch = threading.Event()
                 server.travel = travel = threading.Event()
                 server.delayed = delayed = threading.Event()
+                server.cancel = cancel = threading.Event()
                 server.pickup = pickup = threading.Event()
                 server.arrival = arrival = threading.Event()
                 server.finished = finished = threading.Event()
@@ -486,6 +501,16 @@ def run():
         assert pickup.wait(5)
         print("PASS next quest 102 waits for delayed source NPC 3571, interaction 623")
         print("PASS tap tracker on map 10, transfer via 50038 to group map 5, talk to new instance")
+        wait("ENTER_OK map=55 spawn=(2881.0, 2288.0)")
+        time.sleep(0.8)
+        capture("herb")
+        adb("shell","input","tap","231","309")
+        wait("PROGRESS true")
+        time.sleep(0.4)
+        capture("gathering")
+        cancel.set()
+        wait("PROGRESS false",after="PROGRESS true")
+        print("PASS quest 199 on map 55, collect 780, progress and server cancellation")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         print("PASS Android synthetic role enters map 1")
 

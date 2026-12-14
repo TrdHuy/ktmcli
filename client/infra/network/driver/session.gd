@@ -13,6 +13,7 @@ var map_id := 0
 var task_events := []
 var steering := []
 var transfer := false
+var progress_event := {}
 var rejection := {}
 var portal_error := ""
 var pulse = preload("res://infra/network/driver/pulse.gd").new()
@@ -200,6 +201,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==131:
 				inventory_frame(131,frame[1])
 				continue
+			if frame[0]==50042:
+				var update = Proto.decode("g2_c_progress_bar",Proto.unwrap(frame[1]),[1])
+				if update!=null and int(update[1]) in [1,2]:
+					progress_event = update
+				continue
 			if frame[0] in [50005,50033]:
 				dialog_frame(frame[0],frame[1])
 				continue
@@ -261,6 +267,7 @@ func drain_notices() -> Array:
 	return batch
 
 func drop():
+	progress_event = {}
 	identity = ""
 	villages.clear()
 	roster.clear()

@@ -88,6 +88,7 @@ func equip(data:Dictionary):
 	step(0.0)
 
 func session(data:Dictionary):
+	gathering.clear()
 	casting.reset()
 	hits.clear()
 	online = data.phase=="playing"
@@ -449,6 +450,7 @@ var wait_until := -1
 var poll_at := 0
 var role_level := 0
 var reached := 0
+var gathering = preload("res://game/gathering.gd").new()
 var hunt = preload("res://game/hunt.gd").new()
 
 func follow(id:int) -> Dictionary:
@@ -503,6 +505,12 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			motion.cancel()
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0)
+	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:
+		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
+			not motion.path.is_empty() or casting.waiting or striking,terrain)
+		if collect.has("walk"):
+			return walk_to(collect.walk)
+		return collect
 	if action.has("stop"):
 		motion.cancel()
 		casting.chasing = -1
@@ -592,12 +600,14 @@ func arrival(now:int=Time.get_ticks_msec()) -> Dictionary:
 	seeking = 0
 	if objective.type!="npc":
 		if objective.type in ["monster","gather"]:
+			gathering.next_click = 0
+			gathering.approach = -1
 			reached = objective.quest
 		return {}
 	var nearest := -1
 	var best := INF
 	for unit in sprites.crowd.units:
-		if unit[6] or unit[1]!=wanted:
+		if unit[6] or unit.size()>7 or unit[1]!=wanted:
 			continue
 		var distance := hero.distance_to(Vector2(unit[3],unit[4]))
 		if distance<best:

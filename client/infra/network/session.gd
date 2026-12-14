@@ -13,11 +13,13 @@ func snapshot() -> Dictionary:
 	elif phase=="playing" and not driver.active:
 		phase = "lost"
 		print("SESSION_LOST")
+	var progress:Dictionary = driver.progress_event
+	driver.progress_event = {}
 	var rejection:Dictionary = driver.rejection
 	driver.rejection = {}
 	var error:String = driver.portal_error
 	driver.portal_error = ""
-	return {"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
+	return {"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
 		"effect_events":driver.take_status() if phase=="playing" else [],"effects":driver.character.get(36),
@@ -38,6 +40,10 @@ func perform(op:String,data:Dictionary):
 				phase = "lost"
 		"talk":
 			if phase=="playing" and not driver.send_text(50004,str(data.npc)):
+				driver.drop()
+				phase = "lost"
+		"collect":
+			if phase=="playing" and not driver.send_text(50041,str(data.collect)):
 				driver.drop()
 				phase = "lost"
 		"travel":

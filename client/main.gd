@@ -111,12 +111,15 @@ func _process(delta):
 			ui.notice(gate.warning)
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
+	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
 	for message in game.quest_updates(session.tasks):
 		ui.notice(message)
 	if session.phase=="playing":
 		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
 		if auto.has("path"):
 			infra.perform("motion",auto)
+		elif auto.has("collect"):
+			infra.perform("collect",auto)
 		elif auto.has("goal"):
 			infra.perform("travel",auto)
 		elif auto.has("warning"):
@@ -153,6 +156,7 @@ func _process(delta):
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
 	var state:Dictionary = game.render(infra.tiles(ids))
+	state.progress = progress
 	state.bar = game.quick_slots(session.learned,session.now) if session.phase=="playing" else []
 	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []
 	state.vitals = session.get("vitals",{})
