@@ -2,7 +2,7 @@
 set -euo pipefail
 mkdir -p out/ios
 xcodebuild -version
-"$G" --headless --path "${FIELD_PROJECT:?}" --export-release iOS "$PWD/out/ios/Village.ipa"
+"$G" --headless --path "${FIELD_PROJECT:-client}" --export-release iOS "$PWD/out/ios/Village.ipa"
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 devices=json.load(sys.stdin)["devices"]
@@ -24,6 +24,11 @@ codesign --force --sign - "$app"
 ditto -c -k --keepParent "$app" out/simulator.zip
 shasum -a 256 out/simulator.zip >out/SHA256SUMS
 xcrun simctl bootstatus "$device" -b
+python3 scripts/serve.py >out/requests.log 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+sleep 1
+kill -0 "$server"
 xcrun simctl install "$device" "$app"
 container=$(xcrun simctl get_app_container "$device" org.wayfarerlab.audit data)
 xcrun simctl launch --stdout="$PWD/out/launch.log" --stderr="$PWD/out/stderr.log" "$device" org.wayfarerlab.audit
@@ -31,6 +36,7 @@ for i in {1..100}; do
   if find "$container" -name scene-ready.txt -type f -exec grep -lFx VILLAGE_READY {} + | grep -q .; then
     xcrun simctl io "$device" screenshot out/iphone.png
     xcrun simctl terminate "$device" org.wayfarerlab.audit
+    cat out/requests.log | tee -a out/check.log
     echo VILLAGE_READY
     exit 0
   fi

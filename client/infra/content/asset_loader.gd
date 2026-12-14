@@ -1,0 +1,77 @@
+extends RefCounted
+const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat"]
+const ACTIONS := ["FreeNormalStand","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWRun","MeleeWCut"]
+var terrain := ZIPReader.new()
+var visible := {}
+
+func texture(zip:ZIPReader,key:String):
+	var image := Image.new()
+	if image.load_png_from_buffer(zip.read_file(key+".png"))!=OK:
+		return null
+	return ImageTexture.create_from_image(image)
+
+func animations(path:String,full:bool) -> Dictionary:
+	var zip := ZIPReader.new()
+	if zip.open(path)!=OK:
+		return {}
+	var metadata = JSON.parse_string(zip.read_file("index.json").get_string_from_utf8())
+	if not metadata is Dictionary or not metadata.has_all(ACTIONS if full else ACTIONS.slice(0,3)):
+		return {}
+	var sheets := {}
+	for key in metadata:
+		var clip = metadata[key]
+		if key not in ACTIONS or not clip is Dictionary or not clip.get("poses") is Array:
+			return {}
+		if not integer(clip.get("count")) or int(clip.count)<=0 or not integer(clip.get("period")) or int(clip.period)<=0:
+			return {}
+		if clip.poses.size()!=8*int(clip.count):
+			return {}
+		var sheet = texture(zip,key)
+		if not sheet:
+			return {}
+		for pose in clip.poses:
+			if not pose is Array or pose.is_empty():
+				return {}
+			for r in pose:
+				if not r is Array or r.size()!=6:
+					return {}
+				for value in r:
+					if typeof(value) not in [TYPE_INT,TYPE_FLOAT]:
+						return {}
+				if r[0]<0 or r[1]<0 or r[2]<=0 or r[3]<=0 or r[0]+r[2]>sheet.get_width() or r[1]+r[3]>sheet.get_height():
+					return {}
+		sheets[key] = sheet
+	zip.close()
+	return {"clips":metadata,"textures":sheets}
+
+func load_set(world:String,actors:String) -> Dictionary:
+	var data := animations(actors,true)
+	if data.is_empty() or terrain.open(world)!=OK:
+		return {}
+	data.mask = terrain.read_file("land.bin")
+	data.town = JSON.parse_string(terrain.read_file("town.json").get_string_from_utf8())
+	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
+		return {}
+	for key in HUD:
+		data.textures[key] = texture(terrain,key)
+		if not data.textures[key]:
+			return {}
+	for i in range(1,33):
+		if not terrain.file_exists("t%d.webp"%i):
+			return {}
+	return data
+
+func tiles(ids:Array) -> Dictionary:
+	var next := {}
+	for id in ids:
+		if visible.has(id):
+			next[id] = visible[id]
+		else:
+			var image := Image.new()
+			if image.load_webp_from_buffer(terrain.read_file("t%d.webp"%id))==OK:
+				next[id] = ImageTexture.create_from_image(image)
+	visible = next
+	return next.duplicate()
+
+static func integer(value) -> bool:
+	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and value==int(value)

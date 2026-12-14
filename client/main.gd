@@ -1,0 +1,74 @@
+extends Node
+var flow = preload("res://app/flow.gd").new()
+var ui = preload("res://ui/view.gd").new()
+var game = preload("res://game/field.gd").new()
+var infra = preload("res://infra/services.gd").new()
+var started := false
+var previous := ""
+
+func _ready():
+	add_child(infra)
+	add_child(game)
+	add_child(ui)
+	infra.start_update(flow.config())
+
+func _notification(what):
+	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and game:
+		game.pause()
+
+func _unhandled_input(event):
+	if not started:
+		return
+	if event is InputEventScreenTouch and event.pressed and event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2,48))<65:
+		infra.toggle_trial()
+	else:
+		game.accept(event)
+
+func handle(intent:Dictionary):
+	var op:String = flow.decide(intent)
+	match op:
+		"retry":
+			infra.start_update(flow.config())
+		"outfit":
+			ui.outfit_status("Đang tải…",true)
+			var outfit:Dictionary = await infra.request_outfit()
+			if not outfit.is_empty():
+				game.equip(outfit)
+				print("OUTFIT_READY")
+			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"login","select","leave":
+			infra.perform(op,intent)
+
+func _process(delta):
+	var view := get_viewport().get_visible_rect().size
+	ui.layout(view)
+	for intent in ui.drain():
+		handle(intent)
+	if not started:
+		var status:Dictionary = infra.get_update_status()
+		ui.show_update_status(status)
+		if status.phase!="ready":
+			return
+		var assets:Dictionary = infra.take_assets()
+		game.open(assets)
+		ui.open(assets.textures.duplicate())
+		started = true
+		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
+		RenderingServer.frame_post_draw.connect(frame)
+	var session:Dictionary = infra.session()
+	if previous!=session.phase:
+		previous = session.phase
+		flow.observe(session)
+		ui.show_session(session)
+		game.session(session)
+	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
+	ui.draw_state(game.render(infra.tiles(ids)))
+
+func first_frame():
+	infra.report_frame()
+
+func frame():
+	infra.sample()
+
+func snapshot() -> Dictionary:
+	return game.snapshot()

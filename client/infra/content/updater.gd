@@ -1,0 +1,94 @@
+extends Node
+const Catalog = preload("res://infra/content/catalog.gd")
+const Loader = preload("res://infra/content/asset_loader.gd")
+var store = preload("res://infra/content/cache_store.gd").new()
+var loader = Loader.new()
+var status := {"phase":"idle","version":"","reason":""}
+var assets := {}
+var active := {}
+var settings := {}
+var busy := false
+
+func fetch(url:String,limit:int,destination:="") -> Array:
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 30
+	http.max_redirects = 0
+	http.accept_gzip = false
+	http.body_size_limit = limit
+	http.download_file = destination
+	var answer := []
+	if http.request(url)==OK:
+		answer = await http.request_completed
+	http.queue_free()
+	if answer.is_empty() or answer[0]!=HTTPRequest.RESULT_SUCCESS or answer[1]!=200:
+		return []
+	return [answer[3]]
+
+func ensure(item:Dictionary) -> bool:
+	var file:String = store.path(item)
+	if store.verified(file,item):
+		print("CACHE ",item.url)
+		return true
+	var part := file+".part"
+	var result := await fetch(settings.origin+item.url,int(item.size),part)
+	if result.is_empty() or not store.verified(part,item):
+		if FileAccess.file_exists(part):
+			DirAccess.remove_absolute(part)
+		return false
+	print("VERIFIED ",item.url)
+	return DirAccess.rename_absolute(part,file)==OK
+
+func start(config:Dictionary):
+	if busy:
+		return
+	busy = true
+	settings = config.duplicate()
+	status = {"phase":"checking","version":"","reason":""}
+	var result := await fetch(settings.origin+"catalog.json",65536)
+	var doc = null
+	if not result.is_empty():
+		doc = JSON.parse_string(result[0].get_string_from_utf8())
+	var reason := "catalog"
+	if Catalog.valid(doc,settings.app_version):
+		reason = ""
+		for id in ["world","actors"]:
+			status.phase = "loading "+id
+			if not await ensure(doc.packs[id]):
+				reason = "verification "+id
+				break
+		if reason.is_empty() and not install(doc,true):
+			reason = "activation"
+	if not reason.is_empty():
+		var old = store.previous()
+		if not Catalog.valid(old,settings.app_version) or not install(old,false):
+			status = {"phase":"error","version":"","reason":reason}
+		else:
+			status.reason = reason
+	print("CONTENT phase=",status.phase," version=",status.version," reason=",status.reason)
+	busy = false
+
+func install(doc:Dictionary,commit:bool) -> bool:
+	if not commit:
+		for id in ["world","actors"]:
+			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
+				return false
+	var candidate = Loader.new()
+	var data:Dictionary = candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors))
+	if data.is_empty() or (commit and not store.activate(doc)):
+		return false
+	active = doc
+	assets = data
+	loader = candidate
+	status = {"phase":"ready","version":doc.version,"reason":""}
+	return true
+
+func outfit() -> Dictionary:
+	if busy or active.is_empty() or not active.packs.has("outfit"):
+		return {}
+	busy = true
+	var result := {}
+	if await ensure(active.packs.outfit):
+		result = loader.animations(store.path(active.packs.outfit),false)
+	busy = false
+	return result

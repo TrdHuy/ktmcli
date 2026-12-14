@@ -1,0 +1,58 @@
+extends Node
+var content = preload("res://infra/content/updater.gd").new()
+var connection = preload("res://infra/network/session.gd").new()
+var trial = preload("res://infra/platform/trial.gd").new()
+
+func _ready():
+	add_child(content)
+	add_child(connection)
+
+func start_update(config:Dictionary):
+	content.start(config)
+
+func get_update_status() -> Dictionary:
+	return content.status.duplicate()
+
+func take_assets() -> Dictionary:
+	var result:Dictionary = content.assets
+	content.assets = {}
+	return result
+
+func tiles(ids:Array) -> Dictionary:
+	return content.loader.tiles(ids)
+
+func request_outfit() -> Dictionary:
+	return await content.outfit()
+
+func margin(width:float) -> float:
+	if not OS.has_feature("mobile"):
+		return 0.0
+	var screen := DisplayServer.screen_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	return maxf(safe.position.x,screen.x-safe.end.x)*width/screen.x if safe.size.x>0 else 0.0
+
+func toggle_trial():
+	if trial.actors:
+		trial.actors = 0
+	else:
+		trial.begin(1)
+
+func sample():
+	trial.frame()
+
+func stats() -> Dictionary:
+	return {"actors":trial.actors,"window":trial.window}
+
+func report_frame():
+	if OS.get_name()=="iOS":
+		var marker := FileAccess.open("user://scene-ready.txt",FileAccess.WRITE)
+		if marker:
+			marker.store_string("VILLAGE_READY")
+			marker.close()
+	print("VILLAGE_READY ms=",Time.get_ticks_msec())
+
+func session() -> Dictionary:
+	return connection.snapshot()
+
+func perform(op:String,data:Dictionary):
+	connection.perform(op,data)
