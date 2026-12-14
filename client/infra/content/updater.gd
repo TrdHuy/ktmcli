@@ -114,6 +114,7 @@ func install(doc:Dictionary,commit:bool) -> bool:
 	var data:Dictionary = candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors))
 	if data.is_empty() or (commit and not store.activate(doc)):
 		return false
+	retire_index()
 	active = doc
 	assets = data
 	loader = candidate
@@ -153,29 +154,47 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 	busy = false
 	return data
 
-var actor_index := {}
+const Lifetime = preload("res://infra/content/lifetime.gd")
+var actors := {"gate":Lifetime.new(),"index":{}}
+
+func retire_index():
+	actors.gate.request(Lifetime.Mode.DESTROY)
+	if actors.gate.take()==Lifetime.Mode.DESTROY:
+		actors.index.clear()
+	actors = {"gate":Lifetime.new(),"index":{}}
 
 func unit_clip(resource:String,direction:int) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var clip := await read_clip(batch,resource,direction)
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else clip
+
+func read_clip(batch:Dictionary,resource:String,direction:int) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
-	if actor_index.is_empty():
+	if batch.index.is_empty():
 		var response := await fetch(settings.origin+"regions/units.json",1048576)
 		if response.is_empty():
 			return {}
 		var index = JSON.parse_string(response[0].get_string_from_utf8())
 		if not index is Dictionary or not index.get("keys") is Dictionary or not index.get("clips") is Dictionary:
 			return {}
-		actor_index = index
-	var name = actor_index["keys"].get(resource)
+		if batch.gate.retired:
+			return {}
+		batch.index = index
+	var name = batch.index["keys"].get(resource)
 	if not name is String:
 		return {}
-	var options = actor_index.clips.get(name)
+	var options = batch.index.clips.get(name)
 	if not options is Array or options.size() not in [1,8]:
 		return {}
 	var slot := 0 if options.size()==1 else direction
 	if slot<0 or slot>=options.size() or not Region.item(options[slot]):
 		return {}
 	var item:Dictionary = options[slot]
-	if not await ensure(item):
+	if not await ensure(item) or batch.gate.retired:
 		return {}
 	return loader.unit_clip(store.path(item))
 

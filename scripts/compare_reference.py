@@ -286,6 +286,15 @@ def compare(kind, label, total, sources, libraries=()):
             )
         count = len(path.read_bytes().splitlines())
         print("Reference", CLIENT, count, "cases", flush=True)
+        if kind == "lifetime":
+            import json
+            from field_actors import action_name, optional_stand, sources as actor_sources
+            for line in path.read_bytes().splitlines():
+                row = json.loads(line)
+                assert action_name(row["dir"], row["clip"], row["files"]) == row["selected"]
+                assert optional_stand(row["path"]) == row["optional"]
+            resources, groups = actor_sources()
+            assert groups["passerby129"][0] and list(resources.values()).count("passerby129")==12
         if kind == "goods":
             import json
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
@@ -376,6 +385,10 @@ if __name__ == "__main__":
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
+    compare("lifetime", "bundle requests", 480, [
+        f"FSPlay/KiemVu/Loader/Manager/{name}.cs"
+        for name in ["BundleRequestLifetime", "WebGLMonsterBundleNames"]
+    ])
     compare("algorithms", "algorithm helpers", 512, [
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]

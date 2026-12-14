@@ -112,10 +112,19 @@ class Game(StreamRequestHandler):
             if cmd == 23:
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert data[1] == 9 and data[2] == 1 and data[4] > 0
-                assert not self.server.beat.is_set()
+                first = not self.server.beat.is_set()
+                if first:
+                    self.server.initial_time = data[4]
+                else:
+                    assert data[4] - self.server.previous_time >= 60000 * 10000
+                self.server.previous_time = data[4]
                 self.server.beat.set()
-                payload = record({1: 9, 2: 1, 3: 1000000, 4: data[4]})
+                now = 1000000 + (data[4] - self.server.initial_time) // 10000
+                payload = record({1: 9, 2: 1, 3: now, 4: data[4]})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 23) + payload)
+                if not first:
+                    print("PASS periodic heartbeat at", now, flush=True)
+                    continue
                 learning = record({1:4,2:record({1:123,2:2,3:5})})
                 timer = record({1:2,2:1000000,3:25000})
                 for op,payload in ((45000,learning),(45011,timer)):
@@ -249,6 +258,8 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH",len(payload)+2,123)+payload)
                     continue
                 if visits == 6:
+                    actor=record({1:624,2:1542,3:"Visitor",5:3101,6:2268,7:55})
+                    self.wfile.write(struct.pack("<IH",len(actor)+2,408)+actor)
                     for op, data in [(125,record({1:74,2:199})),(50039,record({1:780,2:1552,3:"Herb",4:2881,5:2288}))]:
                         self.wfile.write(struct.pack("<IH",len(data)+2,op)+data)
                     continue
@@ -309,16 +320,23 @@ def decode(data):
     return result
 
 
+class CheckedServer(ThreadingTCPServer):
+    def handle_error(self, request, client_address):
+        self.failed.set()
+        super().handle_error(request, client_address)
+
+
 def run():
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         settings = {"login_marker": "sample", "verify_marker": "sample"}
         for key, server in [
             ("sdk_port", ThreadingHTTPServer((HOST, 0), Account)),
-            ("game_port", ThreadingTCPServer((HOST, 0), Game)),
+            ("game_port", CheckedServer((HOST, 0), Game)),
         ]:
             if key == "game_port":
                 entered = threading.Event()
+                server.failed = failed = threading.Event()
                 server.entered = entered
                 server.beat = beat = threading.Event()
                 server.correct = correct = threading.Event()
@@ -525,7 +543,13 @@ def run():
         print("PASS tap tracker on map 10, transfer via 50038 to group map 5, talk to new instance")
         wait("ENTER_OK map=55 spawn=(2881.0, 2288.0)")
         time.sleep(0.8)
+        index = json.loads(Path("out/regions/units.json").read_bytes())
+        clip = index["clips"][index["keys"]["1542"]][0]
+        assert clip and clip["size"] > 0
+        wait(clip["url"])
+        time.sleep(0.4)
         capture("herb")
+        print("PASS idle clip downloaded for actor 1542 on map 55")
         adb("shell","input","tap","231","309")
         wait("PROGRESS true")
         time.sleep(0.4)
@@ -534,6 +558,7 @@ def run():
         wait("PROGRESS false",after="PROGRESS true")
         print("PASS quest 199 on map 55, collect 780, progress and server cancellation")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
+        assert not failed.is_set(), "game thread failed"
         print("PASS Android synthetic role enters map 1")
 
 

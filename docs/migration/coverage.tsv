@@ -307,3 +307,5 @@ Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTResourceChecker.cs	d7fc5680dcdc59a
 Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/DoubleEndedQueue.cs	5141f6b6d922f0a9bb8310fdad37faadf08ec662	PORTED	client/game/math/deque.gd	60	scripts/reference/Algorithms.cs
 Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AlgebraicExpression.cs	9e74cc8b8ae42523a5866e1581b575b8b0526f13	PORTED	client/game/math/formula.gd	60	scripts/reference/Algorithms.cs
 Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AStarWithBFSPathFinder.cs	92eb80d01ca0c3d0cb2fea261db2aded06906091	PARTIAL	client/tests/breadth_path.gd	60	scripts/reference/Algorithms.cs
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BundleRequestLifetime.cs	ff1a6c0fa6473f806f8d7120de76adaca44afef9	PORTED	client/infra/content/lifetime.gd	61	scripts/reference/Lifetime.cs
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/WebGLMonsterBundleNames.cs	9e4766dfcd70204f7536d1c2d70db2d8f13be012	PORTED	scripts/field_actors.py	61	scripts/reference/Lifetime.cs
