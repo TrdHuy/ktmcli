@@ -737,7 +737,7 @@ def run():
             time.sleep(0.48)
             capture("gesture")
             assert gesture.wait(timeout=5) == 0
-        wait("POSE Female-MeleeWWalk heading=2")
+        wait("POSE Female-MeleeWWalk heading=6")
         assert stopped.wait(3), commands
         assert [cmd for cmd, _ in commands] == [107, 413]
         move, stop = [body for cmd, body in commands]

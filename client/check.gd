@@ -1086,6 +1086,15 @@ func check_players():
 	var area := Rect2(0,0,600,600)
 	var list:Array = game.advance_players(0.1,Vector2(0,200),area)
 	assert(list.size()==1 and list[0].pos==Vector2(240,100) and list[0].player=="FreeRun")
+	assert(list[0].frame/8==6)
+	game.online = true
+	for direction in 8:
+		game.motion.facing = direction
+		game.step(0.0)
+		assert(game.pad.octant==direction)
+		game.players[12].motion.facing = direction
+		var pose:Array = game.advance_players(0.0,Vector2(0,200),area)
+		assert(pose[0].frame/10==direction)
 	assert(game.hero==Vector2(7800,3400) and driver.character[50]==10)
 	driver.receive_motion(413,codec.encode("sprite_stop_move",{1:12,2:250,3:100,5:15,6:4}))
 	game.apply_motion(driver.take_motion())
