@@ -109,6 +109,18 @@ class Game(StreamRequestHandler):
                 if cmd == 413:
                     self.server.stopped.set()
                     assert self.server.warp.wait(10)
+                    # Turn north on the server, then correct to a nearby point.
+                    for op, fields in [
+                        (45019, {1: 9, 2: 12}),
+                        (107, {1: 9, 2: data[2], 3: 3260, 4: data[2], 5: 3700,
+                               6: f"{data[2]}_3260|{data[2]}_3700", 7: 3}),
+                    ]:
+                        payload = record(fields)
+                        self.wfile.write(struct.pack("<IH", len(payload) + 2, op) + payload)
+                    assert self.server.correct.wait(10)
+                    payload = record({1: 9, 2: data[2], 3: 3260, 5: 12, 6: 0})
+                    self.wfile.write(struct.pack("<IH", len(payload) + 2, 413) + payload)
+                    assert self.server.relocate.wait(10)
                     # A server relocation puts the player in the real portal radius.
                     payload = record({1: 9, 3: 1, 4: 9070, 5: 430, 7: -1})
                     self.wfile.write(struct.pack("<IH", len(payload) + 2, 123) + payload)
@@ -183,6 +195,8 @@ def run():
                 entered = threading.Event()
                 server.entered = entered
                 server.beat = beat = threading.Event()
+                server.correct = correct = threading.Event()
+                server.relocate = relocate = threading.Event()
                 server.warp = warp = threading.Event()
                 server.accepted = accepted = threading.Event()
                 server.resume = resume = threading.Event()
@@ -214,11 +228,11 @@ def run():
         time.sleep(1)
         pid = adb("shell", "pidof", PKG).decode().strip()
 
-        def wait(token):
+        def wait(token, after=""):
             for _ in range(160):
                 log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
                 assert "SCRIPT ERROR" not in log, log
-                if token in log:
+                if token in (log.partition(after)[2] if after else log):
                     return
                 time.sleep(0.25)
             raise RuntimeError(log)
@@ -262,6 +276,15 @@ def run():
         capture("stopped")
         print("PASS Android move and stop")
         warp.set()
+        wait("POSE MeleeWRun heading=4")
+        capture("north")
+        correct.set()
+        wait("POSE MeleeWNormalStand heading=0", after="POSE MeleeWRun heading=4")
+        time.sleep(1.4)
+        capture("corrected")
+        assert len(commands) == 2
+        print("PASS server changes heading and corrects position without echo")
+        relocate.set()
         wait("ENTER_OK map=1 spawn=(9070.0, 430.0)")
         time.sleep(0.7)
         capture("portal")

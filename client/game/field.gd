@@ -171,6 +171,10 @@ func take_movement() -> Dictionary:
 func portal(dt:float,level:int) -> Dictionary:
 	var gate:Dictionary = gates.poll(dt,hero,level,markers.get("portal",[]),tables.maps)
 	if gate.has("key"):
-		motion.path.clear()
+		motion.cancel()
 		striking = false
 	return gate
+
+func apply_motion(events:Array):
+	for event in events:
+		hero = motion.redirect(terrain,hero,event)

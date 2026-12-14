@@ -708,6 +708,7 @@ func check_regions(folder:String):
 func check_population():
 	check_crowd()
 	check_gates()
+	check_steering()
 	const Codec = preload("res://infra/network/driver/proto.gd")
 	var state = preload("res://infra/network/driver/population.gd").new()
 	var npc := Codec.encode("npcrole",{1:21,2:90,3:"A",5:40,6:50,7:1,8:3})
@@ -826,3 +827,46 @@ func compare_pulse(path:String):
 	assert(pulse.delta==0 and pulse.due(5,300000).is_empty())
 	print("PASS heartbeat ",count)
 	quit()
+
+func check_steering():
+	var motion = preload("res://game/motion.gd").new()
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var world = preload("res://game/world/terrain.gd").new()
+	var proto = preload("res://infra/network/driver/proto.gd")
+	world.side = 64
+	world.mask.resize(4096)
+	world.mask.fill(1)
+	world.zones.resize(4096)
+	driver.role_id = 5
+	driver.character = {1:5,16:300,50:10}
+	driver.receive_motion(45019,proto.encode("g2_c_move_speed_changed",{1:6,2:66}))
+	assert(driver.character[50]==10)
+	driver.receive_motion(45019,proto.encode("g2_c_move_speed_changed",{1:5,2:20}))
+	assert(driver.character[50]==20)
+	var move := proto.encode("sprite_notify_other_move_data",{1:5,2:600,3:100,4:800,5:100,6:"600_100|700_100|800_100",7:2})
+	driver.receive_motion(107,move)
+	var event:Dictionary = driver.take_motion()[0]
+	assert(driver.take_motion().is_empty())
+	var start := Vector2(100,100)
+	assert(motion.redirect(world,start+Vector2.RIGHT,event)==start+Vector2.RIGHT)
+	var pos:Vector2 = motion.redirect(world,start,event)
+	assert(pos==Vector2(600,100) and motion.path.size()==2)
+	pos = motion.advance(world,pos,Vector2.ZERO,20,0,0.1)
+	assert(pos==Vector2(615,100) and motion.packet.is_empty())
+	driver.receive_motion(413,proto.encode("sprite_stop_move",{1:5,2:635,3:100,5:15,6:2}))
+	var stop:Dictionary = driver.take_motion()[0]
+	assert(driver.character[50]==15)
+	pos = motion.redirect(world,pos,stop)
+	assert(pos==Vector2(635,100) and motion.facing==2 and motion.path.is_empty())
+	stop.stop = Vector2(700,100)
+	assert(motion.redirect(world,pos,stop)==pos and not motion.path.is_empty())
+	assert(motion.advance(world,pos,Vector2.ZERO,15,10,1)==stop.stop and motion.facing==2)
+	event.nodes = "600_100|bad"
+	motion.redirect(world,pos,event)
+	assert(motion.path.is_empty())
+	driver.character[16] = 0
+	driver.receive_motion(107,move)
+	assert(driver.take_motion().is_empty())
+	driver.free()
+	world.free()
+	print("PASS movement correction, speed change, stop distance and final direction")
