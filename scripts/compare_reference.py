@@ -70,6 +70,7 @@ def compare(kind, label, total, sources, libraries=()):
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
         if kind == "updates":
+            (folder / "packets.txt").write_bytes(read("Client", "tests/ClientBaseline/windows-sortbytes.txt"))
             original = read("Client", "Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs").decode("utf-8-sig")
             methods = []
             for name in ("ReceiveRoleAvartaChanged", "ReceiveUpdateGatherMakePoint", "ReceiveUpdateLifeSkillLevel"):

@@ -27,9 +27,12 @@ static func payload(command:int,body:PackedByteArray,ticks:int,command_offset:=0
 		for bit in 8:
 			crc = (crc >> 1) ^ (0xedb88320 if crc & 1 else 0)
 	packet[6] = ((crc ^ 0xffffffff) % 255) ^ (command % 255)
-	for i in packet.size():
-		packet[i] ^= MASK
+	mask_range(packet,0,packet.size(),MASK)
 	return packet
+
+static func mask_range(data:PackedByteArray,start:int,count:int,key:int):
+	for index in range(start,start+count):
+		data[index] ^= key
 
 # The server response uses a plain little-endian header without the client trailer.
 func feed(chunk: PackedByteArray) -> Array:
