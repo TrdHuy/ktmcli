@@ -1,5 +1,7 @@
 extends Node2D
 var textures := {}
+var effect_hits := []
+var popup = preload("res://ui/hud/effect_popup.gd").new()
 var quick_hits := []
 var task_hits := []
 var state := {}
@@ -103,10 +105,12 @@ func _draw():
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
 	var origin := Vector2(pad_margin+342,48)
+	effect_hits.clear()
 	for effect in state.get("effects",[]):
 		var box:Array = effect.icon
 		if box.is_empty():
 			continue
+		effect_hits.append([Rect2(origin,Vector2(42,42)),effect])
 		draw_rect(Rect2(origin-Vector2.ONE*2,Vector2(46,46)),GOLD)
 		draw_texture_rect_region(textures.skill_icons,Rect2(origin,Vector2(42,42)),Rect2(box[0],box[1],box[2],box[3]))
 		if not effect.timer.is_empty():
@@ -132,3 +136,14 @@ func show_tasks(items:Array,corner:Vector2,limit:float):
 		if not item.progress.is_empty():
 			draw_string(font,corner+Vector2(14,55),"Tiến độ: "+item.progress,HORIZONTAL_ALIGNMENT_LEFT,390,18)
 		corner.y += height+4
+
+func _ready():
+	add_child(popup)
+	visibility_changed.connect(popup.hide)
+
+func inspect_effect(point:Vector2) -> bool:
+	for hit in effect_hits:
+		if hit[0].has_point(point):
+			popup.display(hit[1],hit[0].position,textures.skill_icons)
+			return true
+	return false

@@ -22,6 +22,8 @@ func _unhandled_input(event):
 	if ui.bag.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
+		if game.online and ui.inspect_effect(event.position):
+			return
 		if game.online and ui.bag_at(event.position):
 			game.pause()
 			ui.open_bag(game.bag())

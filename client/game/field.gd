@@ -56,6 +56,7 @@ func open(data:Dictionary):
 	spells = preload("res://game/spells.gd").new(data.spells)
 	effect_tables = data.effects
 	symbols = data.symbols
+	effects.symbols = symbols
 	items = data.items
 	upgrades = data.upgrades
 	inventory.set_recipes(upgrades.recipes)

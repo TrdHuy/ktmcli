@@ -1216,6 +1216,20 @@ func check_bag_frames():
 	print("PASS bag notifications around login, repeated ID, role, site, delta and removal")
 
 func compare_magic(path:String):
+	var root := path.get_base_dir()
+	var symbols = JSON.parse_string(FileAccess.get_file_as_string(root+"/formats.json"))
+	var descriptions = JSON.parse_string(FileAccess.get_file_as_string(root+"/descriptions.json"))
+	var detail = preload("res://game/effect_text.gd")
+	for sample in descriptions:
+		var actual:String = detail.describe(symbols,sample.wire,"fallback")
+		if sample.text==null:
+			assert(actual=="fallback")
+			continue
+		assert(actual==sample.text,str([sample.wire,actual,sample.text]))
+	assert(detail.describe(symbols,"","fallback")=="fallback")
+	assert(detail.attributes("1_8_1_2_3|1_1_256_0_0")["1"]==[1,2,3])
+	assert(detail.attributes("1_8_1_2_3|1_7_ok_0_0")["1"]==[])
+	print("PASS effect descriptions ",descriptions.size())
 	var attr = preload("res://game/attributes.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0

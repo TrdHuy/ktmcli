@@ -19,8 +19,8 @@ def convert(root, out):
     build_effects(out)
     from spells import catalog
     (out / "spells.json").write_text(json.dumps(catalog(), ensure_ascii=False, separators=(",", ":")))
-    from modifiers import symbols
-    (out / "symbols.json").write_text(json.dumps(symbols(), ensure_ascii=False, separators=(",", ":")))
+    from modifiers import symbols, formats
+    (out / "symbols.json").write_text(json.dumps({**symbols(), **formats()}, ensure_ascii=False, separators=(",", ":")))
     (out / "journal.json").write_text(json.dumps(journal(), ensure_ascii=False, separators=(",", ":")))
     (out / "visuals.json").write_text(json.dumps(visuals(), ensure_ascii=False, separators=(",", ":")))
     (out / "tables.json").write_text(json.dumps(catalogs(), ensure_ascii=False, separators=(",", ":")))

@@ -269,3 +269,5 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Utils.cs	d67c4
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Control.cs	063820ce0520b60a5ed72bdd4d6d8d612aeb6752	PARTIAL	client/game/casting.gd	47	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs	769d249749cd6240e72a90163ab9ccfba2c62e4b	PARTIAL	client/game/hits.gd	48	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs	202fe622dd6bd963553ca199857dde21b94a7a8f	PARTIAL	client/game/hits.gd	48	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_MagicAttrib.cs	3bb902c7725d46b43438cba370bd38668e9c33b1	PARTIAL	client/game/effect_text.gd	49	scripts/reference/Magic.cs
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffDetailBox.cs	655e4c37fd09ec786f68915b1c380bbbdf8a65d6	PARTIAL	client/ui/hud/effect_popup.gd	49	scripts/android_region.py
