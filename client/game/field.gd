@@ -97,6 +97,8 @@ func session(data:Dictionary):
 		trip.entered(Time.get_ticks_msec()/1000.0)
 	if data.phase in ["lost","guest","authenticating"]:
 		trip.stop()
+		reached = 0
+		objective = {}
 		shortcuts = ""
 		bar.clear()
 		effects.reset()
@@ -198,6 +200,8 @@ func accept(event:InputEvent):
 func queue_cast(index:int):
 	if online and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
 		trip.stop()
+		reached = 0
+		hunt.clear()
 		seeking = 0
 		casting.pending = bar[index]
 
@@ -366,6 +370,7 @@ func apply_motion(events:Array):
 			hero = motion.redirect(terrain,hero,event)
 
 func stamina(vitals:Dictionary):
+	role_level = vitals.get("level",0)
 	female = vitals.get("sex",0)==1
 	var image:Dictionary = visuals.portraits.get(str(vitals.get("portrait",0)),{})
 	portrait = image.get("SpriteName","Female_1" if female else "Male_1")
@@ -439,14 +444,26 @@ func quest_updates(events:Array) -> Array:
 	return notices
 
 var seeking := 0
+var objective := {}
+var wait_until := -1
+var poll_at := 0
+var role_level := 0
+var reached := 0
+var hunt = preload("res://game/hunt.gd").new()
 
 func follow(id:int) -> Dictionary:
 	if not online or not alive or striking or not pad.intent.is_zero_approx():
 		return {}
-	var task:Dictionary = journal.tasks.get(str(id),{})
-	if task.is_empty() or int(task.TargetType) not in [0,8]:
+	var goal:Dictionary = tasks.goal(id,role_level)
+	if goal.is_empty():
 		return {}
-	return navigate(int(task.DestMapCode),int(task.DestNPC))
+	hunt.clear()
+	reached = 0
+	wait_until = -1
+	poll_at = 0
+	objective = goal
+	objective.quest = id
+	return navigate(goal.map,goal.id)
 
 func navigate(destination:int,npc:int) -> Dictionary:
 	trip.stop()
@@ -458,7 +475,50 @@ func navigate(destination:int,npc:int) -> Dictionary:
 	if not goals.any(func(member): return int(member)==map_id):
 		var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
 		return started if not started.is_empty() else progress({})
-	return approach_npc(npc)
+	return approach_objective(npc)
+
+func quest_action(session:Dictionary,now:int) -> Dictionary:
+	if not reached:
+		return {}
+	if not alive or not pad.intent.is_zero_approx() or not online:
+		reached = 0
+		hunt.clear()
+		casting.chasing = -1
+		return {}
+	var current:Dictionary = {}
+	for task in tasks.active:
+		if task[2]==reached:
+			current = task
+			break
+	if current.is_empty():
+		reached = 0
+		hunt.clear()
+		casting.chasing = -1
+		motion.cancel()
+		return {}
+	if casting.chasing>=0:
+		var target:Dictionary = session.monsters.get(casting.selected,{})
+		if target.get(11)!=objective.id or not casting.eligible(target,session.camp):
+			casting.chasing = -1
+			motion.cancel()
+	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
+		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0)
+	if action.has("stop"):
+		motion.cancel()
+		casting.chasing = -1
+	elif action.has("report"):
+		var id := reached
+		reached = 0
+		hunt.clear()
+		var goal:Dictionary = tasks.goal(id,role_level)
+		if not goal.is_empty():
+			objective = goal
+			objective.quest = id
+			return navigate(goal.map,goal.id)
+	elif action.has("attack") and not bar.is_empty() and bar[0]>0:
+		casting.selected = action.attack
+		casting.pending = bar[0]
+	return {}
 
 func progress(rejection:Dictionary) -> Dictionary:
 	if trip.path.is_empty():
@@ -470,7 +530,7 @@ func progress(rejection:Dictionary) -> Dictionary:
 	trip.rejected(map_id,rejection,now)
 	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
 	if action.has("npc"):
-		return approach_npc(action.npc)
+		return approach_objective(action.npc)
 	if action.has("walk"):
 		return walk_to(action.walk)
 	if action.has("step"):
@@ -490,30 +550,50 @@ func walk_to(point:Vector2) -> Dictionary:
 			return packet
 	return {"warning":"Vị trí đích không thể đến được!"}
 
-func approach_npc(npc:int) -> Dictionary:
-	for point in markers.get("npc",[]):
-		if point[0]!=npc:
+func approach_objective(code:int) -> Dictionary:
+	var kind:String = objective.get("type","npc")
+	var category := "npc" if kind=="use" else kind
+	var candidates:Array = markers.get(category,[])
+	# A later marker with the same static ID replaces the earlier position.
+	for index in range(candidates.size()-1,-1,-1):
+		var point:Array = candidates[index]
+		if point[0]!=code:
 			continue
 		var target := Vector2(point[2],point[3])
-		if not terrain.walkable(target):
-			break
-		var route:Dictionary = terrain.journey(hero,target,hero)
-		if not route.path:
-			break
-		seeking = int(point[0])
+		if kind=="use":
+			var position_fields:PackedStringArray = journal.tasks[str(objective.quest)].TargetPos.split("|")
+			if position_fields.size()==2 and not position_fields.has("-1"):
+				target = Vector2(int(position_fields[0]),int(position_fields[1]))*20
+			else:
+				target = (target/20).floor()*20
 		if hero==target:
+			seeking = code
 			motion.cancel()
 			return {}
-		var packet:Dictionary = motion.start(route)
-		motion.packet = {}
-		return packet
+		var result := walk_to(target)
+		if result.has("path"):
+			seeking = code
+		return result
 	return {"warning":"Vị trí đích không thể đến được!"}
 
-func arrival() -> Dictionary:
-	if not seeking or not motion.path.is_empty():
+func arrival(now:int=Time.get_ticks_msec()) -> Dictionary:
+	if not seeking:
+		return {}
+	if not alive or not online or not pad.intent.is_zero_approx():
+		seeking = 0
+		return {}
+	if not motion.path.is_empty():
+		if wait_until>=0:
+			seeking = 0
+		return {}
+	if now<poll_at:
 		return {}
 	var wanted := seeking
 	seeking = 0
+	if objective.type!="npc":
+		if objective.type in ["monster","gather"]:
+			reached = objective.quest
+		return {}
 	var nearest := -1
 	var best := INF
 	for unit in sprites.crowd.units:
@@ -524,6 +604,13 @@ func arrival() -> Dictionary:
 			nearest = unit[0]
 			best = distance
 	if nearest==-1:
+		if objective.pickup:
+			if wait_until<0:
+				wait_until = now+3000
+			if now<wait_until:
+				poll_at = now+100
+				seeking = wanted
+				return {}
 		return {"warning":"Không tìm thấy NPC tương ứng!"}
 	return {"npc":nearest} if best<=50 else {}
 

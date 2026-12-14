@@ -273,3 +273,7 @@ Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_MagicAttrib.cs	3bb902c7725d46
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffDetailBox.cs	655e4c37fd09ec786f68915b1c380bbbdf8a65d6	PARTIAL	client/ui/hud/effect_popup.gd	49	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager_Logic.cs	326c4bb2bb3f9e335eb5344abc30d9b9cd8d1ca8	PARTIAL	client/game/world/itinerary.gd	50	scripts/reference/Graph.cs
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SystemAndAuto.cs	dae5bef79b1070d1340b351ff94064ebcd8fa31d	PARTIAL	client/infra/network/driver/session.gd	50	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs	bdbf5674a54f31f7ba0083cd27c8f84b310b37f4	PARTIAL	client/game/hunt.gd	51	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs	a6c96adb008d466567ef5c72369b8df8005557d0	PARTIAL	client/game/hunt.gd	51	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs	7493232bdf955fbbaa05ce466239d4922e9b178a	PARTIAL	client/game/hunt.gd	51	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs	0d560b26fcf988c878398f34cd42c2dde2dc43dd	PARTIAL	client/game/hunt.gd	51	client/check.gd

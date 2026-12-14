@@ -75,6 +75,7 @@ class Game(StreamRequestHandler):
                     3: 1,
                     24: 1000,
                     25: 36,
+                    61: record({2:100}),
                     30: "-1|101|1401|-1|-1|-1|-1|-1|-1|-1",
                     27: record({1: 1, 2: 3737, 3: 3, 9: 1}),
                     5: 12,
@@ -179,8 +180,18 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(payload)+2,123)+payload)
                 continue
             if cmd == 50004 and visits == 5:
+                if self.server.arrival.is_set():
+                    assert bytes(v ^ 0x8C for v in packet[7:]) == b"623"
+                    self.server.pickup.set()
+                    continue
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"622"
+                for op, data in [(409,b"622:5"),(139,b"72:101:-2:0:0")]:
+                    self.wfile.write(struct.pack("<IH",len(data)+2,op)+data)
                 self.server.arrival.set()
+                assert self.server.delayed.wait(10)
+                time.sleep(0.7)
+                npc = record({1:623,2:3571,3:"Guide",5:5590,6:2290,7:5})
+                self.wfile.write(struct.pack("<IH",len(npc)+2,408)+npc)
                 continue
             if cmd == 50004:
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"621"
@@ -299,6 +310,8 @@ def run():
                 server.resume = resume = threading.Event()
                 server.dispatch = dispatch = threading.Event()
                 server.travel = travel = threading.Event()
+                server.delayed = delayed = threading.Event()
+                server.pickup = pickup = threading.Event()
                 server.arrival = arrival = threading.Event()
                 server.finished = finished = threading.Event()
                 server.modify_bag = modify_bag = threading.Event()
@@ -466,7 +479,12 @@ def run():
         assert travel.wait(5)
         wait("ENTER_OK map=5 spawn=(5590.0, 2290.0)")
         assert arrival.wait(6)
+        time.sleep(0.5)
         capture("arrived-npc")
+        adb("shell","input","tap","231","309")
+        delayed.set()
+        assert pickup.wait(5)
+        print("PASS next quest 102 waits for delayed source NPC 3571, interaction 623")
         print("PASS tap tracker on map 10, transfer via 50038 to group map 5, talk to new instance")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         print("PASS Android synthetic role enters map 1")

@@ -1020,7 +1020,7 @@ func compare_quests(path:String):
 	root.add_child(game)
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	game.journal = Loader.journal(FileAccess.get_file_as_bytes(path.get_base_dir()+"/journal.json"))
-	game.tasks.start(game.journal.tasks,[],[])
+	game.tasks.start(game.journal.tasks,[{1:40,2:101,3:0}],[])
 	var samples := FileAccess.open(path,FileAccess.READ)
 	game.online = true
 	game.alive = true
@@ -1039,9 +1039,36 @@ func compare_quests(path:String):
 	assert(game.arrival()=={"npc":502} and game.arrival().is_empty())
 	game.map_id = 20
 	assert(game.follow(101).warning=="Không tìm thấy đường đi tương ứng!")
+	game.map_id = 1
+	game.tasks.start(game.journal.tasks,[],[{1:0,2:100}])
+	assert(game.tasks.goal(101,151).is_empty())
+	assert(game.tasks.goal(101,1).id==6786)
+	game.markers = {"npc":[[6786,"A",80,80],[6786,"B",100,100]]}
+	game.hero = Vector2(100,100)
+	game.sprites.crowd.units = []
+	assert(game.follow(101).is_empty() and game.seeking==6786)
+	assert(game.arrival(0).is_empty())
+	game.sprites.crowd.units = [[503,6786,"B",100,100,0,false]]
+	assert(game.arrival(90).is_empty() and game.arrival(100)=={"npc":503})
+	game.sprites.crowd.units = []
+	game.follow(101)
+	assert(game.arrival(200).is_empty() and game.arrival(3200).has("warning"))
+	assert(game.arrival(3300).is_empty())
 	var count := 0
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var def:Dictionary = game.journal.tasks[str(int(row.id))]
+		var goal:Dictionary = game.tasks.destination(def,row.ready)
+		if row.ready or int(def.TargetType) in [0,5,6,8]:
+			assert(goal.id==def.DestNPC and goal.map==def.DestMapCode)
+		elif int(def.TargetType) in [1,2,7]:
+			assert(goal.id==def.TargetNPC and goal.map==def.TargetMapCode)
+		elif def.TargetType==3:
+			assert(goal.id==def.TargetNPC and goal.map==def.DestMapCode)
+		elif def.TargetType==4:
+			assert(goal.type=="use")
+		else:
+			assert(goal.is_empty())
 		assert(game.tasks.ready({2:int(row.id),3:int(row.progress)})==row.ready)
 		count += 1
 	game.quest_updates([{"command":104,"tasks":[{1:40,2:101,3:0}],"history":[{1:0,2:100}]}])
@@ -1402,6 +1429,17 @@ func compare_quick(path:String):
 	quit()
 
 func check_casting():
+	var hunt = preload("res://game/hunt.gd").new()
+	var world := {"monsters":{10:{6:50,7:0,9:50,11:23,12:1,16:0},
+		11:{6:60,7:0,9:50,11:42,12:1,16:0},12:{6:40,7:0,9:0,11:42,12:1,16:0}},"camp":0}
+	var objective := {"type":"monster","id":42}
+	assert(hunt.tick(0,false,objective,world,Vector2.ZERO,false).attack==11)
+	assert(hunt.tick(199,false,objective,world,Vector2.ZERO,false).is_empty())
+	world.monsters.erase(11)
+	assert(hunt.tick(200,false,objective,world,Vector2.ZERO,false).is_empty())
+	assert(hunt.tick(250,true,objective,world,Vector2.ZERO,true).stop)
+	assert(hunt.tick(1249,true,objective,world,Vector2.ZERO,false).is_empty())
+	assert(hunt.tick(1250,true,objective,world,Vector2.ZERO,false).report)
 	var cast = preload("res://game/casting.gd").new()
 	var monsters := {
 		1:{6:10,7:0,9:0,12:1,16:0},2:{6:20,7:0,9:1,12:0,16:0},

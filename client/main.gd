@@ -114,6 +114,13 @@ func _process(delta):
 	for message in game.quest_updates(session.tasks):
 		ui.notice(message)
 	if session.phase=="playing":
+		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
+		if auto.has("path"):
+			infra.perform("motion",auto)
+		elif auto.has("goal"):
+			infra.perform("travel",auto)
+		elif auto.has("warning"):
+			ui.notice(auto.warning)
 		var cast_event:Dictionary = game.cast_step(session)
 		if cast_event.has("warning"):
 			ui.notice(cast_event.warning)
