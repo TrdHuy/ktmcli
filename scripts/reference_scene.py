@@ -1,4 +1,6 @@
 """Compile only the pinned helpers needed by the original route scene."""
+from pathlib import Path
+
 from inputs import read
 
 
@@ -26,9 +28,18 @@ def scene_helpers(folder):
 def item_keys(folder):
     source = read("Client", "Assets/Scripts/FSPlay/KiemVu/Entities/Enumerations.cs")
     lines = source.decode("utf-8-sig").splitlines()
-    [start] = [i for i, line in enumerate(lines) if line.strip() == "public enum ItemPramenter"]
-    stop = lines.index("        }", start)
+    result = []
+    for enum in ("ItemPramenter", "MoneyType"):
+        [start] = [i for i, line in enumerate(lines) if line.strip() == "public enum " + enum]
+        stop = lines.index("        }", start)
+        result.extend(lines[start:stop+1])
     (folder / "ItemKeys.cs").write_text(
         "namespace FSPlay.KiemVu.Entities { public class Enum {\n"
-        + "\n".join(lines[start:stop+1]) + "\n}}\n"
+        + "\n".join(result) + "\n}}\n"
     )
+    source = read("Client", "Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs")
+    lines = source.decode("utf-8-sig").splitlines()
+    start = lines.index("        public static int GetBitValue(int whichOne)")
+    stop = lines.index("        #endregion", start)
+    fixture = Path("scripts/reference/ActivityContext.cs").read_text()
+    (folder / "Context.cs").write_text(fixture.replace("// BIT_ACCESSORS", "\n".join(lines[start:stop])))

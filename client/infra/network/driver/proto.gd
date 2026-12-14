@@ -1,5 +1,6 @@
 extends RefCounted
 
+const DateTicks = preload("res://infra/network/driver/date_ticks.gd")
 const Layouts = preload("res://infra/network/driver/layouts.gd")
 static func varint(n: int) -> PackedByteArray:
 	var result := PackedByteArray()
@@ -87,7 +88,7 @@ static func initial(name:String) -> Dictionary:
 			continue
 		match kind:
 			"-": continue
-			"int","short","long","uint": result[index] = 0
+			"date","int","short","long","uint": result[index] = 0
 			"bool": result[index] = false
 			"float","double": result[index] = 0.0
 			_: result[index] = null
@@ -111,6 +112,9 @@ static func scalar_value(kind:String,wire:int,value):
 		"bool": return value!=0
 		"float": return value.decode_float(0)
 		"double": return value.decode_double(0)
+		"date":
+			var parts = parse(PackedStringArray(["long","int"]),{1:0,2:0},value)
+			return null if parts==null else DateTicks.from_fields(parts)
 		"text": return value.get_string_from_utf8()
 	return decode(kind,value)
 
@@ -170,6 +174,10 @@ static func append_value(data:PackedByteArray,index:int,kind:String,value,requir
 		match kind:
 			"text": bytes = value.to_utf8_buffer()
 			"bytes": bytes = value
+			"date":
+				var parts := DateTicks.to_fields(value)
+				append_value(bytes,1,"long",parts[0])
+				append_value(bytes,2,"int",parts[1])
 			_: bytes = encode(kind,value)
 		data.append_array(varint(bytes.size()))
 		data.append_array(bytes)

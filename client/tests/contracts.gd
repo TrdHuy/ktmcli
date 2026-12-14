@@ -17,4 +17,6 @@ static func equal(actual,expected) -> bool:
 			if not equal(actual[i],expected[i]):
 				return false
 		return true
+	if actual is int and expected is String and expected.is_valid_int():
+		return actual==int(expected)
 	return actual==expected
