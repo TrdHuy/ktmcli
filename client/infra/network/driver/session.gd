@@ -179,6 +179,26 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var specials = null
+var owners = null
+
+func receive_specials(data:PackedByteArray):
+	var rows = Proto.parse(PackedStringArray(["*local_map_monster_data"]),{1:[]},Proto.unwrap(data))
+	if rows==null:
+		return
+	specials = []
+	for row in rows[1]:
+		var kind := "SpecialBoss" if row[4] else ("DragonPillard" if row[5] else "SpecialMonster")
+		specials.append({"name":str(row[1]),"point":Vector2(row[2],row[3]),"tag":kind})
+	print("LOCAL_SPECIALS ",specials.size())
+
+
+func receive_owners(data:PackedByteArray):
+	var list = Proto.parse(PackedStringArray(["*guild_war_mini_map"]),{1:[]},Proto.unwrap(data))
+	if list!=null:
+		owners = list[1]
+		print("TERRITORY_ROWS ",owners.size())
+
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	for frame in parser.feed(chunk):
@@ -187,6 +207,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50150:
+				receive_specials(frame[1])
+				continue
+			if frame[0]==50123:
+				receive_owners(frame[1])
+				continue
 			if frame[0] in [45014,45022]:
 				results_frame(frame[0],frame[1])
 				continue
@@ -303,6 +329,8 @@ func resume_role() -> bool:
 	return await enter()
 
 func drop():
+	specials = null
+	owners = null
 	resume_state = {}
 	server_id = 1
 	directory.reset()

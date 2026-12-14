@@ -211,6 +211,17 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH", len(npc) + 2, 408) + npc)
                     continue
                 continue
+            if cmd==50150:
+                assert len(packet)==7
+                markers = b"".join(record({1:record({1:title,2:x,3:4600,4:boss,5:pillar})})
+                                   for title,x,boss,pillar in [("Elite",1100,0,0),("Boss",3650,1,1),("Pillar",6240,0,1)])
+                self.wfile.write(struct.pack("<IH",len(markers)+2,50150)+markers)
+                continue
+            if cmd == 50123:
+                assert len(packet)==7
+                owners = b"".join(record({1:record({1:12,2:"Sample",3:code,4:"#22ccaa",5:kind,6:8})}) for code,kind in [(90,1),(91,2)])
+                self.wfile.write(struct.pack("<IH",len(owners)+2,50123)+owners)
+                continue
             if cmd == 50041:
                 assert visits == 6 and bytes(v ^ 0x8C for v in packet[7:]) == b"780"
                 data = record({1:1})+struct.pack("<BfBf",21,8.0,29,2.0)+record({4:"Đang thu thập"})
@@ -585,7 +596,41 @@ def run():
         adb("shell","input","tap","960","48")
         wait("PREVIEW_READY 55")
         time.sleep(0.4)
+        wait("LOCAL_SPECIALS 3")
+        wait("LOCAL_SPECIALS 3",after="LOCAL_SPECIALS 3")
         capture("minimap")
+        adb("shell","input","tap","166","163")
+        wait("LOCATION_GROUP npc true")
+        time.sleep(0.4)
+        capture("locations")
+        adb("shell","input","tap","166","163")
+        wait("LOCATION_GROUP npc false")
+        adb("shell","input","tap","1542","63")
+        wait("WORLD_PAGE -1")
+        time.sleep(0.4)
+        capture("atlas")
+        adb("shell","input","tap","791","178")
+        wait("WORLD_PAGE 2")
+        time.sleep(0.4)
+        capture("area")
+        adb("shell","input","tap","414","63")
+        wait("CROSS_PAGE 4")
+        time.sleep(0.35)
+        capture("cross")
+        adb("shell","input","tap","688","63")
+        wait("TERRITORY_MAP 35")
+        time.sleep(0.35)
+        adb("shell","input","tap","671","536")
+        wait("TERRITORY_DETAIL 90")
+        time.sleep(0.35)
+        capture("territory")
+        adb("shell","input","tap","98","42")
+        wait("WORLD_PAGE -1",after="WORLD_PAGE 2")
+        adb("shell","input","tap","739","293")
+        wait("WORLD_PAGE 2",after="WORLD_PAGE 2")
+        adb("shell","input","tap","1542","63")
+        time.sleep(0.25)
+        print("PASS world screen, both entries to area 2, return to local map")
         adb("shell","input","tap","836","608")
         wait("MAP_ROUTE 55")
         assert map_walk.wait(3)

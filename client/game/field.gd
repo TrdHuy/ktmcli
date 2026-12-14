@@ -544,7 +544,7 @@ func progress(rejection:Dictionary) -> Dictionary:
 	var now := Time.get_ticks_msec()/1000.0
 	trip.rejected(map_id,rejection,now)
 	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
-	if action.has("npc"):
+	if action.has("npc") and action.npc>0:
 		return approach_objective(action.npc)
 	if action.has("walk"):
 		return walk_to(action.walk)
@@ -667,3 +667,30 @@ func navigate_here(id:int,point:Vector2) -> Dictionary:
 		objective = {}
 		hunt.clear()
 	return command
+
+func atlas_data() -> Dictionary:
+	return {"colonies":tables.colonies,"cross":tables.cross,"atlas":tables.atlas,"maps":tables.maps,"current":map_id}
+
+func navigate_map(id:int) -> Dictionary:
+	if not online or not alive or frozen or striking or not tables.maps.has(str(id)):
+		return {}
+	trip.stop()
+	seeking = 0
+	reached = 0
+	hunt.clear()
+	objective = {}
+	motion.cancel()
+	if id==map_id:
+		return {}
+	var result:Dictionary = trip.start(travel,inventory.entries,map_id,[id],0)
+	return result if not result.is_empty() else progress({})
+
+func navigate_contact(id:int,npc:int) -> Dictionary:
+	if not online or not alive or frozen or striking:
+		return {}
+	hunt.clear()
+	reached = 0
+	wait_until = -1
+	poll_at = 0
+	objective = {"id":npc,"type":"npc","map":id,"pickup":false}
+	return navigate(id,npc)

@@ -620,6 +620,7 @@ func compare_updates(path:String):
 	check_status()
 	check_meter()
 	check_local_map()
+	check_world_map()
 	check_interruption()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
@@ -1944,13 +1945,45 @@ func check_local_map():
 	var point:Vector2 = panel.unproject(Vector2(836,608)/1.5)
 	assert(point.distance_to(Vector2(3000,2290))<10)
 	assert(panel.project(point).distance_to(Vector2(836,608)/1.5)<0.01)
+	var net = preload("res://infra/network/driver/session.gd").new()
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var wire := PackedByteArray()
+	for k in 3:
+		var entry := Codec.encode("local_map_monster_data",{1:"Sample",2:800,3:1200,4:k==1,5:k>0})
+		wire.append(10)
+		wire.append_array(Codec.varint(entry.size()))
+		wire.append_array(entry)
+	net.receive_specials(wire)
+	panel.replace_specials(net.specials)
+	assert(panel.special.map(func(item): return item.tag)==["SpecialMonster","SpecialBoss","DragonPillard"])
+	panel._process(0)
+	panel._process(1.99)
+	assert(panel.events.size()==1)
+	panel._process(0.02)
+	assert(panel.events.size()==2)
+	panel.events.clear()
+	net.receive_specials(PackedByteArray())
+	panel.replace_specials(net.specials)
+	assert(panel.special.is_empty())
+	net.free()
 	panel.submit()
 	assert(panel.events.is_empty() and not panel.info.text.is_empty())
 	panel.x_input.text = "150"
 	panel.y_input.text = "114"
 	panel.submit()
 	assert(panel.events[0].position==Vector2(3000,2280))
+	panel.quick.display({"npc":[[1,"A",100,200],[2,"A",120,220]],"monster":[],"portal":[[3,"B",10,20]]})
+	assert(panel.quick.section.keys()==["npc","portal"])
+	var group:VBoxContainer = panel.quick.section.npc
+	assert(not group.visible)
+	panel.quick.expand(true,"npc")
+	group.get_child(1).button_pressed = true
+	panel.handle_places()
+	assert(panel.events.back().position==Vector2(120,220))
+	panel.quick.expand(false,"npc")
+	assert(not group.get_child(1).button_pressed)
 	panel.dismiss()
+	assert(panel.quick.section.is_empty())
 	panel.receive(token,null)
 	assert(not panel.visible and panel.events.is_empty())
 	panel.free()
@@ -2019,6 +2052,57 @@ func compare_archive(path:String):
 		count += 1
 	print("PASS zip files ",count)
 	quit()
+
+func check_world_map():
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	var tables:Dictionary = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8())
+	archive.close()
+	var ui = preload("res://ui/world_map.gd").new()
+	root.add_child(ui)
+	ui.layout(Vector2(1280,720))
+	ui.display({"colonies":tables.colonies,"cross":tables.cross,"atlas":tables.atlas,"maps":tables.maps,"current":55},{})
+	var pages := {}
+	var places:int = tables.atlas.WorldMap.Places.size()
+	for region in tables.atlas.WorldMap.Areas:
+		ui.open_area(-1)
+		ui.select_at(ui.project(Vector2(region.PosX,region.PosY)))
+		assert(ui.selected==region.ID)
+		if pages.has(region.ID):
+			continue
+		pages[region.ID] = true
+		places += ui.page.Places.size()
+		for item in ui.spots:
+			if item.has("id"):
+				ui.select_at(ui.project(item.point))
+				assert(ui.events.back().destination==item.id)
+				ui.events.clear()
+	ui.open_cross()
+	assert(ui.spots.size()==4)
+	for item in ui.spots:
+		ui.select_at(ui.project(item.point))
+		assert(ui.events.back().destination==item.id and ui.events.back().npc==item.npc)
+	ui.query()
+	var net = preload("res://infra/network/driver/session.gd").new()
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var wire := PackedByteArray()
+	for code in [90,91]:
+		var packet:PackedByteArray = Codec.encode("guild_war_mini_map",{1:12,2:"Sample",3:code,4:"#22ccaa",5:1,6:8})
+		wire.append(10)
+		wire.append_array(Codec.varint(packet.size()))
+		wire.append_array(packet)
+	net.receive_owners(wire)
+	ui.populate(net.owners)
+	assert(ui.spots.size()==35 and ui.territory.guilds.size()==1)
+	ui.select_at(Vector2(671,536)/1.5)
+	assert("Sample" in ui.detail.text and "2 lãnh thổ" in ui.detail.text and "8%" in ui.detail.text)
+	ui.populate([])
+	assert(ui.territory.guilds.is_empty() and not "Sample" in ui.territory.detail(90))
+	net.free()
+	ui.dismiss()
+	ui.free()
+	assert(pages.size()==5 and places==131 and tables.atlas.WorldMap.Areas.size()==6)
+	print("PASS atlas areas, markers and travel destinations")
 
 func check_manifest_delta():
 	const Release = preload("res://infra/content/release_xml.gd")
