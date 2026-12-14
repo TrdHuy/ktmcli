@@ -41,13 +41,13 @@ func handle(intent:Dictionary):
 
 func _process(delta):
 	var view := get_viewport().get_visible_rect().size
-	ui.layout(view)
 	for intent in ui.drain():
 		handle(intent)
 	if not started:
 		var status:Dictionary = infra.get_update_status()
 		ui.show_update_status(status)
 		if status.phase!="ready":
+			ui.layout(view)
 			return
 		var assets:Dictionary = infra.take_assets()
 		game.open(assets)
@@ -61,6 +61,7 @@ func _process(delta):
 		flow.observe(session)
 		ui.show_session(session)
 		game.session(session)
+	ui.layout(view)
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
 	ui.draw_state(game.render(infra.tiles(ids)))
 
