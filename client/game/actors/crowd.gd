@@ -10,9 +10,11 @@ var moving := {}
 var fallen := {}
 var previous := {}
 var live := false
+var watching := {}
 
 func reset(playing:bool,markers:Dictionary):
 	generation += 1
+	watching.clear()
 	live = playing
 	units.clear()
 	moving = {}
@@ -30,6 +32,31 @@ func replace(data:Dictionary):
 	if live and data.has("units"):
 		units = data.units
 
+func watch(id:int,hero:Vector2,now:int):
+	watching[id] = {"next":now,"elapsed":0.0,"direction":0}
+	orient(hero,now)
+
+func orient(hero:Vector2,now:int):
+	if not watching:
+		return
+	for id in watching.keys():
+		var job:Dictionary = watching[id]
+		var index := units.find_custom(func(row): return row[0]==id and not row[6] and row.size()==7)
+		if index<0:
+			watching.erase(id)
+			continue
+		if now<job.next:
+			continue
+		if job.elapsed>=10.0:
+			watching.erase(id)
+			continue
+		var row:Array = units[index]
+		var delta := hero-Vector2(row[3],row[4])
+		job.direction = posmod(6-floori((rad_to_deg(delta.angle())+22.5)/45.0),8)
+		job.next = now+200
+		# The original coroutine adds a single-precision period after each wait.
+		job.elapsed = Vector2(job.elapsed+0.2,0).x
+
 func visible(area:Rect2,origin:Vector2) -> Array:
 	var items := []
 	if not live:
@@ -44,6 +71,8 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 			var pos := origin+point*Vector2(1,-1)
 			if area.has_point(pos):
 				var heading:int = unit.motion.facing if unit else row[5]
+				if not row[6] and row.size()==7 and row[1] is int and watching.has(row[0]):
+					heading = watching[row[0]].direction
 				var action:String = unit.get("action","normalstand1")
 				var key := "%s/%d/%s"%[str(row[1]),heading,action]
 				if unavailable.has(key) and action!="normalstand1":

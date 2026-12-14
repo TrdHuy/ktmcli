@@ -395,6 +395,7 @@ func change_region(data:Dictionary):
 
 func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.replace(population)
+	sprites.crowd.orient(hero,Time.get_ticks_msec())
 	sprites.crowd.moving = creatures
 	sprites.crowd.fallen = fallen
 	return sprites.plan_units(state.area,state.origin)
@@ -815,7 +816,10 @@ func arrival(now:int=Time.get_ticks_msec()) -> Dictionary:
 				seeking = wanted
 				return {}
 		return {"warning":"Không tìm thấy NPC tương ứng!"}
-	return {"npc":nearest} if best<=50 else {}
+	if best>50:
+		return {}
+	sprites.crowd.watch(nearest,hero,now)
+	return {"npc":nearest}
 
 func describe_dialog(data:Dictionary) -> Dictionary:
 	if data.has("close"):
