@@ -121,6 +121,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.portal(data):
 				driver.interrupted()
 				phase = "disconnected"
+		"mount":
+			if phase=="playing" and not driver.send_text(50046,""):
+				driver.interrupted()
+				phase = "disconnected"
 		"save_auto":
 			if phase=="playing":
 				driver.preferences.data = data.values

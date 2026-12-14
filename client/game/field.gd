@@ -1001,3 +1001,10 @@ func auto_choices(learned,faction:int,route:int) -> Dictionary:
 func update_auto(config:Dictionary,learned):
 	train_skills = Automation.selections(config[3][4],learned,spells.data.skills)
 	duel_skills = Automation.selections(config[1][11],learned,spells.data.skills)
+
+func mount_warning() -> String:
+	if not alive or not conditions.action_allowed():
+		return "Bạn đang bị khống chế, không thể thay đổi trạng thái cưỡi!"
+	if inventory.first(10).is_empty():
+		return "Bạn chưa trang bị ngựa cưỡi!"
+	return ""

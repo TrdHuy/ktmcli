@@ -10,6 +10,7 @@ var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
 var auto_panel = preload("res://ui/auto_panel.gd").new()
+var mount := Button.new()
 var settings = preload("res://ui/settings.gd").new()
 var agenda = preload("res://ui/agenda.gd").new()
 var people = preload("res://ui/people.gd").new()
@@ -44,6 +45,10 @@ func _ready():
 	add_child(team)
 	add_child(chat)
 	add_child(settings)
+	settings.add_child(mount)
+	mount.position = Vector2(800,130)
+	mount.size = Vector2(126,45)
+	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	add_child(auto_panel)
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("24221d")
@@ -78,6 +83,7 @@ func update_launchers():
 	var available:bool = not (hud.popup.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
+	mount.visible = available
 	team.launcher.visible = available
 	agenda.open.visible = available
 	people.launch.visible = available
@@ -138,6 +144,7 @@ func show_update_status(data:Dictionary):
 
 func show_session(data:Dictionary):
 	settings.visible = data.phase=="playing"
+	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
 	auto_panel.visible = settings.visible
 	if not settings.visible:
 		settings.panel.hide()
