@@ -543,6 +543,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_results()
 	check_casting()
 	check_shortcuts()
 	check_status()
@@ -1407,3 +1408,34 @@ func check_casting():
 	driver.drop()
 	driver.free()
 	print("PASS casting range, target, cooldown, refusal and server action")
+
+func check_results():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var proto = preload("res://infra/network/driver/proto.gd")
+	var hits = preload("res://game/hits.gd").new()
+	driver.role_id = 7
+	driver.character = {1:7,16:120}
+	driver.active = true
+	driver.population.monsters[80] = {6:110,7:210,9:450}
+	driver.peers[9] = {16:100}
+	var first := proto.encode("skill_result",{1:7,2:80,3:5,4:50,5:377})
+	var batch := PackedByteArray()
+	for row in [{1:7,2:80,3:1,5:377},{1:80,2:7,3:4,4:55,5:70},{1:9,2:80,3:4,4:100,5:0},{1:80,2:9,3:4,4:11,5:80},{1:80,2:7,3:0,5:0}]:
+		proto.append_value(batch,1,"skill_result",row)
+	driver.ingest(packed_frame(45014,first)+packed_frame(45022,batch))
+	assert(driver.character[16]==70 and driver.peers[9][16]==80)
+	assert(driver.population.monsters[80][9]==0 and driver.population.changed)
+	var events:Array = driver.take_hits()
+	assert(events.size()==3 and events[0].hp==377)
+	for event in events:
+		hits.queue(event,Vector2(100,100))
+	var labels:Array = hits.advance(0,Vector2.ZERO)
+	assert(labels.size()==2 and labels[0].text=="50" and labels[0].size==46)
+	assert(labels[1].text=="55" and labels[1].size==30 and labels[1].color.r==1)
+	assert(hits.advance(99,Vector2.ZERO).size()==2)
+	assert(hits.advance(100,Vector2.ZERO)[2].text=="Né")
+	assert(hits.advance(1500,Vector2.ZERO).size()==1)
+	assert(hits.advance(1600,Vector2.ZERO).is_empty())
+	driver.drop()
+	driver.free()
+	print("PASS single and grouped hits, HP authority, filter, delay and lifetime")

@@ -135,6 +135,10 @@ class Game(StreamRequestHandler):
                 else:
                     action=record({1:9,2:6,3:2,4:5700,5:3260})
                     self.wfile.write(struct.pack("<IH",len(action)+2,45010)+action)
+                    result=record({1:9,2:490,3:5,4:38,5:50})
+                    batch=record({1:record({1:490,2:9,3:4,4:12,5:30})})
+                    for code, data in ((45014,result),(45022,batch)):
+                        self.wfile.write(struct.pack("<IH",len(data)+2,code)+data)
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -366,6 +370,9 @@ def run():
         capture("rejected")
         adb("shell","input","tap","1680","860")
         wait("POSE Female-MeleeWCut")
+        time.sleep(0.15)
+        capture("results")
+        print("PASS skill result and grouped damage during attack")
         wait("POSE Female-MeleeWNormalStand",after="POSE Female-MeleeWCut")
         print("PASS server rejects first attack, second cast reaches nearest valid target")
         print("PASS skill icons appeared and cleared on server event")

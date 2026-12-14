@@ -267,3 +267,5 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_UseSkill.cs	3b
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_CooldownMng.cs	aebd15893874362453e9bf08ee0677ec895696ac	PORTED	client/game/quickbar.gd	46	scripts/reference/Quick.cs
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Utils.cs	d67c47d91540fcd128f5a538a3ccf385410bb951	PARTIAL	client/game/casting.gd	47	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Control.cs	063820ce0520b60a5ed72bdd4d6d8d612aeb6752	PARTIAL	client/game/casting.gd	47	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs	769d249749cd6240e72a90163ab9ccfba2c62e4b	PARTIAL	client/game/hits.gd	48	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs	202fe622dd6bd963553ca199857dde21b94a7a8f	PARTIAL	client/game/hits.gd	48	client/check.gd
