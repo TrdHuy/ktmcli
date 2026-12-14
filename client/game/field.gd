@@ -92,7 +92,16 @@ func equip(data:Dictionary):
 	age = 0
 	step(0.0)
 
+var train_skills := []
+var duel_skills := []
+const Automation = preload("res://game/automation.gd")
+
 func session(data:Dictionary):
+	train_skills = []
+	duel_skills = []
+	if data.phase=="playing" and spells and data.get("auto_config"):
+		train_skills = Automation.selections(data.auto_config[3][4],data.learned,spells.data.skills)
+		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
 	gathering.clear()
 	casting.reset()
 	hits.clear()

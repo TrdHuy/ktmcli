@@ -399,3 +399,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs	3ddf
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Define.cs	9440d66fe328fb4611f6db6451b0db570675878b	PARTIAL	client/game/hunt.gd	89	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs	0d560b26fcf988c878398f34cd42c2dde2dc43dd	PARTIAL	client/game/hunt.gd	89	client/check.gd
 Assets/Tests/PlayMode/ClientUiSmokeTests.cs	805acb77e25f4ee0c6ea0b6523159230452433a9	PARTIAL	client/game/hunt.gd	89	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs	8d4416212d029b00677f8c26bba811c9561b8772	PARTIAL	client/infra/network/driver/preferences.gd	90	client/check.gd
