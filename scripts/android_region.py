@@ -104,6 +104,11 @@ class Game(StreamRequestHandler):
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                if cmd == 107 and self.server.relocate.is_set():
+                    assert (data[4],data[5]) == (4750,3270)
+                    assert data[6].endswith("|4750_3270")
+                    self.server.quest_route.set()
+                    continue
                 self.server.commands.append((cmd, data))
                 print("MOVE", cmd, data, flush=True)
                 if cmd == 413:
@@ -123,10 +128,19 @@ class Game(StreamRequestHandler):
                     assert self.server.correct.wait(10)
                     payload = record({1: 9, 2: data[2], 3: 3260, 5: 12, 6: 0})
                     self.wfile.write(struct.pack("<IH", len(payload) + 2, 413) + payload)
-                    assert self.server.relocate.wait(10)
-                    # A server relocation puts the player in the real portal radius.
-                    payload = record({1: 9, 3: 1, 4: 9070, 5: 430, 7: -1})
-                    self.wfile.write(struct.pack("<IH", len(payload) + 2, 123) + payload)
+                    assert self.server.relocate.wait(15)
+                    npc = record({1: 621, 2: 3571, 3: "Guide", 5: 4750, 6: 3270, 7: 1})
+                    self.wfile.write(struct.pack("<IH", len(npc) + 2, 408) + npc)
+                    continue
+                continue
+            if cmd == 50004:
+                assert bytes(v ^ 0x8C for v in packet[7:]) == b"621"
+                assert self.server.quest_route.is_set()
+                self.server.talk.set()
+                assert self.server.confirm.wait(10)
+                # A server relocation puts the player in the real portal radius.
+                payload = record({1: 9, 3: 1, 4: 9070, 5: 430, 7: -1})
+                self.wfile.write(struct.pack("<IH", len(payload) + 2, 123) + payload)
                 continue
             if cmd == 123:
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -204,6 +218,9 @@ def run():
                 server.beat = beat = threading.Event()
                 server.correct = correct = threading.Event()
                 server.relocate = relocate = threading.Event()
+                server.quest_route = quest_route = threading.Event()
+                server.talk = talk = threading.Event()
+                server.confirm = confirm = threading.Event()
                 server.warp = warp = threading.Event()
                 server.accepted = accepted = threading.Event()
                 server.resume = resume = threading.Event()
@@ -298,6 +315,13 @@ def run():
         assert len(commands) == 2
         print("PASS server changes heading and corrects position without echo")
         relocate.set()
+        time.sleep(0.4)
+        adb("shell", "input", "tap", "231", "309")
+        assert quest_route.wait(4)
+        assert talk.wait(22)
+        capture("conversation")
+        confirm.set()
+        print("PASS tap tracker, route to quest NPC and interact using instance ID")
         wait("ENTER_OK map=1 spawn=(9070.0, 430.0)")
         time.sleep(0.7)
         capture("portal")

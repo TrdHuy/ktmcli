@@ -961,6 +961,23 @@ func compare_quests(path:String):
 	game.journal = Loader.journal(FileAccess.get_file_as_bytes(path.get_base_dir()+"/journal.json"))
 	game.tasks.start(game.journal.tasks,[],[])
 	var samples := FileAccess.open(path,FileAccess.READ)
+	game.online = true
+	game.alive = true
+	game.map_id = 1
+	game.travel = preload("res://game/world/travel.gd").new({"groups":{"-1":{"maps":[1.0,6.0]}}})
+	game.terrain.side = 32
+	game.terrain.mask.resize(1024)
+	game.terrain.mask.fill(1)
+	game.terrain.zones.resize(1024)
+	game.hero = Vector2(40,40)
+	game.markers = {"npc":[[3571,"Test",100,100]]}
+	game.sprites.crowd.units = [[501,3571,"B",130,100,0,false],[502,3571,"A",100,100,0,false]]
+	assert(game.follow(101).target==Vector2i(100,100))
+	assert(game.arrival().is_empty())
+	game.hero = game.motion.advance(game.terrain,game.hero,Vector2.ZERO,10,0,2)
+	assert(game.arrival()=={"npc":502} and game.arrival().is_empty())
+	game.map_id = 20
+	assert(game.follow(101).is_empty())
 	var count := 0
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
@@ -970,7 +987,7 @@ func compare_quests(path:String):
 	assert(game.tracked[0].done and game.tracked[0].progress=="1/1")
 	game.quest_updates([{"command":139,"data":[40,101,-2,0,0]}])
 	assert(game.tracked[0].title.begins_with("Tiếp theo: [Chính]"))
-	game.journal.tasks = {"1":{"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":2,"PrevTask":0},"2":{"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":3,"PrevTask":1},"3":{"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":0,"PrevTask":2}}
+	game.journal.tasks = {"1":{"ID":1,"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":2,"PrevTask":0},"2":{"ID":2,"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":3,"PrevTask":1},"3":{"ID":3,"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":0,"PrevTask":2}}
 	game.quest_updates([{"command":104,"tasks":[],"history":[{1:2,2:1}]}])
 	assert(game.tasks.completed.has(1) and game.tasks.next(2).NextTask==3)
 	driver.receive_task(125,Proto.encode("task_data",{1:-1000}))

@@ -83,10 +83,10 @@ func tracker() -> Array:
 			continue
 		var talk:bool = row.TargetType==0
 		has_main = has_main or row.TaskClass==0
-		list.append({"title":title(row),"done":talk or ready(task),
+		list.append({"id":int(row.ID),"title":title(row),"done":talk or ready(task),
 			"progress":"1/1" if talk else "%d/%d"%[task[3],row.TargetNum]})
 	if not has_main:
 		var upcoming := next(0)
 		if not upcoming.is_empty():
-			list.push_front({"title":"Tiếp theo: "+title(upcoming),"done":false,"progress":""})
+			list.push_front({"id":int(upcoming.ID),"title":"Tiếp theo: "+title(upcoming),"done":false,"progress":""})
 	return list

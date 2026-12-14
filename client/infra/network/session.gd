@@ -21,6 +21,10 @@ func snapshot() -> Dictionary:
 
 func perform(op:String,data:Dictionary):
 	match op:
+		"talk":
+			if phase=="playing" and not driver.send_text(50004,str(data.npc)):
+				driver.drop()
+				phase = "lost"
 		"portal":
 			if phase=="playing" and not driver.portal(data):
 				driver.drop()

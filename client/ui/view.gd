@@ -70,3 +70,10 @@ func open(textures:Dictionary):
 
 func draw_state(data:Dictionary):
 	hud.update_state(data)
+
+func quest_at(point:Vector2) -> int:
+	if not cover.visible:
+		for hit in hud.task_hits:
+			if hit[0].has_point(point):
+				return hit[1]
+	return 0
