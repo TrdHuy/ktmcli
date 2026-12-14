@@ -261,3 +261,7 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/BuffData.cs	f59ca6cbabeac4b8b
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Buff.cs	8bf3f2d5bfb20d297393b567c1cb240ecdb4191b	PARTIAL	client/game/effects.gd	45	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffInfo.cs	e6dcbe42114c204a34ca71ea195b648c4ded6409	PARTIAL	client/game/effects.gd	45	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffList.cs	334cf8aed0419cc0ba0f919e0b5959c44ad8333c	PARTIAL	client/game/effects.gd	45	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Skill.cs	8a76723e3e9621944345ae140ee6f3f0160b7f35	PARTIAL	client/game/quickbar.gd	46	scripts/reference/Quick.cs
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/SkillBar/UISkillBar.cs	f6eb6154a65de809596cc5e1a39ebb5b6bb2ca2b	PARTIAL	client/game/quickbar.gd	46	scripts/reference/Quick.cs
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_UseSkill.cs	3b17af940ccf330da01b64936cfa8e02681a4dc1	PARTIAL	client/game/quickbar.gd	46	scripts/reference/Quick.cs
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_CooldownMng.cs	aebd15893874362453e9bf08ee0677ec895696ac	PORTED	client/game/quickbar.gd	46	scripts/reference/Quick.cs

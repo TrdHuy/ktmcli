@@ -35,6 +35,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--spells":
 		call_deferred("compare_spells",args[1])
 		return
+	if args.size()==2 and args[0]=="--quick":
+		call_deferred("compare_quick",args[1])
+		return
 	if args.size()==2 and args[0]=="--magic":
 		call_deferred("compare_magic",args[1])
 		return
@@ -540,6 +543,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_shortcuts()
 	check_status()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
@@ -1303,3 +1307,70 @@ func check_status():
 	driver.drop()
 	driver.free()
 	print("PASS skill status initial, add, replace, countdown, aura and remove")
+
+func check_shortcuts():
+	var quick = preload("res://game/quickbar.gd")
+	var proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var hand := {"WeaponLimit":11,"ID":1,"Type":1,"FactionID":0,"SubID":0}
+	var sword := {"WeaponLimit":12,"ID":2,"Type":1,"FactionID":2,"SubID":3}
+	var config := {"1":hand,"2":sword}
+	assert(quick.arrange(config,"",-1)[0]==1)
+	assert(quick.arrange(config,"-1|9|999|bad|-1|-1|-1|-1|-1|-1",12)==[2,2,999,-1,-1,-1,-1,-1,-1,-1])
+	assert(quick.level({3:0,6:1})==0 and quick.level({3:5,6:2})==7)
+	assert(quick.level({3:255,6:1})==0)
+	assert(quick.usable(hand,{},0,0))
+	assert(quick.validate(hand,{},0,0)=="")
+	assert(quick.validate(sword,{},2,3).contains("Kiếm"))
+	assert(quick.validate(sword,{"Category":12},2,1).contains("Hệ phái"))
+	for kind in 3:
+		var stats := [25,25,25]
+		var cost := {1281:{"values":[25,0,0]}}
+		assert(quick.resources({"SkillCostType":kind},cost,stats)=="")
+		stats[kind] = 24
+		assert(quick.resources({"SkillCostType":kind},cost,stats)!="")
+	assert(quick.needs_target({"IsSkillNoTarget":false,"Type":1,"TargetType":"enemy"}))
+	assert(not quick.needs_target({"IsSkillNoTarget":false,"Type":4,"TargetType":"enemy"}))
+	assert(not quick.usable(sword,{},2,3))
+	assert(not quick.usable(sword,{"Category":12},2,1))
+	assert(quick.usable(sword,{"Category":12},2,3))
+	driver.active = true
+	driver.character = {1:7}
+	var pair := PackedByteArray()
+	proto.append_value(pair,1,"int",8)
+	for id in [2,101]:
+		proto.append_value(pair,2,"skill_data",{2:id,3:7,4:1000,5:5000})
+	driver.ingest(packed_frame(45000,pair))
+	var learned:Array = driver.character[28]
+	assert(driver.character[49]==8 and learned.size()==2)
+	var payload := proto.encode("g2_c_skill_cooldown",{1:2,2:5000,3:8000})
+	driver.ingest(packed_frame(45011,payload))
+	assert(quick.cooldown(learned,2,8000).left==5)
+	driver.ingest(server_frame(45024,"101:bad"))
+	assert(learned[0][4]==0 and learned[1][4]==1000)
+	assert(quick.cooldown(learned,2,20000).left==0)
+	driver.drop()
+	driver.free()
+	print("PASS shortcuts by weapon, renewal, cooldown and exclusion")
+
+func compare_quick(path:String):
+	var quick = preload("res://game/quickbar.gd")
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	var skills := {}
+	for i in range(1,10):
+		skills[str(i)] = {"WeaponLimit":i+10 if i<=6 else i+14}
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var slots:Array = quick.arrange(skills,row.keys,row.category)
+		for i in 10:
+			assert(slots[i]==row.slots[i])
+		var weapon := {}
+		if row.category==-2:
+			weapon = {"unknown":true}
+		elif row.category!=-1:
+			weapon = {"Category":row.category}
+		assert(quick.usable(row.skill,weapon,row.FactionID,row.SubID)==row.allowed)
+		count+=1
+	print("PASS quick slots ",count)
+	quit()
