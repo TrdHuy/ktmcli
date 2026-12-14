@@ -148,6 +148,8 @@ class Game(StreamRequestHandler):
                 if visits == 2:
                     continue
                 self.server.entered.set()
+                quest = record({1: 72, 2: 101})
+                self.wfile.write(struct.pack("<IH", len(quest) + 2, 125) + quest)
                 visitor = record({2: 37, 3: "Scout", 8: 5470, 9: 3190, 11: 80, 12: 80, 14: 10, 24: 1})
                 self.wfile.write(struct.pack("<IH", len(visitor) + 2, 110) + visitor)
                 payload = record({1: 95, 2: 1825, 3: "Visitor", 5: 5790, 6: 3200, 7: 1})

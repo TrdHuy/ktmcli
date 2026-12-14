@@ -77,6 +77,8 @@ func _process(delta):
 			ui.notice(gate.warning)
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
+	for message in game.quest_updates(session.tasks):
+		ui.notice(message)
 	game.stamina(session.vitals)
 	game.apply_motion(session.steering)
 	game.speed = session.speed
@@ -90,6 +92,7 @@ func _process(delta):
 		load_actor(request)
 	var state:Dictionary = game.render(infra.tiles(ids))
 	state.vitals = session.get("vitals",{})
+	state.tasks = game.tracked if session.phase=="playing" else []
 	ui.draw_state(state)
 
 func first_frame():

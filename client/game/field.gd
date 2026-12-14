@@ -1,4 +1,6 @@
 extends Node2D
+var tasks = preload("res://game/tasks.gd").new()
+var tracked := []
 var journal := {}
 var tables:Dictionary
 var visuals:Dictionary
@@ -60,6 +62,9 @@ func equip(data:Dictionary):
 
 func session(data:Dictionary):
 	online = data.phase=="playing"
+	if data.phase in ["lost","guest","authenticating"]:
+		tasks.start({},[],[])
+		tracked = []
 	players.clear()
 	gates = Gates.new()
 	motion = Motion.new()
@@ -246,3 +251,16 @@ func schedule(id:int,server_ms:int) -> Dictionary:
 	if not activity:
 		return {}
 	return preload("res://game/calendar.gd").listing(activity,server_ms)
+
+func quest_updates(events:Array) -> Array:
+	var notices := []
+	for event in events:
+		if event.command==104:
+			tasks.start(journal.tasks,event.tasks,event.history)
+		else:
+			var message:String = tasks.receive(event)
+			if not message.is_empty():
+				notices.append(message)
+	if not events.is_empty():
+		tracked = tasks.tracker()
+	return notices
