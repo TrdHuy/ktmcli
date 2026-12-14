@@ -1,5 +1,6 @@
 extends PanelContainer
 
+var events := []
 var title := Label.new()
 var grid := GridContainer.new()
 var scroll := ScrollContainer.new()
@@ -22,6 +23,11 @@ func _ready():
 	title.add_theme_color_override("font_color",Color("f7d68b"))
 	title.add_theme_font_size_override("font_size",24)
 	top.add_child(title)
+	var sort_button := Button.new()
+	sort_button.text = "Sắp xếp"
+	sort_button.custom_minimum_size = Vector2(110,52)
+	sort_button.pressed.connect(func(): events.append({"op":"sort_bag"}))
+	top.add_child(sort_button)
 	var close := preload("res://ui/bag_close.gd").new()
 	close.custom_minimum_size = Vector2(110,52)
 	close.pressed.connect(hide)

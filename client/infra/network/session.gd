@@ -69,6 +69,14 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_text(156,"%d:%d:%d"%[driver.role_id,data.db,data.id]):
 				driver.interrupted()
 				phase = "disconnected"
+		"sort_bag":
+			if phase=="playing" and driver.character.get(27) and not driver.send_text(237,str(driver.role_id)):
+				driver.interrupted()
+				phase = "disconnected"
+		"swap_set":
+			if phase=="playing" and not driver.send_text(50077,""):
+				driver.interrupted()
+				phase = "disconnected"
 		"craft":
 			if phase=="playing" and not driver.send_text(50058,str(data.id)):
 				driver.interrupted()

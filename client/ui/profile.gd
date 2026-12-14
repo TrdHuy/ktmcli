@@ -27,6 +27,12 @@ func _ready():
 	panel.add_child(values)
 	values.position = Vector2(150,65)
 	values.add_theme_font_size_override("font_size",17)
+	var swap := Button.new()
+	swap.position = Vector2(16,206)
+	swap.size = Vector2(122,48)
+	swap.text = "Đổi bộ"
+	swap.pressed.connect(func(): events.append({"op":"swap_set"}))
+	panel.add_child(swap)
 	panel.add_child(picker)
 	picker.size = panel.size
 	picker.hide()
