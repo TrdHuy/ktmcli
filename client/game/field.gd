@@ -7,6 +7,8 @@ var rating = preload("res://game/rating.gd").new()
 var items := {}
 var symbols := {}
 var spells:RefCounted
+var effect_tables := {}
+var effects = preload("res://game/effects.gd").new()
 var upgrades := {}
 var icons := {}
 var journal := {}
@@ -47,6 +49,7 @@ func _ready():
 
 func open(data:Dictionary):
 	spells = preload("res://game/spells.gd").new(data.spells)
+	effect_tables = data.effects
 	symbols = data.symbols
 	items = data.items
 	upgrades = data.upgrades
@@ -80,6 +83,7 @@ func equip(data:Dictionary):
 func session(data:Dictionary):
 	online = data.phase=="playing"
 	if data.phase in ["lost","guest","authenticating"]:
+		effects.reset()
 		inventory.load_role(null)
 		capacity = 0
 		tasks.start({},[],[])
@@ -94,11 +98,18 @@ func session(data:Dictionary):
 	if frozen:
 		pad.clear_motion()
 	if data.phase=="playing":
+		if spells:
+			effects.start(spells.data.skills,effect_tables.icons,data.get("effects"),data.get("now",0))
 		inventory.load_role(data.get("goods"))
 		capacity = data.get("capacity",0)
 		armed = not inventory.first(3).is_empty()
 		hero = data.spawn
 		title = data.name
+
+func update_effects(events:Array,now:int) -> Array:
+	for event in events:
+		effects.receive(spells.data.skills,effect_tables.icons,event,now)
+	return effects.visible(now)
 
 func refresh_bag(goods,events:Array) -> Array:
 	inventory.load_role(goods)

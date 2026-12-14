@@ -105,7 +105,13 @@ class Game(StreamRequestHandler):
                 self.server.beat.set()
                 payload = record({1: 9, 2: 1, 3: 1000000, 4: data[4]})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 23) + payload)
+                for skill in (1401,101):
+                    body=record({1:9,2:skill,3:140,4:1000000,5:65000,6:1,7:1})
+                    self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)
                 assert self.server.modify_bag.wait(15)
+                for skill in (1401,101):
+                    body=record({1:9,2:skill,3:140,7:0})
+                    self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)
                 for delta in [{2:3,3:2,4:-1,6:5,7:2,8:1},{2:4,3:3,4:-1,6:0,7:1}]:
                     body = record(delta)
                     self.wfile.write(struct.pack("<IH",len(body)+2,131)+body)
@@ -308,6 +314,7 @@ def run():
         time.sleep(1)
         assert entered.wait(3)
         assert beat.wait(3)
+        wait("STATUS_COUNT 2")
         capture("ready")
         adb("shell","input","tap","1743","112")
         wait("BAG_OPEN slots=36 visible=2")
@@ -315,6 +322,7 @@ def run():
         capture("before-change")
         modify_bag.set()
         wait("BAG_OPEN slots=36 visible=1")
+        wait("STATUS_COUNT 0", after="STATUS_COUNT 2")
         wait("ITEM_HINT amount=2")
         time.sleep(0.5)
         capture("reward")
@@ -327,6 +335,8 @@ def run():
         adb("shell","input","tap","1270","177")
         time.sleep(0.3)
         print("PASS bag includes one early addition, updates while open, selects slot 2 and closes")
+        capture("cleared")
+        print("PASS skill icons appeared and cleared on server event")
         with subprocess.Popen(
             ["adb", "-s", DEVICE, "shell", "input", "swipe", "245", "859", "361", "859", "850"]
         ) as gesture:

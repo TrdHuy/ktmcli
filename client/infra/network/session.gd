@@ -15,7 +15,8 @@ func snapshot() -> Dictionary:
 		print("SESSION_LOST")
 	var error:String = driver.portal_error
 	driver.portal_error = ""
-	return {"bag_events":driver.take_bag() if phase=="playing" else [],"goods":driver.character.get(27),"capacity":driver.character.get(25,0),
+	return {"effect_events":driver.take_status() if phase=="playing" else [],"effects":driver.character.get(36),
+		"now":driver.local_ms()+driver.pulse.delta if phase=="playing" else 0,"bag_events":driver.take_bag() if phase=="playing" else [],"goods":driver.character.get(27),"capacity":driver.character.get(25,0),
 		"dialog":driver.take_dialog() if phase=="playing" else {},"tasks":driver.take_tasks() if phase=="playing" else [],"steering":driver.take_motion() if phase=="playing" else [],"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}

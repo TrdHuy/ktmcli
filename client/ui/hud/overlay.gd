@@ -6,6 +6,8 @@ var meters = preload("res://ui/hud/meters.gd").new()
 var bag_center := Vector2(-100,-100)
 
 func update_state(data:Dictionary):
+	if data.get("effects",[]).size()!=state.get("effects",[]).size():
+		print("STATUS_COUNT ",data.get("effects",[]).size())
 	state = data
 	meters.refresh(data.get("vitals",{}))
 	queue_redraw()
@@ -78,6 +80,18 @@ func _draw():
 	sprite("Bottom_Icon_KyNang",attack,106)
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
+	var origin := Vector2(pad_margin+342,48)
+	for effect in state.get("effects",[]):
+		var box:Array = effect.icon
+		if box.is_empty():
+			continue
+		draw_rect(Rect2(origin-Vector2.ONE*2,Vector2(46,46)),GOLD)
+		draw_texture_rect_region(textures.skill_icons,Rect2(origin,Vector2(42,42)),Rect2(box[0],box[1],box[2],box[3]))
+		if not effect.timer.is_empty():
+			label(effect.timer,origin+Vector2(21,54),15)
+		origin.x += 52
+		if origin.x+46>middle.x-124:
+			origin = Vector2(pad_margin+342,origin.y+62)
 	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)
 
 func show_tasks(items:Array,corner:Vector2,limit:float):

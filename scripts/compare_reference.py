@@ -125,7 +125,10 @@ def compare(kind, label, total, sources, libraries=()):
             from spells import FILES as spell_files
             for table in spell_files:
                 (folder/(table+".xml")).write_bytes(read("Client","Assets/config/"+table+".xml"))
-        if kind in ("magic","spells"):
+        if kind=="effects":
+            enum_types(folder,("BuffTargetType","BuffEffectType"))
+            (folder / "buff.xml").write_bytes(read("Client","Assets/config/buff.xml"))
+        if kind in ("magic","spells","effects"):
             (folder / "symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
             first = util.index("public static string StringReplaceFirst(")
@@ -255,6 +258,14 @@ def compare(kind, label, total, sources, libraries=()):
             print("PASS",label,count)
             path.write_text("\n".join(json.dumps(row) for row in samples))
             label, count, total = "skill lookup", len(samples), 2078
+        if kind=="effects":
+            import json
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                data = json.loads(world.read("effects.json"))
+            assert data["buffs"]==json.loads(path.read_text())
+            assert count==total
+            print("PASS",label,count)
+            return
         if kind == "magic":
             import json
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
@@ -292,6 +303,8 @@ if __name__ == "__main__":
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
     compare("gait", "gait", 328, [])
+    compare("effects","status definitions",1,["FSPlay/KiemVu/"+name+".cs" for name in
+            ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/BuffXML","Loader/Loader_Buff")])
     compare("spells","skill tables",2007,["FSPlay/KiemVu/"+name+".cs" for name in
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/SkillDataEx",
              "Entities/Config/AutoSkill","Entities/Config/EnchantSkill","Entities/Config/SkillConfigAttribute")])
