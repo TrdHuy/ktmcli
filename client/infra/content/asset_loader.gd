@@ -48,6 +48,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	var data := animations(actors,true)
 	if data.is_empty() or terrain.open(world)!=OK:
 		return {}
+	data.travel = JSON.parse_string(terrain.read_file("travel.json").get_string_from_utf8())
+	if not valid_graph(data.travel):
+		return {}
 	data.mask = terrain.read_file("land.bin")
 	data.zones = terrain.read_file("zones.bin")
 	if data.zones.size()!=1048576:
@@ -78,3 +81,27 @@ func tiles(ids:Array) -> Dictionary:
 
 static func integer(value) -> bool:
 	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and value==int(value)
+
+func valid_graph(data) -> bool:
+	if not data is Dictionary or not data.get("items") is Dictionary or not data.get("groups") is Dictionary:
+		return false
+	if not data.get("sets") is Array or not data.get("common") is Array:
+		return false
+	for indices in data.items.values():
+		if not indices is Array:
+			return false
+		for index in indices:
+			if not integer(index) or index<0 or index>=data.sets.size():
+				return false
+	for group in data.sets+[data.common]:
+		if not group is Array:
+			return false
+		for link in group:
+			if not link is Array or link.size()!=7:
+				return false
+			for value in link:
+				if not integer(value):
+					return false
+			if link[6] not in [1.0,10.0,100.0]:
+				return false
+	return true

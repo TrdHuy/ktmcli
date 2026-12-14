@@ -9,6 +9,8 @@ from PIL import Image
 
 
 def convert(root, out):
+    from travel import travel_data
+    (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
     units = prepare(root)
     rules = ET.fromstring(read("Client", SORT)).find("Male")
     for n in range(1, 33):

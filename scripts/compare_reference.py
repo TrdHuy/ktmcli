@@ -17,6 +17,11 @@ def compare(kind, label, total, sources, libraries=()):
         folder = Path(tmp)
         if kind in ("contracts", "activities"):
             item_keys(folder)
+        if kind == "graph":
+            for file in ("MapConfig.xml", "AutoPath.xml"):
+                (folder / Path(file).name).write_bytes(read("Client", "Assets/config/" + file.lower()))
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                (folder / "travel.json").write_bytes(world.read("travel.json"))
         if kind in ("routes", "journeys"):
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 (folder / "land.bin").write_bytes(world.read("land.bin"))
@@ -120,3 +125,11 @@ if __name__ == "__main__":
         "FSPlay/KiemVu/Network/Data/Item/SCModGoods.cs",
         "FSPlay/KiemVu/Network/Data/Item/SC_SprUseGoods.cs",
     ], ["ClientTools", "zlib.net"])
+
+    compare("graph", "graph", 360, [
+        "FSPlay/KiemVu/" + path + ".cs" for path in (
+            "Loader/Loader_AutoPath", "Entities/Config/AutoPathXML",
+            "Utilities/Algorithms/BinaryTree", "Utilities/Algorithms/Dijkstra",
+            "Logic/AutoPath/AutoPathManager",
+        )
+    ])
