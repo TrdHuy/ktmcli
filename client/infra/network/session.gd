@@ -6,15 +6,25 @@ func _ready():
 	add_child(driver)
 
 func snapshot() -> Dictionary:
-	if phase=="playing" and not driver.active:
+	var transfer:bool = phase=="playing" and driver.transfer
+	if transfer:
+		driver.transfer = false
+		phase = "loading_region"
+	elif phase=="playing" and not driver.active:
 		phase = "lost"
 		print("SESSION_LOST")
-	return {"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
+	var error:String = driver.portal_error
+	driver.portal_error = ""
+	return {"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
 	match op:
+		"portal":
+			if phase=="playing" and not driver.portal(data):
+				driver.drop()
+				phase = "lost"
 		"motion":
 			if phase=="playing" and not driver.move(data):
 				driver.drop()

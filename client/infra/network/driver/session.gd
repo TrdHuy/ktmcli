@@ -10,6 +10,8 @@ var socket := StreamPeerTCP.new()
 var parser := Wire.new()
 var stage := "SDK"
 var map_id := 0
+var transfer := false
+var portal_error := ""
 var clock_delta := 0
 var role_id := 0
 var roster := []
@@ -88,6 +90,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==123:
+				map_change(frame[1])
+				if transfer:
+					break
+				continue
 			if frame[0]==23:
 				var heart = Proto.decode("scclient_heart",frame[1],[1,3])
 				if heart!=null and heart[1]==role_id:
@@ -134,6 +141,8 @@ func drop():
 	identity = ""
 	villages.clear()
 	roster.clear()
+	transfer = false
+	portal_error = ""
 	clock_delta = 0
 	role_id = 0
 	notices.clear()
@@ -236,7 +245,9 @@ func enter() -> bool:
 
 func begin_play() -> bool:
 	var played := (await request(106,str(role_id))).get_string_from_utf8()
-	active = played == str(role_id)
+	active = played == str(role_id) and not transfer
+	if transfer:
+		return played==str(role_id)
 	if not active:
 		return false
 	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
@@ -291,3 +302,33 @@ func move(data:Dictionary) -> bool:
 	else:
 		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
 	return socket.put_data(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
+
+func portal(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y})
+	return socket.put_data(Wire.payload(123,body,Time.get_ticks_msec()))==OK
+
+func map_change(payload:PackedByteArray):
+	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
+	if message==null or message[1]!=role_id:
+		return
+	match message[7]:
+		-1:
+			if message[3]<=0 or message[4]<0 or message[5]<0:
+				return
+			map_id = message[3]
+			spawn = Vector2(message[4],message[5])
+			for index in range(3,7):
+				character[index+9] = message[index]
+			peers.clear()
+			population.clear()
+			active = false
+			transfer = true
+		0: portal_error = "Bản đồ hiện tại không hợp lệ."
+		1: portal_error = "Đường đi phía trước không thông."
+		2: portal_error = "Cấp độ không đủ."
+		3: portal_error = "Dữ liệu cổng dịch chuyển không tồn tại."
+		4: portal_error = "Không thể tiến nhập bản đồ phía trước."
+		5: return
+		_: portal_error = "Không thể tiến nhập bản đồ phía trước, lỗi chưa rõ!"

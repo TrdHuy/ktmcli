@@ -38,7 +38,7 @@ static func unpack(doc:Dictionary,path:String) -> Dictionary:
 		if not marks.get(kind) is Array:
 			return {}
 		for marker in marks[kind]:
-			if not marker is Array or marker.size()!=(5 if kind=="portal" else 4):
+			if not marker is Array or marker.size()!=(9 if kind=="portal" else 4):
 				return {}
 			for i in marker.size():
 				if i==1:

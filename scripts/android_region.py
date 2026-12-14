@@ -24,6 +24,7 @@ def adb(*args):
 
 
 def number(value):
+    value &= (1 << 64) - 1
     data = bytearray()
     while value >= 128:
         data.append(128 | (value & 127))
@@ -87,6 +88,7 @@ class Game(StreamRequestHandler):
             105: b"9:0",
             106: b"9",
         }
+        visits = 0
         while header := self.rfile.read(4):
             (size,) = struct.unpack("<I", bytes(v ^ 0x8C for v in header))
             assert 7 <= size <= 4096
@@ -98,16 +100,39 @@ class Game(StreamRequestHandler):
                 print("MOVE", cmd, data, flush=True)
                 if cmd == 413:
                     self.server.stopped.set()
+                    assert self.server.warp.wait(10)
+                    # A server relocation puts the player in the real portal radius.
+                    payload = record({1: 9, 3: 1, 4: 9070, 5: 430, 7: -1})
+                    self.wfile.write(struct.pack("<IH", len(payload) + 2, 123) + payload)
+                continue
+            if cmd == 123:
+                data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                print("PORTAL", data, flush=True)
+                assert visits == 2
+                assert data == {1: 9, 2: 1, 3: 10, 4: 1330, 5: 2530}
+                payload = record({**data, 6: 3, 7: -1})
+                self.wfile.write(struct.pack("<IH", len(payload) + 2, 123) + payload)
+                self.server.accepted.set()
                 continue
             if cmd == 688:
                 assert bytes(v ^ 0x8C for v in packet[7:]).startswith(b"9:")
                 continue
             if cmd == 124:
                 assert len(packet) == 7
+                if visits == 3:
+                    self.server.finished.set()
+                    continue
+                if visits == 2:
+                    continue
                 self.server.entered.set()
                 payload = record({1: 95, 2: 1825, 3: "Visitor", 5: 5790, 6: 3200, 7: 1})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 408) + payload)
                 continue
+            if cmd == 106:
+                visits += 1
+                if visits == 3:
+                    assert self.server.accepted.is_set()
+                    assert self.server.resume.wait(10)
             payload = replies[cmd]
             if cmd == 104:
                 time.sleep(0.8)
@@ -149,6 +174,10 @@ def run():
             if key == "game_port":
                 entered = threading.Event()
                 server.entered = entered
+                server.warp = warp = threading.Event()
+                server.accepted = accepted = threading.Event()
+                server.resume = resume = threading.Event()
+                server.finished = finished = threading.Event()
                 server.commands = commands = []
                 server.stopped = stopped = threading.Event()
             stack.enter_context(server)
@@ -222,6 +251,19 @@ def run():
         assert stop[6] == 6
         capture("stopped")
         print("PASS Android move and stop")
+        warp.set()
+        wait("ENTER_OK map=1 spawn=(9070.0, 430.0)")
+        time.sleep(0.7)
+        capture("portal")
+        assert accepted.wait(8)
+        time.sleep(0.45)
+        capture("transfer")
+        resume.set()
+        wait("ENTER_OK map=10 spawn=(1330.0, 2530.0)")
+        assert finished.wait(3)
+        time.sleep(1)
+        capture("arrival")
+        print("PASS Android server relocation, portal request, loading, map 10")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         print("PASS Android synthetic role enters map 1")
 

@@ -211,3 +211,5 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs	8ca09abd80cfd2ce75d9d446c74b54eb29d2b811	PARTIAL	client/game/motion.gd	26	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs	dbece8fbc118295227d5ea1ecbd193f8978dfd01	PARTIAL	client/game/motion.gd	26	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/KTMath.cs	02b301faef5f3b6f0621f203545304d893f58e9a	PARTIAL	client/game/motion.gd	26	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Map.cs	5ac1873f04b6397238efa1d2e46fe62d23c97957	PARTIAL	client/game/gates.gd	27	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs	bffe5d86e8673aa268972fee98eb5cd4626580b8	PORTED	client/game/gates.gd	27	client/check.gd

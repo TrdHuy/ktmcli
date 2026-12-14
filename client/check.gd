@@ -704,6 +704,7 @@ func check_regions(folder:String):
 
 func check_population():
 	check_crowd()
+	check_gates()
 	const Codec = preload("res://infra/network/driver/proto.gd")
 	var state = preload("res://infra/network/driver/population.gd").new()
 	var npc := Codec.encode("npcrole",{1:21,2:90,3:"A",5:40,6:50,7:1,8:3})
@@ -768,3 +769,30 @@ func compare_motion(path:String):
 	assert(motion.sample(Vector2.UP,1420)==-1)
 	print("PASS movement directions ",count)
 	quit()
+
+func check_gates():
+	var gates = preload("res://game/gates.gd").new()
+	var portals := [[99,"Town",200,100,10,7,1330,2530,100]]
+	var tables := {"10":{"Level":15}}
+	var point := Vector2(100,100)
+	assert(gates.poll(1.99,point,12,portals,tables).is_empty())
+	assert(gates.poll(0.02,point,12,portals,tables).has("warning"))
+	assert(gates.poll(2,point,12,portals,tables).is_empty())
+	assert(gates.poll(2,point-Vector2.RIGHT,12,portals,tables).is_empty())
+	assert(gates.poll(2,point,12,portals,tables).has("warning"))
+	assert(gates.poll(2,point,15,portals,tables)=={"map":10,"key":7,"x":1330,"y":2530})
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var proto = preload("res://infra/network/driver/proto.gd")
+	driver.role_id = 9
+	driver.active = true
+	driver.map_id = 1
+	for error in [0,1,2,3,4,5,6]:
+		driver.portal_error = ""
+		driver.map_change(proto.encode("scmap_change",{1:9,3:10,7:error}))
+		assert(driver.active and driver.map_id==1 and driver.portal_error.is_empty()==(error==5))
+	driver.map_change(proto.encode("scmap_change",{1:10,3:10,7:-1}))
+	assert(driver.active and not driver.transfer)
+	driver.map_change(proto.encode("scmap_change",{1:9,3:10,4:300,5:500,6:3,7:-1}))
+	assert(driver.transfer and not driver.active and driver.spawn==Vector2(300,500) and driver.character[15]==3)
+	driver.free()
+	print("PASS portal radius, level, warning reset, errors, role and destination")
