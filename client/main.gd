@@ -21,7 +21,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -113,7 +113,7 @@ func handle(intent:Dictionary):
 					ui.notice(confirmation.warning)
 				else:
 					ui.message_box.present(confirmation)
-		"duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -297,6 +297,13 @@ func _process(delta):
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
 		ui.chat.append(chat)
+	if session.phase=="playing":
+		for row in session.profiles:
+			if row[2] and not ui.profile.panel.visible:
+				ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
+			ui.profile.receive(row)
+		if ui.profile.panel.visible:
+			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
 	game.speed = session.speed
 	if session.phase in ["playing","loading_region"]:
 		var action:Dictionary = game.progress(session.rejection)
