@@ -639,6 +639,7 @@ func compare_updates(path:String):
 	check_agenda()
 	check_creatures()
 	check_quest_target_wire()
+	check_frame_limits()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2605,6 +2606,67 @@ func check_creatures():
 	driver.drop()
 	game.free()
 	driver.free()
+
+func check_frame_limits():
+	var wire = preload("res://infra/network/driver/wire.gd")
+	var login := "080000006400313a6f6b3a30".hex_decode()
+	var play := "030000006a0031".hex_decode()
+	var stream := login+play
+	for split in range(1,login.size()):
+		var reader = wire.new()
+		assert(reader.feed(login.slice(0,split)).is_empty())
+		assert(reader.feed(login.slice(split))==[[100,"1:ok:0".to_utf8_buffer()]])
+	for chunk in [1,2,5,6,7,19]:
+		var reader = wire.new()
+		var frames := []
+		for start in range(0,stream.size(),chunk):
+			frames.append_array(reader.feed(stream.slice(start,start+chunk)))
+		assert(frames==[[100,login.slice(6)],[106,play.slice(6)]])
+	for length in [0,1,-1,131072,2147483647]:
+		var reader = wire.new()
+		var invalid := login.duplicate()
+		invalid.encode_s32(0,length)
+		assert(reader.feed(invalid).is_empty() and reader.failed)
+		assert(reader.feed(play).is_empty())
+	for count in [0,4096,131069]:
+		var body := PackedByteArray()
+		body.resize(count)
+		for i in count:
+			body[i] = (i*17)&255
+		var frame := play.slice(0,6)+body
+		frame.encode_u32(0,count+2)
+		var reader = wire.new()
+		var frames := []
+		for start in range(0,frame.size(),4093):
+			frames.append_array(reader.feed(frame.slice(start,start+4093)))
+		assert(frames==[[106,body]])
+	for count in [0,1,32,131060,131061,131072]:
+		var body := PackedByteArray()
+		body.resize(count+2)
+		body.fill(91)
+		var frame:PackedByteArray = wire.payload(100,body.slice(2),500)
+		if count>131060:
+			assert(frame.is_empty())
+		else:
+			for i in frame.size():
+				frame[i] ^= wire.MASK
+			assert(frame.size()==count+11 and frame.decode_u32(0)==count+7)
+			assert(frame.decode_u16(4)==100 and frame.slice(11)==body.slice(2))
+	var parser = wire.new()
+	assert(parser.feed(PackedByteArray()).is_empty())
+	assert(parser.feed(login.slice(0,login.size()-1)).is_empty())
+	parser = wire.new()
+	parser.offset = 7
+	var shifted := play.duplicate()
+	shifted.encode_u16(4,113)
+	assert(parser.feed(shifted+login)==[[106,play.slice(6)],[100,login.slice(6)]])
+	for code in [20,100,101]:
+		var encoded:PackedByteArray = wire.payload(code,play,5,7)
+		assert((encoded.decode_u16(4)^0x8c8c)==(code+7 if code>100 else code))
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	assert(driver.write_frame(PackedByteArray())==ERR_INVALID_DATA)
+	driver.free()
+	print("PASS protocol splits, coalescing and payload limits")
 
 func check_quest_target_wire():
 	var proto = preload("res://infra/network/driver/proto.gd")

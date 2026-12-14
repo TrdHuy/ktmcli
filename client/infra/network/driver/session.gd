@@ -130,7 +130,7 @@ func cast(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var payload := Proto.encode("c2_g_use_skill",{1:data.skill,2:data.direction,3:data.target,4:data.point.x,5:data.point.y})
-	return socket.put_data(Wire.payload(45009,payload,Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(45009,payload,Time.get_ticks_msec()))==OK
 var status_events := []
 
 func status_frame(packet:PackedByteArray):
@@ -234,7 +234,7 @@ var chat := []
 
 func send_chat(data:Dictionary) -> bool:
 	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel})
-	return socket.put_data(Wire.payload(159,body,Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(159,body,Time.get_ticks_msec()))==OK
 
 var prompts := []
 var tips := []
@@ -290,7 +290,7 @@ func request_revival(method:int) -> bool:
 	if method not in [1,2,3]:
 		return false
 	var payload := Proto.encode("c2_g_client_revive",{1:method})
-	return socket.put_data(Wire.payload(50011,payload,Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(50011,payload,Time.get_ticks_msec()))==OK
 
 var challenge = null
 
@@ -442,7 +442,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 
 func request(command: int, body: String) -> PackedByteArray:
 	stage = "GS "+str(command)
-	if socket.put_data(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
+	if write_frame(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
 		return []
 	var end := Time.get_ticks_msec()+12000
 	while Time.get_ticks_msec() < end:
@@ -549,7 +549,7 @@ func _process(_dt):
 	socket.poll()
 	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
 		var beat:PackedByteArray = pulse.due(role_id,local_ms())
-		if not beat.is_empty() and socket.put_data(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
+		if not beat.is_empty() and write_frame(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
 			interrupted()
 			return
 		var count := socket.get_available_bytes()
@@ -668,8 +668,13 @@ func begin_play() -> bool:
 		return false
 	return true
 
+func write_frame(packet:PackedByteArray) -> Error:
+	if packet.is_empty():
+		return ERR_INVALID_DATA
+	return socket.put_data(packet)
+
 func send_text(command:int,body:String) -> bool:
-	if socket.put_data(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
+	if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
 		return false
 	if OS.is_debug_build():
 		print("SESSION sent=",command)
@@ -714,19 +719,19 @@ func move(data:Dictionary) -> bool:
 		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+pulse.delta,6:data.direction})
 	else:
 		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
-	return socket.put_data(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
 
 func transfer_to(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var body := Proto.encode("c2_g_auto_path_change_map",{1:data.goal,2:data.item,3:data.use_npc})
-	return socket.put_data(Wire.payload(50038,body,Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(50038,body,Time.get_ticks_msec()))==OK
 
 func portal(data:Dictionary) -> bool:
 	if not active:
 		return false
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
-	return socket.put_data(Wire.payload(123,body,Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 
 func map_change(payload:PackedByteArray):
 	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
@@ -897,7 +902,7 @@ func reply_bytes(data:Dictionary) -> PackedByteArray:
 
 func reply_dialog(data:Dictionary) -> bool:
 	var bytes := reply_bytes(data)
-	return bytes.is_empty() or socket.put_data(Wire.payload(50006,bytes,Time.get_ticks_msec()))==OK
+	return bytes.is_empty() or write_frame(Wire.payload(50006,bytes,Time.get_ticks_msec()))==OK
 
 var recovery_ticket = null
 

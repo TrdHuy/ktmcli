@@ -383,3 +383,5 @@ Assets/Tests/PlayMode/QuestAutoFightTargetTests.cs	310a464c6979329fb2056c6eed1e5
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs	869ae27d441becb7ce401f55ee719f9849514544	PARTIAL	client/game/field.gd	81	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs	ddf0b222698bda5959987d8f576df705fb8c8456	PARTIAL	client/game/field.gd	81	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/field.gd	82	client/check.gd
+tests/ClientBaseline/FramingTests.cs	0c4c80c9312131e381345d7022f76e1cfe571f50	PARTIAL	client/infra/network/driver/wire.gd	83	client/check.gd
+tests/ClientBaseline/WireHex.cs	8b7d708b316384e3ee85d70678f839de881d4081	PORTED	client/infra/network/driver/wire.gd	83	client/check.gd
