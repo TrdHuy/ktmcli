@@ -8,7 +8,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from inputs import CLIENT, read
+from inputs import CLIENT, SCENE, read
+from catalogs import SOURCES
 from reference_scene import scene_helpers, item_keys
 
 
@@ -17,6 +18,13 @@ def compare(kind, label, total, sources, libraries=()):
         folder = Path(tmp)
         if kind in ("contracts", "activities"):
             item_keys(folder)
+        if kind == "catalogs":
+            for source in SOURCES:
+                file = source + ".xml"
+                (folder / Path(file).name).write_bytes(read("Client", "Assets/config/" + file))
+            (folder / "setting.xml").write_bytes(read("Extension", SCENE + "MapSetting.xml"))
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                (folder / "tables.json").write_bytes(world.read("tables.json"))
         if kind == "graph":
             for file in ("MapConfig.xml", "AutoPath.xml"):
                 (folder / Path(file).name).write_bytes(read("Client", "Assets/config/" + file.lower()))
@@ -132,4 +140,13 @@ if __name__ == "__main__":
             "Utilities/Algorithms/BinaryTree", "Utilities/Algorithms/Dijkstra",
             "Logic/AutoPath/AutoPathManager",
         )
+    ])
+
+    base = "FSPlay/KiemVu/"
+    compare("catalogs", "catalogs", 10, [
+        *(base + "Entities/Config/" + name + ".cs" for name in (
+            "Map", "WorldMapXML", "ColonyMapXML", "CrossServerMapXML", "ReputeXML",
+            "OfficeTitleXML", "MantleTitleXML", "KTitleXML", "LifeSkillDef"
+        )),
+        *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
