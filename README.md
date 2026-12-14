@@ -66,6 +66,7 @@ Sau khi chuẩn bị đầu vào theo phiên bản đã ghim, chạy từ thư m
 
 ```sh
 python3 scripts/map_packs.py --workers 4
+python3 scripts/music_packs.py
 python3 scripts/test_map_packs.py
 python3 scripts/field_actors.py --actions
 python3 scripts/test_field_actors.py --actions
