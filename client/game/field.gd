@@ -15,6 +15,7 @@ var action := ""
 var age := 0.0
 var elapsed := 0.0
 var clips := {}
+var base_clips := {}
 var title := "Thiếu hiệp"
 var pad_margin := 0.0
 const Motion = preload("res://game/motion.gd")
@@ -42,6 +43,9 @@ func open(data:Dictionary):
 	sprites.textures = data.textures.duplicate()
 	clips = data.clips
 	sprites.clips = clips
+	base_clips = clips.duplicate()
+	sprites.player_clips = base_clips
+	sprites.player_sheets = sprites.textures.duplicate()
 	step(0.0)
 
 func equip(data:Dictionary):
@@ -54,6 +58,7 @@ func equip(data:Dictionary):
 
 func session(data:Dictionary):
 	online = data.phase=="playing"
+	players.clear()
 	gates = Gates.new()
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
@@ -123,7 +128,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	state = {"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -180,7 +185,56 @@ func portal(dt:float,level:int) -> Dictionary:
 
 func apply_motion(events:Array):
 	for event in events:
-		hero = motion.redirect(terrain,hero,event)
+		if event.has("peer"):
+			update_player(event)
+		else:
+			hero = motion.redirect(terrain,hero,event)
 
 func stamina(vitals:Dictionary):
 	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
+
+var players := {}
+
+func update_player(event:Dictionary):
+	var id:int = event.peer
+	if event.has("leave"):
+		players.erase(id)
+	elif event.has("spawn"):
+		var walk = Motion.new()
+		walk.facing = event.direction
+		players[id] = {"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
+			"speed":event.speed,"hp":event.hp,"plain":false,"action":"","age":0.0}
+	elif players.has(id):
+		var other:Dictionary = players[id]
+		if event.has("gear"):
+			other.plain = not event.mounted and event.gear.all(func(item): return item<=0)
+		elif event.has("hp"):
+			other.hp = event.hp
+			if other.hp<=0:
+				other.motion.cancel()
+		elif event.has("speed"):
+			other.speed = event.speed
+		else:
+			other.point = other.motion.redirect(terrain,other.point,event)
+
+func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
+	var visible_players := []
+	for other in players.values():
+		if other.hp<=0:
+			continue
+		var previous:Vector2 = other.point
+		var walk = other.motion
+		other.point = walk.advance(terrain,previous,Vector2.ZERO,other.speed,0,dt)
+		var where:Vector2 = origin+other.point*Vector2(1,-1)
+		if not area.has_point(where) or not other.plain or not other.male:
+			continue
+		var key := "FreeNormalStand"
+		if previous!=other.point:
+			key = "FreeWalk" if walk.walking else "FreeRun"
+		other.age = other.age+dt*1000 if other.action==key else 0.0
+		other.action = key
+		var clip:Dictionary = base_clips[key]
+		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
+		var i := posmod(-walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
+		visible_players.append({"player":key,"frame":i,"pos":where,"title":other.title})
+	return visible_players

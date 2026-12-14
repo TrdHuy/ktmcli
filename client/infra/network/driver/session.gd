@@ -91,6 +91,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [110,127,50134]:
+				receive_player(frame[0],frame[1])
 			if frame[0] in [107,413,45019]:
 				receive_motion(frame[0],frame[1])
 				continue
@@ -104,6 +106,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			population.receive(frame[0],frame[1],map_id)
 			for message in Updates.apply(frame[0],frame[1],character,peers):
 				notices.append(message)
+			if frame[0]==166:
+				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
+				if hp!=null and peers.has(hp[1]):
+					steering.append({"peer":hp[1],"hp":hp[2]})
 	return reply
 
 func request(command: int, body: String) -> PackedByteArray:
@@ -346,20 +352,57 @@ func map_change(payload:PackedByteArray):
 func receive_motion(command:int,payload:PackedByteArray):
 	var forms := {107:"sprite_notify_other_move_data",413:"sprite_stop_move",45019:"g2_c_move_speed_changed"}
 	var message = Proto.decode(forms[command],Proto.unwrap(payload),[1])
-	if message==null or message[1]!=role_id or character.is_empty():
+	if message==null or character.is_empty():
 		return
+	var id:int = message[1]
+	var unit:Dictionary = character if id==role_id else peers.get(id,{})
+	if unit.is_empty():
+		return
+	if command in [413,45019]:
+		unit[50] = message[5] if command==413 else message[2]
+		if id!=role_id:
+			steering.append({"peer":id,"speed":unit[50]})
 	match command:
-		45019:
-			character[50] = message[2]
 		413:
-			character[50] = message[5]
 			steering.append({"stop":Vector2(message[2],message[3]),"direction":message[6]})
 		107:
-			if character[16]>0:
+			if unit[16]>0:
 				steering.append({"from":Vector2(message[2],message[3]),"to":Vector2(message[4],message[5]),
 					"nodes":message[6] if message[6] is String else "","walk":message[7]==2})
+
+	if id!=role_id and (command==413 or (command==107 and unit[16]>0)):
+		steering.back()["peer"] = id
 
 func take_motion() -> Array:
 	var batch := steering
 	steering = []
 	return batch
+
+# Wire field numbers for the compact player list and full character state.
+const PEER_FIELDS := {1:37,2:1,3:2,4:3,5:4,6:45,7:5,8:13,9:14,10:15,11:16,12:17,
+	13:36,14:50,21:54,22:34,23:35,24:12,25:24,27:48,28:55,29:10,30:11,31:51,32:33,
+	33:57,34:58,35:6,37:60,38:8,40:38,41:39,42:62,43:64}
+
+func receive_player(command:int,payload:PackedByteArray):
+	if command==127:
+		var parts := payload.get_string_from_utf8().split(":")
+		if parts.size()==2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+			var key := parts[0].to_int()
+			if peers.erase(key):
+				steering.append({"peer":key,"leave":true})
+		return
+	var other = Proto.decode("role_data_mini",Proto.unwrap(payload),[2])
+	if other==null or other[2]==role_id or other[2]<=0:
+		return
+	var id:int = other[2]
+	if command==110:
+		var full := Proto.initial("role_data")
+		for tag in PEER_FIELDS:
+			full[PEER_FIELDS[tag]] = other[tag]
+		peers[id] = full
+		steering.append({"peer":id,"spawn":Vector2(other[8],other[9]),"name":other[3],
+			"sex":other[4],"hp":other[11],"speed":other[14],"direction":other[10]})
+	if peers.has(id):
+		var outfit := [other[15],other[16],other[18],other[19],other[20]]
+		peers[id]["appearance"] = outfit
+		steering.append({"peer":id,"gear":outfit,"mounted":other[21]})
