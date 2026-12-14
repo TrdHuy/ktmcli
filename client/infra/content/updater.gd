@@ -9,7 +9,7 @@ var active := {}
 var settings := {}
 var busy := false
 
-func fetch(url:String,limit:int,destination:="") -> Array:
+func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var http := HTTPRequest.new()
 	add_child(http)
 	http.timeout = 12 if destination.is_empty() else 120
@@ -20,19 +20,22 @@ func fetch(url:String,limit:int,destination:="") -> Array:
 	http.download_file = destination
 	var answer := []
 	if http.request(url)==OK:
+		if progress.has("total"):
+			progress.request = http
 		answer = await http.request_completed
+		progress.erase("request")
 	http.queue_free()
 	if answer.is_empty() or answer[0]!=HTTPRequest.RESULT_SUCCESS or answer[1]!=200:
 		return []
 	return [answer[3]]
 
-func ensure(item:Dictionary) -> bool:
+func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	var file:String = store.path(item)
 	if store.verified(file,item):
 		print("CACHE ",item.url)
 		return true
 	var part := file+".part"
-	var result := await fetch(settings.origin+item.url,int(item.size),part)
+	var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
 	if result.is_empty() or not store.verified(part,item):
 		if FileAccess.file_exists(part):
 			DirAccess.remove_absolute(part)
@@ -94,7 +97,7 @@ func outfit() -> Dictionary:
 	busy = false
 	return result
 
-func load_region(id:int,definition:Dictionary) -> Dictionary:
+func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
 	if busy or active.is_empty() or definition.is_empty():
 		return {}
@@ -103,7 +106,13 @@ func load_region(id:int,definition:Dictionary) -> Dictionary:
 	var data := {}
 	if not result.is_empty():
 		var doc = JSON.parse_string(result[0].get_string_from_utf8())
-		if Region.valid(doc,id) and await ensure(doc.grid) and await ensure(doc.images):
+		if Region.valid(doc,id):
+			progress.total = int(doc.grid.size)+int(doc.images.size)
+			for item in [doc.grid,doc.images]:
+				if not await ensure(item,progress):
+					busy = false
+					return {}
+				progress.done += int(item.size)
 			data = Region.unpack(doc,store.path(doc.grid))
 			var count := int(definition.HorizontalCount)*int(definition.VerticalCount)
 			if not data.is_empty() and not loader.switch_images(store.path(doc.images),count):

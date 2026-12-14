@@ -7,6 +7,7 @@ var trial = preload("res://infra/platform/trial.gd").new()
 var maps := {}
 var loaded_map := 6
 var pending := {}
+var loading := {}
 
 func _ready():
 	add_child(voice)
@@ -63,7 +64,17 @@ func session() -> Dictionary:
 	var data:Dictionary = connection.snapshot()
 	if data.transfer:
 		load_pending()
+	if data.phase in ["entering","loading_region"]:
+		data.loading = loading_status() if data.phase=="loading_region" else {}
 	return data
+
+func loading_status() -> Dictionary:
+	if loading.is_empty():
+		return {}
+	var received:int = loading.done
+	if loading.has("request"):
+		received += loading.request.get_downloaded_bytes()
+	return {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
 
 func perform(op:String,data:Dictionary):
 	await connection.perform(op,data)
@@ -75,17 +86,23 @@ func load_pending():
 	var id:int = connection.pending_map()
 	if id<=0:
 		return
+	var definition:Dictionary = maps.get(str(id),{})
+	loading = {"name":definition.get("Name",""),"done":0,"total":0,"actors":false}
 	while content.busy:
 		await get_tree().process_frame
 	if id!=loaded_map:
-		pending = await content.load_region(id,maps.get(str(id),{}))
+		pending = await content.load_region(id,definition,loading)
 		if pending.is_empty():
 			await connection.finish_region(false)
 			return
 		loaded_map = id
 	elif id==6:
 		pending = {"markers":await content.landmarks(id)}
+	loading.actors = true
+	loading.done = maxi(1,loading.total)
+	print("REGION_ASSETS_READY ",id)
 	await connection.finish_region(true)
+	loading = {}
 
 func take_region() -> Dictionary:
 	var data := pending
