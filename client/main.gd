@@ -37,6 +37,8 @@ func _unhandled_input(event):
 			var result:Dictionary = game.follow(id)
 			if result.has("warning"):
 				ui.notice(result.warning)
+			elif result.has("goal"):
+				infra.perform("travel",result)
 			elif result.has("path"):
 				ui.notice("Đang tự tìm đường")
 				infra.perform("motion",result)
@@ -123,6 +125,14 @@ func _process(delta):
 	game.apply_motion(session.steering)
 	game.speed = session.speed
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
+	if session.phase in ["playing","loading_region"]:
+		var action:Dictionary = game.progress(session.rejection)
+		if action.has("goal"):
+			infra.perform("travel",action)
+		elif action.has("path"):
+			infra.perform("motion",action)
+		elif action.has("warning"):
+			ui.notice(action.warning)
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():

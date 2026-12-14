@@ -20,6 +20,7 @@ var journal := {}
 var tables:Dictionary
 var visuals:Dictionary
 var travel:RefCounted
+var trip = preload("res://game/world/itinerary.gd").new()
 var map_id := 6
 var markers := {}
 var initial_town := {}
@@ -90,7 +91,12 @@ func session(data:Dictionary):
 	casting.reset()
 	hits.clear()
 	online = data.phase=="playing"
+	if data.phase=="loading_region":
+		trip.entering(Time.get_ticks_msec()/1000.0)
+	elif online:
+		trip.entered(Time.get_ticks_msec()/1000.0)
 	if data.phase in ["lost","guest","authenticating"]:
+		trip.stop()
 		shortcuts = ""
 		bar.clear()
 		effects.reset()
@@ -191,6 +197,8 @@ func accept(event:InputEvent):
 
 func queue_cast(index:int):
 	if online and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
+		trip.stop()
+		seeking = 0
 		casting.pending = bar[index]
 
 func cast_step(session:Dictionary) -> Dictionary:
@@ -344,6 +352,7 @@ func take_movement() -> Dictionary:
 func portal(dt:float,level:int) -> Dictionary:
 	var gate:Dictionary = gates.poll(dt,hero,level,markers.get("portal",[]),tables.maps)
 	if gate.has("key"):
+		gate.attempt = trip.request_id(map_id,gate.map)
 		motion.cancel()
 		striking = false
 	return gate
@@ -437,15 +446,53 @@ func follow(id:int) -> Dictionary:
 	var task:Dictionary = journal.tasks.get(str(id),{})
 	if task.is_empty() or int(task.TargetType) not in [0,8]:
 		return {}
-	var destination := int(task.DestMapCode)
+	return navigate(int(task.DestMapCode),int(task.DestNPC))
+
+func navigate(destination:int,npc:int) -> Dictionary:
+	trip.stop()
+	seeking = 0
+	motion.cancel()
+	var goals:Array = [destination] if destination>0 else [map_id]
 	if destination<0:
-		var group:Dictionary = travel.definitions.groups.get(str(destination),{})
-		if not group.get("maps",[]).any(func(member): return int(member)==map_id):
-			return {}
-	elif destination>0 and destination!=map_id:
+		goals = travel.definitions.groups.get(str(destination),{}).get("maps",[map_id])
+	if not goals.any(func(member): return int(member)==map_id):
+		var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
+		return started if not started.is_empty() else progress({})
+	return approach_npc(npc)
+
+func progress(rejection:Dictionary) -> Dictionary:
+	if trip.path.is_empty():
 		return {}
+	if not pad.intent.is_zero_approx() or (online and not alive):
+		trip.stop()
+		return {}
+	var now := Time.get_ticks_msec()/1000.0
+	trip.rejected(map_id,rejection,now)
+	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
+	if action.has("npc"):
+		return approach_npc(action.npc)
+	if action.has("walk"):
+		return walk_to(action.walk)
+	if action.has("step"):
+		for dir in [Vector2.LEFT,Vector2.RIGHT,Vector2.DOWN,Vector2.UP]:
+			var result := walk_to(action.step+20*dir)
+			if result.has("path"):
+				return result
+		return {}
+	return action
+
+func walk_to(point:Vector2) -> Dictionary:
+	if terrain.walkable(point):
+		var route:Dictionary = terrain.journey(hero,point,hero)
+		if route.path:
+			var packet:Dictionary = motion.start(route)
+			motion.packet = {}
+			return packet
+	return {"warning":"Vị trí đích không thể đến được!"}
+
+func approach_npc(npc:int) -> Dictionary:
 	for point in markers.get("npc",[]):
-		if point[0]!=task.DestNPC:
+		if point[0]!=npc:
 			continue
 		var target := Vector2(point[2],point[3])
 		if not terrain.walkable(target):

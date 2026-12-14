@@ -203,6 +203,18 @@ def compare(kind, label, total, sources, libraries=()):
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 (folder / "tables.json").write_bytes(world.read("tables.json"))
         if kind == "graph":
+            from modifiers import source
+            logic = source("Logic/AutoPath/AutoPathManager_Logic")
+            def block(signature):
+                a = logic.index(signature)
+                return logic[a:logic.index("\n        }",a)+10]
+            parts = [block(key) for key in ("private enum EdgeAction","private static EdgeAction GetEdgeAction",
+                                           "private static EdgeAction GetPortalWaitAction","private AutoPathXML.Node GetNextEdge")]
+            constants = logic[logic.index("private const float TransferNpcArrivalDistance"):logic.index(";",logic.index("private const float OtherEdgeArrivalDistance"))+1]
+            (folder/"Edges.cs").write_text(
+                "using System.Linq; using System.Numerics; using FSPlay.KiemVu.Entities.Config;"
+                "namespace FSPlay.KiemVu.Logic { public partial class AutoPathManager {"
+                + constants + "\n".join(parts) + "}}")
             for file in ("MapConfig.xml", "AutoPath.xml"):
                 (folder / Path(file).name).write_bytes(read("Client", "Assets/config/" + file.lower()))
             with zipfile.ZipFile("out/http/v2/world.zip") as world:

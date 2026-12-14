@@ -271,3 +271,5 @@ Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs	769d249749cd6240e72a90163a
 Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs	202fe622dd6bd963553ca199857dde21b94a7a8f	PARTIAL	client/game/hits.gd	48	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_MagicAttrib.cs	3bb902c7725d46b43438cba370bd38668e9c33b1	PARTIAL	client/game/effect_text.gd	49	scripts/reference/Magic.cs
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffDetailBox.cs	655e4c37fd09ec786f68915b1c380bbbdf8a65d6	PARTIAL	client/ui/hud/effect_popup.gd	49	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager_Logic.cs	326c4bb2bb3f9e335eb5344abc30d9b9cd8d1ca8	PARTIAL	client/game/world/itinerary.gd	50	scripts/reference/Graph.cs
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SystemAndAuto.cs	dae5bef79b1070d1340b351ff94064ebcd8fa31d	PARTIAL	client/infra/network/driver/session.gd	50	scripts/android_region.py
