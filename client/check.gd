@@ -551,6 +551,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
+	check_gathering()
 	check_results()
 	check_casting()
 	check_shortcuts()
@@ -1540,3 +1541,31 @@ func check_itinerary():
 	route.entering(32)
 	assert(route.tick(graph,bag,1,point,false,44).has("warning"))
 	print("PASS travel timeouts, stale and matching portal responses, item loss and entry")
+
+func check_gathering():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var proto = preload("res://infra/network/driver/proto.gd")
+	var gather = preload("res://game/gathering.gd").new()
+	driver.map_id = 55
+	driver.active = true
+	var points:Dictionary = driver.population.points
+	for id in [1,2,2,3]:
+		driver.ingest(packed_frame(50039,proto.encode("grow_point_object",{1:id,2:100 if id==3 else 99,3:"Leaf",4:100+id,5:100})))
+	assert(points.size()==3 and driver.population.drain().units.size()==3)
+	var hero := Vector2(152,100)
+	assert(gather.tick(0,99,hero,points,false,null).is_empty())
+	assert(gather.tick(500,99,hero,points,false,null).collect==2)
+	driver.ingest(packed_frame(50042,proto.encode("g2_c_progress_bar",{1:1,2:4.0,3:1.0,4:"Test"})))
+	assert(gather.update(driver.progress_event,1.0).percent==25)
+	assert(gather.tick(2100,99,hero,points,false,null).is_empty())
+	assert(gather.update({},2.0).percent==50 and gather.update({},0.1).percent==100)
+	assert(gather.update({},0.1).is_empty())
+	assert(gather.update({1:1,2:4.0,3:0,4:"Test"},0).percent==0)
+	assert(gather.update({1:2},0).is_empty())
+	driver.ingest(packed_frame(50040,"2:5".to_utf8_buffer()))
+	assert(points.has(2))
+	driver.ingest(packed_frame(50040,"2:55".to_utf8_buffer()))
+	assert(not points.has(2))
+	driver.drop()
+	driver.free()
+	print("PASS gathering spawn, closest, delay, bar, cancel, expiry and removal")

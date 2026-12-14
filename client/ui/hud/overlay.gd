@@ -11,6 +11,8 @@ var bag_center := Vector2(-100,-100)
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():
 		print("STATUS_COUNT ",data.get("effects",[]).size())
+	if state.get("progress",{}).is_empty()!=data.get("progress",{}).is_empty():
+		print("PROGRESS ",not data.get("progress",{}).is_empty())
 	state = data
 	meters.refresh(data.get("vitals",{}))
 	queue_redraw()
@@ -118,6 +120,13 @@ func _draw():
 		origin.x += 52
 		if origin.x+46>middle.x-124:
 			origin = Vector2(pad_margin+342,origin.y+62)
+	var progress:Dictionary = state.get("progress",{})
+	if not progress.is_empty():
+		var corner := middle+Vector2(-180,126)
+		draw_rect(Rect2(corner,Vector2(360,56)),INK)
+		draw_rect(Rect2(corner+Vector2(3,32),Vector2(354*clampf(progress.percent/100.0,0,1),21)),Color("457f59"))
+		label(progress.text,corner+Vector2(180,23),20,GOLD)
+		label("%d%%"%progress.percent,corner+Vector2(180,49),16)
 	for hit in state.get("hits",[]):
 		label(hit.text,hit.screen,hit.size,hit.color)
 	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)

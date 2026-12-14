@@ -2,7 +2,6 @@ source	blob	state	target	pr	evidence
 Assets/Scripts/FSPlay/MainGame.cs	4cbcd727693c058398ae138b2ee236c81904bb13	PARTIAL	client/main.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/LoadPerformance.cs	b0a44a612724835991fa08dba74a8dbdfedcda0f	PARTIAL	client/infra/platform/trial.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/GameEngine/Network/TCPClient.cs	735ce810e630b997e85a7d458bea5ad6866f1e3c	PARTIAL	client/infra/network/driver/session.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/field.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/NativeBundleInventory.cs	8ec78c230d76cb8919345df8c09dc6f9a58c3592	PARTIAL	client/infra/content/cache_store.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Body.cs	6524587230b0d79708406a6095f970421393d92a	PARTIAL	scripts/convert.py	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d561f87582a4aa445d8fd32e396c3	PARTIAL	client/game/actors/sprites.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
@@ -277,3 +276,7 @@ Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs	bdbf5674a54f31f7ba0083
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs	a6c96adb008d466567ef5c72369b8df8005557d0	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs	7493232bdf955fbbaa05ce466239d4922e9b178a	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs	0d560b26fcf988c878398f34cd42c2dde2dc43dd	PARTIAL	client/game/hunt.gd	51	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs	68bffff18b634b15c0e8dffdde175d1af8c5597d	PARTIAL	client/game/gathering.gd	52	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/gathering.gd	52	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs	63a5a2e13486b3905024423a774dfbac7c7211b9	PARTIAL	client/game/gathering.gd	52	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs	1b962779d983c5cb82ba000fb4e35290e378e5b6	PARTIAL	client/game/gathering.gd	52	client/check.gd
