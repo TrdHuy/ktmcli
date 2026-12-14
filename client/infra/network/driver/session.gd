@@ -12,7 +12,7 @@ var stage := "SDK"
 var map_id := 0
 var transfer := false
 var portal_error := ""
-var clock_delta := 0
+var pulse = preload("res://infra/network/driver/pulse.gd").new()
 var role_id := 0
 var roster := []
 const Creation = preload("res://infra/network/driver/creation.gd")
@@ -96,9 +96,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					break
 				continue
 			if frame[0]==23:
-				var heart = Proto.decode("scclient_heart",frame[1],[1,3])
-				if heart!=null and heart[1]==role_id:
-					clock_delta = heart[3]-local_ms()
+				pulse.sync(role_id,frame[1],local_ms())
 			population.receive(frame[0],frame[1],map_id)
 			for message in Updates.apply(frame[0],frame[1],character,peers):
 				notices.append(message)
@@ -143,7 +141,7 @@ func drop():
 	roster.clear()
 	transfer = false
 	portal_error = ""
-	clock_delta = 0
+	pulse.reset()
 	role_id = 0
 	notices.clear()
 	population.clear()
@@ -157,6 +155,10 @@ func _process(_dt):
 		return
 	socket.poll()
 	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		var beat:PackedByteArray = pulse.due(role_id,local_ms())
+		if not beat.is_empty() and socket.put_data(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
+			drop()
+			return
 		var count := socket.get_available_bytes()
 		if count==0:
 			return
@@ -196,7 +198,9 @@ func login(account: String, password: String) -> bool:
 	if not await connect_qa():
 		return false
 	var session := (await request(100,"%s:%s:%s:-1:20140624:1:GodotQA:0:0:0:0::0" % [uid,user,token[2]])).get_string_from_utf8().get_slice(":",0)
-	if not session.is_valid_int() or int(session)<0:
+	failure = pulse.sign_in(session)
+	if not failure.is_empty():
+		drop()
 		return false
 	var roles := (await request(101,uid+":1")).get_string_from_utf8()
 	identity = uid+":"+user
@@ -298,7 +302,7 @@ func move(data:Dictionary) -> bool:
 	var stop := data.has("stop")
 	var body:PackedByteArray
 	if stop:
-		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+clock_delta,6:data.direction})
+		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+pulse.delta,6:data.direction})
 	else:
 		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
 	return socket.put_data(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK

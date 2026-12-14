@@ -213,3 +213,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs	dbece8fbc118295227d5
 Assets/Scripts/FSPlay/KiemVu/KTMath.cs	02b301faef5f3b6f0621f203545304d893f58e9a	PARTIAL	client/game/motion.gd	26	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Map.cs	5ac1873f04b6397238efa1d2e46fe62d23c97957	PARTIAL	client/game/gates.gd	27	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs	bffe5d86e8673aa268972fee98eb5cd4626580b8	PORTED	client/game/gates.gd	27	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs	bc987ce0a0d8bf5c1afba917ea8bbf83d23ffb8d	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
+Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs	536caa6f17f1ff8ba44284361bbfdcf59f31901e	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs

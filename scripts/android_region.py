@@ -94,6 +94,14 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd == 23:
+                data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert data[1] == 9 and data[2] == 1 and data[4] > 0
+                assert not self.server.beat.is_set()
+                self.server.beat.set()
+                payload = record({1: 9, 2: 1, 3: 1000000, 4: data[4]})
+                self.wfile.write(struct.pack("<IH", len(payload) + 2, 23) + payload)
+                continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
                 self.server.commands.append((cmd, data))
@@ -174,6 +182,7 @@ def run():
             if key == "game_port":
                 entered = threading.Event()
                 server.entered = entered
+                server.beat = beat = threading.Event()
                 server.warp = warp = threading.Event()
                 server.accepted = accepted = threading.Event()
                 server.resume = resume = threading.Event()
@@ -238,6 +247,7 @@ def run():
         wait("ENTER_OK map=1 spawn=(5700.0, 3260.0)")
         time.sleep(1)
         assert entered.wait(3)
+        assert beat.wait(3)
         capture("ready")
         adb("shell", "input", "swipe", "245", "859", "361", "859", "650")
         assert stopped.wait(3), commands
@@ -247,7 +257,7 @@ def run():
         assert (move[2], move[3]) == (5700, 3260)
         assert move[6].split("|")[0] == "5700_3260"
         assert move[6].split("|")[-1] == f"{move[4]}_{move[5]}"
-        assert move[2] < stop[2] <= move[4] and stop[4] > 0
+        assert move[2] < stop[2] <= move[4] and 1000000 <= stop[4] < 1030000
         assert stop[6] == 6
         capture("stopped")
         print("PASS Android move and stop")
