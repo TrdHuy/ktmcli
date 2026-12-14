@@ -271,7 +271,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs	bdbf5674a54f31f7ba0083
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs	a6c96adb008d466567ef5c72369b8df8005557d0	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs	7493232bdf955fbbaa05ce466239d4922e9b178a	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs	68bffff18b634b15c0e8dffdde175d1af8c5597d	PARTIAL	client/game/gathering.gd	52	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs	63a5a2e13486b3905024423a774dfbac7c7211b9	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs	1b962779d983c5cb82ba000fb4e35290e378e5b6	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Bullet/BulletActionSetSound.cs	20bf418d5aaec54453458096670ef3e70e21e059	PORTED	scripts/visuals.py	53	scripts/reference/Visuals.cs
@@ -381,7 +380,6 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationMa
 Assets/Tests/PlayMode/QuestAutoFightTargetTests.cs	310a464c6979329fb2056c6eed1e5f812d2e89a7	PORTED	client/game/casting.gd	80	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs	869ae27d441becb7ce401f55ee719f9849514544	PARTIAL	client/game/field.gd	81	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs	ddf0b222698bda5959987d8f576df705fb8c8456	PARTIAL	client/game/field.gd	81	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/field.gd	82	client/check.gd
 tests/ClientBaseline/FramingTests.cs	0c4c80c9312131e381345d7022f76e1cfe571f50	PARTIAL	client/infra/network/driver/wire.gd	83	client/check.gd
 tests/ClientBaseline/WireHex.cs	8b7d708b316384e3ee85d70678f839de881d4081	PORTED	client/infra/network/driver/wire.gd	83	client/check.gd
 tests/ClientBaseline/BundleRequestLifetimeTests.cs	8a74ead9838ff772b37167d670d6b60ac9cd88b2	PORTED	client/infra/content/lifetime.gd	84	client/check.gd
@@ -423,3 +421,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPi
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs	c909df4be01cd91c7b7b4a94148ca85654a833ac	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
