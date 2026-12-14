@@ -6,17 +6,21 @@ xcodebuild -version
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json,sys
 devices=json.load(sys.stdin)["devices"]
-print(next(d["udid"] for runtime in sorted(devices,reverse=True) if ".iOS-" in runtime
+preferred="iOS-"+sys.argv[1].split(".")[0]+"-"
+print(next(d["udid"] for runtime in sorted(devices,key=lambda name:(preferred in name,name),reverse=True) if ".iOS-" in runtime
            for d in devices[runtime] if d["name"].startswith("iPhone")))
-')
+' "$(xcrun --sdk iphonesimulator --show-sdk-version)")
 xcrun simctl list devices available | grep -F "$device"
+# The generated project defaults to device-only arm64 before destination discovery.
+sed -i '' 's/ARCHS = "arm64";/ARCHS = "x86_64";/g' out/ios/Courier.xcodeproj/project.pbxproj
 xcodebuild -project out/ios/Courier.xcodeproj -scheme Courier -configuration Release \
-  -sdk iphonesimulator -destination "platform=iOS Simulator,id=$device" \
-  -derivedDataPath "$PWD/out/derived" ARCHS=x86_64 CODE_SIGNING_ALLOWED=NO build >out/xcode.log 2>&1 || {
+  -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
+  -derivedDataPath "$PWD/out/derived" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build >out/xcode.log 2>&1 || {
     tail -80 out/xcode.log
     exit 1
   }
 app="$PWD/out/derived/Build/Products/Release-iphonesimulator/Courier.app"
+codesign --force --sign - "$app"
 ditto -c -k --keepParent "$app" out/simulator.zip
 shasum -a 256 out/simulator.zip >out/SHA256SUMS
 xcrun simctl bootstatus "$device" -b
