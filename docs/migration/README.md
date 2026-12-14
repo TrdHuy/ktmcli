@@ -133,3 +133,17 @@ Tại mốc 67914e6 với cache local, có 154 prefab game và 1 scene game, 4 p
 | MoonSharp | 257 | Chưa tìm được tham chiếu trực tiếp trong phạm vi quét. Cần rà tải động trước khi quyết định. |
 
 Không tự chuyển trạng thái của 342 file plugin. Quyết định thay thế hoặc loại trừ vẫn cần bằng chứng theo Epic #3.
+
+## Gói địa hình tùy chọn
+
+Chạy ở thư mục gốc sau khi chuẩn bị các checkout theo README. Cần Python 3.12, các thư viện trong `scripts/requirements.txt` và .NET 8. Lệnh đầu chỉ tạo hai bản đồ. Bỏ các ID để tạo cả bộ. Lệnh kiểm thử cuối cần đủ 196 bản đồ.
+
+```bash
+python3 scripts/map_packs.py 1 6
+python3 scripts/map_packs.py --workers 4
+python3 scripts/test_map_packs.py
+```
+
+Bộ chuyển đổi chọn ảnh theo ImageFolder. Nó áp dụng thứ tự giải nén khi cài mới trong UpdateList, đọc cấu hình theo MapCode bằng mã client ghim trong checkout riêng. Bản đồ dùng chung ảnh vẫn có lưới và điểm đánh dấu riêng. Gói và chỉ mục nằm trong `out/regions`. Không đưa các file này vào Git hoặc APK.
+
+Nếu dừng giữa chừng, chạy lại cùng lệnh. Bộ nhớ đệm `out/region-cache` dùng mã blob, phiên bản bộ chuyển đổi ảnh và SHA-256. Ảnh thiếu hoặc sai mã kiểm tra sẽ được chuyển đổi lại. Khi định dạng chuyển đổi thay đổi, cập nhật ENCODER trong script để tạo lại ảnh theo thiết lập mới. Thư mục đầu ra có thể còn gói phiên bản trước, chỉ dùng các gói mà chỉ mục hiện tại tham chiếu.
