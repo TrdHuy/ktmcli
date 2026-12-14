@@ -642,6 +642,7 @@ func compare_updates(path:String):
 	check_frame_limits()
 	check_packet_contract(path.get_base_dir())
 	check_gameplay_baseline()
+	check_resource_slices()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2782,3 +2783,46 @@ func check_packet_contract(folder:String):
 	assert(compressed[0]==0x78 and Codec.decode("register_rep",Codec.unwrap(wrapped.slice(3)))==full)
 	assert(Codec.encode("login_rep",{}).is_empty())
 	print("PASS 126 Windows packet vectors and account fields")
+
+func check_resource_slices():
+	const Bundle = preload("res://infra/content/legacy_bundle.gd")
+	const Manifest = preload("res://infra/content/release_xml.gd")
+	assert(Bundle.label_hash("")=="D41D8CD98F00B204E9800998ECF8427E")
+	assert(Bundle.label_hash("abc")=="900150983CD24FB0D6963F7D28E17F72")
+	assert(Bundle.label_hash("ế")==Bundle.label_hash("?"))
+	var entry := {"ID":1,"FileSize":2147483647,"Name":"Đồng bằng","MD5":"x","IsEncryption":false}
+	var zip := {"ID":2,"FileSize":2147483647,"Name":"a.zip","MD5":"y","Flag":1,"IsMap":false,"IsFistDownload":true}
+	var xml := Manifest.encode({"File":[entry],"Zip":[zip]})
+	assert(xml.contains('IsFistDownload="true"') and not xml.contains("IsFirstDownload"))
+	var parsed := Manifest.parse(xml.to_utf8_buffer(),false)
+	var list := Manifest.initial(parsed)
+	assert(list.bytes==4294967294 and list.items.size()==2)
+	assert(Manifest.parse("<UpdateList><File/></UpdateList>".to_utf8_buffer(),false).is_empty())
+	for size in [136,140,256,1024,300002]:
+		var raw := PackedByteArray()
+		raw.resize(size)
+		for index in size:
+			raw[index] = (31*index+97)&255
+		var key := PackedByteArray()
+		for i in 128:
+			key.append((i*17+1)&255)
+		var writer := Bundle.new()
+		assert(writer.open(raw.duplicate(),key))
+		writer.encode()
+		assert(writer.block.slice(0,136)==raw.slice(0,136))
+		if size>136:
+			assert(writer.block!=raw)
+		if size==300002:
+			var digest := HashingContext.new()
+			digest.start(HashingContext.HASH_SHA256)
+			digest.update(writer.block)
+			assert(digest.finish().hex_encode()=="4f3539d65a7313c8c7d66b8e905fd411b6fbde2e911478e709453375758691e5")
+		for limit in [31,65536]:
+			var reader := Bundle.new()
+			assert(reader.open(writer.block.duplicate(),key))
+			assert(reader.step(0)==ERR_INVALID_PARAMETER)
+			var frames := 0
+			while reader.step(limit)==ERR_BUSY:
+				frames += 1
+			assert(reader.block==raw and (size!=300002 or frames>0))
+	print("PASS resource header, slices, initial download and label hashes")

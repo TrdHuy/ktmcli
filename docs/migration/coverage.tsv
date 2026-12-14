@@ -390,3 +390,7 @@ tests/ClientBaseline/WebGLMonsterBundleNamesTests.cs	1d58b7c098bab0291439f917efe
 Assets/Tests/Editor/GameplayStateTests.cs	6f643662cf7549a29f15947bef98f7d14e579957	PORTED	client/game/tasks.gd	84	client/check.gd
 tests/ClientBaseline/PacketTests.cs	f21aacbf7fa74c1b82369e7f0634db34017a1301	PORTED	client/infra/network/driver/wire.gd	85	client/check.gd
 tests/ClientBaseline/DtoTests.cs	63e2374e425a06fefd92b50911c3d25ae83ad97f	PARTIAL	client/infra/network/driver/wire.gd	85	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs	1dbe70786e60a946b89af3f64fc8fef253b0f74c	PARTIAL	client/infra/content/legacy_bundle.gd	86	client/check.gd
+Assets/Tests/Editor/ClientBaselineTests.cs	f8a9cfd491d2ac13b7a16643297a88a23701c2c2	PORTED	client/infra/content/legacy_bundle.gd	86	client/check.gd
+Assets/Tests/Editor/ResourceSliceTests.cs	60147bb39e70e3cca278bbd1e4992e49df7478d1	PORTED	client/infra/content/legacy_bundle.gd	86	client/check.gd
+tests/ClientBaseline/BaselineTests.cs	66b8c9e73d4dd313a4256c74f114df5f6b19d851	PARTIAL	client/infra/content/legacy_bundle.gd	86	client/check.gd
