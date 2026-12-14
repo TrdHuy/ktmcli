@@ -14,6 +14,13 @@ from reference_scene import scene_helpers, item_keys, enum_types
 from visuals import FILES
 
 
+NUMBER_SOURCES = [
+    "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs", "FSPlay/GameEngine/Common/ConvertExt.cs",
+    "FSPlay/GameEngine/Logic/Enumeration.cs", "FSPlay/KiemVu/Entities/Enumerations.cs",
+    "FSPlay/GameEngine/Network/Protocol/TCPConsts.cs",
+]
+
+
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
@@ -286,6 +293,12 @@ def compare(kind, label, total, sources, libraries=()):
             )
         count = len(path.read_bytes().splitlines())
         print("Reference", CLIENT, count, "cases", flush=True)
+        if kind == "numbers":
+            import json
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                codes = json.loads(world.read("codes.json"))
+            assert codes == json.loads((folder / "codes.json").read_text())
+            print("PASS enums",len(codes),sum(map(len,codes.values())))
         if kind == "lifetime":
             import json
             from field_actors import action_name, optional_stand, sources as actor_sources
@@ -385,6 +398,7 @@ if __name__ == "__main__":
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
+    compare("numbers", "numeric helpers", 384, NUMBER_SOURCES)
     compare("lifetime", "bundle requests", 480, [
         f"FSPlay/KiemVu/Loader/Manager/{name}.cs"
         for name in ["BundleRequestLifetime", "WebGLMonsterBundleNames"]

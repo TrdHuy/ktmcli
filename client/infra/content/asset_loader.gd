@@ -73,6 +73,12 @@ func load_set(world:String,actors:String) -> Dictionary:
 	for table in ["skills","curves","auto","enchant"]:
 		if not data.spells.get(table) is Dictionary:
 			return {}
+	data.codes = {}
+	if terrain.file_exists("codes.json"):
+		var codes = JSON.parse_string(terrain.read_file("codes.json").get_string_from_utf8())
+		if not codes is Dictionary or not codes.get("TCPCmdProtocolVer") is Dictionary:
+			return {}
+		data.codes = codes
 	data.symbols = JSON.parse_string(terrain.read_file("symbols.json").get_string_from_utf8())
 	if not data.symbols is Dictionary or not data.symbols.get("ids") is Dictionary or not data.symbols.get("names") is Dictionary:
 		return {}
