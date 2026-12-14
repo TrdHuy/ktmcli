@@ -16,3 +16,4 @@ done
 "$G" --headless --path app --script probe.gd
 wait "$server"
 trap - EXIT
+bash scripts/check_village.sh

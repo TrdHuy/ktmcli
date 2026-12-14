@@ -16,12 +16,12 @@ timeout 90 adb wait-for-device
 timeout 180 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
 adb shell input keyevent 82
 adb install --no-incremental out/courier.apk
-adb shell monkey -p org.wayfarerlab.preview 1
+adb shell monkey -p org.wayfarerlab.audit 1
 for attempt in {1..60}; do
   adb logcat -d -s godot >out/launch.log
-  if grep FIELD_READY out/launch.log; then
+  if grep VILLAGE_READY out/launch.log; then
     sleep 3
-    adb shell pidof org.wayfarerlab.preview
+    adb shell pidof org.wayfarerlab.audit
     adb exec-out screencap -p >out/android.png
     exit 0
   fi
