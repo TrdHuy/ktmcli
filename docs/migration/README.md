@@ -1,0 +1,42 @@
+# Theo dõi port theo thư mục Unity
+
+[Theo dõi nghiệm thu tại Epic #3](https://github.com/TrdHuy/ktmcli/issues/3). Dùng SHA của Client trong `scripts/inputs.py`. Chạy từ thư mục gốc, với Python 3.12 và `INPUT_ROOT` như trong [hướng dẫn build](../../README.md).
+
+```bash
+python3 scripts/test_migration.py
+python3 scripts/migration.py --compare origin/dev_v0.1
+```
+
+Lệnh thứ hai đọc Git tree của checkout Client, ghi một dòng cho từng đường dẫn vào `out/migration/inventory.tsv` và trả lỗi nếu có chênh lệch. Cập nhật remote ref trong checkout Client trước khi so sánh. Dùng `--require-complete` để chặn kết luận hoàn thành nếu còn file C# mở. Đây là kiểm tra hồ sơ, QA vẫn phải đối chiếu hành vi và rà dữ liệu ngoài C#.
+
+[coverage.tsv](coverage.tsv) lưu những file đã có người rà. Đường dẫn không có dòng tương ứng tự nhận TODO, kể cả file mới khi nâng mốc. Dùng blob Git của từng file để phát hiện nội dung thay đổi. Cột target ghi điểm vào chính. PR mô tả các module liên quan và phần chưa port. Giữ nguyên một dòng mỗi file nguồn. Không commit bản xuất đầy đủ hay mã Unity.
+
+| Trạng thái | Ý nghĩa |
+|---|---|
+| TODO | Chưa có đối chiếu |
+| PARTIAL | Đã port một phần hoặc mới có hành vi tương tự trong PoC |
+| PORTED | Đã triển khai và có kiểm thử, đang chờ nghiệm thu |
+| VERIFIED | Đã merge và QA xác nhận tương đương |
+| REPLACED | Thành phần thay thế được xác nhận tương đương |
+| EXCLUDED | Chủ dự án duyệt loại trừ, báo riêng khi tính tiến độ |
+
+Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyết định. Script chỉ kiểm tra cấu trúc và liên kết, không tự cấp trạng thái nghiệm thu.
+
+## Thứ tự và phụ thuộc
+
+| Nhóm | Đầu vào cần có | Kiểm thử trước khi tích hợp |
+|---|---|---|
+| M1 Drawing, M2 Tools | Kiểu tọa độ, quy ước trục, dữ liệu va chạm | So sánh làm tròn, ô biên và đường đi với mã gốc |
+| M2 Data, M3 Network, M7 | Kiểu dữ liệu, mã lệnh và bộ đọc gói | So sánh byte và chuỗi phản hồi đăng nhập, dữ liệu chia nhỏ hoặc ghép |
+| M4 Utilities, M5 Entities, M6 Loader | Cấu hình, thứ tự lớp, cache | Phát lại bộ tải lạnh, cập nhật, mất kết nối và tải lỗi |
+| M3 Scene, M8 Factory, M9 Control | Bản đồ, sprite, phiên và snapshot thực thể | Vị trí, thứ tự vẽ, vòng đời và chuyển map |
+| M10 Logic, M11 UI | Luồng sự kiện và trạng thái đã port | Đối chiếu hình, thao tác, lệnh gửi đi và phản hồi QA |
+| M1 khởi động, M12 và phần phụ trợ | Các nhánh tương ứng | Khởi động lại, mất focus, chẩn đoán, rà plugin và bản đóng gói |
+
+## Vòng kiểm thử trong khi port
+
+1. Chọn hành vi và ca biên. Ghi SHA và kết quả từ Unity hoặc chạy trực tiếp phần C# độc lập tại mốc đã ghim.
+2. Chạy test trên Godot trước sửa. Với hành vi đã đúng, giữ test bảo vệ. Với phần thiếu, lưu sai lệch trước khi sửa.
+3. Port từng phần nhỏ rồi chạy lại phép so sánh đó. Không tự thay quy tắc khi gặp dữ liệu bất thường.
+4. Chạy regression vùng bị ảnh hưởng và kiểm tra kiến trúc. Mỗi lần thay mã app, build APK local và dùng cùng bản cài cho các ca trên máy ảo. Thay hồ sơ hoặc test thuần túy thì dùng lại artifact tương thích.
+5. Mở PR theo stack, ghi kết quả, giới hạn, ảnh nếu đổi giao diện và liên kết Epic #3. Chỉ tăng số đã nghiệm thu sau review và merge.
