@@ -338,3 +338,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_TabItem.cs	e66
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_LocalMapTab_PointInfo.cs	245ed3bca8a7c5d20bddd74e35b16c3d9e372a41	PARTIAL	client/ui/local_map.gd	67	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs	41ea160a936c9a91e68c0912942c511fa2a84de3	PORTED	client/infra/network/driver/session.gd	67	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Guild.cs	857d549b1d5f1ba7860773f830c80b322a9c6faf	PARTIAL	client/infra/network/driver/session.gd	67	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Loader/BrowserPcmAudio.cs	83b5a50966aba340d6f5ab97ebd4a89f06667eff	PARTIAL	client/infra/content/pcm.gd	68	scripts/reference/Pcm.cs
+Assets/Tests/Editor/BrowserPcmAudioTests.cs	4fce7430b9c367c56c4408972712b149ef925862	PARTIAL	client/check.gd	68	client/check.gd
