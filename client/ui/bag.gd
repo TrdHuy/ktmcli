@@ -85,5 +85,6 @@ func display(data:Dictionary,textures:Dictionary):
 	print("BAG_OPEN slots=",data.capacity," visible=",data.slots.size())
 
 func show_item(item:Dictionary):
+	selected.add_theme_color_override("font_color",item.color)
 	selected.text = "%s × %d"%[item.name,item.count]
 	print("BAG_SELECTED")

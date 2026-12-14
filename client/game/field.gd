@@ -3,6 +3,7 @@ var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
 var inventory = preload("res://game/inventory.gd").new()
 var capacity := 0
+var rating = preload("res://game/rating.gd").new()
 var items := {}
 var upgrades := {}
 var icons := {}
@@ -46,6 +47,7 @@ func open(data:Dictionary):
 	items = data.items
 	upgrades = data.upgrades
 	inventory.set_recipes(upgrades.recipes)
+	rating.setup(upgrades)
 	icons = data.icons
 	journal = data.journal
 	tables = data.tables
@@ -98,12 +100,19 @@ func refresh_bag(goods,events:Array) -> Array:
 	inventory.load_role(goods)
 	armed = not inventory.first(3).is_empty()
 	var messages := []
+	var hints := []
 	for event in events:
 		if not event.get("notice","").is_empty():
 			messages.append(event.notice)
 		if event.amount>0 and items.has(str(event.item)):
-			messages.append("%s × %d"%[items[str(event.item)].Name,event.amount])
-	return messages
+			hints.append(describe_item(event.row,event.amount))
+	return [messages,hints]
+
+func describe_item(row:Dictionary,amount:int) -> Dictionary:
+	var item:Dictionary = items[str(row[2])]
+	var key:String = item.IconBundleDir+"/"+item.Icon
+	return {"id":row[2],"name":rating.label(item,row[4]),"count":amount,"icon":icons.get(key,[]),
+		"color":rating.color(item,row[4],row[14] if row.get(14)!=null else {})}
 
 func bag() -> Dictionary:
 	var slots := {}
@@ -115,8 +124,7 @@ func bag() -> Dictionary:
 		var row:Dictionary = inventory.slots[index]
 		var item:Dictionary = items.get(str(row[2]),{})
 		if not item.is_empty() and index>=0 and index<capacity:
-			var key:String = item.IconBundleDir+"/"+item.Icon
-			slots[index] = {"name":item.Name,"count":row[9],"icon":icons.get(key,[])}
+			slots[index] = describe_item(row,row[9])
 	return {"slots":slots,"capacity":capacity,"used":used}
 
 func pause():

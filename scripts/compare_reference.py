@@ -69,8 +69,12 @@ def compare(kind, label, total, sources, libraries=()):
             for signature in ("bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
-                              "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip"):
-                first = util.index("public static "+signature+"(")
+                              "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
+                              "StarLevelStruct StarCalculation", "string GetItemName(GoodsData itemGD, bool includeEnhanceName = true)"):
+                if signature.startswith("string GetItemName"):
+                    first = util.index("public static "+signature)
+                else:
+                    first = util.index("public static "+signature+"(")
                 depth = 0
                 for brace in re.finditer(r"[{}]",util[first:]):
                     depth += 1 if brace[0]=="{" else -1
@@ -79,10 +83,12 @@ def compare(kind, label, total, sources, libraries=()):
                         break
                 else:
                     raise ValueError(signature)
+            first = util.index("private static bool CanEquipBeEnhance(")
+            methods.append(util[first:util.index("\n        }",first)+10])
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
-            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental"))
+            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter"))
             (folder / "ReadItems.cs").write_text(
-                "using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
+                "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
                 "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
                 + "\n".join(methods) + "\n}}")
         if kind == "layers":

@@ -7,6 +7,7 @@ var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var bag = preload("res://ui/bag.gd").new()
+var rewards = preload("res://ui/rewards.gd").new()
 var events := []
 var ready_to_play := false
 
@@ -15,6 +16,7 @@ func _ready():
 		add_child(child)
 	add_child(bag)
 	add_child(dialogue)
+	add_child(rewards)
 	cover.color = Color("13161c")
 	add_child(cover)
 	cover.add_child(message)
@@ -57,6 +59,7 @@ func show_update_status(data:Dictionary):
 
 func show_session(data:Dictionary):
 	if data.phase!="playing":
+		rewards.clear()
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
@@ -74,6 +77,7 @@ func outfit_status(text:String,loading:bool):
 	hint.text = text
 
 func open(textures:Dictionary):
+	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures
 	hud.show()

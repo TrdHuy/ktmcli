@@ -244,3 +244,6 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Config/ItemDef.cs	7c00ee5b25a831446d9937a3
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs	023283ab35eb7b0f6eca5a86e858ec27b1e3a328	PARTIAL	client/game/inventory.gd	40	scripts/reference/Goods.cs
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Grid.cs	548a49b7bb7403b250feae94b2db2d4c868d14ad	PARTIAL	client/ui/bag.gd	40	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlButtons.cs	a74a1ed8e678b286133342b3734a992e3c545941	PARTIAL	client/ui/bag.gd	40	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIHintItemManager.cs	25331b9e37144dc4f963920f751bdc700ea7889c	PORTED	client/ui/rewards.gd	42	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/HintItem/UIHintItemText.cs	ab50517efac89592ffbe24b7e7697d109bcd32f6	PARTIAL	client/ui/rewards.gd	42	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_UI.cs	96f0754859a319fe73adc2a38efde0ad6f43a15a	PARTIAL	client/ui/rewards.gd	42	client/check.gd
