@@ -32,6 +32,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--equipment":
 		call_deferred("compare_gear",args[1])
 		return
+	if args.size()==2 and args[0]=="--magic":
+		call_deferred("compare_magic",args[1])
+		return
 	if args.size()==2 and args[0]=="--pulse":
 		call_deferred("compare_pulse",args[1])
 		return
@@ -1201,3 +1204,31 @@ func check_bag_frames():
 	assert(driver.early_items.is_empty() and driver.take_bag().is_empty())
 	driver.free()
 	print("PASS bag notifications around login, repeated ID, role, site, delta and removal")
+
+func compare_magic(path:String):
+	var attr = preload("res://game/attributes.gd")
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var a:Dictionary = attr.make(row.a.nAttribType,row.a.nValue,row.a.nType)
+		var b:Dictionary = attr.make(row.b.nAttribType,row.b.nValue,row.b.nType)
+		assert(attr.text(a)==row.label)
+		assert(attr.same(a,b)==row.equal and attr.different(a,b)==row.different)
+		var clone:Dictionary = attr.copy(a)
+		assert(clone.types==row.copy.nType and clone.values==row.copy.nValue)
+		clone.values[0] = 0
+		assert(a.values[0]==row.a.nValue[0])
+		for i in 6:
+			var result = attr.combine(a,["+","-","*","/","*","/"][i],b if i<4 else int(row.n))
+			var expected = row.values[i]
+			assert((result==null)==(expected==null))
+			if result!=null:
+				assert(result.id==expected.nAttribType)
+				for j in 3:
+					assert(result.values[j]==expected.nValue[j] and result.types[j]==expected.nType[j])
+		count+=1
+	assert(attr.same(null,null) and not attr.different(null,null))
+	assert(attr.combine(null,"+",null)==null)
+	print("PASS attributes ",count)
+	quit()

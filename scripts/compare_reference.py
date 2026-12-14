@@ -121,6 +121,12 @@ def compare(kind, label, total, sources, libraries=()):
             duration = attrs[first:attrs.index("\n        }",first)+10]
             (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
                 + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
+        if kind == "magic":
+            (folder / "symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
+            util = read("Client","Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
+            first = util.index("public static string StringReplaceFirst(")
+            (folder / "Utility.cs").write_text("namespace FSPlay.KiemVu { public static class Utils {\n"
+                                             + util[first:util.index("\n        }",first)+10]+"\n}}")
         if kind == "pulse":
             original = read("Client", "Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs").decode("utf-8-sig")
             start = original.index("private long LastClientHearTicks")
@@ -235,6 +241,11 @@ def compare(kind, label, total, sources, libraries=()):
             assert total == count
             print("PASS",label,count)
             return
+        if kind == "magic":
+            import json
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                compiled = json.loads(world.read("symbols.json"))
+            assert compiled == json.loads((folder / "symbols.json").read_text())
         result = subprocess.run(
             [
                 os.environ["G"],
@@ -267,6 +278,7 @@ if __name__ == "__main__":
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
     compare("gait", "gait", 328, [])
+    compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
     compare("pulse", "heartbeat", 18, [])
     compare("motion", "movement directions", 1444, [])
     compare("stick", "floating stick", 174, [])
