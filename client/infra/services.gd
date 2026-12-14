@@ -2,6 +2,7 @@ extends Node
 var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
 var voice = preload("res://infra/content/voice.gd").new()
+var click := AudioStreamPlayer.new()
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
@@ -11,6 +12,8 @@ var loading := {}
 
 func _ready():
 	add_child(voice)
+	click.max_polyphony = 8
+	add_child(click)
 	add_child(content)
 	add_child(connection)
 
@@ -23,6 +26,7 @@ func get_update_status() -> Dictionary:
 func take_assets() -> Dictionary:
 	var result:Dictionary = content.assets
 	voice.bind(result.get("sounds",{}))
+	click.stream = voice.clips.get("click")
 	maps = result.tables.maps.duplicate(true)
 	content.assets = {}
 	return result
@@ -131,3 +135,8 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 
 func layers(request:Dictionary) -> Dictionary:
 	return await content.layers(request)
+
+func play_click(level:int):
+	if level>0 and click.stream:
+		click.volume_linear = clampf(level/100.0,0,1)
+		click.play()

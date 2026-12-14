@@ -149,6 +149,8 @@ func handle(intent:Dictionary):
 
 func _process(delta):
 	var view := get_viewport().get_visible_rect().size
+	for i in ui.clicks.take():
+		infra.play_click(game.display[1] if game.online else 100)
 	for intent in ui.drain():
 		handle(intent)
 	if not started:

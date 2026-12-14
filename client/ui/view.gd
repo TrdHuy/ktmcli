@@ -25,6 +25,7 @@ var offline = preload("res://ui/disconnected.gd").new()
 var local_map = preload("res://ui/local_map.gd").new()
 var bag = preload("res://ui/bag.gd").new()
 var rewards = preload("res://ui/rewards.gd").new()
+var clicks = preload("res://ui/button_audio.gd").new()
 var events := []
 var network := Label.new()
 var displayed := -1
@@ -32,6 +33,7 @@ var updated := 0
 var ready_to_play := false
 
 func _ready():
+	add_child(clicks)
 	for child in [hud,form,hint,button]:
 		add_child(child)
 	add_child(network)
