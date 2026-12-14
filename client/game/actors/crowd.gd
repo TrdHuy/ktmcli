@@ -39,7 +39,7 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 			var pos := origin+point*Vector2(1,-1)
 			if area.has_point(pos):
 				var heading:int = unit.motion.facing if unit else row[5]
-				var action := "normalrun" if unit and unit.running else "normalstand1"
+				var action:String = unit.get("action","normalstand1")
 				var key := "%s/%d/%s"%[str(row[1]),heading,action]
 				if unavailable.has(key) and action!="normalstand1":
 					key = "%s/%d/normalstand1"%[str(row[1]),heading]

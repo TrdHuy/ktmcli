@@ -2558,6 +2558,31 @@ func check_creatures():
 	data = {"monsters":driver.population.monsters,"steering":driver.take_motion()}
 	game.creature_step(data,0.2)
 	assert(game.creatures[490].point==Vector2(250,100) and game.creatures[490].motion.facing==4)
+	driver.active = true
+	driver.role_id = 9
+	game.spells = preload("res://game/spells.gd").new({"skills":{
+		"2":{"FixedAttackActionCount":-1,"IsSkillNoAddAttackSpeedCooldown":false},
+		"3":{"FixedAttackActionCount":2,"IsSkillNoAddAttackSpeedCooldown":false},
+		"4":{"FixedAttackActionCount":-1,"IsSkillNoAddAttackSpeedCooldown":true}}})
+	driver.ingest(packed_frame(45025,codec.encode("g2_c_attack_speed_changed",{1:490,2:50,3:30})))
+	driver.ingest(packed_frame(45010,codec.encode("g2_c_use_skill",{1:490,2:6,3:2,4:349,5:100})))
+	data.steering = driver.take_motion()
+	game.creature_step(data,0.1)
+	var actor:Dictionary = game.creatures[490]
+	assert(actor.action=="attack1" and actor.point.x==250 and is_equal_approx(actor.period,0.4))
+	assert(driver.take_casts().is_empty())
+	data.steering = []
+	game.creature_step(data,0.31)
+	assert(actor.action=="fightstand")
+	game.creature_step(data,9.6)
+	assert(actor.action=="normalstand1")
+	for skill in [3,4]:
+		driver.ingest(packed_frame(45010,codec.encode("g2_c_use_skill",{1:490,2:7,3:skill,4:350,5:100,6:true})))
+		data.steering = driver.take_motion()
+		game.creature_step(data,0.01)
+		assert(actor.action=="attack2" and actor.point.x==350 and actor.motion.facing==7)
+		assert(is_equal_approx(actor.period,0.35 if skill==3 else 0.2))
+	driver.drop()
 	data.monsters[490][9] = 0
 	game.creature_step(data,0)
 	assert(game.creatures.is_empty())

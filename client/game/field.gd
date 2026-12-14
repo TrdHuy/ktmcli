@@ -396,31 +396,56 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not creatures.has(id):
 			var walk = Motion.new()
 			walk.facing = row[8]
-			creatures[id] = {"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0}
+			creatures[id] = {"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
 			continue
 		var unit:Dictionary = creatures[event.monster]
-		if event.has("spawn"):
+		if event.has("spell"):
+			unit.motion.cancel()
+			unit.left = 0.0
+			if unit.point.distance_to(event.point)>=100:
+				unit.point = event.point
+			var skill:Dictionary = spells.skill(event.spell) if spells else {}
+			if skill:
+				unit.motion.facing = event.direction
+				unit.action = "attack2" if event.special else "attack1"
+				unit.phase = 0.0
+				unit.fight = 10.0
+				var count := int(skill.FixedAttackActionCount)
+				if count>0:
+					unit.period = 0.7/count
+					unit.left = 0.7
+				else:
+					unit.period = 0.2 if skill.IsSkillNoAddAttackSpeedCooldown else 0.7-0.006*clampi(event.speed,0,100)
+					unit.left = unit.period
+		elif event.has("spawn"):
+			unit.fight = 0.0
+			unit.left = 0.0
 			unit.motion.cancel()
 			unit.point = event.spawn
 			unit.motion.facing = event.direction
 		else:
+			unit.left = 0.0
 			unit.point = unit.motion.redirect(terrain,unit.point,event)
 	# The targeting code must see the position displayed this frame.
 	var current := units
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
-		var was_running:bool = unit.running
+		unit.fight = maxf(0.0,unit.fight-dt)
+		unit.left = maxf(0.0,unit.left-dt)
 		unit.running = false
 		if unit.motion.path:
 			var old:Vector2 = unit.point
 			unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,units[id][13],0,dt)
 			unit.running = unit.point!=old
-		if was_running!=unit.running:
-			unit.phase = 0.0
-		var period:float = Motion.cycle_ms(units[id][13])*0.001 if unit.running else 1.0
-		unit.phase = fposmod(unit.phase+dt/period,1.0)
+		if unit.left<=0:
+			var action := "normalrun" if unit.running else ("fightstand" if unit.fight>0 else "normalstand1")
+			if action!=unit.action:
+				unit.phase = 0.0
+			unit.action = action
+			unit.period = Motion.cycle_ms(units[id][13])*0.001 if unit.running else 1.0
+		unit.phase = fposmod(unit.phase+dt/unit.period,1.0)
 		if int(unit.point.x)==units[id][6] and int(unit.point.y)==units[id][7]:
 			continue
 		if is_same(current,units):

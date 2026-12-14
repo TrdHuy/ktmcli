@@ -380,3 +380,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationMa
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs	84379b355bd33d6e66b737d9ee416a94d532c0d9	PARTIAL	client/game/actors/crowd.gd	80	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager.cs	c03fb599c48440ec7e7bbecb37985227faad27d3	PARTIAL	client/game/actors/crowd.gd	80	scripts/android_region.py
 Assets/Tests/PlayMode/QuestAutoFightTargetTests.cs	310a464c6979329fb2056c6eed1e5f812d2e89a7	PORTED	client/game/casting.gd	80	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs	869ae27d441becb7ce401f55ee719f9849514544	PARTIAL	client/game/field.gd	81	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs	ddf0b222698bda5959987d8f576df705fb8c8456	PARTIAL	client/game/field.gd	81	client/check.gd
