@@ -92,6 +92,7 @@ func equip(data:Dictionary):
 	age = 0
 	step(0.0)
 
+var camp = preload("res://game/camp.gd").new()
 var supplies = preload("res://game/consumables.gd").new()
 const Display = preload("res://game/display.gd")
 var display := Display.load_values("",OS.get_name()=="Android")
@@ -111,6 +112,7 @@ func session(data:Dictionary):
 		train_skills = Automation.selections(data.auto_config[3][4],data.learned,spells.data.skills)
 		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
 	gathering.clear()
+	camp = preload("res://game/camp.gd").new()
 	casting.reset()
 	hits.clear()
 	online = data.phase=="playing"
@@ -637,6 +639,22 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		if target.get(11)!=objective.id or not casting.eligible(target,session.camp):
 			casting.chasing = -1
 			motion.cancel()
+	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and session.auto_config[3][5]:
+		if gathering.duration>0 or now<camp.awaiting:
+			return {}
+		if not motion.path and not striking and not casting.waiting and casting.chasing<0:
+			if gathering.approach<0:
+				gathering.approach = camp.choose(now,hero,session.gather_points)
+				gathering.next_click = now
+			if gathering.approach>=0:
+				var order:Dictionary = gathering.tick(now,20016,hero,session.gather_points,false,terrain)
+				if order.has("walk"):
+					return walk_to(order.walk)
+				if order.has("collect"):
+					camp.awaiting = now+2000
+					return order
+		elif gathering.approach>=0:
+			return {}
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty())
 	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:
