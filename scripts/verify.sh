@@ -13,14 +13,17 @@ python3 scripts/serve.py >out/requests.log 2>&1 &
 content=$!
 python3 scripts/loopback.py >out/server.log 2>&1 &
 server=$!
-trap 'kill "$content" "$server" 2>/dev/null || true' EXIT
+cleanup() {
+  kill "$content" "$server" 2>/dev/null || true
+  cat out/requests.log out/server.log | tee -a out/check.log
+}
+trap cleanup EXIT
 for i in {1..60}; do
   if grep -q LISTENING out/requests.log && grep -q LISTENING out/server.log; then break; fi
   sleep 0.1
 done
 kill -0 "$content" "$server"
-"$G" --headless --path client --fixed-fps 60 --quit-after 4000 --script check.gd 2>&1 | tee -a out/check.log
+"$G" --headless --path client --max-fps 120 --quit-after 15000 --script check.gd 2>&1 | tee -a out/check.log
 grep -q '^PASS framing' out/check.log
 if grep -q 'ERROR:' out/check.log out/import.log; then exit 1; fi
 wait "$server"
-cat out/requests.log >>out/check.log

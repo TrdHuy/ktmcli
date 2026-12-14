@@ -42,3 +42,5 @@ python3 scripts/serve.py out/qa/http
 ```
 
 Save public artifacts before QA packaging. Install the resulting org.wayfarerlab.fieldqa build and forward tcp:41980 to the host origin. For the optional account test also forward ports 41970 and 41911 to the isolated QA SDK and game tunnel described in the private handoff. Enter the single-role test account on device. No private overlay, credentials, server addresses beyond loopback or proprietary packs go into hosted artifacts. Never use production. Keep QA and public cache identities separate.
+
+For a second independent input check, use a disposable API 30 AVD on emulator-5584 at 1080×1920 with landscape rotation 1. Start a fresh session with default gear and wait for the map. Run `python3 scripts/android_touch.py out/public audit` or `python3 scripts/android_touch.py out/private fieldqa`. The script drives Android emulator multitouch slots. Confirm the captured poses manually against the trace. Run this separately from the hosted matrix, which also uses viewport injection in the headless suite.
