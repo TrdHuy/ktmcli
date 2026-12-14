@@ -641,6 +641,7 @@ func compare_updates(path:String):
 	check_preferences()
 	check_supplies()
 	check_display()
+	check_zones()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2968,3 +2969,26 @@ func check_display():
 	assert(Preferences.encode(menu.events[0].values)=="20|30|450|1|0|0|0|1|0|0|0|0|0|0|1")
 	menu.free()
 	print("PASS system defaults, bounds, cancel and explicit save")
+
+func check_zones():
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.map_id = 55
+	driver.role_id = 9
+	driver.character = {1:9}
+	for x in [75,95]:
+		driver.ingest(packed_frame(50050,Codec.encode("dynamic_area",{1:34,2:x,3:85,4:20022,5:"Camp"})))
+	assert(driver.population.drain().units==[[34,20022,"Camp",95,85,0,false,true]])
+	driver.ingest(packed_frame(50073,Codec.encode("role_data_mini",{2:65,3:"Guest",8:120,9:98,11:90,14:10})))
+	assert(driver.bots.has(65) and not driver.peers.has(65))
+	var events:Array = driver.take_motion()
+	assert(events.size()==2 and events[0].spawn==Vector2(120,98) and events[1].has("gear"))
+	for map in [4,55]:
+		driver.ingest(server_frame(50074,"65:"+str(map)))
+		driver.ingest(server_frame(50051,"34:"+str(map)))
+		assert(driver.bots.has(65)==(map==4) and driver.population.zones.has(34)==(map==4))
+	assert(driver.take_motion()==[{"peer":65,"leave":true}])
+	driver.drop()
+	driver.free()
+	print("PASS area replacement, bot spawn, scoped removal and peer separation")
