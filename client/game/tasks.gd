@@ -90,3 +90,33 @@ func tracker() -> Array:
 		if not upcoming.is_empty():
 			list.push_front({"id":int(upcoming.ID),"title":"Tiếp theo: "+title(upcoming),"done":false,"progress":""})
 	return list
+
+func goal(id:int,level:int) -> Dictionary:
+	var row:Dictionary = definitions.get(str(id),{})
+	if row.is_empty():
+		return {}
+	for task in active:
+		if task[2]==id:
+			return destination(row,ready(task))
+	var upcoming := next(0)
+	if upcoming.is_empty() or upcoming.ID!=id or level>upcoming.MaxLevel:
+		return {}
+	return {"map":int(row.SourceMapCode),"type":"npc","id":int(row.SourceNPC),"pickup":true}
+
+static func destination(row:Dictionary,complete:bool) -> Dictionary:
+	var result := {"map":int(row.DestMapCode),"type":"npc","id":int(row.DestNPC),"pickup":false}
+	if complete:
+		return result
+	match int(row.TargetType):
+		1,2,7:
+			result.type = "gather" if row.TargetType==7 else "monster"
+			result.map = int(row.TargetMapCode)
+			result.id = int(row.TargetNPC)
+		3:
+			result.id = int(row.TargetNPC)
+		4:
+			result.map = int(row.TargetMapCode)
+			result.type = "use"
+		9,10,11,12:
+			return {}
+	return result
