@@ -4,7 +4,8 @@ import socket
 import struct
 
 with socket.create_server(("127.0.0.1", 28761)) as listener:
-    listener.settimeout(12)
+    # The macOS runner can take over 12 seconds to initialize the editor.
+    listener.settimeout(120)
     print("LISTENING", flush=True)
     peer, _ = listener.accept()
     with peer, peer.makefile("rb") as stream:
