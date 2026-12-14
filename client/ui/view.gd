@@ -7,6 +7,7 @@ var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
+var challenge = preload("res://ui/challenge.gd").new()
 var offline = preload("res://ui/disconnected.gd").new()
 var local_map = preload("res://ui/local_map.gd").new()
 var bag = preload("res://ui/bag.gd").new()
@@ -24,6 +25,7 @@ func _ready():
 	add_child(rewards)
 	add_child(cover)
 	add_child(startup)
+	add_child(challenge)
 	add_child(offline)
 	cover.hide()
 	hud.hide()
@@ -37,6 +39,7 @@ func _ready():
 
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
+	challenge.layout(view)
 	offline.layout(view)
 	local_map.layout(view)
 	bag.layout(view)
@@ -53,9 +56,10 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
+	challenge.events = []
 	local_map.events = []
 	local_map.world_map.events = []
 	return result
@@ -70,6 +74,7 @@ func show_update_status(data:Dictionary):
 func show_session(data:Dictionary):
 	offline.display(data.phase)
 	if data.phase!="playing":
+		challenge.dismiss()
 		rewards.clear()
 		local_map.dismiss()
 		bag.hide()

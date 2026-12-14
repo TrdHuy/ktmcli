@@ -119,6 +119,20 @@ class Game(StreamRequestHandler):
                     assert body.startswith(b"7:9:")
                 elif cmd==124:
                     self.server.resumed.set()
+                    assert self.server.present.wait(12)
+                    import io
+                    from PIL import Image, ImageDraw
+                    image=Image.new("RGB",(240,90),"#273048")
+                    ImageDraw.Draw(image).ellipse((91,16,149,74),fill="orange")
+                    encoded=io.BytesIO()
+                    image.save(encoded,format="PNG")
+                    prompt=record({1:encoded.getvalue(),2:"A"})+record({2:"B",3:240,4:90})
+                    self.wfile.write(struct.pack("<IH",len(prompt)+2,50153)+prompt)
+                    continue
+                elif cmd==50153:
+                    assert body==b"B"
+                    assert not self.server.submitted.is_set()
+                    self.server.submitted.set()
                     continue
                 elif cmd==23:
                     continue
@@ -394,6 +408,8 @@ def run():
                 server.stopped = stopped = threading.Event()
                 server.map_walk = map_walk = threading.Event()
                 server.disconnect = disconnect = threading.Event()
+                server.present = present = threading.Event()
+                server.submitted = submitted = threading.Event()
                 server.resumed = resumed = threading.Event()
             stack.enter_context(server)
             server.daemon_threads = True
@@ -430,6 +446,18 @@ def run():
                     return
                 time.sleep(0.25)
             raise RuntimeError(log)
+
+        def wait_picture():
+            from io import BytesIO
+            from PIL import Image
+            # The release APK omits debug traces. Detect the fixture displayed by the client.
+            for _ in range(8):
+                image = Image.open(BytesIO(adb("exec-out","screencap","-p"))).convert("RGB")
+                r,g,b = image.getpixel((960,500))
+                if r>240 and 145<g<185 and b<20:
+                    return
+                time.sleep(0.2)
+            raise AssertionError("Challenge picture was not drawn")
 
         def capture(name):
             Path(f"out/region-{name}.png").write_bytes(
@@ -646,6 +674,17 @@ def run():
         wait("ENTER_OK map=55 spawn=(3000.0, 2280.0)",after="SESSION_LOST")
         time.sleep(0.5)
         capture("resumed")
+        present.set()
+        wait_picture()
+        time.sleep(0.3)
+        adb("shell","input","tap","1057","676")
+        time.sleep(0.3)
+        capture("challenge")
+        adb("shell","input","tap","960","788")
+        assert submitted.wait(4)
+        time.sleep(0.3)
+        capture("submitted")
+        print("PASS synthetic choice, confirmation and single 50153 reply")
         print("PASS resume on selected server using 100, 104, 105, 106 without a second roster")
         assert pid == adb("shell", "pidof", PKG).decode().strip()
         assert not failed.is_set(), "game thread failed"
