@@ -72,6 +72,8 @@ class Game(StreamRequestHandler):
                 {
                     1: 9,
                     2: "Sample",
+                    3: 1,
+                    24: 1000,
                     5: 12,
                     12: 1,
                     13: 5700,
@@ -302,7 +304,7 @@ def run():
             time.sleep(0.48)
             capture("gesture")
             assert gesture.wait(timeout=5) == 0
-        wait("POSE MeleeWWalk heading=2")
+        wait("POSE Female-MeleeWWalk heading=2")
         assert stopped.wait(3), commands
         assert [cmd for cmd, _ in commands] == [107, 413]
         move, stop = [body for cmd, body in commands]
@@ -315,10 +317,10 @@ def run():
         capture("stopped")
         print("PASS Android move and stop")
         warp.set()
-        wait("POSE MeleeWRun heading=4")
+        wait("POSE Female-MeleeWRun heading=4")
         capture("north")
         correct.set()
-        wait("POSE MeleeWNormalStand heading=0", after="POSE MeleeWRun heading=4")
+        wait("POSE Female-MeleeWNormalStand heading=0", after="POSE Female-MeleeWRun heading=4")
         time.sleep(1.4)
         capture("corrected")
         assert len(commands) == 2

@@ -3,7 +3,6 @@ Assets/Scripts/FSPlay/MainGame.cs	4cbcd727693c058398ae138b2ee236c81904bb13	PARTI
 Assets/Scripts/FSPlay/LoadPerformance.cs	b0a44a612724835991fa08dba74a8dbdfedcda0f	PARTIAL	client/infra/platform/trial.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/GameEngine/Network/TCPClient.cs	735ce810e630b997e85a7d458bea5ad6866f1e3c	PARTIAL	client/infra/network/driver/session.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/field.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
-Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/CharacterActionSetLayerSort.cs	b83e3daed8383d2a16246a43c12efd7048bf876a	PARTIAL	scripts/convert.py	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/NativeBundleInventory.cs	8ec78c230d76cb8919345df8c09dc6f9a58c3592	PARTIAL	client/infra/content/cache_store.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Body.cs	6524587230b0d79708406a6095f970421393d92a	PARTIAL	scripts/convert.py	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d561f87582a4aa445d8fd32e396c3	PARTIAL	client/game/actors/sprites.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
@@ -233,3 +232,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTe
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_NPCAndItem.cs	5c1e9c28add474994b0c010ec4e47a88bb200dd2	PARTIAL	client/game/field.gd	34	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/NPCDialog/UINPCDialog.cs	93f471e3457e1a7f205b9c1e8ecd28fb8b4c35bb	PARTIAL	client/ui/conversation.gd	35	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_NPC.cs	13dd588fbe33c8c84ff5788f9e9c79346f1d6039	PARTIAL	client/ui/conversation.gd	35	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Entities/Config/CharacterActionSetXML.cs	865e180992736cf995828dcbff0eee55c18c2341	PORTED	scripts/body_sets.py	36	scripts/reference/Layers.cs
+Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/CharacterActionSetLayerSort.cs	b83e3daed8383d2a16246a43c12efd7048bf876a	PORTED	scripts/body_sets.py	36	scripts/reference/Layers.cs
+Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PARTIAL	scripts/convert.py	36	scripts/reference/Layers.cs

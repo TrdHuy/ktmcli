@@ -4,7 +4,7 @@ import json
 import xml.etree.ElementTree as ET
 
 import UnityPy
-from inputs import ACTIONS, SCENE, SORT, prepare, read
+from inputs import ACTIONS, SCENE, prepare, read
 from PIL import Image
 
 
@@ -18,7 +18,9 @@ def convert(root, out):
     (out / "tables.json").write_text(json.dumps(catalogs(), ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
     units = prepare(root)
-    rules = ET.fromstring(read("Client", SORT)).find("Male")
+    from body_sets import pieces, layers, position
+    rules_by_sex = layers()
+    parts = pieces()
     for n in range(1, 33):
         path = root / f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d"
         tex = next(
@@ -84,42 +86,34 @@ def convert(root, out):
 
     for variant in [0, 1]:
         info = {}
-        for action, weapon, ms in ACTIONS if variant == 0 else ACTIONS[:4]:
-            rule = rules.find(f"Action[@Name='{action}']")
-            frames = {}
-            stacks = []
-            for d in range(8):
-                for part in (
-                    f"Armor/armor0{variant}",
-                    f"Helm/helm0{variant}",
-                    "Weapon/" + weapon,
-                ):
-                    p = get(
-                        "CharacterActionSet_*/Data/Resources/CharacterActionSet/Male/"
-                        + part
-                        + f"/{action}_{d}.unity3d"
-                    )
-                    for nm, im, offset in sprites(p):
-                        layer, num = nm.split("_")
-                        frames.setdefault(int(num), {})[index[layer]] = (im, offset)
-            assert len(frames) % 8 == 0
-            for i in range(len(frames)):
-                order = rule.find(f"Layers/Layer[@ID='{i}']")
-                if order is None:
-                    order = rule.find(f"Dirs/Dir[@ID='{i // (len(frames) // 8)}']")
-                if order is None:
-                    order = rules.find(
-                        f"Action[@Name='DEFAULT']/Dirs/Dir[@ID='{i // (len(frames) // 8)}']"
-                    )
-                ids = list(map(int, order.get("Values").split(",")))
-                assert not set(frames[i]) - set(ids)
-                stacks.append([frames[i][k] for k in ids if k in frames[i]])
-            print(action, len(stacks), flush=True)
-            info[action] = {
-                "period": ms,
-                "count": len(stacks) // 8,
-                "poses": sheet(("alt-" if variant else "") + action, stacks),
-            }
+        for sex, prefix in [("Male",""),("Female","Female-")]:
+            rules = rules_by_sex[sex]
+            for action, weapon, ms in ACTIONS if variant == 0 else ACTIONS[:4]:
+                frames = {}
+                stacks = []
+                for d in range(8):
+                    for part in (
+                        parts[sex+"Armor"][f"armor0{variant}"],
+                        parts[sex+"Head"][f"helm0{variant}"],
+                        parts[sex+"Weapon"][weapon],
+                    ):
+                        p = get(f"CharacterActionSet_*/Data/{part['BundleDir']}/{action}_{d}.unity3d")
+                        for nm, im, offset in sprites(p):
+                            layer, num = nm.split("_")
+                            frames.setdefault(int(num), {})[index[layer]] = (im, offset)
+                assert len(frames) % 8 == 0
+                for i in range(len(frames)):
+                    direction = i // (len(frames)//8)
+                    indices = {part:position(rules,action,i,direction,part) for part in frames[i]}
+                    assert min(indices.values()) >= 0
+                    stacks.append([frames[i][k] for k in sorted(indices,key=indices.get)])
+                print(action, len(stacks), flush=True)
+                key = prefix + action
+                info[key] = {
+                    "period": ms,
+                    "count": len(stacks) // 8,
+                    "poses": sheet(("alt-" if variant else "") + key, stacks),
+                }
         (out / ("outfit.json" if variant else "actors.json")).write_text(
             json.dumps(info, separators=(",", ":"))
         )
@@ -150,9 +144,11 @@ def convert(root, out):
     zones = read("Extension", SCENE + "Blur.txt")
     assert len(zones) == len(mask)
     (out / "zones.bin").write_bytes(zones)
+    portraits = {node.get("Sprite") for node in ET.fromstring(
+        read("Client","Assets/config/roleavarta.xml")).findall("Avarta")}
     for bundle in ("MainGame/MainUI", "RoleAvarta"):
         for nm, im, pos in sprites(root / f"UI_0/Data/Resources/UI/{bundle}.unity3d"):
-            if nm in [
+            if nm in portraits or nm in [
                 "Joytick",
                 "Joytick_Click",
                 "Btn_TayDanh",

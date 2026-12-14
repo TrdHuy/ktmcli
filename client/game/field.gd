@@ -12,6 +12,8 @@ var terrain = preload("res://game/world/terrain.gd").new()
 var sprites = preload("res://game/actors/sprites.gd").new()
 var pad = preload("res://game/input/pad.gd").new()
 var hero := Vector2(7800,3400)
+var female := false
+var portrait := "Male_1"
 var armed := true
 var striking := false
 var action := ""
@@ -97,8 +99,8 @@ func accept(event:InputEvent):
 func step(dt:float):
 	elapsed += dt
 	age += dt*1000
-	var next := "MeleeW" if armed else "Free"
-	if striking and action in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
+	var next := ("Female-" if female else "")+("MeleeW" if armed else "Free")
+	if striking and action.trim_prefix("Female-") in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
 		striking = false
 	if seeking and (striking or not alive or not pad.intent.is_zero_approx()):
 		seeking = 0
@@ -140,7 +142,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
 	state = {"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
-		"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
+		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	return terrain.plan(origin,area)
@@ -203,6 +205,9 @@ func apply_motion(events:Array):
 			hero = motion.redirect(terrain,hero,event)
 
 func stamina(vitals:Dictionary):
+	female = vitals.get("sex",0)==1
+	var image:Dictionary = visuals.portraits.get(str(vitals.get("portrait",0)),{})
+	portrait = image.get("SpriteName","Female_1" if female else "Male_1")
 	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
 
 var players := {}
@@ -238,11 +243,13 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var walk = other.motion
 		other.point = walk.advance(terrain,previous,Vector2.ZERO,other.speed,0,dt)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
-		if not area.has_point(where) or not other.plain or not other.male:
+		if not area.has_point(where) or not other.plain:
 			continue
 		var key := "FreeNormalStand"
 		if previous!=other.point:
 			key = "FreeWalk" if walk.walking else "FreeRun"
+		if not other.male:
+			key = "Female-"+key
 		other.age = other.age+dt*1000 if other.action==key else 0.0
 		other.action = key
 		var clip:Dictionary = base_clips[key]
