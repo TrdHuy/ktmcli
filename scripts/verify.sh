@@ -5,7 +5,6 @@ export FIELD_PROJECT="$PWD/client"
 if [[ -n "${GITHUB_ENV:-}" ]]; then
   echo "FIELD_PROJECT=$FIELD_PROJECT" >> "$GITHUB_ENV"
 fi
-python3 scripts/paint.py
 python3 scripts/fixture.py | tee out/check.log
 python3 scripts/boundaries.py | tee -a out/check.log
 "$G" --headless --path client --import 2>&1 | tee out/import.log
