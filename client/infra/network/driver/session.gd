@@ -10,6 +10,7 @@ var parser := Wire.new()
 var stage := "SDK"
 var map_id := 0
 var role_id := 0
+var roster := []
 var role_name := ""
 var character := {}
 
@@ -119,6 +120,8 @@ func drain_notices() -> Array:
 	return batch
 
 func drop():
+	roster.clear()
+	role_id = 0
 	notices.clear()
 	peers.clear()
 	character.clear()
@@ -172,10 +175,25 @@ func login(account: String, password: String) -> bool:
 	if not session.is_valid_int() or int(session)<0:
 		return false
 	var roles := (await request(101,uid+":1")).get_string_from_utf8()
-	if not roles.begins_with("1:"):
+	return receive_roster(roles)
+
+func receive_roster(reply:String) -> bool:
+	const Roster = preload("res://infra/network/driver/roster.gd")
+	roster = Roster.decode(reply)
+	role_id = 0
+	return choose(0)
+
+func choose(index:int) -> bool:
+	if index<0 or index>=4 or index>=roster.size() or roster[index].id<=0:
 		return false
-	role_id = int(roles.substr(2).get_slice("$",0))
-	return role_id>0
+	role_id = roster[index].id
+	return true
+
+func choices() -> Array:
+	var rows := []
+	for i in mini(roster.size(),4):
+		rows.append({"name":roster[i].name,"level":roster[i].level})
+	return rows
 
 func enter() -> bool:
 	if role_id<=0:

@@ -194,3 +194,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs	43342b0488f32c6d
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart.cs	987f763125e87a92e36db856587d292a1db2fc61	PARTIAL	client/ui/hud/meters.gd	19	scripts/reference/Vitals.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs	95c187a678953c964568362291a42a1122ba2333	PARTIAL	client/ui/hud/meters.gd	19	scripts/reference/Vitals.cs
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs	081456b4fc3421f1eaf5533da89df09c76d7fdc6	PARTIAL	client/infra/network/driver/updates.gd	19	scripts/reference/Vitals.cs
+Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs	ef84e7e31e487a34080a73bf3e29a41871ee8cce	PARTIAL	client/infra/network/driver/roster.gd	20	scripts/reference/Roster.cs
+Assets/Scripts/FSPlay/KiemVu/Logic/Services/PreGameTCPCmdHandler.cs	10ca0c4766d46c6b517512388f802ef3a983fbe1	PARTIAL	client/infra/network/driver/roster.gd	20	scripts/reference/Roster.cs
+Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs	dfa278c221de4e35ecceafad108a1a68ad573432	PARTIAL	client/ui/account/login/form.gd	20	scripts/reference/Roster.cs
