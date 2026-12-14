@@ -8,6 +8,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
+	if args.size()==2 and args[0]=="--contracts":
+		call_deferred("compare_contracts",args[1])
+		return
 	if args.size()==2 and args[0]=="--accounts":
 		call_deferred("compare_accounts",args[1])
 		return
@@ -157,4 +160,34 @@ func compare_accounts(path:String):
 	assert(Account.decode("login",{1:PackedByteArray()}).is_empty())
 	assert(Proto.new().fields("08ffffffffffffffffff02".hex_decode()).is_empty())
 	print("PASS account contracts ",cases)
+	quit()
+
+func compare_contracts(path:String):
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	const Checks = preload("res://tests/contracts.gd")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	var failed := 0
+	assert(Codec.decode("line_data","120461".hex_decode())==null)
+	assert(Codec.decode("line_data","080180".hex_decode())==null)
+	assert(Codec.decode("line_data","0a00".hex_decode())==null)
+	assert(Codec.decode("line_data","0802980601".hex_decode())[1]==2)
+	assert(Codec.decode("line_data","08010802".hex_decode())[1]==2)
+	assert(Codec.decode("activity_icon_state_data","0a020801".hex_decode())==null)
+	assert(Codec.decode("unknown",PackedByteArray())==null)
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var bytes:PackedByteArray = row.hex.hex_decode()
+		var decoded = Codec.decode(row.name,bytes)
+		cases += 1
+		if decoded==null or not Checks.equal(decoded,row.fields):
+			print("FAIL decode ",row.name," ",cases)
+			failed += 1
+		elif Codec.encode(row.name,decoded)!=bytes:
+			print("FAIL encode ",row.name," ",cases)
+			failed += 1
+	if failed>0:
+		quit(1)
+		return
+	print("PASS contracts ",cases)
 	quit()

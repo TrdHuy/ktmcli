@@ -55,3 +55,11 @@ Cài .NET SDK 8 và đặt `G`, `INPUT_ROOT` theo README. Dùng `python3 scripts
 Cùng lệnh trên biên dịch bốn file C# với ClientTools và zlib.net từ đúng commit Unity trong thư mục tạm. Chỉ dùng dữ liệu giả. Godot so từng byte của 36 yêu cầu xác minh và từng trường của 60 phản hồi. Mẫu gồm tiếng Việt, chuỗi rỗng, phản hồi nén, mốc thời gian 0, số âm và hai biên Int64.
 
 Luồng đăng nhập dùng các trường đã giải mã từ LoginSDK và VerifyAccount. Hai kiểu phản hồi đăng ký và đổi mật khẩu mới được kiểm tra ở mức dữ liệu. Màn hình, thao tác và kết nối dịch vụ cho hai luồng này vẫn còn trong phạm vi cần làm.
+
+## M2 và M7 · Gói protobuf
+
+`python3 scripts/compare_reference.py` chạy thêm 496 mẫu từ 124 kiểu dữ liệu thuộc 93 file. Chương trình trong `scripts/reference/Contracts.cs` dùng bộ tuần tự hóa và hàm khởi tạo của C# gốc để tạo dữ liệu mặc định, dương, âm và gần 0. Với mỗi mẫu, kiểm tra giá trị từng trường sau khi đọc và so từng byte khi ghi lại. Bốn file SDK đã có ở bước trước cũng tham gia kiểm tra này.
+
+Trong driver, `Proto.initial(name)` tạo giá trị ban đầu theo kiểu. `Proto.decode(name, bytes)` đọc thông điệp chưa nén, trả null khi sai định dạng. `Proto.encode(name, fields)` ghi từng trường theo số thẻ. Nếu đường truyền bọc zlib, chỉ gọi `unwrap` ở ngoài cùng. Các trường lặp và bảng ánh xạ phải dùng hàm có tên kiểu. Hàm `fields` chỉ dành cho tập con trường đơn của phiên đăng nhập và nhân vật.
+
+Bảng theo dõi tách phần mô tả dữ liệu khỏi hành trình sử dụng. Những file chứa thêm XML, enum nghiệp vụ, định dạng hiển thị và thuộc tính tính toán vẫn để PARTIAL. Bộ test chưa chứng minh các màn hình sử dụng gói tin hoặc tính tương thích với mọi biến thể protobuf ngoài các kiểu đã đối chiếu.
