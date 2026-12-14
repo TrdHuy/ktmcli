@@ -1,0 +1,23 @@
+name: iPhone QA
+on:
+  push:
+    branches: [qa/ios-device-180]
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/engine.sh
+      - run: bash scripts/iphone.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-${{ github.sha }}
+          retention-days: 3
+          path: |
+            out/Village.ipa
+            out/SHA256SUMS
