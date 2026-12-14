@@ -469,3 +469,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Reputes/UIRoleInfo_ReputesTab_Repu
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs	d0e40e4f245d61b26c47c606f9460f6c14cf2f94	PARTIAL	client/ui/standing.gd	119	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Repute.cs	5a7b1b3af3ac34e35d60fe92fcf152b230d8b1e6	PORTED	client/ui/standing.gd	119	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/ReputeXML.cs	8f69f14d7b2544abc8d69fc7aea8113074369851	PORTED	client/ui/standing.gd	119	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Equip.cs	6bd2366226d898ebbc58dd5022c3d4197a3eee23	PARTIAL	client/infra/network/driver/forge.gd	120	client/check.gd

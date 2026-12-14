@@ -343,6 +343,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in Forge.COMMANDS:
+				var outcome:Dictionary = Forge.result(frame[0],frame[1])
+				if outcome:
+					forge_results.append(outcome)
+				continue
 			if frame[0] in [50067,50068,50069,50070,50122,50130,50131,50133]:
 				honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50068:
@@ -577,6 +582,7 @@ func drop():
 	recovery_ticket = null
 	people.clear()
 	profiles.clear()
+	forge_results.clear()
 	production.clear()
 	team.clear()
 	friends.clear()
@@ -1062,6 +1068,8 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 
 var production := []
 var honors = preload("res://infra/network/driver/identity.gd").new()
+const Forge = preload("res://infra/network/driver/forge.gd")
+var forge_results := []
 var profiles := []
 
 func profile_request() -> String:
@@ -1072,3 +1080,9 @@ func profile_request() -> String:
 		if value>=-2147483648 and value<=2147483647:
 			skill = value
 	return "%d:%d"%[role_id,skill]
+
+func forge(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var payload := Forge.encode(data.command,data)
+	return not payload.is_empty() and write_frame(Wire.payload(data.command,payload,Time.get_ticks_msec()))==OK
