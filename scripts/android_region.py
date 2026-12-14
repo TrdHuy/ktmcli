@@ -143,6 +143,13 @@ class Game(StreamRequestHandler):
                     payload=record({1:9,2:3000,3:2280,4:2,6:90,7:80,8:20})
                     self.wfile.write(struct.pack("<IH",len(payload)+2,119)+payload)
                     self.server.revived.set()
+                    assert self.server.open_prompt.wait(16)
+                    prompt=record({1:31,2:1,4:"Số lượng",5:"1"})+record({5:"5"})+record({5:"2"})
+                    self.wfile.write(struct.pack("<IH",len(prompt)+2,50060)+prompt)
+                    continue
+                elif cmd==50060:
+                    assert body==b"31:1:OK:3"
+                    self.server.received.set()
                     continue
                 elif cmd==23:
                     continue
@@ -420,6 +427,8 @@ def run():
                 server.disconnect = disconnect = threading.Event()
                 server.present = present = threading.Event()
                 server.defeat = defeat = threading.Event()
+                server.open_prompt = open_prompt = threading.Event()
+                server.received = received = threading.Event()
                 server.revived = revived = threading.Event()
                 server.submitted = submitted = threading.Event()
                 server.resumed = resumed = threading.Event()
@@ -728,6 +737,15 @@ def run():
         wait_change("revival",(570,370,1350,716))
         time.sleep(0.3)
         capture("revived")
+        open_prompt.set()
+        wait_change("revived",(610,342,1310,710))
+        time.sleep(0.35)
+        adb("shell","input","tap","1255","598")
+        time.sleep(0.3)
+        capture("quantity")
+        adb("shell","input","tap","790","725")
+        assert received.wait(4)
+        print("PASS 50060 server prompt, increment and confirmed quantity")
         print("PASS 50010 choice, 50011 reply and player revival 119")
         print("PASS synthetic choice, confirmation and single 50153 reply")
         print("PASS resume on selected server using 100, 104, 105, 106 without a second roster")

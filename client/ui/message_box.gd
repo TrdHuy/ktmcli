@@ -1,0 +1,115 @@
+extends ColorRect
+
+var panel := Panel.new()
+var title := Label.new()
+var content := Label.new()
+var edit := LineEdit.new()
+var less := Button.new()
+var more := Button.new()
+var accept := Button.new()
+var cancel := Button.new()
+var details := {}
+var events := []
+var low := 0
+var high := 0
+
+func _ready():
+	hide()
+	color = Color("111720bf")
+	panel.size = Vector2(560,355)
+	add_child(panel)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",22)
+	content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for row in [[title,15,14,530,42],[content,24,60,512,108],[less,52,190,60,52],
+			[edit,116,190,328,52],[more,448,190,60,52],[accept,68,273,198,55],[cancel,294,273,198,55]]:
+		panel.add_child(row[0])
+		row[0].position = Vector2(row[1],row[2])
+		row[0].size = Vector2(row[3],row[4])
+	less.text = "−"
+	more.text = "+"
+	accept.text = "Đồng ý"
+	cancel.text = "Hủy bỏ"
+	less.pressed.connect(adjust.bind(-1))
+	more.pressed.connect(adjust.bind(1))
+	edit.text_changed.connect(changed)
+	accept.pressed.connect(reply.bind(true))
+	cancel.pressed.connect(reply.bind(false))
+
+func layout(view:Vector2):
+	size = view
+	panel.position = (view-panel.size)/2
+
+static func integer(text:String) -> bool:
+	var trimmed := text.strip_edges()
+	return trimmed.is_valid_int() and trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
+
+func present(row:Dictionary):
+	var params:Array = row[5]
+	var kind:int = row[2]
+	if kind not in [0,1,2]:
+		return
+	if kind==0 and (params.is_empty() or not integer(params[0])):
+		return
+	if kind==1 and not params.is_empty():
+		if params.size()<3:
+			return
+		for i in 3:
+			if not integer(params[i]):
+				return
+	low = params[0].to_int() if kind==1 and not params.is_empty() else -2147483648
+	high = params[1].to_int() if kind==1 and not params.is_empty() else 2147483647
+	details = row
+	title.text = str(row[3]) if kind==0 and row[3]!=null else ""
+	content.text = str(row[4]) if row[4]!=null else ""
+	less.visible = kind==1
+	more.visible = kind==1
+	edit.visible = kind!=0
+	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER if kind==1 else LineEdit.KEYBOARD_TYPE_DEFAULT
+	edit.text = ""
+	if kind==1:
+		edit.text = "0" if params.is_empty() else params[2]
+		changed(edit.text)
+	elif kind==2 and not params.is_empty():
+		edit.text = params[0]
+	cancel.visible = kind!=0 or params[0].to_int()==1
+	accept.position.x = 68 if cancel.visible else 181
+	show()
+	if OS.is_debug_build():
+		print("SERVER_PROMPT ",kind)
+
+func changed(value:String):
+	if details.get(2)!=1 or not integer(value):
+		return
+	var n := value.to_int()
+	less.disabled = n<=low
+	more.disabled = n>=high
+	if n>high or n<low:
+		edit.text = str(maxi(low,mini(high,n)))
+
+func adjust(delta:int):
+	if integer(edit.text):
+		edit.text = str(clampi(edit.text.to_int()+delta,low,high))
+		changed(edit.text)
+
+func reply(ok:bool):
+	if not visible or not ok and not cancel.visible:
+		return
+	var value := "-1"
+	if ok and details[2]==1:
+		if not integer(edit.text):
+			return
+		value = str(maxi(low,mini(high,edit.text.to_int())))
+	if ok and details[2]==2:
+		if edit.text.is_empty():
+			content.text = "Hãy nhập giá trị!"
+			return
+		value = edit.text
+	events.append({"op":"message_reply","id":details[1],"kind":details[2],"accepted":ok,"value":value})
+	dismiss()
+
+func dismiss():
+	hide()
+	edit.clear()
+	details = {}

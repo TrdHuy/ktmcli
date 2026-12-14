@@ -628,6 +628,7 @@ func compare_updates(path:String):
 	check_challenge()
 	check_access()
 	check_revival()
+	check_messages()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2283,3 +2284,41 @@ func check_revival():
 	popup.free()
 	driver.free()
 	print("PASS revival choices, timeout, player identity and resource restoration")
+
+func check_messages():
+	const Model = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var box = preload("res://ui/message_box.gd").new()
+	root.add_child(box)
+	box.layout(Vector2(1280,720))
+	for args in [[0,["0"]],[0,["1"]],[1,["1","5","2"]],[2,["first"]]]:
+		driver.receive_message(Model.encode("g2_c_show_message_box",{1:37,2:args[0],3:"title",4:"body",5:args[1]}))
+	box.present(driver.prompts.pop_front())
+	assert(not box.cancel.visible and box.visible)
+	box.reply(false)
+	assert(box.events.is_empty())
+	box.reply(true)
+	assert(box.events.pop_front().value=="-1")
+	box.present(driver.prompts.pop_front())
+	box.reply(false)
+	assert(not box.events.pop_front().accepted)
+	box.present(driver.prompts.pop_front())
+	box.adjust(1)
+	assert(box.edit.text=="3")
+	box.edit.text = "invalid"
+	box.reply(true)
+	assert(box.visible)
+	box.edit.text = "9"
+	box.reply(true)
+	assert(box.events.pop_front().value=="5")
+	box.present(driver.prompts.pop_front())
+	assert(box.edit.text=="first")
+	box.edit.text = ""
+	box.reply(true)
+	assert(box.visible and box.events.is_empty())
+	box.edit.text = "second"
+	box.reply(true)
+	assert(box.events.pop_front().value=="second")
+	box.free()
+	driver.free()
+	print("PASS confirmation, optional cancel, quantity bounds and nonempty input")
