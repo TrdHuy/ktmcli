@@ -150,6 +150,14 @@ class Game(StreamRequestHandler):
                 elif cmd==50060:
                     assert body==b"31:1:OK:3"
                     self.server.received.set()
+                    for values in [{3:"Chào mừng",4:0},{1:"Peer",2:"Sample",3:"Xin chào",4:7}]:
+                        message=record(values)
+                        self.wfile.write(struct.pack("<IH",len(message)+2,159)+message)
+                    continue
+                elif cmd==159:
+                    data=decode(body)
+                    assert data[1]=="Sample" and data[3]=="hello" and data[4]==5
+                    self.server.chat_ok.set()
                     continue
                 elif cmd==23:
                     continue
@@ -428,6 +436,7 @@ def run():
                 server.present = present = threading.Event()
                 server.defeat = defeat = threading.Event()
                 server.open_prompt = open_prompt = threading.Event()
+                server.chat_ok = chat_ok = threading.Event()
                 server.received = received = threading.Event()
                 server.revived = revived = threading.Event()
                 server.submitted = submitted = threading.Event()
@@ -745,6 +754,21 @@ def run():
         capture("quantity")
         adb("shell","input","tap","790","725")
         assert received.wait(4)
+        time.sleep(0.6)
+        adb("shell","input","tap","960","815")
+        wait_change("quantity",(315,150,520,710))
+        time.sleep(0.3)
+        capture("chat")
+        adb("shell","input","tap","852","882")
+        time.sleep(0.4)
+        adb("shell","input","text","hello")
+        time.sleep(0.25)
+        if "mInputShown=true" in adb("shell","dumpsys","input_method").decode():
+            adb("shell","input","keyevent","4")
+            time.sleep(0.4)
+        adb("shell","input","tap","1490","882")
+        assert chat_ok.wait(5)
+        print("PASS system and private messages, nearby reply 159")
         print("PASS 50060 server prompt, increment and confirmed quantity")
         print("PASS 50010 choice, 50011 reply and player revival 119")
         print("PASS synthetic choice, confirmation and single 50153 reply")

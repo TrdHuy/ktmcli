@@ -632,6 +632,7 @@ func compare_updates(path:String):
 	check_access()
 	check_revival()
 	check_messages()
+	check_chat()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2340,3 +2341,36 @@ func compare_speech(path:String):
 	assert(clip.data.decode_s16(0)==-32512 and clip.data.decode_s16(2)==0 and clip.data.decode_s16(6)==32767)
 	print("PASS voice samples ",count)
 	quit()
+
+func check_chat():
+	var ui = preload("res://ui/chat.gd").new()
+	root.add_child(ui)
+	ui.layout(Vector2(1280,720))
+	ui.me = "Sample"
+	for i in 52:
+		ui.append({1:"Other",2:"",3:str(i),4:5})
+	assert(ui.history.size()==50 and ui.history[0][3]=="2" and ui.small.size()==20)
+	ui.append({1:"Sample",2:"Peer",3:"Hello",4:7})
+	assert(ui.preview.text=="[Mật] Bạn nói với Peer: Hello")
+	ui.append({1:"Other",2:"Peer",3:"Hidden",4:7})
+	ui.append({1:"Peer",2:"Sample",3:"World",4:7})
+	assert(ui.preview.text=="[Mật] Peer nói với bạn: World")
+	ui.append({1:"",2:"",3:"Notice",4:0})
+	ui.append({1:"",2:"",3:"Broadcast",4:1})
+	ui.filters.select(ui.filters.get_item_index(0))
+	ui.refresh()
+	assert(ui.lines.text=="[Hệ thống]: Notice\n[Hệ thống]: Broadcast")
+	ui.filters.select(ui.filters.get_item_index(9))
+	ui.refresh()
+	assert(ui.lines.text.contains("Hello") and not ui.lines.text.contains("Hidden"))
+	ui.channel.select(ui.channel.get_item_index(7))
+	ui.draft.text = "  <a>say</a>     hi\t  "
+	ui.submit()
+	assert(ui.events.is_empty())
+	ui.target.text = "Peer"
+	ui.submit()
+	assert(ui.events.pop_front()=={"op":"chat","channel":7,"to":"Peer","content":"say hi"})
+	ui.reset()
+	assert(ui.history.is_empty() and ui.small.is_empty())
+	ui.free()
+	print("PASS chat queue, channels, private participants and normalization")
