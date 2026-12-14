@@ -109,3 +109,9 @@ Bộ graph chạy trực tiếp Loader_AutoPath, AutoPathXML, AutoPathManager, D
 Bộ chuyển đổi đọc XML của Unity tại bản ghim, cùng MapSetting.xml của bản đồ mẫu từ Extension. Tệp tables.json đi cùng gói world. Khi mở map, Field nhận bảng từ bộ tải sau khi kiểm tra cấu trúc. Các khóa của bảng tra theo ID dùng chuỗi theo định dạng JSON.
 
 Kiểm tra `catalogs` gọi trực tiếp bốn loader và chín kiểu cấu hình C# trong thư mục tạm. Đối chiếu sau khi giải nén và đọc bằng Godot, gồm cả danh sách lồng nhau, thứ tự, kiểu giá trị, thuộc tính tùy chọn và chuỗi Unicode. Kiểm tra trên bộ dữ liệu đã ghim. Chưa bao gồm việc hiển thị giao diện hoặc áp dụng toàn bộ quy tắc bản đồ trong game.
+
+## M5 và M6 · Cấu hình hiển thị
+
+Bộ visuals so trực tiếp 9 bảng trong visuals.json với kết quả đọc XML gốc. Phạm vi gồm ảnh đại diện, môn phái, trạng thái, ngũ hành, cầu phúc, vòng quay, bộ động tác quái và cấu hình kỹ năng. Các đường dẫn bundle và tên sprite là dữ liệu tra cứu. Chưa có đủ ảnh và âm thanh để hiển thị tất cả nội dung từ các bảng này.
+
+Kiểu Sprite trong chương trình tham chiếu chỉ để khai báo kiểu, không tham gia render. Chưa đối chiếu phép nhân bản trạng thái và bước gán ảnh ngũ hành. Khi cập nhật bộ chuyển đổi, cần dựng lại gói world trước khi chạy bộ so sánh.

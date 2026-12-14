@@ -25,11 +25,11 @@ def scene_helpers(folder):
     )
 
 
-def item_keys(folder):
+def enum_types(folder, names):
     source = read("Client", "Assets/Scripts/FSPlay/KiemVu/Entities/Enumerations.cs")
     lines = source.decode("utf-8-sig").splitlines()
     result = []
-    for enum in ("ItemPramenter", "MoneyType"):
+    for enum in names:
         [start] = [i for i, line in enumerate(lines) if line.strip() == "public enum " + enum]
         stop = lines.index("        }", start)
         result.extend(lines[start:stop+1])
@@ -37,6 +37,10 @@ def item_keys(folder):
         "namespace FSPlay.KiemVu.Entities { public class Enum {\n"
         + "\n".join(result) + "\n}}\n"
     )
+
+
+def item_keys(folder):
+    enum_types(folder, ("ItemPramenter", "MoneyType"))
     source = read("Client", "Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs")
     lines = source.decode("utf-8-sig").splitlines()
     start = lines.index("        public static int GetBitValue(int whichOne)")

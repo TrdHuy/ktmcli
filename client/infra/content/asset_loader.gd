@@ -51,6 +51,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.tables = tables(terrain.read_file("tables.json"))
 	if data.tables.is_empty():
 		return {}
+	data.visuals = visuals(terrain.read_file("visuals.json"))
+	if data.visuals.is_empty():
+		return {}
 	data.travel = JSON.parse_string(terrain.read_file("travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
 		return {}
@@ -120,5 +123,18 @@ static func tables(bytes:PackedByteArray) -> Dictionary:
 		if not records.get(name) is Array:
 			return {}
 	if not records.maps.has("6") or not records.trades.get("TotalRecipe") is Array:
+		return {}
+	return records
+
+static func visuals(bytes:PackedByteArray) -> Dictionary:
+	var records = JSON.parse_string(bytes.get_string_from_utf8())
+	if not records is Dictionary:
+		return {}
+	for key in ["portraits","factions","effects","elements","circle","monsters","actions"]:
+		if not records.get(key) is Dictionary:
+			return {}
+	if not records.get("prayers") is Array or not records.get("clips") is Array:
+		return {}
+	if not records.monsters.get("Monsters") is Dictionary or not records.actions.get("ResDatas") is Dictionary:
 		return {}
 	return records
