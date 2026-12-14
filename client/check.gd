@@ -20,6 +20,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
+	if args.size()==2 and args[0]=="--journal":
+		call_deferred("compare_journal",args[1])
+		return
 	if args.size()==2 and args[0]=="--gait":
 		call_deferred("compare_gait",args[1])
 		return
@@ -920,3 +923,28 @@ func check_players():
 	driver.free()
 	game.free()
 	print("PASS nearby player join, deduplication, path, stop, gear and leave")
+
+func compare_journal(path:String):
+	const Loader = preload("res://infra/content/asset_loader.gd")
+	const Checks = preload("res://tests/contracts.gd")
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.journal = Loader.journal(FileAccess.get_file_as_bytes(path.get_base_dir()+"/journal.json"))
+	var samples := FileAccess.open(path,FileAccess.READ)
+	for key in ["tasks","schedule"]:
+		if not Checks.equal(game.journal[key],JSON.parse_string(samples.get_line())):
+			print("FAIL journal ",key)
+			quit(1)
+			return
+	var count := 2
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var actual:Dictionary = game.schedule(row.id,row.now)
+		if actual.state!=row.state or actual.all!=row.all or actual.next!=row.next:
+			print("FAIL time ",row.id," ",row.now," ",actual)
+			quit(1)
+			return
+		count += 1
+	game.free()
+	print("PASS journal ",count)
+	quit()

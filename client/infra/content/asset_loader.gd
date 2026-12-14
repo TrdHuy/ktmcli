@@ -51,6 +51,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.tables = tables(terrain.read_file("tables.json"))
 	if data.tables.is_empty():
 		return {}
+	data.journal = journal(terrain.read_file("journal.json"))
+	if data.journal.is_empty():
+		return {}
 	data.visuals = visuals(terrain.read_file("visuals.json"))
 	if data.visuals.is_empty():
 		return {}
@@ -171,3 +174,18 @@ func unit_clip(path:String) -> Dictionary:
 		if rect[0]+rect[2]>atlas.get_width() or rect[1]+rect[3]>atlas.get_height():
 			return {}
 	return {"frames":frames,"image":atlas}
+
+static func journal(bytes:PackedByteArray) -> Dictionary:
+	var data = JSON.parse_string(bytes.get_string_from_utf8())
+	if not data is Dictionary:
+		return {}
+	for category in ["tasks","schedule"]:
+		if not data.get(category) is Dictionary:
+			return {}
+		for key in data[category]:
+			var row = data[category][key]
+			if not row is Dictionary or str(int(row.get("ID",-1)))!=key:
+				return {}
+			if category=="schedule" and (not row.get("Time") is Array or not row.has("State")):
+				return {}
+	return data

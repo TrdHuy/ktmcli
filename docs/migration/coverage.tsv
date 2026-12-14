@@ -222,3 +222,7 @@ Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs	36093db4cffc5a7e0
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_RoleAttributes.cs	d0260e36f01ecfcd6ade64bb8676f65c77fd7a79	PARTIAL	client/game/motion.gd	30	scripts/reference/Gait.cs
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs	feda49cdd5927a60fb7fb3e53aff5d09b9dfbf0a	PARTIAL	client/game/motion.gd	30	scripts/reference/Gait.cs
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs	d6cacf18dd6df218eceb67109d09bfec695995d9	PARTIAL	client/game/field.gd	31	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Entities/Config/TaskDataXML.cs	6af257fea796bf7f84e2dbda83f2af9a6fd14740	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
+Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Quest.cs	34158ea770e4f09b480d75d1ff4a408c4683ee3a	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
+Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Activity.cs	423d604b72b4360d8d7378c4e64b01c2ade92cad	PARTIAL	scripts/journal.py	32	scripts/reference/Journal.cs
+Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs	baf20bda4a0ac56e9bae35f0425fb2755683eccf	PORTED	client/game/calendar.gd	32	scripts/reference/Journal.cs
