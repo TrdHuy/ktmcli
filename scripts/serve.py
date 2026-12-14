@@ -1,10 +1,11 @@
 """Local QA only. Control the response using a file outside the served paths."""
+
 import sys, os, json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import TCPServer
 
-root = Path(sys.argv[1] if len(sys.argv)>1 else 'out/http')
+root = Path(sys.argv[1] if len(sys.argv) > 1 else "out/http")
 
 
 class LocalOrigin(ThreadingHTTPServer):
@@ -23,36 +24,48 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404)
                 return
             config = json.loads(Path(filename).read_text())
-            body = json.dumps({k:config[k] for k in ("sdk_port","game_port","login_marker","verify_marker")}).encode()
+            body = json.dumps(
+                {
+                    k: config[k]
+                    for k in ("sdk_port", "game_port", "login_marker", "verify_marker")
+                }
+            ).encode()
             self.send_response(200)
-            self.send_header("Cache-Control","no-store")
-            self.send_header("Content-Length",str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
             return
-        mode = (root/'mode').read_text().strip()
-        version = mode if mode in ('v1','v2','v3') else 'v3'
-        if self.path not in ('/catalog.json','/world.zip','/actors.zip','/outfit.zip'):
+        mode = (root / "mode").read_text().strip()
+        version = mode if mode in ("v1", "v2", "v3") else "v3"
+        if self.path not in (
+            "/catalog.json",
+            "/world.zip",
+            "/actors.zip",
+            "/outfit.zip",
+        ):
             self.send_error(404)
             return
-        body = (root/version/self.path[1:]).read_bytes()
-        if mode=='incompatible' and self.path=='/catalog.json':
-            body = body.replace(b'"schema": 1',b'"schema": 9')
+        if mode == "npc":
+            version = "npc" if self.path in ("/catalog.json", "/world.zip") else "v2"
+        body = (root / version / self.path[1:]).read_bytes()
+        if mode == "incompatible" and self.path == "/catalog.json":
+            body = body.replace(b'"schema": 1', b'"schema": 9')
         self.send_response(200)
-        self.send_header('Content-Length',str(len(body)))
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
-        if self.path=='/actors.zip':
-            if mode=='bad':
-                body = bytes([body[0]^1])+body[1:]
-            elif mode=='cut':
-                body = body[:len(body)//2]
-        print(mode,self.path,len(body),flush=True)
+        if self.path == "/actors.zip":
+            if mode == "bad":
+                body = bytes([body[0] ^ 1]) + body[1:]
+            elif mode == "cut":
+                body = body[: len(body) // 2]
+        print(mode, self.path, len(body), flush=True)
         self.wfile.write(body)
 
-    def log_message(self,*args):
+    def log_message(self, *args):
         pass
 
 
-with LocalOrigin(('127.0.0.1',41980),Handler) as server:
-    print('LISTENING',flush=True)
+with LocalOrigin(("127.0.0.1", 41980), Handler) as server:
+    print("LISTENING", flush=True)
     server.serve_forever()
