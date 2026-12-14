@@ -77,6 +77,7 @@ func _process(delta):
 			ui.notice(gate.warning)
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
+	game.stamina(session.vitals)
 	game.apply_motion(session.steering)
 	game.speed = session.speed
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0

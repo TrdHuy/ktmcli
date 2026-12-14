@@ -80,7 +80,7 @@ class Game(StreamRequestHandler):
                     17: 100,
                     18: 60,
                     19: 90,
-                    20: 20,
+                    20: 4,
                     21: 80,
                     50: 10,
                 }
@@ -111,9 +111,10 @@ class Game(StreamRequestHandler):
                     assert self.server.warp.wait(10)
                     # Turn north on the server, then correct to a nearby point.
                     for op, fields in [
+                        (166, {1: 9, 2: 45, 3: 60, 4: 20, 5: 100, 6: 90, 7: 80}),
                         (45019, {1: 9, 2: 12}),
-                        (107, {1: 9, 2: data[2], 3: 3260, 4: data[2], 5: 3700,
-                               6: f"{data[2]}_3260|{data[2]}_3700", 7: 3}),
+                        (107, {1: 9, 2: data[2], 3: 3260, 4: data[2], 5: 3320,
+                               6: f"{data[2]}_3260|{data[2]}_3320", 7: 3}),
                     ]:
                         payload = record(fields)
                         self.wfile.write(struct.pack("<IH", len(payload) + 2, op) + payload)
@@ -263,7 +264,13 @@ def run():
         assert entered.wait(3)
         assert beat.wait(3)
         capture("ready")
-        adb("shell", "input", "swipe", "245", "859", "361", "859", "650")
+        with subprocess.Popen(
+            ["adb", "-s", DEVICE, "shell", "input", "swipe", "245", "859", "361", "859", "850"]
+        ) as gesture:
+            time.sleep(0.48)
+            capture("gesture")
+            assert gesture.wait(timeout=5) == 0
+        wait("POSE MeleeWWalk heading=2")
         assert stopped.wait(3), commands
         assert [cmd for cmd, _ in commands] == [107, 413]
         move, stop = [body for cmd, body in commands]

@@ -44,7 +44,6 @@ func _draw():
 	var origin:Vector2 = state.origin
 	var area:Rect2 = state.area
 	var action:String = state.action
-	var age:float = state.age
 	var elapsed:float = state.elapsed
 	var title:String = state.title
 	var units := [[focus,null]]
@@ -80,7 +79,7 @@ func _draw():
 			label(u.title,Vector2(entry[0].x,where.y-8),18,color)
 		elif u==null:
 			var clip:Dictionary = clips[action]
-			var frame:int = state.facing*int(clip.count)+floori(age/clip.period)%int(clip.count)
+			var frame:int = state.facing*int(clip.count)+floori(state.fraction*clip.count)%int(clip.count)
 			actor(action,clip.poses[frame],focus,title,Color("a8efff"))
 		else:
 			var pose := npc_pose(u,town.poses,elapsed)

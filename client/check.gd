@@ -20,6 +20,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
+	if args.size()==2 and args[0]=="--gait":
+		call_deferred("compare_gait",args[1])
+		return
 	if args.size()==2 and args[0]=="--pulse":
 		call_deferred("compare_pulse",args[1])
 		return
@@ -870,3 +873,15 @@ func check_steering():
 	driver.free()
 	world.free()
 	print("PASS movement correction, speed change, stop distance and final direction")
+
+func compare_gait(path:String):
+	const Motion = preload("res://game/motion.gd")
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		assert(Motion.should_walk(row.value,row.limit)==row.walk)
+		assert(absf(Motion.cycle_ms(row.speed)-row.duration*1000)<0.001)
+		count += 1
+	print("PASS gait ",count)
+	quit()

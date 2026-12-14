@@ -17,9 +17,11 @@ CONFIG = "Config/Config/KT_NPC/NPCs.xml"
 SORT = "Assets/config/characteractionset/characteractionsetlayersort.xml"
 ACTIONS = [
     ("FreeNormalStand", "kongshou", 100),
+    ("FreeWalk", "kongshou", 50),
     ("FreeRun", "kongshou", 30),
     ("FreeAttack", "kongshou", 90),
     ("MeleeWNormalStand", "danshoujian01", 100),
+    ("MeleeWWalk", "danshoujian01", 50),
     ("MeleeWRun", "danshoujian01", 30),
     ("MeleeWCut", "danshoujian01", 62),
 ]

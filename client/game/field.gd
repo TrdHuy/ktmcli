@@ -94,7 +94,7 @@ func step(dt:float):
 		hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
 			speed,Time.get_ticks_msec(),dt)
 		pad.octant = posmod(-motion.facing,8)
-		next += "Run" if hero!=old else "NormalStand"
+		next += ("Walk" if motion.walking else "Run") if hero!=old else "NormalStand"
 	elif pad.intent.length()>0:
 		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
 		var n := maxi(1,ceili(move.length()/5))
@@ -120,10 +120,13 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var focus := (view/2+Vector2(0,44)).round()
 	var origin := focus-hero.round()*Vector2(1,-1)
 	var area := Rect2(Vector2.ZERO,view).grow(120)
+	var duration:float = clips[action].period*clips[action].count
+	if online and (action.ends_with("Run") or action.ends_with("Walk")):
+		duration = Motion.cycle_ms(speed)
 	state = {"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
-		"fraction":age/(clips[action].count*clips[action].period)}
+		"fraction":age/duration}
 	return terrain.plan(origin,area)
 
 func render(tiles:Dictionary) -> Dictionary:
@@ -178,3 +181,6 @@ func portal(dt:float,level:int) -> Dictionary:
 func apply_motion(events:Array):
 	for event in events:
 		hero = motion.redirect(terrain,hero,event)
+
+func stamina(vitals:Dictionary):
+	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
