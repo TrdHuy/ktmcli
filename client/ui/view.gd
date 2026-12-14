@@ -21,11 +21,19 @@ var local_map = preload("res://ui/local_map.gd").new()
 var bag = preload("res://ui/bag.gd").new()
 var rewards = preload("res://ui/rewards.gd").new()
 var events := []
+var network := Label.new()
+var displayed := -1
+var updated := 0
 var ready_to_play := false
 
 func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
+	add_child(network)
+	network.hide()
+	network.position = Vector2(16,676)
+	network.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	network.add_theme_constant_override("outline_size",5)
 	add_child(servers)
 	add_child(board)
 	add_child(agenda)
@@ -207,3 +215,14 @@ func show_dialog(data:Dictionary):
 
 func inspect_effect(point:Vector2) -> bool:
 	return not cover.visible and not dialogue.visible and hud.inspect_effect(point)
+
+func network_info(ping:int):
+	network.visible = ping>=0
+	var now := Time.get_ticks_msec()
+	if not network.visible or (displayed==ping and now-updated<1000):
+		return
+	updated = now
+	displayed = ping
+	var clock := Time.get_time_dict_from_system()
+	network.text = "Ping: %dms | FPS: %.1f | %02d:%02d"%[ping,Engine.get_frames_per_second(),clock.hour,clock.minute]
+	network.modulate = Color("17e43e" if ping<=300 else ("fac60d" if ping<=800 else "ff0000"))

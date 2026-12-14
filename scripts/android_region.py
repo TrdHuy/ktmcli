@@ -110,6 +110,20 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd==112:
+                location=decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert location[1]==9 and location[2] in (1,5,10,55)
+                assert location[3]>0 and location[4]>0
+                self.server.locations.add(location[2])
+                continue
+            if cmd==613:
+                samples=bytes(v ^ 0x8C for v in packet[7:]).decode().split(":")
+                assert len(samples)==3 and samples[0]=="9"
+                if not self.server.probes:
+                    assert samples[1:]==["0","0"]
+                self.server.probes+=1
+                self.wfile.write(struct.pack("<IH",3,613)+b"1")
+                continue
             if returning:
                 body=bytes(v ^ 0x8C for v in packet[7:])
                 if cmd==100:
@@ -462,6 +476,7 @@ def run():
             ("game_port", CheckedServer((HOST, 0), Game)),
         ]:
             if key == "game_port":
+                game = server
                 entered = threading.Event()
                 server.failed = failed = threading.Event()
                 server.entered = entered
@@ -498,6 +513,8 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.probes = 0
+                server.locations = set()
                 server.strike = strike = [threading.Event(),threading.Event()]
                 server.fall = fall = threading.Event()
                 server.return_unit = return_unit = threading.Event()
@@ -920,6 +937,8 @@ def run():
         return_unit.set()
         time.sleep(0.8)
         capture("returned")
+        assert game.probes>=2 and {1,55}.issubset(game.locations)
+        print("PASS heartbeat intervals and positions on two maps")
         print("PASS monster death clip, removal interval and return sequence")
         print("PASS creature 490 normal and special attack, return to fight stance")
         print("PASS paging ranks 1 and 2, open player 75")
