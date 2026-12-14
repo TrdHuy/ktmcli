@@ -121,7 +121,11 @@ def compare(kind, label, total, sources, libraries=()):
             duration = attrs[first:attrs.index("\n        }",first)+10]
             (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
                 + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
-        if kind == "magic":
+        if kind=="spells":
+            from spells import FILES as spell_files
+            for table in spell_files:
+                (folder/(table+".xml")).write_bytes(read("Client","Assets/config/"+table+".xml"))
+        if kind in ("magic","spells"):
             (folder / "symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
             first = util.index("public static string StringReplaceFirst(")
@@ -241,6 +245,16 @@ def compare(kind, label, total, sources, libraries=()):
             assert total == count
             print("PASS",label,count)
             return
+        if kind == "spells":
+            import json
+            from spells import check_spells
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                book = json.loads(world.read("spells.json"))
+            samples = check_spells(path,book)
+            assert count==total
+            print("PASS",label,count)
+            path.write_text("\n".join(json.dumps(row) for row in samples))
+            label, count, total = "skill lookup", len(samples), 2078
         if kind == "magic":
             import json
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
@@ -278,6 +292,9 @@ if __name__ == "__main__":
     compare("vitals", "role vitals", 200, [])
     compare("updates", "role updates", 48, [])
     compare("gait", "gait", 328, [])
+    compare("spells","skill tables",2007,["FSPlay/KiemVu/"+name+".cs" for name in
+            ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/SkillDataEx",
+             "Entities/Config/AutoSkill","Entities/Config/EnchantSkill","Entities/Config/SkillConfigAttribute")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
     compare("pulse", "heartbeat", 18, [])
     compare("motion", "movement directions", 1444, [])
