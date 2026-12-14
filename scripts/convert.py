@@ -72,17 +72,21 @@ def convert(root, out):
             ]
             yield spr.m_Name, spr.image.convert("RGBA"), pos
 
-    def sheet(key, stack):
+    def sheet(key, stack, layers=None):
         atlas = Image.new("RGBA", (2048, 4096))
         u = v = 2
         line = 0
         meta = []
         for frame in stack:
             row = []
-            for im, pos in frame:
+            if layers is not None:
+                layers.append([])
+            for im, pos, *layer in frame:
                 box = im.getchannel("A").getbbox()
                 if not box:
                     continue
+                if layers is not None:
+                    layers[-1].append(layer[0])
                 im = im.crop(box)
                 if u + im.width + 2 > atlas.width:
                     u = 2
@@ -120,13 +124,15 @@ def convert(root, out):
                     direction = i // (len(frames)//8)
                     indices = {part:position(rules,action,i,direction,part) for part in frames[i]}
                     assert min(indices.values()) >= 0
-                    stacks.append([frames[i][k] for k in sorted(indices,key=indices.get)])
+                    stacks.append([(*frames[i][k],indices[k]) for k in sorted(indices,key=indices.get)])
                 print(action, len(stacks), flush=True)
                 key = prefix + action
+                ordering = []
                 info[key] = {
                     "period": ms,
                     "count": len(stacks) // 8,
-                    "poses": sheet(("alt-" if variant else "") + key, stacks),
+                    "poses": sheet(("alt-" if variant else "") + key, stacks, ordering),
+                    "layers": ordering,
                 }
         (out / ("outfit.json" if variant else "actors.json")).write_text(
             json.dumps(info, separators=(",", ":"))

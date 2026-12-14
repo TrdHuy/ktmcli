@@ -35,9 +35,23 @@ func animations(path:String,full:bool) -> Dictionary:
 		var sheet = texture(zip,key)
 		if not sheet:
 			return {}
+		if clip.has("layers"):
+			if not clip.layers is Array or clip.layers.size()!=clip.poses.size():
+				return {}
+		var frame := -1
 		for pose in clip.poses:
+			frame += 1
 			if not pose is Array or pose.is_empty():
 				return {}
+			if clip.has("layers"):
+				var order = clip.layers[frame]
+				if not order is Array or order.size()!=pose.size():
+					return {}
+				var previous := -1
+				for layer in order:
+					if not integer(layer) or layer<0 or layer<previous:
+						return {}
+					previous = int(layer)
 			for r in pose:
 				if not r is Array or r.size()!=6:
 					return {}
