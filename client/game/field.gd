@@ -20,6 +20,7 @@ func _ready():
 
 func open(data:Dictionary):
 	terrain.mask = data.mask
+	terrain.zones = data.zones
 	sprites.town = data.town
 	sprites.textures = data.textures.duplicate()
 	clips = data.clips

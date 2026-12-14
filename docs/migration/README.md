@@ -71,3 +71,11 @@ Sau khi có `out/http/v2/world.zip`, lệnh đối chiếu chạy thêm 780 trư
 `terrain.route` nhận tọa độ ô. Cấu hình khớp lời gọi trong scene, gồm 8 hướng, Manhattan nhân 2, mở lại ô đã duyệt khi chi phí thấp hơn, không phạt đổi hướng. Ưu tiên khi bằng điểm phụ thuộc thứ tự thêm vào heap. Lượt rút gọn đầu kiểm tra cả ô tiếp xúc tại góc. Lượt sau chỉ kiểm tra các ô trên đường raster.
 
 Chưa bao gồm các cấu hình tìm kiếm khác, hiệu chỉnh điểm đầu và cuối trong thế giới, tương tác theo dõi nhiệm vụ hoặc chuyển bản đồ.
+
+## M3 và M10 · Điểm đầu, đích và vùng di chuyển
+
+Gói world có thêm zones.bin, lấy từ Blur.txt cùng bản đồ với land.bin. Sau khi đổi phiên bản mã, chạy lại `python3 scripts/fixture.py` trước khi so sánh. Gói thiếu dữ liệu vùng sẽ không qua bước nạp. Bản đồ hiện có 744 × 334 ô trong vùng gốc, vùng tìm điểm thay thế 745 × 745 ô và ma trận lưu trữ 1024 × 1024.
+
+`terrain.journey(origin, target, actor)` nhận ba tọa độ thế giới. Kết quả chứa điểm đầu, đích sau hiệu chỉnh và đường đi. Giữ riêng trường hợp không thể đi (null), tìm kiếm trả danh sách rỗng và hai điểm thuộc cùng ô. Tại biên ngoài ma trận, trả null để tránh truy cập ngoài vùng nhớ. Điều khiển bằng tay vẫn dùng phép kiểm tra của PoC.
+
+Kiểm tra 180 ca với dữ liệu gốc và 40 ca với vật cản đặt trong cùng vùng trên bản sao tạm. Chạy hai file scene C# cùng các phương thức cần thiết trích nguyên văn từ bản ghim. Lớp thay thế trong bộ chạy chỉ cấp dữ liệu bản đồ, tọa độ nhân vật và kiểu vector. Chưa kiểm tra đi tự động qua cổng hoặc phát lệnh di chuyển cho server.

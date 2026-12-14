@@ -9,14 +9,18 @@ import zipfile
 from pathlib import Path
 
 from inputs import CLIENT, read
+from reference_scene import scene_helpers
 
 
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
-        if kind == "routes":
+        if kind in ("routes", "journeys"):
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 (folder / "land.bin").write_bytes(world.read("land.bin"))
+                if kind == "journeys":
+                    scene_helpers(folder)
+                    (folder / "zones.bin").write_bytes(world.read("zones.bin"))
         refs = "".join(
             f'<Reference Include="{lib}" HintPath="{lib}.dll"/>' for lib in libraries
         )
@@ -94,11 +98,16 @@ if __name__ == "__main__":
         ]
     compare("contracts", "contracts", 496, models, ["ClientTools", "zlib.net"])
 
-    compare("routes", "routes", 780, [
+    routes = [
         "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs",
         "FSPlay/KiemVu/Utilities/Algorithms/LineSmoother.cs",
         "Server/Tools/AStarEx/ANode.cs", "Server/Tools/AStarEx/MathUtilX.cs",
         *("Server/Tools/AStar/" + file + ".cs" for file in (
             "IPathFinder", "PathFinder", "PathFinderFast", "PathPoint", "PriorityQueueB"
         )),
+    ]
+    compare("routes", "routes", 780, routes)
+    compare("journeys", "journeys", 220, routes + [
+        "FSPlay/GameEngine/Scene/GScene_AutoFindRoad.cs",
+        "FSPlay/GameEngine/Scene/GScene_Moving.cs",
     ])
