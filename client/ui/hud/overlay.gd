@@ -49,7 +49,9 @@ func _draw():
 	label(title,Vector2(231,66),20,GOLD)
 	disc(face,56)
 	sprite("Avarta_Class",face,111)
-	sprite("Male_1",face,106)
+	var avatar:String = state.get("portrait","Male_1")
+	if textures.has(avatar):
+		sprite(avatar,face,106)
 	sprite("Background_Level",face+Vector2(33,37),39)
 	label(str(meters.level),face+Vector2(33,43),17)
 	draw_set_transform(Vector2.ZERO)

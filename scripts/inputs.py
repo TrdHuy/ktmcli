@@ -62,14 +62,15 @@ def prepare(root):
         choose(f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d")
     for name in ["MainGame/MainUI", "RoleAvarta"]:
         choose(f"UI_0/Data/Resources/UI/{name}.unity3d")
-    for action, weapon, _ in ACTIONS:
-        for part in ["Weapon/" + weapon, "Armor/armor00", "Helm/helm00"] + (
-            ["Armor/armor01", "Helm/helm01"] if action.startswith("Free") else []
-        ):
-            for d in range(8):
-                choose(
-                    f"CharacterActionSet_*/Data/Resources/CharacterActionSet/Male/{part}/{action}_{d}.unity3d"
-                )
+    for sex in ("Male", "Female"):
+        for action, weapon, _ in ACTIONS:
+            for part in ["Weapon/" + weapon, "Armor/armor00", "Helm/helm00"] + (
+                ["Armor/armor01", "Helm/helm01"] if action.startswith("Free") else []
+            ):
+                for d in range(8):
+                    choose(
+                        f"CharacterActionSet_*/Data/Resources/CharacterActionSet/{sex}/{part}/{action}_{d}.unity3d"
+                    )
     types = {
         x.get("ID"): x.get("ResName")
         for x in ET.fromstring(read("Extension", CONFIG)).iter("NPC")

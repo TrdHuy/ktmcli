@@ -298,7 +298,7 @@ func drain_population() -> Dictionary:
 func vitals() -> Dictionary:
 	if not active or character.is_empty():
 		return {}
-	return {"level":character[5],"values":[character[16],character[18],character[20],character[9]],
+	return {"sex":character.get(3,0),"portrait":character.get(24,0),"level":character[5],"values":[character[16],character[18],character[20],character[9]],
 		"limits":[character[17],character[19],character[21],character[44]]}
 
 func load_villages() -> bool:

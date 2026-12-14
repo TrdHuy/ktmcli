@@ -47,6 +47,11 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
+        if kind == "layers":
+            from inputs import SORT
+            enum_types(folder, ("Sex",))
+            (folder / "parts.xml").write_bytes(read("Client","Assets/config/characteractionset.xml"))
+            (folder / "sort.xml").write_bytes(read("Client",SORT))
         if kind == "quests":
             source = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs").decode("utf-8-sig")
             types = read("Client","Assets/Scripts/FSPlay/GameEngine/Logic/Enumeration.cs").decode("utf-8-sig")
@@ -151,6 +156,21 @@ def compare(kind, label, total, sources, libraries=()):
             )
         count = len(path.read_bytes().splitlines())
         print("Reference", CLIENT, count, "cases", flush=True)
+        if kind == "layers":
+            import json
+            from body_sets import pieces, layers, position
+            actions = layers()
+            with path.open() as lines:
+                actual = json.loads(json.dumps(pieces()))
+                assert actual == json.loads(next(lines))
+                for line in lines:
+                    row = json.loads(line)
+                    group = actions[("Male","Female")[row["sex"]]]
+                    assert [position(group,row["name"],row["frame"],row["dir"],p)
+                            for p in range(14)] == row["result"]
+            assert total == count
+            print("PASS",label,count)
+            return
         result = subprocess.run(
             [
                 os.environ["G"],
@@ -243,6 +263,9 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
+    compare("layers", "character layers", 26369, [
+        base + "Entities/Config/CharacterActionSetXML.cs",
+        base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])
     compare("quests", "quest rules", 4500, [
         base + "Entities/Config/TaskDataXML.cs", base + "Loader/Loader_Quest.cs"])
     compare("journal", "journal", 12962, [

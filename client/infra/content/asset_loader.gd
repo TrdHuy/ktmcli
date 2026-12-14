@@ -15,12 +15,18 @@ func animations(path:String,full:bool) -> Dictionary:
 	if zip.open(path)!=OK:
 		return {}
 	var metadata = JSON.parse_string(zip.read_file("index.json").get_string_from_utf8())
-	if not metadata is Dictionary or not metadata.has_all(ACTIONS if full else ACTIONS.slice(0,4)):
+	var required:Array = ACTIONS if full else ACTIONS.slice(0,4)
+	if not metadata is Dictionary or not metadata.has_all(required):
+		return {}
+	for name in required:
+		if not metadata.has("Female-"+name):
+			return {}
+	if metadata.size()!=2*required.size():
 		return {}
 	var sheets := {}
 	for key in metadata:
 		var clip = metadata[key]
-		if key not in ACTIONS or not clip is Dictionary or not clip.get("poses") is Array:
+		if key.trim_prefix("Female-") not in ACTIONS or not clip is Dictionary or not clip.get("poses") is Array:
 			return {}
 		if not integer(clip.get("count")) or int(clip.count)<=0 or not integer(clip.get("period")) or int(clip.period)<=0:
 			return {}
@@ -71,6 +77,12 @@ func load_set(world:String,actors:String) -> Dictionary:
 		data.textures[key] = texture(terrain,key)
 		if not data.textures[key]:
 			return {}
+	for entry in data.visuals.portraits.values():
+		var key:String = entry.SpriteName
+		if key not in data.textures and terrain.file_exists(key+".png"):
+			data.textures[key] = texture(terrain,key)
+			if not data.textures[key]:
+				return {}
 	for i in range(1,33):
 		if not terrain.file_exists("t%d.webp"%i):
 			return {}

@@ -146,6 +146,26 @@ func exercise():
 		root.push_input(Touch.contact(1,equip,false),true)
 		await process_frame
 		assert(scene.snapshot().armed==(gear==1))
+	var field = scene.game
+	for sex in [0,1]:
+		field.stamina({"sex":sex,"portrait":sex*1000,"values":[100,100,25],"limits":[100,100,100]})
+		assert(field.portrait==("Male_1" if sex==0 else "Female_1"))
+		assert(field.sprites.textures.has(field.portrait))
+		for flag in [true,false]:
+			field.armed = flag
+			field.striking = false
+			field.step(0.0)
+			var prefix:String = ("" if sex==0 else "Female-")+("MeleeW" if flag else "Free")
+			assert(field.action==prefix+"NormalStand")
+			for suffix in ["Run","Walk","NormalStand",("Cut" if flag else "Attack")]:
+				var clip:Dictionary = field.clips[prefix+suffix]
+				assert(clip.poses.size()==int(clip.count)*8)
+			field.striking = true
+			field.step(0.0)
+			assert(field.action==prefix+("Cut" if flag else "Attack"))
+			field.step(5.0)
+			assert(not field.striking)
+	print("PASS both character sets, all eight directions, action timing and portraits")
 	print("PASS framing, flow, live HTTP assets, eight headings, multitouch, release, two sets")
 	quit()
 
