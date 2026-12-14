@@ -352,3 +352,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputNumber.cs	66c5a9eb879563f23
 Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs	5aae84ae46aa0ff57004982d1386973a38910419	PORTED	client/ui/message_box.gd	72	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs	e67fcd264a1eca8717bd6801a8cc1ae2ef40ee78	PORTED	client/ui/message_box.gd	72	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs	608f7d7ee2f9c0565e80b2bb6003c2e024331d6a	PARTIAL	client/infra/network/driver/session.gd	72	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Audio.cs	f7d827bd12374c9973fabcf8c639121f5f949ea9	PARTIAL	client/infra/content/speech.gd	74	scripts/reference/Speech.cs
