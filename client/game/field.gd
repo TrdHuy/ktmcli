@@ -1,4 +1,5 @@
 extends Node2D
+var journal := {}
 var tables:Dictionary
 var visuals:Dictionary
 var travel:RefCounted
@@ -33,6 +34,7 @@ func _ready():
 	add_child(sprites)
 
 func open(data:Dictionary):
+	journal = data.journal
 	tables = data.tables
 	visuals = data.visuals
 	travel = preload("res://game/world/travel.gd").new(data.travel)
@@ -238,3 +240,9 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var i := posmod(-walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
 		visible_players.append({"player":key,"frame":i,"pos":where,"title":other.title})
 	return visible_players
+
+func schedule(id:int,server_ms:int) -> Dictionary:
+	var activity = journal.schedule.get(str(id))
+	if not activity:
+		return {}
+	return preload("res://game/calendar.gd").listing(activity,server_ms)

@@ -47,6 +47,11 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
+        if kind == "journal":
+            for xml in ("activity/activitylist.xml", "systemtasks.xml"):
+                (folder / Path(xml).name).write_bytes(read("Client", "Assets/config/"+xml))
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                (folder / "journal.json").write_bytes(world.read("journal.json"))
         if kind == "gait":
             folder_name = "Assets/Scripts/FSPlay/KiemVu/Logic/"
             attrs = read("Client",folder_name+"Global/KTGlobal_RoleAttributes.cs").decode("utf-8-sig")
@@ -229,6 +234,11 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
+    compare("journal", "journal", 12962, [
+        *(base + "Entities/Config/" + name + ".cs" for name in (
+            "ActivityXML","TaskDataXML","KTSeashellCircle","PlayerPrayXML")),
+        base + "Loader/Loader_Quest.cs",base + "Loader/Loader_Activity.cs"
+    ])
     compare("visuals", "visuals", 9, [
         *(base + "Entities/Config/" + name + ".cs" for name in (
             "RoleAvartaXML", "FactionXML", "StateEffectXML", "ElementXML", "PlayerPrayXML",

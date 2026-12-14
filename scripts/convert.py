@@ -12,6 +12,8 @@ def convert(root, out):
     from travel import travel_data
     from catalogs import catalogs
     from visuals import visuals
+    from journal import journal
+    (out / "journal.json").write_text(json.dumps(journal(), ensure_ascii=False, separators=(",", ":")))
     (out / "visuals.json").write_text(json.dumps(visuals(), ensure_ascii=False, separators=(",", ":")))
     (out / "tables.json").write_text(json.dumps(catalogs(), ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
