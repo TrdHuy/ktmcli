@@ -46,6 +46,7 @@ func equip(data:Dictionary):
 	step(0.0)
 
 func session(data:Dictionary):
+	sprites.crowd.reset(data.phase=="playing",markers)
 	frozen = data.phase in ["lost","entering","authenticating","roster","creation","loading_villages","loading_region"]
 	if frozen:
 		pad.clear_motion()
@@ -130,7 +131,17 @@ func change_region(data:Dictionary):
 		return
 	pad.clear_motion()
 	striking = false
+	if not data.has("id"):
+		markers = data.markers
+		return
 	map_id = data.id
 	markers = data.markers
 	terrain.configure(data,tables.maps[str(map_id)])
 	sprites.town = initial_town if map_id==6 else {"poses":[],"folks":[]}
+
+func actor_request(population:Dictionary) -> Dictionary:
+	sprites.crowd.replace(population)
+	return sprites.plan_units(state.area,state.origin)
+
+func actor_ready(request:Dictionary,clip:Dictionary):
+	sprites.crowd.complete(request,clip)

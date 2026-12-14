@@ -70,6 +70,9 @@ func _process(delta):
 		game.session(session)
 	ui.layout(view)
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
+	var request:Dictionary = game.actor_request(session.population)
+	if not request.is_empty():
+		load_actor(request)
 	var state:Dictionary = game.render(infra.tiles(ids))
 	state.vitals = session.get("vitals",{})
 	ui.draw_state(state)
@@ -82,3 +85,7 @@ func frame():
 
 func snapshot() -> Dictionary:
 	return game.snapshot()
+
+func load_actor(request:Dictionary):
+	var clip:Dictionary = await infra.actor_clip(request.resource,request.direction)
+	game.actor_ready(request,clip)

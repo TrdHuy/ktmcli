@@ -150,3 +150,24 @@ func switch_images(path:String,count:int) -> bool:
 	terrain = candidate
 	visible.clear()
 	return true
+
+func unit_clip(path:String) -> Dictionary:
+	var zip := ZIPReader.new()
+	if zip.open(path)!=OK:
+		return {}
+	var frames = JSON.parse_string(zip.read_file("poses.json").get_string_from_utf8())
+	var atlas = texture(zip,"clip")
+	zip.close()
+	if not atlas or not frames is Array or frames.is_empty():
+		return {}
+	for rect in frames:
+		if not rect is Array or rect.size()!=6:
+			return {}
+		for n in rect:
+			if not integer(n):
+				return {}
+		if rect[0]<0 or rect[1]<0 or rect[2]<=0 or rect[3]<=0:
+			return {}
+		if rect[0]+rect[2]>atlas.get_width() or rect[1]+rect[3]>atlas.get_height():
+			return {}
+	return {"frames":frames,"image":atlas}

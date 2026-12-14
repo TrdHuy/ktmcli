@@ -58,3 +58,16 @@ For manual checks on a separate device, select its ADB serial, install the same 
 This revision covers local Android. Earlier hosted screenshots and the previous two-package test results describe older revisions.
 
 [Theo dõi migration và cách chạy kiểm tra độ phủ](docs/migration/README.md)
+
+### Bản đồ và nhân vật trong vùng
+
+Sau khi chuẩn bị đầu vào theo phiên bản đã ghim, chạy từ thư mục gốc trong môi trường Python của dự án.
+
+```sh
+python3 scripts/map_packs.py --workers 4
+python3 scripts/test_map_packs.py
+python3 scripts/field_actors.py
+python3 scripts/test_field_actors.py
+```
+
+Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
