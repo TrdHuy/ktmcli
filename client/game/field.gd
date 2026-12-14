@@ -65,6 +65,7 @@ func session(data:Dictionary):
 	if data.phase in ["lost","guest","authenticating"]:
 		tasks.start({},[],[])
 		tracked = []
+	seeking = 0
 	players.clear()
 	gates = Gates.new()
 	motion = Motion.new()
@@ -99,6 +100,9 @@ func step(dt:float):
 	var next := "MeleeW" if armed else "Free"
 	if striking and action in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
 		striking = false
+	if seeking and (striking or not alive or not pad.intent.is_zero_approx()):
+		seeking = 0
+		motion.cancel()
 	if striking:
 		next += "Cut" if armed else "Attack"
 	elif online:
@@ -195,6 +199,7 @@ func apply_motion(events:Array):
 		if event.has("peer"):
 			update_player(event)
 		else:
+			seeking = 0
 			hero = motion.redirect(terrain,hero,event)
 
 func stamina(vitals:Dictionary):
@@ -264,3 +269,54 @@ func quest_updates(events:Array) -> Array:
 	if not events.is_empty():
 		tracked = tasks.tracker()
 	return notices
+
+var seeking := 0
+
+func follow(id:int) -> Dictionary:
+	if not online or not alive or striking or not pad.intent.is_zero_approx():
+		return {}
+	var task:Dictionary = journal.tasks.get(str(id),{})
+	if task.is_empty() or int(task.TargetType) not in [0,8]:
+		return {}
+	var destination := int(task.DestMapCode)
+	if destination<0:
+		var group:Dictionary = travel.definitions.groups.get(str(destination),{})
+		if not group.get("maps",[]).any(func(member): return int(member)==map_id):
+			return {}
+	elif destination>0 and destination!=map_id:
+		return {}
+	for point in markers.get("npc",[]):
+		if point[0]!=task.DestNPC:
+			continue
+		var target := Vector2(point[2],point[3])
+		if not terrain.walkable(target):
+			break
+		var route:Dictionary = terrain.journey(hero,target,hero)
+		if not route.path:
+			break
+		seeking = int(point[0])
+		if hero==target:
+			motion.cancel()
+			return {}
+		var packet:Dictionary = motion.start(route)
+		motion.packet = {}
+		return packet
+	return {"warning":"Vị trí đích không thể đến được!"}
+
+func arrival() -> Dictionary:
+	if not seeking or not motion.path.is_empty():
+		return {}
+	var wanted := seeking
+	seeking = 0
+	var nearest := -1
+	var best := INF
+	for unit in sprites.crowd.units:
+		if unit[6] or unit[1]!=wanted:
+			continue
+		var distance := hero.distance_to(Vector2(unit[3],unit[4]))
+		if distance<best:
+			nearest = unit[0]
+			best = distance
+	if nearest==-1:
+		return {"warning":"Không tìm thấy NPC tương ứng!"}
+	return {"npc":nearest} if best<=50 else {}

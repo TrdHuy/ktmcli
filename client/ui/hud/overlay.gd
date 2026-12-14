@@ -1,5 +1,6 @@
 extends Node2D
 var textures := {}
+var task_hits := []
 var state := {}
 var meters = preload("res://ui/hud/meters.gd").new()
 func update_state(data:Dictionary):
@@ -71,10 +72,12 @@ func _draw():
 	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)
 
 func show_tasks(items:Array,corner:Vector2,limit:float):
+	task_hits.clear()
 	for item in items:
 		var height := 44 if item.progress.is_empty() else 72
 		if corner.y+height>limit:
 			break
+		task_hits.append([Rect2(corner,Vector2(420,height)),item.id])
 		draw_rect(Rect2(corner,Vector2(420,height)),INK)
 		var color := Color("85e49e") if item.done else GOLD
 		draw_rect(Rect2(corner,Vector2(3,height)),color)

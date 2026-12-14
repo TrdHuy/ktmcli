@@ -19,6 +19,16 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
+	if event is InputEventScreenTouch and event.pressed:
+		var id:int = ui.quest_at(event.position)
+		if id>0:
+			var result:Dictionary = game.follow(id)
+			if result.has("warning"):
+				ui.notice(result.warning)
+			elif result.has("path"):
+				ui.notice("Đang tự tìm đường")
+				infra.perform("motion",result)
+			return
 	if event is InputEventScreenTouch and event.pressed and event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2,48))<65:
 		infra.toggle_trial()
 	else:
@@ -90,6 +100,11 @@ func _process(delta):
 	var request:Dictionary = game.actor_request(session.population)
 	if not request.is_empty():
 		load_actor(request)
+	var arrived:Dictionary = game.arrival()
+	if not arrived.is_empty():
+		ui.notice(arrived.get("warning",""))
+		if arrived.has("npc"):
+			infra.perform("talk",arrived)
 	var state:Dictionary = game.render(infra.tiles(ids))
 	state.vitals = session.get("vitals",{})
 	state.tasks = game.tracked if session.phase=="playing" else []

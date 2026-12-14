@@ -44,15 +44,8 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 		var target:Vector2 = pos+DIRECTIONS[command].normalized()*speed*15*1.5
 		var result:Dictionary = world.joystick_route(pos,target)
 		if result.path:
-			var nodes := PackedStringArray()
-			cancel()
-			walking = tired
-			for point in result.path:
-				var node := Vector2i(point)
-				nodes.append("%d_%d"%[node.x,node.y])
-				path.append(Vector2(node))
-			packet = {"origin":Vector2i(result.origin),"target":Vector2i(result.target),"path":"|".join(nodes)}
-			pos = path.pop_front()
+			start(result)
+			pos = Vector2(Vector2i(result.origin))
 	var budget := dt*floorf(speed*15.0/(2 if walking else 1))
 	while not path.is_empty() and budget>0:
 		var distance := pos.distance_to(path[0])
@@ -105,3 +98,15 @@ static func cycle_ms(speed:int) -> float:
 
 static func should_walk(stamina:int,maximum:int) -> bool:
 	return maximum>0 and int(stamina*100.0/maximum)<=5
+
+func start(result:Dictionary) -> Dictionary:
+	var nodes := PackedStringArray()
+	cancel()
+	walking = tired
+	for point in result.path:
+		var node := Vector2i(point)
+		nodes.append("%d_%d"%[node.x,node.y])
+		path.append(Vector2(node))
+	packet = {"origin":Vector2i(result.origin),"target":Vector2i(result.target),"path":"|".join(nodes)}
+	path.pop_front()
+	return packet

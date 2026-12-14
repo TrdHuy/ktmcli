@@ -230,3 +230,4 @@ Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs	2461019bd88c40da3c28
 Assets/Scripts/FSPlay/GameEngine/Data/GData.cs	fa3c53ac8dc06344b13d78d9cc3896ee88b9825f	PARTIAL	client/game/tasks.gd	33	scripts/reference/Quests.cs
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox.cs	4e6d4b5443efa22ee979756a927723e55b35c3d2	PARTIAL	client/ui/hud/overlay.gd	33	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox_TaskInfo.cs	0e5bee7fa3f463a179d2dfa1524a27407aacb321	PARTIAL	client/ui/hud/overlay.gd	33	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_NPCAndItem.cs	5c1e9c28add474994b0c010ec4e47a88bb200dd2	PARTIAL	client/game/field.gd	34	scripts/android_region.py
