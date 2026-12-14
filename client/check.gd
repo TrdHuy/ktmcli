@@ -912,6 +912,13 @@ func check_gates():
 	var portals := [[99,"Town",200,100,10,7,1330,2530,100]]
 	var tables := {"10":{"Level":15}}
 	var point := Vector2(100,100)
+	assert(gates.describe(portals[0],{}).is_empty())
+	for name in ["city","village","faction","fight"]:
+		tables["10"].MapType = name
+		var info:Dictionary = gates.describe(portals[0],tables)
+		assert(info.type==["city","village","faction","fight"].find(name))
+		assert(info.id==7 and info.exit==Vector2i(1330,2530) and info.level==15)
+		assert(info.resource=="passerby164" and info.radius==100 and info.name=="Town")
 	assert(gates.poll(1.99,point,12,portals,tables).is_empty())
 	assert(gates.poll(0.02,point,12,portals,tables).has("warning"))
 	assert(gates.poll(2,point,12,portals,tables).is_empty())

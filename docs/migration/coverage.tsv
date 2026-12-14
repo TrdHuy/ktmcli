@@ -317,3 +317,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/UILocalMap.cs	b7dbe6a8949ba92322ff
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_LocalMapTab.cs	03259b467f0f1bd161d67b54f90eaf6c770d98a9	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap.cs	e11f304bba8a2b149447b89a01028b288b2231ee	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Entities/LoadObject/Map.cs	46dd98405e4c7bea55df9245314e0648f0fc6726	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/TeleportData.cs	66ebb4f6a233429285c5f446cb374c88196c2259	PORTED	client/game/gates.gd	64	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Teleport/GTeleport.cs	80d7783a053b4076272e889d43fb5aba54a595fe	PARTIAL	client/game/gates.gd	64	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs	932bf0ed0634a8b05e5d7b3a0f0dc676f57802fa	PARTIAL	client/infra/content/asset_loader.gd	64	scripts/convert.py
