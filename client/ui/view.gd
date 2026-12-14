@@ -1,5 +1,7 @@
 extends CanvasLayer
 var hud = preload("res://ui/hud/overlay.gd").new()
+var cover := ColorRect.new()
+var message := Label.new()
 var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
@@ -9,6 +11,13 @@ var ready_to_play := false
 func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
+	cover.color = Color("13161c")
+	add_child(cover)
+	cover.add_child(message)
+	message.text = "Đang tải bản đồ…"
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	message.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	cover.hide()
 	hud.hide()
 	form.hide()
 	button.hide()
@@ -19,6 +28,8 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func layout(view:Vector2):
+	cover.size = view
+	message.size = view
 	form.position = Vector2(view.x/2-322,view.y-78)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	hint.size = Vector2(650,38)
@@ -39,6 +50,7 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 
 func show_session(data:Dictionary):
+	cover.visible = data.phase in ["loading_region","entering"]
 	form.visible = data.enabled
 	if form.visible:
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))

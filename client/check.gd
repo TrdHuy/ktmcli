@@ -5,6 +5,9 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--regions":
+		call_deferred("check_regions",args[1])
+		return
 	if args.size()==2 and args[0]=="--validation":
 		call_deferred("compare_validation",args[1])
 		return
@@ -650,3 +653,47 @@ func check_creation():
 	field.free()
 	driver.free()
 	print("PASS creation form, villages, local command 102 and newest role")
+
+func check_regions(folder:String):
+	const Region = preload("res://infra/content/region.gd")
+	var updater = preload("res://infra/content/updater.gd").new()
+	root.add_child(updater)
+	updater.settings = {"origin":"http://127.0.0.1:41980/"}
+	updater.active = {"version":"test"}
+	var loader = preload("res://infra/content/asset_loader.gd").new()
+	var terrain = preload("res://game/world/terrain.gd").new()
+	var zip := ZIPReader.new()
+	assert(zip.open(folder+"/http/v2/world.zip")==OK)
+	var tables:Dictionary = loader.tables(zip.read_file("tables.json"))
+	zip.close()
+	var count := 0
+	for id in tables.maps:
+		var info:Dictionary = tables.maps[id]
+		var doc = JSON.parse_string(FileAccess.get_file_as_string(folder+"/regions/"+id+".json"))
+		assert(Region.valid(doc,int(id)),str([id,doc.side,Region.item(doc.grid),Region.item(doc.images)]))
+		var data:Dictionary = Region.unpack(doc,folder+"/"+doc.grid.url)
+		assert(not data.is_empty())
+		terrain.configure(data,info)
+		var size := Vector2(info.HorizontalCount,info.VerticalCount)*2048
+		var ids:Array = terrain.plan(Vector2.ZERO,Rect2(Vector2(0,-size.y),size))
+		assert(ids.size()==int(info.HorizontalCount*info.VerticalCount))
+		assert(loader.switch_images(folder+"/"+doc.images.url,ids.size()))
+		var tile:int = ids.back()
+		var textures:Dictionary = loader.tiles([tile])
+		assert(textures.has(tile) and textures[tile].get_size()==Vector2(2048,2048))
+		assert(terrain.positions[tile].end.x==size.x)
+		assert(not terrain.walkable(Vector2(-10,0)))
+		assert(not terrain.walkable(Vector2(terrain.extent)*20))
+		doc.grid.url = "regions/../outside.zip"
+		assert(not Region.valid(doc,int(id)))
+		count += 1
+	for id in [1,6,1]:
+		var loaded:Dictionary = await updater.load_region(id,tables.maps[str(id)])
+		assert(loaded.id==id and updater.loader.tiles([1]).size()==1)
+	assert((await updater.load_region(999999,tables.maps["6"])).is_empty())
+	assert(updater.loader.tiles([1]).size()==1)
+	terrain.free()
+	updater.queue_free()
+	await process_frame
+	print("PASS map loading ",count," maps, last tile, HTTP 1/6/1, invalid descriptor")
+	quit()

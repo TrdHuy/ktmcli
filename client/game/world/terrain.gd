@@ -2,28 +2,32 @@ extends Node2D
 const Coordinates = preload("res://game/world/coordinates.gd")
 var mask := PackedByteArray()
 var zones := PackedByteArray()
+var side := 1024
+var extent := Vector2i(744,334)
+var search_area := Vector2i(745,745)
+var layout := Vector2i(8,4)
 var positions := {}
 var tiles := {}
 
 func route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
-	var search := preload("res://game/world/route.gd").new(mask,1024)
+	var search := preload("res://game/world/route.gd").new(mask,side)
 	return search.smooth(search.find(start,goal))
 
 func walkable(p:Vector2) -> bool:
-	if not (p.x>=20 and p.y>=20 and p.x<14880 and p.y<6680):
+	if not (p.x>=20 and p.y>=20 and p.x<extent.x*20 and p.y<extent.y*20):
 		return false
 	# The movement path casts to a world point before dividing by grid size.
 	var world:Vector2i = Coordinates.truncate(p)
 	var cell:Vector2i = Coordinates.truncate(Vector2(world)/20.0)
-	return mask[cell.x*1024+cell.y]!=0
+	return mask[cell.x*side+cell.y]!=0
 
 func plan(origin:Vector2,area:Rect2) -> Array:
 	positions.clear()
-	for y in 4:
-		for x in 8:
+	for y in layout.y:
+		for x in layout.x:
 			var target := Rect2(origin+Vector2(x,-y-1)*2048,Vector2.ONE*2048)
 			if area.intersects(target):
-				var id := y*8+x+1
+				var id := y*layout.x+x+1
 				positions[id] = target
 	return positions.keys()
 
@@ -36,20 +40,19 @@ func _draw():
 		if positions.has(id):
 			draw_texture_rect(tiles[id],positions[id],false)
 
-# The map has a padded 1024-square matrix, a 745-square search area and
-# a smaller original walkable extent. Grid and world coordinates are distinct.
+# Padded matrix, search area and original walkable extent are distinct.
 func can_move(cell:Vector2i) -> bool:
-	return cell.x>=0 and cell.y>=0 and cell.x<744 and cell.y<334 and mask[cell.x*1024+cell.y]!=0
+	return cell.x>=0 and cell.y>=0 and cell.x<extent.x and cell.y<extent.y and mask[cell.x*side+cell.y]!=0
 
 func nearby(cell:Vector2i) -> Vector2i:
-	if cell.x>=1023 or cell.y>=1023 or mask[cell.x*1024+cell.y]==1:
+	if cell.x>=side-1 or cell.y>=side-1 or mask[cell.x*side+cell.y]==1:
 		return cell
 	const ORDER := [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1),
 		Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,Vector2i.UP]
-	for radius in range(1,746):
+	for radius in range(1,maxi(search_area.x,search_area.y)+1):
 		for direction:Vector2i in ORDER:
 			var other := cell+direction*radius
-			if other.x>=0 and other.y>=0 and other.x<745 and other.y<745 and mask[other.x*1024+other.y]==1:
+			if other.x>=0 and other.y>=0 and other.x<search_area.x and other.y<search_area.y and mask[other.x*side+other.y]==1:
 				return other
 	return cell
 
@@ -78,9 +81,9 @@ func last_free(start:Vector2i,goal:Vector2i):
 	var count := 0
 	var last:Vector2i
 	for p in points:
-		if p.x>=1023 or p.y>=1023:
+		if p.x>=side-1 or p.y>=side-1:
 			continue
-		if mask[p.x*1024+p.y]==0:
+		if mask[p.x*side+p.y]==0:
 			break
 		count += 1
 		last = p
@@ -88,14 +91,14 @@ func last_free(start:Vector2i,goal:Vector2i):
 
 func journey(origin:Vector2,target:Vector2,actor:Vector2) -> Dictionary:
 	var result := {"origin":origin,"target":target,"path":null}
-	if mask.size()!=1048576 or zones.size()!=mask.size():
+	if mask.size()!=side*side or zones.size()!=mask.size():
 		return result
 	for p in [origin,target,actor]:
-		if not p.is_finite() or p.x<0 or p.y<0 or p.x>=20480 or p.y>=20480:
+		if not p.is_finite() or p.x<0 or p.y<0 or p.x>=side*20 or p.y>=side*20:
 			return result
 	var a := Vector2i(origin/20.0)
 	var b := Vector2i(target/20.0)
-	if (zones[a.x*1024+a.y]>>1)!=(zones[b.x*1024+b.y]>>1):
+	if (zones[a.x*side+a.y]>>1)!=(zones[b.x*side+b.y]>>1):
 		return result
 	if not can_move(a):
 		a = nearby(a)
@@ -121,3 +124,13 @@ func journey(origin:Vector2,target:Vector2,actor:Vector2) -> Dictionary:
 			result.path.append(Vector2(nodes[i]*20))
 		result.path.append(result.target)
 	return result
+
+func configure(data:Dictionary,definition:Dictionary):
+	side = data.side
+	extent = Vector2i(data.bounds[2],data.bounds[3])
+	search_area = Vector2i(ceili(data.bounds[0]/20.0),ceili(data.bounds[1]/20.0))
+	layout = Vector2i(definition.HorizontalCount,definition.VerticalCount)
+	mask = data.mask
+	zones = data.zones
+	positions.clear()
+	tiles.clear()

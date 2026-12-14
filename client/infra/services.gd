@@ -3,6 +3,10 @@ var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
 var trial = preload("res://infra/platform/trial.gd").new()
 
+var maps := {}
+var loaded_map := 6
+var pending := {}
+
 func _ready():
 	add_child(content)
 	add_child(connection)
@@ -15,6 +19,7 @@ func get_update_status() -> Dictionary:
 
 func take_assets() -> Dictionary:
 	var result:Dictionary = content.assets
+	maps = result.tables.maps.duplicate(true)
 	content.assets = {}
 	return result
 
@@ -55,4 +60,21 @@ func session() -> Dictionary:
 	return connection.snapshot()
 
 func perform(op:String,data:Dictionary):
-	connection.perform(op,data)
+	await connection.perform(op,data)
+	if op not in ["select","create"]:
+		return
+	var id:int = connection.pending_map()
+	if id<=0:
+		return
+	if id!=loaded_map:
+		pending = await content.load_region(id,maps.get(str(id),{}))
+		if pending.is_empty():
+			connection.finish_region(false)
+			return
+		loaded_map = id
+	connection.finish_region(true)
+
+func take_region() -> Dictionary:
+	var data := pending
+	pending = {}
+	return data

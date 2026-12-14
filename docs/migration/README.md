@@ -147,3 +147,11 @@ python3 scripts/test_map_packs.py
 Bộ chuyển đổi chọn ảnh theo ImageFolder. Nó áp dụng thứ tự giải nén khi cài mới trong UpdateList, đọc cấu hình theo MapCode bằng mã client ghim trong checkout riêng. Bản đồ dùng chung ảnh vẫn có lưới và điểm đánh dấu riêng. Gói và chỉ mục nằm trong `out/regions`. Không đưa các file này vào Git hoặc APK.
 
 Nếu dừng giữa chừng, chạy lại cùng lệnh. Bộ nhớ đệm `out/region-cache` dùng mã blob, phiên bản bộ chuyển đổi ảnh và SHA-256. Ảnh thiếu hoặc sai mã kiểm tra sẽ được chuyển đổi lại. Khi định dạng chuyển đổi thay đổi, cập nhật ENCODER trong script để tạo lại ảnh theo thiết lập mới. Thư mục đầu ra có thể còn gói phiên bản trước, chỉ dùng các gói mà chỉ mục hiện tại tham chiếu.
+
+Sau khi tạo các gói, chạy `bash scripts/verify.sh` và khởi động `python3 scripts/serve.py` ở terminal riêng. Lệnh sau mở các lưới, giải mã ảnh cuối của mỗi map và kiểm tra tải HTTP từ map 1 sang 6 rồi quay về 1.
+
+```bash
+"$G" --headless --path client --script check.gd -- --regions "$PWD/out"
+```
+
+Dừng server local sau lượt này. Sau bộ test Android và khi origin đã trở về v2, chạy `python3 scripts/android_region.py` với ANDROID_SERIAL trỏ tới máy ảo thử nghiệm. Script khởi động lại app, dùng tài khoản giả lập trên loopback và chụp ba ảnh trong out. Tùy chọn `--baseline` dành cho APK trước khi thêm hỗ trợ địa hình nhiều map.

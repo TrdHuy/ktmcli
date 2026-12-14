@@ -93,3 +93,20 @@ func outfit() -> Dictionary:
 		result = loader.animations(store.path(active.packs.outfit),false)
 	busy = false
 	return result
+
+func load_region(id:int,definition:Dictionary) -> Dictionary:
+	const Region = preload("res://infra/content/region.gd")
+	if busy or active.is_empty() or definition.is_empty():
+		return {}
+	busy = true
+	var result := await fetch(settings.origin+"regions/%d.json"%id,4096)
+	var data := {}
+	if not result.is_empty():
+		var doc = JSON.parse_string(result[0].get_string_from_utf8())
+		if Region.valid(doc,id) and await ensure(doc.grid) and await ensure(doc.images):
+			data = Region.unpack(doc,store.path(doc.grid))
+			var count := int(definition.HorizontalCount)*int(definition.VerticalCount)
+			if not data.is_empty() and not loader.switch_images(store.path(doc.images),count):
+				data.clear()
+	busy = false
+	return data

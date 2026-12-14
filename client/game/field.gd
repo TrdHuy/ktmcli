@@ -2,6 +2,9 @@ extends Node2D
 var tables:Dictionary
 var visuals:Dictionary
 var travel:RefCounted
+var map_id := 6
+var markers := {}
+var initial_town := {}
 var terrain = preload("res://game/world/terrain.gd").new()
 var sprites = preload("res://game/actors/sprites.gd").new()
 var pad = preload("res://game/input/pad.gd").new()
@@ -27,7 +30,8 @@ func open(data:Dictionary):
 	travel = preload("res://game/world/travel.gd").new(data.travel)
 	terrain.mask = data.mask
 	terrain.zones = data.zones
-	sprites.town = data.town
+	initial_town = data.town
+	sprites.town = initial_town
 	sprites.textures = data.textures.duplicate()
 	clips = data.clips
 	sprites.clips = clips
@@ -42,10 +46,10 @@ func equip(data:Dictionary):
 	step(0.0)
 
 func session(data:Dictionary):
-	frozen = data.phase in ["lost","entering","authenticating","roster","creation","loading_villages"]
+	frozen = data.phase in ["lost","entering","authenticating","roster","creation","loading_villages","loading_region"]
 	if frozen:
 		pad.clear_motion()
-	if data.phase=="playing" and terrain.walkable(data.spawn):
+	if data.phase=="playing":
 		hero = data.spawn
 		title = data.name
 
@@ -99,7 +103,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var origin := focus-hero.round()*Vector2(1,-1)
 	var area := Rect2(Vector2.ZERO,view).grow(120)
 	state = {"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
-		"title":title,"town":"Quảng trường","armed":armed,"striking":striking,"trial":trial,
+		"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/(clips[action].count*clips[action].period)}
 	return terrain.plan(origin,area)
@@ -120,3 +124,13 @@ func village_options(ids:Array) -> Array:
 		if not map.is_empty():
 			choices.append({"id":id,"label":map.Name})
 	return choices
+
+func change_region(data:Dictionary):
+	if data.is_empty():
+		return
+	pad.clear_motion()
+	striking = false
+	map_id = data.id
+	markers = data.markers
+	terrain.configure(data,tables.maps[str(map_id)])
+	sprites.town = initial_town if map_id==6 else {"poses":[],"folks":[]}

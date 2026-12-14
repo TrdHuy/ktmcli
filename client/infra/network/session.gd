@@ -33,9 +33,21 @@ func perform(op:String,data:Dictionary):
 				driver.drop()
 				phase = "lost"
 				return
-			phase = "playing" if await driver.enter() else "lost"
-			if phase=="playing":
-				print("ENTER_OK map=",driver.map_id," spawn=",driver.spawn)
+			phase = "loading_region" if await driver.enter() else "lost"
 		"leave":
 			driver.drop()
 			phase = "lost"
+
+func pending_map() -> int:
+	return driver.map_id if phase=="loading_region" else 0
+
+func finish_region(loaded:bool):
+	if phase!="loading_region":
+		return
+	if not loaded or not driver.active:
+		driver.drop()
+		driver.failure = "Không thể tải bản đồ."
+		phase = "lost"
+		return
+	phase = "playing"
+	print("ENTER_OK map=",driver.map_id," spawn=",driver.spawn)
