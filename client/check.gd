@@ -659,6 +659,7 @@ func compare_updates(path:String):
 	await check_clicks()
 	await check_press()
 	check_duel()
+	check_fight()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -1764,6 +1765,8 @@ func check_audio():
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var sounds = preload("res://infra/content/asset_loader.gd").character_sounds(archive)
+	var rules:Dictionary = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).rules
+	assert(rules.size()==196 and rules.values().filter(func(row): return row.FreePK).size()==47)
 	archive.close()
 	assert(sounds.size()==22 and sounds.has("click"))
 	var services = preload("res://infra/services.gd").new()
@@ -3524,6 +3527,31 @@ func check_duel():
 	assert(not driver.duel.hostile)
 	box.free()
 	driver.free()
+
+func check_fight():
+	var field = preload("res://game/field.gd").new()
+	root.add_child(field)
+	var box = preload("res://ui/message_box.gd").new()
+	root.add_child(box)
+	var data := {"role":75,"name":"Peer","points":0}
+	assert(field.confirm_fight(data).has("warning"))
+	field.nearby_ids = {75:{}}
+	for free in [true,false]:
+		field.tables = {"rules":{"6":{"FreePK":free}}}
+		for own in [0,20]:
+			field.pk_value = own
+			for other in [0,20]:
+				data.points = other
+				var prompt:Dictionary = field.confirm_fight(data)
+				assert(prompt[4].contains("sẽ làm")== (not free and not (other>0 and own==0)))
+				box.present(prompt)
+				box.reply(false)
+				assert(not box.events)
+				box.present(prompt)
+				box.reply(true)
+				assert(box.events.pop_front()=={"op":"fight","role":75,"confirmed":true})
+	box.free()
+	field.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
