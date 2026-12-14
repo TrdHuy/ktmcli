@@ -321,3 +321,6 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/TeleportData.cs	66ebb4f6a2334
 Assets/Scripts/FSPlay/GameEngine/Teleport/GTeleport.cs	80d7783a053b4076272e889d43fb5aba54a595fe	PARTIAL	client/game/gates.gd	64	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs	932bf0ed0634a8b05e5d7b3a0f0dc676f57802fa	PARTIAL	client/infra/content/asset_loader.gd	64	scripts/convert.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Disconnect/UIDisconnected.cs	1e22aceee91d2a851e7216d85aae4ff469c1deb9	PORTED	client/ui/disconnected.gd	65	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Utilities/KTZipFileManager.cs	fb1df3c13cf14bcda6c3ec42619d7c73f80a2dac	PARTIAL	client/infra/content/archive.gd	66	scripts/reference/Archive.cs
+Assets/Tests/Editor/ResourceUpdateTests.cs	1b8737dbb54cdf67eaaf820d74a130562a55c332	PORTED	client/check.gd	66	client/check.gd
+Assets/Tests/Editor/NativeBundleUpdateTests.cs	5a6799a57b960554efb7544e2a27694a5b2512b9	PARTIAL	client/check.gd	66	client/check.gd

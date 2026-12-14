@@ -24,6 +24,14 @@ NUMBER_SOURCES = [
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "archive":
+            from inputs import git
+            entries = git("Client", "ls-tree","-r","--name-only",CLIENT,"Assets/Plugins/SharpZLib").decode().splitlines()
+            for key in entries:
+                if key.endswith(".cs"):
+                    source = folder / key
+                    source.parent.mkdir(exist_ok=True,parents=True)
+                    source.write_bytes(read("Client",key))
         if kind == "versions":
             (folder / "built-in.xml").write_bytes(read("Client","Assets/StreamingAssets/Version.xml"))
             text = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadVersion.cs").decode("utf-8-sig")
@@ -384,6 +392,15 @@ def compare(kind, label, total, sources, libraries=()):
             text=True,
             timeout=30,
         )
+        if kind == "archive":
+            for original in folder.glob("input*.zip"):
+                if original.name.endswith(".stage.zip"):
+                    continue
+                with zipfile.ZipFile(original) as source, zipfile.ZipFile(str(original)+".stage.zip") as copy:
+                    expected = {name.replace("\\","/"):source.read(name)
+                                for name in source.namelist() if name.endswith(".unity3d")}
+                    assert {info.filename for info in copy.infolist() if not info.is_dir()}==set(expected)
+                    assert all(copy.read(key)==value for key,value in expected.items())
         print(result.stdout + result.stderr, end="")
         if (
             count != total
@@ -398,6 +415,7 @@ if __name__ == "__main__":
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
+    compare("archive","zip files",96,[])
     compare("numbers", "numeric helpers", 384, NUMBER_SOURCES)
     compare("lifetime", "bundle requests", 480, [
         f"FSPlay/KiemVu/Loader/Manager/{name}.cs"

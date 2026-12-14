@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--archive":
+		call_deferred("compare_archive",args[1])
+		return
 	if args.size()==2 and args[0]=="--numbers":
 		call_deferred("compare_numbers",args[1])
 		return
@@ -1797,6 +1800,7 @@ func check_meter():
 	print("PASS download bytes, speed, files, rounding and reset")
 
 func compare_versions(path:String):
+	check_manifest_delta()
 	const Release = preload("res://infra/content/release_xml.gd")
 	var baseline := Release.parse(FileAccess.get_file_as_bytes(path.get_base_dir().path_join("built-in.xml")),true)
 	assert(not baseline.is_empty() and Release.decide(baseline,baseline)==Release.Decision.PLAY)
@@ -1983,3 +1987,68 @@ func check_interruption():
 	assert(net.resume_state.is_empty())
 	net.free()
 	print("PASS socket loss, restart, countdown, reconnect and quit")
+
+func compare_archive(path:String):
+	const Archive = preload("res://infra/content/archive.gd")
+	var input := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	var folder := ""
+	for name in ["../bad","/bad","C:/bad","dir/../bad","dir//file","dir./file"]:
+		assert(Archive.clean(name)=="")
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		if folder!=row.path+".stage":
+			folder = row.path+".stage"
+			var job := Archive.new()
+			assert(not job.start_verified(row.path,folder,"0".repeat(64)))
+			assert(not DirAccess.dir_exists_absolute(folder))
+			assert(job.start_verified(row.path,folder,FileAccess.get_sha256(row.path)))
+			var ticks := 0
+			while job.step():
+				ticks += 1
+			assert(ticks==2 and not job.failed)
+			var extra := FileAccess.open(folder.path_join("ignored.txt"),FileAccess.WRITE)
+			extra.close()
+			var rebuilt := folder+".zip"
+			var info := Archive.compress(folder,rebuilt)
+			assert(info.size>0 and info.md5==FileAccess.get_md5(rebuilt))
+			assert(Archive.new().extract(rebuilt,folder+"-copy"))
+			assert(not FileAccess.file_exists((folder+"-copy").path_join("ignored.txt")))
+		for current in [folder,folder+"-copy"]:
+			assert(FileAccess.get_sha256(current.path_join(row.name))==row.digest,str(count))
+		count += 1
+	print("PASS zip files ",count)
+	quit()
+
+func check_manifest_delta():
+	const Release = preload("res://infra/content/release_xml.gd")
+	var empty := {"File":[],"Zip":[]}
+	var file := {"ID":4,"Name":"a","MD5":"abc","FileSize":1}
+	var pack := {"ID":4,"Name":"b.zip","MD5":"def","IsFistDownload":false,"FileSize":8}
+	var local := {"File":[file],"Zip":[pack]}
+	var next_file := file.duplicate()
+	next_file.MD5 = "ABC"
+	var next_pack := pack.duplicate()
+	next_pack.MD5 = "xxx"
+	var remote := {"File":[next_file],"Zip":[next_pack]}
+	assert(Release.delta({},local)==local)
+	assert(Release.delta(local,local)==empty)
+	assert(Release.delta(local,remote)==remote)
+	assert(Release.delta(local,empty)==empty)
+	var incoming := local.duplicate(true)
+	incoming.File[0].ID = 5
+	incoming.Zip[0].ID = 7
+	assert(Release.delta(local,incoming)==incoming)
+	incoming = local.duplicate(true)
+	incoming.File[0].Name = "c"
+	incoming.File[0].FileSize = 8
+	incoming.Zip[0].IsFistDownload = true
+	assert(Release.delta(local,incoming)==empty)
+	var duplicates := {"File":[file,next_file],"Zip":[pack,next_pack]}
+	assert(Release.delta(duplicates,remote)==remote)
+	assert(Release.delta(duplicates,local)==empty)
+	assert(Release.delta(remote,duplicates)==local)
+	var repeated := {"File":[file,file],"Zip":[pack,pack]}
+	assert(Release.delta(remote,repeated)==repeated)
+	assert(Release.delta({"File":[file]},local)=={"File":[],"Zip":[pack]})
+	print("PASS manifest delta, independent IDs, deferred zip, path, size, case and duplicates")
