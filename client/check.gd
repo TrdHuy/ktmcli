@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--speech":
+		call_deferred("compare_speech",args[1])
+		return
 	if args.size()==2 and args[0]=="--pcm":
 		call_deferred("compare_pcm",args[1])
 		return
@@ -2322,3 +2325,18 @@ func check_messages():
 	box.free()
 	driver.free()
 	print("PASS confirmation, optional cancel, quantity bounds and nonempty input")
+
+func compare_speech(path:String):
+	const Speech = preload("res://infra/content/speech.gd")
+	var input := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		assert(Speech.encode(PackedFloat32Array([row.sample]))[0]==row.encoded)
+		assert(Speech.decode(PackedByteArray([row.input]),row.gain)[0]==PackedFloat32Array([row.output])[0])
+		count += 1
+	var clip := Speech.playback(PackedByteArray([0,127,254,255]))
+	assert(not clip.stereo and clip.mix_rate==44100)
+	assert(clip.data.decode_s16(0)==-32512 and clip.data.decode_s16(2)==0 and clip.data.decode_s16(6)==32767)
+	print("PASS voice samples ",count)
+	quit()
