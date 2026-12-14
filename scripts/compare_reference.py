@@ -10,7 +10,8 @@ from pathlib import Path
 
 from inputs import CLIENT, SCENE, read
 from catalogs import SOURCES
-from reference_scene import scene_helpers, item_keys
+from reference_scene import scene_helpers, item_keys, enum_types
+from visuals import FILES
 
 
 def compare(kind, label, total, sources, libraries=()):
@@ -18,6 +19,13 @@ def compare(kind, label, total, sources, libraries=()):
         folder = Path(tmp)
         if kind in ("contracts", "activities"):
             item_keys(folder)
+        if kind == "visuals":
+            enum_types(folder, ("Elemental", "Sex"))
+            for source in FILES:
+                file = source + ".xml"
+                (folder / Path(file).name).write_bytes(read("Client", "Assets/config/" + file))
+            with zipfile.ZipFile("out/http/v2/world.zip") as world:
+                (folder / "visuals.json").write_bytes(world.read("visuals.json"))
         if kind == "catalogs":
             for source in SOURCES:
                 file = source + ".xml"
@@ -149,4 +157,13 @@ if __name__ == "__main__":
             "OfficeTitleXML", "MantleTitleXML", "KTitleXML", "LifeSkillDef"
         )),
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
+    ])
+
+    compare("visuals", "visuals", 9, [
+        *(base + "Entities/Config/" + name + ".cs" for name in (
+            "RoleAvartaXML", "FactionXML", "StateEffectXML", "ElementXML", "PlayerPrayXML",
+            "KTSeashellCircle", "MonsterActionSetXML", "BulletConfig", "BulletActionSetXML"
+        )),
+        base + "Entities/Object/Other/ElementData.cs",
+        *(base + "Loader/Loader_" + name + ".cs" for name in ("Character","Effect","Series"))
     ])

@@ -1,5 +1,6 @@
 extends Node2D
 var tables:Dictionary
+var visuals:Dictionary
 var travel:RefCounted
 var terrain = preload("res://game/world/terrain.gd").new()
 var sprites = preload("res://game/actors/sprites.gd").new()
@@ -22,6 +23,7 @@ func _ready():
 
 func open(data:Dictionary):
 	tables = data.tables
+	visuals = data.visuals
 	travel = preload("res://game/world/travel.gd").new(data.travel)
 	terrain.mask = data.mask
 	terrain.zones = data.zones

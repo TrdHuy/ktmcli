@@ -11,8 +11,8 @@ func _initialize():
 	if args.size()==2 and args[0]=="--activities":
 		call_deferred("compare_activities",args[1])
 		return
-	if args.size()==2 and args[0]=="--catalogs":
-		call_deferred("compare_catalogs",args[1])
+	if args.size()==2 and args[0] in ["--catalogs","--visuals"]:
+		call_deferred("compare_catalogs",args[1],args[0].substr(2))
 		return
 	if args.size()==2 and args[0]=="--graph":
 		call_deferred("compare_graph",args[1])
@@ -422,18 +422,24 @@ func compare_graph(path:String):
 	print("PASS graph ",cases)
 	quit()
 
-func compare_catalogs(path:String):
+func compare_catalogs(path:String,kind:String):
 	const Loader = preload("res://infra/content/asset_loader.gd")
 	const Checks = preload("res://tests/contracts.gd")
-	var bytes := FileAccess.get_file_as_bytes(path.get_base_dir()+"/tables.json")
-	var tables := Loader.tables(bytes)
-	assert(Loader.tables("{}".to_utf8_buffer()).is_empty())
+	var names := ["maps","atlas","colonies","cross","titles","offices","mantles","ranks","trades","settings"]
+	var records:Dictionary
+	if kind=="visuals":
+		names = ["portraits","factions","effects","elements","prayers","circle","monsters","clips","actions"]
+		records = Loader.visuals(FileAccess.get_file_as_bytes(path.get_base_dir()+"/visuals.json"))
+		assert(Loader.visuals("{}".to_utf8_buffer()).is_empty())
+	else:
+		records = Loader.tables(FileAccess.get_file_as_bytes(path.get_base_dir()+"/tables.json"))
+		assert(Loader.tables("{}".to_utf8_buffer()).is_empty())
 	var samples := FileAccess.open(path,FileAccess.READ)
-	for key in ["maps","atlas","colonies","cross","titles","offices","mantles","ranks","trades","settings"]:
+	for key in names:
 		var expected = JSON.parse_string(samples.get_line())
-		if not tables.has(key) or not Checks.equal(tables[key],expected):
-			print("FAIL catalog ",key)
+		if not records.has(key) or not Checks.equal(records[key],expected):
+			print("FAIL ",kind," ",key)
 			quit(1)
 			return
-	print("PASS catalogs ",tables.size())
+	print("PASS ",kind," ",records.size())
 	quit()
