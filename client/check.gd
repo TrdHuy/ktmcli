@@ -640,6 +640,7 @@ func compare_updates(path:String):
 	check_retarget()
 	check_preferences()
 	check_supplies()
+	check_display()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2944,3 +2945,26 @@ func check_supplies():
 	config[1][4] = false
 	assert(worker.tick(14000,state,items).messages.is_empty())
 	print("PASS food buff, dual stat priority, HP/MP thresholds and notice throttle")
+
+func check_display():
+	const Preferences = preload("res://game/display.gd")
+	var defaults := Preferences.load_values("",true)
+	assert(Preferences.encode(defaults)=="100|100|300|0|0|0|0|0|0|0|0|0|0|0|1")
+	assert(Preferences.load_values("",false)[14]==3)
+	var input := "20|30|450|1|2|1|0|1|0|0|0|0|0|0|bad"
+	var values := Preferences.load_values(input,true)
+	assert(values[3]==1 and values[4]==0 and values[14]==1)
+	var menu = preload("res://ui/settings.gd").new()
+	root.add_child(menu)
+	menu.layout(Vector2(1280,720))
+	menu.open(values)
+	menu.controls[2].value = 150
+	menu.finish(false)
+	assert(menu.events.is_empty() and values[2]==450)
+	menu.open(values)
+	assert(menu.controls[2].value==450)
+	menu.controls[5].button_pressed = false
+	menu.finish(true)
+	assert(Preferences.encode(menu.events[0].values)=="20|30|450|1|0|0|0|1|0|0|0|0|0|0|1")
+	menu.free()
+	print("PASS system defaults, bounds, cancel and explicit save")

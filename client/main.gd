@@ -21,7 +21,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -69,6 +69,11 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"settings":
+			ui.settings.open(game.display)
+		"save_settings":
+			game.display = intent.values
+			infra.perform("save_settings",{"text":game.display_text()})
 		"agenda":
 			ui.agenda.show_day(game.agenda(intent.day,server_ms))
 		"whisper":

@@ -119,6 +119,12 @@ class Game(StreamRequestHandler):
                 buff=record({1:9,2:100020,4:1000000,5:500000,6:1,7:1})
                 self.wfile.write(struct.pack("<IH",len(buff)+2,45015)+buff)
                 continue
+            if cmd==50014:
+                values=bytes(v ^ 0x8C for v in packet[7:]).decode().split("|")
+                assert values[:3]==["100","100","300"] and values[3]=="1" and values[14]=="1",values
+                assert len(values)==15 and not self.server.display_saved.is_set()
+                self.server.display_saved.set()
+                continue
             if cmd==50015:
                 payload=bytes(v ^ 0x8C for v in packet[7:])
                 assert base64.b64decode(payload,validate=True)
@@ -529,6 +535,7 @@ def run():
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
                 server.saved = threading.Event()
+                server.display_saved = threading.Event()
                 server.consumed = threading.Event()
                 server.probes = 0
                 server.locations = set()
@@ -954,6 +961,23 @@ def run():
         return_unit.set()
         time.sleep(0.8)
         capture("returned")
+        adb("shell","input","tap","905","226")
+        time.sleep(0.4)
+        capture("settings")
+        adb("shell","input","tap","880","442")
+        adb("shell","input","tap","775","916")
+        time.sleep(0.3)
+        assert not game.display_saved.is_set()
+        adb("shell","input","tap","905","226")
+        time.sleep(0.25)
+        adb("shell","input","tap","880","442")
+        adb("shell","input","tap","1145","916")
+        assert game.display_saved.wait(5)
+        time.sleep(0.3)
+        adb("shell","input","tap","905","226")
+        time.sleep(0.3)
+        capture("saved-settings")
+        print("PASS settings cancel, save, reopen and 50014")
         assert game.saved.is_set() and game.consumed.is_set()
         assert game.probes>=2 and {1,55}.issubset(game.locations)
         print("PASS heartbeat intervals and positions on two maps")
