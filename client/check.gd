@@ -5,6 +5,9 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--updates":
+		call_deferred("compare_updates",args[1])
+		return
 	if args.size()==2 and args[0]=="--stick":
 		call_deferred("compare_stick",args[1])
 		return
@@ -470,4 +473,40 @@ func compare_stick(path:String):
 			assert(visual.offset.distance_to(Vector2(row.kx,-row.ky)*float(factor))<0.001)
 		count += 1
 	print("PASS floating stick ",count)
+	quit()
+
+func server_frame(command:int,body:String) -> PackedByteArray:
+	var bytes := PackedByteArray()
+	bytes.resize(6)
+	bytes.append_array(body.to_utf8_buffer())
+	bytes.encode_u32(0,bytes.size()-4)
+	bytes.encode_u16(4,command)
+	return bytes
+
+func compare_updates(path:String):
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.role_id = 7
+	driver.active = true
+	driver.character = {1:7,22:8,23:4,24:0,56:{5:{2:0,3:0}}}
+	driver.peers = {9:{24:0}}
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var packet := server_frame(int(row.cmd),row.body)
+		for byte in packet:
+			driver.ingest(PackedByteArray([byte]))
+		var player:Dictionary = driver.character
+		assert(player[24]==row.pic and driver.peers[9][24]==row.other)
+		assert(player[22]==row.gather and player[23]==row.make and driver.drain_notices()==row.messages)
+		assert(player[56].size()==1 and player[56][5][2]==row.level and player[56][5][3]==row.exp)
+		count += 1
+	driver.active = false
+	var batch := server_frame(106,"7")+server_frame(50056,"8:9")+server_frame(50055,"7:72")
+	assert(driver.ingest(batch,106)=="7".to_utf8_buffer())
+	assert(driver.character[22]==8 and driver.character[23]==9 and driver.character[24]==72)
+	driver.drop()
+	assert(driver.character.is_empty() and driver.peers.is_empty())
+	driver.free()
+	print("PASS role updates ",count)
 	quit()

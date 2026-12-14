@@ -9,7 +9,7 @@ func snapshot() -> Dictionary:
 	if phase=="playing" and not driver.active:
 		phase = "lost"
 		print("SESSION_LOST")
-	return {"enabled":true,"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
+	return {"enabled":true,"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
 	match op:
