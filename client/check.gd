@@ -8,6 +8,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
+	if args.size()==2 and args[0]=="--routes":
+		call_deferred("compare_routes",args[1])
+		return
 	if args.size()==2 and args[0]=="--contracts":
 		call_deferred("compare_contracts",args[1])
 		return
@@ -24,6 +27,9 @@ func exercise():
 	assert(not map_probe.walkable(Vector2(40,40)))
 	assert(not map_probe.walkable(Vector2(40,39.99)))
 	assert(not map_probe.walkable(Vector2(-0.5,40)))
+	map_probe.mask[2*1024+2] = 1
+	assert(map_probe.route(Vector2i(1,2),Vector2i(2,2))==[Vector2i(1,2),Vector2i(2,2)])
+	assert(map_probe.route(Vector2i(1,2),Vector2i(2,1)).is_empty())
 	map_probe.free()
 	print("PASS movement grid boundary and axis order")
 	const Sprites = preload("res://game/actors/sprites.gd")
@@ -190,4 +196,36 @@ func compare_contracts(path:String):
 		quit(1)
 		return
 	print("PASS contracts ",cases)
+	quit()
+
+func vector_list(values:Array) -> Array[Vector2i]:
+	var result:Array[Vector2i] = []
+	for value in values:
+		result.append(Vector2i(int(value[0]),int(value[1])))
+	return result
+
+func compare_routes(path:String):
+	const Route = preload("res://game/world/route.gd")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	var failed := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var mask:PackedByteArray = row.map.hex_decode() if row.size!=1024 else FileAccess.get_file_as_bytes(path.get_base_dir()+"/land.bin")
+		var grid := Route.new(mask,int(row.size))
+		var expected_id := Vector2i(int(row.xy[0]),int(row.xy[1]))
+		assert(Route.key(expected_id)==int(row.guid) and Route.from_key(int(row.guid))==expected_id)
+		var ends := vector_list([row.start,row.end])
+		var found := grid.find(ends[0],ends[1])
+		var blocked := grid.barrier(ends[0],ends[1])
+		cases += 1
+		if found!=vector_list(row.path) or grid.smooth(found)!=vector_list(row.smooth) or blocked!=row.blocked:
+			if failed<3:
+				print("FAIL route ",cases," ",found," expected ",row.path," barrier ",blocked,"/",row.blocked)
+			failed += 1
+	if failed:
+		print("FAIL routes ",failed)
+		quit(1)
+		return
+	print("PASS routes ",cases)
 	quit()

@@ -63,3 +63,11 @@ Luồng đăng nhập dùng các trường đã giải mã từ LoginSDK và Ver
 Trong driver, `Proto.initial(name)` tạo giá trị ban đầu theo kiểu. `Proto.decode(name, bytes)` đọc thông điệp chưa nén, trả null khi sai định dạng. `Proto.encode(name, fields)` ghi từng trường theo số thẻ. Nếu đường truyền bọc zlib, chỉ gọi `unwrap` ở ngoài cùng. Các trường lặp và bảng ánh xạ phải dùng hàm có tên kiểu. Hàm `fields` chỉ dành cho tập con trường đơn của phiên đăng nhập và nhân vật.
 
 Bảng theo dõi tách phần mô tả dữ liệu khỏi hành trình sử dụng. Những file chứa thêm XML, enum nghiệp vụ, định dạng hiển thị và thuộc tính tính toán vẫn để PARTIAL. Bộ test chưa chứng minh các màn hình sử dụng gói tin hoặc tính tương thích với mọi biến thể protobuf ngoài các kiểu đã đối chiếu.
+
+## M2, M3 và M4 · Đường đi trên lưới
+
+Sau khi có `out/http/v2/world.zip`, lệnh đối chiếu chạy thêm 780 trường hợp. Có 768 cặp trên 64 lưới tạo theo seed cố định và 12 cặp từ ô (390, 170) của bản đồ mẫu. So thứ tự các ô sau PathFinderFast, kết quả kiểm tra vật cản và đường sau LineSmoother. Bộ chạy C# dùng cấu trúc Vector2 với đúng hai trường float để cấp dữ liệu cho LineSmoother, không dùng Unity Editor.
+
+`terrain.route` nhận tọa độ ô. Cấu hình khớp lời gọi trong scene, gồm 8 hướng, Manhattan nhân 2, mở lại ô đã duyệt khi chi phí thấp hơn, không phạt đổi hướng. Ưu tiên khi bằng điểm phụ thuộc thứ tự thêm vào heap. Lượt rút gọn đầu kiểm tra cả ô tiếp xúc tại góc. Lượt sau chỉ kiểm tra các ô trên đường raster.
+
+Chưa bao gồm các cấu hình tìm kiếm khác, hiệu chỉnh điểm đầu và cuối trong thế giới, tương tác theo dõi nhiệm vụ hoặc chuyển bản đồ.
