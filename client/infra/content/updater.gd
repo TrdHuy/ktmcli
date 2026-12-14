@@ -8,6 +8,22 @@ var assets := {}
 var active := {}
 var settings := {}
 var busy := false
+var meter = preload("res://infra/content/download_meter.gd").new()
+var background:Texture2D
+
+func download_status() -> Dictionary:
+	var data := status.duplicate()
+	data.progress = meter.snapshot(Time.get_ticks_msec())
+	data.app = settings.get("app_version",0)
+	data.background = background
+	return data
+
+func background_from(item:Dictionary):
+	var archive := ZIPReader.new()
+	if archive.open(store.path(item))==OK:
+		if archive.file_exists("download_back.png"):
+			background = loader.texture(archive,"download_back")
+		archive.close()
 
 func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var http := HTTPRequest.new()
@@ -48,6 +64,7 @@ func start(config:Dictionary):
 		return
 	busy = true
 	settings = config.duplicate()
+	meter.plan([])
 	status = {"phase":"checking","version":"","reason":""}
 	var result := await fetch(settings.origin+"catalog.json",65536)
 	var doc = null
@@ -56,11 +73,26 @@ func start(config:Dictionary):
 	var reason := "catalog"
 	if Catalog.valid(doc,settings.app_version):
 		reason = ""
+		var missing := []
 		for id in ["world","actors"]:
+			var item:Dictionary = doc.packs[id]
+			if not store.verified(store.path(item),item):
+				missing.append(item)
+			else:
+				print("CACHE ",item.url)
+				if id=="world":
+					background_from(item)
+		meter.plan(missing)
+		for item in missing:
+			var id:String = item.url.get_basename()
 			status.phase = "loading "+id
-			if not await ensure(doc.packs[id]):
+			meter.begin(item,Time.get_ticks_msec())
+			if not await ensure(item,meter.transfer):
 				reason = "verification "+id
 				break
+			meter.finish()
+			if id=="world":
+				background_from(item)
 		if reason.is_empty() and not install(doc,true):
 			reason = "activation"
 	if not reason.is_empty():
@@ -70,6 +102,7 @@ func start(config:Dictionary):
 		else:
 			status.reason = reason
 	print("CONTENT phase=",status.phase," version=",status.version," reason=",status.reason)
+	background = null
 	busy = false
 
 func install(doc:Dictionary,commit:bool) -> bool:

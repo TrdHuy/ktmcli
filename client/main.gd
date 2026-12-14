@@ -4,6 +4,7 @@ var ui = preload("res://ui/view.gd").new()
 var game = preload("res://game/field.gd").new()
 var infra = preload("res://infra/services.gd").new()
 var started := false
+var waiting := false
 var previous := ""
 
 func _ready():
@@ -71,12 +72,24 @@ func _process(delta):
 	for intent in ui.drain():
 		handle(intent)
 	if not started:
+		if waiting:
+			ui.layout(view)
+			return
 		var status:Dictionary = infra.get_update_status()
 		ui.show_update_status(status)
 		if status.phase!="ready":
 			ui.layout(view)
 			return
 		var assets:Dictionary = infra.take_assets()
+		waiting = true
+		status.background = assets.textures.get("config_back")
+		ui.startup.display(status)
+		ui.layout(view)
+		print("CONFIG_READY ",status.version)
+		await get_tree().create_timer(1.0).timeout
+		ui.startup.hide()
+		ui.startup.background = null
+		assets.textures.erase("config_back")
 		game.open(assets)
 		ui.open(assets.textures.duplicate())
 		started = true

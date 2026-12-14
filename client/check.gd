@@ -603,6 +603,7 @@ func compare_updates(path:String):
 	check_casting()
 	check_shortcuts()
 	check_status()
+	check_meter()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1752,3 +1753,24 @@ func check_server_view():
 	assert(servers.drain()==[{"op":"back_login"}])
 	servers.free()
 	print("PASS server recent, select, group and back")
+
+func check_meter():
+	var meter = preload("res://infra/content/download_meter.gd").new()
+	var file := {"url":"one","size":10000}
+	meter.plan([file,{"url":"two","size":2000}])
+	meter.begin(file,0)
+	assert(meter.measure(800,900).speed==0)
+	var info:Dictionary = meter.measure(1200,6000)
+	assert(info.speed==5000 and info.percent==60 and info.done==6000 and info.total==12000)
+	meter.finish()
+	meter.begin(meter.pending[1],1600)
+	info = meter.measure(2000,1000)
+	assert(info.speed==0 and info.complete==1 and info.done==11000 and info.percent==50)
+	meter.finish()
+	assert(meter.snapshot(2600).done==12000)
+	meter.plan([])
+	assert(meter.snapshot(0).total==0)
+	const Screen = preload("res://ui/startup.gd")
+	assert(Screen.amount(1024)=="1024B" and Screen.amount(1048576)=="1024KB")
+	assert(Screen.amount(1536)=="1.5KB" and Screen.amount(1152)=="1.12KB")
+	print("PASS download bytes, speed, files, rounding and reset")

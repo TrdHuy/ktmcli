@@ -296,3 +296,6 @@ Assets/Scripts/FSPlay/GameFramework/Logic/Classes.cs	820ab9dfae149c78c292f3f434a
 Assets/Scripts/FSPlay/KiemVu/UI/SelectServer/UISelectServer.cs	1baf044533df6bd888cf955432c36068e0b3a4d0	PARTIAL	client/infra/network/driver/directory.gd	56	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/SelectServer/UISelectServer_ToggleGroupServer.cs	a59714bc128d526d1a7a534b09fef3686cba2654	PARTIAL	client/infra/network/driver/directory.gd	56	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/LoadingMap/UILoadingMap.cs	71bcd007f10c72ba77bb4d093aa628fa09fdcab3	PARTIAL	client/ui/loading.gd	57	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/UI/LoadingResources/UILoadingResources.cs	1ccad9668010bf798434ca0ff73409d4a02cd512	PARTIAL	client/ui/startup.gd	58	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/LoadingGame/UILoadingGame.cs	181357c98e753fafbe760028cf83ec08c9325362	PARTIAL	client/ui/startup.gd	58	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/FirstScreen/UIFirstScreen.cs	28e69898d9d1932115efda0998eece722ba34ea3	PARTIAL	client/ui/startup.gd	58	client/check.gd
