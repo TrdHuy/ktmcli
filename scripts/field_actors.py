@@ -1,4 +1,4 @@
-"""Optional idle clips for server NPCs, monsters and the teleport sprite."""
+"""Optional directional clips for server NPCs, monsters and the teleport sprite."""
 
 import hashlib
 import json
@@ -92,7 +92,10 @@ def action_name(folder, action, available):
     return action
 
 
-def sources():
+ACTIONS = ("normalrun", "fightstand", "attack1", "attack2", "wound", "die")
+
+
+def sources(motion="normalstand1"):
     definitions = ET.fromstring(read("Client", "Assets/config/monsteractionset.xml"))
     resources = {}
     for xml, tag in [("monster", "Monster"), ("npc", "NPCs/NPC")]:
@@ -111,17 +114,17 @@ def sources():
         paths = []
         for i in range(8 if row.get("Use8Dir", "false").lower() == "true" else 1):
             suffix = f"_{i}" if row.get("Use8Dir", "false").lower() == "true" else ""
-            action = action_name(folder, "normalstand1" + suffix, available)
+            action = action_name(folder, motion + suffix, available)
             paths.append(available.get(f"{folder}/{action}.unity3d"))
         groups[key] = paths
     resources["portal"] = "passerby164"
     return resources, groups
 
 
-def build():
+def build(motion="normalstand1"):
     CACHE.mkdir(exist_ok=True, parents=True)
     DEST.mkdir(exist_ok=True, parents=True)
-    resources, groups = sources()
+    resources, groups = sources(motion)
     ids = sorted({oid for paths in groups.values() for oid in paths if oid})
     with Pool(processes=4, maxtasksperchild=64) as pool:
         entries = {}
@@ -133,22 +136,31 @@ def build():
     published = {
         name: [entries.get(oid) for oid in group] for name, group in groups.items()
     }
-    assert published[resources["portal"]][0]
-    tmp = DEST / "units.tmp"
+    if motion=="normalstand1":
+        assert published[resources["portal"]][0]
+    prefix = "units" if motion=="normalstand1" else "units-"+motion
+    tmp = DEST / (prefix+".tmp")
     tmp.write_text(
         json.dumps({"keys": resources, "clips": published}, separators=(",", ":"))
     )
-    os.replace(tmp, DEST / "units.json")
+    os.replace(tmp, DEST / (prefix+".json"))
     print(
         "PASS",
         len(resources) - 1,
         "actor IDs",
         len(entries),
-        "idle clips",
+        motion+" clips",
         len(ids) - len(entries),
         "empty",
     )
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--actions", action="store_true", help="build all action sets and reuse cached clips")
+    moves = ["normalstand1"]
+    if parser.parse_args().actions:
+        moves.extend(ACTIONS)
+    for move in moves:
+        build(move)

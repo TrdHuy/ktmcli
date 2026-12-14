@@ -376,3 +376,7 @@ Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Ranking.cs	c17d10a551cd8
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_OtherRoles.cs	61adf486bacdfb15ddc2d3db3bcbbc59e625d773	PARTIAL	client/infra/network/driver/session.gd	78	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs	ac445aa94af637001ffc3e3ad0972056f0e6b298	PARTIAL	client/ui/agenda.gd	79	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs	f5165c7f64ba2d4706f94ee858a49c90fde516f3	PARTIAL	client/ui/agenda.gd	79	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Action.cs	5aa7b993a6c75994ea45ebbb9862791ef4928f6a	PARTIAL	client/game/actors/crowd.gd	80	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs	84379b355bd33d6e66b737d9ee416a94d532c0d9	PARTIAL	client/game/actors/crowd.gd	80	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager.cs	c03fb599c48440ec7e7bbecb37985227faad27d3	PARTIAL	client/game/actors/crowd.gd	80	scripts/android_region.py
+Assets/Tests/PlayMode/QuestAutoFightTargetTests.cs	310a464c6979329fb2056c6eed1e5f812d2e89a7	PORTED	client/game/casting.gd	80	client/check.gd

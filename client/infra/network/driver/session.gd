@@ -262,6 +262,15 @@ func revived(payload:PackedByteArray):
 	if row==null:
 		return
 	var id:int = row[1]
+	if population.monsters.has(id):
+		var creature:Dictionary = population.monsters[id]
+		creature[6] = row[2]
+		creature[7] = row[3]
+		creature[8] = row[4]
+		creature[9] = row[6]
+		population.changed = true
+		steering.append({"monster":id,"spawn":Vector2(row[2],row[3]),"direction":row[4]})
+		return
 	var unit:Dictionary = character if id==role_id else peers.get(id,{})
 	if unit.is_empty():
 		return
@@ -407,6 +416,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				notices.append(message)
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
+				if hp!=null and population.monsters.has(hp[1]):
+					population.monsters[hp[1]][9] = hp[2]
+					population.monsters[hp[1]][10] = hp[5]
+					population.changed = true
 				if hp!=null and hp[1]==role_id and hp[2]>0:
 					revival = {"close":true}
 				if hp!=null and peers.has(hp[1]):
@@ -734,6 +747,19 @@ func receive_motion(command:int,payload:PackedByteArray):
 	if message==null or character.is_empty():
 		return
 	var id:int = message[1]
+	if population.monsters.has(id):
+		var creature:Dictionary = population.monsters[id]
+		if command==413 or command==45019:
+			creature[13] = message[5] if command==413 else message[2]
+		if command==413:
+			creature[6] = message[2]
+			creature[7] = message[3]
+			creature[8] = message[6]
+			steering.append({"monster":id,"stop":Vector2(message[2],message[3]),"direction":message[6]})
+		elif command==107 and creature[9]>0:
+			steering.append({"monster":id,"from":Vector2(message[2],message[3]),"to":Vector2(message[4],message[5]),
+				"nodes":message[6] if message[6] is String else "","walk":message[7]==2})
+		return
 	var unit:Dictionary = character if id==role_id else peers.get(id,{})
 	if unit.is_empty():
 		return

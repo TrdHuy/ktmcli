@@ -30,7 +30,7 @@ func resolve(code:int) -> String:
 	return MESSAGES.get(code,"")
 
 static func eligible(row:Dictionary,camp:int) -> bool:
-	return not row.is_empty() and row[9]>0 and row[12]!=-1 and row[12]!=camp and row[16]!=10
+	return not row.is_empty() and row[9]>0 and row[12]!=-1 and row[12]!=camp and row[17]!=10
 
 func closest(monsters:Dictionary,camp:int,pos:Vector2) -> int:
 	if eligible(monsters.get(selected,{}),camp):

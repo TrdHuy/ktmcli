@@ -109,8 +109,8 @@ func take_region() -> Dictionary:
 	pending = {}
 	return data
 
-func actor_clip(resource:String,direction:int) -> Dictionary:
-	return await content.unit_clip(resource,direction)
+func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
+	return await content.unit_clip(resource,direction,motion)
 
 func audio(state:Dictionary,muted:bool):
 	if muted:

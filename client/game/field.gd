@@ -117,6 +117,7 @@ func session(data:Dictionary):
 	gates = Gates.new()
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
+	creatures.clear()
 	sprites.crowd.reset(data.phase=="playing",markers)
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if frozen:
@@ -362,6 +363,7 @@ func change_region(data:Dictionary):
 
 func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.replace(population)
+	sprites.crowd.moving = creatures
 	return sprites.plan_units(state.area,state.origin)
 
 func actor_ready(request:Dictionary,clip:Dictionary):
@@ -380,8 +382,58 @@ func portal(dt:float,level:int) -> Dictionary:
 		striking = false
 	return gate
 
+var creatures := {}
+
+func creature_step(session_data:Dictionary,dt:float):
+	var units:Dictionary = session_data.monsters
+	for id in creatures.keys():
+		if not units.has(id) or units[id][9]<=0:
+			creatures.erase(id)
+	for id in units:
+		var row:Dictionary = units[id]
+		if row[9]<=0:
+			continue
+		if not creatures.has(id):
+			var walk = Motion.new()
+			walk.facing = row[8]
+			creatures[id] = {"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0}
+	for event in session_data.steering:
+		if not event.has("monster") or not creatures.has(event.monster):
+			continue
+		var unit:Dictionary = creatures[event.monster]
+		if event.has("spawn"):
+			unit.motion.cancel()
+			unit.point = event.spawn
+			unit.motion.facing = event.direction
+		else:
+			unit.point = unit.motion.redirect(terrain,unit.point,event)
+	# The targeting code must see the position displayed this frame.
+	var current := units
+	for id in creatures:
+		var unit:Dictionary = creatures[id]
+		var was_running:bool = unit.running
+		unit.running = false
+		if unit.motion.path:
+			var old:Vector2 = unit.point
+			unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,units[id][13],0,dt)
+			unit.running = unit.point!=old
+		if was_running!=unit.running:
+			unit.phase = 0.0
+		var period:float = Motion.cycle_ms(units[id][13])*0.001 if unit.running else 1.0
+		unit.phase = fposmod(unit.phase+dt/period,1.0)
+		if int(unit.point.x)==units[id][6] and int(unit.point.y)==units[id][7]:
+			continue
+		if is_same(current,units):
+			current = units.duplicate()
+		current[id] = units[id].duplicate()
+		current[id][6] = int(unit.point.x)
+		current[id][7] = int(unit.point.y)
+	session_data.monsters = current
+
 func apply_motion(events:Array):
 	for event in events:
+		if event.has("monster"):
+			continue
 		if event.has("peer"):
 			update_player(event)
 		else:

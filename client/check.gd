@@ -637,6 +637,8 @@ func compare_updates(path:String):
 	check_team()
 	check_people()
 	check_agenda()
+	check_creatures()
+	check_quest_target_wire()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1529,8 +1531,8 @@ func compare_quick(path:String):
 
 func check_casting():
 	var hunt = preload("res://game/hunt.gd").new()
-	var world := {"monsters":{10:{6:50,7:0,9:50,11:23,12:1,16:0},
-		11:{6:60,7:0,9:50,11:42,12:1,16:0},12:{6:40,7:0,9:0,11:42,12:1,16:0}},"camp":0}
+	var world := {"monsters":{10:{6:50,7:0,9:50,11:23,12:1,17:0},
+		11:{6:60,7:0,9:50,11:42,12:1,17:0},12:{6:40,7:0,9:0,11:42,12:1,17:0}},"camp":0}
 	var objective := {"type":"monster","id":42}
 	assert(hunt.tick(0,false,objective,world,Vector2.ZERO,false).attack==11)
 	assert(hunt.tick(199,false,objective,world,Vector2.ZERO,false).is_empty())
@@ -1541,9 +1543,9 @@ func check_casting():
 	assert(hunt.tick(1250,true,objective,world,Vector2.ZERO,false).report)
 	var cast = preload("res://game/casting.gd").new()
 	var monsters := {
-		1:{6:10,7:0,9:0,12:1,16:0},2:{6:20,7:0,9:1,12:0,16:0},
-		3:{6:30,7:0,9:1,12:1,16:10},4:{6:40,7:0,9:1,12:-1,16:0},
-		5:{6:801,7:0,9:1,12:1,16:0},6:{6:800,7:0,9:1,12:1,16:0}}
+		1:{6:10,7:0,9:0,12:1,17:0},2:{6:20,7:0,9:1,12:0,17:0},
+		3:{6:30,7:0,9:1,12:1,17:10},4:{6:40,7:0,9:1,12:-1,17:0},
+		5:{6:801,7:0,9:1,12:1,17:0},6:{6:800,7:0,9:1,12:1,17:0}}
 	assert(cast.closest(monsters,0,Vector2.ZERO)==6)
 	monsters.erase(6)
 	assert(cast.closest(monsters,0,Vector2.ZERO)==-1)
@@ -2521,3 +2523,59 @@ func check_agenda():
 	ui.free()
 	field.free()
 	print("PASS activities, week boundary, level, notice and NPC destination")
+
+func check_creatures():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var codec = preload("res://infra/network/driver/proto.gd")
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	driver.character = {1:9}
+	driver.population.receive(122,codec.encode("monster_data",{1:490,2:"Target",6:210,7:100,8:0,9:100,10:100,11:9,13:10}),55)
+	var data := {"monsters":driver.population.monsters,"steering":[]}
+	game.creature_step(data,0)
+	var crowd = game.sprites.crowd
+	crowd.reset(true,{})
+	crowd.moving = game.creatures
+	crowd.replace({"units":[[490,9,"Target",210,100,0,true]]})
+	var area := Rect2(0,0,500,500)
+	var origin := Vector2(0,300)
+	var items:Array = crowd.visible(area,origin)
+	var first:Dictionary = crowd.next(items)
+	crowd.complete(first,{"image":1,"frames":[[0]]})
+	crowd.next(items)
+	driver.receive_motion(107,codec.encode("sprite_notify_other_move_data",{1:490,2:210,3:100,4:330,5:100,6:"210_100|330_100",7:3}))
+	data.steering = driver.take_motion()
+	game.creature_step(data,0.2)
+	assert(data.monsters[490][6]==240 and driver.population.monsters[490][6]==210)
+	items = crowd.visible(area,origin)
+	var east:Dictionary = crowd.next(items)
+	assert(is_equal_approx(items[0].phase,200.0/game.creatures[490].motion.cycle_ms(10)))
+	assert(east.direction==6 and east.motion=="normalrun" and items[0].pos==Vector2(240,200))
+	assert(crowd.frame(items[0],0).image==1)
+	crowd.complete(east,{})
+	assert(crowd.next(crowd.visible(area,origin)).motion=="normalstand1")
+	driver.receive_motion(413,codec.encode("sprite_stop_move",{1:490,2:250,3:100,5:15,6:4}))
+	data = {"monsters":driver.population.monsters,"steering":driver.take_motion()}
+	game.creature_step(data,0.2)
+	assert(game.creatures[490].point==Vector2(250,100) and game.creatures[490].motion.facing==4)
+	data.monsters[490][9] = 0
+	game.creature_step(data,0)
+	assert(game.creatures.is_empty())
+	game.free()
+	driver.free()
+
+func check_quest_target_wire():
+	var proto = preload("res://infra/network/driver/proto.gd")
+	var picker = preload("res://game/casting.gd").new()
+	var hunt = preload("res://game/hunt.gd").new()
+	var units := {}
+	for entry in [[1001,456,40,0],[1002,454,90,0],[1003,454,10,10]]:
+		var frame:PackedByteArray = proto.encode("monster_data",{1:entry[0],6:entry[2],9:100,11:entry[1],12:2,17:entry[3]})
+		units[entry[0]] = proto.decode("monster_data",frame,[1])
+	assert(picker.closest(units,1,Vector2.ZERO)==1001)
+	assert(hunt.target(units,454,1,Vector2.ZERO)==1002)
+	units.erase(1002)
+	assert(hunt.target(units,454,1,Vector2.ZERO)==-1)
+	hunt.clear()
+	assert(picker.closest(units,1,Vector2.ZERO)==1001)
+	print("PASS dynamic NPC excluded and quest monster required")
