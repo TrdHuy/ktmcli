@@ -5,6 +5,9 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--stick":
+		call_deferred("compare_stick",args[1])
+		return
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
@@ -442,4 +445,29 @@ func compare_catalogs(path:String,kind:String):
 			quit(1)
 			return
 	print("PASS ",kind," ",records.size())
+	quit()
+
+func compare_stick(path:String):
+	var pad = preload("res://game/input/pad.gd").new()
+	var small_pad = preload("res://game/input/pad.gd").new()
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		for factor in [1.0,0.5]:
+			var current = pad if factor==1.0 else small_pad
+			var p := Vector2(row.x,1080-row.y)*float(factor)
+			var event:InputEvent
+			if row.phase=="drag":
+				event = Touch.drag(0,p)
+			else:
+				event = Touch.contact(0,p,row.phase=="down")
+			var view := Vector2(2230,1080)*float(factor)
+			current.accept(event,view)
+			assert(current.intent.distance_to(Vector2(row.dx,-row.dy))<0.00001)
+			var visual:Dictionary = current.presentation(view)
+			assert(visual.center.distance_to(Vector2(row.cx,1080-row.cy)*float(factor))<0.001)
+			assert(visual.offset.distance_to(Vector2(row.kx,-row.ky)*float(factor))<0.001)
+		count += 1
+	print("PASS floating stick ",count)
 	quit()

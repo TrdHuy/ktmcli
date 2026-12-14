@@ -48,9 +48,9 @@ func _draw():
 	draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
 	label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)
 	label("%d  ·  %d"%[int(hero.x/20),int(hero.y/20)],middle+Vector2(0,71),17)
-	var base := Vector2(164+pad_margin,view.y-147)
-	sprite("Joytick",base,230)
-	sprite("Joytick_Click",base+state.intent*82,95)
+	var stick:Dictionary = state.stick
+	sprite("Joytick",stick.center,stick.diameter)
+	sprite("Joytick_Click",stick.center+stick.offset,stick.handle)
 	var gear := Vector2(view.x-118-pad_margin,75)
 	disc(gear,48)
 	sprite("Bottom_Icon_NhanVat",gear,76)

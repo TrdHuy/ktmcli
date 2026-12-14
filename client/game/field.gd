@@ -100,7 +100,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var area := Rect2(Vector2.ZERO,view).grow(120)
 	state = {"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"title":title,"town":"Quảng trường","armed":armed,"striking":striking,"trial":trial,
-		"age":age,"elapsed":elapsed,"action":action,"intent":pad.intent,"facing":pad.octant,
+		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/(clips[action].count*clips[action].period)}
 	return terrain.plan(origin,area)
 
