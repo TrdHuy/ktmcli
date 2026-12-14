@@ -1050,7 +1050,14 @@ func check_conversation():
 	fields[6] = true
 	driver.dialog_frame(50005,Codec.encode("g2_c_lua_npcdialog",fields))
 	assert(driver.reply_bytes(click).is_empty())
-	view.display(driver.take_dialog())
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.items = {"31":{"Name":"Item","IconBundleDir":"D","Icon":"N"}}
+	view.display(game.describe_dialog(driver.take_dialog()))
+	assert(view.current.items[0].name=="Item" and view.current.items[0].icon.is_empty())
+	var mixed:Dictionary = game.describe_dialog({"items":[{"id":999},{"id":31,"quantity":1,"bound":0}]})
+	assert(mixed.items.size()==1 and mixed.items[0].index==1)
+	game.free()
 	assert(view.current.choices.is_empty() and view.accept.visible and view.accept.disabled)
 	view.pick(0)
 	view.confirm()

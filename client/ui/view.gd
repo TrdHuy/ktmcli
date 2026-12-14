@@ -70,6 +70,7 @@ func outfit_status(text:String,loading:bool):
 	hint.text = text
 
 func open(textures:Dictionary):
+	dialogue.textures = textures
 	hud.textures = textures
 	hud.show()
 
