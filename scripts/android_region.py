@@ -103,8 +103,8 @@ class Game(StreamRequestHandler):
         }
         returning = self.server.disconnect.is_set()
         if returning:
-            manual = record({1:record({1:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
-            replies[104] = record({52:base64.b64encode(manual).decode(),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
+            replies[104] = record({52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
         visits = 0
         attacks = 0
         while header := self.rfile.read(4):
@@ -112,6 +112,13 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd==160:
+                used=decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert used=={1:9,2:37},used
+                self.server.consumed.set()
+                buff=record({1:9,2:100020,4:1000000,5:500000,6:1,7:1})
+                self.wfile.write(struct.pack("<IH",len(buff)+2,45015)+buff)
+                continue
             if cmd==50015:
                 payload=bytes(v ^ 0x8C for v in packet[7:])
                 assert base64.b64decode(payload,validate=True)
@@ -522,6 +529,7 @@ def run():
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
                 server.saved = threading.Event()
+                server.consumed = threading.Event()
                 server.probes = 0
                 server.locations = set()
                 server.strike = strike = [threading.Event(),threading.Event()]
@@ -946,7 +954,7 @@ def run():
         return_unit.set()
         time.sleep(0.8)
         capture("returned")
-        assert game.saved.is_set()
+        assert game.saved.is_set() and game.consumed.is_set()
         assert game.probes>=2 and {1,55}.issubset(game.locations)
         print("PASS heartbeat intervals and positions on two maps")
         print("PASS monster death clip, removal interval and return sequence")
