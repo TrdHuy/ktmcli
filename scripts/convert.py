@@ -10,6 +10,8 @@ from PIL import Image
 
 def convert(root, out):
     from travel import travel_data
+    from catalogs import catalogs
+    (out / "tables.json").write_text(json.dumps(catalogs(), ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
     units = prepare(root)
     rules = ET.fromstring(read("Client", SORT)).find("Male")

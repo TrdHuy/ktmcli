@@ -48,6 +48,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	var data := animations(actors,true)
 	if data.is_empty() or terrain.open(world)!=OK:
 		return {}
+	data.tables = tables(terrain.read_file("tables.json"))
+	if data.tables.is_empty():
+		return {}
 	data.travel = JSON.parse_string(terrain.read_file("travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
 		return {}
@@ -105,3 +108,17 @@ func valid_graph(data) -> bool:
 			if link[6] not in [1.0,10.0,100.0]:
 				return false
 	return true
+
+static func tables(bytes:PackedByteArray) -> Dictionary:
+	var records = JSON.parse_string(bytes.get_string_from_utf8())
+	if not records is Dictionary:
+		return {}
+	for name in ["maps","atlas","colonies","cross","titles","ranks","trades","settings"]:
+		if not records.get(name) is Dictionary:
+			return {}
+	for name in ["offices","mantles"]:
+		if not records.get(name) is Array:
+			return {}
+	if not records.maps.has("6") or not records.trades.get("TotalRecipe") is Array:
+		return {}
+	return records

@@ -23,7 +23,7 @@ def archive(files):
 
 def fingerprint():
     digest = hashlib.sha256()
-    for file in ["inputs.py", "convert.py", "travel.py", "fixture.py", "requirements.txt"]:
+    for file in ["inputs.py", "convert.py", "travel.py", "catalogs.py", "fixture.py", "requirements.txt"]:
         digest.update(Path(__file__).with_name(file).read_bytes())
     for package in ["UnityPy", "Pillow"]:
         digest.update(version(package).encode())

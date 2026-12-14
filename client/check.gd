@@ -11,6 +11,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--activities":
 		call_deferred("compare_activities",args[1])
 		return
+	if args.size()==2 and args[0]=="--catalogs":
+		call_deferred("compare_catalogs",args[1])
+		return
 	if args.size()==2 and args[0]=="--graph":
 		call_deferred("compare_graph",args[1])
 		return
@@ -417,4 +420,20 @@ func compare_graph(path:String):
 				quit(1)
 				return
 	print("PASS graph ",cases)
+	quit()
+
+func compare_catalogs(path:String):
+	const Loader = preload("res://infra/content/asset_loader.gd")
+	const Checks = preload("res://tests/contracts.gd")
+	var bytes := FileAccess.get_file_as_bytes(path.get_base_dir()+"/tables.json")
+	var tables := Loader.tables(bytes)
+	assert(Loader.tables("{}".to_utf8_buffer()).is_empty())
+	var samples := FileAccess.open(path,FileAccess.READ)
+	for key in ["maps","atlas","colonies","cross","titles","offices","mantles","ranks","trades","settings"]:
+		var expected = JSON.parse_string(samples.get_line())
+		if not tables.has(key) or not Checks.equal(tables[key],expected):
+			print("FAIL catalog ",key)
+			quit(1)
+			return
+	print("PASS catalogs ",tables.size())
 	quit()

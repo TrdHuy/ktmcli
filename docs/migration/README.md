@@ -103,3 +103,9 @@ XML của các sự kiện, giao diện nhận thưởng, xử lý giao dịch v
 Dùng mapconfig.xml và autopath.xml của **client** tại bản ghim. Các bản XML trong Extension khác cả số lượng lẫn thứ tự bản đồ. Bộ chuyển đổi trong scripts/travel.py ghi nhóm bản đồ, NPC, cổng và quy tắc dịch chuyển của vật phẩm vào travel.json trong world.zip. Mỗi nhóm dùng chung dữ liệu cho nhiều mã vật phẩm. Runtime chỉ giữ đồ thị đang dùng và thay khi chọn loại vật phẩm khác.
 
 Bộ graph chạy trực tiếp Loader_AutoPath, AutoPathXML, AutoPathManager, Dijkstra và BinaryTree của C# với 216 truy vấn bản đồ, 80 đồ thị nhỏ và 64 ca hàng đợi ưu tiên. Chỉ gọi phần tính lộ trình. Chưa chạy coroutine tự di chuyển hoặc chuyển cảnh qua cổng. Gói cũ thiếu travel.json cần dựng lại.
+
+## M5 và M6 · Cấu hình bản đồ và nhân vật
+
+Bộ chuyển đổi đọc XML của Unity tại bản ghim, cùng MapSetting.xml của bản đồ mẫu từ Extension. Tệp tables.json đi cùng gói world. Khi mở map, Field nhận bảng từ bộ tải sau khi kiểm tra cấu trúc. Các khóa của bảng tra theo ID dùng chuỗi theo định dạng JSON.
+
+Kiểm tra `catalogs` gọi trực tiếp bốn loader và chín kiểu cấu hình C# trong thư mục tạm. Đối chiếu sau khi giải nén và đọc bằng Godot, gồm cả danh sách lồng nhau, thứ tự, kiểu giá trị, thuộc tính tùy chọn và chuỗi Unicode. Kiểm tra trên bộ dữ liệu đã ghim. Chưa bao gồm việc hiển thị giao diện hoặc áp dụng toàn bộ quy tắc bản đồ trong game.
