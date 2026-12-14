@@ -8,6 +8,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--points":
 		call_deferred("compare_points",args[1])
 		return
+	if args.size()==2 and args[0]=="--accounts":
+		call_deferred("compare_accounts",args[1])
+		return
 	call_deferred("exercise")
 
 func exercise():
@@ -123,3 +126,35 @@ func compare_points(path:String):
 	else:
 		print("PASS coordinates ",cases)
 		quit()
+
+func compare_accounts(path:String):
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Account = preload("res://infra/network/driver/account.gd")
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var cases := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var expected:Array = row.fields
+		var matches := false
+		if row.kind=="request":
+			var request := Proto.verify(expected[0],int(expected[1]),expected[2])
+			matches = request.hex_encode()==row.hex
+		else:
+			var fields := Proto.new().fields(row.hex.hex_decode())
+			var decoded := Account.decode(row.kind,fields)
+			for index in expected.size():
+				if expected[index] is float:
+					expected[index] = int(expected[index])
+			if row.kind=="reply":
+				expected[2] = int(expected[2])
+			matches = decoded.values()==expected
+		cases += 1
+		if not matches:
+			print("FAIL account contract ",row.kind," sample ",cases)
+			quit(1)
+			return
+	assert(Account.decode("reply",{}).mode=="1")
+	assert(Account.decode("login",{1:PackedByteArray()}).is_empty())
+	assert(Proto.new().fields("08ffffffffffffffffff02".hex_decode()).is_empty())
+	print("PASS account contracts ",cases)
+	quit()

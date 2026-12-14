@@ -3,6 +3,13 @@ extends RefCounted
 # Minimal protobuf support for SDK verification and the RoleSnapshot subset.
 static func varint(n: int) -> PackedByteArray:
 	var result := PackedByteArray()
+	# Negative protobuf int64 values use ten bytes, without zigzag.
+	if n < 0:
+		for i in 9:
+			result.append((n & 127) | 128)
+			n >>= 7
+		result.append(1)
+		return result
 	while n >= 128:
 		result.append((n & 127) | 128)
 		n >>= 7
@@ -14,7 +21,10 @@ static func text(number: int, value: String) -> PackedByteArray:
 	return varint((number << 3) | 2) + varint(bytes.size()) + bytes
 
 static func verify(sid: String, timestamp: int, digest: String) -> PackedByteArray:
-	return text(1, sid) + varint(16) + varint(timestamp) + text(3, digest)
+	var request := text(1, sid)
+	if timestamp != 0:
+		request.append_array(varint(16) + varint(timestamp))
+	return request + text(3, digest)
 
 var cursor := 0
 var invalid := false
@@ -26,6 +36,8 @@ func read_number(data: PackedByteArray) -> int:
 			break
 		var b := data[cursor]
 		cursor += 1
+		if shift == 63 and b > 1:
+			break
 		value |= (b & 127) << shift
 		if b < 128:
 			return value
@@ -33,6 +45,8 @@ func read_number(data: PackedByteArray) -> int:
 	return 0
 
 func fields(data: PackedByteArray) -> Dictionary:
+	if data.size()>2 and data[0]==0x78 and (data[0]*256+data[1])%31==0:
+		data = data.decompress_dynamic(4194304,FileAccess.COMPRESSION_DEFLATE)
 	var values := {}
 	cursor = 0
 	invalid = false
