@@ -176,6 +176,13 @@ class Game(StreamRequestHandler):
                 task=record({1:40,2:100})
                 self.wfile.write(struct.pack("<IH",len(task)+2,156)+task)
                 self.server.cancelled.set()
+                assert self.server.invite_duel.wait(15)
+                self.wfile.write(struct.pack("<IH",11,50034)+b"75:Leader")
+                continue
+            if cmd==50035:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"75:1"
+                self.server.duel_accepted.set()
+                self.wfile.write(struct.pack("<IH",11,50036)+b"75:Leader")
                 continue
             if cmd==50046:
                 assert returning and size==7
@@ -598,6 +605,8 @@ def run():
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
                 server.cancelled = threading.Event()
+                server.invite_duel = threading.Event()
+                server.duel_accepted = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
@@ -1157,6 +1166,14 @@ def run():
         assert game.cancelled.wait(5)
         capture("cancelled")
         friends_tap(1580,157,None)
+        capture("before-duel")
+        game.invite_duel.set()
+        wait_change("before-duel",(555,280,1365,795))
+        capture("duel")
+        friends_tap(790,724,None)
+        assert game.duel_accepted.wait(5)
+        capture("accepted-duel")
+        print("PASS duel invitation and 50035 response")
         print("PASS quest details and 156 cancellation")
         print("PASS list, accept, reject and remove friend")
         print("PASS ride state 50046 and horse resource")
