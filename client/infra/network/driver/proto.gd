@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Minimal protobuf support for SDK verification and the RoleSnapshot subset.
+const Layouts = preload("res://infra/network/driver/layouts.gd")
 static func varint(n: int) -> PackedByteArray:
 	var result := PackedByteArray()
 	# Negative protobuf int64 values use ten bytes, without zigzag.
@@ -16,15 +16,8 @@ static func varint(n: int) -> PackedByteArray:
 	result.append(n)
 	return result
 
-static func text(number: int, value: String) -> PackedByteArray:
-	var bytes := value.to_utf8_buffer()
-	return varint((number << 3) | 2) + varint(bytes.size()) + bytes
-
 static func verify(sid: String, timestamp: int, digest: String) -> PackedByteArray:
-	var request := text(1, sid)
-	if timestamp != 0:
-		request.append_array(varint(16) + varint(timestamp))
-	return request + text(3, digest)
+	return encode("client_verify_siddata",{1:sid,2:timestamp,3:digest})
 
 var cursor := 0
 var invalid := false
@@ -44,28 +37,164 @@ func read_number(data: PackedByteArray) -> int:
 	invalid = true
 	return 0
 
-func fields(data: PackedByteArray) -> Dictionary:
+# Compression is an envelope, never a property of embedded messages.
+static func unwrap(data:PackedByteArray) -> PackedByteArray:
 	if data.size()>2 and data[0]==0x78 and (data[0]*256+data[1])%31==0:
-		data = data.decompress_dynamic(4194304,FileAccess.COMPRESSION_DEFLATE)
+		return data.decompress_dynamic(4194304,FileAccess.COMPRESSION_DEFLATE)
+	return data
+
+func read_value(data:PackedByteArray,wire:int):
+	match wire:
+		0: return read_number(data)
+		1,5:
+			var width := 8 if wire==1 else 4
+			if width<=data.size()-cursor:
+				cursor += width
+				return data.slice(cursor-width,cursor)
+		2:
+			var length := read_number(data)
+			if length>=0 and length<=data.size()-cursor and not invalid:
+				cursor += length
+				return data.slice(cursor-length,cursor)
+	invalid = true
+	return null
+
+# Untyped view for the partial role snapshot and the SDK checks.
+func fields(payload:PackedByteArray) -> Dictionary:
+	var data := unwrap(payload)
 	var values := {}
 	cursor = 0
 	invalid = false
 	while cursor < data.size():
 		var tag := read_number(data)
-		var number := tag >> 3
-		if number <= 0 or invalid:
+		if invalid or tag<8 or tag>0xffffffff:
 			return {}
-		match tag & 7:
-			0: values[number] = read_number(data)
-			1: cursor += 8
-			2:
-				var length := read_number(data)
-				if length < 0 or length > data.size()-cursor:
-					return {}
-				values[number] = data.slice(cursor,cursor+length)
-				cursor += length
-			5: cursor += 4
-			_: return {}
-		if invalid or cursor > data.size():
+		var value = read_value(data,tag&7)
+		if invalid:
 			return {}
+		if (tag&7) in [0,2]:
+			values[tag>>3] = value
 	return values
+
+static func initial(name:String) -> Dictionary:
+	var result:Dictionary = Layouts.INITIAL.get(name,{}).duplicate(true)
+	var index := 0
+	for kind in Layouts.TYPES[name].split(" "):
+		index += 1
+		if result.has(index):
+			if Layouts.TYPES.has(kind):
+				result[index] = initial(kind)
+			continue
+		match kind:
+			"-": continue
+			"int","short","long": result[index] = 0
+			"bool": result[index] = false
+			"float","double": result[index] = 0.0
+			_: result[index] = null
+	return result
+
+static func wire_type(kind:String) -> int:
+	match kind:
+		"int","short","long","bool": return 0
+		"float": return 5
+		"double": return 1
+	return 2
+
+static func scalar_value(kind:String,wire:int,value):
+	if wire_type(kind)!=wire:
+		return null
+	match kind:
+		"int": return (value<<32)>>32
+		"short": return (value<<48)>>48
+		"long","bytes": return value
+		"bool": return value!=0
+		"float": return value.decode_float(0)
+		"double": return value.decode_double(0)
+		"text": return value.get_string_from_utf8()
+	return decode(kind,value)
+
+static func decode(name:String,data:PackedByteArray):
+	if not Layouts.TYPES.has(name):
+		return null
+	return parse(Layouts.TYPES[name].split(" "),initial(name),data)
+
+static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray):
+	var reader := new()
+	while reader.cursor<data.size():
+		var tag := reader.read_number(data)
+		var index := tag>>3
+		if reader.invalid or index<=0 or tag>0xffffffff:
+			return null
+		var wire := tag&7
+		var raw = reader.read_value(data,wire)
+		if reader.invalid:
+			return null
+		if index>types.size() or types[index-1]=="-":
+			continue
+		var kind := types[index-1]
+		if kind.begins_with("%"):
+			if wire!=2:
+				return null
+			var entry = parse(PackedStringArray(["int",kind.substr(1)]),{1:0,2:null},raw)
+			if entry==null or entry[2]==null:
+				return null
+			if result[index]==null:
+				result[index] = {}
+			result[index][entry[1]] = entry[2]
+			continue
+		var repeated := kind.begins_with("*")
+		var value = scalar_value(kind.trim_prefix("*"),wire,raw)
+		if value==null:
+			return null
+		if repeated:
+			if result[index]==null:
+				result[index] = []
+			result[index].append(value)
+		else:
+			result[index] = value
+	return result
+
+static func append_value(data:PackedByteArray,index:int,kind:String,value,required:bool=false):
+	var wire := wire_type(kind)
+	if value==null or (not required and wire!=2 and not value):
+		return
+	data.append_array(varint((index<<3)|wire))
+	if wire==0:
+		data.append_array(varint(int(value)))
+	elif wire==2:
+		var bytes:PackedByteArray
+		match kind:
+			"text": bytes = value.to_utf8_buffer()
+			"bytes": bytes = value
+			_: bytes = encode(kind,value)
+		data.append_array(varint(bytes.size()))
+		data.append_array(bytes)
+	else:
+		var start := data.size()
+		if wire==5:
+			data.resize(start+4)
+			data.encode_float(start,value)
+		else:
+			data.resize(start+8)
+			data.encode_double(start,value)
+
+static func encode(name:String,values:Dictionary) -> PackedByteArray:
+	var data := PackedByteArray()
+	var index := 0
+	for kind in Layouts.TYPES[name].split(" "):
+		index += 1
+		var value = values.get(index)
+		if value==null or kind=="-":
+			continue
+		if kind.begins_with("*"):
+			for item in value:
+				append_value(data,index,kind.substr(1),item,true)
+		elif kind.begins_with("%"):
+			for key in value:
+				var pair := PackedByteArray()
+				append_value(pair,1,"int",key,true)
+				append_value(pair,2,kind.substr(1),value[key],true)
+				append_value(data,index,"bytes",pair)
+		else:
+			append_value(data,index,kind,value)
+	return data

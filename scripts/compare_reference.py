@@ -1,5 +1,6 @@
 """Compile unmodified upstream models outside the repository and compare results."""
 
+import csv
 import os
 import shutil
 import subprocess
@@ -78,3 +79,13 @@ if __name__ == "__main__":
          sdk + "RegisterRep.cs", sdk + "ChangePasswordModel.cs"],
         ["ClientTools", "zlib.net"],
     )
+
+    # Compare the reviewed wire models, including the four earlier SDK types.
+    with Path("docs/migration/coverage.tsv").open() as ledger:
+        models = [
+            row["source"].removeprefix("Assets/Scripts/")
+            for row in csv.DictReader(ledger, delimiter="\t")
+            if row["evidence"] == "scripts/reference/Contracts.cs"
+            or row["pr"] == "6"
+        ]
+    compare("contracts", "contracts", 496, models, ["ClientTools", "zlib.net"])
