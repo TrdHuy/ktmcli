@@ -182,6 +182,33 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var people := []
+
+func people_reply(code:int,body:PackedByteArray):
+	var data := Proto.unwrap(body)
+	var row
+	if code==50065:
+		row = Proto.parse(PackedStringArray(["*role_data_mini"]),{1:[]},data)
+	else:
+		var form:String = {50066:"role_data_mini",50099:"role_data_mini",50076:"ranking",111:"role_data"}[code]
+		row = Proto.decode(form,data)
+	if row!=null:
+		people.append([code,row])
+
+func people_request(intent:Dictionary) -> bool:
+	match intent.action:
+		"rank":
+			return send_text(50076,"%d:%d:%d"%[role_id,intent.type,intent.page])
+		"find":
+			var text := ""
+			for ch in intent.name:
+				text += ch if ch.unicode_at(0)<128 else "?"
+			return send_text(50065,text)
+		"location": return send_text(50066,str(intent.role))
+		"info": return send_text(50099,str(intent.role))
+		"equipment": return send_text(111,str(intent.role))
+	return true
+
 var team = preload("res://infra/network/driver/team.gd").new()
 
 func send_team(action:String,other:int) -> bool:
@@ -291,6 +318,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [50065,50066,50076,50099,111]:
+				people_reply(frame[0],frame[1])
+				continue
 			if frame[0]>=50016 and frame[0]<=50027:
 				team.ingest(frame[0],frame[1],role_id)
 				if not character.is_empty():
@@ -447,6 +477,7 @@ func resume_role() -> bool:
 
 func drop():
 	recovery_ticket = null
+	people.clear()
 	team.clear()
 	boards.clear()
 	chat.clear()

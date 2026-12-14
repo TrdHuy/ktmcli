@@ -20,7 +20,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -68,7 +68,12 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
-		"team","chat","message_reply","revive","challenge","specials","territories":
+		"whisper":
+			ui.chat.channel.select(ui.chat.channel.get_item_index(7))
+			ui.chat.select_channel(7)
+			ui.chat.target.text = intent.name
+			ui.chat.open()
+		"people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -208,9 +213,20 @@ func _process(delta):
 		elif cast_event.has("skill"):
 			infra.perform("cast",cast_event)
 	if not session.team.is_empty():
+		ui.people.team_id = session.team.id
 		ui.team.receive(session.team)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
+	for update in session.people:
+		if update[0]==111:
+			var equipment := []
+			for item in update[1][27]:
+				if item[3]>=0 and game.items.has(str(item[2])):
+					equipment.append(game.describe_item(item,item[9]))
+			ui.people.show_gear(str(update[1][2]),equipment)
+		else:
+			ui.people.names = game.atlas_data().maps
+			ui.people.receive(update[0],update[1])
 	for notice in session.boards:
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:

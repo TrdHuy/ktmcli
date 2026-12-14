@@ -635,6 +635,7 @@ func compare_updates(path:String):
 	check_chat()
 	check_board()
 	check_team()
+	check_people()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2445,3 +2446,42 @@ func check_team():
 	assert(team.id==52 and team.leader==9)
 	ui.free()
 	print("PASS team protocol, invitation, membership, role swap and leave")
+
+func check_people():
+	const Model = preload("res://infra/network/driver/proto.gd")
+	var ui = preload("res://ui/people.gd").new()
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	root.add_child(ui)
+	ui.layout(Vector2(1280,720))
+	ui.me = 9
+	ui.choose("rank",{})
+	assert(ui.events.pop_front()=={"op":"people","action":"rank","page":1,"type":0})
+	var entry := {2:74,3:"Peer",6:25,7:135,8:1}
+	driver.people_reply(50076,Model.encode("ranking",{1:[entry],2:0,3:11}))
+	ui.receive(50076,driver.people.pop_front()[1])
+	assert(ui.pages==2 and ui.page==1 and ui.results.get_child_count()==1)
+	ui.turn(1)
+	ui.turn(1)
+	assert(ui.page==2 and ui.events.size()==1)
+	ui.events.clear()
+	ui.choose("search",{})
+	ui.choose("find",{})
+	assert(not ui.footer.text.is_empty() and ui.events.is_empty())
+	var player := {2:74,3:"Peer",7:25,8:117,9:240,22:-1,24:5}
+	var raw := Model.encode("role_data_mini",player)
+	driver.people_reply(50065,PackedByteArray([10,raw.size()])+raw)
+	var row:Dictionary = driver.people.pop_front()[1]
+	row[1].append({2:9})
+	ui.receive(50065,row)
+	assert(ui.results.get_child_count()==1)
+	ui.details(row[1][0])
+	assert(ui.results.get_child(1).get_child_count()==3)
+	ui.team_id = 4
+	ui.details(row[1][0])
+	assert(ui.results.get_child(1).get_child_count()==4)
+	ui.names = {"5":{"Name":"Map"}}
+	ui.receive(50066,player)
+	assert(ui.footer.text.contains("Map (117, 240)"))
+	ui.free()
+	driver.free()
+	print("PASS player search, ranking pagination, invite availability and map position")
