@@ -110,3 +110,39 @@ func load_region(id:int,definition:Dictionary) -> Dictionary:
 				data.clear()
 	busy = false
 	return data
+
+var actor_index := {}
+
+func unit_clip(resource:String,direction:int) -> Dictionary:
+	const Region = preload("res://infra/content/region.gd")
+	if actor_index.is_empty():
+		var response := await fetch(settings.origin+"regions/units.json",1048576)
+		if response.is_empty():
+			return {}
+		var index = JSON.parse_string(response[0].get_string_from_utf8())
+		if not index is Dictionary or not index.get("keys") is Dictionary or not index.get("clips") is Dictionary:
+			return {}
+		actor_index = index
+	var name = actor_index["keys"].get(resource)
+	if not name is String:
+		return {}
+	var options = actor_index.clips.get(name)
+	if not options is Array or options.size() not in [1,8]:
+		return {}
+	var slot := 0 if options.size()==1 else direction
+	if slot<0 or slot>=options.size() or not Region.item(options[slot]):
+		return {}
+	var item:Dictionary = options[slot]
+	if not await ensure(item):
+		return {}
+	return loader.unit_clip(store.path(item))
+
+func landmarks(id:int) -> Dictionary:
+	const Region = preload("res://infra/content/region.gd")
+	var result := await fetch(settings.origin+"regions/%d.json"%id,4096)
+	if result.is_empty():
+		return {}
+	var doc = JSON.parse_string(result[0].get_string_from_utf8())
+	if not Region.valid(doc,id) or not await ensure(doc.grid):
+		return {}
+	return Region.unpack(doc,store.path(doc.grid)).get("markers",{})

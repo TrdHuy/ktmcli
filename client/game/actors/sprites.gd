@@ -3,6 +3,13 @@ var textures := {}
 var clips := {}
 var town := {}
 var state := {}
+var crowd = preload("res://game/actors/crowd.gd").new()
+var onscreen := []
+
+func plan_units(area:Rect2,origin:Vector2) -> Dictionary:
+	onscreen = crowd.visible(area,origin)
+	return crowd.next(onscreen)
+
 func render(data:Dictionary):
 	state = data
 	queue_redraw()
@@ -45,7 +52,10 @@ func _draw():
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
 			units.append([pos,i])
-	for unit in ([] if trial.actors else town.folks):
+	if not trial.actors:
+		for entry in onscreen:
+			units.append([entry.pos,entry])
+	for unit in ([] if trial.actors or crowd.live else town.folks):
 		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):
 			continue
 		var p := origin+Vector2(unit[1],-unit[2])
@@ -58,6 +68,16 @@ func _draw():
 			var anim:Dictionary = clips["MeleeWNormalStand"]
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
+		elif u is Dictionary:
+			var sample:Dictionary = crowd.frame(u,elapsed)
+			if sample.is_empty():
+				continue
+			var rect:Array = sample.rect
+			var size := Vector2(rect[2],rect[3])
+			var where:Vector2 = entry[0]+Vector2(rect[4],rect[5])
+			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size))
+			var color := GOLD if u.portal else (Color("ff8f85") if u.hostile else Color("89ff95"))
+			label(u.title,Vector2(entry[0].x,where.y-8),18,color)
 		elif u==null:
 			var clip:Dictionary = clips[action]
 			var frame:int = state.facing*int(clip.count)+floori(age/clip.period)%int(clip.count)

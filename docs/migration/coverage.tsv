@@ -206,3 +206,5 @@ Assets/Scripts/FSPlay/GameEngine/Data/GMapData.cs	53cd9604e4ba1f9d2e5bab9542965e
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_NPC.cs	6f572686022a08796bb0b5027a1b42670060b827	PARTIAL	client/infra/network/driver/population.gd	24	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Monster.cs	b49f0836d58d7d92fb6f5bdb1ad6294cd9beae88	PARTIAL	client/infra/network/driver/population.gd	24	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs	39cac86a2b07fdc53cfdd9760dc451d48c822fb2	PARTIAL	client/infra/network/session.gd	24	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Action.cs	78b1670174bf4031cae0530791f6ef60be48b692	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs	cee942a21368120cc871dd77c07a9b7820764b53	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd

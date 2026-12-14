@@ -97,7 +97,7 @@ class Game(StreamRequestHandler):
             if cmd == 124:
                 assert len(packet) == 7
                 self.server.entered.set()
-                payload = record({1: 95, 2: 1, 3: "Visitor", 5: 5790, 6: 3200, 7: 1})
+                payload = record({1: 95, 2: 1825, 3: "Visitor", 5: 5790, 6: 3200, 7: 1})
                 self.wfile.write(struct.pack("<IH", len(payload) + 2, 408) + payload)
                 continue
             payload = replies[cmd]

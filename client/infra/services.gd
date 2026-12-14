@@ -72,9 +72,14 @@ func perform(op:String,data:Dictionary):
 			await connection.finish_region(false)
 			return
 		loaded_map = id
+	elif id==6:
+		pending = {"markers":await content.landmarks(id)}
 	await connection.finish_region(true)
 
 func take_region() -> Dictionary:
 	var data := pending
 	pending = {}
 	return data
+
+func actor_clip(resource:String,direction:int) -> Dictionary:
+	return await content.unit_clip(resource,direction)
