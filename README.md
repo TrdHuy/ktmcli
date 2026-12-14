@@ -56,3 +56,5 @@ The test installs once, verifies the installed digest, forwards port 41980 and c
 For manual checks on a separate device, select its ADB serial, install the same APK and forward `adb reverse tcp:41980 tcp:41980`. For the isolated login test also forward the SDK and game ports to the local tunnels, for example `adb reverse tcp:41970 tcp:41970` and `adb reverse tcp:41911 tcp:41911`. Open the app, enter the QA account, tap **Đăng nhập**, then select the character. Confirm map 6 using the app's ENTER_OK log. Movement and combat in this PoC are local. Remove test port forwards when finished.
 
 This revision covers local Android. Earlier hosted screenshots and the previous two-package test results describe older revisions.
+
+[Theo dõi migration và cách chạy kiểm tra độ phủ](docs/migration/README.md)
