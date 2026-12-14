@@ -114,6 +114,8 @@ func choose(op:String,data:Dictionary):
 		"private":
 			panel.hide()
 			events.append({"op":"whisper","name":data[3]})
+		"block","enemy":
+			events.append({"op":"friends","action":"add","role":data[2],"name":data[3],"kind":1 if op=="block" else 2})
 		"invite","request":
 			events.append({"op":"team","action":op,"other":data[2]})
 		"location","info","equipment":
@@ -135,6 +137,10 @@ func details(row:Dictionary):
 	action(bar,"Mật","private",row)
 	action(bar,"Vị trí","location",row)
 	action(bar,"Trang bị","equipment",row)
+	var relations := HBoxContainer.new()
+	results.add_child(relations)
+	action(relations,"Chặn","block",row)
+	action(relations,"Kẻ thù","enemy",row)
 	if team_id==-1 and row[22]!=-1:
 		action(bar,"Xin vào đội","request",row)
 	if team_id!=-1 and row[22]==-1:

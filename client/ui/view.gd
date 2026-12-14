@@ -9,6 +9,7 @@ var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
+var friends = preload("res://ui/friends.gd").new()
 var auto_panel = preload("res://ui/auto_panel.gd").new()
 var mount := Button.new()
 var settings = preload("res://ui/settings.gd").new()
@@ -50,12 +51,13 @@ func _ready():
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	add_child(auto_panel)
+	add_child(friends)
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("24221d")
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -80,10 +82,11 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (hud.popup.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (hud.popup.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
+	friends.launch.visible = available
 	team.launcher.visible = available
 	agenda.open.visible = available
 	people.launch.visible = available
@@ -95,6 +98,7 @@ func layout(view:Vector2):
 	board.layout(view)
 	settings.layout(view)
 	auto_panel.layout(view)
+	friends.layout(view)
 	agenda.layout(view)
 	people.layout(view)
 	team.layout(view)
@@ -118,7 +122,7 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -129,6 +133,7 @@ func drain() -> Array:
 	people.events = []
 	settings.events = []
 	auto_panel.events = []
+	friends.events = []
 	agenda.events = []
 	access.events = []
 	local_map.events = []
@@ -146,9 +151,11 @@ func show_session(data:Dictionary):
 	settings.visible = data.phase=="playing"
 	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
 	auto_panel.visible = settings.visible
+	friends.visible = settings.visible
 	if not settings.visible:
 		settings.panel.hide()
 		auto_panel.panel.hide()
+		friends.panel.hide()
 	agenda.visible = data.phase=="playing"
 	if not agenda.visible:
 		agenda.panel.hide()
