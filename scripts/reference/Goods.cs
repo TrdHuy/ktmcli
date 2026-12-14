@@ -1,34 +1,37 @@
 using System;
 using System.IO;
-using System.Collections.Generic;
 using System.Xml.Linq;
 using System.Text.Json;
+using FSPlay.KiemVu.Loader;
 using FSPlay.KiemVu.Entities.Config;
+using UnityEngine;
 
-var asset = new AssetBundle();
-foreach(string file in File.ReadAllLines("files.txt"))
-    Probe.Load(asset,file);
-foreach(var item in Probe.Items.Values)
+Loader.LoadItems(new AssetBundle());
+foreach (var item in Loader.Items.Values)
     Console.WriteLine(JsonSerializer.Serialize(item));
+Loader.LoadSignetExp(XElement.Load("extra0.xml"));
+Loader.LoadEquipRefine(XElement.Load("extra1.xml"));
+Loader.LoadItemValue(XElement.Load("extra2.xml"));
+File.WriteAllText("upgrades.json",JsonSerializer.Serialize(new {
+    levels = Loader.SignetExps, recipes = Loader.EquipRefineRecipes, values = Loader.ItemValues,
+    modifiers = Loader.MagicAttribLevels, sets = Loader.SuiteActiveProps
+}));
+using var output = new StreamWriter("equipment.jsonl");
+for (int a = -1; a <= 6; a++)
+    for (int b = -1; b <= 6; b++)
+        output.WriteLine(JsonSerializer.Serialize(new {
+            a,b, feeds = Loader.g_IsAccrue(a,b), defeats = Loader.g_IsConquer(a,b),
+            fedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nAccruedSeries,a,b),
+            defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
+        }));
+output.WriteLine(JsonSerializer.Serialize(new {
+    slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
+    label = Loader.Items[100].ToString()
+}));
 
-var levels = new Dictionary<short,SingNetExp>();
-var recipes = new List<EquipRefineXML>();
-foreach (var node in XElement.Load("extra0.xml").Elements("SingNetExp")) {
-    var entry = SingNetExp.Parse(node);
-    levels[entry.Level] = entry;
-}
-foreach (var node in XElement.Load("extra1.xml").Elements("Refine"))
-    recipes.Add(EquipRefineXML.Parse(node));
-var values = ItemValueCaculation.Parse(XElement.Load("extra2.xml"));
-File.WriteAllText("upgrades.json",JsonSerializer.Serialize(new { levels, recipes, values }));
-
-class AssetBundle {}
+namespace UnityEngine { public class AssetBundle {} }
 namespace FSPlay.KiemVu.Loader {
     static class ResourceLoader {
         public static XElement LoadXMLFromBundle(AssetBundle bundle,string path) => XElement.Load(path);
     }
-}
-static partial class Probe {
-    public static Dictionary<int,ItemData> Items = new();
-    public static void Load(AssetBundle bundle,string file) => LoadItemFromPath(bundle,file);
 }
