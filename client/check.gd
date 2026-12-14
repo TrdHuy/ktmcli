@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--algorithms":
+		call_deferred("compare_algorithms",args[1])
+		return
 	if args.size()==2 and args[0]=="--versions":
 		call_deferred("compare_versions",args[1])
 		return
@@ -1831,4 +1834,39 @@ func compare_versions(path:String):
 	assert(Release.parse("<UpdateList><Zip /></UpdateList>".to_utf8_buffer(),false).is_empty())
 	assert(Release.parse("<Config />".to_utf8_buffer(),true).is_empty())
 	print("PASS release XML ",count)
+	quit()
+
+func compare_algorithms(path:String):
+	const Deque = preload("res://game/math/deque.gd")
+	const Formula = preload("res://game/math/formula.gd")
+	const Breadth = preload("res://tests/breadth_path.gd")
+	var input := FileAccess.open(path,FileAccess.READ)
+	var q := Deque.new(0)
+	var count := 0
+	var vec = func(point): return Vector2i(point[0],point[1])
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		match int(row.op):
+			0: q.clear()
+			1,2,3: q.push(count,true)
+			4,5,6: q.push(count)
+			_: assert(q.pop(row.op<9)==row.value)
+		assert(q.size()==row.Count and q.peek()==row.head and q.peek(false)==row.tail)
+		assert(PackedInt32Array(q.values())==PackedInt32Array(row.list) and PackedInt32Array(q.values(true))==PackedInt32Array(row.back))
+		var formula := Formula.new(row.expression)
+		assert(formula.infix==row.Infix and formula.postfix()==row.Postfix)
+		var answer = formula.result()
+		if answer is float:
+			var bits:int = PackedFloat32Array([answer]).to_byte_array().decode_s32(0)
+			assert(str(bits)==row.answer or (is_nan(answer) and is_nan(PackedInt32Array([int(row.answer)]).to_byte_array().decode_float(0))),str(count))
+		else:
+			assert(answer==row.answer)
+		var grid := Breadth.new()
+		grid.bounds = Rect2i(0,0,row.w,row.h)
+		for point in row.walls:
+			grid.blocked[vec.call(point)] = true
+		var route := grid.path(vec.call(row.start),vec.call(row.goal),row.steps.map(vec))
+		assert(route.map(vec)==row.route.map(vec),str(count))
+		count += 1
+	print("PASS algorithm helpers ",count)
 	quit()

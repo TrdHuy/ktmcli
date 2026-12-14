@@ -304,3 +304,6 @@ Assets/Scripts/FSPlay/KiemVu/Entities/System/UpdateFiles.cs	1016a414214393057a44
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadVersion.cs	18f04624426d229d8fc5029cbba136705e68e9e9	PARTIAL	client/infra/content/release_xml.gd	59	scripts/reference/Versions.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/DownloadResource.cs	4c34935db88d50a57455f05a70f8ef6564e6e623	PARTIAL	client/infra/content/release_xml.gd	59	scripts/reference/Versions.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTResourceChecker.cs	d7fc5680dcdc59a704c818e88879a75e4212b5aa	PARTIAL	client/infra/content/release_xml.gd	59	scripts/reference/Versions.cs
+Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/DoubleEndedQueue.cs	5141f6b6d922f0a9bb8310fdad37faadf08ec662	PORTED	client/game/math/deque.gd	60	scripts/reference/Algorithms.cs
+Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AlgebraicExpression.cs	9e74cc8b8ae42523a5866e1581b575b8b0526f13	PORTED	client/game/math/formula.gd	60	scripts/reference/Algorithms.cs
+Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AStarWithBFSPathFinder.cs	92eb80d01ca0c3d0cb2fea261db2aded06906091	PARTIAL	client/tests/breadth_path.gd	60	scripts/reference/Algorithms.cs
