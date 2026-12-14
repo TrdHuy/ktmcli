@@ -267,7 +267,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 			if hero.distance_to(event.point)>=100:
 				hero = event.point
 			motion.facing = event.facing
-			pad.octant = posmod(-motion.facing,8)
+			pad.octant = posmod(motion.facing,8)
 			striking = true
 			age = 0
 	if not warning.is_empty():
@@ -322,7 +322,7 @@ func step(dt:float):
 		var old := hero
 		hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
 			speed,Time.get_ticks_msec(),dt)
-		pad.octant = posmod(-motion.facing,8)
+		pad.octant = posmod(motion.facing,8)
 		next += ("Walk" if motion.walking else "Run") if hero!=old else "NormalStand"
 	elif pad.intent.length()>0:
 		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
@@ -569,7 +569,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		other.action = key
 		var clip:Dictionary = base_clips[key]
 		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
-		var i := posmod(-walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
+		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
 		visible_players.append({"player":key,"frame":i,"pos":where,"title":other.title})
 	return visible_players
 
