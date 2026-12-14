@@ -119,4 +119,104 @@ def visuals():
                                         for n in monsters.findall("Set"))},
         "clips": list(clips(config)),
         "actions": actions(animation),
+        "cues": sounds(),
+        "glow": enhancement(),
     }
+
+
+def sounds():
+    import re
+    from modifiers import source
+    codes = {int(i):ch for i,ch in re.findall(r"\(byte\) (\d+), '(.)'",source("Loader/Loader"))}
+    def words(path):
+        data = read("Client","Assets/config/"+path+"actionsetsound.xml")
+        pos = 0
+        while pos<len(data):
+            length = data[pos]
+            pos += 1
+            if pos+length>len(data):
+                raise ValueError("Incomplete clip name")
+            yield "".join(codes[b] for b in data[pos:pos+length])
+            pos += length
+    def clip(value):
+        return value.replace(".wav","").replace(".mp3","")
+    voices = words("characteractionset/character")
+    actors = words("monsteractionset/monster")
+    missiles = words("skillactionset/bullet")
+    result = {"voice":next(voices),"creature":next(actors),"male":{},"female":{},"actors":{},"effects":{}}
+    for name in voices:
+        for sex in ("male","female"):
+            result[sex][name] = {"ActionName":name,"SoundName":clip(next(voices))}
+    for name in actors:
+        row = {"ResID":name}
+        for field in "FightStand NormalStand Run Wound Die NormalAttack CritAttack".split():
+            row[field] = next(actors)
+        result["actors"][name] = row
+    for code in missiles:
+        row = {"ID":int(code)}
+        for field in ("SoundFly","SoundFadeOut","SoundExplode"):
+            row[field] = clip(next(missiles))
+        result["effects"][int(code)] = row
+    return result
+
+
+def enhancement():
+    import copy
+    import struct
+    def single(value):
+        return struct.unpack("<f",struct.pack("<f",value))[0]
+    xml = ET.fromstring(read("Client","Assets/config/weaponenhanceconfig.xml"))
+    configs = {}
+    for node in xml.findall("Weapon"):
+        category = int(node.attrib["Category"])
+        groups = {}
+        for group in node.findall("Effect"):
+            element = int(group.attrib["Series"])
+            levels = {}
+            for detail in group.findall("Detail"):
+                row = fields(detail,"Level BodyGlowThreshold","BodyGlowColorFrom BodyGlowColorTo StarColor")
+                for key in ("BodyAlpha","StarAlpha"):
+                    row[key] = single(int(detail.attrib[key])/100)
+                levels[row["Level"]] = row
+            groups[element] = {"Series":element,"EffectsByLevel":levels}
+        configs[category] = {"Category":category,"EffectsBySeries":groups}
+    for node in xml.findall("ConfigDiv/WeaponDiv"):
+        category = int(node.attrib["Category"])
+        entry = copy.deepcopy(configs[-1])
+        entry["Category"] = category
+        for group in entry["EffectsBySeries"].values():
+            for row in group["EffectsByLevel"].values():
+                row["BodyGlowThreshold"] += int(node.attrib["BodyGlowThresholdAdd"])
+                for key in ("BodyAlpha","StarAlpha"):
+                    row[key] = single(row[key]+single(int(node.attrib[key+"Add"])/100))
+        configs[category] = entry
+    for entry in configs.values():
+        for group in entry["EffectsBySeries"].values():
+            for row in group["EffectsByLevel"].values():
+                for key in ("BodyAlpha","StarAlpha"):
+                    row[key] = round(row[key],6)
+    return configs
+
+
+def export_voice(out, cues):
+    import io
+    import wave
+    import UnityPy
+    source = read("ClientResources", "Sound_0/Data/"+cues["voice"])
+    names = {r["SoundName"] for sex in ("male","female") for r in cues[sex].values()}-{""}
+    exported = set()
+    for obj in UnityPy.load(source).objects:
+        if obj.type.name!="AudioClip":
+            continue
+        clip = obj.read()
+        key = clip.m_Name
+        if key not in names:
+            continue
+        assert key.isalnum() and key not in exported
+        [pcm] = clip.samples.values()
+        with wave.open(io.BytesIO(pcm)) as track:
+            assert track.getsampwidth()==2 and 1<=track.getnchannels()<=2 and track.getnframes()>0
+        (out/("voice-"+key+".wav")).write_bytes(pcm)
+        exported.add(key)
+    print("Character audio",len(exported),"missing",sorted(names-exported))
+    assert names-exported=={"sb004"}

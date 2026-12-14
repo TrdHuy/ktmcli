@@ -1,0 +1,21 @@
+extends AudioStreamPlayer
+
+var clips := {}
+var pose := ""
+var cycle := -1
+
+func bind(sounds:Dictionary):
+	stop()
+	clips = sounds
+	pose = ""
+	cycle = -1
+
+func advance(action:String,iteration:int,cue:String):
+	if pose==action and cycle==iteration:
+		return
+	pose = action
+	cycle = iteration
+	stop()
+	stream = clips.get(cue)
+	if stream:
+		play()

@@ -1,6 +1,7 @@
 extends Node
 var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
+var voice = preload("res://infra/content/voice.gd").new()
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
@@ -8,6 +9,7 @@ var loaded_map := 6
 var pending := {}
 
 func _ready():
+	add_child(voice)
 	add_child(content)
 	add_child(connection)
 
@@ -19,6 +21,7 @@ func get_update_status() -> Dictionary:
 
 func take_assets() -> Dictionary:
 	var result:Dictionary = content.assets
+	voice.bind(result.get("sounds",{}))
 	maps = result.tables.maps.duplicate(true)
 	content.assets = {}
 	return result
@@ -91,3 +94,9 @@ func take_region() -> Dictionary:
 
 func actor_clip(resource:String,direction:int) -> Dictionary:
 	return await content.unit_clip(resource,direction)
+
+func audio(state:Dictionary,muted:bool):
+	if muted:
+		voice.advance("",0,"")
+	else:
+		voice.advance(state.action,floori(state.fraction),state.cue)

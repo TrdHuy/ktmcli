@@ -11,7 +11,7 @@ from PIL import Image
 def convert(root, out):
     from travel import travel_data
     from catalogs import catalogs
-    from visuals import visuals
+    from visuals import visuals, export_voice
     from journal import journal
     from goods import build as build_items
     build_items(out)
@@ -22,7 +22,9 @@ def convert(root, out):
     from modifiers import symbols, formats
     (out / "symbols.json").write_text(json.dumps({**symbols(), **formats()}, ensure_ascii=False, separators=(",", ":")))
     (out / "journal.json").write_text(json.dumps(journal(), ensure_ascii=False, separators=(",", ":")))
-    (out / "visuals.json").write_text(json.dumps(visuals(), ensure_ascii=False, separators=(",", ":")))
+    appearance = visuals()
+    export_voice(out,appearance["cues"])
+    (out / "visuals.json").write_text(json.dumps(appearance, ensure_ascii=False, separators=(",", ":")))
     (out / "tables.json").write_text(json.dumps(catalogs(), ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
     units = prepare(root)
