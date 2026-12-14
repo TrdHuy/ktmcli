@@ -640,6 +640,7 @@ func compare_updates(path:String):
 	check_creatures()
 	check_quest_target_wire()
 	check_frame_limits()
+	check_packet_contract(path.get_base_dir())
 	check_gameplay_baseline()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
@@ -2736,3 +2737,48 @@ func check_quest_target_wire():
 	hunt.clear()
 	assert(picker.closest(units,1,Vector2.ZERO)==1001)
 	print("PASS dynamic NPC excluded and quest monster required")
+
+func check_packet_contract(folder:String):
+	const Wire = preload("res://infra/network/driver/wire.gd")
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var cases := 0
+	for line in FileAccess.get_file_as_string(folder.path_join("packets.txt")).split("\n",false):
+		if line.begins_with("invariants="):
+			continue
+		var args := line.get_slice("=",0).split("/")
+		if args[2]=="0123456789ABCDEF":
+			continue
+		var n := args[0].to_int()
+		var start := args[1].to_int()
+		var key := args[2].left(2).hex_to_int()
+		var data := PackedByteArray()
+		for index in range(n+start+8):
+			data.append((37*index+11)&255)
+		var original := data.duplicate()
+		Wire.mask_range(data,start,n,key)
+		assert(data==line.get_slice("=",1).strip_edges().hex_decode())
+		Wire.mask_range(data,start,n,key)
+		assert(original==data)
+		cases += 1
+	assert(cases==126)
+	var models := {
+		"login_rep":["080112036261641a01742201782a0179",{1:1,2:"bad",3:"t",4:"x",5:"y",6:0}],
+		"register_rep":["08011203626164",{1:1,2:"bad"}],
+		"client_verify_siddata":["0a01741080808080081a016d",{1:"t",2:2147483648,3:"m"}],
+		"server_verify_siddata":["0a017512016118012201312a0174",{1:"u",2:"a",3:1,4:"1",5:"t"}]}
+	for model in models:
+		var raw:PackedByteArray = models[model][0].hex_decode()
+		var result = Codec.decode(model,raw)
+		assert(result==models[model][1] and Codec.encode(model,result)==raw,model)
+	for data in ["08011203626164a00607".hex_decode(),"ff08011203626164ff".hex_decode().slice(1,-1)]:
+		assert(Codec.decode("register_rep",data)==models.register_rep[1])
+	for invalid in ["","12056261","08ff"]:
+		assert(Codec.new().fields(invalid.hex_decode()).is_empty())
+	var missing:Dictionary = Codec.decode("login_rep","a00607".hex_decode())
+	assert(missing[1]==0 and missing[2]=="" and missing[3]=="")
+	var full := {1:3,2:"Tải dữ liệu — đã ngắt. ".repeat(300)}
+	var compressed := Codec.encode("register_rep",full).compress(FileAccess.COMPRESSION_DEFLATE)
+	var wrapped := PackedByteArray([1,2,3])+compressed
+	assert(compressed[0]==0x78 and Codec.decode("register_rep",Codec.unwrap(wrapped.slice(3)))==full)
+	assert(Codec.encode("login_rep",{}).is_empty())
+	print("PASS 126 Windows packet vectors and account fields")

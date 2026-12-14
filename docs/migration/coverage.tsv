@@ -388,3 +388,5 @@ tests/ClientBaseline/WireHex.cs	8b7d708b316384e3ee85d70678f839de881d4081	PORTED	
 tests/ClientBaseline/BundleRequestLifetimeTests.cs	8a74ead9838ff772b37167d670d6b60ac9cd88b2	PORTED	client/infra/content/lifetime.gd	84	client/check.gd
 tests/ClientBaseline/WebGLMonsterBundleNamesTests.cs	1d58b7c098bab0291439f917efeadf0983d42a3e	PORTED	scripts/field_actors.py	84	scripts/compare_reference.py
 Assets/Tests/Editor/GameplayStateTests.cs	6f643662cf7549a29f15947bef98f7d14e579957	PORTED	client/game/tasks.gd	84	client/check.gd
+tests/ClientBaseline/PacketTests.cs	f21aacbf7fa74c1b82369e7f0634db34017a1301	PORTED	client/infra/network/driver/wire.gd	85	client/check.gd
+tests/ClientBaseline/DtoTests.cs	63e2374e425a06fefd92b50911c3d25ae83ad97f	PARTIAL	client/infra/network/driver/wire.gd	85	client/check.gd
