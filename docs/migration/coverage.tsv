@@ -207,7 +207,6 @@ Assets/Scripts/FSPlay/KiemVu/KTMath.cs	02b301faef5f3b6f0621f203545304d893f58e9a	
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Map.cs	5ac1873f04b6397238efa1d2e46fe62d23c97957	PARTIAL	client/game/gates.gd	27	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs	bffe5d86e8673aa268972fee98eb5cd4626580b8	PORTED	client/game/gates.gd	27	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs	bc987ce0a0d8bf5c1afba917ea8bbf83d23ffb8d	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
 Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs	536caa6f17f1ff8ba44284361bbfdcf59f31901e	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs	63e5146d6e7df165306360b2b608b06c846b485b	PARTIAL	client/game/motion.gd	29	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Moving.cs	2fba3c3fbc12bc576bfd67f3d80ce70038b4417d	PARTIAL	client/game/motion.gd	29	client/check.gd
@@ -424,3 +423,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs	c909df4be01cd91c7b7b4a94148ca85654a833ac	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimer.cs	62db50b41ede1858d9b977bac6d52f6127a46293	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs	abae0be6d0aef6b2c4889a9bae215dbcf9f4eba5	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd

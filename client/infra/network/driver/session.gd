@@ -563,7 +563,7 @@ func _process(_dt):
 		return
 	socket.poll()
 	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
-		var beat:PackedByteArray = pulse.due(role_id,local_ms())
+		var beat:PackedByteArray = pulse.due(role_id,local_ms()) if timing.due(23,Time.get_ticks_msec()) else PackedByteArray()
 		if not beat.is_empty() and write_frame(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
 			interrupted()
 			return
@@ -764,8 +764,8 @@ func report_position(point:Vector2) -> bool:
 		if write_frame(Wire.payload(112,data,now))!=OK:
 			return false
 		timing.sent(112,now)
-	if now>=timing.next_check:
-		var text := timing.sample(role_id,now,local_ms())
+	var text := timing.sample(role_id,now,local_ms())
+	if not text.is_empty():
 		if not send_text(613,text) or (timing.waiting>10 and not OS.is_debug_build()):
 			return false
 	return true

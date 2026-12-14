@@ -6,12 +6,18 @@ var displayed := -1
 var waiting := 0
 var previous := -1
 var wall := 0
-var next_position := 0
-var next_check := 0
+const INTERVAL := {23:10000,112:800,613:2000}
+var deadlines := {}
+
+func due(command:int,now:int) -> bool:
+	if not deadlines.has(command) or now<deadlines[command]:
+		return false
+	deadlines[command] = now+INTERVAL[command]
+	return true
 
 func enter(now:int):
-	next_position = now+800
-	next_check = now+2000
+	for command in INTERVAL:
+		deadlines[command] = now+INTERVAL[command]
 	waiting = 0
 
 func sent(command:int,now:int):
@@ -29,15 +35,11 @@ func received(command:int,now:int):
 		half_trip = int((now-started.get(command,0))/2.0)
 
 func position_due(now:int) -> bool:
-	if now<next_position:
-		return false
-	next_position = now+800
-	return true
+	return due(112,now)
 
 func sample(role:int,now:int,clock:int) -> String:
-	if now<next_check:
+	if not due(613,now):
 		return ""
-	next_check = now+2000
 	var result := "%d:%d:%d"%[role,0 if previous<0 else now-previous,0 if previous<0 else clock-wall]
 	previous = now
 	wall = clock
