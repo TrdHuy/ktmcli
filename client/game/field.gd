@@ -137,6 +137,7 @@ func session(data:Dictionary):
 		tracked = []
 	seeking = 0
 	players.clear()
+	wardrobe.reset()
 	gates = Gates.new()
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
@@ -520,6 +521,7 @@ func stamina(vitals:Dictionary):
 	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
 
 var players := {}
+var wardrobe = preload("res://game/actors/wardrobe.gd").new()
 
 func update_player(event:Dictionary):
 	var id:int = event.peer
@@ -558,7 +560,22 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var walk = other.motion
 		other.point = walk.advance(terrain,previous,Vector2.ZERO,other.speed,0,dt)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
-		if not area.has_point(where) or other.pose_set.is_empty():
+		if not area.has_point(where):
+			continue
+		if other.pose_set.is_empty():
+			if not other.has("skin"):
+				continue
+			var stance := "NormalStand" if previous==other.point else ("Walk" if walk.walking else "Run")
+			var outfit:String = wardrobe.select(other.skin,other.male,walk.facing,stance)
+			if outfit:
+				other.last = outfit
+			var frames:Array = wardrobe.cache.get(other.get("last",""),[])
+			if frames:
+				var period:float = frames.size()*100 if stance=="NormalStand" else Motion.cycle_ms(other.speed)
+				other.age = other.age+dt*1000 if other.action==stance else 0.0
+				other.action = stance
+				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
+				visible_players.append({"parts":frames[frame],"pos":where,"title":other.title})
 			continue
 		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:

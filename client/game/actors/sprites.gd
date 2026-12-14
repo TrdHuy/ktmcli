@@ -76,6 +76,14 @@ func _draw():
 			var anim:Dictionary = clips["MeleeWNormalStand"]
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
+		elif u is Dictionary and u.has("parts"):
+			var top := -88.0
+			for part in u.parts:
+				var box:Array = part[2]
+				var span := Vector2(box[2],box[3])
+				top = minf(top,box[5])
+				draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span))
+			label("" if prefs and prefs[3] else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):
 			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if prefs and prefs[3] else u.title,Color("a8efff"),true)
 		elif u is Dictionary:

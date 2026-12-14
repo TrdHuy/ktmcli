@@ -128,3 +128,6 @@ func world_art() -> Dictionary:
 
 func account_request(action:String,data:Dictionary) -> Dictionary:
 	return await connection.account_request(action,data)
+
+func layers(request:Dictionary) -> Dictionary:
+	return await content.layers(request)
