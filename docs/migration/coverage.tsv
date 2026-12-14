@@ -353,3 +353,7 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs	5aae84ae46aa0ff57
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs	e67fcd264a1eca8717bd6801a8cc1ae2ef40ee78	PORTED	client/ui/message_box.gd	72	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs	608f7d7ee2f9c0565e80b2bb6003c2e024331d6a	PARTIAL	client/infra/network/driver/session.gd	72	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Audio.cs	f7d827bd12374c9973fabcf8c639121f5f949ea9	PARTIAL	client/infra/content/speech.gd	74	scripts/reference/Speech.cs
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat.cs	68dd0247e50a451993bc9080731a0e125b7c9e15	PARTIAL	client/ui/chat.gd	75	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ChatBoxMini/UIChatBoxMini.cs	278530440908e517149756b21863051d62e9dc4c	PARTIAL	client/ui/chat.gd	75	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Chat.cs	bc0a981689418f0fde874c1b06fd306d28d08af8	PARTIAL	client/ui/chat.gd	75	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Utils.cs	ab16825663f95bb3c62aef4dc49ea2f508dac52d	PARTIAL	client/ui/chat.gd	75	client/check.gd

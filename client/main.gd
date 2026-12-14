@@ -20,7 +20,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.access.modal.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -68,7 +68,7 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
-		"message_reply","revive","challenge","specials","territories":
+		"chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -207,6 +207,8 @@ func _process(delta):
 			infra.perform("motion",cast_event)
 		elif cast_event.has("skill"):
 			infra.perform("cast",cast_event)
+	for chat in session.chat:
+		ui.chat.append(chat)
 	game.stamina(session.vitals)
 	game.apply_motion(session.steering)
 	game.speed = session.speed

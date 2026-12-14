@@ -179,6 +179,12 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var chat := []
+
+func send_chat(data:Dictionary) -> bool:
+	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel})
+	return socket.put_data(Wire.payload(159,body,Time.get_ticks_msec()))==OK
+
 var prompts := []
 var tips := []
 var revival := {}
@@ -261,6 +267,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==159:
+				var line = Proto.decode("sprite_chat",Proto.unwrap(frame[1]),[3])
+				if line!=null:
+					chat.append(line)
+				continue
 			if frame[0]==50060:
 				receive_message(frame[1])
 				continue
@@ -401,6 +412,7 @@ func resume_role() -> bool:
 
 func drop():
 	recovery_ticket = null
+	chat.clear()
 	prompts.clear()
 	tips.clear()
 	revival = {}

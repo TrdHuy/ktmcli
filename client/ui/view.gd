@@ -8,6 +8,7 @@ var hint := Label.new()
 var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
+var chat = preload("res://ui/chat.gd").new()
 var message_box = preload("res://ui/message_box.gd").new()
 var revival = preload("res://ui/revival.gd").new()
 var challenge = preload("res://ui/challenge.gd").new()
@@ -22,6 +23,7 @@ func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
 	add_child(servers)
+	add_child(chat)
 	add_child(local_map)
 	add_child(bag)
 	add_child(dialogue)
@@ -46,6 +48,7 @@ func _ready():
 func layout(view:Vector2):
 	servers.position = (view-servers.size)/2
 	access.layout(view)
+	chat.layout(view)
 	message_box.layout(view)
 	revival.layout(view)
 	challenge.layout(view)
@@ -65,12 +68,13 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
 	revival.events = []
 	message_box.events = []
+	chat.events = []
 	access.events = []
 	local_map.events = []
 	local_map.world_map.events = []
@@ -84,6 +88,15 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 
 func show_session(data:Dictionary):
+	chat.visible = data.phase=="playing"
+	if chat.visible:
+		chat.me = data.name
+	else:
+		chat.panel.hide()
+		if data.phase=="guest":
+			chat.reset()
+			chat.draft.clear()
+			chat.target.clear()
 	offline.display(data.phase)
 	access.visible = data.enabled and data.phase in ["guest","lost"]
 	if data.phase!="playing":
