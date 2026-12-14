@@ -26,14 +26,14 @@ class Contracts
         {
             var args = t.GetGenericArguments();
             if (t.GetGenericTypeDefinition() == typeof(List<>)) return "*" + Format(args[0]);
-            if (t.GetGenericTypeDefinition() == typeof(Dictionary<,>) && args[0] == typeof(int))
+            if (t.GetGenericTypeDefinition() == typeof(Dictionary<,>) && (args[0] == typeof(int) || args[0].IsEnum))
                 return "%" + Format(args[1]);
             throw new NotSupportedException(t.Name);
         }
         if (t.IsEnum) return "int";
         if (t.GetCustomAttribute<ProtoContractAttribute>() != null) return Key(t);
         return Type.GetTypeCode(t) switch {
-            TypeCode.Int32 => "int", TypeCode.Int16 => "short", TypeCode.Int64 => "long",
+            TypeCode.UInt32 => "uint", TypeCode.Int32 => "int", TypeCode.Int16 => "short", TypeCode.Int64 => "long",
             TypeCode.Boolean => "bool", TypeCode.String => "text",
             TypeCode.Single => "float", TypeCode.Double => "double",
             _ => throw new NotSupportedException(t.Name)
@@ -46,6 +46,7 @@ class Contracts
         if (t == typeof(byte[])) return new byte[]{0, 255, 128, 1};
         if (t.IsEnum) return Enum.GetValues(t).GetValue(Math.Abs(n)%Enum.GetValues(t).Length);
         if (t == typeof(bool)) return n > 0;
+        if (t == typeof(uint)) return unchecked((uint)n);
         if (t == typeof(long)) return n * 4294967296L;
         if (t == typeof(float) || t == typeof(double)) return Convert.ChangeType(n + 0.125, t);
         if (t.IsPrimitive) return Convert.ChangeType(n, t);
@@ -59,8 +60,17 @@ class Contracts
                 return result;
             }
             var collection = Activator.CreateInstance(t);
-            if (collection is IDictionary map) {map[0]=entries[0]; map[11]=entries[1];}
-            else foreach (var entry in entries) ((IList)collection).Add(entry);
+            if (collection is IDictionary map) {
+                var key = t.GetGenericArguments()[0];
+                if (key.IsEnum) {
+                    var keys = Enum.GetValues(key);
+                    map[keys.GetValue(0)]=entries[0];
+                    map[keys.GetValue(3)]=entries[1];
+                } else {
+                    map[0]=entries[0];
+                    map[11]=entries[1];
+                }
+            } else foreach (var entry in entries) ((IList)collection).Add(entry);
             return collection;
         }
         var value = Activator.CreateInstance(t);
@@ -77,7 +87,7 @@ class Contracts
     {
         if (value == null || value is string || value.GetType().IsValueType) return value;
         if (value is byte[] bytes) return Convert.ToHexString(bytes).ToLowerInvariant();
-        if (value is IDictionary map) return map.Keys.Cast<int>().ToDictionary(k=>k,k=>Snapshot(map[k]));
+        if (value is IDictionary map) return map.Keys.Cast<object>().ToDictionary(k=>Convert.ToInt32(k),k=>Snapshot(map[k]));
         if (value is IEnumerable list) return list.Cast<object>().Select(Snapshot).ToArray();
         return Fields(value.GetType()).ToDictionary(Tag,m=>Snapshot(Get(m,value)));
     }
@@ -95,7 +105,17 @@ class Contracts
             stream.Position = 0;
             var output = Serializer.Deserialize<T>(stream);
             var hex = Convert.ToHexString(stream.ToArray()).ToLowerInvariant();
-            Console.WriteLine(JsonSerializer.Serialize(new {name,types,hex,fields=Snapshot(output)}));
+            var points = type.GetProperties().Where(p=>p.PropertyType==typeof(UnityEngine.Vector2))
+                .Select(p=>(UnityEngine.Vector2)p.GetValue(output)).Select(v=>new[]{v.x,v.y});
+            object extra = name switch {
+                "goods_data" => new object[]{type.GetProperty("Creator").GetValue(output),output.ToString()},
+                "skill_data" => new object[]{type.GetProperty("Level").GetValue(output),type.GetProperty("IsCooldown").GetValue(output)},
+                "buffer_data" or "client_lua_packet" => new object[]{output.ToString()},
+                "repute_info" => new object[]{type.GetProperty("Camp").GetValue(output),type.GetProperty("Class").GetValue(output)},
+                "team_info" when type.GetProperty("Members").GetValue(output)!=null => new object[]{type.GetProperty("TotalMembers").GetValue(output)},
+                _ => Array.Empty<object>()
+            };
+            Console.WriteLine(JsonSerializer.Serialize(new {name,types,hex,fields=Snapshot(output),points,extra}));
         }
     }
 
@@ -105,5 +125,14 @@ class Contracts
             t.IsClass && t.GetCustomAttribute<ProtoContractAttribute>()!=null).OrderBy(Key))
             typeof(Contracts).GetMethod(nameof(Cases),BindingFlags.Static|BindingFlags.NonPublic)
                 .MakeGenericMethod(type).Invoke(null,null);
+    }
+}
+namespace UnityEngine {
+    public readonly record struct Vector2(float x,float y);
+}
+namespace FSPlay.GameEngine.Logic {}
+namespace FSPlay.KiemVu {
+    public static class KTGlobal {
+        public static long GetServerTime() => 3000;
     }
 }

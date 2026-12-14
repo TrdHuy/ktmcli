@@ -87,7 +87,7 @@ static func initial(name:String) -> Dictionary:
 			continue
 		match kind:
 			"-": continue
-			"int","short","long": result[index] = 0
+			"int","short","long","uint": result[index] = 0
 			"bool": result[index] = false
 			"float","double": result[index] = 0.0
 			_: result[index] = null
@@ -95,7 +95,7 @@ static func initial(name:String) -> Dictionary:
 
 static func wire_type(kind:String) -> int:
 	match kind:
-		"int","short","long","bool": return 0
+		"int","short","long","uint","bool": return 0
 		"float": return 5
 		"double": return 1
 	return 2
@@ -105,6 +105,7 @@ static func scalar_value(kind:String,wire:int,value):
 		return null
 	match kind:
 		"int": return (value<<32)>>32
+		"uint": return value&0xffffffff
 		"short": return (value<<48)>>48
 		"long","bytes": return value
 		"bool": return value!=0
@@ -113,12 +114,13 @@ static func scalar_value(kind:String,wire:int,value):
 		"text": return value.get_string_from_utf8()
 	return decode(kind,value)
 
-static func decode(name:String,data:PackedByteArray):
+static func decode(name:String,data:PackedByteArray,required:Array=[]):
 	if not Layouts.TYPES.has(name):
 		return null
-	return parse(Layouts.TYPES[name].split(" "),initial(name),data)
+	return parse(Layouts.TYPES[name].split(" "),initial(name),data,required)
 
-static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray):
+static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray,required:Array=[]):
+	var missing := required.duplicate()
 	var reader := new()
 	while reader.cursor<data.size():
 		var tag := reader.read_number(data)
@@ -131,6 +133,8 @@ static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray
 			return null
 		if index>types.size() or types[index-1]=="-":
 			continue
+		if not missing.is_empty():
+			missing.erase(index)
 		var kind := types[index-1]
 		if kind.begins_with("%"):
 			if wire!=2:
@@ -152,7 +156,7 @@ static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray
 			result[index].append(value)
 		else:
 			result[index] = value
-	return result
+	return result if missing.is_empty() else null
 
 static func append_value(data:PackedByteArray,index:int,kind:String,value,required:bool=false):
 	var wire := wire_type(kind)
@@ -193,7 +197,11 @@ static func encode(name:String,values:Dictionary) -> PackedByteArray:
 			for key in value:
 				var pair := PackedByteArray()
 				append_value(pair,1,"int",key,true)
-				append_value(pair,2,kind.substr(1),value[key],true)
+				if kind.begins_with("%*"):
+					for item in value[key]:
+						append_value(pair,2,kind.substr(2),item,true)
+				else:
+					append_value(pair,2,kind.substr(1),value[key],true)
 				append_value(data,index,"bytes",pair)
 		else:
 			append_value(data,index,kind,value)

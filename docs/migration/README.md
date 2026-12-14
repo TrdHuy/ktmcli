@@ -79,3 +79,9 @@ Gói world có thêm zones.bin, lấy từ Blur.txt cùng bản đồ với land
 `terrain.journey(origin, target, actor)` nhận ba tọa độ thế giới. Kết quả chứa điểm đầu, đích sau hiệu chỉnh và đường đi. Giữ riêng trường hợp không thể đi (null), tìm kiếm trả danh sách rỗng và hai điểm thuộc cùng ô. Tại biên ngoài ma trận, trả null để tránh truy cập ngoài vùng nhớ. Điều khiển bằng tay vẫn dùng phép kiểm tra của PoC.
 
 Kiểm tra 180 ca với dữ liệu gốc và 40 ca với vật cản đặt trong cùng vùng trên bản sao tạm. Chạy hai file scene C# cùng các phương thức cần thiết trích nguyên văn từ bản ghim. Lớp thay thế trong bộ chạy chỉ cấp dữ liệu bản đồ, tọa độ nhân vật và kiểu vector. Chưa kiểm tra đi tự động qua cổng hoặc phát lệnh di chuyển cho server.
+
+## M7 · Nhân vật, vật phẩm và vị trí
+
+Bộ kiểm tra contracts hiện bao gồm 608 mẫu, 152 kiểu từ 121 file. Các số ở phần mô tả trước là mốc #7. Khi nhận lệnh 104, chỉ giải nén lớp ngoài và đọc theo kiểu role_data. Phải có mã nhân vật, tên, bản đồ, X và Y. Chỉ giữ bản ghi sau khi hoàn thành vào map. Xóa khi ngắt phiên.
+
+Kiểm tra thêm các cặp tọa độ của 15 kiểu gói, từ điển chứa danh sách, số không dấu, tên người tạo vật phẩm, chuỗi chẩn đoán, danh vọng, cấp và thời gian hồi chiêu. C# tham chiếu dùng kiểu vector hai trường float và mốc giờ server cố định cho phép kiểm tra hồi chiêu. Bản ghi nhân vật chưa được gắn vào màn hình túi đồ, giao dịch hoặc kỹ năng.

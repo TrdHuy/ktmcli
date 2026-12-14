@@ -183,13 +183,14 @@ func compare_contracts(path:String):
 	assert(Codec.decode("line_data","0802980601".hex_decode())[1]==2)
 	assert(Codec.decode("line_data","08010802".hex_decode())[1]==2)
 	assert(Codec.decode("activity_icon_state_data","0a020801".hex_decode())==null)
+	assert(Codec.decode("role_data","0801".hex_decode(),[1,2,12,13,14])==null)
 	assert(Codec.decode("unknown",PackedByteArray())==null)
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
 		var bytes:PackedByteArray = row.hex.hex_decode()
 		var decoded = Codec.decode(row.name,bytes)
 		cases += 1
-		if decoded==null or not Checks.equal(decoded,row.fields):
+		if decoded==null or not Checks.equal(decoded,row.fields) or not entity_matches(row,decoded):
 			print("FAIL decode ",row.name," ",cases)
 			failed += 1
 		elif Codec.encode(row.name,decoded)!=bytes:
@@ -269,3 +270,24 @@ func compare_journeys(path:String):
 		return
 	print("PASS journeys ",cases)
 	quit()
+
+func entity_matches(row:Dictionary,record:Dictionary) -> bool:
+	const Entity = preload("res://infra/network/driver/entity.gd")
+	const Checks = preload("res://tests/contracts.gd")
+	var positions := []
+	for point in Entity.positions(row.name,record):
+		positions.append([point.x,point.y])
+	if not Checks.equal(positions,row.points):
+		return false
+	var extra := []
+	match row.name:
+		"goods_data": extra = [Entity.creator(record),Entity.describe(row.name,record)]
+		"skill_data": extra = [Entity.level(record),Entity.cooling(record,3000)]
+		"buffer_data","client_lua_packet": extra = [Entity.describe(row.name,record)]
+		"repute_info":
+			var pair := Entity.reputation(record)
+			extra = [pair.x,pair.y]
+		"team_info":
+			if Entity.members(record)!=null:
+				extra = [Entity.members(record)]
+	return Checks.equal(extra,row.extra)
