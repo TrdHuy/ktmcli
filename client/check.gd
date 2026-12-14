@@ -627,6 +627,7 @@ func compare_updates(path:String):
 	check_interruption()
 	check_challenge()
 	check_access()
+	check_revival()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -2245,3 +2246,40 @@ func check_access():
 	assert(dialog.entries.password.text.is_empty() and access.pending.is_empty())
 	dialog.free()
 	print("PASS account creation, local refresh, recovery codes and password rules")
+
+func check_revival():
+	const Model = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.role_id = 9
+	driver.character = {1:9}
+	driver.peers[10] = {1:10}
+	var popup = preload("res://ui/revival.gd").new()
+	root.add_child(popup)
+	popup.layout(Vector2(1280,720))
+	driver.show_revival(Model.encode("g2_c_show_revive_frame",{1:"sample",2:false}))
+	popup.update_prompt(driver.revival)
+	assert(popup.visible and popup.buttons[1].disabled)
+	popup.choose(2)
+	assert(popup.events.is_empty())
+	popup._process(100)
+	driver.show_revival(Model.encode("g2_c_show_revive_frame",{1:"second",2:true}))
+	popup.update_prompt(driver.revival)
+	assert(popup.elapsed==100 and not popup.buttons[1].disabled)
+	for method in [1,2,3]:
+		popup.choose(method)
+		assert(popup.events.pop_front().method==method)
+		assert(Model.encode("c2_g_client_revive",{1:method})==PackedByteArray([8,method]))
+	popup._process(200)
+	assert(popup.events.is_empty())
+	popup._process(1)
+	popup._process(10)
+	assert(popup.events.size()==1 and popup.events[0].method==1)
+	driver.revived(Model.encode("monster_realive_data",{1:10,2:127,3:161,4:7,6:50}))
+	assert(driver.peers[10][16]==50 and not driver.revival.has("close"))
+	driver.revived(Model.encode("monster_realive_data",{1:9,2:144,3:165,4:6,6:40,7:25,8:8}))
+	popup.update_prompt(driver.revival)
+	assert(not popup.visible and driver.steering.back().stop==Vector2(144,165))
+	assert(driver.character[16]==40 and driver.character[18]==25 and driver.character[20]==8)
+	popup.free()
+	driver.free()
+	print("PASS revival choices, timeout, player identity and resource restoration")

@@ -345,3 +345,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_AntiBot.cs	4e41ccbd0ada6
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs	7660e6696f3f6aaeb75d37f377bee8e3ca549c07	PORTED	client/infra/network/driver/session.gd	69	scripts/android_region.py
 Assets/Scripts/FSPlay/Common/CaptchaGenerator.cs	311f1ab524f4c0e1f8e6d12e54917163ec4fcd20	PARTIAL	client/ui/account/login/access.gd	70	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/LoginGame/UILoginGame.cs	4315e388cd58557ff5385d6b654557f8b8c9f941	PARTIAL	client/ui/account/login/access.gd	70	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Revive/UIReviveFrame.cs	02bb328bb87af16a8843cd5b403b9dfd5f03449d	PORTED	client/ui/revival.gd	71	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Revive.cs	a6e2d5e25c36897110033af0283b1781720d0dd8	PORTED	client/ui/revival.gd	71	scripts/android_region.py
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs	f5ae5178bfda469445961cd29705b0ce90b9a508	PORTED	client/infra/network/driver/session.gd	71	scripts/android_region.py

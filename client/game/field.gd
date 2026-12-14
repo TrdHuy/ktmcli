@@ -186,6 +186,17 @@ func bag() -> Dictionary:
 			slots[index] = describe_item(row,row[9])
 	return {"slots":slots,"capacity":capacity,"used":used}
 
+func interrupt_activity():
+	trip.stop()
+	motion.cancel()
+	motion.packet = {}
+	casting.reset()
+	pad.clear_motion()
+	hunt.clear()
+	objective = {}
+	seeking = 0
+	reached = 0
+
 func pause():
 	pad.clear_motion()
 

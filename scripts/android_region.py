@@ -133,6 +133,16 @@ class Game(StreamRequestHandler):
                     assert body==b"B"
                     assert not self.server.submitted.is_set()
                     self.server.submitted.set()
+                    assert self.server.defeat.wait(5)
+                    for op,payload in [(166,record({1:9,2:0,3:60,4:20,5:100,6:90,7:80})),
+                                       (50010,record({1:"Hãy chọn cách hồi sinh",2:1}))]:
+                        self.wfile.write(struct.pack("<IH",len(payload)+2,op)+payload)
+                    continue
+                elif cmd==50011:
+                    assert body==record({1:2})
+                    payload=record({1:9,2:3000,3:2280,4:2,6:90,7:80,8:20})
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,119)+payload)
+                    self.server.revived.set()
                     continue
                 elif cmd==23:
                     continue
@@ -409,6 +419,8 @@ def run():
                 server.map_walk = map_walk = threading.Event()
                 server.disconnect = disconnect = threading.Event()
                 server.present = present = threading.Event()
+                server.defeat = defeat = threading.Event()
+                server.revived = revived = threading.Event()
                 server.submitted = submitted = threading.Event()
                 server.resumed = resumed = threading.Event()
             stack.enter_context(server)
@@ -707,6 +719,16 @@ def run():
         assert submitted.wait(4)
         time.sleep(0.3)
         capture("submitted")
+        defeat.set()
+        wait_change("submitted",(570,370,1350,716))
+        time.sleep(0.35)
+        capture("revival")
+        adb("shell","input","tap","960","685")
+        assert revived.wait(5)
+        wait_change("revival",(570,370,1350,716))
+        time.sleep(0.3)
+        capture("revived")
+        print("PASS 50010 choice, 50011 reply and player revival 119")
         print("PASS synthetic choice, confirmation and single 50153 reply")
         print("PASS resume on selected server using 100, 104, 105, 106 without a second roster")
         assert pid == adb("shell", "pidof", PKG).decode().strip()

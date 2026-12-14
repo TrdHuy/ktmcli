@@ -179,6 +179,39 @@ func take_bag() -> Array:
 	return batch
 
 # A read can finish the handshake and carry the first state changes together.
+var revival := {}
+
+func show_revival(payload:PackedByteArray):
+	var row = Proto.decode("g2_c_show_revive_frame",Proto.unwrap(payload))
+	if row!=null:
+		revival = {"message":str(row[1]) if row[1]!=null else "","allowed":row[2]}
+
+func revived(payload:PackedByteArray):
+	var row = Proto.decode("monster_realive_data",Proto.unwrap(payload),[1,2,3])
+	if row==null:
+		return
+	var id:int = row[1]
+	var unit:Dictionary = character if id==role_id else peers.get(id,{})
+	if unit.is_empty():
+		return
+	unit[13] = row[2]
+	unit[14] = row[3]
+	for i in 3:
+		unit[16+i*2] = row[6+i]
+	var correction := {"stop":Vector2(row[2],row[3]),"direction":row[4]}
+	if id==role_id:
+		revival = {"close":true}
+	else:
+		steering.append({"peer":id,"hp":row[6]})
+		correction.peer = id
+	steering.append(correction)
+
+func request_revival(method:int) -> bool:
+	if method not in [1,2,3]:
+		return false
+	var payload := Proto.encode("c2_g_client_revive",{1:method})
+	return socket.put_data(Wire.payload(50011,payload,Time.get_ticks_msec()))==OK
+
 var challenge = null
 
 func receive_challenge(data:PackedByteArray):
@@ -214,6 +247,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50010:
+				show_revival(frame[1])
+				continue
+			if frame[0]==119:
+				revived(frame[1])
+				continue
 			if frame[0]==50153:
 				receive_challenge(frame[1])
 				continue
@@ -272,6 +311,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				notices.append(message)
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
+				if hp!=null and hp[1]==role_id and hp[2]>0:
+					revival = {"close":true}
 				if hp!=null and peers.has(hp[1]):
 					steering.append({"peer":hp[1],"hp":hp[2]})
 	return reply
@@ -340,6 +381,7 @@ func resume_role() -> bool:
 
 func drop():
 	recovery_ticket = null
+	revival = {}
 	challenge = null
 	specials = null
 	owners = null
