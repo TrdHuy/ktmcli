@@ -92,6 +92,8 @@ func equip(data:Dictionary):
 	age = 0
 	step(0.0)
 
+var loot = preload("res://game/loot.gd").new()
+var drops := {}
 var camp = preload("res://game/camp.gd").new()
 var supplies = preload("res://game/consumables.gd").new()
 const Display = preload("res://game/display.gd")
@@ -112,6 +114,8 @@ func session(data:Dictionary):
 		train_skills = Automation.selections(data.auto_config[3][4],data.learned,spells.data.skills)
 		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
 	gathering.clear()
+	loot = preload("res://game/loot.gd").new()
+	drops = {}
 	camp = preload("res://game/camp.gd").new()
 	casting.reset()
 	hits.clear()
@@ -352,7 +356,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	state = {"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	loot.project(drops,items,icons,origin,area,focus,zoom)
+	state = {"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -615,7 +620,36 @@ func navigate(destination:int,npc:int) -> Dictionary:
 		return started if not started.is_empty() else progress({})
 	return approach_objective(npc)
 
+func touch_drop(point:Vector2) -> bool:
+	var id:int = loot.hit(point)
+	if id<0:
+		return false
+	if alive and not frozen and not striking and not casting.waiting:
+		motion.cancel()
+		casting.chasing = -1
+		loot.approach = id
+	return true
+
+func take_drop(id:int) -> Dictionary:
+	var order:Dictionary = loot.order(drops.get(id,{}),hero,terrain)
+	if order.has("walk"):
+		var route := walk_to(order.walk)
+		if route.has("warning"):
+			loot.approach = -1
+		return route
+	return order
+
 func quest_action(session:Dictionary,now:int) -> Dictionary:
+	drops = session.get("drops",{})
+	if loot.approach>=0:
+		if not alive or not pad.intent.is_zero_approx() or not drops.has(loot.approach):
+			loot.approach = -1
+		elif not motion.path and not striking and not casting.waiting:
+			return take_drop(loot.approach)
+		else:
+			return {}
+	if now<loot.blocked_until:
+		return {}
 	if not reached:
 		return {}
 	if not alive or not pad.intent.is_zero_approx() or not online:
@@ -655,6 +689,13 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 					return order
 		elif gathering.approach>=0:
 			return {}
+	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and drops and not striking and not casting.waiting:
+		var next:int = loot.nearest(now,hero,drops,items,session.goods,session.auto_config[2])
+		if next>=0:
+			motion.cancel()
+			casting.chasing = -1
+			loot.blocked_until = now+400
+			return take_drop(next)
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty())
 	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:

@@ -127,6 +127,11 @@ func _draw():
 		draw_rect(Rect2(corner+Vector2(3,32),Vector2(354*clampf(progress.percent/100.0,0,1),21)),Color("457f59"))
 		label(progress.text,corner+Vector2(180,23),20,GOLD)
 		label("%d%%"%progress.percent,corner+Vector2(180,49),16)
+	for drop in state.get("loot",[]):
+		var box:Array = drop.icon
+		if box.size()==5:
+			draw_texture_rect_region(textures["items%d"%int(box[0])],Rect2(drop.point-Vector2(16,16),Vector2(32,32)),Rect2(box[1],box[2],box[3],box[4]))
+		label(drop.title,drop.point-Vector2(0,22),17,drop.color)
 	for hit in state.get("hits",[]):
 		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
 		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)

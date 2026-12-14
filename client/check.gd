@@ -643,6 +643,7 @@ func compare_updates(path:String):
 	check_display()
 	check_zones()
 	check_camp()
+	check_loot()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3018,3 +3019,54 @@ func check_camp():
 	assert(camp.choose(4000,Vector2.ZERO,points)==-1)
 	assert(camp.choose(10000,Vector2.ZERO,points)==2)
 	print("PASS invitation cap, wine buff, nearby wood and exclusion expiry")
+
+class WalkableLoot:
+	func walkable(p:Vector2):
+		return p.x<=200
+
+func check_loot():
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.map_id = 55
+	driver.character = {1:9}
+	var pop = driver.population
+	for x in [150,180]:
+		driver.ingest(packed_frame(147,Codec.encode("new_goods_pack_data",{2:31,3:x,4:100,5:106,8:"#00ff00"})))
+	assert(pop.drops.size()==1 and pop.drops[31][3]==150)
+	var loot = preload("res://game/loot.gd").new()
+	var land := WalkableLoot.new()
+	var hero := Vector2(100,100)
+	var options:Dictionary = preload("res://infra/network/driver/preferences.gd").defaults()[2]
+	var items := {"106":{"IsEquip":false,"Name":"Food","IconBundleDir":"a","Icon":"b"}}
+	assert(loot.order(pop.drops[31],hero,land)=={"take":31,"goods":106})
+	assert(loot.order(pop.drops[31],Vector2(99,100),land).walk==Vector2(105,100))
+	assert(loot.approach==31 and loot.order({},hero,land).is_empty() and loot.approach<0)
+	assert(loot.order({2:33,3:250,4:100},hero,land).has("warning"))
+	var bag := []
+	bag.resize(99)
+	bag.fill({3:-1})
+	assert(loot.nearest(0,hero,pop.drops,items,bag,options)==31)
+	assert(loot.nearest(499,hero,pop.drops,items,bag,options)==-1)
+	bag.append({3:-1})
+	assert(loot.nearest(500,hero,pop.drops,items,bag,options)==-1)
+	bag[0] = {3:1}
+	options[2] = 49
+	assert(loot.nearest(1000,hero,pop.drops,items,bag,options)==-1)
+	options[2] = 50
+	assert(loot.nearest(1500,hero,pop.drops,items,bag,options)==31)
+	assert(not loot.accepts({5:90,10:1},{"IsEquip":true},options))
+	assert(loot.accepts({5:90,10:2},{"IsEquip":true},options))
+	options[3] = false
+	assert(not loot.accepts({5:183},{},options))
+	loot.project(pop.drops,items,{},Vector2(0,200),Rect2(0,0,300,300),hero,2.0)
+	assert(loot.hit(Vector2(200,100))==31 and loot.hit(hero)==-1)
+	var deadline:int = pop.expires[31]
+	pop.expire(deadline-1)
+	assert(pop.drops.has(31))
+	driver.ingest(packed_frame(148,"31:9".to_utf8_buffer()))
+	assert(not pop.drops and not pop.expires)
+	pop.receive(147,Codec.encode("new_goods_pack_data",{2:33,5:106}),55)
+	pop.expire(pop.expires[33])
+	assert(not pop.drops)
+	driver.free()

@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+var drops := {}
+var expires := {}
 var zones := {}
 var points := {}
 var residents := {}
@@ -8,14 +10,32 @@ var monsters := {}
 var changed := false
 
 func clear():
+	drops.clear()
+	expires.clear()
 	zones.clear()
 	points.clear()
 	residents.clear()
 	monsters.clear()
 	changed = false
 
+func expire(now:int):
+	for id in expires.keys():
+		if now>=expires[id]:
+			drops.erase(id)
+			expires.erase(id)
+
 func receive(command:int,payload:PackedByteArray,map_id:int):
 	match command:
+		147:
+			var row = Proto.decode("new_goods_pack_data",Proto.unwrap(payload),[2,5])
+			if row!=null and not drops.has(row[2]):
+				drops[row[2]] = row
+				expires[row[2]] = Time.get_ticks_msec()+60000
+		148:
+			var args := payload.get_string_from_utf8().split(":")
+			if args.size()==2 and args[0].is_valid_int() and args[1].is_valid_int():
+				drops.erase(int(args[0]))
+				expires.erase(int(args[0]))
 		50050:
 			var area = Proto.decode("dynamic_area",Proto.unwrap(payload),[1,4])
 			if area!=null:

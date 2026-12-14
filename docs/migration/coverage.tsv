@@ -413,3 +413,6 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene_DynamicArea.cs	3c83613ea4a082b676e
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs	816457377879e9bc275158a1fa235e59affc740f	PARTIAL	client/infra/network/driver/population.gd	93	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Team.cs	e3c7bb3910278477b2d383ed25c64b886fc0d0c3	PORTED	client/game/camp.gd	94	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_FireCamp.cs	829ed4a6069ec83f2c8b640f2c40ef1348d2bf73	PARTIAL	client/game/camp.gd	94	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/GoodsPack/GGoodsPack.cs	a3e7945ce393649fa8e66d27fb584e559d6071af	PARTIAL	client/game/loot.gd	95	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GoodsPack.cs	a86a29b1740026c29592ff37c12f2d3e7c2922be	PARTIAL	client/game/loot.gd	95	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_PickUp.cs	e28ee1f2a8cf565fd2a9184528eec60be240115d	PARTIAL	client/game/loot.gd	95	client/check.gd
