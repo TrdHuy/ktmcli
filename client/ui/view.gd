@@ -109,3 +109,6 @@ func show_dialog(data:Dictionary):
 	if not data.get("close",false):
 		bag.hide()
 	dialogue.display(data)
+
+func inspect_effect(point:Vector2) -> bool:
+	return not cover.visible and not dialogue.visible and hud.inspect_effect(point)

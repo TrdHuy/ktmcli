@@ -149,6 +149,22 @@ def compare(kind, label, total, sources, libraries=()):
             first = util.index("public static string StringReplaceFirst(")
             (folder / "Utility.cs").write_text("namespace FSPlay.KiemVu { public static class Utils {\n"
                                              + util[first:util.index("\n        }",first)+10]+"\n}}")
+        if kind == "magic":
+            from modifiers import source, formats
+            import json
+            enum_types(folder,("KE_STATE",))
+            def method(text,name):
+                start = text.index(name)
+                return text[start:text.index("\n        }",start)+10]
+            (folder/"Detail.cs").write_text(source("Logic/Global/KTGlobal_MagicAttrib"))
+            (folder/"Format.cs").write_text(
+                "using System; using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu {"
+                + "public static partial class KTGlobal {"
+                + method(source("Logic/Global/KTGlobal_Conversion"),"public static string AttributeToString(this int")
+                + method(source("Logic/Global/KTGlobal_Skill"),"private static string GetSeriesStateText(")
+                + "}}")
+            helper = folder/"Utility.cs"
+            helper.write_text("using System; "+helper.read_text()[:-2]+method(util,"public static float Truncate(")+"}}")
         if kind == "pulse":
             original = read("Client", "Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs").decode("utf-8-sig")
             start = original.index("private long LastClientHearTicks")
@@ -285,7 +301,9 @@ def compare(kind, label, total, sources, libraries=()):
             import json
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 compiled = json.loads(world.read("symbols.json"))
-            assert compiled == json.loads((folder / "symbols.json").read_text())
+            expected = {**json.loads((folder / "symbols.json").read_text()), **formats()}
+            assert compiled == expected
+            (folder / "formats.json").write_text(json.dumps(compiled))
         result = subprocess.run(
             [
                 os.environ["G"],

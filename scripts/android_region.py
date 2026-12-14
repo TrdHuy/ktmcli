@@ -112,9 +112,9 @@ class Game(StreamRequestHandler):
                 for op,payload in ((45000,learning),(45011,timer)):
                     self.wfile.write(struct.pack("<IH",len(payload)+2,op)+payload)
                 for skill in (1401,101):
-                    body=record({1:9,2:skill,3:140,4:1000000,5:65000,6:1,7:1})
+                    body=record({1:9,2:skill,3:140,4:1000000,5:65000,6:1,7:1,8:"4353_8_25_45_0"})
                     self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)
-                assert self.server.modify_bag.wait(15)
+                assert self.server.modify_bag.wait(30)
                 self.wfile.write(struct.pack("<IH",5,45024)+b"101")
                 for skill in (1401,101):
                     body=record({1:9,2:skill,3:140,7:0})
@@ -343,6 +343,13 @@ def run():
         assert beat.wait(3)
         wait("STATUS_COUNT 2")
         capture("ready")
+        adb("shell","input","tap","545","103")
+        wait("EFFECT_DETAIL 1401")
+        time.sleep(0.35)
+        capture("effect")
+        adb("shell","input","tap","1164","217")
+        wait("EFFECT_CLOSED")
+        time.sleep(0.25)
         adb("shell","input","tap","1743","112")
         wait("BAG_OPEN slots=36 visible=2")
         time.sleep(0.4)

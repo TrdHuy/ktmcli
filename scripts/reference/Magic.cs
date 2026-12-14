@@ -22,3 +22,26 @@ for (int i = 0; i < 500; ++i) {
         values=new[]{a+b,a-b,a*b,divide,a*n,a/n}
     }));
 }
+
+var groups = new System.Collections.Generic.List<object>();
+foreach (var key in GameServer.KiemVu.Utilities.PropertyDefine.PropertiesByID.Keys) {
+    foreach (var n in new[]{-37,0,1,2,3,4,6,9,11,17,19,35,100}) {
+        var wire = $"bad|{key}_8_1_2_3|{key}_8_{n}_{n*23}_{n%3}|{key}_8_X_1_2";
+        var effect = new Server.Data.BufferData { CustomProperty=wire };
+        try { groups.Add(new {wire, text=FSPlay.KiemVu.KTGlobal.GetBuffAttributeDescription(effect)}); }
+        catch (FormatException) when (key==161 || key==223) { groups.Add(new {wire,text=(string)null}); }
+    }
+}
+System.IO.File.WriteAllText("descriptions.json",JsonSerializer.Serialize(groups));
+
+namespace Server.Data {
+    public class BufferData { public string CustomProperty; public int BufferID; }
+}
+namespace FSPlay.KiemVu.Entities.Config {
+    public class SkillDataEx { public string ShortDesc="fallback"; }
+}
+namespace FSPlay.KiemVu.Loader {
+    public class Loader {
+        public static System.Collections.Generic.Dictionary<int,Entities.Config.SkillDataEx> Skills = new() { [0]=new() };
+    }
+}

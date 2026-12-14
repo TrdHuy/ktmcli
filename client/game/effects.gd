@@ -1,5 +1,6 @@
 extends RefCounted
 
+var symbols := {}
 var active := {}
 var visuals := {}
 
@@ -28,6 +29,7 @@ func receive(skills:Dictionary,icons:Dictionary,event:Dictionary,now:int):
 		active.erase(id)
 		return
 	active[id] = {"id":id,"name":skill.Name,"level":event[6],"description":skill.FullDesc,
+		"attributes":preload("res://game/effect_text.gd").describe(symbols,event.get(8,""),skill.get("ShortDesc","")),
 		"icon":icons.get(skill.Icon,[]),"timed":not skill.IsArua and duration!=-1,
 		"end":-1 if duration==-1 else now+duration*1000,"source":event}
 
