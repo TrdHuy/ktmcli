@@ -5,12 +5,14 @@ var message := Label.new()
 var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
+var dialogue = preload("res://ui/conversation.gd").new()
 var events := []
 var ready_to_play := false
 
 func _ready():
 	for child in [hud,form,hint,button]:
 		add_child(child)
+	add_child(dialogue)
 	cover.color = Color("13161c")
 	add_child(cover)
 	cover.add_child(message)
@@ -28,6 +30,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func layout(view:Vector2):
+	dialogue.layout(view)
 	cover.size = view
 	message.size = view
 	form.position = Vector2(view.x/2-322,view.y-78)
@@ -39,7 +42,7 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
-	var result := events+form.drain()
+	var result := events+form.drain()+dialogue.drain()
 	events = []
 	return result
 
@@ -50,6 +53,8 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 
 func show_session(data:Dictionary):
+	if data.phase!="playing":
+		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
 	form.visible = data.enabled
 	if form.visible:
@@ -77,3 +82,6 @@ func quest_at(point:Vector2) -> int:
 			if hit[0].has_point(point):
 				return hit[1]
 	return 0
+
+func show_dialog(data:Dictionary):
+	dialogue.display(data)

@@ -15,12 +15,16 @@ func snapshot() -> Dictionary:
 		print("SESSION_LOST")
 	var error:String = driver.portal_error
 	driver.portal_error = ""
-	return {"tasks":driver.take_tasks() if phase=="playing" else [],"steering":driver.take_motion() if phase=="playing" else [],"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
+	return {"dialog":driver.take_dialog() if phase=="playing" else {},"tasks":driver.take_tasks() if phase=="playing" else [],"steering":driver.take_motion() if phase=="playing" else [],"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
 	match op:
+		"answer":
+			if phase=="playing" and not driver.reply_dialog(data):
+				driver.drop()
+				phase = "lost"
 		"talk":
 			if phase=="playing" and not driver.send_text(50004,str(data.npc)):
 				driver.drop()

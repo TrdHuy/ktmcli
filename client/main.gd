@@ -48,7 +48,7 @@ func handle(intent:Dictionary):
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
 		"invalid":
 			ui.notice(flow.issue)
-		"login","select","leave","new_role","create":
+		"login","select","leave","new_role","create","answer":
 			ui.notice("")
 			infra.perform(op,intent)
 
@@ -79,6 +79,8 @@ func _process(delta):
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)
+	if not session.dialog.is_empty():
+		ui.show_dialog(session.dialog)
 	if not session.portal_error.is_empty():
 		ui.notice(session.portal_error)
 	if session.phase=="playing":

@@ -39,7 +39,7 @@ def record(fields):
         if isinstance(value, int):
             data += number(tag * 8) + number(value)
         else:
-            raw = value.encode()
+            raw = value if isinstance(value,bytes) else value.encode()
             data += number(tag * 8 + 2) + number(len(raw)) + raw
     return data
 
@@ -136,7 +136,15 @@ class Game(StreamRequestHandler):
             if cmd == 50004:
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"621"
                 assert self.server.quest_route.is_set()
+                response = record({1: 67, 2: 621, 3: "Chào thiếu hiệp.", 4: record({1: 12, 2: "Tiếp tục"})})
+                self.wfile.write(struct.pack("<IH",len(response)+2,50005)+response)
                 self.server.talk.set()
+                continue
+            if cmd == 50006:
+                answer = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert answer == {1: 67, 2: 621, 3: 12}
+                self.wfile.write(struct.pack("<IH",2,50033))
+                self.server.answered.set()
                 assert self.server.confirm.wait(10)
                 # A server relocation puts the player in the real portal radius.
                 payload = record({1: 9, 3: 1, 4: 9070, 5: 430, 7: -1})
@@ -219,6 +227,7 @@ def run():
                 server.correct = correct = threading.Event()
                 server.relocate = relocate = threading.Event()
                 server.quest_route = quest_route = threading.Event()
+                server.answered = answered = threading.Event()
                 server.talk = talk = threading.Event()
                 server.confirm = confirm = threading.Event()
                 server.warp = warp = threading.Event()
@@ -319,7 +328,13 @@ def run():
         adb("shell", "input", "tap", "231", "309")
         assert quest_route.wait(4)
         assert talk.wait(22)
+        time.sleep(0.5)
         capture("conversation")
+        adb("shell","input","tap","960","441")
+        assert answered.wait(4)
+        time.sleep(0.5)
+        capture("dismissed")
+        print("PASS NPC dialog opened, selected and closed by the server")
         confirm.set()
         print("PASS tap tracker, route to quest NPC and interact using instance ID")
         wait("ENTER_OK map=1 spawn=(9070.0, 430.0)")

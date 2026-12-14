@@ -92,6 +92,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [50005,50033]:
+				dialog_frame(frame[0],frame[1])
+				continue
 			if frame[0] in [125,139,156]:
 				receive_task(frame[0],frame[1])
 				continue
@@ -153,6 +156,8 @@ func drop():
 	identity = ""
 	villages.clear()
 	roster.clear()
+	conversation = {}
+	conversation_changed = false
 	task_events.clear()
 	steering.clear()
 	transfer = false
@@ -343,6 +348,8 @@ func map_change(payload:PackedByteArray):
 			spawn = Vector2(message[4],message[5])
 			for index in range(3,7):
 				character[index+9] = message[index]
+			conversation = {}
+			conversation_changed = false
 			steering.clear()
 			peers.clear()
 			population.clear()
@@ -434,3 +441,55 @@ func take_tasks() -> Array:
 	var result := task_events
 	task_events = []
 	return result
+
+var conversation := {}
+var conversation_changed := false
+
+func dialog_frame(command:int,body:PackedByteArray):
+	if command==50033:
+		conversation = {}
+	else:
+		var data = Proto.decode("g2_c_lua_npcdialog",Proto.unwrap(body))
+		if data==null or not data[3] is String:
+			return
+		conversation = data
+	conversation_changed = true
+
+func take_dialog() -> Dictionary:
+	if not conversation_changed:
+		return {}
+	conversation_changed = false
+	if conversation.is_empty():
+		return {"close":true}
+	var title := ""
+	var npc = population.residents.get(conversation[2])
+	if npc!=null and npc[3] is String:
+		title = npc[3]
+	var options:Dictionary = conversation[4] if conversation[4]!=null else {}
+	var items:Array = conversation[5] if conversation[5]!=null else []
+	var selectable:bool = conversation[6] and not items.is_empty()
+	var entries := []
+	for item in items:
+		entries.append({"id":item[1],"quantity":item[2],"bound":item[3]})
+	return {"id":conversation[1],"npc":conversation[2],"title":title,"body":conversation[3],
+		"choices":{} if selectable else options.duplicate(),"items":entries,"selectable":selectable}
+
+func reply_bytes(data:Dictionary) -> PackedByteArray:
+	if conversation.is_empty() or data.id!=conversation[1] or data.npc!=conversation[2]:
+		return []
+	var selected = null
+	var answer := 0
+	if conversation[6] and conversation[5]:
+		var index:int = data.get("item",-1)
+		if index<0 or index>=conversation[5].size():
+			return []
+		selected = conversation[5][index]
+	elif conversation[4] and conversation[4].has(data.get("choice")):
+		answer = data.choice
+	else:
+		return []
+	return Proto.encode("c2_g_lua_npcdialog",{1:conversation[1],2:conversation[2],3:answer,4:selected,5:conversation[7]})
+
+func reply_dialog(data:Dictionary) -> bool:
+	var bytes := reply_bytes(data)
+	return bytes.is_empty() or socket.put_data(Wire.payload(50006,bytes,Time.get_ticks_msec()))==OK
