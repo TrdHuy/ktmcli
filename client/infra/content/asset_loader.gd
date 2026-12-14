@@ -54,6 +54,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	var data := animations(actors,true)
 	if data.is_empty() or terrain.open(world)!=OK:
 		return {}
+	data.symbols = JSON.parse_string(terrain.read_file("symbols.json").get_string_from_utf8())
+	if not data.symbols is Dictionary or not data.symbols.get("ids") is Dictionary or not data.symbols.get("names") is Dictionary:
+		return {}
 	data.items = JSON.parse_string(terrain.read_file("items.json").get_string_from_utf8())
 	data.upgrades = JSON.parse_string(terrain.read_file("upgrades.json").get_string_from_utf8())
 	if not data.upgrades is Dictionary or not data.upgrades.get("levels") is Dictionary or not data.upgrades.get("recipes") is Array or not data.upgrades.get("values") is Dictionary:

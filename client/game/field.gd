@@ -5,6 +5,7 @@ var inventory = preload("res://game/inventory.gd").new()
 var capacity := 0
 var rating = preload("res://game/rating.gd").new()
 var items := {}
+var symbols := {}
 var upgrades := {}
 var icons := {}
 var journal := {}
@@ -44,6 +45,7 @@ func _ready():
 	add_child(sprites)
 
 func open(data:Dictionary):
+	symbols = data.symbols
 	items = data.items
 	upgrades = data.upgrades
 	inventory.set_recipes(upgrades.recipes)
