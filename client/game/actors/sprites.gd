@@ -25,7 +25,7 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false):
+func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false,tint:=Color.WHITE):
 	draw_set_transform(p,0,Vector2(1,0.32))
 	draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
 	draw_set_transform(Vector2.ZERO)
@@ -35,7 +35,7 @@ func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=fals
 			continue
 		var size := Vector2(r[2],r[3])
 		top = minf(top,r[5])
-		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size))
+		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size),tint)
 	label(title,p+Vector2(0,top-8),18,color)
 
 func _draw():
@@ -52,7 +52,7 @@ func _draw():
 	var units := []
 	if not prefs or prefs[5]==0:
 		var outfit:Array = state.get("outfit",[])
-		units.append([focus,null if not outfit else {"parts":outfit,"title":title,"self":true}])
+		units.append([focus,null if not outfit else {"parts":outfit,"title":title,"self":true,"tint":state.get("tint",Color.WHITE)}])
 	if trial.actors==50:
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
@@ -83,10 +83,10 @@ func _draw():
 				var box:Array = part[2]
 				var span := Vector2(box[2],box[3])
 				top = minf(top,box[5])
-				draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span))
+				draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
 			label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):
-			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if prefs and prefs[3] else u.title,Color("a8efff"),true)
+			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if prefs and prefs[3] else u.title,Color("a8efff"),true,u.get("tint",Color.WHITE))
 		elif u is Dictionary:
 			var sample:Dictionary = crowd.frame(u,elapsed)
 			if sample.is_empty():
@@ -94,14 +94,14 @@ func _draw():
 			var rect:Array = sample.rect
 			var size := Vector2(rect[2],rect[3])
 			var where:Vector2 = entry[0]+Vector2(rect[4],rect[5])
-			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size))
+			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size),u.get("tint",Color.WHITE))
 			var color := GOLD if u.portal else (Color("ff8f85") if u.hostile else Color("89ff95"))
 			if not prefs or not prefs[3] or u.portal:
 				label(u.title,Vector2(entry[0].x,where.y-8),18,color)
 		elif u==null:
 			var clip:Dictionary = clips[action]
 			var frame:int = state.facing*int(clip.count)+floori(state.fraction*clip.count)%int(clip.count)
-			actor(action,clip.poses[frame],focus,title,Color("a8efff"))
+			actor(action,clip.poses[frame],focus,title,Color("a8efff"),false,state.get("tint",Color.WHITE))
 		else:
 			var pose := npc_pose(u,town.poses,elapsed)
 			if pose.is_empty():

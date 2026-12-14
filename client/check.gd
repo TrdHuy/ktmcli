@@ -652,6 +652,7 @@ func compare_updates(path:String):
 	check_attention()
 	check_layers()
 	check_mount_state()
+	check_conditions()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -1090,6 +1091,18 @@ func check_component():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func check_players():
+	var actor = preload("res://game/field.gd").new()
+	root.add_child(actor)
+	actor.visuals = {"portraits":{}}
+	actor.motion.tired = true
+	var movement := [{"walk":false,"from":Vector2.ZERO,"nodes":"0_0|0_60"}]
+	var stats := {"values":[45,60,20],"limits":[100,90,80]}
+	actor.steer(stats,movement)
+	assert(not actor.motion.walking and not actor.motion.tired)
+	stats.values[2] = 4
+	actor.steer(stats,movement)
+	assert(actor.motion.walking and actor.motion.tired)
+	actor.free()
 	check_component()
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
@@ -3267,6 +3280,42 @@ func check_mount_state():
 	assert(game.suit.Rider=="horse01")
 	game.free()
 	print("PASS local and nearby mount status by role and equipped slots")
+
+func check_conditions():
+	const Codec = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9}
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.alive = true
+	game.hero = Vector2(10,20)
+	var states = game.conditions
+	for id in [9,21,5]:
+		driver.ingest(packed_frame(45021,Codec.encode("g2_c_sprite_series_state",{1:9,2:id,3:1.0,4:1})))
+	game.apply_motion(driver.take_motion())
+	assert(not states.move_allowed() and states.action_allowed() and states.tint()==Color("ffa229"))
+	states.advance(game.hero,0.75)
+	states.change({2:21,3:1.0,4:1},game.hero,game.motion)
+	states.advance(game.hero,0.25)
+	assert(states.move_allowed() and states.tint()==Color("149900"))
+	states.change({2:13,3:1.0,4:1},game.hero,game.motion)
+	assert(states.move_allowed() and not states.steer_allowed() and not states.action_allowed())
+	states.change({2:13,4:0},game.hero,game.motion)
+	for id in [2,6,10,12,18]:
+		states.change({2:id,3:1.0,4:1},game.hero,game.motion)
+		assert(not states.action_allowed() and not states.move_allowed())
+		states.change({2:id,4:0},game.hero,game.motion)
+	states.change({2:15,3:1.0,4:1,5:51,6:60},game.hero,game.motion)
+	assert(states.advance(game.hero,0.5)==Vector2(30,40))
+	assert(states.advance(game.hero,0.5)==Vector2(51,60) and states.active.is_empty())
+	assert(states.tint()==Color.WHITE and states.steer_allowed())
+	states.change({2:26,3:4.0,4:1},game.hero,game.motion)
+	assert(not states.active)
+	game.free()
+	driver.free()
+	print("PASS role restrictions, refresh, tint order, removal and pull")
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

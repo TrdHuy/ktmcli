@@ -78,7 +78,7 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 				if unavailable.has(key) and action!="normalstand1":
 					key = "%s/%d/normalstand1"%[str(row[1]),heading]
 				items.append({"key":key,"actor":[row[0],row[1],row[6]],"pos":pos,"title":row[2] if row[2] is String else "",
-					"phase":unit.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
+					"tint":unit.get("tint",Color.WHITE),"phase":unit.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
 func next(items:Array) -> Dictionary:

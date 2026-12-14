@@ -33,6 +33,8 @@ var sprites = preload("res://game/actors/sprites.gd").new()
 var pad = preload("res://game/input/pad.gd").new()
 var hero := Vector2(7800,3400)
 var female := false
+const Conditions = preload("res://game/actors/conditions.gd")
+var conditions = Conditions.new()
 var riding := false
 var suit := {}
 var last_outfit := ""
@@ -141,6 +143,7 @@ func session(data:Dictionary):
 	seeking = 0
 	players.clear()
 	wardrobe.reset()
+	conditions = Conditions.new()
 	suit = {}
 	last_outfit = ""
 	gates = Gates.new()
@@ -276,7 +279,7 @@ func accept(event:InputEvent):
 				print("EQUIPMENT armed=",armed)
 
 func queue_cast(index:int):
-	if online and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
+	if online and conditions.action_allowed() and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
 		trip.stop()
 		reached = 0
 		hunt.clear()
@@ -307,7 +310,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 			age = 0
 	if not warning.is_empty():
 		return {"warning":warning}
-	if casting.waiting or striking:
+	if casting.waiting or striking or not conditions.action_allowed():
 		return {}
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:
@@ -344,7 +347,8 @@ func cast_step(session:Dictionary) -> Dictionary:
 
 func step(dt:float):
 	elapsed += dt
-	age += dt*1000
+	if not conditions.active.has(Conditions.STUN):
+		age += dt*1000
 	var next := ("Female-" if female else "")+("MeleeW" if armed else "Free")
 	if striking and action.trim_prefix("Female-") in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
 		striking = false
@@ -355,8 +359,9 @@ func step(dt:float):
 		next += "Cut" if armed else "Attack"
 	elif online:
 		var old := hero
-		hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
-			speed,Time.get_ticks_msec(),dt)
+		if conditions.steer_allowed():
+			hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
+				speed,Time.get_ticks_msec(),dt)
 		pad.octant = posmod(motion.facing,8)
 		next += ("Walk" if motion.walking else "Run") if hero!=old else "NormalStand"
 	elif pad.intent.length()>0:
@@ -392,7 +397,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom)
-	state = {"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -478,12 +483,19 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not creatures.has(id):
 			var walk = Motion.new()
 			walk.facing = row[8]
-			creatures[id] = {"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
+			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
 			continue
 		var unit:Dictionary = creatures[event.monster]
-		if event.has("spell"):
+		if event.has("condition"):
+			unit.conditions.change(event.condition,unit.point,unit.motion)
+			if event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
+				unit.action = "wound"
+				unit.left = event.condition[3]
+				unit.period = unit.left
+				unit.phase = 0.0
+		elif event.has("spell"):
 			unit.motion.cancel()
 			unit.left = 0.0
 			if unit.point.distance_to(event.point)>=100:
@@ -514,10 +526,14 @@ func creature_step(session_data:Dictionary,dt:float):
 	var current := units
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
+		unit.point = unit.conditions.advance(unit.point,dt)
+		unit.tint = unit.conditions.tint()
+		if unit.conditions.active.has(Conditions.STUN):
+			continue
 		unit.fight = maxf(0.0,unit.fight-dt)
 		unit.left = maxf(0.0,unit.left-dt)
 		unit.running = false
-		if unit.motion.path:
+		if unit.motion.path and unit.conditions.move_allowed():
 			var old:Vector2 = unit.point
 			unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,units[id][13],0,dt)
 			unit.running = unit.point!=old
@@ -537,12 +553,19 @@ func creature_step(session_data:Dictionary,dt:float):
 		current[id][7] = int(unit.point.y)
 	session_data.monsters = current
 
+func steer(vitals:Dictionary,events:Array):
+	stamina(vitals)
+	apply_motion(events)
+
 func apply_motion(events:Array):
 	for event in events:
 		if event.has("monster"):
 			continue
 		if event.has("peer"):
 			update_player(event)
+		elif event.has("condition"):
+			if alive:
+				conditions.change(event.condition,hero,motion)
 		else:
 			seeking = 0
 			hero = motion.redirect(terrain,hero,event)
@@ -564,11 +587,14 @@ func update_player(event:Dictionary):
 	elif event.has("spawn"):
 		var walk = Motion.new()
 		walk.facing = event.direction
-		players[id] = {"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
+		players[id] = {"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
-		if event.has("gear"):
+		if event.has("condition"):
+			if other.hp>0:
+				other.conditions.change(event.condition,other.point,other.motion)
+		elif event.has("gear"):
 			other.plain = not event.mounted and event.gear.slice(0,4).all(func(item): return item<=0)
 			other.pose_set = "Free" if other.plain else ""
 			if visuals.has("parts"):
@@ -592,7 +618,9 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 			continue
 		var previous:Vector2 = other.point
 		var walk = other.motion
-		other.point = walk.advance(terrain,previous,Vector2.ZERO,other.speed,0,dt)
+		other.point = other.conditions.advance(previous,dt)
+		if other.conditions.move_allowed():
+			other.point = walk.advance(terrain,other.point,Vector2.ZERO,other.speed,0,dt)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
 			continue
@@ -609,7 +637,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 				other.age = other.age+dt*1000 if other.action==stance else 0.0
 				other.action = stance
 				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
-				visible_players.append({"parts":frames[frame],"pos":where,"title":other.title})
+				visible_players.append({"tint":other.conditions.tint(),"parts":frames[frame],"pos":where,"title":other.title})
 			continue
 		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:
@@ -621,7 +649,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var clip:Dictionary = base_clips[key]
 		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
 		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
-		visible_players.append({"player":key,"frame":i,"pos":where,"title":other.title})
+		visible_players.append({"tint":other.conditions.tint(),"player":key,"frame":i,"pos":where,"title":other.title})
 	return visible_players
 
 func schedule(id:int,server_ms:int) -> Dictionary:
@@ -682,7 +710,7 @@ func touch_drop(point:Vector2) -> bool:
 	var id:int = loot.hit(point)
 	if id<0:
 		return false
-	if alive and not frozen and not striking and not casting.waiting:
+	if alive and conditions.steer_allowed() and not frozen and not striking and not casting.waiting:
 		motion.cancel()
 		casting.chasing = -1
 		loot.approach = id
@@ -698,6 +726,8 @@ func take_drop(id:int) -> Dictionary:
 	return order
 
 func quest_action(session:Dictionary,now:int) -> Dictionary:
+	if not conditions.action_allowed():
+		return {}
 	drops = session.get("drops",{})
 	if loot.approach>=0:
 		if not alive or not pad.intent.is_zero_approx() or not drops.has(loot.approach):
@@ -801,6 +831,8 @@ func progress(rejection:Dictionary) -> Dictionary:
 	return action
 
 func walk_to(point:Vector2) -> Dictionary:
+	if not conditions.steer_allowed():
+		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
 	if terrain.walkable(point):
 		var route:Dictionary = terrain.journey(hero,point,hero)
 		if route.path:
