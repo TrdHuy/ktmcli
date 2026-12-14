@@ -635,6 +635,7 @@ func compare_updates(path:String):
 	check_chat()
 	check_board()
 	check_team()
+	check_overlays()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -2826,3 +2827,18 @@ func check_resource_slices():
 				frames += 1
 			assert(reader.block==raw and (size!=300002 or frames>0))
 	print("PASS resource header, slices, initial download and label hashes")
+
+func check_overlays():
+	var ui = preload("res://ui/view.gd").new()
+	root.add_child(ui)
+	for window in [ui.people,ui.team,ui.chat,ui.agenda]:
+		window.show()
+	for panel in [ui.people.panel,ui.team.panel,ui.team.dialog,ui.agenda.panel,ui.chat.panel]:
+		panel.show()
+		assert(not ui.people.launch.visible and not ui.team.launcher.visible)
+		assert(not ui.chat.preview.visible and not ui.agenda.open.visible)
+		assert(panel.get_theme_stylebox("panel").bg_color.a==1.0)
+		panel.hide()
+		assert(ui.people.launch.visible and ui.chat.preview.visible)
+	ui.free()
+	print("PASS overlay visibility and opaque panels")

@@ -12,7 +12,7 @@ func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	open.text = "Hoạt động"
-	open.position = Vector2(412,116)
+	open.position = Vector2(412,130)
 	open.size = Vector2(122,45)
 	open.pressed.connect(select.bind(0))
 	add_child(open)

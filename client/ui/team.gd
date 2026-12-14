@@ -46,7 +46,7 @@ func _ready():
 
 func layout(view:Vector2):
 	size = view
-	launcher.position = Vector2(22,116)
+	launcher.position = Vector2(22,130)
 	panel.position = (view-panel.size)/2
 	dialog.position = (view-dialog.size)/2
 
