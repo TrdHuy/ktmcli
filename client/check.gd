@@ -17,6 +17,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--versions":
+		call_deferred("compare_versions",args[1])
+		return
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
@@ -1774,3 +1777,58 @@ func check_meter():
 	assert(Screen.amount(1024)=="1024B" and Screen.amount(1048576)=="1024KB")
 	assert(Screen.amount(1536)=="1.5KB" and Screen.amount(1152)=="1.12KB")
 	print("PASS download bytes, speed, files, rounding and reset")
+
+func compare_versions(path:String):
+	const Release = preload("res://infra/content/release_xml.gd")
+	var baseline := Release.parse(FileAccess.get_file_as_bytes(path.get_base_dir().path_join("built-in.xml")),true)
+	assert(not baseline.is_empty() and Release.decide(baseline,baseline)==Release.Decision.PLAY)
+	var input := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while input.get_position()<input.get_length():
+		var row:Dictionary = JSON.parse_string(input.get_line())
+		var local := Release.parse(row.local.to_utf8_buffer(),true)
+		var remote := Release.parse(row.remote.to_utf8_buffer(),true)
+		assert(Release.decide(local,remote)==row.action)
+		assert(Release.installed(local,remote)==(local if int(local.Application.VerCode)>int(remote.Application.VerCode) else remote))
+		assert(Release.parse(Release.encode(local).to_utf8_buffer(),true)==local)
+		assert(local.URL=="test&sample" and local.UpdateInfo.has("ChangePasswordSDK")==(count%2==0))
+		var manifest := Release.parse(row.manifest.to_utf8_buffer(),false)
+		assert(Release.parse(Release.encode(manifest).to_utf8_buffer(),false)==manifest)
+		assert(Release.description(local)==row.text)
+		const Index = preload("res://infra/content/bundle_index.gd")
+		var previous := Release.parse(row.previous.to_utf8_buffer(),false)
+		var groups = Index.parse(row.manifest.to_utf8_buffer(),manifest,"Android","2")
+		assert(groups!=null and groups.has("base.zip"))
+		var plan := Index.plan(groups,row.home,previous)
+		assert(plan.archives["base.zip"]==row.archive)
+		assert(plan.files.map(func(member): return member.Name)==row.picked)
+		var diff := Release.delta(previous,manifest,plan)
+		assert(diff.File.size()==manifest.File.size()+row.picked.size())
+		assert(diff.Zip.size()==manifest.Zip.size()-(1 if row.archive==null else 0))
+		assert(Release.delta(manifest,manifest)=={"File":[],"Zip":[]})
+		if count==0:
+			assert(Index.parse(row.manifest.to_utf8_buffer(),manifest,"Android","3")==null)
+			for path_case in ["../test.unity3d","Data/../test.unity3d","Data/bad /test.unity3d","Data/file.exe"]:
+				assert(Index.parse(row.manifest.replace("Data/test.unity3d",path_case).to_utf8_buffer(),manifest,"Android","2")==null)
+			var data := {"Zip":[{"IsMap":true,"Flag":1},{"IsMap":true,"Flag":2},{"IsMap":false,"Flag":1}]}
+			var maps := {"1":{"ImageFolder":"Data/Resources/Map/sample/Image"}}
+			assert(Release.missing_maps(data,maps,row.home)==[data.Zip[0]])
+			assert(DirAccess.make_dir_recursive_absolute(row.home.path_join("Data/Resources/Map/sample"))==OK)
+			assert(Release.missing_maps(data,maps,row.home).is_empty())
+			var tmp:String = row.home.path_join("stage")
+			var target:String = row.home.path_join("test/target")
+			var stream := FileAccess.open(tmp,FileAccess.WRITE)
+			stream.store_buffer(PackedByteArray([1,2]))
+			stream.close()
+			assert(not Index.install(tmp,target,row.archive,1) and FileAccess.file_exists(tmp))
+			assert(Index.install(tmp,target,row.archive,2) and Index.matches(target,row.archive,2))
+		var first := Release.initial(manifest)
+		assert(first.bytes==row.size and first.items.size()==row.count)
+		if not manifest.File.is_empty():
+			first.items[0].ID = -1
+			assert(manifest.File[0].ID==0)
+		count += 1
+	assert(Release.parse("<UpdateList><Zip /></UpdateList>".to_utf8_buffer(),false).is_empty())
+	assert(Release.parse("<Config />".to_utf8_buffer(),true).is_empty())
+	print("PASS release XML ",count)
+	quit()
