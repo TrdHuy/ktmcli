@@ -21,7 +21,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -55,6 +55,8 @@ func _unhandled_input(event):
 	else:
 		game.accept(event)
 
+var auto_options := {}
+
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
@@ -71,6 +73,10 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"auto_panel":
+			ui.auto_panel.open(auto_options)
+		"save_auto":
+			infra.perform(op,intent)
 		"settings":
 			ui.settings.open(game.display)
 		"save_settings":
@@ -156,6 +162,7 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
 	server_ms = session.now
+	auto_options = session.auto_config
 	if session.phase=="playing":
 		if not session.prompt.is_empty():
 			ui.message_box.present(session.prompt)

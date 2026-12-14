@@ -145,8 +145,13 @@ class Game(StreamRequestHandler):
             if cmd==50015:
                 payload=bytes(v ^ 0x8C for v in packet[7:])
                 assert base64.b64decode(payload,validate=True)
-                assert not returning
-                self.server.saved.set()
+                if returning:
+                    config=decode(base64.b64decode(payload,validate=True),raw=True)
+                    assert decode(config[2])[1]==1 and decode(config[2])[2]==800
+                    assert not self.server.auto_saved.is_set()
+                    self.server.auto_saved.set()
+                else:
+                    self.server.saved.set()
                 continue
             if cmd==112:
                 location=decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -475,7 +480,7 @@ class Game(StreamRequestHandler):
             self.wfile.write(packet)
 
 
-def decode(data):
+def decode(data,raw=False):
     result = {}
     stream = iter(data)
 
@@ -492,7 +497,9 @@ def decode(data):
         key = varint(byte)
         value = varint(next(stream))
         if key % 8 == 2:
-            value = bytes(next(stream) for _ in range(value)).decode()
+            value = bytes(next(stream) for _ in range(value))
+            if not raw:
+                value=value.decode()
         else:
             assert key % 8 == 0
         result[key >> 3] = value
@@ -551,6 +558,7 @@ def run():
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
+                server.auto_saved = threading.Event()
                 server.saved = threading.Event()
                 server.display_saved = threading.Event()
                 server.show_area = threading.Event()
@@ -1013,6 +1021,27 @@ def run():
         assert game.taken.wait(5)
         time.sleep(0.4)
         capture("taken")
+        for save in (False, True):
+            adb("shell","input","tap","1100","225")
+            time.sleep(0.3)
+            if not save:
+                capture("support")
+            adb("shell","input","tap","960","142")
+            time.sleep(0.2)
+            adb("shell","input","tap","615","232")
+            time.sleep(0.2)
+            if save:
+                capture("auto-loot")
+                adb("shell","input","tap","1380","142")
+                time.sleep(0.2)
+                capture("training")
+            adb("shell","input","tap","1145" if save else "775","920")
+            time.sleep(0.3)
+            if save:
+                assert game.auto_saved.wait(5)
+            else:
+                assert not game.auto_saved.is_set()
+        print("PASS automation settings close, reopen, save and decode 50015")
         print("PASS 147 ground item, touch, 150 pickup and authoritative removal 148")
         print("PASS settings cancel, save, reopen and 50014")
         assert game.saved.is_set() and game.consumed.is_set()

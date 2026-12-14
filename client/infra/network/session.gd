@@ -121,6 +121,14 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.portal(data):
 				driver.interrupted()
 				phase = "disconnected"
+		"save_auto":
+			if phase=="playing":
+				driver.preferences.data = data.values
+				var encoded:String = driver.preferences.encode()
+				driver.character[52] = encoded
+				if not driver.send_text(50015,encoded):
+					driver.interrupted()
+					phase = "disconnected"
 		"save_settings":
 			if phase=="playing":
 				driver.character[53] = data.text

@@ -644,6 +644,8 @@ func compare_updates(path:String):
 	check_zones()
 	check_camp()
 	check_loot()
+	check_auto_panel()
+	check_popup_visibility()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3070,3 +3072,42 @@ func check_loot():
 	pop.expire(pop.expires[33])
 	assert(not pop.drops)
 	driver.free()
+
+func check_auto_panel():
+	var prefs = preload("res://infra/network/driver/preferences.gd").new()
+	var menu = preload("res://ui/auto_panel.gd").new()
+	get_root().add_child(menu)
+	var source:Dictionary = prefs.defaults()
+	source[1][11] = [24,-1,-1,-1,-1]
+	source[1][12] = 101
+	source[4][2] = 107
+	menu.open(source)
+	menu.fields[0][2].button_pressed = false
+	menu.finish(false)
+	assert(menu.events.is_empty() and source[1][1])
+	menu.open(source)
+	menu.select(1)
+	assert(menu.pages[1].visible and not menu.pages[0].visible)
+	for slot in menu.fields:
+		if slot[0]==2 and slot[1]==2:
+			slot[2].value = 1100
+		if slot[0]==3 and slot[1]==3:
+			slot[2].button_pressed = false
+	menu.finish(true)
+	prefs.data = menu.events[0].values
+	prefs.load_role(prefs.encode())
+	assert(prefs.data[2][2]==1000 and prefs.data[3][3]==2)
+	assert(prefs.data[1][11]==source[1][11] and prefs.data[1][12]==101 and prefs.data[4][2]==107)
+	assert(source[2][2]==800 and source[3][3]==1)
+	menu.free()
+	print("PASS automation menu bounds, mode, cancellation and untouched fields")
+func check_popup_visibility():
+	var screen = preload("res://ui/view.gd").new()
+	root.add_child(screen)
+	screen.hud.show()
+	screen.auto_panel.show()
+	screen.hud.popup.show()
+	assert(not screen.auto_panel.launch.visible and not screen.settings.launch.visible)
+	screen.hud.popup.hide()
+	assert(screen.auto_panel.launch.visible)
+	screen.free()
