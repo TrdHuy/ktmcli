@@ -640,6 +640,7 @@ func compare_updates(path:String):
 	check_creatures()
 	check_quest_target_wire()
 	check_frame_limits()
+	check_gameplay_baseline()
 	var rewards = preload("res://ui/rewards.gd").new()
 	for row in [[1,2],[2,1],[1,3],[3,0]]:
 		rewards.push({"id":row[0],"count":row[1]})
@@ -1917,7 +1918,32 @@ func compare_algorithms(path:String):
 	print("PASS algorithm helpers ",count)
 	quit()
 
+func check_retirement():
+	const Lifetime = preload("res://infra/content/lifetime.gd")
+	var gate := Lifetime.new()
+	gate.begin()
+	gate.begin()
+	gate.request(Lifetime.Mode.DESTROY)
+	assert(gate.retired and gate.take()==Lifetime.Mode.NONE)
+	gate.request(Lifetime.Mode.KEEP)
+	gate.finish()
+	assert(gate.take()==Lifetime.Mode.NONE)
+	gate.finish()
+	assert(gate.take()==Lifetime.Mode.DESTROY)
+	gate.request(Lifetime.Mode.DESTROY)
+	assert(gate.take()==Lifetime.Mode.NONE)
+	gate = Lifetime.new()
+	gate.begin()
+	gate.request(Lifetime.Mode.KEEP)
+	assert(not gate.retired and gate.take()==Lifetime.Mode.NONE)
+	gate.finish()
+	assert(gate.take()==Lifetime.Mode.KEEP)
+	gate.request(Lifetime.Mode.DESTROY)
+	assert(gate.retired and gate.take()==Lifetime.Mode.NONE)
+	print("PASS request purge, final release and cache retention")
+
 func compare_lifetime(path:String):
+	check_retirement()
 	const Lifetime = preload("res://infra/content/lifetime.gd")
 	var input := FileAccess.open(path,FileAccess.READ)
 	var count := 0
@@ -2667,6 +2693,33 @@ func check_frame_limits():
 	assert(driver.write_frame(PackedByteArray())==ERR_INVALID_DATA)
 	driver.free()
 	print("PASS protocol splits, coalescing and payload limits")
+
+func check_gameplay_baseline():
+	var tasks = preload("res://game/tasks.gd").new()
+	assert(not tasks.ready({2:123,3:100}))
+	for kind in [0,8,9]:
+		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":5}}
+		for value in [0,1,2]:
+			assert(tasks.ready({2:123,3:value})==(value>=1))
+	for kind in [1,2,3,4,5,6,7,10,11,12]:
+		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":5}}
+		for value in [4,5,6]:
+			assert(tasks.ready({2:123,3:value})==(value>=5))
+	for kind in [-1,999]:
+		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":1}}
+		assert(not tasks.ready({2:123,3:100}))
+	var bag = preload("res://game/inventory.gd").new()
+	for empty in [null,[]]:
+		bag.load_role(empty)
+		assert(bag.first(3).is_empty())
+	var loose := {1:100,3:-1,7:0,9:1,11:1}
+	bag.load_role([loose,{1:101,3:3},{1:102,3:0}])
+	assert(bag.first(3)[1]==101)
+	bag.load_role([loose,{1:101,3:0}])
+	assert(bag.first(3).is_empty())
+	bag.load_role([{1:100,3:3},{1:101,3:-1,7:0,9:1,11:1},{1:102,3:3}])
+	assert(bag.first(3)[1]==100 and bag.worn.size()==1 and bag.worn[3][1]==102)
+	print("PASS objective kinds, missing quest, empty bag and duplicate slots")
 
 func check_quest_target_wire():
 	var proto = preload("res://infra/network/driver/proto.gd")

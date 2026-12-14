@@ -310,6 +310,20 @@ def compare(kind, label, total, sources, libraries=()):
         if kind == "lifetime":
             import json
             from field_actors import action_name, optional_stand, sources as actor_sources
+
+            folder = "Resources/MonsterActionSet/passerby129"
+            for motion in ("NormalStand1", "FightStand"):
+                base = f"{folder}/{motion}"
+                variants = {base+"_0.unity3d"}
+                assert action_name(folder, motion, variants) == motion+"_0"
+                variants.add(base+".unity3d")
+                assert action_name(folder, motion, variants) == motion
+                assert optional_stand(base+"_0.unity3d")
+                assert optional_stand(base+".unity3d")
+            assert not optional_stand(folder+"/NormalRun.unity3d")
+            assert not optional_stand("Maps/Minimap.unity3d")
+            assert action_name("Resources/MonsterActionSet/other", "NormalStand1", set()) == "NormalStand1"
+
             for line in path.read_bytes().splitlines():
                 row = json.loads(line)
                 assert action_name(row["dir"], row["clip"], row["files"]) == row["selected"]
