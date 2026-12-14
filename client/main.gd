@@ -104,7 +104,7 @@ func handle(intent:Dictionary):
 			ui.chat.select_channel(7)
 			ui.chat.target.text = intent.name
 			ui.chat.open()
-		"friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()

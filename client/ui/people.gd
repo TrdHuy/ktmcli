@@ -114,6 +114,8 @@ func choose(op:String,data:Dictionary):
 		"private":
 			panel.hide()
 			events.append({"op":"whisper","name":data[3]})
+		"duel":
+			events.append({"op":"duel","role":data[2]})
 		"block","enemy":
 			events.append({"op":"friends","action":"add","role":data[2],"name":data[3],"kind":1 if op=="block" else 2})
 		"invite","request":
@@ -141,6 +143,7 @@ func details(row:Dictionary):
 	results.add_child(relations)
 	action(relations,"Chặn","block",row)
 	action(relations,"Kẻ thù","enemy",row)
+	action(relations,"Thách đấu","duel",row)
 	if team_id==-1 and row[22]!=-1:
 		action(bar,"Xin vào đội","request",row)
 	if team_id!=-1 and row[22]==-1:
