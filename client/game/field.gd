@@ -18,6 +18,8 @@ var clips := {}
 var title := "Thiếu hiệp"
 var pad_margin := 0.0
 const Motion = preload("res://game/motion.gd")
+const Gates = preload("res://game/gates.gd")
+var gates = Gates.new()
 var motion = Motion.new()
 var online := false
 var speed := 0
@@ -52,6 +54,7 @@ func equip(data:Dictionary):
 
 func session(data:Dictionary):
 	online = data.phase=="playing"
+	gates = Gates.new()
 	motion = Motion.new()
 	motion.facing = data.get("direction",0)
 	sprites.crowd.reset(data.phase=="playing",markers)
@@ -164,3 +167,10 @@ func take_movement() -> Dictionary:
 	var packet:Dictionary = motion.packet
 	motion.packet = {}
 	return packet
+
+func portal(dt:float,level:int) -> Dictionary:
+	var gate:Dictionary = gates.poll(dt,hero,level,markers.get("portal",[]),tables.maps)
+	if gate.has("key"):
+		motion.path.clear()
+		striking = false
+	return gate

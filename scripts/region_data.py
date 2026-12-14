@@ -119,6 +119,6 @@ def markers(config, names):
             prefix = "Pos" if key == "gather" else ""
             item = [code, name, int(attrs[prefix + "X"]), int(attrs[prefix + "Y"])]
             if key == "portal":
-                item.append(int(attrs["To"]))
+                item.extend(int(attrs[field]) for field in ("To", "Key", "ToX", "ToY", "Radius"))
             result[key].append(item)
     return result

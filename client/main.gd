@@ -69,6 +69,14 @@ func _process(delta):
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)
+	if not session.portal_error.is_empty():
+		ui.notice(session.portal_error)
+	if session.phase=="playing":
+		var gate:Dictionary = game.portal(delta,session.vitals.get("level",0))
+		if gate.has("warning"):
+			ui.notice(gate.warning)
+		elif not gate.is_empty():
+			infra.perform("portal",gate)
 	game.speed = session.speed
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))

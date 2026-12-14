@@ -57,15 +57,23 @@ func report_frame():
 	print("VILLAGE_READY ms=",Time.get_ticks_msec())
 
 func session() -> Dictionary:
-	return connection.snapshot()
+	var data:Dictionary = connection.snapshot()
+	if data.transfer:
+		load_pending()
+	return data
 
 func perform(op:String,data:Dictionary):
 	await connection.perform(op,data)
 	if op not in ["select","create"]:
 		return
+	await load_pending()
+
+func load_pending():
 	var id:int = connection.pending_map()
 	if id<=0:
 		return
+	while content.busy:
+		await get_tree().process_frame
 	if id!=loaded_map:
 		pending = await content.load_region(id,maps.get(str(id),{}))
 		if pending.is_empty():

@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from inputs import read
@@ -89,7 +90,13 @@ def main():
             points = json.loads(grid.read("points.json"))
             for category in totals:
                 totals[category] += len(points[category])
-                if category != "portal":
+                if category == "portal":
+                    rows_xml = ET.fromstring(configs[key]["teleports.xml"]).findall("Teleports/Teleport")
+                    assert len(rows_xml) == len(points[category])
+                    for portal, xml in zip(points[category], rows_xml):
+                        assert portal[4:] == [int(xml.get(k)) for k in ("To", "Key", "ToX", "ToY", "Radius")]
+                        assert 0 <= portal[5] <= 255 and portal[8] >= 0
+                else:
                     assert [p[1:] for p in points[category]] == row[category], (
                         key,
                         category,
