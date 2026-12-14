@@ -20,6 +20,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
+	if args.size()==2 and args[0]=="--quests":
+		call_deferred("compare_quests",args[1])
+		return
 	if args.size()==2 and args[0]=="--journal":
 		call_deferred("compare_journal",args[1])
 		return
@@ -947,4 +950,45 @@ func compare_journal(path:String):
 		count += 1
 	game.free()
 	print("PASS journal ",count)
+	quit()
+
+func compare_quests(path:String):
+	const Loader = preload("res://infra/content/asset_loader.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	game.journal = Loader.journal(FileAccess.get_file_as_bytes(path.get_base_dir()+"/journal.json"))
+	game.tasks.start(game.journal.tasks,[],[])
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		assert(game.tasks.ready({2:int(row.id),3:int(row.progress)})==row.ready)
+		count += 1
+	game.quest_updates([{"command":104,"tasks":[{1:40,2:101,3:0}],"history":[{1:0,2:100}]}])
+	assert(game.tracked[0].done and game.tracked[0].progress=="1/1")
+	game.quest_updates([{"command":139,"data":[40,101,-2,0,0]}])
+	assert(game.tracked[0].title.begins_with("Tiếp theo: [Chính]"))
+	game.journal.tasks = {"1":{"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":2,"PrevTask":0},"2":{"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":3,"PrevTask":1},"3":{"TaskClass":2,"Title":"A","TargetType":1,"TargetNum":3,"NextTask":0,"PrevTask":2}}
+	game.quest_updates([{"command":104,"tasks":[],"history":[{1:2,2:1}]}])
+	assert(game.tasks.completed.has(1) and game.tasks.next(2).NextTask==3)
+	driver.receive_task(125,Proto.encode("task_data",{1:-1000}))
+	assert(game.quest_updates(driver.take_tasks()).size()==1 and game.tasks.active.is_empty())
+	var add := Proto.encode("task_data",{1:80,2:2})
+	driver.receive_task(125,add)
+	driver.receive_task(139,"80:2:3:4:1".to_utf8_buffer())
+	driver.receive_task(139,"bad:2:-2:0:0".to_utf8_buffer())
+	game.quest_updates(driver.take_tasks())
+	assert(game.tasks.active[0][3]==3 and game.tasks.active[0][4]==4 and game.tasks.active[0][5]==1)
+	driver.receive_task(139,"80:2:-2:0:0".to_utf8_buffer())
+	game.quest_updates(driver.take_tasks())
+	assert(game.tasks.active.is_empty() and game.tasks.completed.has(2) and game.tasks.next(2).PrevTask==2)
+	for cmd in [139,156]:
+		driver.receive_task(125,add)
+		driver.receive_task(cmd,add if cmd==156 else "80:2:-1:0:0".to_utf8_buffer())
+		assert(game.quest_updates(driver.take_tasks()).size()==1 and game.tasks.active.is_empty())
+	game.free()
+	driver.free()
+	print("PASS quest rules ",count)
 	quit()

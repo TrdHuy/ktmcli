@@ -226,3 +226,7 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Config/TaskDataXML.cs	6af257fea796bf7f84e2
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Quest.cs	34158ea770e4f09b480d75d1ff4a408c4683ee3a	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Activity.cs	423d604b72b4360d8d7378c4e64b01c2ade92cad	PARTIAL	scripts/journal.py	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs	baf20bda4a0ac56e9bae35f0425fb2755683eccf	PORTED	client/game/calendar.gd	32	scripts/reference/Journal.cs
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs	2461019bd88c40da3c282acc0e8db88d301b477e	PARTIAL	client/game/tasks.gd	33	scripts/reference/Quests.cs
+Assets/Scripts/FSPlay/GameEngine/Data/GData.cs	fa3c53ac8dc06344b13d78d9cc3896ee88b9825f	PARTIAL	client/game/tasks.gd	33	scripts/reference/Quests.cs
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox.cs	4e6d4b5443efa22ee979756a927723e55b35c3d2	PARTIAL	client/ui/hud/overlay.gd	33	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox_TaskInfo.cs	0e5bee7fa3f463a179d2dfa1524a27407aacb321	PARTIAL	client/ui/hud/overlay.gd	33	client/check.gd

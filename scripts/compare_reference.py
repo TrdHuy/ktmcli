@@ -47,7 +47,16 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Handlers.cs").write_text(
                 "using System; partial class Probe {\n" + "\n".join(methods) + "\n}"
             )
-        if kind == "journal":
+        if kind == "quests":
+            source = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs").decode("utf-8-sig")
+            types = read("Client","Assets/Scripts/FSPlay/GameEngine/Logic/Enumeration.cs").decode("utf-8-sig")
+            first = types.index("public enum TaskTypes")
+            enum = types[first:types.index("};",first)+2]
+            first = source.index("public static bool IsQuestCompleted(")
+            method = source[first:source.index("\n        }",first)+10]
+            (folder / "Rule.cs").write_text("using FSPlay.KiemVu.Entities.Config; namespace FSPlay.KiemVu {"
+                + enum + " static class Probe {\n" + method + "\n}}")
+        if kind in ("journal","quests"):
             for xml in ("activity/activitylist.xml", "systemtasks.xml"):
                 (folder / Path(xml).name).write_bytes(read("Client", "Assets/config/"+xml))
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
@@ -234,6 +243,8 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
+    compare("quests", "quest rules", 4500, [
+        base + "Entities/Config/TaskDataXML.cs", base + "Loader/Loader_Quest.cs"])
     compare("journal", "journal", 12962, [
         *(base + "Entities/Config/" + name + ".cs" for name in (
             "ActivityXML","TaskDataXML","KTSeashellCircle","PlayerPrayXML")),

@@ -10,6 +10,7 @@ var socket := StreamPeerTCP.new()
 var parser := Wire.new()
 var stage := "SDK"
 var map_id := 0
+var task_events := []
 var steering := []
 var transfer := false
 var portal_error := ""
@@ -91,6 +92,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [125,139,156]:
+				receive_task(frame[0],frame[1])
+				continue
 			if frame[0] in [110,127,50134]:
 				receive_player(frame[0],frame[1])
 			if frame[0] in [107,413,45019]:
@@ -149,6 +153,7 @@ func drop():
 	identity = ""
 	villages.clear()
 	roster.clear()
+	task_events.clear()
 	steering.clear()
 	transfer = false
 	portal_error = ""
@@ -256,6 +261,8 @@ func enter() -> bool:
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
 	character = role
+	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
+		"history":role[61] if role[61] else []})
 	return true
 
 func begin_play() -> bool:
@@ -406,3 +413,24 @@ func receive_player(command:int,payload:PackedByteArray):
 		var outfit := [other[15],other[16],other[18],other[19],other[20]]
 		peers[id]["appearance"] = outfit
 		steering.append({"peer":id,"gear":outfit,"mounted":other[21]})
+
+func receive_task(command:int,body:PackedByteArray):
+	if command==139:
+		var args := body.get_string_from_utf8().split(":")
+		if args.size()!=5:
+			return
+		var values := []
+		for token in args:
+			if not token.strip_edges().is_valid_int() or int(token)<-2147483648 or int(token)>2147483647:
+				return
+			values.append(int(token))
+		task_events.append({"command":command,"data":values})
+	elif command in [125,156]:
+		var task = Proto.decode("task_data",Proto.unwrap(body))
+		if task!=null and (task[1]<0 or task[2]>0):
+			task_events.append({"command":command,"data":task})
+
+func take_tasks() -> Array:
+	var result := task_events
+	task_events = []
+	return result

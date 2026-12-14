@@ -68,3 +68,17 @@ func _draw():
 	sprite("Bottom_Icon_KyNang",attack,106)
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
+	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)
+
+func show_tasks(items:Array,corner:Vector2,limit:float):
+	for item in items:
+		var height := 44 if item.progress.is_empty() else 72
+		if corner.y+height>limit:
+			break
+		draw_rect(Rect2(corner,Vector2(420,height)),INK)
+		var color := Color("85e49e") if item.done else GOLD
+		draw_rect(Rect2(corner,Vector2(3,height)),color)
+		draw_string(font,corner+Vector2(14,28),item.title,HORIZONTAL_ALIGNMENT_LEFT,390,20,color)
+		if not item.progress.is_empty():
+			draw_string(font,corner+Vector2(14,55),"Tiến độ: "+item.progress,HORIZONTAL_ALIGNMENT_LEFT,390,18)
+		corner.y += height+4
