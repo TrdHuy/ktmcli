@@ -207,3 +207,25 @@ func landmarks(id:int) -> Dictionary:
 	if not Region.valid(doc,id) or not await ensure(doc.grid):
 		return {}
 	return Region.unpack(doc,store.path(doc.grid)).get("markers",{})
+
+var previews := {}
+
+func preview(id:int) -> Texture2D:
+	const Region = preload("res://infra/content/region.gd")
+	if previews.is_empty():
+		var response := await fetch(settings.origin+"regions/previews.json",131072)
+		if response.is_empty():
+			return null
+		var catalog = JSON.parse_string(response[0].get_string_from_utf8())
+		if not catalog is Dictionary:
+			return null
+		previews = catalog
+	var entry = previews.get(str(id))
+	if not Region.item(entry) or not await ensure(entry):
+		return null
+	var archive := ZIPReader.new()
+	if archive.open(store.path(entry))!=OK:
+		return null
+	var texture = loader.texture(archive,"preview")
+	archive.close()
+	return texture

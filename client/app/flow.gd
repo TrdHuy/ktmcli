@@ -38,6 +38,9 @@ func decide(intent:Dictionary) -> String:
 		"leave":
 			if phase=="playing":
 				return "leave"
+		"navigate_here":
+			if phase=="playing":
+				return intent.op
 		"answer":
 			if phase=="playing":
 				return "answer"

@@ -117,3 +117,6 @@ func audio(state:Dictionary,muted:bool):
 		voice.advance("",0,"")
 	else:
 		voice.advance(state.action,floori(state.fraction),state.cue)
+
+func preview(id:int) -> Texture2D:
+	return await content.preview(id)

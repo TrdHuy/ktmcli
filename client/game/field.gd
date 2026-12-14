@@ -645,3 +645,25 @@ func describe_dialog(data:Dictionary) -> Dictionary:
 			"bound":item.bound,"icon":icons.get(key,[])})
 	data.items = entries
 	return data
+
+func local_map() -> Dictionary:
+	var row:Dictionary = tables.maps[str(map_id)]
+	if not row.ShowMiniMap:
+		return {"warning":"Ở đây không được sử dụng bản đồ khu vực!"}
+	if not online or frozen:
+		return {}
+	return {"id":map_id,"name":row.Name,"world":Vector2(row.Width,row.Height),"points":markers,"hero":hero}
+
+func navigate_here(id:int,point:Vector2) -> Dictionary:
+	if id!=map_id or not online or frozen or not alive or striking:
+		return {}
+	if not terrain.walkable(point):
+		return {"warning":"Vị trí này không đến được!"}
+	var command := walk_to(Vector2(int(point.x),int(point.y)))
+	if command.has("path"):
+		trip.stop()
+		seeking = 0
+		reached = 0
+		objective = {}
+		hunt.clear()
+	return command

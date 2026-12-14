@@ -20,7 +20,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible:
+	if ui.bag.visible or ui.local_map.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -45,7 +45,10 @@ func _unhandled_input(event):
 				infra.perform("motion",result)
 			return
 	if event is InputEventScreenTouch and event.pressed and event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2,48))<65:
-		infra.toggle_trial()
+		if game.online:
+			open_local_map()
+		else:
+			infra.toggle_trial()
 	else:
 		game.accept(event)
 
@@ -61,6 +64,13 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"navigate_here":
+			var route:Dictionary = game.navigate_here(intent.map,intent.position)
+			ui.local_map.info.text = route.get("warning","")
+			if route.has("path"):
+				ui.local_map.info.text = "Đang tự tìm đường"
+				infra.perform("motion",route)
+				print("MAP_ROUTE ",intent.map)
 		"invalid":
 			ui.notice(flow.issue)
 		"login","server","back_login","select","leave","new_role","create","answer":
@@ -172,6 +182,9 @@ func _process(delta):
 		ui.notice(arrived.get("warning",""))
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
+	if ui.local_map.visible and ui.local_map.hero!=game.hero:
+		ui.local_map.hero = game.hero
+		ui.local_map.queue_redraw()
 	var state:Dictionary = game.render(infra.tiles(ids))
 	infra.audio(state,game.frozen)
 	state.progress = progress
@@ -193,3 +206,15 @@ func snapshot() -> Dictionary:
 func load_actor(request:Dictionary):
 	var clip:Dictionary = await infra.actor_clip(request.resource,request.direction)
 	game.actor_ready(request,clip)
+
+func open_local_map():
+	var data:Dictionary = game.local_map()
+	if data.has("warning"):
+		ui.notice(data.warning)
+		return
+	if data.is_empty():
+		return
+	game.pause()
+	var token:int = ui.local_map.present(data)
+	var image:Texture2D = await infra.preview(data.id)
+	ui.local_map.receive(token,image)
