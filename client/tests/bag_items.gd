@@ -43,6 +43,9 @@ static func run(root,model,view,driver):
 	assert(inspect.op=="inspect_item" and inspect.actions.size()==3 and inspect.actions[0].label=="Trang bị")
 	var equip:Dictionary = inspect.actions[0].intent
 	bag.act(equip,false)
+	assert(bag.prompt.visible and bag.events.is_empty())
+	bag.prompt.ok.pressed.emit()
+	bag.act(bag.events.pop_front(),false)
 	assert(bag.events.is_empty() and bag.selected.text.contains("khống chế"))
 	bag.act(equip,true)
 	assert(bag.prompt.visible and driver.request(equip,role,11)=="")
@@ -95,7 +98,30 @@ static func run(root,model,view,driver):
 	assert(second.use_time<0 and not second.is_processing())
 	bag.act(discard,true)
 	assert(not bag.prompt.visible and not bag.events)
+	assert(bag.deposits.keys()==[1,2])
+	for button in bag.deposits.values():
+		button.pressed.emit()
+	assert(bag.events.is_empty())
+	var original:String = bag.title.text
+	data.used = 3
+	data.capacity = 24
+	data.slots[1].count = 2
+	med[9] = 2
+	bag.before_update([{"reload":true}])
+	bag.display(model.decorate(data,items,context),textures)
+	assert(second.use_time<0 and bag.grid.get_child_count()==24 and bag.title.text==original)
+	bag.count_refresh.timeout.emit()
+	assert(bag.title.text.ends_with("3/24"))
+	data.slots[1].count = 1
+	med[9] = 1
+	bag.before_update([{"row":med}])
+	bag.display(model.decorate(data,items,context),textures)
+	assert(second.use_time==0)
+	data.slots.erase(1)
+	data.capacity = 6
+	bag.display(data,textures)
+	assert(second.entry.is_empty() and second.disabled and bag.grid.get_child_count()==6)
 	bag.hide()
-	assert(not first.is_processing())
+	assert(not first.is_processing() and first.entry.is_empty() and bag.count_refresh.is_stopped())
 	bag.free()
 	print("PASS bag cells, requirements, timer, tier, consumption, tooltip actions, stale rows and 131")
