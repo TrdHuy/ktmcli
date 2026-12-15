@@ -68,7 +68,7 @@ func line(mode:String,values:Array,colors:Dictionary,header:=false) -> Button:
 	return row
 
 func add(mode:String,entry:Dictionary,factions:Dictionary) -> Button:
-	if buttons.is_empty():
+	if mode=="list" and buttons.is_empty():
 		line(mode,HEADINGS[mode],{},true)
 	var values := []
 	var colors := {}
