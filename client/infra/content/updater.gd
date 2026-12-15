@@ -304,18 +304,10 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 	motion = UnitAnimation.motion(motion)
 	if resource.is_empty() or motion.is_empty():
 		return {}
-	if not batch.index.has(motion):
-		var path := "units" if motion=="normalstand1" else "units-"+motion
-		var response := await fetch(settings.origin+"regions/"+path+".json",1048576)
-		if response.is_empty():
-			return {}
-		var index = JSON.parse_string(response[0].get_string_from_utf8())
-		if not index is Dictionary or not index.get("keys") is Dictionary or not index.get("clips") is Dictionary:
-			return {}
-		if batch.gate.retired:
-			return {}
-		batch.index[motion] = index
-	return await animation_sheet(batch,UnitAnimation.body(batch.index[motion],resource,direction))
+	var index := await layer_index(batch,motion,true)
+	if not index:
+		return {}
+	return await animation_sheet(batch,UnitAnimation.body(index,resource,direction))
 
 func landmarks(id:int,progress:Dictionary={}) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
@@ -387,16 +379,34 @@ func layers(request:Dictionary) -> Dictionary:
 		batch.index.clear()
 	return {} if batch.gate.retired else result
 
-func layer_index(batch:Dictionary,name:String) -> Dictionary:
-	if not batch.index.has(name):
-		var response := await fetch(settings.origin+"regions/"+name+".json",2097152)
-		if not response or batch.gate.retired:
-			return {}
+class IndexLoad extends RefCounted:
+	signal finished
+
+# One request per index and scene. A failed request wakes its waiters
+# without caching a failure or triggering one retry per actor.
+func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
+	if batch.gate.retired:
+		return {}
+	if batch.index.has(name):
+		return batch.index[name]
+	if not batch.has("loading"):
+		batch.loading = {}
+	if batch.loading.has(name):
+		await batch.loading[name].finished
+		return {} if batch.gate.retired else batch.index.get(name,{})
+	var request := IndexLoad.new()
+	batch.loading[name] = request
+	var path := name
+	if unit:
+		path = "units" if name=="normalstand1" else "units-"+name
+	var response := await fetch(settings.origin+"regions/"+path+".json",1048576 if unit else 2097152)
+	if response and not batch.gate.retired:
 		var index = JSON.parse_string(response[0].get_string_from_utf8())
-		if not index is Dictionary:
-			return {}
-		batch.index[name] = index
-	return batch.index[name]
+		if index is Dictionary and (not unit or (index.get("keys") is Dictionary and index.get("clips") is Dictionary)):
+			batch.index[name] = index
+	batch.loading.erase(name)
+	request.finished.emit()
+	return {} if batch.gate.retired else batch.index.get(name,{})
 
 func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
