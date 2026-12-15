@@ -5322,6 +5322,7 @@ func check_school():
 	assert(role[30]=="-1|-1|-1|-1|-1|-1|-1|-1|-1|-1")
 
 func check_tokens():
+	preload("res://tests/token_shop.gd").run(root,preload("res://ui/tokens.gd"),preload("res://game/shop.gd"),preload("res://infra/network/driver/shop.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/shop.gd").new()
 	var panel = preload("res://ui/tokens.gd").new()

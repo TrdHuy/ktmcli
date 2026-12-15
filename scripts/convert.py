@@ -19,6 +19,13 @@ def convert(root, out):
     from monthly_art import build as build_monthly
     from recharge_art import build as build_recharge
     from bag_art import build as build_bag
+    from recharge_art import sprites
+    for bundle, names in [
+        ("TokenShop", {"icon_tiencu"} | {f"icon_goi_{i}" for i in range(1, 7)}),
+        ("Bag", {"Icon_Bac", "Icon_BacKhoa", "Icon_Gold", "Icon_GoldKhoa"}),
+    ]:
+        for key, image in sprites(bundle, names).items():
+            image.save(out / f"token_{key}.png", optimize=True)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query
