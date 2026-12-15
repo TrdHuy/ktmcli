@@ -874,7 +874,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 
 func render(tiles:Dictionary) -> Dictionary:
 	terrain.render(tiles)
-	sprites.crowd.animate(sprites.onscreen,state.elapsed,display)
+	sprites.crowd.animate(sprites.onscreen,elapsed,display)
 	sprites.render(state)
 	var output := state.duplicate(true)
 	output.role_status = background.samples
@@ -915,7 +915,7 @@ func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.fallen = fallen
 	sprites.crowd.portals.tick(Time.get_ticks_msec(),terrain.zones,terrain.side)
 	sprites.crowd.residents.sample(Time.get_ticks_msec(),terrain.zones,terrain.side)
-	var request := sprites.plan_units(state.area,state.origin)
+	sprites.collect_units(state.area,state.origin)
 	if not display_queue.order.is_empty():
 		for peer in state.players:
 			peer.prefs = display_queue.settings(display_queue.PEER,peer.id,players[peer.id],display)
@@ -927,7 +927,7 @@ func actor_request(population:Dictionary) -> Dictionary:
 			var actors:Dictionary = creatures if entry.hostile else residents
 			if actors.has(id):
 				entry.prefs = display_queue.settings(group,id,actors[id],display)
-	return request
+	return sprites.crowd.next(sprites.onscreen,display)
 
 func actor_ready(request:Dictionary,clip:Dictionary):
 	sprites.crowd.complete(request,clip)
@@ -954,6 +954,8 @@ func release_actor(group:Dictionary,id:int):
 		return
 	if is_same(group,players):
 		background.remove(id)
+	elif group[id].has("dash"):
+		group[id].dash.cancel()
 	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
 	if relations.target==id:
 		relations.target = 0
@@ -989,6 +991,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			release_actor(creatures,id)
 		elif units[id][9]<=0:
 			var actor:Dictionary = creatures[id]
+			if actor.has("dash"):
+				actor.dash.cancel()
 			for event in session_data.steering:
 				if event.get("monster")==id and event.has("spawn"):
 					actor.point = event.spawn
@@ -1032,6 +1036,8 @@ func creature_step(session_data:Dictionary,dt:float):
 				creature_blink(unit,forced)
 			elif event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
 				unit.animation_serial = unit.get("animation_serial",0)+1
+				if unit.has("dash"):
+					unit.dash.stop_trail()
 				unit.action = "wound"
 				unit.left = event.condition[3]
 				unit.period = unit.left
@@ -1045,6 +1051,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			if skill:
 				unit.motion.facing = event.direction
 				unit.animation_serial = unit.get("animation_serial",0)+1
+				if unit.has("dash"):
+					unit.dash.stop_trail()
 				unit.action = "attack2" if event.special else "attack1"
 				unit.phase = 0.0
 				unit.fight = 10.0
@@ -1060,7 +1068,9 @@ func creature_step(session_data:Dictionary,dt:float):
 			unit.fight = 0.0
 			unit.left = 0.0
 			unit.motion.cancel()
-			unit.erase("dash")
+			if unit.has("dash"):
+				unit.dash.cancel()
+				unit.erase("dash")
 			unit.point = event.spawn
 			unit.motion.facing = event.direction
 		else:
@@ -1088,10 +1098,14 @@ func trails_enabled() -> bool:
 	return render_rate>40 and display[12]==0
 
 func creature_blink(unit:Dictionary,event:Dictionary):
+	if event.point==unit.point or not event.point.is_finite() or not is_finite(event.duration):
+		return
 	var dash := CharacterTravel.new()
-	unit.erase("dash")
+	if unit.has("dash"):
+		unit.dash.cancel()
+		unit.erase("dash")
 	unit.left = 0.0
-	if dash.receive(event,unit.point,unit.motion,trails_enabled()):
+	if dash.receive(event,unit.point,unit.motion,trails_enabled() and display[7]==0):
 		unit.dash = dash
 		unit.animation_serial = unit.get("animation_serial",0)+1
 		unit.action = "wound" if dash.dragged else "normalrun"

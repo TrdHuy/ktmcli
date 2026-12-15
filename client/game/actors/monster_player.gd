@@ -11,6 +11,7 @@ var wait := 0.0
 var ended := false
 var voiced := false
 var disabled := false
+var resume_stand := false
 var image
 var rect
 var seen := 0
@@ -30,7 +31,7 @@ func bind(next:String,revision:int,unit:Dictionary,now:float):
 		period = 0.5
 	elif action=="normalstand1" or action=="fightstand":
 		period = 1.0
-	elif unit.has("dash"):
+	elif not carry and unit.has("dash") and unit.get("left",0.0)<=0:
 		period = unit.dash.duration
 	key = next
 	serial = revision
