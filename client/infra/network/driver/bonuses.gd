@@ -3,20 +3,23 @@ extends RefCounted
 const Proto = preload("res://infra/network/driver/proto.gd")
 const PAGES := {1:3,27:4,38:2,39:1}
 
-static func decode(body:PackedByteArray) -> Array:
+static func decode(body:PackedByteArray,overview:Dictionary={}) -> Array:
 	var data = Proto.decode("rechage_acitivty",Proto.unwrap(body))
 	var result := []
 	if not data:
 		return result
 	for activity in PAGES:
 		var page = data[PAGES[activity]]
-		if not page or not page[1]:
+		if not page:
 			continue
 		var state = page[4 if activity==1 else 2]
 		if not state:
 			continue
 		var fields = state.split(":")
 		if fields.size()!=2:
+			continue
+		overview[activity] = {"hint":"1" in fields[0].split(","),"amount":fields[1].to_int()}
+		if not page[1]:
 			continue
 		if activity==1:
 			if not fields[0].is_valid_int():

@@ -1,5 +1,9 @@
 extends Control
 
+var recharge := preload("res://ui/recharge.gd").new()
+var bonus_back := Button.new()
+var bonus_title := Label.new()
+var bonus_page := 0
 var launch := Button.new()
 var hints := {}
 var panel := Panel.new()
@@ -52,6 +56,17 @@ func _ready():
 			tab.add_child(hint)
 			hint.position = Vector2(tab.size.x-15,-6)
 			hints[entry[0]] = hint
+	for node in [recharge,bonus_back,bonus_title]:
+		panel.add_child(node)
+		node.hide()
+	for activity in recharge.buttons:
+		recharge.buttons[activity].pressed.connect(open_bonus.bind(activity))
+	bonus_back.position = Vector2(15,80)
+	bonus_back.size = Vector2(150,45)
+	bonus_back.text = "Quay lại"
+	bonus_back.pressed.connect(open_bonus.bind(0))
+	bonus_title.position = Vector2(185,80)
+	bonus_title.size = Vector2(680,45)
 	panel.add_child(buy)
 	buy.position = Vector2(680,315)
 	buy.size = Vector2(185,43)
@@ -73,7 +88,7 @@ func _ready():
 	claim.text = "Nhận thưởng"
 	claim.pressed.connect(func():
 		if list.is_anything_selected() and not claim.disabled:
-			var row:Dictionary = rows[list.get_selected_items()[0]]
+			var row:Dictionary = row_at(list.get_selected_items()[0])
 			events.append({"op":"welfare","action":"claim","kind":kind,"activity":row.get("activity",0),"id":row.id})
 			if kind in [634,553,541,543]:
 				held[row.id] = true
@@ -88,6 +103,14 @@ func choose(code:int):
 	held.clear()
 	slots.clear()
 	set_process(false)
+	bonus_page = 0
+	recharge.visible = kind==637
+	bonus_back.hide()
+	bonus_title.hide()
+	for control in [list,claim,detail]:
+		control.visible = kind!=637
+	list.position.y = 132 if kind==637 else 80
+	list.size.y = 184 if kind==637 else 236
 	list.size.x = 396 if kind in [634,553,541,543] else 855
 	seconds = -1
 	detail.size.y = 42 if kind==541 else 122
@@ -96,6 +119,7 @@ func choose(code:int):
 	summary = ""
 	rolling = false
 	if not code:
+		recharge.refresh({},null)
 		for hint in hints.values():
 			hint.hide()
 		panel.hide()
@@ -120,8 +144,36 @@ func show_progress(row:Dictionary):
 		slots.online.text = "Bạn đã Online tổng cộng %s."%slots.duration(seconds)
 		slots.progress.set_progress(slots.percent(seconds,row.threshold))
 
+func open_bonus(activity:int,selected:=0):
+	if kind!=637 or (activity!=0 and not recharge.buttons.has(activity)):
+		return
+	bonus_page = activity
+	recharge.visible = activity==0
+	for control in [bonus_back,bonus_title,list,claim,detail]:
+		control.visible = activity!=0
+	list.clear()
+	detail.text = ""
+	claim.disabled = true
+	claim.text = "Nhận thưởng"
+	if activity==0:
+		return
+	bonus_title.text = recharge.title(activity)
+	for row in rows:
+		if row.activity==activity:
+			var index := list.add_item(recharge.entry(row))
+			list.set_item_metadata(index,row)
+	if list.item_count:
+		selected = clampi(selected,0,list.item_count-1)
+		list.select(selected)
+		select(selected)
+
+func row_at(index:int) -> Dictionary:
+	return list.get_item_metadata(index) if kind==637 else rows[index]
+
 func select(index:int):
-	var row:Dictionary = rows[index]
+	var row := row_at(index)
+	if kind==637:
+		claim.text = "Đã nhận" if row.state==2 else "Nhận thưởng"
 	var daily := kind in [541,543]
 	claim.disabled = rolling or row.state!=1 or held.has(row.id)
 	if daily:
@@ -164,10 +216,6 @@ func _process(_dt:float):
 		return
 	if kind==541:
 		advance(Time.get_ticks_msec())
-	elif kind==637:
-		for i in rows.size():
-			if rows[i].state==1:
-				list.set_item_icon_modulate(i,hints[637].self_modulate)
 
 func update_hint(view:Dictionary):
 	var hint = hints[kind]
@@ -178,6 +226,8 @@ func update_hint(view:Dictionary):
 			hint.visible = rows.any(func(row):return row.id>step and record>row.threshold)
 		543:
 			hint.visible = record>step+1
+		637:
+			hint.visible = recharge.refresh(view.overview,textures.get("top_functions"))
 		850:
 			hint.show()
 		_:
@@ -202,7 +252,10 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 	if kind in [541,543]:
 		held.clear()
 	update_hint(view)
-	set_process((kind==541 and not rows.is_empty()) or (kind==637 and hints[637].visible))
+	set_process(kind==541 and not rows.is_empty())
+	if kind==637:
+		open_bonus(bonus_page,selected)
+		return
 	if kind==850:
 		buy.visible = not view.owned
 		summary = "%s • Còn %d ngày • %d đồng khóa\n"%[view.slogan if view.slogan else "",view.remaining,view.credit]
@@ -212,12 +265,6 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 		detail.text = ""
 		claim.disabled = true
 	for row in rows:
-		if kind==637:
-			var state_label:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(row.state,0,2)]
-			var name_label:String = {1:"Nạp lần đầu",27:"Nạp ngày",38:"Tích nạp",39:"Tích tiêu"}[row.activity]
-			var progress:String = "" if row.activity==1 else " %d/%d"%[row.amount,row.threshold]
-			list.add_item("%s%s     •     %s"%[name_label,progress,state_label],hints[637].texture if row.state==1 else null)
-			continue
 		var index := list.add_item(entry_title(row))
 		if kind in [541,543,634,553]:
 			list.set_item_custom_fg_color(index,slots.COLORS[status(row)])
