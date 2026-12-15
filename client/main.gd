@@ -290,6 +290,8 @@ func _process(delta):
 		ui.team.receive(session.team)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
+	if session.shop or (ui.shop.visible and session.bag_events):
+		ui.shop.set_inventory(preload("res://game/shop.gd").stock(session.goods,game.items,false))
 	if session.shop:
 		ui.shop.display(preload("res://game/shop.gd").view(session.shop,game.items,session.funds))
 	if session.mail:

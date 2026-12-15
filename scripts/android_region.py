@@ -159,8 +159,21 @@ class Game(StreamRequestHandler):
                 else:
                     self.server.saved.set()
                 continue
+            if cmd==129:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:37"
+                item=record({1:37,2:106,3:-1,9:1,11:5})
+                sold=record({1:9,2:item,3:501})
+                self.wfile.write(struct.pack("<IH",len(sold)+2,129)+sold)
+                self.server.sold.set()
+                continue
             if cmd==128:
-                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:33:2:25:-1"
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                if self.server.sold.is_set():
+                    assert body==b"9:37:1:9999:-1"
+                    self.wfile.write(struct.pack("<IH",8,128)+b"1:0:37")
+                    self.server.recovered.set()
+                    continue
+                assert body==b"9:33:2:25:-1"
                 self.wfile.write(struct.pack("<IH",7,128)+b"1:0:0")
                 self.server.bought.set()
                 continue
@@ -696,6 +709,8 @@ def run():
                 server.duel_accepted = threading.Event()
                 server.open_shop = threading.Event()
                 server.bought = threading.Event()
+                server.sold = threading.Event()
+                server.recovered = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in (*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
@@ -1264,6 +1279,18 @@ def run():
         capture("purchase")
         friends_tap(1130,728,None)
         assert game.bought.wait(5)
+        friends_tap(1008,232,None)
+        friends_tap(500,310,None)
+        capture("sell")
+        friends_tap(1130,728,None)
+        assert game.sold.wait(5)
+        friends_tap(1200,232,None)
+        friends_tap(500,310,None)
+        capture("buy-back")
+        friends_tap(1130,728,None)
+        assert game.recovered.wait(5)
+        capture("recovered")
+        print("PASS 129 sell and 128 buyback")
         friends_tap(1420,231,None)
         print("PASS 50032 shop and 128 quantity")
         friends_tap(1490,224,142)
