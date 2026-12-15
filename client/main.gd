@@ -146,7 +146,16 @@ func refresh_bonus(award):
 	if not result.has("missing"):
 		ui.notice("Không thể kiểm tra danh sách bản đồ cần tải.")
 		return
-	ui.resource_bonus.receive(award,result.missing,game.items,game.icons,ui.hud.textures)
+	var gear := {}
+	if award.get(2) is Array:
+		for entry in award[2]:
+			var id := int(entry.get(1,0))
+			var item:Dictionary = game.items.get(str(id),{})
+			if item.get("IsEquip",false):
+				var score:Dictionary = game.rating.calculate(item,0,{})
+				gear[id] = {"tier":clampi((int(score.get("StarLevel",0))-11)/2,0,4),
+					"blocked":not preload("res://game/bag_items.gd").eligible(item,item_context())}
+	ui.resource_bonus.receive(award,result.missing,game.items,game.icons,ui.hud.textures,gear)
 
 func cancel_bonus():
 	bonus_epoch += 1
