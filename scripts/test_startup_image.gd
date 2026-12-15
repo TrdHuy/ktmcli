@@ -1,0 +1,64 @@
+extends SceneTree
+
+class Origin extends "res://infra/content/updater.gd":
+	var doc := {}
+	var png := PackedByteArray()
+	var calls := []
+
+	func fetch(url:String,limit:int,_destination:="",_progress:Dictionary={}) -> Array:
+		calls.append(url)
+		if url=="catalog.json":
+			return [JSON.stringify(doc).to_utf8_buffer()]
+		assert(url=="loading.png" and limit==png.size())
+		return [png]
+
+func _initialize():
+	call_deferred("verify")
+
+func verify():
+	const Startup = preload("res://infra/content/startup_image.gd")
+	var args := OS.get_cmdline_user_args()
+	assert(args.size()==2 and OS.get_user_data_dir().begins_with(args[1]+"/"))
+	var doc:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0]+"/catalog.json"))
+	var png := FileAccess.get_file_as_bytes(args[0]+"/loading.png")
+	var item:Dictionary = doc.loading.duplicate()
+	assert(Startup.valid(item) and Startup.matches(png,item))
+	item.md5 = item.md5.to_upper()
+	assert(Startup.matches(png,item))
+	for invalid in [null,{},{"url":"../loading.png"},{"size":0},{"size":2.5},{"size":Startup.LIMIT+1},{"sha256":"g".repeat(64)},{"md5":"a"}]:
+		var row = invalid if not invalid else item.merged(invalid,true)
+		assert(not Startup.valid(row))
+	assert(not Startup.save(item,PackedByteArray()))
+	assert(not Startup.save(item.merged({"md5":"0".repeat(32)},true),png))
+	assert(not Startup.save(item.merged({"sha256":"0".repeat(64)},true),png))
+	assert(not FileAccess.file_exists(Startup.PATH))
+	var legacy := args[1]+"/legacy.zip"
+	var pack := ZIPPacker.new()
+	assert(pack.open(legacy)==OK and pack.start_file("download_back.png")==OK)
+	assert(pack.write_file(png)==OK and pack.close_file()==OK and pack.close()==OK)
+	var prior := FileAccess.get_sha256(legacy)
+	assert(not Startup.try_use(item.merged({"md5":"0".repeat(32)},true),legacy))
+	var migrated := Startup.try_use(item,legacy)
+	assert(migrated and migrated.get_width()>0 and migrated.get_height()>0)
+	assert(FileAccess.get_sha256(legacy)==prior)
+	assert(FileAccess.get_sha256(Startup.PATH)==item.sha256)
+	assert(not FileAccess.file_exists(Startup.PATH+".part"))
+	var client := Origin.new()
+	root.add_child(client)
+	client.settings = {"origin":"","app_version":1}
+	client.doc = doc
+	client.png = png.duplicate()
+	assert(await client.loading_image(item,true))
+	assert(client.calls.is_empty())
+	assert(await client.loading_image(item,false))
+	assert(client.calls==["loading.png"])
+	client.calls.clear()
+	client.png[0] ^= 1
+	await client.start(client.settings)
+	assert(client.status.phase=="error" and client.status.reason=="loading_image")
+	assert(not client.busy and client.calls==["catalog.json","loading.png"])
+	assert(FileAccess.get_sha256(Startup.PATH)==item.sha256)
+	assert(not FileAccess.file_exists(Startup.PATH+".part"))
+	client.free()
+	print("PASS startup image ",migrated.get_size()," digest, legacy migration, native reuse, fresh download, failed update")
+	quit()
