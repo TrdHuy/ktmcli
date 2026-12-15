@@ -1,0 +1,154 @@
+extends SceneTree
+
+const Codec = preload("res://infra/network/driver/proto.gd")
+
+class Sink extends "res://infra/network/driver/session.gd":
+	var packets := []
+	var fail := -1
+	func request(command:int,_body:String) -> PackedByteArray:
+		assert(command==106)
+		return "9".to_utf8_buffer()
+	func write_frame(packet:PackedByteArray) -> Error:
+		var raw := packet.duplicate()
+		Wire.mask_range(raw,0,raw.size(),Wire.MASK)
+		var command := raw.decode_u16(4)
+		packets.append([command,raw.slice(11)])
+		return ERR_CONNECTION_ERROR if fail==command else OK
+	func frame(command:int,body:PackedByteArray):
+		var head := PackedByteArray()
+		head.resize(6)
+		head.encode_u32(0,body.size()+2)
+		head.encode_u16(4,command)
+		ingest(head+body)
+	func forced(message:String):
+		frame(162,message.to_utf8_buffer())
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	var sink := Sink.new()
+	sink.role_id = 9
+	sink.map_id = 6
+	sink.active = true
+	sink.character = {1:9,12:6,13:21,14:38,15:7,16:0,17:99,18:2,19:70,20:3,21:20}
+	for bad in ["9:5:54","9:8:?:22:0:1","7:9:54:29:1:1"]:
+		sink.forced(bad)
+	assert(not sink.packets and sink.character[16]==0)
+	sink.forced("9:55:900:200:6:1")
+	assert(sink.packets.size()==1,"Forced map change must acknowledge the GS notification")
+	var req = Codec.decode("scmap_change",sink.packets[0][1],[1,2,3,4,5])
+	assert(sink.packets[0][0]==123 and req[1]==9 and req[2]==-1 and req[3]==55 and req[4]==900 and req[5]==200)
+	assert(req[6]==0 and req[8]==0)
+	assert(sink.character[16]==99 and sink.character[18]==70 and sink.character[20]==20)
+	assert(sink.map_id==6 and not sink.transfer)
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.motion.path = [Vector2(330,100)]
+	game.posture.seated = true
+	game.apply_motion(sink.steering)
+	assert(not game.motion.path and not game.posture.seated)
+	sink.forced("9:55:900:200:6:1")
+	assert(sink.portal({"map":55,"key":2,"x":900,"y":200}))
+	assert(sink.packets.size()==1)
+	sink.frame(123,Codec.encode("scmap_change",{1:10,7:-1,3:36,4:3,5:7}))
+	assert(sink.conversion.waiting and sink.map_id==6)
+	sink.frame(123,Codec.encode("scmap_change",{1:9,2:23,3:14,7:5,8:1}))
+	assert(sink.conversion.waiting and sink.rejection=={"id":1,"goal":14})
+	sink.frame(123,Codec.encode("scmap_change",{1:9,7:2}))
+	assert(sink.portal_error=="Cấp độ không đủ." and not sink.conversion.waiting)
+	sink.character[16] = 45
+	sink.forced("9:55:301:128:4:0")
+	assert(sink.character[16]==45 and sink.packets.size()==2)
+	sink.stalls.title = "T"
+	sink.stalls.mine = {2:9}
+	sink.stalls.other = {2:73}
+	sink.trade.ticket = 85
+	sink.trade.partner = 73
+	sink.duel.opponent = 73
+	sink.duel.hostile = {73:true}
+	sink.duel.attackers = [73]
+	sink.team.id = 45
+	sink.team.members = {9:{"name":"A"},73:{"name":"B"}}
+	sink.team.listing = {91:{"name":"C"}}
+	sink.prompts = [{"duel":73},{"trade":{"role":73}},{1:1}]
+	sink.frame(123,Codec.encode("scmap_change",{1:9,2:-1,3:55,4:310,5:140,6:7,7:-1}))
+	assert(sink.transfer and not sink.active and not sink.rejection and not sink.portal_error)
+	assert(sink.map_id==55 and sink.spawn==Vector2(310,140) and sink.character[15]==7)
+	assert(sink.revival=={"close":true} and not sink.stalls.title and not sink.stalls.mine and not sink.stalls.other)
+	assert(sink.duel.opponent==-1 and not sink.duel.hostile and not sink.duel.attackers)
+	assert(sink.trade.ticket==-1 and sink.trade.partner==-1 and sink.prompts==[{1:1}])
+	assert(sink.team.id==45 and sink.team.snapshot().members.has(73) and not sink.team.listing)
+	sink.transfer = false
+	sink.packets.clear()
+	assert(await sink.begin_play())
+	assert(sink.packets[0][0]==688 and sink.packets[1][0]==172 and sink.packets[2][0]==124)
+	assert(sink.packets[1][1].get_string_from_utf8()=="9:73:4:85")
+	sink.team.id = -1
+	sink.frame(123,Codec.encode("scmap_change",{1:9,3:6,4:21,5:38,7:-1}))
+	assert(not sink.team.members and not sink.conversion.take_cancel())
+	sink.transfer = false
+	sink.active = true
+	sink.fail = 123
+	sink.forced("9:55:301:128:4:0")
+	assert(not sink.active and sink.resume_state.role==9 and not sink.conversion.waiting)
+	sink.free()
+	check_resume(game)
+	game.free()
+	check_windows()
+	print("PASS scene transfer notification, revive flags, stale replies, party and UI lifecycle")
+	quit()
+
+func check_windows():
+	var view = preload("res://ui/view.gd").new()
+	root.add_child(view)
+	var playing := {"phase":"playing","role":9,"name":"A","enabled":true}
+	view.show_session(playing)
+	view.board.enter_map(304)
+	assert(view.board.active and view.board.panel.visible)
+	view.board.streak.announce(7)
+	view.profile.panel.show()
+	view.profile.allocation.show()
+	view.hotkeys.show()
+	view.hotkeys.chooser.show()
+	view.hotkeys.selected = 2
+	view.nearby.panel.show()
+	view.trade.show()
+	view.trade.state = {"ticket":85}
+	view.trade.dialog.show()
+	view.trade.events = [{"op":"trade"}]
+	view.stalls.show()
+	view.stalls.pending = {"id":91}
+	view.stalls.events = [{"op":"stall"}]
+	view.show_session({"phase":"loading_region","role":9,"enabled":true})
+	assert(not view.profile.panel.visible and not view.profile.allocation.visible and not view.hotkeys.visible)
+	assert(not view.hotkeys.chooser.visible and view.hotkeys.selected==-1)
+	assert(not view.nearby.panel.visible and not view.board.streak.visible and not view.board.active)
+	assert(not view.trade.visible and not view.trade.state and not view.trade.events and not view.trade.dialog.visible)
+	assert(not view.stalls.visible and not view.stalls.pending and not view.stalls.events)
+	view.board.enter_map(22)
+	view.show_session(playing)
+	assert(not view.board.active and not view.board.streak.visible)
+	view.free()
+
+func check_resume(game):
+	var data := {"phase":"playing","local_id":9,"name":"A","spawn":Vector2(100,200)}
+	game.map_id = 6
+	game.tasks.start({"1":{"PrevTask":-1}},[{1:18,2:33}],[{1:0,2:1}])
+	game.tracked = [{"id":88}]
+	game.tracker_map = 6
+	game.tracker_level = game.role_level
+	game.combat.mode = 1
+	game.combat.region = 6
+	game.skill_buttons.mode = 1
+	game.session({"phase":"loading_region"})
+	game.session(data)
+	game.quest_updates([])
+	assert(not game.skill_buttons.mode and not game.combat.mode)
+	assert(game.tasks.completed.has(1) and game.tracked[0].id==33)
+	game.merchant.active = true
+	game.merchant.fight = 1
+	game.skill_buttons.mode = 1
+	game.session({"phase":"loading_region"})
+	game.session(data)
+	assert(game.merchant.active and game.merchant.fight==1 and game.skill_buttons.mode==1)

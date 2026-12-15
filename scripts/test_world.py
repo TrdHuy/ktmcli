@@ -60,6 +60,7 @@ CASES = {
     "character_travel": "character travel",
     "leader": "leader lifecycle",
     "scene_idle": "scene idle",
+    "scene_transfer": "scene transfer",
     "character_pose": "character pose",
     "mini_chat": "populated HUD mini feed",
     "family_ui": "integrated family viewport",

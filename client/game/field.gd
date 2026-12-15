@@ -182,6 +182,7 @@ func session(data:Dictionary):
 	if data.phase=="loading_region":
 		trip.entering(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
 	elif online:
+		tracker_map = -1
 		trip.region = map_id
 		trip.entered(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
 	if data.phase in ["disconnected","reconnecting","lost","guest","authenticating"]:
@@ -937,12 +938,17 @@ func take_movement() -> Dictionary:
 	motion.packet = {}
 	return packet
 
+func stand_for_transfer():
+	motion.cancel()
+	if not is_flying():
+		posture.cancel()
+	striking = false
+
 func portal(dt:float,level:int) -> Dictionary:
 	var gate:Dictionary = gates.poll(dt,hero,level,sprites.crowd.portals.active,tables.maps)
 	if gate.has("key"):
 		gate.attempt = trip.request_id(map_id,gate.map)
-		motion.cancel()
-		striking = false
+		stand_for_transfer()
 	return gate
 
 var sprite_index = preload("res://game/actors/sprite_index.gd").new()
@@ -1151,6 +1157,8 @@ func apply_motion(events:Array,data:Dictionary={}):
 			update_player(event)
 		elif event.has("revive"):
 			revive_leader(event,data)
+		elif event.has("stand_for_transfer"):
+			stand_for_transfer()
 		elif event.has("flight") or event.has("posture"):
 			if alive and posture.receive(event,hero,motion,trails_enabled()):
 				seeking = 0

@@ -20,6 +20,8 @@ var stage := "SDK"
 var map_id := 0
 var task_events := []
 var steering := []
+const Conversion = preload("res://infra/network/driver/map_conversion.gd")
+var conversion := Conversion.new()
 var transfer := false
 var progress_event := {}
 var rejection := {}
@@ -710,6 +712,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [107,413,45019]:
 				receive_motion(frame[0],frame[1])
 				continue
+			if frame[0]==162:
+				if active and not transfer and not forced_change(frame[1]):
+					interrupted()
+					break
+				continue
 			if frame[0]==123:
 				map_change(frame[1])
 				if transfer:
@@ -884,6 +891,7 @@ func drop(keep_servers:=false):
 	portal_error = ""
 	pulse.reset()
 	timing = Timing.new()
+	conversion = Conversion.new()
 	role_id = 0
 	notices.clear()
 	population.clear()
@@ -1049,7 +1057,12 @@ func begin_play() -> bool:
 		return false
 	timing.enter(Time.get_ticks_msec())
 	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
-	if not send_text(688,"%d:%s"%[role_id,device]) or not send_text(124,""):
+	if not send_text(688,"%d:%s"%[role_id,device]):
+		return false
+	var cancel := conversion.take_cancel()
+	if cancel and not send_text(cancel[0],cancel[1]):
+		return false
+	if not send_text(124,""):
 		return false
 	perf.send(124)
 	if preferences.needs_save:
@@ -1168,9 +1181,21 @@ func transfer_to(data:Dictionary) -> bool:
 	var body := Proto.encode("c2_g_auto_path_change_map",{1:data.goal,2:data.item,3:data.use_npc})
 	return write_frame(Wire.payload(50038,body,Time.get_ticks_msec()))==OK
 
+func forced_change(payload:PackedByteArray) -> bool:
+	var target := conversion.target(payload,role_id,character)
+	if not target:
+		return true
+	steering.append({"stand_for_transfer":true})
+	return send_conversion(target)
+
 func portal(data:Dictionary) -> bool:
 	if not active:
 		return false
+	if conversion.waiting:
+		return true
+	return send_conversion(data)
+
+func send_conversion(data:Dictionary) -> bool:
 	if perf.enabled:
 		perf.portal(data.map,data.key,data.get("attempt",0))
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
@@ -1180,6 +1205,9 @@ func map_change(payload:PackedByteArray):
 	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
 	if message==null or message[1]!=role_id:
 		return
+	revival = {"close":true}
+	if message[7]!=5:
+		conversion.waiting = false
 	if perf.active:
 		perf.response(message[3],message[2],message[8],message[7])
 	match message[7]:
@@ -1191,9 +1219,14 @@ func map_change(payload:PackedByteArray):
 			for index in range(3,7):
 				character[index+9] = message[index]
 			lua_dialog.reset()
-			# These windows close on map changes. Keep the actual party.
-			team.dismiss()
-			team.changed = true
+			rejection = {}
+			portal_error = ""
+			conversion.leave(role_id,trade,stalls,team)
+			duel = preload("res://infra/network/driver/duel.gd").new()
+			people.clear()
+			boards.clear()
+			challenge = null
+			prompts = prompts.filter(func(row):return not row.has("trade") and not row.has("duel"))
 			family.clear()
 			guild.clear()
 			steering.clear()
