@@ -9,15 +9,20 @@ static func basic(skills:Dictionary,category:int) -> int:
 			return id
 	return 1
 
-static func arrange(skills:Dictionary,encoded:String,category:int) -> Array:
+static func saved_slots(encoded:String) -> Array:
 	var parts := encoded.split("|")
 	var result := []
+	for i in 10:
+		result.append(parsed_key(parts[i]) if parts.size()==10 else -1)
+	return result
+
+static func arrange(skills:Dictionary,encoded:String,category:int) -> Array:
+	var result := saved_slots(encoded)
 	var initial := basic(skills,category)
 	for i in 10:
-		var id := int(parts[i]) if parts.size()==10 and parts[i].is_valid_int() else -1
+		var id:int = result[i]
 		if (i==0 and id==-1) or (id>=1 and id<=9):
-			id = initial
-		result.append(id)
+			result[i] = initial
 	return result
 
 static func usable(skill:Dictionary,weapon:Dictionary,faction:int,route:int) -> bool:
@@ -66,7 +71,30 @@ static func resources(skill:Dictionary,properties:Dictionary,bars:Array) -> Stri
 			return ["Sinh lực không đủ!","Nội lực không đủ!","Thể lực không đủ!"][kind]
 	return ""
 
-static func choices(learned,skills:Dictionary,bar:Array,aura:int,weapon:Dictionary,faction:int,route:int) -> Array:
+static func slot(skill:Dictionary,id:int,icons:Dictionary) -> Dictionary:
+	if not skill:
+		return {}
+	return {"id":id,"name":skill.Name,"icon":icons.get(skill.get("Icon",""),[])}
+
+# The editor reads the saved keys directly. Only the combat bar substitutes
+# a default attack when the primary key is missing or the weapon changes.
+static func editor(keys:String,aura:String,learned,skills:Dictionary,bar:Array,weapon:Dictionary,faction:int,route:int,icons:Dictionary) -> Dictionary:
+	var parts := saved_slots(keys)
+	var aura_parts := aura.split("_")
+	var aura_id := parsed_key(aura_parts[0]) if aura_parts.size()==2 else -1
+	var slots := []
+	for id in parts.slice(0,5):
+		slots.append(slot(skills.get(str(id),{}),id,icons))
+	slots.append(slot(skills.get(str(aura_id),{}),aura_id,icons))
+	return {"slots":slots,"groups":choices(learned,skills,bar,aura_id,weapon,faction,route,icons)}
+
+static func parsed_key(value:String) -> int:
+	var key := value.strip_edges()
+	if not key.is_valid_int() or key.to_int()>2147483647 or key.to_int()<-2147483648:
+		return -1
+	return key.to_int()
+
+static func choices(learned,skills:Dictionary,bar:Array,aura:int,weapon:Dictionary,faction:int,route:int,icons:Dictionary={}) -> Array:
 	var groups := [[],[],[]]
 	if not learned is Array:
 		return groups
@@ -77,7 +105,7 @@ static func choices(learned,skills:Dictionary,bar:Array,aura:int,weapon:Dictiona
 		var skill:Dictionary = skills.get(str(id),{})
 		if not usable(skill,weapon,faction,route):
 			continue
-		var entry := {"id":id,"name":skill.Name}
+		var entry := slot(skill,id,icons)
 		if skill.Type in [4,5] or skill.TargetType=="enemy":
 			groups[0].append(entry)
 		groups[2 if skill.IsArua else 1].append(entry)
