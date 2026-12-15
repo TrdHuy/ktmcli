@@ -3,6 +3,7 @@ extends RefCounted
 const Rules = preload("res://app/validation.gd")
 var access = preload("res://app/access.gd").new()
 var issue := ""
+var issue_title := ""
 var phase := "guest"
 var role := 0
 
@@ -11,6 +12,7 @@ func config() -> Dictionary:
 
 func decide(intent:Dictionary) -> String:
 	issue = ""
+	issue_title = ""
 	match intent.get("op",""):
 		"reconnect","exit_game":
 			if phase=="disconnected" or (phase=="resource_error" and intent.op=="exit_game"):
@@ -36,8 +38,11 @@ func decide(intent:Dictionary) -> String:
 		"create":
 			if phase=="creation":
 				issue = Rules.name_error(intent.get("nickname",""))
+				if issue:
+					issue_title = "Lỗi nhập liệu"
 				if issue.is_empty() and intent.get("village",-1)==-1:
 					issue = "Hãy chọn một tân thủ thôn."
+					issue_title = "Lỗi"
 				if not issue.is_empty():
 					return "invalid"
 				phase = "entering"

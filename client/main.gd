@@ -399,7 +399,7 @@ func handle(intent:Dictionary):
 				ui.access.set_busy(false)
 			ui.access.render(result)
 		"invalid":
-			ui.notice(flow.issue)
+			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(flow.issue,flow.issue_title,{}))
 		"login","server","back_login","select","leave","new_role","create","answer":
 			ui.notice("")
 			infra.perform(op,intent)
@@ -521,7 +521,8 @@ func _process(delta):
 		if session.phase=="role_error":
 			ui.client_dialog.present(Dialog.message(session.role_error,session.role_title,{"op":"role_back"}))
 		else:
-			ui.show_session(session)
+			if session.phase not in ["creating","entering"]:
+				ui.show_session(session)
 			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
 		game.session(session)
 	ui.layout(view)

@@ -5411,6 +5411,7 @@ func check_login_view():
 	preload("res://tests/role_choices.gd").check(form)
 	preload("res://tests/role_frame.gd").check(form)
 	preload("res://tests/creation_skin.gd").check(form)
+	preload("res://tests/creation_skin.gd").check_validation(form,preload("res://app/flow.gd").new(),preload("res://app/client_dialog.gd"))
 	preload("res://tests/role_selection.gd").check(form,preload("res://infra/network/driver/roster.gd"))
 	form.free()
 
