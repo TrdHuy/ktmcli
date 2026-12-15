@@ -411,7 +411,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs	023283ab35eb7b0f6eca5a86e858ec27b1e3a328	PARTIAL	client/game/actors/presentation.gd	100	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Action.cs	d501fa65d81e1f6f892b9ea82e4b6d87fc6983e9	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Armor.cs	300f9f96b312054c5618704eec46e3675cb303e3	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
@@ -470,3 +469,7 @@ Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs	d0e40e4f245
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Repute.cs	5a7b1b3af3ac34e35d60fe92fcf152b230d8b1e6	PORTED	client/ui/standing.gd	119	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/ReputeXML.cs	8f69f14d7b2544abc8d69fc7aea8113074369851	PORTED	client/ui/standing.gd	119	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Equip.cs	6bd2366226d898ebbc58dd5022c3d4197a3eee23	PARTIAL	client/infra/network/driver/forge.gd	120	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs	023283ab35eb7b0f6eca5a86e858ec27b1e3a328	PARTIAL	client/game/crystals.gd	121	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_CustomUI.cs	bf1e6cc5225a3cb8e1ccc310a1b7a86e7765acde	PARTIAL	client/game/crystals.gd	121	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/CrystalStoneSynthesis/UICrystalStoneSynthesis.cs	53caa07b1c1b20c7b73f378c2225a9dd18b6115f	PARTIAL	client/game/crystals.gd	121	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Items.cs	80e594e5745f8635f4cd1f5fd663403f0f6268c6	PARTIAL	client/game/crystals.gd	121	client/check.gd
