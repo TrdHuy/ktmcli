@@ -514,7 +514,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Attributes/UIRoleInfo_AttributesTa
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Properties/UIRoleInfo_PropertiesTab.cs	1581c4c59f0781058d539b06bd7a2a8010be2fdc	PORTED	client/ui/profile.gd	128	client/tests/role_tabs.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleRemainPoint.cs	f509076471fa7c47a1fdaa18277fa393f7755eeb	PORTED	client/ui/allocation.gd	128	client/tests/role_allocation.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleInfo.cs	5caf8b3787134cbc3c8b900faebdfc5634a202e7	PORTED	client/ui/profile_gear.gd	128	client/tests/profile_gear.gd
-Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadLoadingResourceScreenImage.cs	42a3b484035bad1c03a4728daf47c2353b87816b	PARTIAL	client/infra/content/startup_image.gd	128	scripts/test_resource_zip.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadSavedAccountInfo.cs	5d05301695f619da4e7c7775696b9cf5cc3ec55b	PARTIAL	client/infra/content/account_prefill.gd	128	scripts/test_saved_account.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTDownloadManager.cs	314d809e74b7e2d9288f20b9dab24cdbf8d59cca	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceReadRequest.cs	905bcd2b537539ef0253bd35727f4fcc6b34852b	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
@@ -774,3 +773,4 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene.cs	450f4d801fe2752e38dcbbea894712a
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/MonsterDataXML.cs	ae8eba423d133b15d62abb1e30c347170f0a6dc3	PORTED	scripts/monster_catalog.py	128	scripts/test_monster_catalog.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster.cs	3cf27ea2fbbc24ffe296533325d6c9fd37825903	PORTED	client/game/actors/crowd.gd	128	client/tests/monster_effect.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Effect.cs	93a44c1d03424e9a9a26a8c4a08964a468f8d8f0	PORTED	client/game/actors/magic.gd	128	client/tests/monster_effect.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadLoadingResourceScreenImage.cs	42a3b484035bad1c03a4728daf47c2353b87816b	PORTED	client/infra/content/startup_image.gd	128	scripts/test_startup_image.gd

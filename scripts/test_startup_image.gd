@@ -4,13 +4,14 @@ class Origin extends "res://infra/content/updater.gd":
 	var doc := {}
 	var png := PackedByteArray()
 	var calls := []
+	var offline := false
 
 	func fetch(url:String,limit:int,_destination:="",_progress:Dictionary={}) -> Array:
 		calls.append(url)
 		if url=="catalog.json":
 			return [JSON.stringify(doc).to_utf8_buffer()]
 		assert(url=="loading.png" and limit==png.size())
-		return [png]
+		return [] if offline else [png]
 
 func _initialize():
 	call_deferred("verify")
@@ -53,6 +54,21 @@ func verify():
 	assert(await client.loading_image(item,false))
 	assert(client.calls==["loading.png"])
 	client.calls.clear()
+	# A failed download or staging write must never replace the verified image.
+	client.offline = true
+	assert(not await client.loading_image(item,false))
+	assert(client.calls==["loading.png"] and FileAccess.get_sha256(Startup.PATH)==item.sha256)
+	assert(await client.loading_image(item,true))
+	assert(client.calls==["loading.png"])
+	client.offline = false
+	var staging := Startup.PATH+".part"
+	assert(DirAccess.make_dir_recursive_absolute(staging)==OK)
+	assert(not await client.loading_image(item,false))
+	assert(FileAccess.get_sha256(Startup.PATH)==item.sha256)
+	assert(DirAccess.remove_absolute(staging)==OK)
+	client.calls.clear()
+	# Force a cache miss even on native platforms, where a matching image wins.
+	client.doc.loading.md5 = "0".repeat(32)
 	client.png[0] ^= 1
 	await client.start(client.settings)
 	assert(client.status.phase=="error" and client.status.reason=="loading_image")
