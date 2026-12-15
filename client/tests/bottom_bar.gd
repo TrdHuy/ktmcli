@@ -1,0 +1,41 @@
+extends RefCounted
+
+static func run(root,bar):
+	root.add_child(bar)
+	var view := Vector2(2230,1080)
+	bar.layout(view,0.0,0.0)
+	assert(bar.showing_skills() and not bar.showing_menu() and bar.skill_shift==Vector2.ZERO)
+	assert(bar.nearby.get_center()==Vector2(500,1025))
+	assert(bar.toggle.position==Vector2(2106,430) and bar.toggle.size==Vector2(100,100))
+	assert(bar.cells.bag.position.y>=view.y)
+	bar.toggle.pressed.emit()
+	bar.layout(view,0.0,0.1)
+	assert(bar.showing_menu() and bar.showing_skills() and bar.skill_shift.y==290)
+	bar.layout(view,0.0,0.1)
+	assert(bar.showing_menu() and not bar.showing_skills() and bar.skill_shift.y==580)
+	assert(bar.cells.bag.get_center().is_equal_approx(Vector2(2037.1922,590.0244)))
+	assert(bar.cells.size()==11)
+	assert(bar.blocks_attack(view-Vector2(160,147),view,0.0))
+	for key in bar.cells:
+		assert(Rect2(Vector2.ZERO,view).encloses(bar.cells[key]))
+		assert(not bar.toggle.get_rect().intersects(bar.cells[key]))
+		for other in bar.cells:
+			assert(key==other or not bar.cells[key].intersects(bar.cells[other]))
+	bar.switch()
+	bar.layout(view,0.0,0.05)
+	assert(bar.skill_shift.y==435)
+	bar.switch()
+	bar.layout(view,0.0,0.0)
+	assert(bar.skill_shift==Vector2.ZERO)
+	bar.select(true,true)
+	bar.layout(view*0.5,20.0,0.0)
+	assert(bar.skill_shift.y==290 and bar.nearby.get_center()==Vector2(270,512.5))
+	bar.available = false
+	assert(not bar.showing_skills() and not bar.showing_menu())
+	bar.select(false,true)
+	bar.available = true
+	bar.layout(view,0.0,0.0)
+	assert(bar.showing_skills() and not bar.showing_menu())
+	assert(not bar.blocks_attack(view-Vector2(160,147),view,0.0))
+	bar.free()
+	print("PASS bottom bar anchors, switching, interruption, modal visibility and scale")
