@@ -12,7 +12,8 @@ var peers := {}
 const RoleQueue = preload("res://infra/network/driver/role_queue.gd")
 var player_stage = RoleQueue.new()
 var bot_stage = RoleQueue.new()
-var socket := StreamPeerTCP.new()
+const Link = preload("res://infra/network/driver/link.gd")
+var socket := Link.new()
 var parser := Wire.new()
 const Timing = preload("res://infra/network/driver/timing.gd")
 var timing := Timing.new()
@@ -109,16 +110,19 @@ func connect_qa() -> bool:
 	return await connect_local(port)
 
 func connect_local(port:int) -> bool:
-	socket.disconnect_from_host()
-	socket = StreamPeerTCP.new()
-	parser = Wire.new()
-	if socket.connect_to_host("127.0.0.1",port) != OK:
+	if socket.state==Link.State.CLOSED:
+		socket = Link.new()
+	var link := socket
+	if not link.open(port,Time.get_ticks_msec()):
 		return false
-	var end := Time.get_ticks_msec()+5000
-	while socket.get_status() == StreamPeerTCP.STATUS_CONNECTING and Time.get_ticks_msec()<end:
+	parser = Wire.new()
+	while link.poll(Time.get_ticks_msec()):
+		if link.state==Link.State.OPEN:
+			return true
 		await get_tree().process_frame
-		socket.poll()
-	return socket.get_status() == StreamPeerTCP.STATUS_CONNECTED
+		if link!=socket:
+			return false
+	return false
 
 const Abilities = preload("res://infra/network/driver/abilities.gd")
 const Belongings = preload("res://infra/network/driver/belongings.gd")
@@ -403,7 +407,12 @@ func receive_owners(data:PackedByteArray):
 
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
-	for frame in parser.feed(chunk):
+	var frames := parser.feed(chunk)
+	if parser.failed:
+		socket.close("receive")
+	for frame in frames:
+		if frame[0] in [1,20] and not frame[1].has(58):
+			continue
 		if route.pending:
 			return reply
 		var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
@@ -793,25 +802,28 @@ func request(command: int, body: String) -> PackedByteArray:
 	perf.send(command)
 	if write_frame(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
 		return []
-	var end := Time.get_ticks_msec()+12000
-	while Time.get_ticks_msec() < end:
+	var link := socket
+	# Keep the independent reply watchdog after the first transport byte.
+	var end := -1 if link.deadline>=0 else Time.get_ticks_msec()+12000
+	while end<0 or Time.get_ticks_msec()<end:
 		await get_tree().process_frame
-		socket.poll()
-		if socket.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-			break
-		var count := socket.get_available_bytes()
-		if count <= 0:
+		if socket!=link or not link.poll(Time.get_ticks_msec()):
+			return []
+		var chunk := link.read()
+		if link.state!=Link.State.OPEN:
+			return []
+		if chunk.is_empty():
 			continue
-		var chunk := socket.get_data(count)
-		if chunk[0] != OK:
-			break
-		var reply = ingest(chunk[1],command)
+		if end<0:
+			end = Time.get_ticks_msec()+12000
+		var reply = ingest(chunk,command)
+		if parser.failed:
+			return []
 		if reply!=null:
 			perf.receive(command)
 			print("SESSION cmd=",command," bytes=",reply.size())
 			return reply
-		if parser.failed:
-			break
+	link.close("timeout")
 	return []
 
 var uid := ""
@@ -851,33 +863,41 @@ func resume_role() -> bool:
 		# Command 100 accepts 13 fields including device and six route fields.
 		var body := SignIn.game_request(uid,state,state.token,PROTOCOL,route.suffix())
 		if body.is_empty():
+			socket.close()
 			return false
+		var resume_link := socket
 		reply = (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+		if socket!=resume_link:
+			return false
 		if reply!="-11007" or attempt>0 or not route.go_home():
 			break
+		socket.close()
 	if reply.is_empty():
+		socket.close()
 		return false
 	failure = pulse.sign_in(reply)
 	if not failure.is_empty():
+		socket.close()
 		if reply not in ["-2","-11006"]:
 			drop()
 		return false
 	state.token = pulse.token
 	identity = uid+":"+str(state.user)
-	return await enter()
+	if await enter():
+		return true
+	socket.close()
+	return false
 
 func check_role_connection() -> bool:
 	if gate.next_check<0:
 		return true
-	socket.poll()
-	if socket.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
+	if not socket.poll(Time.get_ticks_msec()):
 		return false
-	var count := socket.get_available_bytes()
-	if count>0:
-		var chunk := socket.get_data(count)
-		if chunk[0]!=OK:
-			return false
-		ingest(chunk[1])
+	var chunk := socket.read()
+	if socket.state!=Link.State.OPEN:
+		return false
+	if not chunk.is_empty():
+		ingest(chunk)
 		if parser.failed:
 			return false
 	match gate.check(Time.get_ticks_msec()):
@@ -961,13 +981,12 @@ func drop(keep_servers:=false):
 	bot_stage.clear()
 	character.clear()
 	active = false
-	socket.disconnect_from_host()
+	socket.close()
 
 func _process(_dt):
 	if not active or route.pending:
 		return
-	socket.poll()
-	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+	if socket.poll(Time.get_ticks_msec()) and socket.state==Link.State.OPEN:
 		for packet in hotkeys.due(character,Time.get_ticks_msec()):
 			if not send_text(packet[0],packet[1]):
 				interrupted()
@@ -975,12 +994,10 @@ func _process(_dt):
 		if not heartbeat(Time.get_ticks_msec()):
 			interrupted()
 			return
-		var count := socket.get_available_bytes()
-		if count==0:
-			return
-		var result := socket.get_data(count)
-		if result[0]==OK:
-			ingest(result[1])
+		var chunk := socket.read()
+		if socket.state==Link.State.OPEN:
+			if not chunk.is_empty():
+				ingest(chunk)
 			if not parser.failed:
 				return
 	interrupted()
@@ -1036,8 +1053,11 @@ func open_server(verified:Dictionary) -> bool:
 	if uid.begins_with("-") or not await connect_qa():
 		failure = SignIn.UNREACHABLE
 		return false
+	var auth_link := socket
 	var token := (await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
-	socket.disconnect_from_host()
+	if socket!=auth_link:
+		return false
+	socket.close()
 	var identity_reply := SignIn.ticket(token,uid)
 	if identity_reply.has("error"):
 		failure = identity_reply.error
@@ -1048,9 +1068,13 @@ func open_server(verified:Dictionary) -> bool:
 		return false
 	var body := SignIn.game_request(uid,identity_reply,-1,PROTOCOL,route.suffix())
 	if body.is_empty():
+		socket.close()
 		failure = SignIn.INVALID
 		return false
+	var game_link := socket
 	var session := (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+	if socket!=game_link:
+		return false
 	failure = pulse.sign_in(session)
 	if not failure.is_empty():
 		if session=="-2":
@@ -1159,7 +1183,7 @@ func begin_play() -> bool:
 func write_frame(packet:PackedByteArray) -> Error:
 	if packet.is_empty():
 		return ERR_INVALID_DATA
-	return socket.put_data(packet)
+	return socket.write(packet)
 
 func send_text(command:int,body:String) -> bool:
 	if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:

@@ -1,0 +1,168 @@
+extends SceneTree
+
+const Link = preload("res://infra/network/driver/link.gd")
+const Driver = preload("res://infra/network/driver/session.gd")
+const Frames = preload("res://tests/social_wire.gd")
+
+class Peer:
+	var status := StreamPeerTCP.STATUS_NONE
+	var closed := 0
+	var opened := 0
+	var sent := []
+	var bytes := PackedByteArray()
+	var reject := false
+	var fail_read := false
+
+	func connect_to_host(host:String,port:int) -> Error:
+		assert(host=="127.0.0.1" and port==12345)
+		opened += 1
+		status = StreamPeerTCP.STATUS_CONNECTING
+		return OK
+
+	func poll() -> Error:
+		return OK
+
+	func get_status() -> int:
+		return status
+
+	func disconnect_from_host():
+		closed += 1
+		status = StreamPeerTCP.STATUS_NONE
+
+	func get_available_bytes() -> int:
+		return bytes.size()
+
+	func get_data(count:int) -> Array:
+		assert(count==bytes.size())
+		var data := bytes
+		bytes = PackedByteArray()
+		return [FAILED if fail_read else OK,data]
+
+	func put_data(data:PackedByteArray) -> Error:
+		sent.append(data.duplicate())
+		return FAILED if reject else OK
+
+func fresh() -> Link:
+	var link := Link.new()
+	link.peer = Peer.new()
+	assert(link.open(12345,100) and link.poll(101))
+	link.peer.status = StreamPeerTCP.STATUS_CONNECTED
+	assert(link.poll(110) and link.state==Link.State.OPEN)
+	return link
+
+func lifecycle():
+	var link := Link.new()
+	link.peer = Peer.new()
+	var packet := PackedByteArray([9,4])
+	assert(link.write(packet)!=OK and packet==PackedByteArray([9,4]))
+	assert(not link.open(-1,0) and not link.open(65536,0))
+	link.close()
+	assert(not link.open(12345,0) and link.peer.opened==0)
+	link = Link.new()
+	link.peer = Peer.new()
+	assert(link.open(12345,100))
+	link.peer.status = StreamPeerTCP.STATUS_NONE
+	assert(not link.poll(101) and not link.poll(102))
+	assert(link.reason=="connect" and link.peer.closed==1)
+	link = fresh()
+	assert(not link.open(12345,200) and link.peer.opened==1)
+	assert(link.poll(15099) and not link.poll(15100))
+	link.close()
+	assert(link.reason=="connect" and link.peer.closed==1)
+	link = fresh()
+	link.peer.bytes = PackedByteArray([8])
+	assert(link.poll(15099) and link.read()==PackedByteArray([8]))
+	assert(link.poll(99000) and link.deadline==-1)
+	link.peer.reject = true
+	assert(link.write(packet)!=OK and link.reason=="send" and link.peer.closed==1)
+	assert(link.write(packet)!=OK and link.peer.sent.size()==1)
+	link = fresh()
+	link.peer.bytes = packet
+	link.peer.fail_read = true
+	assert(link.read().is_empty() and link.reason=="receive")
+
+func dispatch():
+	var driver := Driver.new()
+	driver.socket = fresh()
+	var packet := Driver.Wire.encode(106,"1",42)
+	var copy := packet.duplicate()
+	assert(driver.write_frame(packet)==OK and packet==copy)
+	packet.fill(0)
+	var sent:PackedByteArray = driver.socket.peer.sent[0]
+	assert(sent==copy)
+	Driver.Wire.mask_range(sent,0,sent.size(),Driver.Wire.MASK)
+	assert(sent.decode_u16(4)==106 and sent.decode_u32(7)==42 and sent[11]==49)
+	var joined := Frames.frame(100,"1:ok:0")+Frames.frame(106,"1")
+	assert(driver.parser.feed(joined.slice(0,3)).is_empty())
+	var parsed := driver.parser.feed(joined.slice(3))
+	assert(parsed.size()==2 and parsed[0][0]==100 and parsed[1][0]==106)
+	for code in [20,100,101,106]:
+		var text := "a::Thử:"
+		var reply:PackedByteArray = driver.ingest(Frames.frame(code,text),code)
+		assert(reply.get_string_from_utf8().split(":")==PackedStringArray(["a","","Thử",""]))
+	assert(driver.ingest(Frames.frame(20,"bad"),20)==null)
+	assert(driver.ingest(Frames.frame(32000,"unknown"))==null)
+	var data := PackedByteArray([1,2,3,255])
+	var frame := Frames.frame(104,data)
+	var copied:PackedByteArray = driver.ingest(frame,104)
+	frame.fill(0)
+	assert(copied==data)
+	driver.ingest(PackedByteArray([255,255,255,127,100,0]))
+	assert(driver.socket.reason=="receive")
+	driver.free()
+
+class Pending extends Driver:
+	func connect_qa() -> bool:
+		return await connect_local(12345)
+
+var stale_rejected := false
+
+func sign_in(driver:Pending):
+	stale_rejected = not await driver.open_server({"uid":"9","account":"example","mode":"0","timestamp":1,"ticket":"mock"})
+
+func replaced():
+	var driver := Pending.new()
+	root.add_child(driver)
+	driver.set_process(false)
+	var peer := Peer.new()
+	driver.socket.peer = peer
+	sign_in(driver)
+	assert(peer.opened==1 and peer.sent.is_empty())
+	peer.status = StreamPeerTCP.STATUS_CONNECTED
+	await process_frame
+	assert(peer.sent.size()==1)
+	peer.bytes = Frames.frame(20,"9:example:mock:0")
+	driver.socket.close()
+	driver.socket = fresh()
+	await process_frame
+	assert(stale_rejected and peer.closed==1 and not peer.bytes.is_empty())
+	assert(driver.socket.state==Link.State.OPEN and driver.socket.peer.sent.is_empty())
+	driver.free()
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	lifecycle()
+	dispatch()
+	await replaced()
+	var driver := Driver.new()
+	root.add_child(driver)
+	driver.set_process(false)
+	driver.socket = fresh()
+	var peer:Peer = driver.socket.peer
+	peer.bytes = Frames.frame(20,"bad")+Frames.frame(20,"1:ok:2:3")
+	var reply := await driver.request(20,"fixture")
+	assert(reply.get_string_from_utf8()=="1:ok:2:3" and peer.sent.size()==1)
+	driver.active = true
+	driver.role_id = 9
+	driver.resume_state = {"user":"demo","ticket":"mock","adult":"0"}
+	driver.pulse.token = 11
+	peer.status = StreamPeerTCP.STATUS_NONE
+	driver._process(0)
+	driver._process(0)
+	assert(not driver.active and driver.resume_state.role==9 and driver.resume_state.token==11)
+	assert(peer.closed==1 and peer.opened==1 and peer.sent.size()==1)
+	driver.free()
+	print("PASS connection lifecycle, framing, dispatch and interruption")
+	quit()
