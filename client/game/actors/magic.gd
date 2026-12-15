@@ -239,6 +239,11 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		if not points.has(id.x) or job.time==0:
 			auras.erase(id)
 			continue
+		if job.time>0:
+			job.time = maxf(0,job.time-dt)
+			if job.time<=0.000001:
+				auras.erase(id)
+				continue
 		if job.erase("restart"):
 			continue
 		if job.has("duel_age"):
@@ -246,14 +251,15 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 				auras.erase(id)
 				continue
 			job.duel_age += dt
-		if job.time>0:
-			job.time = maxf(0,job.time-dt)
 		if pending.has(job.key):
 			continue
 		var clip:Dictionary = clips.get(job.key,{})
 		# A buff may still be downloading when the cast arrives. Resolve the
 		# duplicate only after we know whether the existing effect loops.
-		if job.has("queued_cast") and clip and not clip.loop:
+		if not clip or not clip.get("frames"):
+			auras.erase(id)
+			continue
+		if job.has("queued_cast") and not clip.loop:
 			if not job.queued_cast:
 				auras.erase(id)
 				continue
@@ -261,14 +267,13 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 			auras[id] = job
 		if job.erase("queued_cast"):
 			job.erase("queued_monster")
-		if not clip or (job.age>=1.0 and (job.get("monster_cast",false) or not clip.loop)):
-			auras.erase(id)
-			continue
 		if not Fx.attached(job,dt,hide_cast if job.get("cast") else hidden,owners.get(id.x,1.0)):
 			continue
-		var frame := floori(fmod(job.age,1.0)*clip.frames.size())
+		var frame := Fx.sample(job,clip.frames.size(),clip.loop and not job.get("monster_cast",false),dt)
+		if frame<0:
+			auras.erase(id)
+			continue
 		result.append(Fx.frame(job,points[id.x],clip,frame,clip.ground))
-		job.age += dt
 	return result
 
 func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):

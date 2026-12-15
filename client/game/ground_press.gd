@@ -1,6 +1,7 @@
 extends RefCounted
 
 const WAIT_MS := 100
+var playback := {"age":0.0}
 var touches := {}
 var pending := []
 var last := -WAIT_MS
@@ -34,14 +35,17 @@ func take(now:int) -> Vector2:
 		return Vector2.INF
 	return point
 
-static func marker(point:Vector2,clip:Dictionary,elapsed:float,zones:PackedByteArray,side:int) -> Dictionary:
+func marker(point:Vector2,clip:Dictionary,dt:float,zones:PackedByteArray,side:int) -> Dictionary:
 	if not clip or not clip.frames:
+		return {}
+	# The scene owns one persistent ring, including when no path is visible.
+	var index := preload("res://game/actors/effect_state.gd").sample(playback,clip.frames.size(),true,dt)
+	if not point.is_finite():
 		return {}
 	var cell := Vector2i(point/20)
 	var alpha := 1.0
 	if zones.size()==side*side and Rect2i(0,0,side,side).has_point(cell) and zones[cell.x*side+cell.y]&1:
 		alpha = 0.5
-	var index := floori(fposmod(elapsed,1.0)*clip.frames.size())
 	var result := preload("res://game/actors/effect_state.gd").frame({"alpha":alpha},point,clip,index,true)
 	result.scale = 0.5
 	return result
