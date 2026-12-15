@@ -14,6 +14,7 @@ var hits = preload("res://game/hits.gd").new()
 var magic = preload("res://game/actors/magic.gd").new()
 var local_actor := -1
 var skill_timing = preload("res://game/actors/skill_timing.gd").new()
+var skill_buttons = preload("res://game/skill_buttons.gd").new()
 var casting = preload("res://game/quest_casting.gd").new()
 var shortcuts := ""
 var bar := []
@@ -142,6 +143,7 @@ func session(data:Dictionary):
 	previous_refusal = ""
 	if data.phase in ["guest","roster","disconnected"]:
 		lock_move = false
+		skill_buttons.reset()
 	display_queue.reset()
 	bot_headers = {}
 	residents = {}
@@ -357,7 +359,7 @@ func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
 func ready_to_move(now:int) -> bool:
 	return skill_finished(now) and now>=skill_timing.action_end
 
-func queue_cast(index:int):
+func queue_cast(index:int,directional:=false):
 	if is_flying():
 		return
 	if merchant.active:
@@ -368,6 +370,33 @@ func queue_cast(index:int):
 		clear_hunt()
 		seeking = 0
 		casting.pending = bar[index]
+		casting.directional = directional
+
+func tick_auto_button(session:Dictionary):
+	if not skill_buttons.mode or not online or not alive or frozen or objective or not pad.intent.is_zero_approx():
+		return
+	if casting.pending>=0 or casting.chasing>=0 or not skill_finished() or is_flying() or not conditions.action_allowed():
+		return
+	if bar.is_empty() or not skill_buttons.due(Time.get_ticks_msec()):
+		return
+	var pk:bool = skill_buttons.mode==skill_buttons.PK
+	var equipped:Dictionary = inventory.first(3)
+	var weapon:Dictionary = {} if not equipped else items.get(str(equipped[2]),{"unknown":true})
+	var skill:int = skill_buttons.choose(duel_skills if pk else train_skills,bar[0],session,spells.data.skills,weapon)
+	if skill<=0:
+		return
+	if pk:
+		var allowed:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
+		var peer:Dictionary = relations.candidate(session,players,hero,allowed,false,false)
+		if not peer:
+			return
+		casting.selected = peer.id
+	else:
+		casting.selected = casting.closest(session.monsters,session.camp,hero)
+		if casting.selected<0:
+			return
+	casting.directional = false
+	casting.pending = skill
 
 func cast_step(session:Dictionary) -> Dictionary:
 	if session.get("duel_result",{}):
@@ -457,6 +486,8 @@ func cast_step(session:Dictionary) -> Dictionary:
 	seeking = 0
 	motion.cancel()
 	var id:int = casting.pending
+	var by_direction:bool = casting.directional and not again and not casting.quest
+	casting.directional = false
 	casting.pending = -1
 	casting.chasing = -1
 	var equipped:Dictionary = inventory.first(3)
@@ -464,13 +495,13 @@ func cast_step(session:Dictionary) -> Dictionary:
 	var peer := {}
 	var skill:Dictionary = spells.skill(id)
 	var quest_target:bool = reached and objective.get("type")=="monster" and session.monsters.has(casting.selected)
-	if not quest_target and not session.monsters.has(casting.selected) and players and skill and preload("res://game/quickbar.gd").needs_target(skill):
+	if not by_direction and not quest_target and not session.monsters.has(casting.selected) and players and skill and preload("res://game/quickbar.gd").needs_target(skill):
 		var allow:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
 		var training:bool = reached and objective.get("type")=="monster"
 		peer = relations.candidate(session,players,hero,allow,training,skill.TargetType=="revivable")
 		if peer and skill.Type==2 and peer.id!=relations.target:
 			peer.clear()
-	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer)
+	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer,by_direction)
 	if not attempt.has("approach"):
 		casting.stop_quest()
 	if peer and not attempt.has("warning"):
@@ -1561,10 +1592,15 @@ func quick_aura(key:String) -> Dictionary:
 	var parts := key.split("_")
 	if parts.size()!=2 or not spells:
 		return {}
-	var skill:Dictionary = spells.skill(parts[0].to_int())
-	if not skill or not skill.IsArua:
+	# Reset writes 1_0 while hiding the slot. The next full refresh
+	# resolves that ID via the skill table, regardless of IsArua.
+	if skill_buttons.aura_reset and key=="1_0":
 		return {}
-	return {"icon":effect_tables.icons.get(skill.Icon,[]),"active":parts[1]=="1"}
+	var id := Quick.parsed_key(parts[0])
+	var skill:Dictionary = spells.skill(id)
+	if not skill:
+		return {}
+	return {"id":id,"icon":effect_tables.icons.get(skill.Icon,[]),"active":Quick.parsed_key(parts[1])==1}
 
 func letter(state:Dictionary,context:Dictionary={}) -> Dictionary:
 	const Bag = preload("res://game/bag_items.gd")

@@ -10,6 +10,7 @@ const MESSAGES := {
 	13:"Không thể sử dụng kỹ năng này trong trạng thái cưỡi!",14:"Vũ khí không thích hợp!",
 	15:"Môn phái không thích hợp!",16:"Hệ phái không thích hợp!"
 }
+var directional := false
 var waiting := false
 var selected := -1
 var pending := -1
@@ -17,6 +18,7 @@ var chasing := -1
 var radius := 0
 
 func reset():
+	directional = false
 	waiting = false
 	selected = -1
 	pending = -1
@@ -47,7 +49,7 @@ func closest(monsters:Dictionary,camp:int,pos:Vector2) -> int:
 			nearest = key
 	return nearest
 
-func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direction:int,again:bool,ally:int=-1,peer:Dictionary={}) -> Dictionary:
+func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direction:int,again:bool,ally:int=-1,peer:Dictionary={},ignore_target:=false) -> Dictionary:
 	if waiting:
 		return {}
 	if session.vitals.values[0]<=0:
@@ -72,6 +74,9 @@ func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direct
 	if not reason.is_empty():
 		return {"warning":reason}
 	var target := -1
+	if ignore_target:
+		waiting = true
+		return {"skill":id,"direction":direction,"target":-1,"point":Vector2i(pos)}
 	if ally>=0 and id in [98,110]:
 		target = ally
 	elif Quick.needs_target(skill):

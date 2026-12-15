@@ -57,6 +57,8 @@ def convert(root, out):
     build_enhance(out)
     from refine_art import build as build_refine
     build_refine(out)
+    from skill_bar_art import build_skill_bar
+    build_skill_bar(out)
     from family_art import build as build_family
     build_family(out)
     from prayer_art import build as build_prayer
