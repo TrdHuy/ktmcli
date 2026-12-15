@@ -1,8 +1,12 @@
 extends ColorRect
+
+const Countdown = preload("res://ui/countdown.gd")
+
 var caption := Label.new()
 var timer := Label.new()
 var again := Button.new()
 var leave := Button.new()
+var last_second := -1
 var elapsed := 0.0
 var events := []
 var counting := false
@@ -54,5 +58,6 @@ func _process(dt:float):
 	var left := 60-floori(elapsed)
 	if left<0:
 		choose("exit_game")
-	else:
-		timer.text = "Tự thoát sau %d:%02d"%[int(left/60.0),left%60]
+	elif left!=last_second:
+		last_second = left
+		timer.text = "Tự thoát sau %s"%Countdown.display(left)
