@@ -2329,7 +2329,7 @@ def run():
         time.sleep(0.4)
         capture("taken")
         for save in (False, True):
-            adb("shell","input","tap","1100","225")
+            adb("shell","input","tap","1318","1006")
             time.sleep(0.3)
             adb("shell","input","tap","1380","142")
             time.sleep(0.3)
@@ -2364,7 +2364,7 @@ def run():
         adb("shell","input","tap","1254","295")
         wait_change("quick-picker",(580,260,1330,823))
         print("PASS quick slot delayed reset and long press")
-        adb("shell","input","tap","1293","225")
+        adb("shell","input","tap","1285","897")
         assert game.mount.wait(5)
         horse = json.loads(Path("out/regions/layers-RideNormalStand.json").read_bytes())
         for _ in range(40):
@@ -2381,7 +2381,7 @@ def run():
             raise AssertionError("Missing matching rider, armor and head")
         time.sleep(0.7)
         capture("mounted")
-        adb("shell","input","tap","1293","225")
+        adb("shell","input","tap","1285","897")
         assert game.dismount.wait(5)
         time.sleep(0.8)
         capture("dismounted")

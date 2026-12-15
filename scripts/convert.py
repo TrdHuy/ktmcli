@@ -23,7 +23,7 @@ def faction_icon():
 
 
 def convert(root, out):
-    for key, asset in [("bottom_base", "btn_welfare_bg"), ("bottom_toggle", "image")]:
+    for key, asset in [("btn_auto", "btn_auto"), ("bottom_base", "btn_welfare_bg"), ("bottom_toggle", "image")]:
         (out / (key + ".png")).write_bytes(read("Client", "Assets/Resources/NewSkin/" + asset + ".png"))
     from top_art import build as build_top
     from milestone_art import build as build_milestones
@@ -260,7 +260,7 @@ def convert(root, out):
     portraits.update(("PK_HoaBinh","PK_ToDoi","Pk_Bang","Pk_TatCa","Pk_ThienAc","Pk_Custom","Background_bg_thongtin","Icon_Infor","Line_Infor"))
     portraits.update(("PK 1", "PK 2", "PK 3", "PK 4", "Icon_Doitruong", "Icon_Doivien", "Background_TheLuc", "Scene_MPThumb"))
     portraits.update(appearance["elements"][name][field] for field in ("BigImage","SmallImage","NormalImage") for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
-    portraits.update(["Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2"])
+    portraits.update(["Brn_ngua2","Btn_GM","cham","Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2"])
     portraits.update(("Enemy Icon", "GrowPoint Icon", "Leader Icon", "Monster Icon", "NPC Minimap", "Other Icon", "Teammate Icon", "Teleport Icon"))
     portraits.update(f"{a}-{i}" for a in (1001,1022,1002,1023,1003,1024) for i in range(1,21))
     portraits.update(f"{key}-{n}" for key in (3479,3481,3480,3482,3496,3498,3492,3494,3499,3500) for n in range(1,2 if key in (3479,3481) else 11))

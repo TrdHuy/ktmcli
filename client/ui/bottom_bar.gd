@@ -19,6 +19,15 @@ const ART := {
 	"guild":"BangHoi","family":"GiaToc","friends":"HaoHuu","book":"NhiemVu",
 	"people":"TimNguoiChoi_2","mail":"HopThu","settings":"CaiDat"
 }
+# FunctionButtonType 0..4 are owned by the top menu. Family has no entry.
+const FUNCTIONS := ["settings","friends","guild","book","people","mail","bag","profile","skills","crafting"]
+enum Action { SHOW, HIDE, ENABLE, DISABLE, HINT }
+var states := {}
+var bag := Button.new()
+var admin := Button.new()
+var mount_area := Rect2()
+var config_area := Rect2()
+var authorized := false
 var jump := Button.new()
 var sit := Button.new()
 var lock_move := Button.new()
@@ -36,6 +45,16 @@ var available := true
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for key in [bag,admin]:
+		add_child(key)
+		key.focus_mode = FOCUS_NONE
+	bag.hide()
+	admin.hide()
+	admin.text = "GM"
+	admin.tooltip_text = "GM"
+	admin.pressed.connect(request_admin)
+	bag.text = "Túi đồ"
+	bag.pressed.connect(request_bag)
 	attach_action(jump,"jump","Khinh công")
 	attach_action(sit,"sit","Ngồi")
 	attach_action(lock_move,"lock_move","Khóa di chuyển")
@@ -48,6 +67,43 @@ func _ready():
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	select(false,true)
+
+func request_bag():
+	if visible_key("bag") and not disabled_key("bag") and bag.is_visible_in_tree():
+		pending.append({"op":"open_bag"})
+
+func request_admin():
+	if authorized and available and admin.is_visible_in_tree():
+		pending.append({"op":"open_admin"})
+
+func authorize(level:int):
+	if authorized==(level==1):
+		return
+	authorized = level==1
+	admin.visible = available and authorized
+	if not authorized:
+		pending = pending.filter(func(item): return item.op!="open_admin")
+
+func reset():
+	states.clear()
+	pending.clear()
+	fingers.clear()
+	authorize(0)
+	select(false,true)
+
+# The network dispatcher in the pinned client targets the top row only.
+func change_button_state(id:int,action:int):
+	if id>=5 and id<5+FUNCTIONS.size() and action>=Action.SHOW and action<=Action.HINT:
+		states[FUNCTIONS[id-5]] = action
+
+func visible_key(key:String) -> bool:
+	return showing_menu() and states.get(key)!=Action.HIDE
+
+func disabled_key(key:String) -> bool:
+	return states.get(key) in [Action.HIDE,Action.DISABLE]
+
+func marked(key:String) -> bool:
+	return states.get(key)==Action.HINT
 
 func attach_action(button:Button,op:String,caption:String):
 	add_child(button)
@@ -95,6 +151,11 @@ func set_locked(value:bool):
 	lock_move.text = "" if lock_move.icon else ("Mở khóa" if value else "Khóa")
 
 func artwork(textures:Dictionary):
+	admin.icon = textures.get("Btn_GM")
+	admin.flat = admin.icon!=null
+	admin.expand_icon = true
+	admin.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	admin.text = "" if admin.icon else "GM"
 	lock_icons = [textures.get("btn_dung"),textures.get("btn_dung_active")]
 	set_locked(false)
 	jump.icon = textures.get("Btn_Support_KhinhCong")
@@ -131,6 +192,11 @@ func layout(view:Vector2,margin:float,delta:float):
 	for key in SLOTS:
 		cells[key] = Rect2(corner+SLOTS[key]*factor-side*0.5,side)
 	nearby = Rect2(Vector2(margin,view.y)+Vector2(450,-105)*factor,side)
+	admin.visible = available and authorized
+	admin.position = Vector2(margin,view.y)+Vector2(10,-325)*factor
+	admin.size = side
+	mount_area = Rect2(right+Vector2(-791,-266)*factor,Vector2.ONE*108*factor)
+	config_area = Rect2(right+Vector2(-739,-126)*factor,Vector2.ONE*80*factor)
 	toggle.position = right+Vector2(-124,-650)*factor
 	toggle.size = side
 	skill_shift = Vector2(0,580*ratio*factor)

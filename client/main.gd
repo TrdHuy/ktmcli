@@ -83,8 +83,6 @@ func _unhandled_input(event):
 		if game.online and ui.inspect_effect(event.position):
 			return
 		if game.online and ui.bag_at(event.position):
-			game.pause()
-			show_bag()
 			return
 		var slot:int = ui.quick_at(event.position)
 		if game.online and slot>=0 and not event.canceled:
@@ -312,6 +310,13 @@ func handle(intent:Dictionary):
 		"abandon":
 			if game.tasks.active.any(func(t): return t[1]==intent.db and t[2]==intent.id):
 				infra.perform(op,intent)
+		"open_bag":
+			if game.online and ui.bottom.visible_key("bag") and not ui.bottom.disabled_key("bag"):
+				game.pause()
+				show_bag()
+		"open_admin":
+			if ui.bottom.authorized:
+				ui.notice("Phiên bản này chưa hỗ trợ lệnh GM.")
 		"lock_move":
 			game.lock_move = not game.lock_move
 			ui.bottom.set_locked(game.lock_move)
@@ -959,8 +964,9 @@ func _process(delta):
 			infra.perform("motion",action)
 		elif action.has("warning"):
 			ui.notice(action.warning)
+	ui.bottom.authorize(session.get("gm_auth",0) if session.phase=="playing" else 0)
 	if session.phase=="playing" and game.riding!=session.riding:
-		ui.mount.text = "Xuống ngựa" if session.riding else "Lên ngựa"
+		ui.set_riding(session.riding)
 		game.riding = session.riding
 		game.update_suit()
 	if session.phase=="playing":
