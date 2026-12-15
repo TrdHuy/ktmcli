@@ -123,7 +123,7 @@ func section(mode:String):
 
 
 func dismiss():
-	if roster:
+	if roster or page=="list":
 		events.append({"op":"family","action":"close"})
 	roster = {}
 	drafts.clear()
@@ -221,6 +221,8 @@ func receive(state:Dictionary,schools:Dictionary={},sheet:Texture2D=null):
 	if state.mode=="close":
 		if page=="create":
 			dismiss()
+		return
+	if state.mode=="create" and page=="create" and panel.visible:
 		return
 	var incoming:Dictionary = state.get("data",{})
 	var update:bool = panel.visible and roster and incoming and roster[1]==incoming[1]

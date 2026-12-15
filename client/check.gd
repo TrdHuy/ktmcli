@@ -4712,6 +4712,7 @@ func check_aid():
 	assert(not aid.select(20000,state,book,people,Vector2.ZERO,{120:true,121:true},{}))
 
 func check_family():
+	preload("res://tests/social_windows.gd").run(root,AidTransport,preload("res://tests/social_wire.gd"),preload("res://ui/view.gd"))
 	preload("res://tests/family_ui.gd").run(root,preload("res://ui/family.gd"),preload("res://infra/network/driver/family.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var family = preload("res://infra/network/driver/family.gd").new()
@@ -4738,6 +4739,8 @@ func check_family():
 		var result:Array = family.request({"action":"create","title":title},9,0,tips)
 		assert(result==([50082,"9:Á!"] if title=="Á!" else []))
 	assert(tips.size()==5)
+	view.dismiss()
+	family.request(view.events.pop_front(),9,0,tips)
 	packet.clear()
 	Proto.append_value(packet,1,"family_info",{1:1})
 	family.receive(50085,packet)

@@ -157,7 +157,10 @@ static func roles(view,family):
 	view.choose("notice")
 	assert(not view.editor.visible)
 	view.close.pressed.emit()
-	assert(view.events.pop_front()=={"op":"family","action":"close"} and not view.panel.visible)
+	assert(not view.panel.visible)
+	var close_event = view.events.pop_front()
+	assert(close_event=={"op":"family","action":"close"})
+	assert(not family.request(close_event,12,33,[]))
 	print("PASS family rank names, master and vice choices, confirmation, member restrictions and close")
 
 static func frame(view,family,codec):
