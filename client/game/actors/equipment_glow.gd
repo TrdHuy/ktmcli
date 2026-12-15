@@ -34,8 +34,8 @@ func begin(data:Dictionary) -> ShaderMaterial:
 	var current := {}
 	if prefs.size()<=5 or prefs[5]==0:
 		prepare(current,0,data.get("glow",{}),data.get("outfit",[]))
-	if prefs.size()<=6 or prefs[6]==0:
-		for player in data.get("players",[]):
+	for player in data.get("players",[]):
+		if prefs.size()<=6 or player.get("prefs",prefs)[6]==0:
 			if player.has("glow") and player.has("parts"):
 				prepare(current,player.id,player.glow,player.parts)
 	active = current

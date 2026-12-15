@@ -33,7 +33,7 @@ func hit(game,point:Vector2) -> int:
 	var front := -INF
 	var found := -1
 	for entry in game.sprites.onscreen:
-		if not entry.hostile or entry.pos.y<front:
+		if not entry.hostile or entry.get("prefs",game.display)[7] or entry.pos.y<front:
 			continue
 		var id:int = entry.actor[0]
 		if not units.has(id) or units[id][17]==10 or units[id][9]<=0:
@@ -49,7 +49,7 @@ func hit(game,point:Vector2) -> int:
 	return found
 
 func under(game,position:Vector2) -> int:
-	if not game.online or not game.alive or game.frozen or game.display[7] or game.sprites.crowd.generation!=generation:
+	if not game.online or not game.alive or game.frozen or game.sprites.crowd.generation!=generation:
 		return -1
 	# The floating movement pad and action buttons are drawn directly on the canvas.
 	var bounds:Vector2 = game.get_viewport_rect().size

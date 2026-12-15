@@ -71,10 +71,10 @@ func _draw():
 				var ring:Texture2D = textures.selection
 				draw_texture(ring,spot-ring.get_size()/2)
 		for entry in state.get("players",[]):
-			if not prefs or prefs[6]==0:
+			if not prefs or entry.get("prefs",prefs)[6]==0:
 				units.append([entry.pos,entry])
 		for entry in onscreen:
-			if not prefs or prefs[7]==0 or entry.portal:
+			if not prefs or entry.get("prefs",prefs)[7]==0 or entry.portal:
 				units.append([entry.pos,entry])
 	for unit in ([] if trial.actors or crowd.live else town.folks):
 		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):

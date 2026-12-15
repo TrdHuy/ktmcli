@@ -749,3 +749,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs	3ddf
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs	3625a004eb50b5910a924cca94a75217fef30f29	PARTIAL	client/game/actors/sprite_index.gd	128	scripts/test_sprite_index.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIToggleSprite.cs	d501f0638758fa525384fd92ad5213777daa2ac7	PARTIAL	client/ui/sprite_button.gd	128	client/tests/contact_details.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonSprite.cs	7a788c918ba18fcbd921f79870d20dc3fba87d97	PARTIAL	client/ui/sprite_button.gd	128	client/tests/contact_details.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager.cs	fbb12743e62880eeaeaad9ecfd582292123e4c39	PORTED	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_Define.cs	218437efcfcfa18bebb4c5aefa58b0899b30ff45	PORTED	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_ExecuteSystemSetting.cs	acd29ab3b166cb905d1ccfaee1def4cd837adc32	PARTIAL	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd

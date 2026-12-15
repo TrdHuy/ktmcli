@@ -3397,6 +3397,7 @@ func check_mobile_post():
 	quit()
 
 func check_display():
+	preload("res://tests/display_queue.gd").run(preload("res://game/actors/display_queue.gd").new())
 	const Preferences = preload("res://game/display.gd")
 	var defaults := Preferences.load_values("",true)
 	assert(Preferences.encode(defaults)=="100|100|300|0|0|0|0|0|0|0|0|0|0|0|1")
