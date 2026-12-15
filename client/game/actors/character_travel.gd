@@ -9,7 +9,12 @@ const SIT_TIME := 1.0
 const Trail = preload("res://game/actors/sprite_trail.gd")
 var trail:Trail
 var sampled_pose := ""
-var sampled_slot := 0
+var waiting := false
+var sampled_slot := -1
+var sampled_layer := ""
+var next_frame := 0.0
+var playback := 0
+var finished := false
 var seated := false
 var flying := false
 var blink := false
@@ -28,7 +33,16 @@ func stop_trail():
 		trail.clear()
 		trail = null
 
+func reset_view():
+	waiting = false
+	sampled_slot = -1
+	sampled_layer = ""
+	sampled_pose = ""
+	next_frame = 0.0
+	finished = false
+
 func cancel():
+	reset_view()
 	stop_trail()
 	seated = false
 	flying = false
@@ -85,8 +99,8 @@ func advance(point:Vector2,motion,dt:float,paused:bool) -> Vector2:
 		var fraction := elapsed/duration
 		lift = 0.0 if blink else minf(150.0,start.distance_to(destination)*0.5)*(1.0-absf(2.0*fraction-1.0))
 		return Vector2(Vector2i(start.lerp(destination,fraction)))
-	if seated and not paused:
-		age = minf(SIT_TIME,age+dt)
+	if seated and not paused and not finished:
+		age += dt
 	for job in pending:
 		job.time -= dt
 	while pending and pending.front().time<=0.000001:
@@ -103,10 +117,22 @@ func action() -> String:
 		return "Wound" if dragged else "RunAttack"
 	return "Jump" if flying else ("Sit" if seated else "")
 
-func sample(poses:Array) -> Array:
+# One-shot sprites start after the matching set is available. Movement and
+# lift use elapsed time even when a sprite has not arrived or is paused.
+func sample(poses:Array,key:String) -> Array:
 	if not poses or (flying and not blink and frames<3) or (not seated and not flying):
 		return []
-	# Both clips play once. A seated character holds the final frame.
-	var span := duration if flying else SIT_TIME
-	sampled_slot = mini(poses.size()-1,floori(age*poses.size()/span))
-	return poses[sampled_slot]
+	var interval := (duration if flying else SIT_TIME)/poses.size()
+	if sampled_slot<0 or sampled_layer!=key:
+		sampled_layer = key
+		sampled_slot = 0
+		playback += 1
+		next_frame = age+interval
+		finished = false
+	elif not finished and age+0.000001>=next_frame:
+		if sampled_slot+1<poses.size():
+			sampled_slot += 1
+			next_frame = age+interval
+		else:
+			finished = true
+	return poses[mini(sampled_slot,poses.size()-1)]
