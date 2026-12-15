@@ -3,7 +3,7 @@ var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
 var inventory = preload("res://game/inventory.gd").new()
 var capacity := 0
-var rating = preload("res://game/rating.gd").new()
+var rating = preload("res://game/item_details.gd").new()
 var items := {}
 var symbols := {}
 const Quick = preload("res://game/quickbar.gd")
@@ -240,7 +240,7 @@ func refresh_bag(goods,events:Array) -> Array:
 func describe_item(row:Dictionary,amount:int) -> Dictionary:
 	var item:Dictionary = items[str(row[2])]
 	var key:String = item.IconBundleDir+"/"+item.Icon
-	return {"id":row[2],"name":rating.label(item,row[4]),"count":amount,"icon":icons.get(key,[]),
+	return {"source":row,"db":row.get(1,-1),"id":row[2],"name":rating.label(item,row[4]),"count":amount,"icon":icons.get(key,[]),
 		"color":rating.color(item,row[4],row[14] if row.get(14)!=null else {})}
 
 func bag() -> Dictionary:
@@ -999,7 +999,7 @@ func describe_dialog(data:Dictionary) -> Dictionary:
 		if definition.is_empty():
 			continue
 		var key:String = definition.IconBundleDir+"/"+definition.Icon
-		entries.append({"index":i,"name":definition.Name,"quantity":item.quantity,
+		entries.append({"index":i,"source":{2:item.id,9:item.quantity,10:int(item.bound)},"name":definition.Name,"quantity":item.quantity,
 			"bound":item.bound,"icon":icons.get(key,[])})
 	data.items = entries
 	return data

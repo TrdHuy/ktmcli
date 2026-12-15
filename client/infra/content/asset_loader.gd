@@ -149,6 +149,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	for series in [1001,1022,1002,1023,1003,1024]:
 		for frame in range(1,21):
 			header_icons.append("%d-%d"%[series,frame])
+	for series in [3479,3481,3480,3482,3496,3498,3492,3494,3499,3500]:
+		for frame in range(1,2 if series in [3479,3481] else 11):
+			header_icons.append("%d-%d"%[series,frame])
 	for key in header_icons:
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)
