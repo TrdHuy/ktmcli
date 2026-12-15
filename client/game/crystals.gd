@@ -318,3 +318,19 @@ func complete():
 		slots.clear()
 	elif slots and stock.has(slots[0][1]):
 		slots[0] = stock[slots[0][1]]
+
+# Separate windows share one panel. Only dismiss the requested one.
+func accepts_window(window:Dictionary,visible:bool,enhancing:bool) -> bool:
+	var target:int
+	match window.name:
+		"UICrystalStoneSynthesis": target = 0
+		"UISplitEquipCrystalStones": target = -1
+		"UISplitCrystalStone": target = -2
+		"UIEquipRefineToFS": target = REFINE
+		_: return false
+	if not window.open:
+		return visible and target==mode and target!=REFINE
+	# The first two check the enhancement panel, even on a repeated request.
+	if target in [0,-1]:
+		return not enhancing
+	return not visible or mode!=target

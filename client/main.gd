@@ -1218,6 +1218,7 @@ func forge_bag(result:Dictionary) -> Dictionary:
 	return preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context())
 
 func process_windows(session:Dictionary):
+	var enhancing:bool = enhance.opened
 	var upgrade:Dictionary = level_up.tick(session,game.items,game.upgrades,ui.level_up.drain())
 	ui.level_up.display(upgrade,game.icons,ui.hud.textures,forge_bag(upgrade))
 	if upgrade.get("dismiss_item",false):
@@ -1250,7 +1251,9 @@ func process_windows(session:Dictionary):
 			render_submission(true)
 		if window.name=="UIGiftCode" and window.open:
 			render_submission(true,true)
-		if window.name in ["UICrystalStoneSynthesis","UISplitEquipCrystalStones","UISplitCrystalStone","UIEquipRefineToFS"]:
+		if window.name=="UIEnhance":
+			enhancing = window.open
+		if crystals.accepts_window(window,ui.crystals.visible,enhancing):
 			if window.open:
 				crystals = preload("res://game/crystals.gd").new()
 				if not crystals.configure(window.name,window.args,game.items,game.upgrades.values):

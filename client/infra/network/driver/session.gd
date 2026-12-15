@@ -411,7 +411,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					bag_events.append({"amount":0,"reload":true})
 				continue
 			if frame[0]==50044:
-				var window = Proto.decode("g2_c_open_ui",frame[1],[1])
+				var window := Submission.window(frame[1])
 				if window:
 					if window[1]=="UIFamilyList":
 						var listing:Array = family.list_packet(role_id)
@@ -427,7 +427,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					windows.append({"open":true,"name":window[1],"args":window[2]})
 				continue
 			if frame[0]==50045:
-				windows.append({"open":false,"name":frame[1].get_string_from_ascii()})
+				var closing:String = frame[1].get_string_from_ascii()
+				if closing in Submission.CLOSABLE:
+					windows.append({"open":false,"name":closing})
 				continue
 			if frame[0] in Forge.COMMANDS:
 				var outcome:Dictionary = Forge.result(frame[0],frame[1])

@@ -4303,6 +4303,9 @@ func check_crystal_flow():
 	panel.free()
 
 func check_submission():
+	preload("res://tests/custom_windows.gd").run(AidTransport,preload("res://infra/network/session.gd"),
+		preload("res://infra/network/driver/proto.gd"),preload("res://game/crystals.gd"),
+		preload("res://tests/social_wire.gd"),preload("res://tests/forge_school.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	const Packet = preload("res://infra/network/driver/submission.gd")
 	var model = preload("res://game/submission.gd").new()
