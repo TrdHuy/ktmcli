@@ -10,6 +10,7 @@ var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
 var submission = preload("res://ui/submission.gd").new()
+var shop = preload("res://ui/shop.gd").new()
 var crystals = preload("res://ui/crystals.gd").new()
 var crafting = preload("res://ui/crafting.gd").new()
 var profile = preload("res://ui/profile.gd").new()
@@ -64,6 +65,7 @@ func _ready():
 	add_child(book)
 	add_child(profile)
 	add_child(crafting)
+	add_child(shop)
 	add_child(crystals)
 	add_child(submission)
 	var surface := StyleBoxFlat.new()
@@ -71,7 +73,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [submission,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [submission,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -96,7 +98,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
@@ -121,6 +123,7 @@ func layout(view:Vector2):
 	book.layout(view)
 	profile.size = view
 	crafting.size = view
+	shop.position = (view-shop.size)/2
 	crystals.position = (view-crystals.size)/2
 	submission.position = (view-submission.size)/2
 	crafting.panel.position = (view-crafting.panel.size)/2
@@ -148,7 +151,7 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+bag.events+submission.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+bag.events+submission.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -165,6 +168,7 @@ func drain() -> Array:
 	profile.events = []
 	profile.titles.events = []
 	crafting.events = []
+	shop.events = []
 	crystals.events = []
 	submission.events = []
 	bag.events = []
@@ -198,6 +202,7 @@ func show_session(data:Dictionary):
 		book.panel.hide()
 		profile.panel.hide()
 		crafting.panel.hide()
+		shop.hide()
 		crystals.hide()
 		submission.hide()
 	agenda.visible = data.phase=="playing"

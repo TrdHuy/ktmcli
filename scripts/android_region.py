@@ -159,6 +159,11 @@ class Game(StreamRequestHandler):
                 else:
                     self.server.saved.set()
                 continue
+            if cmd==128:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:33:2:25:-1"
+                self.wfile.write(struct.pack("<IH",7,128)+b"1:0:0")
+                self.server.bought.set()
+                continue
             if cmd in (365,366,367,368):
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 assert query==(b"9" if cmd==365 else b"9:7")
@@ -167,6 +172,11 @@ class Game(StreamRequestHandler):
                          367:b"1:9:7",368:b"9:7:1"}[cmd]
                 self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
                 self.server.contacts[cmd].set()
+                if cmd==368:
+                    assert self.server.open_shop.wait(10)
+                    offer=record({1:33,2:3141,13:-1})
+                    tab=record({1:"Store",2:25,3:offer})
+                    self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
                 continue
             if cmd in (142,143,144,145):
                 query=bytes(v ^ 0x8C for v in packet[7:])
@@ -684,6 +694,8 @@ def run():
                 server.items_sent = threading.Event()
                 server.split_done = threading.Event()
                 server.duel_accepted = threading.Event()
+                server.open_shop = threading.Event()
+                server.bought = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in (*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
@@ -1244,6 +1256,16 @@ def run():
         capture("empty-inbox")
         friends_tap(1430,233,None)
         print("PASS mailbox read, claim and delete")
+        game.open_shop.set()
+        time.sleep(0.8)
+        capture("store")
+        friends_tap(500,310,None)
+        friends_tap(1185,586,None)
+        capture("purchase")
+        friends_tap(1130,728,None)
+        assert game.bought.wait(5)
+        friends_tap(1420,231,None)
+        print("PASS 50032 shop and 128 quantity")
         friends_tap(1490,224,142)
         capture("contacts")
         friends_tap(1115,185,None)
