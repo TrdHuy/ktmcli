@@ -5,6 +5,12 @@ const Catalog = preload("res://infra/content/catalog.gd")
 
 func _initialize():
 	var args := OS.get_cmdline_user_args()
+	if args.has("--sprite-glow"):
+		call_deferred("check_sprite_glow")
+		return
+	if args.has("--mobile-post"):
+		call_deferred("check_mobile_post")
+		return
 	if args.size()==2 and args[0]=="--regions":
 		call_deferred("check_regions",args[1])
 		return
@@ -676,6 +682,7 @@ func compare_updates(path:String):
 	check_retarget()
 	check_preferences()
 	check_supplies()
+	preload("res://tests/mobile_post.gd").run(root,preload("res://game/camera/mobile.gd").new())
 	check_display()
 	check_zones()
 	check_camp()
@@ -3354,6 +3361,23 @@ func check_supplies():
 	assert(worker.tick(14000,state,items).messages.is_empty())
 	print("PASS food buff, dual stat priority, HP/MP thresholds and notice throttle")
 
+func check_sprite_glow():
+	const Glow = preload("res://game/actors/equipment_glow.gd")
+	preload("res://tests/equipment_glow.gd").run(Glow)
+	print("SpriteGlow model PASS")
+	if DisplayServer.get_name()!="headless":
+		await preload("res://tests/sprite_glow.gd").gpu(root,Glow,preload("res://game/inspection.gd"))
+	quit()
+
+func check_mobile_post():
+	const Tests = preload("res://tests/mobile_post.gd")
+	const Camera = preload("res://game/camera/mobile.gd")
+	Tests.run(root,Camera.new())
+	check_display()
+	if DisplayServer.get_name()!="headless":
+		await Tests.gpu(root,Camera.new())
+	quit()
+
 func check_display():
 	const Preferences = preload("res://game/display.gd")
 	var defaults := Preferences.load_values("",true)
@@ -4046,6 +4070,7 @@ func check_sort():
 	driver.free()
 
 func check_titles():
+	preload("res://tests/title_selection.gd").run(root,preload("res://ui/titles.gd"),preload("res://infra/network/driver/identity.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.active = true
 	driver.character = {1:9,2:"A",59:[{1:3,2:0,3:0}],64:-1}

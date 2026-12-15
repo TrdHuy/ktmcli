@@ -723,3 +723,7 @@ Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTVoiceChatManager.cs	8954ca
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox.cs	12b20b864c2414c3ac2f9d5ff40f2357d05a297d	PORTED	client/ui/friends.gd	128	client/tests/contact_details.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame.cs	c240fcc11176e7537af097552e54c2ef2437b1e4	PORTED	client/ui/friends.gd	128	client/tests/contact_details.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame_PlayerInfo.cs	84a62d295103cdc32071863f08f625ffb19723ed	PORTED	client/ui/friends.gd	128	client/tests/contact_details.gd
+Assets/Plugins/MobilePostProcess/MobilePostProcessing.cs	ba488637628d2a2d3e3310fcdee795f64a8c8890	PARTIAL	client/game/camera/mobile.gd	128	client/tests/mobile_post.gd
+Assets/Plugins/SpriteGlow/Runtime/SpriteGlowEffect.cs	f7f54b7b21a46c01d1c0d3181ab22e8699dc13e0	PARTIAL	client/game/actors/equipment_glow.gd	128	client/tests/sprite_glow.gd
+Assets/Plugins/SpriteGlow/Runtime/SpriteGlowMaterial.cs	1ebb86302aba8eb54478c0791634c1528ee27db6	PARTIAL	client/game/actors/equipment_glow.gd	128	client/tests/sprite_glow.gd
+MobilePostProcess/MobilePostProcessing.cs	ba488637628d2a2d3e3310fcdee795f64a8c8890	PARTIAL	client/game/camera/mobile.gd	128	client/tests/mobile_post.gd
