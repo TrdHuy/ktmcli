@@ -73,9 +73,11 @@ const CONFIG_GROUPS := 12
 
 static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
 	var percent := floori(100.0*(done+float(index)/count)/CONFIG_GROUPS)
-	if percent<=progress.percent:
+	var redraw:bool = percent>progress.percent
+	if not redraw and (not progress.has("measure") or progress.measure.group==done):
 		return
-	progress.percent = percent
+	if redraw:
+		progress.percent = percent
 	if progress.has("measure"):
 		var clock := Time.get_ticks_usec()
 		var measure:Dictionary = progress.measure
@@ -86,7 +88,8 @@ static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
 			measure.group = done
 		else:
 			measure.elapsed += clock-measure.clock
-		await Engine.get_main_loop().process_frame
+		if redraw:
+			await Engine.get_main_loop().process_frame
 		measure.clock = Time.get_ticks_usec()
 		return
 	await Engine.get_main_loop().process_frame
