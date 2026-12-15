@@ -27,3 +27,33 @@ static func check(form):
 	assert(picker.selected==0 and not slots[3].button.button_pressed and not slots[3].level.visible)
 	form.display("creation",[])
 	assert(not picker.visible and picker.selected==-1)
+	check_intro(form)
+
+static func check_intro(form):
+	var picker = form.picker
+	var sheet := ImageTexture.create_from_image(Image.create(48,8,false,Image.FORMAT_RGBA8))
+	var other := ImageTexture.create_from_image(Image.create(48,8,false,Image.FORMAT_RGBA8))
+	var clip := {"frames":[],"start":2,"stop":5,"scale":2,"first":4.0,"repeat":2.0}
+	for i in 6:
+		clip.frames.append([8*i,0,8,8,-8,-24])
+	picker.sheets = [sheet,other]
+	picker.intros = [clip,clip]
+	var roles := [{"name":"Nam","level":1,"sex":0},{"name":"Nữ","level":1,"sex":1}]
+	form.display("roster",roles+roles)
+	var model = picker.model
+	assert(model.texture==sheet and model.pose==0)
+	model.advance(3.99)
+	assert(model.pose==5 and model.region_rect==Rect2(40,0,8,8))
+	picker.select(2)
+	assert(model.pose==5)
+	model.advance(0.01)
+	assert(model.pose==2)
+	model.advance(1.99)
+	assert(model.pose==4)
+	model.advance(0.01)
+	assert(model.pose==2)
+	picker.select(1)
+	assert(model.texture==other and model.pose==0)
+	form.display("entering",roles)
+	assert(picker.sheets.is_empty() and picker.intros.is_empty())
+	assert(model.texture==null and not model.is_processing())
