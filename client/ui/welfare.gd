@@ -12,7 +12,7 @@ var panel := Panel.new()
 var list := ItemList.new()
 var claim := Button.new()
 var buy := Button.new()
-var summary := ""
+var monthly := preload("res://ui/monthly.gd").new()
 var detail := Label.new()
 var events := []
 var kind := 0
@@ -72,13 +72,14 @@ func _ready():
 	bonus_back.pressed.connect(open_bonus.bind(0))
 	bonus_title.position = Vector2(185,80)
 	bonus_title.size = Vector2(680,45)
+	panel.add_child(monthly)
 	panel.add_child(buy)
-	buy.position = Vector2(680,315)
-	buy.size = Vector2(185,43)
+	buy.position = Vector2(686,405)
+	buy.size = Vector2(170,55)
 	buy.text = "Mua ngay"
 	buy.hide()
 	buy.pressed.connect(func():
-		if kind==850 and buy.visible:
+		if kind==850 and buy.visible and not buy.disabled:
 			events.append({"op":"welfare","action":"buy","kind":850}))
 	for node in [list,claim,detail]:
 		panel.add_child(node)
@@ -92,6 +93,12 @@ func _ready():
 	claim.size = Vector2(185,62)
 	claim.text = "Nhận thưởng"
 	claim.pressed.connect(func():
+		if kind==850:
+			if claim.visible and not claim.disabled:
+				events.append({"op":"welfare","action":"claim","kind":850,"id":monthly.selected})
+				monthly.pending = true
+				claim.disabled = true
+			return
 		if list.is_anything_selected() and not claim.disabled:
 			var row:Dictionary = rows[list.get_selected_items()[0]]
 			events.append({"op":"welfare","action":"claim","kind":kind,"activity":row.get("activity",0),"id":row.id})
@@ -105,6 +112,11 @@ func layout(view:Vector2):
 func choose(code:int):
 	kind = code
 	held.clear()
+	monthly.clear()
+	claim.icon = null
+	claim.flat = false
+	claim.position = Vector2(680,362)
+	claim.size = Vector2(185,62)
 	slots.clear()
 	set_process(false)
 	bonus_page = 0
@@ -116,13 +128,12 @@ func choose(code:int):
 	claim.text = "Nhận thưởng"
 	bonus_title.hide()
 	for control in [list,claim,detail]:
-		control.visible = kind!=637
+		control.visible = kind not in [637,850]
 	list.size.x = 396 if kind in [634,553,541,543] else 855
 	seconds = -1
 	detail.size.y = 42 if kind==541 else 122
 	detail.clip_text = kind in [541,543,634,553]
 	buy.hide()
-	summary = ""
 	rolling = false
 	if not code:
 		recharge.refresh({},null)
@@ -185,6 +196,34 @@ func update_bonuses(full:bool):
 	if full:
 		open_bonus(bonus_page)
 
+func choose_day(index:int):
+	if kind!=850:
+		return
+	monthly.select(index,textures)
+	claim.visible = rows[index].state==1
+	claim.disabled = not claim.visible or monthly.pending
+
+func update_month(view:Dictionary):
+	monthly.display(view,items,icons,textures)
+	buy.show()
+	buy.disabled = view.owned
+	claim.position = Vector2(700,342)
+	claim.size = Vector2(142,49)
+	claim.hide()
+	claim.disabled = true
+	for spec in [[buy,"Mua ngay",Rect2(372,312,196,68)],[claim,"Nhận thưởng",Rect2(228,312,141,51)]]:
+		var button:Button = spec[0]
+		button.flat = monthly.sheet!=null
+		button.text = "" if button.flat else spec[1]
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.icon = Card.region(monthly.sheet,spec[2]) if button.flat else null
+	for index in monthly.cells.size():
+		var cell:Dictionary = monthly.cells[index]
+		cell.box.pressed.connect(choose_day.bind(index))
+		if cell.row.id==monthly.selected:
+			choose_day(index)
+
 func select(index:int):
 	var row:Dictionary = rows[index]
 	var daily := kind in [541,543]
@@ -195,7 +234,7 @@ func select(index:int):
 	var labels := PackedStringArray()
 	for item in options:
 		labels.append(item.label)
-	detail.text = "" if daily else summary+", ".join(labels)
+	detail.text = "" if daily else ", ".join(labels)
 	if kind in [634,553,541,543]:
 		slots.display(options,status(row),daily,prize if rolling and row.id==roll_id else "")
 		show_progress(row)
@@ -243,6 +282,7 @@ func update_hint(view:Dictionary):
 			if view.has("overview"):
 				hint.visible = recharge.refresh(view.overview,textures.get("top_functions"),textures.get("recharge"))
 		850:
+			hint.hide()
 			hint.show()
 		_:
 			hint.visible = view.get("hint",rows.any(func(row):return row.state==1))
@@ -271,8 +311,8 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 		update_bonuses(view.has("overview"))
 		return
 	if kind==850:
-		buy.visible = not view.owned
-		summary = "%s • Còn %d ngày • %d đồng khóa\n"%[view.slogan if view.slogan else "",view.remaining,view.credit]
+		update_month(view)
+		return
 	list.clear()
 	if not rows:
 		slots.clear()
