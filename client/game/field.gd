@@ -11,7 +11,7 @@ const Quick = preload("res://game/quickbar.gd")
 var hits = preload("res://game/hits.gd").new()
 var magic = preload("res://game/actors/magic.gd").new()
 var local_actor := -1
-var casting = preload("res://game/casting.gd").new()
+var casting = preload("res://game/quest_casting.gd").new()
 var shortcuts := ""
 var bar := []
 var spells:RefCounted
@@ -270,7 +270,7 @@ func interrupt_activity():
 	motion.packet = {}
 	casting.reset()
 	pad.clear_motion()
-	hunt.clear()
+	clear_hunt()
 	objective = {}
 	seeking = 0
 	reached = 0
@@ -293,13 +293,17 @@ func accept(event:InputEvent):
 				armed = not armed
 				print("EQUIPMENT armed=",armed)
 
+func clear_hunt():
+	casting.stop_quest()
+	hunt.clear()
+
 func queue_cast(index:int):
 	if merchant.active:
 		interrupt_activity()
 	if online and conditions.action_allowed() and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
 		trip.stop()
 		reached = 0
-		hunt.clear()
+		clear_hunt()
 		seeking = 0
 		casting.pending = bar[index]
 
@@ -356,6 +360,11 @@ func cast_step(session:Dictionary) -> Dictionary:
 			age = 0
 	if not warning.is_empty():
 		return {"warning":warning}
+	if casting.quest and (not online or not alive or not pad.intent.is_zero_approx() or not casting.valid_quest(reached,objective,tasks,session)):
+		if casting.chasing>=0:
+			motion.cancel()
+		casting.stop_quest()
+		return {}
 	if casting.waiting or striking or not conditions.action_allowed():
 		return {}
 	var again:bool = casting.pending<0 and casting.chasing>=0
@@ -392,6 +401,8 @@ func cast_step(session:Dictionary) -> Dictionary:
 		if peer and skill.Type==2 and peer.id!=relations.target:
 			peer.clear()
 	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer)
+	if not attempt.has("approach"):
+		casting.stop_quest()
 	if peer and not attempt.has("warning"):
 		relations.target = peer.id
 	if attempt.has("approach"):
@@ -399,6 +410,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 		var route:Dictionary = terrain.journey(hero,point,hero)
 		if not route.path:
 			casting.chasing = -1
+			casting.stop_quest()
 			if hunt.assigned>=0 and hunt.assigned==casting.selected:
 				hunt.path_failed(casting.selected)
 				return {}
@@ -787,7 +799,7 @@ func follow(id:int) -> Dictionary:
 	var goal:Dictionary = tasks.goal(id,role_level)
 	if goal.is_empty():
 		return {}
-	hunt.clear()
+	clear_hunt()
 	reached = 0
 	wait_until = -1
 	poll_at = 0
@@ -859,7 +871,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		return {}
 	if not alive or not pad.intent.is_zero_approx() or not online:
 		reached = 0
-		hunt.clear()
+		clear_hunt()
 		casting.chasing = -1
 		return {}
 	var current:Dictionary = {}
@@ -869,7 +881,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			break
 	if current.is_empty():
 		reached = 0
-		hunt.clear()
+		clear_hunt()
 		casting.chasing = -1
 		motion.cancel()
 		return {}
@@ -877,6 +889,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		var target:Dictionary = session.monsters.get(casting.selected,{})
 		if target.get(11)!=objective.id or not casting.eligible(target,session.camp):
 			casting.chasing = -1
+			casting.stop_quest()
 			motion.cancel()
 	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and session.auto_config[3][5]:
 		if gathering.duration>0 or now<camp.awaiting:
@@ -896,7 +909,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return {}
 	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and not motion.path and not striking and not casting.waiting and casting.chasing<0:
 		if merchant.start(now,session.auto_config[2],session.goods,map_id,hero):
-			hunt.clear()
+			clear_hunt()
 			var goals:Array = travel.definitions.groups.get("-1",{}).get("maps",[map_id])
 			if not goals.any(func(id): return int(id)==map_id):
 				return merchant_route(goals)
@@ -918,20 +931,20 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return walk_to(collect.walk)
 		return collect
 	if action.has("stop"):
+		casting.stop_quest()
 		motion.cancel()
 		casting.chasing = -1
 	elif action.has("report"):
 		var id := reached
 		reached = 0
-		hunt.clear()
+		clear_hunt()
 		var goal:Dictionary = tasks.goal(id,role_level)
 		if not goal.is_empty():
 			objective = goal
 			objective.quest = id
 			return navigate(goal.map,goal.id)
 	elif action.has("attack") and not bar.is_empty() and bar[0]>0:
-		casting.selected = action.attack
-		casting.pending = bar[0]
+		casting.queue_quest(reached,objective.id,action.attack,bar[0])
 	return {}
 
 func progress(rejection:Dictionary) -> Dictionary:
@@ -1012,6 +1025,10 @@ func arrival(now:int=Time.get_ticks_msec()) -> Dictionary:
 		if objective.type in ["monster","gather"]:
 			gathering.next_click = 0
 			gathering.approach = -1
+			if objective.type=="monster" and objective.id<=0:
+				reached = 0
+				clear_hunt()
+				return {}
 			reached = objective.quest
 		return {}
 	var nearest := -1
@@ -1073,7 +1090,7 @@ func navigate_here(id:int,point:Vector2) -> Dictionary:
 		seeking = 0
 		reached = 0
 		objective = {}
-		hunt.clear()
+		clear_hunt()
 	return command
 
 func atlas_data() -> Dictionary:
@@ -1101,7 +1118,7 @@ func navigate_map(id:int) -> Dictionary:
 	trip.stop()
 	seeking = 0
 	reached = 0
-	hunt.clear()
+	clear_hunt()
 	objective = {}
 	motion.cancel()
 	if id==map_id:
@@ -1113,7 +1130,7 @@ func navigate_contact(id:int,npc:int) -> Dictionary:
 	merchant.stop()
 	if not online or not alive or frozen or striking:
 		return {}
-	hunt.clear()
+	clear_hunt()
 	reached = 0
 	wait_until = -1
 	poll_at = 0

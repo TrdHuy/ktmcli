@@ -80,7 +80,7 @@ func release(game,event:InputEventScreenTouch) -> bool:
 func choose(game,id:int):
 	game.trip.stop()
 	game.merchant.stop()
-	game.hunt.clear()
+	game.clear_hunt()
 	game.seeking = 0
 	game.reached = 0
 	game.objective = {}

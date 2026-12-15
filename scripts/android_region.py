@@ -1716,6 +1716,7 @@ def run():
         time.sleep(0.4)
         adb("shell", "input", "tap", "231", "309")
         assert quest_route.wait(4)
+        capture("auto-path")
         assert talk.wait(22)
         time.sleep(0.5)
         capture("conversation")
