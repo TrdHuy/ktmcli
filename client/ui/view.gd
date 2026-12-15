@@ -399,7 +399,8 @@ func show_session(data:Dictionary):
 		skill_tree.prompt.hide()
 		guild.panel.hide()
 		family.panel.hide()
-		mail.panel.hide()
+		if data.phase!="loading_region":
+			mail.dismiss()
 		friends.panel.hide()
 		book.panel.hide()
 		profile.panel.hide()
