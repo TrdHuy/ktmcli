@@ -46,5 +46,28 @@ static func run(root,model,panel):
 	session.phase = "roster"
 	panel.refresh(model.project(state,session,gates,true,true),{},{},{},9,370)
 	assert(not panel.visible and not panel.contains(Vector2(420,12)))
+	check_follow(model,panel)
 	panel.free()
 	print("PASS minimap, visibility, NPC tasks, animation, team, enemies, monster types and reset")
+
+static func check_follow(model,panel):
+	# The world camera can lag behind the player. Both the terrain and
+	# marker layer follow the player, while the HUD stays at its anchor.
+	var state := {"anchor":Vector2(500,350),"focus":Vector2(420,340),"hero":Vector2(1000,1000),
+		"trial":{"actors":0},"players":[]}
+	var world := {"phase":"playing","residents":{},"npc_states":[],"gather_points":{},
+		"monsters":{},"nearby":{},"bot_headers":{}}
+	var gate := [[10,"Gate",900,995]]
+	for step in 3:
+		var data:Dictionary = model.project(state,world,gate,true,false)
+		panel.refresh(data,{},{},{},10,400+step*100)
+		assert(panel.position==Vector2(381,6) and panel.center==state.focus)
+		var origin:Vector2 = state.focus-state.hero*Vector2(1,-1)
+		if step:
+			assert(panel.rows[0].offset==origin+Vector2(900,-995)-panel.center)
+			assert(panel.rows[1].offset==Vector2.ZERO)
+		state.hero += Vector2(30,25)
+		state.focus += Vector2(10,-5)
+	world.phase = "roster"
+	panel.refresh(model.project(state,world,gate,true,false),{},{},{},10,800)
+	assert(not panel.visible and panel.center==Vector2(440,330))
