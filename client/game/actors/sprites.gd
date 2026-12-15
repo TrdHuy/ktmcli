@@ -5,6 +5,7 @@ var textures := {}
 var clips := {}
 var town := {}
 var state := {}
+var shine := preload("res://game/actors/equipment_glow.gd").new()
 var crowd = preload("res://game/actors/crowd.gd").new()
 var onscreen := []
 
@@ -13,6 +14,9 @@ func plan_units(area:Rect2,origin:Vector2) -> Dictionary:
 	return crowd.next(onscreen)
 
 func render(data:Dictionary):
+	var next_material := shine.begin(data)
+	if material!=next_material:
+		material = next_material
 	state = data
 	queue_redraw()
 
@@ -99,7 +103,11 @@ func _draw():
 				var box:Array = part[2]
 				var span := Vector2(box[2],box[3])
 				top = minf(top,box[5])
-				draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
+				var batch := shine.batch(u.get("id",0),part,entry[0],u.get("tint",Color.WHITE))
+				if batch:
+					draw_multimesh(batch,part[1])
+				else:
+					draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
 			if not state.get("role_headers",false):
 				label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):

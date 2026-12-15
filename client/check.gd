@@ -712,6 +712,7 @@ func compare_updates(path:String):
 	check_family()
 	check_roster()
 	check_officers()
+	preload("res://tests/equipment_glow.gd").run(preload("res://game/actors/equipment_glow.gd"))
 	preload("res://tests/effect_state.gd").run(preload("res://game/actors/effect_state.gd"))
 	preload("res://tests/effect_state.gd").integration(preload("res://game/actors/magic.gd").new())
 	check_bursts()
