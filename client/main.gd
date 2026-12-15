@@ -170,7 +170,9 @@ func handle_skill_button(action:Dictionary):
 		if action.slot==5:
 			infra.perform("toggle_aura",{})
 		elif action.slot<game.bar.size() and game.bar[action.slot]==action.skill:
-			game.queue_cast(action.slot,action.directional)
+			var notice:String = game.queue_cast(action.slot,action.directional)
+			if notice:
+				ui.notice(notice)
 
 var auto_options := {}
 var auto_context := {}

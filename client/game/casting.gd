@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Quick = preload("res://game/quickbar.gd")
+const DEAD := "Các hạ đã tử nạn, không thể sử dụng kỹ năng!"
+const STALL := "Trong trạng thái bán hàng không thể sử dụng kỹ năng!"
 const MESSAGES := {
 	1:"Không có đỗi tượng xuất chiêu!",2:"Mục tiêu không nằm trong phạm vi!",
 	3:"Nội lực không đủ!",4:"Không có kỹ năng tương ứng!",5:"Kỹ năng bị động không thể sử dụng!",
@@ -53,7 +55,9 @@ func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direct
 	if waiting:
 		return {}
 	if session.vitals.values[0]<=0:
-		return {"warning":"Các hạ đã tử nạn, không thể sử dụng kỹ năng!"}
+		return {"warning":DEAD}
+	if session.get("has_stall",false):
+		return {"warning":STALL}
 	var skill:Dictionary = book.skill(id)
 	if skill.is_empty():
 		return {"warning":"Kỹ năng không tồn tại!"}
