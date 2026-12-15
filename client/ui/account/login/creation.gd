@@ -68,7 +68,7 @@ func select(index:int):
 	for i in 2:
 		tabs[i].button_pressed = i==index
 	if index>=0 and index<sheets.size() and index<clips.size() and sheets[index]:
-		model.play(clips[index],sheets[index])
+		model.activate(clips[index],sheets[index])
 	else:
 		model.stop()
 

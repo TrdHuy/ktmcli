@@ -109,7 +109,7 @@ func select(index:int) -> bool:
 		slots[i].button.button_pressed = i==index
 	var sex:int = slots[index].sex
 	if sex in [0,1] and sex<intros.size() and sex<sheets.size() and sheets[sex]:
-		model.play(intros[sex],sheets[sex])
+		model.activate(intros[sex],sheets[sex])
 	else:
 		model.stop()
 	layout()
