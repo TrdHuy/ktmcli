@@ -2801,6 +2801,8 @@ func check_team():
 	print("PASS team protocol, invitation, membership, role swap and leave")
 
 func check_people():
+	preload("res://tests/contact_details.gd").run(root,preload("res://ui/friends.gd"),preload("res://infra/network/driver/friends.gd"),preload("res://infra/network/driver/proto.gd"))
+	preload("res://tests/player_ranking.gd").run(root,preload("res://ui/people.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Model = preload("res://infra/network/driver/proto.gd")
 	var ui = preload("res://ui/people.gd").new()
 	var driver = preload("res://infra/network/driver/session.gd").new()
@@ -2825,7 +2827,7 @@ func check_people():
 	ui.choose("rank",{})
 	assert(ui.events.pop_front()=={"op":"people","action":"rank","page":1,"type":0})
 	var entry := {2:74,3:"Peer",6:25,7:135,8:1}
-	driver.people_reply(50076,Model.encode("ranking",{1:[entry],2:0,3:11}))
+	driver.people_reply(50076,Model.encode("ranking",{1:[entry,{8:-1000}],2:0,3:11}))
 	ui.receive(50076,driver.people.pop_front()[1])
 	assert(ui.pages==2 and ui.page==1 and ui.results.get_child_count()==1)
 	ui.turn(1)
@@ -3785,6 +3787,7 @@ func check_clicks():
 	button.free()
 
 func check_timers():
+	preload("res://tests/frame_tasks.gd").check(preload("res://ui/frame_tasks.gd").new())
 	var jobs = preload("res://game/actors/timers.gd").new()
 	jobs.once("turn",0,10)
 	jobs.once("turn",7,10)

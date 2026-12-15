@@ -174,9 +174,29 @@ class Game(StreamRequestHandler):
                     assert body in (b"9:0:1",b"9:0:2")
                     page=int(body[-1:])
                     entry=record({2:75,3:"Leader",6:18,7:550,8:1 if page==1 else 11})
-                    message=record({1:entry,2:0,3:11})
+                    message=record({1:entry,2:0,3:11})+record({1:record({8:-1000})})
                     self.wfile.write(struct.pack("<IH",len(message)+2,50076)+message)
                     self.server.rank_pages[page-1].set()
+                    if page==2 and not self.server.people_only:
+                        assert self.server.spawn.wait(30)
+                        message=record({1:490,2:"Target",6:2790,7:2250,8:0,9:100,10:100,11:9,12:1,13:3})
+                        self.wfile.write(struct.pack("<IH",len(message)+2,122)+message)
+                        assert self.server.run_unit.wait(30)
+                        message=record({1:490,2:2790,3:2250,4:3240,5:2250,6:"2790_2250|3240_2250",7:3})
+                        self.wfile.write(struct.pack("<IH",len(message)+2,107)+message)
+                        assert self.server.stop_unit.wait(30)
+                        message=record({1:490,2:3240,3:2250,5:3,6:6})
+                        self.wfile.write(struct.pack("<IH",len(message)+2,413)+message)
+                        for kind in range(2):
+                            assert self.server.strike[kind].wait(30)
+                            message=record({1:490,2:2,3:2,4:3200,5:2250,6:kind})
+                            self.wfile.write(struct.pack("<IH",len(message)+2,45010)+message)
+                        assert self.server.fall.wait(30)
+                        message=record({1:9,2:490,3:5,4:100,5:0})
+                        self.wfile.write(struct.pack("<IH",len(message)+2,45014)+message)
+                        assert self.server.return_unit.wait(30)
+                        message=record({1:490,2:2790,3:2250,4:0,6:100})
+                        self.wfile.write(struct.pack("<IH",len(message)+2,119)+message)
                     continue
                 elif cmd==50065:
                     assert body==b"Leader"
@@ -446,7 +466,9 @@ class Game(StreamRequestHandler):
             if cmd in (142,143,144,145):
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 assert query=={142:b"9",143:b"-1:22:Alpha:0",144:b"6:9",145:b"23"}[cmd]
-                if cmd==142:
+                if cmd==142 and self.server.people_only:
+                    messages=[(142,record({1:record({1:6,2:75,3:"Leader",4:18,6:1})}))]
+                elif cmd==142:
                     messages=[(142,record({1:record({1:6,2:12,3:"Guest",4:10,5:1,6:1})})),
                               (146,record({2:22,3:"Alpha",7:48})),(146,record({2:23,3:"Beta",7:31}))]
                 else:
@@ -759,31 +781,6 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH",3,50025)+b"9")
                     self.server.departed.set()
                     continue
-                elif cmd==50099:
-                    assert body==b"75"
-                    message=record({2:75,3:"Leader",7:18,22:4,36:"Sample"})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,50099)+message)
-                    self.server.detail.set()
-                    assert self.server.spawn.wait(30)
-                    message=record({1:490,2:"Target",6:2790,7:2250,8:0,9:100,10:100,11:9,12:1,13:3})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,122)+message)
-                    assert self.server.run_unit.wait(30)
-                    message=record({1:490,2:2790,3:2250,4:3240,5:2250,6:"2790_2250|3240_2250",7:3})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,107)+message)
-                    assert self.server.stop_unit.wait(30)
-                    message=record({1:490,2:3240,3:2250,5:3,6:6})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,413)+message)
-                    for kind in range(2):
-                        assert self.server.strike[kind].wait(30)
-                        message=record({1:490,2:2,3:2,4:3200,5:2250,6:kind})
-                        self.wfile.write(struct.pack("<IH",len(message)+2,45010)+message)
-                    assert self.server.fall.wait(30)
-                    message=record({1:9,2:490,3:5,4:100,5:0})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,45014)+message)
-                    assert self.server.return_unit.wait(30)
-                    message=record({1:490,2:2790,3:2250,4:0,6:100})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,119)+message)
-                    continue
                 elif cmd==23:
                     continue
                 else:
@@ -813,6 +810,8 @@ class Game(StreamRequestHandler):
                 for skill in (1401,101):
                     body=record({1:9,2:skill,3:140,4:1000000,5:65000,6:1,7:1,8:"4353_8_25_45_0"})
                     self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)
+                if self.server.people_only:
+                    continue
                 assert self.server.modify_bag.wait(30)
                 self.wfile.write(struct.pack("<IH",5,45024)+b"101")
                 for skill in (1401,101):
@@ -1309,7 +1308,7 @@ def run():
             adb("shell","input","tap","930","276")
             time.sleep(0.35)
 
-        def open_rank_profile():
+        def open_rank_pages():
             adb("shell","input","tap","1372","379")
             assert rank_pages[0].wait(5)
             time.sleep(0.4)
@@ -1317,10 +1316,9 @@ def run():
             adb("shell","input","tap","1467","887")
             assert rank_pages[1].wait(5)
             time.sleep(0.4)
-            adb("shell","input","tap","930","276")
-            assert detail.wait(5)
-            time.sleep(0.4)
-            capture("player")
+            capture("rank-page-two")
+            adb("shell","input","tap","1480","180")
+            time.sleep(0.25)
 
         if game.people_only:
             search_leader()
@@ -1338,7 +1336,18 @@ def run():
                 adb("shell","input","tap","1480","180")
                 time.sleep(0.3)
             bottom_tap("toggle")
-            open_rank_profile()
+            open_rank_pages()
+            bottom_tap("toggle")
+            bottom_tap("friends")
+            assert game.contacts[142].wait(5)
+            time.sleep(0.6)
+            capture("friends-list")
+            adb("shell","input","tap","900","300")
+            time.sleep(0.4)
+            adb("shell","input","tap","1050","351")
+            assert detail.wait(5)
+            time.sleep(0.4)
+            capture("player")
             assert not failed.is_set()
             wait("ENTER_OK map=1")
             print("PASS Android search, equipment, read-only item, ranking, player info")
@@ -1644,11 +1653,7 @@ def run():
         adb("shell","input","tap","1480","180")
         time.sleep(0.25)
         bottom_tap("toggle")
-        open_rank_profile()
-        adb("shell","input","tap","1480","180")
-        time.sleep(0.25)
-        adb("shell","input","tap","1480","180")
-        time.sleep(0.25)
+        open_rank_pages()
         adb("shell","input","tap","1245","379")
         time.sleep(0.4)
         capture("agenda")
@@ -2224,7 +2229,7 @@ def run():
         print("PASS heartbeat intervals and positions on two maps")
         print("PASS monster death clip, removal interval and return sequence")
         print("PASS creature 490 normal and special attack, return to fight stance")
-        print("PASS paging ranks 1 and 2, open player 75")
+        print("PASS paging ranks 1 and 2")
         print("PASS team 4 invitation, join and leave")
         print("PASS event board display and return to tasks")
         print("PASS system and private messages, nearby reply 159")
