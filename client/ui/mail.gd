@@ -3,8 +3,14 @@ extends Control
 var launch := Button.new()
 var panel := Panel.new()
 var rows = preload("res://ui/mail_rows.gd").new()
+const ItemBox = preload("res://ui/item_box.gd")
+const Markup = preload("res://ui/hud/markup.gd")
+var subject := Label.new()
+var sender := Label.new()
 var message := RichTextLabel.new()
-var attachments := ItemList.new()
+var funds := Label.new()
+var attachments := ScrollContainer.new()
+var slots := HBoxContainer.new()
 var textures := {}
 var claim := Button.new()
 var remove := Button.new()
@@ -16,7 +22,9 @@ func button(node:Button,caption:String,point:Vector2,action:String):
 	node.position = point
 	node.size = Vector2(150,50)
 	node.text = caption
-	node.pressed.connect(func(): events.append({"op":"mail","action":action,"id":selected}))
+	node.pressed.connect(func():
+		if selected and not node.disabled:
+			events.append({"op":"mail","action":action,"id":selected}))
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -42,13 +50,25 @@ func _ready():
 	panel.add_child(rows)
 	rows.position = Vector2(20,70)
 	rows.size = Vector2(280,385)
+	for row in [[subject,70],[sender,101],[funds,260]]:
+		var label:Label = row[0]
+		panel.add_child(label)
+		label.position = Vector2(320,row[1])
+		label.size = Vector2(460,30)
+		label.clip_text = true
+	subject.add_theme_font_size_override("font_size",20)
+	sender.add_theme_color_override("font_color",Color("70fffd"))
+	funds.add_theme_font_size_override("font_size",14)
+	funds.add_theme_color_override("font_color",Color("ffda72"))
 	panel.add_child(message)
-	message.position = Vector2(320,70)
-	message.size = Vector2(460,326)
+	message.bbcode_enabled = true
+	message.position = Vector2(320,140)
+	message.size = Vector2(460,252)
 	panel.add_child(attachments)
-	attachments.position = Vector2(320,282)
-	attachments.size = Vector2(460,110)
-	attachments.fixed_icon_size = Vector2i(44,44)
+	attachments.position = Vector2(320,294)
+	attachments.size = Vector2(460,100)
+	attachments.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	attachments.add_child(slots)
 	attachments.hide()
 	button(claim,"Nhận tất cả",Vector2(320,408),"claim")
 	button(remove,"Xóa thư",Vector2(630,408),"delete")
@@ -70,27 +90,46 @@ func receive(state:Dictionary):
 			var entry:Dictionary = rows.make_entry(row[1])
 			entry.card.pressed.connect(read.bind(row[1]))
 	rows.display(state.letters,selected)
+	subject.text = ""
+	sender.text = ""
 	message.text = ""
-	attachments.clear()
-	attachments.visible = not state.get("attachments",[]).is_empty()
-	message.size.y = 202 if attachments.visible else 326
-	for goods in state.get("attachments",[]):
-		var image:AtlasTexture
-		var box:Array = goods.icon
-		if box.size()==5 and textures.has("items%d"%int(box[0])):
-			image = AtlasTexture.new()
-			image.atlas = textures["items%d"%int(box[0])]
-			image.region = Rect2(box[1],box[2],box[3],box[4])
-		var index := attachments.add_item("%s × %d"%[goods.name,goods.count],image,false)
-		attachments.set_item_custom_fg_color(index,goods.color)
+	funds.text = ""
+	for cell in slots.get_children():
+		slots.remove_child(cell)
+		cell.queue_free()
+	attachments.scroll_horizontal = 0
+	attachments.hide()
 	claim.disabled = true
 	remove.disabled = true
+	# Rebuilding the list restores its highlight, but only a read or
+	# attachment reply populates the detail pane again.
+	if not state.get("detail",true):
+		return
 	for row in state.letters:
 		if row[1]!=selected:
 			continue
+		subject.text = row[11]
+		sender.text = "Người gửi: "+row[3]
+		message.text = Markup.colors(row[12])
+		message.scroll_to_line(0)
 		remove.disabled = false
-		var content := "%s\n%s\n\n%s"%[row[11],row[3],row[12]]
+		message.size.y = 114 if row[10]==1 else 252
 		if row[10]==1:
-			content += "\n\n"+state.get("money","")
+			funds.text = state.get("money","")
 			claim.disabled = row[13]<=0 and row[14]<=0 and not row[15]
-		message.text = content
+			for goods in state.get("attachments",[]):
+				add_attachment(goods)
+		break
+
+func add_attachment(goods:Dictionary):
+	var cell := ItemBox.new()
+	slots.add_child(cell)
+	cell.display(goods,textures,false)
+	cell.tooltip_text = "%s × %d"%[goods.name,goods.count]
+	cell.add_theme_color_override("font_color",goods.color)
+	cell.pressed.connect(inspect.bind(cell))
+	attachments.show()
+
+func inspect(cell:ItemBox):
+	if cell.entry.has("source"):
+		events.append({"op":"inspect_item","row":cell.entry.source})
