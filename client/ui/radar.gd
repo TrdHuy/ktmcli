@@ -94,23 +94,27 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	tiles = images
 	positions = boxes
 	textures = icons
+	# Visibility clips the drawing only. The actor owns the marker clock.
 	var current := {}
-	for row in data.rows:
-		var life:Dictionary = active.get(row.key,{})
-		if not life:
-			life = {"start":now,"state":row.task,"change":now}
-		elif life.state!=row.task:
-			life.state = row.task
+	for key in data.tasks:
+		var task:int = data.tasks[key]
+		var source = data.sources.get(key)
+		var life:Dictionary = active.get(key,{})
+		if not life or not is_same(life.source,source):
+			life = {"start":now,"state":task,"change":now,"source":source}
+		elif life.state!=task:
+			life.state = task
 			life.change = now
 			life.erase("animation")
-		if row.task:
+		if task:
 			if not life.has("animation"):
 				life.animation = Marker.new()
 			else:
 				life.animation.advance((now-life.last_tick)/1000.0)
 			life.last_tick = now
-		current[row.key] = life
-		if now-life.start>=100:
+		current[key] = life
+	for row in data.rows:
+		if now-current[row.key].start>=100:
 			rows.append(row)
 	active = current
 	surface.queue_redraw()

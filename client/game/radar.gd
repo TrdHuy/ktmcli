@@ -6,16 +6,16 @@ const NPC := Color("f5ff2e")
 const MONSTER := Color("ee2eff")
 const GATE := Color("60ff38")
 
-static func marker(rows:Array,key:String,offset:Vector2,sprite:String,width:int,color:Color,title="",task:=0):
-	if VIEW.has_point(offset):
-		rows.append({"key":key,"offset":offset,"sprite":sprite,"width":width,"color":color,
+static func marker(result:Dictionary,key:String,offset:Vector2,sprite:String,width:int,color:Color,title="",task:=0):
+	result.tasks[key] = task
+	if VIEW.has_point(offset) and (sprite or title or task):
+		result.rows.append({"key":key,"offset":offset,"sprite":sprite,"width":width,"color":color,
 			"name":title if title is String else "","task":task})
 
 static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bool,pk:bool) -> Dictionary:
 	if session.phase!="playing" or state.trial.actors:
 		return {}
-	var rows := []
-	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":rows,"allowed":allowed}
+	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":[],"allowed":allowed,"tasks":{},"sources":{}}
 	var hero:Vector2 = state.hero.round()
 	var sample:Vector2 = state.get("map_point",hero)
 	result.world_position = "%d,%d"%[sample.x,sample.y] if session.get("gm_auth",0)==1 else ""
@@ -23,7 +23,7 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 		return result
 	var flip := Vector2(1,-1)
 	for gate in portals:
-		marker(rows,"p%d"%gate[0],(Vector2(gate[2],gate[3])-hero)*flip,"Teleport Icon",250,GATE,gate[1])
+		marker(result,"p%d"%gate[0],(Vector2(gate[2],gate[3])-hero)*flip,"Teleport Icon",250,GATE,gate[1])
 	var tasks := {}
 	if session.npc_states is Array:
 		for row in session.npc_states:
@@ -31,21 +31,20 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 				tasks[row[1]] = row[2]
 	for npc in session.residents.values():
 		var task:int = tasks.get(npc[2],0)
-		if npc[9] or task:
-			marker(rows,"n%d"%npc[1],(Vector2(npc[5],npc[6])-hero)*flip,"NPC Minimap" if npc[9] else "",
+		var key := "n%d"%npc[1]
+		result.sources[key] = npc
+		marker(result,key,(Vector2(npc[5],npc[6])-hero)*flip,"NPC Minimap" if npc[9] else "",
 				100,NPC,npc[3] if npc[9] else "",task)
 	for point in session.gather_points.values():
-		marker(rows,"g%d"%point[1],(Vector2(point[4],point[5])-hero)*flip,"GrowPoint Icon",30,Color("8fff2e"))
+		marker(result,"g%d"%point[1],(Vector2(point[4],point[5])-hero)*flip,"GrowPoint Icon",30,Color("8fff2e"))
 	for monster in session.monsters.values():
 		if monster[9]<=0:
 			continue
 		var offset := (Vector2(monster[6],monster[7])-hero)*flip
-		if not VIEW.has_point(offset):
-			continue
-		if monster[17]==10:
-			marker(rows,"m%d"%monster[1],offset,"NPC Minimap",100,NPC,monster[2])
+		if monster.get(17,0)==10:
+			marker(result,"m%d"%monster[1],offset,"NPC Minimap",100,NPC,monster.get(2,""))
 		else:
-			marker(rows,"m%d"%monster[1],offset,"Monster Icon",30,MONSTER)
+			marker(result,"m%d"%monster[1],offset,"Monster Icon",30,MONSTER)
 	var samples:Dictionary = state.get("role_status",{})
 	var positions := {}
 	for player in state.players:
@@ -55,11 +54,12 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 			var actor:Dictionary = actors[id]
 			var offset:Vector2 = positions.get(id,(Vector2(actor[13],actor[14])-hero)*flip)
 			if not VIEW.has_point(offset):
+				result.tasks["r%d"%id] = 0
 				continue
 			var status:Dictionary = samples.get(id,{})
 			if not status:
 				status = Background.describe(id,actor,session,pk,false,not session.nearby.has(id))
 			var icon:String = status.icon
-			marker(rows,"r%d"%id,offset,icon,50,Color("2ebdff"))
-	marker(rows,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
+			marker(result,"r%d"%id,offset,icon,50,Color("2ebdff"))
+	marker(result,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
 	return result
