@@ -36,6 +36,7 @@ var aid = preload("res://game/aid.gd").new()
 var merchant = preload("res://game/merchant.gd").new()
 var trip = preload("res://game/world/itinerary.gd").new()
 var map_id := 6
+var quest_trace = preload("res://game/quest_trace.gd").new()
 var markers := {}
 var initial_town := {}
 var terrain = preload("res://game/world/terrain.gd").new()
@@ -142,6 +143,7 @@ var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	quest_trace.player = data.get("local_id",0)
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
 		skill_buttons.mode = 0
 		if reached and objective.get("type") in ["monster","gather"]:
@@ -853,6 +855,11 @@ func creature_step(session_data:Dictionary,dt:float):
 		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
 		background.update(session_data,allowed,now)
 	var units:Dictionary = session_data.monsters
+	if quest_trace.role and quest_trace.watching(map_id,now):
+		for row in session_data.get("population",{}).get("observed",[]):
+			quest_trace.spawn("received",row,map_id,now)
+			if not units.has(row[1]):
+				quest_trace.spawn("sprite_dropped",row,map_id,now)
 	for id in creatures.keys():
 		if not units.has(id):
 			release_actor(creatures,id)
@@ -875,6 +882,8 @@ func creature_step(session_data:Dictionary,dt:float):
 		if row[9]<=0:
 			continue
 		if not creatures.has(id):
+			if quest_trace.role:
+				quest_trace.spawn("sprite_created",row,map_id,now)
 			var walk = Motion.new()
 			walk.facing = row[8]
 			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
@@ -1191,11 +1200,7 @@ func follow_book(id:int) -> Dictionary:
 	if not goal:
 		return {}
 	if goal.has("point"):
-		return navigate_link(map_id,goal.point)
-	if goal.type=="npc" and not goal.get("local_only",false):
-		return navigate_contact(goal.map,goal.id)
-	if goal.type=="map" and goal.map>0:
-		return navigate_map(goal.map)
+		return quest_leg(goal.point,navigate_link(map_id,goal.point))
 	return begin_objective(goal,id)
 
 func follow_mini(id:int,db:int) -> Dictionary:
@@ -1207,9 +1212,7 @@ func follow_mini(id:int,db:int) -> Dictionary:
 		var goal:Dictionary = item.goal.duplicate()
 		clear_hunt()
 		if goal.has("point"):
-			return navigate_link(map_id,goal.point)
-		if goal.type=="map" and goal.map>0:
-			return navigate_map(goal.map)
+			return quest_leg(goal.point,navigate_link(map_id,goal.point))
 		return begin_objective(goal,id)
 	return {}
 
@@ -1234,6 +1237,8 @@ func begin_objective(goal:Dictionary,id:int) -> Dictionary:
 		motion.cancel()
 		seeking = goal.id
 		return {}
+	if goal.type=="monster":
+		quest_trace.follow(id,map_id,hero,Time.get_ticks_msec())
 	if goal.type in ["monster","gather"]:
 		var task:Dictionary = tasks.by_id(id)
 		if task.has(1):
@@ -1248,9 +1253,21 @@ func navigate(destination:int,npc:int) -> Dictionary:
 	var goals:Array = [destination] if destination>0 else [map_id]
 	if destination<0:
 		goals = travel.definitions.groups.get(str(destination),{}).get("maps",[map_id])
+	if objective.has("quest") and not conditions.steer_allowed():
+		return {"warning":"Bạn đang bị trạng thái khống chế, không thể di chuyển!"}
 	if not goals.any(func(member): return int(member)==map_id):
 		var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
-		return started if not started.is_empty() else progress({})
+		if started:
+			return started
+		var names := PackedStringArray()
+		if objective.has("quest"):
+			for member in trip.path:
+				var label:String = tables.get("maps",{}).get(str(member),{}).get("Name",str(member))
+				names.append("[%s]"%label)
+		var first := progress({})
+		if names:
+			first.quest_route = names
+		return first
 	if npc==0 and objective.get("type")=="map":
 		return {}
 	return approach_objective(npc)
@@ -1426,9 +1443,11 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		casting.chasing = -1
 		motion.cancel()
 		return {}
-	if objective.type=="gather" and now<gathering.resume_at:
+	if objective.type=="gather" and now<gathering.resume_at and gathering.approach<0:
 		return {}
 	var complete:bool = tasks.ready(current)
+	if objective.type=="gather" and (gathering.pending_click() or now<gathering.resume_at):
+		complete = false
 	if objective.get("farm_stopped",false) and not complete:
 		return {}
 	if casting.chasing>=0:
@@ -1452,6 +1471,8 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	var radius:int = choice.get("radius",-1)
 	var action:Dictionary = hunt.tick(now,complete,objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
+	if quest_trace.role and fight<0 and not complete:
+		quest_trace.target(reached,map_id,hunt.assigned,session.monsters,now)
 	if objective.type=="gather" and not complete and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
 			not motion.path.is_empty() or casting.waiting or striking,terrain)
@@ -1486,7 +1507,7 @@ func progress(rejection:Dictionary) -> Dictionary:
 	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
 	if action.has("destination"):
 		return navigate_here(map_id,action.destination)
-	if action.has("npc") and action.npc>0:
+	if action.has("npc") and (action.npc>0 or objective.get("type")=="use"):
 		return approach_objective(action.npc)
 	if action.has("walk"):
 		return walk_to(action.walk)
@@ -1544,10 +1565,23 @@ func walk_to(point:Vector2) -> Dictionary:
 			return packet
 	return {"warning":"Vị trí đích không thể đến được!"}
 
+func quest_leg(point:Vector2,route:Dictionary) -> Dictionary:
+	if route.has("path"):
+		motion.navigating = true
+		if hero.distance_to(point)>=1000 and not riding and inventory.first(10):
+			route.quest_mount = true
+	return route
+
 func approach_objective(code:int) -> Dictionary:
 	quest_resident.reset()
 	var kind:String = objective.get("type","npc")
 	var category := "npc" if kind=="use" else kind
+	if kind=="use":
+		# Explicit remote coordinates do not require an NPC on the destination map.
+		var cells:PackedStringArray = journal.tasks[str(objective.quest)].TargetPos.split("|")
+		if cells.size()==2 and not cells.has("-1") and cells[0].is_valid_int() and cells[1].is_valid_int():
+			var point := Vector2(int(cells[0]),int(cells[1]))*20
+			return {} if hero==point else quest_leg(point,walk_to(point))
 	var candidates:Array = markers.get(category,[])
 	# A later marker with the same static ID replaces the earlier position.
 	for index in range(candidates.size()-1,-1,-1):
@@ -1556,17 +1590,17 @@ func approach_objective(code:int) -> Dictionary:
 			continue
 		var target := Vector2(point[2],point[3])
 		if kind=="use":
-			var position_fields:PackedStringArray = journal.tasks[str(objective.quest)].TargetPos.split("|")
-			if position_fields.size()==2 and not position_fields.has("-1"):
-				target = Vector2(int(position_fields[0]),int(position_fields[1]))*20
-			else:
-				target = (target/20).floor()*20
+			target = (target/20).floor()*20
+		if kind=="monster" and quest_trace.role:
+			quest_trace.destination(code,map_id,target,Time.get_ticks_msec())
 		if hero==target:
 			seeking = code
 			motion.cancel()
 			return {}
 		var result := walk_to(target)
 		if result.has("path"):
+			if objective.has("quest"):
+				quest_leg(target,result)
 			seeking = code
 		return result
 	return {"warning":"Vị trí đích không thể đến được!"}
@@ -1597,8 +1631,12 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 			if objective.type=="monster":
 				if kind not in [1,2] or objective.id<=0:
 					return {}
+				if quest_trace.role:
+					quest_trace.position_line("arrived",id,map_id,hero,now)
+					quest_trace.position_line("auto_farm",id,map_id,hero,now)
 			elif kind==7:
-				gathering.begin_quest(now)
+				if not tasks.ready(task):
+					gathering.begin_quest(now)
 			else:
 				return {}
 			objective.erase("farm_stopped")

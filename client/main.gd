@@ -22,6 +22,7 @@ var server_ms := 0
 
 func _ready():
 	add_child(infra)
+	game.quest_trace.configure(infra.browser_query())
 	add_child(post)
 	post.world.add_child(game)
 	add_child(ui)
@@ -121,6 +122,12 @@ func _unhandled_input(event):
 		ui.nearby.target.clear()
 		return
 	game.accept(event)
+
+func quest_feedback(packet:Dictionary):
+	if packet.has("quest_route"):
+		ui.chat.preview.quest_path(packet.quest_route)
+	if packet.get("quest_mount",false):
+		infra.perform("mount",{})
 
 func skill_on_button(slot:int) -> int:
 	if slot==5:
@@ -291,6 +298,7 @@ func handle(intent:Dictionary):
 		"quest_detail":
 			if intent.get("mini",false):
 				var result:Dictionary = game.follow_mini(intent.id,intent.db)
+				quest_feedback(result)
 				if result.has("warning"):
 					ui.notice(result.warning)
 				elif result.has("goal"):
@@ -304,6 +312,7 @@ func handle(intent:Dictionary):
 				if ui.book.selected.get("id")!=intent.id:
 					return
 				var route:Dictionary = game.follow_book(intent.id)
+				quest_feedback(route)
 				if route.has("warning"):
 					ui.notice(route.warning)
 				elif route.has("goal"):
@@ -582,7 +591,8 @@ func _process(delta):
 		started = true
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
-	var session:Dictionary = infra.session()
+	var watched:int = game.quest_trace.watching(game.map_id,Time.get_ticks_msec()) if game.quest_trace.role else 0
+	var session:Dictionary = infra.session(watched)
 	if draw_ready and session.trace_visual:
 		print("VISUAL draw claim ready")
 	if (session.phase=="playing")!=(previous=="playing"):
@@ -769,6 +779,7 @@ func _process(delta):
 		for id in assist.invite:
 			infra.perform("team",{"action":"invite","other":id})
 		var auto:Dictionary = game.quest_action(session,combat_now)
+		quest_feedback(auto)
 		if game.merchant.announce(Time.get_ticks_msec()):
 			ui.notice("Đang thực hiện bán đồ")
 		if auto.has("sell"):
@@ -1000,6 +1011,7 @@ func _process(delta):
 			ui.notice(move.warning)
 	if session.phase in ["playing","loading_region"]:
 		var action:Dictionary = game.progress(session.rejection)
+		quest_feedback(action)
 		if action.has("goal"):
 			infra.perform("travel",action)
 		elif action.has("path"):

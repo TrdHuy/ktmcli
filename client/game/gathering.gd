@@ -20,6 +20,11 @@ func stop_quest():
 	next_click = 0
 	approach = -1
 
+# The half-second wait is already running. The next completion and
+# progress checks happen only after the interaction and its cooldown.
+func pending_click() -> bool:
+	return quest and next_click>0 and approach<0
+
 func reset_progress():
 	text = ""
 	current = 0
@@ -32,8 +37,9 @@ func clear():
 func update(event:Dictionary,delta:float) -> Dictionary:
 	if event.get(1)==2:
 		reset_progress()
-		approach = -1
-		next_click = 0
+		if not pending_click():
+			approach = -1
+			next_click = 0
 	elif event.get(1)==1:
 		duration = event[2]
 		current = event[3]
@@ -48,9 +54,9 @@ func update(event:Dictionary,delta:float) -> Dictionary:
 func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> Dictionary:
 	# Wait a second after each interaction. Only then check the progress
 	# window and start the next half-second delay.
-	if quest and now<resume_at:
+	if quest and approach<0 and now<resume_at:
 		return {}
-	if duration>0:
+	if duration>0 and not pending_click():
 		next_click = 0
 		return {}
 	if busy or now<next_click:
@@ -70,12 +76,14 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 			nearest = row[1]
 			target = pos
 			best = distance
-	approach = -1
 	if quest:
-		resume_at = now+1000
+		# Arrival invokes the click callback without restarting the wait.
+		if approach<0:
+			resume_at = now+1000
 		next_click = 0
 	else:
 		next_click = now+1500
+	approach = -1
 	if nearest<0:
 		return {"warning":"Không tìm thấy mục tiêu nào xung quanh!"}
 	if best<=50:
@@ -86,6 +94,5 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 	if not terrain.walkable(point):
 		return {"warning":"Vị trí này không đến được!"}
 	approach = nearest
-	resume_at = 0
 	next_click = now
 	return {"walk":point}
