@@ -924,6 +924,22 @@ class CreationSession:
 		requests.append([command,body])
 		return replies.get(command,PackedByteArray())
 
+class SwitchSession:
+	extends CreationSession
+	var ports := []
+	var redirect := false
+
+	func connect_local(port:int) -> bool:
+		ports.append(port)
+		return true
+
+	func request(command:int,body:String) -> PackedByteArray:
+		if redirect and command==100:
+			redirect = false
+			requests.append([command,body])
+			return "-11007:::".to_utf8_buffer()
+		return super.request(command,body)
+
 func check_creation():
 	var driver = CreationSession.new()
 	var flow = preload("res://app/flow.gd").new()
@@ -5521,6 +5537,8 @@ func check_packs():
 	dialog.free()
 
 func check_login_view():
+	preload("res://tests/server_switch.gd").run(root,preload("res://infra/network/session.gd"),
+		SwitchSession,preload("res://tests/social_wire.gd"))
 	preload("res://tests/role_manager.gd").run(root,preload("res://infra/network/session.gd"),CreationSession,
 		preload("res://ui/account/login/form.gd"),preload("res://app/flow.gd"),preload("res://infra/network/driver/proto.gd"))
 	var roles = preload("res://infra/network/session.gd").new()

@@ -23,6 +23,8 @@ var steering := []
 const Conversion = preload("res://infra/network/driver/map_conversion.gd")
 var conversion := Conversion.new()
 var transfer := false
+const ServerSwitch = preload("res://infra/network/driver/server_switch.gd")
+var route := ServerSwitch.new()
 var progress_event := {}
 var rejection := {}
 var portal_error := ""
@@ -96,10 +98,16 @@ func post(path:String,content_type:String,payload:PackedByteArray) -> Dictionary
 	return Proto.new().fields(await fetch_sdk(path,content_type,payload))
 
 func connect_qa() -> bool:
+	var port := route.local_port(settings)
+	if port==0:
+		return false
+	return await connect_local(port)
+
+func connect_local(port:int) -> bool:
 	socket.disconnect_from_host()
 	socket = StreamPeerTCP.new()
 	parser = Wire.new()
-	if socket.connect_to_host("127.0.0.1",int(settings.game_port)) != OK:
+	if socket.connect_to_host("127.0.0.1",port) != OK:
 		return false
 	var end := Time.get_ticks_msec()+5000
 	while socket.get_status() == StreamPeerTCP.STATUS_CONNECTING and Time.get_ticks_msec()<end:
@@ -391,6 +399,15 @@ func receive_owners(data:PackedByteArray):
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	for frame in parser.feed(chunk):
+		if route.pending:
+			return reply
+		var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
+		if frame[0]==ServerSwitch.COMMAND:
+			if gameplay and not transfer and not parser.failed:
+				if resume_state.has_all(["ticket","user"]) and route.receive(frame[1],role_id,settings):
+					return reply
+				tips.append(ServerSwitch.BLOCKED)
+			continue
 		if frame[0]==23 and not active:
 			gate.acknowledge(Time.get_ticks_msec())
 		if active:
@@ -402,7 +419,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			reply = frame[1]
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
-		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+		elif gameplay:
 			if frame[0]==50071:
 				bonus_updates.append(Proto.decode("bonus_download",Proto.unwrap(frame[1])))
 				continue
@@ -804,17 +821,27 @@ func interrupted():
 	saved.role = role_id
 	saved.token = pulse.token
 	saved.server = server_id
+	var destination := route
 	drop()
+	route = destination
 	resume_state = saved
 
 func resume_role() -> bool:
-	if not resume_state.has_all(["ticket","user","role","token","server"]) or not await connect_qa():
+	if not resume_state.has_all(["ticket","user","role","token","server"]):
 		return false
 	var state := resume_state
 	role_id = state.role
 	server_id = state.server
-	var body := "%s:%s:%s:%d:%d:1:GodotQA:0:0:0:0::0" % [uid,state.user,state.ticket,state.token,PROTOCOL]
-	var reply := (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+	var reply := ""
+	for attempt in 2:
+		route.pending = false
+		if route.target.get("role",role_id)!=role_id or not await connect_qa():
+			return false
+		# Command 100 accepts 13 fields including device and six route fields.
+		var body := "%s:%s:%s:%d:%d:1:GodotQA:%s" % [uid,state.user,state.ticket,state.token,PROTOCOL,route.suffix()]
+		reply = (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+		if reply!="-11007" or attempt>0 or not route.go_home():
+			break
 	if reply.is_empty():
 		return false
 	failure = pulse.sign_in(reply)
@@ -849,6 +876,7 @@ func check_role_connection() -> bool:
 	return true
 
 func drop(keep_servers:=false):
+	route = ServerSwitch.new()
 	gate = RoleGate.new()
 	recovery_ticket = null
 	people.clear()
@@ -922,7 +950,7 @@ func drop(keep_servers:=false):
 	socket.disconnect_from_host()
 
 func _process(_dt):
-	if not active:
+	if not active or route.pending:
 		return
 	socket.poll()
 	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
@@ -1069,6 +1097,8 @@ func enter() -> bool:
 func begin_play() -> bool:
 	var played := (await request(106,str(role_id))).get_string_from_utf8()
 	active = played == str(role_id) and not transfer
+	if route.pending:
+		return active
 	if transfer:
 		return played==str(role_id)
 	if not active:
