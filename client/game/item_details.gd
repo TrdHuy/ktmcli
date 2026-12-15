@@ -304,6 +304,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 	if bonus and not preview:
 		props = props.duplicate(true)
 		Spells.merge_values(props,bonus.props)
+	var additions := {}
 	var by_name := {}
 	for key in props:
 		var name:String = symbols.get("ids",{}).get(str(key),{}).get("SymbolName","")
@@ -325,8 +326,38 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 					text = property_text(name,[Effects.argument("0/18",values,{})],0,symbols)
 			"missile_hitcount","skill_maxmissile":
 				text = property_text(name,values,0,symbols)
-			"skill_attackradius","skill_cost_v":
+			"missile_ablility","missile_speed_v","missile_range","skill_attackradius":
+				if preview:
+					text = property_text(name,[values[2] if name=="missile_range" else values[0]],0,symbols)
+			"skill_cost_v":
 				continue
+			"skill_param1_v":
+				if skill.RawPropertiesConfig=="miyingzong":
+					text = "Cự ly di chuyển tối đa: %d"%values[0]
+			"seriesdamage_r":
+				var series := int(skill.get("ElementalSeries",0))
+				var element:String = ELEMENTS[series] if series in [1,2,3,4,5] else ELEMENTS[0]
+				text = property_text(name,[values[0],element],0,symbols)
+			"addedwith_enemycount":
+				lines.append([property_text(name,[values[2],values[1]],0,symbols),"ffffff"])
+				var link := Vector2i(key,values[0])
+				if spells.skill(link.y) and not chain.has(link):
+					# The child supplies the properties, the parent supplies its elemental context.
+					skill_lines(skill,spells.properties(link.y,level),level,spells,symbols,lines,support,true,chain+[link])
+			"addmissilethroughrate","addpowerwhencol","addrangewhencol","addmissilenum","decautoskillcdtime", \
+			"addmissilerange","addmissilerange2","addmissilerange3","addmissilerange4","addmissilerange5","addmissilerange6":
+				var args := [Effects.argument("2/18",values,{})] if name=="decautoskillcdtime" else [values[1],values[2]]
+				additions.get_or_add(values[0],[]).append([property_text(name,args,0,symbols),"ffffff"])
+			"addstartskill","addflyskill","addvanishskill":
+				var source := spells.skill(values[0])
+				var rows:Array = additions.get_or_add(values[0],[])
+				# Only the start event reads the second slot for the linked skill.
+				var id:int = values[1] if name=="addstartskill" else values[0]
+				var linked := spells.skill(id)
+				var link := Vector2i(key,id)
+				if source and linked and not chain.has(link):
+					rows.append(["Khi thi triển [%s] đồng thời thi triển [%s]"%[source.Name,linked.Name],"ffffff"])
+					skill_lines(linked,spells.properties(id,values[2]),values[2],spells,symbols,rows,support,true,chain+[link])
 			_:
 				var rule:Array = symbols.get("rules",{}).get(str(key),[])
 				if rule:
@@ -355,6 +386,12 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			if target:
 				var name:String = symbols.ids[str(id)].SymbolName
 				lines.append([property_text(name,[target.Name,values[1],values[2]],0,symbols),"4ce600"])
+	for id in additions:
+		var target := spells.skill(id)
+		if target:
+			lines.append(["Hỗ trợ: [%s]"%target.Name,"f868f1"])
+			lines.append_array(additions[id])
+	if not child:
 		if by_name.has("addenchant"):
 			var pair:Array = by_name.addenchant
 			var related:Dictionary = spells.data.get("enchant",{}).get(str(pair[0]),{}).get("related",{})
