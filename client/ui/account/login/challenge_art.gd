@@ -2,6 +2,10 @@ extends Control
 
 # Logical canvas for the six-character holder. Keep the marks independent
 # of the transforms on the glyphs. No image or user input is written to disk.
+const ALPHABET := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+const ATLAS_SIZE := Vector2(864,720)
+var sheet:Texture2D
+var caption := TextureRect.new()
 const EXTENT := Vector2i(760,220)
 const BOX := Vector2(100,100)
 var slots := Control.new()
@@ -22,20 +26,55 @@ func _ready():
 	prompt.size = Vector2(EXTENT.x,58)
 	prompt.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(prompt)
+	caption.position = Vector2(0,140)
+	caption.size = Vector2(EXTENT.x,80)
+	caption.mouse_filter = MOUSE_FILTER_IGNORE
+	caption.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	caption.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	add_child(caption)
 	noise.mouse_filter = MOUSE_FILTER_IGNORE
 	noise.z_index = 1
 	noise.size = EXTENT
 	add_child(noise)
 	hide()
 
+func region(area:Rect2) -> AtlasTexture:
+	var tile := AtlasTexture.new()
+	tile.atlas = sheet
+	tile.region = area
+	tile.filter_clip = true
+	return tile
+
+func make_glyph(ch:String) -> Control:
+	var index := ALPHABET.find(ch)
+	if sheet and index>=0:
+		var tile := TextureRect.new()
+		var slot := index+randi_range(0,1)*ALPHABET.length()
+		tile.texture = region(Rect2((slot%9)*96,(slot/9)*80,96,80))
+		tile.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		tile.mouse_filter = MOUSE_FILTER_IGNORE
+		return tile
+	var label := Label.new()
+	label.text = ch
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size",50)
+	return label
+
 func clear():
 	hide()
 	noise.texture = null
+	caption.texture = null
 	for node in slots.get_children():
 		node.free()
 
 func draw_code(data:Dictionary):
 	clear()
+	if sheet and sheet.get_size()!=ATLAS_SIZE:
+		sheet = null
+	prompt.visible = not sheet
+	if sheet:
+		caption.texture = region(Rect2(52,640,760,80))
 	for index in data.text.length():
 		var holder := Panel.new()
 		holder.mouse_filter = MOUSE_FILTER_IGNORE
@@ -48,15 +87,11 @@ func draw_code(data:Dictionary):
 			ring.set_border_width_all(4)
 			ring.border_color = Color(randf(),randf(),randf())
 		holder.add_theme_stylebox_override("panel",ring)
-		var glyph := Label.new()
-		glyph.text = data.text[index]
-		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var glyph := make_glyph(data.text[index])
 		glyph.size = BOX
 		glyph.pivot_offset = BOX/2
 		glyph.rotation_degrees = randf_range(-30,30)
 		glyph.scale = Vector2(randf_range(0.8,1.2),randf_range(0.8,2.3))
-		glyph.add_theme_font_size_override("font_size",50)
 		holder.add_child(glyph)
 		slots.add_child(holder)
 	var layer := Image.create(EXTENT.x,EXTENT.y,false,Image.FORMAT_RGBA8)

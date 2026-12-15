@@ -30,6 +30,21 @@ func verify():
 	assert(form.events.pop_front().action=="refresh")
 	form.render(fixture)
 	assert(form.entries.answer.text=="demo" and form.glyphs.noise.texture!=overlay)
+	var generated := Image.create(864,720,false,Image.FORMAT_RGBA8)
+	generated.fill(Color.WHITE)
+	form.glyphs.sheet = ImageTexture.create_from_image(generated)
+	form.render(fixture)
+	assert(not form.glyphs.prompt.visible and form.glyphs.caption.texture.region==Rect2(52,640,760,80))
+	for index in 6:
+		var textured:TextureRect = form.glyphs.slots.get_child(index).get_child(0)
+		var region:Rect2 = textured.texture.region
+		assert(region.size==Vector2(96,80) and textured.texture.filter_clip)
+		var slot := int(region.position.x/96)+int(region.position.y/80)*9
+		assert(slot>=0 and slot<72 and form.glyphs.ALPHABET[slot%36]==fixture.text[index])
+	form.glyphs.sheet = ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	form.render(fixture)
+	assert(form.glyphs.prompt.visible and form.glyphs.caption.texture==null)
+	assert(form.glyphs.slots.get_child(0).get_child(0) is Label)
 	form._process(30)
 	form._process(1)
 	assert(form.events.size()==1 and form.events.pop_front().action=="refresh")

@@ -516,6 +516,7 @@ func open(textures:Dictionary):
 	cover.textures = textures
 	form.decorate(textures.get("login_controls"))
 	access.decorate(textures.get("login_controls"))
+	access.glyphs.sheet = textures.get("challenge_glyphs")
 	servers.sheet = textures.get("login_controls")
 	notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
