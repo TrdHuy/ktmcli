@@ -8,8 +8,21 @@ var preview := preload("res://ui/mini_chat.gd").new()
 var panel := Panel.new()
 var lines := preload("res://ui/rich_text.gd").new()
 var filters := OptionButton.new()
-var channel := OptionButton.new()
-var target := LineEdit.new()
+var channel := Button.new()
+var selected_channel := 5
+var last_private := ""
+var picker := Panel.new()
+var choices := {}
+var recipient := LineEdit.new()
+var confirm := Button.new()
+var close_picker := Button.new()
+var close := Button.new()
+var discard := ColorRect.new()
+var abandon := Button.new()
+var resume := Button.new()
+var hide_stickers := Button.new()
+var displayed := []
+var target := Label.new()
 var draft := LineEdit.new()
 var history := []
 var small:Array:
@@ -19,7 +32,7 @@ var last_move := -500
 var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">')
 var sticker_button := Button.new()
 var stickers := ItemList.new()
-var special := Label.new()
+var special := RichTextLabel.new()
 var remaining := 0.0
 var locate := Button.new()
 var send := Button.new()
@@ -37,34 +50,40 @@ func _ready():
 	add_child(special)
 	special.hide()
 	special.size = Vector2(640,50)
-	special.clip_text = true
-	special.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	special.scroll_active = false
 	special.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(876,550)
-	var close := Button.new()
 	close.text = "Đóng"
-	close.pressed.connect(panel.hide)
+	close.pressed.connect(request_close)
 	var clear := Button.new()
 	clear.text = "Xóa"
 	add_child(clear_all)
 	clear_all.dialog_text = "Xác nhận xóa toàn bộ tin nhắn?"
-	clear_all.confirmed.connect(reset)
+	clear_all.confirmed.connect(clear_history)
 	clear.pressed.connect(ask_clear)
-	for i in [11,0]+CHANNELS:
+	for i in [11,5,4,6,3,2,8,10,9,7,0]:
 		filters.add_item(NAMES[i],i)
-	for i in CHANNELS:
-		channel.add_item(NAMES[i],i)
 	filters.item_selected.connect(select_filter)
-	channel.item_selected.connect(select_channel)
-	target.placeholder_text = "Tên người chơi"
+	channel.pressed.connect(toggle_picker)
+	channel.text = NAMES[5]
+	channel.clip_text = true
+	target.add_theme_color_override("font_color",Color("6bc4ff"))
+	target.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	target.clip_text = true
 	target.hide()
 	draft.placeholder_text = "Nội dung trò chuyện"
 	draft.text_changed.connect(change)
 	sticker_button.text = "Biểu cảm"
 	sticker_button.disabled = true
-	sticker_button.pressed.connect(func():stickers.visible = not stickers.visible)
+	sticker_button.pressed.connect(func():
+		picker.hide()
+		stickers.visible = not stickers.visible)
+	hide_stickers.text = "Đóng"
+	hide_stickers.pressed.connect(stickers.hide)
+	hide_stickers.hide()
+	stickers.visibility_changed.connect(func(): hide_stickers.visible = stickers.visible)
 	stickers.visibility_changed.connect(func(): lines.visible = not stickers.visible)
 	stickers.hide()
 	stickers.max_columns = 12
@@ -83,19 +102,112 @@ func _ready():
 	lines.add_theme_font_size_override("normal_font_size",20)
 	for row in [[filters,20,16,270,48],[sticker_button,304,16,145,48],[locate,465,16,124,48],[clear,608,16,112,48],[close,740,16,112,48],
 			[lines,20,84,836,320],[target,204,413,512,48],[channel,20,478,168,52],
-			[draft,204,478,512,52],[send,732,478,120,52],[stickers,20,84,836,320]]:
+			[draft,204,478,512,52],[send,732,478,120,52],[stickers,20,84,836,320],[hide_stickers,20,413,145,48]]:
 		panel.add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
 
+	build_picker()
 	panel.add_child(voice)
+	build_discard()
+	panel.hidden.connect(cleanup)
+
+func build_picker():
+	panel.add_child(picker)
+	picker.position = Vector2(20,84)
+	picker.size = Vector2(836,320)
+	picker.hide()
+	var group := ButtonGroup.new()
+	for i in CHANNELS.size():
+		var id:int = CHANNELS[i]
+		var choice := Button.new()
+		choice.toggle_mode = true
+		choice.button_group = group
+		choice.position = Vector2(16+270*(i%3),16+66*floori(i/3.0))
+		choice.size = Vector2(260,55)
+		choice.text = NAMES[id]
+		choice.clip_text = true
+		choice.pressed.connect(select_channel.bind(id))
+		choices[id] = choice
+		picker.add_child(choice)
+	recipient.placeholder_text = "Tên người chơi muốn chat mật"
+	confirm.text = "Đồng ý"
+	close_picker.text = "Đóng"
+	for row in [[recipient,16,454],[confirm,484,155],[close_picker,654,155]]:
+		picker.add_child(row[0])
+		row[0].position = Vector2(row[1],235)
+		row[0].size = Vector2(row[2],60)
+	close_picker.pressed.connect(picker.hide)
+	confirm.pressed.connect(confirm_private)
+
+func toggle_picker():
+	if picker.visible:
+		picker.hide()
+		return
+	stickers.hide()
+	choices[7].visible = not target.text.is_empty()
+	choices[7].text = "Mật - [%s]"%target.text
+	choices[selected_channel].button_pressed = true
+	recipient.text = target.text
+	picker.show()
+
+static func normalize(text:String) -> String:
+	return RegEx.create_from_string(" +").sub(text.strip_edges().replace("\t"," ")," ",true)
+
+func confirm_private():
+	var name_to := normalize(recipient.text)
+	if name_to.is_empty():
+		events.append({"op":"chat_warning","message":"Hãy nhập vào tên người chơi muốn chat cùng, sau đó ấn OK!"})
+	elif name_to==me:
+		events.append({"op":"chat_warning","message":"Không thể tự chat mật với bản thân mình!"})
+	else:
+		last_private = name_to
+		target.text = name_to
+		select_channel(7)
+
+func build_discard():
+	panel.add_child(discard)
+	discard.size = panel.size
+	discard.color = Color("111720ee")
+	discard.hide()
+	var warning := Label.new()
+	warning.text = "Nội dung Chat vẫn chưa được gửi. Xác nhận thoát?"
+	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warning.position = Vector2(0,185)
+	warning.size = Vector2(panel.size.x,60)
+	discard.add_child(warning)
+	for button in [abandon,resume]:
+		discard.add_child(button)
+		button.size = Vector2(196,60)
+	abandon.text = "Đồng ý"
+	abandon.position = Vector2(228,290)
+	resume.text = "Hủy bỏ"
+	resume.position = Vector2(452,290)
+	abandon.pressed.connect(panel.hide)
+	resume.pressed.connect(discard.hide)
+
+func request_close():
+	if draft.text.is_empty():
+		panel.hide()
+	else:
+		discard.show()
+
+func cleanup():
+	discard.hide()
+	clear_all.hide()
+	picker.hide()
+	stickers.hide()
+	draft.clear()
+	change("")
+	displayed.clear()
+	lines.clear()
 
 func take_voice() -> Array:
 	var pending:Array = voice.events
 	voice.events = []
 	for action in pending:
 		if action.op=="voice_send":
-			action.channel = channel.get_selected_id()
+			action.channel = selected_channel
 			action.to = target.text if target.text else "Chưa có"
 	return pending
 
@@ -138,12 +250,29 @@ func _process(delta:float):
 func reset():
 	remaining = 0
 	special.hide()
-	stickers.hide()
+	last_private = ""
+	target.text = ""
+	select_channel(5)
+	cleanup()
+	clear_history()
+
+func clear_history():
 	history.clear()
+	displayed.clear()
 	preview.clear()
 	lines.clear()
 
+func whisper(player:String):
+	last_private = player
+	if not panel.visible:
+		open()
+
 func open():
+	if panel.visible:
+		return
+	filters.select(0)
+	target.text = last_private
+	select_channel(7 if last_private else 5)
 	stickers.hide()
 	panel.show()
 	refresh()
@@ -153,8 +282,16 @@ func open():
 func select_filter(_index:int):
 	refresh()
 
-func select_channel(_index:int):
-	target.visible = channel.get_selected_id()==7
+func select_channel(id:int):
+	if id not in CHANNELS:
+		return
+	selected_channel = id
+	channel.text = NAMES[id]+" - ["+target.text+"]" if id==7 else NAMES[id]
+	target.visible = id==7
+	picker.hide()
+	if id in [9,10]:
+		var grade := "tiểu" if id==9 else "trung"
+		events.append({"op":"chat_warning","message":"Kênh chat đặc biệt yêu cầu vật phẩm [Ốc biển truyền thanh (%s)]!"%grade})
 
 static func printable(row:Dictionary,user:String) -> String:
 	var kind:int = row[4]
@@ -175,7 +312,13 @@ static func printable(row:Dictionary,user:String) -> String:
 func append(row:Dictionary):
 	var kind:int = row[4]
 	if kind==9:
-		special.text = "[%s]: %s"%[row[1],RegEx.create_from_string("<[a-zA-Z/].*?>").sub(row[3] if row[3] else "","",true)]
+		special.clear()
+		special.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
+		special.push_color(Color("61bff5"))
+		special.add_text("[%s]"%row[1])
+		special.pop()
+		special.add_text(": "+lines.plain(row[3] if row[3] else ""))
+		special.pop()
 		remaining = 10.0
 		special.show()
 	if kind>=0 and kind<=10:
@@ -193,20 +336,42 @@ func append(row:Dictionary):
 		line.meta_clicked.connect(clicked)
 		write_row(line,row,text,true)
 	if panel.visible:
-		refresh()
+		var known := kind>=0 and kind<=10
+		if not known or includes(kind):
+			displayed.append(row)
+		# Live delivery removes one oldest line per arrival. Reopening a
+		# filter rebuilds the full union of the relevant per-channel queues.
+		if displayed.size()>50:
+			displayed.pop_front()
+		draw_rows()
+
+func includes(kind:int) -> bool:
+	var view := filters.get_selected_id()
+	return view in [11,9] or kind==view or (view==0 and kind==1)
 
 func refresh():
-	var view := filters.get_selected_id()
+	displayed.clear()
+	for row in history:
+		if includes(row[4]):
+			displayed.append(row)
+	draw_rows()
+
+func draw_rows():
 	lines.clear()
 	var first := true
-	for row in history:
-		if view in [11,9] or row[4]==view or (view==0 and row[4]==1):
-			var text := printable(row,me)
-			if not text.is_empty():
-				if not first:
-					lines.newline()
-				first = false
-				write_row(lines,row,text,false)
+	for row in displayed:
+		var text := printable(row,me)
+		if text.is_empty():
+			continue
+		if not first:
+			lines.newline()
+		first = false
+		if row[4]<0 or row[4]>10:
+			lines.push_color(Color("ff2e2e"))
+			lines.add_text(text)
+			lines.pop()
+		else:
+			write_row(lines,row,text,false)
 
 func write_row(output,row:Dictionary,text:String,mini:bool):
 	var kind:int = row[4]
@@ -244,7 +409,6 @@ func clicked(value):
 		follow(value,Time.get_ticks_msec())
 	elif value is String and value and value!=me:
 		target.text = value
-		channel.select(channel.get_item_index(7))
 		select_channel(7)
 
 func bindings(raw:String,items:Array,mini:=false) -> Dictionary:
@@ -299,19 +463,19 @@ func change(value:String):
 	send.disabled = value.is_empty()
 
 func submit():
-	var kind := channel.get_selected_id()
+	var kind := selected_channel
 	if draft.text.is_empty():
 		return
 	if kind==7:
-		target.text = RegEx.create_from_string(" +").sub(target.text.strip_edges().replace("\t"," ")," ",true)
+		target.text = normalize(target.text)
 		if target.text==me and not me.is_empty():
 			events.append({"op":"chat_warning","message":"Không thể tự chat mật với bản thân mình!"})
 			return
 	if kind==7 and target.text.is_empty():
-		target.placeholder_text = "Không có tên người chơi cần gửi tin mật!"
+		events.append({"op":"chat_warning","message":"Không có tên người chơi cần gửi tin mật!"})
 		return
 	var clean := RegEx.create_from_string("<[a-zA-Z/].*?>").sub(draft.text,"",true)
-	clean = RegEx.create_from_string(" +").sub(clean.strip_edges().replace("\t"," ")," ",true)
+	clean = normalize(clean)
 	events.append({"op":"chat","channel":kind,"to":target.text if kind==7 else "","content":clean})
 	draft.clear()
 	change("")

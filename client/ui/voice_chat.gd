@@ -56,6 +56,7 @@ func notice(text:String):
 func toggle_record(on:bool):
 	completed(false)
 	record.text = "Dừng" if on else "Ghi âm"
+	notice("Bắt đầu thu âm!" if on else "Ngừng thu âm!")
 	events.append({"op":"voice_begin" if on else "voice_stop"})
 
 func completed(ok:bool):
@@ -85,7 +86,8 @@ func ask_close():
 		dismiss()
 
 func release_hidden():
-	if not is_visible_in_tree() and panel.visible:
+	# Closing the chat also stops playback started by a received voice link.
+	if not is_visible_in_tree():
 		dismiss()
 
 func dismiss():
