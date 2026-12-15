@@ -377,7 +377,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 	var peer := {}
 	var skill:Dictionary = spells.skill(id)
 	var quest_target:bool = reached and objective.get("type")=="monster" and session.monsters.has(casting.selected)
-	if not quest_target and players and skill and preload("res://game/quickbar.gd").needs_target(skill):
+	if not quest_target and not session.monsters.has(casting.selected) and players and skill and preload("res://game/quickbar.gd").needs_target(skill):
 		var allow:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
 		var training:bool = reached and objective.get("type")=="monster"
 		peer = relations.candidate(session,players,hero,allow,training,skill.TargetType=="revivable")

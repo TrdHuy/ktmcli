@@ -169,6 +169,9 @@ func inventory_frame(command:int,body:PackedByteArray):
 		if character.is_empty():
 			early_items.append(data)
 			return
+		if data[7]==1:
+			warehouse.add(character,data)
+			return
 		event = Belongings.add(character,data)
 	elif command==237:
 		var rows = Proto.parse(PackedStringArray(["*goods_data"]),{1:[]},body)
@@ -177,6 +180,15 @@ func inventory_frame(command:int,body:PackedByteArray):
 			event = {"amount":0,"reload":true}
 	elif command==131:
 		event = Belongings.change(character,body)
+		if event.is_empty():
+			event = warehouse.change(character,body)
+			if event and event.row[7]==1:
+				return
+		elif event.row[7]==1 and event.row[9]>0:
+			character[27].erase(event.row)
+			warehouse.rows.append(event.row)
+			event.amount = 0
+			warehouse.changed = true
 	if not event.is_empty() and active:
 		bag_events.append(event)
 
@@ -186,7 +198,10 @@ func bind_goods(role:Dictionary):
 	team.leader = role.get(35,-1)
 	team.changed = true
 	for data in early_items:
-		Belongings.add(character,data)
+		if data[7]==1:
+			warehouse.add(character,data)
+		else:
+			Belongings.add(character,data)
 	early_items.clear()
 
 func take_bag() -> Array:
@@ -226,6 +241,7 @@ var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
 var duel = preload("res://infra/network/driver/duel.gd").new()
 var trade = preload("res://infra/network/driver/trade.gd").new()
+var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
 var stalls = preload("res://infra/network/driver/stalls.gd").new()
 var shop = preload("res://infra/network/driver/shop.gd").new()
 var welfare = preload("res://infra/network/driver/welfare.gd").new()
@@ -404,6 +420,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				elif parts.size()>=3 and parts[0].is_valid_int() and parts[1].is_valid_int() and parts[2].is_valid_int():
 					Updates.apply(50057,frame[1],character,peers)
 					production.append(50059)
+				continue
+			if frame[0] in [206,244,762,764]:
+				warehouse.receive(frame[0],frame[1],character,tips)
 				continue
 			if frame[0] in [151,152]:
 				update_pk(frame[0],frame[1].get_string_from_utf8())
@@ -724,6 +743,7 @@ func drop():
 	team.clear()
 	shop.clear()
 	trade.clear()
+	warehouse.clear()
 	stalls.clear()
 	hotkeys.pending.clear()
 	welfare.clear()

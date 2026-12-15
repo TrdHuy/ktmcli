@@ -444,6 +444,22 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"100"
                 self.wfile.write(struct.pack("<IH",7,50130)+b"9:100")
                 self.server.title_set.set()
+                assert self.server.open_store.wait(25)
+                items=record({1:record({1:117,2:183,3:-1,7:1,9:4,11:0})})
+                self.wfile.write(struct.pack("<IH",len(items)+2,206)+items)
+                self.wfile.write(struct.pack("<IH",6,764)+b"9:15")
+                continue
+            if cmd==762:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
+                self.wfile.write(struct.pack("<IH",5,762)+b"9:0")
+                self.wfile.write(struct.pack("<IH",6,764)+b"9:14")
+                self.server.contacts[762].set()
+                continue
+            if cmd==244:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
+                items=record({1:record({1:117,2:183,3:-1,7:1,9:4,11:1})})
+                self.wfile.write(struct.pack("<IH",len(items)+2,244)+items)
+                self.server.contacts[244].set()
                 assert self.server.open_stones.wait(25)
                 window=record({1:"UICrystalStoneSynthesis"})
                 self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
@@ -467,7 +483,7 @@ class Game(StreamRequestHandler):
                 continue
             if cmd==50001:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
-                pair=record({1:record({1:42,2:960,3:18,4:10,17:record({1:5,2:37})}),2:1})
+                pair=record({1:record({1:42,2:960,3:18,4:10,17:record({1:1,2:37})}),2:1})
                 self.wfile.write(struct.pack("<IH",len(pair)+2,50001)+pair)
                 self.wfile.write(struct.pack("<IH",7,50131)+b"1:100")
                 self.server.profile_open.set()
@@ -959,6 +975,7 @@ def run():
                 server.title_set = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
+                server.open_store = threading.Event()
                 server.open_stones = threading.Event()
                 server.combined = threading.Event()
                 server.hand_in = threading.Event()
@@ -987,7 +1004,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1906,6 +1923,15 @@ def run():
         friends_tap(1565,178,None)
         wait_change("crafting",(290,160,1600,910))
         capture("before-gems")
+        game.open_store.set()
+        wait_change("before-gems",(360,180,1500,880))
+        capture("warehouse")
+        friends_tap(1221,150,None)
+        friends_tap(648,924,762)
+        friends_tap(1416,150,244)
+        capture("warehouse-sorted")
+        friends_tap(1611,150,None)
+        print("PASS 206 warehouse, 762 withdrawal, 764 balance, 244 sorting")
         game.open_stones.set()
         wait_change("before-gems",(360,180,1500,880))
         capture("gems")

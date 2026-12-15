@@ -1,6 +1,7 @@
 extends Node
 var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
+var monster_pick = preload("res://game/monster_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var game = preload("res://game/field.gd").new()
 var submission = preload("res://game/submission.gd").new()
@@ -25,7 +26,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -45,6 +46,8 @@ func _unhandled_input(event):
 			if game.online and slot<game.bar.size() and game.bar[slot]<=0:
 				ui.hotkeys.open(game.bindings(auto_context),slot)
 				return
+			if slot==0:
+				monster_pick.stop()
 			game.queue_cast(slot)
 			return
 		if game.online:
@@ -67,6 +70,11 @@ func _unhandled_input(event):
 				ui.notice("Đang tự tìm đường")
 				infra.perform("motion",result)
 			return
+		if game.online and monster_pick.press(game,event):
+			return
+	if event is InputEventScreenTouch and not event.pressed and monster_pick.release(game,event):
+		ui.nearby.focus_peer({})
+		return
 	if event is InputEventScreenTouch and event.pressed and event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2,48))<65:
 		if game.online:
 			open_local_map()
@@ -121,6 +129,8 @@ func handle(intent:Dictionary):
 			ui.agenda.show_day(game.agenda(intent.day,server_ms))
 		"select_peer":
 			if game.players.has(intent.role) and game.nearby_ids.has(intent.role):
+				game.casting.selected = -1
+				monster_pick.stop()
 				game.relations.target = intent.role
 				ui.nearby.age = 0.2
 				if intent.enemy:
@@ -175,7 +185,7 @@ func handle(intent:Dictionary):
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","pk_mode","attributes","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -338,6 +348,8 @@ func _process(delta):
 			ui.rewards.push(item)
 		if ui.bag.visible:
 			ui.open_bag(game.bag())
+	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
+		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session),ui.hud.textures,ui.chat.target.text)
 	if not session.dialog.is_empty():
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():
@@ -389,6 +401,7 @@ func _process(delta):
 		elif auto.has("warning"):
 			ui.notice(auto.warning)
 		game.creature_step(session,delta)
+		monster_pick.tick(game,session.monsters,delta)
 		var cast_event:Dictionary = game.cast_step(session)
 		if cast_event.has("warning"):
 			ui.notice(cast_event.warning)
@@ -519,6 +532,8 @@ func _process(delta):
 		var vendor:int = game.reached_vendor()
 		if vendor:
 			infra.perform("stall",{"action":7,"id":vendor})
+	ui.monster_face.display(game.casting.selected,session.get("monsters",{}),game.elements,ui.hud.textures,Time.get_ticks_msec(),
+		session.phase=="playing" and not game.frozen and not game.relations.target,ui.nearby.launch.visible and not ui.nearby.target.visible)
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
 		infra.perform("motion",movement)

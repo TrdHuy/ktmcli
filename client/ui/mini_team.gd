@@ -15,7 +15,7 @@ const SLIDE_TIME := 0.2
 var shift := 0.0
 var folded := false
 var elapsed := SLIDE_TIME
-signal teammate_details(id:int,member:Dictionary)
+var detail := {}
 
 func _ready():
 	hide()
@@ -134,7 +134,7 @@ func make_row(id:int) -> Dictionary:
 
 func pick(id:int):
 	if rows.has(id) and not rows[id].more.disabled:
-		teammate_details.emit(id,rows[id].data)
+		detail = {"id":id,"member":rows[id].data}
 
 func update_row(row:Dictionary,person:Dictionary,school:Dictionary,texture:Texture2D):
 	row.face.texture = texture
@@ -147,6 +147,7 @@ func update_row(row:Dictionary,person:Dictionary,school:Dictionary,texture:Textu
 	row.hp.value = 1.0 if unknown else (float(person.hp)/person.max_hp if person.max_hp>0 else 0.0)
 
 func clear():
+	detail = {}
 	for card in roster.get_children():
 		roster.remove_child(card)
 		card.queue_free()
