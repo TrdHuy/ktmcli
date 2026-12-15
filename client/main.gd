@@ -357,7 +357,7 @@ func _process(delta):
 			infra.perform("use_items",{"ids":dbids})
 		for notice in supplies.get("messages",[]):
 			ui.notice(notice)
-	ui.network_info(session.ping if session.phase=="playing" else -1)
+	ui.network_info(session.ping if session.phase=="playing" else -1,session.responses,session.rate,session.charge)
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
 		infra.perform("motion",movement)
