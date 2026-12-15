@@ -3,6 +3,8 @@ extends Control
 const Contact = preload("res://ui/contact_row.gd")
 var portraits := {}
 var textures := {}
+var pending = preload("res://ui/friend_requests.gd").new()
+var total := 0
 var popup = preload("res://ui/contact_menu.gd").new()
 var launch := Button.new()
 var panel := Panel.new()
@@ -56,6 +58,10 @@ func _ready():
 	forward.position = Vector2(727,492)
 	panel.add_child(heading)
 	heading.position = Vector2(422,505)
+	panel.add_child(pending)
+	panel.visibility_changed.connect(pending.hide)
+	pending.accept.pressed.connect(answer.bind(true))
+	pending.reject.pressed.connect(answer.bind(false))
 
 func layout(view:Vector2):
 	size = view
@@ -64,22 +70,39 @@ func layout(view:Vector2):
 func receive(view:Dictionary,schools:Dictionary,faces:Dictionary={},images:Dictionary={}):
 	portraits = faces
 	textures = images
+	var update_contacts:bool = data.get("contacts",[]) != view.contacts
+	var update_pending:bool = data.get("requests",[]) != view.requests
 	data = view
 	factions = schools
-	if data.open:
+	tabs[3].text = "Lời mời (%d)"%data.requests.size()
+	if data.open and not panel.visible:
 		panel.show()
 		select(0)
 	elif panel.visible:
-		refresh()
+		if update_contacts:
+			refresh()
+		if pending.visible and update_pending:
+			pending.show_list(data.requests,factions)
+
+func answer(allow:bool):
+	if not panel.visible or not pending.visible:
+		return
+	var event:Dictionary = pending.reply(allow)
+	if event and data.requests.has(pending.selected):
+		dispatch(event)
 
 func select(index:int):
+	if index==3:
+		popup.hide()
+		pending.show_list(data.requests,factions)
+		return
 	kind = index
 	page = 1
-	refresh()
+	refresh(true)
 
 func turn(step:int):
 	page += step
-	refresh()
+	draw_page(filtered())
 
 func dispatch(event:Dictionary):
 	events.append(event)
@@ -94,46 +117,40 @@ static func page_rows(rows:Array,number:int) -> Array:
 		return []
 	return rows.slice(start,start+count)
 
-func refresh():
+func filtered() -> Array:
+	return data.contacts.filter(func(r): return r[10]==kind)
+
+func refresh(changing_tab:bool=false):
+	var rows := filtered()
+	# Unity only subtracts the empty last page on tab selection.
+	total = ceili(rows.size()/6.0) if changing_tab else floori(rows.size()/6.0)+1
+	draw_page(rows)
+
+func draw_page(rows:Array):
 	popup.hide()
 	for child in lines.get_children():
 		lines.remove_child(child)
 		child.queue_free()
 	for i in tabs.size():
 		tabs[i].disabled = i==kind
-	tabs[3].text = "Lời mời (%d)"%data.requests.size()
-	var incoming := kind==3
-	var rows:Array = data.requests if incoming else data.contacts.filter(func(r): return r[10]==kind)
-	var total := ceili(rows.size()/6.0)
 	page = mini(maxi(1,page),total)
 	heading.text = "%d/%d"%[page,total]
 	back.disabled = page<=1
 	forward.disabled = page==total
-	var visible_rows:Array = rows.slice(maxi(0,(page-1)*6),page*6) if incoming else page_rows(rows,page)
-	for row in visible_rows:
+	for row in page_rows(rows,page).slice(0,6):
 		var bar := HBoxContainer.new()
 		lines.add_child(bar)
-		if not incoming:
-			var contact := Contact.new()
-			bar.add_child(contact)
-			contact.display(row,factions,photo(row.get(14,0)))
-			contact.pressed.connect(tap.bind(row,contact))
-			continue
-		var person := Label.new()
-		var school:Dictionary = factions.get(str(row[5]),{})
-		person.custom_minimum_size = Vector2(548,48)
-		person.clip_text = true
-		person.text = "%s · %s · Cấp %d"%[row[3],school.get("Name",""),row[7]]
-		bar.add_child(person)
-		button(bar,"Đồng ý").pressed.connect(dispatch.bind({"op":"friends","action":"add","role":row[2],"name":row[3],"kind":0}))
-		button(bar,"Từ chối").pressed.connect(dispatch.bind({"op":"friends","action":"reject","role":row[2]}))
+		var contact := Contact.new()
+		bar.add_child(contact)
+		contact.display(row,factions,photo(row.get(14,0)))
+		contact.pressed.connect(tap.bind(row,contact))
 
 func photo(id:int) -> Texture2D:
 	var key:String = portraits.get(str(id),{}).get("SpriteName","")
 	return textures.get(key)
 
 func portrait(id:int,avatar:int):
-	if not panel.visible or kind==3:
+	if not panel.visible:
 		return
 	var image := photo(avatar)
 	if image:
