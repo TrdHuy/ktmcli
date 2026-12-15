@@ -68,9 +68,7 @@ var gains = preload("res://ui/gains.gd").new()
 var rewards = preload("res://ui/rewards.gd").new()
 var clicks = preload("res://ui/button_audio.gd").new()
 var events := []
-var network := Label.new()
-var displayed := -1
-var updated := 0
+var network := preload("res://ui/hud/ping.gd").new()
 var ready_to_play := false
 
 func _ready():
@@ -85,8 +83,6 @@ func _ready():
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
 	network.position = Vector2(16,676)
-	network.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	network.add_theme_constant_override("outline_size",5)
 	layers.add_ui(servers)
 	layers.add_ui(board)
 	layers.add_ui(agenda)
@@ -532,16 +528,4 @@ func inspect_effect(point:Vector2) -> bool:
 	return not cover.visible and not dialogue.visible and hud.inspect_effect(point)
 
 func network_info(ping:int,responses:int,fps:float,charge:int):
-	network.visible = ping>=0
-	if not network.visible:
-		displayed = -1
-		return
-	if displayed==ping and ping!=9999 and updated==responses:
-		return
-	updated = responses
-	displayed = ping
-	var clock := Time.get_time_dict_from_system()
-	network.text = "Ping: %dms | FPS: %.1f | %02d:%02d"%[ping,fps,clock.hour,clock.minute]
-	if charge>=0:
-		network.text += " | %d%%"%charge
-	network.modulate = Color("17e43e" if ping<=300 else ("fac60d" if ping<=800 else "ff0000"))
+	network.refresh(ping,responses,fps,charge)

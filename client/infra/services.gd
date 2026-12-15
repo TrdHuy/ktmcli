@@ -144,7 +144,7 @@ func session() -> Dictionary:
 	var data:Dictionary = connection.snapshot()
 	if data.phase!="playing":
 		responses = -1
-	elif responses!=data.responses:
+	elif responses!=data.responses or data.ping==9999:
 		responses = data.responses
 		charge = frames.battery()
 	data.charge = charge
