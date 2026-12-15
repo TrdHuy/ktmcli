@@ -1,5 +1,8 @@
 extends Control
 
+const Contact = preload("res://ui/contact_row.gd")
+var portraits := {}
+var textures := {}
 var popup = preload("res://ui/contact_menu.gd").new()
 var launch := Button.new()
 var panel := Panel.new()
@@ -58,7 +61,9 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
-func receive(view:Dictionary,schools:Dictionary):
+func receive(view:Dictionary,schools:Dictionary,faces:Dictionary={},images:Dictionary={}):
+	portraits = faces
+	textures = images
 	data = view
 	factions = schools
 	if data.open:
@@ -78,8 +83,6 @@ func turn(step:int):
 
 func dispatch(event:Dictionary):
 	events.append(event)
-	if event.op=="people":
-		panel.hide()
 
 static func page_rows(rows:Array,number:int) -> Array:
 	var start := (number-1)*6
@@ -110,22 +113,35 @@ func refresh():
 	for row in visible_rows:
 		var bar := HBoxContainer.new()
 		lines.add_child(bar)
+		if not incoming:
+			var contact := Contact.new()
+			bar.add_child(contact)
+			contact.display(row,factions,photo(row.get(14,0)))
+			contact.pressed.connect(tap.bind(row,contact))
+			continue
 		var person := Label.new()
 		var school:Dictionary = factions.get(str(row[5]),{})
 		person.custom_minimum_size = Vector2(548,48)
 		person.clip_text = true
-		person.text = "%s · %s · Cấp %d"%[row[3],school.get("Name",""),row[7] if incoming else row[4]]
+		person.text = "%s · %s · Cấp %d"%[row[3],school.get("Name",""),row[7]]
 		bar.add_child(person)
-		if incoming:
-			button(bar,"Đồng ý").pressed.connect(dispatch.bind({"op":"friends","action":"add","role":row[2],"name":row[3],"kind":0}))
-			button(bar,"Từ chối").pressed.connect(dispatch.bind({"op":"friends","action":"reject","role":row[2]}))
-		else:
-			person.text += "   [ONL]" if row[6]==1 else "   [OFF]"
-			person.mouse_filter = MOUSE_FILTER_STOP
-			person.custom_minimum_size.x = 810
-			person.gui_input.connect(tap.bind(row,person))
+		button(bar,"Đồng ý").pressed.connect(dispatch.bind({"op":"friends","action":"add","role":row[2],"name":row[3],"kind":0}))
+		button(bar,"Từ chối").pressed.connect(dispatch.bind({"op":"friends","action":"reject","role":row[2]}))
 
-func tap(event:InputEvent,row:Dictionary,person:Label):
-	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-		popup.open(panel.get_global_transform().affine_inverse() * (person.get_global_transform() * event.position),panel.size,row)
-		get_viewport().set_input_as_handled()
+func photo(id:int) -> Texture2D:
+	var key:String = portraits.get(str(id),{}).get("SpriteName","")
+	return textures.get(key)
+
+func portrait(id:int,avatar:int):
+	if not panel.visible or kind==3:
+		return
+	var image := photo(avatar)
+	if image:
+		for line in lines.get_children():
+			var contact:Contact = line.get_child(0)
+			if contact.role==id:
+				contact.face.texture = image
+
+func tap(row:Dictionary,person:Contact):
+	var position_in_panel := panel.get_global_transform().affine_inverse() * (person.get_global_transform() * person.point)
+	popup.open(position_in_panel,panel.size,row)
