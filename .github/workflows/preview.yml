@@ -22,6 +22,7 @@ jobs:
           "$G" --headless --path client --import
           "$G" --headless --path client --check-only --script main.gd
           FIELD_PROJECT="$PWD/client" python3 scripts/test_access.py
+          python3 scripts/test_world.py
   preview:
     if: github.event_name == 'workflow_dispatch'
     environment: port-smoke
