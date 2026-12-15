@@ -180,7 +180,7 @@ def convert(root, out):
     (out / "zones.bin").write_bytes(zones)
     portraits = {node.get("Sprite") for node in ET.fromstring(
         read("Client","Assets/config/roleavarta.xml")).findall("Avarta")}
-    portraits.update(appearance["elements"][name]["BigImage"] for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
+    portraits.update(appearance["elements"][name][field] for field in ("BigImage","SmallImage") for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
     for bundle in ("MainGame/MainUI", "RoleAvarta", "Elemental"):
         for nm, im, pos in sprites(root / f"UI_0/Data/Resources/UI/{bundle}.unity3d"):
             if nm in portraits or nm in [

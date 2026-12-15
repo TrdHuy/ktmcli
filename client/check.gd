@@ -637,6 +637,9 @@ func compare_updates(path:String):
 	check_chat()
 	check_board()
 	check_team()
+	preload("res://tests/monster_headers.gd").run(root,preload("res://ui/monster_headers.gd").new())
+	preload("res://tests/signet.gd").run(root,preload("res://game/signet.gd"),preload("res://ui/signet.gd"),
+		preload("res://infra/network/driver/goods_notice.gd"),preload("res://infra/network/driver/forge.gd"),preload("res://infra/network/driver/proto.gd"))
 	preload("res://tests/monster_face.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/monster_pick.gd").new(),preload("res://ui/monster_face.gd").new())
 	preload("res://tests/warehouse.gd").run(root,preload("res://infra/network/driver/warehouse.gd"),preload("res://game/warehouse.gd"),preload("res://ui/warehouse.gd"),preload("res://infra/network/driver/proto.gd"))
 	check_overlays()
@@ -5029,6 +5032,7 @@ func check_welfare():
 		driver.receive(kind+1,("1:15" if kind==634 else "9:15:1").to_utf8_buffer(),3,tips)
 		panel.receive(driver.snapshot(),{})
 		assert(panel.claim.disabled and not driver.request(claim,9))
+	preload("res://tests/welfare_slots.gd").check(panel,driver,Proto)
 	panel.free()
 
 func check_daily():
