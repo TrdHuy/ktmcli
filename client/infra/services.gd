@@ -127,6 +127,13 @@ func roster_art(animation:bool=true) -> Dictionary:
 		return {}
 	return content.loader.roster_art(content.store.path(pack),animation)
 
+# Region loading binds the next archive before gameplay accepts the spawn.
+# During that gap old draws must neither read nor evict the new tile set.
+func world_tiles(id:int,ids:Array,phase:String) -> Dictionary:
+	if loading or id!=loaded_map or phase in ["loading_region","resource_error"]:
+		return {}
+	return tiles(ids)
+
 func tiles(ids:Array) -> Dictionary:
 	return content.loader.tiles(ids)
 
@@ -244,6 +251,7 @@ func interrupted(id:int,flow:int) -> bool:
 	if flow and flow==perf.active:
 		perf.finish("interrupted")
 	loading = {}
+	content.loader.visible.clear()
 	local_preview = null
 	music.change(null)
 	return true
@@ -257,6 +265,7 @@ func load_pending():
 		if connection.pending_map()!=id:
 			return
 	perf.loading(id)
+	content.loader.visible.clear()
 	local_preview = null
 	var flow:int = perf.active
 	music.change(null)
