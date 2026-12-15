@@ -1,6 +1,8 @@
 extends Node2D
 var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
+var tracker_level := -1
+var tracker_map := -1
 var inventory = preload("res://game/inventory.gd").new()
 var capacity := 0
 var camera = preload("res://game/world/follow.gd").new()
@@ -996,8 +998,12 @@ func quest_updates(events:Array,owner:=0,rate:=0.0) -> Array:
 			var message:String = tasks.receive(event)
 			if not message.is_empty():
 				notices.append(message)
-	if not events.is_empty():
-		tracked = tasks.tracker()
+	if events or (tracked and (tracker_level!=role_level or tracker_map!=map_id)):
+		tracker_level = role_level
+		tracker_map = map_id
+		var groups:Dictionary = travel.definitions.groups if travel else {}
+		tracked = preload("res://game/mini_tasks.gd").build(tasks,role_level,items,journal.get("names",{}),
+			tables.get("maps",{}),groups,map_id,markers)
 	return notices
 
 var seeking := 0
@@ -1031,6 +1037,21 @@ func follow_book(id:int) -> Dictionary:
 	if goal.type=="map" and goal.map>0:
 		return navigate_map(goal.map)
 	return begin_objective(goal,id)
+
+func follow_mini(id:int,db:int) -> Dictionary:
+	if not online or not alive or striking or not pad.intent.is_zero_approx():
+		return {}
+	for item in tracked:
+		if item.id!=id or item.db!=db or not item.goal:
+			continue
+		var goal:Dictionary = item.goal.duplicate()
+		clear_hunt()
+		if goal.has("point"):
+			return navigate_link(map_id,goal.point)
+		if goal.type=="map" and goal.map>0:
+			return navigate_map(goal.map)
+		return begin_objective(goal,id)
+	return {}
 
 func follow(id:int) -> Dictionary:
 	if not online or not alive or striking or not pad.intent.is_zero_approx():

@@ -24,9 +24,7 @@ func _ready():
 	launcher.text = "Đội ngũ"
 	launcher.pressed.connect(open)
 	add_child(mini)
-	for b in [mini.quests,mini.tab,mini.manage,mini.collapse,mini.expand]:
-		add_child(b)
-	mini.manage.pressed.connect(open)
+	mini.manage.pressed.connect(choose.bind("info",-1))
 	add_child(panel)
 	panel.size = Vector2(770,480)
 	panel.hide()
@@ -92,7 +90,7 @@ func choose(op:String,id:int):
 	events.append({"op":"team","action":op,"other":id})
 
 func mini_active(margin:float,board_active:bool) -> bool:
-	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible)
+	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible,size)
 
 func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={}):
 	factions = schools
@@ -100,6 +98,8 @@ func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textu
 	images = textures
 	mini.apply(data,me,schools,portraits,textures)
 	state = data
+	if data.get("show_team",false):
+		panel.show()
 	if not state.members.has(selected):
 		selected = -1
 	dialog.visible = not state.invite.is_empty()

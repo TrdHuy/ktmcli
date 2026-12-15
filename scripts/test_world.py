@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "mini_tasks": "mini task tracker",
     "hand_skill": "hand skill editor",
     "task_box": "task box",
     "player_shop": "player shop",

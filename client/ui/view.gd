@@ -269,7 +269,7 @@ func drain() -> Array:
 		friends.dispatch(action)
 	friends.popup.events.clear()
 	events.append_array(bottom.drain())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.events+inspection.events+item_details.events+team.events+chat.events+chat.take_voice()+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.events+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -277,6 +277,7 @@ func drain() -> Array:
 	message_box.events = []
 	chat.events = []
 	team.events = []
+	team.mini.events = []
 	nearby.events = []
 	resource_bonus.events = []
 	client_dialog.events = []
@@ -463,6 +464,7 @@ func open(textures:Dictionary):
 	chat.preview.artwork(textures)
 	rewards.textures = textures
 	dialogue.textures = textures
+	team.mini.decorate(textures.get("mini_frame"))
 	hotkeys.textures = textures
 	hud.textures = textures
 	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)
@@ -509,11 +511,8 @@ func draw_state(data:Dictionary):
 		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
 		data.bag_slot = bottom.cells.bag if bottom.showing_menu() else Rect2()
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
-		if nearby.panel.visible:
-			data.tasks = []
-	if team.mini_active(data.get("margin",0),board.active or nearby.panel.visible) or board.active:
-		data.tasks = []
-	data.task_shift = team.mini.shift
+	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
+	team.mini.update_tasks(data.get("tasks",[]))
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
@@ -528,13 +527,6 @@ func quick_at(point:Vector2) -> int:
 			if point.distance_to(hit[0])<=36:
 				return hit[1]
 	return -1
-
-func quest_at(point:Vector2) -> int:
-	if not cover.visible:
-		for hit in hud.task_hits:
-			if hit[0].has_point(point):
-				return hit[1]
-	return 0
 
 func show_dialog(data:Dictionary):
 	if npc_preview:
