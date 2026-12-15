@@ -2789,6 +2789,14 @@ func check_people():
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	ui.me = 9
+	driver.active = true
+	for states in [{1:1,2:2},{1:4}]:
+		driver.ingest(packed_frame(616,Model.encode("activity_icon_state_data",{1:states})))
+	assert(driver.icon_states=={1:4,2:2})
+	driver.ingest(packed_frame(616,PackedByteArray([10,100])))
+	assert(driver.icon_states=={1:4,2:2})
+	driver.drop()
+	assert(driver.icon_states.is_empty())
 	ui.choose("rank",{})
 	assert(ui.events.pop_front()=={"op":"people","action":"rank","page":1,"type":0})
 	var entry := {2:74,3:"Peer",6:25,7:135,8:1}
