@@ -715,6 +715,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if transfer:
 					break
 				continue
+			if frame[0]==831:
+				timing.clock_reply(role_id,frame[1],local_ms()*10000)
+				continue
 			if frame[0]==23:
 				pulse.sync(role_id,frame[1],local_ms())
 			population.receive(frame[0],frame[1],map_id)
@@ -901,12 +904,9 @@ func _process(_dt):
 			if not send_text(packet[0],packet[1]):
 				interrupted()
 				return
-		var beat:PackedByteArray = pulse.due(role_id,local_ms()) if timing.due(23,Time.get_ticks_msec()) else PackedByteArray()
-		if not beat.is_empty() and write_frame(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
+		if not heartbeat(Time.get_ticks_msec()):
 			interrupted()
 			return
-		if not beat.is_empty():
-			timing.sent(23,Time.get_ticks_msec())
 		var count := socket.get_available_bytes()
 		if count==0:
 			return
@@ -1132,19 +1132,35 @@ func use_items(ids:Array) -> bool:
 	var packet := Proto.encode("cs_spr_use_goods",{1:role_id,2:ids})
 	return write_frame(Wire.payload(160,packet,Time.get_ticks_msec()))==OK
 
-func report_position(point:Vector2) -> bool:
+func heartbeat(now:int) -> bool:
+	if not active or transfer or not timing.due(23,now):
+		return true
+	var beat := pulse.due(role_id,local_ms())
+	if beat.is_empty():
+		return true
+	if write_frame(Wire.payload(23,beat,now))!=OK:
+		return false
+	timing.sent(23,now)
+	return true
+
+func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 	if not active or transfer:
 		return true
-	var now := Time.get_ticks_msec()
 	if timing.position_due(now):
 		var data := Proto.encode("sprite_position_data",{1:role_id,2:map_id,3:int(point.x),4:int(point.y),5:peers.keys()})
 		if write_frame(Wire.payload(112,data,now))!=OK:
 			return false
 		timing.sent(112,now)
-	var text := timing.sample(role_id,now,local_ms())
+	if not timing.ready(613,now):
+		return true
+	var clock := local_ms()
+	var text := timing.sample(role_id,now,clock)
 	if not text.is_empty() and not send_text(613,text):
 		return false
-	return timing.waiting<=10 or OS.is_debug_build()
+	if timing.expired(OS.is_debug_build()):
+		return false
+	var sync := timing.clock_request(role_id,clock)
+	return sync.is_empty() or send_text(831,sync)
 
 func transfer_to(data:Dictionary) -> bool:
 	if not active:

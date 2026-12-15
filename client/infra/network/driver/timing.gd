@@ -7,11 +7,18 @@ var samples := 0
 var waiting := 0
 var previous := -1
 var wall := 0
+const SYNC_EVERY := 60
+const PING_TIMEOUT_MS := 20000
+var ticks := 0
+var local_minus_server := 0
 const INTERVAL := {23:10000,112:800,613:2000}
 var deadlines := {}
 
+func ready(command:int,now:int) -> bool:
+	return deadlines.has(command) and now>=deadlines[command]
+
 func due(command:int,now:int) -> bool:
-	if not deadlines.has(command) or now<deadlines[command]:
+	if not ready(command,now):
 		return false
 	deadlines[command] = now+INTERVAL[command]
 	return true
@@ -48,6 +55,7 @@ func sample(role:int,now:int,clock:int) -> String:
 	# Every two-second tick advances both source clocks and the disconnect
 	# counter. Only the answer to the outstanding check permits another send.
 	waiting += 1
+	ticks += 1
 	if started.has(613):
 		return ""
 	sent(613,now)
@@ -55,3 +63,30 @@ func sample(role:int,now:int,clock:int) -> String:
 
 func label(now:int) -> int:
 	return 9999 if started.has(613) and now-started[613]>=10000 else displayed
+
+func expired(debug:bool) -> bool:
+	return not debug and waiting*INTERVAL[613]>PING_TIMEOUT_MS
+
+func clock_request(role:int,local_ms:int) -> String:
+	if ticks<SYNC_EVERY:
+		return ""
+	ticks = 0
+	return "%d:%d"%[role,local_ms*10000]
+
+# Current QA records the sample without replying. Keep optional clock replies
+# distinct from the heartbeat offset used to expire gameplay effects.
+func clock_reply(role:int,packet:PackedByteArray,now_ticks:int):
+	var fields := packet.get_string_from_utf8().split(":")
+	if fields.size()<3 or not fields[0].is_valid_int() or int(fields[0])!=role:
+		return
+	if not fields[1].is_valid_int() or not fields[2].is_valid_int():
+		return
+	var limit := 600*10000
+	if fields.size()>=4:
+		if not fields[3].is_valid_int():
+			return
+		limit = int(fields[3])
+	var round_trip := now_ticks-int(fields[1])
+	if round_trip>=0 and round_trip<limit:
+		@warning_ignore("integer_division")
+		local_minus_server = now_ticks-int(fields[2])-round_trip/2
