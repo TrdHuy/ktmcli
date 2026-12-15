@@ -1,10 +1,25 @@
 extends SceneTree
 
+class Cached extends "res://infra/content/cache_store.gd":
+	var last := {}
+
+	func previous():
+		return last
+
+	func verified(_path:String,_item:Dictionary) -> bool:
+		return true
+
 class Origin extends "res://infra/content/updater.gd":
 	var doc := {}
 	var png := PackedByteArray()
 	var calls := []
 	var offline := false
+
+	func install(candidate:Dictionary,commit:bool,_measure=null) -> bool:
+		assert(commit and store is Cached)
+		store.last = candidate
+		status.phase = "ready"
+		return true
 
 	func fetch(url:String,limit:int,_destination:="",_progress:Dictionary={}) -> Array:
 		calls.append(url)
@@ -75,6 +90,26 @@ func verify():
 	assert(not client.busy and client.calls==["catalog.json","loading.png"])
 	assert(FileAccess.get_sha256(Startup.PATH)==item.sha256)
 	assert(not FileAccess.file_exists(Startup.PATH+".part"))
+	# All required ZIPs are already present. A different loading checksum
+	# still needs a download before the new catalog can become active.
+	client.store = Cached.new()
+	client.store.last = client.doc.duplicate(true)
+	client.doc.loading = item.duplicate()
+	client.png = png
+	client.calls.clear()
+	DirAccess.remove_absolute(Startup.PATH)
+	await client.start(client.settings)
+	assert(client.calls==["catalog.json","loading.png"])
+	assert(client.status.phase=="ready" and FileAccess.get_sha256(Startup.PATH)==item.sha256)
+	client.calls.clear()
+	client.doc.loading.md5 = item.md5.to_lower()
+	await client.start(client.settings)
+	assert(client.calls==["catalog.json"])
+	client.calls.clear()
+	client.doc.loading.md5 = "0".repeat(32)
+	await client.start(client.settings)
+	assert(client.status.reason=="loading_image" and not client.busy)
+	assert(client.store.last.loading.md5==item.md5.to_lower())
 	client.free()
 	print("PASS startup image ",migrated.get_size()," digest, legacy migration, native reuse, fresh download, failed update")
 	quit()

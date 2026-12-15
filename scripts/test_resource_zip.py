@@ -47,6 +47,19 @@ def fixtures(folder, grid):
     return dict(extract=zips, bad=bad)
 
 
+def verify_startup(assets, godot):
+    with tempfile.TemporaryDirectory() as tmp:
+        result = subprocess.run(
+            [godot, "--headless", "--path", str(ROOT / "client"), "--script",
+             str(ROOT / "scripts/test_startup_image.gd"), "--", str(assets / "http/v2"), tmp],
+            env=dict(os.environ, HOME=tmp, XDG_DATA_HOME=tmp),
+            timeout=30, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )
+        if result.returncode or "ERROR:" in result.stdout or "PASS startup image" not in result.stdout:
+            raise SystemExit(result.stdout)
+        print("PASS startup image cache, independent update, network and staging failures")
+
+
 def verify(folder, assets, godot):
     catalog = json.loads((assets / "http/v2/catalog.json").read_text())
     region = json.loads((assets / "regions/6.json").read_text())
@@ -129,8 +142,12 @@ def verify(folder, assets, godot):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--startup-only", action="store_true")
     parser.add_argument("--assets", type=Path, default=ROOT / "out")
     parser.add_argument("--godot", default=os.getenv("GODOT", "godot"))
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory() as tmp:
-        verify(Path(tmp), args.assets.resolve(), args.godot)
+    if args.startup_only or (args.assets / "http/v2/loading.png").is_file():
+        verify_startup(args.assets.resolve(), args.godot)
+    if not args.startup_only:
+        with tempfile.TemporaryDirectory() as tmp:
+            verify(Path(tmp), args.assets.resolve(), args.godot)

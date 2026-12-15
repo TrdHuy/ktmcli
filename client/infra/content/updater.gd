@@ -115,15 +115,14 @@ func start(config:Dictionary,measure=null):
 				missing.append(item)
 			else:
 				print("CACHE ",item.url)
-		if missing:
-			if doc.has("loading"):
-				background = await loading_image(doc.loading,Startup.native_cache())
-				if not background:
-					status = {"phase":"error","version":"","reason":"loading_image"}
-					busy = false
-					return
-			elif not missing.has(doc.packs.world):
-				background = Startup.decode(Startup.embedded(store.path(doc.packs.world)))
+		if doc.has("loading") and (missing or Startup.changed(store.previous(),doc.loading)):
+			background = await loading_image(doc.loading,Startup.native_cache())
+			if not background:
+				status = {"phase":"error","version":"","reason":"loading_image"}
+				busy = false
+				return
+		elif missing and not missing.has(doc.packs.world):
+			background = Startup.decode(Startup.embedded(store.path(doc.packs.world)))
 		meter.plan(missing)
 		if measure!=null:
 			measure.hits = Catalog.required(doc.packs).size()-missing.size()
