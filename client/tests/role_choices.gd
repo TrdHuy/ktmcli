@@ -42,18 +42,70 @@ static func check_intro(form):
 	form.display("roster",roles+roles)
 	var model = picker.model
 	assert(model.texture==sheet and model.pose==0)
-	model.advance(3.99)
+	assert(model.advance(3.99)==model.Event.NONE and model.pose==1)
+	for i in 4:
+		model.advance(4.0/6)
 	assert(model.pose==5 and model.region_rect==Rect2(40,0,8,8))
 	picker.select(2)
 	assert(model.pose==5)
-	model.advance(0.01)
-	assert(model.pose==2)
-	model.advance(1.99)
+	assert(model.advance(4.0/6)==model.Event.CIRCLE and model.pose==2)
+	for i in 2:
+		model.advance(2.0/3)
 	assert(model.pose==4)
-	model.advance(0.01)
-	assert(model.pose==2)
+	assert(model.advance(2.0/3)==model.Event.NONE and model.pose==2 and model.circles==1)
 	picker.select(1)
 	assert(model.texture==other and model.pose==0)
+	check_playback(model,sheet)
+	check_role_windows(model,sheet)
 	form.display("entering",roles)
 	assert(picker.sheets.is_empty() and picker.intros.is_empty())
 	assert(model.texture==null and not model.is_processing())
+
+static func check_playback(model,sheet):
+	var clip := {"frames":[[0,0,8,8,2,3,{"scale":2}],[8,0,4,4,6,7,{"pixel_perfect":false}]],
+		"start":0,"stop":2,"scale":1,"first":2.0,"repeat":1.0,"auto_start":false,
+		"loop":false,"use_origin":true,"origin":Vector2(9,12)}
+	model.activate(clip,sheet)
+	assert(not model.is_processing() and model.pose==-1)
+	model.play()
+	assert(model.pose==0 and model.native_size==Vector2(16,16))
+	assert(model.advance(0.5)==model.Event.NONE and model.pose==0)
+	assert(model.advance(0.5)==model.Event.NONE and model.pose==1)
+	assert(model.origin==Vector2(9,12) and model.native_size==Vector2(16,16))
+	assert(model.advance(1)==model.Event.FINISH and model.finished and model.pose==1)
+	assert(model.advance(1)==model.Event.NONE and not model.is_processing())
+	model.play()
+	assert(not model.finished and model.pose==0)
+	model.hide()
+	model.show()
+	assert(not model.is_processing())
+	clip.loop = true
+	clip.auto_start = true
+	clip.use_origin = false
+	model.hide()
+	model.show()
+	assert(model.is_processing() and model.origin==Vector2(2,3))
+	model.advance(1)
+	assert(model.origin==Vector2(6,7) and model.advance(1)==model.Event.CIRCLE)
+	model.advance(0.5)
+	assert(model.advance(0.5)==model.Event.CIRCLE and model.circles==2)
+	model.activate({"frames":[]},sheet)
+	assert(not model.is_processing() and model.pose==-1)
+	print("PASS role animation enable, manual replay, native sizes, offsets, one-shot and repeat boundaries")
+
+static func check_role_windows(model,sheet):
+	# Both role prefabs leave the final frame out of the repeat window.
+	for window in [[48,33,47],[35,25,34]]:
+		var clip := {"frames":[],"start":window[1],"stop":window[2],"first":4.0,"repeat":2.0,"scale":2}
+		for i in window[0]:
+			clip.frames.append([0,0,8,8,i,-i])
+		model.activate(clip,sheet)
+		for i in window[0]:
+			assert(model.pose==i and model.origin==Vector2(i,-i))
+			model.advance(4.0/window[0])
+		assert(model.circles==1 and not model.first_pass)
+		for i in range(window[1],window[2]):
+			assert(model.pose==i)
+			model.advance(2.0/(window[2]-window[1]))
+		assert(model.pose==window[1] and model.circles==1)
+	print("PASS role prefab windows 48/33..46 and 35/25..33")
