@@ -39,7 +39,35 @@ func verify():
 	menu.open(Vector2(50,50),bounds,{1:22,2:43})
 	click(point,false)
 	assert(menu.events.is_empty())
+	await process_frame
+	check_touch(menu,menu,point)
 	menu.free()
+	var guild = preload("res://ui/guild_members.gd").new()
+	root.add_child(guild)
+	guild.display({"me":99,"rank":1,"members":{1:[],2:[
+		{1:42,2:"An",3:1,4:3,5:30,9:"A",11:1},
+		{1:43,2:"Bình",3:1,4:3,5:31,9:"B",11:1}
+	],3:1,4:1}})
+	guild.select(0)
+	await process_frame
+	await process_frame
+	point = guild.options.get_child(0).get_global_rect().get_center()
+	click(point,true)
+	guild._process(0.25)
+	assert(guild.options.visible and guild.events.is_empty())
+	click(point,false)
+	assert(not guild.options.visible and guild.events.pop_front()=={"op":"people","action":"info","role":42})
+	guild.select(0)
+	await process_frame
+	click(point,true)
+	guild.select(1)
+	click(point,false)
+	assert(guild.events.is_empty() and guild.selected[1]==43)
+	await process_frame
+	check_touch(guild,guild.options,point)
+	assert(guild.selected.is_empty() and guild.events.is_empty())
+	guild.free()
+	print("PASS guild and friends hold, release A, cancel A to B and dismiss after outside touch")
 	var team = Team.new()
 	root.add_child(team)
 	team.show()
@@ -55,3 +83,22 @@ func verify():
 	team.free()
 	print("PASS scaled contact press, delayed outside dismissal and exclusive team tabs")
 	quit()
+
+func check_touch(panel:Control,popup:Control,point:Vector2):
+	var touch := InputEventScreenTouch.new()
+	touch.position = point
+	touch.pressed = true
+	panel._input(touch)
+	panel._process(0.25)
+	assert(popup.visible)
+	touch.position = Vector2(5,5)
+	touch.pressed = false
+	panel._input(touch)
+	panel._process(0.11)
+	assert(popup.visible)
+	touch.pressed = true
+	panel._input(touch)
+	panel._process(0.09)
+	assert(popup.visible)
+	panel._process(0.02)
+	assert(not popup.visible)
