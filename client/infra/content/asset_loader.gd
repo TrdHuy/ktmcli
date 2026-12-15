@@ -169,7 +169,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 		data.textures[key] = texture(terrain,key)
 		if not data.textures[key]:
 			return {}
-	var header_icons := ["selection","PK 1","PK 2","PK 3","PK 4","Icon_Doitruong","Icon_Doivien","Background_TheLuc","Avarta_ClassKhac","Scene_MPThumb"]
+	var header_icons := ["selection","PK 1","PK 2","PK 3","PK 4","Icon_Doitruong","Icon_Doivien","Background_TheLuc","Avarta_ClassKhac","Scene_HPThumb","Scene_MPThumb"]
 	header_icons.append_array(["PK_HoaBinh","PK_ToDoi","Pk_Bang","Pk_TatCa","Pk_ThienAc","Pk_Custom","Background_bg_thongtin","Icon_Infor","Line_Infor"])
 	header_icons.append_array(["Loading_NhatDo","Loading_NhatDo_Load","btn_dung","btn_dung_active","Btn_Support_KhinhCong","Btn_Support_Thien","Icon_chat","Background_Chat"])
 	for group in ["offices","mantles"]:
