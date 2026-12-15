@@ -12,12 +12,16 @@ def convert(root, out):
     for key, asset in [("bottom_base", "btn_welfare_bg"), ("bottom_toggle", "image")]:
         (out / (key + ".png")).write_bytes(read("Client", "Assets/Resources/NewSkin/" + asset + ".png"))
     from top_art import build as build_top
+    from milestone_art import build as build_milestones
     from monthly_art import build as build_monthly
     from recharge_art import build as build_recharge
     from bag_art import build as build_bag
     build_top(out)
     build_recharge(out)
+    from query_art import build as build_query
     build_monthly(out)
+    build_milestones(out)
+    build_query(out)
     build_bag(out)
     export_loading(out)
     export_startup(out)

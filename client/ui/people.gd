@@ -8,7 +8,7 @@ var own := Label.new()
 var factions := {}
 var mode := 0
 var scroll := ScrollContainer.new()
-var loading := Label.new()
+var loading := Control.new()
 var events := []
 var panel := Panel.new()
 var title := Label.new()
@@ -64,13 +64,6 @@ func _ready():
 	own.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	for id in ranks.buttons:
 		ranks.buttons[id].pressed.connect(change_rank.bind(id))
-	loading.text = "Đang tải dữ liệu bảng xếp hạng..."
-	loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	loading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	loading.mouse_filter = MOUSE_FILTER_STOP
-	var shade := StyleBoxFlat.new()
-	shade.bg_color = Color("151c21ed")
-	loading.add_theme_stylebox_override("normal",shade)
 	panel.add_child(loading)
 	loading.position = Vector2(15,74)
 	loading.size = Vector2(830,410)
