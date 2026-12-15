@@ -5504,8 +5504,11 @@ func check_skill_tree():
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var school:Dictionary = JSON.parse_string(archive.read_file("visuals.json").get_string_from_utf8()).factions["5"]
-	var catalog:Dictionary = JSON.parse_string(archive.read_file("spells.json").get_string_from_utf8()).skills
+	var spell_data:Dictionary = JSON.parse_string(archive.read_file("spells.json").get_string_from_utf8())
+	var catalog:Dictionary = spell_data.skills
+	var symbols:Dictionary = JSON.parse_string(archive.read_file("symbols.json").get_string_from_utf8())
 	archive.close()
+	preload("res://tests/skill_tree.gd").run(root,preload("res://game/skill_tree.gd"),preload("res://ui/skill_tree.gd"),preload("res://game/spells.gd"),preload("res://ui/item_details.gd"),spell_data,symbols,school)
 	var actual = preload("res://game/skill_tree.gd").new()
 	actual.load_rows(school,2,12,4,[{2:107,3:1,6:0,7:true}],catalog,1)
 	assert(actual.view().rows.is_empty())
@@ -5529,7 +5532,7 @@ func check_skill_tree():
 	assert(not tree.added)
 	tree.choose(2)
 	panel.display(tree.view())
-	assert(panel.tabs.get_child_count()==3 and panel.more.disabled==false)
+	assert(panel.tabs.get_child_count()==3 and not panel.cells[0].more.disabled)
 	for index in [0,0,0,1,2]:
 		tree.adjust(index,1)
 	var data = tree.order()

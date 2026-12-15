@@ -1215,12 +1215,15 @@ func refresh_tree(index:int):
 	tree.load_rows(game.visuals.factions.get(str(auto_context.faction),{}),auto_context.route,auto_context.level,
 		auto_context.points,auto_context.learned,game.spells.data.skills,basic)
 	tree.choose(index)
-	ui.skill_tree.display(tree.view())
+	ui.skill_tree.configure(ui.hud.textures,game.effect_tables.icons)
+	ui.skill_tree.display(tree.view(),-1,true)
 
 func change_tree(intent:Dictionary):
 	var menu = ui.skill_tree
 	if intent.action in ["tab","close"] and tree.added and not intent.get("confirmed"):
-		menu.ask(intent,"Điểm kỹ năng chưa lưu sẽ mất. Tiếp tục?",tree.selected)
+		var changing:bool = intent.action=="tab"
+		var warning := "Điểm cộng vào kỹ năng vẫn chưa được lưu, nếu xác nhận %s bạn sẽ mất toàn bộ số điểm đã phân phối. Xác nhận %s?"%["chuyển Tab" if changing else "thoát","chuyển" if changing else "thoát"]
+		menu.ask(intent,warning,tree.selected)
 		return
 	match intent.action:
 		"open":
@@ -1234,6 +1237,9 @@ func change_tree(intent:Dictionary):
 		"keys":
 			ui.hotkeys.open(game.bindings(auto_context))
 			ui.hotkeys.move_to_front()
+		"info":
+			var tip:Dictionary = tree.details(intent.index,game.spells,game.symbols,game.visuals.factions,auto_context.faction)
+			ui.item_details.display(tip,game.effect_tables.icons,ui.hud.textures)
 		"more","less":
 			tree.adjust(intent.index,1 if intent.action=="more" else -1)
 			menu.display(tree.view(),intent.index)

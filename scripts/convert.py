@@ -36,6 +36,8 @@ def convert(root, out):
     build_lucky(out)
     from shell_art import build as build_shells
     build_shells(out)
+    from skill_tree_art import build as build_tree
+    build_tree(out)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query
