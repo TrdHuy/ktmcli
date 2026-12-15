@@ -42,6 +42,7 @@ const Conditions = preload("res://game/actors/conditions.gd")
 const CharacterPose = preload("res://game/actors/character_pose.gd")
 var leader_pose := CharacterPose.new()
 const CharacterTravel = preload("res://game/actors/character_travel.gd")
+var render_rate := 0.0
 var posture := CharacterTravel.new()
 var conditions = Conditions.new()
 var riding := false
@@ -535,6 +536,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	state.lift = posture.lift
+	state.trail = posture.trail
 	leader_pose.leader(state,conditions.active.has(Conditions.STUN) or display[5]==1)
 	var visible_area := area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area
 	return terrain.plan(origin,visible_area,hero,dt)
@@ -746,7 +748,7 @@ func apply_motion(events:Array):
 		if event.has("peer"):
 			update_player(event)
 		elif event.has("flight") or event.has("posture"):
-			if alive and posture.receive(event,hero,motion):
+			if alive and posture.receive(event,hero,motion,render_rate>40 and display[12]==0):
 				seeking = 0
 				striking = false
 				casting.chasing = -1
@@ -790,7 +792,7 @@ func update_player(event:Dictionary):
 		var other:Dictionary = players[id]
 		if event.has("flight") or event.has("posture"):
 			if other.hp>0:
-				other.posture.receive(event,other.point,other.motion)
+				other.posture.receive(event,other.point,other.motion,render_rate>40 and display[12]==0)
 		elif event.has("concealed"):
 			other.conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
@@ -879,6 +881,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"player":key,"frame":i}))
 	for peer in visible_players:
 		peer.lift = players[peer.id].posture.lift
+		peer.trail = players[peer.id].posture.trail
 	return visible_players
 
 func schedule(id:int,server_ms:int) -> Dictionary:

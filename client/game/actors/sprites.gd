@@ -18,7 +18,42 @@ func render(data:Dictionary):
 	if material!=next_material:
 		material = next_material
 	state = data
+	if data.get("trail") and data.display[5]==0:
+		sample_trail(data,data.focus,true)
+	for peer in data.get("players",[]):
+		if peer.get("trail") and peer.get("prefs",data.display)[6]==0:
+			sample_trail(peer,peer.pos,false)
 	queue_redraw()
+
+func sample_trail(unit:Dictionary,point:Vector2,leader:bool):
+	var trail = unit.trail
+	if not trail.due():
+		return
+	var parts:Array = unit.get("outfit" if leader else "parts",[])
+	if not parts:
+		parts = []
+		var pose:Array
+		var sheet:Texture2D
+		if leader:
+			var model:Dictionary = state.get("paused_model",state)
+			var clip:Dictionary = clips[model.action]
+			pose = clip.poses[leader_frame(model,clip)]
+			sheet = textures[model.action]
+		else:
+			pose = player_clips[unit.player].poses[unit.frame]
+			sheet = player_sheets[unit.player]
+		for box in pose:
+			parts.append([0,sheet,box])
+	trail.capture(point-state.origin+Vector2.UP*unit.lift,unit.get("tint",Color.WHITE),parts)
+
+static func leader_frame(model:Dictionary,clip:Dictionary) -> int:
+	return model.facing*int(clip.count)+floori(model.fraction*clip.count)%int(clip.count)
+
+func draw_trail(trail,origin:Vector2):
+	for frame in trail.frames:
+		var tint:Color = trail.faded(frame)
+		for layer in frame.layers:
+			draw_texture_rect_region(layer[0],Rect2(origin+frame.point+layer[1],layer[2].size),layer[2],tint)
 
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
@@ -60,6 +95,8 @@ func _draw():
 	Fx.enqueue(units,state.get("auras",[]),origin)
 	Fx.enqueue(units,state.get("magic",[]),origin)
 	if not prefs or prefs[5]==0:
+		if state.get("trail"):
+			draw_trail(state.trail,origin)
 		var outfit:Array = state.get("outfit",[])
 		units.append([focus,null if not outfit else {"parts":outfit,"lift":state.get("lift",0.0),"title":title,"self":true,"tint":state.get("tint",Color.WHITE)}])
 	if trial.actors==50:
@@ -74,6 +111,8 @@ func _draw():
 				draw_texture(ring,spot-ring.get_size()/2)
 		for entry in state.get("players",[]):
 			if not prefs or entry.get("prefs",prefs)[6]==0:
+				if entry.get("trail"):
+					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
 		for entry in onscreen:
 			if not prefs or entry.get("prefs",prefs)[7]==0 or entry.portal:
@@ -125,7 +164,7 @@ func _draw():
 			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size),u.get("tint",Color.WHITE))
 		elif u==null:
 			var clip:Dictionary = clips[action]
-			var frame:int = model.facing*int(clip.count)+floori(model.fraction*clip.count)%int(clip.count)
+			var frame:int = leader_frame(model,clip)
 			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE),state.get("lift",0.0))
 		else:
 			var pose := npc_pose(u,town.poses,elapsed)

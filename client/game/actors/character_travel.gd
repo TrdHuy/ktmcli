@@ -6,6 +6,8 @@ const SIT := 8
 const SIT_DELAY := 0.2
 const SIT_TIME := 1.0
 
+const Trail = preload("res://game/actors/sprite_trail.gd")
+var trail:Trail
 var seated := false
 var flying := false
 var lift := 0.0
@@ -18,6 +20,7 @@ var frames := 0
 var age := 0.0
 
 func cancel():
+	trail = null
 	seated = false
 	flying = false
 	pending.clear()
@@ -26,7 +29,7 @@ func cancel():
 	frames = 0
 	age = 0.0
 
-func receive(event:Dictionary,point:Vector2,motion) -> bool:
+func receive(event:Dictionary,point:Vector2,motion,show_trail:=false) -> bool:
 	if event.has("flight"):
 		if not event.point.is_finite() or not is_finite(event.duration):
 			return false
@@ -39,6 +42,8 @@ func receive(event:Dictionary,point:Vector2,motion) -> bool:
 		destination = event.point
 		duration = maxf(0,event.duration)
 		flying = true
+		if show_trail:
+			trail = Trail.new()
 		# Unity recalculates the facing from the flight vector after reading the packet.
 		motion.facing = posmod(6-floori((rad_to_deg(point.direction_to(destination).angle())+22.5)/45.0),8)
 	elif event.posture==SIT:
@@ -59,6 +64,8 @@ func advance(point:Vector2,motion,dt:float,paused:bool) -> Vector2:
 		if elapsed>=duration or is_equal_approx(elapsed,duration):
 			cancel()
 			return destination
+		if trail:
+			trail.advance(dt)
 		# The flight coroutine keeps moving while only the animation is paused.
 		if frames>3 and not paused:
 			age += dt
