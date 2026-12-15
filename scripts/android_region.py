@@ -478,6 +478,16 @@ class Game(StreamRequestHandler):
                 assert payload=={1:91,2:2**64-2},payload
                 self.wfile.write(struct.pack("<IH",3,50049)+b"1")
                 self.server.split_done.set()
+                assert self.server.open_refine.wait(10)
+                gear=record({1:record({1:70,2:3619,3:-1,9:1,10:1})})
+                self.wfile.write(struct.pack("<IH",len(gear)+2,237)+gear)
+                window=record({1:"UIEquipRefineToFS"})
+                self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                continue
+            if cmd==50138:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"70"
+                self.wfile.write(struct.pack("<IH",3,50138)+b"1")
+                self.server.refined.set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -938,6 +948,8 @@ def run():
                 server.hand_in = threading.Event()
                 server.items_sent = threading.Event()
                 server.split_done = threading.Event()
+                server.open_refine = threading.Event()
+                server.refined = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.directory = threading.Event()
                 server.recruit = threading.Event()
@@ -1863,6 +1875,15 @@ def run():
         friends_tap(1422,852,None)
         assert game.split_done.wait(5)
         capture("separated")
+        game.open_refine.set()
+        time.sleep(0.7)
+        friends_tap(415,284,None)
+        friends_tap(1420,647,None)
+        capture("refine")
+        friends_tap(1422,852,None)
+        assert game.refined.wait(5)
+        capture("refined")
+        print("PASS 50138 refinement")
         print("PASS 50049 separation")
         print("PASS 50078 item and server tag")
         print("PASS 50044 and 50048 composition")

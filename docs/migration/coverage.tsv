@@ -612,3 +612,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat_SelectChannelFrame.cs	c7b3098f6
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat_SelectStickerFrame.cs	9a5669878c5610973ba423cf5201c54fa0ca3c56	PARTIAL	client/ui/chat.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat_SelectStickerFrame_StickerButton.cs	e7f6737cb5075fd8485dea3ff1feb0d13c644713	PARTIAL	client/ui/chat.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/SpecialChatBox/UISpecialChatBox.cs	245846b5d560a974c1ae1029d980dd628a6aa3d2	PARTIAL	client/ui/chat.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipRefineToFS/UIEquipRefineToFS.cs	ce38d2e69fcb01309486d10d28c9026466e0ea1b	PARTIAL	client/game/crystals.gd	128	client/check.gd

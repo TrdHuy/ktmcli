@@ -618,7 +618,7 @@ func process_windows(session:Dictionary):
 			ui.submission.display(submission.view())
 		if window.name=="UIGiftCode" and window.open:
 			ui.submission.display({})
-		if window.name in ["UICrystalStoneSynthesis","UISplitEquipCrystalStones","UISplitCrystalStone"]:
+		if window.name in ["UICrystalStoneSynthesis","UISplitEquipCrystalStones","UISplitCrystalStone","UIEquipRefineToFS"]:
 			if window.open:
 				crystals = preload("res://game/crystals.gd").new()
 				if not crystals.configure(window.name,window.args,game.items,game.upgrades.values):
@@ -632,7 +632,7 @@ func process_windows(session:Dictionary):
 	crystals.money = session.money
 	crystals.locked = session.locked
 	for result in session.forge_results:
-		if result.command==(50049 if crystals.mode else 50048):
+		if result.command==crystals.command():
 			crystals.sync(session)
 			crystals.complete()
 			ui.crystals.display(crystals.view(game.items))
