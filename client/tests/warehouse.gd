@@ -23,14 +23,14 @@ class Sender:
 class Field:
 	var alive := true
 	var conditions
-	var items := {"77":{}}
+	var items := {"77":{"IsEquip":false,"IsMedicine":true}}
 	var inventory := {"slots":{0:{1:30}}}
 	func action_allowed() -> bool:
 		return true
 	func describe_item(row:Dictionary,count:int) -> Dictionary:
 		return {"source":row,"db":row[1],"name":"Sample","count":count,"id":row[2],"icon":[]}
 	func bag() -> Dictionary:
-		return {"slots":{0:describe_item({1:30,2:77},6)},"capacity":12}
+		return {"slots":{0:describe_item({1:30,2:77,3:-1,7:0,9:6,10:0,11:0},6)},"capacity":12}
 
 static func run(root,store_script,model,view,codec):
 	var driver := Sender.new()
@@ -47,26 +47,38 @@ static func run(root,store_script,model,view,codec):
 	var state:Dictionary = service.snapshot(driver.character)
 	assert(state.open and state.changed and state.rows.size()==4)
 	assert(not service.snapshot(driver.character).open)
-	var session := {"money":51,"bag_events":[],"warehouse":state}
+	var session := {"local_id":9,"money":51,"bag_events":[],"warehouse":state}
 	var data:Dictionary = model.screen(field,session)
 	assert(data.store.slots.size()==1 and data.store.capacity==100)
 	panel.display(data,{},"Friend")
 	assert(panel.visible and panel.grids[1].get_child_count()==100)
 	assert(panel.grids[1].get_child(1).disabled)
 	assert(driver.submit(service,{"action":"sort"}) and driver.frames.is_empty())
-	driver.character[27].append({1:30,2:77,3:-1,7:0,9:6})
+	driver.character[27].append({1:30,2:77,3:-1,7:0,9:6,10:0,11:0})
 	assert(driver.submit(service,{"action":"sort"}) and driver.frames.pop_front()==[244,"9"])
 	for site in [0,1]:
 		panel.grids[site].get_child(0).pressed.emit()
-		panel.inspect.pressed.emit()
 		var inspection:Dictionary = panel.events.pop_front()
 		assert(inspection.op=="inspect_item" and inspection.row[1]==30+site)
+		assert(inspection.actions.size()==2 and inspection.actions[1].label=="Quảng bá")
+		assert(inspection.actions[0].label==("Lấy ra" if site else "Cất vào"))
+		var intent:Dictionary = inspection.actions[0].intent
+		assert(intent.op=="bag_action" and intent.warehouse)
 		panel.state.can_move = false
-		panel.move_item.pressed.emit()
+		panel.act(intent)
 		assert(panel.events.is_empty() and panel.note.text.contains("khống chế"))
 		panel.state.can_move = true
-		panel.move_item.pressed.emit()
-		assert(driver.submit(service,panel.events.pop_front()))
+		panel.act(intent)
+		var command:Dictionary = panel.events.pop_front()
+		var original:Dictionary = service.rows[0] if site else driver.character[27][0]
+		for key in [1,2,7,9,11]:
+			original[key] += 1
+			assert(driver.submit(service,command) and driver.frames.is_empty())
+			assert(driver.tips.pop_front()=="Vật phẩm không tồn tại!")
+			original[key] -= 1
+		assert(service.request(command,driver.character,10,"Other",driver.tips).is_empty())
+		assert(driver.tips.pop_front()=="Vật phẩm không tồn tại!")
+		assert(driver.submit(service,command))
 		assert(driver.frames.pop_front()==[131,"9:3:31:77:-1:0:4:-1:" if site else "9:3:30:77:-1:1:6:-1:"])
 	for sign in [1,-1]:
 		panel.money(sign)
@@ -93,16 +105,24 @@ static func run(root,store_script,model,view,codec):
 		service.receive(762,("9:%d"%result).to_utf8_buffer(),driver.character,driver.tips)
 		assert(driver.tips.size()==1 and not driver.tips.pop_front().is_empty())
 	panel.grids[1].get_child(0).pressed.emit()
-	panel.advertise.pressed.emit()
+	var sharing:Dictionary = panel.events.pop_front().actions[1].intent
+	panel.act(sharing)
 	assert(panel.channel.item_count==5)
 	panel.ok.pressed.emit()
 	assert(panel.events.is_empty() and panel.note.text.contains("quảng bá"))
 	panel.channel.select(4)
+	panel.display(data,{},"Changed")
 	panel.draft.text = "<b>Test</b>"
 	panel.ok.pressed.emit()
 	assert(driver.submit(service,panel.events.pop_front()))
 	var chat = codec.decode("sprite_chat",driver.chat)
-	assert(chat[2]=="Friend" and chat[3]=="Test" and chat[4]==7 and chat[5][0][1]==31)
+	assert(chat[2]=="Changed" and chat[3]=="Test" and chat[4]==7 and chat[5][0][1]==31)
+	panel.act(sharing)
+	panel.channel.select(4)
+	panel.display(data,{},"")
+	panel.draft.text = "No recipient"
+	panel.ok.pressed.emit()
+	assert(panel.events.is_empty() and panel.note.text.contains("kênh Chat"))
 	var delta := PackedByteArray()
 	var values := [0,3,31,-1,0,4,3,0]
 	for i in values.size():
@@ -117,6 +137,11 @@ static func run(root,store_script,model,view,codec):
 	assert(not session.warehouse.open and session.warehouse.changed)
 	panel.display(model.screen(field,session),{},"")
 	assert(panel.grids[1].get_child(0).disabled)
+	panel.act(sharing)
+	assert(panel.note.text=="Vật phẩm không tồn tại!" and panel.events.is_empty())
+	panel.hide()
+	panel.act(sharing)
+	assert(panel.events.is_empty())
 	panel.free()
 	field.conditions = null
 	service.clear()
