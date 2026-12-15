@@ -1567,6 +1567,9 @@ def run():
             friends_tap(960,598,None)
             adb("shell","input","text","001002")
             time.sleep(.35)
+            if "mInputShown=true" in adb("shell","dumpsys","input_method").decode():
+                adb("shell","input","keyevent","4")
+                time.sleep(.4)
             capture("secondary-filled")
             friends_tap(791,725,50140)
             print("PASS 50140 masked prompt and leading zeros")
