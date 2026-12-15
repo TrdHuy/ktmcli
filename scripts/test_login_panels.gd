@@ -81,6 +81,8 @@ func verify():
 	tap(1442,276)
 	assert(servers.drain()==[{"op":"server","id":2}])
 	ui.client_dialog.present(Dialog.message("Test","Lỗi",{}))
+	var background:StyleBox = ui.client_dialog.panel.get_theme_stylebox("panel")
+	assert(background is StyleBoxFlat and background.bg_color.a==1.0)
 	tap(960,697)
 	assert(not ui.client_dialog.visible)
 	tap(850,276)
