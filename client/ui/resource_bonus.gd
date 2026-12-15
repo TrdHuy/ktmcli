@@ -17,6 +17,7 @@ var close := Button.new()
 var prompt := ConfirmationDialog.new()
 var notice := Label.new()
 var events := []
+var suspended := false
 var tasks := preload("res://ui/frame_tasks.gd").new()
 var auto_close
 var sheet:Texture2D
@@ -125,7 +126,27 @@ func draw_frame():
 	glow.region = Rect2(index%6*150,918+floori(index/6.0)*150,150,150)
 
 func update_timer():
-	set_process(auto_close!=null or (box.is_visible_in_tree() and glow!=null and awards.get_child_count()>0))
+	set_process(not suspended and (auto_close!=null or (box.is_visible_in_tree() and glow!=null and awards.get_child_count()>0)))
+
+# Let an in-flight pack complete. Hold the next request and any retry
+# dialog until the map is playable again.
+func suspend(value:bool):
+	if value==suspended:
+		return
+	suspended = value
+	visible = not suspended and state.phase!="closed"
+	if suspended:
+		prompt.hide()
+	elif state.phase in ["retry","unpack"]:
+		prompt.popup_centered()
+	update_timer()
+
+func drain() -> Array:
+	if suspended:
+		return []
+	var pending := events
+	events = []
+	return pending
 
 func add_award(id:int,count:int,item:Dictionary,icons:Dictionary,textures:Dictionary,appearance:Dictionary):
 	var button := ItemBox.new()
@@ -163,7 +184,7 @@ func receive(data,missing:Array,items:Dictionary={},icons:Dictionary={},textures
 			if items.has(str(id)):
 				add_award(id,entry.get(2,0),items[str(id)],icons,textures,gear.get(id,{}))
 	scroll.scroll_horizontal = 0
-	show()
+	visible = not suspended
 	box.show()
 	refresh()
 
@@ -228,12 +249,13 @@ func finish(token:int,status:String="ok"):
 		prompt.dialog_text = ("Có lỗi khi tải xuống File %s, có muốn tải lại không?" if retry else "Giải nén %s bị lỗi. Hãy thử tải lại vào lần đăng nhập tiếp theo.")%name_label
 		prompt.ok_button_text = "Tải lại" if retry else "Đóng"
 		prompt.get_cancel_button().visible = retry
-		prompt.popup_centered()
+		if not suspended:
+			prompt.popup_centered()
 	elif not state.can_claim:
 		notice.text = "Tải hoàn tất, tự động đóng khung sau 5 giây!"
 		notice.show()
 		auto_close = tasks.timeout(5.0)
-		set_process(true)
+		update_timer()
 
 func resolve():
 	if state.phase=="retry":
