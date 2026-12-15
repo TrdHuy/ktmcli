@@ -3,6 +3,7 @@ extends RefCounted
 const Travel = preload("res://game/world/travel.gd")
 var path := []
 var npc := 0
+var target := Vector2.INF
 var attempt := 0
 var portal := []
 var retried := false
@@ -14,6 +15,7 @@ var loading := false
 func stop():
 	path = []
 	npc = 0
+	target = Vector2.INF
 	portal = []
 	waiting_map = -1
 	loading = false
@@ -74,9 +76,9 @@ func tick(graph:RefCounted,inventory:RefCounted,here:int,hero:Vector2,busy:bool,
 	if index<0:
 		return fail("Tuyến tự tìm đường không còn phù hợp. Hãy thử lại!")
 	if index==path.size()-1:
-		var wanted := npc
+		var result := {"npc":npc} if target==Vector2.INF else {"destination":target}
 		stop()
-		return {"npc":wanted}
+		return result
 	if graph.selected!=-1 and inventory.count(graph.selected)<=0:
 		var route = graph.find(-1,here,[path.back()])
 		if route==null:

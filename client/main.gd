@@ -183,6 +183,14 @@ func handle(intent:Dictionary):
 			else:
 				ui.chat.draft.text += share.token
 				ui.chat.change(ui.chat.draft.text)
+		"chat_route":
+			var move:Dictionary = game.navigate_link(intent.map,intent.position)
+			if move.has("warning"):
+				ui.notice(move.warning)
+			elif move.has("goal"):
+				infra.perform("travel",move)
+			elif move.has("path"):
+				infra.perform("motion",move)
 		"world_travel":
 			ui.local_map.dismiss()
 			var destination:int = intent.destination

@@ -884,6 +884,8 @@ func progress(rejection:Dictionary) -> Dictionary:
 	var now := Time.get_ticks_msec()/1000.0
 	trip.rejected(map_id,rejection,now)
 	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
+	if action.has("destination"):
+		return navigate_here(map_id,action.destination)
 	if action.has("npc") and action.npc>0:
 		return approach_objective(action.npc)
 	if action.has("walk"):
@@ -1016,6 +1018,21 @@ func navigate_here(id:int,point:Vector2) -> Dictionary:
 
 func atlas_data() -> Dictionary:
 	return {"colonies":tables.colonies,"cross":tables.cross,"atlas":tables.atlas,"maps":tables.maps,"current":map_id}
+
+func navigate_link(id:int,point:Vector2) -> Dictionary:
+	if not online or not alive or frozen or striking or not tables.maps.has(str(id)):
+		return {}
+	if not conditions.steer_allowed():
+		return {"warning":"Bạn đang bị trạng thái khống chế, không thể di chuyển!"}
+	motion.cancel()
+	casting.chasing = -1
+	trip.stop()
+	if id==map_id:
+		return navigate_here(id,point)
+	var result := navigate_map(id)
+	if not trip.path.is_empty():
+		trip.target = point
+	return result
 
 func navigate_map(id:int) -> Dictionary:
 	merchant.stop()

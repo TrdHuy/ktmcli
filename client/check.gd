@@ -1799,6 +1799,14 @@ func check_itinerary():
 	assert(route.tick(graph,bag,1,point,false,31).has("warning") and route.path==[1,2,3])
 	route.entering(32)
 	assert(route.tick(graph,bag,1,point,false,44).has("warning"))
+	route.start(graph,[],1,[3],0)
+	route.target = Vector2(188,299)
+	assert(route.tick(graph,bag,3,point,false,45)=={"destination":Vector2(188,299)})
+	assert(route.target==Vector2.INF)
+	route.start(graph,[],1,[3],0)
+	route.target = point
+	route.stop()
+	assert(route.target==Vector2.INF)
 	print("PASS travel timeouts, stale and matching portal responses, item loss and entry")
 
 func check_gathering():
@@ -2598,10 +2606,10 @@ func check_chat():
 	ui.append({1:"",2:"",3:"Broadcast",4:1})
 	ui.filters.select(ui.filters.get_item_index(0))
 	ui.refresh()
-	assert(ui.lines.text=="[Hệ thống]: Notice\n[Hệ thống]: Broadcast")
+	assert(ui.lines.get_parsed_text()=="[Hệ thống]: Notice\n[Hệ thống]: Broadcast")
 	ui.filters.select(ui.filters.get_item_index(9))
 	ui.refresh()
-	assert(ui.lines.text.contains("Hello") and not ui.lines.text.contains("Hidden"))
+	assert(ui.lines.get_parsed_text().contains("Hello") and not ui.lines.get_parsed_text().contains("Hidden"))
 	ui.channel.select(ui.channel.get_item_index(7))
 	ui.draft.text = "  <a>say</a>     hi\t  "
 	ui.submit()
@@ -2612,6 +2620,14 @@ func check_chat():
 	ui.reset()
 	assert(ui.history.is_empty() and ui.small.is_empty())
 	ui.free()
+	var link = preload("res://ui/chat.gd").new()
+	root.add_child(link)
+	link.render_message("[A] Go [x] now",'Go <link="GoTo_7_188_299"><color=#ffaa00>[x]</color></link> now')
+	assert(link.lines.get_parsed_text()=="[A] Go [x] now")
+	for ms in [0,499,500]:
+		link.follow([7,188,299],ms)
+	assert(link.events.size()==2 and link.events[0]=={"op":"chat_route","map":7,"position":Vector2(188,299)})
+	link.free()
 	print("PASS chat queue, channels, private participants and normalization")
 
 func check_board():
