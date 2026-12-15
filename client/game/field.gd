@@ -250,7 +250,7 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Arra
 	return travel_action.sample(wardrobe.cache.get(key,[]))
 
 func bundled_suit() -> bool:
-	if suit.Rider or suit.Mantle or suit.Armor!="armor00" or suit.Head!="helm00":
+	if riding or suit.Rider or suit.Mantle or suit.Armor!="armor00" or suit.Head!="helm00":
 		return false
 	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow))
 
@@ -1085,7 +1085,7 @@ func update_player(event:Dictionary):
 				if event.has("forge") and visuals.has("glow"):
 					var category:int = items.get(str(event.gear[1]),{}).get("Category",-1)
 					other.glow = Presentation.style(visuals.glow,category,event.series,event.forge) if event.gear[1]>0 else {}
-				if skin.Rider.is_empty() and skin.Mantle.is_empty() and skin.Armor=="armor00" and skin.Head=="helm00":
+				if not other.mounted and skin.Rider.is_empty() and skin.Mantle.is_empty() and skin.Armor=="armor00" and skin.Head=="helm00":
 					other.pose_set = {"kongshou":"Free","danshoujian01":"MeleeW"}.get(skin.Weapon,"")
 					if skin.Weapon=="danshoujian01" and preload("res://game/actors/equipment_glow.gd").enabled(other.get("glow",{})):
 						other.pose_set = ""

@@ -367,7 +367,8 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	var row = catalog.actions.get(request.skin.Weapon)
 	if not row is Dictionary:
 		return {}
-	var mapping = row.get("ride" if request.skin.Rider else "normal")
+	var riding:bool = request.skin.get("IsRiding",not request.skin.Rider.is_empty())
+	var mapping = row.get("ride" if riding else "normal")
 	if not mapping is Dictionary:
 		return {}
 	var action = mapping.get(request.action)
@@ -381,7 +382,7 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	var result := {"order":order,"action":action,"parts":{}}
 	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
 		var id:String = request.skin[key]
-		if id.is_empty():
+		if id.is_empty() or (key=="Rider" and not riding):
 			continue
 		var folder:String = ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
 		var group = index.get(folder)
