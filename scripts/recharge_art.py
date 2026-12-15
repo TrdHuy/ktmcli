@@ -28,10 +28,10 @@ def build(out):
     root = PREFABS.rsplit("MainUI/", 1)[0]
     text = read("Client", root + "Welfare/UIWelfare.prefab").decode()
     objects = {key: obj for key, obj in re.findall(r"^--- !u!\d+ &(\d+)\n(.*?)(?=^--- !u!|\Z)", text, re.M | re.S)}
-    names = {"Background_Nap", "input", "Btn_Xem", "Btn_Thu", "banner_napthe", "Btn_Nhan", "trangthai_2"}
+    names = {"background_right", "Background_Nap", "input", "Btn_Xem", "Btn_Thu", "banner_napthe", "Btn_Nhan", "trangthai_2"}
     names.update(re.findall(r"_SpriteName: ((?:text|icon)_(?:nap|tich)\w+)", text))
     images = sprites("Welfare", names) | sprites("Bag", {"Icon_Gold"})
-    sheet = Image.new("RGBA", (1024, 844))
+    sheet = Image.new("RGBA", (1024, 1000))
 
     def paint(obj, parent, origin):
         components = [objects[key] for key in re.findall(r"component: {fileID: (\d+)", obj)]
@@ -67,6 +67,7 @@ def build(out):
         [button] = [obj for obj in objects.values() if obj.startswith("GameObject:") and f"  m_Name: Button {name}\n" in obj]
         paint(button, None, i * CELL[0])
     for name, pos, size in [
+        ("background_right", (0, 846), (689, 153)),
         ("banner_napthe", (0, 664), (689, 153)),
         ("Btn_Xem", (692, 664), (204, 55)),
         ("Btn_Thu", (692, 724), (204, 55)),

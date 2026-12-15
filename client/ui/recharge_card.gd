@@ -1,6 +1,8 @@
 extends Button
 
-const SHEET_SIZE := Vector2(1024,844)
+static func supported(sheet:Texture2D) -> bool:
+	return sheet!=null and sheet.get_size() in [Vector2(1024,844),Vector2(1024,1000)]
+
 var face := TextureRect.new()
 var action := TextureRect.new()
 var total := Label.new()
@@ -28,7 +30,7 @@ static func region(sheet:Texture2D,rect:Rect2) -> AtlasTexture:
 	return image
 
 func display(sheet:Texture2D,index:int,caption:String,amount:String="",back:=false):
-	var skinned := sheet!=null and sheet.get_size()==SHEET_SIZE
+	var skinned := supported(sheet)
 	flat = skinned
 	text = "" if skinned else caption
 	tooltip_text = caption
