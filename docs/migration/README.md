@@ -169,6 +169,7 @@ python3 scripts/android_region.py --welfare --evidence out/evidence/welfare
 | `--creation` | Tạo nhân vật nữ từ ô trống, nhập tên, chọn nhân vật mới |
 | `--items` | Vào bản đồ, mở túi và xem chi tiết vật phẩm |
 | `--people` | Mở và đóng khung thoại, xem trang bị, chuyển trang xếp hạng, xem hồ sơ từ bạn bè và xử lý hai lời mời |
+| `--materials` | Ghép và tách Huyền Tinh, nộp vật phẩm, luyện hóa, kiểm tra mật khẩu phụ giả lập, cường hóa Ấn và trang bị |
 | `--shop` | Mua hai món, bán đúng vật phẩm ID 37 và mua lại |
 | `--welfare` | Tăng cấp, Tích lũy, Online, 7 ngày, Thưởng nạp và Thẻ tháng |
 | Không chọn cờ | Hành trình tích hợp gồm chuyển bản đồ, chiến đấu, kết nối lại, các màn nhân vật và giao dịch |
