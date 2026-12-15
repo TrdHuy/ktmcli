@@ -72,10 +72,15 @@ static func check_loading(root,Updater,Library,Fixture):
 			updater.retire_index()
 			updater.animations = Library.new(web,editor)
 			updater.actors.index.auras = {"9":{"Loop":true,"PosType":"ground","item":item}}
-			var start := Engine.get_process_frames()
+			# The frame counter can advance after process_frame listeners run.
+			# Observe the actual boundary awaited by the loader.
+			var frames := [0]
+			var observe := func(): frames[0] += 1
+			root.get_tree().process_frame.connect(observe)
 			var first:Dictionary = await updater.spell_clip(9,"Aura",0)
 			assert(first.loop and first.ground and first.frames.size()==1)
-			assert((Engine.get_process_frames()>start)==(web and not editor))
+			root.get_tree().process_frame.disconnect(observe)
+			assert(frames[0]==int(web and not editor))
 			var cached:Dictionary = updater.spell_clip(9,"Aura",0)
 			assert(is_same(first.sheet,cached.sheet))
 	updater.retire_index()
