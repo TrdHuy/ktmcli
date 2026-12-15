@@ -218,7 +218,15 @@ static func encode(name:String,values:Dictionary) -> PackedByteArray:
 static func dictionary_header(index:int) -> int:
 	return (index<<3)|2
 
-static func field_size(index:int,kind:String,value) -> int:
+static func append_member(data:PackedByteArray,index:int,kind:String,value,omit:=true,fallback=0):
+	if kind=="text" or not omit or value!=fallback:
+		append_value(data,index,kind,value,true)
+
+static func field_size(index:int,kind:String,value,include_tag:=true,omit:=true,fallback=0) -> int:
 	var data := PackedByteArray()
-	append_value(data,index,kind,value)
-	return data.size()
+	append_member(data,index,kind,value,omit,fallback)
+	if data.is_empty():
+		return 0
+	# The custom Unity estimator budgets at most two bytes even for larger tags.
+	var header := (1 if index<=15 else 2) if include_tag else 0
+	return data.size()-varint((index<<3)|wire_type(kind)).size()+header

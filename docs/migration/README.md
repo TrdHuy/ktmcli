@@ -90,7 +90,7 @@ Kiểm tra thêm các cặp tọa độ của 15 kiểu gói, từ điển chứ
 
 Bộ direct chạy 675 mẫu từ ba lớp cộng điểm, dùng vật phẩm và thay đổi vật phẩm. C# ghi byte rồi đọc lại từ đoạn có phần đệm. Godot kiểm tra vị trí kết thúc, từng giá trị và toàn bộ byte khi ghi lại. Với trường ngoài định nghĩa hoặc sai kiểu, ba hàm đọc gốc báo lỗi, Godot trả null. Các kiểu hợp đồng thông thường vẫn bỏ qua trường lạ.
 
-50 mẫu còn lại đối chiếu long, double, chuỗi UTF-8 và thẻ từ điển với ProtoUtil. Chưa đối chiếu toàn bộ tùy chọn về giá trị mặc định và các kiểu đầu vào không hợp lệ của ProtoUtil. Chưa tích hợp thao tác dùng đồ hoặc cộng điểm ở giao diện.
+Bộ direct còn có 50 mẫu đối chiếu long, double, chuỗi UTF-8 và thẻ từ điển, cùng 168 mẫu về giá trị mặc định. Tổng cộng 893 mẫu so trực tiếp với C#. Với thẻ từ 2048, hàm ước lượng của Unity vẫn tính hai byte cho thẻ dù khi ghi cần ba byte. Godot giữ cách ước lượng này cho các gói tùy biến và ghi vào bộ đệm có thể tăng kích thước. Các ca sai kiểu, thiếu byte hoặc tràn số được kiểm tra riêng. Godot báo dữ liệu không hợp lệ thay cho ngoại lệ của C#.
 
 ## M7 · Hoạt động và thời gian
 

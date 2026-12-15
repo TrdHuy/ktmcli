@@ -456,7 +456,9 @@ func compare_direct(path:String):
 		var row:Dictionary = JSON.parse_string(samples.get_line())
 		var data:PackedByteArray = row.hex.hex_decode()
 		cases += 1
-		if row.name=="fields":
+		if row.name=="defaults":
+			preload("res://tests/member_defaults.gd").check(Proto,row,data)
+		elif row.name=="fields":
 			var tag := int(row.field)
 			var number := int(row.integer)
 			var values := [number,float(number)/8.0,row.text]
@@ -481,6 +483,7 @@ func compare_direct(path:String):
 			var result = Direct.read(row.name,padded,3,data.size())
 			assert(result!=null and result.end==row.end and result.values==values)
 			assert(Direct.write(row.name,values)==data)
+	preload("res://tests/member_defaults.gd").invalid_input(Proto)
 	for malformed in ["2001","0a00","08ff","00","08ffffffffffffffffff02"]:
 		var bytes:PackedByteArray = malformed.hex_decode()
 		assert(Direct.read("use_item",bytes,0,bytes.size())==null)
