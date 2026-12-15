@@ -5476,6 +5476,8 @@ func check_login_view():
 	form.free()
 
 func check_hotkeys():
+	preload("res://tests/combat_run.gd").run(root,preload("res://game/field.gd"),preload("res://game/spells.gd"),
+		preload("res://infra/network/driver/preferences.gd").defaults())
 	preload("res://tests/skill_buttons.gd").integration(root,preload("res://game/field.gd"),preload("res://game/spells.gd"))
 	preload("res://tests/skill_buttons.gd").run(root,preload("res://game/skill_buttons.gd"),preload("res://ui/hud/skill_bar.gd"))
 	const Quick = preload("res://game/quickbar.gd")
