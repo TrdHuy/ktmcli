@@ -2086,7 +2086,27 @@ func compare_weighted(path:String):
 	print("PASS weighted paths ",count)
 	quit()
 
+class LoginDirectory:
+	extends "res://infra/network/driver/session.gd"
+	var payload := PackedByteArray()
+
+	func configure() -> bool:
+		settings = {"login_marker":"","verify_marker":"","forwards":{}}
+		return true
+
+	func post(path:String,_kind:String,_body:PackedByteArray) -> Dictionary:
+		if path=="LoginSDK.aspx":
+			return {3:PackedByteArray([1])}
+		assert(path=="VerifyAccount.aspx")
+		return {1:"2".to_utf8_buffer(),2:"fixture".to_utf8_buffer(),3:10,5:PackedByteArray([2])}
+
+	func fetch_sdk(path:String,_kind:String,body:PackedByteArray) -> PackedByteArray:
+		assert(path=="GetServerList.aspx" and body.get_string_from_utf8()=="strUID=-1")
+		return payload
+
 func check_directory():
+	preload("res://tests/server_list.gd").run(root,preload("res://infra/network/session.gd"),
+		LoginDirectory,preload("res://ui/account/login/servers.gd"),preload("res://app/client_dialog.gd"))
 	var servers = preload("res://infra/network/driver/directory.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	var rows := []
@@ -2102,7 +2122,7 @@ func check_directory():
 	assert(servers.select(6,{}).has("error"))
 	assert(servers.select(6,{"6":65536}).has("error"))
 	assert(servers.select(6,{"6":1200})=={"port":1200})
-	assert(servers.load_list(codec.encode("buff_server_list_data_ex",{1:rows.slice(0,10),3:{2:11}})))
+	assert(servers.load_list(codec.encode("buff_server_list_data_ex",{1:rows.slice(0,10),2:[rows[1]],3:{2:11}})))
 	assert(servers.last==-1 and servers.groups.size()==2 and servers.groups[1].title=="Cụm 1 - 10")
 	assert(not servers.load_list(PackedByteArray()) and servers.by_id.is_empty())
 	print("PASS server groups, recent, maintenance, empty and QA mapping")

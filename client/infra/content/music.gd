@@ -4,8 +4,34 @@ var interval := 0.0
 var silent := 0
 var settings_in := 0.2
 var last_level := -1
+var login := false
+var revision := 0
+
+# Login, server choice and role selection share one scene, even after a
+# rejected sign-in. A map transition cancels delayed login audio.
+func begin_login() -> int:
+	if login:
+		return 0
+	change(null)
+	login = true
+	return revision
+
+func login_ready(request:int,clip:AudioStreamWAV):
+	if not login or request!=revision or not clip or stream:
+		return
+	clip.loop_begin = 0
+	clip.loop_end = roundi(clip.get_length()*clip.mix_rate)
+	if clip.loop_end<=0:
+		return
+	clip.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	volume_linear = 1.0
+	stream = clip
+	play()
+
 
 func change(clip:AudioStreamWAV):
+	revision += 1
+	login = false
 	stop()
 	stream = clip
 	settings_in = 0.2
@@ -16,7 +42,7 @@ func change(clip:AudioStreamWAV):
 		poll(0.0)
 
 func poll(delta:float):
-	if not stream or stream_paused:
+	if login or not stream or stream_paused:
 		return
 	interval -= delta
 	if interval>0:

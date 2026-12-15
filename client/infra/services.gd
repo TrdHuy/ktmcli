@@ -270,7 +270,8 @@ func load_pending():
 	content.loader.visible.clear()
 	local_preview = null
 	var flow:int = perf.active
-	music.change(null)
+	if not music.login:
+		music.change(null)
 	var definition:Dictionary = maps.get(str(id),{})
 	loading = {"name":definition.get("Name",""),"done":0,"total":0,"actors":false}
 	if flow:
@@ -322,7 +323,7 @@ func load_pending():
 			return
 	if flow and flow==perf.active:
 		perf.resources(loading.measure)
-	if loading.get("track"):
+	if not music.login and loading.get("track"):
 		music.change(loading.track)
 	loading.stage = "complete"
 	await get_tree().create_timer(0.1).timeout
@@ -332,6 +333,8 @@ func load_pending():
 	loading.done = maxi(1,loading.total)
 	print("REGION_ASSETS_READY ",id)
 	perf.mark("wait_server")
+	if music.login:
+		music.change(loading.get("track"))
 	await connection.finish_region(true)
 	if flow and flow==perf.active:
 		if connection.phase=="playing":
@@ -390,7 +393,12 @@ func background(delta:float,level:int,phase:String):
 		music.advance(delta,level)
 	elif phase not in ["entering","loading_region"]:
 		local_preview = null
-		if music.stream:
+		if phase in ["guest","lost","authenticating","servers","roster","creation","loading_villages","creating","role_error"]:
+			var request:int = music.begin_login()
+			if request:
+				var clip:AudioStreamWAV = await content.music_track("login")
+				music.login_ready(request,clip)
+		elif music.login or music.stream:
 			music.change(null)
 
 func spell_clip(job:Dictionary) -> Dictionary:
