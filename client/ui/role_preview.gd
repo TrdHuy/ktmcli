@@ -11,6 +11,8 @@ var age := 0.0
 var events := []
 var equipment := []
 var slots := {}
+var model_id := -1
+var waiting_for_pose := false
 var male := false
 var skin := {}
 var frames := []
@@ -34,6 +36,52 @@ func label_at(point:Vector2,extent:Vector2,font_size:int) -> Label:
 func preview_area() -> Rect2:
 	return Rect2(517,153,238,320)
 
+func release_model():
+	set_process(false)
+	model_id = -1
+	male = false
+	skin = {}
+	glow = {}
+	waiting_for_pose = false
+	frames = []
+	effects = {}
+	material = null
+	frame = 0
+	elapsed = 0
+	repeat_wait = false
+	age = 0
+	scale_factor = 1.0
+	origin = Vector2.ZERO
+	queue_redraw()
+
+func update_model(id:int,look:Dictionary):
+	var next:Dictionary = look.get("skin",{})
+	var style:Dictionary = look.get("glow",{})
+	var sex:bool = look.get("male",false)
+	if next.is_empty():
+		if model_id!=-1:
+			release_model()
+		return
+	if model_id==id and male==sex and skin==next and style==glow:
+		return
+	# An equipment refresh can retain the old pose until all replacement
+	# layers arrive. A different role must never inherit that pose.
+	if model_id!=id or male!=sex:
+		release_model()
+	model_id = id
+	male = sex
+	skin = next.duplicate()
+	glow = style.duplicate()
+	waiting_for_pose = true
+
+func restart_idle():
+	frame = 0
+	elapsed = 0
+	repeat_wait = false
+	age = 0
+	set_process(is_visible_in_tree() and (frames.size()>1 or not effects.is_empty()))
+	queue_redraw()
+
 func animate(poses:Array,preview:Dictionary={}):
 	if not visible or skin.is_empty() or poses.is_empty():
 		return
@@ -50,11 +98,8 @@ func animate(poses:Array,preview:Dictionary={}):
 		var area := preview_area()
 		scale_factor = minf(area.size.x/bounds.size.x,area.size.y/bounds.size.y)
 		origin = area.get_center()-bounds.get_center()*scale_factor
-	frame = 0
-	elapsed = 0
-	repeat_wait = false
-	set_process(frames.size()>1 or not effects.is_empty())
-	queue_redraw()
+	waiting_for_pose = false
+	restart_idle()
 
 func _process(dt:float):
 	if effects and age<0.7:

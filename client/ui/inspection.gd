@@ -70,15 +70,7 @@ func clear_content():
 	face.texture = null
 	slots = {}
 	selected.text = ""
-	skin = {}
-	frames = []
-	glow = {}
-	effects = {}
-	material = null
-	frame = 0
-	elapsed = 0
-	age = 0
-	set_process(false)
+	release_model()
 	for cell in equipment:
 		cell.display({},{},false)
 	unopened.display({},{},false)
@@ -125,9 +117,7 @@ func display(card:Dictionary,textures:Dictionary):
 func present(card:Dictionary,textures:Dictionary):
 	current = {"card":card,"textures":textures}
 	role_id = card.id
-	male = card.male
-	skin = card.skin
-	glow = card.get("glow",{})
+	update_model(card.id,card)
 	slots = card.slots
 	heading.text = "Trang bị" if card.full else "Thông tin người chơi"
 	face.texture = textures.get(card.portrait)

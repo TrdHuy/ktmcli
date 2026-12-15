@@ -73,6 +73,18 @@ var clicks = preload("res://ui/button_audio.gd").new()
 var events := []
 var network := preload("res://ui/hud/ping.gd").new()
 var ready_to_play := false
+# The eight display surfaces are owned by this view. Only their active
+# models belong to a scene. Release their references on scene exit.
+var role_previews := []
+
+func release_previews():
+	if inspection.current or inspection.underneath:
+		inspection.reset()
+	if profile.gear.state:
+		profile.gear.reset()
+	for preview in role_previews:
+		if preview.model_id!=-1:
+			preview.release_model()
 
 func _ready():
 	add_child(clicks)
@@ -144,6 +156,7 @@ func _ready():
 	layers.add_ui(resource_bonus)
 	resource_bonus.box.visibility_changed.connect(update_launchers)
 	layers.add_ui(inspection)
+	role_previews = [inspection,profile.gear]+team.previews
 	layers.add_ui(item_details,true)
 	layers.add_ui(rewards)
 	layers.add_ui(gains,true)
@@ -431,6 +444,7 @@ func show_session(data:Dictionary):
 	people.me = data.role
 	if not people.visible:
 		inspection.hide()
+		release_previews()
 		item_details.hide()
 		people.panel.hide()
 		nearby.reset()

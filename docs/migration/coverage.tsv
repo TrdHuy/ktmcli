@@ -427,8 +427,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/TeamBattle/UITeamBattle_Ranki
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Enhance/UIEnhance.cs	8d5f29b9328a1982e1db4cf5015c690386954b23	PORTED	client/game/enhance.gd	128	client/tests/enhance.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIFadeOutText.cs	04c263968fad1aee7acb0685047f86fd185bd26b	PORTED	client/ui/notifications.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SystemNotification/UISystemNotification.cs	9990803edce18bbfd1f9c98d19a768ea28cad6da	PORTED	client/ui/notifications.gd	128	scripts/test_broadcast.gd
-Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview.cs	41951dc1f94b6bd25883feffbc71918a98a5e8df	PARTIAL	client/ui/inspection.gd	128	client/tests/inspection.gd
-Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview_Action.cs	eb28b64119749c053829de5af8d7bca6a7e06ddd	PARTIAL	client/ui/inspection.gd	128	client/tests/inspection.gd
 Assets/Scripts/FSPlay/KiemVu/UI/MinimapCanvasManager.cs	ac93cf282c4e0d2f67547bc348a93dbeaf02a7db	PORTED	client/ui/radar.gd	128	client/tests/radar.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMinimapReference.cs	b5e996b9c3fd60456426af2f4c3232959103d555	PARTIAL	client/ui/radar.gd	128	client/tests/radar.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport.cs	7141f284c7a566ba35314e391491f812027ca367	PORTED	client/game/actors/portals.gd	128	client/tests/portals.gd
@@ -777,3 +775,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Action.cs	5a2a11e886cbd9a
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Load.cs	6a8e118554c6f16d4907e201f057eac49f60d815	PARTIAL	client/infra/services.gd	128	scripts/test_map_lifecycle.gd
 Assets/Scripts/FSPlay/GameEngine/Teleport/GTeleport.cs	80d7783a053b4076272e889d43fb5aba54a595fe	PORTED	client/game/actors/portals.gd	128	scripts/test_map_lifecycle.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Action.cs	78b1670174bf4031cae0530791f6ef60be48b692	PORTED	client/game/actors/portals.gd	128	scripts/test_map_lifecycle.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview.cs	41951dc1f94b6bd25883feffbc71918a98a5e8df	PORTED	client/ui/role_preview.gd	128	client/tests/role_previews.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview_Action.cs	eb28b64119749c053829de5af8d7bca6a7e06ddd	PORTED	client/ui/role_preview.gd	128	client/tests/role_previews.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTRolePreviewManager.cs	502e8fcf0c952b7f174e50d42558534087d1845a	PORTED	client/ui/view.gd	128	client/tests/role_previews.gd
