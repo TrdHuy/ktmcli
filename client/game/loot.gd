@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Auto = preload("res://game/automation.gd")
+const Pickup = preload("res://game/pickup.gd")
+var pickup = Pickup.new()
 var approach := -1
-var check_at := 0
 var blocked_until := 0
 var labels := []
 var selling := false
@@ -12,26 +12,12 @@ const HEADER_DELAY := 100
 const OFFSET := Vector2(0,40)
 
 static func accepts(row:Dictionary,item:Dictionary,options:Dictionary) -> bool:
-	if Auto.crystal_level(row[5])>0:
-		return options[3] and Auto.crystal_allowed(row[5],options[4])
-	if item.IsEquip:
-		return options[5] and row[10]>options[6]
-	return options[10]
+	return Pickup.accepts(row,item,options)
 
-func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary) -> int:
-	if not options[1] or now<check_at:
-		return -1
-	check_at = now+500
-	if goods is Array and goods.filter(func(g): return g[3]<0).size()>=100:
-		return -1
-	var selected := -1
-	var best := INF
-	for row in drops.values():
-		var item:Dictionary = items.get(str(row[5]),{})
-		var distance := hero.distance_to(Vector2(row[3],row[4]))
-		if distance<=options[2] and distance<best and item and accepts(row,item,options):
-			selected = row[2]
-			best = distance
+func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:=true,idle:=true) -> int:
+	var selected:int = pickup.choose(now,hero,drops,items,goods,options,fighting,idle and not selling)
+	if selected>=0:
+		blocked_until = now+Pickup.PAUSE_MS
 	return selected
 
 func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
