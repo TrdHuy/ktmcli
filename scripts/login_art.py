@@ -1,11 +1,37 @@
 """Extract the sign-in and realm controls from the pinned client UI bundles."""
-from PIL import Image
-import UnityPy
+from io import BytesIO
+
+from PIL import Image, ImageDraw, ImageFont
 
 from inputs import read
 
 
+def build_challenge(out):
+    # Two font rows of 36 glyphs each, followed by the fixed instruction.
+    # Only pixels needed by the local challenge enter the private runtime pack.
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+    alpha = Image.new("L", (864, 720))
+    draw = ImageDraw.Draw(alpha)
+    for index, name in enumerate(("UTM Cafeta.ttf", "RetroVintage-Regular.otf")):
+        font = ImageFont.truetype(BytesIO(read("Client", "Assets/Resources/Font/" + name)), 50)
+        for slot, ch in enumerate(alphabet):
+            row, col = divmod(index * 36 + slot, 9)
+            center = (96 * col + 48, 80 * row + 40)
+            x0, y0, x1, y1 = font.getbbox(ch, anchor="mm")
+            if x0 <= -48 or x1 >= 48 or y0 <= -40 or y1 >= 40:
+                raise ValueError("Challenge glyph exceeds atlas cell")
+            draw.text(center, ch, fill=255, font=font, anchor="mm")
+        if index == 0:
+            draw.text((432, 680), "Chọn các ký tự được khoanh tròn!", fill=255, font=font, anchor="mm")
+    atlas = Image.new("RGBA", alpha.size, "white")
+    atlas.putalpha(alpha)
+    atlas.save(out / "challenge_glyphs.png", optimize=True)
+
+
 def build(out):
+    import UnityPy
+
+    build_challenge(out)
     atlas = Image.new("RGBA", (1024, 816))
     controls = {
         "LoginGame": {

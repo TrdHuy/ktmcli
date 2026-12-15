@@ -242,7 +242,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	header_icons.append_array(["Background_name","Background_HP","Background_MP","Background_Physical","ExpBar","ExpBar_Thumb"])
 	header_icons.append("submission")
 	header_icons.append("resource_bonus")
-	header_icons.append("login_controls")
+	header_icons.append_array(["login_controls","challenge_glyphs"])
 	var icon_index := 0
 	for key in header_icons:
 		await report_group(progress,9,icon_index,header_icons.size())
