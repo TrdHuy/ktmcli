@@ -1,0 +1,89 @@
+extends RefCounted
+
+const WALK := 2
+const RUN := 3
+const SIT := 8
+const SIT_DELAY := 0.2
+const SIT_TIME := 1.0
+
+var seated := false
+var flying := false
+var lift := 0.0
+var pending := []
+var start := Vector2.ZERO
+var destination := Vector2.ZERO
+var duration := 0.0
+var elapsed := 0.0
+var frames := 0
+var age := 0.0
+
+func cancel():
+	seated = false
+	flying = false
+	pending.clear()
+	lift = 0.0
+	elapsed = 0.0
+	frames = 0
+	age = 0.0
+
+func receive(event:Dictionary,point:Vector2,motion) -> bool:
+	if event.has("flight"):
+		if not event.point.is_finite() or not is_finite(event.duration):
+			return false
+		if flying:
+			cancel()
+		if event.point==point:
+			return false
+		cancel()
+		start = point
+		destination = event.point
+		duration = maxf(0,event.duration)
+		flying = true
+		# Unity recalculates the facing from the flight vector after reading the packet.
+		motion.facing = posmod(6-floori((rad_to_deg(point.direction_to(destination).angle())+22.5)/45.0),8)
+	elif event.posture==SIT:
+		pending.append({"time":SIT_DELAY,"point":event.point,"direction":event.direction})
+	else:
+		if event.posture in [WALK,RUN] and motion.path:
+			motion.walking = event.posture==WALK
+		return false
+	motion.cancel()
+	motion.packet = {}
+	motion.held = false
+	return true
+
+func advance(point:Vector2,motion,dt:float,paused:bool) -> Vector2:
+	if flying:
+		elapsed += dt
+		frames += 1
+		if elapsed>=duration or is_equal_approx(elapsed,duration):
+			cancel()
+			return destination
+		# The flight coroutine keeps moving while only the animation is paused.
+		if frames>3 and not paused:
+			age += dt
+		var fraction := elapsed/duration
+		lift = minf(150.0,start.distance_to(destination)*0.5)*(1.0-absf(2.0*fraction-1.0))
+		return Vector2(Vector2i(start.lerp(destination,fraction)))
+	if seated and not paused:
+		age = minf(SIT_TIME,age+dt)
+	for job in pending:
+		job.time -= dt
+	while pending and pending.front().time<=0.000001:
+		var job:Dictionary = pending.pop_front()
+		motion.facing = posmod(job.direction,8)
+		point = job.point
+		if not seated:
+			seated = true
+			age = 0.0
+	return point
+
+func action() -> String:
+	return "Jump" if flying else ("Sit" if seated else "")
+
+func sample(poses:Array) -> Array:
+	if not poses or (flying and frames<3) or (not seated and not flying):
+		return []
+	# Both clips play once. A seated character holds the final frame.
+	var span := duration if flying else SIT_TIME
+	return poses[mini(poses.size()-1,floori(age*poses.size()/span))]

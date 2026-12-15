@@ -1,0 +1,124 @@
+extends SceneTree
+
+const Field = preload("res://game/field.gd")
+const Travel = preload("res://game/actors/character_travel.gd")
+const Motion = preload("res://game/motion.gd")
+const AREA := Rect2(0,0,900,800)
+const ORIGIN := Vector2(0,500)
+const HOME := Vector2(100,100)
+const SKIN := {"Armor":"armor00","Weapon":"kongshou","Head":"helm00","Mantle":"","Rider":""}
+const SIT := {"posture":8,"direction":3,"point":Vector2(102,103)}
+const JUMP := {"flight":true,"direction":0,"point":Vector2(500,100),"duration":1.0}
+
+func _init():
+	call_deferred("verify")
+
+func prime(game,action:String,direction:int):
+	game.wardrobe.select(SKIN,true,direction,action)
+	var job:Dictionary = game.wardrobe.take()
+	assert(job.action==action and job.direction==direction)
+	game.wardrobe.cache[job.key] = [[action+"1"],[action+"2"],[action+"3"],[action+"4"]]
+	game.wardrobe.pending = ""
+
+func check_travel():
+	var track = Travel.new()
+	var motion = Motion.new()
+	motion.path = [Vector2(200,100)]
+	track.receive({"posture":2},HOME,motion)
+	assert(motion.walking and motion.path.size()==1)
+	track.receive({"posture":3},HOME,motion)
+	assert(not motion.walking and motion.path.size()==1)
+	track.receive(SIT,HOME,motion)
+	assert(motion.path.is_empty() and not track.seated)
+	assert(track.advance(HOME,motion,0.19,false)==HOME)
+	assert(track.advance(HOME,motion,0.01,false)==SIT.point and track.seated and motion.facing==3)
+	track.advance(SIT.point,motion,0.3,false)
+	track.advance(SIT.point,motion,1.0,true)
+	assert(track.sample([[1],[2],[3],[4]])==[2])
+	track.receive(SIT,SIT.point,motion)
+	track.advance(SIT.point,motion,1.5,false)
+	assert(track.sample([[1],[2],[3],[4]])==[4])
+	track.receive({"posture":1},SIT.point,motion)
+	assert(track.seated)
+	for i in 8:
+		var target := HOME+Vector2.RIGHT.rotated(i*PI/4)*100
+		track.receive({"flight":true,"direction":2,"duration":1.0,"point":target},HOME,motion)
+		assert(motion.facing==posmod(6-i,8))
+		var point:Vector2 = track.advance(HOME,motion,0.5,false)
+		assert(point==Vector2(Vector2i(HOME.lerp(target,0.5))) and is_equal_approx(track.lift,50.0))
+		track.cancel()
+		assert(not track.flying and not track.seated and track.lift==0)
+	assert(not track.receive({"flight":true,"point":HOME,"duration":1.0},HOME,motion))
+	track.receive(JUMP,HOME,motion)
+	var halfway := Vector2(300,100)
+	assert(track.advance(HOME,motion,0.5,false)==halfway)
+	track.receive({"flight":true,"point":HOME,"duration":0.2},halfway,motion)
+	assert(track.advance(halfway,motion,0.1,true)==Vector2(200,100))
+	assert(track.advance(halfway,motion,0.1,true)==HOME and not track.flying)
+	track.receive({"flight":true,"point":HOME,"duration":0.0},halfway,motion)
+	assert(track.advance(halfway,motion,0.0,false)==HOME and track.lift==0)
+
+func verify():
+	check_travel()
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.armed = false
+	game.hero = HOME
+	game.speed = 20
+	game.clips = {"FreeRun":{"count":8,"period":30},"FreeNormalStand":{"count":10,"period":100}}
+	game.base_clips = game.clips
+	game.tables = {"maps":{"6":{"Name":"Test"}}}
+	game.suit = SKIN
+	prime(game,"Sit",3)
+	prime(game,"Jump",6)
+	game.apply_motion([SIT])
+	game.advance(0.2,{"actors":0},0)
+	assert(game.is_seated() and game.hero==SIT.point and game.state.outfit==["Sit1"])
+	game.advance(1.1,{"actors":0},0)
+	assert(game.state.outfit==["Sit4"])
+	game.riding = true
+	assert(game.suit_frame(false,0).is_empty())
+	game.riding = false
+	game.motion.path = [Vector2(300,103)]
+	game.step(0.05)
+	assert(not game.is_seated() and game.hero.x>SIT.point.x)
+	game.hero = HOME
+	game.apply_motion([JUMP])
+	assert(game.is_flying() and not game.is_seated())
+	game.advance(0.1,{"actors":0},0)
+	game.advance(0.1,{"actors":0},0)
+	assert(game.state.outfit.is_empty() and game.state.lift==60.0)
+	game.advance(0.3,{"actors":0},0)
+	assert(game.state.outfit==["Jump1"] and game.hero==Vector2(300,100))
+	assert(game.state.lift==150.0 and game.state.facing==6)
+	game.advance(0.3,{"actors":0},0)
+	assert(game.state.outfit==["Jump2"] and is_equal_approx(game.state.lift,60.0))
+	game.advance(0.2,{"actors":0},0)
+	assert(not game.is_flying() and game.hero==JUMP.point and game.state.lift==0)
+	game.update_player({"peer":12,"spawn":HOME,"direction":0,"speed":20,"sex":0,"hp":100,"name":"Peer"})
+	game.update_player({"peer":12,"gear":[0,0,0,0],"mounted":false})
+	var peer:Dictionary = game.players[12]
+	peer.skin = SKIN
+	game.apply_motion([SIT.merged({"peer":12})])
+	var row:Dictionary = game.advance_players(0.2,ORIGIN,AREA)[0]
+	assert(row.parts==["Sit1"] and peer.point==SIT.point)
+	peer.point = HOME
+	game.apply_motion([JUMP.merged({"peer":12})])
+	for i in 3:
+		row = game.advance_players(0.1,ORIGIN,AREA)[0]
+	assert(row.parts==["Jump1"] and row.lift>0 and row.pos==Vector2(220,400))
+	game.update_player({"peer":12,"hp":0})
+	assert(not peer.posture.flying and peer.posture.lift==0)
+	game.apply_motion([SIT])
+	game.interrupt_activity()
+	game.step(0.3)
+	assert(not game.is_seated())
+	game.apply_motion([{"flight":true,"point":HOME,"duration":1.0}])
+	game.alive = false
+	game.step(0.1)
+	assert(not game.is_flying() and game.posture.lift==0)
+	game.free()
+	print("PASS character travel")
+	quit()
