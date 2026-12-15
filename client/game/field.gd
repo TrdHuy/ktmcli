@@ -938,7 +938,7 @@ func step(dt:float,real_dt:float=-1.0):
 		if not airborne and alive and not frozen and conditions.steer_allowed():
 			advance_leader(Time.get_ticks_msec(),dt)
 		pad.octant = posmod(motion.facing,8)
-		next += ("Walk" if motion.walking else "Run") if hero!=old or motion.departure or posture.blink else "NormalStand"
+		next += ("Walk" if motion.walking else "Run") if hero!=old or motion.departure or posture.blink or (alive and not frozen and dt>0 and speed>0 and motion.interpolating()) else "NormalStand"
 	elif pad.intent.length()>0:
 		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
 		var n := maxi(1,ceili(move.length()/5))
@@ -1105,6 +1105,8 @@ func release_actor(group:Dictionary,id:int):
 		casting.stop_quest()
 		casting.selected = -1
 
+const MonsterAction = preload("res://game/actors/monster_action.gd")
+
 func creature_step(session_data:Dictionary,dt:float):
 	bot_headers = session_data.get("bot_headers",{})
 	residents = session_data.get("residents",{})
@@ -1162,7 +1164,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			if spells and row.get(14):
 				magic.recover_buffs(id,row[14],spells.data.skills,session_data.get("now",0),session_data.get("rate",0))
 			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
-			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
+			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false}
+			MonsterAction.stand(creatures[id],true)
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
 			continue
@@ -1176,38 +1179,16 @@ func creature_step(session_data:Dictionary,dt:float):
 			if forced:
 				creature_blink(unit,forced)
 			elif event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
-				unit.animation_serial = unit.get("animation_serial",0)+1
-				if unit.has("dash"):
-					unit.dash.stop_trail()
-				unit.action = "wound"
-				unit.left = event.condition[3]
-				unit.period = unit.left
-				unit.phase = 0.0
+				MonsterAction.wound(unit,event.condition[3])
 		elif event.has("spell"):
 			unit.motion.cancel()
-			unit.left = 0.0
 			if unit.point.distance_to(event.point)>=100:
 				unit.point = event.point
 			var skill:Dictionary = spells.skill(event.spell) if spells else {}
 			if skill:
-				unit.motion.facing = event.direction
-				unit.animation_serial = unit.get("animation_serial",0)+1
-				if unit.has("dash"):
-					unit.dash.stop_trail()
-				unit.action = "attack2" if event.special else "attack1"
-				unit.phase = 0.0
-				unit.fight = 10.0
-				var count := int(skill.FixedAttackActionCount)
-				unit.attack_count = maxi(1,count)
-				if count>0:
-					unit.period = 0.7/count
-					unit.left = 0.7
-				else:
-					unit.period = 0.2 if skill.IsSkillNoAddAttackSpeedCooldown else 0.7-0.006*clampi(event.speed,0,100)
-					unit.left = unit.period
+				MonsterAction.cast(unit,event,skill)
 		elif event.has("spawn"):
-			unit.fight = 0.0
-			unit.left = 0.0
+			MonsterAction.stand(unit,false)
 			unit.motion.cancel()
 			if unit.has("dash"):
 				unit.dash.cancel()
@@ -1215,7 +1196,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			unit.point = event.spawn
 			unit.motion.facing = event.direction
 		else:
-			unit.left = 0.0
+			if not event.has("stop"):
+				MonsterAction.interrupt(unit)
 			if event.has("direction") and event.has("from"):
 				unit.motion.facing = event.direction
 			unit.point = unit.motion.redirect(terrain,unit.point,event)
@@ -1245,7 +1227,7 @@ func creature_blink(unit:Dictionary,event:Dictionary):
 	if unit.has("dash"):
 		unit.dash.cancel()
 		unit.erase("dash")
-	unit.left = 0.0
+	MonsterAction.interrupt(unit)
 	if dash.receive(event,unit.point,unit.motion,trails_enabled() and display[7]==0):
 		unit.dash = dash
 		unit.animation_serial = unit.get("animation_serial",0)+1
@@ -1261,15 +1243,15 @@ func advance_creature(unit:Dictionary,speed_value:int,dt:float):
 			unit.phase = dash.age/dash.duration
 			return
 		unit.erase("dash")
-	if unit.conditions.active.has(Conditions.STUN):
+	if not MonsterAction.advance(unit,dt):
 		return
-	unit.fight = maxf(0.0,unit.fight-dt)
-	unit.left = maxf(0.0,unit.left-dt)
 	unit.running = false
 	if unit.motion.path and unit.conditions.move_allowed():
 		var old:Vector2 = unit.point
 		unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,speed_value,0,dt)
-		unit.running = unit.point!=old
+		unit.running = unit.point!=old or (dt>0 and speed_value>0 and unit.motion.interpolating())
+		if unit.running:
+			unit.left = 0.0
 	if unit.left<=0:
 		var action := "normalrun" if unit.running else ("fightstand" if unit.fight>0 else "normalstand1")
 		if action!=unit.action:
@@ -1363,7 +1345,7 @@ func update_player(event:Dictionary):
 		release_actor(players,id)
 		var walk = Motion.new()
 		walk.facing = event.direction
-		players[id] = {"combat_pose":RoleAction.new(),"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
+		players[id] = {"combat_pose":RoleAction.spawned(),"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
@@ -1441,9 +1423,10 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			other.point = travel_action.advance(other.point,walk,dt if real_dt<0 else real_dt,other.conditions.active.has(Conditions.STUN) or prefs[6]==1)
 		if other.hp>0 and not airborne and other.conditions.move_allowed():
 			other.point = walk.advance(terrain,other.point,Vector2.ZERO,other.speed,0,dt)
+		var moving:bool = not airborne and (previous!=other.point or (dt>0 and other.speed>0 and walk.interpolating()))
 		var combat_pose:RoleAction = other.get("combat_pose")
 		if combat_pose:
-			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,previous!=other.point,other.get("mounted",false),
+			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,moving,other.get("mounted",false),
 				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1,other.conditions.active.has(Conditions.STUN))
 		other.conditions.opacity.sample(now,other.point,terrain.zones,terrain.side)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
@@ -1483,7 +1466,6 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			continue
 		# Flight updates the world position, but is not a walking cycle.
 		# On landing request the idle set directly, even after a large step.
-		var moving:bool = not airborne and previous!=other.point
 		if other.pose_set.is_empty():
 			if not other.has("skin"):
 				continue

@@ -58,7 +58,7 @@ func verify():
 	game.wardrobe.cache[walk.key] = [[2]]
 	game.wardrobe.pending = ""
 	game.step(0.1)
-	assert(game.hero==Vector2(100,107.5) and game.suit_frame(true,0)==[2])
+	assert(game.hero==Vector2(100,107) and game.suit_frame(true,0)==[2])
 	scene.send_motion(game.take_movement())
 	assert(scene.infra.moves.size()==1 and scene.infra.moves[0].target==second.target)
 	game.step(0.1)

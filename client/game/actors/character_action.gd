@@ -14,6 +14,7 @@ var cutoff := 0.0
 var duration := 0.0
 var hits := 1
 var fight := 0.0
+var initial_stand := 0.0
 var dead := false
 var last_layer := ""
 var replay := false
@@ -25,7 +26,13 @@ var next_frame := 0.0
 var repeat_wait := false
 var resumed_stand := false
 
+static func spawned():
+	var action = new()
+	action.initial_stand = 0.5
+	return action
+
 func reset():
+	initial_stand = 0.0
 	waiting.clear()
 	cycle.interrupt(0)
 	resumed_stand = false
@@ -50,6 +57,7 @@ func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_spee
 	var action:int = skill.get("CastActionID",0)
 	if dead or airborne or action not in [9,11]:
 		return
+	initial_stand = 0.0
 	var speed := attack_speed if skill.get("IsPhysical",true) else cast_speed
 	var span := (700-6*clampi(speed,0,100))/1000.0
 	var count:int = skill.get("FixedAttackActionCount",-1) if action==9 else -1
@@ -95,6 +103,10 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 			cutoff = elapsed+(elapsed-resumed_at)
 			resumed_at = elapsed
 		return
+	if moving or travel or hurt>0 or mounted:
+		initial_stand = 0.0
+	else:
+		initial_stand = maxf(0.0,initial_stand-dt)
 	if moving or travel:
 		waiting.clear()
 		resumed_stand = false
@@ -116,7 +128,7 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		if elapsed+0.000001<cutoff:
 			return
 		pose = ""
-	if resumed_stand or mounted or fight<=0.000001:
+	if resumed_stand or mounted or maxf(fight,initial_stand)<=0.000001:
 		pose = ""
 	elif pose!="FightStand":
 		play("FightStand",direction,1.0)
