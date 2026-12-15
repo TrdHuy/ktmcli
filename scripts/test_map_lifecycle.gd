@@ -50,8 +50,10 @@ func transition(service,id:int,cancel:=false):
 	driver.map_id = id
 	driver.spawn = SPAWN
 	service.connection.phase = "loading_region"
+	service.content.loader.visible[901] = service.content.image
 	service.decoded.clear()
 	service.load_pending()
+	assert(not service.content.loader.visible.has(901))
 	var history := []
 	var percents := []
 	var cancelled := false
@@ -60,6 +62,10 @@ func transition(service,id:int,cancel:=false):
 	while service.loading:
 		var status:Dictionary = service.loading_status()
 		cover.report(status)
+		# The world still ticks underneath the loading panel, initially with
+		# the old map's tile keys. Never decode them from the new archive.
+		assert(not service.world_tiles(6,[901],"loading_region"))
+		assert(not service.world_tiles(id,[902],"loading_region"))
 		if status.has("region"):
 			var ids := Layers.entrance(status.region,status.spawn,VIEW,300.0)
 			assert(ids==[1,2,4,5])
@@ -84,8 +90,51 @@ func transition(service,id:int,cancel:=false):
 	else:
 		assert(service.music.stream and history.back()=="complete")
 		assert(service.connection.phase=="playing")
+		service.world_tiles(6,[901],"playing")
+		assert(service.decoded.size()==4)
+		service.world_tiles(id,[1,2],"playing")
+		assert(service.decoded.size()==5 and service.decoded.back()==[1,2])
+
+func check_gate_render():
+	const Radar = preload("res://game/radar.gd")
+	var crowd := preload("res://game/actors/crowd.gd").new()
+	preload("res://tests/portals.gd").run(crowd.portals)
+	var points := {"portal":[[8,"City",39,40,10,7,1400,800,100],[9,"Missing",20,30,99]]}
+	var maps := {"10":{"Name":"Town","MapType":"city","Level":10}}
+	crowd.reset(true,points,maps)
+	var area := Rect2(-100,-100,200,200)
+	var rows := crowd.visible(area,Vector2.ZERO)
+	assert(rows.size()==1 and rows[0].portal and rows[0].title=="City")
+	var hidden := [0,0,0,1,0,0,0,1]
+	var stale := crowd.next(rows,hidden)
+	assert(stale.resource=="portal" and stale.direction==0 and stale.motion=="normalstand1")
+	crowd.reset(false,{},maps)
+	assert(not crowd.visible(area,Vector2.ZERO))
+	crowd.reset(true,points,maps)
+	rows = crowd.visible(area,Vector2.ZERO)
+	var request := crowd.next(rows,hidden)
+	var clip := {"image":ImageTexture.new(),"frames":[[0,0,1,1],[1,0,1,1]]}
+	crowd.complete(stale,clip)
+	assert(not crowd.clips and not crowd.pending.is_empty())
+	crowd.complete(request,clip)
+	crowd.animate(rows,0,hidden)
+	assert(crowd.frame(rows[0],0).rect==clip.frames[0])
+	crowd.animate(rows,0.5,hidden)
+	assert(crowd.frame(rows[0],0.5).rect==clip.frames[1])
+	crowd.animate(rows,1.0,hidden)
+	crowd.animate(rows,1.01,hidden)
+	assert(crowd.frame(rows[0],1.01).rect==clip.frames[0])
+	var state := {"trial":{"actors":0},"focus":Vector2.ZERO,"hero":Vector2.ZERO,"players":[]}
+	var data := {"phase":"playing","npc_states":[],"residents":{},"monsters":{},"gather_points":{},"nearby":{},"bot_headers":{}}
+	var visible := Radar.project(state,data,crowd.portals.active,true,false)
+	assert(visible.rows.size()==2 and visible.rows[0].sprite=="Teleport Icon")
+	assert(visible.rows[0].width==250 and visible.rows[0].offset==rows[0].pos)
+	assert(not Radar.project(state,data,crowd.portals.active,false,false).rows)
+	crowd.reset(false,{},maps)
+	assert(not crowd.players and not crowd.clips and not crowd.portals.active)
 
 func verify():
+	check_gate_render()
 	var service := Services.new()
 	root.add_child(service)
 	service.perf.enabled = true
