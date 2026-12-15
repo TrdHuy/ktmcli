@@ -185,6 +185,18 @@ func outfit() -> Dictionary:
 	busy = false
 	return result
 
+# Only the foreground map owns music and a visible loading screen.
+func prepare_region(id:int,progress:Dictionary):
+	if not progress.has("actors"):
+		return
+	progress.stage = "initialize"
+	await get_tree().process_frame
+	if not progress.has("track"):
+		progress.stage = "music"
+		progress.track = await soundtrack(id)
+	progress.stage = "components"
+	await get_tree().process_frame
+
 func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
 	if busy or active.is_empty() or definition.is_empty():
@@ -206,6 +218,7 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 				if attempt>1:
 					await get_tree().create_timer(RETRY_DELAY).timeout
 				progress.done = 0
+				progress.erase("stage")
 				if not await ensure(doc.grid,progress):
 					if progress.get("response_code")==404:
 						break
@@ -216,6 +229,7 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 						break
 					continue
 				progress.done = progress.total
+				await prepare_region(id,progress)
 				if progress.has("measure"):
 					clock = Time.get_ticks_msec()
 				data = Region.unpack(doc,store.path(doc.grid))
