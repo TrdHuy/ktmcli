@@ -1,0 +1,67 @@
+extends RefCounted
+
+# Keep compressed WebP data for the moving window, not sixty GPU textures.
+var slots := []
+var packed := {}
+var pending := []
+var failed := 0
+
+func clear():
+	slots = []
+	pending.clear()
+	packed.clear()
+	failed = 0
+
+func focus(window:Array):
+	if is_same(slots,window):
+		return
+	slots = window
+	pending.clear()
+	var retained := {}
+	for id in slots:
+		if id<1:
+			continue
+		if packed.has(id):
+			retained[id] = packed[id]
+		else:
+			pending.append(id)
+	packed = retained
+
+# map_packs.py emits single-frame 2048x2048 RGB WebP tiles. The archive
+# SHA-256 is checked by the package store before the loader opens it.
+static func valid(data:PackedByteArray) -> bool:
+	if data.size()<30 or data.decode_u32(4)+8!=data.size():
+		return false
+	if data.slice(0,4).get_string_from_ascii()!="RIFF" or data.slice(8,16).get_string_from_ascii()!="WEBPVP8 ":
+		return false
+	var size := data.decode_u32(16)
+	# The VP8 keyframe starts with a three-byte tag and 9D 01 2A sync code.
+	return size>10 and 20+size+(size&1)==data.size() and (data[20]&1)==0 \
+		and data[23]==0x9d and data[24]==1 and data[25]==0x2a \
+		and (data.decode_u16(26)&0x3fff)==2048 and (data.decode_u16(28)&0x3fff)==2048
+
+func read(archive:ZIPReader,id:int) -> PackedByteArray:
+	if packed.has(id):
+		return packed[id]
+	var file := "t%d.webp"%id
+	var data := archive.read_file(file) if archive.file_exists(file) else PackedByteArray()
+	if not valid(data):
+		failed = id
+		return PackedByteArray()
+	if slots.has(id):
+		packed[id] = data
+	return data
+
+func prefetch(archive:ZIPReader):
+	# The camera may overtake background reads. Visible tiles use read()
+	# directly, so drawing never waits for this queue to drain.
+	if pending:
+		read(archive,pending.pop_front())
+
+func decode(archive:ZIPReader,id:int) -> Image:
+	var data := read(archive,id)
+	var image := Image.new()
+	if data.is_empty() or image.load_webp_from_buffer(data)!=OK:
+		failed = id
+		return null
+	return image
