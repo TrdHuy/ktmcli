@@ -73,7 +73,10 @@ func product(row:Dictionary,textures:Dictionary) -> Button:
 	card.expand_icon = true
 	card.add_theme_constant_override("icon_max_width",68)
 	card.icon = textures.get("token_"+str(row.icon))
-	card.text = ("★ " if row.recommended else "")+row.name+"\n"+str(row.hint)+"\n"+row.amount
+	card.text = ("★ " if row.recommended else "")+row.name+"\n"
+	if row.hint:
+		card.text += row.hint+"\n"
+	card.text += row.amount
 	card.tooltip_text = card.text
 	add_child(card)
 	if row.recommended and textures.has("token_icon_tiencu"):
