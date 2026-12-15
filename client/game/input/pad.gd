@@ -17,7 +17,7 @@ func presentation(bounds:Vector2,margin:=0.0) -> Dictionary:
 	var scale := canvas_scale(bounds)
 	var rest := Vector2(margin,bounds.y)+ORIGIN*scale
 	return {"center":center if owner_finger!=-1 else rest,"offset":intent*RADIUS*scale,
-		"diameter":2*RADIUS*scale,"handle":170*scale}
+		"alpha":1.0 if owner_finger!=-1 else 0.3,"diameter":2*RADIUS*scale,"handle":170*scale}
 
 func over_controls(point:Vector2,bounds:Vector2,margin:float) -> bool:
 	var area := AREA*canvas_scale(bounds)
