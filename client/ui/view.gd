@@ -1,5 +1,6 @@
 extends CanvasLayer
 var layers := preload("res://ui/canvas.gd").new()
+var hit_labels = preload("res://ui/hud/hit_labels.gd").new()
 var resource_bonus = preload("res://ui/resource_bonus.gd").new()
 var top_functions = preload("res://ui/top_functions.gd").new()
 var menu_skins := {}
@@ -91,7 +92,7 @@ func release_previews():
 func _ready():
 	add_child(clicks)
 	add_child(layers)
-	for child in [headers,role_headers,stall_labels,caption]:
+	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
 		layers.add_underlay(child)
 	for child in [radar,hud]:
 		layers.add_main(child)
@@ -619,6 +620,7 @@ func draw_state(data:Dictionary):
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
+	hit_labels.display(data if hud.visible else {})
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:

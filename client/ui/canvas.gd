@@ -30,7 +30,8 @@ static func create_ui(prefab:Resource) -> Node:
 func attach(layer:Control,node:Node):
 	if node in layer.get_children():
 		return
-	if node.is_inside_tree() or is_ancestor_of(node):
+	# An instantiated child still has a sibling index before entering the tree.
+	if node.get_index(true)>=0:
 		node.reparent(layer,false)
 	else:
 		layer.add_child(node)

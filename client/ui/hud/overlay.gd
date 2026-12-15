@@ -115,9 +115,6 @@ func _draw():
 	var progress:Dictionary = state.get("progress",{})
 	if not progress.is_empty():
 		draw_progress(view,progress)
-	for hit in state.get("hits",[]):
-		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
-		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)
 
 static func progress_frame(view:Vector2) -> Rect2:
 	var factor := minf(view.x/2230,view.y/1080)
