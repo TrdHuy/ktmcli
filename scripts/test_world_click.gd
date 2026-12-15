@@ -39,6 +39,7 @@ func verify():
 	var scene := Scene.new()
 	root.add_child(scene)
 	var game = scene.game
+	check_ground(scene)
 	game.local_actor = 12
 	game.position = Vector2(17,19)
 	game.scale = Vector2(1.2,1.2)
@@ -117,3 +118,58 @@ func verify():
 	preload("res://tests/monster_face.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/monster_pick.gd").new(),preload("res://ui/monster_face.gd").new())
 	print("PASS peer hitbox, selection, vendor release, UI intercept, cancellation, multi-touch, reuse and map transition")
 	quit()
+
+func check_ground(scene):
+	var game = scene.game
+	game.position = Vector2(10,15)
+	game.scale = Vector2(1.25,1.25)
+	game.hero = Vector2(100,100)
+	game.state = {"origin":Vector2(320,500)}
+	game.terrain.side = 32
+	game.terrain.extent = Vector2i(32,32)
+	game.terrain.mask.resize(1024)
+	game.terrain.mask.fill(1)
+	game.terrain.zones.resize(1024)
+	var point:Vector2 = game.to_global(Vector2(520,300))
+	scene.touch(0,true,point,false,true)
+	scene.touch(1,true,point)
+	scene.touch(1,false,point)
+	scene.touch(0,false,point,false,true)
+	assert(not game.ground.pending)
+	scene.touch(0,true,point)
+	scene.touch(0,false,point,true)
+	assert(not game.ground.pending)
+	scene.touch(0,true,point)
+	scene.touch(0,false,point)
+	scene._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert(not game.ground.pending)
+	scene.touch(0,true,point)
+	scene.touch(0,false,point)
+	assert(game.ground.pending.size()==1)
+	var due:int = game.ground.pending[0].due
+	assert(game.check_ground(due-1,false).is_empty())
+	var move:Dictionary = game.check_ground(due,false)
+	assert(move.origin==Vector2i(100,100) and move.target==Vector2i(200,200))
+	assert(game.motion.path.back()==Vector2(200,200))
+	game.terrain.zones[330] = 1
+	var clip := {"frames":[[1],[2]],"image":null}
+	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.75,game.terrain.zones,32)
+	assert(ring.rect==[2] and ring.scale==0.5 and ring.tint.a==0.5)
+	game.motion.cancel()
+	assert(not game.motion.marker.is_finite())
+	for reason in ["rate","stall","attack","transition"]:
+		scene.touch(0,true,point)
+		scene.touch(0,false,point)
+		var next:int = game.ground.pending.front().due
+		if reason=="rate":
+			game.ground.last = next-99
+		else:
+			game.ground.last = next-100
+		game.casting.waiting = reason=="attack"
+		game.frozen = reason=="transition"
+		var result:Dictionary = game.check_ground(next,reason=="stall")
+		assert(result.has("warning") if reason=="stall" else not result)
+		assert(not game.motion.path)
+	game.frozen = false
+	game.casting.waiting = false
+	game.ground.reset()

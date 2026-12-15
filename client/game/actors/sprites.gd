@@ -182,8 +182,9 @@ func _draw():
 func draw_effect(effect:Dictionary,origin:Vector2):
 	var box:Array = effect.rect
 	var size := Vector2(box[2],box[3])
-	var point:Vector2 = origin+effect.point*Vector2(1,-1)+Vector2(box[4]+160,box[5]-140)
-	draw_texture_rect_region(effect.image,Rect2(point,size),Rect2(Vector2(box[0],box[1]),size),effect.tint)
+	var factor:float = effect.get("scale",1.0)
+	var point:Vector2 = origin+effect.point*Vector2(1,-1)+Vector2(box[4]+160,box[5]-140)*factor
+	draw_texture_rect_region(effect.image,Rect2(point,size*factor),Rect2(Vector2(box[0],box[1]),size),effect.tint)
 
 # An absent animation affects only its owner. Keep the remaining draw list alive.
 static func npc_pose(unit:Array,poses:Array,elapsed:float) -> Array:

@@ -139,6 +139,7 @@ func session(data:Dictionary):
 	bot_headers = {}
 	residents = {}
 	role_touches.clear()
+	ground.reset()
 	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
 	train_skills = []
 	duel_skills = []
@@ -548,6 +549,13 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	if motion.marker.is_finite():
+		if not motion.path:
+			motion.marker = Vector2.INF
+		else:
+			var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(magic.request(75,"Aura",0),{}),elapsed,terrain.zones,terrain.side)
+			if ring:
+				state.auras.append(ring)
 	state.lift = posture.lift
 	state.trail = posture.trail
 	leader_pose.leader(state,conditions.active.has(Conditions.STUN) or display[5]==1)
@@ -823,6 +831,7 @@ func stamina(vitals:Dictionary):
 	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
 
 const WorldClick = preload("res://game/input/world_click.gd")
+var ground := preload("res://game/input/ground_press.gd").new()
 var role_touches := {}
 var players := {}
 var wardrobe = preload("res://game/actors/wardrobe.gd").new()
@@ -1144,6 +1153,41 @@ func progress(rejection:Dictionary) -> Dictionary:
 				return result
 		return {}
 	return action
+
+func press_ground(event:InputEventScreenTouch,now:int):
+	if not online or frozen or not state.has("origin") or not ground.schedule(event,now):
+		return
+	trip.stop()
+	reached = 0
+	objective = {}
+	clear_hunt()
+
+func check_ground(now:int,selling:bool) -> Dictionary:
+	var screen:Vector2 = ground.take(now)
+	if not screen.is_finite() or not online or frozen or is_flying() or not alive or not state.has("origin"):
+		return {}
+	if selling:
+		return {"warning":"Trong trạng thái bán hàng không thể di chuyển!"}
+	if not conditions.steer_allowed():
+		return {"warning":"Đang trong trạng thái bị khống chế, không thể di chuyển!"}
+	if not skill_finished(now) or not pad.intent.is_zero_approx():
+		return {}
+	# Subtract translation before dividing to preserve exact cell boundaries.
+	var target:Vector2 = ((screen-position)/scale-state.origin)*Vector2(1,-1)
+	ground.last = now
+	casting.selected = -1
+	casting.chasing = -1
+	relations.target = 0
+	seeking = 0
+	vendor = 0
+	merchant.stop()
+	var route:Dictionary = terrain.journey(hero,Vector2(Vector2i(target)),hero)
+	if not route.path:
+		return {"warning":"Vị trí đích không thể đến được!"}
+	var packet:Dictionary = motion.start(route)
+	motion.marker = target
+	motion.packet = {}
+	return packet
 
 func walk_to(point:Vector2) -> Dictionary:
 	if not conditions.steer_allowed():
