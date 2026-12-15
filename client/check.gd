@@ -5469,8 +5469,11 @@ func check_hotkeys():
 	assert(groups[0].size()==2 and groups[1].size()==2 and groups[2][0].id==24)
 	var panel = preload("res://ui/hotkeys.gd").new()
 	root.add_child(panel)
-	panel.open({"names":["A","B","C","D","E","F"],"groups":groups},1)
-	panel.pick(0)
+	panel.open({"slots":[{},{},{},{},{},{}],"groups":groups})
+	assert(not panel.chooser.visible)
+	panel.buttons[1].pressed.emit()
+	panel.row.get_child(0).pressed.emit()
+	assert(not panel.chooser.visible and panel.visible)
 	var event:Dictionary = panel.events.pop_front()
 	assert(event.id==22 and event.index==1)
 	var save = driver.hotkeys

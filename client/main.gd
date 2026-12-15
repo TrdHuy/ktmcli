@@ -84,11 +84,11 @@ func _unhandled_input(event):
 			if ui.hud.state.get("aura",{}):
 				infra.perform("toggle_aura",{})
 			else:
-				ui.hotkeys.open(game.bindings(auto_context),5)
+				ui.hotkeys.open(game.bindings(auto_context))
 			return
 		if slot>=0:
 			if game.online and slot<game.bar.size() and game.bar[slot]<=0:
-				ui.hotkeys.open(game.bindings(auto_context),slot)
+				ui.hotkeys.open(game.bindings(auto_context))
 				return
 			if slot==0:
 				monster_pick.stop()
@@ -367,10 +367,11 @@ func handle(intent:Dictionary):
 				infra.perform(op,value)
 				if value.has("keys"):
 					game.shortcuts = value["keys"]
-					game.refresh_shortcuts()
+					# Assignment/reset keeps the chosen IDs. Weapon substitution is a reload step.
+					game.bar = preload("res://game/quickbar.gd").saved_slots(game.shortcuts)
 				if value.has("aura"):
 					auto_context.aura = value.aura
-				ui.hotkeys.open(game.bindings(auto_context),maxi(0,intent.index))
+				ui.hotkeys.refresh(game.bindings(auto_context),intent.index)
 		"submission":
 			submit_items(intent)
 		"crystals":
@@ -1231,7 +1232,7 @@ func change_tree(intent:Dictionary):
 			tree.choose(0)
 			menu.panel.hide()
 		"keys":
-			ui.hotkeys.open(game.bindings(auto_context),0)
+			ui.hotkeys.open(game.bindings(auto_context))
 			ui.hotkeys.move_to_front()
 		"more","less":
 			tree.adjust(intent.index,1 if intent.action=="more" else -1)
