@@ -5718,6 +5718,7 @@ func check_exchange():
 	game.free()
 
 func check_nearby():
+	preload("res://tests/nearby.gd").run(root,preload("res://ui/nearby.gd"),preload("res://game/relations.gd"))
 	var bonds = preload("res://game/relations.gd").new()
 	assert(bonds.classify({10:3},{10:3},false,true,false)=="")
 	assert(bonds.classify({6:3},{6:3},true,true,true)=="enemy")
@@ -5755,7 +5756,7 @@ func check_nearby():
 	root.add_child(panel)
 	panel.show()
 	panel.display(state)
-	assert(panel.rows.get_child_count()==10 and panel.rows.get_child(0).text.contains("School"))
+	assert(panel.rows.get_child_count()==10 and panel.cells[0].school.text=="School")
 	panel.enemies.get_child(0).pressed.emit()
 	assert(panel.events.pop_front()=={"op":"select_peer","role":12,"enemy":true})
 	panel.focus_peer(state.near[0])
