@@ -112,7 +112,8 @@ func exchange():
 		finish.disabled = true
 
 func send(action:int,data:Dictionary={}):
-	events.append({"op":"trade","action":action}.merged(data))
+	if state.has("ticket"):
+		events.append({"op":"trade","action":action,"ticket":state.ticket}.merged(data))
 
 func fill(grid:GridContainer,data:Dictionary,textures:Dictionary,action:int):
 	while grid.get_child_count()>data.capacity:

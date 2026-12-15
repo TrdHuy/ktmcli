@@ -138,7 +138,8 @@ func act(intent:Dictionary):
 	if not matches(intent.key):
 		note.text = "Vật phẩm không tồn tại!"
 		return
-	reset()
+	if intent.action!="share" or not advertisement.visible:
+		reset()
 	selected = intent.key
 	if intent.action=="share":
 		var item:Dictionary = grids[selected.site].get_child(selected.index).entry

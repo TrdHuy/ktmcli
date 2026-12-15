@@ -104,12 +104,17 @@ func artwork(texture:Texture2D):
 	separator.texture = sprite(Rect2(0,580,300,2))
 
 func present(intent:Dictionary,item:Dictionary,textures:Dictionary,whisper:String):
-	dismiss()
+	var rebind:bool = visible and not pending.is_empty()
+	if not rebind:
+		dismiss()
 	warning = ""
 	pending = intent.duplicate(true)
-	recipient = whisper
 	artwork(textures.get("advertise"))
 	preview.display(item.duplicate(),textures,false)
+	if rebind:
+		refresh_private(whisper)
+		return
+	recipient = whisper
 	for id in CHANNELS:
 		channel.add_item(CHANNELS[id],id)
 	if recipient:

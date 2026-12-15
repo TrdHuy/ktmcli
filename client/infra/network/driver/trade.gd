@@ -2,6 +2,7 @@ extends RefCounted
 
 var ticket := -1
 var partner := -1
+var pending_peer := -1
 var sheet := {}
 var changed := false
 var sent_lock := false
@@ -15,6 +16,7 @@ func clear():
 	sent_done = false
 	ticket = -1
 	partner = -1
+	pending_peer = -1
 
 func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 	var fields := text.split(":")
@@ -31,11 +33,18 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 	var peer := recipient if mine else sender
 	if (not mine and recipient!=role) or not peers.has(peer):
 		return
+	# One exchange window keeps its original partner until cancellation
+	# or completion. A replayed agreement must not replace that binding.
+	if partner>=0 and (peer!=partner or action in [1,2,3]):
+		return
+	if action in [4,10,11] and partner!=peer:
+		return
 	match action:
 		1:
 			if mine:
 				if result>=0:
 					ticket = result
+					pending_peer = peer
 				else:
 					tips.append(failure(result,action,mine))
 			elif result>=0:
@@ -48,11 +57,12 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 		3:
 			if result<0:
 				tips.append(failure(result,action,mine))
-			else:
+			elif result==ticket and pending_peer==peer:
 				partner = peer
+				pending_peer = -1
 				changed = true
 		4:
-			if not mine:
+			if not mine and result==ticket:
 				clear()
 				tips.append("Đối phương đã hủy giao dịch!")
 
@@ -86,6 +96,8 @@ func failure(code:int,action:int,mine:bool) -> String:
 	return "Giao dịch thất bại, mã lỗi: %d!"%code
 
 func invite(peer:int,role:int,peers:Dictionary,tips:Array) -> Array:
+	if partner>=0:
+		return []
 	if not peers.has(peer):
 		tips.append("Không tìm thấy người chơi tương ứng xung quanh!")
 		return []
@@ -94,8 +106,11 @@ func invite(peer:int,role:int,peers:Dictionary,tips:Array) -> Array:
 func request(data:Dictionary,role:int,cash:int=0) -> Array:
 	if data.has("action"):
 		return change(data,role,cash)
+	if partner>=0:
+		return []
 	if data.accepted:
 		ticket = data.ticket
+		pending_peer = data.role
 	return [172,"%d:%d:%d:%d"%[role,data.role,3 if data.accepted else 2,data.ticket]]
 
 func outcome(result:int,mine:bool) -> String:
@@ -115,10 +130,14 @@ func outcome(result:int,mine:bool) -> String:
 	return ""
 
 func update(body:PackedByteArray,role:int):
-	var row = Proto.decode("exchange_data",Proto.unwrap(body),[1,2,3])
-	if row==null or row[1]!=ticket or role not in [row[2],row[3]]:
+	# The server stores the ticket as an external key. If the payload
+	# also carries a nonzero ticket, it must match the active window.
+	if partner<=0 or ticket<=0:
 		return
-	if partner!=-1 and partner not in [row[2],row[3]]:
+	var row = Proto.decode("exchange_data",Proto.unwrap(body),[2,3])
+	if row==null or row[1] not in [0,ticket]:
+		return
+	if not ((row[2]==role and row[3]==partner) or (row[2]==partner and row[3]==role)):
 		return
 	sheet = row
 	changed = true
@@ -144,13 +163,15 @@ func snapshot(role:int,peers:Dictionary) -> Dictionary:
 func change(data:Dictionary,role:int,cash:int) -> Array:
 	if partner<0 or ticket<0 or data.action not in [4,5,6,7,9,11]:
 		return []
+	if data.get("ticket",ticket)!=ticket:
+		return []
 	var value := ticket
 	var peer := partner
 	match data.action:
 		4:
 			clear()
 		5,6:
-			if data.get("ticket",ticket)!=ticket or data.row.amount<=0 or (data.action==5 and data.row.locked):
+			if data.row.amount<=0 or (data.action==5 and data.row.locked):
 				return []
 			value = data.row.id
 		7:
