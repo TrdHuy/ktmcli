@@ -6,6 +6,7 @@ using ICSharpCode.SharpZipLib.Zip;
 
 class Probe {
     static void Main() {
+        ZipStrings.CodePage=System.Text.Encoding.UTF8.CodePage;
         var rng=new Random(66);
         for(int i=0;i<24;i++){
             string path=Path.GetFullPath("input"+i+".zip");
@@ -19,7 +20,8 @@ class Probe {
                         if(i%3!=0)rng.NextBytes(data);
                     }
                     string name="Data/"+(i%2==0?"nested/":"nested\\")+"sample"+k+".unity3d";
-                    zip.PutNextEntry(new ZipEntry(name));
+                    if(i%4>=2)name=name.Replace("nested","Cảnh đêm 雪").Replace("sample","vật phẩm ");
+                    zip.PutNextEntry(new ZipEntry(name){IsUnicodeText=true});
                     zip.Write(data,0,data.Length);
                 }
                 zip.Finish();

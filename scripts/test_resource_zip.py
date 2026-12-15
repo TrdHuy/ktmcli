@@ -120,6 +120,8 @@ def verify(folder, assets, godot):
     if "loading" in catalog:
         assert list(hits)[:3] == ["catalog.json", "loading.png", "world.zip"]
         assert hits.pop("loading.png") == 2
+    if "intro" in packs:
+        assert hits.pop(packs["intro"]["url"], 0) == 1, hits
     assert hits == {"catalog.json": 2, "world.zip": 1, "actors.zip": 8, bad_url: 5, "outfit.zip": 2,
                     "regions/offline.json": 2, "regions/6.json": 3, grid: 4, region["images"]["url"]: 1}, hits
     print("PASS ZIP request counts and cache reuse")
