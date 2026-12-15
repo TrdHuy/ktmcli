@@ -10,12 +10,17 @@ var embedded := true
 var background_visible := true
 var normal_color:Variant
 var active_color:Variant
+var image_color := Color.WHITE:
+	set(value):
+		image_color = value
+		refresh()
 
-func configure(normal:String,alternate:String,group:ButtonGroup=null,caption_in_image:bool=true):
+func configure(normal:String,alternate:String,group:ButtonGroup=null,
+		caption_in_image:bool=true,independent_toggle:=false):
 	normal_key = normal
 	alternate_key = alternate
 	embedded = caption_in_image
-	toggle_mode = group!=null
+	toggle_mode = group!=null or independent_toggle
 	button_group = group
 	if toggle_mode and not toggled.is_connected(refresh):
 		toggled.connect(refresh)
@@ -50,6 +55,7 @@ func refresh(_selected:bool=false):
 		elif image:
 			var style := StyleBoxTexture.new()
 			style.texture = image
+			style.modulate_color = image_color
 			add_theme_stylebox_override(state,style)
 		else:
 			remove_theme_stylebox_override(state)

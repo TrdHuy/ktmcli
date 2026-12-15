@@ -10,6 +10,7 @@ var list := GridContainer.new()
 var roster := HBoxContainer.new()
 var previews := []
 var tabs := []
+var pages := preload("res://ui/tab_panel.gd").new()
 var controls := {}
 var actions := HBoxContainer.new()
 var members := ScrollContainer.new()
@@ -49,14 +50,14 @@ func _ready():
 	var close = button(panel,"Đóng","Btn_Close","close")
 	close.position = Vector2(1506,18)
 	close.size = Vector2(64,64)
-	var group := ButtonGroup.new()
 	for entry in [["Thành viên","Btn_ThanhVien","Btn_ThanhVien_Active"],["Xin vào đội","Btn_xinvaodoi","Btn_xinvaodoi_active"]]:
 		var tab := SpriteButton.new()
-		tab.configure("team_"+entry[1],"team_"+entry[2],group)
+		tab.configure("team_"+entry[1],"team_"+entry[2],pages)
 		tab.text = entry[0]
 		tab.position = Vector2(68+230*tabs.size(),100)
 		tab.size = Vector2(210,65)
 		tab.pressed.connect(select_tab.bind(tabs.size()))
+		tab.toggled.connect(tab_changed.bind(tabs.size()))
 		panel.add_child(tab)
 		tabs.append(tab)
 	panel.add_child(members)
@@ -133,10 +134,12 @@ func clear_roster():
 	for cell in roster.get_children():
 		cell.clear()
 
+func tab_changed(active:bool,index:int):
+	if active:
+		select_tab(index)
+
 func select_tab(index:int):
-	tabs[index].button_pressed = true
-	members.visible = index==0
-	requests.visible = index==1
+	pages.select(tabs,[members,requests],index)
 
 func pick(cell:Member):
 	if not cell.disabled:

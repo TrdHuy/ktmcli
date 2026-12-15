@@ -19,6 +19,7 @@ var launch := Button.new()
 var panel := Panel.new()
 var pages := []
 var buttons := []
+var headers := preload("res://ui/tab_panel.gd").new()
 var fields := []
 var draft := {}
 var arrows := []
@@ -57,6 +58,9 @@ func _ready():
 		tab.text = group[0]
 		tab.size = Vector2(274,47)
 		tab.position = Vector2(47+(2-i)*286,20)
+		tab.toggle_mode = true
+		tab.button_group = headers
+		tab.toggled.connect(tab_changed.bind(i))
 		tab.pressed.connect(select.bind(i))
 		for j in group[2].size():
 			var spec:Array = group[2][j]
@@ -90,10 +94,12 @@ func _ready():
 		button.pressed.connect(finish.bind(save))
 	add_picker()
 
+func tab_changed(active:bool,index:int):
+	if active:
+		select(index)
+
 func select(index:int):
-	for i in pages.size():
-		pages[i].visible = index==i
-		buttons[i].disabled = index==i
+	headers.select(buttons,pages,index)
 
 func layout(view:Vector2):
 	size = view

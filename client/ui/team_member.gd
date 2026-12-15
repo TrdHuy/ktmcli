@@ -1,4 +1,4 @@
-extends Button
+extends "res://ui/sprite_button.gd"
 
 const COLORS = preload("res://ui/contact_row.gd").COLORS
 
@@ -18,7 +18,7 @@ var labels := []
 
 func _init():
 	custom_minimum_size = Vector2(280,564)
-	toggle_mode = true
+	configure("team_Input_Class","team_Input_Class_Active",null,false,true)
 	add_child(preview)
 	preview.position = Vector2(0,92)
 	preview.size = Vector2(280,355)
@@ -57,14 +57,7 @@ func decorate(images:Dictionary):
 	plus.texture = images.get("team_Icon_Plus")
 	for strip in labels:
 		strip.texture = images.get("team_Input_Name_Level")
-	for style in ["normal","disabled","hover","pressed","hover_pressed"]:
-		var key := "team_Input_Class_Active" if style in ["pressed","hover_pressed"] else "team_Input_Class"
-		if images.has(key):
-			var bg := StyleBoxTexture.new()
-			bg.texture = images[key]
-			add_theme_stylebox_override(style,bg)
-		else:
-			remove_theme_stylebox_override(style)
+	bind_images(images)
 	if disabled:
 		text = "" if plus.texture else "+"
 

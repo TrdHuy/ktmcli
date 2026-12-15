@@ -126,6 +126,10 @@ static func controls(ui,normal,active):
 		assert(command.size==Vector2(52,48))
 		assert(command.get_theme_stylebox("disabled").texture==active)
 		assert(command.get_theme_stylebox("normal").texture==normal)
+	ui.forward.image_color = Color.RED
+	assert(ui.forward.get_theme_stylebox("disabled").modulate_color==Color.RED)
+	assert(ui.forward.get_theme_stylebox("normal").modulate_color==Color.RED)
+	ui.forward.image_color = Color.WHITE
 	ui.tabs[3].pressed.emit()
 	assert(ui.pending.visible and not ui.tabs[3].toggle_mode and second.button_pressed)
 	ui.pending.close.pressed.emit()
