@@ -2200,6 +2200,8 @@ def run():
         for save in (False, True):
             adb("shell","input","tap","1100","225")
             time.sleep(0.3)
+            adb("shell","input","tap","1380","142")
+            time.sleep(0.3)
             if not save:
                 capture("support")
             adb("shell","input","tap","393","800")
