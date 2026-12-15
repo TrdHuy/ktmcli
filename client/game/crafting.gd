@@ -110,7 +110,9 @@ func select(id:int):
 	recipe = next
 	selected = true
 	sufficient = energy[gene]>=recipe.Cost
-	ready = sufficient
+	# Browsing another recipe while crafting cannot replace the outstanding
+	# request. The server only replies to the first one.
+	ready = sufficient and not pending
 
 func quantity(id:int) -> int:
 	var count := 0
@@ -120,7 +122,7 @@ func quantity(id:int) -> int:
 	return count
 
 func request() -> Dictionary:
-	if pending and not ready:
+	if pending:
 		return {}
 	if not recipe:
 		automatic = false

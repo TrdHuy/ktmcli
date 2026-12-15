@@ -43,6 +43,7 @@ CASES = {
     "action_progress": "action progress",
     "submission": "submission grids",
     "mini_tasks": "mini task tracker",
+    "skill_windows": "skill windows",
     "hand_skill": "hand skill editor",
     "task_box": "task box",
     "player_shop": "player shop",
