@@ -96,6 +96,26 @@ func check_trail(game):
 	game.hero = HOME
 	game.render_rate = 60
 
+func check_blink(game):
+	var dash := JUMP.merged({"blink":true})
+	game.hero = HOME
+	game.apply_motion([JUMP,dash])
+	game.step(0.25)
+	assert(game.hero==Vector2(200,100) and game.posture.lift==0)
+	assert(game.posture.action()=="RunAttack" and game.posture.trail!=null)
+	assert(game.posture.sample([[1],[2],[3],[4]])==[2])
+	game.apply_motion([{"flight":true,"blink":true,"point":game.hero,"duration":0.5}])
+	assert(not game.is_flying() and game.posture.trail==null)
+	var data := {"monsters":{55:{6:100,7:100,8:0,9:12,13:10}},"steering":[dash.merged({"monster":55})]}
+	game.creature_step(data,0.25)
+	var unit:Dictionary = game.creatures[55]
+	assert(unit.action=="normalrun" and unit.dash.trail!=null and unit.phase==0.25)
+	assert(data.monsters[55][6]==200 and unit.point==Vector2(200,100))
+	data.steering = []
+	game.creature_step(data,0.75)
+	assert(unit.point==JUMP.point and not unit.has("dash") and unit.action=="normalstand1")
+	game.hero = HOME
+
 func verify():
 	check_travel()
 	var game = Field.new()
@@ -112,6 +132,7 @@ func verify():
 	prime(game,"Sit",3)
 	prime(game,"Jump",6)
 	check_trail(game)
+	check_blink(game)
 	game.apply_motion([SIT])
 	game.advance(0.2,{"actors":0},0)
 	assert(game.is_seated() and game.hero==SIT.point and game.state.outfit==["Sit1"])

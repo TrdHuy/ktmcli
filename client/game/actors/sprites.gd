@@ -20,6 +20,11 @@ func render(data:Dictionary):
 	state = data
 	if data.get("trail") and data.display[5]==0:
 		sample_trail(data,data.focus,true)
+	for mob in onscreen:
+		if mob.get("trail") and data.display[7]==0:
+			var pose:Dictionary = crowd.frame(mob,data.elapsed)
+			if pose and mob.trail.due():
+				mob.trail.capture(mob.pos-data.origin,mob.tint,[[0,pose.image,pose.rect]])
 	for peer in data.get("players",[]):
 		if peer.get("trail") and peer.get("prefs",data.display)[6]==0:
 			sample_trail(peer,peer.pos,false)
@@ -116,6 +121,8 @@ func _draw():
 				units.append([entry.pos,entry])
 		for entry in onscreen:
 			if not prefs or entry.get("prefs",prefs)[7]==0 or entry.portal:
+				if entry.get("trail"):
+					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
 	for unit in ([] if trial.actors or crowd.live else town.folks):
 		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):
