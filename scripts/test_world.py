@@ -42,6 +42,8 @@ CASES = {
     "player_shop": "player shop",
     "local_scroll": "local scroll",
     "map_tabs": "map tabs",
+    "map_actions": "map actions",
+    "guild_query": "guild and world territory",
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
     "leader_motion": "leader movement",

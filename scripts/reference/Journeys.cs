@@ -1,4 +1,5 @@
 using System;
+using FSPlay.KiemVu;
 using System.IO;
 using System.Text.Json;
 using System.Linq;
@@ -35,7 +36,8 @@ for (int i=0; i<220; ++i) {
     var route = scene.FindPath(actor,ref a,ref b);
     int[] XY(Vector2 p) => [(int)p.x,(int)p.y];
     Console.WriteLine(JsonSerializer.Serialize(new {
-        start=XY(source),end=XY(dest),valid,origin=XY(a),target=XY(b),path=route?.Select(XY)
+        start=XY(source),end=XY(dest),valid,origin=XY(a),target=XY(b),path=route?.Select(XY),
+        connected=KTGlobal.HasPath(source,dest),linear=XY(KTGlobal.FindLinearNoObsPoint(source,dest))
     }));
 }
 namespace UnityEngine {

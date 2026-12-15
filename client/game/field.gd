@@ -1348,24 +1348,25 @@ func navigate(destination:int,npc:int) -> Dictionary:
 	var goals:Array = [destination] if destination>0 else [map_id]
 	if destination<0:
 		goals = travel.definitions.groups.get(str(destination),{}).get("maps",[map_id])
-	if objective.has("quest") and not conditions.steer_allowed():
+	if not conditions.steer_allowed():
 		return {"warning":"Bạn đang bị trạng thái khống chế, không thể di chuyển!"}
 	if not goals.any(func(member): return int(member)==map_id):
-		var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
-		if started:
-			return started
-		var names := PackedStringArray()
-		if objective.has("quest"):
-			for member in trip.path:
-				var label:String = tables.get("maps",{}).get(str(member),{}).get("Name",str(member))
-				names.append("[%s]"%label)
-		var first := progress({})
-		if names:
-			first.quest_route = names
-		return first
+		return travel_to_region(goals,npc)
 	if npc==0 and objective.get("type")=="map":
 		return {}
 	return approach_objective(npc)
+
+func travel_to_region(goals:Array,npc:int) -> Dictionary:
+	var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
+	if started:
+		return started
+	var names := PackedStringArray()
+	for member in trip.path:
+		var label:String = tables.get("maps",{}).get(str(member),{}).get("Name",str(member))
+		names.append("[%s]"%label)
+	var first := progress({})
+	first.quest_route = names
+	return first
 
 func touch_drop(point:Vector2) -> bool:
 	var id:int = loot.hit(point)
@@ -1712,7 +1713,7 @@ func approach_objective(code:int) -> Dictionary:
 			return {}
 		var result := walk_to(target)
 		if result.has("path"):
-			if objective.has("quest"):
+			if objective.has("quest") or objective.get("from_map",false):
 				quest_leg(target,result)
 			seeking = code
 		return result
@@ -1798,11 +1799,11 @@ func describe_dialog(data:Dictionary) -> Dictionary:
 	return data
 
 func local_map() -> Dictionary:
-	var row:Dictionary = tables.maps[str(map_id)]
+	var row:Dictionary = tables.get("maps",{}).get(str(map_id),{})
+	if not online or frozen or not row:
+		return {}
 	if not row.ShowMiniMap:
 		return {"warning":"Ở đây không được sử dụng bản đồ khu vực!"}
-	if not online or frozen:
-		return {}
 	return {"id":map_id,"name":row.Name,"world":Vector2(row.Width,row.Height),"points":markers,"hero":hero}
 
 func navigate_here(id:int,point:Vector2,selling:=false) -> Dictionary:
@@ -1816,11 +1817,13 @@ func navigate_here(id:int,point:Vector2,selling:=false) -> Dictionary:
 		return {"warning":"Trong trạng thái bán hàng không thể di chuyển!"}
 	if not conditions.steer_allowed():
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể di chuyển!"}
-	if striking or casting.waiting:
+	if striking or not ready_to_move(Time.get_ticks_msec()):
 		return {}
 	merchant.stop()
 	var command := walk_to(Vector2(int(point.x),int(point.y)))
 	if command.has("path"):
+		casting.chasing = -1
+		quest_resident.reset()
 		motion.navigating = true
 		trip.stop()
 		seeking = 0
@@ -1851,6 +1854,8 @@ func navigate_map(id:int) -> Dictionary:
 	merchant.stop()
 	if not online or not alive or frozen or striking or not tables.maps.has(str(id)):
 		return {}
+	if id!=map_id and not conditions.steer_allowed():
+		return {"warning":"Bạn đang bị trạng thái khống chế, không thể di chuyển!"}
 	trip.stop()
 	quest_resident.reset()
 	seeking = 0
@@ -1860,8 +1865,7 @@ func navigate_map(id:int) -> Dictionary:
 	motion.cancel()
 	if id==map_id:
 		return {}
-	var result:Dictionary = trip.start(travel,inventory.entries,map_id,[id],0)
-	return result if not result.is_empty() else progress({})
+	return travel_to_region([id],0)
 
 func navigate_contact(id:int,npc:int) -> Dictionary:
 	merchant.stop()
@@ -1870,7 +1874,7 @@ func navigate_contact(id:int,npc:int) -> Dictionary:
 	clear_hunt()
 	reached = 0
 	quest_resident.reset()
-	objective = {"id":npc,"type":"npc","map":id,"pickup":false}
+	objective = {"id":npc,"type":"npc","map":id,"pickup":false,"from_map":true}
 	return navigate(id,npc)
 
 func agenda(day:int,clock_ms:int,context:Dictionary={}) -> Dictionary:
