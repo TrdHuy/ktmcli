@@ -21,7 +21,8 @@ func role_failure() -> String:
 func snapshot() -> Dictionary:
 	if (phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)) and not driver.check_role_connection():
 		phase = leave_roles()
-	driver.population.expire(Time.get_ticks_msec())
+	if phase=="playing" and driver.active:
+		driver.population.packs.advance(Engine.get_process_frames(),Time.get_ticks_msec(),driver.pulse.delta)
 	var transfer:bool = phase=="playing" and driver.transfer
 	if transfer:
 		driver.transfer = false
@@ -464,6 +465,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 
 func bind_dialog_items(records:Dictionary):
 	driver.lua_dialog.catalog = records
+	driver.population.packs.catalog = records
 
 func bind_titles(records:Dictionary):
 	driver.honors.catalog = records
