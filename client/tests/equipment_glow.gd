@@ -1,0 +1,64 @@
+extends RefCounted
+
+static func run(model):
+	var effect = model.new()
+	var style := {"threshold":20,"category":11,"star":Color(1,1,1,0.1),"from":Color.RED,"to":Color(0,1,0.5,0.5)}
+	var prefs := []
+	prefs.resize(15)
+	prefs.fill(0)
+	var sheet = ImageTexture.create_from_image(Image.create(64,48,false,Image.FORMAT_RGBA8))
+	var left := [0,sheet,[2,3,18,20,-4,5],8]
+	var right := [3,sheet,[4,7,18,20,4,5],9]
+	var body := [9,sheet,[4,7,18,20,4,5],5]
+	var data := {"glow":style,"outfit":[left,body,right],"elapsed":0.0,"display":prefs}
+	var here := Vector2(12,34)
+	assert(effect.begin(data))
+	assert(not effect.batch(0,left,here,Color.WHITE))
+	data.elapsed = 0.19
+	effect.begin(data)
+	assert(not effect.batch(0,right,here,Color.WHITE))
+	data.elapsed = 0.2
+	effect.begin(data)
+	var batch = effect.batch(0,left,here,Color.WHITE)
+	assert(batch and not effect.batch(0,body,here,Color.WHITE))
+	assert(effect.coefficient(style).is_equal_approx(Color(0,2,1,1)))
+	if DisplayServer.get_name()!="headless":
+		assert(batch.get_instance_custom_data(0).is_equal_approx(Color(0,2,1,1)))
+		assert(batch.get_instance_transform_2d(0).origin==Vector2(8,39))
+	assert(effect.batch(0,right,here,Color.WHITE)!=batch)
+	data.elapsed = 10.5
+	effect.begin(data)
+	assert(effect.batch(0,left,here,Color.RED)==batch)
+	if DisplayServer.get_name()!="headless":
+		assert(batch.get_instance_color(0)==Color.RED)
+	prefs[13] = 1
+	assert(not effect.begin(data) and not effect.batch(0,left,here,Color.WHITE))
+	prefs[13] = 0
+	data.outfit = []
+	effect.begin(data)
+	data.elapsed = 11
+	data.outfit = [right]
+	effect.begin(data)
+	assert(not effect.batch(0,right,here,Color.WHITE))
+	data.elapsed = 11.3
+	effect.begin(data)
+	assert(effect.batch(0,right,here,Color.WHITE))
+	style.star = Color.TRANSPARENT
+	assert(not effect.begin(data))
+	style.star = Color.WHITE
+	data.outfit = [left,right]
+	data.players = [{"id":17,"glow":style.duplicate(),"parts":[left,right]}]
+	for category in [11,16,22,23,12]:
+		style.category = category
+		effect.begin(data)
+		data.elapsed += 0.25
+		effect.begin(data)
+		assert(effect.batch(0,right,here,Color.WHITE))
+		assert((effect.batch(0,left,here,Color.WHITE)!=null)==(category!=12))
+	assert(effect.batch(17,left,here,Color.WHITE))
+	prefs[5] = 1
+	effect.begin(data)
+	assert(not effect.batch(0,right,here,Color.WHITE) and effect.batch(17,right,here,Color.WHITE))
+	data.players.clear()
+	assert(not effect.begin(data))
+	print("PASS equipment glow delay, layer selection, hide, reset, character isolation")
