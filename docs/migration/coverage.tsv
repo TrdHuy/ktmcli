@@ -700,3 +700,5 @@ Assets/Scripts/FSPlay/KiemVu/Logic/AutoPickUpItemAround/KTAutoPickUpItemAround.c
 Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PARTIAL	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIAnimatedImage.cs	a39471ea8bc88d96f0b933a8aa925d32fc4feb91	PARTIAL	client/ui/account/login/role_intro.gd	128	client/tests/role_choices.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/UIBottomBar.cs	6b048f40774887bb446d8f980095f5c93e592038	PARTIAL	client/ui/bottom_bar.gd	128	client/tests/bottom_bar.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButtons.cs	fdedeb7f43465c8c2131d52d8d4ea0d1e12539f7	PARTIAL	client/ui/top_functions.gd	128	client/tests/top_functions.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIHintButton.cs	6e7fc4488855c9d32b771e9cf0aa4ee6db9bf443	PORTED	client/ui/top_functions.gd	128	client/tests/top_functions.gd

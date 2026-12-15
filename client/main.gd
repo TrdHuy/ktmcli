@@ -104,6 +104,21 @@ var auto_context := {}
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
+		"top_function":
+			match intent.action:
+				"shop":
+					infra.perform("shop",{"op":"shop","action":"catalog"})
+				"shells":
+					ui.shells.request(0)
+				"first_recharge","welfare":
+					ui.welfare.panel.show()
+					ui.welfare.choose(637 if intent.action=="first_recharge" else 634)
+				"agenda":
+					ui.agenda.select(0)
+				"rank":
+					ui.people.choose("rank",{})
+				"prayer":
+					ui.prayer.request(0)
 		"inspect_item":
 			var context := auto_context.duplicate()
 			context.sex = int(game.female)
@@ -443,6 +458,7 @@ func _process(delta):
 		elif cast_event.has("skill"):
 			infra.perform("cast",cast_event)
 	if not session.team.is_empty():
+		ui.top_functions.apply(session.icon_states)
 		ui.people.affiliation = session.affiliation
 		ui.people.team_id = session.team.id
 		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures)

@@ -1,4 +1,5 @@
 extends CanvasLayer
+var top_functions = preload("res://ui/top_functions.gd").new()
 var bottom = preload("res://ui/bottom_bar.gd").new()
 var shortcuts := {}
 var hud = preload("res://ui/hud/overlay.gd").new()
@@ -93,6 +94,8 @@ func _ready():
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	add_child(quick_items)
+	add_child(top_functions)
+	top_functions.hide()
 	add_child(bottom)
 	bottom.hide()
 	add_child(auto_panel)
@@ -156,15 +159,16 @@ func _ready():
 
 func update_launchers():
 	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	top_functions.visible = settings.visible and available
 	bottom.available = available
 	settings.launch.visible = available
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
-	shells.launch.visible = available
-	prayer.launch.visible = available
-	welfare.launch.visible = available
-	tokens.launch.visible = available
+	shells.launch.visible = false
+	prayer.launch.visible = false
+	welfare.launch.visible = false
+	tokens.launch.visible = false
 	skill_tree.launch.visible = available
 	guild.launch.visible = available
 	family.launch.visible = available
@@ -174,14 +178,15 @@ func update_launchers():
 	profile.launch.visible = available
 	crafting.launch.visible = available
 	team.launcher.visible = available
-	agenda.open.visible = available
+	agenda.open.visible = false
 	nearby.launch.visible = available
 	nearby.enemies.visible = available
 	nearby.target.visible = available and nearby.peer_id!=0
-	people.launch.visible = available
+	people.launch.visible = false
 	chat.preview.visible = available
 
 func layout(view:Vector2):
+	top_functions.layout(view)
 	servers.position = (view-servers.size)/2
 	access.layout(view)
 	board.layout(view)
@@ -245,7 +250,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+inspection.events+item_details.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+inspection.events+item_details.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -308,6 +313,9 @@ func show_session(data:Dictionary):
 		hint.text = ""
 	settings.visible = data.phase=="playing"
 	bottom.visible = settings.visible
+	update_launchers()
+	if not settings.visible:
+		top_functions.reset()
 	if bottom.visible:
 		bottom.select(false,true)
 	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
