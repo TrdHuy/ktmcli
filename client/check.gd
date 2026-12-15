@@ -5393,9 +5393,10 @@ func check_checkout():
 	driver.receive(50043,Proto.encode("token_shop",data),{})
 	panel.open(Store.catalog(driver.take_catalog(),items,[0,0,25,0],goods))
 	panel.select(0)
-	assert(panel.coupon.item_count==6 and panel.count.max_value==2)
+	assert(panel.catalog.coupons.size()==5 and panel.count.max_value==2)
 	panel.count.value = 3
-	panel.coupon.select(1)
+	panel.coupon.pressed.emit()
+	panel.picker.list.get_child(0).pressed.emit()
 	panel.refresh()
 	assert(panel.total.text.contains("16 đồng") and Store.cost(11,2,25)==16)
 	panel.confirm()

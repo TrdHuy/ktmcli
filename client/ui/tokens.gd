@@ -13,7 +13,8 @@ var unit:RichTextLabel
 var less := Button.new()
 var more := Button.new()
 var details := Button.new()
-var choices := []
+var picker = preload("res://ui/select_item.gd").new()
+var picked := {}
 var coupon_changed := false
 var blocker := Control.new()
 var counter := Label.new()
@@ -25,7 +26,7 @@ var section := 1
 var page := 0
 var order := Panel.new()
 var count := SpinBox.new()
-var coupon := OptionButton.new()
+var coupon := Button.new()
 var total := Label.new()
 var total_icon := TextureRect.new()
 var purchase := Button.new()
@@ -103,9 +104,12 @@ func _ready():
 	coupon.size = Vector2(338,46)
 	coupon.tooltip_text = "Chọn phiếu giảm giá"
 	coupon.clip_text = true
-	coupon.item_selected.connect(func(_index):
-		coupon_changed = true
-		refresh())
+	coupon.expand_icon = true
+	coupon.pressed.connect(open_coupons)
+	order.add_child(picker)
+	picker.scale = Vector2.ONE*0.75
+	picker.position = (order.size-picker.size*picker.scale)/2
+	order.hidden.connect(picker.hide)
 	details.position = Vector2(370,114)
 	details.size = Vector2(162,46)
 	details.text = "Xem phiếu"
@@ -138,8 +142,8 @@ func open(data:Dictionary,images:Dictionary={}):
 func close():
 	order.hide()
 	offers.clear()
-	choices = []
-	coupon.clear()
+	picked = {}
+	coupon.icon = null
 	preview.icon = null
 	total_icon.texture = null
 	item = {}
@@ -196,13 +200,13 @@ func inspect(row:Dictionary,confirmation:bool):
 func inspect_coupon():
 	if coupon_id()<0:
 		return
-	var choice:Dictionary = choices[coupon.selected-1]
+	var choice:Dictionary = picked
 	var action := {"op":"token_remove","id":choice.id}
 	events.append({"op":"inspect_item","row":choice.source,"actions":[{"label":"Gỡ xuống","intent":action}]})
 
 func remove_coupon(id:int):
 	if order.visible and coupon_id()==id:
-		coupon.select(0)
+		picked = {}
 		coupon_changed = true
 		refresh()
 
@@ -224,23 +228,35 @@ func select(index:int):
 		events.append({"op":"token_notice","text":"Vật phẩm không tồn tại trong hệ thống!"})
 		return
 	store = tab.id
-	coupon.clear()
-	coupon.add_item("Không dùng phiếu")
-	choices = catalog.coupons
+	picker.hide()
+	picked = {}
 	coupon_changed = false
-	for entry in choices:
-		var icon := Shelf.atlas(entry.icon,textures)
-		if icon:
-			coupon.add_icon_item(icon,entry.name)
-		else:
-			coupon.add_item(entry.name)
 	count.set_value_no_signal(1)
 	preview.display(item.card,textures,false)
 	order.show()
 	refresh()
 
+func open_coupons():
+	if not order.visible:
+		return
+	if picked:
+		inspect_coupon()
+		return
+	picker.move_to_front()
+	picker.open("Chọn phiếu giảm giá",catalog.coupons,textures)
+	for i in catalog.coupons.size():
+		picker.list.get_child(i).pressed.connect(choose_coupon.bind(catalog.coupons[i]))
+
+func choose_coupon(entry:Dictionary):
+	if not picker.visible or not order.visible:
+		return
+	picker.hide()
+	picked = entry
+	coupon_changed = true
+	refresh()
+
 func coupon_id() -> int:
-	return -1 if coupon.selected<=0 else choices[coupon.selected-1].id
+	return picked.get("id",-1)
 
 func submit_quantity(text:String):
 	if not order.visible:
@@ -269,6 +285,8 @@ func refresh():
 	purchase.disabled = not item.exists or amount>item.maximum
 	more.disabled = amount>=item.maximum
 	less.disabled = amount<=1
+	coupon.icon = Shelf.atlas(picked.icon,textures) if picked else null
+	coupon.text = picked.name if picked else "Chọn phiếu giảm giá"
 	details.disabled = id<0
 	Shelf.draw_price(unit,item,textures,id,not coupon_changed and id<0)
 	total_icon.texture = null if purchase.disabled else Shelf.payment_icon(item,textures)

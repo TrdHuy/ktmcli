@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "select_item": "selection strip",
     "top_functions": "top functions 616",
     "system_menu": "system menu",
     "welcome": "explicit welcome",

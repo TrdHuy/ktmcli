@@ -1,11 +1,7 @@
 extends Control
 
 var bar := VBoxContainer.new()
-var picker := Panel.new()
-var heading := Label.new()
-var list := GridContainer.new()
-var scroll := ScrollContainer.new()
-var close := Button.new()
+var picker = preload("res://ui/select_item.gd").new()
 var events := []
 const Hover = preload("res://ui/hover.gd")
 var presses := [Hover.new(),Hover.new()]
@@ -26,29 +22,13 @@ func _ready():
 		b.custom_minimum_size = Vector2(64,64)
 		b.text = "+"
 	add_child(picker)
-	picker.hide()
-	picker.size = Vector2(562,395)
-	heading.text = "Chọn vật phẩm sử dụng nhanh"
-	heading.position = Vector2(22,22)
-	picker.add_child(heading)
-	close.text = "Đóng"
-	close.position = Vector2(417,10)
-	close.size = Vector2(122,46)
-	close.pressed.connect(picker.hide)
-	picker.add_child(close)
-	scroll.position = Vector2(22,69)
-	scroll.size = Vector2(518,302)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	picker.add_child(scroll)
-	list.columns = 6
-	scroll.add_child(list)
 	hidden.connect(reset)
 	set_process(false)
 
 func layout(view:Vector2):
 	size = view
 	bar.position = view-Vector2(78,196)
-	picker.position = (view-picker.size)/2
+	picker.layout(view)
 
 func start(index:int):
 	presses[index].press()
@@ -83,18 +63,6 @@ func drain() -> Array:
 	events = []
 	return batch
 
-func fill(button:Button,item:Dictionary,textures:Dictionary):
-	button.icon = null
-	button.text = "+" if item.id<=0 else item.name
-	button.tooltip_text = item.name
-	var box:Array = item.icon
-	if box and textures.has("items%d"%int(box[0])):
-		var atlas := AtlasTexture.new()
-		atlas.atlas = textures["items%d"%int(box[0])]
-		atlas.region = Rect2(box[1],box[2],box[3],box[4])
-		button.text = ""
-		button.icon = atlas
-
 func display(data:Dictionary,textures:Dictionary):
 	if data.has("entries"):
 		for i in 2:
@@ -106,19 +74,10 @@ func display(data:Dictionary,textures:Dictionary):
 				button.text = "+"
 	if data.has("options"):
 		selecting = data.slot
-		for child in list.get_children():
-			child.free()
-		for item in data.options:
-			var button := Button.new()
-			button.custom_minimum_size = Vector2(78,78)
-			button.clip_text = true
-			button.expand_icon = true
-			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			fill(button,item,textures)
-			button.pressed.connect(choose.bind(item.id,item.binding))
-			list.add_child(button)
-		scroll.scroll_vertical = 0
-		picker.show()
+		picker.open("Chọn vật phẩm sử dụng nhanh",data.options,textures)
+		for i in data.options.size():
+			var item:Dictionary = data.options[i]
+			picker.list.get_child(i).pressed.connect(choose.bind(item.id,item.binding))
 
 func choose(id:int,binding:int):
 	picker.hide()
