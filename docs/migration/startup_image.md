@@ -34,4 +34,4 @@ Dùng lệnh sau để kiểm tra với thư mục Godot tạm. Nếu đã chạ
 )
 ```
 
-Đã kiểm tra trên Linux Godot 4.7.2 với ảnh 1720 × 842, 1.464.133 byte. Bài thử gọi riêng hai nhánh cache, kiểm tra tên tệp, checksum chữ hoa, chuyển ảnh từ gói cũ, giữ gói nguồn nguyên vẹn và chặn tải tiếp khi ảnh hỏng. `scripts/test_resource_zip.py` kiểm tra thứ tự tải thực qua HTTP với bộ mới. Cần kiểm tra giao diện trên thiết bị khi tích hợp.
+Đã kiểm tra trên Linux Godot 4.7.2 với ảnh 1720 × 842, 1.464.133 byte. Bài thử gọi riêng hai nhánh cache, kiểm tra tên tệp, checksum chữ hoa, chuyển ảnh từ gói cũ, giữ gói nguồn nguyên vẹn và chặn tải tiếp khi ảnh hỏng. `scripts/test_resource_zip.py` kiểm tra thứ tự tải thực qua HTTP với bộ mới. Đã mô phỏng mất mạng và lỗi ghi tệp tạm bằng thư mục dữ liệu riêng. Cả hai giữ nguyên SHA-256 ảnh đã xác minh. Trên tablet Android, lượt cập nhật gói thế giới đã vào được bản đồ. Chưa gây lỗi ghi tệp trên thiết bị thật.
