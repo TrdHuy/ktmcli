@@ -51,6 +51,26 @@ def cached(folder, key):
         return False
 
 
+def compact_backgrounds(world):
+    """Use the existing WebP decoder only when every RGBA byte survives."""
+    from PIL import Image
+
+    for key in ("skill_icons", "town", "map_back", "config_back"):
+        name = key + ".png"
+        if name not in world:
+            continue
+        source = Image.open(io.BytesIO(world[name])).convert("RGBA")
+        buf = io.BytesIO()
+        source.save(buf, "WEBP", lossless=True, exact=True, method=3)
+        if buf.tell() >= len(world[name]):
+            continue
+        decoded = Image.open(buf).convert("RGBA")
+        if decoded.size != source.size or decoded.tobytes() != source.tobytes():
+            raise ValueError(f"Changed pixels in {key}")
+        world[key + ".webp"] = buf.getvalue()
+        del world[name]
+
+
 def package(art, folder):
     def atlas(name, prefix):
         info = (art / name).read_bytes()
@@ -71,6 +91,7 @@ def package(art, folder):
         and p.name not in ("actors.json", "outfit.json")
         and not p.name.startswith("alt-")
     }
+    compact_backgrounds(world)
     loading = world.pop("download_back.png")
     intro = {key: world.pop(key) for key in list(world) if key.startswith("role_intro")}
     packs = {"intro": archive(intro), "world": archive(world), "outfit": archive(atlas("outfit.json", "alt-"))}

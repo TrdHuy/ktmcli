@@ -6,7 +6,10 @@ var visible := {}
 
 func texture(zip:ZIPReader,key:String):
 	var image := Image.new()
-	if image.load_png_from_buffer(zip.read_file(key+".png"))!=OK:
+	if zip.file_exists(key+".webp"):
+		if image.load_webp_from_buffer(zip.read_file(key+".webp"))!=OK:
+			return null
+	elif image.load_png_from_buffer(zip.read_file(key+".png"))!=OK:
 		return null
 	return ImageTexture.create_from_image(image)
 
@@ -73,9 +76,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 		return {}
 	if terrain.file_exists("stickers.png"):
 		data.textures.stickers = texture(terrain,"stickers")
-	if terrain.file_exists("config_back.png"):
+	if terrain.file_exists("config_back.png") or terrain.file_exists("config_back.webp"):
 		data.textures.config_back = texture(terrain,"config_back")
-	if terrain.file_exists("map_back.png"):
+	if terrain.file_exists("map_back.png") or terrain.file_exists("map_back.webp"):
 		for key in ["map_back","map_track","map_fill","map_handle"]:
 			data.textures[key] = texture(terrain,key)
 			if not data.textures[key]:
@@ -125,13 +128,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 		if terrain.file_exists(optional+".webp"):
 			sheets.append(optional)
 	for atlas in sheets:
-		if terrain.file_exists(atlas+".webp"):
-			var sheet := Image.new()
-			if sheet.load_webp_from_buffer(terrain.read_file(atlas+".webp"))!=OK:
-				return {}
-			data.textures[atlas] = ImageTexture.create_from_image(sheet)
-		else:
-			data.textures[atlas] = texture(terrain,atlas)
+		data.textures[atlas] = texture(terrain,atlas)
 		if not data.textures[atlas]:
 			return {}
 	for box in data.icons.values():
