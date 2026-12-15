@@ -6,6 +6,7 @@ var monster_pick = preload("res://game/monster_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var game = preload("res://game/field.gd").new()
 var submission = preload("res://game/submission.gd").new()
+var level_up = preload("res://game/equip_level_up.gd").new()
 var enhance = preload("res://game/enhance.gd").new()
 var signet = preload("res://game/signet.gd").new()
 var crystals = preload("res://game/crystals.gd").new()
@@ -29,7 +30,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if (ui.radar.contains(event.position) or event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2+(71 if ui.radar.visible else 0),48))<65):
@@ -512,7 +513,10 @@ func _process(delta):
 		ui.chat.append(chat)
 	if session.phase=="playing":
 		process_windows(session)
-	elif enhance.opened or signet.opened:
+	elif level_up.opened or enhance.opened or signet.opened:
+		level_up.clear()
+		ui.level_up.hide()
+		ui.level_up.drain()
 		enhance.clear()
 		ui.enhance.hide()
 		ui.enhance.drain()
@@ -709,6 +713,12 @@ func produce(intent:Dictionary):
 		ui.crafting.refresh(crafting.choices(),depth)
 
 func process_windows(session:Dictionary):
+	var upgrade:Dictionary = level_up.tick(session,game.items,game.upgrades,ui.level_up.drain())
+	ui.level_up.display(upgrade,game.icons,ui.hud.textures)
+	if upgrade.has("warning"):
+		ui.notice(upgrade.warning)
+	if upgrade.has("order"):
+		infra.perform("forge",upgrade.order)
 	var gear:Dictionary = enhance.tick(session,game.items,game.upgrades,ui.enhance.drain())
 	ui.enhance.display(gear,game.icons,ui.hud.textures)
 	if gear.has("warning"):

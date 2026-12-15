@@ -859,12 +859,13 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			if not goals.any(func(id): return int(id)==map_id):
 				return merchant_route(goals)
 			return merchant_action(now,session)
-	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and drops and not striking and not casting.waiting:
-		var next:int = loot.nearest(now,hero,drops,items,session.goods,session.auto_config[2])
+	if session.get("auto_config"):
+		var fighting:bool = objective.type=="monster" and not tasks.ready(current)
+		var idle:bool = not motion.path and not striking and not casting.waiting and casting.pending<0 and casting.chasing<0 and not frozen and conditions.steer_allowed()
+		var next:int = loot.nearest(now,hero,drops,items,session.goods,session.auto_config[2],fighting,idle)
 		if next>=0:
 			motion.cancel()
 			casting.chasing = -1
-			loot.blocked_until = now+400
 			return take_drop(next)
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty())

@@ -20,6 +20,7 @@ var warehouse = preload("res://ui/warehouse.gd").new()
 var stalls = preload("res://ui/stalls.gd").new()
 var headers = preload("res://ui/monster_headers.gd").new()
 var role_headers = preload("res://ui/role_headers.gd").new()
+var level_up = preload("res://ui/equip_level_up.gd").new()
 var enhance = preload("res://ui/enhance.gd").new()
 var signet = preload("res://ui/signet.gd").new()
 var crystals = preload("res://ui/crystals.gd").new()
@@ -111,6 +112,7 @@ func _ready():
 	add_child(stalls)
 	add_child(warehouse)
 	add_child(crystals)
+	add_child(level_up)
 	add_child(enhance)
 	add_child(signet)
 	add_child(submission)
@@ -119,7 +121,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,inspection,item_details,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,level_up,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,inspection,item_details,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -149,7 +151,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
@@ -200,6 +202,7 @@ func layout(view:Vector2):
 	trade.position = (view-trade.size)/2
 	warehouse.position = (view-warehouse.size)/2
 	stalls.position = (view-stalls.size)/2
+	level_up.position = (view-level_up.size)/2
 	enhance.position = (view-enhance.size)/2
 	signet.position = (view-signet.size)/2
 	crystals.position = (view-crystals.size)/2
@@ -339,6 +342,7 @@ func show_session(data:Dictionary):
 		warehouse.hide()
 		stalls.hide()
 		stalls.dialog.hide()
+		level_up.hide()
 		enhance.hide()
 		signet.hide()
 		crystals.hide()
