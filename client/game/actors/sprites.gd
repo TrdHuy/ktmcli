@@ -9,9 +9,8 @@ var shine := preload("res://game/actors/equipment_glow.gd").new()
 var crowd = preload("res://game/actors/crowd.gd").new()
 var onscreen := []
 
-func plan_units(area:Rect2,origin:Vector2) -> Dictionary:
+func collect_units(area:Rect2,origin:Vector2):
 	onscreen = crowd.visible(area,origin)
-	return crowd.next(onscreen)
 
 func render(data:Dictionary):
 	var next_material := shine.begin(data)
@@ -21,7 +20,7 @@ func render(data:Dictionary):
 	if data.get("trail") and data.display[5]==0:
 		sample_trail(data,data.focus,true)
 	for mob in onscreen:
-		if mob.get("trail") and data.display[7]==0:
+		if mob.get("trail") and mob.get("prefs",data.display)[7]==0:
 			var pose:Dictionary = crowd.frame(mob,data.elapsed)
 			if pose and mob.trail.due():
 				mob.trail.capture(mob.pos-data.origin,mob.tint,[[0,pose.image,pose.rect]])

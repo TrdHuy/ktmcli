@@ -21,10 +21,13 @@ var elapsed := 0.0
 var frames := 0
 var age := 0.0
 
-func cancel():
+func stop_trail():
 	if trail:
 		trail.clear()
 		trail = null
+
+func cancel():
+	stop_trail()
 	seated = false
 	flying = false
 	blink = false

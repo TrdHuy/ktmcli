@@ -82,22 +82,31 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 				if heading==-1:
 					heading = 0
 				var action:String = unit.get("action","normalstand1")
+				var actor:Array = row[7] if row.size()>7 and row[7] is Array else [row[0],row[1],row[6]]
+				var track:Player = players.get(actor)
+				if track and track.resume_stand:
+					# Both idle stances resume through Stand after Hide NPC.
+					if action=="fightstand":
+						action = "normalstand1"
+					else:
+						track.resume_stand = false
 				var key := "%s/%d/%s"%[str(row[1]),heading,action]
 				if unavailable.has(key) and action!="normalstand1":
 					key = "%s/%d/normalstand1"%[str(row[1]),heading]
 				var visual:Dictionary = row[7] if row[1] is String else unit
-				var actor:Array = row[7] if row.size()>7 and row[7] is Array else [row[0],row[1],row[6]]
 				items.append({"trail":unit.dash.trail if unit.has("dash") else null,"key":key,"actor":actor,"pos":pos,"title":row[2] if row[2] is String else "",
 					"tint":visual.get("tint",Color.WHITE) if row[6] or row[1] is String else residents.tint(row[0]),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
-func next(items:Array) -> Dictionary:
-	if not pending.is_empty():
+func next(items:Array,display:Array=[]) -> Dictionary:
+	if not live or not pending.is_empty():
 		return {}
 	var keep := {}
 	var active := {}
 	var request := {}
 	for item in items:
+		if display and not item.portal and item.get("prefs",display)[7]!=0:
+			continue
 		var key:String = item.key
 		keep[key] = true
 		if clips.has(key):
@@ -137,7 +146,15 @@ func animate(items:Array,now:float,display:Array):
 			track.seen = tick
 			seen += 1
 		if not item.portal and item.get("prefs",display)[7]!=0:
+			if item.get("trail"):
+				var unit:Dictionary = moving.get(actor[0],{})
+				if unit.has("dash"):
+					unit.dash.stop_trail()
+				item.trail = null
 			track.disabled = true
+			track.resume_stand = true
+			track.image = null
+			track.rect = null
 			item.silent = true
 			continue
 		var clip:Dictionary = clips.get(item.key,{})
