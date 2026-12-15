@@ -92,7 +92,21 @@ func check_trail(game):
 	sprites.sample_trail(unit,HOME,true)
 	assert(trail.frames.size()==2 and trail.frames[0].age==0.25)
 	game.step(0.7)
-	assert(game.posture.trail==null)
+	assert(game.posture.trail==null and trail.frames.is_empty())
+	# Non-default prefab settings affect sampling and fade independently.
+	var fast := Travel.Trail.new(0.05,0.5)
+	assert(fast.due())
+	fast.capture(HOME,Color.WHITE,[[0,sheet,box]])
+	fast.advance(0.049)
+	assert(not fast.due())
+	fast.advance(0.001)
+	assert(fast.due() and is_equal_approx(fast.faded(fast.frames[0]).a,0.9))
+	fast.advance(0.45)
+	assert(fast.frames.is_empty())
+	fast.period = -1.0
+	assert(fast.due())
+	fast.advance(0.001)
+	assert(fast.due())
 	game.hero = HOME
 	game.render_rate = 60
 
