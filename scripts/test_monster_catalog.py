@@ -4,12 +4,20 @@ from xml.etree import ElementTree
 
 from field_actors import sources
 from inputs import read
+from monster_catalog import Template, templates
 from region_data import actor_names
 from unit_audio import ACTIONS, assignments
 from visuals import sounds, visuals
 
 
 def check():
+    tables = {
+        "monster": '<List><Monster ID="01" ResName="a" Name="A"/></List>',
+        "npc": '<List><NPCs><NPC ID="1" ResName="b" Name="B"/></NPCs></List>',
+    }
+    merged = templates(lambda _, path: tables[path.split("/")[-1].split(".")[0]])
+    assert merged == {1: Template(1, "b", "B")}
+
     names = {}
     resources = {}
     for filename, path in (("monster", "Monster"), ("npc", "NPCs/NPC")):

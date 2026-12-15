@@ -10,6 +10,7 @@ from multiprocessing import Pool
 from pathlib import Path
 
 from inputs import read
+from monster_catalog import templates
 from map_packs import DEST, blob, objects, pack
 
 CACHE = Path("out/unit-cache")
@@ -97,12 +98,7 @@ ACTIONS = ("normalrun", "fightstand", "attack1", "attack2", "wound", "die")
 
 def sources(motion="normalstand1"):
     definitions = ET.fromstring(read("Client", "Assets/config/monsteractionset.xml"))
-    resources = {}
-    for xml, tag in [("monster", "Monster"), ("npc", "NPCs/NPC")]:
-        for row in ET.fromstring(read("Client", f"Assets/config/{xml}.xml")).findall(
-            tag
-        ):
-            resources[row.attrib["ID"]] = row.attrib["ResName"]
+    resources = {str(key): row.resource for key, row in templates().items()}
     tree = {}
     for group in range(5):
         tree.update(objects("ClientResources", f"MonsterActionSet_{group}"))

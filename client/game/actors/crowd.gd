@@ -38,6 +38,13 @@ func replace(data:Dictionary):
 		units = data.units
 		residents.replace(units,Time.get_ticks_msec())
 
+# A new spawn can reuse the exact same ID and template in one scene tick.
+# Keep the shared clip, but never carry the old action or its last drawn pose.
+func respawn(id:int,template:int):
+	var actor := [id,template,true]
+	players.erase(actor)
+	previous.erase(actor)
+
 func watch(id:int,hero:Vector2,now:int):
 	var timers := Timers.new()
 	timers.repeat("turn",now,10.0,200)
