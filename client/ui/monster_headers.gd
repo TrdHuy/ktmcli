@@ -89,7 +89,8 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 			elif entry.hostile or npc:
 				tint = NPC
 			else:
-				tint = ZONE if zones.has(id) else GATHER
+				var zone:bool = key[3]=="zone" if key.size()>3 else zones.has(id)
+				tint = ZONE if zone else GATHER
 			if count==rows.size():
 				rows.append(row)
 				redraw = true
