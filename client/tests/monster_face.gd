@@ -80,7 +80,20 @@ static func run(root,game,picker,panel):
 	panel.display(13,monsters,elements,textures,241,false,true)
 	assert(not panel.visible)
 	game.display[7] = 1
-	assert(not tap(picker,game,Vector2(440,290)))
+	# The click belongs to Model, even with a hidden Body or no sprite frame.
+	crowd.clips.clear()
+	assert(picker.hit(game,Vector2(370,198))==13)
+	assert(picker.hit(game,Vector2(469,347))==13)
+	assert(picker.hit(game,Vector2(369,198))==-1)
+	assert(picker.hit(game,Vector2(470,347))==-1)
+	assert(picker.hit(game,Vector2(469,348))==-1)
+	assert(tap(picker,game,Vector2(440,290)))
+	drag.position = Vector2(440,290)
+	drag.pressed = true
+	assert(picker.press(game,drag))
+	monsters[13] = monsters[13].duplicate()
+	drag.pressed = false
+	assert(not picker.release(game,drag))
 	game.display[7] = 0
 	crowd.reset(true,{})
 	assert(not tap(picker,game,Vector2(440,290)))

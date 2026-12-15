@@ -95,7 +95,7 @@ func verify():
 	assert(tap(node).is_empty())
 	game.casting.waiting = false
 	game.display[7] = 1
-	assert(not touch(npc,npc))
+	assert(tap(npc)=={"npc":7} and tap(node)=={"collect":7})
 	game.display[7] = 0
 	assert(touch(node,node))
 	population.receive(50040,"7:1".to_utf8_buffer(),1)

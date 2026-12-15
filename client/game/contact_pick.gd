@@ -1,8 +1,7 @@
 extends RefCounted
 
 const Click = preload("res://game/input/world_click.gd")
-# Model (-160,-120), collider center (160,170), size 100 x 150.
-const BOX := Rect2(-50,-125,100,150)
+const BOX := Click.CREATURE_BOX
 
 var touches := {}
 var generation := -1
@@ -35,9 +34,6 @@ func hit(game,position:Vector2) -> Dictionary:
 		var records:Dictionary = points if gather else residents
 		for id in records:
 			var row:Dictionary = records[id]
-			var prefs:Array = game.display if gather or game.display_queue.order.is_empty() else game.display_queue.settings(game.display_queue.NPC,id,row,game.display)
-			if prefs[7]:
-				continue
 			var point := Vector2(row[4],row[5]) if gather else Vector2(row[5],row[6])
 			var pos:Vector2 = game.state.origin+point*Vector2(1,-1)
 			if pos.y<front or not game.state.area.has_point(pos) or not BOX.has_point(mouse-pos):

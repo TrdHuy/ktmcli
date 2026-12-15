@@ -46,14 +46,23 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 			var hidden:bool = not entry.portal and prefs[7]!=0
 			var key:Array = entry.actor
 			var row = active.get(key)
+			# Reusing an ID must not carry the previous actor's slider into a new header.
+			if row!=null and entry.hostile and not is_same(row.owner,monster):
+				row = null
 			if row==null or row.hidden!=hidden:
 				if not entry.portal and not hidden and (not clips.has(entry.key) or entry.get("slot",0)<0):
 					continue
 				# The first animated frame starts a 500 ms height measurement.
 				# Headers wait another 100 ms after being enabled.
-				row = {"hidden":hidden,"ready":now+(100 if entry.portal or hidden else 600),
+				row = {"owner":monster if entry.hostile else null,"sample":row.sample if row else 0,
+					"hidden":hidden,"ready":now+(100 if entry.portal or hidden else 600),
 					"height":50 if entry.portal else (100 if hidden else 0)}
 				active[key] = row
+			# Record HP even while the header waits for the first sprite and its
+			# offset. A zero maximum leaves the most recent slider value intact.
+			if entry.hostile and monster.get(10,0)!=0:
+				@warning_ignore("integer_division")
+				row.sample = clampi(monster[9]*100/monster[10],0,100)
 			row.seen = tick
 			seen += 1
 			if row.height==0 and now>=row.ready-100:
@@ -81,11 +90,9 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 			var subtitle:String = title if show and title is String else ""
 			var icon:Texture2D
 			var tint:Color
-			var percent := 0
+			var percent:int = row.sample if bar else 0
 			if bar:
 				tint = ELITE if boss else Color.WHITE
-				@warning_ignore("integer_division")
-				percent = clampi(monster[9]*100/monster[10],0,100) if monster[10]>0 else 0
 				if show and elements.has(monster[4]) and elements[monster[4]].icons:
 					icon = textures.get(elements[monster[4]].icons[0])
 			elif entry.portal:

@@ -33,17 +33,12 @@ func hit(game,point:Vector2) -> int:
 	var front := -INF
 	var found := -1
 	for entry in game.sprites.onscreen:
-		if not entry.hostile or entry.get("prefs",game.display)[7] or entry.pos.y<front:
+		if not entry.hostile or entry.pos.y<front:
 			continue
 		var id:int = entry.actor[0]
 		if not units.has(id) or units[id][17]==10 or units[id][9]<=0:
 			continue
-		var frame:Dictionary = game.sprites.crowd.frame(entry,game.state.get("elapsed",0.0))
-		if not frame:
-			continue
-		var r:Array = frame.rect
-		var bounds := Rect2(entry.pos+Vector2(r[4],r[5]),Vector2(r[2],r[3]))
-		if bounds.has_point(point):
+		if WorldClick.CREATURE_BOX.has_point(point-entry.pos):
 			found = id
 			front = entry.pos.y
 	return found
@@ -66,13 +61,13 @@ func press(game,event:InputEventScreenTouch) -> bool:
 		if event.position.distance_to(game.get_viewport_rect().size-Vector2(160+game.pad_margin,147))<=76:
 			stop()
 		return false
-	return WorldClick.press(touches,event,id,generation)
+	return WorldClick.press(touches,event,id,units[id])
 
 func release(game,event:InputEventScreenTouch) -> bool:
 	if not touches.has(event.index):
 		return false
 	var id := under(game,event.position)
-	if not WorldClick.release(touches,event,id,generation):
+	if not WorldClick.release(touches,event,id,units.get(id)):
 		return false
 	choose(game,id)
 	return true

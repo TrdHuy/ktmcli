@@ -15,9 +15,12 @@ static func run(root,panel):
 		entries.append({"actor":[id,10,id<20],"pos":Vector2(300,300),"phase":0.0,"key":"a",
 			"portal":id==22,"hostile":id<20,"title":"Unit %d"%id})
 	var zones := {23:{}}
+	monsters[11].erase(10)
 	for t in [0,99,100,500,599,600]:
 		panel.update_rows(state,entries,clips,monsters,npc,elements,textures,1,t,zones)
 		assert(panel.rows.size()==(0 if t<100 else (1 if t<600 else 15)))
+		if t==0:
+			monsters[2][10] = 0
 		if t==100:
 			assert(panel.rows[0].color==panel.PORTAL and panel.rows[0].height==50)
 	for i in 10:
@@ -31,10 +34,9 @@ static func run(root,panel):
 	assert(panel.rows[11].title=="Guide" and panel.rows[11].height==90 and panel.rows[11].color==panel.NPC)
 	assert(panel.rows[12].color==panel.GATHER and panel.rows[14].color==panel.ZONE)
 	monsters[1][9] = 1
-	monsters[2][10] = 0
 	state.display[4] = 1
 	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,1,601,zones)
-	assert(panel.rows[0].bar and panel.rows[0].percent==33 and panel.rows[1].percent==0)
+	assert(panel.rows[0].bar and panel.rows[0].percent==33 and panel.rows[1].percent==66)
 	state.display[3] = 1
 	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,1,602,zones)
 	assert(panel.rows.size()==11 and panel.rows[0].name=="" and panel.rows[0].title=="" and panel.rows[0].icon==null)
@@ -47,7 +49,20 @@ static func run(root,panel):
 	assert(panel.rows.size()==14 and panel.rows[10].height==100)
 	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,2,704,zones)
 	assert(panel.rows.is_empty())
-	panel.update_rows(state,[],clips,monsters,npc,elements,textures,2,800,zones)
+	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,2,804,zones)
+	assert(panel.rows[0].percent==0)
+	monsters[2][10] = 8
+	monsters[2][3] = "Other"
+	entries[1].title = "Updated"
+	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,2,805,zones)
+	assert(panel.rows[0].percent==25 and panel.rows[0].title=="Other" and panel.rows[0].name=="Updated")
+	monsters[2] = monsters[2].duplicate()
+	monsters[2][10] = 0
+	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,2,806,zones)
+	assert(panel.rows.size()==13)
+	panel.update_rows(state,entries,clips,monsters,npc,elements,textures,2,906,zones)
+	assert(panel.rows.size()==14 and panel.rows[0].percent==0)
+	panel.update_rows(state,[],clips,monsters,npc,elements,textures,2,907,zones)
 	assert(panel.active.is_empty())
 	panel.free()
 	print("PASS monster headers, normal and boss HP, NPC, portal, name settings, zoom and map reset")

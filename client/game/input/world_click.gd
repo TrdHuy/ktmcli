@@ -3,6 +3,9 @@ extends RefCounted
 # OtherRole's Model is offset (-160,-120) and the box center is (150,170).
 # Flip the vertical axis when projecting the collider into the drawn scene.
 const ROLE_BOX := Rect2(-60,-125,100,150)
+# Monsters, NPCs and gathering points share a Model collider centered at
+# (160,170). Hiding its Body child leaves the collider enabled.
+const CREATURE_BOX := Rect2(-50,-125,100,150)
 
 static func role_at(point:Vector2,entries:Array,players:Dictionary,local_id:int,prefs:Array=[]) -> int:
 	var result := -1
