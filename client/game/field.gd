@@ -24,6 +24,8 @@ var glow := {}
 var cue := ""
 var visuals:Dictionary
 var travel:RefCounted
+var aid = preload("res://game/aid.gd").new()
+var merchant = preload("res://game/merchant.gd").new()
 var trip = preload("res://game/world/itinerary.gd").new()
 var map_id := 6
 var markers := {}
@@ -130,6 +132,8 @@ func session(data:Dictionary):
 	elif online:
 		trip.entered(Time.get_ticks_msec()/1000.0)
 	if data.phase in ["disconnected","reconnecting","lost","guest","authenticating"]:
+		merchant.stop()
+		aid = preload("res://game/aid.gd").new()
 		trip.stop()
 		reached = 0
 		objective = {}
@@ -250,6 +254,7 @@ func bag() -> Dictionary:
 	return {"slots":slots,"capacity":capacity,"used":used}
 
 func interrupt_activity():
+	merchant.stop()
 	trip.stop()
 	motion.cancel()
 	motion.packet = {}
@@ -279,6 +284,8 @@ func accept(event:InputEvent):
 				print("EQUIPMENT armed=",armed)
 
 func queue_cast(index:int):
+	if merchant.active:
+		interrupt_activity()
 	if online and conditions.action_allowed() and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
 		trip.stop()
 		reached = 0
@@ -321,6 +328,12 @@ func cast_step(session:Dictionary) -> Dictionary:
 		if not motion.path.is_empty():
 			return {}
 		casting.pending = casting.chasing
+	if casting.pending<0 and reached and objective.get("type")=="monster" and not merchant.active and session.get("auto_config"):
+		var gear:Dictionary = inventory.first(3)
+		var source:Dictionary = {} if not gear else items.get(str(gear[2]),{"unknown":true})
+		var choice:Dictionary = aid.select(Time.get_ticks_msec(),session,spells,players,hero,effects.active,source)
+		if choice:
+			return casting.prepare(choice.id,spells,source,session,hero,motion.facing,false,choice.target)
 	if casting.pending<0:
 		return {}
 	seeking = 0
@@ -695,6 +708,7 @@ func follow(id:int) -> Dictionary:
 	return navigate(goal.map,goal.id)
 
 func navigate(destination:int,npc:int) -> Dictionary:
+	merchant.stop()
 	trip.stop()
 	seeking = 0
 	motion.cancel()
@@ -726,6 +740,11 @@ func take_drop(id:int) -> Dictionary:
 	return order
 
 func quest_action(session:Dictionary,now:int) -> Dictionary:
+	if merchant.active:
+		if not online or not alive or not pad.intent.is_zero_approx() or not session.get("auto_config"):
+			interrupt_activity()
+			return {}
+		return merchant_action(now,session) if conditions.action_allowed() else {}
 	if not conditions.action_allowed():
 		return {}
 	drops = session.get("drops",{})
@@ -777,6 +796,13 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 					return order
 		elif gathering.approach>=0:
 			return {}
+	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and not motion.path and not striking and not casting.waiting and casting.chasing<0:
+		if merchant.start(now,session.auto_config[2],session.goods,map_id,hero):
+			hunt.clear()
+			var goals:Array = travel.definitions.groups.get("-1",{}).get("maps",[map_id])
+			if not goals.any(func(id): return int(id)==map_id):
+				return merchant_route(goals)
+			return merchant_action(now,session)
 	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and drops and not striking and not casting.waiting:
 		var next:int = loot.nearest(now,hero,drops,items,session.goods,session.auto_config[2])
 		if next>=0:
@@ -934,6 +960,7 @@ func local_map() -> Dictionary:
 	return {"id":map_id,"name":row.Name,"world":Vector2(row.Width,row.Height),"points":markers,"hero":hero}
 
 func navigate_here(id:int,point:Vector2) -> Dictionary:
+	merchant.stop()
 	if id!=map_id or not online or frozen or not alive or striking:
 		return {}
 	if not terrain.walkable(point):
@@ -951,6 +978,7 @@ func atlas_data() -> Dictionary:
 	return {"colonies":tables.colonies,"cross":tables.cross,"atlas":tables.atlas,"maps":tables.maps,"current":map_id}
 
 func navigate_map(id:int) -> Dictionary:
+	merchant.stop()
 	if not online or not alive or frozen or striking or not tables.maps.has(str(id)):
 		return {}
 	trip.stop()
@@ -965,6 +993,7 @@ func navigate_map(id:int) -> Dictionary:
 	return result if not result.is_empty() else progress({})
 
 func navigate_contact(id:int,npc:int) -> Dictionary:
+	merchant.stop()
 	if not online or not alive or frozen or striking:
 		return {}
 	hunt.clear()
@@ -1021,3 +1050,37 @@ func confirm_fight(intent:Dictionary) -> Dictionary:
 	var increase:bool = not rules.FreePK and (intent.points<=0 or pk_value>0)
 	var text := "Xác nhận tuyên chiến với %s? Giết đối phương %s làm tăng sát khí bản thân."%[intent.name,"sẽ" if increase else "không"]
 	return {1:0,2:0,3:"Tuyên chiến",4:text,5:["1"],"fight":intent.role}
+
+func merchant_route(goals:Array) -> Dictionary:
+	var result:Dictionary = trip.start(travel,inventory.entries,map_id,goals,0)
+	if result.has("warning"):
+		merchant.stop()
+	return result
+
+func merchant_action(now:int,session:Dictionary) -> Dictionary:
+	if trip.path or motion.path or striking or casting.waiting:
+		return {}
+	var prefs:Dictionary = session.auto_config[2]
+	if not prefs[8] and not merchant.returning:
+		merchant.stop()
+		return {}
+	if merchant.target==Vector2.INF:
+		for marker in markers.get("npc",[]):
+			if marker[0]==merchant.NPC:
+				merchant.target = Vector2(marker[2],marker[3])
+		if merchant.target==Vector2.INF:
+			merchant.stop()
+			return {"warning":"Vị trí đích không thể đến được!"}
+	if merchant.returning and merchant.home.map!=map_id:
+		return merchant_route([merchant.home.map])
+	if hero.distance_to(merchant.target)>10:
+		var result := walk_to(merchant.target)
+		if result.has("warning"):
+			merchant.stop()
+		return result
+	if merchant.returning:
+		merchant.stop()
+		return {}
+	if not merchant.selling:
+		merchant.collect(session.goods,items,rating,prefs[9],now)
+	return merchant.tick(now,prefs,session.goods)

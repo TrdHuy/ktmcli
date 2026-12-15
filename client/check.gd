@@ -675,6 +675,9 @@ func compare_updates(path:String):
 	check_draw()
 	check_rounds()
 	check_shells()
+	check_wallet()
+	check_merchant()
+	check_aid()
 	check_shop()
 	check_people()
 	check_agenda()
@@ -1805,6 +1808,22 @@ func check_audio():
 	assert(not services.click.playing)
 	services.play_click(35)
 	assert(services.click.playing and is_equal_approx(services.click.volume_linear,0.35))
+	var crowd = preload("res://game/actors/crowd.gd").new()
+	var row := {"portal":false,"key":"9/2/attack1","actor":[490,9,true],"phase":0.0}
+	crowd.clips[row.key] = {"frames":[1,2],"sound":sounds.sm001}
+	services.units.sync(crowd.sounds([row],0),35)
+	var source = services.units.live[row.actor].source
+	assert(source.playing and is_equal_approx(source.volume_linear,0.35))
+	source.stop()
+	services.units.sync(crowd.sounds([row],0),35)
+	assert(not source.playing)
+	row.phase = 0.7
+	services.units.sync(crowd.sounds([row],0),35)
+	row.phase = 0.0
+	services.units.sync(crowd.sounds([row],0),35)
+	assert(source.playing)
+	services.units.sync({},35)
+	assert(not services.units.live and not source.playing)
 	services.play_click(150)
 	assert(is_equal_approx(services.click.volume_linear,1.0))
 	services.free()
@@ -4108,3 +4127,114 @@ func check_shells():
 	wheel.receive(Packet.read("3:1:1:0:0:1:5".to_utf8_buffer()),{})
 	assert(wheel.reward(config,{})=="" and wheel.history[-1]=="Vỏ sò × 5")
 	panel.free()
+
+func check_wallet():
+	const Wallet = preload("res://game/wallet.gd")
+	const Update = preload("res://infra/network/driver/updates.gd")
+	var role := {1:9,7:12,41:66,32:120,40:88}
+	var bag = preload("res://ui/bag.gd").new()
+	var gains = preload("res://ui/gains.gd").new()
+	root.add_child(bag)
+	root.add_child(gains)
+	for text in ["7:5:1","9:1:a","9:2147483648:5","9:1:0:8"]:
+		assert(not Update.apply(138,text.to_utf8_buffer(),role,{}))
+		assert(role[7]==12 and role[41]==66)
+	var a := Update.apply(138,"9:10012:65".to_utf8_buffer(),role,{})
+	var b := Update.apply(170,"9:120:100000088".to_utf8_buffer(),role,{})
+	var output := Wallet.messages(a+b+["Kinh nghiệm +20"])
+	assert(output.size()==3 and output[0].text=="Bạc +1 Vạn")
+	assert(output[1].chat[3]=="Nhận được 1 Ức Đồng khóa")
+	assert(not output[2].has("chat"))
+	for value in output:
+		gains.queue.append(value.text)
+	gains._process(0.1)
+	assert(gains.text==output[0].text)
+	gains._process(1.6)
+	assert(gains.text==output[1].text)
+	gains.clear()
+	assert(not gains.visible and not gains.queue)
+	bag.wallet(Wallet.labels([role[41],role[7],role[32],role[40]]))
+	assert(bag.balances[0].text=="Bạc khóa  65" and bag.balances[1].text=="Bạc  1 Vạn 12")
+	assert(not Update.apply(170,"9:100:90".to_utf8_buffer(),role,{}))
+	bag.free()
+	gains.free()
+
+func check_merchant():
+	const Merchant = preload("res://game/merchant.gd")
+	var sale = Merchant.new()
+	var cfg := {8:true,7:true}
+	var bag := []
+	for i in 99:
+		bag.append({1:i,3:-1,4:0})
+	bag.append({1:100,3:1,4:0})
+	assert(not sale.start(0,cfg,bag,55,Vector2.ZERO))
+	bag.append({1:101,3:-1,4:0})
+	assert(not sale.start(9999,cfg,bag,55,Vector2.ZERO))
+	assert(sale.start(10000,cfg,bag,55,Vector2(2,4)))
+	var item := {"IsEquip":true,"BindType":2}
+	assert(Merchant.eligible({3:0,4:0},item) and not Merchant.eligible({3:1,4:0},item))
+	assert(not Merchant.eligible({3:-1,4:1},item))
+	item.BindType = 3
+	assert(not Merchant.eligible({3:-1,4:0},item))
+	assert(Merchant.below({"StarLevel":9},5) and not Merchant.below({"StarLevel":10},5))
+	sale.pending = [2,5]
+	sale.ready(10500)
+	assert(sale.tick(10500,cfg,bag).sell==2)
+	assert(not sale.tick(11499,cfg,bag))
+	assert(sale.tick(11500,cfg,bag).sell==5)
+	var end:Dictionary = sale.tick(12500,cfg,bag)
+	assert(end.sort and not cfg[8] and end.back.point==Vector2(2,4))
+	sale.stop()
+	assert(not sale.active and not sale.tick(20000,cfg,bag))
+	var scene = preload("res://game/field.gd").new()
+	root.add_child(scene)
+	scene.online = true
+	scene.alive = true
+	scene.map_id = 55
+	scene.hero = Vector2(5,9)
+	scene.markers = {"npc":[[6781,1,5,9]]}
+	for row in bag:
+		row[2] = 106
+	cfg = {7:true,8:true,9:5}
+	var state := {"auto_config":{2:cfg},"goods":bag}
+	assert(scene.merchant.start(0,cfg,bag,55,scene.hero))
+	var back:Dictionary = scene.quest_action(state,0)
+	assert(back.has("back") and not back.sort and not cfg[8])
+	scene.quest_action(state,1)
+	assert(not scene.merchant.active)
+	scene.free()
+
+func check_aid():
+	var aid = preload("res://game/aid.gd").new()
+	var cast = preload("res://game/casting.gd").new()
+	var state := {"group_id":-1,"role":9,"faction":5,"route":0,"now":9000,"learned":[],
+		"members":{7:{"hp":49,"max_hp":100}},"vitals":{"values":[49,100,100],"limits":[100,100,100]},
+		"auto_config":{1:{5:true,6:50,7:true}}}
+	var people := {7:{"point":Vector2(600,0),"hp":49}}
+	var skills := {}
+	for id in [98,110,839,861,120,121]:
+		skills[str(id)] = {"ID":id,"Type":2,"AttackRadius":600,"TargetType":{98:"ally",110:"revivable"}.get(id,"self"),
+			"IsSkillNoTarget":false,"WeaponLimit":0,"FactionID":0,"SubID":0,"RawPropertiesConfig":"test"}
+		state.learned.append({2:id,3:1,4:0,5:0,6:0})
+	var book = preload("res://game/spells.gd").new({"skills":skills,"curves":{}})
+	assert(aid.recipient(98,state,people,Vector2.ZERO)==9)
+	state.group_id = 8
+	assert(aid.recipient(98,state,people,Vector2.ZERO)==-1)
+	people[7].point.x = 599
+	state.members[7].hp = 50
+	assert(aid.recipient(98,state,people,Vector2.ZERO)==-1)
+	state.members[7].hp = 49
+	var choice:Dictionary = aid.select(0,state,book,people,Vector2.ZERO,{},{})
+	assert(choice.id==98 and choice.target==7)
+	cast.selected = 60
+	assert(cast.prepare(98,book,{},state,Vector2.ZERO,2,false,7).target==7 and cast.selected==60)
+	assert(not aid.select(999,state,book,people,Vector2.ZERO,{},{}))
+	people[7].hp = 0
+	people[7].point.x = 500
+	assert(not aid.select(1000,state,book,people,Vector2.ZERO,{},{}))
+	people[7].point.x = 499
+	assert(aid.select(2000,state,book,people,Vector2.ZERO,{},{}).id==110)
+	state.faction = 1
+	assert(not aid.select(9999,state,book,people,Vector2.ZERO,{},{}))
+	assert(aid.select(10000,state,book,people,Vector2.ZERO,{120:true},{}).id==121)
+	assert(not aid.select(20000,state,book,people,Vector2.ZERO,{120:true,121:true},{}))

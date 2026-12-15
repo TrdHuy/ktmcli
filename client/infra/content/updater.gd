@@ -167,6 +167,8 @@ func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
 	var clip := await read_clip(batch,resource,direction,motion)
+	if clip and not batch.gate.retired:
+		clip.sound = await unit_audio(batch,resource,motion)
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()
@@ -352,3 +354,34 @@ func soundtrack(id:int) -> AudioStreamWAV:
 		music_clip = clip
 		return clip
 	return null
+
+var voice_index := {}
+var unit_sounds := {}
+
+func unit_audio(batch:Dictionary,resource:String,motion:String):
+	if not voice_index:
+		var response := await fetch(settings.origin+"regions/voices.json",524288)
+		if not response or batch.gate.retired:
+			return null
+		var data = JSON.parse_string(response[0].get_string_from_utf8())
+		if not data is Dictionary or not data.get("actors") is Dictionary or not data.get("clips") is Dictionary:
+			return null
+		voice_index = data
+	var options = voice_index.actors.get(resource)
+	if not options is Dictionary or not options.has(motion):
+		return null
+	var item = voice_index.clips.get(options[motion])
+	if not preload("res://infra/content/region.gd").item(item):
+		return null
+	if unit_sounds.has(item.sha256):
+		return unit_sounds[item.sha256]
+	if not await ensure(item) or batch.gate.retired:
+		return null
+	var zip := ZIPReader.new()
+	if zip.open(store.path(item))!=OK:
+		return null
+	var sound := preload("res://infra/content/pcm.gd").stream(zip.read_file("cue.wav"))
+	zip.close()
+	if sound:
+		unit_sounds[item.sha256] = sound
+	return sound
