@@ -144,7 +144,7 @@ func _draw():
 		if area.has_point(p):
 			units.append([p,unit])
 	for drop in state.get("loot",[]):
-		units.append([drop.world,drop])
+		units.append([drop.get("sort_at",drop.world),drop])
 	units.sort_custom(func(a,b): return a[0].y<b[0].y)
 	for entry in units:
 		var u = entry[1]

@@ -10,6 +10,38 @@ var selling := false
 var headers := {}
 const WorldClick = preload("res://game/input/world_click.gd")
 var touches := {}
+
+class Toss:
+	const RISE := 0.5/3.0
+	const FALL := 0.5-RISE
+	var height := 70.0
+	var rising := true
+	var elapsed := 0.0
+	var wait := 0.0
+	var turns := 5
+
+	func advance(dt:float):
+		if turns:
+			wait += dt
+			if wait+0.0000001>=0.1:
+				turns -= 1
+				wait = 0.0
+		if height<=0:
+			return
+		elapsed += dt
+		if dt>=0.5:
+			# A stalled frame must not strand an item at its apex.
+			height = 0.0
+		elif rising:
+			if elapsed+0.0000001<RISE:
+				height = 70.0+30.0*elapsed/RISE
+			else:
+				rising = false
+				height = 100.0
+				elapsed = 0.0
+		else:
+			height = 0.0 if elapsed+0.0000001>=FALL else 100.0*(1.0-elapsed/FALL)
+
 const HEADER_DELAY := 100
 const OFFSET := Vector2(0,40)
 
@@ -78,20 +110,13 @@ static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,n
 		pivot = size*0.5
 		if ground and pivots.has(key) and icons.has(key):
 			pivot = pivots[key]
-	return {"row":row,"ready":now+HEADER_DELAY,"start":now,"next":now+200,
+	return {"row":row,"ready":now+HEADER_DELAY,"last":now,"next":now+200,"depth":0.0,
 		"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
 		"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
 		"icon":box,"sheet":sheet,"bounds":Rect2(-pivot,size),"region":region,
-		"animated":ground or item.has("View"),"tint":Color.WHITE,"volume":1.0}
+		"toss":Toss.new() if ground or item.has("View") else null,"tint":Color.WHITE,"volume":1.0}
 
-static func height(ms:int) -> float:
-	if ms>=500:
-		return 0.0
-	if ms*3<500:
-		return 70.0+30.0*(ms*3/500.0)
-	return (500-ms)*0.3
-
-func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec(),zones:=PackedByteArray(),side:=0,volume:=100,pivots:Dictionary={}):
+func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec(),zones:=PackedByteArray(),side:=0,volume:=100,pivots:Dictionary={},frame_dt:=-1.0):
 	labels = []
 	if drops.is_empty():
 		if headers:
@@ -109,10 +134,18 @@ func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,a
 				continue
 			headers[id] = create_body(item,icons,row,rating,now,pivots)
 		var entry:Dictionary = headers[id]
-		var age := maxi(now-entry.start,0) if entry.animated else 500
-		var position := Vector2(row[3],row[4]+height(age))
+		var toss:Toss = entry.toss
+		var position := Vector2(row[3],row[4])
+		if toss:
+			if entry.last!=now:
+				toss.advance(frame_dt if frame_dt>=0 else maxf(0,(now-entry.last)/1000.0))
+				entry.last = now
+			position.y += toss.height
+			if toss.height==0.0 and not toss.turns:
+				entry.toss = null
 		if now>=entry.next:
 			entry.next = now+200
+			entry.depth = position.y
 			entry.volume = volume/100.0
 			var cell := Vector2i(position/20.0)
 			if zones.size()==side*side and Rect2i(0,0,side,side).has_point(cell):
@@ -123,7 +156,7 @@ func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,a
 			continue
 		var screen := focus+(point-focus)*zoom
 		labels.append({"id":id,"point":screen,"radius":25.0*zoom,"header":screen-OFFSET*zoom,"world":point,
-			"rotation":deg_to_rad(-27.0*(5-mini(5,floori(age/100.0)))),"tint":entry.tint,
+			"sort_at":Vector2(point.x,origin.y-entry.depth),"rotation":deg_to_rad(-27.0*toss.turns) if toss else 0.0,"tint":entry.tint,
 			"sheet":entry.sheet,"bounds":entry.bounds,"region":entry.region,
 			"title":entry.title if now>=entry.ready else "","color":entry.color,"icon":entry.icon})
 
@@ -144,7 +177,8 @@ func hit(point:Vector2) -> int:
 		var centre:Vector2 = data.point
 		var radius:float = data.get("radius",25.0)
 		var offset := (centre-point).abs()
-		if centre.y>=front and offset.x<=radius and offset.y<=radius:
-			front = centre.y
+		var depth:float = data.get("sort_at",centre).y
+		if depth>=front and offset.x<=radius and offset.y<=radius:
+			front = depth
 			selected = data.id
 	return selected
