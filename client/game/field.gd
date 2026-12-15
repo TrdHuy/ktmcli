@@ -303,6 +303,8 @@ func queue_cast(index:int):
 		casting.pending = bar[index]
 
 func cast_step(session:Dictionary) -> Dictionary:
+	if session.get("duel_result",{}):
+		magic.duel(session.duel_result,session.local_id,players,session.rate)
 	local_actor = session.get("local_id",-1)
 	for row in session.get("skill_events",[]):
 		var actor:int = row[1]
