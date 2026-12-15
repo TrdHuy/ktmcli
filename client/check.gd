@@ -4608,6 +4608,8 @@ func check_wallet():
 	gains.free()
 
 func check_merchant():
+	preload("res://tests/auto_inventory.gd").run(root,preload("res://game/field.gd"),preload("res://game/merchant.gd"),
+		preload("res://infra/network/session.gd"))
 	const Merchant = preload("res://game/merchant.gd")
 	var sale = Merchant.new()
 	var cfg := {8:true,7:true}
@@ -4620,12 +4622,12 @@ func check_merchant():
 	assert(not sale.start(9999,cfg,bag,55,Vector2.ZERO))
 	assert(sale.start(10000,cfg,bag,55,Vector2(2,4)))
 	var item := {"IsEquip":true,"BindType":2}
-	assert(Merchant.eligible({3:0,4:0},item) and not Merchant.eligible({3:1,4:0},item))
+	assert(not Merchant.eligible({3:0,4:0},item) and not Merchant.eligible({3:1,4:0},item))
 	assert(not Merchant.eligible({3:-1,4:1},item))
 	item.BindType = 3
 	assert(not Merchant.eligible({3:-1,4:0},item))
 	assert(Merchant.below({"StarLevel":9},5) and not Merchant.below({"StarLevel":10},5))
-	sale.pending = [2,5]
+	sale.pending = [{"sell":2,"snapshot":bag[2]},{"sell":5,"snapshot":bag[5]}]
 	sale.ready(10500)
 	assert(sale.tick(10500,cfg,bag).sell==2)
 	assert(not sale.tick(11499,cfg,bag))

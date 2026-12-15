@@ -4,6 +4,13 @@ const Auto = preload("res://game/automation.gd")
 const SCAN_MS := 500
 const PAUSE_MS := 400
 var check_at := 0
+var reset_at := 0
+var attempted := {}
+
+func refresh(now:int):
+	if now>=reset_at:
+		attempted.clear()
+		reset_at = now+60000
 
 static func accepts(row:Dictionary,item:Dictionary,options:Dictionary) -> bool:
 	if Auto.crystal_level(row[5])>0:
@@ -25,6 +32,8 @@ static func full(goods) -> bool:
 
 func choose(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:bool,idle:bool) -> int:
 	# The standalone walk-by coroutine is disabled. Only combat polls for drops.
+	if fighting:
+		refresh(now)
 	if not fighting or not idle or now<check_at or not options[1]:
 		return -1
 	check_at = now+SCAN_MS
@@ -39,5 +48,8 @@ func choose(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options
 		if distance<=radius_sq and distance<best and accepts(row,items.get(str(row[5]),{}),options):
 			selected = row[2]
 			best = distance
-	# A failed pickup is eligible again on the next scan.
+	# The reference records IDs but never filters by them. A pack still
+	# on the ground can be retried on the next 500 ms scan.
+	if selected>=0:
+		attempted[selected] = true
 	return selected

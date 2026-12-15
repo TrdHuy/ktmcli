@@ -499,6 +499,8 @@ func cast_step(session:Dictionary) -> Dictionary:
 			motion.cancel()
 		casting.stop_quest()
 		return {}
+	if casting.pending<0 and (merchant.active or loot.approach>=0 or Time.get_ticks_msec()<loot.blocked_until):
+		return {}
 	var support := auto_support(session,Time.get_ticks_msec())
 	if support:
 		return support
@@ -1199,12 +1201,36 @@ func fighting_task() -> bool:
 				return not tasks.ready(task)
 	return false
 
+func auto_inventory(session:Dictionary,now:int) -> Dictionary:
+	if not merchant.fight or not session.get("auto_config") or frozen or loot.selling or session.get("has_stall",false) or is_flying():
+		return {}
+	if motion.path or striking or not ready_to_move(now) or casting.pending>=0 or casting.chasing>=0 or not conditions.steer_allowed():
+		return {}
+	var prefs:Dictionary = session.auto_config[2]
+	if merchant.start(now,prefs,session.goods,map_id,hero,session.get("role",-1)):
+		clear_hunt()
+		var goals:Array = travel.definitions.groups.get("-1",{}).get("maps",[map_id]) if travel else [map_id]
+		if not goals.any(func(id): return int(id)==map_id):
+			return merchant_route(goals)
+		return merchant_action(now,session)
+	var next:int = loot.nearest(now,hero,drops,items,session.goods,prefs)
+	if next>=0:
+		motion.cancel()
+		return take_drop(next)
+	return {}
+
 func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if merchant.active:
-		if not online or not alive or not pad.intent.is_zero_approx() or not session.get("auto_config"):
+		if not online or not alive or loot.selling or session.get("has_stall",false) or merchant.owner!=session.get("role",-1) or not session.goods is Array or not pad.intent.is_zero_approx() or not session.get("auto_config"):
 			interrupt_activity()
 			return {}
 		return merchant_action(now,session) if conditions.action_allowed() else {}
+	var fight:int = -reached if fighting_task() else (skill_buttons.mode if online and alive and not objective else 0)
+	if fight!=merchant.fight:
+		loot.pickup.attempted.clear()
+		merchant.track(now,fight)
+	if fight:
+		loot.pickup.refresh(now)
 	if not conditions.action_allowed():
 		return {}
 	drops = session.get("drops",{})
@@ -1218,7 +1244,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if now<loot.blocked_until:
 		return {}
 	if not reached:
-		return {}
+		return auto_inventory(session,now) if pad.intent.is_zero_approx() else {}
 	if not alive or not pad.intent.is_zero_approx() or not online:
 		reached = 0
 		clear_hunt()
@@ -1259,21 +1285,9 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 					return order
 		elif gathering.approach>=0:
 			return {}
-	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and not motion.path and not striking and not casting.waiting and casting.chasing<0:
-		if merchant.start(now,session.auto_config[2],session.goods,map_id,hero):
-			clear_hunt()
-			var goals:Array = travel.definitions.groups.get("-1",{}).get("maps",[map_id])
-			if not goals.any(func(id): return int(id)==map_id):
-				return merchant_route(goals)
-			return merchant_action(now,session)
-	if session.get("auto_config"):
-		var fighting:bool = objective.type=="monster" and not tasks.ready(current)
-		var idle:bool = not motion.path and not striking and not casting.waiting and casting.pending<0 and casting.chasing<0 and not frozen and conditions.steer_allowed()
-		var next:int = loot.nearest(now,hero,drops,items,session.goods,session.auto_config[2],fighting,idle)
-		if next>=0:
-			motion.cancel()
-			casting.chasing = -1
-			return take_drop(next)
+	var inventory_order:Dictionary = auto_inventory(session,now)
+	if inventory_order or merchant.active or loot.approach>=0 or now<loot.blocked_until:
+		return inventory_order
 	var radius:int = spells.skill(bar[0]).get("AttackRadius",-1) if spells and bar else -1
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
@@ -1607,7 +1621,17 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 			merchant.stop()
 		return result
 	if merchant.returning:
+		# RestartAutoFarm keeps the quest filter and always restores farm
+		# mode, even when the sale started in automatic PK.
+		var previous:int = merchant.fight
 		merchant.stop()
+		if previous>0:
+			skill_buttons.mode = skill_buttons.FARM
+			skill_buttons.next_attack = 0
+			previous = skill_buttons.FARM
+		merchant.track(now,previous)
+		loot.pickup.attempted.clear()
+		auto_target.reset()
 		return {}
 	if not merchant.selling:
 		merchant.collect(session.goods,items,rating,prefs[9],now)
