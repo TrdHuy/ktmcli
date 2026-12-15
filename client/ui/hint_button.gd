@@ -9,36 +9,43 @@ var picture:Texture2D
 var mark:Texture2D
 var caption := PackedStringArray()
 
+func _ready():
+	clip_text = true
+	focus_mode = FOCUS_NONE
+	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_theme_font_size_override("font_size",21)
+
 func set_art(image:Texture2D,indicator:Texture2D,title:String,fallback:String):
 	picture = image
 	mark = indicator
 	caption = title.split("\n")
 	accessibility_name = title.replace("\n"," ")
 	text = "" if picture else fallback
-	var width := 0.0
-	if picture:
-		var font := get_theme_font("font")
-		for line in caption:
-			width = maxf(width,40+font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x)
-	custom_minimum_size.x = width
+	for key in ["normal","hover","pressed","disabled"]:
+		if picture:
+			add_theme_stylebox_override(key,StyleBoxEmpty.new())
+		else:
+			remove_theme_stylebox_override(key)
 	queue_redraw()
 
 func _draw():
 	if picture:
-		var tint := Color.WHITE if not disabled else Color(1,1,1,0.45)
+		var tint := Color.WHITE
+		if disabled:
+			tint = Color("c8c8c880")
+		elif button_pressed:
+			tint = Color("c8c8c8")
+		draw_texture_rect(picture,Rect2(Vector2.ZERO,size),false,tint)
 		var font := get_theme_font("font")
-		var wide := size.x-40.0
-		draw_texture_rect(picture,Rect2(2,(size.y-36)/2,36,36),false,tint)
 		for i in caption.size():
-			var point := Vector2(39,size.y/2+4+(i-(caption.size()-1)*0.5)*15)
-			draw_string(font,point,caption[i],HORIZONTAL_ALIGNMENT_CENTER,wide,12,tint)
+			var point := Vector2(0,size.y-5-(caption.size()-1-i)*24)
+			draw_string_outline(font,point,caption[i],HORIZONTAL_ALIGNMENT_CENTER,size.x,20,5,Color.BLACK)
+			draw_string(font,point,caption[i],HORIZONTAL_ALIGNMENT_CENTER,size.x,20,Color("e2b32e"))
 	if hint:
 		if mark:
-			draw_texture_rect(mark,Rect2(25,0,15,15),false)
+			draw_texture_rect(mark,Rect2(size.x-32,0,32,32),false)
 		else:
-			var center := Vector2(size.x-6,6)
-			draw_circle(center,6,Color("ffe5ac"))
-			draw_circle(center,4.5,Color("d82c27"))
+			draw_circle(Vector2(size.x-16,16),12,Color("d82c27"))
 
 func change(action:int):
 	match action:

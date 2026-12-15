@@ -580,7 +580,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_BackgroundWork.cs	126c4
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/DropItemAnimation2D.cs	475c5ae0b89d02928f190514b91074c3c0d153f9	PORTED	client/game/loot.gd	128	client/tests/drop_motion.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole_RoleInfoToggle.cs	ba0ff9a425e68600f75d139e8e9e9487f470bd3e	PORTED	client/ui/account/login/role_choices.gd	128	client/tests/role_choices.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPickUpItemAround/KTAutoPickUpItemAround.cs	6a8d67f247e78773859bb0b30d64a51029527dfc	PORTED	client/game/pickup.gd	128	client/tests/pickup.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButtons.cs	fdedeb7f43465c8c2131d52d8d4ea0d1e12539f7	PARTIAL	client/ui/top_functions.gd	128	client/tests/top_functions.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIHintButton.cs	6e7fc4488855c9d32b771e9cf0aa4ee6db9bf443	PORTED	client/ui/top_functions.gd	128	client/tests/top_functions.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/GameResDownload/UIGameResDownload.cs	0a12535cf9b3c4731e74bae6f92e3a53dc4c6945	PORTED	client/ui/resource_bonus.gd	128	scripts/test_resource_bonus.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/GameResDownload/UIGameResDownload_Box.cs	d5a2c584cadcdd7f8fade16d30630425e778c00e	PORTED	client/ui/resource_bonus.gd	128	client/tests/resource_bonus.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillN
 Assets/Scripts/FSPlay/KiemVu/UI/Main/WelcomeDialog/UIWelcomeDialog.cs	fa019156dc451432eeb8a8867b0b521bbe6521e6	PORTED	client/ui/welcome.gd	128	scripts/test_welcome.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Buff.cs	16e2b78583141250f9204b414c4d139c7cfef8cc	PORTED	client/game/aid.gd	128	client/tests/aid.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SystemSetting/UISystemSetting.cs	98a4be5d64ecdbfdb49f649e36abb3e1b4662b6e	PORTED	client/ui/settings.gd	128	scripts/test_system_menu.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButtons.cs	fdedeb7f43465c8c2131d52d8d4ea0d1e12539f7	PORTED	client/ui/top_functions.gd	128	scripts/test_top_functions.gd

@@ -1520,7 +1520,7 @@ def run():
             assert distance(before,folded)>10 and distance(before,restored)<distance(before,folded)/2
             print("PASS Android fold and restore radar")
             # Fold the shortcut bar before photographing the airborne model.
-            adb("shell","input","tap","1598","379")
+            adb("shell","input","tap","1607","265")
             time.sleep(0.6)
             adb("shell","input","tap","60","1029")
             assert game.seated.wait(5)
@@ -1757,7 +1757,7 @@ def run():
             return
 
         def welfare_journey():
-            friends_tap(1118,379,637)
+            friends_tap(1405,175,637)
             capture("welfare-default")
             friends_tap(1250,232,634)
             capture("welfare")
@@ -1823,7 +1823,7 @@ def run():
             time.sleep(0.35)
 
         def open_rank_pages():
-            adb("shell","input","tap","1372","379")
+            adb("shell","input","tap","1620","76")
             assert rank_pages[0].wait(5)
             time.sleep(0.4)
             capture("rank")
@@ -2238,7 +2238,7 @@ def run():
         time.sleep(0.25)
         bottom_tap("toggle")
         open_rank_pages()
-        adb("shell","input","tap","1245","379")
+        adb("shell","input","tap","1405","76")
         time.sleep(0.4)
         capture("agenda")
         adb("shell","input","tap","1300","192")
@@ -2427,7 +2427,7 @@ def run():
         else:
             assert "VISUAL cast=41 low=1 sex=0" in trace
             print("PASS 45010 low frame rate branch (cast cue not verified)")
-        friends_tap(865,379,None)
+        friends_tap(1512,76,None)
         assert game.shell_steps[0].wait(5)
         capture("shells")
         friends_tap(1608,631,None)
@@ -2439,7 +2439,7 @@ def run():
         capture("shell-received")
         friends_tap(1753,95,None)
         print("PASS 50072 open, play and receive")
-        friends_tap(1499,379,None)
+        friends_tap(1512,175,None)
         assert game.blessing[0].wait(5)
         capture("blessing")
         friends_tap(1219,887,None)
@@ -2562,7 +2562,7 @@ def run():
         friends_tap(1500,843,b"9:93:11:7")
         capture("completed-trade")
         print("PASS trade 172 and 173")
-        friends_tap(737,379,50043)
+        friends_tap(1620,175,50043)
         capture("tokens")
         friends_tap(675,368,None)
         capture("checkout")

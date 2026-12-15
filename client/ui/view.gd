@@ -204,7 +204,7 @@ func update_launchers():
 func layout(view:Vector2,margin:=0.0):
 	query_progress.layout(view)
 	resource_bonus.layout(view)
-	top_functions.layout(view)
+	top_functions.layout(view,margin)
 	servers.position = (view-servers.size)/2
 	access.layout(view)
 	board.layout(view)
@@ -359,7 +359,8 @@ func show_session(data:Dictionary):
 	bottom.visible = settings.visible
 	update_launchers()
 	if not settings.visible:
-		top_functions.reset()
+		if data.phase!="loading_region":
+			top_functions.reset()
 		bottom.reset()
 		resource_bonus.dismiss()
 	if bottom.visible:
