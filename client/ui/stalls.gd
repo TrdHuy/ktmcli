@@ -1,63 +1,85 @@
 extends Panel
 
+const Entry = preload("res://ui/stall_entry.gd")
+const Grid = preload("res://ui/stall_grid.gd")
 var events := []
 var title := Label.new()
 var name_input := preload("res://ui/stall_name.gd").new()
-var inventory := ItemList.new()
-var sale := ItemList.new()
+var inventory := Grid.new()
+var sale := ScrollContainer.new()
+var rows := GridContainer.new()
+var fee := Label.new()
+var toggle := Button.new()
 var price := SpinBox.new()
 var quote := Label.new()
 var post := Button.new()
-var take := Button.new()
 var accept := Button.new()
 var cancel := Button.new()
 var dialog := ConfirmationDialog.new()
+var shade := ColorRect.new()
+var frame := Panel.new()
+var preview := Entry.new()
+var set_price := Button.new()
+var back := Button.new()
 var items := []
 var listed := []
+var textures := {}
+var capacity := 0
 var naming := false
 var browsing := false
-var buy_id := 0
+var minimized := false
+var revision := 0
+var pending := {}
+var background:StyleBox
 
 func _ready():
 	hide()
 	size = Vector2(890,490)
-	for row in [[title,22,23,530,48],[name_input,100,175,680,60],[inventory,18,78,418,230],
-			[sale,450,78,418,230],[price,20,324,215,52],[quote,254,336,600,48],[post,230,401,206,60],
-			[take,451,401,206,60],[accept,325,266,230,60],[cancel,700,15,167,52]]:
+	background = get_theme_stylebox("panel")
+	for row in [[title,22,23,470,48],[name_input,100,175,680,60],[inventory,24,84,396,380],
+			[sale,436,84,432,336],[fee,436,420,432,64],[accept,325,266,230,60],[cancel,700,15,167,52],[toggle,508,15,176,52]]:
 		add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
-	price.max_value = 10000000
-	price.value_changed.connect(update_price)
-	post.text = "Đặt lên"
-	take.text = "Gỡ xuống"
+	title.clip_text = true
+	fee.text = "Phí với mỗi mặt hàng bán thành công là 10% giá trị bán"
+	fee.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fee.add_theme_color_override("font_color",Color("ffdb8c"))
+	sale.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sale.add_child(rows)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	toggle.pressed.connect(toggle_frame)
 	accept.text = "Đồng ý"
 	cancel.text = "Đóng"
+	accept.pressed.connect(accept_name)
+	cancel.pressed.connect(request_close)
 	add_child(dialog)
-	dialog.title = "Đóng cửa hàng"
-	dialog.dialog_text = "Xác nhận đóng cửa hàng?"
 	dialog.ok_button_text = "Đồng ý"
 	dialog.cancel_button_text = "Hủy"
 	dialog.confirmed.connect(confirm)
-	cancel.pressed.connect(func():
-		if naming or browsing:
-			close()
-		else:
-			dialog.popup_centered())
-	accept.pressed.connect(accept_name)
-	inventory.item_selected.connect(func(_index):
-		price.value = 0
-		update_price(0))
-	sale.item_selected.connect(select_listing)
-	post.pressed.connect(func():
-		if not post.disabled:
-			events.append({"op":"stall","action":4,"id":items[inventory.get_selected_items()[0]].id,"price":int(price.value)}))
-	take.pressed.connect(func():
-		if browsing:
-			select_listing(sale.get_selected_items()[0])
-			return
-		if not take.disabled:
-			events.append({"op":"stall","action":5,"id":listed[sale.get_selected_items()[0]].id}))
+	dialog.canceled.connect(clear_review)
+	add_child(shade)
+	shade.color = Color(0,0,0,0.65)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.hide()
+	shade.add_child(frame)
+	frame.position = Vector2(145,80)
+	frame.size = Vector2(600,330)
+	for row in [[preview,24,20,550,80],[set_price,24,110,182,52],[price,228,110,344,52],
+			[quote,24,170,550,72],[post,80,254,200,54],[back,320,254,200,54]]:
+		frame.add_child(row[0])
+		row[0].position = Vector2(row[1],row[2])
+		row[0].size = Vector2(row[3],row[4])
+	price.max_value = 10000000
+	price.rounded = true
+	price.tooltip_text = "Nhập giá bán vật phẩm."
+	price.value_changed.connect(update_price)
+	set_price.text = "Đặt giá"
+	set_price.pressed.connect(edit_price)
+	back.text = "Đóng"
+	back.pressed.connect(clear_review)
+	post.pressed.connect(confirm)
+	preview.icon.pressed.connect(inspect_preview)
 
 func accept_name():
 	if not visible or not naming:
@@ -68,68 +90,185 @@ func accept_name():
 		if attempt.has("text"):
 			hide()
 
+func request_close():
+	if naming or browsing:
+		close()
+	else:
+		pending = {"action":3}
+		dialog.title = "Đóng cửa hàng"
+		dialog.dialog_text = "Xác nhận đóng cửa hàng?"
+		dialog.popup_centered()
+
 func close():
+	if not visible:
+		return
 	events.append({"op":"stall","action":0 if browsing else 3})
+	clear_review()
 	hide()
 
-func update_price(value:float):
-	post.disabled = value<1 or not inventory.is_anything_selected() or items[inventory.get_selected_items()[0]].locked
-	quote.text = "Thuế %d   •   Thực nhận %d"%[int(value*10/100),int(value*90/100)]
+func clear_review():
+	pending = {}
+	shade.hide()
+	dialog.hide()
+	price.min_value = 0
+	price.value = 0
+	post.disabled = true
 
-func set_inventory(rows:Array):
+func toggle_frame():
+	if not visible or browsing or naming or pending:
+		return
+	minimized = not minimized
+	refresh_frame()
+
+func refresh_frame():
+	toggle.visible = not naming and not browsing
+	toggle.text = "Hiện cửa hàng" if minimized else "Ẩn cửa hàng"
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new() if minimized else background)
+	mouse_filter = MOUSE_FILTER_IGNORE if minimized else MOUSE_FILTER_STOP
+	title.visible = not minimized
+	cancel.visible = not minimized
+	inventory.visible = not minimized and not naming and not browsing
+	fee.visible = inventory.visible
+	sale.visible = not minimized and not naming
+
+func edit_price():
+	if pending.get("action")!=4:
+		return
+	price.show()
+	price.min_value = 1
+	price.value = 1
+	price.get_line_edit().grab_focus()
+	price.get_line_edit().select_all()
+	update_price(price.value)
+
+func update_price(value:float):
+	var index := inventory.selected
+	post.disabled = value<1 or index<0 or index>=items.size() or items[index].locked
+	# Both percentages are rounded down independently for the full stack.
+	var amount := int(value)
+	quote.text = "Giá bán %s bạc\nThuế %s   •   Thực nhận %s"%[
+		Entry.Format.money(amount),Entry.Format.money(int(amount*0.1)),Entry.Format.money(int(amount*0.9))]
+
+func set_inventory(stock:Array):
 	if naming or browsing:
 		return
-	inventory.clear()
-	items = rows
-	for entry in items:
-		inventory.add_item("%s × %d%s"%[entry.name,entry.amount," • Khóa" if entry.locked else ""])
+	revision += 1
+	if pending.get("action")==4:
+		clear_review()
+	items = stock
+	inventory.display(items,textures,capacity)
+	for index in inventory.slots.size():
+		inventory.slots[index].pressed.connect(select_item.bind(index))
 	price.value = 0
 	update_price(0)
 
-func display(state:Dictionary):
+func display(state:Dictionary,images:Dictionary={},limit:=0):
 	if visible and naming and state.mode=="name":
 		return
+	revision += 1
+	minimized = visible and minimized and state.mode=="sell"
 	naming = state.mode=="name"
 	browsing = state.mode=="buy"
-	buy_id = 0
-	dialog.hide()
-	dialog.title = "Đóng cửa hàng"
-	dialog.dialog_text = "Xác nhận đóng cửa hàng?"
-	for node in [name_input,accept]:
-		node.visible = naming
-	for node in [inventory,sale,price,quote,post,take]:
-		node.visible = not naming and not browsing
+	textures = images
+	capacity = limit
+	clear_review()
+	name_input.visible = naming
+	accept.visible = naming
+	refresh_frame()
 	show()
 	if naming:
 		title.text = "Đặt tên cửa hàng"
 		name_input.clear()
 		return
 	title.text = state.title
-	sale.visible = true
-	sale.position.x = 18 if browsing else 450
-	sale.size.x = 850 if browsing else 418
-	sale.clear()
+	sale.position.x = 24 if browsing else 436
+	sale.size = Vector2(840,380) if browsing else Vector2(432,336)
+	rows.columns = 2 if browsing else 1
+	for child in rows.get_children():
+		rows.remove_child(child)
+		child.queue_free()
 	set_inventory(state.items)
 	listed = state.listed
-	for entry in listed:
-		sale.add_item("%s × %d    •    %d bạc"%[entry.name,entry.amount,entry.price])
-	take.disabled = true
+	for index in listed.size():
+		var row := Entry.new()
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_child(row)
+		row.display(listed[index],textures,browsing)
+		row.icon.pressed.connect(inspect_listing.bind(index))
+		if browsing:
+			row.buy.pressed.connect(select_listing.bind(index))
+
+func inspect(row:Dictionary,action:=0):
+	var actions := []
+	if action:
+		var intent := {"op":"stall","action":action,"review":revision,"id":row.id}
+		actions.append({"label":"Đặt lên" if action==4 else "Gỡ xuống","intent":intent})
+	events.append({"op":"inspect_item","row":row.source,"actions":actions})
+
+func select_item(index:int):
+	if not visible or minimized or naming or browsing or pending or index<0 or index>=items.size():
+		return
+	inventory.select(index)
+	var row:Dictionary = items[index]
+	inspect(row,0 if row.locked else 4)
+
+func inspect_listing(index:int):
+	if not visible or minimized or naming or pending or index<0 or index>=listed.size():
+		return
+	inspect(listed[index],0 if browsing else 5)
+
+func inspect_preview():
+	if pending.has("row"):
+		inspect(pending.row)
+
+func review(intent:Dictionary):
+	if not visible or naming or minimized or browsing or pending or intent.review!=revision:
+		return
+	if intent.action==4:
+		var index := inventory.selected
+		if index<0 or index>=items.size() or items[index].id!=intent.id or items[index].locked:
+			return
+		show_review(items[index],4)
+	elif intent.action==5 and listed.any(func(row):return row.id==intent.id):
+		pending = {"action":5,"id":intent.id}
+		dialog.title = "Gỡ vật phẩm"
+		dialog.dialog_text = "Xác nhận gỡ vật phẩm khỏi cửa hàng?"
+		dialog.popup_centered()
 
 func select_listing(index:int):
-	if not browsing:
-		take.disabled = false
+	if not visible or naming or minimized or pending or index<0 or index>=listed.size():
 		return
-	var row:Dictionary = listed[index]
-	buy_id = row.id
-	dialog.title = "Xác nhận mua"
-	dialog.dialog_text = "%s × %d • %d bạc"%[row.name,row.amount,row.price]
-	sale.deselect_all()
-	dialog.popup_centered()
+	if browsing:
+		show_review(listed[index],8)
+	else:
+		inspect_listing(index)
+
+func show_review(row:Dictionary,action:int):
+	pending = {"action":action,"row":row}
+	preview.display(row,textures,false,action==4)
+	set_price.visible = action==4
+	price.hide()
+	quote.visible = action==4
+	post.text = "Đặt lên" if action==4 else "Mua"
+	post.disabled = action==4
+	if action==4:
+		price.value = 0
+		update_price(0)
+	shade.show()
 
 func confirm():
-	if browsing:
-		if buy_id>0:
-			events.append({"op":"stall","action":8,"id":buy_id})
-		buy_id = 0
-	else:
-		close()
+	if not visible or not pending:
+		return
+	match pending.action:
+		3:
+			close()
+			return
+		4:
+			if post.disabled or not price.visible or price.value<1:
+				return
+			events.append({"op":"stall","action":4,"id":pending.row.id,"price":int(price.value)})
+		5:
+			events.append({"op":"stall","action":5,"id":pending.id})
+		8:
+			events.append({"op":"stall","action":8,"id":pending.row.id})
+	clear_review()
