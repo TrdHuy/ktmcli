@@ -411,9 +411,6 @@ Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/actors/conditions.gd	105	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Friend.cs	a936b3b41a134dbed9b0478f9ec0cb19d1bc5a83	PARTIAL	client/ui/friends.gd	107	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox.cs	12b20b864c2414c3ac2f9d5ff40f2357d05a297d	PARTIAL	client/ui/friends.gd	107	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame.cs	c240fcc11176e7537af097552e54c2ef2437b1e4	PARTIAL	client/ui/friends.gd	107	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame_PlayerInfo.cs	84a62d295103cdc32071863f08f625ffb19723ed	PARTIAL	client/ui/friends.gd	107	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Browser.cs	3c9b6320119901b65a80a9efb332d90877eed905	PARTIAL	client/ui/friends.gd	107	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Task.cs	cf8b63e1d10317a8d345514055211e8a853e4994	PARTIAL	client/ui/quest_book.gd	108	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_TaskCategory.cs	2037006cddd56cd58fb170ae544a944f0a8dc5a3	PARTIAL	client/ui/quest_book.gd	108	client/check.gd
@@ -723,3 +720,6 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioRecorderAndPlayer.cs	
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/USpeakAudioManager.cs	457e7a50f58882499bbb951095ce97190bcaa6a4	PARTIAL	client/infra/content/voice_recorder.gd	128	client/tests/voice_chat.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/WAVUtility.cs	4150dbb056c22b76c3969ebd78f950acca01d330	PARTIAL	client/infra/content/voice_recorder.gd	128	client/tests/voice_chat.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTVoiceChatManager.cs	8954cab681e384e6c0a5213cc2e3695dea7dde58	PARTIAL	client/infra/network/driver/voice_service.gd	128	client/tests/voice_protocol.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox.cs	12b20b864c2414c3ac2f9d5ff40f2357d05a297d	PORTED	client/ui/friends.gd	128	client/tests/contact_details.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame.cs	c240fcc11176e7537af097552e54c2ef2437b1e4	PORTED	client/ui/friends.gd	128	client/tests/contact_details.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame_PlayerInfo.cs	84a62d295103cdc32071863f08f625ffb19723ed	PORTED	client/ui/friends.gd	128	client/tests/contact_details.gd
