@@ -428,7 +428,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				var window = Proto.decode("g2_c_open_ui",frame[1],[1])
 				if window:
 					if window[1]=="UIFamilyList":
-						if not send_text(50085,str(role_id)):
+						var listing:Array = family.list_packet(role_id)
+						if not send_text(listing[0],listing[1]):
 							interrupted()
 						continue
 					if window[1]=="UICreateGuild":
@@ -498,7 +499,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				people_reply(frame[0],frame[1])
 				continue
 			if frame[0]>=50016 and frame[0]<=50027:
-				team.ingest(frame[0],frame[1],role_id)
+				team.ingest(frame[0],frame[1],role_id,peers)
+				if not team.tip.is_empty():
+					tips.append(team.tip)
+					team.tip = ""
+				if frame[0]==50026:
+					continue
 				if frame[0]==50017 and team.id>0 and team.leader==role_id and not character.is_empty():
 					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
 						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
@@ -658,7 +664,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					interrupted()
 				continue
 			if frame[0] in [50082,50084,50085,50087,50089,50090,50092]:
-				family.receive(frame[0],frame[1])
+				family.receive(frame[0],frame[1],tips)
 				continue
 			if frame[0] in [365,366,367,368]:
 				var note:String = mail.receive(frame[0],frame[1])

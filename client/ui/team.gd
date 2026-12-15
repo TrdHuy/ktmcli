@@ -195,7 +195,7 @@ func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textu
 	state = data
 	dialog.visible = not state.invite.is_empty()
 	if dialog.visible:
-		question.text = "%s mời bạn gia nhập tổ đội."%state.invite.name
+		question.text = "Mời vào đội\nNgười chơi [%s] mời bạn vào nhóm, đồng ý không?"%state.invite.name
 	if data.get("show_team",false) and not panel.visible:
 		open()
 	elif panel.visible:

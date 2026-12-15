@@ -142,7 +142,7 @@ func treasury(intent:Dictionary,role:Dictionary,tips:Array) -> Array:
 	match intent.action:
 		"quit":
 			if role[39]==1 and intent.get("confirmed"):
-				return [50112,str(role[6])]
+				return [50121,str(role[6])]
 		"donate":
 			if value>0 and value<=role[7] and intent.get("confirmed"):
 				return [50108,"%d:%d:%d"%[role[1],role[6],value]]
@@ -198,7 +198,8 @@ func board(code:int,body:PackedByteArray,role:Dictionary,tips:Array) -> Array:
 	var config:Array = {50105:["vote","guild_vote_info",5,7,6],50106:["offices","office_rank_info",2,0,0],50115:["shares","guild_share_info",3,2,1]}[code]
 	var row = Proto.decode(config[1],Proto.unwrap(body))
 	if not row:
-		tips.append("Có lỗi khi truy vấn danh sách bang hội, hãy thử lại!")
+		var label:String = {50105:"thành viên ưu tú",50106:"quan hàm",50115:"cổ tức bang hội"}[code]
+		tips.append("Có lỗi khi truy vấn danh sách %s, hãy thử lại!"%label)
 		return []
 	directory = {"mode":config[0],"data":row,"rows":row[config[2]] if row[config[2]] else [],
 		"page":row.get(config[3],1),"total":row.get(config[4],1)}

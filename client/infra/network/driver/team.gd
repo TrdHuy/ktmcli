@@ -53,7 +53,7 @@ static func person(row:Dictionary) -> Dictionary:
 		"max_hp":row[12],"portrait":row[25],"faction":row[5],"sex":row[4],
 		"outfit":{1:row[15],3:row[16],0:row[18],15:row[19]},"forge":row[17],"series":row[26]}
 
-func ingest(code:int,data:PackedByteArray,me:int):
+func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 	if code in [50016,50017,50019,50022,50025,50026]:
 		var fields := data.get_string_from_utf8().split(":")
 		if code!=50025 and not fields[0].is_valid_int():
@@ -70,7 +70,7 @@ func ingest(code:int,data:PackedByteArray,me:int):
 				leader = me
 				tip = "Tạo nhóm thành công!"
 			50019:
-				if fields.size()!=3:
+				if fields.size()!=3 or not fields[1].is_valid_int() or not fields[2].is_valid_int():
 					return
 				applicants.erase(fields[1].to_int())
 				if me==first and fields[2]=="0":
@@ -81,16 +81,20 @@ func ingest(code:int,data:PackedByteArray,me:int):
 				if fields.size()<2:
 					return
 				leader = first
+				for member in members:
+					if peers.has(member):
+						peers[member][35] = leader
 				applicants.clear()
 				tip = "Bạn được bổ nhiệm làm đội trưởng." if first==me else "%s được bổ nhiệm làm đội trưởng."%fields[1]
 			50025:
 				clear()
 				tip = "Bạn đã rời nhóm."
 			50026:
-				if fields.size()!=3 or first!=me:
-					return
-				id = fields[1].to_int()
-				leader = fields[2].to_int()
+				# This packet targets a nearby sprite, never our own roster.
+				if first!=me and peers.has(first) and fields.size()==3 and fields[1].is_valid_int() and fields[2].is_valid_int():
+					peers[first][34] = fields[1].to_int()
+					peers[first][35] = fields[2].to_int()
+				return
 	elif code==50023:
 		var rows = Proto.parse(PackedStringArray(["*team_member_attributes"]),{1:[]},Proto.unwrap(data))
 		if rows==null:
@@ -113,18 +117,20 @@ func ingest(code:int,data:PackedByteArray,me:int):
 				applicants[row[2]] = person(row)
 				tip = "%s muốn xin vào nhóm."%row[3]
 			50018,50020:
-				show_team = code==50020
 				if code==50018:
 					tip = "Bạn đã gia nhập nhóm thành công."
-				id = row[1]
-				leader = row[2]
+					id = row[1]
+					leader = row[2]
+					invite = {}
+					applicants.erase(me)
+				else:
+					# Roster lookup requests the panel, not a membership change.
+					show_team = true
 				members.clear()
 				for entry in row[3] if row[3] else []:
 					if members.size()>=LIMIT:
 						tip = "Không thể thêm thành viên khi nhóm đã đầy!"
-					applicants.erase(entry[2])
 					members[entry[2]] = person(entry)
-				invite = {}
 			50021,50024:
 				if code==50021 and row[7]!=0:
 					return
