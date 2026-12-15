@@ -34,6 +34,8 @@ def convert(root, out):
     sprites("AutoFight", {"Icon_Muiten"})["Icon_Muiten"].save(out / "auto_arrow.png", optimize=True)
     from lucky_art import build as build_lucky
     build_lucky(out)
+    from shell_art import build as build_shells
+    build_shells(out)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query

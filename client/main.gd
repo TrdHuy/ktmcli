@@ -332,6 +332,8 @@ func handle(intent:Dictionary):
 				infra.perform(op,packet)
 				if packet.action:
 					show_shells(false)
+			elif shells.warning:
+				ui.notice(shells.warning)
 		"draw":
 			var order:Dictionary = drawing.request(intent.action,intent.method)
 			if order:
@@ -1188,7 +1190,7 @@ func show_shells(opening:bool):
 	ui.shells.display({"enabled":shells.enabled,"stage":shells.stage,"pos":shells.pos,
 		"storage":shells.storage,"owned":shell_count,"bet":shells.bet,"history":shells.history,
 		"turning":shells.left>0,"rates":game.visuals.circle.BetRates,"stages":shells.stages(game.visuals.circle,game.items),
-		"reward":shells.reward(game.visuals.circle,game.items)},opening)
+		"revision":shells.stage_version,"reward":shells.reward(game.visuals.circle,game.items)},opening,ui.hud.textures)
 
 func load_magic(job:Dictionary):
 	var clip:Dictionary = await infra.spell_clip(job)

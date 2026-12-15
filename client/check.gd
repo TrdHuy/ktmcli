@@ -4527,6 +4527,7 @@ func check_rounds():
 	panel.free()
 
 func check_shells():
+	preload("res://tests/shells.gd").run(root,preload("res://game/shells.gd"),preload("res://ui/shells.gd"),preload("res://infra/network/driver/shells.gd"),preload("res://infra/network/session.gd"))
 	const Shells = preload("res://game/shells.gd")
 	const Packet = preload("res://infra/network/driver/shells.gd")
 	var wheel = Shells.new()
@@ -4538,30 +4539,31 @@ func check_shells():
 	assert(wheel.storage==5200000000 and wheel.bet==2)
 	panel.display({"enabled":wheel.enabled,"stage":-1,"bet":wheel.bet,"pos":21,"owned":0,
 		"storage":wheel.storage,"reward":"","history":[]},true)
-	assert(panel.panel.visible and panel.bet.get_selected_id()==2 and panel.actions[2].disabled)
+	assert(panel.panel.visible and panel.selected()==2 and panel.actions[2].disabled)
 	assert(not wheel.request(1,1) and wheel.request(1,10).bet==10 and not wheel.request(1,10))
 	wheel.receive(Packet.read("1:1:21:2000:2:0:0:1:1:0:120:1".to_utf8_buffer()),{})
 	assert(not wheel.advance(0.5) and wheel.advance(0.5) and wheel.pos==0 and not wheel.enabled[2])
 	assert(wheel.advance(1.0) and wheel.pos==1 and wheel.enabled[2] and wheel.stage==0)
 	var config := {"BetRates":{"Bet_10":5},"TreasurePosition":[3.0],"ExchangeSeashells":[{"Value":50}],
 		"Cells":[{"Position_1":[1.0],"Position_2":[],"Position_3":[],"Type":1,"Name":"Coin","ValuesByStage":[10000]}]}
-	assert(wheel.reward(config,{})=="Bạc khóa × 50000 · Đổi 5 vỏ sò")
+	panel.award.text = wheel.reward(config,{})
+	assert(panel.award.get_parsed_text()=="Nhận được 5 Vạn Bạc khóa hoặc đổi được 5 [Vỏ sò]")
 	assert(wheel.stages(config,{})==["1 Vạn Coin"])
 	panel.labels = wheel.stages(config,{})
 	panel.current = 0
 	panel.rates = config.BetRates
-	panel.bet.select(panel.bet.get_item_index(10))
-	panel.refresh_stages(1)
-	assert(panel.prizes[0].text=="▶ 1 Vạn Coin x5" and not panel.prizes[1].visible)
+	panel.bets[1].button_pressed = true
+	assert(panel.prizes[0].text=="1 Vạn Coin x5" and panel.borders[0].visible and not panel.prizes[1].visible)
 	panel.highlight(1,true)
-	assert(panel.highlights[1].modulate.a==1)
+	assert(panel.trails[1].modulate.a==1)
 	panel.highlight(2,false)
 	assert(panel.highlights[1].modulate.a==0 and panel.highlights[2].modulate.a>0)
 	assert(wheel.request(2,10).bet==-1 and not wheel.request(3,10))
 	wheel.receive(Packet.read("2:0:0:1:1:0".to_utf8_buffer()),{})
 	assert(wheel.enabled[3] and wheel.stage==0)
 	wheel.receive(Packet.read("3:1:1:0:0:1:5".to_utf8_buffer()),{})
-	assert(wheel.reward(config,{})=="" and wheel.history[-1]=="Vỏ sò × 5")
+	panel.history.append_text(wheel.history[-1])
+	assert(wheel.reward(config,{})=="" and panel.history.get_parsed_text()=="Đổi được 5 [Vỏ sò].")
 	panel.free()
 
 func check_wallet():
