@@ -22,7 +22,16 @@ func snapshot() -> Dictionary:
 	return view
 
 func request(intent:Dictionary,role:Dictionary,tips:Array) -> Array:
-	if intent.action in ["land","castle","tax","leave_land"]:
+	# Each child window in PlayZone re-queries the guild when closed.
+	if intent.action in ["leave_list","leave_land","leave_board"]:
+		match intent.action:
+			"leave_list": members = {}
+			"leave_board": directory = {}
+			"leave_land":
+				opened = false
+				territories = {}
+		return request({"action":"open"},role,tips)
+	if intent.action in ["land","castle","tax"]:
 		return land(intent,role)
 	match intent.action:
 		"recruit": return [50118,str(intent.id)]
@@ -32,15 +41,13 @@ func request(intent:Dictionary,role:Dictionary,tips:Array) -> Array:
 				return [50117,"%d:%d:%d:%d"%[int(intent.accepted),intent.id,intent.group,role[6]]]
 			if intent.command==50118:
 				return [50119,"%d:%d:%d:%d:%d"%[int(intent.accepted),intent.id,intent.group,role[8],role[1]]]
-		"vote","shares","offices","ballot","leave_board":
+		"vote","shares","offices","ballot":
 			return query(intent,role)
 		"donate","withdraw","profit","slogan","quit":
 			return treasury(intent,role,tips)
 		"members":
 			if intent.page>0 and (intent.page==1 or intent.page<=members.get(4,0)):
 				return [50102,"%d:%d:%d"%[role[1],role[6],intent.page]]
-		"leave_list":
-			members = {}
 		"ask","rank","kick":
 			return management(intent,role)
 		"open":
@@ -180,7 +187,6 @@ func query(intent:Dictionary,role:Dictionary) -> Array:
 		"vote": return [50105,"%d:%d:%d"%[role[1],role[6],page]]
 		"shares": return [50115,"%d:%d"%[role[6],page]]
 		"offices": return [50106,"%d:%d"%[role[1],role[6]]]
-		"leave_board": directory = {}
 		"ballot":
 			if directory.get("mode")=="vote" and not directory.data[4] and directory.rows.any(func(row): return row[1]==intent.id):
 				return [50107,"%d:%d:%d"%[role[1],role[6],intent.id]]
@@ -214,10 +220,6 @@ func invitation(code:int,text:String,role:Dictionary,prompts:Array):
 	prompts.append({1:0,2:0,3:"Thông báo",4:question%[fields[1],fields[3]],5:["1"],"guild":reply})
 
 func land(intent:Dictionary,role:Dictionary) -> Array:
-	if intent.action=="leave_land":
-		opened = false
-		territories = {}
-		return []
 	if intent.action=="land":
 		opened = true
 		return [50109,str(role[6])]

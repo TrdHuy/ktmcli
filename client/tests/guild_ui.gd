@@ -1,0 +1,121 @@
+extends RefCounted
+
+static func run(root, menu, service, codec):
+	var view = menu.new()
+	root.add_child(view)
+	var guild = service.new()
+	var role := {1:9,6:24,7:60000,38:1,39:1}
+	var schools := {"7":{"Name":"Water","Elemental":3}}
+	view.receive({"create":true})
+	view.name_box.text = "  River   Group "
+	view.create.pressed.emit()
+	assert(view.events.pop_front().title=="River Group")
+	var info = codec.encode("guild_infomation",{1:24,2:"River",7:50,10:1,12:"Lead"})
+	guild.receive(50101,info,role,[])
+	var home = guild.snapshot().merged({7:"50",9:"0",10:"1","silver":60000,"rank":0,"family_rank":0})
+	view.receive(home)
+	for i in range(1,5):
+		assert(not view.tools.get_child(i).visible)
+	home.rank = 2
+	home.family_rank = 1
+	home.info[10] = 2
+	view.receive(home)
+	for i in range(1,5):
+		assert(view.tools.get_child(i).visible)
+	view.edit("slogan")
+	view.value.text = "   "
+	view.submit()
+	assert(view.prompt.visible and view.events.is_empty())
+	view.value.text = " A  B "
+	view.submit()
+	assert(view.events.pop_front().title=="A B")
+	view.edit("donate")
+	assert(view.send.disabled)
+	view.value.text = "60001"
+	view.value.text_changed.emit(view.value.text)
+	view.submit()
+	assert(not view.pending and view.events.is_empty())
+	view.value.text = "50000"
+	view.submit()
+	assert("5 Vạn" in view.hint.text and not view.value.editable)
+	view.submit()
+	assert(guild.request(view.events.pop_front(),role,[])==[50108,"9:24:50000"])
+	view.receive({"donated":50050,"amount":"5 Vạn 50","silver":10000})
+	assert(view.value.text=="0" and view.send.disabled and view.value.editable)
+	view.cancel.pressed.emit()
+	assert(guild.request(view.events.pop_front(),role,[])==[50101,"9:24"])
+
+	var peer := {1:22,2:"Peer",3:7,4:3,5:37,9:"Lotus",11:1,13:89,14:2}
+	var data := {1:[{1:33,2:"Lotus",3:2,4:123456}],2:[{1:9,2:"Me"},peer],3:1,4:2}
+	guild.receive(50102,codec.encode("guild_member_data",data),role,[])
+	view.receive(guild.snapshot(),schools)
+	var roster = view.list
+	assert("123.456" in roster.families.get_item_text(0))
+	assert("Water" in roster.players.get_item_text(1) and "[OFF]" in roster.players.get_item_text(0))
+	roster.players.buttons[1].pressed.emit()
+	assert(roster.options.visible and not roster.picker.visible)
+	roster.change.pressed.emit()
+	assert(roster.picker.visible and roster.ranks.item_count==4)
+	roster.confirm.pressed.emit()
+	assert(guild.request(roster.events.pop_front(),role,[])==[50103,"22:2"])
+	roster.close.pressed.emit()
+	assert(guild.request(roster.events.pop_front(),role,[])==[50101,"9:24"])
+
+	role[38] = 2
+	guild.receive(50102,codec.encode("guild_member_data",data),role,[])
+	view.receive(guild.snapshot(),schools)
+	roster.ask()
+	assert(roster.events.is_empty() and "bang chủ" in roster.heading.text)
+	roster.select(1)
+	roster.change.pressed.emit()
+	assert(roster.ranks.item_count==3 and roster.ranks.get_selected_id()==3)
+	roster.cancel()
+	roster.close.pressed.emit()
+	assert(guild.request(roster.events.pop_front(),role,[])==[50101,"9:24"])
+	role[38] = 1
+	var ballot := {1:7,2:"A",3:"B",5:[{1:5,2:"Guest"},peer],6:2,7:1}
+	guild.receive(50105,codec.encode("guild_vote_info",ballot),role,[])
+	view.receive(guild.snapshot(),schools)
+	var board = view.board
+	assert("Guest" in board.detail.text)
+	board.rows.buttons[1].pressed.emit()
+	assert("Peer" in board.detail.text and "89" in board.detail.text and board.school.text=="Water")
+	board.vote.pressed.emit()
+	assert(guild.request(board.events.pop_front(),role,[])==[50107,"9:24:22"])
+	board.page(1)
+	board.page(1)
+	assert(board.events.size()==1 and guild.request(board.events.pop_front(),role,[])==[50105,"9:24:2"])
+	board.close.pressed.emit()
+	assert(guild.request(board.events.pop_front(),role,[])==[50101,"9:24"])
+	guild.receive(50115,codec.encode("guild_share_info",{1:1,2:1,3:[{1:1,4:"A",7:5.129,8:"Test",9:1}]}),role,[])
+	view.receive(guild.snapshot())
+	assert(board.offices.visible and not board.vote.visible)
+	board.offices.pressed.emit()
+	assert(guild.request(board.events.pop_front(),role,[])==[50106,"9:24"])
+	guild.receive(50106,codec.encode("office_rank_info",{1:-3,2:[{2:"Peer",3:"A",4:"B"}]}),role,[])
+	view.receive(guild.snapshot())
+	assert("0" in board.heading.text and not board.offices.visible)
+	board.close.pressed.emit()
+	assert(guild.request(board.events.pop_front(),role,[])==[50101,"9:24"])
+
+	var land = view.land
+	view.actions.get_child(2).pressed.emit()
+	assert(land.visible and not land.current and not land.change.visible)
+	assert(guild.request(view.events.pop_front(),role,[])==[50109,"24"])
+	guild.receive(50109,codec.encode("territory_info",{1:2,2:[{2:1,3:"A",6:2,8:1},{2:6,3:"B",6:4}]}),role,[])
+	view.receive(guild.snapshot())
+	land.change.pressed.emit()
+	assert(land.tax.visible and land.castle.disabled)
+	land.select(1)
+	assert(not land.tax.visible and not land.castle.disabled)
+	land.change.pressed.emit()
+	land.tax.get_line_edit().text = "5"
+	land.change.pressed.emit()
+	assert(guild.request(land.events.pop_front(),role,[])==[50111,"24:6:5"])
+	land.ask()
+	land.cancel.pressed.emit()
+	assert(not land.editing and land.events.is_empty())
+	land.close.pressed.emit()
+	assert(guild.request(land.events.pop_front(),role,[])==[50101,"9:24"])
+	assert(not guild.opened and not guild.territories)
+	view.free()
