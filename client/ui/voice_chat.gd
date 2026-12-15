@@ -1,0 +1,97 @@
+extends Control
+
+var launch := Button.new()
+var panel := Panel.new()
+var close := Button.new()
+var record := Button.new()
+var preview := Button.new()
+var send := Button.new()
+var discard := ConfirmationDialog.new()
+var events := []
+var browser := OS.has_feature("web")
+var available := false
+
+func _ready():
+	mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(launch)
+	launch.text = "Ghi âm"
+	launch.position = Vector2(732,413)
+	launch.size = Vector2(120,48)
+	launch.pressed.connect(toggle)
+	add_child(panel)
+	panel.hide()
+	panel.position = Vector2(189,164)
+	panel.size = Vector2(498,178)
+	for entry in [[record,"Ghi âm",16,24,150],[preview,"Nghe lại",175,24,148],
+			[send,"Gửi",332,24,150],[close,"Đóng",175,100,148]]:
+		panel.add_child(entry[0])
+		entry[0].text = entry[1]
+		entry[0].position = Vector2(entry[2],entry[3])
+		entry[0].size = Vector2(entry[4],52)
+	record.toggle_mode = true
+	record.toggled.connect(toggle_record)
+	preview.pressed.connect(play)
+	send.pressed.connect(submit)
+	close.pressed.connect(ask_close)
+	add_child(discard)
+	discard.dialog_text = "Tin nhắn vẫn chưa được gửi đi, xác nhận đóng khung?"
+	discard.ok_button_text = "Đóng"
+	discard.cancel_button_text = "Hủy"
+	discard.confirmed.connect(dismiss)
+	visibility_changed.connect(release_hidden)
+	completed(false)
+
+func toggle():
+	if panel.visible:
+		dismiss()
+	elif browser:
+		notice("Bản thử trình duyệt chưa hỗ trợ thu âm. Anh/chị có thể dùng tin nhắn chữ.")
+	else:
+		completed(false)
+		panel.show()
+
+func notice(text:String):
+	events.append({"op":"voice_notice","text":text})
+
+func toggle_record(on:bool):
+	completed(false)
+	record.text = "Dừng" if on else "Ghi âm"
+	events.append({"op":"voice_begin" if on else "voice_stop"})
+
+func completed(ok:bool):
+	available = ok
+	send.disabled = not ok
+	preview.disabled = not ok
+
+func unavailable():
+	record.set_pressed_no_signal(false)
+	record.text = "Ghi âm"
+	completed(false)
+	notice("Không thể thu âm. Hãy kiểm tra quyền sử dụng micro.")
+
+func play():
+	if available:
+		events.append({"op":"voice_preview"})
+
+func submit():
+	if available:
+		events.append({"op":"voice_send"})
+		dismiss()
+
+func ask_close():
+	if available:
+		discard.popup_centered()
+	else:
+		dismiss()
+
+func release_hidden():
+	if not is_visible_in_tree() and panel.visible:
+		dismiss()
+
+func dismiss():
+	panel.hide()
+	discard.hide()
+	record.set_pressed_no_signal(false)
+	record.text = "Ghi âm"
+	completed(false)
+	events.append({"op":"voice_release"})
