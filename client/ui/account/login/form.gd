@@ -5,12 +5,19 @@ var nickname := LineEdit.new()
 var sex := OptionButton.new()
 var village := OptionButton.new()
 var factions := {}
+var skins := {}
+var frame := preload("res://ui/account/login/role_frame.gd").new()
 var picker := preload("res://ui/account/login/role_choices.gd").new()
 var button := Button.new()
 var events := []
 var op := "login"
 
 func _ready():
+	add_child(frame)
+	frame.enter.pressed.connect(submit)
+	frame.back.pressed.connect(func(): events.append({"op":"role_back"}))
+	frame.exit_game.pressed.connect(func(): events.append({"op":"role_exit"}))
+	visibility_changed.connect(release_hidden)
 	user.placeholder_text = "Tài khoản QA"
 	password.placeholder_text = "Mật khẩu"
 	password.secret = true
@@ -38,6 +45,12 @@ func _ready():
 	add_child(button)
 	button.pressed.connect(submit)
 
+func release_hidden():
+	if not is_visible_in_tree():
+		skins = {}
+		frame.display({},"")
+		picker.skin({})
+
 func choose_slot(index:int):
 	if not picker.select(index):
 		events.append({"op":"new_role"})
@@ -59,6 +72,11 @@ func clear_credentials():
 
 func display(phase:String,choices:Array,options:Array=[]):
 	var creating := phase=="creation"
+	if phase not in ["roster","creation","loading_villages"]:
+		skins = {}
+	frame.display(skins,phase)
+	button.visible = not frame.enter.visible
+	picker.skin(skins if phase=="roster" else {})
 	for child in [nickname,sex,village]:
 		child.visible = creating
 	village.clear()
