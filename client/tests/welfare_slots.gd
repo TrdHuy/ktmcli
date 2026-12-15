@@ -70,10 +70,10 @@ static func check(panel,driver,model):
 		assert(panel.claim.disabled and driver.request(panel.events.pop_front(),9)==[kind+1,"9"])
 		driver.receive(kind+1,"9:1:1:302:37,2".to_utf8_buffer(),3,[],3100)
 		panel.receive(driver.snapshot(3100),definitions)
-		assert(cell.stop==11 and panel.rolling)
+		assert(cell.reel.stop==11 and panel.rolling)
 		for i in 420:
 			cell._process(1.0/60.0)
-		assert(cell.passed==11 and cell.tiles[1].visible and cell.tiles[1].entry.count==2)
+		assert(cell.reel.passed==11 and cell.tiles[1].visible and cell.tiles[1].entry.count==2)
 		assert(not driver.snapshot(10099))
 		panel.receive(driver.snapshot(10100),definitions)
 		assert(cell.state==2 and panel.claim.disabled and cell.taken.visible)
@@ -111,13 +111,13 @@ static func check_extended(panel,kind:int,items:Dictionary):
 	assert(slots.cells[0].state==1 and slots.cells[1].state==0)
 	var first = slots.cells[0]
 	first.play("37,8")
-	assert(first.stop==-1)
+	assert(first.reel.stop==-1)
 	view.merge({"rolling":true,"roll_id":1,"prize":"37,7"})
 	panel.receive(view,items,{},art)
-	assert(first.stop==41 and slots.cells[1].stop==-1)
+	assert(first.reel.stop==41 and slots.cells[1].reel.stop==-1)
 	for i in 420:
 		first._process(1.0/60.0)
-	assert(first.passed<first.stop)
+	assert(first.reel.passed<first.reel.stop)
 	view.rolling = false
 	view.step = 1
 	view.rows[0].state = 2
@@ -127,7 +127,7 @@ static func check_extended(panel,kind:int,items:Dictionary):
 	assert(first.effect.texture.region.position.y==1280)
 	for i in 650:
 		first._process(1.0/60.0)
-	assert(first.passed==first.stop and first.tiles[6].visible and first.tiles[6].entry.count==7)
+	assert(first.reel.passed==first.reel.stop and first.tiles[6].visible and first.tiles[6].entry.count==7)
 	first.preview.pressed.emit()
 	assert(slots.popup.rewards.get_child_count()==7 and slots.popup.visible)
 	slots.popup.back.pressed.emit()
