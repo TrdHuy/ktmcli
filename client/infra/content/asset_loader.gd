@@ -105,6 +105,18 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.icons = JSON.parse_string(terrain.read_file("icons.json").get_string_from_utf8())
 	if not data.items is Dictionary or not data.icons is Dictionary:
 		return {}
+	data.drop_pivots = {}
+	if terrain.file_exists("drop_pivots.json"):
+		var pivots = JSON.parse_string(terrain.read_file("drop_pivots.json").get_string_from_utf8())
+		if not pivots is Dictionary:
+			return {}
+		for key in pivots:
+			var p = pivots[key]
+			if not data.icons.has(key) or not p is Array or p.size()!=2:
+				return {}
+			if typeof(p[0]) not in [TYPE_FLOAT,TYPE_INT] or typeof(p[1]) not in [TYPE_FLOAT,TYPE_INT]:
+				return {}
+			data.drop_pivots[key] = Vector2(p[0],p[1])
 	var atlases := ["items1","items2"]
 	if terrain.file_exists("items3.png"):
 		atlases.append("items3")

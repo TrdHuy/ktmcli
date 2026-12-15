@@ -1,5 +1,7 @@
 """Export ground sprites separately from inventory icons."""
 
+import json
+
 from inputs import read
 
 BUNDLE = "Resources/Item/MapSprite.unity3d"
@@ -7,7 +9,7 @@ PREFIX = BUNDLE + "/MapSprite/"
 DEFAULT = "hoicham_nho"
 
 
-def build_drops(out, catalog, icons):
+def build_drops(out, icons):
     import UnityPy
 
     asset = UnityPy.load(read("ClientResources", "Item_0/Data/" + BUNDLE))
@@ -29,10 +31,5 @@ def build_drops(out, catalog, icons):
         if (pivot.x, pivot.y) != (0.5, 0.5):
             pivots[key] = [round(pivot.x * w, 4), round((1 - pivot.y) * h, 4)]
     assert PREFIX + DEFAULT in icons and PREFIX + DEFAULT not in pivots
-    for item in catalog.values():
-        key = "/".join(
-            item[k] for k in ("MapSpriteBundleDir", "MapSpriteAtlasName", "View")
-        )
-        if key in pivots:
-            item["GroundPivot"] = pivots[key]
+    (out / "drop_pivots.json").write_text(json.dumps(pivots, sort_keys=True), encoding="utf8")
     sheet.save(out / "items3.png")
