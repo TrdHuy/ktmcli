@@ -485,7 +485,9 @@ func show_session(data:Dictionary):
 		servers.hide()
 	if form.visible or data.phase=="playing":
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
-		if not data.get("failure","").is_empty():
+		if data.phase=="guest":
+			hint.text = ""
+		elif not data.get("failure","").is_empty():
 			notice(data.failure)
 
 func notice(message:String):

@@ -18,7 +18,7 @@ static func login(driver):
 	driver.server_id = 3
 	driver.pulse.token = 18
 	driver.settings = {"game_port":1111,"cross_forwards":{KEY:2222.0}}
-	driver.resume_state = {"user":"fixture","ticket":"mock"}
+	driver.resume_state = {"user":"fixture","ticket":"mock","adult":"0"}
 	driver.replies[100] = "21".to_utf8_buffer()
 	driver.replies[104] = driver.Proto.encode("role_data",{1:9,2:"Test",12:6,13:11,14:14})
 	driver.replies[105] = "9:0".to_utf8_buffer()
@@ -57,7 +57,7 @@ static func run(root,Session,Transport,Wire):
 	assert(session.phase=="loading_region" and driver.ports==[2222])
 	assert(driver.requests.map(func(item): return item[0])==[100,104,105])
 	var fields:PackedStringArray = driver.requests[0][1].split(":")
-	assert(fields.size()==13 and fields[3]=="18" and fields[7]=="9")
+	assert(fields.size()==13 and fields[5]=="0" and fields[3]=="18" and fields[7]=="9")
 	assert(fields[8]=="9000000001" and fields[9]=="7" and fields[10]=="3" and fields[11]==HOST and fields[12]=="8111")
 	assert(driver.pulse.token==21 and driver.role_id==9 and driver.server_id==3)
 	var visible := str(session.snapshot())

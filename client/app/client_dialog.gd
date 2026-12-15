@@ -23,7 +23,7 @@ static func waiting(action:String) -> Dictionary:
 			return message("Đang kết nối lại với máy chủ...")
 	return {}
 
-static func session(phase:String,failure:String="") -> Dictionary:
+static func session(phase:String,failure:String="",failure_title:String="") -> Dictionary:
 	match phase:
 		"creating":
 			return message("Đang khởi tạo nhân vật...")
@@ -37,5 +37,5 @@ static func session(phase:String,failure:String="") -> Dictionary:
 			return message(failure,"Lỗi tải tài nguyên",{"op":"exit_game"})
 		"guest","servers":
 			if not failure.is_empty():
-				return message(failure,"Lỗi đăng nhập",{})
+				return message(failure,failure_title if failure_title else "Lỗi đăng nhập",{})
 	return {}
