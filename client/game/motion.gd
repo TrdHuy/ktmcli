@@ -14,7 +14,11 @@ var final_heading := -1
 var walking := false
 var tired := false
 var exhausted := false
-var in_segment := false
+var origin_point := Vector2.ZERO
+var waypoint := Vector2.INF
+var segment_time := 0.0
+var segment_span := 0.0
+var segment_rate := 0.0
 var facing := 0
 var packet := {}
 var departure := {}
@@ -118,33 +122,40 @@ func stamina(current:int,maximum:int):
 func velocity(speed:int) -> float:
 	return floorf(speed*15.0/(2 if walking else 1))
 
+func interpolating() -> bool:
+	return not path.is_empty() and waypoint==path[0]
+
 func integrate(pos:Vector2,speed:int,dt:float) -> Vector2:
 	if departure:
 		return pos
 	while path and dt>0 and speed>0:
-		if not in_segment and exhausted:
+		if waypoint!=path[0] and exhausted:
 			walking = true
 		var rate := velocity(speed)
-		var distance := pos.distance_to(path[0])
-		var seconds := distance/rate
-		if not in_segment:
-			if seconds>0.025:
-				facing = heading(pos.direction_to(path[0]))
-			elif seconds<0.01:
-				seconds = 0.0
-		if seconds>dt:
-			in_segment = true
-			return pos.move_toward(path[0],rate*dt)
-		pos = path.pop_front()
-		in_segment = false
-		dt -= seconds
+		if waypoint!=path[0] or rate!=segment_rate:
+			origin_point = pos
+			waypoint = path[0]
+			segment_time = 0.0
+			segment_span = pos.distance_to(waypoint)/rate
+			segment_rate = rate
+			if segment_span>0.025:
+				facing = heading(pos.direction_to(waypoint))
+		# A snap has no yield. A timed segment finishes on its own frame.
+		if segment_span>=0.01:
+			segment_time += dt
+			if segment_time+0.0000001<segment_span:
+				# Interpolate from the fixed origin so subpixel steps still accumulate.
+				return Vector2(Vector2i(origin_point.lerp(waypoint,segment_time/segment_span)))
+			dt = 0
+		pos = Vector2(Vector2i(path.pop_front()))
+		waypoint = Vector2.INF
 	if path.is_empty() and final_heading>=0:
 		facing = final_heading
 		final_heading = -1
 	return pos
 
 func cancel():
-	in_segment = false
+	waypoint = Vector2.INF
 	following = -1
 	initial = false
 	departure = {}
