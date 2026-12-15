@@ -33,6 +33,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 25 · Vòng quay thiếu dữ liệu | `KT_TCPHandler_SpecialEvents.cs:387–409` kiểm tra đối tượng rồi đọc các trường theo vị trí. | [Kiểm tra đủ trường trước khi cập nhật](../../client/infra/network/driver/special_events.gd), báo lỗi nếu phản hồi thiếu trạng thái. | [Gói 50154 loại 3 thiếu một trường](../../client/tests/other_roles_events.gd) |
 | 26 · Lệnh tách đá thiếu tham số | `KT_TCPHandler_CustomUI.cs:53–60` đọc hai phần tử của danh sách. | [Bỏ qua lệnh 50044 thiếu tham số](../../client/infra/network/driver/submission.gd) để tránh mở cửa sổ với tỉ lệ sai. | [Gói chỉ có một tham số cho cả hai loại tách đá](../../client/tests/custom_windows.gd) |
 | 27 · Hủy rồi nhận lại cùng nhiệm vụ, chờ đối chiếu | `AutoQuest.cs:143` tra định nghĩa theo mã nhiệm vụ. Chưa xác minh Unity có tiếp tục lệnh cũ sau khi nhận lại hay không. | [So thêm mã bản ghi của lượt nhận](../../client/game/field.gd) để dừng lượt thu thập cũ khi mã bản ghi đổi. | [Đổi bản ghi 8 thành 10, cùng mã 100](../../scripts/test_quest_cycle.gd) |
+| 28 · Quái rời cảnh trước lượt dựng | `GScene_Network.cs:573–594` tìm sprite để xóa, còn `GScene_Monster.cs:31–89` kiểm tra ID. Chưa tái hiện lỗi trên bản Unity. | [Hủy cả lượt đang đợi theo ID](../../client/infra/network/driver/monster_queue.gd) để tránh hiện lại quái cũ khi máy chủ dùng lại ID. | [Quái rời cảnh, chết hoặc dùng lại mã](../../client/tests/monster_scene.gd) |
 
 ## Điều chỉnh bố cục
 
@@ -42,6 +43,11 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 - [Các thao tác đá](../../client/game/crystals.gd) dùng chung một bảng. Đây là giới hạn hiện tại khi nhiều lệnh mở đến liên tiếp. Chưa xác minh việc xếp chồng nhiều cửa sổ trên Unity.
 
 ## Đang đối chiếu với Unity
+
+Khi tải chậm, hoạt ảnh quái trên Godot có thể đã qua khung đầu trước khi âm thanh sẵn sàng. [Kiểm thử âm thanh](../../client/tests/unit_animation.gd) xác nhận tiếng được phát một lần trong chu kỳ. Thời điểm phát đồng bộ hình vẫn chờ kiểm tra trên thiết bị.
+
+Khi thiếu hoạt ảnh trang bị tùy chọn, [nhân vật dùng chuyển động có sẵn](../../client/game/field.gd) sau khi yêu cầu tải thất bại. Cần đối chiếu trực tiếp với Unity khi mất gói. [Kiểm thử lúc xuất phát](../../scripts/test_leader_motion.gd).
+
 
 Khi cùng bật ưu tiên khắc hệ và ưu tiên ít máu, `SkillManager_Utils.cs:108` sắp xếp kết quả khắc hệ theo `false` trước, rồi HP giảm dần. Khi chỉ bật ưu tiên ít máu, dòng 126 chọn HP tăng dần. Bước gửi chiêu PK có thể chọn lại người gần nhất. Godot [giữ cách sắp xếp gốc](../../client/game/auto_target.gd) và [kiểm tra hai giai đoạn](../../client/tests/auto_target.gd). Nếu đích biến mất trước khi ra chiêu, Godot bỏ lượt để tránh tự chuyển từ người sang quái. Chưa xác nhận tình huống mất đích trên Unity.
 

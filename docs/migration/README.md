@@ -24,6 +24,19 @@ Lệnh thứ hai đọc Git tree của checkout Client, ghi một dòng cho từ
 
 Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyết định. Script chỉ kiểm tra cấu trúc và liên kết, không tự cấp trạng thái nghiệm thu.
 
+## Các khai báo rỗng chờ duyệt
+
+Đã kiểm tra thân lớp ở mốc `67914e664`. Bốn tệp này chỉ khai báo lớp `partial`, không có trường hoặc phương thức. Chúng vẫn nằm trong TODO cho đến khi có quyết định loại trừ. Việc duyệt chỉ áp dụng cho từng tệp bên dưới, các tệp khác cùng lớp vẫn được rà riêng.
+
+| Nhóm | Tệp Unity | Dòng đã kiểm tra |
+|---|---|---|
+| M7 | `Network/KT_TCPHandler.cs` | 6–9 |
+| M7 | `Network/KT_TCPHandler_Activity.cs` | 15–18 |
+| M9 | `Control/Component/Map/Map_Event.cs` | 12–15 |
+| M10 | `Logic/Global/KTGlobal_Shop.cs` | 11–14 |
+
+Đường dẫn tính từ `Assets/Scripts/FSPlay/KiemVu/`. Hai lệnh hoạt động 50072 và 50135 đi qua `KT_TCPHandler_SpecialEvents.cs`. [Kiểm thử giao thức](../../client/tests/activity_results.gd) bao gồm phản hồi bị chia nhỏ.
+
 ## Thứ tự và phụ thuộc
 
 | Nhóm | Đầu vào cần có | Kiểm thử trước khi tích hợp |
