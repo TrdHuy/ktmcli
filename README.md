@@ -94,3 +94,7 @@ Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đ
 Dùng cùng phiên bản dữ liệu đầu vào với phần địa hình. Các lệnh từ `unit_audio.py` đến `cast_audio.py` ghi chỉ mục và gói vào `out/regions`. Chạy lại nhóm lệnh này khi thay đổi dữ liệu kỹ năng, hiệu ứng hoặc âm thanh. Giữ thư mục đầu ra để trình đóng gói kỹ năng tái sử dụng các gói đã có theo mã nội dung.
 
 Đọc riêng số tham chiếu thiếu trong báo cáo tạo gói. `test_spells.gd` chỉ kiểm tra khả năng nạp các gói có trong chỉ mục. Bài kiểm tra này không xác nhận tất cả tham chiếu đều có tệp nguồn hay âm thanh phát đúng thời điểm trên thiết bị.
+
+## Mobile preview
+
+Pull requests run source checks without private inputs. For the APK and iPhone simulator smoke test, select a reviewed branch in **Mobile preview → Run workflow**. The protected environment `port-smoke` needs a fine-grained `PORT_INPUTS_READ` token with read-only contents and metadata access to the three pinned repositories under the repository owner. Limit deployments to trusted branches. The preparer fetches the pinned revisions into the temporary runner directory. It never commits or uploads source bundles. The simulator starts a local origin and waits for the map-ready marker before saving `iphone.png`. A code check alone does not establish a device pass.
