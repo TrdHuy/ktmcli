@@ -103,6 +103,8 @@ Dùng SM-X236B ở chế độ ngang 1920×1200, đã mở khóa và cho phép A
 python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk "$APK"
 ```
 
+Sau khi bắt đầu chạy ứng dụng, script đóng riêng app QA khi hoàn tất, gặp lỗi hoặc nhận SIGTERM, rồi kiểm tra tiến trình đã dừng. Nếu ADB mất kết nối hoặc thiết bị không đúng mẫu, script báo lỗi. CI chạy `python3 scripts/test_tablet_cleanup.py` bằng thiết bị giả lập trong mã kiểm thử.
+
 Script giữ dữ liệu và cache, chỉ cài đè khi APK khác, thêm chuyển tiếp ADB nếu chưa có rồi mở lại ứng dụng QA. Luồng thử đi qua đăng nhập, chọn nhân vật, vào bản đồ và mở túi. Script dừng khi ứng dụng mất tiêu điểm trước thao tác. Thêm `--team` để mở và đóng bảng đội trước khi mở túi, hoặc `--team-image /tmp/team.png` để lưu riêng ảnh bảng đội. Với nhân vật QA riêng ở bản đồ 6, thêm `--gates` để đi bộ qua cổng 6 → 28 → 6. Nhân vật sẽ đứng gần cổng khi hoàn tất, vị trí có thể được máy chủ lưu. Mặc định không chụp ảnh. Thêm `--evidence /tmp/map.png` để lưu ảnh bản đồ và túi. Chỉ dùng `--guest` khi màn đăng nhập trống. Kiểm tra và che thông tin riêng trước khi chia sẻ ảnh.
 
 Để kiểm tra lỗi gián đoạn, dùng `--gates --gate-rounds 9`. Mỗi vòng gồm hai lần nhập tọa độ riêng, đi từ bản đồ 6 sang 28 rồi quay lại. Script dừng ở chặng lỗi đầu tiên. Khi dùng `--evidence`, chỉ vòng đầu lưu ảnh hai cổng. Mặc định `--gates` chạy một vòng.

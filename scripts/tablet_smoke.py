@@ -134,7 +134,7 @@ class Tablet:
         self.shell("am", "force-stop", PACKAGE)
         # pidof exits 1 when no matching process exists.
         for _ in range(10):
-            if not self.shell(f"pidof {PACKAGE} || true").strip():
+            if not self.shell(f"pidof {PACKAGE} || test $? -eq 1").strip():
                 self.pid = None
                 return
             time.sleep(0.2)
