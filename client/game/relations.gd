@@ -123,25 +123,40 @@ static func enemy(me:Dictionary,peer:Dictionary,allowed:bool,challenged:bool,tea
 		return true
 	return (mine==Mode.MORAL and peer.get(11,0)>0) or (other==Mode.MORAL and me.get(11,0)>0)
 
-func candidate(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,training:bool,revive:bool) -> Dictionary:
-	var chosen := {}
+static func attackable(data:Dictionary,id:int,allowed:bool) -> bool:
+	if not allowed or not data.get("nearby",{}).has(id):
+		return false
+	var challenged:bool = id==data.get("duel_id",-1) or data.get("hostile",{}).has(id)
+	var me:Dictionary = data.get("relation",{})
+	return (challenged or me.get(10,0)!=Mode.PEACE) and enemy(
+		me,data.nearby[id],allowed,challenged,data.get("members",{}).has(id))
+
+static func alive(data:Dictionary,id:int,unit:Dictionary) -> bool:
+	return not unit.get("dead",false) and unit.hp>0 and data.get("nearby",{}).get(id,{}).get(16,unit.hp)>0
+
+static func nearest_enemy(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool) -> Dictionary:
+	if not allowed:
+		return {}
 	var nearest := {}
 	var distance := 800.0
 	for id in players:
-		if not data.nearby.has(id) or ((training or revive) and id!=target):
-			continue
 		var unit:Dictionary = players[id]
-		if (unit.hp<=0)!=revive:
+		if not alive(data,id,unit) or not attackable(data,id,allowed):
 			continue
-		var challenge:bool = id==data.duel_id or data.hostile.has(id)
-		var attackable:bool = (challenge or data.relation[10]!=Mode.PEACE) and enemy(
-			data.relation,data.nearby[id],allowed,challenge,data.members.has(id))
-		if attackable==revive:
-			continue
-		if id==target:
-			chosen = {"id":id,"point":unit.point}
 		var gap := hero.distance_to(unit.point)
-		if not training and gap<=distance and (not nearest or int(gap-distance)<0):
+		if gap<=distance and (not nearest or int(gap-distance)<0):
 			distance = gap
 			nearest = {"id":id,"point":unit.point}
-	return chosen if not nearest else nearest
+	return nearest
+
+func candidate(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,training:bool,revive:bool) -> Dictionary:
+	if not training and not revive:
+		var rival := nearest_enemy(data,players,hero,allowed)
+		if rival:
+			return rival
+	if not players.has(target) or not data.nearby.has(target):
+		return {}
+	var unit:Dictionary = players[target]
+	if alive(data,target,unit)==revive or attackable(data,target,allowed)==revive:
+		return {}
+	return {"id":target,"point":unit.point}

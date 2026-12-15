@@ -7,6 +7,8 @@ const HOME_NOTICE := "Quay về vị trí bãi vì chạy quá xa bán kinh đá
 
 # A positive mode is a button, a negative one owns a specific quest.
 var mode := 0
+# Manual casts use the most recent auto-fight mode even after it stops.
+var training := false
 var region := -1
 var origin := Vector2.ZERO
 var radius_check := 0
@@ -30,6 +32,7 @@ func reset():
 func start(fight:int,map_id:int,point:Vector2,now:int):
 	reset()
 	mode = fight
+	training = fight!=Buttons.PK
 	region = map_id
 	origin = point
 	radius_check = now+10000

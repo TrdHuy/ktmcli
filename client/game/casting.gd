@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Relations = preload("res://game/relations.gd")
 const Quick = preload("res://game/quickbar.gd")
 const DEAD := "Các hạ đã tử nạn, không thể sử dụng kỹ năng!"
 const STALL := "Trong trạng thái bán hàng không thể sử dụng kỹ năng!"
@@ -46,10 +47,58 @@ func closest(monsters:Dictionary,camp:int,pos:Vector2) -> int:
 		if not eligible(row,camp):
 			continue
 		var distance := pos.distance_to(Vector2(row[6],row[7]))
-		if distance<best or (distance==best and nearest==-1):
+		if distance<=best and (nearest==-1 or int(distance-best)<0):
 			best = distance
 			nearest = key
 	return nearest
+
+static func mob_position(id:int,row:Dictionary,creatures:Dictionary) -> Vector2:
+	if creatures.has(id):
+		return creatures[id].point
+	return Vector2(row[6],row[7])
+
+# This second pass happens just before casting, after the attack-range priorities.
+# It uses only distance and the live target state, never the HP/element ordering.
+func choose_target(skill:Dictionary,data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,
+		training:bool,find_nearest:bool,creatures:Dictionary) -> Dictionary:
+	var none := {"id":-1}
+	var chosen := {}
+	var valid := false
+	var revive:bool = skill.TargetType=="revivable"
+	var monsters:Dictionary = data.get("monsters",{})
+	if players.has(selected) and data.get("nearby",{}).has(selected):
+		var unit:Dictionary = players[selected]
+		chosen = {"id":selected,"point":unit.point}
+		valid = Relations.alive(data,selected,unit)!=revive and Relations.attackable(data,selected,allowed)!=revive
+	elif monsters.has(selected):
+		var row:Dictionary = monsters[selected]
+		chosen = {"id":selected,"point":mob_position(selected,row,creatures)}
+		valid = not revive and eligible(row,data.camp)
+	if valid and training:
+		return chosen
+	if not valid and (not find_nearest or skill.Type==2):
+		# The original type-2 revive branch keeps an explicitly selected
+		# target, even when it has already recovered. The server decides.
+		return chosen if revive and chosen else none
+	var nearest := Relations.nearest_enemy(data,players,hero,allowed)
+	var distance := hero.distance_to(nearest.point) if nearest else 800.0
+	if not training and nearest:
+		# Revalidate the replacement against the requested skill.
+		return none if revive else nearest
+	if valid:
+		return chosen
+	if revive:
+		return none
+	for id in monsters:
+		var row:Dictionary = monsters[id]
+		if not eligible(row,data.camp):
+			continue
+		var point := mob_position(id,row,creatures)
+		var gap := hero.distance_to(point)
+		if gap<=distance and (not nearest or int(gap-distance)<0):
+			distance = gap
+			nearest = {"id":id,"point":point}
+	return nearest if nearest else none
 
 func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direction:int,again:bool,ally:int=-1,peer:Dictionary={},ignore_target:=false) -> Dictionary:
 	if waiting:
@@ -87,6 +136,8 @@ func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direct
 		var point:Vector2
 		if peer:
 			selected = peer.id
+			if selected==-1:
+				return {"warning":"Không tìm thấy mục tiêu xung quanh!"}
 			point = peer.point
 		else:
 			if skill.Type!=2 and skill.TargetType!="revivable":
