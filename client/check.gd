@@ -2635,19 +2635,26 @@ func check_messages():
 	driver.ingest(server_frame(50140,""))
 	var prompt:Dictionary = driver.prompts.pop_front()
 	box.present(prompt)
-	for invalid in ["","ab1234","00123","0000333"]:
+	assert(box.edit.max_length==6 and box.edit.secret_character=="*" and box.edit.placeholder_text.contains("6"))
+	assert(box.content.text.contains("không cung cấp"))
+	for invalid in ["","ab1234","00123"]:
 		box.edit.text = invalid
 		box.reply(true)
 		assert(box.visible and box.edit.secret and box.events.is_empty())
+		assert(box.warning.contains("6 chữ số" if invalid=="00123" else "chỉ bao gồm số"))
 	box.present(prompt)
-	assert(box.edit.text=="0000333")
+	assert(box.edit.text=="00123")
+	assert(box.content.text.contains("không cung cấp"))
 	box.reply(false)
 	assert(box.events.is_empty() and box.edit.text.is_empty() and not box.visible)
 	box.present(prompt)
-	box.edit.text = "  001002  "
+	box.edit.text = "0010027"
+	assert(box.edit.text=="001002")
 	box.reply(true)
 	assert(box.events.pop_front()=={"op":"second_password","value":"001002"})
 	assert(box.edit.text.is_empty() and not box.edit.secret and not box.visible)
+	box.present({2:2,4:"other",5:["long input"]})
+	assert(box.edit.text=="long input" and box.edit.max_length==0 and box.edit.placeholder_text=="")
 	box.free()
 	driver.free()
 	var local_box = preload("res://ui/client_dialog.gd").new()

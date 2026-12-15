@@ -260,6 +260,9 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
+	if message_box.warning:
+		notice(message_box.warning)
+		message_box.warning = ""
 	local_map.handle_places()
 	for action in friends.popup.events:
 		friends.dispatch(action)
