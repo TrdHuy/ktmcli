@@ -225,7 +225,6 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Config/ItemDef.cs	7c00ee5b25a831446d9937a3
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Grid.cs	548a49b7bb7403b250feae94b2db2d4c868d14ad	PARTIAL	client/ui/bag.gd	40	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlButtons.cs	a74a1ed8e678b286133342b3734a992e3c545941	PARTIAL	client/ui/bag.gd	40	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIHintItemManager.cs	25331b9e37144dc4f963920f751bdc700ea7889c	PORTED	client/ui/rewards.gd	42	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/HintItem/UIHintItemText.cs	ab50517efac89592ffbe24b7e7697d109bcd32f6	PARTIAL	client/ui/rewards.gd	42	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_UI.cs	96f0754859a319fe73adc2a38efde0ad6f43a15a	PARTIAL	client/ui/rewards.gd	42	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/KMagicAttrib.cs	06123bff990e2072145b7abc2662c42e6f6ec07c	PORTED	client/game/attributes.gd	43	scripts/reference/Magic.cs
 Assets/Scripts/FSPlay/KiemVu/Utilities/PropertyDictionary.cs	c58974824965d30dc163a0c6f0b02f3f00280bda	PARTIAL	scripts/modifiers.py	43	scripts/reference/Magic.cs
@@ -760,3 +759,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationR
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs	5121a7776b466b0af78ce7bc51efaa2369c7f5c3	PARTIAL	client/game/actors/character_travel.gd	128	scripts/test_character_travel.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTrailRenderer.cs	4755d84bf96613fb33477273fba29e5d479c85ac	PARTIAL	client/game/actors/sprite_trail.gd	128	scripts/test_character_travel.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FollowTarget.cs	0bf01edf12fa5d9191c22be569757c58c71efe8f	PORTED	client/game/radar.gd	128	client/tests/radar.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/GroupScale.cs	74d59965286b13d23d4aeffd75ced43d8873e09f	PORTED	client/ui/reward_hint.gd	128	client/tests/reward_hint.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/HintItem/UIHintItemText.cs	ab50517efac89592ffbe24b7e7697d109bcd32f6	PORTED	client/ui/reward_hint.gd	128	client/tests/reward_hint.gd
