@@ -15,6 +15,10 @@ func leader(state:Dictionary,paused:bool):
 		state.outfit = last.outfit
 		state.glow = last.glow
 		return
+	if state.has("body_frame"):
+		last.body_frame = state.body_frame
+	else:
+		last.erase("body_frame")
 	for key in MODEL:
 		last[key] = state[key]
 

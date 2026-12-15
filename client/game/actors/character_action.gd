@@ -14,12 +14,14 @@ var last_layer := ""
 var replay := false
 var cursor := 0
 var playback := 0
+var cycle := preload("res://game/actors/character_cycle.gd").new()
 var remaining := 0
 var next_frame := 0.0
 var repeat_wait := false
 var resumed_stand := false
 
 func reset():
+	cycle.interrupt(0)
 	resumed_stand = false
 	pose = ""
 	fight = 0.0
@@ -51,6 +53,7 @@ func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_spee
 	fight = FIGHT_TIME
 
 func resume():
+	cycle.interrupt(cycle.cursor)
 	replay = true
 	# A resumed do_stand uses Stand even during the fight idle interval.
 	if pose=="FightStand":
@@ -133,6 +136,9 @@ func sample(frames:Array,layer:String) -> Array:
 			if remaining>0:
 				playback += 1
 				cursor = 0
+	cycle.interrupt(cursor)
+	if repeat_wait:
+		cycle.cursor = -1
 	return frames[mini(cursor,frames.size()-1)]
 
 # Only the skill broadcast supplies the casting direction and critical variant.

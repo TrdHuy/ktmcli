@@ -51,6 +51,8 @@ func sample_trail(unit:Dictionary,point:Vector2,leader:bool):
 	trail.capture(point-state.origin+Vector2.UP*unit.lift,unit.get("tint",Color.WHITE),parts)
 
 static func leader_frame(model:Dictionary,clip:Dictionary) -> int:
+	if model.has("body_frame"):
+		return model.facing*int(clip.count)+model.body_frame
 	return model.facing*int(clip.count)+floori(model.fraction*clip.count)%int(clip.count)
 
 func draw_trail(trail,origin:Vector2):

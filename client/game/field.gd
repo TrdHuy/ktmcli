@@ -300,14 +300,27 @@ func update_suit():
 		leader_action.resume()
 	suit = next_suit
 
-func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Array:
+func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:RoleAction,dt:float) -> Array:
 	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
 		return []
 	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
 	travel_action.sampled_pose = wardrobe.poses.get(key,"")
 	if travel_action==posture:
 		outfit_pose = travel_action.sampled_pose
-	return travel_action.sample(wardrobe.cache.get(key,[]))
+	var frames:Array = wardrobe.cache.get(key,[])
+	if not frames:
+		return []
+	if travel_action.action()=="RunAttack":
+		var slot := track.cycle.sample(dt,key,direction,frames.size(),travel_action.duration,true)
+		if not track.cycle.audible:
+			travel_action.sampled_pose = ""
+			if travel_action==posture:
+				outfit_pose = ""
+		return frames[slot]
+	var parts:Array = travel_action.sample(frames)
+	if parts:
+		track.cycle.interrupt(travel_action.sampled_slot)
+	return parts
 
 func bundled_suit() -> bool:
 	if riding or suit.Rider or suit.Mantle or suit.Armor!="armor00" or suit.Head!="helm00":
@@ -326,15 +339,17 @@ func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
 	gate.cancel()
 	return true
 
-func suit_frame(moving:bool,fraction:float) -> Array:
+func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	outfit_pose = ""
 	outfit_cycle = floori(fraction)
 	if not online or not suit:
 		return []
+	if leader_pose.last and (conditions.active.has(Conditions.STUN) or display[5]==1):
+		return leader_pose.last.outfit
 	if posture.blink or (not riding and (is_seated() or is_flying())):
-		var special := action_parts(posture,suit,not female,pad.octant)
+		var special := action_parts(posture,suit,not female,pad.octant,leader_action,dt)
 		if special:
-			outfit_cycle = 0
+			outfit_cycle = leader_action.cycle.playback
 			return special
 		outfit_pose = ""
 	if leader_action.pose and display[5]==0:
@@ -362,7 +377,36 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 		last_outfit = ""
 	outfit_pose = wardrobe.poses.get(key,"")
 	var frames:Array = wardrobe.cache.get(last_outfit,[])
-	return [] if not frames else frames[floori(fraction*frames.size())%frames.size()]
+	if not frames:
+		return []
+	var loop = leader_action.cycle
+	if not key:
+		return frames[mini(loop.shown,frames.size()-1)]
+	if striking:
+		var slot := floori(fraction*frames.size())%frames.size()
+		loop.interrupt(slot)
+		return frames[slot]
+	var span := Motion.cycle_ms(speed)/1000.0 if moving else 1.0
+	var slot:int = loop.sample(dt,key,pad.octant,frames.size(),span,moving)
+	outfit_cycle = loop.playback
+	if not loop.audible:
+		outfit_pose = ""
+	return frames[slot]
+
+func sample_base(dt:float):
+	if not online or state.outfit or display[5]==1 or conditions.active.has(Conditions.STUN):
+		return
+	var count:int = clips[action].count
+	var loop = leader_action.cycle
+	if striking:
+		loop.interrupt(floori(state.fraction*count)%count)
+		return
+	var moving := action.ends_with("Run") or action.ends_with("Walk")
+	var span := Motion.cycle_ms(speed)/1000.0 if moving else 1.0
+	state.body_frame = loop.sample(dt,action,pad.octant,count,span,moving)
+	state.voice_cycle = loop.playback
+	if not loop.audible:
+		state.cue = ""
 
 func apply_outfit_voice():
 	if not visuals.has("cues"):
@@ -902,13 +946,14 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"viewport":viewport,"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"viewport":viewport,"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	if online and not frozen:
 		state.cell_changed = leader.observe(hero)
 		state.map_point = leader.sample
+	sample_base(dt)
 	apply_outfit_voice()
 	if motion.marker.is_finite():
 		if not motion.path:
@@ -1337,6 +1382,7 @@ func update_player(event:Dictionary):
 
 func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> Array:
 	var visible_players := []
+	var tick := dt if real_dt<0 else real_dt
 	var now := Time.get_ticks_msec()
 	for actor_id in players:
 		var other:Dictionary = players[actor_id]
@@ -1366,9 +1412,10 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		other.voice_pose = ""
 		other.voice_cycle = 0
 		if travel_action.blink or ((travel_action.seated or airborne) and not other.get("mounted",false)):
-			var special := action_parts(travel_action,other.get("skin",{}),other.male,walk.facing)
+			var special := action_parts(travel_action,other.get("skin",{}),other.male,walk.facing,combat_pose,tick)
 			if special:
 				other.voice_pose = travel_action.sampled_pose
+				other.voice_cycle = combat_pose.cycle.playback
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":special,"glow":other.get("glow",{})}))
 				continue
 		if combat_pose and combat_pose.pose and other.has("skin") and prefs[6]==0:
@@ -1394,11 +1441,14 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			var frames:Array = wardrobe.cache.get(other.get("last",""),[])
 			if frames:
 				var period:float = 1000.0 if stance=="NormalStand" else Motion.cycle_ms(other.speed)
-				other.age = other.age+dt*1000 if other.action==stance else 0.0
-				other.action = stance
-				other.voice_pose = wardrobe.poses.get(outfit,"")
-				other.voice_cycle = floori(other.age/period)
-				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
+				var loop = combat_pose.cycle
+				var frame:int = mini(loop.shown,frames.size()-1)
+				if outfit:
+					frame = loop.sample(tick,outfit,walk.facing,frames.size(),period/1000.0,stance!="NormalStand")
+					other.action = stance
+					if loop.audible:
+						other.voice_pose = wardrobe.poses.get(outfit,"")
+						other.voice_cycle = loop.playback
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":frames[frame],"glow":other.get("glow",{})}))
 			continue
 		var key:String = other.pose_set+"NormalStand"
@@ -1406,13 +1456,15 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			key = other.pose_set+("Walk" if walk.walking else "Run")
 		if not other.male:
 			key = "Female-"+key
-		other.age = other.age+dt*1000 if other.action==key else 0.0
 		other.action = key
 		var clip:Dictionary = base_clips[key]
-		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
-		other.voice_pose = key
-		other.voice_cycle = floori(other.age/cycle)
-		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
+		var moving:bool = previous!=other.point
+		var span := Motion.cycle_ms(other.speed)/1000.0 if moving else 1.0
+		var frame:int = combat_pose.cycle.sample(tick,key,walk.facing,clip.count,span,moving)
+		if combat_pose.cycle.audible:
+			other.voice_pose = key
+			other.voice_cycle = combat_pose.cycle.playback
+		var i := posmod(walk.facing,8)*int(clip.count)+frame
 		visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"player":key,"frame":i}))
 	for peer in visible_players:
 		var actor:Dictionary = players[peer.id]
