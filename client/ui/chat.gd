@@ -3,7 +3,8 @@ extends Control
 const NAMES := ["Hệ thống","Hệ thống","Bang hội","Gia tộc","Đội ngũ","Lân cận","Môn phái","Mật","Thế giới","Đặc biệt","Liên máy chủ","Tất cả"]
 const CHANNELS := [5,4,6,2,3,8,10,9,7]
 var events := []
-var preview := Button.new()
+const CHAT_COLORS := ["fd58fd","fd58fd","feb07c","b67cfe","a072fe","bdfffe","fef472","fe9a9a","5dfd6b","f561e1","9cff38"]
+var preview := preload("res://ui/mini_chat.gd").new()
 var panel := Panel.new()
 var lines := preload("res://ui/rich_text.gd").new()
 var filters := OptionButton.new()
@@ -11,7 +12,8 @@ var channel := OptionButton.new()
 var target := LineEdit.new()
 var draft := LineEdit.new()
 var history := []
-var small := []
+var small:Array:
+	get: return preview.rows
 var me := ""
 var last_move := -500
 var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">')
@@ -24,16 +26,14 @@ var send := Button.new()
 var clear_all := ConfirmationDialog.new()
 
 var voice = preload("res://ui/voice_chat.gd").new()
+var numeric_voice_tag := RegEx.create_from_string('<link="VoiceChat_([0-9]+)">')
 var voice_tag := RegEx.create_from_string('<link="VoiceChat_([a-zA-Z0-9_]{1,128})">')
 
 func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(preview)
-	preview.text = "Trò chuyện"
-	preview.size = Vector2(348,54)
-	preview.clip_text = true
-	preview.pressed.connect(open)
+	preview.launcher.pressed.connect(open)
 	add_child(special)
 	special.hide()
 	special.size = Vector2(640,50)
@@ -101,7 +101,7 @@ func take_voice() -> Array:
 
 func layout(view:Vector2):
 	size = view
-	preview.position = Vector2(view.x/2-174,view.y-198)
+	preview.layout(view)
 	special.position = Vector2(view.x/2-320,108)
 	panel.position = (view-panel.size)/2
 
@@ -140,8 +140,7 @@ func reset():
 	special.hide()
 	stickers.hide()
 	history.clear()
-	small.clear()
-	preview.text = "Trò chuyện"
+	preview.clear()
 	lines.clear()
 
 func open():
@@ -190,10 +189,9 @@ func append(row:Dictionary):
 		history.append(row)
 	var text := printable(row,me)
 	if not text.is_empty():
-		small.append(text)
-		if small.size()>20:
-			small.pop_front()
-		preview.text = text
+		var line = preview.add_line(text)
+		line.meta_clicked.connect(clicked)
+		write_row(line,row,text,true)
 	if panel.visible:
 		refresh()
 
@@ -208,20 +206,32 @@ func refresh():
 				if not first:
 					lines.newline()
 				first = false
-				var speaker = row[2] if row[4]==7 and row[1]==me else row[1]
-				if row[4] in CHANNELS and speaker and speaker!=me:
-					var prefix := "[%s] "%NAMES[row[4]]
-					if row[4]==7 and row[1]==me:
-						prefix += "Bạn nói với "
-					if text.begins_with(prefix+speaker):
-						lines.add_text(prefix)
-						lines.push_meta(speaker)
-						lines.push_color(Color("5dabfd"))
-						lines.add_text(speaker)
-						lines.pop()
-						lines.pop()
-						text = text.substr(prefix.length()+speaker.length())
-				render_message(text,row[3] if row[3] else "",row[5] if row.get(5) else [])
+				write_row(lines,row,text,false)
+
+func write_row(output,row:Dictionary,text:String,mini:bool):
+	var kind:int = row[4]
+	if kind>=0 and kind<CHAT_COLORS.size():
+		var prefix := "[%s]"%NAMES[kind]
+		if text.begins_with(prefix):
+			output.push_color(Color(CHAT_COLORS[kind]))
+			output.add_text(prefix)
+			output.pop()
+			text = text.substr(prefix.length())
+		if kind in CHANNELS:
+			var outgoing:bool = kind==7 and row[1]==me
+			var speaker = row[2] if outgoing else row[1]
+			var before := " Bạn nói với " if outgoing else " "
+			if speaker and text.begins_with(before+speaker):
+				output.add_text(before)
+				if not mini and speaker!=me:
+					output.push_meta(speaker)
+				output.push_color(Color("5dabfd"))
+				output.add_text(speaker)
+				output.pop()
+				if not mini and speaker!=me:
+					output.pop()
+				text = text.substr(before.length()+speaker.length())
+	render_message(text,row[3] if row[3] else "",row[5] if row.get(5) else [],output,mini)
 
 func clicked(value):
 	if value is Dictionary and value.has("payload"):
@@ -237,13 +247,15 @@ func clicked(value):
 		channel.select(channel.get_item_index(7))
 		select_channel(7)
 
-func bindings(raw:String,items:Array) -> Dictionary:
-	var targets := {"SelectRole":true}
+func bindings(raw:String,items:Array,mini:=false) -> Dictionary:
+	var targets := {} if mini else {"SelectRole":true}
 	# Each chat row registers the first voice ID, the first map destination
 	# and every item attached by the server, keyed by database ID.
-	var clip := voice_tag.search(raw)
+	var clip := numeric_voice_tag.search(raw) if mini else voice_tag.search(raw)
 	if clip:
-		targets["VoiceChat_"+clip.get_string(1)] = {"voice":clip.get_string(1)}
+		# The mini prefab registers numeric IDs only. Its Unity handler
+		# reads the absent second capture, leaving the request ID empty.
+		targets["VoiceChat_"+clip.get_string(1)] = {"voice":"" if mini else clip.get_string(1)}
 	var tag := location_tag.search(raw)
 	if tag:
 		var goal := []
@@ -259,21 +271,23 @@ func bindings(raw:String,items:Array) -> Dictionary:
 			targets["ITEM_%d"%row[1]] = {"item":row}
 	return targets
 
-func render_message(text:String,raw:String,items:Array=[]):
+func render_message(text:String,raw:String,items:Array=[],output=null,mini:=false):
+	if output==null:
+		output = lines
 	if not raw.contains('<link="'):
-		lines.add_text(text)
+		output.add_text(text)
 		return
-	var content := lines.plain(raw)
+	var content:String = output.plain(raw)
 	if not text.ends_with(content):
-		lines.add_text(text)
+		output.add_text(text)
 		return
-	lines.add_text(text.left(text.length()-content.length()))
-	var targets := bindings(raw,items)
+	output.add_text(text.left(text.length()-content.length()))
+	var targets := bindings(raw,items,mini)
 	var colors := {"SelectRole":Color("5dabfd")}
 	for key in targets:
 		if key.begins_with("GoTo_"):
 			colors[key] = Color("66ccff")
-	lines.write(raw,targets,colors)
+	output.write(raw,targets,colors)
 
 func follow(goal:Array,now:int):
 	if now-last_move<500:
