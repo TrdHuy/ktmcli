@@ -59,4 +59,49 @@ static func run(panel,driver,model,state,items,funds,stock):
 	panel.set_inventory(model.counter(field,session,{}),{})
 	assert(desk.grid.get_child(1).disabled and desk.returns.get_child_count()==1)
 	panel.switch_to(0)
+	buy(panel,model,state,items,funds)
 	print("PASS NPC sellability, tooltip, stale selection, binding-based buyback, full-stack request")
+
+static func buy(panel,model,state,items,funds):
+	var product:Dictionary = state.duplicate(true)
+	product.open = true
+	product.tab[4] = 0
+	var row:Dictionary = product.tab[3][0]
+	row[3] = 4
+	row[4] = 1
+	row[9] = 15
+	row[13] = 0
+	row[14] = 3
+	panel.display(model.view(product,items,funds))
+	panel.select(0)
+	panel.show_details()
+	var inspect:Dictionary = panel.events.pop_back()
+	assert(inspect.row[10]==1 and inspect.row[13]==4 and inspect.row[9]==1 and inspect.row.has(6))
+	assert(panel.detail.text.contains("gốc 11") and not panel.buy.disabled)
+	panel.input.value = 15
+	assert(panel.count==3 and panel.more.disabled and panel.detail.text.contains("Tổng giá 24"))
+	model.update_funds(panel.offers,[0,0,0,0])
+	panel.refresh()
+	assert(panel.buy.disabled and panel.detail.text.contains("Không đủ"))
+	var before:int = panel.events.size()
+	panel.confirm()
+	assert(panel.events.size()==before)
+	panel.cancel.pressed.emit()
+	assert(panel.selected==-1 and not panel.buy.visible)
+	row[10] = 7
+	panel.display(model.view(product,items,[0,0,0,0]))
+	panel.select(0)
+	panel.input.value = 1001
+	assert(panel.count==1000 and panel.detail.text.contains("7000 Bang cống"))
+	row[10] = 0
+	row[11] = 3141
+	row[12] = 9
+	panel.display(model.view(product,items,[0,0,0,0]))
+	panel.select(0)
+	panel.input.value = 3
+	assert(panel.detail.text.contains("27 Test") and not panel.buy.disabled)
+	panel.confirm()
+	assert(panel.events.pop_back().count==3 and panel.selected==-1)
+	row[2] = -99
+	assert(model.view(product,items,funds).offers.is_empty())
+	print("PASS NPC quantity input, affordability, limit, discount, guild and item payment")

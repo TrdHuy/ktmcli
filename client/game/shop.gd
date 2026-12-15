@@ -10,16 +10,28 @@ static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,dura
 		price = row[12]
 	elif tab[5]>0:
 		price = int(old*tab[5]/100.0)
-	var limit := 0
-	if row[10]>0 or row[11]>0:
-		limit = 1000
-	else:
-		if currency in [0,1,2,3] and price>0:
-			limit = int(funds[currency]/float(price))
-		if row[13] not in [-1,3]:
-			limit = mini(limit,row[14])
-	return {"source":{2:row[2]},"shop":{"currency":currency,"listing":row},"id":row[1],"name":item.get("Name",""),"price":price,"original":old,
-		"limit":row[13],"remaining":row[14],"duration_ms":duration_ms,"guild_cost":row[10],"discount":tab[5]>0,"maximum":limit,"exists":not item.is_empty()}
+	var output := {"source":{2:row[2]},"shop":{"currency":currency,"listing":row},"id":row[1],"name":item.get("Name",""),"price":price,"original":old,
+		"limit":row[13],"remaining":row[14],"duration_ms":duration_ms,"guild_cost":row[10],"discount":tab[5]>0,"exists":not item.is_empty()}
+	update_funds([output],funds)
+	return output
+
+static func update_funds(offers:Array,funds:Array):
+	for entry in offers:
+		var currency:int = entry.shop.currency
+		if entry.guild_cost>0 or entry.shop.listing[11]>0:
+			entry.maximum = 1000
+			continue
+		var available := 0
+		if currency in [0,1,2,3] and currency<funds.size() and entry.price>0:
+			available = int(funds[currency]/float(entry.price))
+		entry.maximum = available if entry.limit in [-1,3] else mini(available,entry.remaining)
+
+static func preview(row:Dictionary) -> Dictionary:
+	var source := {1:-1,2:row[2],3:-1,4:0,7:0,9:1,10:row[4],11:-1,13:row[3]}
+	if row[9]>0:
+		var until:int = int(Time.get_unix_time_from_system())+Time.get_time_zone_from_system().bias*60+row[9]*60
+		source[6] = Time.get_datetime_string_from_unix_time(until,true)
+	return source
 
 static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) -> Dictionary:
 	var tab:Dictionary = state.tab
@@ -34,7 +46,16 @@ static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) ->
 			if expires:
 				listing = row.duplicate()
 				listing[13] = 3
-			offers.append(offer(tab,listing,items.get(str(row[2]),{}),funds,duration))
+			var entry := offer(tab,listing,items.get(str(row[2]),{}),funds,duration)
+			if npc:
+				if not entry.exists:
+					continue
+				entry.source = preview(listing)
+				if entry.limit not in [-1,3]:
+					entry.source[9] = mini(1,entry.remaining)
+				var payment:Dictionary = items.get(str(row[11]),{})
+				entry.exchange = payment.get("Name","") if row[11]>0 else ""
+			offers.append(entry)
 	return {"open":state.open,"name":tab[1],"currency":tab[4],"offers":offers,"returns":stock(tab[8],items,true)}
 
 static func stock(goods,items:Dictionary,recover:bool) -> Array:
@@ -66,6 +87,13 @@ static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 				"bind":row[10],"forge":row[4]}
 			cell.actions.append({"label":"Bán","intent":{"op":"shop","action":"sell","id":row[1],"key":key}})
 	if session.shop:
+		if session.shop.open:
+			var cards := {"slots":{}}
+			if session.shop.tab[3]:
+				for listing in session.shop.tab[3]:
+					if game.items.has(str(listing[2])):
+						cards.slots[listing[1]] = game.describe_item(preview(listing),1)
+			bag.cards = Cells.decorate(cards,game.items,context).slots
 		var restored := {"slots":{}}
 		for entry in stock(session.shop.tab[8],game.items,true):
 			var cell:Dictionary = game.describe_item(entry.source,entry.amount)
