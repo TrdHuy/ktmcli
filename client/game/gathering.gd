@@ -6,10 +6,13 @@ var duration := 0.0
 var next_click := 0
 var approach := -1
 
-func clear():
+func reset_progress():
 	text = ""
 	current = 0
 	duration = 0
+
+func clear():
+	reset_progress()
 	next_click = 0
 	approach = -1
 
@@ -21,7 +24,7 @@ func update(event:Dictionary,delta:float) -> Dictionary:
 		current = event[3]
 		text = event[4] if event[4]!=null else ""
 	if duration<=0 or current>duration:
-		duration = 0
+		reset_progress()
 		return {}
 	var percent := int(Vector2(Vector2(current/duration,0).x*100,0).x)
 	current = Vector2(current+delta,0).x

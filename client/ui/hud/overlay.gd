@@ -130,17 +130,33 @@ func _draw():
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
 	var progress:Dictionary = state.get("progress",{})
 	if not progress.is_empty():
-		var corner := middle+Vector2(-180,126)
-		draw_rect(Rect2(corner,Vector2(360,56)),INK)
-		draw_rect(Rect2(corner+Vector2(3,32),Vector2(354*clampf(progress.percent/100.0,0,1),21)),Color("457f59"))
-		label(progress.text,corner+Vector2(180,23),20,GOLD)
-		label("%d%%"%progress.percent,corner+Vector2(180,49),16)
+		draw_progress(view,progress)
 	for drop in state.get("loot",[]):
 		if drop.title:
 			label(drop.title,drop.header,17,drop.color)
 	for hit in state.get("hits",[]):
 		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
 		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)
+
+static func progress_frame(view:Vector2) -> Rect2:
+	var factor := minf(view.x/2230,view.y/1080)
+	return Rect2(Vector2(view.x/2,view.y)-Vector2(216.5,301.5)*factor,Vector2(433,35)*factor)
+
+func draw_progress(view:Vector2,progress:Dictionary):
+	var frame := progress_frame(view)
+	var factor := frame.size.y/35
+	var fill := frame.grow(-3*factor)
+	fill.size.x *= clampf(progress.percent/100.0,0,1)
+	if textures.has("Loading_NhatDo") and textures.has("Loading_NhatDo_Load"):
+		draw_texture_rect(textures.Loading_NhatDo,frame,false)
+		if fill.has_area():
+			draw_texture_rect(textures.Loading_NhatDo_Load,fill,false)
+	else:
+		draw_rect(frame,INK)
+		draw_rect(fill,Color("457f59"))
+	var font_size := maxi(1,roundi(26*factor))
+	label(progress.text,frame.get_center()+Vector2(0,46.7)*factor,font_size,Color("00ff7c"))
+	label("%d%%"%progress.percent,frame.get_center()+Vector2(0,9)*factor,font_size)
 
 func _ready():
 	add_child(strip)
