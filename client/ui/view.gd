@@ -497,6 +497,7 @@ func open(textures:Dictionary):
 	hud.textures = textures
 	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)
 	bottom.artwork(textures)
+	settings.artwork(textures.get("system_menu"))
 	top_functions.set_art(textures.get("top_functions"))
 	for pair in [[mount,"Brn_ngua2"],[auto_panel.launch,"btn_auto"]]:
 		var control:Button = pair[0]

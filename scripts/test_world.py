@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "system_menu": "system menu",
     "welcome": "explicit welcome",
     "hud_spacing": "player name, team button",
     "event_board": "event board 50061",

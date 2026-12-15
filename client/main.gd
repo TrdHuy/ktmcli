@@ -345,9 +345,17 @@ func handle(intent:Dictionary):
 			ui.notice("Lưu thiết lập tự đánh thành công!")
 		"settings":
 			ui.settings.open(game.display)
+		"confirm_quit":
+			if ui.settings.panel.visible:
+				ui.client_dialog.present(preload("res://app/client_dialog.gd").message(
+					"Xác nhận thoát khỏi Game?","Thoát Game",{"op":"settings_quit"},{}))
+		"settings_quit":
+			if ui.settings.panel.visible:
+				get_tree().quit()
 		"save_settings":
 			game.apply_display(intent.values)
 			infra.perform("save_settings",{"text":game.display_text()})
+			ui.notice("Lưu thiết lập hệ thống thành công!")
 		"agenda":
 			ui.agenda.show_day(game.agenda(intent.day,server_ms,item_context()),ui.hud.textures)
 		"select_peer":
