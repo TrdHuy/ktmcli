@@ -27,6 +27,11 @@ func receive(code:int,text:String,prompts:Array,tips:Array):
 		50054:
 			hostile.erase(id)
 
+func take_result() -> Dictionary:
+	var value := result
+	result = {}
+	return value
+
 func request(data:Dictionary,peers:Dictionary,tips:Array) -> Array:
 	if data.has("accepted"):
 		return [50035,"%d:%d"%[data.role,int(data.accepted)]]

@@ -18,8 +18,16 @@ func clear():
 	rows = []
 	pending = {}
 
-func snapshot(now:int=Time.get_ticks_msec()) -> Dictionary:
-	if roll and now>=roll.end:
+func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
+	if roll:
+		# Start waiting after publishing the first frame. Live updates use
+		# scaled frame time, while explicit timestamp replays supply no delta.
+		if delta<0:
+			roll.elapsed = (now-roll.start)/1000.0
+		elif roll.published:
+			roll.elapsed += delta
+		roll.published = true
+	if roll and Vector2(roll.elapsed,0).x>=7.0:
 		received_ms = now
 		page[4] = roll.record
 		page[5] = roll.step
@@ -147,7 +155,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 		var goods := fields[4].split(",")
 		if goods.size()<2 or not goods[0].is_valid_int() or not goods[1].is_valid_int():
 			return
-		roll = {"end":now+7000,"record":fields[3].to_int(),"step":fields[2].to_int(),"goods":fields[4]}
+		roll = {"start":now,"elapsed":0.0,"published":false,"record":fields[3].to_int(),"step":fields[2].to_int(),"goods":fields[4]}
 		publish_daily()
 
 func publish_daily():
