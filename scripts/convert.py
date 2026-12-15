@@ -12,7 +12,9 @@ def convert(root, out):
     for key, asset in [("bottom_base", "btn_welfare_bg"), ("bottom_toggle", "image")]:
         (out / (key + ".png")).write_bytes(read("Client", "Assets/Resources/NewSkin/" + asset + ".png"))
     from top_art import build as build_top
+    from bag_art import build as build_bag
     build_top(out)
+    build_bag(out)
     export_loading(out)
     export_startup(out)
     from travel import travel_data

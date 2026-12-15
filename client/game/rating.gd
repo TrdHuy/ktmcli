@@ -116,7 +116,9 @@ func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 func color(item:Dictionary,forge:int,params:Dictionary) -> Color:
 	if not item.IsEquip:
 		return Color.WHITE
-	var score := calculate(item,forge,params)
+	return score_color(calculate(item,forge,params))
+
+func score_color(score:Dictionary) -> Color:
 	if score.is_empty():
 		return Color("78ff1f")
 	return Color(COLORS.get(score.NameColor,"ffffff"))

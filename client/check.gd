@@ -645,6 +645,7 @@ func compare_updates(path:String):
 	preload("res://tests/resource_bonus.gd").check(bonus_panel)
 	bonus_panel.free()
 	await preload("res://tests/offline_maps.gd").check(preload("res://infra/content/offline_maps.gd"))
+	preload("res://tests/bag_items.gd").run(root,preload("res://game/bag_items.gd"),preload("res://ui/bag.gd"),preload("res://infra/network/driver/bag_modify.gd"))
 	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
 	preload("res://tests/top_functions.gd").run(root,preload("res://ui/top_functions.gd"),preload("res://infra/network/driver/proto.gd"))
 	preload("res://tests/pickup.gd").run(preload("res://game/loot.gd").new())

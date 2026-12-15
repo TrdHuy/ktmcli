@@ -244,8 +244,9 @@ func refresh_bag(goods,events:Array) -> Array:
 func describe_item(row:Dictionary,amount:int) -> Dictionary:
 	var item:Dictionary = items[str(row[2])]
 	var key:String = item.IconBundleDir+"/"+item.Icon
+	var score:Dictionary = rating.calculate(item,row[4],row[14] if row.get(14)!=null else {}) if item.IsEquip else {}
 	return {"source":row,"db":row.get(1,-1),"id":row[2],"name":rating.label(item,row[4]),"count":amount,"icon":icons.get(key,[]),
-		"color":rating.color(item,row[4],row[14] if row.get(14)!=null else {})}
+		"units":score.get("StarLevel",0),"color":rating.score_color(score) if item.IsEquip else Color.WHITE}
 
 func bag() -> Dictionary:
 	var slots := {}
