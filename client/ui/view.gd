@@ -201,7 +201,7 @@ func update_launchers():
 			shortcuts[key].visible = bottom.visible_key(key)
 	bottom.admin.visible = available and bottom.authorized
 
-func layout(view:Vector2):
+func layout(view:Vector2,margin:=0.0):
 	query_progress.layout(view)
 	resource_bonus.layout(view)
 	top_functions.layout(view)
@@ -238,8 +238,8 @@ func layout(view:Vector2):
 	crafting.panel.position = (view-crafting.panel.size)/2
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
-	nearby.layout(view)
-	monster_face.layout(view)
+	nearby.layout(view,margin)
+	monster_face.layout(view,margin)
 	people.layout(view)
 	client_dialog.layout(view)
 	item_details.position = (view-item_details.size)/2

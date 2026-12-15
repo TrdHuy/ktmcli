@@ -649,7 +649,8 @@ func _process(delta):
 			if restored:
 				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
-	ui.layout(view)
+	var safe_margin := infra.margin(view.x)
+	ui.layout(view,safe_margin)
 	post.configure(game.display[14] if session.phase=="playing" else 0)
 	if session.phase=="playing":
 		if balances!=session.funds:
@@ -975,7 +976,7 @@ func _process(delta):
 		var refusal:String = game.joystick_notice()
 		if refusal:
 			ui.notice(refusal)
-	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
+	var ids:Array = game.advance(delta,infra.stats(),safe_margin)
 	if session.phase=="playing":
 		infra.perform("location",{"point":game.hero})
 		var quick:Dictionary = quick_items.tick(session,game.items,game.icons,game.alive and game.conditions.action_allowed(),ui.quick_items.drain())
