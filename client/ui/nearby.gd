@@ -42,7 +42,7 @@ func _ready():
 	target.size = Vector2(286,98)
 	target.clip_text = true
 	target.hide()
-	target.pressed.connect(func():events.append({"op":"people","action":"info","role":peer_id}))
+	target.pressed.connect(func():events.append({"op":"people","action":"browse","role":peer_id}))
 	add_child(panel)
 	panel.size = Vector2(441,328.7757)
 	panel.hide()
