@@ -90,7 +90,7 @@ func layout():
 	if not visible:
 		return
 	var view := get_viewport_rect().size
-	var ratio := view.y/1080.0
+	var ratio := preload("res://ui/account/login/controls.gd").canvas_ratio(view)
 	var center := Vector2(view.x/2,view.y)
 	for i in 2:
 		tabs[i].size = Vector2(115,96)*ratio

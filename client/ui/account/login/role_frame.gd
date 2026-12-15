@@ -38,7 +38,7 @@ func layout():
 	if not visible:
 		return
 	var view := get_viewport_rect().size
-	var scale_factor := view.y/1080.0
+	var scale_factor := preload("res://ui/account/login/controls.gd").canvas_ratio(view)
 	backdrop.global_position = Vector2.ZERO
 	backdrop.size = view
 	scene.global_position = Vector2.ZERO
