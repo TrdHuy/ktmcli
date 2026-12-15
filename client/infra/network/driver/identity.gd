@@ -3,17 +3,23 @@ extends RefCounted
 const Proto = preload("res://infra/network/driver/proto.gd")
 var catalog := {}
 
+# Peers are redrawn from the current nearby-role entry each frame. The
+# notification alone does not overwrite their faction or the local shortcuts.
+static func apply_school(body:PackedByteArray,role:Dictionary) -> bool:
+	var change = Proto.decode("role_faction_changed",Proto.unwrap(body),[1])
+	if not change or change[1]<=0 or change[1]!=role.get(1,-1):
+		return false
+	role[4] = change[2]
+	role[45] = change[3]
+	role[30] = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
+	role[31] = "-1_0"
+	return true
+
 func apply(command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,monsters:Dictionary):
 	if not role.has(1):
 		return
 	if command==50003:
-		var change = Proto.decode("role_faction_changed",Proto.unwrap(body))
-		if change and change[1]==role[1]:
-			role[4] = change[2]
-			role[45] = change[3]
-			role[30] = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
-			role[31] = "-1_0"
-		return
+		return apply_school(body,role)
 	if command in [50070,50122,50133]:
 		update_ranks(command,body.get_string_from_utf8(),role,peers)
 		return
