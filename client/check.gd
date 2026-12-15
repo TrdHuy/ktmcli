@@ -2642,6 +2642,23 @@ func check_manifest_delta():
 	var repeated := {"File":[file,file],"Zip":[pack,pack]}
 	assert(Release.delta(remote,repeated)==repeated)
 	assert(Release.delta({"File":[file]},local)=={"File":[],"Zip":[pack]})
+	assert(Release.parse("<html />".to_utf8_buffer(),false).is_empty())
+	var bundle := {"ID":2,"Name":"Data/First.zip","MD5":"abc","IsMap":true,
+		"Flag":55,"IsFistDownload":true,"FileSize":2147483647}
+	var all := {"File":[{"ID":1,"Name":"file","MD5":"a","FileSize":10,"IsEncryption":true}],"Zip":[bundle]}
+	var diff := Release.delta({},all,{"archives":{"Data/First.zip":"1".repeat(64)}})
+	assert(diff.Zip[0].NativeSha256=="1".repeat(64) and not bundle.has("NativeSha256"))
+	var encoded := Release.encode(diff)
+	assert("NativeSha256" not in encoded and Release.parse(encoded.to_utf8_buffer(),false)==all)
+	var first := Release.initial(diff)
+	assert(first.items.size()==2 and first.bytes==2147483657)
+	first.items[0].Name = "other"
+	assert(diff.File[0].Name=="file")
+	var definitions := {"55":{"ImageFolder":"Data/Resources/Map/MixedCase/Image"}}
+	assert(Release.missing_maps(all,definitions,"",["mixedcase"]).is_empty())
+	assert(Release.missing_maps(all,definitions,"",["MixedCase"])==[bundle])
+	assert(Release.missing_maps(all,definitions,"",[])==[bundle])
+	assert(Release.missing_maps(all,{},"",[]).is_empty())
 	print("PASS manifest delta, independent IDs, deferred zip, path, size, case and duplicates")
 
 func check_access():
