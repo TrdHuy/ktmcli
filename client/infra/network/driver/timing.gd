@@ -45,7 +45,11 @@ func sample(role:int,now:int,clock:int) -> String:
 	var result := "%d:%d:%d"%[role,0 if previous<0 else now-previous,0 if previous<0 else clock-wall]
 	previous = now
 	wall = clock
+	# Every two-second tick advances both source clocks and the disconnect
+	# counter. Only the answer to the outstanding check permits another send.
 	waiting += 1
+	if started.has(613):
+		return ""
 	sent(613,now)
 	return result
 
