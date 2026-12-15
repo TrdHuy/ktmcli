@@ -605,9 +605,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				shop.pack_reply(frame[1],prompts)
 				continue
 			if frame[0]==177:
-				var fields:PackedStringArray = frame[1].get_string_from_utf8().split(":")
-				if fields.size()==2 and fields[0].is_valid_int() and peers.has(fields[0].to_int()):
-					peers[fields[0].to_int()][33] = fields[1]
+				stalls.announce(frame[1],role_id,peers)
 				continue
 			if frame[0]==173:
 				trade.update(frame[1],role_id)

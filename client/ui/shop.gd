@@ -36,7 +36,9 @@ var textures := {}
 func _ready():
 	hide()
 	set_process(false)
-	hidden.connect(func():set_process(false))
+	hidden.connect(func():
+		set_process(false)
+		events.append({"op":"shop","action":"close"}))
 	size = Vector2(800,480)
 	var close := Button.new()
 	for cell in [[heading,24,16,560,46],[close,640,12,135,50],[rows,20,72,350,380],

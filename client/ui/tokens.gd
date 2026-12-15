@@ -140,6 +140,8 @@ func open(data:Dictionary,images:Dictionary={}):
 	change(1)
 
 func close():
+	if catalog:
+		events.append({"op":"shop","action":"close_catalog"})
 	order.hide()
 	offers.clear()
 	picked = {}

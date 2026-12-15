@@ -747,7 +747,11 @@ func _process(delta):
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	game.render_rate = session.rate
 	game.steer(session.vitals,session.steering)
-	game.stalls(session.nearby)
+	game.loot.selling = session.get("has_stall",false)
+	game.stalls(session.nearby,session.get("own_stall",""))
+	var picked_stall:int = ui.stall_labels.take()
+	if picked_stall and session.phase=="playing" and not game.frozen:
+		process_vendor(game.visit_vendor(picked_stall))
 	if session.phase=="playing":
 		refresh_nearby(session,delta)
 	else:
@@ -1133,6 +1137,7 @@ func _process(delta):
 		state.element_icon = ui.hud.meters.element_icon(session.get("faction",0),game.visuals.factions,game.elements)
 	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
+	ui.stall_labels.update_rows(headers,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
 	var radar_data := preload("res://game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),

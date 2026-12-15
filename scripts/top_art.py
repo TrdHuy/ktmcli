@@ -64,4 +64,12 @@ def build(out):
     sheet = Image.new("RGBA", (CELL * len(cells), CELL))
     for index, image in enumerate(cells):
         sheet.paste(image, (CELL * index, 0))
+    # The last three cells only use the top 50 pixels for hint and arrows.
+    sign = read("Client", "Assets/Resources/KiemVu/Prefabs/UINew/UICore/UIRoleShopName.prefab").decode()
+    if "_SpriteName: Title_shop (2)" not in sign:
+        raise ValueError("Unexpected stall sign sprite")
+    [plate] = [entry.image for entry in sprites if entry.m_Name == "Title_shop (2)"]
+    if plate.size != (317, 45) or sheet.crop((776, 58, 1093, 103)).getbbox():
+        raise ValueError("Cannot fit stall sign below controls")
+    sheet.paste(plate, (776, 58))
     sheet.save(out / "top_functions.png", optimize=True)
