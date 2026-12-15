@@ -4,8 +4,13 @@ const Proto = preload("res://infra/network/driver/proto.gd")
 var packs = preload("res://infra/network/driver/drop_queue.gd").new()
 var drops:Dictionary:
 	get: return packs.live
-var zones := {}
-var points := {}
+const Objects = preload("res://infra/network/driver/field_objects.gd")
+var areas = Objects.new(Objects.AREA_BASE)
+var plants = Objects.new(Objects.POINT_BASE)
+var zones:Dictionary:
+	get: return areas.live
+var points:Dictionary:
+	get: return plants.live
 var residents := {}
 var monsters := {}
 var stage = preload("res://infra/network/driver/monster_queue.gd").new()
@@ -16,8 +21,8 @@ var observed := []
 func clear():
 	observed.clear()
 	packs.clear()
-	zones.clear()
-	points.clear()
+	areas.clear()
+	plants.clear()
 	residents.clear()
 	monsters.clear()
 	stage.clear()
@@ -28,15 +33,9 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 		147,148:
 			packs.receive(command,payload)
 		50050:
-			var area = Proto.decode("dynamic_area",Proto.unwrap(payload),[1,4])
-			if area!=null:
-				zones[area[1]] = area
-				changed = true
+			areas.receive(payload)
 		50039:
-			var point = Proto.decode("grow_point_object",Proto.unwrap(payload),[1,2])
-			if point!=null and not points.has(point[1]):
-				points[point[1]] = point
-				changed = true
+			plants.receive(payload)
 		408:
 			var npc = Proto.decode("npcrole",Proto.unwrap(payload),[1,2])
 			if npc!=null and not residents.has(npc[1]):
@@ -58,13 +57,17 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 			if command==409 and fields[1].to_int()==map_id:
 				changed = residents.erase(id) or changed
 			elif command==50040 and fields[1].to_int()==map_id:
-				changed = points.erase(id) or changed
+				changed = plants.erase(id) or changed
 			elif command==50051 and fields[1].to_int()==map_id:
-				changed = zones.erase(id) or changed
+				changed = areas.erase(id) or changed
 			elif command==127:
 				if monsters.erase(id):
 					stage.depart(id)
 					changed = true
+
+func advance_objects(frame:int):
+	changed = plants.advance(frame) or changed
+	changed = areas.advance(frame) or changed
 
 func drain() -> Dictionary:
 	if not changed:
@@ -76,10 +79,8 @@ func drain() -> Dictionary:
 	for record in stage.live.values():
 		if record[9]>0:
 			units.append([record[1],record[11],record[2],record[6],record[7],record[8],true])
-	for point in points.values():
-		units.append([point[1],point[2],point[3],point[4],point[5],0,false,true])
-	for zone in zones.values():
-		units.append([zone[1],zone[4],zone[5],zone[2],zone[3],0,false,true])
+	units.append_array(plants.rows.values())
+	units.append_array(areas.rows.values())
 	var snapshot := {"units":units}
 	if stage.inserted:
 		snapshot.inserted = stage.inserted

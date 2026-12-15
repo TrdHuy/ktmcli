@@ -13,7 +13,8 @@ func replace(rows:Array,now:int):
 			continue
 		var id:int = row[0]
 		var previous:Dictionary = active.get(id,{})
-		if previous and previous.row[1]==row[1] and previous.row.size()==row.size():
+		if previous and previous.row[1]==row[1] and previous.row.size()==row.size() and (
+				row.size()<8 or not row[7] is Array or is_same(previous.row[7],row[7])):
 			previous.row = row
 			keep[id] = previous
 		else:

@@ -23,6 +23,7 @@ func snapshot() -> Dictionary:
 		phase = leave_roles()
 	if phase=="playing" and driver.active:
 		driver.advance_monsters(Engine.get_process_frames())
+		driver.population.advance_objects(Engine.get_process_frames())
 		driver.population.packs.advance(Engine.get_process_frames(),Time.get_ticks_msec(),driver.pulse.delta)
 	var transfer:bool = phase=="playing" and driver.transfer
 	if transfer:

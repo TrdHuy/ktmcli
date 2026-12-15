@@ -45,6 +45,8 @@ func verify():
 	population.receive(50039,plant,1)
 	population.receive(50039,Codec.encode("grow_point_object",{1:9,2:204,3:"D",4:100,5:300}),1)
 	population.receive(50050,Codec.encode("dynamic_area",{1:7,2:450,3:100,4:203,5:"E"}),1)
+	population.advance_objects(5)
+	population.advance_objects(10)
 	crowd.replace(population.drain())
 	session.residents = population.residents
 	session.gather_points = population.points
@@ -98,6 +100,7 @@ func verify():
 	assert(touch(node,node))
 	population.receive(50040,"7:1".to_utf8_buffer(),1)
 	population.receive(50039,plant,1)
+	population.advance_objects(15)
 	assert(pick.step(game,session,1060).is_empty())
 	assert(touch(npc,npc))
 	crowd.reset(true,{})

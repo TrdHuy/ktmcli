@@ -1897,6 +1897,7 @@ func check_itinerary():
 	print("PASS travel timeouts, stale and matching portal responses, item loss and entry")
 
 func check_gathering():
+	preload("res://tests/field_objects.gd").run(root,AidTransport,preload("res://tests/social_wire.gd"),preload("res://game/actors/crowd.gd"),preload("res://ui/monster_headers.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var proto = preload("res://infra/network/driver/proto.gd")
 	var gather = preload("res://game/gathering.gd").new()
@@ -1905,6 +1906,8 @@ func check_gathering():
 	var points:Dictionary = driver.population.points
 	for id in [1,2,2,3]:
 		driver.ingest(packed_frame(50039,proto.encode("grow_point_object",{1:id,2:100 if id==3 else 99,3:"Leaf",4:100+id,5:100})))
+	for frame in [5,10,15,20]:
+		driver.population.advance_objects(frame)
 	assert(points.size()==3 and driver.population.drain().units.size()==3)
 	var hero := Vector2(152,100)
 	assert(gather.tick(0,99,hero,points,false,null).is_empty())
@@ -3472,7 +3475,10 @@ func check_zones():
 	driver.character = {1:9}
 	for x in [75,95]:
 		driver.ingest(packed_frame(50050,Codec.encode("dynamic_area",{1:34,2:x,3:85,4:20022,5:"Camp"})))
-	assert(driver.population.drain().units==[[34,20022,"Camp",95,85,0,false,true]])
+	driver.population.advance_objects(5)
+	assert(driver.population.zones[34][2]==75)
+	driver.population.advance_objects(10)
+	assert(driver.population.drain().units[0].slice(0,7)==[0x7F410000+34,20022,"Camp",95,85,0,false])
 	driver.ingest(packed_frame(50073,Codec.encode("role_data_mini",{2:65,3:"Guest",8:120,9:98,11:90,14:10})))
 	assert(driver.bots.has(65) and not driver.peers.has(65))
 	var events:Array = driver.take_motion()
