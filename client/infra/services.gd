@@ -131,12 +131,12 @@ func download_bonus_map(id:int,progress:Dictionary) -> String:
 func clear_bonus():
 	offline_maps.clear()
 
-func dialog_art() -> Texture2D:
+func login_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
 	if not pack:
-		return null
+		return {}
 	const Art = preload("res://infra/content/first_screen.gd")
-	return Art.read_pack(content.store.path(pack),pack,true).get(Art.DIALOG)
+	return Art.read_pack(content.store.path(pack),pack,true)
 
 func welcome_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})

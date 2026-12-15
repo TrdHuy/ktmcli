@@ -44,6 +44,7 @@ func _ready():
 	var config:Dictionary = flow.config()
 	var initial:Dictionary = infra.first_screen(config.app_version)
 	ui.first_screen.present(initial)
+	ui.form.login_logo.texture = initial.get("role_intro_logo.png")
 	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
 	infra.start_update(config)
 
@@ -627,8 +628,10 @@ func _process(delta):
 			ui.layout(view)
 			return
 		var assets:Dictionary = infra.take_assets()
-		if not ui.client_dialog.frame.texture:
-			ui.client_dialog.frame.decorate(infra.dialog_art())
+		if not ui.client_dialog.frame.texture or not ui.form.login_logo.texture:
+			var controls:Dictionary = infra.login_art()
+			ui.client_dialog.frame.decorate(controls.get("role_intro_dialog.png"))
+			ui.form.login_logo.texture = controls.get("role_intro_logo.png",ui.form.login_logo.texture)
 		waiting = true
 		status.background = assets.textures.get("config_back")
 		ui.startup.textures = assets.textures

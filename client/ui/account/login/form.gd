@@ -2,6 +2,7 @@ extends HBoxContainer
 
 const Art = preload("res://ui/account/login/controls.gd")
 var login := Control.new()
+var login_logo := TextureRect.new()
 var sign_in := Button.new()
 var user := LineEdit.new()
 var password := LineEdit.new()
@@ -38,6 +39,11 @@ func _ready():
 	add_child(holder)
 	holder.add_child(login)
 	login.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	login.add_child(login_logo)
+	login_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	login_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	login_logo.size = Vector2(331,278)
+	login_logo.position = Vector2(-165.5,-451)
 	login.add_child(sign_in)
 	sign_in.pressed.connect(submit)
 	sign_in.position = Vector2(-204.5,133.6)
