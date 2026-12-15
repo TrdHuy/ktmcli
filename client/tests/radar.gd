@@ -56,6 +56,7 @@ static func run(root,model,panel):
 	panel.refresh(model.project(state,session,gates,true,true),{},{},{},9,810)
 	assert(not panel.visible and not panel.contains(Vector2(420,12)))
 	check_follow(model,panel)
+	check_reference(model,panel)
 	panel.free()
 	print("PASS minimap, visibility, NPC tasks, animation, team, enemies, monster types and reset")
 
@@ -111,3 +112,35 @@ static func check_fold(panel,model,state,session,gates):
 	assert(panel.fold.visible and panel.position==start and panel.hits_map(header,view))
 	panel.fold.pressed.emit()
 	print("PASS radar slide, toggle guard, locked map, header hitbox and GM position")
+
+static func check_reference(model,panel):
+	var state := {"hero":Vector2(1000,1000),"focus":Vector2(400,300),"trial":{"actors":0},"players":[]}
+	var npc := {1:8,2:11,3:"Guide",5:900,6:900,9:true}
+	var world := {"phase":"playing","residents":{8:npc},"npc_states":[{1:11,2:1}],
+		"gather_points":{},"monsters":{},"nearby":{},"bot_headers":{}}
+	for now in [0,100]:
+		panel.refresh(model.project(state,world,[],true,false),{},{},{},23,now)
+	assert(panel.rows[0].key=="n8")
+	var marker = panel.active.n8.animation
+	state.hero.x = 2000
+	panel.refresh(model.project(state,world,[],true,false),{},{},{},23,200)
+	assert(panel.rows.size()==1 and panel.rows[0].key=="self")
+	state.hero.x = 1000
+	panel.refresh(model.project(state,world,[],true,false),{},{},{},23,300)
+	assert(panel.rows[0].key=="n8" and panel.active.n8.animation==marker)
+	assert(marker.sprite(1)=="1001-4")
+	world.residents[8] = npc.duplicate()
+	panel.refresh(model.project(state,world,[],true,false),{},{},{},23,310)
+	assert(panel.rows.size()==1 and panel.active.n8.animation!=marker)
+	world.residents[8][9] = false
+	world.npc_states.clear()
+	panel.refresh(model.project(state,world,[],true,false),{},{},{},23,420)
+	assert(panel.rows.size()==1)
+	world.npc_states.append({1:11,2:4})
+	panel.refresh(model.project(state,world,[],true,false),{},{},{},23,430)
+	assert(panel.rows[0].task==4 and not panel.rows[0].name and not panel.rows[0].sprite)
+	assert(panel.active.n8.animation.sprite(4)=="1023-1")
+	world.residents.clear()
+	panel.refresh(model.project(state,world,[],true,false),{},{},{},23,440)
+	assert(not panel.active.has("n8"))
+	print("PASS minimap references, clipping, reuse, task-only markers and despawn")

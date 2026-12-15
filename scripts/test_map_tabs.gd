@@ -28,6 +28,16 @@ func run():
 	assert(panel.title.text=="A (14,20)")
 	var sample := ImageTexture.create_from_image(Image.create(400,480,false,Image.FORMAT_RGBA8))
 	panel.receive(token,sample)
+	assert(panel.bounds.size.is_equal_approx(sample.get_size()*panel.scroll.factor))
+	var atlas_image := ImageTexture.create_from_image(Image.create(1024,512,false,Image.FORMAT_RGBA8))
+	var crop := AtlasTexture.new()
+	crop.atlas = atlas_image
+	crop.region = Rect2(20,30,320,180)
+	panel.receive(token,crop)
+	assert(panel.bounds.size.is_equal_approx(crop.region.size*panel.scroll.factor))
+	panel.receive(token-1,sample)
+	assert(panel.art==crop)
+	panel.receive(token,sample)
 	var members := {8:{"map":1,"name":"Self","x":280,"y":404},9:{"map":1,"name":"Peer","x":300,"y":100},10:{"map":2}}
 	panel.sync_motion([Vector2(350,200),Vector2(450,600)],members,8)
 	assert(panel.teammates.keys()==[9] and panel.teammates[9].point==Vector2(300,100))
