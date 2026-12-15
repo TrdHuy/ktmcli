@@ -83,7 +83,7 @@ func snapshot() -> Dictionary:
 		"affiliation":[driver.character.get(6,0),driver.character.get(38,0),driver.character.get(8,0),driver.character.get(39,0)],
 		"territory_replies":territory_replies,"welfare_reply":welfare_reply,
 		"welfare":driver.welfare.snapshot(Time.get_ticks_msec(),get_process_delta_time()) if phase=="playing" else {},
-		"guild":driver.guild.snapshot().merged({"family_rank":driver.character.get(39,0),"silver":driver.character.get(7,0)}) if phase=="playing" and driver.guild.pending else {},
+		"guild":driver.guild.snapshot().merged({"rank":driver.character.get(38,0),"family_rank":driver.character.get(39,0),"silver":driver.character.get(7,0)}) if phase=="playing" and driver.guild.pending else {},
 		"family":driver.family.snapshot().merged({"member":driver.character.get(8,0)>0,"rank":driver.character.get(39,0),"role":driver.role_id}) if phase=="playing" and driver.family.pending else {},
 		"mail":driver.mail.snapshot() if phase=="playing" else {},
 		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"responses":driver.timing.samples,"ping":driver.timing.label(Time.get_ticks_msec()),"bonus_updates":bonus_updates,"icon_states":driver.icon_states,"npc_states":driver.character.get(29,[]),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
