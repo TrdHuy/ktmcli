@@ -59,4 +59,4 @@ static func check(panel):
 	assert(not monthly.is_processing())
 	panel.choose(541)
 	assert(not monthly.visible and monthly.cells.is_empty() and panel.claim.visible)
-	assert(not panel.claim.icon and not panel.claim.flat and panel.list.visible)
+	assert(not panel.claim.icon and not panel.claim.flat and not panel.slots.visible)
