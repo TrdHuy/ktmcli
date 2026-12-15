@@ -122,7 +122,7 @@ func movement(hero:Vector2):
 		waiting_for_move = false
 		write(sequence,"first_step","sinceStartMs=%d"%(Time.get_ticks_msec()-started))
 
-const CONFIG_NAMES := ["actor_sheets","effect_icons","spells","items","atlases","tables","sound_visual","travel","hud","portraits"]
+const CONFIG_NAMES := ["actor_sheets","effect_icons","spells","items","atlases","tables","sound_visual","travel","hud","interface_icons","portraits","elements"]
 
 func resources(measure:Dictionary):
 	if active:
