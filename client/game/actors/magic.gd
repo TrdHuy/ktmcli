@@ -239,6 +239,8 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		if not points.has(id.x) or job.time==0:
 			auras.erase(id)
 			continue
+		if job.erase("restart"):
+			continue
 		if job.has("duel_age"):
 			if Vector2(job.duel_age,0).x>=5.0:
 				auras.erase(id)
@@ -249,7 +251,16 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		if pending.has(job.key):
 			continue
 		var clip:Dictionary = clips.get(job.key,{})
-		if not clip or (not clip.loop and job.age>=1.0):
+		# A buff may still be downloading when the cast arrives. Resolve the
+		# duplicate only after we know whether the existing effect loops.
+		if job.has("queued_cast") and clip and not clip.loop:
+			if not job.queued_cast:
+				auras.erase(id)
+				continue
+			job = {"key":job.key,"age":0.0,"time":-1.0,"cast":true,"monster_cast":true}
+			auras[id] = job
+		job.erase("queued_cast")
+		if not clip or (job.age>=1.0 and (job.get("monster_cast",false) or not clip.loop)):
 			auras.erase(id)
 			continue
 		if not Fx.attached(job,dt,hide_cast if job.get("cast") else hidden,owners.get(id.x,1.0)):
@@ -260,7 +271,13 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 	return result
 
 func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):
-	if not skill or rate<=20:
+	if not skill:
+		return
+	if sex==-1:
+		if not hidden:
+			monster_cast(owner,skill.CastEffectID,rate)
+		return
+	if rate<=20:
 		return
 	if not hidden:
 		decorate(owner,skill.CastEffectID,rate)
@@ -271,6 +288,28 @@ func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):
 			if not clips.has(key) and not pending.has(key):
 				pending[key] = {"phase":"Cast","name":name,"epoch":epoch,"key":key}
 			voices[key] = true
+
+# Monster casts are single plays even when the resource normally loops as a buff.
+# Replacing a non-looping instance destroys it and yields one frame before playback.
+func monster_cast(owner:int,effect:int,rate:float):
+	if owner<=0 or effect<=0:
+		return
+	var id := Vector2i(owner,effect)
+	var old:Dictionary = auras.get(id,{})
+	if old:
+		if not old.get("monster_cast",false):
+			if pending.has(old.key):
+				old.queued_cast = rate>20
+				return
+			if clips.get(old.key,{}).get("loop",false):
+				return
+		auras.erase(id)
+	if rate<=20:
+		return
+	var job := {"key":request(effect,"Aura",0),"age":0.0,"time":-1.0,"cast":true,"monster_cast":true}
+	if old:
+		job.restart = true
+	auras[id] = job
 
 func decorate(owner:int,effect:int,rate:float):
 	if rate<=20 or effect<=0 or owner<=0:

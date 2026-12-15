@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from inputs import read
+from monster_catalog import templates
 
 
 def installed(files, manifest):
@@ -87,12 +88,7 @@ def decode(bundles):
 
 
 def actor_names():
-    names = {}
-    for source, selector in [("monster", "Monster"), ("npc", "NPCs/NPC")]:
-        root = ET.fromstring(read("Client", f"Assets/config/{source}.xml"))
-        for node in root.findall(selector):
-            names[int(node.attrib["ID"])] = node.attrib["Name"]
-    return names
+    return {key: row.name for key, row in templates().items()}
 
 
 def markers(config, names):

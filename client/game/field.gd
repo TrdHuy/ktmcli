@@ -1001,6 +1001,8 @@ func creature_step(session_data:Dictionary,dt:float):
 	if inserted:
 		release_actor(creatures,inserted)
 		release_actor(fallen,inserted)
+		if units.has(inserted):
+			sprites.crowd.respawn(inserted,units[inserted].get(11,0))
 	if quest_trace.role and quest_trace.watching(map_id,now):
 		for row in session_data.get("population",{}).get("observed",[]):
 			quest_trace.spawn("received",row,map_id,now)
@@ -1038,9 +1040,9 @@ func creature_step(session_data:Dictionary,dt:float):
 				quest_trace.spawn("sprite_created",row,map_id,now)
 			var walk = Motion.new()
 			walk.facing = row[8]
-			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
 			if spells and row.get(14):
 				magic.recover_buffs(id,row[14],spells.data.skills,session_data.get("now",0),session_data.get("rate",0))
+			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
 			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):

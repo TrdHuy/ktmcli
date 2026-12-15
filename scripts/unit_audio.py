@@ -1,10 +1,10 @@
 """Extract audio by resource and phase, outside the APK."""
 import json
 import string
-import xml.etree.ElementTree as ET
 
 import UnityPy
 from inputs import read
+from monster_catalog import templates
 from map_packs import DEST, pack
 
 KEYS = string.digits + string.ascii_lowercase + "_" + string.ascii_uppercase + "./"
@@ -35,11 +35,7 @@ def decode(data):
 
 def assignments():
     path, rows = decode(read("Client","Assets/config/monsteractionset/monsteractionsetsound.xml"))
-    actors = {}
-    for key, selector in (("monster","Monster"), ("npc","NPCs/NPC")):
-        source = ET.fromstring(read("Client", f"Assets/config/{key}.xml"))
-        for row in source.findall(selector):
-            actors[row.attrib["ID"]] = rows.get(row.attrib["ResName"], {})
+    actors = {str(key): rows.get(row.resource, {}) for key, row in templates().items()}
     return path, actors
 
 
