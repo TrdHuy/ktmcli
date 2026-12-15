@@ -8,6 +8,7 @@ const SIT_TIME := 1.0
 
 const Trail = preload("res://game/actors/sprite_trail.gd")
 var trail:Trail
+var sampled_pose := ""
 var seated := false
 var flying := false
 var blink := false

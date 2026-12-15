@@ -63,3 +63,87 @@ static func run(root,Library,Updater,Field,Services):
 	field.free()
 	services.free()
 	print("PASS character action modes, invalid names, retired browser loads and mounted voice")
+
+static func check_actor_cues(root,Field,Services,sounds:Dictionary):
+	var game = Field.new()
+	var services = Services.new()
+	root.add_child(game)
+	root.add_child(services)
+	services.voice.bind(sounds)
+	game.online = true
+	game.suit = {"Head":"h","Armor":"a","Rider":"","Weapon":"sword","Mantle":""}
+	game.visuals = {"cues":{"female":{"FreeAttack":{"SoundName":"sm001"}},"male":{}}}
+	game.female = true
+	game.leader_action.play("NormalAttack",2,0.8,2)
+	game.state = {"action":"FreeNormalStand","fraction":0.5,"cue":""}
+	game.display[5] = 0
+	game.display[6] = 0
+	game.display[1] = 35
+	assert(not game.suit_frame(false,0.5))
+	game.apply_outfit_voice()
+	services.audio(game.state,false)
+	assert(not services.voice.playing)
+	var job:Dictionary = game.wardrobe.take()
+	var atlas := ImageTexture.create_from_image(Image.create(1,1,false,Image.FORMAT_RGBA8))
+	var sprite:WeakRef = weakref(atlas)
+	# Layer rules use the low byte of each track's frame number. A missing
+	# piece in a matching rule falls back to the default direction.
+	game.wardrobe.complete(job,{"action":"FreeAttack","parts":{
+		"Armor":{"image":atlas,"frames":{1:{5:[]},2:{5:[]}}},
+		"Helm":{"image":atlas,"frames":{257:{1:[]},260:{1:[]}}}},
+		"order":{"DEFAULT":{"Dirs":{"2":[5.0,1.0]}},"FreeAttack":{"Layers":{"1":[1.0,5.0],"4":[5.0]},"Dirs":{"2":[5.0,1.0]}}}})
+	atlas = null
+	var frame:Array = game.suit_frame(false,0.5)
+	assert(frame[0][3]==1 and frame[1][3]==5)
+	game.apply_outfit_voice()
+	services.audio(game.state,false)
+	assert(services.voice.playing and services.voice.cycle==1)
+	services.voice.stop()
+	game.state.fraction = 1.2
+	game.leader_action.advance(0.2,true,false,false,false,2,0)
+	assert(game.suit_frame(false,1.2)[0][3]==5)
+	game.apply_outfit_voice()
+	services.audio(game.state,false)
+	assert(not services.voice.playing)
+	game.leader_action.advance(0.2,true,false,false,false,2,0)
+	game.suit_frame(false,1.2)
+	game.apply_outfit_voice()
+	services.audio(game.state,false)
+	assert(services.voice.playing and services.voice.cycle==2)
+	game.update_player({"peer":11,"spawn":Vector2.ZERO,"sex":1,"name":"P","speed":10,"hp":100,"direction":2})
+	game.players[11].skin = game.suit
+	game.players[11].combat_pose.play("NormalAttack",2,0.8,2)
+	var area := Rect2(-20,-20,40,40)
+	game.state.players = game.advance_players(0,Vector2.ZERO,area)
+	game.state.display = game.display
+	services.audio(game.state,false)
+	var source = services.units.live[11].source
+	assert(source.playing and source.stream==sounds.sm001 and is_equal_approx(source.volume_linear,0.35))
+	source.stop()
+	for step in [1,2]:
+		game.state.players = game.advance_players(0.2,Vector2.ZERO,area)
+		services.audio(game.state,false)
+		assert(source.playing==(step==2))
+	game.display[6] = 1
+	game.state.players = game.advance_players(0,Vector2.ZERO,area)
+	services.audio(game.state,false)
+	assert(not source.playing and not services.units.live)
+	game.display[6] = 0
+	game.state.players = game.advance_players(0,Vector2.ZERO,area)
+	services.audio(game.state,false)
+	assert(services.units.live[11].source.playing)
+	# Interrupt with an unloaded damage animation. The previous model can
+	# remain visible while waiting but its sound must not start again.
+	game.players[11].combat_pose.play("Magic",2,0.7)
+	game.state.players = game.advance_players(0,Vector2.ZERO,area)
+	services.audio(game.state,false)
+	assert(not services.units.live and game.wardrobe.pending and game.state.players.size()==1)
+	game.update_player({"peer":11,"leave":true})
+	game.state.players.clear()
+	game.wardrobe.reset()
+	assert(sprite.get_ref())
+	frame = []
+	assert(not sprite.get_ref())
+	services.free()
+	game.free()
+	print("PASS character layers, atlas lifetime, attack cycle voices and peer visibility")

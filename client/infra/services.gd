@@ -288,13 +288,18 @@ func audio(state:Dictionary,muted:bool):
 		magic.clear()
 	elif state.has("skill_sounds"):
 		magic.play(state.skill_sounds,state.display[1],frames.fps)
-	units.sync({} if muted else state.get("voices",{}),state.display[1] if state.has("display") else 100)
+	var audible:Dictionary = {} if muted else state.get("voices",{}).duplicate()
+	if not muted:
+		for actor in state.get("players",[]):
+			if actor.has("sound") and voice.clips.has(actor.sound):
+				audible[actor.id] = {"action":actor.playback,"first":true,"clip":voice.clips[actor.sound]}
+	units.sync(audible,state.display[1] if state.has("display") else 100)
 	if state.has("display"):
 		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)
 	if muted:
 		voice.advance("",0,"")
-	else:
-		voice.advance(state.get("voice_pose",state.action),floori(state.fraction),state.cue)
+	elif not state.has("paused_model"):
+		voice.advance(state.get("voice_pose",state.action),state.get("voice_cycle",floori(state.fraction)),state.cue)
 
 func preview(id:int) -> Texture2D:
 	return await content.preview(id)

@@ -1951,6 +1951,7 @@ func check_audio():
 	assert(rules.size()==196 and rules.values().filter(func(row): return row.FreePK).size()==47)
 	archive.close()
 	assert(sounds.size()==22 and sounds.has("click"))
+	preload("res://tests/actor_animation.gd").check_actor_cues(root,preload("res://game/field.gd"),preload("res://infra/services.gd"),sounds)
 	var services = preload("res://infra/services.gd").new()
 	root.add_child(services)
 	services.click.stream = sounds.click
