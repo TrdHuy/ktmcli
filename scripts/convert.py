@@ -48,6 +48,8 @@ def convert(root, out):
     build_welfare(out)
     build_daily(out)
     build_milestones(out)
+    from submission_art import build as build_submission
+    build_submission(out)
     from mini_frame_art import build as build_mini_frame
     build_mini_frame(out)
     from hand_art import build as build_hand

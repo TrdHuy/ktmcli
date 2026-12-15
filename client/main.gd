@@ -179,6 +179,8 @@ func exchange_voice(intent:Dictionary):
 
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
+	if intent.has("submit_revision") and not ui.submission.accepts(intent):
+		return
 	if intent.has("dialog_revision"):
 		if not ui.dialogue.visible or intent.dialog_revision!=ui.dialogue.revision:
 			return
@@ -230,6 +232,7 @@ func handle(intent:Dictionary):
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:
 				ui.npc_preview = intent.has("dialog_revision")
+				ui.submission.preview = intent.has("submit_revision")
 				ui.item_details.display(card,game.icons,ui.hud.textures)
 		"role_back","role_exit":
 			await infra.perform(op,intent)
@@ -594,6 +597,7 @@ func _process(delta):
 		if balances!=session.funds:
 			balances = session.funds
 			ui.bag.wallet(Wallet.labels(balances))
+			ui.submission.wallet(Wallet.labels(balances))
 			if ui.shop.visible:
 				preload("res://game/shop.gd").update_funds(ui.shop.offers,session.funds)
 				ui.shop.refresh()
@@ -618,7 +622,7 @@ func _process(delta):
 			ui.stalls.set_inventory(preload("res://game/stall_items.gd").decorate(updated_stock,game.items,game.icons,game.rating))
 		if ui.submission.visible and not ui.submission.code.visible:
 			submission.sync(session.goods)
-			ui.submission.display(submission.view())
+			render_submission()
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
 		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session,item_context()),ui.hud.textures,ui.chat.last_private)
 	if not session.dialog.is_empty():
@@ -1094,10 +1098,12 @@ func process_windows(session:Dictionary):
 		infra.perform("forge",seal.order)
 	for window in session.windows:
 		if window.name=="submission":
+			if ui.submission.visible and not ui.submission.code.visible and submission.request.get("command")==window.command:
+				continue
 			submission.open(window,session.goods,game.items)
-			ui.submission.display(submission.view())
+			render_submission(true)
 		if window.name=="UIGiftCode" and window.open:
-			ui.submission.display({})
+			render_submission(true,true)
 		if window.name in ["UICrystalStoneSynthesis","UISplitEquipCrystalStones","UISplitCrystalStone","UIEquipRefineToFS"]:
 			if window.open:
 				crystals = preload("res://game/crystals.gd").new()
@@ -1148,6 +1154,12 @@ func change_stones(intent:Dictionary):
 			crystals.bound = intent.bound
 	show_crystals()
 
+func render_submission(fresh:=false,gift:=false):
+	if ui.submission.preview:
+		ui.item_details.hide()
+		ui.submission.preview = false
+	ui.submission.display({} if gift else submission.view(game.icons,game.capacity),fresh)
+
 func submit_items(intent:Dictionary):
 	if not game.online or not ui.submission.visible:
 		return
@@ -1155,7 +1167,10 @@ func submit_items(intent:Dictionary):
 		"put":
 			var warning:String = submission.put(intent.id)
 			if warning:
+				if ui.submission.preview:
+					ui.item_details.show()
 				ui.notice(warning)
+				return
 		"remove":
 			submission.remove(intent.id)
 		"send":
@@ -1173,7 +1188,7 @@ func submit_items(intent:Dictionary):
 			infra.perform("submission",order)
 			ui.submission.hide()
 			return
-	ui.submission.display(submission.view())
+	render_submission()
 
 func receive_prayer(state:Dictionary):
 	if state.action!=0 and not ui.prayer.panel.visible:

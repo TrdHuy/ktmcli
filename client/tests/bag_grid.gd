@@ -12,7 +12,7 @@ static func run(root,shop,request,stones,exchange,seller):
 	assert(rows.size()==2 and rows[0].id==8 and rows[1].id==2)
 	var submit = request.new()
 	submit.open({"command":50079,"required":true,"tag":"t","title":"T","message":"M","detail":"D"},goods,records)
-	assert(submit.view().bag==[["B × 4",8],["A × 1",2]])
+	assert(submit.view().bag[0].source==stone and submit.view().bag[3].source==gear)
 	submit.put(2)
 	submit.put(8)
 	assert(submit.view().bag.is_empty())
@@ -41,10 +41,10 @@ static func run(root,shop,request,stones,exchange,seller):
 	var refreshed := [extra,gear,reduced]
 	submit.sync(refreshed)
 	crystals.sync({"money":1,"locked":2,"goods":refreshed})
-	assert(submit.view().bag==[["B × 2",1]])
+	assert(submit.view().bag.keys()==[2] and submit.view().bag[2].source==extra)
 	assert(submit.submit().rows[0][9]==3 and crystals.slots[0][9]==3)
 	submit.remove(0)
-	assert(submit.view().bag==[["B × 3",8],["B × 2",1]])
+	assert(submit.view().bag[0].source==reduced and submit.view().bag[2].source==extra)
 	submit.put(8)
 	gear[7] = 1
 	reduced[3] = 100

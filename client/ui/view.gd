@@ -228,7 +228,7 @@ func layout(view:Vector2):
 	enhance.position = (view-enhance.size)/2
 	signet.position = (view-signet.size)/2
 	crystals.position = (view-crystals.size)/2
-	submission.position = (view-submission.size)/2
+	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
@@ -464,6 +464,7 @@ func open(textures:Dictionary):
 	chat.preview.artwork(textures)
 	rewards.textures = textures
 	dialogue.textures = textures
+	submission.textures = textures
 	team.mini.decorate(textures.get("mini_frame"))
 	hotkeys.textures = textures
 	hud.textures = textures
