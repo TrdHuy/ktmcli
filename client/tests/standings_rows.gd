@@ -65,6 +65,8 @@ static func check_buttons(ui,charts):
 	ui.apply_images({"event_BXHTongKim":art})
 	assert(ui.buttons[20].icon==art and ui.buttons[20].flat)
 	assert(ui.buttons[21].icon==null and not ui.buttons[21].flat)
+	ui.apply_images({"event_BXHTongKim":art,"event_Icon_BxhMonphai":art})
+	assert(ui.buttons[21].icon==art and ui.buttons[21].flat)
 	for id in [20,21,50]:
 		ui.accept(50063,{1:id,2:1})
 		assert(ui.buttons[id].visible and ui.buttons[id].get_rect().has_point(Vector2(1639,470)))

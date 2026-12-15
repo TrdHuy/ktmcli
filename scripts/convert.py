@@ -8,6 +8,20 @@ from inputs import ACTIONS, SCENE, prepare, read
 from PIL import Image
 
 
+def faction_icon():
+    # Prefer the prefab name if a later pack restores it.
+    data = read("ClientResources", "UI_0/Data/Resources/UI/MainGame/FactionBattle_Ranking.unity3d")
+    icons = {}
+    for obj in UnityPy.load(data).objects:
+        if obj.type.name == "Sprite":
+            sprite = obj.read()
+            icons[sprite.m_Name] = sprite
+    for key in ("BXH-CLASS", "Icon_BxhMonphai"):
+        if key in icons:
+            return icons[key].image.convert("RGBA")
+    raise ValueError("Missing faction ranking icon")
+
+
 def convert(root, out):
     for key, asset in [("bottom_base", "btn_welfare_bg"), ("bottom_toggle", "image")]:
         (out / (key + ".png")).write_bytes(read("Client", "Assets/Resources/NewSkin/" + asset + ".png"))
@@ -26,9 +40,8 @@ def convert(root, out):
     ]:
         for key, image in sprites(bundle, names).items():
             image.save(out / f"token_{key}.png", optimize=True)
-    # The pinned faction bundle names its ranking button Icon_BxhMonphai.
+    faction_icon().save(out / "event_Icon_BxhMonphai.png", optimize=True)
     for bundle, key in [("MiniEventBroadboard", "BXHTongKim"),
-                        ("FactionBattle_Ranking", "Icon_BxhMonphai"),
                         ("Guild_Activity_ColonyDispute_Achievement", "icon_chiencong")]:
         sprites(bundle, {key})[key].save(out / f"event_{key}.png", optimize=True)
     sprites("AutoFight", {"Icon_Muiten"})["Icon_Muiten"].save(out / "auto_arrow.png", optimize=True)
