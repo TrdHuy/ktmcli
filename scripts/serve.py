@@ -44,7 +44,7 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(
                 {
                     k: config[k]
-                    for k in ("sdk_port", "game_port", "login_marker", "verify_marker", "forwards")
+                    for k in ("sdk_port", "game_port", "login_marker", "verify_marker", "forwards", "trace_visual")
                     if k in config
                 }
             ).encode()
