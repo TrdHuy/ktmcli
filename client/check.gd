@@ -4046,6 +4046,7 @@ func check_profile():
 	driver.free()
 
 func check_production():
+	preload("res://tests/crafting.gd").run(root,preload("res://game/crafting.gd"),preload("res://ui/crafting.gd"),preload("res://infra/network/session.gd"))
 	var service = preload("res://infra/network/driver/session.gd").new()
 	service.active = true
 	service.character = {56:{1:{2:1,3:0}}}

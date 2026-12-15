@@ -784,12 +784,12 @@ func _process(delta):
 			if game.players.has(id):
 				game.players[id].title = session.nearby[id].get(2,game.players[id].title)
 	if ui.crafting.panel.visible and session.phase=="playing":
-		crafting.observe(session)
+		# A begin reply resets the progress bar for one frame.
 		crafting.advance(delta)
+		crafting.observe(session)
 		if crafting.automatic and crafting.ready:
 			send_recipe()
 		ui.crafting.update_status(crafting.status())
-		ui.crafting.ingredients.text = crafting.details()
 	if session.phase=="playing":
 		for row in session.profiles:
 			if row.get(2,false) and not ui.profile.panel.visible:
@@ -971,12 +971,24 @@ func send_recipe():
 	elif order:
 		infra.perform("craft",order)
 
+func craft_cards(rows:Array):
+	if not rows:
+		return
+	var cells := {"slots":{}}
+	for card in rows:
+		cells.slots[cells.slots.size()] = card
+		card.merge(game.describe_item(card.source,card.count),true)
+		card.name = game.rating.label(game.items[str(card.id)],0,false)
+	preload("res://game/bag_items.gd").decorate(cells,game.items,item_context())
+
 func produce(intent:Dictionary):
 	if not game.online:
 		return
 	var depth := -1
 	match intent.action:
 		"open":
+			if ui.crafting.panel.visible:
+				return
 			crafting = preload("res://game/crafting.gd").new()
 			crafting.data = game.tables.trades
 			crafting.items = game.items
@@ -998,6 +1010,10 @@ func produce(intent:Dictionary):
 			depth = 3
 		"select":
 			crafting.select(intent.id)
+			var components:Dictionary = crafting.components()
+			craft_cards(components.products)
+			craft_cards(components.materials)
+			ui.crafting.display_components(components,ui.hud.textures)
 		"once":
 			send_recipe()
 		"all":
@@ -1005,7 +1021,9 @@ func produce(intent:Dictionary):
 		"stop":
 			crafting.automatic = false
 	if depth>=0:
-		ui.crafting.refresh(crafting.choices(),depth)
+		var choices:Dictionary = crafting.choices()
+		craft_cards(choices.cards)
+		ui.crafting.refresh(choices,depth,ui.hud.textures)
 
 func process_windows(session:Dictionary):
 	var upgrade:Dictionary = level_up.tick(session,game.items,game.upgrades,ui.level_up.drain())
