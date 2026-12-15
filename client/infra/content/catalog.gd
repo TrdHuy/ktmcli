@@ -26,6 +26,18 @@ static func valid(doc, version:int) -> bool:
 			return false
 	return true
 
+# The QA catalogs carry the resource revision as vN. Non-versioned names
+# such as a local scene fixture do not define a numeric ordering.
+static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:
+	if not valid(previous,app):
+		return false
+	var before:String = previous.version.trim_prefix("v")
+	var after:String = doc.version.trim_prefix("v")
+	if before.is_valid_int() and after.is_valid_int() and before.to_int()<after.to_int():
+		return true
+	const Startup = preload("res://infra/content/startup_image.gd")
+	return Startup.valid(doc.get("loading")) and Startup.changed(previous,doc.loading)
+
 static func required(packs:Dictionary) -> Array:
 	return ["world","actors","intro"] if packs.has("intro") else ["world","actors"]
 

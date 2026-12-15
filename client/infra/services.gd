@@ -62,20 +62,25 @@ func exchange_voice(action:Dictionary) -> String:
 
 func start_update(config:Dictionary):
 	if not perf.enabled:
-		content.start(config)
+		content.start(config,null,true)
 		return
 	if not perf.active:
 		perf.begin("startup")
 	perf.mark("manifest_check")
 	var id:int = perf.active
 	var measure := {}
-	await content.start(config,measure)
+	await content.start(config,measure,true)
 	if id==perf.active:
 		perf.resources(measure)
-		if content.status.phase=="error":
+		if content.status.phase=="cancelled":
+			perf.finish("update_cancelled")
+		elif content.status.phase=="error":
 			perf.finish("update_error")
 		else:
 			perf.mark("config_ready")
+
+func answer_update(accepted:bool) -> bool:
+	return content.answer_update(accepted)
 
 func get_update_status() -> Dictionary:
 	return content.download_status()
