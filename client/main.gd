@@ -382,10 +382,14 @@ func handle(intent:Dictionary):
 			elif move.has("path"):
 				infra.perform("motion",move)
 		"world_travel":
-			ui.local_map.dismiss()
+			if intent.has("warning"):
+				ui.notice(intent.warning)
+				return
+			if not intent.has("npc"):
+				ui.local_map.dismiss()
 			var destination:int = intent.destination
 			var info:Dictionary = game.atlas_data().maps.get(str(destination),{})
-			if not info.is_empty():
+			if not info.is_empty() and not intent.has("npc") and not intent.has("battle"):
 				ui.notice("Dịch chuyển đến %s!"%info.Name)
 			var action:Dictionary = game.navigate_contact(destination,intent.npc) if intent.has("npc") else game.navigate_map(destination)
 			if action.has("goal"):
@@ -395,9 +399,11 @@ func handle(intent:Dictionary):
 			elif action.has("warning"):
 				ui.notice(action.warning)
 		"navigate_here":
-			var route:Dictionary = game.navigate_here(intent.map,intent.position)
+			var route:Dictionary = game.navigate_here(intent.map,intent.position,game.loot.selling)
 			ui.local_map.info.text = route.get("warning","")
 			if route.has("path"):
+				if not game.riding and game.mount_warning().is_empty():
+					infra.perform("mount",{})
 				infra.perform("motion",route)
 				print("MAP_ROUTE ",intent.map)
 		"access":
@@ -881,6 +887,7 @@ func _process(delta):
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
 	if ui.local_map.visible:
+		ui.local_map.sync_motion(game.motion.path,session.get("members",{}),ui.team.me)
 		ui.local_map.follow(game.map_id,game.hero,game.online and game.tables.maps[str(game.map_id)].get("ShowMiniMap",false))
 	var state:Dictionary = game.render(infra.tiles(ids))
 	ui.headers.update_rows(state,game.sprites.onscreen,game.sprites.crowd.clips,session.get("monsters",{}),
