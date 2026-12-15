@@ -3927,6 +3927,9 @@ func check_press():
 	button.free()
 
 func check_duel():
+	preload("res://tests/combat_order.gd").run(root,preload("res://game/field.gd"),preload("res://game/spells.gd"),
+		preload("res://infra/network/driver/preferences.gd").defaults(),AidTransport,preload("res://infra/network/driver/proto.gd"),
+		preload("res://infra/network/session.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.active = true
 	var box = preload("res://ui/message_box.gd").new()

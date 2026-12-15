@@ -42,3 +42,10 @@ func valid_quest(task:int,goal:Dictionary,tasks,session:Dictionary) -> bool:
 		if active[2]==quest:
 			return not tasks.ready(active)
 	return false
+
+func cancel_input():
+	# There is no sequence number in the skill result. Cancelling a local
+	# pursuit must not free its wire slot for another request.
+	var outstanding := waiting
+	reset()
+	waiting = outstanding

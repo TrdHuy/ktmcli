@@ -32,7 +32,8 @@ static func run(root,Field,Spells,config:Dictionary):
 	for i in 4:
 		game.tick_auto_button(state,i*200)
 		assert(game.casting.pending==2+i%2)
-		game.casting.reset()
+		assert(game.attack_step(state).skill==2+i%2)
+		game.casting.resolve(0)
 	assert(game.combat.priority=={2:2,3:2})
 	state.vitals.values[1] = 49
 	game.tick_auto_button(state,800)
@@ -67,7 +68,9 @@ static func run(root,Field,Spells,config:Dictionary):
 	game.tasks.active = [{2:97,3:0}]
 	game.quest_action(state,3000)
 	assert(game.casting.quest==97 and game.casting.pending==2 and game.casting.selected==7)
-	game.casting.reset()
+	assert(game.combat.priority[2]==0)
+	assert(game.attack_step(state).skill==2 and game.combat.priority[2]==1)
+	game.casting.resolve(0)
 	game.quest_action(state,3200)
 	assert(game.casting.pending==3 and game.combat_indicator()==game.skill_buttons.FARM)
 	game.toggle_combat(game.skill_buttons.FARM)
