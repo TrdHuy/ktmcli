@@ -55,13 +55,15 @@ static func run(root,Field,Spells,Session,Proto,Wire):
 	load_pose(game,"Magic",3,true)
 	load_pose(game,"CritAttack",3,false)
 	assert(game.suit_frame(false,0.0)==["Magic",0])
-	var frames:Array = game.advance_players(0.2,Vector2.ZERO,AREA)
+	var frames:Array = game.advance_players(0,Vector2.ZERO,AREA)
+	assert(frames[0].parts==["CritAttack",0] and frames[1].parts==["Magic",0])
+	frames = game.advance_players(0.2,Vector2.ZERO,AREA)
 	assert(frames[0].parts==["CritAttack",1] and frames[1].parts==["Magic",1])
-	frames = game.advance_players(0.15,Vector2.ZERO,AREA)
+	frames = game.advance_players(0.175,Vector2.ZERO,AREA)
 	assert(frames[0].parts==["CritAttack",0])
 	load_pose(game,"FightStand",3,true)
 	load_pose(game,"FightStand",3,false)
-	frames = game.advance_players(0.35,Vector2.ZERO,AREA)
+	frames = game.advance_players(0.325,Vector2.ZERO,AREA)
 	assert(frames[0].parts==["FightStand",0] and frames[1].parts==["FightStand",0])
 	peer.combat_pose.advance(9.3,true,false,false,false,3,0)
 	assert(peer.combat_pose.pose=="")
@@ -85,6 +87,7 @@ static func run(root,Field,Spells,Session,Proto,Wire):
 	var track = peer.combat_pose
 	var parts := [[0],[1],[2],[3]]
 	track.cast(attack,false,3,0,0,false)
+	assert(track.sample(parts,"A")==[0])
 	track.advance(0.2,true,false,false,false,3,0)
 	assert(track.sample(parts,"A")==[1] and track.sample(parts,"B")==[0])
 	track.advance(0.2,true,false,false,false,3,0,true)
@@ -92,6 +95,7 @@ static func run(root,Field,Spells,Session,Proto,Wire):
 	assert(track.sample(parts,"B")==[0])
 	track.advance(0.2,true,false,false,false,3,0)
 	assert(track.pose=="FightStand")
+	check_playback(game,attack)
 	check_effects(game.magic,attack)
 	driver.free()
 	game.free()
@@ -116,3 +120,64 @@ static func check_effects(effects,skill:Dictionary):
 		effects.aura({1:11,3:1,7:0},0,60)
 		assert(effects.overlays(points,false,0.1).size()==1)
 		assert(not effects.overlays({},false,0.1) and not effects.auras)
+
+static func check_playback(game,skill:Dictionary):
+	var track = game.leader_action
+	var frames := [[0],[1],[2],[3]]
+	var point:Vector2 = game.hero
+	var blink := {"flight":true,"blink":true,"point":point+Vector2(100,0),"duration":0.5}
+	game.apply_motion([blink])
+	assert(track.fight==10 and not track.pose)
+	game.hero = game.posture.advance(point,game.motion,0.5,false)
+	track.advance(0.5,true,true,false,true,0,0)
+	track.advance(0,true,false,false,false,0,0)
+	assert(game.hero==blink.point and track.pose=="FightStand" and track.fight==9.5)
+	# Animation callbacks wait for the first usable layer. Even a late load
+	# starts at frame zero, then advances by at most one frame per tick.
+	track.advance(3.8,true,false,false,false,0,0)
+	assert(track.sample([],"")==[] and track.sample(frames,"fight")==[0])
+	track.advance(0.7,true,false,false,false,0,0)
+	assert(track.sample(frames,"fight")==[1])
+	for expected in [2,3,3,0]:
+		track.advance(0.25,true,false,false,false,0,0)
+		assert(track.sample(frames,"fight")==[expected])
+	track.resume()
+	track.advance(0.1,true,false,false,false,0,0)
+	assert(not track.pose and track.fight>0)
+	track.advance(0.1,true,true,false,false,0,0)
+	track.advance(0.1,true,false,false,false,0,0)
+	assert(track.pose=="FightStand")
+	track.advance(3.7,true,false,false,false,0,0)
+	assert(not track.pose)
+	var bot:Dictionary = game.players[12]
+	bot.combat_pose.reset()
+	game.update_player(blink.merged({"peer":12,"dragged":true}))
+	assert(bot.combat_pose.fight==0)
+	game.update_player(blink.merged({"peer":12}))
+	assert(bot.combat_pose.fight==10)
+	bot.posture.cancel()
+	bot.mounted = true
+	bot.combat_pose.advance(0.5,true,false,true,false,0,0)
+	assert(not bot.combat_pose.pose)
+	game.wardrobe.reset()
+	bot.combat_pose.cast(skill,false,2,0,0,false)
+	bot.model_frame = {"parts":["previous"]}
+	game.players.erase(11)
+	var shown:Array = game.advance_players(0.2,Vector2.ZERO,AREA)
+	assert(shown.size()==1 and shown[0].parts==["previous"] and shown[0].mounted)
+	var stale:Dictionary = game.wardrobe.take()
+	assert(stale.action=="NormalAttack")
+	bot.combat_pose.cast(skill,true,2,0,0,false)
+	game.wardrobe.cache[stale.key] = [["old"]]
+	game.wardrobe.pending = ""
+	shown = game.advance_players(0.2,Vector2.ZERO,AREA)
+	assert(shown[0].parts==["previous"])
+	var current:Dictionary = game.wardrobe.take()
+	assert(current.action=="CritAttack")
+	game.wardrobe.cache[current.key] = [["fresh"],["late"]]
+	game.wardrobe.pending = ""
+	shown = game.advance_players(0.2,Vector2.ZERO,AREA)
+	assert(shown[0].parts==["fresh"])
+	track.cast(skill,false,6,0,0,false)
+	game.leader_pose.last = {"outfit":["last"]}
+	assert(game.suit_frame(false,0)==["last"])

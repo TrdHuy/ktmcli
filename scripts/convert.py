@@ -277,7 +277,14 @@ def convert(root, out):
     portraits.update(f"{a}-{i}" for a in (1001,1022,1002,1023,1003,1024) for i in range(1,21))
     portraits.update(f"{key}-{n}" for key in (3479,3481,3480,3482,3496,3498,3492,3494,3499,3500) for n in range(1,2 if key in (3479,3481) else 11))
     shadow = root / "Effect_0/Data/Resources/Effect/DefaultShadow.unity3d"
-    next(im for name, im, _ in sprites(shadow) if name == "VONG (2)").save(out / "selection.png")
+    shadow_names = {"VONG (2)": "selection", "bong_nguoi": "role_foot_shadow", "bong_ngua": "role_ride_shadow"}
+    for name, image, _ in sprites(shadow):
+        if name in shadow_names:
+            image.save(out / (shadow_names.pop(name) + ".png"))
+        if not shadow_names:
+            break
+    if shadow_names:
+        raise ValueError(f"Missing shadow sprites: {sorted(shadow_names)}")
     for nm, im, _ in sprites(root / "UI_0/Data/Resources/UI/MainGame/TeamFrame.unity3d"):
         if nm in {"Avatar","Background_Avatar","Btn_dongy","Btn_tuchoi",
                   "Btn_ThanhVien","Btn_ThanhVien_Active","Btn_xinvaodoi","Btn_xinvaodoi_active","Icon_Doitruong","Icon_Plus",
