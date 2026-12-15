@@ -68,7 +68,7 @@ static func assemble(data:Dictionary,direction:int) -> Array:
 				var rank:int = rule.find(float(idx))
 				if rank<0:
 					rank = fallback.find(float(idx))
-				frame.append([rank,part.image,pieces[idx]])
+				frame.append([rank,part.image,pieces[idx],int(idx)])
 		frame.sort_custom(func(a,b): return a[0]<b[0])
 		frames.append(frame)
 	return frames

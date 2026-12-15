@@ -713,3 +713,5 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect_BackgroundWork.cs	9
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_BackgroundWork.cs	cc1c1a19aaf0682815c895093b7fa25e821205c0	PORTED	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_BackgroundWork.cs	92b35824df23056dd616b224754db57073baf11e	PORTED	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Event.cs	f8df4112a5bb5b55ec2520d8e038e622d538519c	PARTIAL	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/WeaponEnhanceEffect/WeaponEnhanceEffect_Particle.cs	805f61f82117b8c40518fea0c1f7bba90b598bf4	PARTIAL	client/game/actors/equipment_glow.gd	128	client/tests/equipment_glow.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/WeaponEnhanceEffect/WeaponEnhanceEffect_Particle_Setting.cs	ed8eda551d8d98eeaa6a759962c754df757e291a	PARTIAL	client/game/actors/equipment_glow.gd	128	client/tests/equipment_glow.gd

@@ -1184,7 +1184,7 @@ func receive_player(command:int,payload:PackedByteArray):
 		var outfit := [other[15],other[16],other[18],other[19],other[20]]
 		actors[id][54] = other[21]
 		actors[id]["appearance"] = outfit
-		steering.append({"peer":id,"gear":outfit,"mounted":other[21]})
+		steering.append({"peer":id,"gear":outfit,"mounted":other[21],"forge":other[17],"series":other[26]})
 
 func receive_task(command:int,body:PackedByteArray):
 	if command==139:

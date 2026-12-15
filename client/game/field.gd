@@ -195,7 +195,7 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 	if not online or not suit:
 		return []
 	if not suit.Rider and not suit.Mantle and suit.Armor=="armor00" and suit.Head=="helm00":
-		if (suit.Weapon=="kongshou" and not armed) or suit.Weapon=="danshoujian01":
+		if (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow)):
 			last_outfit = ""
 			return []
 	var stance := "Walk" if motion.walking else "Run"
@@ -680,8 +680,13 @@ func update_player(event:Dictionary):
 			if visuals.has("parts"):
 				var skin := Presentation.wardrobe(visuals.parts,items,other.male,event.gear,event.mounted)
 				other.skin = skin
+				if event.has("forge") and visuals.has("glow"):
+					var category:int = items.get(str(event.gear[1]),{}).get("Category",-1)
+					other.glow = Presentation.style(visuals.glow,category,event.series,event.forge) if event.gear[1]>0 else {}
 				if skin.Rider.is_empty() and skin.Mantle.is_empty() and skin.Armor=="armor00" and skin.Head=="helm00":
 					other.pose_set = {"kongshou":"Free","danshoujian01":"MeleeW"}.get(skin.Weapon,"")
+					if skin.Weapon=="danshoujian01" and preload("res://game/actors/equipment_glow.gd").enabled(other.get("glow",{})):
+						other.pose_set = ""
 		elif event.has("hp"):
 			other.hp = event.hp
 			if other.hp<=0:
@@ -720,7 +725,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 				other.age = other.age+dt*1000 if other.action==stance else 0.0
 				other.action = stance
 				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
-				visible_players.append({"id":actor_id,"tint":other.conditions.tint(),"parts":frames[frame],"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
+				visible_players.append({"id":actor_id,"tint":other.conditions.tint(),"parts":frames[frame],"glow":other.get("glow",{}),"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
 			continue
 		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:
