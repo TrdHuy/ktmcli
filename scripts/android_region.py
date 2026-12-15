@@ -735,6 +735,8 @@ class Game(StreamRequestHandler):
                 location=decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert location[1]==9 and location[2] in (1,5,10,55)
                 assert location[3]>0 and location[4]>0
+                if self.server.stance and self.server.flying.is_set() and (location[3],location[4]) == (5940,3260):
+                    self.server.landed.set()
                 self.server.locations.add(location[2])
                 continue
             if cmd==613:
@@ -845,6 +847,8 @@ class Game(StreamRequestHandler):
                     print("PASS periodic heartbeat at", now, flush=True)
                     continue
                 learning = record({1:4,2:record({1:123,2:2,3:5})})
+                if self.server.stance:
+                    learning += record({2:record({1:124,2:10,3:1})})
                 timer = record({1:2,2:1000000,3:25000})
                 for op,payload in ((45000,learning),(45011,timer)):
                     self.wfile.write(struct.pack("<IH",len(payload)+2,op)+payload)
@@ -862,6 +866,8 @@ class Game(StreamRequestHandler):
                     window=record({1:"UICrystalStoneSynthesis"})
                     self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
                     continue
+                if self.server.stance:
+                    continue
                 if self.server.people_only:
                     message = record({1:"Peer", 3:'<link="ITEM_37"><color=#ffaa00>Bánh ngô</color></link>', 4:5,
                                       5:record({1:37,2:106,3:-1,9:1,11:5})})
@@ -877,6 +883,22 @@ class Game(StreamRequestHandler):
                 for delta in [{2:3,3:2,4:-1,6:5,7:2,8:1},{2:4,3:3,4:-1,6:0,7:1}]:
                     body = record(delta)
                     self.wfile.write(struct.pack("<IH",len(body)+2,131)+body)
+                continue
+            if self.server.stance and cmd == 50008:
+                fields = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert (fields[2],fields[3],fields[4]) == (5700,3260,8) and fields[5]>0,fields
+                assert not self.server.seated.is_set()
+                data = record({1:9,2:6,3:5700,4:3260,5:8})
+                self.wfile.write(struct.pack("<IH",len(data)+2,50007)+data)
+                self.server.seated.set()
+                continue
+            if self.server.stance and cmd == 45009:
+                fields = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert self.server.seated.is_set() and not self.server.flying.is_set()
+                assert (fields[1],fields[4],fields[5]) == (10,5700,3260),fields
+                data = record({1:9,2:5940,3:3260,5:0}) + struct.pack("<Bf",37,3.0)
+                self.wfile.write(struct.pack("<IH",len(data)+2,45020)+data)
+                self.server.flying.set()
                 continue
             if cmd == 45009:
                 fields = decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -1095,6 +1117,7 @@ def arguments(argv=None):
     selection = parser.add_mutually_exclusive_group()
     for flag, description in [
         ("creation", "create a role and enter the newest slot"),
+        ("stance", "sit, jump, and report the landing point"),
         ("resident", "follow the marker and approach a displaced NPC"),
         ("materials", "combine, submit, split, refine and enhance"),
         ("items", "open the bag and inspect an item"),
@@ -1125,6 +1148,10 @@ def run():
         ]:
             if key == "game_port":
                 game = server
+                server.stance = options.stance
+                server.seated = threading.Event()
+                server.flying = threading.Event()
+                server.landed = threading.Event()
                 server.resident = options.resident
                 server.approached = threading.Event()
                 server.materials_only = options.materials
@@ -1387,6 +1414,22 @@ def run():
         else:
             print("PASS 45015 omitted on low FPS")
         capture("ready")
+        if options.stance:
+            adb("shell","input","tap","60","1029")
+            assert game.seated.wait(5)
+            wait(json.loads(Path("out/regions/layers-SitDown.json").read_bytes())["Female/Armor/armor00"]["6"]["url"])
+            time.sleep(1.5)
+            capture("seated")
+            adb("shell","input","tap","1452","554")
+            assert game.flying.wait(5)
+            wait(json.loads(Path("out/regions/layers-JumpFly.json").read_bytes())["Female/Armor/armor00"]["6"]["url"])
+            time.sleep(1.05)
+            capture("flight")
+            assert game.landed.wait(8)
+            capture("landed")
+            assert not failed.is_set()
+            print("PASS Android sit 50008/50007, skill 10, flight 45020 and position 112")
+            return
         def friends_tap(x,y,cmd):
             adb("shell","input","tap",str(x),str(y))
             if cmd:

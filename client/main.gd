@@ -101,7 +101,7 @@ func _unhandled_input(event):
 			elif result.has("path"):
 				infra.perform("motion",result)
 			return
-		if game.online and not over_world_controls(event.position):
+		if game.online and not game.is_flying() and not over_world_controls(event.position):
 			if game.press_role(event) or game.loot.press(event) or contact_pick.press(game,event):
 				return
 		if game.online and monster_pick.press(game,event):
@@ -256,6 +256,13 @@ func handle(intent:Dictionary):
 		"abandon":
 			if game.tasks.active.any(func(t): return t[1]==intent.db and t[2]==intent.id):
 				infra.perform(op,intent)
+		"jump","sit":
+			var request:Dictionary = preload("res://game/actors/stance_request.gd").prepare(
+				game,op=="jump",auto_context.get("learned"),game.loot.selling,game.is_seated(),game.is_flying())
+			if request.has("warning"):
+				ui.notice(request.warning)
+			elif request:
+				infra.perform("cast" if op=="jump" else "sit",request)
 		"mount":
 			var warning:String = game.mount_warning()
 			if warning:
@@ -672,6 +679,7 @@ func _process(delta):
 	for update in session.people:
 		if update[0]==50055:
 			ui.friends.portrait(update[1],update[2])
+			ui.people.report.avatar(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
 			ui.inspection.portrait(update[1],update[2],game.visuals,ui.hud.textures)
 		elif update[0] in [111,50099]:
 			var card:Dictionary = preload("res://game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
@@ -686,7 +694,7 @@ func _process(delta):
 		else:
 			ui.people.factions = game.visuals.get("factions",{})
 			ui.people.names = game.atlas_data().maps
-			ui.people.receive(update[0],update[1])
+			ui.people.receive(update[0],update[1],game.visuals.get("portraits",{}),ui.hud.textures)
 			if update[0]==50076 and not ui.people.loading.visible:
 				ui.query_progress.finish(50076)
 	for notice in session.boards:
@@ -884,6 +892,8 @@ func load_actor(request:Dictionary):
 	game.actor_ready(request,clip)
 
 func open_local_map():
+	if game.is_flying():
+		return
 	var data:Dictionary = game.local_map()
 	if data.has("warning"):
 		ui.notice(data.warning)

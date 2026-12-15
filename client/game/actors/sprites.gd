@@ -29,10 +29,11 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false,tint:=Color.WHITE):
+func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false,tint:=Color.WHITE,lift:=0.0):
 	draw_set_transform(p,0,Vector2(1,0.32))
 	draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
 	draw_set_transform(Vector2.ZERO)
+	p.y -= lift
 	var top := -88.0
 	for r in pose:
 		if key=="town" and not valid_region(r,textures[key].get_size()):
@@ -60,7 +61,7 @@ func _draw():
 	Fx.enqueue(units,state.get("magic",[]),origin)
 	if not prefs or prefs[5]==0:
 		var outfit:Array = state.get("outfit",[])
-		units.append([focus,null if not outfit else {"parts":outfit,"title":title,"self":true,"tint":state.get("tint",Color.WHITE)}])
+		units.append([focus,null if not outfit else {"parts":outfit,"lift":state.get("lift",0.0),"title":title,"self":true,"tint":state.get("tint",Color.WHITE)}])
 	if trial.actors==50:
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
@@ -100,19 +101,20 @@ func _draw():
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
 		elif u is Dictionary and u.has("parts"):
 			var top := -88.0
+			var model_at:Vector2 = entry[0]+Vector2.UP*u.get("lift",0.0)
 			for part in u.parts:
 				var box:Array = part[2]
 				var span := Vector2(box[2],box[3])
 				top = minf(top,box[5])
-				var batch := shine.batch(u.get("id",0),part,entry[0],u.get("tint",Color.WHITE))
+				var batch := shine.batch(u.get("id",0),part,model_at,u.get("tint",Color.WHITE))
 				if batch:
 					draw_multimesh(batch,part[1])
 				else:
-					draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
+					draw_texture_rect_region(part[1],Rect2(model_at+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
 			if not state.get("role_headers",false):
 				label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):
-			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if state.get("role_headers",false) or (prefs and prefs[3]) else u.title,Color("a8efff"),true,u.get("tint",Color.WHITE))
+			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if state.get("role_headers",false) or (prefs and prefs[3]) else u.title,Color("a8efff"),true,u.get("tint",Color.WHITE),u.get("lift",0.0))
 		elif u is Dictionary:
 			var sample:Dictionary = crowd.frame(u,elapsed)
 			if sample.is_empty():
@@ -124,7 +126,7 @@ func _draw():
 		elif u==null:
 			var clip:Dictionary = clips[action]
 			var frame:int = model.facing*int(clip.count)+floori(model.fraction*clip.count)%int(clip.count)
-			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE))
+			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE),state.get("lift",0.0))
 		else:
 			var pose := npc_pose(u,town.poses,elapsed)
 			if pose.is_empty():

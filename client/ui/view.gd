@@ -263,6 +263,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
+	events.append_array(bottom.drain())
 	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.events+inspection.events+item_details.events+team.events+chat.events+chat.take_voice()+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
@@ -482,6 +483,7 @@ func draw_state(data:Dictionary):
 	if bottom.visible:
 		var view := get_viewport().get_visible_rect().size
 		bottom.layout(view,data.get("margin",0),get_process_delta_time())
+		network.position = Vector2(bottom.nearby.end.x+10,view.y-44)
 		bottom.toggle.visible = bottom.available
 		for key in shortcuts:
 			var link:Button = shortcuts[key]
