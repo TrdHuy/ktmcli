@@ -1,0 +1,91 @@
+extends SceneTree
+
+const Quick = preload("res://game/quickbar.gd")
+const PanelScript = preload("res://ui/hotkeys.gd")
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	var skills := {}
+	var learned := []
+	var icons := {}
+	for id in [1,7,10,11,12,13,14,15,16,17,18,19,20,21,22]:
+		var key := str(id)
+		icons[key] = [id*10,0,10,10]
+		learned.append({2:id,3:0 if id==21 else 1,6:2})
+		skills[key] = {"ID":id,"Icon":key,"Name":"Skill "+key,"Type":1,"IsArua":false,
+			"TargetType":"self","FactionID":0,"SubID":0,"WeaponLimit":0}
+	skills["1"].WeaponLimit = 11
+	skills["7"].WeaponLimit = 12
+	skills["10"].Type = 4
+	skills["11"].Type = 5
+	skills["12"].TargetType = "enemy"
+	skills["13"].IsArua = true
+	skills["14"].Type = 3
+	skills["15"].FactionID = 2
+	skills["16"].FactionID = 1
+	skills["16"].SubID = 2
+	skills["20"].IsArua = true
+	var keys := "-1| 17 |bad|18|2147483648|-1|-1|-1|-1|19"
+	var bar := Quick.arrange(skills,keys,11)
+	var data := Quick.editor(keys,"20_1",learned,skills,bar,{},1,1,icons)
+	assert(data.slots[0]=={} and data.slots[1].id==17 and data.slots[2]=={})
+	assert(data.slots[3].id==18 and data.slots[4]=={} and data.slots[5].id==20)
+	assert(data.groups[0].map(func(s):return s.id)==[10,11,12])
+	assert(data.groups[1].map(func(s):return s.id)==[10,11,12,22])
+	assert(data.groups[2].map(func(s):return s.id)==[13])
+	var blank := Quick.editor("1|2","20_1_extra",null,skills,bar,{},1,1,icons)
+	assert(blank.slots==[{},{},{},{},{},{}] and blank.groups==[[],[],[]])
+	var ui := PanelScript.new()
+	root.add_child(ui)
+	ui.layout(Vector2(1280,720))
+	var texture := ImageTexture.create_from_image(Image.create(256,16,false,Image.FORMAT_RGBA8))
+	ui.textures = {"skill_icons":texture}
+	var path := OS.get_environment("HAND_SHEET")
+	if path:
+		ui.textures.hand_skill = ImageTexture.create_from_image(Image.load_from_file(path))
+	ui.open(data)
+	assert(ui.visible and not ui.chooser.visible and not ui.icons[0].visible)
+	assert(ui.icons[1].texture.region==Rect2(170,0,10,10))
+	ui.buttons[0].pressed.emit()
+	assert(ui.chooser.visible and ui.row.get_child_count()==3)
+	ui.buttons[4].pressed.emit()
+	assert(ui.selected==0)
+	ui.cancel.pressed.emit()
+	assert(ui.visible and not ui.chooser.visible and not ui.events)
+	for index in [0,1,2,3,4,5]:
+		ui.buttons[index].pressed.emit()
+		var id := 13 if index==5 else 10
+		var option:Button = ui.row.get_child(0)
+		assert(option.get_child(0).texture.region.position.x==id*10)
+		option.pressed.emit()
+		assert(not ui.chooser.visible and ui.events.pop_front()=={"op":"hotkey","index":index,"id":id})
+	var reset := Quick.assign(bar,"20_1",-1,-1)
+	ui.reset_button.pressed.emit()
+	assert(ui.events.pop_front()=={"op":"hotkey","index":-1,"id":-1})
+	var cleared := Quick.saved_slots(reset["keys"])
+	assert(cleared.size()==10 and cleared.all(func(id):return id==-1))
+	var after := Quick.editor(reset["keys"],reset.aura,learned,skills,cleared,{},1,1,icons)
+	ui.refresh(after,-1)
+	assert(ui.icons.all(func(icon):return not icon.visible))
+	ui.buttons[1].pressed.emit()
+	await process_frame
+	await process_frame
+	for pane in [ui.frame,ui.popup]:
+		for node in pane.get_children():
+			if node is RichTextLabel:
+				assert(node.size.y>=node.get_content_height())
+				assert(node.position.y+node.size.y<=pane.size.y)
+	assert(ui.row.size.x>ui.scroll.size.x)
+	assert(ui.popup.get_global_rect().end.x<=1280 and ui.popup.get_global_rect().end.y<=720)
+	ui.cancel.pressed.emit()
+	ui.close_button.pressed.emit()
+	assert(not ui.visible and not ui.events)
+	ui.open(blank)
+	ui.buttons[5].pressed.emit()
+	assert(ui.row.get_child_count()==0 and ui.chooser.visible)
+	ui.cancel.pressed.emit()
+	ui.free()
+	print("PASS hand skill editor, six slots, filters, picker, cancel, reset, scroll and reopen")
+	quit()
