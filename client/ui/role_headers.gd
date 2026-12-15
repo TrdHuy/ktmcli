@@ -10,58 +10,100 @@ var active := {}
 var rows := []
 var textures := {}
 var bubbles := {}
+var viewport_size := Vector2.ZERO
+var tick := 0
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 # The pooled chat view has no automatic subscription to the channel feed.
-func show_chat(id:int,content:String,now:int):
+func show_chat(id:int,content:String,now:int,keep_seconds:=10.0):
 	if not active.has(id):
 		return
-	bubbles[id] = {"text":content,"start":now,"alpha":1.0}
+	bubbles[id] = {"text":content,"fade":now+maxi(0,roundi(keep_seconds*1000.0)),
+		"alpha":1.0,"point":Vector2.ZERO,"paragraph":null,"ready":false,"sample":now}
 	queue_redraw()
 
 func hide_chat(id:int):
-	bubbles.erase(id)
-	queue_redraw()
+	if bubbles.erase(id):
+		queue_redraw()
 
-func update_rows(entries:Array,images:Dictionary,scene:int,now:int):
+func update_chat(row:Dictionary,now:int,ready:bool) -> bool:
+	var chat:Dictionary = bubbles[row.id]
+	var alpha := clampf(1.0-(now-chat.fade)/1000.0,0.0,1.0)
+	if alpha<=0:
+		bubbles.erase(row.id)
+		return chat.ready
+	if not ready:
+		return false
+	var changed:bool = not chat.ready or chat.alpha!=alpha
+	chat.alpha = alpha
+	if not chat.ready or (not row.leader and now-chat.sample>=100):
+		if chat.point!=row.bubble:
+			changed = true
+		chat.point = row.bubble
+		chat.sample = now
+	chat.ready = true
+	return changed
+
+func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
+	if not entries and not active and not rows:
+		return false
+	var view := get_viewport_rect().size
+	var changed := view!=viewport_size or not is_same(images,textures)
+	viewport_size = view
 	if generation!=scene:
 		generation = scene
 		active.clear()
 		bubbles.clear()
+		changed = true
+	tick += 1
 	textures = images
-	rows.clear()
-	var current := {}
+	var count := 0
 	for row in entries:
-		var life:Dictionary = active.get(row.id,{})
-		if not life:
+		var life = active.get(row.id)
+		if life==null or life.leader!=row.leader:
+			if bubbles.erase(row.id):
+				changed = true
 			life = {"start":now,"leader":row.leader,"mounted":row.mounted,"frames":0,"bubble_frames":0}
-		current[row.id] = life
+			active[row.id] = life
+		life.seen = tick
 		if row.leader and life.mounted!=row.mounted:
 			life.mounted = row.mounted
 			life.frames = 61
-		if now-life.start>=200:
+		var skip := 60 if row.leader else 0
+		if life.frames<=skip and now-life.start>=200:
 			life.frames += 1
-		if now-life.start>=1000:
+		if row.leader and life.bubble_frames<=5 and now-life.start>=1000:
 			life.bubble_frames += 1
-		var chat:Dictionary = bubbles.get(row.id,{})
-		if chat:
-			var elapsed:int = now-chat.start
-			if elapsed>=11000:
-				bubbles.erase(row.id)
-			else:
-				chat.alpha = clampf((11000-elapsed)/1000.0,0.0,1.0)
-		if life.frames<=(60 if row.leader else 0):
+		if bubbles.has(row.id):
+			var ready:bool = life.bubble_frames>5 if row.leader else now-life.start>=1100
+			if update_chat(row,now,ready):
+				changed = true
+		if life.frames<=skip:
 			continue
-		for key in ["mantle","office"]:
-			row[key+"_image"] = frame(life,key,row[key],now)
-		rows.append(row)
-	for id in bubbles.keys():
-		if not current.has(id):
-			bubbles.erase(id)
-	active = current
-	queue_redraw()
+		row.mantle_image = frame(life,"mantle",row.mantle,now) if row.mantle or life.has("mantle") else null
+		row.office_image = frame(life,"office",row.office,now) if row.office or life.has("office") else null
+		# Hold a visual snapshot even when a caller updates the same row in place.
+		if count==rows.size():
+			rows.append(row.duplicate())
+			changed = true
+		elif rows[count]!=row:
+			rows[count] = row.duplicate()
+			changed = true
+		count += 1
+	if count<rows.size():
+		rows.resize(count)
+		changed = true
+	if entries.size()<active.size():
+		for id in active.keys():
+			if active[id].seen!=tick:
+				active.erase(id)
+				if bubbles.erase(id):
+					changed = true
+	if changed:
+		queue_redraw()
+	return changed
 
 func frame(life:Dictionary,key:String,rank:Dictionary,now:int):
 	if not rank:
@@ -87,16 +129,39 @@ func label(text:String,anchor:Vector2,size_px:int,color:Color):
 	draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,600,size_px,4,Color(OUTLINE,color.a))
 	draw_string(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,600,size_px,color)
 
-func meter(anchor:Vector2,dimensions:Vector2,value:int,color:Color,key:String):
-	var box := Rect2((anchor-Vector2(dimensions.x*0.5,dimensions.y)).round(),dimensions.round())
-	draw_rect(box,OUTLINE)
-	var fill := box.grow(-1)
-	fill.size.x *= value/100.0
-	if fill.has_area():
-		if textures.get(key):
-			draw_texture_rect(textures[key],fill,false,color)
+func bars(row:Dictionary,anchor:Vector2,factor:float) -> float:
+	var height := (10 if row.hp>=0 else 0)+(5 if row.mp>=0 else 0)+(2 if row.hp>=0 and row.mp>=0 else 0)
+	if height:
+		var box := Rect2(anchor-Vector2(50,height)*factor,Vector2(100,height)*factor)
+		if textures.get("Background_TheLuc"):
+			draw_texture_rect(textures.Background_TheLuc,box,false)
 		else:
-			draw_rect(fill,color)
+			draw_rect(box,OUTLINE)
+		if row.hp>0:
+			draw_rect(Rect2(box.position+Vector2.ONE*factor,Vector2(98*row.hp/100.0,9)*factor),row.hp_color)
+		if row.mp>0:
+			var fill := Rect2(anchor-Vector2(49,5)*factor,Vector2(98*row.mp/100.0,4)*factor)
+			if textures.get("Scene_MPThumb"):
+				draw_texture_rect(textures.Scene_MPThumb,fill,false)
+			else:
+				draw_rect(fill,Color("2192ff"))
+	var middle := anchor-Vector2(0,9.7838)*factor
+	if textures.get(row.team):
+		draw_texture_rect(textures[row.team],Rect2(middle+Vector2(61.2,-12.5)*factor,Vector2(20,25)*factor),false)
+	if textures.get(row.pk):
+		draw_texture_rect(textures[row.pk],Rect2(middle+Vector2(-86.1,-14)*factor,Vector2(25,28)*factor),false)
+	return 19.5676 if height or row.team or row.pk else 0.0
+
+func chat_layout(chat:Dictionary,factor:float) -> Rect2:
+	if not chat.paragraph or chat.factor!=factor:
+		var paragraph := TextParagraph.new()
+		paragraph.width = 330*factor
+		paragraph.break_flags = TextServer.BREAK_MANDATORY|TextServer.BREAK_WORD_BOUND|TextServer.BREAK_ADAPTIVE
+		paragraph.add_string(chat.text,font,maxi(1,roundi(26*factor)))
+		chat.paragraph = paragraph
+		chat.factor = factor
+	var span := Vector2(350*factor,chat.paragraph.get_size().y+20*factor)
+	return Rect2(chat.point-Vector2(span.x/2,span.y),span)
 
 func _draw():
 	var ratio := get_viewport_rect().size/REFERENCE
@@ -104,37 +169,29 @@ func _draw():
 	var px := maxi(1,roundi(24*factor))
 	for row in rows:
 		var anchor:Vector2 = row.point
-		if row.mp>=0:
-			meter(anchor,Vector2(120,5)*factor,row.mp,Color.WHITE if textures.get("Scene_MPThumb") else Color("2192ff"),"Scene_MPThumb")
-			anchor.y -= 6*factor
-		if row.hp>=0:
-			meter(anchor,Vector2(120,10)*factor,row.hp,row.hp_color,"Background_TheLuc")
-			anchor.y -= 11*factor
-		var right:float = anchor.x+font.get_string_size(row.name,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*0.5+factor*4
-		for key in [row.team,row.pk]:
-			if textures.get(key):
-				var span := (Vector2(25,28) if key==row.pk else Vector2(20,25))*factor
-				draw_texture_rect(textures[key],Rect2(Vector2(right,anchor.y-span.y),span),false)
-				right += span.x
-		for key in ["name","title","guild","personal"]:
+		if row.mantle_image:
+			var span:Vector2 = row.mantle_image.get_size()*row.mantle.Scale*factor
+			var origin:Vector2 = anchor-Vector2(143,20)*factor-Vector2(span.x/2,span.y)
+			draw_texture_rect(row.mantle_image,Rect2(origin,span),false)
+		# The right column sits above the mantle and has its own bottom pivot.
+		anchor.y -= 43.10898*factor
+		anchor.y -= bars(row,anchor,factor)*factor
+		for key in ["name","guild","title","personal"]:
 			if row[key]:
 				var tint:Color = TEXT_COLORS.get(key,row.color)
-				label(row[key],anchor-Vector2(0,5*factor),px,tint)
-				anchor.y -= 28*factor
-		var width := 0.0
-		for key in ["mantle","office"]:
-			var image = row[key+"_image"]
-			if image:
-				width += image.get_width()*row[key].Scale*factor
-		var x := anchor.x-width*0.5
-		for key in ["mantle","office"]:
-			var image = row[key+"_image"]
-			if image:
-				var span:Vector2 = image.get_size()*row[key].Scale*factor
-				draw_texture_rect(image,Rect2(Vector2(x,anchor.y-span.y),span),false)
-				x += span.x
-		if bubbles.has(row.id) and active[row.id].bubble_frames>(5 if row.leader else 0):
-			var chat:Dictionary = bubbles[row.id]
-			var span := font.get_string_size(chat.text,HORIZONTAL_ALIGNMENT_LEFT,580,px)+Vector2(12,8)
-			draw_rect(Rect2(row.bubble-Vector2(span.x/2,span.y),span),Color(OUTLINE,chat.alpha))
-			label(chat.text,row.bubble-Vector2(0,6),px,Color(Color.WHITE,chat.alpha))
+				label(row[key],anchor-Vector2(0,10*factor),px,tint)
+				anchor.y -= 34*factor
+		if row.office_image:
+			var span:Vector2 = row.office_image.get_size()*row.office.Scale*factor
+			draw_texture_rect(row.office_image,Rect2(anchor-Vector2(span.x/2,span.y),span),false)
+	for id in bubbles:
+		var chat:Dictionary = bubbles[id]
+		if not chat.ready:
+			continue
+		var area := chat_layout(chat,factor)
+		var color := Color(Color.WHITE,chat.alpha)
+		if textures.get("Background_Chat"):
+			draw_texture_rect(textures.Background_Chat,area,false,color)
+		else:
+			draw_rect(area,Color(OUTLINE,chat.alpha))
+		chat.paragraph.draw(get_canvas_item(),area.position+Vector2.ONE*10*factor,color)

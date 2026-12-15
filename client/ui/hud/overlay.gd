@@ -1,5 +1,6 @@
 extends Node2D
 var textures := {}
+var drops := preload("res://ui/hud/item_headers.gd").new()
 var strip = preload("res://ui/hud/effect_strip.gd").new()
 var effect_hits:Array:
 	get:
@@ -15,6 +16,8 @@ func update_state(data:Dictionary):
 	if state.get("progress",{}).is_empty()!=data.get("progress",{}).is_empty():
 		print("PROGRESS ",not data.get("progress",{}).is_empty())
 	state = data
+	if data.get("loot") or drops.rows:
+		drops.refresh(data.get("loot",[]))
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
 	meters.refresh(data.get("vitals",{}))
 	skill_bar.refresh(data,textures,get_viewport_rect().size,Time.get_ticks_msec())
@@ -112,9 +115,6 @@ func _draw():
 	var progress:Dictionary = state.get("progress",{})
 	if not progress.is_empty():
 		draw_progress(view,progress)
-	for drop in state.get("loot",[]):
-		if drop.title:
-			label(drop.title,drop.header,17,drop.color)
 	for hit in state.get("hits",[]):
 		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
 		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)
@@ -140,6 +140,7 @@ func draw_progress(view:Vector2,progress:Dictionary):
 	label("%d%%"%progress.percent,frame.get_center()+Vector2(0,9)*factor,font_size)
 
 func _ready():
+	add_child(drops)
 	add_child(skill_bar)
 	add_child(strip)
 	add_child(popup)
