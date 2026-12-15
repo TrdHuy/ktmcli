@@ -40,10 +40,22 @@ func _ready():
 		button.size = Vector2(203,54)
 		button.pressed.connect(request.bind(i+1))
 		actions.append(button)
+	build_stages()
 	for i in 22:
 		var label := Label.new()
 		label.text = str(i+1)
-		label.position = Vector2(26+i%6*94,90+floori(i/6.0)*50)
+		label.position = Vector2(26+i%6*44,90+floori(i/6.0)*50)
+		label.size = Vector2(40,36)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		var light := ColorRect.new()
+		light.color = Color("b77e2a")
+		light.position = label.position
+		light.size = label.size
+		light.modulate.a = 0
+		panel.add_child(light)
+		highlights.append(light)
+		flashes.append(null)
 		panel.add_child(label)
 		cells.append(label)
 
@@ -61,9 +73,52 @@ func display(data:Dictionary,opening:bool):
 		bet.select(bet.get_item_index(data.bet))
 	for i in 4:
 		actions[i].disabled = not data.enabled[i]
-	for i in cells.size():
-		cells[i].modulate = Color("ffcf68") if i==data.pos else Color("aaaaaa")
+	highlight(data.pos,data.get("turning",false))
+	labels = data.get("stages",[])
+	current = data.stage
+	rates = data.get("rates",{})
+	refresh_stages(bet.selected)
 	status.text = "Vỏ sò %d    Tích lũy %d    Tầng %d"%[data.owned,data.storage,data.stage+1]
 	award.text = data.reward
 	while history.item_count<data.history.size():
 		history.add_item(data.history[history.item_count])
+
+var highlights := []
+var flashes := []
+var prizes := []
+var labels := []
+var rates := {}
+var current := -1
+
+func build_stages():
+	for i in 6:
+		var line := Label.new()
+		line.position = Vector2(300,79+i*35)
+		line.size = Vector2(302,33)
+		line.clip_text = true
+		panel.add_child(line)
+		prizes.append(line)
+	bet.item_selected.connect(refresh_stages)
+
+func refresh_stages(_index:int):
+	var quantity:int = rates.get("Bet_%d"%bet.get_selected_id(),1)
+	for i in prizes.size():
+		var line:Label = prizes[i]
+		line.visible = i<labels.size()
+		if line.visible:
+			line.text = "%s%s x%d"%["▶ " if i==current else "",labels[i],quantity]
+			line.modulate = Color("ffcf68") if i==current else Color.WHITE
+
+func highlight(index:int,turning:bool):
+	for i in cells.size():
+		var chosen := i==index and not turning
+		cells[i].modulate = Color("ffcf68") if chosen else Color("eeeeee")
+		var light:ColorRect = highlights[i]
+		if not turning or i==index:
+			if flashes[i]!=null and flashes[i].is_valid():
+				flashes[i].kill()
+			light.modulate.a = 0.6 if chosen else 0.0
+		if i==index and turning:
+			light.modulate.a = 1
+			flashes[i] = light.create_tween()
+			flashes[i].tween_property(light,"modulate:a",0.0,0.5)

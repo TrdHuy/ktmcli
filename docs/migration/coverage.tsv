@@ -658,3 +658,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/ListItemsBox/UIListItemBox.cs	001cae99d3585
 Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMonsterHeader.cs	384ffd676e98da8fa5a5cd4be4834b1372dfcb8e	PARTIAL	client/ui/monster_headers.gd	128	client/tests/monster_headers.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_DisplayUI.cs	ad57a7104faebb919d93ffa5b47762e140409e1d	PARTIAL	client/ui/monster_headers.gd	128	client/tests/monster_headers.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/UISignetEnhance/UISignetEnhance.cs	0869938fd539459f5149eccc83314fa5d07ac409	PARTIAL	client/game/signet.gd	128	client/tests/signet.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/SeashellCircle/UISeashellCircle_AwardStageInfo.cs	8735471fea95dfe9b8b1ec3c9a1bfc06bb9ae05d	PARTIAL	client/ui/shells.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/SeashellCircle/UISeashellCircle_Item.cs	23a36cd99dc1a0970dda689d5a98e54669c4dde6	PARTIAL	client/ui/shells.gd	128	client/check.gd

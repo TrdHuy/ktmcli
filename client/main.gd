@@ -788,6 +788,7 @@ func show_prayer():
 func show_shells(opening:bool):
 	ui.shells.display({"enabled":shells.enabled,"stage":shells.stage,"pos":shells.pos,
 		"storage":shells.storage,"owned":shell_count,"bet":shells.bet,"history":shells.history,
+		"turning":shells.left>0,"rates":game.visuals.circle.BetRates,"stages":shells.stages(game.visuals.circle,game.items),
 		"reward":shells.reward(game.visuals.circle,game.items)},opening)
 
 func load_magic(job:Dictionary):
