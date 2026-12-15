@@ -1,4 +1,7 @@
 extends RefCounted
+# Float accumulation at 60 Hz can put the third cleanup just below 3.0.
+# Keep sub-microsecond drift from retaining an expired effect for another second.
+const CLOCK_EPSILON := 0.000001
 const FLIGHT_SECONDS := 0.5
 const EXPLOSION_SECONDS := 0.5
 const Fx = preload("res://game/actors/effect_state.gd")
@@ -79,10 +82,10 @@ func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Arr
 			job.lived += dt
 	for job in motion:
 		job.lived += dt
-	if cleanup>=1.0:
+	if cleanup+CLOCK_EPSILON>=1.0:
 		cleanup = 0.0
-		motion = motion.filter(func(job): return job.uid==-1 or job.lived<(30.0 if job.ground else 5.0))
-		running = running.filter(func(job): return job.target==-1 or job.lived<3.0)
+		motion = motion.filter(func(job): return job.uid==-1 or job.lived+CLOCK_EPSILON<(30.0 if job.ground else 5.0))
+		running = running.filter(func(job): return job.target==-1 or job.lived+CLOCK_EPSILON<3.0)
 	sounds.clear()
 	for key in voices.keys():
 		if clips.has(key):
@@ -108,7 +111,7 @@ func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Arr
 		var clip:Dictionary = clips.get(job.key,{})
 		# Destruction runs independently from the sprite player. A slow frame
 		# may shorten the sequence but cannot extend the explosion's lifetime.
-		if not clip.get("frames") or job.age+0.000001>=EXPLOSION_SECONDS:
+		if not clip.get("frames") or job.age+CLOCK_EPSILON>=EXPLOSION_SECONDS:
 			continue
 		var slot := Fx.sample(job,clip.frames.size(),false,dt,EXPLOSION_SECONDS)
 		if slot<0:
@@ -284,7 +287,7 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 			continue
 		if job.time>0:
 			job.time = maxf(0,job.time-dt)
-			if job.time<=0.000001:
+			if job.time<=CLOCK_EPSILON:
 				auras.erase(id)
 				continue
 		if job.erase("restart"):

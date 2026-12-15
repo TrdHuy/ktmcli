@@ -83,8 +83,12 @@ static func run(root,Field,Spells,config:Dictionary,Sender,codec,Session):
 	var broadcast := frame(45010,codec.encode("g2_c_use_skill",{1:9,2:3,3:98,4:10,5:20}))
 	sender.ingest(broadcast)
 	state.casts = sender.take_casts()
-	assert(not game.receive_casts(state) and game.casting.waiting and game.striking)
-	assert(not game.quest_action(state,2000))
+	assert(not game.receive_casts(state) and not game.casting.waiting and game.striking)
+	assert(game.skill_timing.regular>=0 and not game.skill_finished(game.skill_timing.regular))
+	assert(game.skill_finished(game.skill_timing.regular+800))
+	assert(not game.quest_action(state,game.skill_timing.regular))
+	# Cancelling local input leaves an outstanding server request intact.
+	game.casting.waiting = true
 	game.interrupt_activity()
 	assert(game.casting.waiting and not game.skill_buttons.mode)
 	sender.ingest(ack)
@@ -103,6 +107,66 @@ static func run(root,Field,Spells,config:Dictionary,Sender,codec,Session):
 	sender.ingest(frame(45009,codec.encode("g2_c_use_skill_result",{1:0,2:10,3:20})))
 	state.casts = sender.take_casts()
 	assert(not game.receive_casts(state) and not game.casting.waiting)
+	game.striking = false
+	game.casting.waiting = true
+	sender.ingest(frame(45010,codec.encode("g2_c_use_skill",{1:9,2:3,3:999,4:10,5:20})))
+	state.casts = sender.take_casts()
+	assert(not game.receive_casts(state) and game.casting.waiting and not game.striking)
+	game.alive = false
+	sender.ingest(broadcast)
+	state.casts = sender.take_casts()
+	assert(not game.receive_casts(state) and game.casting.waiting)
+	assert(game.queue_cast(0)==game.casting.DEAD)
+	game.casting.waiting = false
+	game.alive = true
+	game.skill_timing.regular = -1
+	game.loot.selling = true
+	assert(game.queue_cast(0)==game.casting.STALL and game.casting.pending==-1)
+	game.loot.selling = false
+	game.conditions.active[game.conditions.STUN] = true
+	assert(game.queue_cast(0).contains("khống chế") and game.casting.pending==-1)
+	game.conditions.active.clear()
+	game.conditions.active[game.conditions.ROOT] = true
+	state.monsters[1][6] = 300
+	assert(not game.queue_cast(0))
+	assert(not game.attack_step(state) and game.casting.chasing==-1 and not game.casting.waiting)
+	state.monsters[1][6] = 20
+	assert(not game.queue_cast(0))
+	assert(game.attack_step(state).skill==1 and game.casting.waiting)
+	check_refresh(game)
 	game.free()
 	sender.free()
 	print("PASS combat order, heal before camp, animation versus result, cancellation and both packet orders")
+
+static func check_refresh(game):
+	var magic = game.magic
+	magic.clear()
+	var points := {9:Vector2(100,200)}
+	var hit := {2:17,3:0,4:0,5:0.0,6:9}
+	var shot := {1:1,2:99,3:0,4:0,5:0,6:0,7:-1,8:0,9:45.0,10:true,11:0.0}
+	magic.burst(hit,points,60,false)
+	var old:Dictionary = magic.take()
+	magic.spawn(shot,points,60,false)
+	magic.cast(9,{"CastEffectID":42,"MaleCastSound":"spell"},0,60,false)
+	magic.sounds["hit"] = 1
+	assert(magic.running and magic.motion and magic.voices and magic.auras)
+	game.session({"phase":"loading_region","local_id":9})
+	assert(not magic.running and not magic.motion and not magic.voices and not magic.auras)
+	assert(not magic.pending and not magic.sounds and not magic.clips)
+	magic.burst(hit,points,60,false)
+	magic.complete(old,{"frames":[1],"image":null})
+	assert(magic.pending.has(old.key) and not magic.clips)
+	magic.spawn(shot,points,60,false)
+	shot[1] = 2
+	shot.ground = true
+	magic.spawn(shot,points,60,false)
+	for i in 1800:
+		magic.advance(1.0/60,points)
+		if i==178:
+			assert(magic.running.size()==1)
+		if i==179:
+			assert(not magic.running)
+		if i==299:
+			assert(magic.motion.size()==1 and magic.motion[0].uid==2)
+	assert(not magic.motion)
+	print("PASS scene refresh, late same-resource completion, 3/5/30 second cleanup at 60 Hz")

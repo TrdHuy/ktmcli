@@ -557,21 +557,31 @@ func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
 func ready_to_move(now:int) -> bool:
 	return skill_finished(now) and now>=skill_timing.action_end
 
-func queue_cast(index:int,directional:=false):
-	if is_flying():
-		return
+func queue_cast(index:int,directional:=false) -> String:
+	if not online or frozen or index<0 or index>=bar.size() or bar[index]<=0:
+		return ""
+	if not alive:
+		return casting.DEAD
+	if loot.selling:
+		return casting.STALL
+	if is_flying() or not ready_to_move(Time.get_ticks_msec()):
+		return ""
+	if not conditions.action_allowed():
+		return "Bạn đang trong trạng thái bị khống chế, không thể sử dụng kỹ năng!"
+	if casting.chasing==bar[index] and motion.following>=0 and motion.following==casting.selected and motion.path:
+		return ""
 	if merchant.active:
 		interrupt_activity()
-	if online and conditions.action_allowed() and not frozen and skill_finished() and index>=0 and index<bar.size() and bar[index]>0:
-		trip.stop()
-		reached = 0
-		clear_hunt()
-		seeking = 0
-		auto_target.queued = -1
-		camp.stop()
-		combat.return_at = 0
-		casting.pending = bar[index]
-		casting.directional = directional
+	trip.stop()
+	reached = 0
+	clear_hunt()
+	seeking = 0
+	auto_target.queued = -1
+	camp.stop()
+	combat.return_at = 0
+	casting.pending = bar[index]
+	casting.directional = directional
+	return ""
 
 func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
 	if not spells or not combat.mode or combat.return_at or now<combat.pause_until:
@@ -722,9 +732,10 @@ func receive_casts(session:Dictionary) -> Dictionary:
 		else:
 			var confirmed:Dictionary = spells.skill(event.id) if spells and event.has("id") else {}
 			if confirmed and alive:
-				# The broadcast updates the animation clock. Only the direct
-				# skill response releases the in-flight request.
+				# A known local cast also releases the wait. The timing guard
+				# still controls the next action if the result arrives later.
 				skill_timing.confirm(confirmed,Time.get_ticks_msec())
+				casting.waiting = false
 			if is_flying() or not alive:
 				continue
 			seeking = 0
@@ -732,6 +743,8 @@ func receive_casts(session:Dictionary) -> Dictionary:
 			posture.cancel()
 			if hero.distance_to(event.point)>=100:
 				hero = event.point
+			if not confirmed:
+				continue
 			motion.facing = event.facing
 			pad.octant = posmod(motion.facing,8)
 			if not conditions.active.has(Conditions.STUN):
@@ -768,7 +781,7 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 		return automatic_step
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:
-		if not pad.intent.is_zero_approx() or (not session.monsters.has(casting.selected) and not players.has(casting.selected)):
+		if not conditions.move_allowed() or session.get("has_stall",false) or not pad.intent.is_zero_approx() or (not session.monsters.has(casting.selected) and not players.has(casting.selected)):
 			casting.chasing = -1
 			motion.cancel()
 			return {}
@@ -832,6 +845,11 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 	if peer and not attempt.has("warning"):
 		relations.target = peer.id
 	if attempt.has("approach"):
+		if not conditions.move_allowed():
+			casting.chasing = -1
+			casting.stop_quest()
+			auto_target.queued = -1
+			return {}
 		return follow_step(attempt.approach,attempt.stop,automatic,now)
 	return attempt
 
