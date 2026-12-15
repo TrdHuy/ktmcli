@@ -746,3 +746,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipStarIcon/UIEquipStarIcon.cs	d8a910b858
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIHoverableObject.cs	de3221d24c8a06cbe610085a2854b1b08113be12	PORTED	client/ui/hover.gd	128	client/tests/quick_items.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs	0536640198e4f6d377b9413bed9d3acc83bda087	PARTIAL	client/game/quest_resident.gd	128	scripts/test_quest_resident.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs	3ddf1658b57405e10c8acc74882efd4a38abb7bf	PORTED	client/ui/hud/ping.gd	128	client/tests/ping.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs	3625a004eb50b5910a924cca94a75217fef30f29	PARTIAL	client/game/actors/sprite_index.gd	128	scripts/test_sprite_index.gd
