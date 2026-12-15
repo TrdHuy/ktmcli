@@ -19,6 +19,7 @@ var profile = preload("res://ui/profile.gd").new()
 var book = preload("res://ui/quest_book.gd").new()
 var shells = preload("res://ui/shells.gd").new()
 var prayer = preload("res://ui/prayer.gd").new()
+var guild = preload("res://ui/guild.gd").new()
 var family = preload("res://ui/family.gd").new()
 var mail = preload("res://ui/mail.gd").new()
 var friends = preload("res://ui/friends.gd").new()
@@ -68,6 +69,7 @@ func _ready():
 	add_child(auto_panel)
 	add_child(shells)
 	add_child(prayer)
+	add_child(guild)
 	add_child(family)
 	add_child(mail)
 	add_child(friends)
@@ -84,7 +86,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,guild.panel,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -110,12 +112,13 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
 	shells.launch.visible = available
 	prayer.launch.visible = available
+	guild.launch.visible = available
 	family.launch.visible = available
 	mail.launch.visible = available
 	friends.launch.visible = available
@@ -135,6 +138,7 @@ func layout(view:Vector2):
 	auto_panel.layout(view)
 	shells.layout(view)
 	prayer.layout(view)
+	guild.layout(view)
 	family.layout(view)
 	mail.layout(view)
 	friends.layout(view)
@@ -171,7 +175,10 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	for action in friends.popup.events:
+		friends.dispatch(action)
+	friends.popup.events.clear()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -184,6 +191,10 @@ func drain() -> Array:
 	auto_panel.events = []
 	shells.events = []
 	prayer.events = []
+	guild.land.events = []
+	guild.board.events = []
+	guild.list.events = []
+	guild.events = []
 	family.events = []
 	mail.events = []
 	friends.events = []
@@ -217,6 +228,7 @@ func show_session(data:Dictionary):
 	auto_panel.visible = settings.visible
 	shells.visible = settings.visible
 	prayer.visible = settings.visible
+	guild.visible = settings.visible
 	family.visible = settings.visible
 	mail.visible = settings.visible
 	friends.visible = settings.visible
@@ -228,6 +240,7 @@ func show_session(data:Dictionary):
 		auto_panel.panel.hide()
 		shells.panel.hide()
 		prayer.panel.hide()
+		guild.panel.hide()
 		family.panel.hide()
 		mail.panel.hide()
 		friends.panel.hide()

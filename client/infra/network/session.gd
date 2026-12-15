@@ -50,6 +50,8 @@ func snapshot() -> Dictionary:
 		"trace_visual":driver.settings.get("trace_visual",false)==true,
 		"flights":driver.take_flights() if phase=="playing" else [],
 		"bursts":driver.take_bursts() if phase=="playing" else [],"local_id":driver.role_id,
+		"affiliation":[driver.character.get(6,0),driver.character.get(38,0),driver.character.get(8,0),driver.character.get(39,0)],
+		"guild":driver.guild.snapshot().merged({"family_rank":driver.character.get(39,0),"silver":driver.character.get(7,0)}) if phase=="playing" and driver.guild.pending else {},
 		"family":driver.family.snapshot().merged({"member":driver.character.get(8,0)>0,"rank":driver.character.get(39,0),"role":driver.role_id}) if phase=="playing" and driver.family.pending else {},
 		"mail":driver.mail.snapshot() if phase=="playing" else {},
 		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"responses":driver.timing.samples,"ping":driver.timing.label(Time.get_ticks_msec()),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
@@ -154,6 +156,11 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()
 				phase = "disconnected"
+		"guild":
+			if phase=="playing":
+				if not driver.send_guild(data):
+					driver.interrupted()
+					phase = "disconnected"
 		"family":
 			if phase=="playing":
 				if not driver.send_family(data):

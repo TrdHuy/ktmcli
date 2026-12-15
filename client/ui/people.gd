@@ -16,6 +16,7 @@ var pages := 1
 var back := Button.new()
 var next := Button.new()
 var me := 0
+var affiliation := [0,0,0,0]
 var team_id := -1
 var tab := ""
 var names := {}
@@ -116,6 +117,8 @@ func choose(op:String,data:Dictionary):
 			events.append({"op":"whisper","name":data[3]})
 		"fight":
 			events.append({"op":"fight","role":data[2],"name":data[3],"points":data.get(30,0)})
+		"recruit","apply":
+			events.append({"op":"guild","action":op,"id":data[2],"guild":data.get(35,0)})
 		"duel":
 			events.append({"op":"duel","role":data[2]})
 		"block","enemy":
@@ -147,6 +150,9 @@ func details(row:Dictionary):
 	action(relations,"Kẻ thù","enemy",row)
 	action(relations,"Thách đấu","duel",row)
 	action(relations,"Tuyên chiến","fight",row)
+	var relation := guild_action(affiliation,row)
+	if relation:
+		action(results,"Mời vào bang" if relation=="recruit" else "Xin vào bang",relation,row)
 	if team_id==-1 and row[22]!=-1:
 		action(bar,"Xin vào đội","request",row)
 	if team_id!=-1 and row[22]==-1:
@@ -182,3 +188,10 @@ func show_gear(name:String,items:Array):
 	title.text = name
 	for item in items:
 		add_line(item.name)
+
+static func guild_action(mine:Array,other:Dictionary) -> String:
+	if mine[0]>0 and mine[1]==1 and other.get(35,0)<=0 and other.get(38,0)>0 and other.get(41,0)==1:
+		return "recruit"
+	if mine[0]<=0 and mine[2]>0 and mine[3]==1 and other.get(35,0)>0 and other.get(40,0)==1:
+		return "apply"
+	return ""
