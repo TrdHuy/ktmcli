@@ -1,5 +1,7 @@
 extends RefCounted
 
+const MapPoints = preload("res://game/world/map_points.gd")
+
 # The book uses the selected definition and completion history. The compact
 # tracker, in contrast, resolves the next task or the active progress counter.
 static func place(code:int,maps:Dictionary,groups:Dictionary) -> String:
@@ -37,9 +39,9 @@ static func use_target(row:Dictionary,current:int,groups:Dictionary,markers:Dict
 		here = groups.get(str(int(row.DestMapCode)),{}).get("maps",[]).has(current)
 	if here:
 		if grid.x==-1 or grid.y==-1:
-			for npc in markers.get("npc",[]):
-				if npc[0]==row.DestNPC:
-					grid = Vector2i(npc[2],npc[3])
+			var npcs := MapPoints.positions(markers,"npc")
+			if npcs.has(int(row.DestNPC)):
+				grid = Vector2i(npcs[int(row.DestNPC)])
 		grid = Vector2i(Vector2(grid)/20.0)
 	return {"here":here,"grid":grid}
 

@@ -39,6 +39,7 @@ var merchant = preload("res://game/merchant.gd").new()
 var trip = preload("res://game/world/itinerary.gd").new()
 var map_id := 6
 var quest_trace = preload("res://game/quest_trace.gd").new()
+const MapPoints = preload("res://game/world/map_points.gd")
 var markers := {}
 var initial_town := {}
 var terrain = preload("res://game/world/terrain.gd").new()
@@ -1052,13 +1053,12 @@ func change_region(data:Dictionary):
 	pad.clear_motion()
 	skill_timing.action_end = -1
 	striking = false
+	markers = MapPoints.indexed(data.markers)
 	if not data.has("id"):
-		markers = data.markers
 		return
 	display_queue.reset()
 	posture.cancel()
 	map_id = data.id
-	markers = data.markers
 	terrain.configure(data,tables.maps[str(map_id)])
 	sprites.town = initial_town if map_id==6 else {"poses":[],"folks":[]}
 
@@ -2003,13 +2003,8 @@ func approach_objective(code:int) -> Dictionary:
 		if cells.size()==2 and not cells.has("-1") and cells[0].is_valid_int() and cells[1].is_valid_int():
 			var point := Vector2(int(cells[0]),int(cells[1]))*20
 			return {} if hero==point else quest_leg(point,walk_to(point))
-	var candidates:Array = markers.get(category,[])
-	# A later marker with the same static ID replaces the earlier position.
-	for index in range(candidates.size()-1,-1,-1):
-		var point:Array = candidates[index]
-		if point[0]!=code:
-			continue
-		var target := Vector2(point[2],point[3])
+	var target:Vector2 = MapPoints.positions(markers,category).get(code,Vector2.INF)
+	if target!=Vector2.INF:
 		if kind=="use":
 			target = (target/20).floor()*20
 		if kind=="monster" and quest_trace.role:
@@ -2251,9 +2246,7 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 		merchant.stop()
 		return {}
 	if merchant.target==Vector2.INF:
-		for marker in markers.get("npc",[]):
-			if marker[0]==merchant.NPC:
-				merchant.target = Vector2(marker[2],marker[3])
+		merchant.target = MapPoints.positions(markers,"npc").get(merchant.NPC,Vector2.INF)
 		if merchant.target==Vector2.INF:
 			merchant.stop()
 			return {"warning":"Vị trí đích không thể đến được!"}
