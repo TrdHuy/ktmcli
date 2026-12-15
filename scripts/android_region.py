@@ -824,12 +824,21 @@ class Game(StreamRequestHandler):
                     message=b"4:75:Leader"
                     self.wfile.write(struct.pack("<IH",len(message)+2,50016)+message)
                     continue
+                elif cmd==50018 and body==b"25|4":
+                    assert self.server.joined.is_set()
+                    self.server.approved.set()
+                    continue
                 elif cmd==50018:
                     assert body==b"-1|4"
                     members=[{2:75,3:"Leader",7:18,11:40,12:100},{2:9,3:"Sample",7:12,11:90,12:100}]
                     message=record({1:4,2:75})+b"".join(record({3:record(person)}) for person in members)
                     self.wfile.write(struct.pack("<IH",len(message)+2,50018)+message)
                     self.server.joined.set()
+                    assert self.server.ask_team.wait(18)
+                    lead = b"9:4"
+                    applicant = record({2:25,3:"Peer",5:3,7:81,25:18})
+                    self.wfile.write(struct.pack("<IH",len(lead)+2,50022)+lead)
+                    self.wfile.write(struct.pack("<IH",len(applicant)+2,50027)+applicant)
                     continue
                 elif cmd==50025:
                     assert not body
@@ -1208,6 +1217,8 @@ def run():
                 server.open_prompt = open_prompt = threading.Event()
                 server.invite = invite = threading.Event()
                 server.joined = joined = threading.Event()
+                server.ask_team = threading.Event()
+                server.approved = threading.Event()
                 server.rank_pages = rank_pages = [threading.Event(),threading.Event()]
                 server.found_player = found_player = threading.Event()
                 server.detail = detail = threading.Event()
@@ -2034,6 +2045,13 @@ def run():
         adb("shell","input","tap","125","225")
         time.sleep(0.5)
         capture("team")
+        game.ask_team.set()
+        wait_change("team",(435,550,1490,852))
+        time.sleep(0.5)
+        capture("applicant")
+        adb("shell","input","tap","1300","640")
+        assert game.approved.wait(5)
+        print("PASS Android applicant 25 shown after 50027 and approved via 50018")
         adb("shell","input","tap","525","346")
         assert departed.wait(5)
         time.sleep(0.5)
