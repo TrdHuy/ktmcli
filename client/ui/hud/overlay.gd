@@ -69,14 +69,16 @@ func _draw():
 	draw_set_transform(Vector2.ZERO)
 	var middle := Vector2(view.x/2,0)
 	var compact:bool = meters.connected and not trial.actors
-	var map_center := middle+Vector2(71 if compact else 0,0)
+	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))
 	if compact:
-		draw_rect(Rect2(middle+Vector2(1,16),Vector2(140,68)),INK)
+		draw_rect(Rect2(map_center+Vector2(-70,16),Vector2(140,68)),INK)
 		draw_string(font,map_center+Vector2(-68,45),town_name,HORIZONTAL_ALIGNMENT_CENTER,136,16,GOLD)
 	else:
 		draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)
-	label("%d  ·  %d"%[int(hero.x/20),int(hero.y/20)],map_center+Vector2(0,71),17)
+	label("%d,%d"%[int(hero.x/20),int(hero.y/20)],map_center+Vector2(0,71),17)
+	if state.get("radar_debug",""):
+		label(state.radar_debug,map_center+Vector2(0,93),17)
 	var stick:Dictionary = state.stick
 	sprite("Joytick",stick.center,stick.diameter)
 	sprite("Joytick_Click",stick.center+stick.offset,stick.handle)

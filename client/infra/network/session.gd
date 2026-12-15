@@ -66,6 +66,7 @@ func snapshot() -> Dictionary:
 	var windows:Array = driver.windows
 	driver.windows = []
 	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"warehouse":driver.warehouse.snapshot(driver.character),"has_stall":not driver.stalls.mine.is_empty(),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+		"gm_auth":driver.character.get(43,0),
 		"aura_key":driver.character.get(31,""),
 		"trade":driver.trade.snapshot(driver.role_id,driver.peers) if phase=="playing" else {},
 		"stall":driver.stalls.snapshot() if phase=="playing" else {},

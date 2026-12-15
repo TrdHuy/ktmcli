@@ -47,7 +47,7 @@ func _input(event):
 
 func over_world_controls(point:Vector2) -> bool:
 	var view := get_viewport().get_visible_rect().size
-	if ui.radar.contains(point) or point.distance_to(Vector2(view.x/2+(71 if ui.radar.visible else 0),48))<65:
+	if ui.radar.hits_map(point,view):
 		return true
 	if ui.quick_at(point)>=0 or ui.quest_at(point)>0 or ui.bag_at(point):
 		return true
@@ -62,7 +62,7 @@ func _unhandled_input(event):
 	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
-		if (ui.radar.contains(event.position) or event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2+(71 if ui.radar.visible else 0),48))<65):
+		if ui.radar.hits_map(event.position,get_viewport().get_visible_rect().size):
 			if game.online:
 				open_local_map()
 			else:
@@ -869,6 +869,8 @@ func _process(delta):
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))
 	ui.radar.refresh(radar_data,game.terrain.tiles,game.terrain.positions,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
+	state.radar_shift = ui.radar.shift
+	state.radar_debug = radar_data.get("world_position","")
 	ui.local_map.sync_quests(session.get("npc_states"),ui.hud.textures)
 	state.tasks = game.tracked if session.phase=="playing" else []
 	var playing_field:bool = session.phase=="playing"
