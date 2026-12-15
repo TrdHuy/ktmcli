@@ -670,6 +670,9 @@ func compare_updates(path:String):
 	check_crystal_flow()
 	check_submission()
 	check_mail()
+	check_family()
+	check_roster()
+	check_officers()
 	check_charts()
 	check_prayer()
 	check_draw()
@@ -4238,3 +4241,119 @@ func check_aid():
 	assert(not aid.select(9999,state,book,people,Vector2.ZERO,{},{}))
 	assert(aid.select(10000,state,book,people,Vector2.ZERO,{120:true},{}).id==121)
 	assert(not aid.select(20000,state,book,people,Vector2.ZERO,{120:true,121:true},{}))
+
+func check_family():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var family = preload("res://infra/network/driver/family.gd").new()
+	var view = preload("res://ui/family.gd").new()
+	root.add_child(view)
+	var tips := []
+	var packet := PackedByteArray()
+	for size in [29,30]:
+		Proto.append_value(packet,1,"family_info",{1:size,2:"Test",5:"Req",7:size})
+	family.receive(50085,packet)
+	view.receive(family.snapshot().merged({"member":false}))
+	assert(view.rows.item_count==2 and view.message.text=="Req")
+	view.apply()
+	assert(view.events.is_empty() and view.confirming)
+	view.apply()
+	var join:Dictionary = view.events.pop_front()
+	assert(family.request(join,9,0,tips)==[50083,"9:29"])
+	assert(family.request(join,9,3,tips).is_empty())
+	join.id = 30
+	assert(family.request(join,9,0,tips).is_empty())
+	join.id = 0
+	assert(family.request(join,9,0,tips).is_empty())
+	for title in ["","!!!","Á!"]:
+		var result:Array = family.request({"action":"create","title":title},9,0,tips)
+		assert(result==([50082,"9:Á!"] if title=="Á!" else []))
+	assert(tips.size()==5)
+	packet.clear()
+	Proto.append_value(packet,1,"family_info",{1:1})
+	family.receive(50085,packet)
+	view.receive(family.snapshot().merged({"member":false}))
+	assert(view.message.text=="")
+	view.receive({"mode":"create"})
+	family.receive(50082,PackedByteArray())
+	view.receive(family.snapshot())
+	assert(not view.panel.visible)
+	view.free()
+
+func check_roster():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var family = preload("res://infra/network/driver/family.gd").new()
+	var view = preload("res://ui/family.gd").new()
+	root.add_child(view)
+	var tips := []
+	assert(family.request({"action":"open"},9,0,tips)==[] and tips.size()==1)
+	assert(family.request({"action":"open"},9,33,tips)==[50092,"33"])
+	var data := {1:33,2:"Lotus",7:[{1:9,2:"Leader",4:1}],9:[{2:23,3:"Guest"}]}
+	family.receive(50092,Proto.encode("family",data))
+	view.receive(family.snapshot())
+	assert(view.rows.item_count==1 and view.summary.text.contains("Leader"))
+	family.receive(50090,"200:23:Guest".to_utf8_buffer())
+	assert(not family.pending and family.roster[9].size()==1)
+	family.receive(50090,"200:23:Guest:2:0:11:100:1".to_utf8_buffer())
+	assert(family.roster[9].is_empty() and view.rows.item_count==1)
+	family.receive(50089,"23:2".to_utf8_buffer())
+	family.receive(50087,Proto.encode("change_slogen_family",{1:33,2:"Welcome"}))
+	view.receive(family.snapshot())
+	assert(view.rows.item_count==2 and view.summary.text.contains("Guest") and view.message.text.contains("Welcome"))
+	family.receive(50084,"-1:23".to_utf8_buffer())
+	assert(family.roster[7].size()==2)
+	family.receive(50084,"1:23".to_utf8_buffer())
+	assert(family.roster[7].size()==1)
+	family.clear()
+	assert(not family.roster and not family.pending)
+	view.free()
+
+func check_officers():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var family = preload("res://infra/network/driver/family.gd").new()
+	var view = preload("res://ui/family.gd").new()
+	root.add_child(view)
+	var tips := []
+	var data := {1:33,2:"Lotus",7:[{1:9,2:"Leader",4:1},{1:15,2:"Peer"}],9:[{2:23,3:"Guest"}]}
+	family.receive(50092,Proto.encode("family",data))
+	view.receive(family.snapshot().merged({"rank":1,"role":9}))
+	var actor := {1:9,8:33,39:1}
+	view.choose("requests")
+	view.choose("admit")
+	assert(view.events.is_empty())
+	view.apply()
+	var intent:Dictionary = view.events.pop_front()
+	assert(family.manage(intent,actor,tips)==[50090,"23:1:33"])
+	intent.action = "deny"
+	assert(family.manage(intent,actor,tips)==[50090,"23:0:33"])
+	intent.action = "quit"
+	assert(not family.manage(intent,actor,tips))
+	view.select(1)
+	view.choose("ranks")
+	view.choose("appoint",2)
+	view.apply()
+	intent = view.events.pop_front()
+	assert(family.manage(intent,actor,tips)==[50089,"15:2"])
+	actor[39] = 2
+	assert(not family.manage(intent,actor,tips))
+	intent.rank = 0
+	assert(family.manage(intent,actor,tips)==[50089,"15:0"])
+	intent.action = "kick"
+	assert(family.manage(intent,actor,tips)==[50084,"15:33"])
+	intent.id = 9
+	assert(not family.manage(intent,actor,tips))
+	for action in ["notice","condition"]:
+		view.choose(action)
+		view.title.text = ""
+		view.apply()
+		assert(view.events.is_empty())
+		view.title.text = "Test"
+		view.apply()
+		var packet:Array = family.manage(view.events.pop_front(),actor,tips)
+		assert(packet[0]==(50087 if action=="notice" else 50088))
+		assert(Proto.decode("change_slogen_family",packet[1])=={1:33,2:"Test"})
+	actor[39] = 0
+	intent.id = 15
+	assert(not family.manage(intent,actor,tips))
+	intent.action = "quit"
+	assert(family.manage(intent,actor,tips)==[50091,"9:33"])
+	view.free()
