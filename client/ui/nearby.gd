@@ -41,6 +41,8 @@ func _ready():
 	target.position = Vector2(788,10)
 	target.size = Vector2(286,98)
 	target.clip_text = true
+	target.expand_icon = true
+	target.add_theme_constant_override("icon_max_width",70)
 	target.hide()
 	target.pressed.connect(func():events.append({"op":"people","action":"browse","role":peer_id}))
 	add_child(panel)
@@ -142,13 +144,18 @@ func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 func portrait(id:int,info:Dictionary,textures:Dictionary):
 	var image = textures.get(info.get("SpriteName",""))
 	if image:
+		if id==peer_id:
+			target.icon = image
 		for button in enemies.get_children():
 			if button.visible and button.get_meta("role",0)==id:
 				button.icon = image
 
-func focus_peer(entry:Dictionary):
+func focus_peer(entry:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
+	if peer_id!=entry.get("id",0):
+		target.icon = null
 	peer_id = entry.get("id",0)
 	if peer_id:
+		portrait(peer_id,portraits.get(str(entry.get("picture",0)),{}),textures)
 		target.text = "%s    Cấp %d    %s\n%d/%d"%[entry.name,entry.level,entry.school,entry.hp,entry.maximum]
 	target.visible = launch.visible and peer_id!=0
 

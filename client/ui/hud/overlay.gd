@@ -35,6 +35,41 @@ func disc(p:Vector2,r:float):
 	draw_circle(p,r,INK,true,-1,true)
 	draw_arc(p,r,0,TAU,96,GOLD,2,true)
 
+func plate(key:String,box:Rect2,fallback:Color):
+	if textures.has(key):
+		draw_texture_rect(textures[key],box,false)
+	else:
+		draw_rect(box,fallback)
+
+func draw_role(title:String,view:Vector2,pad_margin:float):
+	draw_set_transform(Vector2(pad_margin,0))
+	var face:Vector2 = meters.FACE.get_center()
+	sprite("Avarta_Class",face,123.33)
+	var avatar:String = state.get("portrait","Male_1")
+	if textures.has(avatar):
+		sprite(avatar,face,meters.FACE.size.x)
+	plate("Background_name",Rect2(3,131.33,138,29.33),INK)
+	label(title,Vector2(72,152),16,GOLD)
+	sprite("Background_Level",Vector2(164,128.67),45.33)
+	label(str(meters.level),Vector2(164,135),17)
+	var element:String = state.get("element_icon","")
+	if element and textures.has(element):
+		sprite(element,Vector2(150.67,28.67),33.33)
+	for j in (3 if meters.connected else 2):
+		var y := 42+27*j
+		plate("Background_TheLuc",Rect2(202,y,136,20),INK)
+		if meters.bars[j]>0:
+			plate(meters.FILLS[j],Rect2(205,y+3,130*meters.bars[j],14),meters.COLORS[j])
+		if meters.connected:
+			label(meters.labels[j],Vector2(270,y+15),14)
+	draw_set_transform(Vector2.ZERO)
+	if meters.connected:
+		var exp_bar := Rect2(0,view.y-10,view.x,6.67)
+		plate("ExpBar",exp_bar,INK)
+		exp_bar.size.x *= meters.bars[3]
+		if exp_bar.has_area():
+			plate("ExpBar_Thumb",exp_bar,GOLD)
+
 func _draw():
 	if state.is_empty():
 		return
@@ -46,26 +81,7 @@ func _draw():
 	var trial:Dictionary = state.trial
 	var armed:bool = state.armed
 	var striking:bool = state.striking
-	draw_set_transform(Vector2(pad_margin,0))
-	var face := Vector2(100,78)
-	draw_rect(Rect2(100,38,220,108 if meters.connected else 83),INK)
-	var colors := [Color("a43b31"),Color("3076ad"),Color("457f59"),GOLD]
-	for j in (4 if meters.connected else 2):
-		var y := 77+20*j
-		var h := 4 if j==3 else 14
-		draw_rect(Rect2(146,y,164,h),INK)
-		draw_rect(Rect2(146,y,164*meters.bars[j],h),colors[j])
-		if meters.connected and j<3:
-			label(meters.labels[j],Vector2(231,y+12),14)
-	label(title,Vector2(231,66),20,GOLD)
-	disc(face,56)
-	sprite("Avarta_Class",face,111)
-	var avatar:String = state.get("portrait","Male_1")
-	if textures.has(avatar):
-		sprite(avatar,face,106)
-	sprite("Background_Level",face+Vector2(33,37),39)
-	label(str(meters.level),face+Vector2(33,43),17)
-	draw_set_transform(Vector2.ZERO)
+	draw_role(title,view,pad_margin)
 	var middle := Vector2(view.x/2,0)
 	var compact:bool = meters.connected and not trial.actors
 	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))

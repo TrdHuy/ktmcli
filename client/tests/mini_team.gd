@@ -64,7 +64,15 @@ static func check(ui,team,model):
 	team.ingest(50023,PackedByteArray([10,attrs.size()])+attrs,9)
 	ui.receive(team.snapshot(),schools,portraits,textures)
 	assert(row.card==mini.rows[75].card and row.caption.text=="28/88")
-	assert(is_equal_approx(row.hp.value,28.0/88) and row.face.texture==null)
+	# An unknown portrait in 50023 keeps the previous sprite. A later
+	# 50055 targets just that role, even on a repeated frame snapshot.
+	assert(is_equal_approx(row.hp.value,28.0/88) and row.face.texture==textures.face)
+	portraits["6"] = {"SpriteName":"next"}
+	textures.next = GradientTexture1D.new()
+	mini.portrait(75,6,portraits,textures)
+	team.ingest(50023,PackedByteArray([10,attrs.size()])+attrs,9)
+	ui.receive(team.snapshot(),schools,portraits,textures)
+	assert(row.face.texture==textures.next and mini.rows[9].face.texture==null)
 	assert(row.school.text=="B" and row.school.get_theme_color("font_color")==Color("8abdff"))
 	row.more.pressed.emit()
 	assert(mini.detail.id==75 and mini.detail.member.hp==28)

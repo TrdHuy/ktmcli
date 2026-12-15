@@ -3985,6 +3985,7 @@ func check_music():
 	player.free()
 
 func check_profile():
+	preload("res://tests/role_part.gd").run(root,preload("res://ui/profile.gd"),preload("res://ui/hud/meters.gd"),preload("res://ui/nearby.gd"))
 	preload("res://tests/role_allocation.gd").run(root,preload("res://ui/profile.gd"))
 	preload("res://tests/profile_gear.gd").run(root,preload("res://ui/profile.gd"),preload("res://game/profile_gear.gd"),preload("res://infra/network/driver/bag_modify.gd"),preload("res://infra/network/driver/warehouse.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()

@@ -278,6 +278,12 @@ func clear():
 	group = -1
 	leader = -1
 
+func portrait(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
+	if rows.has(id):
+		var row:Dictionary = rows[id]
+		row.avatar.bind(id,picture,portraits)
+		row.face.texture = row.avatar.texture(textures)
+
 func apply(data:Dictionary,me:int,schools:Dictionary,portraits:Dictionary,textures:Dictionary):
 	if data.id!=group:
 		clear()
@@ -298,11 +304,16 @@ func apply(data:Dictionary,me:int,schools:Dictionary,portraits:Dictionary,textur
 		var person:Dictionary = data.members[id]
 		if not rows.has(id):
 			rows[id] = make_row(id)
+			rows[id].avatar = preload("res://ui/role_avatar.gd").new()
 		var row:Dictionary = rows[id]
+		# Repeated snapshots contain the old team portrait until the next
+		# team attribute packet. Do not undo a live 50055 in between.
+		if not row.has("team_picture") or row.team_picture!=person.portrait:
+			row.team_picture = person.portrait
+			row.avatar.bind(id,person.portrait,portraits)
 		row.data = person
 		row.more.disabled = id==me
 		row.star.visible = id==leader
-		var portrait:Dictionary = portraits.get(str(person.portrait),{})
-		update_row(row,person,schools.get(str(person.faction),{}),textures.get(portrait.get("SpriteName","")))
+		update_row(row,person,schools.get(str(person.faction),{}),row.avatar.texture(textures))
 	if sort_leader and rows.has(leader):
 		roster.move_child(rows[leader].card,0)

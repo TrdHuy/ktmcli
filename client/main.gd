@@ -787,6 +787,7 @@ func _process(delta):
 		ui.friends.receive(session.friends,game.visuals.factions,game.visuals.get("portraits",{}),ui.hud.textures)
 	for update in session.people:
 		if update[0]==50055:
+			ui.team.mini.portrait(update[1],update[2],game.visuals.get("portraits",{}),ui.hud.textures)
 			ui.friends.portrait(update[1],update[2])
 			ui.nearby.portrait(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
 			ui.people.avatar(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
@@ -889,6 +890,7 @@ func _process(delta):
 			if row.get(2,false) and not ui.profile.panel.visible:
 				ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
 			ui.profile.receive(row)
+		ui.profile.update_face(session.role,session.vitals.get("portrait",0),game.visuals.portraits,ui.hud.textures)
 		ui.profile.update_mode(session.relation[10],session.pk_value,ui.hud.textures,game.pad_margin)
 		if ui.profile.panel.visible:
 			const Gear = preload("res://game/profile_gear.gd")
@@ -902,7 +904,6 @@ func _process(delta):
 				Gear.prepare(own,game.items,item_context())
 				ui.profile.gear.display_own(own,ui.hud.textures,state)
 			ui.profile.update_resources(session.vitals,session.energy,game.symbols)
-			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
 			ui.profile.titles.update_list(session.honors,session.chosen,game.tables.titles)
 			if ui.profile.standing.visible:
 				ui.profile.standing.refresh(game.tables.get("reputation",[]),session.standing,session.prestige,session.honor,session.wealth)
@@ -1012,6 +1013,9 @@ func _process(delta):
 	state.aura = game.quick_aura(auto_context.aura) if session.phase=="playing" else {}
 	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []
 	state.vitals = session.get("vitals",{})
+	if state.vitals:
+		state.portrait = ui.profile.avatar.sprite
+		state.element_icon = ui.hud.meters.element_icon(session.get("faction",0),game.visuals.factions,game.elements)
 	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
@@ -1350,7 +1354,7 @@ func refresh_nearby(data:Dictionary,delta:float):
 			game.relations.target = 0
 			panel.focus_peer({})
 		else:
-			panel.focus_peer(game.relations.describe(data.nearby[id],game.visuals.factions))
+			panel.focus_peer(game.relations.describe(data.nearby[id],game.visuals.factions),game.visuals.portraits,ui.hud.textures)
 	var scan_near:bool = panel.panel.visible and panel.elapsed>=1.0
 	var scan_enemies:bool = panel.enemy_elapsed>=1.0
 	if not scan_near and not scan_enemies:

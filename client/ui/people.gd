@@ -253,7 +253,7 @@ func other(role:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 		40:role.get(38,0),41:role.get(39,0)},portraits,textures)
 
 func avatar(id:int,info:Dictionary,textures:Dictionary):
-	if selected_id==id and face:
+	if selected_id==id and face and info.has("SpriteName"):
 		face.texture = textures.get(info.get("SpriteName",""))
 	report.avatar(id,info,textures)
 

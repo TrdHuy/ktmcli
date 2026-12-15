@@ -1,5 +1,17 @@
 extends RefCounted
 
+# 1920x1080 prefab units mapped into the 1280x720 logical viewport.
+const FACE := Rect2(22,30,100,100)
+const FILLS := ["Background_HP","Background_MP","Background_Physical"]
+const COLORS := [Color("a43b31"),Color("3076ad"),Color("457f59")]
+
+static func element_icon(faction:int,schools:Dictionary,elements:Dictionary) -> String:
+	var school:Dictionary = schools.get(str(faction),{})
+	if school.get("ID",0)==0:
+		return ""
+	var element:Dictionary = elements.get(int(school.Elemental),{})
+	return element.icons[1] if element else ""
+
 var level := 1
 var labels := ["","",""]
 var bars := [1.0,1.0,0.0,0.0]
