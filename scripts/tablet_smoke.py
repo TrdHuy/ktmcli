@@ -5,6 +5,8 @@ import hashlib
 import os
 import re
 import shutil
+import signal
+import sys
 import subprocess
 import time
 import urllib.request
@@ -125,6 +127,18 @@ class Tablet:
         self.focus()
         if path:
             path.write_bytes(self.adb("exec-out", "screencap", "-p"))
+
+    def stop(self):
+        if self.shell("getprop", "ro.product.model").strip() != "SM-X236B":
+            raise RuntimeError("Unexpected tablet during cleanup")
+        self.shell("am", "force-stop", PACKAGE)
+        # pidof exits 1 when no matching process exists.
+        for _ in range(10):
+            if not self.shell(f"pidof {PACKAGE} || true").strip():
+                self.pid = None
+                return
+            time.sleep(0.2)
+        raise RuntimeError("QA application is still running")
 
     def start(self, guest=None, perf=False, login_audio=False):
         self.since = self.shell("date", "+%s.000").strip()
@@ -269,6 +283,51 @@ class Tablet:
         self.focus()
 
 
+
+def exercise(device, args):
+    region = device.start(args.guest, args.perf, args.login_audio)
+    device.capture(args.evidence)
+    if args.team or args.team_image:
+        device.inspect_team(args.team_image)
+    if args.portrait_image:
+        device.inspect_portraits(args.portrait_image)
+    if args.chat:
+        device.inspect_chat()
+    if args.settings_image:
+        device.inspect_settings(args.settings_image)
+    device.open_bag(expand=not args.settings_image)
+    if args.evidence:
+        bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
+        device.capture(bag)
+    device.tap(1373, 191)
+    device.verify_perf(args.perf)
+
+    if args.gates:
+        device.gate_rounds(region, args.gate_rounds or 1, args.evidence, args.perf)
+    if args.clock:
+        device.wait("QA_CLOCK_SENT 831", 150)
+        device.focus()
+
+
+def run(device, args):
+    device.install(args.apk)
+    device.connect()
+    try:
+        exercise(device, args)
+    finally:
+        failure = sys.exc_info()[1]
+        try:
+            device.stop()
+        except Exception as cleanup:
+            if failure is None:
+                raise
+            print(f"Tablet cleanup failed ({type(cleanup).__name__})", file=sys.stderr)
+
+
+def terminate(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
@@ -313,28 +372,5 @@ if __name__ == "__main__":
     for key in ("QA_USER", "QA_PASSWORD"):
         if not re.fullmatch(r"[a-zA-Z0-9_.@-]{1,40}", os.getenv(key, "")):
             p.error("Missing or unsupported " + key)
-    device = Tablet(args.serial)
-    device.install(args.apk)
-    device.connect()
-    region = device.start(args.guest, args.perf, args.login_audio)
-    device.capture(args.evidence)
-    if args.team or args.team_image:
-        device.inspect_team(args.team_image)
-    if args.portrait_image:
-        device.inspect_portraits(args.portrait_image)
-    if args.chat:
-        device.inspect_chat()
-    if args.settings_image:
-        device.inspect_settings(args.settings_image)
-    device.open_bag(expand=not args.settings_image)
-    if args.evidence:
-        bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
-        device.capture(bag)
-    device.tap(1373, 191)
-    device.verify_perf(args.perf)
-
-    if args.gates:
-        device.gate_rounds(region, args.gate_rounds or 1, args.evidence, args.perf)
-    if args.clock:
-        device.wait("QA_CLOCK_SENT 831", 150)
-        device.focus()
+    signal.signal(signal.SIGTERM, terminate)
+    run(Tablet(args.serial), args)
