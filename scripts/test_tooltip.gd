@@ -16,6 +16,12 @@ func tap(position:Vector2):
 		root.push_input(event,true)
 
 func verify():
+	var initial := Vector2(120,65)
+	var target := Vector2(800,1100)
+	assert(Tip.fit_target(initial,target,Vector2(130,0),false,true)==Vector2(120,1100))
+	assert(Tip.fit_target(initial,target,Vector2(130,1000),true,true)==Vector2(130,1000))
+	assert(Tip.fit_target(initial,target,Vector2(-1,10),true,false)==Vector2(800,65))
+	assert(Tip.fit_target(initial,target,Vector2.ZERO,false,false)==initial)
 	var ui := View.new()
 	root.add_child(ui)
 	ui.startup.hide()
@@ -56,6 +62,9 @@ func verify():
 	assert(b.stars.style=="orange" and b.stars.full==2 and not b.stars.half)
 	assert(b.icon.size==Vector2(64,64))
 	assert(tip.actions.get_child_count()==2 and tip.actions.visible)
+	var main_size:Vector2 = a.box.size
+	assert(tip.actions.size==Vector2(120,main_size.y))
+	assert(is_equal_approx(tip.rail.size.y,2*Tip.STEP+70))
 	var action:Control = tip.actions.get_child(0)
 	assert(action.get_global_rect().position.x>a.box.get_global_rect().end.x)
 	assert(action.get_global_rect().end.y<tip.actions.get_child(1).get_global_rect().position.y)
