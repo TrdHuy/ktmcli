@@ -41,10 +41,17 @@ class Probe {
             var start=new Vector2(rand.Next(w),rand.Next(h));
             var goal=new Vector2(rand.Next(w),rand.Next(h));
             var route=path.FindPathBetweenTwoNodes(start,goal);
+            var outside=i%2==0 ? new Vector2(-2,h-1) : new Vector2(w+1,0);
+            // Replace the matrix between runs. Edge cells remain free so the
+            // first reachable target is two steps beyond the requested point.
+            var replacement=new List<Vector2>{new(1,1),new(-1,0),new(w,h)};
+            path.Obstructions=replacement;
+            var edge=path.FindPathBetweenTwoNodes(new Vector2(w/2,h/2),outside);
+
             Console.WriteLine(JsonSerializer.Serialize(new {
                 i,op,value,q.Count,head=q.PeakFront(),tail=q.PeakRear(),list=q.ToList(),back=q.ToReverseList(),
                 expression,e.Infix,e.Postfix,answer,w,h,walls=walls.Select(Point),steps=steps.Select(Point),
-                start=Point(start),goal=Point(goal),route=route.Select(Point)
+                start=Point(start),goal=Point(goal),route=route.Select(Point),outside=Point(outside),edge=edge.Select(Point)
             }));
         }
     }

@@ -21,6 +21,7 @@ foreach (int size in new[]{4,8,16,32,1024}) {
         for(int y=0;y<size;y++)
         for(int x=0;x<size;x++)
             flat[x*size+y]=grid[x,y]=(byte)(random.Next(100)<seed*3 ? 0 : seed%3==0 ? random.Next(1,5) : 1);
+        var plain=new PathFinderFast(grid);
         var finder=new PathFinderFast(grid){
             Formula=HeuristicFormula.Manhattan, Diagonals=true, HeuristicEstimate=2,
             ReopenCloseNodes=true, SearchLimit=int.MaxValue, Punish=null, MaxNum=size, EnablePunish=false
@@ -59,7 +60,15 @@ foreach (int size in new[]{4,8,16,32,1024}) {
                 var smooth=LineSmoother.SmoothPath(points,grid).Select(p=>new[]{(int)p.x,(int)p.y});
                 var guid=ANode.GetGUID(a.X,b.Y);
                 var xy=new[]{ANode.GetGUID_X(guid),ANode.GetGUID_Y(guid)};
-                Console.WriteLine(JsonSerializer.Serialize(new{size,mode,events,map=size==1024 ? "" : Convert.ToHexString(flat),start=new[]{a.X,a.Y},end=new[]{b.X,b.Y},blocked,path,smooth,guid,xy}));
+                float px=(i-5)/2f, py=(seed-3)/2f;
+                var contacts=PathFinderFast.getNodesUnderPoint(px,py).Select(n=>new[]{n.x,n.y});
+                int[][] ordinary=null;
+                if(seed==0) {
+                    var result=plain.FindPath(new Point2D(a.X,a.Y),new Point2D(b.X,b.Y));
+                    ordinary=result?.Select(n=>new[]{n.X,n.Y}).ToArray() ?? Array.Empty<int[]>();
+                }
+                var defaults=new[]{(int)plain.Formula,plain.SearchLimit,plain.MaxNum};
+                Console.WriteLine(JsonSerializer.Serialize(new{size,mode,events,px,py,contacts,ordinary,defaults,map=size==1024 ? "" : Convert.ToHexString(flat),start=new[]{a.X,a.Y},end=new[]{b.X,b.Y},blocked,path,smooth,guid,xy}));
             }
         }
     }

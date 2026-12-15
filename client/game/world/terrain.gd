@@ -11,6 +11,7 @@ var tiles := {}
 
 func route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
 	var search := preload("res://game/world/route.gd").new(mask,side)
+	search.configure_scene()
 	return search.smooth(search.find(start,goal))
 
 func walkable(p:Vector2) -> bool:
