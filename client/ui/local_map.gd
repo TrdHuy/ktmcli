@@ -31,7 +31,6 @@ var bounds:Rect2:
 var world := Vector2.ONE
 var hero := Vector2.ZERO
 var goal := Vector2(-1,-1)
-const MapPoints = preload("res://game/world/map_points.gd")
 var npc_positions := {}
 var events := []
 var map_id := -1
@@ -103,12 +102,14 @@ func present(data:Dictionary) -> int:
 	art = null
 	map_id = data.id
 	var locations:Dictionary = data.points
-	npc_positions = MapPoints.positions(locations,"npc")
+	npc_positions = locations.get("positions_by_id",{}).get("npc",{})
 	quick.display(locations)
 	map_name = data.name
 	labels = []
 	for category in GROUPS:
 		for entry in locations.get(category,[]):
+			if category=="npc" and not locations.has("positions_by_id"):
+				npc_positions[int(entry[0])] = Vector2(entry[2],entry[3])
 			labels.append({"tag":GROUPS[category],"name":entry[1],"point":Vector2(entry[2],entry[3]),"id":entry[0]})
 	teammates.clear()
 	special = []
