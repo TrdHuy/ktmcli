@@ -3212,6 +3212,10 @@ func check_resource_slices():
 	print("PASS resource header, slices, initial download and label hashes")
 
 func check_overlays():
+	var canvas = preload("res://ui/canvas.gd").new()
+	root.add_child(canvas)
+	preload("res://tests/canvas.gd").check(canvas)
+	canvas.free()
 	var ui = preload("res://ui/view.gd").new()
 	root.add_child(ui)
 	var notices = ui.notifications
