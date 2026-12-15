@@ -3,6 +3,7 @@ extends RefCounted
 const Pickup = preload("res://game/pickup.gd")
 var pickup = Pickup.new()
 var approach := -1
+var target_row:Dictionary = {}
 var blocked_until := 0
 var labels := []
 var selling := false
@@ -21,8 +22,19 @@ func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,option
 		blocked_until = now+Pickup.PAUSE_MS
 	return selected
 
-func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
+func select(row:Dictionary):
+	approach = row.get(2,-1)
+	target_row = row
+
+func cancel():
 	approach = -1
+	target_row = {}
+
+func current(drops:Dictionary) -> bool:
+	return approach>=0 and is_same(drops.get(approach),target_row)
+
+func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
+	cancel()
 	if not row:
 		return {}
 	var target := Vector2(row[3],row[4])
@@ -33,7 +45,7 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 		goal = target
 	if not terrain.walkable(goal):
 		return {"warning":"Vị trí này không đến được!"}
-	approach = row[2]
+	select(row)
 	return {"walk":goal}
 
 const DEFAULT_ART := "Resources/Item/MapSprite.unity3d/MapSprite/hoicham_nho"
@@ -110,7 +122,7 @@ func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,a
 		if not area.has_point(point):
 			continue
 		var screen := focus+(point-focus)*zoom
-		labels.append({"id":id,"point":screen,"header":screen-OFFSET*zoom,"world":point,
+		labels.append({"id":id,"point":screen,"radius":25.0*zoom,"header":screen-OFFSET*zoom,"world":point,
 			"rotation":deg_to_rad(-27.0*(5-mini(5,floori(age/100.0)))),"tint":entry.tint,
 			"sheet":entry.sheet,"bounds":entry.bounds,"region":entry.region,
 			"title":entry.title if now>=entry.ready else "","color":entry.color,"icon":entry.icon})
@@ -126,8 +138,13 @@ func release(event:InputEventScreenTouch) -> bool:
 	return WorldClick.release(touches,event,id,headers[id].row if headers.has(id) else null)
 
 func hit(point:Vector2) -> int:
-	for i in range(labels.size()-1,-1,-1):
-		var data:Dictionary = labels[i]
-		if Rect2(data.point-Vector2(34,47),Vector2(68,71)).has_point(point):
-			return data.id
-	return -1
+	var front := -INF
+	var selected := -1
+	for data:Dictionary in labels:
+		var centre:Vector2 = data.point
+		var radius:float = data.get("radius",25.0)
+		var offset := (centre-point).abs()
+		if centre.y>=front and offset.x<=radius and offset.y<=radius:
+			front = centre.y
+			selected = data.id
+	return selected

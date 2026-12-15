@@ -127,13 +127,15 @@ func _unhandled_input(event):
 			focus_role(role)
 			return
 	if event is InputEventScreenTouch and not event.pressed and game.online and game.loot.release(event):
-		if game.alive and not game.frozen:
+		if game.alive and not game.frozen and not game.is_flying():
 			if game.loot.selling:
 				ui.notice("Trong trạng thái bán hàng không thể thao tác!")
 			elif not game.conditions.steer_allowed():
 				ui.notice("Đang trong trạng thái bị khống chế, không thể thao tác!")
 			else:
 				game.touch_drop(event.position)
+				if game.motion.packet.has("stop"):
+					send_motion(game.take_movement())
 		return
 	if event is InputEventScreenTouch and not event.pressed and monster_pick.release(game,event):
 		ui.nearby.target.clear()
