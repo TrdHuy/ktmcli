@@ -23,6 +23,9 @@ var locate := Button.new()
 var send := Button.new()
 var clear_all := ConfirmationDialog.new()
 
+var voice = preload("res://ui/voice_chat.gd").new()
+var voice_tag := RegEx.create_from_string('<link="VoiceChat_([a-zA-Z0-9_]{1,128})">(.*?)</link>')
+
 func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -84,6 +87,17 @@ func _ready():
 		panel.add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
+
+	panel.add_child(voice)
+
+func take_voice() -> Array:
+	var pending:Array = voice.events
+	voice.events = []
+	for action in pending:
+		if action.op=="voice_send":
+			action.channel = channel.get_selected_id()
+			action.to = target.text if target.text else "Chưa có"
+	return pending
 
 func layout(view:Vector2):
 	size = view
@@ -210,7 +224,9 @@ func refresh():
 				render_message(text,row[3] if row[3] else "")
 
 func clicked(value):
-	if value is Array:
+	if value is Dictionary and value.has("voice"):
+		events.append({"op":"voice_download","id":value.voice})
+	elif value is Array:
 		follow(value,Time.get_ticks_msec())
 	elif value is String and value and value!=me:
 		target.text = value
@@ -218,6 +234,18 @@ func clicked(value):
 		select_channel(7)
 
 func render_message(text:String,raw:String):
+	var clip := voice_tag.search(raw)
+	if clip:
+		var plain := RegEx.create_from_string("<[a-zA-Z/].*?>")
+		var caption := plain.sub(clip.get_string(2),"",true)
+		var suffix := plain.sub(raw.substr(clip.get_end()),"",true)
+		if caption and text.ends_with(caption+suffix):
+			lines.add_text(text.left(text.length()-caption.length()-suffix.length()))
+			lines.push_meta({"voice":clip.get_string(1)})
+			lines.add_text(caption)
+			lines.pop()
+			lines.add_text(suffix)
+			return
 	var tag := location_tag.search(raw)
 	if tag==null:
 		lines.add_text(text)

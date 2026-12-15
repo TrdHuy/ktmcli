@@ -57,7 +57,7 @@ func download(id:String) -> Dictionary:
 	return resolve(request,answer)
 
 func post(url:String,body:PackedByteArray) -> Dictionary:
-	if not (url.begins_with("https://") or url.begins_with("http://")):
+	if not (url.begins_with("https://") or RegEx.create_from_string("^http://127[.]0[.]0[.]1(:[0-9]+)?/").search(url)!=null):
 		return {"error":"Chưa cấu hình dịch vụ thoại"}
 	var http := HTTPRequest.new()
 	http.timeout = 10

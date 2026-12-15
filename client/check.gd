@@ -2648,6 +2648,16 @@ func compare_speech(path:String):
 	quit()
 
 func check_chat():
+	var panel = preload("res://ui/voice_chat.gd").new()
+	var recorder = preload("res://infra/content/voice_recorder.gd").new()
+	root.add_child(panel)
+	root.add_child(recorder)
+	preload("res://tests/voice_chat.gd").check(panel,recorder,preload("res://infra/content/wave_data.gd"),preload("res://infra/content/pcm.gd"))
+	panel.free()
+	recorder.free()
+	var service = preload("res://infra/network/driver/voice_service.gd").new()
+	preload("res://tests/voice_protocol.gd").check(service,preload("res://infra/network/driver/proto.gd"))
+	service.free()
 	var field = preload("res://game/field.gd").new()
 	root.add_child(field)
 	field.map_id = 7
@@ -2665,6 +2675,12 @@ func check_chat():
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	ui.me = "Sample"
+	ui.clicked({"voice":"ID_42"})
+	assert(ui.events.pop_front()=={"op":"voice_download","id":"ID_42"})
+	ui.voice.events = [{"op":"voice_send"},{"op":"voice_release"}]
+	var voices:Array = ui.take_voice()
+	assert(voices[0].to=="Chưa có" and voices[0].channel==ui.channel.get_selected_id())
+	assert(voices[1].op=="voice_release" and ui.take_voice().is_empty())
 	for i in 52:
 		ui.append({1:"Other",2:"",3:str(i),4:5})
 	assert(ui.history.size()==50 and ui.history[0][3]=="2" and ui.small.size()==20)

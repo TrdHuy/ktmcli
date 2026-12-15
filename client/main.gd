@@ -138,6 +138,17 @@ func item_context() -> Dictionary:
 func show_bag():
 	ui.open_bag(preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context()))
 
+func finish_voice():
+	var panel = ui.chat.voice
+	panel.record.set_pressed_no_signal(false)
+	panel.record.text = "Ghi âm"
+	panel.completed(infra.recorder.stop_recording())
+
+func exchange_voice(intent:Dictionary):
+	var notice:String = await infra.exchange_voice(intent)
+	if notice:
+		ui.notice(notice)
+
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
@@ -293,6 +304,19 @@ func handle(intent:Dictionary):
 			else:
 				ui.chat.draft.text += share.token
 				ui.chat.change(ui.chat.draft.text)
+		"voice_begin":
+			if not infra.start_voice():
+				ui.chat.voice.unavailable()
+		"voice_stop":
+			finish_voice()
+		"voice_preview":
+			infra.recorder.preview()
+		"voice_release":
+			infra.recorder.release()
+		"voice_send","voice_download":
+			exchange_voice(intent)
+		"voice_notice":
+			ui.notice(intent.text)
 		"chat_warning":
 			ui.notice(intent.message)
 		"chat_route":
@@ -386,6 +410,10 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
+	if (session.phase=="playing")!=(previous=="playing"):
+		infra.voice_session(session.phase=="playing")
+	if infra.recorder.recording and not infra.recorder.input:
+		finish_voice()
 	if session.phase!="playing" and previous=="playing":
 		cancel_bonus()
 	if session.phase=="playing":

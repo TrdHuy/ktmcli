@@ -1,6 +1,8 @@
 extends Node
 var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
+var recorder = preload("res://infra/content/voice_recorder.gd").new()
+var voice_service = preload("res://infra/network/driver/voice_service.gd").new()
 var voice = preload("res://infra/content/voice.gd").new()
 var units = preload("res://infra/content/unit_players.gd").new()
 var magic = preload("res://infra/content/spell_players.gd").new()
@@ -21,11 +23,40 @@ func _ready():
 	add_child(units)
 	add_child(magic)
 	add_child(voice)
+	add_child(recorder)
+	add_child(voice_service)
 	click.max_polyphony = 8
 	add_child(click)
 	add_child(music)
 	add_child(content)
 	add_child(connection)
+
+func voice_session(active:bool):
+	recorder.release()
+	var settings:Dictionary = connection.driver.settings if active else {}
+	voice_service.configure(settings.get("push_voice_url",""),settings.get("get_voice_url",""))
+
+func start_voice() -> bool:
+	if OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions():
+		OS.request_permission("RECORD_AUDIO")
+		return false
+	return recorder.record()
+
+func exchange_voice(action:Dictionary) -> String:
+	var driver = connection.driver
+	var result:Dictionary
+	if action.op=="voice_send":
+		result = await voice_service.upload(driver.role_id,driver.character.get(37,0),driver.role_name,
+			action.to,action.channel,recorder.result_data.duplicate())
+	else:
+		result = await voice_service.download(action.id)
+	if connection.phase!="playing" or result.is_empty():
+		return ""
+	if result.has("chat") and not driver.send_chat(result.chat):
+		return "Không thể gửi tin nhắn thoại."
+	if result.has("audio") and not recorder.recording and recorder.result_data.is_empty():
+		recorder.play(result.audio)
+	return result.get("notice","")
 
 func start_update(config:Dictionary):
 	content.start(config)
