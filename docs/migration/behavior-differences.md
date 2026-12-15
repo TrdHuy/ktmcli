@@ -19,9 +19,15 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 11 · Đổi vật phẩm trước khi xác nhận cường hóa | `UIEnhance.cs:285–370` kiểm tra vật phẩm ở các ô, tỷ lệ và số bạc. Chưa thấy đối chiếu với toàn bộ lựa chọn tại thời điểm mở thẻ. | [Kiểm tra lại nhân vật, trang bị và đá](../../client/game/forge_selection.gd) để tránh gửi lệnh dựa trên lựa chọn đã thay đổi. | [Cường hóa](../../client/tests/enhance.gd) và [Ngũ Hành Ấn](../../client/tests/signet.gd) |
 | 12 · Xem trước khi đạt cấp Ấn tối đa | `KTGlobal_Item.cs:4527–4543` tra cấp tiếp theo trong vòng lặp. Khi chi phí bằng 0, phép trừ không làm giảm kinh nghiệm còn lại. | [Dừng tại dòng chi phí 0](../../client/game/signet.gd), giữ thông tin cấp hiện có, tránh tra ngoài bảng cấp. | [Thử tới cấp cuối có phí 0](../../client/tests/signet.gd) |
 | 13 · Chuyển quyền đội trưởng | `KT_TCPHandler_Team.cs:466` xóa dữ liệu chờ. Chưa thấy cập nhật ngay từng hàng trên bảng đang mở. | [Ẩn ngay các đơn xin vào đội khi mất quyền](../../client/ui/team.gd). Người chơi không còn nút duyệt cho đơn cũ. | [Đổi đội trưởng bằng 50022 khi có đơn](../../client/tests/team_frame.gd) |
+| 14 · Đổi vật phẩm hoặc nhân vật khi luyện hóa | `UIEquipLevelUp.cs:168–202` kiểm tra tỷ lệ rồi gửi lựa chọn. | [Kiểm tra lại nhân vật và từng ô](../../client/game/equip_level_up.gd) trước khi gửi 50137 để tránh dùng nguyên liệu đã thay đổi. | [Thay đổi dữ liệu trong lúc chọn](../../client/tests/equip_level_up.gd) |
+| 15 · Đổi chức vụ gia tộc | `UIFamily.cs:460–462` cập nhật hàng thành viên. | [Cập nhật cả tên tộc trưởng và tộc phó](../../client/ui/family.gd) khi nhận danh sách mới. Xác nhận thao tác nằm bên phải thay cho hộp thoại nổi. | [Chọn thành viên thứ 12, bổ nhiệm và cập nhật tộc phó](../../scripts/test_family_ui.gd) |
+
+## Đang đối chiếu với Unity
+
+`UIEquipLevelUp.cs:350–364,391–405` truyền ô công thức đã xóa vào `UIBag_Grid.AddItem` khi trả đá. Godot hiện giữ hành vi này. Đá có thể tạm biến mất khỏi lưới khi tháo nguyên liệu. [Test kho và mở lại cửa sổ](../../client/tests/equip_level_up.gd) xác nhận số lượng trong kho không đổi. Chưa tái hiện trực tiếp trên Unity. Hai lựa chọn thành phẩm đều bật trong prefab, cần xác nhận lựa chọn ban đầu trên Unity. Godot đang chọn loại thứ nhất.
 
 ## Chạy lại
 
-Đặt biến môi trường `G` trỏ tới Godot như trong README rồi chạy `python3 scripts/test_world.py`. Các nhóm `nearby`, `interaction_guards`, `player_shop` và `resource_bonus` bao phủ các dòng 01–07 và 09–13. Dòng 08 cần chạy kiểm tra tài nguyên và `check_charts` trong bộ tích hợp với đầu vào Unity đã ghim. Bốn nhóm hồi quy chạy được trên Linux headless với dữ liệu mẫu.
+Đặt biến môi trường `G` trỏ tới Godot như trong README rồi chạy `python3 scripts/test_world.py`. Các nhóm `nearby`, `interaction_guards`, `player_shop` và `resource_bonus` bao phủ các dòng 01–07 và 09–13. Dòng 08 cần chạy kiểm tra tài nguyên và `check_charts` trong bộ tích hợp với đầu vào Unity đã ghim. Dòng 14 chạy trong bộ kiểm thử luyện hóa và dòng 15 trong `family_ui`. Nhóm `forge_dispatch` kiểm tra luồng đặt và tháo vật phẩm từ thẻ thông tin.
 
 Khi phát hiện khác biệt mới, ghi tình huống, mốc Unity, tác động tới người chơi, quyết định xử lý và test đi kèm. Ghi rõ khi có bằng chứng chạy trực tiếp trên Unity hoặc Android. Nếu còn thiếu bằng chứng, giữ trạng thái đang đối chiếu.

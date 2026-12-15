@@ -36,8 +36,8 @@ func run():
 	await process_frame
 	click(family.rows.buttons[-1])
 	await process_frame
-	assert(family.controls.get_child_count()==5)
-	click(family.controls.get_child(3))
+	assert(family.controls.get_child_count()==2)
+	click(family.controls.get_child(0))
 	await process_frame
 	assert(family.controls.get_child_count()==3)
 	click(family.controls.get_child(1))
@@ -46,12 +46,16 @@ func run():
 	var commands = ui.drain()
 	assert(commands.size()==1 and commands[0].action=="appoint" and commands[0].rank==2 and commands[0].id==12)
 	await process_frame
-	click(family.controls.get_child(1))
+	assert(family.info.fields[2].text=="")
+	data[7][11][4] = 2
+	family.receive({"mode":"roster","data":data,"role":1,"rank":1},{"1":{"Name":"Water","Elemental":3}})
+	assert(family.info.fields[2].text=="Member11")
+	click(family.info.commands.notice)
 	assert(family.page=="notice" and family.editor.visible)
 	family.editor.text = "  abc   de "
 	click(family.submit)
 	assert(ui.drain()[0].title=="abc de")
-	click(family.cancel)
+	click(family.info.commands.cancel)
 	click(family.close)
 	assert(ui.drain()==[{"op":"family","action":"close"}])
 	print("PASS integrated family viewport, scroll, action selection, promotion, update and close")
