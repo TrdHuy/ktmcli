@@ -2,7 +2,9 @@ extends RefCounted
 
 static func run(root,model,view,stars):
 	var details = model.new()
-	details.setup({"levels":{},"modifiers":[],"values":{"Magic_Combine_Def":{"MagicSourceDef":[],"MagicDescDef":[]},
+	details.setup({"sets":[{"SuiteID":1.0,"Name":"Set","Foot":"Boot","Cuff":"Cuff","Pendant":"Charm","ListActive":[
+		{"SuiteName":"hit","SuiteMAPA1":5,"SuiteMAPA2":0,"SuiteMAPA3":0},
+		{"SuiteName":"ice_resisttime","SuiteMAPA1":4,"SuiteMAPA2":0,"SuiteMAPA3":0}]}],"levels":{},"modifiers":[],"values":{"Magic_Combine_Def":{"MagicSourceDef":[],"MagicDescDef":[]},
 		"List_Equip_Random_Pos":[],"List_Equip_Type_Rate":[{"EquipType":6,"Value":100}],"List_Equip_Level":[{"Level":1,"Value":100}],
 		"List_StarLevelStruct":[{"StarLevel":7.0,"NameColor":"purple"}],"List_Enhance_Value":[],
 		"List_Equip_StarLevel":[{"EQUIP_DETAIL_TYPE":6,"EQUIP_LEVEL_1":20000,"STAR_LEVEL":7.0}]}})
@@ -57,4 +59,47 @@ static func run(root,model,view,stars):
 	assert(bar.frame(false)=="3481-1" and not bar.is_processing())
 	bar.free()
 	panel.free()
+	special(details,items["1"])
 	print("PASS item panels, half stars, color, comparison, generated stats, price and actions")
+
+static func special(details,template:Dictionary):
+	var item := template.duplicate(true)
+	var items := {"1":item}
+	var row := {1:22,2:1}
+	var symbols := {"names":{"hit":{"Description":"Hit: {0}"},"ice_resisttime":{"Description":"Ice: {0}"}},
+		"ids":{"9":{"Description":"Aura: {0}","SymbolName":"aura"}},"rules":{"9":["9",["+0"]]}}
+	item.SuiteID = 1
+	var worn := {4:{2:1},5:{2:1}}
+	var lines:Array = details.details(row,worn,items,symbols).main.lines
+	assert(lines.has(["Set(2/3)","6060ff"]) and lines.has(["Boot","fff200"]) and lines.has(["Charm","c2c2c2"]))
+	assert(lines.has(["(2 cái)Hit: +5","2df600"]) and lines.has(["(3 cái)Ice: -4","c2c2c2"]))
+	worn[9] = {2:1}
+	assert(details.details(row,worn,items,symbols).main.lines.has(["(3 cái)Ice: -4","2df600"]))
+	item.DetailType = 12
+	item.RiderProp = [{"RidePropType":"hit","RidePropPA1Min":21,"RidePropPA2Min":-1,"RidePropPA3Min":0}]
+	lines = details.details(row,{},items,symbols).main.lines
+	assert(lines[-1][0]=="Hit: 21" and not lines.has(["Hit: +7","05ffe6"]))
+	var spells := {"skills":{"7":{"Name":"A","FullDesc":"<b>Test</b>","RawPropertiesConfig":"a"},
+		"8":{"Name":"B","FullDesc":"","RawPropertiesConfig":"b"}},
+		"curves":{"a":{"9":{"1":[1,1,[1,2,3,4,5,6,7,8,9,10]]}},"b":{"9":{"1":[1,1,[10,20,30,40,50]]}}}}
+	var context := {"spells":spells,"generated":{22:{1:1,2:[1,-1,-1],3:true,4:[1,-1,-1,-1]}}}
+	row[8] = "rolled"
+	assert(details.details(row,{},items,symbols,context).main.lines.has(["Hit: +8","05ffe6"]))
+	item.DetailType = 14
+	item.Level = 2
+	item.BookProperty = {"StrInitMin":640,"StrInitMax":930,"SkillID1":7}
+	item.FightPower = 2
+	row[14] = {0:"3",1:"18",2:"241"}
+	lines = details.details(row,{},items,symbols,context).main.lines
+	assert(lines.has(["Sức: +13","ffda05"]) and lines.has(["Luyện: 18/241","ffda05"]))
+	assert(lines.has(["Test","b8f2ff"]) and lines.has(["Aura: +1","ffffff"]) and lines.has(["Aura: +10","ffffff"]))
+	row.erase(8)
+	lines = details.details(row,{},items,symbols).main.lines
+	assert(lines.has(["Sức: +6 đến 9","ffda05"]) and lines.has(["Luyện: 0/240","ffda05"]))
+	item.DetailType = 15
+	item.NearbyZhenSkill = 8
+	item.ZhenSkillID = 7
+	lines = details.details(row,{},items,symbols,context).main.lines
+	assert(lines[-4][0]=="Hiệu quả toàn bản đồ" and lines[-3][0]=="Aura: +50")
+	assert(lines[-2][0]=="Hiệu quả lân cận" and lines[-1][0]=="Aura: +5")
+	print("PASS sets, mounts, books and formations")
