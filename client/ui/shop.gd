@@ -17,6 +17,11 @@ var section := 0
 var unit := ""
 var selected := -1
 var count := 1
+var input := SpinBox.new()
+var cancel := Button.new()
+var preview := preload("res://ui/item_box.gd").new()
+var cards := {}
+var textures := {}
 
 func _ready():
 	hide()
@@ -29,6 +34,26 @@ func _ready():
 		add_child(cell[0])
 		cell[0].position = Vector2(cell[1],cell[2])
 		cell[0].size = Vector2(cell[3],cell[4])
+	add_child(preview)
+	preview.position = Vector2(400,88)
+	preview.size = Vector2(80,80)
+	preview.pressed.connect(show_details)
+	detail.position = Vector2(490,84)
+	detail.size = Vector2(282,104)
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(input)
+	input.position = Vector2(400,190)
+	input.size = Vector2(190,46)
+	input.min_value = 1
+	input.step = 1
+	input.prefix = "Số lượng"
+	input.get_line_edit().placeholder_text = "Nhập số lượng mua"
+	input.value_changed.connect(enter_quantity)
+	add_child(cancel)
+	cancel.position = Vector2(657,335)
+	cancel.size = Vector2(108,64)
+	cancel.text = "Hủy"
+	cancel.pressed.connect(dismiss)
 	heading.size.x = 215
 	add_child(counter)
 	for i in 2:
@@ -61,6 +86,10 @@ func display(state:Dictionary):
 	# Sell and buyback replies change the stock only. The open buy tab
 	# keeps its item selection, quantity and sale deadline.
 	if not state.open:
+		for i in mini(offers.size(),state.offers.size()):
+			if offers[i].id==state.offers[i].id:
+				offers[i].maximum = state.offers[i].maximum
+		refresh()
 		return
 	show()
 	heading.text = state.name
@@ -70,14 +99,19 @@ func display(state:Dictionary):
 	unit = units[state.currency] if state.currency in [0,1,2,3] else "điểm"
 	switch_to(0)
 
-func set_inventory(data:Dictionary,textures:Dictionary):
-	counter.load_items(data,textures,visible)
+func set_inventory(data:Dictionary,images:Dictionary):
+	if data.has("cards"):
+		cards = data.cards
+		textures = images
+	counter.load_items(data,images,visible)
 
 func switch_to(index:int):
 	section = index
 	counter.visible = section==1
-	for node in [rows,less,more,detail,inspect,buy]:
-		node.visible = section==0
+	rows.visible = section==0
+	detail.visible = section==0
+	for node in [less,more,inspect,buy,cancel,input,preview]:
+		node.hide()
 	set_process(false)
 	if section==1:
 		return
@@ -90,8 +124,17 @@ func switch_to(index:int):
 	select(-1)
 
 func price_label(row:Dictionary,elapsed:int=0) -> String:
-	var price:String = "%d bang cống"%row.guild_cost if row.get("guild_cost",0)>0 else "%d %s"%[row.price,unit]
-	return Sale.label(row.name+" · "+price,row,elapsed)
+	return Sale.label(row.name+" · "+price_text(row),row,elapsed)
+
+func price_text(row:Dictionary,quantity:int=1,total:bool=false) -> String:
+	if row.guild_cost>0:
+		return "%d Bang cống"%(row.guild_cost*quantity)
+	if row.shop.listing[11]>0:
+		return "%d %s"%[row.shop.listing[12]*quantity,row.exchange]
+	var price := "%d %s"%[row.price*quantity,unit]
+	if row.discount and not total:
+		price += " (gốc %d)"%row.original
+	return price
 
 func _process(_dt:float):
 	var elapsed := Time.get_ticks_msec()-sale_start
@@ -109,29 +152,58 @@ func _process(_dt:float):
 	set_process(live)
 
 func select(index:int):
-	selected = index
+	selected = index if index>=0 and index<offers.size() else -1
 	count = 1
 	refresh()
 
+func dismiss():
+	rows.deselect_all()
+	select(-1)
+
+func enter_quantity(value:float):
+	if selected<0:
+		return
+	var limit:int = offers[selected].maximum
+	if limit>0:
+		count = clampi(int(value),1,limit)
+	refresh()
+
 func change(step:int):
-	if selected>=0 and count+step>=1 and count+step<=offers[selected].maximum:
+	if selected>=0 and count+step>=1 and (step<0 or count+step<=offers[selected].maximum):
 		count += step
 		refresh()
 
 func refresh():
-	inspect.disabled = selected<0
-	buy.disabled = selected<0 or not offers[selected].exists
-	less.disabled = selected<0 or count<=1
-	more.disabled = selected<0 or count>=offers[selected].maximum
+	if section!=0:
+		return
+	for node in [less,more,inspect,buy,cancel,input]:
+		node.visible = selected>=0
+	preview.hide()
 	if selected<0:
 		detail.text = "Chọn vật phẩm"
 		return
 	var offer:Dictionary = offers[selected]
-	detail.text = "%s\nSố lượng %d\nTổng giá %d"%[offer.name,count,count*offer.price]
+	var allowed:bool = offer.exists and count>=1 and count<=offer.maximum
+	buy.disabled = not allowed
+	less.disabled = count<=1
+	more.disabled = count>=offer.maximum
+	input.set_block_signals(true)
+	input.max_value = maxi(count,offer.maximum)
+	input.value = count
+	input.editable = offer.maximum>0
+	input.set_block_signals(false)
+	if cards.has(offer.id):
+		preview.display(cards[offer.id],textures,false)
+		preview.show()
+	var total := price_text(offer,count,true) if allowed else "Không đủ"
+	detail.text = "%s
+%s
+Tổng giá %s"%[offer.name,price_text(offer),total]
 
 func confirm():
+	if input.get_line_edit().has_focus():
+		input.apply()
 	if section!=0 or selected<0 or buy.disabled:
 		return
 	events.append({"op":"shop","action":"buy","id":offers[selected].id,"count":count})
-	rows.deselect_all()
-	select(-1)
+	dismiss()
