@@ -47,7 +47,7 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 			var key:Array = entry.actor
 			var row = active.get(key)
 			if row==null or row.hidden!=hidden:
-				if not entry.portal and not hidden and not clips.has(entry.key):
+				if not entry.portal and not hidden and (not clips.has(entry.key) or entry.get("slot",0)<0):
 					continue
 				# The first animated frame starts a 500 ms height measurement.
 				# Headers wait another 100 ms after being enabled.
@@ -58,10 +58,14 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 			seen += 1
 			if row.height==0 and now>=row.ready-100:
 				var clip:Dictionary = clips.get(entry.key,{})
-				if clip and clip.frames:
+				var frame:Array = entry.held.rect if entry.has("held") else []
+				if clip and clip.frames and entry.get("slot",0)>=0:
 					var phase:float = entry.phase if entry.phase>=0 else fposmod(state.elapsed,1.0)
-					var frame:Array = clip.frames[mini(floori(phase*clip.frames.size()),clip.frames.size()-1)]
-					row.height = floori(int(frame[3])*(0.75 if npc else 5.0/6))
+					frame = clip.frames[entry.get("slot",mini(floori(phase*clip.frames.size()),clip.frames.size()-1))]
+				if frame:
+					var height := int(frame[3])
+					@warning_ignore("integer_division")
+					row.height = height*3/4 if npc else height*5/6
 			if now<row.ready or row.height==0:
 				continue
 			var show:bool = entry.portal or prefs[3]==0

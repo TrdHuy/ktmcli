@@ -874,6 +874,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 
 func render(tiles:Dictionary) -> Dictionary:
 	terrain.render(tiles)
+	sprites.crowd.animate(sprites.onscreen,state.elapsed,display)
 	sprites.render(state)
 	var output := state.duplicate(true)
 	output.role_status = background.samples
@@ -1030,6 +1031,7 @@ func creature_step(session_data:Dictionary,dt:float):
 			if forced:
 				creature_blink(unit,forced)
 			elif event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
+				unit.animation_serial = unit.get("animation_serial",0)+1
 				unit.action = "wound"
 				unit.left = event.condition[3]
 				unit.period = unit.left
@@ -1042,10 +1044,12 @@ func creature_step(session_data:Dictionary,dt:float):
 			var skill:Dictionary = spells.skill(event.spell) if spells else {}
 			if skill:
 				unit.motion.facing = event.direction
+				unit.animation_serial = unit.get("animation_serial",0)+1
 				unit.action = "attack2" if event.special else "attack1"
 				unit.phase = 0.0
 				unit.fight = 10.0
 				var count := int(skill.FixedAttackActionCount)
+				unit.attack_count = maxi(1,count)
 				if count>0:
 					unit.period = 0.7/count
 					unit.left = 0.7
@@ -1089,6 +1093,7 @@ func creature_blink(unit:Dictionary,event:Dictionary):
 	unit.left = 0.0
 	if dash.receive(event,unit.point,unit.motion,trails_enabled()):
 		unit.dash = dash
+		unit.animation_serial = unit.get("animation_serial",0)+1
 		unit.action = "wound" if dash.dragged else "normalrun"
 		unit.phase = 0.0
 

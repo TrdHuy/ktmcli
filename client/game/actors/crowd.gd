@@ -13,10 +13,14 @@ var previous := {}
 var live := false
 const Timers = preload("res://game/actors/timers.gd")
 var watching := {}
+const Player = preload("res://game/actors/monster_player.gd")
+var players := {}
+var tick := 0
 
 func reset(playing:bool,markers:Dictionary,maps=null):
 	generation += 1
 	watching.clear()
+	players.clear()
 	live = playing
 	units.clear()
 	residents.replace([],Time.get_ticks_msec())
@@ -75,6 +79,8 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 				var heading:int = unit.motion.facing if unit else row[5]
 				if not row[6] and row.size()==7 and row[1] is int and watching.has(row[0]):
 					heading = watching[row[0]].direction
+				if heading==-1:
+					heading = 0
 				var action:String = unit.get("action","normalstand1")
 				var key := "%s/%d/%s"%[str(row[1]),heading,action]
 				if unavailable.has(key) and action!="normalstand1":
@@ -118,25 +124,76 @@ func complete(request:Dictionary,clip:Dictionary):
 		clips[pending] = clip
 	pending = ""
 
+func animate(items:Array,now:float,display:Array):
+	tick += 1
+	var seen := 0
+	for item in items:
+		var actor:Array = item.actor
+		var track:Player = players.get(actor)
+		if track==null:
+			track = Player.new()
+			players[actor] = track
+		if track.seen!=tick:
+			track.seen = tick
+			seen += 1
+		if not item.portal and item.get("prefs",display)[7]!=0:
+			track.disabled = true
+			item.silent = true
+			continue
+		var clip:Dictionary = clips.get(item.key,{})
+		if not clip:
+			# A network load keeps the last fully rendered frame, including
+			# when an intervening attack ended without producing any sprite.
+			if track.image!=null:
+				item.held = {"image":track.image,"rect":track.rect}
+			item.slot = -1
+			track.key = ""
+			continue
+		var unit:Dictionary = moving.get(actor[0],fallen.get(actor[0],{})) if item.hostile else {}
+		var revision:int = unit.get("animation_serial",0)
+		if track.disabled or track.key!=item.key or track.serial!=revision:
+			track.bind(item.key,revision,unit,now)
+			track.disabled = false
+		var count:int = clip.frames.size()
+		var slot := track.sample(now,count,false)
+		item.slot = slot
+		item.silent = not track.voiced
+		item.first = track.cursor==0
+		if slot>=0:
+			track.image = clip.image
+			track.rect = clip.frames[slot]
+			item.phase = float(slot)/count
+		elif track.image!=null:
+			# A carried attack may finish before assigning a sprite.
+			item.held = {"image":track.image,"rect":track.rect}
+	if players.size()!=seen:
+		for actor in players.keys():
+			if players[actor].seen!=tick:
+				players.erase(actor)
+
 func frame(item:Dictionary,elapsed:float) -> Dictionary:
+	if item.get("slot",0)<0:
+		return item.get("held",{})
 	var clip = clips.get(item.key,clips.get(previous.get(item.actor,"")))
 	if not clip:
 		return {}
 	var frames:Array = clip.frames
 	var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
-	var index := mini(floori(phase*frames.size()),frames.size()-1)
+	var index:int = item.get("slot",mini(floori(phase*frames.size()),frames.size()-1))
+	if index>=frames.size():
+		return {}
 	return {"image":clip.image,"rect":frames[index]}
 
 func sounds(items:Array,elapsed:float) -> Dictionary:
 	var cues := {}
 	for item in items:
-		if item.portal or not clips.has(item.key):
+		if item.portal or item.get("silent",false) or not clips.has(item.key):
 			continue
 		var clip:Dictionary = clips[item.key]
 		if not clip.get("sound"):
 			continue
 		var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
-		var frame_id := floori(phase*clip.frames.size())
-		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":frame_id==0,
+		var frame_id:int = item.get("slot",floori(phase*clip.frames.size()))
+		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":item.get("first",frame_id==0),
 			"phase":phase,"clip":clip.sound}
 	return cues

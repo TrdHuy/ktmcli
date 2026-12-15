@@ -1037,6 +1037,10 @@ func check_population():
 	print("PASS NPC duplicate, removal by map, monster HP, departure, reset")
 
 func check_crowd():
+	preload("res://tests/monster_player.gd").run(preload("res://game/actors/crowd.gd"),
+		preload("res://game/actors/monster_player.gd"))
+	preload("res://tests/monster_player.gd").headers(root,preload("res://game/actors/crowd.gd"),
+		preload("res://ui/monster_headers.gd"))
 	preload("res://tests/unit_animation.gd").run(root,preload("res://infra/content/unit_animation.gd"),
 		preload("res://infra/content/updater.gd"),preload("res://game/actors/crowd.gd"),
 		preload("res://infra/content/unit_players.gd"))
@@ -3046,6 +3050,7 @@ func check_creatures():
 		game.creature_step(data,0.01)
 		assert(actor.action=="attack2" and actor.point.x==350 and actor.motion.facing==7)
 		assert(is_equal_approx(actor.period,0.35 if skill==3 else 0.2))
+		assert(actor.attack_count==(2 if skill==3 else 1))
 	data = {"monsters":driver.population.monsters,"steering":[]}
 	driver.ingest(packed_frame(45014,codec.encode("skill_result",{1:9,2:490,3:5,4:100,5:0})))
 	game.creature_step(data,0)
