@@ -1180,6 +1180,20 @@ func apply_motion(events:Array,data:Dictionary={}):
 				casting.chasing = -1
 				casting.stop_quest()
 				pad.clear_motion()
+		elif event.has("relocate"):
+			seeking = 0
+			vendor = 0
+			motion.cancel()
+			motion.held = false
+			ground.reset()
+			pad.clear_motion()
+			posture.cancel()
+			casting.stop_quest()
+			casting.chasing = -1
+			casting.pending = -1
+			hero = event.relocate
+			motion.facing = event.direction
+			pad.octant = posmod(event.direction,8)
 		elif event.has("resident"):
 			sprites.crowd.residents.changes[event.resident] = event.concealed
 		elif event.has("concealed"):
@@ -1223,7 +1237,12 @@ func update_player(event:Dictionary):
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
-		if event.has("arrival"):
+		if event.has("relocate"):
+			other.posture.cancel()
+			other.motion.cancel()
+			other.motion.facing = event.direction
+			other.point = event.relocate
+		elif event.has("arrival"):
 			other.posture.cancel()
 			other.motion.cancel()
 			other.motion.facing = event.direction

@@ -27,17 +27,36 @@ func prepare(wardrobe,skin:Dictionary,male:bool,walking:bool) -> bool:
 		directions.pop_front()
 	return true
 
+# Custom outfits contain one record per layer. A head or mount can
+# arrive before the armor sprite. Bundled poses use one packed atlas.
+static func leader_visible(sprites,state:Dictionary) -> bool:
+	if state.outfit:
+		for part in state.outfit:
+			if part.size()>=4 and part[3]==5 and part[1] is Texture2D and sprites.valid_region(part[2],part[1].get_size()):
+				return true
+		return false
+	var model:Dictionary = state.get("paused_model",state)
+	var action:String = model.get("action","")
+	var clip:Dictionary = sprites.clips.get(action,{})
+	var sheet:Texture2D = sprites.textures.get(action)
+	if not sheet or clip.get("count",0)<=0 or not model.has_all(["facing","fraction"]):
+		return false
+	var frame:int = sprites.leader_frame(model,clip)
+	var poses:Array = clip.get("poses",[])
+	if frame<0 or frame>=poses.size() or not poses[frame]:
+		return false
+	for region in poses[frame]:
+		if not sprites.valid_region(region,sheet.get_size()):
+			return false
+	return true
+
 func visible_frames(now:int,sprites,monsters:Dictionary,pending:Array=[]) -> bool:
 	if started<0 or now-started<INITIAL_MS:
 		return false
 	var state:Dictionary = sprites.state
-	if state.display[5]==0 and not state.outfit:
-		# The bundled avatar is rendered directly without wardrobe layers.
-		var model:Dictionary = state.get("paused_model",state)
-		var clip:Dictionary = sprites.clips.get(model.action,{})
-		if not clip or not sprites.textures.get(model.action) or not clip.poses[sprites.leader_frame(model,clip)]:
-			blocker = "leader_sprite"
-			return false
+	if state.display[5]==0 and not leader_visible(sprites,state):
+		blocker = "leader_sprite"
+		return false
 	if state.display[7]==0:
 		var viewport:Rect2 = state.viewport
 		if not viewport.has_area():
