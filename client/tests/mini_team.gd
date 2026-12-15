@@ -6,7 +6,22 @@ static func check(ui,team,model):
 	ui.show()
 	ui.layout(Vector2(1280,720))
 	var mini = ui.mini
-	assert(not ui.mini_active(0,false) and not mini.tab.visible)
+	assert(not ui.mini_active(0,false) and mini.quests.button_pressed)
+	assert(mini.collapse.visible and not mini.expand.visible and mini.tab.visible)
+	mini.collapse.pressed.emit()
+	assert(not mini.collapse.visible and not mini.expand.visible)
+	mini._process(0.1)
+	assert(not ui.mini_active(0,false) and is_equal_approx(mini.shift,-261.0))
+	mini._process(0.11)
+	assert(ui.mini_active(0,false) and not mini.quests.visible and mini.expand.visible)
+	assert(mini.shift==-522.0 and mini.expand.get_rect().get_center()==Vector2(128,416))
+	mini.expand.pressed.emit()
+	mini._process(0.2)
+	assert(not ui.mini_active(0,false) and mini.shift==0 and mini.quests.button_pressed)
+	mini.tab.button_pressed = true
+	assert(ui.mini_active(0,false) and mini.manage.visible and not mini.quests.button_pressed)
+	mini.quests.button_pressed = true
+	assert(not ui.mini_active(0,false) and not mini.manage.visible)
 	var leader := {2:75,3:"One",7:18,11:-1,12:-1,5:1,25:4}
 	var player := {2:9,3:"Two",7:12,11:35,12:85}
 	var schools := {"1":{"Name":"A","Elemental":1},"2":{"Name":"B","Elemental":3}}
@@ -18,6 +33,14 @@ static func check(ui,team,model):
 	mini.tab.button_pressed = true
 	assert(ui.mini_active(12,false) and mini.position==Vector2(38,174))
 	assert(mini.roster.get_child_count()==2 and mini.manage.visible)
+	mini.collapse.pressed.emit()
+	mini._process(0.1)
+	assert(ui.mini_active(12,false) and mini.position==Vector2(-223,174))
+	assert(not ui.mini_active(12,true) and not mini.expand.visible)
+	assert(ui.mini_active(12,false) and mini.expand.visible and not mini.visible)
+	mini.expand.pressed.emit()
+	mini._process(0.2)
+	assert(ui.mini_active(12,false) and mini.visible and mini.tab.button_pressed)
 	var row:Dictionary = mini.rows[75]
 	assert(row.star.visible and not row.more.disabled and mini.rows[9].more.disabled)
 	assert(row.caption.text=="Không rõ" and row.hp.value==1.0)
@@ -53,6 +76,8 @@ static func check(ui,team,model):
 	assert(not mini.rows.has(32) and mini.roster.get_child_count()==2)
 	team.ingest(50025,PackedByteArray(),9)
 	ui.receive(team.snapshot())
-	assert(mini.rows.is_empty() and not mini.visible and not mini.tab.button_pressed)
+	assert(mini.rows.is_empty() and ui.mini_active(0,false) and mini.manage.visible)
 	ui.reset()
+	assert(not ui.mini_active(0,false) and mini.quests.button_pressed and mini.shift==0)
+	print("PASS mini frame tabs, slide, board interruption, and reset")
 	print("PASS mini team join, vitals, portraits, factions, leader, actions and leave")

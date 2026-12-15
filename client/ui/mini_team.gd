@@ -7,6 +7,14 @@ var leader := -1
 var group := -1
 var manage := Button.new()
 var tab := Button.new()
+var quests := Button.new()
+var collapse := Button.new()
+var expand := Button.new()
+const HIDDEN_X := -522.0
+const SLIDE_TIME := 0.2
+var shift := 0.0
+var folded := false
+var elapsed := SLIDE_TIME
 signal teammate_details(id:int,member:Dictionary)
 
 func _ready():
@@ -19,23 +27,65 @@ func _ready():
 	add_child(scroll)
 	scroll.add_child(roster)
 	roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tabs := ButtonGroup.new()
+	for b in [quests,tab]:
+		b.toggle_mode = true
+		b.button_group = tabs
+	quests.button_pressed = true
+	quests.text = "Nhiệm vụ"
 	tab.text = "Đồng đội"
-	tab.size = Vector2(180,42)
-	tab.toggle_mode = true
-	tab.hide()
 	manage.text = "Quản lý đội"
-	manage.size = Vector2(180,42)
-	manage.hide()
+	collapse.text = "‹"
+	expand.text = "›"
+	for b in [quests,tab,manage,collapse,expand]:
+		b.size = Vector2(50 if b==collapse or b==expand else 118,42)
+		b.hide()
+	collapse.pressed.connect(slide.bind(true))
+	expand.pressed.connect(slide.bind(false))
+	set_process(false)
+
+func slide(hide_frame:bool):
+	folded = hide_frame
+	elapsed = 0.0
+	collapse.hide()
+	expand.hide()
+	set_process(true)
+
+func _process(dt:float):
+	elapsed = minf(elapsed+dt,SLIDE_TIME)
+	var fraction := elapsed/SLIDE_TIME
+	shift = HIDDEN_X*(fraction if folded else 1.0-fraction)
+	if elapsed>=SLIDE_TIME:
+		set_process(false)
 
 func layout(margin:float,available:bool) -> bool:
-	position = Vector2(26+margin,174)
-	tab.position = position+Vector2(0,221)
-	manage.position = tab.position+Vector2(194,0)
-	tab.visible = available and group>0
-	visible = tab.visible and tab.button_pressed
-	tab.text = "Nhiệm vụ" if visible else "Đồng đội"
+	if not available and elapsed<SLIDE_TIME:
+		# Hiding the whole frame interrupts the slide. Keep its target reachable.
+		_process(SLIDE_TIME)
+	var moving := elapsed<SLIDE_TIME
+	var show_frame := available and (not folded or moving)
+	position = Vector2(26+margin+shift,174)
+	quests.position = position+Vector2(0,221)
+	tab.position = quests.position+Vector2(122,0)
+	manage.position = quests.position+Vector2(244,0)
+	collapse.position = quests.position+Vector2(370,0)
+	expand.position = Vector2(650+margin+shift-expand.size.x/2,quests.position.y)
+	tab.visible = show_frame
+	quests.visible = show_frame
+	visible = show_frame and tab.button_pressed
 	manage.visible = visible
-	return visible
+	collapse.visible = show_frame and not moving
+	expand.visible = available and folded and not moving
+	return visible or (available and folded and not moving)
+
+func reset():
+	clear()
+	set_process(false)
+	shift = 0.0
+	folded = false
+	elapsed = SLIDE_TIME
+	quests.button_pressed = true
+	layout(0,false)
 
 func label_at(parent:Control,x:int,y:int,width:int) -> Label:
 	var field := Label.new()
@@ -103,10 +153,6 @@ func clear():
 	rows.clear()
 	group = -1
 	leader = -1
-	tab.button_pressed = false
-	tab.hide()
-	manage.hide()
-	hide()
 
 func apply(data:Dictionary,me:int,schools:Dictionary,portraits:Dictionary,textures:Dictionary):
 	if data.id!=group:
