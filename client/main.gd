@@ -189,6 +189,12 @@ func exchange_voice(intent:Dictionary):
 
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
+	if intent.has("dialog_revision"):
+		if not ui.dialogue.visible or intent.dialog_revision!=ui.dialogue.revision:
+			return
+		if op=="answer":
+			ui.dialogue.select_from_card(intent)
+			return
 	if op in ["welfare","people","territories","guild"]:
 		ui.query_progress.begin(intent)
 	match op:
@@ -233,6 +239,7 @@ func handle(intent:Dictionary):
 			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:
+				ui.npc_preview = intent.has("dialog_revision")
 				ui.item_details.display(card,game.icons,ui.hud.textures)
 		"role_back","role_exit":
 			await infra.perform(op,intent)

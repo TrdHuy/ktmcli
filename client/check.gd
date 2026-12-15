@@ -1444,7 +1444,7 @@ func check_conversation():
 	view.free()
 	driver.free()
 	preload("res://tests/npc_options.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/npc_shortcut.gd").new(),
-		preload("res://ui/npc_talk.gd").new(),preload("res://ui/conversation.gd").new(),preload("res://infra/network/driver/session.gd").new(),Codec)
+		preload("res://ui/npc_talk.gd").new(),preload("res://ui/conversation.gd").new(),preload("res://infra/network/driver/session.gd").new(),Codec,preload("res://ui/item_details.gd").new())
 	print("PASS NPC options, item selection, parameters, replacement and close")
 
 func compare_gear(path:String):

@@ -1348,8 +1348,9 @@ func describe_dialog(data:Dictionary) -> Dictionary:
 		if definition.is_empty():
 			continue
 		var key:String = definition.IconBundleDir+"/"+definition.Icon
-		entries.append({"index":i,"source":{2:item.id,9:item.quantity,10:int(item.bound)},"name":definition.Name,"quantity":item.quantity,
+		entries.append({"index":i,"source":{2:item.id,9:item.quantity,10:int(item.bound),12:100,13:int(definition.get("Series",-1))},"name":definition.Name,"quantity":item.quantity,
 			"bound":item.bound,"icon":icons.get(key,[])})
+	data.has_rewards = not data.items.is_empty()
 	data.items = entries
 	return data
 
