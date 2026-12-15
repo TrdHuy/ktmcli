@@ -317,6 +317,9 @@ func show_update_status(data:Dictionary):
 	if data.reason=="loading_image":
 		hint.text = "Không thể tải ảnh cập nhật. Vui lòng khởi động lại trò chơi."
 		button.text = "Thoát"
+	elif data.reason=="missing_pack":
+		hint.text = "Thiếu gói cập nhật. Vui lòng liên hệ hỗ trợ."
+		button.text = "Thoát"
 
 func show_session(data:Dictionary):
 	if data.phase!="playing" and settings.visible:

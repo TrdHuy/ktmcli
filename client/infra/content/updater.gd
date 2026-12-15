@@ -33,29 +33,17 @@ func loading_image(item,native:bool) -> Texture2D:
 	return null if result.is_empty() else Startup.save(item,result[0])
 
 func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
-	var http := HTTPRequest.new()
-	add_child(http)
-	http.timeout = 12 if destination.is_empty() else 120
-	http.use_threads = true
-	http.max_redirects = 0
-	http.accept_gzip = false
-	http.body_size_limit = limit
-	http.download_file = destination
-	var answer := []
-	if http.request(url)==OK:
-		if progress.has("total"):
-			progress.request = http
-		answer = await http.request_completed
-		progress.erase("request")
-	http.queue_free()
-	if answer.is_empty() or answer[0]!=HTTPRequest.RESULT_SUCCESS or answer[1]!=200:
-		return []
-	return [answer[3]]
+	var transfer := preload("res://infra/content/resource_request.gd").new()
+	add_child(transfer)
+	var answer := await transfer.read(url,limit,destination,progress)
+	transfer.queue_free()
+	return answer
 
 # Map entry and an optional offline download may need the same archive.
 var fetching := {}
 
 func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
+	progress.erase("response_code")
 	var key:String = item.sha256
 	while fetching.has(key):
 		await get_tree().process_frame
@@ -90,6 +78,8 @@ func required_pack(item:Dictionary) -> bool:
 		meter.begin(item,Time.get_ticks_msec())
 		if await ensure(item,meter.transfer):
 			return true
+		if meter.transfer.get("response_code")==404:
+			break
 	return false
 
 func start(config:Dictionary):
@@ -127,6 +117,11 @@ func start(config:Dictionary):
 			var id:String = item.url.get_basename()
 			status.phase = "loading "+id
 			if not await required_pack(item):
+				if meter.transfer.get("response_code")==404:
+					status = {"phase":"error","version":"","reason":"missing_pack"}
+					background = null
+					busy = false
+					return
 				reason = "verification "+id
 				break
 			meter.finish()
@@ -175,6 +170,7 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 	if busy or active.is_empty() or definition.is_empty():
 		return {}
 	busy = true
+	progress.erase("response_code")
 	var result := await fetch(settings.origin+"regions/%d.json"%id,4096)
 	var data := {}
 	if not result.is_empty():
@@ -187,9 +183,13 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 					await get_tree().create_timer(RETRY_DELAY).timeout
 				progress.done = 0
 				if not await ensure(doc.grid,progress):
+					if progress.get("response_code")==404:
+						break
 					continue
 				progress.done = int(doc.grid.size)
 				if not await ensure(doc.images,progress):
+					if progress.get("response_code")==404:
+						break
 					continue
 				progress.done = progress.total
 				data = Region.unpack(doc,store.path(doc.grid))

@@ -48,5 +48,5 @@ func update(code:int,body:PackedByteArray,tips:Array) -> Dictionary:
 		var day:int = gift[1]
 		var value := state(day)
 		var status := 2 if value==1 else (1 if value==0 and data[1] and day<=30 else 0)
-		rows.append({"id":day,"threshold":day,"goods":gift[2] if gift[2] else "","state":status})
-	return {"kind":850,"rows":rows,"owned":data[1],"remaining":data[4],"credit":data[6],"slogan":data[7]}
+		rows.append({"id":day,"threshold":day,"goods":gift[2] if gift[2] else "","state":status,"available":value==0})
+	return {"refresh":code==850,"kind":850,"rows":rows,"owned":data[1],"remaining":data[4],"credit":data[6],"slogan":data[7]}

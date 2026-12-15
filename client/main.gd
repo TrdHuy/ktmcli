@@ -205,7 +205,7 @@ func handle(intent:Dictionary):
 		"reconnect":
 			infra.perform(op,intent)
 		"retry":
-			if infra.get_update_status().reason=="loading_image":
+			if infra.get_update_status().reason in ["loading_image","missing_pack"]:
 				get_tree().quit()
 			else:
 				infra.start_update(flow.config())
@@ -502,6 +502,15 @@ func _process(delta):
 		if ui.bag.visible:
 			ui.bag.before_update(session.bag_events)
 			show_bag()
+		if ui.trade.visible or ui.stalls.visible:
+			var updated_stock:Array = preload("res://game/shop.gd").stock(session.goods,game.items,false)
+			if ui.trade.visible:
+				ui.trade.set_inventory(updated_stock)
+			if ui.stalls.visible:
+				ui.stalls.set_inventory(updated_stock)
+		if ui.submission.visible and not ui.submission.code.visible:
+			submission.sync(session.goods)
+			ui.submission.display(submission.view())
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
 		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session),ui.hud.textures,ui.chat.target.text)
 	if not session.dialog.is_empty():

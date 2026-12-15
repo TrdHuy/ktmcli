@@ -435,7 +435,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting.cs	8832c0b04d4118155cbe
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting_CraftingItem.cs	505145b193a1c9e8dece20330e46259c56153a79	PARTIAL	client/game/crafting.gd	116	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting_ProductItem.cs	405fa7f0b0c5bd8676ecb2feb7845613b0f35398	PARTIAL	client/game/crafting.gd	116	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_LifeSkill.cs	10bb104458f877068cbea66cdb7d694e160d60e8	PARTIAL	client/game/crafting.gd	116	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBagManager.cs	1492186112a9bbd75d3690bc348131179550cda1	PARTIAL	client/ui/bag.gd	117	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag.cs	80db03564d08fa3c0109cd0b40bcddae17eb4fb0	PARTIAL	client/ui/bag.gd	117	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Reputes/UIRoleInfo_ReputesTab.cs	b86ba6623fd0b584f634512e36350e0da2939370	PORTED	client/ui/standing.gd	119	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Reputes/UIRoleInfo_ReputesTab_ReputeCategory.cs	2c08c81e27c9543d06f2d125077f99035d7da25e	PORTED	client/ui/standing.gd	119	client/check.gd
@@ -732,3 +731,7 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Properties/UIRoleInfo_PropertiesTa
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleRemainPoint.cs	f509076471fa7c47a1fdaa18277fa393f7755eeb	PORTED	client/ui/allocation.gd	128	client/tests/role_allocation.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleInfo.cs	5caf8b3787134cbc3c8b900faebdfc5634a202e7	PORTED	client/ui/profile_gear.gd	128	client/tests/profile_gear.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadLoadingResourceScreenImage.cs	42a3b484035bad1c03a4728daf47c2353b87816b	PARTIAL	client/infra/content/startup_image.gd	128	scripts/test_resource_zip.py
+Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadSavedAccountInfo.cs	5d05301695f619da4e7c7775696b9cf5cc3ec55b	PARTIAL	client/infra/content/account_prefill.gd	128	scripts/test_saved_account.py
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTDownloadManager.cs	314d809e74b7e2d9288f20b9dab24cdbf8d59cca	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceReadRequest.cs	905bcd2b537539ef0253bd35727f4fcc6b34852b	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
+Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBagManager.cs	1492186112a9bbd75d3690bc348131179550cda1	PORTED	client/game/bag_grid.gd	128	client/tests/bag_grid.gd

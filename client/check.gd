@@ -1526,6 +1526,7 @@ func packed_frame(command:int,data:PackedByteArray) -> PackedByteArray:
 	return packet
 
 func check_bag_frames():
+	preload("res://tests/bag_grid.gd").run(root,preload("res://game/shop.gd"),preload("res://game/submission.gd"),preload("res://game/crystals.gd"),preload("res://ui/trade.gd"),preload("res://ui/stalls.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	var direct = preload("res://infra/network/driver/direct.gd")
@@ -5272,13 +5273,12 @@ func check_monthly():
 		data[1] = owned
 		driver.receive(850,Proto.encode("yue_ka_data",data),0,tips)
 		panel.receive(driver.snapshot(),{})
-		assert(panel.buy.visible!=owned)
+		assert(panel.buy.visible and panel.buy.disabled==owned)
 		assert(driver.request({"action":"buy","kind":850},9)==([] if owned else [811,""]))
 		assert(panel.rows[0].state==2 and panel.rows[2].state==0)
 		assert(panel.rows[1].state==int(owned))
 	for result in [5,0]:
-		panel.list.select(1)
-		panel.select(1)
+		panel.monthly.cells[1].box.pressed.emit()
 		panel.claim.pressed.emit()
 		var claim = panel.events.pop_front()
 		assert(driver.request(claim,9)==[851,"9:2"])
@@ -5289,6 +5289,7 @@ func check_monthly():
 	assert(tips.size()==1 and driver.monthly.state(2)==1)
 	driver.monthly.data[3] = "1"
 	assert(driver.monthly.state(2)==0)
+	preload("res://tests/monthly.gd").check(panel)
 	panel.free()
 
 func check_school():
