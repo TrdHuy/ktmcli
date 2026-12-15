@@ -1,6 +1,7 @@
 extends Control
 
 const MODES := {0:"Hòa bình",1:"Phe",2:"Bang hội",4:"Thiện ác",6:"Server",3:"Đồ sát"}
+var points := Button.new()
 var mode := Button.new()
 var modes := Panel.new()
 var allocation = preload("res://ui/allocation.gd").new()
@@ -36,6 +37,7 @@ func _ready():
 	tabs.position = Vector2(150,65)
 	tabs.switch_tab.pressed.connect(switch_tab)
 	panel.hidden.connect(tabs.reset)
+	panel.hidden.connect(points.show)
 	var swap := Button.new()
 	swap.position = Vector2(16,206)
 	swap.size = Vector2(122,48)
@@ -48,7 +50,6 @@ func _ready():
 	badge.text = "Danh hiệu"
 	badge.pressed.connect(titles.show)
 	panel.add_child(badge)
-	var points := Button.new()
 	points.position = Vector2(16,400)
 	points.size = Vector2(122,48)
 	points.text = "Tiềm năng"
@@ -143,7 +144,8 @@ func receive(pair:Dictionary):
 
 func switch_tab():
 	tabs.toggle()
-	if not tabs.extra.visible:
+	points.visible = not tabs.extra.visible
+	if points.visible:
 		events.append({"op":"profile"})
 
 func update_resources(vitals:Dictionary,energy:Array,symbols:Dictionary):

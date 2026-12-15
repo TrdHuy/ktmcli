@@ -14,7 +14,7 @@ var properties := {}
 var tags := RegEx.create_from_string("<[a-zA-Z/].*?>")
 var tokens := RegEx.create_from_string(":|\\{\\d+\\}")
 const HEADERS := ["Sinh lực","Nội lực","Thể lực"]
-const TITLES := ["Điểm còn lại","Sát thương","Chí mạng","Tốc độ chạy","Tốc độ đánh","Chính xác","Né tránh","Phòng thủ","Kháng độc","Kháng lôi","Kháng băng","Kháng hỏa","Sức mạnh","Thân pháp","Ngoại công","Nội công"]
+const TITLES := ["Điểm còn lại","Sát thương","Chí mạng","Tốc độ chạy","Tốc độ đánh","Chính xác","Né tránh","Phòng thủ","Kháng độc","Kháng lôi","Kháng băng","Kháng hỏa"]
 
 func _ready():
 	size = Vector2(466,384)
@@ -91,11 +91,13 @@ func toggle():
 		build_entries()
 
 func display(stats:Dictionary):
+	properties = stats[17] if stats.get(17) is Dictionary else {}
+	if extra.visible:
+		return
 	var lines := PackedStringArray()
-	for i in range(0,16,2):
+	for i in range(0,TITLES.size(),2):
 		lines.append("%s  %d     %s  %d"%[TITLES[i],stats[i+1],TITLES[i+1],stats[i+2]])
 	fields.text = "\n".join(lines)
-	properties = stats[17] if stats.get(17) is Dictionary else {}
 
 func refresh(vitals:Dictionary,energy:Array,symbols:Dictionary):
 	descriptions = symbols.get("ids",{})
@@ -123,7 +125,7 @@ func description(id:int) -> String:
 	return tokens.sub(plain,"",true).strip_edges()
 
 func build_entries():
-	clear_entries()
+	# Unity clears on Awake only. Re-entering Attributes appends another set.
 	for id in properties:
 		var row := HBoxContainer.new()
 		var title := Label.new()
