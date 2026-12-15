@@ -101,6 +101,10 @@ func view(items:Dictionary) -> Dictionary:
 		if slots.has(i):
 			result.slots.append([items[str(slots[i][2])].Name,i])
 	result.mode = mode
+	if mode==REFINE:
+		var amount := maxi(0,quantity(slots[0])) if slots else 0
+		result.text = "%s × %d"%[items[STONE].Name,amount]
+		return result
 	if mode:
 		var products := PackedStringArray()
 		var counts := {}
@@ -152,6 +156,8 @@ func split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,
 			break
 	return output
 
+const REFINE := 50138
+const STONE := "506"
 var mode := 0
 var minimum := 0
 var ratio := 0
@@ -160,7 +166,9 @@ var resources := {}
 var prices := {}
 
 func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
-	if name!="UICrystalStoneSynthesis":
+	if name=="UIEquipRefineToFS":
+		mode = REFINE
+	elif name!="UICrystalStoneSynthesis":
 		if not args is Array or args.size()<2:
 			return false
 		mode = -1 if name=="UISplitEquipCrystalStones" else -2
@@ -171,7 +179,28 @@ func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
 	load_items(items)
 	return true
 
+# Zero is a valid preview for an eligible mantle. Negative means ineligible.
+static func refined(row:Dictionary,item:Dictionary,now:int) -> int:
+	if not item.get("IsEquip",false) or row[4]>0:
+		return -1
+	var cost := int(item.MakeCost)
+	if item.DetailType==17:
+		if not row.get(6):
+			return int(cost/1000.0)
+		var expiry := preload("res://game/math/values.gd").milliseconds(row[6])
+		var days := floori((expiry-now)/86400000.0)
+		return int(days*cost/30000.0) if days>=1 else -1
+	if not row.get(14) or not row[14].get(3) or row[10]==1 or item.Level<7 or cost<1000:
+		return -1
+	return int(cost/1000.0)
+
+func quantity(row:Dictionary) -> int:
+	var now := preload("res://game/math/values.gd").milliseconds(Time.get_datetime_string_from_system(false))
+	return refined(row,resources.get(str(row[2]),{}),now)
+
 func allowed(row:Dictionary) -> bool:
+	if mode==REFINE:
+		return quantity(row)>=0
 	if mode==-1:
 		return resources.get(str(row[2]),{}).get("IsEquip",false)
 	return stones.has(row[2])
@@ -180,22 +209,31 @@ func choose(row:Dictionary) -> String:
 	if not allowed(row):
 		return ""
 	if slots:
-		return "Hãy gỡ trang bị hiện tại xuống trước!" if mode==-1 else "Hãy gỡ Huyền Tinh hiện tại xuống trước!"
+		return "Hãy gỡ trang bị hiện tại xuống trước!" if mode in [-1,REFINE] else "Hãy gỡ Huyền Tinh hiện tại xuống trước!"
 	if mode==-1 and row[4]<minimum:
 		return "Chỉ có trang bị sau khi cường hóa cấp %d trở lên mới có thể tách Huyền Tinh!"%minimum
 	if mode==-2 and stones[row[2]].Level<minimum:
 		return "Chỉ có Huyền Tinh từ cấp %d trở lên mới có thể tách!"%minimum
 	slots[0] = row
+	if mode==REFINE:
+		return ""
 	preview = split_stones(row,resources,prices,ratio,mode==-1)
 	return ""
 
 func split_order() -> Dictionary:
+	if mode==REFINE:
+		return {"command":REFINE,"item":slots[0][1]} if slots else {"warning":"Hãy đặt vào trang bị!"}
 	if not slots:
 		return {"warning":"Hãy đặt vào trang bị cần tách!" if mode==-1 else "Hãy đặt vào Huyền Tinh cần tách!"}
 	var row:Dictionary = slots[0]
 	if mode==-1 and row[4]<minimum:
 		return {"warning":"Chỉ có trang bị sau khi tách cấp %d trở lên mới có thể tách Huyền Tinh!"%minimum}
 	return {"command":50049,"item":row[1],"currency":mode}
+
+func command() -> int:
+	if mode==REFINE:
+		return REFINE
+	return 50049 if mode else 50048
 
 func complete():
 	preview.clear()

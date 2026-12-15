@@ -45,6 +45,8 @@ func display(data:Dictionary):
 	move.hide()
 	toggle.visible = not data.mode
 	submit.text = "Tách Huyền Tinh" if data.mode else "Ghép Huyền Tinh"
+	if data.mode==50138:
+		submit.text = "Luyện hóa"
 	toggle.set_pressed_no_signal(data.bound)
 	estimate.text = data.text
 	for list in [bag,slots]:

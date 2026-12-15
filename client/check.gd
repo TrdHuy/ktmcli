@@ -3952,6 +3952,27 @@ func check_crystal_flow():
 	archive.close()
 	mixer.load_items(items)
 	assert(mixer.stones.size()==24)
+	var refine = preload("res://game/crystals.gd").new()
+	assert(refine.configure("UIEquipRefineToFS",null,items,{}))
+	var gear := {1:70,2:3619,4:0,6:"",10:1}
+	assert(refine.allowed(gear) and refine.order(0,0).has("warning"))
+	assert(refine.add(gear)=="" and refine.add(gear)!="")
+	assert(refine.view(items).text=="Ngũ Hành Hồn Thạch × 153")
+	assert(refine.order(0,0)=={"command":50138,"item":70})
+	refine.complete()
+	assert(refine.slots.is_empty())
+	var now := preload("res://game/math/values.gd").milliseconds("2025-01-01T00:00:00")
+	gear[6] = "2025-01-01 23:59:59"
+	assert(refine.refined(gear,items["3619"],now)==-1)
+	gear[6] = "2025-01-03 00:00:00"
+	assert(refine.refined(gear,items["3619"],now)==10)
+	var normal := {"DetailType":3,"MakeCost":1999,"Level":7,"IsEquip":true}
+	gear[10] = 0
+	assert(refine.refined(gear,normal,now)==-1)
+	gear[14] = {3:"Maker"}
+	assert(refine.refined(gear,normal,now)==1)
+	gear[4] = 1
+	assert(refine.refined(gear,normal,now)==-1)
 	for mode in [-1,-2]:
 		var split = preload("res://game/crystals.gd").new()
 		archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))
