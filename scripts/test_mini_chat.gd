@@ -18,8 +18,16 @@ func run():
 	ui.open({})
 	ui.startup.hide()
 	ui.cover.hide()
+	ui.ready_to_play = true
+	ui.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
 	ui.hud.hide()
-	ui.settings.show()
+	assert(not ui.form.visible and not ui.button.visible)
+	for action in [ui.settings.leave,ui.settings.outfit]:
+		ui.settings.panel.show()
+		assert(action.is_visible_in_tree())
+		action.pressed.emit()
+		assert(not ui.settings.panel.visible)
+		assert(ui.settings.events.pop_front().op==("leave" if action==ui.settings.leave else "outfit"))
 	ui.quick_items.show()
 	ui.bottom.show()
 	ui.chat.show()

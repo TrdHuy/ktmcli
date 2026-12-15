@@ -6,6 +6,8 @@ const TITLES := ["Nhạc nền","Âm thanh kỹ năng","Tầm nhìn","Ẩn tên 
 var events := []
 var launch := Button.new()
 var panel := Panel.new()
+var leave := Button.new()
+var outfit := Button.new()
 var controls := []
 
 func _ready():
@@ -19,6 +21,12 @@ func _ready():
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(900,600)
+	for action in [leave,outfit]:
+		panel.add_child(action)
+		action.size = Vector2(170,52)
+		action.position = Vector2(32 if action==leave else 698,528)
+		action.text = "Thoát QA" if action==leave else "Trang phục"
+		action.pressed.connect(request.bind("leave" if action==leave else "outfit"))
 	for index in TITLES.size():
 		if index>=3 and index<14:
 			var box := CheckButton.new()
@@ -67,6 +75,10 @@ func open(values:Array):
 			controls[i].value = values[i]
 			controls[i].value_changed.emit(controls[i].value)
 	panel.show()
+
+func request(op:String):
+	events.append({"op":op})
+	panel.hide()
 
 func finish(save:bool):
 	if save:

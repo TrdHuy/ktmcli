@@ -319,7 +319,7 @@ func show_update_status(data:Dictionary):
 	startup.display(data)
 	ready_to_play = data.phase=="ready"
 	hint.text = data.phase+"  "+data.version+"  "+data.reason
-	button.visible = ready_to_play or data.phase=="error"
+	button.visible = (ready_to_play and not settings.visible) or data.phase=="error"
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 	if data.reason=="loading_image":
 		hint.text = "Không thể tải ảnh cập nhật. Vui lòng khởi động lại trò chơi."
@@ -427,14 +427,16 @@ func show_session(data:Dictionary):
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
 	hud.visible = data.phase not in ["roster","creation"]
-	button.visible = ready_to_play and hud.visible and data.phase not in ["servers","disconnected","reconnecting"]
-	form.visible = data.enabled and data.phase not in ["servers","disconnected","reconnecting"]
+	settings.leave.visible = data.enabled
+	settings.outfit.visible = ready_to_play
+	button.visible = ready_to_play and not settings.visible and hud.visible and data.phase not in ["servers","disconnected","reconnecting"]
+	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
 	if data.phase=="servers":
 		form.clear_credentials()
 		servers.open(data)
 	else:
 		servers.hide()
-	if form.visible:
+	if form.visible or data.phase=="playing":
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
 		if not data.get("failure","").is_empty():
 			notice(data.failure)
@@ -447,7 +449,8 @@ func notice(message:String):
 
 func outfit_status(text:String,loading:bool):
 	button.disabled = loading
-	hint.text = text
+	settings.outfit.disabled = loading
+	notice(text)
 
 func open(textures:Dictionary):
 	cover.textures = textures
