@@ -186,7 +186,7 @@ class Game(StreamRequestHandler):
                 data = replies[cmd]
                 self.wfile.write(struct.pack("<IH", len(data)+2,cmd)+data)
                 continue
-            if cmd in (111,50065,50076) or (cmd==50099 and self.server.people_only):
+            if cmd in (111,50065,50066,50076) or (cmd==50099 and self.server.people_only):
                 body=bytes(v ^ 0x8C for v in packet[7:])
                 if cmd==111:
                     assert body==b"75"
@@ -222,6 +222,12 @@ class Game(StreamRequestHandler):
                         assert self.server.return_unit.wait(30)
                         message=record({1:490,2:2790,3:2250,4:0,6:100})
                         self.wfile.write(struct.pack("<IH",len(message)+2,119)+message)
+                    continue
+                elif cmd==50066:
+                    assert body==b"75"
+                    message=record({2:75,3:"Leader",7:18,8:285,9:163,24:1,36:"Sample"})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50066)+message)
+                    self.server.located.set()
                     continue
                 elif cmd==50065:
                     assert body==b"Leader"
@@ -1158,6 +1164,7 @@ def run():
                 server.shop_only = options.shop
                 server.welfare_only = options.welfare
                 server.welfare_opens = []
+                server.located = threading.Event()
                 server.people_only = options.people
                 server.equipment = threading.Event()
                 server.creation = options.creation
@@ -1415,6 +1422,9 @@ def run():
             print("PASS 45015 omitted on low FPS")
         capture("ready")
         if options.stance:
+            # Fold the shortcut bar before photographing the airborne model.
+            adb("shell","input","tap","1598","379")
+            time.sleep(0.6)
             adb("shell","input","tap","60","1029")
             assert game.seated.wait(5)
             wait(json.loads(Path("out/regions/layers-SitDown.json").read_bytes())["Female/Armor/armor00"]["6"]["url"])
@@ -1653,6 +1663,14 @@ def run():
             print("PASS Android open and close voice panel without recording")
             tap_panel(1500,185)
             search_leader()
+            tap_panel(608,342)
+            assert game.located.wait(5)
+            capture("location-report")
+            tap_panel(1276,327)
+            wait_change("location-report",(530,289,1330,754))
+            capture("browse-list")
+            tap_panel(930,276)
+            print("PASS Android player location 50066 and return to results")
             adb("shell","input","tap","792","342")
             assert game.equipment.wait(5)
             wait_change("ready",(330,140,1480,920))

@@ -154,6 +154,10 @@ Sau khi tạo các gói, chạy `bash scripts/verify.sh` và khởi động `pyt
 "$G" --headless --path client --script check.gd -- --regions "$PWD/out"
 ```
 
+### Kiểm tra tương tác bản đồ trên Linux
+
+Với `G` trỏ tới Godot, chạy `python3 scripts/test_world.py` từ thư mục gốc sau khi import dự án. Tám nhóm kiểm tra chạy độc lập với máy chủ và gói tài nguyên. Script dừng khi thiếu kết quả PASS, khi có lỗi GDScript hoặc khi quá thời gian. Để chạy riêng ca ngồi và khinh công, dùng `"$G" --headless --path client --script "$PWD/scripts/test_character_travel.gd"`.
+
 ### Kiểm thử Android theo hành trình
 
 Dùng AVD riêng với khung hình ngang 1920 × 1080 và APK `org.wayfarerlab.audit` đã cài. Dừng server local sau lượt trên, hoàn tất `scripts/android_matrix.py` theo README và kiểm tra `out/http/mode` đang là `v2`. Mỗi lượt tự mở server loopback, khởi động lại app và chụp ảnh các bước. Tài khoản, giao dịch và vật phẩm trong các lượt này đều là dữ liệu mô phỏng. Các lệnh không chạy trên điện thoại thật.
@@ -168,7 +172,9 @@ python3 scripts/android_region.py --welfare --evidence out/evidence/welfare
 |---|---|
 | `--creation` | Tạo nhân vật nữ từ ô trống, nhập tên, chọn nhân vật mới |
 | `--items` | Vào bản đồ, mở túi và xem chi tiết vật phẩm |
-| `--people` | Mở và đóng khung thoại, xem trang bị, chuyển trang xếp hạng, xem hồ sơ từ bạn bè và xử lý hai lời mời |
+| `--people` | Mở vật phẩm trong chat, đóng bảng thoại, tìm người, nhận vị trí qua 50066, quay lại danh sách, xem trang bị, xếp hạng, hồ sơ và xử lý lời mời |
+| `--resident` | Theo dõi nhiệm vụ, tới mốc rồi đi thêm 75 đơn vị đến cách NPC 45 đơn vị, mở và trả lời đúng hội thoại |
+| `--stance` | Ngồi qua 50008 và 50007, dùng kỹ năng 10, nhận quỹ đạo 45020 rồi xác nhận gói vị trí 112 tại điểm hạ cánh |
 | `--materials` | Ghép và tách Huyền Tinh, nộp vật phẩm, luyện hóa, kiểm tra mật khẩu phụ giả lập, cường hóa Ấn và trang bị |
 | `--shop` | Mua hai món, bán đúng vật phẩm ID 37 và mua lại |
 | `--welfare` | Tăng cấp, Tích lũy, Online, 7 ngày, Thưởng nạp và Thẻ tháng |
