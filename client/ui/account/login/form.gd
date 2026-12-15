@@ -72,7 +72,7 @@ func clear_creation():
 
 func choose_body(index:int):
 	sex.select(index)
-	creation.select(index)
+	creation.press(index)
 
 func choose_slot(index:int):
 	if op!="select" or not picker.visible:
@@ -91,7 +91,8 @@ func submit():
 		events.append({"op":op,"user":user.text,"password":password.text})
 	elif op=="create":
 		var selected := village.get_selected_id() if village.selected>=0 else -1
-		events.append({"op":op,"nickname":nickname.text,"sex":sex.get_selected_id(),"village":selected})
+		var body := int(not creation.male_on) if creation.visible else sex.get_selected_id()
+		events.append({"op":op,"nickname":nickname.text,"sex":body,"village":selected})
 	elif op=="select":
 		if picker.selected<0 or picker.selected>=picker.count or not picker.slots[picker.selected].assigned:
 			show_selection_error("Xin hãy chọn một nhân vật.")

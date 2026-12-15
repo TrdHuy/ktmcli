@@ -8,6 +8,8 @@ var field := LineEdit.new()
 var create := TextureButton.new()
 var clips := []
 var sheets := []
+var male_on := true
+var model_index := -1
 
 func _ready():
 	hide()
@@ -50,7 +52,19 @@ func display(skins:Dictionary,intros:Array,images:Array,index:int):
 	select(index)
 	layout()
 
+func press(index:int):
+	# The headers have no toggle group in the original prefab. A second tap
+	# toggles the male flag without changing the active sprite or preview.
+	if model_index==index:
+		if index==0:
+			male_on = not male_on
+		tabs[index].set_pressed_no_signal(true)
+		return
+	select(index)
+
 func select(index:int):
+	model_index = index
+	male_on = index==0
 	for i in 2:
 		tabs[i].button_pressed = i==index
 	if index>=0 and index<sheets.size() and index<clips.size() and sheets[index]:
@@ -59,6 +73,8 @@ func select(index:int):
 		model.stop()
 
 func release():
+	model_index = -1
+	male_on = true
 	hide()
 	field.release_focus()
 	model.stop()
