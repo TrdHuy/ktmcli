@@ -242,7 +242,7 @@ func layout(view:Vector2,margin:=0.0):
 	monster_face.layout(view,margin)
 	people.layout(view)
 	client_dialog.layout(view)
-	item_details.position = (view-item_details.size)/2
+	item_details.layout(view)
 	inspection.position = (view-inspection.size)/2
 	team.layout(view)
 	chat.layout(view)
@@ -258,7 +258,7 @@ func layout(view:Vector2,margin:=0.0):
 	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
-	notifications.action_top = item_details.position.y+item_details.actions.position.y if item_details.visible else INF
+	notifications.action_top = INF
 	if friends.pending.is_visible_in_tree():
 		notifications.action_top = friends.pending.accept.global_position.y
 	hint.size = Vector2(650,38)

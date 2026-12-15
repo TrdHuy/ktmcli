@@ -46,7 +46,7 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	assert(cell.level.text=="2" and cell.more.disabled and cell.bonus.text=="+2")
 	tip.display(model.details(0,spells,symbols,{"5":school},5),icons,textures)
 	var text:String = card.body.get_parsed_text()
-	assert(text.contains(skill.ShortDesc) and text.contains(skill.FullDesc))
+	assert(card.short.text==skill.ShortDesc and text.contains(skill.FullDesc))
 	assert(text.contains("Cấp hiện tại: 3/20") and text.contains("Cấp kế tiếp: 4/20"))
 	assert(text.contains("Vũ khí: Kiếm") and text.contains("Cự ly thi triển: 520"))
 	assert(model.order()=={"route":2,"changes":{107:1}})

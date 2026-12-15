@@ -86,6 +86,8 @@ def convert(root, out):
     build_mini_frame(out)
     from event_art import build as build_event_board
     build_event_board(out)
+    from tooltip_art import build as build_tooltip
+    build_tooltip(out)
     from hand_art import build as build_hand
     build_hand(out)
     build_query(out)
