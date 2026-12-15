@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+const LIMIT := 6
 var id := -1
 var leader := -1
 var members := {}
@@ -49,7 +50,8 @@ func snapshot() -> Dictionary:
 
 static func person(row:Dictionary) -> Dictionary:
 	return {"name":row[3],"level":row[7],"map":row[24],"x":row[8],"y":row[9],"hp":row[11],
-		"max_hp":row[12],"portrait":row[25],"faction":row[5]}
+		"max_hp":row[12],"portrait":row[25],"faction":row[5],"sex":row[4],
+		"outfit":{1:row[15],3:row[16],0:row[18],15:row[19]},"forge":row[17],"series":row[26]}
 
 func ingest(code:int,data:PackedByteArray,me:int):
 	if code in [50016,50017,50019,50022,50025,50026]:
@@ -79,6 +81,8 @@ func ingest(code:int,data:PackedByteArray,me:int):
 				if fields.size()<2:
 					return
 				leader = first
+				applicants.clear()
+				tip = "Bạn được bổ nhiệm làm đội trưởng." if first==me else "%s được bổ nhiệm làm đội trưởng."%fields[1]
 			50025:
 				clear()
 				tip = "Bạn đã rời nhóm."
@@ -115,7 +119,9 @@ func ingest(code:int,data:PackedByteArray,me:int):
 				id = row[1]
 				leader = row[2]
 				members.clear()
-				for entry in row[3]:
+				for entry in row[3] if row[3] else []:
+					if members.size()>=LIMIT:
+						tip = "Không thể thêm thành viên khi nhóm đã đầy!"
 					applicants.erase(entry[2])
 					members[entry[2]] = person(entry)
 				invite = {}
@@ -131,7 +137,10 @@ func ingest(code:int,data:PackedByteArray,me:int):
 						tip = ("%s bị trục xuất khỏi nhóm." if code==50021 else "%s đã rời nhóm.")%row[8]
 				elif row[7]==1:
 					members[row[1]] = {"map":row[2],"x":row[3],"y":row[4],"hp":row[5],"max_hp":row[6],
-						"name":row[8],"faction":row[9],"level":row[10],"portrait":row[17]}
+						"name":row[8],"faction":row[9],"level":row[10],"portrait":row[17],
+						"sex":0,"outfit":{1:row[12],3:row[13],0:row[15],15:row[16]},"forge":row[14],"series":0}
 					applicants.erase(row[1])
 					tip = "%s đã gia nhập nhóm."%row[8]
+					if members.size()>LIMIT:
+						tip = "Không thể thêm thành viên khi nhóm đã đầy!"
 	changed = true

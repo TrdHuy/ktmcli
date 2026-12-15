@@ -1,17 +1,30 @@
 extends Control
 
 const Applicant = preload("res://ui/team_applicant.gd")
+const Member = preload("res://ui/team_member.gd")
+const SpriteButton = preload("res://ui/sprite_button.gd")
 var mini = preload("res://ui/mini_team.gd").new()
 var launcher := Button.new()
 var panel := Panel.new()
-var list := VBoxContainer.new()
-var header := Label.new()
+var list := GridContainer.new()
+var roster := HBoxContainer.new()
+var previews := []
+var tabs := []
+var controls := {}
+var actions := HBoxContainer.new()
+var members := ScrollContainer.new()
+var requests := ScrollContainer.new()
+var areas := {}
+var cards := {}
+var art := TextureRect.new()
+var display_order := []
 var dialog := Panel.new()
 var question := Label.new()
 var events := []
 var state := {}
 var me := 0
 var selected := -1
+var initial_mark := -1
 var factions := {}
 var faces := {}
 var images := {}
@@ -22,24 +35,60 @@ func _ready():
 	add_child(launcher)
 	launcher.size = Vector2(126,42)
 	launcher.text = "Đội ngũ"
-	launcher.pressed.connect(open)
+	launcher.pressed.connect(choose.bind("info",-1))
 	add_child(mini)
 	mini.manage.pressed.connect(choose.bind("info",-1))
 	add_child(panel)
-	panel.size = Vector2(770,480)
+	panel.size = Vector2(1588,999)
 	panel.hide()
-	header.position = Vector2(28,20)
-	header.size = Vector2(580,52)
-	header.add_theme_font_size_override("font_size",23)
-	panel.add_child(header)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(28,85)
-	scroll.size = Vector2(718,366)
-	scroll.add_child(list)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(scroll)
-	var close := action(panel,"Đóng","close")
-	close.position = Vector2(596,15)
+	panel.hidden.connect(clear_roster)
+	panel.add_child(art)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.mouse_filter = MOUSE_FILTER_IGNORE
+	art.size = panel.size
+	var close = button(panel,"Đóng","Btn_Close","close")
+	close.position = Vector2(1506,18)
+	close.size = Vector2(64,64)
+	var group := ButtonGroup.new()
+	for entry in [["Thành viên","Btn_ThanhVien","Btn_ThanhVien_Active"],["Xin vào đội","Btn_xinvaodoi","Btn_xinvaodoi_active"]]:
+		var tab := SpriteButton.new()
+		tab.configure("team_"+entry[1],"team_"+entry[2],group)
+		tab.text = entry[0]
+		tab.position = Vector2(68+230*tabs.size(),100)
+		tab.size = Vector2(210,65)
+		tab.pressed.connect(select_tab.bind(tabs.size()))
+		panel.add_child(tab)
+		tabs.append(tab)
+	panel.add_child(members)
+	panel.add_child(requests)
+	members.position = Vector2(68,182)
+	members.size = Vector2(1448,666)
+	members.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	members.add_child(roster)
+	roster.add_theme_constant_override("separation",20)
+	roster.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for i in 6:
+		var cell := Member.new()
+		roster.add_child(cell)
+		previews.append(cell.preview)
+		cell.pressed.connect(pick.bind(cell))
+	requests.position = Vector2(68,217)
+	requests.size = Vector2(1448,596)
+	requests.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	requests.add_child(list)
+	list.columns = 2
+	list.add_theme_constant_override("h_separation",45)
+	list.add_theme_constant_override("v_separation",45)
+	panel.add_child(actions)
+	actions.position = Vector2(68,891)
+	actions.size = Vector2(1448,65)
+	actions.alignment = BoxContainer.ALIGNMENT_END
+	actions.add_theme_constant_override("separation",50)
+	button(actions,"Tạo nhóm","Btn_TaoNhom","create")
+	button(actions,"Rời nhóm","Btn_RoiNhom","leave")
+	button(actions,"Nhường đội trưởng","Btn_NhuongDoi","promote")
+	button(actions,"Trục xuất","Btn_TrucXuat","kick")
+	select_tab(0)
 	add_child(dialog)
 	dialog.size = Vector2(520,212)
 	dialog.hide()
@@ -54,7 +103,8 @@ func _ready():
 func layout(view:Vector2):
 	size = view
 	launcher.position = Vector2(22,130)
-	panel.position = (view-panel.size)/2
+	panel.scale = Vector2.ONE*minf(view.x/1920.0,view.y/1080.0)
+	panel.position = (view-panel.size*panel.scale)/2
 	dialog.position = (view-dialog.size)/2
 
 func action(parent:Control,text:String,op:String,id:=-1) -> Button:
@@ -65,9 +115,43 @@ func action(parent:Control,text:String,op:String,id:=-1) -> Button:
 	parent.add_child(button)
 	return button
 
+func button(parent:Control,caption:String,key:String,op:String) -> Button:
+	var command := SpriteButton.new()
+	command.text = caption
+	command.configure("team_"+key,"team_"+key)
+	command.custom_minimum_size = Vector2(64,64) if op=="close" else Vector2(210,65)
+	command.pressed.connect(choose.bind(op,-1))
+	parent.add_child(command)
+	controls[op] = command
+	return command
+
+func clear_roster():
+	cards = {}
+	selected = -1
+	initial_mark = -1
+	display_order.clear()
+	for cell in roster.get_children():
+		cell.clear()
+
+func select_tab(index:int):
+	tabs[index].button_pressed = true
+	members.visible = index==0
+	requests.visible = index==1
+
+func pick(cell:Member):
+	if not cell.disabled:
+		choose("select",cell.role)
+
 func open():
-	refresh()
+	select_tab(0)
+	members.scroll_horizontal = 0
+	requests.scroll_vertical = 0
+	# The initial toggles are set before the member callbacks are wired.
+	# A highlighted card alone does not authorize kick or promotion.
+	selected = -1
+	initial_mark = state.members.keys()[-1] if state.get("members") else -1
 	panel.show()
+	refresh(true)
 
 func choose(op:String,id:int):
 	if op=="close":
@@ -84,31 +168,86 @@ func choose(op:String,id:int):
 		if not state.requests.has(id) or state.members.has(id):
 			return
 	if op=="select":
+		if not panel.visible or not display_order.has(id):
+			return
 		selected = id
-		refresh()
+		refresh_actions()
 		return
+	if op in ["promote","kick"]:
+		if not panel.visible or selected==me or not display_order.has(selected) or state.leader!=me:
+			return
+		id = selected
 	events.append({"op":"team","action":op,"other":id})
 
 func mini_active(margin:float,board_active:bool) -> bool:
 	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible,size)
 
-func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={}):
+func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={},maps:Dictionary={},looks:Dictionary={}):
+	var decorate := not is_same(images,textures)
 	factions = schools
 	faces = portraits
 	images = textures
+	areas = maps
+	cards = looks
 	mini.apply(data,me,schools,portraits,textures)
+	var previous := state
 	state = data
-	if data.get("show_team",false):
-		panel.show()
-	if not state.members.has(selected):
-		selected = -1
 	dialog.visible = not state.invite.is_empty()
 	if dialog.visible:
 		question.text = "%s mời bạn gia nhập tổ đội."%state.invite.name
-	if panel.visible:
-		refresh()
+	if data.get("show_team",false) and not panel.visible:
+		open()
+	elif panel.visible:
+		if previous.get("leader")!=state.leader or previous.get("members",{}).size()>state.members.size():
+			selected = state.leader
+		else:
+			for id in state.members:
+				if not previous.get("members",{}).has(id):
+					selected = id
+		refresh(decorate)
 
-func refresh():
+func refresh_actions():
+	if selected!=-1 or not display_order.has(initial_mark):
+		initial_mark = -1
+	var marked := selected if selected!=-1 else initial_mark
+	for cell in roster.get_children():
+		cell.button_pressed = not cell.disabled and cell.role==marked
+	var grouped:bool = state.get("id",-1)!=-1
+	controls.create.visible = not grouped
+	controls.leave.visible = grouped
+	var manage:bool = grouped and state.leader==me and selected!=me and display_order.has(selected)
+	controls.promote.visible = manage
+	controls.kick.visible = manage
+
+func refresh(decorate:=false):
+	if decorate:
+		art.texture = images.get("team_Background")
+		for button_view in controls.values()+tabs:
+			button_view.bind_images(images)
+	var people:Dictionary = state.get("members",{})
+	display_order = display_order.filter(func(id):return people.has(id))
+	for id in people:
+		if not display_order.has(id) and display_order.size()<6:
+			display_order.append(id)
+	if state.get("leader") in display_order:
+		display_order.erase(state.leader)
+		display_order.push_front(state.leader)
+	if not display_order.has(selected):
+		selected = -1
+	for i in 6:
+		var cell:Member = roster.get_child(i)
+		if decorate:
+			cell.decorate(images)
+		if i>=display_order.size():
+			if not cell.disabled:
+				cell.clear()
+			continue
+		var id:int = display_order[i]
+		var person:Dictionary = people[id]
+		var school:Dictionary = factions.get(str(person.faction),{})
+		var area:Dictionary = areas.get(str(person.map),{})
+		cell.display(id,person,id==state.leader,school,area.get("Name",""),cards.get(id,{}))
+	refresh_actions()
 	# A regular update of member health must not destroy a button that
 	# the leader is holding in the separate list of waiting players.
 	var waiting := {}
@@ -119,23 +258,7 @@ func refresh():
 		else:
 			list.remove_child(row)
 			row.queue_free()
-	header.text = "Tổ đội"
-	if state.is_empty() or state.id==-1:
-		action(list,"Tạo nhóm","create")
-		return
-	var bar := HBoxContainer.new()
-	list.add_child(bar)
-	action(bar,"Rời nhóm","leave")
-	if state.leader==me and selected!=me and state.members.has(selected):
-		action(bar,"Trục xuất","kick",selected)
-		action(bar,"Nhường đội trưởng","promote",selected)
-	for id in state.members:
-		var person:Dictionary = state.members[id]
-		var name := "%s%s · Cấp %d · %d/%d"%["Đội trưởng · " if id==state.leader else "",person.name,person.level,person.hp,person.max_hp]
-		var entry := action(list,name,"select",id)
-		entry.toggle_mode = true
-		entry.button_pressed = id==selected
-	if state.leader==me:
+	if can_review:
 		for id in state.requests:
 			if state.members.has(id):
 				continue
@@ -158,6 +281,8 @@ func reset():
 	factions = {}
 	faces = {}
 	images = {}
+	cards = {}
+	areas = {}
 	dialog.hide()
 	panel.hide()
 	state = {}
