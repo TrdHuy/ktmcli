@@ -31,6 +31,7 @@ def convert(root, out):
                         ("FactionBattle_Ranking", "Icon_BxhMonphai"),
                         ("Guild_Activity_ColonyDispute_Achievement", "icon_chiencong")]:
         sprites(bundle, {key})[key].save(out / f"event_{key}.png", optimize=True)
+    sprites("AutoFight", {"Icon_Muiten"})["Icon_Muiten"].save(out / "auto_arrow.png", optimize=True)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query

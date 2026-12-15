@@ -285,7 +285,11 @@ class Game(StreamRequestHandler):
                     assert decode(config[2])[1]==1 and decode(config[2])[2]==800
                     assert decode(config[1],raw=True,first=True)[11]==1
                     assert not self.server.auto_saved.is_set()
-                    self.server.auto_saved.set()
+                    if self.server.auto_payload is None:
+                        self.server.auto_payload = payload
+                    else:
+                        assert self.server.auto_payload == payload
+                        self.server.auto_saved.set()
                 else:
                     self.server.saved.set()
                 continue
@@ -1291,6 +1295,7 @@ def run():
                 server.dismount = threading.Event()
                 server.quick_cleared = threading.Event()
                 server.auto_saved = threading.Event()
+                server.auto_payload = None
                 server.saved = threading.Event()
                 server.display_saved = threading.Event()
                 server.show_area = threading.Event()
@@ -2209,7 +2214,7 @@ def run():
             time.sleep(0.2)
             if save:
                 capture("auto-loot")
-                adb("shell","input","tap","1380","142")
+                adb("shell","input","tap","534","142")
                 time.sleep(0.2)
                 capture("training")
             adb("shell","input","tap","1145" if save else "775","920")
@@ -2217,7 +2222,7 @@ def run():
             if save:
                 assert game.auto_saved.wait(5)
             else:
-                assert not game.auto_saved.is_set()
+                assert game.auto_payload is None and not game.auto_saved.is_set()
         assert game.quick_cleared.wait(8)
         capture("on-foot")
         adb("shell","input","swipe","1851","834","1851","834","1300")

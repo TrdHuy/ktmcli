@@ -3589,7 +3589,9 @@ func check_pickers():
 	menu.finish(true)
 	var data:Dictionary = menu.events[0].values
 	assert(data[1][11][0]==1 and data[1][12]==1 and data[1][13]==2 and data[3][4][1]==1)
-	assert(source[1][12]==-1 and source[1][11][0]==-1)
+	# Only the two skill lists are shared in memory with the open Unity panel.
+	assert(source[1][12]==-1 and source[1][11][0]==1)
+	preload("res://tests/auto_fight.gd").run(root,menu,Config,preload("res://infra/network/driver/preferences.gd"),preload("res://infra/network/session.gd"))
 	menu.free()
 	print("PASS spell and potion filters and five separate slots per mode")
 
