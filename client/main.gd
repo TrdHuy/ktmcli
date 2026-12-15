@@ -1036,7 +1036,7 @@ func _process(delta):
 			send_motion(action)
 		elif action.has("warning"):
 			ui.notice(action.warning)
-	ui.bottom.authorize(session.get("gm_auth",0) if session.phase=="playing" else 0)
+	ui.bottom.sync_access(session)
 	if session.phase=="playing" and game.riding!=session.riding:
 		ui.set_riding(session.riding)
 		game.riding = session.riding
