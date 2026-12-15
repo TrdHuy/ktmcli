@@ -74,7 +74,7 @@ func snapshot() -> Dictionary:
 		"shop":driver.shop.snapshot() if phase=="playing" else {},
 		"funds":[driver.character.get(41,0),driver.character.get(7,0),driver.character.get(32,0),driver.character.get(40,0)],
 		"duel_result":driver.duel.take_result() if phase=="playing" else {},
-		"duel_id":driver.duel.opponent,"hostile":driver.duel.hostile,
+		"duel_id":driver.duel.opponent,"hostile":driver.duel.hostile,"attackers":driver.duel.take_attackers(),
 		"relation":{6:driver.character.get(6,0),8:driver.character.get(8,0),10:driver.character.get(10,0),
 			11:driver.character.get(11,0),37:driver.character.get(37,0),51:driver.character.get(51,-1)},
 		"trace_visual":driver.settings.get("trace_visual",false)==true,

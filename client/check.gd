@@ -3135,6 +3135,8 @@ func check_gameplay_baseline():
 	print("PASS objective kinds, missing quest, empty bag and duplicate slots")
 
 func check_quest_target_wire():
+	preload("res://tests/auto_target.gd").run(root,preload("res://game/auto_target.gd"),preload("res://game/hunt.gd"),
+		preload("res://game/field.gd"),preload("res://game/spells.gd"),preload("res://infra/network/driver/session.gd"))
 	var proto = preload("res://infra/network/driver/proto.gd")
 	var picker = preload("res://game/casting.gd").new()
 	var hunt = preload("res://game/hunt.gd").new()
