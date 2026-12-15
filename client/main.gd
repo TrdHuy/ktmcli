@@ -347,7 +347,7 @@ func handle(intent:Dictionary):
 				ui.notice("Phiên bản này chưa hỗ trợ lệnh GM.")
 		"lock_move":
 			game.lock_move = not game.lock_move
-			ui.bottom.set_locked(game.lock_move)
+			ui.notice(ui.bottom.set_locked(game.lock_move))
 		"jump","sit":
 			var request:Dictionary = preload("res://game/actors/stance_request.gd").prepare(
 				game,op=="jump",auto_context.get("learned"),game.loot.selling,game.is_seated(),game.is_flying())

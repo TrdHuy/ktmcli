@@ -8,6 +8,7 @@ const PAUSE := 2.0
 const Markup = preload("res://ui/hud/markup.gd")
 var messages := []
 var action_top := INF
+var tip_scale := 1.0
 var waiting := []
 var marquee := TextureRect.new()
 var window := Control.new()
@@ -43,21 +44,31 @@ func layout(view:Vector2):
 	marquee.scale = Vector2.ONE*factor
 	marquee.position = Vector2(view.x/2,0)+Vector2(-587.5,216+97.13379/2-42)*factor
 
-static func plain(text:String) -> String:
-	return RegEx.create_from_string("</?[a-zA-Z][^>]*>").sub(text,"",true)
+	if not is_equal_approx(factor,tip_scale):
+		tip_scale = factor
+		for entry in messages:
+			resize_tip(entry.node)
+
+func resize_tip(node:RichTextLabel):
+	node.add_theme_font_size_override("normal_font_size",maxi(1,roundi(30*tip_scale)))
+	node.size = Vector2(800*tip_scale,0)
+	node.size.y = node.get_content_height()
 
 func push(message:String):
 	if message.is_empty():
 		return
 	if messages.size()>=CAPACITY:
 		messages.pop_front().node.free()
-	var node := Label.new()
+	var node := RichTextLabel.new()
 	node.mouse_filter = MOUSE_FILTER_IGNORE
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	node.add_theme_font_size_override("font_size",20)
+	node.scroll_active = false
+	node.bbcode_enabled = true
+	node.add_theme_color_override("default_color",Color(0.4669811,1,0.980357))
 	node.add_theme_constant_override("outline_size",5)
-	node.text = plain(message)
+	node.text = Markup.colors(message)
 	add_child(node)
+	resize_tip(node)
 	messages.append({"node":node,"age":0.0})
 	set_process(true)
 
@@ -76,20 +87,19 @@ func reset():
 	set_process(false)
 
 func _process(dt:float):
-	var y := size.y-118
+	# Main canvas uses an upper center anchor and a bottom pivot.
+	var y := minf(238*tip_scale,action_top-8)
 	for i in range(messages.size()-1,-1,-1):
 		var entry:Dictionary = messages[i]
 		entry.age += dt
-		var label:Label = entry.node
+		var label:RichTextLabel = entry.node
 		if entry.age>=HOLD+FADE:
 			label.free()
 			messages.remove_at(i)
 			continue
 		label.modulate.a = clampf((HOLD+FADE-entry.age)/FADE,0,1)
-		label.size.x = size.x
-		y = minf(y,action_top-label.size.y-8)
-		label.position = Vector2(0,y)
 		y -= label.size.y
+		label.position = Vector2((size.x-label.size.x)/2,y)
 	if gap>0:
 		gap = maxf(0.0,gap-dt)
 		if gap==0:

@@ -146,12 +146,13 @@ func drain() -> Array:
 	pending = []
 	return out
 
-func set_locked(value:bool):
+func set_locked(value:bool) -> String:
 	if lock_icons:
 		lock_move.icon = lock_icons[int(value)]
 	lock_move.flat = lock_move.icon!=null
 	lock_move.tooltip_text = "Mở khóa di chuyển" if value else "Khóa di chuyển"
 	lock_move.text = "" if lock_move.icon else ("Mở khóa" if value else "Khóa")
+	return ("Mở" if value else "Tắt")+" chức năng dùng JoyStick chỉ đổi hướng nhân vật."
 
 func artwork(textures:Dictionary):
 	admin.icon = textures.get("Btn_GM")
