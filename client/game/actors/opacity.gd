@@ -22,4 +22,4 @@ func sample(now:int,point:Vector2,zones:PackedByteArray,side:int):
 	alpha = limit*0.5 if zones[cell.x*side+cell.y]&1 else limit
 
 func tint(color:Color) -> Color:
-	return Color(color,color.a*alpha)
+	return Color(color,alpha)
