@@ -21,7 +21,9 @@ static func describe(state:Dictionary,prayers:Array,skills:Dictionary,items:Dict
 			history.append("<color=#%s>%s</color>"%[COLORS[index],SIGNS[index]])
 	var result := {"history":" - ".join(history) if state.key else "Chưa Chúc phúc",
 		"word":"","thing":"","buffs":"","awards":[]}
-	for record in prayers:
+	# Prior packs stored XML rows directly. Resolve duplicate results by last assignment.
+	for i in range(prayers.size()-1,-1,-1):
+		var record:Dictionary = prayers[i]
 		if record.Result!=state.key:
 			continue
 		result.word = record.PrayWord

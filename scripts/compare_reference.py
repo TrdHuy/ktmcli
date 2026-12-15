@@ -544,6 +544,7 @@ if __name__ == "__main__":
         base + "Loader/Loader_Quest.cs",base + "Loader/Loader_Activity.cs"
     ])
     compare("visuals", "visuals", 11, [
+        base+"Loader/Loader_Activity.cs", base+"Entities/Config/ActivityXML.cs",
         base+"Loader/Loader.cs", base+"Loader/Loader_WeaponEnhanceEffect.cs",
         base+"Entities/Config/WeaponEnhanceConfigXML.cs",base+"Entities/ActionSet/Bullet/BulletActionSetSound.cs",
         base+"Entities/ActionSet/Monster/MonsterActionSetSound.cs",

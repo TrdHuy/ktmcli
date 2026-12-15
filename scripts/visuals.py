@@ -51,6 +51,7 @@ def elements(root):
 
 
 def prayers(root):
+    results = {}
     for n in root.findall("Pray"):
         row = fields(n,"Repute","Result PrayWord PrayThing")
         for attr in ("Items","Buffs"):
@@ -62,7 +63,8 @@ def prayers(root):
                 except ValueError:
                     continue
             row[attr] = pairs
-        yield row
+        results[row["Result"]] = row
+    return results.values()
 
 
 def circle(root):
