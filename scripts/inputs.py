@@ -58,6 +58,7 @@ def prepare(root):
         selected.add(matches[0])
         return matches[0]
 
+    choose("Effect_0/Data/Resources/Effect/DefaultShadow.unity3d")
     for n in range(1, 33):
         choose(f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d")
     for name in ["MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle", "MainGame/LocalMapQuestIcon", "MainGame/StarIcon"]:

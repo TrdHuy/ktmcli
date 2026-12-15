@@ -61,6 +61,11 @@ func _draw():
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
 			units.append([pos,i])
 	if not trial.actors:
+		if textures.has("selection") and state.get("target",-1)>0:
+			var spot = preload("res://game/actors/selection.gd").locate(state.target,onscreen,state.get("players",[]),prefs)
+			if spot!=null:
+				var ring:Texture2D = textures.selection
+				draw_texture(ring,spot-ring.get_size()/2)
 		for entry in state.get("players",[]):
 			if not prefs or prefs[6]==0:
 				units.append([entry.pos,entry])
