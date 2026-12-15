@@ -230,6 +230,7 @@ func session(data:Dictionary):
 	vendors.clear()
 	own_stall = ""
 	relations.target = 0
+	other_actions.clear()
 	sprite_index.clear()
 	wardrobe.reset()
 	conditions = Conditions.new()
@@ -1021,6 +1022,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if sprite_index.marked>0:
 		state.selection = preload("res://game/actors/selection.gd").locate(
 			sprite_index.marked,origin,players,creatures,fallen,sprite_index.residents)
+	if other_actions:
+		tick_other_actions()
 	state.mounted = riding
 	state.lift = posture.lift
 	state.trail = posture.trail
@@ -1105,6 +1108,28 @@ func portal(dt:float,level:int) -> Dictionary:
 		stand_for_transfer()
 	return gate
 
+const OtherActions = preload("res://game/actors/other_actions.gd")
+var other_actions := {}
+
+func queue_other_action(id:int,process:Dictionary,finish:Dictionary={}):
+	if not other_actions.has(id):
+		other_actions[id] = OtherActions.new()
+	other_actions[id].enqueue(process,finish)
+
+func tick_other_actions():
+	for id in other_actions.keys():
+		if not other_actions.has(id):
+			continue
+		if id==quest_trace.player:
+			if not alive:
+				continue
+		elif players.has(id) and players[id].hp<=0:
+			continue
+		elif not players.has(id) and not creatures.has(id) and not sprite_index.residents.has(id):
+			other_actions.erase(id)
+			continue
+		other_actions[id].tick()
+
 var sprite_index = preload("res://game/actors/sprite_index.gd").new()
 var creatures := {}
 var fallen := {}
@@ -1118,6 +1143,7 @@ func release_actor(group:Dictionary,id:int):
 		offices.ranks.erase(id)
 	elif group[id].has("dash"):
 		group[id].dash.cancel()
+	other_actions.erase(id)
 	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
 	if relations.target==id:
 		relations.target = 0
@@ -1138,6 +1164,7 @@ func creature_step(session_data:Dictionary,dt:float):
 				session_data.get("population",{}).has("units"),session_data.get("npc_revision",0)):
 			magic.aura(mark,0,session_data.rate)
 		for id in sprite_index.retired:
+			other_actions.erase(id)
 			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
 	var now := Time.get_ticks_msec()
 	if session_data.get("phase")=="playing":
@@ -1168,6 +1195,7 @@ func creature_step(session_data:Dictionary,dt:float):
 					actor.motion.facing = event.direction
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
 				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"action":"die","age":0.0,"phase":0.0}
+			other_actions.erase(id)
 			creatures.erase(id)
 	for id in fallen.keys():
 		var actor:Dictionary = fallen[id]

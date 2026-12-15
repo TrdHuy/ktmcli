@@ -792,3 +792,4 @@ Assets/Scripts/Server/Tools/AStar/PathFinderFast.cs	566e1be4b17369292dc6aa6127e9
 Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs	63e5146d6e7df165306360b2b608b06c846b485b	PORTED	client/game/motion.gd	128	scripts/test_sprite_motion.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ClickableCollider2D.cs	42d844642f6f60bdeed31d5c84b559a8f411dff2	PORTED	client/game/input/world_click.gd	128	scripts/test_world_click.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Skill.cs	8a76723e3e9621944345ae140ee6f3f0160b7f35	PORTED	client/game/item_details.gd	128	client/tests/skill_tree.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Others.cs	91407ec130802c491ff92433fa7a15aa85756d7f	PORTED	client/game/actors/other_actions.gd	128	scripts/test_sprite_events.gd
