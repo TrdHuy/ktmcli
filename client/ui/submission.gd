@@ -10,7 +10,7 @@ var description := RichTextLabel.new()
 var detail := RichTextLabel.new()
 var code := LineEdit.new()
 var bag := ScrollContainer.new()
-var cells := Control.new()
+var cells := preload("res://ui/bag_slots.gd").new()
 var placed := Control.new()
 var equipment:Box
 var message_box := TextureRect.new()
@@ -162,15 +162,8 @@ func display(data:Dictionary,fresh:=false):
 	if textures.get("bag_effects"):
 		background.texture = textures.bag_effects
 		background.region_rect = Rect2(0,0,80,80)
-	while cells.get_child_count()>data.capacity:
-		var old := cells.get_child(-1)
-		cells.remove_child(old)
-		old.queue_free()
-	cells.custom_minimum_size = Vector2(maxi(0,ceili(data.capacity/4.0)*140-20),540)
-	for i in data.capacity:
-		if i==cells.get_child_count():
-			slot(cells,Vector2(floori(i/4.0),i%4)*140,i)
-		cells.get_child(i).display(data.bag.get(i,{}),textures,false)
+	for cell in cells.display(data.capacity,data.bag,textures,false):
+		cell.pressed.connect(inspect.bind(cell,cell.get_index(),true))
 	for i in 15:
 		placed.get_child(i).display(data.placed.get(i,{}),textures,false)
 	equipment.display(data.placed.get(-1,{}),textures,false)

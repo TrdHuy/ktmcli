@@ -5717,7 +5717,7 @@ func check_exchange():
 	assert(not driver.request({"action":11},9))
 	assert(not driver.request({"action":7,"amount":11},9,10))
 	assert(driver.request({"action":7,"amount":10},9,10)==[172,"9:93:7:10"])
-	var cell = panel.inventory.get_child(0).get_child(0)
+	var cell = panel.inventory.get_child(0)
 	cell.pressed.emit()
 	var add = panel.events.pop_front().actions[0].intent
 	assert(driver.request(add,9)==[172,"9:93:5:55"])

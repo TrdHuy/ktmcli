@@ -3,7 +3,7 @@ extends Panel
 const ItemBox = preload("res://ui/item_box.gd")
 var events := []
 var purse = preload("res://ui/money_grid.gd").new(13)
-var inventory := GridContainer.new()
+var inventory := preload("res://ui/bag_slots.gd").new(4,66.0)
 var offer := GridContainer.new()
 var received := GridContainer.new()
 var scroll := ScrollContainer.new()
@@ -38,9 +38,9 @@ func _ready():
 		add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(inventory)
-	inventory.columns = 4
 	offer.columns = 5
 	received.columns = 5
 	partner.clip_text = true
@@ -144,7 +144,10 @@ func inspect(cell:ItemBox,action:int):
 
 func set_inventory(data:Dictionary,textures:Dictionary={}):
 	state.bag = data
-	fill(inventory,data,textures,5)
+	for cell in inventory.display(data.capacity,data.slots,textures,false):
+		cell.pressed.connect(inspect.bind(cell,5))
+	for cell in inventory.get_children():
+		cell.tooltip_text = cell.entry.get("name","")
 
 func item_warning(intent:Dictionary) -> String:
 	if visible and intent.ticket==state.ticket:
@@ -163,7 +166,7 @@ func display(data:Dictionary,textures:Dictionary={}):
 		hide()
 		return
 	if not visible or data.ticket!=state.get("ticket"):
-		scroll.scroll_vertical = 0
+		scroll.scroll_horizontal = 0
 		dialog.hide()
 	state = data
 	available = data.available

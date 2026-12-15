@@ -1,15 +1,12 @@
 extends ScrollContainer
 
-const Item = preload("res://ui/item_box.gd")
-var grid := GridContainer.new()
+var grid := preload("res://ui/bag_slots.gd").new(4,66.0)
 var selected := -1
 var slots := []
 
 func _ready():
-	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation",10)
-	grid.add_theme_constant_override("v_separation",10)
+	horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(grid)
 
 func select(index:int):
@@ -31,9 +28,9 @@ func display(rows:Array,textures:Dictionary,capacity:int):
 				index += 1
 		records[index] = position
 		capacity = maxi(capacity,index+1)
+	grid.resize_slots(capacity)
 	for index in capacity:
-		var cell := Item.new()
-		grid.add_child(cell)
+		var cell = grid.get_child(index)
 		if not records.has(index):
 			cell.display({},textures,false)
 			continue

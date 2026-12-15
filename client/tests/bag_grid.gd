@@ -30,7 +30,7 @@ static func run(root,shop,request,stones,exchange,seller):
 	stall.display({"mode":"sell","title":"Store","items":rows,"listed":[rows[1]]})
 	trade.state.ticket = 22
 	trade.show()
-	trade.inventory.get_child(3).get_child(0).pressed.emit()
+	trade.inventory.get_child(3).pressed.emit()
 	var action = trade.events.pop_front().actions[0].intent
 	assert(trade.item_warning(action).is_empty())
 	stall.inventory.select(1)
@@ -54,7 +54,7 @@ static func run(root,shop,request,stones,exchange,seller):
 	assert(trade.state.bag.slots.size()==1 and not trade.item_warning(action).is_empty())
 	assert(stall.items.size()==1 and stall.post.disabled and stall.listed.size()==1)
 	stall.post.pressed.emit()
-	trade.inventory.get_child(3).get_child(0).pressed.emit()
+	trade.inventory.get_child(3).pressed.emit()
 	assert(stall.events.is_empty() and trade.events.is_empty())
 	submit.sync(refreshed)
 	crystals.sync({"money":1,"locked":2,"goods":refreshed})

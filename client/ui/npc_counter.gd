@@ -1,7 +1,8 @@
 extends Control
 
 const Item = preload("res://ui/item_box.gd")
-var grid := GridContainer.new()
+var grid := preload("res://ui/bag_slots.gd").new(5,62.0)
+var inventory_scroll:ScrollContainer
 var returns := VBoxContainer.new()
 var events := []
 
@@ -9,7 +10,6 @@ func _ready():
 	hide()
 	position = Vector2(20,70)
 	size = Vector2(760,390)
-	grid.columns = 4
 	returns.size_flags_horizontal = SIZE_EXPAND_FILL
 	for row in [["Túi đồ",0,350,grid],["Mua lại",363,397,returns]]:
 		var title := Label.new()
@@ -20,22 +20,22 @@ func _ready():
 		var scroll := ScrollContainer.new()
 		scroll.position = Vector2(row[1],32)
 		scroll.size = Vector2(row[2],356)
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		if row[3]==grid:
+			inventory_scroll = scroll
+			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		else:
+			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.add_child(row[3])
 		add_child(scroll)
 
 func load_items(data:Dictionary,textures:Dictionary,animate:bool):
-	while grid.get_child_count()>data.capacity:
-		grid.get_child(-1).free()
-	for index in data.capacity:
-		if index==grid.get_child_count():
-			var slot := Item.new()
-			grid.add_child(slot)
-			slot.pressed.connect(inspect.bind(slot,true))
-		var cell:Item = grid.get_child(index)
-		if not animate or data.reload:
-			cell.display({},{},false)
-		cell.display(data.slots.get(index,{}).duplicate(),textures,animate and not data.reload)
+	if not animate or data.reload:
+		grid.clear()
+	if not animate:
+		inventory_scroll.scroll_horizontal = 0
+	for slot in grid.display(data.capacity,data.slots,textures,animate and not data.reload):
+		slot.pressed.connect(inspect.bind(slot,true))
 	if data.has("buyback"):
 		for old in returns.get_children():
 			returns.remove_child(old)
