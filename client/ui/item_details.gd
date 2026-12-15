@@ -102,6 +102,15 @@ func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> AtlasTex
 			return Region.region(textures["items%d"%int(tile[0])],Rect2(tile[1],tile[2],tile[3],tile[4]))
 	return null
 
+# The four fitters in UISuperToolTip follow content height only.
+# Their width belongs to the local frame, even if a max width is specified.
+static func fit_target(current:Vector2,target:Vector2,limit:Vector2,width:bool,height:bool) -> Vector2:
+	if width:
+		current.x = minf(target.x,limit.x) if limit.x>0 else target.x
+	if height:
+		current.y = minf(target.y,limit.y) if limit.y>0 else target.y
+	return current
+
 func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Dictionary):
 	card.title.text = data.name
 	card.title.add_theme_color_override("font_color",data.color)
@@ -125,7 +134,7 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 		content.add_text(row[0]+"\n")
 		content.pop()
 	content.scroll_to_line(0)
-	var height := minf(content.get_content_height()+20,MAX_BODY)
+	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20),Vector2(0,MAX_BODY),false,true).y
 	content.size.y = height-20
 	card.footer.position.y = BODY_TOP+height+50
 	card.box.size.y = card.footer.position.y+100 if card.footer.visible else BODY_TOP+height
@@ -166,7 +175,6 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 	for item in data.actions:
 		button(item,skin)
 	actions.visible = not data.actions.is_empty()
-	actions.size = Vector2(120,STEP*actions.get_child_count())
 	rail.visible = actions.visible and skin!=null
 	tassel.visible = rail.visible
 	if skin:
@@ -177,9 +185,11 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 func layout(view:Vector2):
 	size = view
 	var extra := 820.0 if cards[1].box.visible else 0.0
-	var height:float = cards[0].box.size.y
+	var buttons := Vector2(120,STEP*actions.get_child_count())
+	actions.size = fit_target(buttons,cards[0].box.size,Vector2(130,0),false,true)
+	var height:float = actions.size.y
 	if actions.visible:
-		height = maxf(height,actions.size.y)
+		height = maxf(height,buttons.y)
 	group.size = Vector2(extra+WIDTH+(120 if actions.visible else 0),height)
 	var factor := minf(view.x/2230.0,view.y/maxf(1080,height))
 	group.scale = Vector2.ONE*factor
@@ -188,7 +198,7 @@ func layout(view:Vector2):
 	cards[1].box.position = Vector2(0,(height-cards[1].box.size.y)/2)
 	actions.position = Vector2(extra+WIDTH,23.24)
 	rail.position = Vector2(extra+WIDTH+53.21,0)
-	rail.size.y = minf(actions.size.y,1000)+70
+	rail.size.y = fit_target(rail.size,buttons,Vector2(0,1000),false,true).y+70
 	tassel.position = Vector2(extra+WIDTH+26.5,rail.size.y-20)
 
 func clear_cards():

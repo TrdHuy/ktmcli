@@ -772,3 +772,4 @@ Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d56
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Mail.cs	24e84ee7393802362172451e2cca571eff087482	PORTED	client/ui/mail.gd	128	scripts/test_mailbox.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs	cee942a21368120cc871dd77c07a9b7820764b53	PORTED	client/game/field.gd	128	client/tests/monster_guards.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs	84379b355bd33d6e66b737d9ee416a94d532c0d9	PORTED	client/game/field.gd	128	client/tests/monster_guards.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/TargetContentSizeFitter.cs	5447f52e314833e23bfcaf1cbe4e74ba0c144dd7	PORTED	client/ui/item_details.gd	128	scripts/test_tooltip.gd
