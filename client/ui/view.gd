@@ -1,4 +1,5 @@
 extends CanvasLayer
+var resource_bonus = preload("res://ui/resource_bonus.gd").new()
 var top_functions = preload("res://ui/top_functions.gd").new()
 var bottom = preload("res://ui/bottom_bar.gd").new()
 var shortcuts := {}
@@ -135,6 +136,8 @@ func _ready():
 	add_child(bag)
 	add_child(npc_talk)
 	add_child(dialogue)
+	add_child(resource_bonus)
+	resource_bonus.box.visibility_changed.connect(update_launchers)
 	add_child(item_details)
 	add_child(rewards)
 	add_child(gains)
@@ -158,7 +161,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	top_functions.visible = settings.visible and available
 	bottom.available = available
 	settings.launch.visible = available
@@ -186,6 +189,7 @@ func update_launchers():
 	chat.preview.visible = available
 
 func layout(view:Vector2):
+	resource_bonus.layout(view)
 	top_functions.layout(view)
 	servers.position = (view-servers.size)/2
 	access.layout(view)
@@ -250,7 +254,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+inspection.events+item_details.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.events+inspection.events+item_details.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -259,6 +263,7 @@ func drain() -> Array:
 	chat.events = []
 	team.events = []
 	nearby.events = []
+	resource_bonus.events = []
 	client_dialog.events = []
 	people.events = []
 	inspection.events = []
@@ -316,6 +321,7 @@ func show_session(data:Dictionary):
 	update_launchers()
 	if not settings.visible:
 		top_functions.reset()
+		resource_bonus.dismiss()
 	if bottom.visible:
 		bottom.select(false,true)
 	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
@@ -400,7 +406,8 @@ func show_session(data:Dictionary):
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
-	button.visible = ready_to_play and data.phase not in ["servers","disconnected","reconnecting"]
+	hud.visible = data.phase not in ["roster","creation"]
+	button.visible = ready_to_play and hud.visible and data.phase not in ["servers","disconnected","reconnecting"]
 	form.visible = data.enabled and data.phase not in ["servers","disconnected","reconnecting"]
 	if data.phase=="servers":
 		form.clear_credentials()
@@ -429,6 +436,7 @@ func open(textures:Dictionary):
 	dialogue.textures = textures
 	hud.textures = textures
 	bottom.artwork(textures)
+	top_functions.set_art(textures.get("top_functions"))
 	shortcuts = {"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,
 		"book":book.launch,"friends":friends.launch,"settings":settings.launch,"mail":mail.launch,
 		"crafting":crafting.launch,"people":people.search_button,"nearby":nearby.launch}

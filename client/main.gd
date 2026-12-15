@@ -28,9 +28,9 @@ func _notification(what):
 		game.pause()
 
 func _unhandled_input(event):
-	if not started:
+	if not started or previous in ["roster","creation"]:
 		return
-	if ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if (ui.radar.contains(event.position) or event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2+(71 if ui.radar.visible else 0),48))<65):
@@ -100,10 +100,47 @@ func _unhandled_input(event):
 
 var auto_options := {}
 var auto_context := {}
+var bonus_progress := {}
+var bonus_epoch := 0
+
+func refresh_bonus(award):
+	if award==null:
+		cancel_bonus()
+		return
+	if ui.resource_bonus.visible:
+		if not award.get(1,false) and ui.resource_bonus.state.phase=="done":
+			cancel_bonus()
+		return
+	bonus_epoch += 1
+	var epoch := bonus_epoch
+	var result:Dictionary = await infra.bonus_listing(game.tables.maps)
+	if epoch!=bonus_epoch:
+		return
+	if not result.has("missing"):
+		ui.notice("Không thể kiểm tra danh sách bản đồ cần tải.")
+		return
+	ui.resource_bonus.receive(award,result.missing,game.items,game.icons,ui.hud.textures)
+
+func cancel_bonus():
+	bonus_epoch += 1
+	bonus_progress = {}
+	infra.clear_bonus()
+	ui.resource_bonus.dismiss()
+
 
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
+		"bonus_claim":
+			if ui.resource_bonus.state.can_claim and ui.resource_bonus.state.phase=="done":
+				infra.perform(op,intent)
+		"bonus_map":
+			var progress := {"token":intent.token}
+			bonus_progress = progress
+			var outcome:String = await infra.download_bonus_map(intent.id,progress)
+			if bonus_progress.get("token")==intent.token:
+				bonus_progress = {}
+				ui.resource_bonus.finish(intent.token,outcome)
 		"top_function":
 			match intent.action:
 				"shop":
@@ -331,6 +368,16 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
+	if session.phase!="playing" and previous=="playing":
+		cancel_bonus()
+	if session.phase=="playing":
+		for award in session.bonus_updates:
+			refresh_bonus(award)
+		if bonus_progress and bonus_progress.get("total",0)>0:
+			var downloaded:int = bonus_progress.get("done",0)
+			if bonus_progress.has("request"):
+				downloaded += bonus_progress.request.get_downloaded_bytes()
+			ui.resource_bonus.progress(bonus_progress.token,int(100.0*downloaded/bonus_progress.total))
 	server_ms = session.now
 	infra.background(delta,game.display[0],session.phase)
 	game.pk_value = session.pk_value
@@ -457,8 +504,9 @@ func _process(delta):
 			infra.perform("motion",cast_event)
 		elif cast_event.has("skill"):
 			infra.perform("cast",cast_event)
-	if not session.team.is_empty():
+	if session.phase=="playing":
 		ui.top_functions.apply(session.icon_states)
+	if not session.team.is_empty():
 		ui.people.affiliation = session.affiliation
 		ui.people.team_id = session.team.id
 		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures)
