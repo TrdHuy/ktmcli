@@ -102,6 +102,13 @@ class Account(BaseHTTPRequestHandler):
 
 
 class Game(StreamRequestHandler):
+    def send_school(self):
+        assert self.server.school.wait(15)
+        change=record({1:9,2:5,3:2})
+        self.wfile.write(struct.pack("<IH",len(change)+2,50003)+change)
+        learned=record({1:4,2:record({1:123,2:25,3:1})})+record({2:record({1:124,2:107,3:1,7:1})})
+        self.wfile.write(struct.pack("<IH",len(learned)+2,45000)+learned)
+
     def handle(self):
         self.connection.settimeout(150)
         initialized = False
@@ -486,11 +493,7 @@ class Game(StreamRequestHandler):
                 self.server.contacts[cmd].set()
                 if cmd==850 or self.server.welfare_only:
                     continue
-                assert self.server.school.wait(15)
-                change=record({1:9,2:5,3:2})
-                self.wfile.write(struct.pack("<IH",len(change)+2,50003)+change)
-                learned=record({1:4,2:record({1:123,2:25,3:1})})+record({2:record({1:124,2:107,3:1,7:1})})
-                self.wfile.write(struct.pack("<IH",len(learned)+2,45000)+learned)
+                self.send_school()
                 continue
             if cmd==45001:
                 visitor=record({2:93,3:"Visitor",8:3040,9:2280,11:80,12:80,14:10,24:55,32:"Market"})
@@ -904,6 +907,9 @@ class Game(StreamRequestHandler):
                                       5:record({1:37,2:106,3:-1,9:1,11:5})})
                     self.wfile.write(struct.pack("<IH",len(message)+2,159)+message)
                     continue
+                if self.server.skills_only:
+                    self.send_school()
+                    continue
                 if self.server.welfare_only or self.server.mail_only:
                     continue
                 assert self.server.modify_bag.wait(30)
@@ -1161,6 +1167,7 @@ def arguments(argv=None):
         ("creation", "create a role and enter the newest slot"),
         ("stance", "sit, jump, and report the landing point"),
         ("resident", "follow the marker and approach a displaced NPC"),
+        ("skills", "reset shortcuts, equip an aura and allocate a skill point"),
         ("mail", "read a letter, inspect the attachment, claim and delete"),
         ("materials", "combine, submit, split, refine and enhance"),
         ("items", "open the bag and inspect an item"),
@@ -1203,6 +1210,7 @@ def run():
                 server.lock_stop = threading.Event()
                 server.resident = options.resident
                 server.approached = threading.Event()
+                server.skills_only = options.skills
                 server.mail_only = options.mail
                 server.materials_only = options.materials
                 server.shop_only = options.shop
@@ -1562,6 +1570,39 @@ def run():
 
         if game.mail_only:
             mail_journey()
+            assert not failed.is_set()
+            return
+
+        def skills_journey():
+            capture("before-school")
+            game.school.set()
+            time.sleep(0.8)
+            capture("school")
+            friends_tap(1449,859,None)
+            capture("bindings")
+            friends_tap(1405,693,45002)
+            assert game.contacts[45003].wait(5)
+            friends_tap(704,675,None)
+            capture("aura-picker")
+            friends_tap(1214,742,b"25_0")
+            friends_tap(1492,153,None)
+            capture("aura-equipped")
+            friends_tap(1828,697,b"25_1")
+            capture("aura-enabled")
+            bottom_tap("toggle")
+            friends_tap(*BOTTOM_TAPS["skills"], None)
+            friends_tap(808,182,None)
+            capture("skills")
+            friends_tap(892,364,None)
+            capture("allocated")
+            friends_tap(1596,962,45001)
+            capture("saved-skills")
+            friends_tap(1704,89,None)
+            bottom_tap("toggle")
+            print("PASS reset shortcuts 45002, equip and enable aura 45003, skill point 45001")
+
+        if options.skills:
+            skills_journey()
             assert not failed.is_set()
             return
 
@@ -2446,30 +2487,7 @@ def run():
         friends_tap(790,724,50117)
         print("PASS 50116 request and 50117 acceptance")
         welfare_journey()
-        capture("before-school")
-        game.school.set()
-        time.sleep(0.8)
-        capture("school")
-        friends_tap(1449,859,None)
-        capture("bindings")
-        friends_tap(505,827,45002)
-        assert game.contacts[45003].wait(5)
-        friends_tap(534,707,None)
-        friends_tap(1090,317,b"25_0")
-        friends_tap(1400,817,None)
-        capture("aura-equipped")
-        friends_tap(1828,697,b"25_1")
-        capture("aura-enabled")
-        bottom_tap("toggle")
-        friends_tap(*BOTTOM_TAPS["skills"], None)
-        friends_tap(808,182,None)
-        capture("skills")
-        friends_tap(892,364,None)
-        capture("allocated")
-        friends_tap(1596,962,45001)
-        capture("saved-skills")
-        friends_tap(1704,89,None)
-        bottom_tap("toggle")
+        skills_journey()
         capture("vendor")
         friends_tap(*BOTTOM_TAPS["nearby"], None)
         capture("nearby")
