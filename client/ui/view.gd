@@ -413,8 +413,6 @@ func show_session(data:Dictionary):
 		if data.phase=="guest":
 			profile.gear.reserve.button_pressed = false
 			chat.reset()
-			chat.draft.clear()
-			chat.target.clear()
 	offline.display("" if data.phase=="reconnecting" else data.phase)
 	access.visible = data.enabled and data.phase in ["guest","lost"]
 	if data.phase!="playing":
