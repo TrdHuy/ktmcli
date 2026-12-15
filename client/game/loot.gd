@@ -5,6 +5,11 @@ var approach := -1
 var check_at := 0
 var blocked_until := 0
 var labels := []
+var selling := false
+var headers := {}
+var touches := {}
+const HEADER_DELAY := 100
+const OFFSET := Vector2(0,40)
 
 static func accepts(row:Dictionary,item:Dictionary,options:Dictionary) -> bool:
 	if Auto.crystal_level(row[5])>0:
@@ -44,17 +49,48 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 	approach = row[2]
 	return {"walk":goal}
 
-func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float):
+func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec()):
 	labels = []
+	if drops.is_empty():
+		headers.clear()
+		touches.clear()
+		return
+	# The server can reuse a drop ID. A new record starts a new label and gesture.
+	for id in headers.keys():
+		if not drops.has(id) or not is_same(headers[id].row,drops[id]):
+			headers.erase(id)
 	for row in drops.values():
 		var point := origin+Vector2(row[3],-row[4])
 		if not area.has_point(point):
 			continue
-		var item:Dictionary = items.get(str(row[5]),{})
-		if item:
-			labels.append({"id":row[2],"point":focus+(point-focus)*zoom,"title":item.Name,
-				"color":Color.from_string(row[8],Color.WHITE),
-				"icon":icons.get(item.IconBundleDir+"/"+item.Icon,[])})
+		var id:int = row[2]
+		if not headers.has(id):
+			var item:Dictionary = items.get(str(row[5]),{})
+			if item.is_empty():
+				continue
+			headers[id] = {"row":row,"ready":now+HEADER_DELAY,
+				"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
+				"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
+				"icon":icons.get(item.IconBundleDir+"/"+item.Icon,[])}
+		var entry:Dictionary = headers[id]
+		var screen := focus+(point-focus)*zoom
+		labels.append({"id":id,"point":screen,"header":screen-OFFSET*zoom,
+			"title":entry.title if now>=entry.ready else "","color":entry.color,"icon":entry.icon})
+
+func press(event:InputEventScreenTouch) -> bool:
+	touches.erase(event.index)
+	var id := hit(event.position)
+	if event.canceled or id<0:
+		return false
+	touches[event.index] = {"id":id,"row":headers[id].row}
+	return true
+
+func release(event:InputEventScreenTouch) -> bool:
+	var touch:Dictionary = touches.get(event.index,{})
+	touches.erase(event.index)
+	if touch.is_empty() or event.canceled or hit(event.position)!=touch.id:
+		return false
+	return headers.has(touch.id) and is_same(headers[touch.id].row,touch.row)
 
 func hit(point:Vector2) -> int:
 	for i in range(labels.size()-1,-1,-1):
