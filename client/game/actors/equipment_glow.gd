@@ -6,13 +6,11 @@ const BOTH := [11,16,22,23]
 const DELAY := 0.2
 const REGION_LIMIT := 256
 
-var material := ShaderMaterial.new()
+# Each draw binds its own atlas and instance data, so previews can share this material.
+var material := preload("res://game/actors/equipment_glow.tres")
 var active := {}
 var regions := {}
 var time := 0.0
-
-func _init():
-	material.shader = preload("res://game/actors/equipment_glow.gdshader")
 
 static func enabled(style:Dictionary) -> bool:
 	return not style.is_empty() and style.star.a>0

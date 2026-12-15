@@ -1,6 +1,6 @@
 # Đối chiếu plugin Unity với Godot
 
-Trong 340 tệp C# còn chờ phân loại, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và viền sáng trên giao diện phúc lợi. Báo cáo này giữ nguyên `coverage.tsv`.
+Trong 340 tệp C# còn chờ phân loại, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và màu tại mép sprite bán trong suốt. Báo cáo này giữ nguyên `coverage.tsv`.
 
 Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, ClientResources `2aeeb167d2742255219eaadd28527ebe4c8d09b1` và Extension `f02a9bdfd179aa60ba27cba7ba116ba9319dd134`. Tổng số 342 tệp trong `Assets/Plugins` bao gồm hai tệp đã theo dõi ở PR #3. `Joystick.cs` đang ở mức một phần và `FloatingJoystick.cs` đã port. Cả hai đều dùng `client/game/input/pad.gd`.
 
@@ -17,7 +17,9 @@ Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, Clie
 
 **MobilePostProcess.** `MainGame.unity` dòng 1910 gắn `MobilePostProcessing.cs`. Component ban đầu tắt, nhưng `KTSystemSetting_Executor.cs` dòng 21–48 bật nó khi chất lượng hiệu ứng bằng 1. Scene bật bloom với lượng 0,3 và ngưỡng 0,5. Dòng 1943 dẫn đến `MobilePPS.mat`, dòng 11 của material dẫn đến `MobilePostProcess.shader`. Godot có tùy chọn ở `client/ui/settings.gd`. Cần so ảnh cùng vị trí camera và hiệu ứng sáng ở cả bốn mức, gồm chuyển từ mức 1 sang 0, 2, 3 và quay lại. Chỉ việc lưu lựa chọn chưa chứng minh hình ảnh tương đương.
 
-**SpriteGlow.** Các dòng 1127 và 1241 trong `Leader.prefab`, 344 và 458 trong `OtherRole.prefab`, 638 và 737 trong `RolePreview.prefab` và 2576 trong `UIWelfare.prefab` đều trỏ tới `SpriteGlowEffect.cs`. Dòng 95 của script này lấy material qua `SpriteGlowMaterial.cs`. Script tra shader `Sprites/Outline` theo tên. `Weapon Glow Material.mat` dòng 24 cũng trỏ đến `SpriteOutline.shader`. Godot đã có `client/game/actors/equipment_glow.gd` và `client/tests/equipment_glow.gd`. Cần so thêm ảnh nhân vật xem trước, người chơi khác và nút phúc lợi có viền đỏ, gồm ngưỡng alpha, độ sáng, bật tắt và đổi trang bị.
+**SpriteGlow.** Các dòng 1127 và 1241 trong `Leader.prefab`, 344 và 458 trong `OtherRole.prefab`, 638 và 737 trong `RolePreview.prefab` và 2576 trong `UIWelfare.prefab` đều trỏ tới `SpriteGlowEffect.cs`. Dòng 95 của script này lấy material qua `SpriteGlowMaterial.cs`. Script tra shader `Sprites/Outline` theo tên. `Weapon Glow Material.mat` dòng 24 cũng trỏ đến `SpriteOutline.shader`. Shader gốc nhân màu với alpha trước khi cộng ánh sáng. Sáu lớp trang bị trong ba prefab nhân vật đều đặt `AlphaThreshold = 1`. Godot dùng chung material trong `client/game/actors/equipment_glow.tres`, truyền texture theo lượt vẽ và màu theo từng lớp trang bị. `client/tests/sprite_glow.gd` kiểm tra giá trị pixel trên GPU cho nhân vật chính, người chơi khác, khung xem trước và lớp thường. Chạy bằng `godot --path client --script res://check.gd -- --sprite-glow` với trình kết xuất Compatibility. Chạy headless chỉ kiểm tra logic.
+
+Riêng `UIWelfare.prefab`, đối tượng Icon có `RectTransform`. Theo `SpriteFromAssetBundle.cs` dòng 183–200 và 282–293, sprite được gán vào `Image`. `SpriteRenderer` vẫn trống, trong khi `SpriteGlowEffect` chỉ áp dụng cho `SpriteRenderer` có sprite. Do đó cấu hình màu đỏ và độ sáng 1000 trong prefab không tạo viền cho icon này.
 
 ## Thay bằng chức năng Godot
 
