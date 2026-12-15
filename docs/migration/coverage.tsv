@@ -762,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FollowTarget.cs	0bf01edf12
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/GroupScale.cs	74d59965286b13d23d4aeffd75ced43d8873e09f	PORTED	client/ui/reward_hint.gd	128	client/tests/reward_hint.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/HintItem/UIHintItemText.cs	ab50517efac89592ffbe24b7e7697d109bcd32f6	PORTED	client/ui/reward_hint.gd	128	client/tests/reward_hint.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/GroupColor.cs	a9ced32fd23d86de49bfa10d5b242d85ca4597d7	PARTIAL	client/game/actors/opacity.gd	128	client/tests/actor_opacity.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_BackgroundWork.cs	5ae99bb2284e146d88dec20b0a30c8e3dbcc4e28	PARTIAL	client/game/character_background.gd	128	scripts/test_character_background.gd

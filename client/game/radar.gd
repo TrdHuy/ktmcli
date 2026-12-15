@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Relations = preload("res://game/relations.gd")
+const Background = preload("res://game/character_background.gd")
 const VIEW := Rect2(-600,-600,1200,1200)
 const NPC := Color("f5ff2e")
 const MONSTER := Color("ee2eff")
@@ -44,6 +44,7 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 			marker(rows,"m%d"%monster[1],offset,"NPC Minimap",100,NPC,monster[2])
 		else:
 			marker(rows,"m%d"%monster[1],offset,"Monster Icon",30,MONSTER)
+	var samples:Dictionary = state.get("role_status",{})
 	var positions := {}
 	for player in state.players:
 		positions[player.id] = player.pos-state.focus
@@ -53,14 +54,10 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 			var offset:Vector2 = positions.get(id,(Vector2(actor[13],actor[14])-hero)*flip)
 			if not VIEW.has_point(offset):
 				continue
-			var team:bool = session.members.has(id)
-			var duel:bool = session.duel_id==id or session.hostile.has(id)
-			var relation := Relations.classify(session.relation,actor,pk,duel,team)
-			var icon := "Other Icon"
-			if relation=="enemy":
-				icon = "Enemy Icon"
-			elif team:
-				icon = "Teammate Icon"
+			var status:Dictionary = samples.get(id,{})
+			if not status:
+				status = Background.describe(id,actor,session,pk,false,not session.nearby.has(id))
+			var icon:String = status.icon
 			marker(rows,"r%d"%id,offset,icon,50,Color("2ebdff"))
 	marker(rows,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
 	return result

@@ -41,6 +41,7 @@ var female := false
 const Conditions = preload("res://game/actors/conditions.gd")
 const CharacterPose = preload("res://game/actors/character_pose.gd")
 var leader_pose := CharacterPose.new()
+var background := preload("res://game/character_background.gd").new()
 const CharacterTravel = preload("res://game/actors/character_travel.gd")
 var render_rate := 0.0
 var posture := CharacterTravel.new()
@@ -179,6 +180,7 @@ func session(data:Dictionary):
 	wardrobe.reset()
 	conditions = Conditions.new()
 	leader_pose.reset()
+	background.reset()
 	posture.cancel()
 	suit = {}
 	last_outfit = ""
@@ -544,7 +546,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 func render(tiles:Dictionary) -> Dictionary:
 	terrain.render(tiles)
 	sprites.render(state)
-	return state.duplicate(true)
+	var output := state.duplicate(true)
+	output.role_status = background.samples
+	return output
 
 func snapshot() -> Dictionary:
 	return {"facing":pad.octant,"action":action,"armed":armed,"owner":pad.owner_finger,
@@ -617,6 +621,8 @@ var fallen := {}
 func release_actor(group:Dictionary,id:int):
 	if not group.has(id):
 		return
+	if is_same(group,players):
+		background.remove(id)
 	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
 	if relations.target==id:
 		relations.target = 0
@@ -634,6 +640,9 @@ func creature_step(session_data:Dictionary,dt:float):
 		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),session_data.get("population",{}).has("units")):
 			magic.aura(mark,0,session_data.rate)
 	var now := Time.get_ticks_msec()
+	if session_data.get("phase")=="playing":
+		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
+		background.update(session_data,allowed,now)
 	var units:Dictionary = session_data.monsters
 	for id in creatures.keys():
 		if not units.has(id):
