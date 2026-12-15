@@ -1109,12 +1109,16 @@ func process_windows(session:Dictionary):
 		infra.perform("forge",upgrade.order)
 	var gear:Dictionary = enhance.tick(session,game.items,game.upgrades,ui.enhance.drain())
 	ui.enhance.display(gear,game.icons,ui.hud.textures,forge_bag(gear))
+	if gear.get("dismiss_item",false):
+		ui.item_details.hide()
 	if gear.has("warning"):
 		ui.notice(gear.warning)
 	if gear.has("order"):
 		infra.perform("forge",gear.order)
 	var seal:Dictionary = signet.tick(session,game.items,game.upgrades.levels,ui.signet.drain())
 	ui.signet.display(seal,game.icons,ui.hud.textures,forge_bag(seal))
+	if seal.get("dismiss_item",false):
+		ui.item_details.hide()
 	if seal.has("warning"):
 		ui.notice(seal.warning)
 	if seal.has("order"):
