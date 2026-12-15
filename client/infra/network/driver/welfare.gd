@@ -3,6 +3,7 @@ extends RefCounted
 const Proto = preload("res://infra/network/driver/proto.gd")
 var category := 0
 var rows := []
+var hint_steps := {}
 var pending := {}
 var roll := {}
 var page := {}
@@ -13,6 +14,7 @@ func clear():
 	monthly.data = {}
 	monthly.selected = -1
 	category = 0
+	hint_steps.clear()
 	roll = {}
 	page = {}
 	rows = []
@@ -98,8 +100,13 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 		if not data:
 			return
 		rows = []
+		hint_steps.clear()
 		if data[1]:
 			for row in data[1]:
+				# The badge uses the 1-based position, not the configured reward ID.
+				var position := rows.size()+1
+				if (code!=634 or data[2]!=null) and state(code,{1:position,2:row[2]},data,level)==1:
+					hint_steps[position] = true
 				rows.append({"id":row[1],"threshold":row[2],"goods":row[3] if row[3] else "","state":state(code,row,data,level)})
 	elif code==category+1:
 		var values := body.get_string_from_utf8().split(":")
@@ -112,13 +119,14 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 			if messages.has(result):
 				tips.append(messages[result])
 			return
+		hint_steps.erase(values[1].to_int())
 		for row in rows:
 			if row.id==values[1].to_int():
 				row.state = 2
 				break
 	else:
 		return
-	pending = {"kind":category,"rows":rows.duplicate(true)}
+	pending = {"kind":category,"rows":rows.duplicate(true),"hint":not hint_steps.is_empty()}
 
 func daily(code:int,body:PackedByteArray,now:int):
 	if code==category:

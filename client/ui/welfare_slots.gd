@@ -15,7 +15,7 @@ var stop := -1
 var passed := 0
 var speed := 0.0
 var offset := 0.0
-var progress := ProgressBar.new()
+var progress := preload("res://ui/progress_text.gd").new()
 var online := Label.new()
 
 func _ready():

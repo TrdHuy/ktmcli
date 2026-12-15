@@ -6,7 +6,7 @@ var launch := Button.new()
 var box := Panel.new()
 var info := Label.new()
 var awards := ItemList.new()
-var bar := ProgressBar.new()
+var bar := preload("res://ui/progress_text.gd").new()
 var summary := Label.new()
 var download := Button.new()
 var later := Button.new()
@@ -86,7 +86,7 @@ func dismiss():
 
 func refresh():
 	launch.text = "Tải quà\n%d%%"%state.overall()
-	bar.value = state.percent
+	bar.set_progress(state.percent)
 	summary.text = state.summary()
 	download.visible = state.phase=="ready"
 	later.visible = download.visible
@@ -111,7 +111,7 @@ func start():
 
 func progress(token:int,value:int):
 	state.progress(token,value)
-	bar.value = state.percent
+	bar.set_progress(state.percent)
 
 func finish(token:int,status:String="ok"):
 	if not state.finish(token,status):

@@ -7,7 +7,8 @@ var menus := []
 var list := ItemList.new()
 var ingredients := Label.new()
 var summary := Label.new()
-var progress := ProgressBar.new()
+var experience := preload("res://ui/progress_text.gd").new()
+var progress := preload("res://ui/progress_text.gd").new()
 var once := Button.new()
 var all := Button.new()
 var stop := Button.new()
@@ -43,7 +44,7 @@ func _ready():
 	once.text = "Chế"
 	all.text = "Chế tất cả"
 	stop.text = "Dừng"
-	for entry in [[close,834,14,98,48],[summary,18,77,910,42],[list,18,123,398,405],[ingredients,437,123,490,248],[progress,437,386,488,35],[once,437,450,144,59],[all,600,450,156,59],[stop,781,450,144,59]]:
+	for entry in [[close,834,14,98,48],[summary,18,77,584,42],[experience,608,78,317,34],[list,18,123,398,405],[ingredients,437,123,490,248],[progress,437,386,488,35],[once,437,450,144,59],[all,600,450,156,59],[stop,781,450,144,59]]:
 		var control:Control = entry[0]
 		panel.add_child(control)
 		control.position = Vector2(entry[1],entry[2])
@@ -81,8 +82,9 @@ func refresh(data:Dictionary,depth:int):
 		list.set_item_metadata(index,key)
 
 func update_status(status:Dictionary):
-	summary.text = status.text
-	progress.value = status.percent
+	summary.text = status.get("summary",status.text)
+	experience.experience(status.get("experience",-1),status.get("threshold",0))
+	progress.set_progress(status.percent)
 	close.disabled = status.pending
 	once.disabled = not status.ready
 	all.disabled = not status.ready
