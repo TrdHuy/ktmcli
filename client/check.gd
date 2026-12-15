@@ -5578,7 +5578,9 @@ func check_stalls():
 	panel.inventory.select(1)
 	panel.price.value = 25
 	assert(panel.post.disabled)
-	panel.inventory.select(0)
+	panel.inventory.slots[0].pressed.emit()
+	panel.review(panel.events.pop_front().actions[0].intent)
+	panel.set_price.pressed.emit()
 	panel.price.value = 11
 	assert(panel.quote.text.contains("Thuế 1") and panel.quote.text.contains("nhận 9"))
 	panel.post.pressed.emit()

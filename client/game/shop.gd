@@ -165,17 +165,19 @@ static func replace_coupons(data:Dictionary,goods,items:Dictionary,icons:Diction
 static func cost(price:int,quantity:int,discount:int) -> int:
 	return int((100-discount)*price/100.0)*quantity
 
-static func stall(state:Dictionary,goods,items:Dictionary) -> Dictionary:
+static func stall(state:Dictionary,goods,items:Dictionary,icons:Dictionary={},rating=null) -> Dictionary:
+	const Stall = preload("res://game/stall_items.gd")
 	if state.mode=="name":
 		return state
 	var tab:Dictionary = state.data
 	var listed := []
 	if tab[5] and tab[6]:
-		for row in stock(tab[5],items,true):
-			if tab[6].has(row.id):
-				row.price = tab[6][row.id]
-				listed.append(row)
-	return {"mode":state.mode,"title":tab[4] if tab[4] else (tab[3] if tab[3] else ""),"items":stock(goods,items,false),"listed":listed}
+		listed = Stall.listings(stock(tab[5],items,true),tab[6])
+	var bag := stock(goods,items,false) if state.mode=="sell" else []
+	if rating!=null:
+		bag = Stall.decorate(bag,items,icons,rating)
+		listed = Stall.decorate(listed,items,icons,rating)
+	return {"mode":state.mode,"title":tab[4] if tab[4] else (tab[3] if tab[3] else ""),"items":bag,"listed":listed}
 
 static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
 	var distance := hero.distance_to(seller)
