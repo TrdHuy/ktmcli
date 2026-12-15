@@ -3939,6 +3939,8 @@ func check_music():
 	player.free()
 
 func check_profile():
+	preload("res://tests/role_allocation.gd").run(root,preload("res://ui/profile.gd"))
+	preload("res://tests/profile_gear.gd").run(root,preload("res://ui/profile.gd"),preload("res://game/profile_gear.gd"),preload("res://infra/network/driver/bag_modify.gd"),preload("res://infra/network/driver/warehouse.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var panel = preload("res://ui/profile.gd").new()
 	root.add_child(panel)
@@ -3965,6 +3967,9 @@ func check_profile():
 	assert(a.left()==0 and a.delta==[45,0,0,0])
 	a.ask("reset")
 	a.answer(true)
+	assert(a.left()==0 and a.accept.disabled and a.delta==[0,0,0,0])
+	a.ask("close")
+	a.open()
 	a.change(1,2)
 	a.change(2,3)
 	a.change(3,4)
@@ -4053,6 +4058,8 @@ func check_production():
 	assert(craft.status().text.contains("100/"))
 	service.ingest(server_frame(50059,"-1"))
 	assert(service.production.size()==3 and craft.rank()==2)
+	menu.update_status(craft.status())
+	assert(menu.experience.report.text.contains("100/"))
 	menu.free()
 	service.free()
 
@@ -5190,6 +5197,7 @@ func check_welfare():
 		panel.receive(driver.snapshot(),{})
 		assert(panel.claim.disabled and not driver.request(claim,9))
 	preload("res://tests/welfare_slots.gd").check(panel,driver,Proto)
+	preload("res://tests/welfare_hints.gd").check(panel,driver,Proto)
 	panel.free()
 
 func check_daily():
@@ -5227,10 +5235,11 @@ func check_bonuses():
 	var data := {1:gifts,2:gifts,3:{1:[{1:37,2:3}],4:"1:0"},4:gifts}
 	driver.receive(637,Proto.encode("rechage_acitivty",data),0,tips)
 	panel.receive(driver.snapshot(),{"37":{"Name":"Food"}})
-	assert(panel.rows.size()==7 and panel.detail.text=="Food ×3")
+	assert(panel.rows.size()==7 and panel.recharge.visible)
 	for i in [0,1,3,5]:
-		panel.list.select(i)
-		panel.select(i)
+		panel.open_bonus([1,27,0,38,0,39][i])
+		panel.list.select(0)
+		panel.select(0)
 		panel.claim.pressed.emit()
 		var claim:Dictionary = panel.events.pop_front()
 		var activity:int = [1,27,0,38,0,39][i]
@@ -5242,6 +5251,7 @@ func check_bonuses():
 		assert(panel.claim.disabled and not driver.request(claim,9))
 		if i:
 			assert(panel.rows[i+1].state==2)
+	preload("res://tests/recharge.gd").check(panel,driver,Proto)
 	panel.free()
 
 func check_monthly():

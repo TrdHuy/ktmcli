@@ -133,6 +133,7 @@ func cancel_bonus():
 func item_context() -> Dictionary:
 	var context := auto_context.duplicate()
 	context.sex = int(game.female)
+	context.reserve = ui.profile.gear.reserve.button_pressed
 	context.factions = game.visuals.get("factions",{})
 	context.fallback_icon = game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
 	return context
@@ -180,10 +181,12 @@ func handle(intent:Dictionary):
 				"prayer":
 					ui.prayer.request(0)
 		"bag_action":
-			if ui.bag.visible:
+			if intent.get("profile",false) and ui.profile.panel.visible:
+				ui.profile.gear.act(intent,ui.chat.target.text)
+			elif ui.bag.visible:
 				ui.bag.act(intent,game.alive and game.conditions.action_allowed(),ui.chat.target.text)
 		"bag_modify","use_items":
-			if game.alive and game.conditions.action_allowed():
+			if intent.get("action","")=="unequip" or (game.alive and game.conditions.action_allowed()):
 				infra.perform(op,intent)
 		"inspect_item":
 			var context := item_context()
@@ -670,6 +673,16 @@ func _process(delta):
 				ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
 			ui.profile.receive(row)
 		if ui.profile.panel.visible:
+			const Gear = preload("res://game/profile_gear.gd")
+			var state := Gear.snapshot(session,ui.profile.gear.reserve.button_pressed)
+			if ui.profile.gear.state!=state:
+				var own := Gear.build(state,game.visuals,game.elements,game.items,int(game.female))
+				for pos in own.gear:
+					var equipped:Dictionary = own.gear[pos]
+					if game.items.has(str(equipped[2])):
+						own.slots[pos] = game.describe_item(equipped,equipped[9])
+				Gear.prepare(own,game.items,item_context())
+				ui.profile.gear.display_own(own,ui.hud.textures,state)
 			ui.profile.update_resources(session.vitals,session.energy,game.symbols)
 			ui.profile.update_mode(session.relation[10],session.pk_value)
 			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
@@ -720,11 +733,12 @@ func _process(delta):
 	var job:Dictionary = game.magic.take()
 	if job:
 		load_magic(job)
-	if ui.inspection.visible and ui.inspection.skin and not ui.inspection.frames:
-		var preview_key:String = game.wardrobe.select(ui.inspection.skin,ui.inspection.male,0,"NormalStand")
-		if preview_key:
-			var poses:Array = game.wardrobe.cache[preview_key]
-			ui.inspection.animate(poses,preload("res://game/inspection.gd").preview(poses,ui.inspection.glow))
+	for preview in [ui.inspection,ui.profile.gear]:
+		if preview.is_visible_in_tree() and preview.skin and not preview.frames:
+			var preview_key:String = game.wardrobe.select(preview.skin,preview.male,0,"NormalStand")
+			if preview_key:
+				var poses:Array = game.wardrobe.cache[preview_key]
+				preview.animate(poses,preload("res://game/inspection.gd").preview(poses,preview.glow))
 	var clothing:Dictionary = game.wardrobe.take()
 	if clothing:
 		load_equipment(clothing)
