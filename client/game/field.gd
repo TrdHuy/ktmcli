@@ -1664,10 +1664,17 @@ func touch_drop(point:Vector2) -> bool:
 	var id:int = loot.hit(point)
 	if id<0:
 		return false
-	if alive and not is_flying() and conditions.steer_allowed() and not frozen and not striking and ready_to_move(Time.get_ticks_msec()):
+	if not drops.has(id) or not loot.headers.has(id) or not is_same(loot.headers[id].row,drops[id]):
+		return true
+	if not online or not alive or is_flying() or loot.selling or frozen:
+		return true
+	if conditions.steer_allowed() and not striking and ready_to_move(Time.get_ticks_msec()):
+		var sent:bool = not motion.path.is_empty() and not motion.departure and not motion.packet.has("path")
 		motion.cancel()
+		if sent:
+			motion.packet = {"stop":Vector2i(hero),"direction":motion.facing}
 		casting.chasing = -1
-		loot.approach = id
+		loot.select(drops[id])
 	return true
 
 func take_drop(id:int) -> Dictionary:
@@ -1675,7 +1682,7 @@ func take_drop(id:int) -> Dictionary:
 	if order.has("walk"):
 		var route := walk_to(order.walk)
 		if route.has("warning"):
-			loot.approach = -1
+			loot.cancel()
 		return route
 	return order
 
@@ -1757,6 +1764,9 @@ func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
 	return order
 
 func quest_action(session:Dictionary,now:int) -> Dictionary:
+	drops = session.get("drops",{})
+	if loot.approach>=0 and (not loot.current(drops) or not online or not alive or is_flying() or loot.selling or session.get("has_stall",false) or not pad.intent.is_zero_approx()):
+		loot.cancel()
 	if merchant.active:
 		if not online or not alive or loot.selling or session.get("has_stall",false) or merchant.owner!=session.get("role",-1) or not session.goods is Array or not pad.intent.is_zero_approx() or not session.get("auto_config"):
 			interrupt_activity()
@@ -1806,14 +1816,10 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		loot.pickup.refresh(now)
 	if not conditions.action_allowed():
 		return {}
-	drops = session.get("drops",{})
 	if loot.approach>=0:
-		if not alive or not pad.intent.is_zero_approx() or not drops.has(loot.approach):
-			loot.approach = -1
-		elif not motion.path and not striking and not casting.waiting:
+		if not motion.path and not striking and not frozen and conditions.steer_allowed() and ready_to_move(now):
 			return take_drop(loot.approach)
-		else:
-			return {}
+		return {}
 	if now<loot.blocked_until or (fight and casting.waiting):
 		return {}
 	var wood:Dictionary = auto_camp(session,now,fight)
