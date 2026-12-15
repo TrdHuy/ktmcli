@@ -76,9 +76,21 @@ python3 scripts/test_layer_packs.py
 python3 scripts/minimaps.py
 python3 scripts/test_minimaps.py
 python3 scripts/world_art.py
+python3 scripts/unit_audio.py
+python3 scripts/spell_packs.py
+python3 scripts/spell_audio.py
+python3 scripts/aura_packs.py
+python3 scripts/cast_audio.py
+"${GODOT:-godot}" --headless --path client --script "$PWD/scripts/test_spells.gd"
 ```
 
 Lần đầu, chạy đủ hai lệnh về lớp trang phục để tạo và kiểm tra chỉ mục cho mọi động tác. Nếu bị gián đoạn, chạy lại lệnh chuyển đổi. Script dùng lại từng gói theo mã Git của tệp nguồn và phiên bản bộ chuyển đổi sau khi kiểm tra dung lượng và SHA-256. Để chỉ xử lý một số động tác, truyền tên động tác vào sau `scripts/layer_packs.py`. Các chỉ mục và gói nằm trong `out/regions`.
 
 Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
 Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đồ khu vực. Chạm một điểm trên ảnh hoặc nhập tọa độ ô rồi chọn **Đến**. Ảnh thu nhỏ là gói tùy chọn, dùng chung theo mã băm.
+
+### Kiểm tra hiệu ứng và âm thanh
+
+Dùng cùng phiên bản dữ liệu đầu vào với phần địa hình. Các lệnh từ `unit_audio.py` đến `cast_audio.py` ghi chỉ mục và gói vào `out/regions`. Chạy lại nhóm lệnh này khi thay đổi dữ liệu kỹ năng, hiệu ứng hoặc âm thanh. Giữ thư mục đầu ra để trình đóng gói kỹ năng tái sử dụng các gói đã có theo mã nội dung.
+
+Đọc riêng số tham chiếu thiếu trong báo cáo tạo gói. `test_spells.gd` chỉ kiểm tra khả năng nạp các gói có trong chỉ mục. Bài kiểm tra này không xác nhận tất cả tham chiếu đều có tệp nguồn hay âm thanh phát đúng thời điểm trên thiết bị.
