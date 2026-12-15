@@ -9,6 +9,8 @@ from PIL import Image
 
 
 def convert(root, out):
+    for key, asset in [("bottom_base", "btn_welfare_bg"), ("bottom_toggle", "image")]:
+        (out / (key + ".png")).write_bytes(read("Client", "Assets/Resources/NewSkin/" + asset + ".png"))
     export_loading(out)
     export_startup(out)
     from travel import travel_data
@@ -183,6 +185,7 @@ def convert(root, out):
     portraits.update(name for key in ("offices", "mantles") for row in tables[key] for name in row["SpriteNames"])
     portraits.update(("PK 1", "PK 2", "PK 3", "PK 4", "Icon_Doitruong", "Icon_Doivien", "Background_TheLuc", "Scene_MPThumb"))
     portraits.update(appearance["elements"][name][field] for field in ("BigImage","SmallImage") for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
+    portraits.update(["Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2"])
     portraits.update(("Enemy Icon", "GrowPoint Icon", "Leader Icon", "Monster Icon", "NPC Minimap", "Other Icon", "Teammate Icon", "Teleport Icon"))
     portraits.update(f"{a}-{i}" for a in (1001,1022,1002,1023,1003,1024) for i in range(1,21))
     portraits.update(f"{key}-{n}" for key in (3479,3481,3480,3482,3496,3498,3492,3494,3499,3500) for n in range(1,2 if key in (3479,3481) else 11))

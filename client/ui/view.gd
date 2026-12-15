@@ -1,4 +1,6 @@
 extends CanvasLayer
+var bottom = preload("res://ui/bottom_bar.gd").new()
+var shortcuts := {}
 var hud = preload("res://ui/hud/overlay.gd").new()
 var startup = preload("res://ui/startup.gd").new()
 var cover := preload("res://ui/loading.gd").new()
@@ -91,6 +93,8 @@ func _ready():
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
 	add_child(quick_items)
+	add_child(bottom)
+	bottom.hide()
 	add_child(auto_panel)
 	add_child(shells)
 	add_child(prayer)
@@ -152,6 +156,7 @@ func _ready():
 
 func update_launchers():
 	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	bottom.available = available
 	settings.launch.visible = available
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
@@ -302,6 +307,9 @@ func show_session(data:Dictionary):
 	if data.phase=="playing" and not settings.visible:
 		hint.text = ""
 	settings.visible = data.phase=="playing"
+	bottom.visible = settings.visible
+	if bottom.visible:
+		bottom.select(false,true)
 	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
 	quick_items.visible = settings.visible
 	auto_panel.visible = settings.visible
@@ -412,19 +420,51 @@ func open(textures:Dictionary):
 	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures
+	bottom.artwork(textures)
+	shortcuts = {"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,
+		"book":book.launch,"friends":friends.launch,"settings":settings.launch,"mail":mail.launch,
+		"crafting":crafting.launch,"people":people.search_button,"nearby":nearby.launch}
+	for key in shortcuts:
+		var link:Button = shortcuts[key]
+		var icon := "Btn_gan" if key=="nearby" else "Bottom_Icon_"+str(bottom.ART[key])
+		if not link.text.is_empty():
+			link.tooltip_text = link.text
+		link.icon = textures.get(icon)
+		link.expand_icon = true
+		link.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		link.text = "" if link.icon else link.tooltip_text
+		link.flat = link.icon!=null
+		link.clip_text = true
+		link.add_theme_font_size_override("font_size",13)
 	auto_panel.textures = textures
 	book.textures = textures
 	mail.textures = textures
 	hud.show()
 
 func draw_state(data:Dictionary):
+	if bottom.visible:
+		var view := get_viewport().get_visible_rect().size
+		bottom.layout(view,data.get("margin",0),get_process_delta_time())
+		bottom.toggle.visible = bottom.available
+		for key in shortcuts:
+			var link:Button = shortcuts[key]
+			var area:Rect2 = bottom.nearby if key=="nearby" else bottom.cells[key]
+			link.visible = (bottom.available or nearby.panel.visible) if key=="nearby" else bottom.showing_menu()
+			link.size = area.size
+			link.position = area.position
+		quick_items.bar.visible = bottom.showing_skills()
+		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
+		data.bag_slot = bottom.cells.bag if bottom.showing_menu() else Rect2()
+		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
+		if nearby.panel.visible:
+			data.tasks = []
 	if team.mini_active(data.get("margin",0),board.active) or board.active:
 		data.tasks = []
 	data.task_shift = team.mini.shift
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
-	return not cover.visible and not dialogue.visible and point.distance_to(hud.bag_center)<=48
+	return not cover.visible and not dialogue.visible and hud.state.get("bag_slot",Rect2()).has_point(point)
 
 func open_bag(data:Dictionary):
 	bag.display(data,hud.textures)
