@@ -98,6 +98,28 @@ func verify():
 	ui.client_dialog.reply(false)
 	assert(menu.panel.visible and not ui.client_dialog.visible and not ui.client_dialog.events)
 	assert(driver.frames.size()==1)
+	menu.controls[2].value = 190
+	scene.handle(action)
+	assert(menu.controls[2].value==190 and driver.frames.size()==1)
+	var loading := {"phase":"loading_region","role":9,"enabled":false}
+	var ready := {"phase":"playing","role":9,"enabled":true,"name":"Sample"}
+	ui.show_session(loading)
+	assert(not menu.panel.visible)
+	ui.show_session(ready)
+	scene.handle(action)
+	assert(menu.controls[2].value==300 and menu.controls[3].button_pressed)
+	menu.finish(false)
+	var auto = ui.auto_panel
+	auto.open(driver.preferences.defaults())
+	auto.select(1)
+	auto.fields[0][2].button_pressed = false
+	ui.show_session(loading)
+	assert(not auto.is_visible_in_tree())
+	ui.show_session(ready)
+	assert(auto.panel.visible and auto.pages[1].visible and not auto.fields[0][2].button_pressed)
+	ui.show_session({"phase":"lost","role":9,"enabled":false})
+	assert(not auto.panel.visible and not auto.events and driver.frames.size()==1)
 	scene.free()
+	print("PASS settings reopen guards, cancel on map change and automatic settings across loading")
 	print("PASS system menu click, cancel, save to 50014 and role, reopen, dismiss quit")
 	quit()
