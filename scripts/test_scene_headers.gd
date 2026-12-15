@@ -14,6 +14,9 @@ func verify():
 	var role := Role.new()
 	for node in [item,mob,role]:
 		root.add_child(node)
+	# Draw the empty overlay once before the first drop sets the font size.
+	await process_frame
+	await process_frame
 	var drops := [{"header":Vector2(200,140),"title":"Stone","color":Color.YELLOW}]
 	assert(item.refresh(drops) and item.points==14)
 	assert(not item.refresh(drops))
