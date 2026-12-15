@@ -469,5 +469,8 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 		return {}
 	return await driver.account_request(action,data)
 
+func bind_dialog_items(records:Dictionary):
+	driver.lua_dialog.catalog = records
+
 func bind_titles(records:Dictionary):
 	driver.honors.catalog = records

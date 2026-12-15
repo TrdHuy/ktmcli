@@ -836,6 +836,10 @@ func _process(delta):
 	game.loot.selling = session.has_stall
 	var shortcut:Dictionary = npc_shortcut.step(game,Time.get_ticks_msec(),talk,session.phase=="playing",session.has_stall)
 	ui.npc_talk.display(npc_shortcut.target,ui.nearby.launch.visible and ui.nearby.visible and not ui.dialogue.visible and not ui.bag.visible and not ui.local_map.visible)
+	if shortcut.has("path") or shortcut.has("npc"):
+		monster_pick.stop()
+		game.relations.target = 0
+		ui.nearby.focus_peer({})
 	if shortcut.has("path"):
 		infra.perform("motion",shortcut)
 	elif shortcut.has("npc"):
