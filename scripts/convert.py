@@ -209,6 +209,9 @@ def convert(root, out):
     portraits.update(f"{key}-{n}" for key in (3479,3481,3480,3482,3496,3498,3492,3494,3499,3500) for n in range(1,2 if key in (3479,3481) else 11))
     shadow = root / "Effect_0/Data/Resources/Effect/DefaultShadow.unity3d"
     next(im for name, im, _ in sprites(shadow) if name == "VONG (2)").save(out / "selection.png")
+    for nm, im, _ in sprites(root / "UI_0/Data/Resources/UI/MainGame/FriendBox.unity3d"):
+        if nm in {"Btn_Haohuu","Btn_Haohuu_Active","Btn_Chan","Btn_Chan_Active","btn_kethu","btn_kethu_active","Btn_Prev","Btn_Prev_Disable","Btn_Next","Btn_Next_Disable"}:
+            im.save(out / (nm + ".png"))
     for bundle in ("MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle", "MainGame/LocalMapQuestIcon", "MainGame/StarIcon"):
         for nm, im, pos in sprites(root / f"UI_0/Data/Resources/UI/{bundle}.unity3d"):
             if nm in portraits or nm in [
