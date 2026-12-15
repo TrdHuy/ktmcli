@@ -1131,3 +1131,39 @@ func magic_points() -> Dictionary:
 		for id in group:
 			points[id] = group[id].point
 	return points
+
+func bindings(context:Dictionary) -> Dictionary:
+	var equipped:Dictionary = inventory.first(3)
+	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
+	var aura := int(context.aura.get_slice("_",0))
+	var skills:Dictionary = spells.data.skills
+	var labels := []
+	for id in bar.slice(0,5)+[aura]:
+		labels.append(skills.get(str(id),{}).get("Name","Trống"))
+	return {"names":labels,"groups":Quick.choices(context.learned,skills,bar,aura,weapon,context.faction,context.route)}
+
+func quick_aura(key:String) -> Dictionary:
+	var parts := key.split("_")
+	if parts.size()!=2 or not spells:
+		return {}
+	var skill:Dictionary = spells.skill(parts[0].to_int())
+	if not skill or not skill.IsArua:
+		return {}
+	return {"icon":effect_tables.icons.get(skill.Icon,[]),"active":parts[1]=="1"}
+
+func letter(state:Dictionary) -> Dictionary:
+	const Format = preload("res://game/tasks.gd")
+	var goods := []
+	var money := ""
+	for row in state.letters:
+		if row[1]!=state.selected or row[10]!=1:
+			continue
+		money = "Bạc khóa %s · Đồng khóa %s"%[Format.money(row[14]),Format.money(row[13])]
+		if row[15]:
+			for entry in row[15]:
+				if items.has(str(entry[2])):
+					goods.append(describe_item(entry,entry[9]))
+				else:
+					goods.append({"name":"#%d"%entry[2],"count":entry[9],"icon":[],"color":Color.WHITE})
+		break
+	return state.merged({"attachments":goods,"money":money})

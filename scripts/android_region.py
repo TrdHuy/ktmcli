@@ -336,6 +336,23 @@ class Game(StreamRequestHandler):
                 assert self.server.school.wait(15)
                 change=record({1:9,2:5,3:2})
                 self.wfile.write(struct.pack("<IH",len(change)+2,50003)+change)
+                learned=record({1:4,2:record({1:123,2:25,3:1})})+record({2:record({1:124,2:107,3:1,7:1})})
+                self.wfile.write(struct.pack("<IH",len(learned)+2,45000)+learned)
+                continue
+            if cmd==45001:
+                payload=decode(bytes(v ^ 0x8C for v in packet[7:]),raw=True)
+                assert payload[1]==2 and decode(payload[2])=={1:107,2:1}
+                learned=record({1:3,2:record({1:123,2:25,3:1})})+record({2:record({1:124,2:107,3:2,7:1})})
+                self.wfile.write(struct.pack("<IH",len(learned)+2,45000)+learned)
+                self.server.contacts[cmd].set()
+                continue
+            if cmd in (45002,45003):
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                if cmd==45003 and body in (b"25_0",b"25_1"):
+                    self.server.contacts[body].set()
+                    continue
+                assert body==(b"-1|-1|-1|-1|-1|-1|-1|-1|-1|-1" if cmd==45002 else b"1_0")
+                self.server.contacts[cmd].set()
                 continue
             if cmd==50043:
                 assert size==7
@@ -895,7 +912,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1618,6 +1635,24 @@ def run():
         game.school.set()
         time.sleep(0.8)
         capture("school")
+        friends_tap(1449,859,None)
+        capture("bindings")
+        friends_tap(505,827,45002)
+        assert game.contacts[45003].wait(5)
+        friends_tap(534,707,None)
+        friends_tap(1090,317,b"25_0")
+        friends_tap(1400,817,None)
+        capture("aura-equipped")
+        friends_tap(1828,697,b"25_1")
+        capture("aura-enabled")
+        friends_tap(705,229,None)
+        friends_tap(770,236,None)
+        capture("skills")
+        friends_tap(690,821,None)
+        capture("allocated")
+        friends_tap(1460,821,45001)
+        capture("saved-skills")
+        friends_tap(1480,231,None)
         friends_tap(510,303,50043)
         capture("tokens")
         friends_tap(490,319,None)

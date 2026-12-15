@@ -45,6 +45,7 @@ func snapshot() -> Dictionary:
 	var windows:Array = driver.windows
 	driver.windows = []
 	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+		"aura_key":driver.character.get(31,""),
 		"tokens":driver.shop.take_catalog() if phase=="playing" else {},
 		"shop":driver.shop.snapshot() if phase=="playing" else {},
 		"funds":[driver.character.get(41,0),driver.character.get(7,0),driver.character.get(32,0),driver.character.get(40,0)],
@@ -153,6 +154,19 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and code and not driver.send_text(code,""):
 				driver.interrupted()
 				phase = "disconnected"
+		"toggle_aura":
+			if phase=="playing":
+				var request:Array = driver.hotkeys.toggle(driver.character)
+				if request and not driver.send_text(request[0],request[1]):
+					driver.interrupted()
+					phase = "disconnected"
+		"distribute":
+			if phase=="playing" and not driver.distribute(data):
+				driver.interrupted()
+				phase = "disconnected"
+		"hotkey":
+			if phase=="playing":
+				driver.hotkeys.change(data,driver.character,Time.get_ticks_msec())
 		"shop":
 			if phase=="playing" and data.action=="top_up":
 				driver.tips.append("Chưa cấu hình cổng nạp trên bản thử nghiệm.")

@@ -65,3 +65,31 @@ static func resources(skill:Dictionary,properties:Dictionary,bars:Array) -> Stri
 		if bars[kind]<properties[1281].values[0]:
 			return ["Sinh lực không đủ!","Nội lực không đủ!","Thể lực không đủ!"][kind]
 	return ""
+
+static func choices(learned,skills:Dictionary,bar:Array,aura:int,weapon:Dictionary,faction:int,route:int) -> Array:
+	var groups := [[],[],[]]
+	if not learned is Array:
+		return groups
+	for row in learned:
+		var id:int = row[2]
+		if row[3]<=0 or id==aura or id in bar:
+			continue
+		var skill:Dictionary = skills.get(str(id),{})
+		if not usable(skill,weapon,faction,route):
+			continue
+		var entry := {"id":id,"name":skill.Name}
+		if skill.Type in [4,5] or skill.TargetType=="enemy":
+			groups[0].append(entry)
+		groups[2 if skill.IsArua else 1].append(entry)
+	return groups
+
+static func assign(bar:Array,aura:String,index:int,id:int) -> Dictionary:
+	if index==-1:
+		return {"keys":"-1|-1|-1|-1|-1|-1|-1|-1|-1|-1","aura":"1_0"}
+	if id<=0 or index<0 or index>5 or bar.size()!=10:
+		return {}
+	if index==5:
+		return {"aura":"%d_%d"%[id,int(aura.get_slice("_",1)=="1") if "_" in aura else 0]}
+	var keys := bar.duplicate()
+	keys[index] = id
+	return {"keys":"|".join(keys)}

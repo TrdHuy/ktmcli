@@ -88,13 +88,14 @@ func _draw():
 		sprite("Bottom_Icon_KyNang",attack,106)
 	else:
 		for i in bar.size():
-			if bar[i].is_empty():
-				continue
 			var center:Vector2 = attack if i==0 else attack+Vector2.LEFT.rotated((i-1)*0.53)*154
 			var width := 94.0 if i==0 else 58.0
 			if i>0:
 				quick_hits.append([center,i])
 				disc(center,36)
+			if bar[i].is_empty():
+				label("+",center+Vector2(0,7),22,GOLD)
+				continue
 			var box:Array = bar[i].icon
 			var tile := Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width)
 			if not box.is_empty():
@@ -104,6 +105,17 @@ func _draw():
 				draw_rect(tile,Color("0c1116af"))
 				draw_arc(center,width*0.65,-PI/2,TAU*clampf(timer.left/timer.duration,0,1)-PI/2,48,GOLD,4,true)
 				label("%d"%ceili(timer.left),center+Vector2(0,8),24)
+		var aura:Dictionary = state.get("aura",{})
+		var point := attack+Vector2(99,-108)
+		quick_hits.append([point,5])
+		disc(point,36)
+		if aura and aura.icon:
+			var region:Array = aura.icon
+			draw_texture_rect_region(textures.skill_icons,Rect2(point-Vector2(29,29),Vector2(58,58)),Rect2(region[0],region[1],region[2],region[3]))
+		else:
+			label("+" if not aura else "◉",point+Vector2(0,7),22,GOLD)
+		if aura and aura.active:
+			draw_arc(point,37,0,TAU,48,GOLD,4,true)
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
 	var origin := Vector2(pad_margin+342,48)

@@ -24,7 +24,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.shop.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -34,7 +34,16 @@ func _unhandled_input(event):
 			ui.open_bag(game.bag())
 			return
 		var slot:int = ui.quick_at(event.position)
+		if game.online and slot==5:
+			if ui.hud.state.get("aura",{}):
+				infra.perform("toggle_aura",{})
+			else:
+				ui.hotkeys.open(game.bindings(auto_context),5)
+			return
 		if slot>=0:
+			if game.online and slot<game.bar.size() and game.bar[slot]<=0:
+				ui.hotkeys.open(game.bindings(auto_context),slot)
+				return
 			game.queue_cast(slot)
 			return
 		if game.online and game.touch_drop(event.position):
@@ -127,6 +136,18 @@ func handle(intent:Dictionary):
 			if order:
 				infra.perform(op,order)
 				ui.draw_panel.display(drawing.view())
+		"tree":
+			change_tree(intent)
+		"hotkey":
+			var value := preload("res://game/quickbar.gd").assign(game.bar,auto_context.aura,intent.index,intent.id)
+			if value:
+				infra.perform(op,value)
+				if value.has("keys"):
+					game.shortcuts = value["keys"]
+					game.refresh_shortcuts()
+				if value.has("aura"):
+					auto_context.aura = value.aura
+				ui.hotkeys.open(game.bindings(auto_context),maxi(0,intent.index))
 		"submission":
 			submit_items(intent)
 		"crystals":
@@ -225,7 +246,11 @@ func _process(delta):
 	game.pk_value = session.pk_value
 	game.nearby_ids = session.nearby
 	auto_options = session.auto_config
-	auto_context = {"learned":session.learned,"faction":session.faction,"route":session.route}
+	auto_context = {"aura":session.aura_key if session.aura_key else "-1_0","learned":session.learned,"faction":session.faction,"route":session.route}
+	auto_context.points = session.points
+	auto_context.level = session.vitals.get("level",0)
+	if ui.skill_tree.panel.visible and session.phase=="playing" and (tree.points!=session.points or tree.route!=session.route or (session.learned is Array and session.learned!=tree.source)):
+		refresh_tree(tree.selected)
 	if session.phase=="playing" and session.shortcuts is String and game.shortcuts!=session.shortcuts:
 		game.shortcuts = session.shortcuts
 		game.refresh_shortcuts()
@@ -352,7 +377,7 @@ func _process(delta):
 	if session.family:
 		ui.family.receive(session.family)
 	if session.mail:
-		ui.mail.receive(session.mail)
+		ui.mail.receive(game.letter(session.mail))
 	if session.friends:
 		ui.friends.receive(session.friends,game.visuals.factions)
 	for update in session.people:
@@ -466,6 +491,7 @@ func _process(delta):
 	infra.audio(state,game.frozen)
 	state.progress = progress
 	state.bar = game.quick_slots(session.learned,session.now) if session.phase=="playing" else []
+	state.aura = game.quick_aura(auto_context.aura) if session.phase=="playing" else {}
 	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []
 	state.vitals = session.get("vitals",{})
 	state.tasks = game.tracked if session.phase=="playing" else []
@@ -656,3 +682,40 @@ func show_shells(opening:bool):
 func load_magic(job:Dictionary):
 	var clip:Dictionary = await infra.spell_clip(job)
 	game.magic.complete(job,clip)
+
+var tree = preload("res://game/skill_tree.gd").new()
+
+func refresh_tree(index:int):
+	var weapon:Dictionary = game.inventory.first(3)
+	var category:int = game.items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
+	var basic:int = preload("res://game/quickbar.gd").basic(game.spells.data.skills,category)
+	tree.load_rows(game.visuals.factions.get(str(auto_context.faction),{}),auto_context.route,auto_context.level,
+		auto_context.points,auto_context.learned,game.spells.data.skills,basic)
+	tree.choose(index)
+	ui.skill_tree.display(tree.view())
+
+func change_tree(intent:Dictionary):
+	var menu = ui.skill_tree
+	if intent.action in ["tab","close"] and tree.added and not intent.get("confirmed"):
+		menu.ask(intent,"Điểm kỹ năng chưa lưu sẽ mất. Tiếp tục?",tree.selected)
+		return
+	match intent.action:
+		"open":
+			refresh_tree(0)
+		"tab":
+			tree.choose(intent.index)
+			menu.display(tree.view())
+		"close":
+			tree.choose(0)
+			menu.panel.hide()
+		"keys":
+			ui.hotkeys.open(game.bindings(auto_context),0)
+			ui.hotkeys.move_to_front()
+		"more","less":
+			tree.adjust(intent.index,1 if intent.action=="more" else -1)
+			menu.display(tree.view(),intent.index)
+		"save":
+			if tree.added and tree.route==0 and not intent.get("confirmed"):
+				menu.ask(intent,"Xác nhận chọn nhánh phái %s?"%tree.groups[tree.selected].name,tree.selected)
+			elif tree.added:
+				infra.perform("distribute",tree.order())

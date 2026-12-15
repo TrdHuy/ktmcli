@@ -4,6 +4,8 @@ var launch := Button.new()
 var panel := Panel.new()
 var rows := ItemList.new()
 var message := RichTextLabel.new()
+var attachments := ItemList.new()
+var textures := {}
 var claim := Button.new()
 var remove := Button.new()
 var selected := 0
@@ -44,6 +46,11 @@ func _ready():
 	panel.add_child(message)
 	message.position = Vector2(320,70)
 	message.size = Vector2(460,326)
+	panel.add_child(attachments)
+	attachments.position = Vector2(320,282)
+	attachments.size = Vector2(460,110)
+	attachments.fixed_icon_size = Vector2i(44,44)
+	attachments.hide()
 	button(claim,"Nhận tất cả",Vector2(320,408),"claim")
 	button(remove,"Xóa thư",Vector2(630,408),"delete")
 
@@ -57,6 +64,18 @@ func receive(state:Dictionary):
 	selected = state.selected
 	rows.clear()
 	message.clear()
+	attachments.clear()
+	attachments.visible = not state.get("attachments",[]).is_empty()
+	message.size.y = 202 if attachments.visible else 326
+	for goods in state.get("attachments",[]):
+		var image:AtlasTexture
+		var box:Array = goods.icon
+		if box.size()==5 and textures.has("items%d"%int(box[0])):
+			image = AtlasTexture.new()
+			image.atlas = textures["items%d"%int(box[0])]
+			image.region = Rect2(box[1],box[2],box[3],box[4])
+		var index := attachments.add_item("%s × %d"%[goods.name,goods.count],image,false)
+		attachments.set_item_custom_fg_color(index,goods.color)
 	claim.disabled = true
 	remove.disabled = true
 	for row in state.letters:
@@ -68,8 +87,6 @@ func receive(state:Dictionary):
 		remove.disabled = false
 		var content := "%s\n%s · %s\n\n%s"%[row[11],row[3],row[4],row[12]]
 		if row[10]==1:
-			content += "\n\nBạc khóa %d · Đồng khóa %d"%[row[14],row[13]]
-			for item in (row[15] if row[15] else []):
-				content += "\n#%d × %d"%[item[2],item[9]]
+			content += "\n\n"+state.get("money","")
 			claim.disabled = row[13]<=0 and row[14]<=0 and not row[15]
 		message.text = content

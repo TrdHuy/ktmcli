@@ -694,6 +694,10 @@ func compare_updates(path:String):
 	check_checkout()
 	check_packs()
 	check_login_view()
+	check_hotkeys()
+	check_toggle()
+	check_skill_tree()
+	check_attachments()
 	check_spell_sounds()
 	check_charts()
 	check_prayer()
@@ -5039,3 +5043,106 @@ func check_login_view():
 	form.display("guest",[])
 	assert(form.user.visible and form.password.visible and form.password.secret)
 	form.free()
+
+func check_hotkeys():
+	const Quick = preload("res://game/quickbar.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9,4:1,45:2,31:"-1_0"}
+	var bar := [1,-1,-1,21,-1,-1,-1,-1,-1,-1]
+	var skills := {}
+	var learned := []
+	for i in range(20,28):
+		learned.append({2:i,3:0 if i==25 else 1})
+		skills[str(i)] = {"ID":i,"Name":str(i),"Type":3 if i==26 else (4 if i==23 else 1),
+			"FactionID":2 if i==27 else 1,"SubID":2,"IsArua":i==24,"TargetType":"enemy" if i==22 else "self"}
+	var groups := Quick.choices(learned,skills,bar,20,{},1,2)
+	assert(groups[0].size()==2 and groups[1].size()==2 and groups[2][0].id==24)
+	var panel = preload("res://ui/hotkeys.gd").new()
+	root.add_child(panel)
+	panel.open({"names":["A","B","C","D","E","F"],"groups":groups},1)
+	panel.pick(0)
+	var event:Dictionary = panel.events.pop_front()
+	assert(event.id==22 and event.index==1)
+	var save = driver.hotkeys
+	save.change(Quick.assign(bar,"-1_0",1,22),driver.character,100)
+	save.change(Quick.assign(bar,"-1_0",1,23),driver.character,900)
+	save.change(Quick.assign(bar,"20_1",5,24),driver.character,1000)
+	assert(not save.due(driver.character,1899))
+	assert(save.due(driver.character,1900)==[[45002,"1|23|-1|21|-1|-1|-1|-1|-1|-1"]])
+	assert(save.due(driver.character,2000)==[[45003,"24_1"]])
+	save.change(Quick.assign(bar,"24_1",-1,-1),driver.character,2200)
+	assert(driver.character[31]=="1_0" and save.pending.size()==2)
+	driver.ingest(packed_frame(50003,Proto.encode("role_faction_changed",{1:9,2:5,3:1})))
+	assert(not save.due(driver.character,3200) and driver.character[31]=="-1_0")
+	panel.free()
+	driver.free()
+
+func check_toggle():
+	var save = preload("res://infra/network/driver/hotkeys.gd").new()
+	var role := {31:"-1_0"}
+	assert(not save.toggle(role))
+	save.change({"aura":"25_0"},role,100)
+	assert(save.toggle(role)==[45003,"25_1"])
+	assert(save.due(role,1100)==[[45003,"25_1"]])
+	assert(save.toggle(role)==[45003,"25_0"])
+	assert(not save.due(role,2100))
+
+func check_skill_tree():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var tree = preload("res://game/skill_tree.gd").new()
+	var panel = preload("res://ui/skill_tree.gd").new()
+	root.add_child(panel)
+	var skills := {}
+	var rows := []
+	for id in [1,2,98,107,106,96]:
+		skills[str(id)] = {"Name":str(id),"RequireLevel":30 if id==98 else 10,"MaxSkillLevel":20}
+		rows.append({2:id,3:1,6:2,7:id!=106})
+	var faction := {"Subs":{"1":{"ID":1,"Name":"A","SkillIDs":[96,98]},"2":{"ID":2,"Name":"B","SkillIDs":[107,106,98]}}}
+	tree.load_rows(faction,2,12,4,rows,skills,1)
+	assert(tree.view().rows.size()==1 and not tree.view().rows[0].more)
+	tree.choose(1)
+	tree.adjust(0,1)
+	assert(not tree.added)
+	tree.choose(2)
+	panel.display(tree.view())
+	assert(panel.tabs.get_child_count()==3 and panel.more.disabled==false)
+	for index in [0,0,0,1,2]:
+		tree.adjust(index,1)
+	var data = tree.order()
+	assert(tree.remaining==2 and data=={"route":2,"changes":{107:2}})
+	var encoded = Proto.encode("c2_g_distribute_skill_point",{1:data.route,2:data.changes})
+	assert(Proto.decode("c2_g_distribute_skill_point",encoded)[2]=={107:2})
+	for i in 3:
+		tree.adjust(0,-1)
+	assert(not tree.order() and tree.remaining==4)
+	tree.load_rows(faction,0,30,1,rows,skills,1)
+	tree.choose(1)
+	tree.adjust(0,1)
+	tree.adjust(1,1)
+	assert(tree.order().changes=={96:1} and tree.remaining==0)
+	panel.free()
+
+func check_attachments():
+	var field = preload("res://game/field.gd").new()
+	root.add_child(field)
+	var panel = preload("res://ui/mail.gd").new()
+	root.add_child(panel)
+	var row := {1:7,3:"A",4:"12:00",8:1,10:1,11:"Subject",12:"Body",13:0,14:12003,15:[{2:37,9:2}]}
+	var state := {"selected":7,"open":true,"letters":[row]}
+	var data:Dictionary = field.letter(state)
+	assert(data.money.contains("1 Vạn 2003"))
+	panel.receive(data)
+	assert(panel.attachments.get_item_text(0)=="#37 × 2")
+	data.attachments[0].merge({"name":"Food","icon":[0,0,0,16,16]},true)
+	panel.textures["items0"] = ImageTexture.create_from_image(Image.create(16,16,false,Image.FORMAT_RGBA8))
+	panel.receive(data)
+	assert(panel.attachments.get_item_icon(0) is AtlasTexture)
+	assert(panel.attachments.get_item_text(0)=="Food × 2")
+	row[10] = 0
+	panel.receive(field.letter(state))
+	assert(panel.claim.disabled and not panel.attachments.visible and panel.attachments.item_count==0)
+	panel.free()
+	field.free()
