@@ -1,0 +1,98 @@
+extends RefCounted
+
+const Proto = preload("res://infra/network/driver/proto.gd")
+const Wire = preload("res://infra/network/driver/wire.gd")
+const Belongings = preload("res://infra/network/driver/belongings.gd")
+const ANSWERS := {
+	-1:"Số bạc trong túi không đủ!",
+	-2:"Số bạc trong thương khố không đủ!",
+	-3:"Số bạc mang theo đã vượt quá giới hạn!",
+	0:"Rút bạc thành công!",
+	1:"Gửi bạc thành công!"
+}
+var rows := []
+var opening := false
+var changed := false
+
+func clear():
+	rows = []
+	opening = false
+	changed = false
+
+func snapshot(character:Dictionary) -> Dictionary:
+	var state := {"open":opening,"changed":changed,"rows":rows,"silver":character.get(42,0)}
+	opening = false
+	changed = false
+	return state
+
+func receive(command:int,body:PackedByteArray,character:Dictionary,tips:Array):
+	if command in [206,244]:
+		var result = Proto.parse(PackedStringArray(["*goods_data"]),{1:[]},Proto.unwrap(body))
+		if result!=null:
+			rows = result[1]
+			changed = true
+			opening = opening or command==206
+		return
+	var fields := body.get_string_from_utf8().split(":")
+	if fields.size()!=2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
+		return
+	var value := fields[1].to_int()
+	if command==764:
+		character[42] = value
+	elif command==762:
+		tips.append(ANSWERS.get(value,"Thao tác thất bại, mã lỗi: %d!"%value))
+
+func add(character:Dictionary,data:Dictionary) -> Dictionary:
+	if data[7]!=1 or character.get(1)!=data[1]:
+		return {}
+	# Reuse the ordinary notification decoder with an isolated destination list.
+	var local := data.duplicate()
+	local[7] = 0
+	var event := Belongings.add({1:data[1],27:rows},local)
+	if event:
+		event.row[7] = 1
+		changed = true
+	return event
+
+func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
+	var event := Belongings.change({27:rows},body)
+	if event.is_empty():
+		return {}
+	changed = true
+	var row:Dictionary = event.row
+	if row[9]>0 and row[7]==0:
+		rows.erase(row)
+		if character.get(27)==null:
+			character[27] = []
+		character[27].append(row)
+	return {"row":row,"item":row[2],"amount":0}
+
+func send(data:Dictionary,driver) -> bool:
+	var role:Dictionary = driver.character
+	match data.action:
+		"sort":
+			if role.get(27):
+				return driver.send_text(244,str(driver.role_id))
+		"money":
+			var amount:int = data.amount
+			if amount==0:
+				return true
+			if absi(amount)>role.get(7 if amount>0 else 42,0):
+				driver.tips.append(ANSWERS[-1 if amount>0 else -2])
+				return true
+			return driver.send_text(762,"%d:%d"%[driver.role_id,amount])
+		"transfer","advertise":
+			var source = rows if data.site==1 else role.get(27)
+			if source is Array:
+				for row in source:
+					if row[1]!=data.db or row[7]!=data.site or row[9]<=0 or row[3]>=0:
+						continue
+					if data.action=="advertise":
+						var body := Proto.encode("sprite_chat",{1:driver.role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
+						if driver.write_frame(Wire.payload(159,body,Time.get_ticks_msec()))!=OK:
+							return false
+						driver.tips.append("Gửi tin nhắn quảng bá vật phẩm thành công!")
+						return true
+					return driver.send_text(131,"%d:3:%d:%d:-1:%d:%d:-1:"%[driver.role_id,row[1],row[2],1-data.site,row[9]])
+			driver.tips.append("Vật phẩm không tồn tại!")
+	return true
