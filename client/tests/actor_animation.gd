@@ -179,3 +179,30 @@ static func check_cycles(loop):
 	assert(loop.sample(0.049,"run",3,8,0.4,true)==2)
 	assert(loop.sample(0.001,"run",3,8,0.4,true)==3)
 	print("PASS role movement continuation, speed update, repeat yield, playback and slow tick")
+
+static func check_sounds(archive:ZIPReader,Library,Presentation) -> Dictionary:
+	var start := Engine.get_process_frames()
+	var native:Dictionary = Library.new(false,false).load_sounds(archive)
+	assert(start==Engine.get_process_frames() and native.has("click"))
+	var browser:Dictionary = await Library.new(true,false).load_sounds(archive)
+	assert(Engine.get_process_frames()>start and native.size()==browser.size())
+	for key in native:
+		assert(browser[key].mix_rate==native[key].mix_rate and browser[key].data==native[key].data)
+	var sets:Dictionary = JSON.parse_string(archive.read_file("visuals.json").get_string_from_utf8()).cues
+	var named := {}
+	for female in [false,true]:
+		var entries:Dictionary = sets.female if female else sets.male
+		assert(entries.size()==52)
+		for pose in entries:
+			var sound:String = Presentation.voice(sets,female,pose)
+			assert(sound==entries[pose].SoundName)
+			if female:
+				assert(Presentation.voice(sets,true,"Female-"+pose)==sound)
+			if sound and not native.has(sound):
+				assert(pose=="RidePuncture" and sound=="sb004")
+			elif sound:
+				named[sound] = true
+		assert(not Presentation.voice(sets,female,"unknown"))
+	assert(named.size()==native.size()-1)
+	print("PASS character sound sync and deferred decode match, both sexes, absent mounted clip")
+	return native

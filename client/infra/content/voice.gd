@@ -6,6 +6,7 @@ var cycle := -1
 
 func bind(sounds:Dictionary):
 	stop()
+	stream = null
 	clips = sounds
 	pose = ""
 	cycle = -1

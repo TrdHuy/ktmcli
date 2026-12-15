@@ -1962,7 +1962,8 @@ func check_audio():
 		preload("res://infra/services.gd"))
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
-	var sounds = preload("res://infra/content/asset_loader.gd").character_sounds(archive)
+	var sounds = await preload("res://tests/actor_animation.gd").check_sounds(archive,
+		preload("res://infra/content/actor_animation.gd"),preload("res://game/actors/presentation.gd"))
 	var rules:Dictionary = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).rules
 	assert(rules.size()==196 and rules.values().filter(func(row): return row.FreePK).size()==47)
 	archive.close()
@@ -1999,6 +2000,10 @@ func check_audio():
 	player.bind(sounds)
 	player.advance("FreeWalk",0,"sm001")
 	assert(player.playing and player.stream==sounds.sm001)
+	player.bind(sounds)
+	assert(not player.playing and player.stream==null and not player.pose)
+	player.advance("FreeWalk",0,"sm001")
+	assert(player.playing)
 	player.stop()
 	player.advance("FreeWalk",0,"sm001")
 	assert(not player.playing)

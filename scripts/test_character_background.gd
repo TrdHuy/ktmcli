@@ -57,6 +57,30 @@ func verify():
 	background.update(session,false,801)
 	assert(icon(state,session)=="Other Icon")
 	assert(Headers.project(state,session,{},false)[1].color==Headers.NORMAL)
+	# A cancelled spawn can lose its network row before there is a
+	# visible player to remove. A reused id gets a new 200 ms interval.
+	session.nearby.erase(12)
+	background.update(session,false,802)
+	assert(not background.samples.has(12))
+	session.nearby[12] = peer
+	peer[34] = 8
+	peer[35] = 12
+	peer[11] = 3
+	background.update(session,false,803)
+	assert(not background.samples[12].team)
+	background.update(session,false,1003)
+	assert(background.samples[12].team=="Icon_Doitruong" and background.samples[12].pk==3)
+	session.nearby.erase(12)
+	session.bot_headers[12] = peer
+	background.update(session,false,1004)
+	assert(not background.samples[12].team and background.samples[12].pk==0)
+	background.update(session,false,1204)
+	assert(background.samples[12].icon=="Other Icon" and not background.samples[12].team)
+	session.nearby[12] = peer
+	background.update(session,false,1205)
+	background.update(session,false,1405)
+	assert(background.samples[12].team=="Icon_Doitruong" and background.samples[12].pk==3)
+	session.bot_headers.clear()
 	var game = preload("res://game/field.gd").new()
 	root.add_child(game)
 	game.update_player({"peer":12,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":1,"name":"Peer"})

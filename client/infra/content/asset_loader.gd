@@ -185,7 +185,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	if data.journal.is_empty():
 		return {}
 	await report_group(progress,6)
-	data.sounds = character_sounds(terrain)
+	data.sounds = await preload("res://infra/content/actor_animation.gd").new().load_sounds(terrain)
 	if data.sounds.is_empty():
 		return {}
 	data.visuals = visuals(terrain.read_file("visuals.json"))
@@ -437,17 +437,6 @@ static func journal(bytes:PackedByteArray) -> Dictionary:
 			if category=="schedule" and (not row.get("Time") is Array or not row.has("State")):
 				return {}
 	return data
-
-static func character_sounds(terrain:ZIPReader) -> Dictionary:
-	var sounds := {}
-	for entry in terrain.get_files():
-		if entry.begins_with("voice-") and entry.ends_with(".wav"):
-			var name := entry.trim_prefix("voice-").trim_suffix(".wav")
-			var audio := preload("res://infra/content/pcm.gd").stream(terrain.read_file(entry))
-			if audio==null or audio.get_length()<=0:
-				return {}
-			sounds[name] = audio
-	return sounds
 
 func component(path:String) -> Dictionary:
 	var zip := ZIPReader.new()
