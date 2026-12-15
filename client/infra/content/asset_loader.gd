@@ -186,7 +186,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 		header_icons.append("token_"+key)
 	for index in range(1,7):
 		header_icons.append("token_icon_goi_%d"%index)
-	header_icons.append_array(["event_BXHTongKim","event_Icon_BxhMonphai","event_icon_chiencong"])
+	header_icons.append_array(["Input_ThongBao","event_BXHTongKim","event_Icon_BxhMonphai","event_icon_chiencong"])
 	header_icons.append_array(["auto_arrow","hand_skill"])
 	header_icons.append("mini_frame")
 	header_icons.append("submission")

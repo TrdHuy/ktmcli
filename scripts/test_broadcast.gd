@@ -1,0 +1,30 @@
+extends SceneTree
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	var panel = preload("res://ui/notifications.gd").new()
+	root.add_child(panel)
+	panel.layout(Vector2(2230,1080))
+	assert(panel.marquee.position.is_equal_approx(Vector2(527.5,222.566895)))
+	panel.broadcast("<color=red>Test</color> [b]")
+	panel.broadcast("Next")
+	panel._process(0.5)
+	assert(panel.marquee.visible and panel.caption.get_parsed_text()=="Test [b]")
+	assert(panel.caption.text.contains("[color=red]") and panel.distance==1037)
+	assert(panel.caption.get_content_width()>0)
+	panel.layout(Vector2(1115,540))
+	assert(panel.marquee.scale==Vector2(0.5,0.5))
+	panel._process(10)
+	assert(panel.gap==2 and panel.distance==1137)
+	panel._process(1.99)
+	assert(panel.waiting.size()==1)
+	panel._process(0.02)
+	assert(panel.caption.get_parsed_text()=="Next")
+	panel._process(10)
+	panel._process(2)
+	assert(not panel.marquee.visible and not panel.is_processing())
+	panel.free()
+	print("PASS scrolling broadcast")
+	quit()
