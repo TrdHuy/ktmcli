@@ -44,6 +44,12 @@ static func probability(weight:int,total:int) -> int:
 
 var slots := {}
 var bound := true
+var owner := 0
+var products := []
+var fee := 0
+var refined_reset := false
+var hidden := {}
+var completed_gear := false
 
 func selected() -> Array:
 	var rows := []
@@ -61,6 +67,8 @@ func add(row:Dictionary) -> String:
 		if not slots.has(i):
 			slots[i] = row
 			return ""
+	# The original removes the bag icon before checking the fifteen input slots.
+	hidden[row[1]] = true
 	return "Túi Huyền Tinh đã đầy, không thể đặt thêm vào!"
 
 func order(money:int,locked:int) -> Dictionary:
@@ -81,6 +89,7 @@ var money := 0
 var locked := 0
 
 func sync(session:Dictionary):
+	owner = session.get("local_id",0)
 	money = session.money
 	locked = session.locked
 	stock = preload("res://game/bag_grid.gd").stock(session.goods,resources)
@@ -89,43 +98,98 @@ func sync(session:Dictionary):
 		var row:Dictionary = stock.get(before[1],{})
 		if not row or row[2]!=before[2] or not allowed(row):
 			slots.erase(index)
+			products.clear()
+			fee = 0
 		else:
 			slots[index] = row
-	if mode in [-1,-2]:
+	if mode in [-1,-2] and not completed_gear:
 		preview = split_stones(slots[0],resources,prices,ratio,mode==-1) if slots else []
 
-func view(items:Dictionary) -> Dictionary:
-	var rows := selected()
-	var ids := rows.map(func(row):return row[1])
-	var result := {"slots":[],"bag":[],"bound":bound,"text":"Phí 0"}
-	for id in stock:
-		var item:Dictionary = items.get(str(stock[id][2]),{})
-		if item and not ids.has(id):
-			result.bag.append([item.Name,id if allowed(stock[id]) else null])
-	for i in 15:
-		if slots.has(i):
-			result.slots.append([items[str(slots[i][2])].Name,i])
-	result.mode = mode
+static func identity(row:Dictionary) -> Array:
+	return [row[1],row[2],row.get(11,-1),row.get(9,1),row[10],row.get(4,0)]
+
+func current(intent:Dictionary,actor:int,goods:Array) -> bool:
+	if actor!=owner or intent.owner!=owner or intent.mode!=mode:
+		return false
+	var live := preload("res://game/bag_grid.gd").stock(goods,resources)
+	if intent.action=="add":
+		var row:Dictionary = stock.get(intent.id,{})
+		return row and live.has(intent.id) and identity(row)==intent.key and identity(live[intent.id])==intent.key and allowed(live[intent.id])
+	if intent.action=="remove":
+		return slots.has(intent.id) and identity(slots[intent.id])==intent.key
+	if intent.action=="combine":
+		if intent.keys!=selected().map(identity) or intent.bound!=bound:
+			return false
+		for row in selected():
+			if not live.has(row[1]) or identity(live[row[1]])!=identity(row) or not allowed(live[row[1]]):
+				return false
+	return true
+
+func remove(index:int):
+	slots.erase(index)
+	refined_reset = false
+	completed_gear = false
+	# The source handlers return early when the final input was removed.
+	# Keep the quoted output visible. Orders still require real input slots.
+
+func card(row:Dictionary,items:Dictionary,bag:Dictionary,index:int) -> Dictionary:
+	var cell:Dictionary = bag.get("slots",{}).get(row.get(11,-1),{})
+	if not cell or cell.source[1]!=row[1]:
+		cell = {"icon":[],"source":row,"name":items[str(row[2])].Name,"id":row[2],"count":row.get(9,1)}
+	var actions := []
+	if index>=0 or allowed(row):
+		var label := "Gỡ xuống" if mode==REFINE else "Tháo xuống"
+		var action := {"op":"crystals","mode":mode,"owner":owner,"key":identity(row),
+			"action":"remove" if index>=0 else "add","id":index if index>=0 else row[1]}
+		actions.append({"label":label if index>=0 else "Đặt lên","intent":action})
+	return {"cell":cell,"inspect":{"op":"inspect_item","row":row,"actions":actions}}
+
+func product(item:Dictionary,id:int,count:int,binding:int,chance:="") -> Dictionary:
+	var row := {1:-1,2:id,3:-1,4:0,7:0,9:count,10:binding,11:-1,12:100,13:int(item.get("Series",0))}
+	return {"source":row,"id":id,"name":item.Name,"icon":[],"count":count,"chance":chance,"unbound":binding==0}
+
+func quote_products(items:Dictionary,rows:Array):
 	if mode==REFINE:
 		var amount := maxi(0,quantity(slots[0])) if slots else 0
-		result.text = "%s × %d"%[items[STONE].Name,amount]
-		return result
-	if mode:
-		var products := PackedStringArray()
+		products = [product(items[STONE],int(STONE),amount,0)]
+	elif mode:
+		if not slots:
+			return
+		products.clear()
 		var counts := {}
-		if slots:
-			for id in preview:
-				counts[id] = counts.get(id,0)+1
+		for id in preview:
+			counts[id] = counts.get(id,0)+1
 		for id in counts:
-			products.append("%s × %d (khóa)"%[stones[id].Name,counts[id]])
-		result.text = "\n".join(products)
-		return result
-	var quote := combine(rows,bound)
-	if quote.fee>0:
-		result.text = "Phí %d"%quote.fee
-		for key in [["low","lo"],["high","hi"]]:
-			if stones.has(quote[key[0]]):
-				result.text += "\n%s · %d%%"%[stones[quote[key[0]]].Name,quote[key[1]]]
+			products.append(product(stones[id],id,counts[id],1))
+	elif rows:
+		var quote := combine(rows,bound)
+		fee = quote.fee
+		products.clear()
+		if fee>0:
+			for pair in [["low","lo"],["high","hi"]]:
+				var id:int = quote[pair[0]]
+				if stones.has(id):
+					products.append(product(stones[id],id,1,int(bound),"%d%%"%quote[pair[1]]))
+
+func view(items:Dictionary,bag:Dictionary={},icons:Dictionary={}) -> Dictionary:
+	var rows := selected()
+	var ids := rows.map(func(row):return row[1])
+	var result := {"mode":mode,"owner":owner,"slots":{},"bag":{},"bound":bound,"capacity":bag.get("capacity",0),
+		"enabled":mode!=REFINE or not slots.is_empty() or refined_reset,"keys":rows.map(identity)}
+	for id in stock:
+		var row:Dictionary = stock[id]
+		var position:int = row.get(11,result.bag.size())
+		result.capacity = maxi(result.capacity,position+1)
+		if not ids.has(id) and not hidden.has(id):
+			result.bag[position] = card(row,items,bag,-1)
+	for index in slots:
+		result.slots[index] = card(slots[index],items,bag,index)
+	quote_products(items,rows)
+	for entry in products:
+		var item:Dictionary = items[str(entry.id)]
+		entry.icon = icons.get(item.get("IconBundleDir","")+"/"+item.get("Icon",""),[])
+	result.products = products
+	result.fee = preload("res://game/tasks.gd").money(fee)
 	return result
 
 func split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,gear:bool) -> Array:
@@ -220,6 +284,8 @@ func choose(row:Dictionary) -> String:
 	if mode==-2 and stones[row[2]].Level<minimum:
 		return "Chỉ có Huyền Tinh từ cấp %d trở lên mới có thể tách!"%minimum
 	slots[0] = row
+	completed_gear = false
+	refined_reset = false
 	if mode==REFINE:
 		return ""
 	preview = split_stones(row,resources,prices,ratio,mode==-1)
@@ -233,6 +299,8 @@ func split_order() -> Dictionary:
 	var row:Dictionary = slots[0]
 	if mode==-1 and row[4]<minimum:
 		return {"warning":"Chỉ có trang bị sau khi tách cấp %d trở lên mới có thể tách Huyền Tinh!"%minimum}
+	if mode==-2 and stones[row[2]].Level<minimum:
+		return {"warning":"Chỉ có Huyền Tinh cấp %d trở lên mới có thể tách!"%minimum}
 	return {"command":50049,"item":row[1],"currency":mode}
 
 func command() -> int:
@@ -242,6 +310,10 @@ func command() -> int:
 
 func complete():
 	preview.clear()
+	products.clear()
+	fee = 0
+	refined_reset = mode==REFINE
+	completed_gear = mode==-1
 	if mode!=-1:
 		slots.clear()
 	elif slots and stock.has(slots[0][1]):
