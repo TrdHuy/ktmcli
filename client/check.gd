@@ -2813,6 +2813,7 @@ func check_board():
 	print("PASS event visibility, countdown, folding and streak refresh")
 
 func check_team():
+	preload("res://tests/social_wire.gd").run(root,AidTransport,preload("res://ui/team.gd"),preload("res://ui/guild.gd"))
 	preload("res://tests/team_frame.gd").run(root,preload("res://ui/team.gd"),preload("res://infra/network/driver/team.gd"),preload("res://infra/network/driver/proto.gd"),preload("res://game/team_cards.gd"))
 	preload("res://tests/team_applicants.gd").run(root,preload("res://ui/team.gd"),preload("res://infra/network/driver/team.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Model = preload("res://infra/network/driver/proto.gd")
@@ -5138,7 +5139,7 @@ func check_treasury():
 	assert(guild.request({"action":"withdraw","value":15},actor,tips)==[50120,"15"])
 	guild.receive(50120,"1".to_utf8_buffer(),actor,tips)
 	assert(not guild.request({"action":"withdraw","value":1},actor,tips))
-	assert(guild.request({"action":"quit","confirmed":true},actor,tips)==[50112,"24"])
+	assert(guild.request({"action":"quit","confirmed":true},actor,tips)==[50121,"24"])
 	var packet:Array = guild.request({"action":"slogan","title":"Hello"},actor,tips)
 	assert(packet[0]==50114)
 	guild.receive(50114,packet[1],actor,tips)

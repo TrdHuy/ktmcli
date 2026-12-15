@@ -15,10 +15,11 @@ func snapshot() -> Dictionary:
 	pending = {}
 	return current
 
-func receive(code:int,body:PackedByteArray):
+func receive(code:int,body:PackedByteArray,tips:Array=[]):
 	if code==50092:
 		var info = Proto.decode("family",Proto.unwrap(body),[1])
 		if info==null:
+			tips.append("Truy vấn thông tin gia tộc thất bại, hãy thử lại!")
 			return
 		roster = info
 		for field in [2,5,6]:
@@ -35,6 +36,7 @@ func receive(code:int,body:PackedByteArray):
 	elif code==50085:
 		var rows = Proto.parse(PackedStringArray(["*family_info"]),{1:[]},Proto.unwrap(body))
 		if rows==null:
+			tips.append("Truy vấn danh sách gia tộc thất bại, hãy thử lại!")
 			return
 		choices.clear()
 		for row in rows[1]:
@@ -43,6 +45,13 @@ func receive(code:int,body:PackedByteArray):
 					row[field] = ""
 			choices[row[1]] = row
 		pending = {"mode":"list","rows":rows[1]}
+
+# Packet builders only. The client has no action bound to dissolution.
+static func list_packet(role:int) -> Array:
+	return [50085,str(role)]
+
+static func destroy_packet(role:int,family:int) -> Array:
+	return [50086,"%d:%d"%[role,family]]
 
 func request(intent:Dictionary,role:int,member:int,tips:Array) -> Array:
 	match intent.action:
