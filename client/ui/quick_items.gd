@@ -10,7 +10,7 @@ var events := []
 const Hover = preload("res://ui/hover.gd")
 var presses := [Hover.new(),Hover.new()]
 var selecting := 0
-var flashes := [null,null]
+const ItemBox = preload("res://ui/item_box.gd")
 
 func _ready():
 	hide()
@@ -19,22 +19,12 @@ func _ready():
 	bar.add_theme_constant_override("separation",9)
 	bar.hidden.connect(stop)
 	for i in 2:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(64,64)
-		b.text = "+"
-		b.expand_icon = true
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		b.clip_text = true
+		var b := ItemBox.new()
 		b.button_down.connect(start.bind(i))
 		b.button_up.connect(release.bind(i))
 		bar.add_child(b)
-		var count := Label.new()
-		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		count.add_theme_constant_override("outline_size",5)
-		b.add_child(count)
-		count.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		b.custom_minimum_size = Vector2(64,64)
+		b.text = "+"
 	add_child(picker)
 	picker.hide()
 	picker.size = Vector2(562,395)
@@ -109,15 +99,11 @@ func display(data:Dictionary,textures:Dictionary):
 	if data.has("entries"):
 		for i in 2:
 			var item:Dictionary = data.entries[i]
-			var button:Button = bar.get_child(i)
-			fill(button,item,textures)
-			button.get_child(0).text = str(item.count) if item.count>0 else ""
-			if item.flash:
-				if flashes[i]!=null and flashes[i].is_valid():
-					flashes[i].kill()
-				button.modulate = Color(2.0,1.8,1.2)
-				flashes[i] = button.create_tween()
-				flashes[i].tween_property(button,"modulate",Color.WHITE,0.35)
+			var button = bar.get_child(i)
+			button.display(item,textures,item.flash)
+			button.tooltip_text = item.name
+			if item.id<=0:
+				button.text = "+"
 	if data.has("options"):
 		selecting = data.slot
 		for child in list.get_children():
@@ -129,11 +115,11 @@ func display(data:Dictionary,textures:Dictionary):
 			button.expand_icon = true
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			fill(button,item,textures)
-			button.pressed.connect(choose.bind(item.id))
+			button.pressed.connect(choose.bind(item.id,item.binding))
 			list.add_child(button)
 		scroll.scroll_vertical = 0
 		picker.show()
 
-func choose(id:int):
+func choose(id:int,binding:int):
 	picker.hide()
-	events.append({"slot":selecting,"select":id})
+	events.append({"slot":selecting,"select":id,"binding":binding})

@@ -16,9 +16,10 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 		return {}
 	var rows := []
 	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":rows,"allowed":allowed}
+	var hero:Vector2 = state.hero.round()
+	result.world_position = "%d,%d"%[hero.x,hero.y] if session.get("gm_auth",0)==1 else ""
 	if not allowed:
 		return result
-	var hero:Vector2 = state.hero.round()
 	var flip := Vector2(1,-1)
 	for gate in portals:
 		marker(rows,"p%d"%gate[0],(Vector2(gate[2],gate[3])-hero)*flip,"Teleport Icon",250,GATE,gate[1])

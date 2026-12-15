@@ -43,8 +43,9 @@ static func run(root,model,panel):
 	assert(panel.rows.is_empty())
 	panel.refresh(model.project(state,session,gates,false,true),{},{},{},9,320)
 	assert(panel.visible and not panel.allowed and panel.active.is_empty())
+	check_fold(panel,model,state,session,gates)
 	session.phase = "roster"
-	panel.refresh(model.project(state,session,gates,true,true),{},{},{},9,370)
+	panel.refresh(model.project(state,session,gates,true,true),{},{},{},9,810)
 	assert(not panel.visible and not panel.contains(Vector2(420,12)))
 	check_follow(model,panel)
 	panel.free()
@@ -71,3 +72,34 @@ static func check_follow(model,panel):
 	world.phase = "roster"
 	panel.refresh(model.project(state,world,gate,true,false),{},{},{},10,800)
 	assert(not panel.visible and panel.center==Vector2(440,330))
+
+
+static func check_fold(panel,model,state,session,gates):
+	var locked:Dictionary = model.project(state,session,gates,false,true)
+	assert(locked.world_position=="")
+	session.gm_auth = 2
+	assert(model.project(state,session,gates,true,true).world_position=="")
+	session.gm_auth = 1
+	assert(model.project(state,session,gates,false,true).world_position=="1000,1000")
+	var header := Vector2(711,48)
+	var view := Vector2(1280,720)
+	var start:Vector2 = panel.position
+	assert(panel.fold.visible and not panel.reveal.visible and panel.hits_map(header,view))
+	panel.fold.pressed.emit()
+	panel.toggle()
+	panel.refresh(locked,{},{},{},9,420)
+	assert(panel.position==start-Vector2(0,110) and not panel.fold.visible and not panel.reveal.visible)
+	assert(not panel.hits_map(header,view))
+	panel.refresh(locked,{},{},{},9,520)
+	assert(panel.reveal.visible and not panel.fold.visible and panel.reveal.global_position==start)
+	assert(not panel.contains(start+Vector2(16,16)))
+	var open:Dictionary = model.project(state,session,gates,true,true)
+	panel.refresh(open,{},{},{},10,600)
+	assert(panel.reveal.visible and panel.allowed)
+	panel.reveal.pressed.emit()
+	panel.refresh(open,{},{},{},10,799)
+	assert(not panel.fold.visible and not panel.reveal.visible)
+	panel.refresh(open,{},{},{},10,800)
+	assert(panel.fold.visible and panel.position==start and panel.hits_map(header,view))
+	panel.fold.pressed.emit()
+	print("PASS radar slide, toggle guard, locked map, header hitbox and GM position")
