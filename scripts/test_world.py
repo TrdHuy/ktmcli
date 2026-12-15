@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "map_entry": "map entry",
     "scene_headers": "scene headers",
     "loading_panels": "loading panels",
     "login_panels": "login panels",

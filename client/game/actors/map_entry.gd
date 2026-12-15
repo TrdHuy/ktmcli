@@ -1,0 +1,39 @@
+extends RefCounted
+
+const INITIAL_MS := 350
+var started := -1
+var retry_at := 0
+
+func begin(now:int):
+	started = now
+	retry_at = now
+
+func cancel():
+	started = -1
+
+func ready(now:int,sprites,monsters:Dictionary) -> bool:
+	if started<0 or now-started<INITIAL_MS:
+		return false
+	var state:Dictionary = sprites.state
+	if state.display[5]==0 and not state.outfit:
+		# The bundled avatar is rendered directly without wardrobe layers.
+		var model:Dictionary = state.get("paused_model",state)
+		var clip:Dictionary = sprites.clips.get(model.action,{})
+		if not clip or not sprites.textures.get(model.action) or not clip.poses[sprites.leader_frame(model,clip)]:
+			return false
+	if state.display[7]==0:
+		var viewport:Rect2 = state.viewport
+		if not viewport.has_area():
+			return false
+		for entry in sprites.onscreen:
+			if not entry.hostile or entry.portal or not viewport.has_point(entry.pos):
+				continue
+			if monsters.get(entry.actor[0],{}).get(9,0)<=0:
+				continue
+			if not sprites.crowd.frame(entry,state.elapsed).get("image"):
+				if now>=retry_at and sprites.crowd.unavailable.erase(entry.key):
+					retry_at = now+5000
+					print("MAP_ENTRY_RETRY missing=monster")
+				return false
+	cancel()
+	return true

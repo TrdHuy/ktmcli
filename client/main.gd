@@ -17,6 +17,7 @@ var infra = preload("res://infra/services.gd").new()
 var started := false
 var waiting := false
 var previous := ""
+var map_entry := preload("res://game/actors/map_entry.gd").new()
 var server_ms := 0
 
 func _ready():
@@ -637,6 +638,7 @@ func _process(delta):
 		ui.cover.report(session.loading)
 	if previous!=session.phase:
 		previous = session.phase
+		map_entry.cancel()
 		flow.observe(session)
 		if session.phase=="creation":
 			session.options = game.village_options(session.villages)
@@ -662,6 +664,9 @@ func _process(delta):
 			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
 		game.session(session)
 		if session.phase=="playing":
+			map_entry.begin(Time.get_ticks_msec())
+			ui.cover.report({"name":game.tables.maps[str(game.map_id)].get("Name",""),"actors":true})
+			ui.cover.show()
 			game.skill_buttons.aura_reset = false
 			var restored:Dictionary = game.quick_aura(auto_context.aura)
 			if restored:
@@ -1108,6 +1113,12 @@ func _process(delta):
 	var playing_field:bool = session.phase=="playing"
 	ui.caption.display(view,ui.hud.textures.get("decoration"),playing_field and game.finding_path(),playing_field and game.combat_indicator()!=0)
 	ui.draw_state(state)
+	if playing_field and map_entry.started>=0:
+		var now := Time.get_ticks_msec()
+		var elapsed := now-map_entry.started
+		if map_entry.ready(now,game.sprites,session.monsters):
+			ui.cover.hide()
+			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)
 
 func first_frame():
 	infra.report_frame()
