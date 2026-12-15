@@ -296,7 +296,6 @@ tests/ClientBaseline/BaselineTests.cs	66b8c9e73d4dd313a4256c74f114df5f6b19d851	P
 Assets/Scripts/FSPlay/GameEngine/Network/TCPPing.cs	90a7415186504f994771f23354e2a2fd330de7d0	PORTED	client/infra/network/driver/timing.gd	88	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene.cs	450f4d801fe2752e38dcbbea894712a9607d8db9	PARTIAL	client/infra/network/driver/timing.gd	88	client/check.gd
 Assets/Tests/PlayMode/ClientUiSmokeTests.cs	805acb77e25f4ee0c6ea0b6523159230452433a9	PARTIAL	client/game/hunt.gd	89	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs	8d4416212d029b00677f8c26bba811c9561b8772	PARTIAL	client/infra/network/driver/preferences.gd	90	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Medicine.cs	7d0bc83b6e50567848fb81da05094ff69b830ec3	PORTED	client/game/consumables.gd	91	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Food.cs	490c042b24906111bfafdf940c91e5a541044393	PORTED	client/game/consumables.gd	91	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Coroutine.cs	495c8563e78dd75fae458e6c0ad488bf7022f0e8	PORTED	client/game/consumables.gd	91	client/check.gd
@@ -774,3 +773,4 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs	84379b3
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/TargetContentSizeFitter.cs	5447f52e314833e23bfcaf1cbe4e74ba0c144dd7	PORTED	client/ui/item_details.gd	128	scripts/test_tooltip.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Map.cs	5ac1873f04b6397238efa1d2e46fe62d23c97957	PORTED	client/infra/network/driver/map_conversion.gd	128	scripts/test_scene_transfer.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Event.cs	322c64c729ad5be5f51c7ed562984aaf44281b41	PORTED	client/infra/network/driver/map_conversion.gd	128	scripts/test_scene_transfer.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs	8d4416212d029b00677f8c26bba811c9561b8772	PORTED	client/infra/network/driver/preferences.gd	128	client/tests/auto_settings.gd
