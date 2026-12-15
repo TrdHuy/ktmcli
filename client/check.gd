@@ -345,6 +345,13 @@ func compare_routes(path:String):
 		var row:Dictionary = JSON.parse_string(samples.get_line())
 		var mask:PackedByteArray = row.map.hex_decode() if row.size!=1024 else FileAccess.get_file_as_bytes(path.get_base_dir()+"/land.bin")
 		var grid := Route.new(mask,int(row.size))
+		assert(Vector3i(grid.formula,grid.limit,grid.maximum)==Vector3i(row.defaults[0],row.defaults[1],row.defaults[2]))
+		var covered := Route.touched(Vector2(row.px,row.py))
+		var contacts:Array[Vector2i] = []
+		for y in range(covered.position.y,covered.end.y):
+			for x in range(covered.position.x,covered.end.x):
+				contacts.append(Vector2i(x,y))
+		assert(contacts==vector_list(row.contacts))
 		var mode := int(row.mode)
 		var events := []
 		if mode>=0:
@@ -371,6 +378,10 @@ func compare_routes(path:String):
 		var expected_id := Vector2i(int(row.xy[0]),int(row.xy[1]))
 		assert(Route.key(expected_id)==int(row.guid) and Route.from_key(int(row.guid))==expected_id)
 		var ends := vector_list([row.start,row.end])
+		if row.ordinary!=null:
+			assert(grid.find(ends[0],ends[1])==vector_list(row.ordinary))
+		if mode<0:
+			grid.configure_scene()
 		var found := grid.find(ends[0],ends[1])
 		var blocked := grid.barrier(ends[0],ends[1])
 		cases += 1
@@ -2315,11 +2326,17 @@ func compare_algorithms(path:String):
 		else:
 			assert(answer==row.answer)
 		var grid := Breadth.new()
-		grid.bounds = Rect2i(0,0,row.w,row.h)
-		for point in row.walls:
-			grid.blocked[vec.call(point)] = true
-		var route := grid.path(vec.call(row.start),vec.call(row.goal),row.steps.map(vec))
+		var steps:Array = row.steps.map(vec)
+		grid.configure(Rect2i(0,0,row.w,row.h),steps,row.walls.map(vec))
+		var route := grid.path(vec.call(row.start),vec.call(row.goal))
 		assert(route.map(vec)==row.route.map(vec),str(count))
+		var walls := [Vector2i.ONE,Vector2i.LEFT,Vector2i(row.w,row.h)]
+		grid.replace_walls(walls)
+		assert(grid.blocked=={Vector2i.ONE:true})
+		var edge := grid.path(Vector2i(int(row.w)/2,int(row.h)/2),vec.call(row.outside))
+		assert(edge.map(vec)==row.edge.map(vec),str(count))
+		grid.dispose()
+		assert(walls.is_empty() and steps.is_empty() and grid.blocked.is_empty())
 		count += 1
 	print("PASS algorithm helpers ",count)
 	quit()
