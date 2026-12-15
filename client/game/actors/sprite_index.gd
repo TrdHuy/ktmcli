@@ -9,6 +9,7 @@ var by_template := {}
 var states := []
 var revision := 0
 var marks := {}
+var retired := {}
 
 var marked := 0
 
@@ -22,6 +23,7 @@ func clear():
 	states.clear()
 	revision = 0
 	marks.clear()
+	retired.clear()
 
 func find(id:int,players:Dictionary,creatures:Dictionary) -> Dictionary:
 	if players.has(id):
@@ -42,18 +44,21 @@ func same_population(rows:Dictionary) -> bool:
 	return true
 
 func sync(rows:Dictionary,tasks,changed:bool,current:=0) -> Array:
+	if retired:
+		retired.clear()
 	var rebuild := (changed or rows.size()!=residents.size()) and not same_population(rows)
 	var latest:Array = tasks if tasks is Array else []
 	if not rebuild and revision==current and latest==states:
 		return []
 	revision = current
-	var replaced := {}
 	if rebuild:
 		if marked>=NPC_BASE and not is_same(rows.get(marked-NPC_BASE),residents.get(marked)):
 			marked = 0
-		for id in marks:
-			if not is_same(rows.get(id-NPC_BASE),residents.get(id)):
-				replaced[id] = true
+		# A removal and another spawn can reuse an ID before the scene ticks.
+		# Retire the old instance even when it had no quest marker.
+		for id in residents:
+			if not is_same(rows.get(id-NPC_BASE),residents[id]):
+				retired[id] = residents[id][2]
 		residents.clear()
 		by_template.clear()
 		for row in rows.values():
@@ -75,10 +80,10 @@ func sync(rows:Dictionary,tasks,changed:bool,current:=0) -> Array:
 			next[id] = MARKS[state]
 	var delta := []
 	for id in marks:
-		if replaced.has(id) or marks[id]!=next.get(id):
+		if retired.has(id) or marks[id]!=next.get(id):
 			delta.append({1:id,3:marks[id],7:0})
 	for id in next:
-		if replaced.has(id) or next[id]!=marks.get(id):
+		if retired.has(id) or next[id]!=marks.get(id):
 			delta.append({1:id,3:next[id],5:-1,7:1})
 	marks = next
 	return delta
