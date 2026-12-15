@@ -134,6 +134,7 @@ func _ready():
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	layers.add_ui(local_map)
+	local_map.visibility_changed.connect(update_launchers)
 	layers.add_ui(bag)
 	layers.add_main(npc_talk)
 	layers.add_ui(dialogue)
@@ -164,7 +165,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	top_functions.visible = settings.visible and available
 	bottom.available = available
 	settings.launch.visible = available
