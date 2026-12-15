@@ -3,11 +3,14 @@ extends Panel
 var list := ItemList.new()
 var overview := Label.new()
 var previous := []
+var scores := []
+var groups := []
 
 func _ready():
 	size = Vector2(638,465)
 	hide()
 	add_child(list)
+	hidden.connect(reset)
 	list.position = Vector2(16,76)
 	list.size = Vector2(606,370)
 	add_child(overview)
@@ -21,15 +24,28 @@ func _ready():
 	close.pressed.connect(hide)
 	add_child(close)
 
+func reset():
+	previous = []
+	scores = []
+	groups = []
+	list.clear()
+	overview.text = ""
+
 func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
-	var values := [entries,prestige,honor,wealth]
-	if previous==values:
+	# The profile header uses truncated units of ten thousand. Honor packets
+	# refresh the header independently of the reputation categories.
+	var next := [prestige,honor,wealth/10000]
+	if scores!=next:
+		scores = next
+		overview.text = "Uy danh %d · Vinh dự %d · Tài phú %d"%scores
+	if previous and previous[0]==entries and is_same(groups,catalog):
 		return
-	previous = values.duplicate(true)
-	overview.text = "Uy danh %d · Vinh dự %d · Tài phú %d"%[prestige,honor,wealth]
+	groups = catalog
+	previous = [entries].duplicate(true)
 	list.clear()
 	for group in catalog:
 		var index := list.add_item(group.Name)
+		list.set_item_selectable(index,false)
 		list.set_item_custom_fg_color(index,Color("f6d78b"))
 		if not entries is Array:
 			continue
@@ -44,5 +60,6 @@ func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 					if level.Id==row[2]:
 						progress = "%d/%d"%[row[3],level.LevelUp]
 						break
-				list.add_item("    %s · Cấp %d · %s"%[entry.Name,row[2],progress])
+				var item := list.add_item("    %s · Cấp %d · %s"%[entry.Name,row[2],progress])
+				list.set_item_selectable(item,false)
 				break

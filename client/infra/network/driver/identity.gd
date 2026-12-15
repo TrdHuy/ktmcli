@@ -58,6 +58,24 @@ func apply(command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,mon
 	elif monsters.has(row[1]):
 		monsters[row[1]][2 if command==50068 else 3] = row[2]
 
+# Match Int32.Parse / Int64.Parse, including leading zeros. Godot to_int
+# otherwise accepts out-of-range decimals and can replace a valid score.
+static func rank_number(token:String,wide:bool):
+	if not token.is_valid_int():
+		return null
+	var negative := token.begins_with("-")
+	var digits := token.lstrip("+-").lstrip("0")
+	if digits.is_empty():
+		return 0
+	var limit := "2147483648" if negative else "2147483647"
+	if wide:
+		limit = "9223372036854775808" if negative else "9223372036854775807"
+	if digits.length()>limit.length() or (digits.length()==limit.length() and digits>limit):
+		return null
+	if wide and negative and digits==limit:
+		return -9223372036854775807-1
+	return -digits.to_int() if negative else digits.to_int()
+
 func update_ranks(command:int,text:String,role:Dictionary,peers:Dictionary):
 	var fields := text.split(":")
 	var count:int = {50070:2,50122:6,50133:4}[command]
@@ -66,10 +84,8 @@ func update_ranks(command:int,text:String,role:Dictionary,peers:Dictionary):
 	var values := []
 	for i in count:
 		var token := fields[i].strip_edges()
-		if not token.is_valid_int():
-			return
-		var number := token.to_int()
-		if (command!=50070 or i!=1) and (number< -2147483648 or number>2147483647):
+		var number = rank_number(token,command==50070 and i==1)
+		if number==null:
 			return
 		values.append(number)
 	if command==50133:
