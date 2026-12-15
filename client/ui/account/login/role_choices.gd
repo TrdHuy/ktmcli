@@ -81,13 +81,14 @@ func display(choices:Array,factions:Dictionary):
 	selected = -1
 	for i in slots.size():
 		var slot:Dictionary = slots[i]
+		slot.assigned = i<count and choices[i].get("assigned",true)
 		slot.button.button_pressed = false
 		slot.button.toggle_mode = i<count
-		slot.button.text = "" if i<count else ("NHÂN VẬT MỚI" if styled else "Tạo mới")
+		slot.button.text = "" if slot.assigned else ("NHÂN VẬT MỚI" if styled else "Tạo mới")
 		for field in slot.fields:
-			field.visible = styled and i<count
+			field.visible = styled and slot.assigned
 		for label in [slot.title,slot.level,slot.school]:
-			label.visible = i<count
+			label.visible = slot.assigned
 		if i<count:
 			var row:Dictionary = choices[i]
 			var school:Dictionary = factions.get(str(row.get("faction",0)),{})

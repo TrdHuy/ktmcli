@@ -15,8 +15,12 @@ var picker := preload("res://ui/account/login/role_choices.gd").new()
 var button := Button.new()
 var events := []
 var op := "login"
+var selection_error := AcceptDialog.new()
 
 func _ready():
+	selection_error.title = "Lỗi"
+	selection_error.ok_button_text = "Đồng ý"
+	add_child(selection_error)
 	add_child(frame)
 	add_child(creation)
 	for i in 2:
@@ -71,8 +75,16 @@ func choose_body(index:int):
 	creation.select(index)
 
 func choose_slot(index:int):
-	if not picker.select(index):
+	if op!="select" or not picker.visible:
+		return
+	if index<0 or index>=picker.slots.size():
+		show_selection_error("Thông tin nhân vật được chọn bị lỗi.")
+	elif not picker.select(index):
 		events.append({"op":"new_role"})
+
+func show_selection_error(message:String):
+	selection_error.dialog_text = message
+	selection_error.popup_centered()
 
 func submit():
 	if op=="login":
@@ -81,6 +93,9 @@ func submit():
 		var selected := village.get_selected_id() if village.selected>=0 else -1
 		events.append({"op":op,"nickname":nickname.text,"sex":sex.get_selected_id(),"village":selected})
 	elif op=="select":
+		if picker.selected<0 or picker.selected>=picker.count or not picker.slots[picker.selected].assigned:
+			show_selection_error("Xin hãy chọn một nhân vật.")
+			return
 		events.append({"op":op,"index":picker.selected})
 	else:
 		events.append({"op":op})
@@ -90,6 +105,8 @@ func clear_credentials():
 	password.clear()
 
 func display(phase:String,choices:Array,options:Array=[]):
+	if phase!="roster":
+		selection_error.hide()
 	var creating := phase=="creation"
 	if phase not in ["roster","creation","loading_villages"]:
 		skins = {}
