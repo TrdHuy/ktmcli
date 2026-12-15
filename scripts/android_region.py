@@ -804,6 +804,10 @@ class Game(StreamRequestHandler):
                     self.server.walk_complete.set()
                 self.server.locations.add(location[2])
                 continue
+            if cmd==831:
+                role,ticks=bytes(v ^ 0x8C for v in packet[7:]).decode().split(":")
+                assert role=="9" and int(ticks)>0
+                continue
             if cmd==613:
                 samples=bytes(v ^ 0x8C for v in packet[7:]).decode().split(":")
                 assert len(samples)==3 and samples[0]=="9"

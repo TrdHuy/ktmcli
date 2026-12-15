@@ -313,7 +313,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPi
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd
@@ -772,3 +771,4 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs	bc987ce0a0d8bf5c1afba917
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Setting.cs	01532b756eb6cabdd839cdab97cac0a59cd405eb	PORTED	client/ui/settings.gd	128	scripts/test_system_menu.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTSystemSetting.cs	25f29e61c67c72fe81dce9fd4bbda9f6407f30bc	PORTED	client/ui/settings.gd	128	scripts/test_system_menu.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTSystemSetting_Executor.cs	ff48c07693b2c1409ed0248df32d87a65ac93c26	PORTED	client/game/camera/mobile.gd	128	client/tests/mobile_post.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PORTED	client/infra/network/driver/timing.gd	128	scripts/test_scene_idle.gd
