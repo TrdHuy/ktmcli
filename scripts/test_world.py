@@ -1,0 +1,31 @@
+"""Exercise world interactions headlessly without the private resource packs."""
+import os
+from pathlib import Path
+import subprocess
+
+
+CASES = {
+    "world_click": "peer hitbox",
+    "contact_pick": "contact clicks",
+    "quest_resident": "quest resident",
+    "quest_farm": "quest farm",
+    "sprite_index": "sprite index",
+}
+
+
+def main():
+    root = Path(__file__).resolve().parents[1]
+    for name, marker in CASES.items():
+        path = root / "scripts" / f"test_{name}.gd"
+        result = subprocess.run(
+            [os.environ["G"], "--headless", "--path", root / "client", "--script", path],
+            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45,
+        )
+        # A failed GDScript assertion can return to the caller and still exit zero.
+        if result.returncode or "ERROR:" in result.stdout or f"PASS {marker}" not in result.stdout:
+            raise SystemExit(f"Failed {name}\n{result.stdout}")
+        print(f"PASS {name}")
+
+
+if __name__ == "__main__":
+    main()
