@@ -177,6 +177,16 @@ class Tablet:
         if evidence:
             self.capture(evidence.with_name(f"{evidence.stem}-gate-{dest}.png"))
 
+    def gate_rounds(self, region, count, evidence, perf):
+        if region != 6:
+            raise RuntimeError("The gate journey requires starting on map 6")
+        for index in range(count):
+            print(f"Gates {index + 1}/{count}", flush=True)
+            for leg in ((6, 28, 151, 231), (28, 6, 465, 47)):
+                self.walk_through_gate(*leg, evidence if index == 0 else None)
+                self.verify_perf(perf)
+        print(f"PASS gate transfers {count * 2}", flush=True)
+
     def verify_perf(self, enabled):
         lines = self.shell(
             "logcat", "-d", "-T", self.since, f"--pid={self.pid}", "-s", "godot"
@@ -278,6 +288,10 @@ if __name__ == "__main__":
         action="store_true",
         help="Move a dedicated QA character through gates 6 to 28 and back",
     )
+    p.add_argument(
+        "--gate-rounds", type=int, metavar="N",
+        help="Repeat the round trip N times with --gates, saving only the first pair",
+    )
     p.add_argument("--team-image", type=Path)
     p.add_argument("--settings-image", type=Path, help="Open and cancel settings without saving")
     p.add_argument("--evidence", type=Path)
@@ -291,6 +305,8 @@ if __name__ == "__main__":
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     args = p.parse_args()
+    if args.gate_rounds is not None and (not args.gates or args.gate_rounds < 1):
+        p.error("--gate-rounds requires --gates and a positive count")
     if (args.chat or args.clock or args.login_audio or args.portrait_image) and not args.perf:
         p.error("Chat, clock, login audio and portrait checks require --perf with the QA build")
     os.umask(0o077)
@@ -318,12 +334,7 @@ if __name__ == "__main__":
     device.verify_perf(args.perf)
 
     if args.gates:
-        if region != 6:
-            raise RuntimeError("The gate journey requires starting on map 6")
-        device.walk_through_gate(6, 28, 151, 231, args.evidence)
-        device.verify_perf(args.perf)
-        device.walk_through_gate(28, 6, 465, 47, args.evidence)
-        device.verify_perf(args.perf)
+        device.gate_rounds(region, args.gate_rounds or 1, args.evidence, args.perf)
     if args.clock:
         device.wait("QA_CLOCK_SENT 831", 150)
         device.focus()

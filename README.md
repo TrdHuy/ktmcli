@@ -105,6 +105,8 @@ python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk "$APK"
 
 Script giữ dữ liệu và cache, chỉ cài đè khi APK khác, thêm chuyển tiếp ADB nếu chưa có rồi mở lại ứng dụng QA. Luồng thử đi qua đăng nhập, chọn nhân vật, vào bản đồ và mở túi. Script dừng khi ứng dụng mất tiêu điểm trước thao tác. Thêm `--team` để mở và đóng bảng đội trước khi mở túi, hoặc `--team-image /tmp/team.png` để lưu riêng ảnh bảng đội. Với nhân vật QA riêng ở bản đồ 6, thêm `--gates` để đi bộ qua cổng 6 → 28 → 6. Nhân vật sẽ đứng gần cổng khi hoàn tất, vị trí có thể được máy chủ lưu. Mặc định không chụp ảnh. Thêm `--evidence /tmp/map.png` để lưu ảnh bản đồ và túi. Chỉ dùng `--guest` khi màn đăng nhập trống. Kiểm tra và che thông tin riêng trước khi chia sẻ ảnh.
 
+Để kiểm tra lỗi gián đoạn, dùng `--gates --gate-rounds 9`. Mỗi vòng gồm hai lần nhập tọa độ riêng, đi từ bản đồ 6 sang 28 rồi quay lại. Script dừng ở chặng lỗi đầu tiên. Khi dùng `--evidence`, chỉ vòng đầu lưu ảnh hai cổng. Mặc định `--gates` chạy một vòng.
+
 ### Đo thời gian tải trên bản QA
 
 Bản phát hành mặc định tắt phép đo này. Dùng đường dẫn tuyệt đối cho Godot và khóa ký QA trùng với ứng dụng trên tablet. Script tạo bản sao tạm có tính năng `qa_load_perf`, giữ nguyên preset gốc và APK thông thường.
