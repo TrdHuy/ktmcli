@@ -7,6 +7,7 @@ import subprocess
 CASES = {
     "nearby": "nearby ten persistent slots",
     "action_progress": "action progress",
+    "submission": "submission grids",
     "mini_tasks": "mini task tracker",
     "hand_skill": "hand skill editor",
     "task_box": "task box",
