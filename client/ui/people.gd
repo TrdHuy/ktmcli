@@ -25,6 +25,10 @@ var next := Button.new()
 var me := 0
 var affiliation := [0,0,0,0]
 var team_id := -1
+var leader := -1
+var contacts := []
+var selected_id := 0
+var face:TextureRect
 var tab := ""
 var names := {}
 var search_button:Button
@@ -52,6 +56,7 @@ func _ready():
 	next.pressed.connect(turn.bind(1))
 	scroll.add_child(results)
 	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	for row in [[title,20,20,170,44],[name_input,202,20,312,48],[own,205,20,478,48],
 			[ranks,16,80,169,398],[headings,197,80,630,34],
@@ -84,6 +89,11 @@ func follow_location(meta):
 		events.append(report.target.duplicate())
 
 func close_commands():
+	selected_id = 0
+	face = null
+	for player in results.get_children():
+		if player is Button and player.button_pressed:
+			player.button_pressed = false
 	commands.hide()
 	scroll.show()
 	for child in commands.get_children():
@@ -163,12 +173,21 @@ func show_ranking(row:Dictionary):
 	next.disabled = page>=pages
 
 func choose(op:String,data:Dictionary):
+	if op=="return" or (not data.is_empty() and op!="details"):
+		close_commands()
+		if tab=="nearby":
+			panel.hide()
+		elif tab=="search" and op in ["ask","block","enemy"]:
+			for contact in contacts:
+				if contact[2]==data[2]:
+					footer.text = "Người chơi đã tồn tại trong danh sách bạn bè, kẻ thù hoặc danh sách chặn!"
+					return
 	match op:
 		"close":
 			name_input.clear()
 			panel.hide()
 			clear()
-		"search","rank":
+		"search","rank","nearby":
 			clear()
 			tab = op
 			panel.show()
@@ -199,7 +218,6 @@ func choose(op:String,data:Dictionary):
 			else:
 				events.append({"op":"people","action":"find","name":player_name})
 		"private":
-			panel.hide()
 			events.append({"op":"whisper","name":data[3]})
 		"fight":
 			events.append({"op":"fight","role":data[2],"name":data[3],"points":data.get(30,0)})
@@ -214,45 +232,77 @@ func choose(op:String,data:Dictionary):
 		"block","enemy":
 			events.append({"op":"friends","action":"add","role":data[2],"name":data[3],"kind":1 if op=="block" else 2})
 		"invite","request":
+			if op=="invite" and (team_id==-1 or leader!=me or data[22]!=-1):
+				return
+			if op=="request" and (team_id!=-1 or data[22]==-1):
+				return
 			events.append({"op":"team","action":op,"other":data[2]})
-		"return":
-			close_commands()
 		"location","info","equipment":
-			if op=="location":
-				close_commands()
 			events.append({"op":"people","action":op,"role":data[2]})
 		"details":
 			details(data)
 
-func add_line(text:String):
-	var label := Label.new()
-	label.text = text
-	label.custom_minimum_size = Vector2(0,40)
-	commands.add_child(label)
+func other(role:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
+	if not role.get(1,0) or role[1]==me:
+		return
+	choose("nearby",{})
+	title.text = "Người chơi"
+	# Target cards use the local role snapshot. Search results already arrive as mini records.
+	details({2:role[1],3:role[2],5:role.get(4,0),7:role[5],22:role.get(34,-1),
+		25:role.get(24,0),30:role.get(11,0),35:role.get(6,0),38:role.get(8,0),
+		40:role.get(38,0),41:role.get(39,0)},portraits,textures)
 
-func details(row:Dictionary):
+func avatar(id:int,info:Dictionary,textures:Dictionary):
+	if selected_id==id and face:
+		face.texture = textures.get(info.get("SpriteName",""))
+	report.avatar(id,info,textures)
+
+func details(row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	if row.get(2)==me:
 		return
 	close_commands()
+	footer.text = ""
 	scroll.hide()
 	commands.show()
-	add_line("%s · Cấp %d · %s"%[row[3],row[7],row[36] if row[36] else ""])
+	selected_id = row[2]
+	var heading := HBoxContainer.new()
+	commands.add_child(heading)
+	face = TextureRect.new()
+	face.custom_minimum_size = Vector2(40,40)
+	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	heading.add_child(face)
+	avatar(selected_id,portraits.get(str(row.get(25,0)),{}),textures)
+	var label := Label.new()
+	label.text = "%s · Cấp %d  "%[row[3],row[7]]
+	heading.add_child(label)
+	var school:Dictionary = factions.get(str(row.get(5,0)),{})
+	var faction := Label.new()
+	faction.text = school.get("Name","")
+	faction.add_theme_color_override("font_color",RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
+	heading.add_child(faction)
 	var bar := HBoxContainer.new()
 	commands.add_child(bar)
-	action(bar,"Mật","private",row)
-	action(bar,"Vị trí","location",row)
-	action(bar,"Trang bị","equipment",row)
 	var relations := HBoxContainer.new()
 	commands.add_child(relations)
-	action(relations,"Chặn","block",row)
-	action(relations,"Kẻ thù","enemy",row)
-	action(relations,"Thách đấu","duel",row)
-	action(relations,"Tuyên chiến","fight",row)
+	if tab=="nearby":
+		action(bar,"Trang bị","equipment",row)
+		action(bar,"Mật","private",row)
+		action(relations,"Thách đấu","duel",row)
+		action(relations,"Tuyên chiến","fight",row)
+		action(relations,"Giao dịch","trade",row)
+		var relation := guild_action(affiliation,row)
+		if relation:
+			action(commands,"Mời vào bang" if relation=="recruit" else "Xin vào bang",relation,row)
+	else:
+		var guild := Label.new()
+		guild.text = row[36] if row.get(36) else ""
+		heading.add_child(guild)
+		action(bar,"Mật","private",row)
+		action(bar,"Vị trí","location",row)
+		action(relations,"Chặn","block",row)
+		action(relations,"Kẻ thù","enemy",row)
 	action(relations,"Kết bạn","ask",row)
-	action(relations,"Giao dịch","trade",row)
-	var relation := guild_action(affiliation,row)
-	if relation:
-		action(commands,"Mời vào bang" if relation=="recruit" else "Xin vào bang",relation,row)
 	if team_id==-1 and row[22]!=-1:
 		action(bar,"Xin vào đội","request",row)
 	if team_id!=-1 and row[22]==-1:
@@ -260,9 +310,9 @@ func details(row:Dictionary):
 
 	action(commands,"Quay lại","return")
 
-func pick_player(selected:bool,row:Dictionary):
+func pick_player(selected:bool,row:Dictionary,portraits:Dictionary,textures:Dictionary):
 	if selected and row[2]!=me:
-		details(row)
+		details(row,portraits,textures)
 
 func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	match code:
@@ -275,7 +325,7 @@ func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary
 				var school:Dictionary = factions.get(str(item.get(5,0)),{})
 				player.display(item,school,RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
 				player.button_group = group
-				player.toggled.connect(pick_player.bind(item))
+				player.toggled.connect(pick_player.bind(item,portraits,textures))
 				results.add_child(player)
 		50066:
 			if panel.visible and tab=="search":
