@@ -5,7 +5,7 @@ const CHANNELS := [5,4,6,2,3,8,10,9,7]
 var events := []
 var preview := Button.new()
 var panel := Panel.new()
-var lines := RichTextLabel.new()
+var lines := preload("res://ui/rich_text.gd").new()
 var filters := OptionButton.new()
 var channel := OptionButton.new()
 var target := LineEdit.new()
@@ -14,7 +14,7 @@ var history := []
 var small := []
 var me := ""
 var last_move := -500
-var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">(.*?)</link>')
+var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">')
 var sticker_button := Button.new()
 var stickers := ItemList.new()
 var special := Label.new()
@@ -24,7 +24,7 @@ var send := Button.new()
 var clear_all := ConfirmationDialog.new()
 
 var voice = preload("res://ui/voice_chat.gd").new()
-var voice_tag := RegEx.create_from_string('<link="VoiceChat_([a-zA-Z0-9_]{1,128})">(.*?)</link>')
+var voice_tag := RegEx.create_from_string('<link="VoiceChat_([a-zA-Z0-9_]{1,128})">')
 
 func _ready():
 	hide()
@@ -221,10 +221,14 @@ func refresh():
 						lines.pop()
 						lines.pop()
 						text = text.substr(prefix.length()+speaker.length())
-				render_message(text,row[3] if row[3] else "")
+				render_message(text,row[3] if row[3] else "",row[5] if row.get(5) else [])
 
 func clicked(value):
-	if value is Dictionary and value.has("voice"):
+	if value is Dictionary and value.has("payload"):
+		value = value.label if value.id=="SelectRole" else value.payload
+	if value is Dictionary and value.has("item"):
+		events.append({"op":"inspect_item","row":value.item})
+	elif value is Dictionary and value.has("voice"):
 		events.append({"op":"voice_download","id":value.voice})
 	elif value is Array:
 		follow(value,Time.get_ticks_msec())
@@ -233,41 +237,43 @@ func clicked(value):
 		channel.select(channel.get_item_index(7))
 		select_channel(7)
 
-func render_message(text:String,raw:String):
+func bindings(raw:String,items:Array) -> Dictionary:
+	var targets := {"SelectRole":true}
+	# Each chat row registers the first voice ID, the first map destination
+	# and every item attached by the server, keyed by database ID.
 	var clip := voice_tag.search(raw)
 	if clip:
-		var plain := RegEx.create_from_string("<[a-zA-Z/].*?>")
-		var caption := plain.sub(clip.get_string(2),"",true)
-		var suffix := plain.sub(raw.substr(clip.get_end()),"",true)
-		if caption and text.ends_with(caption+suffix):
-			lines.add_text(text.left(text.length()-caption.length()-suffix.length()))
-			lines.push_meta({"voice":clip.get_string(1)})
-			lines.add_text(caption)
-			lines.pop()
-			lines.add_text(suffix)
-			return
+		targets["VoiceChat_"+clip.get_string(1)] = {"voice":clip.get_string(1)}
 	var tag := location_tag.search(raw)
-	if tag==null:
+	if tag:
+		var goal := []
+		for i in range(1,4):
+			var value := tag.get_string(i).to_int()
+			if tag.get_string(i).length()>10 or value<0 or value>2147483647:
+				break
+			goal.append(value)
+		if goal.size()==3:
+			targets["GoTo_%s_%s_%s"%[tag.get_string(1),tag.get_string(2),tag.get_string(3)]] = goal
+	for row in items:
+		if row is Dictionary and row.has(1):
+			targets["ITEM_%d"%row[1]] = {"item":row}
+	return targets
+
+func render_message(text:String,raw:String,items:Array=[]):
+	if not raw.contains('<link="'):
 		lines.add_text(text)
 		return
-	var strip := RegEx.create_from_string("<[a-zA-Z/].*?>")
-	var label := strip.sub(tag.get_string(4),"",true)
-	var after := strip.sub(raw.substr(tag.get_end()),"",true)
-	var start := text.length()-after.length()-label.length()
-	var goal := []
-	for i in range(1,4):
-		var value := tag.get_string(i).to_int()
-		if value<0 or value>2147483647 or tag.get_string(i).length()>10:
-			lines.add_text(text)
-			return
-		goal.append(value)
-	lines.add_text(text.left(start))
-	lines.push_meta(goal)
-	lines.push_color(Color("66ccff"))
-	lines.add_text(label)
-	lines.pop()
-	lines.pop()
-	lines.add_text(after)
+	var content := lines.plain(raw)
+	if not text.ends_with(content):
+		lines.add_text(text)
+		return
+	lines.add_text(text.left(text.length()-content.length()))
+	var targets := bindings(raw,items)
+	var colors := {"SelectRole":Color("5dabfd")}
+	for key in targets:
+		if key.begins_with("GoTo_"):
+			colors[key] = Color("66ccff")
+	lines.write(raw,targets,colors)
 
 func follow(goal:Array,now:int):
 	if now-last_move<500:
