@@ -4020,12 +4020,7 @@ func check_profile():
 	driver.peers[7] = {24:0}
 	driver.ingest(server_frame(50055,"7:2"))
 	assert(driver.peers[7][24]==2 and driver.character[24]==1001)
-	panel.update_mode(0,0)
-	for i in 6:
-		panel.mode.pressed.emit()
-		panel.modes.get_child(i).pressed.emit()
-		assert(not panel.modes.visible and panel.events.pop_front().mode==[0,1,2,4,6,3][i])
-		assert(panel.mode.text.contains("Hòa bình"))
+	preload("res://tests/pk_modes.gd").check(panel)
 	driver.ingest(server_frame(151,"9:4:8"))
 	driver.ingest(server_frame(152,"9:73"))
 	driver.ingest(server_frame(151,"7:3:6"))

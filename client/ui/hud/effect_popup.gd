@@ -23,7 +23,7 @@ func _ready():
 	title.size = Vector2(274,70)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.clip_text = true
-	title.add_theme_font_size_override("font_size",26)
+	title.add_theme_font_size_override("font_size",22)
 	title.add_theme_color_override("font_color",Color("ffdf92"))
 	level.position = Vector2(130,86)
 	level.add_theme_font_size_override("font_size",26)

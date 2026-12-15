@@ -44,6 +44,10 @@ static func check(root,status,hud):
 	assert(popup.details.get_parsed_text()=="New" and popup.icon.texture==slot.picture.texture)
 	var anchor:Vector2 = slot.button.global_position+Vector2(21,0)
 	assert(popup.position.is_equal_approx(anchor+Vector2(-250,100)*popup.scale))
+	var long_name := "Tên trạng thái có hai dòng chữ"
+	popup.title.text = long_name
+	assert(popup.title.get_line_count()>=2)
+	assert(popup.title.get_visible_line_count()==popup.title.get_line_count())
 	popup.close.pressed.emit()
 	assert(not popup.visible)
 	hud.refresh_effects([],0)
