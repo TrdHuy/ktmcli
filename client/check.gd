@@ -1928,6 +1928,9 @@ func check_gathering():
 	print("PASS gathering spawn, closest, delay, bar, cancel, expiry and removal")
 
 func check_audio():
+	await preload("res://tests/actor_animation.gd").run(root,preload("res://infra/content/actor_animation.gd"),
+		preload("res://infra/content/updater.gd"),preload("res://game/field.gd"),
+		preload("res://infra/services.gd"))
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var sounds = preload("res://infra/content/asset_loader.gd").character_sounds(archive)

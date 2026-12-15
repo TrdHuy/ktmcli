@@ -1,6 +1,7 @@
 extends RefCounted
 
 var cache := {}
+var poses := {}
 var pending := ""
 var request := {}
 var failed := {}
@@ -9,6 +10,7 @@ var generation := 0
 func reset():
 	generation += 1
 	cache.clear()
+	poses.clear()
 	pending = ""
 	request = {}
 	failed.clear()
@@ -39,7 +41,10 @@ func complete(job:Dictionary,data:Dictionary):
 		return
 	failed.erase(job.key)
 	if cache.size()>=24:
-		cache.erase(cache.keys()[0])
+		var oldest:String = cache.keys()[0]
+		cache.erase(oldest)
+		poses.erase(oldest)
+	poses[job.key] = data.action
 	cache[job.key] = frames
 
 static func assemble(data:Dictionary,direction:int) -> Array:
