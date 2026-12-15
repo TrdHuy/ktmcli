@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Casting = preload("res://game/casting.gd")
+const Target = preload("res://game/auto_target.gd")
 var next_attack := 0
 var report_at := -1
 var assigned := -1
@@ -27,24 +27,16 @@ func clear():
 	previous = Vector2.INF
 	ignored.clear()
 
-func target(population:Dictionary,code:int,camp:int,hero:Vector2,exclude:Dictionary={}) -> int:
+func target(population:Dictionary,code:int,camp:int,hero:Vector2,exclude:Dictionary={},radius:=-1,config:Dictionary={}) -> int:
 	if code<=0:
 		return -1
-	var nearest := -1
-	var best := 800.0
-	for id in population:
-		var unit:Dictionary = population[id]
-		if exclude.has(id) or unit[11]!=code or not Casting.eligible(unit,camp):
-			continue
-		if id==assigned:
-			return assigned
-		var distance := hero.distance_to(Vector2(unit[6],unit[7]))
-		if distance<best or (distance==best and nearest==-1):
-			best = distance
-			nearest = id
-	return nearest
+	var current:Dictionary = population.get(assigned,{})
+	if current and not exclude.has(assigned) and current[11]==code and Target.Casting.eligible(current,camp):
+		return assigned
+	var data := {"monsters":population,"camp":camp,"auto_config":config}
+	return Target.search(data,{},hero,false,{},radius,false,false,code,exclude,-1)
 
-func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2,busy:bool,moving:=false) -> Dictionary:
+func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2,busy:bool,moving:=false,radius:=-1) -> Dictionary:
 	if done or report_at>=0:
 		if report_at<0:
 			report_at = now+1000
@@ -59,7 +51,7 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 	stationary = mini(stationary+1,101) if hero==previous else 0
 	previous = hero
 	var units:Dictionary = session.monsters
-	var next := target(units,objective.id,session.camp,hero)
+	var next := target(units,objective.id,session.camp,hero,{},radius,session.get("auto_config",{}))
 	if next>=0 and next==assigned:
 		var current:int = units[next][9]
 		var progress := current!=hp

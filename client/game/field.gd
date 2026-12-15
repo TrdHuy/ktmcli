@@ -14,6 +14,7 @@ var hits = preload("res://game/hits.gd").new()
 var magic = preload("res://game/actors/magic.gd").new()
 var local_actor := -1
 var skill_timing = preload("res://game/actors/skill_timing.gd").new()
+var auto_target = preload("res://game/auto_target.gd").new()
 var skill_buttons = preload("res://game/skill_buttons.gd").new()
 var casting = preload("res://game/quest_casting.gd").new()
 var shortcuts := ""
@@ -140,6 +141,7 @@ var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	auto_target.reset()
 	previous_refusal = ""
 	if data.phase in ["guest","roster","disconnected"]:
 		lock_move = false
@@ -318,6 +320,7 @@ func is_flying() -> bool:
 	return posture.flying
 
 func interrupt_activity():
+	auto_target.reset()
 	posture.cancel()
 	vendor = 0
 	merchant.stop()
@@ -369,6 +372,7 @@ func queue_cast(index:int,directional:=false):
 		reached = 0
 		clear_hunt()
 		seeking = 0
+		auto_target.queued = -1
 		casting.pending = bar[index]
 		casting.directional = directional
 
@@ -379,22 +383,20 @@ func tick_auto_button(session:Dictionary):
 		return
 	if bar.is_empty() or not skill_buttons.due(Time.get_ticks_msec()):
 		return
+	var now := Time.get_ticks_msec()
+	auto_target.advance(now)
 	var pk:bool = skill_buttons.mode==skill_buttons.PK
 	var equipped:Dictionary = inventory.first(3)
 	var weapon:Dictionary = {} if not equipped else items.get(str(equipped[2]),{"unknown":true})
-	var skill:int = skill_buttons.choose(duel_skills if pk else train_skills,bar[0],session,spells.data.skills,weapon)
+	var skill:int = skill_buttons.choose(duel_skills if pk or auto_target.attacker!=-1 else train_skills,bar[0],session,spells.data.skills,weapon)
 	if skill<=0:
 		return
-	if pk:
-		var allowed:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
-		var peer:Dictionary = relations.candidate(session,players,hero,allowed,false,false)
-		if not peer:
-			return
-		casting.selected = peer.id
-	else:
-		casting.selected = casting.closest(session.monsters,session.camp,hero)
-		if casting.selected<0:
-			return
+	var allowed:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
+	var radius:int = spells.skill(skill).get("AttackRadius",-1)
+	casting.selected = auto_target.choose(now,session,players,hero,allowed,visuals.get("factions",{}),pk,radius)
+	if casting.selected<0:
+		return
+	auto_target.queued = casting.selected
 	casting.directional = false
 	casting.pending = skill
 
@@ -429,6 +431,9 @@ func auto_support(session:Dictionary,now:int) -> Dictionary:
 	return action
 
 func cast_step(session:Dictionary) -> Dictionary:
+	for attacker in session.get("attackers",[]):
+		var enabled:bool = skill_buttons.mode!=0 and session.get("auto_config",{}).get(1,{}).get(8,false)
+		auto_target.force(Time.get_ticks_msec(),attacker,players,enabled,objective.get("type")=="monster")
 	if session.get("duel_result",{}):
 		magic.duel(session.duel_result,session.local_id,players,session.rate)
 	local_actor = session.get("local_id",-1)
@@ -523,15 +528,33 @@ func cast_step(session:Dictionary) -> Dictionary:
 	var peer := {}
 	var skill:Dictionary = spells.skill(id)
 	var quest_target:bool = reached and objective.get("type")=="monster" and session.monsters.has(casting.selected)
+	var automatic:bool = skill_buttons.mode!=0 and not quest_target and auto_target.queued>=0
+	if automatic:
+		var mob:Dictionary = session.monsters.get(auto_target.queued,{})
+		var valid:bool = casting.eligible(mob,session.camp) if mob else players.has(auto_target.queued)
+		if not valid or casting.selected!=auto_target.queued:
+			auto_target.queued = -1
+			return {}
 	if not by_direction and not quest_target and not session.monsters.has(casting.selected) and players and skill and preload("res://game/quickbar.gd").needs_target(skill):
 		var allow:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
 		var training:bool = reached and objective.get("type")=="monster"
-		peer = relations.candidate(session,players,hero,allow,training,skill.TargetType=="revivable")
+		if automatic:
+			if not auto_target.challenge(session,players,casting.selected,allow):
+				auto_target.queued = -1
+				return {}
+			if skill_buttons.mode==skill_buttons.FARM:
+				peer = {"id":casting.selected,"point":players[casting.selected].point}
+		if not peer:
+			# PK rechecks the nearest enemy in LeaderUseSkill after FindBestTarget.
+			peer = relations.candidate(session,players,hero,allow,training,skill.TargetType=="revivable")
 		if peer and skill.Type==2 and peer.id!=relations.target:
 			peer.clear()
 	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer,by_direction)
 	if not attempt.has("approach"):
+		auto_target.queued = -1
 		casting.stop_quest()
+	elif automatic:
+		auto_target.queued = casting.selected
 	if peer and not attempt.has("warning"):
 		relations.target = peer.id
 	if attempt.has("approach"):
@@ -540,6 +563,9 @@ func cast_step(session:Dictionary) -> Dictionary:
 		if not route.path:
 			casting.chasing = -1
 			casting.stop_quest()
+			if automatic:
+				auto_target.failed = casting.selected
+				auto_target.queued = -1
 			if hunt.assigned>=0 and hunt.assigned==casting.selected:
 				hunt.path_failed(casting.selected)
 				return {}
@@ -1248,8 +1274,9 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			motion.cancel()
 			casting.chasing = -1
 			return take_drop(next)
+	var radius:int = spells.skill(bar[0]).get("AttackRadius",-1) if spells and bar else -1
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
-		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty())
+		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
 	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
 			not motion.path.is_empty() or casting.waiting or striking,terrain)

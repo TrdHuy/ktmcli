@@ -243,7 +243,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager_Logic.cs	326c4bb2bb3
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SystemAndAuto.cs	dae5bef79b1070d1340b351ff94064ebcd8fa31d	PARTIAL	client/infra/network/driver/session.gd	50	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs	bdbf5674a54f31f7ba0083cd27c8f84b310b37f4	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs	a6c96adb008d466567ef5c72369b8df8005557d0	PARTIAL	client/game/hunt.gd	51	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs	7493232bdf955fbbaa05ce466239d4922e9b178a	PARTIAL	client/game/hunt.gd	51	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs	68bffff18b634b15c0e8dffdde175d1af8c5597d	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs	63a5a2e13486b3905024423a774dfbac7c7211b9	PARTIAL	client/game/gathering.gd	52	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs	1b962779d983c5cb82ba000fb4e35290e378e5b6	PORTED	client/game/gathering.gd	128	scripts/test_action_progress.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButt
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SelectItem/UISelectItem.cs	b6785576dbced01118be7ca3d5a9e89b75bfdf3b	PORTED	client/ui/select_item.gd	128	scripts/test_select_item.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ItemSlotBox/UIItemSlotBox.cs	fc57076895e9e6727954ad054708b54852139e4e	PORTED	client/ui/daily_slot.gd	128	scripts/test_slots.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ListItemsBox/UIListItemBox.cs	001cae99d3585bbc8166c38d779a17a892d6317b	PORTED	client/ui/slot_list.gd	128	scripts/test_slots.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs	7493232bdf955fbbaa05ce466239d4922e9b178a	PORTED	client/game/auto_target.gd	128	client/tests/auto_target.gd

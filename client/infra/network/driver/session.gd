@@ -491,8 +491,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if pair and pair[1]!=null:
 					profiles.append(pair)
 				continue
-			if frame[0] in [50034,50036,50037,50053,50054]:
-				duel.receive(frame[0],frame[1].get_string_from_utf8(),prompts,tips)
+			if frame[0] in [50034,50036,50037,50053,50054,50139]:
+				duel.receive(frame[0],frame[1].get_string_from_utf8(),prompts,tips,role_id)
 				continue
 			if frame[0] in [50065,50066,50076,50099,111]:
 				people_reply(frame[0],frame[1])

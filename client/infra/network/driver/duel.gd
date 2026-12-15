@@ -3,13 +3,24 @@ extends RefCounted
 var opponent := -1
 var hostile := {}
 var result := {}
+var attackers := []
 
-func receive(code:int,text:String,prompts:Array,tips:Array):
+func take_attackers() -> Array:
+	var events := attackers
+	attackers = []
+	return events
+
+func receive(code:int,text:String,prompts:Array,tips:Array,me:=-1):
 	var fields := text.split(":")
 	if fields.size()<2 or not fields[0].is_valid_int():
 		return
 	var id := fields[0].to_int()
 	match code:
+		50139:
+			if fields.size()==2 and id==me and me>=0 and fields[1].is_valid_int():
+				var other := fields[1].to_int()
+				if other>0 and other<=2147483647:
+					attackers.append(other)
 		50034:
 			prompts.append({1:0,2:0,3:"Mời thách đấu",4:"Người chơi [%s] muốn tỷ thí với bạn, đồng ý không?"%fields[1],5:["1"],"duel":id})
 		50036:
