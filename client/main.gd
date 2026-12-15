@@ -29,7 +29,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -87,7 +87,7 @@ func _unhandled_input(event):
 	if event is InputEventScreenTouch and not event.pressed and monster_pick.release(game,event):
 		ui.nearby.focus_peer({})
 		return
-	if event is InputEventScreenTouch and event.pressed and event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2,48))<65:
+	if event is InputEventScreenTouch and event.pressed and (ui.radar.contains(event.position) or event.position.distance_to(Vector2(get_viewport().get_visible_rect().size.x/2+(71 if ui.radar.visible else 0),48))<65):
 		if game.online:
 			open_local_map()
 		else:
@@ -454,12 +454,13 @@ func _process(delta):
 	if session.friends:
 		ui.friends.receive(session.friends,game.visuals.factions)
 	for update in session.people:
-		if update[0]==111:
-			var equipment := []
-			for item in update[1][27]:
-				if item[3]>=0 and game.items.has(str(item[2])):
-					equipment.append(game.describe_item(item,item[9]))
-			ui.people.show_gear(str(update[1][2]),equipment)
+		if update[0] in [111,50099]:
+			var card:Dictionary = preload("res://game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
+			for pos in card.gear:
+				var item:Dictionary = card.gear[pos]
+				if game.items.has(str(item[2])):
+					card.slots[pos] = game.describe_item(item,item[9])
+			ui.inspection.display(card,ui.hud.textures)
 		else:
 			ui.people.names = game.atlas_data().maps
 			ui.people.receive(update[0],update[1])
@@ -572,6 +573,10 @@ func _process(delta):
 	var job:Dictionary = game.magic.take()
 	if job:
 		load_magic(job)
+	if ui.inspection.visible and ui.inspection.skin and not ui.inspection.frames:
+		var preview_key:String = game.wardrobe.select(ui.inspection.skin,ui.inspection.male,0,"NormalStand")
+		if preview_key:
+			ui.inspection.animate(game.wardrobe.cache[preview_key])
 	var clothing:Dictionary = game.wardrobe.take()
 	if clothing:
 		load_equipment(clothing)
@@ -609,6 +614,11 @@ func _process(delta):
 	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
+	var radar_data := preload("res://game/radar.gd").project(state,session,game.markers.get("portal",[]),
+		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
+		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))
+	ui.radar.refresh(radar_data,game.terrain.tiles,game.terrain.positions,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
+	ui.local_map.sync_quests(session.get("npc_states"),ui.hud.textures)
 	state.tasks = game.tracked if session.phase=="playing" else []
 	ui.draw_state(state)
 

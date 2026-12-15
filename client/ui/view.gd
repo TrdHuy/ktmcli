@@ -43,6 +43,8 @@ var settings = preload("res://ui/settings.gd").new()
 var agenda = preload("res://ui/agenda.gd").new()
 var monster_face = preload("res://ui/monster_face.gd").new()
 var nearby = preload("res://ui/nearby.gd").new()
+var radar = preload("res://ui/radar.gd").new()
+var inspection = preload("res://ui/inspection.gd").new()
 var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
 var chat = preload("res://ui/chat.gd").new()
@@ -63,7 +65,7 @@ var ready_to_play := false
 
 func _ready():
 	add_child(clicks)
-	for child in [headers,role_headers,hud,form,hint,button]:
+	for child in [headers,role_headers,radar,hud,form,hint,button]:
 		add_child(child)
 	add_child(network)
 	hud.popup.visibility_changed.connect(update_launchers)
@@ -77,6 +79,7 @@ func _ready():
 	add_child(monster_face)
 	add_child(nearby)
 	add_child(people)
+	add_child(inspection)
 	add_child(team)
 	add_child(chat)
 	add_child(settings)
@@ -114,7 +117,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,inspection,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -142,7 +145,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
@@ -202,6 +205,7 @@ func layout(view:Vector2):
 	agenda.layout(view)
 	nearby.panel.position = (view-nearby.panel.size)/2
 	people.layout(view)
+	inspection.position = (view-inspection.size)/2
 	team.layout(view)
 	chat.layout(view)
 	message_box.layout(view)
@@ -337,6 +341,7 @@ func show_session(data:Dictionary):
 	nearby.visible = people.visible
 	people.me = data.role
 	if not people.visible:
+		inspection.hide()
 		people.panel.hide()
 		nearby.reset()
 	team.visible = data.phase=="playing"

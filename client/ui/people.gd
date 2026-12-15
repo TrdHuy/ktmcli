@@ -175,9 +175,6 @@ func receive(code:int,row:Dictionary):
 			if panel.visible:
 				var map:Dictionary = names.get(str(row[24]),{})
 				footer.text = "%s  %s (%d, %d)"%[row[3],map.get("Name",""),row[8],row[9]]
-		50099:
-			choose("search",{})
-			details(row)
 		50076:
 			if not panel.visible or tab!="rank" or filter.get_selected_id()!=row[2]:
 				return
@@ -188,12 +185,6 @@ func receive(code:int,row:Dictionary):
 			footer.text = "%d / %d"%[page,pages]
 			for item in row[1]:
 				action(results,"%d · %s · Cấp %d · %d"%[item[8],item[3],item[6],item[7]],"info",item)
-
-func show_gear(name:String,items:Array):
-	choose("search",{})
-	title.text = name
-	for item in items:
-		add_line(item.name)
 
 static func guild_action(mine:Array,other:Dictionary) -> String:
 	if mine[0]>0 and mine[1]==1 and other.get(35,0)<=0 and other.get(38,0)>0 and other.get(41,0)==1:

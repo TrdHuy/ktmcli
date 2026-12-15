@@ -183,7 +183,9 @@ def convert(root, out):
     portraits.update(name for key in ("offices", "mantles") for row in tables[key] for name in row["SpriteNames"])
     portraits.update(("PK 1", "PK 2", "PK 3", "PK 4", "Icon_Doitruong", "Icon_Doivien", "Background_TheLuc", "Scene_MPThumb"))
     portraits.update(appearance["elements"][name][field] for field in ("BigImage","SmallImage") for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
-    for bundle in ("MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle"):
+    portraits.update(("Enemy Icon", "GrowPoint Icon", "Leader Icon", "Monster Icon", "NPC Minimap", "Other Icon", "Teammate Icon", "Teleport Icon"))
+    portraits.update(f"{a}-{i}" for a in (1001,1022,1002,1023,1003,1024) for i in range(1,21))
+    for bundle in ("MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle", "MainGame/LocalMapQuestIcon"):
         for nm, im, pos in sprites(root / f"UI_0/Data/Resources/UI/{bundle}.unity3d"):
             if nm in portraits or nm in [
                 "Joytick",
