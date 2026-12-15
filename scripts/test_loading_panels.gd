@@ -51,13 +51,27 @@ func verify():
 	assert(not start.finish_download(status))
 	meter.merge({"done":9216,"complete":3,"percent":100,"speed":0},true)
 	assert(not start.finish_download(status.merged({"reason":"activation"},true)))
+	status.phase = "config"
 	assert(start.finish_download(status))
+	assert(not start.finish_download(status))
 	assert(start.lines[1].text=="Tải tài nguyên thành công!" and start.current==100 and start.total==100)
 	status.progress = {"files":0,"complete":0}
 	assert(not start.finish_download(status))
 	var image := ImageTexture.create_from_image(Image.create(32,32,false,Image.FORMAT_RGBA8))
 	var art := {"map_track":image,"map_fill":image,"map_handle":image,"map_back":image}
 	status.background = image
+	status.percent = 0
+	start.display(status)
+	assert(not start.downloading and start.current==0 and start.lines[1].text==Startup.STARTING)
+	var config = preload("res://infra/content/asset_loader.gd")
+	await config.report_group(status,4,1,2)
+	assert(status.percent==45)
+	start.display(status)
+	assert(start.current==45 and start.lines[2].text=="45%" and start.lines[1].text==Startup.READING)
+	await config.report_group(status,9,99,100)
+	assert(status.percent==99)
+	status.erase("percent")
+	status.phase = "ready"
 	start.textures = art
 	start.display(status)
 	assert(start.current==100 and not start.downloading)

@@ -67,10 +67,22 @@ func animations(path:String,full:bool) -> Dictionary:
 	zip.close()
 	return {"clips":metadata,"textures":sheets}
 
-func load_set(world:String,actors:String) -> Dictionary:
+# Progress is based on completed groups of work, not elapsed time.
+# Leave the final 100% for activation of the validated set.
+const CONFIG_GROUPS := 10
+
+static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
+	var percent := floori(100.0*(done+float(index)/count)/CONFIG_GROUPS)
+	if percent<=progress.percent:
+		return
+	progress.percent = percent
+	await Engine.get_main_loop().process_frame
+
+func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	var data := animations(actors,true)
 	if data.is_empty() or terrain.open(world)!=OK:
 		return {}
+	await report_group(progress,1)
 	data.effects = JSON.parse_string(terrain.read_file("effects.json").get_string_from_utf8())
 	if not data.effects is Dictionary or not data.effects.get("buffs") is Dictionary or not data.effects.get("icons") is Dictionary:
 		return {}
@@ -78,6 +90,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 		data.textures.stickers = texture(terrain,"stickers")
 	if terrain.file_exists("config_back.png") or terrain.file_exists("config_back.webp"):
 		data.textures.config_back = texture(terrain,"config_back")
+		progress.background = data.textures.config_back
 	if terrain.file_exists("map_back.png") or terrain.file_exists("map_back.webp"):
 		for key in ["map_back","map_track","map_fill","map_handle"]:
 			data.textures[key] = texture(terrain,key)
@@ -86,6 +99,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.textures.skill_icons = texture(terrain,"skill_icons")
 	if not data.textures.skill_icons:
 		return {}
+	await report_group(progress,2)
 	data.spells = JSON.parse_string(terrain.read_file("spells.json").get_string_from_utf8())
 	if not data.spells is Dictionary:
 		return {}
@@ -101,6 +115,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.symbols = JSON.parse_string(terrain.read_file("symbols.json").get_string_from_utf8())
 	if not data.symbols is Dictionary or not data.symbols.get("ids") is Dictionary or not data.symbols.get("names") is Dictionary:
 		return {}
+	await report_group(progress,3)
 	data.items = JSON.parse_string(terrain.read_file("items.json").get_string_from_utf8())
 	data.upgrades = JSON.parse_string(terrain.read_file("upgrades.json").get_string_from_utf8())
 	if not data.upgrades is Dictionary or not data.upgrades.get("levels") is Dictionary or not data.upgrades.get("recipes") is Array or not data.upgrades.get("values") is Dictionary:
@@ -127,7 +142,10 @@ func load_set(world:String,actors:String) -> Dictionary:
 	for optional in ["lucky","shells","skill_tree","crystals","enhance","refine","family","system_menu","advertise","bag_window","tooltip","prayer","rounds","skill_bar","event_board"]:
 		if terrain.file_exists(optional+".webp"):
 			sheets.append(optional)
+	var sheet_index := 0
 	for atlas in sheets:
+		await report_group(progress,4,sheet_index,sheets.size())
+		sheet_index += 1
 		data.textures[atlas] = texture(terrain,atlas)
 		if not data.textures[atlas]:
 			return {}
@@ -143,18 +161,21 @@ func load_set(world:String,actors:String) -> Dictionary:
 		missing.atlas = data.textures["items%d"%int(fallback[0])]
 		missing.region = Rect2(fallback[1],fallback[2],fallback[3],fallback[4])
 		data.textures["item_fallback"] = missing
+	await report_group(progress,5)
 	data.tables = tables(terrain.read_file("tables.json"))
 	if data.tables.is_empty():
 		return {}
 	data.journal = journal(terrain.read_file("journal.json"))
 	if data.journal.is_empty():
 		return {}
+	await report_group(progress,6)
 	data.sounds = character_sounds(terrain)
 	if data.sounds.is_empty():
 		return {}
 	data.visuals = visuals(terrain.read_file("visuals.json"))
 	if data.visuals.is_empty():
 		return {}
+	await report_group(progress,7)
 	data.travel = JSON.parse_string(terrain.read_file("travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
 		return {}
@@ -165,6 +186,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.town = JSON.parse_string(terrain.read_file("town.json").get_string_from_utf8())
 	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
 		return {}
+	await report_group(progress,8)
 	for key in HUD:
 		data.textures[key] = texture(terrain,key)
 		if not data.textures[key]:
@@ -199,7 +221,10 @@ func load_set(world:String,actors:String) -> Dictionary:
 	header_icons.append("submission")
 	header_icons.append("resource_bonus")
 	header_icons.append("login_controls")
+	var icon_index := 0
 	for key in header_icons:
+		await report_group(progress,9,icon_index,header_icons.size())
+		icon_index += 1
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)
 			if not data.textures[key]:
