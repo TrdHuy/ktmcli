@@ -7,12 +7,13 @@ const ROLE_BOX := Rect2(-60,-125,100,150)
 # (160,170). Hiding its Body child leaves the collider enabled.
 const CREATURE_BOX := Rect2(-50,-125,100,150)
 
-static func role_at(point:Vector2,entries:Array,players:Dictionary,local_id:int,prefs:Array=[]) -> int:
+static func role_at(point:Vector2,entries:Array,players:Dictionary,local_id:int) -> int:
 	var result := -1
 	var front := -INF
 	for entry in entries:
 		var id:int = entry.id
-		if (prefs and entry.get("prefs",prefs)[6]) or id==local_id or entry.pos.y<front or not players.has(id) or players[id].hp<=0:
+		# Visibility only toggles the model layers. The parent collider remains active.
+		if id==local_id or entry.pos.y<front or not players.has(id) or players[id].hp<=0:
 			continue
 		if ROLE_BOX.has_point(point-entry.pos):
 			result = id

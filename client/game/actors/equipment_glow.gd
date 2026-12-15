@@ -28,14 +28,12 @@ func begin(data:Dictionary) -> ShaderMaterial:
 	if now<time:
 		active.clear()
 	time = now
-	if prefs.size()>13 and prefs[13]==1:
-		active.clear()
-		return null
 	var current := {}
-	if prefs.size()<=5 or prefs[5]==0:
+	if (prefs.size()<=13 or prefs[13]==0) and (prefs.size()<=5 or prefs[5]==0):
 		prepare(current,0,data.get("glow",{}),data.get("outfit",[]))
 	for player in data.get("players",[]):
-		if prefs.size()<=6 or player.get("prefs",prefs)[6]==0:
+		var settings:Array = player.get("prefs",prefs)
+		if (settings.size()<=13 or settings[13]==0) and (settings.size()<=6 or settings[6]==0):
 			if player.has("glow") and player.has("parts"):
 				prepare(current,player.id,player.glow,player.parts)
 	active = current

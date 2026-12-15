@@ -12,6 +12,7 @@ var symbols := {}
 const Quick = preload("res://game/quickbar.gd")
 var hits = preload("res://game/hits.gd").new()
 var magic = preload("res://game/actors/magic.gd").new()
+var offices := preload("res://game/actors/office_marks.gd").new()
 var local_actor := -1
 var leader := preload("res://game/leader.gd").new()
 var skill_timing = preload("res://game/actors/skill_timing.gd").new()
@@ -190,6 +191,7 @@ func session(data:Dictionary):
 	casting.reset()
 	hits.clear()
 	magic.clear()
+	offices.ranks.clear()
 	online = data.phase=="playing"
 	local_actor = data.get("local_id",-1) if online else -1
 	leader.reset()
@@ -580,6 +582,9 @@ func receive_casts(session:Dictionary) -> Dictionary:
 				magic.recover_buffs(event.peer,event.buffs,spells.data.skills,session.now,session.rate)
 	for row in session.get("auras",[]):
 		magic.aura(row,session.now,session.rate)
+	if tables.get("offices"):
+		for mark in offices.sync(session,players,tables.offices):
+			magic.aura(mark,0,session.rate)
 	if session.get("trace_visual",false) and session.get("bursts"):
 		print("VISUAL burst=",session.bursts.size()," low=",int(session.rate<=20)," hidden=",display[9])
 	if session.get("flights"):
@@ -974,6 +979,7 @@ func release_actor(group:Dictionary,id:int):
 		return
 	if is_same(group,players):
 		background.remove(id)
+		offices.ranks.erase(id)
 	elif group[id].has("dash"):
 		group[id].dash.cancel()
 	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
@@ -2177,7 +2183,7 @@ func stalls(nearby:Dictionary,title:String=""):
 func role_at(point:Vector2) -> int:
 	if not online or frozen or not alive:
 		return -1
-	return WorldClick.role_at(to_local(point),state.get("players",[]),players,local_actor,display)
+	return WorldClick.role_at(to_local(point),state.get("players",[]),players,local_actor)
 
 func press_role(event:InputEventScreenTouch) -> bool:
 	var id := role_at(event.position)

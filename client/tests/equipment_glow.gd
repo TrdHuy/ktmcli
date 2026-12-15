@@ -59,6 +59,18 @@ static func run(model):
 	prefs[5] = 1
 	effect.begin(data)
 	assert(not effect.batch(0,right,here,Color.WHITE) and effect.batch(17,right,here,Color.WHITE))
+	data.players[0].prefs = prefs.duplicate()
+	prefs[13] = 1
+	assert(effect.begin(data) and effect.batch(17,right,here,Color.WHITE))
+	data.players[0].prefs[13] = 1
+	assert(not effect.begin(data))
+	prefs[13] = 0
+	assert(not effect.begin(data))
+	data.players[0].prefs[13] = 0
+	assert(effect.begin(data) and not effect.batch(17,right,here,Color.WHITE))
+	data.elapsed += 0.25
+	effect.begin(data)
+	assert(effect.batch(17,right,here,Color.WHITE) and effect.batch(17,left,here,Color.WHITE))
 	data.players.clear()
 	assert(not effect.begin(data))
 	print("PASS equipment glow delay, layer selection, hide, reset, character isolation")

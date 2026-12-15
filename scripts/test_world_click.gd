@@ -85,6 +85,12 @@ func verify():
 	scene.touch(0,true,first)
 	game.display[6] = 1
 	scene.touch(0,false,first)
+	assert(game.relations.target==10 and game.casting.selected==10)
+	game.state.players[1].prefs = game.display.duplicate()
+	scene.touch(0,true,second)
+	scene.touch(0,false,second)
+	assert(game.relations.target==11 and scene.orders.size()==2)
+	game.state.players[1].erase("prefs")
 	game.display[6] = 0
 	scene.touch(0,true,first)
 	scene.ui.hud.skill_bar.cells = [[first,3]]
@@ -94,7 +100,7 @@ func verify():
 	scene.touch(0,false,first,false,true)
 	scene.touch(0,true,first,false,true)
 	scene.touch(0,false,first)
-	assert(scene.orders.size()==1 and game.relations.target==11)
+	assert(scene.orders.size()==2 and game.relations.target==11)
 	var pad_point := Vector2(50,root.get_visible_rect().size.y-60)
 	game.state.players[0].pos = game.to_local(pad_point)+Vector2(0,50)
 	assert(game.role_at(pad_point)==10)
