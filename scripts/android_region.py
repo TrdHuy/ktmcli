@@ -467,7 +467,7 @@ class Game(StreamRequestHandler):
                 continue
             if cmd==50001:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
-                pair=record({1:record({1:42,2:960,3:18,4:10}),2:1})
+                pair=record({1:record({1:42,2:960,3:18,4:10,17:record({1:5,2:37})}),2:1})
                 self.wfile.write(struct.pack("<IH",len(pair)+2,50001)+pair)
                 self.wfile.write(struct.pack("<IH",7,50131)+b"1:100")
                 self.server.profile_open.set()
@@ -1409,6 +1409,11 @@ def run():
         adb("shell","input","tap","770","621")
         assert joined.wait(4)
         time.sleep(0.5)
+        adb("shell","input","tap","177","623")
+        time.sleep(.4)
+        capture("mini-team")
+        adb("shell","input","tap","177","623")
+        time.sleep(.3)
         adb("shell","input","tap","125","225")
         time.sleep(0.5)
         capture("team")
@@ -1848,6 +1853,12 @@ def run():
         friends_tap(1850,225,None)
         assert game.profile_open.wait(5)
         capture("profile")
+        friends_tap(915,828,None)
+        capture("role-extra")
+        game.profile_open.clear()
+        friends_tap(915,828,None)
+        assert game.profile_open.wait(5)
+        print("PASS 50001 property list and refresh")
         friends_tap(594,828,None)
         friends_tap(1290,452,None)
         friends_tap(1290,668,None)
