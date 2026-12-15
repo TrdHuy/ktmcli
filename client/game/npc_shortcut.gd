@@ -40,7 +40,7 @@ func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionar
 		scan_at = now+1000
 	if not clicked and not approaching:
 		return {}
-	if not game.alive or game.striking or game.casting.waiting:
+	if not game.alive or game.is_flying() or game.striking or game.casting.waiting:
 		approaching = 0
 		return {}
 	if not clicked:
@@ -61,8 +61,6 @@ func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionar
 	return {}
 
 func interact(game,id:int,point:Vector2,now:int,selling:bool) -> Dictionary:
-	if not game.terrain.walkable(point):
-		return {"warning":"Vị trí này không thể đến được!"}
 	if selling:
 		return {"warning":"Trong trạng thái bán hàng không thể thao tác!"}
 	if not game.conditions.steer_allowed():
@@ -76,6 +74,8 @@ func interact(game,id:int,point:Vector2,now:int,selling:bool) -> Dictionary:
 	var goal := Vector2(Vector2i(point.move_toward(game.hero,APPROACH)))
 	if not game.terrain.walkable(goal):
 		goal = point
+		if not game.terrain.walkable(goal):
+			return {}
 	var route:Dictionary = game.walk_to(goal)
 	if route.has("path") and game.motion.path:
 		destination = game.motion.path.back()
