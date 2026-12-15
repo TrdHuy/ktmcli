@@ -24,6 +24,32 @@ def adb(*args):
     return subprocess.check_output(["adb", "-s", DEVICE, *args], timeout=25)
 
 
+# Bottom-bar cell centers at the fixture's 1920x1080 resolution with no safe inset.
+BOTTOM_TAPS = {
+    "toggle": (1856, 563),
+    "nearby": (430, 1033),
+    "profile": (1754, 559),
+    "bag": (1754, 658),
+    "skills": (1859, 658),
+    "crafting": (1754, 752),
+    "guild": (1859, 752),
+    "family": (1754, 846),
+    "friends": (1859, 846),
+    "book": (1754, 937),
+    "people": (1859, 937),
+    "mail": (1754, 1030),
+    "settings": (1859, 1030),
+}
+
+
+def bottom_tap(name):
+    x, y = BOTTOM_TAPS[name]
+    adb("shell", "input", "tap", str(x), str(y))
+    if name == "toggle":
+        # Allow the 200 ms slide to finish before tapping a launcher.
+        time.sleep(0.4)
+
+
 def number(value):
     value &= (1 << 64) - 1
     data = bytearray()
@@ -1218,7 +1244,8 @@ def run():
         adb("shell","input","tap","1164","217")
         wait("EFFECT_CLOSED")
         time.sleep(0.25)
-        adb("shell","input","tap","1743","112")
+        bottom_tap("toggle")
+        bottom_tap("bag")
         wait("BAG_OPEN slots=36 visible=2")
         time.sleep(0.4)
         capture("before-change")
@@ -1247,7 +1274,7 @@ def run():
         adb("shell","input","tap","1460","233")
         assert game.contacts[b"9:3:-1:"].wait(5)
         time.sleep(0.5)
-        adb("shell","input","tap","1743","112")
+        bottom_tap("bag")
         time.sleep(0.6)
         hold = threading.Thread(target=adb,args=("shell","input","swipe","1270","177","1270","177","2000"))
         hold.start()
@@ -1257,6 +1284,7 @@ def run():
         wait_change("pressed",(640,240,1280,710))
         time.sleep(0.3)
         print("PASS bag includes one early addition, updates while open, selects slot 2 and closes")
+        bottom_tap("toggle")
         capture("bag-closed")
         adb("shell","input","tap","1680","860")
         assert rejected.wait(4)
@@ -1499,7 +1527,8 @@ def run():
         capture("left-team")
         adb("shell","input","tap","1350","235")
         time.sleep(0.3)
-        adb("shell","input","tap","322","225")
+        bottom_tap("toggle")
+        bottom_tap("people")
         time.sleep(0.25)
         adb("shell","input","tap","830","178")
         time.sleep(0.4)
@@ -1518,6 +1547,7 @@ def run():
         capture("too-far")
         adb("shell","input","tap","1480","180")
         time.sleep(0.25)
+        bottom_tap("toggle")
         adb("shell","input","tap","514","225")
         assert rank_pages[0].wait(5)
         time.sleep(0.4)
@@ -1584,23 +1614,25 @@ def run():
         return_unit.set()
         time.sleep(0.8)
         capture("returned")
-        adb("shell","input","tap","905","226")
+        bottom_tap("toggle")
+        bottom_tap("settings")
         time.sleep(0.4)
         capture("settings")
         adb("shell","input","tap","880","442")
         adb("shell","input","tap","775","916")
         time.sleep(0.3)
         assert not game.display_saved.is_set()
-        adb("shell","input","tap","905","226")
+        bottom_tap("settings")
         time.sleep(0.25)
         adb("shell","input","tap","880","442")
         adb("shell","input","tap","1145","916")
         assert game.display_saved.wait(5)
         time.sleep(0.3)
-        adb("shell","input","tap","905","226")
+        bottom_tap("settings")
         time.sleep(0.3)
         capture("saved-settings")
         adb("shell","input","tap","775","916")
+        bottom_tap("toggle")
         game.show_area.set()
         wait(index["clips"][index["keys"]["20022"]][0]["url"])
         pieces = json.loads(Path("out/regions/layers-MeleeWNormalStand.json").read_bytes())
@@ -1767,7 +1799,8 @@ def run():
         capture("next-round")
         friends_tap(1510,190,None)
         print("PASS 50095 draw, receive and continue choices")
-        friends_tap(1685,301,365)
+        bottom_tap("toggle")
+        friends_tap(*BOTTOM_TAPS["mail"], 365)
         capture("inbox")
         friends_tap(490,308,366)
         capture("letter")
@@ -1787,7 +1820,7 @@ def run():
         friends_tap(1370,830,50083)
         friends_tap(530,830,None)
         print("PASS 50085 list and confirmed 50083 request")
-        friends_tap(1090,301,50092)
+        friends_tap(*BOTTOM_TAPS["family"], 50092)
         capture("family-members")
         friends_tap(733,830,None)
         capture("applicants")
@@ -1798,7 +1831,7 @@ def run():
         print("PASS 50090 member admission after explicit confirmation")
         friends_tap(530,830,None)
         print("PASS 50122 membership and 50092 family roster")
-        friends_tap(891,303,50101)
+        friends_tap(*BOTTOM_TAPS["guild"], 50101)
         capture("guild")
         friends_tap(513,820,50102)
         friends_tap(900,308,None)
@@ -1818,6 +1851,7 @@ def run():
         print("PASS 50109 territory list")
         friends_tap(1420,233,None)
         print("PASS 50101 guild details")
+        bottom_tap("toggle")
         game.recruit.set()
         time.sleep(0.8)
         capture("ask-guild")
@@ -1858,7 +1892,8 @@ def run():
         capture("aura-equipped")
         friends_tap(1828,697,b"25_1")
         capture("aura-enabled")
-        friends_tap(904,379,None)
+        bottom_tap("toggle")
+        friends_tap(*BOTTOM_TAPS["skills"], None)
         friends_tap(770,236,None)
         capture("skills")
         friends_tap(690,821,None)
@@ -1866,8 +1901,9 @@ def run():
         friends_tap(1460,821,45001)
         capture("saved-skills")
         friends_tap(1480,231,None)
+        bottom_tap("toggle")
         capture("vendor")
-        friends_tap(1290,378,None)
+        friends_tap(*BOTTOM_TAPS["nearby"], None)
         capture("nearby")
         friends_tap(790,314,None)
         capture("selected-vendor")
@@ -1926,7 +1962,8 @@ def run():
         print("PASS 129 sell and 128 buyback")
         friends_tap(1420,231,None)
         print("PASS 50032 shop and 128 quantity")
-        friends_tap(1490,224,142)
+        bottom_tap("toggle")
+        friends_tap(*BOTTOM_TAPS["friends"], 142)
         capture("contacts")
         friends_tap(1115,185,None)
         capture("invitations")
@@ -1942,12 +1979,13 @@ def run():
         friends_tap(747,426,144)
         capture("contacts-updated")
         friends_tap(1480,185,None)
-        friends_tap(1685,225,None)
+        friends_tap(*BOTTOM_TAPS["book"], None)
         capture("book")
         friends_tap(1500,907,None)
         assert game.cancelled.wait(5)
         capture("cancelled")
         friends_tap(1580,157,None)
+        bottom_tap("toggle")
         capture("before-duel")
         game.invite_duel.set()
         wait_change("before-duel",(555,280,1365,795))
@@ -1955,7 +1993,8 @@ def run():
         friends_tap(790,724,None)
         assert game.duel_accepted.wait(5)
         capture("accepted-duel")
-        friends_tap(1850,225,None)
+        bottom_tap("toggle")
+        friends_tap(*BOTTOM_TAPS["profile"], None)
         assert game.profile_open.wait(5)
         capture("profile")
         friends_tap(915,828,None)
@@ -2000,11 +2039,12 @@ def run():
         friends_tap(1310,243,None)
         friends_tap(1310,243,None)
         capture("before-crafting")
-        friends_tap(1850,298,None)
+        friends_tap(*BOTTOM_TAPS["crafting"], None)
         wait_change("before-crafting",(290,160,1600,910))
         capture("crafting")
         friends_tap(1565,178,None)
         wait_change("crafting",(290,160,1600,910))
+        bottom_tap("toggle")
         capture("before-gems")
         game.open_store.set()
         wait_change("before-gems",(360,180,1500,880))
