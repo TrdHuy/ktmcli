@@ -47,6 +47,7 @@ CASES = {
     "local_scroll": "local scroll",
     "map_tabs": "map tabs",
     "map_actions": "map actions",
+    "activity_windows": "activity windows",
     "guild_query": "guild and world territory",
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
