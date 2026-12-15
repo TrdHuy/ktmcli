@@ -82,6 +82,17 @@ func verify():
 	assert(ad.visible and ad.warning and not ui.drain() and not driver.frames)
 	ad.channel.select(4)
 	ad.content.text = "<b>Test</b>"
+	# Opening an existing window rebinds the attachment only.
+	scene.handle(request)
+	assert(ad.channel.get_selected_id()==7 and ad.content.text=="<b>Test</b>")
+	var other := cell.duplicate(true)
+	other.source[1] = 33
+	other.db = 33
+	ad.present({"db":33},other,textures,"Peer")
+	assert(ad.pending.db==33 and ad.preview.entry.source[1]==33)
+	assert(ad.channel.item_count==5 and ad.channel.get_selected_id()==7 and ad.content.text=="<b>Test</b>")
+	scene.handle(request)
+	assert(ad.preview.entry.source[1]==31)
 	tap(ad.ok)
 	assert(not ad.visible and panel.visible)
 	var post:Dictionary = ui.drain().pop_front()

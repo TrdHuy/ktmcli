@@ -143,7 +143,9 @@ static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray
 		if kind.begins_with("%"):
 			if wire!=2:
 				return null
-			var entry = parse(PackedStringArray(["int",kind.substr(1)]),{1:0,2:null},raw)
+			# A dictionary of lists keeps its key after removing the last item.
+			var repeated_value := kind.begins_with("%*")
+			var entry = parse(PackedStringArray(["int",kind.substr(1)]),{1:0,2:[] if repeated_value else null},raw,[1] if repeated_value else [])
 			if entry==null or entry[2]==null:
 				return null
 			if result[index]==null:
