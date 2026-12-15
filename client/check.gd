@@ -698,6 +698,8 @@ func compare_updates(path:String):
 	check_camp()
 	preload("res://tests/bottom_bar.gd").run(root,preload("res://ui/bottom_bar.gd").new())
 	preload("res://tests/control_buttons.gd").run(root,preload("res://ui/view.gd").new(),preload("res://app/flow.gd").new())
+	preload("res://tests/control_buttons.gd").mock(root,preload("res://ui/view.gd").new(),
+		preload("res://infra/network/session.gd"),AidTransport,preload("res://tests/social_wire.gd"))
 	check_loot()
 	preload("res://tests/drop_labels.gd").run(preload("res://game/loot.gd").new(),preload("res://game/rating.gd").new())
 	preload("res://tests/quick_items.gd").run(root,preload("res://game/quick_items.gd"),preload("res://ui/quick_items.gd"))
@@ -4065,7 +4067,8 @@ func check_profile():
 	preload("res://tests/role_tabs.gd").run(panel,preload("res://infra/network/driver/proto.gd"))
 	for child in panel.panel.get_children():
 		if child is Button:
-			assert(child.get_index()<panel.titles.get_index() and child.get_index()<panel.picker.get_index())
+			assert(child.get_index()<panel.titles.get_index())
+	assert(panel.panel.get_index()<panel.picker.get_index())
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9,24:1000,30:"5|0|0|0|0|0|0|0|0|0"}

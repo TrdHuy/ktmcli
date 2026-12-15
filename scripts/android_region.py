@@ -2667,7 +2667,7 @@ def run():
         assert game.swapped.wait(5)
         friends_tap(595,372,None)
         capture("faces")
-        friends_tap(785,425,None)
+        friends_tap(960,559,None)
         assert game.face_selected.wait(5)
         capture("chosen")
         game.confirm_face.set()

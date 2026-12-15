@@ -31,6 +31,17 @@ static func run(root,ui,flow):
 		assert(not ui.menu_skins.family.marked)
 		bar.bag.pressed.emit()
 		assert(bar.drain()==([] if action in [1,3] else [{"op":"open_bag"}]))
+	ui.drain()
+	for key in symbols+["family"]:
+		if key=="people":
+			continue
+		ui.shortcuts[key].pressed.emit()
+		var actions:Array = ui.drain()
+		var op:String = {"bag":"open_bag","skills":"tree","crafting":"production"}.get(key,key)
+		assert(actions.size()==1 and actions.front().op==op)
+	ui.shortcuts.people.pressed.emit()
+	assert(ui.people.panel.visible and ui.people.tab=="search" and not ui.drain())
+	ui.people.panel.hide()
 	# Only the top menu is wired to network state changes.
 	ui.top_functions.apply({11:1})
 	bar.change_button_state(11,99)
@@ -63,3 +74,56 @@ static func run(root,ui,flow):
 	assert(not bar.authorized and not bar.controls and bar.states.is_empty())
 	ui.free()
 	print("PASS control actions, fixed launchers, role gate, menu reset and bag dispatch")
+
+static func mock(root,ui,Session,Transport,Wire):
+	var session = Session.new()
+	session.driver.free()
+	var driver = Transport.new()
+	session.driver = driver
+	root.add_child(session)
+	root.add_child(ui)
+	ui.open({})
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.settings.show()
+	ui.bottom.show()
+	ui.update_launchers()
+	ui.drain()
+	driver.active = true
+	driver.role_id = 9
+	session.phase = "playing"
+	for grant in [0,2,1,0]:
+		var data:PackedByteArray = driver.Proto.encode("role_data",{1:9,2:"Self",43:grant})
+		driver.character = driver.Proto.decode("role_data",data)
+		var state:Dictionary = session.snapshot()
+		ui.bottom.sync_access(state)
+		assert(state.gm_auth==grant and ui.bottom.admin.visible==(grant==1))
+		ui.bottom.admin.pressed.emit()
+		assert(ui.drain()==([{"op":"open_admin"}] if grant==1 else []))
+		assert(not driver.frames)
+	ui.bottom.sync_access({"phase":"entering","gm_auth":1})
+	assert(not ui.bottom.admin.visible)
+	for pressed in [true,false]:
+		ui.profile.portrait_hit.button_pressed = pressed
+		assert(ui.drain()==[{"op":"profile"}])
+		session.perform("profile",{})
+		assert(Wire.sent(driver)==[50001,"9:-1"])
+		driver.ingest(Wire.frame(50001,PackedByteArray([10,2,8,45,16,1])))
+		var profiles:Array = session.snapshot().profiles
+		assert(profiles.size()==1)
+		ui.profile.receive(profiles.front())
+		assert(ui.profile.panel.visible)
+		ui.profile.panel.hide()
+	ui.profile.panel.show()
+	ui.profile.populate({"1":{"ID":1,"Sex":0,"SpriteName":"M"}},{},0)
+	ui.profile.face.pressed.emit()
+	ui.profile.list.get_child(0).pressed.emit()
+	var actions:Array = ui.drain()
+	assert(actions==[{"op":"portrait","id":1}])
+	session.perform(actions[0].op,actions[0])
+	assert(Wire.sent(driver)==[50055,"1"] and driver.character[24]==0)
+	driver.ingest(Wire.frame(50055,"9:1"))
+	assert(driver.character[24]==1 and not driver.frames)
+	ui.free()
+	session.free()
+	print("PASS control authority from role data, profile request and portrait acknowledgement")

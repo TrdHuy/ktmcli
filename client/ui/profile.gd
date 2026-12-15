@@ -19,8 +19,8 @@ var launch := Button.new()
 var face := TextureButton.new()
 var tabs = preload("res://ui/role_details.gd").new()
 var values:Label = tabs.fields
-var picker := Panel.new()
-var list := GridContainer.new()
+var picker := preload("res://ui/portrait_picker.gd").new()
+var list:GridContainer = picker.list
 
 func _ready():
 	hide()
@@ -44,7 +44,7 @@ func _ready():
 	face.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	face.size = Vector2(100,100)
 	face.position = Vector2(26,72)
-	face.pressed.connect(picker.show)
+	face.pressed.connect(picker.open)
 	panel.add_child(tabs)
 	tabs.position = Vector2(150,65)
 	tabs.switch_tab.pressed.connect(switch_tab)
@@ -93,13 +93,8 @@ func _ready():
 	panel.add_child(standing)
 	panel.hidden.connect(standing.hide)
 	panel.hidden.connect(titles.reset)
-	panel.add_child(picker)
-	picker.size = panel.size
-	picker.hide()
-	picker.add_child(list)
-	list.position = Vector2(35,100)
-	list.columns = 4
-	for box in [panel,picker,modes]:
+	add_child(picker)
+	for box in [panel,modes]:
 		var close := Button.new()
 		close.text = "Đóng"
 		close.position = Vector2(500,10)
@@ -151,13 +146,16 @@ func populate(portraits:Dictionary,textures:Dictionary,sex:int):
 			continue
 		var b := TextureButton.new()
 		b.texture_normal = textures.get(row.SpriteName)
-		b.custom_minimum_size = Vector2(110,110)
+		b.custom_minimum_size = picker.CELL
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
 		b.ignore_texture_size = true
 		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 		b.pressed.connect(select.bind(int(row.ID)))
 		list.add_child(b)
 
 func select(id:int):
+	if not picker.visible:
+		return
 	events.append({"op":"portrait","id":id})
 	picker.hide()
 

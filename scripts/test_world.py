@@ -16,6 +16,7 @@ CASES = {
     "reward_flags": "reward flags",
     "link_input": "link input across colors",
     "query_progress": "query overlay frames",
+    "portrait_picker": "portrait picker grid",
     "control_input": "scaled contact press",
     "team_contracts": "team models",
     "bag_window": "bag viewport",

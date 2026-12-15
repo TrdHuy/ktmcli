@@ -76,6 +76,9 @@ func request_admin():
 	if authorized and available and admin.is_visible_in_tree():
 		pending.append({"op":"open_admin"})
 
+func sync_access(data:Dictionary):
+	authorize(data.get("gm_auth",0) if data.get("phase")=="playing" else 0)
+
 func authorize(level:int):
 	if authorized==(level==1):
 		return
