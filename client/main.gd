@@ -286,7 +286,9 @@ func _process(delta):
 	game.steer(session.vitals,session.steering)
 	game.hero = game.conditions.advance(game.hero,delta)
 	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
-	for message in game.quest_updates(session.tasks):
+	for effect in session.levels:
+		game.magic.decorate(session.local_id,effect,session.rate)
+	for message in game.quest_updates(session.tasks,session.local_id,session.rate):
 		if ui.book.panel.visible and ui.book.selected:
 			ui.book.show_detail(game.tasks.detail(ui.book.selected.id,game.role_level,game.items,game.icons))
 		ui.notice(message)
@@ -425,6 +427,9 @@ func _process(delta):
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
 		infra.perform("motion",movement)
+	var job:Dictionary = game.magic.take()
+	if job:
+		load_magic(job)
 	var clothing:Dictionary = game.wardrobe.take()
 	if clothing:
 		load_equipment(clothing)
@@ -440,6 +445,7 @@ func _process(delta):
 		ui.local_map.hero = game.hero
 		ui.local_map.queue_redraw()
 	var state:Dictionary = game.render(infra.tiles(ids))
+	state.skill_sounds = game.magic.sounds
 	state.voices = game.sprites.crowd.sounds(game.sprites.onscreen,state.elapsed)
 	infra.audio(state,game.frozen)
 	state.progress = progress
@@ -630,3 +636,7 @@ func show_shells(opening:bool):
 	ui.shells.display({"enabled":shells.enabled,"stage":shells.stage,"pos":shells.pos,
 		"storage":shells.storage,"owned":shell_count,"bet":shells.bet,"history":shells.history,
 		"reward":shells.reward(game.visuals.circle,game.items)},opening)
+
+func load_magic(job:Dictionary):
+	var clip:Dictionary = await infra.spell_clip(job)
+	game.magic.complete(job,clip)

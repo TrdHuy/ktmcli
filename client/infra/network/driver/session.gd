@@ -135,9 +135,14 @@ func cast(data:Dictionary) -> bool:
 	var payload := Proto.encode("c2_g_use_skill",{1:data.skill,2:data.direction,3:data.target,4:data.point.x,5:data.point.y})
 	return write_frame(Wire.payload(45009,payload,Time.get_ticks_msec()))==OK
 var status_events := []
+var aura_events := []
+var skill_events := []
+var level_events := []
 
 func status_frame(packet:PackedByteArray):
 	var event = Proto.decode("g2_c_sprite_buff",Proto.unwrap(packet),[1,2])
+	if event!=null and not character.is_empty() and event[3]>0 and event[7] in [0,1]:
+		aura_events.append(event)
 	if event==null or event[1]!=role_id or event[7] not in [0,1] or character.is_empty():
 		return
 	if character.get(36)==null:
@@ -485,6 +490,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				var name:String = "g2_c_use_skill_result" if frame[0]==45009 else "g2_c_use_skill"
 				var cast_data = Proto.decode(name,Proto.unwrap(frame[1]))
 				if cast_data!=null:
+					if frame[0]==45010:
+						skill_events.append(cast_data)
 					if frame[0]==45009:
 						casts.append({"result":cast_data[1]})
 					elif cast_data[1]==role_id:
@@ -530,6 +537,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if note:
 					tips.append(note)
 				continue
+			if frame[0] in [50012,50013]:
+				ground_visual(frame[0],frame[1])
+				continue
+			if frame[0] in [45012,45013,45017,45018]:
+				skill_visual(frame[0],frame[1])
+				continue
 			if frame[0]==45021:
 				var status = Proto.decode("g2_c_sprite_series_state",Proto.unwrap(frame[1]),[1,2])
 				if status!=null:
@@ -566,8 +579,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==23:
 				pulse.sync(role_id,frame[1],local_ms())
 			population.receive(frame[0],frame[1],map_id)
+			var previous_level:int = character.get(5,0) if frame[0]==141 else 0
 			for message in Updates.apply(frame[0],frame[1],character,peers):
 				notices.append(message)
+			if frame[0]==141 and character.get(5,0)!=previous_level:
+				level_events.append(86)
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
 				if hp!=null and population.monsters.has(hp[1]):
@@ -679,8 +695,13 @@ func drop():
 	early_items.clear()
 	bag_events.clear()
 	status_events.clear()
+	aura_events.clear()
+	skill_events.clear()
+	level_events.clear()
 	casts.clear()
 	hits.clear()
+	bursts.clear()
+	flights.clear()
 	steering.clear()
 	transfer = false
 	rejection = {}
@@ -1175,3 +1196,56 @@ func send_family(data:Dictionary) -> bool:
 	if packet[1] is PackedByteArray:
 		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
 	return send_text(packet[0],packet[1])
+
+var bursts := []
+var flights := []
+
+func take_flights() -> Array:
+	var rows := flights
+	flights = []
+	return rows
+
+func take_bursts() -> Array:
+	var rows := bursts
+	bursts = []
+	return rows
+
+func skill_visual(code:int,body:PackedByteArray):
+	var creating := code in [45012,45017]
+	var layout := "g2_c_create_bullet" if creating else "g2_c_bullet_explode"
+	var output := flights if creating else bursts
+	var data := Proto.unwrap(body)
+	if code in [45012,45013]:
+		var row = Proto.decode(layout,data,[2])
+		if row:
+			output.append(row)
+	else:
+		var rows = Proto.parse(PackedStringArray(["*"+layout]),{1:[]},data)
+		if rows:
+			output.append_array(rows[1])
+
+func ground_visual(code:int,body:PackedByteArray):
+	if code==50013:
+		var fields := body.get_string_from_utf8().split(":")
+		if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
+			flights.append({"remove":fields[0].to_int()})
+		return
+	var row = Proto.decode("trap_role",Proto.unwrap(body),[1,2])
+	if row:
+		flights.append({1:row[1],2:row[2],3:row[3],4:row[4],5:row[3],6:row[4],7:-1,8:0,
+			9:row[5],10:true,11:0.0,12:row[6],"ground":true})
+
+func take_auras() -> Array:
+	var result := aura_events
+	aura_events = []
+	return result
+
+func take_skill_events() -> Array:
+	var result := skill_events
+	skill_events = []
+	return result
+
+func take_levels() -> Array:
+	var result := level_events
+	level_events = []
+	return result

@@ -360,6 +360,15 @@ class Game(StreamRequestHandler):
                         assert signal.wait(10)
                         state=record({1:9,2:21,4:change})+struct.pack("<Bf",29,20.0)
                         self.wfile.write(struct.pack("<IH",len(state)+2,45021)+state)
+                    assert self.server.impact.wait(10)
+                    sparks=record({1:record({1:1,2:1,3:5700,4:3260,6:9})})
+                    self.wfile.write(struct.pack("<IH",len(sparks)+2,45018)+sparks)
+                    visual=record({1:45,2:100,3:5500,4:3260,5:6000,6:3260,7:2**64-1,8:220,10:1,12:9})
+                    self.wfile.write(struct.pack("<IH",len(visual)+2,45012)+visual)
+                    ground=record({1:73,2:100,3:5700,4:3260,6:9})+struct.pack("<Bf",45,10.0)
+                    self.wfile.write(struct.pack("<IH",len(ground)+2,50012)+ground+struct.pack("<IH",6,50013)+b"73:1")
+                    cast=record({1:9,2:6,3:41,4:5700,5:3260})
+                    self.wfile.write(struct.pack("<IH",len(cast)+2,45010)+cast)
                 continue
             if cmd==112:
                 location=decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -730,7 +739,7 @@ class CheckedServer(ThreadingTCPServer):
 def run():
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
-        settings = {"login_marker": "sample", "verify_marker": "sample"}
+        settings = {"trace_visual":True,"login_marker": "sample", "verify_marker": "sample"}
         for key, server in [
             ("sdk_port", ThreadingHTTPServer((HOST, 0), Account)),
             ("game_port", CheckedServer((HOST, 0), Game)),
@@ -806,6 +815,7 @@ def run():
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
+                server.impact = threading.Event()
                 server.dismount = threading.Event()
                 server.auto_saved = threading.Event()
                 server.saved = threading.Event()
@@ -941,6 +951,13 @@ def run():
         assert not beat.wait(2)
         assert beat.wait(12)
         wait("STATUS_COUNT 2")
+        wait("VISUAL aura low=")
+        trace=adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
+        if "VISUAL aura low=0" in trace:
+            wait(json.loads(Path("out/regions/auras.json").read_text())["140"]["item"]["url"])
+            print("PASS 45015 actor animation 140")
+        else:
+            print("PASS 45015 omitted on low FPS")
         capture("ready")
         adb("shell","input","tap","545","103")
         wait("EFFECT_DETAIL 1401")
@@ -1359,6 +1376,34 @@ def run():
                 return sum(1 for r,g,b in crop.getdata() if g>35 and g>r*3 and g>b*3)
         assert green_count("poison")>green_count("cleared")+80
         print("PASS 45021 local poison tint and immediate removal")
+        game.impact.set()
+        wait("VISUAL burst=1")
+        trace=adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
+        if "VISUAL burst=1 low=0 hidden=0" in trace:
+            wait(json.loads(Path("out/regions/spells.json").read_text())["1"]["Explode"][0]["url"])
+            sounds=json.loads(Path("out/regions/spell-audio.json").read_text())
+            wait(sounds["clips"][sounds["actors"]["1"]["Explode"]]["url"])
+            print("PASS 45018 downloaded burst")
+        else:
+            assert "VISUAL burst=1 low=1" in trace or "hidden=1" in trace
+            print("PASS 45018 suppressed by frame rate or preferences")
+        capture("burst")
+        wait("VISUAL flight=1")
+        trace=adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
+        if "VISUAL flight=1 low=0 hidden=0" in trace:
+            wait(json.loads(Path("out/regions/spells.json").read_text())["100"]["Fly"][12]["url"])
+            print("PASS 45012 direction 12")
+        else:
+            assert "VISUAL flight=1 low=1" in trace or "VISUAL flight=1 low=0 hidden=1" in trace
+            print("PASS 45012 suppressed by frame rate or preferences")
+        capture("flight")
+        wait("VISUAL cast=41")
+        trace=adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
+        if "VISUAL cast=41 low=0 sex=1" in trace:
+            wait(json.loads(Path("out/regions/cast-audio.json").read_text())["tw_dhc_fm"]["url"])
+            print("PASS 45010 female cast cue")
+        else:
+            assert "VISUAL cast=41 low=1 sex=1" in trace
         def friends_tap(x,y,cmd):
             adb("shell","input","tap",str(x),str(y))
             if cmd:

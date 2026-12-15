@@ -3,6 +3,7 @@ var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
 var voice = preload("res://infra/content/voice.gd").new()
 var units = preload("res://infra/content/unit_players.gd").new()
+var magic = preload("res://infra/content/spell_players.gd").new()
 var click := AudioStreamPlayer.new()
 var music := preload("res://infra/content/music.gd").new()
 var trial = preload("res://infra/platform/trial.gd").new()
@@ -18,6 +19,7 @@ var charge := -1
 
 func _ready():
 	add_child(units)
+	add_child(magic)
 	add_child(voice)
 	click.max_polyphony = 8
 	add_child(click)
@@ -138,6 +140,10 @@ func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	return await content.unit_clip(resource,direction,motion)
 
 func audio(state:Dictionary,muted:bool):
+	if muted:
+		magic.clear()
+	elif state.has("skill_sounds"):
+		magic.play(state.skill_sounds,state.display[1],frames.fps)
 	units.sync({} if muted else state.get("voices",{}),state.display[1] if state.has("display") else 100)
 	if state.has("display"):
 		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)
@@ -169,3 +175,8 @@ func background(delta:float,level:int,phase:String):
 		music.poll(delta)
 	elif music.stream and phase not in ["entering","loading_region"]:
 		music.change(null)
+
+func spell_clip(job:Dictionary) -> Dictionary:
+	if job.phase=="Cast":
+		return await content.cast_sound(job.name)
+	return await content.spell_clip(job.id,job.phase,job.direction)

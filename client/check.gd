@@ -673,6 +673,13 @@ func compare_updates(path:String):
 	check_family()
 	check_roster()
 	check_officers()
+	check_bursts()
+	check_flights()
+	check_ground_fx()
+	check_auras()
+	check_cast_fx()
+	check_level_fx()
+	check_spell_sounds()
 	check_charts()
 	check_prayer()
 	check_draw()
@@ -1133,6 +1140,7 @@ func check_players():
 	assert(actor.motion.walking and actor.motion.tired)
 	actor.free()
 	check_component()
+	check_spell_frames()
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	var game = preload("res://game/field.gd").new()
@@ -1298,10 +1306,12 @@ func compare_quests(path:String):
 	driver.receive_task(125,add)
 	driver.receive_task(139,"80:2:3:4:1".to_utf8_buffer())
 	driver.receive_task(139,"bad:2:-2:0:0".to_utf8_buffer())
-	game.quest_updates(driver.take_tasks())
+	game.quest_updates(driver.take_tasks(),9,30)
+	assert(game.magic.auras.has(Vector2i(9,83)) and not game.magic.auras.has(Vector2i(9,85)))
 	assert(game.tasks.active[0][3]==3 and game.tasks.active[0][4]==4 and game.tasks.active[0][5]==1)
 	driver.receive_task(139,"80:2:-2:0:0".to_utf8_buffer())
-	game.quest_updates(driver.take_tasks())
+	game.quest_updates(driver.take_tasks(),9,30)
+	assert(game.magic.auras.has(Vector2i(9,85)))
 	assert(game.tasks.active.is_empty() and game.tasks.completed.has(2) and game.tasks.next(2).PrevTask==2)
 	for cmd in [139,156]:
 		driver.receive_task(125,add)
@@ -3462,11 +3472,15 @@ func check_book():
 	for pair in [[1.0,1],[0.65,1],[0.55,3]]:
 		var detail := data.duplicate(true)
 		detail.items.resize(pair[1])
+		detail.text = "Gặp <color=#FFCC00>Bạch Thu</color> [b]ở <color=red>thôn</color>"
 		view.scale = Vector2.ONE*pair[0]
 		view.show_detail(detail)
 		await process_frame
 		await process_frame
 		assert(view.icons.get_child_count()==pair[1])
+		assert(view.story.get_parsed_text()=="Gặp Bạch Thu [b]ở thôn")
+		assert(view.story.text.contains("[color=#FFCC00]Bạch Thu[/color]"))
+		assert(preload("res://ui/hud/markup.gd").colors("<color=#00CC00>X")=="[color=#00CC00]X[/color]")
 		var edge := -INF
 		for icon in view.icons.get_children():
 			var box:Rect2 = icon.get_global_rect()
@@ -4357,3 +4371,228 @@ func check_officers():
 	intent.action = "quit"
 	assert(family.manage(intent,actor,tips)==[50091,"9:33"])
 	view.free()
+
+func check_spell_frames():
+	const Loader = preload("res://infra/content/updater.gd")
+	var digest := "a".repeat(64)
+	var entry := {"sha256":digest,"url":"regions/"+digest+".zip","size":42}
+	var row := {"Fly":[],"FadeOut":[null],"Explode":[entry]}
+	for index in 16:
+		row.Fly.append(entry.merged({"slot":index}))
+	for index in 16:
+		assert(Loader.spell_item(row,"Fly",index).slot==index)
+		assert(Loader.spell_item(row,"Explode",index)==entry)
+		assert(not Loader.spell_item(row,"FadeOut",index))
+	assert(not Loader.spell_item(row,"Fly",16))
+	assert(not Loader.spell_item(row,"Fly",-1))
+	assert(not Loader.spell_item(row,"Unknown",0))
+	row.Fly.pop_back()
+	assert(not Loader.spell_item(row,"Fly",0))
+
+func check_bursts():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var magic = preload("res://game/actors/magic.gd").new()
+	var row := {1:7,2:1,3:100,4:200,5:0.25,6:9}
+	driver.active = true
+	driver.ingest(packed_frame(45013,Proto.encode("g2_c_bullet_explode",row)))
+	var list := PackedByteArray()
+	for i in 2:
+		Proto.append_value(list,1,"g2_c_bullet_explode",row)
+	driver.ingest(packed_frame(45018,list))
+	assert(driver.take_bursts()==[row,row,row] and not driver.take_bursts())
+	driver.free()
+	var points := {9:Vector2(1,2)}
+	magic.burst(row,points,20,false)
+	magic.burst(row,points,60,true)
+	assert(not magic.running)
+	for i in 2:
+		magic.burst(row,points,21,false)
+	assert(magic.running.size()==1)
+	var job:Dictionary = magic.take()
+	assert(job.phase=="Explode" and not magic.take())
+	assert(not magic.advance(0.25,points))
+	assert(not magic.advance(1.0,points))
+	var clip := {"image":null,"frames":[1,2]}
+	magic.complete(job,clip)
+	assert(magic.advance(0.25,points)[0].rect==1)
+	points[9] = Vector2(2,3)
+	var frame:Dictionary = magic.advance(0.25,points)[0]
+	assert(frame.rect==2 and frame.point==points[9])
+	assert(not magic.advance(0.1,points))
+	magic.clear()
+	magic.complete(job,clip)
+	assert(not magic.clips)
+
+func check_flights():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var magic = preload("res://game/actors/magic.gd").new()
+	var row := {1:8,2:100,3:10,4:30,5:110,6:30,7:-1,8:100,9:2.0,10:true,11:0.25,12:9}
+	driver.active = true
+	driver.ingest(packed_frame(45012,Proto.encode("g2_c_create_bullet",row)))
+	var list := PackedByteArray()
+	Proto.append_value(list,1,"g2_c_create_bullet",row)
+	driver.ingest(packed_frame(45017,list))
+	assert(driver.take_flights()==[row,row])
+	driver.free()
+	for i in 16:
+		assert(magic.direction(Vector2.RIGHT.rotated(i*PI/8))==posmod(12-i,16))
+	magic.spawn(row,{},21,false)
+	var job:Dictionary = magic.take()
+	assert(job.direction==12)
+	var clip := {"image":null,"frames":[1,2],"action":{"StartHeight":28,"LifeTime":18}}
+	magic.complete(job,clip)
+	assert(not magic.advance(0.25,{}))
+	assert(magic.advance(0.5,{})[0].point==Vector2(10,30))
+	assert(magic.advance(0.5,{})[0].point==Vector2(60,30))
+	assert(not magic.advance(0.1,{}))
+	row[11] = 0.0
+	row[7] = 9
+	magic.spawn(row,{},60,false)
+	assert(not magic.motion)
+	var targets := {9:Vector2(110,30)}
+	magic.spawn(row,targets,60,false)
+	assert(magic.advance(0.25,targets)[0].point==Vector2(35,30))
+	assert(not magic.advance(0.01,{}))
+	row[7] = -1
+	row[5] = 10
+	magic.spawn(row,{},60,false)
+	magic.spawn(row,{},60,false)
+	assert(magic.motion.size()==1)
+	magic.complete(magic.take(),clip)
+	assert(magic.advance(0.5,{})[0].point==Vector2(10,48))
+	assert(magic.advance(0.5,{})[0].point==Vector2(10,39))
+	magic.advance(0.1,{})
+	var fade:Dictionary = magic.take()
+	assert(fade.phase=="FadeOut")
+	magic.complete(fade,{})
+	assert(not magic.advance(0.1,{}) and not magic.motion)
+
+func check_spell_sounds():
+	var audio = preload("res://infra/content/spell_players.gd").new()
+	root.add_child(audio)
+	var magic = preload("res://game/actors/magic.gd").new()
+	var job := {}
+	var stream := AudioStreamWAV.new()
+	stream.data = PackedByteArray([0,1,2,3])
+	var clip := {"name":"impact","sound":stream}
+	magic.cue(job,clip,0)
+	audio.play(magic.sounds,60,20)
+	assert(not audio.live)
+	audio.play(magic.sounds,60,21)
+	assert(audio.live.size()==1)
+	var original = audio.live.impact
+	audio.play(magic.sounds,10,60)
+	assert(audio.live.impact==original and is_equal_approx(original.volume_linear,0.6))
+	magic.sounds.clear()
+	magic.cue(job,clip,0)
+	assert(not magic.sounds)
+	magic.cue(job,clip,1)
+	magic.cue(job,clip,0)
+	assert(magic.sounds.size()==1)
+	original.finished.emit()
+	assert(not audio.live)
+	audio.play(magic.sounds,60,21)
+	assert(audio.live.impact!=original)
+	audio.clear()
+	audio.free()
+
+func check_ground_fx():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var magic = preload("res://game/actors/magic.gd").new()
+	driver.active = true
+	var row := {1:71,2:100,3:11,4:28,5:60.0,6:9}
+	driver.ingest(packed_frame(50012,Proto.encode("trap_role",row)))
+	driver.ingest(packed_frame(50013,"71".to_utf8_buffer()))
+	driver.ingest(packed_frame(50013,"71:6".to_utf8_buffer()))
+	var data:Array = driver.take_flights()
+	driver.free()
+	assert(data.size()==2 and data[0].ground and data[1].remove==71)
+	magic.spawn(data[0],{},21,false)
+	assert(magic.motion.size()==1 and magic.motion[0].point==Vector2(11,28))
+	magic.spawn(data[1],{},10,true)
+	assert(not magic.motion)
+	magic.spawn(data[0],{},21,false)
+	data[0][1] = 72
+	data[0].ground = false
+	magic.spawn(data[0],{},21,false)
+	magic.advance(5.0,{})
+	assert(magic.motion.size()==1 and magic.motion[0].uid==71)
+	magic.advance(24.0,{})
+	assert(magic.motion.size()==1)
+	magic.advance(1.0,{})
+	assert(not magic.motion)
+
+func check_auras():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var magic = preload("res://game/actors/magic.gd").new()
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9}
+	var row := {1:7,2:101,3:140,4:1000,5:5000,6:1,7:1}
+	driver.ingest(packed_frame(45015,Proto.encode("g2_c_sprite_buff",row)))
+	assert(driver.take_auras().size()==1 and not driver.take_status())
+	driver.free()
+	var points := {7:Vector2(1,1)}
+	magic.aura(row,1000,20)
+	assert(not magic.auras)
+	magic.aura(row,1000,21)
+	var job:Dictionary = magic.take()
+	assert(job.phase=="Aura" and job.id==140)
+	magic.complete(job,{"loop":true,"ground":false,"image":null,"frames":[0,1]})
+	assert(magic.overlays(points,false,0.6)[0].rect==0)
+	assert(magic.overlays(points,false,0.1)[0].rect==1)
+	magic.aura(row,1600,21)
+	assert(magic.overlays(points,false,0.1)[0].rect==0)
+	assert(not magic.overlays(points,true,0.95))
+	assert(magic.overlays(points,false,0.1)[0].rect==0)
+	magic.aura(row,6001,30)
+	assert(not magic.overlays(points,false,0.1))
+	row[5] = -1
+	magic.aura(row,6001,30)
+	assert(magic.overlays(points,false,10).size()==1)
+	row[7] = 0
+	magic.aura(row,20000,10)
+	assert(not magic.auras)
+
+func check_cast_fx():
+	var magic = preload("res://game/actors/magic.gd").new()
+	var skill := {"CastEffectID":159,"MaleCastSound":"male","FemaleCastSound":"female"}
+	magic.cast(9,skill,0,20,false)
+	assert(not magic.pending)
+	magic.cast(9,skill,1,21,true)
+	var job:Dictionary = magic.take()
+	assert(job.name=="female" and not magic.auras)
+	magic.complete(job,{"name":job.name,"sound":1})
+	magic.advance(0.1,{})
+	assert(magic.sounds=={"female":1})
+	magic.advance(0.1,{})
+	assert(not magic.sounds)
+	magic.cast(9,skill,0,21,false)
+	magic.cast(7,skill,-1,21,false)
+	assert(magic.auras.size()==2 and magic.voices=={"Cast/male":true})
+	while true:
+		job = magic.take()
+		if not job:
+			break
+		if job.phase=="Aura":
+			magic.complete(job,{"ground":false,"loop":false,"frames":[1],"image":null})
+		else:
+			magic.complete(job,{})
+	var points := {9:Vector2.ZERO,7:Vector2.ONE}
+	assert(magic.overlays(points,true,0.5,false).size()==2)
+	assert(not magic.overlays(points,false,0.5,true))
+	assert(not magic.overlays(points,false,0.1,false))
+
+func check_level_fx():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9,5:10,9:100}
+	for body in ["9:10:110:0","8:11:20:0","9:11:10:0:50","9:11:30:0"]:
+		driver.ingest(packed_frame(141,body.to_utf8_buffer()))
+	assert(driver.take_levels()==[86] and not driver.take_levels())
+	driver.free()

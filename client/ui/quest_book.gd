@@ -51,6 +51,7 @@ func _ready():
 	title.add_theme_font_size_override("font_size",21)
 	title.modulate = Color("ffdf92")
 	level.position = Vector2(378,84)
+	story.bbcode_enabled = true
 	story.position = Vector2(378,126)
 	story.size = Vector2(598,145)
 	progress.position = Vector2(378,284)
@@ -100,7 +101,7 @@ func show_detail(row:Dictionary):
 	title.text = ("✓ " if row.get("done",false) else "")+row.get("title","")
 	level.text = "Yêu cầu cấp "+row.range if row else ""
 	level.modulate = Color("93ff0f") if row.get("eligible",false) else Color("ff0f0f")
-	story.text = row.get("text","")
+	story.text = preload("res://ui/hud/markup.gd").colors(row.get("text",""))
 	progress.text = "Tiến độ: "+row.progress if row.get("progress","") else ""
 	awards.text = row.get("rewards","")
 	abandon.disabled = row.get("db",-1)<0
