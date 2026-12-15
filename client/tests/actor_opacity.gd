@@ -13,6 +13,7 @@ static func run(light,residents):
 	assert(body.tint(poison)==poison)
 	body.sample(300,shade,zones,4)
 	assert(body.tint(poison)==Color(poison,0.5))
+	assert(body.tint(Color(poison,0.2))==Color(poison,0.5))
 	body.concealed = true
 	body.sample(499,shade,zones,4)
 	assert(body.alpha==0.5)
