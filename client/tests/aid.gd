@@ -89,6 +89,19 @@ static func check_wire(root,Field,book,Sender,codec):
 	game.free()
 	print("PASS 45009 heal and revive packets, range, costs, stale target and quest")
 
+static func check_unavailable_hp(aid):
+	var state := snapshot()
+	var players := {7:{"point":Vector2.ONE,"hp":10}}
+	state.members[7].max_hp = 0
+	assert(aid.patients(98,state,players,Vector2.ZERO).is_empty())
+	state.members[7].max_hp = 100
+	assert(aid.recipient(98,state,players,Vector2.ZERO)==7)
+	state.group_id = -1
+	state.vitals.limits[0] = 0
+	assert(aid.patients(98,state,players,Vector2.ZERO).is_empty())
+	state.vitals.limits[0] = 100
+	assert(aid.recipient(98,state,players,Vector2.ZERO)==9)
+
 static func run(root,Field,Spells,Sender,codec):
 	var data := {"skills":{},"curves":{"heal":{"1281":{"1":[0,1,[100]]}}}}
 	for id in [98,110,839,861,120,121]:
@@ -99,6 +112,7 @@ static func run(root,Field,Spells,Sender,codec):
 	check_wire(root,Field,book,Sender,codec)
 	# The normal attack picker must not reserve the same frame first.
 	var first = setup(root,Field,book)
+	check_unavailable_hp(first.aid)
 	first.skill_buttons.mode = first.skill_buttons.FARM
 	first.bar = [120]
 	var fight := snapshot()
