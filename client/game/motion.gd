@@ -8,6 +8,7 @@ var last := -1000
 var previous := -1
 var held := false
 var path := []
+var marker := Vector2.INF
 var navigating := false
 var final_heading := -1
 var walking := false
@@ -62,6 +63,7 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 	return pos
 
 func cancel():
+	marker = Vector2.INF
 	navigating = false
 	path.clear()
 	final_heading = -1

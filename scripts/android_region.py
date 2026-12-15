@@ -940,6 +940,12 @@ class Game(StreamRequestHandler):
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                if self.server.stance and cmd==107:
+                    assert self.server.arrived.is_set() and not self.server.tapped.is_set(),data
+                    assert abs(data[4]-5900)<=2 and abs(data[5]-3260)<=2,data
+                    assert data[6].endswith(f"|{data[4]}_{data[5]}"),data
+                    self.server.tapped.set()
+                    continue
                 if cmd == 107 and visits==6:
                     assert 2980<=data[4]<=3020 and 2270<=data[5]<=2310,data
                     self.server.map_walk.set()
@@ -1175,6 +1181,7 @@ def run():
                 server.landed = threading.Event()
                 server.blink = threading.Event()
                 server.arrived = threading.Event()
+                server.tapped = threading.Event()
                 server.resident = options.resident
                 server.approached = threading.Event()
                 server.materials_only = options.materials
@@ -1478,6 +1485,12 @@ def run():
             capture("blink")
             assert game.arrived.wait(8)
             capture("returned")
+            time.sleep(0.4)
+            adb("shell","input","tap","1260","606")
+            assert game.tapped.wait(5)
+            wait(json.loads(Path("out/regions/auras.json").read_text())["75"]["item"]["url"])
+            capture("ground")
+            print("PASS Android ground press to 5900,3260 via 107 and marker 75")
             assert not failed.is_set()
             print("PASS Android sit 50008/50007, skill 10, flight 45020, blink 45016 and both destinations via 112")
             return
@@ -1654,7 +1667,9 @@ def run():
                 adb("shell","input","keyevent","4")
                 time.sleep(0.4)
             adb("shell","input","tap","1185","178")
-            assert found_player.wait(5)
+            if not found_player.wait(5):
+                capture("search-timeout")
+                raise AssertionError("No search request after entering Leader")
             time.sleep(0.4)
             adb("shell","input","tap","930","276")
             time.sleep(0.35)

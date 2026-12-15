@@ -30,6 +30,7 @@ func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and game:
 		game.pause()
 		game.role_touches.clear()
+		game.ground.reset()
 		game.loot.touches.clear()
 		monster_pick.touches.clear()
 		contact_pick.clear()
@@ -42,8 +43,10 @@ func forget_click(index:int):
 
 func _input(event):
 	# A Control can consume the press before _unhandled_input sees it.
-	if event is InputEventScreenTouch and (event.pressed or event.canceled):
-		forget_click(event.index)
+	if event is InputEventScreenTouch:
+		game.ground.observe(event)
+		if event.pressed or event.canceled:
+			forget_click(event.index)
 
 func over_world_controls(point:Vector2) -> bool:
 	var view := get_viewport().get_visible_rect().size
@@ -106,6 +109,8 @@ func _unhandled_input(event):
 				return
 		if game.online and monster_pick.press(game,event):
 			return
+		if game.online and not over_world_controls(event.position):
+			game.press_ground(event,Time.get_ticks_msec())
 	if event is InputEventScreenTouch and not event.pressed and game.online:
 		if over_world_controls(event.position):
 			forget_click(event.index)
@@ -778,6 +783,16 @@ func _process(delta):
 			if ui.profile.standing.visible:
 				ui.profile.standing.refresh(game.tables.get("reputation",[]),session.standing,session.prestige,session.honor,session.wealth)
 	game.speed = session.speed
+	if session.phase=="playing" and game.ground.pending:
+		var move:Dictionary = game.check_ground(Time.get_ticks_msec(),session.has_stall)
+		if move.has("path"):
+			contact_pick.cancel()
+			npc_shortcut.approaching = 0
+			monster_pick.stop()
+			ui.nearby.focus_peer({})
+			infra.perform("motion",move)
+		elif move.has("warning"):
+			ui.notice(move.warning)
 	if session.phase in ["playing","loading_region"]:
 		var action:Dictionary = game.progress(session.rejection)
 		if action.has("goal"):
