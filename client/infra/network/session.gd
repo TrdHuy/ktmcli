@@ -45,6 +45,7 @@ func snapshot() -> Dictionary:
 	var windows:Array = driver.windows
 	driver.windows = []
 	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+		"tokens":driver.shop.take_catalog() if phase=="playing" else {},
 		"shop":driver.shop.snapshot() if phase=="playing" else {},
 		"funds":[driver.character.get(41,0),driver.character.get(7,0),driver.character.get(32,0),driver.character.get(40,0)],
 		"trace_visual":driver.settings.get("trace_visual",false)==true,
@@ -153,6 +154,9 @@ func perform(op:String,data:Dictionary):
 				driver.interrupted()
 				phase = "disconnected"
 		"shop":
+			if phase=="playing" and data.action=="top_up":
+				driver.tips.append("Chưa cấu hình cổng nạp trên bản thử nghiệm.")
+				return
 			var packet:Array = driver.shop.request(data,driver.role_id)
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()

@@ -4,14 +4,24 @@ const Proto = preload("res://infra/network/driver/proto.gd")
 var tab := {}
 var changed := false
 var opening := false
+var catalog := {}
+var fresh := false
 
 func clear():
+	catalog = {}
+	fresh = false
 	tab.clear()
 	changed = false
 	opening = false
 
 func receive(code:int,body:PackedByteArray,role:Dictionary):
 	match code:
+		50043:
+			var data = Proto.decode("token_shop",Proto.unwrap(body))
+			if data:
+				catalog = data
+				fresh = true
+			return
 		50032:
 			var source = Proto.decode("shop_tab",Proto.unwrap(body),[2])
 			if source==null:
@@ -52,6 +62,23 @@ func snapshot() -> Dictionary:
 	return state
 
 func request(data:Dictionary,role:int) -> Array:
+	if data.action=="pack" and catalog and catalog[3]:
+		for product in catalog[3]:
+			if product[1]==data.id:
+				var ascii := "2024:"
+				for ch in data.id:
+					ascii += ch if ch.unicode_at(0)<128 else "?"
+				return [50200,ascii]
+		return []
+	if data.action=="purchase" and catalog and data.group in [1,2] and catalog[data.group] and data.count>0:
+		for category in catalog[data.group]:
+			if category[2]==data.store and category[3]:
+				for entry in category[3]:
+					if entry[1]==data.id:
+						return [128,"%d:%d:%d:%d:%d"%[role,data.id,data.count,data.store,data.coupon]]
+		return []
+	if data.action=="catalog":
+		return [50043,""]
 	if not tab:
 		return []
 	match data.action:
@@ -67,3 +94,14 @@ func request(data:Dictionary,role:int) -> Array:
 		"sell":
 			return [129,"%d:%d"%[role,data.id]]
 	return []
+
+func take_catalog() -> Dictionary:
+	if not fresh:
+		return {}
+	fresh = false
+	return catalog.duplicate(true)
+
+static func pack_reply(body:PackedByteArray,prompts:Array):
+	var fields := body.get_string_from_utf8().split(":")
+	if fields.size()>=2 and fields[0]=="-1":
+		prompts.append({1:0,2:0,3:"Nạp tiền",4:"Hiện tại Xu không đủ, đồng ý nạp tiền thêm không?",5:["1"],"top_up":true})

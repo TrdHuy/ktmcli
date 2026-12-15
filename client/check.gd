@@ -689,6 +689,11 @@ func compare_updates(path:String):
 	check_daily()
 	check_bonuses()
 	check_monthly()
+	check_school()
+	check_tokens()
+	check_checkout()
+	check_packs()
+	check_login_view()
 	check_spell_sounds()
 	check_charts()
 	check_prayer()
@@ -4922,3 +4927,115 @@ func check_monthly():
 	driver.monthly.data[3] = "1"
 	assert(driver.monthly.state(2)==0)
 	panel.free()
+
+func check_school():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var identity = preload("res://infra/network/driver/identity.gd").new()
+	var role := {1:9,4:1,45:3,30:"-1|101|1401|-1|-1|-1|-1|-1|-1|-1",31:"123_1"}
+	for actor in [12,9]:
+		var change := {1:actor,2:5,3:2}
+		identity.apply(50003,Proto.encode("role_faction_changed",change),role,{},{})
+		if actor!=9:
+			assert(role[4]==1 and role[45]==3 and role[31]=="123_1" and role[30].contains("101"))
+	assert(role[4]==5 and role[45]==2 and role[31]=="-1_0")
+	assert(role[30]=="-1|-1|-1|-1|-1|-1|-1|-1|-1|-1")
+
+func check_tokens():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/shop.gd").new()
+	var panel = preload("res://ui/tokens.gd").new()
+	root.add_child(panel)
+	panel.launch.pressed.emit()
+	assert(driver.request(panel.events.pop_front(),9)==[50043,""])
+	var offers := []
+	for i in 10:
+		offers.append({1:i+10,2:37,12:40+i,13:-1})
+	var data := {1:[{1:"A",2:33,3:offers,4:2}],2:[{1:"B",2:44,3:offers.slice(1),4:3}],3:[{1:"test",2:"Pack",5:true,6:50}]}
+	driver.receive(50043,Proto.encode("token_shop",data),{})
+	var page = driver.take_catalog()
+	assert(page and not driver.take_catalog())
+	panel.open(preload("res://game/shop.gd").catalog(page,{"37":{"Name":"Food"}},[0,0,123,145]))
+	assert(panel.tabs.text=="A" and panel.offers.item_count==9 and not panel.next.disabled)
+	panel.next.pressed.emit()
+	assert(panel.offers.item_count==1 and panel.offers.get_item_text(0).contains("49"))
+	panel.change(2)
+	assert(panel.tabs.text=="B" and panel.next.disabled and panel.offers.item_count==9)
+	panel.change(3)
+	assert(panel.offers.item_count==1 and panel.offers.get_item_text(0).contains("★ Pack"))
+	panel.free()
+
+func check_checkout():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Store = preload("res://game/shop.gd")
+	var driver = preload("res://infra/network/driver/shop.gd").new()
+	var panel = preload("res://ui/tokens.gd").new()
+	root.add_child(panel)
+	var data := {1:[{1:"A",2:25,3:[{1:33,2:37,12:11,13:-1}],4:2}]}
+	var items := {"37":{"Name":"Food"}}
+	var goods := []
+	for id in range(1549,1556):
+		items[str(id)] = {"Name":"Sale","ParticularType":id,"ItemValue":25}
+		goods.append({1:id+10,2:id})
+	driver.receive(50043,Proto.encode("token_shop",data),{})
+	panel.open(Store.catalog(driver.take_catalog(),items,[0,0,25,0],goods))
+	panel.select(0)
+	assert(panel.coupon.item_count==6 and panel.count.max_value==2)
+	panel.count.value = 3
+	panel.coupon.select(1)
+	panel.refresh()
+	assert(panel.total.text.contains("16 đồng") and Store.cost(11,2,25)==16)
+	panel.confirm()
+	assert(driver.request(panel.events.pop_front(),9)==[128,"9:33:2:25:1560"])
+	panel.select(0)
+	panel.confirm()
+	assert(driver.request(panel.events.pop_front(),9)==[128,"9:33:1:25:-1"])
+	panel.open(Store.catalog(driver.catalog,items,[0,0,10,0],goods))
+	panel.select(0)
+	panel.confirm()
+	assert(panel.purchase.disabled and not panel.events)
+	panel.free()
+
+func check_packs():
+	var driver = preload("res://infra/network/driver/shop.gd").new()
+	var panel = preload("res://ui/tokens.gd").new()
+	var dialog = preload("res://ui/message_box.gd").new()
+	root.add_child(panel)
+	root.add_child(dialog)
+	driver.catalog = {1:[],2:[],3:[{1:"pkg",2:"Demo",3:"",5:false,6:20}]}
+	panel.open(preload("res://game/shop.gd").catalog(driver.catalog,{},[]))
+	panel.change(3)
+	panel.select(0)
+	assert(driver.request(panel.events.pop_front(),9)==[50200,"2024:pkg"])
+	assert(not driver.request({"action":"pack","id":"missing"},9))
+	var prompts := []
+	for packet in ["1:demo","-1","-1:demo"]:
+		driver.pack_reply(packet.to_utf8_buffer(),prompts)
+	assert(prompts.size()==1 and not str(prompts).contains("demo"))
+	dialog.present(prompts[0])
+	dialog.reply(false)
+	assert(dialog.events.is_empty())
+	dialog.present(prompts[0])
+	dialog.reply(true)
+	assert(dialog.events.pop_front()=={"op":"shop","action":"top_up"})
+	panel.free()
+	dialog.free()
+
+func check_login_view():
+	var form = preload("res://ui/account/login/form.gd").new()
+	root.add_child(form)
+	form.display("guest",[])
+	form.user.text = "sample"
+	form.password.text = "fixture"
+	form.display("authenticating",[])
+	assert(form.user.visible and form.password.visible and not form.password.editable)
+	form.display("guest",[])
+	assert(form.password.text=="fixture")
+	for phase in ["servers","roster","entering","loading_region","playing"]:
+		form.display(phase,[])
+		assert(not form.user.visible and not form.password.visible)
+		assert(form.password.text.is_empty() and form.user.text.is_empty())
+	form.button.pressed.emit()
+	assert(form.drain()==[{"op":"leave"}])
+	form.display("guest",[])
+	assert(form.user.visible and form.password.visible and form.password.secret)
+	form.free()

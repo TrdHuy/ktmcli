@@ -40,3 +40,33 @@ static func stock(goods,items:Dictionary,recover:bool) -> Array:
 			rows.append({"id":entry[1],"name":item.Name,"amount":entry[9],"locked":entry[10]==1,
 				"price":maxi(1,item.Price),"allowed":recover or enabled})
 	return rows
+
+static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null) -> Dictionary:
+	var result := {1:[],2:[],3:[],"coupons":coupons(goods,items)}
+	for group in [1,2]:
+		if source[group]:
+			for tab in source[group]:
+				var state := view({"tab":tab,"open":true},items,funds)
+				state.id = tab[2]
+				for row in state.offers:
+					row.prices = {-1:row.price}
+					for coupon in result.coupons:
+						row.prices[coupon.id] = cost(row.price,1,coupon.discount)
+				result[group].append(state)
+	if source[3]:
+		for product in source[3]:
+			result[3].append({"id":product[1],"name":product[2],"hint":product[3],"recommended":product[5],"price":product[6]})
+	return result
+
+static func coupons(goods,items:Dictionary) -> Array:
+	var result := []
+	if goods is Array:
+		for row in goods:
+			var item:Dictionary = items.get(str(row[2]),{})
+			var kind:int = item.get("ParticularType",0)
+			if kind>=1550 and kind<=1554:
+				result.append({"id":row[1],"name":item.Name,"discount":int(item.ItemValue)})
+	return result
+
+static func cost(price:int,quantity:int,discount:int) -> int:
+	return int((100-discount)*price/100.0)*quantity
