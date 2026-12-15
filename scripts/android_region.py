@@ -374,7 +374,7 @@ class Game(StreamRequestHandler):
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 assert query==(b"9" if cmd==365 else b"9:7")
                 letter=record({1:7,3:"Guest",4:"2024-01-15 12:30:00",10:1,11:"Test",13:2,14:3})
-                payload={365:record({1:letter}),366:record({1:7,12:"Hello",15:record({2:37,9:2})}),
+                payload={365:record({1:letter}),366:record({1:7,12:"Hello",15:record({2:106,9:2})}),
                          367:b"1:9:7",368:b"9:7:1"}[cmd]
                 self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
                 self.server.contacts[cmd].set()
@@ -2359,7 +2359,7 @@ def run():
         capture("letter-item")
         friends_tap(1658,924,None)
         wait_change("letter-item",(580,210,1280,845))
-        print("PASS inspect mail item 37 before claim")
+        print("PASS inspect mail template 106 before claim")
         friends_tap(956,828,367)
         capture("received")
         friends_tap(1417,828,368)
