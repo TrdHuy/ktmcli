@@ -40,6 +40,7 @@ def convert(root, out):
     build_tree(out)
     from crystal_art import build as build_crystals
     build_crystals(out)
+    sprites("Notification", {"Input_ThongBao"})["Input_ThongBao"].save(out / "Input_ThongBao.png", optimize=True)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query

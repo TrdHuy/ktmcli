@@ -5,32 +5,43 @@ const HOLD := 5.0
 const FADE := 2.0
 const SPEED := 200.0
 const PAUSE := 2.0
-const SCALE := 720.0/1080.0
+const Markup = preload("res://ui/hud/markup.gd")
 var messages := []
 var action_top := INF
 var waiting := []
-var marquee := ColorRect.new()
-var caption := Label.new()
+var marquee := TextureRect.new()
+var window := Control.new()
+var caption := RichTextLabel.new()
 var distance := 0.0
 var gap := 0.0
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	marquee.mouse_filter = MOUSE_FILTER_IGNORE
-	marquee.clip_contents = true
-	marquee.size = Vector2(1177,58)*SCALE
-	marquee.color = Color(0,0,0,0.65)
+	marquee.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	marquee.size = Vector2(1175,84)
 	marquee.hide()
 	add_child(marquee)
+	window.mouse_filter = MOUSE_FILTER_IGNORE
+	window.clip_contents = true
+	window.size = Vector2(1100.1202,100)
+	window.position = (marquee.size-window.size)/2
+	marquee.add_child(window)
 	caption.mouse_filter = MOUSE_FILTER_IGNORE
-	caption.add_theme_font_size_override("font_size",24)
-	caption.add_theme_color_override("font_color",Color("ffcf68"))
-	marquee.add_child(caption)
+	caption.bbcode_enabled = true
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+	caption.scroll_active = false
+	caption.fit_content = true
+	caption.add_theme_font_size_override("normal_font_size",36)
+	caption.add_theme_color_override("default_color",Color.WHITE)
+	window.add_child(caption)
 	set_process(false)
 
 func layout(view:Vector2):
 	size = view
-	marquee.position = Vector2((view.x-marquee.size.x)*0.5,144)
+	var factor := minf(view.x/2230,view.y/1080)
+	marquee.scale = Vector2.ONE*factor
+	marquee.position = Vector2(view.x/2,0)+Vector2(-587.5,216+97.13379/2-42)*factor
 
 static func plain(text:String) -> String:
 	return RegEx.create_from_string("</?[a-zA-Z][^>]*>").sub(text,"",true)
@@ -51,7 +62,7 @@ func push(message:String):
 	set_process(true)
 
 func broadcast(message:String):
-	waiting.append(plain(message))
+	waiting.append(Markup.colors(message))
 	set_process(true)
 
 func reset():
@@ -86,12 +97,12 @@ func _process(dt:float):
 	if not marquee.visible and not waiting.is_empty():
 		caption.text = waiting.pop_front()
 		caption.reset_size()
-		distance = 1137*SCALE
+		distance = 1137
 		marquee.show()
 	if marquee.visible and gap==0:
-		distance -= dt*SPEED*SCALE
-		if distance < -caption.get_minimum_size().x:
-			distance = 1137*SCALE
+		distance -= dt*SPEED
+		if distance < -caption.get_content_width():
+			distance = 1137
 			gap = PAUSE
-		caption.position = Vector2(distance,(marquee.size.y-caption.size.y)*0.5)
+		caption.position = Vector2(distance,(window.size.y-caption.size.y)*0.5)
 	set_process(not messages.is_empty() or marquee.visible or not waiting.is_empty())
