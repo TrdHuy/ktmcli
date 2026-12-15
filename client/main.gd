@@ -32,6 +32,13 @@ func _ready():
 		# Only panel lifecycle, never chat text or recipients.
 		ui.chat.panel.visibility_changed.connect(func():
 			print("QA_CHAT_OPEN" if ui.chat.panel.is_visible_in_tree() else "QA_CHAT_CLOSED"))
+		ui.profile.panel.visibility_changed.connect(func():
+			print("QA_PROFILE_OPEN" if ui.profile.panel.is_visible_in_tree() else "QA_PROFILE_CLOSED"))
+		ui.profile.picker.visibility_changed.connect(func():
+			print("QA_PICKER_OPEN" if ui.profile.picker.is_visible_in_tree() else "QA_PICKER_CLOSED"))
+		ui.profile.picker.scroll.get_v_scroll_bar().value_changed.connect(func(offset):
+			if offset>0 and ui.profile.picker.is_visible_in_tree():
+				print("QA_PICKER_SCROLLED"),CONNECT_ONE_SHOT)
 	game.trip.diagnostics = infra.trace_portals()
 	infra.start_update(flow.config())
 

@@ -398,6 +398,8 @@ func background(delta:float,level:int,phase:String):
 			if request:
 				var clip:AudioStreamWAV = await content.music_track("login")
 				music.login_ready(request,clip)
+				if OS.has_feature("qa_load_perf") and perf.enabled and music.login and music.playing:
+					print("QA_LOGIN_MUSIC_STARTED")
 		elif music.login or music.stream:
 			music.change(null)
 
