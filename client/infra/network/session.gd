@@ -46,6 +46,8 @@ func snapshot() -> Dictionary:
 	driver.windows = []
 	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
 		"aura_key":driver.character.get(31,""),
+		"trade":driver.trade.snapshot(driver.role_id,driver.peers) if phase=="playing" else {},
+		"stall":driver.stalls.snapshot() if phase=="playing" else {},
 		"tokens":driver.shop.take_catalog() if phase=="playing" else {},
 		"shop":driver.shop.snapshot() if phase=="playing" else {},
 		"funds":[driver.character.get(41,0),driver.character.get(7,0),driver.character.get(32,0),driver.character.get(40,0)],
@@ -126,6 +128,16 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and data.get("confirmed") and not driver.send_text(50052,str(data.role)):
 				driver.interrupted()
 				phase = "disconnected"
+		"trade":
+			if phase=="playing":
+				var packet:Array
+				if data.get("action",0)==1:
+					packet = driver.trade.invite(data.role,driver.role_id,driver.peers,driver.tips)
+				else:
+					packet = driver.trade.request(data,driver.role_id,driver.character.get(7,0))
+				if packet and not driver.send_text(packet[0],packet[1]):
+					driver.interrupted()
+					phase = "disconnected"
 		"duel":
 			if phase=="playing":
 				var packet:Array = driver.duel.request(data,driver.peers,driver.tips)
@@ -167,6 +179,12 @@ func perform(op:String,data:Dictionary):
 		"hotkey":
 			if phase=="playing":
 				driver.hotkeys.change(data,driver.character,Time.get_ticks_msec())
+		"stall":
+			if phase=="playing":
+				var order:Array = driver.stalls.request(data,driver.role_id,driver.character.get(54,false),driver.tips,driver.peers)
+				if order and not driver.send_text(order[0],order[1]):
+					driver.interrupted()
+					phase = "disconnected"
 		"shop":
 			if phase=="playing" and data.action=="top_up":
 				driver.tips.append("Chưa cấu hình cổng nạp trên bản thử nghiệm.")

@@ -225,6 +225,8 @@ func people_request(intent:Dictionary) -> bool:
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
 var duel = preload("res://infra/network/driver/duel.gd").new()
+var trade = preload("res://infra/network/driver/trade.gd").new()
+var stalls = preload("res://infra/network/driver/stalls.gd").new()
 var shop = preload("res://infra/network/driver/shop.gd").new()
 var welfare = preload("res://infra/network/driver/welfare.gd").new()
 var guild = preload("res://infra/network/driver/guild.gd").new()
@@ -533,6 +535,22 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==50200:
 				shop.pack_reply(frame[1],prompts)
 				continue
+			if frame[0]==177:
+				var fields:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				if fields.size()==2 and fields[0].is_valid_int() and peers.has(fields[0].to_int()):
+					peers[fields[0].to_int()][33] = fields[1]
+				continue
+			if frame[0]==173:
+				trade.update(frame[1],role_id)
+				continue
+			if frame[0]==172:
+				trade.receive(frame[1].get_string_from_utf8(),role_id,peers,prompts,tips)
+				continue
+			if frame[0] in [175,176]:
+				var reply_order:Array = stalls.receive(frame[0],frame[1],role_id,character.get(54,false),tips)
+				if reply_order and not send_text(reply_order[0],reply_order[1]):
+					interrupted()
+				continue
 			if frame[0] in [128,129,50032,50043]:
 				shop.receive(frame[0],frame[1],character)
 				continue
@@ -690,6 +708,8 @@ func drop():
 	production.clear()
 	team.clear()
 	shop.clear()
+	trade.clear()
+	stalls.clear()
 	hotkeys.pending.clear()
 	welfare.clear()
 	guild.clear()

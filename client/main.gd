@@ -24,7 +24,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -46,6 +46,16 @@ func _unhandled_input(event):
 				return
 			game.queue_cast(slot)
 			return
+		if game.online:
+			var order:Dictionary = game.touch_vendor(event.position)
+			if order:
+				if order.has("seller"):
+					infra.perform("stall",{"action":7,"id":order.seller})
+				elif order.has("path"):
+					infra.perform("motion",order)
+				elif order.has("warning"):
+					ui.notice(order.warning)
+				return
 		if game.online and game.touch_drop(event.position):
 			return
 		var id:int = ui.quest_at(event.position)
@@ -136,6 +146,12 @@ func handle(intent:Dictionary):
 			if order:
 				infra.perform(op,order)
 				ui.draw_panel.display(drawing.view())
+		"stall":
+			if intent.action==1 and not game.riding:
+				ui.bag.hide()
+			if intent.action==6 and not intent.text.strip_edges().is_empty():
+				ui.stalls.hide()
+			infra.perform(op,intent)
 		"tree":
 			change_tree(intent)
 		"hotkey":
@@ -154,7 +170,7 @@ func handle(intent:Dictionary):
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","profile","portrait","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -312,6 +328,7 @@ func _process(delta):
 			infra.perform("portal",gate)
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	game.steer(session.vitals,session.steering)
+	game.stalls(session.nearby)
 	game.hero = game.conditions.advance(game.hero,delta)
 	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
 	for effect in session.levels:
@@ -358,6 +375,10 @@ func _process(delta):
 		ui.team.receive(session.team)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
+	if session.trade:
+		ui.trade.display(preload("res://game/shop.gd").trade(session.trade,session.goods,game.items,session.money))
+	if session.stall:
+		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items))
 	if session.tokens:
 		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods))
 	if session.shop or (ui.shop.visible and session.bag_events):
@@ -465,6 +486,10 @@ func _process(delta):
 		for notice in supplies.get("messages",[]):
 			ui.notice(notice)
 	ui.network_info(session.ping if session.phase=="playing" else -1,session.responses,session.rate,session.charge)
+	if session.phase=="playing":
+		var vendor:int = game.reached_vendor()
+		if vendor:
+			infra.perform("stall",{"action":7,"id":vendor})
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
 		infra.perform("motion",movement)

@@ -340,6 +340,8 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(learned)+2,45000)+learned)
                 continue
             if cmd==45001:
+                visitor=record({2:93,3:"Visitor",8:3040,9:2280,11:80,12:80,14:10,24:55,32:"Market"})
+                self.wfile.write(struct.pack("<IH",len(visitor)+2,110)+visitor)
                 payload=decode(bytes(v ^ 0x8C for v in packet[7:]),raw=True)
                 assert payload[1]==2 and decode(payload[2])=={1:107,2:1}
                 learned=record({1:3,2:record({1:123,2:25,3:1})})+record({2:record({1:124,2:107,3:2,7:1})})
@@ -384,6 +386,48 @@ class Game(StreamRequestHandler):
                 self.server.cancelled.set()
                 assert self.server.invite_duel.wait(15)
                 self.wfile.write(struct.pack("<IH",11,50034)+b"75:Leader")
+                continue
+            if cmd==172:
+                query=bytes(v ^ 0x8C for v in packet[7:])
+                assert query in (b"9:93:2:8",b"9:93:3:7",b"9:93:9:7",b"9:93:11:7")
+                if query==b"9:93:2:8":
+                    self.server.contacts[172].set()
+                    assert self.server.reinvite.wait(10)
+                    reply=b"7:93:9:1"
+                elif query==b"9:93:11:7":
+                    reply=b"1:9:93:11"
+                else:
+                    reply=b"7:9:93:3"
+                if query!=b"9:93:9:7":
+                    self.wfile.write(struct.pack("<IH",len(reply)+2,172)+reply)
+                if query in (b"9:93:3:7",b"9:93:9:7"):
+                    goods=record({1:93,2:record({1:55,2:37,9:2})})
+                    sheet=record({1:7,2:93,3:9,4:goods,5:record({1:93,2:119}),6:record({1:93,2:1})})
+                    if query==b"9:93:9:7":
+                        sheet+=record({6:record({1:9,2:1})})
+                    self.wfile.write(struct.pack("<IH",len(sheet)+2,173)+sheet)
+                if query!=b"9:93:2:8":
+                    self.server.contacts[query].set()
+                continue
+            if cmd==175:
+                query=bytes(v ^ 0x8C for v in packet[7:])
+                if query==b"9:7:93:":
+                    tab=record({1:13,2:93,4:"Market",5:record({1:55,2:37,9:2}),6:record({1:55,2:88})})
+                    self.wfile.write(struct.pack("<IH",len(tab)+2,176)+tab)
+                    reply=b"1:9:7"
+                    self.wfile.write(struct.pack("<IH",len(reply)+2,175)+reply)
+                    self.server.contacts[query].set()
+                    assert self.server.trade.wait(10)
+                    invite=b"8:93:9:1"
+                    self.wfile.write(struct.pack("<IH",len(invite)+2,172)+invite)
+                    continue
+                assert query in (b"9:1:-1:",b"9:3:-1:")
+                if query==b"9:1:-1:":
+                    tab=record({1:19,2:9})
+                    self.wfile.write(struct.pack("<IH",len(tab)+2,176)+tab)
+                reply=b"1:9:"+query[2:3]
+                self.wfile.write(struct.pack("<IH",len(reply)+2,175)+reply)
+                self.server.contacts[query].set()
                 continue
             if cmd==237:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
@@ -899,6 +943,8 @@ def run():
                 server.recruit = threading.Event()
                 server.school = threading.Event()
                 server.open_shop = threading.Event()
+                server.trade = threading.Event()
+                server.reinvite = threading.Event()
                 server.shell_steps = [threading.Event() for _ in range(3)]
                 server.shell_count = 0
                 server.show_rounds = threading.Event()
@@ -912,7 +958,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1087,6 +1133,15 @@ def run():
         assert game.sorted_bag.wait(5)
         time.sleep(0.6)
         capture("sorted")
+        adb("shell","input","tap","921","178")
+        assert game.contacts[b"9:1:-1:"].wait(5)
+        time.sleep(0.6)
+        capture("stall-name")
+        adb("shell","input","tap","1460","233")
+        assert game.contacts[b"9:3:-1:"].wait(5)
+        time.sleep(0.5)
+        adb("shell","input","tap","1743","112")
+        time.sleep(0.6)
         hold = threading.Thread(target=adb,args=("shell","input","swipe","1270","177","1270","177","2000"))
         hold.start()
         time.sleep(0.65)
@@ -1329,6 +1384,9 @@ def run():
         assert detail.wait(5)
         time.sleep(0.4)
         capture("player")
+        adb("shell","input","tap","1245","417")
+        time.sleep(0.35)
+        capture("too-far")
         adb("shell","input","tap","1480","180")
         time.sleep(0.25)
         adb("shell","input","tap","710","225")
@@ -1653,6 +1711,24 @@ def run():
         friends_tap(1460,821,45001)
         capture("saved-skills")
         friends_tap(1480,231,None)
+        capture("vendor")
+        friends_tap(1020,534,b"9:7:93:")
+        capture("listings")
+        friends_tap(1460,233,None)
+        game.trade.set()
+        time.sleep(0.8)
+        capture("trade-invite")
+        friends_tap(1130,725,172)
+        capture("declined")
+        game.reinvite.set()
+        time.sleep(0.8)
+        friends_tap(790,724,b"9:93:3:7")
+        capture("exchange")
+        friends_tap(1170,843,b"9:93:9:7")
+        capture("confirmed")
+        friends_tap(1500,843,b"9:93:11:7")
+        capture("completed-trade")
+        print("PASS trade 172 and 173")
         friends_tap(510,303,50043)
         capture("tokens")
         friends_tap(490,319,None)

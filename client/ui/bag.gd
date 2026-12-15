@@ -24,6 +24,11 @@ func _ready():
 	title.add_theme_color_override("font_color",Color("f7d68b"))
 	title.add_theme_font_size_override("font_size",24)
 	top.add_child(title)
+	var sell := Button.new()
+	sell.text = "Bày bán"
+	sell.custom_minimum_size = Vector2(110,52)
+	sell.pressed.connect(func():events.append({"op":"stall","action":1}))
+	top.add_child(sell)
 	var sort_button := Button.new()
 	sort_button.text = "Sắp xếp"
 	sort_button.custom_minimum_size = Vector2(110,52)
