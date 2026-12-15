@@ -16,22 +16,21 @@ static func check(panel,driver,model):
 		var page := {1:[{1:1,2:3,3:"37,1|37,2|39,1"},{1:2,2:4,3:"37,2"}],4:3}
 		if kind==634:
 			page.erase(4)
+		else:
+			page[3] = true
 		driver.receive(kind,model.encode("level_up_gift_config" if kind==634 else "total_day_login_series",page),3,[])
 		panel.receive(driver.snapshot(),definitions,icons,atlas)
-		assert(slots.rewards.item_count==2 and slots.rewards.get_item_icon(0) is AtlasTexture)
-		assert(slots.rewards.get_item_custom_fg_color(1)==slots.COLORS[1])
-		panel.claim.pressed.emit()
+		var card = panel.milestones.cards[0]
+		assert(card.goods.size()==2 and card.boxes.get_child(0).icon is AtlasTexture)
+		assert(card.state==1 and card.claim.visible and not card.claim.disabled)
+		card.claim.pressed.emit()
 		assert(driver.request(panel.events.pop_front(),9)==[kind+1,"9:1"])
-		panel.list.select(1)
-		panel.select(1)
-		assert(slots.rewards.get_item_custom_fg_color(0)==slots.COLORS[0])
-		panel.list.select(0)
-		panel.select(0)
-		panel.claim.pressed.emit()
+		assert(panel.milestones.cards[1].state==0 and not panel.milestones.cards[1].claim.visible)
+		card.claim.pressed.emit()
 		assert(panel.events.is_empty())
 		driver.receive(kind+1,("1:1" if kind==634 else "9:1:1").to_utf8_buffer(),3,[])
 		panel.receive(driver.snapshot(),definitions)
-		assert(panel.claim.disabled and slots.rewards.get_item_custom_fg_color(1)==slots.COLORS[2])
+		assert(card.claim.disabled and card.state==2 and card.status.text=="Đã nhận")
 	for kind in [541,543]:
 		panel.choose(kind)
 		assert(driver.request(panel.events.pop_front(),9)==[kind,"9"])

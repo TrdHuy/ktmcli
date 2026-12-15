@@ -52,7 +52,7 @@ static func check(panel,driver,Proto):
 	enabled.pressed.emit()
 	assert(panel.events.is_empty())
 	check_art(panel,driver,Proto,data,items)
-	panel.choose(634)
+	panel.choose(541)
 	assert(not menu.visible and not panel.bonus_back.visible and panel.list.visible)
 	assert(panel.list.position.y==80 and panel.list.size.y==236 and panel.claim.visible)
 

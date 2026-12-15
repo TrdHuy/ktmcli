@@ -57,6 +57,6 @@ static func check(panel):
 	panel.receive(view,items,icons,textures)
 	assert(monthly.selected==2 and not panel.claim.visible and monthly.stamp.visible)
 	assert(not monthly.is_processing())
-	panel.choose(634)
+	panel.choose(541)
 	assert(not monthly.visible and monthly.cells.is_empty() and panel.claim.visible)
 	assert(not panel.claim.icon and not panel.claim.flat and panel.list.visible)
