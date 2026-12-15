@@ -15,6 +15,34 @@ var walking := false
 var tired := false
 var facing := 0
 var packet := {}
+var departure := {}
+var initial := false
+
+const FOLLOW_MS := 200
+var following := -1
+var follow_range := 0
+var next_follow := 0
+
+static func follow_point(pos:Vector2,target:Vector2,speed:int,walk:bool) -> Vector2:
+	var velocity := speed*15.0/(2.0 if walk else 1.0)
+	return Vector2(Vector2i(pos+pos.direction_to(target)*velocity*(FOLLOW_MS/1000.0)))
+
+# Keep the route visible to movement owners while the first pose loads.
+# A newer route, map or stop must invalidate this packet before dispatch.
+func defer_departure(pos:Vector2):
+	if not initial or not path:
+		return
+	for node:Vector2 in path:
+		if node!=pos:
+			facing = heading(node-pos)
+			departure = packet
+			packet = {}
+			return
+
+func release_departure():
+	packet = departure
+	departure = {}
+	initial = false
 
 static func heading(step:Vector2) -> int:
 	return posmod(6-floori((rad_to_deg(step.angle())+22.5)/45.0),8)
@@ -59,11 +87,17 @@ func sample(intent:Vector2,now:int,locked:=false) -> int:
 	return direction
 
 func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float,locked:=false,allow_input:=true) -> Vector2:
+	pos = drive(world,pos,intent,speed,now,locked,allow_input)
+	return integrate(pos,speed,dt)
+
+func drive(world,pos:Vector2,intent:Vector2,speed:int,now:int,locked:bool,allow_input:bool) -> Vector2:
 	packet = {}
 	var command := sample(intent,now,locked) if allow_input else -1
 	if command==-2:
+		var sent := departure.is_empty() and not path.is_empty()
 		cancel()
-		packet = {"stop":Vector2i(pos),"direction":facing}
+		if sent:
+			packet = {"stop":Vector2i(pos),"direction":facing}
 		return pos
 	if command>=0 and speed>0:
 		var target:Vector2 = pos+DIRECTIONS[command].normalized()*speed*15*1.5
@@ -71,6 +105,11 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float,locked:
 		if result.path:
 			start(result)
 			pos = Vector2(Vector2i(result.origin))
+	return pos
+
+func integrate(pos:Vector2,speed:int,dt:float) -> Vector2:
+	if departure:
+		return pos
 	var budget := dt*floorf(speed*15.0/(2 if walking else 1))
 	while not path.is_empty() and budget>0:
 		var distance := pos.distance_to(path[0])
@@ -86,6 +125,10 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float,locked:
 	return pos
 
 func cancel():
+	following = -1
+	initial = false
+	departure = {}
+	packet = {}
 	marker = Vector2.INF
 	navigating = false
 	path.clear()
@@ -128,7 +171,9 @@ static func should_walk(stamina:int,maximum:int) -> bool:
 
 func start(result:Dictionary) -> Dictionary:
 	var nodes := PackedStringArray()
+	var starting := not path or not departure.is_empty()
 	cancel()
+	initial = starting
 	walking = tired
 	for point in result.path:
 		var node := Vector2i(point)

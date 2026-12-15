@@ -218,8 +218,10 @@ func check_lock(game):
 	game.step(0.01)
 	assert(game.hero==here and not motion.held and not motion.packet)
 	game.skill_timing.action_end = -1
+	game.speed = 10
+	motion.last = -1000
 	game.step(0.01)
-	assert(motion.held)
+	assert(motion.held and motion.packet.has("path"))
 	game.pad.clear_motion()
 	game.step(0.01)
 	assert(motion.packet.has("stop"))

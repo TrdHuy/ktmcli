@@ -44,6 +44,7 @@ CASES = {
     "map_tabs": "map tabs",
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
+    "leader_motion": "leader movement",
     "contact_pick": "contact clicks",
     "quest_resident": "quest resident",
     "quest_farm": "quest farm",
