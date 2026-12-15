@@ -55,6 +55,8 @@ def convert(root, out):
     build_crystals(out)
     from enhance_art import build as build_enhance
     build_enhance(out)
+    from refine_art import build as build_refine
+    build_refine(out)
     sprites("Notification", {"Input_ThongBao"})["Input_ThongBao"].save(out / "Input_ThongBao.png", optimize=True)
     build_top(out)
     build_recharge(out)

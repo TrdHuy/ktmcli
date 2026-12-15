@@ -600,7 +600,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_BackgroundWork.cs	126c4
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/DropItemAnimation2D.cs	475c5ae0b89d02928f190514b91074c3c0d153f9	PORTED	client/game/loot.gd	128	client/tests/drop_motion.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole_RoleInfoToggle.cs	ba0ff9a425e68600f75d139e8e9e9487f470bd3e	PORTED	client/ui/account/login/role_choices.gd	128	client/tests/role_choices.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPickUpItemAround/KTAutoPickUpItemAround.cs	6a8d67f247e78773859bb0b30d64a51029527dfc	PORTED	client/game/pickup.gd	128	client/tests/pickup.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PARTIAL	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/UIBottomBar.cs	6b048f40774887bb446d8f980095f5c93e592038	PARTIAL	client/ui/bottom_bar.gd	128	client/tests/bottom_bar.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButtons.cs	fdedeb7f43465c8c2131d52d8d4ea0d1e12539f7	PARTIAL	client/ui/top_functions.gd	128	client/tests/top_functions.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIHintButton.cs	6e7fc4488855c9d32b771e9cf0aa4ee6db9bf443	PORTED	client/ui/top_functions.gd	128	client/tests/top_functions.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/ColonyMap/UILocalMap_ColonyMapTab_
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/ColonyMap/UILocalMap_ColonyMapTab_GuildInfoNode.cs	aa632ce7caee1f15c298630f60a8babc2b679569	PORTED	client/ui/territories.gd	128	scripts/test_map_tabs.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/ColonyMap/UILocalMap_ColonyMapTab_MapInfoFrame.cs	1b167cf858735b2e42a12db723fe94d8417a97fa	PORTED	client/ui/territories.gd	128	scripts/test_map_tabs.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_LocalMapTab.cs	03259b467f0f1bd161d67b54f90eaf6c770d98a9	PORTED	client/ui/local_map.gd	128	scripts/test_local_scroll.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PORTED	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd

@@ -2,9 +2,12 @@ extends RefCounted
 
 const Enhance = preload("res://game/enhance.gd")
 const Format = preload("res://game/tasks.gd")
+const Selection = preload("res://game/forge_selection.gd")
 const EQUIPMENT := -1
 const RECIPE := -3
 var opened := false
+var owner := 0
+var hidden := {}
 var recipes := {}
 var stock := {}
 var slots := {}
@@ -17,14 +20,20 @@ func clear():
 	recipes.clear()
 	stock.clear()
 	remove(EQUIPMENT)
+	hidden.clear()
+	choice = 0
 
-func remove(index:int):
+func remove(index:int,manual:=false):
 	if index==EQUIPMENT:
 		target = -1
 	if index==EQUIPMENT or index==RECIPE:
 		recipe = -1
+		# Unity clears the recipe first, then passes its null value to AddItem
+		# instead of each stone. Keep only the grid omission until reopening.
+		if manual:
+			for id in slots.values():
+				hidden[id] = true
 		slots.clear()
-		choice = 0
 	else:
 		slots.erase(index)
 
@@ -34,11 +43,7 @@ func options() -> Array:
 	return recipes.get(stock[target][2],{}).get(stock[recipe][2],[])
 
 func sync(goods,items:Dictionary):
-	stock.clear()
-	if goods is Array:
-		for row in goods:
-			if row[3]<0 and row[7]==0 and row[9]>0 and items.has(str(row[2])):
-				stock[row[1]] = row
+	stock = preload("res://game/bag_grid.gd").stock(goods,items)
 	if not stock.has(target) or not recipes.has(stock[target][2]):
 		remove(EQUIPMENT)
 	elif not stock.has(recipe) or options().is_empty():
@@ -50,7 +55,7 @@ func sync(goods,items:Dictionary):
 			slots.erase(i)
 
 func allowed(id:int,items:Dictionary) -> bool:
-	if not stock.has(id) or id==target or id==recipe or slots.values().has(id):
+	if hidden.has(id) or not stock.has(id) or id==target or id==recipe or slots.values().has(id):
 		return false
 	var key:int = stock[id][2]
 	var item:Dictionary = items[str(key)]
@@ -71,6 +76,8 @@ func add(id:int,items:Dictionary) -> String:
 		target = id
 	elif recipe==-1:
 		recipe = id
+		if options().size()==1:
+			choice = 0
 	else:
 		for i in Enhance.CAPACITY:
 			if not slots.has(i):
@@ -125,9 +132,16 @@ func submit(items:Dictionary,prices:Dictionary) -> Dictionary:
 			stones.append(slots[i])
 	return {"order":{"command":50137,"item":target,"recipe":recipe,"stones":stones,"product":price.product[2]}}
 
+func inputs() -> Dictionary:
+	var selected := slots.duplicate()
+	if recipe!=-1:
+		selected[RECIPE] = recipe
+	return selected
+
 func view(items:Dictionary,prices:Dictionary) -> Dictionary:
 	var price := quote(items,prices)
-	var data := {"kind":choice,"count":price.count,"preview":"Phí  %s     Tỷ lệ  %d%%"%[Format.money(price.money),price.rate],
+	var data := {"kind":choice,"count":price.count,"preview":"%d%%"%price.rate,"fee":Format.money(price.money),
+		"owner":owner,"selection":Selection.snapshot(target,inputs(),stock,choice),
 		"target":{},"recipe":{},"product":{},"stones":{},"bag":[],"ready":price.rate>=100 and not price.product.is_empty()}
 	if price.product:
 		data.product = Enhance.describe(price.product,items)
@@ -138,7 +152,7 @@ func view(items:Dictionary,prices:Dictionary) -> Dictionary:
 		elif id==recipe:
 			entry.enabled = true
 			data.recipe = entry
-		elif not slots.values().has(id):
+		elif not slots.values().has(id) and not hidden.has(id):
 			entry.enabled = allowed(id,items)
 			data.bag.append(entry)
 	for i in slots:
@@ -157,12 +171,17 @@ func tick(session:Dictionary,items:Dictionary,upgrades:Dictionary,events:Array) 
 			result.close = true
 		elif not opened:
 			opened = true
+			owner = session.get("local_id",0)
+			result.opening = true
 			for row in upgrades.recipes:
 				recipes.get_or_add(int(row.SourceEquipID),{}).get_or_add(int(row.RecipeItemID),[]).append(int(row.ProductEquipID))
 			dirty = true
 			result.erase("close")
 	if not opened:
 		return result
+	if owner!=session.get("local_id",0):
+		clear()
+		return {"close":true}
 	for reply in session.forge_results:
 		if reply.command==50137 and reply.get("close",false):
 			clear()
@@ -171,6 +190,12 @@ func tick(session:Dictionary,items:Dictionary,upgrades:Dictionary,events:Array) 
 		sync(session.goods,items)
 		dirty = true
 	for event in events:
+		if event.action in ["add","remove"]:
+			result.dismiss_item = true
+		if not Selection.check(event,session,items,target,inputs(),choice):
+			sync(session.goods,items)
+			dirty = true
+			continue
 		match event.action:
 			"close":
 				clear()
@@ -181,10 +206,11 @@ func tick(session:Dictionary,items:Dictionary,upgrades:Dictionary,events:Array) 
 			"add":
 				var warning := add(event.id,items)
 				if warning:
+					result.dismiss_item = false
 					result.warning = warning
 					continue
 			"remove":
-				remove(event.index)
+				remove(event.index,true)
 			"submit":
 				result.merge(submit(items,upgrades.values))
 				continue
