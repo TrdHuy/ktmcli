@@ -481,3 +481,7 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SplitCrystalStone/UISplitCrystalStone.cs	67
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Items.cs	80e594e5745f8635f4cd1f5fd663403f0f6268c6	PARTIAL	client/game/crystals.gd	123	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox.cs	95fd178da123fb50a81a94fb2b66bcc8ce31f0be	PARTIAL	client/ui/mail.gd	124	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Mail.cs	24e84ee7393802362172451e2cca571eff087482	PARTIAL	client/ui/mail.gd	124	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop.cs	c1963d6fa1a6dae612953006e80ef991165cd50d	PARTIAL	client/ui/shop.gd	125	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop_BuyTab.cs	99e6e37477023ef8764a32755c8e351697cd2fe9	PARTIAL	client/ui/shop.gd	125	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop_BuyTab_ConfirmBuyFrame.cs	302ed6bba22c1950310b90022063809d23f66bc4	PARTIAL	client/ui/shop.gd	125	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Shop.cs	54159e7082da1f5baaee8907a07058c7e69be20e	PARTIAL	client/ui/shop.gd	125	client/check.gd
