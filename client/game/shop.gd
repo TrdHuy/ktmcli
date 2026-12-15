@@ -26,9 +26,9 @@ static func update_funds(offers:Array,funds:Array):
 			available = int(funds[currency]/float(entry.price))
 		entry.maximum = available if entry.limit in [-1,3] else mini(available,entry.remaining)
 
-static func preview(row:Dictionary) -> Dictionary:
+static func preview(row:Dictionary,token:bool=false) -> Dictionary:
 	var source := {1:-1,2:row[2],3:-1,4:0,7:0,9:1,10:row[4],11:-1,13:row[3]}
-	if row[9]>0:
+	if token or row[9]>0:
 		var until:int = int(Time.get_unix_time_from_system())+Time.get_time_zone_from_system().bias*60+row[9]*60
 		source[6] = Time.get_datetime_string_from_unix_time(until,true)
 	return source
@@ -103,32 +103,63 @@ static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 		bag.buyback = restored.slots.values()
 	return bag
 
-static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null) -> Dictionary:
-	var result := {1:[],2:[],3:[],"coupons":coupons(goods,items)}
+static func icon(item:Dictionary,icons:Dictionary) -> Array:
+	return icons.get(item.get("IconBundleDir","")+"/"+item.get("Icon",""),[])
+
+static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null,icons:Dictionary={}) -> Dictionary:
+	const Format = preload("res://game/tasks.gd")
+	var result := {1:[],2:[],3:[],"funds":funds.duplicate()}
 	for group in [1,2]:
-		if source[group]:
-			for tab in source[group]:
-				var state := view({"tab":tab,"open":true},items,funds,false)
-				state.id = tab[2]
-				for row in state.offers:
-					row.prices = {-1:row.price}
-					for coupon in result.coupons:
-						row.prices[coupon.id] = cost(row.price,1,coupon.discount)
-				result[group].append(state)
-	if source[3]:
+		if not source.get(group):
+			continue
+		for tab in source[group]:
+			var state := view({"tab":tab,"open":true},items,funds,false)
+			state.id = tab[2]
+			for row in state.offers:
+				var listing:Dictionary = row.shop.listing
+				row.source = preview(listing,true)
+				row.source[10] = 0 if state.currency==2 else 1
+				var item:Dictionary = items.get(str(listing[2]),{})
+				var payment:Dictionary = items.get(str(listing[11]),{})
+				row.card = {"id":listing[2],"name":row.name,"count":1,"icon":icon(item,icons),
+					"unbound":state.currency==2 and not item.get("IsEquip",false)}
+				row.exchange = payment.get("Name","")
+				row.exchange_icon = icon(payment,icons)
+				row.old_text = Format.money(row.original)
+			result[group].append(state)
+	if source.get(3):
 		for product in source[3]:
-			result[3].append({"id":product[1],"name":product[2],"hint":product[3],"recommended":product[5],"price":product[6]})
+			result[3].append({"id":product[1],"name":product[2],"hint":product.get(3,""),"icon":product.get(4,""),
+				"recommended":product[5],"price":product[6],"amount":Format.number(product[6])+" đ"})
+	replace_coupons(result,goods,items,icons)
 	return result
 
-static func coupons(goods,items:Dictionary) -> Array:
-	var result := []
+static func balance(data:Dictionary,funds:Array):
+	data.funds = funds.duplicate()
+	for group in [1,2]:
+		for tab in data[group]:
+			update_funds(tab.offers,funds)
+
+static func replace_coupons(data:Dictionary,goods,items:Dictionary,icons:Dictionary):
+	const Format = preload("res://game/tasks.gd")
+	data.coupons = []
 	if goods is Array:
 		for row in goods:
 			var item:Dictionary = items.get(str(row[2]),{})
-			var kind:int = item.get("ParticularType",0)
-			if kind>=1550 and kind<=1554:
-				result.append({"id":row[1],"name":item.Name,"discount":int(item.ItemValue)})
-	return result
+			if preload("res://game/inventory.gd").coupon(item):
+				data.coupons.append({"id":row[1],"name":item.Name,"discount":int(item.ItemValue),
+					"icon":icon(item,icons),"source":row})
+	# The affordability check uses the undiscounted unit price. Coupons
+	# round each unit before multiplication and never increase the limit.
+	for group in [1,2]:
+		for tab in data[group]:
+			for row in tab.offers:
+				row.prices = {-1:row.price}
+				row.display_prices = {-1:Format.money(row.price)}
+				for coupon in data.coupons:
+					var price := cost(row.price,1,coupon.discount)
+					row.prices[coupon.id] = price
+					row.display_prices[coupon.id] = Format.money(price)
 
 static func cost(price:int,quantity:int,discount:int) -> int:
 	return int((100-discount)*price/100.0)*quantity

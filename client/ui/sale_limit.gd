@@ -23,3 +23,35 @@ static func caption(item:Dictionary,elapsed:int,token:bool) -> String:
 static func label(base:String,item:Dictionary,elapsed:int=0,token:bool=false) -> String:
 	var extra := caption(item,elapsed,token)
 	return base if extra.is_empty() else base+" · "+extra
+
+# Token timers decrement before drawing and check for timeout only on
+# the following tick. The final text remains visible unless asked to hide.
+var remaining := 0.0
+var waiting := 0.0
+var timed_out := false
+var hide_at_end := false
+var visible := false
+var text := ""
+
+func start(milliseconds:int,hide_on_timeout:bool=false):
+	remaining = milliseconds/1000.0
+	waiting = 0.0
+	timed_out = false
+	hide_at_end = hide_on_timeout
+	visible = true
+	advance(0)
+
+func advance(delta:float) -> bool:
+	if timed_out or not visible:
+		return false
+	waiting -= delta
+	if waiting>0:
+		return false
+	if remaining<0:
+		timed_out = true
+		visible = not hide_at_end
+		return true
+	remaining -= 1
+	text = duration(int(remaining))
+	waiting = 1.0
+	return false
