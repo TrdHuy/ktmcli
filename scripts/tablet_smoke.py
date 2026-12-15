@@ -159,13 +159,13 @@ class Tablet:
         self.capture(guest)
         if login_audio:
             self.wait("QA_LOGIN_MUSIC_STARTED", 45)
-        self.fill(961, 467, os.environ["QA_USER"])
-        self.fill(961, 594, os.environ["QA_PASSWORD"])
-        self.tap(961, 810)
+        self.fill(960, 497, os.environ["QA_USER"])
+        self.fill(960, 595, os.environ["QA_PASSWORD"])
+        self.tap(960, 762)
         stage = self.wait("SERVER_LIST_READY|SESSION cmd=101 ", 45)
         if stage == "SERVER_LIST_READY":
             time.sleep(0.8)
-            self.tap(960, 933)
+            self.tap(960, 858)
             self.wait("SESSION cmd=101 ", 25)
         time.sleep(2)
         self.tap(1785, 1146)

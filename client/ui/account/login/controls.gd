@@ -1,8 +1,8 @@
 extends RefCounted
 
-# The login canvases use a centered 1920 × 1080 layout.
+# Both screens inherit the main overlay canvas with Expand scaling.
 static func layout(canvas:Control,view:Vector2):
-	var ratio := minf(view.y/1080.0,view.x/1720.0)
+	var ratio := minf(view.y/1080.0,view.x/2230.0)
 	canvas.position = view/2
 	canvas.scale = Vector2.ONE*ratio
 

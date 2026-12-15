@@ -15,7 +15,11 @@ func verify():
 	for area in [Vector2(1280,720),Vector2(1280,800),Vector2(2400,1080)]:
 		ui.layout(area)
 		await process_frame
-		var ratio:float = ui.form.login.scale.x
+		var ratio := minf(area.x/2230,area.y/1080)
+		for layer in [ui.form.login,ui.access.links,ui.access.panel,ui.servers.plane]:
+			assert(layer.scale.is_equal_approx(Vector2.ONE*ratio))
+		assert(ui.servers.background.size==Vector2(1720,893))
+		assert(ui.servers.background.get_global_rect().get_center().is_equal_approx(area/2))
 		var bounds:Rect2 = logo.get_global_rect()
 		assert(logo.is_visible_in_tree() and logo.mouse_filter==Control.MOUSE_FILTER_IGNORE)
 		assert(bounds.size.is_equal_approx(Vector2(331,278)*ratio))
