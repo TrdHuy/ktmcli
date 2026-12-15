@@ -22,7 +22,9 @@ var frames := 0
 var age := 0.0
 
 func cancel():
-	trail = null
+	if trail:
+		trail.clear()
+		trail = null
 	seated = false
 	flying = false
 	blink = false
