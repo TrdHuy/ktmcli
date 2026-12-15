@@ -62,6 +62,7 @@ func _ready():
 	sticker_button.text = "Biểu cảm"
 	sticker_button.disabled = true
 	sticker_button.pressed.connect(func():stickers.visible = not stickers.visible)
+	stickers.visibility_changed.connect(func(): lines.visible = not stickers.visible)
 	stickers.hide()
 	stickers.max_columns = 12
 	stickers.fixed_column_width = 56

@@ -104,8 +104,8 @@ class Game(StreamRequestHandler):
         returning = self.server.disconnect.is_set()
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
-            replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
-            replies[104]+=record({41:500,27:record({1:91,2:183,3:-1,9:1,11:10})})
+            replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",3:0,5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            replies[104]+=record({32:120,41:500,27:record({1:91,2:183,3:-1,9:1,11:10})})
             replies[104]+=record({27:record({1:92,2:183,3:-1,9:1,11:11})})
             replies[104]+=record({59:record({1:101,2:1,3:45})})
             for slot,code in [(0,3419),(1,3172),(10,3459)]:
@@ -1586,11 +1586,11 @@ def run():
         capture("flight")
         wait("VISUAL cast=41")
         trace=adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
-        if "VISUAL cast=41 low=0 sex=1" in trace:
-            wait(json.loads(Path("out/regions/cast-audio.json").read_text())["tw_dhc_fm"]["url"])
-            print("PASS 45010 female cast cue")
+        if "VISUAL cast=41 low=0 sex=0" in trace:
+            wait(json.loads(Path("out/regions/cast-audio.json").read_text())["tw_dhc_m"]["url"])
+            print("PASS 45010 male cast cue")
         else:
-            assert "VISUAL cast=41 low=1 sex=1" in trace
+            assert "VISUAL cast=41 low=1 sex=0" in trace
         def friends_tap(x,y,cmd):
             adb("shell","input","tap",str(x),str(y))
             if cmd:
@@ -1623,11 +1623,11 @@ def run():
         game.show_draw.set()
         time.sleep(0.8)
         capture("draw")
-        friends_tap(775,840,None)
+        friends_tap(775,900,None)
         assert game.drawing.wait(5)
         time.sleep(9)
         capture("award")
-        friends_tap(1070,840,None)
+        friends_tap(1070,900,None)
         assert game.rewarded.wait(5)
         capture("rewarded")
         friends_tap(1570,160,None)
@@ -1683,12 +1683,12 @@ def run():
         print("PASS 50102 guild member details")
         friends_tap(421,706,None)
         capture("contribution")
-        friends_tap(574,665,None)
-        friends_tap(917,820,50105)
+        friends_tap(700,660,None)
+        friends_tap(974,820,50105)
         capture("ballot")
         friends_tap(1350,234,None)
         print("PASS 50105 weekly ballot")
-        friends_tap(1335,820,50109)
+        friends_tap(1402,820,50109)
         capture("guild-lands")
         friends_tap(1350,234,None)
         print("PASS 50109 territory list")
@@ -1753,7 +1753,7 @@ def run():
         friends_tap(790,724,b"9:93:3:7")
         capture("exchange")
         friends_tap(1170,843,b"9:93:9:7")
-        capture("confirmed")
+        capture("trade-confirmed")
         friends_tap(1500,843,b"9:93:11:7")
         capture("completed-trade")
         print("PASS trade 172 and 173")
@@ -1877,7 +1877,7 @@ def run():
         capture("separated")
         game.open_refine.set()
         time.sleep(0.7)
-        friends_tap(415,284,None)
+        friends_tap(415,260,None)
         friends_tap(1420,647,None)
         capture("refine")
         friends_tap(1422,852,None)
