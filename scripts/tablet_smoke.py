@@ -214,7 +214,8 @@ class Tablet:
         # Centered panel, blank draft. No keyboard, text entry or screenshots.
         self.tap(636, 1110)
         self.wait("QA_CHAT_OPEN", 10)
-        self.tap(1318, 365)
+        # Chat uses the 1280-wide logical canvas at 1.5x on this tablet.
+        self.tap(1497, 248)
         self.wait("QA_CHAT_CLOSED", 10)
 
     def inspect_settings(self, path):
