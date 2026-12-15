@@ -1,0 +1,76 @@
+extends SceneTree
+
+const Background = preload("res://game/character_background.gd")
+const Headers = preload("res://game/role_headers.gd")
+const Radar = preload("res://game/radar.gd")
+
+func _init():
+	call_deferred("verify")
+
+func icon(state:Dictionary,session:Dictionary) -> String:
+	var radar := Radar.project(state,session,[],true,true)
+	for row in radar.rows:
+		if row.key=="r12":
+			return row.sprite
+	return ""
+
+func verify():
+	var state := {"title":"Local","hero":Vector2.ZERO,"focus":Vector2(300,100),"zoom":1.0,
+		"trial":{"actors":0},"display":[0,0,0,0,0,0,0],"vitals":{},
+		"players":[{"id":12,"pos":Vector2(50,100)}]}
+	var peer := {1:12,2:"Peer",10:0,11:3,13:40,14:10,16:80,17:100,34:8,35:11}
+	var session := {"phase":"playing","local_id":11,"role_extra":{34:8,35:11},
+		"nearby":{12:peer},"bot_headers":{},"members":{12:{}},"relation":{},"duel_id":-1,"hostile":{},
+		"pk_value":1,"wealth":0,"chosen":-1,"riding":false,"residents":{},"gather_points":{},
+		"npc_states":[],"monsters":{},"steering":[]}
+	var background := Background.new()
+	state.role_status = background.samples
+	background.update(session,true,0)
+	background.update(session,true,199)
+	assert(icon(state,session)=="" and Headers.project(state,session,{},true)[0].team=="")
+	background.update(session,true,200)
+	assert(icon(state,session)=="Teammate Icon")
+	session.duel_id = 12
+	session.members.clear()
+	session.pk_value = 7
+	peer[11] = 0
+	peer[16] = 25
+	peer[34] = -1
+	state.players[0].pos.x = 60
+	background.update(session,true,399)
+	var rows := Headers.project(state,session,{},true)
+	assert(rows[0].pk=="PK 1" and rows[0].team=="Icon_Doitruong")
+	assert(rows[1].hp==25 and rows[1].point.x==60 and rows[1].team=="Icon_Doivien")
+	assert(rows[1].pk=="PK 3" and rows[1].color==Headers.NORMAL and icon(state,session)=="Teammate Icon")
+	background.update(session,true,400)
+	rows = Headers.project(state,session,{},true)
+	assert(rows[0].pk=="PK 4" and rows[1].pk=="" and rows[1].team=="")
+	assert(rows[1].color==Headers.ENEMY and icon(state,session)=="Enemy Icon")
+	session.duel_id = -1
+	peer[10] = 3
+	background.update(session,true,600)
+	rows = Headers.project(state,session,{},true)
+	assert(rows[1].color==Headers.DANGER and icon(state,session)=="Enemy Icon")
+	background.remove(12)
+	background.update(session,true,601)
+	assert(icon(state,session)=="")
+	background.update(session,false,801)
+	assert(icon(state,session)=="Other Icon")
+	assert(Headers.project(state,session,{},false)[1].color==Headers.NORMAL)
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.update_player({"peer":12,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":1,"name":"Peer"})
+	game.creature_step(session,0)
+	assert(game.background.samples.has(12))
+	var visible:Dictionary = game.render({})
+	assert(visible.role_status.has(12) and visible.role_status[12].team=="")
+	game.update_player({"peer":12,"leave":true})
+	assert(not game.background.samples.has(12))
+	game.session({"phase":"loading_region"})
+	assert(game.background.samples.is_empty())
+	game.free()
+	preload("res://tests/actor_opacity.gd").run(preload("res://game/actors/opacity.gd"),preload("res://game/actors/resident_opacity.gd").new())
+	preload("res://tests/radar.gd").run(root,Radar,preload("res://ui/radar.gd").new())
+	preload("res://tests/role_headers.gd").run(root,Headers,preload("res://ui/role_headers.gd").new())
+	print("PASS character background")
+	quit()
