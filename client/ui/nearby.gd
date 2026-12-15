@@ -98,8 +98,19 @@ func select(button:Button,enemy:bool):
 	var down:int = button.get_meta("down",id)
 	if button.has_meta("down"):
 		button.remove_meta("down")
-	if button.visible and id>0 and id==down:
-		events.append({"op":"select_peer","role":id,"enemy":enemy})
+	if not button.visible or down<=0:
+		return
+	# Slots are sorted again on every scan. A press belongs to the role,
+	# even when that role has moved to another portrait before release.
+	if down!=id:
+		if not enemy:
+			return
+		for portrait_button in enemies.get_children():
+			if portrait_button.visible and portrait_button.get_meta("role",0)==down:
+				events.append({"op":"select_peer","role":down,"enemy":true})
+				return
+		return
+	events.append({"op":"select_peer","role":down,"enemy":enemy})
 
 func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	if data.has("near"):
