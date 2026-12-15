@@ -25,4 +25,18 @@ static func view(state:Dictionary,items:Dictionary,funds:Array) -> Dictionary:
 	if tab[3]:
 		for row in tab[3]:
 			offers.append(offer(tab,row,items.get(str(row[2]),{}),funds))
-	return {"open":state.open,"name":tab[1],"currency":tab[4],"offers":offers}
+	return {"open":state.open,"name":tab[1],"currency":tab[4],"offers":offers,"returns":stock(tab[8],items,true)}
+
+static func stock(goods,items:Dictionary,recover:bool) -> Array:
+	var rows := []
+	if goods is Array:
+		for entry in goods:
+			if not recover and (entry[3]>=0 or entry[9]<=0):
+				continue
+			var item:Dictionary = items.get(str(entry[2]),{})
+			if not item:
+				continue
+			var enabled:bool = item.BindType<3 and not (item.IsEquip and entry[4]>0)
+			rows.append({"id":entry[1],"name":item.Name,"amount":entry[9],"locked":entry[10]==1,
+				"price":maxi(1,item.Price),"allowed":recover or enabled})
+	return rows

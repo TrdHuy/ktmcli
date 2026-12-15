@@ -3900,7 +3900,7 @@ func check_shop():
 	var role := {41:5}
 	var tab := {1:"Store",2:25,3:[{1:33,2:3141,12:9,13:-1}],5:75}
 	driver.receive(50032,Proto.encode("shop_tab",tab),role)
-	var items := {"3141":{"Name":"Test","Price":11}}
+	var items := {"3141":{"Name":"Test","Price":11,"BindType":2,"IsEquip":true}}
 	var funds := [65,89,99,108]
 	var state:Dictionary = driver.snapshot()
 	var view := Shop.view(state,items,funds)
@@ -3922,6 +3922,19 @@ func check_shop():
 	var sold := Proto.encode("g2_c_player_sell_item_to_npcshop",{1:9,2:{1:81,2:3141,9:3},3:91})
 	for i in 2:
 		driver.receive(129,sold,role)
+	var stock := Shop.stock([{1:81,2:3141,3:-1,4:1,9:1,10:1},{1:82,2:3141,3:-1,4:0,9:1,10:0}],items,false)
+	panel.set_inventory(stock)
+	panel.switch_to(1)
+	panel.select(0)
+	assert(panel.buy.disabled)
+	panel.select(1)
+	panel.confirm()
+	assert(driver.request(panel.events[-1],9)==[129,"9:82"])
+	panel.display(Shop.view(driver.snapshot(),items,funds))
+	panel.switch_to(2)
+	panel.select(0)
+	panel.confirm()
+	assert(driver.request(panel.events[-1],9)==[128,"9:81:3:9999:-1"])
 	assert(role[41]==91 and driver.tab[8].size()==1)
 	assert(driver.request({"action":"recover","id":81},9)==[128,"9:81:3:9999:-1"])
 	driver.receive(128,"0:0:81".to_utf8_buffer(),role)
