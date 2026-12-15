@@ -142,6 +142,8 @@ func tick(session:Dictionary,items:Dictionary,levels:Dictionary,events:Array) ->
 			result.flash = reply.get("effect",false)
 			dirty = true
 	for event in events:
+		if event.action in ["add","remove"]:
+			result.dismiss_item = true
 		if not Selection.check(event,session,items,target,slots,kind):
 			sync(session.goods,items)
 			dirty = true
@@ -155,6 +157,7 @@ func tick(session:Dictionary,items:Dictionary,levels:Dictionary,events:Array) ->
 			"add":
 				var warning := add(event.id,items)
 				if warning:
+					result.dismiss_item = false
 					result.warning = warning
 					dirty = true
 					continue
