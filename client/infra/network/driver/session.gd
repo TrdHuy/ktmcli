@@ -709,7 +709,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				pulse.sync(role_id,frame[1],local_ms())
 			population.receive(frame[0],frame[1],map_id)
 			var previous_level:int = character.get(5,0) if frame[0]==141 else 0
-			for message in Updates.apply(frame[0],frame[1],character,peers):
+			for message in Updates.apply(frame[0],frame[1],character,peers,people):
 				notices.append(message)
 			if frame[0]==141 and character.get(5,0)!=previous_level:
 				level_events.append(86)

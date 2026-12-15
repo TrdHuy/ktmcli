@@ -560,12 +560,17 @@ func _process(delta):
 	if session.friends:
 		ui.friends.receive(session.friends,game.visuals.factions)
 	for update in session.people:
-		if update[0] in [111,50099]:
+		if update[0]==50055:
+			ui.inspection.portrait(update[1],update[2],game.visuals,ui.hud.textures)
+		elif update[0] in [111,50099]:
 			var card:Dictionary = preload("res://game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
+			if not card:
+				continue
 			for pos in card.gear:
 				var item:Dictionary = card.gear[pos]
 				if game.items.has(str(item[2])):
 					card.slots[pos] = game.describe_item(item,item[9])
+			preload("res://game/inspection.gd").prepare(card,game.items,item_context())
 			ui.inspection.display(card,ui.hud.textures)
 		else:
 			ui.people.names = game.atlas_data().maps
@@ -685,7 +690,8 @@ func _process(delta):
 	if ui.inspection.visible and ui.inspection.skin and not ui.inspection.frames:
 		var preview_key:String = game.wardrobe.select(ui.inspection.skin,ui.inspection.male,0,"NormalStand")
 		if preview_key:
-			ui.inspection.animate(game.wardrobe.cache[preview_key])
+			var poses:Array = game.wardrobe.cache[preview_key]
+			ui.inspection.animate(poses,preload("res://game/inspection.gd").preview(poses,ui.inspection.glow))
 	var clothing:Dictionary = game.wardrobe.take()
 	if clothing:
 		load_equipment(clothing)

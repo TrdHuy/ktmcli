@@ -4,7 +4,7 @@ const PORTRAIT := 50055
 const STAMINA := 50056
 const PROFESSION := 50057
 
-static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary) -> Array:
+static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections=null) -> Array:
 	if player.is_empty():
 		return []
 	if command in [138,170]:
@@ -34,6 +34,8 @@ static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dict
 	var notices := []
 	match command:
 		PORTRAIT:
+			if inspections!=null:
+				inspections.append([PORTRAIT,key,value])
 			if key==player[1]:
 				player[24] = value
 			elif others.has(key):
