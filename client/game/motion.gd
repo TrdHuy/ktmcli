@@ -8,6 +8,7 @@ var last := -1000
 var previous := -1
 var held := false
 var path := []
+var navigating := false
 var final_heading := -1
 var walking := false
 var tired := false
@@ -61,6 +62,7 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vec
 	return pos
 
 func cancel():
+	navigating = false
 	path.clear()
 	final_heading = -1
 	walking = false

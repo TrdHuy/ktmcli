@@ -21,6 +21,8 @@ var rejection := {}
 var portal_error := ""
 var pulse = preload("res://infra/network/driver/pulse.gd").new()
 var role_id := 0
+const RoleGate = preload("res://infra/network/driver/role_gate.gd")
+var gate := RoleGate.new()
 var roster := []
 const Creation = preload("res://infra/network/driver/creation.gd")
 var identity := ""
@@ -382,6 +384,8 @@ func receive_owners(data:PackedByteArray):
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	for frame in parser.feed(chunk):
+		if frame[0]==23 and not active:
+			gate.acknowledge(Time.get_ticks_msec())
 		if active:
 			if frame[0] in [23,112,613]:
 				timing.received(frame[0],Time.get_ticks_msec())
@@ -792,7 +796,30 @@ func resume_role() -> bool:
 	identity = uid+":"+str(state.user)
 	return await enter()
 
-func drop():
+func check_role_connection() -> bool:
+	if gate.next_check<0:
+		return true
+	socket.poll()
+	if socket.get_status()!=StreamPeerTCP.STATUS_CONNECTED:
+		return false
+	var count := socket.get_available_bytes()
+	if count>0:
+		var chunk := socket.get_data(count)
+		if chunk[0]!=OK:
+			return false
+		ingest(chunk[1])
+		if parser.failed:
+			return false
+	match gate.check(Time.get_ticks_msec()):
+		"close":
+			return false
+		"ping":
+			var body := Proto.encode("scclient_heart",{1:role_id if gate.waiting else -1,2:pulse.token,4:local_ms()*10000})
+			return write_frame(Wire.payload(23,body,Time.get_ticks_msec()))==OK
+	return true
+
+func drop(keep_servers:=false):
+	gate = RoleGate.new()
 	recovery_ticket = null
 	people.clear()
 	icon_states.clear()
@@ -826,8 +853,9 @@ func drop():
 	territory_replies.clear()
 	resume_state = {}
 	server_id = 1
-	directory.reset()
-	verified_account = {}
+	if not keep_servers:
+		directory.reset()
+		verified_account = {}
 	progress_event = {}
 	identity = ""
 	villages.clear()
@@ -934,11 +962,15 @@ func open_server(verified:Dictionary) -> bool:
 		drop()
 		return false
 	resume_state = {"user":user,"ticket":token[2]}
+	gate.start(Time.get_ticks_msec())
 	var roles := (await request(101,uid+":"+str(server_id))).get_string_from_utf8()
 	identity = uid+":"+user
 	if roles.get_slice(":",0)=="0":
 		return await load_villages()
-	return receive_roster(roles)
+	if receive_roster(roles):
+		return true
+	gate.list_failed(roles)
+	return false
 
 const Roster = preload("res://infra/network/driver/roster.gd")
 
@@ -983,6 +1015,8 @@ func enter() -> bool:
 	var raw := Proto.unwrap(data)
 	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
 	if role==null or role[1]!=role_id or role[2]==null:
+		if not data.is_empty():
+			gate.init_failed(raw)
 		return false
 	role_name = role[2]
 	map_id = role[12]
@@ -1054,6 +1088,8 @@ func create_role(data:Dictionary) -> bool:
 	note_server()
 	var result := (await request(102,body)).get_string_from_utf8()
 	failure = Creation.error(result)
+	if not result.is_empty() and not failure.is_empty():
+		gate.reject(failure,"Lỗi thao tác")
 	if not failure.is_empty() or not receive_roster(result):
 		return false
 	role_id = int(roster.back().id)

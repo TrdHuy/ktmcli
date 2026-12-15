@@ -3,6 +3,7 @@ var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
 var quick_items = preload("res://game/quick_items.gd").new()
 var monster_pick = preload("res://game/monster_pick.gd").new()
+var contact_pick = preload("res://game/contact_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var post = preload("res://game/camera/mobile.gd").new()
 var game = preload("res://game/field.gd").new()
@@ -31,11 +32,13 @@ func _notification(what):
 		game.role_touches.clear()
 		game.loot.touches.clear()
 		monster_pick.touches.clear()
+		contact_pick.clear()
 
 func forget_click(index:int):
 	game.role_touches.erase(index)
 	game.loot.touches.erase(index)
 	monster_pick.touches.erase(index)
+	contact_pick.touches.erase(index)
 
 func _input(event):
 	# A Control can consume the press before _unhandled_input sees it.
@@ -100,13 +103,16 @@ func _unhandled_input(event):
 				infra.perform("motion",result)
 			return
 		if game.online and not over_world_controls(event.position):
-			if game.press_role(event) or game.loot.press(event):
+			if game.press_role(event) or game.loot.press(event) or contact_pick.press(game,event):
 				return
 		if game.online and monster_pick.press(game,event):
 			return
 	if event is InputEventScreenTouch and not event.pressed and game.online:
 		if over_world_controls(event.position):
 			forget_click(event.index)
+		if contact_pick.release(game,event):
+			npc_shortcut.approaching = 0
+			return
 		var role:int = game.release_role(event)
 		if role>=0:
 			focus_role(role)
@@ -511,8 +517,12 @@ func _process(delta):
 			ui.form.picker.sheets = intro.get("sheets",[])
 		elif session.phase not in ["creation","loading_villages"]:
 			ui.form.skins = {}
-		ui.show_session(session)
-		ui.client_dialog.present(preload("res://app/client_dialog.gd").session(session.phase,session.get("failure","")))
+		const Dialog = preload("res://app/client_dialog.gd")
+		if session.phase=="role_error":
+			ui.client_dialog.present(Dialog.message(session.role_error,session.role_title,{"op":"role_back"}))
+		else:
+			ui.show_session(session)
+			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
 		game.session(session)
 	ui.layout(view)
 	post.configure(game.display[14] if session.phase=="playing" else 0)
@@ -567,6 +577,22 @@ func _process(delta):
 		game.relations.target = 0
 		game.relations.slots.clear()
 	game.hero = game.conditions.advance(game.hero,delta)
+	var talk:int = ui.npc_talk.take()
+	if talk:
+		contact_pick.cancel()
+	var contact:Dictionary = contact_pick.step(game,session,Time.get_ticks_msec())
+	if contact.has("npc") or (contact.has("path") and not contact_pick.pending.get("gather",true)):
+		monster_pick.stop()
+		game.relations.target = 0
+		ui.nearby.focus_peer({})
+	if contact.has("path"):
+		infra.perform("motion",contact)
+	elif contact.has("collect"):
+		infra.perform("collect",contact)
+	elif contact.has("npc"):
+		infra.perform("talk",contact)
+	elif contact.has("warning"):
+		ui.notice(contact.warning)
 	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
 	for effect in session.levels:
 		game.magic.decorate(session.local_id,effect,session.rate)
@@ -799,7 +825,7 @@ func _process(delta):
 	if not request.is_empty():
 		load_actor(request)
 	game.loot.selling = session.has_stall
-	var shortcut:Dictionary = npc_shortcut.step(game,Time.get_ticks_msec(),ui.npc_talk.take(),session.phase=="playing",session.has_stall)
+	var shortcut:Dictionary = npc_shortcut.step(game,Time.get_ticks_msec(),talk,session.phase=="playing",session.has_stall)
 	ui.npc_talk.display(npc_shortcut.target,ui.nearby.launch.visible and ui.nearby.visible and not ui.dialogue.visible and not ui.bag.visible and not ui.local_map.visible)
 	if shortcut.has("path"):
 		infra.perform("motion",shortcut)
@@ -835,6 +861,8 @@ func _process(delta):
 	ui.radar.refresh(radar_data,game.terrain.tiles,game.terrain.positions,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
 	ui.local_map.sync_quests(session.get("npc_states"),ui.hud.textures)
 	state.tasks = game.tracked if session.phase=="playing" else []
+	var playing_field:bool = session.phase=="playing"
+	ui.caption.display(view,ui.hud.textures.get("decoration"),playing_field and game.finding_path(),playing_field and game.fighting_task())
 	ui.draw_state(state)
 
 func first_frame():

@@ -26,7 +26,7 @@ func decide(intent:Dictionary) -> String:
 			if phase=="servers":
 				return intent.op
 		"role_back","role_exit":
-			if phase=="roster" or (phase=="creation" and intent.op=="role_back"):
+			if phase=="roster" or (phase in ["creation","role_error"] and intent.op=="role_back"):
 				phase = "guest"
 				return intent.op
 		"new_role":
