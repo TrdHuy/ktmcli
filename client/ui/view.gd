@@ -489,7 +489,10 @@ func show_session(data:Dictionary):
 		revival.update_prompt({"close":true})
 		challenge.dismiss()
 		rewards.clear()
-		gains.clear()
+		if data.phase=="loading_region":
+			gains.clear_pending()
+		else:
+			gains.clear()
 		local_map.dismiss()
 		bag.hide()
 		dialogue.display({"close":true})
