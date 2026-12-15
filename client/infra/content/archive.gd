@@ -93,11 +93,22 @@ func extract(path:String,destination:String) -> bool:
 		pass
 	return not failed
 
-static func compress(folder:String,path:String) -> Dictionary:
+static func compress(folder:String,path:String,base:String="") -> Dictionary:
+	var prefix := ""
+	if base:
+		var root_path := base.simplify_path().trim_suffix("/")
+		var input_path := folder.simplify_path().trim_suffix("/")
+		if input_path!=root_path:
+			if not input_path.begins_with(root_path+"/"):
+				return {}
+			prefix = input_path.trim_prefix(root_path+"/")+"/"
+			if clean(prefix).is_empty():
+				return {}
 	var zip := ZIPPacker.new()
+	zip.compression_level = 9
 	if zip.open(path)!=OK:
 		return {}
-	var ok := append(zip,folder,"")
+	var ok := append(zip,folder,prefix)
 	if zip.close()!=OK or not ok:
 		return {}
 	var output := FileAccess.open(path,FileAccess.READ)
