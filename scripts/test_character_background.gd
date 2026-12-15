@@ -88,6 +88,38 @@ func verify():
 	assert(game.background.samples.has(12))
 	var visible:Dictionary = game.render({})
 	assert(visible.role_status.has(12) and visible.role_status[12].team=="")
+	# Header and terrain share the 200 ms coroutine even when a rendered
+	# frame crosses the deadline after the header has already been sampled.
+	game.terrain.side = 4
+	game.terrain.zones.resize(16)
+	game.terrain.zones[0] = 3
+	var opacity = game.players[12].conditions.opacity
+	var due:int = game.background.samples[12].next
+	var offscreen := Rect2(100,100,20,20)
+	opacity.next_sample = 0
+	game.background.update(session,true,due-1)
+	game.advance_players(0,Vector2.ZERO,offscreen)
+	assert(opacity.alpha==1.0 and game.background.samples[12].pk==0)
+	opacity.next_sample = due+10000
+	game.background.update(session,true,due)
+	game.advance_players(0,Vector2.ZERO,offscreen)
+	assert(opacity.alpha==0.5 and game.background.samples[12].pk==3)
+	game.update_player({"peer":12,"concealed":true})
+	game.advance_players(0,Vector2.ZERO,offscreen)
+	assert(opacity.alpha==0.5)
+	game.background.update(session,true,due+200)
+	game.advance_players(0,Vector2.ZERO,offscreen)
+	assert(opacity.alpha==0.25)
+	game.update_player({"peer":12,"leave":true})
+	assert(not game.background.samples.has(12))
+	# A pending network row can predate the character. Do not hand a
+	# replacement role its predecessor's combat colors, icon or deadline.
+	game.background.update(session,true,due+201)
+	game.background.update(session,true,due+401)
+	assert(game.background.samples[12].pk==3)
+	game.update_player({"peer":12,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":1,"name":"New"})
+	game.background.update(session,true,due+402)
+	assert(game.background.samples[12].pk==0 and game.players[12].conditions.opacity.alpha==1.0)
 	game.update_player({"peer":12,"leave":true})
 	assert(not game.background.samples.has(12))
 	game.session({"phase":"loading_region"})

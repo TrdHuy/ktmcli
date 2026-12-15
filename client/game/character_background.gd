@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Relations = preload("res://game/relations.gd")
-const INTERVAL := preload("res://game/actors/opacity.gd").INTERVAL
+const Opacity = preload("res://game/actors/opacity.gd")
+const INTERVAL := Opacity.INTERVAL
 var samples := {}
 
 func reset():
@@ -43,9 +44,21 @@ func sample(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,b
 		return
 	var status := describe(id,data,session,allowed,leader,bot,previous)
 	status.next = now+INTERVAL
+	status.terrain_due = true
 	status.bot = bot
 	status.leader = leader
 	samples[id] = status
+
+# Terrain and header updates run on the same character tick. Consume it
+# once at the rendered position, including when the model is off screen.
+func apply_opacity(id:int,opacity:Opacity,now:int,point:Vector2,zones:PackedByteArray,side:int):
+	var status = samples.get(id)
+	if not status:
+		# Standalone scenes can draw actors without online role records.
+		opacity.sample(now,point,zones,side)
+	elif status.get("terrain_due",false):
+		status.terrain_due = false
+		opacity.apply_cell(point,zones,side)
 
 func update(session:Dictionary,allowed:bool,now:int):
 	sample(session.local_id,session.role_extra,session,allowed,true,false,now)

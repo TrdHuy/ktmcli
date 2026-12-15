@@ -984,7 +984,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	display_queue.advance()
 	pad_margin = margin
 	step(minf(dt,0.1),dt)
-	conditions.opacity.sample(Time.get_ticks_msec(),hero,terrain.zones,terrain.side)
+	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones,terrain.side)
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
 	var zoom := 300.0/clampf(display[2],150.0,450.0)
@@ -1109,10 +1109,11 @@ var creatures := {}
 var fallen := {}
 
 func release_actor(group:Dictionary,id:int):
+	if is_same(group,players):
+		background.remove(id)
 	if not group.has(id):
 		return
 	if is_same(group,players):
-		background.remove(id)
 		offices.ranks.erase(id)
 	elif group[id].has("dash"):
 		group[id].dash.cancel()
@@ -1449,7 +1450,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		if combat_pose:
 			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,moving,other.get("mounted",false),
 				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1,other.conditions.active.has(Conditions.STUN))
-		other.conditions.opacity.sample(now,other.point,terrain.zones,terrain.side)
+		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones,terrain.side)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
 			continue

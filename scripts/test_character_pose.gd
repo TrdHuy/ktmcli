@@ -36,10 +36,18 @@ func verify():
 	peer.pose_set = ""
 	peer.skin = {"Armor":"A","Weapon":"W","Head":"H","Mantle":"","Rider":""}
 	peer.glow = {"level":1}
+	# None is an early exit before any part is unloaded or requested.
+	for idle in ["","None"]:
+		assert(not game.wardrobe.select(peer.skin,true,0,idle))
+		assert(not game.wardrobe.pending and not game.wardrobe.take())
+	assert(not game.wardrobe.select(peer.skin,true,-1,"NormalStand"))
+	assert(not game.wardrobe.pending and not game.wardrobe.take())
 	peer.motion.path = [Vector2(300,100)]
 	game.advance_players(0.1,OFFSET,AREA)
 	var request:Dictionary = game.wardrobe.take()
 	assert(request.action=="Run")
+	assert(not game.wardrobe.select(peer.skin,true,-1,"NormalStand"))
+	assert(game.wardrobe.pending==request.key and not game.wardrobe.take())
 	game.wardrobe.cache[request.key] = [["one"],["two"]]
 	before = game.advance_players(0.1,OFFSET,AREA)[0]
 	game.apply_motion([{"peer":12,"condition":STUN}])
