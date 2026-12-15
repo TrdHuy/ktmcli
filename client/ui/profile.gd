@@ -1,9 +1,11 @@
 extends Control
 
-const MODES := {0:"Hòa bình",1:"Phe",2:"Bang hội",4:"Thiện ác",6:"Server",3:"Đồ sát"}
+const PK = preload("res://ui/pk_modes.gd")
 var points := Button.new()
 var mode := Button.new()
-var modes := Panel.new()
+var modes := PK.new()
+var pk_value := Label.new()
+var current_mode := -1
 var allocation = preload("res://ui/allocation.gd").new()
 var titles = preload("res://ui/titles.gd").new()
 var standing = preload("res://ui/standing.gd").new()
@@ -56,22 +58,20 @@ func _ready():
 	points.text = "Tiềm năng"
 	points.pressed.connect(allocation.open)
 	panel.add_child(points)
-	mode.position = Vector2(150,10)
-	mode.size = Vector2(330,48)
-	mode.pressed.connect(modes.show)
-	panel.add_child(mode)
-	panel.add_child(modes)
-	modes.size = panel.size
-	modes.hide()
-	panel.hidden.connect(modes.hide)
-	for i in MODES.size():
-		var id:int = MODES.keys()[i]
-		var option := Button.new()
-		option.text = MODES[id]
-		option.position = Vector2(80+250*(i%2),100+84*floori(i/2.0))
-		option.size = Vector2(210,62)
-		option.pressed.connect(choose_mode.bind(id))
-		modes.add_child(option)
+	pk_value.position = Vector2(150,10)
+	pk_value.size = Vector2(330,48)
+	pk_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	panel.add_child(pk_value)
+	add_child(mode)
+	mode.size = Vector2(47,47)
+	mode.expand_icon = true
+	mode.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mode.focus_mode = Control.FOCUS_NONE
+	mode.pressed.connect(func(): modes.visible = not modes.visible)
+	mode.hidden.connect(modes.hide)
+	add_child(modes)
+	for i in modes.options.size():
+		modes.options[i].pressed.connect(choose_mode.bind(PK.OPTIONS.keys()[i]))
 	panel.add_child(allocation)
 	panel.hidden.connect(allocation.hide)
 	panel.add_child(titles)
@@ -106,12 +106,29 @@ func _ready():
 	panel.add_child(gear)
 	panel.hidden.connect(gear.reset)
 
-func update_mode(id:int,value:int):
-	mode.text = "PK  %s     Sát khí  %d"%[MODES.get(id,"Tùy chọn"),value]
+func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
+	# The HUD's bars sit to the right of the portrait. Keep the button
+	# above them, independent of the character sheet.
+	mode.position = Vector2(margin+156,3)
+	modes.position = Vector2(margin+217,54)
+	modes.skin(textures)
+	var selected := id if id>=0 and id<PK.ICONS.size() else 0
+	var image:Texture2D = textures.get(PK.ICONS[selected])
+	if current_mode!=selected or mode.icon!=image:
+		current_mode = selected
+		mode.tooltip_text = PK.OPTIONS.get(selected,"Tùy chọn")
+		mode.icon = image
+		mode.text = "" if image else "PK"
+		mode.flat = image!=null
+		mode.self_modulate = Color(1,0,0.8311391) if selected==6 else Color.WHITE
+	if panel.visible:
+		pk_value.text = "Sát khí  %d"%value
 
 func choose_mode(id:int):
-	modes.hide()
+	if not modes.visible or not PK.OPTIONS.has(id):
+		return
 	events.append({"op":"pk_mode","mode":id})
+	modes.hide()
 
 func populate(portraits:Dictionary,textures:Dictionary,sex:int):
 	for child in list.get_children():
