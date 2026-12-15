@@ -39,6 +39,8 @@ var pad = preload("res://game/input/pad.gd").new()
 var hero := Vector2(7800,3400)
 var female := false
 const Conditions = preload("res://game/actors/conditions.gd")
+const CharacterPose = preload("res://game/actors/character_pose.gd")
+var leader_pose := CharacterPose.new()
 var conditions = Conditions.new()
 var riding := false
 var suit := {}
@@ -173,6 +175,7 @@ func session(data:Dictionary):
 	sprite_index.clear()
 	wardrobe.reset()
 	conditions = Conditions.new()
+	leader_pose.reset()
 	suit = {}
 	last_outfit = ""
 	gates = Gates.new()
@@ -500,6 +503,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	leader_pose.leader(state,conditions.active.has(Conditions.STUN) or display[5]==1)
 	var visible_area := area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area
 	return terrain.plan(origin,visible_area,hero,dt)
 
@@ -784,6 +788,11 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
 			continue
+		var prefs:Array = display if display_queue.order.is_empty() else display_queue.settings(display_queue.PEER,actor_id,other,display)
+		var stall:String = vendors.get(actor_id,"")
+		if CharacterPose.hold(other,other.conditions.active.has(Conditions.STUN),prefs[6]==1):
+			visible_players.append(CharacterPose.present(other,actor_id,where,stall))
+			continue
 		if other.pose_set.is_empty():
 			if not other.has("skin"):
 				continue
@@ -797,7 +806,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 				other.age = other.age+dt*1000 if other.action==stance else 0.0
 				other.action = stance
 				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
-				visible_players.append({"id":actor_id,"tint":other.conditions.tint(),"parts":frames[frame],"glow":other.get("glow",{}),"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
+				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":frames[frame],"glow":other.get("glow",{})}))
 			continue
 		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:
@@ -809,7 +818,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var clip:Dictionary = base_clips[key]
 		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
 		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
-		visible_players.append({"id":actor_id,"tint":other.conditions.tint(),"player":key,"frame":i,"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
+		visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"player":key,"frame":i}))
 	return visible_players
 
 func schedule(id:int,server_ms:int) -> Dictionary:

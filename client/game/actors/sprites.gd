@@ -49,7 +49,8 @@ func _draw():
 	var focus:Vector2 = state.focus
 	var origin:Vector2 = state.origin
 	var area:Rect2 = state.area
-	var action:String = state.action
+	var model:Dictionary = state.get("paused_model",state)
+	var action:String = model.action
 	var elapsed:float = state.elapsed
 	var title:String = state.title
 	var prefs:Array = state.get("display",[])
@@ -122,7 +123,7 @@ func _draw():
 			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size),u.get("tint",Color.WHITE))
 		elif u==null:
 			var clip:Dictionary = clips[action]
-			var frame:int = state.facing*int(clip.count)+floori(state.fraction*clip.count)%int(clip.count)
+			var frame:int = model.facing*int(clip.count)+floori(model.fraction*clip.count)%int(clip.count)
 			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE))
 		else:
 			var pose := npc_pose(u,town.poses,elapsed)

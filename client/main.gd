@@ -750,6 +750,7 @@ func _process(delta):
 			if row.get(2,false) and not ui.profile.panel.visible:
 				ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
 			ui.profile.receive(row)
+		ui.profile.update_mode(session.relation[10],session.pk_value,ui.hud.textures,game.pad_margin)
 		if ui.profile.panel.visible:
 			const Gear = preload("res://game/profile_gear.gd")
 			var state := Gear.snapshot(session,ui.profile.gear.reserve.button_pressed)
@@ -762,7 +763,6 @@ func _process(delta):
 				Gear.prepare(own,game.items,item_context())
 				ui.profile.gear.display_own(own,ui.hud.textures,state)
 			ui.profile.update_resources(session.vitals,session.energy,game.symbols)
-			ui.profile.update_mode(session.relation[10],session.pk_value)
 			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
 			ui.profile.titles.update_list(session.honors,session.chosen,game.tables.titles)
 			if ui.profile.standing.visible:

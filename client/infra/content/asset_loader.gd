@@ -163,6 +163,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 		if not data.textures[key]:
 			return {}
 	var header_icons := ["selection","PK 1","PK 2","PK 3","PK 4","Icon_Doitruong","Icon_Doivien","Background_TheLuc","Scene_MPThumb"]
+	header_icons.append_array(["PK_HoaBinh","PK_ToDoi","Pk_Bang","Pk_TatCa","Pk_ThienAc","Pk_Custom","Background_bg_thongtin","Icon_Infor","Line_Infor"])
 	for group in ["offices","mantles"]:
 		for row in data.tables.get(group,[]):
 			header_icons.append_array(row.SpriteNames)

@@ -183,6 +183,7 @@ func update_launchers():
 	friends.launch.visible = available
 	book.launch.visible = available
 	profile.launch.visible = available
+	profile.mode.visible = available
 	crafting.launch.visible = available
 	team.launcher.visible = available
 	agenda.open.visible = false
