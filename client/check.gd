@@ -1665,6 +1665,8 @@ func check_status():
 	driver.ingest(frame+frame)
 	assert(driver.character[36].size()==1)
 	status.start(skills,icons,driver.character[36],200)
+	for tick in 5:
+		assert(status.visible(200).is_empty())
 	assert(status.visible(200)[0].timer=="1:04")
 	for update in driver.take_status():
 		status.receive(skills,icons,update,200)
@@ -1672,7 +1674,8 @@ func check_status():
 	assert(status.visible(65200).is_empty() and status.visuals.is_empty())
 	event[5]=-1
 	status.receive(skills,icons,event,90000)
-	assert(status.visible(120000)[0].timer=="")
+	assert(status.visible(120000)[0].timer=="15:20")
+	status.reset()
 	skills["9"].IsArua = true
 	event[5]=8500
 	status.receive(skills,icons,event,100)
@@ -1684,6 +1687,7 @@ func check_status():
 	assert(status.clock(86499)=="1 ngày" and status.clock(3700)=="1 giờ")
 	driver.drop()
 	driver.free()
+	preload("res://tests/buff_panel.gd").check(root,status,preload("res://ui/hud/overlay.gd").new())
 	print("PASS skill status initial, add, replace, countdown, aura and remove")
 
 func check_shortcuts():

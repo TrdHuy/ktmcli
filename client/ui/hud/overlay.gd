@@ -1,6 +1,9 @@
 extends Node2D
 var textures := {}
-var effect_hits := []
+var strip = preload("res://ui/hud/effect_strip.gd").new()
+var effect_hits:Array:
+	get:
+		return strip.hits()
 var popup = preload("res://ui/hud/effect_popup.gd").new()
 var quick_hits := []
 var task_hits := []
@@ -13,6 +16,7 @@ func update_state(data:Dictionary):
 	if state.get("progress",{}).is_empty()!=data.get("progress",{}).is_empty():
 		print("PROGRESS ",not data.get("progress",{}).is_empty())
 	state = data
+	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
 	meters.refresh(data.get("vitals",{}))
 	queue_redraw()
 
@@ -123,20 +127,6 @@ func _draw():
 			draw_arc(point,37,0,TAU,48,GOLD,4,true)
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
-	var origin := Vector2(pad_margin+342,48)
-	effect_hits.clear()
-	for effect in state.get("effects",[]):
-		var box:Array = effect.icon
-		if box.is_empty():
-			continue
-		effect_hits.append([Rect2(origin,Vector2(42,42)),effect])
-		draw_rect(Rect2(origin-Vector2.ONE*2,Vector2(46,46)),GOLD)
-		draw_texture_rect_region(textures.skill_icons,Rect2(origin,Vector2(42,42)),Rect2(box[0],box[1],box[2],box[3]))
-		if not effect.timer.is_empty():
-			label(effect.timer,origin+Vector2(21,54),15)
-		origin.x += 52
-		if origin.x+46>middle.x-124:
-			origin = Vector2(pad_margin+342,origin.y+62)
 	var progress:Dictionary = state.get("progress",{})
 	if not progress.is_empty():
 		var corner := middle+Vector2(-180,126)
@@ -168,12 +158,21 @@ func show_tasks(items:Array,corner:Vector2,limit:float):
 		corner.y += height+4
 
 func _ready():
+	add_child(strip)
 	add_child(popup)
 	visibility_changed.connect(popup.hide)
+
+func refresh_effects(entries:Array,margin:float):
+	for slot in strip.refresh(entries,textures.get("skill_icons"),margin,get_viewport_rect().size.x):
+		slot.button.pressed.connect(open_effect.bind(slot))
+
+func open_effect(slot:Dictionary):
+	var rect:Rect2 = slot.button.get_global_rect()
+	popup.display(slot.effect,rect.position+Vector2(rect.size.x/2,0),slot.picture.texture)
 
 func inspect_effect(point:Vector2) -> bool:
 	for hit in effect_hits:
 		if hit[0].has_point(point):
-			popup.display(hit[1],hit[0].position,textures.skill_icons)
+			open_effect(hit[1])
 			return true
 	return false
