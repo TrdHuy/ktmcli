@@ -105,9 +105,13 @@ func update(code:int,body:PackedByteArray):
 						if not fields[index].is_valid_int():
 							return
 						member[index] = fields[index].to_int()
-					roster[7].append(member)
+					var existing:int = roster[7].find_custom(func(entry): return entry[1]==id)
+					if existing<0:
+						roster[7].append(member)
+					else:
+						roster[7][existing] = member
 				roster[9] = roster[9].filter(func(row): return row[2]!=id)
-	pending = {"mode":"roster","data":roster.duplicate(true)}
+	pending = {"mode":"roster","data":roster.duplicate(true),"update":code}
 
 func manage(intent:Dictionary,actor:Dictionary,tips:Array) -> Array:
 	var id:int = actor.get(8,0)
