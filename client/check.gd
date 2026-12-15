@@ -5531,6 +5531,7 @@ func check_skill_tree():
 	panel.free()
 
 func check_attachments():
+	preload("res://tests/mail_attachments.gd").run(root,preload("res://ui/mail.gd"),preload("res://game/field.gd"),preload("res://infra/network/driver/mail.gd"),preload("res://infra/network/driver/proto.gd"))
 	var field = preload("res://game/field.gd").new()
 	root.add_child(field)
 	var panel = preload("res://ui/mail.gd").new()
@@ -5540,15 +5541,15 @@ func check_attachments():
 	var data:Dictionary = field.letter(state)
 	assert(data.money.contains("1 Vạn 2003"))
 	panel.receive(data)
-	assert(panel.attachments.get_item_text(0)=="#37 × 2")
+	assert(panel.slots.get_child(0).tooltip_text=="#37 × 2")
 	data.attachments[0].merge({"name":"Food","icon":[0,0,0,16,16]},true)
 	panel.textures["items0"] = ImageTexture.create_from_image(Image.create(16,16,false,Image.FORMAT_RGBA8))
 	panel.receive(data)
-	assert(panel.attachments.get_item_icon(0) is AtlasTexture)
-	assert(panel.attachments.get_item_text(0)=="Food × 2")
+	assert(panel.slots.get_child(0).icon is AtlasTexture)
+	assert(panel.slots.get_child(0).tooltip_text=="Food × 2")
 	row[10] = 0
 	panel.receive(field.letter(state))
-	assert(panel.claim.disabled and not panel.attachments.visible and panel.attachments.item_count==0)
+	assert(panel.claim.disabled and not panel.attachments.visible and panel.slots.get_child_count()==0)
 	panel.free()
 	field.free()
 
