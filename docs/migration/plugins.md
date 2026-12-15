@@ -44,6 +44,10 @@ PYTHONPATH=scripts python3 -c 'from compare_reference import compare; compare("a
 python3 scripts/test_resource_zip.py --godot "$G"
 ```
 
+## Tay cầm đang dùng
+
+[Pad](../../client/game/input/pad.gd) lấy vị trí núm theo giá trị analog sau khi giới hạn trục và vùng chết. Hướng điều khiển có thể bám trục trong khi núm vẫn di chuyển liên tục. [Bộ so sánh](../../scripts/reference/Stick.cs) chạy hai lớp Unity gốc với bộ mô phỏng canvas .NET. Đã kiểm tra 174 mẫu theo cấu hình prefab và 792 mẫu theo các tổ hợp trục, vùng chết và biên độ, mỗi mẫu ở tỉ lệ 1 và 0,5 trên Godot. Đây là kiểm tra tay cầm ảo. Chưa dùng tay cầm vật lý.
+
 ## Nhóm chưa thấy dùng trong game
 
 **Joystick Pack.** `PlayZone_UI_Control.cs` dòng 381 nạp `UIJoyStick.prefab`. GUID dòng 285 trỏ tới `FloatingJoystick`, kế thừa `Joystick`. Ba biến thể Dynamic, Fixed và Variable xuất hiện trong prefab mẫu của plugin tại dòng 88. Bốn script trong `Scripts/Editor` phục vụ Inspector. Giữ kiểm thử kéo, thả và đổi ngón cho tay cầm nổi.
@@ -68,4 +72,4 @@ python3 scripts/test_plugin_reach.py
 python3 scripts/test_plugin_audit.py
 ```
 
-Script kiểm tra lại `plugins.tsv` và `plugin-uses.tsv` nếu đã có, rồi ghi hai bảng cục bộ trong `out/migration`. Dùng `--out` để chỉ định thư mục khác. `plugin-audit.tsv` chứa từng đường dẫn, blob, trạng thái hiện tại, đề xuất và căn cứ. Lọc cột `ledger` bằng `TODO` để xem 340 tệp. `PORT`, `GODOT` và `NO_USE_FOUND` chỉ là nhãn phân tích. `plugin-audit-links.tsv` chứa nguồn, dòng, loại tham chiếu và đích. Dòng 0 chỉ bằng chứng ở cấp tệp hoặc metadata. Nếu script báo thay đổi liên kết, cần xem lại bằng chứng trước khi cập nhật kết luận.
+Script kiểm tra lại `plugins.tsv` và `plugin-uses.tsv` nếu đã có, rồi ghi hai bảng cục bộ trong `out/migration`. Dùng `--out` để chỉ định thư mục khác. `plugin-audit.tsv` chứa từng đường dẫn, blob, trạng thái hiện tại, đề xuất và căn cứ. Lọc cột `ledger` bằng `TODO` để xem các tệp còn chờ xử lý. Ở lần rà ngày 16/12/2026 còn [337 tệp](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7753276425), do 3 tệp hình ảnh đã chuyển sang PARTIAL. `PORT`, `GODOT` và `NO_USE_FOUND` chỉ là nhãn phân tích. `plugin-audit-links.tsv` chứa nguồn, dòng, loại tham chiếu và đích. Dòng 0 chỉ bằng chứng ở cấp tệp hoặc metadata. Nếu script báo thay đổi liên kết, cần xem lại bằng chứng trước khi cập nhật kết luận.

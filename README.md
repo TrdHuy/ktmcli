@@ -127,6 +127,10 @@ Runner thêm `--ez ktmLoadPerf true` khi khởi chạy. Bỏ `--perf` để ki�
 | GameServer | `server_receive ms` từ lúc gửi tới phản hồi cùng lệnh, gồm cả truyền tải và xử lý phía máy chủ. Lệnh vào bản đồ dùng cập nhật tốc độ nhân vật làm mốc. |
 | Client dựng hình | Xem thời gian cấu hình cảnh, chờ hình và `overlay_closedMs` đến hết khung hình. `first_step` có thể bao gồm thời gian người chơi chưa thao tác. |
 
+Khi đo qua cổng, `portal` bắt đầu ngay trước khi gửi yêu cầu 123 và kết thúc ở `frame_post_draw` đầu tiên sau khi đóng màn tải. Mỗi lần gửi lại bắt đầu một phép đo mới. Thời gian đi đến cổng và các lần thử trước nằm ngoài số đo này. Nếu thấy `portal_pending`, đối chiếu cả lần thử trước.
+
+`MAP_PRESENTED wait_ms` chỉ đo giai đoạn cuối từ `map_entry.begin` đến khi đủ điều kiện đóng màn tải, bao gồm khoảng chờ tối thiểu 350 ms. Để báo thời gian người chơi chờ qua cổng, lấy `totalMs` trên dòng `summary journey=portal` có `result=world_frame`.
+
 Các phép đo có thể chồng thời gian. Không cộng từng lệnh mạng vào tổng thời gian chờ. Giữ riêng kết quả có cache và tải mới.
 
 ## Mobile preview
