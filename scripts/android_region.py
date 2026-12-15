@@ -1007,6 +1007,13 @@ def run():
         stack.callback(server.terminate)
         time.sleep(0.4)
         assert server.poll() is None
+        from urllib.request import ProxyHandler, build_opener
+        origin = build_opener(ProxyHandler({}))
+        for index in ("auras", "spells", "spell-audio", "cast-audio"):
+            path = f"regions/{index}.json"
+            with origin.open(f"http://127.0.0.1:41980/{path}", timeout=5) as response:
+                assert response.read() == (Path("out") / path).read_bytes(), index
+        print("PASS effect and audio indexes served unchanged")
         adb("reverse", "tcp:41980", "tcp:41980")
         adb("shell", "am", "force-stop", PKG)
         # A long-running emulator can reuse a PID from an older APK.
