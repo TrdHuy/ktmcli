@@ -13,6 +13,9 @@ func _ready():
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(frame)
 	frame.size = Vector2(700,400)
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("201e1c")
+	frame.add_theme_stylebox_override("panel",surface)
 	var title := Label.new()
 	title.text = "Chọn biểu tượng nhân vật"
 	title.position = Vector2(37.19,32)

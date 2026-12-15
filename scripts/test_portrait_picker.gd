@@ -67,6 +67,8 @@ func verify():
 	await process_frame
 	await process_frame
 	assert(ui.picker.visible and ui.list.get_child_count()==6)
+	var surface:StyleBox = ui.picker.frame.get_theme_stylebox("panel")
+	assert(surface is StyleBoxFlat and surface.bg_color.a==1.0)
 	var point:Vector2 = ui.list.get_child(1).get_global_rect().get_center()
 	if args.size()==2:
 		await RenderingServer.frame_post_draw
