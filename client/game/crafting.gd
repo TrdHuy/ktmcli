@@ -128,8 +128,15 @@ func observe(session:Dictionary):
 
 func status() -> Dictionary:
 	var points := "Tinh lực %d · Hoạt lực %d"%[energy[1],energy[0]]
+	var current := -1
+	var threshold := 0
 	if rank()>=0:
 		var index:int = data.TotalExp.find_custom(func(row):return row.Level==rank()+1)
-		var limit := str(int(data.TotalExp[index].Exp)) if index>=0 else "N/A"
-		points += " · Cấp %d · Kinh nghiệm %d/%s"%[rank(),skills[category][3],limit]
-	return {"percent":percent,"text":points,"pending":pending,"ready":ready,"automatic":automatic}
+		threshold = int(data.TotalExp[index].Exp) if index>=0 else 0
+		current = int(skills[category][3])
+		points += " · Cấp %d"%rank()
+	var label := "%d/%d"%[current,threshold] if threshold>0 else "Cấp tối đa"
+	if current==-1:
+		label = "N/A"
+	return {"percent":percent,"summary":points,"experience":current,"threshold":threshold,
+		"text":points+" · Kinh nghiệm "+label,"pending":pending,"ready":ready,"automatic":automatic}

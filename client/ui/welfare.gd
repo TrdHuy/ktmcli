@@ -1,6 +1,7 @@
 extends Control
 
 var launch := Button.new()
+var hints := {}
 var panel := Panel.new()
 var list := ItemList.new()
 var claim := Button.new()
@@ -45,6 +46,12 @@ func _ready():
 		tab.size = Vector2(128 if entry[2]<712 else 90,48)
 		tab.text = entry[1]
 		tab.pressed.connect(choose.bind(entry[0]))
+		if entry[0]:
+			var hint := preload("res://ui/activity_hint.gd").new()
+			hint.hide()
+			tab.add_child(hint)
+			hint.position = Vector2(tab.size.x-15,-6)
+			hints[entry[0]] = hint
 	panel.add_child(buy)
 	buy.position = Vector2(680,315)
 	buy.size = Vector2(185,43)
@@ -89,6 +96,8 @@ func choose(code:int):
 	summary = ""
 	rolling = false
 	if not code:
+		for hint in hints.values():
+			hint.hide()
 		panel.hide()
 	list.clear()
 	rows = []
@@ -109,7 +118,7 @@ func show_progress(row:Dictionary):
 	slots.online.visible = kind==541
 	if kind==541:
 		slots.online.text = "Bạn đã Online tổng cộng %s."%slots.duration(seconds)
-		slots.progress.value = slots.percent(seconds,row.threshold)
+		slots.progress.set_progress(slots.percent(seconds,row.threshold))
 
 func select(index:int):
 	var row:Dictionary = rows[index]
@@ -151,8 +160,28 @@ func advance(now:int):
 				select(i)
 
 func _process(_dt:float):
-	if panel.is_visible_in_tree():
+	if not panel.is_visible_in_tree():
+		return
+	if kind==541:
 		advance(Time.get_ticks_msec())
+	elif kind==637:
+		for i in rows.size():
+			if rows[i].state==1:
+				list.set_item_icon_modulate(i,hints[637].self_modulate)
+
+func update_hint(view:Dictionary):
+	var hint = hints[kind]
+	hint.apply(textures.get("top_functions"))
+	match kind:
+		541:
+			# Eligibility uses server time. Only the countdown advances locally.
+			hint.visible = rows.any(func(row):return row.id>step and record>row.threshold)
+		543:
+			hint.visible = record>step+1
+		850:
+			hint.show()
+		_:
+			hint.visible = view.get("hint",rows.any(func(row):return row.state==1))
 
 func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:Dictionary={}):
 	if kind!=view.kind:
@@ -172,7 +201,8 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 	prize = view.get("prize","")
 	if kind in [541,543]:
 		held.clear()
-	set_process(kind==541 and not rows.is_empty())
+	update_hint(view)
+	set_process((kind==541 and not rows.is_empty()) or (kind==637 and hints[637].visible))
 	if kind==850:
 		buy.visible = not view.owned
 		summary = "%s • Còn %d ngày • %d đồng khóa\n"%[view.slogan if view.slogan else "",view.remaining,view.credit]
@@ -186,7 +216,7 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 			var state_label:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(row.state,0,2)]
 			var name_label:String = {1:"Nạp lần đầu",27:"Nạp ngày",38:"Tích nạp",39:"Tích tiêu"}[row.activity]
 			var progress:String = "" if row.activity==1 else " %d/%d"%[row.amount,row.threshold]
-			list.add_item("%s%s     •     %s"%[name_label,progress,state_label])
+			list.add_item("%s%s     •     %s"%[name_label,progress,state_label],hints[637].texture if row.state==1 else null)
 			continue
 		var index := list.add_item(entry_title(row))
 		if kind in [541,543,634,553]:
