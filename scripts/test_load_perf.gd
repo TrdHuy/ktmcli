@@ -30,7 +30,7 @@ func check():
 	assert(stages==perf.stages)
 	perf.reveal(Vector2.ONE)
 	assert(perf.waiting_for_move)
-	perf.portal(28,9,3)
+	perf.portal(28,9,3,{"distance":99.0,"radius":100.0})
 	perf.rendered(1)
 	assert(not perf.waiting_for_move and perf.active==2)
 	perf.response(28,9,2,5)
