@@ -10,7 +10,8 @@ func verify():
 	assert(not loader.visible and loader.mouse_filter==Control.MOUSE_FILTER_STOP)
 	assert(loader.spinner.size==Vector2(150,150) and loader.spinner.position==Vector2(885,465))
 	assert(loader.hint.size==Vector2(1520,50) and loader.hint.position==Vector2(200,515))
-	var image := Image.load_from_file(OS.get_cmdline_user_args()[0])
+	var args := OS.get_cmdline_user_args()
+	var image := Image.create(1500,150,false,Image.FORMAT_RGBA8) if args.is_empty() else Image.load_from_file(args[0])
 	assert(image and image.get_size()==Vector2i(1500,150))
 	var sheet := ImageTexture.create_from_image(image)
 	var spinner = loader.spinner

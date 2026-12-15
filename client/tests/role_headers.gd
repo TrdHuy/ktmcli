@@ -39,8 +39,28 @@ static func run(root,model,panel):
 	panel.show_chat(12,"First",1660)
 	panel.update_rows(entries,textures,1,11660)
 	assert(panel.bubbles[12].alpha==1.0)
+	# After a ten-second stall, a two-frame loop advances once, not ten cycles.
+	assert(panel.rows[0].office_image==textures.rank1)
+	assert(panel.rows[0].mantle_image==textures.cape)
+	panel.update_rows(entries,textures,1,12159)
+	assert(panel.rows[0].office_image==textures.rank1)
 	panel.update_rows(entries,textures,1,12160)
 	assert(panel.bubbles[12].alpha==0.5)
+	assert(panel.rows[0].office_image==textures.rank2)
+	entries[0].office = {}
+	panel.update_rows(entries,textures,1,12161)
+	assert(panel.rows[0].office_image==null and panel.rows[0].mantle_image==textures.cape)
+	entries[0].office = offices[0]
+	panel.update_rows(entries,textures,1,12162)
+	assert(panel.rows[0].office_image==textures.rank1)
+	entries[0].office = {"SpriteNames":["rank2","rank1"],"AnimationSpeed":0.4,"Scale":1}
+	panel.update_rows(entries,textures,1,12163)
+	assert(panel.rows[0].office_image==textures.rank2)
+	entries[0].office = {"SpriteNames":[],"AnimationSpeed":0.0,"Scale":1}
+	panel.update_rows(entries,textures,1,12164)
+	assert(panel.rows[0].office_image==null)
+	entries[0].office = offices[0]
+	print("PASS title sprites, slow frames, fresh waits, empty, replacement and independent mantle")
 	panel.show_chat(12,"Next",12160)
 	panel.update_rows(entries,textures,1,12660)
 	assert(panel.bubbles[12].text=="Next" and panel.bubbles[12].alpha==1.0)
