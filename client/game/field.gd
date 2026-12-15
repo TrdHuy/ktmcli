@@ -1008,10 +1008,36 @@ var reached := 0
 var gathering = preload("res://game/gathering.gd").new()
 var hunt = preload("res://game/hunt.gd").new()
 
+func book_detail(id:int) -> Dictionary:
+	var detail:Dictionary = tasks.detail(id,role_level,items,icons)
+	if detail:
+		var groups:Dictionary = travel.definitions.groups if travel else {}
+		detail.objective = preload("res://game/task_box.gd").describe(tasks.definitions[str(id)],detail.done,
+			items,journal.get("names",{}),tables.maps,groups,map_id,markers)
+	return detail
+
+func follow_book(id:int) -> Dictionary:
+	if not online or frozen or not alive or striking or not pad.intent.is_zero_approx():
+		return {}
+	if not conditions.steer_allowed():
+		return {"warning":"Bạn đang bị trạng thái khống chế, không thể di chuyển!"}
+	var goal:Dictionary = book_detail(id).get("objective",{}).get("goal",{})
+	if not goal:
+		return {}
+	if goal.has("point"):
+		return navigate_link(map_id,goal.point)
+	if goal.type=="npc":
+		return navigate_contact(goal.map,goal.id)
+	if goal.type=="map" and goal.map>0:
+		return navigate_map(goal.map)
+	return begin_objective(goal,id)
+
 func follow(id:int) -> Dictionary:
 	if not online or not alive or striking or not pad.intent.is_zero_approx():
 		return {}
-	var goal:Dictionary = tasks.goal(id,role_level)
+	return begin_objective(tasks.goal(id,role_level),id)
+
+func begin_objective(goal:Dictionary,id:int) -> Dictionary:
 	if goal.is_empty():
 		return {}
 	clear_hunt()
@@ -1032,6 +1058,8 @@ func navigate(destination:int,npc:int) -> Dictionary:
 	if not goals.any(func(member): return int(member)==map_id):
 		var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
 		return started if not started.is_empty() else progress({})
+	if npc==0 and objective.get("type")=="map":
+		return {}
 	return approach_objective(npc)
 
 func touch_drop(point:Vector2) -> bool:

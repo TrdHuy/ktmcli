@@ -175,7 +175,8 @@ func detail(id:int,level:int,items:Dictionary,icons:Dictionary) -> Dictionary:
 			continue
 		var item:Dictionary = items.get(str(int(fields[0])),{})
 		if item:
-			result.items.append({"name":item.Name,"quantity":int(fields[1]),
+			var source := {1:-1,2:int(fields[0]),3:-1,4:0,7:0,9:int(fields[1]),10:1,11:-1,12:100}
+			result.items.append({"name":item.Name,"quantity":source[9],"source":source,
 				"icon":icons.get(item.IconBundleDir+"/"+item.Icon,[])})
 	for task in active:
 		if not result.done and task[2]==id:

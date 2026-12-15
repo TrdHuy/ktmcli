@@ -255,9 +255,22 @@ func handle(intent:Dictionary):
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
 		"book":
-			ui.book.show_list(game.tasks.chain(intent.kind))
+			ui.book.show_list(game.tasks.chain(0),game.tasks.chain(5))
 		"quest_detail":
-			ui.book.show_detail(game.tasks.detail(intent.id,game.role_level,game.items,game.icons))
+			if not ui.book.panel.visible:
+				return
+			if intent.get("follow",false):
+				if ui.book.selected.get("id")!=intent.id:
+					return
+				var route:Dictionary = game.follow_book(intent.id)
+				if route.has("warning"):
+					ui.notice(route.warning)
+				elif route.has("goal"):
+					infra.perform("travel",route)
+				elif route.has("path"):
+					infra.perform("motion",route)
+			else:
+				ui.book.show_detail(game.book_detail(intent.id))
 		"abandon":
 			if game.tasks.active.any(func(t): return t[1]==intent.db and t[2]==intent.id):
 				infra.perform(op,intent)
@@ -625,9 +638,11 @@ func _process(delta):
 	for effect in session.levels:
 		game.magic.decorate(session.local_id,effect,session.rate)
 	for message in game.quest_updates(session.tasks,session.local_id,session.rate):
-		if ui.book.panel.visible and ui.book.selected:
-			ui.book.show_detail(game.tasks.detail(ui.book.selected.id,game.role_level,game.items,game.icons))
 		ui.notice(message)
+	if session.tasks and ui.book.panel.visible:
+		ui.book.refresh_status(game.tasks.completed)
+		if ui.book.selected:
+			ui.book.show_detail(game.book_detail(ui.book.selected.id))
 	if session.phase=="playing":
 		if game.alive and game.reached and game.objective.get("type")=="monster" and session.auto_config:
 			var assist:Dictionary = game.camp.support(Time.get_ticks_msec(),session,game.items)
