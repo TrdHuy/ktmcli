@@ -15,6 +15,16 @@ var offers := []
 var counter = preload("res://ui/npc_counter.gd").new()
 var section := 0
 var unit := ""
+var balance = preload("res://ui/money_box.gd").new(17)
+var currency := -1
+var amounts := []
+var currency_art := {}
+
+func wallet(labels:Array,art:Dictionary):
+	amounts = labels
+	currency_art = art
+	balance.update_amount(currency,amounts,currency_art)
+
 var selected := -1
 var count := 1
 var input := SpinBox.new()
@@ -34,6 +44,9 @@ func _ready():
 		add_child(cell[0])
 		cell[0].position = Vector2(cell[1],cell[2])
 		cell[0].size = Vector2(cell[3],cell[4])
+	add_child(balance)
+	balance.position = Vector2(400,410)
+	balance.size = Vector2(365,44)
 	add_child(preview)
 	preview.position = Vector2(400,88)
 	preview.size = Vector2(80,80)
@@ -96,6 +109,8 @@ func display(state:Dictionary):
 	offers = state.offers
 	sale_start = Time.get_ticks_msec()
 	var units := ["bạc khóa","bạc","đồng","đồng khóa"]
+	currency = state.currency
+	balance.update_amount(currency,amounts,currency_art)
 	unit = units[state.currency] if state.currency in [0,1,2,3] else "điểm"
 	switch_to(0)
 
@@ -108,6 +123,7 @@ func set_inventory(data:Dictionary,images:Dictionary):
 func switch_to(index:int):
 	section = index
 	counter.visible = section==1
+	balance.visible = section==0
 	rows.visible = section==0
 	detail.visible = section==0
 	for node in [less,more,inspect,buy,cancel,input,preview]:

@@ -55,9 +55,7 @@ func _ready():
 		slot(placed,Vector2(index%5,floori(index/5.0))*155,index)
 	equipment = slot(panel,Vector2(352.73,415.5),-1)
 	for i in 4:
-		var label := Label.new()
-		label.add_theme_font_size_override("font_size",24)
-		label.clip_text = true
+		var label = preload("res://ui/money_box.gd").new(24)
 		place(panel,label,Rect2(847 if i in [1,2] else 1205,760 if i>=2 else 842,337,60))
 		funds.append(label)
 
@@ -85,8 +83,8 @@ func confirm():
 	events.append({"op":"submission","action":"send","gift":code.visible,"value":code.text,"submit_revision":revision})
 
 func wallet(labels:Array):
-	for i in mini(labels.size(),funds.size()):
-		funds[i].text = labels[i]
+	for i in funds.size():
+		funds[i].update_amount(i,labels,textures)
 
 func layout(view:Vector2):
 	size = view

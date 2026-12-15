@@ -2,6 +2,7 @@ extends Panel
 
 const ItemBox = preload("res://ui/item_box.gd")
 var events := []
+var purse = preload("res://ui/money_grid.gd").new(13)
 var inventory := GridContainer.new()
 var offer := GridContainer.new()
 var received := GridContainer.new()
@@ -25,10 +26,13 @@ var state := {}
 func _ready():
 	hide()
 	size = Vector2(960,490)
+	add_child(purse)
+	purse.position = Vector2(20,393)
+	purse.size = Vector2(303,74)
 	var title := Label.new()
 	title.text = "Túi đồ"
 	for row in [[title,22,15,298,52],[mine,342,15,242,52],[partner,342,218,390,46],[cancel,770,15,170,52],
-			[scroll,20,76,303,382],[offer,342,72,360,140],[received,342,265,360,140],
+			[scroll,20,76,303,310],[offer,342,72,360,140],[received,342,265,360,140],
 			[own_money,730,76,215,60],[their_money,730,265,215,60],[tax,730,333,215,60],
 			[change,730,152,190,52],[confirm,521,420,200,52],[finish,740,420,200,52]]:
 		add_child(row[0])

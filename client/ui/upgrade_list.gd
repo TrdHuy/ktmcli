@@ -13,6 +13,7 @@ var estimate := RichTextLabel.new()
 var submit := Button.new()
 var close := Button.new()
 var events := []
+var purse = preload("res://ui/money_grid.gd").new(23)
 var inspections := []
 var state := {}
 

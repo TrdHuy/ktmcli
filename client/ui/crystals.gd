@@ -5,6 +5,7 @@ const REFINE := 50138
 var submit := Button.new()
 var close := Button.new()
 var events := []
+var purse = preload("res://ui/money_grid.gd").new(23)
 var board := TextureRect.new()
 var scroll := ScrollContainer.new()
 var bag := GridContainer.new()
@@ -31,7 +32,7 @@ func _ready():
 	bag.add_theme_constant_override("h_separation",8)
 	bag.add_theme_constant_override("v_separation",8)
 	scroll.add_child(bag)
-	for node in [scroll,close,submit]:
+	for node in [scroll,close,submit,purse]:
 		board.add_child(node)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
@@ -131,7 +132,7 @@ func build_forge(mode:int):
 func rebuild(mode:int,textures:Dictionary):
 	for child in board.get_children():
 		board.remove_child(child)
-		if child not in [scroll,close,submit]:
+		if child not in [scroll,close,submit,purse]:
 			child.free()
 	slots.clear()
 	products.clear()
@@ -148,10 +149,12 @@ func rebuild(mode:int,textures:Dictionary):
 	if mode==REFINE:
 		place(bg,960,540,1501,1022)
 		build_refine()
+		place(purse,1335,826,660,130)
 		place(scroll,1335,413,660,545)
 	else:
 		place(bg,960,540,1588,1080)
 		build_forge(mode)
+		place(purse,1358,847,705,137)
 		place(scroll,1358,398,710,599)
 	scroll.scroll_vertical = 0
 

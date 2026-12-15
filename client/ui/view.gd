@@ -460,6 +460,13 @@ func outfit_status(text:String,loading:bool):
 	settings.outfit.disabled = loading
 	notice(text)
 
+func wallet(labels:Array):
+	bag.wallet(labels,hud.textures)
+	submission.wallet(labels)
+	shop.wallet(labels,hud.textures)
+	for window in [signet,enhance,level_up,crystals,trade,warehouse,stalls,tokens]:
+		window.purse.wallet(labels,hud.textures)
+
 func open(textures:Dictionary):
 	cover.textures = textures
 	notifications.marquee.texture = textures.get("Input_ThongBao")

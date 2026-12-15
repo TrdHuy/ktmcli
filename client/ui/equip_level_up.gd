@@ -11,6 +11,7 @@ func _ready():
 	size = board.size*board.scale
 	backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	place(backdrop,750,511,1501,1022)
+	place(purse,1124,796,662,132)
 	place(close,1455,45,60,60)
 	place(submit,1300,928,312,66)
 	place(scroll,1124,383,679,545)

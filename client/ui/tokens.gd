@@ -2,6 +2,7 @@ extends Control
 
 var launch := Button.new()
 var panel := Panel.new()
+var purse = preload("res://ui/money_grid.gd").new(15,[2,3])
 var tabs := OptionButton.new()
 const Shelf = preload("res://ui/token_shelf.gd")
 var offers := Shelf.new()
@@ -42,6 +43,10 @@ func _ready():
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(900,480)
+	panel.add_child(purse)
+	purse.position = Vector2(15,410)
+	purse.size = Vector2(870,43)
+	purse.add_theme_constant_override("h_separation",454)
 	for entry in [[1,"Đồng",15],[2,"Đồng khóa",160],[3,"Gói nạp",305],[0,"Đóng",750]]:
 		var button := Button.new()
 		panel.add_child(button)
