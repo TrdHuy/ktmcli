@@ -20,6 +20,7 @@ func _init():
 	custom_minimum_size = Vector2(280,564)
 	configure("team_Input_Class","team_Input_Class_Active",null,false,true)
 	add_child(preview)
+	preview.visibility_changed.connect(preview.restart_idle)
 	preview.position = Vector2(0,92)
 	preview.size = Vector2(280,355)
 	preview.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
@@ -69,26 +70,10 @@ func clear():
 		layer.hide()
 	text = "" if plus.texture else "+"
 	plus.show()
-	reset_pose()
-
-func reset_pose():
-	preview.set_process(false)
-	preview.skin = {}
-	preview.glow = {}
-	preview.effects = {}
-	preview.frames = []
-	preview.age = 0.0
-	preview.material = null
-	preview.queue_redraw()
+	preview.release_model()
 
 func display(id:int,person:Dictionary,is_leader:bool,school:Dictionary,map_name:String,look:Dictionary):
-	var skin:Dictionary = look.get("skin",{})
-	var glow:Dictionary = look.get("glow",{})
-	if id!=role or preview.skin!=skin or preview.glow!=glow or preview.male!=look.get("male",false):
-		reset_pose()
-		preview.skin = skin
-		preview.glow = glow
-		preview.male = look.get("male",false)
+	preview.update_model(id,look)
 	role = id
 	disabled = false
 	text = ""

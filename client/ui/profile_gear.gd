@@ -44,13 +44,8 @@ func preview_area() -> Rect2:
 func reset():
 	hide()
 	state = {}
-	skin = {}
-	glow = {}
-	frames = []
-	effects = {}
-	material = null
+	release_model()
 	slots = {}
-	set_process(false)
 	prompt.dismiss()
 	pictures = {}
 	for slot in equipment:
@@ -60,16 +55,7 @@ func display_own(card:Dictionary,textures:Dictionary,snapshot:Dictionary):
 	if not card:
 		reset()
 		return
-	if state.get("id")!=card.id or skin!=card.skin or glow!=card.get("glow",{}) or male!=card.male:
-		male = card.male
-		skin = card.skin
-		glow = card.get("glow",{})
-		frames = []
-		effects = {}
-		material = null
-		age = 0
-		set_process(false)
-		queue_redraw()
+	update_model(card.id,card)
 	state = snapshot.duplicate(true)
 	identity.text = "%s   ·   Cấp %d"%[card.name,card.level]
 	faction.text = "%s   %s"%[card.school,card.element]

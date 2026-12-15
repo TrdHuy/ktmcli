@@ -19,6 +19,7 @@ static func run(root,profile,model,modify,storage):
 	var items := {"10":{"ResFemale":2},"11":{"ResFemale":3},"25":{"ResFemale":5},
 		"13":{"ResFemale":4,"IsEquip":true,"DetailType":1},"113":{"ResFemale":7,"IsEquip":true,"DetailType":1}}
 	var first := {}
+	var sheet := ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
 	for spare in [false,true]:
 		grid.reserve.button_pressed = spare
 		var state = model.snapshot(session,spare)
@@ -32,6 +33,13 @@ static func run(root,profile,model,modify,storage):
 		card.slots[3] = {"source":source,"name":"Item","color":Color.WHITE,"count":1,"id":source[2],"icon":[]}
 		model.prepare(card,items,{})
 		grid.display_own(card,{},state)
+		assert(grid.waiting_for_pose and grid.model_id==9 and grid.skin.Weapon==card.skin.Weapon)
+		if spare:
+			assert(grid.frames[0][0][2][0]==0)
+		else:
+			assert(not grid.frames)
+		grid.animate([[[0,sheet,[int(spare),0,1,1,0,0],5]]])
+		assert(not grid.waiting_for_pose and grid.frames[0][0][2][0]==int(spare))
 		assert(grid.identity.text.contains("37") and grid.faction.text.contains("Fire"))
 		assert(grid.equipment.size()==17 and grid.equipment[0].disabled and not grid.equipment[3].disabled)
 		grid.show_item(0)

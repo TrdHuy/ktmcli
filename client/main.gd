@@ -1081,8 +1081,8 @@ func _process(delta):
 	var job:Dictionary = game.magic.take()
 	if job:
 		load_magic(job)
-	for preview in [ui.inspection,ui.profile.gear]+ui.team.previews:
-		if preview.is_visible_in_tree() and preview.skin and not preview.frames:
+	for preview in ui.role_previews:
+		if preview.waiting_for_pose and preview.is_visible_in_tree():
 			var preview_key:String = game.wardrobe.select(preview.skin,preview.male,0,"NormalStand")
 			if preview_key:
 				var poses:Array = game.wardrobe.cache[preview_key]

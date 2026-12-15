@@ -2849,6 +2849,7 @@ func check_board():
 	print("PASS event visibility, countdown, folding and streak refresh")
 
 func check_team():
+	preload("res://tests/role_previews.gd").run(root,preload("res://ui/view.gd").new(),preload("res://game/actors/wardrobe.gd").new())
 	preload("res://tests/social_wire.gd").run(root,AidTransport,preload("res://ui/team.gd"),preload("res://ui/guild.gd"))
 	preload("res://tests/team_frame.gd").run(root,preload("res://ui/team.gd"),preload("res://infra/network/driver/team.gd"),preload("res://infra/network/driver/proto.gd"),preload("res://game/team_cards.gd"))
 	preload("res://tests/team_applicants.gd").run(root,preload("res://ui/team.gd"),preload("res://infra/network/driver/team.gd"),preload("res://infra/network/driver/proto.gd"))

@@ -78,6 +78,8 @@ static func run(root,menu,service,codec,model):
 	ui.receive(team.snapshot(),schools,{},images,maps,cards)
 	assert(ui.list.get_child_count()==0 and team.applicants.is_empty())
 	assert(first.role==75 and first.captain.visible and ui.selected==75 and not ui.controls.kick.visible)
+	assert(first.preview.model_id==75 and first.preview.waiting_for_pose)
+	assert(second.preview.model_id==9 and not second.preview.frames)
 	ui.controls.promote.pressed.emit()
 	assert(ui.events.is_empty())
 	ui.tabs[0].pressed.emit()
