@@ -276,9 +276,9 @@ func load_pending():
 	perf.mark("map_resources")
 	if id!=loaded_map:
 		pending = await content.load_region(id,definition,loading)
-		if flow and flow==perf.active:
-			perf.resources(loading.measure)
 		if pending.is_empty():
+			if flow and flow==perf.active:
+				perf.resources(loading.measure)
 			if interrupted(id,flow):
 				return
 			perf.finish("resource_error")
@@ -290,8 +290,6 @@ func load_pending():
 		await content.prepare_region(id,loading)
 		if id==6:
 			pending = {"markers":await content.landmarks(id,loading)}
-			if flow and flow==perf.active:
-				perf.resources(loading.measure)
 	if interrupted(id,flow):
 		return
 	# Decode a tile per frame into the same cache the first world draw will use.
@@ -308,9 +306,11 @@ func load_pending():
 	if interrupted(id,flow):
 		return
 	if definition.get("ShowMiniMap",false):
-		local_preview = await content.preview(id)
+		local_preview = await content.preview(id,loading.get("measure"))
 		if interrupted(id,flow):
 			return
+	if flow and flow==perf.active:
+		perf.resources(loading.measure)
 	if loading.get("track"):
 		music.change(loading.track)
 	loading.stage = "complete"

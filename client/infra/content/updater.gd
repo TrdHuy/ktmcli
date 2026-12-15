@@ -200,7 +200,7 @@ func prepare_region(id:int,progress:Dictionary):
 	await get_tree().process_frame
 	if not progress.has("track"):
 		progress.stage = "music"
-		progress.track = await soundtrack(id)
+		progress.track = await soundtrack(id,progress.get("measure"))
 	progress.stage = "components"
 	await get_tree().process_frame
 
@@ -324,10 +324,11 @@ func landmarks(id:int,progress:Dictionary={}) -> Dictionary:
 
 var previews := {}
 
-func preview(id:int) -> Texture2D:
+func preview(id:int,measure=null) -> Texture2D:
 	const Region = preload("res://infra/content/region.gd")
+	var transfer := {"measure":measure} if measure!=null else {}
 	if previews.is_empty():
-		var response := await fetch(settings.origin+"regions/previews.json",131072)
+		var response := await fetch(settings.origin+"regions/previews.json",131072,"",transfer)
 		if response.is_empty():
 			return null
 		var catalog = JSON.parse_string(response[0].get_string_from_utf8())
@@ -335,13 +336,16 @@ func preview(id:int) -> Texture2D:
 			return null
 		previews = catalog
 	var entry = previews.get(str(id))
-	if not Region.item(entry) or not await ensure(entry):
+	if not Region.item(entry) or not await ensure(entry,transfer):
 		return null
+	var clock := Time.get_ticks_msec() if measure!=null else 0
 	var archive := ZIPReader.new()
 	if archive.open(store.path(entry))!=OK:
 		return null
 	var texture = loader.texture(archive,"preview")
 	archive.close()
+	if measure!=null:
+		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
 	return texture
 
 func world_art() -> Dictionary:
@@ -432,9 +436,10 @@ var music_index := {}
 var music_digest := ""
 var music_clip:AudioStreamWAV
 
-func soundtrack(id:int) -> AudioStreamWAV:
+func soundtrack(id:int,measure=null) -> AudioStreamWAV:
+	var transfer := {"measure":measure} if measure!=null else {}
 	if not music_index:
-		var response := await fetch(settings.origin+"regions/music.json",524288)
+		var response := await fetch(settings.origin+"regions/music.json",524288,"",transfer)
 		if not response:
 			return null
 		var index = JSON.parse_string(response[0].get_string_from_utf8())
@@ -445,14 +450,19 @@ func soundtrack(id:int) -> AudioStreamWAV:
 	if not preload("res://infra/content/region.gd").item(entry):
 		return null
 	if music_digest==entry.sha256:
+		if measure!=null:
+			measure.hits = measure.get("hits",0)+1
 		return music_clip
-	if not await ensure(entry):
+	if not await ensure(entry,transfer):
 		return null
+	var clock := Time.get_ticks_msec() if measure!=null else 0
 	var zip := ZIPReader.new()
 	if zip.open(store.path(entry))!=OK:
 		return null
 	var clip := preload("res://infra/content/pcm.gd").stream(zip.read_file("music.wav"))
 	zip.close()
+	if measure!=null:
+		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
 	if clip and clip.get_length()>0:
 		music_digest = entry.sha256
 		music_clip = clip
