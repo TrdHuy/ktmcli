@@ -95,6 +95,16 @@ Dùng cùng phiên bản dữ liệu đầu vào với phần địa hình. Các
 
 Đọc riêng số tham chiếu thiếu trong báo cáo tạo gói. `test_spells.gd` chỉ kiểm tra khả năng nạp các gói có trong chỉ mục. Bài kiểm tra này không xác nhận tất cả tham chiếu đều có tệp nguồn hay âm thanh phát đúng thời điểm trên thiết bị.
 
+### Chạy thử với máy chủ QA trên tablet
+
+Dùng SM-X236B ở chế độ ngang 1920×1200, đã mở khóa và cho phép ADB. Trỏ các cổng local 41911, 41970 và 42980 đến SDK, máy chủ game và CDN QA tương ứng. Dùng hồ sơ QA riêng, nhập sẵn `QA_USER` và `QA_PASSWORD` qua môi trường riêng của máy dev. Cần `adb` và `aapt` từ Android SDK.
+
+```sh
+python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk "$APK"
+```
+
+Script giữ dữ liệu và cache, chỉ cài đè khi APK khác, thêm chuyển tiếp ADB nếu chưa có rồi mở lại ứng dụng QA. Luồng thử đi qua đăng nhập, chọn nhân vật, vào bản đồ và mở túi. Script dừng khi ứng dụng mất tiêu điểm trước thao tác. Mặc định không chụp ảnh. Thêm `--evidence /tmp/map.png` để lưu ảnh bản đồ và túi. Chỉ dùng `--guest` khi màn đăng nhập trống. Kiểm tra và che thông tin riêng trước khi chia sẻ ảnh.
+
 ## Mobile preview
 
 Pull requests run source checks without private inputs. For the APK and iPhone simulator smoke test, select a reviewed branch in **Mobile preview → Run workflow**. The protected environment `port-smoke` needs a fine-grained `PORT_INPUTS_READ` token with read-only contents and metadata access to the three pinned repositories under the repository owner. Limit deployments to trusted branches. The preparer fetches the pinned revisions into the temporary runner directory. It never commits or uploads source bundles. The simulator starts a local origin and waits for the map-ready marker before saving `iphone.png`. A code check alone does not establish a device pass.
