@@ -30,7 +30,8 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 			if entry.hostile and (not monster or monster[9]<=0):
 				continue
 			var npc:Dictionary = residents.get(id,{}) if not entry.hostile and not entry.portal else {}
-			var hidden:bool = not entry.portal and state.display[7]!=0
+			var prefs:Array = entry.get("prefs",state.display)
+			var hidden:bool = not entry.portal and prefs[7]!=0
 			var key:Array = entry.actor
 			var row:Dictionary = active.get(key,{})
 			if row.is_empty() or row.hidden!=hidden:
@@ -50,7 +51,7 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 					row.height = floori(int(frame[3])*(0.75 if npc else 5.0/6))
 			if now<row.ready or row.height==0:
 				continue
-			var show:bool = entry.portal or state.display[3]==0
+			var show:bool = entry.portal or prefs[3]==0
 			var kind:int = monster.get(17,10)
 			# Unity's setting setter reapplies the bar variant even when the flag is off.
 			row.bar = kind!=10

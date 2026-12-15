@@ -4,12 +4,12 @@ extends RefCounted
 # Flip the vertical axis when projecting the collider into the drawn scene.
 const ROLE_BOX := Rect2(-60,-125,100,150)
 
-static func role_at(point:Vector2,entries:Array,players:Dictionary,local_id:int) -> int:
+static func role_at(point:Vector2,entries:Array,players:Dictionary,local_id:int,prefs:Array=[]) -> int:
 	var result := -1
 	var front := -INF
 	for entry in entries:
 		var id:int = entry.id
-		if id==local_id or entry.pos.y<front or not players.has(id) or players[id].hp<=0:
+		if (prefs and entry.get("prefs",prefs)[6]) or id==local_id or entry.pos.y<front or not players.has(id) or players[id].hp<=0:
 			continue
 		if ROLE_BOX.has_point(point-entry.pos):
 			result = id

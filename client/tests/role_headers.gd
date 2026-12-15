@@ -46,8 +46,13 @@ static func run(root,model,panel):
 	assert(panel.bubbles[12].text=="Next" and panel.bubbles[12].alpha==1.0)
 	panel.update_rows(entries,textures,1,23160)
 	assert(panel.bubbles.is_empty())
+	state.players[0].prefs = state.display.duplicate()
 	state.display[3] = 1
 	state.display[4] = 1
+	entries = model.project(state,session,titles,true)
+	assert(entries[1].hp==50 and not entries[1].name.is_empty())
+	assert(entries[2].name.is_empty())
+	state.players[0].erase("prefs")
 	session.riding = true
 	session.duel_id = 12
 	entries = model.project(state,session,titles,true)

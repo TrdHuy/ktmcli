@@ -22,7 +22,7 @@ func clear():
 	points = {}
 
 func hit(game,position:Vector2) -> Dictionary:
-	if not game.online or game.frozen or game.display[7] or not game.state.has("area"):
+	if not game.online or game.frozen or not game.state.has("area"):
 		return {}
 	if generation!=game.sprites.crowd.generation or not game.sprites.crowd.live:
 		return {}
@@ -35,6 +35,9 @@ func hit(game,position:Vector2) -> Dictionary:
 		var records:Dictionary = points if gather else residents
 		for id in records:
 			var row:Dictionary = records[id]
+			var prefs:Array = game.display if gather or game.display_queue.order.is_empty() else game.display_queue.settings(game.display_queue.NPC,id,row,game.display)
+			if prefs[7]:
+				continue
 			var point := Vector2(row[4],row[5]) if gather else Vector2(row[5],row[6])
 			var pos:Vector2 = game.state.origin+point*Vector2(1,-1)
 			if pos.y<front or not game.state.area.has_point(pos) or not BOX.has_point(mouse-pos):

@@ -270,7 +270,7 @@ func handle(intent:Dictionary):
 		"settings":
 			ui.settings.open(game.display)
 		"save_settings":
-			game.display = intent.values
+			game.apply_display(intent.values)
 			infra.perform("save_settings",{"text":game.display_text()})
 		"agenda":
 			ui.agenda.show_day(game.agenda(intent.day,server_ms))

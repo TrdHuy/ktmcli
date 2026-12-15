@@ -111,6 +111,14 @@ var supplies = preload("res://game/consumables.gd").new()
 const Display = preload("res://game/display.gd")
 var display := Display.load_values("",OS.get_name()=="Android")
 
+var display_queue = preload("res://game/actors/display_queue.gd").new()
+var bot_headers := {}
+var residents := {}
+
+func apply_display(values:Array):
+	display_queue.start(display,players,bot_headers,creatures,residents)
+	display = values
+
 func display_text() -> String:
 	return Display.encode(display)
 
@@ -119,6 +127,9 @@ var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	display_queue.reset()
+	bot_headers = {}
+	residents = {}
 	role_touches.clear()
 	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
 	train_skills = []
@@ -465,6 +476,7 @@ func step(dt:float):
 		age = 0
 
 func advance(dt:float,trial:Dictionary,margin:float) -> Array:
+	display_queue.advance()
 	pad_margin = margin
 	step(minf(dt,0.1))
 	conditions.opacity.sample(Time.get_ticks_msec(),hero,terrain.zones,terrain.side)
@@ -513,6 +525,7 @@ func change_region(data:Dictionary):
 	if not data.has("id"):
 		markers = data.markers
 		return
+	display_queue.reset()
 	map_id = data.id
 	markers = data.markers
 	terrain.configure(data,tables.maps[str(map_id)])
@@ -525,7 +538,19 @@ func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.fallen = fallen
 	sprites.crowd.portals.tick(Time.get_ticks_msec(),terrain.zones,terrain.side)
 	sprites.crowd.residents.sample(Time.get_ticks_msec(),terrain.zones,terrain.side)
-	return sprites.plan_units(state.area,state.origin)
+	var request := sprites.plan_units(state.area,state.origin)
+	if not display_queue.order.is_empty():
+		for peer in state.players:
+			peer.prefs = display_queue.settings(display_queue.PEER,peer.id,players[peer.id],display)
+		for entry in sprites.onscreen:
+			if entry.portal:
+				continue
+			var id:int = entry.actor[0]
+			var group:int = display_queue.MONSTER if entry.hostile else display_queue.NPC
+			var actors:Dictionary = creatures if entry.hostile else residents
+			if actors.has(id):
+				entry.prefs = display_queue.settings(group,id,actors[id],display)
+	return request
 
 func actor_ready(request:Dictionary,clip:Dictionary):
 	sprites.crowd.complete(request,clip)
@@ -561,6 +586,8 @@ func release_actor(group:Dictionary,id:int):
 		casting.selected = -1
 
 func creature_step(session_data:Dictionary,dt:float):
+	bot_headers = session_data.get("bot_headers",{})
+	residents = session_data.get("residents",{})
 	if session_data.has("residents"):
 		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),session_data.get("population",{}).has("units")):
 			magic.aura(mark,0,session_data.rate)
@@ -1316,9 +1343,9 @@ func stalls(nearby:Dictionary):
 		vendor = 0
 
 func role_at(point:Vector2) -> int:
-	if not online or frozen or not alive or display[6]:
+	if not online or frozen or not alive:
 		return -1
-	return WorldClick.role_at(to_local(point),state.get("players",[]),players,local_actor)
+	return WorldClick.role_at(to_local(point),state.get("players",[]),players,local_actor,display)
 
 func press_role(event:InputEventScreenTouch) -> bool:
 	var id := role_at(event.position)

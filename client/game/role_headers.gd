@@ -28,9 +28,11 @@ static func office(rank:int,levels:Array) -> Dictionary:
 static func text(value) -> String:
 	return value if value is String else ""
 
-static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Dictionary,offices:Array,mantles:Array,kind:String,leader:bool,bot:bool) -> Dictionary:
+static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Dictionary,offices:Array,mantles:Array,kind:String,leader:bool,bot:bool,prefs:Array=[]) -> Dictionary:
+	if not prefs:
+		prefs = state.display
 	var mounted:bool = player.get(54,false)
-	var show_name:bool = leader or state.display[3]==0
+	var show_name:bool = leader or prefs[3]==0
 	var tint:Color = DANGER if kind=="danger" else (ENEMY if kind=="enemy" else (SELF if leader else NORMAL))
 	var pk:int = 0 if bot else clampi(player.get(11,0),0,4)
 	var team := ""
@@ -44,7 +46,7 @@ static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Di
 		"name":text(player.get(2)) if show_name else "","color":tint,
 		"title":text(player.get(57)) if show_name else "","guild":text(player.get(58)) if show_name else "",
 		"personal":title.get("Text",""),"team":team,"pk":"PK %d"%pk if pk else "",
-		"hp":percent(player.get(16,0),player.get(17,0)) if leader or state.display[4]==0 else -1,
+		"hp":percent(player.get(16,0),player.get(17,0)) if leader or prefs[4]==0 else -1,
 		"hp_color":tint if kind in ["danger","enemy"] else LIFE,
 		"mp":percent(player.get(18,0),player.get(19,0)) if leader else -1,
 		"mantle":mantle(player.get(60,0),mantles),"office":office(player.get(62,-1),offices)}
@@ -73,5 +75,5 @@ static func project(state:Dictionary,session:Dictionary,titles:Dictionary,allowe
 			continue
 		var challenged:bool = id==session.duel_id or session.hostile.has(id)
 		var kind := "" if bot else Relations.classify(session.relation,data,allowed,challenged,session.members.has(id))
-		rows.append(make(id,data,entry.pos,state,titles,offices,mantles,kind,false,bot))
+		rows.append(make(id,data,entry.pos,state,titles,offices,mantles,kind,false,bot,entry.get("prefs",state.display)))
 	return rows
