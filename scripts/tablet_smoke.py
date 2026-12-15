@@ -1,0 +1,192 @@
+"""Real QA only. Keep device settings and app data intact."""
+
+import argparse
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import time
+import urllib.request
+from pathlib import Path
+
+PACKAGE = "org.wayfarerlab.audit"
+PORTS = {41911: 41911, 41970: 41970, 41980: 42980}
+
+
+class Tablet:
+    def __init__(self, serial):
+        if not serial or serial.startswith("emulator-"):
+            raise ValueError("Choose an authorized tablet explicitly")
+        self.cmd = ["adb", "-s", serial]
+        self.pid = None
+
+    def adb(self, *args, data=None, timeout=25):
+        return subprocess.run(
+            [*self.cmd, *args],
+            input=data,
+            capture_output=True,
+            check=True,
+            timeout=timeout,
+        ).stdout
+
+    def shell(self, *args):
+        return self.adb("shell", *args).decode(errors="replace")
+
+    def focus(self):
+        if PACKAGE + "/" not in self.shell("dumpsys window | grep mCurrentFocus="):
+            raise RuntimeError("App lost foreground")
+
+    def install(self, apk):
+        if self.shell("getprop", "ro.product.model").strip() != "SM-X236B":
+            raise RuntimeError("Unexpected tablet model")
+        if "1920, 1200" not in self.shell("dumpsys display | grep mCurrentDisplayRect"):
+            raise RuntimeError("Expected landscape tablet")
+        aapt = shutil.which("aapt")
+        if not aapt:
+            tools = Path(os.environ["ANDROID_HOME"]) / "build-tools"
+            aapt = max(tools.glob("*/aapt"), key=lambda path: path.parent.name)
+        info = subprocess.check_output(
+            [str(aapt), "dump", "badging", str(apk)], text=True
+        )
+        if not info.startswith(f"package: name='{PACKAGE}' ") or not re.search(
+            "^native-code: .*'arm64-v8a'", info, re.MULTILINE
+        ):
+            raise RuntimeError("Expected the ARM64 QA application")
+        digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+        print("APK", digest, flush=True)
+        old = (
+            self.shell("pm", "path", PACKAGE).strip()
+            if self.shell("pm", "list", "packages", PACKAGE).strip()
+            else ""
+        )
+        if old:
+            path = old.splitlines()[0].removeprefix("package:")
+            if not re.fullmatch(r"/data/app/[-a-zA-Z0-9_~/=+.]+/base.apk", path):
+                raise RuntimeError("Unexpected package path")
+            if self.shell("sha256sum", path).startswith(digest):
+                print("Reuse APK", flush=True)
+                return
+        if b"Success" not in self.adb(
+            "install", "--no-incremental", "-r", str(apk), timeout=210
+        ):
+            raise RuntimeError("Install failed")
+        print("APK installed", flush=True)
+
+    def connect(self):
+        with urllib.request.urlopen(
+            "http://127.0.0.1:42980/catalog.json", timeout=6
+        ) as r:
+            if r.status != 200:
+                raise RuntimeError("CDN unavailable")
+        rules = [
+            line.split()[-2:]
+            for line in self.adb("reverse", "--list").decode().splitlines()
+            if line
+        ]
+        for device, host in PORTS.items():
+            pair = [f"tcp:{device}", f"tcp:{host}"]
+            if pair not in rules:
+                self.adb("reverse", "--no-rebind", *pair)
+
+    def wait(self, marker, limit=90):
+        deadline = time.monotonic() + limit
+        while time.monotonic() < deadline:
+            log = self.shell(
+                "logcat", "-d", "-T", self.since, f"--pid={self.pid}", "-s", "godot"
+            )
+            if "SCRIPT ERROR:" in log:
+                raise RuntimeError("Godot runtime error")
+            match = re.search(marker, log)
+            if match:
+                print("PASS", match.group(), flush=True)
+                return match.group()
+            time.sleep(1)
+        raise RuntimeError("Missing " + marker)
+
+    def tap(self, x, y):
+        self.focus()
+        self.shell("input", "tap", str(x), str(y))
+        time.sleep(0.7)
+
+    def fill(self, x, y, key):
+        value = os.environ[key]
+        if not re.fullmatch(r"[a-zA-Z0-9_.@-]{1,40}", value):
+            raise ValueError("Unsupported QA input")
+        self.tap(x, y)
+        self.focus()
+        self.adb("shell", "-T", data=("input text " + value + "\n").encode())
+        time.sleep(0.6)
+        if "mInputShown=true" in self.shell("dumpsys input_method | grep mInputShown="):
+            self.focus()
+            self.shell("input", "keyevent", "4")
+            time.sleep(0.9)
+
+    def capture(self, path):
+        self.focus()
+        if path:
+            path.write_bytes(self.adb("exec-out", "screencap", "-p"))
+
+    def start(self, guest=None):
+        self.since = self.shell("date", "+%s.000").strip()
+        self.shell(
+            "am",
+            "start",
+            "-W",
+            "-S",
+            "-n",
+            PACKAGE + "/com.godot.game.GodotAppLauncher",
+        )
+        self.pid = self.shell("pidof", PACKAGE).strip()
+        if not self.pid.isdecimal():
+            raise RuntimeError("Application did not start")
+        self.wait("VILLAGE_READY", 220)
+        time.sleep(1)
+        self.capture(guest)
+        self.fill(961, 467, "QA_USER")
+        self.fill(961, 594, "QA_PASSWORD")
+        self.tap(961, 810)
+        stage = self.wait("SERVER_LIST_READY|SESSION cmd=101 ", 45)
+        if stage == "SERVER_LIST_READY":
+            time.sleep(0.8)
+            self.tap(960, 933)
+            self.wait("SESSION cmd=101 ", 25)
+        time.sleep(2)
+        self.tap(1785, 1146)
+        self.wait(r"ENTER_OK map=\d+", 180)
+        time.sleep(4)
+        self.focus()
+
+    def open_bag(self):
+        self.tap(1856, 683)
+        self.tap(1754, 778)
+        self.wait(r"BAG_OPEN slots=\d+ visible=\d+", 10)
+        time.sleep(0.6)
+        self.focus()
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("--serial", required=True)
+    p.add_argument("--apk", type=Path, required=True)
+    p.add_argument("--evidence", type=Path)
+    p.add_argument(
+        "--guest",
+        type=Path,
+        help="Capture blank login only on a dedicated test profile",
+    )
+    args = p.parse_args()
+    os.umask(0o077)
+    for key in ("QA_USER", "QA_PASSWORD"):
+        if not re.fullmatch(r"[a-zA-Z0-9_.@-]{1,40}", os.getenv(key, "")):
+            p.error("Missing or unsupported " + key)
+    device = Tablet(args.serial)
+    device.install(args.apk)
+    device.connect()
+    device.start(args.guest)
+    device.capture(args.evidence)
+    device.open_bag()
+    if args.evidence:
+        bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
+        device.capture(bag)
+    device.tap(1373, 191)
