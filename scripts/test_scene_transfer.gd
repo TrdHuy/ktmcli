@@ -172,7 +172,21 @@ func check_resume(game):
 	game.combat.mode = 1
 	game.combat.region = 6
 	game.skill_buttons.mode = 1
+	# Keep references to all routes across the scene boundary.
+	var previous := [game.motion]
+	for group in [game.players,game.creatures,game.fallen]:
+		var route = preload("res://game/motion.gd").new()
+		group[98] = {"motion":route}
+		previous.append(route)
+	for route in previous:
+		route.path = [Vector2(12,15)]
+		route.walking = true
+		route.following = 72
 	game.session({"phase":"loading_region"})
+	for route in previous:
+		assert(route.path.is_empty() and not route.walking and route.following==-1)
+	assert(game.motion!=previous[0] and not game.motion.path)
+	assert(not game.players and not game.creatures and not game.fallen)
 	game.session(data)
 	game.quest_updates([])
 	assert(not game.skill_buttons.mode and not game.combat.mode)

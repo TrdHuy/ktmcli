@@ -222,6 +222,7 @@ func session(data:Dictionary):
 		tasks.start({},[],[])
 		tracked = []
 	seeking = 0
+	motion.cancel()
 	for group in [players,creatures,fallen]:
 		for actor in group.values():
 			if actor.has("motion"):
