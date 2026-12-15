@@ -1,5 +1,6 @@
 extends Control
 
+const Timing = preload("res://ui/sprite_timing.gd")
 const REFERENCE := Vector2(2230,1080)
 const OUTLINE := Color("16120f")
 const TEXT_COLORS := {"title":Color("58ff7a"),"guild":Color("00d3ff"),"personal":Color("ff58eb")}
@@ -54,11 +55,7 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int):
 		if life.frames<=(60 if row.leader else 0):
 			continue
 		for key in ["mantle","office"]:
-			var rank:Dictionary = row[key]
-			if not is_same(life.get(key),rank):
-				life[key] = rank
-				life[key+"_at"] = now
-			row[key+"_image"] = frame(rank,now-life[key+"_at"]) if rank else null
+			row[key+"_image"] = frame(life,key,row[key],now)
 		rows.append(row)
 	for id in bubbles.keys():
 		if not current.has(id):
@@ -66,11 +63,22 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int):
 	active = current
 	queue_redraw()
 
-func frame(rank:Dictionary,elapsed:int):
-	if rank.SpriteNames.is_empty() or rank.AnimationSpeed<=0:
+func frame(life:Dictionary,key:String,rank:Dictionary,now:int):
+	if not rank:
+		life.erase(key)
 		return null
-	var index:int = floori(elapsed*rank.SpriteNames.size()/(rank.AnimationSpeed*1000.0))%rank.SpriteNames.size()
-	return textures.get(rank.SpriteNames[index])
+	var track = life.get(key)
+	if not track or not is_same(track.rank,rank):
+		var timing := Timing.new()
+		timing.start(rank.SpriteNames.size(),rank.AnimationSpeed)
+		track = {"rank":rank,"timing":timing,"at":now}
+		life[key] = track
+	else:
+		track.timing.advance((now-track.at)/1000.0)
+		track.at = now
+	if not track.timing.playing:
+		return null
+	return textures.get(rank.SpriteNames[track.timing.index])
 
 func label(text:String,anchor:Vector2,size_px:int,color:Color):
 	if not text:
