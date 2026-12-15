@@ -127,6 +127,10 @@ class Game(StreamRequestHandler):
             105: b"9:0",
             106: b"9",
         }
+        if self.server.creation:
+            replies[101] = b"1:8$0$1$Sample$12$0$"
+            replies[40000] = b"1:6"
+            replies[102] = b"2:8$0$1$Sample$12$0$|9$1$0$Newhero$1$0$"
         returning = self.server.disconnect.is_set()
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
@@ -143,6 +147,20 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if self.server.creation and cmd in (40000,102,104):
+                body = bytes(v ^ 0x8C for v in packet[7:]).decode()
+                if cmd == 40000:
+                    assert body == "7:test"
+                elif cmd == 102:
+                    fields = body.split(":")
+                    assert fields == ["7","test","1","0","Newhero$","7","1"]
+                else:
+                    assert body == "7:9:GodotQA:GodotHarness"
+                    self.server.created.set()
+                    return
+                data = replies[cmd]
+                self.wfile.write(struct.pack("<IH", len(data)+2,cmd)+data)
+                continue
             if cmd==160:
                 used=decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert used=={1:9,2:37},used
@@ -1003,6 +1021,8 @@ def run():
         ]:
             if key == "game_port":
                 game = server
+                server.creation = "--creation" in sys.argv
+                server.created = threading.Event()
                 entered = threading.Event()
                 server.failed = failed = threading.Event()
                 server.entered = entered
@@ -1212,6 +1232,24 @@ def run():
         wait("SESSION cmd=101")
         time.sleep(1.1)
         capture("roster")
+        if game.creation:
+            adb("shell","input","tap","120","486")
+            wait("SESSION cmd=40000")
+            time.sleep(0.8)
+            adb("shell","input","tap","135","963")
+            time.sleep(0.45)
+            adb("shell","input","tap","960","1015")
+            time.sleep(0.5)
+            adb("shell","input","text","Newhero")
+            time.sleep(0.25)
+            if "mInputShown=true" in adb("shell","dumpsys","input_method").decode():
+                adb("shell","input","keyevent","4")
+                time.sleep(0.5)
+            capture("create-female")
+            adb("shell","input","tap","1669","995")
+            assert game.created.wait(8) and not failed.is_set()
+            print("PASS Android creation via empty slot, first village, female, name, enter newest role")
+            return
         adb("shell", "input", "tap", "1790", "1028")
         time.sleep(0.25)
         capture("loading")
