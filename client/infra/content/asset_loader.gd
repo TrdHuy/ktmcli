@@ -191,10 +191,20 @@ func load_set(world:String,actors:String) -> Dictionary:
 			return {}
 	return data
 
-func roster_art(path:String) -> Dictionary:
+func roster_art(path:String,animation:bool=true) -> Dictionary:
 	var zip := ZIPReader.new()
 	if zip.open(path)!=OK:
 		return {}
+	var skins := {}
+	for part in ["scene","logo","back","slot","picked","exit","enter"]:
+		var key:String = "role_intro_"+part
+		if zip.file_exists(key+".png"):
+			var skin = texture(zip,key)
+			if not skin:
+				return {}
+			skins[part] = skin
+	if not animation:
+		return {"skins":skins}
 	var clips = JSON.parse_string(zip.read_file("role_intro.json").get_string_from_utf8())
 	if not clips is Array or clips.size()!=2:
 		return {}
@@ -204,7 +214,7 @@ func roster_art(path:String) -> Dictionary:
 		if not image or not valid_intro(clips[i],image.get_size()):
 			return {}
 		sheets.append(image)
-	return {"clips":clips,"sheets":sheets}
+	return {"clips":clips,"sheets":sheets,"skins":skins}
 
 static func valid_intro(clip,extent:Vector2) -> bool:
 	if not clip is Dictionary or not clip.get("frames") is Array:

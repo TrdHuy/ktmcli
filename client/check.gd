@@ -155,6 +155,11 @@ func exercise():
 	assert(flow.decide({"op":"login"})=="login")
 	flow.observe({"phase":"roster","role":1})
 	assert(flow.decide({"op":"select"})=="select")
+	assert(flow.decide({"op":"role_exit"})=="")
+	for window in ["roster","creation"]:
+		flow.observe({"phase":window})
+		assert(flow.decide({"op":"role_back"})=="role_back")
+		assert(flow.phase=="guest" and flow.decide({"op":"role_exit"})=="")
 	var scene = load("res://main.tscn").instantiate()
 	root.add_child(scene)
 	# HTTP and filesystem work finish on wall time, independent of render speed.
@@ -5320,6 +5325,7 @@ func check_login_view():
 	form.display("guest",[])
 	assert(form.user.visible and form.password.visible and form.password.secret)
 	preload("res://tests/role_choices.gd").check(form)
+	preload("res://tests/role_frame.gd").check(form)
 	form.free()
 
 func check_hotkeys():

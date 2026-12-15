@@ -375,6 +375,11 @@ func perform(op:String,data:Dictionary):
 				phase = "creation" if driver.roster.is_empty() else "roster"
 			else:
 				phase = "guest"
+		"role_back","role_exit":
+			if phase=="roster" or (phase=="creation" and op=="role_back"):
+				driver.drop()
+				driver.failure = ""
+				phase = "guest"
 		"new_role":
 			phase = "loading_villages"
 			phase = "creation" if await driver.load_villages() else "lost"

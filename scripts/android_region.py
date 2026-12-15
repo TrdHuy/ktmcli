@@ -1212,7 +1212,7 @@ def run():
         wait("SESSION cmd=101")
         time.sleep(1.1)
         capture("roster")
-        adb("shell", "input", "tap", "1080", "1000")
+        adb("shell", "input", "tap", "1790", "1028")
         time.sleep(0.25)
         capture("loading")
         if "--baseline" in sys.argv:
