@@ -1,5 +1,6 @@
 extends Control
 
+var mini = preload("res://ui/mini_team.gd").new()
 var launcher := Button.new()
 var panel := Panel.new()
 var list := VBoxContainer.new()
@@ -18,6 +19,10 @@ func _ready():
 	launcher.size = Vector2(126,42)
 	launcher.text = "Đội ngũ"
 	launcher.pressed.connect(open)
+	add_child(mini)
+	add_child(mini.tab)
+	add_child(mini.manage)
+	mini.manage.pressed.connect(open)
 	add_child(panel)
 	panel.size = Vector2(770,480)
 	panel.hide()
@@ -77,7 +82,11 @@ func choose(op:String,id:int):
 		return
 	events.append({"op":"team","action":op,"other":id})
 
-func receive(data:Dictionary):
+func mini_active(margin:float,board_active:bool) -> bool:
+	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible)
+
+func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={}):
+	mini.apply(data,me,schools,portraits,textures)
 	state = data
 	if not state.members.has(selected):
 		selected = -1
@@ -121,6 +130,7 @@ func refresh():
 			action(applicant,"Từ chối","reject",id)
 
 func reset():
+	mini.clear()
 	dialog.hide()
 	panel.hide()
 	state = {}
