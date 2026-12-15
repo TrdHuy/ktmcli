@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "texture_formats": "legacy PNG and lossless WebP",
     "resource_bonus": "resource bonus",
     "broadcast": "scrolling broadcast",
     "interaction_guards": "interaction guards",

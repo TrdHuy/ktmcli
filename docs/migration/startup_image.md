@@ -11,7 +11,7 @@ Theo `MainGame.cs:243–270,322–365` tại mốc Client `67914e664ec805c9083f7
 | Tải, giải mã hoặc lưu thất bại | Giữ ảnh cũ, dừng cập nhật và hiển thị nút thoát |
 | Catalog cũ | Đọc `download_back.png` trong `world.zip` như phiên bản trước |
 
-PNG được chuyển từ sprite Background của LoadingResources. Checksum áp dụng cho PNG đã chuyển. Ảnh màn hình cấu hình `config_back.png` vẫn giữ nguyên.
+PNG được chuyển từ sprite Background của LoadingResources. Checksum áp dụng cho PNG đã chuyển. Ảnh cấu hình `config_back` được đóng gói riêng trong world.zip dưới dạng WebP nếu nhỏ hơn PNG và giữ nguyên từng byte RGBA. Client vẫn đọc được PNG cũ.
 
 ## Kiểm thử
 
