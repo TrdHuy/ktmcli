@@ -18,7 +18,7 @@ static func check(panel):
 		for i in [1,0,2,1]:
 			data.rows.append({"id":15+data.rows.size(),"threshold":5,"state":i,"goods":"7,1|bad|7,2|99,3"})
 		panel.receive(data,items,{},textures)
-		assert(not panel.list.visible and not panel.claim.visible)
+		assert(not panel.slots.visible and not panel.claim.visible)
 		assert(rewards.cards.size()==4 and rewards.is_processing())
 		assert(rewards.banner.texture.region.position.y==(0 if kind==634 else 200))
 		assert(rewards.footer.text.contains("12" if kind==634 else "12 ngày"))

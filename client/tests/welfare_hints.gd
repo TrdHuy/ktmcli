@@ -51,6 +51,7 @@ static func check(panel,driver,Proto):
 	assert(not panel.hints[543].visible)
 	panel.receive({"kind":543,"rows":[row],"record":2,"step":0},{},{},atlas)
 	assert(panel.hints[543].visible)
+	var bar = panel.slots.cells[0].progress.get_script().new()
 	panel.choose(637)
 	row.merge({"activity":1,"amount":0})
 	row.state = 1
@@ -63,7 +64,7 @@ static func check(panel,driver,Proto):
 	panel.choose(0)
 	for state in panel.hints.values():
 		assert(not state.visible and not state.is_processing())
-	var bar = panel.slots.progress
+	panel.add_child(bar)
 	var early = bar.get_script().new()
 	early.set_progress(12)
 	assert(early.report.text=="12%")

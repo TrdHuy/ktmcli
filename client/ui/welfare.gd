@@ -9,12 +9,10 @@ var bonus_page := 0
 var launch := Button.new()
 var hints := {}
 var panel := Panel.new()
-var list := ItemList.new()
 var claim := Button.new()
 var buy := Button.new()
 var milestones := preload("res://ui/milestones.gd").new()
 var monthly := preload("res://ui/monthly.gd").new()
-var detail := Label.new()
 var events := []
 var kind := 0
 var rolling := false
@@ -23,13 +21,10 @@ var items := {}
 var icons := {}
 var textures := {}
 var slots = preload("res://ui/welfare_slots.gd").new()
-var held := {}
 var step := 0
 var record := 0
 var received_ms := 0
 var seconds := -1
-var roll_id := -1
-var prize := ""
 
 func _ready():
 	hide()
@@ -83,14 +78,7 @@ func _ready():
 	buy.pressed.connect(func():
 		if kind==850 and buy.visible and not buy.disabled:
 			events.append({"op":"welfare","action":"buy","kind":850}))
-	for node in [list,claim,detail]:
-		panel.add_child(node)
-	list.position = Vector2(15,80)
-	list.size = Vector2(855,236)
-	list.item_selected.connect(select)
-	detail.position = Vector2(22,334)
-	detail.size = Vector2(640,122)
-	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	panel.add_child(claim)
 	claim.position = Vector2(680,362)
 	claim.size = Vector2(185,62)
 	claim.text = "Nhận thưởng"
@@ -101,11 +89,8 @@ func _ready():
 				monthly.pending = true
 				claim.disabled = true
 			return
-		if list.is_anything_selected() and not claim.disabled:
-			var row:Dictionary = rows[list.get_selected_items()[0]]
-			events.append({"op":"welfare","action":"claim","kind":kind,"activity":row.get("activity",0),"id":row.id})
-			if kind in [541,543]:
-				held[row.id] = true
+		if kind in [541,543] and not claim.disabled and not slots.popup.visible:
+			events.append({"op":"welfare","action":"claim","kind":kind})
 			claim.disabled = true)
 
 func layout(view:Vector2):
@@ -113,7 +98,6 @@ func layout(view:Vector2):
 
 func choose(code:int):
 	kind = code
-	held.clear()
 	milestones.clear()
 	monthly.clear()
 	claim.icon = null
@@ -130,12 +114,11 @@ func choose(code:int):
 		page.clear()
 	claim.text = "Nhận thưởng"
 	bonus_title.hide()
-	for control in [list,claim,detail]:
-		control.visible = kind in [541,543]
-	list.size.x = 396 if kind in [541,543] else 855
+	claim.visible = kind in [541,543]
+	if claim.visible:
+		claim.position = Vector2(361,342)
+		claim.size = Vector2(162,52)
 	seconds = -1
-	detail.size.y = 42 if kind==541 else 122
-	detail.clip_text = kind in [541,543,634,553]
 	buy.hide()
 	rolling = false
 	if not code:
@@ -143,26 +126,9 @@ func choose(code:int):
 		for hint in hints.values():
 			hint.hide()
 		panel.hide()
-	list.clear()
 	rows = []
-	detail.text = ""
 	claim.disabled = true
 	events.append({"op":"welfare","action":"open" if kind else "close","kind":kind})
-
-func status(row:Dictionary) -> int:
-	if row.state!=2:
-		if kind==541:
-			return int(seconds>=row.threshold)
-		if kind==543:
-			return int(row.id==step+1)
-	return row.state
-
-func show_progress(row:Dictionary):
-	slots.progress.visible = kind==541
-	slots.online.visible = kind==541
-	if kind==541:
-		slots.online.text = "Bạn đã Online tổng cộng %s."%slots.duration(seconds)
-		slots.progress.set_progress(slots.percent(seconds,row.threshold))
 
 func open_bonus(activity:int):
 	if kind!=637 or (activity!=0 and not bonus_pages.has(activity)):
@@ -248,44 +214,34 @@ func update_month(view:Dictionary):
 		if cell.row.id==monthly.selected:
 			choose_day(index)
 
-func select(index:int):
-	var row:Dictionary = rows[index]
-	var daily := kind in [541,543]
-	claim.disabled = rolling or row.state!=1 or held.has(row.id)
-	if daily:
-		claim.disabled = rolling or not held.is_empty() or not rows.any(func(entry): return entry.state==1)
-	var options:Array = slots.entries(row.goods,items,icons,textures)
-	var labels := PackedStringArray()
-	for item in options:
-		labels.append(item.label)
-	detail.text = "" if daily else ", ".join(labels)
-	if kind in [541,543]:
-		slots.display(options,status(row),daily,prize if rolling and row.id==roll_id else "")
-		show_progress(row)
-
-func entry_title(row:Dictionary) -> String:
-	var state:int = status(row)
-	var label:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(state,0,2)]
-	if state==1 and row.state!=1:
-		label = "Đủ thời gian" if kind==541 else "Mốc kế tiếp"
-	if kind==541:
-		return "%s   •   %d%%   •   %s"%[slots.duration(row.threshold),slots.percent(seconds,row.threshold),label]
-	return "%s %d     •     %s"%["Cấp" if kind==634 else "Ngày",row.threshold,label]
-
 func advance(now:int):
 	var current := record+maxi(0,int((now-received_ms)/1000.0))
-	if current==seconds:
+	if current!=seconds:
+		seconds = current
+		slots.update(true,seconds,step,hints[541].visible)
+
+func update_daily(view:Dictionary,was_rolling:bool):
+	if not rolling and not was_rolling or not slots.visible:
+		slots.display(view,items,icons,textures)
+	if not slots.opened:
+		claim.disabled = true
+		set_process(false)
 		return
-	var previous := seconds
-	seconds = current
-	for i in rows.size():
-		var row:Dictionary = rows[i]
-		list.set_item_text(i,entry_title(row))
-		list.set_item_custom_fg_color(i,slots.COLORS[status(row)])
-		if list.is_selected(i):
-			show_progress(row)
-			if not rolling and previous<row.threshold and current>=row.threshold:
-				select(i)
+	update_hint(view)
+	slots.update(kind==541,seconds,step,hints[kind].visible)
+	if rolling:
+		for cell in slots.cells:
+			if cell.row.id==view.roll_id:
+				cell.play(view.prize)
+				break
+	claim.disabled = rolling or not rows.any(func(row):return row.state==1)
+	claim.flat = slots.sheet!=null
+	claim.expand_icon = true
+	claim.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	claim.icon = Card.region(slots.sheet,Rect2(0,400,196,60)) if slots.sheet else null
+	if claim.flat:
+		claim.text = ""
+	set_process(kind==541)
 
 func _process(_dt:float):
 	if not panel.is_visible_in_tree():
@@ -317,7 +273,7 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 	items = definitions
 	icons = images
 	textures = atlas
-	var selected := list.get_selected_items()[0] if list.is_anything_selected() else 0
+	var was_rolling := rolling
 	rolling = view.get("rolling",false)
 	claim.text = "Đang quay…" if rolling else "Nhận thưởng"
 	rows = view.rows
@@ -325,33 +281,14 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 	seconds = record
 	received_ms = view.get("received_ms",0)
 	step = view.get("step",0)
-	roll_id = view.get("roll_id",-1)
-	prize = view.get("prize","")
-	if kind in [634,553]:
-		update_milestones(view)
-		return
-	if kind in [541,543]:
-		held.clear()
-	update_hint(view)
-	set_process(kind==541 and not rows.is_empty())
-	if kind==637:
-		update_bonuses(view.has("overview"))
-		return
-	if kind==850:
-		update_month(view)
-		return
-	list.clear()
-	if not rows:
-		slots.clear()
-		detail.text = ""
-		claim.disabled = true
-	for row in rows:
-		var index := list.add_item(entry_title(row))
-		if kind in [541,543,634,553]:
-			list.set_item_custom_fg_color(index,slots.COLORS[status(row)])
-		if rolling and row.id==roll_id:
-			selected = index
-	if rows:
-		selected = mini(selected,rows.size()-1)
-		list.select(selected)
-		select(selected)
+	match kind:
+		541,543:
+			update_daily(view,was_rolling)
+		634,553:
+			update_milestones(view)
+		637:
+			update_hint(view)
+			update_bonuses(view.has("overview"))
+		850:
+			update_hint(view)
+			update_month(view)

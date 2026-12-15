@@ -40,49 +40,92 @@ static func check(panel,driver,model):
 		var page := {2:true,3:[{1:1,2:300,3:goods}],4:299} if online else {1:[{1:goods,2:7,3:1}],3:true,4:1}
 		driver.receive(kind,model.encode(schema,page),3,[],100)
 		panel.receive(driver.snapshot(100),definitions)
-		assert(panel.claim.disabled and slots.progress.visible==online)
+		var cell = slots.cells[0]
+		assert(panel.claim.disabled and cell.progress.visible==online)
 		if online:
-			assert(panel.list.get_item_text(0).contains("5 phút") and slots.progress.value==99)
+			assert(cell.title.text.contains("5 phút") and cell.progress.value==99)
 			panel.advance(1099)
-			assert(slots.progress.value==99)
+			assert(cell.progress.value==99)
 			panel.advance(1100)
-			assert(slots.progress.value==100 and panel.claim.disabled)
+			assert(cell.progress.value==100 and panel.claim.disabled)
 			panel.advance(2100)
-			assert(slots.online.text.contains("5 phút 1 giây"))
-		assert(slots.rewards.get_item_custom_fg_color(0)==slots.COLORS[1])
+			assert(slots.footer.text.contains("5 phút 1 giây"))
+		assert(cell.state==1)
 		assert(not driver.request({"kind":kind,"action":"claim"},9))
 		page[4] = 301 if online else 2
 		driver.receive(kind,model.encode(schema,page),3,[],3000)
 		panel.receive(driver.snapshot(3000),definitions)
+		cell = slots.cells[0]
 		assert(not panel.claim.disabled and slots.heading.text.contains("ngẫu nhiên"))
-		assert(slots.preview.visible and slots.preview.text=="Food ×1")
-		slots.preview.pressed.emit()
-		assert(slots.rewards.visible and slots.rewards.item_count==2 and slots.back.visible)
+		assert(cell.preview.visible and cell.prizes[0].label=="Food ×1")
+		cell.preview.pressed.emit()
+		assert(slots.popup.visible and slots.rewards.item_count==2)
 		slots.back.pressed.emit()
-		assert(not slots.rewards.visible and slots.preview.visible)
+		assert(not slots.popup.visible)
 		panel.claim.pressed.emit()
 		assert(panel.claim.disabled and driver.request(panel.events.pop_front(),9)==[kind+1,"9"])
 		driver.receive(kind+1,"9:1:1:302:37,2".to_utf8_buffer(),3,[],3100)
 		panel.receive(driver.snapshot(3100),definitions)
-		assert(slots.reel.visible and slots.stop==11 and panel.rolling)
+		assert(cell.stop==11 and panel.rolling)
 		for i in 420:
-			slots._process(1.0/60.0)
-		assert(slots.passed==11 and slots.tiles[0].text=="Food ×2")
+			cell._process(1.0/60.0)
+		assert(cell.passed==11 and cell.tiles[1].visible and cell.tiles[1].entry.count==2)
 		assert(not driver.snapshot(10099))
 		panel.receive(driver.snapshot(10100),definitions)
-		assert(not slots.reel.visible and panel.claim.disabled and slots.rewards.item_count==1)
-		assert(slots.rewards.get_item_text(0)=="Food ×2" and slots.rewards.get_item_custom_fg_color(0)==slots.COLORS[2])
-		slots.display(slots.prizes,1,true,"37,3")
-		assert(not slots.reel.visible)
+		assert(cell.state==2 and panel.claim.disabled and cell.taken.visible)
+		# A timed state update keeps the original list until the next full query.
+		cell.preview.pressed.emit()
+		assert(slots.rewards.item_count==2 and slots.rewards.get_item_custom_fg_color(0)==slots.COLORS[2])
+		slots.back.pressed.emit()
 		page[5] = 1
 		page[6] = "|broken"
 		driver.receive(kind,model.encode(schema,page),3,[],11000)
 		panel.receive(driver.snapshot(11000),definitions)
-		assert(slots.rewards.item_count==2)
+		assert(slots.cells[0].prizes.size()==2)
 		page[6] = "|37,1"
 		driver.receive(kind,model.encode(schema,page),3,[],12000)
 		panel.receive(driver.snapshot(12000),definitions)
-		assert(slots.rewards.item_count==1 and slots.rewards.get_item_text(0)=="Food ×1")
+		assert(slots.cells[0].prizes.size()==1 and slots.cells[0].prizes[0].label=="Food ×1")
+		check_extended(panel,kind,definitions)
 	panel.choose(0)
 	assert(not slots.visible and not slots.is_processing() and not panel.is_processing())
 	print("PASS welfare item states, elapsed progress, server gating, reels, history and reset")
+
+static func check_extended(panel,kind:int,items:Dictionary):
+	var view := {"kind":kind,"rows":[],"step":0,"record":301,"open":false,"received_ms":100}
+	panel.receive(view,items)
+	var slots = panel.slots
+	assert(slots.cells.is_empty() and panel.claim.disabled and slots.footer.text.contains("chưa được mở"))
+	view.open = true
+	for i in 7:
+		view.rows.append({"id":i+1,"state":int(i==0),"threshold":300*(i+1) if kind==541 else i+1,
+			"goods":"37,1|37,2|bad|37,3|37,4|37,5|37,6|37,7"})
+	var art := {"daily":ImageTexture.create_from_image(Image.create(1024,492,false,Image.FORMAT_RGBA8)),
+		"milestones":ImageTexture.create_from_image(Image.create(1024,1520,false,Image.FORMAT_RGBA8))}
+	panel.receive(view,items,{},art)
+	assert(slots.cells.size()==7 and slots.banner.texture.region.position.y==(0 if kind==541 else 200))
+	assert(slots.cells[0].state==1 and slots.cells[1].state==0)
+	var first = slots.cells[0]
+	first.play("37,8")
+	assert(first.stop==-1)
+	view.merge({"rolling":true,"roll_id":1,"prize":"37,7"})
+	panel.receive(view,items,{},art)
+	assert(first.stop==41 and slots.cells[1].stop==-1)
+	for i in 420:
+		first._process(1.0/60.0)
+	assert(first.passed<first.stop)
+	view.rolling = false
+	view.step = 1
+	view.rows[0].state = 2
+	view.rows[0].goods = "37,7"
+	panel.receive(view,items,{},art)
+	assert(first.taken.visible and first.prizes.size()==7 and first.is_processing())
+	assert(first.effect.texture.region.position.y==1280)
+	for i in 650:
+		first._process(1.0/60.0)
+	assert(first.passed==first.stop and first.tiles[6].visible and first.tiles[6].entry.count==7)
+	first.preview.pressed.emit()
+	assert(slots.rewards.item_count==7 and slots.popup.visible)
+	slots.back.pressed.emit()
+	panel.receive(view,items,{},art)
+	assert(slots.cells[0].prizes.size()==1 and slots.cells[0].prizes[0].count==7)

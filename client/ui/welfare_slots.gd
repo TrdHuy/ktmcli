@@ -1,61 +1,21 @@
 extends Control
 
 const COLORS := [Color("b2bac9"),Color("ffd869"),Color("88e8b2")]
-const HEIGHT := 110.0
-const ROUNDS := 5
-const ACCELERATION := 200.0
-var rewards := ItemList.new()
+const Card = preload("res://ui/recharge_card.gd")
+var cells := []
+var sheet:Texture2D
+var opened := false
+var banner := TextureRect.new()
+var title := Label.new()
+var background := TextureRect.new()
+var bottom := TextureRect.new()
+var footer := RichTextLabel.new()
+var scroll := ScrollContainer.new()
+var strip := HBoxContainer.new()
+var popup := Panel.new()
 var heading := Label.new()
-var preview := Button.new()
+var rewards := ItemList.new()
 var back := Button.new()
-var reel := Control.new()
-var tiles := []
-var prizes := []
-var stop := -1
-var passed := 0
-var speed := 0.0
-var offset := 0.0
-var progress := preload("res://ui/progress_text.gd").new()
-var online := Label.new()
-
-func _ready():
-	hide()
-	position = Vector2(425,80)
-	size = Vector2(445,236)
-	mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(heading)
-	heading.position = Vector2(0,2)
-	add_child(rewards)
-	rewards.position = Vector2(0,34)
-	rewards.size = Vector2(445,202)
-	rewards.fixed_icon_size = Vector2i(45,45)
-	add_child(reel)
-	reel.position = Vector2(0,65)
-	reel.size = Vector2(445,HEIGHT)
-	reel.clip_contents = true
-	for i in 2:
-		var tile := Button.new()
-		tile.size = reel.size
-		tile.mouse_filter = MOUSE_FILTER_IGNORE
-		tile.add_theme_constant_override("icon_max_width",72)
-		reel.add_child(tile)
-		tiles.append(tile)
-	add_child(preview)
-	preview.position = reel.position
-	preview.size = reel.size
-	preview.add_theme_constant_override("icon_max_width",72)
-	preview.pressed.connect(show_list.bind(true))
-	add_child(back)
-	back.position = Vector2(355,-6)
-	back.size = Vector2(90,38)
-	back.text = "Đóng"
-	back.pressed.connect(show_list.bind(false))
-	add_child(progress)
-	progress.position = Vector2(-403,304)
-	progress.size = Vector2(598,26)
-	add_child(online)
-	online.position = Vector2(-403,270)
-	set_process(false)
 
 static func duration(seconds:int) -> String:
 	var parts := PackedStringArray()
@@ -90,66 +50,122 @@ static func entries(goods:String,items:Dictionary,icons:Dictionary,textures:Dict
 		result.append({"id":id,"count":count,"label":"%s ×%d"%[item.Name,count],"icon":texture})
 	return result
 
-func display(options:Array,state:int,daily:bool,prize:String):
-	show()
-	prizes = options
+func _ready():
+	hide()
+	position = Vector2(15,70)
+	size = Vector2(855,396)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	for node in [banner,background,bottom,title,footer,scroll,popup]:
+		add_child(node)
+	for art in [banner,background,bottom]:
+		art.mouse_filter = MOUSE_FILTER_IGNORE
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	banner.size = Vector2(855,104)
+	title.size = banner.size
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",24)
+	background.position = Vector2(9,106)
+	background.size = Vector2(837,229)
+	bottom.position = Vector2(0,340)
+	bottom.size = Vector2(855,56)
+	footer.position = Vector2(12,345)
+	footer.size = Vector2(831,46)
+	footer.bbcode_enabled = true
+	footer.scroll_active = false
+	footer.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	scroll.position = Vector2(30,110)
+	scroll.size = Vector2(796,163)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 8
+	scroll.add_child(strip)
+	strip.add_theme_constant_override("separation",6)
+	popup.position = Vector2(98,8)
+	popup.size = Vector2(660,252)
+	popup.hide()
+	popup.add_child(heading)
+	heading.position = Vector2(14,10)
+	heading.size = Vector2(522,56)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	heading.text = "Danh sách vật phẩm khi nhận sẽ nhận được ngẫu nhiên một món."
+	popup.add_child(rewards)
+	rewards.position = Vector2(14,72)
+	rewards.size = Vector2(632,164)
+	rewards.fixed_icon_size = Vector2i(45,45)
+	popup.add_child(back)
+	back.position = Vector2(544,12)
+	back.size = Vector2(100,44)
+	back.text = "Đóng"
+	back.pressed.connect(popup.hide)
+
+func show_list(cell):
 	rewards.clear()
-	heading.text = "Nhận ngẫu nhiên một món" if daily and state!=2 else "Vật phẩm nhận được"
-	heading.add_theme_color_override("font_color",COLORS[state])
-	stop = -1
-	passed = 0
-	speed = 0
-	offset = 0
-	var target := prize.split(",")
-	for entry in prizes:
-		var i := rewards.add_item(entry.label,entry.icon,false)
-		rewards.set_item_custom_fg_color(i,COLORS[state])
-		if stop<0 and target.size()>=2 and target[0].to_int()==entry.id and target[1].to_int()==entry.count:
-			stop = ROUNDS*prizes.size()+i
-	preview.visible = daily and not prizes.is_empty()
-	back.hide()
-	reel.visible = stop>0
-	rewards.visible = not preview.visible
-	if preview.visible:
-		preview.text = "" if reel.visible else prizes[0].label
-		preview.icon = null if reel.visible else prizes[0].icon
-		preview.flat = reel.visible
-	if reel.visible:
-		draw_tiles()
-	set_process(reel.visible)
+	for i in cell.prizes.size():
+		var index := rewards.add_item(cell.prizes[i].label,cell.tiles[i].icon,false)
+		rewards.set_item_custom_fg_color(index,COLORS[cell.state])
+	popup.show()
 
-func show_list(open:bool):
-	back.visible = open
-	rewards.visible = open
-	preview.visible = not open
-	reel.visible = not open and stop>0
-
-func draw_tiles():
-	for i in 2:
-		var prize:Dictionary = prizes[(passed+i)%prizes.size()]
-		tiles[i].text = prize.label
-		tiles[i].icon = prize.icon
-		tiles[i].position.y = offset-i*HEIGHT
-
-func _process(dt:float):
-	if passed>=stop or not is_visible_in_tree():
+func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
+	clear()
+	var online:bool = view.kind==541
+	sheet = textures.get("daily")
+	if sheet and sheet.get_size()!=Vector2(1024,492):
+		sheet = null
+	banner.texture = Card.region(sheet,Rect2(0,0 if online else 200,1022,198)) if sheet else null
+	title.visible = not sheet
+	title.text = "Online" if online else "7 ngày"
+	var atlas:Texture2D = textures.get("milestones")
+	if atlas and atlas.get_size()!=Vector2(1024,1520):
+		atlas = null
+	background.texture = Card.region(atlas,Rect2(0,400,938,170)) if atlas else null
+	background.size.y = 229 if online else 154
+	bottom.texture = Card.region(atlas,Rect2(0,572,1022,111)) if atlas else null
+	show()
+	opened = view.get("open",true)
+	if not opened:
+		footer.text = "[center]Phúc lợi này chưa được mở![/center]"
 		return
-	speed += ACCELERATION*dt*(1 if passed<=(stop>>1) else -1)
-	offset += speed*dt
-	if offset>HEIGHT:
-		offset -= HEIGHT
-		passed += 1
-		if passed==stop:
-			offset = 0
-			set_process(false)
-	draw_tiles()
+	for row in view.rows:
+		var cell := preload("res://ui/daily_slot.gd").new()
+		strip.add_child(cell)
+		var options := entries(row.goods,items,{},{})
+		for option in options:
+			var item:Dictionary = items[str(option.id)]
+			var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
+			var region:Array = icons.get(key,[])
+			option.icon = region if region.size()==5 else []
+			option.name = item.Name
+			option.unbound = false
+		cell.setup(row,options,duration(row.threshold) if online else "Ngày %d"%row.id,online,textures)
+		cell.preview.pressed.connect(show_list.bind(cell))
+		cells.append(cell)
+
+func update(online:bool,seconds:int,step:int,hint:bool):
+	if not opened:
+		return
+	var note:String
+	if online:
+		note = "Bạn đã Online tổng cộng [color=green]%s[/color]."%duration(seconds)
+		if hint:
+			note += " Nhấn [color=yellow]Nhận[/color] để nhận phần thưởng mốc hiện tại."
+	else:
+		note = "Bạn đã đăng nhập liên tiếp [color=green]%d ngày[/color]."%seconds
+		if hint:
+			note += "Ấn [color=green]Nhận[/color] để nhận quà."
+	footer.text = "[center]"+note+"[/center]"
+	for cell in cells:
+		var ready:bool = seconds>=cell.row.threshold if online else cell.row.id==step+1
+		cell.set_state(2 if cell.row.id<=step else int(ready))
+		if online:
+			cell.progress.set_progress(percent(seconds,cell.row.threshold))
 
 func clear():
 	hide()
-	set_process(false)
-	prizes = []
-	preview.icon = null
+	opened = false
+	scroll.scroll_horizontal = 0
+	cells.clear()
+	for child in strip.get_children():
+		strip.remove_child(child)
+		child.queue_free()
+	popup.hide()
 	rewards.clear()
-	stop = -1
-	for tile in tiles:
-		tile.icon = null
