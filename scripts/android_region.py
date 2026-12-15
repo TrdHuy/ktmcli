@@ -1998,7 +1998,7 @@ def run():
         capture("bonuses")
         friends_tap(590,577,None)
         capture("first-recharge")
-        friends_tap(1440,766,638)
+        friends_tap(1055,780,638)
         capture("bonus-received")
         friends_tap(1420,232,850)
         capture("monthly")

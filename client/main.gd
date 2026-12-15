@@ -186,7 +186,7 @@ func handle(intent:Dictionary):
 			elif ui.bag.visible:
 				ui.bag.act(intent,game.alive and game.conditions.action_allowed(),ui.chat.target.text)
 		"bag_modify","use_items":
-			if intent.get("action","")=="unequip" or (game.alive and game.conditions.action_allowed()):
+			if intent.get("action","") in ["unequip","split"] or (game.alive and game.conditions.action_allowed()):
 				infra.perform(op,intent)
 		"inspect_item":
 			var context := item_context()
@@ -500,6 +500,7 @@ func _process(delta):
 		for item in changes[1]:
 			ui.rewards.push(item)
 		if ui.bag.visible:
+			ui.bag.before_update(session.bag_events)
 			show_bag()
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
 		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session),ui.hud.textures,ui.chat.target.text)
