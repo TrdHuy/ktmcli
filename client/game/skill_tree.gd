@@ -99,6 +99,7 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 	if skill.is_empty():
 		return {}
 	var formatter := Details.new()
+	var support:Dictionary = spells.support(source,faction,route)
 	var desc:String = skill.get("FullDesc","").replace("<enter>","\n").replace("<br>","\n")
 	var lines := [[formatter.markup.sub(desc,"",true),"b8f2ff"],["","ffffff"]]
 	var element := int(skill.get("ElementalSeries",0))
@@ -127,12 +128,12 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 		lines.append(["%s: %d/%d"%["Cấp học" if row.level==0 else "Cấp hiện tại",first,maximum],"3dfff5"])
 		if row.level>0 and row.level>=maximum:
 			lines.append(["Đã đạt cấp cao nhất","ff0f0f"])
-		formatter.skill_lines(skill,spells.properties(row.id,first),first,spells,symbols,lines)
+		formatter.skill_lines(skill,spells.properties(row.id,first),first,spells,symbols,lines,support)
 		if row.level>0 and level<maximum:
 			lines.append(["","ffffff"])
 			lines.append(["Cấp kế tiếp: %d/%d"%[level+1,maximum],"3dfff5"])
 			if skill.get("AttackRadius",0)>0:
 				lines.append(["Cự ly thi triển: %d"%skill.AttackRadius,"3d9eff"])
-			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines)
+			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines,support)
 	return {"main":{"name":row.name,"color":Color.WHITE,"lines":lines,"units":0,"quality":"",
 		"icon":row.icon,"skill":true,"short":row.short,"author":"","price":""},"other":{},"actions":[]}
