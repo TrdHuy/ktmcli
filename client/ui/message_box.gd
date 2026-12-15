@@ -8,6 +8,7 @@ var less := Button.new()
 var more := Button.new()
 var accept := Button.new()
 var cancel := Button.new()
+var warning := ""
 var details := {}
 var events := []
 var low := 0
@@ -68,7 +69,14 @@ func present(row:Dictionary):
 	less.visible = kind==1
 	more.visible = kind==1
 	edit.visible = kind!=0
+	warning = ""
 	edit.secret = row.has("pin")
+	edit.secret_character = "*"
+	edit.max_length = 6 if edit.secret else 0
+	edit.placeholder_text = "Mật khẩu gồm 6 chữ số" if edit.secret else ""
+	if edit.secret:
+		title.text = content.text
+		content.text = "Mật khẩu cấp 2 giúp bảo vệ tài khoản. Bạn chỉ có thể đổi mật khẩu trên website.\nMật khẩu phải gồm đúng 6 chữ số.\nTuyệt đối không cung cấp mật khẩu cấp 2 cho người khác."
 	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER if kind==1 or edit.secret else LineEdit.KEYBOARD_TYPE_DEFAULT
 	edit.text = ""
 	if kind==1:
@@ -103,10 +111,10 @@ func reply(ok:bool):
 		if ok:
 			var pin := edit.text.strip_edges()
 			if not integer(pin):
-				content.text = "Mật khẩu cấp 2 chỉ bao gồm số!"
+				warning = "Mật khẩu cấp 2 chỉ bao gồm số!"
 				return
 			if pin.length()!=6:
-				content.text = "Mật khẩu cấp 2 phải bao gồm 6 chữ số!"
+				warning = "Mật khẩu cấp 2 phải bao gồm 6 chữ số!"
 				return
 			events.append({"op":"second_password","value":pin})
 		dismiss()
@@ -150,4 +158,7 @@ func dismiss():
 	hide()
 	edit.clear()
 	edit.secret = false
+	edit.max_length = 0
+	edit.placeholder_text = ""
+	warning = ""
 	details = {}
