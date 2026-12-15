@@ -28,6 +28,6 @@ def journal():
         row["Time"] = [fields(x, "Hour=Hours Minute") for x in node.findall("Time")]
         schedule[row["ID"]] = row
     actors = actor_names()
-    references = {row[key] for row in tasks.values() for key in ("TargetNPC", "DestNPC")}
+    references = {row[key] for row in tasks.values() for key in ("TargetNPC", "DestNPC", "SourceNPC")}
     names = {key: actors[key] for key in sorted(references) if key in actors}
     return {"tasks":tasks,"schedule":schedule,"names":names}

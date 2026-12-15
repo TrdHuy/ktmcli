@@ -39,7 +39,8 @@ func receive(event:Dictionary) -> String:
 				return "Túi đồ đã đầy, không thể nhận nhiệm vụ!"
 			if event.data[1]<0:
 				return "Không thể nhận nhiệm vụ, hãy thử lại sau!"
-			active.append(event.data)
+			if not active.any(func(task):return task[1]==event.data[1]):
+				active.append(event.data)
 		156:
 			if event.data[1]<0:
 				return ""
@@ -73,23 +74,6 @@ const PREFIX := {0:"[Chính]",2:"[BVĐ]",3:"[Thương hội]",4:"[Hải Tặc]",
 
 func title(row:Dictionary) -> String:
 	return "%s %s"%[PREFIX.get(int(row.TaskClass),"[Khác]"),row.Title]
-
-func tracker() -> Array:
-	var list := []
-	var has_main := false
-	for task in active:
-		var row:Dictionary = definitions.get(str(task[2]),{})
-		if row.is_empty():
-			continue
-		var talk:bool = row.TargetType==0
-		has_main = has_main or row.TaskClass==0
-		list.append({"id":int(row.ID),"title":title(row),"done":talk or ready(task),
-			"progress":"1/1" if talk else "%d/%d"%[task[3],row.TargetNum]})
-	if not has_main:
-		var upcoming := next(0)
-		if not upcoming.is_empty():
-			list.push_front({"id":int(upcoming.ID),"title":"Tiếp theo: "+title(upcoming),"done":false,"progress":""})
-	return list
 
 func goal(id:int,level:int) -> Dictionary:
 	var row:Dictionary = definitions.get(str(id),{})

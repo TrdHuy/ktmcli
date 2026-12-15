@@ -8,8 +8,10 @@ var applicants := {}
 var invite := {}
 var changed := false
 var tip := ""
+var show_team := false
 
 func clear():
+	show_team = false
 	id = -1
 	leader = -1
 	members = {}
@@ -39,6 +41,9 @@ func snapshot() -> Dictionary:
 	changed = false
 	var result := {"id":id,"leader":leader,"members":members.duplicate(true),
 		"requests":applicants.duplicate(true),"invite":invite.duplicate(),"tip":tip}
+	if show_team:
+		result.show_team = true
+		show_team = false
 	tip = ""
 	return result
 
@@ -104,6 +109,7 @@ func ingest(code:int,data:PackedByteArray,me:int):
 				applicants[row[2]] = person(row)
 				tip = "%s muốn xin vào nhóm."%row[3]
 			50018,50020:
+				show_team = code==50020
 				if code==50018:
 					tip = "Bạn đã gia nhập nhóm thành công."
 				id = row[1]

@@ -52,7 +52,7 @@ func over_world_controls(point:Vector2) -> bool:
 	var view := get_viewport().get_visible_rect().size
 	if ui.radar.hits_map(point,view):
 		return true
-	if ui.quick_at(point)>=0 or ui.quest_at(point)>0 or ui.bag_at(point):
+	if ui.quick_at(point)>=0 or ui.bag_at(point):
 		return true
 	for hit in ui.hud.effect_hits:
 		if hit[0].has_point(point):
@@ -93,16 +93,6 @@ func _unhandled_input(event):
 			if slot==0:
 				monster_pick.stop()
 			game.queue_cast(slot)
-			return
-		var id:int = ui.quest_at(event.position)
-		if id>0:
-			var result:Dictionary = game.follow(id)
-			if result.has("warning"):
-				ui.notice(result.warning)
-			elif result.has("goal"):
-				infra.perform("travel",result)
-			elif result.has("path"):
-				infra.perform("motion",result)
 			return
 		if game.online and not game.is_flying() and not over_world_controls(event.position):
 			if game.press_role(event) or game.loot.press(event) or contact_pick.press(game,event):
@@ -264,6 +254,15 @@ func handle(intent:Dictionary):
 		"book":
 			ui.book.show_list(game.tasks.chain(0),game.tasks.chain(5))
 		"quest_detail":
+			if intent.get("mini",false):
+				var result:Dictionary = game.follow_mini(intent.id,intent.db)
+				if result.has("warning"):
+					ui.notice(result.warning)
+				elif result.has("goal"):
+					infra.perform("travel",result)
+				elif result.has("path"):
+					infra.perform("motion",result)
+				return
 			if not ui.book.panel.visible:
 				return
 			if intent.get("follow",false):
