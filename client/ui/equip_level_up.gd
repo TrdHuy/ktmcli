@@ -1,4 +1,4 @@
-extends "res://ui/signet.gd"
+extends "res://ui/upgrade_list.gd"
 
 var recipe := Button.new()
 var product := Button.new()

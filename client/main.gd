@@ -376,6 +376,12 @@ func handle(intent:Dictionary):
 				ui.hotkeys.refresh(game.bindings(auto_context),intent.index)
 		"submission":
 			submit_items(intent)
+		"enhance_item":
+			if ui.enhance.visible:
+				ui.enhance.events.append(intent)
+		"signet_item":
+			if ui.signet.visible:
+				ui.signet.events.append(intent)
 		"crystals":
 			change_stones(intent)
 		"production":
@@ -1089,6 +1095,11 @@ func produce(intent:Dictionary):
 		craft_cards(choices.cards)
 		ui.crafting.refresh(choices,depth,ui.hud.textures)
 
+func forge_bag(result:Dictionary) -> Dictionary:
+	if not result.has("view"):
+		return {}
+	return preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context())
+
 func process_windows(session:Dictionary):
 	var upgrade:Dictionary = level_up.tick(session,game.items,game.upgrades,ui.level_up.drain())
 	ui.level_up.display(upgrade,game.icons,ui.hud.textures)
@@ -1097,13 +1108,13 @@ func process_windows(session:Dictionary):
 	if upgrade.has("order"):
 		infra.perform("forge",upgrade.order)
 	var gear:Dictionary = enhance.tick(session,game.items,game.upgrades,ui.enhance.drain())
-	ui.enhance.display(gear,game.icons,ui.hud.textures)
+	ui.enhance.display(gear,game.icons,ui.hud.textures,forge_bag(gear))
 	if gear.has("warning"):
 		ui.notice(gear.warning)
 	if gear.has("order"):
 		infra.perform("forge",gear.order)
 	var seal:Dictionary = signet.tick(session,game.items,game.upgrades.levels,ui.signet.drain())
-	ui.signet.display(seal,game.icons,ui.hud.textures)
+	ui.signet.display(seal,game.icons,ui.hud.textures,forge_bag(seal))
 	if seal.has("warning"):
 		ui.notice(seal.warning)
 	if seal.has("order"):
