@@ -1,14 +1,19 @@
 extends Control
 
-const RANKS := {0:"Cấp độ",1:"Tài phú",3:"Võ Lâm",4:"Liên đấu",5:"Uy danh",12:"Thiên Vương",11:"Thiếu Lâm",
-	17:"Cái Bang",18:"Thiên Nhẫn",15:"Nga My",16:"Thúy Yên",22:"Đoàn Thị",19:"Võ Đang",20:"Côn Lôn",
-	14:"Ngũ Độc",21:"Minh Giáo",13:"Đường Môn"}
+const RankRow = preload("res://ui/ranking_row.gd")
+const RankTabs = preload("res://ui/ranking_tabs.gd")
+var ranks := RankTabs.new()
+var headings := RankRow.new()
+var own := Label.new()
+var factions := {}
+var mode := 0
+var scroll := ScrollContainer.new()
+var loading := Label.new()
 var events := []
 var panel := Panel.new()
 var title := Label.new()
 var name_input := LineEdit.new()
 var submit := Button.new()
-var filter := OptionButton.new()
 var results := VBoxContainer.new()
 var footer := Label.new()
 var page := 1
@@ -43,20 +48,34 @@ func _ready():
 	next.text = "Trang sau"
 	back.pressed.connect(turn.bind(-1))
 	next.pressed.connect(turn.bind(1))
-	var scroll := ScrollContainer.new()
 	scroll.add_child(results)
 	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for row in [[title,20,20,170,44],[name_input,202,20,312,48],[filter,202,20,312,48],
+	for row in [[title,20,20,170,44],[name_input,202,20,312,48],[own,205,20,478,48],
+			[ranks,16,80,169,398],[headings,197,80,630,34],
 			[submit,530,20,110,48],[close,712,20,126,48],[scroll,20,86,820,392],
 			[footer,168,491,524,50],[back,20,491,144,50],[next,696,491,144,50]]:
 		if row[0]!=close:
 			panel.add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
-	for key in RANKS:
-		filter.add_item(RANKS[key],key)
-	filter.item_selected.connect(change_rank)
+	headings.header()
+	own.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	own.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for id in ranks.buttons:
+		ranks.buttons[id].pressed.connect(change_rank.bind(id))
+	loading.text = "Đang tải dữ liệu bảng xếp hạng..."
+	loading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	loading.mouse_filter = MOUSE_FILTER_STOP
+	var shade := StyleBoxFlat.new()
+	shade.bg_color = Color("151c21ed")
+	loading.add_theme_stylebox_override("normal",shade)
+	panel.add_child(loading)
+	loading.position = Vector2(15,74)
+	loading.size = Vector2(830,410)
+	loading.hide()
+	panel.hidden.connect(loading.hide)
 
 func action(parent:Control,text:String,op:String,data:Dictionary={}) -> Button:
 	var b := Button.new()
@@ -76,21 +95,57 @@ func clear():
 		node.queue_free()
 	footer.text = ""
 
-func change_rank(_index:int):
+func change_rank(id:int):
+	if loading.visible or tab!="rank" or not ranks.buttons.has(id):
+		return
+	ranks.select(id)
+	if id==-1:
+		return
+	headings.fields[4].text = RankTabs.HEADINGS.get(id,RankTabs.HEADINGS[-1])[1]
+	mode = id
 	page = 1
 	pages = 1
 	query()
 
 func turn(step:int):
+	if not panel.visible or loading.visible or tab!="rank" or step not in [-1,1]:
+		return
 	if page+step>=1 and page+step<=pages:
 		page += step
 		query()
 
 func query():
-	clear()
-	next.disabled = true
+	loading.show()
 	back.disabled = true
-	events.append({"op":"people","action":"rank","type":filter.get_selected_id(),"page":page})
+	next.disabled = true
+	events.append({"op":"people","action":"rank","type":mode,"page":page})
+
+func show_ranking(row:Dictionary):
+	if not panel.visible or tab!="rank" or row.get(2)!=mode:
+		return
+	loading.hide()
+	clear()
+	scroll.scroll_vertical = 0
+	var entries = row.get(1)
+	var total:int = row.get(3,0)
+	var mine := "Không xếp hạng"
+	if entries:
+		# The last record stores the viewer's zero-based rank, never a list entry.
+		var rank:int = entries[-1].get(8,0)
+		if rank!=-1000:
+			mine = "%d/%d"%[rank+1,total]
+		for i in entries.size()-1:
+			var line := RankRow.new()
+			line.display(entries[i],factions)
+			results.add_child(line)
+		pages = ceili(total/10.0)
+	else:
+		page = 1
+		pages = 1
+	own.text = "Thứ hạng bản thân: "+mine
+	footer.text = "%d/%d"%[page,pages]
+	back.disabled = page<=1
+	next.disabled = page>=pages
 
 func choose(op:String,data:Dictionary):
 	match op:
@@ -104,11 +159,20 @@ func choose(op:String,data:Dictionary):
 			title.text = "Tìm người chơi" if op=="search" else "Xếp hạng"
 			name_input.visible = op=="search"
 			submit.visible = op=="search"
-			for button in [filter,back,next]:
+			loading.hide()
+			scroll.position = Vector2(197,120) if op=="rank" else Vector2(20,86)
+			scroll.size = Vector2(643,358) if op=="rank" else Vector2(820,392)
+			for button in [ranks,headings,own,back,next]:
 				button.visible = op=="rank"
 			if op=="rank":
-				filter.select(0)
-				change_rank(0)
+				ranks.reset()
+				headings.header()
+				mode = 0
+				page = 1
+				pages = 1
+				own.text = "Thứ hạng bản thân: 0/0"
+				footer.text = "1/1"
+				query()
 		"find":
 			if name_input.text.is_empty():
 				footer.text = "Hãy nhập tên người chơi để tìm kiếm!"
@@ -178,15 +242,7 @@ func receive(code:int,row:Dictionary):
 				var map:Dictionary = names.get(str(row[24]),{})
 				footer.text = "%s  %s (%d, %d)"%[row[3],map.get("Name",""),row[8],row[9]]
 		50076:
-			if not panel.visible or tab!="rank" or filter.get_selected_id()!=row[2]:
-				return
-			clear()
-			pages = ceili(row[3]/10.0)
-			back.disabled = page<=1
-			next.disabled = page>=pages
-			footer.text = "%d / %d"%[page,pages]
-			for item in row[1]:
-				action(results,"%d · %s · Cấp %d · %d"%[item[8],item[3],item[6],item[7]],"info",item)
+			show_ranking(row)
 
 static func guild_action(mine:Array,other:Dictionary) -> String:
 	if mine[0]>0 and mine[1]==1 and other.get(35,0)<=0 and other.get(38,0)>0 and other.get(41,0)==1:
