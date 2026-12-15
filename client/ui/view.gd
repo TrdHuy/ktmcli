@@ -344,6 +344,7 @@ func outfit_status(text:String,loading:bool):
 
 func open(textures:Dictionary):
 	cover.textures = textures
+	chat.set_stickers(textures.get("stickers"))
 	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures
