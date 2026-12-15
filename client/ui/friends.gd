@@ -1,6 +1,8 @@
 extends Control
 
 const Contact = preload("res://ui/contact_row.gd")
+const SpriteButton = preload("res://ui/sprite_button.gd")
+const TAB_IMAGES := [["Btn_Haohuu","Btn_Haohuu_Active"],["Btn_Chan","Btn_Chan_Active"],["btn_kethu","btn_kethu_active"]]
 var portraits := {}
 var textures := {}
 var pending = preload("res://ui/friend_requests.gd").new()
@@ -16,11 +18,10 @@ var kind := 0
 var page := 1
 var data := {}
 var factions := {}
-var back:Button
-var forward:Button
+var back := SpriteButton.new()
+var forward := SpriteButton.new()
 
-func button(parent:Control,caption:String) -> Button:
-	var node := Button.new()
+func button(parent:Control,caption:String,node:Button=Button.new()) -> Button:
 	parent.add_child(node)
 	node.text = caption
 	node.custom_minimum_size = Vector2(135,48)
@@ -39,20 +40,30 @@ func _ready():
 	panel.visibility_changed.connect(popup.hide)
 	panel.hide()
 	panel.size = Vector2(890,564)
-	for text in ["Hảo hữu","Chặn","Kẻ thù","Lời mời"]:
-		var tab := button(panel,text)
-		tab.pressed.connect(select.bind(tabs.size()))
+	var group := ButtonGroup.new()
+	for text in ["Hảo hữu","Chặn","Kẻ thù"]:
+		var tab := SpriteButton.new()
+		var pair:Array = TAB_IMAGES[tabs.size()]
+		button(panel,text,tab)
+		tab.configure(pair[0],pair[1],group)
+		tab.toggled.connect(tab_changed.bind(tabs.size()))
 		tab.position = Vector2(26+152*tabs.size(),22)
 		tabs.append(tab)
+	var requests := button(panel,"Lời mời")
+	requests.pressed.connect(select.bind(3))
+	requests.position = Vector2(26+152*tabs.size(),22)
+	tabs.append(requests)
 	var close := button(panel,"Đóng")
 	close.pressed.connect(panel.hide)
 	close.position = Vector2(727,22)
 	panel.add_child(lines)
 	lines.position = Vector2(27,97)
 	lines.add_theme_constant_override("separation",11)
-	back = button(panel,"Trang trước")
+	button(panel,"Trang trước",back)
+	back.configure("Btn_Prev","Btn_Prev_Disable")
 	back.pressed.connect(turn.bind(-1))
-	forward = button(panel,"Trang sau")
+	button(panel,"Trang sau",forward)
+	forward.configure("Btn_Next","Btn_Next_Disable")
 	forward.pressed.connect(turn.bind(1))
 	back.position = Vector2(27,492)
 	forward.position = Vector2(727,492)
@@ -76,6 +87,10 @@ func receive(view:Dictionary,schools:Dictionary,faces:Dictionary={},images:Dicti
 	factions = schools
 	tabs[3].text = "Lời mời (%d)"%data.requests.size()
 	if data.open and not panel.visible:
+		for i in TAB_IMAGES.size():
+			tabs[i].bind_images(images)
+		setup_pager(back,images,27)
+		setup_pager(forward,images,727)
 		panel.show()
 		select(0)
 	elif panel.visible:
@@ -84,6 +99,15 @@ func receive(view:Dictionary,schools:Dictionary,faces:Dictionary={},images:Dicti
 		if pending.visible and update_pending:
 			pending.show_list(data.requests,factions)
 
+func setup_pager(command:SpriteButton,images:Dictionary,left:float):
+	command.bind_images(images)
+	# The atlas has compact arrows, the text fallback needs the full slot.
+	var compact := command.normal_image!=null and command.alternate_image!=null
+	command.clip_text = compact
+	command.custom_minimum_size = Vector2(52,48) if compact else Vector2(135,48)
+	command.size = command.custom_minimum_size
+	command.position.x = left+(135-command.size.x)/2
+
 func answer(allow:bool):
 	if not panel.visible or not pending.visible:
 		return
@@ -91,10 +115,17 @@ func answer(allow:bool):
 	if event and data.requests.has(pending.selected):
 		dispatch(event)
 
+func tab_changed(active:bool,index:int):
+	if active:
+		select(index)
+
 func select(index:int):
 	if index==3:
 		popup.hide()
 		pending.show_list(data.requests,factions)
+		return
+	if not tabs[index].button_pressed:
+		tabs[index].button_pressed = true
 		return
 	kind = index
 	page = 1
@@ -131,8 +162,6 @@ func draw_page(rows:Array):
 	for child in lines.get_children():
 		lines.remove_child(child)
 		child.queue_free()
-	for i in tabs.size():
-		tabs[i].disabled = i==kind
 	page = mini(maxi(1,page),total)
 	heading.text = "%d/%d"%[page,total]
 	back.disabled = page<=1
