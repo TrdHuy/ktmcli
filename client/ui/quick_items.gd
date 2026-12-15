@@ -7,8 +7,8 @@ var list := GridContainer.new()
 var scroll := ScrollContainer.new()
 var close := Button.new()
 var events := []
-var held := [0.0,0.0]
-var active := [false,false]
+const Hover = preload("res://ui/hover.gd")
+var presses := [Hover.new(),Hover.new()]
 var selecting := 0
 var flashes := [null,null]
 
@@ -53,6 +53,7 @@ func _ready():
 	list.columns = 6
 	scroll.add_child(list)
 	hidden.connect(reset)
+	set_process(false)
 
 func layout(view:Vector2):
 	size = view
@@ -60,24 +61,27 @@ func layout(view:Vector2):
 	picker.position = (view-picker.size)/2
 
 func start(index:int):
-	active[index] = true
-	held[index] = 0.0
+	presses[index].press()
+	set_process(true)
 
 func stop():
-	active.fill(false)
+	for gesture in presses:
+		gesture.cancel()
+	set_process(false)
 
 func release(index:int):
-	if active[index]:
+	var gesture = presses[index]
+	if not gesture.down and not gesture.hovering:
+		return
+	if gesture.release() & Hover.CLICK:
 		events.append({"slot":index+1,"hold":false})
-	active[index] = false
+	set_process(presses[0].down or presses[1].down)
 
 func _process(delta:float):
-	for i in 2:
-		if active[i]:
-			held[i] += delta
-			if held[i]>=1.0:
-				events.append({"slot":i+1,"hold":true})
-				active[i] = false
+	for i in presses.size():
+		if presses[i].advance(delta) & Hover.HOVER:
+			events.append({"slot":i+1,"hold":true})
+	set_process(presses[0].down or presses[1].down)
 
 func reset():
 	stop()

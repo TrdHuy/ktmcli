@@ -12,11 +12,8 @@ var accept:Button
 var reset:Button
 var confirm := []
 var prompt := ""
-var held := -1
-var direction := 0
-var delay := 0.0
-var tick := 0.0
-var multiplier := 1.0
+const Hover = preload("res://ui/hover.gd")
+var presses := {}
 
 func button(title:String,x:int,y:int,width:int=120) -> Button:
 	var b := Button.new()
@@ -47,7 +44,7 @@ func _ready():
 			var b := button("+" if sign>0 else "−",425+sign*65,y,100)
 			b.pressed.connect(change.bind(i,sign))
 			b.button_down.connect(start.bind(i,sign))
-			b.button_up.connect(stop)
+			b.button_up.connect(release.bind(i,sign))
 			row.append(b)
 		rows.append(row)
 	accept = button("Đồng ý",460,391)
@@ -61,30 +58,36 @@ func _ready():
 	for b in confirm:
 		b.hide()
 	hidden.connect(stop)
+	set_process(false)
 
 func start(index:int,step:int):
-	held = index
-	direction = step
-	multiplier = 1.0
-	delay = 0.2
-	tick = 0.0
+	var key := Vector2i(index,step)
+	var gesture := Hover.new(0.2,true,0.05)
+	gesture.press()
+	presses[key] = {"gesture":gesture,"multiplier":1.0}
+	set_process(true)
+
+func release(index:int,step:int):
+	var key := Vector2i(index,step)
+	if presses.has(key):
+		presses[key].gesture.release()
+		presses.erase(key)
+	set_process(not presses.is_empty())
 
 func stop():
-	held = -1
+	presses.clear()
+	set_process(false)
 
 func _process(dt:float):
-	if held<0:
-		return
-	delay -= dt
-	if delay>0:
-		return
-	# UIHoverableObject starts the tick timer on the threshold frame.
-	tick += dt
-	if tick>=0.05:
-		tick = 0.0
-		if multiplier<512:
-			multiplier *= 1.2
-		change(held,direction*int(multiplier))
+	# Each of the eight +/- controls has its own repeat counter.
+	for key in presses.keys():
+		if not presses.has(key):
+			continue
+		var button_state:Dictionary = presses[key]
+		if button_state.gesture.advance(dt) & Hover.TICK:
+			if button_state.multiplier<512:
+				button_state.multiplier *= 1.2
+			change(key.x,key.y*int(button_state.multiplier))
 
 func open():
 	if stats.is_empty():
