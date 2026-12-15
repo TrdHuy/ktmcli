@@ -69,7 +69,7 @@ func animations(path:String,full:bool) -> Dictionary:
 
 # Progress is based on completed groups of work, not elapsed time.
 # Leave the final 100% for activation of the validated set.
-const CONFIG_GROUPS := 10
+const CONFIG_GROUPS := 12
 
 static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
 	var percent := floori(100.0*(done+float(index)/count)/CONFIG_GROUPS)
@@ -242,12 +242,14 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 			data.textures[key] = texture(terrain,key)
 			if not data.textures[key]:
 				return {}
+	await report_group(progress,10)
 	for entry in data.visuals.portraits.values():
 		var key:String = entry.SpriteName
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)
 			if not data.textures[key]:
 				return {}
+	await report_group(progress,11)
 	for family in ["Metal","Wood","Water","Fire","Earth"]:
 		for field in ["BigImage","SmallImage","NormalImage"]:
 			var key:String = data.visuals.elements.get(family,{}).get(field,"")
