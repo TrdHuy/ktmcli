@@ -1258,8 +1258,8 @@ func step_prayer(delta:float):
 		show_prayer()
 
 func show_prayer():
-	var text:String = prayer.describe(prayer_data,game.visuals.prayers,game.spells.data.skills,game.items)
-	ui.prayer.display(prayer_data,text,prayer.SIGNS)
+	var details:Dictionary = prayer.describe(prayer_data,game.visuals.prayers,game.spells.data.skills,game.items,game.icons)
+	ui.prayer.display(prayer_data,details,ui.hud.textures)
 	ui.prayer.point(prayer.angle(),prayer.selected)
 
 func show_shells(opening:bool):

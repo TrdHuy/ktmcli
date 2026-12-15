@@ -11,27 +11,39 @@ var snap := false
 var rolling := false
 var selected := -1
 
-static func describe(state:Dictionary,prayers:Array,skills:Dictionary,items:Dictionary) -> String:
+const COLORS := ["ffea29","5eff29","29b4ff","ff2929","d3d1cf"]
+
+static func describe(state:Dictionary,prayers:Array,skills:Dictionary,items:Dictionary,icons:Dictionary={}) -> Dictionary:
 	var history := PackedStringArray()
 	for id in state.key.split("_",false):
 		if id in ["1","2","3","4","5"]:
-			history.append(SIGNS[int(id)-1])
-	var lines := PackedStringArray([" - ".join(history) if state.key else "Chưa Chúc phúc"])
+			var index := int(id)-1
+			history.append("<color=#%s>%s</color>"%[COLORS[index],SIGNS[index]])
+	var result := {"history":" - ".join(history) if state.key else "Chưa Chúc phúc",
+		"word":"","thing":"","buffs":"","awards":[]}
 	for record in prayers:
 		if record.Result!=state.key:
 			continue
-		lines.append(record.PrayWord)
-		lines.append(record.PrayThing)
+		result.word = record.PrayWord
+		result.thing = record.PrayThing
+		var buffs := PackedStringArray()
 		for effect in record.Buffs:
-			var skill:Dictionary = skills.get(str(effect.Key),{})
+			var skill:Dictionary = skills.get(str(int(effect.Key)),{})
 			if skill:
-				lines.append("%s (Cấp %d)"%[skill.Name,effect.Value])
+				buffs.append("%s (Cấp %d)"%[skill.Name,effect.Value])
+		result.buffs = "\n".join(buffs)
 		for award in record.Items:
-			var item:Dictionary = items.get(str(award.Key),{})
-			if item:
-				lines.append("%s × %d"%[item.Name,award.Value])
+			var id := int(award.Key)
+			var item:Dictionary = items.get(str(id),{})
+			if item.is_empty():
+				continue
+			var count := int(award.Value)
+			var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
+			var tile:Array = icons.get(key,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
+			var source := {2:id,9:count,10:1,12:100,13:int(item.get("Series",-1))}
+			result.awards.append({"id":id,"count":count,"name":item.Name,"source":source,"icon":tile})
 		break
-	return "\n".join(lines)
+	return result
 
 static func position(angle:int) -> int:
 	var degree := absi(angle)%360

@@ -435,7 +435,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/ColonyDispute/UIColonyDispute
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/TeamBattle/UITeamBattle_RankingBoard.cs	6f5131456a1aa56a12948c095a548aa6b0e864cf	PORTED	client/ui/standings.gd	128	client/tests/standings_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/Buttons/UISpecialEventButtons.cs	4ca9a953c0e0db007504c619fa08c43fdbde47d9	PORTED	client/ui/event_board.gd	128	client/tests/standings_rows.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs	91d46ec6894a2d7f93e252869d9cbe6f55360127	PARTIAL	client/ui/standings.gd	128	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerPray/UIPlayerPray.cs	c0d239adef00cee3ad1209b490bbd5f3bfffb1f3	PARTIAL	client/game/prayer.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LuckyCircle/UILuckyCircle.cs	9beb4975654d558f364e59e1621e6631cab2f827	PORTED	client/game/prize_draw.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LuckyCircle/UILuckyCircle_Cell.cs	08fe5dd467e5548f92335d7476071a2f7cb88efe	PORTED	client/game/prize_draw.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LuckyCircle/UILuckyCircle_HistoryBox.cs	e310ee8cc85feca6d666c9a1178f0b9773e7bf34	PORTED	client/game/prize_draw.gd	128	client/check.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/ColonyMap/UILocalMap_ColonyMapTab_
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_LocalMapTab.cs	03259b467f0f1bd161d67b54f90eaf6c770d98a9	PORTED	client/ui/local_map.gd	128	scripts/test_local_scroll.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PORTED	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/UIFamily.cs	97b4ad837ce37914680b5f3ad13a3f6eeb587dc6	PORTED	client/ui/family.gd	128	client/tests/family_ui.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerPray/UIPlayerPray.cs	c0d239adef00cee3ad1209b490bbd5f3bfffb1f3	PORTED	client/ui/prayer.gd	128	scripts/test_prayer.gd
