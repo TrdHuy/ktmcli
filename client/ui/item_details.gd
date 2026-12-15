@@ -45,7 +45,7 @@ func _ready():
 func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Dictionary):
 	card.title.text = data.name
 	card.title.add_theme_color_override("font_color",data.color)
-	card.stars.configure(data.units,data.quality,data.color,textures)
+	card.stars.configure(data.units,data.quality,data.color,textures,true)
 	card.icon.texture = null
 	for key in [data.icon,"Icon/EquipIcon1.unity3d/hoicham"]:
 		var box:Array = icons.get(key,[])

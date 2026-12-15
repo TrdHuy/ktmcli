@@ -51,12 +51,13 @@ static func run(root,model,view,stars):
 	assert(details.activation(items["1"],4,conditions,true,3,[])==3)
 	var bar = stars.new()
 	root.add_child(bar)
-	bar.configure(25,"yellow",Color.WHITE,{})
+	bar.configure(25,"yellow",Color.WHITE,{},true)
 	assert(bar.full==12 and bar.half and bar.frame(true)=="3499-2")
 	bar._process(0.31)
 	assert(bar.frame(false)=="3500-2")
 	bar.configure(2,"green",Color.WHITE,{})
 	assert(bar.frame(false)=="3481-1" and not bar.is_processing())
+	check_stars(bar,panel,result)
 	bar.free()
 	panel.free()
 	special(details,items["1"])
@@ -103,3 +104,41 @@ static func special(details,template:Dictionary):
 	assert(lines[-4][0]=="Hiệu quả toàn bản đồ" and lines[-3][0]=="Aura: +50")
 	assert(lines[-2][0]=="Hiệu quả lân cận" and lines[-1][0]=="Aura: +5")
 	print("PASS sets, mounts, books and formations")
+
+static func check_stars(bar,panel,result):
+	for pair in [["blue",3480,3482],["purple",3496,3498],["orange",3492,3494],["yellow",3499,3500]]:
+		bar.configure(3,pair[0],Color.WHITE,{})
+		for i in range(1,11):
+			assert(bar.frame(true)=="%d-%d"%[pair[1],i])
+			assert(bar.frame(false)=="%d-%d"%[pair[2],i])
+			bar._process(0.2)
+		assert(bar.frame(false)=="%d-1"%pair[2])
+	bar.configure(1,"yellow",Color.WHITE,{},true)
+	for n in [2,3,4,2]:
+		assert(bar.frame(true)=="3499-%d"%n)
+		bar._process(2.0/3)
+	bar.configure(2,"yellow",Color.WHITE,{},true)
+	for n in [1,2,3,4,5,6,7,1]:
+		assert(bar.frame(false)=="3500-%d"%n)
+		bar._process(2.0/7)
+	bar.configure(0,"blue",Color.WHITE,{})
+	assert(not bar.visible and not bar.is_processing())
+	var comparison:Dictionary = result.duplicate(true)
+	for row in [comparison.main,comparison.other]:
+		row.units = 25
+		row.quality = "yellow"
+	panel.display(comparison,{},{})
+	for card in panel.cards:
+		var icon = card.stars
+		assert(icon.full==12 and icon.half)
+		icon._process(0.3)
+		assert(icon.frame(false)=="3500-2" and icon.frame(true)=="3499-2")
+		icon._process(0.3)
+		icon._process(0.07)
+		assert(icon.frame(false)=="3500-3" and icon.frame(true)=="3499-3")
+		icon._process(1.2)
+		assert(icon.frame(false)=="3500-4" and icon.frame(true)=="3499-4")
+	panel.hide()
+	panel.cards[0].stars._process(0.75)
+	assert(panel.cards[0].stars.frame(true)=="3499-4")
+	print("PASS equipment star sequences, tooltip overrides and independent clocks")
