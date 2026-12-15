@@ -666,6 +666,8 @@ func _process(delta):
 		ui.servers.last_error = session.failure
 		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(session.failure,"Lỗi",{}))
 	if session.phase in ["loading_region","entering"]:
+		if session.loading.has("region"):
+			infra.queue_tiles(preload("res://game/world/map_layers.gd").entrance(session.loading.region,session.loading.spawn,view,game.display[2]))
 		ui.cover.report(session.loading)
 	if previous!=session.phase:
 		previous = session.phase

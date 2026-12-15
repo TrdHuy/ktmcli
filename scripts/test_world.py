@@ -65,6 +65,7 @@ CASES = {
     "quest_routes": "quest routes",
     "auto_path": "single selection",
     "sprite_index": "sprite index",
+    "map_lifecycle": "map lifecycle",
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",
     "leader": "leader lifecycle",
