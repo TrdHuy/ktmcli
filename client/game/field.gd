@@ -339,7 +339,7 @@ func interrupt_activity():
 	trip.stop()
 	motion.cancel()
 	motion.packet = {}
-	casting.reset()
+	casting.cancel_input()
 	pad.clear_motion()
 	clear_hunt()
 	objective = {}
@@ -436,7 +436,6 @@ func tick_auto_button(session:Dictionary,now:int=Time.get_ticks_msec()) -> Dicti
 	auto_target.queued = casting.selected
 	casting.directional = false
 	casting.pending = choice.id
-	combat.used()
 	return {}
 
 func auto_support(session:Dictionary,now:int) -> Dictionary:
@@ -469,7 +468,7 @@ func auto_support(session:Dictionary,now:int) -> Dictionary:
 		motion.cancel()
 	return action
 
-func cast_step(session:Dictionary) -> Dictionary:
+func receive_casts(session:Dictionary) -> Dictionary:
 	for attacker in session.get("attackers",[]):
 		var enabled:bool = skill_buttons.mode!=0 and session.get("auto_config",{}).get(1,{}).get(8,false)
 		auto_target.force(Time.get_ticks_msec(),attacker,players,enabled,objective.get("type")=="monster")
@@ -527,8 +526,9 @@ func cast_step(session:Dictionary) -> Dictionary:
 		else:
 			var confirmed:Dictionary = spells.skill(event.id) if spells and event.has("id") else {}
 			if confirmed and alive:
+				# The broadcast updates the animation clock. Only the direct
+				# skill response releases the in-flight request.
 				skill_timing.confirm(confirmed,Time.get_ticks_msec())
-				casting.waiting = false
 			if is_flying():
 				continue
 			seeking = 0
@@ -542,16 +542,28 @@ func cast_step(session:Dictionary) -> Dictionary:
 			age = 0
 	if not warning.is_empty():
 		return {"warning":warning}
+	return {}
+
+func prepare_support(session:Dictionary,now:int) -> Dictionary:
 	if casting.quest and (not online or not alive or not pad.intent.is_zero_approx() or not casting.valid_quest(reached,objective,tasks,session)):
 		if casting.chasing>=0:
 			motion.cancel()
 		casting.stop_quest()
-		return {}
-	if casting.pending<0 and (combat.return_at or Time.get_ticks_msec()<combat.pause_until or camp.busy() or merchant.active or loot.approach>=0 or Time.get_ticks_msec()<loot.blocked_until):
-		return {}
-	var support := auto_support(session,Time.get_ticks_msec())
+		return {"defer":true}
+	if casting.pending<0 and (combat.return_at or now<combat.pause_until or camp.busy() or merchant.active or loot.approach>=0 or now<loot.blocked_until):
+		return {"defer":true}
+	return auto_support(session,now)
+
+func cast_step(session:Dictionary) -> Dictionary:
+	var reply := receive_casts(session)
+	if reply:
+		return reply
+	var support := prepare_support(session,Time.get_ticks_msec())
 	if support:
-		return support
+		return {} if support.has("defer") else support
+	return attack_step(session)
+
+func attack_step(session:Dictionary) -> Dictionary:
 	if is_flying() or not skill_finished() or not conditions.action_allowed():
 		return {}
 	var automatic_step := tick_auto_button(session)
@@ -602,6 +614,8 @@ func cast_step(session:Dictionary) -> Dictionary:
 		if peer and skill.Type==2 and peer.id!=relations.target:
 			peer.clear()
 	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer,by_direction)
+	if not again and (automatic or casting.quest):
+		combat.used()
 	if not attempt.has("approach"):
 		auto_target.queued = -1
 		casting.stop_quest()
@@ -1375,7 +1389,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return take_drop(loot.approach)
 		else:
 			return {}
-	if now<loot.blocked_until:
+	if now<loot.blocked_until or (fight and casting.waiting):
 		return {}
 	var wood:Dictionary = auto_camp(session,now,fight)
 	if wood or camp.busy():
@@ -1442,7 +1456,6 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return navigate(goal.map,goal.id)
 	elif action.has("attack") and choice.has("id"):
 		casting.queue_quest(reached,objective.id,action.attack,choice.id)
-		combat.used()
 	return {}
 
 func progress(rejection:Dictionary) -> Dictionary:

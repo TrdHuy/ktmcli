@@ -10,7 +10,9 @@ func take_attackers() -> Array:
 	attackers = []
 	return events
 
-func receive(code:int,text:String,prompts:Array,tips:Array,me:=-1):
+func receive(code:int,text:String,prompts:Array,tips:Array,me:=-1,playing:=true):
+	if not playing and code!=50139:
+		return
 	var fields := text.split(":")
 	if fields.size()<2 or not fields[0].is_valid_int():
 		return

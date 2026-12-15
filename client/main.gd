@@ -742,15 +742,23 @@ func _process(delta):
 		if ui.book.selected:
 			ui.book.show_detail(game.book_detail(ui.book.selected.id))
 	if session.phase=="playing":
-		if session.auto_config:
-			var assist:Dictionary = game.camp_support(session,Time.get_ticks_msec())
-			for id in assist.invite:
-				infra.perform("team",{"action":"invite","other":id})
-			if assist.has("wine"):
-				infra.perform("use_items",{"ids":[assist.wine]})
-			if assist.has("notice"):
-				ui.notice(assist.notice)
-		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
+		var combat_now := Time.get_ticks_msec()
+		var reply:Dictionary = game.receive_casts(session)
+		if reply.has("warning"):
+			ui.notice(reply.warning)
+		var assist:Dictionary = game.camp_support(session,combat_now)
+		if assist.has("notice"):
+			ui.notice(assist.notice)
+		if assist.has("wine"):
+			infra.perform("use_items",{"ids":[assist.wine]})
+		var support:Dictionary = game.prepare_support(session,combat_now)
+		if support.has("skill"):
+			infra.perform("cast",support)
+		elif support.has("warning"):
+			ui.notice(support.warning)
+		for id in assist.invite:
+			infra.perform("team",{"action":"invite","other":id})
+		var auto:Dictionary = game.quest_action(session,combat_now)
 		if game.merchant.announce(Time.get_ticks_msec()):
 			ui.notice("Đang thực hiện bán đồ")
 		if auto.has("sell"):
@@ -777,7 +785,7 @@ func _process(delta):
 		for action in game.skill_buttons.advance(delta):
 			handle_skill_button(action)
 		monster_pick.tick(game,session.monsters,delta)
-		var cast_event:Dictionary = game.cast_step(session)
+		var cast_event:Dictionary = {} if support or auto else game.attack_step(session)
 		for announcement in game.aid.drain():
 			ui.notice(announcement)
 		if cast_event.has("dismount"):

@@ -22,7 +22,13 @@ func verify():
 	game.tasks.definitions = {"42":{"TargetType":1,"TargetNum":1}}
 	game.bar = [9,10]
 	var unit := {6:2,7:3,9:5,11:77,12:1,17:0}
-	var session := {"monsters":{101:unit,102:unit.duplicate()},"camp":2,"casts":[],"hits":[]}
+	var session := {"monsters":{101:unit,102:unit.duplicate()},"camp":2,"casts":[],"hits":[],"goods":[],
+		"auto_config":preload("res://infra/network/driver/preferences.gd").defaults(),"gather_points":{}}
+	var skill := {"IsSkillNoTarget":false,"Type":1,"WeaponLimit":0,"FactionID":0,
+		"TargetType":"enemy","AttackRadius":15,"RawPropertiesConfig":"sample"}
+	game.spells = preload("res://game/spells.gd").new({"skills":{"1":skill,"9":skill},"curves":{}})
+	session.merge({"vitals":{"values":[10]},"learned":[{2:9,3:1,4:0,5:0,6:0}],
+		"now":1300,"faction":1,"route":1})
 	begin(game,session)
 	Pick.new().choose(game,102)
 	assert(game.casting.pending==-1 and game.casting.selected==102)
@@ -67,11 +73,6 @@ func verify():
 	begin(game,session)
 	game.casting.pending = -1
 	game.casting.chasing = 9
-	var skill := {"IsSkillNoTarget":false,"Type":1,"WeaponLimit":0,"FactionID":0,
-		"TargetType":"enemy","AttackRadius":15,"RawPropertiesConfig":"sample"}
-	game.spells = preload("res://game/spells.gd").new({"skills":{"9":skill},"curves":{}})
-	session.merge({"vitals":{"values":[10]},"learned":[{2:9,3:1,4:0,5:0,6:0}],
-		"now":1300,"faction":1,"route":1})
 	var packet:Dictionary = game.cast_step(session)
 	assert(packet.skill==9 and packet.target==101 and not game.casting.quest)
 	game.clear_hunt()
