@@ -39,6 +39,8 @@ func _unhandled_input(event):
 			else:
 				infra.toggle_trial()
 			return
+		if game.online and ui.bottom.blocks_attack(event.position,get_viewport().get_visible_rect().size,game.pad_margin) and not ui.bag_at(event.position):
+			return
 		if game.online and ui.inspect_effect(event.position):
 			return
 		if game.online and ui.bag_at(event.position):

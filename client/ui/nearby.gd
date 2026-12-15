@@ -19,7 +19,7 @@ func _ready():
 	launch.size = Vector2(126,45)
 	launch.pressed.connect(func():
 		elapsed = 1.0
-		panel.show())
+		panel.visible = not panel.visible)
 	add_child(enemies)
 	enemies.position = Vector2(1090,245)
 	for i in 4:

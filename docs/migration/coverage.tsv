@@ -699,3 +699,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole_RoleInfoTo
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPickUpItemAround/KTAutoPickUpItemAround.cs	6a8d67f247e78773859bb0b30d64a51029527dfc	PORTED	client/game/pickup.gd	128	client/tests/pickup.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PARTIAL	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIAnimatedImage.cs	a39471ea8bc88d96f0b933a8aa925d32fc4feb91	PARTIAL	client/ui/account/login/role_intro.gd	128	client/tests/role_choices.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/UIBottomBar.cs	6b048f40774887bb446d8f980095f5c93e592038	PARTIAL	client/ui/bottom_bar.gd	128	client/tests/bottom_bar.gd

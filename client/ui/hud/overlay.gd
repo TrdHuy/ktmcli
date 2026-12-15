@@ -6,7 +6,6 @@ var quick_hits := []
 var task_hits := []
 var state := {}
 var meters = preload("res://ui/hud/meters.gd").new()
-var bag_center := Vector2(-100,-100)
 
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():
@@ -78,15 +77,15 @@ func _draw():
 	sprite("Joytick",stick.center,stick.diameter)
 	sprite("Joytick_Click",stick.center+stick.offset,stick.handle)
 	var gear := Vector2(view.x-118-pad_margin,75)
-	disc(gear,48)
 	if meters.connected:
-		bag_center = gear
-		sprite("Bottom_Icon_TuiDo",gear,76)
+		var slot:Rect2 = state.get("bag_slot",Rect2())
+		if slot.has_area():
+			sprite("Bottom_Icon_TuiDo",slot.get_center(),slot.size.x)
 	else:
-		bag_center = Vector2(-100,-100)
+		disc(gear,48)
 		sprite("Bottom_Icon_NhanVat",gear,76)
 		label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
-	var attack := view-Vector2(160+pad_margin,147)
+	var attack:Vector2 = view-Vector2(160+pad_margin,147)+state.get("skill_shift",Vector2.ZERO)
 	disc(attack,68)
 	quick_hits.clear()
 	var bar:Array = state.get("bar",[])

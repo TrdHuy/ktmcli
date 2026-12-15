@@ -20,6 +20,7 @@ var affiliation := [0,0,0,0]
 var team_id := -1
 var tab := ""
 var names := {}
+var search_button:Button
 var launch := HBoxContainer.new()
 
 func _ready():
@@ -27,7 +28,8 @@ func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	launch.position = Vector2(165,130)
 	add_child(launch)
-	action(launch,"Tìm người","search")
+	search_button = action(self,"Tìm người","search")
+	search_button.custom_minimum_size = Vector2.ZERO
 	action(launch,"Xếp hạng","rank")
 	add_child(panel)
 	panel.hide()
