@@ -15,6 +15,7 @@ var notifications = preload("res://ui/notifications.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var npc_talk = preload("res://ui/npc_talk.gd").new()
+var npc_preview := false
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
@@ -531,6 +532,9 @@ func quest_at(point:Vector2) -> int:
 	return 0
 
 func show_dialog(data:Dictionary):
+	if npc_preview:
+		item_details.hide()
+		npc_preview = false
 	if not data.get("close",false):
 		bag.hide()
 	dialogue.display(data)

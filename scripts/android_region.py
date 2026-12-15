@@ -1895,7 +1895,7 @@ def run():
         assert talk.wait(22)
         time.sleep(0.5)
         capture("conversation")
-        adb("shell","input","tap","960","528")
+        adb("shell","input","tap","388","696")
         assert answered.wait(4)
         if options.resident:
             print("PASS marker 4750, displaced NPC 4870, approach 4825 and reply to instance 621")
