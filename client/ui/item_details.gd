@@ -1,69 +1,120 @@
-extends Panel
+extends Control
 
+const Region = preload("res://ui/recharge_card.gd")
+const Stars = preload("res://ui/item_stars.gd")
+const WIDTH := 800.0
+const BODY_TOP := 199.25
+const MAX_BODY := 700.0
+const BUTTON_SIZE := Vector2(92.12,147.394)
+const STEP := 197.394
 var events := []
 var cards := []
-var actions := HBoxContainer.new()
+var actions := Control.new()
 var close := Button.new()
+var close_icon:TextureRect
+var group := Control.new()
+var rail:TextureRect
+var tassel:TextureRect
+
+func place(parent:Control,node:Control,rect:Rect2):
+	parent.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
+
+func image(parent:Control,rect:Rect2) -> TextureRect:
+	var node := TextureRect.new()
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+	place(parent,node,rect)
+	return node
+
+func caption(parent:Control,rect:Rect2,points:int,color:Color) -> Label:
+	var node := Label.new()
+	node.clip_text = true
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+	node.add_theme_font_size_override("font_size",points)
+	node.add_theme_color_override("font_color",color)
+	place(parent,node,rect)
+	return node
+
+func create_card(current:bool) -> Dictionary:
+	var box := ColorRect.new()
+	box.color = Color(0,0,0,0.8784314)
+	box.size.x = WIDTH
+	group.add_child(box)
+	var title := caption(box,Rect2(20,20,647,93.5),36,Color.WHITE)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var stars := Stars.new()
+	place(box,stars,Rect2(25,122.25,340,22))
+	stars.scale = Vector2.ONE*(45.0/24)
+	var short := caption(box,Rect2(20,122.25,647,40),26,Color("adadad"))
+	var backing := image(box,Rect2(667,67,120,120))
+	var icon := image(box,Rect2(677,77,100,100))
+	if current:
+		var worn := caption(box,Rect2(653,7,169.72,47),36,Color("ff00d9"))
+		worn.text = "Hiện tại"
+		worn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		worn.rotation_degrees = 30
+	else:
+		place(box,close,Rect2(697.47,0,102.53,103.81))
+		close.tooltip_text = "Đóng"
+		close.pressed.connect(hide)
+		close_icon = image(close,Rect2(41.5,13.76,45.66,51.49))
+	var body := RichTextLabel.new()
+	body.add_theme_font_size_override("normal_font_size",30)
+	body.selection_enabled = false
+	body.scroll_active = true
+	place(box,body,Rect2(20,BODY_TOP+20,760,MAX_BODY-20))
+	var footer := Control.new()
+	place(box,footer,Rect2(0,0,WIDTH,100))
+	var line := image(footer,Rect2(150,0,500,6))
+	var author := caption(footer,Rect2(28.4,29.5,350.4,41),30,Color("00ff0f"))
+	var price := caption(footer,Rect2(378.8,29.5,393.4,41),30,Color("e5ff00"))
+	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return {"box":box,"icon":icon,"backing":backing,"title":title,"stars":stars,
+		"short":short,"body":body,"author":author,"price":price,"footer":footer,"line":line}
 
 func _ready():
 	hide()
-	size = Vector2(1100,604)
-	for i in 2:
-		var box := Control.new()
-		box.size = Vector2(510,501)
-		add_child(box)
-		var icon := TextureRect.new()
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		var title := Label.new()
-		title.add_theme_font_size_override("font_size",20)
-		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		var stars = preload("res://ui/item_stars.gd").new()
-		var body := RichTextLabel.new()
-		body.selection_enabled = false
-		body.scroll_active = true
-		var author := Label.new()
-		var price := Label.new()
-		for label in [price,author]:
-			label.clip_text = true
-		price.add_theme_color_override("font_color",Color("fadd6b"))
-		for row in [[icon,0,0,85,85],[title,96,0,410,56],[stars,96,59,410,26],[body,0,94,510,345],
-				[author,0,443,510,26],[price,0,471,510,26]]:
-			box.add_child(row[0])
-			row[0].position = Vector2(row[1],row[2])
-			row[0].size = Vector2(row[3],row[4])
-		cards.append({"box":box,"icon":icon,"title":title,"stars":stars,"body":body,"author":author,"price":price})
-	close.position = Vector2(956,532)
-	close.size = Vector2(118,52)
-	close.text = "Đóng"
-	close.pressed.connect(hide)
-	add_child(close)
-	actions.position = Vector2(24,532)
-	actions.size = Vector2(910,52)
-	add_child(actions)
+	add_child(group)
+	group.mouse_filter = MOUSE_FILTER_IGNORE
+	cards.append(create_card(false))
+	cards.append(create_card(true))
+	rail = image(group,Rect2(0,0,13.58,1))
+	tassel = image(group,Rect2(0,0,63,165.82))
+	group.add_child(actions)
+	actions.mouse_filter = MOUSE_FILTER_IGNORE
+	layout(Vector2(1280,720))
+
+func item_icon(data:Dictionary,icons:Dictionary,textures:Dictionary) -> AtlasTexture:
+	if data.get("skill",false):
+		var skill:Array = icons.get(data.icon,[])
+		if skill.size()==4 and textures.get("skill_icons"):
+			return Region.region(textures.skill_icons,Rect2(skill[0],skill[1],skill[2],skill[3]))
+		var fallback:Array = data.get("fallback_icon",[])
+		if fallback.size()==5 and textures.has("items%d"%int(fallback[0])):
+			return Region.region(textures["items%d"%int(fallback[0])],Rect2(fallback[1],fallback[2],fallback[3],fallback[4]))
+		return null
+	for key in [data.icon,"Icon/EquipIcon1.unity3d/hoicham"]:
+		var tile:Array = icons.get(key,[])
+		if tile.size()==5 and textures.has("items%d"%int(tile[0])):
+			return Region.region(textures["items%d"%int(tile[0])],Rect2(tile[1],tile[2],tile[3],tile[4]))
+	return null
 
 func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Dictionary):
 	card.title.text = data.name
 	card.title.add_theme_color_override("font_color",data.color)
 	card.stars.configure(data.units,data.quality,data.color,textures,true)
-	card.icon.texture = null
-	var item_keys := [data.icon,"Icon/EquipIcon1.unity3d/hoicham"]
-	if data.get("skill",false):
-		item_keys.clear()
-		var tile:Array = icons.get(data.icon,[])
-		if tile.size()==4 and textures.get("skill_icons"):
-			var sprite := AtlasTexture.new()
-			sprite.atlas = textures.skill_icons
-			sprite.region = Rect2(tile[0],tile[1],tile[2],tile[3])
-			card.icon.texture = sprite
-	for key in item_keys:
-		var box:Array = icons.get(key,[])
-		if box.size()==5 and textures.has("items%d"%int(box[0])):
-			var region := AtlasTexture.new()
-			region.atlas = textures["items%d"%int(box[0])]
-			region.region = Rect2(box[1],box[2],box[3],box[4])
-			card.icon.texture = region
-			break
+	card.short.text = data.get("short","")
+	card.icon.texture = item_icon(data,icons,textures)
+	var skill:bool = data.get("skill",false)
+	card.backing.visible = not skill
+	card.backing.texture = Region.region(textures.tooltip,Rect2(16,174,120,120)) if textures.get("tooltip") else null
+	var native:Vector2 = card.icon.texture.get_size() if card.icon.texture and not skill else Vector2(100,100)
+	card.icon.size = native
+	card.icon.position = Vector2(727,127)-native/2
+	card.footer.visible = data.get("show_bottom",true)
+	card.line.texture = Region.region(textures.tooltip,Rect2(16,300,498,5)) if textures.get("tooltip") else null
 	card.author.text = data.author
 	card.price.text = data.price
 	var content:RichTextLabel = card.body
@@ -73,25 +124,69 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 		content.add_text(row[0]+"\n")
 		content.pop()
 	content.scroll_to_line(0)
+	var height := minf(content.get_content_height()+20,MAX_BODY)
+	content.size.y = height-20
+	card.footer.position.y = BODY_TOP+height+50
+	card.box.size.y = card.footer.position.y+100 if card.footer.visible else BODY_TOP+height
+
+func button(item:Dictionary,sheet:Texture2D):
+	var action := Button.new()
+	action.text = item.label
+	action.tooltip_text = item.label
+	action.clip_text = true
+	action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	action.add_theme_font_size_override("font_size",26)
+	if sheet:
+		var style := StyleBoxTexture.new()
+		style.texture = sheet
+		style.region_rect = Rect2(84,0,95,152)
+		for key in ["normal","pressed","hover"]:
+			action.add_theme_stylebox_override(key,style)
+		action.add_theme_color_override("font_color",Color.YELLOW)
+	place(actions,action,Rect2(Vector2(13.94,50+STEP*actions.get_child_count()),BUTTON_SIZE))
+	action.pressed.connect(choose.bind(item.intent))
 
 func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 	if data.is_empty():
 		return
-	cards[0].box.position = Vector2(24 if data.other else 295,18)
-	cards[1].box.position = Vector2(564,18)
+	show()
 	cards[1].box.visible = not data.other.is_empty()
 	draw_card(cards[0],data.main,icons,textures)
 	if data.other:
 		draw_card(cards[1],data.other,icons,textures)
+	var skin:Texture2D = textures.get("tooltip")
+	close_icon.texture = Region.region(skin,Rect2(182,0,42,50)) if skin else null
+	close.flat = skin!=null
+	close.text = "" if skin else "Đóng"
 	for child in actions.get_children():
 		child.free()
 	for item in data.actions:
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(110,52)
-		button.text = item.label
-		button.pressed.connect(choose.bind(item.intent))
-		actions.add_child(button)
-	show()
+		button(item,skin)
+	actions.visible = not data.actions.is_empty()
+	actions.size = Vector2(120,STEP*actions.get_child_count())
+	rail.visible = actions.visible and skin!=null
+	tassel.visible = rail.visible
+	if skin:
+		rail.texture = Region.region(skin,Rect2(0,0,14,759))
+		tassel.texture = Region.region(skin,Rect2(16,0,65,171))
+	layout(size)
+
+func layout(view:Vector2):
+	size = view
+	var extra := 820.0 if cards[1].box.visible else 0.0
+	var height:float = cards[0].box.size.y
+	if actions.visible:
+		height = maxf(height,actions.size.y)
+	group.size = Vector2(extra+WIDTH+(120 if actions.visible else 0),height)
+	var factor := minf(view.x/2230.0,view.y/maxf(1080,height))
+	group.scale = Vector2.ONE*factor
+	group.position = (view-group.size*factor)/2
+	cards[0].box.position = Vector2(extra,0)
+	cards[1].box.position = Vector2(0,(height-cards[1].box.size.y)/2)
+	actions.position = Vector2(extra+WIDTH,23.24)
+	rail.position = Vector2(extra+WIDTH+53.21,0)
+	rail.size.y = minf(actions.size.y,1000)+70
+	tassel.position = Vector2(extra+WIDTH+26.5,rail.size.y-20)
 
 func choose(intent:Dictionary):
 	events.append(intent)

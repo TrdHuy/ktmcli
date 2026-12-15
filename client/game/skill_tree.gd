@@ -95,7 +95,7 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 		return {}
 	var formatter := Details.new()
 	var desc:String = skill.get("FullDesc","").replace("<enter>","\n").replace("<br>","\n")
-	var lines := [[row.short,"ffffff"],[formatter.markup.sub(desc,"",true),"b8f2ff"],["","ffffff"]]
+	var lines := [[formatter.markup.sub(desc,"",true),"b8f2ff"],["","ffffff"]]
 	var element := int(skill.get("ElementalSeries",0))
 	if element>0 and element<Details.ELEMENTS.size():
 		lines.append(["Ngũ hành: "+Details.ELEMENTS[element],Details.HUES[element]])
@@ -113,7 +113,7 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 			lines.append(["Yêu cầu môn phái: "+school.Name,color if required==faction else "ff0000"])
 		elif school.Subs.has(str(branch)):
 			lines.append(["Yêu cầu hệ phái: "+school.Subs[str(branch)].Name,color if branch==route else "ff0000"])
-	if lines.size()>3:
+	if lines.size()>2:
 		lines.append(["","ffffff"])
 	var maximum:int = skill.MaxSkillLevel
 	var level:int = row.level+row.bonus
@@ -130,4 +130,4 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 				lines.append(["Cự ly thi triển: %d"%skill.AttackRadius,"3d9eff"])
 			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines)
 	return {"main":{"name":row.name,"color":Color.WHITE,"lines":lines,"units":0,"quality":"",
-		"icon":row.icon,"skill":true,"author":"","price":""},"other":{},"actions":[]}
+		"icon":row.icon,"skill":true,"short":row.short,"author":"","price":""},"other":{},"actions":[]}

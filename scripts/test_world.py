@@ -9,6 +9,7 @@ CASES = {
     "reward_flags": "reward flags",
     "team_contracts": "team models",
     "bag_window": "bag viewport",
+    "tooltip": "tooltip geometry",
     "slots": "slots and reward list",
     "select_item": "selection strip",
     "top_functions": "top functions 616",

@@ -1564,14 +1564,22 @@ def run():
                 assert game.contacts[cmd].wait(5)
             time.sleep(0.5)
 
-        def check_food_preview(name, visible):
-            # Both fixtures use item template 106. The panel backgrounds have
-            # nearly identical colors, so check the golden icon in the card.
+        def tooltip(name=None,action=False):
+            from io import BytesIO
             from PIL import Image
+            from tooltip_probe import locate
+            # Reuse journey captures. Only an uncaptured item action needs a frame.
+            source = (evidence / f"region-{name}.png") if name else BytesIO(adb("exec-out","screencap","-p"))
+            with Image.open(source) as shot:
+                point = locate(shot, action=action)
+            assert point, f"Missing tooltip for {name or 'item action'}"
+            return point
+
+        def check_food_preview(name, visible):
+            from PIL import Image
+            from tooltip_probe import food_preview
             with Image.open(evidence / f"region-{name}.png") as shot:
-                icon = shot.crop((580,108,714,235)).convert("RGB")
-                yellow = sum(r>180 and g>125 and b<90 for r,g,b in icon.getdata())
-                assert (yellow>1000)==visible, (name,yellow)
+                assert food_preview(shot)==visible, name
 
         def mail_journey():
             bottom_tap("toggle")
@@ -1583,7 +1591,7 @@ def run():
             capture("letter-item")
             check_food_preview("letter",False)
             check_food_preview("letter-item",True)
-            friends_tap(1658,924,None)
+            friends_tap(*tooltip("letter-item"),None)
             print("PASS inspect mail template 106 before claim")
             friends_tap(956,828,367)
             capture("received")
@@ -1638,7 +1646,7 @@ def run():
             # Bag indices 10 and 11 retain their positions after placing a stone.
             for x in (1526,1643):
                 friends_tap(x,270,None)
-                friends_tap(247,922,None)
+                friends_tap(*tooltip(action=True),None)
             capture("gem-preview")
             friends_tap(1168,992,None)
             assert game.combined.wait(5)
@@ -1648,13 +1656,13 @@ def run():
             capture("hand-in")
             # Slot 5 in the four-row bag, item card action, then confirm.
             friends_tap(1177,357,None)
-            friends_tap(254,924,None)
+            friends_tap(*tooltip(action=True),None)
             capture("placed")
             friends_tap(1458,910,None)
             assert game.items_sent.wait(5)
             time.sleep(0.5)
             friends_tap(1526,270,None)
-            friends_tap(247,922,None)
+            friends_tap(*tooltip(action=True),None)
             capture("separation")
             friends_tap(1156,990,None)
             assert game.split_done.wait(5)
@@ -1662,7 +1670,7 @@ def run():
             game.open_refine.set()
             time.sleep(0.7)
             friends_tap(1056,192,None)
-            friends_tap(247,922,None)
+            friends_tap(*tooltip(action=True),None)
             capture("refine")
             friends_tap(1511,954,None)
             assert game.refined.wait(5)
@@ -1685,7 +1693,7 @@ def run():
             capture("signet")
             for x in (1063,1180):
                 friends_tap(x,186,None)
-                friends_tap(247,922,None)
+                friends_tap(*tooltip(action=True),None)
             capture("signet-offer")
             friends_tap(1545,958,50075)
             capture("signet-applied")
@@ -1696,7 +1704,7 @@ def run():
             capture("enhance")
             for x in (1058,1175):
                 friends_tap(x,153,None)
-                friends_tap(247,922,None)
+                friends_tap(*tooltip(action=True),None)
             capture("enhance-offer")
             friends_tap(1168,992,50047)
             capture("enhance-applied")
@@ -1708,7 +1716,7 @@ def run():
             capture("level-up")
             for x in (1047,1160):
                 friends_tap(x,192,None)
-                friends_tap(247,922,None)
+                friends_tap(*tooltip(action=True),None)
             capture("level-up-first")
             friends_tap(355,239,None)
             capture("level-up-second")
@@ -1739,7 +1747,7 @@ def run():
             friends_tap(1008,232,None)
             friends_tap(570,513,None)
             capture("sell")
-            friends_tap(247,922,None)
+            friends_tap(*tooltip("sell",action=True),None)
             assert game.sold.wait(5)
             capture("buy-back")
             friends_tap(1440,394,None)
@@ -1851,7 +1859,7 @@ def run():
             tap_panel(334+x,250+y)
             wait_change("chat-main",(210,130,920,900))
             capture("chat-item")
-            tap_panel(1658,924)
+            tap_panel(*tooltip("chat-item"))
             wait_change("chat-item",(210,130,920,900))
             print("PASS Android chat item 37, inspect and return")
             tap_panel(1491,783)
@@ -1889,7 +1897,7 @@ def run():
             adb("shell","input","tap","1515","276")
             wait_change("equipment",(250,220,1050,800))
             capture("inspected-item")
-            adb("shell","input","tap","1658","924")
+            adb("shell","input","tap",*map(str,tooltip("inspected-item")))
             time.sleep(0.3)
             tap_panel(1480,180)
             bottom_tap("nearby")
@@ -1943,7 +1951,7 @@ def run():
         wait("BAG_SELECTED")
         time.sleep(0.3)
         capture("selection")
-        adb("shell","input","tap","1658","924")
+        adb("shell","input","tap",*map(str,tooltip("selection")))
         wait_change("selection",(200,120,1720,926))
         if options.items:
             assert not failed.is_set()
@@ -2554,7 +2562,7 @@ def run():
         capture("exchange")
         friends_tap(803,620,None)
         capture("exchange-item")
-        friends_tap(1658,924,None)
+        friends_tap(*tooltip("exchange-item"),None)
         check_food_preview("exchange-item",True)
         print("PASS inspect partner offer before confirmation")
         friends_tap(1170,843,b"9:93:9:7")

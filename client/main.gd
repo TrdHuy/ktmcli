@@ -1375,6 +1375,8 @@ func change_tree(intent:Dictionary):
 			ui.hotkeys.move_to_front()
 		"info":
 			var tip:Dictionary = tree.details(intent.index,game.spells,game.symbols,game.visuals.factions,auto_context.faction)
+			if tip:
+				tip.main.fallback_icon = game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
 			ui.item_details.display(tip,game.effect_tables.icons,ui.hud.textures)
 		"more","less":
 			tree.adjust(intent.index,1 if intent.action=="more" else -1)

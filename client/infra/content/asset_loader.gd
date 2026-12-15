@@ -124,7 +124,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	if terrain.file_exists("items3.webp") or terrain.file_exists("items3.png"):
 		atlases.append("items3")
 	var sheets := atlases.duplicate()
-	for optional in ["lucky","shells","skill_tree","crystals","enhance","refine","family","system_menu","advertise","bag_window","prayer","rounds","skill_bar","event_board"]:
+	for optional in ["lucky","shells","skill_tree","crystals","enhance","refine","family","system_menu","advertise","bag_window","tooltip","prayer","rounds","skill_bar","event_board"]:
 		if terrain.file_exists(optional+".webp"):
 			sheets.append(optional)
 	for atlas in sheets:
