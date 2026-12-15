@@ -786,8 +786,7 @@ func quest_updates(events:Array,owner:=0,rate:=0.0) -> Array:
 
 var seeking := 0
 var objective := {}
-var wait_until := -1
-var poll_at := 0
+var quest_resident = preload("res://game/quest_resident.gd").new()
 var role_level := 0
 var reached := 0
 var gathering = preload("res://game/gathering.gd").new()
@@ -801,8 +800,7 @@ func follow(id:int) -> Dictionary:
 		return {}
 	clear_hunt()
 	reached = 0
-	wait_until = -1
-	poll_at = 0
+	quest_resident.reset()
 	objective = goal
 	objective.quest = id
 	return navigate(goal.map,goal.id)
@@ -982,6 +980,7 @@ func walk_to(point:Vector2) -> Dictionary:
 	return {"warning":"Vị trí đích không thể đến được!"}
 
 func approach_objective(code:int) -> Dictionary:
+	quest_resident.reset()
 	var kind:String = objective.get("type","npc")
 	var category := "npc" if kind=="use" else kind
 	var candidates:Array = markers.get(category,[])
@@ -1007,17 +1006,15 @@ func approach_objective(code:int) -> Dictionary:
 		return result
 	return {"warning":"Vị trí đích không thể đến được!"}
 
-func arrival(now:int=Time.get_ticks_msec()) -> Dictionary:
+func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 	if not seeking:
 		return {}
-	if not alive or not online or not pad.intent.is_zero_approx():
+	var crowd = sprites.crowd
+	if not alive or not online or not pad.intent.is_zero_approx() or quest_resident.interrupted(motion.path,crowd.generation):
 		seeking = 0
+		quest_resident.reset()
 		return {}
 	if not motion.path.is_empty():
-		if wait_until>=0:
-			seeking = 0
-		return {}
-	if now<poll_at:
 		return {}
 	var wanted := seeking
 	seeking = 0
@@ -1031,28 +1028,31 @@ func arrival(now:int=Time.get_ticks_msec()) -> Dictionary:
 				return {}
 			reached = objective.quest
 		return {}
-	var nearest := -1
-	var best := INF
-	for unit in sprites.crowd.units:
-		if unit[6] or unit.size()>7 or unit[1]!=wanted:
-			continue
-		var distance := hero.distance_to(Vector2(unit[3],unit[4]))
-		if distance<best:
-			nearest = unit[0]
-			best = distance
-	if nearest==-1:
-		if objective.pickup:
-			if wait_until<0:
-				wait_until = now+3000
-			if now<wait_until:
-				poll_at = now+100
-				seeking = wanted
-				return {}
-		return {"warning":"Không tìm thấy NPC tương ứng!"}
-	if best>50:
+	var result:Dictionary = quest_resident.lookup(crowd.units,wanted,hero,crowd.generation,objective.pickup,now)
+	if result.has("wait"):
+		seeking = wanted
 		return {}
-	sprites.crowd.watch(nearest,hero,now)
-	return {"npc":nearest}
+	if not result or result.has("warning"):
+		return result
+	if selling:
+		return {"warning":"Trong trạng thái bán hàng không thể thao tác!"}
+	if not conditions.steer_allowed():
+		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
+	if frozen or striking or casting.waiting:
+		return {}
+	if result.has("npc"):
+		if not conditions.action_allowed():
+			return {}
+		crowd.watch(result.npc,hero,now)
+		return result
+	var goal:Vector2 = result.goal if terrain.walkable(result.goal) else result.fallback
+	if not terrain.walkable(goal):
+		return {}
+	var route := walk_to(goal)
+	if route.has("path") and motion.path:
+		seeking = wanted
+		quest_resident.resume(result.approach,crowd.generation,motion.path.back())
+	return route
 
 func describe_dialog(data:Dictionary) -> Dictionary:
 	if data.has("close"):
@@ -1132,8 +1132,7 @@ func navigate_contact(id:int,npc:int) -> Dictionary:
 		return {}
 	clear_hunt()
 	reached = 0
-	wait_until = -1
-	poll_at = 0
+	quest_resident.reset()
 	objective = {"id":npc,"type":"npc","map":id,"pickup":false}
 	return navigate(id,npc)
 

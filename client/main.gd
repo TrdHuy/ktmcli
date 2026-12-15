@@ -99,7 +99,6 @@ func _unhandled_input(event):
 			elif result.has("goal"):
 				infra.perform("travel",result)
 			elif result.has("path"):
-				ui.notice("Đang tự tìm đường")
 				infra.perform("motion",result)
 			return
 		if game.online and not over_world_controls(event.position):
@@ -382,7 +381,6 @@ func handle(intent:Dictionary):
 			var route:Dictionary = game.navigate_here(intent.map,intent.position)
 			ui.local_map.info.text = route.get("warning","")
 			if route.has("path"):
-				ui.local_map.info.text = "Đang tự tìm đường"
 				infra.perform("motion",route)
 				print("MAP_ROUTE ",intent.map)
 		"access":
@@ -834,9 +832,12 @@ func _process(delta):
 		infra.perform("talk",shortcut)
 	elif shortcut.has("warning"):
 		ui.notice(shortcut.warning)
-	var arrived:Dictionary = game.arrival()
+	var arrived:Dictionary = game.arrival(Time.get_ticks_msec(),session.get("has_stall",false))
 	if not arrived.is_empty():
-		ui.notice(arrived.get("warning",""))
+		if arrived.has("path"):
+			infra.perform("motion",arrived)
+		elif arrived.has("warning"):
+			ui.notice(arrived.warning)
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
 	if ui.local_map.visible and ui.local_map.hero!=game.hero:

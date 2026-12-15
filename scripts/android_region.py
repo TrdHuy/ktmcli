@@ -898,6 +898,11 @@ class Game(StreamRequestHandler):
                     assert self.server.disconnect.wait(10)
                     return
                 if cmd == 107 and self.server.relocate.is_set():
+                    if self.server.resident and self.server.quest_route.is_set():
+                        assert (data[4],data[5]) == (4675,3270),data
+                        assert not self.server.approached.is_set()
+                        self.server.approached.set()
+                        continue
                     assert (data[4],data[5]) == (4750,3270)
                     assert data[6].endswith("|4750_3270")
                     self.server.quest_route.set()
@@ -922,7 +927,7 @@ class Game(StreamRequestHandler):
                     payload = record({1: 9, 2: data[2], 3: 3260, 5: 12, 6: 0})
                     self.wfile.write(struct.pack("<IH", len(payload) + 2, 413) + payload)
                     assert self.server.relocate.wait(15)
-                    npc = record({1: 621, 2: 3571, 3: "Guide", 5: 4750, 6: 3270, 7: 1})
+                    npc = record({1: 621, 2: 3571, 3: "Guide", 5: 4630 if self.server.resident else 4750, 6: 3270, 7: 1})
                     self.wfile.write(struct.pack("<IH", len(npc) + 2, 408) + npc)
                     continue
                 continue
@@ -971,6 +976,7 @@ class Game(StreamRequestHandler):
             if cmd == 50004:
                 assert bytes(v ^ 0x8C for v in packet[7:]) == b"621"
                 assert self.server.quest_route.is_set()
+                assert not self.server.resident or self.server.approached.is_set()
                 response = record({1: 67, 2: 621, 3: "Chào thiếu hiệp.", 4: record({1: 12, 2: "Tiếp tục"}), 5: record({1: 100, 2: 3})})
                 self.wfile.write(struct.pack("<IH",len(response)+2,50005)+response)
                 self.server.talk.set()
@@ -980,6 +986,8 @@ class Game(StreamRequestHandler):
                 assert answer == {1: 67, 2: 621, 3: 12}
                 self.wfile.write(struct.pack("<IH",2,50033))
                 self.server.answered.set()
+                if self.server.resident:
+                    return
                 assert self.server.confirm.wait(10)
                 # A server relocation puts the player in the real portal radius.
                 payload = record({1: 9, 3: 1, 4: 9070, 5: 430, 7: -1})
@@ -1082,6 +1090,7 @@ def arguments(argv=None):
     selection = parser.add_mutually_exclusive_group()
     for flag, description in [
         ("creation", "create a role and enter the newest slot"),
+        ("resident", "follow the marker and approach a displaced NPC"),
         ("materials", "combine, submit, split, refine and enhance"),
         ("items", "open the bag and inspect an item"),
         ("people", "voice panel, equipment, ranking, friends and invitations"),
@@ -1111,6 +1120,8 @@ def run():
         ]:
             if key == "game_port":
                 game = server
+                server.resident = options.resident
+                server.approached = threading.Event()
                 server.materials_only = options.materials
                 server.shop_only = options.shop
                 server.welfare_only = options.welfare
@@ -1717,11 +1728,16 @@ def run():
         adb("shell", "input", "tap", "231", "309")
         assert quest_route.wait(4)
         capture("auto-path")
+        if options.resident:
+            assert game.approached.wait(22)
         assert talk.wait(22)
         time.sleep(0.5)
         capture("conversation")
         adb("shell","input","tap","960","528")
         assert answered.wait(4)
+        if options.resident:
+            print("PASS marker 4750, displaced NPC 4630, approach 4675 and reply to instance 621")
+            return
         time.sleep(0.5)
         capture("dismissed")
         print("PASS NPC dialog opened, selected and closed by the server")
