@@ -38,6 +38,10 @@ func verify():
 	const Click = preload("res://game/input/world_click.gd")
 	var scene := Scene.new()
 	root.add_child(scene)
+	scene.ui.local_map.show()
+	assert(not scene.ui.mount.visible and not scene.ui.auto_panel.launch.visible)
+	scene.ui.local_map.dismiss()
+	assert(scene.ui.mount.visible and scene.ui.auto_panel.launch.visible)
 	var game = scene.game
 	check_ground(scene)
 	check_lock(game)
