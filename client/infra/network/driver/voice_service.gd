@@ -1,5 +1,6 @@
 extends Node
 
+const HttpTask = preload("res://infra/network/driver/http_task.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const MAX_SAMPLES := 44100*10
 const CHANNELS := [2,3,4,5,6,7,8,9,10]
@@ -60,22 +61,21 @@ func post(url:String,body:PackedByteArray) -> Dictionary:
 	if not (url.begins_with("https://") or RegEx.create_from_string("^http://127[.]0[.]0[.]1(:[0-9]+)?/").search(url)!=null):
 		return {"error":"Chưa cấu hình dịch vụ thoại"}
 	var http := HTTPRequest.new()
-	http.timeout = 10
-	http.max_redirects = 0
 	http.body_size_limit = MAX_SAMPLES+4096
 	http.accept_gzip = false
 	add_child(http)
-	var headers := PackedStringArray(["Content-Type: application/octet-stream"])
-	if http.request_raw(url,headers,HTTPClient.METHOD_POST,body)!=OK:
-		http.queue_free()
-		return {"error":"Request is null"}
-	var answer:Array = await http.request_completed
-	http.queue_free()
-	if answer[0]!=HTTPRequest.RESULT_SUCCESS:
-		return {"error":"Không thể kết nối dịch vụ thoại"}
-	if answer[1]<200 or answer[1]>=300:
-		return {"error":"HTTP %d"%answer[1]}
-	return {"body":answer[3]}
+	var answer := await HttpTask.post(http,url,HttpTask.RAW,body,HttpTask.TIMED_SECONDS)
+	return voice_response(answer)
+
+static func voice_response(answer:Dictionary) -> Dictionary:
+	match answer.outcome:
+		HttpTask.Outcome.SUCCESS:
+			return {"body":answer.body}
+		HttpTask.Outcome.REJECTED,HttpTask.Outcome.TIMEOUT:
+			return {"error":"Request is null"}
+		HttpTask.Outcome.HTTP_ERROR:
+			return {"error":"HTTP %d"%answer.status}
+	return {"error":"Không thể kết nối dịch vụ thoại"}
 
 func resolve(request:Dictionary,answer:Dictionary) -> Dictionary:
 	if request.get("generation")!=generation:

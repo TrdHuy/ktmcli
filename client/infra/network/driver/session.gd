@@ -79,26 +79,29 @@ func configure() -> bool:
 	settings = config
 	return true
 
-func fetch_sdk(path: String, content_type: String, payload: PackedByteArray) -> PackedByteArray:
+const HttpTask = preload("res://infra/network/driver/http_task.gd")
+var sdk_result := HttpTask.Outcome.SUCCESS
+
+func new_sdk_request() -> Node:
+	return HTTPRequest.new()
+
+func fetch_sdk(path:String,content_type:String,payload:PackedByteArray) -> PackedByteArray:
 	sdk_unavailable = true
-	var http := HTTPRequest.new()
+	sdk_result = HttpTask.Outcome.REJECTED
+	var seconds := HttpTask.sdk_seconds(path,content_type)
+	var port := int(settings.get("sdk_port",0))
+	if seconds<0 or port<1 or port>65535:
+		return []
+	var http = new_sdk_request()
 	add_child(http)
-	http.timeout = 12
-	http.max_redirects = 0
 	http.use_threads = true
 	http.body_size_limit = 1048576
 	stage = path
-	var err := http.request_raw("http://127.0.0.1:%d/" % int(settings.sdk_port)+path,["Content-Type: "+content_type],HTTPClient.METHOD_POST,payload)
-	if err != OK:
-		http.queue_free()
-		return PackedByteArray()
-	var response: Array = await http.request_completed
-	http.queue_free()
-	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
-		print("FIELD_HTTP result=",response[0]," status=",response[1])
-		return PackedByteArray()
-	sdk_unavailable = false
-	return response[3]
+	var url := "http://127.0.0.1:%d/" % port+path
+	var reply := await HttpTask.post(http,url,content_type,payload,seconds)
+	sdk_result = reply.outcome
+	sdk_unavailable = sdk_result!=HttpTask.Outcome.SUCCESS
+	return PackedByteArray() if sdk_unavailable else reply.body
 
 func post(path:String,content_type:String,payload:PackedByteArray) -> Dictionary:
 	return Proto.new().fields(await fetch_sdk(path,content_type,payload))
@@ -1007,6 +1010,7 @@ func login(account: String, password: String) -> bool:
 	failure = ""
 	failure_title = ""
 	sdk_unavailable = false
+	sdk_result = HttpTask.Outcome.SUCCESS
 	if not await configure():
 		failure_title = "Lỗi kết nối"
 		failure = SignIn.CONNECT
