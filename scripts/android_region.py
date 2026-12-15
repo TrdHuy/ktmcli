@@ -169,6 +169,17 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd == 211:
+                owner, actor = map(int, bytes(v ^ 0x8C for v in packet[7:]).split(b":"))
+                assert owner == 9
+                if actor == 490 and returning:
+                    # This target's movement is already driven by the scripted 107/413 sequence.
+                    continue
+                x, y = {37:(5470,3190), 490:(5810,3260), 75:(3040,2280),
+                        93:(3040,2280), 65:(3240,2240)}[actor]
+                payload = record({1:actor, 2:x, 3:y, 5:1})
+                self.wfile.write(struct.pack("<IH", len(payload)+2, cmd)+payload)
+                continue
             if cmd == 104:
                 initialized = True
             if cmd == 23 and not initialized:

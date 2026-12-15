@@ -9,6 +9,9 @@ var notices := []
 var population = preload("res://infra/network/driver/population.gd").new()
 var bots := {}
 var peers := {}
+const RoleQueue = preload("res://infra/network/driver/role_queue.gd")
+var player_stage = RoleQueue.new()
+var bot_stage = RoleQueue.new()
 var socket := StreamPeerTCP.new()
 var parser := Wire.new()
 const Timing = preload("res://infra/network/driver/timing.gd")
@@ -693,7 +696,14 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [110,127,50134,50073,50074]:
 				receive_player(frame[0],frame[1])
 			if frame[0]==211:
-				if population.stage.loaded(frame[1],steering):
+				var arrival = Proto.decode("load_already_data",Proto.unwrap(frame[1]),[1])
+				if arrival==null:
+					continue
+				if peers.has(arrival[1]):
+					player_stage.loaded(arrival,peers,true,steering)
+				elif bots.has(arrival[1]):
+					bot_stage.loaded(arrival,bots,false,steering)
+				elif population.stage.loaded(arrival,steering):
 					population.changed = true
 				continue
 			if frame[0] in [107,413,45019]:
@@ -875,6 +885,8 @@ func drop(keep_servers:=false):
 	population.clear()
 	bots.clear()
 	peers.clear()
+	player_stage.clear()
+	bot_stage.clear()
 	character.clear()
 	active = false
 	socket.disconnect_from_host()
@@ -1170,6 +1182,8 @@ func map_change(payload:PackedByteArray):
 			steering.clear()
 			bots.clear()
 			peers.clear()
+			player_stage.clear()
+			bot_stage.clear()
 			population.clear()
 			active = false
 			transfer = true
@@ -1230,13 +1244,21 @@ const PEER_FIELDS := {1:37,2:1,3:2,4:3,5:4,6:45,7:5,8:13,9:14,10:15,11:16,12:17,
 	13:36,14:50,21:54,22:34,23:35,24:12,25:24,27:48,28:55,29:10,30:11,31:51,32:33,
 	33:57,34:58,35:6,37:60,38:8,40:38,41:39,42:62,43:64}
 
+func advance_people(frame:int):
+	for queue in [player_stage,bot_stage]:
+		var id:int = queue.advance(frame,steering)
+		if id and active:
+			send_text(211,"%d:%d"%[role_id,id])
+
 func receive_player(command:int,payload:PackedByteArray):
+	var queue = bot_stage if command in [50073,50074] else player_stage
 	var actors := bots if command in [50073,50074] else peers
 	if command in [127,50074]:
 		var parts := payload.get_string_from_utf8().split(":")
 		if parts.size()==2 and parts[0].is_valid_int() and parts[1].is_valid_int():
 			var key := parts[0].to_int()
 			if (command==127 or parts[1].to_int()==map_id) and actors.erase(key):
+				queue.remove(key)
 				steering.append({"peer":key,"leave":true})
 		return
 	var other = Proto.decode("role_data_mini",Proto.unwrap(payload),[2])
@@ -1248,15 +1270,15 @@ func receive_player(command:int,payload:PackedByteArray):
 		for tag in PEER_FIELDS:
 			full[PEER_FIELDS[tag]] = other[tag]
 		actors[id] = full
-		steering.append({"peer":id,"spawn":Vector2(other[8],other[9]),"name":other[3],
-			"sex":other[4],"hp":other[11],"speed":other[14],"direction":other[10]})
-		if other[13]:
-			steering.back().buffs = other[13]
+		queue.pending.append(full)
 	if actors.has(id):
-		var outfit := [other[15],other[16],other[18],other[19],other[20]]
-		actors[id][54] = other[21]
-		actors[id]["appearance"] = outfit
-		steering.append({"peer":id,"gear":outfit,"mounted":other[21],"forge":other[17],"series":other[26]})
+		var row:Dictionary = actors[id]
+		row[54] = other[21]
+		row.appearance = [other[15],other[16],other[18],other[19],other[20]]
+		row.forge = other[17]
+		row.series = other[26]
+		if command==50134 and queue.live.has(id):
+			steering.append(RoleQueue.equipment(row))
 
 func receive_task(command:int,body:PackedByteArray):
 	if command==139:

@@ -1,0 +1,70 @@
+extends RefCounted
+
+static func run(root,transport,wire,field):
+	var driver = transport.new()
+	driver.map_id = 55
+	driver.role_id = 9
+	driver.active = true
+	driver.character = driver.Proto.initial("role_data")
+	driver.character[1] = 9
+	var game = field.new()
+	root.add_child(game)
+	var person := {2:11,3:"Peer",8:40,9:50,10:4,11:100,12:110,14:10,31:2,
+		13:[{1:5,2:21,3:-1,4:1}]}
+	var bot := person.merged({2:12,3:"Bot",4:1},true)
+	var first = wire.frame(110,driver.Proto.encode("role_data_mini",person))
+	var second = wire.frame(50073,driver.Proto.encode("role_data_mini",bot))
+	var gear = wire.frame(50134,driver.Proto.encode("role_data_mini",{2:11,15:71,16:66,17:3,26:1}))
+	driver.ingest(first+second+gear)
+	for i in range(1,5):
+		driver.advance_people(i)
+	assert(driver.peers.has(11) and driver.bots.has(12) and not driver.frames and not driver.steering)
+	driver.advance_people(5)
+	driver.advance_people(5)
+	assert(wire.sent(driver)==[211,"9:11"] and wire.sent(driver)==[211,"9:12"] and not driver.frames)
+	var events:Array = driver.take_motion()
+	assert(events.size()==4 and events[0].buffs[0][1]==5 and events[2].buffs[0][1]==5)
+	assert(events[1].gear.slice(0,2)==[71,66] and events[1].forge==3 and events[1].series==1)
+	game.apply_motion(events)
+	assert(game.players[11].male and not game.players[12].male and game.players[11].motion.facing==4)
+	var response := {1:11,2:600,3:110,4:2,5:3,6:"600_110|900_110",7:200,8:130,9:7}
+	var moving = wire.frame(211,driver.Proto.encode("load_already_data",response))
+	driver.ingest(moving+wire.frame(211,driver.Proto.encode("load_already_data",response.merged({1:12,5:8},true))))
+	game.apply_motion(driver.take_motion())
+	var guest = game.players[11]
+	assert(guest.motion.path==[Vector2(900,110)] and guest.point==Vector2(600,110) and guest.motion.facing==2)
+	assert(driver.peers[11][51]==7 and driver.bots[12][51]==2)
+	assert(game.players[12].posture.seated and game.players[12].point==Vector2(600,110))
+	print("PASS independent player and bot frames, pre-spawn gear, buffs, 211 camp, path, seat")
+	driver.ingest(wire.frame(177,"11:Tea")+wire.frame(211,driver.Proto.encode("load_already_data",response.merged({2:90,9:12},true))))
+	game.apply_motion(driver.take_motion())
+	game.stalls(driver.peers)
+	assert(game.vendors[11]=="Tea" and guest.posture.seated and not guest.motion.path)
+	assert(guest.point==Vector2(90,110) and driver.peers[11][51]==7)
+	driver.ingest(first+second+wire.frame(50074,"12:56"))
+	driver.advance_people(10)
+	assert(wire.sent(driver)==[211,"9:11"] and wire.sent(driver)==[211,"9:12"])
+	game.apply_motion(driver.take_motion())
+	assert(not is_same(guest,game.players[11]) and game.players.size()==2)
+	var walk := response.duplicate()
+	walk.erase(6)
+	walk[5] = 2
+	driver.ingest(wire.frame(211,driver.Proto.encode("load_already_data",walk)))
+	var order:Dictionary = driver.take_motion()[0]
+	assert(order.walk and order.to==Vector2(200,130) and order.nodes=="")
+	driver.ingest(wire.frame(211,driver.Proto.encode("load_already_data",walk.merged({1:12,5:10},true))))
+	game.apply_motion(driver.take_motion())
+	assert(game.players[12].hp==0 and driver.bots[12][16]==100)
+	driver.ingest(first+second+wire.frame(127,"11:0")+wire.frame(50074,"12:55")+moving)
+	driver.advance_people(15)
+	game.apply_motion(driver.take_motion())
+	assert(not game.players and not driver.frames and not driver.peers and not driver.bots)
+	assert(not driver.player_stage.live and not driver.bot_stage.live)
+	driver.ingest(first+second)
+	driver.map_change(driver.Proto.encode("scmap_change",{1:9,3:59,4:5,5:20,7:-1}))
+	driver.advance_people(20)
+	assert(driver.transfer and not driver.player_stage.pending and not driver.bot_stage.pending)
+	assert(not driver.steering and not driver.frames)
+	game.free()
+	driver.free()
+	print("PASS stall override, replace, death, late reply, removal, cancelled arrivals and map reset")
