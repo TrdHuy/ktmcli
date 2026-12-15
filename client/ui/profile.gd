@@ -10,7 +10,8 @@ var events := []
 var panel := Panel.new()
 var launch := Button.new()
 var face := TextureButton.new()
-var values := Label.new()
+var tabs = preload("res://ui/role_details.gd").new()
+var values:Label = tabs.fields
 var picker := Panel.new()
 var list := GridContainer.new()
 
@@ -31,9 +32,10 @@ func _ready():
 	face.size = Vector2(100,100)
 	face.position = Vector2(26,72)
 	face.pressed.connect(picker.show)
-	panel.add_child(values)
-	values.position = Vector2(150,65)
-	values.add_theme_font_size_override("font_size",17)
+	panel.add_child(tabs)
+	tabs.position = Vector2(150,65)
+	tabs.switch_tab.pressed.connect(switch_tab)
+	panel.hidden.connect(tabs.reset)
 	var swap := Button.new()
 	swap.position = Vector2(16,206)
 	swap.size = Vector2(122,48)
@@ -137,8 +139,12 @@ func receive(pair:Dictionary):
 		return
 	var stats:Dictionary = pair[1]
 	allocation.stats = stats
-	var lines := PackedStringArray()
-	var titles := ["Điểm còn lại","Sát thương","Chí mạng","Tốc độ chạy","Tốc độ đánh","Chính xác","Né tránh","Phòng thủ","Kháng độc","Kháng lôi","Kháng băng","Kháng hỏa","Sức mạnh","Thân pháp","Ngoại công","Nội công"]
-	for i in range(0,16,2):
-		lines.append("%s  %d     %s  %d"%[titles[i],stats[i+1],titles[i+1],stats[i+2]])
-	values.text = "\n\n".join(lines)
+	tabs.display(stats)
+
+func switch_tab():
+	tabs.toggle()
+	if not tabs.extra.visible:
+		events.append({"op":"profile"})
+
+func update_resources(vitals:Dictionary,energy:Array,symbols:Dictionary):
+	tabs.refresh(vitals,energy,symbols)
