@@ -13,16 +13,18 @@ func sync(cues:Dictionary,level:int):
 		if not live.has(id):
 			var source := AudioStreamPlayer.new()
 			add_child(source)
-			live[id] = {"source":source,"first":false,"action":""}
+			live[id] = {"source":source,"first":false,"action":"","phase":-1.0}
 		var state:Dictionary = live[id]
 		var player:AudioStreamPlayer = state.source
 		player.volume_linear = clampf(level/100.0,0,1)
-		if state.action!=cue.action:
-			player.stop()
-			state.first = false
-			state.action = cue.action
-		if cue.first and not state.first:
+		# Loading can finish past frame zero. Start once when this action
+		# becomes playable and once per new cycle, even across skipped frames.
+		var phase:float = cue.get("phase",0.0)
+		var changed:bool = state.action!=cue.action or player.stream!=cue.clip
+		if changed or phase<state.phase or (cue.first and not state.first):
 			player.stop()
 			player.stream = cue.clip
 			player.play()
+		state.action = cue.action
+		state.phase = phase
 		state.first = cue.first

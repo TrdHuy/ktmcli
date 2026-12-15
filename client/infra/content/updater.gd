@@ -241,6 +241,8 @@ func retire_index():
 		actors.index.clear()
 	actors = {"gate":Lifetime.new(),"index":{}}
 
+const UnitAnimation = preload("res://infra/content/unit_animation.gd")
+
 func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	var batch := actors
 	batch.gate.begin()
@@ -253,8 +255,8 @@ func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	return {} if batch.gate.retired else clip
 
 func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> Dictionary:
-	const Region = preload("res://infra/content/region.gd")
-	if motion not in ["normalstand1","normalrun","fightstand","attack1","attack2","wound","die"]:
+	motion = UnitAnimation.motion(motion)
+	if resource.is_empty() or motion.is_empty():
 		return {}
 	if not batch.index.has(motion):
 		var path := "units" if motion=="normalstand1" else "units-"+motion
@@ -267,16 +269,9 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 		if batch.gate.retired:
 			return {}
 		batch.index[motion] = index
-	var name = batch.index[motion]["keys"].get(resource)
-	if not name is String:
+	var item := UnitAnimation.body(batch.index[motion],resource,direction)
+	if not item:
 		return {}
-	var options = batch.index[motion].clips.get(name)
-	if not options is Array or options.size() not in [1,8]:
-		return {}
-	var slot := 0 if options.size()==1 else direction
-	if slot<0 or slot>=options.size() or not Region.item(options[slot]):
-		return {}
-	var item:Dictionary = options[slot]
 	if not await ensure(item) or batch.gate.retired:
 		return {}
 	return loader.unit_clip(store.path(item))
@@ -447,6 +442,8 @@ var voice_index := {}
 var unit_sounds := {}
 
 func unit_audio(batch:Dictionary,resource:String,motion:String):
+	if resource.is_empty() or UnitAnimation.motion(motion).is_empty():
+		return null
 	if not voice_index:
 		var response := await fetch(settings.origin+"regions/voices.json",524288)
 		if not response or batch.gate.retired:
@@ -455,10 +452,7 @@ func unit_audio(batch:Dictionary,resource:String,motion:String):
 		if not data is Dictionary or not data.get("actors") is Dictionary or not data.get("clips") is Dictionary:
 			return null
 		voice_index = data
-	var options = voice_index.actors.get(resource)
-	if not options is Dictionary or not options.has(motion):
-		return null
-	var item = voice_index.clips.get(options[motion])
+	var item := UnitAnimation.sound(voice_index,resource,motion)
 	return await read_sound(batch,item)
 
 func read_sound(batch:Dictionary,item):

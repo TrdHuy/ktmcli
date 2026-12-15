@@ -1035,6 +1035,9 @@ func check_population():
 	print("PASS NPC duplicate, removal by map, monster HP, departure, reset")
 
 func check_crowd():
+	preload("res://tests/unit_animation.gd").run(root,preload("res://infra/content/unit_animation.gd"),
+		preload("res://infra/content/updater.gd"),preload("res://game/actors/crowd.gd"),
+		preload("res://infra/content/unit_players.gd"))
 	var crowd = preload("res://game/actors/crowd.gd").new()
 	var area := Rect2(0,0,100,100)
 	var origin := Vector2(0,100)

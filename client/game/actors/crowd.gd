@@ -136,5 +136,6 @@ func sounds(items:Array,elapsed:float) -> Dictionary:
 			continue
 		var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
 		var frame_id := floori(phase*clip.frames.size())
-		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":frame_id==0,"clip":clip.sound}
+		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":frame_id==0,
+			"phase":phase,"clip":clip.sound}
 	return cues
