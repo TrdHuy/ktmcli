@@ -81,7 +81,7 @@ func _ready():
 	panel.add_child(ranks)
 	panel.add_child(standing)
 	panel.hidden.connect(standing.hide)
-	panel.hidden.connect(titles.hide)
+	panel.hidden.connect(titles.reset)
 	panel.add_child(picker)
 	picker.size = panel.size
 	picker.hide()
