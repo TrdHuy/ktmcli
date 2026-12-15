@@ -23,8 +23,8 @@ func _ready():
 	for item in [background,group,list]:
 		plane.add_child(item)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.position = Vector2(-960,-540)
-	background.size = Vector2(1920,1080)
+	background.size = Vector2(1720,893)
+	background.position = -background.size/2
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	group.position = Vector2(-781,-318.65)

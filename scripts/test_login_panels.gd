@@ -32,9 +32,9 @@ func verify():
 	var access = ui.access
 	var form = ui.form
 	assert(form.user.max_length==0 and form.password.secret)
-	assert(form.sign_in.get_global_rect().get_center().distance_to(Vector2(960.5,728.6)/1.5)<1)
-	for pair in [[546,856,"register"],[674,681,"recover"]]:
-		tap(467,pair[0])
+	assert(form.sign_in.get_global_rect().get_center().distance_to(Vector2(960,702)/1.5)<1)
+	for pair in [[545,812,"register"],[656,661,"recover"]]:
+		tap(536,pair[0])
 		await process_frame
 		assert(access.mode==pair[2])
 		if pair[2]=="register":
@@ -42,13 +42,13 @@ func verify():
 			assert(access.scroll.get_v_scroll_bar().max_value>405)
 		tap(960,pair[1])
 		assert(access.events.pop_front().action==pair[2])
-		tap(467,418)
+		tap(536,435)
 		assert(access.events.pop_front().action=="cancel" and not access.modal.visible)
 	form.user.text = "sample"
 	form.password.text = "fixture"
-	tap(960,729)
+	tap(960,702)
 	assert(form.drain()==[{"op":"login","user":"sample","password":"fixture"}])
-	tap(467,674)
+	tap(536,656)
 	access.entries.user.text = "sample01"
 	access.entries.email.text = "sample@example.org"
 	access.render({"page":"replace"})
@@ -60,9 +60,9 @@ func verify():
 	access.set_busy(false)
 	access.confirm()
 	assert(access.events.pop_front().fields.user=="sample01")
-	tap(467,674)
+	tap(536,656)
 	assert(access.mode=="recover" and access.entries.email.visible and not access.entries.password.visible)
-	tap(467,418)
+	tap(536,435)
 	var servers = ui.servers
 	var rows := []
 	for i in 12:
@@ -73,29 +73,29 @@ func verify():
 	ui.show_session(session)
 	await process_frame
 	assert(not form.login.is_visible_in_tree() and not form.password.text)
-	tap(960,840)
+	tap(960,798)
 	assert(servers.drain()==[{"op":"server","id":1}])
-	tap(1311,606)
+	tap(1262,597)
 	await process_frame
 	assert(servers.selected==0 and servers.list.get_child_count()==2)
-	tap(1442,276)
+	tap(1375,313)
 	assert(servers.drain()==[{"op":"server","id":2}])
 	ui.client_dialog.present(Dialog.message("Test","Lỗi",{}))
 	var background:StyleBox = ui.client_dialog.panel.get_theme_stylebox("panel")
 	assert(background is StyleBoxFlat and background.bg_color.a==1.0)
-	tap(960,697)
+	tap(960,665)
 	assert(not ui.client_dialog.visible)
-	tap(850,276)
+	tap(865,313)
 	assert(servers.drain()==[{"op":"server","id":1}])
-	tap(334,366)
+	tap(421,390)
 	assert(servers.selected==1 and servers.list.get_child_count()==10)
 	assert(servers.tabs.get_child(1).button_pressed and not servers.tabs.get_child(0).button_pressed)
 	for i in 4:
 		var texture = servers.list.get_child(i).get_child(0).texture
 		assert(texture.region.position.x==[818,917,884,851][i])
-	tap(1442,776)
+	tap(1375,743)
 	assert(servers.drain()==[{"op":"server","id":10}])
-	tap(85,85)
+	tap(73,73)
 	assert(servers.drain()==[{"op":"back_login"}])
 	session.recent = 20
 	ui.show_session(session)
@@ -106,18 +106,20 @@ func verify():
 	session.phase = "guest"
 	ui.show_session(session)
 	await process_frame
-	tap(961,467)
+	tap(960,497)
 	assert(form.user.has_focus())
-	tap(961,594)
+	tap(960,595)
 	assert(form.password.has_focus())
-	tap(961,810)
+	tap(960,762)
 	assert(form.drain().pop_front().op=="login")
 	session.phase = "servers"
 	session.recent = 1
 	ui.show_session(session)
-	tap(1350,673)
-	tap(837,307)
-	tap(1495,307)
+	tap(960,858)
+	assert(servers.drain()==[{"op":"server","id":1}])
+	tap(1262,657)
+	tap(865,373)
+	tap(1375,373)
 	assert(servers.drain()==[{"op":"server","id":1},{"op":"server","id":2}])
 	ui.free()
 	print("PASS login panels, recovery, recent, groups, statuses and tap positions")
