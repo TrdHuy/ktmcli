@@ -183,6 +183,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	for index in range(1,7):
 		header_icons.append("token_icon_goi_%d"%index)
 	header_icons.append_array(["event_BXHTongKim","event_Icon_BxhMonphai","event_icon_chiencong"])
+	header_icons.append("auto_arrow")
 	for key in header_icons:
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)

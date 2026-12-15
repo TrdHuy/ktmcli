@@ -1414,14 +1414,14 @@ func agenda(day:int,clock_ms:int) -> Dictionary:
 			"rewards":", ".join(rewards),"tip":tip,"map":int(activity.MapCode),"npc":int(activity.NPCID),"state":timing.state})
 	return {"level":role_level,"day":day,"entries":entries}
 
-func auto_choices(learned,faction:int,route:int) -> Dictionary:
+func auto_choices(learned,faction:int,route:int,config:Dictionary={}) -> Dictionary:
 	var equipped:Dictionary = inventory.first(3)
 	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
-	return Automation.choices(learned,spells.data.skills,effect_tables.icons,weapon,faction,route,items,inventory.entries,icons)
+	return Automation.choices(learned,spells.data.skills,effect_tables.icons,weapon,faction,route,items,inventory.entries,icons,config)
 
-func update_auto(config:Dictionary,learned):
-	train_skills = Automation.selections(config[3][4],learned,spells.data.skills)
-	duel_skills = Automation.selections(config[1][11],learned,spells.data.skills)
+func update_auto(config:Dictionary):
+	train_skills = Automation.applied(config[3][4],spells.data.skills)
+	duel_skills = Automation.applied(config[1][11],spells.data.skills)
 
 func mount_warning() -> String:
 	if not alive or not conditions.action_allowed():

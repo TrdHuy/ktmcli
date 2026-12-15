@@ -278,10 +278,11 @@ func handle(intent:Dictionary):
 			else:
 				infra.perform(op,intent)
 		"auto_panel":
-			ui.auto_panel.open(auto_options,game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route))
+			ui.auto_panel.open(auto_options,game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route,auto_options))
 		"save_auto":
-			game.update_auto(intent.values,auto_context.learned)
+			game.update_auto(intent.values)
 			infra.perform(op,intent)
+			ui.notice("Lưu thiết lập tự đánh thành công!")
 		"settings":
 			ui.settings.open(game.display)
 		"save_settings":
@@ -669,6 +670,9 @@ func _process(delta):
 		ui.trade.display(preload("res://game/shop.gd").trade(session.trade,session.goods,game.items,session.money))
 	if session.stall:
 		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items))
+	if ui.auto_panel.panel.visible and session.bag_events and session.phase=="playing":
+		ui.auto_panel.choices = game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route,ui.auto_panel.draft)
+		ui.auto_panel.refresh()
 	if session.tokens and not ui.tokens.panel.visible:
 		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods,game.icons),ui.hud.textures)
 	elif ui.tokens.panel.visible:

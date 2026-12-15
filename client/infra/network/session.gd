@@ -357,9 +357,13 @@ func perform(op:String,data:Dictionary):
 				driver.preferences.data = data.values
 				var encoded:String = driver.preferences.encode()
 				driver.character[52] = encoded
-				if not driver.send_text(50015,encoded):
-					driver.interrupted()
-					phase = "disconnected"
+				# The panel saves once, then ExecuteAutoSettings saves again.
+				# A delayed quick-item save bypasses the panel.
+				for attempt in (2 if data.get("from_panel",false) else 1):
+					if not driver.send_text(50015,encoded):
+						driver.interrupted()
+						phase = "disconnected"
+						break
 		"save_settings":
 			if phase=="playing":
 				driver.character[53] = data.text
