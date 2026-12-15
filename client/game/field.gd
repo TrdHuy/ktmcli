@@ -445,6 +445,7 @@ func step(dt:float):
 func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	pad_margin = margin
 	step(minf(dt,0.1))
+	conditions.opacity.sample(Time.get_ticks_msec(),hero,terrain.zones,terrain.side)
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
 	var zoom := 300.0/clampf(display[2],150.0,450.0)
@@ -501,6 +502,7 @@ func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.moving = creatures
 	sprites.crowd.fallen = fallen
 	sprites.crowd.portals.tick(Time.get_ticks_msec(),terrain.zones,terrain.side)
+	sprites.crowd.residents.sample(Time.get_ticks_msec(),terrain.zones,terrain.side)
 	return sprites.plan_units(state.area,state.origin)
 
 func actor_ready(request:Dictionary,clip:Dictionary):
@@ -523,6 +525,7 @@ var creatures := {}
 var fallen := {}
 
 func creature_step(session_data:Dictionary,dt:float):
+	var now := Time.get_ticks_msec()
 	var units:Dictionary = session_data.monsters
 	for id in creatures.keys():
 		if not units.has(id):
@@ -530,7 +533,7 @@ func creature_step(session_data:Dictionary,dt:float):
 		elif units[id][9]<=0:
 			var actor:Dictionary = creatures[id]
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
-				"point":actor.point,"motion":actor.motion,"action":"die","age":0.0,"phase":0.0}
+				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"action":"die","age":0.0,"phase":0.0}
 			creatures.erase(id)
 	for id in fallen.keys():
 		var actor:Dictionary = fallen[id]
@@ -538,6 +541,8 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not units.has(id) or units[id][9]>0 or actor.age>=3.0:
 			fallen.erase(id)
 		else:
+			actor.opacity.sample(now,actor.point,terrain.zones,terrain.side)
+			actor.tint = actor.opacity.tint(Color.WHITE)
 			actor.phase = minf(1.0,actor.age/0.5)
 	for id in units:
 		var row:Dictionary = units[id]
@@ -551,7 +556,9 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not event.has("monster") or not creatures.has(event.monster):
 			continue
 		var unit:Dictionary = creatures[event.monster]
-		if event.has("condition"):
+		if event.has("concealed"):
+			unit.conditions.opacity.concealed = event.concealed
+		elif event.has("condition"):
 			unit.conditions.change(event.condition,unit.point,unit.motion)
 			if event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
 				unit.action = "wound"
@@ -590,8 +597,9 @@ func creature_step(session_data:Dictionary,dt:float):
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
 		unit.point = unit.conditions.advance(unit.point,dt)
-		unit.tint = unit.conditions.tint()
 		if unit.conditions.active.has(Conditions.STUN):
+			unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side)
+			unit.tint = unit.conditions.tint()
 			continue
 		unit.fight = maxf(0.0,unit.fight-dt)
 		unit.left = maxf(0.0,unit.left-dt)
@@ -600,6 +608,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			var old:Vector2 = unit.point
 			unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,units[id][13],0,dt)
 			unit.running = unit.point!=old
+		unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side)
+		unit.tint = unit.conditions.tint()
 		if unit.left<=0:
 			var action := "normalrun" if unit.running else ("fightstand" if unit.fight>0 else "normalstand1")
 			if action!=unit.action:
@@ -626,6 +636,10 @@ func apply_motion(events:Array):
 			continue
 		if event.has("peer"):
 			update_player(event)
+		elif event.has("resident"):
+			sprites.crowd.residents.changes[event.resident] = event.concealed
+		elif event.has("concealed"):
+			conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
 			if alive:
 				conditions.change(event.condition,hero,motion)
@@ -654,7 +668,9 @@ func update_player(event:Dictionary):
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
-		if event.has("condition"):
+		if event.has("concealed"):
+			other.conditions.opacity.concealed = event.concealed
+		elif event.has("condition"):
 			if other.hp>0:
 				other.conditions.change(event.condition,other.point,other.motion)
 		elif event.has("gear"):
@@ -676,6 +692,7 @@ func update_player(event:Dictionary):
 
 func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 	var visible_players := []
+	var now := Time.get_ticks_msec()
 	for actor_id in players:
 		var other:Dictionary = players[actor_id]
 		if other.hp<=0:
@@ -685,6 +702,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		other.point = other.conditions.advance(previous,dt)
 		if other.conditions.move_allowed():
 			other.point = walk.advance(terrain,other.point,Vector2.ZERO,other.speed,0,dt)
+		other.conditions.opacity.sample(now,other.point,terrain.zones,terrain.side)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
 			continue

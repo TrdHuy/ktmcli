@@ -1,5 +1,6 @@
 extends RefCounted
 
+var residents = preload("res://game/actors/resident_opacity.gd").new()
 var units := []
 var portals = preload("res://game/actors/portals.gd").new()
 var clips := {}
@@ -18,6 +19,8 @@ func reset(playing:bool,markers:Dictionary,maps=null):
 	watching.clear()
 	live = playing
 	units.clear()
+	residents.replace([],Time.get_ticks_msec())
+	residents.changes.clear()
 	moving = {}
 	fallen = {}
 	previous.clear()
@@ -29,6 +32,7 @@ func reset(playing:bool,markers:Dictionary,maps=null):
 func replace(data:Dictionary):
 	if live and data.has("units"):
 		units = data.units
+		residents.replace(units,Time.get_ticks_msec())
 
 func watch(id:int,hero:Vector2,now:int):
 	var timers := Timers.new()
@@ -77,7 +81,7 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 					key = "%s/%d/normalstand1"%[str(row[1]),heading]
 				var visual:Dictionary = row[7] if row[1] is String else unit
 				items.append({"key":key,"actor":[row[0],row[1],row[6]],"pos":pos,"title":row[2] if row[2] is String else "",
-					"tint":visual.get("tint",Color.WHITE),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
+					"tint":visual.get("tint",Color.WHITE) if row[6] or row[1] is String else residents.tint(row[0]),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
 func next(items:Array) -> Dictionary:

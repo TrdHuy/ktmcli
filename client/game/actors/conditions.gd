@@ -8,6 +8,7 @@ const SHOVE := 14
 const PULL := 15
 const DISABLED := [HURT,STUN,10,12,SHOVE,PULL,18]
 const COLORS := {4:Color("52bfff"),5:Color("ffa229"),11:Color("52bfff"),21:Color("149900")}
+var opacity = preload("res://game/actors/opacity.gd").new()
 var active := {}
 var flight := {}
 
@@ -25,7 +26,7 @@ func tint() -> Color:
 	for key in active:
 		if COLORS.has(key):
 			color = COLORS[key]
-	return color
+	return opacity.tint(color)
 
 func change(row:Dictionary,point:Vector2,motion):
 	var key:int = row[2]

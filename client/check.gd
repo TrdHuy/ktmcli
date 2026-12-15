@@ -689,6 +689,8 @@ func compare_updates(path:String):
 	check_attention()
 	check_layers()
 	check_mount_state()
+	preload("res://tests/actor_opacity.gd").run(preload("res://game/actors/opacity.gd"),preload("res://game/actors/resident_opacity.gd").new())
+	preload("res://tests/actor_opacity.gd").packets(root,preload("res://infra/network/driver/session.gd").new(),preload("res://infra/network/driver/proto.gd"),preload("res://game/field.gd").new())
 	check_conditions()
 	check_contacts()
 	await check_book()
