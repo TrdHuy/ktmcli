@@ -5,7 +5,10 @@ var launch := Button.new()
 var summary := Label.new()
 var roster := {}
 var factions := {}
-var controls := HBoxContainer.new()
+var controls := Control.new()
+var info = preload("res://ui/family_frame.gd").new()
+var drafts := {}
+var view_size := Vector2(1280,720)
 var authority := 0
 var actor := 0
 var page := ""
@@ -26,6 +29,8 @@ var selected := {}
 var confirming := false
 var joined := false
 var request_state := ""
+var member_id := -1
+var applicant_id := -1
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -36,10 +41,14 @@ func _ready():
 	launch.pressed.connect(func(): events.append({"op":"family","action":"open"}))
 	add_child(panel)
 	panel.hide()
-	panel.size = Vector2(800,480)
+	panel.add_child(info)
+	info.hide()
+	for key in ["notice","condition","requests"]:
+		info.commands[key].pressed.connect(choose.bind(key))
+	info.commands.cancel.pressed.connect(back)
+	controls.mouse_filter = MOUSE_FILTER_IGNORE
 	for child in [rows,message,creator,editor,submit,cancel,summary,controls,close]:
 		panel.add_child(child)
-	controls.position = Vector2(204,410)
 	summary.position = Vector2(20,10)
 	summary.size = Vector2(650,48)
 	summary.clip_text = true
@@ -57,8 +66,9 @@ func _ready():
 	creator.position = Vector2(60,180)
 	creator.size = Vector2(680,55)
 	creator.placeholder_text = "Tên gia tộc"
-	editor.position = Vector2(60,90)
-	editor.size = Vector2(680,188)
+	editor.position = Vector2(548,211)
+	editor.size = Vector2(964,554)
+	editor.add_theme_font_size_override("font_size",27)
 	editor.hide()
 	submit.position = Vector2(580,410)
 	submit.size = Vector2(200,50)
@@ -66,20 +76,64 @@ func _ready():
 	cancel.position = Vector2(20,410)
 	cancel.size = Vector2(180,50)
 	cancel.pressed.connect(back)
+	layout(view_size)
 
 func layout(view:Vector2):
-	panel.position = (view-panel.size)/2
+	view_size = view
+	panel.size = info.size if info.visible else Vector2(800,480)
+	panel.scale = Vector2.ONE*minf(view.x/1920.0,view.y/1080.0) if info.visible else Vector2.ONE
+	panel.position = (view-panel.size*panel.scale)/2
+
+func configure(active:bool):
+	info.visible = active
+	summary.visible = not active
+	cancel.show()
+	message.show()
+	layout(view_size)
+	close.position = Vector2(1505,16) if active else Vector2(680,10)
+	close.size = Vector2(64,64) if active else Vector2(100,46)
+	rows.position = Vector2(509,241) if active else Vector2(20,62)
+	rows.scale = Vector2.ONE*1.36 if active else Vector2.ONE
+	rows.size = Vector2(766,433) if active else Vector2(760,240)
+	message.position = Vector2(548,405) if active else Vector2(20,310)
+	message.size = Vector2(960,150) if active else Vector2(760,90)
+	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if active else HORIZONTAL_ALIGNMENT_LEFT
+	message.add_theme_font_size_override("font_size",27 if active else 16)
+	cancel.position = Vector2(525,865) if active else Vector2(20,410)
+	cancel.size = Vector2(170,60) if active else Vector2(180,50)
+	submit.position = Vector2(1366,865) if active else Vector2(580,410)
+	submit.size = Vector2(170,60) if active else Vector2(200,50)
+	if not active:
+		for button in [close,cancel,submit]:
+			info.skin(button,"")
+
+func remember():
+	if editor.visible and page in ["notice","condition"]:
+		drafts[page] = editor.text
+
+func section(mode:String):
+	page = mode
+	info.show_page(mode)
+	cancel.visible = mode!="members"
+	message.visible = mode not in ["members","notice","condition","requests"]
+	message.position.y = 775 if mode in ["notice","condition"] else 405
+	message.size.y = 60 if mode in ["notice","condition"] else 150
+	submit.text = "Lưu" if mode in ["notice","condition"] else "Đồng ý"
+	info.skin(submit,"save" if mode in ["notice","condition"] else "admit")
+
 
 func dismiss():
 	if roster:
 		events.append({"op":"family","action":"close"})
 	roster = {}
+	drafts.clear()
 	selected = {}
 	decision = {}
 	confirming = false
 	panel.hide()
 
 func back():
+	remember()
 	if confirming:
 		confirming = false
 		rows.show()
@@ -100,6 +154,11 @@ func fill(mode:String,data:Array):
 	rows.show()
 	for i in entries.size():
 		var row := rows.add(mode,entries[i],factions)
+		if mode!="list" and info.sheet:
+			var current := StyleBoxTexture.new()
+			current.texture = info.part(Rect2(0,1680,1041,55))
+			row.add_theme_stylebox_override("pressed",current)
+			row.add_theme_stylebox_override("hover_pressed",current)
 		row.pressed.connect(select.bind(i))
 
 func select(index:int):
@@ -112,8 +171,10 @@ func select(index:int):
 	selected = entry
 	match page:
 		"members":
+			member_id = entry[1]
 			member_actions()
 		"requests":
+			applicant_id = entry[2]
 			if request_state=="deny":
 				request_state = ""
 				request_actions()
@@ -125,8 +186,10 @@ func apply():
 		"notice","condition":
 			var normalized := editor.normalized()
 			if normalized.is_empty():
+				message.show()
 				message.text = "Chưa nhập tôn chỉ!"
 				return
+			message.hide()
 			events.append({"op":"family","action":page,"title":normalized,"confirmed":true})
 		"create":
 			events.append({"op":"family","action":"create","title":creator.text})
@@ -146,13 +209,15 @@ func apply():
 			if decision.is_empty():
 				return
 			events.append(decision.merged({"op":"family","confirmed":true}))
-			if page in ["admit","deny"]:
+			if page=="quit":
+				dismiss()
+			elif page in ["admit","deny"]:
 				request_state = page
 				show_requests(selected[2])
 			else:
 				display_team()
 
-func receive(state:Dictionary,schools:Dictionary={}):
+func receive(state:Dictionary,schools:Dictionary={},sheet:Texture2D=null):
 	if state.mode=="close":
 		if page=="create":
 			dismiss()
@@ -160,8 +225,9 @@ func receive(state:Dictionary,schools:Dictionary={}):
 	var incoming:Dictionary = state.get("data",{})
 	var update:bool = panel.visible and roster and incoming and roster[1]==incoming[1]
 	var previous := page
+	if update:
+		remember()
 	var old_notice:String = roster.get(5,"")
-	var old_condition:String = roster.get(6,"")
 	factions = schools
 	roster = incoming
 	authority = state.get("rank",0)
@@ -169,28 +235,33 @@ func receive(state:Dictionary,schools:Dictionary={}):
 	joined = state.get("member",false)
 	panel.show()
 	controls.visible = not roster.is_empty()
+	configure(controls.visible)
 	confirming = false
 	decision = {}
 	message.text = ""
 	creator.visible = state.mode=="create"
-	cancel.text = "Hủy" if creator.visible else "Quay lại"
 	if roster:
-		display_summary()
+		if not update:
+			member_id = -1
+			applicant_id = -1
+			drafts = {"notice":roster[5],"condition":roster[6]}
+			request_state = ""
+		display_summary(sheet)
 		if update and authority in [1,2]:
+			if request_state=="deny" and state.get("update")==50090:
+				request_state = ""
 			if previous=="requests":
-				if request_state=="deny":
-					request_state = ""
-				show_requests()
+				show_requests(applicant_id)
 				return
 			if previous in ["notice","condition"]:
 				if previous=="notice" and (old_notice!=roster[5] or state.get("update")==50087):
 					editor.text = roster[5]
-				if previous=="condition" and old_condition!=roster[6]:
-					editor.text = roster[6]
-				message.text = editor.placeholder_text
+					drafts.notice = editor.text
+				section(previous)
 				return
 		display_team()
 		return
+	cancel.text = "Hủy" if creator.visible else "Quay lại"
 	editor.hide()
 	submit.text = "Tạo gia tộc" if creator.visible else "Xin gia nhập"
 	if creator.visible:
@@ -220,7 +291,7 @@ static func money(value:int) -> String:
 		parts.append(str(value%10000))
 	return " ".join(parts) if parts else "0"
 
-func display_summary():
+func display_summary(sheet:Texture2D):
 	var master := ""
 	var vice := ""
 	for row in roster[7]:
@@ -228,15 +299,25 @@ func display_summary():
 			master = row[2]
 		elif row[4]==2:
 			vice = row[2]
-	summary.text = "%s      Tộc trưởng %s      Tộc phó %s"%[roster[2],master,vice]
+	info.populate(sheet,[roster[2],master,vice,roster[4],money(roster[10]),"%d/2"%roster[11]],roster[5],authority in [1,2])
+	cancel.text = "Quay lại"
+	info.skin(close,"close")
+	info.skin(cancel,"back")
 
 func display_team():
+	selected = {}
 	decision = {}
 	editor.hide()
 	submit.hide()
 	fill("members",roster[7])
+	for i in entries.size():
+		if entries[i][1]==member_id and can_manage(entries[i]):
+			selected = entries[i]
+			rows.select(i)
+			break
+	member_id = selected.get(1,-1)
 	member_actions()
-	message.text = "Điểm %d      Quỹ %s      Vượt ải %d/2\n%s"%[roster[4],money(roster[10]),roster[11],roster[5]]
+	section("members")
 
 func reset_actions():
 	for child in controls.get_children():
@@ -246,7 +327,11 @@ func reset_actions():
 func option(caption:String,action:String,rank:=0) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(91,50)
+	button.size = Vector2(170,60)
+	button.add_theme_font_size_override("font_size",25)
+	var x:int = {"kick":972,"ranks":1169,"quit":1365,"admit":1365,"deny":1169}.get(action,760+controls.get_child_count()*195)
+	button.position = Vector2(x,865)
+	info.skin(button,action)
 	controls.add_child(button)
 	button.pressed.connect(choose.bind(action,rank))
 	return button
@@ -257,13 +342,9 @@ func can_manage(entry:Dictionary) -> bool:
 
 func member_actions():
 	reset_actions()
-	if authority in [1,2]:
-		option("Đơn xin","requests")
-		option("Tôn chỉ","notice")
-		option("Yêu cầu","condition")
-		if can_manage(selected):
-			option("Bổ nhiệm","ranks")
-			option("Trục xuất","kick")
+	if can_manage(selected):
+		option("Bổ nhiệm","ranks")
+		option("Trục xuất","kick")
 	if authority!=1:
 		option("Rời tộc","quit")
 
@@ -278,16 +359,19 @@ func show_requests(preferred:=-1):
 	editor.hide()
 	submit.hide()
 	fill("requests",roster[9])
+	section("requests")
+	message.visible = entries.is_empty()
 	message.text = "Không có dữ liệu!" if not entries else "Đơn xin gia nhập"
 	if entries:
 		var index := entries.find_custom(func(entry): return entry[2]==preferred)
 		index = maxi(0,index)
 		rows.select(index)
 		selected = entries[index]
+	applicant_id = selected.get(2,-1)
 	request_actions()
 
 func choose(action:String,rank:=0):
-	if not roster or (authority not in [1,2] and action!="quit"):
+	if not panel.visible or not roster or (authority not in [1,2] and action!="quit"):
 		return
 	if action in ["kick","ranks","appoint"] and not can_manage(selected):
 		return
@@ -297,29 +381,30 @@ func choose(action:String,rank:=0):
 		if page!="requests" or request_state:
 			return
 		if not selected:
+			message.show()
 			message.text = "Hãy chọn người chơi!" if entries else "Không có dữ liệu!"
 			return
 	if action=="quit":
 		if authority==1:
 			return
 		if not roster[7]:
+			message.show()
 			message.text = "Không có dữ liệu!"
 			return
-	page = action
+	remember()
+	section(action)
 	reset_actions()
 	editor.hide()
 	rows.hide()
 	submit.hide()
 	match action:
 		"requests":
-			request_state = ""
-			show_requests()
+			show_requests(applicant_id)
 		"notice","condition":
 			editor.show()
 			editor.placeholder_text = "Tôn chỉ" if page=="notice" else "Yêu cầu gia nhập"
-			editor.text = roster[5 if page=="notice" else 6]
+			editor.text = drafts[page]
 			message.text = editor.placeholder_text
-			submit.text = "Lưu"
 			submit.show()
 		"ranks":
 			message.text = "Bổ nhiệm %s"%selected[2]
@@ -337,5 +422,4 @@ func choose(action:String,rank:=0):
 			else:
 				decision.id = selected[1]
 				message.text = "Xác nhận trục xuất [%s] khỏi gia tộc?"%selected[2] if action=="kick" else "Xác nhận bổ nhiệm [%s] thành %s?"%[selected[2],Rows.rank_name(rank)]
-			submit.text = "Đồng ý"
 			submit.show()

@@ -14,8 +14,8 @@ static func run(root,menu,service,codec):
 		9:[{2:42,3:"First",4:7,6:13,7:74,8:621356420400000000},{2:58,3:"Second",4:0,6:15,7:79}]}
 	family.receive(50092,codec.encode("family",data))
 	view.receive(family.snapshot().merged({"rank":1,"role":9}),SCHOOLS)
-	assert(view.summary.text.contains("Vice") and view.summary.text.contains("Leader"))
-	assert(view.message.text.contains("2 Ức 5 Vạn 9") and view.message.text.contains("1/2"))
+	assert(view.info.fields[2].text=="Vice" and view.info.fields[1].text=="Leader")
+	assert(view.info.fields[4].text=="2 Ức 5 Vạn 9" and view.info.fields[5].text=="1/2")
 	assert(view.rows.item_count==3)
 	var row = view.rows.buttons[0]
 	assert(row.get_child(1).text=="School" and row.get_child(1).get_theme_color("font_color")==Color("8abdff"))
@@ -25,6 +25,7 @@ static func run(root,menu,service,codec):
 	edit(view,family,codec)
 	requests(view,family)
 	roles(view,family)
+	frame(view,family,codec)
 	view.free()
 
 static func browse(view,family,codec):
@@ -92,7 +93,7 @@ static func edit(view,family,codec):
 		else:
 			assert(family.snapshot().is_empty())
 		view.cancel.pressed.emit()
-		assert(view.page=="members" and view.message.text.contains("Hello world"))
+		assert(view.page=="members" and view.info.slogan.text=="Hello world")
 	print("PASS family editors, normalization, UTF-16 limit, live 50087 and outbound-only 50088")
 
 static func requests(view,family):
@@ -112,8 +113,11 @@ static func requests(view,family):
 	view.choose("deny")
 	view.apply()
 	assert(view.events.is_empty())
+	view.info.commands.notice.pressed.emit()
 	family.receive(50090,"100:58".to_utf8_buffer())
 	view.receive(family.snapshot().merged({"rank":1,"role":9}),SCHOOLS)
+	assert(view.page=="notice")
+	view.info.commands.requests.pressed.emit()
 	assert(view.selected[2]==42 and not view.controls.get_child(0).disabled)
 	view.choose("admit")
 	view.apply()
@@ -155,3 +159,53 @@ static func roles(view,family):
 	view.close.pressed.emit()
 	assert(view.events.pop_front()=={"op":"family","action":"close"} and not view.panel.visible)
 	print("PASS family rank names, master and vice choices, confirmation, member restrictions and close")
+
+static func frame(view,family,codec):
+	var atlas := ImageTexture.create_from_image(Image.create(1588,1824,false,Image.FORMAT_RGBA8))
+	var notice := "Mời tham gia sinh hoạt gia tộc. ".repeat(6)
+	var data := {1:33,2:"Lotus",4:303,5:notice,6:"Rank",10:100000000,11:2,
+		7:[{1:9,2:"Leader",4:1},{1:11,2:"Officer",4:2}],9:[{2:42,3:"First"},{2:43,3:"Next"}]}
+	family.receive(50092,codec.encode("family",data))
+	view.receive(family.snapshot().merged({"rank":1,"role":9}),SCHOOLS,atlas)
+	var frame_ui = view.info
+	assert(frame_ui.visible and not view.cancel.visible and frame_ui.slogan.text==notice)
+	assert(frame_ui.fields[0].text=="Lotus" and frame_ui.fields[3].text=="303")
+	assert(frame_ui.fields[4].text=="1 Ức" and frame_ui.fields[5].text=="2/2")
+	assert(frame_ui.commands.condition.icon.region==Rect2(1268,1378,216,70))
+	assert(view.close.icon.region==Rect2(1480,1000,64,64))
+	view.select(1)
+	frame_ui.commands.notice.pressed.emit()
+	assert(view.editor.text==notice and frame_ui.commands.cancel.visible)
+	view.editor.text = "Temporary"
+	frame_ui.commands.condition.pressed.emit()
+	assert(view.editor.text=="Rank")
+	view.editor.text = "New draft"
+	frame_ui.commands.requests.pressed.emit()
+	view.rows.buttons[1].pressed.emit()
+	frame_ui.commands.notice.pressed.emit()
+	assert(view.editor.text=="Temporary" and frame_ui.slogan.text==notice)
+	frame_ui.commands.cancel.pressed.emit()
+	assert(view.page=="members" and view.selected[1]==11)
+	frame_ui.commands.requests.pressed.emit()
+	assert(view.selected[2]==43 and frame_ui.columns.visible)
+	frame_ui.commands.condition.pressed.emit()
+	assert(view.editor.text=="New draft")
+	family.receive(50087,codec.encode("change_slogen_family",{1:33,2:"New notice"}))
+	view.receive(family.snapshot().merged({"rank":1,"role":9}),SCHOOLS,atlas)
+	assert(view.editor.text=="New draft" and frame_ui.slogan.text=="New notice")
+	frame_ui.commands.notice.pressed.emit()
+	assert(view.editor.text=="Temporary")
+	view.close.pressed.emit()
+	assert(view.events.pop_front().action=="close" and not view.drafts)
+	view.receive({"mode":"roster","data":family.roster,"rank":0,"role":11},SCHOOLS,atlas)
+	assert(not frame_ui.commands.requests.visible and not frame_ui.commands.notice.visible)
+	assert(not frame_ui.commands.condition.visible and view.controls.get_child_count()==1)
+	view.controls.get_child(0).pressed.emit()
+	assert(view.page=="quit" and view.panel.visible and view.events.is_empty())
+	view.submit.pressed.emit()
+	assert(not view.panel.visible and family.manage(view.events.pop_front(),{1:11,8:33,39:0},[])==[50091,"11:33"])
+	assert(view.events.pop_front().action=="close" and view.events.is_empty())
+	view.receive({"mode":"create"})
+	assert(not frame_ui.visible and view.panel.size==Vector2(800,480) and view.submit.text=="Tạo gia tộc")
+	assert(not view.submit.icon and not view.cancel.icon and not view.close.icon)
+	print("PASS family summary, tab drafts and selection, officer controls, quit and dialog reset")

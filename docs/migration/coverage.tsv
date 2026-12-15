@@ -452,7 +452,6 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationMa
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d561f87582a4aa445d8fd32e396c3	PARTIAL	client/infra/content/unit_players.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Family.cs	fee9b652012114cbe65ccf21e0e2699005184289	PARTIAL	client/ui/family.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Family.cs	cd3c0f04378fc874a7ce395edb6e64309147d3ce	PARTIAL	client/ui/family.gd	128	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/UIFamily.cs	97b4ad837ce37914680b5f3ad13a3f6eeb587dc6	PARTIAL	client/ui/family.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_FadeOut.cs	9fb9a23318d497c056cc1abbc33a73270afd325e	PARTIAL	client/infra/content/updater.gd	128	scripts/test_spells.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Fly.cs	d750282db91822653f73e636647bd436e7627318	PARTIAL	client/infra/content/updater.gd	128	scripts/test_spells.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Explode.cs	82f7a352ede31aba319fa3fbd3e23a97dcd71a0e	PARTIAL	client/infra/content/updater.gd	128	scripts/test_spells.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/ColonyMap/UILocalMap_ColonyMapTab_
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/ColonyMap/UILocalMap_ColonyMapTab_MapInfoFrame.cs	1b167cf858735b2e42a12db723fe94d8417a97fa	PORTED	client/ui/territories.gd	128	scripts/test_map_tabs.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_LocalMapTab.cs	03259b467f0f1bd161d67b54f90eaf6c770d98a9	PORTED	client/ui/local_map.gd	128	scripts/test_local_scroll.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PORTED	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/UIFamily.cs	97b4ad837ce37914680b5f3ad13a3f6eeb587dc6	PORTED	client/ui/family.gd	128	client/tests/family_ui.gd

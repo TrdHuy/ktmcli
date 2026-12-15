@@ -57,6 +57,8 @@ def convert(root, out):
     build_enhance(out)
     from refine_art import build as build_refine
     build_refine(out)
+    from family_art import build as build_family
+    build_family(out)
     sprites("Notification", {"Input_ThongBao"})["Input_ThongBao"].save(out / "Input_ThongBao.png", optimize=True)
     build_top(out)
     build_recharge(out)

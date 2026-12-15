@@ -4725,7 +4725,7 @@ func check_roster():
 	var data := {1:33,2:"Lotus",7:[{1:9,2:"Leader",4:1}],9:[{2:23,3:"Guest"}]}
 	family.receive(50092,Proto.encode("family",data))
 	view.receive(family.snapshot())
-	assert(view.rows.item_count==1 and view.summary.text.contains("Leader"))
+	assert(view.rows.item_count==1 and view.info.fields[1].text=="Leader")
 	family.receive(50090,"200:23:Guest".to_utf8_buffer())
 	assert(not family.pending and family.roster[9].size()==1)
 	family.receive(50090,"200:23:Guest:2:0:11:100:1".to_utf8_buffer())
@@ -4733,7 +4733,7 @@ func check_roster():
 	family.receive(50089,"23:2".to_utf8_buffer())
 	family.receive(50087,Proto.encode("change_slogen_family",{1:33,2:"Welcome"}))
 	view.receive(family.snapshot())
-	assert(view.rows.item_count==2 and view.summary.text.contains("Guest") and view.message.text.contains("Welcome"))
+	assert(view.rows.item_count==2 and view.info.fields[2].text=="Guest" and view.info.slogan.text=="Welcome")
 	family.receive(50084,"-1:23".to_utf8_buffer())
 	assert(family.roster[7].size()==2)
 	family.receive(50084,"1:23".to_utf8_buffer())
