@@ -405,6 +405,15 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					Updates.apply(50057,frame[1],character,peers)
 					production.append(50059)
 				continue
+			if frame[0]==516:
+				var fields:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
+					if fields[0].to_int()==-1:
+						tips.append("Cộng điểm tiềm năng thất bại!")
+					else:
+						tips.append("Cộng điểm tiềm năng thành công!")
+						profiles.append({"allocated":true})
+				continue
 			if frame[0]==50001:
 				var pair = Proto.parse(PackedStringArray(["role_attributes","bool"]),{1:null,2:false},frame[1],[1])
 				if pair and pair[1]!=null:
@@ -1213,6 +1222,17 @@ var forge_results := []
 const Submission = preload("res://infra/network/driver/submission.gd")
 var windows := []
 var profiles := []
+
+func allocation_bytes(points:Array) -> PackedByteArray:
+	var bytes := PackedByteArray()
+	var values := [role_id]+points
+	for i in values.size():
+		if values[i]!=0:
+			Proto.append_value(bytes,i+1,"int",values[i])
+	return bytes
+
+func allocate(points:Array) -> bool:
+	return active and write_frame(Wire.payload(516,allocation_bytes(points),Time.get_ticks_msec()))==OK
 
 func profile_request() -> String:
 	var keys := str(character.get(30,"")).split("|")

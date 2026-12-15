@@ -121,6 +121,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_text(50058,str(data.id)):
 				driver.interrupted()
 				phase = "disconnected"
+		"attributes":
+			if phase=="playing" and not driver.allocate(data.points):
+				driver.interrupted()
+				phase = "disconnected"
 		"profile","portrait":
 			if phase=="playing":
 				var query:bool = op=="profile"
