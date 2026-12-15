@@ -31,6 +31,16 @@ static func run(root,menu,relations):
 	assert(first.icon==textures.A)
 	first.pressed.emit()
 	assert(view.events.pop_front().role==1)
+	# A moves to the second slot between finger down and release.
+	first.button_down.emit()
+	data.nearby[1][13] = 2.5
+	var swapped = model.refresh(data,Vector2.ZERO,actors,true,schools,true,false,true)
+	assert(swapped.enemies[0].id==2 and swapped.enemies[1].id==1)
+	view.display(swapped,faces,textures)
+	first.pressed.emit()
+	assert(view.events==[{"op":"select_peer","role":1,"enemy":true}])
+	view.events.clear()
+	view.display(result,faces,textures)
 	first.button_down.emit()
 	data.nearby[1][13] = 1450
 	var enemy_only = model.refresh(data,Vector2.ZERO,actors,true,schools,true,false,true)
