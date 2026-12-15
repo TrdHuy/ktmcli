@@ -8,7 +8,7 @@ const Dialog = preload("res://app/client_dialog.gd")
 func fixture(path:String,with_logo:bool) -> Dictionary:
 	var archive := ZIPPacker.new()
 	assert(archive.open(path)==OK)
-	for key in [Art.BACK,Art.LOGO] if with_logo else [Art.BACK]:
+	for key in [Art.BACK,Art.LOGO]+Art.SLIDER if with_logo else [Art.BACK]:
 		var image := Image.create(16,8,false,Image.FORMAT_RGB8)
 		image.fill(Color.GOLD if key==Art.LOGO else Color.BLACK)
 		assert(archive.start_file(key)==OK)
@@ -37,9 +37,10 @@ func verify():
 	for view in [Vector2(1920,1080),Vector2(2400,1080),Vector2(1280,720)]:
 		screen.layout(view)
 		assert(screen.backdrop.size==view)
-		var ratio:float = view.y/1080.0
+		var ratio := minf(view.x/2230.0,view.y/1080.0)
 		assert(screen.logo.size.is_equal_approx(Vector2(331,278)*ratio))
 		assert(screen.logo.get_rect().get_center().is_equal_approx(view/2-Vector2(0,180)*ratio))
+	assert(images.has_all(Art.SLIDER))
 	var prompt := Prompt.new()
 	root.add_child(prompt)
 	prompt.layout(Vector2(1280,720))
@@ -48,6 +49,24 @@ func verify():
 	assert(prompt.events.is_empty())
 	screen.dismiss()
 	assert(not screen.visible and not screen.backdrop.texture and not screen.logo.texture)
+	var ui := preload("res://ui/view.gd").new()
+	root.add_child(ui)
+	ui.first_screen.present(images)
+	ui.layout(Vector2(1280,720))
+	var meter := {"files":3,"complete":0,"file":"","total":9216,"done":1024,"percent":11,"speed":512}
+	var state := {"phase":"loading world","progress":meter,"version":"2","app":1,"reason":""}
+	ui.show_update_status(state)
+	var active = ui.startup
+	assert(not ui.first_screen.visible and ui.first_screen.art.is_empty())
+	assert(active.download_art.back==images[Art.BACK] and active.download_art.logo==images[Art.LOGO])
+	assert(active.download_art.map_fill==images[Art.SLIDER[1]])
+	var track := preload("res://ui/loading_bar.gd").download_track(Vector2(1280,720),192)
+	assert(track.size.is_equal_approx(Vector2(1157,30)*1280/2230))
+	assert(track.get_center().is_equal_approx(Vector2(640,360+192*1280.0/2230)))
+	active.display(state.merged({"phase":"ready"},true))
+	assert(not active.download_art and not active.downloading)
+	active.release()
+	ui.free()
 	screen.free()
 	prompt.free()
 	print("PASS first screen verified local intro, logo layout, prompt and cache miss")

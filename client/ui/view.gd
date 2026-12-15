@@ -371,6 +371,7 @@ func drain() -> Array:
 
 func show_update_status(data:Dictionary):
 	if first_screen.visible and data.phase not in ["idle","checking","confirm"]:
+		startup.prepare_download(first_screen.art)
 		first_screen.dismiss()
 	startup.display(data)
 	ready_to_play = data.phase=="ready"
