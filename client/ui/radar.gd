@@ -13,19 +13,71 @@ var textures := {}
 var clock_ms := 0
 var allowed := false
 
+# The map clips its terrain and markers. The reveal button sits outside that clip.
+const TRAVEL := 330.0 * 720.0 / 1080.0
+const DURATION_MS := 200
+var surface := Control.new()
+var fold := Button.new()
+var reveal := Button.new()
+var folded := false
+var started := -1
+var shift := 0.0
+
 func _ready():
 	hide()
 	size = Vector2.ONE*SIZE
-	clip_contents = true
 	mouse_filter = MOUSE_FILTER_IGNORE
+	surface.clip_contents = true
+	surface.mouse_filter = MOUSE_FILTER_IGNORE
+	surface.size = size
+	surface.draw.connect(render)
+	add_child(surface)
+	for button in [fold,reveal]:
+		button.focus_mode = FOCUS_NONE
+		button.size = Vector2(SIZE,32)
+		button.pressed.connect(toggle)
+		add_child(button)
+	fold.position.y = SIZE
+	fold.text = "Thu gọn"
+	reveal.position.y = TRAVEL
+	reveal.text = "Bản đồ"
+	reveal.hide()
+
+func toggle():
+	if started>=0 or not visible:
+		return
+	folded = not folded
+	started = clock_ms
+	fold.hide()
+	reveal.hide()
+
+func place(anchor:Vector2):
+	var t := 1.0 if started<0 else clampf(float(clock_ms-started)/DURATION_MS,0,1)
+	shift = -TRAVEL*(t if folded else 1.0-t)
+	position = Vector2(anchor.x-119,6+shift)
+	if t==1.0:
+		started = -1
+		fold.visible = not folded
+		reveal.visible = folded
+
+func hits_map(point:Vector2,view:Vector2) -> bool:
+	var header := Vector2(view.x/2,48)
+	if visible:
+		header += Vector2(71,shift)
+	return contains(point) or point.distance_to(header)<65
 
 func contains(point:Vector2) -> bool:
 	return is_visible_in_tree() and get_global_rect().grow(4).has_point(point)
 
 func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary,scene:int,now:int):
 	visible = not data.is_empty()
+	clock_ms = now
 	if visible:
-		position = Vector2(data.get("anchor",data.focus).x-119,6)
+		place(data.get("anchor",data.focus))
+	else:
+		folded = false
+		started = -1
+		shift = 0.0
 	allowed = visible and data.allowed
 	if generation!=scene or not allowed:
 		active.clear()
@@ -36,13 +88,12 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 		positions = {}
 		textures = {}
 		if visible:
-			queue_redraw()
+			surface.queue_redraw()
 		return
 	center = data.focus
 	tiles = images
 	positions = boxes
 	textures = icons
-	clock_ms = now
 	var current := {}
 	for row in data.rows:
 		var life:Dictionary = active.get(row.key,{})
@@ -55,33 +106,33 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 		if now-life.start>=100:
 			rows.append(row)
 	active = current
-	queue_redraw()
+	surface.queue_redraw()
 
-func _draw():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("121c22"))
+func render():
+	surface.draw_rect(Rect2(Vector2.ZERO,size),Color("121c22"))
 	if not allowed:
-		draw_line(Vector2(20,20),size-Vector2(20,20),Color("805754"),3)
+		surface.draw_line(Vector2(20,20),size-Vector2(20,20),Color("805754"),3)
 		return
 	for id in tiles:
 		if positions.has(id):
 			var box:Rect2 = positions[id]
-			draw_texture_rect(tiles[id],Rect2(size/2+(box.position-center)*SCALE,box.size*SCALE),false)
+			surface.draw_texture_rect(tiles[id],Rect2(size/2+(box.position-center)*SCALE,box.size*SCALE),false)
 	var font := ThemeDB.fallback_font
 	for row in rows:
 		var point:Vector2 = size/2+row.offset*SCALE
 		if row.sprite:
 			var span:Vector2 = Vector2.ONE*row.width*SCALE
 			if textures.get(row.sprite):
-				draw_texture_rect(textures[row.sprite],Rect2(point-span/2,span),false)
+				surface.draw_texture_rect(textures[row.sprite],Rect2(point-span/2,span),false)
 			else:
-				draw_circle(point,span.x*0.5,row.color)
+				surface.draw_circle(point,span.x*0.5,row.color)
 		if row.name:
 			var at := point-Vector2(100,50*SCALE)
-			draw_string_outline(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,3,Color.BLACK)
-			draw_string(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,row.color)
+			surface.draw_string_outline(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,3,Color.BLACK)
+			surface.draw_string(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,row.color)
 		if row.task:
 			var image = textures.get(Marker.frame(row.task,clock_ms-active[row.key].change))
 			if image:
 				var span:Vector2 = image.get_size()*10*SCALE
-				draw_texture_rect(image,Rect2(point-span/2,span),false)
-	draw_rect(Rect2(Vector2.ZERO,size),Color("bc9d69"),false,2)
+				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)
+	surface.draw_rect(Rect2(Vector2.ZERO,size),Color("bc9d69"),false,2)

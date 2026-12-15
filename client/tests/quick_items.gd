@@ -8,7 +8,7 @@ static func run(root,model,view):
 	ui.layout(Vector2(1280,720))
 	ui.show()
 	var items := {"10":{"Name":"A","IsMedicine":true},"20":{"Name":"B","IsScriptItem":true},"30":{"Name":"C"}}
-	var goods := [{1:45,2:10,9:5},{1:47,2:30,9:8},{1:46,2:10,9:2},{1:48,2:20,9:4},{1:49,2:31,9:3}]
+	var goods := [{1:45,2:10,9:5,10:1},{1:47,2:30,9:8},{1:46,2:10,9:2},{1:48,2:20,9:4},{1:49,2:31,9:3}]
 	var session := {"local_id":9,"auto_config":{1:{1:true},4:{1:-1,2:-1}},"goods":goods}
 	var data:Dictionary = logic.tick(session,items,{},true,[],0)
 	ui.display(data,{})
@@ -41,7 +41,7 @@ static func run(root,model,view):
 	assert(not ui.picker.visible)
 	data = logic.tick(session,items,{},true,ui.drain(),101)
 	ui.display(data,{})
-	assert(session.auto_config[4][1]==10 and left.get_child(0).text=="7")
+	assert(session.auto_config[4][1]==10 and left.entry.count==7 and not left.entry.unbound)
 	left.button_down.emit()
 	left.button_up.emit()
 	assert(logic.tick(session,items,{},true,ui.drain(),110).use==45)
@@ -60,12 +60,18 @@ static func run(root,model,view):
 	ui.display(logic.tick(session,items,{},true,ui.drain(),200),{})
 	ui.list.get_child(1).pressed.emit()
 	ui.display(logic.tick(session,items,{},true,ui.drain(),201),{})
-	assert(right.get_child(0).text=="4")
+	assert(right.entry.count==4 and right.entry.unbound)
+	assert(not logic.tick(session,items,{},true,[],999).has("entries"))
+	goods[0][9] = 4
+	data = logic.tick(session,items,{},true,[],1000)
+	assert(data.entries[0].count==6 and not data.entries[0].flash)
+	ui.display(data,{})
 	goods[0][9] = 2
-	assert(not logic.tick(session,items,{},true,[],1200).has("entries"))
-	data = logic.tick(session,items,{},true,[],1201)
+	assert(not logic.tick(session,items,{},true,[],1999).has("entries"))
+	data = logic.tick(session,items,{},true,[],2000)
 	assert(data.entries[0].count==4 and data.entries[0].flash and not data.entries[1].flash)
 	ui.display(data,{})
+	assert(left.use_time==0 and right.use_time<0 and not left.entry.unbound)
 	assert(not logic.tick(session,items,{},true,[],5101).has("save"))
 	var saved:Dictionary = logic.tick(session,items,{},true,[],5201).save
 	assert(saved[4]=={1:10,2:20} and saved[1][1])
@@ -79,7 +85,8 @@ static func run(root,model,view):
 	assert(logic.tick(session,items,{},true,[],11101).save[4][1]==-1)
 	assert(not logic.tick(session,items,{},true,[],11102).has("save"))
 	session.goods = null
-	assert(not logic.tick(session,items,{},true,click,13000).has("options"))
+	data = logic.tick(session,items,{},true,click,13000)
+	assert(not data.has("options") and data.entries[1].count==4 and not data.entries[1].flash)
 	assert(session.auto_config[4][2]==20)
 	session.goods = []
 	logic.tick(session,items,{},true,[],14000)
