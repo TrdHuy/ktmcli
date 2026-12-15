@@ -176,7 +176,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	for series in [3479,3481,3480,3482,3496,3498,3492,3494,3499,3500]:
 		for frame in range(1,2 if series in [3479,3481] else 11):
 			header_icons.append("%d-%d"%[series,frame])
-	header_icons.append_array(["Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2","bottom_base","bottom_toggle","top_functions","recharge","daily","welfare","decoration","monthly","milestones","query_progress","bag_effects"])
+	header_icons.append_array(["Brn_ngua2","btn_auto","Btn_GM","cham","Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2","bottom_base","bottom_toggle","top_functions","recharge","daily","welfare","decoration","monthly","milestones","query_progress","bag_effects"])
 	header_icons.append_array(["Btn_Haohuu","Btn_Haohuu_Active","Btn_Chan","Btn_Chan_Active","btn_kethu","btn_kethu_active","Btn_Prev","Btn_Prev_Disable","Btn_Next","Btn_Next_Disable"])
 	header_icons.append_array(["team_Avatar","team_Background_Avatar","team_Btn_dongy","team_Btn_tuchoi"])
 	header_icons.append_array(["team_Btn_ThanhVien","team_Btn_ThanhVien_Active","team_Btn_xinvaodoi","team_Btn_xinvaodoi_active","team_Icon_Doitruong"])

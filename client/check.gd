@@ -693,6 +693,7 @@ func compare_updates(path:String):
 	check_zones()
 	check_camp()
 	preload("res://tests/bottom_bar.gd").run(root,preload("res://ui/bottom_bar.gd").new())
+	preload("res://tests/control_buttons.gd").run(root,preload("res://ui/view.gd").new(),preload("res://app/flow.gd").new())
 	check_loot()
 	preload("res://tests/drop_labels.gd").run(preload("res://game/loot.gd").new(),preload("res://game/rating.gd").new())
 	preload("res://tests/quick_items.gd").run(root,preload("res://game/quick_items.gd"),preload("res://ui/quick_items.gd"))

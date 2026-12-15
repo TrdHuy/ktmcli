@@ -2,6 +2,7 @@ extends CanvasLayer
 var layers := preload("res://ui/canvas.gd").new()
 var resource_bonus = preload("res://ui/resource_bonus.gd").new()
 var top_functions = preload("res://ui/top_functions.gd").new()
+var menu_skins := {}
 var bottom = preload("res://ui/bottom_bar.gd").new()
 var shortcuts := {}
 var caption = preload("res://ui/decoration_text.gd").new()
@@ -195,6 +196,10 @@ func update_launchers():
 	nearby.target.visible = available and nearby.target.role>0
 	people.launch.visible = false
 	chat.preview.visible = available
+	for key in shortcuts:
+		if key!="nearby":
+			shortcuts[key].visible = bottom.visible_key(key)
+	bottom.admin.visible = available and bottom.authorized
 
 func layout(view:Vector2):
 	query_progress.layout(view)
@@ -355,10 +360,11 @@ func show_session(data:Dictionary):
 	update_launchers()
 	if not settings.visible:
 		top_functions.reset()
+		bottom.reset()
 		resource_bonus.dismiss()
 	if bottom.visible:
 		bottom.select(false,true)
-	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
+	set_riding(data.get("riding",false))
 	quick_items.visible = settings.visible
 	auto_panel.visible = settings.visible
 	shells.visible = settings.visible
@@ -472,6 +478,10 @@ func wallet(labels:Array):
 	for window in [signet,enhance,level_up,crystals,trade,warehouse,stalls,tokens]:
 		window.purse.wallet(labels,hud.textures)
 
+func set_riding(riding:bool):
+	mount.tooltip_text = "Xuống ngựa" if riding else "Lên ngựa"
+	mount.text = "" if mount.icon else mount.tooltip_text
+
 func open(textures:Dictionary):
 	cover.textures = textures
 	notifications.marquee.texture = textures.get("Input_ThongBao")
@@ -487,7 +497,17 @@ func open(textures:Dictionary):
 	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)
 	bottom.artwork(textures)
 	top_functions.set_art(textures.get("top_functions"))
-	shortcuts = {"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,
+	for pair in [[mount,"Brn_ngua2"],[auto_panel.launch,"btn_auto"]]:
+		var control:Button = pair[0]
+		control.icon = textures.get(pair[1])
+		control.flat = control.icon!=null
+		control.expand_icon = true
+		control.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		control.clip_text = true
+		control.add_theme_font_size_override("font_size",12)
+	auto_panel.launch.tooltip_text = "Tự đánh"
+	auto_panel.launch.text = "" if auto_panel.launch.icon else "Tự đánh"
+	shortcuts = {"bag":bottom.bag,"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,
 		"book":book.launch,"friends":friends.launch,"settings":settings.launch,"mail":mail.launch,
 		"crafting":crafting.launch,"people":people.search_button,"nearby":nearby.launch}
 	for key in shortcuts:
@@ -495,11 +515,13 @@ func open(textures:Dictionary):
 		var icon := "Btn_gan" if key=="nearby" else "Bottom_Icon_"+str(bottom.ART[key])
 		if not link.text.is_empty():
 			link.tooltip_text = link.text
-		link.icon = textures.get(icon)
-		link.expand_icon = true
-		link.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		link.text = "" if link.icon else link.tooltip_text
-		link.flat = link.icon!=null
+		if not menu_skins.has(key):
+			var skin := preload("res://ui/bottom_skin.gd").new()
+			link.add_child(skin)
+			menu_skins[key] = skin
+		menu_skins[key].setup(null if key=="nearby" else textures.get("bottom_base"),textures.get(icon),textures.get("cham"))
+		link.text = "" if textures.get(icon) else link.tooltip_text
+		link.flat = textures.get(icon)!=null
 		link.clip_text = true
 		link.add_theme_font_size_override("font_size",13)
 	auto_panel.textures = textures
@@ -518,22 +540,27 @@ func draw_state(data:Dictionary):
 		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
 			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available
+		mount.position = bottom.mount_area.position
+		mount.size = bottom.mount_area.size
+		auto_panel.launch.position = bottom.config_area.position
+		auto_panel.launch.size = bottom.config_area.size
 		for key in shortcuts:
 			var link:Button = shortcuts[key]
 			var area:Rect2 = bottom.nearby if key=="nearby" else bottom.cells[key]
-			link.visible = bottom.available if key=="nearby" else bottom.showing_menu()
+			link.visible = bottom.available if key=="nearby" else bottom.visible_key(key)
+			link.disabled = bottom.disabled_key(key)
+			menu_skins[key].update(link.disabled,bottom.marked(key))
 			link.size = area.size
 			link.position = area.position
 		quick_items.bar.visible = bottom.showing_skills()
 		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
-		data.bag_slot = bottom.cells.bag if bottom.showing_menu() else Rect2()
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
-	return not cover.visible and not dialogue.visible and hud.state.get("bag_slot",Rect2()).has_point(point)
+	return not cover.visible and not dialogue.visible and bottom.bag.is_visible_in_tree() and bottom.bag.get_global_rect().has_point(point)
 
 func open_bag(data:Dictionary):
 	bag.display(data,hud.textures)
