@@ -36,6 +36,7 @@ func verify():
 	assert(game.arrival(90).is_empty())
 	var route:Dictionary = game.arrival(100)
 	assert(route.has("path") and route.target==Vector2i(175,100))
+	assert(game.ground.target_until==200 and game.sprite_index.marked==game.sprite_index.NPC_BASE+4)
 	assert(game.arrival(120).is_empty())
 	advance(game)
 	game.sprites.crowd.units.append(duplicate)
