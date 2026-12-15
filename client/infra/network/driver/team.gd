@@ -11,8 +11,25 @@ var changed := false
 var tip := ""
 var show_team := false
 
-func clear():
+# The management window receives a one-off list. The mini panel and map
+# continue to follow the live group while that window is open.
+var panel_open := false
+var listing = null
+
+func roster() -> Dictionary:
+	return listing if listing!=null else members
+
+func dismiss():
+	panel_open = false
+	listing = null
 	show_team = false
+
+func clear():
+	dismiss()
+	reset_group()
+
+func reset_group():
+	listing = null
 	id = -1
 	leader = -1
 	members = {}
@@ -40,8 +57,10 @@ func snapshot() -> Dictionary:
 	if not changed:
 		return {}
 	changed = false
-	var result := {"id":id,"leader":leader,"members":members.duplicate(true),
+	var result := {"id":id,"leader":leader,"members":roster().duplicate(true),
 		"requests":applicants.duplicate(true),"invite":invite.duplicate(),"tip":tip}
+	if listing!=null:
+		result.live = members.duplicate(true)
 	if show_team:
 		result.show_team = true
 		show_team = false
@@ -65,7 +84,7 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 					return
 				invite = {"team":first,"from":fields[1].to_int(),"name":fields[2]}
 			50017:
-				clear()
+				reset_group()
 				id = first
 				leader = me
 				tip = "Tạo nhóm thành công!"
@@ -87,7 +106,10 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 				applicants.clear()
 				tip = "Bạn được bổ nhiệm làm đội trưởng." if first==me else "%s được bổ nhiệm làm đội trưởng."%fields[1]
 			50025:
-				clear()
+				var waiting := applicants
+				reset_group()
+				applicants = waiting
+				applicants.erase(me)
 				tip = "Bạn đã rời nhóm."
 			50026:
 				# This packet targets a nearby sprite, never our own roster.
@@ -100,8 +122,10 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 		if rows==null:
 			return
 		for row in rows[1]:
-			if members.has(row[1]):
-				var entry:Dictionary = members[row[1]]
+			for target in [members,listing]:
+				if target==null or not target.has(row[1]):
+					continue
+				var entry:Dictionary = target[row[1]]
 				for i in 7:
 					entry[["map","x","y","hp","max_hp","portrait","faction"][i]] = row[i+2]
 	else:
@@ -118,35 +142,44 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 				tip = "%s muốn xin vào nhóm."%row[3]
 			50018,50020:
 				if code==50018:
+					listing = null
 					tip = "Bạn đã gia nhập nhóm thành công."
 					id = row[1]
 					leader = row[2]
 					invite = {}
 					applicants.erase(me)
 				else:
-					# Roster lookup requests the panel, not a membership change.
+					if panel_open:
+						return
+					panel_open = true
+					listing = {}
 					show_team = true
-				members.clear()
+				var target := roster()
+				target.clear()
 				for entry in row[3] if row[3] else []:
-					if members.size()>=LIMIT:
+					if target.size()>=LIMIT:
 						tip = "Không thể thêm thành viên khi nhóm đã đầy!"
-					members[entry[2]] = person(entry)
+					target[entry[2]] = person(entry)
 			50021,50024:
 				if code==50021 and row[7]!=0:
 					return
 				if row[7]==0:
 					if row[1]==me:
-						clear()
+						reset_group()
 						tip = "Bạn bị trục xuất khỏi nhóm." if code==50021 else "Bạn đã rời nhóm."
 					else:
 						members.erase(row[1])
+						if listing!=null:
+							listing.erase(row[1])
 						tip = ("%s bị trục xuất khỏi nhóm." if code==50021 else "%s đã rời nhóm.")%row[8]
 				elif row[7]==1:
 					members[row[1]] = {"map":row[2],"x":row[3],"y":row[4],"hp":row[5],"max_hp":row[6],
 						"name":row[8],"faction":row[9],"level":row[10],"portrait":row[17],
 						"sex":0,"outfit":{1:row[12],3:row[13],0:row[15],15:row[16]},"forge":row[14],"series":0}
+					if listing!=null:
+						listing[row[1]] = members[row[1]].duplicate(true)
 					applicants.erase(row[1])
 					tip = "%s đã gia nhập nhóm."%row[8]
-					if members.size()>LIMIT:
+					if roster().size()>LIMIT:
 						tip = "Không thể thêm thành viên khi nhóm đã đầy!"
 	changed = true

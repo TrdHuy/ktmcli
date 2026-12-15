@@ -279,6 +279,9 @@ var mail = preload("res://infra/network/driver/mail.gd").new()
 var friends = preload("res://infra/network/driver/friends.gd").new()
 
 func send_team(action:String,other:int) -> bool:
+	if action=="close":
+		team.dismiss()
+		return true
 	var group:int = team.id
 	if action in ["accept","decline"]:
 		if team.invite.is_empty() or other!=team.invite.from:
@@ -286,7 +289,7 @@ func send_team(action:String,other:int) -> bool:
 		group = team.invite.team
 		team.invite = {}
 		team.changed = true
-	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.members.has(other)):
+	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.roster().has(other)):
 		return true
 	if action in ["approve","reject"] and (group==-1 or not team.applicants.has(other)):
 		return true
@@ -317,7 +320,7 @@ func message_reply(data:Dictionary) -> bool:
 	var text := "%d:%d:%s:%s"%[data.id,data.kind,"OK" if data.accepted else "Cancel",data.value]
 	var ascii := ""
 	for ch in text:
-		ascii += ch if ch.unicode_at(0)<128 else "?"
+		ascii += ch if ch.unicode_at(0)<128 else ("??" if ch.unicode_at(0)>65535 else "?")
 	return send_text(50060,ascii)
 
 func show_revival(payload:PackedByteArray):
