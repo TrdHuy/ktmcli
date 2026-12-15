@@ -161,7 +161,7 @@ func _ready():
 	layers.add_ui(inspection)
 	role_previews = [inspection,profile.gear]+team.previews
 	layers.add_ui(item_details,true)
-	layers.add_ui(rewards)
+	layers.add_ui(rewards,true)
 	layers.add_ui(gains,true)
 	layers.add_static(notifications)
 	layers.add_static(query_progress)
@@ -489,10 +489,11 @@ func show_session(data:Dictionary):
 		pin_box.dismiss()
 		revival.update_prompt({"close":true})
 		challenge.dismiss()
-		rewards.clear()
 		if data.phase=="loading_region":
+			rewards.clear_pending()
 			gains.clear_pending()
 		else:
+			rewards.clear()
 			gains.clear()
 		local_map.dismiss()
 		bag.hide()

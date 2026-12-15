@@ -12,6 +12,10 @@ func _ready():
 func clear():
 	for child in get_children():
 		child.queue_free()
+	clear_pending()
+	next = 0.5
+
+func clear_pending():
 	queue.clear()
 	pending.clear()
 
