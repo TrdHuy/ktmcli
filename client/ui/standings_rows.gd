@@ -39,7 +39,21 @@ func cell(parent:Control,value,width:int,tint:Color) -> Label:
 	parent.add_child(label)
 	return label
 
-func line(widths:Array,values:Array,colors:Dictionary={},title:bool=false):
+func split_reports() -> Array:
+	var split := HBoxContainer.new()
+	content.add_child(split)
+	var columns := []
+	for width in [380,438]:
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size = Vector2(width,400)
+		split.add_child(scroll)
+		var column := VBoxContainer.new()
+		scroll.add_child(column)
+		columns.append(column)
+	return columns
+
+func line(widths:Array,values:Array,colors:Dictionary={},title:bool=false,column:VBoxContainer=null):
 	var background := ColorRect.new()
 	background.mouse_filter = MOUSE_FILTER_IGNORE
 	background.color = Color("493e2d") if title else Color("253649" if item_count%2==0 else "1c2b3d")
@@ -48,7 +62,7 @@ func line(widths:Array,values:Array,colors:Dictionary={},title:bool=false):
 	row.add_theme_constant_override("separation",3)
 	# Use a container so long names and member lists can wrap on narrow screens.
 	var holder := MarginContainer.new()
-	content.add_child(holder)
+	(column if column else content).add_child(holder)
 	holder.add_child(background)
 	holder.add_child(row)
 	var cells := []
