@@ -302,7 +302,7 @@ func handle(intent:Dictionary):
 			game.apply_display(intent.values)
 			infra.perform("save_settings",{"text":game.display_text()})
 		"agenda":
-			ui.agenda.show_day(game.agenda(intent.day,server_ms))
+			ui.agenda.show_day(game.agenda(intent.day,server_ms,item_context()),ui.hud.textures)
 		"select_peer":
 			if game.players.has(intent.role) and game.nearby_ids.has(intent.role):
 				focus_role(intent.role)
@@ -399,6 +399,11 @@ func handle(intent:Dictionary):
 			elif move.has("path"):
 				infra.perform("motion",move)
 		"world_travel":
+			if intent.has("activity"):
+				var message:String = game.activity_warning(intent.activity)
+				if message:
+					ui.notice(message)
+					return
 			if intent.has("warning"):
 				ui.notice(intent.warning)
 				return

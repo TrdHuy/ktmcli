@@ -1428,24 +1428,12 @@ func navigate_contact(id:int,npc:int) -> Dictionary:
 	objective = {"id":npc,"type":"npc","map":id,"pickup":false}
 	return navigate(id,npc)
 
-func agenda(day:int,clock_ms:int) -> Dictionary:
-	if day==0:
-		day = 2+floori(clock_ms/86400000.0)%7
-	var entries := []
-	for activity in journal.schedule.values():
-		if not activity.DayOfWeek.any(func(value): return int(value)==day):
-			continue
-		var timing := schedule(int(activity.ID),clock_ms)
-		var rewards := PackedStringArray()
-		for id in activity.ItemReward:
-			if items.has(str(int(id))):
-				rewards.append(items[str(int(id))].Name)
-		var tip:String = activity.MsgTips
-		if activity.ID==5 and role_level<activity.LevelJoin:
-			tip = "Bạch Hổ Đường yêu cầu cấp %d!"%activity.LevelJoin
-		entries.append({"name":activity.ActivityName,"time":timing.next,"level":int(activity.LevelJoin),
-			"rewards":", ".join(rewards),"tip":tip,"map":int(activity.MapCode),"npc":int(activity.NPCID),"state":timing.state})
-	return {"level":role_level,"day":day,"entries":entries}
+func agenda(day:int,clock_ms:int,context:Dictionary={}) -> Dictionary:
+	return preload("res://game/calendar.gd").day(journal.schedule,day,clock_ms,role_level,items,icons,context)
+
+func activity_warning(id:int) -> String:
+	return preload("res://game/calendar.gd").warning(journal.schedule[str(id)],role_level,
+		alive and not loot.selling and conditions.steer_allowed())
 
 func auto_choices(learned,faction:int,route:int,config:Dictionary={}) -> Dictionary:
 	var equipped:Dictionary = inventory.first(3)

@@ -2121,8 +2121,11 @@ def run():
             with Image.open(evidence / f"region-{key}.png") as shot:
                 # The level column must have text in multiple separate rows.
                 for y in (260,356,452):
-                    levels = shot.crop((855,y,1125,y+90)).convert("L")
-                    assert sum(levels.histogram()[175:])>100, (key,y)
+                    levels = shot.crop((855,y,1072,y+90)).convert("RGB")
+                    # A low-level character sees the requirement in red.
+                    ink = sum(r > 175 and ((g > 150 and b > 150) or (g < 95 and b < 95))
+                              for r,g,b in levels.getdata())
+                    assert ink > 100, (key,y)
         print("PASS activity rows rendered on current day and Sunday")
         adb("shell","input","tap","1515","183")
         spawn.set()
