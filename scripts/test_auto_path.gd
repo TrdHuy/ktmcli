@@ -65,7 +65,7 @@ func verify():
 		game.sprites.state = {"display":game.display,"outfit":[],"viewport":Rect2(0,0,100,100)}
 		game.display[5] = 0
 		assert(not game.entry_ready(cover,349,{}) and not game.motion.path)
-		game.sprites.state.outfit = [[1]]
+		game.sprites.state.outfit = [[0,ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8)),[0,0,8,8,0,0],5]]
 		assert(game.entry_ready(cover,400,{}) and not game.motion.path)
 		var step:Dictionary = game.progress({},game.trip.poll)
 		if index==0:

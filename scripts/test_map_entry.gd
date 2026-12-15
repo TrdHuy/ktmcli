@@ -13,8 +13,19 @@ func verify():
 	var monsters := {5:{9:1}}
 	gate.begin(0)
 	assert(not gate.visible_frames(350,sprites,monsters))
-	sprites.clips.idle = {"count":1,"poses":[[[1]]]}
-	sprites.textures.idle = ImageTexture.new()
+	sprites.clips.idle = {"count":1,"poses":[[[0,0,8,8,0,0]]]}
+	var image := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	sprites.state.outfit = [[0,image,[0,0,8,8,0,0],7]]
+	assert(not gate.visible_frames(350,sprites,{}))
+	sprites.state.outfit.append([1,null,[0,0,8,8,0,0],5])
+	assert(not gate.visible_frames(350,sprites,{}) and gate.blocker=="leader_sprite")
+	sprites.state.outfit[1][1] = image
+	assert(gate.visible_frames(350,sprites,{}))
+	sprites.state.outfit = []
+	sprites.textures.idle = image
+	sprites.state.facing = 2
+	assert(not gate.visible_frames(350,sprites,{}))
+	sprites.state.facing = 0
 	assert(not gate.visible_frames(349,sprites,monsters))
 	sprites.state.origin = Vector2(-100,200)
 	var queued := {1:5,6:120,7:170,9:10}
@@ -109,7 +120,7 @@ func check_travel(gate):
 	game.terrain.zones.resize(100)
 	game.display[5] = 0
 	game.display[7] = 0
-	game.sprites.state = {"display":game.display,"outfit":[[1]],"viewport":Rect2(0,0,100,100)}
+	game.sprites.state = {"display":game.display,"outfit":[[0,ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8)),[0,0,8,8,0,0],5]],"viewport":Rect2(0,0,100,100)}
 	assert(not game.entry_ready(gate,2350,{}))
 	var request:Dictionary = game.wardrobe.take()
 	assert(request.direction==6 and request.action=="Run")

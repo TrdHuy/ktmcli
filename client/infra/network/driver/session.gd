@@ -533,6 +533,20 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==50010:
 				show_revival(frame[1])
 				continue
+			if frame[0] in [120,161]:
+				const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+				if frame[0]==161:
+					var relocation := SceneUpdates.relocate(frame[1],role_id,character,peers,bots)
+					if relocation:
+						if not relocation.has("peer"):
+							progress_event = {1:2}
+							spawn = relocation.relocate
+						steering.append(relocation)
+				else:
+					var refresh := SceneUpdates.refresh(frame[1],role_id,character,peers)
+					if refresh:
+						steering.append(refresh)
+				continue
 			if frame[0]==119:
 				revived(frame[1])
 				continue
