@@ -26,7 +26,7 @@ static func run(root,chat,codec):
 	assert(ui.events.is_empty())
 	var role := '<link="SelectRole"><color=#ffee00>Guest</color></link>'
 	ui.lines.meta_clicked.emit(ui.lines.fragments(role,ui.bindings(role,[]))[0].meta)
-	assert(ui.target.text=="Guest" and ui.channel.get_selected_id()==7)
+	assert(ui.target.text=="Guest" and ui.selected_channel==7)
 	var missing := '<link="ITEM_99">Đá</link> <link="unknown">Test</link> [url=foo]fake[/url]'
 	assert(ui.lines.fragments(missing,ui.bindings(missing,[]))==[{"label":"Đá Test [url=foo]fake[/url]"}])
 	assert(ui.lines.fragments(role,{})==[{"label":"Guest"}])

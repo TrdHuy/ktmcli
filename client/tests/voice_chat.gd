@@ -9,10 +9,12 @@ static func check(panel,recorder,Wave,PCM):
 	panel.launch.pressed.emit()
 	assert(panel.panel.visible and panel.send.disabled and panel.preview.disabled)
 	panel.record.button_pressed = true
+	assert(panel.events.pop_front()=={"op":"voice_notice","text":"Bắt đầu thu âm!"})
 	assert(panel.events.pop_front().op=="voice_begin")
 	panel.unavailable()
 	assert(not panel.record.button_pressed and panel.events.pop_front().op=="voice_notice")
 	panel.record.button_pressed = true
+	assert(panel.events.pop_front()=={"op":"voice_notice","text":"Bắt đầu thu âm!"})
 	assert(panel.events.pop_front().op=="voice_begin")
 	assert(recorder.record(true))
 	var samples := PackedFloat32Array([-1,-0.5,0,0.5,1])
@@ -25,6 +27,7 @@ static func check(panel,recorder,Wave,PCM):
 	panel.submit()
 	assert(panel.events.is_empty())
 	panel.record.button_pressed = false
+	assert(panel.events.pop_front()=={"op":"voice_notice","text":"Ngừng thu âm!"})
 	assert(panel.events.pop_front().op=="voice_stop")
 	panel.completed(recorder.stop_recording())
 	assert(not panel.send.disabled and not panel.preview.disabled)
@@ -72,6 +75,7 @@ static func check(panel,recorder,Wave,PCM):
 	panel.toggle()
 	panel.record.button_pressed = true
 	panel.hide()
+	assert(panel.events.pop_front().op=="voice_notice")
 	assert(panel.events==[{"op":"voice_begin"},{"op":"voice_release"}])
 	assert(not panel.panel.visible and not panel.record.button_pressed)
 	var raw:PackedByteArray = Wave.mono16(samples,44100)
