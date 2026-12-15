@@ -115,10 +115,13 @@ func layout(view:Vector2):
 func clear():
 	close_commands()
 	report.hide()
+	clear_results()
+	footer.text = ""
+
+func clear_results():
 	for node in results.get_children():
 		results.remove_child(node)
 		node.queue_free()
-	footer.text = ""
 
 func change_rank(id:int):
 	if loading.visible or tab!="rank" or not ranks.buttons.has(id):
@@ -188,6 +191,8 @@ func choose(op:String,data:Dictionary):
 			panel.hide()
 			clear()
 		"search","rank","nearby":
+			if op=="search" and panel.visible and tab=="search":
+				return
 			clear()
 			tab = op
 			panel.show()
@@ -317,7 +322,12 @@ func pick_player(selected:bool,row:Dictionary,portraits:Dictionary,textures:Dict
 func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	match code:
 		50065:
-			choose("search",{})
+			# Updating the list must not replace an open player menu or report.
+			if panel.visible and tab=="search":
+				clear_results()
+				footer.text = ""
+			else:
+				choose("search",{})
 			scroll.scroll_vertical = 0
 			var group := ButtonGroup.new()
 			for item in row[1]:

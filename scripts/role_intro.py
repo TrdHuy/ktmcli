@@ -70,6 +70,10 @@ def export_skin(out, objects, sprites):
     ref = git("Client", "grep", "-l", guid, CLIENT, "--", "*.png.meta").decode().strip()
     path = ref.split(":", 1)[1].removesuffix(".meta")
     (out / "role_intro_logo.png").write_bytes(read("Client", path))
+    # The first-screen prefab uses the same logo on a separate backdrop.
+    (out / "role_intro_first.png").write_bytes(
+        read("Client", "Assets/Resources/KiemVu/Images/Logo/ktbackground1.png")
+    )
 
 
 def pack(frames):
