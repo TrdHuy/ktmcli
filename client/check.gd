@@ -1957,6 +1957,8 @@ func check_gathering():
 	print("PASS gathering spawn, closest, delay, bar, cancel, expiry and removal")
 
 func check_audio():
+	await preload("res://tests/effect_animation.gd").check_loading(root,preload("res://infra/content/updater.gd"),
+		preload("res://infra/content/actor_animation.gd"),preload("res://tests/offline_maps.gd"))
 	await preload("res://tests/actor_animation.gd").run(root,preload("res://infra/content/actor_animation.gd"),
 		preload("res://infra/content/updater.gd"),preload("res://game/field.gd"),
 		preload("res://infra/services.gd"))
@@ -1964,6 +1966,7 @@ func check_audio():
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var sounds = await preload("res://tests/actor_animation.gd").check_sounds(archive,
 		preload("res://infra/content/actor_animation.gd"),preload("res://game/actors/presentation.gd"))
+	preload("res://tests/equipment_glow.gd").check_hammer(archive,preload("res://game/actors/presentation.gd"),preload("res://game/actors/equipment_glow.gd"))
 	var rules:Dictionary = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).rules
 	assert(rules.size()==196 and rules.values().filter(func(row): return row.FreePK).size()==47)
 	archive.close()

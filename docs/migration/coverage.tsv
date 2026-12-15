@@ -694,7 +694,6 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationMana
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_FadeOut.cs	9fb9a23318d497c056cc1abbc33a73270afd325e	PORTED	client/infra/content/effect_animation.gd	128	client/tests/effect_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Explode.cs	82f7a352ede31aba319fa3fbd3e23a97dcd71a0e	PORTED	client/infra/content/effect_animation.gd	128	client/tests/effect_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Sound.cs	df1244061a9b39f5c056949c2979832b869427ff	PORTED	client/infra/content/effect_animation.gd	128	client/tests/effect_animation.gd
-Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager_Define.cs	ab7f1efd738da9f4430dfbd409c4484c18efb3e7	PARTIAL	client/infra/content/effect_animation.gd	128	client/tests/effect_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Define.cs	56f56fd12093dbe5506845533506b0054445cc18	PARTIAL	client/infra/content/effect_animation.gd	128	client/tests/effect_animation.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs	d6cacf18dd6df218eceb67109d09bfec695995d9	PORTED	client/infra/network/driver/role_queue.gd	128	client/tests/role_scene.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs	816457377879e9bc275158a1fa235e59affc740f	PORTED	client/infra/network/driver/role_queue.gd	128	client/tests/role_scene.gd
@@ -780,3 +779,4 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimati
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Sound.cs	1565edc01b2f3c21f55bb8f96b0a14b0b63d02e4	PORTED	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_BackgroundWork.cs	5ae99bb2284e146d88dec20b0a30c8e3dbcc4e28	PARTIAL	client/game/character_background.gd	128	scripts/test_character_background.gd
 Assets/Tests/Editor/AnimationLoadTests.cs	ae84bb123717ee5319600df7dea756bfa9b5302f	PARTIAL	client/game/actors/map_entry.gd	128	scripts/test_map_entry.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager_Define.cs	ab7f1efd738da9f4430dfbd409c4484c18efb3e7	PORTED	client/infra/content/updater.gd	128	client/tests/effect_animation.gd

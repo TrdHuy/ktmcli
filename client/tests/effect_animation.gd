@@ -56,3 +56,35 @@ static func run(Effects,Updater,Magic):
 	assert(not updater.actors.has("effects"))
 	updater.free()
 	print("PASS effect sheet sharing, paired phases, independent cues, aura flags and scene release")
+
+static func check_loading(root,Updater,Library,Fixture):
+	var path := "user://effect-load-%d.zip"%Time.get_ticks_usec()
+	var image := Image.create(2,2,false,Image.FORMAT_RGBA8)
+	var item:Dictionary = Fixture.pack(path,{"clip.png":image.save_png_to_buffer(),
+		"poses.json":"[[0,0,2,2,0,0]]".to_utf8_buffer()})
+	var updater = Updater.new()
+	root.add_child(updater)
+	updater.store = Fixture.Cache.new()
+	updater.store.paths[item.sha256] = path
+	updater.store.cached[item.sha256] = true
+	for web in [false,true]:
+		for editor in [false,true]:
+			updater.retire_index()
+			updater.animations = Library.new(web,editor)
+			updater.actors.index.auras = {"9":{"Loop":true,"PosType":"ground","item":item}}
+			var start := Engine.get_process_frames()
+			var first:Dictionary = await updater.spell_clip(9,"Aura",0)
+			assert(first.loop and first.ground and first.frames.size()==1)
+			assert((Engine.get_process_frames()>start)==(web and not editor))
+			var cached:Dictionary = updater.spell_clip(9,"Aura",0)
+			assert(is_same(first.sheet,cached.sheet))
+	updater.retire_index()
+	updater.animations = Library.new(true,false)
+	updater.actors.index.auras = {"9":{"Loop":true,"PosType":"ground","item":item}}
+	var batch:Dictionary = updater.actors
+	root.get_tree().process_frame.connect(updater.retire_index,CONNECT_ONE_SHOT)
+	assert(not await updater.spell_clip(9,"Aura",0))
+	assert(not batch.index and not updater.actors.has("effects"))
+	updater.free()
+	assert(DirAccess.remove_absolute(path)==OK)
+	print("PASS effect bundle native, editor, browser, cache hit and scene retirement")
