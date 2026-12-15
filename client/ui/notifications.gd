@@ -7,6 +7,7 @@ const SPEED := 200.0
 const PAUSE := 2.0
 const SCALE := 720.0/1080.0
 var messages := []
+var action_top := INF
 var waiting := []
 var marquee := ColorRect.new()
 var caption := Label.new()
@@ -75,6 +76,7 @@ func _process(dt:float):
 			continue
 		label.modulate.a = clampf((HOLD+FADE-entry.age)/FADE,0,1)
 		label.size.x = size.x
+		y = minf(y,action_top-label.size.y-8)
 		label.position = Vector2(0,y)
 		y -= label.size.y
 	if gap>0:

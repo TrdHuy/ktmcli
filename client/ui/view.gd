@@ -243,6 +243,7 @@ func layout(view:Vector2):
 	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
+	notifications.action_top = item_details.position.y+item_details.actions.position.y if item_details.visible else INF
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
