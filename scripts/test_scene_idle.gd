@@ -16,10 +16,12 @@ class Sink extends "res://infra/network/driver/session.gd":
 	func connect_qa() -> bool:
 		return true
 
-	func request(command:int,_body:String) -> PackedByteArray:
+	func request(command:int,body:String) -> PackedByteArray:
 		requests.append(command)
 		match command:
-			100: return "65".to_utf8_buffer()
+			100:
+				assert(body.get_slice(":",5)=="0")
+				return "65".to_utf8_buffer()
 			104: return Codec.encode("role_data",{1:9,2:"Fixture",12:6,13:705,14:311})
 			105,106: return "9".to_utf8_buffer()
 			_: assert(false)
@@ -125,7 +127,7 @@ func check_resume():
 	driver.role_id = 9
 	driver.active = true
 	driver.pulse.sign_in("41")
-	driver.resume_state = {"ticket":"synthetic","user":"example"}
+	driver.resume_state = {"ticket":"synthetic","user":"example","adult":"0"}
 	driver.timing.enter(-2000)
 	driver.timing.ticks = 59
 	driver.reject = 831
