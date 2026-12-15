@@ -11,6 +11,7 @@ CASES = {
     "scene_combat": "scene combat",
     "sprite_motion": "sprite motion",
     "sprite_queue": "sprite queue",
+    "stand_events": "stand events",
     "sprite_events": "sprite events",
     "sprite_buffs": "sprite buffs",
     "scene_updates": "scene updates",
