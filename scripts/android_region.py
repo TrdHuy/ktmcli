@@ -130,10 +130,15 @@ class Game(StreamRequestHandler):
                     21: 80,
                     50: 10,
                 }
-            ) + record({27: record({1: 2, 2: 100, 3: -1, 9: 3, 11: 2})}),
+            ) + (b"" if self.server.materials_only else record({27: record({1: 2, 2: 100, 3: -1, 9: 3, 11: 2})})),
             105: b"9:0",
             106: b"9",
         }
+        if self.server.materials_only:
+            # Match the post-reconnect bag. A potion is added by the startup events.
+            for db,kind,slot in [(37,106,5),(91,183,10),(92,183,11)]:
+                replies[104]+=record({27:record({1:db,2:kind,3:-1,9:1,11:slot})})
+            replies[104]+=record({41:500,7:500})
         if self.server.shop_only:
             replies[104]+=record({27:record({1:37,2:106,3:-1,9:1,11:5}),41:500})
         if self.server.creation:
@@ -843,6 +848,11 @@ class Game(StreamRequestHandler):
                     tab=record({1:"Store",2:25,3:offer,7:"2099-01-01 00:00:00"})
                     self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
                     continue
+                if self.server.materials_only:
+                    assert self.server.open_stones.wait(25)
+                    window=record({1:"UICrystalStoneSynthesis"})
+                    self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                    continue
                 if self.server.people_only or self.server.welfare_only:
                     continue
                 assert self.server.modify_bag.wait(30)
@@ -1063,6 +1073,7 @@ def arguments(argv=None):
     selection = parser.add_mutually_exclusive_group()
     for flag, description in [
         ("creation", "create a role and enter the newest slot"),
+        ("materials", "combine, submit, split, refine and enhance"),
         ("items", "open the bag and inspect an item"),
         ("people", "voice panel, equipment, ranking, friends and invitations"),
         ("shop", "buy, sell and recover item 37 at the NPC"),
@@ -1091,6 +1102,7 @@ def run():
         ]:
             if key == "game_port":
                 game = server
+                server.materials_only = options.materials
                 server.shop_only = options.shop
                 server.welfare_only = options.welfare
                 server.welfare_opens = []
@@ -1355,6 +1367,85 @@ def run():
             if cmd:
                 assert game.contacts[cmd].wait(5)
             time.sleep(0.5)
+
+        def materials_journey(previous):
+            game.open_stones.set()
+            wait_change(previous,(360,180,1500,880))
+            capture("gems")
+            # Potion, corn, stone 91, stone 92. Placing 91 moves 92 into the same row.
+            for _ in range(2):
+                friends_tap(415,335,None)
+                friends_tap(1420,647,None)
+            capture("gem-preview")
+            friends_tap(1422,852,None)
+            assert game.combined.wait(5)
+            capture("gem-done")
+            game.hand_in.set()
+            time.sleep(0.8)
+            capture("hand-in")
+            friends_tap(465,437,None)
+            friends_tap(520,846,None)
+            capture("placed")
+            friends_tap(1395,850,None)
+            assert game.items_sent.wait(5)
+            time.sleep(0.5)
+            friends_tap(415,335,None)
+            friends_tap(1420,647,None)
+            capture("separation")
+            friends_tap(1422,852,None)
+            assert game.split_done.wait(5)
+            capture("separated")
+            game.open_refine.set()
+            time.sleep(0.7)
+            friends_tap(415,260,None)
+            friends_tap(1420,647,None)
+            capture("refine")
+            friends_tap(1422,852,None)
+            assert game.refined.wait(5)
+            capture("refined")
+            game.open_pin.set()
+            wait_change("refined",(25,190,245,580))
+            capture("secondary-prompt")
+            friends_tap(960,598,None)
+            adb("shell","input","text","001002")
+            time.sleep(.35)
+            capture("secondary-filled")
+            friends_tap(791,725,50140)
+            print("PASS 50140 masked prompt and leading zeros")
+            friends_tap(1497,182,None)
+            game.open_signet.set()
+            time.sleep(.8)
+            capture("signet")
+            friends_tap(530,267,None)
+            friends_tap(1425,745,None)
+            friends_tap(530,267,None)
+            friends_tap(1425,745,None)
+            capture("signet-offer")
+            friends_tap(1425,870,50075)
+            capture("signet-applied")
+            friends_tap(1500,175,None)
+            print("PASS 50075 signet and 428 authoritative update")
+            game.open_enhance.set()
+            time.sleep(.8)
+            capture("enhance")
+            for _ in range(2):
+                friends_tap(530,267,None)
+                friends_tap(1425,745,None)
+            capture("enhance-offer")
+            friends_tap(1425,870,50047)
+            capture("enhance-applied")
+            friends_tap(1500,175,None)
+            print("PASS 50047 equipment and 163 server level")
+            print("PASS 50138 refinement")
+            print("PASS 50049 separation")
+            print("PASS 50078 item and server tag")
+            print("PASS 50044 and 50048 composition")
+
+        if game.materials_only:
+            materials_journey("ready")
+            assert not failed.is_set()
+            print("PASS Android crystals, submission, refinement, signet and enhancement")
+            return
 
         def npc_shop_journey():
             game.open_shop.set()
@@ -2271,76 +2362,7 @@ def run():
         capture("warehouse-sorted")
         friends_tap(1611,150,None)
         print("PASS 206 warehouse, 762 withdrawal, 764 balance, 244 sorting")
-        game.open_stones.set()
-        wait_change("before-gems",(360,180,1500,880))
-        capture("gems")
-        for _ in range(2):
-            friends_tap(415,284,None)
-            friends_tap(1420,647,None)
-        capture("gem-preview")
-        friends_tap(1422,852,None)
-        assert game.combined.wait(5)
-        capture("gem-done")
-        game.hand_in.set()
-        time.sleep(0.8)
-        capture("hand-in")
-        friends_tap(465,402,None)
-        friends_tap(520,846,None)
-        capture("placed")
-        friends_tap(1395,850,None)
-        assert game.items_sent.wait(5)
-        time.sleep(0.5)
-        friends_tap(415,284,None)
-        friends_tap(1420,647,None)
-        capture("separation")
-        friends_tap(1422,852,None)
-        assert game.split_done.wait(5)
-        capture("separated")
-        game.open_refine.set()
-        time.sleep(0.7)
-        friends_tap(415,260,None)
-        friends_tap(1420,647,None)
-        capture("refine")
-        friends_tap(1422,852,None)
-        assert game.refined.wait(5)
-        capture("refined")
-        game.open_pin.set()
-        wait_change("refined",(25,190,245,580))
-        capture("secondary-prompt")
-        friends_tap(960,598,None)
-        adb("shell","input","text","001002")
-        time.sleep(.35)
-        capture("secondary-filled")
-        friends_tap(791,725,50140)
-        print("PASS 50140 masked prompt and leading zeros")
-        friends_tap(1497,182,None)
-        game.open_signet.set()
-        time.sleep(.8)
-        capture("signet")
-        friends_tap(530,267,None)
-        friends_tap(1425,745,None)
-        friends_tap(530,267,None)
-        friends_tap(1425,745,None)
-        capture("signet-offer")
-        friends_tap(1425,870,50075)
-        capture("signet-applied")
-        friends_tap(1500,175,None)
-        print("PASS 50075 signet and 428 authoritative update")
-        game.open_enhance.set()
-        time.sleep(.8)
-        capture("enhance")
-        for _ in range(2):
-            friends_tap(530,267,None)
-            friends_tap(1425,745,None)
-        capture("enhance-offer")
-        friends_tap(1425,870,50047)
-        capture("enhance-applied")
-        friends_tap(1500,175,None)
-        print("PASS 50047 equipment and 163 server level")
-        print("PASS 50138 refinement")
-        print("PASS 50049 separation")
-        print("PASS 50078 item and server tag")
-        print("PASS 50044 and 50048 composition")
+        materials_journey("before-gems")
         print("PASS 50001 profile, 50055 selection and confirmed change")
         print("PASS duel invitation and 50035 response")
         print("PASS quest details and 156 cancellation")
