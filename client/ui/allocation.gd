@@ -2,6 +2,9 @@ extends Panel
 
 var events := []
 var stats := {}
+var base := {}
+var available := 0
+var question := Label.new()
 var delta := [0,0,0,0]
 var remaining := Label.new()
 var rows := []
@@ -12,6 +15,7 @@ var prompt := ""
 var held := -1
 var direction := 0
 var delay := 0.0
+var tick := 0.0
 var multiplier := 1.0
 
 func button(title:String,x:int,y:int,width:int=120) -> Button:
@@ -25,6 +29,12 @@ func button(title:String,x:int,y:int,width:int=120) -> Button:
 func _ready():
 	hide()
 	size = Vector2(638,465)
+	question.position = Vector2(22,8)
+	question.size = Vector2(594,66)
+	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	question.add_theme_font_size_override("font_size",15)
+	question.hide()
+	add_child(question)
 	remaining.position = Vector2(28,24)
 	add_child(remaining)
 	for i in 4:
@@ -57,6 +67,7 @@ func start(index:int,step:int):
 	direction = step
 	multiplier = 1.0
 	delay = 0.2
+	tick = 0.0
 
 func stop():
 	held = -1
@@ -65,8 +76,12 @@ func _process(dt:float):
 	if held<0:
 		return
 	delay -= dt
-	while held>=0 and delay<=0:
-		delay += 0.05
+	if delay>0:
+		return
+	# UIHoverableObject starts the tick timer on the threshold frame.
+	tick += dt
+	if tick>=0.05:
+		tick = 0.0
 		if multiplier<512:
 			multiplier *= 1.2
 		change(held,direction*int(multiplier))
@@ -74,16 +89,17 @@ func _process(dt:float):
 func open():
 	if stats.is_empty():
 		return
-	if prompt:
-		answer(false)
 	stop()
+	show_question(false)
+	base = stats.duplicate()
+	available = base[1]
 	delta.fill(0)
 	prompt = ""
 	show()
 	refresh()
 
 func left() -> int:
-	return stats[1]-delta[0]-delta[1]-delta[2]-delta[3]
+	return available-delta[0]-delta[1]-delta[2]-delta[3]
 
 func change(i:int,step:int):
 	if prompt or not visible:
@@ -96,31 +112,37 @@ func refresh():
 	remaining.text = "Điểm tiềm năng còn lại  %d"%count
 	var names := ["Sức mạnh","Thân pháp","Ngoại công","Nội công"]
 	for i in 4:
-		rows[i][0].text = "%s   %d (+%d)"%[names[i],stats[13+i]+delta[i],delta[i]]
+		rows[i][0].text = "%s   %d (+%d)"%[names[i],base[13+i]+delta[i],delta[i]]
 		rows[i][1].disabled = delta[i]==0
 		rows[i][2].disabled = count<=0
-	accept.disabled = count==stats[1]
+	accept.disabled = count==available
 	reset.disabled = accept.disabled
 
 func ask(action:String):
+	if prompt or not visible or (action!="close" and accept.disabled):
+		return
 	if action=="close" and accept.disabled:
 		hide()
 		return
 	stop()
 	prompt = action
-	var questions := {"save":"Xác nhận cộng điểm vào các thuộc tính này?","reset":"Làm mới sẽ xóa điểm vừa phân phối. Xác nhận làm mới?","close":"Điểm vừa phân phối chưa được lưu. Xác nhận đóng khung?"}
-	remaining.text = questions[action]
+	var questions := {"save":"Xác nhận cộng điểm vào các thuộc tính này?","reset":"Sau khi làm mới dữ liệu, các giá trị đã được phân phối sẽ mất, bạn phải tiến hành nhập lại. Xác nhận làm mới dữ liệu lại từ đầu?","close":"Điểm tiềm năng cộng vào vẫn chưa được lưu lại, nếu đóng khung lúc này, các giá trị đã được phân phối sẽ mất, và bạn phải bắt đầu lại từ lần kế tiếp mở khung. Xác nhận đóng khung?"}
+	question.text = questions[action]
 	for row in rows:
 		row[1].disabled = true
 		row[2].disabled = true
 	show_question(true)
 
 func show_question(active:bool):
+	question.visible = active
+	remaining.visible = not active
 	for b in get_children():
 		if b is Button:
 			b.visible = (b in confirm)==active
 
 func answer(yes:bool):
+	if not visible or not prompt:
+		return
 	var action := prompt
 	prompt = ""
 	show_question(false)
@@ -128,8 +150,14 @@ func answer(yes:bool):
 	if yes:
 		match action:
 			"save":
+				if delta.min()<0:
+					remaining.text = "Có sai sót trong thao tác dữ liệu, hãy thử mở lại khung!"
+					return
 				events.append({"op":"attributes","points":[delta[0],delta[3],delta[1],delta[2]]})
 			"reset":
-				open()
+				# Unity keeps tmpRemainPoint until the allocation panel is reopened.
+				available = left()
+				delta.fill(0)
+				refresh()
 			"close":
 				hide()

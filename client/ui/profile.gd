@@ -130,7 +130,7 @@ func select(id:int):
 
 func receive(pair:Dictionary):
 	if pair.has("allocated"):
-		if allocation.visible:
+		if panel.visible:
 			allocation.open()
 		return
 	if pair[2]:
