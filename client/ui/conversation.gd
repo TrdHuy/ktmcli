@@ -1,152 +1,190 @@
-extends PanelContainer
+extends ColorRect
 
+const Markup = preload("res://ui/hud/markup.gd")
+const ItemBox = preload("res://ui/item_box.gd")
 var textures := {}
-var header := Label.new()
-var content := VBoxContainer.new()
+var frame := Panel.new()
+var close := Button.new()
+var header := RichTextLabel.new()
+var body := RichTextLabel.new()
+var title := Label.new()
+var rewards := ScrollContainer.new()
+var items := HBoxContainer.new()
 var scroll := ScrollContainer.new()
+var content := VBoxContainer.new()
 var events := []
 var current := {}
+var revision := 0
 var selected := -1
 var accept := Button.new()
-var stack := VBoxContainer.new()
-var info := VBoxContainer.new()
-var icon := TextureRect.new()
-var details := Label.new()
-var select := Button.new()
-var detail_button := Button.new()
-var reward := {}
-var inspecting := -1
 var options := {}
+var glow:TextureRect
+var elapsed := 0.0
+
+func place(node:Control,rect:Rect2):
+	frame.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
+
+func rich(label:RichTextLabel,points:int):
+	label.bbcode_enabled = true
+	label.add_theme_font_size_override("normal_font_size",points)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func _ready():
 	hide()
+	set_process(false)
+	color = Color(0,0,0,0.14117648)
+	add_child(frame)
+	frame.size = Vector2(899,1080)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("171f24f5")
 	style.border_color = Color("bc9d69")
 	style.set_border_width_all(2)
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(20)
-	add_theme_stylebox_override("panel",style)
-	add_child(stack)
-	var line := HBoxContainer.new()
-	stack.add_child(line)
-	header.add_theme_color_override("font_color",Color("ffdf92"))
-	header.add_theme_font_size_override("font_size",26)
-	header.size_flags_horizontal = SIZE_EXPAND_FILL
-	line.add_child(header)
-	var close := Button.new()
-	close.text = "Đóng"
-	close.custom_minimum_size = Vector2(105,52)
-	close.pressed.connect(hide)
-	line.add_child(close)
+	frame.add_theme_stylebox_override("panel",style)
+	rich(header,36)
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	header.add_theme_color_override("default_color",Color("34ff00"))
+	place(header,Rect2(100,24,699,70))
+	close.text = "×"
+	close.add_theme_font_size_override("font_size",48)
+	close.pressed.connect(display.bind({"close":true}))
+	place(close,Rect2(799,0,100,100))
+	rich(body,30)
+	place(body,Rect2(37,100,825.7,343.8262))
+	title.add_theme_color_override("font_color",Color("fff600"))
+	title.add_theme_font_size_override("font_size",30)
+	place(title,Rect2(38,451,825.7,41))
+	rewards.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	place(rewards,Rect2(38,503,825.7,124.72))
+	items.add_theme_constant_override("separation",20)
+	rewards.add_child(items)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_vertical = SIZE_EXPAND_FILL
-	stack.add_child(scroll)
+	place(scroll,Rect2(38,674,825.7,367.8983))
 	content.size_flags_horizontal = SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation",20)
 	scroll.add_child(content)
-	accept.text = "Đồng ý"
-	accept.custom_minimum_size.y = 54
+	accept.text = "Xác nhận chọn vật phẩm"
+	accept.add_theme_color_override("font_color",Color("faff00"))
+	accept.add_theme_font_size_override("font_size",30)
 	accept.pressed.connect(confirm)
-	stack.add_child(accept)
-	add_child(info)
-	info.hide()
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
-	info.add_theme_constant_override("separation",16)
-	icon.custom_minimum_size.y = 88
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	info.add_child(icon)
-	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	details.add_theme_font_size_override("font_size",22)
-	info.add_child(details)
-	var actions := HBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.add_theme_constant_override("separation",18)
-	info.add_child(actions)
-	var back := Button.new()
-	back.text = "Đóng"
-	back.pressed.connect(dismiss)
-	select.text = "Chọn"
-	select.pressed.connect(func():pick(inspecting))
-	detail_button.text = "Chi tiết"
-	detail_button.pressed.connect(func():events.append({"op":"inspect_item","row":reward}))
-	for button in [back,select,detail_button]:
-		button.custom_minimum_size = Vector2(160,54)
-		actions.add_child(button)
+	place(accept,Rect2(38,674,825.7,93.028))
 
 func layout(view:Vector2):
-	size = Vector2(minf(view.x-60,820),minf(view.y-80,510))
-	position = ((view-size)*0.5).round()
+	size = view
+	frame.scale = Vector2.ONE * minf(view.x/2230.0,view.y/1080.0)
+	frame.position = Vector2(0,(view.y-frame.size.y*frame.scale.y)/2)
+
+func skin(node:Control,region:Rect2):
+	var atlas:Texture2D = textures.get("milestones")
+	if not atlas or atlas.get_width()<1819:
+		return
+	var box := StyleBoxTexture.new()
+	box.texture = atlas
+	box.region_rect = region
+	if node is Panel:
+		node.add_theme_stylebox_override("panel",box)
+	else:
+		for state in ["normal","hover","pressed","disabled","hover_pressed"]:
+			node.add_theme_stylebox_override(state,box)
+		if node==close:
+			close.text = ""
 
 func display(data:Dictionary):
-	dismiss()
+	revision += 1
+	set_process(false)
+	glow = null
 	options.clear()
 	events.clear()
 	selected = -1
 	current = data
 	hide()
+	for group in [items,content]:
+		for child in group.get_children():
+			group.remove_child(child)
+			child.queue_free()
 	if data.get("close",false):
 		return
-	for child in content.get_children():
-		content.remove_child(child)
-		child.queue_free()
-	header.text = data.title
-	var body := Label.new()
-	body.text = data.body
-	body.add_theme_font_size_override("font_size",22)
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.custom_minimum_size.y = 80
-	content.add_child(body)
-	if data.items:
-		var title := Label.new()
-		title.text = "Chọn một vật phẩm trong danh sách sau:" if data.selectable else "Danh sách vật phẩm:"
-		content.add_child(title)
-	for i in data.items.size():
-		var item:Dictionary = data.items[i]
-		var option := Button.new()
-		option.text = "%s × %d"%[item.name,item.quantity]
-		if not item.icon.is_empty() and textures.has("items%d"%int(item.icon[0])):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = textures["items%d"%int(item.icon[0])]
-			atlas.region = Rect2(item.icon[1],item.icon[2],item.icon[3],item.icon[4])
-			option.icon = atlas
-			option.expand_icon = true
-			option.add_theme_constant_override("icon_max_width",46)
-		option.custom_minimum_size.y = 54
+	skin(frame,Rect2(1024,0,795,955))
+	skin(close,Rect2(1661,955,57,57))
+	skin(accept,Rect2(1024,955,637,65))
+	header.text = Markup.colors(data.title)
+	body.text = Markup.colors(data.body)
+	body.scroll_to_line(0)
+	var has_items:bool = data.get("has_rewards",not data.items.is_empty())
+	body.size.y = 343.8262 if has_items else (529.07 if data.choices else 942.31)
+	title.visible = has_items
+	rewards.visible = has_items
+	title.text = "Chọn một vật phẩm trong danh sách sau:" if data.selectable else "Danh sách vật phẩm:"
+	for item in data.items:
+		var option := ItemBox.new()
+		items.add_child(option)
+		option.custom_minimum_size = Vector2(120,120)
+		option.display({"id":item.source[2],"count":item.quantity,"icon":item.icon,
+			"name":item.name,"unbound":not item.bound},textures,false)
 		options[item.index] = option
 		option.pressed.connect(inspect_reward.bind(item))
-		content.add_child(option)
-	for key in data.choices:
-		var choice := Button.new()
-		choice.text = data.choices[key]
-		choice.custom_minimum_size.y = 58
-		choice.add_theme_font_size_override("font_size",22)
-		choice.pressed.connect(answer.bind(key))
-		content.add_child(choice)
-	accept.visible = data.selectable
+	accept.visible = has_items and data.selectable
 	accept.disabled = true
+	scroll.visible = not accept.visible and not data.choices.is_empty()
+	if scroll.visible:
+		for key in data.choices:
+			var choice := Button.new()
+			choice.custom_minimum_size.y = 93.028
+			skin(choice,Rect2(1024,955,637,65))
+			choice.pressed.connect(answer.bind(key))
+			content.add_child(choice)
+			var label := RichTextLabel.new()
+			rich(label,30)
+			label.add_theme_color_override("default_color",Color("faff00"))
+			label.mouse_filter = MOUSE_FILTER_IGNORE
+			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.text = Markup.colors(data.choices[key])
+			choice.add_child(label)
+			label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+			label.offset_left = 35
+			label.offset_right = -35
 	scroll.scroll_vertical = 0
+	rewards.scroll_horizontal = 0
 	show()
 
 func inspect_reward(item:Dictionary):
-	inspecting = item.index
-	reward = item.get("source",{})
-	detail_button.visible = not reward.is_empty()
-	if inspecting==selected:
-		options[inspecting].button_pressed = true
-	icon.texture = options[inspecting].icon
-	icon.visible = icon.texture!=null
-	details.text = "%s × %d\n%s"%[item.name,item.quantity,"Khóa" if item.bound else "Không khóa"]
-	select.visible = current.selectable
-	stack.hide()
-	info.show()
+	if selected==item.index:
+		options[selected].button_pressed = true
+	var actions := []
+	if current.selectable:
+		actions.append({"label":"Chọn","intent":{"op":"answer","pick":item.index,"dialog_revision":revision}})
+	events.append({"op":"inspect_item","row":item.source,"actions":actions,"dialog_revision":revision})
 
-func dismiss():
-	inspecting = -1
-	icon.texture = null
-	info.hide()
-	stack.show()
+func select_from_card(intent:Dictionary):
+	if intent.dialog_revision==revision:
+		pick(intent.pick)
+
+func animate_selection():
+	if glow:
+		glow.hide()
+		glow.queue_free()
+		glow = null
+	var atlas:Texture2D = textures.get("milestones")
+	if not atlas or atlas.get_height()<1760:
+		return
+	var sprite := AtlasTexture.new()
+	sprite.atlas = atlas
+	glow = TextureRect.new()
+	glow.mouse_filter = MOUSE_FILTER_IGNORE
+	glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	glow.texture = sprite
+	options[selected].add_child(glow)
+	glow.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	elapsed = 0.0
+	_process(0)
+	set_process(true)
+
+func _process(delta:float):
+	elapsed = fmod(elapsed+delta,2.0)
+	var index := floori(elapsed*12)
+	glow.texture.region = Rect2(index%10*80,1520+floori(index/10.0)*80,80,80)
 
 func response(key:String,value:int):
 	var intent := {"op":"answer","id":current.id,"npc":current.npc}
@@ -157,7 +195,7 @@ func response(key:String,value:int):
 	events.append(intent)
 
 func answer(key:int):
-	if not visible or info.visible or not current.choices.has(key):
+	if not visible or not scroll.visible or not current.choices.has(key):
 		return
 	response("choice",key)
 
@@ -170,11 +208,11 @@ func pick(index:int):
 	selected = index
 	options[index].toggle_mode = true
 	options[index].button_pressed = true
-	dismiss()
+	animate_selection()
 	accept.disabled = false
 
 func confirm():
-	if visible and not info.visible and selected>=0:
+	if visible and not accept.disabled and selected>=0:
 		response("item",selected)
 
 func drain() -> Array:
