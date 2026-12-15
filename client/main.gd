@@ -734,7 +734,11 @@ func _process(delta):
 	if not session.team.is_empty():
 		ui.people.leader = session.team.leader
 		ui.people.team_id = session.team.id
-		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures)
+		var cards := {}
+		if ui.team.panel.visible or session.team.get("show_team",false):
+			cards = preload("res://game/team_cards.gd").build(session.team.members,session,game.visuals,game.items,
+				ui.profile.gear.reserve.button_pressed,int(game.female))
+		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures,game.tables.get("maps",{}),cards)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
 	if session.trade:
@@ -950,7 +954,7 @@ func _process(delta):
 	var job:Dictionary = game.magic.take()
 	if job:
 		load_magic(job)
-	for preview in [ui.inspection,ui.profile.gear]:
+	for preview in [ui.inspection,ui.profile.gear]+ui.team.previews:
 		if preview.is_visible_in_tree() and preview.skin and not preview.frames:
 			var preview_key:String = game.wardrobe.select(preview.skin,preview.male,0,"NormalStand")
 			if preview_key:
