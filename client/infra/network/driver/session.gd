@@ -324,12 +324,15 @@ func revived(payload:PackedByteArray):
 	var id:int = row[1]
 	if population.monsters.has(id):
 		var creature:Dictionary = population.monsters[id]
+		creature[4] = row[5]
 		creature[6] = row[2]
 		creature[7] = row[3]
 		creature[8] = row[4]
 		creature[9] = row[6]
 		if population.stage.live.has(id):
 			population.stage.live[id] = creature
+		elif creature not in population.stage.pending:
+			population.stage.receive(creature)
 		population.changed = true
 		steering.append({"monster":id,"spawn":Vector2(row[2],row[3]),"direction":row[4]})
 		return
@@ -543,8 +546,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 							spawn = relocation.relocate
 						steering.append(relocation)
 				else:
-					var refresh := SceneUpdates.refresh(frame[1],role_id,character,peers)
-					if refresh:
+					var refresh := SceneUpdates.refresh(frame[1],role_id,character,peers,population.monsters,population.stage.live)
+					if refresh.has("monster"):
+						population.changed = true
+					elif refresh:
 						steering.append(refresh)
 				continue
 			if frame[0]==119:
@@ -750,13 +755,15 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
 				if hp!=null and population.monsters.has(hp[1]):
-					population.monsters[hp[1]][9] = hp[2]
-					population.monsters[hp[1]][10] = hp[5]
-					population.changed = true
+					const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+					population.changed = SceneUpdates.monster_health(population.monsters,population.stage.live,hp[1],hp[2],hp[5]) or population.changed
 				if hp!=null and hp[1]==role_id and hp[2]>0:
 					revival = {"close":true}
-				if hp!=null and peers.has(hp[1]):
-					steering.append({"peer":hp[1],"hp":hp[2]})
+				if hp!=null and (peers.has(hp[1]) or bots.has(hp[1])):
+					if bots.has(hp[1]):
+						bots[hp[1]][16] = hp[2]
+						bots[hp[1]][17] = hp[5]
+					steering.append({"peer":hp[1],"hp":hp[2],"refresh":true})
 	return reply
 
 func request(command: int, body: String) -> PackedByteArray:
