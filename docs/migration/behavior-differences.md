@@ -36,6 +36,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 28 · Quái rời cảnh trước lượt dựng | `GScene_Network.cs:573–594` tìm sprite để xóa, còn `GScene_Monster.cs:31–89` kiểm tra ID. Chưa tái hiện lỗi trên bản Unity. | [Hủy cả lượt đang đợi theo ID](../../client/infra/network/driver/monster_queue.gd) để tránh hiện lại quái cũ khi máy chủ dùng lại ID. | [Quái rời cảnh, chết hoặc dùng lại mã](../../client/tests/monster_scene.gd) |
 | 29 · Người chơi hoặc bot rời trước khi dựng | `GScene_Network.cs:1147–1223` xử lý vòng đời theo đối tượng của cảnh. Chưa tái hiện trên Unity khi ID được dùng lại ngay. | [Bỏ lượt cũ nếu đã nhận lệnh rời](../../client/infra/network/driver/role_queue.gd) để tránh hiện đồng thời hai lượt của cùng ID. | [Kiểm tra thứ tự tạo, rời và vào lại](../../client/tests/role_scene.gd) |
 | 30 · Quái thiếu gói động tác | `MonsterAnimation2D.cs:429–437` giữ khung trước trong lúc chờ tải bất đồng bộ trên WebGL. Chưa thấy nhánh thay bằng tư thế đứng khi tải hỏng. | [Godot](../../client/game/actors/crowd.gd) giữ hình khi chờ. Nếu thiếu gói động tác, quái có thể đứng yên trong lúc vẫn thực hiện đòn theo thời gian của server. | [Kiểm thử thiếu clip](../../client/check.gd) và [phát hoạt ảnh](../../client/tests/monster_player.gd). |
+| 31 · Xóa lịch sử rồi nhận tin mới | `UIChat.cs:394` xóa cả khóa kênh. Dòng 611–612 đọc trực tiếp khóa, còn dòng 756 và 797 chỉ lưu khi khóa tồn tại. | [Godot](../../client/ui/chat.gd) xóa tin và giữ danh sách kênh. Người chơi vẫn có thể nhận tin, mở lại cửa sổ và lọc kênh Hệ thống. | [Kiểm thử xóa rồi nhận tin](../../client/tests/chat_controls.gd), sử dụng tin mô phỏng. |
+| 32 · Server yêu cầu chuyển bản đồ | `PlayZone_Network.cs:1703–1709` chuyển tiếp thông tin đích từ thông báo 162. | [Godot](../../client/infra/network/driver/map_conversion.gd) bỏ thông báo sai nhân vật hoặc tọa độ âm và chặn lặp trong khi chờ. Nếu server từ chối thì có thể thử lại. | [Kiểm thử gói 162 và chuyển cảnh](../../scripts/test_scene_transfer.gd). |
 
 ## Điều chỉnh bố cục
 
@@ -50,6 +52,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 - [Gói đồng hồ 831](../../client/infra/network/driver/timing.gd) chuyển mili giây sang đơn vị 100 ns, bỏ phản hồi âm hoặc sai nhân vật. Máy chủ QA hiện chỉ ghi độ lệch. [Kiểm thử](../../scripts/test_scene_idle.gd) kiểm tra thời gian hiệu ứng vẫn dùng gói 23.
 
 ## Đang đối chiếu với Unity
+
+Khi nhiều đối tượng chồng lên nhau, Godot xét giao diện, nhân vật, đồ rơi, NPC và quái theo thứ tự xử lý đầu vào và tọa độ Y. [Vùng chạm](../../client/game/input/world_click.gd) lấy từ prefab. Chưa xác nhận thứ tự ưu tiên trùng với kết quả va chạm Unity trên thiết bị.
 
 Hoạt ảnh quái chờ cả ảnh và âm thanh trước khi bắt đầu. Khi đánh liên tiếp, Unity và Godot có thể đi tiếp từ khung đang phát nên bỏ qua tiếng ở khung đầu. [Kiểm thử âm thanh](../../client/tests/unit_animation.gd) xác nhận tiếng được phát một lần trong chu kỳ. Thời điểm phát đồng bộ hình vẫn chờ kiểm tra trên thiết bị.
 

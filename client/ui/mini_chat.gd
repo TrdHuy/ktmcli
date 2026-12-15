@@ -75,6 +75,7 @@ func add_line(label:String):
 func quest_path(names:PackedStringArray):
 	var prefix := "Tự tìm đường: "
 	var line = add_line(prefix+" -> ".join(names))
+	line.push_color(Color.RED)
 	line.add_text(prefix)
 	for i in names.size():
 		if i:
@@ -82,6 +83,7 @@ func quest_path(names:PackedStringArray):
 		line.push_color(Color.YELLOW)
 		line.add_text(names[i])
 		line.pop()
+	line.pop()
 
 func follow():
 	set_process(is_visible_in_tree() and not rows.is_empty())

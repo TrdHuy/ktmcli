@@ -24,6 +24,11 @@ var hide_stickers := Button.new()
 var displayed := []
 var target := Label.new()
 var draft := LineEdit.new()
+# Rebuilt tabs merge per-channel queues with a stable receive-time sort.
+# For equal milliseconds, preserve the original channel enumeration order.
+const HISTORY_ORDER := [6,2,3,5,7,0,1,4,8,10,9]
+var last_received := -1
+var batch_start := 0
 var history := []
 var small:Array:
 	get: return preview.rows
@@ -257,7 +262,10 @@ func reset():
 	clear_history()
 
 func clear_history():
+	# Keep channel definitions available for the next message after clearing.
 	history.clear()
+	last_received = -1
+	batch_start = 0
 	displayed.clear()
 	preview.clear()
 	lines.clear()
@@ -309,7 +317,26 @@ static func printable(row:Dictionary,user:String) -> String:
 		return "[%s] %s: %s"%[NAMES[kind],row[1],text]
 	return text
 
-func append(row:Dictionary):
+func remember(row:Dictionary,received:int):
+	var count := 0
+	for i in range(history.size()-1,-1,-1):
+		if history[i][4]==row[4]:
+			count += 1
+			if count==50:
+				history.remove_at(i)
+				if i<batch_start:
+					batch_start -= 1
+				break
+	if received!=last_received:
+		last_received = received
+		batch_start = history.size()
+	var index := history.size()
+	var rank := HISTORY_ORDER.find(row[4])
+	while index>batch_start and HISTORY_ORDER.find(history[index-1][4])>rank:
+		index -= 1
+	history.insert(index,row)
+
+func append(row:Dictionary,received:int=Time.get_ticks_msec()):
 	var kind:int = row[4]
 	if kind==9:
 		special.clear()
@@ -321,15 +348,8 @@ func append(row:Dictionary):
 		special.pop()
 		remaining = 10.0
 		special.show()
-	if kind>=0 and kind<=10:
-		var count := 0
-		for i in range(history.size()-1,-1,-1):
-			if history[i][4]==kind:
-				count += 1
-				if count==50:
-					history.remove_at(i)
-					break
-		history.append(row)
+	if kind in HISTORY_ORDER:
+		remember(row,received)
 	var text := printable(row,me)
 	if not text.is_empty():
 		var line = preview.add_line(text)
@@ -366,12 +386,12 @@ func draw_rows():
 		if not first:
 			lines.newline()
 		first = false
-		if row[4]<0 or row[4]>10:
+		var unknown:bool = row[4] not in HISTORY_ORDER
+		if unknown:
 			lines.push_color(Color("ff2e2e"))
-			lines.add_text(text)
+		write_row(lines,row,text,false)
+		if unknown:
 			lines.pop()
-		else:
-			write_row(lines,row,text,false)
 
 func write_row(output,row:Dictionary,text:String,mini:bool):
 	var kind:int = row[4]
