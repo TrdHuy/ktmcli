@@ -248,6 +248,11 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_chat(data):
 				driver.interrupted()
 				phase = "disconnected"
+		"second_password":
+			if phase=="playing" and not driver.send_text(50140,data.value):
+				driver.interrupted()
+				phase = "disconnected"
+			data.erase("value")
 		"message_reply":
 			if phase=="playing" and not driver.message_reply(data):
 				driver.interrupted()

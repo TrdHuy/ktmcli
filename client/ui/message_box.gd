@@ -46,6 +46,8 @@ static func integer(text:String) -> bool:
 	return trimmed.is_valid_int() and trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
 func present(row:Dictionary):
+	if row.has("pin") and details.has("pin"):
+		return
 	var params:Array = row[5]
 	var kind:int = row[2]
 	if kind not in [0,1,2]:
@@ -66,7 +68,8 @@ func present(row:Dictionary):
 	less.visible = kind==1
 	more.visible = kind==1
 	edit.visible = kind!=0
-	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER if kind==1 else LineEdit.KEYBOARD_TYPE_DEFAULT
+	edit.secret = row.has("pin")
+	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER if kind==1 or edit.secret else LineEdit.KEYBOARD_TYPE_DEFAULT
 	edit.text = ""
 	if kind==1:
 		edit.text = "0" if params.is_empty() else params[2]
@@ -95,6 +98,18 @@ func adjust(delta:int):
 
 func reply(ok:bool):
 	if not visible or not ok and not cancel.visible:
+		return
+	if details.has("pin"):
+		if ok:
+			var pin := edit.text.strip_edges()
+			if not integer(pin):
+				content.text = "Mật khẩu cấp 2 chỉ bao gồm số!"
+				return
+			if pin.length()!=6:
+				content.text = "Mật khẩu cấp 2 phải bao gồm 6 chữ số!"
+				return
+			events.append({"op":"second_password","value":pin})
+		dismiss()
 		return
 	if details.has("top_up"):
 		if ok:
@@ -134,4 +149,5 @@ func reply(ok:bool):
 func dismiss():
 	hide()
 	edit.clear()
+	edit.secret = false
 	details = {}
