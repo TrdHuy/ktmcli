@@ -85,3 +85,57 @@ static func integration(magic):
 	magic.complete(magic.take(),{"frames":[]})
 	assert(not magic.overlays(points,false,0.2) and not magic.auras)
 	print("PASS attached sprites wait per frame, repeat yield, re-enable, expiry and late loads")
+	magic.clear()
+	explosions(magic)
+
+static func explosions(magic):
+	var points := {9:Vector2(39,40)}
+	var row := {2:17,3:10,4:30,5:0.2,6:9}
+	var clip := {"frames":[0,1,2,3,4],"image":null,"sound":1,"name":"impact"}
+	var zones := PackedByteArray()
+	zones.resize(16)
+	zones[6] = 1
+	magic.burst(row,points,60,false)
+	var job:Dictionary = magic.take()
+	assert(not magic.advance(0.2,points,zones,4) and not magic.sounds)
+	assert(not magic.advance(0.05,points,zones,4) and not magic.sounds)
+	magic.complete(job,clip)
+	var frame:Dictionary = magic.advance(0.05,points,zones,4)[0]
+	assert(frame.rect==0 and frame.tint.a==0.5 and not frame.ground and magic.sounds=={"impact":1})
+	points[9] = Vector2(40,39)
+	frame = magic.advance(0.25,points,zones,4)[0]
+	assert(frame.rect==0 and frame.point==points[9] and frame.tint.a==1 and not magic.sounds)
+	# WaitForSeconds advances one sprite after a stall. The 0.5s destroy timer is separate.
+	assert(magic.advance(0.2,points)[0].rect==1 and not magic.sounds)
+	assert(not magic.advance(0.1,points) and not magic.running)
+
+	# Retiring an old job cannot unlink the newer effect sharing its resource and owner.
+	row[5] = 0.0
+	magic.burst(row,points,60,false)
+	assert(magic.advance(0.1,points)[0].rect==0)
+	for repeat in 2:
+		row[5] = 0.1
+		magic.burst(row,points,60,false)
+		assert(magic.advance(0.1,points)[0].rect==1 and not magic.sounds)
+		var replacement:Array = magic.advance(0.1,points)
+		assert(replacement.size()==1 and replacement[0].rect==0 and magic.sounds=={"impact":1})
+		assert(magic.running.size()==1)
+	magic.clear()
+	# Without a target the same packet can produce two independent ground impacts.
+	row[5] = 0.0
+	for repeat in 2:
+		magic.burst(row,{},60,false)
+	magic.complete(magic.take(),clip)
+	var pair:Array = magic.advance(0.1,points)
+	assert(pair.size()==2 and pair[0].point==Vector2(10,30) and pair[1].point==pair[0].point)
+	magic.clear()
+	magic.burst(row,points,60,false)
+	magic.complete(magic.take(),{"frames":[]})
+	assert(not magic.advance(0.1,points) and not magic.sounds and not magic.running)
+	magic.clear()
+	magic.burst(row,points,60,false)
+	job = magic.take()
+	assert(not magic.advance(3.0,points) and not magic.running)
+	magic.complete(job,clip)
+	assert(not magic.advance(0.1,points) and not magic.sounds)
+	print("PASS explosion delay, terrain, target, frame zero sound, lifetime, triple replacement and timeout")

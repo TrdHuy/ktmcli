@@ -1,4 +1,5 @@
 extends RefCounted
+const EXPLOSION_SECONDS := 0.5
 const Fx = preload("res://game/actors/effect_state.gd")
 
 var clips := {}
@@ -93,6 +94,8 @@ func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Arr
 	for job in running:
 		if points.has(job.target):
 			job.point = points[job.target]
+		# The terrain sampler belongs to the live object, even before its sprite starts.
+		Fx.terrain(job,dt,zones,side)
 		if job.delay>0:
 			if Vector2(job.lived-dt,0).x<Vector2(job.delay,0).x:
 				keep.append(job)
@@ -102,13 +105,15 @@ func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Arr
 			keep.append(job)
 			continue
 		var clip:Dictionary = clips.get(job.key,{})
-		if not clip or job.age>=0.5:
+		# Destruction runs independently from the sprite player. A slow frame
+		# may shorten the sequence but cannot extend the explosion's lifetime.
+		if not clip.get("frames") or job.age+0.000001>=EXPLOSION_SECONDS:
 			continue
-		var slot := floori(job.age*2*clip.frames.size())
+		var slot := Fx.sample(job,clip.frames.size(),false,dt,EXPLOSION_SECONDS)
+		if slot<0:
+			continue
 		cue(job,clip,slot)
-		Fx.terrain(job,dt,zones,side)
 		output.append(Fx.frame(job,job.point,clip,slot))
-		job.age += dt
 		keep.append(job)
 	running = keep
 	advance_motion(dt,points,output,zones,side)

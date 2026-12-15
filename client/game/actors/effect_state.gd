@@ -32,7 +32,7 @@ static func attached(job:Dictionary,dt:float,hide:bool,owner_alpha:float) -> boo
 
 # Each sprite waits a full interval. A slow update never skips a sprite.
 # On repeat, hold the last sprite through the extra yield before frame zero.
-static func sample(job:Dictionary,count:int,looping:bool,dt:float) -> int:
+static func sample(job:Dictionary,count:int,looping:bool,dt:float,duration:=1.0) -> int:
 	if count<=0:
 		return -1
 	var slot:int = job.get("slot",-1)
@@ -43,7 +43,7 @@ static func sample(job:Dictionary,count:int,looping:bool,dt:float) -> int:
 				return -1
 			slot = -1
 		job.slot = slot
-		job.next_frame = job.age+1.0/count
+		job.next_frame = job.age+duration/count
 	job.age += dt
 	return count-1 if slot<0 else slot
 
