@@ -177,7 +177,7 @@ static func stall(state:Dictionary,goods,items:Dictionary,icons:Dictionary={},ra
 	if rating!=null:
 		bag = Stall.decorate(bag,items,icons,rating)
 		listed = Stall.decorate(listed,items,icons,rating)
-	return {"mode":state.mode,"title":tab[4] if tab[4] else (tab[3] if tab[3] else ""),"items":bag,"listed":listed}
+	return {"mode":state.mode,"vendor":tab[2],"title":tab[4] if tab[4] else (tab[3] if tab[3] else ""),"items":bag,"listed":listed}
 
 static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
 	var distance := hero.distance_to(seller)
