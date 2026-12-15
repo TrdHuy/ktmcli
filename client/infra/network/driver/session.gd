@@ -421,6 +421,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					Updates.apply(50057,frame[1],character,peers)
 					production.append(50059)
 				continue
+			if frame[0]==50140:
+				prompts.append({2:2,4:"Nhập mật khẩu cấp 2",5:[],"pin":true})
+				continue
 			if frame[0] in [206,244,762,764]:
 				warehouse.receive(frame[0],frame[1],character,tips)
 				continue

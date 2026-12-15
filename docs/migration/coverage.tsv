@@ -638,3 +638,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/PortableBag/UIPortableBag_Item.cs	0f1b0a23d
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AdvertiseItem/UIAdvertiseItem.cs	93b7053a4447b48bccf2101b88a222169f7ae0fb	PARTIAL	client/ui/warehouse.gd	128	client/tests/warehouse.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/OtherFace/UIMonsterFace.cs	ceee46f3d6ea38e7888e989df686883b9a968c8e	PARTIAL	client/ui/monster_face.gd	128	client/tests/monster_face.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Event.cs	fcde2a771db60cb6651c089d00b7ed71fd3eb7a6	PARTIAL	client/game/monster_pick.gd	128	client/tests/monster_face.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/InputSecondPassword/UIInputSecondPassword.cs	c7187d0881f28a4b726e48f636355078ec53fc77	PARTIAL	client/ui/message_box.gd	128	client/check.gd

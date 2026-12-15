@@ -520,6 +520,12 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"70"
                 self.wfile.write(struct.pack("<IH",3,50138)+b"1")
                 self.server.refined.set()
+                assert self.server.open_pin.wait(10)
+                self.wfile.write(struct.pack("<IH",2,50140))
+                continue
+            if cmd==50140:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"001002"
+                self.server.contacts[50140].set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -975,6 +981,7 @@ def run():
                 server.title_set = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
+                server.open_pin = threading.Event()
                 server.open_store = threading.Event()
                 server.open_stones = threading.Event()
                 server.combined = threading.Event()
@@ -1004,7 +1011,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1965,6 +1972,14 @@ def run():
         friends_tap(1422,852,None)
         assert game.refined.wait(5)
         capture("refined")
+        game.open_pin.set()
+        wait_change("refined",(645,321,1280,760))
+        capture("secondary-prompt")
+        friends_tap(960,598,None)
+        adb("shell","input","text","001002")
+        time.sleep(.35)
+        friends_tap(791,725,50140)
+        print("PASS 50140 masked prompt and leading zeros")
         print("PASS 50138 refinement")
         print("PASS 50049 separation")
         print("PASS 50078 item and server tag")

@@ -2567,6 +2567,23 @@ func check_messages():
 	box.edit.text = "second"
 	box.reply(true)
 	assert(box.events.pop_front().value=="second")
+	driver.active = true
+	driver.ingest(server_frame(50140,""))
+	var prompt:Dictionary = driver.prompts.pop_front()
+	box.present(prompt)
+	for invalid in ["","ab1234","00123","0000333"]:
+		box.edit.text = invalid
+		box.reply(true)
+		assert(box.visible and box.edit.secret and box.events.is_empty())
+	box.present(prompt)
+	assert(box.edit.text=="0000333")
+	box.reply(false)
+	assert(box.events.is_empty() and box.edit.text.is_empty() and not box.visible)
+	box.present(prompt)
+	box.edit.text = "  001002  "
+	box.reply(true)
+	assert(box.events.pop_front()=={"op":"second_password","value":"001002"})
+	assert(box.edit.text.is_empty() and not box.edit.secret and not box.visible)
 	box.free()
 	driver.free()
 	print("PASS confirmation, optional cancel, quantity bounds and nonempty input")
