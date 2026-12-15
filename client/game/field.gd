@@ -320,6 +320,7 @@ func is_flying() -> bool:
 	return posture.flying
 
 func interrupt_activity():
+	camp.reset(0)
 	auto_target.reset()
 	posture.cancel()
 	vendor = 0
@@ -373,6 +374,7 @@ func queue_cast(index:int,directional:=false):
 		clear_hunt()
 		seeking = 0
 		auto_target.queued = -1
+		camp.stop()
 		casting.pending = bar[index]
 		casting.directional = directional
 
@@ -476,6 +478,15 @@ func cast_step(session:Dictionary) -> Dictionary:
 	for event in session.casts:
 		if event.has("result"):
 			warning = casting.resolve(event.result)
+			if event.result in [2,7,9]:
+				var now := Time.get_ticks_msec()
+				if fighting_task():
+					casting.stop_quest()
+					casting.selected = hunt.replace_target(now,session,objective.id,hero)
+				else:
+					var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
+					casting.selected = auto_target.replace_target(now,session,players,hero,allowed,visuals.get("factions",{}),
+						skill_buttons.mode==skill_buttons.PK)
 		else:
 			var confirmed:Dictionary = spells.skill(event.id) if spells and event.has("id") else {}
 			if confirmed and alive:
@@ -499,7 +510,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 			motion.cancel()
 		casting.stop_quest()
 		return {}
-	if casting.pending<0 and (merchant.active or loot.approach>=0 or Time.get_ticks_msec()<loot.blocked_until):
+	if casting.pending<0 and (camp.busy() or merchant.active or loot.approach>=0 or Time.get_ticks_msec()<loot.blocked_until):
 		return {}
 	var support := auto_support(session,Time.get_ticks_msec())
 	if support:
@@ -566,7 +577,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 			casting.chasing = -1
 			casting.stop_quest()
 			if automatic:
-				auto_target.failed = casting.selected
+				auto_target.path_failed(casting.selected,automatic)
 				auto_target.queued = -1
 			if hunt.assigned>=0 and hunt.assigned==casting.selected:
 				hunt.path_failed(casting.selected)
@@ -1219,6 +1230,39 @@ func auto_inventory(session:Dictionary,now:int) -> Dictionary:
 		return take_drop(next)
 	return {}
 
+func camp_support(session:Dictionary,now:int) -> Dictionary:
+	if not online or not alive or frozen or merchant.active or camp.busy() or not conditions.action_allowed():
+		return {"invite":[]}
+	if not session.get("auto_config") or session.get("has_stall",false) or loot.selling:
+		return {"invite":[]}
+	if fighting_task() or (skill_buttons.mode and not objective):
+		return camp.support(now,session,items)
+	return {"invite":[]}
+
+func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
+	if not pad.intent.is_zero_approx() or is_flying() or frozen or loot.selling or session.get("has_stall",false):
+		fight = 0
+	if camp.mode!=fight:
+		camp.reset(fight)
+	if not fight:
+		return {}
+	var enabled:bool = session.auto_config.get(3,{}).get(5,false) if session.get("auto_config") else false
+	var idle:bool = not motion.path and not striking and ready_to_move(now) and casting.pending<0 and casting.chasing<0 and conditions.steer_allowed()
+	var order:Dictionary = camp.tick(now,enabled,idle,gathering.duration>0,hero,session.get("gather_points",{}),terrain)
+	if order.has("walk"):
+		return walk_to(order.walk)
+	if order.has("restart"):
+		# The same restart is used after a successful gather in either mode.
+		if fight>0:
+			skill_buttons.mode = skill_buttons.FARM
+			skill_buttons.next_attack = 0
+			fight = skill_buttons.FARM
+		camp.reset(fight)
+		clear_hunt()
+		auto_target.reset()
+		loot.pickup.attempted.clear()
+	return order
+
 func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if merchant.active:
 		if not online or not alive or loot.selling or session.get("has_stall",false) or merchant.owner!=session.get("role",-1) or not session.goods is Array or not pad.intent.is_zero_approx() or not session.get("auto_config"):
@@ -1243,6 +1287,9 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return {}
 	if now<loot.blocked_until:
 		return {}
+	var wood:Dictionary = auto_camp(session,now,fight)
+	if wood or camp.busy():
+		return {} if wood.has("restart") else wood
 	if not reached:
 		return auto_inventory(session,now) if pad.intent.is_zero_approx() else {}
 	if not alive or not pad.intent.is_zero_approx() or not online:
@@ -1269,22 +1316,6 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			casting.chasing = -1
 			casting.stop_quest()
 			motion.cancel()
-	if objective.type=="monster" and session.get("auto_config") and not tasks.ready(current) and session.auto_config[3][5]:
-		if gathering.duration>0 or now<camp.awaiting:
-			return {}
-		if not motion.path and not striking and not casting.waiting and casting.chasing<0:
-			if gathering.approach<0:
-				gathering.approach = camp.choose(now,hero,session.gather_points)
-				gathering.next_click = now
-			if gathering.approach>=0:
-				var order:Dictionary = gathering.tick(now,20016,hero,session.gather_points,false,terrain)
-				if order.has("walk"):
-					return walk_to(order.walk)
-				if order.has("collect"):
-					camp.awaiting = now+2000
-					return order
-		elif gathering.approach>=0:
-			return {}
 	var inventory_order:Dictionary = auto_inventory(session,now)
 	if inventory_order or merchant.active or loot.approach>=0 or now<loot.blocked_until:
 		return inventory_order

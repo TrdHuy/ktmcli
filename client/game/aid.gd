@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Intervals = preload("res://game/combat_intervals.gd")
+
 const Quick = preload("res://game/quickbar.gd")
 const HEAL := 98
 const REVIVE := 110
@@ -81,7 +83,7 @@ func select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effe
 	# Both checks run before the waiting-for-skill gate. An unavailable
 	# cast consumes the check; it must not be queued for a later target.
 	if session.faction==5 and now>=healer_at:
-		healer_at = now+1000
+		healer_at = now+Intervals.HEAL
 		for row in session.learned:
 			var id:int = row[2]
 			if id not in [HEAL,REVIVE] or not available(row,session,book,weapon):
@@ -103,7 +105,7 @@ func select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effe
 			if matches and session.group_id==-1:
 				break
 	if now>=positive_at:
-		positive_at = now+10000
+		positive_at = now+Intervals.BUFF
 		if ready and not choice:
 			for row in session.learned:
 				var id:int = row[2]

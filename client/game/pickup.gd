@@ -1,8 +1,10 @@
 extends RefCounted
 
+const Intervals = preload("res://game/combat_intervals.gd")
+
 const Auto = preload("res://game/automation.gd")
-const SCAN_MS := 500
-const PAUSE_MS := 400
+const SCAN_MS := Intervals.DROP
+const PAUSE_MS := Intervals.LOOP*2
 var check_at := 0
 var reset_at := 0
 var attempted := {}
@@ -10,7 +12,7 @@ var attempted := {}
 func refresh(now:int):
 	if now>=reset_at:
 		attempted.clear()
-		reset_at = now+60000
+		reset_at = now+Intervals.CLEAR_DROPS
 
 static func accepts(row:Dictionary,item:Dictionary,options:Dictionary) -> bool:
 	if Auto.crystal_level(row[5])>0:

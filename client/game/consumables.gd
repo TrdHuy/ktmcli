@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Intervals = preload("res://game/combat_intervals.gd")
+
 var next := 0
 var food_at := 0
 var warn_food := 0
@@ -8,11 +10,11 @@ var warn_medicine := 0
 func tick(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
 	if now<next or not session.get("auto_config") or not session.goods is Array:
 		return {}
-	next = now+1000
+	next = now+Intervals.MEDICINE
 	var config:Dictionary = session.auto_config[1]
 	var result := {"uses":[],"messages":[]}
 	if config[4] and now>=food_at:
-		food_at = now+2000
+		food_at = now+Intervals.FOOD
 		if not session.effects is Array or not session.effects.any(func(buff): return buff[1]==100020):
 			food(now,session.goods,items,result)
 	if config[1] and not session.vitals.is_empty():
@@ -47,7 +49,7 @@ func food(now:int,goods:Array,items:Dictionary,result:Dictionary):
 		result.messages.append("Tự dùng thức ăn - "+title)
 	elif now>=warn_food:
 		result.messages.append("Không tìm thấy thức ăn!")
-		warn_food = now+5000
+		warn_food = now+Intervals.MISSING
 
 func medicine(now:int,goods:Array,items:Dictionary,config:Dictionary,vitals:Dictionary,result:Dictionary):
 	var ids := []
@@ -67,4 +69,4 @@ func medicine(now:int,goods:Array,items:Dictionary,config:Dictionary,vitals:Dict
 		result.uses.append(ids)
 	if not missing.is_empty() and now>=warn_medicine:
 		result.messages.append("Không tìm thấy "+", ".join(missing)+"!")
-		warn_medicine = now+5000
+		warn_medicine = now+Intervals.MISSING

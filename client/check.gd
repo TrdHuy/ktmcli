@@ -3497,8 +3497,10 @@ func check_camp():
 	assert(camp.choose(1999,Vector2.ZERO,points)==-1)
 	assert(camp.choose(2000,Vector2.ZERO,points)==1)
 	assert(camp.choose(4000,Vector2.ZERO,points)==-1)
-	assert(camp.choose(10000,Vector2.ZERO,points)==2)
-	print("PASS invitation cap, wine buff, nearby wood and exclusion expiry")
+	assert(camp.choose(10000,Vector2.ZERO,points)==-1)
+	preload("res://tests/fire_camp.gd").run(root,preload("res://game/field.gd"),conf,AidTransport,
+		preload("res://infra/network/driver/proto.gd"),preload("res://infra/network/session.gd"))
+	print("PASS invitation cap, wine buff, nearby wood and exclusion until restart")
 
 class WalkableLoot:
 	func walkable(p:Vector2):
