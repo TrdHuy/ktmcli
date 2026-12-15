@@ -53,6 +53,8 @@ func selected() -> Array:
 	return rows
 
 func add(row:Dictionary) -> String:
+	if mode:
+		return choose(row)
 	if not stones.has(row[2]) or selected().any(func(item):return item[1]==row[1]):
 		return ""
 	for i in 15:
@@ -62,6 +64,8 @@ func add(row:Dictionary) -> String:
 	return "Túi Huyền Tinh đã đầy, không thể đặt thêm vào!"
 
 func order(money:int,locked:int) -> Dictionary:
+	if mode:
+		return split_order()
 	var rows := selected()
 	if not rows:
 		return {"warning":"Hãy đặt vào Huyền Tinh!"}
@@ -92,10 +96,21 @@ func view(items:Dictionary) -> Dictionary:
 	for id in stock:
 		var item:Dictionary = items.get(str(stock[id][2]),{})
 		if item and not ids.has(id):
-			result.bag.append([item.Name,id if stones.has(stock[id][2]) else null])
+			result.bag.append([item.Name,id if allowed(stock[id]) else null])
 	for i in 15:
 		if slots.has(i):
-			result.slots.append([stones[slots[i][2]].Name,i])
+			result.slots.append([items[str(slots[i][2])].Name,i])
+	result.mode = mode
+	if mode:
+		var products := PackedStringArray()
+		var counts := {}
+		if slots:
+			for id in preview:
+				counts[id] = counts.get(id,0)+1
+		for id in counts:
+			products.append("%s × %d (khóa)"%[stones[id].Name,counts[id]])
+		result.text = "\n".join(products)
+		return result
 	var quote := combine(rows,bound)
 	if quote.fee>0:
 		result.text = "Phí %d"%quote.fee
@@ -103,3 +118,88 @@ func view(items:Dictionary) -> Dictionary:
 			if stones.has(quote[key[0]]):
 				result.text += "\n%s · %d%%"%[stones[quote[key[0]]].Name,quote[key[1]]]
 	return result
+
+func split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,gear:bool) -> Array:
+	var item:Dictionary = items.get(str(row[2]),{})
+	if not item:
+		return []
+	var amount := int(item.ItemValue)
+	if gear:
+		amount = 0
+		for entry in prices.List_Enhance_Value:
+			if entry.EnhanceTimes<=row[4]:
+				amount += int(entry.Value)
+		for entry in prices.List_Equip_Type_Rate:
+			if entry.EquipType==item.DetailType:
+				amount *= int(entry.Value/100.0)
+				break
+	var rate := Vector2(percent/100.0,0).x
+	var value := Vector2(Vector2(amount,0).x*rate,0).x
+	var output := []
+	for pass_index in 9:
+		for level in range(12,0,-1):
+			var id:int = levels[level*2+row[10]]
+			var unit:float = stones[id].ItemValue
+			var quotient := Vector2(value/Vector2(unit,0).x,0).x if gear else value/unit
+			var count := floori(quotient)
+			if count>1:
+				if level>4:
+					for i in count:
+						output.append(id)
+				value = Vector2(fmod(value,Vector2(unit,0).x),0).x if gear else fmod(value,unit)
+				break
+		if value<stones[levels[2]].ItemValue:
+			break
+	return output
+
+var mode := 0
+var minimum := 0
+var ratio := 0
+var preview := []
+var resources := {}
+var prices := {}
+
+func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
+	if name!="UICrystalStoneSynthesis":
+		if not args is Array or args.size()<2:
+			return false
+		mode = -1 if name=="UISplitEquipCrystalStones" else -2
+		minimum = args[0]
+		ratio = args[1]
+	resources = items
+	prices = values
+	load_items(items)
+	return true
+
+func allowed(row:Dictionary) -> bool:
+	if mode==-1:
+		return resources.get(str(row[2]),{}).get("IsEquip",false)
+	return stones.has(row[2])
+
+func choose(row:Dictionary) -> String:
+	if not allowed(row):
+		return ""
+	if slots:
+		return "Hãy gỡ trang bị hiện tại xuống trước!" if mode==-1 else "Hãy gỡ Huyền Tinh hiện tại xuống trước!"
+	if mode==-1 and row[4]<minimum:
+		return "Chỉ có trang bị sau khi cường hóa cấp %d trở lên mới có thể tách Huyền Tinh!"%minimum
+	if mode==-2 and stones[row[2]].Level<minimum:
+		return "Chỉ có Huyền Tinh từ cấp %d trở lên mới có thể tách!"%minimum
+	slots[0] = row
+	preview = split_stones(row,resources,prices,ratio,mode==-1)
+	return ""
+
+func split_order() -> Dictionary:
+	if not slots:
+		return {"warning":"Hãy đặt vào trang bị cần tách!" if mode==-1 else "Hãy đặt vào Huyền Tinh cần tách!"}
+	var row:Dictionary = slots[0]
+	if mode==-1 and row[4]<minimum:
+		return {"warning":"Chỉ có trang bị sau khi tách cấp %d trở lên mới có thể tách Huyền Tinh!"%minimum}
+	return {"command":50049,"item":row[1],"currency":mode}
+
+func complete():
+	preview.clear()
+	if mode!=-1:
+		slots.clear()
+	elif slots and stock.has(slots[0][1]):
+		slots[0] = stock[slots[0][1]]

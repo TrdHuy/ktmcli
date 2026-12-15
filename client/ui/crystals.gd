@@ -1,5 +1,6 @@
 extends Panel
 
+var submit := Button.new()
 var events := []
 var bag := ItemList.new()
 var slots := ItemList.new()
@@ -15,7 +16,6 @@ func _ready():
 	var close := Button.new()
 	close.text = "Đóng"
 	close.pressed.connect(hide)
-	var submit := Button.new()
 	submit.text = "Ghép Huyền Tinh"
 	submit.pressed.connect(func():events.append({"op":"crystals","action":"combine"}))
 	toggle.text = "Bạc khóa"
@@ -43,6 +43,8 @@ func display(data:Dictionary):
 	details.text = ""
 	choice = {}
 	move.hide()
+	toggle.visible = not data.mode
+	submit.text = "Tách Huyền Tinh" if data.mode else "Ghép Huyền Tinh"
 	toggle.set_pressed_no_signal(data.bound)
 	estimate.text = data.text
 	for list in [bag,slots]:

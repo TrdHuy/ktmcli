@@ -9,6 +9,18 @@ using System.Text.Json;
 using FSPlay.KiemVu.Loader;
 using FSPlay.KiemVu.Entities.Config;
 using UnityEngine;
+static IEnumerable<object> SplitCases() {
+    foreach (var id in Enumerable.Range(183,12).Concat(new [] {3172,3737}))
+    foreach (var level in new[] {0,8,10,12,14,16})
+    foreach (var percent in new[] {0,35,50,80,95,100})
+    foreach (var binding in new[] {0,1}) {
+        var item = new GoodsData {GoodsID=id,Binding=binding,Forge_level=level};
+        var result = id<200 ?
+            KTGlobal.GetCrystalStonesBySplitingHighLevelCrystalStone(item,percent/100f):
+            KTGlobal.GetCrystalStonesBySplitingEquip(item,percent/100f);
+        yield return new {id,level,percent,binding,ids=result.Select(x=>x.ItemID).ToArray()};
+    }
+}
 
 static IEnumerable<object> Cases() {
     foreach (var a in Enumerable.Range(183,12))
@@ -43,7 +55,7 @@ for (int a = -1; a <= 6; a++)
             defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
         }));
 output.WriteLine(JsonSerializer.Serialize(new {
-    crystals = Cases(),
+    crystals = Cases(), splits = SplitCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     label = Loader.Items[100].ToString()
 }));
