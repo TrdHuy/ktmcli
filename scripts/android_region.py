@@ -1713,6 +1713,7 @@ def run():
             print("PASS 45010 male cast cue")
         else:
             assert "VISUAL cast=41 low=1 sex=0" in trace
+            print("PASS 45010 low frame rate branch (cast cue not verified)")
         def friends_tap(x,y,cmd):
             adb("shell","input","tap",str(x),str(y))
             if cmd:

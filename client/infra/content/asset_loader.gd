@@ -105,12 +105,15 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.icons = JSON.parse_string(terrain.read_file("icons.json").get_string_from_utf8())
 	if not data.items is Dictionary or not data.icons is Dictionary:
 		return {}
-	for atlas in ["items1","items2"]:
+	var atlases := ["items1","items2"]
+	if terrain.file_exists("items3.png"):
+		atlases.append("items3")
+	for atlas in atlases:
 		data.textures[atlas] = texture(terrain,atlas)
 		if not data.textures[atlas]:
 			return {}
 	for box in data.icons.values():
-		if not box is Array or box.size()!=5 or not integer(box[0]) or int(box[0]) not in [1,2]:
+		if not box is Array or box.size()!=5 or not integer(box[0]) or int(box[0])<1 or int(box[0])>atlases.size():
 			return {}
 		var image:Texture2D = data.textures["items%d"%int(box[0])]
 		if box[1]<0 or box[2]<0 or box[3]<=0 or box[4]<=0 or box[1]+box[3]>image.get_width() or box[2]+box[4]>image.get_height():

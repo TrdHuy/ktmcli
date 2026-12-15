@@ -146,9 +146,6 @@ func _draw():
 		label(progress.text,corner+Vector2(180,23),20,GOLD)
 		label("%d%%"%progress.percent,corner+Vector2(180,49),16)
 	for drop in state.get("loot",[]):
-		var box:Array = drop.icon
-		if box.size()==5:
-			draw_texture_rect_region(textures["items%d"%int(box[0])],Rect2(drop.point-Vector2(16,16),Vector2(32,32)),Rect2(box[1],box[2],box[3],box[4]))
 		if drop.title:
 			label(drop.title,drop.header,17,drop.color)
 	for hit in state.get("hits",[]):

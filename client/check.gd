@@ -629,6 +629,7 @@ func compare_updates(path:String):
 	check_meter()
 	check_local_map()
 	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
+	preload("res://tests/drop_motion.gd").run(preload("res://game/loot.gd").new())
 	preload("res://tests/follow.gd").run(preload("res://game/world/follow.gd").new(),preload("res://game/actors/selection.gd"))
 	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())
 	preload("res://tests/radar.gd").run(root,preload("res://game/radar.gd"),preload("res://ui/radar.gd").new())
@@ -5288,6 +5289,7 @@ func check_login_view():
 	assert(form.drain()==[{"op":"leave"}])
 	form.display("guest",[])
 	assert(form.user.visible and form.password.visible and form.password.secret)
+	preload("res://tests/role_choices.gd").check(form)
 	form.free()
 
 func check_hotkeys():
