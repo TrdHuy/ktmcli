@@ -9,19 +9,13 @@ var by_template := {}
 var states := []
 var marks := {}
 
-var selected_npc := 0
+var marked := 0
 
 func select_npc(id:int):
-	selected_npc = NPC_BASE+id
-
-func selection(player:int,monster:int) -> int:
-	if player>0 or monster>0:
-		selected_npc = 0
-		return player if player>0 else monster
-	return selected_npc
+	marked = NPC_BASE+id
 
 func clear():
-	selected_npc = 0
+	marked = 0
 	residents.clear()
 	by_template.clear()
 	states.clear()
@@ -52,8 +46,8 @@ func sync(rows:Dictionary,tasks,changed:bool) -> Array:
 		return []
 	var replaced := {}
 	if rebuild:
-		if selected_npc and not is_same(rows.get(selected_npc-NPC_BASE),residents.get(selected_npc)):
-			selected_npc = 0
+		if marked>=NPC_BASE and not is_same(rows.get(marked-NPC_BASE),residents.get(marked)):
+			marked = 0
 		for id in marks:
 			if not is_same(rows.get(id-NPC_BASE),residents.get(id)):
 				replaced[id] = true
@@ -92,9 +86,11 @@ func append_points(points:Dictionary):
 		var npc:Dictionary = residents[id]
 		points[id] = Vector2(npc[5],npc[6])
 
-static func release(group:Dictionary,id:int,auras:Dictionary,pending:Dictionary,last:Dictionary):
+func release(group:Dictionary,id:int,auras:Dictionary,pending:Dictionary,last:Dictionary):
 	if not group.has(id):
 		return
+	if marked==id:
+		marked = 0
 	if group[id].has("motion"):
 		group[id].motion.cancel()
 	group.erase(id)

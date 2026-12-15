@@ -1,18 +1,21 @@
 extends RefCounted
 
-static func locate(target:int,actors:Array,players:Array,display:Array) -> Variant:
-	if target<=0:
+# The ring follows the actor's root, independently of the character model,
+# its lift during a jump, and the next target proposed by automatic combat.
+static func locate(id:int,origin:Vector2,players:Dictionary,monsters:Dictionary,
+		fallen:Dictionary,residents:Dictionary) -> Variant:
+	if id<=0:
 		return null
-	for player in players:
-		if player.id==target and (not display or not player.get("prefs",display)[6]):
-			return player.pos
-	const Index = preload("res://game/actors/sprite_index.gd")
-	for entry in actors:
-		if entry.portal:
-			continue
-		var id:int = entry.actor[0]
-		if entry.actor.size()==3 and not entry.actor[2]:
-			id += Index.NPC_BASE
-		if id==target and (not display or not entry.get("prefs",display)[7]):
-			return entry.pos
-	return null
+	var point:Vector2
+	if players.has(id):
+		point = players[id].point
+	elif monsters.has(id):
+		point = monsters[id].point
+	elif fallen.has(id):
+		point = fallen[id].point
+	elif residents.has(id):
+		var npc:Dictionary = residents[id]
+		point = Vector2(npc[5],npc[6])
+	else:
+		return null
+	return origin+point*Vector2(1,-1)
