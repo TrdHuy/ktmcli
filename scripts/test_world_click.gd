@@ -98,9 +98,15 @@ func verify():
 	var pad_point := Vector2(50,root.get_visible_rect().size.y-60)
 	game.state.players[0].pos = game.to_local(pad_point)+Vector2(0,50)
 	assert(game.role_at(pad_point)==10)
+	var view := root.get_visible_rect().size
+	assert(game.pad.presentation(view).get("alpha")==0.3)
 	scene.touch(2,true,pad_point)
+	assert(game.pad.presentation(view).alpha==1.0)
+	scene.touch(3,false,pad_point)
+	assert(game.pad.presentation(view).alpha==1.0)
 	assert(game.pad.owner_finger==2 and not game.role_touches.has(2))
 	scene.touch(2,false,pad_point)
+	assert(game.pad.presentation(view).alpha==0.3)
 	assert(game.pad.owner_finger==-1 and game.relations.target==11)
 	game.state.players[0].pos = a
 	scene.touch(0,true,first)

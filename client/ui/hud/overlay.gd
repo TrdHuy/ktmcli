@@ -29,8 +29,8 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-func sprite(key:String,p:Vector2,diameter:float):
-	draw_texture_rect(textures[key],Rect2(p-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false)
+func sprite(key:String,p:Vector2,diameter:float,alpha:=1.0):
+	draw_texture_rect(textures[key],Rect2(p-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false,Color(1,1,1,alpha))
 
 func disc(p:Vector2,r:float):
 	draw_circle(p,r,INK,true,-1,true)
@@ -80,8 +80,8 @@ func _draw():
 	if state.get("radar_debug",""):
 		label(state.radar_debug,map_center+Vector2(0,93),17)
 	var stick:Dictionary = state.stick
-	sprite("Joytick",stick.center,stick.diameter)
-	sprite("Joytick_Click",stick.center+stick.offset,stick.handle)
+	sprite("Joytick",stick.center,stick.diameter,stick.alpha)
+	sprite("Joytick_Click",stick.center+stick.offset,stick.handle,stick.alpha)
 	var gear := Vector2(view.x-118-pad_margin,75)
 	if meters.connected:
 		var slot:Rect2 = state.get("bag_slot",Rect2())
