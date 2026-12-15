@@ -297,13 +297,17 @@ func show_dialog(data:Dictionary):
 func inspect_effect(point:Vector2) -> bool:
 	return not cover.visible and not dialogue.visible and hud.inspect_effect(point)
 
-func network_info(ping:int):
+func network_info(ping:int,responses:int,fps:float,charge:int):
 	network.visible = ping>=0
-	var now := Time.get_ticks_msec()
-	if not network.visible or (displayed==ping and now-updated<1000):
+	if not network.visible:
+		displayed = -1
 		return
-	updated = now
+	if displayed==ping and ping!=9999 and updated==responses:
+		return
+	updated = responses
 	displayed = ping
 	var clock := Time.get_time_dict_from_system()
-	network.text = "Ping: %dms | FPS: %.1f | %02d:%02d"%[ping,Engine.get_frames_per_second(),clock.hour,clock.minute]
+	network.text = "Ping: %dms | FPS: %.1f | %02d:%02d"%[ping,fps,clock.hour,clock.minute]
+	if charge>=0:
+		network.text += " | %d%%"%charge
 	network.modulate = Color("17e43e" if ping<=300 else ("fac60d" if ping<=800 else "ff0000"))
