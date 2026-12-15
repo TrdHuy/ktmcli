@@ -2569,6 +2569,19 @@ func compare_speech(path:String):
 	quit()
 
 func check_chat():
+	var field = preload("res://game/field.gd").new()
+	root.add_child(field)
+	field.map_id = 7
+	field.hero = Vector2(188.8,299.5)
+	field.tables = {"maps":{},"rules":{"7":{"IsCopyScene":true}}}
+	assert(field.share_location("",150).warning.contains("Không tìm thấy"))
+	field.tables.maps["7"] = {}
+	assert(field.share_location("",150).warning.contains("không cho phép"))
+	field.tables.rules["7"].IsCopyScene = false
+	var token := "@GOTO_7_188_299"
+	assert(field.share_location("😀",token.length()+2).has("warning"))
+	assert(field.share_location("😀",token.length()+3).token==token)
+	field.free()
 	var ui = preload("res://ui/chat.gd").new()
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
@@ -4062,6 +4075,7 @@ func check_charts():
 		var packet := Proto.encode(Charts.TYPES[code],{1:rows})
 		ui.accept(code,Charts.decode(code,packet))
 		assert(ui.chart.list.item_count==1 and ui.chart.heading.text.contains("9"))
+		assert(ui.chart.get_index()>ui.panel.get_index() and ui.chart.get_index()>ui.streak.get_index())
 		assert(ui.chart.list.get_item_text(0).contains("Guest"))
 	ui.accept(50081,Charts.decode(50081,Proto.encode("faction_pvp_ranking_info",{4:1,3:[{1:"A",2:"B",4:1,5:2}]})))
 	assert(ui.chart.list.get_item_text(0).contains("Đài 2"))

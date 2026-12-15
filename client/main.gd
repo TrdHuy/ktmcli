@@ -176,6 +176,13 @@ func handle(intent:Dictionary):
 			var data:Dictionary = game.atlas_data()
 			var art:Dictionary = await infra.world_art()
 			ui.local_map.show_world(intent.token,data,art)
+		"share_location":
+			var share:Dictionary = game.share_location(ui.chat.draft.text,ui.chat.draft.max_length)
+			if share.has("warning"):
+				ui.notice(share.warning)
+			else:
+				ui.chat.draft.text += share.token
+				ui.chat.change(ui.chat.draft.text)
 		"world_travel":
 			ui.local_map.dismiss()
 			var destination:int = intent.destination

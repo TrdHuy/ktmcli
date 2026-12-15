@@ -20,7 +20,6 @@ func _ready():
 	launch.size = Vector2(215,48)
 	launch.text = "Xếp hạng sự kiện"
 	launch.pressed.connect(func(): events.append({"op":"standings","event":match_id}))
-	add_child(chart)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	panel.size = Vector2(330,260)
@@ -31,6 +30,7 @@ func _ready():
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	heading.pressed.connect(fold)
 	add_child(streak)
+	add_child(chart)
 	streak.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	streak.size = Vector2(380,60)
 	streak.add_theme_color_override("font_color",Color("ffca52"))
