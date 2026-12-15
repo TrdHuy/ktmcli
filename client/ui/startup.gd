@@ -1,7 +1,9 @@
 extends Control
 
 const Bar = preload("res://ui/loading_bar.gd")
-const CONFIG := "Đang tải dữ liệu, xin chờ giây lát..."
+const STARTING := "Đang tải dữ liệu, xin chờ giây lát..."
+const READING := "Đang đọc dữ liệu, xin đợi giây lát..."
+const CONFIG := "Tải xuống dữ liệu hoàn tất..."
 var background:Texture2D
 var textures := {}
 var downloading := true
@@ -9,6 +11,7 @@ var current := 0
 var total := 0
 var lines := []
 var last_bytes_ms := -1
+var download_announced := false
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_STOP
@@ -56,15 +59,17 @@ func release():
 	background = null
 	textures = {}
 	last_bytes_ms = -1
+	download_announced = false
 
 func display(data:Dictionary):
 	if data.phase in ["idle","checking","error"]:
 		release()
 		return
-	var changed:bool = not visible or background!=data.get("background") or downloading!=(data.phase!="ready")
+	var updating:bool = data.phase not in ["config","ready"]
+	var changed:bool = not visible or background!=data.get("background") or downloading!=updating
 	show()
 	background = data.get("background")
-	downloading = data.phase!="ready"
+	downloading = updating
 	if changed:
 		arrange()
 	if downloading:
@@ -72,7 +77,9 @@ func display(data:Dictionary):
 	else:
 		lines[0].text = "Phiên bản:"
 		lines[3].text = "%d_%s"%[data.app,data.version]
-		report_config(data.get("percent",100),data.get("message",CONFIG))
+		var progress:int = data.get("percent",100)
+		var description := CONFIG if data.phase=="ready" else (READING if progress else STARTING)
+		report_config(progress,data.get("message",description))
 
 func report_config(progress:int,description:String):
 	current = clampi(progress,0,100)
@@ -96,11 +103,12 @@ func update_download(meter:Dictionary,now:int):
 	lines[3].text = "Tổng số đã tải: %d/%d"%[meter.complete,meter.files]
 
 func finish_download(data:Dictionary) -> bool:
-	if data.phase!="ready" or data.get("reason","")!="":
+	if download_announced or data.phase not in ["config","ready"] or data.get("reason","")!="":
 		return false
 	var meter:Dictionary = data.progress
 	if meter.files<=0 or meter.complete!=meter.files:
 		return false
+	download_announced = true
 	show()
 	downloading = true
 	update_download(meter,Time.get_ticks_msec())

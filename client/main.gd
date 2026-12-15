@@ -577,6 +577,8 @@ func _process(delta):
 			waiting = true
 			ui.layout(view)
 			await get_tree().create_timer(1.0).timeout
+			waiting = false
+			status = infra.get_update_status()
 		ui.show_update_status(status)
 		if status.phase!="ready":
 			ui.layout(view)

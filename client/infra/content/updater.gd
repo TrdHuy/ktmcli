@@ -15,7 +15,7 @@ func download_status() -> Dictionary:
 	var data := status.duplicate()
 	data.progress = meter.snapshot(Time.get_ticks_msec())
 	data.app = settings.get("app_version",0)
-	data.background = background
+	data.background = data.get("background",background)
 	return data
 
 const Startup = preload("res://infra/content/startup_image.gd")
@@ -143,13 +143,13 @@ func start(config:Dictionary,measure=null):
 				background = Startup.decode(Startup.embedded(store.path(item)))
 		if measure!=null:
 			clock = Time.get_ticks_msec()
-		if reason.is_empty() and not install(doc,true):
+		if reason.is_empty() and not await install(doc,true):
 			reason = "activation"
 		if measure!=null:
 			measure.decode = Time.get_ticks_msec()-clock
 	if not reason.is_empty():
 		var old = store.previous()
-		if not Catalog.valid(old,settings.app_version) or not install(old,false):
+		if not Catalog.valid(old,settings.app_version) or not await install(old,false):
 			status = {"phase":"error","version":"","reason":reason}
 		else:
 			status.reason = reason
@@ -163,7 +163,9 @@ func install(doc:Dictionary,commit:bool) -> bool:
 			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
 				return false
 	var candidate = Loader.new()
-	var data:Dictionary = candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors))
+	status = {"phase":"config","version":doc.version,"reason":"" if commit else "fallback","percent":0}
+	await get_tree().process_frame
+	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
 	if data.is_empty() or (commit and not store.activate(doc)):
 		return false
 	retire_index()
