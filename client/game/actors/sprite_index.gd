@@ -7,6 +7,7 @@ const MARKS := [0,11,12,67,68,56,57]
 var residents := {}
 var by_template := {}
 var states := []
+var revision := 0
 var marks := {}
 
 var marked := 0
@@ -19,6 +20,7 @@ func clear():
 	residents.clear()
 	by_template.clear()
 	states.clear()
+	revision = 0
 	marks.clear()
 
 func find(id:int,players:Dictionary,creatures:Dictionary) -> Dictionary:
@@ -39,11 +41,12 @@ func same_population(rows:Dictionary) -> bool:
 			return false
 	return true
 
-func sync(rows:Dictionary,tasks,changed:bool) -> Array:
+func sync(rows:Dictionary,tasks,changed:bool,current:=0) -> Array:
 	var rebuild := (changed or rows.size()!=residents.size()) and not same_population(rows)
 	var latest:Array = tasks if tasks is Array else []
-	if not rebuild and latest==states:
+	if not rebuild and revision==current and latest==states:
 		return []
+	revision = current
 	var replaced := {}
 	if rebuild:
 		if marked>=NPC_BASE and not is_same(rows.get(marked-NPC_BASE),residents.get(marked)):
@@ -60,17 +63,16 @@ func sync(rows:Dictionary,tasks,changed:bool) -> Array:
 	# Single-state updates mutate one record in place. Snapshot only on a change.
 	if states!=latest:
 		states = latest.duplicate(true)
-	var seen := {}
-	var next := {}
+	var saved := {}
 	for task in states:
-		var code:int = task[1]
-		if seen.has(code):
-			continue
-		seen[code] = true
-		var state:int = task[2]
+		if not saved.has(task[1]):
+			saved[task[1]] = task[2]
+	var next := {}
+	for id in residents:
+		var npc:Dictionary = residents[id]
+		var state:int = npc.get("scene_task",saved.get(npc[2],0))
 		if state>0 and state<MARKS.size():
-			for id in by_resource(code):
-				next[id] = MARKS[state]
+			next[id] = MARKS[state]
 	var delta := []
 	for id in marks:
 		if replaced.has(id) or marks[id]!=next.get(id):

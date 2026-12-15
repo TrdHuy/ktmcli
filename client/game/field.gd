@@ -1134,7 +1134,8 @@ func creature_step(session_data:Dictionary,dt:float):
 	bot_headers = session_data.get("bot_headers",{})
 	residents = session_data.get("residents",{})
 	if session_data.has("residents"):
-		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),session_data.get("population",{}).has("units")):
+		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),
+				session_data.get("population",{}).has("units"),session_data.get("npc_revision",0)):
 			magic.aura(mark,0,session_data.rate)
 	var now := Time.get_ticks_msec()
 	if session_data.get("phase")=="playing":
