@@ -512,6 +512,22 @@ class Game(StreamRequestHandler):
                 assert body==(b"-1|-1|-1|-1|-1|-1|-1|-1|-1|-1" if cmd==45002 else b"1_0")
                 self.server.contacts[cmd].set()
                 continue
+            if cmd==50020:
+                assert size==7
+                if self.server.joined.is_set() and not self.server.departed.is_set():
+                    members=[{2:75,3:"Leader",7:18,11:40,12:100},{2:9,3:"Sample",7:12,11:90,12:100}]
+                    message=record({1:4,2:75})+b"".join(record({3:record(person)}) for person in members)
+                else:
+                    message=record({1:-1,2:-1})
+                self.wfile.write(struct.pack("<IH",len(message)+2,50020)+message)
+                if not self.server.joined.is_set() or self.server.departed.is_set() or self.server.people_only:
+                    continue
+                assert self.server.ask_team.wait(18)
+                lead = b"9:4"
+                applicant = record({2:25,3:"Peer",5:3,7:81,25:1})
+                self.wfile.write(struct.pack("<IH",len(lead)+2,50022)+lead)
+                self.wfile.write(struct.pack("<IH",len(applicant)+2,50027)+applicant)
+                continue
             if cmd==50043:
                 assert size==7
                 offer=record({1:33,2:3141,12:11,13:1,14:5})
@@ -847,11 +863,6 @@ class Game(StreamRequestHandler):
                     message=record({1:4,2:75})+b"".join(record({3:record(person)}) for person in members)
                     self.wfile.write(struct.pack("<IH",len(message)+2,50018)+message)
                     self.server.joined.set()
-                    assert self.server.ask_team.wait(18)
-                    lead = b"9:4"
-                    applicant = record({2:25,3:"Peer",5:3,7:81,25:1})
-                    self.wfile.write(struct.pack("<IH",len(lead)+2,50022)+lead)
-                    self.wfile.write(struct.pack("<IH",len(applicant)+2,50027)+applicant)
                     continue
                 elif cmd==50025:
                     assert not body
@@ -2176,18 +2187,21 @@ def run():
         adb("shell","input","tap","125","225")
         time.sleep(0.5)
         capture("team")
+        adb("shell","input","tap","569","173")
+        time.sleep(0.4)
+        capture("waiting-team")
         game.ask_team.set()
-        wait_change("team",(435,550,1490,852))
+        wait_change("waiting-team",(240,260,1250,455))
         time.sleep(0.5)
         capture("applicant")
-        adb("shell","input","tap","1300","640")
+        adb("shell","input","tap","818","317")
         assert game.approved.wait(5)
         print("PASS Android applicant 25 shown after 50027 and approved via 50018")
-        adb("shell","input","tap","525","346")
+        adb("shell","input","tap","1577","964")
         assert departed.wait(5)
         time.sleep(0.5)
         capture("left-team")
-        adb("shell","input","tap","1350","235")
+        adb("shell","input","tap","1704","90")
         time.sleep(0.3)
         search_leader()
         capture("search-actions")

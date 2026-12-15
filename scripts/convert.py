@@ -256,7 +256,10 @@ def convert(root, out):
     shadow = root / "Effect_0/Data/Resources/Effect/DefaultShadow.unity3d"
     next(im for name, im, _ in sprites(shadow) if name == "VONG (2)").save(out / "selection.png")
     for nm, im, _ in sprites(root / "UI_0/Data/Resources/UI/MainGame/TeamFrame.unity3d"):
-        if nm in {"Avatar","Background_Avatar","Btn_dongy","Btn_tuchoi"}:
+        if nm in {"Avatar","Background_Avatar","Btn_dongy","Btn_tuchoi",
+                  "Btn_ThanhVien","Btn_ThanhVien_Active","Btn_xinvaodoi","Btn_xinvaodoi_active","Icon_Doitruong","Icon_Plus",
+                  "Btn_TaoNhom","Btn_NhuongDoi","Btn_RoiNhom","Btn_TrucXuat","Btn_Close",
+                  "Input_Class","Input_Class_Active","Input_Name_Level","Background"}:
             im.save(out / ("team_" + nm + ".png"))
     for nm, im, _ in sprites(root / "UI_0/Data/Resources/UI/MainGame/FriendBox.unity3d"):
         if nm in {"Btn_Haohuu","Btn_Haohuu_Active","Btn_Chan","Btn_Chan_Active","btn_kethu","btn_kethu_active","Btn_Prev","Btn_Prev_Disable","Btn_Next","Btn_Next_Disable"}:

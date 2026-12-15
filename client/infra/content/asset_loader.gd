@@ -182,6 +182,9 @@ func load_set(world:String,actors:String) -> Dictionary:
 	header_icons.append_array(["Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2","bottom_base","bottom_toggle","top_functions","recharge","daily","welfare","decoration","monthly","milestones","query_progress","bag_effects"])
 	header_icons.append_array(["Btn_Haohuu","Btn_Haohuu_Active","Btn_Chan","Btn_Chan_Active","btn_kethu","btn_kethu_active","Btn_Prev","Btn_Prev_Disable","Btn_Next","Btn_Next_Disable"])
 	header_icons.append_array(["team_Avatar","team_Background_Avatar","team_Btn_dongy","team_Btn_tuchoi"])
+	header_icons.append_array(["team_Btn_ThanhVien","team_Btn_ThanhVien_Active","team_Btn_xinvaodoi","team_Btn_xinvaodoi_active","team_Icon_Doitruong"])
+	header_icons.append_array(["team_Icon_Plus","team_Btn_TaoNhom","team_Btn_NhuongDoi","team_Btn_RoiNhom","team_Btn_TrucXuat"])
+	header_icons.append_array(["team_Btn_Close","team_Input_Class","team_Input_Class_Active","team_Input_Name_Level","team_Background"])
 	for key in ["Icon_BacKhoa","Icon_Bac","Icon_Gold","Icon_GoldKhoa","icon_tiencu"]:
 		header_icons.append("token_"+key)
 	for index in range(1,7):
