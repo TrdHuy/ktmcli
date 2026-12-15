@@ -90,6 +90,7 @@ func snapshot() -> Dictionary:
 		"role_extra":{57:driver.character.get(57),58:driver.character.get(58),34:driver.character.get(34,-1),
 			35:driver.character.get(35,-1),62:driver.character.get(62,0)},"residents":driver.population.residents,"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
+		"attack_speed":driver.character.get(48,0),"cast_speed":driver.character.get(55,0),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
 		"levels":driver.take_levels() if phase=="playing" else [],
 		"skill_events":driver.take_skill_events() if phase=="playing" else [],

@@ -11,6 +11,7 @@ const Quick = preload("res://game/quickbar.gd")
 var hits = preload("res://game/hits.gd").new()
 var magic = preload("res://game/actors/magic.gd").new()
 var local_actor := -1
+var skill_timing = preload("res://game/actors/skill_timing.gd").new()
 var casting = preload("res://game/quest_casting.gd").new()
 var shortcuts := ""
 var bar := []
@@ -342,12 +343,15 @@ func clear_hunt():
 	casting.stop_quest()
 	hunt.clear()
 
+func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
+	return not casting.waiting and skill_timing.ready(now)
+
 func queue_cast(index:int):
 	if is_flying():
 		return
 	if merchant.active:
 		interrupt_activity()
-	if online and conditions.action_allowed() and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
+	if online and conditions.action_allowed() and not frozen and skill_finished() and index>=0 and index<bar.size() and bar[index]>0:
 		trip.stop()
 		reached = 0
 		clear_hunt()
@@ -393,10 +397,17 @@ func cast_step(session:Dictionary) -> Dictionary:
 			hits.queue(hit,source.get("point",hit.point))
 		elif players.has(hit.target):
 			hits.queue(hit,players[hit.target].point)
+	skill_timing.update(session,visuals.get("factions",{}))
 	for event in session.casts:
 		if event.has("result"):
 			warning = casting.resolve(event.result)
 		else:
+			var confirmed:Dictionary = spells.skill(event.id) if spells and event.has("id") else {}
+			if confirmed and alive:
+				skill_timing.confirm(confirmed,Time.get_ticks_msec())
+				casting.waiting = false
+			if is_flying():
+				continue
 			seeking = 0
 			motion.cancel()
 			posture.cancel()
@@ -413,7 +424,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 			motion.cancel()
 		casting.stop_quest()
 		return {}
-	if is_flying() or casting.waiting or striking or not conditions.action_allowed():
+	if is_flying() or not skill_finished() or not conditions.action_allowed():
 		return {}
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:

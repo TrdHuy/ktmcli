@@ -52,6 +52,28 @@ static func check(root,game,driver,codec,actions,transport):
 	assert(events.size()==3)
 	assert(events[0].blink and events[0].point==Vector2(300,400) and events[0].duration==0.5)
 	assert(events[1].peer==37 and events[2].monster==200)
+	var factions := {"1":{"Subs":{"2":{"IsPhysical":false}}}}
+	var session := {"faction":1,"route":2,"attack_speed":50,"cast_speed":100}
+	var clock = game.skill_timing
+	clock.update(session,factions)
+	clock.confirm({"IsSkillNoAddAttackSpeedCooldown":false},1000)
+	assert(not game.skill_finished(1199) and game.skill_finished(1200))
+	session.route = 9
+	clock.update(session,factions)
+	assert(not game.skill_finished(1499) and game.skill_finished(1500))
+	clock.confirm({"IsSkillNoAddAttackSpeedCooldown":true},1450)
+	assert(not game.skill_finished(1549) and game.skill_finished(1550))
+	session.attack_speed = -1
+	clock.update(session,factions)
+	assert(not game.skill_finished(1799) and game.skill_finished(1800))
+	session.attack_speed = 190
+	clock.update(session,factions)
+	assert(game.skill_finished(1550))
+	game.casting.waiting = true
+	assert(not game.skill_finished(9999))
+	game.casting.waiting = false
+	clock.confirm({"IsSkillNoAddAttackSpeedCooldown":true},Time.get_ticks_msec())
+	assert(actions.prepare(game,false,[],false,false,false).is_empty())
 	driver.free()
 	game.free()
 	print("PASS stance restrictions, seat request, local posture and remote flight")
