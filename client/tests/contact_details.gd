@@ -36,6 +36,7 @@ static func run(root,menu,contacts,codec):
 	assert(not entry.face.texture and entry.role==-1 and not entry.title.text and not entry.status.text and not entry.school.text and not entry.level.text)
 	invitations(ui,book,codec,factions)
 	pages(ui)
+	controls(ui,image,next)
 	ui.free()
 	print("PASS contact ID, role portrait, faction, online state, 142 list, 50099 selection and 144 removal")
 
@@ -101,3 +102,43 @@ static func pages(ui):
 	ui.turn(-2)
 	assert(ui.page==1 and ui.back.disabled)
 	print("PASS contact tabs, six slots, page count and selection retained across invitations")
+
+static func controls(ui,normal,active):
+	ui.panel.hide()
+	var images := {"Btn_Haohuu":normal,"Btn_Haohuu_Active":active,"Btn_Chan":normal,
+		"Btn_Chan_Active":active,"Btn_Prev":normal,"Btn_Prev_Disable":active,
+		"Btn_Next":normal,"Btn_Next_Disable":active}
+	ui.receive({"open":true,"requests":[],"contacts":[]},{},{},images)
+	var first = ui.tabs[0]
+	var second = ui.tabs[1]
+	assert(first.button_pressed and not first.disabled and not second.button_pressed)
+	assert(first.button_group==second.button_group and not first.button_group.allow_unpress)
+	assert(first.get_theme_stylebox("pressed").texture==active)
+	assert(second.get_theme_stylebox("normal").texture==normal)
+	assert(first.get_theme_color("font_pressed_color")==Color.TRANSPARENT)
+	second.button_pressed = true
+	assert(ui.kind==1 and not first.button_pressed and second.button_pressed)
+	assert(first.get_theme_stylebox("normal").texture==normal)
+	assert(second.get_theme_stylebox("hover_pressed").texture==active)
+	assert(ui.back.disabled and ui.forward.disabled and ui.heading.text=="0/0")
+	for command in [ui.back,ui.forward]:
+		assert(command.size==Vector2(52,48))
+		assert(command.get_theme_stylebox("disabled").texture==active)
+		assert(command.get_theme_stylebox("normal").texture==normal)
+	ui.tabs[3].pressed.emit()
+	assert(ui.pending.visible and not ui.tabs[3].toggle_mode and second.button_pressed)
+	ui.pending.close.pressed.emit()
+	first.colors(Color.WHITE,Color.YELLOW)
+	first.show_background(false)
+	assert(first.get_theme_stylebox("normal") is StyleBoxEmpty)
+	assert(first.get_theme_color("font_color")==Color.WHITE)
+	first.button_pressed = true
+	assert(first.get_theme_color("font_pressed_color")==Color.YELLOW)
+	first.colors()
+	first.show_background(true)
+	ui.panel.hide()
+	ui.receive({"open":true,"requests":[],"contacts":[]},{})
+	assert(ui.forward.size==Vector2(135,48))
+	assert(not first.has_theme_stylebox_override("pressed"))
+	assert(not first.has_theme_color_override("font_pressed_color") and first.text=="Hảo hữu")
+	print("PASS grouped contacts, separate invitations, disabled paging, sprite states and label fallback")
