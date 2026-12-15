@@ -152,7 +152,13 @@ func session(data:Dictionary):
 		tasks.start({},[],[])
 		tracked = []
 	seeking = 0
+	for group in [players,creatures,fallen]:
+		for actor in group.values():
+			if actor.has("motion"):
+				actor.motion.cancel()
 	players.clear()
+	relations.target = 0
+	sprite_index.clear()
 	wardrobe.reset()
 	conditions = Conditions.new()
 	suit = {}
@@ -537,15 +543,32 @@ func portal(dt:float,level:int) -> Dictionary:
 		striking = false
 	return gate
 
+var sprite_index = preload("res://game/actors/sprite_index.gd").new()
 var creatures := {}
 var fallen := {}
 
+func release_actor(group:Dictionary,id:int):
+	if not group.has(id):
+		return
+	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
+	if relations.target==id:
+		relations.target = 0
+	if casting.selected==id:
+		if casting.chasing>=0:
+			motion.cancel()
+			casting.chasing = -1
+		casting.stop_quest()
+		casting.selected = -1
+
 func creature_step(session_data:Dictionary,dt:float):
+	if session_data.has("residents"):
+		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),session_data.get("population",{}).has("units")):
+			magic.aura(mark,0,session_data.rate)
 	var now := Time.get_ticks_msec()
 	var units:Dictionary = session_data.monsters
 	for id in creatures.keys():
 		if not units.has(id):
-			creatures.erase(id)
+			release_actor(creatures,id)
 		elif units[id][9]<=0:
 			var actor:Dictionary = creatures[id]
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
@@ -555,7 +578,7 @@ func creature_step(session_data:Dictionary,dt:float):
 		var actor:Dictionary = fallen[id]
 		actor.age += dt
 		if not units.has(id) or units[id][9]>0 or actor.age>=3.0:
-			fallen.erase(id)
+			release_actor(fallen,id)
 		else:
 			actor.opacity.sample(now,actor.point,terrain.zones,terrain.side)
 			actor.tint = actor.opacity.tint(Color.WHITE)
@@ -679,8 +702,9 @@ var wardrobe = preload("res://game/actors/wardrobe.gd").new()
 func update_player(event:Dictionary):
 	var id:int = event.peer
 	if event.has("leave"):
-		players.erase(id)
+		release_actor(players,id)
 	elif event.has("spawn"):
+		release_actor(players,id)
 		var walk = Motion.new()
 		walk.facing = event.direction
 		players[id] = {"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
@@ -1225,10 +1249,12 @@ func effect_opacity() -> Dictionary:
 		var id:int = key.x
 		if id==local_actor:
 			owners[id] = conditions.opacity.alpha
-		elif players.has(id):
-			owners[id] = players[id].conditions.opacity.alpha
-		elif creatures.has(id):
-			owners[id] = creatures[id].conditions.opacity.alpha
+		else:
+			var actor:Dictionary = sprite_index.find(id,players,creatures)
+			if actor.has("conditions"):
+				owners[id] = actor.conditions.opacity.alpha
+			elif actor:
+				owners[id] = sprites.crowd.residents.tint(actor[1]).a
 	return owners
 
 func magic_points() -> Dictionary:
@@ -1238,6 +1264,7 @@ func magic_points() -> Dictionary:
 	for group in [players,creatures]:
 		for id in group:
 			points[id] = group[id].point
+	sprite_index.append_points(points)
 	return points
 
 func bindings(context:Dictionary) -> Dictionary:
