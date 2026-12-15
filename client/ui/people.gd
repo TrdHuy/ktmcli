@@ -15,6 +15,8 @@ var title := Label.new()
 var name_input := LineEdit.new()
 var submit := Button.new()
 var results := VBoxContainer.new()
+var commands := VBoxContainer.new()
+var report = preload("res://ui/player_location.gd").new()
 var footer := Label.new()
 var page := 1
 var pages := 1
@@ -69,6 +71,24 @@ func _ready():
 	loading.size = Vector2(830,410)
 	loading.hide()
 	panel.hidden.connect(loading.hide)
+	panel.add_child(commands)
+	commands.hide()
+	commands.position = Vector2(20,86)
+	panel.add_child(report)
+	report.link.meta_clicked.connect(follow_location)
+	panel.hidden.connect(report.hide)
+	panel.hidden.connect(commands.hide)
+
+func follow_location(meta):
+	if meta=="GoToTarget" and report.is_visible_in_tree() and not report.target.is_empty():
+		events.append(report.target.duplicate())
+
+func close_commands():
+	commands.hide()
+	scroll.show()
+	for child in commands.get_children():
+		commands.remove_child(child)
+		child.queue_free()
 
 func action(parent:Control,text:String,op:String,data:Dictionary={}) -> Button:
 	var b := Button.new()
@@ -83,6 +103,8 @@ func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
 
 func clear():
+	close_commands()
+	report.hide()
 	for node in results.get_children():
 		results.remove_child(node)
 		node.queue_free()
@@ -143,6 +165,7 @@ func show_ranking(row:Dictionary):
 func choose(op:String,data:Dictionary):
 	match op:
 		"close":
+			name_input.clear()
 			panel.hide()
 			clear()
 		"search","rank":
@@ -167,10 +190,14 @@ func choose(op:String,data:Dictionary):
 				footer.text = "1/1"
 				query()
 		"find":
-			if name_input.text.is_empty():
+			var trim := RegEx.create_from_string("^[\\x09-\\x0d\\x{85}\\p{Z}]+|[\\x09-\\x0d\\x{85}\\p{Z}]+$")
+			var player_name := trim.sub(name_input.text,"",true).replace("\t"," ")
+			while player_name.contains("  "):
+				player_name = player_name.replace("  "," ")
+			if player_name.is_empty():
 				footer.text = "Hãy nhập tên người chơi để tìm kiếm!"
 			else:
-				events.append({"op":"people","action":"find","name":name_input.text})
+				events.append({"op":"people","action":"find","name":player_name})
 		"private":
 			panel.hide()
 			events.append({"op":"whisper","name":data[3]})
@@ -188,7 +215,11 @@ func choose(op:String,data:Dictionary):
 			events.append({"op":"friends","action":"add","role":data[2],"name":data[3],"kind":1 if op=="block" else 2})
 		"invite","request":
 			events.append({"op":"team","action":op,"other":data[2]})
+		"return":
+			close_commands()
 		"location","info","equipment":
+			if op=="location":
+				close_commands()
 			events.append({"op":"people","action":op,"role":data[2]})
 		"details":
 			details(data)
@@ -197,18 +228,22 @@ func add_line(text:String):
 	var label := Label.new()
 	label.text = text
 	label.custom_minimum_size = Vector2(0,40)
-	results.add_child(label)
+	commands.add_child(label)
 
 func details(row:Dictionary):
-	clear()
+	if row.get(2)==me:
+		return
+	close_commands()
+	scroll.hide()
+	commands.show()
 	add_line("%s · Cấp %d · %s"%[row[3],row[7],row[36] if row[36] else ""])
 	var bar := HBoxContainer.new()
-	results.add_child(bar)
+	commands.add_child(bar)
 	action(bar,"Mật","private",row)
 	action(bar,"Vị trí","location",row)
 	action(bar,"Trang bị","equipment",row)
 	var relations := HBoxContainer.new()
-	results.add_child(relations)
+	commands.add_child(relations)
 	action(relations,"Chặn","block",row)
 	action(relations,"Kẻ thù","enemy",row)
 	action(relations,"Thách đấu","duel",row)
@@ -217,23 +252,36 @@ func details(row:Dictionary):
 	action(relations,"Giao dịch","trade",row)
 	var relation := guild_action(affiliation,row)
 	if relation:
-		action(results,"Mời vào bang" if relation=="recruit" else "Xin vào bang",relation,row)
+		action(commands,"Mời vào bang" if relation=="recruit" else "Xin vào bang",relation,row)
 	if team_id==-1 and row[22]!=-1:
 		action(bar,"Xin vào đội","request",row)
 	if team_id!=-1 and row[22]==-1:
 		action(bar,"Mời vào đội","invite",row)
 
-func receive(code:int,row:Dictionary):
+	action(commands,"Quay lại","return")
+
+func pick_player(selected:bool,row:Dictionary):
+	if selected and row[2]!=me:
+		details(row)
+
+func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	match code:
 		50065:
 			choose("search",{})
+			scroll.scroll_vertical = 0
+			var group := ButtonGroup.new()
 			for item in row[1]:
-				if item[2]!=me:
-					action(results,"%s · Cấp %d"%[item[3],item[7]],"details",item)
+				var player = preload("res://ui/browse_row.gd").new()
+				var school:Dictionary = factions.get(str(item.get(5,0)),{})
+				player.display(item,school,RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
+				player.button_group = group
+				player.toggled.connect(pick_player.bind(item))
+				results.add_child(player)
 		50066:
-			if panel.visible:
-				var map:Dictionary = names.get(str(row[24]),{})
-				footer.text = "%s  %s (%d, %d)"%[row[3],map.get("Name",""),row[8],row[9]]
+			if panel.visible and tab=="search":
+				var school:Dictionary = factions.get(str(row.get(5,0)),{})
+				report.display(row,school,RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE),names.get(str(row[24]),{}))
+				report.avatar(row[2],portraits.get(str(row.get(25,0)),{}),textures)
 		50076:
 			show_ranking(row)
 
