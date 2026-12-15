@@ -1,7 +1,10 @@
 extends Control
 
 var recharge := preload("res://ui/recharge.gd").new()
-var bonus_back := Button.new()
+const Card = preload("res://ui/recharge_card.gd")
+var bonus_back := Card.new()
+var bonus_banner := TextureRect.new()
+var claim_art := TextureRect.new()
 var bonus_title := Label.new()
 var bonus_page := 0
 var launch := Button.new()
@@ -56,11 +59,19 @@ func _ready():
 			tab.add_child(hint)
 			hint.position = Vector2(tab.size.x-15,-6)
 			hints[entry[0]] = hint
-	for node in [recharge,bonus_back,bonus_title]:
+	for node in [recharge,bonus_back,bonus_title,bonus_banner]:
 		panel.add_child(node)
 		node.hide()
 	for activity in recharge.buttons:
 		recharge.buttons[activity].pressed.connect(open_bonus.bind(activity))
+	bonus_banner.position = Vector2(185,80)
+	bonus_banner.size = Vector2(680,151)
+	bonus_banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bonus_banner.mouse_filter = MOUSE_FILTER_IGNORE
+	claim.add_child(claim_art)
+	claim_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	claim_art.mouse_filter = MOUSE_FILTER_IGNORE
+	claim_art.hide()
 	bonus_back.position = Vector2(15,80)
 	bonus_back.size = Vector2(150,45)
 	bonus_back.text = "Quay lại"
@@ -106,6 +117,14 @@ func choose(code:int):
 	bonus_page = 0
 	recharge.visible = kind==637
 	bonus_back.hide()
+	bonus_banner.hide()
+	claim_art.hide()
+	claim.tooltip_text = ""
+	claim.flat = false
+	claim.text = "Nhận thưởng"
+	detail.position.x = 22
+	detail.size.x = 640
+	list.position.x = 15
 	bonus_title.hide()
 	for control in [list,claim,detail]:
 		control.visible = kind!=637
@@ -147,6 +166,10 @@ func show_progress(row:Dictionary):
 func open_bonus(activity:int,selected:=0):
 	if kind!=637 or (activity!=0 and not recharge.buttons.has(activity)):
 		return
+	bonus_banner.hide()
+	claim_art.hide()
+	claim.tooltip_text = ""
+	claim.flat = false
 	bonus_page = activity
 	recharge.visible = activity==0
 	for control in [bonus_back,bonus_title,list,claim,detail]:
@@ -157,7 +180,18 @@ func open_bonus(activity:int,selected:=0):
 	claim.text = "Nhận thưởng"
 	if activity==0:
 		return
+	var sheet:Texture2D = textures.get("recharge")
+	var total:String = recharge.totals[activity].text if recharge.totals.has(activity) else ""
+	bonus_back.display(sheet,recharge.NAMES.keys().find(activity),"Quay lại",total,true)
 	bonus_title.text = recharge.title(activity)
+	bonus_title.visible = not bonus_back.flat
+	bonus_banner.visible = bonus_back.flat and activity==1
+	if bonus_banner.visible:
+		bonus_banner.texture = Card.region(sheet,Rect2(0,664,689,153))
+	list.position = Vector2(185,240 if bonus_banner.visible else 80) if bonus_back.flat else Vector2(15,132)
+	list.size = Vector2(870-list.position.x,316-list.position.y)
+	detail.position.x = 185 if bonus_back.flat else 22
+	detail.size.x = 662-detail.position.x
 	for row in rows:
 		if row.activity==activity:
 			var index := list.add_item(recharge.entry(row))
@@ -174,6 +208,16 @@ func select(index:int):
 	var row := row_at(index)
 	if kind==637:
 		claim.text = "Đã nhận" if row.state==2 else "Nhận thưởng"
+		if bonus_back.flat:
+			var taken:bool = row.state==2
+			claim.flat = true
+			claim.tooltip_text = claim.text
+			claim.text = ""
+			claim_art.show()
+			claim_art.texture = Card.region(textures.recharge,Rect2(900,664,120,98) if taken else Rect2(692,784,196,60))
+			claim_art.size = Vector2(93,76) if taken else Vector2(185,57)
+			claim_art.position = (claim.size-claim_art.size)/2
+			claim_art.self_modulate = Color.WHITE if row.state!=0 else Color(0.55,0.55,0.55)
 	var daily := kind in [541,543]
 	claim.disabled = rolling or row.state!=1 or held.has(row.id)
 	if daily:
@@ -227,7 +271,8 @@ func update_hint(view:Dictionary):
 		543:
 			hint.visible = record>step+1
 		637:
-			hint.visible = recharge.refresh(view.overview,textures.get("top_functions"))
+			if view.has("overview"):
+				hint.visible = recharge.refresh(view.overview,textures.get("top_functions"),textures.get("recharge"))
 		850:
 			hint.show()
 		_:
