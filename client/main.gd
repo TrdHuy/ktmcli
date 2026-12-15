@@ -190,6 +190,10 @@ func item_context() -> Dictionary:
 	context.fallback_icon = game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
 	return context
 
+# Explicit only. The reference has both automatic welcome calls disabled.
+func show_welcome():
+	ui.client_dialog.present(preload("res://app/client_dialog.gd").welcome(),infra.welcome_art())
+
 func show_bag():
 	ui.open_bag(preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context()))
 

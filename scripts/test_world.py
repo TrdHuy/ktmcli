@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "welcome": "explicit welcome",
     "hud_spacing": "player name, team button",
     "event_board": "event board 50061",
     "welfare_hints": "welfare six independent hints",
