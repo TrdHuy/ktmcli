@@ -34,10 +34,22 @@ func check_travel():
 	assert(track.advance(HOME,motion,0.01,false)==SIT.point and track.seated and motion.facing==3)
 	track.advance(SIT.point,motion,0.3,false)
 	track.advance(SIT.point,motion,1.0,true)
-	assert(track.sample([[1],[2],[3],[4]])==[2])
+	# A late load still presents frame zero. A pause must not consume
+	# the first visible interval, and a large tick steps only once.
+	var set_frames := [[1],[2],[3],[4]]
+	assert(track.sample(set_frames,"Sit")==[1])
+	track.advance(SIT.point,motion,2.0,true)
+	assert(track.sample(set_frames,"Sit")==[1])
+	track.advance(SIT.point,motion,0.25,false)
+	assert(track.sample(set_frames,"Sit")==[2])
 	track.receive(SIT,SIT.point,motion)
 	track.advance(SIT.point,motion,1.5,false)
-	assert(track.sample([[1],[2],[3],[4]])==[4])
+	assert(track.sample(set_frames,"Sit")==[3])
+	track.advance(SIT.point,motion,0.25,false)
+	assert(track.sample(set_frames,"Sit")==[4])
+	track.advance(SIT.point,motion,0.25,false)
+	assert(track.sample(set_frames,"Sit")==[4] and track.finished)
+	assert(track.sample(set_frames,"SitNewGear")==[1] and not track.finished)
 	track.receive({"posture":1},SIT.point,motion)
 	assert(track.seated)
 	for i in 8:
@@ -117,7 +129,8 @@ func check_blink(game):
 	game.step(0.25)
 	assert(game.hero==Vector2(200,100) and game.posture.lift==0)
 	assert(game.posture.action()=="RunAttack" and game.posture.trail!=null)
-	assert(game.posture.sample([[1],[2],[3],[4]])==[2])
+	prime(game,"RunAttack",6)
+	assert(game.suit_frame(true,0.25,0.25)==["RunAttack2"])
 	game.apply_motion([{"flight":true,"blink":true,"point":game.hero,"duration":0.5}])
 	assert(not game.is_flying() and game.posture.trail==null)
 	var data := {"monsters":{55:{6:100,7:100,8:0,9:12,13:10}},"steering":[dash.merged({"monster":55})]}
@@ -138,13 +151,65 @@ func check_blink(game):
 	game.apply_motion([knock])
 	game.step(0.5)
 	assert(game.posture.action()=="Wound" and game.posture.lift==0 and game.hero==Vector2(150,100))
-	game.step(0.5)
+	# The knock started half a second ago. Loading it now must not
+	# seek into the middle of Wound or prolong the forced movement.
+	prime(game,"Wound",2)
+	assert(game.suit_frame(true,0.5,0.5)==["Wound1"])
+	game.step(0.25)
+	assert(game.hero==Vector2(125,100) and game.suit_frame(true,0.75,0.25)==["Wound2"])
+	game.step(0.25)
 	game.conditions.advance(1.0)
 	assert(game.hero==HOME and not game.is_flying() and not game.posture.trail)
 	game.hero = HOME
 
+func check_delayed():
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.suit = SKIN
+	game.hero = HOME
+	game.leader_pose.last = {"outfit":["previous"]}
+	game.apply_motion([SIT])
+	game.step(0.2)
+	assert(game.suit_frame(false,0)==["previous"] and game.posture.waiting)
+	var order:Dictionary = game.wardrobe.take()
+	assert(order.action=="Sit")
+	game.step(1.8)
+	assert(game.suit_frame(false,0)==["previous"] and game.posture.sampled_slot==-1)
+	game.wardrobe.cache[order.key] = [["start"],["end"]]
+	game.wardrobe.pending = ""
+	assert(game.suit_frame(false,0)==["start"] and not game.posture.waiting)
+	game.step(0.5)
+	assert(game.suit_frame(false,0)==["end"])
+	game.update_player({"peer":12,"spawn":HOME,"direction":0,"speed":20,"sex":0,"hp":100,"name":"Peer"})
+	var peer:Dictionary = game.players[12]
+	peer.skin = SKIN
+	peer.model_frame = {"parts":["before"]}
+	game.apply_motion([JUMP.merged({"peer":12})])
+	for i in 4:
+		var row:Dictionary = game.advance_players(0.1,ORIGIN,AREA)[0]
+		assert(row.parts==["before"] and peer.posture.waiting)
+	order = game.wardrobe.take()
+	assert(order.action=="Jump")
+	game.wardrobe.cache[order.key] = [["jump"],["middle"],["late"],["end"]]
+	game.wardrobe.pending = ""
+	assert(game.advance_players(0.25,ORIGIN,AREA)[0].parts==["jump"])
+	assert(game.advance_players(0.25,ORIGIN,AREA)[0].parts==["middle"])
+	var landed:Array = game.advance_players(0.1,ORIGIN,AREA)
+	assert(landed.size()==1 and landed[0].parts==["middle"] and landed[0].lift==0)
+	order = game.wardrobe.take()
+	assert(order.action=="NormalStand")
+	game.wardrobe.cache[order.key] = [["idle"]]
+	game.wardrobe.pending = ""
+	assert(game.advance_players(0.1,ORIGIN,AREA)[0].parts==["idle"])
+	assert(peer.point==JUMP.point and not peer.posture.flying and peer.posture.sampled_slot==-1)
+	game.free()
+	print("PASS late seated and airborne layers hold models, start at frame zero and land on time")
+
 func verify():
 	check_travel()
+	check_delayed()
 	var game = Field.new()
 	root.add_child(game)
 	game.online = true
@@ -164,7 +229,16 @@ func verify():
 	game.advance(0.2,{"actors":0},0)
 	assert(game.is_seated() and game.hero==SIT.point and game.state.outfit==["Sit1"])
 	game.advance(1.1,{"actors":0},0)
+	assert(game.state.outfit==["Sit2"])
+	for index in [3,4,4]:
+		game.advance(0.25,{"actors":0},0)
+		assert(game.state.outfit==["Sit"+str(index)])
+	game.display[5] = 1
+	game.advance(0.2,{"actors":0},0)
 	assert(game.state.outfit==["Sit4"])
+	game.display[5] = 0
+	game.advance(0.2,{"actors":0},0)
+	assert(game.state.outfit==["Sit1"])
 	game.riding = true
 	assert(game.suit_frame(false,0).is_empty())
 	game.riding = false
@@ -191,6 +265,11 @@ func verify():
 	game.apply_motion([SIT.merged({"peer":12})])
 	var row:Dictionary = game.advance_players(0.2,ORIGIN,AREA)[0]
 	assert(row.parts==["Sit1"] and peer.point==SIT.point)
+	assert(game.advance_players(0.6,ORIGIN,AREA)[0].parts==["Sit2"])
+	game.display[6] = 1
+	assert(game.advance_players(0.6,ORIGIN,AREA)[0].parts==["Sit2"])
+	game.display[6] = 0
+	assert(game.advance_players(0.6,ORIGIN,AREA)[0].parts==["Sit1"])
 	peer.point = HOME
 	game.apply_motion([JUMP.merged({"peer":12})])
 	for i in 3:

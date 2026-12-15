@@ -301,9 +301,11 @@ func update_suit():
 	suit = next_suit
 
 func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:RoleAction,dt:float) -> Array:
+	travel_action.waiting = false
 	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
 		return []
 	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
+	travel_action.waiting = not key and not wardrobe.pending.is_empty()
 	travel_action.sampled_pose = wardrobe.poses.get(key,"")
 	if travel_action==posture:
 		outfit_pose = travel_action.sampled_pose
@@ -317,9 +319,9 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:Ro
 			if travel_action==posture:
 				outfit_pose = ""
 		return frames[slot]
-	var parts:Array = travel_action.sample(frames)
+	var parts:Array = travel_action.sample(frames,key)
 	if parts:
-		track.cycle.interrupt(travel_action.sampled_slot)
+		track.cycle.interrupt(frames.size() if travel_action.finished else travel_action.sampled_slot)
 	return parts
 
 func bundled_suit() -> bool:
@@ -344,14 +346,18 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	outfit_cycle = floori(fraction)
 	if not online or not suit:
 		return []
+	if display[5]==1:
+		posture.reset_view()
 	if leader_pose.last and (conditions.active.has(Conditions.STUN) or display[5]==1):
 		return leader_pose.last.outfit
 	if posture.blink or (not riding and (is_seated() or is_flying())):
 		var special := action_parts(posture,suit,not female,pad.octant,leader_action,dt)
 		if special:
-			outfit_cycle = leader_action.cycle.playback
+			outfit_cycle = leader_action.cycle.playback if posture.action()=="RunAttack" else posture.playback
 			return special
 		outfit_pose = ""
+		if posture.waiting and leader_pose.last.get("outfit"):
+			return leader_pose.last.outfit
 	if leader_action.pose and display[5]==0:
 		var special_key:String = wardrobe.select(suit,not female,leader_action.facing,leader_action.pose)
 		if special_key:
@@ -1406,6 +1412,8 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			continue
 		var stall:String = vendors.get(actor_id,"")
 		other.voice_hidden = prefs[6]==1
+		if other.voice_hidden:
+			travel_action.reset_view()
 		if CharacterPose.hold(other,other.conditions.active.has(Conditions.STUN),prefs[6]==1):
 			visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 			continue
@@ -1415,8 +1423,11 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			var special := action_parts(travel_action,other.get("skin",{}),other.male,walk.facing,combat_pose,tick)
 			if special:
 				other.voice_pose = travel_action.sampled_pose
-				other.voice_cycle = combat_pose.cycle.playback
+				other.voice_cycle = combat_pose.cycle.playback if travel_action.action()=="RunAttack" else travel_action.playback
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":special,"glow":other.get("glow",{})}))
+				continue
+			if travel_action.waiting and other.has("model_frame"):
+				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 				continue
 		if combat_pose and combat_pose.pose and other.has("skin") and prefs[6]==0:
 			var combat_key:String = wardrobe.select(other.skin,other.male,combat_pose.facing,combat_pose.pose)
@@ -1431,14 +1442,21 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				continue
 		if other.hp<=0:
 			continue
+		# Flight updates the world position, but is not a walking cycle.
+		# On landing request the idle set directly, even after a large step.
+		var moving:bool = not airborne and previous!=other.point
 		if other.pose_set.is_empty():
 			if not other.has("skin"):
 				continue
-			var stance := "NormalStand" if previous==other.point else ("Walk" if walk.walking else "Run")
+			var stance := "NormalStand" if not moving else ("Walk" if walk.walking else "Run")
 			var outfit:String = wardrobe.select(other.skin,other.male,walk.facing,stance)
 			if outfit:
 				other.last = outfit
 			var frames:Array = wardrobe.cache.get(other.get("last",""),[])
+			if not frames and wardrobe.pending and other.has("model_frame"):
+				# A peer can land before its idle set has been requested.
+				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
+				continue
 			if frames:
 				var period:float = 1000.0 if stance=="NormalStand" else Motion.cycle_ms(other.speed)
 				var loop = combat_pose.cycle
@@ -1452,13 +1470,12 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":frames[frame],"glow":other.get("glow",{})}))
 			continue
 		var key:String = other.pose_set+"NormalStand"
-		if previous!=other.point:
+		if moving:
 			key = other.pose_set+("Walk" if walk.walking else "Run")
 		if not other.male:
 			key = "Female-"+key
 		other.action = key
 		var clip:Dictionary = base_clips[key]
-		var moving:bool = previous!=other.point
 		var span := Motion.cycle_ms(other.speed)/1000.0 if moving else 1.0
 		var frame:int = combat_pose.cycle.sample(tick,key,walk.facing,clip.count,span,moving)
 		if combat_pose.cycle.audible:
