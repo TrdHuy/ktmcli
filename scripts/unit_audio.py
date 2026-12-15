@@ -43,9 +43,8 @@ def assignments():
     return path, actors
 
 
-def build():
+def sounds(path):
     DEST.mkdir(parents=True,exist_ok=True)
-    path, actors = assignments()
     clips = {}
     for obj in UnityPy.load(read("ClientResources","Sound_0/Data/"+path)).objects:
         if obj.type.name!="AudioClip":
@@ -54,6 +53,12 @@ def build():
         name,raw = sample
         assert raw[:4]==b"RIFF" and raw[8:12]==b"WAVE" and name not in clips
         clips[name] = pack([("cue.wav",raw)])
+    return clips
+
+
+def build():
+    path, actors = assignments()
+    clips = sounds(path)
     missing = {sound for row in actors.values() for sound in row.values()} - set(clips)
     assert not missing, missing
     index = DEST / "voices.json"

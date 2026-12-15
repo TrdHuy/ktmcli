@@ -8,6 +8,8 @@ var items := {}
 var symbols := {}
 const Quick = preload("res://game/quickbar.gd")
 var hits = preload("res://game/hits.gd").new()
+var magic = preload("res://game/actors/magic.gd").new()
+var local_actor := -1
 var casting = preload("res://game/casting.gd").new()
 var shortcuts := ""
 var bar := []
@@ -126,6 +128,7 @@ func session(data:Dictionary):
 	camp = preload("res://game/camp.gd").new()
 	casting.reset()
 	hits.clear()
+	magic.clear()
 	online = data.phase=="playing"
 	if data.phase=="loading_region":
 		trip.entering(Time.get_ticks_msec()/1000.0)
@@ -294,6 +297,33 @@ func queue_cast(index:int):
 		casting.pending = bar[index]
 
 func cast_step(session:Dictionary) -> Dictionary:
+	local_actor = session.get("local_id",-1)
+	for row in session.get("skill_events",[]):
+		var actor:int = row[1]
+		var sex := -1
+		if actor==local_actor and alive:
+			sex = int(female)
+		elif players.has(actor) and players[actor].hp>0:
+			sex = int(not players[actor].male)
+		elif not creatures.has(actor):
+			continue
+		if session.get("trace_visual",false):
+			print("VISUAL cast=",row[3]," low=",int(session.rate<=20)," sex=",sex)
+		magic.cast(actor,spells.data.skills.get(str(row[3]),{}),sex,session.rate,display[8]==1)
+	if session.get("trace_visual",false) and session.get("auras"):
+		print("VISUAL aura low=",int(session.rate<=20))
+	for row in session.get("auras",[]):
+		magic.aura(row,session.now,session.rate)
+	if session.get("trace_visual",false) and session.get("bursts"):
+		print("VISUAL burst=",session.bursts.size()," low=",int(session.rate<=20)," hidden=",display[9])
+	if session.get("flights"):
+		if session.get("trace_visual",false):
+			print("VISUAL flight=",session.flights.filter(func(row): return not row.has("ground") and not row.has("remove")).size()," low=",int(session.rate<=20)," hidden=",display[10])
+		var points := magic_points()
+		for row in session.flights:
+			magic.spawn(row,points,session.rate,display[10]==1)
+	for row in session.get("bursts",[]):
+		magic.burst(row,magic_points(),session.rate,display[9]==1)
 	var warning := ""
 	for hit in session.hits:
 		if hit.leader:
@@ -410,7 +440,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom)
-	state = {"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
+	state = {"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -671,12 +702,19 @@ func schedule(id:int,server_ms:int) -> Dictionary:
 		return {}
 	return preload("res://game/calendar.gd").listing(activity,server_ms)
 
-func quest_updates(events:Array) -> Array:
+func quest_updates(events:Array,owner:=0,rate:=0.0) -> Array:
 	var notices := []
 	for event in events:
 		if event.command==104:
 			tasks.start(journal.tasks,event.tasks,event.history)
 		else:
+			if event.command==125:
+				magic.decorate(owner,83,rate)
+			elif event.command==139 and event.data[2]==-2:
+				for row in tasks.active:
+					if row[1]==event.data[0] and tasks.definitions.has(str(row[2])):
+						magic.decorate(owner,85,rate)
+						break
 			var message:String = tasks.receive(event)
 			if not message.is_empty():
 				notices.append(message)
@@ -1084,3 +1122,12 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 	if not merchant.selling:
 		merchant.collect(session.goods,items,rating,prefs[9],now)
 	return merchant.tick(now,prefs,session.goods)
+
+func magic_points() -> Dictionary:
+	var points := {}
+	if local_actor>0:
+		points[local_actor] = hero
+	for group in [players,creatures]:
+		for id in group:
+			points[id] = group[id].point
+	return points

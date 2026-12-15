@@ -41,10 +41,7 @@ func display(effect:Dictionary,origin:Vector2,sheet:Texture2D):
 	icon.texture = slice
 	position = (origin+Vector2(0,61)).clamp(Vector2.ZERO,(get_viewport_rect().size-size).max(Vector2.ZERO))
 	title.text = "%s\nCấp %d"%[effect.name,effect.level]
-	var text:String = effect.attributes.replace("[","[lb]")
-	text = text.replace("</color>","[/color]")
-	var colors := RegEx.create_from_string("<color=(#[a-fA-F0-9]{6,8})>")
-	details.text = colors.sub(text,"[color=$1]",true)
+	details.text = preload("res://ui/hud/markup.gd").colors(effect.attributes)
 	details.scroll_to_line(0)
 	show()
 	print("EFFECT_DETAIL ",effect.id)

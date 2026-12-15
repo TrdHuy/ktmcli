@@ -371,6 +371,9 @@ func unit_audio(batch:Dictionary,resource:String,motion:String):
 	if not options is Dictionary or not options.has(motion):
 		return null
 	var item = voice_index.clips.get(options[motion])
+	return await read_sound(batch,item)
+
+func read_sound(batch:Dictionary,item):
 	if not preload("res://infra/content/region.gd").item(item):
 		return null
 	if unit_sounds.has(item.sha256):
@@ -385,3 +388,65 @@ func unit_audio(batch:Dictionary,resource:String,motion:String):
 	if sound:
 		unit_sounds[item.sha256] = sound
 	return sound
+
+static func spell_item(row:Dictionary,phase:String,direction:int) -> Dictionary:
+	const Region = preload("res://infra/content/region.gd")
+	if phase not in ["Fly","FadeOut","Explode"] or direction<0 or direction>=16:
+		return {}
+	var options = row.get(phase)
+	if not options is Array or options.size() not in [1,16]:
+		return {}
+	var item = options[0 if options.size()==1 else direction]
+	return item if Region.item(item) else {}
+
+func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
+	if phase=="Aura":
+		return await aura_clip(id)
+	var batch := actors
+	batch.gate.begin()
+	var result := {}
+	var index := await layer_index(batch,"spells")
+	var row = index.get(str(id))
+	if row is Dictionary:
+		var item := spell_item(row,phase,direction)
+		if item and await ensure(item) and not batch.gate.retired:
+			result = loader.unit_clip(store.path(item))
+			if result:
+				result.action = row
+				var sounds := await layer_index(batch,"spell-audio")
+				if sounds.get("actors") is Dictionary and sounds.get("clips") is Dictionary:
+					var phases = sounds.actors.get(str(id))
+					if phases is Dictionary and phases.get(phase) is String:
+						result.name = phases[phase]
+						result.sound = await read_sound(batch,sounds.clips.get(result.name))
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else result
+
+func aura_clip(id:int) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var result := {}
+	var index := await layer_index(batch,"auras")
+	var row = index.get(str(id))
+	if row is Dictionary and row.get("Loop") is bool and row.get("PosType") is String and preload("res://infra/content/region.gd").item(row.get("item")):
+		if await ensure(row.item) and not batch.gate.retired:
+			result = loader.unit_clip(store.path(row.item))
+			if result:
+				result.loop = row.Loop
+				result.ground = row.PosType=="ground"
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else result
+
+func cast_sound(name:String) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var index := await layer_index(batch,"cast-audio")
+	var sound = await read_sound(batch,index.get(name))
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired or not sound else {"name":name,"sound":sound}
