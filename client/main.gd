@@ -619,8 +619,7 @@ func _process(delta):
 	if session.phase=="playing":
 		if balances!=session.funds:
 			balances = session.funds
-			ui.bag.wallet(Wallet.labels(balances))
-			ui.submission.wallet(Wallet.labels(balances))
+			ui.wallet(Wallet.labels(balances))
 			if ui.shop.visible:
 				preload("res://game/shop.gd").update_funds(ui.shop.offers,session.funds)
 				ui.shop.refresh()

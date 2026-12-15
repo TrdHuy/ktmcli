@@ -60,6 +60,7 @@ func _ready():
 	estimate.scroll_active = false
 	estimate.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	estimate.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	place(purse,1192,847,705,137)
 	place(close,1538,49,64,64)
 	build_grid(414,807 if seal else 826)
 	effect.mouse_filter = MOUSE_FILTER_IGNORE

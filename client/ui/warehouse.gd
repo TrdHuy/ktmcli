@@ -3,6 +3,7 @@ extends Panel
 const ItemBox = preload("res://ui/item_box.gd")
 const CHANNELS := {5:"Lân cận",6:"Môn phái",2:"Bang hội",8:"Thế giới"}
 var events := []
+var purse = preload("res://ui/money_grid.gd").new(13)
 var grids := []
 var scrolls := []
 var headers := []
@@ -30,6 +31,9 @@ func action(text:String,x:int) -> Button:
 func _ready():
 	hide()
 	size = Vector2(1056,590)
+	add_child(purse)
+	purse.position = Vector2(22,8)
+	purse.size = Vector2(470,56)
 	action("Gửi bạc",511).pressed.connect(money.bind(1))
 	action("Rút bạc",641).pressed.connect(money.bind(-1))
 	action("Sắp xếp",771).pressed.connect(func(): events.append({"op":"warehouse","action":"sort"}))

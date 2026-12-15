@@ -3,6 +3,7 @@ extends Panel
 const Entry = preload("res://ui/stall_entry.gd")
 const Grid = preload("res://ui/stall_grid.gd")
 var events := []
+var purse = preload("res://ui/money_grid.gd").new(14)
 var title := Label.new()
 var name_input := preload("res://ui/stall_name.gd").new()
 var inventory := Grid.new()
@@ -35,8 +36,11 @@ var background:StyleBox
 func _ready():
 	hide()
 	size = Vector2(890,490)
+	add_child(purse)
+	purse.position = Vector2(24,392)
+	purse.size = Vector2(396,74)
 	background = get_theme_stylebox("panel")
-	for row in [[title,22,23,470,48],[name_input,100,175,680,60],[inventory,24,84,396,380],
+	for row in [[title,22,23,470,48],[name_input,100,175,680,60],[inventory,24,84,396,302],
 			[sale,436,84,432,336],[fee,436,420,432,64],[accept,325,266,230,60],[cancel,700,15,167,52],[toggle,508,15,176,52]]:
 		add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
@@ -129,6 +133,7 @@ func refresh_frame():
 	cancel.visible = not minimized
 	inventory.visible = not minimized and not naming and not browsing
 	fee.visible = inventory.visible
+	purse.visible = inventory.visible
 	sale.visible = not minimized and not naming
 
 func edit_price():

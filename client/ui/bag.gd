@@ -59,10 +59,7 @@ func _ready():
 	funds.columns = 2
 	column.add_child(funds)
 	for i in 4:
-		var value := Label.new()
-		value.clip_text = true
-		value.size_flags_horizontal = SIZE_EXPAND_FILL
-		value.add_theme_font_size_override("font_size",15)
+		var value = preload("res://ui/money_box.gd").new()
 		var amount := HBoxContainer.new()
 		amount.size_flags_horizontal = SIZE_EXPAND_FILL
 		funds.add_child(amount)
@@ -195,8 +192,6 @@ func act(intent:Dictionary,allowed:bool,whisper:String=""):
 			request.op = "bag_modify"
 			events.append(request)
 
-func wallet(labels:Array):
+func wallet(labels:Array,textures:Dictionary={}):
 	for i in balances.size():
-		if balances[i].text!=labels[i]:
-			balances[i].text = labels[i]
-			balances[i].tooltip_text = labels[i]
+		balances[i].update_amount(i,labels,textures)
