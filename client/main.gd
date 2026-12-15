@@ -28,6 +28,10 @@ func _ready():
 	add_child(post)
 	post.world.add_child(game)
 	add_child(ui)
+	if OS.has_feature("qa_load_perf") and infra.perf.enabled:
+		# Only panel lifecycle, never chat text or recipients.
+		ui.chat.panel.visibility_changed.connect(func():
+			print("QA_CHAT_OPEN" if ui.chat.panel.is_visible_in_tree() else "QA_CHAT_CLOSED"))
 	game.trip.diagnostics = infra.trace_portals()
 	infra.start_update(flow.config())
 

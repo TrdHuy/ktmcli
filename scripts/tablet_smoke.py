@@ -210,6 +210,13 @@ class Tablet:
         self.tap(1704, 150)
         self.wait("TEAM_PANEL_CLOSED", 10)
 
+    def inspect_chat(self):
+        # Centered panel, blank draft. No keyboard, text entry or screenshots.
+        self.tap(636, 1110)
+        self.wait("QA_CHAT_OPEN", 10)
+        self.tap(1318, 365)
+        self.wait("QA_CHAT_CLOSED", 10)
+
     def inspect_settings(self, path):
         # SM-X236B landscape. Reuse the open bottom bar for the bag journey.
         self.tap(1856, 683)
@@ -254,7 +261,11 @@ if __name__ == "__main__":
         type=Path,
         help="Capture blank login only on a dedicated test profile",
     )
+    p.add_argument("--chat", action="store_true", help="Open chat and close an empty draft")
+    p.add_argument("--clock", action="store_true", help="Wait for the first two-minute 831 sample")
     args = p.parse_args()
+    if (args.chat or args.clock) and not args.perf:
+        p.error("--chat and --clock require --perf with the QA build")
     os.umask(0o077)
     for key in ("QA_USER", "QA_PASSWORD"):
         if not re.fullmatch(r"[a-zA-Z0-9_.@-]{1,40}", os.getenv(key, "")):
@@ -266,6 +277,8 @@ if __name__ == "__main__":
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
+    if args.chat:
+        device.inspect_chat()
     if args.settings_image:
         device.inspect_settings(args.settings_image)
     device.open_bag(expand=not args.settings_image)
@@ -282,3 +295,6 @@ if __name__ == "__main__":
         device.verify_perf(args.perf)
         device.walk_through_gate(28, 6, 465, 47, args.evidence)
         device.verify_perf(args.perf)
+    if args.clock:
+        device.wait("QA_CLOCK_SENT 831", 150)
+        device.focus()
