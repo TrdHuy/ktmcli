@@ -35,8 +35,8 @@ def reference(root, configs):
         ],
         "} partial class Probe {",
     ]
-    for name in ["NPC", "Monster", "GrowPoint"]:
-        start = src.index("private void LoadMinimap" + name + "List(")
+    for name in ["NPCList", "MonsterList", "GrowPointList", "Zone"]:
+        start = src.index("private void LoadMinimap" + name + "(")
         parts.append(src[start : src.index("\n        }", start) + 10])
     (root / "Source.cs").write_text("\n".join(parts + ["}"]))
     shutil.copy("scripts/reference/Markers.cs", root)
@@ -78,6 +78,7 @@ def main():
         rows = reference(Path(tmp), configs)
     assert len(rows) == len(jobs) == 196
     totals = {"npc": 0, "monster": 0, "gather": 0, "portal": 0}
+    zone_count = 0
     seen = set()
     sizes = {key: len(tiles) for key, tiles, _ in jobs}
     for row in rows:
@@ -88,6 +89,8 @@ def main():
             assert grid.read("land.bin") == configs[key]["obs.txt"]
             assert grid.read("zones.bin") == configs[key]["blur.txt"]
             points = json.loads(grid.read("points.json"))
+            assert [p[1:] for p in points.get("zone", [])] == row["zone"], key
+            zone_count += len(row["zone"])
             for category in totals:
                 totals[category] += len(points[category])
                 if category == "portal":
@@ -108,7 +111,7 @@ def main():
                     f"t{i}.webp" for i in range(1, sizes[key] + 1)
                 }
             seen.add(doc["images"]["sha256"])
-    print("PASS", len(rows), "maps", len(seen), "terrain packs", totals)
+    print("PASS", len(rows), "maps", len(seen), "terrain packs", totals, zone_count, "zone labels")
 
 
 if __name__ == "__main__":

@@ -49,17 +49,23 @@ func display(data:Dictionary):
 		for row in entries:
 			var button := caption(row[1])
 			button.tooltip_text = row[1]
+			button.add_theme_color_override("font_pressed_color",Color("83ff00"))
 			button.toggled.connect(choose.bind(button,Vector2(row[2],row[3])))
 			body.add_child(button)
 
 func expand(active:bool,key:String):
 	for button in section[key].get_children():
+		if selected==button:
+			selected = null
 		button.set_pressed_no_signal(false)
 	section[key].visible = active
 	print("LOCATION_GROUP ",key," ",active)
 
 func choose(active:bool,button:Button,point:Vector2):
 	if not active:
+		# The shared toggle group does not allow deselecting its active entry.
+		if button==selected:
+			button.set_pressed_no_signal(true)
 		return
 	if selected and selected!=button:
 		selected.set_pressed_no_signal(false)
