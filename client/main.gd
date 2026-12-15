@@ -793,6 +793,9 @@ func _process(delta):
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
+	if session.phase=="playing" and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
+		if ui.revival.sync_health(game.alive,game.tables.maps,game.map_id,game.hero):
+			game.interrupt_activity()
 	game.render_rate = session.rate
 	game.steer(session.vitals,session.steering,session)
 	game.loot.selling = session.get("has_stall",false)
