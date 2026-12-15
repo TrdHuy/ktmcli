@@ -1,0 +1,50 @@
+extends RefCounted
+
+static func run(root,model,panel):
+	root.add_child(panel)
+	var state := {"hero":Vector2(1000,1000),"focus":Vector2(420,340),"trial":{"actors":0},
+		"players":[{"id":44,"pos":Vector2(450,390)}]}
+	var session := {"phase":"playing","residents":{1:{1:1,2:42,3:"Guide",5:1100,6:1200,9:true},
+		2:{1:2,2:90,3:"Hidden",5:1020,6:1010,9:false}},"npc_states":[{1:42,2:3}],
+		"gather_points":{5:{1:5,4:800,5:950}},"monsters":{12:{1:12,2:"A",6:910,7:900,9:150,17:1},
+		13:{1:13,2:"B",6:915,7:907,9:135,17:10},14:{1:14,6:916,7:908,9:0,17:2}},
+		"members":{44:{}},"nearby":{44:{13:90,14:90},45:{13:1000,14:1000},46:{13:1710,14:1000}},
+		"bot_headers":{55:{13:1000,14:1100}},"relation":{},"hostile":{},"duel_id":45}
+	var gates := [[10,"Gate",900,995]]
+	var data:Dictionary = model.project(state,session,gates,true,true)
+	var found := {}
+	for row in data.rows:
+		found[row.key] = row
+	assert(found.size()==9)
+	assert(found.n1.name=="Guide" and found.n1.offset==Vector2(100,-200) and found.n1.task==3)
+	assert(not found.has("n2") and not found.has("m14") and not found.has("r46"))
+	assert(found.m12.sprite=="Monster Icon" and found.m12.width==30)
+	assert(found.m13.sprite=="NPC Minimap" and found.m13.name=="B")
+	assert(found.r44.sprite=="Teammate Icon" and found.r44.offset==Vector2(30,50))
+	assert(found.r45.sprite=="Enemy Icon" and found.r55.sprite=="Other Icon")
+	assert(found.p10.width==250 and found.g5.sprite=="GrowPoint Icon" and found.self.offset==Vector2.ZERO)
+	panel.refresh(data,{},{},{},8,0)
+	assert(panel.rows.is_empty() and panel.contains(Vector2(420,12)))
+	panel.refresh(data,{},{},{},8,99)
+	assert(panel.rows.is_empty())
+	panel.refresh(data,{},{},{},8,100)
+	assert(panel.rows.size()==9)
+	for group in 6:
+		var code:int = [1001,1022,1002,1023,1003,1024][group]
+		assert(panel.Marker.frame(group+1,0)=="%d-1"%code)
+		assert(panel.Marker.frame(group+1,1999)=="%d-20"%code)
+		assert(panel.Marker.frame(group+1,2000)=="%d-1"%code)
+	assert(panel.Marker.frame(0,80)=="")
+	session.npc_states[0][2] = 2
+	session.monsters.erase(13)
+	panel.refresh(model.project(state,session,gates,true,false),{},{},{},8,205)
+	assert(panel.active.n1.change==205 and not panel.active.has("m13"))
+	panel.refresh(data,{},{},{},9,210)
+	assert(panel.rows.is_empty())
+	panel.refresh(model.project(state,session,gates,false,true),{},{},{},9,320)
+	assert(panel.visible and not panel.allowed and panel.active.is_empty())
+	session.phase = "roster"
+	panel.refresh(model.project(state,session,gates,true,true),{},{},{},9,370)
+	assert(not panel.visible and not panel.contains(Vector2(420,12)))
+	panel.free()
+	print("PASS minimap, visibility, NPC tasks, animation, team, enemies, monster types and reset")
