@@ -37,7 +37,11 @@ namespace UnityEngine {
         public static Vector2 up => new(0,1);
         public float magnitude => MathF.Sqrt(x*x + y*y);
         public Vector2 normalized => magnitude > 1e-5f ? this/magnitude : zero;
-        public static float Angle(Vector2 a, Vector2 b) => throw new NotSupportedException("Snap disabled");
+        public static float Angle(Vector2 a, Vector2 b) {
+            float length = a.magnitude * b.magnitude;
+            if (length < 1e-15f) return 0;
+            return MathF.Acos(Math.Clamp((a.x*b.x+a.y*b.y)/length, -1f, 1f))*(180f/MathF.PI);
+        }
         public static Vector2 operator +(Vector2 a, Vector2 b) => new(a.x+b.x,a.y+b.y);
         public static Vector2 operator -(Vector2 a, Vector2 b) => new(a.x-b.x,a.y-b.y);
         public static Vector2 operator *(Vector2 a, Vector2 b) => new(a.x*b.x,a.y*b.y);
@@ -55,6 +59,7 @@ namespace UnityEngine.EventSystems {
 
 class Probe : FloatingJoystick {
     readonly RectTransform knob = new();
+    int snaps;
     void Emit(string phase, Vector2 p) {
         var data = new PointerEventData { position = p };
         if (phase == "down") OnPointerDown(data);
@@ -63,7 +68,7 @@ class Probe : FloatingJoystick {
         var center = background.anchoredPosition;
         var offset = knob.anchoredPosition;
         Console.WriteLine(JsonSerializer.Serialize(new {
-            phase, p.x, p.y, dx=Horizontal, dy=Vertical,
+            phase, axis=(int)AxisOptions, snaps, zone=DeadZone, range=HandleRange, p.x, p.y, dx=Horizontal, dy=Vertical,
             cx=center.x, cy=center.y, kx=offset.x, ky=offset.y
         }));
     }
@@ -77,6 +82,26 @@ class Probe : FloatingJoystick {
                 for (int j=0;j<8;j++)
                     Emit("drag",start+new Vector2(MathF.Cos(j*MathF.PI/4),MathF.Sin(j*MathF.PI/4))*r);
             Emit("up",start);
+        }
+        // Exercise the base component independently of the floating prefab defaults.
+        foreach (AxisOptions mode in Enum.GetValues<AxisOptions>()) {
+            AxisOptions = mode;
+            for (snaps=0; snaps<4; snaps++) {
+                const BindingFlags flags = BindingFlags.NonPublic|BindingFlags.Instance;
+                typeof(Joystick).GetField("snapX",flags).SetValue(this,(snaps&1)!=0);
+                typeof(Joystick).GetField("snapY",flags).SetValue(this,(snaps&2)!=0);
+                HandleRange = -0.75f;
+                DeadZone = -0.2f;
+                var start = new Vector2(220,260);
+                Emit("down",start);
+                foreach (float radius in new float[]{35,36,175,350})
+                    foreach (int degrees in new int[]{0,21,24,66,69,90,111,114,156,159,180,204,249,270,294,336}) {
+                        var angle = degrees*MathF.PI/180;
+                        var delta = new Vector2(MathF.Cos(angle),MathF.Sin(angle))*radius;
+                        Emit("drag",start+new Vector2(MathF.Round(delta.x),MathF.Round(delta.y)));
+                    }
+                Emit("up",start);
+            }
         }
     }
     static void Main() => new Probe().Run();
