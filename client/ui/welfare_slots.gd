@@ -1,6 +1,7 @@
 extends Control
 
 const COLORS := [Color("b2bac9"),Color("ffd869"),Color("88e8b2")]
+const ListPanel = preload("res://ui/slot_list.gd")
 const Card = preload("res://ui/recharge_card.gd")
 var cells := []
 var sheet:Texture2D
@@ -12,10 +13,8 @@ var bottom := TextureRect.new()
 var footer := RichTextLabel.new()
 var scroll := ScrollContainer.new()
 var strip := HBoxContainer.new()
-var popup := Panel.new()
-var heading := Label.new()
-var rewards := ItemList.new()
-var back := Button.new()
+var popup := ListPanel.new()
+var artwork := {}
 
 static func duration(seconds:int) -> String:
 	var parts := PackedStringArray()
@@ -55,7 +54,7 @@ func _ready():
 	position = Vector2(15,70)
 	size = Vector2(855,396)
 	mouse_filter = MOUSE_FILTER_IGNORE
-	for node in [banner,background,bottom,title,footer,scroll,popup]:
+	for node in [banner,background,bottom,title,footer,scroll]:
 		add_child(node)
 	for art in [banner,background,bottom]:
 		art.mouse_filter = MOUSE_FILTER_IGNORE
@@ -80,36 +79,19 @@ func _ready():
 	scroll.scroll_deadzone = 8
 	scroll.add_child(strip)
 	strip.add_theme_constant_override("separation",6)
-	var surface := StyleBoxFlat.new()
-	surface.bg_color = Color("201e1c")
-	popup.add_theme_stylebox_override("panel",surface)
-	popup.position = Vector2(98,8)
-	popup.size = Vector2(660,252)
-	popup.hide()
-	popup.add_child(heading)
-	heading.position = Vector2(14,10)
-	heading.size = Vector2(522,56)
-	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	heading.text = "Danh sách vật phẩm khi nhận sẽ nhận được ngẫu nhiên một món."
-	popup.add_child(rewards)
-	rewards.position = Vector2(14,72)
-	rewards.size = Vector2(632,164)
-	rewards.fixed_icon_size = Vector2i(45,45)
-	popup.add_child(back)
-	back.position = Vector2(544,12)
-	back.size = Vector2(100,44)
-	back.text = "Đóng"
-	back.pressed.connect(popup.hide)
+	visibility_changed.connect(close_list)
+
+func close_list():
+	if not is_visible_in_tree():
+		popup.dismiss()
 
 func show_list(cell):
-	rewards.clear()
-	for i in cell.prizes.size():
-		var index := rewards.add_item(cell.prizes[i].label,cell.tiles[i].icon,false)
-		rewards.set_item_custom_fg_color(index,COLORS[cell.state])
-	popup.show()
+	if cell in cells:
+		popup.display(cell.prizes,artwork,ListPanel.WELFARE)
 
 func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
 	clear()
+	artwork = textures
 	var online:bool = view.kind==541
 	sheet = textures.get("daily")
 	if sheet and sheet.get_size()!=Vector2(1024,492):
@@ -135,10 +117,12 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 		for option in options:
 			var item:Dictionary = items[str(option.id)]
 			var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
-			var region:Array = icons.get(key,[])
+			var region:Array = icons.get(key,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
 			option.icon = region if region.size()==5 else []
 			option.name = item.Name
-			option.unbound = false
+			option.equip = item.get("IsEquip",false)
+			option.strong = 100 if option.equip else -1
+			option.source = {2:option.id,9:option.count,10:1,12:100,13:int(item.get("Series",-1))}
 		cell.setup(row,options,duration(row.threshold) if online else "Ngày %d"%row.id,online,textures)
 		cell.preview.pressed.connect(show_list.bind(cell))
 		cells.append(cell)
@@ -170,5 +154,5 @@ func clear():
 	for child in strip.get_children():
 		strip.remove_child(child)
 		child.queue_free()
-	popup.hide()
-	rewards.clear()
+	popup.dismiss()
+	artwork = {}

@@ -59,11 +59,12 @@ static func check(panel,driver,model):
 		driver.receive(kind,model.encode(schema,page),3,[],3000)
 		panel.receive(driver.snapshot(3000),definitions)
 		cell = slots.cells[0]
-		assert(not panel.claim.disabled and slots.heading.text.contains("ngẫu nhiên"))
+		assert(not panel.claim.disabled)
 		assert(cell.preview.visible and cell.prizes[0].label=="Food ×1")
 		cell.preview.pressed.emit()
-		assert(slots.popup.visible and slots.rewards.item_count==2)
-		slots.back.pressed.emit()
+		assert(slots.popup.visible and slots.popup.rewards.get_child_count()==2)
+		assert(slots.popup.heading.get_parsed_text().contains("ngẫu nhiên"))
+		slots.popup.back.pressed.emit()
 		assert(not slots.popup.visible)
 		panel.claim.pressed.emit()
 		assert(panel.claim.disabled and driver.request(panel.events.pop_front(),9)==[kind+1,"9"])
@@ -78,8 +79,8 @@ static func check(panel,driver,model):
 		assert(cell.state==2 and panel.claim.disabled and cell.taken.visible)
 		# A timed state update keeps the original list until the next full query.
 		cell.preview.pressed.emit()
-		assert(slots.rewards.item_count==2 and slots.rewards.get_item_custom_fg_color(0)==slots.COLORS[2])
-		slots.back.pressed.emit()
+		assert(slots.popup.rewards.get_child_count()==2 and slots.popup.rewards.get_child(0).entry.source[10]==1)
+		slots.popup.back.pressed.emit()
 		page[5] = 1
 		page[6] = "|broken"
 		driver.receive(kind,model.encode(schema,page),3,[],11000)
@@ -128,7 +129,7 @@ static func check_extended(panel,kind:int,items:Dictionary):
 		first._process(1.0/60.0)
 	assert(first.passed==first.stop and first.tiles[6].visible and first.tiles[6].entry.count==7)
 	first.preview.pressed.emit()
-	assert(slots.rewards.item_count==7 and slots.popup.visible)
-	slots.back.pressed.emit()
+	assert(slots.popup.rewards.get_child_count()==7 and slots.popup.visible)
+	slots.popup.back.pressed.emit()
 	panel.receive(view,items,{},art)
 	assert(slots.cells[0].prizes.size()==1 and slots.cells[0].prizes[0].count==7)

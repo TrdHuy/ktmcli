@@ -22,6 +22,7 @@ var frame := 0
 var elapsed := 0.0
 var stop := -1
 var passed := 0
+var first := 0
 var speed := 0.0
 var offset := 0.0
 
@@ -63,7 +64,7 @@ func _ready():
 		# The slot prefab stops its simulation when its tab deactivates.
 		# Server award timing is independent of the animation.
 		if not is_visible_in_tree():
-			stop = -1
+			halt()
 		elif state!=-1:
 			frame = 0
 			elapsed = 0.0
@@ -101,7 +102,6 @@ func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dic
 		tile.size = preview.size
 		tile.display(entry,textures,false)
 		tiles.append(tile)
-	preview.disabled = prizes.is_empty()
 	draw_tiles()
 
 func set_state(value:int):
@@ -124,23 +124,37 @@ func update_clock():
 	set_process(is_visible_in_tree() and (effect.texture!=null or passed<stop))
 
 func play(prize:String):
+	var target := prize.split(",")
+	if target.size()<2 or not target[0].is_valid_int() or not target[1].is_valid_int():
+		return
+	for entry in prizes:
+		if entry.id==target[0].to_int() and entry.count==target[1].to_int():
+			play_entry(entry)
+			return
+
+func play_entry(entry:Dictionary,rearrange:=false):
 	if not is_visible_in_tree():
 		return
-	var target := prize.split(",")
-	if target.size()<2:
-		return
 	for i in prizes.size():
-		if prizes[i].id==target[0].to_int() and prizes[i].count==target[1].to_int():
-			stop = ROUNDS*prizes.size()+i
-			speed = 0
-			offset = 0
-			passed = 0
-			update_clock()
-			return
+		if not is_same(entry,prizes[i]):
+			continue
+		if rearrange:
+			first = 0
+		# The destination is an index in the original list, the visible reel is cyclic.
+		stop = ROUNDS*prizes.size()+posmod(i-first,prizes.size())
+		speed = 0
+		passed = 0
+		draw_tiles()
+		update_clock()
+		return
+
+func halt():
+	stop = -1
+	update_clock()
 
 func draw_tiles():
 	for i in tiles.size():
-		var distance := posmod(i-passed,tiles.size())
+		var distance := posmod(i-first,tiles.size())
 		tiles[i].visible = distance<2
 		tiles[i].position.y = (offset/HEIGHT-distance)*SIZE
 
@@ -158,6 +172,7 @@ func _process(delta:float):
 	if offset>HEIGHT:
 		offset -= HEIGHT
 		passed += 1
+		first = (first+1)%tiles.size()
 		if passed==stop:
 			offset = 0
 			update_clock()
