@@ -1173,7 +1173,12 @@ func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 	if timing.expired(OS.is_debug_build()):
 		return false
 	var sync := timing.clock_request(role_id,clock)
-	return sync.is_empty() or send_text(831,sync)
+	if sync.is_empty():
+		return true
+	var sent := send_text(831,sync)
+	if sent and OS.has_feature("qa_load_perf") and perf.enabled:
+		print("QA_CLOCK_SENT 831")
+	return sent
 
 func transfer_to(data:Dictionary) -> bool:
 	if not active:
