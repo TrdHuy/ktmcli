@@ -22,7 +22,15 @@ func verify():
 	assert(game.magic.auras.has(Vector2i(BASE+5,11)) and game.magic.auras.has(Vector2i(BASE+6,11)))
 	assert(game.sprite_index.by_resource(42)==[BASE+5,BASE+6])
 	assert(game.magic_points()[BASE+5]==Vector2(150,120))
-	game.sprites.crowd.residents.replace(data.population.units,0)
+	var crowd = game.sprites.crowd
+	crowd.live = true
+	crowd.replace(data.population)
+	for id in [5,6,7]:
+		var actor := [id,42 if id!=7 else 55,false]
+		crowd.watch(id,Vector2(200,120),0)
+		crowd.previous[actor] = "old"
+		crowd.players[actor] = crowd.Player.new()
+	game.sprite_index.select_npc(5)
 	game.sprites.crowd.residents.active[5].opacity.alpha = 0.5
 	assert(game.effect_opacity()[BASE+5]==0.5)
 	var job:Dictionary = game.magic.take()
@@ -34,10 +42,17 @@ func verify():
 	game.magic.auras[Vector2i(BASE+5,11)].age = 0.3
 	game.creature_step(data,0.1)
 	assert(game.magic.auras[Vector2i(BASE+5,11)].age==0.3)
+	driver.population.receive(409,"6:2".to_utf8_buffer(),1)
+	driver.population.receive(409,"7:1".to_utf8_buffer(),1)
+	driver.population.receive(408,Codec.encode("npcrole",{1:7,2:55,5:150,6:120}),1)
 	driver.population.receive(409,"5:1".to_utf8_buffer(),1)
 	driver.population.receive(408,Codec.encode("npcrole",{1:5,2:42,5:160,6:140}),1)
 	data.population = driver.population.drain()
 	game.creature_step(data,0.1)
+	crowd.replace(data.population)
+	assert(crowd.watching.keys()==[6] and game.sprite_index.marked==0)
+	assert(crowd.players.keys()==[[6,42,false]] and crowd.previous.keys()==[[6,42,false]])
+	assert(crowd.residents.active[5].opacity.alpha==1.0)
 	assert(game.magic.auras[Vector2i(BASE+5,11)].age==0.0)
 	assert(game.magic.auras[Vector2i(BASE+6,11)].age>0.0)
 	assert(game.magic_points()[BASE+5]==Vector2(160,140))

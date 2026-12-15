@@ -1137,6 +1137,8 @@ func creature_step(session_data:Dictionary,dt:float):
 		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),
 				session_data.get("population",{}).has("units"),session_data.get("npc_revision",0)):
 			magic.aura(mark,0,session_data.rate)
+		for id in sprite_index.retired:
+			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
 	var now := Time.get_ticks_msec()
 	if session_data.get("phase")=="playing":
 		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)

@@ -45,6 +45,13 @@ func respawn(id:int,template:int):
 	players.erase(actor)
 	previous.erase(actor)
 
+func retire_npc(id:int,template:int):
+	var actor := [id,template,false]
+	players.erase(actor)
+	previous.erase(actor)
+	watching.erase(id)
+	residents.active.erase(id)
+
 func watch(id:int,hero:Vector2,now:int):
 	var timers := Timers.new()
 	timers.repeat("turn",now,10.0,200)
