@@ -64,6 +64,9 @@ static func run(root,Field,Spells):
 	clip.loop = false
 	magic.complete(magic.take(),clip)
 	assert(magic.overlays(points,true,1.0).size()==1 and magic.auras[id].cast)
+	# A long first frame cannot skip the last sprite of the cast.
+	assert(magic.overlays(points,true,0.1)[0].rect==1)
+	assert(magic.overlays(points,true,0.4)[0].rect==1)
 	assert(not magic.overlays(points,true,0.1))
 	game.free()
 	print("PASS monster spawn effects, duplicate cast, shared loop, quality, reuse and removal")

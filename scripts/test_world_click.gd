@@ -171,7 +171,8 @@ func check_ground(scene):
 	assert(game.motion.path.back()==Vector2(200,200))
 	game.terrain.zones[330] = 1
 	var clip := {"frames":[[1],[2]],"image":null}
-	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.75,game.terrain.zones,32)
+	assert(not game.ground.marker(Vector2.INF,clip,0.75,game.terrain.zones,32))
+	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.1,game.terrain.zones,32)
 	assert(ring.rect==[2] and ring.scale==0.5 and ring.tint.a==0.5)
 	game.motion.cancel()
 	assert(not game.motion.marker.is_finite())

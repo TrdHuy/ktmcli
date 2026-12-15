@@ -198,6 +198,7 @@ func session(data:Dictionary):
 	offices.ranks.clear()
 	leader_action.reset()
 	online = data.phase=="playing"
+	ground.playback = {"age":0.0}
 	local_actor = data.get("local_id",-1) if online else -1
 	leader.reset()
 	if data.phase=="loading_region":
@@ -984,13 +985,14 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		state.map_point = leader.sample
 	sample_base(dt)
 	apply_outfit_voice()
-	if motion.marker.is_finite():
-		if not motion.path:
-			motion.marker = Vector2.INF
-		else:
-			var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(magic.request(75,"Aura",0),{}),elapsed,terrain.zones,terrain.side)
-			if ring:
-				state.auras.append(ring)
+	if motion.marker.is_finite() and not motion.path:
+		motion.marker = Vector2.INF
+	if online or motion.marker.is_finite():
+		if not ground.playback.has("key"):
+			ground.playback.key = magic.request(75,"Aura",0)
+		var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(ground.playback.key,{}),dt,terrain.zones,terrain.side)
+		if ring:
+			state.auras.append(ring)
 	state.mounted = riding
 	state.lift = posture.lift
 	state.trail = posture.trail

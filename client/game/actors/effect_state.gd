@@ -26,8 +26,26 @@ static func attached(job:Dictionary,dt:float,hide:bool,owner_alpha:float) -> boo
 		job.alpha = owner_alpha
 		if job.hidden and not hide:
 			job.age = 0.0
+			job.erase("slot")
 		job.hidden = hide
 	return not job.hidden
+
+# Each sprite waits a full interval. A slow update never skips a sprite.
+# On repeat, hold the last sprite through the extra yield before frame zero.
+static func sample(job:Dictionary,count:int,looping:bool,dt:float) -> int:
+	if count<=0:
+		return -1
+	var slot:int = job.get("slot",-1)
+	if slot<0 or job.age+0.000001>=job.next_frame:
+		slot += 1
+		if slot>=count:
+			if not looping:
+				return -1
+			slot = -1
+		job.slot = slot
+		job.next_frame = job.age+1.0/count
+	job.age += dt
+	return count-1 if slot<0 else slot
 
 static func frame(job:Dictionary,point:Vector2,clip:Dictionary,index:int,ground:=false) -> Dictionary:
 	return {"effect":true,"point":point,"ground":ground,"rect":clip.frames[index],
