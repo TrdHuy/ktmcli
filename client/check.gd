@@ -2667,6 +2667,7 @@ func compare_speech(path:String):
 	quit()
 
 func check_chat():
+	preload("res://tests/rich_text.gd").run(root,preload("res://ui/chat.gd"),preload("res://infra/network/driver/proto.gd"))
 	var panel = preload("res://ui/voice_chat.gd").new()
 	var recorder = preload("res://infra/content/voice_recorder.gd").new()
 	root.add_child(panel)
