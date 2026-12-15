@@ -17,14 +17,14 @@ static func cached(version:int) -> Dictionary:
 	var item:Dictionary = doc.packs.intro
 	return read_pack(store.path(item),item)
 
-static func read_pack(path:String,item:Dictionary,dialog_only:=false) -> Dictionary:
+static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dictionary:
 	if not Store.new().verified(path,item):
 		return {}
 	var archive := ZIPReader.new()
 	if archive.open(path)!=OK:
 		return {}
 	var images := {}
-	for key in [DIALOG] if dialog_only else [BACK,LOGO,DIALOG]+SLIDER:
+	for key in [DIALOG,LOGO] if controls_only else [BACK,LOGO,DIALOG]+SLIDER:
 		if not archive.file_exists(key):
 			continue
 		var raw := archive.read_file(key)
@@ -35,6 +35,6 @@ static func read_pack(path:String,item:Dictionary,dialog_only:=false) -> Diction
 			continue
 		images[key] = ImageTexture.create_from_image(image)
 	archive.close()
-	if dialog_only:
+	if controls_only:
 		return images
 	return images if images.has_all([BACK,LOGO]) else {}

@@ -63,6 +63,7 @@ CASES = {
     "hit_labels": "hit labels",
     "reward_layer": "reward layer",
     "prompt_stack": "prompt stack",
+    "login_mark": "login mark",
     "gain_queue": "gain queue",
     "player_shop": "player shop",
     "shop_lifetime": "shop lifetime",
