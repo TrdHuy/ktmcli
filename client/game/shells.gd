@@ -13,14 +13,39 @@ var interval := 0.0
 var elapsed := 0.0
 var pending := {}
 var history := []
+var stage_version := 0
+var played := false
+var shell_name := ""
+var stage_labels := []
+var warning := ""
+const Tasks = preload("res://game/tasks.gd")
+
+static func item_name(items:Dictionary,id:int) -> String:
+	var title:String = items.get(str(id),{}).get("Name","Vỏ sò" if id==746 else "")
+	return "[lb]"+title.replace("[","[lb]")+"]"
+
+func record(color:String,verb:String,value:String,what:String):
+	if history.size()==20:
+		history.pop_front()
+	history.append("[color=#%s]%s [color=green]%s[/color] [color=yellow]%s[/color].[/color]"%[color,verb,value,what])
+
+func finish(data:Dictionary):
+	stage = data.stage
+	stage_version += 1
+	played = true
+	cleared = false
+	if data.success and data.first:
+		record("2aceef","Cược",str(bet),shell_name)
 
 func request(action:int,amount:int) -> Dictionary:
+	warning = ""
 	if action==0:
 		return {"op":"shells","action":0,"bet":-1}
 	if action not in [1,2,3] or not enabled[action] or left>0:
 		return {}
 	if action==1:
 		if amount not in OPTIONS:
+			warning = "Hãy đặt cược số vỏ sò của bạn!"
 			return {}
 		bet = amount
 	enabled.fill(false)
@@ -28,16 +53,20 @@ func request(action:int,amount:int) -> Dictionary:
 
 func receive(data:Dictionary,items:Dictionary):
 	left = 0
+	pending = {}
+	shell_name = item_name(items,746)
 	match data.kind:
 		0:
 			cleared = false
+			played = false
+			stage_labels.clear()
+			stage_version += 1
 			history.clear()
 			storage = data.storage
 			stage = data.stage
 			pos = data.pos
 			bet = data.bet if data.bet in OPTIONS else 2
 		1:
-			cleared = false
 			if data.success:
 				storage = data.storage
 				pos = data.pos if data.pos>=0 and data.pos<CELLS else 0
@@ -48,19 +77,19 @@ func receive(data:Dictionary,items:Dictionary):
 					elapsed = 0
 					enabled.fill(false)
 					return
-			stage = data.stage
-		2:
+			finish(data)
+		2,3:
 			if data.success:
-				stage = -1
 				cleared = true
-				var names := [items.get(str(data.item),{}).get("Name",""),"Tinh hoạt lực","Bạc","Đồng khóa"]
-				if data.type in [0,1,2,3]:
-					history.append("%s × %d"%[names[data.type],data.number])
-		3:
-			if data.success:
-				stage = -1
-				cleared = true
-				history.append("Vỏ sò × %d"%data.number)
+				stage_version += 1
+				if data.kind==3:
+					record("ff8438","Đổi được",str(data.number),shell_name)
+				elif data.type==0:
+					record("ff52ab","Nhận","%d cái"%data.number,item_name(items,data.item))
+				elif data.type in [1,2,3]:
+					var names := ["Tinh hoạt lực","Bạc","Đồng khóa"]
+					var value := str(data.number) if data.type==1 else Tasks.money(data.number)
+					record("ff52ab","Nhận",value,names[data.type-1])
 	enabled = data.enabled.duplicate()
 
 func advance(delta:float) -> bool:
@@ -73,52 +102,75 @@ func advance(delta:float) -> bool:
 	pos = (pos+1)%CELLS
 	left -= 1
 	if not left:
-		stage = pending.stage
+		finish(pending)
 		enabled = pending.enabled.duplicate()
-		if pending.first:
-			history.append("Vỏ sò −%d"%bet)
 		pending = {}
 	return true
 
-func reward(config:Dictionary,items:Dictionary) -> String:
-	if cleared or pos<0 or pos>=CELLS or left>0:
-		return ""
-	var factor:int = config.BetRates["Bet_%d"%bet]
-	for point in config.TreasurePosition:
-		if int(point)==pos:
-			return "%s × %d"%[items.get("745",{}).get("Name",""),factor]
-	if stage<0 or stage>=config.ExchangeSeashells.size():
-		return ""
-	var amount := int(config.ExchangeSeashells[stage].Value*bet/100.0)
+func cell(config:Dictionary) -> Dictionary:
 	for row in config.Cells:
 		for point in row.Position_1+row.Position_2+row.Position_3:
 			if int(point)==pos:
-				var value:int = row.ValuesByStage[stage]
-				var name:String = row.Name
-				if int(row.Type)==3:
-					name = items.get(str(value),{}).get("Name","")
-					value = 1
-				elif int(row.Type)==1:
-					name = "Bạc khóa"
-				return "%s × %d · Đổi %d vỏ sò"%[name,value*factor,amount]
-	return ""
+				return row
+	return {}
+
+func valid_stage(config:Dictionary) -> bool:
+	return stage>=0 and stage<6 and stage<config.ExchangeSeashells.size() and pos>=0 and pos<CELLS
+
+func treasure(config:Dictionary) -> bool:
+	for point in config.TreasurePosition:
+		if int(point)==pos:
+			return true
+	return false
+
+func reward(config:Dictionary,items:Dictionary) -> String:
+	if cleared or left>0:
+		return ""
+	var chest := treasure(config)
+	if not valid_stage(config):
+		if not played:
+			return ""
+		return "Chúc mừng bạn nhận được Bảo rương!" if chest else "Thật đáng tiếc, cần chút may mắn nữa thôi!"
+	var factor:int = config.BetRates["Bet_%d"%bet]
+	var template := "Nhận được [color=green]%s[/color] [color=yellow]%s[/color]"
+	if chest:
+		return template%["%d cái"%factor,item_name(items,745)]
+	var row := cell(config)
+	if row.is_empty() or stage>=row.ValuesByStage.size():
+		return ""
+	var value:int = row.ValuesByStage[stage]
+	var number := str(value*factor)
+	var title := ""
+	match int(row.Type):
+		0:
+			title = "Tinh hoạt lực"
+		1,2:
+			title = "Bạc khóa" if int(row.Type)==1 else "Đồng khóa"
+			number = Tasks.money(value*factor)
+		3:
+			title = item_name(items,value)
+			number = "%d cái"%factor
+		_:
+			return ""
+	var amount := int(config.ExchangeSeashells[stage].Value*bet/100.0)
+	return template%[number,title]+" hoặc đổi được [color=green]%d[/color] [color=yellow]%s[/color]"%[amount,shell_name]
 
 func stages(config:Dictionary,items:Dictionary) -> Array:
-	if cleared or left>0 or stage<0 or stage>=config.ExchangeSeashells.size() or pos<0 or pos>=CELLS:
+	if cleared or left>0 or not valid_stage(config):
 		return []
-	for row in config.Cells:
-		for point in row.Position_1+row.Position_2+row.Position_3:
-			if int(point)!=pos:
-				continue
-			var labels := []
-			for amount in row.ValuesByStage:
-				var value := int(amount)
-				match int(row.Type):
-					3:
-						labels.append(items.get(str(value),{}).get("Name",""))
-					0:
-						labels.append("%d %s"%[value,row.Name])
-					_:
-						labels.append("%s %s"%[preload("res://game/tasks.gd").money(value),row.Name])
-			return labels
-	return []
+	# A valid treasure stage changes the selection without rewriting stage labels.
+	if treasure(config):
+		return stage_labels if stage_labels else ["","","","","",""]
+	var row := cell(config)
+	var labels := []
+	for amount in row.get("ValuesByStage",[]):
+		var value := int(amount)
+		match int(row.Type):
+			3:
+				labels.append(items.get(str(value),{}).get("Name",""))
+			0:
+				labels.append("%d %s"%[value,row.Name])
+			_:
+				labels.append("%s %s"%[Tasks.money(value),row.Name])
+	stage_labels = labels
+	return labels
