@@ -629,6 +629,7 @@ func compare_updates(path:String):
 	check_meter()
 	check_local_map()
 	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
+	preload("res://tests/follow.gd").run(preload("res://game/world/follow.gd").new(),preload("res://game/actors/selection.gd"))
 	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())
 	preload("res://tests/radar.gd").run(root,preload("res://game/radar.gd"),preload("res://ui/radar.gd").new())
 	check_world_map()
@@ -3434,6 +3435,10 @@ func check_auto_panel():
 	assert(prefs.data[2][2]==1000 and prefs.data[3][3]==2)
 	assert(prefs.data[1][11]==source[1][11] and prefs.data[1][12]==101 and prefs.data[4][2]==107)
 	assert(source[2][2]==800 and source[3][3]==1)
+	var ignored = preload("res://ui/ignored_items.gd").new()
+	root.add_child(ignored)
+	preload("res://tests/ignored_items.gd").check(ignored,prefs)
+	ignored.free()
 	menu.free()
 	print("PASS automation menu bounds, mode, cancellation and untouched fields")
 

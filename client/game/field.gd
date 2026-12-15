@@ -3,6 +3,7 @@ var tasks = preload("res://game/tasks.gd").new()
 var tracked := []
 var inventory = preload("res://game/inventory.gd").new()
 var capacity := 0
+var camera = preload("res://game/world/follow.gd").new()
 var rating = preload("res://game/item_details.gd").new()
 var items := {}
 var symbols := {}
@@ -158,6 +159,7 @@ func session(data:Dictionary):
 	motion.facing = data.get("direction",0)
 	creatures.clear()
 	fallen.clear()
+	camera.reset()
 	sprites.crowd.reset(data.phase=="playing",markers,tables.get("maps"))
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if frozen:
@@ -442,9 +444,11 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	pad_margin = margin
 	step(minf(dt,0.1))
 	var view := get_viewport_rect().size
-	var focus := (view/2+Vector2(0,44)).round()
-	var origin := focus-hero.round()*Vector2(1,-1)
+	var anchor := (view/2+Vector2(0,44)).round()
 	var zoom := 300.0/clampf(display[2],150.0,450.0)
+	var follow:Vector2 = camera.advance(hero,dt,online and not trial.actors and not frozen)
+	var focus := anchor+((hero-follow)*Vector2(1,-1)*zoom).round()
+	var origin := focus-hero.round()*Vector2(1,-1)
 	scale = Vector2.ONE*zoom
 	position = focus*(1-zoom)
 	var area := Rect2(focus-focus/zoom,view/zoom).grow(120)
@@ -453,7 +457,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}

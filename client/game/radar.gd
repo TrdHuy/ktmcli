@@ -15,7 +15,7 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 	if session.phase!="playing" or state.trial.actors:
 		return {}
 	var rows := []
-	var result := {"focus":state.focus,"rows":rows,"allowed":allowed}
+	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":rows,"allowed":allowed}
 	if not allowed:
 		return result
 	var hero:Vector2 = state.hero.round()

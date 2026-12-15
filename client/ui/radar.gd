@@ -25,7 +25,7 @@ func contains(point:Vector2) -> bool:
 func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary,scene:int,now:int):
 	visible = not data.is_empty()
 	if visible:
-		position = Vector2(data.focus.x-119,6)
+		position = Vector2(data.get("anchor",data.focus).x-119,6)
 	allowed = visible and data.allowed
 	if generation!=scene or not allowed:
 		active.clear()
