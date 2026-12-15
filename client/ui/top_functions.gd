@@ -2,8 +2,10 @@ extends Control
 
 const HintButton = preload("res://ui/hint_button.gd")
 const LABELS := ["Kỳ trân các","Vỏ sò","Nạp đầu","Phúc lợi","Hoạt động","Xếp hạng","Chúc phúc"]
+const CAPTIONS := ["Cửa\nhàng","Quay\nsò","Quà\nnạp đầu","Phúc\nlợi","Hoạt\nđộng","Bảng\nxếp hạng","Chúc\nphúc"]
 const ACTIONS := ["shop","shells","first_recharge","welfare","agenda","rank","prayer"]
 const DURATION := 0.2
+var sheet:Texture2D
 var buttons := []
 var strip := HBoxContainer.new()
 var fold := Button.new()
@@ -40,6 +42,32 @@ func _ready():
 		toggle.pressed.connect(slide.bind(toggle==unfold))
 		add_child(toggle)
 	reset()
+	if sheet:
+		paint()
+
+func region(index:int,edge:int) -> AtlasTexture:
+	var sprite := AtlasTexture.new()
+	sprite.atlas = sheet
+	sprite.region = Rect2(index*110,0,edge,edge)
+	sprite.filter_clip = true
+	return sprite
+
+func set_art(texture:Texture2D):
+	if texture==sheet:
+		return
+	sheet = texture if texture and texture.get_size()==Vector2(1100,110) else null
+	if buttons:
+		paint()
+
+func paint():
+	var indicator := region(7,32) if sheet else null
+	for i in buttons.size():
+		buttons[i].set_art(region(i,110) if sheet else null,indicator,CAPTIONS[i],LABELS[i])
+	for toggle in [fold,unfold]:
+		toggle.icon = region(8 if toggle==fold else 9,50) if sheet else null
+		toggle.expand_icon = true
+		toggle.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		toggle.text = "" if sheet else ("›" if toggle==fold else "‹")
 
 func layout(view:Vector2):
 	position = Vector2(minf(450,view.x-size.x),230)
@@ -47,7 +75,7 @@ func layout(view:Vector2):
 func reset():
 	set_process(false)
 	expanded = true
-	strip.position.x = 0
+	strip.position.y = 0
 	strip.show()
 	fold.show()
 	unfold.hide()
@@ -82,7 +110,7 @@ func slide(show_bar:bool):
 func _process(delta:float):
 	elapsed += delta
 	var t := minf(elapsed/DURATION,1)
-	strip.position.x = strip.size.x*(t if expanded else 1-t)
+	strip.position.y = -strip.size.y*(t if expanded else 1-t)
 	if t>=1:
 		set_process(false)
 		expanded = not expanded
