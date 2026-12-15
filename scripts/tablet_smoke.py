@@ -198,7 +198,11 @@ class Tablet:
             if not any(marker in line for line in entries):
                 raise RuntimeError("Missing performance event " + marker)
         for line in entries:
-            if re.fullmatch(r"[a-zA-Z_0-9= -]+", line):
+            if re.fullmatch(r"[a-zA-Z_0-9= -]+", line) or re.fullmatch(
+                r"flow=\d+ stage=portal_check gate=\d+ attempt=\d+ "
+                r"distance=\d+\.\d{2} radius=\d+\.\d{2}",
+                line,
+            ):
                 print("PERF", line, flush=True)
         print("PASS load trace enabled", flush=True)
 

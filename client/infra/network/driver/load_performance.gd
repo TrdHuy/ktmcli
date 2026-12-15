@@ -84,6 +84,12 @@ func receive(command:int):
 		write(span[0],"server_receive","command=%s ms=%d"%[COMMANDS[command],Time.get_ticks_msec()-span[1]])
 
 func portal(map_id:int,key:int,serial:int,gate:Dictionary={}):
+	if not enabled:
+		return
+	# A repeated trigger replaces the timer, even when no reply could
+	# be associated. This is not proof that the server received a packet.
+	if active and journey=="portal" and requests.has(123):
+		write(active,"portal_pending","map=%d key=%d attempt=%d elapsedMs=%d"%[destination,portal_id,attempt,Time.get_ticks_msec()-requests[123][1]])
 	begin("portal",map_id)
 	portal_id = key
 	attempt = serial
@@ -92,7 +98,12 @@ func portal(map_id:int,key:int,serial:int,gate:Dictionary={}):
 	send(123)
 
 func response(map_id:int,key:int,serial:int,code:int):
-	if not active or journey!="portal" or map_id!=destination or portal_id!=key or (serial>0 and serial!=attempt):
+	if not active or journey!="portal" or not requests.has(123):
+		return
+	# Errors 0..4 can carry only the role and error code. Preserve the
+	# unresolved request rather than charging a stale reply to this attempt.
+	if map_id!=destination or portal_id!=key or (serial>0 and serial!=attempt):
+		write(active,"portal_reply_unmatched","map=%d key=%d attempt=%d code=%d"%[map_id,key,serial,code])
 		return
 	receive(123)
 	if code!=-1:
