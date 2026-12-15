@@ -270,7 +270,10 @@ func compare_accounts(path:String):
 		var row:Dictionary = JSON.parse_string(samples.get_line())
 		var expected:Array = row.fields
 		var matches := false
-		if row.kind=="request":
+		if row.kind=="history":
+			var encoded := preload("res://infra/network/driver/server_history.gd").packet(int(expected[0]),int(expected[1]),expected[2])
+			matches = encoded.hex_encode()==row.hex
+		elif row.kind=="request":
 			var request := Proto.verify(expected[0],int(expected[1]),expected[2])
 			matches = request.hex_encode()==row.hex
 		else:
@@ -2042,6 +2045,7 @@ func check_directory():
 	print("PASS server groups, recent, maintenance, empty and QA mapping")
 
 func check_server_view():
+	preload("res://tests/server_history.gd").check(preload("res://infra/network/driver/server_history.gd"),preload("res://infra/network/driver/proto.gd"))
 	var servers = preload("res://ui/account/login/servers.gd").new()
 	root.add_child(servers)
 	var host := {"id":3,"name":"Sample","status":"Tốt","message":"Test"}

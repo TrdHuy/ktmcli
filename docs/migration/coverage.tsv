@@ -730,3 +730,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Titles/UIRoleInfo_TitlesTab_Item.c
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIFlicker.cs	cff9615f743261f08804d666f900765e3a1695e8	PARTIAL	client/ui/activity_hint.gd	128	client/tests/welfare_hints.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UISliderText.cs	2dfda82b0b17be4a0a8670eb673f40b0b2861e12	PARTIAL	client/ui/progress_text.gd	128	client/tests/welfare_hints.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Download.cs	b74d6e0cc5f512e7d3a08996b64f7f3c1d4b9fe4	PARTIAL	client/infra/content/updater.gd	128	scripts/test_resource_zip.py
+Assets/Scripts/FSPlay/KiemVu/PlatformUserLogin.cs	56729d5a108e57c0a5a1d4d9b1b67729c005c9f6	PARTIAL	client/infra/network/driver/server_history.gd	128	client/tests/server_history.gd

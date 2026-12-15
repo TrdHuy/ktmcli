@@ -367,6 +367,7 @@ func perform(op:String,data:Dictionary):
 			driver.failure = ""
 			driver.settings.game_port = selected.port
 			driver.server_id = data.id if data.id!=0 else 1
+			driver.history.select(data.id)
 			var identity:Dictionary = driver.verified_account
 			driver.verified_account = {}
 			if await driver.open_server(identity):
@@ -398,6 +399,7 @@ func perform(op:String,data:Dictionary):
 				if not driver.choose(data.get("index",-1)):
 					phase = "roster"
 					return
+				driver.note_server()
 			elif not await driver.create_role(data):
 				driver.drop()
 				phase = "lost"

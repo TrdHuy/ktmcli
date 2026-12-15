@@ -32,6 +32,7 @@ var character := {}
 var settings := {}
 const PROTOCOL := 20140624
 var server_id := 1
+var history = preload("res://infra/network/driver/server_history.gd").new()
 var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
 
@@ -952,6 +953,23 @@ func choices() -> Array:
 		rows.append({"name":roster[i].name,"level":roster[i].level,"faction":roster[i].faction,"sex":roster[i].sex})
 	return rows
 
+func note_server():
+	if not directory.by_id.has(server_id):
+		return
+	# Before the first clock sync the game clock is monotonic.
+	var data:PackedByteArray = history.visit(uid,server_id,Time.get_ticks_msec())
+	if data.is_empty():
+		return
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 12
+	http.max_redirects = 0
+	http.body_size_limit = 4096
+	var url := "http://127.0.0.1:%d/WriteUserLogInServerId.aspx"%int(settings.sdk_port)
+	if http.request_raw(url,["Content-Type: application/x-www-form-urlencoded"],HTTPClient.METHOD_POST,data)==OK:
+		await http.request_completed
+	http.queue_free()
+
 func enter() -> bool:
 	if role_id<=0:
 		return false
@@ -1029,6 +1047,7 @@ func create_role(data:Dictionary) -> bool:
 	if data.sex not in [0,1] or data.village not in villages or roster.size()>=4:
 		return false
 	var body := Creation.request(identity,data.sex,data.nickname,server_id,data.village)
+	note_server()
 	var result := (await request(102,body)).get_string_from_utf8()
 	failure = Creation.error(result)
 	if not failure.is_empty() or not receive_roster(result):

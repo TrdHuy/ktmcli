@@ -1,6 +1,7 @@
 """Exercise a different map using synthetic login replies on a disposable Android emulator."""
 
 import base64
+import hashlib
 import json
 import os
 import struct
@@ -78,7 +79,13 @@ class Account(BaseHTTPRequestHandler):
             "/VerifyAccount.aspx": {1: "7", 2: "test", 3: 1, 5: "fixture"},
         }
         body = self.rfile.read(int(self.headers["Content-Length"]))
-        if self.path=="/GetServerList.aspx":
+        if self.path=="/WriteUserLogInServerId.aspx":
+            visit=decode(body,raw=True)
+            assert self.headers["Content-Type"]=="application/x-www-form-urlencoded"
+            assert visit[3]==7 and visit[4]==b"7"
+            assert visit[2]==hashlib.md5(str(visit[1]).encode()).hexdigest().upper().encode()
+            data=b""
+        elif self.path=="/GetServerList.aspx":
             assert body==b"strUID=-1"
             item = record({2:7,5:"Sample A",7:4,13:"Test"})
             busy = record({2:8,5:"Sample B",7:1})
