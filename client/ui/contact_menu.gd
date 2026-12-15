@@ -4,8 +4,7 @@ var info := Button.new()
 var remove := Button.new()
 var current := {}
 var events := []
-var delay := -1.0
-var opened := -1
+var outside := preload("res://ui/outside_press.gd").new()
 
 func _ready():
 	hide()
@@ -26,23 +25,18 @@ func _ready():
 		hide())
 
 func open(point:Vector2,bounds:Vector2,row:Dictionary):
+	# Cancel any pressed button before binding a different contact.
+	hide()
 	current = row
 	position = point.clamp(Vector2.ZERO,(bounds-size).max(Vector2.ZERO))
-	delay = -1
-	opened = Engine.get_process_frames()
+	outside.arm()
 	move_to_front()
 	show()
 
 func _input(event:InputEvent):
-	if not is_visible_in_tree() or opened==Engine.get_process_frames() or delay>=0:
-		return
-	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
-		if not get_global_rect().has_point(event.position):
-			delay = 0.1
+	if is_visible_in_tree():
+		outside.inspect(event,get_global_rect())
 
 func _process(dt:float):
-	if delay<0 or not visible:
-		return
-	delay -= dt
-	if delay<=0:
+	if is_visible_in_tree() and outside.expired(dt):
 		hide()

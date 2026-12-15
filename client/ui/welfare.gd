@@ -12,6 +12,7 @@ var panel := Panel.new()
 const TAB_LABELS := {637:"Thưởng nạp",541:"Online",543:"7 ngày",553:"Tích lũy",634:"Tăng cấp",850:"Thẻ tháng"}
 var close := Button.new()
 var tabs := {}
+var headers := preload("res://ui/tab_panel.gd").new()
 var pages := {}
 var started := {}
 var views := {}
@@ -55,11 +56,11 @@ func _ready():
 	panel.hide()
 	set_process(false)
 	panel.size = Vector2(900,480)
-	var group := ButtonGroup.new()
 	for code in TAB_LABELS:
 		var tab := Button.new()
 		tab.toggle_mode = true
-		tab.button_group = group
+		tab.button_group = headers
+		tab.toggled.connect(tab_changed.bind(code))
 		tab.position = Vector2(15+132*tabs.size(),12)
 		tab.size = Vector2(128,48)
 		tab.text = TAB_LABELS[code]
@@ -217,17 +218,18 @@ func dismiss():
 	views.clear()
 	events.append({"op":"welfare","action":"close","kind":0})
 
+func tab_changed(active:bool,code:int):
+	if active:
+		choose(code)
+
 func choose(code:int):
 	if code==0:
 		dismiss()
 		return
 	if code==kind or not tabs.has(code):
 		return
-	if pages.has(kind):
-		pages[kind].hide()
 	kind = code
-	tabs[code].button_pressed = true
-	pages[code].show()
+	headers.select(tabs.values(),pages.values(),tabs.keys().find(code))
 	draw_tabs()
 	set_process(code==541 and views.has(541) and daily_pages[541].opened)
 	if started.has(code):

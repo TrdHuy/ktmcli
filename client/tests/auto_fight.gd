@@ -35,6 +35,10 @@ static func run(root,menu,model,Prefs,Session):
 	menu.events.clear()
 	menu.textures.auto_arrow = ImageTexture.create_from_image(Image.create(41,20,false,Image.FORMAT_RGBA8))
 	menu.open(source,choices)
+	assert(menu.buttons[2].button_pressed)
+	menu.buttons[1].button_pressed = true
+	assert(menu.pages[1].visible and not menu.pages[2].visible)
+	menu.buttons[2].button_pressed = true
 	assert(menu.pages[2].visible and menu.buttons[2].position.x<menu.buttons[1].position.x)
 	assert(menu.arrows.size()==8 and menu.arrows.all(func(arrow):return arrow.texture!=null))
 	assert(menu.slots[0][4].text=="K9" and menu.slots[1][4].icon==null)

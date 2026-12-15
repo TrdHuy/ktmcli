@@ -34,6 +34,11 @@ static func run(root,menu,service,codec,model):
 	ui.receive(team.snapshot(),schools,{},images,maps,cards)
 	var first = ui.roster.get_child(0)
 	assert(ui.art.texture==icon and ui.tabs[0].alternate_image==icon and first.captain.texture==icon)
+	assert(first.get_theme_stylebox("normal").texture==icon)
+	ui.tabs[1].button_pressed = true
+	assert(ui.requests.visible and not ui.members.visible)
+	ui.tabs[0].button_pressed = true
+	assert(ui.members.visible and not ui.requests.visible)
 	assert(first.role==9 and ui.selected==9 and first.button_pressed and not ui.controls.promote.visible)
 	assert(not first.disabled and first.captain.visible and first.area.text=="Start" and first.title.text=="Me")
 	assert(first.faction.get_theme_color("font_color")==Color("8abdff") and first.preview.skin.Armor=="Male")

@@ -3,6 +3,7 @@ extends RefCounted
 static func run(root, menu, service, codec):
 	var view = menu.new()
 	root.add_child(view)
+	view.show()
 	var guild = service.new()
 	var role := {1:9,6:24,7:60000,38:1,39:1}
 	var schools := {"7":{"Name":"Water","Elemental":3}}
@@ -55,6 +56,24 @@ static func run(root, menu, service, codec):
 	assert("Water" in roster.players.get_item_text(1) and "[OFF]" in roster.players.get_item_text(0))
 	roster.players.buttons[1].pressed.emit()
 	assert(roster.options.visible and not roster.picker.visible)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = Vector2(-1,-1)
+	roster._input(press)
+	assert(roster.outside.delay<0)
+	roster.outside.opened = -1
+	roster._input(press)
+	roster._process(0.05)
+	assert(roster.options.visible)
+	roster._process(0.06)
+	assert(not roster.options.visible and not roster.selected and not roster.events)
+	roster.players.buttons[1].pressed.emit()
+	roster.outside.opened = -1
+	roster._input(press)
+	roster.players.buttons[1].pressed.emit()
+	roster._process(0.2)
+	assert(roster.options.visible and roster.selected[1]==22)
 	roster.change.pressed.emit()
 	assert(roster.picker.visible and roster.ranks.item_count==4)
 	roster.confirm.pressed.emit()

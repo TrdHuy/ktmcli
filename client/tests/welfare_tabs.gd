@@ -21,7 +21,7 @@ static func check(panel,driver,Proto):
 	assert(panel.tabs.keys()==[637,541,543,553,634,850])
 	for code in panel.tabs:
 		assert(not panel.hints[code].visible and not panel.hints[code].is_processing())
-		panel.tabs[code].pressed.emit()
+		panel.tabs[code].button_pressed = true
 		assert(panel.tabs[code].button_pressed and panel.tabs[code].icon.region.position.y==77)
 		assert(driver.request(panel.events.pop_front(),9)==[code,"9"])
 		panel.tabs[code].pressed.emit()

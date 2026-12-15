@@ -10,6 +10,7 @@ var forward := Button.new()
 var kick := Button.new()
 var close := Button.new()
 var options := HBoxContainer.new()
+var outside := preload("res://ui/outside_press.gd").new()
 var change := Button.new()
 var picker := HBoxContainer.new()
 var ranks := OptionButton.new()
@@ -77,6 +78,15 @@ func _ready():
 		bar.add_child(dismiss)
 		dismiss.pressed.connect(cancel)
 
+func _input(event:InputEvent):
+	if options.is_visible_in_tree():
+		outside.inspect(event,options.get_global_rect())
+
+func _process(dt:float):
+	if options.is_visible_in_tree() and outside.expired(dt):
+		options.hide()
+		selected = {}
+
 func page(delta:int):
 	var trigger := back if delta<0 else forward
 	if not visible or trigger.disabled:
@@ -120,6 +130,7 @@ func select(index:int):
 	if person[1]==view.me:
 		return
 	selected = person
+	outside.arm()
 	options.show()
 	change.disabled = view.rank not in [1,2]
 	ranks.clear()

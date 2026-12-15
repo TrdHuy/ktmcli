@@ -3801,12 +3801,14 @@ func check_contacts():
 	menu.layout(Vector2(1280,720))
 	var popup = menu.popup
 	popup.open(Vector2(100,100),menu.panel.size,{1:6,2:12})
-	popup.opened = -1
+	popup.outside.opened = -1
 	var touch := InputEventScreenTouch.new()
 	touch.pressed = true
 	touch.position = popup.global_position+Vector2(20,20)
 	popup._input(touch)
-	assert(popup.delay<0)
+	assert(popup.outside.delay<0)
+	popup._process(0.2)
+	assert(popup.visible and popup.current[2]==12)
 	touch.position = Vector2.ZERO
 	popup._input(touch)
 	popup._process(0.05)
