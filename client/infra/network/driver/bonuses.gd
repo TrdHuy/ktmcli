@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Activity = preload("res://infra/network/driver/activity.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const PAGES := {1:3,27:4,38:2,39:1}
 
@@ -21,7 +22,7 @@ static func decode(body:PackedByteArray,overview:Dictionary={}) -> Array:
 			if activity in [38,39]:
 				overview["invalid_total"] = true
 			continue
-		overview[activity] = {"hint":"1" in fields[0].split(","),"amount":fields[1].to_int()}
+		overview[activity] = {"hint":Activity.hint(state),"amount":fields[1].to_int()}
 		if not page[1]:
 			continue
 		if activity==1:

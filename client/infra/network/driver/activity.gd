@@ -6,18 +6,22 @@ static func flagged(words:Array,bit:int) -> bool:
 	var index := bit>>5
 	return index>=0 and index<words.size() and (int(words[index])&(1<<(bit%32)))!=0
 
+static func reward_bit(index:int,by_level:bool,badge:bool) -> int:
+	# Badge positions start at one. Only the login badge subtracts one.
+	if by_level:
+		return index*2+1
+	return mini(index-int(badge),31)
+
 static func reward_state(rows:Array,progress:int,flags:Array,id:int,by_level:bool) -> Dictionary:
 	var result := {"available":false,"state":0}
 	for i in rows.size():
 		var row:Dictionary = rows[i]
 		if progress<row[2]:
 			continue
-		var index := (i+1)*2+1 if by_level else i
-		if not flagged(flags,index):
+		if not flagged(flags,reward_bit(i+1,by_level,true)):
 			result.available = true
 		if id==row[1] and result.state==0:
-			var claimed := flagged(flags,id*2+1 if by_level else id)
-			result.state = 2 if claimed else 1
+			result.state = 2 if flagged(flags,reward_bit(id,by_level,false)) else 1
 	return result
 
 static func online(record:Dictionary,received:int,now:int) -> Dictionary:

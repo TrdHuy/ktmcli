@@ -1,16 +1,16 @@
 extends RefCounted
 
+const Activity = preload("res://infra/network/driver/activity.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const ERRORS := ["","Không có thẻ tháng, không thể nhận thưởng!","Đã quá hạn nhận thưởng!","Đã nhận quà ngày hôm nay rồi!","Chưa đến thời gian nhận quà này!","Túi đồ không đủ khoảng trống!","Lỗi tham số!","Thiết lập hệ thống bị lỗi!","Thiết lập hệ thống bị lỗi!"]
 var data := {}
 var selected := -1
 
 func state(day:int) -> int:
-	if not data or not data[3] or day<1 or day>data[2]:
+	if not data or day<1:
 		return 2
-	if day>data[3].length():
-		return 0 if day==data[2] else 2
-	return data[3].unicode_at(day-1)-48
+	var value = Activity.day_state(data,day)
+	return 2 if value==null else value
 
 func request(intent:Dictionary,role:int) -> Array:
 	if not data:
@@ -37,7 +37,7 @@ func update(code:int,body:PackedByteArray,tips:Array) -> Dictionary:
 			return {}
 		var error := fields[1].to_int()
 		if error==0 and selected<=data[3].length():
-			data[3] = data[3].left(selected-1)+"1"+data[3].substr(selected)
+			Activity.set_day(data,selected,1)
 		elif error>0 and error<ERRORS.size():
 			tips.append(ERRORS[error])
 		selected = -1

@@ -6,6 +6,7 @@ import subprocess
 
 CASES = {
     "advertise_item": "warehouse inspection",
+    "reward_flags": "reward flags",
     "slots": "slots and reward list",
     "select_item": "selection strip",
     "top_functions": "top functions 616",

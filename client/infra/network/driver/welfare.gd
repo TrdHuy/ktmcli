@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Activity = preload("res://infra/network/driver/activity.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 var category := 0
 var replied := 0
@@ -69,16 +70,6 @@ func request(intent:Dictionary,role:int) -> Array:
 				return [category+1,"%d:%d"%[role,row.id]]
 	return []
 
-static func state(kind:int,row:Dictionary,data:Dictionary,level:int) -> int:
-	var id:int = row[1]
-	if id<0 or row[2]>(data[4] if kind==553 else level):
-		return 0
-	if kind==553:
-		return 2 if data[5] & (1<<mini(id,31)) else 1
-	var bit := id*2+1
-	var word := bit>>5
-	return 2 if data[2] and word<data[2].size() and (data[2][word] & (1<<(bit%32))) else 1
-
 func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get_ticks_msec()):
 	const Bonuses = preload("res://infra/network/driver/bonuses.gd")
 	if code==category:
@@ -109,13 +100,21 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 		page = data
 		rows = []
 		hint_steps.clear()
+		var flags:Array = [data[5]] if code==553 else (data[2] if data[2] else [])
+		var progress:int = data[4] if code==553 else level
 		if data[1]:
 			for row in data[1]:
-				# The badge uses the 1-based position, not the configured reward ID.
 				var position := rows.size()+1
-				if (code!=634 or data[2]!=null) and state(code,{1:position,2:row[2]},data,level)==1:
+				var eligible:bool = progress>=row[2]
+				if eligible and flags and not Activity.flagged(flags,Activity.reward_bit(position,code==634,true)):
 					hint_steps[position] = true
-				rows.append({"id":row[1],"threshold":row[2],"goods":row[3] if row[3] else "","state":state(code,row,data,level)})
+				var status := 0
+				if eligible and row[1]>=0:
+					status = 2 if Activity.flagged(flags,Activity.reward_bit(row[1],code==634,false)) else 1
+				var goods := PackedStringArray()
+				for pair in Activity.items(row[3] if row[3] else ""):
+					goods.append("%d,%d"%pair)
+				rows.append({"id":row[1],"threshold":row[2],"goods":"|".join(goods),"state":status})
 	elif code==category+1:
 		var values := body.get_string_from_utf8().split(":")
 		var index := 2 if code==554 else 0
@@ -147,7 +146,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 		received_ms = now
 		rows = []
 		roll = {}
-		var history = data[6].split("|") if data[6] else []
+		var history:String = data[6] if data[6] else ""
 		var steps = data[3] if online else data[1]
 		if data[2 if online else 3] and steps:
 			for step in steps:
@@ -157,9 +156,9 @@ func daily(code:int,body:PackedByteArray,now:int):
 					id = threshold
 				var prizes = step[3 if online else 1]
 				var labels := PackedStringArray()
-				var saved:PackedStringArray = history[id].split(",") if id>=0 and id<history.size() else PackedStringArray()
-				if id<=data[5] and saved.size()==2 and saved[0].is_valid_int() and saved[1].is_valid_int():
-					labels.append(history[id])
+				var saved := Activity.received(history,id)
+				if id<=data[5] and saved[0]:
+					labels.append("%d,%d"%[saved[1],saved[2]])
 				elif prizes:
 					for prize in prizes:
 						labels.append("%d,%d"%[prize[1],prize[2]])
@@ -181,15 +180,13 @@ func publish_daily():
 
 func refresh():
 	var next := -1
+	if rows:
+		if category==541:
+			next = Activity.online(page,received_ms,received_ms).current
+		else:
+			var weekly := Activity.week(page)
+			if weekly.info:
+				next = weekly.info[3]
 	for row in rows:
-		row.state = 2 if row.id<=page[5] else 0
-		if row.state==2 or page[4]<=row.threshold:
-			continue
-		if category==543 and row.id==page[5]+1:
-			next = row.id
-		elif category==541 and row.id<=rows.size() and (next==-1 or row.id<next):
-			next = row.id
-	for row in rows:
-		if row.id==next and next!=-1:
-			row.state = 1
+		row.state = 2 if row.id<=page[5] else int(row.id==next and next!=-1)
 	publish_daily()

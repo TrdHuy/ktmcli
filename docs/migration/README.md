@@ -98,7 +98,7 @@ Bộ direct còn có 50 mẫu đối chiếu long, double, chuỗi UTF-8 và th�
 
 Bộ hợp đồng hiện có 700 mẫu cho 175 kiểu từ 129 file. Thời gian DateTime dùng tick nguyên, tránh mất độ chính xác khi đi qua JSON. 160 ca bổ sung dùng hàm tính của Unity để đối chiếu trạng thái quà cấp độ, đăng nhập, online, thẻ tháng, gợi ý và giá. Giá và đồng hồ đến từ dữ liệu kiểm thử. Một số hàm gốc dùng chỉ số từ 1, số khác dùng chỉ số từ 0. Giữ nguyên cả phép so sánh ID của mốc tiếp theo với số giây online trong mã gốc.
 
-XML của các sự kiện, giao diện nhận thưởng, xử lý giao dịch và đồng bộ với server vẫn đang mở. Các hàm kiểm tra thuộc tính hoạt động chưa thay đổi UI hoặc gửi yêu cầu nhận vật phẩm.
+Trên #128, sáu mục phúc lợi đã dùng dữ liệu gói tin và có kiểm thử giao diện. Với đăng nhập tích lũy, dấu báo quà đầu tiên đọc bit 0, còn trạng thái nút nhận quà ID 1 đọc bit 1. Hai kết quả có thể khác nhau như trong SeriesLogin.cs. Bài scripts/test_reward_flags.gd kiểm tra riêng bốn tổ hợp bit và yêu cầu nhận thưởng. Cấu hình XML ngoại tuyến và nghiệm thu trên máy chủ QA còn mở.
 
 ## M4, M5, M6 và M10 · Tìm đường giữa các bản đồ
 
