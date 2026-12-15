@@ -59,7 +59,16 @@ func _ready():
 	taken.text = "Đã nhận"
 	taken.pivot_offset = taken.size/2
 	taken.rotation = -PI/4
-	visibility_changed.connect(update_clock)
+	visibility_changed.connect(func():
+		# The slot prefab stops its simulation when its tab deactivates.
+		# Server award timing is independent of the animation.
+		if not is_visible_in_tree():
+			stop = -1
+		elif state!=-1:
+			frame = 0
+			elapsed = 0.0
+			draw_effect()
+		update_clock())
 	set_process(false)
 
 func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dictionary):
@@ -115,6 +124,8 @@ func update_clock():
 	set_process(is_visible_in_tree() and (effect.texture!=null or passed<stop))
 
 func play(prize:String):
+	if not is_visible_in_tree():
+		return
 	var target := prize.split(",")
 	if target.size()<2:
 		return

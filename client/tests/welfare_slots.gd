@@ -1,9 +1,11 @@
 extends RefCounted
 
 static func check(panel,driver,model):
+	panel.dismiss()
+	panel.events.clear()
 	panel.show()
 	panel.panel.show()
-	var slots = panel.slots
+	var slots = panel.daily_pages[541]
 	assert(slots.duration(0)=="0 giây" and slots.duration(3601)=="1 giờ 1 giây")
 	assert(slots.duration(3720)=="1 giờ 2 phút")
 	assert(slots.percent(299,300)==99 and slots.percent(301,300)==100)
@@ -33,6 +35,7 @@ static func check(panel,driver,model):
 		assert(card.claim.disabled and card.state==2 and card.status.text=="Đã nhận")
 	for kind in [541,543]:
 		panel.choose(kind)
+		slots = panel.slots
 		assert(driver.request(panel.events.pop_front(),9)==[kind,"9"])
 		var online:bool = kind==541
 		var goods := [{1:37,2:1},{1:37,2:2}]

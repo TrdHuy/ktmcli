@@ -7,6 +7,7 @@ static func decode(body:PackedByteArray,overview:Dictionary={}) -> Array:
 	var data = Proto.decode("rechage_acitivty",Proto.unwrap(body))
 	var result := []
 	if not data:
+		overview["invalid"] = true
 		return result
 	for activity in PAGES:
 		var page = data[PAGES[activity]]
@@ -16,7 +17,9 @@ static func decode(body:PackedByteArray,overview:Dictionary={}) -> Array:
 		if not state:
 			continue
 		var fields = state.split(":")
-		if fields.size()!=2:
+		if fields.size()!=2 or (activity in [38,39] and not fields[1].is_valid_int()):
+			if activity in [38,39]:
+				overview["invalid_total"] = true
 			continue
 		overview[activity] = {"hint":"1" in fields[0].split(","),"amount":fields[1].to_int()}
 		if not page[1]:
