@@ -85,11 +85,12 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 	if category==637:
 		if code==637:
 			# The overview belongs to 637. A 638 reply affects only the rows.
-			page = {}
-			rows = Bonuses.decode(body,page)
+			pending["overview"] = {}
+			rows = Bonuses.decode(body,pending["overview"])
 		elif code!=638 or not Bonuses.apply(rows,body,tips):
 			return
-		pending = {"kind":category,"rows":rows.duplicate(true),"overview":page.duplicate(true)}
+		pending["kind"] = category
+		pending["rows"] = rows.duplicate(true)
 		return
 	if category==0:
 		return

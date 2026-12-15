@@ -44,6 +44,63 @@ static func check(panel,driver,Proto):
 	panel.receive(driver.snapshot(),items)
 	assert(not panel.hints[637].visible and not menu.hints[39].visible)
 	menu.buttons[27].pressed.emit()
+	check_art(panel,driver,Proto,data,items)
 	panel.choose(634)
 	assert(not menu.visible and not panel.bonus_back.visible and panel.list.visible)
 	assert(panel.list.position.y==80 and panel.list.size.y==236 and panel.claim.visible)
+
+static func check_art(panel,driver,Proto,data:Dictionary,items:Dictionary):
+	var atlas := {"recharge":ImageTexture.create_from_image(Image.create(1024,844,false,Image.FORMAT_RGBA8))}
+	var menu = panel.recharge
+	panel.show()
+	panel.panel.show()
+	panel.bonus_back.pressed.emit()
+	data[4][2] = "1,0:80"
+	var packet = Proto.encode("rechage_acitivty",data)
+	driver.receive(637,packet,0,[])
+	panel.receive(driver.snapshot(),items,{},atlas)
+	var hint = menu.hints[27]
+	hint._process(0.4)
+	assert(is_equal_approx(hint.self_modulate.a,0.4))
+	driver.receive(638,"1:27:2,0".to_utf8_buffer(),0,[])
+	panel.receive(driver.snapshot(),items,{},atlas)
+	assert(hint.visible and is_equal_approx(hint.self_modulate.a,0.4))
+	driver.receive(637,packet,0,[])
+	driver.receive(638,"1:27:2,0".to_utf8_buffer(),0,[])
+	panel.receive(driver.snapshot(),items,{},atlas)
+	assert(hint.visible and hint.self_modulate.a==0)
+	for activity in menu.buttons:
+		var button = menu.buttons[activity]
+		assert(button.flat and button.face.texture.region.position.x==menu.buttons.keys().find(activity)*256)
+		button.pressed.emit()
+		assert(panel.bonus_back.flat and not menu.visible)
+		assert(panel.bonus_banner.visible==(activity==1))
+		assert(panel.bonus_back.action.texture.region.position.y==(724 if activity==1 else 664))
+		assert(not panel.list.get_rect().intersects(panel.bonus_back.get_rect()))
+		assert(panel.claim_art.visible and panel.claim.flat)
+		if activity==1:
+			assert(panel.claim_art.texture.region==Rect2(900,664,120,98))
+		if activity==39:
+			assert(panel.bonus_back.total.text=="1 Ức 2 Vạn 34")
+		panel.bonus_back.pressed.emit()
+		assert(menu.visible and not panel.claim_art.visible)
+	hint.auto_play = false
+	hint.hide()
+	hint.show()
+	assert(not hint.is_processing())
+	hint.duration = 4
+	hint.play()
+	hint._process(1)
+	assert(hint.self_modulate.a==0.5)
+	hint.stop()
+	hint._process(1)
+	assert(hint.self_modulate.a==0.5)
+	hint.duration = 0
+	hint.play()
+	hint._process(0)
+	assert(hint.self_modulate.a==1)
+	hint._process(0)
+	hint._process(0)
+	assert(hint.self_modulate.a==0)
+	hint.auto_play = true
+	hint.duration = 2

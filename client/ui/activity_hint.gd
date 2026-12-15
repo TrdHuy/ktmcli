@@ -1,10 +1,12 @@
 extends TextureRect
 
-var duration := 2.0
+var timeline := preload("res://ui/flicker.gd").new()
+var duration:float:
+	get:
+		return timeline.duration
+	set(value):
+		timeline.duration = value
 var auto_play := true
-var elapsed := 0.0
-var rising := true
-var hold := 0
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -31,29 +33,16 @@ func activated():
 		stop()
 
 func play():
-	elapsed = 0
-	rising = true
-	hold = 0
-	self_modulate.a = 0
+	timeline.play()
+	self_modulate.a = timeline.alpha
 	set_process(true)
 
 func stop():
+	timeline.stop()
 	set_process(false)
 
 func _process(delta:float):
-	# Each half of the original coroutine yields at the endpoint and again
-	# before the next interpolation begins.
-	if hold>0:
-		hold -= 1
-		return
-	var half := duration/2
-	elapsed += delta
-	var ratio := clampf(elapsed/half,0.0,1.0) if half>0 else 1.0
-	self_modulate.a = ratio if rising else 1.0-ratio
-	if ratio>=1:
-		rising = not rising
-		elapsed = 0
-		hold = 2
+	self_modulate.a = timeline.advance(delta)
 
 func _draw():
 	if not texture:
