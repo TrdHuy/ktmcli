@@ -95,4 +95,5 @@ func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 
 func choose(intent:Dictionary):
 	events.append(intent)
-	hide()
+	if intent.get("op","") not in ["enhance_item","signet_item"]:
+		hide()
