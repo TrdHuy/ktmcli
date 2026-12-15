@@ -25,6 +25,10 @@ static func waiting(action:String) -> Dictionary:
 
 static func session(phase:String,failure:String="") -> Dictionary:
 	match phase:
+		"creating":
+			return message("Đang khởi tạo nhân vật...")
+		"entering":
+			return message("Đang vào game...")
 		"authenticating":
 			return waiting("login")
 		"reconnecting":

@@ -424,7 +424,7 @@ func perform(op:String,data:Dictionary):
 		"select","create":
 			if (op=="select" and phase!="roster") or (op=="create" and phase!="creation"):
 				return
-			phase = "entering"
+			phase = "creating" if op=="create" else "entering"
 			if op=="select":
 				if not driver.choose(data.get("index",-1)):
 					phase = "roster"
@@ -433,6 +433,7 @@ func perform(op:String,data:Dictionary):
 			elif not await driver.create_role(data):
 				phase = role_failure()
 				return
+			phase = "entering"
 			if await driver.enter():
 				driver.verified_account = {}
 				driver.gate = driver.RoleGate.new()
