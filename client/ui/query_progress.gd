@@ -9,6 +9,7 @@ const WELFARE := {
 	850:"Đang tải dữ liệu phúc lợi thẻ tháng..."
 }
 const RANK := 50076
+const GUILD_LAND := 50109
 const TERRITORIES := 50123
 
 var spinner := preload("res://ui/frame_strip.gd").new()
@@ -47,6 +48,11 @@ func begin(intent:Dictionary):
 		"people":
 			if intent.action=="rank":
 				present(RANK,"Đang tải dữ liệu bảng xếp hạng...")
+		"guild":
+			if intent.action=="land":
+				present(GUILD_LAND,"Đang tải dữ liệu lãnh thổ...")
+			elif intent.action=="leave_land":
+				finish(GUILD_LAND)
 		"territories":
 			present(TERRITORIES,"Đang truy vấn dữ liệu...")
 
