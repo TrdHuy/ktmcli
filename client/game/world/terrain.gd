@@ -5,7 +5,7 @@ var zones := PackedByteArray()
 var side := 1024
 var extent := Vector2i(744,334)
 var search_area := Vector2i(745,745)
-var layout := Vector2i(8,4)
+var layers = preload("res://game/world/map_layers.gd").new()
 var positions := {}
 var tiles := {}
 
@@ -21,15 +21,8 @@ func walkable(p:Vector2) -> bool:
 	var cell:Vector2i = Coordinates.truncate(Vector2(world)/20.0)
 	return mask[cell.x*side+cell.y]!=0
 
-func plan(origin:Vector2,area:Rect2) -> Array:
-	positions.clear()
-	for y in layout.y:
-		for x in layout.x:
-			var target := Rect2(origin+Vector2(x,-y-1)*2048,Vector2.ONE*2048)
-			if area.intersects(target):
-				var id := y*layout.x+x+1
-				positions[id] = target
-	return positions.keys()
+func plan(origin:Vector2,area:Rect2,hero:=Vector2.INF,dt:=0.0) -> Array:
+	return layers.plan(positions,origin,area,hero,dt)
 
 func render(sheets:Dictionary):
 	tiles = sheets
@@ -129,7 +122,7 @@ func configure(data:Dictionary,definition:Dictionary):
 	side = data.side
 	extent = Vector2i(data.bounds[2],data.bounds[3])
 	search_area = Vector2i(ceili(data.bounds[0]/20.0),ceili(data.bounds[1]/20.0))
-	layout = Vector2i(definition.HorizontalCount,definition.VerticalCount)
+	layers.configure(definition)
 	mask = data.mask
 	zones = data.zones
 	positions.clear()

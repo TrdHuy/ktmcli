@@ -83,6 +83,7 @@ func open(data:Dictionary):
 	visuals = data.visuals
 	elements = Presentation.elements(visuals.elements)
 	travel = preload("res://game/world/travel.gd").new(data.travel)
+	terrain.layers.configure(tables.maps[str(map_id)])
 	terrain.mask = data.mask
 	terrain.zones = data.zones
 	initial_town = data.town
@@ -193,6 +194,7 @@ func session(data:Dictionary):
 		capacity = data.get("capacity",0)
 		shortcuts = data.get("shortcuts","")
 		refresh_shortcuts()
+		terrain.layers.reset()
 		hero = data.spawn
 		title = data.name
 
@@ -498,7 +500,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
-	return terrain.plan(origin,area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area)
+	var visible_area := area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area
+	return terrain.plan(origin,visible_area,hero,dt)
 
 func render(tiles:Dictionary) -> Dictionary:
 	terrain.render(tiles)

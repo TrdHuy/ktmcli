@@ -10,6 +10,7 @@ CASES = {
     "quest_resident": "quest resident",
     "quest_farm": "quest farm",
     "sprite_index": "sprite index",
+    "map_layers": "map layers and navigation",
 }
 
 

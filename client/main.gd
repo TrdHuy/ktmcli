@@ -840,9 +840,8 @@ func _process(delta):
 			ui.notice(arrived.warning)
 		if arrived.has("npc"):
 			infra.perform("talk",arrived)
-	if ui.local_map.visible and ui.local_map.hero!=game.hero:
-		ui.local_map.hero = game.hero
-		ui.local_map.queue_redraw()
+	if ui.local_map.visible:
+		ui.local_map.follow(game.map_id,game.hero,game.online and game.tables.maps[str(game.map_id)].get("ShowMiniMap",false))
 	var state:Dictionary = game.render(infra.tiles(ids))
 	ui.headers.update_rows(state,game.sprites.onscreen,game.sprites.crowd.clips,session.get("monsters",{}),
 		session.get("residents",{}),game.elements,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec(),session.get("zones",{}))

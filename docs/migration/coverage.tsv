@@ -753,3 +753,6 @@ Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager.cs	fbb
 Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_Define.cs	218437efcfcfa18bebb4c5aefa58b0899b30ff45	PORTED	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_ExecuteSystemSetting.cs	acd29ab3b166cb905d1ccfaee1def4cd837adc32	PARTIAL	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIRichText.cs	2149d853db2802445f62e4da7fe9ce63b5ecdf47	PARTIAL	client/ui/rich_text.gd	128	client/tests/rich_text.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map.cs	d57640747f1ea985234388edd217589923a3a1ec	PARTIAL	client/game/world/map_layers.gd	128	scripts/test_map_layers.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Action.cs	5a2a11e886cbd9adb3233a993414d7bf1ec64ae9	PARTIAL	client/game/world/map_layers.gd	128	scripts/test_map_layers.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Minimap/WorldNavigationMapObject.cs	ee949841c674de95dcce37fecf5322985863d9e1	PORTED	client/ui/local_map.gd	128	scripts/test_map_layers.gd
