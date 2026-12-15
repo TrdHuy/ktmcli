@@ -6,6 +6,17 @@ static func run(root, menu, service, codec):
 	view.show()
 	var guild = service.new()
 	var role := {1:9,6:24,7:60000,38:1,39:1}
+	var tips := []
+	for membership in [-1,0,24]:
+		view.launch.pressed.emit()
+		var open = view.events.pop_front()
+		var packet:Array = guild.request(open,{1:9,6:membership},tips)
+		if membership<=0:
+			assert(packet.is_empty() and tips.pop_front()=="Bạn chưa có bang hội!")
+		else:
+			assert(packet==[50101,"9:24"] and tips.is_empty())
+	assert(guild.request({"action":"leave_list"},{1:9,6:0},tips).is_empty() and tips.is_empty())
+	print("PASS guild launcher checks membership before opening and preserves silent child refresh")
 	var schools := {"7":{"Name":"Water","Elemental":3}}
 	view.receive({"create":true})
 	view.name_box.text = "  River   Group "

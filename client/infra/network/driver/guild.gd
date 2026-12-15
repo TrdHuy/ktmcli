@@ -51,8 +51,10 @@ func request(intent:Dictionary,role:Dictionary,tips:Array) -> Array:
 		"ask","rank","kick":
 			return management(intent,role)
 		"open":
-			if role[6]>0:
+			if role.get(6,0)>0:
 				return [50101,"%d:%d"%[role[1],role[6]]]
+			if intent.get("launcher",false):
+				tips.append("Bạn chưa có bang hội!")
 		"create":
 			var title:String = intent.title
 			if role[6]>0:

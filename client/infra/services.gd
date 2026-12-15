@@ -241,6 +241,10 @@ func loading_status() -> Dictionary:
 		status.message = loading.retry_message
 	return status
 
+func reconnect(data:Dictionary) -> String:
+	await perform("reconnect",data)
+	return connection.phase
+
 func perform(op:String,data:Dictionary):
 	if perf.enabled:
 		match op:

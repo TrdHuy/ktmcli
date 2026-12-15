@@ -58,6 +58,7 @@ CASES = {
     "hand_skill": "hand skill editor",
     "task_box": "task box",
     "stall_open": "stall open",
+    "reconnect_prompt": "reconnect prompt",
     "player_shop": "player shop",
     "shop_lifetime": "shop lifetime",
     "local_scroll": "local scroll",
