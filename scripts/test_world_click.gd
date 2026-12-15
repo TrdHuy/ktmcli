@@ -158,7 +158,7 @@ func check_ground(scene):
 	assert(ring.rect==[2] and ring.scale==0.5 and ring.tint.a==0.5)
 	game.motion.cancel()
 	assert(not game.motion.marker.is_finite())
-	for reason in ["rate","stall","attack","transition"]:
+	for reason in ["rate","stall","attack","animation","transition"]:
 		scene.touch(0,true,point)
 		scene.touch(0,false,point)
 		var next:int = game.ground.pending.front().due
@@ -168,12 +168,25 @@ func check_ground(scene):
 			game.ground.last = next-100
 		game.casting.waiting = reason=="attack"
 		game.frozen = reason=="transition"
+		if reason=="animation":
+			game.skill_timing.confirm({"CastActionID":11,"IsSkillNoAddAttackSpeedCooldown":true},next-100)
+			assert(game.skill_finished(next))
+			assert(not game.ready_to_move(next+99) and game.ready_to_move(next+100))
 		var result:Dictionary = game.check_ground(next,reason=="stall")
 		assert(result.has("warning") if reason=="stall" else not result)
 		assert(not game.motion.path)
 	game.frozen = false
 	game.casting.waiting = false
 	game.ground.reset()
+
+	var timer = game.skill_timing
+	timer.update({"attack_speed":100,"cast_speed":25},{})
+	timer.confirm({"CastActionID":11,"IsPhysical":false},10000)
+	timer.update({"attack_speed":100,"cast_speed":100},{})
+	assert(game.skill_finished(10200) and not game.ready_to_move(10549) and game.ready_to_move(10550))
+	timer.confirm({"CastActionID":9,"FixedAttackActionCount":3},11000)
+	assert(not game.ready_to_move(11699) and game.ready_to_move(11700))
+	game.skill_timing = timer.get_script().new()
 
 func check_lock(game):
 	var motion = game.motion
@@ -189,6 +202,16 @@ func check_lock(game):
 	assert(motion.sample(Vector2.ZERO,1850)==-2)
 	assert(motion.advance(game.terrain,here,Vector2.RIGHT,10,2300,0.1,false,false)==here)
 	assert(not motion.held and not motion.packet)
+	game.pad.intent = Vector2.RIGHT
+	game.skill_timing.action_end = Time.get_ticks_msec()+200
+	game.step(0.01)
+	assert(game.hero==here and not motion.held and not motion.packet)
+	game.skill_timing.action_end = -1
+	game.step(0.01)
+	assert(motion.held)
+	game.pad.clear_motion()
+	game.step(0.01)
+	assert(motion.packet.has("stop"))
 	game.pad.intent = Vector2.RIGHT
 	game.loot.selling = true
 	assert(game.joystick_notice().contains("bán hàng") and game.joystick_notice()=="")

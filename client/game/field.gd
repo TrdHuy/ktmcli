@@ -352,6 +352,9 @@ func clear_hunt():
 func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
 	return not casting.waiting and skill_timing.ready(now)
 
+func ready_to_move(now:int) -> bool:
+	return skill_finished(now) and now>=skill_timing.action_end
+
 func queue_cast(index:int):
 	if is_flying():
 		return
@@ -521,7 +524,7 @@ func step(dt:float,real_dt:float=-1.0):
 		var old := hero
 		if not airborne and conditions.steer_allowed():
 			var now := Time.get_ticks_msec()
-			var allow:bool = not loot.selling and skill_finished(now)
+			var allow:bool = not loot.selling and ready_to_move(now)
 			if allow and not pad.intent.is_zero_approx():
 				motion.marker = Vector2.INF
 				casting.chasing = -1
@@ -611,6 +614,7 @@ func change_region(data:Dictionary):
 	if data.is_empty():
 		return
 	pad.clear_motion()
+	skill_timing.action_end = -1
 	striking = false
 	if not data.has("id"):
 		markers = data.markers
@@ -1196,7 +1200,7 @@ func check_ground(now:int,selling:bool) -> Dictionary:
 		return {"warning":"Trong trạng thái bán hàng không thể di chuyển!"}
 	if not conditions.steer_allowed():
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể di chuyển!"}
-	if not skill_finished(now) or not pad.intent.is_zero_approx():
+	if not ready_to_move(now) or not pad.intent.is_zero_approx():
 		return {}
 	# Subtract translation before dividing to preserve exact cell boundaries.
 	var target:Vector2 = ((screen-position)/scale-state.origin)*Vector2(1,-1)
