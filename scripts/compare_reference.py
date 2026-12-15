@@ -1,6 +1,5 @@
 """Compile unmodified upstream models outside the repository and compare results."""
 
-import csv
 import os
 import shutil
 import subprocess
@@ -483,13 +482,8 @@ if __name__ == "__main__":
     )
 
     # Compare the reviewed wire models, including the four earlier SDK types.
-    with Path("docs/migration/coverage.tsv").open() as ledger:
-        models = [
-            row["source"].removeprefix("Assets/Scripts/")
-            for row in csv.DictReader(ledger, delimiter="\t")
-            if row["evidence"] == "scripts/reference/Contracts.cs"
-            or row["pr"] == "6"
-        ]
+    # Tracking can switch to UI evidence as a module matures. Keep its wire tests.
+    models = Path("scripts/reference/contracts.txt").read_text().splitlines()
     compare("contracts", "contracts", 700, models, ["ClientTools", "zlib.net"])
     compare("activities", "activities", 160, models, ["ClientTools", "zlib.net"])
 
