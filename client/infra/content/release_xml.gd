@@ -38,7 +38,7 @@ static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
 			if not xml.is_empty():
 				stack.append(tag)
 			if depth==0:
-				if seen:
+				if seen or (not config and tag!="UpdateList"):
 					return {}
 				seen = true
 				if config:
@@ -85,7 +85,9 @@ static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
 
 static func element(tag:String,row:Dictionary) -> String:
 	var out := "<"+tag
-	for key in row:
+	# NativeSha256 belongs to the transfer plan, never the saved XML.
+	var keys:Array = FILE if tag=="File" else (ZIP if tag=="Zip" else row.keys())
+	for key in keys:
 		out += " "+key+"=\""+str(row[key]).xml_escape(true)+"\""
 	return out+" />"
 
@@ -151,7 +153,9 @@ static func delta(local:Dictionary,server:Dictionary,plan:Dictionary={}) -> Dict
 	changes.File.append_array(plan.get("files",[]))
 	return changes
 
-static func missing_maps(manifest:Dictionary,maps:Dictionary,root:String) -> Array:
+# A browser manifest enumerates map keys, while the native release uses
+# directories. An empty web index must not fall through to a native path.
+static func missing_maps(manifest:Dictionary,maps:Dictionary,root:String,web_maps=null) -> Array:
 	var pattern := RegEx.create_from_string("Resources/Map/(\\w+)/Image")
 	var missing := []
 	for pack in manifest.Zip:
@@ -159,6 +163,7 @@ static func missing_maps(manifest:Dictionary,maps:Dictionary,root:String) -> Arr
 			continue
 		var matched := pattern.search(maps[str(pack.Flag)].ImageFolder)
 		var key := matched.get_string(1) if matched else ""
-		if not DirAccess.dir_exists_absolute(root.path_join("Data/Resources/Map").path_join(key)):
+		var present:bool = web_maps.has(key.to_lower()) if web_maps!=null else DirAccess.dir_exists_absolute(root.path_join("Data/Resources/Map").path_join(key))
+		if not present:
 			missing.append(pack)
 	return missing
