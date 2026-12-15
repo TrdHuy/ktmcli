@@ -102,6 +102,13 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 		elif life.state!=row.task:
 			life.state = row.task
 			life.change = now
+			life.erase("animation")
+		if row.task:
+			if not life.has("animation"):
+				life.animation = Marker.new()
+			else:
+				life.animation.advance((now-life.last_tick)/1000.0)
+			life.last_tick = now
 		current[row.key] = life
 		if now-life.start>=100:
 			rows.append(row)
@@ -131,7 +138,7 @@ func render():
 			surface.draw_string_outline(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,3,Color.BLACK)
 			surface.draw_string(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,row.color)
 		if row.task:
-			var image = textures.get(Marker.frame(row.task,clock_ms-active[row.key].change))
+			var image = textures.get(active[row.key].animation.sprite(row.task))
 			if image:
 				var span:Vector2 = image.get_size()*10*SCALE
 				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)

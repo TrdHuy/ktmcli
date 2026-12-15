@@ -14,6 +14,8 @@ CASES = {
     "login_panels": "login panels",
     "advertise_item": "warehouse inspection",
     "reward_flags": "reward flags",
+    "link_input": "link input across colors",
+    "query_progress": "query overlay frames",
     "control_input": "scaled contact press",
     "team_contracts": "team models",
     "bag_window": "bag viewport",

@@ -1,5 +1,8 @@
 extends "res://ui/item_box.gd"
 
+const Timing = preload("res://ui/sprite_timing.gd")
+var glow := Timing.new()
+var flash := Timing.new()
 var sheet:Texture2D
 var effect := -1
 var amount := 0
@@ -13,17 +16,28 @@ func configure(row:Dictionary,textures:Dictionary):
 	effect = row.effect if row.effect>=0 and row.effect<7 else -1
 	highlighted = false
 	pulse = -1
-	frame = 0
+	flash.playing = false
+	glow.start(24 if effect==0 else 30,2.0 if effect>=0 else 0.0)
+	frame = 0 if glow.playing else -1
 	display(row if row.source else {},textures,false)
 	quantity_visible = false
 
-func animate(time:float,age:float):
-	var next := floori(time*(12 if effect==0 else 15)) if effect>=0 else -1
-	var mark := floori(age*20) if age>=0 and age<0.2 else -1
-	if frame!=next or pulse!=mark:
-		frame = next
-		pulse = mark
+func play_flash():
+	flash.start(4,0.2)
+	pulse = 0
+	queue_redraw()
+
+func animate(delta:float):
+	if glow.advance(delta):
+		frame = glow.index
 		queue_redraw()
+	if flash.playing:
+		if flash.advance(delta,false):
+			pulse = flash.index
+			queue_redraw()
+		elif not flash.playing:
+			pulse = -1
+			queue_redraw()
 
 func _draw():
 	super._draw()
