@@ -47,9 +47,9 @@ static func check(panel,driver,Proto):
 	panel.choose(637)
 	row.merge({"activity":1,"amount":0})
 	row.state = 1
-	panel.receive({"kind":637,"rows":[row]},{},{},atlas)
+	panel.receive({"kind":637,"rows":[row],"overview":{1:{"hint":true}}},{},{},atlas)
 	panel._process(0.1)
-	assert(panel.hints[637].visible and panel.list.get_item_icon(0)!=null)
+	assert(panel.hints[637].visible and panel.recharge.hints[1].visible and panel.recharge.hints[1].texture is AtlasTexture)
 	panel.choose(850)
 	panel.receive({"kind":850,"rows":[],"owned":false,"remaining":0,"credit":0,"slogan":""},{},{},atlas)
 	assert(panel.hints[850].visible)
