@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "local_scroll": "local scroll",
     "map_tabs": "map tabs",
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
