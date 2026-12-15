@@ -121,6 +121,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_text(50058,str(data.id)):
 				driver.interrupted()
 				phase = "disconnected"
+		"pk_mode":
+			if phase=="playing" and data.mode in [0,1,2,3,4,6] and not driver.send_text(151,"%d:%d"%[driver.role_id,data.mode]):
+				driver.interrupted()
+				phase = "disconnected"
 		"attributes":
 			if phase=="playing" and not driver.allocate(data.points):
 				driver.interrupted()

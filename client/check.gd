@@ -3821,6 +3821,22 @@ func check_profile():
 	driver.peers[7] = {24:0}
 	driver.ingest(server_frame(50055,"7:2"))
 	assert(driver.peers[7][24]==2 and driver.character[24]==1001)
+	panel.update_mode(0,0)
+	for i in 6:
+		panel.mode.pressed.emit()
+		panel.modes.get_child(i).pressed.emit()
+		assert(not panel.modes.visible and panel.events.pop_front().mode==[0,1,2,4,6,3][i])
+		assert(panel.mode.text.contains("Hòa bình"))
+	driver.ingest(server_frame(151,"9:4:8"))
+	driver.ingest(server_frame(152,"9:73"))
+	driver.ingest(server_frame(151,"7:3:6"))
+	driver.ingest(server_frame(152,"7:2"))
+	driver.ingest(server_frame(151,"9:1:invalid"))
+	assert(driver.character[10]==4 and driver.character[51]==8 and driver.character[11]==73)
+	assert(driver.peers[7][10]==3 and driver.peers[7][51]==6 and driver.peers[7][11]==2)
+	driver.population.monsters[15] = {12:2}
+	driver.ingest(server_frame(151,"15:4:7"))
+	assert(driver.population.monsters[15][12]==7)
 	panel.free()
 	driver.free()
 

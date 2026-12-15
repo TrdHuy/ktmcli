@@ -1,5 +1,8 @@
 extends Control
 
+const MODES := {0:"Hòa bình",1:"Phe",2:"Bang hội",4:"Thiện ác",6:"Server",3:"Đồ sát"}
+var mode := Button.new()
+var modes := Panel.new()
 var allocation = preload("res://ui/allocation.gd").new()
 var titles = preload("res://ui/titles.gd").new()
 var standing = preload("res://ui/standing.gd").new()
@@ -49,6 +52,22 @@ func _ready():
 	points.text = "Tiềm năng"
 	points.pressed.connect(allocation.open)
 	panel.add_child(points)
+	mode.position = Vector2(150,10)
+	mode.size = Vector2(330,48)
+	mode.pressed.connect(modes.show)
+	panel.add_child(mode)
+	panel.add_child(modes)
+	modes.size = panel.size
+	modes.hide()
+	panel.hidden.connect(modes.hide)
+	for i in MODES.size():
+		var id:int = MODES.keys()[i]
+		var option := Button.new()
+		option.text = MODES[id]
+		option.position = Vector2(80+250*(i%2),100+84*floori(i/2.0))
+		option.size = Vector2(210,62)
+		option.pressed.connect(choose_mode.bind(id))
+		modes.add_child(option)
 	panel.add_child(allocation)
 	panel.hidden.connect(allocation.hide)
 	panel.add_child(titles)
@@ -67,7 +86,7 @@ func _ready():
 	picker.add_child(list)
 	list.position = Vector2(35,100)
 	list.columns = 4
-	for box in [panel,picker]:
+	for box in [panel,picker,modes]:
 		var close := Button.new()
 		close.text = "Đóng"
 		close.position = Vector2(500,10)
@@ -75,10 +94,18 @@ func _ready():
 		close.pressed.connect(box.hide)
 		box.add_child(close)
 	panel.hidden.connect(picker.hide)
+	modes.move_to_front()
 	allocation.move_to_front()
 	titles.move_to_front()
 	standing.move_to_front()
 	picker.move_to_front()
+
+func update_mode(id:int,value:int):
+	mode.text = "PK  %s     Sát khí  %d"%[MODES.get(id,"Tùy chọn"),value]
+
+func choose_mode(id:int):
+	modes.hide()
+	events.append({"op":"pk_mode","mode":id})
 
 func populate(portraits:Dictionary,textures:Dictionary,sex:int):
 	for child in list.get_children():
