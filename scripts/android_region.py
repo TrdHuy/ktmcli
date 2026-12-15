@@ -231,10 +231,37 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
                 self.server.contacts[cmd].set()
                 if cmd==368:
-                    assert self.server.open_shop.wait(10)
-                    offer=record({1:33,2:3141,13:-1})
-                    tab=record({1:"Store",2:25,3:offer})
-                    self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
+                    assert self.server.directory.wait(10)
+                    window=record({1:"UIFamilyList"})
+                    self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                continue
+            if cmd==50085:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
+                listing=record({1:record({1:33,2:"Lotus",3:"Leader",4:200,5:"Welcome",7:29})})
+                self.wfile.write(struct.pack("<IH",len(listing)+2,50085)+listing)
+                self.server.contacts[50085].set()
+                continue
+            if cmd==50083:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:33"
+                self.server.contacts[50083].set()
+                assignment=b"9:0:0:33:1:0"
+                self.wfile.write(struct.pack("<IH",len(assignment)+2,50122)+assignment)
+                continue
+            if cmd==50092:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"33"
+                family=record({1:33,2:"Lotus",4:200,5:"Welcome",7:record({1:9,2:"Sample",4:1,5:12,7:1}),9:record({2:23,3:"Guest",6:15,7:500}),10:500,11:1})
+                self.wfile.write(struct.pack("<IH",len(family)+2,50092)+family)
+                self.server.contacts[50092].set()
+                continue
+            if cmd==50090:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"23:1:33"
+                reply=b"200:23:Guest:2:0:15:500:1"
+                self.wfile.write(struct.pack("<IH",len(reply)+2,50090)+reply)
+                self.server.contacts[50090].set()
+                assert self.server.open_shop.wait(10)
+                offer=record({1:33,2:3141,13:-1})
+                tab=record({1:"Store",2:25,3:offer})
+                self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
                 continue
             if cmd in (142,143,144,145):
                 query=bytes(v ^ 0x8C for v in packet[7:])
@@ -760,6 +787,7 @@ def run():
                 server.items_sent = threading.Event()
                 server.split_done = threading.Event()
                 server.duel_accepted = threading.Event()
+                server.directory = threading.Event()
                 server.open_shop = threading.Event()
                 server.shell_steps = [threading.Event() for _ in range(3)]
                 server.shell_count = 0
@@ -774,7 +802,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1393,6 +1421,27 @@ def run():
         capture("empty-inbox")
         friends_tap(1430,233,None)
         print("PASS mailbox read, claim and delete")
+        game.directory.set()
+        assert game.contacts[50085].wait(5)
+        time.sleep(0.8)
+        capture("families")
+        friends_tap(1370,830,None)
+        assert not game.contacts[50083].is_set()
+        capture("join-family")
+        friends_tap(1370,830,50083)
+        friends_tap(530,830,None)
+        print("PASS 50085 list and confirmed 50083 request")
+        friends_tap(1090,301,50092)
+        capture("family-members")
+        friends_tap(733,830,None)
+        capture("applicants")
+        friends_tap(733,830,None)
+        assert not game.contacts[50090].is_set()
+        friends_tap(1370,830,50090)
+        capture("admitted")
+        print("PASS 50090 member admission after explicit confirmation")
+        friends_tap(530,830,None)
+        print("PASS 50122 membership and 50092 family roster")
         game.open_shop.set()
         time.sleep(0.8)
         capture("store")

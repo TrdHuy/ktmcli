@@ -221,6 +221,7 @@ var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
 var duel = preload("res://infra/network/driver/duel.gd").new()
 var shop = preload("res://infra/network/driver/shop.gd").new()
+var family = preload("res://infra/network/driver/family.gd").new()
 var mail = preload("res://infra/network/driver/mail.gd").new()
 var friends = preload("res://infra/network/driver/friends.gd").new()
 
@@ -354,6 +355,13 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==50044:
 				var window = Proto.decode("g2_c_open_ui",frame[1],[1])
 				if window:
+					if window[1]=="UIFamilyList":
+						if not send_text(50085,str(role_id)):
+							interrupted()
+						continue
+					if window[1]=="UICreateFamily":
+						family.pending = {"mode":"create"}
+						continue
 					windows.append({"open":true,"name":window[1],"args":window[2]})
 				continue
 			if frame[0]==50045:
@@ -509,6 +517,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [128,129,50032]:
 				shop.receive(frame[0],frame[1],character)
 				continue
+			if frame[0] in [50082,50084,50085,50087,50089,50090,50092]:
+				family.receive(frame[0],frame[1])
+				continue
 			if frame[0] in [365,366,367,368]:
 				var note:String = mail.receive(frame[0],frame[1])
 				if note:
@@ -640,6 +651,7 @@ func drop():
 	production.clear()
 	team.clear()
 	shop.clear()
+	family.clear()
 	mail.clear()
 	friends.clear()
 	duel = preload("res://infra/network/driver/duel.gd").new()
@@ -1151,3 +1163,15 @@ func submit(order:Dictionary) -> bool:
 	if order.command not in [50078,50079]:
 		return false
 	return write_frame(Wire.payload(order.command,Submission.encode(order),Time.get_ticks_msec()))==OK
+
+func send_family(data:Dictionary) -> bool:
+	var packet:Array
+	if data.action in ["open","close","create","join"]:
+		packet = family.request(data,role_id,character.get(8,0),tips)
+	else:
+		packet = family.manage(data,character,tips)
+	if not packet:
+		return true
+	if packet[1] is PackedByteArray:
+		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
+	return send_text(packet[0],packet[1])
