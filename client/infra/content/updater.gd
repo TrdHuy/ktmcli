@@ -55,10 +55,17 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	var file:String = store.path(item)
 	if store.verified(file,item):
+		if progress.has("measure"):
+			progress.measure.hits = progress.measure.get("hits",0)+1
 		print("CACHE ",item.url)
 		return true
 	var part := file+".part"
+	var clock := Time.get_ticks_msec() if progress.has("measure") else 0
 	var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
+	if progress.has("measure"):
+		progress.measure.network = progress.measure.get("network",0)+Time.get_ticks_msec()-clock
+		if result:
+			progress.measure.bytes = progress.measure.get("bytes",0)+int(item.size)
 	if result.is_empty() or not store.verified(part,item):
 		if FileAccess.file_exists(part):
 			DirAccess.remove_absolute(part)
@@ -82,14 +89,18 @@ func required_pack(item:Dictionary) -> bool:
 			break
 	return false
 
-func start(config:Dictionary):
+func start(config:Dictionary,measure=null):
 	if busy:
 		return
 	busy = true
 	settings = config.duplicate()
 	meter.plan([])
 	status = {"phase":"checking","version":"","reason":""}
+	var clock := Time.get_ticks_msec() if measure!=null else 0
 	var result := await fetch(settings.origin+"catalog.json",65536)
+	if measure!=null:
+		measure.network = Time.get_ticks_msec()-clock
+		measure.bytes = result[0].size() if result else 0
 	var doc = null
 	if not result.is_empty():
 		doc = JSON.parse_string(result[0].get_string_from_utf8())
@@ -113,6 +124,9 @@ func start(config:Dictionary):
 			elif not missing.has(doc.packs.world):
 				background = Startup.decode(Startup.embedded(store.path(doc.packs.world)))
 		meter.plan(missing)
+		if measure!=null:
+			measure.hits = Catalog.required(doc.packs).size()-missing.size()
+			meter.transfer.measure = measure
 		for item in missing:
 			var id:String = item.url.get_basename()
 			status.phase = "loading "+id
@@ -127,8 +141,12 @@ func start(config:Dictionary):
 			meter.finish()
 			if id=="world" and not doc.has("loading"):
 				background = Startup.decode(Startup.embedded(store.path(item)))
+		if measure!=null:
+			clock = Time.get_ticks_msec()
 		if reason.is_empty() and not install(doc,true):
 			reason = "activation"
+		if measure!=null:
+			measure.decode = Time.get_ticks_msec()-clock
 	if not reason.is_empty():
 		var old = store.previous()
 		if not Catalog.valid(old,settings.app_version) or not install(old,false):
@@ -171,7 +189,11 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 		return {}
 	busy = true
 	progress.erase("response_code")
+	var clock := Time.get_ticks_msec() if progress.has("measure") else 0
 	var result := await fetch(settings.origin+"regions/%d.json"%id,4096)
+	if progress.has("measure"):
+		progress.measure.network = Time.get_ticks_msec()-clock
+		progress.measure.bytes = result[0].size() if result else 0
 	var data := {}
 	if not result.is_empty():
 		var doc = JSON.parse_string(result[0].get_string_from_utf8())
@@ -192,8 +214,13 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 						break
 					continue
 				progress.done = progress.total
+				if progress.has("measure"):
+					clock = Time.get_ticks_msec()
 				data = Region.unpack(doc,store.path(doc.grid))
-				if data and loader.switch_images(store.path(doc.images),count):
+				var loaded:bool = not data.is_empty() and loader.switch_images(store.path(doc.images),count)
+				if progress.has("measure"):
+					progress.measure.decode = progress.measure.get("decode",0)+Time.get_ticks_msec()-clock
+				if loaded:
 					break
 				var broken:Dictionary = doc.images if data else doc.grid
 				data.clear()
@@ -252,15 +279,24 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 		return {}
 	return loader.unit_clip(store.path(item))
 
-func landmarks(id:int) -> Dictionary:
+func landmarks(id:int,progress:Dictionary={}) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
+	var clock := Time.get_ticks_msec() if progress.has("measure") else 0
 	var result := await fetch(settings.origin+"regions/%d.json"%id,4096)
+	if progress.has("measure"):
+		progress.measure.network = Time.get_ticks_msec()-clock
+		progress.measure.bytes = result[0].size() if result else 0
 	if result.is_empty():
 		return {}
 	var doc = JSON.parse_string(result[0].get_string_from_utf8())
-	if not Region.valid(doc,id) or not await ensure(doc.grid):
+	if not Region.valid(doc,id) or not await ensure(doc.grid,progress):
 		return {}
-	return Region.unpack(doc,store.path(doc.grid)).get("markers",{})
+	if progress.has("measure"):
+		clock = Time.get_ticks_msec()
+	var markers:Dictionary = Region.unpack(doc,store.path(doc.grid)).get("markers",{})
+	if progress.has("measure"):
+		progress.measure.decode = Time.get_ticks_msec()-clock
+	return markers
 
 var previews := {}
 

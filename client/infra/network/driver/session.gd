@@ -4,6 +4,7 @@ const Proto = preload("res://infra/network/driver/proto.gd")
 const Posture = preload("res://infra/network/driver/posture.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
+var perf := preload("res://infra/network/driver/load_performance.gd").new()
 var notices := []
 var population = preload("res://infra/network/driver/population.gd").new()
 var bots := {}
@@ -719,6 +720,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 
 func request(command: int, body: String) -> PackedByteArray:
 	stage = "GS "+str(command)
+	perf.send(command)
 	if write_frame(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
 		return []
 	var end := Time.get_ticks_msec()+12000
@@ -735,6 +737,7 @@ func request(command: int, body: String) -> PackedByteArray:
 			break
 		var reply = ingest(chunk[1],command)
 		if reply!=null:
+			perf.receive(command)
 			print("SESSION cmd=",command," bytes=",reply.size())
 			return reply
 		if parser.failed:
@@ -901,7 +904,9 @@ func login(account: String, password: String) -> bool:
 	if not await configure():
 		return false
 	var form := "UserName=%s&Password=%s&LoginType=%s" % [account.uri_encode(),password.uri_encode(),(account+settings.login_marker+password).md5_text()]
+	perf.mark("sdk_login")
 	var login_fields := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
+	perf.mark("sdk_verify")
 	var login := Account.decode("login",login_fields)
 	if login.is_empty() or login.code!=0 or not login_fields.has(3):
 		failure = login.get("message","")
@@ -911,6 +916,7 @@ func login(account: String, password: String) -> bool:
 	var now := int(Time.get_unix_time_from_system())
 	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())
 	var fields := await post("VerifyAccount.aspx","application/octet-stream",verify)
+	perf.mark("sdk_ready")
 	var verified := Account.decode("reply",fields)
 	if verified.is_empty() or not fields.has_all([1,2,3,5]):
 		return false
@@ -1026,6 +1032,7 @@ func begin_play() -> bool:
 	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
 	if not send_text(688,"%d:%s"%[role_id,device]) or not send_text(124,""):
 		return false
+	perf.send(124)
 	if preferences.needs_save:
 		var encoded:String = preferences.encode()
 		if not send_text(50015,encoded):
@@ -1123,6 +1130,8 @@ func transfer_to(data:Dictionary) -> bool:
 func portal(data:Dictionary) -> bool:
 	if not active:
 		return false
+	if perf.enabled:
+		perf.portal(data.map,data.key,data.get("attempt",0))
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
 	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 
@@ -1130,6 +1139,8 @@ func map_change(payload:PackedByteArray):
 	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
 	if message==null or message[1]!=role_id:
 		return
+	if perf.active:
+		perf.response(message[3],message[2],message[8],message[7])
 	match message[7]:
 		-1:
 			if message[3]<=0 or message[4]<0 or message[5]<0:
@@ -1164,6 +1175,8 @@ func receive_motion(command:int,payload:PackedByteArray):
 	if message==null or character.is_empty():
 		return
 	var id:int = message[1]
+	if command==45019 and id==role_id and perf.enabled:
+		perf.receive(124)
 	if population.monsters.has(id):
 		var creature:Dictionary = population.monsters[id]
 		if command==413 or command==45019:

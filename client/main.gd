@@ -22,7 +22,9 @@ var server_ms := 0
 
 func _ready():
 	add_child(infra)
-	game.quest_trace.configure(infra.browser_query())
+	var query:String = infra.browser_query()
+	game.quest_trace.configure(query)
+	infra.perf.boot(query)
 	add_child(post)
 	post.world.add_child(game)
 	add_child(ui)
@@ -589,6 +591,7 @@ func _process(delta):
 		game.open(assets)
 		ui.open(assets.textures.duplicate())
 		started = true
+		infra.perf.finish("first_screen")
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var watched:int = game.quest_trace.watching(game.map_id,Time.get_ticks_msec()) if game.quest_trace.role else 0
@@ -674,6 +677,7 @@ func _process(delta):
 			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
 		game.session(session)
 		if session.phase=="playing":
+			infra.perf.mark("presentation_begin")
 			map_entry.begin(Time.get_ticks_msec())
 			ui.cover.report({"name":game.tables.maps[str(game.map_id)].get("Name",""),"actors":true})
 			ui.cover.show()
@@ -1029,6 +1033,8 @@ func _process(delta):
 		if refusal:
 			ui.notice(refusal)
 	var ids:Array = game.advance(delta,infra.stats(),safe_margin)
+	if infra.perf.waiting_for_move and session.phase=="playing":
+		infra.perf.movement(game.hero)
 	if session.phase=="playing":
 		infra.perform("location",{"point":game.hero})
 		var quick:Dictionary = quick_items.tick(session,game.items,game.icons,game.alive and game.conditions.action_allowed(),ui.quick_items.drain())
@@ -1130,7 +1136,10 @@ func _process(delta):
 		var elapsed := now-map_entry.started
 		if game.entry_ready(map_entry,now,session.monsters):
 			ui.cover.hide()
+			infra.perf.reveal(game.hero)
 			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)
+		elif infra.perf.active:
+			infra.perf.mark(map_entry.blocker)
 
 func first_frame():
 	infra.report_frame()
