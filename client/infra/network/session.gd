@@ -145,11 +145,16 @@ func perform(op:String,data:Dictionary):
 				driver.interrupted()
 				phase = "disconnected"
 		"sell":
-			if phase=="playing" and not driver.send_text(129,"%d:%d"%[driver.role_id,data.sell]):
-				driver.interrupted()
-				phase = "disconnected"
+			if phase=="playing":
+				var sale:String = preload("res://infra/network/driver/auto_sale.gd").request(data,driver.role_id,driver.character)
+				if sale:
+					# The original client announces the sale before receiving the reply.
+					driver.tips.append("[%s] Bán vật phẩm: %s thành công!"%[Time.get_datetime_string_from_system(false,true),data.label])
+					if not driver.send_text(129,sale):
+						driver.interrupted()
+						phase = "disconnected"
 		"sort_bag":
-			if phase=="playing" and driver.character.get(27) and not driver.send_text(237,str(driver.role_id)):
+			if phase=="playing" and (driver.character.get(27) or data.get("automatic",false)) and not driver.send_text(237,str(driver.role_id)):
 				driver.interrupted()
 				phase = "disconnected"
 		"swap_set":

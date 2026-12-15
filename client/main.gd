@@ -750,10 +750,12 @@ func _process(delta):
 			if assist.has("notice"):
 				ui.notice(assist.notice)
 		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
+		if game.merchant.announce(Time.get_ticks_msec()):
+			ui.notice("Đang thực hiện bán đồ")
 		if auto.has("sell"):
 			infra.perform("sell",auto)
 		if auto.get("sort",false):
-			infra.perform("sort_bag",{})
+			infra.perform("sort_bag",{"automatic":true})
 		if auto.has("path"):
 			infra.perform("motion",auto)
 		elif auto.has("take"):
