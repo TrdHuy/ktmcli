@@ -14,6 +14,8 @@ var scroll := ScrollContainer.new()
 var column := VBoxContainer.new()
 var has_data := false
 
+var previews := []
+
 func _ready():
 	hide()
 	position = Vector2(15,70)
@@ -62,6 +64,7 @@ func _process(delta:float):
 			set_frame(card,(card.frame+1)%30)
 
 func clear():
+	previews.clear()
 	hide()
 	set_process(false)
 	has_data = false
@@ -93,6 +96,7 @@ func add_item(card:Dictionary,entry:Dictionary,box_data:Array,textures:Dictionar
 	entry.icon = box_data if box_data.size()==5 else []
 	entry.unbound = false
 	box.display(entry,textures,false)
+	box.pressed.connect(func(): previews.append(box.preview()))
 	if sheet:
 		var overlay := picture(box,Rect2(-7,-7,94,94))
 		overlay.texture = card.animation

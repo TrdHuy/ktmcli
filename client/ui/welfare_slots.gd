@@ -46,7 +46,10 @@ static func entries(goods:String,items:Dictionary,icons:Dictionary,textures:Dict
 			texture = AtlasTexture.new()
 			texture.atlas = textures["items%d"%int(box[0])]
 			texture.region = Rect2(box[1],box[2],box[3],box[4])
-		result.append({"id":id,"count":count,"label":"%s ×%d"%[item.Name,count],"icon":texture})
+		var reward := preload("res://ui/item_box.gd").reward(id,count,item)
+		reward.label = "%s ×%d"%[item.Name,count]
+		reward.icon = texture
+		result.append(reward)
 	return result
 
 func _ready():
@@ -119,10 +122,6 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 			var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
 			var region:Array = icons.get(key,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
 			option.icon = region if region.size()==5 else []
-			option.name = item.Name
-			option.equip = item.get("IsEquip",false)
-			option.strong = 100 if option.equip else -1
-			option.source = {2:option.id,9:option.count,10:1,12:100,13:int(item.get("Series",-1))}
 		cell.setup(row,options,duration(row.threshold) if online else "Ngày %d"%row.id,online,textures)
 		cell.preview.pressed.connect(show_list.bind(cell))
 		cells.append(cell)

@@ -38,6 +38,8 @@ func label(node:Label,rect:Rect2,value:String,font:int=16):
 	node.add_theme_color_override("font_outline_color",Color.BLACK)
 	node.mouse_filter = MOUSE_FILTER_IGNORE
 
+var previews := []
+
 func _ready():
 	hide()
 	position = Vector2(15,70)
@@ -60,7 +62,7 @@ func _ready():
 	grid.size = Vector2(610,296)
 	add_child(preview)
 	preview.position = Vector2(716,148)
-	preview.mouse_filter = MOUSE_FILTER_IGNORE
+	preview.pressed.connect(func(): previews.append(preview.preview()))
 	glow.filter_clip = true
 	visibility_changed.connect(update_clock)
 	clear()
@@ -72,6 +74,7 @@ func update_clock():
 		_process(0)
 
 func clear():
+	previews.clear()
 	hide()
 	for child in grid.get_children():
 		grid.remove_child(child)
@@ -111,7 +114,10 @@ func entry(row:Dictionary,items:Dictionary,icons:Dictionary) -> Dictionary:
 		return {}
 	var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
 	var region:Array = icons.get(key,[])
-	return {"name":item.Name,"id":id,"icon":region if region.size()==5 else [],"unbound":false,"count":fields[1].to_int()}
+	var reward := Item.reward(id,fields[1].to_int(),item)
+	reward.icon = region if region.size()==5 else []
+	reward.unbound = false
+	return reward
 
 func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 	var index := cells.size()
