@@ -1776,7 +1776,7 @@ def run():
             friends_tap(595,232,541)
             friends_tap(434,557,None)
             capture("daily-prizes")
-            friends_tap(1346,348,None)
+            friends_tap(1155,394,None)
             friends_tap(948,732,542)
             capture("daily-roll")
             wait("VISUAL welfare ready 541")
