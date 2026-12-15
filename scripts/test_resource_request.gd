@@ -34,6 +34,24 @@ func verify():
 	assert((await request.read(path,4,"",progress))==[raw])
 	assert(request.completed and not request.failed and progress.response_code==0 and not progress.has("request"))
 	assert(DirAccess.remove_absolute(path)==OK)
+	var expected := PackedByteArray([0,1,255,195,169,10])
+	assert(await request.read(origin+"binary",128)==[expected])
+	assert((await request.read(origin+"short",128)).is_empty())
+	# HTTPRequest reports a dropped transfer without exposing its original 200.
+	assert(request.completed and request.failed and request.response_code==0)
+	for key in ["404","short","binary"]:
+		var previous := FileAccess.open(path,FileAccess.WRITE)
+		previous.store_string("a much longer stale download")
+		previous.close()
+		var value := await request.read(origin+key,128,path,progress)
+		assert(request.completed and request.failed==(key!="binary"))
+		assert(request.response_code=={"404":404,"short":0,"binary":200}[key])
+		assert(value.is_empty()==request.failed)
+		assert(FileAccess.file_exists(path)==(key!="short"))
+		if key=="binary":
+			assert(FileAccess.get_file_as_bytes(path)==expected)
+	assert(DirAccess.remove_absolute(path)==OK)
+	print("PASS exact binary, truncated body and failed staged file")
 	print("PASS persistent data, missing files, limits, traversal and HTTP state reset")
 	assert(not progress.has("measure"))
 	var measure := {}
@@ -49,6 +67,18 @@ func verify():
 	var services := preload("res://infra/services.gd").new()
 	root.add_child(services)
 	var updater = services.content
+	updater.settings = {"origin":origin}
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(expected)
+	var interrupted := {"url":"short","size":100,"sha256":digest.finish().hex_encode()}
+	var original:String = updater.store.path(interrupted)
+	var old := FileAccess.open(original,FileAccess.WRITE)
+	old.store_buffer(raw)
+	old.close()
+	assert(not await updater.ensure(interrupted))
+	assert(FileAccess.get_file_as_bytes(original)==raw and not FileAccess.file_exists(original+".part"))
+	assert(DirAccess.remove_absolute(original)==OK)
 	await updater.start({"origin":origin,"app_version":1})
 	assert(updater.status.phase=="error" and updater.status.reason=="missing_pack")
 	assert(not updater.busy and updater.meter.transfer.response_code==404)
