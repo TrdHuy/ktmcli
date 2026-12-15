@@ -514,13 +514,13 @@ class Game(StreamRequestHandler):
                         state=record({1:9,2:21,4:change})+struct.pack("<Bf",29,20.0)
                         self.wfile.write(struct.pack("<IH",len(state)+2,45021)+state)
                     assert self.server.impact.wait(10)
-                    sparks=record({1:record({1:1,2:1,3:5700,4:3260,6:9})})
+                    sparks=record({1:record({1:1,2:1,3:3000,4:2280,6:9})})
                     self.wfile.write(struct.pack("<IH",len(sparks)+2,45018)+sparks)
-                    visual=record({1:45,2:100,3:5500,4:3260,5:6000,6:3260,7:2**64-1,8:220,10:1,12:9})
+                    visual=record({1:45,2:100,3:2800,4:2280,5:3300,6:2280,7:2**64-1,8:220,10:1,12:9})
                     self.wfile.write(struct.pack("<IH",len(visual)+2,45012)+visual)
-                    ground=record({1:73,2:100,3:5700,4:3260,6:9})+struct.pack("<Bf",45,10.0)
+                    ground=record({1:73,2:100,3:3000,4:2280,6:9})+struct.pack("<Bf",45,10.0)
                     self.wfile.write(struct.pack("<IH",len(ground)+2,50012)+ground+struct.pack("<IH",6,50013)+b"73:1")
-                    cast=record({1:9,2:6,3:41,4:5700,5:3260})
+                    cast=record({1:9,2:6,3:41,4:3000,5:2280})
                     self.wfile.write(struct.pack("<IH",len(cast)+2,45010)+cast)
                 continue
             if cmd==112:
