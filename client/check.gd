@@ -2865,6 +2865,7 @@ func check_team():
 	print("PASS team protocol, invitation, membership, role swap and leave")
 
 func check_people():
+	preload("res://tests/other_roles_events.gd").run(root,AidTransport,preload("res://tests/social_wire.gd"),preload("res://infra/network/session.gd"),preload("res://ui/people.gd"))
 	preload("res://tests/contact_details.gd").run(root,preload("res://ui/friends.gd"),preload("res://infra/network/driver/friends.gd"),preload("res://infra/network/driver/proto.gd"))
 	preload("res://tests/player_ranking.gd").run(root,preload("res://ui/people.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Model = preload("res://infra/network/driver/proto.gd")
