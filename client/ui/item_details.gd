@@ -47,7 +47,16 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	card.title.add_theme_color_override("font_color",data.color)
 	card.stars.configure(data.units,data.quality,data.color,textures,true)
 	card.icon.texture = null
-	for key in [data.icon,"Icon/EquipIcon1.unity3d/hoicham"]:
+	var item_keys := [data.icon,"Icon/EquipIcon1.unity3d/hoicham"]
+	if data.get("skill",false):
+		item_keys.clear()
+		var tile:Array = icons.get(data.icon,[])
+		if tile.size()==4 and textures.get("skill_icons"):
+			var sprite := AtlasTexture.new()
+			sprite.atlas = textures.skill_icons
+			sprite.region = Rect2(tile[0],tile[1],tile[2],tile[3])
+			card.icon.texture = sprite
+	for key in item_keys:
 		var box:Array = icons.get(key,[])
 		if box.size()==5 and textures.has("items%d"%int(box[0])):
 			var region := AtlasTexture.new()
