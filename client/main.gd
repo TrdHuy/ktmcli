@@ -352,6 +352,7 @@ func _process(delta):
 			session.options = game.village_options(session.villages)
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
+		ui.form.factions = game.visuals.get("factions",{})
 		ui.show_session(session)
 		ui.client_dialog.present(preload("res://app/client_dialog.gd").session(session.phase,session.get("failure","")))
 		game.session(session)

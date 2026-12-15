@@ -78,12 +78,16 @@ func _draw():
 		var p := origin+Vector2(unit[1],-unit[2])
 		if area.has_point(p):
 			units.append([p,unit])
+	for drop in state.get("loot",[]):
+		units.append([drop.world,drop])
 	units.sort_custom(func(a,b): return a[0].y<b[0].y)
 	for entry in units:
 		var u = entry[1]
 		if u is Dictionary and u.get("stall",""):
 			label(u.stall,entry[0]+Vector2(0,-129),18,GOLD)
-		if u is int:
+		if u is Dictionary and u.has("world"):
+			preload("res://game/actors/drop_draw.gd").paint(self,u,textures)
+		elif u is int:
 			var anim:Dictionary = clips["MeleeWNormalStand"]
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
