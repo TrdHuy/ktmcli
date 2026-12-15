@@ -129,7 +129,8 @@ static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null,ic
 			result[group].append(state)
 	if source.get(3):
 		for product in source[3]:
-			result[3].append({"id":product[1],"name":product[2],"hint":product.get(3,""),"icon":product.get(4,""),
+			result[3].append({"id":product[1],"name":product[2] if product[2] is String else "",
+				"hint":product[3] if product.get(3) is String else "","icon":product[4] if product.get(4) is String else "",
 				"recommended":product[5],"price":product[6],"amount":Format.number(product[6])+" đ"})
 	replace_coupons(result,goods,items,icons)
 	return result

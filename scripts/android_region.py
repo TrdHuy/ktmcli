@@ -393,7 +393,7 @@ class Game(StreamRequestHandler):
                 continue
             if cmd==50092:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"33"
-                family=record({1:33,2:"Lotus",4:200,5:"Welcome",7:record({1:9,2:"Sample",4:1,5:12,7:1}),9:record({2:23,3:"Guest",6:15,7:500}),10:500,11:1})
+                family=record({1:33,2:"Lotus",4:200,5:"Welcome",7:record({1:9,2:"Sample",4:1,5:12,7:1}),9:record({2:23,3:"Guest",6:15,7:500,8:record({1:2*1735689600,2:3})}),10:500,11:1})
                 self.wfile.write(struct.pack("<IH",len(family)+2,50092)+family)
                 self.server.contacts[50092].set()
                 continue
