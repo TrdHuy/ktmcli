@@ -4,6 +4,7 @@ var ui = preload("res://ui/view.gd").new()
 var quick_items = preload("res://game/quick_items.gd").new()
 var monster_pick = preload("res://game/monster_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
+var post = preload("res://game/camera/mobile.gd").new()
 var game = preload("res://game/field.gd").new()
 var submission = preload("res://game/submission.gd").new()
 var level_up = preload("res://game/equip_level_up.gd").new()
@@ -19,7 +20,8 @@ var server_ms := 0
 
 func _ready():
 	add_child(infra)
-	add_child(game)
+	add_child(post)
+	post.world.add_child(game)
 	add_child(ui)
 	infra.start_update(flow.config())
 
@@ -475,6 +477,7 @@ func _process(delta):
 		ui.client_dialog.present(preload("res://app/client_dialog.gd").session(session.phase,session.get("failure","")))
 		game.session(session)
 	ui.layout(view)
+	post.configure(game.display[14] if session.phase=="playing" else 0)
 	if session.phase=="playing":
 		if balances!=session.funds:
 			balances = session.funds
