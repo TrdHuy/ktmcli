@@ -2942,6 +2942,7 @@ func check_agenda():
 	print("PASS activities, week boundary, level, notice and NPC destination")
 
 func check_creatures():
+	preload("res://tests/stance_request.gd").check(root,preload("res://game/field.gd").new(),preload("res://infra/network/driver/session.gd").new(),preload("res://infra/network/driver/proto.gd"),preload("res://game/actors/stance_request.gd"),preload("res://infra/network/driver/posture.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	var game = preload("res://game/field.gd").new()
