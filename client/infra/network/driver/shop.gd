@@ -32,7 +32,7 @@ func receive(code:int,body:PackedByteArray,role:Dictionary):
 			opening = true
 		128:
 			var parts := body.get_string_from_utf8().split(":")
-			if parts.size()!=3 or parts[0]!="1" or not parts[2].is_valid_int() or not tab:
+			if parts.size()!=3 or parts[0]!="1" or not parts[1].is_valid_int() or not parts[2].is_valid_int() or not tab:
 				return
 			for i in tab[8].size():
 				if tab[8][i][1]==int(parts[2]):
@@ -61,7 +61,7 @@ func snapshot() -> Dictionary:
 	opening = false
 	return state
 
-func request(data:Dictionary,role:int) -> Array:
+func request(data:Dictionary,role:int,goods=null) -> Array:
 	if data.action=="pack" and catalog and catalog[3]:
 		for product in catalog[3]:
 			if product[1]==data.id:
@@ -92,7 +92,14 @@ func request(data:Dictionary,role:int) -> Array:
 				if entry[1]==data.id:
 					return [128,"%d:%d:%d:9999:-1"%[role,data.id,entry[9]]]
 		"sell":
-			return [129,"%d:%d"%[role,data.id]]
+			if not data.has("key") or data.key.owner!=role or not goods is Array:
+				return []
+			var key:Dictionary = data.key
+			for row in goods:
+				if not row or row[1]!=data.id or row[3]>=0 or row[7]!=0 or row[9]<=0:
+					continue
+				if row[2]==key.id and row[11]==key.slot and row[9]==key.count and row[10]==key.bind and row[4]==key.forge:
+					return [129,"%d:%d"%[role,data.id]]
 	return []
 
 func take_catalog() -> Dictionary:

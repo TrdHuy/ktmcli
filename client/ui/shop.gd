@@ -12,8 +12,7 @@ var buy := Button.new()
 var more := Button.new()
 var less := Button.new()
 var offers := []
-var inventory := []
-var returns := []
+var counter = preload("res://ui/npc_counter.gd").new()
 var section := 0
 var unit := ""
 var selected := -1
@@ -31,11 +30,12 @@ func _ready():
 		cell[0].position = Vector2(cell[1],cell[2])
 		cell[0].size = Vector2(cell[3],cell[4])
 	heading.size.x = 215
-	for i in 3:
+	add_child(counter)
+	for i in 2:
 		var tab := Button.new()
 		tab.position = Vector2(245+i*127,12)
-		tab.size = Vector2(120,50)
-		tab.text = ["Mua","Bán","Mua lại"][i]
+		tab.size = Vector2(120 if i==0 else 246,50)
+		tab.text = ["Mua","Bán / Mua lại"][i]
 		tab.pressed.connect(switch_to.bind(i))
 		add_child(tab)
 	heading.clip_text = true
@@ -53,45 +53,40 @@ func _ready():
 	inspect.pressed.connect(show_details)
 
 func show_details():
-	var stock:Array = [offers,inventory,returns][section]
-	if selected>=0 and selected<stock.size():
-		var item:Dictionary = stock[selected]
+	if section==0 and selected>=0 and selected<offers.size():
+		var item:Dictionary = offers[selected]
 		events.append({"op":"inspect_item","row":item.source,"shop":item.get("shop",{})})
 
 func display(state:Dictionary):
-	if state.open:
-		section = 0
-		show()
+	# Sell and buyback replies change the stock only. The open buy tab
+	# keeps its item selection, quantity and sale deadline.
+	if not state.open:
+		return
+	show()
 	heading.text = state.name
-	rows.clear()
 	offers = state.offers
 	sale_start = Time.get_ticks_msec()
 	var units := ["bạc khóa","bạc","đồng","đồng khóa"]
 	unit = units[state.currency] if state.currency in [0,1,2,3] else "điểm"
-	returns = state.returns
-	switch_to(section)
+	switch_to(0)
 
-func set_inventory(data:Array):
-	inventory = data
-	if section==1:
-		switch_to(1)
+func set_inventory(data:Dictionary,textures:Dictionary):
+	counter.load_items(data,textures,visible)
 
 func switch_to(index:int):
 	section = index
-	rows.clear()
+	counter.visible = section==1
+	for node in [rows,less,more,detail,inspect,buy]:
+		node.visible = section==0
 	set_process(false)
-	less.visible = section==0
-	more.visible = section==0
-	buy.text = ["Xác nhận mua","Bán","Mua lại"][section]
-	if section==0:
-		for row in offers:
-			rows.add_item(price_label(row))
-			if row.get("duration_ms",0)>0:
-				set_process(true)
-		next_tick = 0
-	else:
-		for row in (inventory if section==1 else returns):
-			rows.add_item("%s × %d"%[row.name,row.amount])
+	if section==1:
+		return
+	rows.clear()
+	for row in offers:
+		rows.add_item(price_label(row))
+		if row.get("duration_ms",0)>0:
+			set_process(true)
+	next_tick = 0
 	select(-1)
 
 func price_label(row:Dictionary,elapsed:int=0) -> String:
@@ -125,16 +120,6 @@ func change(step:int):
 
 func refresh():
 	inspect.disabled = selected<0
-	if section!=0:
-		var stock:Array = inventory if section==1 else returns
-		var item:Dictionary = stock[selected] if selected>=0 else {}
-		buy.disabled = not item or not item.allowed
-		detail.text = "Chọn vật phẩm"
-		if item:
-			detail.text = "%s × %d"%[item.name,item.amount]
-			if section==2:
-				detail.text += "\n%d %s"%[item.price,"bạc khóa" if item.locked else "bạc"]
-		return
 	buy.disabled = selected<0 or not offers[selected].exists
 	less.disabled = selected<0 or count<=1
 	more.disabled = selected<0 or count>=offers[selected].maximum
@@ -145,12 +130,8 @@ func refresh():
 	detail.text = "%s\nSố lượng %d\nTổng giá %d"%[offer.name,count,count*offer.price]
 
 func confirm():
-	if selected<0 or buy.disabled:
+	if section!=0 or selected<0 or buy.disabled:
 		return
-	if section==0:
-		events.append({"op":"shop","action":"buy","id":offers[selected].id,"count":count})
-	else:
-		var item:Dictionary = inventory[selected] if section==1 else returns[selected]
-		events.append({"op":"shop","action":"sell" if section==1 else "recover","id":item.id})
+	events.append({"op":"shop","action":"buy","id":offers[selected].id,"count":count})
 	rows.deselect_all()
 	select(-1)
