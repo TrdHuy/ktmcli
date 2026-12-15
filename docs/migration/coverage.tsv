@@ -187,7 +187,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Proces
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs	d6cacf18dd6df218eceb67109d09bfec695995d9	PARTIAL	client/game/field.gd	31	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/TaskDataXML.cs	6af257fea796bf7f84e2dbda83f2af9a6fd14740	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Quest.cs	34158ea770e4f09b480d75d1ff4a408c4683ee3a	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
-Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Activity.cs	423d604b72b4360d8d7378c4e64b01c2ade92cad	PARTIAL	scripts/journal.py	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs	baf20bda4a0ac56e9bae35f0425fb2755683eccf	PORTED	client/game/calendar.gd	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/GameEngine/Data/GData.cs	fa3c53ac8dc06344b13d78d9cc3896ee88b9825f	PARTIAL	client/game/tasks.gd	33	scripts/reference/Quests.cs
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox.cs	4e6d4b5443efa22ee979756a927723e55b35c3d2	PORTED	client/ui/mini_team.gd	128	scripts/test_mini_tasks.gd
@@ -766,3 +765,4 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimati
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Action.cs	d501fa65d81e1f6f892b9ea82e4b6d87fc6983e9	PORTED	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Define.cs	b15748736eae5b26b5c58ab6d10c453f9a1c311e	PARTIAL	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Define.cs	761bef2db68cc27101ed5b257906fba3fd27574b	PARTIAL	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Activity.cs	423d604b72b4360d8d7378c4e64b01c2ade92cad	PORTED	scripts/visuals.py	128	scripts/reference/Visuals.cs

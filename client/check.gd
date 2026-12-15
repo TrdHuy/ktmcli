@@ -4480,6 +4480,7 @@ func check_charts():
 	ui.free()
 
 func check_prayer():
+	preload("res://tests/activity_results.gd").run(AidTransport,preload("res://tests/social_wire.gd"),preload("res://game/prayer.gd"))
 	const Packet = preload("res://infra/network/driver/prayer.gd")
 	var spin = preload("res://game/prayer.gd").new()
 	var panel = preload("res://ui/prayer.gd").new()
