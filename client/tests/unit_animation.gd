@@ -1,6 +1,17 @@
 extends RefCounted
 
 static func run(root,Animation,Updater,Crowd,Players):
+	# Let the fixture drop its own references before checking the mixer's.
+	# A single sample backs three playbacks, all stopped in one game frame.
+	var pending := []
+	exercise(root,Animation,Updater,Crowd,Players,pending)
+	var deadline := Time.get_ticks_msec()+3000
+	while pending.any(func(ref):return ref.get_ref()!=null) and Time.get_ticks_msec()<deadline:
+		await root.get_tree().process_frame
+	assert(pending.size()==4 and pending.all(func(ref):return ref.get_ref()==null),"Monster audio still retained")
+	print("PASS monster actions, direction tables, absent cues, delayed clip and skipped first frame")
+
+static func exercise(root,Animation,Updater,Crowd,Players,pending:Array):
 	var actions := ["FightStand","NormalStand","Run","RunAttack","Wound","NormalAttack","CritAttack","Die"]
 	var keys := ["fightstand","normalstand1","normalrun","normalrun","wound","attack1","attack2","die"]
 	var voices := {"actors":{"9":{}},"clips":{}}
@@ -12,6 +23,7 @@ static func run(root,Animation,Updater,Crowd,Players):
 	var bytes := PackedByteArray()
 	bytes.resize(4096)
 	wave.data = bytes
+	pending.append(weakref(wave))
 	for i in 8:
 		var digest := str(i).repeat(64)
 		var entry := {"sha256":digest,"url":"regions/"+digest+".zip","size":100+i}
@@ -47,6 +59,7 @@ static func run(root,Animation,Updater,Crowd,Players):
 	players.sync(crowd.sounds([row],0),90)
 	var source = players.live[actor].source
 	assert(source.playing)
+	pending.append(weakref(source.get_stream_playback()))
 	source.stop()
 	for phase in [0.6,0.7,0.9]:
 		row.phase = phase
@@ -55,13 +68,14 @@ static func run(root,Animation,Updater,Crowd,Players):
 	row.phase = 0.32
 	players.sync(crowd.sounds([row],0),90)
 	assert(source.playing)
+	pending.append(weakref(source.get_stream_playback()))
 	source.stop()
 	row.key = "9/0/wound"
 	crowd.clips[row.key] = {"frames":[0,1,2,3],"sound":wave}
 	players.sync(crowd.sounds([row],0),90)
 	assert(source.playing)
+	pending.append(weakref(source.get_stream_playback()))
 	row.portal = true
 	players.sync(crowd.sounds([row],0),90)
 	assert(not players.live and not source.playing)
 	players.free()
-	print("PASS monster actions, direction tables, absent cues, delayed clip and skipped first frame")

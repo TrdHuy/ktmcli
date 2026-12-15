@@ -800,7 +800,7 @@ func compare_updates(path:String):
 	rewards.free()
 	preload("res://tests/reward_hint.gd").run(root,preload("res://ui/rewards.gd").new())
 	check_bag_frames()
-	check_population()
+	await check_population()
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.role_id = 7
 	driver.active = true
@@ -1007,7 +1007,7 @@ func check_regions(folder:String):
 
 func check_population():
 	preload("res://tests/monster_scene.gd").run(root,AidTransport,preload("res://tests/social_wire.gd"),preload("res://game/field.gd"))
-	check_crowd()
+	await check_crowd()
 	check_gates()
 	check_steering()
 	check_players()
@@ -1041,7 +1041,7 @@ func check_crowd():
 		preload("res://game/actors/monster_player.gd"))
 	preload("res://tests/monster_player.gd").headers(root,preload("res://game/actors/crowd.gd"),
 		preload("res://ui/monster_headers.gd"))
-	preload("res://tests/unit_animation.gd").run(root,preload("res://infra/content/unit_animation.gd"),
+	await preload("res://tests/unit_animation.gd").run(root,preload("res://infra/content/unit_animation.gd"),
 		preload("res://infra/content/updater.gd"),preload("res://game/actors/crowd.gd"),
 		preload("res://infra/content/unit_players.gd"))
 	var crowd = preload("res://game/actors/crowd.gd").new()
