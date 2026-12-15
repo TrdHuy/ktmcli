@@ -178,6 +178,41 @@ func load_set(world:String,actors:String) -> Dictionary:
 			return {}
 	return data
 
+func roster_art(path:String) -> Dictionary:
+	var zip := ZIPReader.new()
+	if zip.open(path)!=OK:
+		return {}
+	var clips = JSON.parse_string(zip.read_file("role_intro.json").get_string_from_utf8())
+	if not clips is Array or clips.size()!=2:
+		return {}
+	var sheets := []
+	for i in 2:
+		var image = texture(zip,"role_intro_%d"%i)
+		if not image or not valid_intro(clips[i],image.get_size()):
+			return {}
+		sheets.append(image)
+	return {"clips":clips,"sheets":sheets}
+
+static func valid_intro(clip,extent:Vector2) -> bool:
+	if not clip is Dictionary or not clip.get("frames") is Array:
+		return false
+	for key in ["first","repeat","scale"]:
+		if typeof(clip.get(key)) not in [TYPE_INT,TYPE_FLOAT] or clip[key]<=0:
+			return false
+	if not integer(clip.get("start")) or not integer(clip.get("stop")):
+		return false
+	if clip.start<0 or clip.start>=clip.stop or clip.stop>clip.frames.size():
+		return false
+	for frame in clip.frames:
+		if not frame is Array or frame.size()!=6:
+			return false
+		for value in frame:
+			if typeof(value) not in [TYPE_INT,TYPE_FLOAT]:
+				return false
+		if frame[2]<=0 or frame[3]<=0 or not Rect2(Vector2.ZERO,extent).encloses(Rect2(frame[0],frame[1],frame[2],frame[3])):
+			return false
+	return true
+
 func tiles(ids:Array) -> Dictionary:
 	var next := {}
 	for id in ids:

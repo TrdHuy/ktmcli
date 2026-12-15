@@ -95,7 +95,7 @@ def check_installed():
 
 
 check_installed()
-pid = launch("v1", "v1", ["/world.zip", "/actors.zip"])
+pid = launch("v1", "v1", ["/world.zip", "/actors.zip", "/intro.zip"])
 time.sleep(0.6)
 shot("android")
 launch("v1", "v1", [])

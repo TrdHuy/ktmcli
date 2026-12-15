@@ -58,6 +58,12 @@ func item_rolls(rows:Array) -> Dictionary:
 				result[row[1]] = rolls
 	return result
 
+func roster_art() -> Dictionary:
+	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
+	if not pack:
+		return {}
+	return content.loader.roster_art(content.store.path(pack))
+
 func tiles(ids:Array) -> Dictionary:
 	return content.loader.tiles(ids)
 

@@ -74,7 +74,7 @@ func start(config:Dictionary):
 	if Catalog.valid(doc,settings.app_version):
 		reason = ""
 		var missing := []
-		for id in ["world","actors"]:
+		for id in Catalog.required(doc.packs):
 			var item:Dictionary = doc.packs[id]
 			if not store.verified(store.path(item),item):
 				missing.append(item)
@@ -107,7 +107,7 @@ func start(config:Dictionary):
 
 func install(doc:Dictionary,commit:bool) -> bool:
 	if not commit:
-		for id in ["world","actors"]:
+		for id in Catalog.required(doc.packs):
 			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
 				return false
 	var candidate = Loader.new()
