@@ -1383,6 +1383,8 @@ func check_conversation():
 	assert(not view.visible)
 	view.free()
 	driver.free()
+	preload("res://tests/npc_options.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/npc_shortcut.gd").new(),
+		preload("res://ui/npc_talk.gd").new(),preload("res://ui/conversation.gd").new(),preload("res://infra/network/driver/session.gd").new(),Codec)
 	print("PASS NPC options, item selection, parameters, replacement and close")
 
 func compare_gear(path:String):
@@ -2729,6 +2731,7 @@ func check_team():
 	assert(team.id==-1 and team.members.is_empty())
 	team.ingest(50017,"52".to_utf8_buffer(),9)
 	assert(team.id==52 and team.leader==9)
+	preload("res://tests/mini_team.gd").check(ui,team,Model)
 	ui.free()
 	print("PASS team protocol, invitation, membership, role swap and leave")
 
@@ -3773,6 +3776,7 @@ func check_profile():
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var panel = preload("res://ui/profile.gd").new()
 	root.add_child(panel)
+	preload("res://tests/role_tabs.gd").run(panel,preload("res://infra/network/driver/proto.gd"))
 	for child in panel.panel.get_children():
 		if child is Button:
 			assert(child.get_index()<panel.titles.get_index() and child.get_index()<panel.picker.get_index())

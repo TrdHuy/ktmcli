@@ -6,6 +6,7 @@ var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
 var hint := Label.new()
 var button := Button.new()
+var npc_talk = preload("res://ui/npc_talk.gd").new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
@@ -105,6 +106,7 @@ func _ready():
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
 	add_child(bag)
+	add_child(npc_talk)
 	add_child(dialogue)
 	add_child(rewards)
 	add_child(gains)
@@ -364,7 +366,7 @@ func open(textures:Dictionary):
 	hud.show()
 
 func draw_state(data:Dictionary):
-	if board.active:
+	if team.mini_active(data.get("margin",0),board.active) or board.active:
 		data.tasks = []
 	hud.update_state(data)
 

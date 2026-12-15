@@ -430,6 +430,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0]>=50016 and frame[0]<=50027:
 				team.ingest(frame[0],frame[1],role_id)
+				if frame[0]==50017 and team.id>0 and team.leader==role_id and not character.is_empty():
+					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
+						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
 				if frame[0]==50016 and team.invite and preferences.accepts():
 					send_team("accept",team.invite.from)
 				if not character.is_empty():

@@ -1,6 +1,7 @@
 extends Node
 var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
+var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var game = preload("res://game/field.gd").new()
 var submission = preload("res://game/submission.gd").new()
 var crystals = preload("res://game/crystals.gd").new()
@@ -398,7 +399,7 @@ func _process(delta):
 	if not session.team.is_empty():
 		ui.people.affiliation = session.affiliation
 		ui.people.team_id = session.team.id
-		ui.team.receive(session.team)
+		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
 	if session.trade:
@@ -486,6 +487,7 @@ func _process(delta):
 				ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
 			ui.profile.receive(row)
 		if ui.profile.panel.visible:
+			ui.profile.update_resources(session.vitals,session.energy,game.symbols)
 			ui.profile.update_mode(session.relation[10],session.pk_value)
 			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
 			ui.profile.titles.update_list(session.honors,session.chosen,game.tables.titles)
@@ -529,6 +531,14 @@ func _process(delta):
 	var request:Dictionary = game.actor_request(session.population)
 	if not request.is_empty():
 		load_actor(request)
+	var shortcut:Dictionary = npc_shortcut.step(game,Time.get_ticks_msec(),ui.npc_talk.take(),session.phase=="playing",session.has_stall)
+	ui.npc_talk.display(npc_shortcut.target,ui.nearby.launch.visible and ui.nearby.visible and not ui.dialogue.visible and not ui.bag.visible and not ui.local_map.visible)
+	if shortcut.has("path"):
+		infra.perform("motion",shortcut)
+	elif shortcut.has("npc"):
+		infra.perform("talk",shortcut)
+	elif shortcut.has("warning"):
+		ui.notice(shortcut.warning)
 	var arrived:Dictionary = game.arrival()
 	if not arrived.is_empty():
 		ui.notice(arrived.get("warning",""))
