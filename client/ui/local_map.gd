@@ -31,7 +31,8 @@ var bounds:Rect2:
 var world := Vector2.ONE
 var hero := Vector2.ZERO
 var goal := Vector2(-1,-1)
-var locations := {}
+const MapPoints = preload("res://game/world/map_points.gd")
+var npc_positions := {}
 var events := []
 var map_id := -1
 var revision := 0
@@ -101,7 +102,8 @@ func present(data:Dictionary) -> int:
 	scroll.cancel()
 	art = null
 	map_id = data.id
-	locations = data.points
+	var locations:Dictionary = data.points
+	npc_positions = MapPoints.positions(locations,"npc")
 	quick.display(locations)
 	map_name = data.name
 	labels = []
@@ -187,6 +189,7 @@ func _process(dt:float):
 func dismiss():
 	scroll.cancel()
 	states.clear()
+	npc_positions = {}
 	labels.clear()
 	teammates.clear()
 	quest_icons = {}
@@ -293,6 +296,16 @@ func draw_map():
 		draw_marker(marker)
 	for marker in special:
 		draw_marker(marker)
+	for id in states:
+		if not npc_positions.has(id):
+			continue
+		var where := project(npc_positions[id])
+		if not bounds.has_point(where):
+			continue
+		var image = quest_icons.get(animation.sprite(states[id]))
+		if image:
+			var span:Vector2 = image.get_size()*2*scroll.factor
+			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)
 	var center := project(hero)
 	if goal.x>=0 and bounds.has_point(project(goal)):
 		surface.draw_line(center,project(goal),Color("f2c357"),2)
@@ -313,8 +326,3 @@ func draw_marker(marker:Dictionary):
 	var origin := where+Vector2(6,0)
 	surface.draw_string_outline(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,3,Color.BLACK)
 	surface.draw_string(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,tint)
-	if marker.tag=="NPC" and states.has(marker.id):
-		var image = quest_icons.get(animation.sprite(states[marker.id]))
-		if image:
-			var span:Vector2 = image.get_size()*2*scale_factor
-			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)

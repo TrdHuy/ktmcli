@@ -83,6 +83,7 @@ CASES = {
     "sprite_index": "sprite index",
     "portal_replies": "portal reply",
     "map_lifecycle": "map lifecycle",
+    "map_points": "ordered map labels",
     "index_requests": "coalesced scene indexes",
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",
