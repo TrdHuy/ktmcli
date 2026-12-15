@@ -291,7 +291,36 @@ class Game(StreamRequestHandler):
             if cmd==50117:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1:12:55:24"
                 self.server.contacts[50117].set()
-                assert self.server.open_shop.wait(10)
+                continue
+            if cmd in (634,635):
+                assert bytes(v ^ 0x8C for v in packet[7:])==(b"9" if cmd==634 else b"9:15")
+                page=record({1:record({1:15,2:2,3:"37,1"})}) if cmd==634 else b"1:15"
+                self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
+                self.server.contacts[cmd].set()
+                continue
+            if cmd in (541,542):
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
+                step=record({1:1,2:300,3:record({1:37,2:2})})
+                page=record({2:1,3:step,4:301}) if cmd==541 else b"9:1:1:301:37,2"
+                self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
+                self.server.contacts[cmd].set()
+                continue
+            if cmd in (637,638):
+                assert bytes(v ^ 0x8C for v in packet[7:])==(b"9" if cmd==637 else b"9:1:-1")
+                first=record({1:record({1:37,2:2}),4:"1:0"})
+                page=record({3:first}) if cmd==637 else b"1:1:2"
+                self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
+                self.server.contacts[cmd].set()
+                continue
+            if cmd in (850,851):
+                assert bytes(v ^ 0x8C for v in packet[7:])==(b"9" if cmd==850 else b"9:1")
+                config=record({1:record({1:1,2:"37,2"})})
+                page=record({1:1,2:1,3:"0",4:29,5:config}) if cmd==850 else b"9:0"
+                self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
+                self.server.contacts[cmd].set()
+                if cmd==850:
+                    continue
+                assert self.server.open_shop.wait(20)
                 offer=record({1:33,2:3141,13:-1})
                 tab=record({1:"Store",2:25,3:offer})
                 self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
@@ -845,7 +874,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1546,6 +1575,24 @@ def run():
         capture("ask-guild")
         friends_tap(790,724,50117)
         print("PASS 50116 request and 50117 acceptance")
+        friends_tap(700,303,634)
+        capture("welfare")
+        friends_tap(1440,766,635)
+        capture("level-reward")
+        friends_tap(830,232,541)
+        friends_tap(1440,766,542)
+        capture("daily-roll")
+        time.sleep(7)
+        capture("daily-reward")
+        friends_tap(1250,232,637)
+        capture("bonuses")
+        friends_tap(1440,766,638)
+        capture("bonus-received")
+        friends_tap(1420,232,850)
+        capture("monthly")
+        friends_tap(1440,766,851)
+        capture("month-received")
+        friends_tap(1560,232,None)
         game.open_shop.set()
         time.sleep(0.8)
         capture("store")

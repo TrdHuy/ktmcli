@@ -51,6 +51,7 @@ func snapshot() -> Dictionary:
 		"flights":driver.take_flights() if phase=="playing" else [],
 		"bursts":driver.take_bursts() if phase=="playing" else [],"local_id":driver.role_id,
 		"affiliation":[driver.character.get(6,0),driver.character.get(38,0),driver.character.get(8,0),driver.character.get(39,0)],
+		"welfare":driver.welfare.snapshot() if phase=="playing" else {},
 		"guild":driver.guild.snapshot().merged({"family_rank":driver.character.get(39,0),"silver":driver.character.get(7,0)}) if phase=="playing" and driver.guild.pending else {},
 		"family":driver.family.snapshot().merged({"member":driver.character.get(8,0)>0,"rank":driver.character.get(39,0),"role":driver.role_id}) if phase=="playing" and driver.family.pending else {},
 		"mail":driver.mail.snapshot() if phase=="playing" else {},
@@ -156,6 +157,12 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()
 				phase = "disconnected"
+		"welfare":
+			if phase=="playing":
+				var packet:Array = driver.welfare.request(data,driver.role_id)
+				if packet and not driver.send_text(packet[0],packet[1]):
+					driver.interrupted()
+					phase = "disconnected"
 		"guild":
 			if phase=="playing":
 				if not driver.send_guild(data):
