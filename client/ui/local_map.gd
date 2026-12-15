@@ -4,6 +4,11 @@ var quick = preload("res://ui/locations.gd").new()
 var world_map = preload("res://ui/world_map.gd").new()
 var toggle := Button.new()
 const COLORS := {"SpecialMonster":Color("ffbe8d"),"SpecialBoss":Color("ff7575"),"DragonPillard":Color("dfafff")}
+const Marker = preload("res://ui/quest_marker.gd")
+var states := {}
+var quest_icons := {}
+var animation_start := 0
+var tick := -1
 var special := []
 var poll := 0.0
 var title := Label.new()
@@ -117,6 +122,26 @@ func show_world(token:int,data:Dictionary,images:Dictionary):
 	toggle.text = "Khu vực"
 	world_map.display(data,images)
 
+func sync_quests(records,images:Dictionary):
+	if not visible or world_map.visible:
+		return
+	var fresh := {}
+	if records is Array:
+		for record in records:
+			if record[2]>=1 and record[2]<=6:
+				fresh[record[1]] = record[2]
+	quest_icons = images
+	if states!=fresh:
+		states = fresh
+		animation_start = Time.get_ticks_msec()
+		tick = -1
+		queue_redraw()
+	if states:
+		var frame := floori((Time.get_ticks_msec()-animation_start)/100.0)
+		if tick!=frame:
+			tick = frame
+			queue_redraw()
+
 func replace_specials(items:Array):
 	if visible:
 		special = items
@@ -131,6 +156,8 @@ func _process(dt:float):
 		events.append({"op":"specials"})
 
 func dismiss():
+	states.clear()
+	quest_icons = {}
 	poll = 0
 	special = []
 	world_map.dismiss()
@@ -189,6 +216,11 @@ func _draw():
 				continue
 			var color := Color("ffdfa0") if kind=="portal" else Color("a0efb0")
 			draw_circle(where,5,color)
+			if kind=="npc" and states.has(row[0]):
+				var image = quest_icons.get(Marker.frame(states[row[0]],tick*100))
+				if image:
+					var span:Vector2 = image.get_size()*2*minf(size.x/2230.0,size.y/1080.0)
+					draw_texture_rect(image,Rect2(where-span/2,span),false)
 			if kind=="portal":
 				draw_string(ThemeDB.fallback_font,where+Vector2(8,0),row[1],HORIZONTAL_ALIGNMENT_LEFT,220,17,color)
 	for marker in special:
