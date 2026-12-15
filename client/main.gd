@@ -337,6 +337,8 @@ func handle(intent:Dictionary):
 			if order:
 				infra.perform(op,order)
 				ui.draw_panel.display(drawing.view())
+			elif drawing.warning:
+				ui.notice(drawing.warning)
 		"stall":
 			if intent.has("review"):
 				ui.stalls.review(intent)
@@ -775,7 +777,14 @@ func _process(delta):
 			var opening:bool = notice[1][3][0]==0
 			if opening or ui.draw_panel.visible:
 				if drawing.receive(notice[1],game.items,randi_range(3,5)):
-					ui.draw_panel.display(drawing.view(),opening)
+					if opening:
+						var draw_cells := {"slots":{}}
+						for card in drawing.rows:
+							if card.source:
+								card.merge(game.describe_item(card.source,1),true)
+								draw_cells.slots[draw_cells.slots.size()] = card
+						preload("res://game/bag_items.gd").decorate(draw_cells,game.items,item_context())
+					ui.draw_panel.display(drawing.view(),opening,ui.hud.textures)
 				else:
 					ui.notice("Thông tin vòng quay bị lỗi!")
 			continue

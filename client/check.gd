@@ -4457,6 +4457,7 @@ func check_prayer():
 	panel.free()
 
 func check_draw():
+	preload("res://tests/prize_draw.gd").run(root,preload("res://game/prize_draw.gd"),preload("res://ui/prize_draw.gd"),preload("res://infra/network/session.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var model = preload("res://game/prize_draw.gd").new()
 	var panel = preload("res://ui/prize_draw.gd").new()
