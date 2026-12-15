@@ -713,6 +713,7 @@ func compare_updates(path:String):
 	check_aid()
 	check_shop()
 	check_people()
+	check_nearby()
 	check_agenda()
 	check_creatures()
 	check_quest_target_wire()
@@ -1719,6 +1720,9 @@ func check_casting():
 	assert(cast.prepare(2,book,weapon,session,Vector2(300,0),2,false).stop==120)
 	assert(cast.prepare(2,book,weapon,session,Vector2(751,0),2,true).target==5)
 	assert(cast.waiting and cast.resolve(3)=="Nội lực không đủ!" and not cast.waiting)
+	var peer := {"id":66,"point":Vector2(160,0)}
+	assert(cast.prepare(2,book,weapon,session,Vector2.ZERO,2,false,-1,peer).stop==120)
+	assert(cast.prepare(2,book,weapon,session,Vector2(80,0),2,true,-1,peer).target==66)
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	driver.active = true
@@ -3078,7 +3082,7 @@ func check_resource_slices():
 func check_overlays():
 	var ui = preload("res://ui/view.gd").new()
 	root.add_child(ui)
-	var buttons := [ui.agenda.open,ui.skill_tree.launch,ui.tokens.launch,ui.welfare.launch,ui.guild.launch,
+	var buttons := [ui.nearby.launch,ui.agenda.open,ui.skill_tree.launch,ui.tokens.launch,ui.welfare.launch,ui.guild.launch,
 		ui.settings.launch,ui.family.launch,ui.friends.launch,ui.mail.launch,ui.prayer.launch,
 		ui.crafting.launch,ui.profile.launch,ui.book.launch,ui.shells.launch,ui.mount,ui.auto_panel.launch,ui.team.launcher]
 	for i in buttons.size():
@@ -5391,4 +5395,56 @@ func check_exchange():
 	assert(tips.pop_back().contains("của bạn"))
 	panel.display(driver.snapshot(9,peers))
 	assert(not panel.visible)
+	panel.free()
+
+func check_nearby():
+	var bonds = preload("res://game/relations.gd").new()
+	assert(bonds.classify({10:3},{10:3},false,true,false)=="")
+	assert(bonds.classify({6:3},{6:3},true,true,true)=="enemy")
+	assert(bonds.classify({6:3,10:3},{6:3},true,false,false)=="")
+	assert(bonds.classify({8:4},{8:4,10:3},true,false,false)=="")
+	assert(bonds.classify({10:5,51:1},{10:5,51:2},true,false,true)=="danger")
+	assert(bonds.classify({10:5,51:-1},{10:5,51:2},true,false,false)=="")
+	assert(bonds.classify({10:6,37:1},{37:2},true,false,false)=="enemy")
+	assert(bonds.classify({10:1},{10:2},true,false,false)=="danger")
+	assert(bonds.classify({10:4},{11:2},true,false,false)=="enemy")
+	var data := {"nearby":{},"members":{},"relation":{},"duel_id":-1,"hostile":{}}
+	var players := {}
+	for i in range(1,13):
+		data.nearby[i] = {1:i,2:"Guest %d"%i,4:5,5:16,10:3,13:14-i,14:0,16:10,17:20}
+		players[i] = {"point":Vector2(14-i,0)}
+	data.relation[10] = 0
+	for id in players:
+		players[id].hp = 10
+	assert(not bonds.candidate(data,players,Vector2.ZERO,true,false,false))
+	data.duel_id = 4
+	assert(bonds.candidate(data,players,Vector2.ZERO,true,false,false).id==4)
+	assert(not bonds.candidate(data,players,Vector2.ZERO,false,false,false))
+	data.duel_id = -1
+	data.relation[10] = 3
+	bonds.target = 1
+	assert(bonds.candidate(data,players,Vector2.ZERO,true,true,false).id==1)
+	assert(bonds.candidate(data,players,Vector2.ZERO,true,false,false).id==12)
+	players[1].hp = 0
+	assert(bonds.candidate(data,players,Vector2.ZERO,false,false,true).id==1)
+	players[1].hp = 10
+	var state:Dictionary = bonds.refresh(data,Vector2.ZERO,players,true,{"5":{"Name":"School"}},true)
+	assert(state.near.size()==10 and state.enemies.size()==4)
+	assert(state.enemies[0].id==12 and state.enemies[3].id==9)
+	var panel = preload("res://ui/nearby.gd").new()
+	root.add_child(panel)
+	panel.show()
+	panel.display(state)
+	assert(panel.rows.get_child_count()==10 and panel.rows.get_child(0).text.contains("School"))
+	panel.enemies.get_child(0).pressed.emit()
+	assert(panel.events.pop_front()=={"op":"select_peer","role":12,"enemy":true})
+	panel.focus_peer(state.near[0])
+	assert(panel.target.text.contains("10/20"))
+	panel.target.pressed.emit()
+	assert(panel.events.pop_front()=={"op":"people","action":"info","role":1})
+	data.nearby.erase(1)
+	state = bonds.refresh(data,Vector2.ZERO,players,true,{},false)
+	assert(state.near.size()==10 and not state.enemies and 1 not in bonds.slots)
+	panel.reset()
+	assert(not panel.target.visible)
 	panel.free()

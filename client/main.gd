@@ -24,7 +24,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -50,11 +50,8 @@ func _unhandled_input(event):
 			var order:Dictionary = game.touch_vendor(event.position)
 			if order:
 				if order.has("seller"):
-					infra.perform("stall",{"action":7,"id":order.seller})
-				elif order.has("path"):
-					infra.perform("motion",order)
-				elif order.has("warning"):
-					ui.notice(order.warning)
+					game.relations.target = order.seller
+				process_vendor(order)
 				return
 		if game.online and game.touch_drop(event.position):
 			return
@@ -121,6 +118,13 @@ func handle(intent:Dictionary):
 			infra.perform("save_settings",{"text":game.display_text()})
 		"agenda":
 			ui.agenda.show_day(game.agenda(intent.day,server_ms))
+		"select_peer":
+			if game.players.has(intent.role) and game.nearby_ids.has(intent.role):
+				game.relations.target = intent.role
+				ui.nearby.age = 0.2
+				if intent.enemy:
+					ui.notice("Chọn mục tiêu %s"%game.nearby_ids[intent.role][2])
+				process_vendor(game.visit_vendor(intent.role))
 		"whisper":
 			ui.chat.channel.select(ui.chat.channel.get_item_index(7))
 			ui.chat.select_channel(7)
@@ -346,6 +350,11 @@ func _process(delta):
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	game.steer(session.vitals,session.steering)
 	game.stalls(session.nearby)
+	if session.phase=="playing":
+		refresh_nearby(session,delta)
+	else:
+		game.relations.target = 0
+		game.relations.slots.clear()
 	game.hero = game.conditions.advance(game.hero,delta)
 	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
 	for effect in session.levels:
@@ -761,3 +770,33 @@ func change_tree(intent:Dictionary):
 				menu.ask(intent,"Xác nhận chọn nhánh phái %s?"%tree.groups[tree.selected].name,tree.selected)
 			elif tree.added:
 				infra.perform("distribute",tree.order())
+
+func process_vendor(order:Dictionary):
+	if order.has("seller"):
+		infra.perform("stall",{"action":7,"id":order.seller})
+	elif order.has("path"):
+		infra.perform("motion",order)
+	elif order.has("warning"):
+		ui.notice(order.warning)
+
+func refresh_nearby(data:Dictionary,delta:float):
+	var panel = ui.nearby
+	panel.elapsed += delta
+	panel.age += delta
+	var id:int = game.relations.target
+	if panel.age>=0.2 and (id or panel.peer_id):
+		panel.age = 0.0
+		if not data.nearby.has(id):
+			game.relations.target = 0
+			panel.focus_peer({})
+		else:
+			panel.focus_peer(game.relations.describe(data.nearby[id],game.visuals.factions))
+	if panel.elapsed<1.0:
+		return
+	panel.elapsed = 0.0
+	var options = data.auto_config.get(1)
+	var enabled:bool = options is Dictionary and options.get(16,false)
+	if not enabled and not panel.panel.visible and not panel.enemies.get_child(0).visible:
+		return
+	var rules:Dictionary = game.tables.rules.get(str(game.map_id),{})
+	panel.display(game.relations.refresh(data,game.hero,game.players,rules.get("AllowPK",false),game.visuals.factions,enabled))

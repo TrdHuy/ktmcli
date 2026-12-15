@@ -352,7 +352,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 		return {}
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:
-		if not pad.intent.is_zero_approx() or not session.monsters.has(casting.selected):
+		if not pad.intent.is_zero_approx() or (not session.monsters.has(casting.selected) and not players.has(casting.selected)):
 			casting.chasing = -1
 			motion.cancel()
 			return {}
@@ -374,7 +374,18 @@ func cast_step(session:Dictionary) -> Dictionary:
 	casting.chasing = -1
 	var equipped:Dictionary = inventory.first(3)
 	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
-	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again)
+	var peer := {}
+	var skill:Dictionary = spells.skill(id)
+	var quest_target:bool = reached and objective.get("type")=="monster" and session.monsters.has(casting.selected)
+	if not quest_target and players and skill and preload("res://game/quickbar.gd").needs_target(skill):
+		var allow:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
+		var training:bool = reached and objective.get("type")=="monster"
+		peer = relations.candidate(session,players,hero,allow,training,skill.TargetType=="revivable")
+		if peer and skill.Type==2 and peer.id!=relations.target:
+			peer.clear()
+	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer)
+	if peer and not attempt.has("warning"):
+		relations.target = peer.id
 	if attempt.has("approach"):
 		var point:Vector2 = attempt.approach.move_toward(hero,attempt.stop)
 		var route:Dictionary = terrain.journey(hero,point,hero)
@@ -1096,6 +1107,7 @@ func mount_warning() -> String:
 	return ""
 
 var pk_value := 0
+var relations = preload("res://game/relations.gd").new()
 var nearby_ids := {}
 
 func confirm_fight(intent:Dictionary) -> Dictionary:
@@ -1209,19 +1221,25 @@ func touch_vendor(point:Vector2) -> Dictionary:
 		var center:Vector2 = state.origin+seller*Vector2(1,-1)
 		if not Rect2(center-Vector2(66,145),Vector2(132,150)).has_point(to_local(point)):
 			continue
-		var target := preload("res://game/shop.gd").approach(hero,seller,terrain)
-		if target.has("warning"):
-			return target
-		if target.has("walk") and not conditions.steer_allowed():
-			return {"blocked":true}
-		interrupt_activity()
-		if target.has("open"):
-			return {"seller":id}
-		var route := walk_to(target.walk)
-		if not route.has("warning"):
-			vendor = id
-		return route
+		return visit_vendor(id)
 	return {}
+
+func visit_vendor(id:int) -> Dictionary:
+	if not vendors.has(id) or not players.has(id) or not conditions.action_allowed():
+		return {}
+	var seller:Vector2 = players[id].point
+	var target := preload("res://game/shop.gd").approach(hero,seller,terrain)
+	if target.has("warning"):
+		return target
+	if target.has("walk") and not conditions.steer_allowed():
+		return {"blocked":true}
+	interrupt_activity()
+	if target.has("open"):
+		return {"seller":id}
+	var route := walk_to(target.walk)
+	if not route.has("warning"):
+		vendor = id
+	return route
 
 func reached_vendor() -> int:
 	if not vendor or motion.path:

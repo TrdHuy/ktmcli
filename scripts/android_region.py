@@ -401,7 +401,7 @@ class Game(StreamRequestHandler):
                 if query!=b"9:93:9:7":
                     self.wfile.write(struct.pack("<IH",len(reply)+2,172)+reply)
                 if query in (b"9:93:3:7",b"9:93:9:7"):
-                    goods=record({1:93,2:record({1:55,2:37,9:2})})
+                    goods=record({1:93,2:record({1:55,2:106,9:2})})
                     sheet=record({1:7,2:93,3:9,4:goods,5:record({1:93,2:119}),6:record({1:93,2:1})})
                     if query==b"9:93:9:7":
                         sheet+=record({6:record({1:9,2:1})})
@@ -412,10 +412,13 @@ class Game(StreamRequestHandler):
             if cmd==175:
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 if query==b"9:7:93:":
-                    tab=record({1:13,2:93,4:"Market",5:record({1:55,2:37,9:2}),6:record({1:55,2:88})})
+                    tab=record({1:13,2:93,4:"Market",5:record({1:55,2:106,9:2}),6:record({1:55,2:88})})
                     self.wfile.write(struct.pack("<IH",len(tab)+2,176)+tab)
                     reply=b"1:9:7"
                     self.wfile.write(struct.pack("<IH",len(reply)+2,175)+reply)
+                    if not self.server.browse_once.is_set():
+                        self.server.browse_once.set()
+                        continue
                     self.server.contacts[query].set()
                     assert self.server.trade.wait(10)
                     invite=b"8:93:9:1"
@@ -955,6 +958,7 @@ def run():
                 server.recruit = threading.Event()
                 server.school = threading.Event()
                 server.open_shop = threading.Event()
+                server.browse_once = threading.Event()
                 server.trade = threading.Event()
                 server.reinvite = threading.Event()
                 server.shell_steps = [threading.Event() for _ in range(3)]
@@ -1740,7 +1744,16 @@ def run():
         capture("saved-skills")
         friends_tap(1480,231,None)
         capture("vendor")
-        friends_tap(1020,534,b"9:7:93:")
+        friends_tap(1290,378,None)
+        capture("nearby")
+        friends_tap(790,314,None)
+        capture("selected-vendor")
+        assert game.browse_once.wait(5)
+        friends_tap(1460,233,None)
+        capture("peer-face")
+        friends_tap(1020,534,None)
+        capture("direct-visit")
+        assert game.contacts[b"9:7:93:"].wait(5)
         capture("listings")
         friends_tap(1460,233,None)
         game.trade.set()
