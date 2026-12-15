@@ -584,7 +584,7 @@ func _process(delta):
 	else:
 		game.relations.target = 0
 		game.relations.slots.clear()
-	game.hero = game.conditions.advance(game.hero,delta)
+	game.conditions.advance(delta)
 	var talk:int = ui.npc_talk.take()
 	if talk:
 		contact_pick.cancel()
