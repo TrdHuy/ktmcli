@@ -76,6 +76,21 @@ func verify():
 	assert(packet.skill==9 and packet.target==101 and not game.casting.quest)
 	game.clear_hunt()
 	assert(game.casting.waiting)
+	game.interrupt_activity()
+	game.casting.waiting = false
+	begin(game,session)
+	assert(game.fighting_task())
+	game.casting.chasing = 9
+	game.update_auto({3:{4:[9]},1:{11:[]}})
+	assert(not game.fighting_task() and game.reached==42)
+	assert(game.casting.chasing==-1 and game.casting.pending==-1)
+	assert(game.quest_action(session,1800).is_empty() and not game.casting.quest)
+	game.tasks.active[0][3] = 1
+	game.quest_action(session,2000)
+	assert(game.hunt.report_at==3000)
+	game.interrupt_activity()
+	begin(game,session)
+	assert(game.fighting_task())
 	game.free()
 	print("PASS quest farm")
 	quit()

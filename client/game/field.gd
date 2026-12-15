@@ -1057,6 +1057,8 @@ func finding_path() -> bool:
 	return alive and online and not motion.path.is_empty() and (motion.navigating or seeking!=0 or not trip.path.is_empty())
 
 func fighting_task() -> bool:
+	if objective.get("farm_stopped",false):
+		return false
 	if alive and online and reached!=0 and objective.get("type")=="monster" and pad.intent.is_zero_approx():
 		for task in tasks.active:
 			if task[2]==reached:
@@ -1098,6 +1100,8 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		clear_hunt()
 		casting.chasing = -1
 		motion.cancel()
+		return {}
+	if objective.get("farm_stopped",false) and not tasks.ready(current):
 		return {}
 	if casting.chasing>=0:
 		var target:Dictionary = session.monsters.get(casting.selected,{})
@@ -1277,6 +1281,7 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 				reached = 0
 				clear_hunt()
 				return {}
+			objective.erase("farm_stopped")
 			reached = objective.quest
 		return {}
 	var result:Dictionary = quest_resident.lookup(crowd.units,wanted,hero,crowd.generation,objective.pickup,now)
@@ -1422,6 +1427,12 @@ func auto_choices(learned,faction:int,route:int,config:Dictionary={}) -> Diction
 func update_auto(config:Dictionary):
 	train_skills = Automation.applied(config[3][4],spells.data.skills)
 	duel_skills = Automation.applied(config[1][11],spells.data.skills)
+	# StopAutoFight clears both toggles before the settings handler reads them.
+	# AutoQuest still waits for progress, including kills credited by the party.
+	if fighting_task():
+		clear_hunt()
+		casting.chasing = -1
+		objective.farm_stopped = true
 
 func mount_warning() -> String:
 	if not alive or not conditions.action_allowed():
