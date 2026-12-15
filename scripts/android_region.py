@@ -161,6 +161,35 @@ class Game(StreamRequestHandler):
                 data = replies[cmd]
                 self.wfile.write(struct.pack("<IH", len(data)+2,cmd)+data)
                 continue
+            if cmd in (111,50065,50076) or (cmd==50099 and self.server.people_only):
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                if cmd==111:
+                    assert body==b"75"
+                    gear=record({1:301,2:3737,3:3,4:12,9:1,13:1})
+                    message=record({1:75,2:"Leader",4:1,5:18,27:gear})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,111)+message)
+                    self.server.equipment.set()
+                    continue
+                elif cmd==50076:
+                    assert body in (b"9:0:1",b"9:0:2")
+                    page=int(body[-1:])
+                    entry=record({2:75,3:"Leader",6:18,7:550,8:1 if page==1 else 11})
+                    message=record({1:entry,2:0,3:11})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50076)+message)
+                    self.server.rank_pages[page-1].set()
+                    continue
+                elif cmd==50065:
+                    assert body==b"Leader"
+                    message=record({1:record({2:75,3:"Leader",7:18,22:4,36:"Sample"})})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50065)+message)
+                    self.server.found_player.set()
+                    continue
+                elif cmd==50099:
+                    assert body==b"75"
+                    message=record({2:75,3:"Leader",7:18,22:4,36:"Sample"})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50099)+message)
+                    self.server.detail.set()
+                    continue
             if cmd==160:
                 used=decode(bytes(v ^ 0x8C for v in packet[7:]))
                 assert used=={1:9,2:37},used
@@ -730,20 +759,6 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH",3,50025)+b"9")
                     self.server.departed.set()
                     continue
-                elif cmd==50076:
-                    assert body in (b"9:0:1",b"9:0:2")
-                    page=int(body[-1:])
-                    entry=record({2:75,3:"Leader",6:18,7:550,8:1 if page==1 else 11})
-                    message=record({1:entry,2:0,3:11})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,50076)+message)
-                    self.server.rank_pages[page-1].set()
-                    continue
-                elif cmd==50065:
-                    assert body==b"Leader"
-                    message=record({1:record({2:75,3:"Leader",7:18,22:4,36:"Sample"})})
-                    self.wfile.write(struct.pack("<IH",len(message)+2,50065)+message)
-                    self.server.found_player.set()
-                    continue
                 elif cmd==50099:
                     assert body==b"75"
                     message=record({2:75,3:"Leader",7:18,22:4,36:"Sample"})
@@ -1021,6 +1036,8 @@ def run():
         ]:
             if key == "game_port":
                 game = server
+                server.people_only = "--people" in sys.argv
+                server.equipment = threading.Event()
                 server.creation = "--creation" in sys.argv
                 server.created = threading.Event()
                 entered = threading.Event()
@@ -1275,6 +1292,57 @@ def run():
         else:
             print("PASS 45015 omitted on low FPS")
         capture("ready")
+        def search_leader():
+            bottom_tap("toggle")
+            bottom_tap("people")
+            time.sleep(0.25)
+            adb("shell","input","tap","830","178")
+            time.sleep(0.4)
+            adb("shell","input","text","Leader")
+            time.sleep(0.25)
+            if "mInputShown=true" in adb("shell","dumpsys","input_method").decode():
+                adb("shell","input","keyevent","4")
+                time.sleep(0.4)
+            adb("shell","input","tap","1185","178")
+            assert found_player.wait(5)
+            time.sleep(0.4)
+            adb("shell","input","tap","930","276")
+            time.sleep(0.35)
+
+        def open_rank_profile():
+            adb("shell","input","tap","1372","379")
+            assert rank_pages[0].wait(5)
+            time.sleep(0.4)
+            capture("rank")
+            adb("shell","input","tap","1467","887")
+            assert rank_pages[1].wait(5)
+            time.sleep(0.4)
+            adb("shell","input","tap","930","276")
+            assert detail.wait(5)
+            time.sleep(0.4)
+            capture("player")
+
+        if game.people_only:
+            search_leader()
+            adb("shell","input","tap","792","342")
+            assert game.equipment.wait(5)
+            wait_change("ready",(330,140,1480,920))
+            time.sleep(1.4)
+            capture("equipment")
+            adb("shell","input","tap","1515","276")
+            wait_change("equipment",(250,220,1050,800))
+            capture("inspected-item")
+            adb("shell","input","tap","1658","924")
+            time.sleep(0.3)
+            for _ in range(2):
+                adb("shell","input","tap","1480","180")
+                time.sleep(0.3)
+            bottom_tap("toggle")
+            open_rank_profile()
+            assert not failed.is_set()
+            wait("ENTER_OK map=1")
+            print("PASS Android search, equipment, read-only item, ranking, player info")
+            return
         adb("shell","input","tap","545","103")
         wait("EFFECT_DETAIL 1401")
         time.sleep(0.35)
@@ -1569,38 +1637,14 @@ def run():
         capture("left-team")
         adb("shell","input","tap","1350","235")
         time.sleep(0.3)
-        bottom_tap("toggle")
-        bottom_tap("people")
-        time.sleep(0.25)
-        adb("shell","input","tap","830","178")
-        time.sleep(0.4)
-        adb("shell","input","text","Leader")
-        time.sleep(0.25)
-        if "mInputShown=true" in adb("shell","dumpsys","input_method").decode():
-            adb("shell","input","keyevent","4")
-            time.sleep(0.4)
-        adb("shell","input","tap","1185","178")
-        assert found_player.wait(5)
-        time.sleep(0.4)
-        adb("shell","input","tap","930","276")
-        time.sleep(0.35)
+        search_leader()
         adb("shell","input","tap","1245","417")
         time.sleep(0.35)
         capture("too-far")
         adb("shell","input","tap","1480","180")
         time.sleep(0.25)
         bottom_tap("toggle")
-        adb("shell","input","tap","1372","379")
-        assert rank_pages[0].wait(5)
-        time.sleep(0.4)
-        capture("rank")
-        adb("shell","input","tap","1467","887")
-        assert rank_pages[1].wait(5)
-        time.sleep(0.4)
-        adb("shell","input","tap","930","276")
-        assert detail.wait(5)
-        time.sleep(0.4)
-        capture("player")
+        open_rank_profile()
         adb("shell","input","tap","1480","180")
         time.sleep(0.25)
         adb("shell","input","tap","1480","180")

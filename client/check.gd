@@ -2813,6 +2813,9 @@ func check_people():
 	assert(driver.icon_states=={1:4,2:2})
 	driver.ingest(packed_frame(616,PackedByteArray([10,100])))
 	assert(driver.icon_states=={1:4,2:2})
+	driver.character = {1:9}
+	driver.ingest(server_frame(50055,"74:5")+server_frame(50055,"74:x"))
+	assert(driver.people==[[50055,74,5]])
 	var award := Model.encode("bonus_download",{1:true,2:[{1:99,2:2}]})
 	driver.ingest(packed_frame(50071,award)+packed_frame(50071,PackedByteArray([18,99])))
 	assert(driver.bonus_updates.size()==2 and driver.bonus_updates[0][2][0][1]==99)
