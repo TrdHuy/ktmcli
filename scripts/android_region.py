@@ -221,6 +221,14 @@ class Game(StreamRequestHandler):
                 payload=decode(bytes(v ^ 0x8C for v in packet[7:]),raw=True)
                 assert decode(payload[1],raw=True)[1]==37 and payload[2]==b"marker"
                 self.server.items_sent.set()
+                window=record({1:"UISplitCrystalStone",2:1}) + record({2:80})
+                self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                continue
+            if cmd==50049:
+                payload=decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert payload=={1:91,2:2**64-2},payload
+                self.wfile.write(struct.pack("<IH",3,50049)+b"1")
+                self.server.split_done.set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -665,6 +673,7 @@ def run():
                 server.combined = threading.Event()
                 server.hand_in = threading.Event()
                 server.items_sent = threading.Event()
+                server.split_done = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
@@ -1286,6 +1295,14 @@ def run():
         capture("placed")
         friends_tap(1395,850,None)
         assert game.items_sent.wait(5)
+        time.sleep(0.5)
+        friends_tap(415,284,None)
+        friends_tap(1420,647,None)
+        capture("separation")
+        friends_tap(1422,852,None)
+        assert game.split_done.wait(5)
+        capture("separated")
+        print("PASS 50049 separation")
         print("PASS 50078 item and server tag")
         print("PASS 50044 and 50048 composition")
         print("PASS 50001 profile, 50055 selection and confirmed change")

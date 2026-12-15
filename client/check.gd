@@ -1368,6 +1368,11 @@ func compare_gear(path:String):
 				assert(quote.fee==test.fee and quote.low==test.low and quote.high==test.high)
 				assert(quote.lo==test.lo and quote.hi==test.hi)
 			print("PASS crystal composition ",row.crystals.size())
+			assert(row.splits.size()==1008)
+			for test in row.splits:
+				var parts:Array = mix.split_stones({2:int(test.id),4:int(test.level),10:int(test.binding)},goods,upgrades.values,int(test.percent),test.id>200)
+				assert(parts==test.ids.map(func(code):return int(code)))
+			print("PASS crystal separation ",row.splits.size())
 			inventory.set_recipes(upgrades.recipes)
 			rating.setup(upgrades)
 			world.close()
@@ -3786,6 +3791,19 @@ func check_crystal_flow():
 	archive.close()
 	mixer.load_items(items)
 	assert(mixer.stones.size()==24)
+	for mode in [-1,-2]:
+		var split = preload("res://game/crystals.gd").new()
+		archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))
+		var prices:Dictionary = JSON.parse_string(archive.read_file("upgrades.json").get_string_from_utf8()).values
+		archive.close()
+		assert(split.configure("UISplitEquipCrystalStones" if mode==-1 else "UISplitCrystalStone",[10,80],items,prices))
+		assert(split.order(0,0).has("warning"))
+		assert(split.add({1:6,2:3737 if mode==-1 else 183,4:9,10:0})!="")
+		assert(split.add({1:7,2:3737 if mode==-1 else 192,4:10,10:0})=="")
+		assert(split.order(0,0)=={"command":50049,"item":7,"currency":mode})
+		assert(not split.view(items).text.is_empty())
+		split.complete()
+		assert(split.slots.is_empty()==(mode==-2))
 	assert(mixer.order(0,0).has("warning"))
 	for id in 15:
 		assert(mixer.add({1:id,2:183,10:0})=="")
