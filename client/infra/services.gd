@@ -203,10 +203,13 @@ func loading_status() -> Dictionary:
 		if perf.active and not loading.actors:
 			perf.mark("map_"+stage)
 		return {"name":loading.name,"actors":loading.actors,"stage":stage}
-	var received:int = loading.done
+	var received:int = loading.done+loading.get("waiting_bytes",0)
 	if loading.has("request"):
 		received += loading.request.get_downloaded_bytes()
-	return {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
+	var status := {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
+	if loading.has("retry_message"):
+		status.message = loading.retry_message
+	return status
 
 func perform(op:String,data:Dictionary):
 	if perf.enabled:
@@ -244,7 +247,7 @@ func load_pending():
 			perf.resources(loading.measure)
 		if pending.is_empty():
 			perf.finish("resource_error")
-			await connection.finish_region(false,loading.get("response_code")==404)
+			await connection.finish_region(false,loading.get("response_code")==404,loading.get("map_error",""))
 			loading = {}
 			return
 		loaded_map = id

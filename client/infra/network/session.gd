@@ -49,8 +49,10 @@ func snapshot() -> Dictionary:
 	driver.specials = null
 	var challenge = driver.challenge
 	driver.challenge = null
-	var bonus_updates:Array = driver.bonus_updates
-	driver.bonus_updates = []
+	var bonus_updates:Array = []
+	if phase=="playing":
+		bonus_updates = driver.bonus_updates
+		driver.bonus_updates = []
 	var people:Array = driver.people
 	driver.people = []
 	var boards:Array = driver.boards
@@ -455,13 +457,13 @@ func perform(op:String,data:Dictionary):
 func pending_map() -> int:
 	return driver.map_id if phase=="loading_region" else 0
 
-func finish_region(loaded:bool,missing_pack:=false):
+func finish_region(loaded:bool,missing_pack:=false,map_error:=""):
 	if phase!="loading_region":
 		return
 	if not loaded or not await driver.begin_play():
 		driver.drop()
-		driver.failure = "Thiếu gói bản đồ. Vui lòng liên hệ hỗ trợ." if missing_pack else "Không thể tải bản đồ."
-		phase = "resource_error" if missing_pack else "lost"
+		driver.failure = "Thiếu gói bản đồ. Vui lòng liên hệ hỗ trợ." if missing_pack else (map_error if not map_error.is_empty() else "Không thể tải bản đồ.")
+		phase = "resource_error" if missing_pack or not map_error.is_empty() else "lost"
 		return
 	phase = "playing"
 	print("ENTER_OK map=",driver.map_id," spawn=",driver.spawn)

@@ -4,6 +4,7 @@ const Bar = preload("res://ui/loading_bar.gd")
 const DOWNLOAD := "Đang tải tài nguyên bản đồ, xin chờ giây lát..."
 const ACTORS := "Đang chuẩn bị hình nhân vật và quái..."
 const STAGES := {
+	"unpack":[100,"Đang giải nén tài nguyên bản đồ..."],
 	"initialize":[1,"Đang khởi tạo bản đồ"],
 	"music":[10,"Đang đọc dữ liệu nhạc nền bản đồ"],
 	"components":[20,"Đang đọc dữ liệu thành phần bản đồ"],

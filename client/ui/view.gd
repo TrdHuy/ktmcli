@@ -283,7 +283,7 @@ func drain() -> Array:
 	friends.popup.events.clear()
 	events.append_array(bottom.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.events+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -293,7 +293,6 @@ func drain() -> Array:
 	team.events = []
 	team.mini.events = []
 	nearby.events = []
-	resource_bonus.events = []
 	client_dialog.events = []
 	people.events = []
 	inspection.events = []
@@ -365,7 +364,9 @@ func show_session(data:Dictionary):
 		if data.phase!="loading_region":
 			top_functions.reset()
 		bottom.reset()
-		resource_bonus.dismiss()
+		if data.phase!="loading_region":
+			resource_bonus.dismiss()
+	resource_bonus.suspend(data.phase=="loading_region")
 	if bottom.visible:
 		bottom.select(false,true)
 	set_riding(data.get("riding",false))

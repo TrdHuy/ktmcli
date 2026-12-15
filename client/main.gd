@@ -174,7 +174,7 @@ func refresh_bonus(award):
 	if award==null:
 		cancel_bonus()
 		return
-	if ui.resource_bonus.visible:
+	if ui.resource_bonus.state.phase!="closed":
 		if not award.get(1,false) and ui.resource_bonus.state.phase=="done":
 			cancel_bonus()
 		return
@@ -620,13 +620,13 @@ func _process(delta):
 		infra.voice_session(session.phase=="playing")
 	if infra.recorder.recording and not infra.recorder.input:
 		finish_voice()
-	if session.phase!="playing" and previous=="playing":
+	if session.phase not in ["playing","loading_region"] and previous in ["playing","loading_region"]:
 		cancel_bonus()
 	if session.phase=="playing":
 		for award in session.bonus_updates:
 			refresh_bonus(award)
 		if bonus_progress and bonus_progress.get("total",0)>0:
-			var downloaded:int = bonus_progress.get("done",0)
+			var downloaded:int = bonus_progress.get("done",0)+bonus_progress.get("waiting_bytes",0)
 			if bonus_progress.has("request"):
 				downloaded += bonus_progress.request.get_downloaded_bytes()
 			ui.resource_bonus.progress(bonus_progress.token,int(100.0*downloaded/bonus_progress.total))

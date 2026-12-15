@@ -49,8 +49,14 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	progress.erase("response_code")
 	var key:String = item.sha256
 	while fetching.has(key):
+		# Copy only the current part's byte count. The owner's request
+		# may be released or reused for the next part before we resume.
+		var owner:Dictionary = fetching[key]
+		if owner.has("request"):
+			progress.waiting_bytes = clampi(owner.request.get_downloaded_bytes(),0,int(item.size))
 		await get_tree().process_frame
-	fetching[key] = true
+	progress.erase("waiting_bytes")
+	fetching[key] = progress
 	var ok := await ensure_file(item,progress)
 	fetching.erase(key)
 	return ok
@@ -202,7 +208,9 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 	const Region = preload("res://infra/content/region.gd")
 	if busy or active.is_empty() or definition.is_empty():
 		return {}
+	const MapRetry = preload("res://infra/content/map_retry.gd")
 	busy = true
+	progress.erase("map_error")
 	progress.erase("response_code")
 	var clock := 0
 	var result := await fetch(settings.origin+"regions/%d.json"%id,4096,"",progress)
@@ -215,18 +223,22 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 			for attempt in range(1,MAX_RETRIES+2):
 				if attempt>1:
 					await get_tree().create_timer(RETRY_DELAY).timeout
+				progress.erase("retry_message")
 				progress.done = 0
 				progress.erase("stage")
 				if not await ensure(doc.grid,progress):
-					if progress.get("response_code")==404:
+					if not MapRetry.retry(progress,id,attempt,MAX_RETRIES):
 						break
 					continue
 				progress.done = int(doc.grid.size)
 				if not await ensure(doc.images,progress):
-					if progress.get("response_code")==404:
+					if not MapRetry.retry(progress,id,attempt,MAX_RETRIES):
 						break
 					continue
 				progress.done = progress.total
+				if progress.has("actors") and progress.get("response_code")==200:
+					progress.stage = "unpack"
+					await get_tree().process_frame
 				await prepare_region(id,progress)
 				if progress.has("measure"):
 					clock = Time.get_ticks_msec()
@@ -239,7 +251,7 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 				var broken:Dictionary = doc.images if data else doc.grid
 				data.clear()
 				DirAccess.remove_absolute(store.path(broken))
-				if attempt>=MAX_RETRIES:
+				if not MapRetry.retry(progress,id,attempt,MAX_RETRIES,true):
 					break
 	busy = false
 	return data
