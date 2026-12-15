@@ -61,6 +61,7 @@ CASES = {
     "stall_open": "stall open",
     "reconnect_prompt": "reconnect prompt",
     "hit_labels": "hit labels",
+    "reward_layer": "reward layer",
     "gain_queue": "gain queue",
     "player_shop": "player shop",
     "shop_lifetime": "shop lifetime",
