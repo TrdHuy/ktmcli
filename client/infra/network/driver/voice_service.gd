@@ -9,6 +9,12 @@ var push := ""
 var pull := ""
 var generation := 0
 
+func configure_session(settings:Dictionary):
+	# Voice endpoints must be explicitly enabled independently of account login.
+	var send = settings.get("push_voice_url")
+	var receive = settings.get("get_voice_url")
+	configure(send if send is String else "",receive if receive is String else "")
+
 func configure(push_url:String,get_url:String):
 	clear()
 	push = push_url
@@ -17,6 +23,8 @@ func configure(push_url:String,get_url:String):
 func clear():
 	# Invalidate responses when the role, connection or server changes.
 	generation += 1
+	push = ""
+	pull = ""
 
 static func local_time() -> String:
 	var now := Time.get_datetime_dict_from_system()
@@ -57,10 +65,13 @@ func download(id:String) -> Dictionary:
 	var answer := await post(pull,request.body)
 	return resolve(request,answer)
 
+func new_voice_request() -> Node:
+	return HTTPRequest.new()
+
 func post(url:String,body:PackedByteArray) -> Dictionary:
 	if not (url.begins_with("https://") or RegEx.create_from_string("^http://127[.]0[.]0[.]1(:[0-9]+)?/").search(url)!=null):
 		return {"error":"Chưa cấu hình dịch vụ thoại"}
-	var http := HTTPRequest.new()
+	var http = new_voice_request()
 	http.body_size_limit = MAX_SAMPLES+4096
 	http.accept_gzip = false
 	add_child(http)
@@ -92,7 +103,8 @@ func resolve(request:Dictionary,answer:Dictionary) -> Dictionary:
 	if row==null:
 		return failure(sending,INVALID)
 	if sending:
-		if row[1]==0:
+		# Only 1 confirms persistence. The SDK also returns -1 on a write error.
+		if row[1]!=1:
 			return failure(true,"Server can not save data")
 		return {"chat":{"op":"chat","to":request.to,"channel":request.channel,"content":"@VOICE_"+request.id},
 			"notice":"Gửi tin nhắn thành công!"}

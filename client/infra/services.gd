@@ -36,7 +36,7 @@ func _ready():
 func voice_session(active:bool):
 	recorder.release()
 	var settings:Dictionary = connection.driver.settings if active else {}
-	voice_service.configure(settings.get("push_voice_url",""),settings.get("get_voice_url",""))
+	voice_service.configure_session(settings)
 
 func start_voice() -> bool:
 	if OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions():
@@ -45,14 +45,20 @@ func start_voice() -> bool:
 	return recorder.record()
 
 func exchange_voice(action:Dictionary) -> String:
+	if connection.phase!="playing" or action.get("op") not in ["voice_send","voice_download"]:
+		return ""
 	var driver = connection.driver
+	var role:int = driver.role_id
+	var zone:int = driver.character.get(37,0)
 	var result:Dictionary
 	if action.op=="voice_send":
-		result = await voice_service.upload(driver.role_id,driver.character.get(37,0),driver.role_name,
+		result = await voice_service.upload(role,zone,driver.role_name,
 			action.to,action.channel,recorder.result_data.duplicate())
 	else:
 		result = await voice_service.download(action.id)
-	if connection.phase!="playing" or result.is_empty():
+	if connection.phase!="playing" or result.is_empty() or driver!=connection.driver:
+		return ""
+	if role!=driver.role_id or zone!=driver.character.get(37,0):
 		return ""
 	if result.has("chat") and not driver.send_chat(result.chat):
 		return "Không thể gửi tin nhắn thoại."
