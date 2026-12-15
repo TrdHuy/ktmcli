@@ -1,7 +1,11 @@
 extends HBoxContainer
 var user := LineEdit.new()
 var password := LineEdit.new()
-var nickname := LineEdit.new()
+var creation := preload("res://ui/account/login/creation.gd").new()
+var plain_name := LineEdit.new()
+var nickname:LineEdit:
+	get:
+		return creation.field if creation.visible else plain_name
 var sex := OptionButton.new()
 var village := OptionButton.new()
 var factions := {}
@@ -14,6 +18,10 @@ var op := "login"
 
 func _ready():
 	add_child(frame)
+	add_child(creation)
+	for i in 2:
+		creation.tabs[i].pressed.connect(choose_body.bind(i))
+	creation.create.pressed.connect(submit)
 	frame.enter.pressed.connect(submit)
 	frame.back.pressed.connect(func(): events.append({"op":"role_back"}))
 	frame.exit_game.pressed.connect(func(): events.append({"op":"role_exit"}))
@@ -25,17 +33,17 @@ func _ready():
 		field.custom_minimum_size = Vector2(155,48)
 		field.max_length = 40
 		add_child(field)
-	nickname.placeholder_text = "Tên nhân vật"
+	plain_name.placeholder_text = "Tên nhân vật"
 	sex.add_item("Nam",0)
 	sex.add_item("Nữ",1)
-	for child in [nickname,sex,village]:
+	for child in [plain_name,sex,village]:
 		child.custom_minimum_size.y = 48
 		child.hide()
 		add_child(child)
 	village.fit_to_longest_item = false
 	village.clip_text = true
 	village.custom_minimum_size.x = 160
-	nickname.custom_minimum_size.x = 130
+	plain_name.custom_minimum_size.x = 130
 	sex.custom_minimum_size.x = 80
 	picker.hide()
 	add_child(picker)
@@ -49,7 +57,18 @@ func release_hidden():
 	if not is_visible_in_tree():
 		skins = {}
 		frame.display({},"")
+		creation.release()
+		clear_creation()
 		picker.skin({})
+
+func clear_creation():
+	sex.select(0)
+	creation.field.clear()
+	plain_name.clear()
+
+func choose_body(index:int):
+	sex.select(index)
+	creation.select(index)
 
 func choose_slot(index:int):
 	if not picker.select(index):
@@ -75,10 +94,19 @@ func display(phase:String,choices:Array,options:Array=[]):
 	if phase not in ["roster","creation","loading_villages"]:
 		skins = {}
 	frame.display(skins,phase)
-	button.visible = not frame.enter.visible
+	if creating:
+		creation.display(skins,picker.intros,picker.sheets,sex.selected)
+		picker.intros = []
+		picker.sheets = []
+	else:
+		creation.release()
+		if phase in ["guest","servers","roster","playing"]:
+			clear_creation()
+	button.visible = not frame.enter.visible and not creation.visible
 	picker.skin(skins if phase=="roster" else {})
-	for child in [nickname,sex,village]:
-		child.visible = creating
+	for child in [plain_name,sex]:
+		child.visible = creating and not creation.visible
+	# The original village panel is hidden and selects the first valid option.
 	village.clear()
 	for row in options:
 		village.add_item(row.label,row.id)
