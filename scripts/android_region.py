@@ -258,6 +258,39 @@ class Game(StreamRequestHandler):
                 reply=b"200:23:Guest:2:0:15:500:1"
                 self.wfile.write(struct.pack("<IH",len(reply)+2,50090)+reply)
                 self.server.contacts[50090].set()
+                assignment=b"9:24:1:33:1:0"
+                self.wfile.write(struct.pack("<IH",len(assignment)+2,50122)+assignment)
+                continue
+            if cmd==50101:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:24"
+                summary=record({1:24,2:"River",3:1,4:29,5:2,6:100,7:30000,8:15,9:53,10:200,11:"Welcome",12:"Sample"})
+                self.wfile.write(struct.pack("<IH",len(summary)+2,50101)+summary)
+                self.server.contacts[50101].set()
+                continue
+            if cmd==50102:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:24:1"
+                listing=record({1:record({1:33,2:"Lotus",3:29,4:200}),2:record({1:23,2:"Guest",5:15,9:"Lotus",11:1}),3:1,4:1})
+                self.wfile.write(struct.pack("<IH",len(listing)+2,50102)+listing)
+                self.server.contacts[50102].set()
+                continue
+            if cmd==50105:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:24:1"
+                page=record({1:7,2:"Mon",3:"Sun",5:record({1:23,2:"Guest",5:15,9:"Lotus",13:4,14:2}),6:1,7:1})
+                self.wfile.write(struct.pack("<IH",len(page)+2,50105)+page)
+                self.server.contacts[50105].set()
+                continue
+            if cmd==50109:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"24"
+                land=record({1:1,2:record({2:6,3:"North",5:3,6:4})})
+                self.wfile.write(struct.pack("<IH",len(land)+2,50109)+land)
+                self.server.contacts[50109].set()
+                assert self.server.recruit.wait(10)
+                request=b"12:Guest:55:Cloud"
+                self.wfile.write(struct.pack("<IH",len(request)+2,50116)+request)
+                continue
+            if cmd==50117:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"1:12:55:24"
+                self.server.contacts[50117].set()
                 assert self.server.open_shop.wait(10)
                 offer=record({1:33,2:3141,13:-1})
                 tab=record({1:"Store",2:25,3:offer})
@@ -797,6 +830,7 @@ def run():
                 server.split_done = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.directory = threading.Event()
+                server.recruit = threading.Event()
                 server.open_shop = threading.Event()
                 server.shell_steps = [threading.Event() for _ in range(3)]
                 server.shell_count = 0
@@ -811,7 +845,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -994,7 +1028,7 @@ def run():
         wait_change("pressed",(640,240,1280,710))
         time.sleep(0.3)
         print("PASS bag includes one early addition, updates while open, selects slot 2 and closes")
-        capture("cleared")
+        capture("bag-closed")
         adb("shell","input","tap","1680","860")
         assert rejected.wait(4)
         time.sleep(0.5)
@@ -1487,6 +1521,31 @@ def run():
         print("PASS 50090 member admission after explicit confirmation")
         friends_tap(530,830,None)
         print("PASS 50122 membership and 50092 family roster")
+        friends_tap(891,303,50101)
+        capture("guild")
+        friends_tap(513,820,50102)
+        friends_tap(900,308,None)
+        capture("guild-members")
+        friends_tap(1420,233,None)
+        print("PASS 50102 guild member details")
+        friends_tap(421,706,None)
+        capture("contribution")
+        friends_tap(574,665,None)
+        friends_tap(917,820,50105)
+        capture("ballot")
+        friends_tap(1350,234,None)
+        print("PASS 50105 weekly ballot")
+        friends_tap(1335,820,50109)
+        capture("guild-lands")
+        friends_tap(1350,234,None)
+        print("PASS 50109 territory list")
+        friends_tap(1420,233,None)
+        print("PASS 50101 guild details")
+        game.recruit.set()
+        time.sleep(0.8)
+        capture("ask-guild")
+        friends_tap(790,724,50117)
+        print("PASS 50116 request and 50117 acceptance")
         game.open_shop.set()
         time.sleep(0.8)
         capture("store")
@@ -1516,7 +1575,13 @@ def run():
         friends_tap(1260,296,143)
         friends_tap(1465,296,145)
         friends_tap(425,185,None)
-        friends_tap(1465,296,144)
+        friends_tap(600,296,None)
+        capture("friend-menu")
+        friends_tap(1650,950,None)
+        capture("friend-dismissed")
+        assert not game.contacts[144].is_set()
+        friends_tap(600,296,None)
+        friends_tap(747,426,144)
         capture("contacts-updated")
         friends_tap(1480,185,None)
         friends_tap(1685,225,None)

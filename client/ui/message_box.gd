@@ -101,6 +101,10 @@ func reply(ok:bool):
 			events.append({"op":"fight","role":details.fight,"confirmed":true})
 		dismiss()
 		return
+	if details.has("guild"):
+		events.append(details.guild.merged({"accepted":ok}))
+		dismiss()
+		return
 	if details.has("duel"):
 		events.append({"op":"duel","role":details.duel,"accepted":ok})
 		dismiss()

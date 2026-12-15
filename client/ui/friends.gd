@@ -1,5 +1,6 @@
 extends Control
 
+var popup = preload("res://ui/contact_menu.gd").new()
 var launch := Button.new()
 var panel := Panel.new()
 var lines := VBoxContainer.new()
@@ -29,6 +30,8 @@ func _ready():
 	launch.text = "Hảo hữu"
 	launch.pressed.connect(func(): events.append({"op":"friends","action":"list"}))
 	add_child(panel)
+	panel.add_child(popup)
+	panel.visibility_changed.connect(popup.hide)
 	panel.hide()
 	panel.size = Vector2(890,564)
 	for text in ["Hảo hữu","Chặn","Kẻ thù","Lời mời"]:
@@ -89,6 +92,7 @@ static func page_rows(rows:Array,number:int) -> Array:
 	return rows.slice(start,start+count)
 
 func refresh():
+	popup.hide()
 	for child in lines.get_children():
 		lines.remove_child(child)
 		child.queue_free()
@@ -117,5 +121,11 @@ func refresh():
 			button(bar,"Từ chối").pressed.connect(dispatch.bind({"op":"friends","action":"reject","role":row[2]}))
 		else:
 			person.text += "   [ONL]" if row[6]==1 else "   [OFF]"
-			button(bar,"Thông tin").pressed.connect(dispatch.bind({"op":"people","action":"info","role":row[2]}))
-			button(bar,"Xóa").pressed.connect(dispatch.bind({"op":"friends","action":"remove","db":row[1]}))
+			person.mouse_filter = MOUSE_FILTER_STOP
+			person.custom_minimum_size.x = 810
+			person.gui_input.connect(tap.bind(row,person))
+
+func tap(event:InputEvent,row:Dictionary,person:Label):
+	if (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+		popup.open(panel.get_global_transform().affine_inverse() * (person.get_global_transform() * event.position),panel.size,row)
+		get_viewport().set_input_as_handled()
