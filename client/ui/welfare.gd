@@ -81,6 +81,7 @@ func _ready():
 			var daily := preload("res://ui/welfare_slots.gd").new()
 			content.add_child(daily)
 			daily_pages[code] = daily
+			add_child(daily.popup)
 		if code in [634,553]:
 			var awards := preload("res://ui/milestones.gd").new()
 			content.add_child(awards)
@@ -142,6 +143,15 @@ func claim_reward(code:int):
 
 func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
+	for daily in daily_pages.values():
+		daily.popup.layout(view)
+
+func drain_previews() -> Array:
+	var batch := []
+	for daily in daily_pages.values():
+		batch.append_array(daily.popup.events)
+		daily.popup.events.clear()
+	return batch
 
 func draw_tabs():
 	var sheet:Texture2D = textures.get("welfare")

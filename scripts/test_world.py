@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "slots": "slots and reward list",
     "select_item": "selection strip",
     "top_functions": "top functions 616",
     "system_menu": "system menu",
