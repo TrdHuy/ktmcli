@@ -8,6 +8,7 @@ CASES = {
     "mailbox": "mailbox flow",
     "load_perf": "load timings",
     "map_entry": "map entry",
+    "scene_combat": "scene combat",
     "scene_updates": "scene updates",
     "scene_headers": "scene headers",
     "loading_panels": "loading panels",

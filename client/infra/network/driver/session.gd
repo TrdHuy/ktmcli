@@ -1283,6 +1283,15 @@ func map_change(payload:PackedByteArray):
 			family.clear()
 			guild.clear()
 			steering.clear()
+			# Casts queued before this reply still refer to the previous world.
+			# Replaying one can snap the leader back to its old cast point.
+			casts.clear()
+			hits.clear()
+			skill_events.clear()
+			level_events.clear()
+			flights.clear()
+			bursts.clear()
+			aura_events = aura_events.filter(func(row): return row[1]==role_id)
 			bots.clear()
 			peers.clear()
 			player_stage.clear()
