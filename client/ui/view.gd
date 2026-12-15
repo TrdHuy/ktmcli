@@ -64,7 +64,7 @@ var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
 var chat = preload("res://ui/chat.gd").new()
 var pin_box = preload("res://ui/message_box.gd").new()
-var message_box = preload("res://ui/message_box.gd").new()
+var message_box = preload("res://ui/prompt_stack.gd").new()
 var revival = preload("res://ui/revival.gd").new()
 var challenge = preload("res://ui/challenge.gd").new()
 var offline = preload("res://ui/disconnected.gd").new()
@@ -169,7 +169,7 @@ func _ready():
 	layers.add_static(first_screen)
 	layers.add_static(startup)
 	layers.add_static(access)
-	layers.add_static(message_box)
+	layers.add_ui(message_box,true)
 	layers.add_static(pin_box)
 	layers.add_ui(revival)
 	layers.add_ui(challenge)
@@ -306,21 +306,20 @@ func drain() -> Array:
 	if not pin_box.events.is_empty():
 		events.append_array(pin_box.events)
 		pin_box.events.clear()
-	if message_box.warning:
-		notice(message_box.warning)
-		message_box.warning = ""
+	var warning:String = message_box.take_warning()
+	if warning:
+		notice(warning)
 	local_map.handle_places()
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
 	events.append_array(bottom.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
 	revival.events = []
-	message_box.events = []
 	chat.events = []
 	team.events = []
 	team.mini.events = []
