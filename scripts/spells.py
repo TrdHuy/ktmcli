@@ -26,7 +26,7 @@ def cast(value):
     return int(value) if -2147483648 <= value < 2147483648 else -2147483648
 
 
-def levels(points, discrete=False):
+def level_values(points, discrete=False):
     # Auto and enchant round the slope toward zero before interpolation,
     # and extrapolate with the largest nonnegative slope observed.
     if not discrete:
@@ -49,10 +49,13 @@ def levels(points, discrete=False):
             stop = CAP + 1
             delta = slope
         for level in range(max(key, 1), min(stop, CAP + 1)):
-            values[level - 1] = cast(
-                single(single(base) + single(delta * (level - key)))
-            )
+            values[level - 1] = single(single(base) + single(delta * (level - key)))
     return values
+
+
+def levels(points, discrete=False):
+    # Keep fractions until the skill property is materialized as a signed int.
+    return list(map(cast, level_values(points, discrete)))
 
 
 def curve(value):
@@ -216,3 +219,36 @@ def check_spells(path, book):
             set(expected) - set(row),
         )
     return samples
+
+
+def check_loader(folder, book, visuals):
+    """Compare the loaded dictionaries before the client projects them into properties."""
+    import json
+
+    loaded = json.loads((folder / "loaded.json").read_text())
+    assert loaded["cast"] == book["cast"]
+    assert loaded["effects"] == visuals["effects"]
+    assert loaded["actions"] == visuals["actions"]
+    assert loaded["clips"] == {str(row["ID"]): row for row in visuals["clips"]}
+    assert loaded["sounds"] == visuals["cues"]["effects"]
+    source = ET.parse(folder / "skillpropertieslua.xml")
+    curves = loaded["curves"]
+    assert curves.keys() == book["curves"].keys()
+    checked = 0
+    for node in source.findall("Skill"):
+        name = node.attrib["Name"]
+        for symbol in node.findall("Symbol"):
+            key = symbol.attrib["Name"]
+            for child in symbol.findall("Value"):
+                index = child.attrib["ID"]
+                points = {
+                    int(e.attrib["Level"]): int(e.attrib["Value"])
+                    for e in child.findall("SkillLevelValue")
+                }
+                values = level_values(points)
+                rows = curves[name][key][index]
+                assert len(rows) == CAP - min(points) + 1
+                for level, value in rows:
+                    assert values[level - 1] == single(value), (name, key, index, level)
+                checked += len(rows)
+    print("PASS skill loader, effect copies, impact sounds and raw level values", checked)

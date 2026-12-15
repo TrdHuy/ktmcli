@@ -174,7 +174,9 @@ def compare(kind, label, total, sources, libraries=()):
                 +methods+"\n} public class Bar { public int[] skills=new int[10];\n"+slots+"\n}}}")
         if kind=="spells":
             from spells import FILES as spell_files
-            for table in spell_files:
+            enum_types(folder, ("Elemental",))
+            (folder / "bullet.bin").write_bytes(read("Client", "Assets/config/skillactionset/bulletactionsetsound.xml"))
+            for table in [*spell_files, "bulletconfig", "bulletactionset", "stateeffect"]:
                 (folder/(table+".xml")).write_bytes(read("Client","Assets/config/"+table+".xml"))
         if kind=="effects":
             enum_types(folder,("BuffTargetType","BuffEffectType"))
@@ -383,9 +385,10 @@ def compare(kind, label, total, sources, libraries=()):
             return
         if kind == "spells":
             import json
-            from spells import check_spells
+            from spells import check_spells, check_loader
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 book = json.loads(world.read("spells.json"))
+                check_loader(folder, book, json.loads(world.read("visuals.json")))
             samples = check_spells(path,book)
             assert count==total
             print("PASS",label,count)
@@ -467,7 +470,9 @@ if __name__ == "__main__":
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/BuffXML","Loader/Loader_Buff")])
     compare("spells","skill tables",2007,["FSPlay/KiemVu/"+name+".cs" for name in
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/SkillDataEx",
-             "Entities/Config/AutoSkill","Entities/Config/EnchantSkill","Entities/Config/SkillConfigAttribute")])
+             "Entities/Config/AutoSkill","Entities/Config/EnchantSkill","Entities/Config/SkillConfigAttribute",
+             "Loader/Loader","Loader/Loader_Skill","Entities/Config/BulletConfig","Entities/Config/BulletActionSetXML",
+             "Entities/ActionSet/Bullet/BulletActionSetSound","Entities/Config/StateEffectXML")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
     compare("pulse", "heartbeat", 18, [])
     compare("motion", "movement directions", 1444, [])

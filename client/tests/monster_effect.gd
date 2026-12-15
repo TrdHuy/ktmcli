@@ -68,5 +68,19 @@ static func run(root,Field,Spells):
 	assert(magic.overlays(points,true,0.1)[0].rect==1)
 	assert(magic.overlays(points,true,0.4)[0].rect==1)
 	assert(not magic.overlays(points,true,0.1))
+	magic.clear()
+	# Resource 65 is used for both a cast (1997/1998) and a status (332).
+	# Keep a monster's one-shot override local to the playback instance.
+	magic.cast(20,{"CastEffectID":65},-1,60,false)
+	magic.aura({1:21,3:65,5:-1,7:1},0,60)
+	var shared := {"ground":false,"loop":true,"image":null,"frames":[0,1]}
+	magic.complete(magic.take(),shared)
+	points[21] = Vector2(100,0)
+	assert(magic.overlays(points,false,0.5).size()==2)
+	assert(magic.overlays(points,false,0.5).size()==2)
+	assert(magic.overlays(points,false,0.1).size()==1)
+	assert(shared.loop and magic.auras.keys()==[Vector2i(21,65)])
+	assert(magic.overlays(points,false,0.1)[0].rect==0)
 	game.free()
+	print("PASS shared status sprite keeps its loop after a monster cast")
 	print("PASS monster spawn effects, duplicate cast, shared loop, quality, reuse and removal")
