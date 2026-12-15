@@ -1298,12 +1298,20 @@ func local_map() -> Dictionary:
 		return {}
 	return {"id":map_id,"name":row.Name,"world":Vector2(row.Width,row.Height),"points":markers,"hero":hero}
 
-func navigate_here(id:int,point:Vector2) -> Dictionary:
-	merchant.stop()
-	if id!=map_id or not online or frozen or not alive or striking:
+func navigate_here(id:int,point:Vector2,selling:=false) -> Dictionary:
+	if id!=map_id or not online or frozen:
 		return {}
 	if not terrain.walkable(point):
 		return {"warning":"Vị trí này không đến được!"}
+	if is_flying() or not alive:
+		return {}
+	if selling:
+		return {"warning":"Trong trạng thái bán hàng không thể di chuyển!"}
+	if not conditions.steer_allowed():
+		return {"warning":"Đang trong trạng thái bị khống chế, không thể di chuyển!"}
+	if striking or casting.waiting:
+		return {}
+	merchant.stop()
 	var command := walk_to(Vector2(int(point.x),int(point.y)))
 	if command.has("path"):
 		motion.navigating = true

@@ -836,7 +836,7 @@ class Game(StreamRequestHandler):
                     self.server.joined.set()
                     assert self.server.ask_team.wait(18)
                     lead = b"9:4"
-                    applicant = record({2:25,3:"Peer",5:3,7:81,25:18})
+                    applicant = record({2:25,3:"Peer",5:3,7:81,25:1})
                     self.wfile.write(struct.pack("<IH",len(lead)+2,50022)+lead)
                     self.wfile.write(struct.pack("<IH",len(applicant)+2,50027)+applicant)
                     continue

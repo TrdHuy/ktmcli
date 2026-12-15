@@ -454,6 +454,7 @@ func outfit_status(text:String,loading:bool):
 
 func open(textures:Dictionary):
 	cover.textures = textures
+	local_map.world_map.effects = textures.get("bag_effects")
 	chat.set_stickers(textures.get("stickers"))
 	chat.preview.artwork(textures)
 	rewards.textures = textures
