@@ -19,6 +19,7 @@ jobs:
       - run: |
           python3 scripts/boundaries.py
           python3 scripts/test_migration.py
+          python3 scripts/test_tablet_cleanup.py
           "$G" --headless --path client --import
           "$G" --headless --path client --check-only --script main.gd
           FIELD_PROJECT="$PWD/client" python3 scripts/test_access.py

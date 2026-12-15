@@ -3,7 +3,7 @@ import contextlib
 import io
 import signal
 import unittest
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, patch
 import tablet_smoke as app
 
 
@@ -59,6 +59,21 @@ class TabletCleanup(unittest.TestCase):
         tablet.stop()
         self.assertEqual(tablet.adb.call_args_list[1], call("shell", "am", "force-stop", "org.wayfarerlab.audit"))
         self.assertEqual(tablet.cmd, ["adb", "-s", "test-tablet"])
+
+
+    @patch("tablet_smoke.time.sleep")
+    def test_still_running_is_a_failure(self, sleep):
+        tablet = app.Tablet("test-tablet")
+        tablet.adb = Mock(side_effect=[b"SM-X236B", b""] + [b"123"] * 10)
+        with self.assertRaisesRegex(RuntimeError, "still running"):
+            tablet.stop()
+
+    def test_pid_check_error_is_visible(self):
+        tablet = app.Tablet("test-tablet")
+        tablet.adb = Mock(side_effect=[b"SM-X236B", b"", TimeoutError()])
+        with self.assertRaises(TimeoutError):
+            tablet.stop()
+        self.assertEqual(tablet.adb.call_args.args, ("shell", f"pidof {app.PACKAGE} || test $? -eq 1"))
 
 
 if __name__ == "__main__":
