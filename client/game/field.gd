@@ -1532,7 +1532,11 @@ func quick_aura(key:String) -> Dictionary:
 		return {}
 	return {"icon":effect_tables.icons.get(skill.Icon,[]),"active":parts[1]=="1"}
 
-func letter(state:Dictionary) -> Dictionary:
+func letter(state:Dictionary,context:Dictionary={}) -> Dictionary:
+	const Bag = preload("res://game/bag_items.gd")
+	if not state.get("detail",true):
+		return state
+	var slots := {}
 	const Format = preload("res://game/tasks.gd")
 	var goods := []
 	var money := ""
@@ -1543,10 +1547,16 @@ func letter(state:Dictionary) -> Dictionary:
 		if row[15]:
 			for entry in row[15]:
 				if items.has(str(entry[2])):
-					goods.append(describe_item(entry,entry[9]))
+					var cell := describe_item(entry,entry[9])
+					slots[goods.size()] = cell
+					goods.append(cell)
 				else:
-					goods.append({"name":"#%d"%entry[2],"count":entry[9],"icon":[],"color":Color.WHITE})
+					goods.append({"source":entry,"id":entry[2],"name":"#%d"%entry[2],"count":entry[9],"icon":[],"color":Color.WHITE})
 		break
+	if slots:
+		Bag.decorate({"slots":slots},items,context)
+		for cell in slots.values():
+			cell.erase("actions")
 	return state.merged({"attachments":goods,"money":money})
 
 var vendor := 0

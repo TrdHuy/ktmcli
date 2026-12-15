@@ -705,7 +705,7 @@ func _process(delta):
 	if session.family:
 		ui.family.receive(session.family,game.visuals.factions)
 	if session.mail:
-		ui.mail.receive(game.letter(session.mail))
+		ui.mail.receive(game.letter(session.mail,item_context()))
 	if session.friends:
 		ui.friends.receive(session.friends,game.visuals.factions,game.visuals.get("portraits",{}),ui.hud.textures)
 	for update in session.people:
