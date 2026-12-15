@@ -451,7 +451,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	loot.project(drops,items,icons,origin,area,focus,zoom)
+	loot.project(drops,items,icons,origin,area,focus,zoom,rating)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
 	state = {"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,

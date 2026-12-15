@@ -1,6 +1,7 @@
 extends Node
 var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
+var quick_items = preload("res://game/quick_items.gd").new()
 var monster_pick = preload("res://game/monster_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var game = preload("res://game/field.gd").new()
@@ -26,7 +27,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -57,7 +58,7 @@ func _unhandled_input(event):
 					game.relations.target = order.seller
 				process_vendor(order)
 				return
-		if game.online and game.touch_drop(event.position):
+		if game.online and game.loot.press(event):
 			return
 		var id:int = ui.quest_at(event.position)
 		if id>0:
@@ -72,6 +73,15 @@ func _unhandled_input(event):
 			return
 		if game.online and monster_pick.press(game,event):
 			return
+	if event is InputEventScreenTouch and not event.pressed and game.online and game.loot.release(event):
+		if game.alive and not game.frozen:
+			if game.loot.selling:
+				ui.notice("Trong trạng thái bán hàng không thể thao tác!")
+			elif not game.conditions.steer_allowed():
+				ui.notice("Đang trong trạng thái bị khống chế, không thể thao tác!")
+			else:
+				game.touch_drop(event.position)
+		return
 	if event is InputEventScreenTouch and not event.pressed and monster_pick.release(game,event):
 		ui.nearby.focus_peer({})
 		return
@@ -522,11 +532,21 @@ func _process(delta):
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
 	if session.phase=="playing":
 		infra.perform("location",{"point":game.hero})
+		var quick:Dictionary = quick_items.tick(session,game.items,game.icons,game.alive and game.conditions.action_allowed(),ui.quick_items.drain())
+		ui.quick_items.display(quick,ui.hud.textures)
+		if quick.has("use"):
+			infra.perform("use_items",{"ids":[quick.use]})
+		if quick.has("save"):
+			infra.perform("save_auto",{"values":quick.save})
+		if quick.has("warning"):
+			ui.notice(quick.warning)
 		var supplies:Dictionary = game.supplies.tick(Time.get_ticks_msec(),session,game.items)
 		for dbids in supplies.get("uses",[]):
 			infra.perform("use_items",{"ids":dbids})
 		for notice in supplies.get("messages",[]):
 			ui.notice(notice)
+	elif session.phase in ["roster","disconnected"]:
+		quick_items.clear()
 	ui.network_info(session.ping if session.phase=="playing" else -1,session.responses,session.rate,session.charge)
 	if session.phase=="playing":
 		var vendor:int = game.reached_vendor()
@@ -546,6 +566,7 @@ func _process(delta):
 	var request:Dictionary = game.actor_request(session.population)
 	if not request.is_empty():
 		load_actor(request)
+	game.loot.selling = session.has_stall
 	var shortcut:Dictionary = npc_shortcut.step(game,Time.get_ticks_msec(),ui.npc_talk.take(),session.phase=="playing",session.has_stall)
 	ui.npc_talk.display(npc_shortcut.target,ui.nearby.launch.visible and ui.nearby.visible and not ui.dialogue.visible and not ui.bag.visible and not ui.local_map.visible)
 	if shortcut.has("path"):

@@ -648,6 +648,8 @@ func compare_updates(path:String):
 	check_zones()
 	check_camp()
 	check_loot()
+	preload("res://tests/drop_labels.gd").run(preload("res://game/loot.gd").new(),preload("res://game/rating.gd").new())
+	preload("res://tests/quick_items.gd").run(root,preload("res://game/quick_items.gd"),preload("res://ui/quick_items.gd"))
 	check_auto_panel()
 	check_popup_visibility()
 	check_pickers()
@@ -4143,6 +4145,7 @@ func check_mail():
 	box.receive(368,"9:7:1".to_utf8_buffer())
 	panel.receive(box.snapshot())
 	assert(panel.rows.item_count==0 and panel.remove.disabled)
+	preload("res://tests/mail_rows.gd").check(panel,box,Proto)
 	box.clear()
 	panel.free()
 

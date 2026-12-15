@@ -31,6 +31,7 @@ var guild = preload("res://ui/guild.gd").new()
 var family = preload("res://ui/family.gd").new()
 var mail = preload("res://ui/mail.gd").new()
 var friends = preload("res://ui/friends.gd").new()
+var quick_items = preload("res://ui/quick_items.gd").new()
 var auto_panel = preload("res://ui/auto_panel.gd").new()
 var mount := Button.new()
 var settings = preload("res://ui/settings.gd").new()
@@ -78,6 +79,7 @@ func _ready():
 	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
+	add_child(quick_items)
 	add_child(auto_panel)
 	add_child(shells)
 	add_child(prayer)
@@ -105,7 +107,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -132,8 +134,9 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
+	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
 	shells.launch.visible = available
@@ -161,6 +164,7 @@ func layout(view:Vector2):
 	access.layout(view)
 	board.layout(view)
 	settings.layout(view)
+	quick_items.layout(view)
 	auto_panel.layout(view)
 	shells.layout(view)
 	prayer.layout(view)
@@ -268,6 +272,7 @@ func show_update_status(data:Dictionary):
 func show_session(data:Dictionary):
 	settings.visible = data.phase=="playing"
 	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
+	quick_items.visible = settings.visible
 	auto_panel.visible = settings.visible
 	shells.visible = settings.visible
 	prayer.visible = settings.visible
@@ -283,6 +288,7 @@ func show_session(data:Dictionary):
 	crafting.visible = settings.visible
 	if not settings.visible:
 		settings.panel.hide()
+		quick_items.reset()
 		auto_panel.panel.hide()
 		shells.panel.hide()
 		prayer.panel.hide()
