@@ -14,7 +14,7 @@ func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,ski
 	source = learned.duplicate(true) if learned is Array else []
 	groups = [{"id":0,"name":"Chung","rows":[]}]
 	for sub in faction.get("Subs",{}).values():
-		groups.append({"id":int(sub.ID),"name":sub.Name,"rows":[],"ids":sub.SkillIDs})
+		groups.append({"id":int(sub.ID),"name":sub.Name,"rows":[],"ids":sub.SkillIDs.map(func(value):return int(value))})
 	for row in source:
 		var id:int = row[2]
 		var definition:Dictionary = skills.get(str(id),{})

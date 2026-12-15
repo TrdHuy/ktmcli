@@ -2627,6 +2627,12 @@ func check_chat():
 	for ms in [0,499,500]:
 		link.follow([7,188,299],ms)
 	assert(link.events.size()==2 and link.events[0]=={"op":"chat_route","map":7,"position":Vector2(188,299)})
+	link.show()
+	link.open()
+	link.stickers.show()
+	assert(not link.lines.visible)
+	link.stickers.hide()
+	assert(link.lines.visible)
 	link.set_stickers(ImageTexture.create_from_image(Image.create(512,320,false,Image.FORMAT_RGBA8)))
 	assert(link.stickers.item_count==148)
 	link.choose_sticker(0)
@@ -3078,6 +3084,8 @@ func check_overlays():
 	for i in buttons.size():
 		for j in i:
 			assert(not buttons[i].get_global_rect().intersects(buttons[j].get_global_rect()),buttons[i].text+" / "+buttons[j].text)
+	for child in [ui.tokens.order,ui.guild.list,ui.guild.board,ui.guild.land,ui.guild.prompt]:
+		assert(child.get_theme_stylebox("panel").bg_color.a==1.0)
 	for window in [ui.people,ui.team,ui.chat,ui.agenda]:
 		window.show()
 	for panel in [ui.people.panel,ui.team.panel,ui.team.dialog,ui.agenda.panel,ui.chat.panel]:
@@ -5182,6 +5190,17 @@ func check_toggle():
 	assert(not save.due(role,2100))
 
 func check_skill_tree():
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	var school:Dictionary = JSON.parse_string(archive.read_file("visuals.json").get_string_from_utf8()).factions["5"]
+	var catalog:Dictionary = JSON.parse_string(archive.read_file("spells.json").get_string_from_utf8()).skills
+	archive.close()
+	var actual = preload("res://game/skill_tree.gd").new()
+	actual.load_rows(school,2,12,4,[{2:107,3:1,6:0,7:true}],catalog,1)
+	assert(actual.view().rows.is_empty())
+	actual.choose(2)
+	actual.adjust(0,1)
+	assert(actual.order()=={"route":2,"changes":{107:1}})
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var tree = preload("res://game/skill_tree.gd").new()
 	var panel = preload("res://ui/skill_tree.gd").new()

@@ -23,6 +23,7 @@ func _ready():
 	panel.hide()
 	panel.add_child(face)
 	face.ignore_texture_size = true
+	face.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	face.size = Vector2(100,100)
 	face.position = Vector2(26,72)
 	face.pressed.connect(picker.show)
