@@ -1,6 +1,7 @@
 extends ColorRect
 
 var welcome = preload("res://ui/welcome.gd").new()
+var frame = preload("res://ui/dialog_frame.gd").new()
 var panel := Panel.new()
 var title := Label.new()
 var content := RichTextLabel.new()
@@ -16,6 +17,9 @@ func _ready():
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("201e1c")
 	panel.add_theme_stylebox_override("panel",surface)
+	add_child(frame)
+	frame.accept.pressed.connect(reply.bind(true))
+	frame.cancel.pressed.connect(reply.bind(false))
 	add_child(welcome)
 	welcome.accept.pressed.connect(reply.bind(true))
 	panel.add_child(title)
@@ -39,6 +43,7 @@ func _ready():
 func layout(view:Vector2):
 	size = view
 	welcome.layout(view)
+	frame.layout(view)
 	panel.position = (view-panel.size)/2
 
 func present(data:Dictionary,images:Dictionary={}):
@@ -46,6 +51,14 @@ func present(data:Dictionary,images:Dictionary={}):
 		dismiss()
 		return
 	current = data
+	frame.clear()
+	if not data.welcome and frame.texture:
+		panel.hide()
+		welcome.clear()
+		color = Color(0,0,0,1.0/3)
+		frame.present(data)
+		show()
+		return
 	if data.welcome and images.get("frame") and images.get("ok"):
 		panel.hide()
 		color = Color(0,0,0,0.27451)
@@ -86,6 +99,7 @@ func reply(confirmed:bool):
 func dismiss():
 	hide()
 	welcome.clear()
+	frame.clear()
 	current = {}
 	title.text = ""
 	content.text = ""

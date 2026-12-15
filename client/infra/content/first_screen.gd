@@ -2,6 +2,7 @@ extends RefCounted
 
 const Catalog = preload("res://infra/content/catalog.gd")
 const Store = preload("res://infra/content/cache_store.gd")
+const DIALOG := "role_intro_dialog.png"
 const BACK := "role_intro_first.png"
 const LOGO := "role_intro_logo.png"
 
@@ -15,20 +16,24 @@ static func cached(version:int) -> Dictionary:
 	var item:Dictionary = doc.packs.intro
 	return read_pack(store.path(item),item)
 
-static func read_pack(path:String,item:Dictionary) -> Dictionary:
+static func read_pack(path:String,item:Dictionary,dialog_only:=false) -> Dictionary:
 	if not Store.new().verified(path,item):
 		return {}
 	var archive := ZIPReader.new()
 	if archive.open(path)!=OK:
 		return {}
 	var images := {}
-	for key in [BACK,LOGO]:
+	for key in [DIALOG] if dialog_only else [BACK,LOGO,DIALOG]:
 		if not archive.file_exists(key):
 			break
 		var raw := archive.read_file(key)
 		var image := Image.new()
 		if raw.is_empty() or image.load_png_from_buffer(raw)!=OK:
 			break
+		if key==DIALOG and image.get_size()!=Vector2i(700,457):
+			break
 		images[key] = ImageTexture.create_from_image(image)
 	archive.close()
-	return images if images.size()==2 else {}
+	if dialog_only:
+		return images
+	return images if images.has_all([BACK,LOGO]) else {}
