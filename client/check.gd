@@ -2942,6 +2942,7 @@ func check_creatures():
 	var game = preload("res://game/field.gd").new()
 	root.add_child(game)
 	driver.character = {1:9}
+	preload("res://tests/monster_rank.gd").run(game,driver,codec)
 	driver.population.receive(122,codec.encode("monster_data",{1:490,2:"Target",6:210,7:100,8:0,9:100,10:100,11:9,13:10}),55)
 	var data := {"monsters":driver.population.monsters,"steering":[]}
 	game.creature_step(data,0)

@@ -740,3 +740,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLog
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/EverydayOnline/UIWelfare_EverydayOnline_SlotItemBox.cs	b2bc6c645f52fc6e2acb54c44091cbd1137ec08e	PORTED	client/ui/daily_slot.gd	128	client/tests/welfare_slots.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLogin_SlotItemBox.cs	ee6394bf7b56ed0ce3215d8f04628dcb188c3f03	PORTED	client/ui/daily_slot.gd	128	client/tests/welfare_slots.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIDecorationText.cs	96d6de8e3cd7b926c7f5733215fe8a0c0af511f4	PORTED	client/ui/decoration_text.gd	128	client/tests/decoration_text.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Boss.cs	fc0bcc7e7cf19017ab9ebfcf33a126b678e88e9f	PORTED	client/game/actors/magic.gd	128	client/tests/monster_rank.gd

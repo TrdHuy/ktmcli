@@ -192,6 +192,15 @@ func cue(job:Dictionary,clip:Dictionary,slot:int):
 		sounds[clip.name] = clip.sound
 	job.first = slot==0
 
+func monster_rank(owner:int,kind:int,rate:float):
+	var effect:int
+	match kind:
+		1: effect = 72
+		2,4: effect = 73
+		3,7: effect = 74
+		_: return
+	aura({1:owner,3:effect,5:-1,7:1},0,rate)
+
 func aura(row:Dictionary,now:int,rate:float):
 	var id := Vector2i(row[1],row[3])
 	auras.erase(id)
