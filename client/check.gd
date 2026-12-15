@@ -1786,6 +1786,9 @@ func check_casting():
 	assert(cast.prepare(2,book,weapon,session,Vector2.ZERO,2,false).warning.contains("phục hồi"))
 	session.now = 105000
 	assert(cast.prepare(2,book,weapon,session,Vector2.ZERO,2,false).warning.contains("mục tiêu"))
+	var free_cast:Dictionary = cast.prepare(2,book,weapon,session,Vector2.ZERO,3,false,-1,{},true)
+	assert(free_cast.target==-1 and free_cast.direction==3 and cast.waiting)
+	cast.resolve(0)
 	assert(cast.prepare(2,book,weapon,session,Vector2(300,0),2,false).stop==120)
 	assert(cast.prepare(2,book,weapon,session,Vector2(751,0),2,true).target==5)
 	assert(cast.waiting and cast.resolve(3)=="Nội lực không đủ!" and not cast.waiting)
@@ -5452,6 +5455,8 @@ func check_login_view():
 	form.free()
 
 func check_hotkeys():
+	preload("res://tests/skill_buttons.gd").integration(root,preload("res://game/field.gd"),preload("res://game/spells.gd"))
+	preload("res://tests/skill_buttons.gd").run(root,preload("res://game/skill_buttons.gd"),preload("res://ui/hud/skill_bar.gd"))
 	const Quick = preload("res://game/quickbar.gd")
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/session.gd").new()

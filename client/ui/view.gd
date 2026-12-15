@@ -540,9 +540,7 @@ func open_bag(data:Dictionary):
 
 func quick_at(point:Vector2) -> int:
 	if not cover.visible and not dialogue.visible:
-		for hit in hud.quick_hits:
-			if point.distance_to(hit[0])<=36:
-				return hit[1]
+		return hud.skill_bar.at(point)
 	return -1
 
 func show_dialog(data:Dictionary):

@@ -33,6 +33,7 @@ func _notification(what):
 		game.ground.reset()
 		game.loot.touches.clear()
 		monster_pick.touches.clear()
+		game.skill_buttons.fingers.clear()
 		contact_pick.clear()
 
 func forget_click(index:int):
@@ -45,6 +46,12 @@ func _input(event):
 	# A Control can consume the press before _unhandled_input sees it.
 	if event is InputEventScreenTouch:
 		game.ground.observe(event)
+		if event.index in game.skill_buttons.fingers:
+			var cancelled:bool = event.canceled or event.pressed or not game.online or not ui.bottom.showing_skills()
+			handle_skill_button(game.skill_buttons.release(event.index,ui.quick_at(event.position),cancelled))
+			if not event.pressed:
+				get_viewport().set_input_as_handled()
+				return
 		if event.pressed or event.canceled:
 			forget_click(event.index)
 
@@ -80,19 +87,10 @@ func _unhandled_input(event):
 			show_bag()
 			return
 		var slot:int = ui.quick_at(event.position)
-		if game.online and slot==5:
-			if ui.hud.state.get("aura",{}):
-				infra.perform("toggle_aura",{})
-			else:
-				ui.hotkeys.open(game.bindings(auto_context))
-			return
-		if slot>=0:
-			if game.online and slot<game.bar.size() and game.bar[slot]<=0:
-				ui.hotkeys.open(game.bindings(auto_context))
-				return
+		if game.online and slot>=0 and not event.canceled:
 			if slot==0:
 				monster_pick.stop()
-			game.queue_cast(slot)
+			game.skill_buttons.press(event.index,slot,skill_on_button(slot))
 			return
 		if game.online and not game.is_flying() and not over_world_controls(event.position):
 			if game.press_role(event) or game.loot.press(event) or contact_pick.press(game,event):
@@ -124,6 +122,28 @@ func _unhandled_input(event):
 		ui.nearby.target.clear()
 		return
 	game.accept(event)
+
+func skill_on_button(slot:int) -> int:
+	if slot==5:
+		return ui.hud.state.get("aura",{}).get("id",-1)
+	var slots:Array = ui.hud.state.get("bar",[])
+	return slots[slot].get("id",-1) if slot>=0 and slot<slots.size() else -1
+
+func handle_skill_button(action:Dictionary):
+	if not action or not game.online or game.frozen or ui.cover.visible:
+		return
+	if action.has("edit"):
+		ui.hotkeys.open(game.bindings(auto_context))
+	elif action.has("settings"):
+		ui.auto_panel.open(auto_options,game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route,auto_options))
+	elif action.has("mode"):
+		monster_pick.stop()
+		game.interrupt_activity()
+	elif action.skill==skill_on_button(action.slot):
+		if action.slot==5:
+			infra.perform("toggle_aura",{})
+		elif action.slot<game.bar.size() and game.bar[action.slot]==action.skill:
+			game.queue_cast(action.slot,action.directional)
 
 var auto_options := {}
 var auto_context := {}
@@ -381,6 +401,7 @@ func handle(intent:Dictionary):
 					# Assignment/reset keeps the chosen IDs. Weapon substitution is a reload step.
 					game.bar = preload("res://game/quickbar.gd").saved_slots(game.shortcuts)
 				if value.has("aura"):
+					game.skill_buttons.aura_reset = intent.index==-1
 					auto_context.aura = value.aura
 				ui.hotkeys.refresh(game.bindings(auto_context),intent.index)
 		"submission":
@@ -615,6 +636,11 @@ func _process(delta):
 				ui.show_session(session)
 			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
 		game.session(session)
+		if session.phase=="playing":
+			game.skill_buttons.aura_reset = false
+			var restored:Dictionary = game.quick_aura(auto_context.aura)
+			if restored:
+				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
 	ui.layout(view)
 	post.configure(game.display[14] if session.phase=="playing" else 0)
@@ -719,6 +745,11 @@ func _process(delta):
 		elif auto.has("warning"):
 			ui.notice(auto.warning)
 		game.creature_step(session,delta)
+		if not ui.bottom.showing_skills() or game.frozen:
+			game.skill_buttons.fingers.clear()
+		for action in game.skill_buttons.advance(delta):
+			handle_skill_button(action)
+		game.tick_auto_button(session)
 		monster_pick.tick(game,session.monsters,delta)
 		var cast_event:Dictionary = game.cast_step(session)
 		if cast_event.has("warning"):
@@ -1013,6 +1044,8 @@ func _process(delta):
 	state.progress = progress
 	state.bar = game.quick_slots(session.learned,session.now) if session.phase=="playing" else []
 	state.aura = game.quick_aura(auto_context.aura) if session.phase=="playing" else {}
+	state.directional = game.skill_buttons.directional
+	state.skill_mode = game.skill_buttons.mode
 	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []
 	state.vitals = session.get("vitals",{})
 	if state.vitals:

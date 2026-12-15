@@ -5,7 +5,7 @@ var effect_hits:Array:
 	get:
 		return strip.hits()
 var popup = preload("res://ui/hud/effect_popup.gd").new()
-var quick_hits := []
+var skill_bar = preload("res://ui/hud/skill_bar.gd").new()
 var state := {}
 var meters = preload("res://ui/hud/meters.gd").new()
 
@@ -17,6 +17,7 @@ func update_state(data:Dictionary):
 	state = data
 	refresh_effects(data.get("effects",[]),data.get("margin",0.0))
 	meters.refresh(data.get("vitals",{}))
+	skill_bar.refresh(data,textures,get_viewport_rect().size,Time.get_ticks_msec())
 	queue_redraw()
 
 var font := ThemeDB.fallback_font
@@ -98,50 +99,14 @@ func _draw():
 	sprite("Joytick",stick.center,stick.diameter,stick.alpha)
 	sprite("Joytick_Click",stick.center+stick.offset,stick.handle,stick.alpha)
 	var gear := Vector2(view.x-118-pad_margin,75)
-	if meters.connected:
-		var slot:Rect2 = state.get("bag_slot",Rect2())
-		if slot.has_area():
-			sprite("Bottom_Icon_TuiDo",slot.get_center(),slot.size.x)
-	else:
+	if not meters.connected:
 		disc(gear,48)
 		sprite("Bottom_Icon_NhanVat",gear,76)
 		label("Cất kiếm" if armed else "Rút kiếm",gear+Vector2(0,72),18,GOLD)
 	var attack:Vector2 = view-Vector2(160+pad_margin,147)+state.get("skill_shift",Vector2.ZERO)
-	disc(attack,68)
-	quick_hits.clear()
-	var bar:Array = state.get("bar",[])
-	if bar.is_empty():
+	if state.get("bar",[]).is_empty():
+		disc(attack,68)
 		sprite("Bottom_Icon_KyNang",attack,106)
-	else:
-		for i in bar.size():
-			var center:Vector2 = attack if i==0 else attack+Vector2.LEFT.rotated((i-1)*0.53)*154
-			var width := 94.0 if i==0 else 58.0
-			if i>0:
-				quick_hits.append([center,i])
-				disc(center,36)
-			if bar[i].is_empty():
-				label("+",center+Vector2(0,7),22,GOLD)
-				continue
-			var box:Array = bar[i].icon
-			var tile := Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width)
-			if not box.is_empty():
-				draw_texture_rect_region(textures.skill_icons,tile,Rect2(box[0],box[1],box[2],box[3]))
-			var timer:Dictionary = bar[i].timer
-			if timer.left>0 and timer.duration>0:
-				draw_rect(tile,Color("0c1116af"))
-				draw_arc(center,width*0.65,-PI/2,TAU*clampf(timer.left/timer.duration,0,1)-PI/2,48,GOLD,4,true)
-				label("%d"%ceili(timer.left),center+Vector2(0,8),24)
-		var aura:Dictionary = state.get("aura",{})
-		var point := attack+Vector2(99,-108)
-		quick_hits.append([point,5])
-		disc(point,36)
-		if aura and aura.icon:
-			var region:Array = aura.icon
-			draw_texture_rect_region(textures.skill_icons,Rect2(point-Vector2(29,29),Vector2(58,58)),Rect2(region[0],region[1],region[2],region[3]))
-		else:
-			label("+" if not aura else "◉",point+Vector2(0,7),22,GOLD)
-		if aura and aura.active:
-			draw_arc(point,37,0,TAU,48,GOLD,4,true)
 	if striking:
 		draw_arc(attack,72,-PI/2,TAU*state.fraction-PI/2,64,Color.WHITE,5,true)
 	var progress:Dictionary = state.get("progress",{})
@@ -175,6 +140,7 @@ func draw_progress(view:Vector2,progress:Dictionary):
 	label("%d%%"%progress.percent,frame.get_center()+Vector2(0,9)*factor,font_size)
 
 func _ready():
+	add_child(skill_bar)
 	add_child(strip)
 	add_child(popup)
 	visibility_changed.connect(popup.hide)
