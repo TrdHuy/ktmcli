@@ -303,7 +303,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/CrystalStoneSynthesis/UICrystalStoneSynthes
 Assets/Scripts/FSPlay/KiemVu/UI/Main/InputItems/UIInputItems.cs	cbe57244ebc4bef499ccd2507c63dd97f566cf54	PORTED	client/ui/submission.gd	128	scripts/test_submission.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/InputEquipAndMaterials/UIInputEquipAndMaterials.cs	44d51c73bd83dc109c7b6a8aac8e66c5d50ef09e	PORTED	client/ui/submission.gd	128	scripts/test_submission.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/GiftCode/UIGiftCode.cs	db87b7dc483ff28b5b520b859eaf84268c409930	PORTED	client/ui/submission.gd	122	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Input.cs	419ec5cd51ef7d223bf5919bd0d7777b89e806c2	PARTIAL	client/ui/submission.gd	122	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs	023283ab35eb7b0f6eca5a86e858ec27b1e3a328	PARTIAL	client/game/crystals.gd	123	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipSplitCrystalStone/UISplitEquipCrystalStones.cs	2e1e38e84a03d983f589900544dd3122194a4632	PORTED	client/game/crystals.gd	128	client/tests/crystals.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SplitCrystalStone/UISplitCrystalStone.cs	6762065cfc0e05f19040699cc6e36781542ca1cb	PORTED	client/game/crystals.gd	128	client/tests/crystals.gd
@@ -790,3 +789,4 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Event.cs	1c5d16af0de291
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_BackgroundWork.cs	126c4c4859b644553ce1239578b02c86500d62af	PORTED	client/game/loot.gd	128	scripts/test_drop_timing.gd
 Assets/Scripts/FSPlay/KiemVu/UI/FirstScreen/UIFirstScreen.cs	28e69898d9d1932115efda0998eece722ba34ea3	PARTIAL	client/ui/first_screen.gd	128	scripts/test_first_screen.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Browser.cs	3c9b6320119901b65a80a9efb332d90877eed905	PORTED	client/ui/people.gd	128	client/tests/browse_rows.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Input.cs	419ec5cd51ef7d223bf5919bd0d7777b89e806c2	PORTED	client/game/input_windows.gd	128	scripts/test_input_windows.gd

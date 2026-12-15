@@ -51,6 +51,7 @@ CASES = {
     "interaction_guards": "interaction guards",
     "nearby": "nearby ten persistent slots",
     "action_progress": "action progress",
+    "input_windows": "input windows",
     "submission": "submission grids",
     "mini_tasks": "mini task tracker",
     "skill_windows": "skill windows",

@@ -62,6 +62,7 @@ var inspection = preload("res://ui/inspection.gd").new()
 var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
 var chat = preload("res://ui/chat.gd").new()
+var pin_box = preload("res://ui/message_box.gd").new()
 var message_box = preload("res://ui/message_box.gd").new()
 var revival = preload("res://ui/revival.gd").new()
 var challenge = preload("res://ui/challenge.gd").new()
@@ -168,6 +169,7 @@ func _ready():
 	layers.add_static(startup)
 	layers.add_static(access)
 	layers.add_static(message_box)
+	layers.add_static(pin_box)
 	layers.add_ui(revival)
 	layers.add_ui(challenge)
 	layers.add_static(offline)
@@ -263,6 +265,7 @@ func layout(view:Vector2,margin:=0.0):
 	team.layout(view)
 	chat.layout(view)
 	message_box.layout(view)
+	pin_box.layout(view)
 	revival.layout(view)
 	challenge.layout(view)
 	offline.layout(view)
@@ -285,11 +288,23 @@ func layout(view:Vector2,margin:=0.0):
 func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
+func present_prompt(row:Dictionary):
+	if row.has("pin"):
+		pin_box.present(row)
+	else:
+		message_box.present(row)
+
 func drain() -> Array:
 	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
 		if ad.warning:
 			notice(ad.warning)
 			ad.warning = ""
+	if pin_box.warning:
+		notice(pin_box.warning)
+		pin_box.warning = ""
+	if not pin_box.events.is_empty():
+		events.append_array(pin_box.events)
+		pin_box.events.clear()
 	if message_box.warning:
 		notice(message_box.warning)
 		message_box.warning = ""
@@ -470,6 +485,7 @@ func show_session(data:Dictionary):
 	access.visible = data.enabled and data.phase in ["guest","lost"]
 	if data.phase!="playing":
 		message_box.dismiss()
+		pin_box.dismiss()
 		revival.update_prompt({"close":true})
 		challenge.dismiss()
 		rewards.clear()

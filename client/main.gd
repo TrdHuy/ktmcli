@@ -7,6 +7,7 @@ var contact_pick = preload("res://game/contact_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var post = preload("res://game/camera/mobile.gd").new()
 var game = preload("res://game/field.gd").new()
+var input_windows = preload("res://game/input_windows.gd").new()
 var submission = preload("res://game/submission.gd").new()
 var level_up = preload("res://game/equip_level_up.gd").new()
 var enhance = preload("res://game/enhance.gd").new()
@@ -90,7 +91,7 @@ func over_world_controls(point:Vector2) -> bool:
 func _unhandled_input(event):
 	if not started or ui.cover.visible or previous in ["roster","creation"]:
 		return
-	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.pin_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if ui.radar.hits_map(event.position,get_viewport().get_visible_rect().size):
@@ -639,6 +640,9 @@ func _process(delta):
 	var session:Dictionary = infra.session(watched)
 	if draw_ready and session.trace_visual:
 		print("VISUAL draw claim ready")
+	if previous=="playing" and session.phase!="playing":
+		input_windows.clear()
+		submission = preload("res://game/submission.gd").new()
 	if (session.phase=="playing")!=(previous=="playing"):
 		infra.voice_session(session.phase=="playing")
 	if infra.recorder.recording and not infra.recorder.input:
@@ -668,7 +672,7 @@ func _process(delta):
 		game.refresh_shortcuts()
 	if session.phase=="playing":
 		if not session.prompt.is_empty():
-			ui.message_box.present(session.prompt)
+			ui.present_prompt(session.prompt)
 		if not session.tip.is_empty():
 			ui.notice(session.tip)
 	if not session.revival.is_empty() and session.phase=="playing":
@@ -1309,14 +1313,9 @@ func process_windows(session:Dictionary):
 		ui.notice(seal.warning)
 	if seal.has("order"):
 		infra.perform("forge",seal.order)
+	if not session.windows.is_empty() or (not ui.submission.visible and not input_windows.stack.is_empty()):
+		receive_inputs(session.windows,session.goods)
 	for window in session.windows:
-		if window.name=="submission":
-			if ui.submission.visible and not ui.submission.code.visible and submission.request.get("command")==window.command:
-				continue
-			submission.open(window,session.goods,game.items)
-			render_submission(true)
-		if window.name=="UIGiftCode" and window.open:
-			render_submission(true,true)
 		if window.name=="UIEnhance":
 			enhancing = window.open
 		if crystals.accepts_window(window,ui.crystals.visible,enhancing):
@@ -1368,6 +1367,19 @@ func change_stones(intent:Dictionary):
 		"payment":
 			crystals.bound = intent.bound
 	show_crystals()
+
+func receive_inputs(windows:Array,goods):
+	var form = ui.submission
+	var active:Dictionary = input_windows.update(windows,goods,game.items,form.visible,form.code.text,form.bag.scroll_horizontal)
+	if active.is_empty():
+		return
+	submission = active.model
+	var gift:bool = active.command==input_windows.GIFT
+	render_submission(true,gift)
+	if gift:
+		form.code.text = active.code
+	else:
+		form.bag.scroll_horizontal = active.scroll
 
 func render_submission(fresh:=false,gift:=false):
 	if ui.submission.preview:
