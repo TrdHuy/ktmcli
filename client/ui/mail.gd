@@ -12,6 +12,7 @@ var funds := Label.new()
 var attachments := ScrollContainer.new()
 var slots := HBoxContainer.new()
 var textures := {}
+var close := Button.new()
 var claim := Button.new()
 var remove := Button.new()
 var selected := 0
@@ -23,7 +24,7 @@ func button(node:Button,caption:String,point:Vector2,action:String):
 	node.size = Vector2(150,50)
 	node.text = caption
 	node.pressed.connect(func():
-		if selected and not node.disabled:
+		if panel.visible and selected and not node.disabled:
 			events.append({"op":"mail","action":action,"id":selected}))
 
 func _ready():
@@ -33,16 +34,15 @@ func _ready():
 	launch.position = Vector2(1060,180)
 	launch.size = Vector2(126,45)
 	launch.text = "Thư"
-	launch.pressed.connect(func(): events.append({"op":"mail","action":"list"}))
+	launch.pressed.connect(func(): events.append({"op":"mail","action":"list","refresh":panel.visible}))
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(800,480)
-	var close := Button.new()
 	panel.add_child(close)
 	close.position = Vector2(654,12)
 	close.size = Vector2(126,45)
 	close.text = "Đóng"
-	close.pressed.connect(panel.hide)
+	close.pressed.connect(dismiss)
 	var heading := Label.new()
 	panel.add_child(heading)
 	heading.position = Vector2(24,20)
@@ -77,30 +77,32 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
-func read(id:int):
-	events.append({"op":"mail","action":"read","id":id})
+func read(id:int,card:Button):
+	if panel.visible and rows.entries.has(id) and rows.entries[id].card==card:
+		events.append({"op":"mail","action":"read","id":id})
+
+func dismiss():
+	panel.hide()
+	selected = 0
+	rows.display([],0)
+	clear_detail()
 
 func receive(state:Dictionary):
-	if state.open:
+	# Only a list packet can create a mailbox. Late detail or claim packets
+	# still update the network records after the player closes this window.
+	var opening:bool = not panel.visible
+	if opening:
+		if not state.open:
+			return
 		rows.scroll_vertical = 0
 		panel.show()
-	selected = state.selected
+	selected = 0 if opening and not state.get("detail",true) else state.selected
 	for row in state.letters:
 		if not rows.entries.has(row[1]):
 			var entry:Dictionary = rows.make_entry(row[1])
-			entry.card.pressed.connect(read.bind(row[1]))
+			entry.card.pressed.connect(read.bind(row[1],entry.card))
 	rows.display(state.letters,selected)
-	subject.text = ""
-	sender.text = ""
-	message.text = ""
-	funds.text = ""
-	for cell in slots.get_children():
-		slots.remove_child(cell)
-		cell.queue_free()
-	attachments.scroll_horizontal = 0
-	attachments.hide()
-	claim.disabled = true
-	remove.disabled = true
+	clear_detail()
 	# Rebuilding the list restores its highlight, but only a read or
 	# attachment reply populates the detail pane again.
 	if not state.get("detail",true):
@@ -121,6 +123,19 @@ func receive(state:Dictionary):
 				add_attachment(goods)
 		break
 
+func clear_detail():
+	subject.text = ""
+	sender.text = ""
+	message.text = ""
+	funds.text = ""
+	for cell in slots.get_children():
+		slots.remove_child(cell)
+		cell.queue_free()
+	attachments.scroll_horizontal = 0
+	attachments.hide()
+	claim.disabled = true
+	remove.disabled = true
+
 func add_attachment(goods:Dictionary):
 	var cell := ItemBox.new()
 	slots.add_child(cell)
@@ -131,5 +146,5 @@ func add_attachment(goods:Dictionary):
 	attachments.show()
 
 func inspect(cell:ItemBox):
-	if cell.entry.has("source"):
+	if panel.visible and cell in slots.get_children() and cell.entry.has("source"):
 		events.append({"op":"inspect_item","row":cell.entry.source})

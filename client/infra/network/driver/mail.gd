@@ -33,7 +33,7 @@ func snapshot() -> Dictionary:
 
 func request(intent:Dictionary,role:int) -> Array:
 	if intent.action=="list":
-		reopening = true
+		reopening = not intent.get("refresh",false)
 		return [365,str(role)]
 	var id:int = intent.id
 	if not letters.has(id):
