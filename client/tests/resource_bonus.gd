@@ -63,6 +63,7 @@ static func check(panel):
 	panel.receive(award,missing)
 	panel.start()
 	panel.finish(panel.events.pop_front().token,"unpack")
+	assert(panel.state.completed==0 and panel.state.received==0)
 	assert(panel.prompt.visible and not panel.prompt.get_cancel_button().visible)
 	panel.prompt.confirmed.emit()
 	assert(not panel.visible and panel.events.is_empty())
