@@ -637,6 +637,9 @@ func compare_updates(path:String):
 	check_chat()
 	check_board()
 	check_team()
+	preload("res://tests/role_headers.gd").run(root,preload("res://game/role_headers.gd"),preload("res://ui/role_headers.gd").new())
+	preload("res://tests/enhance.gd").run(root,preload("res://game/enhance.gd"),preload("res://ui/enhance.gd"),
+		preload("res://infra/network/driver/forge_notice.gd"),preload("res://infra/network/driver/forge.gd"))
 	preload("res://tests/monster_headers.gd").run(root,preload("res://ui/monster_headers.gd").new())
 	preload("res://tests/signet.gd").run(root,preload("res://game/signet.gd"),preload("res://ui/signet.gd"),
 		preload("res://infra/network/driver/goods_notice.gd"),preload("res://infra/network/driver/forge.gd"),preload("res://infra/network/driver/proto.gd"))
@@ -4247,6 +4250,7 @@ func check_charts():
 	Proto.append_value(body,1,"team_battle_info",{2:"Team",5:7,8:1})
 	ui.accept(26,Charts.decode(26,body))
 	assert(ui.chart.list.get_item_text(0).contains("Team"))
+	preload("res://tests/standings_rows.gd").check(ui,Proto,Charts)
 	ui.reset()
 	assert(not ui.chart.visible)
 	ui.free()

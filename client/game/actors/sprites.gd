@@ -89,9 +89,10 @@ func _draw():
 				var span := Vector2(box[2],box[3])
 				top = minf(top,box[5])
 				draw_texture_rect_region(part[1],Rect2(entry[0]+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
-			label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
+			if not state.get("role_headers",false):
+				label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):
-			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if prefs and prefs[3] else u.title,Color("a8efff"),true,u.get("tint",Color.WHITE))
+			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if state.get("role_headers",false) or (prefs and prefs[3]) else u.title,Color("a8efff"),true,u.get("tint",Color.WHITE))
 		elif u is Dictionary:
 			var sample:Dictionary = crowd.frame(u,elapsed)
 			if sample.is_empty():
@@ -103,7 +104,7 @@ func _draw():
 		elif u==null:
 			var clip:Dictionary = clips[action]
 			var frame:int = state.facing*int(clip.count)+floori(state.fraction*clip.count)%int(clip.count)
-			actor(action,clip.poses[frame],focus,title,Color("a8efff"),false,state.get("tint",Color.WHITE))
+			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE))
 		else:
 			var pose := npc_pose(u,town.poses,elapsed)
 			if pose.is_empty():

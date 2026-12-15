@@ -453,7 +453,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -694,7 +694,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 				other.age = other.age+dt*1000 if other.action==stance else 0.0
 				other.action = stance
 				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
-				visible_players.append({"tint":other.conditions.tint(),"parts":frames[frame],"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
+				visible_players.append({"id":actor_id,"tint":other.conditions.tint(),"parts":frames[frame],"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
 			continue
 		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:
@@ -706,7 +706,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var clip:Dictionary = base_clips[key]
 		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
 		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
-		visible_players.append({"tint":other.conditions.tint(),"player":key,"frame":i,"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
+		visible_players.append({"id":actor_id,"tint":other.conditions.tint(),"player":key,"frame":i,"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
 	return visible_players
 
 func schedule(id:int,server_ms:int) -> Dictionary:
