@@ -1,6 +1,9 @@
-extends Panel
+extends Control
 
+const Markup = preload("res://ui/hud/markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
+const HIDDEN_X := -522.0
+const SLIDE_TIME := 0.2
 var rows := {}
 var roster := VBoxContainer.new()
 var leader := -1
@@ -10,39 +13,89 @@ var tab := Button.new()
 var quests := Button.new()
 var collapse := Button.new()
 var expand := Button.new()
-const HIDDEN_X := -522.0
-const SLIDE_TIME := 0.2
 var shift := 0.0
 var folded := false
 var elapsed := SLIDE_TIME
 var detail := {}
+var frame := Panel.new()
+var allies := ScrollContainer.new()
+var tasks := ScrollContainer.new()
+var entries := VBoxContainer.new()
+var tracked := []
+var task_nodes := {}
+var events := []
+var sheet:Texture2D
+
+func place(parent:Control,node:Control,rect:Rect2):
+	parent.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
 
 func _ready():
+	mouse_filter = MOUSE_FILTER_IGNORE
 	hide()
-	size = Vector2(374,218)
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(4,4)
-	scroll.size = size-Vector2(8,8)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	scroll.add_child(roster)
-	roster.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	place(self,frame,Rect2(0,-148.5,494.97,297))
+	place(frame,tasks,Rect2(30,14.5,368,242.45))
+	place(frame,allies,Rect2(30,16.5,369,204.77))
+	for scroll in [tasks,allies]:
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		scroll.scroll_deadzone = 6
+	tasks.add_child(entries)
+	allies.add_child(roster)
+	entries.add_theme_constant_override("separation",10)
+	roster.add_theme_constant_override("separation",0)
 	var tabs := ButtonGroup.new()
 	for b in [quests,tab]:
 		b.toggle_mode = true
 		b.button_group = tabs
 	quests.button_pressed = true
-	quests.text = "Nhiệm vụ"
-	tab.text = "Đồng đội"
+	quests.text = "N. vụ"
+	tab.text = "Đội"
 	manage.text = "Quản lý đội"
 	collapse.text = "‹"
 	expand.text = "›"
-	for b in [quests,tab,manage,collapse,expand]:
-		b.size = Vector2(50 if b==collapse or b==expand else 118,42)
-		b.hide()
+	place(frame,quests,Rect2(428,34.6,66,119))
+	place(frame,tab,Rect2(428,153.6,66,119))
+	place(frame,manage,Rect2(137,231,155.34,38.83))
+	place(self,collapse,Rect2(430.8,-175,60,60))
+	place(self,expand,Rect2(620,-175,60,60))
 	collapse.pressed.connect(slide.bind(true))
 	expand.pressed.connect(slide.bind(false))
 	set_process(false)
+
+func region(box:Rect2) -> AtlasTexture:
+	var texture := AtlasTexture.new()
+	texture.atlas = sheet
+	texture.region = box
+	return texture
+
+func style(box:Rect2) -> StyleBoxTexture:
+	var skin := StyleBoxTexture.new()
+	skin.texture = sheet
+	skin.region_rect = box
+	return skin
+
+func decorate(atlas:Texture2D):
+	if not atlas or sheet==atlas:
+		return
+	sheet = atlas
+	frame.add_theme_stylebox_override("panel",style(Rect2(0,0,394,313)))
+	var keys := [[quests,Rect2(394,0,70,125)],[tab,Rect2(464,0,70,125)],
+		[manage,Rect2(394,227,200,55)],[collapse,Rect2(534,0,50,50)],[expand,Rect2(534,0,50,50)]]
+	for pair in keys:
+		var b:Button = pair[0]
+		b.text = ""
+		b.flat = true
+		b.icon = region(pair[1])
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.expand_icon = true
+		if b==expand:
+			b.pivot_offset = b.size/2
+			b.rotation = PI
+		if b.toggle_mode:
+			b.add_theme_color_override("icon_normal_color",Color("999999"))
+			b.add_theme_color_override("icon_pressed_color",Color.WHITE)
 
 func slide(hide_frame:bool):
 	folded = hide_frame
@@ -58,79 +111,149 @@ func _process(dt:float):
 	if elapsed>=SLIDE_TIME:
 		set_process(false)
 
-func layout(margin:float,available:bool) -> bool:
+func layout(margin:float,available:bool,view:Vector2) -> bool:
 	if not available and elapsed<SLIDE_TIME:
-		# Hiding the whole frame interrupts the slide. Keep its target reachable.
 		_process(SLIDE_TIME)
 	var moving := elapsed<SLIDE_TIME
-	var show_frame := available and (not folded or moving)
-	position = Vector2(26+margin+shift,174)
-	quests.position = position+Vector2(0,221)
-	tab.position = quests.position+Vector2(122,0)
-	manage.position = quests.position+Vector2(244,0)
-	collapse.position = quests.position+Vector2(370,0)
-	expand.position = Vector2(650+margin+shift-expand.size.x/2,quests.position.y)
-	tab.visible = show_frame
-	quests.visible = show_frame
-	visible = show_frame and tab.button_pressed
-	manage.visible = visible
-	collapse.visible = show_frame and not moving
+	var shown := available and (not folded or moving)
+	var ratio := minf(view.x/2230.0,view.y/1080.0)
+	scale = Vector2.ONE*ratio
+	position = Vector2(margin+shift*ratio,view.y/2-120*ratio)
+	visible = available
+	frame.visible = shown
+	tab.visible = shown
+	quests.visible = shown
+	tasks.visible = shown and quests.button_pressed
+	allies.visible = shown and tab.button_pressed
+	manage.visible = allies.visible
+	collapse.visible = shown and not moving
 	expand.visible = available and folded and not moving
-	return visible or (available and folded and not moving)
+	return allies.visible or expand.visible
 
 func reset():
 	clear()
+	update_tasks([])
+	events.clear()
 	set_process(false)
 	shift = 0.0
 	folded = false
 	elapsed = SLIDE_TIME
 	quests.button_pressed = true
-	layout(0,false)
+	hide()
 
 func label_at(parent:Control,x:int,y:int,width:int) -> Label:
 	var field := Label.new()
-	field.position = Vector2(x,y)
-	field.size = Vector2(width,22)
-	field.add_theme_font_size_override("font_size",15)
 	field.clip_text = true
-	field.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(field)
+	field.add_theme_font_size_override("font_size",24)
+	field.mouse_filter = MOUSE_FILTER_IGNORE
+	place(parent,field,Rect2(x,y,width,30))
 	return field
 
+func image(parent:Control,box:Rect2,rect:Rect2) -> TextureRect:
+	var part := TextureRect.new()
+	part.mouse_filter = MOUSE_FILTER_IGNORE
+	part.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if sheet:
+		part.texture = region(box)
+	place(parent,part,rect)
+	return part
+
 func make_row(id:int) -> Dictionary:
-	var card := Control.new()
-	card.custom_minimum_size = Vector2(340,62)
+	var card := Button.new()
+	card.flat = true
+	card.custom_minimum_size = Vector2(367,126.68)
+	card.pressed.connect(pick.bind(id))
 	roster.add_child(card)
-	var face := TextureRect.new()
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image(card,Rect2(394,125,102,102),Rect2(0,12,102,102))
+	var face := image(card,Rect2(),Rect2(5,17,92,92))
 	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	face.position = Vector2(2,5)
-	face.size = Vector2(52,52)
-	card.add_child(face)
 	var hp := ProgressBar.new()
-	hp.position = Vector2(60,30)
-	hp.size = Vector2(226,25)
+	hp.mouse_filter = MOUSE_FILTER_IGNORE
 	hp.max_value = 1
 	hp.step = 0
 	hp.show_percentage = false
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("a63236")
-	hp.add_theme_stylebox_override("fill",fill)
-	card.add_child(hp)
-	var more := Button.new()
-	more.text = "…"
-	more.position = Vector2(292,6)
-	more.size = Vector2(46,50)
-	more.pressed.connect(pick.bind(id))
-	card.add_child(more)
-	var caption := label_at(card,60,31,226)
+	if sheet:
+		hp.add_theme_stylebox_override("background",style(Rect2(0,315,280,30)))
+		hp.add_theme_stylebox_override("fill",style(Rect2(534,50,24,22)))
+	place(card,hp,Rect2(90,65,278.77,29))
+	var caption := label_at(card,90,63,278)
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var star := label_at(card,0,0,24)
-	star.text = "★"
-	star.add_theme_color_override("font_color",Color("ffdd66"))
-	star.tooltip_text = "Đội trưởng"
-	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":more,"star":star,
-		"level":label_at(card,60,3,36),"title":label_at(card,98,3,105),"school":label_at(card,205,3,84)}
+	var star:Control
+	if sheet:
+		star = image(card,Rect2(496,125,30,38),Rect2(341,29,26,32))
+	else:
+		star = label_at(card,341,29,26)
+		star.text = "★"
+	var level := label_at(card,101,31,51)
+	level.add_theme_color_override("font_color",Color("ffee00"))
+	var school := label_at(card,94,94,273)
+	school.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	image(card,Rect2(0,313,391,2),Rect2(0,125,367,2))
+	return {"card":card,"face":face,"hp":hp,"caption":caption,"more":card,"star":star,
+		"level":level,"title":label_at(card,152,31,184),"school":school}
+
+func rich(parent:Control,box:Rect2,text:String,color:Color) -> RichTextLabel:
+	var label := RichTextLabel.new()
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.bbcode_enabled = true
+	label.scroll_active = false
+	label.text = Markup.colors(text)
+	label.add_theme_font_size_override("normal_font_size",24)
+	label.add_theme_color_override("default_color",color)
+	place(parent,label,box)
+	label.fit_content = true
+	return label
+
+func update_tasks(data:Array):
+	if is_same(tracked,data):
+		return
+	tracked = data
+	var keep := {}
+	for item in data:
+		keep[item.db] = item
+	for db in task_nodes.keys():
+		var node:Dictionary = task_nodes[db]
+		if keep.get(db)==node.item:
+			continue
+		entries.remove_child(node.card)
+		node.card.queue_free()
+		task_nodes.erase(db)
+	for i in data.size():
+		var item:Dictionary = data[i]
+		if not task_nodes.has(item.db):
+			task_nodes[item.db] = {"item":item,"card":make_task(item)}
+		entries.move_child(task_nodes[item.db].card,i)
+
+func make_task(item:Dictionary) -> Button:
+	var card := Button.new()
+	card.flat = true
+	entries.add_child(card)
+	var name_text:String = item.title
+	if item.db==-1:
+		name_text = name_text.replace("Tiếp theo:","<color=#ed61ff>Tiếp theo:</color>")
+	var title := rich(card,Rect2(0,0,317,62.74),name_text,Color("fff100"))
+	if item.done:
+		if sheet:
+			image(card,Rect2(526,125,34,31),Rect2(318,0,33,30))
+		else:
+			label_at(card,318,0,38).text = "✓"
+	var y := maxf(62.74,title.get_content_height())
+	var body := rich(card,Rect2(20,y,347,31.37),item.detail,Color.WHITE)
+	y += maxf(31.37,body.get_content_height())
+	if item.progress:
+		var progress := rich(card,Rect2(20,y,347,31.37),"<color=#fdc091>Tiến độ:</color> "+item.progress,Color("00b6ff"))
+		progress.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		y += maxf(31.37,progress.get_content_height())
+	var height := maxf(135.48,y+10)
+	image(card,Rect2(0,313,391,2),Rect2(7,height-5,353,2))
+	card.custom_minimum_size = Vector2(367,height)
+	if item.goal:
+		card.pressed.connect(track.bind(item))
+	return card
+
+func track(item:Dictionary):
+	if tasks.visible and tracked.has(item):
+		events.append({"op":"quest_detail","mini":true,"id":item.id,"db":item.db})
 
 func pick(id:int):
 	if rows.has(id) and not rows[id].more.disabled:
