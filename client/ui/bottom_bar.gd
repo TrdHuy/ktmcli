@@ -21,6 +21,8 @@ const ART := {
 }
 var jump := Button.new()
 var sit := Button.new()
+var lock_move := Button.new()
+var lock_icons := []
 var pending := []
 var fingers := {}
 var toggle := Button.new()
@@ -36,6 +38,7 @@ func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	attach_action(jump,"jump","Khinh công")
 	attach_action(sit,"sit","Ngồi")
+	attach_action(lock_move,"lock_move","Khóa di chuyển")
 	add_child(toggle)
 	toggle.focus_mode = Control.FOCUS_NONE
 	toggle.pressed.connect(switch)
@@ -84,7 +87,16 @@ func drain() -> Array:
 	pending = []
 	return out
 
+func set_locked(value:bool):
+	if lock_icons:
+		lock_move.icon = lock_icons[int(value)]
+	lock_move.flat = lock_move.icon!=null
+	lock_move.tooltip_text = "Mở khóa di chuyển" if value else "Khóa di chuyển"
+	lock_move.text = "" if lock_move.icon else ("Mở khóa" if value else "Khóa")
+
 func artwork(textures:Dictionary):
+	lock_icons = [textures.get("btn_dung"),textures.get("btn_dung_active")]
+	set_locked(false)
 	jump.icon = textures.get("Btn_Support_KhinhCong")
 	sit.icon = textures.get("Btn_Support_Thien")
 	for button in [jump,sit]:
@@ -123,6 +135,9 @@ func layout(view:Vector2,margin:float,delta:float):
 	toggle.size = side
 	skill_shift = Vector2(0,580*ratio*factor)
 	# Sit is anchored to the bottom bar, independent of the sliding skill group.
+	lock_move.visible = available
+	lock_move.size = Vector2(104,109)*factor
+	lock_move.position = Vector2(margin,view.y)+Vector2(779,-210)*factor-lock_move.size/2
 	sit.visible = available
 	sit.size = Vector2(99,103)*factor
 	sit.position = Vector2(margin,view.y)+Vector2(69,-60)*factor-sit.size/2

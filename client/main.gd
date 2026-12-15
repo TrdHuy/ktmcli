@@ -261,6 +261,9 @@ func handle(intent:Dictionary):
 		"abandon":
 			if game.tasks.active.any(func(t): return t[1]==intent.db and t[2]==intent.id):
 				infra.perform(op,intent)
+		"lock_move":
+			game.lock_move = not game.lock_move
+			ui.bottom.set_locked(game.lock_move)
 		"jump","sit":
 			var request:Dictionary = preload("res://game/actors/stance_request.gd").prepare(
 				game,op=="jump",auto_context.get("learned"),game.loot.selling,game.is_seated(),game.is_flying())
@@ -546,6 +549,7 @@ func _process(delta):
 				ui.show_session(session)
 			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
 		game.session(session)
+		ui.bottom.set_locked(game.lock_move)
 	ui.layout(view)
 	post.configure(game.display[14] if session.phase=="playing" else 0)
 	if session.phase=="playing":
@@ -822,6 +826,11 @@ func _process(delta):
 		ui.mount.text = "Xuống ngựa" if session.riding else "Lên ngựa"
 		game.riding = session.riding
 		game.update_suit()
+	if session.phase=="playing":
+		game.loot.selling = session.has_stall
+		var refusal:String = game.joystick_notice()
+		if refusal:
+			ui.notice(refusal)
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
 	if session.phase=="playing":
 		infra.perform("location",{"point":game.hero})

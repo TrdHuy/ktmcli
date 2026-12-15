@@ -233,6 +233,7 @@ def convert(root, out):
                 "Avarta_Class",
                 "Background_name",
                 "Bottom_Icon_KyNang",
+                "btn_dung", "btn_dung_active",
                 "Btn_Support_KhinhCong",
                 "Btn_Support_Thien",
                 "Icon_chat",
