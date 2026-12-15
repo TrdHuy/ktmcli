@@ -166,6 +166,10 @@ func handle(intent:Dictionary):
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}))
 			if card:
 				ui.item_details.display(card,game.icons,ui.hud.textures)
+		"role_back","role_exit":
+			await infra.perform(op,intent)
+			if op=="role_exit":
+				get_tree().quit()
 		"exit_game":
 			get_tree().quit()
 		"reconnect":
@@ -418,10 +422,13 @@ func _process(delta):
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
 		ui.form.factions = game.visuals.get("factions",{})
-		if session.phase=="roster":
-			var intro:Dictionary = infra.roster_art()
+		if session.phase=="roster" or (session.phase=="creation" and not ui.form.skins):
+			var intro:Dictionary = infra.roster_art(session.phase=="roster")
+			ui.form.skins = intro.get("skins",{})
 			ui.form.picker.intros = intro.get("clips",[])
 			ui.form.picker.sheets = intro.get("sheets",[])
+		elif session.phase not in ["creation","loading_villages"]:
+			ui.form.skins = {}
 		ui.show_session(session)
 		ui.client_dialog.present(preload("res://app/client_dialog.gd").session(session.phase,session.get("failure","")))
 		game.session(session)

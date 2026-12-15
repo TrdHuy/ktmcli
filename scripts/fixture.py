@@ -70,7 +70,7 @@ def package(art, folder):
         and p.name not in ("actors.json", "outfit.json")
         and not p.name.startswith("alt-")
     }
-    intro = {key: world.pop(key) for key in ("role_intro.json", "role_intro_0.png", "role_intro_1.png")}
+    intro = {key: world.pop(key) for key in list(world) if key.startswith("role_intro")}
     packs = {"intro": archive(intro), "world": archive(world), "outfit": archive(atlas("outfit.json", "alt-"))}
     for rev in ("v1", "v2", "v3"):
         # Simulate a one-pack revision without changing any gameplay timing.

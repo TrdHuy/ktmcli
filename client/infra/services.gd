@@ -69,11 +69,11 @@ func download_bonus_map(id:int,progress:Dictionary) -> String:
 func clear_bonus():
 	offline_maps.clear()
 
-func roster_art() -> Dictionary:
+func roster_art(animation:bool=true) -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
 	if not pack:
 		return {}
-	return content.loader.roster_art(content.store.path(pack))
+	return content.loader.roster_art(content.store.path(pack),animation)
 
 func tiles(ids:Array) -> Dictionary:
 	return content.loader.tiles(ids)
