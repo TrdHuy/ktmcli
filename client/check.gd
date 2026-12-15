@@ -668,6 +668,7 @@ func compare_updates(path:String):
 	check_standing()
 	check_forge()
 	check_crystal_flow()
+	check_submission()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3802,4 +3803,40 @@ func check_crystal_flow():
 	panel.select(1,true)
 	panel.move.pressed.emit()
 	assert(panel.events[0].id==1)
+	panel.free()
+
+func check_submission():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Packet = preload("res://infra/network/driver/submission.gd")
+	var model = preload("res://game/submission.gd").new()
+	var panel = preload("res://ui/submission.gd").new()
+	root.add_child(panel)
+	var items := {"10":{"Name":"A","IsEquip":true},"11":{"Name":"B","IsEquip":false}}
+	var stock := [{1:1,2:10,3:-1,9:1},{1:2,2:10,3:-1,9:1}]
+	for i in range(3,19):
+		stock.append({1:i,2:11,3:-1,9:2})
+	for required in [false,true]:
+		var request := Packet.open(50079,Proto.encode("g2_c_input_equip_and_materials",{1:"Test",4:required,5:"tag"}))
+		model.open(request,stock,items)
+		assert(model.submit().has("warning"))
+		assert(model.put(1).is_empty() and not model.put(2).is_empty())
+		assert(model.submit().has("warning")==required)
+		for i in range(3,18):
+			assert(model.put(i).is_empty())
+		assert(not model.put(18).is_empty())
+		model.remove(1)
+		model.put(18)
+		var reply = Proto.decode("c2_g_input_equip_and_materials",Packet.encode(model.submit()))
+		assert(reply[1][1]==1 and reply[2][1][1]==18 and reply[3]=="tag")
+		panel.display(model.view())
+		assert(panel.placed.item_count==16)
+		model.remove(-1)
+		assert(model.submit().has("warning"))
+	model.open(Packet.open(50078,Proto.encode("g2_c_input_items",{1:"Test",4:"tag2"})),stock,items)
+	assert(model.submit().has("warning"))
+	model.put(1)
+	var response = Proto.decode("c2_g_input_items",Packet.encode(model.submit()))
+	assert(response[1][0][1]==1 and response[2]=="tag2")
+	panel.display({})
+	assert(panel.code.visible and not panel.bag.visible)
 	panel.free()
