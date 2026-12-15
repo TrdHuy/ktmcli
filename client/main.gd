@@ -380,7 +380,12 @@ func handle(intent:Dictionary):
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","second_password","message_reply","revive","challenge","specials","territories":
+		"people":
+			if intent.action=="browse":
+				ui.people.other(game.nearby_ids.get(intent.role,{}),game.visuals.get("portraits",{}),ui.hud.textures)
+			else:
+				infra.perform(op,intent)
+		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","team","chat","second_password","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -705,8 +710,14 @@ func _process(delta):
 			infra.perform("cast",cast_event)
 	if session.phase=="playing":
 		ui.top_functions.apply(session.icon_states)
-	if not session.team.is_empty():
 		ui.people.affiliation = session.affiliation
+		ui.people.factions = game.visuals.get("factions",{})
+	else:
+		ui.people.contacts = []
+		ui.people.team_id = -1
+		ui.people.leader = -1
+	if not session.team.is_empty():
+		ui.people.leader = session.team.leader
 		ui.people.team_id = session.team.id
 		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures)
 		if not session.team.tip.is_empty():
@@ -751,12 +762,13 @@ func _process(delta):
 	if session.mail:
 		ui.mail.receive(game.letter(session.mail,item_context()))
 	if session.friends:
+		ui.people.contacts = session.friends.contacts
 		ui.friends.receive(session.friends,game.visuals.factions,game.visuals.get("portraits",{}),ui.hud.textures)
 	for update in session.people:
 		if update[0]==50055:
 			ui.friends.portrait(update[1],update[2])
 			ui.nearby.portrait(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
-			ui.people.report.avatar(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
+			ui.people.avatar(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
 			ui.inspection.portrait(update[1],update[2],game.visuals,ui.hud.textures)
 		elif update[0] in [111,50099]:
 			var card:Dictionary = preload("res://game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
