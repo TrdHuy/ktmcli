@@ -49,6 +49,8 @@ var female := false
 const Conditions = preload("res://game/actors/conditions.gd")
 const CharacterPose = preload("res://game/actors/character_pose.gd")
 var leader_pose := CharacterPose.new()
+const RoleAction = preload("res://game/actors/character_action.gd")
+var leader_action := RoleAction.new()
 var background := preload("res://game/character_background.gd").new()
 const CharacterTravel = preload("res://game/actors/character_travel.gd")
 var render_rate := 0.0
@@ -192,6 +194,7 @@ func session(data:Dictionary):
 	hits.clear()
 	magic.clear()
 	offices.ranks.clear()
+	leader_action.reset()
 	online = data.phase=="playing"
 	local_actor = data.get("local_id",-1) if online else -1
 	leader.reset()
@@ -274,6 +277,7 @@ func revive_leader(event:Dictionary,data:Dictionary):
 	posture.cancel()
 	conditions = Conditions.new()
 	leader_pose.reset()
+	leader_action.reset()
 	background.remove(local_actor)
 	last_outfit = ""
 	update_suit()
@@ -325,6 +329,11 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 		var special := action_parts(posture,suit,not female,pad.octant)
 		if special:
 			return special
+	if leader_action.pose and display[5]==0:
+		var special_key:String = wardrobe.select(suit,not female,leader_action.facing,leader_action.pose)
+		if special_key:
+			outfit_pose = wardrobe.poses.get(special_key,"")
+			return leader_action.sample(wardrobe.cache[special_key],special_key)
 	if bundled_suit():
 		last_outfit = ""
 		return []
@@ -573,7 +582,13 @@ func receive_casts(session:Dictionary) -> Dictionary:
 			continue
 		if session.get("trace_visual",false):
 			print("VISUAL cast=",row[3]," low=",int(session.rate<=20)," sex=",sex)
-		magic.cast(actor,spells.data.skills.get(str(row[3]),{}),sex,session.rate,display[8]==1)
+		var skill:Dictionary = spells.data.skills.get(str(row[3]),{})
+		if skill and sex!=-1:
+			if actor==local_actor:
+				leader_action.cast(skill,row.get(6,false),row.get(2,pad.octant),session.get("attack_speed",0),session.get("cast_speed",0),is_flying())
+			else:
+				RoleAction.remote(players[actor],session,row,skill)
+		magic.cast(actor,skill,sex,session.rate,display[8]==1)
 	if session.get("trace_visual",false) and session.get("auras"):
 		print("VISUAL aura low=",int(session.rate<=20))
 	if spells:
@@ -845,6 +860,9 @@ func step(dt:float,real_dt:float=-1.0):
 		next += "Run" if hero!=old else "NormalStand"
 	else:
 		next += "NormalStand"
+	if online:
+		leader_action.advance(dt if real_dt<0 else real_dt,alive,next.ends_with("Walk") or next.ends_with("Run"),
+			riding,airborne or is_seated(),pad.octant,conditions.active.get(Conditions.HURT,0.0),display[5]==1)
 	if next!=action:
 		action = next
 		cue = Presentation.voice(visuals.cues,female,action) if visuals.has("cues") else ""
@@ -1241,7 +1259,7 @@ func update_player(event:Dictionary):
 		release_actor(players,id)
 		var walk = Motion.new()
 		walk.facing = event.direction
-		players[id] = {"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
+		players[id] = {"combat_pose":RoleAction.new(),"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
@@ -1303,8 +1321,6 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 	var now := Time.get_ticks_msec()
 	for actor_id in players:
 		var other:Dictionary = players[actor_id]
-		if other.hp<=0:
-			continue
 		var previous:Vector2 = other.point
 		var walk = other.motion
 		other.conditions.advance(dt if real_dt<0 else real_dt)
@@ -1313,8 +1329,12 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		var airborne:bool = travel_action.flying
 		if airborne or travel_action.seated or travel_action.pending:
 			other.point = travel_action.advance(other.point,walk,dt if real_dt<0 else real_dt,other.conditions.active.has(Conditions.STUN) or prefs[6]==1)
-		if not airborne and other.conditions.move_allowed():
+		if other.hp>0 and not airborne and other.conditions.move_allowed():
 			other.point = walk.advance(terrain,other.point,Vector2.ZERO,other.speed,0,dt)
+		var combat_pose:RoleAction = other.get("combat_pose")
+		if combat_pose:
+			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,previous!=other.point,other.get("mounted",false),
+				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1)
 		other.conditions.opacity.sample(now,other.point,terrain.zones,terrain.side)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
@@ -1328,6 +1348,14 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			if special:
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":special,"glow":other.get("glow",{})}))
 				continue
+		if combat_pose and combat_pose.pose and other.has("skin") and prefs[6]==0:
+			var combat_key:String = wardrobe.select(other.skin,other.male,combat_pose.facing,combat_pose.pose)
+			if combat_key:
+				var pieces:Array = combat_pose.sample(wardrobe.cache[combat_key],combat_key)
+				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":pieces,"glow":other.get("glow",{})}))
+				continue
+		if other.hp<=0:
+			continue
 		if other.pose_set.is_empty():
 			if not other.has("skin"):
 				continue

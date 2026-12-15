@@ -257,9 +257,10 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 			if not job.queued_cast:
 				auras.erase(id)
 				continue
-			job = {"key":job.key,"age":0.0,"time":-1.0,"cast":true,"monster_cast":true}
+			job = {"key":job.key,"age":0.0,"time":-1.0,"cast":true,"monster_cast":job.queued_monster}
 			auras[id] = job
-		job.erase("queued_cast")
+		if job.erase("queued_cast"):
+			job.erase("queued_monster")
 		if not clip or (job.age>=1.0 and (job.get("monster_cast",false) or not clip.loop)):
 			auras.erase(id)
 			continue
@@ -273,14 +274,10 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):
 	if not skill:
 		return
-	if sex==-1:
-		if not hidden:
-			monster_cast(owner,skill.CastEffectID,rate)
-		return
+	if not hidden:
+		decorate(owner,skill.CastEffectID,rate,sex==-1)
 	if rate<=20:
 		return
-	if not hidden:
-		decorate(owner,skill.CastEffectID,rate)
 	if sex in [0,1]:
 		var name:String = skill.MaleCastSound if sex==0 else skill.FemaleCastSound
 		if name:
@@ -291,7 +288,7 @@ func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):
 
 # Monster casts are single plays even when the resource normally loops as a buff.
 # Replacing a non-looping instance destroys it and yields one frame before playback.
-func monster_cast(owner:int,effect:int,rate:float):
+func decorate(owner:int,effect:int,rate:float,monster:=false):
 	if owner<=0 or effect<=0:
 		return
 	var id := Vector2i(owner,effect)
@@ -300,24 +297,17 @@ func monster_cast(owner:int,effect:int,rate:float):
 		if not old.get("monster_cast",false):
 			if pending.has(old.key):
 				old.queued_cast = rate>20
+				old.queued_monster = monster
 				return
 			if clips.get(old.key,{}).get("loop",false):
 				return
 		auras.erase(id)
 	if rate<=20:
 		return
-	var job := {"key":request(effect,"Aura",0),"age":0.0,"time":-1.0,"cast":true,"monster_cast":true}
+	var job := {"key":request(effect,"Aura",0),"age":0.0,"time":-1.0,"cast":true,"monster_cast":monster}
 	if old:
 		job.restart = true
 	auras[id] = job
-
-func decorate(owner:int,effect:int,rate:float):
-	if rate<=20 or effect<=0 or owner<=0:
-		return
-	var id := Vector2i(owner,effect)
-	var key := request(effect,"Aura",0)
-	if not auras.has(id) or not clips.get(key,{}).get("loop"):
-		auras[id] = {"key":key,"age":0.0,"time":-1.0,"cast":true}
 
 # Entry snapshots carry skill IDs, unlike live visual events. Resolve the
 # effect with the same table and remaining server time as on the HUD.
