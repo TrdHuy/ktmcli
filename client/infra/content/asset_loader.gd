@@ -196,7 +196,7 @@ func roster_art(path:String,animation:bool=true) -> Dictionary:
 	if zip.open(path)!=OK:
 		return {}
 	var skins := {}
-	for part in ["scene","logo","back","slot","picked","exit","enter"]:
+	for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
 		var key:String = "role_intro_"+part
 		if zip.file_exists(key+".png"):
 			var skin = texture(zip,key)

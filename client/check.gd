@@ -5329,6 +5329,7 @@ func check_login_view():
 	assert(form.user.visible and form.password.visible and form.password.secret)
 	preload("res://tests/role_choices.gd").check(form)
 	preload("res://tests/role_frame.gd").check(form)
+	preload("res://tests/creation_skin.gd").check(form)
 	form.free()
 
 func check_hotkeys():
