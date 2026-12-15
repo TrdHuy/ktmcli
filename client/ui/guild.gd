@@ -30,7 +30,7 @@ func _ready():
 	launch.position = Vector2(540,180)
 	launch.size = Vector2(126,45)
 	launch.text = "Bang hội"
-	launch.pressed.connect(func(): events.append({"op":"guild","action":"open"}))
+	launch.pressed.connect(func(): events.append({"op":"guild","action":"open","launcher":true}))
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(800,480)

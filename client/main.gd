@@ -308,7 +308,11 @@ func handle(intent:Dictionary):
 		"exit_game":
 			get_tree().quit()
 		"reconnect":
-			infra.perform(op,intent)
+			ui.offline.display("")
+			# A synchronous refusal never reaches the phase-change observer.
+			var phase:String = await infra.reconnect(intent)
+			if phase=="disconnected" and previous==phase:
+				ui.offline.display(phase)
 		"answer_update":
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
 				get_tree().quit()
