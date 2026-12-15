@@ -15,7 +15,8 @@ var close := Button.new()
 var prompt := ConfirmationDialog.new()
 var notice := Label.new()
 var events := []
-var remaining := 0.0
+var tasks := preload("res://ui/frame_tasks.gd").new()
+var auto_close
 
 func _ready():
 	hide()
@@ -71,6 +72,9 @@ func receive(data,missing:Array,items:Dictionary={},icons:Dictionary={},textures
 	refresh()
 
 func dismiss():
+	if auto_close:
+		tasks.cancel(auto_close)
+		auto_close = null
 	state.close()
 	hide()
 	box.hide()
@@ -127,7 +131,7 @@ func finish(token:int,status:String="ok"):
 	elif not state.can_claim:
 		notice.text = "Tải hoàn tất, tự động đóng khung sau 5 giây!"
 		notice.show()
-		remaining = 5
+		auto_close = tasks.timeout(5.0)
 		set_process(true)
 
 func resolve():
@@ -137,6 +141,5 @@ func resolve():
 		dismiss()
 
 func _process(delta:float):
-	remaining -= delta
-	if remaining<=0:
+	if auto_close in tasks.advance(delta):
 		dismiss()
