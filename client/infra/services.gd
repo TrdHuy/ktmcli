@@ -1,6 +1,7 @@
 extends Node
 var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
+var perf = connection.driver.perf
 var recorder = preload("res://infra/content/voice_recorder.gd").new()
 var voice_service = preload("res://infra/network/driver/voice_service.gd").new()
 var voice = preload("res://infra/content/voice.gd").new()
@@ -59,7 +60,21 @@ func exchange_voice(action:Dictionary) -> String:
 	return result.get("notice","")
 
 func start_update(config:Dictionary):
-	content.start(config)
+	if not perf.enabled:
+		content.start(config)
+		return
+	if not perf.active:
+		perf.begin("startup")
+	perf.mark("manifest_check")
+	var id:int = perf.active
+	var measure := {}
+	await content.start(config,measure)
+	if id==perf.active:
+		perf.resources(measure)
+		if content.status.phase=="error":
+			perf.finish("update_error")
+		else:
+			perf.mark("config_ready")
 
 func get_update_status() -> Dictionary:
 	return content.download_status()
@@ -177,7 +192,17 @@ func loading_status() -> Dictionary:
 	return {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
 
 func perform(op:String,data:Dictionary):
+	if perf.enabled:
+		match op:
+			"login": perf.begin("login")
+			"server": perf.begin("select_server")
+			"select","create","reconnect": perf.begin("enter_game")
 	await connection.perform(op,data)
+	if perf.active and op in ["login","server","select","create","reconnect"]:
+		match connection.phase:
+			"servers": perf.finish("servers_ready")
+			"roster","creation": perf.finish("role_list_ready")
+			"guest","role_error","lost","disconnected": perf.finish("failed")
 	if op not in ["select","create","reconnect"]:
 		return
 	await load_pending()
@@ -186,27 +211,44 @@ func load_pending():
 	var id:int = connection.pending_map()
 	if id<=0:
 		return
+	perf.loading(id)
+	var flow:int = perf.active
 	music.change(null)
 	var definition:Dictionary = maps.get(str(id),{})
 	loading = {"name":definition.get("Name",""),"done":0,"total":0,"actors":false}
+	if flow:
+		loading.measure = {}
 	while content.busy:
 		await get_tree().process_frame
+	perf.mark("map_resources")
 	if id!=loaded_map:
 		pending = await content.load_region(id,definition,loading)
+		if flow and flow==perf.active:
+			perf.resources(loading.measure)
 		if pending.is_empty():
+			perf.finish("resource_error")
 			await connection.finish_region(false,loading.get("response_code")==404)
 			loading = {}
 			return
 		loaded_map = id
 	elif id==6:
-		pending = {"markers":await content.landmarks(id)}
+		pending = {"markers":await content.landmarks(id,loading)}
+		if flow and flow==perf.active:
+			perf.resources(loading.measure)
+	perf.mark("map_music")
 	var track := await content.soundtrack(id)
 	if track:
 		music.change(track)
 	loading.actors = true
 	loading.done = maxi(1,loading.total)
 	print("REGION_ASSETS_READY ",id)
+	perf.mark("wait_server")
 	await connection.finish_region(true)
+	if flow and flow==perf.active:
+		if connection.phase=="playing":
+			perf.mark("scene_config_begin")
+		else:
+			perf.finish("enter_failed")
 	loading = {}
 
 func take_region() -> Dictionary:

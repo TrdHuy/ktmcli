@@ -4,10 +4,12 @@ const INITIAL_MS := 350
 var started := -1
 var retry_at := 0
 var planned := false
+var blocker := ""
 var directions := []
 
 func begin(now:int):
 	planned = false
+	blocker = "initial_window"
 	directions.clear()
 	started = now
 	retry_at = now
@@ -20,6 +22,7 @@ func prepare(wardrobe,skin:Dictionary,male:bool,walking:bool) -> bool:
 	while directions:
 		var key:String = wardrobe.select(skin,male,directions[0],"Walk" if walking else "Run")
 		if not key and wardrobe.pending:
+			blocker = "locomotion_preload"
 			return false
 		directions.pop_front()
 	return true
@@ -33,10 +36,12 @@ func visible_frames(now:int,sprites,monsters:Dictionary) -> bool:
 		var model:Dictionary = state.get("paused_model",state)
 		var clip:Dictionary = sprites.clips.get(model.action,{})
 		if not clip or not sprites.textures.get(model.action) or not clip.poses[sprites.leader_frame(model,clip)]:
+			blocker = "leader_sprite"
 			return false
 	if state.display[7]==0:
 		var viewport:Rect2 = state.viewport
 		if not viewport.has_area():
+			blocker = "camera"
 			return false
 		for entry in sprites.onscreen:
 			if not entry.hostile or entry.portal or not viewport.has_point(entry.pos):
@@ -44,6 +49,7 @@ func visible_frames(now:int,sprites,monsters:Dictionary) -> bool:
 			if monsters.get(entry.actor[0],{}).get(9,0)<=0:
 				continue
 			if not sprites.crowd.frame(entry,state.elapsed).get("image"):
+				blocker = "monster_sprite"
 				if now>=retry_at and sprites.crowd.unavailable.erase(entry.key):
 					retry_at = now+5000
 					print("MAP_ENTRY_RETRY missing=monster")

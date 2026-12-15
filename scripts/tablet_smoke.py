@@ -126,7 +126,7 @@ class Tablet:
         if path:
             path.write_bytes(self.adb("exec-out", "screencap", "-p"))
 
-    def start(self, guest=None):
+    def start(self, guest=None, perf=False):
         self.since = self.shell("date", "+%s.000").strip()
         self.shell(
             "am",
@@ -135,6 +135,7 @@ class Tablet:
             "-S",
             "-n",
             PACKAGE + "/com.godot.game.GodotAppLauncher",
+            *(["--ez", "ktmLoadPerf", "true"] if perf else []),
         )
         self.pid = self.shell("pidof", PACKAGE).strip()
         if not self.pid.isdecimal():
@@ -174,6 +175,33 @@ class Tablet:
         if evidence:
             self.capture(evidence.with_name(f"{evidence.stem}-gate-{dest}.png"))
 
+    def verify_perf(self, enabled):
+        lines = self.shell(
+            "logcat", "-d", "-T", self.since, f"--pid={self.pid}", "-s", "godot"
+        ).splitlines()
+        entries = [
+            line.split("[KTMLoadPerf] ", 1)[1]
+            for line in lines
+            if "[KTMLoadPerf] " in line
+        ]
+        if not enabled:
+            if entries:
+                raise RuntimeError("Unexpected load trace without opt-in")
+            print("PASS load trace disabled", flush=True)
+            return
+        for marker in (
+            "stage=server_receive",
+            "stage=resources",
+            "stage=overlay_closed",
+            "result=world_frame",
+        ):
+            if not any(marker in line for line in entries):
+                raise RuntimeError("Missing performance event " + marker)
+        for line in entries:
+            if re.fullmatch(r"[a-zA-Z_0-9= -]+", line):
+                print("PERF", line, flush=True)
+        print("PASS load trace enabled", flush=True)
+
     def inspect_team(self, path):
         self.tap(348, 214)
         self.wait("TEAM_PANEL_OPEN", 15)
@@ -193,6 +221,11 @@ class Tablet:
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
+    p.add_argument(
+        "--perf",
+        action="store_true",
+        help="Require opt-in development build load timings",
+    )
     p.add_argument("--apk", type=Path, required=True)
     p.add_argument(
         "--team",
@@ -219,7 +252,7 @@ if __name__ == "__main__":
     device = Tablet(args.serial)
     device.install(args.apk)
     device.connect()
-    region = device.start(args.guest)
+    region = device.start(args.guest, args.perf)
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
@@ -228,9 +261,12 @@ if __name__ == "__main__":
         bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
         device.capture(bag)
     device.tap(1373, 191)
+    device.verify_perf(args.perf)
 
     if args.gates:
         if region != 6:
             raise RuntimeError("The gate journey requires starting on map 6")
         device.walk_through_gate(6, 28, 151, 231, args.evidence)
+        device.verify_perf(args.perf)
         device.walk_through_gate(28, 6, 465, 47, args.evidence)
+        device.verify_perf(args.perf)

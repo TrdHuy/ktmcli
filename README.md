@@ -105,6 +105,26 @@ python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk "$APK"
 
 Script giữ dữ liệu và cache, chỉ cài đè khi APK khác, thêm chuyển tiếp ADB nếu chưa có rồi mở lại ứng dụng QA. Luồng thử đi qua đăng nhập, chọn nhân vật, vào bản đồ và mở túi. Script dừng khi ứng dụng mất tiêu điểm trước thao tác. Thêm `--team` để mở và đóng bảng đội trước khi mở túi, hoặc `--team-image /tmp/team.png` để lưu riêng ảnh bảng đội. Với nhân vật QA riêng ở bản đồ 6, thêm `--gates` để đi bộ qua cổng 6 → 28 → 6. Nhân vật sẽ đứng gần cổng khi hoàn tất, vị trí có thể được máy chủ lưu. Mặc định không chụp ảnh. Thêm `--evidence /tmp/map.png` để lưu ảnh bản đồ và túi. Chỉ dùng `--guest` khi màn đăng nhập trống. Kiểm tra và che thông tin riêng trước khi chia sẻ ảnh.
 
+### Đo thời gian tải trên bản QA
+
+Bản phát hành mặc định tắt phép đo này. Dùng đường dẫn tuyệt đối cho Godot và khóa ký QA trùng với ứng dụng trên tablet. Script tạo bản sao tạm có tính năng `qa_load_perf`, giữ nguyên preset gốc và APK thông thường.
+
+```sh
+bash scripts/package_load_perf.sh
+python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk out/field-perf.apk --perf --team --gates
+```
+
+Runner thêm `--ez ktmLoadPerf true` khi khởi chạy. Bỏ `--perf` để kiểm tra cùng APK không ghi log đo tải. Trên bản web phát triển, thêm `ktmLoadPerf=1` vào query. Mỗi hành trình có một số `flow` riêng trong log `[KTMLoadPerf]`.
+
+| Cần đo | Cách đọc |
+|---|---|
+| Người chơi chờ | `summary totalMs` theo từng hành trình. `startup` tính từ đồng hồ Godot đến lúc đặt giao diện đầu, `login` đến danh sách, `enter_game` và `portal` đến khung hình sau khi đóng màn tải. |
+| Tài nguyên | `resources` ghi thời gian HTTP, dung lượng tải thành công, số gói dùng cache và thời gian đọc dữ liệu chính. Nhạc có giai đoạn riêng, số này chưa bao gồm mọi tài nguyên tải nền. |
+| GameServer | `server_receive ms` từ lúc gửi tới phản hồi cùng lệnh, gồm cả truyền tải và xử lý phía máy chủ. Lệnh vào bản đồ dùng cập nhật tốc độ nhân vật làm mốc. |
+| Client dựng hình | Xem thời gian cấu hình cảnh, chờ hình và `overlay_closedMs` đến hết khung hình. `first_step` có thể bao gồm thời gian người chơi chưa thao tác. |
+
+Các phép đo có thể chồng thời gian. Không cộng từng lệnh mạng vào tổng thời gian chờ. Giữ riêng kết quả có cache và tải mới.
+
 ## Mobile preview
 
 Pull requests run source checks without private inputs. For the APK and iPhone simulator smoke test, select a reviewed branch in **Mobile preview → Run workflow**. The protected environment `port-smoke` needs a fine-grained `PORT_INPUTS_READ` token with read-only contents and metadata access to the three pinned repositories under the repository owner. Limit deployments to trusted branches. The preparer fetches the pinned revisions into the temporary runner directory. It never commits or uploads source bundles. The simulator starts a local origin and waits for the map-ready marker before saving `iphone.png`. A code check alone does not establish a device pass.
