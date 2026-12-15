@@ -3513,14 +3513,18 @@ class WalkableLoot:
 		return p.x<=200
 
 func check_loot():
+	preload("res://tests/drop_queue.gd").run(preload("res://infra/network/session.gd"),preload("res://tests/social_wire.gd"),preload("res://game/loot.gd"))
 	const Codec = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.active = true
 	driver.map_id = 55
 	driver.character = {1:9}
 	var pop = driver.population
+	pop.packs.catalog = {"106":{}}
 	for x in [150,180]:
 		driver.ingest(packed_frame(147,Codec.encode("new_goods_pack_data",{2:31,3:x,4:100,5:106,8:"#00ff00"})))
+	pop.packs.advance(5,100,0)
+	pop.packs.advance(10,200,0)
 	assert(pop.drops.size()==1 and pop.drops[31][3]==150)
 	var loot = preload("res://game/loot.gd").new()
 	var land := WalkableLoot.new()
@@ -3549,13 +3553,14 @@ func check_loot():
 	assert(not loot.accepts({5:183},{},options))
 	loot.project(pop.drops,items,{},Vector2(0,200),Rect2(0,0,300,300),hero,2.0)
 	assert(loot.hit(Vector2(200,100))==31 and loot.hit(hero)==-1)
-	var deadline:int = pop.expires[31]
-	pop.expire(deadline-1)
+	var deadline:int = pop.packs.expires[31]
+	pop.packs.advance(11,deadline-1,0)
 	assert(pop.drops.has(31))
 	driver.ingest(packed_frame(148,"31:9".to_utf8_buffer()))
-	assert(not pop.drops and not pop.expires)
+	assert(not pop.drops and not pop.packs.expires)
 	pop.receive(147,Codec.encode("new_goods_pack_data",{2:33,5:106}),55)
-	pop.expire(pop.expires[33])
+	pop.packs.advance(15,deadline,0)
+	pop.packs.advance(16,pop.packs.expires[33],0)
 	assert(not pop.drops)
 	driver.free()
 
