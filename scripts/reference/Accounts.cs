@@ -27,3 +27,11 @@ foreach (var code in new[]{0,1,-1,-100,127,128,int.MinValue,int.MaxValue})
     Sample("register",new RegisterRep{ErrorCode=code,ErorrMsg=info},[code,info]);
     Sample("change",new ChangePasswordResponse{Code=code,Message=info,Token=session,Expiry=active},[code,info,session,active,null]);
 }
+
+foreach (var stamp in new long[]{1, 12345, 2147483648L, 63800000000000L})
+{
+    var visit = new ClientServerListDataEx {
+        Time = stamp, Md5 = MD5Helper.get_md5_string(stamp.ToString()), ServerId = 7, UserId = "AB"
+    };
+    Sample("history", visit, [stamp.ToString(), 7, "AB"]);
+}

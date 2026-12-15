@@ -464,8 +464,8 @@ if __name__ == "__main__":
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
     sdk = "FSPlay/KiemVu/Network/Data/SDKProtobuf/"
     compare(
-        "accounts", "account contracts", 96,
-        ["Server/Data/VerifySIDData.cs", sdk + "LoginRep.cs",
+        "accounts", "account contracts", 100,
+        ["Server/Data/VerifySIDData.cs", "Server/Data/ServerListDataEx.cs", sdk + "LoginRep.cs",
          sdk + "RegisterRep.cs", sdk + "ChangePasswordModel.cs"],
         ["ClientTools", "zlib.net"],
     )
