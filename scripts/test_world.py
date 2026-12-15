@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "task_box": "task box",
     "player_shop": "player shop",
     "local_scroll": "local scroll",
     "map_tabs": "map tabs",
