@@ -2044,19 +2044,43 @@ func check_audio():
 func compare_legacy(path:String):
 	var planner = preload("res://tests/alternate_path.gd").new()
 	var checks = preload("res://tests/contracts.gd")
-	planner.resize(Vector2i(96,168))
+	planner.resize(Vector2i(100,170))
 	var samples := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
-		planner.walls.clear()
-		for x in 96:
+		for x in range(75,97):
 			planner.set_cell(Vector2i(x,149),false)
-		for y in 168:
+			planner.set_cell(Vector2i(x,168),false)
+		for y in range(149,169):
 			planner.set_cell(Vector2i(75,y),false)
+			planner.set_cell(Vector2i(96,y),false)
 		for wall in row.walls:
 			planner.set_cell(Vector2i(wall[0],wall[1]),false)
-		var result = planner.search()
+		var result = planner.search(Vector2i(row.target,160))
+		assert(checks.equal(planner.last_path,row.previous))
+		planner.set_cell(Vector2i.ZERO,false)
+		planner.resize(Vector2i(20,10))
+		var dims := [planner.capacity.x,planner.capacity.y,planner.size.x,planner.size.y,int(planner.walkable(Vector2i.ZERO))]
+		assert(checks.equal(dims,row.resized))
+		planner.resize(Vector2i(100,170))
+		planner.clear_nodes()
+		planner.clear_heap()
+		for i in row.weights.size():
+			var point := Vector2i(i,0)
+			planner.scores[point] = row.weights[i]
+			planner.enqueue(point)
+		assert(planner.describe()==row.repr,str([planner.describe(),row.repr]))
+		var last := Vector2i(row.weights.size()-1,0)
+		assert(planner.indexes[last]==row.at)
+		planner.scores[last] = 0
+		planner.enqueue(last)
+		for expected in row.popped:
+			assert(planner.pop().x==expected)
+		assert(planner.frontier.is_empty())
+		planner.enqueue(last)
+		planner.clear_heap()
+		assert(planner.indexes.get(last,-1)==row.cleared)
 		if not checks.equal(result,row.path):
 			print("FAIL alternate ",count," ",result," ",row.path)
 			quit(1)
