@@ -555,6 +555,7 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not creatures.has(id):
 			var walk = Motion.new()
 			walk.facing = row[8]
+			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
 			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
