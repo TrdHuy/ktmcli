@@ -630,3 +630,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTe
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIShortcutNPCTalk.cs	ebba20646d036970a67d36009aaceefe7526cfb6	PARTIAL	client/game/npc_shortcut.gd	128	client/tests/npc_options.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/NPCDialog/UINPCDialog_Selection.cs	fe641e6a43369c9ed8d7d292e7cd2a7811e48ffe	PORTED	client/ui/conversation.gd	128	client/tests/npc_options.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/NPCDialog/UINPCDialog_ItemSelection.cs	c9351e1150f66d219ae182f739238c1f20dc9865	PARTIAL	client/ui/conversation.gd	128	client/tests/npc_options.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame.cs	7c7363b8238b7905d8a41610214da67de687cc5c	PARTIAL	client/ui/mini_team.gd	128	client/tests/mini_team.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UITabPanel.cs	d15ca9c58594c88dc3ef5eaa9d4d614eb857ebf5	PARTIAL	client/ui/mini_team.gd	128	client/tests/mini_team.gd

@@ -147,7 +147,7 @@ func _draw():
 	for hit in state.get("hits",[]):
 		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
 		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)
-	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26,174),view.y*0.55)
+	show_tasks(state.get("tasks",[]),Vector2(pad_margin+26+state.get("task_shift",0.0),174),view.y*0.55)
 
 func show_tasks(items:Array,corner:Vector2,limit:float):
 	task_hits.clear()
