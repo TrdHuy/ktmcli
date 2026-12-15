@@ -45,7 +45,19 @@ func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array
 		return []
 	return [answer[3]]
 
+# Map entry and an optional offline download may need the same archive.
+var fetching := {}
+
 func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
+	var key:String = item.sha256
+	while fetching.has(key):
+		await get_tree().process_frame
+	fetching[key] = true
+	var ok := await ensure_file(item,progress)
+	fetching.erase(key)
+	return ok
+
+func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	var file:String = store.path(item)
 	if store.verified(file,item):
 		print("CACHE ",item.url)

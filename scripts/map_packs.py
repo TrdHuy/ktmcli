@@ -97,6 +97,7 @@ def build(ids, workers):
     DEST.mkdir(exist_ok=True, parents=True)
     CACHE.mkdir(exist_ok=True, parents=True)
     jobs = list(plan())
+    all_ids = [row[0] for row in jobs]
     if ids:
         jobs = [j for j in jobs if j[0] in ids]
         if {j[0] for j in jobs} != ids:
@@ -156,6 +157,11 @@ def build(ids, workers):
         tmp = DEST / f"{key}.tmp"
         tmp.write_text(json.dumps(doc, sort_keys=True))
         os.replace(tmp, DEST / f"{key}.json")
+    from offline_maps import build as build_index
+    if all((DEST / f"{key}.json").is_file() for key in all_ids):
+        build_index(DEST, all_ids)
+    else:
+        (DEST / "offline.json").unlink(missing_ok=True)
     print("PASS", len(jobs), "maps", len(artwork), "image packs", flush=True)
 
 

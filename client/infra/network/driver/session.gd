@@ -212,6 +212,7 @@ func take_bag() -> Array:
 # A read can finish the handshake and carry the first state changes together.
 var people := []
 var icon_states := {}
+var bonus_updates := []
 
 func update_npc_states(code:int,body:PackedByteArray):
 	if code==154:
@@ -389,6 +390,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50071:
+				bonus_updates.append(Proto.decode("bonus_download",Proto.unwrap(frame[1])))
+				continue
 			if frame[0]==616:
 				var icons = Proto.decode("activity_icon_state_data",Proto.unwrap(frame[1]))
 				if icons!=null and icons.get(1) is Dictionary:
@@ -773,6 +777,7 @@ func drop():
 	recovery_ticket = null
 	people.clear()
 	icon_states.clear()
+	bonus_updates.clear()
 	profiles.clear()
 	windows.clear()
 	forge_results.clear()

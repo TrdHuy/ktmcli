@@ -58,6 +58,17 @@ func item_rolls(rows:Array) -> Dictionary:
 				result[row[1]] = rolls
 	return result
 
+var offline_maps = preload("res://infra/content/offline_maps.gd").new()
+
+func bonus_listing(maps:Dictionary) -> Dictionary:
+	return await offline_maps.listing(content,maps)
+
+func download_bonus_map(id:int,progress:Dictionary) -> String:
+	return await offline_maps.download(content,id,progress)
+
+func clear_bonus():
+	offline_maps.clear()
+
 func roster_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
 	if not pack:
