@@ -16,3 +16,9 @@ Chạy `python3 scripts/test_resource_request.py --godot /đường/dẫn/godot`
 Khi đọc catalog đã kích hoạt, `ResourceReadRequest` dùng FileAccess trên `user://content/` cả ở nền tảng web. Lỗi đọc không phát sinh yêu cầu HTTP. Mã phản hồi là 0 để tách khỏi HTTP 200. Test Linux kiểm tra dữ liệu nhị phân, giới hạn dung lượng, đường dẫn vượt thư mục, đọc thất bại sau một lượt HTTP và số yêu cầu tới server.
 
 Chưa chạy nhánh bộ nhớ ảo trong trình duyệt hoặc kiểm tra trực quan hộp thoại trên thiết bị. Bản native bundle còn được theo dõi riêng. Godot dùng số byte tải được theo khung hình. Chưa đo tương đương với chu kỳ báo tiến độ 0,1 giây của Unity.
+
+## Đọc số đo mạng
+
+Khi bật đo tải trên bản QA, `resource_request` ghi loại yêu cầu, trạng thái HTTP, thời gian và số byte quan sát được. Không ghi URL hay dữ liệu trả về. `firstObservedMs` là lúc luồng giao diện lần đầu thấy số byte tải về lớn hơn 0. `bodyMs` tính từ mốc đó tới khi nhận kết quả. Cả hai có thể là -1 nếu yêu cầu kết thúc trước khi lấy được mẫu, chẳng hạn một manifest nhỏ tải trong một khung hình. Đây là số đo theo khung hình, không dùng làm thời gian phản hồi byte đầu ở tầng TCP.
+
+Chỉ số `networkMs` cộng các yêu cầu đã đo, gồm cả tải ảnh khởi động, manifest, ZIP và các lần thử lại. `bytes` có thể gồm phản hồi lỗi. Thời gian chờ trước lần thử kế tiếp nằm trong thời gian chờ của người chơi.
