@@ -33,6 +33,10 @@ func verify():
 	assert(terrain.layers.layer(Vector2i(-1,0))==-1)
 	assert(terrain.layers.layer(Vector2i(18,11))==-1)
 	assert(terrain.plan(origin,Rect2(15,649,101,51),Vector2.ZERO,0.01)==[1])
+	# A position correction outside the old window cannot expose a blank frame.
+	var corrected := Vector2(1718,562)
+	assert(terrain.plan(origin,Rect2(1732,88,101,51),corrected,0.01)==[216])
+	assert(terrain.layers.slots.has(216) and terrain.layers.slots.size()==60)
 	terrain.configure(region,{"HorizontalCount":9,"VerticalCount":6,"PartWidth":2048,"PartHeight":2048})
 	assert(terrain.positions.is_empty() and terrain.layers.previous==0)
 	assert(terrain.plan(Vector2.ZERO,Rect2(0,-2048,2048,2048),Vector2.ZERO)==[1])

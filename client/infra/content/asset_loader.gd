@@ -3,6 +3,7 @@ const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Backgrou
 const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
 var visible := {}
+var map_tiles := preload("res://infra/content/map_tiles.gd").new()
 
 func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
 	var image := Image.new()
@@ -324,14 +325,34 @@ static func valid_intro(clip,extent:Vector2) -> bool:
 			return false
 	return true
 
+func clear_tiles():
+	visible.clear()
+	map_tiles.clear()
+
+func prepare_tile(id:int,onscreen:bool) -> bool:
+	var data:PackedByteArray = map_tiles.read(terrain,id)
+	if data.is_empty() or not onscreen:
+		return not data.is_empty()
+	# Decode into a private image off the rendering thread. Only publish
+	# the GPU texture after joining and checking the archive is still active.
+	var archive := terrain
+	var image := Image.new()
+	var job := WorkerThreadPool.add_task(image.load_webp_from_buffer.bind(data))
+	while not WorkerThreadPool.is_task_completed(job):
+		await Engine.get_main_loop().process_frame
+	if WorkerThreadPool.wait_for_task_completion(job)!=OK or image.is_empty() or terrain!=archive:
+		return false
+	visible[id] = ImageTexture.create_from_image(image)
+	return true
+
 func tiles(ids:Array) -> Dictionary:
 	var next := {}
 	for id in ids:
 		if visible.has(id):
 			next[id] = visible[id]
 		else:
-			var image := Image.new()
-			if image.load_webp_from_buffer(terrain.read_file("t%d.webp"%id))==OK:
+			var image:Image = map_tiles.decode(terrain,id)
+			if image:
 				next[id] = ImageTexture.create_from_image(image)
 	visible = next
 	return next.duplicate()
@@ -399,7 +420,7 @@ func switch_images(path:String,count:int) -> bool:
 			candidate.close()
 			return false
 	terrain = candidate
-	visible.clear()
+	clear_tiles()
 	return true
 
 func unit_clip(path:String) -> Dictionary:

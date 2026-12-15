@@ -150,10 +150,28 @@ func roster_art(animation:bool=true) -> Dictionary:
 
 # Region loading binds the next archive before gameplay accepts the spawn.
 # During that gap old draws must neither read nor evict the new tile set.
-func world_tiles(id:int,ids:Array,phase:String) -> Dictionary:
+func world_tiles(id:int,ids:Array,phase:String,slots:Array=[]) -> Dictionary:
 	if loading or id!=loaded_map or phase in ["loading_region","resource_error"]:
 		return {}
-	return tiles(ids)
+	var loader = content.loader
+	var cache = loader.map_tiles
+	if phase=="playing" and slots:
+		cache.focus(slots)
+		cache.prefetch(loader.terrain)
+	var images := tiles(ids)
+	if cache.failed and phase=="playing":
+		connection.driver.drop()
+		connection.driver.failure = tile_error(id,cache.failed)
+		connection.phase = "resource_error"
+		loader.clear_tiles()
+		return {}
+	return images
+
+static func tile_error(id:int,layer:int) -> String:
+	return "Không thể đọc ảnh %d của bản đồ %d. Hãy kiểm tra gói tài nguyên."%[layer,id]
+
+func prepare_tile(id:int,onscreen:bool) -> bool:
+	return await content.loader.prepare_tile(id,onscreen)
 
 func tiles(ids:Array) -> Dictionary:
 	return content.loader.tiles(ids)
@@ -268,9 +286,9 @@ func perform(op:String,data:Dictionary):
 		return
 	await load_pending()
 
-func queue_tiles(ids:Array):
+func queue_tiles(plan:Dictionary):
 	if loading.get("stage")=="components" and not loading.has("parts"):
-		loading.parts = ids
+		loading.parts = plan
 
 func interrupted(id:int,flow:int) -> bool:
 	if connection.pending_map()==id:
@@ -278,7 +296,7 @@ func interrupted(id:int,flow:int) -> bool:
 	if flow and flow==perf.active:
 		perf.finish("interrupted")
 	loading = {}
-	content.loader.visible.clear()
+	content.loader.clear_tiles()
 	local_preview = null
 	music.change(null)
 	return true
@@ -292,7 +310,7 @@ func load_pending():
 		if connection.pending_map()!=id:
 			return
 	perf.loading(id)
-	content.loader.visible.clear()
+	content.loader.clear_tiles()
 	local_preview = null
 	var flow:int = perf.active
 	if not music.login:
@@ -329,15 +347,39 @@ func load_pending():
 			pending = {"markers":await content.landmarks(id,loading)}
 	if interrupted(id,flow):
 		return
-	# Decode a tile per frame into the same cache the first world draw will use.
-	# A standalone service without a viewport has no visible tiles to request.
-	var parts:Array = loading.get("parts",[])
-	for i in parts.size():
-		tiles(parts.slice(0,i+1))
-		loading.tile_percent = 20+floori(75.0*(i+1)/parts.size())
-		await get_tree().process_frame
-		if interrupted(id,flow):
-			return
+	# A slot outside the map completes immediately. Each valid WebP is
+	# checked before the cover closes, including those outside the camera.
+	var plan:Dictionary = loading.get("parts",{})
+	if plan:
+		var cache = content.loader.map_tiles
+		cache.focus(plan.slots)
+		var total:int = plan.slots.size()
+		var done:int = total-cache.pending.size()
+		if done:
+			loading.tile_percent = 20+floori(75.0*done/total)
+			await get_tree().process_frame
+			if interrupted(id,flow):
+				return
+		var slice_start := Time.get_ticks_usec()
+		while cache.pending:
+			var layer:int = cache.pending.pop_front()
+			var ready:bool = await prepare_tile(layer,plan.visible.has(layer))
+			if interrupted(id,flow):
+				return
+			if not ready:
+				content.loader.clear_tiles()
+				perf.finish("resource_error")
+				await connection.finish_region(false,false,tile_error(id,layer))
+				loading = {}
+				return
+			done += 1
+			loading.tile_percent = 20+floori(75.0*done/total)
+			# Batch short local reads while leaving time for the cover to draw.
+			if done==total or Time.get_ticks_usec()-slice_start>=3000:
+				await get_tree().process_frame
+				if interrupted(id,flow):
+					return
+				slice_start = Time.get_ticks_usec()
 	loading.stage = "minimap"
 	await get_tree().process_frame
 	if interrupted(id,flow):
@@ -417,6 +459,8 @@ func background(delta:float,level:int,phase:String):
 	if phase=="playing":
 		music.advance(delta,level)
 	elif phase not in ["entering","loading_region"]:
+		if content.loader.map_tiles.slots:
+			content.loader.clear_tiles()
 		local_preview = null
 		if phase in ["guest","lost","authenticating","servers","roster","creation","loading_villages","creating","role_error"]:
 			var request:int = music.begin_login()

@@ -31,6 +31,10 @@ class LocalContent extends "res://infra/content/updater.gd":
 
 class Services extends "res://infra/services.gd":
 	var decoded := []
+	var broken := 0
+	func prepare_tile(id:int,onscreen:bool) -> bool:
+		decoded.append([id,onscreen])
+		return id!=broken
 	func _ready():
 		connection.driver.free()
 		connection.driver = LocalDriver.new()
@@ -68,7 +72,7 @@ func transition(service,id:int,cancel:=false):
 		assert(not service.world_tiles(id,[902],"loading_region"))
 		if status.has("region"):
 			var ids := Layers.entrance(status.region,status.spawn,VIEW,300.0)
-			assert(ids==[1,2,4,5])
+			assert(ids.visible==[1,2,4,5] and ids.slots.size()==60 and ids.slots.count(-1)==51)
 			service.queue_tiles(ids)
 		if status.has("stage") and status.stage not in history:
 			history.append(status.stage)
@@ -81,8 +85,15 @@ func transition(service,id:int,cancel:=false):
 				cancelled = true
 		await process_frame
 	cover.free()
-	assert(service.decoded==[[1],[1,2],[1,2,4],[1,2,4,5]])
-	assert(percents==[38,57,76,95])
+	if service.broken:
+		assert(service.connection.phase=="resource_error" and service.decoded.back()==[service.broken,false])
+		assert("minimap" not in history and not service.music.stream and not service.local_preview)
+		assert(service.content.loader.map_tiles.slots.is_empty())
+		return
+	assert(service.decoded==[[1,true],[4,true],[7,false],[2,true],[5,true],[8,false],[3,false],[6,false],[9,false]])
+	assert(percents.front()==83 and percents.back()==95)
+	for i in range(1,percents.size()):
+		assert(percents[i]>=percents[i-1] and percents[i] in [83,85,86,87,88,90,91,92,93,95])
 	assert(history.slice(0,3)==["initialize","components","minimap"])
 	if cancel:
 		assert(cancelled and not service.local_preview and not service.music.stream)
@@ -91,9 +102,9 @@ func transition(service,id:int,cancel:=false):
 		assert(service.music.stream and history.back()=="complete")
 		assert(service.connection.phase=="playing")
 		service.world_tiles(6,[901],"playing")
-		assert(service.decoded.size()==4)
+		assert(service.decoded.size()==9)
 		service.world_tiles(id,[1,2],"playing")
-		assert(service.decoded.size()==5 and service.decoded.back()==[1,2])
+		assert(service.decoded.size()==10 and service.decoded.back()==[1,2])
 
 func check_gate_render():
 	const Radar = preload("res://game/radar.gd")
@@ -157,6 +168,9 @@ func verify():
 	assert(not service.local_preview and service.content.reads==[7] and music.last_level==-1)
 	await transition(service,9,true)
 	assert(service.content.reads==[7,9] and service.connection.driver.started==[7,8])
+	service.broken = 7
+	await transition(service,7)
+	assert(service.connection.driver.started==[7,8])
 	service.connection.driver.map_id = 999
 	service.connection.phase = "loading_region"
 	await service.load_pending()
