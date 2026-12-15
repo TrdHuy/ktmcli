@@ -232,32 +232,15 @@ func update_npc_states(code:int,body:PackedByteArray):
 			row[2] = int(pair[1])
 			break
 
+const OtherRoles = preload("res://infra/network/driver/other_roles.gd")
+const SpecialEvents = preload("res://infra/network/driver/special_events.gd")
+
 func people_reply(code:int,body:PackedByteArray):
-	var data := Proto.unwrap(body)
-	var row
-	if code==50065:
-		row = Proto.parse(PackedStringArray(["*role_data_mini"]),{1:[]},data)
-	else:
-		var form:String = {50066:"role_data_mini",50099:"role_data_mini",50076:"ranking",111:"role_data"}[code]
-		row = Proto.decode(form,data)
-	if row!=null:
-		people.append([code,row])
-	elif code==111:
-		tips.append("Kiểm tra thông tin người chơi thất bại, hãy thử lại sau giây lát!")
+	OtherRoles.receive(code,body,people,tips)
 
 func people_request(intent:Dictionary) -> bool:
-	match intent.action:
-		"rank":
-			return send_text(50076,"%d:%d:%d"%[role_id,intent.type,intent.page])
-		"find":
-			var text := ""
-			for ch in intent.name:
-				text += ch if ch.unicode_at(0)<128 else "?"
-			return send_text(50065,text)
-		"location": return send_text(50066,str(intent.role))
-		"info": return send_text(50099,str(intent.role))
-		"equipment": return send_text(111,str(intent.role))
-	return true
+	var packet := OtherRoles.request(intent,role_id)
+	return packet.is_empty() or send_text(packet[0],packet[1])
 
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
@@ -511,34 +494,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					character[34] = team.id
 					character[35] = team.leader
 				continue
-			if frame[0]==50072:
-				var data:Dictionary = preload("res://infra/network/driver/shells.gd").read(frame[1])
-				if data:
-					boards.append([50072,data])
-				continue
-			if frame[0]==50095:
-				var step:Dictionary = preload("res://infra/network/driver/rounds.gd").decode(frame[1])
-				if step:
-					boards.append([50095,step])
-				continue
-			if frame[0]==50154:
-				var draw = Proto.decode("g2_c_lucky_circle",Proto.unwrap(frame[1]),[3])
-				if draw==null or not draw[3]:
-					tips.append("Dữ liệu vòng quay bị lỗi, hãy thử lại!")
-				else:
-					boards.append([50154,draw])
-				continue
-			if frame[0]==50135:
-				var result:Dictionary = preload("res://infra/network/driver/prayer.gd").decode(frame[1])
-				if result:
-					boards.append([50135,result])
-				continue
-			if frame[0]==26 or Charts.TYPES.has(frame[0]):
-				var chart = Charts.decode(frame[0],frame[1])
-				if chart!=null:
-					boards.append([frame[0],chart])
-				elif frame[0] in [26,50081,50124]:
-					tips.append("Chưa có thông tin chiến công!" if frame[0]==50124 else "Bảng xếp hạng chưa cập nhật!")
+			if frame[0] in [50072,50095,50154,50135,26] or Charts.TYPES.has(frame[0]):
+				SpecialEvents.receive(frame[0],frame[1],boards,tips)
 				continue
 			if BOARDS.has(frame[0]):
 				var row = Proto.decode(BOARDS[frame[0]],Proto.unwrap(frame[1]))

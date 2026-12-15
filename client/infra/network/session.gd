@@ -209,28 +209,12 @@ func perform(op:String,data:Dictionary):
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
 					phase = "disconnected"
-		"shells":
-			if phase=="playing" and not driver.send_text(50072,"%d:%d"%[data.action,data.bet]):
-				driver.interrupted()
-				phase = "disconnected"
-		"rounds":
-			if phase=="playing" and data.action in [-1,0,1,2,3,4] and not driver.send_text(50095,str(data.action)):
-				driver.interrupted()
-				phase = "disconnected"
-		"draw":
-			var body:String = "1:%d"%data.method if data.action==1 else "2"
-			if phase=="playing" and not driver.send_text(50154,body):
-				driver.interrupted()
-				phase = "disconnected"
-		"prayer":
-			if phase=="playing" and data.action in [0,1,2] and not driver.send_text(50135,str(data.action)):
-				driver.interrupted()
-				phase = "disconnected"
-		"standings":
-			var code:int = driver.Charts.OPTIONS.get(data.event,0)
-			if phase=="playing" and code and not driver.send_text(code,""):
-				driver.interrupted()
-				phase = "disconnected"
+		"shells","rounds","draw","prayer","standings":
+			if phase=="playing":
+				var packet:Array = preload("res://infra/network/driver/special_events.gd").request(op,data)
+				if packet and not driver.send_text(packet[0],packet[1]):
+					driver.interrupted()
+					phase = "disconnected"
 		"toggle_aura":
 			if phase=="playing":
 				var request:Array = driver.hotkeys.toggle(driver.character)
