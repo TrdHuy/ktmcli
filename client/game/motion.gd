@@ -166,32 +166,58 @@ func cancel():
 	final_heading = -1
 	walking = false
 
+# The endpoint overload rejects (0,0). Encoded routes may legitimately
+# pass through it and skip the first field without parsing it.
+static func between(world,start:Vector2,end:Vector2,pos:Vector2) -> Array:
+	if start==Vector2.ZERO or end==Vector2.ZERO:
+		return []
+	var result:Dictionary = world.journey(start,end,pos)
+	return result.path if result.path and result.path.size()>=2 else []
+
+static func coordinate(token:String):
+	var text := token.strip_edges()
+	if not text.is_valid_int():
+		return null
+	var digits := text.substr(1) if text[0] in ["-","+"] else text
+	digits = digits.lstrip("0")
+	if digits.length()>10:
+		return null
+	var number := digits.to_int()*(-1 if text[0]=="-" else 1)
+	return number if number>=-2147483648 and number<=2147483647 else null
+
+static func decode_nodes(encoded:String,skip_first:=true) -> Array:
+	var fields := encoded.split("|")
+	if fields.size()<2:
+		return []
+	var points := []
+	for i in range(1 if skip_first else 0,fields.size()):
+		var pair := fields[i].split("_",true,2)
+		if pair.size()<2:
+			return []
+		var x = coordinate(pair[0])
+		var y = coordinate(pair[1])
+		if x==null or y==null:
+			return []
+		points.append(Vector2(x,y))
+	return points
+
 func redirect(world,pos:Vector2,event:Dictionary) -> Vector2:
 	cancel()
 	if event.has("stop"):
 		if pos.distance_to(event.stop)<=20.0:
 			facing = event.direction
 			return event.stop
-		var route:Dictionary = world.journey(pos,event.stop,pos)
-		if route.path and route.path.size()>=2:
-			path = route.path
+		path = between(world,pos,event.stop,pos)
+		if path:
 			final_heading = event.direction
 		return pos
 	if pos.distance_to(event.from)>=500:
 		pos = event.from
-	walking = event.walk or tired
-	if event.nodes.is_empty():
-		var result:Dictionary = world.journey(event.from,event.to,pos)
-		if result.path and result.path.size()>=2:
-			path = result.path
-		return pos
-	var nodes:PackedStringArray = event.nodes.split("|")
-	for i in range(1,nodes.size()):
-		var point := nodes[i].split("_")
-		if point.size()<2 or not point[0].is_valid_int() or not point[1].is_valid_int():
-			cancel()
-			return pos
-		path.append(Vector2(point[0].to_int(),point[1].to_int()))
+	# The initial position prepended by the remote route is already
+	# consumed when movement starts at the actor's current coordinate.
+	path = between(world,event.from,event.to,pos) if event.nodes.is_empty() else decode_nodes(event.nodes)
+	if path:
+		walking = event.walk or exhausted
 	return pos
 
 static func cycle_ms(speed:int) -> float:
@@ -201,6 +227,8 @@ static func should_walk(stamina:int,maximum:int) -> bool:
 	return maximum>0 and int(stamina*100.0/maximum)<=5
 
 func start(result:Dictionary) -> Dictionary:
+	if not result.get("path") or result.path.size()<2:
+		return {}
 	var nodes := PackedStringArray()
 	var starting := not path or not departure.is_empty()
 	cancel()
