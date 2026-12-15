@@ -72,6 +72,7 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	model.load_rows({},0,50,3,learned,data.skills,1)
 	assert(model.groups.size()==1 and not model.view().rows)
 	check_support(model,spells,symbols,tip,Spells)
+	check_properties(model,spells,symbols,tip)
 	tip.free()
 	panel.free()
 	print("PASS skill tree cards, allocation, current and next tooltip, tabs and branch")
@@ -107,3 +108,26 @@ static func check_support(model,spells,symbols:Dictionary,tip,Spells):
 	var all_six:Dictionary = restricted.support(trained,3,2)
 	assert(all_six.size()==6 and all_six[1664].damage==2)
 	print("PASS combined learned damage, enchant modifiers and unchanged spell data")
+
+static func check_properties(model,spells,symbols:Dictionary,tip):
+	var labels := {}
+	for id in [64,21,1211,1200,1204,825,481,856,1219]:
+		model.load_rows({"Subs":{}},0,150,0,[{2:id,3:1,6:0,7:true}],spells.data.skills,1)
+		tip.display(model.details(0,spells,symbols,{},0),{},{})
+		labels[id] = tip.cards[0].body.get_parsed_text()
+	assert(labels[64].contains("Cự ly di chuyển tối đa: 120"))
+	assert(labels[21].contains("Ngũ hành tương khắc: 50 (Vô)"))
+	assert(labels[1211].contains("Tỷ lệ xuyên suốt mục tiêu: 14%"))
+	assert(labels[1211].contains("Cự ly nổ mỗi lần xuyên suốt mục tiêu: 1 ô, tối đa 2 ô"))
+	assert(labels[1211].contains("Sát thương mỗi lần xuyên suốt mục tiêu: 50%, tối đa 50%"))
+	assert(labels[1200].contains("Thời gian giãn cách xuất hiện: Giảm 1 giây"))
+	assert(labels[1200].contains("Phạm vi hiệu quả: +1 ô"))
+	assert(labels[1204].contains("Tốc độ bay: +6 ô"))
+	assert(labels[825].contains("phạm vi 380") and labels[825].contains("cộng dồn tối đa 3 hiệu quả"))
+	assert(labels[825].contains("Kháng tất cả:"))
+	assert(labels[481].count("Phạm vi hiệu quả: 2 ô")>=4)
+	assert(labels[856].contains("đồng thời thi triển [Đao Côn 120 - Thức 2]"))
+	# The original fly-event description resolves both names from slot zero.
+	var same:String = spells.skill(200).Name
+	assert(labels[1219].contains("Khi thi triển [%s] đồng thời thi triển [%s]"%[same,same]))
+	print("PASS series, trap range, support-only missiles, nearby bonus and chained skill descriptions")
