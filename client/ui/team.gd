@@ -1,5 +1,6 @@
 extends Control
 
+const Applicant = preload("res://ui/team_applicant.gd")
 var mini = preload("res://ui/mini_team.gd").new()
 var launcher := Button.new()
 var panel := Panel.new()
@@ -11,6 +12,9 @@ var events := []
 var state := {}
 var me := 0
 var selected := -1
+var factions := {}
+var faces := {}
+var images := {}
 
 func _ready():
 	hide()
@@ -76,6 +80,11 @@ func choose(op:String,id:int):
 			return
 		id = state.invite.from
 		dialog.hide()
+	if op in ["approve","reject"]:
+		if not panel.visible or state.is_empty() or state.id==-1 or state.leader!=me:
+			return
+		if not state.requests.has(id) or state.members.has(id):
+			return
 	if op=="select":
 		selected = id
 		refresh()
@@ -86,6 +95,9 @@ func mini_active(margin:float,board_active:bool) -> bool:
 	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible)
 
 func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={}):
+	factions = schools
+	faces = portraits
+	images = textures
 	mini.apply(data,me,schools,portraits,textures)
 	state = data
 	if not state.members.has(selected):
@@ -97,9 +109,16 @@ func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textu
 		refresh()
 
 func refresh():
+	# A regular update of member health must not destroy a button that
+	# the leader is holding in the separate list of waiting players.
+	var waiting := {}
+	var can_review:bool = not state.is_empty() and state.id!=-1 and state.leader==me
 	for row in list.get_children():
-		list.remove_child(row)
-		row.queue_free()
+		if row is Applicant and can_review and state.requests.has(row.role) and not state.members.has(row.role):
+			waiting[row.role] = row
+		else:
+			list.remove_child(row)
+			row.queue_free()
 	header.text = "Tổ đội"
 	if state.is_empty() or state.id==-1:
 		action(list,"Tạo nhóm","create")
@@ -120,17 +139,25 @@ func refresh():
 		for id in state.requests:
 			if state.members.has(id):
 				continue
-			var applicant := HBoxContainer.new()
-			list.add_child(applicant)
-			var name := Label.new()
-			name.text = "%s xin vào nhóm"%state.requests[id].name
-			name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			applicant.add_child(name)
-			action(applicant,"Đồng ý","approve",id)
-			action(applicant,"Từ chối","reject",id)
+			var applicant:Applicant = waiting.get(id)
+			if applicant:
+				list.move_child(applicant,-1)
+			else:
+				applicant = Applicant.new()
+				applicant.role = id
+				list.add_child(applicant)
+				applicant.approve.pressed.connect(choose.bind("approve",id))
+				applicant.reject.pressed.connect(choose.bind("reject",id))
+			applicant.display(state.requests[id],factions,faces,images)
 
 func reset():
+	for row in list.get_children():
+		list.remove_child(row)
+		row.queue_free()
 	mini.reset()
+	factions = {}
+	faces = {}
+	images = {}
 	dialog.hide()
 	panel.hide()
 	state = {}

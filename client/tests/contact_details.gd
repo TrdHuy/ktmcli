@@ -37,6 +37,7 @@ static func run(root,menu,contacts,codec):
 	invitations(ui,book,codec,factions)
 	pages(ui)
 	controls(ui,image,next)
+	reopen(ui)
 	ui.free()
 	print("PASS contact ID, role portrait, faction, online state, 142 list, 50099 selection and 144 removal")
 
@@ -142,3 +143,19 @@ static func controls(ui,normal,active):
 	assert(not first.has_theme_stylebox_override("pressed"))
 	assert(not first.has_theme_color_override("font_pressed_color") and first.text=="Hảo hữu")
 	print("PASS grouped contacts, separate invitations, disabled paging, sprite states and label fallback")
+
+static func reopen(ui):
+	var response := {"open":true,"requests":[],"contacts":[{1:91,2:18,3:"Peer",10:1}]}
+	ui.select(1)
+	ui.receive(response,{})
+	assert(ui.kind==1 and ui.panel.visible)
+	ui.tabs[3].pressed.emit()
+	assert(ui.pending.visible)
+	for button in ui.panel.get_children():
+		if button is Button and button.text=="Đóng":
+			button.pressed.emit()
+			break
+	assert(not ui.panel.visible and not ui.pending.visible and not ui.popup.visible)
+	ui.receive(response,{})
+	assert(ui.kind==0 and ui.panel.visible and ui.tabs[0].button_pressed)
+	print("PASS friend singleton, close nested requests and reopen on default tab")
