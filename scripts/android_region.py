@@ -694,6 +694,12 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH",len(message)+2,50076)+message)
                     self.server.rank_pages[page-1].set()
                     continue
+                elif cmd==50065:
+                    assert body==b"Leader"
+                    message=record({1:record({2:75,3:"Leader",7:18,22:4,36:"Sample"})})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,50065)+message)
+                    self.server.found_player.set()
+                    continue
                 elif cmd==50099:
                     assert body==b"75"
                     message=record({2:75,3:"Leader",7:18,22:4,36:"Sample"})
@@ -1003,6 +1009,7 @@ def run():
                 server.invite = invite = threading.Event()
                 server.joined = joined = threading.Event()
                 server.rank_pages = rank_pages = [threading.Event(),threading.Event()]
+                server.found_player = found_player = threading.Event()
                 server.detail = detail = threading.Event()
                 server.spawn = spawn = threading.Event()
                 server.run_unit = run_unit = threading.Event()
@@ -1489,6 +1496,25 @@ def run():
         capture("left-team")
         adb("shell","input","tap","1350","235")
         time.sleep(0.3)
+        adb("shell","input","tap","322","225")
+        time.sleep(0.25)
+        adb("shell","input","tap","830","178")
+        time.sleep(0.4)
+        adb("shell","input","text","Leader")
+        time.sleep(0.25)
+        if "mInputShown=true" in adb("shell","dumpsys","input_method").decode():
+            adb("shell","input","keyevent","4")
+            time.sleep(0.4)
+        adb("shell","input","tap","1185","178")
+        assert found_player.wait(5)
+        time.sleep(0.4)
+        adb("shell","input","tap","930","276")
+        time.sleep(0.35)
+        adb("shell","input","tap","1245","417")
+        time.sleep(0.35)
+        capture("too-far")
+        adb("shell","input","tap","1480","180")
+        time.sleep(0.25)
         adb("shell","input","tap","514","225")
         assert rank_pages[0].wait(5)
         time.sleep(0.4)
@@ -1500,9 +1526,8 @@ def run():
         assert detail.wait(5)
         time.sleep(0.4)
         capture("player")
-        adb("shell","input","tap","1245","417")
-        time.sleep(0.35)
-        capture("too-far")
+        adb("shell","input","tap","1480","180")
+        time.sleep(0.25)
         adb("shell","input","tap","1480","180")
         time.sleep(0.25)
         adb("shell","input","tap","710","225")

@@ -212,6 +212,20 @@ func take_bag() -> Array:
 # A read can finish the handshake and carry the first state changes together.
 var people := []
 
+func update_npc_states(code:int,body:PackedByteArray):
+	if code==154:
+		var data = Proto.parse(PackedStringArray(["*npctask_state"]),{1:[]},Proto.unwrap(body))
+		if data!=null:
+			character[29] = data[1]
+		return
+	var pair := body.get_string_from_utf8().split(":")
+	if pair.size()!=2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
+		return
+	for row in character.get(29) if character.get(29) else []:
+		if row[1]==int(pair[0]):
+			row[2] = int(pair[1])
+			break
+
 func people_reply(code:int,body:PackedByteArray):
 	var data := Proto.unwrap(body)
 	var row
@@ -222,6 +236,8 @@ func people_reply(code:int,body:PackedByteArray):
 		row = Proto.decode(form,data)
 	if row!=null:
 		people.append([code,row])
+	elif code==111:
+		tips.append("Kiểm tra thông tin người chơi thất bại, hãy thử lại sau giây lát!")
 
 func people_request(intent:Dictionary) -> bool:
 	match intent.action:
@@ -639,6 +655,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 						steering.append({"peer":target_id,"condition":status})
 					elif population.monsters.has(target_id):
 						steering.append({"monster":target_id,"condition":status})
+				continue
+			if frame[0] in [153,154]:
+				update_npc_states(frame[0],frame[1])
 				continue
 			if frame[0]==50046:
 				var pair:PackedStringArray = frame[1].get_string_from_utf8().split(":")

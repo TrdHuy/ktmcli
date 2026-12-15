@@ -145,6 +145,10 @@ func load_set(world:String,actors:String) -> Dictionary:
 	for group in ["offices","mantles"]:
 		for row in data.tables.get(group,[]):
 			header_icons.append_array(row.SpriteNames)
+	header_icons.append_array(["Enemy Icon", "GrowPoint Icon", "Leader Icon", "Monster Icon", "NPC Minimap", "Other Icon", "Teammate Icon", "Teleport Icon"])
+	for series in [1001,1022,1002,1023,1003,1024]:
+		for frame in range(1,21):
+			header_icons.append("%d-%d"%[series,frame])
 	for key in header_icons:
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)
