@@ -1,6 +1,7 @@
 extends Node
 const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
+const Posture = preload("res://infra/network/driver/posture.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
 var notices := []
@@ -131,6 +132,12 @@ func take_casts() -> Array:
 	var list := casts
 	casts = []
 	return list
+
+func sit(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var body := Posture.sit(data.point,data.direction,local_ms()+pulse.delta)
+	return write_frame(Wire.payload(50008,body,Time.get_ticks_msec()))==OK
 
 func cast(data:Dictionary) -> bool:
 	if not active:
@@ -576,6 +583,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 						target[55] = speed[3]
 					elif population.monsters.has(speed[1]):
 						population.monsters[speed[1]][15] = speed[2]
+				continue
+			if frame[0] in [45020,50007]:
+				var posture := Posture.read(frame[0],frame[1],role_id,peers)
+				if posture:
+					steering.append(posture)
 				continue
 			if frame[0] in [45009,45010]:
 				var name:String = "g2_c_use_skill_result" if frame[0]==45009 else "g2_c_use_skill"

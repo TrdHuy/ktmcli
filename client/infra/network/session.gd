@@ -314,6 +314,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_text(50123,""):
 				driver.interrupted()
 				phase = "disconnected"
+		"sit":
+			if phase=="playing" and not driver.sit(data):
+				driver.interrupted()
+				phase = "disconnected"
 		"cast":
 			if phase=="playing" and not driver.cast(data):
 				driver.interrupted()
