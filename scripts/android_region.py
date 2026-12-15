@@ -313,20 +313,20 @@ class Game(StreamRequestHandler):
                 continue
             if cmd in (634,635):
                 assert bytes(v ^ 0x8C for v in packet[7:])==(b"9" if cmd==634 else b"9:15")
-                page=record({1:record({1:15,2:2,3:"37,1"})}) if cmd==634 else b"1:15"
+                page=record({1:record({1:15,2:2,3:"106,1"})}) if cmd==634 else b"1:15"
                 self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
                 self.server.contacts[cmd].set()
                 continue
             if cmd in (541,542):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
-                step=record({1:1,2:300,3:record({1:37,2:1})})+record({3:record({1:37,2:2})})
-                page=record({2:1,3:step,4:301}) if cmd==541 else b"9:1:1:301:37,2"
+                step=record({1:1,2:300,3:record({1:106,2:1})})+record({3:record({1:106,2:2})})
+                page=record({2:1,3:step,4:301}) if cmd==541 else b"9:1:1:301:106,2"
                 self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
                 self.server.contacts[cmd].set()
                 continue
             if cmd in (637,638):
                 assert bytes(v ^ 0x8C for v in packet[7:])==(b"9" if cmd==637 else b"9:1:-1")
-                first=record({1:record({1:37,2:2}),4:"1:0"})
+                first=record({1:record({1:106,2:2}),4:"1:0"})
                 page=record({3:first}) if cmd==637 else b"1:1:2"
                 self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
                 self.server.contacts[cmd].set()
@@ -547,6 +547,19 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(changed)+2,428)+changed)
                 self.wfile.write(struct.pack("<IH",3,50075)+b"1")
                 self.server.contacts[50075].set()
+                assert self.server.open_enhance.wait(10)
+                goods=record({1:record({1:54,2:3141,3:-1,9:1,11:0})})+record({1:record({1:72,2:184,3:-1,9:1,11:1})})
+                self.wfile.write(struct.pack("<IH",len(goods)+2,237)+goods)
+                window=record({1:"UIEnhance"})
+                self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                continue
+            if cmd==50047:
+                sent=decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert sent[1]==54 and sent[2]==72 and sent.get(3,0)==0
+                reply=b"1:9:54:1:1"
+                self.wfile.write(struct.pack("<IH",len(reply)+2,163)+reply)
+                self.wfile.write(struct.pack("<IH",3,50047)+b"1")
+                self.server.contacts[50047].set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -651,7 +664,7 @@ class Game(StreamRequestHandler):
                     continue
                 elif cmd==50064:
                     assert not body
-                    chart=record({1:record({1:1,2:"Guest",3:18,5:5,6:80,8:"A"}),2:"123",3:"90"})+record({1:record({1:9,2:"Sample"})})
+                    chart=record({1:record({1:1,2:"Guest",3:18,4:1,5:5,6:80,7:3,8:"A"}),2:"123",3:"90"})+record({1:record({1:9,2:"Sample"})})
                     self.wfile.write(struct.pack("<IH",len(chart)+2,50064)+chart)
                     self.server.chart_ready.set()
                     assert self.server.board_done.wait(12)
@@ -1002,6 +1015,7 @@ def run():
                 server.title_set = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
+                server.open_enhance = threading.Event()
                 server.open_signet = threading.Event()
                 server.open_pin = threading.Event()
                 server.open_store = threading.Event()
@@ -1033,7 +1047,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50075,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50047,50075,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -2027,6 +2041,17 @@ def run():
         capture("signet-applied")
         friends_tap(1500,175,None)
         print("PASS 50075 signet and 428 authoritative update")
+        game.open_enhance.set()
+        time.sleep(.8)
+        capture("enhance")
+        for _ in range(2):
+            friends_tap(530,267,None)
+            friends_tap(1425,745,None)
+        capture("enhance-offer")
+        friends_tap(1425,870,50047)
+        capture("enhance-applied")
+        friends_tap(1500,175,None)
+        print("PASS 50047 equipment and 163 server level")
         print("PASS 50138 refinement")
         print("PASS 50049 separation")
         print("PASS 50078 item and server tag")

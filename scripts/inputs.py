@@ -60,7 +60,7 @@ def prepare(root):
 
     for n in range(1, 33):
         choose(f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d")
-    for name in ["MainGame/MainUI", "RoleAvarta", "Elemental"]:
+    for name in ["MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle"]:
         choose(f"UI_0/Data/Resources/UI/{name}.unity3d")
     for sex in ("Male", "Female"):
         for action, weapon, _ in ACTIONS:

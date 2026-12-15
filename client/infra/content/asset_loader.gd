@@ -141,6 +141,15 @@ func load_set(world:String,actors:String) -> Dictionary:
 		data.textures[key] = texture(terrain,key)
 		if not data.textures[key]:
 			return {}
+	var header_icons := ["PK 1","PK 2","PK 3","PK 4","Icon_Doitruong","Icon_Doivien","Background_TheLuc","Scene_MPThumb"]
+	for group in ["offices","mantles"]:
+		for row in data.tables.get(group,[]):
+			header_icons.append_array(row.SpriteNames)
+	for key in header_icons:
+		if key not in data.textures and terrain.file_exists(key+".png"):
+			data.textures[key] = texture(terrain,key)
+			if not data.textures[key]:
+				return {}
 	for entry in data.visuals.portraits.values():
 		var key:String = entry.SpriteName
 		if key not in data.textures and terrain.file_exists(key+".png"):

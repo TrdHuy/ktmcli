@@ -377,6 +377,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if form:
 					windows.append(form)
 				continue
+			if frame[0]==163:
+				if preload("res://infra/network/driver/forge_notice.gd").apply(character,frame[1]):
+					bag_events.append({"amount":0,"reload":true})
+				continue
 			if frame[0]==428:
 				if preload("res://infra/network/driver/goods_notice.gd").apply(character,frame[1]):
 					bag_events.append({"amount":0,"reload":true})
