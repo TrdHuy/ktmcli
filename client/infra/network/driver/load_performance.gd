@@ -128,5 +128,8 @@ func resources(measure:Dictionary):
 	if active:
 		write(active,"resources","networkMs=%d bytes=%d cacheHits=%d decodeMs=%d"%[
 			measure.get("network",0),measure.get("bytes",0),measure.get("hits",0),measure.get("decode",0)])
+		for sample in measure.get("requests",[]):
+			write(active,"resource_request","kind=%s status=%d ms=%d bytes=%d firstObservedMs=%d bodyMs=%d"%[
+				sample.kind,sample.status,sample.ms,sample.bytes,sample.first,sample.body])
 		for index in measure.get("times",{}):
 			write(active,"config_group","name=%s ms=%d"%[CONFIG_NAMES[index],floori(measure.times[index]/1000.0)])

@@ -5,6 +5,11 @@ extends HTTPRequest
 var completed := false
 var failed := false
 var response_code := 0
+var first_chunk := -1
+
+func sample_body():
+	if first_chunk<0 and get_downloaded_bytes()>0:
+		first_chunk = Time.get_ticks_msec()
 
 # The persistent data directory also lives on the virtual filesystem on web.
 # Never turn a cache miss into a browser request or read outside the pack store.
@@ -39,11 +44,31 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	accept_gzip = false
 	body_size_limit = limit
 	download_file = destination
+	var timed := progress.has("measure")
+	var start := Time.get_ticks_msec() if timed else 0
 	var answer := []
 	if request(url)==OK:
 		if progress.has("total"):
 			progress.request = self
+		if timed:
+			first_chunk = -1
+			get_tree().process_frame.connect(sample_body)
 		answer = await request_completed
+		if timed:
+			get_tree().process_frame.disconnect(sample_body)
+			var end := Time.get_ticks_msec()
+			var measure:Dictionary = progress.measure
+			if not measure.has("requests"):
+				measure.requests = []
+			# The main thread can observe data only at frame boundaries.
+			# If all data arrived in one frame, leave both fractions unknown.
+			var count := maxi(get_downloaded_bytes(),answer[3].size())
+			measure.network = measure.get("network",0)+end-start
+			measure.bytes = measure.get("bytes",0)+count
+			var kind := "pack" if destination else ("loading" if url.ends_with("loading.png") else "manifest")
+			measure.requests.append({"kind":kind,"status":answer[1],"ms":end-start,"bytes":count,
+				"first":first_chunk-start if first_chunk>=0 else -1,
+				"body":end-first_chunk if first_chunk>=0 else -1})
 		progress.erase("request")
 		response_code = answer[1]
 	progress.response_code = response_code

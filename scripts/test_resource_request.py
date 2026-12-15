@@ -10,6 +10,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import threading
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -41,6 +42,8 @@ def run(godot):
             elif key == "actors.zip":
                 code = 500 if hits[key] == 1 else 200
                 data = b"actors"
+            elif key == "chunks":
+                data = b"a" * 65536 + b"b" * 65536
             elif key in ("204", "200", "500", "404"):
                 code = int(key)
                 data = b"" if code == 204 else b"download"
@@ -51,6 +54,11 @@ def run(godot):
             self.send_response(code)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
+            if key == "chunks":
+                self.wfile.write(data[:65536])
+                self.wfile.flush()
+                time.sleep(0.4)
+                data = data[65536:]
             self.wfile.write(data)
 
         def log_message(self, *_):
@@ -72,7 +80,7 @@ def run(godot):
             thread.join()
     print(result.stdout, end="")
     assert result.returncode == 0 and "ERROR" not in result.stdout and "PASS transfer" in result.stdout
-    assert hits == {"204": 1, "200": 2, "404": 1, "500": 1, "catalog.json": 2,
+    assert hits == {"chunks": 1, "204": 1, "200": 2, "404": 1, "500": 1, "catalog.json": 2,
                     "actors.zip": 2, "world.zip": 1, "regions/3.json": 1, "regions/4.json": 1,
                     region["grid"]["url"]: 1, region["images"]["url"]: 1}, hits
     print("PASS transfer request counts")

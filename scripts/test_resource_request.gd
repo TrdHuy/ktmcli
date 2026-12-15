@@ -35,6 +35,16 @@ func verify():
 	assert(request.completed and not request.failed and progress.response_code==0 and not progress.has("request"))
 	assert(DirAccess.remove_absolute(path)==OK)
 	print("PASS persistent data, missing files, limits, traversal and HTTP state reset")
+	assert(not progress.has("measure"))
+	var measure := {}
+	var chunked := await request.read(origin+"chunks",131072,"",{"measure":measure})
+	assert(chunked.size()==1 and chunked[0].size()==131072)
+	var sample:Dictionary = measure.requests[0]
+	assert(sample.ms>=350 and sample.status==200 and sample.bytes==131072)
+	assert(measure.network==sample.ms and measure.bytes==sample.bytes and sample.kind=="manifest")
+	assert(sample.first>=0 and sample.body>0 and sample.first+sample.body==sample.ms)
+	assert(not process_frame.is_connected(request.sample_body))
+	print("PASS split response timing and observer cleanup")
 	request.queue_free()
 	var services := preload("res://infra/services.gd").new()
 	root.add_child(services)
