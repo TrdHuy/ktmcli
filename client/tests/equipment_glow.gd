@@ -74,3 +74,25 @@ static func run(model):
 	data.players.clear()
 	assert(not effect.begin(data))
 	print("PASS equipment glow delay, layer selection, hide, reset, character isolation")
+
+static func check_hammer(archive:ZIPReader,Presentation,Glow):
+	var visuals:Dictionary = JSON.parse_string(archive.read_file("visuals.json").get_string_from_utf8())
+	assert(not visuals.glow.has("16") and visuals.parts.MaleWeapon["25"]=="shuangchui01")
+	var style:Dictionary = Presentation.style(visuals.glow,16,1,16)
+	var fallback:Dictionary = Presentation.style(visuals.glow,-1,1,16)
+	assert(style.category==16 and style.threshold==fallback.threshold and style.to==fallback.to)
+	var sheet := ImageTexture.create_from_image(Image.create(2,1,false,Image.FORMAT_RGBA8))
+	var left := [0,sheet,[0,0,1,1,0,0],8]
+	var right := [1,sheet,[1,0,1,1,1,0],9]
+	var actor = Glow.new()
+	var data := {"glow":style,"outfit":[right],"elapsed":0.0}
+	actor.begin(data)
+	data.elapsed = 0.25
+	data.outfit.append(left)
+	actor.begin(data)
+	assert(actor.batch(0,right,Vector2.ZERO,Color.WHITE))
+	assert(not actor.batch(0,left,Vector2.ZERO,Color.WHITE))
+	data.elapsed = 0.5
+	actor.begin(data)
+	assert(actor.batch(0,left,Vector2.ZERO,Color.WHITE))
+	print("PASS dual hammer category independent of fallback palette and delayed left hand")
