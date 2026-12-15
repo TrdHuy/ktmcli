@@ -69,9 +69,10 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
 func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false,tint:=Color.WHITE,lift:=0.0):
-	draw_set_transform(p,0,Vector2(1,0.32))
-	draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
-	draw_set_transform(Vector2.ZERO)
+	if key=="town" or state.trial.actors or not textures.has("role_foot_shadow"):
+		draw_set_transform(p,0,Vector2(1,0.32))
+		draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
+		draw_set_transform(Vector2.ZERO)
 	p.y -= lift
 	var top := -88.0
 	for r in pose:
@@ -81,6 +82,13 @@ func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=fals
 		top = minf(top,r[5])
 		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size),tint)
 	label(title,p+Vector2(0,top-8),18,color)
+
+# The shadow is a sibling of the lifted body, not a frame of the wearable art.
+# Only the foot shadow participates in the character's status color group.
+func role_shadow(point:Vector2,mounted:bool,tint:Color):
+	var texture:Texture2D = textures.get("role_ride_shadow" if mounted else "role_foot_shadow")
+	if texture:
+		draw_texture(texture,point+Vector2(0,10)-texture.get_size()/2,Color.WHITE if mounted else tint)
 
 func _draw():
 	if state.is_empty():
@@ -98,6 +106,10 @@ func _draw():
 	const Fx = preload("res://game/actors/effect_state.gd")
 	Fx.enqueue(units,state.get("auras",[]),origin)
 	Fx.enqueue(units,state.get("magic",[]),origin)
+	if not trial.actors:
+		for peer in state.get("players",[]):
+			role_shadow(peer.pos,peer.get("mounted",false),peer.get("tint",Color.WHITE))
+		role_shadow(focus,state.get("mounted",false),state.get("tint",Color.WHITE))
 	if not prefs or prefs[5]==0:
 		if state.get("trail"):
 			draw_trail(state.trail,origin)

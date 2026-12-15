@@ -12,21 +12,27 @@ var fight := 0.0
 var dead := false
 var last_layer := ""
 var replay := false
-var clip_start := 0.0
+var cursor := 0
+var remaining := 0
+var next_frame := 0.0
+var repeat_wait := false
+var resumed_stand := false
 
 func reset():
+	resumed_stand = false
 	pose = ""
 	fight = 0.0
 	dead = false
 
 func play(name:String,heading:int,span:float,count:=1):
+	resumed_stand = false
 	pose = name
 	facing = posmod(heading,8)
 	duration = span
 	elapsed = 0.0
 	hits = count
 	last_layer = ""
-	clip_start = 0.0
+	replay = true
 
 func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_speed:int,airborne:bool):
 	var action:int = skill.get("CastActionID",0)
@@ -43,9 +49,16 @@ func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_spee
 	play(name,direction,span,maxi(1,count))
 	fight = FIGHT_TIME
 
+func resume():
+	replay = true
+	# A resumed do_stand uses Stand even during the fight idle interval.
+	if pose=="FightStand":
+		pose = ""
+		resumed_stand = true
+
 func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false):
-	if hidden:
-		replay = true
+	if hidden or (pose=="FightStand" and facing!=direction):
+		resume()
 	if not alive:
 		if not dead:
 			reset()
@@ -58,6 +71,7 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		reset()
 	fight = maxf(0.0,fight-dt)
 	if moving or travel:
+		resumed_stand = false
 		pose = ""
 		return
 	if hurt>0.0:
@@ -73,27 +87,49 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		if elapsed+0.000001<duration:
 			return
 		pose = ""
-	if mounted or fight<=0.000001:
+	if resumed_stand or mounted or fight<=0.000001:
 		pose = ""
-	elif pose!="FightStand" or facing!=direction:
+	elif pose!="FightStand":
 		play("FightStand",direction,1.0)
 	else:
 		elapsed += dt
 
+func run_attack():
+	if not dead:
+		resumed_stand = false
+		pose = ""
+		fight = FIGHT_TIME
+
+# Call only when the matching layer is loaded. The action clock still decides
+# when another action interrupts playback. A long frame advances one sprite.
 func sample(frames:Array,layer:String) -> Array:
 	if not frames or not pose:
 		return []
-	# Equipment and visibility changes restart playback, never the skill timer.
-	if replay or (last_layer and last_layer!=layer):
-		clip_start = elapsed
+	var interval := duration/(hits*frames.size())
+	if replay or last_layer!=layer:
 		replay = false
-	last_layer = layer
-	var phase := (elapsed-clip_start)/duration
-	if pose=="FightStand":
-		phase = fmod(phase,1.0)
-	if hits>1 and phase<1.0:
-		phase = fmod(phase*hits,1.0)
-	return frames[mini(frames.size()-1,floori(phase*frames.size()))]
+		last_layer = layer
+		cursor = 0
+		remaining = hits
+		next_frame = elapsed+interval
+		repeat_wait = false
+	elif repeat_wait:
+		# Repeating stances yield one frame before the next cycle.
+		repeat_wait = false
+		cursor = 0
+		next_frame = elapsed+interval
+	elif remaining>0 and elapsed+0.000001>=next_frame:
+		next_frame = elapsed+interval
+		if cursor+1<frames.size():
+			cursor += 1
+		elif pose=="FightStand":
+			repeat_wait = true
+		else:
+			# The multi-hit completion callback starts its next attack at once.
+			remaining -= 1
+			if remaining>0:
+				cursor = 0
+	return frames[mini(cursor,frames.size()-1)]
 
 # Only the skill broadcast supplies the casting direction and critical variant.
 # Its position correction is inclusive at a distance of 100 world units.

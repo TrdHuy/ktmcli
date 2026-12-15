@@ -294,7 +294,10 @@ func update_suit():
 	var ids := []
 	for slot in [1,3,0,15,10]:
 		ids.append(inventory.first(slot).get(2,-1))
-	suit = Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
+	var next_suit := Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
+	if suit!=next_suit:
+		leader_action.resume()
+	suit = next_suit
 
 func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Array:
 	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
@@ -334,6 +337,8 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 		if special_key:
 			outfit_pose = wardrobe.poses.get(special_key,"")
 			return leader_action.sample(wardrobe.cache[special_key],special_key)
+		if wardrobe.pending and leader_pose.last.get("outfit"):
+			return leader_pose.last.outfit
 	if bundled_suit():
 		last_outfit = ""
 		return []
@@ -904,6 +909,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 			var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(magic.request(75,"Aura",0),{}),elapsed,terrain.zones,terrain.side)
 			if ring:
 				state.auras.append(ring)
+	state.mounted = riding
 	state.lift = posture.lift
 	state.trail = posture.trail
 	leader_pose.leader(state,conditions.active.has(Conditions.STUN) or display[5]==1)
@@ -1201,6 +1207,8 @@ func apply_motion(events:Array,data:Dictionary={}):
 			stand_for_transfer()
 		elif event.has("flight") or event.has("posture"):
 			if alive and posture.receive(event,hero,motion,trails_enabled()):
+				if posture.blink and not posture.dragged:
+					leader_action.run_attack()
 				seeking = 0
 				striking = false
 				casting.chasing = -1
@@ -1281,7 +1289,8 @@ func update_player(event:Dictionary):
 				other.posture.seated = event.action==CharacterTravel.SIT and other.hp>0
 		elif event.has("flight") or event.has("posture"):
 			if other.hp>0:
-				other.posture.receive(event,other.point,other.motion,trails_enabled())
+				if other.posture.receive(event,other.point,other.motion,trails_enabled()) and other.posture.blink and not other.posture.dragged:
+					other.combat_pose.run_attack()
 		elif event.has("concealed"):
 			other.conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
@@ -1295,6 +1304,8 @@ func update_player(event:Dictionary):
 			other.pose_set = "Free" if other.plain else ""
 			if visuals.has("parts"):
 				var skin := Presentation.wardrobe(visuals.parts,items,other.male,event.gear,event.mounted)
+				if other.get("skin")!=skin and other.has("combat_pose"):
+					other.combat_pose.resume()
 				other.skin = skin
 				if event.has("forge") and visuals.has("glow"):
 					var category:int = items.get(str(event.gear[1]),{}).get("Category",-1)
@@ -1354,6 +1365,9 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				var pieces:Array = combat_pose.sample(wardrobe.cache[combat_key],combat_key)
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":pieces,"glow":other.get("glow",{})}))
 				continue
+			if (wardrobe.pending or other.hp<=0) and other.has("model_frame"):
+				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
+				continue
 		if other.hp<=0:
 			continue
 		if other.pose_set.is_empty():
@@ -1365,7 +1379,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				other.last = outfit
 			var frames:Array = wardrobe.cache.get(other.get("last",""),[])
 			if frames:
-				var period:float = frames.size()*100 if stance=="NormalStand" else Motion.cycle_ms(other.speed)
+				var period:float = 1000.0 if stance=="NormalStand" else Motion.cycle_ms(other.speed)
 				other.age = other.age+dt*1000 if other.action==stance else 0.0
 				other.action = stance
 				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
@@ -1383,6 +1397,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
 		visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"player":key,"frame":i}))
 	for peer in visible_players:
+		peer.mounted = players[peer.id].get("mounted",false)
 		peer.lift = players[peer.id].posture.lift
 		peer.trail = players[peer.id].posture.trail
 	return visible_players
