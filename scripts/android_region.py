@@ -1,5 +1,6 @@
 """Exercise a different map using synthetic login replies on a disposable Android emulator."""
 
+import argparse
 import base64
 import hashlib
 import json
@@ -15,8 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from socketserver import StreamRequestHandler, ThreadingTCPServer
 
-DEVICE = os.environ["ANDROID_SERIAL"]
-assert DEVICE.startswith("emulator-")
+DEVICE = os.environ.get("ANDROID_SERIAL","")
 PKG = "org.wayfarerlab.audit"
 HOST = "127.0.0.1"
 
@@ -1056,7 +1056,30 @@ class CheckedServer(ThreadingTCPServer):
         super().handle_error(request, client_address)
 
 
+def arguments(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    selection = parser.add_mutually_exclusive_group()
+    for flag, description in [
+        ("creation", "create a role and enter the newest slot"),
+        ("items", "open the bag and inspect an item"),
+        ("people", "voice panel, equipment, ranking, friends and invitations"),
+        ("shop", "buy, sell and recover item 37 at the NPC"),
+        ("welfare", "open all six welfare tabs and collect each reward"),
+        ("baseline", "reproduce the old single-map limitation"),
+    ]:
+        selection.add_argument("--"+flag, action="store_true", help=description)
+    parser.add_argument("--evidence", type=Path, default=Path("out"), help="directory for journey screenshots")
+    return parser.parse_args(argv)
+
+
 def run():
+    options = arguments()
+    if not DEVICE.startswith("emulator-") or not DEVICE.removeprefix("emulator-").isdecimal():
+        raise SystemExit("Set ANDROID_SERIAL to a disposable Android emulator.")
+    if not __debug__:
+        raise SystemExit("This test requires Python assertions.")
+    evidence = options.evidence
+    evidence.mkdir(parents=True,exist_ok=True)
     with ExitStack() as stack:
         root = Path(stack.enter_context(tempfile.TemporaryDirectory()))
         settings = {"trace_visual":True,"login_marker": "sample", "verify_marker": "sample"}
@@ -1066,11 +1089,11 @@ def run():
         ]:
             if key == "game_port":
                 game = server
-                server.shop_only = "--shop" in sys.argv
-                server.welfare_only = "--welfare" in sys.argv
-                server.people_only = "--people" in sys.argv
+                server.shop_only = options.shop
+                server.welfare_only = options.welfare
+                server.people_only = options.people
                 server.equipment = threading.Event()
-                server.creation = "--creation" in sys.argv
+                server.creation = options.creation
                 server.created = threading.Event()
                 entered = threading.Event()
                 server.failed = failed = threading.Event()
@@ -1238,7 +1261,7 @@ def run():
         def wait_change(previous, rect):
             from io import BytesIO
             from PIL import Image, ImageChops, ImageStat
-            with Image.open(f"out/region-{previous}.png") as file:
+            with Image.open(evidence / f"region-{previous}.png") as file:
                 base = file.crop(rect).convert("RGB")
             for _ in range(6):
                 with Image.open(BytesIO(adb("exec-out","screencap","-p"))) as file:
@@ -1249,7 +1272,7 @@ def run():
             raise AssertionError("No visible transition after "+previous)
 
         def capture(name):
-            Path(f"out/region-{name}.png").write_bytes(
+            (evidence / f"region-{name}.png").write_bytes(
                 adb("exec-out", "screencap", "-p")
             )
 
@@ -1302,7 +1325,7 @@ def run():
         adb("shell", "input", "tap", "1790", "1028")
         time.sleep(0.25)
         capture("loading")
-        if "--baseline" in sys.argv:
+        if options.baseline:
             wait("SESSION cmd=104")
             time.sleep(1)
             assert b"ENTER_OK" not in adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot")
@@ -1445,7 +1468,7 @@ def run():
             from PIL import Image, ImageChops, ImageStat
             def panel_diff(left,right):
                 rect=(595,380,1325,625)
-                with Image.open(f"out/region-{left}.png") as a, Image.open(f"out/region-{right}.png") as b:
+                with Image.open(evidence / f"region-{left}.png") as a, Image.open(evidence / f"region-{right}.png") as b:
                     return sum(ImageStat.Stat(ImageChops.difference(a.crop(rect).convert("RGB"),b.crop(rect).convert("RGB"))).mean)
             assert panel_diff("chat-main","voice-panel")>5 and panel_diff("chat-main","chat-return")<4
             print("PASS Android open and close voice panel without recording")
@@ -1516,7 +1539,7 @@ def run():
         capture("selection")
         adb("shell","input","tap","1658","924")
         wait_change("selection",(200,120,1720,926))
-        if "--items" in sys.argv:
+        if options.items:
             assert not failed.is_set()
             print("PASS Android role, map, bottom menu, bag, item details and dismiss")
             return
@@ -1800,7 +1823,7 @@ def run():
         capture("sunday")
         from PIL import Image
         for key in ("agenda","sunday"):
-            with Image.open(f"out/region-{key}.png") as shot:
+            with Image.open(evidence / f"region-{key}.png") as shot:
                 # The level column must have text in multiple separate rows.
                 for y in (260,356,452):
                     levels = shot.crop((855,y,1125,y+90)).convert("L")
@@ -1942,7 +1965,7 @@ def run():
         capture("cleared")
         from PIL import Image
         def green_count(key):
-            with Image.open(f"out/region-{key}.png") as picture:
+            with Image.open(evidence / f"region-{key}.png") as picture:
                 crop=picture.crop((906,442,1014,600)).convert("RGB")
                 return sum(1 for r,g,b in crop.getdata() if g>35 and g>r*3 and g>b*3)
         assert green_count("poison")>green_count("cleared")+80

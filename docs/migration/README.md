@@ -154,7 +154,27 @@ Sau khi tạo các gói, chạy `bash scripts/verify.sh` và khởi động `pyt
 "$G" --headless --path client --script check.gd -- --regions "$PWD/out"
 ```
 
-Dừng server local sau lượt này. Sau bộ test Android và khi origin đã trở về v2, chạy `python3 scripts/android_region.py` với ANDROID_SERIAL trỏ tới máy ảo thử nghiệm. Script khởi động lại app, dùng tài khoản giả lập trên loopback và chụp ba ảnh trong out. Tùy chọn `--baseline` dành cho APK trước khi thêm hỗ trợ địa hình nhiều map.
+### Kiểm thử Android theo hành trình
+
+Dùng AVD riêng với khung hình ngang 1920 × 1080 và APK `org.wayfarerlab.audit` đã cài. Dừng server local sau lượt trên, hoàn tất `scripts/android_matrix.py` theo README và kiểm tra `out/http/mode` đang là `v2`. Mỗi lượt tự mở server loopback, khởi động lại app và chụp ảnh các bước. Tài khoản, giao dịch và vật phẩm trong các lượt này đều là dữ liệu mô phỏng. Các lệnh không chạy trên điện thoại thật.
+
+```bash
+export ANDROID_SERIAL=emulator-5584
+python3 scripts/android_region.py --shop --evidence out/evidence/shop
+python3 scripts/android_region.py --welfare --evidence out/evidence/welfare
+```
+
+| Chọn một hành trình | Phạm vi |
+|---|---|
+| `--creation` | Tạo nhân vật nữ từ ô trống, nhập tên, chọn nhân vật mới |
+| `--items` | Vào bản đồ, mở túi và xem chi tiết vật phẩm |
+| `--people` | Mở và đóng khung thoại, xem trang bị, chuyển trang xếp hạng, xem hồ sơ từ bạn bè và xử lý hai lời mời |
+| `--shop` | Mua hai món, bán đúng vật phẩm ID 37 và mua lại |
+| `--welfare` | Tăng cấp, Tích lũy, Online, 7 ngày, Thưởng nạp và Thẻ tháng |
+| Không chọn cờ | Hành trình tích hợp gồm chuyển bản đồ, chiến đấu, kết nối lại, các màn nhân vật và giao dịch |
+| `--baseline` | Tái hiện giới hạn trên APK cũ chỉ hỗ trợ một bản đồ |
+
+Khi thay đổi nhiều module, chạy cả hành trình tích hợp và các nhánh riêng bị ảnh hưởng. Không truyền `--evidence` thì ảnh được lưu ở `out/region-*.png`. Dùng thư mục riêng cho từng lượt để giữ ảnh trước và sau. Các ảnh chứa tài nguyên riêng nên không commit vào kho công khai.
 
 ## Kiểm tra tham chiếu tới trình thông dịch Lua
 
