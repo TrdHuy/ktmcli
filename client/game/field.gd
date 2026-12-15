@@ -175,9 +175,10 @@ func session(data:Dictionary):
 	magic.clear()
 	online = data.phase=="playing"
 	if data.phase=="loading_region":
-		trip.entering(Time.get_ticks_msec()/1000.0)
+		trip.entering(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
 	elif online:
-		trip.entered(Time.get_ticks_msec()/1000.0)
+		trip.region = map_id
+		trip.entered(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
 	if data.phase in ["disconnected","reconnecting","lost","guest","authenticating"]:
 		merchant.stop()
 		aid = preload("res://game/aid.gd").new()
@@ -1512,15 +1513,27 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		casting.queue_quest(reached,objective.id,action.attack,choice.id)
 	return {}
 
-func progress(rejection:Dictionary) -> Dictionary:
+func progress(rejection:Dictionary,now:=Time.get_ticks_msec()/1000.0) -> Dictionary:
 	if trip.path.is_empty():
 		return {}
 	if not pad.intent.is_zero_approx() or (online and not alive):
 		trip.stop()
 		return {}
-	var now := Time.get_ticks_msec()/1000.0
 	trip.rejected(map_id,rejection,now)
 	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
+	if not trip.advancing:
+		return action
+	if not merchant.active and (combat.mode or skill_buttons.mode):
+		combat.reset()
+		skill_buttons.mode = 0
+		skill_buttons.next_attack = 0
+		auto_target.reset()
+	var result := route_action(action)
+	if not riding and inventory.first(10):
+		result.quest_mount = true
+	return result
+
+func route_action(action:Dictionary) -> Dictionary:
 	if action.has("destination"):
 		return navigate_here(map_id,action.destination)
 	if action.has("npc") and (action.npc>0 or objective.get("type")=="use"):
@@ -1755,6 +1768,7 @@ func navigate_map(id:int) -> Dictionary:
 	if not online or not alive or frozen or striking or not tables.maps.has(str(id)):
 		return {}
 	trip.stop()
+	quest_resident.reset()
 	seeking = 0
 	reached = 0
 	clear_hunt()

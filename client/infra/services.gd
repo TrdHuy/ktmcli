@@ -159,6 +159,18 @@ func report_frame():
 			marker.close()
 	print("VILLAGE_READY ms=",Time.get_ticks_msec())
 
+func trace_portals() -> bool:
+	if not OS.is_debug_build():
+		return false
+	if OS.has_feature("web"):
+		return "ktmRenderTrace=119" in browser_query().trim_prefix("?").split("&")
+	if Engine.has_singleton("AndroidRuntime"):
+		var activity = Engine.get_singleton("AndroidRuntime").getActivity()
+		if activity!=null:
+			var intent = activity.getIntent()
+			return intent!=null and intent.getBooleanExtra("ktmRenderTrace119",false)
+	return false
+
 func browser_query() -> String:
 	if OS.has_feature("web"):
 		var browser = Engine.get_singleton("JavaScriptBridge")

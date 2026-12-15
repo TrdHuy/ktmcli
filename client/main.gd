@@ -28,6 +28,7 @@ func _ready():
 	add_child(post)
 	post.world.add_child(game)
 	add_child(ui)
+	game.trip.diagnostics = infra.trace_portals()
 	infra.start_update(flow.config())
 
 func _notification(what):
@@ -489,6 +490,7 @@ func handle(intent:Dictionary):
 			ui.notice(intent.message)
 		"chat_route":
 			var move:Dictionary = game.navigate_link(intent.map,intent.position)
+			quest_feedback(move)
 			if move.has("warning"):
 				ui.notice(move.warning)
 			elif move.has("goal"):
@@ -511,6 +513,7 @@ func handle(intent:Dictionary):
 			if not info.is_empty() and not intent.has("npc") and not intent.has("battle"):
 				ui.notice("Dịch chuyển đến %s!"%info.Name)
 			var action:Dictionary = game.navigate_contact(destination,intent.npc) if intent.has("npc") else game.navigate_map(destination)
+			quest_feedback(action)
 			if action.has("goal"):
 				infra.perform("travel",action)
 			elif action.has("path"):
@@ -724,7 +727,7 @@ func _process(delta):
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():
 		ui.notice(session.portal_error)
-	if session.phase=="playing":
+	if session.phase=="playing" and map_entry.started<0:
 		var gate:Dictionary = game.portal(delta,session.vitals.get("level",0))
 		if gate.has("warning"):
 			ui.notice(gate.warning)

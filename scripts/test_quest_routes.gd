@@ -100,7 +100,7 @@ func test_routes():
 	game.trip.entering(-2)
 	game.map_id = 3
 	game.trip.entered(-1)
-	assert(not game.progress({}) and game.seeking==33)
+	assert(game.progress({}).quest_mount and game.seeking==33)
 	var npc := {"type":"npc","map":3,"id":40,"pickup":false}
 	assert(game.begin_objective(npc,100).quest_mount and game.motion.navigating)
 	game.riding = true
