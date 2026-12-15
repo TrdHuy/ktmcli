@@ -12,6 +12,16 @@ var kind := 0
 var rolling := false
 var rows := []
 var items := {}
+var icons := {}
+var textures := {}
+var slots = preload("res://ui/welfare_slots.gd").new()
+var held := {}
+var step := 0
+var record := 0
+var received_ms := 0
+var seconds := -1
+var roll_id := -1
+var prize := ""
 
 func _ready():
 	hide()
@@ -25,6 +35,8 @@ func _ready():
 		choose(634))
 	add_child(panel)
 	panel.hide()
+	panel.add_child(slots)
+	set_process(false)
 	panel.size = Vector2(900,480)
 	for entry in [[634,"Tăng cấp",15],[553,"Tích lũy",156],[541,"Online",297],[543,"7 ngày",438],[637,"Thưởng nạp",579],[850,"Thẻ tháng",712],[0,"Đóng",806]]:
 		var tab := Button.new()
@@ -54,8 +66,11 @@ func _ready():
 	claim.text = "Nhận thưởng"
 	claim.pressed.connect(func():
 		if list.is_anything_selected() and not claim.disabled:
-			events.append({"op":"welfare","action":"claim","kind":kind,"activity":rows[list.get_selected_items()[0]].get("activity",0),"id":rows[list.get_selected_items()[0]].id})
-			if kind==850:
+			var row:Dictionary = rows[list.get_selected_items()[0]]
+			events.append({"op":"welfare","action":"claim","kind":kind,"activity":row.get("activity",0),"id":row.id})
+			if kind in [634,553,541,543]:
+				held[row.id] = true
+			if kind!=637:
 				claim.disabled = true)
 
 func layout(view:Vector2):
@@ -63,6 +78,13 @@ func layout(view:Vector2):
 
 func choose(code:int):
 	kind = code
+	held.clear()
+	slots.clear()
+	set_process(false)
+	list.size.x = 396 if kind in [634,553,541,543] else 855
+	seconds = -1
+	detail.size.y = 42 if kind==541 else 122
+	detail.clip_text = kind in [541,543,634,553]
 	buy.hide()
 	summary = ""
 	rolling = false
@@ -74,41 +96,103 @@ func choose(code:int):
 	claim.disabled = true
 	events.append({"op":"welfare","action":"open" if kind else "close","kind":kind})
 
+func status(row:Dictionary) -> int:
+	if row.state!=2:
+		if kind==541:
+			return int(seconds>=row.threshold)
+		if kind==543:
+			return int(row.id==step+1)
+	return row.state
+
+func show_progress(row:Dictionary):
+	slots.progress.visible = kind==541
+	slots.online.visible = kind==541
+	if kind==541:
+		slots.online.text = "Bạn đã Online tổng cộng %s."%slots.duration(seconds)
+		slots.progress.value = slots.percent(seconds,row.threshold)
+
 func select(index:int):
 	var row:Dictionary = rows[index]
-	claim.disabled = rolling or row.state!=1
-	if kind in [541,543] and not rolling:
-		claim.disabled = not rows.any(func(entry): return entry.state==1)
+	var daily := kind in [541,543]
+	claim.disabled = rolling or row.state!=1 or held.has(row.id)
+	if daily:
+		claim.disabled = rolling or not held.is_empty() or not rows.any(func(entry): return entry.state==1)
+	var options:Array = slots.entries(row.goods,items,icons,textures)
 	var labels := PackedStringArray()
-	for item in row.goods.split("|"):
-		var parts = item.split(",")
-		if parts.size()<2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
-			continue
-		var record:Dictionary = items.get(str(parts[0].to_int()),{})
-		if record:
-			labels.append("%s ×%d"%[record.Name,parts[1].to_int()])
-	detail.text = summary+", ".join(labels)
+	for item in options:
+		labels.append(item.label)
+	detail.text = "" if daily else summary+", ".join(labels)
+	if kind in [634,553,541,543]:
+		slots.display(options,status(row),daily,prize if rolling and row.id==roll_id else "")
+		show_progress(row)
 
-func receive(view:Dictionary,definitions:Dictionary):
+func entry_title(row:Dictionary) -> String:
+	var state:int = status(row)
+	var label:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(state,0,2)]
+	if state==1 and row.state!=1:
+		label = "Đủ thời gian" if kind==541 else "Mốc kế tiếp"
+	if kind==541:
+		return "%s   •   %d%%   •   %s"%[slots.duration(row.threshold),slots.percent(seconds,row.threshold),label]
+	return "%s %d     •     %s"%["Cấp" if kind==634 else "Ngày",row.threshold,label]
+
+func advance(now:int):
+	var current := record+maxi(0,int((now-received_ms)/1000.0))
+	if current==seconds:
+		return
+	var previous := seconds
+	seconds = current
+	for i in rows.size():
+		var row:Dictionary = rows[i]
+		list.set_item_text(i,entry_title(row))
+		list.set_item_custom_fg_color(i,slots.COLORS[status(row)])
+		if list.is_selected(i):
+			show_progress(row)
+			if not rolling and previous<row.threshold and current>=row.threshold:
+				select(i)
+
+func _process(_dt:float):
+	if panel.is_visible_in_tree():
+		advance(Time.get_ticks_msec())
+
+func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:Dictionary={}):
 	if kind!=view.kind:
 		return
 	items = definitions
+	icons = images
+	textures = atlas
 	var selected := list.get_selected_items()[0] if list.is_anything_selected() else 0
 	rolling = view.get("rolling",false)
 	claim.text = "Đang quay…" if rolling else "Nhận thưởng"
 	rows = view.rows
+	record = view.get("record",0)
+	seconds = record
+	received_ms = view.get("received_ms",0)
+	step = view.get("step",0)
+	roll_id = view.get("roll_id",-1)
+	prize = view.get("prize","")
+	if kind in [541,543]:
+		held.clear()
+	set_process(kind==541 and not rows.is_empty())
 	if kind==850:
 		buy.visible = not view.owned
 		summary = "%s • Còn %d ngày • %d đồng khóa\n"%[view.slogan if view.slogan else "",view.remaining,view.credit]
 	list.clear()
+	if not rows:
+		slots.clear()
+		detail.text = ""
+		claim.disabled = true
 	for row in rows:
-		var status:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(row.state,0,2)]
 		if kind==637:
+			var state_label:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(row.state,0,2)]
 			var name_label:String = {1:"Nạp lần đầu",27:"Nạp ngày",38:"Tích nạp",39:"Tích tiêu"}[row.activity]
 			var progress:String = "" if row.activity==1 else " %d/%d"%[row.amount,row.threshold]
-			list.add_item("%s%s     •     %s"%[name_label,progress,status])
+			list.add_item("%s%s     •     %s"%[name_label,progress,state_label])
 			continue
-		list.add_item("%s %d     •     %s"%["Cấp" if kind==634 else ("Giây" if kind==541 else "Ngày"),row.threshold,status])
+		var index := list.add_item(entry_title(row))
+		if kind in [541,543,634,553]:
+			list.set_item_custom_fg_color(index,slots.COLORS[status(row)])
+		if rolling and row.id==roll_id:
+			selected = index
 	if rows:
 		selected = mini(selected,rows.size()-1)
 		list.select(selected)
