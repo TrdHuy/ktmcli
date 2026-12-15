@@ -5244,9 +5244,8 @@ func check_bonuses():
 	assert(panel.rows.size()==7 and panel.recharge.visible)
 	for i in [0,1,3,5]:
 		panel.open_bonus([1,27,0,38,0,39][i])
-		panel.list.select(0)
-		panel.select(0)
-		panel.claim.pressed.emit()
+		var button = panel.bonus_pages[panel.bonus_page].cards[0].claim
+		button.pressed.emit()
 		var claim:Dictionary = panel.events.pop_front()
 		var activity:int = [1,27,0,38,0,39][i]
 		assert(driver.request(claim,9)==[638,"9:%d:%d"%[activity,-1 if i==0 else 13]])
@@ -5254,7 +5253,7 @@ func check_bonuses():
 		assert(tips.pop_back() and not driver.snapshot())
 		driver.receive(638,("1:%d:"%activity+("2" if i==0 else "2,0")).to_utf8_buffer(),0,tips)
 		panel.receive(driver.snapshot(),{})
-		assert(panel.claim.disabled and not driver.request(claim,9))
+		assert(button.disabled and not driver.request(claim,9))
 		if i:
 			assert(panel.rows[i+1].state==2)
 	preload("res://tests/recharge.gd").check(panel,driver,Proto)
