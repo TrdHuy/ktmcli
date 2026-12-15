@@ -6,6 +6,7 @@ var prompt := Panel.new()
 var value := LineEdit.new()
 var hint := Label.new()
 var send := Button.new()
+var cancel := Button.new()
 var action := ""
 var pending := {}
 var last := {}
@@ -49,10 +50,11 @@ func _ready():
 	name_box.position = Vector2(120,160)
 	name_box.size = Vector2(560,54)
 	name_box.placeholder_text = "Tên bang hội"
+	name_box.max_length = 20
 	create.position = Vector2(300,264)
 	create.size = Vector2(200,58)
 	create.text = "Tạo bang hội"
-	create.pressed.connect(func(): events.append({"op":"guild","action":"create","title":name_box.text}))
+	create.pressed.connect(func(): events.append({"op":"guild","action":"create","title":normalize(name_box.text)}))
 
 	panel.add_child(tools)
 	tools.position = Vector2(20,327)
@@ -65,7 +67,6 @@ func _ready():
 	panel.add_child(prompt)
 	prompt.position = Vector2(120,100)
 	prompt.size = Vector2(560,275)
-	var cancel := Button.new()
 	for item in [cancel,send,hint,value]:
 		prompt.add_child(item)
 	hint.position = Vector2(16,20)
@@ -79,16 +80,25 @@ func _ready():
 	cancel.position = Vector2(26,190)
 	cancel.size = Vector2(160,60)
 	cancel.text = "Hủy"
-	cancel.pressed.connect(prompt.hide)
+	cancel.pressed.connect(func():
+		prompt.hide()
+		if action=="donate":
+			events.append({"op":"guild","action":"open"}))
+	value.text_changed.connect(func(text):
+		if action=="donate":
+			send.disabled = not text.is_valid_int() or text.to_int()<=0)
 	prompt.visibility_changed.connect(toggle_tools)
 	prompt.hide()
 	panel.add_child(actions)
 	actions.position = Vector2(194,400)
-	for key in ["shares","vote","offices","land"]:
+	for key in ["shares","vote","land"]:
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(141,55)
-		button.text = {"shares":"Cổ tức","vote":"Bình chọn","offices":"Quan hàm","land":"Lãnh thổ"}[key]
-		button.pressed.connect(func(): events.append({"op":"guild","action":key}))
+		button.custom_minimum_size = Vector2(286 if key=="land" else 141,55)
+		button.text = {"shares":"Cổ tức","vote":"Bình chọn","land":"Lãnh thổ"}[key]
+		button.pressed.connect(func():
+			if key=="land":
+				land.display({"rows":[],"total":0,"edit":false})
+			events.append({"op":"guild","action":key}))
 		actions.add_child(button)
 	panel.add_child(land)
 	panel.hidden.connect(land.hide)
@@ -100,24 +110,26 @@ func _ready():
 func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
 
-func receive(view:Dictionary):
+func receive(view:Dictionary,schools:Dictionary={}):
 	if view.has("land"):
 		if panel.visible:
 			land.display(view.land)
 		return
 	if view.has("board"):
 		panel.show()
-		board.display(view.board)
+		board.display(view.board,schools)
 		return
 	if view.has("donated"):
 		if prompt.visible and action=="donate":
-			hint.text = "Quỹ bang "+view.amount
+			last[7] = view.amount
+			last.silver = view.get("silver",last.silver)
+			edit("donate")
 		return
 	if view.get("update") and not panel.visible:
 		return
 	if view.has("members"):
 		panel.show()
-		list.display(view)
+		list.display(view,schools)
 		return
 	if view.has("hide_members"):
 		list.hide()
@@ -139,6 +151,9 @@ func receive(view:Dictionary):
 		summary.text = "Tạo bang hội     Phí 100 Vạn Bạc"
 		return
 	var row:Dictionary = view.info
+	tools.get_child(1).visible = row[10]>1
+	tools.get_child(2).visible = view.get("rank",0) in [1,2]
+	tools.get_child(3).visible = tools.get_child(2).visible
 	summary.text = "%s     Bang chủ %s\n\nGia tộc %d      Thành viên %d      Lãnh thổ %d\nUy danh %d      Quỹ %s      Lợi tức %d%%\nTiền thưởng %s      Cá nhân %s\n\n%s"%[row[2],row[12],row[3],row[4],row[5],row[6],view[7],row[8],view[9],view[10],row[11] if row[11] else ""]
 
 const CAPTIONS := {"donate":"Cống hiến","withdraw":"Rút bạc","profit":"Lợi tức","slogan":"Tôn chỉ","quit":"Rời bang"}
@@ -148,10 +163,29 @@ func toggle_tools():
 	members.visible = tools.visible
 	actions.visible = tools.visible
 
+static func normalize(text:String) -> String:
+	var output := text.strip_edges().replace("\t"," ")
+	while output.contains("  "):
+		output = output.replace("  "," ")
+	return output
+
+@warning_ignore("integer_division")
+static func amount(number:int) -> String:
+	var parts := PackedStringArray()
+	if number>=100000000:
+		parts.append("%d Ức"%(number/100000000))
+	if number/10000%10000>0:
+		parts.append("%d Vạn"%(number/10000%10000))
+	if number%10000 or not parts:
+		parts.append(str(number%10000))
+	return " ".join(parts)
+
 func edit(key:String):
 	action = key
 	pending = {}
 	send.text = "Đồng ý"
+	send.disabled = key=="donate"
+	value.max_length = 400 if key=="slogan" else 0
 	value.clear()
 	value.visible = key!="quit"
 	value.editable = true
@@ -162,7 +196,9 @@ func edit(key:String):
 			value.text = last.info[11] if last.info[11] else ""
 		"profit": hint.text = "Nhập lợi tức bang hội (50–100)"
 		"withdraw": hint.text = "Nhập số bạc muốn rút (1–%d)"%last.info[10]
-		"donate": hint.text = "Quỹ bang %s     Bạc hiện có %d"%[last[7],last.silver]
+		"donate":
+			value.text = "0"
+			hint.text = "Quỹ bang %s     Bạc hiện có %s"%[last[7],amount(last.silver)]
 	prompt.show()
 
 func submit():
@@ -174,7 +210,10 @@ func submit():
 		return
 	var intent := {"op":"guild","action":action,"confirmed":true}
 	if action=="slogan":
-		intent.title = value.text
+		intent.title = normalize(value.text)
+		if intent.title.is_empty():
+			hint.text = "Chưa nhập tôn chỉ!"
+			return
 	elif action!="quit":
 		var minimum := 50 if action=="profit" else 1
 		var maximum:int = 100 if action=="profit" else last.silver if action=="donate" else last.info[10]
@@ -183,10 +222,12 @@ func submit():
 			return
 		intent.value = value.text.to_int()
 		if action=="donate":
-			hint.text = "Xác nhận cống hiến %d bạc vào Bang quỹ?"%intent.value
+			hint.text = "Xác nhận cống hiến %s bạc vào Bang quỹ?"%amount(intent.value)
 			value.editable = false
 			pending = intent
 			send.text = "Xác nhận"
 			return
 	events.append(intent)
 	prompt.hide()
+	if action=="quit":
+		panel.hide()

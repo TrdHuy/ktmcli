@@ -1,23 +1,35 @@
 extends Panel
 
+const Table = preload("res://ui/guild_table.gd")
 var heading := Label.new()
-var rows := ItemList.new()
+var rows := Table.new()
 var vote := Button.new()
 var previous := Button.new()
 var forward := Button.new()
+var offices := Button.new()
+var close := Button.new()
+var detail := Label.new()
+var school := Label.new()
+var selected := {}
 var events := []
 var view := {}
+var factions := {}
 
 func _ready():
 	hide()
 	size = Vector2(800,480)
-	add_child(heading)
-	heading.position = Vector2(18,21)
-	add_child(rows)
+	for node in [heading,rows,detail,school]:
+		add_child(node)
+	heading.position = Vector2(18,13)
+	heading.size = Vector2(590,54)
+	heading.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rows.position = Vector2(18,75)
-	rows.size = Vector2(765,304)
-	var close := Button.new()
-	for entry in [[close,"Đóng",620,12],[previous,"Trang trước",18,406],[forward,"Trang sau",620,406],[vote,"Bình chọn",315,406]]:
+	detail.position = Vector2(18,350)
+	detail.size = Vector2(515,40)
+	detail.clip_text = true
+	school.position = Vector2(545,350)
+	for entry in [[close,"Đóng",620,12],[previous,"Trang trước",18,406],[forward,"Trang sau",620,406],
+			[vote,"Bỏ phiếu",315,406],[offices,"Quan hàm",315,406]]:
 		add_child(entry[0])
 		entry[0].text = entry[1]
 		entry[0].position = Vector2(entry[2],entry[3])
@@ -25,19 +37,37 @@ func _ready():
 	close.pressed.connect(func():
 		events.append({"op":"guild","action":"leave_board"})
 		hide())
+	offices.pressed.connect(func():
+		events.append({"op":"guild","action":"offices"})
+		hide())
 	previous.pressed.connect(page.bind(-1))
 	forward.pressed.connect(page.bind(1))
 	vote.pressed.connect(submit)
 
 func submit():
-	if not vote.disabled and view.mode=="vote" and rows.is_anything_selected():
-		events.append({"op":"guild","action":"ballot","id":view.rows[rows.get_selected_items()[0]][1]})
+	if visible and not vote.disabled and view.mode=="vote" and selected:
+		events.append({"op":"guild","action":"ballot","id":selected[1]})
 
 func page(delta:int):
+	var button := previous if delta<0 else forward
+	if not visible or not button.visible or button.disabled:
+		return
+	button.disabled = true
 	events.append({"op":"guild","action":view.mode,"page":view.page+delta})
 
-func display(state:Dictionary):
+func choose(index:int):
+	rows.select(index)
+	selected = view.rows[index]
+	var faction := Table.faction(selected,factions)
+	detail.text = "Hạng %d     %s     Cấp %d     %d phiếu"%[selected[14],selected[2],selected[5],selected[13]]
+	school.text = faction.name
+	school.add_theme_color_override("font_color",faction.color)
+	vote.disabled = view.data[4]!=null and view.data[4]!=""
+
+func display(state:Dictionary,schools:Dictionary={}):
 	view = state
+	factions = schools
+	selected = {}
 	show()
 	rows.clear()
 	var data:Dictionary = state.data
@@ -45,24 +75,28 @@ func display(state:Dictionary):
 	forward.visible = previous.visible
 	previous.disabled = state.page<=1
 	forward.disabled = state.page>=state.total
+	offices.visible = state.mode=="shares"
 	vote.visible = state.mode=="vote"
-	vote.disabled = not vote.visible or state.rows.is_empty() or (data.get(4)!=null and data.get(4)!="")
+	vote.disabled = true
+	rows.size = Vector2(765,257 if vote.visible else 304)
+	detail.text = ""
+	school.text = ""
 	match state.mode:
 		"vote":
-			heading.text = "Tuần %d    %s – %s    %d/%d"%[data[1],data[2],data[3],state.page,state.total]
+			heading.text = "Tuần %d    %s - %s    %d/%d"%[data[1],data[2] if data[2] else "",data[3] if data[3] else "",state.page,state.total]
 			if data[4]:
 				heading.text += "    Đã chọn "+data[4]
 			for row in state.rows:
-				rows.add_item("%d    %s    %s    Cấp %d    %d phiếu"%[row[14],row[2],row[9],row[5],row[13]])
+				var button := rows.add([row[14],row[2],row[9],"%d phiếu"%row[13]],[80,260,260,135])
+				button.pressed.connect(choose.bind(rows.item_count-1))
 			if rows.item_count:
-				rows.select(0)
+				choose(0)
 		"shares":
 			heading.text = "Cổ tức    %d/%d"%[state.page,state.total]
 			for row in state.rows:
-				var ranks := preload("res://ui/guild_members.gd").RANK
-				var rank:String = ranks[row[9]] if row[9]>=0 and row[9]<ranks.size() else "Không rõ"
-				rows.add_item("%d    %s    %s    %s    %s%%"%[row[1],row[8],row[4],rank,str(int(row[7]*100)/100.0)])
+				var share := str(int(row[7]*100)/100.0).trim_suffix(".0")+"%"
+				rows.add([row[1],row[8],row[4],Table.rank_name(row[9]),share],[60,210,190,170,100],{},false)
 		"offices":
-			heading.text = "Quan hàm    Hạng bang %d"%data[1]
+			heading.text = "Quan hàm    Cấp %d"%maxi(0,data[1])
 			for row in state.rows:
-				rows.add_item("%s    %s    %s"%[row[2],row[3],row[4]])
+				rows.add([row[2],row[3],row[4]],[260,240,235],{},false)
