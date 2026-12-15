@@ -37,6 +37,7 @@ func _ready():
 	close.size = Vector2(130,46)
 	close.text = "Đóng"
 	close.pressed.connect(panel.hide)
+	panel.visibility_changed.connect(release_closed)
 	panel.add_child(list)
 	list.position = Vector2(22,18)
 	list.size = Vector2(330,550)
@@ -83,14 +84,24 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
+func release_closed():
+	if panel.visible:
+		return
+	list.clear()
+	categories.clear()
+	expanded.clear()
+	show_detail({})
+
 func cancel():
-	if selected and selected.db>=0:
+	if panel.visible and selected and selected.db>=0:
 		events.append({"op":"abandon","id":selected.id,"db":selected.db})
 
 func request(kind:int):
 	events.append({"op":"book","kind":kind})
 
 func choose(index:int):
+	if not panel.visible or index<0 or index>=list.item_count:
+		return
 	var value = list.get_item_metadata(index)
 	if value is Dictionary:
 		expanded[value.kind] = not expanded[value.kind]

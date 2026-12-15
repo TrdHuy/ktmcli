@@ -46,6 +46,7 @@ CASES = {
     "contact_pick": "contact clicks",
     "quest_resident": "quest resident",
     "quest_farm": "quest farm",
+    "quest_cycle": "quest cycle",
     "sprite_index": "sprite index",
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",

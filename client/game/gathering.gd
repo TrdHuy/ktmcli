@@ -5,6 +5,20 @@ var current := 0.0
 var duration := 0.0
 var next_click := 0
 var approach := -1
+var quest := false
+var resume_at := 0
+
+func begin_quest(now:int):
+	stop_quest()
+	quest = true
+	if duration<=0:
+		next_click = now+500
+
+func stop_quest():
+	quest = false
+	resume_at = 0
+	next_click = 0
+	approach = -1
 
 func reset_progress():
 	text = ""
@@ -13,12 +27,13 @@ func reset_progress():
 
 func clear():
 	reset_progress()
-	next_click = 0
-	approach = -1
+	stop_quest()
 
 func update(event:Dictionary,delta:float) -> Dictionary:
 	if event.get(1)==2:
-		clear()
+		reset_progress()
+		approach = -1
+		next_click = 0
 	elif event.get(1)==1:
 		duration = event[2]
 		current = event[3]
@@ -31,6 +46,10 @@ func update(event:Dictionary,delta:float) -> Dictionary:
 	return {"text":text,"percent":percent}
 
 func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> Dictionary:
+	# Wait a second after each interaction. Only then check the progress
+	# window and start the next half-second delay.
+	if quest and now<resume_at:
+		return {}
 	if duration>0:
 		next_click = 0
 		return {}
@@ -52,7 +71,11 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 			target = pos
 			best = distance
 	approach = -1
-	next_click = now+1500
+	if quest:
+		resume_at = now+1000
+		next_click = 0
+	else:
+		next_click = now+1500
 	if nearest<0:
 		return {"warning":"Không tìm thấy mục tiêu nào xung quanh!"}
 	if best<=50:
@@ -63,5 +86,6 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 	if not terrain.walkable(point):
 		return {"warning":"Vị trí này không đến được!"}
 	approach = nearest
+	resume_at = 0
 	next_click = now
 	return {"walk":point}

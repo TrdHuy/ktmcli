@@ -39,7 +39,7 @@ func valid_quest(task:int,goal:Dictionary,tasks,session:Dictionary) -> bool:
 	if row.get(11)!=code or not eligible(row,session.camp):
 		return false
 	for active in tasks.active:
-		if active[2]==quest:
+		if active[2]==quest and (not goal.has("db") or active.get(1)==goal.db):
 			return not tasks.ready(active)
 	return false
 
