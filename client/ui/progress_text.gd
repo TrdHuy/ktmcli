@@ -16,12 +16,10 @@ func _init():
 	value_changed.connect(update_text)
 	force_update_text()
 
-func _ready():
-	force_update_text()
-
 func set_progress(amount:int):
 	value = amount
-	# Range does not emit value_changed before entering the tree.
+	# Before startup the label receives the raw argument. Later updates
+	# use the clamped range value, including an explicit refresh.
 	if not is_node_ready():
 		update_text(amount)
 
