@@ -2,6 +2,7 @@ extends Node
 var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
 var voice = preload("res://infra/content/voice.gd").new()
+var units = preload("res://infra/content/unit_players.gd").new()
 var click := AudioStreamPlayer.new()
 var music := preload("res://infra/content/music.gd").new()
 var trial = preload("res://infra/platform/trial.gd").new()
@@ -16,6 +17,7 @@ var responses := -1
 var charge := -1
 
 func _ready():
+	add_child(units)
 	add_child(voice)
 	click.max_polyphony = 8
 	add_child(click)
@@ -136,6 +138,7 @@ func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	return await content.unit_clip(resource,direction,motion)
 
 func audio(state:Dictionary,muted:bool):
+	units.sync({} if muted else state.get("voices",{}),state.display[1] if state.has("display") else 100)
 	if state.has("display"):
 		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)
 	if muted:

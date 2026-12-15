@@ -176,6 +176,8 @@ func handle(intent:Dictionary):
 			ui.notice("")
 			infra.perform(op,intent)
 
+var balances := []
+const Wallet = preload("res://game/wallet.gd")
 var shells = preload("res://game/shells.gd").new()
 var shell_count := 0
 var drawing = preload("res://game/prize_draw.gd").new()
@@ -253,6 +255,15 @@ func _process(delta):
 		ui.show_session(session)
 		game.session(session)
 	ui.layout(view)
+	if session.phase=="playing":
+		if balances!=session.funds:
+			balances = session.funds
+			ui.bag.wallet(Wallet.labels(balances))
+		if session.rewards:
+			for gain in Wallet.messages(session.rewards):
+				ui.gains.queue.append(gain.text)
+				if gain.has("chat"):
+					ui.chat.append(gain.chat)
 	if not session.bag_events.is_empty():
 		var changes:Array = game.refresh_bag(session.goods,session.bag_events)
 		for text in changes[0]:
@@ -289,6 +300,10 @@ func _process(delta):
 			if assist.has("notice"):
 				ui.notice(assist.notice)
 		var auto:Dictionary = game.quest_action(session,Time.get_ticks_msec())
+		if auto.has("sell"):
+			infra.perform("sell",auto)
+		if auto.get("sort",false):
+			infra.perform("sort_bag",{})
 		if auto.has("path"):
 			infra.perform("motion",auto)
 		elif auto.has("take"):
@@ -423,6 +438,7 @@ func _process(delta):
 		ui.local_map.hero = game.hero
 		ui.local_map.queue_redraw()
 	var state:Dictionary = game.render(infra.tiles(ids))
+	state.voices = game.sprites.crowd.sounds(game.sprites.onscreen,state.elapsed)
 	infra.audio(state,game.frozen)
 	state.progress = progress
 	state.bar = game.quick_slots(session.learned,session.now) if session.phase=="playing" else []

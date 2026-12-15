@@ -1,5 +1,6 @@
 extends PanelContainer
 
+var balances := []
 var events := []
 var title := Label.new()
 var grid := GridContainer.new()
@@ -40,6 +41,16 @@ func _ready():
 	selected.custom_minimum_size.y = 46
 	selected.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(selected)
+	var funds := GridContainer.new()
+	funds.columns = 2
+	column.add_child(funds)
+	for i in 4:
+		var value := Label.new()
+		value.clip_text = true
+		value.size_flags_horizontal = SIZE_EXPAND_FILL
+		value.add_theme_font_size_override("font_size",15)
+		funds.add_child(value)
+		balances.append(value)
 
 func layout(view:Vector2):
 	size = Vector2(minf(view.x-44,558),minf(view.y-60,566))
@@ -93,3 +104,9 @@ func show_item(item:Dictionary):
 	selected.add_theme_color_override("font_color",item.color)
 	selected.text = "%s × %d"%[item.name,item.count]
 	print("BAG_SELECTED")
+
+func wallet(labels:Array):
+	for i in balances.size():
+		if balances[i].text!=labels[i]:
+			balances[i].text = labels[i]
+			balances[i].tooltip_text = labels[i]

@@ -123,3 +123,16 @@ func frame(item:Dictionary,elapsed:float) -> Dictionary:
 	var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
 	var index := mini(floori(phase*frames.size()),frames.size()-1)
 	return {"image":clip.image,"rect":frames[index]}
+
+func sounds(items:Array,elapsed:float) -> Dictionary:
+	var cues := {}
+	for item in items:
+		if item.portal or not clips.has(item.key):
+			continue
+		var clip:Dictionary = clips[item.key]
+		if not clip.get("sound"):
+			continue
+		var phase:float = item.phase if item.phase>=0 else fposmod(elapsed,1.0)
+		var frame_id := floori(phase*clip.frames.size())
+		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":frame_id==0,"clip":clip.sound}
+	return cues

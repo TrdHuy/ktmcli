@@ -263,6 +263,8 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
                 items = record({1:record({1:1,2:3737,3:3,9:1})}) + record({1:record({1:2,2:100,3:-1,9:5,11:0})})
                 self.wfile.write(struct.pack("<IH",len(items)+2,237)+items)
+                for code,body in [(138,b"9:10012:65"),(170,b"9:120:100000088")]:
+                    self.wfile.write(struct.pack("<IH",len(body)+2,code)+body)
                 self.server.sorted_bag.set()
                 continue
             if cmd==50130:
@@ -1212,10 +1214,13 @@ def run():
         time.sleep(0.3)
         capture("stopped")
         print("PASS creature 490 idle, eastbound move, run and stop")
+        voices = json.loads(Path("out/regions/voices.json").read_bytes())
         for kind, action in enumerate(("attack1","attack2")):
             strike[kind].set()
             animation = json.loads(Path(f"out/regions/units-{action}.json").read_bytes())
             wait(animation["clips"][animation["keys"]["9"]][2]["url"])
+            if action in voices["actors"]["9"]:
+                wait(voices["clips"][voices["actors"]["9"][action]]["url"])
             time.sleep(0.9)
         battle = json.loads(Path("out/regions/units-fightstand.json").read_bytes())
         wait(battle["clips"][battle["keys"]["9"]][2]["url"])
@@ -1223,6 +1228,7 @@ def run():
         fall.set()
         death = json.loads(Path("out/regions/units-die.json").read_bytes())
         wait(death["clips"][death["keys"]["9"]][2]["url"])
+        wait(voices["clips"][voices["actors"]["9"]["die"]]["url"])
         time.sleep(0.55)
         capture("fallen")
         time.sleep(3.1)
