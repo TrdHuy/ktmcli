@@ -37,6 +37,12 @@ Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyế
 
 Đường dẫn tính từ `Assets/Scripts/FSPlay/KiemVu/`. Hai lệnh hoạt động 50072 và 50135 đi qua `KT_TCPHandler_SpecialEvents.cs`. [Kiểm thử giao thức](../../client/tests/activity_results.gd) bao gồm phản hồi bị chia nhỏ.
 
+## Thành phần chờ xác nhận phạm vi
+
+- `Logic/Settings/KTAutoAttackSetting_Executor.cs:17–20` chỉ có hàm `Apply()` rỗng. Đường thực thi cài đặt đi qua gói 104 và thao tác lưu 50015, xem [kiểm thử tự đánh](../../client/tests/auto_settings.gd).
+- Chạy `python3 scripts/component_usage.py` với cùng `INPUT_ROOT` để ghi `out/migration/component-usage.tsv`. Ở mốc `67914e664`, chưa tìm thấy tên lớp độc lập hoặc GUID ngoài tệp nguồn của 9 thành phần trong `Utilities/UnityComponent/`. Gồm `AnimatedSprite`, `FadeAnimation`, `FitCollider2D`, `ForceRebuildUILayout`, `LockRotation`, `LockZ`, `SpriteTransition`, `SpriteZoom` và `SwingSprite`. Kiểm tra đối chứng tìm thấy `FPSCounter` trong `MainGame.unity`.
+- Phạm vi dò gồm C#, prefab, scene, asset, XML và asmdef của client. Tên tạo động, DLL và gói ngoài có thể có tham chiếu khác. Các tệp trên vẫn ở TODO chờ kết luận. [Kiểm thử bộ dò](../../scripts/test_component_usage.py) phân biệt `AnimatedSprite` với `UIAnimatedSprite`.
+
 ## Thứ tự và phụ thuộc
 
 | Nhóm | Đầu vào cần có | Kiểm thử trước khi tích hợp |
