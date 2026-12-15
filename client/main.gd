@@ -625,6 +625,8 @@ func _process(delta):
 			session.options = game.village_options(session.villages)
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
+			if session.phase=="playing":
+				ui.board.enter_map(game.map_id)
 		ui.form.factions = game.visuals.get("factions",{})
 		if session.phase in ["roster","creation"]:
 			var intro:Dictionary = infra.roster_art()
@@ -891,7 +893,6 @@ func _process(delta):
 		ui.board.chart.factions = game.visuals.factions
 		if notice[0]==50063:
 			ui.nearby.panel.hide()
-			ui.board.apply_images(ui.hud.textures)
 		var board_notice:String = ui.board.accept(notice[0],notice[1])
 		if board_notice:
 			ui.notice(board_notice)
