@@ -1,5 +1,29 @@
 extends RefCounted
 
+# A scalar occupies the same slot as a modifier. Parse failures must leave
+# the existing slot intact, including values outside the signed 64-bit range.
+static func valid_scalar(kind:int,token:String) -> bool:
+	if kind==5 or kind==6:
+		if token.is_valid_float():
+			return true
+		var magnitude := token.substr(1) if token.begins_with("-") or token.begins_with("+") else token
+		if magnitude.to_lower() in ["nan","infinity"]:
+			return true
+		# Thousands separators are allowed only after an integer digit and
+		# before the decimal point or exponent.
+		if not magnitude.contains(","):
+			return false
+		var integer := magnitude.get_slice(".",0).to_lower().get_slice("e",0)
+		return not integer.begins_with(",") and integer.count(",")==magnitude.count(",") and token.replace(",","").is_valid_float()
+	if not token.is_valid_int():
+		return false
+	if kind==4:
+		var digits := token.trim_prefix("-").trim_prefix("+").lstrip("0")
+		var limit := "9223372036854775808" if token.begins_with("-") else "9223372036854775807"
+		return digits.length()<19 or (digits.length()==19 and digits<=limit)
+	var bounds:Array = [[],[0,255],[-32768,32767],[-2147483648,2147483647]][kind]
+	return int(token)>=bounds[0] and int(token)<=bounds[1]
+
 # The wire string can contain unrelated scalar properties and malformed entries.
 static func attributes(encoded:String) -> Dictionary:
 	var entries := {}
@@ -21,13 +45,8 @@ static func attributes(encoded:String) -> Dictionary:
 						values.append(int(token))
 				if values.size()==3:
 					entries[id] = values
-			1,2,3,4:
-				var token := parts[2].strip_edges()
-				var bounds:Array = [[],[0,255],[-32768,32767],[-2147483648,2147483647],[-9223372036854775807-1,9223372036854775807]][int(kind)]
-				if token.is_valid_int() and int(token)>=bounds[0] and int(token)<=bounds[1]:
-					entries[id] = []
-			5,6:
-				if parts[2].strip_edges().is_valid_float():
+			1,2,3,4,5,6:
+				if valid_scalar(int(kind),parts[2].strip_edges()):
 					entries[id] = []
 			7:
 				entries[id] = []
