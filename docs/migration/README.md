@@ -24,9 +24,9 @@ Lệnh thứ hai đọc Git tree của checkout Client, ghi một dòng cho từ
 
 Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyết định. Script chỉ kiểm tra cấu trúc và liên kết, không tự cấp trạng thái nghiệm thu.
 
-## Các khai báo rỗng chờ duyệt
+## Các khai báo rỗng đã duyệt loại trừ
 
-Đã kiểm tra thân lớp ở mốc `67914e664`. Bốn tệp này chỉ khai báo lớp `partial`, không có trường hoặc phương thức. Chúng vẫn nằm trong TODO cho đến khi có quyết định loại trừ. Việc duyệt chỉ áp dụng cho từng tệp bên dưới, các tệp khác cùng lớp vẫn được rà riêng.
+Đã kiểm tra thân lớp ở mốc `67914e664`. Bốn tệp này chỉ khai báo lớp `partial`, không có trường hoặc phương thức. Chủ dự án đã [duyệt loại trừ 5 tệp](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7746755396) lúc 00h44 ngày 16/12/2026, gồm bốn lớp này và tệp có hàm Apply() rỗng. Việc duyệt chỉ áp dụng cho từng tệp bên dưới, các tệp khác cùng lớp vẫn được rà riêng.
 
 | Nhóm | Tệp Unity | Dòng đã kiểm tra |
 |---|---|---|
@@ -34,12 +34,14 @@ Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyế
 | M7 | `Network/KT_TCPHandler_Activity.cs` | 15–18 |
 | M9 | `Control/Component/Map/Map_Event.cs` | 12–15 |
 | M10 | `Logic/Global/KTGlobal_Shop.cs` | 11–14 |
+| M10 | `Logic/Settings/KTAutoAttackSetting_Executor.cs` | 17–20 |
 
 Đường dẫn tính từ `Assets/Scripts/FSPlay/KiemVu/`. Hai lệnh hoạt động 50072 và 50135 đi qua `KT_TCPHandler_SpecialEvents.cs`. [Kiểm thử giao thức](../../client/tests/activity_results.gd) bao gồm phản hồi bị chia nhỏ.
 
+`Logic/Settings/KTAutoAttackSetting_Executor.cs:17–20` chỉ có hàm `Apply()` rỗng. Đường thực thi cài đặt đi qua gói 104 và thao tác lưu 50015, xem [kiểm thử tự đánh](../../client/tests/auto_settings.gd).
+
 ## Thành phần chờ xác nhận phạm vi
 
-- `Logic/Settings/KTAutoAttackSetting_Executor.cs:17–20` chỉ có hàm `Apply()` rỗng. Đường thực thi cài đặt đi qua gói 104 và thao tác lưu 50015, xem [kiểm thử tự đánh](../../client/tests/auto_settings.gd).
 - Chạy `python3 scripts/component_usage.py` với cùng `INPUT_ROOT` để ghi `out/migration/component-usage.tsv`. Ở mốc `67914e664`, chưa tìm thấy tên lớp độc lập hoặc GUID ngoài tệp nguồn của 9 thành phần trong `Utilities/UnityComponent/`. Gồm `AnimatedSprite`, `FadeAnimation`, `FitCollider2D`, `ForceRebuildUILayout`, `LockRotation`, `LockZ`, `SpriteTransition`, `SpriteZoom` và `SwingSprite`. Kiểm tra đối chứng tìm thấy `FPSCounter` trong `MainGame.unity`.
 - Phạm vi dò gồm C#, prefab, scene, asset, XML và asmdef của client. Tên tạo động, DLL và gói ngoài có thể có tham chiếu khác. Các tệp trên vẫn ở TODO chờ kết luận. [Kiểm thử bộ dò](../../scripts/test_component_usage.py) phân biệt `AnimatedSprite` với `UIAnimatedSprite`.
 
