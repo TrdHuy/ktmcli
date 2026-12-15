@@ -38,6 +38,20 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
+# The life update can arrive before the server identifies the attacker.
+# Keep the same countdown when that message subsequently updates this prompt.
+func sync_health(alive:bool,maps:Dictionary,map_id:int,point:Vector2) -> bool:
+	if alive:
+		if visible:
+			update_prompt({"close":true})
+		return false
+	if visible or not maps.has(str(map_id)):
+		return false
+	var cell := Vector2i(point/20.0)
+	var location := "Địa điểm trọng thương: %s, vị trí (%d, %d)." % [maps[str(map_id)].Name,cell.x,cell.y]
+	update_prompt({"message":location+"\nĐối tượng đả thương: Chưa rõ.","allowed":false})
+	return true
+
 func update_prompt(change:Dictionary):
 	if change.is_empty():
 		return
