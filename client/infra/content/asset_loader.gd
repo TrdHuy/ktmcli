@@ -120,7 +120,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	var atlases := ["items1","items2"]
 	if terrain.file_exists("items3.webp") or terrain.file_exists("items3.png"):
 		atlases.append("items3")
-	for atlas in atlases:
+	for atlas in atlases+(["lucky"] if terrain.file_exists("lucky.webp") else []):
 		if terrain.file_exists(atlas+".webp"):
 			var sheet := Image.new()
 			if sheet.load_webp_from_buffer(terrain.read_file(atlas+".webp"))!=OK:
