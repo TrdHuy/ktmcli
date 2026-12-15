@@ -213,7 +213,7 @@ def build(out):
             )
             assert 0 <= x < x + w <= sheet.width and 0 <= y < y + h <= sheet.height
             icons[bundle + "/" + sprite.m_Name] = [i, x, y, w, h]
-        sheet.save(out / f"items{i}.png")
+        sheet.save(out / f"items{i}.webp", lossless=True, exact=True)
     from drop_art import build_drops
     build_drops(out, icons)
     missing = sum(

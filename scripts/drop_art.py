@@ -32,4 +32,4 @@ def build_drops(out, icons):
             pivots[key] = [round(pivot.x * w, 4), round((1 - pivot.y) * h, 4)]
     assert PREFIX + DEFAULT in icons and PREFIX + DEFAULT not in pivots
     (out / "drop_pivots.json").write_text(json.dumps(pivots, sort_keys=True), encoding="utf8")
-    sheet.save(out / "items3.png")
+    sheet.save(out / "items3.webp", lossless=True, exact=True)
