@@ -273,3 +273,13 @@ func decorate(owner:int,effect:int,rate:float):
 	var key := request(effect,"Aura",0)
 	if not auras.has(id) or not clips.get(key,{}).get("loop"):
 		auras[id] = {"key":key,"age":0.0,"time":-1.0,"cast":true}
+
+# Entry snapshots carry skill IDs, unlike live visual events. Resolve the
+# effect with the same table and remaining server time as on the HUD.
+func recover_buffs(owner:int,entries,skills:Dictionary,now:int,rate:float):
+	if owner<=0 or not entries is Array:
+		return
+	for buff in entries:
+		var resource:int = skills.get(str(buff[1]),{}).get("StateEffectID",0)
+		if resource>0 and (buff[3]==-1 or buff[2]+buff[3]>now):
+			aura({1:owner,3:resource,4:buff[2],5:buff[3],7:1},now,rate)

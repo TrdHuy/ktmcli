@@ -217,6 +217,7 @@ func session(data:Dictionary):
 	if data.phase=="playing":
 		if spells:
 			effects.start(spells.data.skills,effect_tables.icons,data.get("effects"),data.get("now",0))
+			magic.recover_buffs(data.get("local_id",0),data.get("effects"),spells.data.skills,data.get("now",0),data.get("rate",0))
 		female = data.get("vitals",{}).get("sex",0)==1
 		riding = data.get("riding",false)
 		inventory.load_role(data.get("goods"))
@@ -489,6 +490,10 @@ func receive_casts(session:Dictionary) -> Dictionary:
 		magic.cast(actor,spells.data.skills.get(str(row[3]),{}),sex,session.rate,display[8]==1)
 	if session.get("trace_visual",false) and session.get("auras"):
 		print("VISUAL aura low=",int(session.rate<=20))
+	if spells:
+		for event in session.get("steering",[]):
+			if event.has("buffs") and players.has(event.peer):
+				magic.recover_buffs(event.peer,event.buffs,spells.data.skills,session.now,session.rate)
 	for row in session.get("auras",[]):
 		magic.aura(row,session.now,session.rate)
 	if session.get("trace_visual",false) and session.get("bursts"):
@@ -871,6 +876,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			var walk = Motion.new()
 			walk.facing = row[8]
 			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
+			if spells and row.get(14):
+				magic.recover_buffs(id,row[14],spells.data.skills,session_data.get("now",0),session_data.get("rate",0))
 			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false,"phase":0.0,"action":"normalstand1","fight":0.0,"left":0.0,"period":1.0}
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
