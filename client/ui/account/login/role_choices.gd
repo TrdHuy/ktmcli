@@ -125,7 +125,7 @@ func layout():
 	# The form remains anchored at bottom center. Place the buttons at the
 	# left of the animated model, retaining the compact layout for old packs.
 	var view := get_viewport_rect().size
-	var ratio := view.y/1080.0
+	var ratio := preload("res://ui/account/login/controls.gd").canvas_ratio(view)
 	for i in slots.size():
 		var button:Button = slots[i].button
 		if model.visible or styled:

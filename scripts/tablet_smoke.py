@@ -168,7 +168,7 @@ class Tablet:
             self.tap(960, 858)
             self.wait("SESSION cmd=101 ", 25)
         time.sleep(2)
-        self.tap(1785, 1146)
+        self.tap(1808, 1155)
         entry = self.wait(r"ENTER_OK map=\d+", 180)
         self.wait(r"MAP_PRESENTED " + entry.split()[1] + r" wait_ms=\d+", 90)
         time.sleep(0.6)

@@ -1,8 +1,11 @@
 extends RefCounted
 
-# Both screens inherit the main overlay canvas with Expand scaling.
+# Login, server selection and role screens share the main canvas in Expand mode.
+static func canvas_ratio(view:Vector2) -> float:
+	return minf(view.y/1080.0,view.x/2230.0)
+
 static func layout(canvas:Control,view:Vector2):
-	var ratio := minf(view.y/1080.0,view.x/2230.0)
+	var ratio := canvas_ratio(view)
 	canvas.position = view/2
 	canvas.scale = Vector2.ONE*ratio
 
