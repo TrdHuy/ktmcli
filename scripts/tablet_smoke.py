@@ -109,8 +109,7 @@ class Tablet:
         self.shell("input", "tap", str(x), str(y))
         time.sleep(0.7)
 
-    def fill(self, x, y, key):
-        value = os.environ[key]
+    def fill(self, x, y, value):
         if not re.fullmatch(r"[a-zA-Z0-9_.@-]{1,40}", value):
             raise ValueError("Unsupported QA input")
         self.tap(x, y)
@@ -143,8 +142,8 @@ class Tablet:
         self.wait("VILLAGE_READY", 220)
         time.sleep(1)
         self.capture(guest)
-        self.fill(961, 467, "QA_USER")
-        self.fill(961, 594, "QA_PASSWORD")
+        self.fill(961, 467, os.environ["QA_USER"])
+        self.fill(961, 594, os.environ["QA_PASSWORD"])
         self.tap(961, 810)
         stage = self.wait("SERVER_LIST_READY|SESSION cmd=101 ", 45)
         if stage == "SERVER_LIST_READY":
@@ -157,6 +156,23 @@ class Tablet:
         self.wait(r"MAP_PRESENTED " + entry.split()[1] + r" wait_ms=\d+", 90)
         time.sleep(0.6)
         self.focus()
+
+        return int(entry.split("=")[1])
+
+    def walk_through_gate(self, src, dest, x, y, evidence):
+        self.since = self.shell("date", "+%s.000").strip()
+        self.tap(1067, 75)
+        self.wait(rf"PREVIEW_READY {src}\b", 45)
+        time.sleep(0.6)
+        self.fill(723, 1126, str(x))
+        self.fill(960, 1126, str(y))
+        self.tap(1196, 1126)
+        self.wait(rf"MAP_ROUTE {src}\b", 6)
+        self.tap(1783, 62)
+        self.wait(rf"MAP_PRESENTED map={dest} wait_ms=\d+", 115)
+        time.sleep(1.6)
+        if evidence:
+            self.capture(evidence.with_name(f"{evidence.stem}-gate-{dest}.png"))
 
     def inspect_team(self, path):
         self.tap(348, 214)
@@ -183,6 +199,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Inspect the party without creating or joining one",
     )
+    p.add_argument(
+        "--gates",
+        action="store_true",
+        help="Move a dedicated QA character through gates 6 to 28 and back",
+    )
     p.add_argument("--team-image", type=Path)
     p.add_argument("--evidence", type=Path)
     p.add_argument(
@@ -198,7 +219,7 @@ if __name__ == "__main__":
     device = Tablet(args.serial)
     device.install(args.apk)
     device.connect()
-    device.start(args.guest)
+    region = device.start(args.guest)
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
@@ -207,3 +228,9 @@ if __name__ == "__main__":
         bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
         device.capture(bag)
     device.tap(1373, 191)
+
+    if args.gates:
+        if region != 6:
+            raise RuntimeError("The gate journey requires starting on map 6")
+        device.walk_through_gate(6, 28, 151, 231, args.evidence)
+        device.walk_through_gate(28, 6, 465, 47, args.evidence)
