@@ -386,7 +386,10 @@ func show_session(data:Dictionary):
 	if not settings.visible:
 		settings.panel.hide()
 		quick_items.reset()
-		auto_panel.panel.hide()
+		# A map transition closes system settings, but the auto-fight dialog
+		# survives on the hidden UI layer until gameplay resumes.
+		if data.phase!="loading_region":
+			auto_panel.panel.hide()
 		shells.panel.hide()
 		prayer.panel.hide()
 		welfare.dismiss()

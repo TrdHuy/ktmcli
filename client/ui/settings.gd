@@ -201,6 +201,8 @@ func layout(view:Vector2):
 	panel.position = (view-FRAME*factor)/2
 
 func open(values:Array):
+	if panel.visible:
+		return
 	for i in controls.size():
 		if i in OPTIONS:
 			controls[i].button_pressed = values[i]==1
