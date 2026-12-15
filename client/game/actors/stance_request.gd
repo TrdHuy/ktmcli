@@ -33,6 +33,6 @@ static func prepare(game,jump:bool,learned,selling:bool,seated:bool,flying:bool)
 		return {}
 	if game.riding:
 		return {"warning":"Đang trong trạng thái cưỡi, không thể thực hiện ngồi!"}
-	if game.casting.waiting or game.striking or flying:
+	if not game.skill_finished() or flying:
 		return {}
 	return {"point":game.hero,"direction":game.motion.facing}
