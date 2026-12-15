@@ -2,7 +2,7 @@ extends Control
 
 var launch := Button.new()
 var panel := Panel.new()
-var rows := ItemList.new()
+var rows = preload("res://ui/mail_rows.gd").new()
 var message := RichTextLabel.new()
 var attachments := ItemList.new()
 var textures := {}
@@ -42,7 +42,6 @@ func _ready():
 	panel.add_child(rows)
 	rows.position = Vector2(20,70)
 	rows.size = Vector2(280,385)
-	rows.item_selected.connect(func(index): events.append({"op":"mail","action":"read","id":rows.get_item_metadata(index)}))
 	panel.add_child(message)
 	message.position = Vector2(320,70)
 	message.size = Vector2(460,326)
@@ -58,12 +57,20 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
+func read(id:int):
+	events.append({"op":"mail","action":"read","id":id})
+
 func receive(state:Dictionary):
 	if state.open:
+		rows.scroll_vertical = 0
 		panel.show()
 	selected = state.selected
-	rows.clear()
-	message.clear()
+	for row in state.letters:
+		if not rows.entries.has(row[1]):
+			var entry:Dictionary = rows.make_entry(row[1])
+			entry.card.pressed.connect(read.bind(row[1]))
+	rows.display(state.letters,selected)
+	message.text = ""
 	attachments.clear()
 	attachments.visible = not state.get("attachments",[]).is_empty()
 	message.size.y = 202 if attachments.visible else 326
@@ -79,13 +86,10 @@ func receive(state:Dictionary):
 	claim.disabled = true
 	remove.disabled = true
 	for row in state.letters:
-		var index := rows.add_item(("● " if row[8]==0 else "")+row[11])
-		rows.set_item_metadata(index,row[1])
 		if row[1]!=selected:
 			continue
-		rows.select(index)
 		remove.disabled = false
-		var content := "%s\n%s · %s\n\n%s"%[row[11],row[3],row[4],row[12]]
+		var content := "%s\n%s\n\n%s"%[row[11],row[3],row[12]]
 		if row[10]==1:
 			content += "\n\n"+state.get("money","")
 			claim.disabled = row[13]<=0 and row[14]<=0 and not row[15]
