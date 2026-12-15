@@ -323,6 +323,8 @@ func revived(payload:PackedByteArray):
 		creature[7] = row[3]
 		creature[8] = row[4]
 		creature[9] = row[6]
+		if population.stage.live.has(id):
+			population.stage.live[id] = creature
 		population.changed = true
 		steering.append({"monster":id,"spawn":Vector2(row[2],row[3]),"direction":row[4]})
 		return
@@ -690,6 +692,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0] in [110,127,50134,50073,50074]:
 				receive_player(frame[0],frame[1])
+			if frame[0]==211:
+				if population.stage.loaded(frame[1],steering):
+					population.changed = true
+				continue
 			if frame[0] in [107,413,45019]:
 				receive_motion(frame[0],frame[1])
 				continue
@@ -1052,6 +1058,12 @@ func send_text(command:int,body:String) -> bool:
 	if OS.is_debug_build():
 		print("SESSION sent=",command)
 	return true
+
+func advance_monsters(frame:int):
+	var id:int = population.stage.advance(frame)
+	if id:
+		population.changed = true
+		send_text(211,"%d:%d"%[role_id,id])
 
 func drain_population() -> Dictionary:
 	var result:Dictionary = population.drain()

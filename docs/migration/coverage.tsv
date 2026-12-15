@@ -173,8 +173,6 @@ Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs	85b28af9bb1fa0614675dafa43a5
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Monster.cs	67ccfba317e232967f27e60e4f5451619d396d8f	PARTIAL	scripts/region_data.py	22	scripts/test_map_packs.py
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/MonsterDataXML.cs	ae8eba423d133b15d62abb1e30c347170f0a6dc3	PARTIAL	scripts/region_data.py	22	scripts/test_map_packs.py
 Assets/Scripts/FSPlay/GameEngine/Data/GMapData.cs	53cd9604e4ba1f9d2e5bab9542965e241eac9c55	PARTIAL	client/game/world/terrain.gd	23	scripts/android_region.py
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_NPC.cs	6f572686022a08796bb0b5027a1b42670060b827	PARTIAL	client/infra/network/driver/population.gd	24	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Monster.cs	b49f0836d58d7d92fb6f5bdb1ad6294cd9beae88	PARTIAL	client/infra/network/driver/population.gd	24	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs	39cac86a2b07fdc53cfdd9760dc451d48c822fb2	PARTIAL	client/infra/network/session.gd	24	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Action.cs	78b1670174bf4031cae0530791f6ef60be48b692	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs	cee942a21368120cc871dd77c07a9b7820764b53	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
@@ -763,3 +761,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimati
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Mantle.cs	df05b2e2dab3eeca11dcfffa41585ed36cc0f30a	PORTED	client/game/actors/wardrobe.gd	128	client/tests/wardrobe.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager.cs	530dc80c84e52808123d7d7e61c1c24709a5def9	PORTED	client/game/world/itinerary.gd	128	scripts/test_auto_path.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager_Logic.cs	326c4bb2bb3f9e335eb5344abc30d9b9cd8d1ca8	PORTED	client/game/world/itinerary.gd	128	scripts/test_auto_path.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Monster.cs	b49f0836d58d7d92fb6f5bdb1ad6294cd9beae88	PORTED	client/infra/network/driver/monster_queue.gd	128	client/tests/monster_scene.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_NPC.cs	6f572686022a08796bb0b5027a1b42670060b827	PORTED	client/infra/network/driver/population.gd	128	client/tests/monster_scene.gd

@@ -8,6 +8,7 @@ var zones := {}
 var points := {}
 var residents := {}
 var monsters := {}
+var stage = preload("res://infra/network/driver/monster_queue.gd").new()
 var changed := false
 var watch := 0
 var observed := []
@@ -19,6 +20,7 @@ func clear():
 	points.clear()
 	residents.clear()
 	monsters.clear()
+	stage.clear()
 	changed = false
 
 func receive(command:int,payload:PackedByteArray,map_id:int):
@@ -44,6 +46,7 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 			var monster = Proto.decode("monster_data",Proto.unwrap(payload),[1])
 			if monster!=null:
 				monsters[monster[1]] = monster
+				stage.receive(monster)
 				if watch and monster[11]==watch:
 					observed.append(monster.duplicate())
 				changed = true
@@ -59,7 +62,9 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 			elif command==50051 and fields[1].to_int()==map_id:
 				changed = zones.erase(id) or changed
 			elif command==127:
-				changed = monsters.erase(id) or changed
+				if monsters.erase(id):
+					stage.depart(id)
+					changed = true
 
 func drain() -> Dictionary:
 	if not changed:
@@ -68,7 +73,7 @@ func drain() -> Dictionary:
 	var units := []
 	for record in residents.values():
 		units.append([record[1],record[2],record[3],record[5],record[6],record[8],false])
-	for record in monsters.values():
+	for record in stage.live.values():
 		if record[9]>0:
 			units.append([record[1],record[11],record[2],record[6],record[7],record[8],true])
 	for point in points.values():
@@ -76,6 +81,9 @@ func drain() -> Dictionary:
 	for zone in zones.values():
 		units.append([zone[1],zone[4],zone[5],zone[2],zone[3],0,false,true])
 	var snapshot := {"units":units}
+	if stage.inserted:
+		snapshot.inserted = stage.inserted
+		stage.inserted = 0
 	if observed:
 		snapshot.observed = observed
 		observed = []

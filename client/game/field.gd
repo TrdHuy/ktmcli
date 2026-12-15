@@ -255,8 +255,8 @@ func bundled_suit() -> bool:
 		return false
 	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow))
 
-func entry_ready(gate,now:int,monsters:Dictionary) -> bool:
-	if not gate.visible_frames(now,sprites,monsters):
+func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
+	if not gate.visible_frames(now,sprites,monsters,pending):
 		return false
 	if display[5]==0 and suit and not bundled_suit() and trip.path:
 		if not gate.planned:
@@ -872,16 +872,24 @@ func creature_step(session_data:Dictionary,dt:float):
 		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
 		background.update(session_data,allowed,now)
 	var units:Dictionary = session_data.monsters
+	var inserted:int = session_data.get("population",{}).get("inserted",0)
+	if inserted:
+		release_actor(creatures,inserted)
+		release_actor(fallen,inserted)
 	if quest_trace.role and quest_trace.watching(map_id,now):
 		for row in session_data.get("population",{}).get("observed",[]):
 			quest_trace.spawn("received",row,map_id,now)
-			if not units.has(row[1]):
+			if not units.has(row[1]) and row not in session_data.get("pending_monsters",[]):
 				quest_trace.spawn("sprite_dropped",row,map_id,now)
 	for id in creatures.keys():
 		if not units.has(id):
 			release_actor(creatures,id)
 		elif units[id][9]<=0:
 			var actor:Dictionary = creatures[id]
+			for event in session_data.steering:
+				if event.get("monster")==id and event.has("spawn"):
+					actor.point = event.spawn
+					actor.motion.facing = event.direction
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
 				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"action":"die","age":0.0,"phase":0.0}
 			creatures.erase(id)
@@ -951,6 +959,8 @@ func creature_step(session_data:Dictionary,dt:float):
 			unit.motion.facing = event.direction
 		else:
 			unit.left = 0.0
+			if event.has("direction") and event.has("from"):
+				unit.motion.facing = event.direction
 			unit.point = unit.motion.redirect(terrain,unit.point,event)
 	# The targeting code must see the position displayed this frame.
 	var current := units

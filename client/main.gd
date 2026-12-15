@@ -1137,7 +1137,7 @@ func _process(delta):
 	if playing_field and map_entry.started>=0:
 		var now := Time.get_ticks_msec()
 		var elapsed := now-map_entry.started
-		if game.entry_ready(map_entry,now,session.monsters):
+		if game.entry_ready(map_entry,now,session.monsters,session.pending_monsters):
 			ui.cover.hide()
 			infra.perf.reveal(game.hero)
 			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)

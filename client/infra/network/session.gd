@@ -22,6 +22,7 @@ func snapshot() -> Dictionary:
 	if (phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)) and not driver.check_role_connection():
 		phase = leave_roles()
 	if phase=="playing" and driver.active:
+		driver.advance_monsters(Engine.get_process_frames())
 		driver.population.packs.advance(Engine.get_process_frames(),Time.get_ticks_msec(),driver.pulse.delta)
 	var transfer:bool = phase=="playing" and driver.transfer
 	if transfer:
@@ -90,7 +91,8 @@ func snapshot() -> Dictionary:
 		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"responses":driver.timing.samples,"ping":driver.timing.label(Time.get_ticks_msec()),"bonus_updates":bonus_updates,"icon_states":driver.icon_states,"npc_states":driver.character.get(29,[]),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
 		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"bot_headers":driver.bots,
 		"role_extra":{57:driver.character.get(57),58:driver.character.get(58),34:driver.character.get(34,-1),
-			35:driver.character.get(35,-1),62:driver.character.get(62,0)},"residents":driver.population.residents,"monsters":driver.population.monsters,
+			35:driver.character.get(35,-1),62:driver.character.get(62,0)},"residents":driver.population.residents,"monsters":driver.population.stage.live,
+		"pending_monsters":driver.population.stage.pending,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"attack_speed":driver.character.get(48,0),"cast_speed":driver.character.get(55,0),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),
