@@ -169,6 +169,11 @@ func dismiss():
 	events.clear()
 	hide()
 
+func follow(id:int,point:Vector2,allowed:bool):
+	if visible and allowed and map_id==id and point!=hero:
+		hero = point
+		queue_redraw()
+
 func project(point:Vector2) -> Vector2:
 	var ratio := point/world
 	return bounds.position+Vector2(ratio.x,1-ratio.y)*bounds.size
