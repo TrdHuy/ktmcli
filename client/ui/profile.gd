@@ -8,6 +8,7 @@ var allocation = preload("res://ui/allocation.gd").new()
 var titles = preload("res://ui/titles.gd").new()
 var standing = preload("res://ui/standing.gd").new()
 var events := []
+var gear = preload("res://ui/profile_gear.gd").new()
 var panel := Panel.new()
 var launch := Button.new()
 var face := TextureButton.new()
@@ -102,6 +103,8 @@ func _ready():
 	titles.move_to_front()
 	standing.move_to_front()
 	picker.move_to_front()
+	panel.add_child(gear)
+	panel.hidden.connect(gear.reset)
 
 func update_mode(id:int,value:int):
 	mode.text = "PK  %s     Sát khí  %d"%[MODES.get(id,"Tùy chọn"),value]
