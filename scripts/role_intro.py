@@ -8,7 +8,7 @@ from pathlib import Path
 import UnityPy
 from PIL import Image
 
-from inputs import read
+from inputs import CLIENT, git, read
 
 
 def build(out):
@@ -16,6 +16,7 @@ def build(out):
     objects = dict(re.findall(r"^--- !u!\d+ &(\d+)\n(.*?)(?=^--- |\Z)", prefab, re.M | re.S))
     bundle = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/CreateRole.unity3d"))
     sprites = {o.peek_name(): o for o in bundle.objects if o.type.name == "Sprite"}
+    export_skin(out, objects, sprites)
     clips = []
     for sex, key in enumerate(("male", "female")):
         model = objects[re.search(rf"^  {key}: {{fileID: (\d+)", prefab, re.M)[1]]
@@ -42,6 +43,22 @@ def build(out):
         clips.append(dict(frames=regions, scale=scale, start=start, stop=stop,
                           first=float(params["FirstDuration"]), repeat=float(params["RepeatDuration"])))
     (out / "role_intro.json").write_text(json.dumps(clips, separators=(",", ":")), encoding="utf8")
+
+
+def export_skin(out, objects, sprites):
+    select = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/SelectRole.unity3d"))
+    buttons = {o.peek_name(): o for o in select.objects if o.type.name == "Sprite"}
+    for key, source, name in (("scene", sprites, "Background"), ("back", sprites, "Btn_Back"),
+                              ("slot", buttons, "Class_Khung_NV"), ("picked", buttons, "Class_Khung_Hover"),
+                              ("exit", buttons, "Btn_ThoatGame"), ("enter", buttons, "Btn_VaoGame")):
+        source[name].read().image.save(out / f"role_intro_{key}.png")
+    # The top-right image is a direct reference instead of an atlas sprite.
+    logo = next(row for row in objects.values() if "\n  m_Name: Image\n" in row)
+    parts = [objects[k] for k in re.findall(r"component: {fileID: (\d+)", logo)]
+    guid = next(match[1] for row in parts if (match := re.search(r"m_Sprite: {fileID: 21300000, guid: (\w+)", row)))
+    ref = git("Client", "grep", "-l", guid, CLIENT, "--", "*.png.meta").decode().strip()
+    path = ref.split(":", 1)[1].removesuffix(".meta")
+    (out / "role_intro_logo.png").write_bytes(read("Client", path))
 
 
 def pack(frames):
