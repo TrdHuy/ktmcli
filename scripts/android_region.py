@@ -196,7 +196,7 @@ class Game(StreamRequestHandler):
             if cmd in (111,50065,50066,50076) or (cmd==50099 and self.server.people_only):
                 body=bytes(v ^ 0x8C for v in packet[7:])
                 if cmd==111:
-                    assert body==b"75"
+                    assert body==b"75",body
                     gear=record({1:301,2:3737,3:3,4:12,9:1,13:1})
                     message=record({1:75,2:"Leader",4:1,5:18,27:gear})
                     self.wfile.write(struct.pack("<IH",len(message)+2,111)+message)
@@ -231,7 +231,7 @@ class Game(StreamRequestHandler):
                         self.wfile.write(struct.pack("<IH",len(message)+2,119)+message)
                     continue
                 elif cmd==50066:
-                    assert body==b"75"
+                    assert body==b"75",body
                     message=record({2:75,3:"Leader",7:18,8:285,9:163,24:1,36:"Sample"})
                     self.wfile.write(struct.pack("<IH",len(message)+2,50066)+message)
                     self.server.located.set()
@@ -246,7 +246,7 @@ class Game(StreamRequestHandler):
                     self.server.found_player.set()
                     continue
                 elif cmd==50099:
-                    assert body==b"75"
+                    assert body==b"75",body
                     message=record({2:75,3:"Leader",7:18,22:4,36:"Sample"})
                     self.wfile.write(struct.pack("<IH",len(message)+2,50099)+message)
                     self.server.detail.set()
@@ -1849,7 +1849,8 @@ def run():
             print("PASS Android player location 50066 and return to results")
             bottom_tap("nearby")
             time.sleep(1.2)
-            tap_panel(156,365)
+            # Scout occupied row one before Leader arrived via 110.
+            tap_panel(156,412)
             tap_panel(1396,89)
             capture("nearby-actions")
             tap_panel(428,342)
