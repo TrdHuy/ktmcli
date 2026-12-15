@@ -618,7 +618,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if update!=null and int(update[1]) in [1,2]:
 					progress_event = update
 				continue
-			if frame[0] in [50005,50033]:
+			if frame[0] in [50005,50030,50033]:
 				dialog_frame(frame[0],frame[1])
 				continue
 			if frame[0] in [125,139,156]:
@@ -872,8 +872,7 @@ func drop(keep_servers:=false):
 	identity = ""
 	villages.clear()
 	roster.clear()
-	conversation = {}
-	conversation_changed = false
+	lua_dialog.reset()
 	task_events.clear()
 	early_items.clear()
 	bag_events.clear()
@@ -1168,8 +1167,7 @@ func map_change(payload:PackedByteArray):
 			spawn = Vector2(message[4],message[5])
 			for index in range(3,7):
 				character[index+9] = message[index]
-			conversation = {}
-			conversation_changed = false
+			lua_dialog.reset()
 			steering.clear()
 			bots.clear()
 			peers.clear()
@@ -1278,57 +1276,20 @@ func take_tasks() -> Array:
 	task_events = []
 	return result
 
-var conversation := {}
-var conversation_changed := false
+var lua_dialog := preload("res://infra/network/driver/lua_dialog.gd").new()
 
 func dialog_frame(command:int,body:PackedByteArray):
-	if command==50033:
-		conversation = {}
-	else:
-		var data = Proto.decode("g2_c_lua_npcdialog",Proto.unwrap(body))
-		if data==null or not data[3] is String:
-			return
-		conversation = data
-	conversation_changed = true
+	lua_dialog.receive(command,body)
 
 func take_dialog() -> Dictionary:
-	if not conversation_changed:
-		return {}
-	conversation_changed = false
-	if conversation.is_empty():
-		return {"close":true}
-	var title := ""
-	var npc = population.residents.get(conversation[2])
-	if npc!=null and npc[3] is String:
-		title = npc[3]
-	var options:Dictionary = conversation[4] if conversation[4]!=null else {}
-	var items:Array = conversation[5] if conversation[5]!=null else []
-	var selectable:bool = conversation[6] and not items.is_empty()
-	var entries := []
-	for item in items:
-		entries.append({"id":item[1],"quantity":item[2],"bound":item[3]})
-	return {"id":conversation[1],"npc":conversation[2],"title":title,"body":conversation[3],
-		"choices":{} if selectable else options.duplicate(),"items":entries,"selectable":selectable}
+	return lua_dialog.take(population.residents)
 
 func reply_bytes(data:Dictionary) -> PackedByteArray:
-	if conversation.is_empty() or data.id!=conversation[1] or data.npc!=conversation[2]:
-		return []
-	var selected = null
-	var answer := 0
-	if conversation[6] and conversation[5]:
-		var index:int = data.get("item",-1)
-		if index<0 or index>=conversation[5].size():
-			return []
-		selected = conversation[5][index]
-	elif conversation[4] and conversation[4].has(data.get("choice")):
-		answer = data.choice
-	else:
-		return []
-	return Proto.encode("c2_g_lua_npcdialog",{1:conversation[1],2:conversation[2],3:answer,4:selected,5:conversation[7]})
+	return lua_dialog.reply(data).get("body",PackedByteArray())
 
 func reply_dialog(data:Dictionary) -> bool:
-	var bytes := reply_bytes(data)
-	return bytes.is_empty() or write_frame(Wire.payload(50006,bytes,Time.get_ticks_msec()))==OK
+	var answer := lua_dialog.reply(data)
+	return answer.is_empty() or write_frame(Wire.payload(answer.command,answer.body,Time.get_ticks_msec()))==OK
 
 var recovery_ticket = null
 

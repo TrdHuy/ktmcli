@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
     "contact_pick": "contact clicks",
     "quest_resident": "quest resident",

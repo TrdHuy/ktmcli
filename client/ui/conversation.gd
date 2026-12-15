@@ -148,10 +148,18 @@ func dismiss():
 	info.hide()
 	stack.show()
 
+func response(key:String,value:int):
+	var intent := {"op":"answer","id":current.id,"npc":current.npc}
+	if current.has("item_id"):
+		intent.item_id = current.item_id
+		intent.db_id = current.db_id
+	intent[key] = value
+	events.append(intent)
+
 func answer(key:int):
 	if not visible or info.visible or not current.choices.has(key):
 		return
-	events.append({"op":"answer","id":current.id,"npc":current.npc,"choice":key})
+	response("choice",key)
 
 func pick(index:int):
 	if not visible or not current.selectable or not options.has(index):
@@ -167,7 +175,7 @@ func pick(index:int):
 
 func confirm():
 	if visible and not info.visible and selected>=0:
-		events.append({"op":"answer","id":current.id,"npc":current.npc,"item":selected})
+		response("item",selected)
 
 func drain() -> Array:
 	var result := events
