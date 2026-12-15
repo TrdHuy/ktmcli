@@ -1653,7 +1653,7 @@ def run():
         wait("EFFECT_DETAIL 1401")
         time.sleep(0.35)
         capture("effect")
-        adb("shell","input","tap","1164","217")
+        adb("shell","input","tap","745","222")
         wait("EFFECT_CLOSED")
         time.sleep(0.25)
         bottom_tap("toggle")
