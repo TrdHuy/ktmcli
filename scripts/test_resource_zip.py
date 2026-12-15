@@ -57,7 +57,12 @@ def verify(folder, assets, godot):
     grid = region["grid"]["url"]
     payload = fixtures(folder, files[grid])
     replacement = dict(packs["actors"], sha256="1" * 64)
-    payload.update(packs=packs, grid=region["grid"], replacement=replacement)
+    wrong = folder / "sample.zip"
+    bad_hash = digest(wrong.read_bytes())
+    bad_url = f"regions/{bad_hash}.zip"
+    files[bad_url] = wrong
+    invalid = dict(sha256=bad_hash, url=bad_url, size=wrong.stat().st_size)
+    payload.update(invalid_images=invalid, packs=packs, grid=region["grid"], replacement=replacement)
     manifest = folder / "manifest.json"
     manifest.write_text(json.dumps(payload))
     hits = collections.Counter()
@@ -68,13 +73,13 @@ def verify(folder, assets, godot):
             hits[key] += 1
             if key == "catalog.json":
                 doc = catalog
-                if hits[key] == 3:
+                if hits[key] == 2:
                     doc = dict(catalog, version="candidate", packs=dict(packs, actors=replacement))
                 data = json.dumps(doc).encode()
             elif key == "regions/offline.json":
                 data = json.dumps([region]).encode()
             elif key == "regions/6.json":
-                data = json.dumps(region).encode()
+                data = json.dumps(region if hits[key] < 3 else dict(region, images=invalid)).encode()
             elif key in files:
                 data = files[key].read_bytes()
                 if hits[key] == 1 or (key == grid and hits[key] == 3):
@@ -110,7 +115,7 @@ def verify(folder, assets, godot):
     print(result.stdout, end="")
     assert result.returncode == 0 and "ERROR" not in result.stdout
     assert result.stdout.count("PASS ZIP") == 2
-    assert hits == {"catalog.json": 3, "world.zip": 1, "actors.zip": 3, "outfit.zip": 2,
+    assert hits == {"catalog.json": 2, "world.zip": 1, "actors.zip": 8, bad_url: 5, "outfit.zip": 2,
                     "regions/offline.json": 2, "regions/6.json": 3, grid: 4, region["images"]["url"]: 1}, hits
     print("PASS ZIP request counts and cache reuse")
 

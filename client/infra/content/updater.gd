@@ -71,6 +71,20 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	print("VERIFIED ",item.url)
 	return DirAccess.rename_absolute(part,file)==OK
 
+const MAX_RETRIES := 5
+const RETRY_DELAY := 2.0
+
+# Mandatory downloads and map transfers permit five retries. A map
+# decode failure stops on the fifth attempt, including the initial one.
+func required_pack(item:Dictionary) -> bool:
+	for attempt in range(1,MAX_RETRIES+2):
+		if attempt>1:
+			await get_tree().create_timer(RETRY_DELAY).timeout
+		meter.begin(item,Time.get_ticks_msec())
+		if await ensure(item,meter.transfer):
+			return true
+	return false
+
 func start(config:Dictionary):
 	if busy:
 		return
@@ -98,8 +112,7 @@ func start(config:Dictionary):
 		for item in missing:
 			var id:String = item.url.get_basename()
 			status.phase = "loading "+id
-			meter.begin(item,Time.get_ticks_msec())
-			if not await ensure(item,meter.transfer):
+			if not await required_pack(item):
 				reason = "verification "+id
 				break
 			meter.finish()
@@ -154,15 +167,25 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 		var doc = JSON.parse_string(result[0].get_string_from_utf8())
 		if Region.valid(doc,id):
 			progress.total = int(doc.grid.size)+int(doc.images.size)
-			for item in [doc.grid,doc.images]:
-				if not await ensure(item,progress):
-					busy = false
-					return {}
-				progress.done += int(item.size)
-			data = Region.unpack(doc,store.path(doc.grid))
 			var count := int(definition.HorizontalCount)*int(definition.VerticalCount)
-			if not data.is_empty() and not loader.switch_images(store.path(doc.images),count):
+			for attempt in range(1,MAX_RETRIES+2):
+				if attempt>1:
+					await get_tree().create_timer(RETRY_DELAY).timeout
+				progress.done = 0
+				if not await ensure(doc.grid,progress):
+					continue
+				progress.done = int(doc.grid.size)
+				if not await ensure(doc.images,progress):
+					continue
+				progress.done = progress.total
+				data = Region.unpack(doc,store.path(doc.grid))
+				if data and loader.switch_images(store.path(doc.images),count):
+					break
+				var broken:Dictionary = doc.images if data else doc.grid
 				data.clear()
+				DirAccess.remove_absolute(store.path(broken))
+				if attempt>=MAX_RETRIES:
+					break
 	busy = false
 	return data
 
