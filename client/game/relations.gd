@@ -4,6 +4,7 @@ enum Mode { PEACE, TEAM, GUILD, ALL, MORAL, CUSTOM, SERVER }
 const CAPACITY := 10
 const MAX_ENEMIES := 4
 var slots := []
+var labels := {}
 var target := 0
 
 static func faction_match(a:Dictionary,b:Dictionary,key:int) -> bool:
@@ -36,32 +37,72 @@ static func classify(me:Dictionary,peer:Dictionary,allowed:bool,challenged:bool,
 static func describe(row:Dictionary,factions:Dictionary) -> Dictionary:
 	var faction:Dictionary = factions.get(str(row.get(4,0)),{})
 	return {"id":row[1],"name":row[2],"level":row.get(5,0),"school":faction.get("Name",""),
-		"hp":row.get(16,0),"maximum":row.get(17,0),"picture":row.get(24,0)}
+		"element":int(faction.get("Elemental",0)),"hp":row.get(16,0),"maximum":row.get(17,0),"picture":row.get(24,0)}
 
-func refresh(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factions:Dictionary,show_enemies:bool) -> Dictionary:
-	var near := []
-	var enemies := []
+func refresh(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factions:Dictionary,show_enemies:bool,
+		scan_near:=true,scan_enemies:=true) -> Dictionary:
+	var result := {}
+	if scan_near:
+		result.near = nearby(data,hero,players,allowed,factions)
+	if scan_enemies:
+		result.enemies = closest(data,hero,players,allowed,factions) if show_enemies else []
+	return result
+
+func nearby(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factions:Dictionary) -> Array:
 	var peers:Dictionary = data.nearby
-	# Unity vacates old slots before filling from the first ten server entries.
-	slots = slots.filter(func(id):
-		return peers.has(id) and Vector2(peers[id][13],peers[id][14]).distance_to(hero)<=1500)
-	for id in peers.keys().slice(0,CAPACITY):
-		if id not in slots and slots.size()<CAPACITY:
-			slots.append(id)
-	for id in peers:
-		var present := players.has(id)
-		if id not in slots and not (show_enemies and present):
+	if slots.is_empty():
+		slots.resize(CAPACITY)
+		labels.clear()
+	# A freed slot is filled before later slots, which stay in place. The
+	# distance test applies only to old entries, not to incoming roles.
+	for i in slots.size():
+		var id = slots[i]
+		if id==null:
 			continue
+		if not peers.has(id) or Vector2(peers[id][13],peers[id][14]).distance_to(hero)>1500:
+			labels.erase(id)
+			slots[i] = null
+	for id in peers.keys().slice(0,CAPACITY):
+		if id in slots:
+			continue
+		var empty := slots.find(null)
+		if empty<0:
+			break
 		var challenged:bool = id==data.duel_id or data.hostile.has(id)
 		var entry := describe(peers[id],factions)
-		entry.kind = classify(data.relation,peers[id],allowed,challenged,data.members.has(id)) if present else ""
-		if id in slots:
-			near.append(entry)
-		if show_enemies and present and enemy(data.relation,peers[id],allowed,challenged,data.members.has(id)):
-			entry.distance = hero.distance_squared_to(players[id].point)
-			enemies.append(entry)
-	enemies.sort_custom(func(a,b):return a.distance<b.distance)
-	return {"near":near,"enemies":enemies.slice(0,MAX_ENEMIES)}
+		entry.kind = classify(data.relation,peers[id],allowed,challenged,data.members.has(id)) if players.has(id) else ""
+		entry.slot = empty
+		slots[empty] = id
+		labels[id] = entry
+	var entries := []
+	for id in slots:
+		if id!=null:
+			entries.append(labels[id])
+	return entries
+
+func closest(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factions:Dictionary) -> Array:
+	var found := []
+	for id in data.nearby:
+		if not players.has(id):
+			continue
+		var peer:Dictionary = data.nearby[id]
+		var challenged:bool = id==data.duel_id or data.hostile.has(id)
+		if not enemy(data.relation,peer,allowed,challenged,data.members.has(id)):
+			continue
+		# OrderBy uses role coordinates, not interpolated sprite positions.
+		# Insert after equal distances to keep the original server order.
+		var distance := hero.distance_to(Vector2(peer[13],peer[14]))
+		var index := 0
+		while index<found.size() and found[index].distance<=distance:
+			index += 1
+		if index>=MAX_ENEMIES:
+			continue
+		var entry := describe(peer,factions)
+		entry.distance = distance
+		found.insert(index,entry)
+		if found.size()>MAX_ENEMIES:
+			found.pop_back()
+	return found
 
 static func enemy(me:Dictionary,peer:Dictionary,allowed:bool,challenged:bool,teammate:bool) -> bool:
 	if not allowed:

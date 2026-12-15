@@ -4,11 +4,18 @@ var events := []
 var launch := Button.new()
 var panel := Panel.new()
 var rows := VBoxContainer.new()
-var enemies := VBoxContainer.new()
+var enemies := Control.new()
 var target := Button.new()
 var peer_id := 0
 var elapsed := 1.0
 var age := 0.2
+
+const COLORS = preload("res://ui/contact_row.gd").COLORS
+const NAME_COLORS := {"danger":Color("ff52df"),"enemy":Color("ff5200")}
+const ANCHORS := [Vector2(548,388),Vector2(403,575.19),Vector2(594,622),Vector2(733,477.81)]
+var enemy_elapsed := 1.0
+var scroll := ScrollContainer.new()
+var cells := []
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -21,14 +28,15 @@ func _ready():
 		elapsed = 1.0
 		panel.visible = not panel.visible)
 	add_child(enemies)
-	enemies.position = Vector2(1090,245)
-	for i in 4:
-		var button := Button.new()
-		enemies.add_child(button)
-		button.custom_minimum_size = Vector2(178,42)
-		button.clip_text = true
-		button.pressed.connect(func():select(button.get_meta("role"),true))
-		button.hide()
+	enemies.mouse_filter = MOUSE_FILTER_IGNORE
+	for i in ANCHORS.size():
+		var face := make_button(enemies,true)
+		face.size = Vector2(90,90)
+		face.expand_icon = true
+		face.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var caption := label(face,-135,-49,360,50,Color.WHITE)
+		caption.add_theme_font_size_override("font_size",30)
+		caption.add_theme_constant_override("outline_size",4)
 	add_child(target)
 	target.position = Vector2(788,10)
 	target.size = Vector2(286,98)
@@ -36,48 +44,96 @@ func _ready():
 	target.hide()
 	target.pressed.connect(func():events.append({"op":"people","action":"info","role":peer_id}))
 	add_child(panel)
-	panel.size = Vector2(620,472)
+	panel.size = Vector2(441,328.7757)
 	panel.hide()
-	var close := Button.new()
-	panel.add_child(close)
-	close.position = Vector2(474,12)
-	close.size = Vector2(126,48)
-	close.text = "Đóng"
-	close.pressed.connect(panel.hide)
-	var title := Label.new()
-	panel.add_child(title)
-	title.position = Vector2(24,24)
-	title.text = "Người chơi lân cận"
-	panel.add_child(rows)
-	rows.position = Vector2(20,72)
-	rows.size = Vector2(580,380)
-	rows.add_theme_constant_override("separation",2)
+	for header in [["Người chơi",0,201],["Phái",201,149],["Cấp",350,91]]:
+		label(panel,header[1],0,header[2],62,Color("ffe700")).text = header[0]
+	panel.add_child(scroll)
+	scroll.position = Vector2(0,69.39)
+	scroll.size = Vector2(441,254.39)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.add_child(rows)
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rows.add_theme_constant_override("separation",0)
+	for i in 10:
+		var row := make_button(rows,false)
+		row.flat = true
+		row.custom_minimum_size = Vector2(441,50)
+		cells.append({"row":row,"title":label(row,0,0,201,50,Color.WHITE),
+			"school":label(row,201,0,149,50,Color.WHITE),"level":label(row,350,0,91,50,Color("ff9c00"))})
 
-func select(id:int,enemy:bool):
-	events.append({"op":"select_peer","role":id,"enemy":enemy})
-	panel.hide()
+func make_button(container:Control,enemy:bool) -> Button:
+	var button := Button.new()
+	container.add_child(button)
+	button.hide()
+	button.button_down.connect(func(): button.set_meta("down",button.get_meta("role",0)))
+	button.pressed.connect(select.bind(button,enemy))
+	return button
 
-func display(data:Dictionary):
-	for node in rows.get_children():
-		rows.remove_child(node)
-		node.queue_free()
-	for entry in data.near:
-		var row := Button.new()
-		row.text = "%s    Cấp %d    %s"%[entry.name,entry.level,entry.school]
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.custom_minimum_size = Vector2(574,35)
-		row.clip_text = true
-		row.pressed.connect(select.bind(entry.id,false))
-		rows.add_child(row)
-		if entry.kind:
-			row.add_theme_color_override("font_color",Color("ff7676") if entry.kind=="danger" else Color("ffcc66"))
-	for i in enemies.get_child_count():
-		var button:Button = enemies.get_child(i)
-		button.visible = i<data.enemies.size()
-		if button.visible:
-			var entry:Dictionary = data.enemies[i]
-			button.text = entry.name
-			button.set_meta("role",entry.id)
+func label(container:Control,x:int,y:int,width:int,height:int,tint:Color) -> Label:
+	var field := Label.new()
+	container.add_child(field)
+	field.position = Vector2(x,y)
+	field.size = Vector2(width,height)
+	field.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	field.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	field.mouse_filter = MOUSE_FILTER_IGNORE
+	field.clip_text = true
+	field.add_theme_font_size_override("font_size",26)
+	field.add_theme_color_override("font_color",tint)
+	return field
+
+func layout(view:Vector2):
+	var factor := minf(view.x/2230.0,view.y/1080.0)
+	panel.scale = Vector2.ONE*factor
+	panel.position = Vector2(0,view.y/2-(132.11215+panel.size.y/2)*factor)
+	enemies.position = view
+	enemies.scale = panel.scale
+	for i in ANCHORS.size():
+		enemies.get_child(i).position = -ANCHORS[i]-Vector2(45,22.90715)
+
+func select(button:Button,enemy:bool):
+	var id:int = button.get_meta("role",0)
+	var down:int = button.get_meta("down",id)
+	if button.has_meta("down"):
+		button.remove_meta("down")
+	if button.visible and id>0 and id==down:
+		events.append({"op":"select_peer","role":id,"enemy":enemy})
+
+func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
+	if data.has("near"):
+		var occupied := {}
+		for entry in data.near:
+			occupied[entry.slot] = true
+			var cell:Dictionary = cells[entry.slot]
+			cell.row.set_meta("role",entry.id)
+			cell.title.text = entry.name
+			cell.title.add_theme_color_override("font_color",NAME_COLORS.get(entry.kind,Color.WHITE))
+			cell.school.text = entry.school
+			cell.school.add_theme_color_override("font_color",COLORS.get(entry.element,Color.WHITE))
+			cell.level.text = str(entry.level)
+		for i in cells.size():
+			cells[i].row.visible = occupied.has(i)
+	if data.has("enemies"):
+		for i in enemies.get_child_count():
+			var button:Button = enemies.get_child(i)
+			button.visible = i<data.enemies.size()
+			if button.visible:
+				var entry:Dictionary = data.enemies[i]
+				button.get_child(0).text = entry.name
+				button.set_meta("role",entry.id)
+				button.icon = textures.get(portraits.get(str(entry.picture),{}).get("SpriteName",""))
+			else:
+				button.icon = null
+				button.set_meta("role",0)
+
+func portrait(id:int,info:Dictionary,textures:Dictionary):
+	var image = textures.get(info.get("SpriteName",""))
+	if image:
+		for button in enemies.get_children():
+			if button.visible and button.get_meta("role",0)==id:
+				button.icon = image
 
 func focus_peer(entry:Dictionary):
 	peer_id = entry.get("id",0)
@@ -89,5 +145,7 @@ func reset():
 	panel.hide()
 	focus_peer({})
 	display({"near":[],"enemies":[]})
+	scroll.scroll_vertical = 0
 	elapsed = 1.0
+	enemy_elapsed = 1.0
 	age = 0.2
