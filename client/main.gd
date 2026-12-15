@@ -341,6 +341,14 @@ func handle(intent:Dictionary):
 				ui.draw_panel.display(drawing.view())
 			elif drawing.warning:
 				ui.notice(drawing.warning)
+		"trade":
+			var warning:String = intent.get("warning","")
+			if intent.get("action",0) in [5,6]:
+				warning = ui.trade.item_warning(intent)
+			if warning:
+				ui.notice(warning)
+			else:
+				infra.perform(op,intent)
 		"stall":
 			if intent.has("review"):
 				ui.stalls.review(intent)
@@ -369,7 +377,7 @@ func handle(intent:Dictionary):
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","second_password","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","second_password","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -603,12 +611,11 @@ func _process(delta):
 		if ui.bag.visible:
 			ui.bag.before_update(session.bag_events)
 			show_bag()
-		if ui.trade.visible or ui.stalls.visible:
+		if ui.trade.visible:
+			ui.trade.set_inventory(preload("res://game/exchange.gd").inventory(game,item_context()),ui.hud.textures)
+		if ui.stalls.visible:
 			var updated_stock:Array = preload("res://game/shop.gd").stock(session.goods,game.items,false)
-			if ui.trade.visible:
-				ui.trade.set_inventory(updated_stock)
-			if ui.stalls.visible:
-				ui.stalls.set_inventory(preload("res://game/stall_items.gd").decorate(updated_stock,game.items,game.icons,game.rating))
+			ui.stalls.set_inventory(preload("res://game/stall_items.gd").decorate(updated_stock,game.items,game.icons,game.rating))
 		if ui.submission.visible and not ui.submission.code.visible:
 			submission.sync(session.goods)
 			ui.submission.display(submission.view())
@@ -701,7 +708,9 @@ func _process(delta):
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
 	if session.trade:
-		ui.trade.display(preload("res://game/shop.gd").trade(session.trade,session.goods,game.items,session.money))
+		ui.trade.display(preload("res://game/exchange.gd").screen(game,session,item_context()),ui.hud.textures)
+	elif ui.trade.visible:
+		ui.trade.available = session.money
 	if session.stall:
 		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items,game.icons,game.rating),ui.hud.textures,game.capacity)
 	if ui.auto_panel.panel.visible and session.bag_events and session.phase=="playing":

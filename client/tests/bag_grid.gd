@@ -26,9 +26,13 @@ static func run(root,shop,request,stones,exchange,seller):
 	var stall = seller.new()
 	root.add_child(trade)
 	root.add_child(stall)
-	trade.set_inventory(rows)
+	trade.set_inventory(trade_grid(rows))
 	stall.display({"mode":"sell","title":"Store","items":rows,"listed":[rows[1]]})
-	trade.inventory.select(1)
+	trade.state.ticket = 22
+	trade.show()
+	trade.inventory.get_child(3).get_child(0).pressed.emit()
+	var action = trade.events.pop_front().actions[0].intent
+	assert(trade.item_warning(action).is_empty())
 	stall.inventory.select(1)
 	stall.price.value = 100
 	assert(not stall.post.disabled)
@@ -45,12 +49,12 @@ static func run(root,shop,request,stones,exchange,seller):
 	gear[7] = 1
 	reduced[3] = 100
 	rows = shop.stock(refreshed,records,false)
-	trade.set_inventory(rows)
+	trade.set_inventory(trade_grid(rows))
 	stall.set_inventory(rows)
-	assert(trade.bag.size()==1 and not trade.inventory.is_anything_selected())
+	assert(trade.state.bag.slots.size()==1 and not trade.item_warning(action).is_empty())
 	assert(stall.items.size()==1 and stall.post.disabled and stall.listed.size()==1)
 	stall.post.pressed.emit()
-	trade.put.pressed.emit()
+	trade.inventory.get_child(3).get_child(0).pressed.emit()
 	assert(stall.events.is_empty() and trade.events.is_empty())
 	submit.sync(refreshed)
 	crystals.sync({"money":1,"locked":2,"goods":refreshed})
@@ -61,3 +65,9 @@ static func run(root,shop,request,stones,exchange,seller):
 	trade.free()
 	stall.free()
 	print("PASS bag grid ordering, transfer, staged items, stale exchange and stall actions")
+
+static func trade_grid(rows:Array) -> Dictionary:
+	var slots := {}
+	for row in rows:
+		slots[row.source[11]] = {"name":row.name,"source":row.source,"id":row.source[2],"icon":[],"count":row.amount}
+	return {"slots":slots,"capacity":4}
