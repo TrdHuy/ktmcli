@@ -49,10 +49,10 @@ func _draw():
 	var elapsed:float = state.elapsed
 	var title:String = state.title
 	var prefs:Array = state.get("display",[])
-	for effect in state.get("auras",[]):
-		if effect.ground:
-			draw_effect(effect,origin)
 	var units := []
+	const Fx = preload("res://game/actors/effect_state.gd")
+	Fx.enqueue(units,state.get("auras",[]),origin)
+	Fx.enqueue(units,state.get("magic",[]),origin)
 	if not prefs or prefs[5]==0:
 		var outfit:Array = state.get("outfit",[])
 		units.append([focus,null if not outfit else {"parts":outfit,"title":title,"self":true,"tint":state.get("tint",Color.WHITE)}])
@@ -85,7 +85,9 @@ func _draw():
 		var u = entry[1]
 		if u is Dictionary and u.get("stall",""):
 			label(u.stall,entry[0]+Vector2(0,-129),18,GOLD)
-		if u is Dictionary and u.has("world"):
+		if u is Dictionary and u.has("effect"):
+			draw_effect(u,origin)
+		elif u is Dictionary and u.has("world"):
 			preload("res://game/actors/drop_draw.gd").paint(self,u,textures)
 		elif u is int:
 			var anim:Dictionary = clips["MeleeWNormalStand"]
@@ -119,17 +121,12 @@ func _draw():
 			if pose.is_empty():
 				continue
 			actor("town",pose,entry[0],u[0],Color("89ff95"))
-	for effect in state.get("auras",[]):
-		if not effect.ground:
-			draw_effect(effect,origin)
-	for effect in state.get("magic",[]):
-		draw_effect(effect,origin)
 
 func draw_effect(effect:Dictionary,origin:Vector2):
 	var box:Array = effect.rect
 	var size := Vector2(box[2],box[3])
 	var point:Vector2 = origin+effect.point*Vector2(1,-1)+Vector2(box[4]+160,box[5]-140)
-	draw_texture_rect_region(effect.image,Rect2(point,size),Rect2(Vector2(box[0],box[1]),size))
+	draw_texture_rect_region(effect.image,Rect2(point,size),Rect2(Vector2(box[0],box[1]),size),effect.tint)
 
 # An absent animation affects only its owner. Keep the remaining draw list alive.
 static func npc_pose(unit:Array,poses:Array,elapsed:float) -> Array:

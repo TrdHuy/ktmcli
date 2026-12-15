@@ -1,4 +1,5 @@
 extends RefCounted
+const Fx = preload("res://game/actors/effect_state.gd")
 
 var clips := {}
 var pending := {}
@@ -49,7 +50,7 @@ func burst(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 		running = running.filter(func(old): return old.target!=target or old.id!=id)
 	running.append({"lived":0.0,"key":request(id,"Explode",0),"id":id,"age":-maxf(0,row[5]),"target":target,"point":Vector2(row[3],row[4])})
 
-func advance(dt:float,points:Dictionary) -> Array:
+func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Array:
 	cleanup += dt
 	for job in running:
 		job.lived += dt
@@ -83,11 +84,12 @@ func advance(dt:float,points:Dictionary) -> Array:
 			continue
 		var slot := floori(job.age*2*clip.frames.size())
 		cue(job,clip,slot)
-		output.append({"point":job.point,"image":clip.image,"rect":clip.frames[slot]})
+		Fx.terrain(job,dt,zones,side)
+		output.append(Fx.frame(job,job.point,clip,slot))
 		job.age += dt
 		keep.append(job)
 	running = keep
-	advance_motion(dt,points,output)
+	advance_motion(dt,points,output,zones,side)
 	return output
 
 static func direction(vector:Vector2) -> int:
@@ -117,7 +119,7 @@ func spawn(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 		"direction":heading,"speed":row[8],"still":still,"duration":duration,"loop":row[10],
 		"age":-maxf(0,row[11]),"elapsed":0.0,"phase":"Fly","key":request(row[2],"Fly",heading)})
 
-func advance_motion(dt:float,points:Dictionary,output:Array):
+func advance_motion(dt:float,points:Dictionary,output:Array,zones:PackedByteArray,side:int):
 	var keep := []
 	for job in motion:
 		if job.age<0 or pending.has(job.key):
@@ -162,7 +164,8 @@ func advance_motion(dt:float,points:Dictionary,output:Array):
 			var progress := fmod(job.age,0.5)*2 if job.loop else minf(1,job.age*2)
 			var slot := mini(clip.frames.size()-1,floori(progress*clip.frames.size()))
 			cue(job,clip,slot)
-			output.append({"point":job.point,"image":clip.image,"rect":clip.frames[slot]})
+			Fx.terrain(job,dt,zones,side)
+			output.append(Fx.frame(job,job.point,clip,slot))
 		job.age += dt
 		job.elapsed += dt
 		keep.append(job)
@@ -184,7 +187,7 @@ func aura(row:Dictionary,now:int,rate:float):
 	var age := 0.0
 	auras[id] = {"key":key,"age":age,"time":-1.0 if row[5]==-1 else maxf(0,(row[4]+row[5]-now)/1000.0)}
 
-func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false) -> Array:
+func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dictionary={}) -> Array:
 	var result := []
 	for id in auras.keys():
 		var job:Dictionary = auras[id]
@@ -199,9 +202,10 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false) -> Array:
 		if not clip or (not clip.loop and job.age>=1.0):
 			auras.erase(id)
 			continue
-		if not (hide_cast if job.get("cast") else hidden):
-			var frame := floori(fmod(job.age,1.0)*clip.frames.size())
-			result.append({"point":points[id.x],"ground":clip.ground,"rect":clip.frames[frame],"image":clip.image})
+		if not Fx.attached(job,dt,hide_cast if job.get("cast") else hidden,owners.get(id.x,1.0)):
+			continue
+		var frame := floori(fmod(job.age,1.0)*clip.frames.size())
+		result.append(Fx.frame(job,points[id.x],clip,frame,clip.ground))
 		job.age += dt
 	return result
 

@@ -712,6 +712,8 @@ func compare_updates(path:String):
 	check_family()
 	check_roster()
 	check_officers()
+	preload("res://tests/effect_state.gd").run(preload("res://game/actors/effect_state.gd"))
+	preload("res://tests/effect_state.gd").integration(preload("res://game/actors/magic.gd").new())
 	check_bursts()
 	check_flights()
 	check_ground_fx()
@@ -4873,6 +4875,7 @@ func check_auras():
 	magic.aura(row,1600,21)
 	assert(magic.overlays(points,false,0.1)[0].rect==0)
 	assert(not magic.overlays(points,true,0.95))
+	assert(not magic.overlays(points,false,0.1))
 	assert(magic.overlays(points,false,0.1)[0].rect==0)
 	magic.aura(row,6001,30)
 	assert(not magic.overlays(points,false,0.1))
@@ -4910,6 +4913,9 @@ func check_cast_fx():
 	var points := {9:Vector2.ZERO,7:Vector2.ONE}
 	assert(magic.overlays(points,true,0.5,false).size()==2)
 	assert(not magic.overlays(points,false,0.5,true))
+	assert(not magic.overlays(points,false,0.1,false))
+	assert(magic.overlays(points,false,0.1,false).size()==2)
+	assert(magic.overlays(points,false,0.9,false).size()==2)
 	assert(not magic.overlays(points,false,0.1,false))
 
 func check_level_fx():
