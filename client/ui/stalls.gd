@@ -2,7 +2,7 @@ extends Panel
 
 var events := []
 var title := Label.new()
-var name_input := LineEdit.new()
+var name_input := preload("res://ui/stall_name.gd").new()
 var inventory := ItemList.new()
 var sale := ItemList.new()
 var price := SpinBox.new()
@@ -27,7 +27,6 @@ func _ready():
 		add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
-	name_input.placeholder_text = "Tên cửa hàng"
 	price.max_value = 10000000
 	price.value_changed.connect(update_price)
 	post.text = "Đặt lên"
@@ -45,7 +44,7 @@ func _ready():
 			close()
 		else:
 			dialog.popup_centered())
-	accept.pressed.connect(func():events.append({"op":"stall","action":6,"text":name_input.text}))
+	accept.pressed.connect(accept_name)
 	inventory.item_selected.connect(func(_index):
 		price.value = 0
 		update_price(0))
@@ -59,6 +58,15 @@ func _ready():
 			return
 		if not take.disabled:
 			events.append({"op":"stall","action":5,"id":listed[sale.get_selected_items()[0]].id}))
+
+func accept_name():
+	if not visible or not naming:
+		return
+	var attempt := name_input.submit()
+	if attempt:
+		events.append(attempt)
+		if attempt.has("text"):
+			hide()
 
 func close():
 	events.append({"op":"stall","action":0 if browsing else 3})
@@ -79,6 +87,8 @@ func set_inventory(rows:Array):
 	update_price(0)
 
 func display(state:Dictionary):
+	if visible and naming and state.mode=="name":
+		return
 	naming = state.mode=="name"
 	browsing = state.mode=="buy"
 	buy_id = 0
