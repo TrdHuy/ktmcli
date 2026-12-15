@@ -218,11 +218,11 @@ func handle(intent:Dictionary):
 					ui.prayer.request(0)
 		"bag_action":
 			if intent.get("profile",false) and ui.profile.panel.visible:
-				ui.profile.gear.act(intent,ui.chat.target.text)
+				ui.profile.gear.act(intent,ui.chat.last_private)
 			elif intent.get("warehouse",false) and ui.warehouse.visible:
 				ui.warehouse.act(intent)
 			elif ui.bag.visible:
-				ui.bag.act(intent,game.alive and game.conditions.action_allowed(),ui.chat.target.text)
+				ui.bag.act(intent,game.alive and game.conditions.action_allowed(),ui.chat.last_private)
 		"bag_modify","use_items":
 			if intent.get("action","") in ["unequip","split"] or (game.alive and game.conditions.action_allowed()):
 				infra.perform(op,intent)
@@ -295,10 +295,7 @@ func handle(intent:Dictionary):
 				if intent.enemy:
 					ui.notice("Chọn mục tiêu %s"%game.nearby_ids[intent.role][2])
 		"whisper":
-			ui.chat.channel.select(ui.chat.channel.get_item_index(7))
-			ui.chat.select_channel(7)
-			ui.chat.target.text = intent.name
-			ui.chat.open()
+			ui.chat.whisper(intent.name)
 		"fight":
 			if intent.get("confirmed"):
 				infra.perform(op,intent)
@@ -583,7 +580,7 @@ func _process(delta):
 			submission.sync(session.goods)
 			ui.submission.display(submission.view())
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
-		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session,item_context()),ui.hud.textures,ui.chat.target.text)
+		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session,item_context()),ui.hud.textures,ui.chat.last_private)
 	if not session.dialog.is_empty():
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():

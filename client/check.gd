@@ -2672,6 +2672,7 @@ func compare_speech(path:String):
 	quit()
 
 func check_chat():
+	preload("res://tests/chat_controls.gd").run(root,preload("res://ui/chat.gd"))
 	preload("res://tests/mini_chat.gd").run(root,preload("res://ui/chat.gd"))
 	preload("res://tests/rich_text.gd").run(root,preload("res://ui/chat.gd"),preload("res://infra/network/driver/proto.gd"))
 	var panel = preload("res://ui/voice_chat.gd").new()
@@ -2705,7 +2706,7 @@ func check_chat():
 	assert(ui.events.pop_front()=={"op":"voice_download","id":"ID_42"})
 	ui.voice.events = [{"op":"voice_send"},{"op":"voice_release"}]
 	var voices:Array = ui.take_voice()
-	assert(voices[0].to=="Chưa có" and voices[0].channel==ui.channel.get_selected_id())
+	assert(voices[0].to=="Chưa có" and voices[0].channel==ui.selected_channel)
 	assert(voices[1].op=="voice_release" and ui.take_voice().is_empty())
 	for i in 52:
 		ui.append({1:"Other",2:"",3:str(i),4:5})
@@ -2723,10 +2724,10 @@ func check_chat():
 	ui.filters.select(ui.filters.get_item_index(9))
 	ui.refresh()
 	assert(ui.lines.get_parsed_text().contains("Hello") and not ui.lines.get_parsed_text().contains("Hidden"))
-	ui.channel.select(ui.channel.get_item_index(7))
+	ui.select_channel(7)
 	ui.draft.text = "  <a>say</a>     hi\t  "
 	ui.submit()
-	assert(ui.events.is_empty())
+	assert(ui.events.pop_front().op=="chat_warning")
 	ui.target.text = "Peer"
 	ui.submit()
 	assert(ui.events.pop_front()=={"op":"chat","channel":7,"to":"Peer","content":"say hi"})
@@ -2758,7 +2759,7 @@ func check_chat():
 	link.me = "My Name"
 	link.clicked("Friend")
 	link.clicked("My Name")
-	assert(link.target.text=="Friend" and link.channel.get_selected_id()==7)
+	assert(link.target.text=="Friend" and link.selected_channel==7)
 	link.target.text = "  My    Name "
 	link.submit()
 	assert(link.events.pop_front().op=="chat_warning")
@@ -2766,7 +2767,7 @@ func check_chat():
 	link._process(9)
 	link.append({1:"Guest",3:"Second",4:9})
 	link._process(1)
-	assert(link.special.visible and link.special.text=="[Guest]: Second")
+	assert(link.special.visible and link.special.get_parsed_text()=="[Guest]: Second")
 	link._process(9)
 	assert(not link.special.visible)
 	link.free()
