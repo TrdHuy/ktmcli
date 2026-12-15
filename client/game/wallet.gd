@@ -13,9 +13,9 @@ static func messages(notices:Array) -> Array:
 	var output := []
 	for value in notices:
 		if value is String:
-			output.append({"text":value})
+			output.append({"text":value,"money":false})
 		else:
 			var name:String = NAMES[value.currency]
 			var amount := Format.money(value.amount)
-			output.append({"text":"%s +%s"%[name,amount],"chat":{1:"",2:"",3:"Nhận được %s %s"%[amount,name],4:0}})
+			output.append({"money":true,"text":"%s +%s"%[name,amount],"chat":{1:"",2:"",3:"Nhận được %s %s"%[amount,name],4:0}})
 	return output

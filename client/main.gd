@@ -751,7 +751,7 @@ func _process(delta):
 				ui.shop.refresh()
 		if session.rewards:
 			for gain in Wallet.messages(session.rewards):
-				ui.gains.queue.append(gain.text)
+				ui.gains.enqueue(gain)
 				if gain.has("chat"):
 					ui.chat.append(gain.chat)
 	if not session.bag_events.is_empty():
