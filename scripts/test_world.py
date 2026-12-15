@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "interaction_guards": "interaction guards",
     "nearby": "nearby ten persistent slots",
     "action_progress": "action progress",
     "submission": "submission grids",

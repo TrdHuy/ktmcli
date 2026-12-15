@@ -1,5 +1,7 @@
 # Theo dõi port theo thư mục Unity
 
+[Xem các khác biệt hành vi đã đối chiếu giữa Godot và Unity](behavior-differences.md).
+
 [Theo dõi nghiệm thu tại Epic #3](https://github.com/TrdHuy/ktmcli/issues/3). Dùng SHA của Client trong `scripts/inputs.py`. Chạy từ thư mục gốc, với Python 3.12 và `INPUT_ROOT` như trong [hướng dẫn build](../../README.md).
 
 ```bash
