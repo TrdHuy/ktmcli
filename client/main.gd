@@ -741,8 +741,8 @@ func _process(delta):
 		if ui.book.selected:
 			ui.book.show_detail(game.book_detail(ui.book.selected.id))
 	if session.phase=="playing":
-		if game.alive and game.reached and game.objective.get("type")=="monster" and session.auto_config:
-			var assist:Dictionary = game.camp.support(Time.get_ticks_msec(),session,game.items)
+		if session.auto_config:
+			var assist:Dictionary = game.camp_support(session,Time.get_ticks_msec())
 			for id in assist.invite:
 				infra.perform("team",{"action":"invite","other":id})
 			if assist.has("wine"):
@@ -1388,7 +1388,9 @@ func change_tree(intent:Dictionary):
 				infra.perform("distribute",tree.order())
 
 func focus_role(id:int):
-	game.casting.selected = -1
+	game.casting.selected = id if game.players.has(id) else -1
+	if game.players.has(id):
+		game.auto_target.remember(Time.get_ticks_msec(),id,game.players[id].hp)
 	monster_pick.stop()
 	game.relations.target = id
 	ui.nearby.target.clear()

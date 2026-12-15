@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Intervals = preload("res://game/combat_intervals.gd")
+
 const Target = preload("res://game/auto_target.gd")
 var next_attack := 0
 var report_at := -1
@@ -12,7 +14,7 @@ var stationary := 0
 var ignored := {}
 
 static func recover(elapsed:int,loops:int,path_failed:bool) -> bool:
-	return path_failed or (elapsed>=5000 and loops>100)
+	return path_failed or (elapsed>=Intervals.MISS and loops>100)
 
 func path_failed(id:int):
 	if id==assigned:
@@ -47,7 +49,7 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 		return {}
 	if busy or now<next_attack or objective.type!="monster":
 		return {}
-	next_attack = now+200
+	next_attack = now+Intervals.LOOP
 	stationary = mini(stationary+1,101) if hero==previous else 0
 	previous = hero
 	var units:Dictionary = session.monsters
@@ -62,7 +64,7 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 		var blocked := failed==assigned and not progress
 		failed = -1
 		var stuck := recover(elapsed,stationary,blocked)
-		if stuck or (elapsed>=5000 and not moving):
+		if stuck or (elapsed>=Intervals.MISS and not moving):
 			if stuck:
 				if OS.is_debug_build():
 					print("[AutoFight] recovery target=",assigned," hp=",hp," -> ",current," ms=",elapsed,
@@ -78,3 +80,10 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 		return {}
 	hp = units[assigned][9]
 	return {"attack":assigned}
+
+func replace_target(now:int,session:Dictionary,code:int,hero:Vector2) -> int:
+	assigned = target(session.monsters,code,session.camp,hero,{assigned:true},-1,session.get("auto_config",{}))
+	changed = now
+	failed = -1
+	hp = session.monsters.get(assigned,{}).get(9,0)
+	return assigned

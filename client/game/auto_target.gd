@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Intervals = preload("res://game/combat_intervals.gd")
+
 const Casting = preload("res://game/casting.gd")
 const Relations = preload("res://game/relations.gd")
 const CONQUERS := [0,2,5,4,1,3]
@@ -43,6 +45,10 @@ func remember(now:int,id:int,life:int):
 	hp = life
 	changed = now
 	failed = -1
+
+func path_failed(id:int,active:bool):
+	if active and id==last:
+		failed = id
 
 func advance(now:int):
 	if attacker!=-1 and now>=until:
@@ -145,7 +151,7 @@ func choose(now:int,data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool
 			ignored.clear()
 			changed = now
 			hp = life
-		if not progress and (failed==id or now-changed>=5000):
+		if not progress and (failed==id or now-changed>=Intervals.MISS):
 			ignored[id] = true
 			id = find(data,players,hero,allowed,factions,pk,-1,ignored,last)
 		elif progress and not pk and data.get("auto_config",{}).get(3,{}).get(3,1)==2:
@@ -158,4 +164,10 @@ func choose(now:int,data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool
 		failed = -1
 		if id!=last:
 			remember(now,id,data.monsters.get(id,{}).get(9,players.get(id,{}).get("hp",0)))
+	return id
+
+func replace_target(now:int,data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,pk:bool) -> int:
+	var id := find(data,players,hero,allowed,factions,pk,-1,{},last)
+	remember(now,id,data.monsters.get(id,{}).get(9,players.get(id,{}).get("hp",0)))
+	queued = -1
 	return id

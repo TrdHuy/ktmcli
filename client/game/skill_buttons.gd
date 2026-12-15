@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Intervals = preload("res://game/combat_intervals.gd")
+
 const AURA := 5
 const TARGET := 6
 const FARM := 7
@@ -63,7 +65,7 @@ func release(finger:int,over:int,cancelled:bool) -> Dictionary:
 func due(now:int) -> bool:
 	if not mode or now<next_attack:
 		return false
-	next_attack = now+200
+	next_attack = now+Intervals.LOOP
 	return true
 
 static func choose(ids:Array,fallback:int,session:Dictionary,skills:Dictionary,weapon:Dictionary) -> int:
