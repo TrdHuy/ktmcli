@@ -50,6 +50,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 42 · Điểm kết thúc khi đồ rơi | `Item_Action.cs:123–168` thoát vòng lặp mà không đặt lại độ cao ở khung cuối. Có thể giữ mẫu trước khi khung hình kéo dài. | [Godot](../../client/game/loot.gd) giữ nhịp từng pha và đặt vật xuống đất khi hết thời gian. Vẫn để PARTIAL. | [Kiểm thử](../../scripts/test_drop_timing.gd) ở 30, 60, 120 FPS và khung chậm. Chưa tái hiện trên Unity. |
 | 43 · Cờ lặp của hiệu ứng | `GScene_Load.cs:190` chỉ sao chép hiệu ứng 75. `SkillManager_Bullet.cs:396` dùng tham chiếu chung và `Monster_Effect.cs:59` thay đổi Loop. | Godot giữ cờ lặp riêng cho từng lần thi triển. Hiệu ứng 65 được kỹ năng 1997, 1998 và 332 dùng ở các vai trò khác nhau. | [Kiểm thử cô lập](../../client/tests/monster_effect.gd). Chưa xác nhận quái dùng hai kỹ năng đầu trong game. |
 | 44 · Nền khởi động | Unity có sẵn nền và logo ngay khi khởi động. | [Godot](../../client/infra/content/first_screen.gd) chỉ hiện ảnh khi gói intro trong cache hợp lệ. Lần đầu hoặc thiếu ảnh vẫn dùng màn tải cũ, không tự tải trước khi đồng ý. | [Kiểm thử gói ảnh](../../scripts/test_first_screen.gd). UIFirstScreen giữ PARTIAL. |
+| 45 · Xác nhận mua tại quầy | Giao diện có thể còn hiển thị lựa chọn cũ khi quầy cập nhật. Chưa tái hiện trên Unity. | [Godot](../../client/infra/network/driver/stalls.gd) đợi đủ trạng thái và hàng của đúng chủ quầy. Khi chủ, vật phẩm, giá hoặc số lượng thay đổi thì hủy xác nhận cũ. | [Kiểm thử hai thứ tự gói 175 và 176](../../scripts/test_stall_open.gd) theo `KT_TCPHandler_Stall.cs:132–134,299–302`. Chưa giao dịch thật. |
 
 ## Điều chỉnh bố cục
 
@@ -61,6 +62,10 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 - [Các thao tác đá](../../client/game/crystals.gd) dùng chung một bảng. Đây là giới hạn hiện tại khi nhiều lệnh mở đến liên tiếp. Chưa xác minh việc xếp chồng nhiều cửa sổ trên Unity.
 
 ## Khác biệt kỹ thuật
+
+- `PlayZone_UI_Input.cs:30,77,120` tạo các cửa sổ riêng. [Godot lưu từng yêu cầu](../../client/game/input_windows.gd) trên cùng một khung hiển thị. Khi đóng yêu cầu trên cùng, khôi phục lựa chọn còn hợp lệ bên dưới. Hộp mật khẩu cấp hai là cửa sổ độc lập. [Kiểm thử](../../scripts/test_input_windows.gd).
+- [Kho ảnh hoạt họa](../../client/infra/content/updater.gd) giữ tham chiếu yếu theo mã băm trong cảnh. Khi không còn đối tượng giữ ảnh, lần dùng tiếp có thể phải giải mã lại trước khi chuyển cảnh. Unity dùng CachedUntilChangeScene. [Kiểm thử](../../client/tests/effect_animation.gd) dùng cờ nền tảng trên Linux, chưa chạy trình duyệt.
+- [Thông báo nhận thưởng](../../client/ui/gains.gd) dùng phông đậm mặc định của Godot ở cỡ 30. Khoảng cách dấu tiếng Việt có thể khác prefab Unity. [Kiểm thử nhịp phát và thời lượng](../../scripts/test_gain_queue.gd).
 
 - [Hiệu ứng bay và nổ](../../client/game/actors/magic.gd) chuẩn bị ảnh trong lúc chờ thay vì đợi hết thời gian trễ mới tải. Chỉ phát hình và âm thanh khi tới hạn. Âm thanh nhân vật nạp theo gói lúc chuẩn bị thế giới, tách theo khung hình trên trình duyệt.
 
