@@ -1,6 +1,8 @@
 extends RefCounted
 
-static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array) -> Dictionary:
+const Dates = preload("res://game/math/values.gd")
+
+static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,duration_ms:int=0) -> Dictionary:
 	var currency:int = tab[4]
 	var old:int = item.get("Price",0)
 	var price:int = old
@@ -17,14 +19,22 @@ static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array) -> 
 		if row[13] not in [-1,3]:
 			limit = mini(limit,row[14])
 	return {"id":row[1],"name":item.get("Name",""),"price":price,"original":old,
-		"discount":tab[5]>0,"maximum":limit,"exists":not item.is_empty()}
+		"limit":row[13],"remaining":row[14],"duration_ms":duration_ms,"guild_cost":row[10],"discount":tab[5]>0,"maximum":limit,"exists":not item.is_empty()}
 
-static func view(state:Dictionary,items:Dictionary,funds:Array) -> Dictionary:
+static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) -> Dictionary:
 	var tab:Dictionary = state.tab
 	var offers := []
+	var expires := 0
+	if npc and tab.get(7) is String and not tab[7].is_empty():
+		expires = Dates.milliseconds(tab[7])
+	var duration := expires-Dates.milliseconds(Time.get_datetime_string_from_system(false)) if expires else 0
 	if tab[3]:
 		for row in tab[3]:
-			offers.append(offer(tab,row,items.get(str(row[2]),{}),funds))
+			var listing:Dictionary = row
+			if expires:
+				listing = row.duplicate()
+				listing[13] = 3
+			offers.append(offer(tab,listing,items.get(str(row[2]),{}),funds,duration))
 	return {"open":state.open,"name":tab[1],"currency":tab[4],"offers":offers,"returns":stock(tab[8],items,true)}
 
 static func stock(goods,items:Dictionary,recover:bool) -> Array:
@@ -46,7 +56,7 @@ static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null) -
 	for group in [1,2]:
 		if source[group]:
 			for tab in source[group]:
-				var state := view({"tab":tab,"open":true},items,funds)
+				var state := view({"tab":tab,"open":true},items,funds,false)
 				state.id = tab[2]
 				for row in state.offers:
 					row.prices = {-1:row.price}

@@ -1,5 +1,8 @@
 extends Panel
 
+const Sale = preload("res://ui/sale_limit.gd")
+var sale_start := 0
+var next_tick := 0
 var events := []
 var rows := ItemList.new()
 var heading := Label.new()
@@ -17,6 +20,8 @@ var count := 1
 
 func _ready():
 	hide()
+	set_process(false)
+	hidden.connect(func():set_process(false))
 	size = Vector2(800,480)
 	var close := Button.new()
 	for cell in [[heading,24,16,560,46],[close,640,12,135,50],[rows,20,72,350,380],
@@ -51,6 +56,7 @@ func display(state:Dictionary):
 	heading.text = state.name
 	rows.clear()
 	offers = state.offers
+	sale_start = Time.get_ticks_msec()
 	var units := ["bạc khóa","bạc","đồng","đồng khóa"]
 	unit = units[state.currency] if state.currency in [0,1,2,3] else "điểm"
 	returns = state.returns
@@ -64,16 +70,39 @@ func set_inventory(data:Array):
 func switch_to(index:int):
 	section = index
 	rows.clear()
+	set_process(false)
 	less.visible = section==0
 	more.visible = section==0
 	buy.text = ["Xác nhận mua","Bán","Mua lại"][section]
 	if section==0:
 		for row in offers:
-			rows.add_item("%s · %d %s"%[row.name,row.price,unit])
+			rows.add_item(price_label(row))
+			if row.get("duration_ms",0)>0:
+				set_process(true)
+		next_tick = 0
 	else:
 		for row in (inventory if section==1 else returns):
 			rows.add_item("%s × %d"%[row.name,row.amount])
 	select(-1)
+
+func price_label(row:Dictionary,elapsed:int=0) -> String:
+	var price:String = "%d bang cống"%row.guild_cost if row.get("guild_cost",0)>0 else "%d %s"%[row.price,unit]
+	return Sale.label(row.name+" · "+price,row,elapsed)
+
+func _process(_dt:float):
+	var elapsed := Time.get_ticks_msec()-sale_start
+	if elapsed<next_tick:
+		return
+	var seconds := floori(elapsed/1000.0)
+	next_tick = (seconds+1)*1000
+	var live := false
+	for i in offers.size():
+		var row:Dictionary = offers[i]
+		if row.get("duration_ms",0)>0:
+			rows.set_item_text(i,price_label(row,seconds))
+			if elapsed<row.duration_ms:
+				live = true
+	set_process(live)
 
 func select(index:int):
 	selected = index

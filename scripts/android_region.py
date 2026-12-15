@@ -224,7 +224,7 @@ class Game(StreamRequestHandler):
                 self.server.contacts[cmd].set()
                 assert self.server.open_shop.wait(20)
                 offer=record({1:33,2:3141,13:-1})
-                tab=record({1:"Store",2:25,3:offer})
+                tab=record({1:"Store",2:25,3:offer,7:"2099-01-01 00:00:00"})
                 self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
                 continue
             if cmd==128:
@@ -364,7 +364,7 @@ class Game(StreamRequestHandler):
                 continue
             if cmd==50043:
                 assert size==7
-                offer=record({1:33,2:3141,12:11,13:-1})
+                offer=record({1:33,2:3141,12:11,13:1,14:5})
                 tab=record({1:"Store",2:25,3:offer,4:2})
                 page=record({1:tab,3:record({1:"test",2:"Sample",6:50})})
                 self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)

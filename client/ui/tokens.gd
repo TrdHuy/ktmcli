@@ -109,7 +109,10 @@ func display(index:int):
 	for row in rows.slice(page*per_page,(page+1)*per_page):
 		var unit:String = ["","đồng","đồng khóa","đ"][section]
 		var prefix := "★ " if row.get("recommended",false) else ""
-		offers.add_item("%s%s    •    %d %s"%[prefix,row.name,row.price,unit])
+		var text := "%s%s    •    %d %s"%[prefix,row.name,row.price,unit]
+		if row.get("guild_cost",0)>0:
+			text = "%s · %d bang cống"%[row.name,row.guild_cost]
+		offers.add_item(preload("res://ui/sale_limit.gd").label(text,row,0,true))
 
 func select(index:int):
 	if section==3:
