@@ -387,7 +387,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		if frame[0]==23 and not active:
 			gate.acknowledge(Time.get_ticks_msec())
 		if active:
-			if frame[0] in [23,112,613]:
+			if frame[0] in [23,112] or (frame[0]==613 and not frame[1].has(58)):
 				timing.received(frame[0],Time.get_ticks_msec())
 			else:
 				timing.waiting = 0
@@ -1128,10 +1128,9 @@ func report_position(point:Vector2) -> bool:
 			return false
 		timing.sent(112,now)
 	var text := timing.sample(role_id,now,local_ms())
-	if not text.is_empty():
-		if not send_text(613,text) or (timing.waiting>10 and not OS.is_debug_build()):
-			return false
-	return true
+	if not text.is_empty() and not send_text(613,text):
+		return false
+	return timing.waiting<=10 or OS.is_debug_build()
 
 func transfer_to(data:Dictionary) -> bool:
 	if not active:
