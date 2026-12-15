@@ -50,6 +50,31 @@ static func stock(goods,items:Dictionary,recover:bool) -> Array:
 				"price":maxi(1,item.Price),"allowed":recover or enabled})
 	return rows
 
+# NPCs buy a whole stack. Buyback displays one catalog price and uses
+# the item's binding to choose silver, independent of the shop currency.
+static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
+	const Cells = preload("res://game/bag_items.gd")
+	const Format = preload("res://game/tasks.gd")
+	var bag:Dictionary = Cells.decorate(game.bag(),game.items,context)
+	bag.reload = session.bag_events.any(func(change):return change.get("reload",false))
+	for cell in bag.slots.values():
+		var row:Dictionary = cell.source
+		var item:Dictionary = game.items[str(row[2])]
+		cell.actions = []
+		if item.BindType<3 and not (item.IsEquip and row[4]>0):
+			var key := {"owner":session.local_id,"id":row[2],"slot":row[11],"count":row[9],
+				"bind":row[10],"forge":row[4]}
+			cell.actions.append({"label":"Bán","intent":{"op":"shop","action":"sell","id":row[1],"key":key}})
+	if session.shop:
+		var restored := {"slots":{}}
+		for entry in stock(session.shop.tab[8],game.items,true):
+			var cell:Dictionary = game.describe_item(entry.source,entry.amount)
+			cell.cost = Format.money(entry.price)+(" bạc khóa" if entry.locked else " bạc")
+			restored.slots[entry.id] = cell
+		Cells.decorate(restored,game.items,context)
+		bag.buyback = restored.slots.values()
+	return bag
+
 static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null) -> Dictionary:
 	var result := {1:[],2:[],3:[],"coupons":coupons(goods,items)}
 	for group in [1,2]:
