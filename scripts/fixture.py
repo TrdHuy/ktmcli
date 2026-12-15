@@ -24,7 +24,7 @@ def archive(files):
 
 def fingerprint():
     digest = hashlib.sha256()
-    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "recharge_art.py", "monthly_art.py", "decoration_art.py", "welfare_art.py", "daily_art.py", "milestone_art.py", "query_art.py", "round_art.py", "prayer_art.py", "family_art.py", "refine_art.py", "enhance_art.py", "resource_bonus_art.py", "crystal_art.py", "skill_tree_art.py", "advertise_art.py", "settings_art.py", "event_art.py", "skill_bar_art.py", "shell_art.py", "lucky_art.py", "bag_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "startup_image.py", "stickers.py", "requirements.txt"]:
+    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "recharge_art.py", "monthly_art.py", "decoration_art.py", "welfare_art.py", "daily_art.py", "milestone_art.py", "query_art.py", "round_art.py", "prayer_art.py", "family_art.py", "refine_art.py", "enhance_art.py", "resource_bonus_art.py", "crystal_art.py", "skill_tree_art.py", "advertise_art.py", "settings_art.py", "event_art.py", "skill_bar_art.py", "shell_art.py", "lucky_art.py", "bag_art.py", "bag_window_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "startup_image.py", "stickers.py", "requirements.txt"]:
         digest.update(Path(__file__).with_name(file).read_bytes())
     for package in ["UnityPy", "Pillow"]:
         digest.update(version(package).encode())
