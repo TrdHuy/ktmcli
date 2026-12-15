@@ -159,6 +159,51 @@ class Game(StreamRequestHandler):
                 else:
                     self.server.saved.set()
                 continue
+            if cmd==50072:
+                query=bytes(v ^ 0x8C for v in packet[7:])
+                i=self.server.shell_count
+                assert query==[b"0:-1",b"1:2",b"2:-1"][i]
+                body=[b"0:1:42:-1:21:0:1:0:0:1",b"1:1:21:250:1:0:0:1:1:0:120:1",b"2:1:1:0:0:1:1:0:300"][i]
+                self.server.shell_count+=1
+                self.wfile.write(struct.pack("<IH",len(body)+2,50072)+body)
+                self.server.shell_steps[i].set()
+                continue
+            if cmd==50095:
+                action=int(bytes(v ^ 0x8C for v in packet[7:]))
+                assert self.server.steps==action
+                self.server.steps+=1
+                body=[b"1:106_2:8:1",b"2"][action]
+                self.wfile.write(struct.pack("<IH",len(body)+2,50095)+body)
+                self.server.stages[action].set()
+                continue
+            if cmd==50154:
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                if body==b"1:1":
+                    payload=record({2:5,3:1})+record({3:2})
+                    self.server.drawing.set()
+                else:
+                    assert body==b"2" and self.server.drawing.is_set()
+                    payload=record({2:5,3:2})
+                    self.server.rewarded.set()
+                self.wfile.write(struct.pack("<IH",len(payload)+2,50154)+payload)
+                if body==b"2":
+                    assert self.server.show_rounds.wait(10)
+                    values=b"0:106_2|106_3"
+                    self.wfile.write(struct.pack("<IH",len(values)+2,50095)+values)
+                continue
+            if cmd==50135:
+                action=int(bytes(v ^ 0x8C for v in packet[7:]))
+                assert action==self.server.prays
+                self.server.prays+=1
+                payload=[b"0:1:0:1:2",b"1:1:2:1_2_0_0_0:1:0:1",b"2:1"][action]
+                self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
+                self.server.blessing[action].set()
+                if action==2:
+                    assert self.server.show_draw.wait(12)
+                    rows=b"".join(record({1:record({1:106,2:i+1})}) for i in range(28))
+                    payload=rows+record({2:-1,3:0})
+                    self.wfile.write(struct.pack("<IH",len(payload)+2,50154)+payload)
+                continue
             if cmd==129:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:37"
                 item=record({1:37,2:106,3:-1,9:1,11:5})
@@ -353,6 +398,12 @@ class Game(StreamRequestHandler):
                     for op,values in [(50063,{1:20,2:1}),(50061,{1:"Sự kiện",2:"TIME|90",3:"Điểm 8"}),(50062,{1:3})]:
                         message=record(values)
                         self.wfile.write(struct.pack("<IH",len(message)+2,op)+message)
+                    continue
+                elif cmd==50064:
+                    assert not body
+                    chart=record({1:record({1:1,2:"Guest",3:18,5:5,6:80,8:"A"}),2:"123",3:"90"})+record({1:record({1:9,2:"Sample"})})
+                    self.wfile.write(struct.pack("<IH",len(chart)+2,50064)+chart)
+                    self.server.chart_ready.set()
                     assert self.server.board_done.wait(12)
                     message=record({1:20,2:0})
                     self.wfile.write(struct.pack("<IH",len(message)+2,50063)+message)
@@ -708,6 +759,16 @@ def run():
                 server.split_done = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.open_shop = threading.Event()
+                server.shell_steps = [threading.Event() for _ in range(3)]
+                server.shell_count = 0
+                server.show_rounds = threading.Event()
+                server.steps = 0
+                server.stages = [threading.Event(),threading.Event()]
+                server.show_draw = threading.Event()
+                server.drawing = threading.Event()
+                server.rewarded = threading.Event()
+                server.prays = 0
+                server.blessing = [threading.Event() for _ in range(3)]
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
@@ -731,6 +792,7 @@ def run():
                 server.return_unit = return_unit = threading.Event()
                 server.departed = departed = threading.Event()
                 server.board = board = threading.Event()
+                server.chart_ready = threading.Event()
                 server.board_done = board_done = threading.Event()
                 server.chat_ok = chat_ok = threading.Event()
                 server.received = received = threading.Event()
@@ -1083,6 +1145,13 @@ def run():
         board.set()
         wait_change("before-event",(55,285,500,605))
         capture("event")
+        adb("shell","input","tap","190","696")
+        assert game.chart_ready.wait(5)
+        time.sleep(0.5)
+        capture("standings")
+        adb("shell","input","tap","1490","210")
+        time.sleep(0.4)
+        print("PASS event standings 50064")
         board_done.set()
         wait_change("event",(55,285,500,605))
         capture("after-event")
@@ -1261,6 +1330,53 @@ def run():
             if cmd:
                 assert game.contacts[cmd].wait(5)
             time.sleep(0.5)
+        friends_tap(1290,303,None)
+        assert game.shell_steps[0].wait(5)
+        capture("shells")
+        friends_tap(759,810,None)
+        assert game.shell_steps[1].wait(5)
+        time.sleep(0.5)
+        capture("shell-win")
+        friends_tap(1090,810,None)
+        assert game.shell_steps[2].wait(5)
+        capture("shell-received")
+        friends_tap(1490,241,None)
+        print("PASS 50072 open, play and receive")
+        friends_tap(1490,303,None)
+        assert game.blessing[0].wait(5)
+        capture("blessing")
+        friends_tap(750,817,None)
+        assert game.blessing[1].wait(5)
+        time.sleep(12)
+        capture("blessed")
+        friends_tap(1120,817,None)
+        assert game.blessing[2].wait(5)
+        capture("claimed")
+        friends_tap(1450,220,None)
+        print("PASS 50135 open, spin and receive")
+        game.show_draw.set()
+        time.sleep(0.8)
+        capture("draw")
+        friends_tap(775,840,None)
+        assert game.drawing.wait(5)
+        time.sleep(9)
+        capture("award")
+        friends_tap(1070,840,None)
+        assert game.rewarded.wait(5)
+        capture("rewarded")
+        friends_tap(1570,160,None)
+        print("PASS 50154 draw and receive")
+        game.show_rounds.set()
+        time.sleep(0.8)
+        capture("pool")
+        friends_tap(446,853,None)
+        assert game.stages[0].wait(5)
+        capture("offer")
+        friends_tap(446,853,None)
+        assert game.stages[1].wait(5)
+        capture("next-round")
+        friends_tap(1510,190,None)
+        print("PASS 50095 draw, receive and continue choices")
         friends_tap(1685,301,365)
         capture("inbox")
         friends_tap(490,308,366)

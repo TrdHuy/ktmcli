@@ -24,7 +24,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shop.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.shop.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -116,13 +116,24 @@ func handle(intent:Dictionary):
 					ui.notice(confirmation.warning)
 				else:
 					ui.message_box.present(confirmation)
+		"shells":
+			var packet:Dictionary = shells.request(intent.action,intent.bet)
+			if packet:
+				infra.perform(op,packet)
+				if packet.action:
+					show_shells(false)
+		"draw":
+			var order:Dictionary = drawing.request(intent.action,intent.method)
+			if order:
+				infra.perform(op,order)
+				ui.draw_panel.display(drawing.view())
 		"submission":
 			submit_items(intent)
 		"crystals":
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","profile","portrait","duel","shop","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","profile","portrait","duel","rounds","prayer","standings","shop","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -165,7 +176,18 @@ func handle(intent:Dictionary):
 			ui.notice("")
 			infra.perform(op,intent)
 
+var shells = preload("res://game/shells.gd").new()
+var shell_count := 0
+var drawing = preload("res://game/prize_draw.gd").new()
+var prayer = preload("res://game/prayer.gd").new()
+var prayer_data := {}
+
 func _process(delta):
+	step_prayer(delta)
+	if ui.shells.panel.visible and shells.advance(delta):
+		show_shells(false)
+	if ui.draw_panel.visible and drawing.step(delta):
+		ui.draw_panel.display(drawing.view())
 	var view := get_viewport().get_visible_rect().size
 	for i in ui.clicks.take():
 		infra.play_click(game.display[1] if game.online else 100)
@@ -309,6 +331,31 @@ func _process(delta):
 			ui.people.names = game.atlas_data().maps
 			ui.people.receive(update[0],update[1])
 	for notice in session.boards:
+		if notice[0]==50072:
+			var data:Dictionary = notice[1]
+			if data.kind==0 or ui.shells.panel.visible:
+				shells.receive(data,game.items)
+				shell_count = 0
+				if session.goods:
+					for good in session.goods:
+						if good[2]==746:
+							shell_count += good[9]
+				show_shells(data.kind==0)
+			continue
+		if notice[0]==50095:
+			ui.rounds.display(notice[1],game.items)
+			continue
+		if notice[0]==50154:
+			var opening:bool = notice[1][3][0]==0
+			if opening or ui.draw_panel.visible:
+				if drawing.receive(notice[1],game.items,randi_range(3,5)):
+					ui.draw_panel.display(drawing.view(),opening)
+				else:
+					ui.notice("Thông tin vòng quay bị lỗi!")
+			continue
+		if notice[0]==50135:
+			receive_prayer(notice[1])
+			continue
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
 		ui.chat.append(chat)
@@ -533,3 +580,35 @@ func submit_items(intent:Dictionary):
 			ui.submission.hide()
 			return
 	ui.submission.display(submission.view())
+
+func receive_prayer(state:Dictionary):
+	if state.action!=0 and not ui.prayer.panel.visible:
+		return
+	prayer_data = state
+	prayer.apply(state,randi_range(20,51))
+	if prayer.rolling:
+		ui.prayer.lock()
+	else:
+		show_prayer()
+
+func step_prayer(delta:float):
+	if not prayer.rolling:
+		return
+	if not ui.prayer.panel.visible:
+		prayer.rolling = false
+		return
+	prayer.step(delta)
+	if prayer.rolling:
+		ui.prayer.point(prayer.angle(),prayer.selected)
+	else:
+		show_prayer()
+
+func show_prayer():
+	var text:String = prayer.describe(prayer_data,game.visuals.prayers,game.spells.data.skills,game.items)
+	ui.prayer.display(prayer_data,text,prayer.SIGNS)
+	ui.prayer.point(prayer.angle(),prayer.selected)
+
+func show_shells(opening:bool):
+	ui.shells.display({"enabled":shells.enabled,"stage":shells.stage,"pos":shells.pos,
+		"storage":shells.storage,"owned":shell_count,"bet":shells.bet,"history":shells.history,
+		"reward":shells.reward(game.visuals.circle,game.items)},opening)

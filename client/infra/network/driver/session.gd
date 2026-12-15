@@ -241,6 +241,7 @@ func send_team(action:String,other:int) -> bool:
 	var packet:Array = team.request(action,other,group)
 	return packet.is_empty() or send_text(packet[0],packet[1])
 
+const Charts = preload("res://infra/network/driver/boards.gd")
 var boards := []
 const BOARDS := {50061:"g2_c_event_notification",50062:"g2_c_kill_streak",50063:"g2_c_event_state"}
 var chat := []
@@ -398,6 +399,35 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if not character.is_empty():
 					character[34] = team.id
 					character[35] = team.leader
+				continue
+			if frame[0]==50072:
+				var data:Dictionary = preload("res://infra/network/driver/shells.gd").read(frame[1])
+				if data:
+					boards.append([50072,data])
+				continue
+			if frame[0]==50095:
+				var step:Dictionary = preload("res://infra/network/driver/rounds.gd").decode(frame[1])
+				if step:
+					boards.append([50095,step])
+				continue
+			if frame[0]==50154:
+				var draw = Proto.decode("g2_c_lucky_circle",Proto.unwrap(frame[1]),[3])
+				if draw==null or not draw[3]:
+					tips.append("Dữ liệu vòng quay bị lỗi, hãy thử lại!")
+				else:
+					boards.append([50154,draw])
+				continue
+			if frame[0]==50135:
+				var result:Dictionary = preload("res://infra/network/driver/prayer.gd").decode(frame[1])
+				if result:
+					boards.append([50135,result])
+				continue
+			if frame[0]==26 or Charts.TYPES.has(frame[0]):
+				var chart = Charts.decode(frame[0],frame[1])
+				if chart!=null:
+					boards.append([frame[0],chart])
+				elif frame[0] in [26,50081,50124]:
+					tips.append("Chưa có thông tin chiến công!" if frame[0]==50124 else "Bảng xếp hạng chưa cập nhật!")
 				continue
 			if BOARDS.has(frame[0]):
 				var row = Proto.decode(BOARDS[frame[0]],Proto.unwrap(frame[1]))

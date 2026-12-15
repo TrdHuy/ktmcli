@@ -5,6 +5,9 @@ var heading := Button.new()
 var label := Label.new()
 var info := Label.new()
 var streak := Label.new()
+var chart = preload("res://ui/standings.gd").new()
+var launch := Button.new()
+var events := []
 var active := false
 var match_id := 0
 var seconds := -1
@@ -12,6 +15,12 @@ var tick := 0.0
 var age := 6.0
 
 func _ready():
+	add_child(launch)
+	launch.position = Vector2(26,440)
+	launch.size = Vector2(215,48)
+	launch.text = "Xếp hạng sự kiện"
+	launch.pressed.connect(func(): events.append({"op":"standings","event":match_id}))
+	add_child(chart)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	panel.size = Vector2(330,260)
@@ -30,6 +39,9 @@ func _ready():
 	reset()
 
 func reset():
+	launch.hide()
+	chart.hide()
+	events.clear()
 	active = false
 	match_id = 0
 	seconds = -1
@@ -38,6 +50,7 @@ func reset():
 	streak.hide()
 
 func layout(view:Vector2):
+	chart.position = (view-chart.size)/2
 	size = view
 	panel.position = Vector2(26,174)
 	streak.position = Vector2(view.x/2-190,138)
@@ -48,10 +61,14 @@ func fold():
 	panel.size.y = 260 if info.visible else 46
 
 func accept(code:int,row:Dictionary):
+	if code in [50064,50081,50124,26]:
+		chart.display(code,row)
+		return
 	match code:
 		50063:
 			match_id = row[1]
 			active = row[2]==1
+			launch.visible = active and match_id in [20,21,50]
 			panel.visible = active
 			if active:
 				heading.text = ""
