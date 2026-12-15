@@ -136,11 +136,18 @@ func apply_display(values:Array):
 func display_text() -> String:
 	return Display.encode(display)
 
+var combat = preload("res://game/combat_run.gd").new()
 var train_skills := []
 var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
+		skill_buttons.mode = 0
+		if reached and objective.get("type")=="monster":
+			reached = 0
+			clear_hunt()
+	combat.reset()
 	auto_target.reset()
 	previous_refusal = ""
 	if data.phase in ["guest","roster","disconnected"]:
@@ -320,6 +327,10 @@ func is_flying() -> bool:
 	return posture.flying
 
 func interrupt_activity():
+	combat.reset()
+	skill_buttons.mode = 0
+	skill_buttons.next_attack = 0
+	loot.pickup.attempted.clear()
 	camp.reset(0)
 	auto_target.reset()
 	posture.cancel()
@@ -375,32 +386,58 @@ func queue_cast(index:int,directional:=false):
 		seeking = 0
 		auto_target.queued = -1
 		camp.stop()
+		combat.return_at = 0
 		casting.pending = bar[index]
 		casting.directional = directional
 
-func tick_auto_button(session:Dictionary):
+func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
+	if not spells or not combat.mode or combat.return_at or now<combat.pause_until:
+		return {"wait":true}
+	if not combat.slots:
+		var equipped:Dictionary = inventory.first(3)
+		var weapon:Dictionary = {} if not equipped else items.get(str(equipped[2]),{"unknown":true})
+		combat.configure(train_skills,duel_skills,session,spells,weapon)
+	var pk:bool = combat.mode==skill_buttons.PK or (not quest and auto_target.attacker!=-1)
+	var id:int = combat.select(pk,bar[0] if bar else -1,session,spells)
+	if id<=0:
+		return {"wait":true}
+	var previous:int = hunt.assigned if quest else auto_target.last
+	var row:Dictionary = session.monsters.get(previous,{})
+	var live:bool = row.get(9,0)>0 and (not quest or row.get(11)==objective.id)
+	var skill:Dictionary = spells.skill(id)
+	var action:Dictionary = combat.before_attack(now,skill.get("HorseLimit",false) and session.get("riding",riding),
+		live,hero,session.get("auto_config",{}))
+	return action if action else {"id":id,"radius":skill.get("AttackRadius",-1)}
+
+func tick_auto_button(session:Dictionary,now:int=Time.get_ticks_msec()) -> Dictionary:
 	if not skill_buttons.mode or not online or not alive or frozen or objective or not pad.intent.is_zero_approx():
-		return
-	if casting.pending>=0 or casting.chasing>=0 or not skill_finished() or is_flying() or not conditions.action_allowed():
-		return
-	if bar.is_empty() or not skill_buttons.due(Time.get_ticks_msec()):
-		return
-	var now := Time.get_ticks_msec()
+		return {}
+	if casting.pending>=0 or casting.chasing>=0 or not ready_to_move(now) or is_flying() or not conditions.action_allowed():
+		return {}
+	if motion.path or striking or session.get("has_stall",false) or loot.selling:
+		return {}
+	if combat.mode and combat.region!=map_id:
+		combat.reset()
+		skill_buttons.mode = 0
+		return {}
+	if combat.mode!=skill_buttons.mode:
+		combat.start(skill_buttons.mode,map_id,hero,now)
+	if combat.return_at or now<combat.pause_until or not skill_buttons.due(now):
+		return {}
 	auto_target.advance(now)
-	var pk:bool = skill_buttons.mode==skill_buttons.PK
-	var equipped:Dictionary = inventory.first(3)
-	var weapon:Dictionary = {} if not equipped else items.get(str(equipped[2]),{"unknown":true})
-	var skill:int = skill_buttons.choose(duel_skills if pk or auto_target.attacker!=-1 else train_skills,bar[0],session,spells.data.skills,weapon)
-	if skill<=0:
-		return
-	var allowed:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
-	var radius:int = spells.skill(skill).get("AttackRadius",-1)
-	casting.selected = auto_target.choose(now,session,players,hero,allowed,visuals.get("factions",{}),pk,radius)
+	var choice:Dictionary = attack_choice(session,now,false)
+	if not choice.has("id"):
+		return choice
+	var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
+	casting.selected = auto_target.choose(now,session,players,hero,allowed,visuals.get("factions",{}),
+		skill_buttons.mode==skill_buttons.PK,choice.radius)
 	if casting.selected<0:
-		return
+		return {}
 	auto_target.queued = casting.selected
 	casting.directional = false
-	casting.pending = skill
+	casting.pending = choice.id
+	combat.used()
+	return {}
 
 func auto_support(session:Dictionary,now:int) -> Dictionary:
 	if not online or not alive or loot.selling:
@@ -510,14 +547,16 @@ func cast_step(session:Dictionary) -> Dictionary:
 			motion.cancel()
 		casting.stop_quest()
 		return {}
-	if casting.pending<0 and (camp.busy() or merchant.active or loot.approach>=0 or Time.get_ticks_msec()<loot.blocked_until):
+	if casting.pending<0 and (combat.return_at or Time.get_ticks_msec()<combat.pause_until or camp.busy() or merchant.active or loot.approach>=0 or Time.get_ticks_msec()<loot.blocked_until):
 		return {}
 	var support := auto_support(session,Time.get_ticks_msec())
 	if support:
 		return support
 	if is_flying() or not skill_finished() or not conditions.action_allowed():
 		return {}
-	tick_auto_button(session)
+	var automatic_step := tick_auto_button(session)
+	if automatic_step:
+		return automatic_step
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:
 		if not pad.intent.is_zero_approx() or (not session.monsters.has(casting.selected) and not players.has(casting.selected)):
@@ -1159,6 +1198,8 @@ func follow(id:int) -> Dictionary:
 func begin_objective(goal:Dictionary,id:int) -> Dictionary:
 	if goal.is_empty():
 		return {}
+	if combat.mode or skill_buttons.mode:
+		interrupt_activity()
 	clear_hunt()
 	reached = 0
 	quest_resident.reset()
@@ -1202,6 +1243,18 @@ func take_drop(id:int) -> Dictionary:
 
 func finding_path() -> bool:
 	return alive and online and not motion.path.is_empty() and (motion.navigating or seeking!=0 or not trip.path.is_empty())
+
+func combat_indicator() -> int:
+	if not online or not alive or frozen:
+		return 0
+	return skill_buttons.FARM if fighting_task() else skill_buttons.mode
+
+func toggle_combat(button:int):
+	# An active quest lights the farm toggle even though the button did
+	# not start it. Pressing that lit toggle cancels the quest and farm.
+	var next_mode:int = 0 if fighting_task() and button==skill_buttons.FARM else button
+	interrupt_activity()
+	skill_buttons.mode = next_mode
 
 func fighting_task() -> bool:
 	if objective.get("farm_stopped",false):
@@ -1258,6 +1311,7 @@ func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
 			skill_buttons.next_attack = 0
 			fight = skill_buttons.FARM
 		camp.reset(fight)
+		combat.start(fight,map_id,hero,now)
 		clear_hunt()
 		auto_target.reset()
 		loot.pickup.attempted.clear()
@@ -1270,6 +1324,42 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return {}
 		return merchant_action(now,session) if conditions.action_allowed() else {}
 	var fight:int = -reached if fighting_task() else (skill_buttons.mode if online and alive and not objective else 0)
+	if combat.mode and combat.region!=map_id:
+		skill_buttons.mode = 0
+		if combat.mode<0:
+			reached = 0
+			clear_hunt()
+		fight = 0
+	if session.get("has_stall",false) or loot.selling or not alive:
+		skill_buttons.mode = 0
+		if fight<0:
+			objective.farm_stopped = true
+			clear_hunt()
+		fight = 0
+	if combat.mode!=fight:
+		combat.reset()
+		if fight:
+			if spells and not spells.skill(1):
+				interrupt_activity()
+				return {"warning":"Dữ liệu kỹ năng tân thủ bị lỗi!"}
+			if not session.get("auto_config"):
+				interrupt_activity()
+				return {"warning":"Chưa thiết lập chọn kỹ năng tự đánh!"}
+			if fight<0:
+				skill_buttons.mode = 0
+				auto_target.reset()
+			combat.start(fight,map_id,hero,now)
+	if combat.return_at:
+		var free:bool = online and alive and not frozen and not motion.path and not striking and not is_flying() and pad.intent.is_zero_approx()
+		free = free and ready_to_move(now) and conditions.steer_allowed() and conditions.action_allowed() and casting.pending<0 and casting.chasing<0
+		var step:Dictionary = combat.resume(now,fight,map_id,free)
+		if step.has("centre"):
+			var route := walk_to(step.centre)
+			route.notice = step.notice
+			return route
+		return {}
+	if now<combat.pause_until:
+		return {}
 	if fight!=merchant.fight:
 		loot.pickup.attempted.clear()
 		merchant.track(now,fight)
@@ -1319,7 +1409,16 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	var inventory_order:Dictionary = auto_inventory(session,now)
 	if inventory_order or merchant.active or loot.approach>=0 or now<loot.blocked_until:
 		return inventory_order
-	var radius:int = spells.skill(bar[0]).get("AttackRadius",-1) if spells and bar else -1
+	var choice := {}
+	if fight<0 and not tasks.ready(current):
+		if frozen or is_flying() or motion.path or not ready_to_move(now) or striking or casting.pending>=0 or casting.chasing>=0 or now<hunt.next_attack:
+			return {}
+		choice = attack_choice(session,now,true)
+		if not choice.has("id"):
+			if not choice.has("dismount"):
+				hunt.next_attack = now+combat.Intervals.LOOP
+			return choice
+	var radius:int = choice.get("radius",-1)
 	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
 	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:
@@ -1341,8 +1440,9 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			objective = goal
 			objective.quest = id
 			return navigate(goal.map,goal.id)
-	elif action.has("attack") and not bar.is_empty() and bar[0]>0:
-		casting.queue_quest(reached,objective.id,action.attack,bar[0])
+	elif action.has("attack") and choice.has("id"):
+		casting.queue_quest(reached,objective.id,action.attack,choice.id)
+		combat.used()
 	return {}
 
 func progress(rejection:Dictionary) -> Dictionary:
@@ -1594,6 +1694,16 @@ func auto_choices(learned,faction:int,route:int,config:Dictionary={}) -> Diction
 	return Automation.choices(learned,spells.data.skills,effect_tables.icons,weapon,faction,route,items,inventory.entries,icons,config)
 
 func update_auto(config:Dictionary):
+	if not merchant.active and (skill_buttons.mode or fighting_task()):
+		if auto_target.queued>=0 or casting.quest or combat.return_at:
+			motion.cancel()
+			casting.pending = -1
+			casting.chasing = -1
+		skill_buttons.mode = 0
+		auto_target.reset()
+		combat.reset()
+		camp.reset(0)
+		loot.pickup.attempted.clear()
 	train_skills = Automation.applied(config[3][4],spells.data.skills)
 	duel_skills = Automation.applied(config[1][11],spells.data.skills)
 	# StopAutoFight clears both toggles before the settings handler reads them.

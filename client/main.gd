@@ -136,7 +136,7 @@ func handle_skill_button(action:Dictionary):
 		ui.auto_panel.open(auto_options,game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route,auto_options))
 	elif action.has("mode"):
 		monster_pick.stop()
-		game.interrupt_activity()
+		game.toggle_combat(action.mode)
 	elif action.skill==skill_on_button(action.slot):
 		if action.slot==5:
 			infra.perform("toggle_aura",{})
@@ -756,7 +756,11 @@ func _process(delta):
 			infra.perform("sell",auto)
 		if auto.get("sort",false):
 			infra.perform("sort_bag",{"automatic":true})
-		if auto.has("path"):
+		if auto.has("notice"):
+			ui.notice(auto.notice)
+		if auto.has("dismount"):
+			infra.perform("mount",{})
+		elif auto.has("path"):
 			infra.perform("motion",auto)
 		elif auto.has("take"):
 			infra.perform("take",auto)
@@ -775,7 +779,9 @@ func _process(delta):
 		var cast_event:Dictionary = game.cast_step(session)
 		for announcement in game.aid.drain():
 			ui.notice(announcement)
-		if cast_event.has("warning"):
+		if cast_event.has("dismount"):
+			infra.perform("mount",{})
+		elif cast_event.has("warning"):
 			ui.notice(cast_event.warning)
 		elif cast_event.has("path"):
 			infra.perform("motion",cast_event)
@@ -1068,7 +1074,7 @@ func _process(delta):
 	state.bar = game.quick_slots(session.learned,session.now) if session.phase=="playing" else []
 	state.aura = game.quick_aura(auto_context.aura) if session.phase=="playing" else {}
 	state.directional = game.skill_buttons.directional
-	state.skill_mode = game.skill_buttons.mode
+	state.skill_mode = game.combat_indicator()
 	state.effects = game.update_effects(session.effect_events,session.now) if session.phase=="playing" else []
 	state.vitals = session.get("vitals",{})
 	if state.vitals:
@@ -1086,7 +1092,7 @@ func _process(delta):
 	ui.local_map.sync_quests(session.get("npc_states"),ui.hud.textures)
 	state.tasks = game.tracked if session.phase=="playing" else []
 	var playing_field:bool = session.phase=="playing"
-	ui.caption.display(view,ui.hud.textures.get("decoration"),playing_field and game.finding_path(),playing_field and game.fighting_task())
+	ui.caption.display(view,ui.hud.textures.get("decoration"),playing_field and game.finding_path(),playing_field and game.combat_indicator()!=0)
 	ui.draw_state(state)
 
 func first_frame():
