@@ -1,7 +1,6 @@
 source	blob	state	target	pr	evidence
 Assets/Scripts/FSPlay/MainGame.cs	4cbcd727693c058398ae138b2ee236c81904bb13	PARTIAL	client/main.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/GameEngine/Network/TCPClient.cs	735ce810e630b997e85a7d458bea5ad6866f1e3c	PARTIAL	client/infra/network/driver/session.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
-Assets/Scripts/FSPlay/KiemVu/Loader/Base/NativeBundleInventory.cs	8ec78c230d76cb8919345df8c09dc6f9a58c3592	PARTIAL	client/infra/content/cache_store.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs	95bd9937ce3dda445ea0100e6c46700fbafa18da	PORTED	client/game/input/pad.gd	128	scripts/test_world_click.gd
 Assets/Scripts/FSPlay/Drawing/Point.cs	fa52b308b34f3fda7cf46e806feffed77f3935cd	PORTED	client/game/world/coordinates.gd	5	scripts/compare_reference.py
 Assets/Scripts/FSPlay/Drawing/PointF.cs	063cc5474441788c027926f129f562150aaabda8	PORTED	client/game/world/coordinates.gd	5	scripts/compare_reference.py
@@ -246,7 +245,7 @@ Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs	
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Disconnect/UIDisconnected.cs	1e22aceee91d2a851e7216d85aae4ff469c1deb9	PORTED	client/ui/disconnected.gd	65	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Utilities/KTZipFileManager.cs	fb1df3c13cf14bcda6c3ec42619d7c73f80a2dac	PARTIAL	client/infra/content/archive.gd	66	scripts/reference/Archive.cs
 Assets/Tests/Editor/ResourceUpdateTests.cs	1b8737dbb54cdf67eaaf820d74a130562a55c332	PORTED	client/check.gd	66	client/check.gd
-Assets/Tests/Editor/NativeBundleUpdateTests.cs	5a6799a57b960554efb7544e2a27694a5b2512b9	PARTIAL	client/check.gd	66	client/check.gd
+Assets/Tests/Editor/NativeBundleUpdateTests.cs	5a6799a57b960554efb7544e2a27694a5b2512b9	PORTED	client/infra/content/bundle_index.gd	128	scripts/test_startup_image.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_World_AreaInfo.cs	aff6edf2cb4b9de9fc595a00f36fff91d546c32d	PORTED	client/ui/world_map.gd	67	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_PlaceInfo.cs	dd39ca873083ce6d61e00916bd45cc4b844f03cb	PORTED	client/ui/world_map.gd	67	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_WayPortInfo.cs	101271e77e50263dbddb2b90d5ee491056d08623	PORTED	client/ui/world_map.gd	67	scripts/android_region.py
@@ -774,3 +773,4 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Proces
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs	866ae2ff5ddff2e9dc4fb8c731bdf94eca21a8e4	PORTED	client/game/actors/character_action.gd	128	client/tests/character_action.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_LifeSkill.cs	10bb104458f877068cbea66cdb7d694e160d60e8	PORTED	client/game/crafting.gd	128	scripts/test_skill_windows.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Skill.cs	8300cd1ffdc64da4bef38c165cd66cf01d6405ee	PORTED	client/game/skill_tree.gd	128	scripts/test_skill_windows.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Base/NativeBundleInventory.cs	8ec78c230d76cb8919345df8c09dc6f9a58c3592	PORTED	client/infra/content/bundle_index.gd	128	scripts/test_startup_image.gd

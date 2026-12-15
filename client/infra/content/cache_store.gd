@@ -13,13 +13,7 @@ func path(item:Dictionary) -> String:
 	return ROOT+item.sha256+".zip"
 
 func verified(file:String,item:Dictionary) -> bool:
-	if not FileAccess.file_exists(file):
-		return false
-	var stream := FileAccess.open(file,FileAccess.READ)
-	if not stream or stream.get_length()!=int(item.size):
-		return false
-	stream.close()
-	return FileAccess.get_sha256(file)==item.sha256
+	return preload("res://infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
 
 func activate(doc:Dictionary) -> bool:
 	var temp := INDEX+".part"

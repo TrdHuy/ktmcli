@@ -61,7 +61,7 @@ static func parse(buffer:PackedByteArray,legacy:Dictionary,platform:String,versi
 	for group in groups.values():
 		if group.members.is_empty():
 			return null
-	return groups if stack.is_empty() else null
+	return groups if found and stack.is_empty() else null
 
 static func matches(path:String,hash:String,size:int) -> bool:
 	var file := FileAccess.open(path,FileAccess.READ)

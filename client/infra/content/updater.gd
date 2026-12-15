@@ -64,12 +64,12 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		return true
 	var part := file+".part"
 	var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
-	if result.is_empty() or not store.verified(part,item):
+	if result.is_empty() or not preload("res://infra/content/bundle_index.gd").install(part,file,item.sha256,int(item.size)):
 		if FileAccess.file_exists(part):
 			DirAccess.remove_absolute(part)
 		return false
 	print("VERIFIED ",item.url)
-	return DirAccess.rename_absolute(part,file)==OK
+	return true
 
 const MAX_RETRIES := 5
 const RETRY_DELAY := 2.0

@@ -59,6 +59,12 @@ func verify():
 	assert(FileAccess.get_sha256(legacy)==prior)
 	assert(FileAccess.get_sha256(Startup.PATH)==item.sha256)
 	assert(not FileAccess.file_exists(Startup.PATH+".part"))
+	verify_inventory()
+	var overwritten := FileAccess.open(legacy,FileAccess.WRITE)
+	overwritten.store_string("replaced")
+	overwritten.close()
+	assert(Startup.try_use(item,legacy))
+	assert(FileAccess.get_file_as_string(legacy)=="replaced")
 	var client := Origin.new()
 	root.add_child(client)
 	client.settings = {"origin":"","app_version":1}
@@ -113,3 +119,51 @@ func verify():
 	client.free()
 	print("PASS startup image ",migrated.get_size()," digest, legacy migration, native reuse, fresh download, failed update")
 	quit()
+
+func store_text(path:String,text:String):
+	assert(DirAccess.make_dir_recursive_absolute(path.get_base_dir())==OK)
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	assert(file and file.store_string(text))
+	file.close()
+
+func verify_inventory():
+	const Index = preload("res://infra/content/bundle_index.gd")
+	const Version = preload("res://infra/content/release_xml.gd")
+	var base := "user://content"
+	var archive := "Data/UI.zip"
+	var one := "Data/Loading.unity3d"
+	var two := "Data/Second.unity3d"
+	var source := '<UpdateList><NativeBundles Schema="1" Platform="Android" Version="2"><Group Name="%s" Sha256="%s"><Bundle Name="%s" Size="3" Sha256="%s"/><Bundle Name="%s" Size="4" Sha256="%s"/></Group></NativeBundles></UpdateList>'%[archive,"archive".sha256_text(),one,"new".sha256_text(),two,"keep".sha256_text()]
+	var list := {"File":[],"Zip":[{"Name":archive,"IsFistDownload":true,"IsMap":false,"MD5":"old"}]}
+	assert(Index.parse("<UpdateList/>".to_utf8_buffer(),list,"Android","2")==null)
+	var groups = Index.parse(source.to_utf8_buffer(),list,"Android","2")
+	assert(Index.parse(source.to_utf8_buffer(),list,"StandaloneWindows","2")==null)
+	assert(Index.parse(source.to_utf8_buffer(),list,"Android","3")==null)
+	for invalid in ["Data/../invalid.unity3d","Data/LOADING.unity3d","Data/Bad./a.unity3d"]:
+		assert(Index.parse(source.replace(two,invalid).to_utf8_buffer(),list,"Android","2")==null)
+	# The verified loading PNG lives outside the installed member set.
+	var plan := Index.plan(groups,base,{})
+	assert(plan.archives[archive]=="archive".sha256_text() and plan.files.is_empty())
+	var target := base.path_join(one)
+	var part := base.path_join("stage.part")
+	store_text(target,"old")
+	store_text(base.path_join(two),"keep")
+	plan = Index.plan(groups,base,list)
+	assert(plan.archives[archive]==null and plan.files.size()==1 and plan.files[0].Name==one)
+	store_text(part,"bad")
+	assert(not Index.install(part,target,"new".sha256_text(),3))
+	assert(FileAccess.get_file_as_string(target)=="old")
+	store_text(part,"new")
+	assert(Index.install(part,target,"new".sha256_text(),3) and not FileAccess.file_exists(part))
+	assert(Index.plan(groups,base,list).files.is_empty())
+	assert(DirAccess.remove_absolute(base.path_join(two))==OK)
+	plan = Index.plan(groups,base,list)
+	assert(plan.files.size()==1 and plan.files[0].Name==two)
+	var local := {"Application":{"VerCode":"1"},"Resource":{"VerCode":"7"},"LoadingResourceScreen":{"MD5":"abcdef"}}
+	for pair in [["7","ABCDEF",Version.Decision.PLAY],["8","abcdef",Version.Decision.RESOURCES],
+			["7","654321",Version.Decision.SCREEN],["8","654321",Version.Decision.BOTH]]:
+		var remote := local.duplicate(true)
+		remote.Resource.VerCode = pair[0]
+		remote.LoadingResourceScreen.MD5 = pair[1]
+		assert(Version.decide(local,remote)==pair[2])
+	print("PASS bootstrap isolation, changed member, missing member, replacement and update choices")
