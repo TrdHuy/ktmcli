@@ -793,6 +793,7 @@ func compare_updates(path:String):
 	rewards.clear()
 	assert(rewards.take(0.5).is_empty())
 	rewards.free()
+	preload("res://tests/reward_hint.gd").run(root,preload("res://ui/rewards.gd").new())
 	check_bag_frames()
 	check_population()
 	var driver = preload("res://infra/network/driver/session.gd").new()

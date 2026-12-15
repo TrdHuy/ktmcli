@@ -549,7 +549,7 @@ func _process(delta):
 		for text in changes[0]:
 			ui.notice(text)
 		for item in changes[1]:
-			ui.rewards.push(item)
+			ui.rewards.push(item,game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
 		if ui.bag.visible:
 			ui.bag.before_update(session.bag_events)
 			show_bag()
