@@ -38,8 +38,9 @@ static func amount(bytes:int) -> String:
 	return str(bytes)+"B"
 
 func display(data:Dictionary):
-	visible = data.phase!="error"
+	visible = data.phase not in ["idle","checking","error"]
 	if not visible:
+		background = null
 		return
 	background = data.background
 	downloading = data.phase!="ready"

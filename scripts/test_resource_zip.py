@@ -52,6 +52,8 @@ def verify(folder, assets, godot):
     region = json.loads((assets / "regions/6.json").read_text())
     packs = catalog["packs"]
     files = {p["url"]: assets / "http/v2" / p["url"] for p in packs.values()}
+    if "loading" in catalog:
+        files["loading.png"] = assets / "http/v2/loading.png"
     for item in (region["grid"], region["images"]):
         files[item["url"]] = assets / item["url"]
     grid = region["grid"]["url"]
@@ -115,6 +117,9 @@ def verify(folder, assets, godot):
     print(result.stdout, end="")
     assert result.returncode == 0 and "ERROR" not in result.stdout
     assert result.stdout.count("PASS ZIP") == 2
+    if "loading" in catalog:
+        assert list(hits)[:3] == ["catalog.json", "loading.png", "world.zip"]
+        assert hits.pop("loading.png") == 2
     assert hits == {"catalog.json": 2, "world.zip": 1, "actors.zip": 8, bad_url: 5, "outfit.zip": 2,
                     "regions/offline.json": 2, "regions/6.json": 3, grid: 4, region["images"]["url"]: 1}, hits
     print("PASS ZIP request counts and cache reuse")

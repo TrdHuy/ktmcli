@@ -18,12 +18,19 @@ func download_status() -> Dictionary:
 	data.background = background
 	return data
 
-func background_from(item:Dictionary):
-	var archive := ZIPReader.new()
-	if archive.open(store.path(item))==OK:
-		if archive.file_exists("download_back.png"):
-			background = loader.texture(archive,"download_back")
-		archive.close()
+const Startup = preload("res://infra/content/startup_image.gd")
+
+func loading_image(item,native:bool) -> Texture2D:
+	if not Startup.valid(item):
+		return null
+	if native:
+		var old = store.previous()
+		var legacy:String = store.path(old.packs.world) if Catalog.valid(old,settings.app_version) else ""
+		var cached := Startup.try_use(item,legacy)
+		if cached:
+			return cached
+	var result := await fetch(settings.origin+item.url,int(item.size))
+	return null if result.is_empty() else Startup.save(item,result[0])
 
 func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var http := HTTPRequest.new()
@@ -106,8 +113,15 @@ func start(config:Dictionary):
 				missing.append(item)
 			else:
 				print("CACHE ",item.url)
-				if id=="world":
-					background_from(item)
+		if missing:
+			if doc.has("loading"):
+				background = await loading_image(doc.loading,Startup.native_cache())
+				if not background:
+					status = {"phase":"error","version":"","reason":"loading_image"}
+					busy = false
+					return
+			elif not missing.has(doc.packs.world):
+				background = Startup.decode(Startup.embedded(store.path(doc.packs.world)))
 		meter.plan(missing)
 		for item in missing:
 			var id:String = item.url.get_basename()
@@ -116,8 +130,8 @@ func start(config:Dictionary):
 				reason = "verification "+id
 				break
 			meter.finish()
-			if id=="world":
-				background_from(item)
+			if id=="world" and not doc.has("loading"):
+				background = Startup.decode(Startup.embedded(store.path(item)))
 		if reason.is_empty() and not install(doc,true):
 			reason = "activation"
 	if not reason.is_empty():

@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from inputs import REPOS, git
+from startup_image import publish
 
 dest = Path("out/http")
 
@@ -23,7 +24,7 @@ def archive(files):
 
 def fingerprint():
     digest = hashlib.sha256()
-    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "bag_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "stickers.py", "requirements.txt"]:
+    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "recharge_art.py", "bag_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "startup_image.py", "stickers.py", "requirements.txt"]:
         digest.update(Path(__file__).with_name(file).read_bytes())
     for package in ["UnityPy", "Pillow"]:
         digest.update(version(package).encode())
@@ -39,7 +40,7 @@ def cached(folder, key):
             == {
                 rev + "/" + name
                 for rev in ("v1", "v2", "v3")
-                for name in ("catalog.json", "actors.zip", "world.zip", "intro.zip", "outfit.zip")
+                for name in ("catalog.json", "loading.png", "actors.zip", "world.zip", "intro.zip", "outfit.zip")
             }
             and all(
                 hashlib.sha256((folder / name).read_bytes()).hexdigest() == sha
@@ -70,6 +71,7 @@ def package(art, folder):
         and p.name not in ("actors.json", "outfit.json")
         and not p.name.startswith("alt-")
     }
+    loading = world.pop("download_back.png")
     intro = {key: world.pop(key) for key in list(world) if key.startswith("role_intro")}
     packs = {"intro": archive(intro), "world": archive(world), "outfit": archive(atlas("outfit.json", "alt-"))}
     for rev in ("v1", "v2", "v3"):
@@ -80,6 +82,7 @@ def package(art, folder):
         doc = {"schema": 1, "version": rev, "min_app": 1, "max_app": 1, "packs": {}}
         path = folder / rev
         path.mkdir(parents=True)
+        doc["loading"] = publish(path, loading)
         for name, data in packs.items():
             if len(data) > 64 * 1024 * 1024:
                 raise ValueError(f"Pack {name} exceeds client limit ({len(data)} bytes)")

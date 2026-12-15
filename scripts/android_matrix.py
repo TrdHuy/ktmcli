@@ -1,6 +1,7 @@
 """One install, process restarts and a changing loopback origin on a disposable AVD."""
 
 import hashlib
+import json
 import os
 import sys
 import subprocess
@@ -95,7 +96,12 @@ def check_installed():
 
 
 check_installed()
-pid = launch("v1", "v1", ["/world.zip", "/actors.zip", "/intro.zip"])
+first = json.loads((folder / "v1/catalog.json").read_bytes())
+cold = ["/loading.png"] if "loading" in first else []
+cold += ["/world.zip", "/actors.zip"]
+if "intro" in first["packs"]:
+    cold.append("/intro.zip")
+pid = launch("v1", "v1", cold)
 time.sleep(0.6)
 shot("android")
 launch("v1", "v1", [])
