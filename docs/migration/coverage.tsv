@@ -348,7 +348,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/FactionBattle/Round/UIFaction
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/ColonyDispute/UIColonyDispute_Achievement.cs	a3f284240f7aa85fdab5bbae7e517de6f8363e55	PORTED	client/ui/standings.gd	128	client/tests/standings_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/TeamBattle/UITeamBattle_RankingBoard.cs	6f5131456a1aa56a12948c095a548aa6b0e864cf	PORTED	client/ui/standings.gd	128	client/tests/standings_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/Buttons/UISpecialEventButtons.cs	4ca9a953c0e0db007504c619fa08c43fdbde47d9	PORTED	client/ui/event_board.gd	128	client/tests/standings_rows.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs	91d46ec6894a2d7f93e252869d9cbe6f55360127	PARTIAL	client/ui/standings.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LuckyCircle/UILuckyCircle.cs	9beb4975654d558f364e59e1621e6631cab2f827	PORTED	client/game/prize_draw.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LuckyCircle/UILuckyCircle_Cell.cs	08fe5dd467e5548f92335d7476071a2f7cb88efe	PORTED	client/game/prize_draw.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/LuckyCircle/UILuckyCircle_HistoryBox.cs	e310ee8cc85feca6d666c9a1178f0b9773e7bf34	PORTED	client/game/prize_draw.gd	128	client/check.gd
@@ -390,7 +389,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildOfficialRank/UIGuildOfficialRank
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildActivity/UIGuildActivity.cs	d86b774870e7f4b7df2229720462f1cd33343496	PORTED	client/ui/guild_land.gd	128	client/tests/guild_ui.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildActivity/ColonyDispute/UIGuildActivity_ColonyDispute.cs	b009b856db67d37f238c24bdc5c11793fde71cc5	PORTED	client/ui/guild_land.gd	128	client/tests/guild_ui.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildActivity/ColonyDispute/UIGuildActivity_ColonyDispute_ColonyInfo.cs	7f5c7eb52aa4d67b7dab90ab8c3a6e9d3817ee8d	PORTED	client/ui/guild_land.gd	128	client/tests/guild_ui.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Welfare.cs	af42be561ad88fc16d3b869b3dd4c2ae8c911b27	PARTIAL	client/ui/welfare.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Shop.cs	93b1f32535eb84b7a784277a647096ebafda502f	PORTED	client/infra/network/driver/shop.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/Super.cs	dedf871b432579eae563c4c8933ec70b4123e512	PARTIAL	client/ui/account/login/form.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SetHandSkill/UISetHandSkill.cs	7670cb9f6021dc9a93fda63186ad0962ce40d3d0	PORTED	client/ui/hotkeys.gd	128	scripts/test_hand_skill.gd
@@ -774,3 +772,5 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonSprite.cs	7a788c918ba18fc
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIToggleSprite.cs	d501f0638758fa525384fd92ad5213777daa2ac7	PORTED	client/ui/sprite_button.gd	128	client/tests/contact_details.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UITabPanel.cs	d15ca9c58594c88dc3ef5eaa9d4d614eb857ebf5	PORTED	client/ui/tab_panel.gd	128	scripts/test_control_input.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIHideIfClickedOutSide.cs	0ca7b27dc0a57bb61158e58419993d34c1b4335f	PARTIAL	client/ui/outside_press.gd	128	scripts/test_control_input.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs	91d46ec6894a2d7f93e252869d9cbe6f55360127	PORTED	client/main.gd	128	scripts/test_activity_windows.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Welfare.cs	af42be561ad88fc16d3b869b3dd4c2ae8c911b27	PORTED	client/ui/welfare.gd	128	scripts/test_activity_windows.gd

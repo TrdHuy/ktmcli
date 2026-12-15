@@ -125,8 +125,10 @@ func decorate(gift:bool):
 	send.icon = region(Rect2(683,964,294,62))
 
 func display(data:Dictionary,fresh:=false):
-	revision += 1
 	var gift := data.is_empty()
+	if gift and visible and code.visible:
+		return
+	revision += 1
 	var gear:bool = data.get("include_gear",false)
 	code.clear()
 	code.visible = gift

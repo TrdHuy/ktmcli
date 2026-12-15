@@ -49,6 +49,8 @@ func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
 
 func select(day:int):
+	if day==0 and (panel.visible or events.has({"op":"agenda","day":0})):
+		return
 	events.append({"op":"agenda","day":day})
 
 func join(index:int):

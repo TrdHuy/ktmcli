@@ -928,15 +928,7 @@ func _process(delta):
 				ui.query_progress.finish(50076)
 	for notice in session.boards:
 		if notice[0]==50072:
-			var data:Dictionary = notice[1]
-			if data.kind==0 or ui.shells.panel.visible:
-				shells.receive(data,game.items)
-				shell_count = 0
-				if session.goods:
-					for good in session.goods:
-						if good[2]==746:
-							shell_count += good[9]
-				show_shells(data.kind==0)
+			receive_shells(notice[1],session.goods)
 			continue
 		if notice[0]==50095:
 			var round_data:Dictionary = notice[1]
@@ -1408,6 +1400,18 @@ func show_prayer():
 	var details:Dictionary = prayer.describe(prayer_data,game.visuals.prayers,game.spells.data.skills,game.items,game.icons)
 	ui.prayer.display(prayer_data,details,ui.hud.textures)
 	ui.prayer.point(prayer.angle(),prayer.selected)
+
+func receive_shells(data:Dictionary,goods):
+	var opened:bool = ui.shells.panel.visible
+	if data.kind!=0 and not opened:
+		return
+	shells.receive(data,game.items,opened)
+	shell_count = 0
+	if goods:
+		for good in goods:
+			if good[2]==746:
+				shell_count += good[9]
+	show_shells(data.kind==0 and not opened)
 
 func show_shells(opening:bool):
 	ui.shells.display({"enabled":shells.enabled,"stage":shells.stage,"pos":shells.pos,

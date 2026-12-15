@@ -51,7 +51,11 @@ func request(action:int,amount:int) -> Dictionary:
 	enabled.fill(false)
 	return {"op":"shells","action":action,"bet":bet if action==1 else -1}
 
-func receive(data:Dictionary,items:Dictionary):
+func receive(data:Dictionary,items:Dictionary,already_open:=false):
+	# A repeated open only updates controls, including during a turn.
+	if data.kind==0 and already_open:
+		enabled = data.enabled.duplicate()
+		return
 	left = 0
 	pending = {}
 	shell_name = item_name(items,746)
