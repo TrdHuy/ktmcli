@@ -13,6 +13,7 @@ const Quick = preload("res://game/quickbar.gd")
 var hits = preload("res://game/hits.gd").new()
 var magic = preload("res://game/actors/magic.gd").new()
 var local_actor := -1
+var leader := preload("res://game/leader.gd").new()
 var skill_timing = preload("res://game/actors/skill_timing.gd").new()
 var auto_target = preload("res://game/auto_target.gd").new()
 var skill_buttons = preload("res://game/skill_buttons.gd").new()
@@ -176,6 +177,8 @@ func session(data:Dictionary):
 	hits.clear()
 	magic.clear()
 	online = data.phase=="playing"
+	local_actor = data.get("local_id",-1) if online else -1
+	leader.reset()
 	if data.phase=="loading_region":
 		trip.entering(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
 	elif online:
@@ -220,9 +223,6 @@ func session(data:Dictionary):
 	sprites.crowd.reset(data.phase=="playing",markers,tables.get("maps"))
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if data.phase=="playing":
-		if spells:
-			effects.start(spells.data.skills,effect_tables.icons,data.get("effects"),data.get("now",0))
-			magic.recover_buffs(data.get("local_id",0),data.get("effects"),spells.data.skills,data.get("now",0),data.get("rate",0))
 		female = data.get("vitals",{}).get("sex",0)==1
 		riding = data.get("riding",false)
 		inventory.load_role(data.get("goods"))
@@ -230,8 +230,37 @@ func session(data:Dictionary):
 		shortcuts = data.get("shortcuts","")
 		refresh_shortcuts()
 		terrain.layers.reset()
-		hero = data.spawn
+		place_leader(data.spawn,motion.facing,data)
 		title = data.name
+
+func place_leader(point:Vector2,direction:int,data:Dictionary):
+	hero = point
+	leader.reset()
+	motion.facing = direction
+	pad.octant = posmod(direction,8)
+	striking = false
+	age = 0
+	action = ""
+	skill_timing.action_end = -1
+	camera.reset()
+	if spells:
+		leader.restore_buffs(local_actor,data,spells.data.skills,effect_tables.icons,effects,magic)
+
+func revive_leader(event:Dictionary,data:Dictionary):
+	seeking = 0
+	vendor = 0
+	motion.cancel()
+	motion.held = false
+	casting.reset()
+	ground.reset()
+	pad.clear_motion()
+	posture.cancel()
+	conditions = Conditions.new()
+	leader_pose.reset()
+	background.remove(local_actor)
+	last_outfit = ""
+	update_suit()
+	place_leader(event.stop,event.direction,data)
 
 func update_effects(events:Array,now:int) -> Array:
 	for event in events:
@@ -826,6 +855,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	if online and not frozen:
+		state.cell_changed = leader.observe(hero)
+		state.map_point = leader.sample
 	apply_outfit_voice()
 	if motion.marker.is_finite():
 		if not motion.path:
@@ -1086,11 +1118,11 @@ func advance_creature(unit:Dictionary,speed_value:int,dt:float):
 		unit.period = Motion.cycle_ms(speed_value)*0.001 if unit.running else 1.0
 	unit.phase = fposmod(unit.phase+dt/unit.period,1.0)
 
-func steer(vitals:Dictionary,events:Array):
+func steer(vitals:Dictionary,events:Array,data:Dictionary={}):
 	stamina(vitals)
-	apply_motion(events)
+	apply_motion(events,data)
 
-func apply_motion(events:Array):
+func apply_motion(events:Array,data:Dictionary={}):
 	if not alive:
 		posture.cancel()
 	for event in events:
@@ -1098,6 +1130,8 @@ func apply_motion(events:Array):
 			continue
 		if event.has("peer"):
 			update_player(event)
+		elif event.has("revive"):
+			revive_leader(event,data)
 		elif event.has("flight") or event.has("posture"):
 			if alive and posture.receive(event,hero,motion,trails_enabled()):
 				seeking = 0

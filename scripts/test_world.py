@@ -57,6 +57,7 @@ CASES = {
     "sprite_index": "sprite index",
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",
+    "leader": "leader lifecycle",
     "character_pose": "character pose",
     "mini_chat": "populated HUD mini feed",
     "family_ui": "integrated family viewport",

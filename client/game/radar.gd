@@ -17,7 +17,8 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 	var rows := []
 	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":rows,"allowed":allowed}
 	var hero:Vector2 = state.hero.round()
-	result.world_position = "%d,%d"%[hero.x,hero.y] if session.get("gm_auth",0)==1 else ""
+	var sample:Vector2 = state.get("map_point",hero)
+	result.world_position = "%d,%d"%[sample.x,sample.y] if session.get("gm_auth",0)==1 else ""
 	if not allowed:
 		return result
 	var flip := Vector2(1,-1)
