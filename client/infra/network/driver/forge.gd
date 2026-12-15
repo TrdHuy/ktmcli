@@ -20,6 +20,8 @@ static func encode(cmd:int,order:Dictionary) -> PackedByteArray:
 	return PackedByteArray()
 
 static func result(cmd:int,body:PackedByteArray) -> Dictionary:
+	if cmd not in COMMANDS:
+		return {}
 	if cmd==50137:
 		return {"command":cmd,"close":true}
 	if cmd==50138:
@@ -28,6 +30,8 @@ static func result(cmd:int,body:PackedByteArray) -> Dictionary:
 	if not value.is_valid_int():
 		return {}
 	var code := value.to_int()
+	if code < -2147483648 or code > 2147483647:
+		return {}
 	if code==1 or (cmd==50047 and code!=-1):
 		return {"command":cmd,"clear":true,"effect":code==1 and cmd in [50047,50075],
 			"refresh":code==1 and cmd in [50047,50049,50075],"remove_source":cmd==50049}

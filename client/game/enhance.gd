@@ -172,6 +172,8 @@ func tick(session:Dictionary,items:Dictionary,upgrades:Dictionary,events:Array) 
 	for reply in session.forge_results:
 		if reply.command==50047 and reply.get("clear",false):
 			slots.clear()
+			if reply.get("refresh",false):
+				sync(session.goods,items)
 			result.flash = reply.get("effect",false)
 			dirty = true
 	for event in events:

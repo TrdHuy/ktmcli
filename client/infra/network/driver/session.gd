@@ -429,11 +429,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					forge_results.append(outcome)
 				continue
 			if frame[0] in [50003,50067,50068,50069,50070,50122,50130,50131,50133]:
-				if frame[0]==50003:
-					var change = Proto.decode("role_faction_changed",Proto.unwrap(frame[1]))
-					if change and change[1]==role_id:
-						hotkeys.pending.clear()
-				honors.apply(frame[0],frame[1],character,peers,population.monsters)
+				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
+				if frame[0]==50003 and changed:
+					hotkeys.pending.clear()
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
 					population.changed = true

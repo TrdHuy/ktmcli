@@ -48,8 +48,12 @@ static func run(root,model,view,notice,forge,codec):
 	assert(notice.apply(role,changed))
 	assert(seal[10]==1 and seal[3]==-1 and seal[7]==0 and seal[9]==1 and seal[11]==0)
 	state.forge_results = [forge.result(50075,"1".to_utf8_buffer())]
+	# A successful reply can arrive after the bag entry was replaced.
+	stock[0] = stock[0].duplicate(true)
+	seal = stock[0]
 	var success:Dictionary = game.tick(state,items,levels,[])
 	assert(success.flash and game.slots.is_empty() and game.target==53)
+	assert(is_same(game.stock[53],stock[0]))
 	panel.display(success)
 	assert(panel.effect.visible and panel.frames.size()==30)
 	panel._process(0.99)

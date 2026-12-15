@@ -4213,6 +4213,9 @@ func check_standing():
 	driver.free()
 
 func check_forge():
+	preload("res://tests/forge_school.gd").run(root,AidTransport,preload("res://infra/network/driver/proto.gd"),
+		preload("res://infra/network/driver/forge.gd"),preload("res://ui/other_face.gd"),
+		preload("res://game/field.gd"),preload("res://game/spells.gd"))
 	const Forge = preload("res://infra/network/driver/forge.gd")
 	var order := {"item":8,"stones":[3,130],"recipe":24,"product":67,"kind":4,"currency":2}
 	assert(Forge.encode(50047,order)==PackedByteArray([8,8,16,3,16,130,1,24,2]))
