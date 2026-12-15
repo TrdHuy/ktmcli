@@ -275,6 +275,7 @@ func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:
 	if not data.has("skills") or not data.has("curves"):
 		return
 	var spells := Spells.new(data)
+	var support := spells.support(context.get("learned",[]),context.get("faction",0),context.get("route",0))
 	if item.DetailType==14:
 		for i in range(1,5):
 			var id := int(item.BookProperty.get("SkillID%d"%i,-1))
@@ -286,7 +287,7 @@ func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:
 			lines.append([markup.sub(desc,"",true),"b8f2ff"])
 			for level in [1,10]:
 				lines.append(["[Cấp %d]"%level,"00f2fa"])
-				skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines)
+				skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines,support)
 	else:
 		lines.append(["Hiệu quả trận pháp:","ff0ad2"])
 		for level in [1,5]:
@@ -296,9 +297,13 @@ func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:
 				var skill := spells.skill(id)
 				if skill:
 					lines.append([entry[1],"3aff33"])
-					skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines)
+					skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines,support)
 
-func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbols:Dictionary,lines:Array,child:=false,chain:Array=[]):
+func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbols:Dictionary,lines:Array,support:Dictionary={},child:=false,chain:Array=[],preview:=false):
+	var bonus:Dictionary = support.get(int(skill.get("ID",0)),{})
+	if bonus and not preview:
+		props = props.duplicate(true)
+		Spells.merge_values(props,bonus.props)
 	var by_name := {}
 	for key in props:
 		var name:String = symbols.get("ids",{}).get(str(key),{}).get("SymbolName","")
@@ -333,6 +338,8 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 						text = text.replace("{%d}"%i,args[i])
 		if text!="" and not text.contains("{"):
 			lines.append([text,"ffffff"])
+	if not child and bonus.get("damage",0)>0:
+		lines.append(["Sát thương cộng thêm từ các kỹ năng hỗ trợ: %d%%"%bonus.damage,"ffff1a"])
 	var previous := "0"
 	for name in ["skill_mintimepercast_v","skill_mintimepercastonhorse_v"]:
 		var delay := Effects.argument("0/18",by_name.get(name,[0]),{})
@@ -340,6 +347,14 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			lines.append([property_text(name,[delay],0,symbols),"ffffff"])
 		previous = delay
 	if not child:
+		for id in range(1793,1799):
+			if not props.has(id):
+				continue
+			var values:Array = props[id].values
+			var target := spells.skill(values[0])
+			if target:
+				var name:String = symbols.ids[str(id)].SymbolName
+				lines.append([property_text(name,[target.Name,values[1],values[2]],0,symbols),"4ce600"])
 		if by_name.has("addenchant"):
 			var pair:Array = by_name.addenchant
 			var related:Dictionary = spells.data.get("enchant",{}).get(str(pair[0]),{}).get("related",{})
@@ -347,7 +362,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 				var target := spells.skill(int(key))
 				if target and pair[1]>0:
 					lines.append(["Hỗ trợ: [%s]"%target.Name,"f868f1"])
-					skill_lines(target,spells.enchant(pair[0],int(key),pair[1]),pair[1],spells,symbols,lines,true,chain)
+					skill_lines(target,spells.enchant(pair[0],int(key),pair[1]),pair[1],spells,symbols,lines,support,true,chain,true)
 		for event in [["skill_startevent","StartSkillID","Đồng thời thi triển"],
 				["skill_flyevent","","Đồng thời thi triển"],["skill_vanishedevent","VanishSkillID","Kết thúc thi triển"],
 				["skill_collideevent","FinishSkillID","Đánh trúng thi triển"]]:
@@ -355,11 +370,11 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			var target := spells.skill(id)
 			if target and target.RawPropertiesConfig!="empty":
 				lines.append(["%s: [%s (Cấp %d)]"%[event[2],target.Name,level],"ffadfa"])
-				skill_lines(target,spells.properties(id,level),level,spells,symbols,lines,true,chain)
+				skill_lines(target,spells.properties(id,level),level,spells,symbols,lines,support,true,chain)
 	if by_name.has("autoskill") and spells.data.has("auto"):
 		var auto:Array = by_name.autoskill
 		if not chain.has(auto[0]):
-			automatic(auto[0],auto[1],spells,symbols,lines,chain+[auto[0]])
+			automatic(auto[0],auto[1],spells,symbols,lines,chain+[auto[0]],support)
 
 static func trigger(row:Dictionary,spells:Spells) -> String:
 	if row.ActivateIfLostBuff!=-1:
@@ -394,7 +409,7 @@ static func trigger(row:Dictionary,spells:Spells) -> String:
 			return "%s %s giây, có"%[timer[1],Effects.argument("0/18",[row[timer[0]]],{})]
 	return ""
 
-func automatic(id:int,level:int,spells:Spells,symbols:Dictionary,lines:Array,chain:Array):
+func automatic(id:int,level:int,spells:Spells,symbols:Dictionary,lines:Array,chain:Array,support:Dictionary={}):
 	var values := spells.automatic(id,level)
 	if not values:
 		return
@@ -406,7 +421,7 @@ func automatic(id:int,level:int,spells:Spells,symbols:Dictionary,lines:Array,cha
 	var cast:int = level if values.CastSkillLevel==-1 else values.CastSkillLevel
 	lines.append(["%s %d%% kích hoạt:"%[condition,values.CastPercent],"ffd429"])
 	lines.append(["%s (Cấp %d)"%[target.Name,cast],"42ff29"])
-	skill_lines(target,spells.properties(int(entry.CastSkillID),cast),cast,spells,symbols,lines,false,chain)
+	skill_lines(target,spells.properties(int(entry.CastSkillID),cast),cast,spells,symbols,lines,support,false,chain)
 	var delay := int(values.DelayPerCast/18.0)
 	if delay>0:
 		lines.append(["Giãn cách kích hoạt liên tục: %d giây"%delay,"ffd429"])

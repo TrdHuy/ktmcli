@@ -71,6 +71,39 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	assert(not model.details(1,spells,symbols,{},5))
 	model.load_rows({},0,50,3,learned,data.skills,1)
 	assert(model.groups.size()==1 and not model.view().rows)
+	check_support(model,spells,symbols,tip,Spells)
 	tip.free()
 	panel.free()
 	print("PASS skill tree cards, allocation, current and next tooltip, tabs and branch")
+
+static func check_support(model,spells,symbols:Dictionary,tip,Spells):
+	var learned := []
+	for id in [27,21,24,69,827]:
+		learned.append({2:id,3:1,6:0,7:true})
+	# Two skills at levels 6 and 1 add 4% and 2%. A bonus alone never unlocks a skill.
+	learned[1][6] = 5
+	model.load_rows({"Subs":{}},1,50,3,learned,spells.data.skills,1)
+	var labels := {}
+	for i in model.groups[0].rows.size():
+		var id:int = model.groups[0].rows[i].id
+		tip.display(model.details(i,spells,symbols,{},1),{},{})
+		labels[id] = tip.cards[0].body.get_parsed_text()
+	assert(labels[27].count("Sát thương cộng thêm từ các kỹ năng hỗ trợ: 6%")==2)
+	assert(labels[24].contains("Sát thương của [Thiên Trúc Tuyệt Đao] thêm:"))
+	assert(labels[69].contains("Số cạm bẫy cùng loại tối đa: 7"))
+	assert(labels[69].contains("Thời gian duy trì: 40 giây"))
+	assert(spells.properties(69,1)[1308].values[0]==3)
+	learned[1][3] = 0
+	assert(spells.support(learned,1,1)[27].damage==2)
+	var definition:Dictionary = spells.skill(213).duplicate()
+	definition.FactionID = 3
+	definition.SubID = 2
+	var test_data:Dictionary = spells.data.duplicate()
+	test_data.skills = {"213":definition}
+	var restricted = Spells.new(test_data)
+	var trained := [{2:213,3:1,6:0}]
+	assert(restricted.support(trained,1,2).is_empty())
+	assert(restricted.support(trained,3,1).is_empty())
+	var all_six:Dictionary = restricted.support(trained,3,2)
+	assert(all_six.size()==6 and all_six[1664].damage==2)
+	print("PASS combined learned damage, enchant modifiers and unchanged spell data")
