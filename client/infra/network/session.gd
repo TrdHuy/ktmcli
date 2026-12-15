@@ -44,7 +44,7 @@ func snapshot() -> Dictionary:
 	driver.forge_results = []
 	var windows:Array = driver.windows
 	driver.windows = []
-	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"has_stall":not driver.stalls.mine.is_empty(),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"warehouse":driver.warehouse.snapshot(driver.character),"has_stall":not driver.stalls.mine.is_empty(),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
 		"aura_key":driver.character.get(31,""),
 		"trade":driver.trade.snapshot(driver.role_id,driver.peers) if phase=="playing" else {},
 		"stall":driver.stalls.snapshot() if phase=="playing" else {},
@@ -121,6 +121,16 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_text(50058,str(data.id)):
 				driver.interrupted()
 				phase = "disconnected"
+		"warehouse":
+			if phase=="playing":
+				var packet:Array = driver.warehouse.request(data,driver.character,driver.role_id,driver.role_name,driver.tips)
+				if packet:
+					var ok:bool = driver.write_frame(packet[1])==OK if packet[0]==159 else driver.send_text(packet[0],packet[1])
+					if not ok:
+						driver.interrupted()
+						phase = "disconnected"
+					elif packet[0]==159:
+						driver.tips.append("Gửi tin nhắn quảng bá vật phẩm thành công!")
 		"pk_mode":
 			if phase=="playing" and data.mode in [0,1,2,3,4,6] and not driver.send_text(151,"%d:%d"%[driver.role_id,data.mode]):
 				driver.interrupted()

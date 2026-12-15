@@ -7,6 +7,9 @@ class Sender:
 	var tips := []
 	var frames := []
 	var chat := PackedByteArray()
+	func submit(service,data:Dictionary) -> bool:
+		var packet:Array = service.request(data,character,role_id,role_name,tips)
+		return not packet or (write_frame(packet[1])==OK if packet[0]==159 else send_text(packet[0],packet[1]))
 	func send_text(command:int,body:String) -> bool:
 		frames.append([command,body])
 		return true
@@ -50,9 +53,9 @@ static func run(root,store_script,model,view,codec):
 	panel.display(data,{},"Friend")
 	assert(panel.visible and panel.grids[1].get_child_count()==100)
 	assert(panel.grids[1].get_child(1).disabled)
-	assert(service.send({"action":"sort"},driver) and driver.frames.is_empty())
+	assert(driver.submit(service,{"action":"sort"}) and driver.frames.is_empty())
 	driver.character[27].append({1:30,2:77,3:-1,7:0,9:6})
-	assert(service.send({"action":"sort"},driver) and driver.frames.pop_front()==[244,"9"])
+	assert(driver.submit(service,{"action":"sort"}) and driver.frames.pop_front()==[244,"9"])
 	for site in [0,1]:
 		panel.grids[site].get_child(0).pressed.emit()
 		panel.state.can_move = false
@@ -60,23 +63,23 @@ static func run(root,store_script,model,view,codec):
 		assert(panel.events.is_empty() and panel.note.text.contains("khống chế"))
 		panel.state.can_move = true
 		panel.move_item.pressed.emit()
-		assert(service.send(panel.events.pop_front(),driver))
+		assert(driver.submit(service,panel.events.pop_front()))
 		assert(driver.frames.pop_front()==[131,"9:3:31:77:-1:0:4:-1:" if site else "9:3:30:77:-1:1:6:-1:"])
 	for sign in [1,-1]:
 		panel.money(sign)
 		assert(panel.amount.value==1 and panel.amount.max_value==(51 if sign>0 else 13))
 		panel.amount.value = 5
 		panel.ok.pressed.emit()
-		assert(service.send(panel.events.pop_front(),driver))
+		assert(driver.submit(service,panel.events.pop_front()))
 		assert(driver.frames.pop_front()==[762,"9:%d"%(sign*5)])
 		assert(driver.character[42]==13)
-		assert(service.send({"action":"money","amount":100*sign},driver))
+		assert(driver.submit(service,{"action":"money","amount":100*sign}))
 		assert(driver.frames.is_empty() and driver.tips.pop_front().contains("không đủ"))
 	panel.money(1)
 	panel.amount.get_line_edit().grab_focus()
 	panel.amount.get_line_edit().text = "17"
 	panel.ok.pressed.emit()
-	assert(service.send(panel.events.pop_front(),driver))
+	assert(driver.submit(service,panel.events.pop_front()))
 	assert(driver.frames.pop_front()==[762,"9:17"])
 	panel.state.money = 0
 	panel.money(1)
@@ -94,7 +97,7 @@ static func run(root,store_script,model,view,codec):
 	panel.channel.select(4)
 	panel.draft.text = "<b>Test</b>"
 	panel.ok.pressed.emit()
-	assert(service.send(panel.events.pop_front(),driver))
+	assert(driver.submit(service,panel.events.pop_front()))
 	var chat = codec.decode("sprite_chat",driver.chat)
 	assert(chat[2]=="Friend" and chat[3]=="Test" and chat[4]==7 and chat[5][0][1]==31)
 	var delta := PackedByteArray()

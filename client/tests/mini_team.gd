@@ -46,11 +46,10 @@ static func check(ui,team,model):
 	assert(row.caption.text=="Không rõ" and row.hp.value==1.0)
 	assert(row.face.texture==textures.face and row.title.text=="One" and row.level.text=="18")
 	assert(row.school.text=="A" and row.school.get_theme_color("font_color")==Color("ffff1a"))
-	var requests := []
-	mini.teammate_details.connect(func(id,data): requests.append([id,data.hp]))
+
 	mini.rows[9].more.pressed.emit()
 	row.more.pressed.emit()
-	assert(requests==[[75,-1]] and ui.events.is_empty())
+	assert(mini.detail.id==75 and mini.detail.member.hp==-1 and ui.events.is_empty())
 	assert(not ui.mini_active(0,true) and not mini.tab.visible)
 	assert(ui.mini_active(0,false))
 	mini.manage.pressed.emit()
@@ -64,7 +63,7 @@ static func check(ui,team,model):
 	assert(is_equal_approx(row.hp.value,28.0/88) and row.face.texture==null)
 	assert(row.school.text=="B" and row.school.get_theme_color("font_color")==Color("8abdff"))
 	row.more.pressed.emit()
-	assert(requests.back()==[75,28])
+	assert(mini.detail.id==75 and mini.detail.member.hp==28)
 	team.ingest(50022,"9:Two".to_utf8_buffer(),9)
 	ui.receive(team.snapshot())
 	assert(mini.roster.get_child(0)==mini.rows[9].card and mini.rows[9].star.visible and not row.star.visible)

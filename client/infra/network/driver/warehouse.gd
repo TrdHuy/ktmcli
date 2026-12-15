@@ -67,20 +67,19 @@ func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
 		character[27].append(row)
 	return {"row":row,"item":row[2],"amount":0}
 
-func send(data:Dictionary,driver) -> bool:
-	var role:Dictionary = driver.character
+func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array) -> Array:
 	match data.action:
 		"sort":
 			if role.get(27):
-				return driver.send_text(244,str(driver.role_id))
+				return [244,str(role_id)]
 		"money":
 			var amount:int = data.amount
 			if amount==0:
-				return true
+				return []
 			if absi(amount)>role.get(7 if amount>0 else 42,0):
-				driver.tips.append(ANSWERS[-1 if amount>0 else -2])
-				return true
-			return driver.send_text(762,"%d:%d"%[driver.role_id,amount])
+				tips.append(ANSWERS[-1 if amount>0 else -2])
+				return []
+			return [762,"%d:%d"%[role_id,amount]]
 		"transfer","advertise":
 			var source = rows if data.site==1 else role.get(27)
 			if source is Array:
@@ -88,11 +87,8 @@ func send(data:Dictionary,driver) -> bool:
 					if row[1]!=data.db or row[7]!=data.site or row[9]<=0 or row[3]>=0:
 						continue
 					if data.action=="advertise":
-						var body := Proto.encode("sprite_chat",{1:driver.role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
-						if driver.write_frame(Wire.payload(159,body,Time.get_ticks_msec()))!=OK:
-							return false
-						driver.tips.append("Gửi tin nhắn quảng bá vật phẩm thành công!")
-						return true
-					return driver.send_text(131,"%d:3:%d:%d:-1:%d:%d:-1:"%[driver.role_id,row[1],row[2],1-data.site,row[9]])
-			driver.tips.append("Vật phẩm không tồn tại!")
-	return true
+						var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
+						return [159,Wire.payload(159,body,Time.get_ticks_msec())]
+					return [131,"%d:3:%d:%d:-1:%d:%d:-1:"%[role_id,row[1],row[2],1-data.site,row[9]]]
+			tips.append("Vật phẩm không tồn tại!")
+	return []

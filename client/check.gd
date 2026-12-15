@@ -637,6 +637,8 @@ func compare_updates(path:String):
 	check_chat()
 	check_board()
 	check_team()
+	preload("res://tests/monster_face.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/monster_pick.gd").new(),preload("res://ui/monster_face.gd").new())
+	preload("res://tests/warehouse.gd").run(root,preload("res://infra/network/driver/warehouse.gd"),preload("res://game/warehouse.gd"),preload("res://ui/warehouse.gd"),preload("res://infra/network/driver/proto.gd"))
 	check_overlays()
 	check_timing()
 	check_retarget()
@@ -1495,6 +1497,8 @@ func check_bag_frames():
 		invalid.merge(bad,true)
 		driver.ingest(packed_frame(130,codec.encode("add_goods_data",invalid)))
 	assert(items.size()==1 and driver.take_bag().is_empty())
+	assert(driver.warehouse.rows.size()==1 and driver.warehouse.rows[0][1]==41)
+	driver.warehouse.clear()
 	for byte in packed_frame(130,codec.encode("add_goods_data",body)):
 		driver.ingest(PackedByteArray([byte]))
 	assert(items.size()==2 and driver.take_bag()[0].amount==3)
