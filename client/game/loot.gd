@@ -38,9 +38,19 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 
 const DEFAULT_ART := "Resources/Item/MapSprite.unity3d/MapSprite/hoicham_nho"
 
+# The pack loader indexes the complete ground atlas once per content set.
+static func ground_key(item:Dictionary,icons:Dictionary) -> String:
+	var bundle:String = item.get("MapSpriteBundleDir","")
+	var atlas:String = item.get("MapSpriteAtlasName","")
+	var sprite:String = item.get("View","")
+	if bundle.is_empty() or atlas.is_empty() or sprite.is_empty():
+		return DEFAULT_ART
+	var key := bundle+"/"+atlas+"/"+sprite
+	return key if icons.has(key) else DEFAULT_ART
+
 static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int,pivots:Dictionary={}) -> Dictionary:
-	var key := "%s/%s/%s"%[item.get("MapSpriteBundleDir",""),item.get("MapSpriteAtlasName",""),item.get("View","")]
-	var box:Array = icons.get(key,icons.get(DEFAULT_ART,[]))
+	var key := ground_key(item,icons)
+	var box:Array = icons.get(key,[])
 	var size := Vector2.ZERO
 	var region := Rect2()
 	var sheet := ""
