@@ -4662,6 +4662,7 @@ func check_aid():
 	assert(not aid.select(20000,state,book,people,Vector2.ZERO,{120:true,121:true},{}))
 
 func check_family():
+	preload("res://tests/family_ui.gd").run(root,preload("res://ui/family.gd"),preload("res://infra/network/driver/family.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var family = preload("res://infra/network/driver/family.gd").new()
 	var view = preload("res://ui/family.gd").new()
@@ -4746,6 +4747,8 @@ func check_officers():
 	assert(family.manage(intent,actor,tips)==[50090,"23:0:33"])
 	intent.action = "quit"
 	assert(not family.manage(intent,actor,tips))
+	assert(view.page=="requests")
+	view.cancel.pressed.emit()
 	view.select(1)
 	view.choose("ranks")
 	view.choose("appoint",2)

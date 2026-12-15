@@ -678,7 +678,7 @@ func _process(delta):
 				guild[key] = game.tasks.money(guild.info[key])
 		ui.guild.receive(guild)
 	if session.family:
-		ui.family.receive(session.family)
+		ui.family.receive(session.family,game.visuals.factions)
 	if session.mail:
 		ui.mail.receive(game.letter(session.mail))
 	if session.friends:
