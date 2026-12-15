@@ -210,8 +210,16 @@ class Tablet:
         self.tap(1704, 150)
         self.wait("TEAM_PANEL_CLOSED", 10)
 
-    def open_bag(self):
+    def inspect_settings(self, path):
+        # SM-X236B landscape. Reuse the open bottom bar for the bag journey.
         self.tap(1856, 683)
+        self.tap(1859, 1150)
+        self.capture(path)
+        self.tap(1590, 277)
+
+    def open_bag(self, expand=True):
+        if expand:
+            self.tap(1856, 683)
         self.tap(1754, 778)
         self.wait(r"BAG_OPEN slots=\d+ visible=\d+", 10)
         time.sleep(0.6)
@@ -238,6 +246,7 @@ if __name__ == "__main__":
         help="Move a dedicated QA character through gates 6 to 28 and back",
     )
     p.add_argument("--team-image", type=Path)
+    p.add_argument("--settings-image", type=Path, help="Open and cancel settings without saving")
     p.add_argument("--evidence", type=Path)
     p.add_argument(
         "--guest",
@@ -256,7 +265,9 @@ if __name__ == "__main__":
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
-    device.open_bag()
+    if args.settings_image:
+        device.inspect_settings(args.settings_image)
+    device.open_bag(expand=not args.settings_image)
     if args.evidence:
         bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
         device.capture(bag)
