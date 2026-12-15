@@ -33,7 +33,7 @@ func verify():
 	var info := Card.new()
 	root.add_child(info)
 	ui.layout(Vector2(1280,720))
-	info.position = (ui.size-info.size)/2
+	info.layout(Vector2(1280,720))
 	var path := OS.get_environment("SUBMIT_SHEET")
 	if path:
 		ui.textures.submission = ImageTexture.create_from_image(Image.load_from_file(path))
@@ -57,7 +57,8 @@ func verify():
 	info.display(card,icons,ui.textures)
 	await process_frame
 	await process_frame
-	tap(254,924)
+	var target:Vector2 = info.actions.get_child(0).get_global_rect().get_center()*1.5
+	tap(roundi(target.x),roundi(target.y))
 	assert(not info.visible and info.events.size()==1)
 	var action:Dictionary = info.events.pop_front()
 	assert(action.action=="put" and ui.accepts(action))
