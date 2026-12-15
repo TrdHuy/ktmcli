@@ -52,6 +52,10 @@ func description(parent:Control,rect:Rect2,text:String,points:int,justify:=false
 	label.scroll_active = false
 	label.text = Markup.colors(text).replace("<u>","[u]").replace("</u>","[/u]")
 	label.add_theme_font_size_override("normal_font_size",points)
+	# Approximate the centered underlay of the assignment prefab's SDF material.
+	if parent==frame:
+		label.add_theme_color_override("font_outline_color",Color(0.24528301,0,0))
+		label.add_theme_constant_override("outline_size",5)
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	if justify:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
