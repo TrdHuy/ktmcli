@@ -746,7 +746,7 @@ func _process(delta):
 			infra.perform("portal",gate)
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	game.render_rate = session.rate
-	game.steer(session.vitals,session.steering)
+	game.steer(session.vitals,session.steering,session)
 	game.loot.selling = session.get("has_stall",false)
 	game.stalls(session.nearby,session.get("own_stall",""))
 	var picked_stall:int = ui.stall_labels.take()
@@ -1118,7 +1118,8 @@ func _process(delta):
 			infra.perform("talk",arrived)
 	if ui.local_map.visible:
 		ui.local_map.sync_motion(game.motion.path,session.get("members",{}),ui.team.me)
-		ui.local_map.follow(game.map_id,game.hero,game.online and game.tables.maps[str(game.map_id)].get("ShowMiniMap",false))
+		if game.state.get("cell_changed",false):
+			ui.local_map.follow(game.map_id,game.state.map_point,game.online and game.tables.maps[str(game.map_id)].get("ShowMiniMap",false))
 	var state:Dictionary = game.render(infra.tiles(ids))
 	ui.headers.update_rows(state,game.sprites.onscreen,game.sprites.crowd.clips,session.get("monsters",{}),
 		session.get("residents",{}),game.elements,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec(),session.get("zones",{}))

@@ -341,6 +341,9 @@ func revived(payload:PackedByteArray):
 	var correction := {"stop":Vector2(row[2],row[3]),"direction":row[4]}
 	if id==role_id:
 		revival = {"close":true}
+		unit[15] = row[4]
+		spawn = correction.stop
+		correction.revive = true
 	else:
 		steering.append({"peer":id,"hp":row[6]})
 		correction.peer = id

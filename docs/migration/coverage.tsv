@@ -175,7 +175,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs
 Assets/Scripts/FSPlay/KiemVu/KTMath.cs	02b301faef5f3b6f0621f203545304d893f58e9a	PARTIAL	client/game/motion.gd	26	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Map.cs	5ac1873f04b6397238efa1d2e46fe62d23c97957	PARTIAL	client/game/gates.gd	27	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs	bffe5d86e8673aa268972fee98eb5cd4626580b8	PORTED	client/game/gates.gd	27	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs	bc987ce0a0d8bf5c1afba917ea8bbf83d23ffb8d	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
 Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs	536caa6f17f1ff8ba44284361bbfdcf59f31901e	PARTIAL	client/infra/network/driver/pulse.gd	28	scripts/reference/Pulse.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs	63e5146d6e7df165306360b2b608b06c846b485b	PARTIAL	client/game/motion.gd	29	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Moving.cs	2fba3c3fbc12bc576bfd67f3d80ce70038b4417d	PARTIAL	client/game/motion.gd	29	client/check.gd
@@ -772,3 +771,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIRoleShopName.cs	9d9326a972c8201639a0afc
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_SuperToolTip.cs	de113f2957f3992430d48ece236225efea7f9f9b	PORTED	client/ui/item_details.gd	128	scripts/test_shop_lifetime.gd
 Assets/Scripts/FSPlay/KiemVu/Network/Data/Shop/Shop.cs	5d2fa948613040f379c6ce577d7832060cc357cb	PORTED	client/game/shop.gd	128	scripts/test_shop_lifetime.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Shop.cs	54159e7082da1f5baaee8907a07058c7e69be20e	PARTIAL	client/ui/shop.gd	128	scripts/test_shop_lifetime.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs	bc987ce0a0d8bf5c1afba917ea8bbf83d23ffb8d	PORTED	client/game/leader.gd	128	scripts/test_leader.gd
