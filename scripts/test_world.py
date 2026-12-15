@@ -47,6 +47,7 @@ CASES = {
     "quest_resident": "quest resident",
     "quest_farm": "quest farm",
     "quest_cycle": "quest cycle",
+    "quest_routes": "quest routes",
     "sprite_index": "sprite index",
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",

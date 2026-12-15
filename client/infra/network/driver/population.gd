@@ -9,8 +9,11 @@ var points := {}
 var residents := {}
 var monsters := {}
 var changed := false
+var watch := 0
+var observed := []
 
 func clear():
+	observed.clear()
 	packs.clear()
 	zones.clear()
 	points.clear()
@@ -41,6 +44,8 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 			var monster = Proto.decode("monster_data",Proto.unwrap(payload),[1])
 			if monster!=null:
 				monsters[monster[1]] = monster
+				if watch and monster[11]==watch:
+					observed.append(monster.duplicate())
 				changed = true
 		409,127,50040,50051:
 			var fields := payload.get_string_from_utf8().split(":")
@@ -70,4 +75,8 @@ func drain() -> Dictionary:
 		units.append([point[1],point[2],point[3],point[4],point[5],0,false,true])
 	for zone in zones.values():
 		units.append([zone[1],zone[4],zone[5],zone[2],zone[3],0,false,true])
-	return {"units":units}
+	var snapshot := {"units":units}
+	if observed:
+		snapshot.observed = observed
+		observed = []
+	return snapshot

@@ -144,7 +144,15 @@ func report_frame():
 			marker.close()
 	print("VILLAGE_READY ms=",Time.get_ticks_msec())
 
-func session() -> Dictionary:
+func browser_query() -> String:
+	if OS.has_feature("web"):
+		var browser = Engine.get_singleton("JavaScriptBridge")
+		if browser:
+			return browser.get_interface("window").location.search
+	return ""
+
+func session(watch:=0) -> Dictionary:
+	connection.driver.population.watch = watch
 	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()
 	if data.phase!="playing":
