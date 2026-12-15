@@ -5,7 +5,22 @@ var phase := "guest"
 func _ready():
 	add_child(driver)
 
+func leave_roles() -> String:
+	var keep:bool = not driver.verified_account.is_empty() and not driver.directory.groups.is_empty()
+	driver.drop(keep)
+	driver.failure = ""
+	return "servers" if keep else "guest"
+
+func role_failure() -> String:
+	if driver.gate.waiting:
+		return "entering"
+	if driver.gate.message:
+		return "role_error"
+	return leave_roles()
+
 func snapshot() -> Dictionary:
+	if (phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)) and not driver.check_role_connection():
+		phase = leave_roles()
 	driver.population.expire(Time.get_ticks_msec())
 	var transfer:bool = phase=="playing" and driver.transfer
 	if transfer:
@@ -83,6 +98,7 @@ func snapshot() -> Dictionary:
 		"now":driver.local_ms()+driver.pulse.delta if phase=="playing" else 0,"bag_events":driver.take_bag() if phase=="playing" else [],"goods":driver.character.get(27),"capacity":driver.character.get(25,0),
 		"dialog":driver.take_dialog() if phase=="playing" else {},"tasks":driver.take_tasks() if phase=="playing" else [],"steering":driver.take_motion() if phase=="playing" else [],"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
+		"role_error":driver.gate.message,"role_title":driver.gate.title,
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
@@ -374,9 +390,10 @@ func perform(op:String,data:Dictionary):
 			driver.server_id = data.id if data.id!=0 else 1
 			driver.history.select(data.id)
 			var identity:Dictionary = driver.verified_account
-			driver.verified_account = {}
 			if await driver.open_server(identity):
 				phase = "creation" if driver.roster.is_empty() else "roster"
+			elif driver.gate.next_check>=0:
+				phase = role_failure()
 			else:
 				driver.drop()
 				phase = "guest"
@@ -388,17 +405,25 @@ func perform(op:String,data:Dictionary):
 					print("SERVER_LIST_READY")
 					return
 				phase = "creation" if driver.roster.is_empty() else "roster"
+			elif driver.gate.next_check>=0:
+				phase = role_failure()
 			else:
 				phase = "guest"
 		"role_back","role_exit":
-			if phase=="roster" or (phase=="creation" and op=="role_back"):
+			if op=="role_back" and phase in ["roster","creation","role_error"]:
+				phase = leave_roles()
+			elif phase=="roster":
 				driver.drop()
 				driver.failure = ""
 				phase = "guest"
 		"new_role":
+			if phase!="roster":
+				return
 			phase = "loading_villages"
-			phase = "creation" if await driver.load_villages() else "lost"
+			phase = "creation" if await driver.load_villages() else role_failure()
 		"select","create":
+			if (op=="select" and phase!="roster") or (op=="create" and phase!="creation"):
+				return
 			phase = "entering"
 			if op=="select":
 				if not driver.choose(data.get("index",-1)):
@@ -406,10 +431,14 @@ func perform(op:String,data:Dictionary):
 					return
 				driver.note_server()
 			elif not await driver.create_role(data):
-				driver.drop()
-				phase = "lost"
+				phase = role_failure()
 				return
-			phase = "loading_region" if await driver.enter() else "lost"
+			if await driver.enter():
+				driver.verified_account = {}
+				driver.gate = driver.RoleGate.new()
+				phase = "loading_region"
+			else:
+				phase = role_failure()
 		"leave":
 			driver.drop()
 			phase = "lost"

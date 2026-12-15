@@ -103,7 +103,8 @@ class Account(BaseHTTPRequestHandler):
 
 class Game(StreamRequestHandler):
     def handle(self):
-        self.connection.settimeout(60)
+        self.connection.settimeout(150)
+        initialized = False
         replies = {
             20: b"7:0:fixture:0",
             100: b"1",
@@ -161,6 +162,14 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if cmd == 104:
+                initialized = True
+            if cmd == 23 and not initialized:
+                data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert data[1] in (-1, 0xffffffff, 0xffffffffffffffff) and data[4] > 0
+                payload = record({2: data[2], 3: 1000000, 4: data[4]})
+                self.wfile.write(struct.pack("<IH", len(payload) + 2, 23) + payload)
+                continue
             if self.server.welfare_only and cmd in (637,541,543,553,634,850):
                 self.server.welfare_opens.append(cmd)
             if self.server.creation and cmd in (40000,102,104):

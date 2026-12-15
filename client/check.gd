@@ -748,6 +748,10 @@ func compare_updates(path:String):
 	check_tokens()
 	check_checkout()
 	check_packs()
+	var caption = preload("res://ui/decoration_text.gd").new()
+	root.add_child(caption)
+	preload("res://tests/decoration_text.gd").check(caption)
+	caption.free()
 	check_login_view()
 	check_hotkeys()
 	check_toggle()
@@ -5380,6 +5384,12 @@ func check_packs():
 	dialog.free()
 
 func check_login_view():
+	var roles = preload("res://infra/network/session.gd").new()
+	roles.driver.free()
+	roles.driver = CreationSession.new()
+	root.add_child(roles)
+	preload("res://tests/role_gate.gd").check(roles,preload("res://infra/network/driver/proto.gd"),preload("res://app/flow.gd").new())
+	roles.free()
 	var form = preload("res://ui/account/login/form.gd").new()
 	root.add_child(form)
 	form.display("guest",[])

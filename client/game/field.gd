@@ -826,6 +826,16 @@ func take_drop(id:int) -> Dictionary:
 		return route
 	return order
 
+func finding_path() -> bool:
+	return alive and online and not motion.path.is_empty() and (motion.navigating or seeking!=0 or not trip.path.is_empty())
+
+func fighting_task() -> bool:
+	if alive and online and reached!=0 and objective.get("type")=="monster" and pad.intent.is_zero_approx():
+		for task in tasks.active:
+			if task[2]==reached:
+				return not tasks.ready(task)
+	return false
+
 func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if merchant.active:
 		if not online or not alive or not pad.intent.is_zero_approx() or not session.get("auto_config"):
@@ -1057,6 +1067,7 @@ func navigate_here(id:int,point:Vector2) -> Dictionary:
 		return {"warning":"Vị trí này không đến được!"}
 	var command := walk_to(Vector2(int(point.x),int(point.y)))
 	if command.has("path"):
+		motion.navigating = true
 		trip.stop()
 		seeking = 0
 		reached = 0

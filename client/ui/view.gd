@@ -3,6 +3,7 @@ var resource_bonus = preload("res://ui/resource_bonus.gd").new()
 var top_functions = preload("res://ui/top_functions.gd").new()
 var bottom = preload("res://ui/bottom_bar.gd").new()
 var shortcuts := {}
+var caption = preload("res://ui/decoration_text.gd").new()
 var hud = preload("res://ui/hud/overlay.gd").new()
 var startup = preload("res://ui/startup.gd").new()
 var query_progress := preload("res://ui/query_progress.gd").new()
@@ -73,7 +74,7 @@ var ready_to_play := false
 
 func _ready():
 	add_child(clicks)
-	for child in [headers,role_headers,radar,hud,form,hint,button]:
+	for child in [headers,role_headers,radar,caption,hud,form,hint,button]:
 		add_child(child)
 	add_child(network)
 	hud.popup.visibility_changed.connect(update_launchers)
