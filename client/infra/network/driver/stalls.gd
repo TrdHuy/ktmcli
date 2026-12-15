@@ -44,11 +44,7 @@ func request(intent:Dictionary,role:int,riding:bool,tips:Array,nearby:Dictionary
 				return []
 			id = intent.id
 		6:
-			if intent.text.is_empty():
-				tips.append("Hãy nhập tên cửa hàng!")
-			value = intent.text.strip_edges().replace("\t"," ")
-			while value.contains("  "):
-				value = value.replace("  "," ")
+			value = intent.get("text","")
 			if value.is_empty():
 				return []
 		7:
@@ -63,6 +59,9 @@ func request(intent:Dictionary,role:int,riding:bool,tips:Array,nearby:Dictionary
 			value = str(intent.id)
 		0:
 			browsing = false
+			other = {}
+			if pending.get("mode")=="buy":
+				pending = {}
 			return []
 		_:
 			return []

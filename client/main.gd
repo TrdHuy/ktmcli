@@ -314,8 +314,9 @@ func handle(intent:Dictionary):
 		"stall":
 			if intent.action==1 and not game.riding:
 				ui.bag.hide()
-			if intent.action==6 and not intent.text.strip_edges().is_empty():
-				ui.stalls.hide()
+			if intent.has("warning"):
+				ui.notice(intent.warning)
+				return
 			infra.perform(op,intent)
 		"tree":
 			change_tree(intent)
