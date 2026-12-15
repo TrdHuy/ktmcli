@@ -220,6 +220,7 @@ func people_request(intent:Dictionary) -> bool:
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
 var duel = preload("res://infra/network/driver/duel.gd").new()
+var mail = preload("res://infra/network/driver/mail.gd").new()
 var friends = preload("res://infra/network/driver/friends.gd").new()
 
 func send_team(action:String,other:int) -> bool:
@@ -474,6 +475,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [125,139,156]:
 				receive_task(frame[0],frame[1])
 				continue
+			if frame[0] in [365,366,367,368]:
+				var note:String = mail.receive(frame[0],frame[1])
+				if note:
+					tips.append(note)
+				continue
 			if frame[0] in [142,143,144,145,146]:
 				var note:String = friends.receive(frame[0],frame[1],role_id)
 				if note:
@@ -599,6 +605,7 @@ func drop():
 	forge_results.clear()
 	production.clear()
 	team.clear()
+	mail.clear()
 	friends.clear()
 	duel = preload("res://infra/network/driver/duel.gd").new()
 	preferences.data = {}
