@@ -405,6 +405,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					Updates.apply(50057,frame[1],character,peers)
 					production.append(50059)
 				continue
+			if frame[0] in [151,152]:
+				update_pk(frame[0],frame[1].get_string_from_utf8())
+				continue
 			if frame[0]==516:
 				var fields:PackedStringArray = frame[1].get_string_from_utf8().split(":")
 				if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
@@ -1222,6 +1225,28 @@ var forge_results := []
 const Submission = preload("res://infra/network/driver/submission.gd")
 var windows := []
 var profiles := []
+
+func update_pk(command:int,body:String):
+	var fields := body.split(":")
+	if fields.size()!=(3 if command==151 else 2):
+		return
+	for field in fields:
+		if not field.is_valid_int():
+			return
+	var id := fields[0].to_int()
+	var actor:Dictionary = character if role_id==id else peers.get(id,{})
+	if command==152:
+		if not actor.is_empty():
+			actor[11] = fields[1].to_int()
+		return
+	var camp := fields[2].to_int()
+	if not actor.is_empty():
+		actor[10] = fields[1].to_int()
+		actor[51] = camp
+	elif population.monsters.has(id):
+		population.monsters[id][12] = camp
+	elif bots.has(id):
+		bots[id][51] = camp
 
 func allocation_bytes(points:Array) -> PackedByteArray:
 	var bytes := PackedByteArray()

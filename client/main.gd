@@ -174,7 +174,7 @@ func handle(intent:Dictionary):
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","attributes","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","pk_mode","attributes","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -482,10 +482,11 @@ func _process(delta):
 		ui.crafting.ingredients.text = crafting.details()
 	if session.phase=="playing":
 		for row in session.profiles:
-			if row[2] and not ui.profile.panel.visible:
+			if row.get(2,false) and not ui.profile.panel.visible:
 				ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
 			ui.profile.receive(row)
 		if ui.profile.panel.visible:
+			ui.profile.update_mode(session.relation[10],session.pk_value)
 			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
 			ui.profile.titles.update_list(session.honors,session.chosen,game.tables.titles)
 			if ui.profile.standing.visible:
