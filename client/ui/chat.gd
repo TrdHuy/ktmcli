@@ -13,6 +13,8 @@ var draft := LineEdit.new()
 var history := []
 var small := []
 var me := ""
+var last_move := -500
+var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">(.*?)</link>')
 var locate := Button.new()
 var send := Button.new()
 var clear_all := ConfirmationDialog.new()
@@ -55,6 +57,7 @@ func _ready():
 	send.pressed.connect(submit)
 	lines.scroll_following = true
 	lines.selection_enabled = true
+	lines.meta_clicked.connect(func(goal): follow(goal,Time.get_ticks_msec()))
 	lines.add_theme_font_size_override("normal_font_size",20)
 	for row in [[filters,20,16,270,48],[locate,465,16,124,48],[clear,608,16,112,48],[close,740,16,112,48],
 			[lines,20,84,836,320],[target,204,413,512,48],[channel,20,478,168,52],
@@ -127,13 +130,46 @@ func append(row:Dictionary):
 
 func refresh():
 	var view := filters.get_selected_id()
-	var selected := PackedStringArray()
+	lines.clear()
+	var first := true
 	for row in history:
 		if view in [11,9] or row[4]==view or (view==0 and row[4]==1):
 			var text := printable(row,me)
 			if not text.is_empty():
-				selected.append(text)
-	lines.text = "\n".join(selected)
+				if not first:
+					lines.newline()
+				first = false
+				render_message(text,row[3] if row[3] else "")
+
+func render_message(text:String,raw:String):
+	var tag := location_tag.search(raw)
+	if tag==null:
+		lines.add_text(text)
+		return
+	var strip := RegEx.create_from_string("<[a-zA-Z/].*?>")
+	var label := strip.sub(tag.get_string(4),"",true)
+	var after := strip.sub(raw.substr(tag.get_end()),"",true)
+	var start := text.length()-after.length()-label.length()
+	var goal := []
+	for i in range(1,4):
+		var value := tag.get_string(i).to_int()
+		if value<0 or value>2147483647 or tag.get_string(i).length()>10:
+			lines.add_text(text)
+			return
+		goal.append(value)
+	lines.add_text(text.left(start))
+	lines.push_meta(goal)
+	lines.push_color(Color("66ccff"))
+	lines.add_text(label)
+	lines.pop()
+	lines.pop()
+	lines.add_text(after)
+
+func follow(goal:Array,now:int):
+	if now-last_move<500:
+		return
+	last_move = now
+	events.append({"op":"chat_route","map":goal[0],"position":Vector2(goal[1],goal[2])})
 
 func change(value:String):
 	send.disabled = value.is_empty()
