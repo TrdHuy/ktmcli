@@ -46,14 +46,29 @@ func burst(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 		return
 	var target:int = row[6] if points.has(row[6]) else -1
 	var id:int = row[2]
+	var delay := maxf(0,row[5])
 	if target!=-1:
-		running = running.filter(func(old): return old.target!=target or old.id!=id)
-	running.append({"lived":0.0,"key":request(id,"Explode",0),"id":id,"age":-maxf(0,row[5]),"target":target,"point":Vector2(row[3],row[4])})
+		for i in range(running.size()-1,-1,-1):
+			var old:Dictionary = running[i]
+			if old.target!=target or old.id!=id or old.has("retire"):
+				continue
+			# The previous effect remains visible until the replacement begins.
+			# An older pending effect that cannot appear in that interval is redundant.
+			if delay==0 or old.lived+delay<=old.delay:
+				running.remove_at(i)
+			else:
+				old.retire = old.lived+delay
+			break
+	running.append({"lived":0.0,"key":request(id,"Explode",0),"id":id,"age":0.0,"delay":delay,"target":target,"point":Vector2(row[3],row[4])})
 
 func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Array:
 	cleanup += dt
-	for job in running:
-		job.lived += dt
+	for i in range(running.size()-1,-1,-1):
+		var job:Dictionary = running[i]
+		if job.has("retire") and Vector2(job.lived,0).x>=Vector2(job.retire,0).x:
+			running.remove_at(i)
+		else:
+			job.lived += dt
 	for job in motion:
 		job.lived += dt
 	if cleanup>=1.0:
@@ -72,10 +87,11 @@ func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Arr
 	for job in running:
 		if points.has(job.target):
 			job.point = points[job.target]
-		if job.age<0:
-			job.age += dt
-			keep.append(job)
-			continue
+		if job.delay>0:
+			if Vector2(job.lived-dt,0).x<Vector2(job.delay,0).x:
+				keep.append(job)
+				continue
+			job.delay = 0.0
 		if pending.has(job.key):
 			keep.append(job)
 			continue
@@ -187,6 +203,20 @@ func aura(row:Dictionary,now:int,rate:float):
 	var age := 0.0
 	auras[id] = {"key":key,"age":age,"time":-1.0 if row[5]==-1 else maxf(0,(row[4]+row[5]-now)/1000.0)}
 
+func duel(result:Dictionary,local_id:int,players:Dictionary,rate:float):
+	if result.is_empty() or result.winner==-1 or local_id<=0 or rate<=20:
+		return
+	var won:bool = result.winner==local_id
+	for owner in [local_id,result.opponent]:
+		if owner!=local_id and not players.has(owner):
+			continue
+		var winner:bool = won if owner==local_id else not won
+		var effect := 62 if winner else 63
+		decorate(owner,effect,rate)
+		var id := Vector2i(owner,effect)
+		if auras.has(id) and not auras[id].has("duel_age"):
+			auras[id].duel_age = 0.0
+
 func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dictionary={}) -> Array:
 	var result := []
 	for id in auras.keys():
@@ -194,6 +224,11 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		if not points.has(id.x) or job.time==0:
 			auras.erase(id)
 			continue
+		if job.has("duel_age"):
+			if Vector2(job.duel_age,0).x>=5.0:
+				auras.erase(id)
+				continue
+			job.duel_age += dt
 		if job.time>0:
 			job.time = maxf(0,job.time-dt)
 		if pending.has(job.key):
