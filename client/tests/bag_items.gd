@@ -68,9 +68,9 @@ static func run(root,model,view,driver):
 	output.amount = 5
 	assert(driver.request(output,role,11)=="")
 	bag.act(request(second.entry,"share"),true,"B")
-	bag.prompt.channel.select(4)
-	bag.prompt.content.text = "<b>Text</b>"
-	bag.prompt.ok.pressed.emit()
+	bag.advertisement.channel.select(4)
+	bag.advertisement.content.text = "<b>Text</b>"
+	bag.advertisement.ok.pressed.emit()
 	bag.act(bag.events.pop_front(),true)
 	var share:Dictionary = bag.events.pop_front()
 	assert(share.op=="warehouse" and share.channel==7 and share.content=="Text" and share.to=="B")

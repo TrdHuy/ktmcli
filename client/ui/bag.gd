@@ -2,6 +2,8 @@ extends PanelContainer
 
 const ItemBox = preload("res://ui/item_box.gd")
 var prompt = preload("res://ui/bag_prompt.gd").new()
+var advertisement = preload("res://ui/advertise_item.gd").new()
+var pictures := {}
 var balances := []
 var deposits := {}
 var count_refresh := Timer.new()
@@ -73,6 +75,12 @@ func _ready():
 			add.tooltip_text = "Thêm bạc" if i==1 else "Thêm đồng"
 			amount.add_child(add)
 			deposits[i] = add
+	add_child(advertisement)
+	hidden.connect(advertisement.dismiss)
+	advertisement.ok.pressed.connect(func():
+		var action:Dictionary = advertisement.result()
+		if action:
+			events.append(action))
 	add_child(prompt)
 	hidden.connect(prompt.hide)
 	prompt.ok.pressed.connect(func():
@@ -104,6 +112,7 @@ func update_count():
 	title.text = count_text
 
 func display(data:Dictionary,textures:Dictionary):
+	pictures = textures
 	var refresh := visible
 	selected.text = ""
 	count_text = "Túi đồ   %d/%d"%[data.used,data.capacity]
@@ -126,6 +135,8 @@ func display(data:Dictionary,textures:Dictionary):
 				button.add_theme_stylebox_override(state,background)
 		# Cache the displayed count even if the next update mutates the same entry.
 		button.display(data.slots.get(i,{}).duplicate(),textures,refresh)
+	if advertisement.visible and not current(advertisement.pending):
+		advertisement.dismiss()
 	if not refresh:
 		update_count()
 		count_refresh.start()
@@ -135,7 +146,7 @@ func display(data:Dictionary,textures:Dictionary):
 
 func show_item(button:ItemBox):
 	var item:Dictionary = button.entry
-	if not item or prompt.visible or button.disabled:
+	if not item or prompt.visible or advertisement.visible or button.disabled:
 		return
 	if item.has("source"):
 		events.append({"op":"inspect_item","row":item.source,"actions":item.get("actions",[])})
@@ -164,7 +175,7 @@ func act(intent:Dictionary,allowed:bool,whisper:String=""):
 	# The unbound equipment prompt belongs to the item click. The action
 	# permission is evaluated by the equip handler after confirmation.
 	if intent.action=="equip" and intent.item.binding==0 and not intent.get("confirmed",false):
-		prompt.ask(intent,"Trang bị hiện chưa khóa, sau khi mặc lên người sẽ khóa. Xác nhận mặc trang bị lên người?",whisper)
+		prompt.ask(intent,"Trang bị hiện chưa khóa, sau khi mặc lên người sẽ khóa. Xác nhận mặc trang bị lên người?")
 		return
 	var operations := {"use":"sử dụng vật phẩm","equip":"thay đổi trang bị","discard":"vứt bỏ vật phẩm"}
 	if not allowed and operations.has(intent.action):
@@ -173,13 +184,13 @@ func act(intent:Dictionary,allowed:bool,whisper:String=""):
 	if not intent.get("confirmed",false):
 		match intent.action:
 			"discard":
-				prompt.ask(intent,"Xác nhận vứt bỏ vật phẩm %s?"%item.name,whisper)
+				prompt.ask(intent,"Xác nhận vứt bỏ vật phẩm %s?"%item.name)
 				return
 			"split":
-				prompt.ask(intent,"Nhập số lượng muốn tách",whisper)
+				prompt.ask(intent,"Nhập số lượng muốn tách")
 				return
 			"share":
-				prompt.ask(intent,"Quảng bá "+item.name,whisper)
+				advertisement.present(intent,item,pictures,whisper)
 				return
 	match intent.action:
 		"use":

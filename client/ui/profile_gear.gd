@@ -5,7 +5,8 @@ var state := {}
 var identity:Label
 var faction:Label
 var scores:Label
-var prompt = preload("res://ui/bag_prompt.gd").new()
+var pictures := {}
+var prompt = preload("res://ui/advertise_item.gd").new()
 
 func _ready():
 	var background := StyleBoxFlat.new()
@@ -32,9 +33,9 @@ func _ready():
 	reserve.text = "Xem bộ dự phòng"
 	reserve.position = Vector2(21,419)
 	reserve.size = Vector2(275,44)
-	reserve.toggled.connect(func(_on): prompt.hide())
+	reserve.toggled.connect(func(_on): prompt.dismiss())
 	add_child(prompt)
-	prompt.size = Vector2(958,465)
+	hidden.connect(prompt.dismiss)
 	prompt.ok.pressed.connect(confirm)
 
 func preview_area() -> Rect2:
@@ -50,8 +51,8 @@ func reset():
 	material = null
 	slots = {}
 	set_process(false)
-	prompt.hide()
-	prompt.pending = {}
+	prompt.dismiss()
+	pictures = {}
 	for slot in equipment:
 		slot.display({},{},false)
 
@@ -74,6 +75,7 @@ func display_own(card:Dictionary,textures:Dictionary,snapshot:Dictionary):
 	faction.text = "%s   %s"%[card.school,card.element]
 	faction.add_theme_color_override("font_color",card.color)
 	scores.text = "Vinh dự  %d    Uy danh  %d\nTài phú  %d"%[state.world,state.prestige,state.wealth]
+	pictures = textures
 	slots = card.slots
 	for i in equipment.size():
 		var cell:ItemBox = equipment[i]
@@ -106,7 +108,7 @@ func act(intent:Dictionary,whisper:String=""):
 					"db":intent.item.db,"site":intent.item.site,"channel":intent.channel,
 					"to":intent.to,"content":intent.content})
 			else:
-				prompt.ask(intent,"Quảng bá "+cell.name,whisper)
+				prompt.present(intent,cell,pictures,whisper)
 
 func confirm():
 	var action:Dictionary = prompt.result()

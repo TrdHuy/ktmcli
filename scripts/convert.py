@@ -63,6 +63,8 @@ def convert(root, out):
     build_family(out)
     from settings_art import build as build_settings
     build_settings(out)
+    from advertise_art import build as build_advertise
+    build_advertise(out)
     from prayer_art import build as build_prayer
     build_prayer(out)
     import round_art

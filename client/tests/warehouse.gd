@@ -107,22 +107,22 @@ static func run(root,store_script,model,view,codec):
 	panel.grids[1].get_child(0).pressed.emit()
 	var sharing:Dictionary = panel.events.pop_front().actions[1].intent
 	panel.act(sharing)
-	assert(panel.channel.item_count==5)
-	panel.ok.pressed.emit()
-	assert(panel.events.is_empty() and panel.note.text.contains("quảng bá"))
-	panel.channel.select(4)
+	assert(panel.advertisement.channel.item_count==5)
+	panel.advertisement.ok.pressed.emit()
+	assert(panel.events.is_empty() and panel.advertisement.warning.contains("quảng bá"))
+	panel.advertisement.channel.select(4)
 	panel.display(data,{},"Changed")
-	panel.draft.text = "<b>Test</b>"
-	panel.ok.pressed.emit()
+	panel.advertisement.content.text = "<b>Test</b>"
+	panel.advertisement.ok.pressed.emit()
 	assert(driver.submit(service,panel.events.pop_front()))
 	var chat = codec.decode("sprite_chat",driver.chat)
 	assert(chat[2]=="Changed" and chat[3]=="Test" and chat[4]==7 and chat[5][0][1]==31)
 	panel.act(sharing)
-	panel.channel.select(4)
+	panel.advertisement.channel.select(4)
 	panel.display(data,{},"")
-	panel.draft.text = "No recipient"
-	panel.ok.pressed.emit()
-	assert(panel.events.is_empty() and panel.note.text.contains("kênh Chat"))
+	panel.advertisement.content.text = "No recipient"
+	panel.advertisement.ok.pressed.emit()
+	assert(panel.events.is_empty() and panel.advertisement.warning.contains("kênh Chat"))
 	var delta := PackedByteArray()
 	var values := [0,3,31,-1,0,4,3,0]
 	for i in values.size():

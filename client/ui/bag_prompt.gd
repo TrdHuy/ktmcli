@@ -1,15 +1,10 @@
 extends CenterContainer
 
-const CHANNELS := {5:"Lân cận",6:"Môn phái",2:"Bang hội",8:"Thế giới"}
 var pending := {}
 var message := Label.new()
 var amount := SpinBox.new()
-var channel := OptionButton.new()
-var content := LineEdit.new()
 var ok := Button.new()
 var cancel := Button.new()
-var recipient := ""
-var tags := RegEx.create_from_string("<[a-zA-Z/].*?>")
 
 func _ready():
 	hide()
@@ -29,7 +24,7 @@ func _ready():
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.size_flags_vertical = SIZE_EXPAND_FILL
-	for child in [message,amount,channel,content]:
+	for child in [message,amount]:
 		column.add_child(child)
 		child.custom_minimum_size.y = 44
 	var actions := HBoxContainer.new()
@@ -42,25 +37,14 @@ func _ready():
 		button.custom_minimum_size.y = 48
 		actions.add_child(button)
 
-func ask(intent:Dictionary,title:String,whisper:String):
+func ask(intent:Dictionary,title:String):
 	pending = intent
 	message.text = title
 	amount.visible = intent.action=="split"
-	channel.visible = intent.action=="share"
-	content.visible = channel.visible
 	if intent.action=="split":
 		amount.min_value = 1
 		amount.max_value = intent.item.count-1
 		amount.value = 1
-	elif intent.action=="share":
-		recipient = whisper
-		channel.clear()
-		for id in CHANNELS:
-			channel.add_item(CHANNELS[id],id)
-		if recipient:
-			channel.add_item("Mật - [%s]"%recipient,7)
-		channel.select(0)
-		content.clear()
 	show()
 
 func result() -> Dictionary:
@@ -72,12 +56,5 @@ func result() -> Dictionary:
 		if amount.get_line_edit().has_focus():
 			amount.apply()
 		next.amount = int(amount.value)
-	elif next.action=="share":
-		next.content = tags.sub(content.text,"",true)
-		if next.content.is_empty():
-			message.text = "Hãy nhập vào nội dung quảng bá!"
-			return {}
-		next.channel = channel.get_selected_id()
-		next.to = recipient if next.channel==7 else ""
 	hide()
 	return next
