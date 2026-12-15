@@ -83,11 +83,16 @@ var locked := 0
 func sync(session:Dictionary):
 	money = session.money
 	locked = session.locked
-	stock.clear()
-	if session.goods is Array:
-		for row in session.goods:
-			if row[3]<0 and row[9]>0:
-				stock[row[1]] = row
+	stock = preload("res://game/bag_grid.gd").stock(session.goods,resources)
+	for index in slots.keys():
+		var before:Dictionary = slots[index]
+		var row:Dictionary = stock.get(before[1],{})
+		if not row or row[2]!=before[2] or not allowed(row):
+			slots.erase(index)
+		else:
+			slots[index] = row
+	if mode in [-1,-2]:
+		preview = split_stones(slots[0],resources,prices,ratio,mode==-1) if slots else []
 
 func view(items:Dictionary) -> Dictionary:
 	var rows := selected()

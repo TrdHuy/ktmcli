@@ -40,9 +40,8 @@ static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) ->
 static func stock(goods,items:Dictionary,recover:bool) -> Array:
 	var rows := []
 	if goods is Array:
-		for entry in goods:
-			if not recover and (entry[3]>=0 or entry[9]<=0):
-				continue
+		var source:Array = goods if recover else preload("res://game/bag_grid.gd").rows(goods,items)
+		for entry in source:
 			var item:Dictionary = items.get(str(entry[2]),{})
 			if not item:
 				continue

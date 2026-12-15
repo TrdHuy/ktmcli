@@ -68,6 +68,16 @@ func update_price(value:float):
 	post.disabled = value<1 or not inventory.is_anything_selected() or items[inventory.get_selected_items()[0]].locked
 	quote.text = "Thuế %d   •   Thực nhận %d"%[int(value*10/100),int(value*90/100)]
 
+func set_inventory(rows:Array):
+	if naming or browsing:
+		return
+	inventory.clear()
+	items = rows
+	for entry in items:
+		inventory.add_item("%s × %d%s"%[entry.name,entry.amount," • Khóa" if entry.locked else ""])
+	price.value = 0
+	update_price(0)
+
 func display(state:Dictionary):
 	naming = state.mode=="name"
 	browsing = state.mode=="buy"
@@ -88,16 +98,11 @@ func display(state:Dictionary):
 	sale.visible = true
 	sale.position.x = 18 if browsing else 450
 	sale.size.x = 850 if browsing else 418
-	inventory.clear()
 	sale.clear()
-	items = state.items
+	set_inventory(state.items)
 	listed = state.listed
-	for entry in items:
-		inventory.add_item("%s × %d%s"%[entry.name,entry.amount," • Khóa" if entry.locked else ""])
 	for entry in listed:
 		sale.add_item("%s × %d    •    %d bạc"%[entry.name,entry.amount,entry.price])
-	price.value = 0
-	update_price(0)
 	take.disabled = true
 
 func select_listing(index:int):
