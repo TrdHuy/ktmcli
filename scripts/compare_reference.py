@@ -306,6 +306,18 @@ def compare(kind, label, total, sources, libraries=()):
             )
         count = len(path.read_bytes().splitlines())
         print("Reference", CLIENT, count, "cases", flush=True)
+        if kind == "contracts":
+            import json
+            from activity_xml import decode
+            checked = 0
+            for row in map(json.loads, path.read_text().splitlines()):
+                cfg = row["config"]
+                if cfg:
+                    actual = json.loads(json.dumps(decode(cfg["xml"])))
+                    assert actual == cfg["fields"], (row["name"],actual,cfg["fields"])
+                    checked += 1
+            assert checked == 28
+            print("PASS activity XML",checked)
         if kind == "numbers":
             import json
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
