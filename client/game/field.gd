@@ -686,18 +686,14 @@ func creature_step(session_data:Dictionary,dt:float):
 			continue
 		var unit:Dictionary = creatures[event.monster]
 		if event.has("blink"):
-			var dash := CharacterTravel.new()
-			unit.erase("dash")
-			unit.left = 0.0
-			if dash.receive(event,unit.point,unit.motion,render_rate>40 and display[12]==0):
-				unit.dash = dash
-				unit.action = "normalrun"
-				unit.phase = 0.0
+			creature_blink(unit,event)
 		elif event.has("concealed"):
 			unit.conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
-			unit.conditions.change(event.condition,unit.point,unit.motion)
-			if event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
+			var forced:Dictionary = unit.conditions.change(event.condition,unit.point,unit.motion)
+			if forced:
+				creature_blink(unit,forced)
+			elif event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
 				unit.action = "wound"
 				unit.left = event.condition[3]
 				unit.period = unit.left
@@ -746,8 +742,20 @@ func creature_step(session_data:Dictionary,dt:float):
 		current[id][7] = int(unit.point.y)
 	session_data.monsters = current
 
+func trails_enabled() -> bool:
+	return render_rate>40 and display[12]==0
+
+func creature_blink(unit:Dictionary,event:Dictionary):
+	var dash := CharacterTravel.new()
+	unit.erase("dash")
+	unit.left = 0.0
+	if dash.receive(event,unit.point,unit.motion,trails_enabled()):
+		unit.dash = dash
+		unit.action = "wound" if dash.dragged else "normalrun"
+		unit.phase = 0.0
+
 func advance_creature(unit:Dictionary,speed_value:int,dt:float):
-	unit.point = unit.conditions.advance(unit.point,dt)
+	unit.conditions.advance(dt)
 	if unit.has("dash"):
 		var dash = unit.dash
 		unit.point = dash.advance(unit.point,unit.motion,dt,unit.conditions.active.has(Conditions.STUN))
@@ -785,7 +793,7 @@ func apply_motion(events:Array):
 		if event.has("peer"):
 			update_player(event)
 		elif event.has("flight") or event.has("posture"):
-			if alive and posture.receive(event,hero,motion,render_rate>40 and display[12]==0):
+			if alive and posture.receive(event,hero,motion,trails_enabled()):
 				seeking = 0
 				striking = false
 				casting.chasing = -1
@@ -797,7 +805,11 @@ func apply_motion(events:Array):
 			conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
 			if alive:
-				conditions.change(event.condition,hero,motion)
+				var forced:Dictionary = conditions.change(event.condition,hero,motion)
+				if forced:
+					posture.receive(forced,hero,motion,trails_enabled())
+					striking = false
+					pad.clear_motion()
 		else:
 			seeking = 0
 			posture.cancel()
@@ -829,12 +841,14 @@ func update_player(event:Dictionary):
 		var other:Dictionary = players[id]
 		if event.has("flight") or event.has("posture"):
 			if other.hp>0:
-				other.posture.receive(event,other.point,other.motion,render_rate>40 and display[12]==0)
+				other.posture.receive(event,other.point,other.motion,trails_enabled())
 		elif event.has("concealed"):
 			other.conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
 			if other.hp>0:
-				other.conditions.change(event.condition,other.point,other.motion)
+				var forced:Dictionary = other.conditions.change(event.condition,other.point,other.motion)
+				if forced:
+					other.posture.receive(forced,other.point,other.motion,trails_enabled())
 		elif event.has("gear"):
 			other.mounted = event.mounted
 			other.plain = not event.mounted and event.gear.slice(0,4).all(func(item): return item<=0)
@@ -869,7 +883,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 			continue
 		var previous:Vector2 = other.point
 		var walk = other.motion
-		other.point = other.conditions.advance(previous,dt)
+		other.conditions.advance(dt if real_dt<0 else real_dt)
 		var travel_action = other.posture
 		var prefs:Array = display if display_queue.order.is_empty() else display_queue.settings(display_queue.PEER,actor_id,other,display)
 		var airborne:bool = travel_action.flying

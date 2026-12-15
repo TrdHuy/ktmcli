@@ -11,6 +11,7 @@ var trail:Trail
 var seated := false
 var flying := false
 var blink := false
+var dragged := false
 var lift := 0.0
 var pending := []
 var start := Vector2.ZERO
@@ -25,6 +26,7 @@ func cancel():
 	seated = false
 	flying = false
 	blink = false
+	dragged = false
 	pending.clear()
 	lift = 0.0
 	elapsed = 0.0
@@ -45,6 +47,7 @@ func receive(event:Dictionary,point:Vector2,motion,show_trail:=false) -> bool:
 		duration = maxf(0,event.duration)
 		flying = true
 		blink = event.get("blink",false)
+		dragged = event.get("dragged",false)
 		if show_trail:
 			trail = Trail.new()
 		# Unity recalculates the facing from the flight vector after reading the packet.
@@ -90,7 +93,7 @@ func advance(point:Vector2,motion,dt:float,paused:bool) -> Vector2:
 
 func action() -> String:
 	if blink:
-		return "RunAttack"
+		return "Wound" if dragged else "RunAttack"
 	return "Jump" if flying else ("Sit" if seated else "")
 
 func sample(poses:Array) -> Array:

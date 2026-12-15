@@ -114,6 +114,19 @@ func check_blink(game):
 	data.steering = []
 	game.creature_step(data,0.75)
 	assert(unit.point==JUMP.point and not unit.has("dash") and unit.action=="normalstand1")
+	var knock := {"condition":{2:14,3:1.0,4:1,5:100,6:100}}
+	data.steering = [knock.merged({"monster":55})]
+	game.creature_step(data,0.5)
+	assert(unit.point==Vector2(300,100) and unit.action=="wound" and unit.dash.trail!=null)
+	game.hero = HOME
+	game.apply_motion([JUMP])
+	game.step(0.25)
+	game.apply_motion([knock])
+	game.step(0.5)
+	assert(game.posture.action()=="Wound" and game.posture.lift==0 and game.hero==Vector2(150,100))
+	game.step(0.5)
+	game.conditions.advance(1.0)
+	assert(game.hero==HOME and not game.is_flying() and not game.posture.trail)
 	game.hero = HOME
 
 func verify():
