@@ -398,6 +398,36 @@ func tick_auto_button(session:Dictionary):
 	casting.directional = false
 	casting.pending = skill
 
+func auto_support(session:Dictionary,now:int) -> Dictionary:
+	if not online or not alive or loot.selling:
+		skill_buttons.mode = 0
+		return {}
+	if frozen or not conditions.action_allowed() or not session.get("auto_config") or not spells:
+		return {}
+	var farming:bool = fighting_task()
+	if not farming and not skill_buttons.mode:
+		return {}
+	if now<aid.positive_at and (session.faction!=5 or now<aid.healer_at):
+		return {}
+	var gear:Dictionary = inventory.first(3)
+	var weapon:Dictionary = {} if not gear else items.get(str(gear[2]),{"unknown":true})
+	var ready:bool = ready_to_move(now) and not is_flying() and (casting.pending<0 or casting.quest!=0)
+	var enemy := false
+	if ready and skill_buttons.mode==skill_buttons.PK and session.faction==5 and not farming and players:
+		var allowed:bool = tables.rules.get(str(map_id),{}).get("AllowPK",false)
+		var rival:Dictionary = relations.candidate(session,players,hero,allowed,false,false)
+		enemy = not rival.is_empty() and hero.distance_to(rival.point)<=800
+	var choice:Dictionary = aid.select(now,session,spells,players,hero,effects.active,weapon,ready,enemy)
+	if not choice:
+		return {}
+	var action:Dictionary = casting.prepare(choice.id,spells,weapon,session,hero,motion.facing,false,choice.target)
+	if action.has("skill"):
+		# Keep the user's selection. Do not resume an old chase after a heal.
+		casting.stop_quest()
+		casting.chasing = -1
+		motion.cancel()
+	return action
+
 func cast_step(session:Dictionary) -> Dictionary:
 	if session.get("duel_result",{}):
 		magic.duel(session.duel_result,session.local_id,players,session.rate)
@@ -464,8 +494,12 @@ func cast_step(session:Dictionary) -> Dictionary:
 			motion.cancel()
 		casting.stop_quest()
 		return {}
+	var support := auto_support(session,Time.get_ticks_msec())
+	if support:
+		return support
 	if is_flying() or not skill_finished() or not conditions.action_allowed():
 		return {}
+	tick_auto_button(session)
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:
 		if not pad.intent.is_zero_approx() or (not session.monsters.has(casting.selected) and not players.has(casting.selected)):
@@ -475,12 +509,6 @@ func cast_step(session:Dictionary) -> Dictionary:
 		if not motion.path.is_empty():
 			return {}
 		casting.pending = casting.chasing
-	if casting.pending<0 and reached and objective.get("type")=="monster" and not merchant.active and session.get("auto_config"):
-		var gear:Dictionary = inventory.first(3)
-		var source:Dictionary = {} if not gear else items.get(str(gear[2]),{"unknown":true})
-		var choice:Dictionary = aid.select(Time.get_ticks_msec(),session,spells,players,hero,effects.active,source)
-		if choice:
-			return casting.prepare(choice.id,spells,source,session,hero,motion.facing,false,choice.target)
 	if casting.pending<0:
 		return {}
 	seeking = 0

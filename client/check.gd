@@ -4647,7 +4647,15 @@ func check_merchant():
 	assert(not scene.merchant.active)
 	scene.free()
 
+class AidTransport extends "res://infra/network/driver/session.gd":
+	var frames := []
+	func write_frame(packet:PackedByteArray) -> Error:
+		frames.append(packet)
+		return OK
+
 func check_aid():
+	preload("res://tests/aid.gd").run(root,preload("res://game/field.gd"),preload("res://game/spells.gd"),
+		AidTransport,preload("res://infra/network/driver/proto.gd"))
 	var aid = preload("res://game/aid.gd").new()
 	var cast = preload("res://game/casting.gd").new()
 	var state := {"group_id":-1,"role":9,"faction":5,"route":0,"now":9000,"learned":[],

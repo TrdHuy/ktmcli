@@ -77,7 +77,7 @@ func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direct
 	if ignore_target:
 		waiting = true
 		return {"skill":id,"direction":direction,"target":-1,"point":Vector2i(pos)}
-	if ally>=0 and id in [98,110]:
+	if ally>=0 and id in [98,110] and Quick.needs_target(skill):
 		target = ally
 	elif Quick.needs_target(skill):
 		var point:Vector2
