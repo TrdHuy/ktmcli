@@ -685,6 +685,10 @@ func compare_updates(path:String):
 	check_guild_vote()
 	check_recruit()
 	check_lands()
+	check_welfare()
+	check_daily()
+	check_bonuses()
+	check_monthly()
 	check_spell_sounds()
 	check_charts()
 	check_prayer()
@@ -4806,3 +4810,115 @@ func check_lands():
 	guild.request({"action":"leave_land"},role,[])
 	assert(not guild.receive(50110,PackedByteArray(),role,[]))
 	view.free()
+
+func check_welfare():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/welfare.gd").new()
+	var panel = preload("res://ui/welfare.gd").new()
+	root.add_child(panel)
+	var tips := []
+	for kind in [634,553]:
+		panel.choose(kind)
+		assert(driver.request(panel.events.pop_front(),9)==[kind,"9"])
+		var page := {1:[{1:15,2:2,3:"37,2"},{1:16,2:1},{1:17,2:10}]}
+		if kind==634:
+			page[2] = [0,2]
+		else:
+			page.merge({4:3,5:65536})
+		driver.receive(kind,Proto.encode("level_up_gift_config" if kind==634 else "total_day_login_series",page),3,tips)
+		panel.receive(driver.snapshot(),{"37":{"Name":"Food"}})
+		assert(panel.detail.text=="Food ×2" and not panel.claim.disabled)
+		assert(panel.rows[1].state==2 and panel.rows[2].state==0)
+		panel.claim.pressed.emit()
+		var claim = panel.events.pop_front()
+		assert(driver.request(claim,9)==[kind+1,"9:15"])
+		driver.receive(kind+1,("-103:15" if kind==634 else "9:15:-2").to_utf8_buffer(),3,tips)
+		assert(tips.pop_back() and driver.request(claim,9))
+		driver.receive(kind+1,("1:15" if kind==634 else "9:15:1").to_utf8_buffer(),3,tips)
+		panel.receive(driver.snapshot(),{})
+		assert(panel.claim.disabled and not driver.request(claim,9))
+	panel.free()
+
+func check_daily():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/welfare.gd").new()
+	for code in [541,543]:
+		var schema := "every_day_on_line_event" if code==541 else "seven_days_login"
+		var first := 300 if code==541 else 1
+		var goods := [{1:37,2:5}]
+		var page := {2:true,3:[{1:2,2:600,3:goods},{1:1,2:first,3:goods}]} if code==541 else {1:[{1:goods,2:14,3:first},{1:goods,2:18,3:2}],3:true}
+		var claim := {"action":"claim","kind":code}
+		assert(driver.request({"action":"open","kind":code},9)==[code,"9"])
+		for seconds in [first,first+1]:
+			page[4] = seconds
+			driver.receive(code,Proto.encode(schema,page),3,[],100)
+			assert(driver.snapshot(100).rows.size()==2)
+			assert(driver.request(claim,9)==([] if seconds==first else [code+1,"9"]))
+		driver.receive(code+1,"9:1:1:700:37,3".to_utf8_buffer(),3,[],100)
+		assert(driver.snapshot(101).rolling and not driver.request(claim,9))
+		assert(not driver.snapshot(7099))
+		var rows:Array = driver.snapshot(7100).rows
+		assert(rows[0 if code==541 else 1].state==1)
+		assert(rows[1 if code==541 else 0].goods=="37,3")
+		driver.clear()
+
+func check_bonuses():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/welfare.gd").new()
+	var panel = preload("res://ui/welfare.gd").new()
+	root.add_child(panel)
+	var tips := []
+	panel.choose(637)
+	assert(driver.request(panel.events.pop_front(),9)==[637,"9"])
+	var gifts := {1:[{1:13,2:50,3:"37,2"},{1:9,2:100,3:"37,3"}],2:"1,0:80"}
+	var data := {1:gifts,2:gifts,3:{1:[{1:37,2:3}],4:"1:0"},4:gifts}
+	driver.receive(637,Proto.encode("rechage_acitivty",data),0,tips)
+	panel.receive(driver.snapshot(),{"37":{"Name":"Food"}})
+	assert(panel.rows.size()==7 and panel.detail.text=="Food ×3")
+	for i in [0,1,3,5]:
+		panel.list.select(i)
+		panel.select(i)
+		panel.claim.pressed.emit()
+		var claim:Dictionary = panel.events.pop_front()
+		var activity:int = [1,27,0,38,0,39][i]
+		assert(driver.request(claim,9)==[638,"9:%d:%d"%[activity,-1 if i==0 else 13]])
+		driver.receive(638,("-20:%d:0"%activity).to_utf8_buffer(),0,tips)
+		assert(tips.pop_back() and not driver.snapshot())
+		driver.receive(638,("1:%d:"%activity+("2" if i==0 else "2,0")).to_utf8_buffer(),0,tips)
+		panel.receive(driver.snapshot(),{})
+		assert(panel.claim.disabled and not driver.request(claim,9))
+		if i:
+			assert(panel.rows[i+1].state==2)
+	panel.free()
+
+func check_monthly():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/welfare.gd").new()
+	var panel = preload("res://ui/welfare.gd").new()
+	root.add_child(panel)
+	var tips := []
+	var data := {2:2,3:"10",4:27,5:{1:[{1:1,2:"37,2"},{1:2,2:"37,1"},{1:3,2:"37,4"}]}}
+	panel.choose(850)
+	assert(driver.request(panel.events.pop_front(),9)==[850,"9"])
+	for owned in [false,true]:
+		data[1] = owned
+		driver.receive(850,Proto.encode("yue_ka_data",data),0,tips)
+		panel.receive(driver.snapshot(),{})
+		assert(panel.buy.visible!=owned)
+		assert(driver.request({"action":"buy","kind":850},9)==([] if owned else [811,""]))
+		assert(panel.rows[0].state==2 and panel.rows[2].state==0)
+		assert(panel.rows[1].state==int(owned))
+	for result in [5,0]:
+		panel.list.select(1)
+		panel.select(1)
+		panel.claim.pressed.emit()
+		var claim = panel.events.pop_front()
+		assert(driver.request(claim,9)==[851,"9:2"])
+		assert(not driver.request(claim,9))
+		driver.receive(851,("9:%d"%result).to_utf8_buffer(),0,tips)
+		panel.receive(driver.snapshot(),{})
+		assert(panel.claim.disabled==(result==0))
+	assert(tips.size()==1 and driver.monthly.state(2)==1)
+	driver.monthly.data[3] = "1"
+	assert(driver.monthly.state(2)==0)
+	panel.free()

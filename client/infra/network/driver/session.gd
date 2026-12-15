@@ -226,6 +226,7 @@ var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
 var duel = preload("res://infra/network/driver/duel.gd").new()
 var shop = preload("res://infra/network/driver/shop.gd").new()
+var welfare = preload("res://infra/network/driver/welfare.gd").new()
 var guild = preload("res://infra/network/driver/guild.gd").new()
 var family = preload("res://infra/network/driver/family.gd").new()
 var mail = preload("res://infra/network/driver/mail.gd").new()
@@ -528,6 +529,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [128,129,50032]:
 				shop.receive(frame[0],frame[1],character)
 				continue
+			if frame[0] in [541,542,543,544,553,554,634,635,637,638,850,851]:
+				welfare.receive(frame[0],frame[1],character.get(5,0),tips)
+				continue
 			if frame[0] in [50116,50118]:
 				guild.invitation(frame[0],frame[1].get_string_from_utf8(),character,prompts)
 				continue
@@ -679,6 +683,7 @@ func drop():
 	production.clear()
 	team.clear()
 	shop.clear()
+	welfare.clear()
 	guild.clear()
 	family.clear()
 	mail.clear()
