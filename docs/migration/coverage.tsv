@@ -395,7 +395,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_BackgroundWork.
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_DisplayUI.cs	80b2fa57cf3a16b91ce0277c2d3187d9471242ed	PORTED	client/game/actors/portals.gd	128	client/tests/portals.gd
 Assets/Scripts/FSPlay/KiemVu/UI/MessageBox/UIMessageBox.cs	446223db4bb8b3ed254d45645102a5aa897a7208	PARTIAL	client/ui/client_dialog.gd	128	client/tests/client_dialog.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SmoothCamera2D.cs	47cc6e3bb2e617e8d239d30ddc8bc86a0264ee23	PORTED	client/game/world/follow.gd	128	client/tests/follow.gd
-Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs	6a683f2df1b5f80dbe154d5976c1fe6e7eb1e142	PARTIAL	client/game/actors/selection.gd	128	client/tests/follow.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/SelectNoPickItem/UIAutoFight_AutoPickItemTab_SelectNoPickItemFrame.cs	69617c685b14e4f18ead0da700682c04c12fa2d8	PORTED	client/ui/ignored_items.gd	128	client/tests/ignored_items.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/SelectNoPickItem/UIAutoFight_AutoPickItemTab_SelectNoPickItemFrame_ItemInfo.cs	ab26ecae4de866ce6ec3311d68aa65c535e15e5b	PORTED	client/ui/ignored_items.gd	128	client/tests/ignored_items.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs	4d212c4d7fc8466b3937d2db3ffb0cf892e0df60	PARTIAL	client/game/loot.gd	128	client/tests/drop_motion.gd
@@ -790,3 +789,4 @@ Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Input.cs	419ec5cd51ef7d2
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Shop.cs	54159e7082da1f5baaee8907a07058c7e69be20e	PARTIAL	client/infra/network/driver/stalls.gd	128	scripts/test_stall_open.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMinimapReference.cs	b5e996b9c3fd60456426af2f4c3232959103d555	PORTED	client/game/radar.gd	128	client/tests/radar.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/LoadObject/Map.cs	46dd98405e4c7bea55df9245314e0648f0fc6726	PORTED	client/ui/local_map.gd	128	scripts/test_map_tabs.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs	6a683f2df1b5f80dbe154d5976c1fe6e7eb1e142	PORTED	client/game/actors/selection.gd	128	client/tests/follow.gd

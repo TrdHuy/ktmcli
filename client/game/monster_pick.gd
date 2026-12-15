@@ -82,6 +82,7 @@ func choose(game,id:int):
 	game.casting.chasing = -1
 	game.relations.target = 0
 	game.casting.selected = id
+	game.sprite_index.marked = id
 	game.auto_target.remember(Time.get_ticks_msec(),id,units.get(id,{}).get(9,0))
 	attacking = id
 	elapsed = 0.0

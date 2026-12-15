@@ -660,6 +660,8 @@ func auto_support(session:Dictionary,now:int) -> Dictionary:
 		return {}
 	var action:Dictionary = casting.prepare(choice.id,spells,weapon,session,hero,motion.facing,false,choice.target)
 	if action.has("skill"):
+		if action.target>0:
+			sprite_index.marked = action.target
 		# Keep the user's selection. Do not resume an old chase after a heal.
 		casting.stop_quest()
 		casting.chasing = -1
@@ -840,6 +842,7 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 	elif automatic:
 		auto_target.queued = casting.selected
 	if peer and not attempt.has("warning"):
+		sprite_index.marked = peer.id
 		relations.target = peer.id if players.has(peer.id) else 0
 	if attempt.has("approach"):
 		if not conditions.move_allowed():
@@ -996,7 +999,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots,dt)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.selection(relations.target,casting.selected),"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -1013,6 +1016,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(ground.playback.key,{}),dt,terrain.zones,terrain.side)
 		if ring:
 			state.auras.append(ring)
+	if sprite_index.marked>0:
+		state.selection = preload("res://game/actors/selection.gd").locate(
+			sprite_index.marked,origin,players,creatures,fallen,sprite_index.residents)
 	state.mounted = riding
 	state.lift = posture.lift
 	state.trail = posture.trail
@@ -1955,7 +1961,7 @@ func check_ground(now:int,selling:bool) -> Dictionary:
 	casting.selected = -1
 	casting.chasing = -1
 	relations.target = 0
-	sprite_index.selected_npc = 0
+	sprite_index.marked = 0
 	seeking = 0
 	vendor = 0
 	merchant.stop()

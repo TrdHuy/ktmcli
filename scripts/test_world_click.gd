@@ -165,8 +165,10 @@ func check_ground(scene):
 	scene.touch(0,false,point)
 	assert(game.ground.pending.size()==1)
 	var due:int = game.ground.pending[0].due
-	assert(game.check_ground(due-1,false).is_empty())
+	game.sprite_index.marked = 13
+	assert(game.check_ground(due-1,false).is_empty() and game.sprite_index.marked==13)
 	var move:Dictionary = game.check_ground(due,false)
+	assert(game.sprite_index.marked==0)
 	assert(move.origin==Vector2i(100,100) and move.target==Vector2i(200,200))
 	assert(game.motion.path.back()==Vector2(200,200))
 	game.terrain.zones[330] = 1
@@ -255,6 +257,7 @@ func check_target_identity(scene):
 	var data := {"nearby":{41:peer},"bot_headers":{47:bot},"auto_config":{}}
 	game.nearby_ids = data.nearby
 	scene.focus_role(41)
+	assert(game.sprite_index.marked==41)
 	scene.refresh_nearby(data,0.01)
 	var avatar = panel.target.avatar
 	avatar.button_down.emit()

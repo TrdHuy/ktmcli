@@ -105,9 +105,9 @@ static func run(root,Target,Hunt,Field,Spells,Driver):
 	x.auto_config[1][10] = true
 	x.auto_config[1][9] = true
 	game.tick_auto_button(x)
-	assert(game.casting.selected==4)
+	assert(game.casting.selected==4 and game.sprite_index.marked!=4)
 	# LeaderUseSkill searches again for a live peer in PK mode.
-	assert(game.cast_step(x).target==3)
+	assert(game.cast_step(x).target==3 and game.sprite_index.marked==3)
 	game.casting.resolve(0)
 	game.interrupt_activity()
 	game.skill_buttons.mode = game.skill_buttons.FARM

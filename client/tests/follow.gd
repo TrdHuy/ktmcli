@@ -15,13 +15,13 @@ static func run(camera,selection):
 	camera.reset()
 	assert(camera.advance(origin,0.016)==origin)
 	assert(camera.advance(end,0.016,false)==end)
-	var actors := [{"actor":[1],"portal":true,"pos":origin},{"actor":[42],"portal":false,"pos":end}]
-	var players := [{"id":11,"pos":origin}]
-	assert(selection.locate(1,actors,players,[])==null)
-	assert(selection.locate(11,actors,players,[])==origin)
-	assert(selection.locate(42,actors,players,[])==end)
-	actors[1].pos = Vector2.ZERO
-	assert(selection.locate(42,actors,players,[])==Vector2.ZERO)
-	assert(selection.locate(42,actors,players,[0,0,0,0,0,0,0,1])==null)
-	assert(selection.locate(42,[],players,[])==null)
-	print("PASS camera damping, reset, target tracking, hidden units and despawn")
+	var monsters := {42:{"point":end,"prefs":[0,0,0,0,0,0,0,1]}}
+	var players := {11:{"point":origin,"lift":100,"prefs":[0,0,0,0,0,0,1,0]}}
+	assert(selection.locate(0,origin,players,monsters,{},{})==null)
+	assert(selection.locate(11,origin,players,monsters,{},{})==origin+origin*Vector2(1,-1))
+	assert(selection.locate(42,origin,players,monsters,{},{})==origin+end*Vector2(1,-1))
+	monsters[42].point = Vector2.ZERO
+	assert(selection.locate(42,origin,players,monsters,{},{})==origin)
+	assert(selection.locate(42,origin,players,{},monsters,{})==origin)
+	assert(selection.locate(42,origin,players,{},{},{})==null)
+	print("PASS camera damping, target root tracking, hidden models, death and despawn")

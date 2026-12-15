@@ -56,7 +56,7 @@ static func run(root,game,picker,panel):
 	monsters[13][9] = 0
 	panel.display(13,monsters,elements,textures,14,true,true)
 	assert(panel.bar.value==0 and panel.health.text=="0/200")
-	assert(tap(picker,game,Vector2(440,290)) and game.casting.selected==12)
+	assert(tap(picker,game,Vector2(440,290)) and game.casting.selected==12 and game.sprite_index.marked==12)
 	panel.display(12,monsters,elements,textures,40,true,true)
 	assert(panel.icon.texture==null and panel.element.visible and panel.element.text=="Mộc")
 	assert(panel.title.text=="A" and panel.health.text=="250/1000")

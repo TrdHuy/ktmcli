@@ -1512,6 +1512,7 @@ func change_tree(intent:Dictionary):
 				infra.perform("distribute",tree.order())
 
 func focus_role(id:int):
+	game.sprite_index.marked = id
 	game.casting.selected = id if game.players.has(id) else -1
 	if game.players.has(id):
 		game.auto_target.remember(Time.get_ticks_msec(),id,game.players[id].hp)

@@ -113,11 +113,21 @@ func actions(game):
 	game.skill_timing.action_end = 200
 	contact.pending = click
 	assert(contact.step(game,data,200)=={"npc":4})
-	var target:int = game.sprite_index.selection(0,-1)
-	var actors := [{"portal":false,"actor":[4,51,false],"pos":Vector2(20,100)}]
-	assert(Selection.locate(target,actors,[{"id":4,"pos":Vector2.ONE}],[])==Vector2(20,100))
-	game.sprite_index.sync({4:row.duplicate()},[],true)
-	assert(game.sprite_index.selection(0,-1)<=0)
-	game.sprite_index.select_npc(4)
-	assert(game.sprite_index.selection(0,31)==31 and game.sprite_index.selection(0,-1)<=0)
+	var index = game.sprite_index
+	assert(Selection.locate(index.marked,Vector2(-100,200),{4:{"point":Vector2.ONE}},{},{},index.residents)==Vector2(20,100))
+	index.sync({4:row.duplicate()},[],true)
+	assert(index.marked==0)
+	index.select_npc(4)
+	game.casting.selected = 31
+	assert(index.marked==index.NPC_BASE+4)
+	var actors := {31:{},32:{}}
+	index.marked = 31
+	index.release(actors,32,{},{},{})
+	assert(index.marked==31)
+	index.release(actors,31,{},{},{})
+	actors[31] = {}
+	assert(index.marked==0)
+	index.marked = 31
+	index.clear()
+	assert(index.marked==0)
 	return true
