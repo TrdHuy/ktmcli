@@ -40,4 +40,13 @@ static func run(loot):
 	drops.erase(9)
 	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,2200)
 	assert(not loot.headers.has(9) and loot.labels[0].world.y==200 and loot.labels[0].rotation==0)
+	# An inventory icon cannot supply a ground sprite without an atlas.
+	items["73"] = {"Name":"No bundle","MapSpriteBundleDir":"","MapSpriteAtlasName":"gear","View":"ring"}
+	icons["/gear/ring"] = icons["ground/gear/ring"]
+	drops[10] = {2:10,3:60,4:100,5:73}
+	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,2300)
+	assert(loot.labels[0].region==fallback.region)
+	drops[10] = {2:10,3:60,4:100,5:74}
+	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,2400)
+	assert(loot.labels.is_empty() and not loot.headers.has(10))
 	print("PASS drop atlas, pivot, fallback, throw, rotation, opacity, volume and offscreen lifetime")
