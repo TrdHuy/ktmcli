@@ -224,6 +224,7 @@ def convert(root, out):
                 "Background_name",
                 "Bottom_Icon_KyNang",
                 "Btn_Support_KhinhCong",
+                "Btn_Support_Thien",
                 "Background_Level",
                 "Background_HP",
                 "Background_MP",

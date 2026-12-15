@@ -2883,9 +2883,9 @@ func check_people():
 	var row:Dictionary = driver.people.pop_front()[1]
 	row[1].append({2:9})
 	ui.receive(50065,row)
-	assert(ui.results.get_child_count()==1)
+	assert(ui.results.get_child_count()==2)
 	ui.details(row[1][0])
-	assert(ui.results.get_child(1).get_child_count()==3)
+	assert(ui.commands.get_child(1).get_child_count()==3)
 	ui.choose("ask",player)
 	assert(driver.friends.request(ui.events.pop_front(),9)==[146,"74"])
 	ui.choose("trade",player)
@@ -2895,10 +2895,11 @@ func check_people():
 	assert(driver.trade.invite(peer,9,{74:{}},[])==[172,"9:74:1:-1"])
 	ui.team_id = 4
 	ui.details(row[1][0])
-	assert(ui.results.get_child(1).get_child_count()==4)
+	assert(ui.commands.get_child(1).get_child_count()==4)
 	ui.names = {"5":{"Name":"Map"}}
 	ui.receive(50066,player)
-	assert(ui.footer.text.contains("Map (117, 240)"))
+	assert(ui.report.link.get_parsed_text()=="Map (117, 240)")
+	preload("res://tests/browse_rows.gd").check(ui,driver,Model)
 	var card = preload("res://ui/inspection.gd").new()
 	root.add_child(card)
 	preload("res://tests/inspection.gd").check(card,preload("res://game/inspection.gd"),Model)

@@ -41,6 +41,8 @@ var female := false
 const Conditions = preload("res://game/actors/conditions.gd")
 const CharacterPose = preload("res://game/actors/character_pose.gd")
 var leader_pose := CharacterPose.new()
+const CharacterTravel = preload("res://game/actors/character_travel.gd")
+var posture := CharacterTravel.new()
 var conditions = Conditions.new()
 var riding := false
 var suit := {}
@@ -176,6 +178,7 @@ func session(data:Dictionary):
 	wardrobe.reset()
 	conditions = Conditions.new()
 	leader_pose.reset()
+	posture.cancel()
 	suit = {}
 	last_outfit = ""
 	gates = Gates.new()
@@ -214,9 +217,19 @@ func update_suit():
 		ids.append(inventory.first(slot).get(2,-1))
 	suit = Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 
+func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Array:
+	if not skin or skin.Rider or not travel_action.action():
+		return []
+	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
+	return travel_action.sample(wardrobe.cache.get(key,[]))
+
 func suit_frame(moving:bool,fraction:float) -> Array:
 	if not online or not suit:
 		return []
+	if not riding and (is_seated() or is_flying()):
+		var special := action_parts(posture,suit,not female,pad.octant)
+		if special:
+			return special
 	if not suit.Rider and not suit.Mantle and suit.Armor=="armor00" and suit.Head=="helm00":
 		if (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow)):
 			last_outfit = ""
@@ -284,7 +297,14 @@ func bag() -> Dictionary:
 			slots[index] = describe_item(row,row[9])
 	return {"slots":slots,"capacity":capacity,"used":used}
 
+func is_seated() -> bool:
+	return posture.seated
+
+func is_flying() -> bool:
+	return posture.flying
+
 func interrupt_activity():
+	posture.cancel()
 	vendor = 0
 	merchant.stop()
 	trip.stop()
@@ -320,6 +340,8 @@ func clear_hunt():
 	hunt.clear()
 
 func queue_cast(index:int):
+	if is_flying():
+		return
 	if merchant.active:
 		interrupt_activity()
 	if online and conditions.action_allowed() and not frozen and not striking and not casting.waiting and index>=0 and index<bar.size() and bar[index]>0:
@@ -374,6 +396,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 		else:
 			seeking = 0
 			motion.cancel()
+			posture.cancel()
 			if hero.distance_to(event.point)>=100:
 				hero = event.point
 			motion.facing = event.facing
@@ -387,7 +410,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 			motion.cancel()
 		casting.stop_quest()
 		return {}
-	if casting.waiting or striking or not conditions.action_allowed():
+	if is_flying() or casting.waiting or striking or not conditions.action_allowed():
 		return {}
 	var again:bool = casting.pending<0 and casting.chasing>=0
 	if again:
@@ -442,8 +465,16 @@ func cast_step(session:Dictionary) -> Dictionary:
 		return packet
 	return attempt
 
-func step(dt:float):
+func step(dt:float,real_dt:float=-1.0):
 	elapsed += dt
+	var airborne := is_flying()
+	if not alive:
+		posture.cancel()
+	elif online and (airborne or posture.seated or posture.pending):
+		if not airborne and (motion.path or not pad.intent.is_zero_approx()):
+			posture.cancel()
+		else:
+			hero = posture.advance(hero,motion,dt if real_dt<0 else real_dt,conditions.active.has(Conditions.STUN) or display[5]==1)
 	if not conditions.active.has(Conditions.STUN):
 		age += dt*1000
 	var next := ("Female-" if female else "")+("MeleeW" if armed else "Free")
@@ -456,7 +487,7 @@ func step(dt:float):
 		next += "Cut" if armed else "Attack"
 	elif online:
 		var old := hero
-		if conditions.steer_allowed():
+		if not airborne and conditions.steer_allowed():
 			hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
 				speed,Time.get_ticks_msec(),dt)
 		pad.octant = posmod(motion.facing,8)
@@ -483,7 +514,7 @@ func step(dt:float):
 func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	display_queue.advance()
 	pad_margin = margin
-	step(minf(dt,0.1))
+	step(minf(dt,0.1),dt)
 	conditions.opacity.sample(Time.get_ticks_msec(),hero,terrain.zones,terrain.side)
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
@@ -499,10 +530,11 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	state.lift = posture.lift
 	leader_pose.leader(state,conditions.active.has(Conditions.STUN) or display[5]==1)
 	var visible_area := area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area
 	return terrain.plan(origin,visible_area,hero,dt)
@@ -533,6 +565,7 @@ func change_region(data:Dictionary):
 		markers = data.markers
 		return
 	display_queue.reset()
+	posture.cancel()
 	map_id = data.id
 	markers = data.markers
 	terrain.configure(data,tables.maps[str(map_id)])
@@ -705,11 +738,20 @@ func steer(vitals:Dictionary,events:Array):
 	apply_motion(events)
 
 func apply_motion(events:Array):
+	if not alive:
+		posture.cancel()
 	for event in events:
 		if event.has("monster"):
 			continue
 		if event.has("peer"):
 			update_player(event)
+		elif event.has("flight") or event.has("posture"):
+			if alive and posture.receive(event,hero,motion):
+				seeking = 0
+				striking = false
+				casting.chasing = -1
+				casting.stop_quest()
+				pad.clear_motion()
 		elif event.has("resident"):
 			sprites.crowd.residents.changes[event.resident] = event.concealed
 		elif event.has("concealed"):
@@ -719,6 +761,7 @@ func apply_motion(events:Array):
 				conditions.change(event.condition,hero,motion)
 		else:
 			seeking = 0
+			posture.cancel()
 			hero = motion.redirect(terrain,hero,event)
 
 func stamina(vitals:Dictionary):
@@ -741,16 +784,20 @@ func update_player(event:Dictionary):
 		release_actor(players,id)
 		var walk = Motion.new()
 		walk.facing = event.direction
-		players[id] = {"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
+		players[id] = {"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
-		if event.has("concealed"):
+		if event.has("flight") or event.has("posture"):
+			if other.hp>0:
+				other.posture.receive(event,other.point,other.motion)
+		elif event.has("concealed"):
 			other.conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
 			if other.hp>0:
 				other.conditions.change(event.condition,other.point,other.motion)
 		elif event.has("gear"):
+			other.mounted = event.mounted
 			other.plain = not event.mounted and event.gear.slice(0,4).all(func(item): return item<=0)
 			other.pose_set = "Free" if other.plain else ""
 			if visuals.has("parts"):
@@ -766,13 +813,15 @@ func update_player(event:Dictionary):
 		elif event.has("hp"):
 			other.hp = event.hp
 			if other.hp<=0:
+				other.posture.cancel()
 				other.motion.cancel()
 		elif event.has("speed"):
 			other.speed = event.speed
 		else:
+			other.posture.cancel()
 			other.point = other.motion.redirect(terrain,other.point,event)
 
-func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
+func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> Array:
 	var visible_players := []
 	var now := Time.get_ticks_msec()
 	for actor_id in players:
@@ -782,17 +831,26 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var previous:Vector2 = other.point
 		var walk = other.motion
 		other.point = other.conditions.advance(previous,dt)
-		if other.conditions.move_allowed():
+		var travel_action = other.posture
+		var prefs:Array = display if display_queue.order.is_empty() else display_queue.settings(display_queue.PEER,actor_id,other,display)
+		var airborne:bool = travel_action.flying
+		if airborne or travel_action.seated or travel_action.pending:
+			other.point = travel_action.advance(other.point,walk,dt if real_dt<0 else real_dt,other.conditions.active.has(Conditions.STUN) or prefs[6]==1)
+		if not airborne and other.conditions.move_allowed():
 			other.point = walk.advance(terrain,other.point,Vector2.ZERO,other.speed,0,dt)
 		other.conditions.opacity.sample(now,other.point,terrain.zones,terrain.side)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
 			continue
-		var prefs:Array = display if display_queue.order.is_empty() else display_queue.settings(display_queue.PEER,actor_id,other,display)
 		var stall:String = vendors.get(actor_id,"")
 		if CharacterPose.hold(other,other.conditions.active.has(Conditions.STUN),prefs[6]==1):
 			visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 			continue
+		if (travel_action.seated or airborne) and not other.get("mounted",false):
+			var special := action_parts(travel_action,other.get("skin",{}),other.male,walk.facing)
+			if special:
+				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":special,"glow":other.get("glow",{})}))
+				continue
 		if other.pose_set.is_empty():
 			if not other.has("skin"):
 				continue
@@ -819,6 +877,8 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
 		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
 		visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"player":key,"frame":i}))
+	for peer in visible_players:
+		peer.lift = players[peer.id].posture.lift
 	return visible_players
 
 func schedule(id:int,server_ms:int) -> Dictionary:

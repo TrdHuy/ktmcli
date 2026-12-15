@@ -342,9 +342,7 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/TeamFrame/UITeamFrame_AskToJoinPlayerInfo.c
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Team.cs	0edc38fd495095f844427da08d54ba232d7b884e	PARTIAL	client/ui/team.gd	77	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Team.cs	4b44aeb985dfaade941664694c7fa856cef1d91e	PARTIAL	client/infra/network/driver/team.gd	77	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer.cs	3ecde909d47088fe6eff8ace4c0621090609c214	PARTIAL	client/ui/people.gd	78	scripts/android_region.py
-Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs	d24814893a6c85f773a75956705d1b2dc7ebd70a	PARTIAL	client/ui/people.gd	78	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfoPopup.cs	06cd5a7e45ce416527699a09e44957ae4da5a6a0	PARTIAL	client/ui/people.gd	78	scripts/android_region.py
-Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationReport.cs	9120a1f9b438d5fd6191065eda47fac426471379	PARTIAL	client/ui/people.gd	78	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_OtherRoles.cs	61adf486bacdfb15ddc2d3db3bcbbc59e625d773	PARTIAL	client/infra/network/driver/session.gd	78	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs	ac445aa94af637001ffc3e3ad0972056f0e6b298	PARTIAL	client/ui/agenda.gd	79	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs	f5165c7f64ba2d4706f94ee858a49c90fde516f3	PARTIAL	client/ui/agenda.gd	79	client/check.gd
@@ -757,3 +755,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffList.cs	334c
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffDetailBox.cs	655e4c37fd09ec786f68915b1c380bbbdf8a65d6	PORTED	client/ui/hud/effect_popup.gd	128	client/tests/buff_panel.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PKSelectionBox.cs	543864667345cafa84882f2e0e795f0ce2de76a3	PORTED	client/ui/pk_modes.gd	128	client/tests/pk_modes.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs	866ae2ff5ddff2e9dc4fb8c731bdf94eca21a8e4	PARTIAL	client/game/actors/character_pose.gd	128	scripts/test_character_pose.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs	d24814893a6c85f773a75956705d1b2dc7ebd70a	PORTED	client/ui/browse_row.gd	128	client/tests/browse_rows.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationReport.cs	9120a1f9b438d5fd6191065eda47fac426471379	PORTED	client/ui/player_location.gd	128	client/tests/browse_rows.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs	5121a7776b466b0af78ce7bc51efaa2369c7f5c3	PARTIAL	client/game/actors/character_travel.gd	128	scripts/test_character_travel.gd
