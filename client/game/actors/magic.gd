@@ -39,6 +39,12 @@ func complete(job:Dictionary,clip:Dictionary):
 	if job.epoch!=epoch:
 		return
 	pending.erase(job.key)
+	if clip.has("companion"):
+		var pair:Dictionary = clip.companion
+		clip.erase("companion")
+		var paired_key := "%d/%s/%d"%[job.id,pair.phase,job.direction]
+		if not pending.has(paired_key):
+			clips[paired_key] = pair.clip
 	clips[job.key] = clip
 
 func burst(row:Dictionary,points:Dictionary,rate:float,hidden:bool):

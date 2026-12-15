@@ -1,0 +1,58 @@
+extends RefCounted
+
+static func run(Effects,Updater,Magic):
+	var updater = Updater.new()
+	var magic = Magic.new()
+	var archive = Effects.new()
+	updater.actors.effects = archive
+	var index := {}
+	var refs := []
+	var clips := []
+	for i in 3:
+		var digest := str(i).repeat(64)
+		var item := {"sha256":digest,"url":"regions/"+digest+".zip","size":42}
+		refs.append(item)
+		clips.append(archive.remember(digest,{"image":i,"frames":[i]}))
+		index[str(i)] = {"Loop":i==0,"PosType":"ground" if i==0 else "special","item":item}
+	var row := {"Fly":[refs[0]],"FadeOut":[],"Explode":[refs[0]]}
+	for i in 16:
+		row.FadeOut.append(refs[1 if i==7 else 2])
+		assert(Effects.item(row,"Fly",i)==refs[0])
+	for i in 16:
+		assert(Effects.item(row,"FadeOut",i)==refs[1 if i==7 else 2])
+		assert(Effects.item(row,"Explode",i)==refs[0])
+	assert(not Effects.item({"Explode":row.FadeOut},"Explode",0))
+	assert(not Effects.aura({"item":refs[1]}) and not Effects.aura(null))
+	updater.actors.index = {"auras":index,"spells":{"31":row},"spell-audio":{
+		"actors":{"31":{"Fly":"a","FadeOut":"b","Explode":"c"}},
+		"clips":{"a":refs[0],"b":refs[1],"c":refs[2]}}}
+	for i in 3:
+		updater.unit_sounds[refs[i].sha256] = i+1
+	assert(not updater.spell_clip(99,"Fly",0) and not updater.spell_clip(99,"Aura",0))
+	var aura:Dictionary = updater.spell_clip(0,"Aura",0)
+	var blast:Dictionary = updater.spell_clip(31,"Explode",7)
+	assert(aura.loop and aura.ground and not aura.has("action"))
+	assert(not blast.has("companion") and blast.sound==3 and not blast.has("loop"))
+	assert(is_same(archive.lookup(refs[0].sha256).sheet,blast.sheet))
+	var key:String = magic.request(31,"Fly",7)
+	var job:Dictionary = magic.take()
+	magic.complete(job,updater.spell_clip(job.id,job.phase,job.direction))
+	var paired:String = magic.request(31,"FadeOut",7)
+	assert(not magic.take() and magic.clips[key].sound==1)
+	assert(magic.clips[paired].sound==2 and magic.clips[paired].image==1)
+	var reverse:Dictionary = updater.spell_clip(31,"FadeOut",6)
+	assert(reverse.image==2 and reverse.companion.clip.sound==1)
+	assert(not magic.clips[key].has("companion"))
+	aura.clear()
+	blast.clear()
+	reverse.clear()
+	clips.clear()
+	assert(archive.lookup(refs[0].sha256))
+	magic.clear()
+	assert(not archive.lookup(refs[0].sha256))
+	magic.complete(job,{"image":3,"frames":[1]})
+	assert(not magic.clips)
+	updater.retire_index()
+	assert(not updater.actors.has("effects"))
+	updater.free()
+	print("PASS effect sheet sharing, paired phases, independent cues, aura flags and scene release")

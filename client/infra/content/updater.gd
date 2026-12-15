@@ -487,15 +487,35 @@ func read_sound(batch:Dictionary,item,actor:=false):
 		unit_sounds[item.sha256] = sound
 	return sound
 
+const EffectAnimation = preload("res://infra/content/effect_animation.gd")
+
 static func spell_item(row:Dictionary,phase:String,direction:int) -> Dictionary:
-	const Region = preload("res://infra/content/region.gd")
-	if phase not in ["Fly","FadeOut","Explode"] or direction<0 or direction>=16:
+	return EffectAnimation.item(row,phase,direction)
+
+func effect_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
+	if not item or batch.gate.retired:
 		return {}
-	var options = row.get(phase)
-	if not options is Array or options.size() not in [1,16]:
+	if not batch.has("effects"):
+		batch.effects = EffectAnimation.new()
+	var ready:Dictionary = batch.effects.lookup(item.sha256)
+	if ready:
+		return ready
+	if not await ensure(item) or not await animation_ready(batch):
 		return {}
-	var item = options[0 if options.size()==1 else direction]
-	return item if Region.item(item) else {}
+	# A simultaneous request may have finished while this archive downloaded.
+	ready = batch.effects.lookup(item.sha256)
+	if ready:
+		return ready
+	return batch.effects.remember(item.sha256,loader.unit_clip(store.path(item)))
+
+func spell_voice(batch:Dictionary,index:Dictionary,id:int,phase:String,clip:Dictionary):
+	var name := EffectAnimation.cue(index,id,phase)
+	if not name or batch.gate.retired:
+		return
+	var sound = await read_sound(batch,index.clips[name],true)
+	if clip and sound:
+		clip.name = name
+		clip.sound = sound
 
 func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 	if phase=="Aura":
@@ -506,17 +526,18 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 	var index := await layer_index(batch,"spells")
 	var row = index.get(str(id))
 	if row is Dictionary:
-		var item := spell_item(row,phase,direction)
-		if item and await ensure(item) and not batch.gate.retired:
-			result = loader.unit_clip(store.path(item))
-			if result:
-				result.action = row
-				var sounds := await layer_index(batch,"spell-audio")
-				if sounds.get("actors") is Dictionary and sounds.get("clips") is Dictionary:
-					var phases = sounds.actors.get(str(id))
-					if phases is Dictionary and phases.get(phase) is String:
-						result.name = phases[phase]
-						result.sound = await read_sound(batch,sounds.clips.get(result.name))
+		result = await effect_sheet(batch,spell_item(row,phase,direction))
+		if result:
+			result.action = row
+			var sounds := await layer_index(batch,"spell-audio")
+			await spell_voice(batch,sounds,id,phase,result)
+			var other := EffectAnimation.companion(phase)
+			if other and not batch.gate.retired:
+				var extra := await effect_sheet(batch,spell_item(row,other,direction))
+				await spell_voice(batch,sounds,id,other,extra)
+				if extra:
+					extra.action = row
+					result.companion = {"phase":other,"clip":extra}
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()
@@ -528,12 +549,11 @@ func aura_clip(id:int) -> Dictionary:
 	var result := {}
 	var index := await layer_index(batch,"auras")
 	var row = index.get(str(id))
-	if row is Dictionary and row.get("Loop") is bool and row.get("PosType") is String and preload("res://infra/content/region.gd").item(row.get("item")):
-		if await ensure(row.item) and not batch.gate.retired:
-			result = loader.unit_clip(store.path(row.item))
-			if result:
-				result.loop = row.Loop
-				result.ground = row.PosType=="ground"
+	if EffectAnimation.aura(row):
+		result = await effect_sheet(batch,row.item)
+		if result:
+			result.loop = row.Loop
+			result.ground = row.PosType=="ground"
 	batch.gate.finish()
 	if batch.gate.take()==Lifetime.Mode.DESTROY:
 		batch.index.clear()

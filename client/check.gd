@@ -4861,6 +4861,8 @@ func check_officers():
 	view.free()
 
 func check_spell_frames():
+	preload("res://tests/effect_animation.gd").run(preload("res://infra/content/effect_animation.gd"),
+		preload("res://infra/content/updater.gd"),preload("res://game/actors/magic.gd"))
 	const Loader = preload("res://infra/content/updater.gd")
 	var digest := "a".repeat(64)
 	var entry := {"sha256":digest,"url":"regions/"+digest+".zip","size":42}
