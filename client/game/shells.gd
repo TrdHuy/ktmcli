@@ -102,3 +102,23 @@ func reward(config:Dictionary,items:Dictionary) -> String:
 					name = "Bạc khóa"
 				return "%s × %d · Đổi %d vỏ sò"%[name,value*factor,amount]
 	return ""
+
+func stages(config:Dictionary,items:Dictionary) -> Array:
+	if cleared or left>0 or stage<0 or stage>=config.ExchangeSeashells.size() or pos<0 or pos>=CELLS:
+		return []
+	for row in config.Cells:
+		for point in row.Position_1+row.Position_2+row.Position_3:
+			if int(point)!=pos:
+				continue
+			var labels := []
+			for amount in row.ValuesByStage:
+				var value := int(amount)
+				match int(row.Type):
+					3:
+						labels.append(items.get(str(value),{}).get("Name",""))
+					0:
+						labels.append("%d %s"%[value,row.Name])
+					_:
+						labels.append("%s %s"%[preload("res://game/tasks.gd").money(value),row.Name])
+			return labels
+	return []

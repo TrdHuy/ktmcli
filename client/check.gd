@@ -4365,6 +4365,17 @@ func check_shells():
 	var config := {"BetRates":{"Bet_10":5},"TreasurePosition":[3.0],"ExchangeSeashells":[{"Value":50}],
 		"Cells":[{"Position_1":[1.0],"Position_2":[],"Position_3":[],"Type":1,"Name":"Coin","ValuesByStage":[10000]}]}
 	assert(wheel.reward(config,{})=="Bạc khóa × 50000 · Đổi 5 vỏ sò")
+	assert(wheel.stages(config,{})==["1 Vạn Coin"])
+	panel.labels = wheel.stages(config,{})
+	panel.current = 0
+	panel.rates = config.BetRates
+	panel.bet.select(panel.bet.get_item_index(10))
+	panel.refresh_stages(1)
+	assert(panel.prizes[0].text=="▶ 1 Vạn Coin x5" and not panel.prizes[1].visible)
+	panel.highlight(1,true)
+	assert(panel.highlights[1].modulate.a==1)
+	panel.highlight(2,false)
+	assert(panel.highlights[1].modulate.a==0 and panel.highlights[2].modulate.a>0)
 	assert(wheel.request(2,10).bet==-1 and not wheel.request(3,10))
 	wheel.receive(Packet.read("2:0:0:1:1:0".to_utf8_buffer()),{})
 	assert(wheel.enabled[3] and wheel.stage==0)
