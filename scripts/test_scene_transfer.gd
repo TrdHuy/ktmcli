@@ -26,7 +26,38 @@ class Sink extends "res://infra/network/driver/session.gd":
 func _initialize():
 	verify.call_deferred()
 
+func check_gate_retry():
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.map_id = 6
+	game.tables = {"maps":{"28":{"Level":0}}}
+	game.sprites.crowd.portals.reset(true,[[1,"gate",3030,4630,28,1,9110,1110,100]],game.tables.maps,0)
+	var sink := Sink.new()
+	sink.active = true
+	sink.role_id = 9
+	sink.map_id = 6
+	sink.character = {1:9,12:6}
+	# The server ignores a request on the circumference. A local proximity
+	# check must never change the map before the server acknowledges it.
+	game.hero = Vector2(3130,4630)
+	assert(game.portal(2,1).is_empty())
+	game.hero = Vector2(3053,4609)
+	for attempt in 3:
+		assert(game.portal(1.9,1).is_empty())
+		var request:Dictionary = game.portal(0.11,1)
+		assert(sink.portal(request))
+		assert(sink.packets.size()==attempt+1 and sink.packets.back()[0]==123)
+		var msg = Codec.decode("scmap_change",sink.packets.back()[1],[1,2,3,4,5])
+		assert([msg[1],msg[2],msg[3],msg[4],msg[5]]==[9,1,28,9110,1110])
+		assert(not sink.transfer and sink.map_id==6 and sink.active)
+	sink.frame(123,Codec.encode("scmap_change",{1:9,2:1,3:28,4:9110,5:1110,7:-1}))
+	assert(sink.map_id==28 and sink.transfer and sink.spawn==Vector2(9110,1110))
+	assert(not sink.active and not sink.portal(game.portal(2,1)) and sink.packets.size()==3)
+	game.free()
+	sink.free()
+
 func verify():
+	check_gate_retry()
 	var sink := Sink.new()
 	sink.role_id = 9
 	sink.map_id = 6

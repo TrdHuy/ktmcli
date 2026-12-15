@@ -215,3 +215,9 @@ Chạy `python3 scripts/test_plugin_reach.py`, `python3 scripts/test_dependencie
 Ở mốc 67914e6 có 4.162 blob, trong đó có 5 DLL và 257 file mã plugin MoonSharp. Không tìm thấy tên kiểu đã dò hoặc liên kết GUID tới plugin từ phần còn lại của cây mã. Trong 212 vị trí gọi hàm có khả năng tra cứu động có 211 vị trí trong kiểm thử. Vị trí còn lại lấy tên hàm gọi để ghi log dừng tìm đường. Cả bốn đường dẫn Lua trong cấu hình NPC có đối ứng trong Extension. Không có tệp .lua, .luac hay gói tên Extension.unity3d trong cây tên tệp ClientResources ở mốc đã ghim.
 
 Đây là bằng chứng tĩnh. Công cụ chưa phân giải tên ghép lúc chạy, mã tải từ xa hoặc nội dung nén bên trong từng gói. Cần xác minh lúc chạy và ghi nhận quyết định của chủ dự án trước khi đổi trạng thái 257 file. Xử lý gói hội thoại NPC vẫn là phần bắt buộc của client.
+
+## Chờ phản hồi chuyển bản đồ
+
+`BasePlayZone.cs:118–169` chuyển yêu cầu của máy chủ cho cảnh và chặn yêu cầu trùng. [Kiểm thử chuyển cảnh](../../scripts/test_scene_transfer.gd) kiểm tra lệnh 162, hồi sinh, phản hồi cho người khác, dọn cảnh và tải lại. Cổng trên bản đồ đi qua `Teleport_Event.cs` và gọi thẳng `GScene_Map.cs`. Khi chưa có phản hồi 123, client còn ở bản đồ cũ và có thể thử lại mỗi hai giây nếu vẫn trong bán kính. Không tự chuyển theo vị trí hiển thị. [Kiểm thử đồng hồ](../../scripts/test_scene_idle.gd) kiểm tra ngưỡng 20 giây và trường hợp debug của BasePlayZone.
+
+[Lượt tablet dùng cùng APK và dữ liệu](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7747879171) xác nhận máy chủ cũ có thể xóa đường đi ở bước đầu 0 ms. Khi đó nhân vật đã đứng tại cổng trên client nhưng vị trí server còn ở điểm xuất phát. Sau khi cập nhật GameServer lên `c0f5a92`, 18 lần chuyển đều thành công. Ca kiểm tra này gồm hai lần nhập tọa độ mỗi vòng. Chưa xác nhận một lần chạm tìm đường xuyên nhiều bản đồ.
