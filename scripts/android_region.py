@@ -2031,7 +2031,7 @@ def run():
         board.set()
         wait_change("before-event",(55,285,500,605))
         capture("event")
-        adb("shell","input","tap","190","696")
+        adb("shell","input","tap","1639","470")
         assert game.chart_ready.wait(5)
         time.sleep(0.5)
         capture("standings")
