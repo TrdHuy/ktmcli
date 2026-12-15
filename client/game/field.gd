@@ -898,7 +898,8 @@ func start_route(route:Dictionary) -> Dictionary:
 	return packet
 
 func advance_leader(now:int,dt:float):
-	var allow:bool = not loot.selling and ready_to_move(now)
+	# Confusion disables input while a server-directed walk can still advance.
+	var allow:bool = not loot.selling and ready_to_move(now) and conditions.steer_allowed()
 	if allow and not pad.intent.is_zero_approx():
 		motion.marker = Vector2.INF
 		casting.chasing = -1
@@ -954,7 +955,7 @@ func step(dt:float,real_dt:float=-1.0):
 		next += "Cut" if armed else "Attack"
 	elif online:
 		var old := hero
-		if not airborne and alive and not frozen and conditions.steer_allowed():
+		if not airborne and alive and not frozen and conditions.move_allowed():
 			advance_leader(Time.get_ticks_msec(),dt)
 		pad.octant = posmod(motion.facing,8)
 		next += ("Walk" if motion.walking else "Run") if hero!=old or motion.departure or posture.blink or (alive and not frozen and dt>0 and speed>0 and motion.interpolating()) else "NormalStand"

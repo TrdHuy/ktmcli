@@ -33,7 +33,12 @@ func change(row:Dictionary,point:Vector2,motion) -> Dictionary:
 		return {}
 	if row[4]==0:
 		active.erase(key)
-	elif row[4]==1 and is_finite(row[3]) and row[3]>0:
+	elif row[4]==1 and is_finite(row[3]):
+		# A refresh replaces the old duration. A zero lifetime is already
+		# inactive, even when an older entry still had time remaining.
+		if row[3]<=0:
+			active.erase(key)
+			return {}
 		active[key] = row[3]
 		if not move_allowed():
 			motion.cancel()
