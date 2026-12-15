@@ -119,6 +119,10 @@ func choose(op:String,data:Dictionary):
 			events.append({"op":"fight","role":data[2],"name":data[3],"points":data.get(30,0)})
 		"recruit","apply":
 			events.append({"op":"guild","action":op,"id":data[2],"guild":data.get(35,0)})
+		"ask":
+			events.append({"op":"friends","action":"ask","role":data[2]})
+		"trade":
+			events.append({"op":"trade","action":1,"role":data[2]})
 		"duel":
 			events.append({"op":"duel","role":data[2]})
 		"block","enemy":
@@ -150,6 +154,8 @@ func details(row:Dictionary):
 	action(relations,"Kẻ thù","enemy",row)
 	action(relations,"Thách đấu","duel",row)
 	action(relations,"Tuyên chiến","fight",row)
+	action(relations,"Kết bạn","ask",row)
+	action(relations,"Giao dịch","trade",row)
 	var relation := guild_action(affiliation,row)
 	if relation:
 		action(results,"Mời vào bang" if relation=="recruit" else "Xin vào bang",relation,row)

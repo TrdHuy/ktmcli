@@ -76,6 +76,8 @@ func _draw():
 	units.sort_custom(func(a,b): return a[0].y<b[0].y)
 	for entry in units:
 		var u = entry[1]
+		if u is Dictionary and u.get("stall",""):
+			label(u.stall,entry[0]+Vector2(0,-129),18,GOLD)
 		if u is int:
 			var anim:Dictionary = clips["MeleeWNormalStand"]
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)

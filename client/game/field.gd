@@ -257,6 +257,7 @@ func bag() -> Dictionary:
 	return {"slots":slots,"capacity":capacity,"used":used}
 
 func interrupt_activity():
+	vendor = 0
 	merchant.stop()
 	trip.stop()
 	motion.cancel()
@@ -657,7 +658,8 @@ func update_player(event:Dictionary):
 
 func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 	var visible_players := []
-	for other in players.values():
+	for actor_id in players:
+		var other:Dictionary = players[actor_id]
 		if other.hp<=0:
 			continue
 		var previous:Vector2 = other.point
@@ -681,7 +683,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 				other.age = other.age+dt*1000 if other.action==stance else 0.0
 				other.action = stance
 				var frame:int = floori(other.age*frames.size()/maxf(1,period))%frames.size()
-				visible_players.append({"tint":other.conditions.tint(),"parts":frames[frame],"pos":where,"title":other.title})
+				visible_players.append({"tint":other.conditions.tint(),"parts":frames[frame],"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
 			continue
 		var key:String = other.pose_set+"NormalStand"
 		if previous!=other.point:
@@ -693,7 +695,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2) -> Array:
 		var clip:Dictionary = base_clips[key]
 		var cycle:float = Motion.cycle_ms(other.speed) if previous!=other.point else clip.period*clip.count
 		var i := posmod(walk.facing,8)*int(clip.count)+floori(other.age*clip.count/cycle)%int(clip.count)
-		visible_players.append({"tint":other.conditions.tint(),"player":key,"frame":i,"pos":where,"title":other.title})
+		visible_players.append({"tint":other.conditions.tint(),"player":key,"frame":i,"pos":where,"title":other.title,"stall":vendors.get(actor_id,"")})
 	return visible_players
 
 func schedule(id:int,server_ms:int) -> Dictionary:
@@ -1167,3 +1169,48 @@ func letter(state:Dictionary) -> Dictionary:
 					goods.append({"name":"#%d"%entry[2],"count":entry[9],"icon":[],"color":Color.WHITE})
 		break
 	return state.merged({"attachments":goods,"money":money})
+
+var vendor := 0
+var vendors := {}
+
+func stalls(nearby:Dictionary):
+	vendors.clear()
+	for id in nearby:
+		var name_value = nearby[id].get(33)
+		if name_value and players.has(id) and players[id].hp>0:
+			vendors[id] = name_value
+	if vendor and (not vendors.has(vendor) or not alive or not pad.intent.is_zero_approx()):
+		vendor = 0
+
+func touch_vendor(point:Vector2) -> Dictionary:
+	if frozen or not alive or not conditions.action_allowed() or display[6]:
+		return {}
+	for id in vendors:
+		if not players.has(id):
+			continue
+		var seller:Vector2 = players[id].point
+		var center:Vector2 = state.origin+seller*Vector2(1,-1)
+		if not Rect2(center-Vector2(66,145),Vector2(132,150)).has_point(to_local(point)):
+			continue
+		var target := preload("res://game/shop.gd").approach(hero,seller,terrain)
+		if target.has("warning"):
+			return target
+		if target.has("walk") and not conditions.steer_allowed():
+			return {"blocked":true}
+		interrupt_activity()
+		if target.has("open"):
+			return {"seller":id}
+		var route := walk_to(target.walk)
+		if not route.has("warning"):
+			vendor = id
+		return route
+	return {}
+
+func reached_vendor() -> int:
+	if not vendor or motion.path:
+		return 0
+	var id := vendor
+	vendor = 0
+	if players.has(id) and hero.distance_to(players[id].point)<=50 and conditions.action_allowed():
+		return id
+	return 0

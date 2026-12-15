@@ -70,3 +70,36 @@ static func coupons(goods,items:Dictionary) -> Array:
 
 static func cost(price:int,quantity:int,discount:int) -> int:
 	return int((100-discount)*price/100.0)*quantity
+
+static func stall(state:Dictionary,goods,items:Dictionary) -> Dictionary:
+	if state.mode=="name":
+		return state
+	var tab:Dictionary = state.data
+	var listed := []
+	if tab[5] and tab[6]:
+		for row in stock(tab[5],items,true):
+			if tab[6].has(row.id):
+				row.price = tab[6][row.id]
+				listed.append(row)
+	return {"mode":state.mode,"title":tab[4] if tab[4] else (tab[3] if tab[3] else ""),"items":stock(goods,items,false),"listed":listed}
+
+static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
+	var distance := hero.distance_to(seller)
+	if distance<=50:
+		return {"open":true}
+	var destination := Vector2(Vector2i(hero+hero.direction_to(seller)*(distance-45)))
+	if not terrain.walkable(destination):
+		destination = seller
+	if not terrain.walkable(destination):
+		return {"warning":"Vị trí này không đến được!"}
+	return {"walk":destination}
+
+static func trade(data:Dictionary,goods,items:Dictionary,cash:int) -> Dictionary:
+	if not data.open:
+		return data
+	data.bag = stock(goods,items,false)
+	data.mine = stock(data.mine,items,true)
+	data.theirs = stock(data.theirs,items,true)
+	data.available = cash
+	data.tax = int(data.receive*0.1)
+	return data

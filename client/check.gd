@@ -698,6 +698,10 @@ func compare_updates(path:String):
 	check_toggle()
 	check_skill_tree()
 	check_attachments()
+	check_stalls()
+	check_browse()
+	check_trade()
+	check_exchange()
 	check_spell_sounds()
 	check_charts()
 	check_prayer()
@@ -2695,6 +2699,13 @@ func check_people():
 	assert(ui.results.get_child_count()==1)
 	ui.details(row[1][0])
 	assert(ui.results.get_child(1).get_child_count()==3)
+	ui.choose("ask",player)
+	assert(driver.friends.request(ui.events.pop_front(),9)==[146,"74"])
+	ui.choose("trade",player)
+	var peer:int = ui.events.pop_front().role
+	assert(not driver.trade.invite(peer,9,{},driver.tips))
+	assert(driver.tips.pop_back().contains("xung quanh"))
+	assert(driver.trade.invite(peer,9,{74:{}},[])==[172,"9:74:1:-1"])
 	ui.team_id = 4
 	ui.details(row[1][0])
 	assert(ui.results.get_child(1).get_child_count()==4)
@@ -5146,3 +5157,139 @@ func check_attachments():
 	assert(panel.claim.disabled and not panel.attachments.visible and panel.attachments.item_count==0)
 	panel.free()
 	field.free()
+
+func check_stalls():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var driver = preload("res://infra/network/driver/stalls.gd").new()
+	var panel = preload("res://ui/stalls.gd").new()
+	root.add_child(panel)
+	var tips := []
+	assert(not driver.request({"action":1},9,true,tips))
+	assert(tips.pop_front().contains("cưỡi"))
+	assert(driver.request({"action":1},9,false,tips)==[175,"9:1:-1:"])
+	driver.receive(175,"-9:9:1".to_utf8_buffer(),9,false,tips)
+	assert(not driver.snapshot() and tips.pop_front().contains("10"))
+	var goods := [{1:55,2:37,3:-1,4:0,9:1,10:0},{1:56,2:37,3:-1,4:0,9:3,10:1}]
+	var tab := {1:7,2:9,4:"Test",5:[goods[0]],6:{55:88}}
+	driver.receive(176,Proto.encode("stall_data",tab),9,false,tips)
+	driver.receive(175,"1:9:1".to_utf8_buffer(),9,false,tips)
+	panel.display(driver.snapshot())
+	panel.name_input.text = "  Shop\t  1  "
+	panel.accept.pressed.emit()
+	assert(driver.request(panel.events.pop_front(),9,false,tips)==[175,"9:6:-1:Shop 1"])
+	assert(driver.receive(175,"1:9:6".to_utf8_buffer(),9,false,tips)==[175,"9:2:-1:"])
+	driver.receive(175,"1:9:2".to_utf8_buffer(),9,false,tips)
+	panel.display(preload("res://game/shop.gd").stall(driver.snapshot(),goods,{"37":{"Name":"Food","Price":5,"IsEquip":false,"BindType":0}}))
+	assert(panel.listed[0].price==88)
+	panel.inventory.select(1)
+	panel.price.value = 25
+	assert(panel.post.disabled)
+	panel.inventory.select(0)
+	panel.price.value = 11
+	assert(panel.quote.text.contains("Thuế 1") and panel.quote.text.contains("nhận 9"))
+	panel.post.pressed.emit()
+	assert(driver.request(panel.events.pop_front(),9,false,tips)==[175,"9:4:55:11"])
+	assert(driver.request({"action":5,"id":55},9,false,tips)==[175,"9:5:55:"])
+	panel.close()
+	assert(driver.request(panel.events.pop_front(),9,false,tips)==[175,"9:3:-1:"])
+	driver.receive(175,"1:9:3".to_utf8_buffer(),9,false,tips)
+	assert(not driver.mine)
+	panel.free()
+
+func check_browse():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Shop = preload("res://game/shop.gd")
+	var driver = preload("res://infra/network/driver/stalls.gd").new()
+	var world := WalkableLoot.new()
+	assert(Shop.approach(Vector2.ZERO,Vector2(50,0),world).open)
+	assert(Shop.approach(Vector2.ZERO,Vector2(100,0),world).walk==Vector2(55,0))
+	assert(Shop.approach(Vector2.ZERO,Vector2(300,0),world).has("warning"))
+	var tips := []
+	var intent := {"action":7,"id":11}
+	assert(not driver.request(intent,9,false,tips))
+	assert(driver.request(intent,9,false,tips,{11:{}})==[175,"9:7:11:"])
+	var tab := {1:7,2:11,4:"Shop",5:[{1:55,2:37,3:-1,4:0,9:2,10:0}],6:{55:88}}
+	driver.receive(176,Proto.encode("stall_data",tab),9,false,tips)
+	driver.receive(175,"1:9:7".to_utf8_buffer(),9,false,tips)
+	var panel = preload("res://ui/stalls.gd").new()
+	root.add_child(panel)
+	panel.display(Shop.stall(driver.snapshot(),[],{"37":{"Name":"Food","Price":1,"IsEquip":false,"BindType":0}}))
+	assert(panel.browsing and panel.sale.visible and not panel.inventory.visible)
+	panel.select_listing(0)
+	assert(panel.events.is_empty())
+	panel.confirm()
+	assert(driver.request(panel.events.pop_front(),9,false,tips)==[175,"9:8:11:55"])
+	driver.receive(175,"-13:9:8".to_utf8_buffer(),9,false,tips)
+	assert(tips.pop_back().contains("không đủ"))
+	panel.close()
+	assert(not driver.request(panel.events.pop_front(),9,false,tips))
+	panel.free()
+
+func check_trade():
+	var driver = preload("res://infra/network/driver/trade.gd").new()
+	var peers := {93:{2:"Visitor"}}
+	var prompts := []
+	var tips := []
+	for invalid in ["8:93:9","8:93:4:1","8:95:9:1","a:93:9:1"]:
+		driver.receive(invalid,9,peers,prompts,tips)
+	assert(prompts.is_empty())
+	var box = preload("res://ui/message_box.gd").new()
+	root.add_child(box)
+	for ok in [false,true]:
+		driver.receive("8:93:9:1",9,peers,prompts,tips)
+		box.present(prompts.pop_front())
+		assert(box.content.text.contains("Visitor"))
+		box.reply(ok)
+		assert(driver.request(box.events.pop_front(),9)==[172,"9:93:3:8" if ok else "9:93:2:8"])
+		assert(driver.ticket==(8 if ok else -1))
+	driver.receive("-4:9:93:3",9,peers,prompts,tips)
+	assert(driver.partner==-1 and tips.pop_back().contains("quá xa"))
+	driver.receive("8:9:93:3",9,peers,prompts,tips)
+	assert(driver.partner==93)
+	driver.receive("8:93:9:4",9,peers,prompts,tips)
+	assert(driver.partner==-1 and driver.ticket==-1)
+	box.free()
+
+func check_exchange():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Shop = preload("res://game/shop.gd")
+	var driver = preload("res://infra/network/driver/trade.gd").new()
+	var peers := {93:{2:"Visitor"}}
+	driver.request({"role":93,"ticket":7,"accepted":true},9)
+	driver.receive("7:9:93:3",9,peers,[],[])
+	var row := {1:55,2:37,3:-1,4:0,9:2,10:0}
+	var panel = preload("res://ui/trade.gd").new()
+	root.add_child(panel)
+	var items := {"37":{"Name":"Food","Price":1,"IsEquip":false,"BindType":0}}
+	var state := {1:6,2:93,3:9,4:{93:[row]},5:{93:119},6:{93:1}}
+	driver.update(Proto.encode("exchange_data",state),9)
+	assert(not driver.sheet)
+	state[1] = 7
+	driver.update(Proto.encode("exchange_data",state),9)
+	var view = Shop.trade(driver.snapshot(9,peers),[row],items,10)
+	assert(view.tax==11 and view.other and not view.ready)
+	panel.display(view)
+	assert(panel.received.item_count==1 and panel.finish.disabled)
+	assert(not driver.request({"action":11},9))
+	assert(not driver.request({"action":7,"amount":11},9,10))
+	assert(driver.request({"action":7,"amount":10},9,10)==[172,"9:93:7:10"])
+	panel.inventory.select(0)
+	panel.item(panel.inventory,panel.bag,5)
+	assert(driver.request(panel.events.pop_front(),9)==[172,"9:93:5:55"])
+	panel.bag[0].locked = true
+	panel.item(panel.inventory,panel.bag,5)
+	assert(not panel.events)
+	assert(driver.request({"action":9},9)==[172,"9:93:9:7"])
+	assert(not driver.request({"action":9},9))
+	state[6][9] = 1
+	driver.update(Proto.encode("exchange_data",state),9)
+	panel.display(Shop.trade(driver.snapshot(9,peers),[],items,10))
+	assert(not panel.finish.disabled and panel.confirm.disabled)
+	assert(driver.request({"action":11},9)==[172,"9:93:11:7"])
+	assert(not driver.request({"action":11},9))
+	var tips := []
+	driver.receive("-11:9:93:11",9,peers,[],tips)
+	assert(tips.pop_back().contains("của bạn"))
+	panel.display(driver.snapshot(9,peers))
+	assert(not panel.visible)
+	panel.free()

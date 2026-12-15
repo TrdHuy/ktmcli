@@ -13,6 +13,8 @@ var submission = preload("res://ui/submission.gd").new()
 var rounds = preload("res://ui/rounds.gd").new()
 var draw_panel = preload("res://ui/prize_draw.gd").new()
 var shop = preload("res://ui/shop.gd").new()
+var trade = preload("res://ui/trade.gd").new()
+var stalls = preload("res://ui/stalls.gd").new()
 var crystals = preload("res://ui/crystals.gd").new()
 var crafting = preload("res://ui/crafting.gd").new()
 var profile = preload("res://ui/profile.gd").new()
@@ -87,6 +89,8 @@ func _ready():
 	add_child(rounds)
 	add_child(draw_panel)
 	add_child(shop)
+	add_child(trade)
+	add_child(stalls)
 	add_child(crystals)
 	add_child(submission)
 	var surface := StyleBoxFlat.new()
@@ -94,7 +98,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,guild.panel,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,guild.panel,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -120,7 +124,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or stalls.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
@@ -163,6 +167,8 @@ func layout(view:Vector2):
 	rounds.position = (view-rounds.size)/2
 	draw_panel.position = (view-draw_panel.size)/2
 	shop.position = (view-shop.size)/2
+	trade.position = (view-trade.size)/2
+	stalls.position = (view-stalls.size)/2
 	crystals.position = (view-crystals.size)/2
 	submission.position = (view-submission.size)/2
 	crafting.panel.position = (view-crafting.panel.size)/2
@@ -193,7 +199,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -224,6 +230,8 @@ func drain() -> Array:
 	rounds.events = []
 	draw_panel.events = []
 	shop.events = []
+	trade.events = []
+	stalls.events = []
 	crystals.events = []
 	submission.events = []
 	board.events = []
@@ -277,6 +285,9 @@ func show_session(data:Dictionary):
 		rounds.hide()
 		draw_panel.hide()
 		shop.hide()
+		trade.hide()
+		stalls.hide()
+		stalls.dialog.hide()
 		crystals.hide()
 		submission.hide()
 	agenda.visible = data.phase=="playing"
