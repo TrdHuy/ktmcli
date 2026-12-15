@@ -1221,6 +1221,7 @@ func check_component():
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 func check_players():
+	preload("res://tests/role_scene.gd").run(root,AidTransport,preload("res://tests/social_wire.gd"),preload("res://game/field.gd"))
 	var actor = preload("res://game/field.gd").new()
 	root.add_child(actor)
 	actor.visuals = {"portraits":{}}
@@ -1244,6 +1245,8 @@ func check_players():
 	var data := codec.encode("role_data_mini",{2:12,3:"Guest",8:210,9:100,10:2,11:120,12:240,14:10,24:1})
 	driver.receive_player(110,data)
 	driver.receive_player(110,data)
+	driver.advance_people(5)
+	driver.advance_people(10)
 	game.apply_motion(driver.take_motion())
 	assert(game.players.size()==1 and game.players[12].plain and game.players[12].point==Vector2(210,100))
 	assert(driver.peers[12][16]==120 and driver.peers[12][17]==240)
@@ -3486,6 +3489,7 @@ func check_zones():
 	assert(driver.population.drain().units[0].slice(0,7)==[0x7F410000+34,20022,"Camp",95,85,0,false])
 	driver.ingest(packed_frame(50073,Codec.encode("role_data_mini",{2:65,3:"Guest",8:120,9:98,11:90,14:10})))
 	assert(driver.bots.has(65) and not driver.peers.has(65))
+	driver.bot_stage.advance(5,driver.steering)
 	var events:Array = driver.take_motion()
 	assert(events.size()==2 and events[0].spawn==Vector2(120,98) and events[1].has("gear"))
 	for map in [4,55]:

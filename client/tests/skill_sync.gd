@@ -32,6 +32,7 @@ static func run(root,Field,Spells,Driver,codec,Quick):
 	assert(Quick.cooldown(skills,12,start).left==0)
 	var entry := {1:11,2:start,3:5000,4:1}
 	driver.ingest(frame(110,codec.encode("role_data_mini",{2:9,3:"A",8:20,9:10,11:100,13:[entry]})))
+	driver.player_stage.advance(5,driver.steering)
 	driver.population.monsters[20] = {1:20,6:1,7:2,8:0,9:100,13:100,14:[entry],17:0}
 	var game = Field.new()
 	root.add_child(game)

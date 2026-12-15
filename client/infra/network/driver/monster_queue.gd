@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
 const FRAME_INTERVAL := 5
 const WALK := 2
 const RUN := 3
@@ -42,9 +41,8 @@ func advance(frame:int) -> int:
 	live[inserted] = row
 	return inserted
 
-func loaded(payload:PackedByteArray,steering:Array) -> bool:
-	var reply = Proto.decode("load_already_data",Proto.unwrap(payload),[1])
-	if reply==null or not live.has(reply[1]):
+func loaded(reply:Dictionary,steering:Array) -> bool:
+	if not live.has(reply[1]):
 		return false
 	var id:int = reply[1]
 	var row:Dictionary = live[id]

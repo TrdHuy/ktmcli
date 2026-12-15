@@ -1144,7 +1144,18 @@ func update_player(event:Dictionary):
 			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
-		if event.has("flight") or event.has("posture"):
+		if event.has("arrival"):
+			other.posture.cancel()
+			other.motion.cancel()
+			other.motion.facing = event.direction
+			if event.has("from") and other.hp>0:
+				other.point = other.motion.redirect(terrain,other.point,event)
+			else:
+				other.point = event.arrival
+				if event.has("hp"):
+					other.hp = event.hp
+				other.posture.seated = event.action==CharacterTravel.SIT and other.hp>0
+		elif event.has("flight") or event.has("posture"):
 			if other.hp>0:
 				other.posture.receive(event,other.point,other.motion,trails_enabled())
 		elif event.has("concealed"):
