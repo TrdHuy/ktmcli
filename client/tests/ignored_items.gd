@@ -31,8 +31,11 @@ static func check(panel,prefs):
 	panel.input.text = "xanh"
 	panel.find_items()
 	assert(panel.notice.text.contains("Không tìm thấy") and panel.matches.item_count==0)
+	assert(not panel.add.disabled and not panel.matches.is_anything_selected())
+	panel.add.pressed.emit()
+	assert(panel.output.item_count==1)
 	panel.close.pressed.emit()
 	assert(not panel.visible and ids==[1,404] and prefs.encode()==before)
 	panel.open(items)
-	assert(panel.output.item_count==0 and panel.input.text.is_empty() and panel.remove.disabled)
+	assert(panel.output.item_count==0 and panel.input.text.is_empty() and panel.remove.disabled and panel.add.disabled)
 	print("PASS dormant pickup selector normalization, duplicate names, limit and unchanged settings")

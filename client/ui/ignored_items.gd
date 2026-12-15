@@ -57,8 +57,9 @@ func find_items():
 	if token.is_empty():
 		notice.text = "Nhập tên vật phẩm cần tìm!"
 		return
+	# Refresh clears the selection, but the add button keeps its last state
+	# until the frame reopens. The original does not persist a changed list.
 	matches.clear()
-	add.disabled = true
 	var names := blocked.duplicate()
 	for key in items:
 		var item:Dictionary = items[key]
