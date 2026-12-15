@@ -1,5 +1,8 @@
 extends "res://game/rating.gd"
 
+const Spells = preload("res://game/spells.gd")
+const Effects = preload("res://game/effect_text.gd")
+const SET_SLOTS := ["Head","Body","Belt","Weapon","Foot","Cuff","Amulet","Ring","Necklace","Pendant"]
 const Dates = preload("res://game/math/values.gd")
 const Format = preload("res://game/tasks.gd")
 const Refine = preload("res://game/crystals.gd")
@@ -13,6 +16,7 @@ const ACROSS := [[1,8],[7,2],[9,5],[8,1],[3,0],[4,6],[0,3],[5,9],[2,7],[6,4],[10
 const PREVIOUS := [0,5,3,1,2,4]
 const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ khí","Giày","Tay","Phù","Nhẫn","Hạng liên","Bội","Ngựa","Mặt nạ","Mật tịch"]
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
+var suites := {}
 var markup := RegEx.create_from_string("<[a-zA-Z/].*?>")
 
 static func price(row:Dictionary,item:Dictionary,items:Dictionary,shop:Dictionary) -> String:
@@ -198,6 +202,217 @@ func signet(params:Dictionary,lines:Array):
 		var threshold:int = levels.get(str(pair[0].to_int()),{}).get("UpgardeExp",0)
 		lines.append(["%s ngũ hành tương khắc: %+d (Luyện thành: %d/%d)"%["Nhược hóa" if i else "Cường hóa",pair[0].to_int(),pair[1].to_int(),threshold],"58e600"])
 
+func setup(data:Dictionary):
+	super.setup(data)
+	suites.clear()
+	for record in data.get("sets",[]):
+		suites.get_or_add(int(record.SuiteID),record)
+
+func suite(item:Dictionary,items:Dictionary,symbols:Dictionary,worn:Dictionary,lines:Array):
+	var id := int(item.get("SuiteID",0))
+	if id<=0 or not suites.has(id):
+		return
+	var record:Dictionary = suites[id]
+	var active := {}
+	for slot in worn:
+		if slot>=0 and slot<100 and items.get(str(worn[slot][2]),{}).get("SuiteID",0)==id:
+			active[slot] = true
+	lines.append(["%s(%d/3)"%[record.Name,active.size()],"6060ff"])
+	for slot in SET_SLOTS.size():
+		var title:String = record.get(SET_SLOTS[slot],"")
+		if title!="":
+			lines.append([title,"fff200" if active.has(slot) else "c2c2c2"])
+	for i in mini(record.ListActive.size(),2):
+		var effect:Dictionary = record.ListActive[i]
+		var name:String = effect.SuiteName
+		var first := int(effect.SuiteMAPA1)
+		if name.contains("_resisttime") or name.contains("_resistrate"):
+			first = -first
+		var values := ["%+d"%first,int(effect.SuiteMAPA2),int(effect.SuiteMAPA3)]
+		var text := property_text(name,values,0,symbols) if symbols.get("names",{}).has(name) else ""
+		lines.append(["(%d cái)"%(i+2)+text,"2df600" if active.size()>=i+2 else "c2c2c2"])
+
+func mount(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,context:Dictionary,lines:Array):
+	if row.get(8)!=null and row[8]!="":
+		attributes({"ListBasicProp":item.get("ListBasicProp",[])},row,symbols,series,context,lines)
+	lines.append(["Thuộc tính thú cưỡi:","057aff"])
+	for prop in item.get("RiderProp",[]):
+		var values := [int(prop.RidePropPA1Min),int(prop.RidePropPA2Min),int(prop.RidePropPA3Min)]
+		lines.append([property_text(prop.RidePropType,values,series,symbols),"05ffe6"])
+
+func book_attributes(item:Dictionary,row:Dictionary,params:Dictionary,context:Dictionary,lines:Array):
+	var rolled:bool = row.get(8)!=null and row[8]!=""
+	var offsets := []
+	var level := 1
+	var exp := "0"
+	var limit := "240" if item.Level>1 else "200"
+	if rolled:
+		var generated = context.get("generated",{}).get(row[1])
+		if not generated is Dictionary or not generated.get(3,false) or not params.has(0):
+			return
+		if not generated.get(4) is Array or generated[4].size()<4:
+			return
+		offsets = generated[4]
+		level = int(params[0])
+		exp = str(params.get(1,""))
+		limit = str(params.get(2,""))
+	lines.append(["Cấp: %d"%level,"ffda05"])
+	lines.append(["Luyện: %s/%s"%[exp,limit],"ffda05"])
+	lines.append(["Thuộc tính cơ bản:","057aff"])
+	for i in 4:
+		var key:String = ["Str","Dex","Vit","Eng"][i]
+		var title:String = ["Sức","Thân","Ngoại","Nội"][i]
+		var low := int(item.BookProperty.get(key+"InitMin",0)/100.0)
+		if rolled:
+			if offsets[i]!=-1:
+				lines.append(["%s: %+d"%[title,low+int(offsets[i])+int(item.FightPower)*level],"ffda05"])
+		elif low>0:
+			var high := int(item.BookProperty.get(key+"InitMax",0)/100.0)
+			lines.append(["%s: %+d đến %d"%[title,low,high],"ffda05"])
+
+func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:Array):
+	var data:Dictionary = context.get("spells",{})
+	if not data.has("skills") or not data.has("curves"):
+		return
+	var spells := Spells.new(data)
+	if item.DetailType==14:
+		for i in range(1,5):
+			var id := int(item.BookProperty.get("SkillID%d"%i,-1))
+			var skill := spells.skill(id)
+			if skill.is_empty():
+				continue
+			lines.append(["Kỹ năng %d: %s"%[i,skill.Name],"f5e400"])
+			var desc:String = skill.FullDesc.replace("<enter>","\n").replace("<br>","\n")
+			lines.append([markup.sub(desc,"",true),"b8f2ff"])
+			for level in [1,10]:
+				lines.append(["[Cấp %d]"%level,"00f2fa"])
+				skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines)
+	else:
+		lines.append(["Hiệu quả trận pháp:","ff0ad2"])
+		for level in [1,5]:
+			lines.append(["Cấp 1" if level==1 else "Cấp 5 [Cấp cao nhất]","52f1ff"])
+			for entry in [["NearbyZhenSkill","Hiệu quả toàn bản đồ"],["ZhenSkillID","Hiệu quả lân cận"]]:
+				var id := int(item.get(entry[0],-1))
+				var skill := spells.skill(id)
+				if skill:
+					lines.append([entry[1],"3aff33"])
+					skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines)
+
+func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbols:Dictionary,lines:Array,child:=false,chain:Array=[]):
+	var by_name := {}
+	for key in props:
+		var name:String = symbols.get("ids",{}).get(str(key),{}).get("SymbolName","")
+		if name!="":
+			by_name[name] = props[key].values
+	if not child:
+		if by_name.has("skill_cost_v"):
+			lines.append([property_text("skill_cost_v",by_name.skill_cost_v,0,symbols),"3d9eff"])
+		var radius:Array = by_name.get("skill_attackradius",[int(skill.get("AttackRadius",0))])
+		if radius[0]>0:
+			lines.append([property_text("skill_attackradius",radius,0,symbols),"3d9eff"])
+	for key in props:
+		var name:String = symbols.get("ids",{}).get(str(key),{}).get("SymbolName","")
+		var values:Array = props[key].values
+		var text := ""
+		match name:
+			"skill_statetime","missile_lifetime_v":
+				if name=="missile_lifetime_v" or (not child and values[0]>0):
+					text = property_text(name,[Effects.argument("0/18",values,{})],0,symbols)
+			"missile_hitcount","skill_maxmissile":
+				text = property_text(name,values,0,symbols)
+			"skill_attackradius","skill_cost_v":
+				continue
+			_:
+				var rule:Array = symbols.get("rules",{}).get(str(key),[])
+				if rule:
+					var args := []
+					for op in rule[1]:
+						args.append(Effects.argument(op,values,symbols.get("states",{})))
+					text = markup.sub(symbols.ids[rule[0]].Description,"",true)
+					for i in args.size():
+						text = text.replace("{%d}"%i,args[i])
+		if text!="" and not text.contains("{"):
+			lines.append([text,"ffffff"])
+	var previous := "0"
+	for name in ["skill_mintimepercast_v","skill_mintimepercastonhorse_v"]:
+		var delay := Effects.argument("0/18",by_name.get(name,[0]),{})
+		if delay!="0" and delay!=previous:
+			lines.append([property_text(name,[delay],0,symbols),"ffffff"])
+		previous = delay
+	if not child:
+		if by_name.has("addenchant"):
+			var pair:Array = by_name.addenchant
+			var related:Dictionary = spells.data.get("enchant",{}).get(str(pair[0]),{}).get("related",{})
+			for key in related:
+				var target := spells.skill(int(key))
+				if target and pair[1]>0:
+					lines.append(["Hỗ trợ: [%s]"%target.Name,"f868f1"])
+					skill_lines(target,spells.enchant(pair[0],int(key),pair[1]),pair[1],spells,symbols,lines,true,chain)
+		for event in [["skill_startevent","StartSkillID","Đồng thời thi triển"],
+				["skill_flyevent","","Đồng thời thi triển"],["skill_vanishedevent","VanishSkillID","Kết thúc thi triển"],
+				["skill_collideevent","FinishSkillID","Đánh trúng thi triển"]]:
+			var id := int(by_name.get(event[0],[skill.get(event[1],-1)])[0])
+			var target := spells.skill(id)
+			if target and target.RawPropertiesConfig!="empty":
+				lines.append(["%s: [%s (Cấp %d)]"%[event[2],target.Name,level],"ffadfa"])
+				skill_lines(target,spells.properties(id,level),level,spells,symbols,lines,true,chain)
+	if by_name.has("autoskill") and spells.data.has("auto"):
+		var auto:Array = by_name.autoskill
+		if not chain.has(auto[0]):
+			automatic(auto[0],auto[1],spells,symbols,lines,chain+[auto[0]])
+
+static func trigger(row:Dictionary,spells:Spells) -> String:
+	if row.ActivateIfLostBuff!=-1:
+		var buff := spells.skill(int(row.ActivateIfLostBuff))
+		return "Khi mất trạng thái [%s], có tỷ lệ"%buff.Name if buff else ""
+	if row.ActivateWhenBeHit and row.ActivateIfHitTarget:
+		return "Khi bị đánh trúng hoặc bị đánh trúng có tỷ lệ"
+	if row.ActivateIfHitTarget:
+		return "Đánh trúng mục tiêu có tỷ lệ"
+	if row.ActivateWhenHPPercentDropBelow!=-1:
+		return "Khi sinh lực giảm xuống dưới %d%%, có tỷ lệ"%row.ActivateWhenHPPercentDropBelow
+	if row.ActivateWhenBeHit:
+		return "Khi bị đánh trúng có tỷ lệ"
+	if row.ActivateWhenDoCritHit:
+		return "Khi đánh chí mạng có tỷ lệ"
+	if row.ActivateAfterDie:
+		return "Khi bị trọng thương có tỷ lệ"
+	if row.ActivateAfterDoTotalCritHit>0:
+		return "Khi đánh chí mạng tổng cộng %d lần, có"%row.ActivateAfterDoTotalCritHit
+	for condition in [["ActivateWhenBeHitBySkills","Khi bị đánh trúng bởi"],["ActivateWhenHitWithSkills","Khi đánh trúng mục tiêu bằng"]]:
+		if row[condition[0]]:
+			var names := []
+			for id in row[condition[0]]:
+				var other := spells.skill(int(id))
+				if other:
+					names.append("[%s]"%other.Name)
+			return "%s một trong các kỹ năng %s, có"%[condition[1],", ".join(names)]
+	for timer in [["ActivateIfNoUseSkillForFrame","Nếu không dùng kỹ năng trong vòng"],
+			["ActivateIfNoUseSkillCauseLostInvisibilityForFrame","Nếu không dùng kỹ năng làm mất trạng thái ẩn thân trong vòng"],
+			["ActivateEachFrame","Sau mỗi"]]:
+		if row[timer[0]]!=-1:
+			return "%s %s giây, có"%[timer[1],Effects.argument("0/18",[row[timer[0]]],{})]
+	return ""
+
+func automatic(id:int,level:int,spells:Spells,symbols:Dictionary,lines:Array,chain:Array):
+	var values := spells.automatic(id,level)
+	if not values:
+		return
+	var entry:Dictionary = spells.data.auto[str(id)]
+	var target := spells.skill(int(entry.CastSkillID))
+	var condition := trigger(entry,spells)
+	if not target or condition=="":
+		return
+	var cast:int = level if values.CastSkillLevel==-1 else values.CastSkillLevel
+	lines.append(["%s %d%% kích hoạt:"%[condition,values.CastPercent],"ffd429"])
+	lines.append(["%s (Cấp %d)"%[target.Name,cast],"42ff29"])
+	skill_lines(target,spells.properties(int(entry.CastSkillID),cast),cast,spells,symbols,lines,false,chain)
+	var delay := int(values.DelayPerCast/18.0)
+	if delay>0:
+		lines.append(["Giãn cách kích hoạt liên tục: %d giây"%delay,"ffd429"])
+	if values.MaxCastCount>0:
+		lines.append(["Kích hoạt tối đa: %d lần"%values.MaxCastCount,"ffd429"])
+
 func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary,shop:Dictionary) -> Dictionary:
 	var params:Dictionary = row[14] if row.get(14) is Dictionary else {}
 	var forge:int = row[4]
@@ -225,7 +440,15 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		lines.append(["Ngũ hành trang bị: "+ELEMENTS[series],HUES[series]])
 		if detail in [1,2,3,4,5,6,7,8,9,10,11,17,18]:
 			attributes(item,row,symbols,series,context,lines)
+			suite(item,items,symbols,context.worn,lines)
 			enhancement(item,forge,series,symbols,lines)
+		elif detail==12:
+			mount(item,row,symbols,series,context,lines)
+		elif detail==14 and item.get("BookProperty"):
+			book_attributes(item,row,params,context,lines)
+			special_skills(item,symbols,context,lines)
+		elif detail==15:
+			special_skills(item,symbols,context,lines)
 		elif detail==16:
 			signet(params,lines)
 	else:
