@@ -205,7 +205,7 @@ func layout(view:Vector2,margin:=0.0):
 	query_progress.layout(view)
 	resource_bonus.layout(view)
 	top_functions.layout(view,margin)
-	servers.position = (view-servers.size)/2
+	servers.layout(view)
 	access.layout(view)
 	board.layout(view)
 	settings.layout(view)
@@ -256,6 +256,7 @@ func layout(view:Vector2,margin:=0.0):
 	cover.layout(view)
 	startup.layout(view)
 	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
+	form.layout_login(view)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
 	notifications.action_top = INF
@@ -490,6 +491,9 @@ func set_riding(riding:bool):
 
 func open(textures:Dictionary):
 	cover.textures = textures
+	form.decorate(textures.get("login_controls"))
+	access.decorate(textures.get("login_controls"))
+	servers.sheet = textures.get("login_controls")
 	notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
 	chat.set_stickers(textures.get("stickers"))

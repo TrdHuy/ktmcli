@@ -1,81 +1,132 @@
 extends Control
 
+const Art = preload("res://ui/account/login/controls.gd")
+const TABS := ["login","register","recover"]
+const REGISTRATION := ["user","password","repeat_password","email","phone"]
+var sheet:Texture2D
 var modal := ColorRect.new()
-var panel := Panel.new()
-var links := HBoxContainer.new()
+var panel := Control.new()
+var links := Control.new()
 var title := Label.new()
 var feedback := Label.new()
 var submit := Button.new()
 var close := Button.new()
 var refresh := Button.new()
 var glyphs := Control.new()
+var scroll := ScrollContainer.new()
+var stack := Control.new()
 var entries := {}
 var mode := ""
+var active_tab := "login"
 var seconds := 0.0
 var events := []
 var busy := false
 
 func _ready():
 	hide()
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(links)
-	for row in [["register","Đăng ký"],["recover","Quên mật khẩu"]]:
-		var link := Button.new()
-		link.text = row[1]
-		link.custom_minimum_size = Vector2(170,44)
-		link.pressed.connect(open.bind(row[0]))
-		links.add_child(link)
+	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(modal)
-	modal.color = Color("080b11d9")
+	modal.color = Color("0e161f")
 	modal.hide()
 	modal.add_child(panel)
-	panel.size = Vector2(560,520)
+	panel.add_child(scroll)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 8
+	scroll.add_child(stack)
 	panel.add_child(glyphs)
-	glyphs.position = Vector2(60,116)
-	for key in ["user","email","phone","password","repeat_password","answer"]:
+	glyphs.position = Vector2(-222,-108)
+	for key in REGISTRATION+["answer"]:
 		var input := LineEdit.new()
-		input.placeholder_text = {"user":"Tên đăng nhập","email":"Email","phone":"Số điện thoại","password":"Mật khẩu","repeat_password":"Nhập lại mật khẩu","answer":"Mã xác nhận"}[key]
+		input.placeholder_text = {"user":"Tên tài khoản","email":"Email","phone":"SĐT","password":"Mật khẩu","repeat_password":"Nhập lại mật khẩu","answer":"Mã xác nhận"}[key]
 		input.secret = key in ["password","repeat_password"]
-		input.size = Vector2(452,49)
-		panel.add_child(input)
+		if input.secret:
+			input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
+		elif key=="email":
+			input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+		elif key=="phone":
+			input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		stack.add_child(input)
 		entries[key] = input
-	for row in [[title,10,15,540,64],[feedback,24,373,512,62],[close,40,445,140,52],
-			[refresh,210,445,140,52],[submit,380,445,140,52]]:
-		panel.add_child(row[0])
-		row[0].position = Vector2(row[1],row[2])
-		row[0].size = Vector2(row[3],row[4])
+	for node in [title,feedback,close,refresh,submit]:
+		panel.add_child(node)
 	for label in [title,feedback]:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size",21)
+		label.add_theme_font_size_override("font_size",31)
+	title.position = Vector2(-420,-300)
+	title.size = Vector2(840,152)
 	feedback.add_theme_color_override("font_color",Color("f8c575"))
+	feedback.position = Vector2(-530,378)
+	feedback.size = Vector2(1060,116)
 	close.text = "Đóng"
+	close.position = Vector2(-320,210)
 	refresh.text = "Đổi mã"
-	submit.text = "Xác nhận"
+	refresh.position = Vector2(-110,210)
+	for button in [close,refresh]:
+		button.size = Vector2(200,76)
+		button.add_theme_font_size_override("font_size",30)
 	close.pressed.connect(cancel)
 	refresh.pressed.connect(request.bind("refresh"))
 	submit.pressed.connect(confirm)
+	add_child(links)
+	links.mouse_filter = MOUSE_FILTER_IGNORE
+	for i in TABS.size():
+		var link := Button.new()
+		link.text = ["Đăng nhập","Đăng ký","Quên mật khẩu"][i]
+		link.position = Vector2(-643,[-172.5,-45,83.8][i])
+		link.size = Vector2(300,101)
+		link.add_theme_font_size_override("font_size",34)
+		link.pressed.connect(open.bind(TABS[i]))
+		links.add_child(link)
+	decorate(null)
+
+func decorate(texture:Texture2D):
+	sheet = texture
+	for input in entries.values():
+		Art.field(input,sheet)
+	Art.action(submit,sheet)
+	select_tab(active_tab)
+
+func select_tab(page:String):
+	active_tab = page
+	for i in TABS.size():
+		var button:Button = links.get_child(i)
+		var active:bool = TABS[i]==page
+		Art.skin(button,sheet,Rect2(722 if active else 488,0,232,78))
+		button.add_theme_color_override("font_color",Color.GOLD if active else Color.WHITE)
 
 func layout(view:Vector2):
 	size = view
 	modal.size = view
-	panel.position = (view-panel.size)/2
-	links.position = Vector2(view.x/2-172,view.y-185)
+	Art.layout(panel,view)
+	Art.layout(links,view)
 
 func open(page:String):
+	if busy or (page=="login" and not mode):
+		return
+	if page=="login":
+		cancel()
+		return
+	if active_tab!=page or mode=="replace":
+		if mode:
+			cancel()
+		select_tab(page)
 	modal.show()
 	render({"page":page})
 
 func set_busy(value:bool):
 	busy = value
-	for button in [submit,refresh,close]:
+	for button in [submit,refresh,close]+links.get_children():
 		button.disabled = value
+	for input in entries.values():
+		input.editable = not value
 
 func confirm():
 	request(mode)
 
 func request(action:String):
-	if busy:
+	if busy or mode.is_empty():
 		return
 	var fields := {}
 	for key in entries:
@@ -83,7 +134,11 @@ func request(action:String):
 	events.append({"op":"access","action":action,"fields":fields})
 
 func cancel():
+	if busy:
+		return
 	modal.hide()
+	links.show()
+	select_tab("login")
 	for entry in entries.values():
 		entry.clear()
 	seconds = 0
@@ -95,23 +150,34 @@ func render(result:Dictionary):
 	if not result.has("page"):
 		return
 	mode = result.page
-	submit.text = "Xác nhận"
-	title.text = {"register":"Đăng ký","recover":"Quên mật khẩu","replace":"Đổi mật khẩu",
-		"local":"Chọn các ký tự được khoanh tròn!","email":"Hãy nhập mã được gửi đến "+str(result.get("address","")),
-		"done":result.get("message","")}[mode]
+	var challenge := mode in ["local","email","done"]
+	links.visible = not challenge
+	title.visible = challenge
+	title.text = {"local":"Chọn các ký tự được khoanh tròn!","email":"Hãy nhập mã được gửi đến "+str(result.get("address","")),
+		"done":result.get("message","")}.get(mode,"")
+	close.visible = challenge
+	refresh.visible = mode=="local"
+	submit.visible = mode!="done"
+	submit.text = {"register":"Đăng ký","recover":"Gửi","replace":"Cập nhật"}.get(mode,"Xác nhận")
+	submit.position = Vector2(100,210) if challenge else Vector2(-205,261 if mode=="register" else 86)
+	submit.add_theme_font_size_override("font_size",28 if challenge else 50)
+	submit.size = Vector2(300,76) if challenge else Vector2(410,110)
 	entries.answer.clear()
 	if mode in ["done","replace"]:
 		for key in ["password","repeat_password"]:
 			entries[key].clear()
-	var shown:Array = {"register":["user","email","phone","password","repeat_password"],
-		"recover":["user","email"],"replace":["user","email","password","repeat_password"],
+	var shown:Array = {"register":REGISTRATION,"recover":["user","email"],"replace":["password","repeat_password"],
 		"local":["answer"],"email":["answer"],"done":[]}[mode]
+	scroll.visible = not shown.is_empty()
+	scroll.position = Vector2(-314,34 if challenge else (-169 if mode=="register" else -243))
+	scroll.size = Vector2(660,110 if challenge else (405 if mode=="register" else 240))
+	scroll.scroll_vertical = 0
+	stack.custom_minimum_size = Vector2(628,maxi(0,124*shown.size()-25))
 	for key in entries:
 		entries[key].visible = key in shown
 		if entries[key].visible:
-			entries[key].position = Vector2(54,262 if key=="answer" else 82+shown.find(key)*57)
-	refresh.visible = mode=="local"
-	submit.visible = mode!="done"
+			entries[key].position = Vector2(0,124*shown.find(key))
+			stack.move_child(entries[key],shown.find(key))
 	for child in glyphs.get_children():
 		child.free()
 	if mode=="local":
