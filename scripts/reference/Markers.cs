@@ -7,11 +7,11 @@ using System.Xml.Linq;
 
 record Point(int X,int Y);
 class GMapData {
-    public List<KeyValuePair<string,Point>> NpcList=new(),MonsterList=new(),GrowPointList=new();
+    public List<KeyValuePair<string,Point>> NpcList=new(),MonsterList=new(),GrowPointList=new(),Zone=new();
     public Dictionary<int,Point> NpcListByID,MonsterListByID,GrowPointListByID;
 }
 class Region {
-    public string NPCList="npcs.xml",MonsterList="monsters.xml",GrowPointList;
+    public string NPCList="npcs.xml",MonsterList="monsters.xml",GrowPointList,Zone="zones.xml";
 }
 class AssetBundle {
     public string folder;
@@ -45,9 +45,10 @@ partial class Probe {
             probe.LoadMinimapNPCList(bundle);
             probe.LoadMinimapMonsterList(bundle);
             probe.LoadMinimapGrowPointList(bundle);
+            probe.LoadMinimapZone(bundle);
             var data=probe.CurrentMapData;
             Console.WriteLine(JsonSerializer.Serialize(new {
-                id,npc=Render(data.NpcList),monster=Render(data.MonsterList),gather=Render(data.GrowPointList)
+                id,zone=Render(data.Zone),npc=Render(data.NpcList),monster=Render(data.MonsterList),gather=Render(data.GrowPointList)
             }));
         }
     }

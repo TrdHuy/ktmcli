@@ -12,13 +12,22 @@ var events := []
 var spots := []
 var territory = preload("res://ui/territories.gd").new()
 var land := Button.new()
+var selected_node := -1
+var legend := ScrollContainer.new()
+var guilds := VBoxContainer.new()
+var popup := PanelContainer.new()
 var detail := Label.new()
+var travel := Button.new()
+var close_detail := Button.new()
+var effects:Texture2D
+var dispute := preload("res://ui/flicker.gd").new()
 var back := Button.new()
 var cross := Button.new()
 var canvas_size := CANVAS
 var selected := -1
 
 func _ready():
+	set_process(false)
 	hide()
 	add_child(land)
 	land.text = "Lãnh thổ"
@@ -26,7 +35,30 @@ func _ready():
 	land.position = Vector2(380,15)
 	land.size = Vector2(158,54)
 	land.pressed.connect(query)
-	add_child(detail)
+	add_child(legend)
+	legend.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	legend.add_child(guilds)
+	guilds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	legend.hide()
+	add_child(popup)
+	popup.hide()
+	var column := VBoxContainer.new()
+	popup.add_child(column)
+	column.add_child(detail)
+	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.add_child(actions)
+	for button in [travel,close_detail]:
+		actions.add_child(button)
+		button.custom_minimum_size = Vector2(180,54)
+		button.add_theme_font_size_override("font_size",20)
+	travel.text = "Đi đến"
+	travel.pressed.connect(go_to_battle)
+	close_detail.text = "Đóng"
+	close_detail.pressed.connect(hide_detail)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	detail.add_theme_font_size_override("font_size",21)
 	detail.add_theme_color_override("font_color",Color("ffe19f"))
@@ -44,14 +76,45 @@ func _ready():
 
 func layout(view:Vector2):
 	size = view
-	detail.position = Vector2(0,view.y-83)
-	detail.size = Vector2(view.x,74)
+	popup.size = Vector2(minf(620,view.x-32),220)
+	popup.position = (view-popup.size)/2
 	factor = minf((view.x-80)/canvas_size.x,(view.y-185)/canvas_size.y)
 	frame = Rect2((view-canvas_size*factor)/2,canvas_size*factor)
 	back.position = Vector2(24,15)
+	legend.position = Vector2(16,frame.position.y)
+	legend.size = Vector2(clampf(frame.position.x-32,100,260),frame.size.y)
+	queue_redraw()
+
+func hide_detail():
+	selected_node = -1
+	detail.text = ""
+	popup.hide()
+
+func go_to_battle():
+	if not visible or not popup.visible or selected!=-3:
+		return
+	var action:Dictionary = territory.travel(selected_node)
+	if action:
+		events.append(action)
+		if action.has("destination"):
+			hide_detail()
+
+func clear_territory():
+	hide_detail()
+	legend.hide()
+	for row in guilds.get_children():
+		guilds.remove_child(row)
+		row.queue_free()
+	territory.load_nodes({"maps":{},"colonies":{}},[])
+	dispute.stop()
+	set_process(false)
+
+func _process(delta:float):
+	dispute.advance(delta)
 	queue_redraw()
 
 func dismiss():
+	clear_territory()
 	events.clear()
 	images = {}
 	catalog = {}
@@ -73,25 +136,45 @@ func query():
 	back.show()
 	cross.show()
 	land.hide()
-	spots.clear()
-	detail.text = ""
-	detail.show()
+	# The static nodes are available before the server replies with ownership.
+	populate([],false)
 	events.append({"op":"territories"})
 	queue_redraw()
 
-func populate(rows:Array):
+func populate(rows:Array,received:=true):
 	if selected!=-3 or not visible:
 		return
+	clear_territory()
 	territory.load_nodes(catalog,rows)
-	detail.text = ""
+	if territory.disputed:
+		dispute.play()
+		set_process(true)
+	for guild in territory.guilds.values():
+		var row := HBoxContainer.new()
+		guilds.add_child(row)
+		var icon := ColorRect.new()
+		icon.color = guild.color
+		icon.custom_minimum_size = Vector2(18,18)
+		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(icon)
+		var name_label := Label.new()
+		name_label.text = guild.name
+		name_label.add_theme_color_override("font_color",guild.color)
+		name_label.add_theme_font_size_override("font_size",18)
+		name_label.clip_text = true
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_label)
+	legend.visible = not territory.guilds.is_empty()
+	legend.scroll_vertical = 0
 	spots.clear()
 	for id in territory.spots:
 		spots.append({"point":territory.spots[id].point,"node":id})
-	print("TERRITORY_MAP ",spots.size())
+	if received:
+		print("TERRITORY_MAP ",spots.size())
 	queue_redraw()
 
 func open_cross():
-	detail.hide()
+	clear_territory()
 	land.show()
 	selected = -2
 	canvas_size = Vector2(1123.1,888.8)
@@ -107,7 +190,7 @@ func open_cross():
 	queue_redraw()
 
 func open_area(id:int):
-	detail.hide()
+	clear_territory()
 	land.show()
 	canvas_size = CANVAS
 	layout(size)
@@ -146,7 +229,9 @@ func select_at(point:Vector2):
 			best = distance
 			chosen = item
 	if chosen.has("node"):
+		selected_node = chosen.node
 		detail.text = territory.detail(chosen.node)
+		popup.show()
 		print("TERRITORY_DETAIL ",chosen.node)
 	elif chosen.has("area"):
 		open_area(chosen.area)
@@ -166,20 +251,10 @@ func _draw():
 		return
 	draw_texture_rect(images[page.ImageFileName],frame,false)
 	var font := ThemeDB.fallback_font
-	if selected==-3:
-		var y := 124.0
-		for guild in territory.guilds.values():
-			draw_rect(Rect2(30,y-18,18,18),guild.color)
-			draw_string(font,Vector2(56,y),str(guild.name),HORIZONTAL_ALIGNMENT_LEFT,205,18)
-			y += 32
 	for spot in spots:
 		var at := project(spot.point)
 		if spot.has("node"):
-			var node:Dictionary = territory.spots[spot.node]
-			var key:String = "colony-"+territory.ICONS[clampi(node.kind,0,5)]
-			var rect := Rect2(at-Vector2(24,24)*factor,Vector2(48,48)*factor)
-			if images.get(key):
-				draw_texture_rect(images[key],rect,false,node.color)
+			draw_node(at,territory.spots[spot.node])
 			continue
 		var tint := Color("ffdf92")
 		var pixels := maxi(12,roundi(24*factor))
@@ -189,7 +264,7 @@ func _draw():
 			if icon:
 				var extent := icon.get_size()*factor
 				draw_texture_rect(icon,Rect2(at-extent/2,extent),false)
-			if catalog.current==spot.id:
+			if not spot.has("npc") and catalog.current==spot.id:
 				draw_arc(at,32*factor,0,TAU,40,Color("ffea68"),3,true)
 			at.y += 42*factor
 		elif spot.has("area"):
@@ -198,3 +273,20 @@ func _draw():
 		var origin := at-Vector2(font.get_string_size(spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x/2,0)
 		draw_string_outline(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,5,Color.BLACK)
 		draw_string(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,tint)
+
+func draw_node(at:Vector2,node:Dictionary):
+	var kind:int = node.kind
+	if kind<0 or kind>=territory.SIZES.size():
+		return
+	var span:Vector2 = territory.SIZES[kind]*factor
+	var rect := Rect2(at+territory.OFFSETS[kind]*factor-span/2,span)
+	if kind>=4:
+		draw_rect(rect,Color.RED)
+	else:
+		var icon:Texture2D = images.get("colony-"+territory.ICONS[kind])
+		if icon:
+			draw_texture_rect(icon,rect,false,node.color)
+	if effects and kind in [3,4]:
+		# Frame 791-3 in the shared MainUI sheet.
+		var radius := Vector2(30,30)*factor
+		draw_texture_rect_region(effects,Rect2(at-radius,radius*2),Rect2(160,400,80,80),Color(1,0,0,dispute.alpha))

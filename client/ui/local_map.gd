@@ -3,7 +3,12 @@ extends Control
 var quick = preload("res://ui/locations.gd").new()
 var world_map = preload("res://ui/world_map.gd").new()
 var toggle := Button.new()
-const COLORS := {"SpecialMonster":Color("ffbe8d"),"SpecialBoss":Color("ff7575"),"DragonPillard":Color("dfafff")}
+const COLORS := {"SpecialMonster":Color("c7ff55"),"SpecialBoss":Color("ff5581"),"DragonPillard":Color("fbff00"),
+	"TrainArea":Color("00fff4"),"Zone":Color("ffc200"),"Teleport":Color("fffd00"),"TeamMember":Color("88ff00"),"NPC":Color("fbff00")}
+const GROUPS := {"monster":"TrainArea","zone":"Zone","portal":"Teleport","npc":"NPC"}
+var labels := []
+var teammates := {}
+var map_name := ""
 const Marker = preload("res://ui/quest_marker.gd")
 var states := {}
 var quest_icons := {}
@@ -83,9 +88,17 @@ func present(data:Dictionary) -> int:
 	map_id = data.id
 	locations = data.points
 	quick.display(locations)
-	title.text = data.name
+	map_name = data.name
+	labels = []
+	for category in GROUPS:
+		for entry in locations.get(category,[]):
+			labels.append({"tag":GROUPS[category],"name":entry[1],"point":Vector2(entry[2],entry[3]),"id":entry[0]})
+	teammates.clear()
+	special = []
+	poll = 0
 	world = data.world
 	hero = data.hero
+	update_title()
 	goal = Vector2(-1,-1)
 	x_input.clear()
 	y_input.clear()
@@ -157,6 +170,8 @@ func _process(dt:float):
 
 func dismiss():
 	states.clear()
+	labels.clear()
+	teammates.clear()
 	quest_icons = {}
 	poll = 0
 	special = []
@@ -172,6 +187,28 @@ func dismiss():
 func follow(id:int,point:Vector2,allowed:bool):
 	if visible and allowed and map_id==id and point!=hero:
 		hero = point
+		update_title()
+		queue_redraw()
+
+func update_title():
+	title.text = "%s (%d,%d)"%[map_name,int(hero.x/20),int(hero.y/20)]
+
+func sync_motion(path:Array,members:Dictionary,me:int):
+	if not visible or world_map.visible:
+		return
+	var destination := Vector2(-1,-1)
+	if path and not Vector2(path.back()).is_zero_approx():
+		destination = Vector2(path.back())
+	if destination!=goal:
+		goal = destination
+		queue_redraw()
+	var fresh := {}
+	for id in members:
+		var member:Dictionary = members[id]
+		if id!=me and member.map==map_id:
+			fresh[id] = {"tag":"TeamMember","name":member.name,"point":Vector2(member.x,member.y)}
+	if teammates!=fresh:
+		teammates = fresh
 		queue_redraw()
 
 func project(point:Vector2) -> Vector2:
@@ -214,30 +251,34 @@ func _draw():
 	if not art:
 		return
 	draw_texture_rect(art,bounds,false)
-	for kind in ["portal","npc"]:
-		for row in locations.get(kind,[]):
-			var where := project(Vector2(row[2],row[3]))
-			if not bounds.has_point(where):
-				continue
-			var color := Color("ffdfa0") if kind=="portal" else Color("a0efb0")
-			draw_circle(where,5,color)
-			if kind=="npc" and states.has(row[0]):
-				var image = quest_icons.get(Marker.frame(states[row[0]],tick*100))
-				if image:
-					var span:Vector2 = image.get_size()*2*minf(size.x/2230.0,size.y/1080.0)
-					draw_texture_rect(image,Rect2(where-span/2,span),false)
-			if kind=="portal":
-				draw_string(ThemeDB.fallback_font,where+Vector2(8,0),row[1],HORIZONTAL_ALIGNMENT_LEFT,220,17,color)
+	for marker in labels:
+		draw_marker(marker)
+	for marker in teammates.values():
+		draw_marker(marker)
 	for marker in special:
-		var where := project(marker.point)
-		if bounds.has_point(where):
-			var tint:Color = COLORS[marker.tag]
-			draw_circle(where,8,tint)
-			draw_string_outline(ThemeDB.fallback_font,where+Vector2(10,0),marker.name,HORIZONTAL_ALIGNMENT_LEFT,200,17,4,Color.BLACK)
-			draw_string(ThemeDB.fallback_font,where+Vector2(10,0),marker.name,HORIZONTAL_ALIGNMENT_LEFT,200,17,tint)
+		draw_marker(marker)
 	var center := project(hero)
 	if goal.x>=0 and bounds.has_point(project(goal)):
 		draw_line(center,project(goal),Color("f2c357"),2)
 		draw_circle(project(goal),9,Color("f35454"))
 	draw_circle(center,10,Color("122334"))
 	draw_circle(center,7,Color("67edff"))
+
+func draw_marker(marker:Dictionary):
+	var where := project(marker.point)
+	if not bounds.has_point(where):
+		return
+	var tint:Color = COLORS[marker.tag]
+	var text_size := 36 if marker.tag=="Zone" else (30 if marker.tag=="TrainArea" else 20)
+	var scale_factor := minf(size.x/2230.0,size.y/1080.0)
+	var pixels := maxi(12,roundi(text_size*scale_factor))
+	draw_circle(where,4,tint)
+	var font := ThemeDB.fallback_font
+	var origin := where+Vector2(6,0)
+	draw_string_outline(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,3,Color.BLACK)
+	draw_string(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,tint)
+	if marker.tag=="NPC" and states.has(marker.id):
+		var image = quest_icons.get(Marker.frame(states[marker.id],tick*100))
+		if image:
+			var span:Vector2 = image.get_size()*2*scale_factor
+			draw_texture_rect(image,Rect2(where-span/2,span),false)

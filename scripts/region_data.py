@@ -78,6 +78,7 @@ def decode(bundles):
                         "npcs.xml",
                         "teleports.xml",
                         "monsters.xml",
+                        "zones.xml",
                         "growpoints.xml",
                         "mapsetting.xml",
                     )
@@ -122,4 +123,12 @@ def markers(config, names):
             if key == "portal":
                 item.extend(int(attrs[field]) for field in ("To", "Key", "ToX", "ToY", "Radius"))
             result[key].append(item)
+    if "zones.xml" in config:
+        zones = ET.fromstring(config["zones.xml"])
+        locations = [
+            [0, node.attrib["Name"], int(node.attrib["X"]), int(node.attrib["Y"])]
+            for node in zones.findall("Zones/Zone")
+        ]
+        if locations:
+            result["zone"] = locations
     return result
