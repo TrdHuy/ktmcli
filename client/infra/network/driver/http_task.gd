@@ -1,0 +1,42 @@
+extends RefCounted
+
+# Binary account verification and voice share the timed request contract.
+# Initial sign-in uses a plain form POST without an application timer.
+# Other forms retain the local transport limit.
+const TIMED_SECONDS := 10
+const FORM_SECONDS := 12
+const RAW := "application/octet-stream"
+const FORM := "application/x-www-form-urlencoded"
+const FORMS := ["GetServerList.aspx","RegisterSDK.aspx","ChangePasswordSDK.aspx"]
+enum Outcome { SUCCESS, REJECTED, TIMEOUT, TRANSPORT, HTTP_ERROR }
+
+static func sdk_seconds(path:String,kind:String) -> int:
+	if path=="VerifyAccount.aspx" and kind==RAW:
+		return TIMED_SECONDS
+	if path=="LoginSDK.aspx" and kind==FORM:
+		return 0
+	if path in FORMS and kind==FORM:
+		return FORM_SECONDS
+	return -1
+
+static func response(result:int,status:int,body:PackedByteArray) -> Dictionary:
+	if result==HTTPRequest.RESULT_TIMEOUT:
+		return {"outcome":Outcome.TIMEOUT}
+	if result!=HTTPRequest.RESULT_SUCCESS:
+		return {"outcome":Outcome.TRANSPORT}
+	if status<200 or status>=300:
+		return {"outcome":Outcome.HTTP_ERROR,"status":status}
+	return {"outcome":Outcome.SUCCESS,"body":body}
+
+# Each caller attaches its own request with its own endpoint and size cap.
+# No response body crosses the error boundary.
+static func post(http,url:String,kind:String,body:PackedByteArray,seconds:int) -> Dictionary:
+	http.timeout = seconds
+	http.max_redirects = 0
+	var headers := PackedStringArray(["Content-Type: "+kind])
+	if http.request_raw(url,headers,HTTPClient.METHOD_POST,body)!=OK:
+		http.queue_free()
+		return {"outcome":Outcome.REJECTED}
+	var reply:Array = await http.request_completed
+	http.queue_free()
+	return response(reply[0],reply[1],reply[3])
