@@ -1,6 +1,12 @@
 extends RefCounted
 
+static func track(player:AudioStreamPlayer,refs:Array):
+	refs.append(weakref(player.stream))
+	if player.has_stream_playback():
+		refs.append(weakref(player.get_stream_playback()))
+
 static func check(panel,recorder,Wave,PCM):
+	var clips := []
 	# No device permission request, input device, file export or chat transport.
 	panel.browser = true
 	panel.launch.pressed.emit()
@@ -36,6 +42,7 @@ static func check(panel,recorder,Wave,PCM):
 	panel.preview.pressed.emit()
 	assert(panel.events.pop_front().op=="voice_preview")
 	recorder.preview()
+	track(recorder.player,clips)
 	assert(recorder.player.stream.mix_rate==44100 and recorder.player.stream.data.decode_s16(0)==-32768)
 	panel.close.pressed.emit()
 	assert(panel.discard.visible and panel.events.is_empty())
@@ -50,6 +57,7 @@ static func check(panel,recorder,Wave,PCM):
 	# The active chat path creates a fresh mono clip. No caller returns clips
 	# to the optional pool, and the independent WAV export is never sent.
 	recorder.play(local)
+	track(recorder.player,clips)
 	assert(recorder.player.stream.data.decode_s16(0)==-32512 and not recorder.player.stream.stereo)
 	assert(recorder.record(true))
 	assert(recorder.player.stream==null)
@@ -85,3 +93,10 @@ static func check(panel,recorder,Wave,PCM):
 	assert(raw.decode_s16(50)==16384 and raw.decode_s16(52)==32767)
 	assert(PCM.stream(raw).data==raw.slice(44))
 	assert(Wave.mono16(PackedFloat32Array(),44100).is_empty())
+	# Stopping a player queues work for the mixer. A headless test may finish
+	# before the next mix, even when the player no longer holds its stream.
+	var deadline := Time.get_ticks_msec()+3000
+	while clips.any(func(ref):return ref.get_ref()!=null) and Time.get_ticks_msec()<deadline:
+		await recorder.get_tree().process_frame
+	assert(clips.all(func(ref):return ref.get_ref()==null),"Voice test retained a WAV stream or playback")
+	print("PASS voice preview and received WAV playback released")
