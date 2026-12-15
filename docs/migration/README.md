@@ -98,7 +98,9 @@ Bộ direct còn có 50 mẫu đối chiếu long, double, chuỗi UTF-8 và th�
 
 Bộ hợp đồng hiện có 700 mẫu cho 175 kiểu từ 129 file. Thời gian DateTime dùng tick nguyên, tránh mất độ chính xác khi đi qua JSON. 160 ca bổ sung dùng hàm tính của Unity để đối chiếu trạng thái quà cấp độ, đăng nhập, online, thẻ tháng, gợi ý và giá. Giá và đồng hồ đến từ dữ liệu kiểm thử. Một số hàm gốc dùng chỉ số từ 1, số khác dùng chỉ số từ 0. Giữ nguyên cả phép so sánh ID của mốc tiếp theo với số giây online trong mã gốc.
 
-Trên #128, sáu mục phúc lợi đã dùng dữ liệu gói tin và có kiểm thử giao diện. Với đăng nhập tích lũy, dấu báo quà đầu tiên đọc bit 0, còn trạng thái nút nhận quà ID 1 đọc bit 1. Hai kết quả có thể khác nhau như trong SeriesLogin.cs. Bài scripts/test_reward_flags.gd kiểm tra riêng bốn tổ hợp bit và yêu cầu nhận thưởng. Cấu hình XML ngoại tuyến và nghiệm thu trên máy chủ QA còn mở.
+Trên #128, sáu mục phúc lợi đã dùng dữ liệu gói tin và có kiểm thử giao diện. Với đăng nhập tích lũy, dấu báo quà đầu tiên đọc bit 0, còn trạng thái nút nhận quà ID 1 đọc bit 1. Hai kết quả có thể khác nhau như trong SeriesLogin.cs. Bài scripts/test_reward_flags.gd kiểm tra riêng bốn tổ hợp bit và yêu cầu nhận thưởng. Nghiệm thu trên máy chủ QA còn mở.
+
+Bộ chuyển đổi ngoại tuyến `scripts/activity_xml.py` đọc 7 nhóm cấu hình quà tải tài nguyên, nạp, online, cấp, đăng nhập bảy ngày, đăng nhập tích lũy và thẻ tháng. Bộ contracts đối chiếu 28 mẫu XML do .NET tạo từ kiểu gốc. .NET 8 đọc thuộc tính tính toán `Items` trước khi gán chuỗi quà, gây lỗi khi giải tuần tự. Bộ đối chiếu XML bỏ qua riêng thuộc tính chỉ đọc này ở hai kiểu quà cấp và đăng nhập tích lũy. Bộ 160 ca hoạt động kiểm tra phép tính `Items` riêng. Client chỉ nhận quyền lĩnh thưởng từ máy chủ.
 
 ## M4, M5, M6 và M10 · Tìm đường giữa các bản đồ
 
