@@ -154,7 +154,7 @@ func exchange_voice(intent:Dictionary):
 
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
-	if op in ["welfare","people","territories"]:
+	if op in ["welfare","people","territories","guild"]:
 		ui.query_progress.begin(intent)
 	match op:
 		"bonus_claim":
@@ -468,8 +468,9 @@ func _process(delta):
 		ui.local_map.replace_specials(session.specials)
 	if session.welfare_reply:
 		ui.query_progress.finish(session.welfare_reply)
+	for code in session.territory_replies:
+		ui.query_progress.finish(code)
 	if session.owners!=null:
-		ui.query_progress.finish(50123)
 		ui.local_map.world_map.populate(session.owners)
 	if session.phase=="servers" and not session.failure.is_empty():
 		ui.notice(session.failure)
@@ -499,6 +500,9 @@ func _process(delta):
 		if balances!=session.funds:
 			balances = session.funds
 			ui.bag.wallet(Wallet.labels(balances))
+			if ui.shop.visible:
+				preload("res://game/shop.gd").update_funds(ui.shop.offers,session.funds)
+				ui.shop.refresh()
 		if session.rewards:
 			for gain in Wallet.messages(session.rewards):
 				ui.gains.queue.append(gain.text)
@@ -598,11 +602,14 @@ func _process(delta):
 	if session.tokens:
 		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods))
 	if session.shop or (ui.shop.visible and session.bag_events):
-		ui.shop.set_inventory(preload("res://game/shop.gd").stock(session.goods,game.items,false))
+		ui.shop.set_inventory(preload("res://game/shop.gd").counter(game,session,item_context()),ui.hud.textures)
 	if session.shop:
 		ui.shop.display(preload("res://game/shop.gd").view(session.shop,game.items,session.funds))
 	if session.welfare:
+		var was_rolling:bool = ui.welfare.rolling
 		ui.welfare.receive(session.welfare,game.items,game.icons,ui.hud.textures)
+		if session.trace_visual and was_rolling and not ui.welfare.rolling:
+			print("VISUAL welfare ready ",session.welfare.kind)
 	if session.guild:
 		var guild:Dictionary = session.guild
 		if guild.has("donated"):

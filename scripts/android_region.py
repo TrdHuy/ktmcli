@@ -134,6 +134,8 @@ class Game(StreamRequestHandler):
             105: b"9:0",
             106: b"9",
         }
+        if self.server.shop_only:
+            replies[104]+=record({27:record({1:37,2:106,3:-1,9:1,11:5}),41:500})
         if self.server.creation:
             replies[101] = b"1:8$0$1$Sample$12$0$"
             replies[40000] = b"1:6"
@@ -311,7 +313,8 @@ class Game(StreamRequestHandler):
                     self.wfile.write(struct.pack("<IH",len(payload)+2,50154)+payload)
                 continue
             if cmd==129:
-                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:37"
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                assert body==b"9:37",body
                 item=record({1:37,2:106,3:-1,9:1,11:5})
                 sold=record({1:9,2:item,3:501})
                 self.wfile.write(struct.pack("<IH",len(sold)+2,129)+sold)
@@ -411,6 +414,20 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1:12:55:24"
                 self.server.contacts[50117].set()
                 continue
+            if self.server.welfare_only and cmd in (553,554,543,544):
+                body=bytes(v ^ 0x8C for v in packet[7:])
+                assert body==(b"9:15" if cmd==554 else b"9")
+                if cmd==553:
+                    page=record({1:record({1:15,2:2,3:"106,1"}),3:1,4:3})
+                elif cmd==544:
+                    page=b"9:1:1:2:106,1"
+                elif cmd==543:
+                    page=record({1:record({1:record({1:106,2:1}),2:14,3:1}),3:1,4:2})
+                else:
+                    page=b"9:15:1"
+                self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
+                self.server.contacts[cmd].set()
+                continue
             if cmd in (634,635):
                 assert bytes(v ^ 0x8C for v in packet[7:])==(b"9" if cmd==634 else b"9:15")
                 page=record({1:record({1:15,2:2,3:"106,1"})}) if cmd==634 else b"1:15"
@@ -437,7 +454,7 @@ class Game(StreamRequestHandler):
                 page=record({1:1,2:1,3:"0",4:29,5:config}) if cmd==850 else b"9:0"
                 self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
                 self.server.contacts[cmd].set()
-                if cmd==850:
+                if cmd==850 or self.server.welfare_only:
                     continue
                 assert self.server.school.wait(15)
                 change=record({1:9,2:5,3:2})
@@ -818,7 +835,13 @@ class Game(StreamRequestHandler):
                 for skill in (1401,101):
                     body=record({1:9,2:skill,3:140,4:1000000,5:65000,6:1,7:1,8:"4353_8_25_45_0"})
                     self.wfile.write(struct.pack("<IH",len(body)+2,45015)+body)
-                if self.server.people_only:
+                if self.server.shop_only:
+                    assert self.server.open_shop.wait(20)
+                    offer=record({1:33,2:3141,13:-1})
+                    tab=record({1:"Store",2:25,3:offer,7:"2099-01-01 00:00:00"})
+                    self.wfile.write(struct.pack("<IH",len(tab)+2,50032)+tab)
+                    continue
+                if self.server.people_only or self.server.welfare_only:
                     continue
                 assert self.server.modify_bag.wait(30)
                 self.wfile.write(struct.pack("<IH",5,45024)+b"101")
@@ -1043,6 +1066,8 @@ def run():
         ]:
             if key == "game_port":
                 game = server
+                server.shop_only = "--shop" in sys.argv
+                server.welfare_only = "--welfare" in sys.argv
                 server.people_only = "--people" in sys.argv
                 server.equipment = threading.Event()
                 server.creation = "--creation" in sys.argv
@@ -1124,7 +1149,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50047,50075,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50047,50075,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,543,544,553,554,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1299,6 +1324,85 @@ def run():
         else:
             print("PASS 45015 omitted on low FPS")
         capture("ready")
+        def friends_tap(x,y,cmd):
+            adb("shell","input","tap",str(x),str(y))
+            if cmd:
+                assert game.contacts[cmd].wait(5)
+            time.sleep(0.5)
+
+        def npc_shop_journey():
+            game.open_shop.set()
+            time.sleep(0.8)
+            capture("store")
+            friends_tap(500,310,None)
+            friends_tap(1185,586,None)
+            capture("purchase")
+            friends_tap(1130,728,None)
+            assert game.bought.wait(5)
+            friends_tap(1008,232,None)
+            friends_tap(570,513,None)
+            capture("sell")
+            friends_tap(247,922,None)
+            assert game.sold.wait(5)
+            capture("buy-back")
+            friends_tap(1440,394,None)
+            assert game.recovered.wait(5)
+            capture("recovered")
+            print("PASS 129 sell and 128 buyback")
+            friends_tap(1420,231,None)
+            print("PASS 50032 shop and 128 quantity")
+
+        if game.shop_only:
+            npc_shop_journey()
+            assert not failed.is_set()
+            wait("ENTER_OK map=1")
+            print("PASS Android buy two, sell item 37 and buy it back")
+            return
+
+        def welfare_journey():
+            friends_tap(1118,379,634)
+            capture("welfare")
+            friends_tap(1430,534,635)
+            capture("level-reward")
+            if game.welfare_only:
+                friends_tap(615,232,553)
+                capture("login-streak")
+                friends_tap(1430,534,554)
+                capture("streak-received")
+                friends_tap(1040,232,543)
+                capture("seven-days")
+                friends_tap(948,732,544)
+                wait("VISUAL welfare ready 543")
+                capture("seven-days-received")
+            friends_tap(830,232,541)
+            friends_tap(434,557,None)
+            capture("daily-prizes")
+            friends_tap(1346,348,None)
+            friends_tap(948,732,542)
+            capture("daily-roll")
+            wait("VISUAL welfare ready 541")
+            capture("daily-reward")
+            friends_tap(1250,232,637)
+            capture("bonuses")
+            friends_tap(590,577,None)
+            capture("first-recharge")
+            friends_tap(1055,780,638)
+            capture("bonus-received")
+            friends_tap(1420,232,850)
+            capture("monthly")
+            friends_tap(395,477,None)
+            capture("month-selected")
+            friends_tap(1442,729,851)
+            capture("month-received")
+            friends_tap(1560,232,None)
+
+        if game.welfare_only:
+            welfare_journey()
+            assert not failed.is_set()
+            wait("ENTER_OK map=1")
+            print("PASS Android six welfare tabs and six reward acknowledgements")
+            return
+
         def search_leader():
             bottom_tap("toggle")
             bottom_tap("people")
@@ -1872,11 +1976,6 @@ def run():
         else:
             assert "VISUAL cast=41 low=1 sex=0" in trace
             print("PASS 45010 low frame rate branch (cast cue not verified)")
-        def friends_tap(x,y,cmd):
-            adb("shell","input","tap",str(x),str(y))
-            if cmd:
-                assert game.contacts[cmd].wait(5)
-            time.sleep(0.5)
         friends_tap(865,379,None)
         assert game.shell_steps[0].wait(5)
         capture("shells")
@@ -1982,31 +2081,7 @@ def run():
         capture("ask-guild")
         friends_tap(790,724,50117)
         print("PASS 50116 request and 50117 acceptance")
-        friends_tap(1118,379,634)
-        capture("welfare")
-        friends_tap(1430,534,635)
-        capture("level-reward")
-        friends_tap(830,232,541)
-        friends_tap(1250,435,None)
-        capture("daily-prizes")
-        friends_tap(1493,320,None)
-        friends_tap(1440,766,542)
-        capture("daily-roll")
-        time.sleep(7)
-        capture("daily-reward")
-        friends_tap(1250,232,637)
-        capture("bonuses")
-        friends_tap(590,577,None)
-        capture("first-recharge")
-        friends_tap(1055,780,638)
-        capture("bonus-received")
-        friends_tap(1420,232,850)
-        capture("monthly")
-        friends_tap(395,477,None)
-        capture("month-selected")
-        friends_tap(1442,729,851)
-        capture("month-received")
-        friends_tap(1560,232,None)
+        welfare_journey()
         capture("before-school")
         game.school.set()
         time.sleep(0.8)
@@ -2069,28 +2144,7 @@ def run():
         capture("insufficient")
         friends_tap(1130,725,None)
         friends_tap(1512,232,None)
-        game.open_shop.set()
-        time.sleep(0.8)
-        capture("store")
-        friends_tap(500,310,None)
-        friends_tap(1185,586,None)
-        capture("purchase")
-        friends_tap(1130,728,None)
-        assert game.bought.wait(5)
-        friends_tap(1008,232,None)
-        friends_tap(500,310,None)
-        capture("sell")
-        friends_tap(1130,728,None)
-        assert game.sold.wait(5)
-        friends_tap(1200,232,None)
-        friends_tap(500,310,None)
-        capture("buy-back")
-        friends_tap(1130,728,None)
-        assert game.recovered.wait(5)
-        capture("recovered")
-        print("PASS 129 sell and 128 buyback")
-        friends_tap(1420,231,None)
-        print("PASS 50032 shop and 128 quantity")
+        npc_shop_journey()
         bottom_tap("toggle")
         friends_tap(*BOTTOM_TAPS["friends"], 142)
         capture("contacts")
