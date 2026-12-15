@@ -7,6 +7,7 @@ var blocked_until := 0
 var labels := []
 var selling := false
 var headers := {}
+const WorldClick = preload("res://game/input/world_click.gd")
 var touches := {}
 const HEADER_DELAY := 100
 const OFFSET := Vector2(0,40)
@@ -105,19 +106,14 @@ func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,a
 			"title":entry.title if now>=entry.ready else "","color":entry.color,"icon":entry.icon})
 
 func press(event:InputEventScreenTouch) -> bool:
-	touches.erase(event.index)
 	var id := hit(event.position)
-	if event.canceled or id<0:
-		return false
-	touches[event.index] = {"id":id,"row":headers[id].row}
-	return true
+	return WorldClick.press(touches,event,id,headers[id].row if headers.has(id) else null)
 
 func release(event:InputEventScreenTouch) -> bool:
-	var touch:Dictionary = touches.get(event.index,{})
-	touches.erase(event.index)
-	if touch.is_empty() or event.canceled or hit(event.position)!=touch.id:
+	if not touches.has(event.index):
 		return false
-	return headers.has(touch.id) and is_same(headers[touch.id].row,touch.row)
+	var id := hit(event.position)
+	return WorldClick.release(touches,event,id,headers[id].row if headers.has(id) else null)
 
 func hit(point:Vector2) -> int:
 	for i in range(labels.size()-1,-1,-1):

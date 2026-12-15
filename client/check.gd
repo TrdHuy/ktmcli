@@ -5199,6 +5199,7 @@ func check_welfare():
 	preload("res://tests/welfare_slots.gd").check(panel,driver,Proto)
 	preload("res://tests/welfare_hints.gd").check(panel,driver,Proto)
 	preload("res://tests/milestones.gd").check(panel)
+	preload("res://tests/welfare_tabs.gd").check(panel,preload("res://infra/network/driver/welfare_tabs.gd").new(),Proto)
 	panel.free()
 
 func check_daily():
@@ -5399,6 +5400,7 @@ func check_login_view():
 	preload("res://tests/role_choices.gd").check(form)
 	preload("res://tests/role_frame.gd").check(form)
 	preload("res://tests/creation_skin.gd").check(form)
+	preload("res://tests/role_selection.gd").check(form,preload("res://infra/network/driver/roster.gd"))
 	form.free()
 
 func check_hotkeys():

@@ -263,7 +263,7 @@ var trade = preload("res://infra/network/driver/trade.gd").new()
 var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
 var stalls = preload("res://infra/network/driver/stalls.gd").new()
 var shop = preload("res://infra/network/driver/shop.gd").new()
-var welfare = preload("res://infra/network/driver/welfare.gd").new()
+var welfare = preload("res://infra/network/driver/welfare_tabs.gd").new()
 var guild = preload("res://infra/network/driver/guild.gd").new()
 var family = preload("res://infra/network/driver/family.gd").new()
 var mail = preload("res://infra/network/driver/mail.gd").new()
@@ -940,23 +940,22 @@ func open_server(verified:Dictionary) -> bool:
 		return await load_villages()
 	return receive_roster(roles)
 
+const Roster = preload("res://infra/network/driver/roster.gd")
+
 func receive_roster(reply:String) -> bool:
-	const Roster = preload("res://infra/network/driver/roster.gd")
 	roster = Roster.decode(reply)
 	role_id = 0
 	return choose(0)
 
 func choose(index:int) -> bool:
-	if index<0 or index>=4 or index>=roster.size() or roster[index].id<=0:
+	var id := Roster.selected_id(roster,index)
+	if id<=0:
 		return false
-	role_id = roster[index].id
+	role_id = id
 	return true
 
 func choices() -> Array:
-	var rows := []
-	for i in mini(roster.size(),4):
-		rows.append({"name":roster[i].name,"level":roster[i].level,"faction":roster[i].faction,"sex":roster[i].sex})
-	return rows
+	return Roster.choices(roster)
 
 func note_server():
 	if not directory.by_id.has(server_id):
@@ -1057,7 +1056,8 @@ func create_role(data:Dictionary) -> bool:
 	failure = Creation.error(result)
 	if not failure.is_empty() or not receive_roster(result):
 		return false
-	return choose(roster.size()-1)
+	role_id = int(roster.back().id)
+	return role_id>0
 
 func local_ms() -> int:
 	return 62135596800000+int(Time.get_unix_time_from_system()*1000)+int(Time.get_time_zone_from_system().bias)*60000

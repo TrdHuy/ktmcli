@@ -361,7 +361,7 @@ func show_session(data:Dictionary):
 		auto_panel.panel.hide()
 		shells.panel.hide()
 		prayer.panel.hide()
-		welfare.panel.hide()
+		welfare.dismiss()
 		tokens.panel.hide()
 		hotkeys.hide()
 		skill_tree.panel.hide()

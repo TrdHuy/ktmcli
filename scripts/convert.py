@@ -14,6 +14,7 @@ def convert(root, out):
     from top_art import build as build_top
     from milestone_art import build as build_milestones
     from daily_art import build as build_daily
+    from welfare_art import build as build_welfare
     from monthly_art import build as build_monthly
     from recharge_art import build as build_recharge
     from bag_art import build as build_bag
@@ -21,6 +22,7 @@ def convert(root, out):
     build_recharge(out)
     from query_art import build as build_query
     build_monthly(out)
+    build_welfare(out)
     build_daily(out)
     build_milestones(out)
     build_query(out)
