@@ -24,7 +24,7 @@ func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(launch)
 	launch.text = "Kỳ trân các"
-	launch.position = Vector2(280,180)
+	launch.position = Vector2(670,230)
 	launch.size = Vector2(126,45)
 	launch.pressed.connect(func():events.append({"op":"shop","action":"catalog"}))
 	add_child(panel)

@@ -17,7 +17,7 @@ func _ready():
 	hide()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(launch)
-	launch.position = Vector2(410,130)
+	launch.position = Vector2(540,230)
 	launch.size = Vector2(126,45)
 	launch.text = "Kỹ năng"
 	launch.pressed.connect(emit.bind("open"))
