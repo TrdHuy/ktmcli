@@ -49,32 +49,73 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 	approach = row[2]
 	return {"walk":goal}
 
-func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec()):
+const DEFAULT_ART := "Resources/Item/MapSprite.unity3d/MapSprite/hoicham_nho"
+
+static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int) -> Dictionary:
+	var key := "%s/%s/%s"%[item.get("MapSpriteBundleDir",""),item.get("MapSpriteAtlasName",""),item.get("View","")]
+	var box:Array = icons.get(key,icons.get(DEFAULT_ART,[]))
+	var size := Vector2.ZERO
+	var region := Rect2()
+	var sheet := ""
+	var pivot := Vector2.ZERO
+	# Older content packs contain only inventory artwork.
+	var ground := not box.is_empty()
+	if not ground:
+		box = icons.get(item.IconBundleDir+"/"+item.Icon,[])
+	if box.size()==5:
+		sheet = "items%d"%int(box[0])
+		region = Rect2(box[1],box[2],box[3],box[4])
+		size = region.size if ground else Vector2(32,32)
+		pivot = size*0.5
+		if ground and item.has("GroundPivot") and icons.has(key):
+			pivot = Vector2(item.GroundPivot[0],item.GroundPivot[1])
+	return {"row":row,"ready":now+HEADER_DELAY,"start":now,"next":now+200,
+		"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
+		"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
+		"icon":box,"sheet":sheet,"bounds":Rect2(-pivot,size),"region":region,
+		"animated":ground or item.has("View"),"tint":Color.WHITE,"volume":1.0}
+
+static func height(ms:int) -> float:
+	if ms>=500:
+		return 0.0
+	if ms*3<500:
+		return 70.0+30.0*(ms*3/500.0)
+	return (500-ms)*0.3
+
+func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec(),zones:=PackedByteArray(),side:=0,volume:=100):
 	labels = []
 	if drops.is_empty():
-		headers.clear()
-		touches.clear()
+		if headers:
+			headers.clear()
+			touches.clear()
 		return
-	# The server can reuse a drop ID. A new record starts a new label and gesture.
 	for id in headers.keys():
 		if not drops.has(id) or not is_same(headers[id].row,drops[id]):
 			headers.erase(id)
-	for row in drops.values():
-		var point := origin+Vector2(row[3],-row[4])
-		if not area.has_point(point):
-			continue
-		var id:int = row[2]
+	for id in drops:
+		var row:Dictionary = drops[id]
 		if not headers.has(id):
 			var item:Dictionary = items.get(str(row[5]),{})
 			if item.is_empty():
 				continue
-			headers[id] = {"row":row,"ready":now+HEADER_DELAY,
-				"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
-				"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
-				"icon":icons.get(item.IconBundleDir+"/"+item.Icon,[])}
+			headers[id] = create_body(item,icons,row,rating,now)
 		var entry:Dictionary = headers[id]
+		var age := maxi(now-entry.start,0) if entry.animated else 500
+		var position := Vector2(row[3],row[4]+height(age))
+		if now>=entry.next:
+			entry.next = now+200
+			entry.volume = volume/100.0
+			var cell := Vector2i(position/20.0)
+			if zones.size()==side*side and Rect2i(0,0,side,side).has_point(cell):
+				# Unlike portals, only the exact terrain value 1 dims a drop.
+				entry.tint = Color(1,1,1,0.5) if zones[cell.x*side+cell.y]==1 else Color.WHITE
+		var point := origin+position*Vector2(1,-1)
+		if not area.has_point(point):
+			continue
 		var screen := focus+(point-focus)*zoom
-		labels.append({"id":id,"point":screen,"header":screen-OFFSET*zoom,
+		labels.append({"id":id,"point":screen,"header":screen-OFFSET*zoom,"world":point,
+			"rotation":deg_to_rad(-27.0*(5-mini(5,floori(age/100.0)))),"tint":entry.tint,
+			"sheet":entry.sheet,"bounds":entry.bounds,"region":entry.region,
 			"title":entry.title if now>=entry.ready else "","color":entry.color,"icon":entry.icon})
 
 func press(event:InputEventScreenTouch) -> bool:
