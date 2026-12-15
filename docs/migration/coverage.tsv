@@ -779,3 +779,4 @@ Assets/Scripts/FSPlay/KiemVu/Control/LoginScene/LoginSceneManager.cs	78ca9a79ec6
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Define.cs	b15748736eae5b26b5c58ab6d10c453f9a1c311e	PORTED	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Sound.cs	1565edc01b2f3c21f55bb8f96b0a14b0b63d02e4	PORTED	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_BackgroundWork.cs	5ae99bb2284e146d88dec20b0a30c8e3dbcc4e28	PARTIAL	client/game/character_background.gd	128	scripts/test_character_background.gd
+Assets/Tests/Editor/AnimationLoadTests.cs	ae84bb123717ee5319600df7dea756bfa9b5302f	PARTIAL	client/game/actors/map_entry.gd	128	scripts/test_map_entry.gd

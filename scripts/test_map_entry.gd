@@ -6,6 +6,9 @@ func _initialize():
 func verify():
 	var gate := preload("res://game/actors/map_entry.gd").new()
 	var sprites := preload("res://game/actors/sprites.gd").new()
+	var parent := Node2D.new()
+	root.add_child(parent)
+	parent.add_child(sprites)
 	var prefs := [0,0,0,0,0,0,0,0]
 	sprites.state = {"display":prefs,"outfit":[],"action":"idle","fraction":0.0,"facing":0,
 		"viewport":Rect2(0,0,100,100),"elapsed":0.0}
@@ -21,6 +24,16 @@ func verify():
 	assert(not gate.visible_frames(350,sprites,{}) and gate.blocker=="leader_sprite")
 	sprites.state.outfit[1][1] = image
 	assert(gate.visible_frames(350,sprites,{}))
+	sprites.hide()
+	assert(not gate.visible_frames(350,sprites,{}) and gate.blocker=="renderer")
+	sprites.show()
+	parent.hide()
+	assert(not gate.visible_frames(350,sprites,{}))
+	parent.show()
+	assert(gate.visible_frames(350,sprites,{}))
+	parent.remove_child(sprites)
+	assert(not gate.visible_frames(350,sprites,{}))
+	parent.add_child(sprites)
 	sprites.state.outfit = []
 	sprites.textures.idle = image
 	sprites.state.facing = 2
@@ -39,11 +52,20 @@ func verify():
 	assert(not gate.visible_frames(350,sprites,monsters))
 	sprites.crowd.unavailable[mob.key] = true
 	assert(not gate.visible_frames(351,sprites,monsters) and not sprites.crowd.unavailable.has(mob.key))
-	sprites.crowd.clips[mob.key] = {"frames":[[1]],"image":ImageTexture.new()}
+	sprites.crowd.clips[mob.key] = {"frames":[[0,0,8,8,0,0]],"image":null}
+	assert(not gate.visible_frames(352,sprites,monsters))
+	sprites.crowd.clips[mob.key].image = image
 	assert(gate.visible_frames(352,sprites,monsters))
 	gate.cancel()
 	assert(not gate.visible_frames(353,sprites,monsters))
-	sprites.crowd.clips.clear()
+	sprites.crowd.previous[mob.actor] = mob.key
+	var fresh := mob.duplicate()
+	fresh.key = "waiting"
+	assert(sprites.crowd.frame(fresh,0.0).image==image)
+	sprites.crowd.respawn(5,2)
+	assert(sprites.crowd.frame(fresh,0.0).is_empty())
+	sprites.crowd.reset(false,{})
+	assert(sprites.crowd.frame(mob,0.0).is_empty())
 	for reason in ["dead","outside","hidden","npc","portal"]:
 		monsters[5][9] = 0 if reason=="dead" else 1
 		mob.pos.x = 110 if reason=="outside" else 30
@@ -59,7 +81,7 @@ func verify():
 	assert(not gate.visible_frames(400,sprites,monsters))
 	gate.begin(400)
 	assert(not gate.visible_frames(749,sprites,monsters) and gate.visible_frames(750,sprites,monsters))
-	sprites.free()
+	parent.free()
 	check_travel(gate)
 	print("PASS map entry, first visible frame, hidden actors, retry and cancelled transition")
 	quit()
