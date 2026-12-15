@@ -1,7 +1,6 @@
 extends Panel
 
 const ItemBox = preload("res://ui/item_box.gd")
-const CHANNELS := {5:"Lân cận",6:"Môn phái",2:"Bang hội",8:"Thế giới"}
 var events := []
 var purse = preload("res://ui/money_grid.gd").new(13)
 var grids := []
@@ -9,8 +8,8 @@ var scrolls := []
 var headers := []
 var note := Label.new()
 var controls := HBoxContainer.new()
-var channel := OptionButton.new()
-var draft := LineEdit.new()
+var advertisement = preload("res://ui/advertise_item.gd").new()
+var pictures := {}
 var amount := SpinBox.new()
 var ok := Button.new()
 var cancel := Button.new()
@@ -18,7 +17,6 @@ var selected := {}
 var state := {}
 var recipient := ""
 var direction := 0
-var tags := RegEx.create_from_string("<[a-zA-Z/].*?>")
 
 func action(text:String,x:int) -> Button:
 	var button := Button.new()
@@ -62,17 +60,18 @@ func _ready():
 	controls.position = Vector2(22,527)
 	controls.size = Vector2(1012,48)
 	add_child(controls)
-	for widget in [channel,draft,amount,ok,cancel]:
+	for widget in [amount,ok,cancel]:
 		widget.custom_minimum_size = Vector2(125,48)
 		controls.add_child(widget)
-	draft.placeholder_text = "Nội dung quảng bá"
-	draft.size_flags_horizontal = SIZE_EXPAND_FILL
 	amount.custom_minimum_size.x = 224
 	amount.min_value = 1
 	ok.text = "Xác nhận"
 	cancel.text = "Hủy"
 	cancel.pressed.connect(reset)
 	ok.pressed.connect(confirm)
+	add_child(advertisement)
+	advertisement.ok.pressed.connect(send_advertisement)
+	advertisement.close.pressed.connect(reset)
 	hidden.connect(reset)
 	reset()
 
@@ -81,11 +80,11 @@ func options(widgets:Array):
 		widget.visible = widget in widgets
 
 func reset():
+	advertisement.dismiss()
 	selected = {}
 	direction = 0
 	options([])
 	note.text = ""
-	draft.text = ""
 
 func display(data:Dictionary,textures:Dictionary,whisper:String):
 	state = data
@@ -94,8 +93,8 @@ func display(data:Dictionary,textures:Dictionary,whisper:String):
 		for scroll in scrolls:
 			scroll.scroll_vertical = 0
 		show()
-	if recipient!=whisper and draft.visible and channel.item_count==5:
-		channel.set_item_text(4,"Mật - [%s]"%whisper)
+	pictures = textures
+	advertisement.refresh_private(whisper)
 	recipient = whisper
 	headers[0].text = "Túi đồ    ·    Bạc  "+data.hand_label
 	headers[1].text = "Thương khố    ·    Bạc  "+data.store_label
@@ -151,7 +150,8 @@ func act(intent:Dictionary):
 	reset()
 	selected = intent.key
 	if intent.action=="share":
-		compose()
+		var item:Dictionary = grids[selected.site].get_child(selected.index).entry
+		advertisement.present(intent,item,pictures,recipient)
 	elif intent.action=="transfer":
 		if not state.can_move:
 			note.text = "Trong trạng thái bị khống chế không thể sử dụng vật phẩm!"
@@ -171,34 +171,23 @@ func money(sign:int):
 	amount.value = 1
 	options([amount,ok,cancel])
 
-func compose():
-	channel.clear()
-	for id in CHANNELS:
-		channel.add_item(CHANNELS[id],id)
-	if not recipient.is_empty():
-		channel.add_item("Mật - [%s]"%recipient,7)
-	channel.select(0)
-	options([channel,draft,ok,cancel])
+func send_advertisement():
+	if not advertisement.visible:
+		return
+	if not matches(selected):
+		reset()
+		note.text = "Vật phẩm không tồn tại!"
+		return
+	var result:Dictionary = advertisement.result()
+	if result:
+		events.append({"op":"warehouse","action":"advertise","channel":result.channel,"to":result.to,
+			"content":result.content,"key":selected,"db":selected.db,"site":selected.site})
+	if not advertisement.visible:
+		reset()
 
 func confirm():
 	if direction!=0:
 		if amount.get_line_edit().has_focus():
 			amount.apply()
 		events.append({"op":"warehouse","action":"money","amount":direction*int(amount.value)})
-	elif selected:
-		if not matches(selected):
-			reset()
-			note.text = "Vật phẩm không tồn tại!"
-			return
-		if draft.text.is_empty():
-			note.text = "Hãy nhập vào nội dung quảng bá!"
-			return
-		var text := tags.sub(draft.text,"",true)
-		var id := channel.get_selected_id()
-		if id==7 and not recipient:
-			reset()
-			note.text = "Thông tin kênh Chat bị lỗi, hãy đóng khung và thử lại!"
-			return
-		events.append({"op":"warehouse","action":"advertise","channel":id,"to":recipient if id==7 else "",
-			"content":text,"key":selected,"db":selected.db,"site":selected.site})
 	reset()

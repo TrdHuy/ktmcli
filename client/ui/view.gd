@@ -268,6 +268,10 @@ func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
 func drain() -> Array:
+	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
+		if ad.warning:
+			notice(ad.warning)
+			ad.warning = ""
 	if message_box.warning:
 		notice(message_box.warning)
 		message_box.warning = ""
@@ -534,6 +538,8 @@ func open(textures:Dictionary):
 	hud.show()
 
 func draw_state(data:Dictionary):
+	bag.advertisement.refresh_private(chat.last_private)
+	profile.gear.prompt.refresh_private(chat.last_private)
 	if bottom.visible:
 		var view := get_viewport().get_visible_rect().size
 		bottom.layout(view,data.get("margin",0),get_process_delta_time())
