@@ -383,6 +383,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					forge_results.append(outcome)
 				continue
 			if frame[0] in [50003,50067,50068,50069,50070,50122,50130,50131,50133]:
+				if frame[0]==50003:
+					var change = Proto.decode("role_faction_changed",Proto.unwrap(frame[1]))
+					if change and change[1]==role_id:
+						hotkeys.pending.clear()
 				honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
@@ -686,6 +690,7 @@ func drop():
 	production.clear()
 	team.clear()
 	shop.clear()
+	hotkeys.pending.clear()
 	welfare.clear()
 	guild.clear()
 	family.clear()
@@ -743,6 +748,10 @@ func _process(_dt):
 		return
 	socket.poll()
 	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		for packet in hotkeys.due(character,Time.get_ticks_msec()):
+			if not send_text(packet[0],packet[1]):
+				interrupted()
+				return
 		var beat:PackedByteArray = pulse.due(role_id,local_ms()) if timing.due(23,Time.get_ticks_msec()) else PackedByteArray()
 		if not beat.is_empty() and write_frame(Wire.payload(23,beat,Time.get_ticks_msec()))!=OK:
 			interrupted()
@@ -1177,6 +1186,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	return reply
 
 var production := []
+var hotkeys = preload("res://infra/network/driver/hotkeys.gd").new()
 var honors = preload("res://infra/network/driver/identity.gd").new()
 const Forge = preload("res://infra/network/driver/forge.gd")
 var forge_results := []
@@ -1278,3 +1288,9 @@ func send_guild(intent:Dictionary) -> bool:
 	if packet[1] is PackedByteArray:
 		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
 	return send_text(packet[0],packet[1])
+
+func distribute(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var payload := Proto.encode("c2_g_distribute_skill_point",{1:data.route,2:data.changes})
+	return not payload.is_empty() and write_frame(Wire.payload(45001,payload,Time.get_ticks_msec()))==OK
