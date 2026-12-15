@@ -452,6 +452,13 @@ class Game(StreamRequestHandler):
                 assert size==7
                 self.server.swapped.set()
                 continue
+            if cmd==516:
+                assert bytes(v ^ 0x8C for v in packet[7:])==record({1:9,3:1,4:1})
+                pair=record({1:record({1:40,2:960,3:18,4:10,14:1,16:1})})
+                self.wfile.write(struct.pack("<IH",len(pair)+2,50001)+pair)
+                self.wfile.write(struct.pack("<IH",5,516)+b"1:9")
+                self.server.contacts[516].set()
+                continue
             if cmd==50001:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
                 pair=record({1:record({1:42,2:960,3:18,4:10}),2:1})
@@ -974,7 +981,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1835,6 +1842,15 @@ def run():
         friends_tap(1850,225,None)
         assert game.profile_open.wait(5)
         capture("profile")
+        friends_tap(594,828,None)
+        friends_tap(1290,452,None)
+        friends_tap(1290,668,None)
+        friends_tap(1260,814,None)
+        capture("points-confirm")
+        friends_tap(1156,814,516)
+        capture("points-applied")
+        friends_tap(646,814,None)
+        print("PASS 516 nonzero deltas and 50001 refresh")
         friends_tap(594,540,None)
         assert game.swapped.wait(5)
         friends_tap(595,372,None)

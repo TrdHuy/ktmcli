@@ -174,7 +174,7 @@ func handle(intent:Dictionary):
 			change_stones(intent)
 		"production":
 			produce(intent)
-		"title","sort_bag","swap_set","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","attributes","profile","portrait","trade","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()

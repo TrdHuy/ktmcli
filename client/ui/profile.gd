@@ -1,5 +1,6 @@
 extends Control
 
+var allocation = preload("res://ui/allocation.gd").new()
 var titles = preload("res://ui/titles.gd").new()
 var standing = preload("res://ui/standing.gd").new()
 var events := []
@@ -42,6 +43,14 @@ func _ready():
 	badge.text = "Danh hiệu"
 	badge.pressed.connect(titles.show)
 	panel.add_child(badge)
+	var points := Button.new()
+	points.position = Vector2(16,400)
+	points.size = Vector2(122,48)
+	points.text = "Tiềm năng"
+	points.pressed.connect(allocation.open)
+	panel.add_child(points)
+	panel.add_child(allocation)
+	panel.hidden.connect(allocation.hide)
 	panel.add_child(titles)
 	var ranks := Button.new()
 	ranks.position = Vector2(16,340)
@@ -66,6 +75,7 @@ func _ready():
 		close.pressed.connect(box.hide)
 		box.add_child(close)
 	panel.hidden.connect(picker.hide)
+	allocation.move_to_front()
 	titles.move_to_front()
 	standing.move_to_front()
 	picker.move_to_front()
@@ -90,11 +100,16 @@ func select(id:int):
 	picker.hide()
 
 func receive(pair:Dictionary):
+	if pair.has("allocated"):
+		if allocation.visible:
+			allocation.open()
+		return
 	if pair[2]:
 		panel.show()
 	if not panel.visible:
 		return
 	var stats:Dictionary = pair[1]
+	allocation.stats = stats
 	var lines := PackedStringArray()
 	var titles := ["Điểm còn lại","Sát thương","Chí mạng","Tốc độ chạy","Tốc độ đánh","Chính xác","Né tránh","Phòng thủ","Kháng độc","Kháng lôi","Kháng băng","Kháng hỏa","Sức mạnh","Thân pháp","Ngoại công","Nội công"]
 	for i in range(0,16,2):

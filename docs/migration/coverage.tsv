@@ -620,3 +620,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/NearbyEnemyPlayer/UINearbyEnemyPlaye
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/OtherFace/UIOtherRoleFace.cs	1201de4fa75424f58225c6325b701426b819c3fa	PARTIAL	client/game/relations.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Relationship.cs	58c43c67d6c257d6b8527e364548dddf85f56e89	PARTIAL	client/game/relations.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager.cs	d922be9b459cbcefced3534ec6f67e16b89df248	PARTIAL	client/game/casting.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleRemainPoint.cs	f509076471fa7c47a1fdaa18277fa393f7755eeb	PARTIAL	client/ui/allocation.gd	128	client/check.gd

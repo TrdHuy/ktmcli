@@ -100,7 +100,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,shop,crystals,crafting.panel,profile.panel,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -205,7 +205,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -231,6 +231,7 @@ func drain() -> Array:
 	mail.events = []
 	friends.events = []
 	book.events = []
+	profile.allocation.events = []
 	profile.events = []
 	profile.titles.events = []
 	crafting.events = []
