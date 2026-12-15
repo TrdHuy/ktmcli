@@ -12,6 +12,7 @@ var panel := Panel.new()
 var list := ItemList.new()
 var claim := Button.new()
 var buy := Button.new()
+var milestones := preload("res://ui/milestones.gd").new()
 var monthly := preload("res://ui/monthly.gd").new()
 var detail := Label.new()
 var events := []
@@ -72,6 +73,7 @@ func _ready():
 	bonus_back.pressed.connect(open_bonus.bind(0))
 	bonus_title.position = Vector2(185,80)
 	bonus_title.size = Vector2(680,45)
+	panel.add_child(milestones)
 	panel.add_child(monthly)
 	panel.add_child(buy)
 	buy.position = Vector2(686,405)
@@ -102,7 +104,7 @@ func _ready():
 		if list.is_anything_selected() and not claim.disabled:
 			var row:Dictionary = rows[list.get_selected_items()[0]]
 			events.append({"op":"welfare","action":"claim","kind":kind,"activity":row.get("activity",0),"id":row.id})
-			if kind in [634,553,541,543]:
+			if kind in [541,543]:
 				held[row.id] = true
 			claim.disabled = true)
 
@@ -112,6 +114,7 @@ func layout(view:Vector2):
 func choose(code:int):
 	kind = code
 	held.clear()
+	milestones.clear()
 	monthly.clear()
 	claim.icon = null
 	claim.flat = false
@@ -128,8 +131,8 @@ func choose(code:int):
 	claim.text = "Nhận thưởng"
 	bonus_title.hide()
 	for control in [list,claim,detail]:
-		control.visible = kind not in [637,850]
-	list.size.x = 396 if kind in [634,553,541,543] else 855
+		control.visible = kind in [541,543]
+	list.size.x = 396 if kind in [541,543] else 855
 	seconds = -1
 	detail.size.y = 42 if kind==541 else 122
 	detail.clip_text = kind in [541,543,634,553]
@@ -196,6 +199,27 @@ func update_bonuses(full:bool):
 	if full:
 		open_bonus(bonus_page)
 
+func claim_milestone(card:Dictionary):
+	if kind not in [634,553] or card.state!=1 or card.claim.disabled:
+		return
+	events.append({"op":"welfare","kind":kind,"action":"claim","id":card.id})
+	card.claim.disabled = true
+
+func update_milestones(view:Dictionary):
+	if not view.get("refresh",not milestones.has_data):
+		var states := {}
+		for row in rows:
+			states[row.id] = row.state
+		for card in milestones.cards:
+			if states.has(card.id):
+				milestones.update(card,states[card.id])
+		return
+	milestones.display(view,items,icons,textures)
+	for card in milestones.cards:
+		card.claim.pressed.connect(claim_milestone.bind(card))
+	if kind==634 or view.get("open",true):
+		update_hint(view)
+
 func choose_day(index:int):
 	if kind!=850:
 		return
@@ -235,7 +259,7 @@ func select(index:int):
 	for item in options:
 		labels.append(item.label)
 	detail.text = "" if daily else ", ".join(labels)
-	if kind in [634,553,541,543]:
+	if kind in [541,543]:
 		slots.display(options,status(row),daily,prize if rolling and row.id==roll_id else "")
 		show_progress(row)
 
@@ -303,6 +327,9 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 	step = view.get("step",0)
 	roll_id = view.get("roll_id",-1)
 	prize = view.get("prize","")
+	if kind in [634,553]:
+		update_milestones(view)
+		return
 	if kind in [541,543]:
 		held.clear()
 	update_hint(view)

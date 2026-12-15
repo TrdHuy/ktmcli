@@ -30,6 +30,13 @@ static func check(panel,driver,Proto):
 	assert(hint.self_modulate.a==0)
 	driver.receive(635,"1:1".to_utf8_buffer(),5,[])
 	panel.receive(driver.snapshot(),{}, {},atlas)
+	# A 635 reply updates the row only. The next 634 refresh updates the badge.
+	assert(hint.visible)
+	level[2] = [8]
+	driver.receive(634,Proto.encode("level_up_gift_config",level),5,[])
+	var latest = driver.snapshot()
+	latest.refresh = true
+	panel.receive(latest,{}, {},atlas)
 	assert(not hint.visible)
 	panel.choose(541)
 	var row := {"id":1,"threshold":300,"state":0,"goods":""}
