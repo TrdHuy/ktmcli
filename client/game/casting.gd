@@ -47,7 +47,7 @@ func closest(monsters:Dictionary,camp:int,pos:Vector2) -> int:
 			nearest = key
 	return nearest
 
-func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direction:int,again:bool,ally:int=-1) -> Dictionary:
+func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direction:int,again:bool,ally:int=-1,peer:Dictionary={}) -> Dictionary:
 	if waiting:
 		return {}
 	if session.vitals.values[0]<=0:
@@ -75,12 +75,17 @@ func prepare(id:int,book,weapon:Dictionary,session:Dictionary,pos:Vector2,direct
 	if ally>=0 and id in [98,110]:
 		target = ally
 	elif Quick.needs_target(skill):
-		if skill.Type!=2 and skill.TargetType!="revivable":
-			selected = closest(session.monsters,session.camp,pos)
-		if selected==-1 or not session.monsters.has(selected):
-			return {"warning":"Không tìm thấy mục tiêu xung quanh!"}
-		var unit:Dictionary = session.monsters[selected]
-		var point := Vector2(unit[6],unit[7])
+		var point:Vector2
+		if peer:
+			selected = peer.id
+			point = peer.point
+		else:
+			if skill.Type!=2 and skill.TargetType!="revivable":
+				selected = closest(session.monsters,session.camp,pos)
+			if selected==-1 or not session.monsters.has(selected):
+				return {"warning":"Không tìm thấy mục tiêu xung quanh!"}
+			var unit:Dictionary = session.monsters[selected]
+			point = Vector2(unit[6],unit[7])
 		radius = props[1301].values[0] if props.has(1301) else skill.AttackRadius
 		var distance := pos.distance_to(point)
 		if distance>radius+(100 if again else 0):

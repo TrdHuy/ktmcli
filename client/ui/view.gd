@@ -33,6 +33,7 @@ var auto_panel = preload("res://ui/auto_panel.gd").new()
 var mount := Button.new()
 var settings = preload("res://ui/settings.gd").new()
 var agenda = preload("res://ui/agenda.gd").new()
+var nearby = preload("res://ui/nearby.gd").new()
 var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
 var chat = preload("res://ui/chat.gd").new()
@@ -64,6 +65,7 @@ func _ready():
 	add_child(servers)
 	add_child(board)
 	add_child(agenda)
+	add_child(nearby)
 	add_child(people)
 	add_child(team)
 	add_child(chat)
@@ -98,7 +100,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -124,7 +126,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or stalls.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or stalls.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
@@ -142,6 +144,9 @@ func update_launchers():
 	crafting.launch.visible = available
 	team.launcher.visible = available
 	agenda.open.visible = available
+	nearby.launch.visible = available
+	nearby.enemies.visible = available
+	nearby.target.visible = available and nearby.peer_id!=0
 	people.launch.visible = available
 	chat.preview.visible = available
 
@@ -174,6 +179,7 @@ func layout(view:Vector2):
 	crafting.panel.position = (view-crafting.panel.size)/2
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
+	nearby.panel.position = (view-nearby.panel.size)/2
 	people.layout(view)
 	team.layout(view)
 	chat.layout(view)
@@ -199,7 +205,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -207,6 +213,7 @@ func drain() -> Array:
 	message_box.events = []
 	chat.events = []
 	team.events = []
+	nearby.events = []
 	people.events = []
 	settings.events = []
 	auto_panel.events = []
@@ -294,9 +301,11 @@ func show_session(data:Dictionary):
 	if not agenda.visible:
 		agenda.panel.hide()
 	people.visible = data.phase=="playing"
+	nearby.visible = people.visible
 	people.me = data.role
 	if not people.visible:
 		people.panel.hide()
+		nearby.reset()
 	team.visible = data.phase=="playing"
 	team.me = data.role
 	if data.phase in ["disconnected","guest","lost"]:
