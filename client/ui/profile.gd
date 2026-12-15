@@ -2,6 +2,9 @@ extends Control
 
 const PK = preload("res://ui/pk_modes.gd")
 var points := Button.new()
+const RolePart = preload("res://ui/hud/meters.gd")
+var portrait_hit := Button.new()
+var avatar = preload("res://ui/role_avatar.gd").new()
 var mode := Button.new()
 var modes := PK.new()
 var pk_value := Label.new()
@@ -27,6 +30,12 @@ func _ready():
 	launch.position = Vector2(1190,130)
 	launch.size = Vector2(86,45)
 	launch.pressed.connect(func(): events.append({"op":"profile"}))
+	add_child(portrait_hit)
+	portrait_hit.flat = true
+	portrait_hit.focus_mode = Control.FOCUS_NONE
+	portrait_hit.toggle_mode = true
+	portrait_hit.size = RolePart.FACE.size
+	portrait_hit.toggled.connect(func(_on:bool): events.append({"op":"profile"}))
 	add_child(panel)
 	panel.size = Vector2(638,465)
 	panel.hide()
@@ -106,10 +115,13 @@ func _ready():
 	panel.add_child(gear)
 	panel.hidden.connect(gear.reset)
 
+func update_face(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
+	avatar.bind(id,picture,portraits)
+	face.texture_normal = avatar.texture(textures)
+
 func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
-	# The HUD's bars sit to the right of the portrait. Keep the button
-	# above them, independent of the character sheet.
-	mode.position = Vector2(margin+156,3)
+	portrait_hit.position = RolePart.FACE.position+Vector2(margin,0)
+	mode.position = Vector2(margin+151,56.5)
 	modes.position = Vector2(margin+217,54)
 	modes.skin(textures)
 	var selected := id if id>=0 and id<PK.ICONS.size() else 0

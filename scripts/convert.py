@@ -257,7 +257,7 @@ def convert(root, out):
     portraits.update(name for key in ("offices", "mantles") for row in tables[key] for name in row["SpriteNames"])
     portraits.update(("PK_HoaBinh","PK_ToDoi","Pk_Bang","Pk_TatCa","Pk_ThienAc","Pk_Custom","Background_bg_thongtin","Icon_Infor","Line_Infor"))
     portraits.update(("PK 1", "PK 2", "PK 3", "PK 4", "Icon_Doitruong", "Icon_Doivien", "Background_TheLuc", "Scene_MPThumb"))
-    portraits.update(appearance["elements"][name][field] for field in ("BigImage","SmallImage") for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
+    portraits.update(appearance["elements"][name][field] for field in ("BigImage","SmallImage","NormalImage") for name in ("Metal", "Wood", "Water", "Fire", "Earth"))
     portraits.update(["Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2"])
     portraits.update(("Enemy Icon", "GrowPoint Icon", "Leader Icon", "Monster Icon", "NPC Minimap", "Other Icon", "Teammate Icon", "Teleport Icon"))
     portraits.update(f"{a}-{i}" for a in (1001,1022,1002,1023,1003,1024) for i in range(1,21))
@@ -289,6 +289,7 @@ def convert(root, out):
                 "Icon_chat",
                 "Background_Chat",
                 "Background_Level",
+                "Background_Physical", "ExpBar", "ExpBar_Thumb",
                 "Background_HP",
                 "Background_MP",
                 "Bottom_Icon_NhanVat",
