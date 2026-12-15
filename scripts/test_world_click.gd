@@ -64,6 +64,14 @@ func verify():
 	game.vendors[11] = "Shop"
 	game.casting.selected = 21
 	scene.monster_pick.attacking = 21
+	# A tap on the ground queues a delayed move. Selecting a role before
+	# that callback runs must keep the new target, even on a slow frame.
+	game.state.origin = Vector2.ZERO
+	var floor_at:Vector2 = game.to_global(Vector2(268,310))
+	scene.touch(0,true,floor_at)
+	scene.touch(0,false,floor_at)
+	assert(game.ground.pending.size()==1)
+	var due:int = game.ground.pending[0].due
 	scene.touch(0,true,first)
 	assert(game.role_touches.has(0) and game.casting.selected==21 and game.relations.target==0)
 	scene.touch(1,true,second)
@@ -71,6 +79,8 @@ func verify():
 	scene.touch(0,false,first)
 	assert(game.relations.target==10 and game.casting.selected==10 and game.auto_target.last==10 and scene.monster_pick.attacking==-1)
 	assert(scene.ui.nearby.age==0.2 and scene.orders.is_empty())
+	assert(game.check_ground(due+150,false).is_empty())
+	assert(game.sprite_index.marked==10 and game.relations.target==10 and not game.ground.pending)
 	scene.touch(1,false,second)
 	assert(game.relations.target==11 and game.casting.selected==-1 and game.auto_target.last==-1 and scene.orders==[{"seller":11}])
 	scene.touch(1,false,second)
@@ -198,6 +208,23 @@ func check_ground(scene):
 	game.frozen = false
 	game.casting.waiting = false
 	game.ground.reset()
+
+	# Repeated target hits do not extend the first timer. A later ground
+	# press executes after the original flag clears, exactly at its due time.
+	var touch := InputEventScreenTouch.new()
+	touch.position = point
+	touch.pressed = true
+	game.ground.observe(touch)
+	game.ground.mark_target(100)
+	assert(game.ground.schedule(touch,120))
+	game.ground.mark_target(150)
+	assert(not game.ground.take(219).is_finite())
+	assert(game.ground.take(220)==point)
+	assert(game.ground.schedule(touch,221))
+	game.ground.mark_target(222)
+	assert(not game.ground.take(321).is_finite())
+	game.ground.reset()
+	assert(game.ground.target_until<0)
 
 	var timer = game.skill_timing
 	timer.update({"attack_speed":100,"cast_speed":25},{})

@@ -5,11 +5,22 @@ var playback := {"age":0.0}
 var touches := {}
 var pending := []
 var last := -WAIT_MS
+var target_until := -1
 
 func reset():
 	touches.clear()
 	pending.clear()
 	last = -WAIT_MS
+	target_until = -1
+
+# Ground callbacks and the target flag both last 100 ms. Every queued
+# press predating this flag would still see it when its callback runs.
+# A second selection during the same window does not extend the timer.
+func mark_target(now:int):
+	if now<target_until:
+		return
+	target_until = now+WAIT_MS
+	pending.clear()
 
 # Record even the presses consumed by a Control. A second finger on the map
 # must not take over a joystick or button press from the first finger.

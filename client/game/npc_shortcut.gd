@@ -68,6 +68,7 @@ func interact(game,id:int,point:Vector2,now:int,selling:bool) -> Dictionary:
 	if game.striking or not game.ready_to_move(now):
 		return {}
 	game.interrupt_activity()
+	game.ground.mark_target(now)
 	game.sprite_index.select_npc(id)
 	if game.hero.distance_to(point)<=TALK:
 		if not game.conditions.action_allowed():

@@ -1681,6 +1681,7 @@ func touch_drop(point:Vector2) -> bool:
 		if sent:
 			motion.packet = {"stop":Vector2i(hero),"direction":motion.facing}
 		casting.chasing = -1
+		ground.mark_target(Time.get_ticks_msec())
 		loot.select(drops[id])
 	return true
 
@@ -1732,6 +1733,7 @@ func auto_inventory(session:Dictionary,now:int) -> Dictionary:
 		return merchant_action(now,session)
 	var next:int = loot.nearest(now,hero,drops,items,session.goods,prefs)
 	if next>=0:
+		ground.mark_target(now)
 		motion.cancel()
 		return take_drop(next)
 	return {}
@@ -1755,6 +1757,8 @@ func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
 	var enabled:bool = session.auto_config.get(3,{}).get(5,false) if session.get("auto_config") else false
 	var idle:bool = not motion.path and not striking and ready_to_move(now) and casting.pending<0 and casting.chasing<0 and conditions.steer_allowed()
 	var order:Dictionary = camp.tick(now,enabled,idle,gathering.duration>0,hero,session.get("gather_points",{}),terrain)
+	if order.has("walk") or order.has("collect"):
+		ground.mark_target(now)
 	if order.has("walk"):
 		return walk_to(order.walk)
 	if order.has("restart"):
@@ -1879,6 +1883,8 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if objective.type=="gather" and not complete and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
 			not motion.path.is_empty() or casting.waiting or striking,terrain)
+		if collect.has("walk") or collect.has("collect"):
+			ground.mark_target(now)
 		if collect.has("walk"):
 			return walk_to(collect.walk)
 		return collect
@@ -2071,6 +2077,8 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
 	if frozen or striking or casting.waiting:
 		return {}
+	ground.mark_target(now)
+	sprite_index.select_npc(result.get("npc",result.get("approach",0)))
 	if result.has("npc"):
 		if not conditions.action_allowed():
 			return {}
@@ -2386,6 +2394,7 @@ func visit_vendor(id:int) -> Dictionary:
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
 	if not ready_to_move(Time.get_ticks_msec()) or not conditions.action_allowed():
 		return {}
+	ground.mark_target(Time.get_ticks_msec())
 	var seller:Vector2 = players[id].point
 	var target := preload("res://game/shop.gd").approach(hero,seller,terrain)
 	if target.has("warning"):

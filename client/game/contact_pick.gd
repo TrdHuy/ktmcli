@@ -90,6 +90,7 @@ func step(game,session:Dictionary,now:int) -> Dictionary:
 	if game.striking or not game.ready_to_move(now):
 		return {}
 	game.interrupt_activity()
+	game.ground.mark_target(now)
 	if not target.gather:
 		game.sprite_index.select_npc(target.id)
 	var point:Vector2 = target.point
