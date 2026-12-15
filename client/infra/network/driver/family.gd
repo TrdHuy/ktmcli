@@ -2,10 +2,12 @@ extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
 var choices := {}
+var listing := false
 var pending := {}
 var roster := {}
 
 func clear():
+	listing = false
 	roster = {}
 	choices.clear()
 	pending = {}
@@ -16,7 +18,10 @@ func snapshot() -> Dictionary:
 	return current
 
 func receive(code:int,body:PackedByteArray,tips:Array=[]):
+	# A repeated open must not replace the data being edited or confirmed.
 	if code==50092:
+		if roster:
+			return
 		var info = Proto.decode("family",Proto.unwrap(body),[1])
 		if info==null:
 			tips.append("Truy vấn thông tin gia tộc thất bại, hãy thử lại!")
@@ -34,10 +39,13 @@ func receive(code:int,body:PackedByteArray,tips:Array=[]):
 	if code==50082:
 		pending = {"mode":"close"}
 	elif code==50085:
+		if listing:
+			return
 		var rows = Proto.parse(PackedStringArray(["*family_info"]),{1:[]},Proto.unwrap(body))
 		if rows==null:
 			tips.append("Truy vấn danh sách gia tộc thất bại, hãy thử lại!")
 			return
+		listing = true
 		choices.clear()
 		for row in rows[1]:
 			for field in [2,3,5,8]:
@@ -61,7 +69,7 @@ func request(intent:Dictionary,role:int,member:int,tips:Array) -> Array:
 			else:
 				return [50092,str(member)]
 		"close":
-			roster = {}
+			clear()
 		"create":
 			var title:String = intent.title
 			if title.is_empty():

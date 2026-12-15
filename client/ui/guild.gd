@@ -19,6 +19,8 @@ var panel := Panel.new()
 var name_box := LineEdit.new()
 var summary := Label.new()
 var create := Button.new()
+var close := Button.new()
+var page := ""
 var events := []
 
 func _ready():
@@ -36,8 +38,7 @@ func _ready():
 	members.position = Vector2(20,400)
 	members.size = Vector2(165,55)
 	members.text = "Thành viên"
-	members.pressed.connect(func(): events.append({"op":"guild","action":"members","page":1}))
-	var close := Button.new()
+	members.pressed.connect(child.bind("members"))
 	for node in [summary,close,name_box,create]:
 		panel.add_child(node)
 	close.position = Vector2(640,12)
@@ -80,10 +81,7 @@ func _ready():
 	cancel.position = Vector2(26,190)
 	cancel.size = Vector2(160,60)
 	cancel.text = "Hủy"
-	cancel.pressed.connect(func():
-		prompt.hide()
-		if action=="donate":
-			events.append({"op":"guild","action":"open"}))
+	cancel.pressed.connect(cancel_edit)
 	value.text_changed.connect(func(text):
 		if action=="donate":
 			send.disabled = not text.is_valid_int() or text.to_int()<=0)
@@ -95,10 +93,7 @@ func _ready():
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(286 if key=="land" else 141,55)
 		button.text = {"shares":"Cổ tức","vote":"Bình chọn","land":"Lãnh thổ"}[key]
-		button.pressed.connect(func():
-			if key=="land":
-				land.display({"rows":[],"total":0,"edit":false})
-			events.append({"op":"guild","action":key}))
+		button.pressed.connect(child.bind(key))
 		actions.add_child(button)
 	panel.add_child(land)
 	panel.hidden.connect(land.hide)
@@ -110,42 +105,92 @@ func _ready():
 func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
 
+func child(key:String):
+	var order := {"op":"guild","action":key}
+	if key=="members":
+		order.page = 1
+	# Activity opens immediately. The remaining children wait for a server reply.
+	if key=="land":
+		switch_page(key)
+		land.display({"rows":[],"total":0,"edit":false})
+	else:
+		panel.hide()
+	events.append(order)
+
+func switch_page(key:String):
+	page = key
+	panel.show()
+	if key!="land":
+		land.hide()
+	if key!="members":
+		list.hide()
+	if key!="board":
+		board.hide()
+	if key!="donate":
+		prompt.hide()
+	create.visible = key=="create"
+	name_box.visible = create.visible
+	summary.visible = key in ["home","create"]
+	close.visible = summary.visible
+	toggle_tools()
+
+func take_events() -> Array:
+	var result:Array = land.events+board.events+list.events+events
+	land.events = []
+	board.events = []
+	list.events = []
+	events = []
+	if (page=="board" and not board.visible) or (page=="land" and not land.visible) or (page=="members" and not list.visible):
+		panel.hide()
+	return result
+
+func cancel_edit():
+	if action=="donate":
+		if pending:
+			pending = {}
+			value.editable = true
+			hint.text = "Quỹ bang %s     Bạc hiện có %s"%[last[7],amount(last.silver)]
+			send.text = "Đồng ý"
+			return
+		panel.hide()
+		events.append({"op":"guild","action":"open"})
+	prompt.hide()
+
 func receive(view:Dictionary,schools:Dictionary={}):
 	if view.has("land"):
-		if panel.visible:
+		if panel.visible and page=="land":
 			land.display(view.land)
 		return
 	if view.has("board"):
-		panel.show()
+		switch_page("board")
 		board.display(view.board,schools)
 		return
 	if view.has("donated"):
-		if prompt.visible and action=="donate":
+		if panel.visible and page=="donate" and prompt.visible:
 			last[7] = view.amount
 			last.silver = view.get("silver",last.silver)
 			edit("donate")
 		return
-	if view.get("update") and not panel.visible:
+	if view.get("update") and (not panel.visible or page!="home"):
 		return
 	if view.has("members"):
-		panel.show()
+		switch_page("members")
 		list.display(view,schools)
 		return
 	if view.has("hide_members"):
-		list.hide()
+		if page=="members":
+			panel.hide()
 		return
-	list.hide()
 	if view.get("close"):
-		panel.hide()
+		if page=="create":
+			panel.hide()
 		return
-	panel.show()
-	create.visible = view.get("create",false)
-	members.visible = not create.visible
+	var next_page := "create" if view.get("create",false) else "home"
+	if panel.visible and page==next_page and not view.get("update"):
+		return
+	switch_page(next_page)
 	last = view
-	prompt.hide()
-	toggle_tools()
 	tools.get_child(4).visible = view.get("family_rank",0)==1
-	name_box.visible = create.visible
 	if create.visible:
 		name_box.clear()
 		summary.text = "Tạo bang hội     Phí 100 Vạn Bạc"
@@ -159,7 +204,7 @@ func receive(view:Dictionary,schools:Dictionary={}):
 const CAPTIONS := {"donate":"Cống hiến","withdraw":"Rút bạc","profit":"Lợi tức","slogan":"Tôn chỉ","quit":"Rời bang"}
 
 func toggle_tools():
-	tools.visible = not create.visible and not prompt.visible
+	tools.visible = page=="home" and not prompt.visible
 	members.visible = tools.visible
 	actions.visible = tools.visible
 
@@ -197,6 +242,7 @@ func edit(key:String):
 		"profit": hint.text = "Nhập lợi tức bang hội (50–100)"
 		"withdraw": hint.text = "Nhập số bạc muốn rút (1–%d)"%last.info[10]
 		"donate":
+			switch_page("donate")
 			value.text = "0"
 			hint.text = "Quỹ bang %s     Bạc hiện có %s"%[last[7],amount(last.silver)]
 	prompt.show()

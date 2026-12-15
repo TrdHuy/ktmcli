@@ -16,6 +16,7 @@ static func run(root, menu, service, codec):
 	view.receive(home)
 	for i in range(1,5):
 		assert(not view.tools.get_child(i).visible)
+	view.close.pressed.emit()
 	home.rank = 2
 	home.family_rank = 1
 	home.info[10] = 2

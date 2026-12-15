@@ -268,8 +268,14 @@ func send_team(action:String,other:int) -> bool:
 		team.changed = true
 	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.roster().has(other)):
 		return true
-	if action in ["approve","reject"] and (group==-1 or not team.applicants.has(other)):
-		return true
+	if action in ["approve","reject"]:
+		if not team.applicants.has(other):
+			return true
+		if group==-1:
+			tips.append("Bạn chưa có nhóm, không thể thêm thành viên vào!")
+			return true
+		if team.leader!=role_id or (action=="approve" and team.roster().has(other)):
+			return true
 	if (action=="create" and group!=-1) or (action=="leave" and group==-1):
 		return true
 	var packet:Array = team.request(action,other,group)
@@ -1131,6 +1137,11 @@ func map_change(payload:PackedByteArray):
 			for index in range(3,7):
 				character[index+9] = message[index]
 			lua_dialog.reset()
+			# These windows close on map changes. Keep the actual party.
+			team.dismiss()
+			team.changed = true
+			family.clear()
+			guild.clear()
 			steering.clear()
 			bots.clear()
 			peers.clear()
