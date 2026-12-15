@@ -156,7 +156,6 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Config/BulletConfig.cs	bbe206c1c30632f3256
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/BulletActionSetXML.cs	baca56fe918776465e2d26f0695a31c2abc0a0ac	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Character.cs	7963b33ca97cbe039ebd308baa15e05728405b8e	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Effect.cs	20d2bc1f7eaa298fcfd1a9474657a36770c6a06f	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
-Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Series.cs	d6f724410c2880b939e5577403115d999bf12267	PARTIAL	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs	5d14a36fc607a6a55dc713afe680b82abb2b3f51	PARTIAL	client/game/input/pad.gd	17	scripts/reference/Stick.cs
 Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs	fae04b0f40b2b1cfd2bfff524f6bbf20a5dda3c8	PORTED	client/game/input/pad.gd	17	scripts/reference/Stick.cs
 Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs	81c4ec718fa110bf6f723ebb38616a34b9027d23	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
@@ -214,7 +213,6 @@ Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Bullet/BulletActionSetSound.cs	2
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader.cs	03fd9bfcc80fbe82dee50e919e7c026c6e0bb919	PORTED	scripts/visuals.py	53	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/WeaponEnhanceConfigXML.cs	ed73a6b7941baeb5dd4042a12a0539c121ff6209	PORTED	scripts/visuals.py	53	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_WeaponEnhanceEffect.cs	fbe1075d97bc463ab0717d3eda82dd6bee3b2b4a	PORTED	scripts/visuals.py	53	scripts/reference/Visuals.cs
-Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/ElementData.cs	7e9a2fd9f48ba800647346cc113588461e88e3c5	PARTIAL	client/game/actors/presentation.gd	53	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Sound.cs	1565edc01b2f3c21f55bb8f96b0a14b0b63d02e4	PARTIAL	client/game/actors/presentation.gd	53	client/check.gd
 Assets/Scripts/Server/Tools/AStar/PathFinder.cs	2e98b04ef33076a747a18a0bab05c3a530a02642	PORTED	client/tests/weighted_path.gd	54	scripts/reference/Weighted.cs
 Assets/Scripts/Server/Tools/AStar/IPathFinder.cs	6734e9d6889202978edfde3b04115b38bab0e645	PORTED	client/tests/weighted_path.gd	54	scripts/reference/Weighted.cs
@@ -774,3 +772,5 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIRichText.cs	2149d853db2802445f6
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Effect.cs	20dfa55d4d822f0f62ba9776d8c6040cf313c28d	PORTED	client/game/actors/magic.gd	128	client/tests/character_action.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs	feda49cdd5927a60fb7fb3e53aff5d09b9dfbf0a	PARTIAL	client/game/actors/character_action.gd	128	client/tests/character_action.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs	866ae2ff5ddff2e9dc4fb8c731bdf94eca21a8e4	PARTIAL	client/game/actors/character_action.gd	128	client/tests/character_action.gd
+Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/ElementData.cs	7e9a2fd9f48ba800647346cc113588461e88e3c5	PORTED	client/game/actors/presentation.gd	128	scripts/test_elements.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Series.cs	d6f724410c2880b939e5577403115d999bf12267	PORTED	scripts/visuals.py	128	scripts/reference/Visuals.cs
