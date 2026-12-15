@@ -318,6 +318,9 @@ func handle(intent:Dictionary):
 				infra.perform(op,order)
 				ui.draw_panel.display(drawing.view())
 		"stall":
+			if intent.has("review"):
+				ui.stalls.review(intent)
+				return
 			if intent.action==1 and not game.riding:
 				ui.bag.hide()
 			if intent.has("warning"):
@@ -576,7 +579,7 @@ func _process(delta):
 			if ui.trade.visible:
 				ui.trade.set_inventory(updated_stock)
 			if ui.stalls.visible:
-				ui.stalls.set_inventory(updated_stock)
+				ui.stalls.set_inventory(preload("res://game/stall_items.gd").decorate(updated_stock,game.items,game.icons,game.rating))
 		if ui.submission.visible and not ui.submission.code.visible:
 			submission.sync(session.goods)
 			ui.submission.display(submission.view())
@@ -669,7 +672,7 @@ func _process(delta):
 	if session.trade:
 		ui.trade.display(preload("res://game/shop.gd").trade(session.trade,session.goods,game.items,session.money))
 	if session.stall:
-		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items))
+		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items,game.icons,game.rating),ui.hud.textures,game.capacity)
 	if ui.auto_panel.panel.visible and session.bag_events and session.phase=="playing":
 		ui.auto_panel.choices = game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route,ui.auto_panel.draft)
 		ui.auto_panel.refresh()
