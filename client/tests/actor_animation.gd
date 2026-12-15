@@ -44,6 +44,11 @@ static func run(root,Library,Updater,Field,Services):
 		"order":{"DEFAULT":{"Dirs":{str(job.direction):[5.0]}}}})
 	assert(field.suit_frame(true,0.1))
 	field.apply_outfit_voice()
+	# Movement continues the previous cursor. With one sprite this is
+	# already the repeat boundary, so its sound starts on the next tick.
+	assert(not field.state.cue)
+	assert(field.suit_frame(true,0.1))
+	field.apply_outfit_voice()
 	assert(field.state.cue=="gallop" and field.state.voice_pose=="RideRun")
 	var services = Services.new()
 	root.add_child(services)
@@ -70,6 +75,8 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	root.add_child(game)
 	root.add_child(services)
 	services.voice.bind(sounds)
+	check_cycles(game.leader_action.cycle)
+	game.leader_action.reset()
 	game.online = true
 	game.suit = {"Head":"h","Armor":"a","Rider":"","Weapon":"sword","Mantle":""}
 	game.visuals = {"cues":{"female":{"FreeAttack":{"SoundName":"sm001"}},"male":{}}}
@@ -147,3 +154,28 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	services.free()
 	game.free()
 	print("PASS character layers, atlas lifetime, attack cycle voices and peer visibility")
+
+static func check_cycles(loop):
+	# Standing resets the index. A direction or stride change continues
+	# immediately from that same index instead of seeking by elapsed time.
+	assert(loop.sample(0.0,"idle",0,8,1.0,false)==0)
+	assert(loop.sample(0.125,"idle",0,8,1.0,false)==1)
+	assert(loop.sample(0.0,"run",0,6,0.6,true)==2 and not loop.audible)
+	assert(loop.sample(0.0,"run",1,6,0.6,true)==3)
+	assert(loop.sample(0.0,"walk",1,6,0.6,true)==4)
+	assert(loop.sample(0.099,"walk",1,6,0.6,true)==4)
+	assert(loop.sample(5.0,"walk",1,6,0.6,true)==5)
+	var playback:int = loop.playback
+	assert(loop.sample(0.1,"walk",1,6,0.6,true)==5 and loop.cursor==-1)
+	assert(loop.sample(0.0,"walk",1,6,0.6,true)==0)
+	assert(loop.playback==playback+1 and loop.audible)
+	# A shorter action cannot index a sprite outside its own sheet.
+	loop.interrupt(11)
+	assert(loop.sample(0.0,"dash",3,4,0.4,true)==3 and not loop.audible)
+	assert(loop.sample(0.0,"dash",3,4,0.4,true)==0 and loop.audible)
+	assert(loop.sample(0.0,"idle",3,9,1.0,false)==0)
+	assert(loop.sample(0.0,"run",3,8,0.8,true)==1)
+	assert(loop.sample(0.01,"run",3,8,0.4,true)==2)
+	assert(loop.sample(0.049,"run",3,8,0.4,true)==2)
+	assert(loop.sample(0.001,"run",3,8,0.4,true)==3)
+	print("PASS role movement continuation, speed update, repeat yield, playback and slow tick")

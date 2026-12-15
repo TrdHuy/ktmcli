@@ -298,7 +298,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPi
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
-Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/actors/conditions.gd	105	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Browser.cs	3c9b6320119901b65a80a9efb332d90877eed905	PARTIAL	client/ui/friends.gd	107	client/check.gd
@@ -774,3 +773,4 @@ Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Face.cs	017e834ddda6eda0
 Assets/Scripts/FSPlay/KiemVu/UI/UINotificationTip/UINotificationTip.cs	45440b0f8a3985fa007387a10779f72eb7860ba4	PORTED	client/ui/notifications.gd	128	scripts/test_broadcast.gd
 Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs	932bf0ed0634a8b05e5d7b3a0f0dc676f57802fa	PORTED	client/game/actors/wardrobe.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PORTED	scripts/layer_packs.py	128	scripts/test_character_catalog.py
+Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/character_cycle.gd	128	client/tests/actor_animation.gd

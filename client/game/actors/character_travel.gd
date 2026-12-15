@@ -9,6 +9,7 @@ const SIT_TIME := 1.0
 const Trail = preload("res://game/actors/sprite_trail.gd")
 var trail:Trail
 var sampled_pose := ""
+var sampled_slot := 0
 var seated := false
 var flying := false
 var blink := false
@@ -107,4 +108,5 @@ func sample(poses:Array) -> Array:
 		return []
 	# Both clips play once. A seated character holds the final frame.
 	var span := duration if flying else SIT_TIME
-	return poses[mini(poses.size()-1,floori(age*poses.size()/span))]
+	sampled_slot = mini(poses.size()-1,floori(age*poses.size()/span))
+	return poses[sampled_slot]

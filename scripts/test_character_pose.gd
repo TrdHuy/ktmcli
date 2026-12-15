@@ -58,8 +58,10 @@ func verify():
 	assert(game.advance_players(0.1,OFFSET,AREA)[0].frame==0)
 	game.apply_motion([{"peer":12,"condition":STUN}])
 	assert(game.advance_players(0.1,OFFSET,AREA)[0].frame==0)
-	assert(game.advance_players(1.0,OFFSET,AREA)[0].frame==0)
-	assert(game.advance_players(0.1,OFFSET,AREA)[0].frame==1)
+	# A long update that clears stun resumes the paused coroutine once.
+	# Taking age modulo a ten-frame idle would incorrectly wrap to zero.
+	assert(game.advance_players(1.0,OFFSET,AREA)[0].frame==1)
+	assert(game.advance_players(0.1,OFFSET,AREA)[0].frame==2)
 	game.online = true
 	game.alive = true
 	game.armed = false
@@ -71,11 +73,14 @@ func verify():
 	game.advance(0.1,{"actors":0},0)
 	before = game.state
 	assert(before.action=="FreeRun" and before.fraction>0)
+	assert(before.body_frame==2)
+	assert(game.sprites.leader_frame(before,game.clips.FreeRun)%8==2)
 	game.apply_motion([{"condition":STUN}])
 	game.motion.facing = 4
 	game.advance(0.1,{"actors":0},0)
 	assert(game.state.paused_model.action==before.action and game.state.paused_model.fraction==before.fraction)
 	assert(game.state.paused_model.facing==before.facing and game.state.facing==4)
+	assert(game.state.paused_model.body_frame==before.body_frame)
 	game.apply_motion([{"condition":RESUME}])
 	game.advance(0.1,{"actors":0},0)
 	assert(game.state.action=="FreeNormalStand" and game.state.facing==4 and not game.state.has("paused_model"))
