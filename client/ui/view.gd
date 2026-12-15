@@ -4,6 +4,7 @@ var startup = preload("res://ui/startup.gd").new()
 var cover := preload("res://ui/loading.gd").new()
 var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
+var notifications = preload("res://ui/notifications.gd").new()
 var hint := Label.new()
 var button := Button.new()
 var npc_talk = preload("res://ui/npc_talk.gd").new()
@@ -122,6 +123,7 @@ func _ready():
 	add_child(dialogue)
 	add_child(rewards)
 	add_child(gains)
+	add_child(notifications)
 	add_child(cover)
 	add_child(startup)
 	add_child(access)
@@ -213,6 +215,7 @@ func layout(view:Vector2):
 	startup.layout(view)
 	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
+	notifications.layout(view)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
@@ -278,6 +281,10 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 
 func show_session(data:Dictionary):
+	if data.phase!="playing" and settings.visible:
+		notifications.reset()
+	if data.phase=="playing" and not settings.visible:
+		hint.text = ""
 	settings.visible = data.phase=="playing"
 	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
 	quick_items.visible = settings.visible
@@ -371,7 +378,10 @@ func show_session(data:Dictionary):
 			notice(data.failure)
 
 func notice(message:String):
-	hint.text = message
+	if settings.visible and message:
+		notifications.push(message)
+	else:
+		hint.text = message
 
 func outfit_status(text:String,loading:bool):
 	button.disabled = loading

@@ -492,6 +492,8 @@ func _process(delta):
 		ui.board.chart.factions = game.visuals.factions
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
+		if chat[4]==1 and chat[3] is String:
+			ui.notifications.broadcast(chat[3])
 		ui.chat.append(chat)
 	if session.phase=="playing":
 		process_windows(session)
