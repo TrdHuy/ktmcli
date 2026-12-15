@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Markup = preload("res://ui/hud/markup.gd")
 const Countdown = preload("res://ui/countdown.gd")
 
 var panel := Panel.new()
@@ -17,6 +18,7 @@ func _ready():
 	add_child(panel)
 	panel.size = Vector2(650,310)
 	panel.add_child(notice)
+	notice.bbcode_enabled = true
 	notice.position = Vector2(30,24)
 	notice.size = Vector2(590,115)
 	notice.add_theme_font_size_override("normal_font_size",22)
@@ -48,8 +50,8 @@ func sync_health(alive:bool,maps:Dictionary,map_id:int,point:Vector2) -> bool:
 	if visible or not maps.has(str(map_id)):
 		return false
 	var cell := Vector2i(point/20.0)
-	var location := "Địa điểm trọng thương: %s, vị trí (%d, %d)." % [maps[str(map_id)].Name,cell.x,cell.y]
-	update_prompt({"message":location+"\nĐối tượng đả thương: Chưa rõ.","allowed":false})
+	var location := "Địa điểm trọng thương: <color=green>%s</color>, vị trí <color=#42efff>(%d, %d)</color>." % [maps[str(map_id)].Name,cell.x,cell.y]
+	update_prompt({"message":location+"\nĐối tượng đả thương: <color=yellow>Chưa rõ</color>.","allowed":false})
 	return true
 
 func update_prompt(change:Dictionary):
@@ -65,7 +67,8 @@ func update_prompt(change:Dictionary):
 		elapsed = 0
 		expired = false
 		show()
-	notice.text = RegEx.create_from_string("</?(?:color|size|b|i)(?:=[^>]+)?>").sub(change.message,"",true)
+	var message := RegEx.create_from_string("</?(?:size|b|i)(?:=[^>]+)?>").sub(change.message,"",true)
+	notice.text = Markup.colors(message)
 	buttons[1].disabled = not change.allowed
 	_process(0)
 	if OS.is_debug_build():
