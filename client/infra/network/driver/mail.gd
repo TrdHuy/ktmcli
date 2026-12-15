@@ -13,6 +13,7 @@ var selected := 0
 var changed := false
 var open := false
 var reopening := false
+var detail_visible := false
 
 func clear():
 	letters.clear()
@@ -20,11 +21,12 @@ func clear():
 	changed = false
 	open = false
 	reopening = false
+	detail_visible = false
 
 func snapshot() -> Dictionary:
 	if not changed:
 		return {}
-	var state := {"open":open,"letters":letters.values().duplicate(true),"selected":selected}
+	var state := {"open":open,"letters":letters.values().duplicate(true),"selected":selected,"detail":detail_visible}
 	changed = false
 	open = false
 	return state
@@ -94,5 +96,6 @@ func receive(code:int,body:PackedByteArray) -> String:
 					selected = 0
 		_:
 			return ""
+	detail_visible = code in [366,367]
 	changed = true
 	return ""

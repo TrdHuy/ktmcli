@@ -103,10 +103,11 @@ func display(letters:Array,selected:int):
 		entry.clock.text = sent[1]
 		entry.sender.size.x = 195 if sent[0].is_empty() else 95
 		card.tooltip_text = "%s\n%s · %s"%[row[11],row[3],row[4]]
-		if id==selected:
-			card.add_theme_stylebox_override("normal",card.get_theme_stylebox("pressed"))
-		else:
-			card.remove_theme_stylebox_override("normal")
+		for state in ["normal","disabled"]:
+			if id==selected:
+				card.add_theme_stylebox_override(state,card.get_theme_stylebox("pressed"))
+			else:
+				card.remove_theme_stylebox_override(state)
 	for id in entries.keys():
 		if not seen.has(id):
 			var card:Button = entries[id].card
