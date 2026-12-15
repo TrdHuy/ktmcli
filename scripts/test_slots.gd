@@ -18,38 +18,61 @@ func tap(node:Control):
 
 func finish(cell:Reel):
 	for i in 1200:
-		if cell.passed>=cell.stop:
+		if cell.reel.passed>=cell.reel.stop:
 			break
 		cell._process(1.0/60)
-	assert(cell.passed==cell.stop and cell.offset==0)
+	assert(cell.reel.passed==cell.reel.stop and cell.reel.offset==0)
 
 func check_spin(cell:Reel):
 	cell.play_entry(cell.prizes[2].duplicate())
-	assert(cell.stop==-1)
+	assert(cell.reel.stop==-1)
 	cell.play_entry(cell.prizes[2])
-	assert(cell.stop==32)
+	assert(cell.reel.stop==32)
 	finish(cell)
-	assert(cell.first==2 and cell.tiles[2].position.y==0)
+	assert(cell.reel.first==2 and cell.tiles[2].position.y==0)
 	cell.play("37,1")
-	assert(cell.stop==34)
+	assert(cell.reel.stop==34)
 	finish(cell)
-	assert(cell.first==0)
+	assert(cell.reel.first==0)
 	cell.play_entry(cell.prizes[4])
 	finish(cell)
-	assert(cell.first==4)
+	assert(cell.reel.first==4)
 	cell.play_entry(cell.prizes[1],true)
-	assert(cell.stop==31 and cell.first==0)
+	assert(cell.reel.stop==31 and cell.reel.first==0)
 	cell._process(0.1)
-	var before:float = cell.offset
+	var before:float = cell.reel.offset
 	cell.halt()
 	cell._process(0.1)
-	assert(before>0 and cell.offset==before and cell.stop==-1)
+	assert(before>0 and cell.reel.offset==before and cell.reel.stop==-1)
 	cell.play("37,2")
-	assert(cell.stop==31)
+	assert(cell.reel.stop==31)
 	cell.play("37,99")
-	assert(cell.stop==31)
+	assert(cell.reel.stop==31)
+
+func simulation():
+	var reel = preload("res://ui/slot_simulation.gd").new()
+	var values := [{"id":1},{"id":1},{"id":2}]
+	reel.replace(values)
+	assert(reel.find_node(values[1])==1 and reel.find_node({"id":1})==-1)
+	reel.stop_index = 1
+	reel.auto_play = true
+	reel.activate()
+	assert(reel.stop==7 and reel.speed==100)
+	reel.advance(1.1)
+	assert(reel.passed==0)
+	reel.advance(0.01)
+	assert(reel.first==1 and reel.passed==1)
+	reel.halt()
+	reel.advance(1)
+	assert(reel.passed==1)
+	reel.rearrange()
+	assert(reel.first==0)
+	reel.replace([])
+	reel.activate()
+	assert(reel.stop==-1)
 
 func verify():
+	simulation()
 	var screen := View.new()
 	root.add_child(screen)
 	screen.startup.hide()
@@ -112,7 +135,7 @@ func verify():
 		tap(cell.preview)
 		assert(popup.visible)
 		panel.choose(637)
-		assert(not popup.visible and cell.stop==-1)
+		assert(not popup.visible and cell.reel.stop==-1)
 	panel.dismiss()
 	screen.free()
 	print("PASS slots and reward list, both tabs, rolling order, stop, previews, scrolling and modal input")

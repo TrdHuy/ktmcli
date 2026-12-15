@@ -2,10 +2,6 @@ extends Control
 
 const Card = preload("res://ui/recharge_card.gd")
 const Item = preload("res://ui/item_box.gd")
-# Distances in the original simulation are measured in prefab units.
-const HEIGHT := 110.0
-const ROUNDS := 5
-const ACCELERATION := 200.0
 const SIZE := 76.0
 
 var row := {}
@@ -20,11 +16,12 @@ var tiles := []
 var state := -1
 var frame := 0
 var elapsed := 0.0
-var stop := -1
-var passed := 0
-var first := 0
-var speed := 0.0
-var offset := 0.0
+var reel := preload("res://ui/slot_simulation.gd").new()
+
+func _init():
+	reel.rounds = 5
+	reel.velocity = 0.0
+	reel.acceleration = 200.0
 
 func _ready():
 	custom_minimum_size = Vector2(108,140)
@@ -66,6 +63,7 @@ func _ready():
 		if not is_visible_in_tree():
 			halt()
 		elif state!=-1:
+			reel.activate()
 			frame = 0
 			elapsed = 0.0
 			draw_effect()
@@ -75,6 +73,10 @@ func _ready():
 func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dictionary):
 	row = data
 	prizes = options
+	for old in tiles:
+		old.free()
+	tiles.clear()
+	reel.replace(prizes)
 	title.text = caption
 	title.tooltip_text = caption
 	progress.visible = online
@@ -121,7 +123,7 @@ func draw_effect():
 		effect.texture.region = Rect2((frame%10)*80,800+state*240+int(frame/10)*80,80,80)
 
 func update_clock():
-	set_process(is_visible_in_tree() and (effect.texture!=null or passed<stop))
+	set_process(is_visible_in_tree() and (effect.texture!=null or reel.passed<reel.stop))
 
 func play(prize:String):
 	var target := prize.split(",")
@@ -135,28 +137,21 @@ func play(prize:String):
 func play_entry(entry:Dictionary,rearrange:=false):
 	if not is_visible_in_tree():
 		return
-	for i in prizes.size():
-		if not is_same(entry,prizes[i]):
-			continue
-		if rearrange:
-			first = 0
-		# The destination is an index in the original list, the visible reel is cyclic.
-		stop = ROUNDS*prizes.size()+posmod(i-first,prizes.size())
-		speed = 0
-		passed = 0
+	var index := reel.find_node(entry)
+	if index>=0:
+		reel.play(index,rearrange)
 		draw_tiles()
 		update_clock()
-		return
 
 func halt():
-	stop = -1
+	reel.halt()
 	update_clock()
 
 func draw_tiles():
 	for i in tiles.size():
-		var distance := posmod(i-first,tiles.size())
+		var distance := posmod(i-reel.first,tiles.size())
 		tiles[i].visible = distance<2
-		tiles[i].position.y = (offset/HEIGHT-distance)*SIZE
+		tiles[i].position.y = (reel.offset/reel.height-distance)*SIZE
 
 func _process(delta:float):
 	if effect.texture:
@@ -165,15 +160,9 @@ func _process(delta:float):
 			elapsed = 0
 			frame = (frame+1)%30
 			draw_effect()
-	if passed>=stop:
+	if reel.passed>=reel.stop:
 		return
-	speed += ACCELERATION*delta*(1 if passed<=(stop>>1) else -1)
-	offset += speed*delta
-	if offset>HEIGHT:
-		offset -= HEIGHT
-		passed += 1
-		first = (first+1)%tiles.size()
-		if passed==stop:
-			offset = 0
-			update_clock()
+	reel.advance(delta)
+	if reel.passed==reel.stop:
+		update_clock()
 	draw_tiles()
