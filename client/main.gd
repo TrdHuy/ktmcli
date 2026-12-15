@@ -45,7 +45,7 @@ func _unhandled_input(event):
 			return
 		if game.online and ui.bag_at(event.position):
 			game.pause()
-			ui.open_bag(game.bag())
+			show_bag()
 			return
 		var slot:int = ui.quick_at(event.position)
 		if game.online and slot==5:
@@ -128,6 +128,16 @@ func cancel_bonus():
 	ui.resource_bonus.dismiss()
 
 
+func item_context() -> Dictionary:
+	var context := auto_context.duplicate()
+	context.sex = int(game.female)
+	context.factions = game.visuals.get("factions",{})
+	context.fallback_icon = game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
+	return context
+
+func show_bag():
+	ui.open_bag(preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context()))
+
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
@@ -156,14 +166,18 @@ func handle(intent:Dictionary):
 					ui.people.choose("rank",{})
 				"prayer":
 					ui.prayer.request(0)
+		"bag_action":
+			if ui.bag.visible:
+				ui.bag.act(intent,game.alive and game.conditions.action_allowed(),ui.chat.target.text)
+		"bag_modify","use_items":
+			if game.alive and game.conditions.action_allowed():
+				infra.perform(op,intent)
 		"inspect_item":
-			var context := auto_context.duplicate()
-			context.sex = int(game.female)
+			var context := item_context()
 			context.spells = game.spells.data if game.spells else {}
-			context.factions = game.visuals.factions
 			context.reputation = game.tables.get("reputation",[])
 			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
-			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}))
+			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:
 				ui.item_details.display(card,game.icons,ui.hud.textures)
 		"role_back","role_exit":
@@ -449,7 +463,7 @@ func _process(delta):
 		for item in changes[1]:
 			ui.rewards.push(item)
 		if ui.bag.visible:
-			ui.open_bag(game.bag())
+			show_bag()
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
 		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session),ui.hud.textures,ui.chat.target.text)
 	if not session.dialog.is_empty():

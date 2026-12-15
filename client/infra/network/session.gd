@@ -80,7 +80,15 @@ func snapshot() -> Dictionary:
 		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
+	const Modify = preload("res://infra/network/driver/bag_modify.gd")
+	if op in ["use_items","warehouse"] and data.has("item") and not Modify.current(data.item,driver.character):
+		return
 	match op:
+		"bag_modify":
+			if phase=="playing":
+				var request:String = Modify.request(data,driver.character,driver.role_id)
+				if request and not driver.send_text(131,request):
+					driver.interrupted()
 		"bonus_claim":
 			if phase=="playing" and not driver.send_text(50071,"%d:2"%driver.role_id):
 				driver.interrupted()
