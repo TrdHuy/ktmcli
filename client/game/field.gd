@@ -672,7 +672,7 @@ func receive_casts(session:Dictionary) -> Dictionary:
 		var skill:Dictionary = spells.data.skills.get(str(row[3]),{})
 		if skill and sex!=-1:
 			if actor==local_actor:
-				leader_action.cast(skill,row.get(6,false),row.get(2,pad.octant),session.get("attack_speed",0),session.get("cast_speed",0),is_flying())
+				leader_action.cast(skill,row.get(6,false),row.get(2,pad.octant),session.get("attack_speed",0),session.get("cast_speed",0),is_flying(),conditions.active.has(Conditions.STUN))
 			else:
 				RoleAction.remote(players[actor],session,row,skill)
 		magic.cast(actor,skill,sex,session.rate,display[8]==1)
@@ -725,7 +725,7 @@ func receive_casts(session:Dictionary) -> Dictionary:
 				# The broadcast updates the animation clock. Only the direct
 				# skill response releases the in-flight request.
 				skill_timing.confirm(confirmed,Time.get_ticks_msec())
-			if is_flying():
+			if is_flying() or not alive:
 				continue
 			seeking = 0
 			motion.cancel()
@@ -734,8 +734,9 @@ func receive_casts(session:Dictionary) -> Dictionary:
 				hero = event.point
 			motion.facing = event.facing
 			pad.octant = posmod(motion.facing,8)
-			striking = true
-			age = 0
+			if not conditions.active.has(Conditions.STUN):
+				striking = true
+				age = 0
 	if not warning.is_empty():
 		return {"warning":warning}
 	return {}
@@ -917,7 +918,11 @@ func step(dt:float,real_dt:float=-1.0):
 		else:
 			hero = posture.advance(hero,motion,dt if real_dt<0 else real_dt,conditions.active.has(Conditions.STUN) or display[5]==1)
 	if not conditions.active.has(Conditions.STUN):
-		age += dt*1000
+		if alive and leader_action.waiting and leader_action.waiting.name!="Wound" and not airborne:
+			striking = true
+			age = 0
+		else:
+			age += dt*1000
 	var next := ("Female-" if female else "")+("MeleeW" if armed else "Free")
 	if striking and action.trim_prefix("Female-") in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
 		striking = false
@@ -1278,6 +1283,10 @@ func steer(vitals:Dictionary,events:Array,data:Dictionary={}):
 	apply_motion(events,data)
 
 func apply_motion(events:Array,data:Dictionary={}):
+	if online and (not alive)!=leader_action.dead:
+		leader_action.advance(0,alive,false,false,false,motion.facing,0)
+		motion.cancel()
+		striking = false
 	if not alive:
 		posture.cancel()
 	for event in events:
@@ -1404,6 +1413,8 @@ func update_player(event:Dictionary):
 		elif event.has("hp"):
 			if other.hp<=0 and event.get("refresh",false):
 				return
+			if other.has("combat_pose") and (other.hp>0)!=(event.hp>0):
+				other.combat_pose.reset()
 			other.hp = event.hp
 			if other.hp<=0:
 				other.posture.cancel()
