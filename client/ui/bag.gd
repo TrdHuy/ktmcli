@@ -1,5 +1,7 @@
 extends PanelContainer
 
+const ItemBox = preload("res://ui/item_box.gd")
+var prompt = preload("res://ui/bag_prompt.gd").new()
 var balances := []
 var events := []
 var title := Label.new()
@@ -56,61 +58,101 @@ func _ready():
 		value.add_theme_font_size_override("font_size",15)
 		funds.add_child(value)
 		balances.append(value)
+	add_child(prompt)
+	hidden.connect(prompt.hide)
+	prompt.ok.pressed.connect(func():
+		var request:Dictionary = prompt.result()
+		if request:
+			events.append(request))
 
 func layout(view:Vector2):
 	size = Vector2(minf(view.x-44,558),minf(view.y-60,566))
 	position = ((view-size)*0.5).round()
 
 func display(data:Dictionary,textures:Dictionary):
-	for child in grid.get_children():
-		grid.remove_child(child)
-		child.queue_free()
+	var refresh := visible
 	selected.text = ""
 	title.text = "Túi đồ   %d/%d"%[data.used,data.capacity]
-	var vacant := StyleBoxFlat.new()
-	vacant.bg_color = Color("10171c")
-	vacant.border_color = Color("4e4840")
-	vacant.set_border_width_all(1)
-	vacant.set_corner_radius_all(4)
+	while grid.get_child_count()>data.capacity:
+		var last := grid.get_child(-1)
+		grid.remove_child(last)
+		last.queue_free()
+	var background := StyleBoxTexture.new()
+	if textures.get("bag_effects"):
+		background.texture = textures.bag_effects
+		background.region_rect = Rect2(0,0,80,80)
 	for i in data.capacity:
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(80,80)
-		button.disabled = not data.slots.has(i)
-		grid.add_child(button)
-		if button.disabled:
-			button.add_theme_stylebox_override("disabled",vacant)
-			continue
-		var item:Dictionary = data.slots[i]
-		var box:Array = item.icon
-		if not box.is_empty():
-			var atlas := AtlasTexture.new()
-			atlas.atlas = textures["items%d"%int(box[0])]
-			atlas.region = Rect2(box[1],box[2],box[3],box[4])
-			button.icon = atlas
-			button.expand_icon = true
-			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		else:
-			button.text = item.name
-			button.clip_text = true
-		var count := Label.new()
-		count.text = str(item.count)
-		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		count.add_theme_constant_override("outline_size",6)
-		count.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		button.add_child(count)
-		button.pressed.connect(show_item.bind(item))
-	scroll.scroll_vertical = 0
+		if grid.get_child_count()==i:
+			var cell := ItemBox.new()
+			grid.add_child(cell)
+			cell.pressed.connect(show_item.bind(cell))
+		var button:ItemBox = grid.get_child(i)
+		if background.texture:
+			for state in ["normal","disabled"]:
+				button.add_theme_stylebox_override(state,background)
+		button.display(data.slots.get(i,{}),textures,refresh)
+	if not refresh:
+		scroll.scroll_vertical = 0
 	show()
 	print("BAG_OPEN slots=",data.capacity," visible=",data.slots.size())
 
-func show_item(item:Dictionary):
+func show_item(button:ItemBox):
+	var item:Dictionary = button.entry
+	if not item or prompt.visible or button.disabled:
+		return
 	if item.has("source"):
-		events.append({"op":"inspect_item","row":item.source})
+		events.append({"op":"inspect_item","row":item.source,"actions":item.get("actions",[])})
 	selected.add_theme_color_override("font_color",item.color)
 	selected.text = "%s × %d"%[item.name,item.count]
 	print("BAG_SELECTED")
+
+func current(intent:Dictionary) -> Dictionary:
+	var index:int = intent.item.index
+	if index<0 or index>=grid.get_child_count():
+		return {}
+	var cell:ItemBox = grid.get_child(index)
+	for choice in cell.entry.get("actions",[]):
+		if choice.intent.action==intent.action and choice.intent.item==intent.item:
+			return cell.entry
+	return {}
+
+func act(intent:Dictionary,allowed:bool,whisper:String=""):
+	if not visible:
+		return
+	var item := current(intent)
+	selected.add_theme_color_override("font_color",Color.WHITE)
+	if not item:
+		selected.text = "Vật phẩm không tồn tại!"
+		return
+	var operations := {"use":"sử dụng vật phẩm","equip":"thay đổi trang bị","discard":"vứt bỏ vật phẩm"}
+	if not allowed and operations.has(intent.action):
+		selected.text = "Trong trạng thái bị khống chế không thể %s!"%operations[intent.action]
+		return
+	if not intent.get("confirmed",false):
+		match intent.action:
+			"equip":
+				if intent.item.binding==0:
+					prompt.ask(intent,"Trang bị hiện chưa khóa, sau khi mặc lên người sẽ khóa. Xác nhận mặc trang bị lên người?",whisper)
+					return
+			"discard":
+				prompt.ask(intent,"Xác nhận vứt bỏ vật phẩm %s?"%item.name,whisper)
+				return
+			"split":
+				prompt.ask(intent,"Nhập số lượng muốn tách",whisper)
+				return
+			"share":
+				prompt.ask(intent,"Quảng bá "+item.name,whisper)
+				return
+	match intent.action:
+		"use":
+			events.append({"op":"use_items","ids":[intent.item.db],"item":intent.item})
+		"share":
+			events.append({"op":"warehouse","action":"advertise","channel":intent.channel,"to":intent.to,
+				"content":intent.content,"db":intent.item.db,"site":0,"item":intent.item})
+		"equip","split","discard":
+			var request := intent.duplicate()
+			request.op = "bag_modify"
+			events.append(request)
 
 func wallet(labels:Array):
 	for i in balances.size():
