@@ -899,7 +899,7 @@ class Game(StreamRequestHandler):
                     return
                 if cmd == 107 and self.server.relocate.is_set():
                     if self.server.resident and self.server.quest_route.is_set():
-                        assert (data[4],data[5]) == (4675,3270),data
+                        assert (data[4],data[5]) == (4825,3270),data
                         assert not self.server.approached.is_set()
                         self.server.approached.set()
                         continue
@@ -927,7 +927,7 @@ class Game(StreamRequestHandler):
                     payload = record({1: 9, 2: data[2], 3: 3260, 5: 12, 6: 0})
                     self.wfile.write(struct.pack("<IH", len(payload) + 2, 413) + payload)
                     assert self.server.relocate.wait(15)
-                    npc = record({1: 621, 2: 3571, 3: "Guide", 5: 4630 if self.server.resident else 4750, 6: 3270, 7: 1})
+                    npc = record({1: 621, 2: 3571, 3: "Guide", 5: 4870 if self.server.resident else 4750, 6: 3270, 7: 1})
                     self.wfile.write(struct.pack("<IH", len(npc) + 2, 408) + npc)
                     continue
                 continue
@@ -1736,7 +1736,7 @@ def run():
         adb("shell","input","tap","960","528")
         assert answered.wait(4)
         if options.resident:
-            print("PASS marker 4750, displaced NPC 4630, approach 4675 and reply to instance 621")
+            print("PASS marker 4750, displaced NPC 4870, approach 4825 and reply to instance 621")
             return
         time.sleep(0.5)
         capture("dismissed")
