@@ -31,15 +31,15 @@ func verify():
 	var config := {"origin":args[0],"app_version":1}
 	var store = updater.store
 	assert(store.previous()==null)
+	var started := Time.get_ticks_msec()
 	await updater.start(config)
-	assert(updater.status.phase=="error" and updater.status.reason=="verification actors")
-	assert(store.previous()==null and updater.active.is_empty())
-	rejected(store,manifest.packs.actors)
-	await updater.start(config)
+	assert(Time.get_ticks_msec()-started>=1900)
 	assert(updater.status.phase=="ready" and updater.status.reason=="")
 	var stable:Dictionary = store.previous()
 	assert(stable.packs==manifest.packs)
+	started = Time.get_ticks_msec()
 	await updater.start(config)
+	assert(Time.get_ticks_msec()-started>=9900)
 	assert(updater.status.phase=="ready" and updater.status.reason=="verification actors")
 	assert(store.previous()==stable and updater.active==stable)
 	rejected(store,manifest.replacement)
@@ -58,15 +58,19 @@ func verify():
 	assert(progress.done==progress.total and progress.done>0)
 	assert((await offline.listing(updater,{"6":map})).missing.is_empty())
 	DirAccess.remove_absolute(store.path(manifest.grid))
-	progress = {"done":0,"total":0}
-	assert((await updater.load_region(6,map,progress)).is_empty())
-	assert(not updater.busy and not progress.has("request"))
-	rejected(store,manifest.grid)
+	started = Time.get_ticks_msec()
 	for attempt in 2:
 		progress = {"done":0,"total":0}
 		var region:Dictionary = await updater.load_region(6,map,progress)
+		assert(Time.get_ticks_msec()-started>=1900)
+		assert(not updater.busy and not progress.has("request"))
 		assert(region.id==6 and progress.done==progress.total and progress.done>0)
 		assert(updater.loader.tiles([1])[1].get_size()==Vector2(2048,2048))
+	started = Time.get_ticks_msec()
+	assert((await updater.load_region(6,map,progress)).is_empty())
+	assert(Time.get_ticks_msec()-started>=7900)
+	assert(not updater.busy and updater.loader.tiles([1])[1].get_size()==Vector2(2048,2048))
+	rejected(store,manifest.invalid_images)
 	print("PASS ZIP updater truncation, fallback, optional retry, map retry and tile decode")
 	updater.queue_free()
 	await process_frame
