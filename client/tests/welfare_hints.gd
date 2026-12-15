@@ -76,6 +76,11 @@ static func check(panel,driver,Proto):
 	assert(bar.report.text=="34 s")
 	bar.experience(23,100)
 	assert(bar.report.text=="23/100" and bar.value==23)
+	bar.set_progress(42)
+	assert(bar.report.text=="42/100")
+	bar.max_value = 135
+	bar.force_update_text()
+	assert(bar.report.text=="42/135")
 	bar.experience(23,0)
 	assert(bar.report.text=="Cấp tối đa" and bar.value==0 and bar.max_value==1)
 	bar.experience(-1,0)

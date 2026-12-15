@@ -2,7 +2,8 @@ extends ProgressBar
 
 var suffix := "%"
 var report := Label.new()
-var custom_text:Variant = null
+enum Format { SUFFIX, EXPERIENCE, MAX_LEVEL, UNAVAILABLE }
+var format := Format.SUFFIX
 
 func _init():
 	show_percentage = false
@@ -25,19 +26,23 @@ func set_progress(amount:int):
 		update_text(amount)
 
 func update_text(amount:float):
-	report.text = str(int(amount))+suffix if custom_text==null else str(custom_text)
+	match format:
+		Format.EXPERIENCE:
+			report.text = "%d/%d"%[int(value),int(max_value)]
+		Format.MAX_LEVEL:
+			report.text = "Cấp tối đa"
+		Format.UNAVAILABLE:
+			report.text = "N/A"
+		_:
+			report.text = str(int(amount))+suffix
 
 func force_update_text():
 	update_text(value)
 
 func experience(current:int,threshold:int):
+	# The crafting label reads the live range on every change and forced refresh.
+	format = Format.UNAVAILABLE if current==-1 else (Format.MAX_LEVEL if threshold<=0 else Format.EXPERIENCE)
 	min_value = 0
-	if current==-1 or threshold<=0:
-		max_value = 1
-		value = 0
-		custom_text = "N/A" if current==-1 else "Cấp tối đa"
-	else:
-		max_value = threshold
-		value = current
-		custom_text = "%d/%d"%[int(value),int(max_value)]
+	max_value = threshold if format==Format.EXPERIENCE else 1
+	set_progress(current if format==Format.EXPERIENCE else 0)
 	force_update_text()
