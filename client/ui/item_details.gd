@@ -131,7 +131,10 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	content.clear()
 	for row in data.lines:
 		content.push_color(Color(row[1]))
-		content.add_text(row[0]+"\n")
+		if row.size()>2:
+			content.append_text(preload("res://ui/hud/markup.gd").colors(row[2])+"\n")
+		else:
+			content.add_text(row[0]+"\n")
 		content.pop()
 	content.scroll_to_line(0)
 	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20),Vector2(0,MAX_BODY),false,true).y

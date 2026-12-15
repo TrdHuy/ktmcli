@@ -73,6 +73,7 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	assert(model.groups.size()==1 and not model.view().rows)
 	check_support(model,spells,symbols,tip,Spells)
 	check_properties(model,spells,symbols,tip)
+	check_colors(model,spells,symbols,tip)
 	tip.free()
 	panel.free()
 	print("PASS skill tree cards, allocation, current and next tooltip, tabs and branch")
@@ -131,3 +132,24 @@ static func check_properties(model,spells,symbols:Dictionary,tip):
 	var same:String = spells.skill(200).Name
 	assert(labels[1219].contains("Khi thi triển [%s] đồng thời thi triển [%s]"%[same,same]))
 	print("PASS series, trap range, support-only missiles, nearby bonus and chained skill descriptions")
+
+static func check_colors(model,spells,symbols:Dictionary,tip):
+	var labels := {}
+	for id in [21,231,1215]:
+		model.load_rows({"Subs":{}},0,150,0,[{2:id,3:1,6:0,7:true}],spells.data.skills,1)
+		var data:Dictionary = model.details(0,spells,symbols,{},0)
+		var rich := []
+		for row in data.main.lines:
+			if row.size()>2:
+				rich.append(row[2])
+		var spans := "\n".join(rich)
+		assert(spans.contains("Cấp hiện tại: <color=#ffdd00>1/"))
+		if id==21:
+			assert(spans.contains("<color=#ffff1a>50</color> (<color=#cccccc>Vô</color>)"))
+		data.main.lines.append(["","ffffff","<color=red>[url=ghost]x[/url]</color>"])
+		tip.display(data,{},{})
+		labels[id] = tip.cards[0].body.get_parsed_text()
+		assert(not labels[id].contains("<color") and labels[id].contains("[url=ghost]x[/url]"))
+	assert(labels[231].contains("Khi sinh lực giảm xuống dưới 25%, có tỷ lệ 100% kích hoạt:"))
+	assert(labels[1215].contains("Khi mất trạng thái [%s], có tỷ lệ 20%% kích hoạt:"%spells.skill(497).Name))
+	print("PASS skill colors, literal brackets and conditional cast previews")
