@@ -70,7 +70,7 @@ func step(game,session:Dictionary,now:int) -> Dictionary:
 		return {}
 	var target := pending
 	var records:Dictionary = points if target.gather else residents
-	if not is_same(records.get(target.id),target.row) or not game.alive or game.striking or game.casting.waiting:
+	if not is_same(records.get(target.id),target.row) or not game.alive or game.is_flying():
 		cancel()
 		return {}
 	if destination!=null:
@@ -87,7 +87,11 @@ func step(game,session:Dictionary,now:int) -> Dictionary:
 		return {"warning":"Trong trạng thái bán hàng không thể thao tác!"}
 	if not game.conditions.steer_allowed():
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
+	if game.striking or not game.ready_to_move(now):
+		return {}
 	game.interrupt_activity()
+	if not target.gather:
+		game.sprite_index.select_npc(target.id)
 	var point:Vector2 = target.point
 	if game.hero.distance_to(point)<=50.0:
 		if not game.conditions.action_allowed():

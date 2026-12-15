@@ -730,6 +730,8 @@ func _process(delta):
 					ui.chat.append(gain.chat)
 	if not session.bag_events.is_empty():
 		var changes:Array = game.refresh_bag(session.goods,session.bag_events)
+		if session.phase=="playing" and changes[2]:
+			send_motion(changes[2])
 		for text in changes[0]:
 			ui.notice(text)
 		for item in changes[1]:

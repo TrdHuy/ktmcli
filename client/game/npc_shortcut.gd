@@ -40,7 +40,7 @@ func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionar
 		scan_at = now+1000
 	if not clicked and not approaching:
 		return {}
-	if not game.alive or game.is_flying() or game.striking or game.casting.waiting:
+	if not game.alive or game.is_flying():
 		approaching = 0
 		return {}
 	if not clicked:
@@ -65,7 +65,10 @@ func interact(game,id:int,point:Vector2,now:int,selling:bool) -> Dictionary:
 		return {"warning":"Trong trạng thái bán hàng không thể thao tác!"}
 	if not game.conditions.steer_allowed():
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
+	if game.striking or not game.ready_to_move(now):
+		return {}
 	game.interrupt_activity()
+	game.sprite_index.select_npc(id)
 	if game.hero.distance_to(point)<=TALK:
 		if not game.conditions.action_allowed():
 			return {}

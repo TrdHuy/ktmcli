@@ -9,7 +9,19 @@ var by_template := {}
 var states := []
 var marks := {}
 
+var selected_npc := 0
+
+func select_npc(id:int):
+	selected_npc = NPC_BASE+id
+
+func selection(player:int,monster:int) -> int:
+	if player>0 or monster>0:
+		selected_npc = 0
+		return player if player>0 else monster
+	return selected_npc
+
 func clear():
+	selected_npc = 0
 	residents.clear()
 	by_template.clear()
 	states.clear()
@@ -40,6 +52,8 @@ func sync(rows:Dictionary,tasks,changed:bool) -> Array:
 		return []
 	var replaced := {}
 	if rebuild:
+		if selected_npc and not is_same(rows.get(selected_npc-NPC_BASE),residents.get(selected_npc)):
+			selected_npc = 0
 		for id in marks:
 			if not is_same(rows.get(id-NPC_BASE),residents.get(id)):
 				replaced[id] = true
