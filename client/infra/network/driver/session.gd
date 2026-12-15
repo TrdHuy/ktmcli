@@ -923,7 +923,7 @@ func choose(index:int) -> bool:
 func choices() -> Array:
 	var rows := []
 	for i in mini(roster.size(),4):
-		rows.append({"name":roster[i].name,"level":roster[i].level,"faction":roster[i].faction})
+		rows.append({"name":roster[i].name,"level":roster[i].level,"faction":roster[i].faction,"sex":roster[i].sex})
 	return rows
 
 func enter() -> bool:

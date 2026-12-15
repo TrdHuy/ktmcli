@@ -143,6 +143,13 @@ func exercise():
 		quit(1)
 		return
 	assert(not Catalog.valid({"schema":2},1))
+	assert(Catalog.required({})==["world","actors"])
+	assert(Catalog.required({"intro":{}})==["world","actors","intro"])
+	var intro_clip := {"first":4,"repeat":2,"start":0,"stop":1,"scale":2,"frames":[[0,1,15,15,-42,7]]}
+	const IntroLoader = preload("res://infra/content/asset_loader.gd")
+	assert(IntroLoader.valid_intro(intro_clip,Vector2(16,16)))
+	intro_clip.frames[0][2] = 17
+	assert(not IntroLoader.valid_intro(intro_clip,Vector2(16,16)))
 	var flow = preload("res://app/flow.gd").new()
 	assert(flow.decide({"op":"select"})=="")
 	assert(flow.decide({"op":"login"})=="login")

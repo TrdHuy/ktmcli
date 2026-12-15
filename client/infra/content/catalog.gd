@@ -13,7 +13,7 @@ static func valid(doc, version:int) -> bool:
 		return false
 	for id in doc.packs:
 		var item = doc.packs[id]
-		if id not in ["world","actors","outfit"] or not item is Dictionary:
+		if id not in ["world","actors","outfit","intro"] or not item is Dictionary:
 			return false
 		if item.get("group")!=("optional" if id=="outfit" else "required"):
 			return false
@@ -25,6 +25,9 @@ static func valid(doc, version:int) -> bool:
 		if int(item.size)<=0 or int(item.size)>67108864:
 			return false
 	return true
+
+static func required(packs:Dictionary) -> Array:
+	return ["world","actors","intro"] if packs.has("intro") else ["world","actors"]
 
 static func integer(value) -> bool:
 	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and value==int(value)

@@ -354,6 +354,10 @@ func _process(delta):
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
 		ui.form.factions = game.visuals.get("factions",{})
+		if session.phase=="roster":
+			var intro:Dictionary = infra.roster_art()
+			ui.form.picker.intros = intro.get("clips",[])
+			ui.form.picker.sheets = intro.get("sheets",[])
 		ui.show_session(session)
 		ui.client_dialog.present(preload("res://app/client_dialog.gd").session(session.phase,session.get("failure","")))
 		game.session(session)
