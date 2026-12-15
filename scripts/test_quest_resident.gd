@@ -55,6 +55,10 @@ func verify():
 		var result:Dictionary = game.arrival(500,change=="stall")
 		assert(result.has("warning") if change=="stall" else result.is_empty())
 		assert(not game.seeking)
+		if change=="busy":
+			game.interrupt_activity()
+			assert(game.casting.waiting)
+			game.casting.resolve(0)
 	start(game,[near])
 	game.terrain.mask[8*32+5] = 0
 	assert(game.arrival(100).target==Vector2i(220,100))
