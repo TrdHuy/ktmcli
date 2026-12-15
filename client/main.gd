@@ -121,7 +121,7 @@ func _unhandled_input(event):
 				game.touch_drop(event.position)
 		return
 	if event is InputEventScreenTouch and not event.pressed and monster_pick.release(game,event):
-		ui.nearby.focus_peer({})
+		ui.nearby.target.clear()
 		return
 	game.accept(event)
 
@@ -400,7 +400,9 @@ func handle(intent:Dictionary):
 			produce(intent)
 		"people":
 			if intent.action=="browse":
-				ui.people.other(game.nearby_ids.get(intent.role,{}),game.visuals.get("portraits",{}),ui.hud.textures)
+				var face = ui.nearby.target
+				if intent.role==game.relations.target and face.role==intent.role and not face.bot and is_same(face.source,game.nearby_ids.get(intent.role)):
+					ui.people.other(face.source,game.visuals.get("portraits",{}),ui.hud.textures)
 			else:
 				infra.perform(op,intent)
 		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","team","chat","second_password","message_reply","revive","challenge","specials","territories":
@@ -674,7 +676,7 @@ func _process(delta):
 	if contact.has("npc") or (contact.has("path") and not contact_pick.pending.get("gather",true)):
 		monster_pick.stop()
 		game.relations.target = 0
-		ui.nearby.focus_peer({})
+		ui.nearby.target.clear()
 	if contact.has("path"):
 		infra.perform("motion",contact)
 	elif contact.has("collect"):
@@ -914,7 +916,7 @@ func _process(delta):
 			contact_pick.cancel()
 			npc_shortcut.approaching = 0
 			monster_pick.stop()
-			ui.nearby.focus_peer({})
+			ui.nearby.target.clear()
 			infra.perform("motion",move)
 		elif move.has("warning"):
 			ui.notice(move.warning)
@@ -984,7 +986,7 @@ func _process(delta):
 	if shortcut.has("path") or shortcut.has("npc"):
 		monster_pick.stop()
 		game.relations.target = 0
-		ui.nearby.focus_peer({})
+		ui.nearby.target.clear()
 	if shortcut.has("path"):
 		infra.perform("motion",shortcut)
 	elif shortcut.has("npc"):
@@ -1331,6 +1333,7 @@ func focus_role(id:int):
 	game.casting.selected = -1
 	monster_pick.stop()
 	game.relations.target = id
+	ui.nearby.target.clear()
 	ui.nearby.age = 0.2
 	process_vendor(game.visit_vendor(id))
 
@@ -1348,13 +1351,12 @@ func refresh_nearby(data:Dictionary,delta:float):
 	panel.enemy_elapsed += delta
 	panel.age += delta
 	var id:int = game.relations.target
-	if panel.age>=0.2 and (id or panel.peer_id):
-		panel.age = 0.0
-		if not data.nearby.has(id):
-			game.relations.target = 0
-			panel.focus_peer({})
-		else:
-			panel.focus_peer(game.relations.describe(data.nearby[id],game.visuals.factions),game.visuals.portraits,ui.hud.textures)
+	if id or panel.target.role>0:
+		var due:bool = panel.age>=0.2 or panel.target.role!=id
+		if due:
+			panel.age = 0.0
+		game.relations.target = panel.target.display(id,data.nearby,data.bot_headers,game.visuals.factions,
+			game.visuals.get("portraits",{}),game.elements,ui.hud.textures,due,panel.launch.visible)
 	var scan_near:bool = panel.panel.visible and panel.elapsed>=1.0
 	var scan_enemies:bool = panel.enemy_elapsed>=1.0
 	if not scan_near and not scan_enemies:

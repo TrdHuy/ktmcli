@@ -281,6 +281,7 @@ def convert(root, out):
                 "Btn_TayDanh",
                 "Male_1",
                 "Avarta_Class",
+                "Avarta_ClassKhac",
                 "Background_name",
                 "Bottom_Icon_KyNang",
                 "btn_dung", "btn_dung_active", "Loading_NhatDo", "Loading_NhatDo_Load",

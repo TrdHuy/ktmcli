@@ -5,8 +5,7 @@ var launch := Button.new()
 var panel := Panel.new()
 var rows := VBoxContainer.new()
 var enemies := Control.new()
-var target := Button.new()
-var peer_id := 0
+var target = preload("res://ui/other_face.gd").new()
 var elapsed := 1.0
 var age := 0.2
 
@@ -38,13 +37,7 @@ func _ready():
 		caption.add_theme_font_size_override("font_size",30)
 		caption.add_theme_constant_override("outline_size",4)
 	add_child(target)
-	target.position = Vector2(788,10)
-	target.size = Vector2(286,98)
-	target.clip_text = true
-	target.expand_icon = true
-	target.add_theme_constant_override("icon_max_width",70)
-	target.hide()
-	target.pressed.connect(func():events.append({"op":"people","action":"browse","role":peer_id}))
+	target.avatar.pressed.connect(browse)
 	add_child(panel)
 	panel.size = Vector2(441,328.7757)
 	panel.hide()
@@ -87,6 +80,7 @@ func label(container:Control,x:int,y:int,width:int,height:int,tint:Color) -> Lab
 	return field
 
 func layout(view:Vector2):
+	target.layout(view)
 	var factor := minf(view.x/2230.0,view.y/1080.0)
 	panel.scale = Vector2.ONE*factor
 	panel.position = Vector2(0,view.y/2-(132.11215+panel.size.y/2)*factor)
@@ -144,24 +138,20 @@ func display(data:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 func portrait(id:int,info:Dictionary,textures:Dictionary):
 	var image = textures.get(info.get("SpriteName",""))
 	if image:
-		if id==peer_id:
-			target.icon = image
+		if id==target.role and not target.bot:
+			target.icon.texture = image
 		for button in enemies.get_children():
 			if button.visible and button.get_meta("role",0)==id:
 				button.icon = image
 
-func focus_peer(entry:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
-	if peer_id!=entry.get("id",0):
-		target.icon = null
-	peer_id = entry.get("id",0)
-	if peer_id:
-		portrait(peer_id,portraits.get(str(entry.get("picture",0)),{}),textures)
-		target.text = "%s    Cấp %d    %s\n%d/%d"%[entry.name,entry.level,entry.school,entry.hp,entry.maximum]
-	target.visible = launch.visible and peer_id!=0
+func browse():
+	var role:int = target.clicked()
+	if role>0:
+		events.append({"op":"people","action":"browse","role":role})
 
 func reset():
 	panel.hide()
-	focus_peer({})
+	target.clear()
 	display({"near":[],"enemies":[]})
 	scroll.scroll_vertical = 0
 	elapsed = 1.0
