@@ -476,7 +476,7 @@ if __name__ == "__main__":
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
     compare("pulse", "heartbeat", 18, [])
     compare("motion", "movement directions", 1444, [])
-    compare("stick", "floating stick", 174, [])
+    compare("stick", "floating stick", 966, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
     sdk = "FSPlay/KiemVu/Network/Data/SDKProtobuf/"
     compare(

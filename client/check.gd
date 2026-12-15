@@ -620,6 +620,11 @@ func compare_stick(path:String):
 		var row:Dictionary = JSON.parse_string(file.get_line())
 		for factor in [1.0,0.5]:
 			var current = pad if factor==1.0 else small_pad
+			current.axis = int(row.axis)
+			current.snap_x = bool(int(row.snaps)&1)
+			current.snap_y = bool(int(row.snaps)&2)
+			current.dead_zone = -row.zone
+			current.handle_range = -row.range
 			var p := Vector2(row.x,1080-row.y)*float(factor)
 			var event:InputEvent
 			if row.phase=="drag":
@@ -628,7 +633,7 @@ func compare_stick(path:String):
 				event = Touch.contact(0,p,row.phase=="down")
 			var view := Vector2(2230,1080)*float(factor)
 			current.accept(event,view)
-			assert(current.intent.distance_to(Vector2(row.dx,-row.dy))<0.00001)
+			assert(current.intent.distance_to(Vector2(row.dx,-row.dy))<0.00001, str([count,row,current.intent]))
 			var visual:Dictionary = current.presentation(view)
 			assert(visual.center.distance_to(Vector2(row.cx,1080-row.cy)*float(factor))<0.001)
 			assert(visual.offset.distance_to(Vector2(row.kx,-row.ky)*float(factor))<0.001)

@@ -153,7 +153,7 @@ Assets/Scripts/FSPlay/KiemVu/Entities/Config/BulletConfig.cs	bbe206c1c30632f3256
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/BulletActionSetXML.cs	baca56fe918776465e2d26f0695a31c2abc0a0ac	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Character.cs	7963b33ca97cbe039ebd308baa15e05728405b8e	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Effect.cs	20d2bc1f7eaa298fcfd1a9474657a36770c6a06f	PORTED	scripts/visuals.py	15	scripts/reference/Visuals.cs
-Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs	5d14a36fc607a6a55dc713afe680b82abb2b3f51	PARTIAL	client/game/input/pad.gd	17	scripts/reference/Stick.cs
+Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs	5d14a36fc607a6a55dc713afe680b82abb2b3f51	PORTED	client/game/input/pad.gd	128	scripts/reference/Stick.cs
 Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs	fae04b0f40b2b1cfd2bfff524f6bbf20a5dda3c8	PORTED	client/game/input/pad.gd	17	scripts/reference/Stick.cs
 Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs	81c4ec718fa110bf6f723ebb38616a34b9027d23	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs	43342b0488f32c6dc6673ff78569c5073b7c34c4	PARTIAL	client/infra/network/driver/updates.gd	18	scripts/reference/Updates.cs
