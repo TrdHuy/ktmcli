@@ -29,13 +29,13 @@ func clear():
 	previous = Vector2.INF
 	ignored.clear()
 
-func target(population:Dictionary,code:int,camp:int,hero:Vector2,exclude:Dictionary={},radius:=-1,config:Dictionary={}) -> int:
+func target(population:Dictionary,code:int,camp:int,hero:Vector2,exclude:Dictionary={},radius:=-1,config:Dictionary={},creatures:Dictionary={}) -> int:
 	if code<=0:
 		return -1
 	var current:Dictionary = population.get(assigned,{})
 	if current and not exclude.has(assigned) and current[11]==code and Target.Casting.eligible(current,camp):
 		return assigned
-	var data := {"monsters":population,"camp":camp,"auto_config":config}
+	var data := {"monsters":population,"camp":camp,"auto_config":config,"creatures":creatures}
 	return Target.search(data,{},hero,false,{},radius,false,false,code,exclude,-1)
 
 func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2,busy:bool,moving:=false,radius:=-1) -> Dictionary:
@@ -53,7 +53,7 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 	stationary = mini(stationary+1,101) if hero==previous else 0
 	previous = hero
 	var units:Dictionary = session.monsters
-	var next := target(units,objective.id,session.camp,hero,{},radius,session.get("auto_config",{}))
+	var next := target(units,objective.id,session.camp,hero,{},radius,session.get("auto_config",{}),session.get("creatures",{}))
 	if next>=0 and next==assigned:
 		var current:int = units[next][9]
 		var progress := current!=hp
@@ -71,7 +71,7 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 						" stationary=",stationary," moving=",moving," failed=",blocked)
 				stationary = 0
 			ignored[assigned] = true
-			next = target(units,objective.id,session.camp,hero,ignored)
+			next = target(units,objective.id,session.camp,hero,ignored,-1,{},session.get("creatures",{}))
 	if next!=assigned:
 		changed = now
 		failed = -1
@@ -82,7 +82,7 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 	return {"attack":assigned}
 
 func replace_target(now:int,session:Dictionary,code:int,hero:Vector2) -> int:
-	assigned = target(session.monsters,code,session.camp,hero,{assigned:true},-1,session.get("auto_config",{}))
+	assigned = target(session.monsters,code,session.camp,hero,{assigned:true},-1,session.get("auto_config",{}),session.get("creatures",{}))
 	changed = now
 	failed = -1
 	hp = session.monsters.get(assigned,{}).get(9,0)

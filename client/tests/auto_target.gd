@@ -100,6 +100,7 @@ static func run(root,Target,Hunt,Field,Spells,Driver):
 		"TargetType":"enemy","WeaponLimit":0,"FactionID":0,"SubID":0,"RawPropertiesConfig":"test"}},"curves":{}})
 	game.players = people()
 	game.bar = [1]
+	check_manual(game,state())
 	game.skill_buttons.mode = game.skill_buttons.PK
 	x.auto_config[1][10] = true
 	x.auto_config[1][9] = true
@@ -125,3 +126,58 @@ static func run(root,Target,Hunt,Field,Spells,Driver):
 	assert(not game.cast_step(x) and not game.casting.waiting and game.auto_target.queued==-1)
 	game.free()
 	print("PASS automatic PK recheck, farm retaliation and target removed before cast")
+
+static func check_manual(game,data:Dictionary):
+	var cast = game.casting
+	var skill:Dictionary = game.spells.skill(1)
+	# Initial mode is not training. Even a valid closer monster gives way to a player.
+	cast.selected = 21
+	game.queue_cast(0)
+	assert(game.cast_step(data).target==3 and game.relations.target==3)
+	cast.resolve(0)
+	game.toggle_combat(game.skill_buttons.FARM)
+	game.toggle_combat(0)
+	assert(game.combat.training and not game.skill_buttons.mode)
+	cast.selected = 21
+	game.queue_cast(0)
+	assert(game.cast_step(data).target==21 and not game.relations.target)
+	cast.resolve(0)
+	# With no selection in training, the unrestricted search uses distance.
+	cast.selected = -1
+	game.queue_cast(0)
+	assert(game.cast_step(data).target==21)
+	cast.resolve(0)
+	cast.selected = -1
+	var drawn := {21:{"point":Vector2(50,0)}}
+	assert(cast.choose_target(skill,data,game.hero,game.players,true,true,true,drawn).id==3)
+	game.creatures = drawn
+	var selection:Dictionary = game.targeting(data)
+	assert(not data.has("creatures"))
+	assert(game.auto_target.find(selection,{},game.hero,false,{},false,40)==22)
+	assert(game.hunt.tick(1,false,{"type":"monster","id":23},selection,game.hero,false).attack==22)
+	game.creatures = {}
+	game.hunt.clear()
+	assert(cast.choose_target(skill,data,game.hero,game.players,true,false,false,{}).id==-1)
+	cast.selected = 21
+	data.nearby[3][16] = 0
+	game.players[4].dead = true
+	game.players[5].point = Vector2(800,0)
+	assert(cast.choose_target(skill,data,game.hero,game.players,true,false,true,{}).id==5)
+	game.players[5].point = Vector2(801,0)
+	assert(cast.choose_target(skill,data,game.hero,game.players,true,false,true,{}).id==21)
+	assert(cast.choose_target(skill,data,game.hero,game.players,false,false,true,{}).id==21)
+	var revive := {"Type":2,"TargetType":"revivable"}
+	cast.selected = 3
+	data.members[3] = {}
+	assert(cast.choose_target(revive,data,game.hero,game.players,true,false,true,{}).id==3)
+	game.players[5].point = Vector2(30,0)
+	assert(cast.choose_target(revive,data,game.hero,game.players,true,false,true,{}).id==-1)
+	assert(cast.choose_target(revive,data,game.hero,game.players,true,true,true,{}).id==3)
+	# Type 2 skips automatic retargeting if the selected ally has already recovered.
+	data.nearby[3][16] = 10
+	assert(cast.choose_target(revive,data,game.hero,game.players,true,false,true,{}).id==3)
+	game.players = people()
+	game.toggle_combat(game.skill_buttons.PK)
+	game.toggle_combat(0)
+	assert(not game.combat.training)
+	print("PASS manual target recheck, training memory, live HP, 800-unit range and revive")

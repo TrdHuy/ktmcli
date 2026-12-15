@@ -56,11 +56,7 @@ func advance(now:int):
 
 static func challenge(data:Dictionary,players:Dictionary,id:int,allowed:bool) -> bool:
 	var actor:Dictionary = players.get(id,{})
-	if not actor or actor.hp<=0 or actor.get("dead",false) or not data.nearby.has(id):
-		return false
-	var hostile:bool = id==data.duel_id or data.hostile.has(id)
-	return (hostile or data.relation.get(10,0)!=Relations.Mode.PEACE) and Relations.enemy(
-		data.relation,data.nearby[id],allowed,hostile,data.members.has(id))
+	return not actor.is_empty() and Relations.alive(data,id,actor) and Relations.attackable(data,id,allowed)
 
 static func element(factions:Dictionary,faction:int) -> int:
 	return int(factions.get(str(faction),{}).get("Elemental",0))
@@ -90,6 +86,7 @@ static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,
 	var target := {}
 	var nearest := {}
 	if not only_players:
+		var creatures:Dictionary = data.get("creatures",{})
 		for id in data.monsters:
 			var mob:Dictionary = data.monsters[id]
 			if id==skip or exclude.has(id) or not Casting.eligible(mob,data.camp):
@@ -99,7 +96,7 @@ static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,
 					continue
 			elif farm.get(6,false) and mob[17] not in NORMAL_TYPES:
 				continue
-			var distance := hero.distance_to(Vector2(mob[6],mob[7]))
+			var distance := hero.distance_to(Casting.mob_position(id,mob,creatures))
 			if distance>maxf(radius,RANGE):
 				continue
 			var row := {"id":id,"hp":mob[9],"distance":distance}
