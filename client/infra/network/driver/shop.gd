@@ -17,12 +17,16 @@ func clear():
 func receive(code:int,body:PackedByteArray,role:Dictionary):
 	match code:
 		50043:
+			if catalog:
+				return
 			var data = Proto.decode("token_shop",Proto.unwrap(body))
 			if data:
 				catalog = data
 				fresh = true
 			return
 		50032:
+			if tab:
+				return
 			var source = Proto.decode("shop_tab",Proto.unwrap(body),[2])
 			if source==null:
 				return
@@ -76,6 +80,15 @@ func request(data:Dictionary,role:int,goods=null) -> Array:
 				for entry in category[3]:
 					if entry[1]==data.id:
 						return [128,"%d:%d:%d:%d:%d"%[role,data.id,data.count,data.store,data.coupon]]
+		return []
+	if data.action=="close":
+		tab = {}
+		changed = false
+		opening = false
+		return []
+	if data.action=="close_catalog":
+		catalog = {}
+		fresh = false
 		return []
 	if data.action=="catalog":
 		return [50043,""]

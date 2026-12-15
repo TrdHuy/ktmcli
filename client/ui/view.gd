@@ -28,6 +28,7 @@ var trade = preload("res://ui/trade.gd").new()
 var warehouse = preload("res://ui/warehouse.gd").new()
 var stalls = preload("res://ui/stalls.gd").new()
 var headers = preload("res://ui/monster_headers.gd").new()
+var stall_labels = preload("res://ui/stall_labels.gd").new()
 var role_headers = preload("res://ui/role_headers.gd").new()
 var level_up = preload("res://ui/equip_level_up.gd").new()
 var enhance = preload("res://ui/enhance.gd").new()
@@ -76,7 +77,7 @@ var ready_to_play := false
 func _ready():
 	add_child(clicks)
 	add_child(layers)
-	for child in [headers,role_headers,caption]:
+	for child in [headers,role_headers,stall_labels,caption]:
 		layers.add_underlay(child)
 	for child in [radar,hud]:
 		layers.add_main(child)

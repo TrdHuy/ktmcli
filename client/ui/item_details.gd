@@ -76,6 +76,7 @@ func create_card(current:bool) -> Dictionary:
 
 func _ready():
 	hide()
+	hidden.connect(clear_cards)
 	add_child(group)
 	group.mouse_filter = MOUSE_FILTER_IGNORE
 	cards.append(create_card(false))
@@ -144,7 +145,9 @@ func button(item:Dictionary,sheet:Texture2D):
 			action.add_theme_stylebox_override(key,style)
 		action.add_theme_color_override("font_color",Color.YELLOW)
 	place(actions,action,Rect2(Vector2(13.94,50+STEP*actions.get_child_count()),BUTTON_SIZE))
-	action.pressed.connect(choose.bind(item.intent))
+	action.pressed.connect(func():
+		if visible and not action.is_queued_for_deletion():
+			choose(item.intent))
 
 func display(data:Dictionary,icons:Dictionary,textures:Dictionary):
 	if data.is_empty():
@@ -187,6 +190,17 @@ func layout(view:Vector2):
 	rail.position = Vector2(extra+WIDTH+53.21,0)
 	rail.size.y = minf(actions.size.y,1000)+70
 	tassel.position = Vector2(extra+WIDTH+26.5,rail.size.y-20)
+
+func clear_cards():
+	# Retire old buttons even when close was triggered inside a pressed callback.
+	for action in actions.get_children():
+		actions.remove_child(action)
+		action.queue_free()
+	for card in cards:
+		card.body.clear()
+		card.icon.texture = null
+		for label in [card.title,card.short,card.author,card.price]:
+			label.text = ""
 
 func choose(intent:Dictionary):
 	events.append(intent)

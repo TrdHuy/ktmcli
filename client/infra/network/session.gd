@@ -73,6 +73,7 @@ func snapshot() -> Dictionary:
 		"gm_auth":driver.character.get(43,0),
 		"aura_key":driver.character.get(31,""),
 		"trade":driver.trade.snapshot(driver.role_id,driver.peers) if phase=="playing" else {},
+		"own_stall":driver.stalls.title,
 		"stall":driver.stalls.snapshot() if phase=="playing" else {},
 		"tokens":driver.shop.take_catalog() if phase=="playing" else {},
 		"shop":driver.shop.snapshot() if phase=="playing" else {},

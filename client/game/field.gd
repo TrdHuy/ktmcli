@@ -200,6 +200,8 @@ func session(data:Dictionary):
 			if actor.has("motion"):
 				actor.motion.cancel()
 	players.clear()
+	vendors.clear()
+	own_stall = ""
 	relations.target = 0
 	sprite_index.clear()
 	wardrobe.reset()
@@ -1134,6 +1136,8 @@ var wardrobe = preload("res://game/actors/wardrobe.gd").new()
 
 func update_player(event:Dictionary):
 	var id:int = event.peer
+	if event.has("leave") or event.has("spawn"):
+		vendors.erase(id)
 	if event.has("leave"):
 		release_actor(players,id)
 	elif event.has("spawn"):
@@ -2059,12 +2063,16 @@ func letter(state:Dictionary,context:Dictionary={}) -> Dictionary:
 var vendor := 0
 var vendors := {}
 
-func stalls(nearby:Dictionary):
-	vendors.clear()
-	for id in nearby:
-		var name_value = nearby[id].get(33)
-		if name_value and players.has(id) and players[id].hp>0:
-			vendors[id] = name_value
+var own_stall := ""
+
+func stalls(nearby:Dictionary,title:String=""):
+	const Poses = preload("res://game/stall_poses.gd")
+	if own_stall!=title:
+		own_stall = title
+		if alive:
+			Poses.stop(posture,motion,not title.is_empty())
+			pad.clear_motion()
+	Poses.update(vendors,nearby,players)
 	if vendor and (not vendors.has(vendor) or not alive or not pad.intent.is_zero_approx()):
 		vendor = 0
 
@@ -2084,14 +2092,18 @@ func release_role(event:InputEventScreenTouch) -> int:
 	return id if WorldClick.release(role_touches,event,id,players.get(id)) else -1
 
 func visit_vendor(id:int) -> Dictionary:
-	if not vendors.has(id) or not players.has(id) or not conditions.action_allowed():
+	if id==local_actor or not vendors.has(id) or not players.has(id) or not online or frozen or is_flying() or not alive:
+		return {}
+	if loot.selling or own_stall:
+		return {"warning":"Trong trạng thái bán hàng không thể thao tác!"}
+	if not conditions.steer_allowed():
+		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
+	if not ready_to_move(Time.get_ticks_msec()) or not conditions.action_allowed():
 		return {}
 	var seller:Vector2 = players[id].point
 	var target := preload("res://game/shop.gd").approach(hero,seller,terrain)
 	if target.has("warning"):
 		return target
-	if target.has("walk") and not conditions.steer_allowed():
-		return {"blocked":true}
 	interrupt_activity()
 	if target.has("open"):
 		return {"seller":id}

@@ -3,12 +3,24 @@ extends RefCounted
 const Proto = preload("res://infra/network/driver/proto.gd")
 const RIDING := "Trong trạng thái cưỡi không thể mở sạp hàng!"
 var mine := {}
+var title := ""
 var other := {}
 var visible := false
 var browsing := false
 var pending := {}
 
+func announce(body:PackedByteArray,role:int,peers:Dictionary):
+	var fields := body.get_string_from_utf8().split(":")
+	if fields.size()!=2 or not fields[0].is_valid_int():
+		return
+	var id := fields[0].to_int()
+	if id==role:
+		title = fields[1]
+	elif peers.has(id):
+		peers[id][33] = fields[1]
+
 func clear():
+	title = ""
 	browsing = false
 	mine = {}
 	other = {}

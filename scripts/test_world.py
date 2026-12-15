@@ -40,6 +40,7 @@ CASES = {
     "hand_skill": "hand skill editor",
     "task_box": "task box",
     "player_shop": "player shop",
+    "shop_lifetime": "shop lifetime",
     "local_scroll": "local scroll",
     "map_tabs": "map tabs",
     "map_actions": "map actions",
