@@ -36,6 +36,8 @@ func refresh(drops:Array) -> bool:
 	return changed
 
 func _draw():
+	if rows.is_empty():
+		return
 	var offset := Vector2(300,font.get_descent(points))
 	for row in rows:
 		var at:Vector2 = row.anchor-offset
