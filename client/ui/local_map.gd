@@ -23,7 +23,12 @@ var go := Button.new()
 var x_input := LineEdit.new()
 var y_input := LineEdit.new()
 var art:Texture2D
-var bounds := Rect2()
+var scroll := preload("res://ui/local_scroll.gd").new()
+var clipper := Control.new()
+var surface := Control.new()
+var bounds:Rect2:
+	get: return scroll.content
+	set(value): scroll.content = value
 var world := Vector2.ONE
 var hero := Vector2.ZERO
 var goal := Vector2(-1,-1)
@@ -34,6 +39,12 @@ var revision := 0
 
 func _ready():
 	hide()
+	clipper.mouse_filter = MOUSE_FILTER_IGNORE
+	clipper.clip_contents = true
+	add_child(clipper)
+	surface.mouse_filter = MOUSE_FILTER_IGNORE
+	surface.draw.connect(draw_map)
+	clipper.add_child(surface)
 	for child in [title,info,x_input,y_input,go,close]:
 		add_child(child)
 		child.add_theme_font_size_override("font_size",22)
@@ -60,8 +71,11 @@ func layout(view:Vector2):
 	if size==view:
 		return
 	size = view
-	quick.position = Vector2(16,88)
-	quick.size = Vector2(clampf(view.x*0.21,216,320),view.y-228)
+	scroll.layout(view)
+	clipper.position = scroll.frame.position
+	clipper.size = scroll.frame.size
+	quick.position = view/2+Vector2(251.15,-425.57555)*scroll.factor
+	quick.size = Vector2(487.7,779.4043)*scroll.factor
 	world_map.layout(view)
 	toggle.position = Vector2(view.x-332,15)
 	title.position = Vector2(0,25)
@@ -78,13 +92,15 @@ func layout(view:Vector2):
 
 func fit():
 	if art:
-		var ratio := minf((size.x-2*(quick.size.x+20))/art.get_width(),(size.y-232)/art.get_height())
-		var extent := art.get_size()*ratio
-		bounds = Rect2(Vector2((size.x-extent.x)/2,82+(size.y-232-extent.y)/2),extent)
-	queue_redraw()
+		scroll.center_on(art.get_size(),hero,world)
+		surface.size = bounds.size
+		surface.position = bounds.position-clipper.position
+	surface.queue_redraw()
 
 func present(data:Dictionary) -> int:
 	revision += 1
+	scroll.cancel()
+	art = null
 	map_id = data.id
 	locations = data.points
 	quick.display(locations)
@@ -104,7 +120,7 @@ func present(data:Dictionary) -> int:
 	y_input.clear()
 	info.text = "Đang tải bản đồ…"
 	show()
-	queue_redraw()
+	surface.queue_redraw()
 	return revision
 
 func receive(token:int,texture:Texture2D):
@@ -119,6 +135,7 @@ func receive(token:int,texture:Texture2D):
 func change_tab():
 	if world_map.visible:
 		world_map.dismiss()
+		fit()
 		poll = 0
 		toggle.text = "Thế giới"
 	elif not toggle.disabled:
@@ -133,6 +150,7 @@ func show_world(token:int,data:Dictionary,images:Dictionary):
 		info.text = "Không thể tải bản đồ."
 		return
 	toggle.text = "Khu vực"
+	scroll.cancel()
 	world_map.display(data,images)
 
 func sync_quests(records,images:Dictionary):
@@ -148,27 +166,30 @@ func sync_quests(records,images:Dictionary):
 		states = fresh
 		animation_start = Time.get_ticks_msec()
 		tick = -1
-		queue_redraw()
+		surface.queue_redraw()
 	if states:
 		var frame := floori((Time.get_ticks_msec()-animation_start)/100.0)
 		if tick!=frame:
 			tick = frame
-			queue_redraw()
+			surface.queue_redraw()
 
 func replace_specials(items:Array):
 	if visible:
 		special = items
-		queue_redraw()
+		surface.queue_redraw()
 
 func _process(dt:float):
 	if not visible or world_map.visible:
 		return
+	if scroll.advance(dt):
+		surface.position = bounds.position-clipper.position
 	poll -= dt
 	if poll<=0:
 		poll = 2
 		events.append({"op":"specials"})
 
 func dismiss():
+	scroll.cancel()
 	states.clear()
 	labels.clear()
 	teammates.clear()
@@ -188,7 +209,7 @@ func follow(id:int,point:Vector2,allowed:bool):
 	if visible and allowed and map_id==id and point!=hero:
 		hero = point
 		update_title()
-		queue_redraw()
+		surface.queue_redraw()
 
 func update_title():
 	title.text = "%s (%d,%d)"%[map_name,int(hero.x/20),int(hero.y/20)]
@@ -201,7 +222,7 @@ func sync_motion(path:Array,members:Dictionary,me:int):
 		destination = Vector2(path.back())
 	if destination!=goal:
 		goal = destination
-		queue_redraw()
+		surface.queue_redraw()
 	var fresh := {}
 	for id in members:
 		var member:Dictionary = members[id]
@@ -209,7 +230,7 @@ func sync_motion(path:Array,members:Dictionary,me:int):
 			fresh[id] = {"tag":"TeamMember","name":member.name,"point":Vector2(member.x,member.y)}
 	if teammates!=fresh:
 		teammates = fresh
-		queue_redraw()
+		surface.queue_redraw()
 
 func project(point:Vector2) -> Vector2:
 	var ratio := point/world
@@ -229,7 +250,7 @@ func request(point:Vector2):
 	events.append({"op":"navigate_here","map":map_id,"position":point})
 	x_input.text = str(int(point.x/20))
 	y_input.text = str(int(point.y/20))
-	queue_redraw()
+	surface.queue_redraw()
 
 func submit():
 	var x := x_input.text.strip_edges()
@@ -240,17 +261,36 @@ func submit():
 	request(Vector2(x.to_int(),y.to_int())*20)
 
 func _gui_input(event):
-	if not art:
+	if not art or world_map.visible:
 		return
-	if event is InputEventScreenTouch and event.pressed and bounds.has_point(event.position):
-		request(unproject(event.position))
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if scroll.begin(event.index,event.position):
+				accept_event()
+		elif event.index==scroll.pointer:
+			if scroll.release(event.index,event.position,event.canceled):
+				request(unproject(event.position))
+			accept_event()
+	elif event is InputEventScreenDrag and event.index==scroll.pointer:
+		scroll.drag(event.index,event.position,get_viewport().get_screen_transform().get_scale())
+		surface.position = bounds.position-clipper.position
 		accept_event()
+	elif event is InputEventMouseButton and event.pressed and scroll.frame.has_point(event.position):
+		var direction:Vector2 = {MOUSE_BUTTON_WHEEL_UP:Vector2.DOWN,MOUSE_BUTTON_WHEEL_DOWN:Vector2.UP,
+			MOUSE_BUTTON_WHEEL_LEFT:Vector2.LEFT,MOUSE_BUTTON_WHEEL_RIGHT:Vector2.RIGHT}.get(event.button_index,Vector2.ZERO)
+		if direction!=Vector2.ZERO:
+			scroll.move_to(bounds.position+direction*scroll.factor*event.factor)
+			surface.position = bounds.position-clipper.position
+			accept_event()
 
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0c141cf5"))
+
+func draw_map():
+	surface.draw_set_transform(-bounds.position)
 	if not art:
 		return
-	draw_texture_rect(art,bounds,false)
+	surface.draw_texture_rect(art,bounds,false)
 	for marker in labels:
 		draw_marker(marker)
 	for marker in teammates.values():
@@ -259,10 +299,10 @@ func _draw():
 		draw_marker(marker)
 	var center := project(hero)
 	if goal.x>=0 and bounds.has_point(project(goal)):
-		draw_line(center,project(goal),Color("f2c357"),2)
-		draw_circle(project(goal),9,Color("f35454"))
-	draw_circle(center,10,Color("122334"))
-	draw_circle(center,7,Color("67edff"))
+		surface.draw_line(center,project(goal),Color("f2c357"),2)
+		surface.draw_circle(project(goal),9,Color("f35454"))
+	surface.draw_circle(center,10,Color("122334"))
+	surface.draw_circle(center,7,Color("67edff"))
 
 func draw_marker(marker:Dictionary):
 	var where := project(marker.point)
@@ -270,15 +310,15 @@ func draw_marker(marker:Dictionary):
 		return
 	var tint:Color = COLORS[marker.tag]
 	var text_size := 36 if marker.tag=="Zone" else (30 if marker.tag=="TrainArea" else 20)
-	var scale_factor := minf(size.x/2230.0,size.y/1080.0)
+	var scale_factor := scroll.factor
 	var pixels := maxi(12,roundi(text_size*scale_factor))
-	draw_circle(where,4,tint)
+	surface.draw_circle(where,4,tint)
 	var font := ThemeDB.fallback_font
 	var origin := where+Vector2(6,0)
-	draw_string_outline(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,3,Color.BLACK)
-	draw_string(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,tint)
+	surface.draw_string_outline(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,3,Color.BLACK)
+	surface.draw_string(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,tint)
 	if marker.tag=="NPC" and states.has(marker.id):
 		var image = quest_icons.get(Marker.frame(states[marker.id],tick*100))
 		if image:
 			var span:Vector2 = image.get_size()*2*scale_factor
-			draw_texture_rect(image,Rect2(where-span/2,span),false)
+			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)
