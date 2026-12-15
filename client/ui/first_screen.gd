@@ -1,6 +1,7 @@
 extends Control
 
 const Bar = preload("res://ui/loading_bar.gd")
+var art := {}
 var backdrop := TextureRect.new()
 var logo := TextureRect.new()
 
@@ -17,6 +18,7 @@ func _ready():
 func present(images:Dictionary):
 	if visible or not images.has_all(["role_intro_first.png","role_intro_logo.png"]):
 		return
+	art = images
 	backdrop.texture = images["role_intro_first.png"]
 	logo.texture = images["role_intro_logo.png"]
 	show()
@@ -26,11 +28,12 @@ func layout(view:Vector2):
 		return
 	size = view
 	backdrop.size = view
-	var ratio := Bar.scale_for(view)
-	logo.size = Vector2(331,278)*ratio
-	logo.position = (view-logo.size)/2-Vector2(0,180)*ratio
+	var area := Bar.intro_logo(view)
+	logo.size = area.size
+	logo.position = area.position
 
 func dismiss():
+	art = {}
 	hide()
 	backdrop.texture = null
 	logo.texture = null

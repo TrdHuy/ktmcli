@@ -28,6 +28,12 @@ def dialog(out):
     atlas.save(out / "role_intro_dialog.png")
 
 
+def download_bar(out):
+    for suffix in ("bg", "fill", "thumb"):
+        art = read("Client", f"Assets/Resources/KiemVu/Images/UI/loading_{suffix}.png")
+        (out / f"role_intro_loading_{suffix}.png").write_bytes(art)
+
+
 def welcome(out):
     from recharge_art import sprites
 
@@ -40,6 +46,7 @@ def welcome(out):
 
 def build(out):
     dialog(out)
+    download_bar(out)
     welcome(out)
     prefab = read("Client", "Assets/Resources/KiemVu/Prefabs/UINew/RoleManager/UIRoleManager.prefab").decode()
     objects = dict(re.findall(r"^--- !u!\d+ &(\d+)\n(.*?)(?=^--- |\Z)", prefab, re.M | re.S))
