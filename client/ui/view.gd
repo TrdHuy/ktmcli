@@ -9,6 +9,7 @@ var button := Button.new()
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
+var crystals = preload("res://ui/crystals.gd").new()
 var crafting = preload("res://ui/crafting.gd").new()
 var profile = preload("res://ui/profile.gd").new()
 var book = preload("res://ui/quest_book.gd").new()
@@ -60,12 +61,13 @@ func _ready():
 	add_child(book)
 	add_child(profile)
 	add_child(crafting)
+	add_child(crystals)
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("24221d")
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	for panel in [crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
 	add_child(local_map)
@@ -90,7 +92,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	settings.launch.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
@@ -113,6 +115,7 @@ func layout(view:Vector2):
 	book.layout(view)
 	profile.size = view
 	crafting.size = view
+	crystals.position = (view-crystals.size)/2
 	crafting.panel.position = (view-crafting.panel.size)/2
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
@@ -138,7 +141,7 @@ func queue_choice():
 
 func drain() -> Array:
 	local_map.handle_places()
-	var result:Array = events+bag.events+crafting.events+profile.titles.events+profile.events+book.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+bag.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -154,6 +157,7 @@ func drain() -> Array:
 	profile.events = []
 	profile.titles.events = []
 	crafting.events = []
+	crystals.events = []
 	bag.events = []
 	agenda.events = []
 	access.events = []
@@ -183,6 +187,7 @@ func show_session(data:Dictionary):
 		book.panel.hide()
 		profile.panel.hide()
 		crafting.panel.hide()
+		crystals.hide()
 	agenda.visible = data.phase=="playing"
 	if not agenda.visible:
 		agenda.panel.hide()

@@ -10,6 +10,20 @@ using FSPlay.KiemVu.Loader;
 using FSPlay.KiemVu.Entities.Config;
 using UnityEngine;
 
+static IEnumerable<object> Cases() {
+    foreach (var a in Enumerable.Range(183,12))
+    foreach (var b in Enumerable.Range(183,12))
+    foreach (var bound in new[] {false,true})
+    foreach (var binding in new[] {0,1}) {
+        var input = new List<GoodsData>() {
+            new GoodsData {GoodsID=a,Binding=binding}, new GoodsData {GoodsID=b}
+        };
+        var r = KTGlobal.GetComposeCrystalStonesProduct(input,bound);
+        yield return new {a,b,bound,binding,fee=r.nFee,low=r.nItemMinLevel?.ItemID??-1,
+            high=r.nItemMaxLevel?.ItemID??-1,lo=r.nMinLevelRate,hi=r.nMaxLevelRate};
+    }
+}
+
 Loader.LoadItems(new AssetBundle());
 foreach (var item in Loader.Items.Values)
     Console.WriteLine(JsonSerializer.Serialize(item));
@@ -29,6 +43,7 @@ for (int a = -1; a <= 6; a++)
             defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
         }));
 output.WriteLine(JsonSerializer.Serialize(new {
+    crystals = Cases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     label = Loader.Items[100].ToString()
 }));
@@ -68,6 +83,7 @@ namespace FSPlay.KiemVu.Loader {
 }
 
 class GoodsData {
+    public int Binding;
     public Dictionary<ItemPramenter,string> OtherParams;
     public int Id, GoodsID, Forge_level, Series, GCount, Using;
 }

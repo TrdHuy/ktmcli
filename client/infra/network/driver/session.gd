@@ -343,6 +343,14 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50044:
+				var window = Proto.decode("g2_c_open_ui",frame[1],[1])
+				if window:
+					windows.append({"open":true,"name":window[1],"args":window[2]})
+				continue
+			if frame[0]==50045:
+				windows.append({"open":false,"name":frame[1].get_string_from_ascii()})
+				continue
 			if frame[0] in Forge.COMMANDS:
 				var outcome:Dictionary = Forge.result(frame[0],frame[1])
 				if outcome:
@@ -582,6 +590,7 @@ func drop():
 	recovery_ticket = null
 	people.clear()
 	profiles.clear()
+	windows.clear()
 	forge_results.clear()
 	production.clear()
 	team.clear()
@@ -1070,6 +1079,7 @@ var production := []
 var honors = preload("res://infra/network/driver/identity.gd").new()
 const Forge = preload("res://infra/network/driver/forge.gd")
 var forge_results := []
+var windows := []
 var profiles := []
 
 func profile_request() -> String:

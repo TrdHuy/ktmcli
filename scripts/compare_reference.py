@@ -99,7 +99,7 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
-            for signature in ("bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
+            for signature in ("ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
@@ -116,12 +116,16 @@ def compare(kind, label, total, sources, libraries=()):
                         break
                 else:
                     raise ValueError(signature)
+            start = util.index("private static Dictionary<int, ItemData> listCrystalStones")
+            stop = util.index("\n        }", util.index("public static Dictionary<int, ItemData> ListCrystalStones",start))
+            methods.append(util[start:stop+10])
             first = util.index("private static bool CanEquipBeEnhance(")
             methods.append(util[first:util.index("\n        }",first)+10])
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
             enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
+                "using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
                 "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
                 + "\n".join(methods) + "\n}}")
         if kind == "layers":
