@@ -862,7 +862,12 @@ class Game(StreamRequestHandler):
                     window=record({1:"UICrystalStoneSynthesis"})
                     self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
                     continue
-                if self.server.people_only or self.server.welfare_only:
+                if self.server.people_only:
+                    message = record({1:"Peer", 3:'<link="ITEM_37"><color=#ffaa00>Bánh ngô</color></link>', 4:5,
+                                      5:record({1:37,2:106,3:-1,9:1,11:5})})
+                    self.wfile.write(struct.pack("<IH",len(message)+2,159)+message)
+                    continue
+                if self.server.welfare_only:
                     continue
                 assert self.server.modify_bag.wait(30)
                 self.wfile.write(struct.pack("<IH",5,45024)+b"101")
@@ -1578,6 +1583,20 @@ def run():
                 time.sleep(0.45)
             tap_panel(960,815)
             capture("chat-main")
+            # Resolve the item link by its rendered label, independent of font metrics.
+            from PIL import Image
+            with Image.open(evidence / "region-chat-main.png") as screen:
+                first_line = screen.crop((334,250,1450,307)).convert("RGB")
+                link = [(x,y) for x in range(first_line.width) for y in range(first_line.height)
+                        if first_line.getpixel((x,y)) == (255,170,0)]
+            assert len(link) > 12, "Missing item link in local chat"
+            x,y = link[len(link)//2]
+            tap_panel(334+x,250+y)
+            wait_change("chat-main",(210,130,920,900))
+            capture("chat-item")
+            tap_panel(1658,924)
+            wait_change("chat-item",(210,130,920,900))
+            print("PASS Android chat item 37, inspect and return")
             tap_panel(1491,783)
             capture("voice-panel")
             tap_panel(960,592)
