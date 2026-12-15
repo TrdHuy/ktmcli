@@ -143,7 +143,8 @@ func _draw():
 		var box:Array = drop.icon
 		if box.size()==5:
 			draw_texture_rect_region(textures["items%d"%int(box[0])],Rect2(drop.point-Vector2(16,16),Vector2(32,32)),Rect2(box[1],box[2],box[3],box[4]))
-		label(drop.title,drop.point-Vector2(0,22),17,drop.color)
+		if drop.title:
+			label(drop.title,drop.header,17,drop.color)
 	for hit in state.get("hits",[]):
 		var anchor:Vector2 = state.get("focus",Vector2.ZERO)
 		label(hit.text,anchor+(hit.screen-anchor)*state.get("zoom",1.0),hit.size,hit.color)

@@ -152,6 +152,12 @@ class Game(StreamRequestHandler):
                 assert base64.b64decode(payload,validate=True)
                 if returning:
                     config=decode(base64.b64decode(payload,validate=True),raw=True)
+                    if not self.server.quick_cleared.is_set():
+                        # The initial load references a missing item in the quick bar.
+                        slots=decode(config[4])
+                        assert slots[1]==2**64-1 and slots[2]==2**64-1
+                        self.server.quick_cleared.set()
+                        continue
                     assert decode(config[2])[1]==1 and decode(config[2])[2]==800
                     assert decode(config[1],raw=True,first=True)[11]==1
                     assert not self.server.auto_saved.is_set()
@@ -238,7 +244,7 @@ class Game(StreamRequestHandler):
             if cmd in (365,366,367,368):
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 assert query==(b"9" if cmd==365 else b"9:7")
-                letter=record({1:7,3:"Guest",4:"12:30",10:1,11:"Test",13:2,14:3})
+                letter=record({1:7,3:"Guest",4:"2024-01-15 12:30:00",10:1,11:"Test",13:2,14:3})
                 payload={365:record({1:letter}),366:record({1:7,12:"Hello",15:record({2:37,9:2})}),
                          367:b"1:9:7",368:b"9:7:1"}[cmd]
                 self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
@@ -1017,6 +1023,7 @@ def run():
                 server.cured = threading.Event()
                 server.impact = threading.Event()
                 server.dismount = threading.Event()
+                server.quick_cleared = threading.Event()
                 server.auto_saved = threading.Event()
                 server.saved = threading.Event()
                 server.display_saved = threading.Event()
@@ -1579,7 +1586,14 @@ def run():
                 assert game.auto_saved.wait(5)
             else:
                 assert not game.auto_saved.is_set()
+        assert game.quick_cleared.wait(8)
         capture("on-foot")
+        adb("shell","input","swipe","1851","834","1851","834","1300")
+        wait_change("on-foot",(580,260,1330,823))
+        capture("quick-picker")
+        adb("shell","input","tap","1254","295")
+        wait_change("quick-picker",(580,260,1330,823))
+        print("PASS quick slot delayed reset and long press")
         adb("shell","input","tap","1293","225")
         assert game.mount.wait(5)
         horse = json.loads(Path("out/regions/layers-RideNormalStand.json").read_bytes())
