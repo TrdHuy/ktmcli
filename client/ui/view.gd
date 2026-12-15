@@ -492,6 +492,7 @@ func open(textures:Dictionary):
 	dialogue.textures = textures
 	submission.textures = textures
 	team.mini.decorate(textures.get("mini_frame"))
+	board.apply_images(textures)
 	hotkeys.textures = textures
 	hud.textures = textures
 	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)

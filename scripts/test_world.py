@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "event_board": "event board 50061",
     "welfare_hints": "welfare six independent hints",
     "rounds": "rounds 50095",
     "wallet": "wallet icons",

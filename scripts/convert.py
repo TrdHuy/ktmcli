@@ -80,6 +80,8 @@ def convert(root, out):
     build_submission(out)
     from mini_frame_art import build as build_mini_frame
     build_mini_frame(out)
+    from event_art import build as build_event_board
+    build_event_board(out)
     from hand_art import build as build_hand
     build_hand(out)
     build_query(out)
