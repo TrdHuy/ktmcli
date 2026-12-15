@@ -13,7 +13,7 @@ func decide(intent:Dictionary) -> String:
 	issue = ""
 	match intent.get("op",""):
 		"reconnect","exit_game":
-			if phase=="disconnected":
+			if phase=="disconnected" or (phase=="resource_error" and intent.op=="exit_game"):
 				return intent.op
 		"access":
 			if phase in ["guest","lost"]:

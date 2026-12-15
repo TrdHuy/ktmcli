@@ -181,7 +181,8 @@ func load_pending():
 	if id!=loaded_map:
 		pending = await content.load_region(id,definition,loading)
 		if pending.is_empty():
-			await connection.finish_region(false)
+			await connection.finish_region(false,loading.get("response_code")==404)
+			loading = {}
 			return
 		loaded_map = id
 	elif id==6:
