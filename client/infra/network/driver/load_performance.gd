@@ -122,7 +122,11 @@ func movement(hero:Vector2):
 		waiting_for_move = false
 		write(sequence,"first_step","sinceStartMs=%d"%(Time.get_ticks_msec()-started))
 
+const CONFIG_NAMES := ["actor_sheets","effect_icons","spells","items","atlases","tables","sound_visual","travel","hud","portraits"]
+
 func resources(measure:Dictionary):
 	if active:
 		write(active,"resources","networkMs=%d bytes=%d cacheHits=%d decodeMs=%d"%[
 			measure.get("network",0),measure.get("bytes",0),measure.get("hits",0),measure.get("decode",0)])
+		for index in measure.get("times",{}):
+			write(active,"config_group","name=%s ms=%d"%[CONFIG_NAMES[index],floori(measure.times[index]/1000.0)])

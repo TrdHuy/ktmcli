@@ -119,7 +119,7 @@ Runner thêm `--ez ktmLoadPerf true` khi khởi chạy. Bỏ `--perf` để ki�
 | Cần đo | Cách đọc |
 |---|---|
 | Người chơi chờ | `summary totalMs` theo từng hành trình. `startup` tính từ đồng hồ Godot đến lúc đặt giao diện đầu, `login` đến danh sách, `enter_game` và `portal` đến khung hình sau khi đóng màn tải. |
-| Tài nguyên | `resources` ghi thời gian HTTP, dung lượng tải thành công, số gói dùng cache và thời gian đọc dữ liệu chính. Nhạc có giai đoạn riêng, số này chưa bao gồm mọi tài nguyên tải nền. |
+| Tài nguyên | `resources` ghi thời gian HTTP, dung lượng tải thành công, số gói dùng cache và thời gian đọc dữ liệu chính. Khi khởi động, `config_group` tách thời gian đọc theo nhóm và bỏ thời gian đợi khung hình giữa các lần cập nhật tiến độ. Nhạc bản đồ có giai đoạn riêng. Số đo chưa bao gồm mọi tài nguyên tải nền. |
 | GameServer | `server_receive ms` từ lúc gửi tới phản hồi cùng lệnh, gồm cả truyền tải và xử lý phía máy chủ. Lệnh vào bản đồ dùng cập nhật tốc độ nhân vật làm mốc. |
 | Client dựng hình | Xem thời gian cấu hình cảnh, chờ hình và `overlay_closedMs` đến hết khung hình. `first_step` có thể bao gồm thời gian người chơi chưa thao tác. |
 

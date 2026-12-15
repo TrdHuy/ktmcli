@@ -64,10 +64,16 @@ func verify():
 	start.display(status)
 	assert(not start.downloading and start.current==0 and start.lines[1].text==Startup.STARTING)
 	var config = preload("res://infra/content/asset_loader.gd")
+	var measure := {"times":{},"clock":Time.get_ticks_usec()-1000,"group":0,"elapsed":0}
+	status.measure = measure
 	await config.report_group(status,4,1,2)
-	assert(status.percent==45)
+	assert(measure.times[0]>=1000 and measure.group==4 and status.percent==45)
+	await config.report_group(status,4,3,4)
+	assert(measure.group==4 and measure.times.size()==1 and status.percent==47)
+	status.erase("measure")
+	assert(status.percent==47)
 	start.display(status)
-	assert(start.current==45 and start.lines[2].text=="45%" and start.lines[1].text==Startup.READING)
+	assert(start.current==47 and start.lines[2].text=="47%" and start.lines[1].text==Startup.READING)
 	await config.report_group(status,9,99,100)
 	assert(status.percent==99)
 	status.erase("percent")

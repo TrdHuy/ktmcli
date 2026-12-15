@@ -34,6 +34,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 26 · Lệnh tách đá thiếu tham số | `KT_TCPHandler_CustomUI.cs:53–60` đọc hai phần tử của danh sách. | [Bỏ qua lệnh 50044 thiếu tham số](../../client/infra/network/driver/submission.gd) để tránh mở cửa sổ với tỉ lệ sai. | [Gói chỉ có một tham số cho cả hai loại tách đá](../../client/tests/custom_windows.gd) |
 | 27 · Hủy rồi nhận lại cùng nhiệm vụ, chờ đối chiếu | `AutoQuest.cs:143` tra định nghĩa theo mã nhiệm vụ. Chưa xác minh Unity có tiếp tục lệnh cũ sau khi nhận lại hay không. | [So thêm mã bản ghi của lượt nhận](../../client/game/field.gd) để dừng lượt thu thập cũ khi mã bản ghi đổi. | [Đổi bản ghi 8 thành 10, cùng mã 100](../../scripts/test_quest_cycle.gd) |
 | 28 · Quái rời cảnh trước lượt dựng | `GScene_Network.cs:573–594` tìm sprite để xóa, còn `GScene_Monster.cs:31–89` kiểm tra ID. Chưa tái hiện lỗi trên bản Unity. | [Hủy cả lượt đang đợi theo ID](../../client/infra/network/driver/monster_queue.gd) để tránh hiện lại quái cũ khi máy chủ dùng lại ID. | [Quái rời cảnh, chết hoặc dùng lại mã](../../client/tests/monster_scene.gd) |
+| 29 · Người chơi hoặc bot rời trước khi dựng | `GScene_Network.cs:1147–1223` xử lý vòng đời theo đối tượng của cảnh. Chưa tái hiện trên Unity khi ID được dùng lại ngay. | [Bỏ lượt cũ nếu đã nhận lệnh rời](../../client/infra/network/driver/role_queue.gd) để tránh hiện đồng thời hai lượt của cùng ID. | [Kiểm tra thứ tự tạo, rời và vào lại](../../client/tests/role_scene.gd) |
 
 ## Điều chỉnh bố cục
 
