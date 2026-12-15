@@ -3178,7 +3178,11 @@ func check_overlays():
 	for i in 5:
 		notices.push("Thông báo %d"%i)
 	assert(notices.messages.size()==4 and notices.messages[0].node.text=="Thông báo 1")
+	notices.action_top = 590
 	notices._process(5.0)
+	for row in notices.messages:
+		assert(row.node.get_rect().end.y<=notices.action_top-8)
+	notices.action_top = INF
 	assert(notices.messages[0].node.modulate.a==1)
 	notices._process(1)
 	assert(is_equal_approx(notices.messages[0].node.modulate.a,0.5))
