@@ -8,6 +8,13 @@ var events := []
 var current := {}
 var selected := -1
 var accept := Button.new()
+var stack := VBoxContainer.new()
+var info := VBoxContainer.new()
+var icon := TextureRect.new()
+var details := Label.new()
+var select := Button.new()
+var inspecting := -1
+var options := {}
 
 func _ready():
 	hide()
@@ -18,7 +25,6 @@ func _ready():
 	style.set_corner_radius_all(10)
 	style.set_content_margin_all(20)
 	add_theme_stylebox_override("panel",style)
-	var stack := VBoxContainer.new()
 	add_child(stack)
 	var line := HBoxContainer.new()
 	stack.add_child(line)
@@ -40,12 +46,38 @@ func _ready():
 	accept.custom_minimum_size.y = 54
 	accept.pressed.connect(confirm)
 	stack.add_child(accept)
+	add_child(info)
+	info.hide()
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation",16)
+	icon.custom_minimum_size.y = 88
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	info.add_child(icon)
+	details.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	details.add_theme_font_size_override("font_size",22)
+	info.add_child(details)
+	var actions := HBoxContainer.new()
+	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	actions.add_theme_constant_override("separation",18)
+	info.add_child(actions)
+	var back := Button.new()
+	back.text = "Đóng"
+	back.pressed.connect(dismiss)
+	select.text = "Chọn"
+	select.pressed.connect(func():pick(inspecting))
+	for button in [back,select]:
+		button.custom_minimum_size = Vector2(160,54)
+		actions.add_child(button)
 
 func layout(view:Vector2):
 	size = Vector2(minf(view.x-60,820),minf(view.y-80,510))
 	position = ((view-size)*0.5).round()
 
 func display(data:Dictionary):
+	dismiss()
+	options.clear()
 	events.clear()
 	selected = -1
 	current = data
@@ -62,23 +94,24 @@ func display(data:Dictionary):
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size.y = 80
 	content.add_child(body)
-	var group := ButtonGroup.new()
+	if data.items:
+		var title := Label.new()
+		title.text = "Chọn một vật phẩm trong danh sách sau:" if data.selectable else "Danh sách vật phẩm:"
+		content.add_child(title)
 	for i in data.items.size():
 		var item:Dictionary = data.items[i]
 		var option := Button.new()
 		option.text = "%s × %d"%[item.name,item.quantity]
-		if not item.icon.is_empty():
+		if not item.icon.is_empty() and textures.has("items%d"%int(item.icon[0])):
 			var atlas := AtlasTexture.new()
 			atlas.atlas = textures["items%d"%int(item.icon[0])]
 			atlas.region = Rect2(item.icon[1],item.icon[2],item.icon[3],item.icon[4])
 			option.icon = atlas
 			option.expand_icon = true
 			option.add_theme_constant_override("icon_max_width",46)
-		option.disabled = not data.selectable
 		option.custom_minimum_size.y = 54
-		option.toggle_mode = true
-		option.button_group = group
-		option.pressed.connect(pick.bind(item.index))
+		options[item.index] = option
+		option.pressed.connect(inspect_reward.bind(item))
 		content.add_child(option)
 	for key in data.choices:
 		var choice := Button.new()
@@ -92,15 +125,42 @@ func display(data:Dictionary):
 	scroll.scroll_vertical = 0
 	show()
 
+func inspect_reward(item:Dictionary):
+	inspecting = item.index
+	if inspecting==selected:
+		options[inspecting].button_pressed = true
+	icon.texture = options[inspecting].icon
+	icon.visible = icon.texture!=null
+	details.text = "%s × %d\n%s"%[item.name,item.quantity,"Khóa" if item.bound else "Không khóa"]
+	select.visible = current.selectable
+	stack.hide()
+	info.show()
+
+func dismiss():
+	inspecting = -1
+	icon.texture = null
+	info.hide()
+	stack.show()
+
 func answer(key:int):
+	if not visible or info.visible or not current.choices.has(key):
+		return
 	events.append({"op":"answer","id":current.id,"npc":current.npc,"choice":key})
 
 func pick(index:int):
+	if not visible or not current.selectable or not options.has(index):
+		return
+	if selected>=0:
+		options[selected].button_pressed = false
+		options[selected].toggle_mode = false
 	selected = index
+	options[index].toggle_mode = true
+	options[index].button_pressed = true
+	dismiss()
 	accept.disabled = false
 
 func confirm():
-	if selected>=0:
+	if visible and not info.visible and selected>=0:
 		events.append({"op":"answer","id":current.id,"npc":current.npc,"item":selected})
 
 func drain() -> Array:
