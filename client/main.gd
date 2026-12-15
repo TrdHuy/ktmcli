@@ -530,7 +530,9 @@ func handle(intent:Dictionary):
 		"navigate_here":
 			var route:Dictionary = game.navigate_here(intent.map,intent.position,game.loot.selling)
 			ui.local_map.info.text = route.get("warning","")
-			if route.has("path"):
+			if route.has("warning"):
+				ui.notice(route.warning)
+			elif route.has("path"):
 				if not game.riding and game.mount_warning().is_empty():
 					infra.perform("mount",{})
 				send_motion(route)
@@ -1171,8 +1173,6 @@ func load_actor(request:Dictionary):
 	game.actor_ready(request,clip)
 
 func open_local_map():
-	if game.is_flying():
-		return
 	var data:Dictionary = game.local_map()
 	if data.has("warning"):
 		ui.notice(data.warning)

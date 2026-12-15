@@ -96,7 +96,6 @@ Assets/Scripts/Server/Tools/AStarEx/ANode.cs	2969658ac7d2f466fae112ba5c2946b2988
 Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/LineSmoother.cs	4993fe14b9f7b48ac912b595ce277f471b2c6241	PORTED	client/game/world/route.gd	8	scripts/reference/Routes.cs
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_AutoFindRoad.cs	bb471ad2e5c48485817caf835449a03c9c3a2957	PORTED	client/game/world/terrain.gd	9	scripts/reference/Journeys.cs
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Moving.cs	ead0c7dd7acf55370c48b1779cb857fcff15726e	PORTED	client/game/world/terrain.gd	9	scripts/reference/Journeys.cs
-Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Map.cs	91f4b2e8c2f0f97319d22a4a5526152bed5a0256	PARTIAL	client/game/world/terrain.gd	9	scripts/reference/Journeys.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs	04c6cbd264968102e4a7ee2cd51bc710ef61d9a5	PARTIAL	client/game/world/terrain.gd	9	scripts/reference/Journeys.cs
 Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/AddGoodsData.cs	951048dbf56486ef5935b86385bad4d1ac97040a	PORTED	client/infra/network/driver/layouts.gd	10	scripts/reference/Contracts.cs
 Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/C2G_InputEquipAndMaterials.cs	97b2ad031e2e85bf8d982571664f562923347806	PORTED	client/infra/network/driver/layouts.gd	10	scripts/reference/Contracts.cs
@@ -766,3 +765,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimati
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Define.cs	761bef2db68cc27101ed5b257906fba3fd27574b	PARTIAL	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Activity.cs	423d604b72b4360d8d7378c4e64b01c2ade92cad	PORTED	scripts/visuals.py	128	scripts/reference/Visuals.cs
 Assets/Scripts/FSPlay/KiemVu/UI/LoadingMap/UILoadingMap.cs	71bcd007f10c72ba77bb4d093aa628fa09fdcab3	PORTED	client/ui/loading.gd	128	scripts/test_loading_panels.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Map.cs	1f01d51b9196300acc73a00c882f265e9a8ba1c5	PORTED	client/game/field.gd	128	scripts/test_map_actions.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Map.cs	91f4b2e8c2f0f97319d22a4a5526152bed5a0256	PORTED	client/game/world/terrain.gd	128	scripts/test_map_actions.gd

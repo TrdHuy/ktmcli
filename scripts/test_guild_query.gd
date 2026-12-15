@@ -20,7 +20,9 @@ func verify():
 	for child in [session,overlay,guild]:
 		root.add_child(child)
 	guild.panel.show()
-	guild.actions.get_child(3).pressed.emit()
+	var tabs := guild.actions.get_children().filter(func(button): return button.text=="Lãnh thổ")
+	assert(tabs.size()==1)
+	tabs[0].pressed.emit()
 	var open:Dictionary = guild.events.pop_front()
 	assert(open=={"op":"guild","action":"land"})
 	var driver = session.driver

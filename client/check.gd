@@ -404,6 +404,8 @@ func compare_journeys(path:String):
 			world.zones[index] = world.zones[390*1024+170]
 			world.mask[index] = 0
 			world.mask[index-1024] = 1
+		assert(world.has_path(ends[0],ends[1])==row.connected,str(cases))
+		assert(world.linear_point(ends[0],ends[1])==Vector2(row.linear[0],row.linear[1]),str(cases))
 		var found := world.journey(ends[0],ends[1],ends[0])
 		var match_path := (found.path==null)==(row.path==null)
 		if match_path and row.path!=null:

@@ -8,7 +8,7 @@ def scene_helpers(folder):
     methods = []
     for name, signatures in {
         "Conversion": ["Vector2 WorldPositionToGridPosition", "Vector2 GridPositionToWorldPosition"],
-        "Map": ["bool HasPath", "bool Bresenham", "List<ANode> GetLinearPath", "Point GetRandomNoObsPointAroundPos"],
+        "Map": ["bool HasPath", "Vector2 FindLinearNoObsPoint", "bool FindLinearNoObsPoint", "bool Bresenham", "List<ANode> GetLinearPath", "Point GetRandomNoObsPointAroundPos"],
     }.items():
         file = f"Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_{name}.cs"
         lines = read("Client", file).decode("utf-8-sig").splitlines()
