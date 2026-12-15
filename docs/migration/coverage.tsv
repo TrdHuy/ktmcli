@@ -457,7 +457,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/Recharge/TotalConsume/UIWelfare_Rec
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/Recharge/TotalRecharge/UIWelfare_Recharge_TotalRecharge.cs	a6822398d309955ac236dde40ace33b7a8cb9d92	PORTED	client/ui/recharge.gd	128	client/tests/recharge.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/Recharge/FirstRecharge/UIWelfare_Recharge_FirstRecharge.cs	283139f957099108f928470aea0a489e3a1a39bb	PORTED	client/ui/recharge.gd	128	client/tests/recharge.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/Recharge/UIWelfare_Recharge_ItemList.cs	aa8491817433fb6f54bdfd177a6709001151c6dc	PORTED	client/ui/recharge.gd	128	client/tests/recharge.gd
-Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ClickableCollider2D.cs	42d844642f6f60bdeed31d5c84b559a8f411dff2	PARTIAL	client/game/input/world_click.gd	128	scripts/test_world_click.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs	ef84e7e31e487a34080a73bf3e29a41871ee8cce	PORTED	client/infra/network/driver/roster.gd	128	client/tests/role_selection.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop.cs	c1963d6fa1a6dae612953006e80ef991165cd50d	PORTED	client/ui/shop.gd	128	client/tests/npc_counter.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop_BuyTab.cs	99e6e37477023ef8764a32755c8e351697cd2fe9	PORTED	client/ui/shop.gd	128	client/tests/npc_counter.gd
@@ -792,3 +791,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/CanvasManager.cs	5457683f1c03304689e0fa327aba799
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Load.cs	6a8e118554c6f16d4907e201f057eac49f60d815	PARTIAL	client/infra/content/map_tiles.gd	128	scripts/test_map_tiles.gd
 Assets/Scripts/Server/Tools/AStar/PathFinderFast.cs	566e1be4b17369292dc6aa6127e93365fed5abea	PORTED	client/game/world/route.gd	128	scripts/reference/Routes.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs	63e5146d6e7df165306360b2b608b06c846b485b	PORTED	client/game/motion.gd	128	scripts/test_sprite_motion.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ClickableCollider2D.cs	42d844642f6f60bdeed31d5c84b559a8f411dff2	PORTED	client/game/input/world_click.gd	128	scripts/test_world_click.gd
