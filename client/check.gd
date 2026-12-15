@@ -1653,6 +1653,9 @@ func compare_spells(path:String):
 	quit()
 
 func check_status():
+	preload("res://tests/skill_sync.gd").run(root,preload("res://game/field.gd"),preload("res://game/spells.gd"),
+		preload("res://infra/network/driver/session.gd"),preload("res://infra/network/driver/proto.gd"),
+		preload("res://game/quickbar.gd"))
 	var status = preload("res://game/effects.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/session.gd").new()
@@ -4983,6 +4986,7 @@ func check_auras():
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9}
+	driver.peers[7] = {1:7}
 	var row := {1:7,2:101,3:140,4:1000,5:5000,6:1,7:1}
 	driver.ingest(packed_frame(45015,Proto.encode("g2_c_sprite_buff",row)))
 	assert(driver.take_auras().size()==1 and not driver.take_status())

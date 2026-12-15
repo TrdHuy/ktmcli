@@ -150,19 +150,13 @@ var skill_events := []
 var level_events := []
 
 func status_frame(packet:PackedByteArray):
-	var event = Proto.decode("g2_c_sprite_buff",Proto.unwrap(packet),[1,2])
-	if event!=null and not character.is_empty() and event[3]>0 and event[7] in [0,1]:
-		aura_events.append(event)
-	if event==null or event[1]!=role_id or event[7] not in [0,1] or character.is_empty():
+	var event := Abilities.buff(packet,role_id,character,peers,bots,population.monsters,population.residents)
+	if not event:
 		return
-	if character.get(36)==null:
-		character[36] = []
-	for i in range(character[36].size()-1,-1,-1):
-		if character[36][i][1]==event[2]:
-			character[36].remove_at(i)
-	if event[7]==1:
-		character[36].append({1:event[2],2:event[4],3:event[5],4:event[6],5:0,6:event[8]})
-	status_events.append(event)
+	if event[3]>0:
+		aura_events.append(event)
+	if event[1]==role_id:
+		status_events.append(event)
 
 func take_status() -> Array:
 	var result := status_events
@@ -596,6 +590,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [45016,45020,50007]:
 				var posture := Posture.read(frame[0],frame[1],role_id,peers,population.monsters)
 				if posture:
+					if frame[0]==45020:
+						var actor:Dictionary = peers.get(posture.peer,{}) if posture.has("peer") else character
+						if actor:
+							actor[13] = int(posture.point.x)
+							actor[14] = int(posture.point.y)
 					steering.append(posture)
 				continue
 			if frame[0] in [45009,45010]:
@@ -1258,6 +1257,8 @@ func receive_player(command:int,payload:PackedByteArray):
 		actors[id] = full
 		steering.append({"peer":id,"spawn":Vector2(other[8],other[9]),"name":other[3],
 			"sex":other[4],"hp":other[11],"speed":other[14],"direction":other[10]})
+		if other[13]:
+			steering.back().buffs = other[13]
 	if actors.has(id):
 		var outfit := [other[15],other[16],other[18],other[19],other[20]]
 		actors[id][54] = other[21]
