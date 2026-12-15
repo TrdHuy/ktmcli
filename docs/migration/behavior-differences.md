@@ -63,6 +63,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 
 ## Khác biệt kỹ thuật
 
+- Địa hình giữ cửa sổ 10 × 6 theo `Map_Load.cs:97–108`. [Godot](../../client/infra/content/map_tiles.gd) kiểm tra gói, giữ ảnh WebP nén và giải mã ảnh cần vẽ. Unity dùng sprite từ texture nén của nền tảng. Khi nhân vật đi ra ngoài cửa sổ giữa hai lần cập nhật, Godot tính lại cửa sổ trước khi vẽ. [Kiểm thử ô ảnh](../../scripts/test_map_tiles.gd) gồm biên bản đồ, dữ liệu hỏng và cửa sổ giao nhau. Chưa nghiệm thu tương đương cách giữ texture và thời điểm nạp.
+
 - `PlayZone_UI_Input.cs:30,77,120` tạo các cửa sổ riêng. [Godot lưu từng yêu cầu](../../client/game/input_windows.gd) trên cùng một khung hiển thị. Khi đóng yêu cầu trên cùng, khôi phục lựa chọn còn hợp lệ bên dưới. Hộp mật khẩu cấp hai là cửa sổ độc lập. [Kiểm thử](../../scripts/test_input_windows.gd).
 - [Kho ảnh hoạt họa](../../client/infra/content/updater.gd) giữ tham chiếu yếu theo mã băm trong cảnh. Khi không còn đối tượng giữ ảnh, lần dùng tiếp có thể phải giải mã lại trước khi chuyển cảnh. Unity dùng CachedUntilChangeScene. [Kiểm thử](../../client/tests/effect_animation.gd) dùng cờ nền tảng trên Linux, chưa chạy trình duyệt.
 - [Thông báo nhận thưởng](../../client/ui/gains.gd) dùng phông đậm mặc định của Godot ở cỡ 30. Khoảng cách dấu tiếng Việt có thể khác prefab Unity. [Kiểm thử nhịp phát và thời lượng](../../scripts/test_gain_queue.gd).
