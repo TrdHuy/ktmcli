@@ -242,11 +242,20 @@ func update_npc_states(code:int,body:PackedByteArray):
 	if code==154:
 		var data = Proto.parse(PackedStringArray(["*npctask_state"]),{1:[]},Proto.unwrap(body))
 		if data!=null:
+			var previous = character.get(29)
 			character[29] = data[1]
+			var first := {}
+			var updates := {}
+			for row in data[1]:
+				# Broadcasts also update the first matching roster entry.
+				first.get_or_add(row[1],row)[2] = row[2]
+				updates[row[1]] = row[2]
+			population.mark_tasks(updates,previous)
 		return
 	var pair := body.get_string_from_utf8().split(":")
 	if pair.size()!=2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
 		return
+	population.mark_tasks({int(pair[0]):int(pair[1])})
 	for row in character.get(29) if character.get(29) else []:
 		if row[1]==int(pair[0]):
 			row[2] = int(pair[1])

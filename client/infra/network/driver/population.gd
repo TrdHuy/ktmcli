@@ -17,6 +17,39 @@ var stage = preload("res://infra/network/driver/monster_queue.gd").new()
 var changed := false
 var watch := 0
 var observed := []
+var npc_revision := 0
+
+# A task broadcast applies to the scene objects that already exist.
+# Store it on the live instance, not the template or any queued spawn.
+func mark_tasks(updates:Dictionary,previous=null):
+	# Replacing the saved list does not broadcast "none" to omitted NPCs.
+	# Keep the initial state on this lifetime only, never on a respawn.
+	if previous:
+		var prior := {}
+		for row in previous:
+			if not prior.has(row[1]):
+				prior[row[1]] = row[2]
+		for npc in residents.values():
+			if not npc.has("scene_task") and prior.has(npc[2]):
+				npc.scene_task = prior[npc[2]]
+	if not updates:
+		return
+	var touched := false
+	for npc in residents.values():
+		if updates.has(npc[2]):
+			npc.scene_task = updates[npc[2]]
+			touched = true
+	if touched:
+		npc_revision += 1
+	for monster in stage.live.values():
+		if updates.has(monster[11]):
+			monster.scene_task = updates[monster[11]]
+	for point in points.values():
+		if updates.has(point[2]):
+			point.scene_task = updates[point[2]]
+	for area in zones.values():
+		if updates.has(area[4]):
+			area.scene_task = updates[area[4]]
 
 func clear():
 	observed.clear()

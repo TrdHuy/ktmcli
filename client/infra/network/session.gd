@@ -105,7 +105,7 @@ func snapshot() -> Dictionary:
 		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"bot_headers":driver.bots,
 		"role_extra":{57:driver.character.get(57),58:driver.character.get(58),34:driver.character.get(34,-1),
 			35:driver.character.get(35,-1),62:driver.character.get(62,0)},"residents":driver.population.residents,"monsters":driver.population.stage.live,
-		"pending_monsters":driver.population.stage.pending,
+		"pending_monsters":driver.population.stage.pending,"npc_revision":driver.population.npc_revision,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
 		"attack_speed":driver.character.get(48,0),"cast_speed":driver.character.get(55,0),
 		"points":driver.character.get(49,0),"faction":driver.character.get(4,0),"route":driver.character.get(45,0),

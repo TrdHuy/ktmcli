@@ -30,21 +30,31 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 			if not tasks.has(row[1]):
 				tasks[row[1]] = row[2]
 	for npc in session.residents.values():
-		var task:int = tasks.get(npc[2],0)
+		var task:int = npc.get("scene_task",tasks.get(npc[2],0))
 		var key := "n%d"%npc[1]
 		result.sources[key] = npc
 		marker(result,key,(Vector2(npc[5],npc[6])-hero)*flip,"NPC Minimap" if npc[9] else "",
 				100,NPC,npc[3] if npc[9] else "",task)
 	for point in session.gather_points.values():
-		marker(result,"g%d"%point[1],(Vector2(point[4],point[5])-hero)*flip,"GrowPoint Icon",30,Color("8fff2e"))
+		var key := "g%d"%point[1]
+		result.sources[key] = point
+		marker(result,key,(Vector2(point[4],point[5])-hero)*flip,"GrowPoint Icon",30,Color("8fff2e"),"",point.get("scene_task",0))
+	for zone in session.get("zones",{}).values():
+		if zone.get("scene_task",0):
+			var key := "z%d"%zone[1]
+			result.sources[key] = zone
+			marker(result,key,(Vector2(zone[2],zone[3])-hero)*flip,"",0,Color.WHITE,"",zone.scene_task)
 	for monster in session.monsters.values():
 		if monster[9]<=0:
 			continue
 		var offset := (Vector2(monster[6],monster[7])-hero)*flip
+		var key := "m%d"%monster[1]
+		result.sources[key] = monster
+		var task:int = monster.get("scene_task",0)
 		if monster.get(17,0)==10:
-			marker(result,"m%d"%monster[1],offset,"NPC Minimap",100,NPC,monster.get(2,""))
+			marker(result,key,offset,"NPC Minimap",100,NPC,monster.get(2,""),task)
 		else:
-			marker(result,"m%d"%monster[1],offset,"Monster Icon",30,MONSTER)
+			marker(result,key,offset,"Monster Icon",30,MONSTER,"",task)
 	var samples:Dictionary = state.get("role_status",{})
 	var positions := {}
 	for player in state.players:
