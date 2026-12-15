@@ -48,7 +48,8 @@ func under(game,position:Vector2) -> int:
 		return -1
 	# The floating movement pad and action buttons are drawn directly on the canvas.
 	var bounds:Vector2 = game.get_viewport_rect().size
-	if game.pad.over_controls(position,bounds,game.pad_margin) or position.distance_to(Vector2(bounds.x/2,48))<65:
+	# The scene checks the live radar and header on both press and release.
+	if game.pad.over_controls(position,bounds,game.pad_margin):
 		return -1
 	return hit(game,game.to_local(position))
 

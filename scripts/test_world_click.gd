@@ -34,7 +34,41 @@ class Scene extends "res://main.gd":
 func _initialize():
 	call_deferred("verify")
 
+func check_folded_radar():
+	var scene := Scene.new()
+	root.add_child(scene)
+	var game = scene.game
+	var view := root.get_visible_rect().size
+	var point := Vector2(view.x/2+40,48)
+	var radar = scene.ui.radar
+	radar.show()
+	radar.place(view/2)
+	assert(scene.over_world_controls(point))
+	radar.toggle()
+	radar.clock_ms += radar.DURATION_MS
+	radar.place(view/2)
+	assert(not scene.over_world_controls(point))
+	game.sprites.crowd.reset(true,{})
+	game.sprites.onscreen.append({"actor":[21,42,true],"pos":game.to_local(point)+Vector2(0,50),"hostile":true})
+	scene.monster_pick.tick(game,{21:{9:100,17:1}},0.0)
+	scene.touch(0,true,point)
+	assert(scene.monster_pick.touches.has(0))
+	radar.toggle()
+	radar.clock_ms += radar.DURATION_MS
+	radar.place(view/2)
+	scene.touch(0,false,point)
+	assert(not scene.monster_pick.touches and scene.monster_pick.attacking==-1)
+	radar.toggle()
+	radar.clock_ms += radar.DURATION_MS
+	radar.place(view/2)
+	scene.touch(0,true,point)
+	scene.touch(0,false,point)
+	assert(scene.monster_pick.attacking==21)
+	scene.free()
+	print("PASS monster press after folding the minimap and release over restored UI")
+
 func verify():
+	check_folded_radar()
 	const Click = preload("res://game/input/world_click.gd")
 	var scene := Scene.new()
 	root.add_child(scene)
