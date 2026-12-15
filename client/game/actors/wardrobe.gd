@@ -16,6 +16,10 @@ func reset():
 	failed.clear()
 
 func select(skin:Dictionary,male:bool,direction:int,action:String) -> String:
+	# Empty action and unassigned facing are not a load attempt. Leave
+	# the current playback and any pending request untouched.
+	if direction<0 or direction>=8 or action.is_empty() or action=="None":
+		return ""
 	var riding:bool = skin.get("IsRiding",not skin.Rider.is_empty())
 	var key := str([male,skin.Armor,skin.Weapon,skin.Head,skin.Mantle,skin.Rider,riding,direction,action])
 	if cache.has(key):

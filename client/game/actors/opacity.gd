@@ -12,6 +12,9 @@ func sample(now:int,point:Vector2,zones:PackedByteArray,side:int):
 	if now<next_sample:
 		return
 	next_sample = now+INTERVAL
+	apply_cell(point,zones,side)
+
+func apply_cell(point:Vector2,zones:PackedByteArray,side:int):
 	if side<=0 or zones.size()!=side*side:
 		return
 	var cell := Vector2i(point/20.0)
