@@ -137,6 +137,12 @@ func load_set(world:String,actors:String) -> Dictionary:
 		var image:Texture2D = data.textures["items%d"%int(box[0])]
 		if box[1]<0 or box[2]<0 or box[3]<=0 or box[4]<=0 or box[1]+box[3]>image.get_width() or box[2]+box[4]>image.get_height():
 			return {}
+	var fallback:Array = data.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
+	if fallback:
+		var missing := AtlasTexture.new()
+		missing.atlas = data.textures["items%d"%int(fallback[0])]
+		missing.region = Rect2(fallback[1],fallback[2],fallback[3],fallback[4])
+		data.textures["item_fallback"] = missing
 	data.tables = tables(terrain.read_file("tables.json"))
 	if data.tables.is_empty():
 		return {}

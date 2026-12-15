@@ -95,6 +95,9 @@ static func run(root,model,view,driver):
 	assert(bag.grid.get_child(1)==second and second.use_time==0 and not second.entry.unbound)
 	assert(not request(second.entry,"discard"))
 	second._process(0.51)
+	assert(second.use_index==1 and second.is_processing())
+	for tick in 14:
+		second._process(1.0/30)
 	assert(second.use_time<0 and not second.is_processing())
 	bag.act(discard,true)
 	assert(not bag.prompt.visible and not bag.events)

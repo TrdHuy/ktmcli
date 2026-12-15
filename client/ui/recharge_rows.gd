@@ -9,6 +9,8 @@ var column := VBoxContainer.new()
 var sheet:Texture2D
 var first := false
 
+var previews := []
+
 func _ready():
 	hide()
 	horizontal_scroll_mode = SCROLL_MODE_DISABLED
@@ -45,6 +47,7 @@ func contents(host:Control,goods:Array,textures:Dictionary) -> ScrollContainer:
 		box.tooltip_text = entry.label
 		box.mouse_filter = MOUSE_FILTER_PASS
 		box.display(entry,textures,false)
+		box.pressed.connect(func(): previews.append(box.preview()))
 	return strip
 
 func add_reward(row:Dictionary,goods:Array,textures:Dictionary):
@@ -114,6 +117,7 @@ func update_states(rows:Array):
 		card.stamp.visible = sheet!=null and state==2
 
 func clear():
+	previews.clear()
 	cards.clear()
 	scroll_vertical = 0
 	for child in column.get_children():

@@ -151,6 +151,11 @@ func drain_previews() -> Array:
 	for daily in daily_pages.values():
 		batch.append_array(daily.popup.events)
 		daily.popup.events.clear()
+	for page in award_pages.values()+bonus_pages.values()+[monthly]:
+		for event in page.previews:
+			if event:
+				batch.append(event)
+		page.previews.clear()
 	return batch
 
 func draw_tabs():
