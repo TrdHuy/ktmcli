@@ -50,3 +50,17 @@ func plan(positions:Dictionary,origin:Vector2,area:Rect2,hero:Vector2,dt:float) 
 			if area.intersects(rect):
 				positions[layer(Vector2i(x,y))] = rect
 	return positions.keys()
+
+# Use an isolated window while loading. The previous map may still be drawn.
+static func entrance(definition:Dictionary,spawn:Vector2,view:Vector2,distance:float) -> Array:
+	if not definition.has_all(["HorizontalCount","VerticalCount"]) or not spawn.is_finite():
+		return []
+	var initial = new()
+	initial.configure(definition)
+	var focus := (view/2+Vector2(0,44)).round()
+	var origin := focus-spawn.round()*Vector2(1,-1)
+	var zoom := 300.0/clampf(distance,150.0,450.0)
+	var area := Rect2(focus-focus/zoom,view/zoom).grow(120)
+	if definition.get("ShowMiniMap",false):
+		area = area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200)))
+	return initial.plan({},origin,area,spawn,0.0)

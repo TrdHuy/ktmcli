@@ -13,6 +13,7 @@ var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
 var loaded_map := 6
+var local_preview:Texture2D
 var pending := {}
 var loading := {}
 
@@ -202,7 +203,13 @@ func loading_status() -> Dictionary:
 		var stage:String = loading.stage
 		if perf.active and not loading.actors:
 			perf.mark("map_"+stage)
-		return {"name":loading.name,"actors":loading.actors,"stage":stage}
+		if stage=="components" and loading.has("tile_percent"):
+			return {"name":loading.name,"actors":false,"percent":loading.tile_percent,"message":"Đang đọc dữ liệu thành phần bản đồ"}
+		var status := {"name":loading.name,"actors":loading.actors,"stage":stage}
+		if stage=="components" and not loading.has("parts") and connection.pending_map()>0:
+			status.region = maps.get(str(connection.pending_map()),{})
+			status.spawn = connection.driver.spawn
+		return status
 	var received:int = loading.done+loading.get("waiting_bytes",0)
 	if loading.has("request"):
 		received += loading.request.get_downloaded_bytes()
@@ -227,25 +234,53 @@ func perform(op:String,data:Dictionary):
 		return
 	await load_pending()
 
+func queue_tiles(ids:Array):
+	if loading.get("stage")=="components" and not loading.has("parts"):
+		loading.parts = ids
+
+func interrupted(id:int,flow:int) -> bool:
+	if connection.pending_map()==id:
+		return false
+	if flow and flow==perf.active:
+		perf.finish("interrupted")
+	loading = {}
+	local_preview = null
+	music.change(null)
+	return true
+
 func load_pending():
 	var id:int = connection.pending_map()
 	if id<=0:
 		return
+	while loading:
+		await get_tree().process_frame
+		if connection.pending_map()!=id:
+			return
 	perf.loading(id)
+	local_preview = null
 	var flow:int = perf.active
 	music.change(null)
 	var definition:Dictionary = maps.get(str(id),{})
 	loading = {"name":definition.get("Name",""),"done":0,"total":0,"actors":false}
 	if flow:
 		loading.measure = {}
+	if definition.is_empty():
+		perf.finish("resource_error")
+		await connection.finish_region(false,false,"Không thể tải bản đồ ID = %d. Hãy thoát game và thử lại hoặc liên hệ hỗ trợ."%id)
+		loading = {}
+		return
 	while content.busy:
 		await get_tree().process_frame
+	if interrupted(id,flow):
+		return
 	perf.mark("map_resources")
 	if id!=loaded_map:
 		pending = await content.load_region(id,definition,loading)
 		if flow and flow==perf.active:
 			perf.resources(loading.measure)
 		if pending.is_empty():
+			if interrupted(id,flow):
+				return
 			perf.finish("resource_error")
 			await connection.finish_region(false,loading.get("response_code")==404,loading.get("map_error",""))
 			loading = {}
@@ -257,14 +292,30 @@ func load_pending():
 			pending = {"markers":await content.landmarks(id,loading)}
 			if flow and flow==perf.active:
 				perf.resources(loading.measure)
+	if interrupted(id,flow):
+		return
+	# Decode a tile per frame into the same cache the first world draw will use.
+	# A standalone service without a viewport has no visible tiles to request.
+	var parts:Array = loading.get("parts",[])
+	for i in parts.size():
+		tiles(parts.slice(0,i+1))
+		loading.tile_percent = 20+floori(75.0*(i+1)/parts.size())
+		await get_tree().process_frame
+		if interrupted(id,flow):
+			return
+	loading.stage = "minimap"
+	await get_tree().process_frame
+	if interrupted(id,flow):
+		return
+	if definition.get("ShowMiniMap",false):
+		local_preview = await content.preview(id)
+		if interrupted(id,flow):
+			return
 	if loading.get("track"):
 		music.change(loading.track)
 	loading.stage = "complete"
 	await get_tree().create_timer(0.1).timeout
-	if connection.pending_map()!=id:
-		if flow and flow==perf.active:
-			perf.finish("interrupted")
-		loading = {}
+	if interrupted(id,flow):
 		return
 	loading.actors = true
 	loading.done = maxi(1,loading.total)
@@ -305,6 +356,8 @@ func audio(state:Dictionary,muted:bool):
 		voice.advance(state.get("voice_pose",state.action),state.get("voice_cycle",floori(state.fraction)),state.cue)
 
 func preview(id:int) -> Texture2D:
+	if id==loaded_map and local_preview:
+		return local_preview
 	return await content.preview(id)
 
 func world_art() -> Dictionary:
@@ -323,10 +376,11 @@ func play_click(level:int):
 
 func background(delta:float,level:int,phase:String):
 	if phase=="playing":
-		music.volume_linear = clampf(level/100.0,0,1)
-		music.poll(delta)
-	elif music.stream and phase not in ["entering","loading_region"]:
-		music.change(null)
+		music.advance(delta,level)
+	elif phase not in ["entering","loading_region"]:
+		local_preview = null
+		if music.stream:
+			music.change(null)
 
 func spell_clip(job:Dictionary) -> Dictionary:
 	if job.phase=="Cast":

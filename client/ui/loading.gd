@@ -8,6 +8,7 @@ const STAGES := {
 	"initialize":[1,"Đang khởi tạo bản đồ"],
 	"music":[10,"Đang đọc dữ liệu nhạc nền bản đồ"],
 	"components":[20,"Đang đọc dữ liệu thành phần bản đồ"],
+	"minimap":[95,"Đang đọc dữ liệu bản đồ thu nhỏ"],
 	"complete":[100,"Đọc dữ liệu bản đồ hoàn tất"],
 }
 var textures := {}
