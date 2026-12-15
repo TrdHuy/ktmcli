@@ -211,6 +211,16 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==bytes([8,91,8,92])
                 self.wfile.write(struct.pack("<IH",3,50048)+b"1")
                 self.server.combined.set()
+                assert self.server.hand_in.wait(10)
+                name=b"UICrystalStoneSynthesis"
+                self.wfile.write(struct.pack("<IH",len(name)+2,50045)+name)
+                form=record({1:"Test",2:"Choose",3:"Count",4:"marker"})
+                self.wfile.write(struct.pack("<IH",len(form)+2,50078)+form)
+                continue
+            if cmd==50078:
+                payload=decode(bytes(v ^ 0x8C for v in packet[7:]),raw=True)
+                assert decode(payload[1],raw=True)[1]==37 and payload[2]==b"marker"
+                self.server.items_sent.set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -653,6 +663,8 @@ def run():
                 server.confirm_face = threading.Event()
                 server.open_stones = threading.Event()
                 server.combined = threading.Event()
+                server.hand_in = threading.Event()
+                server.items_sent = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
@@ -1266,6 +1278,15 @@ def run():
         friends_tap(1422,852,None)
         assert game.combined.wait(5)
         capture("gem-done")
+        game.hand_in.set()
+        time.sleep(0.8)
+        capture("hand-in")
+        friends_tap(465,402,None)
+        friends_tap(520,846,None)
+        capture("placed")
+        friends_tap(1395,850,None)
+        assert game.items_sent.wait(5)
+        print("PASS 50078 item and server tag")
         print("PASS 50044 and 50048 composition")
         print("PASS 50001 profile, 50055 selection and confirmed change")
         print("PASS duel invitation and 50035 response")
