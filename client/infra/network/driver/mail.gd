@@ -12,12 +12,14 @@ var letters := {}
 var selected := 0
 var changed := false
 var open := false
+var reopening := false
 
 func clear():
 	letters.clear()
 	selected = 0
 	changed = false
 	open = false
+	reopening = false
 
 func snapshot() -> Dictionary:
 	if not changed:
@@ -29,6 +31,7 @@ func snapshot() -> Dictionary:
 
 func request(intent:Dictionary,role:int) -> Array:
 	if intent.action=="list":
+		reopening = true
 		return [365,str(role)]
 	var id:int = intent.id
 	if not letters.has(id):
@@ -53,8 +56,9 @@ func receive(code:int,body:PackedByteArray) -> String:
 			letters.clear()
 			for row in rows[1]:
 				letters[row[1]] = row
-			if not letters.has(selected):
+			if reopening or not letters.has(selected):
 				selected = 0
+			reopening = false
 			open = true
 		366:
 			var detail = Proto.decode("mail_data",Proto.unwrap(body),[1])
@@ -80,6 +84,7 @@ func receive(code:int,body:PackedByteArray) -> String:
 			if not letters.has(id):
 				return ""
 			if code==367:
+				selected = id
 				for key in [10,13,14]:
 					letters[id][key] = 0
 				letters[id][15] = []
