@@ -29,7 +29,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -258,7 +258,9 @@ func handle(intent:Dictionary):
 			var result:Dictionary = flow.access.step(intent.action,intent.fields)
 			if result.has("submit"):
 				ui.access.set_busy(true)
+				ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting(result.submit))
 				result = flow.access.complete(await infra.account_request(result.submit,result.fields))
+				ui.client_dialog.dismiss()
 				ui.access.set_busy(false)
 			ui.access.render(result)
 		"invalid":
@@ -351,6 +353,7 @@ func _process(delta):
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
 		ui.show_session(session)
+		ui.client_dialog.present(preload("res://app/client_dialog.gd").session(session.phase,session.get("failure","")))
 		game.session(session)
 	ui.layout(view)
 	if session.phase=="playing":
@@ -624,7 +627,7 @@ func _process(delta):
 	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
-	var radar_data := preload("res://game/radar.gd").project(state,session,game.markers.get("portal",[]),
+	var radar_data := preload("res://game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))
 	ui.radar.refresh(radar_data,game.terrain.tiles,game.terrain.positions,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())

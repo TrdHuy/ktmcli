@@ -862,6 +862,9 @@ func login(account: String, password: String) -> bool:
 	var login_fields := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
 	var login := Account.decode("login",login_fields)
 	if login.is_empty() or login.code!=0 or not login_fields.has(3):
+		failure = login.get("message","")
+		if failure.is_empty():
+			failure = "Không thể đăng nhập. Hãy kiểm tra kết nối mạng." if login_fields.is_empty() else "Đăng nhập thất bại, vui lòng thử lại sau."
 		return false
 	var now := int(Time.get_unix_time_from_system())
 	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())

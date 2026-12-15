@@ -45,6 +45,7 @@ var monster_face = preload("res://ui/monster_face.gd").new()
 var nearby = preload("res://ui/nearby.gd").new()
 var radar = preload("res://ui/radar.gd").new()
 var item_details = preload("res://ui/item_details.gd").new()
+var client_dialog = preload("res://ui/client_dialog.gd").new()
 var inspection = preload("res://ui/inspection.gd").new()
 var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
@@ -136,6 +137,7 @@ func _ready():
 	add_child(revival)
 	add_child(challenge)
 	add_child(offline)
+	add_child(client_dialog)
 	cover.hide()
 	hud.hide()
 	form.hide()
@@ -207,6 +209,7 @@ func layout(view:Vector2):
 	agenda.layout(view)
 	nearby.panel.position = (view-nearby.panel.size)/2
 	people.layout(view)
+	client_dialog.layout(view)
 	item_details.position = (view-item_details.size)/2
 	inspection.position = (view-inspection.size)/2
 	team.layout(view)
@@ -234,7 +237,7 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+inspection.events+item_details.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.allocation.events+profile.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.land.events+guild.board.events+guild.list.events+guild.events+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+inspection.events+item_details.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -243,6 +246,7 @@ func drain() -> Array:
 	chat.events = []
 	team.events = []
 	nearby.events = []
+	client_dialog.events = []
 	people.events = []
 	inspection.events = []
 	item_details.events = []
@@ -364,7 +368,7 @@ func show_session(data:Dictionary):
 			chat.reset()
 			chat.draft.clear()
 			chat.target.clear()
-	offline.display(data.phase)
+	offline.display("" if data.phase=="reconnecting" else data.phase)
 	access.visible = data.enabled and data.phase in ["guest","lost"]
 	if data.phase!="playing":
 		message_box.dismiss()

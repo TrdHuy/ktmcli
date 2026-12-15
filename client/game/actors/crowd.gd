@@ -1,7 +1,7 @@
 extends RefCounted
 
 var units := []
-var portals := []
+var portals = preload("res://game/actors/portals.gd").new()
 var clips := {}
 var unavailable := {}
 var pending := ""
@@ -13,7 +13,7 @@ var live := false
 const Timers = preload("res://game/actors/timers.gd")
 var watching := {}
 
-func reset(playing:bool,markers:Dictionary):
+func reset(playing:bool,markers:Dictionary,maps=null):
 	generation += 1
 	watching.clear()
 	live = playing
@@ -21,13 +21,10 @@ func reset(playing:bool,markers:Dictionary):
 	moving = {}
 	fallen = {}
 	previous.clear()
-	portals.clear()
+	portals.reset(playing,markers.get("portal",[]),maps,Time.get_ticks_msec())
 	clips.clear()
 	unavailable.clear()
 	pending = ""
-	if playing:
-		for point in markers.get("portal",[]):
-			portals.append([point[0],"portal",point[1],point[2],point[3],0,false])
 
 func replace(data:Dictionary):
 	if live and data.has("units"):
@@ -65,7 +62,7 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 	var remains := []
 	for actor in fallen.values():
 		remains.append(actor.row)
-	for group in [portals,units,remains]:
+	for group in [portals.units,units,remains]:
 		for row in group:
 			var unit:Dictionary = moving.get(row[0],fallen.get(row[0],{})) if row[6] else {}
 			var point:Vector2 = unit.point if unit else Vector2(row[3],row[4])
@@ -78,8 +75,9 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 				var key := "%s/%d/%s"%[str(row[1]),heading,action]
 				if unavailable.has(key) and action!="normalstand1":
 					key = "%s/%d/normalstand1"%[str(row[1]),heading]
+				var visual:Dictionary = row[7] if row[1] is String else unit
 				items.append({"key":key,"actor":[row[0],row[1],row[6]],"pos":pos,"title":row[2] if row[2] is String else "",
-					"tint":unit.get("tint",Color.WHITE),"phase":unit.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
+					"tint":visual.get("tint",Color.WHITE),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
 func next(items:Array) -> Dictionary:
