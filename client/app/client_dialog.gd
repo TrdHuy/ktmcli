@@ -35,7 +35,7 @@ static func session(phase:String,failure:String="") -> Dictionary:
 			return waiting("reconnect")
 		"resource_error":
 			return message(failure,"Lỗi tải tài nguyên",{"op":"exit_game"})
-		"guest":
+		"guest","servers":
 			if not failure.is_empty():
 				return message(failure,"Lỗi đăng nhập",{})
 	return {}

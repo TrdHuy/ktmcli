@@ -998,7 +998,7 @@ func login(account: String, password: String) -> bool:
 			return false
 		var raw := await fetch_sdk("GetServerList.aspx","application/x-www-form-urlencoded","strUID=-1".to_utf8_buffer())
 		if not directory.load_list(raw):
-			failure = "Không thể tải danh sách máy chủ. Hãy thử thoát game và đăng nhập lại."
+			failure = directory.failure
 			return false
 		verified_account = verified
 		return true

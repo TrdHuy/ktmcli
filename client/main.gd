@@ -662,7 +662,7 @@ func _process(delta):
 		ui.query_progress.finish(code)
 	if session.owners!=null:
 		ui.local_map.world_map.populate(session.owners)
-	if session.phase=="servers" and not session.failure.is_empty() and session.failure!=ui.servers.last_error:
+	if session.phase=="servers" and not session.servers.is_empty() and not session.failure.is_empty() and session.failure!=ui.servers.last_error:
 		ui.servers.last_error = session.failure
 		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(session.failure,"Lỗi",{}))
 	if session.phase in ["loading_region","entering"]:

@@ -12,6 +12,7 @@ CASES = {
     "scene_updates": "scene updates",
     "scene_headers": "scene headers",
     "loading_panels": "loading panels",
+    "login_audio": "login audio repeat",
     "login_panels": "login panels",
     "advertise_item": "warehouse inspection",
     "reward_flags": "reward flags",

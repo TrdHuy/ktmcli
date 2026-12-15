@@ -393,6 +393,7 @@ func perform(op:String,data:Dictionary):
 		"back_login":
 			if phase=="servers":
 				driver.drop()
+				driver.failure = ""
 				phase = "guest"
 		"server":
 			if phase!="servers":
@@ -426,7 +427,7 @@ func perform(op:String,data:Dictionary):
 			elif driver.gate.next_check>=0:
 				phase = role_failure()
 			else:
-				phase = "guest"
+				phase = "servers" if driver.directory.failure else "guest"
 		"role_back","role_exit":
 			if op=="role_back" and phase in ["roster","creation","role_error"]:
 				phase = leave_roles()

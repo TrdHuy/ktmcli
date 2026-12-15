@@ -72,6 +72,11 @@ func open(data:Dictionary):
 	Art.skin(back,sheet,Rect2(542,170,274,102))
 	back.text = "" if background.texture else "Đổi tài khoản"
 	show()
+	if groups.is_empty():
+		reset(list)
+		group.hide()
+		background.hide()
+		return
 	if data.recent>=0:
 		for i in range(1,groups.size()):
 			for row in groups[i].rows:

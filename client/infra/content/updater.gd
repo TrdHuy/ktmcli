@@ -437,6 +437,11 @@ var music_digest := ""
 var music_clip:AudioStreamWAV
 
 func soundtrack(id:int,measure=null) -> AudioStreamWAV:
+	return await music_track(str(id),measure)
+
+func music_track(key:String,measure=null) -> AudioStreamWAV:
+	if not settings.has("origin"):
+		return null
 	var transfer := {"measure":measure} if measure!=null else {}
 	if not music_index:
 		var response := await fetch(settings.origin+"regions/music.json",524288,"",transfer)
@@ -446,10 +451,10 @@ func soundtrack(id:int,measure=null) -> AudioStreamWAV:
 		if not index is Dictionary:
 			return null
 		music_index = index
-	var entry = music_index.get(str(id))
+	var entry = music_index.get(key)
 	if not preload("res://infra/content/region.gd").item(entry):
 		return null
-	if music_digest==entry.sha256:
+	if key!="login" and music_digest==entry.sha256:
 		if measure!=null:
 			measure.hits = measure.get("hits",0)+1
 		return music_clip
@@ -464,6 +469,8 @@ func soundtrack(id:int,measure=null) -> AudioStreamWAV:
 	if measure!=null:
 		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
 	if clip and clip.get_length()>0:
+		if key=="login":
+			return clip
 		music_digest = entry.sha256
 		music_clip = clip
 		return clip
