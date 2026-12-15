@@ -5,6 +5,10 @@ const RIDING := "Trong trạng thái cưỡi không thể mở sạp hàng!"
 var mine := {}
 var title := ""
 var other := {}
+# The command result contains the viewer ID, never the vendor ID.
+# Retain the requested vendor until the matching inventory arrives.
+var vendor := 0
+var confirmed := false
 var visible := false
 var browsing := false
 var pending := {}
@@ -19,11 +23,24 @@ func announce(body:PackedByteArray,role:int,peers:Dictionary):
 	elif peers.has(id):
 		peers[id][33] = fields[1]
 
+func reset_visit(owner:int):
+	vendor = owner
+	browsing = false
+	confirmed = false
+	other = {}
+	if pending.get("mode")=="buy":
+		pending = {}
+
+func publish_visit():
+	if not confirmed or not other or vendor!=other[2]:
+		return
+	browsing = true
+	pending = {"mode":"buy","data":other.duplicate(true)}
+
 func clear():
 	title = ""
-	browsing = false
+	reset_visit(-1)
 	mine = {}
-	other = {}
 	visible = false
 	pending = {}
 
@@ -64,16 +81,18 @@ func request(intent:Dictionary,role:int,riding:bool,tips:Array,nearby:Dictionary
 				tips.append("Không tìm thấy người chơi tương ứng!")
 				return []
 			id = intent.id
+			reset_visit(id)
 		8:
 			if not browsing or not other or not other[6] or not other[6].has(intent.id):
+				return []
+			if intent.get("vendor")!=other[2] or intent.get("price")!=other[6][intent.id]:
+				return []
+			if not other[5] or not other[5].any(func(row):return row[1]==intent.id and row[2]==intent.get("kind") and row[9]==intent.get("amount")):
 				return []
 			id = other[2]
 			value = str(intent.id)
 		0:
-			browsing = false
-			other = {}
-			if pending.get("mode")=="buy":
-				pending = {}
+			reset_visit(-1)
 			return []
 		_:
 			return []
@@ -86,10 +105,10 @@ func receive(code:int,body:PackedByteArray,role:int,riding:bool,tips:Array) -> A
 			mine = data
 			if visible:
 				pending = {"mode":"sell","data":mine.duplicate(true)}
-		elif data:
+		elif data and data[2]>0 and vendor in [0,data[2]]:
+			vendor = data[2]
 			other = data
-			if browsing:
-				pending = {"mode":"buy","data":other.duplicate(true)}
+			publish_visit()
 		return []
 	var parts := body.get_string_from_utf8().split(":")
 	if parts.size()<3 or not parts[0].is_valid_int() or not parts[1].is_valid_int() or parts[1].to_int()!=role:
@@ -104,7 +123,7 @@ func receive(code:int,body:PackedByteArray,role:int,riding:bool,tips:Array) -> A
 		"2":
 			if status<0:
 				tips.append("Bắt đầu mở bán thất bại, mã lỗi %d!"%status)
-			elif mine:
+			elif mine and not visible:
 				visible = true
 				pending = {"mode":"sell","data":mine.duplicate(true)}
 		"3":
@@ -115,9 +134,10 @@ func receive(code:int,body:PackedByteArray,role:int,riding:bool,tips:Array) -> A
 		"7":
 			if status<0:
 				tips.append({-1:"Không tìm thấy người chơi tương ứng!",-2:"Không tìm thấy gian hàng tương ứng!"}.get(status,"Hiển thị gian hàng thất bại, mã lỗi %d!"%status))
-			elif other:
-				browsing = true
-				pending = {"mode":"buy","data":other.duplicate(true)}
+				reset_visit(-1)
+			elif vendor>0 and not confirmed:
+				confirmed = true
+				publish_visit()
 		"8":
 			if status<=-11:
 				tips.append("Số tiền mang theo không đủ!" if status==-13 else "Mặt hàng này đã được người khác mua rồi!")

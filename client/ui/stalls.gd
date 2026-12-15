@@ -24,6 +24,7 @@ var set_price := Button.new()
 var back := Button.new()
 var items := []
 var listed := []
+var vendor := 0
 var textures := {}
 var capacity := 0
 var naming := false
@@ -176,6 +177,7 @@ func display(state:Dictionary,images:Dictionary={},limit:=0):
 	minimized = visible and minimized and state.mode=="sell"
 	naming = state.mode=="name"
 	browsing = state.mode=="buy"
+	vendor = state.get("vendor",0)
 	textures = images
 	capacity = limit
 	clear_review()
@@ -277,5 +279,7 @@ func confirm():
 		5:
 			events.append({"op":"stall","action":5,"id":pending.id})
 		8:
-			events.append({"op":"stall","action":8,"id":pending.row.id})
+			var row:Dictionary = pending.row
+			events.append({"op":"stall","action":8,"id":row.id,"vendor":vendor,
+				"price":row.price,"kind":row.source[2],"amount":row.amount})
 	clear_review()
