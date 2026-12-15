@@ -91,6 +91,12 @@ func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:A
 				for row in source:
 					if row[1]!=data.db or row[7]!=data.site or row[9]<=0 or (row[3]>=0)!=worn:
 						continue
+					if data.has("key"):
+						var key:Dictionary = data.key
+						if key.owner!=role_id or role.get(1)!=role_id or key.site!=row[7] or key.db!=row[1]:
+							continue
+						if key.index!=row[11] or key.id!=row[2] or key.count!=row[9]:
+							continue
 					if data.action=="advertise":
 						var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
 						return [159,Wire.payload(159,body,Time.get_ticks_msec())]

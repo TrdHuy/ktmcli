@@ -1,14 +1,13 @@
 extends Panel
 
+const ItemBox = preload("res://ui/item_box.gd")
 const CHANNELS := {5:"Lân cận",6:"Môn phái",2:"Bang hội",8:"Thế giới"}
 var events := []
 var grids := []
+var scrolls := []
 var headers := []
 var note := Label.new()
 var controls := HBoxContainer.new()
-var move_item := Button.new()
-var inspect := Button.new()
-var advertise := Button.new()
 var channel := OptionButton.new()
 var draft := LineEdit.new()
 var amount := SpinBox.new()
@@ -42,11 +41,13 @@ func _ready():
 		headers.append(heading)
 		add_child(heading)
 		var scroll := ScrollContainer.new()
+		scrolls.append(scroll)
 		scroll.position = Vector2(23+site*512,101)
 		scroll.size = Vector2(496,387)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		var grid := GridContainer.new()
 		grid.columns = 6
+		grid.add_theme_constant_override("h_separation",0)
 		grids.append(grid)
 		scroll.add_child(grid)
 		add_child(scroll)
@@ -57,22 +58,17 @@ func _ready():
 	controls.position = Vector2(22,527)
 	controls.size = Vector2(1012,48)
 	add_child(controls)
-	for widget in [move_item,advertise,inspect,channel,draft,amount,ok,cancel]:
+	for widget in [channel,draft,amount,ok,cancel]:
 		widget.custom_minimum_size = Vector2(125,48)
 		controls.add_child(widget)
 	draft.placeholder_text = "Nội dung quảng bá"
 	draft.size_flags_horizontal = SIZE_EXPAND_FILL
 	amount.custom_minimum_size.x = 224
 	amount.min_value = 1
-	inspect.text = "Chi tiết"
-	inspect.pressed.connect(func():events.append({"op":"inspect_item","row":selected.source}))
-	advertise.text = "Quảng bá"
 	ok.text = "Xác nhận"
 	cancel.text = "Hủy"
 	cancel.pressed.connect(reset)
-	advertise.pressed.connect(compose)
 	ok.pressed.connect(confirm)
-	move_item.pressed.connect(transfer)
 	hidden.connect(reset)
 	reset()
 
@@ -89,19 +85,21 @@ func reset():
 
 func display(data:Dictionary,textures:Dictionary,whisper:String):
 	state = data
-	recipient = whisper
-	if data.open:
+	if data.open and not visible:
 		reset()
+		for scroll in scrolls:
+			scroll.scroll_vertical = 0
 		show()
+	if recipient!=whisper and draft.visible and channel.item_count==5:
+		channel.set_item_text(4,"Mật - [%s]"%whisper)
+	recipient = whisper
 	headers[0].text = "Túi đồ    ·    Bạc  "+data.hand_label
 	headers[1].text = "Thương khố    ·    Bạc  "+data.store_label
 	if data.has("store"):
 		fill(0,data.bag,textures)
 		fill(1,data.store,textures)
-		if selected:
-			var slots:Dictionary = data.store.slots if selected.site else data.bag.slots
-			if not slots.has(selected.index) or slots[selected.index].db!=selected.db:
-				reset()
+		if selected and not matches(selected):
+			reset()
 
 func fill(site:int,data:Dictionary,textures:Dictionary):
 	var grid:GridContainer = grids[site]
@@ -109,55 +107,53 @@ func fill(site:int,data:Dictionary,textures:Dictionary):
 		grid.get_child(-1).free()
 	for index in data.capacity:
 		if grid.get_child_count()<=index:
-			var cell := Button.new()
-			cell.custom_minimum_size = Vector2(74,74)
-			cell.clip_text = true
-			cell.expand_icon = true
-			cell.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var cell := ItemBox.new()
 			cell.pressed.connect(choose.bind(site,index))
 			grid.add_child(cell)
-			var amount_label := Label.new()
-			amount_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			amount_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			amount_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			amount_label.add_theme_constant_override("outline_size",6)
-			cell.add_child(amount_label)
-			amount_label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-		var button:Button = grid.get_child(index)
-		var item:Dictionary = data.slots.get(index,{})
-		button.set_meta("item",item)
-		button.disabled = item.is_empty()
-		button.text = ""
-		button.icon = null
-		button.get_child(0).text = ""
-		if button.disabled:
-			continue
-		var box:Array = item.icon
-		if box and textures.has("items%d"%int(box[0])):
-			var atlas := AtlasTexture.new()
-			atlas.atlas = textures["items%d"%int(box[0])]
-			atlas.region = Rect2(box[1],box[2],box[3],box[4])
-			button.icon = atlas
-		else:
-			button.text = item.name
-		button.get_child(0).text = str(item.count)
+		var button:ItemBox = grid.get_child(index)
+		var animate:bool = site==0 and not state.open and not state.get("reload",false)
+		if not animate and site==0:
+			button.display({},{},false)
+		button.display(data.slots.get(index,{}).duplicate(),textures,animate)
+
+func identity(site:int,index:int,item:Dictionary) -> Dictionary:
+	return {"owner":state.owner,"site":site,"index":index,"db":item.db,"id":item.id,"count":item.count}
+
+func matches(key:Dictionary) -> bool:
+	if not visible or key.is_empty():
+		return false
+	var grid:GridContainer = grids[key.site]
+	if key.index<0 or key.index>=grid.get_child_count():
+		return false
+	var item:Dictionary = grid.get_child(key.index).entry
+	return not item.is_empty() and identity(key.site,key.index,item)==key
 
 func choose(site:int,index:int):
-	var item:Dictionary = grids[site].get_child(index).get_meta("item")
+	var item:Dictionary = grids[site].get_child(index).entry
 	if item.is_empty():
 		return
 	reset()
-	selected = {"source":item.get("source",{}),"site":site,"db":item.db,"index":index}
-	note.text = "%s × %d"%[item.name,item.count]
-	move_item.text = "Lấy ra" if site else "Cất vào"
-	options([move_item,advertise,cancel,inspect])
+	var key := identity(site,index,item)
+	var actions := []
+	for action in ["transfer","share"]:
+		var caption := ("Lấy ra" if site else "Cất vào") if action=="transfer" else "Quảng bá"
+		actions.append({"label":caption,"intent":{"op":"bag_action","action":action,"warehouse":true,"key":key}})
+	events.append({"op":"inspect_item","row":item.source,"actions":actions})
 
-func transfer():
-	if not state.can_move:
-		note.text = "Trong trạng thái bị khống chế không thể sử dụng vật phẩm!"
+func act(intent:Dictionary):
+	if not matches(intent.key):
+		note.text = "Vật phẩm không tồn tại!"
 		return
-	events.append({"op":"warehouse","action":"transfer","db":selected.db,"site":selected.site})
 	reset()
+	selected = intent.key
+	if intent.action=="share":
+		compose()
+	elif intent.action=="transfer":
+		if not state.can_move:
+			note.text = "Trong trạng thái bị khống chế không thể sử dụng vật phẩm!"
+			return
+		events.append({"op":"warehouse","action":"transfer","db":selected.db,"site":selected.site,"key":selected})
+		reset()
 
 func money(sign:int):
 	reset()
@@ -186,10 +182,19 @@ func confirm():
 			amount.apply()
 		events.append({"op":"warehouse","action":"money","amount":direction*int(amount.value)})
 	elif selected:
+		if not matches(selected):
+			reset()
+			note.text = "Vật phẩm không tồn tại!"
+			return
 		if draft.text.is_empty():
 			note.text = "Hãy nhập vào nội dung quảng bá!"
 			return
+		var text := tags.sub(draft.text,"",true)
 		var id := channel.get_selected_id()
+		if id==7 and not recipient:
+			reset()
+			note.text = "Thông tin kênh Chat bị lỗi, hãy đóng khung và thử lại!"
+			return
 		events.append({"op":"warehouse","action":"advertise","channel":id,"to":recipient if id==7 else "",
-			"content":tags.sub(draft.text,"",true),"db":selected.db,"site":selected.site})
+			"content":text,"key":selected,"db":selected.db,"site":selected.site})
 	reset()
