@@ -1,4 +1,5 @@
 extends RefCounted
+const FLIGHT_SECONDS := 0.5
 const EXPLOSION_SECONDS := 0.5
 const Fx = preload("res://game/actors/effect_state.gd")
 
@@ -120,7 +121,11 @@ func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Arr
 	return output
 
 static func direction(vector:Vector2) -> int:
-	return posmod(12-floori((rad_to_deg(vector.angle())+11.25)/22.5),16)
+	var angle := fposmod(rad_to_deg(vector.angle()),360.0)
+	# The original 16-way table has a narrow gap which uses the default heading.
+	if angle>=123.72 and angle<123.75:
+		return 12
+	return posmod(12-floori((angle+11.25)/22.5),16)
 
 func spawn(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 	if row.has("remove"):
@@ -133,69 +138,102 @@ func spawn(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 	var chasing:bool = row[7]!=-1
 	if chasing and not points.has(row[7]):
 		return
-	var still := not chasing and start==end
-	if not still or row[1]!=-1:
+	var fixed := not chasing and start==end
+	if not fixed or row[1]!=-1:
 		motion = motion.filter(func(old): return old.uid!=row[1])
 	if hidden or (chasing and row[8]<=10):
 		return
+	# A non-moving linear request uses the stationary path, with the default
+	# lifetime rather than the lifetime passed to explicitly stationary effects.
+	var still:bool = fixed or (not chasing and row[8]<=0)
 	var heading := 0 if still else direction(points.get(row[7],end)-start)
-	var duration := float(row[9]) if row[10] else 0.5
-	if not chasing and not still:
-		duration = clampf(start.distance_to(end)/float(row[8]),0.1,20.0) if row[8] else 20.0
-	motion.append({"ground":row.get("ground",false),"lived":0.0,"uid":row[1],"id":row[2],"start":start,"end":end,"point":start,"target":row[7],
+	var duration := float(row[9]) if fixed else 20.0
+	if still and not row[10]:
+		duration = FLIGHT_SECONDS
+	elif not chasing and not still:
+		duration = clampf(start.distance_to(end)/float(row[8]),0.1,20.0)
+	motion.append({"ground":row.get("ground",false),"lived":0.0,"uid":row[1],"id":row[2],"start":start,"end":start if still else end,"point":start,"target":row[7],
 		"direction":heading,"speed":row[8],"still":still,"duration":duration,"loop":row[10],
-		"age":-maxf(0,row[11]),"elapsed":0.0,"phase":"Fly","key":request(row[2],"Fly",heading)})
+		"age":0.0,"elapsed":-maxf(0,row[11]),"phase":"Fly","key":request(row[2],"Fly",heading)})
+
+func change_flight(job:Dictionary,phase:String,heading:int):
+	job.key = request(job.id,phase,heading)
+	job.direction = heading
+	job.phase = phase
+	job.first = false
+	job.age = 0.0
+	job.erase("slot")
+
+func move_flight(job:Dictionary,dt:float,points:Dictionary) -> bool:
+	if job.phase=="FadeOut":
+		return true
+	if job.target!=-1:
+		if not points.has(job.target):
+			return false
+		var point:Vector2 = points[job.target]
+		var heading := direction(point-job.start)
+		if heading!=job.direction:
+			change_flight(job,"Fly",heading)
+		job.point = job.point.move_toward(point,dt*job.speed)
+		return job.point.distance_to(point)>10
+	var height := 0.0
+	if job.still:
+		if pending.has(job.key):
+			return true
+		var action:Dictionary = clips.get(job.key,{}).get("action",{})
+		height = maxf(0,action.get("StartHeight",10)-10)
+		if height>0:
+			job.duration = action.LifeTime/18.0
+	# A linear journey includes its endpoint. A stationary wait expires at equality.
+	if not job.still or height>0:
+		if job.duration>0 and job.elapsed<=job.duration:
+			job.point = (job.start+Vector2(0,height)).lerp(job.end,job.elapsed/job.duration)
+			return true
+		if not job.still:
+			return false
+	elif job.elapsed<job.duration:
+		return true
+	job.point = job.end
+	change_flight(job,"FadeOut",0)
+	return true
+
+func play_flight(job:Dictionary,dt:float,output:Array) -> bool:
+	if not pending.has(job.key):
+		var clip:Dictionary = clips.get(job.key,{})
+		var fading:bool = job.phase=="FadeOut"
+		if clip.get("frames"):
+			var slot := Fx.sample(job,clip.frames.size(),job.loop and not fading,dt,FLIGHT_SECONDS)
+			if slot>=0:
+				if job.slot<0:
+					job.first = false
+				else:
+					cue(job,clip,slot)
+				job.visible_key = job.key
+				job.visible_slot = slot
+			elif fading:
+				return false
+		elif fading:
+			return false
+	# A completed non-looping sprite stays on screen until the movement ends.
+	# A direction change also leaves it visible while the new sheet loads.
+	if job.has("visible_key"):
+		output.append(Fx.frame(job,job.point,clips[job.visible_key],job.visible_slot))
+	return true
 
 func advance_motion(dt:float,points:Dictionary,output:Array,zones:PackedByteArray,side:int):
 	var keep := []
 	for job in motion:
-		if job.age<0 or pending.has(job.key):
-			job.age = minf(0,job.age+dt)
+		if job.elapsed<0:
+			job.elapsed = minf(0,job.elapsed+dt)
+			Fx.terrain(job,dt,zones,side)
 			keep.append(job)
 			continue
-		var clip:Dictionary = clips.get(job.key,{})
-		if job.phase=="FadeOut":
-			if not clip or job.age>=0.5:
-				continue
-		elif job.target!=-1:
-			if not points.has(job.target):
-				continue
-			var point:Vector2 = points[job.target]
-			var heading := direction(point-job.start)
-			if heading!=job.direction:
-				job.key = request(job.id,"Fly",heading)
-				job.direction = heading
-				job.age = 0.0
-				clip = clips.get(job.key,{})
-			job.point = job.point.move_toward(point,dt*job.speed)
-			if job.point.distance_to(point)<=10:
-				continue
-		else:
-			var height := 0.0
-			if job.still and clip:
-				height = maxf(0,clip.action.StartHeight-10)
-				if height>0:
-					job.duration = clip.action.LifeTime/18.0
-			if job.elapsed>=job.duration:
-				if not job.still:
-					continue
-				job.point = job.end
-				job.key = request(job.id,"FadeOut",0)
-				job.phase = "FadeOut"
-				job.first = false
-				job.age = 0.0
-				keep.append(job)
-				continue
-			job.point = (job.start+Vector2(0,height)).lerp(job.end,job.elapsed/job.duration)
-		if clip:
-			var progress := fmod(job.age,0.5)*2 if job.loop else minf(1,job.age*2)
-			var slot := mini(clip.frames.size()-1,floori(progress*clip.frames.size()))
-			cue(job,clip,slot)
-			Fx.terrain(job,dt,zones,side)
-			output.append(Fx.frame(job,job.point,clip,slot))
-		job.age += dt
-		job.elapsed += dt
-		keep.append(job)
+		if not move_flight(job,dt,points):
+			continue
+		Fx.terrain(job,dt,zones,side)
+		if play_flight(job,dt,output):
+			job.elapsed += dt
+			keep.append(job)
 	motion = keep
 
 func cue(job:Dictionary,clip:Dictionary,slot:int):

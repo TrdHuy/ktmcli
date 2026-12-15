@@ -5040,6 +5040,7 @@ func check_bursts():
 	assert(not magic.clips)
 
 func check_flights():
+	preload("res://tests/flight_playback.gd").run(preload("res://game/actors/magic.gd").new())
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var magic = preload("res://game/actors/magic.gd").new()
@@ -5061,6 +5062,7 @@ func check_flights():
 	assert(not magic.advance(0.25,{}))
 	assert(magic.advance(0.5,{})[0].point==Vector2(10,30))
 	assert(magic.advance(0.5,{})[0].point==Vector2(60,30))
+	assert(magic.advance(0.1,{})[0].point==Vector2(110,30))
 	assert(not magic.advance(0.1,{}))
 	row[11] = 0.0
 	row[7] = 9
@@ -5078,6 +5080,7 @@ func check_flights():
 	magic.complete(magic.take(),clip)
 	assert(magic.advance(0.5,{})[0].point==Vector2(10,48))
 	assert(magic.advance(0.5,{})[0].point==Vector2(10,39))
+	assert(magic.advance(0.1,{})[0].point==Vector2(10,30))
 	magic.advance(0.1,{})
 	var fade:Dictionary = magic.take()
 	assert(fade.phase=="FadeOut")
