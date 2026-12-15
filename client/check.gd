@@ -4439,9 +4439,9 @@ func check_prayer():
 	var opening := Packet.decode("0:1_3:0:1:2".to_utf8_buffer())
 	spin.apply(opening,20)
 	assert(spin.target==164 and spin.selected==3)
-	panel.display(opening,spin.describe(opening,[],{},{}),spin.SIGNS)
+	panel.display(opening,spin.describe(opening,[],{},{}))
 	assert(panel.panel.visible and not panel.begin.disabled and panel.take.disabled)
-	assert(panel.history.text=="Kim - Thủy")
+	assert(panel.history.get_parsed_text()=="Kim - Thủy")
 	for fps in [15,30,60,120]:
 		for slot in range(1,6):
 			var state := Packet.decode(("1:3:%d:1_2_0_0_0:1:0:1"%slot).to_utf8_buffer())
@@ -4454,11 +4454,11 @@ func check_prayer():
 					break
 			assert(not spin.rolling and spin.angle()==(slot-1)*72+51)
 			assert(spin.position(360-int(spin.angle()))==slot)
-			panel.display(state,spin.describe(state,[],{},{}),spin.SIGNS)
-			assert(panel.history.text=="Kim - Mộc" and not panel.take.disabled)
+			panel.display(state,spin.describe(state,[],{},{}))
+			assert(panel.history.get_parsed_text()=="Kim - Mộc" and not panel.take.disabled)
 	var cleared := Packet.decode("2:0".to_utf8_buffer())
 	spin.apply(cleared,50)
-	panel.display(cleared,spin.describe(cleared,[],{},{}),spin.SIGNS)
+	panel.display(cleared,spin.describe(cleared,[],{},{}))
 	assert(spin.target==0 and panel.begin.disabled and panel.take.disabled)
 	panel.free()
 

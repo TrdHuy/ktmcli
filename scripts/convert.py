@@ -59,6 +59,8 @@ def convert(root, out):
     build_refine(out)
     from family_art import build as build_family
     build_family(out)
+    from prayer_art import build as build_prayer
+    build_prayer(out)
     sprites("Notification", {"Input_ThongBao"})["Input_ThongBao"].save(out / "Input_ThongBao.png", optimize=True)
     build_top(out)
     build_recharge(out)
