@@ -56,15 +56,18 @@ func fill(grid:ItemList,rows:Array):
 	for row in rows:
 		grid.add_item("%s × %d%s"%[row.name,row.amount," (khóa)" if row.locked else ""])
 
+func set_inventory(rows:Array):
+	bag = rows
+	fill(inventory,bag)
+
 func display(data:Dictionary):
 	if not data.open:
 		hide()
 		return
-	bag = data.bag
 	listed = data.mine
 	title.text = "Túi đồ                                         Bạn đặt                                     %s%s"%[
 		data.name," ✓" if data.other else ""]
-	fill(inventory,bag)
+	set_inventory(data.bag)
 	fill(offer,listed)
 	fill(received,data.theirs)
 	cash.max_value = data.available

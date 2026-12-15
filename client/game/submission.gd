@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Grid = preload("res://game/bag_grid.gd")
+var available := []
 var request := {}
 var stock := {}
 var slots := {}
@@ -11,13 +13,28 @@ func open(data:Dictionary,goods,records:Dictionary):
 	request = data
 	items = records
 	include_gear = data.command==50079
-	stock.clear()
 	slots.clear()
 	equipment = {}
-	if goods is Array:
-		for row in goods:
-			if row[3]<0 and row[9]>0:
-				stock[row[1]] = row
+	sync(goods)
+
+func sync(goods):
+	stock = Grid.stock(goods,items)
+	available = stock.keys()
+	if equipment:
+		equipment = retain(equipment)
+	for index in slots.keys():
+		var row := retain(slots[index])
+		if row:
+			slots[index] = row
+		else:
+			slots.erase(index)
+
+func retain(previous:Dictionary) -> Dictionary:
+	var current:Dictionary = stock.get(previous[1],{})
+	if not current or current[2]!=previous[2]:
+		return {}
+	stock.erase(previous[1])
+	return current
 
 func put(id:int) -> String:
 	if not stock.has(id):
@@ -63,8 +80,9 @@ func name_of(row:Dictionary) -> String:
 func view() -> Dictionary:
 	var placed := []
 	var bag := []
-	for id in stock:
-		bag.append([name_of(stock[id]),id])
+	for id in available:
+		if stock.has(id):
+			bag.append([name_of(stock[id]),id])
 	if equipment:
 		placed.append([name_of(equipment),-1])
 	for i in 15:
