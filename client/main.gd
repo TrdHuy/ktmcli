@@ -752,7 +752,12 @@ func _process(delta):
 			receive_prayer(notice[1])
 			continue
 		ui.board.chart.factions = game.visuals.factions
-		ui.board.accept(notice[0],notice[1])
+		if notice[0]==50063:
+			ui.nearby.panel.hide()
+			ui.board.apply_images(ui.hud.textures)
+		var board_notice:String = ui.board.accept(notice[0],notice[1])
+		if board_notice:
+			ui.notice(board_notice)
 	for chat in session.chat:
 		if chat[4]==1 and chat[3] is String:
 			ui.notifications.broadcast(chat[3])

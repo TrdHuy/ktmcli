@@ -26,6 +26,11 @@ def convert(root, out):
     ]:
         for key, image in sprites(bundle, names).items():
             image.save(out / f"token_{key}.png", optimize=True)
+    # The pinned faction bundle names its ranking button Icon_BxhMonphai.
+    for bundle, key in [("MiniEventBroadboard", "BXHTongKim"),
+                        ("FactionBattle_Ranking", "Icon_BxhMonphai"),
+                        ("Guild_Activity_ColonyDispute_Achievement", "icon_chiencong")]:
+        sprites(bundle, {key})[key].save(out / f"event_{key}.png", optimize=True)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query
