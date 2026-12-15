@@ -741,3 +741,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLog
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIDecorationText.cs	96d6de8e3cd7b926c7f5733215fe8a0c0af511f4	PORTED	client/ui/decoration_text.gd	128	client/tests/decoration_text.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Boss.cs	fc0bcc7e7cf19017ab9ebfcf33a126b678e88e9f	PORTED	client/game/actors/magic.gd	128	client/tests/monster_rank.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/CreateRole/UICreateRole.cs	93df61e4e93722f67e15f6f3aeb996cd40aff1c1	PORTED	client/ui/account/login/creation.gd	128	client/tests/creation_skin.gd
+Assets/Scripts/FSPlay/KiemVu/UI/CanvasManager.cs	5457683f1c03304689e0fa327aba799b5c32292b	PARTIAL	client/ui/canvas.gd	128	client/tests/canvas.gd
