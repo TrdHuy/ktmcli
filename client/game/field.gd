@@ -63,6 +63,8 @@ var pad_margin := 0.0
 const Motion = preload("res://game/motion.gd")
 const Gates = preload("res://game/gates.gd")
 var gates = Gates.new()
+var lock_move := false
+var previous_refusal := ""
 var motion = Motion.new()
 var online := false
 var speed := 0
@@ -135,6 +137,9 @@ var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	previous_refusal = ""
+	if data.phase in ["guest","roster","disconnected"]:
+		lock_move = false
 	display_queue.reset()
 	bot_headers = {}
 	residents = {}
@@ -480,6 +485,18 @@ func cast_step(session:Dictionary) -> Dictionary:
 		return packet
 	return attempt
 
+func joystick_notice() -> String:
+	var reason := ""
+	if alive and not is_flying() and not pad.intent.is_zero_approx():
+		if loot.selling:
+			reason = "Trong trạng thái bán hàng không thể di chuyển!"
+		elif not conditions.steer_allowed():
+			reason = "Đang trong trạng thái bị khống chế, không thể di chuyển!"
+	if previous_refusal==reason:
+		return ""
+	previous_refusal = reason
+	return reason
+
 func step(dt:float,real_dt:float=-1.0):
 	elapsed += dt
 	var airborne := is_flying()
@@ -503,8 +520,17 @@ func step(dt:float,real_dt:float=-1.0):
 	elif online:
 		var old := hero
 		if not airborne and conditions.steer_allowed():
+			var now := Time.get_ticks_msec()
+			var allow:bool = not loot.selling and skill_finished(now)
+			if allow and not pad.intent.is_zero_approx():
+				motion.marker = Vector2.INF
+				casting.chasing = -1
+				if trip.path or trip.waiting_map!=-1:
+					trip.stop()
+				if merchant.active:
+					merchant.stop()
 			hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
-				speed,Time.get_ticks_msec(),dt)
+				speed,now,dt,lock_move,allow)
 		pad.octant = posmod(motion.facing,8)
 		next += ("Walk" if motion.walking else "Run") if hero!=old or posture.blink else "NormalStand"
 	elif pad.intent.length()>0:

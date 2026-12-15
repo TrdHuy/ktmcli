@@ -22,22 +22,29 @@ static func sector(degree:float) -> int:
 		return 0
 	return floori((degree+11.25)/22.5)%16
 
-func sample(intent:Vector2,now:int) -> int:
+func sample(intent:Vector2,now:int,locked:=false) -> int:
 	if intent.is_zero_approx():
 		var release := held
 		held = false
 		return -2 if release else -1
 	held = true
-	var direction := sector(fposmod(rad_to_deg(intent.angle()),360.0))
+	var degrees := fposmod(rad_to_deg(intent.angle()),360.0)
+	if locked:
+		if now-last>=200:
+			facing = posmod(6-floori((degrees+22.5)/45.0),8)
+			previous = -1
+			last = now
+		return -1
+	var direction := sector(degrees)
 	if now-last < (1000 if direction==previous else 200):
 		return -1
 	previous = direction
 	last = now
 	return direction
 
-func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float) -> Vector2:
+func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float,locked:=false,allow_input:=true) -> Vector2:
 	packet = {}
-	var command := sample(intent,now)
+	var command := sample(intent,now,locked) if allow_input else -1
 	if command==-2:
 		cancel()
 		packet = {"stop":Vector2i(pos),"direction":facing}

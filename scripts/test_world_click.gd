@@ -40,6 +40,7 @@ func verify():
 	root.add_child(scene)
 	var game = scene.game
 	check_ground(scene)
+	check_lock(game)
 	game.local_actor = 12
 	game.position = Vector2(17,19)
 	game.scale = Vector2(1.2,1.2)
@@ -173,3 +174,27 @@ func check_ground(scene):
 	game.frozen = false
 	game.casting.waiting = false
 	game.ground.reset()
+
+func check_lock(game):
+	var motion = game.motion
+	var here:Vector2 = game.hero
+	assert(motion.advance(game.terrain,here,Vector2.RIGHT,10,1000,0.1,true)==here)
+	assert(not motion.packet and motion.facing==6)
+	assert(motion.sample(Vector2.DOWN,1199,true)==-1 and motion.facing==6)
+	assert(motion.sample(Vector2.DOWN,1200,true)==-1 and motion.facing==4)
+	assert(motion.sample(Vector2.LEFT,1400,true)==-1 and motion.facing==2)
+	assert(motion.sample(Vector2.UP,1600,true)==-1 and motion.facing==0)
+	assert(motion.sample(Vector2.UP,1799)==-1)
+	assert(motion.sample(Vector2.UP,1800)==12)
+	assert(motion.sample(Vector2.ZERO,1850)==-2)
+	assert(motion.advance(game.terrain,here,Vector2.RIGHT,10,2300,0.1,false,false)==here)
+	assert(not motion.held and not motion.packet)
+	game.pad.intent = Vector2.RIGHT
+	game.loot.selling = true
+	assert(game.joystick_notice().contains("bán hàng") and game.joystick_notice()=="")
+	game.loot.selling = false
+	game.conditions.active[9] = 1
+	assert(game.joystick_notice().contains("khống chế"))
+	game.conditions.active.clear()
+	game.pad.clear_motion()
+	assert(game.joystick_notice()=="")

@@ -52,6 +52,12 @@ static func touch(button:Button,index:int,down:bool,cancel:=false,inside:=true):
 static func actions(bar):
 	assert(bar.jump.get_rect().get_center()==Vector2(1871,677))
 	assert(bar.sit.get_rect().get_center()==Vector2(69,1020))
+	assert(bar.lock_move.get_rect().get_center()==Vector2(779,870))
+	touch(bar.lock_move,1,true)
+	touch(bar.lock_move,1,false)
+	assert(bar.drain()==[{"op":"lock_move"}])
+	bar.set_locked(true)
+	assert(bar.lock_move.tooltip_text=="Mở khóa di chuyển")
 	assert(bar.jump.size==Vector2(110,110) and bar.sit.size==Vector2(99,103))
 	bar.artwork({})
 	assert(bar.sit.text=="Ngồi" and not bar.jump.text.is_empty())
