@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Relations = preload("res://game/relations.gd")
+const Background = preload("res://game/character_background.gd")
 const SELF := Color("2effb2")
 const NORMAL := Color("2effd9")
 const DANGER := Color("ff52df")
@@ -28,16 +28,15 @@ static func office(rank:int,levels:Array) -> Dictionary:
 static func text(value) -> String:
 	return value if value is String else ""
 
-static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Dictionary,offices:Array,mantles:Array,kind:String,leader:bool,bot:bool,prefs:Array=[]) -> Dictionary:
+static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Dictionary,offices:Array,mantles:Array,status:Dictionary,leader:bool,prefs:Array=[]) -> Dictionary:
 	if not prefs:
 		prefs = state.display
 	var mounted:bool = player.get(54,false)
 	var show_name:bool = leader or prefs[3]==0
+	var kind:String = status.kind
 	var tint:Color = DANGER if kind=="danger" else (ENEMY if kind=="enemy" else (SELF if leader else NORMAL))
-	var pk:int = 0 if bot else clampi(player.get(11,0),0,4)
-	var team := ""
-	if not bot and player.get(34,-1)!=-1:
-		team = "Icon_Doitruong" if player.get(35,-1)==id else "Icon_Doivien"
+	var pk:int = status.pk
+	var team:String = status.team
 	var anchor:Vector2 = state.focus+(pos-state.focus)*state.zoom
 	var title:Dictionary = titles.get(str(int(player.get(64,-1))),{})
 	return {"id":id,"leader":leader,"mounted":mounted,
@@ -66,14 +65,19 @@ static func project(state:Dictionary,session:Dictionary,titles:Dictionary,allowe
 		me[17] = state.vitals.limits[0]
 		me[18] = state.vitals.values[1]
 		me[19] = state.vitals.limits[1]
-	rows.append(make(session.local_id,me,state.focus,state,titles,offices,mantles,"",true,false))
+	var samples:Dictionary = state.get("role_status",{})
+	var own:Dictionary = samples.get(session.local_id,{})
+	if not own:
+		own = Background.describe(session.local_id,me,session,allowed,true,false)
+	rows.append(make(session.local_id,me,state.focus,state,titles,offices,mantles,own,true))
 	for entry in state.players:
 		var id:int = entry.id
 		var bot:bool = not session.nearby.has(id)
 		var data:Dictionary = session.bot_headers.get(id,{}) if bot else session.nearby[id]
 		if data.is_empty():
 			continue
-		var challenged:bool = id==session.duel_id or session.hostile.has(id)
-		var kind := "" if bot else Relations.classify(session.relation,data,allowed,challenged,session.members.has(id))
-		rows.append(make(id,data,entry.pos,state,titles,offices,mantles,kind,false,bot,entry.get("prefs",state.display)))
+		var status:Dictionary = samples.get(id,{})
+		if not status:
+			status = Background.describe(id,data,session,allowed,false,bot)
+		rows.append(make(id,data,entry.pos,state,titles,offices,mantles,status,false,entry.get("prefs",state.display)))
 	return rows

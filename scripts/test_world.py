@@ -13,6 +13,7 @@ CASES = {
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",
     "character_pose": "character pose",
+    "character_background": "character background",
 }
 
 
