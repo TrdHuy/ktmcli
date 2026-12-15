@@ -3,12 +3,12 @@ extends RefCounted
 static func check(panel):
 	panel.show()
 	panel.panel.show()
-	var rewards = panel.milestones
 	var sheet := ImageTexture.create_from_image(Image.create(1024,1520,false,Image.FORMAT_RGBA8))
 	var textures := {"milestones":sheet}
 	var items := {"7":{"Name":"Food"}}
 	for kind in [634,553]:
 		panel.choose(kind)
+		var rewards = panel.milestones
 		panel.events.clear()
 		var data := {"kind":kind,"rows":[],"record":12,"refresh":true,"hint":true,"open":false}
 		if kind==553:
@@ -18,7 +18,7 @@ static func check(panel):
 		for i in [1,0,2,1]:
 			data.rows.append({"id":15+data.rows.size(),"threshold":5,"state":i,"goods":"7,1|bad|7,2|99,3"})
 		panel.receive(data,items,{},textures)
-		assert(not panel.slots.visible and not panel.claim.visible)
+		assert(not panel.slots and not panel.claim)
 		assert(rewards.cards.size()==4 and rewards.is_processing())
 		assert(rewards.banner.texture.region.position.y==(0 if kind==634 else 200))
 		assert(rewards.footer.text.contains("12" if kind==634 else "12 ngày"))
@@ -46,4 +46,5 @@ static func check(panel):
 		panel.receive(data,items,{},textures)
 		assert(not rewards.cards[3].claim.disabled)
 	panel.choose(0)
-	assert(not rewards.is_processing() and rewards.cards.is_empty())
+	for rewards in panel.award_pages.values():
+		assert(not rewards.is_processing() and rewards.cards.is_empty())

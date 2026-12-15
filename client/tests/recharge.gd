@@ -3,6 +3,9 @@ extends RefCounted
 static func check(panel,driver,Proto):
 	var tips := []
 	var menu = panel.recharge
+	panel.dismiss()
+	panel.events.clear()
+	panel.panel.show()
 	panel.choose(637)
 	assert(driver.request(panel.events.pop_front(),9)==[637,"9"])
 	var rewards := [{1:13,2:50000,3:"37,2"},{1:9,2:100000000,3:"37,3"}]
@@ -11,7 +14,7 @@ static func check(panel,driver,Proto):
 	var items := {"37":{"Name":"Food"}}
 	driver.receive(637,Proto.encode("rechage_acitivty",data),0,tips)
 	panel.receive(driver.snapshot(),items)
-	assert(menu.visible and not panel.slots.visible and not panel.claim.visible)
+	assert(menu.visible and not panel.slots and not panel.claim)
 	assert(panel.hints[637].visible and menu.buttons.keys()==[1,27,38,39])
 	assert(menu.totals[38].text=="1 Vạn" and menu.totals[39].text=="1 Ức 2 Vạn 34")
 	assert(menu.money(0)=="0" and menu.money(9999)=="9999" and menu.money(100000000)=="1 Ức")
@@ -21,7 +24,7 @@ static func check(panel,driver,Proto):
 		assert(panel.bonus_page==activity and not menu.visible and panel.bonus_back.visible)
 		var cards:Array = panel.bonus_pages[activity].cards
 		assert(cards.size()==(1 if activity==1 else 2))
-		assert(not panel.slots.visible and not panel.claim.visible)
+		assert(not panel.slots and not panel.claim)
 		assert(cards[0].activity==activity and cards[0].claim.disabled==(activity!=27))
 		if activity==1:
 			assert(cards[0].claim.text=="Đã nhận" and cards[0].goods[0].label=="Food ×3")
@@ -37,7 +40,7 @@ static func check(panel,driver,Proto):
 			assert(cards[1].claim.disabled and cards[1].claim.text=="Đã nhận")
 			assert(menu.hints[39].visible)
 		panel.bonus_back.pressed.emit()
-		assert(menu.visible and not panel.slots.visible and panel.events.is_empty())
+		assert(menu.visible and not panel.slots and panel.events.is_empty())
 	data[1][2] = "2,2:100020034"
 	data[4][2] = "0,0:80"
 	driver.receive(637,Proto.encode("rechage_acitivty",data),0,tips)
@@ -53,7 +56,7 @@ static func check(panel,driver,Proto):
 	assert(panel.events.is_empty())
 	check_art(panel,driver,Proto,data,items)
 	panel.choose(541)
-	assert(not menu.visible and not panel.bonus_back.visible and not panel.slots.visible)
+	assert(not menu.is_visible_in_tree() and not panel.bonus_back.is_visible_in_tree() and not panel.slots.visible)
 	assert(panel.claim.visible)
 
 static func check_art(panel,driver,Proto,data:Dictionary,items:Dictionary):

@@ -58,5 +58,5 @@ static func check(panel):
 	assert(monthly.selected==2 and not panel.claim.visible and monthly.stamp.visible)
 	assert(not monthly.is_processing())
 	panel.choose(541)
-	assert(not monthly.visible and monthly.cells.is_empty() and panel.claim.visible)
+	assert(not monthly.is_visible_in_tree() and monthly.cells.size()==30 and panel.claim.visible)
 	assert(not panel.claim.icon and not panel.claim.flat and not panel.slots.visible)
