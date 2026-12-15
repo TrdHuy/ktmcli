@@ -160,6 +160,7 @@ func session(data:Dictionary):
 	residents = {}
 	role_touches.clear()
 	ground.reset()
+	pad.clear_motion()
 	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
 	train_skills = []
 	duel_skills = []
@@ -215,8 +216,6 @@ func session(data:Dictionary):
 	camera.reset()
 	sprites.crowd.reset(data.phase=="playing",markers,tables.get("maps"))
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
-	if frozen:
-		pad.clear_motion()
 	if data.phase=="playing":
 		if spells:
 			effects.start(spells.data.skills,effect_tables.icons,data.get("effects"),data.get("now",0))
@@ -285,6 +284,9 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 	var key:String = wardrobe.select(suit,not female,pad.octant,stance)
 	if key:
 		last_outfit = key
+	elif moving and not striking and not motion.departure and not wardrobe.pending:
+		# A missing optional animation must not move an idle pose.
+		last_outfit = ""
 	var frames:Array = wardrobe.cache.get(last_outfit,[])
 	return [] if not frames else frames[floori(fraction*frames.size())%frames.size()]
 
@@ -588,7 +590,7 @@ func cast_step(session:Dictionary) -> Dictionary:
 		return {} if support.has("defer") else support
 	return attack_step(session)
 
-func attack_step(session:Dictionary) -> Dictionary:
+func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 	if is_flying() or not skill_finished() or not conditions.action_allowed():
 		return {}
 	var automatic_step := tick_auto_button(session)
@@ -600,7 +602,18 @@ func attack_step(session:Dictionary) -> Dictionary:
 			casting.chasing = -1
 			motion.cancel()
 			return {}
-		if not motion.path.is_empty():
+		if motion.following==casting.selected and motion.following>=0:
+			if motion.departure or now<motion.next_follow:
+				return {}
+			var point:Vector2
+			if players.has(casting.selected):
+				point = players[casting.selected].point
+			else:
+				var unit:Dictionary = session.monsters[casting.selected]
+				point = Vector2(unit[6],unit[7])
+			if hero.distance_to(point)>motion.follow_range:
+				return follow_step(point,motion.follow_range,auto_target.queued>=0,now)
+		elif not motion.path.is_empty():
 			return {}
 		casting.pending = casting.chasing
 	if casting.pending<0:
@@ -649,22 +662,28 @@ func attack_step(session:Dictionary) -> Dictionary:
 	if peer and not attempt.has("warning"):
 		relations.target = peer.id
 	if attempt.has("approach"):
-		var point:Vector2 = attempt.approach.move_toward(hero,attempt.stop)
-		var route:Dictionary = terrain.journey(hero,point,hero)
-		if not route.path:
-			casting.chasing = -1
-			casting.stop_quest()
-			if automatic:
-				auto_target.path_failed(casting.selected,automatic)
-				auto_target.queued = -1
-			if hunt.assigned>=0 and hunt.assigned==casting.selected:
-				hunt.path_failed(casting.selected)
-				return {}
-			return {"warning":"Vị trí đích không thể đến được!"}
-		var packet:Dictionary = motion.start(route)
-		motion.packet = {}
-		return packet
+		return follow_step(attempt.approach,attempt.stop,automatic,now)
 	return attempt
+
+func follow_step(target:Vector2,distance:int,automatic:bool,now:int) -> Dictionary:
+	var point := Motion.follow_point(hero,target,speed,action.ends_with("Walk"))
+	var route:Dictionary = terrain.journey(hero,point,hero)
+	if not route.path:
+		casting.chasing = -1
+		casting.stop_quest()
+		if automatic:
+			auto_target.path_failed(casting.selected,automatic)
+			auto_target.queued = -1
+		if hunt.assigned>=0 and hunt.assigned==casting.selected:
+			hunt.path_failed(casting.selected)
+			return {}
+		return {"warning":"Vị trí đích không thể đến được!"}
+	var packet := start_route(route)
+	motion.packet = {}
+	motion.following = casting.selected
+	motion.follow_range = distance
+	motion.next_follow = now+Motion.FOLLOW_MS
+	return packet
 
 func joystick_notice() -> String:
 	var reason := ""
@@ -677,6 +696,46 @@ func joystick_notice() -> String:
 		return ""
 	previous_refusal = reason
 	return reason
+
+func needs_pose() -> bool:
+	return online and display[5]==0 and not suit.is_empty() and not bundled_suit()
+
+func start_route(route:Dictionary) -> Dictionary:
+	var packet:Dictionary = motion.start(route)
+	if motion.initial and needs_pose():
+		motion.defer_departure(hero)
+		if motion.departure:
+			return packet.merged({"held_for_pose":true})
+	return packet
+
+func advance_leader(now:int,dt:float):
+	var allow:bool = not loot.selling and ready_to_move(now)
+	if allow and not pad.intent.is_zero_approx():
+		motion.marker = Vector2.INF
+		casting.chasing = -1
+		if trip.path or trip.waiting_map!=-1:
+			trip.stop()
+		if reached:
+			reached = 0
+			clear_hunt()
+		if camp.busy():
+			camp.stop()
+		if merchant.active:
+			merchant.stop()
+	var origin:Vector2 = motion.drive(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
+		speed,now,lock_move,allow)
+	if motion.packet.has("path") and motion.initial and needs_pose():
+		motion.defer_departure(origin)
+	if motion.departure:
+		if needs_pose():
+			var stance := "Walk" if motion.walking else "Run"
+			var key:String = wardrobe.select(suit,not female,motion.facing,stance)
+			# An unavailable optional outfit uses the bundled locomotion.
+			if not key and wardrobe.pending:
+				return
+		origin = Vector2(motion.departure.origin)
+		motion.release_departure()
+	hero = motion.integrate(origin,speed,dt)
 
 func step(dt:float,real_dt:float=-1.0):
 	elapsed += dt
@@ -693,6 +752,8 @@ func step(dt:float,real_dt:float=-1.0):
 	var next := ("Female-" if female else "")+("MeleeW" if armed else "Free")
 	if striking and action.trim_prefix("Female-") in ["FreeAttack","MeleeWCut"] and age>=clips[action].count*clips[action].period:
 		striking = false
+	if motion.departure and (not alive or striking or airborne or frozen or not conditions.steer_allowed()):
+		motion.cancel()
 	if seeking and (striking or not alive or not pad.intent.is_zero_approx()):
 		seeking = 0
 		motion.cancel()
@@ -700,20 +761,10 @@ func step(dt:float,real_dt:float=-1.0):
 		next += "Cut" if armed else "Attack"
 	elif online:
 		var old := hero
-		if not airborne and conditions.steer_allowed():
-			var now := Time.get_ticks_msec()
-			var allow:bool = not loot.selling and ready_to_move(now)
-			if allow and not pad.intent.is_zero_approx():
-				motion.marker = Vector2.INF
-				casting.chasing = -1
-				if trip.path or trip.waiting_map!=-1:
-					trip.stop()
-				if merchant.active:
-					merchant.stop()
-			hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
-				speed,now,dt,lock_move,allow)
+		if not airborne and alive and not frozen and conditions.steer_allowed():
+			advance_leader(Time.get_ticks_msec(),dt)
 		pad.octant = posmod(motion.facing,8)
-		next += ("Walk" if motion.walking else "Run") if hero!=old or posture.blink else "NormalStand"
+		next += ("Walk" if motion.walking else "Run") if hero!=old or motion.departure or posture.blink else "NormalStand"
 	elif pad.intent.length()>0:
 		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
 		var n := maxi(1,ceili(move.length()/5))
@@ -1579,6 +1630,10 @@ func check_ground(now:int,selling:bool) -> Dictionary:
 	# Subtract translation before dividing to preserve exact cell boundaries.
 	var target:Vector2 = ((screen-position)/scale-state.origin)*Vector2(1,-1)
 	ground.last = now
+	trip.stop()
+	camp.stop()
+	reached = 0
+	clear_hunt()
 	casting.selected = -1
 	casting.chasing = -1
 	relations.target = 0
@@ -1588,18 +1643,20 @@ func check_ground(now:int,selling:bool) -> Dictionary:
 	var route:Dictionary = terrain.journey(hero,Vector2(Vector2i(target)),hero)
 	if not route.path:
 		return {"warning":"Vị trí đích không thể đến được!"}
-	var packet:Dictionary = motion.start(route)
+	var packet:Dictionary = start_route(route)
 	motion.marker = target
 	motion.packet = {}
 	return packet
 
 func walk_to(point:Vector2) -> Dictionary:
+	if is_flying():
+		return {}
 	if not conditions.steer_allowed():
 		return {"warning":"Đang trong trạng thái bị khống chế, không thể thao tác!"}
 	if terrain.walkable(point):
 		var route:Dictionary = terrain.journey(hero,point,hero)
 		if route.path:
-			var packet:Dictionary = motion.start(route)
+			var packet:Dictionary = start_route(route)
 			motion.packet = {}
 			return packet
 	return {"warning":"Vị trí đích không thể đến được!"}

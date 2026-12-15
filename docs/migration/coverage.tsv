@@ -175,8 +175,6 @@ Assets/Scripts/FSPlay/GameEngine/Data/GMapData.cs	53cd9604e4ba1f9d2e5bab9542965e
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs	39cac86a2b07fdc53cfdd9760dc451d48c822fb2	PARTIAL	client/infra/network/session.gd	24	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Action.cs	78b1670174bf4031cae0530791f6ef60be48b692	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs	cee942a21368120cc871dd77c07a9b7820764b53	PARTIAL	client/game/actors/crowd.gd	25	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs	8ca09abd80cfd2ce75d9d446c74b54eb29d2b811	PARTIAL	client/game/motion.gd	26	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs	dbece8fbc118295227d5ea1ecbd193f8978dfd01	PARTIAL	client/game/motion.gd	26	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/KTMath.cs	02b301faef5f3b6f0621f203545304d893f58e9a	PARTIAL	client/game/motion.gd	26	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Map.cs	5ac1873f04b6397238efa1d2e46fe62d23c97957	PARTIAL	client/game/gates.gd	27	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs	bffe5d86e8673aa268972fee98eb5cd4626580b8	PORTED	client/game/gates.gd	27	client/check.gd
@@ -763,3 +761,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationMa
 Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Monster/MonsterActionSetSound.cs	2a8f4f8b8e2157708a54d54f0c8fc36eb972e7e5	PORTED	client/infra/content/unit_animation.gd	128	client/tests/unit_animation.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs	63a5a2e13486b3905024423a774dfbac7c7211b9	PORTED	client/infra/network/driver/field_objects.gd	128	client/tests/field_objects.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_DynamicArea.cs	3c83613ea4a082b676e22e9370ae2046b9c148d2	PORTED	client/infra/network/driver/field_objects.gd	128	client/tests/field_objects.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs	dbece8fbc118295227d5ea1ecbd193f8978dfd01	PORTED	client/game/motion.gd	128	scripts/test_leader_motion.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs	8ca09abd80cfd2ce75d9d446c74b54eb29d2b811	PORTED	client/game/field.gd	128	scripts/test_leader_motion.gd

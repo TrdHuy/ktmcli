@@ -50,6 +50,9 @@ func forget_click(index:int):
 func _input(event):
 	# A Control can consume the press before _unhandled_input sees it.
 	if event is InputEventScreenTouch:
+		# Release the owning finger even if a Control consumes the event.
+		if event.index==game.pad.owner_finger and (event.canceled or not event.pressed):
+			game.pad.clear_motion()
 		game.ground.observe(event)
 		if event.index in game.skill_buttons.fingers:
 			var cancelled:bool = event.canceled or event.pressed or not game.online or not ui.bottom.showing_skills()
@@ -125,6 +128,10 @@ func _unhandled_input(event):
 		ui.nearby.target.clear()
 		return
 	game.accept(event)
+
+func send_motion(packet:Dictionary):
+	if not packet.get("held_for_pose",false):
+		infra.perform("motion",packet)
 
 func quest_feedback(packet:Dictionary):
 	if packet.has("quest_route"):
@@ -307,7 +314,7 @@ func handle(intent:Dictionary):
 				elif result.has("goal"):
 					infra.perform("travel",result)
 				elif result.has("path"):
-					infra.perform("motion",result)
+					send_motion(result)
 				return
 			if not ui.book.panel.visible:
 				return
@@ -321,7 +328,7 @@ func handle(intent:Dictionary):
 				elif route.has("goal"):
 					infra.perform("travel",route)
 				elif route.has("path"):
-					infra.perform("motion",route)
+					send_motion(route)
 			else:
 				ui.book.show_detail(game.book_detail(intent.id))
 		"abandon":
@@ -496,7 +503,7 @@ func handle(intent:Dictionary):
 			elif move.has("goal"):
 				infra.perform("travel",move)
 			elif move.has("path"):
-				infra.perform("motion",move)
+				send_motion(move)
 		"world_travel":
 			if intent.has("activity"):
 				var message:String = game.activity_warning(intent.activity)
@@ -517,7 +524,7 @@ func handle(intent:Dictionary):
 			if action.has("goal"):
 				infra.perform("travel",action)
 			elif action.has("path"):
-				infra.perform("motion",action)
+				send_motion(action)
 			elif action.has("warning"):
 				ui.notice(action.warning)
 		"navigate_here":
@@ -526,7 +533,7 @@ func handle(intent:Dictionary):
 			if route.has("path"):
 				if not game.riding and game.mount_warning().is_empty():
 					infra.perform("mount",{})
-				infra.perform("motion",route)
+				send_motion(route)
 				print("MAP_ROUTE ",intent.map)
 		"access":
 			if intent.action=="cancel":
@@ -754,7 +761,7 @@ func _process(delta):
 		game.relations.target = 0
 		ui.nearby.target.clear()
 	if contact.has("path"):
-		infra.perform("motion",contact)
+		send_motion(contact)
 	elif contact.has("collect"):
 		infra.perform("collect",contact)
 	elif contact.has("npc"):
@@ -800,7 +807,7 @@ func _process(delta):
 		if auto.has("dismount"):
 			infra.perform("mount",{})
 		elif auto.has("path"):
-			infra.perform("motion",auto)
+			send_motion(auto)
 		elif auto.has("take"):
 			infra.perform("take",auto)
 		elif auto.has("collect"):
@@ -823,7 +830,7 @@ func _process(delta):
 		elif cast_event.has("warning"):
 			ui.notice(cast_event.warning)
 		elif cast_event.has("path"):
-			infra.perform("motion",cast_event)
+			send_motion(cast_event)
 		elif cast_event.has("skill"):
 			infra.perform("cast",cast_event)
 	if session.phase=="playing":
@@ -1015,7 +1022,7 @@ func _process(delta):
 			npc_shortcut.approaching = 0
 			monster_pick.stop()
 			ui.nearby.target.clear()
-			infra.perform("motion",move)
+			send_motion(move)
 		elif move.has("warning"):
 			ui.notice(move.warning)
 	if session.phase=="loading_region" or (session.phase=="playing" and map_entry.started<0):
@@ -1024,7 +1031,7 @@ func _process(delta):
 		if action.has("goal"):
 			infra.perform("travel",action)
 		elif action.has("path"):
-			infra.perform("motion",action)
+			send_motion(action)
 		elif action.has("warning"):
 			ui.notice(action.warning)
 	ui.bottom.authorize(session.get("gm_auth",0) if session.phase=="playing" else 0)
@@ -1066,7 +1073,7 @@ func _process(delta):
 		session.phase=="playing" and not game.frozen and not game.relations.target,ui.nearby.launch.visible and not ui.nearby.target.visible)
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
-		infra.perform("motion",movement)
+		send_motion(movement)
 	var job:Dictionary = game.magic.take()
 	if job:
 		load_magic(job)
@@ -1090,7 +1097,7 @@ func _process(delta):
 		game.relations.target = 0
 		ui.nearby.target.clear()
 	if shortcut.has("path"):
-		infra.perform("motion",shortcut)
+		send_motion(shortcut)
 	elif shortcut.has("npc"):
 		infra.perform("talk",shortcut)
 	elif shortcut.has("warning"):
@@ -1098,7 +1105,7 @@ func _process(delta):
 	var arrived:Dictionary = game.arrival(Time.get_ticks_msec(),session.get("has_stall",false))
 	if not arrived.is_empty():
 		if arrived.has("path"):
-			infra.perform("motion",arrived)
+			send_motion(arrived)
 		elif arrived.has("warning"):
 			ui.notice(arrived.warning)
 		if arrived.has("npc"):
@@ -1461,7 +1468,7 @@ func process_vendor(order:Dictionary):
 	if order.has("seller"):
 		infra.perform("stall",{"action":7,"id":order.seller})
 	elif order.has("path"):
-		infra.perform("motion",order)
+		send_motion(order)
 	elif order.has("warning"):
 		ui.notice(order.warning)
 
