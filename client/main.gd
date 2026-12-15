@@ -558,9 +558,10 @@ func _process(delta):
 	if session.mail:
 		ui.mail.receive(game.letter(session.mail))
 	if session.friends:
-		ui.friends.receive(session.friends,game.visuals.factions)
+		ui.friends.receive(session.friends,game.visuals.factions,game.visuals.get("portraits",{}),ui.hud.textures)
 	for update in session.people:
 		if update[0]==50055:
+			ui.friends.portrait(update[1],update[2])
 			ui.inspection.portrait(update[1],update[2],game.visuals,ui.hud.textures)
 		elif update[0] in [111,50099]:
 			var card:Dictionary = preload("res://game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
@@ -573,6 +574,7 @@ func _process(delta):
 			preload("res://game/inspection.gd").prepare(card,game.items,item_context())
 			ui.inspection.display(card,ui.hud.textures)
 		else:
+			ui.people.factions = game.visuals.get("factions",{})
 			ui.people.names = game.atlas_data().maps
 			ui.people.receive(update[0],update[1])
 	for notice in session.boards:
