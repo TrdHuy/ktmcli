@@ -60,6 +60,7 @@ CASES = {
     "task_box": "task box",
     "stall_open": "stall open",
     "reconnect_prompt": "reconnect prompt",
+    "hit_labels": "hit labels",
     "gain_queue": "gain queue",
     "player_shop": "player shop",
     "shop_lifetime": "shop lifetime",

@@ -13,7 +13,8 @@ func queue(event:Dictionary,point:Vector2):
 	if not event.show or event.kind not in [1,2,3,4,5]:
 		return
 	var special := {1:"Né",2:"Hóa giải",3:"Miễn dịch"}
-	var row := {"point":point,"lift":120 if event.monster else 160,
+	var row := {"point":point,"leader":event.get("leader",false),"monster":event.monster,
+		"number":event.kind>=4,"lift":120 if event.monster else 160,
 		"text":special.get(event.kind,str(event.amount)),"size":30,"color":Color.WHITE}
 	if event.kind>=4:
 		if event.taken:
@@ -26,7 +27,7 @@ func queue(event:Dictionary,point:Vector2):
 			row.size = 36
 	pending.get_or_add(event.target,[]).append(row)
 
-func advance(now:int,origin:Vector2) -> Array:
+func advance(now:int,origin:Vector2,hero=null,players:Dictionary={},monsters:Dictionary={},fallen:Dictionary={}) -> Array:
 	for id in last.keys():
 		if now-last[id]>=100:
 			last.erase(id)
@@ -34,6 +35,13 @@ func advance(now:int,origin:Vector2) -> Array:
 		if now-last.get(id,-100)<100:
 			continue
 		var row:Dictionary = pending[id].pop_front()
+		# Read the actor once, when this individual label starts moving.
+		if row.leader and hero is Vector2:
+			row.point = hero
+		elif row.monster:
+			row.point = monsters.get(id,fallen.get(id,{})).get("point",row.point)
+		elif players.has(id):
+			row.point = players[id].point
 		row.start = now
 		flying.append(row)
 		last[id] = now
