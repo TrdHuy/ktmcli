@@ -33,7 +33,7 @@ func _ready():
 	hide()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(launcher)
-	launcher.size = Vector2(126,42)
+	launcher.size = Vector2(84,42)
 	launcher.text = "Đội ngũ"
 	launcher.pressed.connect(choose.bind("info",-1))
 	add_child(mini)
@@ -102,7 +102,7 @@ func _ready():
 
 func layout(view:Vector2):
 	size = view
-	launcher.position = Vector2(22,130)
+	launcher.position = Vector2(190,122)
 	panel.scale = Vector2.ONE*minf(view.x/1920.0,view.y/1080.0)
 	panel.position = (view-panel.size*panel.scale)/2
 	dialog.position = (view-dialog.size)/2
@@ -180,6 +180,7 @@ func choose(op:String,id:int):
 	events.append({"op":"team","action":op,"other":id})
 
 func mini_active(margin:float,board_active:bool) -> bool:
+	launcher.position.x = margin+190
 	return mini.layout(margin,visible and launcher.visible and not board_active and not panel.visible and not dialog.visible,size)
 
 func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textures:Dictionary={},maps:Dictionary={},looks:Dictionary={}):

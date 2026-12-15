@@ -87,9 +87,9 @@ func verify():
 	scene.touch(0,false,first)
 	game.display[6] = 0
 	scene.touch(0,true,first)
-	scene.ui.hud.quick_hits = [[first,3]]
+	scene.ui.hud.skill_bar.cells = [[first,3]]
 	scene.touch(0,false,first)
-	scene.ui.hud.quick_hits = []
+	scene.ui.hud.skill_bar.cells = []
 	scene.touch(0,true,first)
 	scene.touch(0,false,first,false,true)
 	scene.touch(0,true,first,false,true)

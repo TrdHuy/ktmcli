@@ -79,8 +79,8 @@ func label(container:Control,x:int,y:int,width:int,height:int,tint:Color) -> Lab
 	field.add_theme_color_override("font_color",tint)
 	return field
 
-func layout(view:Vector2):
-	target.layout(view)
+func layout(view:Vector2,margin:=0.0):
+	target.layout(view,margin)
 	var factor := minf(view.x/2230.0,view.y/1080.0)
 	panel.scale = Vector2.ONE*factor
 	panel.position = Vector2(0,view.y/2-(132.11215+panel.size.y/2)*factor)

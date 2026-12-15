@@ -1879,7 +1879,7 @@ def run():
             time.sleep(1.2)
             # Scout occupied row one before Leader arrived via 110.
             tap_panel(156,412)
-            tap_panel(791,160)
+            tap_panel(720,232)
             capture("nearby-actions")
             tap_panel(428,342)
             assert game.equipment.wait(5)
@@ -2213,7 +2213,7 @@ def run():
         time.sleep(.4)
         adb("shell","input","tap","397","390")
         time.sleep(.3)
-        adb("shell","input","tap","125","225")
+        adb("shell","input","tap","348","214")
         time.sleep(0.5)
         capture("team")
         adb("shell","input","tap","569","173")

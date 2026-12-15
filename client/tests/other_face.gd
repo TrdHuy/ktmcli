@@ -21,7 +21,7 @@ static func run(root,menu,session,codec):
 	assert(face.visible and not face.bot and not face.avatar.disabled and face.title.text=="Other")
 	assert(face.icon.texture==art.old and face.element.texture==art.normal and face.school.text=="Earth")
 	assert(face.bar.value==0.5 and face.health.text=="14/28" and face.level.text=="60")
-	assert(face.avatar.get_global_rect().has_point(Vector2(791,160)/1.5))
+	assert(face.avatar.get_global_rect().has_point(Vector2(720,232)/1.5))
 	assert(not face.avatar.get_global_rect().has_point(face.health.get_global_rect().get_center()))
 	assert(face.bar.fill_mode==ProgressBar.FILL_END_TO_BEGIN and face.border.texture==art.Avarta_ClassKhac)
 	face.avatar.button_down.emit()

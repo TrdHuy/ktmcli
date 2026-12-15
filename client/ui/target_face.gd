@@ -8,7 +8,6 @@ var icon := TextureRect.new()
 var border := TextureRect.new()
 var strip := TextureRect.new()
 var role := -1
-var anchor := Vector2.ZERO
 var last_hp := 0
 var last_max := 0
 var last_level := 0
@@ -35,7 +34,6 @@ func setup(player:bool):
 	hide()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(391.84,112.43) if player else Vector2(360.03,100.19)
-	anchor = Vector2(-344.94,186.12) if player else Vector2(-329.04,180)
 	place(strip,Rect2(1.71,20.23,300,27.95) if player else Rect2(0,22.53,270,28.54))
 	caption(level,Rect2(2,19,43,31) if player else Rect2(0,21,41,31),26 if player else 24)
 	caption(title,Rect2(64,19,218,31) if player else Rect2(41,21,229,31),26 if player else 24)
@@ -52,9 +50,13 @@ func setup(player:bool):
 	place(icon,frame.grow(-4 if player else -3))
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 
-func layout(view:Vector2):
-	scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
-	position = Vector2(view.x/2,0)+(anchor-size/2)*scale
+func layout(view:Vector2,margin:=0.0):
+	# Leave room for the team button, the last buff row and the radar fold button.
+	var right := view.x/2-124
+	var width := maxf(size.x,border.get_rect().end.x)
+	var available := maxf(1,right-margin-279)
+	scale = Vector2.ONE*minf(available/width,minf(view.x/2230.0,view.y/1080.0))
+	position = Vector2(right-width*scale.x,123)
 
 func style(key:String,tint:Color) -> StyleBox:
 	if art.has(key):
