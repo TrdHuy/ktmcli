@@ -53,8 +53,3 @@ func title(activity:int) -> String:
 	if totals.has(activity):
 		return "%s    •    %s"%[NAMES[activity],totals[activity].text]
 	return NAMES[activity]
-
-func entry(row:Dictionary) -> String:
-	var state:String = ["Chưa đủ điều kiện","Có thể nhận","Đã nhận"][clampi(row.state,0,2)]
-	var name_label:String = NAMES[1] if row.activity==1 else money(row.threshold)
-	return "%s     •     %s"%[name_label,state]

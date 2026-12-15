@@ -3,8 +3,7 @@ extends Control
 var recharge := preload("res://ui/recharge.gd").new()
 const Card = preload("res://ui/recharge_card.gd")
 var bonus_back := Card.new()
-var bonus_banner := TextureRect.new()
-var claim_art := TextureRect.new()
+var bonus_pages := {}
 var bonus_title := Label.new()
 var bonus_page := 0
 var launch := Button.new()
@@ -59,19 +58,14 @@ func _ready():
 			tab.add_child(hint)
 			hint.position = Vector2(tab.size.x-15,-6)
 			hints[entry[0]] = hint
-	for node in [recharge,bonus_back,bonus_title,bonus_banner]:
+	for node in [recharge,bonus_back,bonus_title]:
 		panel.add_child(node)
 		node.hide()
 	for activity in recharge.buttons:
 		recharge.buttons[activity].pressed.connect(open_bonus.bind(activity))
-	bonus_banner.position = Vector2(185,80)
-	bonus_banner.size = Vector2(680,151)
-	bonus_banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bonus_banner.mouse_filter = MOUSE_FILTER_IGNORE
-	claim.add_child(claim_art)
-	claim_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	claim_art.mouse_filter = MOUSE_FILTER_IGNORE
-	claim_art.hide()
+		var page := preload("res://ui/recharge_rows.gd").new()
+		panel.add_child(page)
+		bonus_pages[activity] = page
 	bonus_back.position = Vector2(15,80)
 	bonus_back.size = Vector2(150,45)
 	bonus_back.text = "Quay lại"
@@ -99,12 +93,11 @@ func _ready():
 	claim.text = "Nhận thưởng"
 	claim.pressed.connect(func():
 		if list.is_anything_selected() and not claim.disabled:
-			var row:Dictionary = row_at(list.get_selected_items()[0])
+			var row:Dictionary = rows[list.get_selected_items()[0]]
 			events.append({"op":"welfare","action":"claim","kind":kind,"activity":row.get("activity",0),"id":row.id})
 			if kind in [634,553,541,543]:
 				held[row.id] = true
-			if kind!=637:
-				claim.disabled = true)
+			claim.disabled = true)
 
 func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
@@ -117,19 +110,13 @@ func choose(code:int):
 	bonus_page = 0
 	recharge.visible = kind==637
 	bonus_back.hide()
-	bonus_banner.hide()
-	claim_art.hide()
-	claim.tooltip_text = ""
-	claim.flat = false
+	for page in bonus_pages.values():
+		page.hide()
+		page.clear()
 	claim.text = "Nhận thưởng"
-	detail.position.x = 22
-	detail.size.x = 640
-	list.position.x = 15
 	bonus_title.hide()
 	for control in [list,claim,detail]:
 		control.visible = kind!=637
-	list.position.y = 132 if kind==637 else 80
-	list.size.y = 184 if kind==637 else 236
 	list.size.x = 396 if kind in [634,553,541,543] else 855
 	seconds = -1
 	detail.size.y = 42 if kind==541 else 122
@@ -163,61 +150,43 @@ func show_progress(row:Dictionary):
 		slots.online.text = "Bạn đã Online tổng cộng %s."%slots.duration(seconds)
 		slots.progress.set_progress(slots.percent(seconds,row.threshold))
 
-func open_bonus(activity:int,selected:=0):
-	if kind!=637 or (activity!=0 and not recharge.buttons.has(activity)):
+func open_bonus(activity:int):
+	if kind!=637 or (activity!=0 and not bonus_pages.has(activity)):
 		return
-	bonus_banner.hide()
-	claim_art.hide()
-	claim.tooltip_text = ""
-	claim.flat = false
 	bonus_page = activity
 	recharge.visible = activity==0
-	for control in [bonus_back,bonus_title,list,claim,detail]:
-		control.visible = activity!=0
-	list.clear()
-	detail.text = ""
-	claim.disabled = true
-	claim.text = "Nhận thưởng"
+	for code in bonus_pages:
+		bonus_pages[code].visible = activity==code
+	bonus_back.visible = activity!=0
+	bonus_title.hide()
 	if activity==0:
 		return
-	var sheet:Texture2D = textures.get("recharge")
 	var total:String = recharge.totals[activity].text if recharge.totals.has(activity) else ""
-	bonus_back.display(sheet,recharge.NAMES.keys().find(activity),"Quay lại",total,true)
+	bonus_back.display(textures.get("recharge"),recharge.NAMES.keys().find(activity),"Quay lại",total,true)
 	bonus_title.text = recharge.title(activity)
 	bonus_title.visible = not bonus_back.flat
-	bonus_banner.visible = bonus_back.flat and activity==1
-	if bonus_banner.visible:
-		bonus_banner.texture = Card.region(sheet,Rect2(0,664,689,153))
-	list.position = Vector2(185,240 if bonus_banner.visible else 80) if bonus_back.flat else Vector2(15,132)
-	list.size = Vector2(870-list.position.x,316-list.position.y)
-	detail.position.x = 185 if bonus_back.flat else 22
-	detail.size.x = 662-detail.position.x
-	for row in rows:
-		if row.activity==activity:
-			var index := list.add_item(recharge.entry(row))
-			list.set_item_metadata(index,row)
-	if list.item_count:
-		selected = clampi(selected,0,list.item_count-1)
-		list.select(selected)
-		select(selected)
 
-func row_at(index:int) -> Dictionary:
-	return list.get_item_metadata(index) if kind==637 else rows[index]
+func claim_bonus(card:Dictionary):
+	if kind==637 and bonus_page==card.activity and not card.claim.disabled:
+		events.append({"op":"welfare","action":"claim","kind":637,"activity":card.activity,"id":card.id})
+
+func update_bonuses(full:bool):
+	for activity in bonus_pages:
+		var group := rows.filter(func(row):return row.activity==activity)
+		var page = bonus_pages[activity]
+		if full:
+			page.populate(activity,group,items,icons,textures)
+			for card in page.cards:
+				# Repeatable pages attach their callback only on an eligible full refresh.
+				if card.can_bind:
+					card.claim.pressed.connect(claim_bonus.bind(card))
+		else:
+			page.update_states(group)
+	if full:
+		open_bonus(bonus_page)
 
 func select(index:int):
-	var row := row_at(index)
-	if kind==637:
-		claim.text = "Đã nhận" if row.state==2 else "Nhận thưởng"
-		if bonus_back.flat:
-			var taken:bool = row.state==2
-			claim.flat = true
-			claim.tooltip_text = claim.text
-			claim.text = ""
-			claim_art.show()
-			claim_art.texture = Card.region(textures.recharge,Rect2(900,664,120,98) if taken else Rect2(692,784,196,60))
-			claim_art.size = Vector2(93,76) if taken else Vector2(185,57)
-			claim_art.position = (claim.size-claim_art.size)/2
-			claim_art.self_modulate = Color.WHITE if row.state!=0 else Color(0.55,0.55,0.55)
+	var row:Dictionary = rows[index]
 	var daily := kind in [541,543]
 	claim.disabled = rolling or row.state!=1 or held.has(row.id)
 	if daily:
@@ -299,7 +268,7 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 	update_hint(view)
 	set_process(kind==541 and not rows.is_empty())
 	if kind==637:
-		open_bonus(bonus_page,selected)
+		update_bonuses(view.has("overview"))
 		return
 	if kind==850:
 		buy.visible = not view.owned
