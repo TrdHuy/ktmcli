@@ -6,9 +6,8 @@ func _init():
 	DirAccess.make_dir_recursive_absolute(ROOT)
 
 func previous():
-	if not FileAccess.file_exists(INDEX):
-		return null
-	return JSON.parse_string(FileAccess.get_file_as_string(INDEX))
+	var local := preload("res://infra/content/resource_request.gd").cached(INDEX,65536)
+	return JSON.parse_string(local[0].get_string_from_utf8()) if local else null
 
 func path(item:Dictionary) -> String:
 	return ROOT+item.sha256+".zip"

@@ -13,4 +13,6 @@
 
 Chạy `python3 scripts/test_resource_request.py --godot /đường/dẫn/godot` trên Linux. Godot 4.7.2 headless đã kiểm tra 200, 204, 404, 500, giới hạn kích thước, tệp tạm, mã phản hồi sau khi dùng cache và hành động xác nhận thoát. Máy chủ HTTP loopback đếm đúng một lượt cho từng gói bị 404 và hai lượt cho gói trả 500 rồi 200. Các bài thử ảnh nền và ZIP thật cũng đạt.
 
-Phạm vi còn thiếu gồm nhánh đọc tệp cục bộ trên WebGL của `ResourceReadRequest`, bản native bundle và kiểm tra trực quan hộp thoại trên thiết bị. Godot dùng số byte tải được theo khung hình. Chưa đo tương đương với chu kỳ báo tiến độ 0,1 giây của Unity.
+Khi đọc catalog đã kích hoạt, `ResourceReadRequest` dùng FileAccess trên `user://content/` cả ở nền tảng web. Lỗi đọc không phát sinh yêu cầu HTTP. Mã phản hồi là 0 để tách khỏi HTTP 200. Test Linux kiểm tra dữ liệu nhị phân, giới hạn dung lượng, đường dẫn vượt thư mục, đọc thất bại sau một lượt HTTP và số yêu cầu tới server.
+
+Chưa chạy nhánh bộ nhớ ảo trong trình duyệt hoặc kiểm tra trực quan hộp thoại trên thiết bị. Bản native bundle còn được theo dõi riêng. Godot dùng số byte tải được theo khung hình. Chưa đo tương đương với chu kỳ báo tiến độ 0,1 giây của Unity.
