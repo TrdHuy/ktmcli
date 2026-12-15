@@ -5,6 +5,7 @@ var bottom = preload("res://ui/bottom_bar.gd").new()
 var shortcuts := {}
 var hud = preload("res://ui/hud/overlay.gd").new()
 var startup = preload("res://ui/startup.gd").new()
+var query_progress := preload("res://ui/query_progress.gd").new()
 var cover := preload("res://ui/loading.gd").new()
 var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
@@ -142,6 +143,7 @@ func _ready():
 	add_child(rewards)
 	add_child(gains)
 	add_child(notifications)
+	add_child(query_progress)
 	add_child(cover)
 	add_child(startup)
 	add_child(access)
@@ -189,6 +191,7 @@ func update_launchers():
 	chat.preview.visible = available
 
 func layout(view:Vector2):
+	query_progress.layout(view)
 	resource_bonus.layout(view)
 	top_functions.layout(view)
 	servers.position = (view-servers.size)/2
@@ -322,6 +325,8 @@ func show_update_status(data:Dictionary):
 		button.text = "Thoát"
 
 func show_session(data:Dictionary):
+	if data.phase!="playing" and query_progress.visible:
+		query_progress.clear()
 	if data.phase!="playing" and settings.visible:
 		notifications.reset()
 	if data.phase=="playing" and not settings.visible:
@@ -446,6 +451,7 @@ func open(textures:Dictionary):
 	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures
+	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)
 	bottom.artwork(textures)
 	top_functions.set_art(textures.get("top_functions"))
 	shortcuts = {"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,

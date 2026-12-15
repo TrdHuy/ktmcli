@@ -74,7 +74,7 @@ func query():
 	cross.show()
 	land.hide()
 	spots.clear()
-	detail.text = "Đang truy vấn dữ liệu..."
+	detail.text = ""
 	detail.show()
 	events.append({"op":"territories"})
 	queue_redraw()

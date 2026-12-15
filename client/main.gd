@@ -154,6 +154,8 @@ func exchange_voice(intent:Dictionary):
 
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
+	if op in ["welfare","people","territories"]:
+		ui.query_progress.begin(intent)
 	match op:
 		"bonus_claim":
 			if ui.resource_bonus.state.can_claim and ui.resource_bonus.state.phase=="done":
@@ -183,6 +185,8 @@ func handle(intent:Dictionary):
 		"bag_action":
 			if intent.get("profile",false) and ui.profile.panel.visible:
 				ui.profile.gear.act(intent,ui.chat.target.text)
+			elif intent.get("warehouse",false) and ui.warehouse.visible:
+				ui.warehouse.act(intent)
 			elif ui.bag.visible:
 				ui.bag.act(intent,game.alive and game.conditions.action_allowed(),ui.chat.target.text)
 		"bag_modify","use_items":
@@ -386,8 +390,10 @@ func _process(delta):
 	step_prayer(delta)
 	if ui.shells.panel.visible and shells.advance(delta):
 		show_shells(false)
+	var draw_ready := false
 	if ui.draw_panel.visible and drawing.step(delta):
 		ui.draw_panel.display(drawing.view())
+		draw_ready = not ui.draw_panel.claim.disabled
 	var view := get_viewport().get_visible_rect().size
 	for i in ui.clicks.take():
 		infra.play_click(game.display[1] if game.online else 100)
@@ -418,6 +424,8 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
+	if draw_ready and session.trace_visual:
+		print("VISUAL draw claim ready")
 	if (session.phase=="playing")!=(previous=="playing"):
 		infra.voice_session(session.phase=="playing")
 	if infra.recorder.recording and not infra.recorder.input:
@@ -458,7 +466,10 @@ func _process(delta):
 		ui.challenge.present(session.challenge)
 	if session.specials!=null:
 		ui.local_map.replace_specials(session.specials)
+	if session.welfare_reply:
+		ui.query_progress.finish(session.welfare_reply)
 	if session.owners!=null:
+		ui.query_progress.finish(50123)
 		ui.local_map.world_map.populate(session.owners)
 	if session.phase=="servers" and not session.failure.is_empty():
 		ui.notice(session.failure)
@@ -512,7 +523,7 @@ func _process(delta):
 			submission.sync(session.goods)
 			ui.submission.display(submission.view())
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
-		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session),ui.hud.textures,ui.chat.target.text)
+		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session,item_context()),ui.hud.textures,ui.chat.target.text)
 	if not session.dialog.is_empty():
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():
@@ -624,6 +635,8 @@ func _process(delta):
 			ui.people.factions = game.visuals.get("factions",{})
 			ui.people.names = game.atlas_data().maps
 			ui.people.receive(update[0],update[1])
+			if update[0]==50076 and not ui.people.loading.visible:
+				ui.query_progress.finish(50076)
 	for notice in session.boards:
 		if notice[0]==50072:
 			var data:Dictionary = notice[1]

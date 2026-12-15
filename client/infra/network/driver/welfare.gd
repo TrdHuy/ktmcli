@@ -2,6 +2,7 @@ extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
 var category := 0
+var replied := 0
 var rows := []
 var hint_steps := {}
 var pending := {}
@@ -14,6 +15,7 @@ func clear():
 	monthly.data = {}
 	monthly.selected = -1
 	category = 0
+	replied = 0
 	hint_steps.clear()
 	roll = {}
 	page = {}
@@ -79,6 +81,8 @@ static func state(kind:int,row:Dictionary,data:Dictionary,level:int) -> int:
 
 func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get_ticks_msec()):
 	const Bonuses = preload("res://infra/network/driver/bonuses.gd")
+	if code==category:
+		replied = code
 	if category==850:
 		pending = monthly.update(code,body,tips)
 		return
@@ -102,6 +106,7 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 		var data = Proto.decode(layout,Proto.unwrap(body))
 		if not data:
 			return
+		page = data
 		rows = []
 		hint_steps.clear()
 		if data[1]:
@@ -129,7 +134,8 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 				break
 	else:
 		return
-	pending = {"kind":category,"rows":rows.duplicate(true),"hint":not hint_steps.is_empty()}
+	pending = {"kind":category,"rows":rows.duplicate(true),"hint":not hint_steps.is_empty(),
+		"record":level if category==634 else page.get(4,0),"open":category==634 or page.get(3,false),"refresh":code==category}
 
 func daily(code:int,body:PackedByteArray,now:int):
 	if code==category:

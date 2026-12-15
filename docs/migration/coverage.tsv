@@ -735,3 +735,5 @@ Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTDownloadManager.cs	314d809e74b7e2d
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceReadRequest.cs	905bcd2b537539ef0253bd35727f4fcc6b34852b	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
 Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBagManager.cs	1492186112a9bbd75d3690bc348131179550cda1	PORTED	client/game/bag_grid.gd	128	client/tests/bag_grid.gd
 Assets/Scripts/Server/Data/ProtoUtil.cs	c65c5a610b7ebb86f0b8e97497a76038908d542b	PORTED	client/infra/network/driver/proto.gd	128	scripts/reference/Direct.cs
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIAnimatedSprite.cs	6e19e20b8d5db059ac1b1fd03ca29a61dd07644f	PARTIAL	client/ui/frame_strip.gd	128	scripts/test_query_progress.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/LoadingProgress/UILoadingProgress.cs	e32030d38ce2e13d3fcca261b8591608a9aa8f38	PARTIAL	client/ui/query_progress.gd	128	scripts/test_query_progress.gd

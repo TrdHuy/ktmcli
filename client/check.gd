@@ -5193,21 +5193,23 @@ func check_welfare():
 		if kind==634:
 			page[2] = [0,2]
 		else:
-			page.merge({4:3,5:65536})
+			page.merge({3:true,4:3,5:65536})
 		driver.receive(kind,Proto.encode("level_up_gift_config" if kind==634 else "total_day_login_series",page),3,tips)
 		panel.receive(driver.snapshot(),{"37":{"Name":"Food"}})
-		assert(panel.detail.text=="Food ×2" and not panel.claim.disabled)
+		var first = panel.milestones.cards[0]
+		assert(first.goods[0].label=="Food ×2" and not first.claim.disabled)
 		assert(panel.rows[1].state==2 and panel.rows[2].state==0)
-		panel.claim.pressed.emit()
+		first.claim.pressed.emit()
 		var claim = panel.events.pop_front()
 		assert(driver.request(claim,9)==[kind+1,"9:15"])
 		driver.receive(kind+1,("-103:15" if kind==634 else "9:15:-2").to_utf8_buffer(),3,tips)
 		assert(tips.pop_back() and driver.request(claim,9))
 		driver.receive(kind+1,("1:15" if kind==634 else "9:15:1").to_utf8_buffer(),3,tips)
 		panel.receive(driver.snapshot(),{})
-		assert(panel.claim.disabled and not driver.request(claim,9))
+		assert(first.claim.disabled and not driver.request(claim,9))
 	preload("res://tests/welfare_slots.gd").check(panel,driver,Proto)
 	preload("res://tests/welfare_hints.gd").check(panel,driver,Proto)
+	preload("res://tests/milestones.gd").check(panel)
 	panel.free()
 
 func check_daily():
