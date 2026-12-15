@@ -5,7 +5,7 @@ static func run(root,rewards):
 	rewards.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	var canvas := Vector2(2230,1080)
 	rewards.size = canvas
-	var atlas := GradientTexture1D.new()
+	var atlas := GradientTexture2D.new()
 	var frame := GradientTexture1D.new()
 	rewards.textures = {"Background_bg_thongtin":frame,"items2":atlas}
 	var row := {"id":3,"name":"Đá","color":Color.GREEN,"count":2,"icon":[1,5,5,10,10]}
@@ -17,7 +17,9 @@ static func run(root,rewards):
 	var hint = rewards.get_child(0)
 	assert(hint.box.texture==frame and hint.icon.texture.atlas==atlas)
 	assert(hint.icon.texture.region==Rect2(1,2,3,4))
-	assert(hint.icon.size==Vector2(80,80) and hint.box.custom_minimum_size==Vector2(100,100))
+	assert(hint.icon.size==Vector2(3,4) and hint.box.custom_minimum_size==Vector2(100,100))
+	assert(hint.icon.position==Vector2(48.5,48))
+	assert(hint.image([2,60,60,10,10],rewards.textures)==null)
 	assert(hint.get_child(1).text=="Đá" and hint.get_child(1).get_theme_color("font_color")==Color.GREEN)
 	assert(hint.get_child(2).text=="-" and hint.get_child(3).text=="SL: 4")
 	assert(hint.position+hint.pivot_offset==canvas/2 and hint.scale==Vector2.ONE)

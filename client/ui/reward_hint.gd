@@ -26,23 +26,26 @@ func _init():
 	box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	box.add_child(icon)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.size = Vector2(80,80)
-	icon.position = Vector2(10,10)
+
+static func image(box:Array,textures:Dictionary) -> AtlasTexture:
+	if box.size()!=5:
+		return null
+	var sheet:Texture2D = textures.get("items%d"%int(box[0]))
+	var area := Rect2(box[1],box[2],box[3],box[4])
+	if not sheet or not area.has_area() or not Rect2(Vector2.ZERO,sheet.get_size()).encloses(area):
+		return null
+	var result := AtlasTexture.new()
+	result.atlas = sheet
+	result.region = area
+	return result
 
 func present(item:Dictionary,textures:Dictionary,view:Vector2):
 	box.texture = textures.get("Background_bg_thongtin")
-	for region in [item.icon,item.get("fallback",[])]:
-		if region.size()<5:
-			continue
-		var sheet = textures.get("items%d"%int(region[0]))
-		if sheet:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = sheet
-			atlas.region = Rect2(region[1],region[2],region[3],region[4])
-			icon.texture = atlas
-			break
+	icon.texture = image(item.icon,textures)
+	if not icon.texture:
+		icon.texture = image(item.get("fallback",[]),textures)
+	icon.reset_size()
+	icon.position = (box.custom_minimum_size-icon.size)/2
 	caption(item.name,30,item.color)
 	caption("-",36,Color.WHITE)
 	caption("SL: %d"%item.count,30,Color.WHITE)
