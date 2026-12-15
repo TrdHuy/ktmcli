@@ -378,7 +378,7 @@ class Game(StreamRequestHandler):
                          367:b"1:9:7",368:b"9:7:1"}[cmd]
                 self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
                 self.server.contacts[cmd].set()
-                if cmd==368:
+                if cmd==368 and not self.server.mail_only:
                     assert self.server.directory.wait(10)
                     window=record({1:"UIFamilyList"})
                     self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
@@ -901,7 +901,7 @@ class Game(StreamRequestHandler):
                                       5:record({1:37,2:106,3:-1,9:1,11:5})})
                     self.wfile.write(struct.pack("<IH",len(message)+2,159)+message)
                     continue
-                if self.server.welfare_only:
+                if self.server.welfare_only or self.server.mail_only:
                     continue
                 assert self.server.modify_bag.wait(30)
                 self.wfile.write(struct.pack("<IH",5,45024)+b"101")
@@ -1158,6 +1158,7 @@ def arguments(argv=None):
         ("creation", "create a role and enter the newest slot"),
         ("stance", "sit, jump, and report the landing point"),
         ("resident", "follow the marker and approach a displaced NPC"),
+        ("mail", "read a letter, inspect the attachment, claim and delete"),
         ("materials", "combine, submit, split, refine and enhance"),
         ("items", "open the bag and inspect an item"),
         ("people", "voice panel, equipment, ranking, friends and invitations"),
@@ -1199,6 +1200,7 @@ def run():
                 server.lock_stop = threading.Event()
                 server.resident = options.resident
                 server.approached = threading.Event()
+                server.mail_only = options.mail
                 server.materials_only = options.materials
                 server.shop_only = options.shop
                 server.welfare_only = options.welfare
@@ -1525,6 +1527,40 @@ def run():
             if cmd:
                 assert game.contacts[cmd].wait(5)
             time.sleep(0.5)
+
+        def check_food_preview(name, visible):
+            # Both fixtures use item template 106. The panel backgrounds have
+            # nearly identical colors, so check the golden icon in the card.
+            from PIL import Image
+            with Image.open(evidence / f"region-{name}.png") as shot:
+                icon = shot.crop((580,108,714,235)).convert("RGB")
+                yellow = sum(r>180 and g>125 and b<90 for r,g,b in icon.getdata())
+                assert (yellow>1000)==visible, (name,yellow)
+
+        def mail_journey():
+            bottom_tap("toggle")
+            friends_tap(*BOTTOM_TAPS["mail"], 365)
+            capture("inbox")
+            friends_tap(490,308,366)
+            capture("letter")
+            friends_tap(900,681,None)
+            capture("letter-item")
+            check_food_preview("letter",False)
+            check_food_preview("letter-item",True)
+            friends_tap(1658,924,None)
+            print("PASS inspect mail template 106 before claim")
+            friends_tap(956,828,367)
+            capture("received")
+            check_food_preview("received",False)
+            friends_tap(1417,828,368)
+            capture("empty-inbox")
+            friends_tap(1430,233,None)
+            print("PASS mailbox read, claim and delete")
+
+        if game.mail_only:
+            mail_journey()
+            assert not failed.is_set()
+            return
 
         def materials_journey(previous):
             game.open_stones.set()
@@ -2349,23 +2385,7 @@ def run():
         capture("next-round")
         friends_tap(1510,190,None)
         print("PASS 50095 draw, receive and continue choices")
-        bottom_tap("toggle")
-        friends_tap(*BOTTOM_TAPS["mail"], 365)
-        capture("inbox")
-        friends_tap(490,308,366)
-        capture("letter")
-        friends_tap(900,681,None)
-        wait_change("letter",(580,210,1280,845))
-        capture("letter-item")
-        friends_tap(1658,924,None)
-        wait_change("letter-item",(580,210,1280,845))
-        print("PASS inspect mail template 106 before claim")
-        friends_tap(956,828,367)
-        capture("received")
-        friends_tap(1417,828,368)
-        capture("empty-inbox")
-        friends_tap(1430,233,None)
-        print("PASS mailbox read, claim and delete")
+        mail_journey()
         game.directory.set()
         assert game.contacts[50085].wait(5)
         time.sleep(0.8)
@@ -2467,10 +2487,9 @@ def run():
         friends_tap(790,724,b"9:93:3:7")
         capture("exchange")
         friends_tap(803,620,None)
-        wait_change("exchange",(580,210,1280,845))
         capture("exchange-item")
         friends_tap(1658,924,None)
-        wait_change("exchange-item",(580,210,1280,845))
+        check_food_preview("exchange-item",True)
         print("PASS inspect partner offer before confirmation")
         friends_tap(1170,843,b"9:93:9:7")
         capture("trade-confirmed")
