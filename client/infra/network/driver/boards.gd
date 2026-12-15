@@ -11,3 +11,9 @@ static func decode(code:int,body:PackedByteArray):
 	if not TYPES.has(code):
 		return null
 	return Proto.decode(TYPES[code],Proto.unwrap(body))
+
+enum RoundState { NONE, PREPARING, START, END }
+
+static func clone_team(row:Dictionary) -> Dictionary:
+	# TeamBattleInfo.Clone retains the original member dictionary.
+	return row.duplicate()

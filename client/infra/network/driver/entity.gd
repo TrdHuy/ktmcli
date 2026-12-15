@@ -51,3 +51,8 @@ static func describe(kind:String,record:Dictionary) -> String:
 		"client_lua_packet":
 			return "ID: %d, Total Int-Params: %d, Total Str-Params: %d"%[record[1],record[2].size() if record[2]!=null else 0,record[3].size() if record[3]!=null else 0]
 	return ""
+
+# Both operands here are DateTime ticks. The live skill bar has a separate
+# server-millisecond clock and must never compare against local DateTime.
+static func cooldown_over(change:Dictionary,local_ticks:int) -> bool:
+	return local_ticks-change[2]>=change[3]
