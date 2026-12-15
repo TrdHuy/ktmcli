@@ -1,6 +1,5 @@
 source	blob	state	target	pr	evidence
 Assets/Scripts/FSPlay/MainGame.cs	4cbcd727693c058398ae138b2ee236c81904bb13	PARTIAL	client/main.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
-Assets/Scripts/FSPlay/LoadPerformance.cs	b0a44a612724835991fa08dba74a8dbdfedcda0f	PARTIAL	client/infra/platform/trial.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/GameEngine/Network/TCPClient.cs	735ce810e630b997e85a7d458bea5ad6866f1e3c	PARTIAL	client/infra/network/driver/session.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/Loader/Base/NativeBundleInventory.cs	8ec78c230d76cb8919345df8c09dc6f9a58c3592	PARTIAL	client/infra/content/cache_store.gd	1	https://github.com/TrdHuy/ktmcli/pull/1#issuecomment-7697938886
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs	95bd9937ce3dda445ea0100e6c46700fbafa18da	PORTED	client/game/input/pad.gd	128	scripts/test_world_click.gd
@@ -770,3 +769,5 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationMana
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Define.cs	56f56fd12093dbe5506845533506b0054445cc18	PARTIAL	client/infra/content/effect_animation.gd	128	client/tests/effect_animation.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs	d6cacf18dd6df218eceb67109d09bfec695995d9	PORTED	client/infra/network/driver/role_queue.gd	128	client/tests/role_scene.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs	816457377879e9bc275158a1fa235e59affc740f	PORTED	client/infra/network/driver/role_queue.gd	128	client/tests/role_scene.gd
+Assets/Scripts/FSPlay/LoadPerformance.cs	b0a44a612724835991fa08dba74a8dbdfedcda0f	PARTIAL	client/infra/network/driver/load_performance.gd	128	scripts/test_load_perf.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadConfig.cs	80bd6cb4612b4fab50c6fd293865a3dcc5080741	PARTIAL	client/infra/content/asset_loader.gd	128	scripts/test_loading_panels.gd

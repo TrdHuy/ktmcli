@@ -13,6 +13,7 @@ var background:Texture2D
 
 func download_status() -> Dictionary:
 	var data := status.duplicate()
+	data.erase("measure")
 	data.progress = meter.snapshot(Time.get_ticks_msec())
 	data.app = settings.get("app_version",0)
 	data.background = data.get("background",background)
@@ -141,15 +142,11 @@ func start(config:Dictionary,measure=null):
 			meter.finish()
 			if id=="world" and not doc.has("loading"):
 				background = Startup.decode(Startup.embedded(store.path(item)))
-		if measure!=null:
-			clock = Time.get_ticks_msec()
-		if reason.is_empty() and not await install(doc,true):
+		if reason.is_empty() and not await install(doc,true,measure):
 			reason = "activation"
-		if measure!=null:
-			measure.decode = Time.get_ticks_msec()-clock
 	if not reason.is_empty():
 		var old = store.previous()
-		if not Catalog.valid(old,settings.app_version) or not await install(old,false):
+		if not Catalog.valid(old,settings.app_version) or not await install(old,false,measure):
 			status = {"phase":"error","version":"","reason":reason}
 		else:
 			status.reason = reason
@@ -157,7 +154,7 @@ func start(config:Dictionary,measure=null):
 	background = null
 	busy = false
 
-func install(doc:Dictionary,commit:bool) -> bool:
+func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	if not commit:
 		for id in Catalog.required(doc.packs):
 			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
@@ -165,7 +162,19 @@ func install(doc:Dictionary,commit:bool) -> bool:
 	var candidate = Loader.new()
 	status = {"phase":"config","version":doc.version,"reason":"" if commit else "fallback","percent":0}
 	await get_tree().process_frame
+	if measure!=null:
+		measure.times = {}
+		measure.clock = Time.get_ticks_usec()
+		measure.elapsed = 0
+		measure.group = 0
+		status.measure = measure
 	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
+	if measure!=null:
+		measure.times[measure.group] = measure.elapsed+Time.get_ticks_usec()-measure.clock
+		measure.decode = 0
+		for duration in measure.times.values():
+			measure.decode += int(duration)
+		measure.decode = floori(measure.decode/1000.0)
 	if data.is_empty() or (commit and not store.activate(doc)):
 		return false
 	retire_index()

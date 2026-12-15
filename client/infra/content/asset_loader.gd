@@ -76,6 +76,19 @@ static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
 	if percent<=progress.percent:
 		return
 	progress.percent = percent
+	if progress.has("measure"):
+		var clock := Time.get_ticks_usec()
+		var measure:Dictionary = progress.measure
+		var group:int = measure.group
+		if group!=done:
+			measure.times[group] = measure.elapsed+(clock-measure.clock)
+			measure.elapsed = 0
+			measure.group = done
+		else:
+			measure.elapsed += clock-measure.clock
+		await Engine.get_main_loop().process_frame
+		measure.clock = Time.get_ticks_usec()
+		return
 	await Engine.get_main_loop().process_frame
 
 func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
