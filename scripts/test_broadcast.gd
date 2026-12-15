@@ -7,6 +7,23 @@ func verify():
 	var panel = preload("res://ui/notifications.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(2230,1080))
+	panel.push("<color=#ffcc00>Mở</color> [b]")
+	panel.push("Thử nghiệm ".repeat(11))
+	await process_frame
+	panel._process(0)
+	var first:RichTextLabel = panel.messages[0].node
+	var last:RichTextLabel = panel.messages[1].node
+	assert(first.get_parsed_text()=="Mở [b]" and first.text.contains("[color=#ffcc00]"))
+	assert(first.size.x==800 and first.get_theme_font_size("normal_font_size")==30)
+	assert(last.size.y==last.get_content_height() and first.size.y==first.get_content_height())
+	assert(last.size.y>first.size.y and first.get_rect().end.y==last.position.y)
+	assert(last.get_rect().end.y==238 and last.get_rect().get_center().x==1115)
+	panel.layout(Vector2(1115,540))
+	await process_frame
+	panel._process(0)
+	assert(last.get_rect().end.y==119 and last.size.x==400)
+	panel.reset()
+	panel.layout(Vector2(2230,1080))
 	assert(panel.marquee.position.is_equal_approx(Vector2(527.5,222.566895)))
 	panel.broadcast("<color=red>Test</color> [b]")
 	panel.broadcast("Next")

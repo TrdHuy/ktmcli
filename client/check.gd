@@ -5519,6 +5519,8 @@ func check_packs():
 	dialog.free()
 
 func check_login_view():
+	preload("res://tests/role_manager.gd").run(root,preload("res://infra/network/session.gd"),CreationSession,
+		preload("res://ui/account/login/form.gd"),preload("res://app/flow.gd"),preload("res://infra/network/driver/proto.gd"))
 	var roles = preload("res://infra/network/session.gd").new()
 	roles.driver.free()
 	roles.driver = CreationSession.new()
