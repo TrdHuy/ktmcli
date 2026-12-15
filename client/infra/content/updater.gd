@@ -315,12 +315,7 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 		if batch.gate.retired:
 			return {}
 		batch.index[motion] = index
-	var item := UnitAnimation.body(batch.index[motion],resource,direction)
-	if not item:
-		return {}
-	if not await ensure(item) or not await animation_ready(batch):
-		return {}
-	return loader.unit_clip(store.path(item))
+	return await animation_sheet(batch,UnitAnimation.body(batch.index[motion],resource,direction))
 
 func landmarks(id:int,progress:Dictionary={}) -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
@@ -532,21 +527,23 @@ const EffectAnimation = preload("res://infra/content/effect_animation.gd")
 static func spell_item(row:Dictionary,phase:String,direction:int) -> Dictionary:
 	return EffectAnimation.item(row,phase,direction)
 
-func effect_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
+# A sheet owns only atlas data. Keep per-monster sounds, and per-skill
+# companion phases, on each fresh playback returned by lookup().
+func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
 	if not item or batch.gate.retired:
 		return {}
-	if not batch.has("effects"):
-		batch.effects = EffectAnimation.new()
-	var ready:Dictionary = batch.effects.lookup(item.sha256)
+	if not batch.has("sheets"):
+		batch.sheets = EffectAnimation.new()
+	var ready:Dictionary = batch.sheets.lookup(item.sha256)
 	if ready:
 		return ready
 	if not await ensure(item) or not await animation_ready(batch):
 		return {}
 	# A simultaneous request may have finished while this archive downloaded.
-	ready = batch.effects.lookup(item.sha256)
+	ready = batch.sheets.lookup(item.sha256)
 	if ready:
 		return ready
-	return batch.effects.remember(item.sha256,loader.unit_clip(store.path(item)))
+	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)))
 
 func spell_voice(batch:Dictionary,index:Dictionary,id:int,phase:String,clip:Dictionary):
 	var name := EffectAnimation.cue(index,id,phase)
@@ -566,14 +563,14 @@ func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
 	var index := await layer_index(batch,"spells")
 	var row = index.get(str(id))
 	if row is Dictionary:
-		result = await effect_sheet(batch,spell_item(row,phase,direction))
+		result = await animation_sheet(batch,spell_item(row,phase,direction))
 		if result:
 			result.action = row
 			var sounds := await layer_index(batch,"spell-audio")
 			await spell_voice(batch,sounds,id,phase,result)
 			var other := EffectAnimation.companion(phase)
 			if other and not batch.gate.retired:
-				var extra := await effect_sheet(batch,spell_item(row,other,direction))
+				var extra := await animation_sheet(batch,spell_item(row,other,direction))
 				await spell_voice(batch,sounds,id,other,extra)
 				if extra:
 					extra.action = row
@@ -590,7 +587,7 @@ func aura_clip(id:int) -> Dictionary:
 	var index := await layer_index(batch,"auras")
 	var row = index.get(str(id))
 	if EffectAnimation.aura(row):
-		result = await effect_sheet(batch,row.item)
+		result = await animation_sheet(batch,row.item)
 		if result:
 			result.loop = row.Loop
 			result.ground = row.PosType=="ground"
