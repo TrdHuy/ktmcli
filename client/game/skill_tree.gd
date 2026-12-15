@@ -1,6 +1,10 @@
 extends RefCounted
 
+const Details = preload("res://game/item_details.gd")
+const WEAPONS := {11:"Triền thủ",12:"Kiếm",13:"Đao",14:"Côn",15:"Thương",16:"Chùy",22:"Phi đao",23:"Tụ tiễn"}
+
 var groups := []
+var edited := {}
 var selected := 0
 var route := 0
 var points := 0
@@ -15,13 +19,18 @@ func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,ski
 	groups = [{"id":0,"name":"Chung","rows":[]}]
 	for sub in faction.get("Subs",{}).values():
 		groups.append({"id":int(sub.ID),"name":sub.Name,"rows":[],"ids":sub.SkillIDs.map(func(value):return int(value))})
+	if not faction:
+		choose(0)
+		return
+	if basic<1:
+		basic = 1
 	for row in source:
 		var id:int = row[2]
 		var definition:Dictionary = skills.get(str(id),{})
 		if not definition or (id>=1 and id<=9 and id!=basic):
 			continue
 		var requirement:int = definition.RequireLevel
-		var entry := {"id":id,"name":definition.Name,"requirement":requirement,"level":row[3],"bonus":row[6],
+		var entry := {"id":id,"short":definition.get("ShortDesc",""),"icon":definition.get("Icon",""),"name":definition.Name,"requirement":requirement,"level":row[3],"bonus":row[6],
 			"maximum":mini(definition.MaxSkillLevel,level-requirement+1),"allowed":row[7]}
 		var common := true
 		for i in range(1,groups.size()):
@@ -39,6 +48,7 @@ func choose(index:int):
 		selected = index
 		remaining = points
 		added.clear()
+		edited.clear()
 
 func editable(entry:Dictionary) -> bool:
 	return selected>0 and entry.allowed and route in [0,groups[selected].id]
@@ -51,6 +61,7 @@ func adjust(index:int,delta:int):
 	var value:int = added.get(row.id,0)+delta
 	if not editable(row) or remaining<delta or value<0 or row.level+value>row.maximum:
 		return
+	edited[row.id] = true
 	if value==0:
 		added.erase(row.id)
 	else:
@@ -67,6 +78,56 @@ func view() -> Dictionary:
 	for row in groups[selected].rows:
 		var value:int = added.get(row.id,0)
 		var total:int = row.level+value
-		rows.append({"name":row.name,"level":total,"bonus":row.bonus,"maximum":row.maximum,"less":value>0,
-			"more":editable(row) and remaining>0 and total<row.maximum})
+		# The original updates only the number while distributing. Tint and bonus
+		# continue to represent the saved level, including after undoing to zero.
+		rows.append({"id":row.id,"name":row.name,"short":row.short,"icon":row.icon,"level":total,
+			"display":str(total) if row.level>0 or edited.has(row.id) else "Chưa học",
+			"learned":row.level>0,"bonus":row.bonus,"maximum":row.maximum,"less":value>0,
+			"buttons":editable(row) and row.maximum>0,"more":editable(row) and remaining>0 and total<row.maximum})
 	return {"names":groups.map(func(group):return group.name),"selected":selected,"rows":rows,"remaining":remaining,"changed":not added.is_empty()}
+
+func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int) -> Dictionary:
+	if index<0 or index>=groups[selected].rows.size():
+		return {}
+	var row:Dictionary = groups[selected].rows[index]
+	var skill:Dictionary = spells.skill(row.id)
+	if skill.is_empty():
+		return {}
+	var formatter := Details.new()
+	var desc:String = skill.get("FullDesc","").replace("<enter>","\n").replace("<br>","\n")
+	var lines := [[row.short,"ffffff"],[formatter.markup.sub(desc,"",true),"b8f2ff"],["","ffffff"]]
+	var element := int(skill.get("ElementalSeries",0))
+	if element>0 and element<Details.ELEMENTS.size():
+		lines.append(["Ngũ hành: "+Details.ELEMENTS[element],Details.HUES[element]])
+	var weapon := int(skill.get("WeaponLimit",0))
+	if weapon:
+		lines.append(["Vũ khí: "+WEAPONS.get(weapon,""),"ffd70f"])
+	if skill.get("HorseLimit",false):
+		lines.append(["Không thể thi triển khi cưỡi","ffffff"])
+	var required := int(skill.get("FactionID",0))
+	var school:Dictionary = factions.get(str(required),{})
+	if required and school:
+		var color:String = Details.HUES[clampi(int(school.Elemental),0,5)]
+		var branch := int(skill.get("SubID",0))
+		if required!=faction or branch==0:
+			lines.append(["Yêu cầu môn phái: "+school.Name,color if required==faction else "ff0000"])
+		elif school.Subs.has(str(branch)):
+			lines.append(["Yêu cầu hệ phái: "+school.Subs[str(branch)].Name,color if branch==route else "ff0000"])
+	if lines.size()>3:
+		lines.append(["","ffffff"])
+	var maximum:int = skill.MaxSkillLevel
+	var level:int = row.level+row.bonus
+	if row.level>=0:
+		var first:int = 1 if row.level==0 else level
+		lines.append(["%s: %d/%d"%["Cấp học" if row.level==0 else "Cấp hiện tại",first,maximum],"3dfff5"])
+		if row.level>0 and row.level>=maximum:
+			lines.append(["Đã đạt cấp cao nhất","ff0f0f"])
+		formatter.skill_lines(skill,spells.properties(row.id,first),first,spells,symbols,lines)
+		if row.level>0 and level<maximum:
+			lines.append(["","ffffff"])
+			lines.append(["Cấp kế tiếp: %d/%d"%[level+1,maximum],"3dfff5"])
+			if skill.get("AttackRadius",0)>0:
+				lines.append(["Cự ly thi triển: %d"%skill.AttackRadius,"3d9eff"])
+			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines)
+	return {"main":{"name":row.name,"color":Color.WHITE,"lines":lines,"units":0,"quality":"",
+		"icon":row.icon,"skill":true,"author":"","price":""},"other":{},"actions":[]}

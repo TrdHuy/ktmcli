@@ -1,0 +1,76 @@
+extends RefCounted
+
+static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary,school:Dictionary):
+	var spells = Spells.new(data)
+	var model = Tree.new()
+	var panel = Menu.new()
+	var tip = Tooltip.new()
+	root.add_child(panel)
+	root.add_child(tip)
+	var id := 107
+	var skill:Dictionary = data.skills[str(id)]
+	var learned := [{2:id,3:0,6:2,7:true}]
+	model.load_rows(school,0,12,2,learned,data.skills,1)
+	model.choose(2)
+	var image := Image.create(80,80,false,Image.FORMAT_RGBA8)
+	var textures := {"skill_icons":ImageTexture.create_from_image(image)}
+	var icons := {skill.Icon:[0,0,80,80]}
+	panel.configure(textures,icons)
+	panel.display(model.view(),-1,true)
+	var cell:Dictionary = panel.cells[0]
+	assert(cell.level.text=="Chưa học" and cell.bonus.text=="" and cell.icon.modulate==Color("797979"))
+	assert(cell.icon.icon and cell.more.visible and not cell.more.disabled and cell.less.disabled)
+	cell.more.pressed.emit()
+	assert(panel.events.pop_front()=={"op":"tree","action":"more","index":0})
+	model.adjust(0,1)
+	panel.display(model.view(),0)
+	assert(cell.level.text=="1" and cell.icon.modulate==Color("797979") and not cell.less.disabled)
+	assert(panel.points.text=="1" and not panel.apply.disabled)
+	cell.icon.pressed.emit()
+	assert(panel.events.pop_front().action=="info")
+	tip.display(model.details(0,spells,symbols,{"5":school},5),icons,textures)
+	var card:Dictionary = tip.cards[0]
+	assert(card.icon.texture and card.title.text==skill.Name)
+	assert(card.body.get_parsed_text().contains("Cấp học: 1/20"))
+	assert(not card.body.get_parsed_text().contains("Cấp kế tiếp"))
+	model.adjust(0,-1)
+	panel.display(model.view(),0)
+	# The original minus handler writes the temporary number, even for an unlearned skill.
+	assert(cell.level.text=="0" and panel.apply.disabled and model.remaining==2)
+	learned[0][3] = 1
+	model.load_rows(school,2,12,1,learned,data.skills,1)
+	model.choose(2)
+	model.adjust(0,1)
+	panel.display(model.view(),-1,true)
+	cell = panel.cells[0]
+	assert(cell.level.text=="2" and cell.more.disabled and cell.bonus.text=="+2")
+	tip.display(model.details(0,spells,symbols,{"5":school},5),icons,textures)
+	var text:String = card.body.get_parsed_text()
+	assert(text.contains(skill.ShortDesc) and text.contains(skill.FullDesc))
+	assert(text.contains("Cấp hiện tại: 3/20") and text.contains("Cấp kế tiếp: 4/20"))
+	assert(text.contains("Vũ khí: Kiếm") and text.contains("Cự ly thi triển: 520"))
+	assert(model.order()=={"route":2,"changes":{107:1}})
+	panel.keys.pressed.emit()
+	assert(panel.events.pop_front().action=="keys" and model.remaining==0)
+	panel.ask({"action":"close"},"?",2)
+	panel.prompt.canceled.emit()
+	assert(not panel.pending and panel.tabs.get_child(2).disabled and model.added)
+	panel.ask({"action":"tab","index":0},"?",2)
+	panel.prompt.confirmed.emit()
+	assert(panel.events.pop_front()=={"action":"tab","index":0,"confirmed":true})
+	for route in [1,2]:
+		model.load_rows(school,route,9,1,learned,data.skills,1)
+		model.choose(2)
+		assert(not model.view().rows[0].buttons)
+	learned[0][3] = 20
+	model.load_rows(school,2,50,3,learned,data.skills,1)
+	model.choose(2)
+	tip.display(model.details(0,spells,symbols,{"5":school},5),icons,textures)
+	assert(card.body.get_parsed_text().contains("Đã đạt cấp cao nhất"))
+	assert(not card.body.get_parsed_text().contains("Cấp kế tiếp"))
+	assert(not model.details(1,spells,symbols,{},5))
+	model.load_rows({},0,50,3,learned,data.skills,1)
+	assert(model.groups.size()==1 and not model.view().rows)
+	tip.free()
+	panel.free()
+	print("PASS skill tree cards, allocation, current and next tooltip, tabs and branch")
