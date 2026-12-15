@@ -4,8 +4,14 @@ var launch := Button.new()
 var panel := Panel.new()
 var events := []
 var menus := []
-var list := ItemList.new()
-var ingredients := Label.new()
+const Cell = preload("res://ui/item_box.gd")
+const PROMPTS := ["--- Danh mục ---","--- Loại chế ---","--- Cấp độ ---"]
+var list := ScrollContainer.new()
+var recipes := VBoxContainer.new()
+var products := VBoxContainer.new()
+var materials := VBoxContainer.new()
+var cost := Label.new()
+var gain := Label.new()
 var summary := Label.new()
 var experience := preload("res://ui/progress_text.gd").new()
 var progress := preload("res://ui/progress_text.gd").new()
@@ -38,13 +44,28 @@ func _ready():
 		menus[i].position = Vector2(18+i*202,14)
 		menus[i].size = Vector2(192,48)
 		menus[i].item_selected.connect(changed.bind(i))
-	list.item_selected.connect(pick)
-	ingredients.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	list.add_child(recipes)
+	for column in [[products,437,"Thành phẩm"],[materials,692,"Nguyên liệu"]]:
+		var title := Label.new()
+		panel.add_child(title)
+		title.text = column[2]
+		title.position = Vector2(column[1],118)
+		title.add_theme_color_override("font_color",Color("ffdf92"))
+		var scroll := ScrollContainer.new()
+		panel.add_child(scroll)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.position = Vector2(column[1],146)
+		scroll.size = Vector2(237,220)
+		scroll.add_child(column[0])
+		column[0].add_theme_constant_override("separation",3)
 	close.text = "Đóng"
 	once.text = "Chế"
 	all.text = "Chế tất cả"
 	stop.text = "Dừng"
-	for entry in [[close,834,14,98,48],[summary,18,77,584,42],[experience,608,78,317,34],[list,18,123,398,405],[ingredients,437,123,490,248],[progress,437,386,488,35],[once,437,450,144,59],[all,600,450,156,59],[stop,781,450,144,59]]:
+	for entry in [[close,834,14,98,48],[summary,18,77,584,42],[experience,608,78,317,34],
+			[list,18,123,398,405],[cost,437,368,238,35],[gain,692,368,237,35],[progress,437,408,488,32],
+			[once,437,450,144,59],[all,600,450,325,59],[stop,600,450,325,59]]:
 		var control:Control = entry[0]
 		panel.add_child(control)
 		control.position = Vector2(entry[1],entry[2])
@@ -58,12 +79,15 @@ func action(op:String,id:int):
 	events.append({"op":"production","action":op,"id":id})
 
 func changed(index:int,depth:int):
-	action(["tab","category","kind","level"][depth],menus[depth].get_item_id(index))
+	var menu:OptionButton = menus[depth]
+	var id := -1 if depth>0 and index==menu.item_count-1 else menu.get_item_id(index)
+	action(["tab","category","kind","level"][depth],id)
 
-func pick(index:int):
-	action("select",list.get_item_metadata(index))
+func clear_rows(container:Control):
+	for child in container.get_children():
+		child.free()
 
-func refresh(data:Dictionary,depth:int):
+func refresh(data:Dictionary,depth:int,textures:Dictionary={}):
 	if depth==0:
 		menus[0].select(1-data.gene)
 	for i in range(depth,3):
@@ -72,23 +96,75 @@ func refresh(data:Dictionary,depth:int):
 		var choices:Dictionary = [data.categories,data.kinds,data.levels][i]
 		for key in choices:
 			menu.add_item(choices[key],key)
-		menu.add_item(["Chọn nghề","Loại chế","Cấp sản phẩm"][i])
+		menu.add_item(PROMPTS[i])
 		menu.select(menu.item_count-1)
-		menu.disabled = choices.is_empty()
-	list.clear()
-	ingredients.text = ""
-	for key in data.recipes:
-		var index := list.add_item(data.recipes[key])
-		list.set_item_metadata(index,key)
+		menu.disabled = not [true,data.can_choose_kind,data.can_choose_level][i]
+	clear_rows(recipes)
+	clear_rows(products)
+	clear_rows(materials)
+	list.scroll_vertical = 0
+	var group := ButtonGroup.new()
+	for card in data.cards:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(372,78)
+		button.toggle_mode = true
+		button.button_group = group
+		button.tooltip_text = card.name
+		button.pressed.connect(action.bind("select",card.recipe))
+		recipes.add_child(button)
+		var icon := Cell.new()
+		button.add_child(icon)
+		icon.display(card,textures,false)
+		icon.mouse_filter = MOUSE_FILTER_IGNORE
+		icon.focus_mode = FOCUS_NONE
+		icon.scale = Vector2.ONE*0.8
+		icon.position = Vector2(6,7)
+		line(button,card.name,Vector2(80,11 if card.element else 24),282,Color.WHITE)
+		if card.element:
+			line(button,card.element,Vector2(80,41),282,card.hue)
+
+func line(parent:Control,value:String,at:Vector2,width:int,color:Color):
+	var label := Label.new()
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.position = at
+	label.size = Vector2(width,28)
+	label.text = value
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.add_theme_color_override("font_color",color)
+	parent.add_child(label)
+
+func display_components(data:Dictionary,textures:Dictionary):
+	for pair in [[products,data.products],[materials,data.materials]]:
+		var parent:VBoxContainer = pair[0]
+		clear_rows(parent)
+		for card in pair[1]:
+			var box := Cell.new()
+			var holder := Control.new()
+			holder.custom_minimum_size = Vector2(216,70)
+			parent.add_child(holder)
+			holder.add_child(box)
+			box.custom_minimum_size = Vector2(80,80)
+			box.scale = Vector2.ONE*0.85
+			box.display(card,textures,false)
+			box.tooltip_text = card.name
+			box.pressed.connect(inspect.bind(card.source))
+			line(holder,card.name,Vector2(73,8),143,card.color)
+			var detail:String = "%d%%"%card.rate if card.has("rate") else "× %d"%card.count
+			line(holder,detail,Vector2(73,35),143,Color.WHITE)
+
+func inspect(row:Dictionary):
+	events.append({"op":"inspect_item","row":row})
 
 func update_status(status:Dictionary):
-	summary.text = status.get("summary",status.text)
-	experience.experience(status.get("experience",-1),status.get("threshold",0))
+	summary.text = status.summary
+	experience.experience(status.experience,status.threshold)
 	progress.set_progress(status.percent)
+	cost.visible = status.selected
+	cost.text = "Tiêu hao %d"%status.cost
+	cost.add_theme_color_override("font_color",Color.GREEN if status.sufficient else Color.RED)
+	gain.text = "Kinh nghiệm +%d"%status.gain
 	close.disabled = status.pending
 	once.disabled = not status.ready
 	all.disabled = not status.ready
-	stop.disabled = not status.automatic
-	for menu in menus:
-		menu.disabled = status.pending or menu.item_count<=1
-	list.mouse_filter = MOUSE_FILTER_IGNORE if status.pending else MOUSE_FILTER_STOP
+	all.visible = not status.automatic
+	stop.visible = status.automatic
