@@ -209,7 +209,7 @@ func layout(view:Vector2):
 	welfare.layout(view)
 	tokens.panel.position = (view-tokens.panel.size)/2
 	skill_tree.panel.position = (view-skill_tree.panel.size)/2
-	hotkeys.position = (view-hotkeys.size)/2
+	hotkeys.layout(view)
 	guild.layout(view)
 	family.layout(view)
 	mail.layout(view)
@@ -462,6 +462,7 @@ func open(textures:Dictionary):
 	chat.preview.artwork(textures)
 	rewards.textures = textures
 	dialogue.textures = textures
+	hotkeys.textures = textures
 	hud.textures = textures
 	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)
 	bottom.artwork(textures)

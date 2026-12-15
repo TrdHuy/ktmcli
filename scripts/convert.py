@@ -44,6 +44,8 @@ def convert(root, out):
     build_welfare(out)
     build_daily(out)
     build_milestones(out)
+    from hand_art import build as build_hand
+    build_hand(out)
     build_query(out)
     build_bag(out)
     export_loading(out)

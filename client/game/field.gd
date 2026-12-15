@@ -1533,12 +1533,8 @@ func magic_points() -> Dictionary:
 func bindings(context:Dictionary) -> Dictionary:
 	var equipped:Dictionary = inventory.first(3)
 	var weapon:Dictionary = {} if equipped.is_empty() else items.get(str(equipped[2]),{"unknown":true})
-	var aura := int(context.aura.get_slice("_",0))
-	var skills:Dictionary = spells.data.skills
-	var labels := []
-	for id in bar.slice(0,5)+[aura]:
-		labels.append(skills.get(str(id),{}).get("Name","Trống"))
-	return {"names":labels,"groups":Quick.choices(context.learned,skills,bar,aura,weapon,context.faction,context.route)}
+	return Quick.editor(shortcuts,context.aura,context.learned,spells.data.skills,bar,weapon,
+		context.faction,context.route,effect_tables.icons)
 
 func quick_aura(key:String) -> Dictionary:
 	var parts := key.split("_")
