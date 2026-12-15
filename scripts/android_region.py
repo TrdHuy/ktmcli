@@ -2467,7 +2467,7 @@ def run():
         capture("vendor")
         friends_tap(*BOTTOM_TAPS["nearby"], None)
         capture("nearby")
-        friends_tap(790,314,None)
+        friends_tap(156,365,None)
         capture("selected-vendor")
         assert game.browse_once.wait(5)
         friends_tap(1460,233,None)

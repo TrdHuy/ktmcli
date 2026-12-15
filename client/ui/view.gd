@@ -166,7 +166,7 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or nearby.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
 	top_functions.visible = settings.visible and available
 	bottom.available = available
 	settings.launch.visible = available
@@ -189,6 +189,7 @@ func update_launchers():
 	team.launcher.visible = available
 	agenda.open.visible = false
 	nearby.launch.visible = available
+	board.panel.visible = board.active and not nearby.panel.visible
 	nearby.enemies.visible = available
 	nearby.target.visible = available and nearby.peer_id!=0
 	people.launch.visible = false
@@ -231,7 +232,7 @@ func layout(view:Vector2):
 	crafting.panel.position = (view-crafting.panel.size)/2
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
-	nearby.panel.position = (view-nearby.panel.size)/2
+	nearby.layout(view)
 	people.layout(view)
 	client_dialog.layout(view)
 	item_details.position = (view-item_details.size)/2
@@ -501,7 +502,7 @@ func draw_state(data:Dictionary):
 		for key in shortcuts:
 			var link:Button = shortcuts[key]
 			var area:Rect2 = bottom.nearby if key=="nearby" else bottom.cells[key]
-			link.visible = (bottom.available or nearby.panel.visible) if key=="nearby" else bottom.showing_menu()
+			link.visible = bottom.available if key=="nearby" else bottom.showing_menu()
 			link.size = area.size
 			link.position = area.position
 		quick_items.bar.visible = bottom.showing_skills()
@@ -510,7 +511,7 @@ func draw_state(data:Dictionary):
 		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
 		if nearby.panel.visible:
 			data.tasks = []
-	if team.mini_active(data.get("margin",0),board.active) or board.active:
+	if team.mini_active(data.get("margin",0),board.active or nearby.panel.visible) or board.active:
 		data.tasks = []
 	data.task_shift = team.mini.shift
 	hud.update_state(data)

@@ -62,7 +62,7 @@ func over_world_controls(point:Vector2) -> bool:
 func _unhandled_input(event):
 	if not started or previous in ["roster","creation"]:
 		return
-	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if ui.radar.hits_map(event.position,get_viewport().get_visible_rect().size):
@@ -752,6 +752,7 @@ func _process(delta):
 	for update in session.people:
 		if update[0]==50055:
 			ui.friends.portrait(update[1],update[2])
+			ui.nearby.portrait(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
 			ui.people.report.avatar(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
 			ui.inspection.portrait(update[1],update[2],game.visuals,ui.hud.textures)
 		elif update[0] in [111,50099]:
@@ -1267,6 +1268,7 @@ func process_vendor(order:Dictionary):
 func refresh_nearby(data:Dictionary,delta:float):
 	var panel = ui.nearby
 	panel.elapsed += delta
+	panel.enemy_elapsed += delta
 	panel.age += delta
 	var id:int = game.relations.target
 	if panel.age>=0.2 and (id or panel.peer_id):
@@ -1276,12 +1278,19 @@ func refresh_nearby(data:Dictionary,delta:float):
 			panel.focus_peer({})
 		else:
 			panel.focus_peer(game.relations.describe(data.nearby[id],game.visuals.factions))
-	if panel.elapsed<1.0:
+	var scan_near:bool = panel.panel.visible and panel.elapsed>=1.0
+	var scan_enemies:bool = panel.enemy_elapsed>=1.0
+	if not scan_near and not scan_enemies:
 		return
-	panel.elapsed = 0.0
+	if scan_near:
+		panel.elapsed = 0.0
+	if scan_enemies:
+		panel.enemy_elapsed = 0.0
 	var options = data.auto_config.get(1)
 	var enabled:bool = options is Dictionary and options.get(16,false)
-	if not enabled and not panel.panel.visible and not panel.enemies.get_child(0).visible:
+	if not scan_near and not enabled and not panel.enemies.get_child(0).visible:
 		return
 	var rules:Dictionary = game.tables.rules.get(str(game.map_id),{})
-	panel.display(game.relations.refresh(data,game.hero,game.players,rules.get("AllowPK",false),game.visuals.factions,enabled))
+	var people:Dictionary = game.relations.refresh(data,game.hero,game.players,rules.get("AllowPK",false),
+		game.visuals.factions,enabled,scan_near,scan_enemies)
+	panel.display(people,game.visuals.get("portraits",{}),ui.hud.textures)
