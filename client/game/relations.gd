@@ -10,6 +10,11 @@ var target := 0
 static func faction_match(a:Dictionary,b:Dictionary,key:int) -> bool:
 	return a.get(key,0)>0 and a[key]==b.get(key,0)
 
+# Outside the player roster allegiance comes from the sprite's camp.
+# Dynamic NPCs use monster data but never participate in combat.
+static func camp_enemy(own:int,other:int,monster_type:=-1) -> bool:
+	return other!=-1 and other!=own and monster_type!=10
+
 static func classify(me:Dictionary,peer:Dictionary,allowed:bool,challenged:bool,teammate:bool) -> String:
 	if not allowed:
 		return ""
@@ -18,7 +23,7 @@ static func classify(me:Dictionary,peer:Dictionary,allowed:bool,challenged:bool,
 	var mine:int = me.get(10,0)
 	var other:int = peer.get(10,0)
 	if mine==Mode.CUSTOM and other==Mode.CUSTOM:
-		return "danger" if me.get(51,-1)!=-1 and peer.get(51,-1)!=-1 and me[51]!=peer[51] else ""
+		return "danger" if me.get(51,-1)!=-1 and camp_enemy(me[51],peer.get(51,-1)) else ""
 	if teammate or faction_match(me,peer,6) or faction_match(me,peer,8):
 		return ""
 	var foreign:bool = me.get(37,0)!=peer.get(37,0)
@@ -112,7 +117,7 @@ static func enemy(me:Dictionary,peer:Dictionary,allowed:bool,challenged:bool,tea
 	var mine:int = me.get(10,0)
 	var other:int = peer.get(10,0)
 	if mine==Mode.CUSTOM and other==Mode.CUSTOM:
-		return me.get(51,-1)!=-1 and peer.get(51,-1)!=-1 and me[51]!=peer[51]
+		return me.get(51,-1)!=-1 and camp_enemy(me[51],peer.get(51,-1))
 	if teammate or faction_match(me,peer,6) or faction_match(me,peer,8):
 		return false
 	if mine==Mode.ALL or other==Mode.ALL:

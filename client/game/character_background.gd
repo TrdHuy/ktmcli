@@ -21,10 +21,14 @@ static func describe(id:int,data:Dictionary,session:Dictionary,allowed:bool,lead
 		pk = clampi(session.pk_value if leader else data.get(11,0),0,4)
 	var kind := ""
 	var icon := "Other Icon"
-	if not leader and not bot:
+	if not leader:
 		var teammate:bool = session.members.has(id)
-		var fighting:bool = session.duel_id==id or session.hostile.has(id)
-		kind = Relations.classify(session.relation,data,allowed,fighting,teammate)
+		if bot:
+			if Relations.camp_enemy(session.get("camp",0),data.get(51,-1)):
+				kind = "enemy"
+		else:
+			var fighting:bool = session.duel_id==id or session.hostile.has(id)
+			kind = Relations.classify(session.relation,data,allowed,fighting,teammate)
 		if kind=="danger":
 			# In this branch Unity changes only the name and HP colors.
 			icon = previous.get("icon",icon)
