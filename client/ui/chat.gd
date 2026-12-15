@@ -13,6 +13,7 @@ var draft := LineEdit.new()
 var history := []
 var small := []
 var me := ""
+var locate := Button.new()
 var send := Button.new()
 var clear_all := ConfirmationDialog.new()
 
@@ -46,13 +47,16 @@ func _ready():
 	target.hide()
 	draft.placeholder_text = "Nội dung trò chuyện"
 	draft.text_changed.connect(change)
+	draft.max_length = 150
+	locate.text = "Vị trí"
+	locate.pressed.connect(func():events.append({"op":"share_location"}))
 	send.text = "Gửi"
 	send.disabled = true
 	send.pressed.connect(submit)
 	lines.scroll_following = true
 	lines.selection_enabled = true
 	lines.add_theme_font_size_override("normal_font_size",20)
-	for row in [[filters,20,16,270,48],[clear,608,16,112,48],[close,740,16,112,48],
+	for row in [[filters,20,16,270,48],[locate,465,16,124,48],[clear,608,16,112,48],[close,740,16,112,48],
 			[lines,20,84,836,320],[target,204,413,512,48],[channel,20,478,168,52],
 			[draft,204,478,512,52],[send,732,478,120,52]]:
 		panel.add_child(row[0])

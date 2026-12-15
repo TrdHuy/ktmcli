@@ -1214,3 +1214,14 @@ func reached_vendor() -> int:
 	if players.has(id) and hero.distance_to(players[id].point)<=50 and conditions.action_allowed():
 		return id
 	return 0
+
+func share_location(draft:String,limit:int) -> Dictionary:
+	var key := str(map_id)
+	if not tables.maps.has(key):
+		return {"warning":"Không tìm thấy bản đồ hiện tại!"}
+	if tables.rules.get(key,{}).get("IsCopyScene",false):
+		return {"warning":"Bản đồ hiện tại không cho phép lấy vị trí!"}
+	var token := "@GOTO_%d_%d_%d"%[map_id,int(hero.x),int(hero.y)]
+	if draft.to_utf16_buffer().size()/2+token.length()>=limit:
+		return {"warning":"Độ dài tin nhắn đã vượt quá giới hạn!"}
+	return {"token":token}
