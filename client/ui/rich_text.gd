@@ -31,16 +31,22 @@ func fragments(raw:String,registered:Dictionary) -> Array:
 		pieces.append({"label":plain(raw.substr(start))})
 	return pieces
 
+# A single link may span several colors. Keep names and item captions literal,
+# including brackets, and let the caller specify the only clickable payload.
+func write_link(meta,parts:Array):
+	push_meta(meta)
+	for part in parts:
+		if part[1] is Color:
+			push_color(part[1])
+		add_text(part[0])
+		if part[1] is Color:
+			pop()
+	pop()
+
 func write(raw:String,registered:Dictionary,colors:Dictionary={}):
 	for part in fragments(raw,registered):
 		if not part.has("meta"):
 			add_text(part.label)
 			continue
-		push_meta(part.meta)
 		var color = part.get("color",colors.get(part.meta.id))
-		if color is Color:
-			push_color(color)
-		add_text(part.label)
-		if color is Color:
-			pop()
-		pop()
+		write_link(part.meta,[[part.label,color]])

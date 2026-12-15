@@ -12,8 +12,7 @@ var map_name := ""
 const Marker = preload("res://ui/quest_marker.gd")
 var states := {}
 var quest_icons := {}
-var animation_start := 0
-var tick := -1
+var animation := Marker.new()
 var special := []
 var poll := 0.0
 var title := Label.new()
@@ -134,6 +133,7 @@ func receive(token:int,texture:Texture2D):
 
 func change_tab():
 	if world_map.visible:
+		animation.restart()
 		world_map.dismiss()
 		fit()
 		poll = 0
@@ -164,14 +164,8 @@ func sync_quests(records,images:Dictionary):
 	quest_icons = images
 	if states!=fresh:
 		states = fresh
-		animation_start = Time.get_ticks_msec()
-		tick = -1
+		animation.restart()
 		surface.queue_redraw()
-	if states:
-		var frame := floori((Time.get_ticks_msec()-animation_start)/100.0)
-		if tick!=frame:
-			tick = frame
-			surface.queue_redraw()
 
 func replace_specials(items:Array):
 	if visible:
@@ -181,6 +175,8 @@ func replace_specials(items:Array):
 func _process(dt:float):
 	if not visible or world_map.visible:
 		return
+	if states and animation.advance(dt):
+		surface.queue_redraw()
 	if scroll.advance(dt):
 		surface.position = bounds.position-clipper.position
 	poll -= dt
@@ -318,7 +314,7 @@ func draw_marker(marker:Dictionary):
 	surface.draw_string_outline(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,3,Color.BLACK)
 	surface.draw_string(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,tint)
 	if marker.tag=="NPC" and states.has(marker.id):
-		var image = quest_icons.get(Marker.frame(states[marker.id],tick*100))
+		var image = quest_icons.get(animation.sprite(states[marker.id]))
 		if image:
 			var span:Vector2 = image.get_size()*2*scale_factor
 			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)

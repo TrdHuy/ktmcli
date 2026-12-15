@@ -6,7 +6,7 @@ var level := Label.new()
 var faction := Label.new()
 var guild := Label.new()
 var family := Label.new()
-var link := RichTextLabel.new()
+var link := preload("res://ui/rich_text.gd").new()
 var close := Button.new()
 var target := {}
 var role := 0
@@ -34,7 +34,6 @@ func _ready():
 	for field in [caption,level,faction,guild,family]:
 		field.add_theme_font_size_override("font_size",19)
 	link.add_theme_font_size_override("normal_font_size",21)
-	link.bbcode_enabled = true
 	close.text = "Đóng"
 	close.pressed.connect(hide)
 
@@ -51,11 +50,12 @@ func display(row:Dictionary,school:Dictionary,color:Color,area:Dictionary):
 	guild.text = "Bang hội  "+(row[36] if row.get(36) else "")
 	family.text = "Gia tộc  "+(row[39] if row.get(39) else "")
 	target.clear()
+	link.clear()
 	if area.is_empty():
 		link.text = "Phụ bản"
 	else:
 		var grid := Vector2(row[8],row[9])
 		# The position report contains cells. Navigation consumes world coordinates.
 		target = {"op":"chat_route","map":row[24],"position":grid*20}
-		link.text = '[url=GoToTarget][color=#00ff00]%s[/color] [color=#05c9ff](%d, %d)[/color][/url]'%[area.Name,row[8],row[9]]
+		link.write_link("GoToTarget",[[area.Name,Color.GREEN],[" ",null],["(%d, %d)"%[row[8],row[9]],Color("05c9ff")]])
 	show()

@@ -29,15 +29,23 @@ static func run(root,model,panel):
 	assert(panel.rows.is_empty())
 	panel.refresh(data,{},{},{},8,100)
 	assert(panel.rows.size()==9)
+	assert(panel.active.n1.animation.sprite(3)=="1002-2")
 	for group in 6:
 		var code:int = [1001,1022,1002,1023,1003,1024][group]
-		assert(panel.Marker.frame(group+1,0)=="%d-1"%code)
-		assert(panel.Marker.frame(group+1,1999)=="%d-20"%code)
-		assert(panel.Marker.frame(group+1,2000)=="%d-1"%code)
-	assert(panel.Marker.frame(0,80)=="")
+		var icon = panel.Marker.new()
+		assert(icon.sprite(group+1)=="%d-1"%code)
+		for i in 19:
+			icon.advance(0.1)
+		assert(icon.sprite(group+1)=="%d-20"%code)
+		icon.advance(0.1)
+		assert(icon.sprite(group+1)=="%d-1"%code)
+		icon.advance(1.25)
+		assert(icon.sprite(group+1)=="%d-2"%code)
+		assert(icon.sprite(0)=="")
 	session.npc_states[0][2] = 2
 	session.monsters.erase(13)
 	panel.refresh(model.project(state,session,gates,true,false),{},{},{},8,205)
+	assert(panel.active.n1.animation.sprite(2)=="1022-1")
 	assert(panel.active.n1.change==205 and not panel.active.has("m13"))
 	panel.refresh(data,{},{},{},9,210)
 	assert(panel.rows.is_empty())

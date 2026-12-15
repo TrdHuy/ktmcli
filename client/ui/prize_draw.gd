@@ -1,6 +1,6 @@
 extends Panel
 
-class Journal extends RichTextLabel:
+class Journal extends "res://ui/rich_text.gd":
 	var item_count := 0
 	var records := []
 
@@ -22,11 +22,7 @@ class Journal extends RichTextLabel:
 		push_color(Color("1afff4"))
 		add_text("%d cái "%row.qty)
 		pop()
-		push_meta(records.size())
-		push_color(row.color)
-		add_text("[%s]"%row.name)
-		pop()
-		pop()
+		write_link(records.size(),[["[%s]"%row.name,row.color]])
 		records.append(row)
 
 const Cell = preload("res://ui/draw_cell.gd")
@@ -39,8 +35,6 @@ var methods := []
 var history := Journal.new()
 var award := RichTextLabel.new()
 var board := TextureRect.new()
-var clock := 0.0
-var pulses := {}
 var active := -1
 
 func place(node:Control,center:Vector2,extent:Vector2):
@@ -91,6 +85,8 @@ func show_item(cell:Cell):
 		events.append({"op":"inspect_item","row":cell.entry.source})
 
 func show_record(index:int):
+	if index<0 or index>=history.records.size():
+		return
 	events.append({"op":"inspect_item","row":history.records[index].source})
 
 func request(action:int):
@@ -127,24 +123,14 @@ func configure(rows:Array,textures:Dictionary):
 		cells[i].configure(rows[i],textures)
 	methods[0].button_pressed = true
 	history.reset()
-	clock = 0
 	active = -1
-	pulses.clear()
 	show()
 
 func _process(delta:float):
 	if not is_visible_in_tree():
 		return
-	clock = fmod(clock+delta,2.0)
-	for i in cells.size():
-		var age:float = pulses.get(i,-1.0)
-		if age>=0:
-			age += delta
-			if age>=0.2:
-				pulses.erase(i)
-			else:
-				pulses[i] = age
-		cells[i].animate(clock,age)
+	for cell in cells:
+		cell.animate(delta)
 
 func display(state:Dictionary,opening:bool=false,textures:Dictionary={}):
 	if opening:
@@ -160,8 +146,7 @@ func display(state:Dictionary,opening:bool=false,textures:Dictionary={}):
 			return
 		var starting := active<0
 		active = state.index
-		pulses[active] = 0.0
-		cells[active].animate(clock,0)
+		cells[active].play_flash()
 		if not starting:
 			return
 		for cell in cells:
