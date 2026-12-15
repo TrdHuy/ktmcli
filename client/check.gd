@@ -629,6 +629,7 @@ func compare_updates(path:String):
 	check_meter()
 	check_local_map()
 	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
+	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())
 	preload("res://tests/radar.gd").run(root,preload("res://game/radar.gd"),preload("res://ui/radar.gd").new())
 	check_world_map()
 	check_interruption()
@@ -2596,6 +2597,10 @@ func check_messages():
 	assert(box.edit.text.is_empty() and not box.edit.secret and not box.visible)
 	box.free()
 	driver.free()
+	var local_box = preload("res://ui/client_dialog.gd").new()
+	root.add_child(local_box)
+	preload("res://tests/client_dialog.gd").check(local_box,preload("res://app/client_dialog.gd"))
+	local_box.free()
 	print("PASS confirmation, optional cancel, quantity bounds and nonempty input")
 
 func compare_speech(path:String):

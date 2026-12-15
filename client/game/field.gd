@@ -158,7 +158,7 @@ func session(data:Dictionary):
 	motion.facing = data.get("direction",0)
 	creatures.clear()
 	fallen.clear()
-	sprites.crowd.reset(data.phase=="playing",markers)
+	sprites.crowd.reset(data.phase=="playing",markers,tables.get("maps"))
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if frozen:
 		pad.clear_motion()
@@ -494,6 +494,7 @@ func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.orient(hero,Time.get_ticks_msec())
 	sprites.crowd.moving = creatures
 	sprites.crowd.fallen = fallen
+	sprites.crowd.portals.tick(Time.get_ticks_msec(),terrain.zones,terrain.side)
 	return sprites.plan_units(state.area,state.origin)
 
 func actor_ready(request:Dictionary,clip:Dictionary):
@@ -505,7 +506,7 @@ func take_movement() -> Dictionary:
 	return packet
 
 func portal(dt:float,level:int) -> Dictionary:
-	var gate:Dictionary = gates.poll(dt,hero,level,markers.get("portal",[]),tables.maps)
+	var gate:Dictionary = gates.poll(dt,hero,level,sprites.crowd.portals.active,tables.maps)
 	if gate.has("key"):
 		gate.attempt = trip.request_id(map_id,gate.map)
 		motion.cancel()
