@@ -15,6 +15,10 @@ var small := []
 var me := ""
 var last_move := -500
 var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">(.*?)</link>')
+var sticker_button := Button.new()
+var stickers := ItemList.new()
+var special := Label.new()
+var remaining := 0.0
 var locate := Button.new()
 var send := Button.new()
 var clear_all := ConfirmationDialog.new()
@@ -27,6 +31,12 @@ func _ready():
 	preview.size = Vector2(348,54)
 	preview.clip_text = true
 	preview.pressed.connect(open)
+	add_child(special)
+	special.hide()
+	special.size = Vector2(640,50)
+	special.clip_text = true
+	special.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	special.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(panel)
 	panel.hide()
 	panel.size = Vector2(876,550)
@@ -49,6 +59,14 @@ func _ready():
 	target.hide()
 	draft.placeholder_text = "Nội dung trò chuyện"
 	draft.text_changed.connect(change)
+	sticker_button.text = "Biểu cảm"
+	sticker_button.disabled = true
+	sticker_button.pressed.connect(func():stickers.visible = not stickers.visible)
+	stickers.hide()
+	stickers.max_columns = 12
+	stickers.fixed_column_width = 56
+	stickers.fixed_icon_size = Vector2i(40,40)
+	stickers.item_clicked.connect(func(index,_point,_button):choose_sticker(index))
 	draft.max_length = 150
 	locate.text = "Vị trí"
 	locate.pressed.connect(func():events.append({"op":"share_location"}))
@@ -57,11 +75,11 @@ func _ready():
 	send.pressed.connect(submit)
 	lines.scroll_following = true
 	lines.selection_enabled = true
-	lines.meta_clicked.connect(func(goal): follow(goal,Time.get_ticks_msec()))
+	lines.meta_clicked.connect(clicked)
 	lines.add_theme_font_size_override("normal_font_size",20)
-	for row in [[filters,20,16,270,48],[locate,465,16,124,48],[clear,608,16,112,48],[close,740,16,112,48],
+	for row in [[filters,20,16,270,48],[sticker_button,304,16,145,48],[locate,465,16,124,48],[clear,608,16,112,48],[close,740,16,112,48],
 			[lines,20,84,836,320],[target,204,413,512,48],[channel,20,478,168,52],
-			[draft,204,478,512,52],[send,732,478,120,52]]:
+			[draft,204,478,512,52],[send,732,478,120,52],[stickers,20,84,836,320]]:
 		panel.add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
@@ -69,18 +87,50 @@ func _ready():
 func layout(view:Vector2):
 	size = view
 	preview.position = Vector2(view.x/2-174,view.y-198)
+	special.position = Vector2(view.x/2-320,108)
 	panel.position = (view-panel.size)/2
 
 func ask_clear():
 	clear_all.popup_centered()
 
+func set_stickers(sheet):
+	stickers.clear()
+	sticker_button.disabled = sheet==null
+	if sheet==null:
+		return
+	for i in 148:
+		var icon := AtlasTexture.new()
+		icon.atlas = sheet
+		icon.region = Rect2((i%16)*32,floori(i/16.0)*32,32,32)
+		stickers.add_icon_item(icon)
+
+func choose_sticker(index:int):
+	if index<0 or index>=stickers.item_count:
+		return
+	var text := draft.text+"#"+str(index)
+	if text.to_utf16_buffer().size()/2>=draft.max_length:
+		events.append({"op":"chat_warning","message":"Độ dài tin nhắn đã vượt quá giới hạn!"})
+		return
+	draft.text = text
+	change(text)
+
+func _process(delta:float):
+	if remaining>0:
+		remaining -= delta
+		if remaining<=0:
+			special.hide()
+
 func reset():
+	remaining = 0
+	special.hide()
+	stickers.hide()
 	history.clear()
 	small.clear()
 	preview.text = "Trò chuyện"
 	lines.clear()
 
 func open():
+	stickers.hide()
 	panel.show()
 	refresh()
 	if OS.is_debug_build():
@@ -110,6 +160,10 @@ static func printable(row:Dictionary,user:String) -> String:
 
 func append(row:Dictionary):
 	var kind:int = row[4]
+	if kind==9:
+		special.text = "[%s]: %s"%[row[1],RegEx.create_from_string("<[a-zA-Z/].*?>").sub(row[3] if row[3] else "","",true)]
+		remaining = 10.0
+		special.show()
 	if kind>=0 and kind<=10:
 		var count := 0
 		for i in range(history.size()-1,-1,-1):
@@ -139,7 +193,28 @@ func refresh():
 				if not first:
 					lines.newline()
 				first = false
+				var speaker = row[2] if row[4]==7 and row[1]==me else row[1]
+				if row[4] in CHANNELS and speaker and speaker!=me:
+					var prefix := "[%s] "%NAMES[row[4]]
+					if row[4]==7 and row[1]==me:
+						prefix += "Bạn nói với "
+					if text.begins_with(prefix+speaker):
+						lines.add_text(prefix)
+						lines.push_meta(speaker)
+						lines.push_color(Color("5dabfd"))
+						lines.add_text(speaker)
+						lines.pop()
+						lines.pop()
+						text = text.substr(prefix.length()+speaker.length())
 				render_message(text,row[3] if row[3] else "")
+
+func clicked(value):
+	if value is Array:
+		follow(value,Time.get_ticks_msec())
+	elif value is String and value and value!=me:
+		target.text = value
+		channel.select(channel.get_item_index(7))
+		select_channel(7)
 
 func render_message(text:String,raw:String):
 	var tag := location_tag.search(raw)
@@ -178,6 +253,11 @@ func submit():
 	var kind := channel.get_selected_id()
 	if draft.text.is_empty():
 		return
+	if kind==7:
+		target.text = RegEx.create_from_string(" +").sub(target.text.strip_edges().replace("\t"," ")," ",true)
+		if target.text==me and not me.is_empty():
+			events.append({"op":"chat_warning","message":"Không thể tự chat mật với bản thân mình!"})
+			return
 	if kind==7 and target.text.is_empty():
 		target.placeholder_text = "Không có tên người chơi cần gửi tin mật!"
 		return

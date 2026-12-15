@@ -23,7 +23,7 @@ def archive(files):
 
 def fingerprint():
     digest = hashlib.sha256()
-    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "requirements.txt"]:
+    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "stickers.py", "requirements.txt"]:
         digest.update(Path(__file__).with_name(file).read_bytes())
     for package in ["UnityPy", "Pillow"]:
         digest.update(version(package).encode())
@@ -101,12 +101,14 @@ def main():
         print("REUSE verified content", key)
     else:
         from convert import convert
+        from stickers import atlas
 
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
             root = Path(tmp)
             art = root / "art"
             art.mkdir()
             convert(root / "source", art)
+            atlas().save(art / "stickers.png")
             folder = root / "result"
             package(art, folder)
             hashes = {

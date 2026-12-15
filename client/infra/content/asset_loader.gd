@@ -71,6 +71,8 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.effects = JSON.parse_string(terrain.read_file("effects.json").get_string_from_utf8())
 	if not data.effects is Dictionary or not data.effects.get("buffs") is Dictionary or not data.effects.get("icons") is Dictionary:
 		return {}
+	if terrain.file_exists("stickers.png"):
+		data.textures.stickers = texture(terrain,"stickers")
 	if terrain.file_exists("config_back.png"):
 		data.textures.config_back = texture(terrain,"config_back")
 	if terrain.file_exists("map_back.png"):

@@ -183,6 +183,8 @@ func handle(intent:Dictionary):
 			else:
 				ui.chat.draft.text += share.token
 				ui.chat.change(ui.chat.draft.text)
+		"chat_warning":
+			ui.notice(intent.message)
 		"chat_route":
 			var move:Dictionary = game.navigate_link(intent.map,intent.position)
 			if move.has("warning"):
