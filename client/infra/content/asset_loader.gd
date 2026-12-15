@@ -178,6 +178,10 @@ func load_set(world:String,actors:String) -> Dictionary:
 	header_icons.append_array(["Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2","bottom_base","bottom_toggle","top_functions","recharge","daily","welfare","decoration","monthly","milestones","query_progress","bag_effects"])
 	header_icons.append_array(["Btn_Haohuu","Btn_Haohuu_Active","Btn_Chan","Btn_Chan_Active","btn_kethu","btn_kethu_active","Btn_Prev","Btn_Prev_Disable","Btn_Next","Btn_Next_Disable"])
 	header_icons.append_array(["team_Avatar","team_Background_Avatar","team_Btn_dongy","team_Btn_tuchoi"])
+	for key in ["Icon_BacKhoa","Icon_Bac","Icon_Gold","Icon_GoldKhoa","icon_tiencu"]:
+		header_icons.append("token_"+key)
+	for index in range(1,7):
+		header_icons.append("token_icon_goi_%d"%index)
 	for key in header_icons:
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)

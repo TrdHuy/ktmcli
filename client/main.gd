@@ -365,6 +365,10 @@ func handle(intent:Dictionary):
 			infra.recorder.release()
 		"voice_send","voice_download":
 			exchange_voice(intent)
+		"token_remove":
+			ui.tokens.remove_coupon(intent.id)
+		"token_notice":
+			ui.notice(intent.text)
 		"voice_notice":
 			ui.notice(intent.text)
 		"chat_warning":
@@ -658,8 +662,15 @@ func _process(delta):
 		ui.trade.display(preload("res://game/shop.gd").trade(session.trade,session.goods,game.items,session.money))
 	if session.stall:
 		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items))
-	if session.tokens:
-		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods))
+	if session.tokens and not ui.tokens.panel.visible:
+		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods,game.icons),ui.hud.textures)
+	elif ui.tokens.panel.visible:
+		const TokenShop = preload("res://game/shop.gd")
+		if ui.tokens.catalog.funds!=session.funds:
+			TokenShop.balance(ui.tokens.catalog,session.funds)
+			ui.tokens.refresh()
+		if session.bag_events:
+			TokenShop.replace_coupons(ui.tokens.catalog,session.goods,game.items,game.icons)
 	if session.shop or (ui.shop.visible and session.bag_events):
 		ui.shop.set_inventory(preload("res://game/shop.gd").counter(game,session,item_context()),ui.hud.textures)
 	if session.shop:
