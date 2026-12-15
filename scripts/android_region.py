@@ -750,6 +750,8 @@ class Game(StreamRequestHandler):
                         self.wfile.write(struct.pack("<IH",len(data)+2,45016)+data)
                 if self.server.stance and self.server.blink.is_set() and (location[3],location[4]) == (5700,3260):
                     self.server.arrived.set()
+                if self.server.stance and self.server.tapped.is_set() and abs(location[3]-5900)<=2 and abs(location[4]-3260)<=2:
+                    self.server.walk_complete.set()
                 self.server.locations.add(location[2])
                 continue
             if cmd==613:
@@ -941,6 +943,11 @@ class Game(StreamRequestHandler):
                 continue
             if cmd in (107, 413):
                 data = decode(bytes(v ^ 0x8C for v in packet[7:]))
+                if self.server.stance and cmd==413:
+                    assert abs(data[2]-5900)<=2 and abs(data[3]-3260)<=2,data
+                    if self.server.lock_probe.is_set():
+                        self.server.lock_stop.set()
+                    continue
                 if self.server.stance and cmd==107:
                     assert self.server.arrived.is_set() and not self.server.tapped.is_set(),data
                     assert abs(data[4]-5900)<=2 and abs(data[5]-3260)<=2,data
@@ -1183,6 +1190,9 @@ def run():
                 server.blink = threading.Event()
                 server.arrived = threading.Event()
                 server.tapped = threading.Event()
+                server.walk_complete = threading.Event()
+                server.lock_probe = threading.Event()
+                server.lock_stop = threading.Event()
                 server.resident = options.resident
                 server.approached = threading.Event()
                 server.materials_only = options.materials
@@ -1491,6 +1501,16 @@ def run():
             assert game.tapped.wait(5)
             wait(json.loads(Path("out/regions/auras.json").read_text())["75"]["item"]["url"])
             capture("ground")
+            assert game.walk_complete.wait(8)
+            capture("before-lock")
+            adb("shell","input","tap","671","899")
+            time.sleep(0.4)
+            game.lock_probe.set()
+            adb("shell","input","swipe","245","859","115","859","900")
+            assert game.lock_stop.wait(5) and not failed.is_set()
+            capture("locked")
+            adb("shell","input","tap","671","899")
+            print("PASS Android lock joystick, no extra route, release 413 at 5900,3260")
             print("PASS Android ground press to 5900,3260 via 107 and marker 75")
             assert not failed.is_set()
             print("PASS Android sit 50008/50007, skill 10, flight 45020, blink 45016 and both destinations via 112")
