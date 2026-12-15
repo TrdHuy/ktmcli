@@ -1,11 +1,13 @@
 extends Control
 
-const Rewards = preload("res://ui/welfare_slots.gd")
+const ItemBox = preload("res://ui/item_box.gd")
 var state := preload("res://ui/resource_bonus_state.gd").new()
 var launch := Button.new()
 var box := Panel.new()
-var info := Label.new()
-var awards := ItemList.new()
+var info := RichTextLabel.new()
+var warning := RichTextLabel.new()
+var awards := HBoxContainer.new()
+var scroll := ScrollContainer.new()
 var bar := preload("res://ui/progress_text.gd").new()
 var summary := Label.new()
 var download := Button.new()
@@ -17,33 +19,61 @@ var notice := Label.new()
 var events := []
 var tasks := preload("res://ui/frame_tasks.gd").new()
 var auto_close
+var sheet:Texture2D
+var glow:AtlasTexture
+var elapsed := 0.0
+
+func place(node:Control,rect:Rect2):
+	box.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
 
 func _ready():
 	hide()
 	set_process(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(launch)
-	launch.size = Vector2(110,58)
+	launch.size = Vector2(153,149)
+	launch.add_theme_font_size_override("font_size",40)
+	launch.add_theme_color_override("font_color",Color("fff000"))
 	launch.pressed.connect(func(): box.visible = not box.visible)
 	add_child(box)
-	box.size = Vector2(570,480)
+	box.size = Vector2(843,769)
 	box.hide()
-	for row in [[close,"Đóng",460,8,98],[download,"Tải ngay",107,408,164],
-			[later,"Tải sau",299,408,164],[claim,"Nhận",203,408,164]]:
-		box.add_child(row[0])
-		row[0].text = row[1]
-		row[0].position = Vector2(row[2],row[3])
-		row[0].size = Vector2(row[4],50)
+	box.visibility_changed.connect(update_timer)
+	place(close,Rect2(751.2,-8.2,100,100))
+	place(download,Rect2(167.5,639.5,250,75))
+	place(later,Rect2(453.5,639.5,250,75))
+	place(claim,Rect2(296.5,639.5,250,75))
 	close.pressed.connect(box.hide)
 	later.pressed.connect(box.hide)
 	download.pressed.connect(start)
 	claim.pressed.connect(request_award)
-	for row in [[info,65,84],[awards,155,130],[summary,295,40],[bar,345,40]]:
-		box.add_child(row[0])
-		row[0].position = Vector2(24,row[1])
-		row[0].size = Vector2(522,row[2])
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	awards.fixed_icon_size = Vector2i(44,44)
+	for label in [info,warning]:
+		label.bbcode_enabled = true
+		label.scroll_active = false
+		label.add_theme_font_size_override("normal_font_size",29)
+		label.add_theme_constant_override("line_separation",-4)
+	place(info,Rect2(35.5,84.7,772,114.5))
+	place(warning,Rect2(35.5,199.2,772,92))
+	warning.add_theme_color_override("default_color",Color("00ffc7"))
+	warning.text = "[color=orange][u]Lưu ý:[/u][/color] Quá trình tải sẽ [color=yellow]ảnh hưởng[/color] chút đến trải nghiệm Game."
+	var title := Label.new()
+	title.text = "Danh sách vật phẩm có thể nhận khi tải xong:"
+	for label in [title,summary]:
+		label.add_theme_font_size_override("font_size",30)
+		label.add_theme_color_override("font_color",Color("f6ff00"))
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	place(summary,Rect2(80.5,305.2,682,50))
+	place(bar,Rect2(80.5,360,682,49))
+	bar.report.add_theme_font_size_override("font_size",34)
+	place(title,Rect2(80.5,426,682,50))
+	place(scroll,Rect2(80.5,483.5,682,120))
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	awards.add_theme_constant_override("separation",20)
+	scroll.add_child(awards)
 	add_child(notice)
 	notice.hide()
 	add_child(prompt)
@@ -51,22 +81,88 @@ func _ready():
 	prompt.canceled.connect(dismiss)
 
 func layout(view:Vector2):
-	box.position = (view-box.size)/2
-	launch.position = Vector2(view.x-308,165)
+	var ratio := minf(view.x/2230.0,view.y/1080.0)
+	box.scale = Vector2.ONE*ratio
+	box.position = Vector2(view.x,0)+Vector2(-1317.5,216.5)*ratio
+	launch.scale = box.scale
+	launch.position = Vector2(view.x,0)+Vector2(-457.5,216.5)*ratio
 	notice.position = Vector2(view.x/2-201,58)
 
-func receive(data,missing:Array,items:Dictionary={},icons:Dictionary={},textures:Dictionary={}):
+func style(node:Control,key:String,rect:Rect2,inset:=0.0):
+	if not sheet:
+		node.remove_theme_stylebox_override(key)
+		return
+	var skin := StyleBoxTexture.new()
+	skin.texture = sheet
+	skin.region_rect = rect
+	skin.set_expand_margin_all(-inset)
+	node.add_theme_stylebox_override(key,skin)
+
+func decorate(button:Button,label:String,rect:Rect2,inset:=0.0):
+	button.text = "" if sheet else label
+	for key in ["normal","disabled","hover","pressed"]:
+		style(button,key,rect,inset)
+
+func setup(textures:Dictionary):
+	sheet = textures.get("resource_bonus")
+	style(box,"panel",Rect2(0,0,843,769))
+	style(bar,"background",Rect2(0,844,682,49))
+	style(bar,"fill",Rect2(682,844,20,41),4)
+	decorate(download,"Tải ngay",Rect2(0,769,250,75))
+	decorate(later,"Tải sau",Rect2(250,769,250,75))
+	decorate(claim,"Nhận",Rect2(500,769,250,75))
+	decorate(close,"Đóng",Rect2(843,0,64,64),18)
+	decorate(launch,"",Rect2(750,769,153,149))
+	glow = null
+	if sheet:
+		glow = AtlasTexture.new()
+		glow.atlas = sheet
+		elapsed = 0
+		draw_frame()
+
+func draw_frame():
+	var index := floori(elapsed*15)
+	glow.region = Rect2(index%6*150,918+floori(index/6.0)*150,150,150)
+
+func update_timer():
+	set_process(auto_close!=null or (box.is_visible_in_tree() and glow!=null and awards.get_child_count()>0))
+
+func add_award(id:int,count:int,item:Dictionary,icons:Dictionary,textures:Dictionary,appearance:Dictionary):
+	var button := ItemBox.new()
+	awards.add_child(button)
+	button.custom_minimum_size = Vector2(120,120)
+	var tile:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
+	var row := {2:id,9:count,10:1,12:100,13:int(item.get("Series",-1))}
+	var gear:bool = item.get("IsEquip",false)
+	button.display({"source":row,"id":id,"count":count,"name":item.Name,"equip":gear,
+		"strong":100 if gear else -1,"tier":appearance.get("tier",0),"blocked":appearance.get("blocked",false),
+		"icon":icons.get(tile,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))},textures,false)
+	button.pressed.connect(inspect.bind(row))
+	if glow:
+		var effect := TextureRect.new()
+		effect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		effect.mouse_filter = MOUSE_FILTER_IGNORE
+		effect.texture = glow
+		effect.position = Vector2(-10,-10)
+		effect.size = Vector2(140,140)
+		button.add_child(effect)
+
+func inspect(row:Dictionary):
+	if box.visible:
+		events.append({"op":"inspect_item","row":row})
+
+func receive(data,missing:Array,items:Dictionary={},icons:Dictionary={},textures:Dictionary={},gear:Dictionary={}):
 	if not state.open(data,missing):
 		if state.phase=="closed":
 			dismiss()
 		return
-	awards.clear()
-	var goods := PackedStringArray()
-	for item in data.get(2,[]):
-		goods.append("%d,%d"%[item.get(1,0),item.get(2,0)])
-	for entry in Rewards.entries("|".join(goods),items,icons,textures):
-		var index := awards.add_item(entry.label,entry.icon,false)
-		awards.set_item_metadata(index,{"id":entry.id,"count":entry.count,"bound":true})
+	setup(textures)
+	if data.get(2) is Array:
+		for entry in data[2]:
+			var id := int(entry.get(1,0))
+			if items.has(str(id)):
+				add_award(id,entry.get(2,0),items[str(id)],icons,textures,gear.get(id,{}))
+	scroll.scroll_horizontal = 0
 	show()
 	box.show()
 	refresh()
@@ -80,24 +176,29 @@ func dismiss():
 	box.hide()
 	prompt.hide()
 	notice.hide()
-	awards.clear()
+	for cell in awards.get_children():
+		awards.remove_child(cell)
+		cell.queue_free()
+	glow = null
+	sheet = null
 	set_process(false)
 	events.clear()
 
 func refresh():
-	launch.text = "Tải quà\n%d%%"%state.overall()
+	launch.text = "%d%%"%state.overall()
 	bar.set_progress(state.percent)
 	summary.text = state.summary()
 	download.visible = state.phase=="ready"
 	later.visible = download.visible
 	claim.visible = not download.visible
 	claim.disabled = state.phase!="done" or not state.can_claim
+	claim.modulate = Color("999999") if claim.disabled else Color.WHITE
 	if not state.can_claim:
-		info.text = "Bạn đã nhận quà trước đó, không thể nhận thêm phần quà nữa!"
+		info.text = "Bạn [color=yellow]đã nhận quà[/color] trước đó, [color=green]không thể[/color] nhận thêm phần quà nữa!"
 	elif state.phase=="done":
-		info.text = "Tải xuống hoàn tất, bạn có thể nhận được các phần quà bên dưới. Ấn Nhận để nhận quà."
+		info.text = "Tải xuống [color=green]hoàn tất[/color], bạn có thể [color=orange]nhận được[/color] các [color=yellow]phần quà[/color] bên dưới. Ấn [color=orange]Nhận[/color] để nhận quà."
 	else:
-		info.text = "Để trải nghiệm tốt hơn, bạn cần tải đủ tài nguyên. Sau khi tải xong sẽ nhận được phần quà nhỏ, với mỗi nhân vật chỉ được nhận một lần duy nhất."
+		info.text = "Để trải nghiệm tốt hơn, bạn cần tải đủ [color=yellow]tài nguyên[/color]. Sau khi [color=orange]tải xong[/color] sẽ nhận được [color=green]phần quà nhỏ[/color], với [color=yellow]mỗi nhân vật[/color] chỉ được nhận [color=green]một lần[/color] duy nhất."
 
 func request_award():
 	if state.phase=="done" and state.can_claim:
@@ -141,5 +242,10 @@ func resolve():
 		dismiss()
 
 func _process(delta:float):
-	if auto_close in tasks.advance(delta):
+	if glow and box.visible:
+		var previous := floori(elapsed*15)
+		elapsed = fmod(elapsed+delta,2.0)
+		if previous!=floori(elapsed*15):
+			draw_frame()
+	if auto_close and auto_close in tasks.advance(delta):
 		dismiss()

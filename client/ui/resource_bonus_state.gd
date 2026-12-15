@@ -59,12 +59,7 @@ func overall() -> int:
 	return 100 if phase=="done" else floori(100.0*completed/maxi(1,files.size()))
 
 static func pretty_bytes(value:int) -> String:
-	for exponent in range(4,0,-1):
-		var unit := 1 << (10*exponent)
-		var amount := snappedf(float(value)/unit,0.01)
-		if amount>1:
-			return String.num(amount,2).trim_suffix(".0")+["B","KB","MB","GB","TB"][exponent]
-	return str(value)+"B"
+	return preload("res://ui/startup.gd").amount(value)
 
 func summary() -> String:
 	if phase=="done":
