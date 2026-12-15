@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "login_panels": "login panels",
     "advertise_item": "warehouse inspection",
     "reward_flags": "reward flags",
     "team_contracts": "team models",

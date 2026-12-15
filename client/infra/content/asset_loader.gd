@@ -198,6 +198,7 @@ func load_set(world:String,actors:String) -> Dictionary:
 	header_icons.append_array(["Background_name","Background_HP","Background_MP","Background_Physical","ExpBar","ExpBar_Thumb"])
 	header_icons.append("submission")
 	header_icons.append("resource_bonus")
+	header_icons.append("login_controls")
 	for key in header_icons:
 		if key not in data.textures and terrain.file_exists(key+".png"):
 			data.textures[key] = texture(terrain,key)

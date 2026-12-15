@@ -1,4 +1,8 @@
 extends HBoxContainer
+
+const Art = preload("res://ui/account/login/controls.gd")
+var login := Control.new()
+var sign_in := Button.new()
 var user := LineEdit.new()
 var password := LineEdit.new()
 var creation := preload("res://ui/account/login/creation.gd").new()
@@ -30,13 +34,23 @@ func _ready():
 	frame.back.pressed.connect(func(): events.append({"op":"role_back"}))
 	frame.exit_game.pressed.connect(func(): events.append({"op":"role_exit"}))
 	visibility_changed.connect(release_hidden)
-	user.placeholder_text = "Tài khoản QA"
+	var holder := Node2D.new()
+	add_child(holder)
+	holder.add_child(login)
+	login.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	login.add_child(sign_in)
+	sign_in.pressed.connect(submit)
+	sign_in.position = Vector2(-204.5,133.6)
+	user.placeholder_text = "Tên tài khoản"
 	password.placeholder_text = "Mật khẩu"
 	password.secret = true
 	for field in [user,password]:
-		field.custom_minimum_size = Vector2(155,48)
-		field.max_length = 40
-		add_child(field)
+		login.add_child(field)
+	user.position = Vector2(-313.5,-168.9)
+	password.position = Vector2(-313.5,-54.9)
+	password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
+	decorate(null)
+	Art.layout(login,get_viewport_rect().size)
 	plain_name.placeholder_text = "Tên nhân vật"
 	sex.add_item("Nam",0)
 	sex.add_item("Nữ",1)
@@ -56,6 +70,11 @@ func _ready():
 	button.custom_minimum_size = Vector2(154,48)
 	add_child(button)
 	button.pressed.connect(submit)
+
+func decorate(sheet:Texture2D):
+	Art.field(user,sheet)
+	Art.field(password,sheet)
+	Art.action(sign_in,sheet)
 
 func release_hidden():
 	if not is_visible_in_tree():
@@ -144,6 +163,17 @@ func display(phase:String,choices:Array,options:Array=[]):
 	user.editable = op=="login" and not button.disabled
 	password.editable = user.editable
 	button.text = {"guest":"Đăng nhập","roster":"Vào game","creation":"Tạo","playing":"Thoát QA","lost":"Kết nối lại"}.get(phase,"Đang tải…")
+	login.visible = user.visible
+	if login.visible:
+		button.hide()
+		sign_in.disabled = button.disabled
+		sign_in.text = button.text
+		if OS.is_debug_build():
+			print("LOGIN_VIEW ",phase)
+
+func layout_login(view:Vector2):
+	Art.layout(login,view)
+	login.global_position = view/2
 
 func drain() -> Array:
 	var result := events
