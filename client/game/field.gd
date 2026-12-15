@@ -359,7 +359,7 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 		return []
 	if display[5]==1:
 		posture.reset_view()
-	if leader_pose.last and (conditions.active.has(Conditions.STUN) or display[5]==1):
+	if leader_pose.last and ((alive and conditions.active.has(Conditions.STUN)) or display[5]==1):
 		return leader_pose.last.outfit
 	if posture.blink or (not riding and (is_seated() or is_flying())):
 		var special := action_parts(posture,suit,not female,pad.octant,leader_action,dt)
@@ -411,7 +411,7 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	return frames[slot]
 
 func sample_base(dt:float):
-	if not online or state.outfit or display[5]==1 or conditions.active.has(Conditions.STUN):
+	if not online or state.outfit or display[5]==1 or (alive and conditions.active.has(Conditions.STUN)):
 		return
 	var count:int = clips[action].count
 	var loop = leader_action.cycle
@@ -872,7 +872,7 @@ func needs_pose() -> bool:
 func start_route(route:Dictionary) -> Dictionary:
 	var packet:Dictionary = motion.start(route)
 	if motion.initial and needs_pose():
-		motion.defer_departure(hero)
+		motion.defer_departure(hero,speed)
 		if motion.departure:
 			return packet.merged({"held_for_pose":true})
 	return packet
@@ -894,7 +894,7 @@ func advance_leader(now:int,dt:float):
 	var origin:Vector2 = motion.drive(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
 		speed,now,lock_move,allow)
 	if motion.packet.has("path") and motion.initial and needs_pose():
-		motion.defer_departure(origin)
+		motion.defer_departure(origin,speed)
 	if motion.departure:
 		if needs_pose():
 			var stance := "Walk" if motion.walking else "Run"
@@ -949,7 +949,7 @@ func step(dt:float,real_dt:float=-1.0):
 		next += "NormalStand"
 	if online:
 		leader_action.advance(dt if real_dt<0 else real_dt,alive,next.ends_with("Walk") or next.ends_with("Run"),
-			riding,airborne or is_seated(),pad.octant,conditions.active.get(Conditions.HURT,0.0),display[5]==1)
+			riding,airborne or is_seated(),pad.octant,conditions.active.get(Conditions.HURT,0.0),display[5]==1,conditions.active.has(Conditions.STUN))
 	if next!=action:
 		action = next
 		cue = Presentation.voice(visuals.cues,female,action) if visuals.has("cues") else ""
@@ -996,7 +996,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	state.mounted = riding
 	state.lift = posture.lift
 	state.trail = posture.trail
-	leader_pose.leader(state,conditions.active.has(Conditions.STUN) or display[5]==1)
+	leader_pose.leader(state,(alive and conditions.active.has(Conditions.STUN)) or display[5]==1)
 	var visible_area := area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area
 	return terrain.plan(origin,visible_area,hero,dt)
 
@@ -1333,7 +1333,10 @@ func stamina(vitals:Dictionary):
 	female = vitals.get("sex",0)==1
 	var image:Dictionary = visuals.portraits.get(str(vitals.get("portrait",0)),{})
 	portrait = image.get("SpriteName","Female_1" if female else "Male_1")
-	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
+	if vitals.is_empty():
+		motion.stamina(0,0)
+	else:
+		motion.stamina(vitals.values[2],vitals.limits[2])
 
 const WorldClick = preload("res://game/input/world_click.gd")
 var ground := preload("res://game/ground_press.gd").new()
@@ -1430,7 +1433,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		var combat_pose:RoleAction = other.get("combat_pose")
 		if combat_pose:
 			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,previous!=other.point,other.get("mounted",false),
-				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1)
+				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1,other.conditions.active.has(Conditions.STUN))
 		other.conditions.opacity.sample(now,other.point,terrain.zones,terrain.side)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
@@ -1439,7 +1442,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		other.voice_hidden = prefs[6]==1
 		if other.voice_hidden:
 			travel_action.reset_view()
-		if CharacterPose.hold(other,other.conditions.active.has(Conditions.STUN),prefs[6]==1):
+		if CharacterPose.hold(other,other.hp>0 and other.conditions.active.has(Conditions.STUN),prefs[6]==1):
 			visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 			continue
 		other.voice_pose = ""

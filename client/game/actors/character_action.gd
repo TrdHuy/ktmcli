@@ -6,6 +6,8 @@ const DEATH_TIME := 0.5
 var pose := ""
 var facing := 0
 var elapsed := 0.0
+var resumed_at := 0.0
+var cutoff := 0.0
 var duration := 0.0
 var hits := 1
 var fight := 0.0
@@ -32,6 +34,8 @@ func play(name:String,heading:int,span:float,count:=1):
 	pose = name
 	facing = posmod(heading,8)
 	duration = span
+	resumed_at = 0.0
+	cutoff = span
 	elapsed = 0.0
 	hits = count
 	last_layer = ""
@@ -60,7 +64,7 @@ func resume():
 		pose = ""
 		resumed_stand = true
 
-func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false):
+func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false,stunned:=false):
 	if hidden or (pose=="FightStand" and facing!=direction):
 		resume()
 	if not alive:
@@ -74,6 +78,13 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 	if dead:
 		reset()
 	fight = maxf(0.0,fight-dt)
+	if stunned:
+		# On resume the action lasts as long as it ran before the stun.
+		# Keep the original span for animation frame spacing.
+		if pose and pose not in ["FightStand","Wound"] and elapsed>resumed_at:
+			cutoff = elapsed+(elapsed-resumed_at)
+			resumed_at = elapsed
+		return
 	if moving or travel:
 		resumed_stand = false
 		pose = ""
@@ -88,7 +99,7 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		pose = ""
 	if pose and pose!="FightStand":
 		elapsed += dt
-		if elapsed+0.000001<duration:
+		if elapsed+0.000001<cutoff:
 			return
 		pose = ""
 	if resumed_stand or mounted or fight<=0.000001:

@@ -341,7 +341,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action_Proces
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletAnimation2D.cs	e8fdaa02c24e0f8e5126b9102199435e9684dde2	PARTIAL	client/game/actors/magic.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox.cs	ee1b971a55bf3ed038c3ac62d3bfaebd26f3c78f	PORTED	client/ui/quest_book.gd	128	scripts/test_task_box.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Bullet.cs	aaac0b9aef9cfb7ee8e6c581d4f06103755ae9ff	PARTIAL	client/game/actors/magic.gd	128	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Buff.cs	8bf3f2d5bfb20d297393b567c1cb240ecdb4191b	PARTIAL	client/game/actors/magic.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_UseSkill.cs	3b17af940ccf330da01b64936cfa8e02681a4dc1	PARTIAL	client/game/actors/magic.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_InteractionBox.cs	07a9c709a73c298780478f82e8f3f00efa7d35a6	PORTED	client/ui/contact_menu.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/CreateGuild/UICreateGuild.cs	d63562b8dd7472572aaa956cb7dc85ba6432efe1	PORTED	client/ui/guild.gd	128	client/tests/guild_ui.gd
@@ -781,3 +780,4 @@ Assets/Scripts/FSPlay/KiemVu/Factory/Render/EffectAnimation2D.cs	4a26cbf76d28db3
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect.cs	b6267fce2ee238855efea62babe44f2362e4de0c	PORTED	client/game/actors/magic.gd	128	client/tests/effect_state.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_Action.cs	608c47e1f45b82560e84b86a96308e0eb5479da0	PORTED	client/game/actors/magic.gd	128	client/tests/effect_state.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletExplodeEffectAnimation2D.cs	e1122606d0f204dfe69d64a5d645afce8a955098	PORTED	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Buff.cs	8bf3f2d5bfb20d297393b567c1cb240ecdb4191b	PORTED	client/game/actors/magic.gd	128	scripts/test_sprite_buffs.gd
