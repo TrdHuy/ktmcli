@@ -1279,6 +1279,10 @@ func check_players():
 	assert(not actor.motion.walking and not actor.motion.tired)
 	stats.values[2] = 4
 	actor.steer(stats,movement)
+	# Remote movement enforces walking strictly below 5%, local requests at or below.
+	assert(not actor.motion.walking and actor.motion.tired)
+	stats.values[2] = 3
+	actor.steer(stats,movement)
 	assert(actor.motion.walking and actor.motion.tired)
 	actor.free()
 	check_component()
