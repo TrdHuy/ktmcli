@@ -3,15 +3,28 @@ extends RefCounted
 const INITIAL_MS := 350
 var started := -1
 var retry_at := 0
+var planned := false
+var directions := []
 
 func begin(now:int):
+	planned = false
+	directions.clear()
 	started = now
 	retry_at = now
 
 func cancel():
 	started = -1
 
-func ready(now:int,sprites,monsters:Dictionary) -> bool:
+# A failed optional clip falls back to the bundled animation, just as in movement.
+func prepare(wardrobe,skin:Dictionary,male:bool,walking:bool) -> bool:
+	while directions:
+		var key:String = wardrobe.select(skin,male,directions[0],"Walk" if walking else "Run")
+		if not key and wardrobe.pending:
+			return false
+		directions.pop_front()
+	return true
+
+func visible_frames(now:int,sprites,monsters:Dictionary) -> bool:
 	if started<0 or now-started<INITIAL_MS:
 		return false
 	var state:Dictionary = sprites.state
@@ -35,5 +48,4 @@ func ready(now:int,sprites,monsters:Dictionary) -> bool:
 					retry_at = now+5000
 					print("MAP_ENTRY_RETRY missing=monster")
 				return false
-	cancel()
 	return true

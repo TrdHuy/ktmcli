@@ -1009,7 +1009,7 @@ func _process(delta):
 			infra.perform("motion",move)
 		elif move.has("warning"):
 			ui.notice(move.warning)
-	if session.phase in ["playing","loading_region"]:
+	if session.phase=="loading_region" or (session.phase=="playing" and map_entry.started<0):
 		var action:Dictionary = game.progress(session.rejection)
 		quest_feedback(action)
 		if action.has("goal"):
@@ -1128,7 +1128,7 @@ func _process(delta):
 	if playing_field and map_entry.started>=0:
 		var now := Time.get_ticks_msec()
 		var elapsed := now-map_entry.started
-		if map_entry.ready(now,game.sprites,session.monsters):
+		if game.entry_ready(map_entry,now,session.monsters):
 			ui.cover.hide()
 			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)
 

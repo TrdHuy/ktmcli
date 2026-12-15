@@ -39,6 +39,17 @@ func start(graph:RefCounted,goods:Array,here:int,goals:Array,wanted:int) -> Dict
 	npc = wanted
 	return {}
 
+# Look ahead without advancing the route, starting a timer or sending a move.
+func entry_path(graph:RefCounted,terrain,here:int,hero:Vector2) -> Array:
+	var index := path.find(here)
+	if index<0 or index==path.size()-1:
+		return []
+	var link:Array = graph.edge(here,path[index+1],hero)
+	if not link or Travel.action(link,hero)!=Travel.Action.WALK or not terrain.walkable(hero):
+		return []
+	var route:Dictionary = terrain.journey(hero,Vector2(link[2],link[3]),hero)
+	return route.path if route.path else []
+
 func entering(now:float):
 	if path.is_empty():
 		return

@@ -249,6 +249,23 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Arra
 	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
 	return travel_action.sample(wardrobe.cache.get(key,[]))
 
+func bundled_suit() -> bool:
+	if suit.Rider or suit.Mantle or suit.Armor!="armor00" or suit.Head!="helm00":
+		return false
+	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow))
+
+func entry_ready(gate,now:int,monsters:Dictionary) -> bool:
+	if not gate.visible_frames(now,sprites,monsters):
+		return false
+	if display[5]==0 and suit and not bundled_suit() and trip.path:
+		if not gate.planned:
+			gate.directions = Motion.entry_headings(trip.entry_path(travel,terrain,map_id,hero),hero)
+			gate.planned = true
+		if not gate.prepare(wardrobe,suit,not female,motion.tired):
+			return false
+	gate.cancel()
+	return true
+
 func suit_frame(moving:bool,fraction:float) -> Array:
 	if not online or not suit:
 		return []
@@ -256,10 +273,9 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 		var special := action_parts(posture,suit,not female,pad.octant)
 		if special:
 			return special
-	if not suit.Rider and not suit.Mantle and suit.Armor=="armor00" and suit.Head=="helm00":
-		if (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow)):
-			last_outfit = ""
-			return []
+	if bundled_suit():
+		last_outfit = ""
+		return []
 	var stance := "Walk" if motion.walking else "Run"
 	if striking:
 		stance = "NormalAttack"
