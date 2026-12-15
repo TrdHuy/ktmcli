@@ -1,6 +1,6 @@
 # Đối chiếu plugin Unity với Godot
 
-Trong 340 tệp C# còn chờ phân loại, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và màu tại mép sprite bán trong suốt. Báo cáo này giữ nguyên `coverage.tsv`.
+Trong 340 tệp C# tại mốc rà soát ban đầu, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và màu tại mép sprite bán trong suốt. Ba tệp hậu kỳ và viền sprite hiện ở mức PARTIAL. 28 tệp nén chờ xác nhận tương đương và 309 tệp chưa thấy dùng vẫn tính vào TODO.
 
 Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, ClientResources `2aeeb167d2742255219eaadd28527ebe4c8d09b1` và Extension `f02a9bdfd179aa60ba27cba7ba116ba9319dd134`. Tổng số 342 tệp trong `Assets/Plugins` bao gồm hai tệp đã theo dõi ở PR #3. `Joystick.cs` đang ở mức một phần và `FloatingJoystick.cs` đã port. Cả hai đều dùng `client/game/input/pad.gd`.
 
@@ -26,6 +26,23 @@ Riêng `UIWelfare.prefab`, đối tượng Icon có `RectTransform`. Theo `Sprit
 **SharpZLib.** `UILoadingResources.cs` dòng 572 và 591, `Map_Download.cs` dòng 146 và `UIGameResDownload.cs` dòng 222 gọi hai hàm đọc của `KTZipFileManager.cs`. `MainGame.cs` dòng 166 đặt UTF-8. Script lần theo tên kiểu từ `ZipInputStream`, `ZipEntry` và `ZipStrings` đến 28 tệp. Cột `evidence` cho biết đường đi từ kiểu gốc tới từng tệp. Đây là quan hệ ở cấp tệp. Ví dụ, `Inflater` nhắc tới `Deflater` nên tệp này được tính vào nhóm cần đối chiếu, dù chưa có bằng chứng game gọi luồng nén.
 
 Đối chiếu `ZIPReader` trong `client/infra/content/archive.gd` và `client/infra/content/updater.gd` bằng gói có đường dẫn UTF-8, tệp rỗng, nhiều thư mục, tải dở, ZIP cắt ngắn và dữ liệu hỏng. Kiểm tra khả năng tiếp tục cập nhật và vào map sau khi tải lại. 45 tệp nằm ngoài đồ thị đọc, gồm các định dạng lưu trữ khác và phần ghi ZIP. Có hàm `CompressDirectory` và lời gọi nội bộ `ZipFolder`, nhưng chưa thấy mã game gọi đầu vào nén. Nếu phát hiện luồng ghi, phải đối chiếu riêng với `ZIPPacker`.
+
+### Kết quả đối chiếu ZIP
+
+| Trường hợp | Kết quả |
+|---|---|
+| Đọc bằng SharpZipLib gốc và giải nén bằng Godot | Khớp SHA-256 của 96 tệp trong 24 ZIP, kể cả đường dẫn tiếng Việt, chữ Hán, hai kiểu dấu phân cách, dữ liệu rỗng và mức nén 0 hoặc 9 |
+| Đóng gói lại bằng Godot | Python đọc lại và đối chiếu danh sách đường dẫn cùng nội dung từng tệp .unity3d |
+| Tải lại sau lỗi | Qua kiểm thử tải dở, sai mã băm, từ chối bản cập nhật hỏng, thử lại gói tùy chọn và tải lại bản đồ. Gói intro chỉ tải một lần qua hai lượt đọc danh mục |
+
+Phạm vi trên là các luồng client sử dụng. Đồ thị phụ thuộc có cả khai báo kiểu mà các ca kiểm thử chưa gọi trực tiếp. Chưa xác nhận tương đương toàn bộ thư viện hoặc duyệt loại trừ.
+
+Chạy lại sau khi chuẩn bị bộ tài nguyên và đặt biến `G` trỏ tới Godot.
+
+```sh
+PYTHONPATH=scripts python3 -c 'from compare_reference import compare; compare("archive","zip files",96,[])'
+python3 scripts/test_resource_zip.py --godot "$G"
+```
 
 ## Nhóm chưa thấy dùng trong game
 
