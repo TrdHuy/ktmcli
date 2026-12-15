@@ -215,6 +215,14 @@ func load_set(world:String,actors:String) -> Dictionary:
 			return {}
 	return data
 
+func welcome_art(path:String) -> Dictionary:
+	var zip := ZIPReader.new()
+	if zip.open(path)!=OK:
+		return {}
+	if not zip.file_exists("role_intro_welcome.webp") or not zip.file_exists("role_intro_ok.png"):
+		return {}
+	return {"frame":texture(zip,"role_intro_welcome"),"ok":texture(zip,"role_intro_ok")}
+
 func roster_art(path:String,animation:bool=true) -> Dictionary:
 	var zip := ZIPReader.new()
 	if zip.open(path)!=OK:

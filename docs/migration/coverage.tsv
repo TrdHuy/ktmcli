@@ -571,7 +571,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip_Component.cs	10
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport.cs	7141f284c7a566ba35314e391491f812027ca367	PORTED	client/game/actors/portals.gd	128	client/tests/portals.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_BackgroundWork.cs	c9ad74acf23fc01d98437d1dda727ecb0aea3dcc	PORTED	client/game/actors/portals.gd	128	client/tests/portals.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_DisplayUI.cs	80b2fa57cf3a16b91ce0277c2d3187d9471242ed	PORTED	client/game/actors/portals.gd	128	client/tests/portals.gd
-Assets/Scripts/FSPlay/KiemVu/UI/Main/WelcomeDialog/UIWelcomeDialog.cs	fa019156dc451432eeb8a8867b0b521bbe6521e6	PARTIAL	client/ui/client_dialog.gd	128	client/tests/client_dialog.gd
 Assets/Scripts/FSPlay/KiemVu/UI/MessageBox/UIMessageBox.cs	446223db4bb8b3ed254d45645102a5aa897a7208	PARTIAL	client/ui/client_dialog.gd	128	client/tests/client_dialog.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SmoothCamera2D.cs	47cc6e3bb2e617e8d239d30ddc8bc86a0264ee23	PORTED	client/game/world/follow.gd	128	client/tests/follow.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs	6a683f2df1b5f80dbe154d5976c1fe6e7eb1e142	PARTIAL	client/game/actors/selection.gd	128	client/tests/follow.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlBu
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini.cs	10f73e172dcbe22bcd1c24aec8a1fa2be984e23f	PORTED	client/ui/event_board.gd	128	scripts/test_event_board.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini_Content.cs	ce1de50461a344acc97bc7eaf8e3f7ad02c929d2	PORTED	client/ui/event_board.gd	128	scripts/test_event_board.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs	a9602eb968a9f2f65f163c378e70b5030c425e6e	PORTED	client/ui/streak.gd	128	scripts/test_event_board.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/WelcomeDialog/UIWelcomeDialog.cs	fa019156dc451432eeb8a8867b0b521bbe6521e6	PORTED	client/ui/welcome.gd	128	scripts/test_welcome.gd

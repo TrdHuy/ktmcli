@@ -1,5 +1,6 @@
 extends ColorRect
 
+var welcome = preload("res://ui/welcome.gd").new()
 var panel := Panel.new()
 var title := Label.new()
 var content := RichTextLabel.new()
@@ -12,6 +13,8 @@ func _ready():
 	hide()
 	color = Color("101823c9")
 	add_child(panel)
+	add_child(welcome)
+	welcome.accept.pressed.connect(reply.bind(true))
 	panel.add_child(title)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -32,13 +35,23 @@ func _ready():
 
 func layout(view:Vector2):
 	size = view
+	welcome.layout(view)
 	panel.position = (view-panel.size)/2
 
-func present(data:Dictionary):
+func present(data:Dictionary,images:Dictionary={}):
 	if data.is_empty():
 		dismiss()
 		return
 	current = data
+	if data.welcome and images.get("frame") and images.get("ok"):
+		panel.hide()
+		color = Color(0,0,0,0.27451)
+		welcome.present(data,images)
+		show()
+		return
+	welcome.clear()
+	color = Color("101823c9")
+	panel.show()
 	title.text = data.title
 	content.text = data.content
 	panel.size = Vector2(780,540) if data.welcome else Vector2(560,306)
@@ -69,6 +82,7 @@ func reply(confirmed:bool):
 
 func dismiss():
 	hide()
+	welcome.clear()
 	current = {}
 	title.text = ""
 	content.text = ""

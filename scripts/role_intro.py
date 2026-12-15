@@ -11,7 +11,18 @@ from PIL import Image
 from inputs import CLIENT, git, read
 
 
+def welcome(out):
+    from recharge_art import sprites
+
+    images = sprites("WelcomeDialog", {"Background", "ButtonOK"})
+    if images["Background"].size != (1448, 1027) or images["ButtonOK"].size != (147, 71):
+        raise ValueError("Unexpected welcome frame or button dimensions")
+    images["Background"].save(out / "role_intro_welcome.webp", quality=91)
+    images["ButtonOK"].save(out / "role_intro_ok.png")
+
+
 def build(out):
+    welcome(out)
     prefab = read("Client", "Assets/Resources/KiemVu/Prefabs/UINew/RoleManager/UIRoleManager.prefab").decode()
     objects = dict(re.findall(r"^--- !u!\d+ &(\d+)\n(.*?)(?=^--- |\Z)", prefab, re.M | re.S))
     bundle = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/CreateRole.unity3d"))
