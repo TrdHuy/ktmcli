@@ -3,7 +3,18 @@ extends Control
 var launch := Button.new()
 var panel := Panel.new()
 var tabs := OptionButton.new()
-var offers := ItemList.new()
+const Shelf = preload("res://ui/token_shelf.gd")
+var offers := Shelf.new()
+var scroll := ScrollContainer.new()
+var textures := {}
+var preview := preload("res://ui/item_box.gd").new()
+var unit:RichTextLabel
+var less := Button.new()
+var more := Button.new()
+var details := Button.new()
+var choices := []
+var coupon_changed := false
+var blocker := Control.new()
 var counter := Label.new()
 var prev := Button.new()
 var next := Button.new()
@@ -15,6 +26,7 @@ var order := Panel.new()
 var count := SpinBox.new()
 var coupon := OptionButton.new()
 var total := Label.new()
+var total_icon := TextureRect.new()
 var purchase := Button.new()
 var item := {}
 var store := 0
@@ -37,13 +49,16 @@ func _ready():
 		button.position = Vector2(entry[2],12)
 		button.size = Vector2(135,48)
 		button.pressed.connect(change.bind(entry[0]))
-	for node in [tabs,offers,counter,prev,next]:
+	for node in [tabs,scroll,counter,prev,next]:
 		panel.add_child(node)
 	tabs.position = Vector2(460,12)
 	tabs.size = Vector2(262,48)
 	tabs.item_selected.connect(func(_index):display(0))
-	offers.position = Vector2(15,75)
-	offers.size = Vector2(870,320)
+	scroll.position = Vector2(15,75)
+	scroll.size = Vector2(870,320)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	offers.columns = 3
+	scroll.add_child(offers)
 	prev.position = Vector2(245,406)
 	next.position = Vector2(520,406)
 	counter.position = Vector2(425,420)
@@ -53,45 +68,91 @@ func _ready():
 	next.text = "Trang sau"
 	prev.pressed.connect(func():display(page-1))
 	next.pressed.connect(func():display(page+1))
-	offers.item_selected.connect(select)
+	panel.add_child(blocker)
+	blocker.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	blocker.hide()
 	panel.add_child(order)
-	order.position = Vector2(170,92)
-	order.size = Vector2(560,280)
+	order.position = Vector2(170,82)
+	order.size = Vector2(560,308)
 	order.hide()
+	order.visibility_changed.connect(func():blocker.visible = order.visible)
 	var cancel := Button.new()
-	for node in [count,coupon,total,purchase,cancel]:
+	for node in [preview,less,more,count,coupon,details,total,purchase,cancel]:
 		order.add_child(node)
-	count.position = Vector2(30,32)
-	count.size = Vector2(150,48)
+	preview.position = Vector2(24,16)
+	preview.pressed.connect(func():inspect(item,true))
+	unit = Shelf.cost_label(order,Vector2(124,22),410)
+	count.position = Vector2(178,55)
+	count.size = Vector2(148,44)
 	count.min_value = 1
+	count.tooltip_text = "Nhập số lượng mua"
+	count.get_line_edit().text_submitted.connect(submit_quantity)
 	count.value_changed.connect(func(_value):refresh())
-	coupon.position = Vector2(196,32)
-	coupon.size = Vector2(330,48)
-	coupon.item_selected.connect(func(_index):refresh())
-	total.position = Vector2(30,110)
-	purchase.position = Vector2(280,192)
-	purchase.size = Vector2(230,60)
+	for pair in [[less,"−",124,-1],[more,"+",332,1]]:
+		var button:Button = pair[0]
+		button.position = Vector2(pair[2],55)
+		button.size = Vector2(48,44)
+		button.text = pair[1]
+		button.pressed.connect(adjust.bind(pair[3]))
+	coupon.position = Vector2(24,114)
+	coupon.size = Vector2(338,46)
+	coupon.tooltip_text = "Chọn phiếu giảm giá"
+	coupon.clip_text = true
+	coupon.item_selected.connect(func(_index):
+		coupon_changed = true
+		refresh())
+	details.position = Vector2(370,114)
+	details.size = Vector2(162,46)
+	details.text = "Xem phiếu"
+	details.pressed.connect(inspect_coupon)
+	order.add_child(total_icon)
+	total_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	total_icon.position = Vector2(24,176)
+	total_icon.size = Vector2(28,28)
+	total.position = Vector2(60,176)
+	total.size = Vector2(476,50)
+	total.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	purchase.position = Vector2(292,234)
+	purchase.size = Vector2(244,54)
 	purchase.text = "Đồng ý"
 	purchase.pressed.connect(confirm)
-	cancel.position = Vector2(30,192)
+	cancel.position = Vector2(24,234)
 	cancel.size = purchase.size
 	cancel.text = "Hủy"
 	cancel.pressed.connect(order.hide)
+	panel.visibility_changed.connect(func():
+		if not panel.visible:
+			close())
 
-func open(data:Dictionary):
+func open(data:Dictionary,images:Dictionary={}):
 	catalog = data
+	textures = images
 	panel.show()
 	change(1)
+
+func close():
+	order.hide()
+	offers.clear()
+	choices = []
+	coupon.clear()
+	preview.icon = null
+	total_icon.texture = null
+	item = {}
+	catalog = {}
+	textures = {}
 
 func change(value:int):
 	order.hide()
 	if not value:
 		panel.hide()
+		if catalog:
+			close()
 		return
 	section = value
 	tabs.clear()
-	tabs.visible = section!=3
-	if tabs.visible:
+	for node in [tabs,counter,prev,next]:
+		node.visible = section!=3
+	if section!=3:
 		for tab in catalog[section]:
 			tabs.add_item(tab.name)
 	display(0)
@@ -99,52 +160,120 @@ func change(value:int):
 func display(index:int):
 	order.hide()
 	offers.clear()
-	var rows:Array = catalog[3] if section==3 else ([] if tabs.selected<0 else catalog[section][tabs.selected].offers)
-	var per_page := 9 if section!=3 else maxi(rows.size(),1)
-	var pages := ceili(float(rows.size())/per_page)
+	scroll.scroll_vertical = 0
+	if section==3:
+		for i in catalog[3].size():
+			var row = catalog[3][i]
+			if row:
+				offers.product(row,textures).pressed.connect(select.bind(i))
+		return
+	var rows:Array = [] if tabs.selected<0 else catalog[section][tabs.selected].offers
+	var pages := ceili(float(rows.size())/9)
 	page = clampi(index,0,maxi(0,pages-1))
 	prev.disabled = page==0
 	next.disabled = page+1>=pages
-	counter.text = "%d / %d"%[page+1 if pages else 0,pages]
-	for row in rows.slice(page*per_page,(page+1)*per_page):
-		var unit:String = ["","đồng","đồng khóa","đ"][section]
-		var prefix := "★ " if row.get("recommended",false) else ""
-		var text := "%s%s    •    %d %s"%[prefix,row.name,row.price,unit]
-		if row.get("guild_cost",0)>0:
-			text = "%s · %d bang cống"%[row.name,row.guild_cost]
-		offers.add_item(preload("res://ui/sale_limit.gd").label(text,row,0,true))
+	counter.text = "%d/%d"%[page+1,pages]
+	for i in mini(rows.size()-page*9,9):
+		var row:Dictionary = rows[page*9+i]
+		var button := offers.offer(row,textures)
+		if row.exists:
+			button.pressed.connect(select.bind(i))
+			button.get_child(0).pressed.connect(inspect.bind(row,false))
+
+func inspect(row:Dictionary,confirmation:bool):
+	if not row:
+		return
+	var source:Dictionary = row.source.duplicate()
+	if confirmation and row.limit not in [-1,3]:
+		source[9] = mini(1,row.remaining)
+	events.append({"op":"inspect_item","row":source,"shop":row.shop})
+
+func inspect_coupon():
+	if coupon_id()<0:
+		return
+	var choice:Dictionary = choices[coupon.selected-1]
+	var action := {"op":"token_remove","id":choice.id}
+	events.append({"op":"inspect_item","row":choice.source,"actions":[{"label":"Gỡ xuống","intent":action}]})
+
+func remove_coupon(id:int):
+	if order.visible and coupon_id()==id:
+		coupon.select(0)
+		coupon_changed = true
+		refresh()
 
 func select(index:int):
-	if section==3:
-		events.append({"op":"shop","action":"pack","id":catalog[3][index].id})
-		offers.deselect_all()
+	if not catalog or index<0:
 		return
-	if tabs.selected<0:
+	if section==3:
+		if index>=catalog[3].size() or not catalog[3][index]:
+			events.append({"op":"token_notice","text":"Gói hàng không tồn tại!"})
+			return
+		events.append({"op":"shop","action":"pack","id":catalog[3][index].id})
+		return
+	if tabs.selected<0 or index>=offers.item_count:
 		return
 	var tab:Dictionary = catalog[section][tabs.selected]
 	item = tab.offers[page*9+index]
+	if not item.exists:
+		order.hide()
+		events.append({"op":"token_notice","text":"Vật phẩm không tồn tại trong hệ thống!"})
+		return
 	store = tab.id
 	coupon.clear()
 	coupon.add_item("Không dùng phiếu")
-	for entry in catalog.coupons:
-		coupon.add_item(entry.name)
-	count.max_value = maxi(1,item.maximum)
-	count.value = 1
+	choices = catalog.coupons
+	coupon_changed = false
+	for entry in choices:
+		var icon := Shelf.atlas(entry.icon,textures)
+		if icon:
+			coupon.add_icon_item(icon,entry.name)
+		else:
+			coupon.add_item(entry.name)
+	count.set_value_no_signal(1)
+	preview.display(item.card,textures,false)
 	order.show()
 	refresh()
 
 func coupon_id() -> int:
-	return -1 if coupon.selected<=0 else catalog.coupons[coupon.selected-1].id
+	return -1 if coupon.selected<=0 else choices[coupon.selected-1].id
+
+func submit_quantity(text:String):
+	if not order.visible:
+		return
+	var value := int(text)
+	if value<1 or value>item.maximum:
+		events.append({"op":"token_notice","text":"Số tiền mang theo không đủ!"})
+		return
+	count.value = value
+
+func adjust(delta:int):
+	var value := int(count.value)+delta
+	if value>0 and value<=item.maximum:
+		count.value = value
 
 func refresh():
-	if not item:
+	if not item or not order.visible:
 		return
-	var amount:int = count.value
-	var price:int = item.prices[coupon_id()]
-	total.text = "%s × %d    •    %d %s"%[item.name,amount,amount*price,"đồng" if section==1 else "đồng khóa"]
+	var id := coupon_id()
+	if not item.prices.has(id):
+		# Do not submit at full price if the selected coupon left the bag.
+		order.hide()
+		return
+	count.max_value = maxi(1,item.maximum)
+	var amount := int(count.value)
 	purchase.disabled = not item.exists or amount>item.maximum
+	more.disabled = amount>=item.maximum
+	less.disabled = amount<=1
+	details.disabled = id<0
+	Shelf.draw_price(unit,item,textures,id,not coupon_changed and id<0)
+	total_icon.texture = null if purchase.disabled else Shelf.payment_icon(item,textures)
+	total.text = "Không đủ" if purchase.disabled else "%s × %d    •    %s"%[item.name,amount,Shelf.price(item,amount,id)]
+	total.add_theme_color_override("font_color",Color("ff0f0f") if purchase.disabled else Color("ffdf3d"))
 
 func confirm():
+	if not order.visible:
+		return
+	refresh()
 	if purchase.disabled or not order.visible:
 		return
 	events.append({"op":"shop","action":"purchase","group":section,"store":store,"id":item.id,"count":int(count.value),"coupon":coupon_id()})
