@@ -116,6 +116,7 @@ func verify():
 	await client.start(client.settings)
 	assert(client.status.reason=="loading_image" and not client.busy)
 	assert(client.store.last.loading.md5==item.md5.to_lower())
+	await verify_prompt(client,item)
 	client.free()
 	print("PASS startup image ",migrated.get_size()," digest, legacy migration, native reuse, fresh download, failed update")
 	quit()
@@ -167,3 +168,43 @@ func verify_inventory():
 		remote.LoadingResourceScreen.MD5 = pair[1]
 		assert(Version.decide(local,remote)==pair[2])
 	print("PASS bootstrap isolation, changed member, missing member, replacement and update choices")
+
+func verify_prompt(client:Origin,item:Dictionary):
+	const Catalog = preload("res://infra/content/catalog.gd")
+	const Dialog = preload("res://app/client_dialog.gd")
+	var panel := preload("res://ui/client_dialog.gd").new()
+	root.add_child(panel)
+	panel.layout(Vector2(1280,720))
+	var dispatcher := preload("res://app/flow.gd").new()
+	client.doc.loading = item.duplicate()
+	client.doc.version = "v10"
+	client.store.last.version = "v9"
+	assert(not Catalog.needs_confirmation(null,client.doc,1))
+	assert(not Catalog.needs_confirmation(client.doc,client.store.last,1))
+	assert(Catalog.needs_confirmation(client.store.last,client.doc,1))
+	for accepted in [false,true]:
+		client.calls.clear()
+		client.start(client.settings,null,true)
+		await process_frame
+		assert(client.busy and client.status.phase=="confirm" and client.calls==["catalog.json"])
+		panel.present(Dialog.update_resources())
+		assert(panel.accept.visible and panel.cancel.visible)
+		var button:Button = panel.accept if accepted else panel.cancel
+		button.pressed.emit()
+		assert(not panel.visible and panel.events.size()==1)
+		var answer:Dictionary = panel.events.pop_back()
+		assert(dispatcher.decide(answer)=="answer_update" and answer.accepted==accepted)
+		assert(client.answer_update(answer.accepted))
+		await process_frame
+		assert(not client.answer_update(true) and not client.busy)
+		assert(client.calls==["catalog.json"])
+		assert(client.status.phase==("ready" if accepted else "cancelled"))
+		assert(client.store.last.version==("v10" if accepted else "v9"))
+	client.calls.clear()
+	await client.start(client.settings,null,true)
+	assert(client.status.phase=="ready" and client.calls==["catalog.json"])
+	client.doc = client.doc.duplicate(true)
+	client.doc.loading.md5 = "1".repeat(32)
+	assert(Catalog.needs_confirmation(client.store.last,client.doc,1))
+	panel.free()
+	print("PASS resource approval, cancellation, repeat, unchanged cache and screen-only change")

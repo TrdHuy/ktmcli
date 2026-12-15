@@ -63,6 +63,9 @@ func decide(intent:Dictionary) -> String:
 		"answer":
 			if phase=="playing":
 				return "answer"
+		"answer_update":
+			if intent.get("accepted") is bool:
+				return intent.op
 		"outfit","retry":
 			return intent.op
 	return ""

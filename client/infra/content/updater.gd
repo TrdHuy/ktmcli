@@ -93,7 +93,16 @@ func required_pack(item:Dictionary) -> bool:
 			break
 	return false
 
-func start(config:Dictionary,measure=null):
+signal update_answer(accepted:bool)
+
+func answer_update(accepted:bool) -> bool:
+	if not busy or status.phase!="confirm":
+		return false
+	status.phase = "checking"
+	update_answer.emit(accepted)
+	return true
+
+func start(config:Dictionary,measure=null,interactive:=false):
 	if busy:
 		return
 	busy = true
@@ -107,6 +116,13 @@ func start(config:Dictionary,measure=null):
 	var reason := "catalog"
 	if Catalog.valid(doc,settings.app_version):
 		reason = ""
+		var previous = store.previous()
+		if interactive and Catalog.needs_confirmation(previous,doc,settings.app_version):
+			status.phase = "confirm"
+			if not await update_answer:
+				status.phase = "cancelled"
+				busy = false
+				return
 		var missing := []
 		for id in Catalog.required(doc.packs):
 			var item:Dictionary = doc.packs[id]
@@ -114,7 +130,7 @@ func start(config:Dictionary,measure=null):
 				missing.append(item)
 			else:
 				print("CACHE ",item.url)
-		if doc.has("loading") and (missing or Startup.changed(store.previous(),doc.loading)):
+		if doc.has("loading") and (missing or Startup.changed(previous,doc.loading)):
 			background = await loading_image(doc.loading,Startup.native_cache(),measure)
 			if not background:
 				status = {"phase":"error","version":"","reason":"loading_image"}

@@ -4,6 +4,10 @@ extends RefCounted
 static func message(content:String,title:String="Thông báo",ok=null,cancel=null) -> Dictionary:
 	return {"title":title,"content":content,"ok":ok,"cancel":cancel,"welcome":false}
 
+static func update_resources() -> Dictionary:
+	return message("Có tài nguyên cần tải, ấn OK để bắt đầu tải xuống.","Thông báo",
+		{"op":"answer_update","accepted":true},{"op":"answer_update","accepted":false})
+
 static func welcome(content:String="Nội dung bài văn tế...",title:String="Xin chào") -> Dictionary:
 	var dialog := message(content,title,{})
 	dialog.welcome = true

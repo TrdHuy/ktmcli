@@ -302,6 +302,9 @@ func handle(intent:Dictionary):
 			get_tree().quit()
 		"reconnect":
 			infra.perform(op,intent)
+		"answer_update":
+			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
+				get_tree().quit()
 		"retry":
 			if infra.get_update_status().reason in ["loading_image","missing_pack"]:
 				get_tree().quit()
@@ -593,6 +596,12 @@ func _process(delta):
 			ui.layout(view)
 			return
 		var status:Dictionary = infra.get_update_status()
+		if status.phase=="confirm":
+			ui.layout(view)
+			if not ui.client_dialog.visible:
+				ui.client_dialog.present(preload("res://app/client_dialog.gd").update_resources())
+				print("UPDATE_CONFIRM")
+			return
 		if ui.startup.finish_download(status):
 			waiting = true
 			ui.layout(view)
