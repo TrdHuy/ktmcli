@@ -3655,6 +3655,8 @@ func check_attention():
 	print("PASS NPC facing, independent instances, rescheduling and restoration")
 
 func check_layers():
+	preload("res://tests/wardrobe.gd").run(preload("res://game/actors/wardrobe.gd"),
+		preload("res://game/actors/presentation.gd"),preload("res://infra/content/updater.gd"))
 	var rack = preload("res://game/actors/wardrobe.gd").new()
 	var skin := {"Head":"helm11","Armor":"armor01","Weapon":"danshoujian01","Mantle":"","Rider":""}
 	var data := {"order":{"DEFAULT":{"Dirs":{"6":[5.0,0.0]}},"MeleeWRun":{"Layers":{"96":[0.0,5.0]}}},

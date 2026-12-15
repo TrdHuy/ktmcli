@@ -28,8 +28,11 @@ static func wardrobe(parts:Dictionary,items:Dictionary,male:bool,ids:Array,mount
 	for i in 5:
 		var slot:String = ["Armor","Weapon","Head","Mantle","Rider"][i]
 		var table:Dictionary = parts.get(slot if i==4 else sex+slot,{})
-		var item:Dictionary = items.get(str(ids[i]),{})
+		var item:Dictionary = items.get(str(ids[i]),{}) if i<ids.size() else {}
 		var code:int = item.get("ResMale" if male or i==4 else "ResFemale",-1)
 		var base:String = table.get("0","") if i<3 else ""
 		result[slot] = table.get(str(code),base) if i<4 or mounted else ""
+	# Mount state arrives independently of the horse item or its sprite table.
+	if mounted:
+		result.IsRiding = true
 	return result
