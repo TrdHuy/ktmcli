@@ -3114,6 +3114,27 @@ func check_resource_slices():
 func check_overlays():
 	var ui = preload("res://ui/view.gd").new()
 	root.add_child(ui)
+	var notices = ui.notifications
+	notices.layout(Vector2(1280,720))
+	for i in 5:
+		notices.push("Thông báo %d"%i)
+	assert(notices.messages.size()==4 and notices.messages[0].node.text=="Thông báo 1")
+	notices._process(5.0)
+	assert(notices.messages[0].node.modulate.a==1)
+	notices._process(1)
+	assert(is_equal_approx(notices.messages[0].node.modulate.a,0.5))
+	notices.broadcast("<color=red>One</color>")
+	notices.broadcast("Two")
+	notices._process(1)
+	assert(notices.messages.is_empty() and notices.caption.text=="One")
+	notices._process(8)
+	assert(notices.gap==2)
+	notices._process(1.9)
+	assert(notices.caption.text=="One")
+	notices._process(.11)
+	assert(notices.caption.text=="Two")
+	notices.reset()
+	assert(not notices.is_processing() and not notices.marquee.visible)
 	var buttons := [ui.nearby.launch,ui.agenda.open,ui.skill_tree.launch,ui.tokens.launch,ui.welfare.launch,ui.guild.launch,
 		ui.settings.launch,ui.family.launch,ui.friends.launch,ui.mail.launch,ui.prayer.launch,
 		ui.crafting.launch,ui.profile.launch,ui.book.launch,ui.shells.launch,ui.mount,ui.auto_panel.launch,ui.team.launcher]

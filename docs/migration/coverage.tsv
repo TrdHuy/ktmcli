@@ -670,3 +670,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/FactionBattle/Round/UIFaction
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/SongJinRankingBoard/UISongJinRankingBoard_PlayerInfo.cs	bf2abf49d7b7be33e6d9422468af96b77769f1ba	PARTIAL	client/ui/standings.gd	128	client/tests/standings_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SpecialEvents/TeamBattle/UITeamBattle_RankingBoard_TeamInfo.cs	e099fb4e4f74bb37cee87693435acbe7c23fb90d	PARTIAL	client/ui/standings.gd	128	client/tests/standings_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Enhance/UIEnhance.cs	8d5f29b9328a1982e1db4cf5015c690386954b23	PARTIAL	client/game/enhance.gd	128	client/tests/enhance.gd
+Assets/Scripts/FSPlay/KiemVu/UI/UINotificationTip/UINotificationTip.cs	45440b0f8a3985fa007387a10779f72eb7860ba4	PARTIAL	client/ui/notifications.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIFadeOutText.cs	04c263968fad1aee7acb0685047f86fd185bd26b	PORTED	client/ui/notifications.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/SystemNotification/UISystemNotification.cs	9990803edce18bbfd1f9c98d19a768ea28cad6da	PARTIAL	client/ui/notifications.gd	128	client/check.gd
