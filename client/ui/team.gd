@@ -156,6 +156,7 @@ func open():
 func choose(op:String,id:int):
 	if op=="close":
 		panel.hide()
+		events.append({"op":"team","action":"close","other":-1})
 		return
 	if op in ["accept","decline"]:
 		if state.invite.is_empty():
@@ -190,7 +191,7 @@ func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textu
 	images = textures
 	areas = maps
 	cards = looks
-	mini.apply(data,me,schools,portraits,textures)
+	mini.apply({"id":data.id,"leader":data.leader,"members":data.get("live",data.members)},me,schools,portraits,textures)
 	var previous := state
 	state = data
 	dialog.visible = not state.invite.is_empty()

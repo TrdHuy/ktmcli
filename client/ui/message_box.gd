@@ -44,25 +44,29 @@ func layout(view:Vector2):
 
 static func integer(text:String) -> bool:
 	var trimmed := text.strip_edges()
-	return trimmed.is_valid_int() and trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
+	if not trimmed.is_valid_int() or trimmed.lstrip("+-0").length()>10:
+		return false
+	return trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
 func present(row:Dictionary):
 	if row.has("pin") and details.has("pin"):
 		return
-	var params:Array = row[5]
+	var params:Array = row[5] if row[5] is Array else []
 	var kind:int = row[2]
 	if kind not in [0,1,2]:
 		return
 	if kind==0 and (params.is_empty() or not integer(params[0])):
 		return
-	if kind==1 and not params.is_empty():
-		if params.size()<3:
-			return
-		for i in 3:
+	# Unity reads the three values in order in a single try block.
+	# Preserve each successful parse even if the next value is missing.
+	var numbers := [-2147483648,2147483647,0]
+	if kind==1:
+		for i in mini(3,params.size()):
 			if not integer(params[i]):
-				return
-	low = params[0].to_int() if kind==1 and not params.is_empty() else -2147483648
-	high = params[1].to_int() if kind==1 and not params.is_empty() else 2147483647
+				break
+			numbers[i] = params[i].to_int()
+	low = numbers[0]
+	high = numbers[1]
 	details = row
 	title.text = str(row[3]) if kind==0 and row[3]!=null else ""
 	content.text = str(row[4]) if row[4]!=null else ""
@@ -80,7 +84,7 @@ func present(row:Dictionary):
 	edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER if kind==1 or edit.secret else LineEdit.KEYBOARD_TYPE_DEFAULT
 	edit.text = ""
 	if kind==1:
-		edit.text = "0" if params.is_empty() else params[2]
+		edit.text = str(numbers[2])
 		changed(edit.text)
 	elif kind==2 and not params.is_empty():
 		edit.text = params[0]
@@ -147,10 +151,11 @@ func reply(ok:bool):
 			return
 		value = str(maxi(low,mini(high,edit.text.to_int())))
 	if ok and details[2]==2:
-		if edit.text.is_empty():
-			content.text = "Hãy nhập giá trị!"
+		value = RegEx.create_from_string("<[a-zA-Z/].*?>").sub(edit.text,"",true)
+		value = RegEx.create_from_string("[ \t]+").sub(value.strip_edges()," ",true)
+		if value.is_empty():
+			warning = "Hãy nhập giá trị!"
 			return
-		value = edit.text
 	events.append({"op":"message_reply","id":details[1],"kind":details[2],"accepted":ok,"value":value})
 	dismiss()
 

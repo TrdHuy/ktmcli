@@ -59,6 +59,8 @@ static func check(ui,team,model):
 	ui.receive(team.snapshot(),schools,portraits,textures)
 	assert(ui.panel.visible and not ui.mini_active(0,false))
 	ui.choose("close",-1)
+	assert(ui.events.pop_front().action=="close")
+	team.dismiss()
 	assert(ui.mini_active(0,false))
 	var attrs = model.encode("team_member_attributes",{1:75,2:5,3:80,4:70,5:28,6:88,7:3,8:2})
 	team.ingest(50023,PackedByteArray([10,attrs.size()])+attrs,9)

@@ -2604,6 +2604,7 @@ func check_revival():
 	print("PASS revival choices, timeout, player identity and resource restoration")
 
 func check_messages():
+	preload("res://tests/social_wire.gd").notifications(root,AidTransport,preload("res://ui/message_box.gd"),preload("res://ui/event_board.gd"))
 	const Model = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var box = preload("res://ui/message_box.gd").new()
