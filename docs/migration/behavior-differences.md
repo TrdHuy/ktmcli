@@ -24,6 +24,12 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 16 · Không tìm thấy phần thưởng Du Long | `UIYouLong.cs:427–430` dùng mã và số lượng từ `CurrentAward` khi nhận lệnh xóa. Nếu dữ liệu trống có nguy cơ lỗi. | [Giữ các ô còn lại và chặn nhận hoặc đổi thưởng chưa xác định](../../client/ui/rounds.gd). Khi có hai phần thưởng giống nhau chỉ xóa một ô. | [Gói 50095 chứa vật phẩm lạ và phần thưởng trùng](../../scripts/test_rounds.gd) |
 | 17 · Đổi mục tiêu khi đang chạm khung chân dung | `UIOtherRoleFace.cs:277,290–291` đọc RoleID hiện tại và kiểm tra sự tồn tại. | [Đối chiếu cả bản ghi lúc nhấn và thả](../../client/ui/other_face.gd). Hủy nếu đổi sang B, bot hoặc có bản ghi mới trùng ID của A. Khi A chỉ đổi HP vẫn xem được A. | [Thay mục tiêu và dùng lại ID](../../client/tests/other_face.gd) |
 | 18 · Ngũ hành hoặc máu tối đa không hợp lệ | `UIMonsterFace.cs:230` gán hình khi dữ liệu hợp lệ. `PlayZone_UI_Role.cs:491,518` bỏ qua một số cập nhật nếu HP tối đa bằng 0. | [Xóa hình ngũ hành cũ](../../client/ui/monster_face.gd) và [đặt thanh máu về rỗng khi không có mẫu số](../../client/ui/target_face.gd) để tránh hiển thị chỉ số của mục tiêu trước. | [Đổi quái, 250/0 và xóa mục tiêu](../../client/tests/monster_face.gd) |
+| 19 · Ẩn bảng sự kiện giữa lúc thu gọn | `UIEventBroadboardMini.cs:174–186` dừng các coroutine, khi mở lại cập nhật mô tả và bố cục. Chưa thấy xử lý đoạn trượt còn dở. | [Đặt bảng vào vị trí cuối khi bị ẩn](../../client/ui/event_board.gd) để nút mở vẫn bấm được khi bảng trở lại. | [Gửi 50063 sau 50 ms và mở lại](../../scripts/test_event_board.gd) |
+
+## Điều chỉnh bố cục
+
+- [Thanh trạng thái và khung mục tiêu](../../scripts/test_hud_spacing.gd) dùng khoảng trống giữa cụm nhân vật và bản đồ. Nút Đội ngũ nằm dưới thanh thể lực. Kích thước và vị trí khác prefab để tránh che tên, hiệu ứng và nút thu gọn bản đồ.
+- [Thanh kỹ năng](../../client/ui/hud/skill_bar.gd) giữ vị trí các ô đang dùng trên Godot để tránh nút thuốc và khinh công. Ưu tiên combo và phục hồi của bộ tự đánh còn thiếu. Đây là phần chưa port xong.
 
 ## Đang đối chiếu với Unity
 
@@ -31,6 +37,6 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 
 ## Chạy lại
 
-Đặt biến môi trường `G` trỏ tới Godot như trong README rồi chạy `python3 scripts/test_world.py`. Các nhóm `nearby`, `interaction_guards`, `player_shop` và `resource_bonus` bao phủ các dòng 01–07 và 09–13. Dòng 08 cần chạy kiểm tra tài nguyên và `check_charts` trong bộ tích hợp với đầu vào Unity đã ghim. Dòng 14 chạy trong bộ kiểm thử luyện hóa và dòng 15 trong `family_ui`. Dòng 16 chạy trong `rounds`. Dòng 17–18 chạy trong `check_nearby` và `world_click`. Nhóm `forge_dispatch` kiểm tra luồng đặt và tháo vật phẩm từ thẻ thông tin.
+Đặt biến môi trường `G` trỏ tới Godot như trong README rồi chạy `python3 scripts/test_world.py`. Các nhóm `nearby`, `interaction_guards`, `player_shop` và `resource_bonus` bao phủ các dòng 01–07 và 09–13. Dòng 08 cần chạy kiểm tra tài nguyên và `check_charts` trong bộ tích hợp với đầu vào Unity đã ghim. Dòng 14 chạy trong bộ kiểm thử luyện hóa và dòng 15 trong `family_ui`. Dòng 16 chạy trong `rounds`. Dòng 17–18 chạy trong `check_nearby` và `world_click`. Dòng 19 chạy trong `event_board`. Nhóm `forge_dispatch` kiểm tra luồng đặt và tháo vật phẩm từ thẻ thông tin.
 
 Khi phát hiện khác biệt mới, ghi tình huống, mốc Unity, tác động tới người chơi, quyết định xử lý và test đi kèm. Ghi rõ khi có bằng chứng chạy trực tiếp trên Unity hoặc Android. Nếu còn thiếu bằng chứng, giữ trạng thái đang đối chiếu.
