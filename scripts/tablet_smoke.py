@@ -126,7 +126,7 @@ class Tablet:
         if path:
             path.write_bytes(self.adb("exec-out", "screencap", "-p"))
 
-    def start(self, guest=None, perf=False):
+    def start(self, guest=None, perf=False, login_audio=False):
         self.since = self.shell("date", "+%s.000").strip()
         self.shell(
             "am",
@@ -143,6 +143,8 @@ class Tablet:
         self.wait("VILLAGE_READY", 220)
         time.sleep(1)
         self.capture(guest)
+        if login_audio:
+            self.wait("QA_LOGIN_MUSIC_STARTED", 45)
         self.fill(961, 467, os.environ["QA_USER"])
         self.fill(961, 594, os.environ["QA_PASSWORD"])
         self.tap(961, 810)
@@ -214,6 +216,24 @@ class Tablet:
         self.tap(1704, 150)
         self.wait("TEAM_PANEL_CLOSED", 10)
 
+    def inspect_portraits(self, path):
+        # Inspect the current QA profile without tapping a replacement portrait.
+        self.tap(108, 120)
+        self.wait("QA_PROFILE_OPEN", 12)
+        self.tap(595, 435)
+        self.wait("QA_PICKER_OPEN", 10)
+        time.sleep(0.5)
+        self.capture(path)
+        self.focus()
+        self.shell("input", "swipe", "962", "730", "961", "535", "460")
+        self.wait("QA_PICKER_SCROLLED", 8)
+        time.sleep(0.6)
+        self.capture(path.with_name(path.stem + "-scroll.png"))
+        self.tap(1218, 469)
+        self.wait("QA_PICKER_CLOSED", 8)
+        self.tap(1317, 302)
+        self.wait("QA_PROFILE_CLOSED", 8)
+
     def inspect_chat(self):
         # Centered panel, blank draft. No keyboard, text entry or screenshots.
         self.tap(636, 1110)
@@ -268,9 +288,11 @@ if __name__ == "__main__":
     )
     p.add_argument("--chat", action="store_true", help="Open chat and close an empty draft")
     p.add_argument("--clock", action="store_true", help="Wait for the first two-minute 831 sample")
+    p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
+    p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     args = p.parse_args()
-    if (args.chat or args.clock) and not args.perf:
-        p.error("--chat and --clock require --perf with the QA build")
+    if (args.chat or args.clock or args.login_audio or args.portrait_image) and not args.perf:
+        p.error("Chat, clock, login audio and portrait checks require --perf with the QA build")
     os.umask(0o077)
     for key in ("QA_USER", "QA_PASSWORD"):
         if not re.fullmatch(r"[a-zA-Z0-9_.@-]{1,40}", os.getenv(key, "")):
@@ -278,10 +300,12 @@ if __name__ == "__main__":
     device = Tablet(args.serial)
     device.install(args.apk)
     device.connect()
-    region = device.start(args.guest, args.perf)
+    region = device.start(args.guest, args.perf, args.login_audio)
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
+    if args.portrait_image:
+        device.inspect_portraits(args.portrait_image)
     if args.chat:
         device.inspect_chat()
     if args.settings_image:

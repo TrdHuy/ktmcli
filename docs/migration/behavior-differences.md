@@ -41,6 +41,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 33 · Giữ tay trong bảng Bạn bè hoặc Bang hội | `UIHideIfClickedOutSide.cs:87–99` xét các lần chạm mỗi khung. `Utils.cs:344–360` chỉ coi lần bắt đầu chạm là ở trong. Bảng có thể tự đóng trước khi nhả tay. | [Godot](../../client/ui/outside_press.gd) chỉ xét lúc nhấn xuống, đóng sau 100 ms nếu ở ngoài. Khi bảng Bạn bè đổi người trước khi thả, hủy thao tác để tránh chọn nhầm. Chờ duyệt hành vi giữ tay. | [Kiểm thử nhấn, đổi người và nhả tay](../../scripts/test_control_input.gd). |
 | 34 · Kinh nghiệm sau khi chế tạo | `KT_TCPHandler_RoleAttributes.cs:243–259` đọc trường đầu của 50059 như mã nghề. GameServer `KT_TCPHandler_Crafting.cs:125–143` gửi mã công thức. | Nếu phản hồi khớp công thức đang chờ, [Godot](../../client/infra/network/driver/craft_feedback.gd) lấy nghề của công thức đó để không cộng nhầm nghề cùng mã. Các phản hồi khác theo cách đọc Unity. | [Kiểm thử](../../scripts/test_skill_windows.gd) dùng công thức 2 thuộc nghề 1, gói 50057 đến trước hoặc sau 50059. Chưa chế trên tài khoản thật. |
 | 35 · Đi sát mép cổng | `Teleport_Event.cs:45` kích hoạt khi khoảng cách bằng bán kính. GameServer `KT_TCPHandler_Map.cs:260–264` bỏ qua yêu cầu tại đó. | [Godot](../../client/game/gates.gd) để nhân vật đi tiếp vào trong bán kính rồi mới dừng và gửi 123. Bản QA bật đo ghi khoảng cách cục bộ, không ghi tọa độ. | [check_gates](../../client/check.gd) kiểm tra 99, 100 và 101 với bán kính 100. Lượt kẹt 28 → 6 chưa có vị trí phía server để xác nhận cùng nguyên nhân. |
+| 36 · Nhân vật khi chờ ảnh mới | `CharacterAnimation2D.cs:1126` ưu tiên giữ hình cho nhân vật chính đang di chuyển. `AnimationLoadTests.cs:41–66` kiểm tra xóa renderer của đối tượng mới. | [Godot](../../client/ui/role_preview.gd) giữ khung gần nhất khi cùng nhân vật đổi đồ hoặc đang chờ ảnh, kể cả người chơi khác. Đổi người hay thoát cảnh thì xóa để tránh hiện nhầm. | [Xem trước](../../client/tests/role_previews.gd), [nhảy và tiếp đất](../../scripts/test_character_travel.gd). Chưa kiểm bằng hai tài khoản thật. |
+| 37 · Chuyển máy chủ | `TCPGame.cs:212` có thể nối mã tài khoản thành trường thứ 14. `KT_TCPHandler_Core.cs` ở hai bản server đều chấp nhận 13 trường. | [Godot](../../client/infra/network/driver/server_switch.gd) dùng 13 trường. Với cấu hình QA, chỉ chuyển tới cổng đã khai báo, báo lỗi khi chưa có đường chuyển. | [Mô phỏng 14000](../../client/tests/server_switch.gd) kiểm tra đổi máy chủ, trở về, từ chối đích lạ và kết nối lại. Chưa có cụm liên máy chủ thật để nghiệm thu. |
 
 ## Điều chỉnh bố cục
 
@@ -58,6 +60,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 - [Gói đồng hồ 831](../../client/infra/network/driver/timing.gd) chuyển mili giây sang đơn vị 100 ns, bỏ phản hồi âm hoặc sai nhân vật. Máy chủ QA hiện chỉ ghi độ lệch. [Kiểm thử](../../scripts/test_scene_idle.gd) kiểm tra thời gian hiệu ứng vẫn dùng gói 23.
 
 ## Đang đối chiếu với Unity
+
+`Character_BackgroundWork.cs` cập nhật thứ tự theo chiều sâu mỗi 200 ms. `GSprite.cs:179` còn ghi lại vị trí khi di chuyển. Godot sắp theo trục Y mỗi khung hình. Cần đối chiếu lúc hai nhân vật đi qua nhau.
 
 Khi nhiều đối tượng chồng lên nhau, Godot xét giao diện, nhân vật, đồ rơi, NPC và quái theo thứ tự xử lý đầu vào và tọa độ Y. [Vùng chạm](../../client/game/input/world_click.gd) lấy từ prefab. Chưa xác nhận thứ tự ưu tiên trùng với kết quả va chạm Unity trên thiết bị.
 
