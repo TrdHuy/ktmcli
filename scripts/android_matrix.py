@@ -66,7 +66,7 @@ def launch(mode, version, expected, reason=""):
         time.sleep(0.4)
         if mode == "v2":
             shot("update-confirm")
-        adb("shell", "input", "tap", "790", "698")
+        adb("shell", "input", "tap", "790", "665")
     lines = wait(pid, "VILLAGE_READY")
     requests = [row.split()[1] for row in trace.read_text().splitlines()[start:]]
     marker = "CONTENT phase=ready version=" + version + " reason=" + reason

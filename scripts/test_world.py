@@ -16,6 +16,7 @@ CASES = {
     "sprite_buffs": "sprite buffs",
     "scene_updates": "scene updates",
     "scene_headers": "scene headers",
+    "dialog_frame": "dialog frame",
     "first_screen": "first screen",
     "loading_panels": "loading panels",
     "login_audio": "login audio repeat",

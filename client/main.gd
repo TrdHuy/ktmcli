@@ -42,7 +42,9 @@ func _ready():
 				print("QA_PICKER_SCROLLED"),CONNECT_ONE_SHOT)
 	game.trip.diagnostics = infra.trace_portals()
 	var config:Dictionary = flow.config()
-	ui.first_screen.present(infra.first_screen(config.app_version))
+	var initial:Dictionary = infra.first_screen(config.app_version)
+	ui.first_screen.present(initial)
+	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
 	infra.start_update(config)
 
 func _notification(what):
@@ -625,6 +627,8 @@ func _process(delta):
 			ui.layout(view)
 			return
 		var assets:Dictionary = infra.take_assets()
+		if not ui.client_dialog.frame.texture:
+			ui.client_dialog.frame.decorate(infra.dialog_art())
 		waiting = true
 		status.background = assets.textures.get("config_back")
 		ui.startup.textures = assets.textures

@@ -1,5 +1,6 @@
 """Extract the two selection animations from pinned inputs for the selection pack."""
 
+import io
 import json
 import re
 import sys
@@ -9,6 +10,22 @@ import UnityPy
 from PIL import Image
 
 from inputs import CLIENT, git, read
+
+
+def dialog(out):
+    sheet = Image.open(io.BytesIO(read("Client", "Assets/Resources/KiemVu/Images/UI/MessageBox.png")))
+    if sheet.size != (1024, 1024):
+        raise ValueError("Unexpected prompt sheet size")
+    # The pinned metadata stores lower-left coordinates for each sprite.
+    atlas = Image.new("RGBA", (700, 457))
+    for x, y, width, height, destination in [
+        (1, 623, 700, 400, (0, 0)),
+        (703, 968, 160, 55, (0, 402)),
+        (703, 911, 160, 55, (162, 402)),
+    ]:
+        top = sheet.height - y - height
+        atlas.paste(sheet.crop((x, top, x + width, top + height)), destination)
+    atlas.save(out / "role_intro_dialog.png")
 
 
 def welcome(out):
@@ -22,6 +39,7 @@ def welcome(out):
 
 
 def build(out):
+    dialog(out)
     welcome(out)
     prefab = read("Client", "Assets/Resources/KiemVu/Prefabs/UINew/RoleManager/UIRoleManager.prefab").decode()
     objects = dict(re.findall(r"^--- !u!\d+ &(\d+)\n(.*?)(?=^--- |\Z)", prefab, re.M | re.S))
