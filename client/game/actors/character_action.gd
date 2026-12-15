@@ -13,6 +13,7 @@ var dead := false
 var last_layer := ""
 var replay := false
 var cursor := 0
+var playback := 0
 var remaining := 0
 var next_frame := 0.0
 var repeat_wait := false
@@ -107,6 +108,7 @@ func sample(frames:Array,layer:String) -> Array:
 		return []
 	var interval := duration/(hits*frames.size())
 	if replay or last_layer!=layer:
+		playback += 1
 		replay = false
 		last_layer = layer
 		cursor = 0
@@ -114,6 +116,7 @@ func sample(frames:Array,layer:String) -> Array:
 		next_frame = elapsed+interval
 		repeat_wait = false
 	elif repeat_wait:
+		playback += 1
 		# Repeating stances yield one frame before the next cycle.
 		repeat_wait = false
 		cursor = 0
@@ -128,6 +131,7 @@ func sample(frames:Array,layer:String) -> Array:
 			# The multi-hit completion callback starts its next attack at once.
 			remaining -= 1
 			if remaining>0:
+				playback += 1
 				cursor = 0
 	return frames[mini(cursor,frames.size()-1)]
 

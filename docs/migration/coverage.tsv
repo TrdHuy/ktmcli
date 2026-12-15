@@ -241,7 +241,6 @@ Assets/Scripts/FSPlay/GameEngine/Common/ConvertExt.cs	6612bdeed18f638184976a5710
 Assets/Scripts/FSPlay/KiemVu/Entities/LoadObject/Map.cs	46dd98405e4c7bea55df9245314e0648f0fc6726	PARTIAL	client/ui/local_map.gd	63	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/TeleportData.cs	66ebb4f6a233429285c5f446cb374c88196c2259	PORTED	client/game/gates.gd	64	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Teleport/GTeleport.cs	80d7783a053b4076272e889d43fb5aba54a595fe	PARTIAL	client/game/gates.gd	64	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs	932bf0ed0634a8b05e5d7b3a0f0dc676f57802fa	PARTIAL	client/infra/content/asset_loader.gd	64	scripts/convert.py
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Disconnect/UIDisconnected.cs	1e22aceee91d2a851e7216d85aae4ff469c1deb9	PORTED	client/ui/disconnected.gd	65	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Utilities/KTZipFileManager.cs	fb1df3c13cf14bcda6c3ec42619d7c73f80a2dac	PARTIAL	client/infra/content/archive.gd	66	scripts/reference/Archive.cs
 Assets/Tests/Editor/ResourceUpdateTests.cs	1b8737dbb54cdf67eaaf820d74a130562a55c332	PORTED	client/check.gd	66	client/check.gd
@@ -299,7 +298,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPi
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
-Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/actors/conditions.gd	105	client/check.gd
@@ -774,3 +772,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlBu
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs	95c187a678953c964568362291a42a1122ba2333	PORTED	client/ui/bottom_bar.gd	128	client/tests/control_buttons.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Face.cs	017e834ddda6eda0e04db061bc867df275f3abbd	PORTED	client/ui/portrait_picker.gd	128	scripts/test_portrait_picker.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UINotificationTip/UINotificationTip.cs	45440b0f8a3985fa007387a10779f72eb7860ba4	PORTED	client/ui/notifications.gd	128	scripts/test_broadcast.gd
+Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs	932bf0ed0634a8b05e5d7b3a0f0dc676f57802fa	PORTED	client/game/actors/wardrobe.gd	128	client/tests/actor_animation.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PORTED	scripts/layer_packs.py	128	scripts/test_character_catalog.py

@@ -11,7 +11,7 @@ func bind(sounds:Dictionary):
 	cycle = -1
 
 func advance(action:String,iteration:int,cue:String):
-	if pose==action and cycle==iteration:
+	if pose==action and cycle==iteration and stream==clips.get(cue):
 		return
 	pose = action
 	cycle = iteration
