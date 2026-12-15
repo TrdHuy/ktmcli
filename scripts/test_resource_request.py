@@ -42,6 +42,8 @@ def run(godot):
             elif key == "actors.zip":
                 code = 500 if hits[key] == 1 else 200
                 data = b"actors"
+            elif key in ("binary", "short"):
+                data = bytes([0, 1, 255, 195, 169, 10])
             elif key == "chunks":
                 data = b"a" * 65536 + b"b" * 65536
             elif key in ("204", "200", "500", "404"):
@@ -52,7 +54,7 @@ def run(godot):
                 code = 404
                 data = b"missing pack"
             self.send_response(code)
-            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Length", str(100 if key == "short" else len(data)))
             self.end_headers()
             if key == "chunks":
                 self.wfile.write(data[:65536])
@@ -75,12 +77,15 @@ def run(godot):
                 env=dict(os.environ, HOME=tmp, XDG_DATA_HOME=tmp), timeout=25, text=True,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             )
+        except subprocess.TimeoutExpired as error:
+            print((error.stdout or b"").decode(errors="replace")[-1400:], flush=True)
+            raise
         finally:
             server.shutdown()
             thread.join()
     print(result.stdout, end="")
     assert result.returncode == 0 and "ERROR" not in result.stdout and "PASS transfer" in result.stdout
-    assert hits == {"chunks": 1, "204": 1, "200": 2, "404": 1, "500": 1, "catalog.json": 2,
+    assert hits == {"binary": 2, "short": 3, "chunks": 1, "204": 1, "200": 2, "404": 2, "500": 1, "catalog.json": 2,
                     "actors.zip": 2, "world.zip": 1, "regions/3.json": 1, "regions/4.json": 1,
                     region["grid"]["url"]: 1, region["images"]["url"]: 1}, hits
     print("PASS transfer request counts")

@@ -774,3 +774,6 @@ Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8d
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/character_cycle.gd	128	client/tests/actor_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Download.cs	b74d6e0cc5f512e7d3a08996b64f7f3c1d4b9fe4	PORTED	client/infra/content/map_retry.gd	128	scripts/test_map_download.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_GameResDownload.cs	12ea50313d6f639a626748a7dfad12fd3607ab4b	PORTED	client/main.gd	128	scripts/test_map_download.gd
+Assets/Tests/Editor/DownloadHttpTests.cs	d525b8f9e8d82d6b4c3a23d5e48e4f7b5a3151ff	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
+Assets/Tests/Editor/DownloadWriterTests.cs	3da5a22af82047b00a2e97f9106ffcd3e1bb4b77	PARTIAL	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
+Assets/Tests/Editor/ResourceReadTests.cs	ddc5346d58e3faed9c3e917a0a9fe949881f1587	PORTED	client/infra/content/resource_request.gd	128	scripts/test_resource_request.py
