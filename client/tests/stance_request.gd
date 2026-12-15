@@ -63,6 +63,11 @@ static func check(root,game,driver,codec,actions,transport):
 	assert(not game.skill_finished(1499) and game.skill_finished(1500))
 	clock.confirm({"IsSkillNoAddAttackSpeedCooldown":true},1450)
 	assert(not game.skill_finished(1549) and game.skill_finished(1550))
+	# Single precision makes speed 25 take just over 650 ms. The next
+	# integer tick is the first one that satisfies the comparison.
+	session.attack_speed = 25
+	clock.update(session,factions)
+	assert(not game.skill_finished(1650) and game.skill_finished(1651))
 	session.attack_speed = -1
 	clock.update(session,factions)
 	assert(not game.skill_finished(1799) and game.skill_finished(1800))
