@@ -1,47 +1,58 @@
 extends ColorRect
 
+# Coordinates are in the original 1080-high UI space. The panel pivots
+# around its upper midpoint, as does the icon slot.
+const OFFSET := Vector2(0,100)
 var icon := TextureRect.new()
 var title := Label.new()
+var level := Label.new()
 var details := RichTextLabel.new()
 var close := Button.new()
 
 func _ready():
 	hide()
+	set_process(false)
 	color = Color("10151cf5")
-	size = Vector2(470,222)
-	for node in [icon,title,details,close]:
+	size = Vector2(500,309)
+	for node in [icon,title,level,details,close]:
 		add_child(node)
-	icon.position = Vector2(15,14)
-	icon.size = Vector2(48,48)
+	icon.position = Vector2(18,18)
+	icon.size = Vector2(94,94)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	title.position = Vector2(76,12)
-	title.size = Vector2(320,50)
+	title.position = Vector2(130,14)
+	title.size = Vector2(274,70)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title.clip_text = true
-	title.add_theme_font_size_override("font_size",20)
+	title.add_theme_font_size_override("font_size",26)
 	title.add_theme_color_override("font_color",Color("ffdf92"))
+	level.position = Vector2(130,86)
+	level.add_theme_font_size_override("font_size",26)
 	close.text = "×"
-	close.add_theme_font_size_override("font_size",30)
-	close.size = Vector2(56,54)
-	close.position = Vector2(406,8)
+	close.add_theme_font_size_override("font_size",42)
+	close.size = Vector2(100,100)
+	close.position = Vector2(400,0)
 	close.pressed.connect(dismiss)
-	details.position = Vector2(16,75)
-	details.size = Vector2(438,132)
-	details.add_theme_font_size_override("normal_font_size",21)
+	details.position = Vector2(24,135)
+	details.size = Vector2(452,152)
+	details.add_theme_font_size_override("normal_font_size",26)
 	details.bbcode_enabled = true
 
 func dismiss():
 	hide()
 	print("EFFECT_CLOSED")
 
-func display(effect:Dictionary,origin:Vector2,sheet:Texture2D):
-	var slice := AtlasTexture.new()
-	slice.atlas = sheet
-	var box:Array = effect.icon
-	slice.region = Rect2(box[0],box[1],box[2],box[3])
-	icon.texture = slice
-	position = (origin+Vector2(0,61)).clamp(Vector2.ZERO,(get_viewport_rect().size-size).max(Vector2.ZERO))
-	title.text = "%s\nCấp %d"%[effect.name,effect.level]
+func display(effect:Dictionary,anchor:Vector2,texture:Texture2D):
+	icon.texture = texture
+	var view := get_viewport_rect().size
+	scale = Vector2.ONE*minf(view.x/1920.0,view.y/1080.0)
+	position = anchor+(OFFSET-Vector2(size.x/2,0))*scale
+	title.text = effect.name
+	level.text = "Cấp %d"%effect.level
 	details.text = preload("res://ui/hud/markup.gd").colors(effect.attributes)
-	details.scroll_to_line(0)
+	set_process(true)
 	show()
 	print("EFFECT_DETAIL ",effect.id)
+
+func _process(_dt):
+	set_process(false)
+	details.scroll_to_line(0)
