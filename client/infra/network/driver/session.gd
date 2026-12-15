@@ -462,11 +462,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				production.append(50058)
 				continue
 			if frame[0]==50059:
-				var parts:PackedStringArray = frame[1].get_string_from_utf8().split(":")
-				if parts.size()>0 and parts[0]=="-1":
-					production.append(50059)
-				elif parts.size()>=3 and parts[0].is_valid_int() and parts[1].is_valid_int() and parts[2].is_valid_int():
-					Updates.apply(50057,frame[1],character,peers)
+				if craft_feedback.finish(frame[1],character):
 					production.append(50059)
 				continue
 			if frame[0]==50140:
@@ -862,6 +858,7 @@ func drop(keep_servers:=false):
 	windows.clear()
 	forge_results.clear()
 	production.clear()
+	craft_feedback.clear()
 	team.clear()
 	shop.clear()
 	trade.clear()
@@ -1433,6 +1430,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	return reply
 
 var production := []
+var craft_feedback := preload("res://infra/network/driver/craft_feedback.gd").new()
 var hotkeys = preload("res://infra/network/driver/hotkeys.gd").new()
 var honors = preload("res://infra/network/driver/identity.gd").new()
 const Forge = preload("res://infra/network/driver/forge.gd")

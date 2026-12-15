@@ -10,16 +10,21 @@ var route := 0
 var points := 0
 var remaining := 0
 var added := {}
-var source := []
+var source
+
+# A skill list refresh replaces the array. Cooldown updates only edit
+# rows in place and should leave uncommitted points alone.
+func needs_refresh(learned,branch:int,available:int) -> bool:
+	return route!=branch or points!=available or not is_same(source,learned)
 
 func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,skills:Dictionary,basic:int):
 	route = branch
 	points = available
-	source = learned.duplicate(true) if learned is Array else []
+	source = learned
 	groups = [{"id":0,"name":"Chung","rows":[]}]
 	for sub in faction.get("Subs",{}).values():
 		groups.append({"id":int(sub.ID),"name":sub.Name,"rows":[],"ids":sub.SkillIDs.map(func(value):return int(value))})
-	if not faction:
+	if not faction or not source is Array:
 		choose(0)
 		return
 	if basic<1:

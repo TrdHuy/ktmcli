@@ -168,9 +168,12 @@ func perform(op:String,data:Dictionary):
 				driver.interrupted()
 				phase = "disconnected"
 		"craft":
-			if phase=="playing" and not driver.send_text(50058,str(data.id)):
-				driver.interrupted()
-				phase = "disconnected"
+			if phase=="playing":
+				if not driver.send_text(50058,str(data.id)):
+					driver.interrupted()
+					phase = "disconnected"
+				elif data.has("profession"):
+					driver.craft_feedback.sent(data.id,data.profession)
 		"warehouse":
 			if phase=="playing":
 				var packet:Array = driver.warehouse.request(data,driver.character,driver.role_id,driver.role_name,driver.tips)

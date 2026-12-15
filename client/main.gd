@@ -638,7 +638,7 @@ func _process(delta):
 	auto_context = {"aura":session.aura_key if session.aura_key else "-1_0","learned":session.learned,"faction":session.faction,"route":session.route}
 	auto_context.points = session.points
 	auto_context.level = session.vitals.get("level",0)
-	if ui.skill_tree.panel.visible and session.phase=="playing" and (tree.points!=session.points or tree.route!=session.route or (session.learned is Array and session.learned!=tree.source)):
+	if ui.skill_tree.panel.visible and session.phase=="playing" and tree.needs_refresh(session.learned,session.route,session.points):
 		refresh_tree(tree.selected)
 	if session.phase=="playing" and session.shortcuts is String and game.shortcuts!=session.shortcuts:
 		game.shortcuts = session.shortcuts
@@ -1191,6 +1191,7 @@ func send_recipe():
 	if order.has("warning"):
 		ui.notice(order.warning)
 	elif order:
+		order.profession = int(crafting.recipe.get("Belong",0))
 		infra.perform("craft",order)
 
 func craft_cards(rows:Array):
@@ -1204,7 +1205,7 @@ func craft_cards(rows:Array):
 	preload("res://game/bag_items.gd").decorate(cells,game.items,item_context())
 
 func produce(intent:Dictionary):
-	if not game.online:
+	if not game.online or (intent.action!="open" and not ui.crafting.panel.visible):
 		return
 	var depth := -1
 	match intent.action:
@@ -1217,7 +1218,8 @@ func produce(intent:Dictionary):
 			ui.crafting.panel.show()
 			depth = 0
 		"close":
-			ui.crafting.panel.hide()
+			if not crafting.pending:
+				ui.crafting.panel.hide()
 		"tab":
 			crafting.reset(intent.id)
 			depth = 0
@@ -1444,7 +1446,7 @@ func change_tree(intent:Dictionary):
 		return
 	match intent.action:
 		"open":
-			refresh_tree(0)
+			refresh_tree(tree.selected if menu.panel.visible else 0)
 		"tab":
 			tree.choose(intent.index)
 			menu.display(tree.view())
