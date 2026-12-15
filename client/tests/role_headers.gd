@@ -79,6 +79,15 @@ static func run(root,model,panel):
 	assert(entries[0].name=="Self" and entries[0].hp==33 and entries[0].point==Vector2(410,215))
 	assert(entries[1].name=="" and entries[1].title=="" and entries[1].guild=="" and entries[1].hp==-1)
 	assert(entries[1].color==model.ENEMY and entries[1].personal=="Role Title")
+	peer[16] = 18
+	panel.update_rows(model.project(state,session,titles,true),textures,1,23300)
+	assert(panel.rows[1].hp==-1)
+	peer[17] = 0
+	state.display[4] = 0
+	state.vitals.limits = [0,0]
+	panel.update_rows(model.project(state,session,titles,true),textures,1,23301)
+	assert(panel.rows[0].hp==33 and panel.rows[0].mp==66)
+	assert(panel.rows[1].hp==20 and panel.rows[1].mp==-1)
 	panel.show_chat(12,"Leaving",23400)
 	state.players = []
 	panel.update_rows(model.project(state,session,titles,true),textures,1,23401)

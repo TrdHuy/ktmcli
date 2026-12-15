@@ -67,6 +67,17 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
 				changed = true
 			life = {"start":now,"leader":row.leader,"mounted":row.mounted,"frames":0,"bubble_frames":0}
 			active[row.id] = life
+		# A zero maximum skips the slider update. A hidden slider still accepts
+		# valid samples while the role is present, even during the initial delay.
+		if row.has("hp_sample"):
+			if row.hp_sample>=0:
+				life.hp = row.hp_sample
+			if row.mp_sample>=0:
+				life.mp = row.mp_sample
+			if row.hp>=0:
+				row.hp = life.get("hp",0)
+			if row.mp>=0:
+				row.mp = life.get("mp",0)
 		life.seen = tick
 		if row.leader and life.mounted!=row.mounted:
 			life.mounted = row.mounted
