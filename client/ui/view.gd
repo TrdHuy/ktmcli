@@ -368,6 +368,7 @@ func open(textures:Dictionary):
 func draw_state(data:Dictionary):
 	if team.mini_active(data.get("margin",0),board.active) or board.active:
 		data.tasks = []
+	data.task_shift = team.mini.shift
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
