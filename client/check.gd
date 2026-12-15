@@ -3072,6 +3072,12 @@ func check_resource_slices():
 func check_overlays():
 	var ui = preload("res://ui/view.gd").new()
 	root.add_child(ui)
+	var buttons := [ui.agenda.open,ui.skill_tree.launch,ui.tokens.launch,ui.welfare.launch,ui.guild.launch,
+		ui.settings.launch,ui.family.launch,ui.friends.launch,ui.mail.launch,ui.prayer.launch,
+		ui.crafting.launch,ui.profile.launch,ui.book.launch,ui.shells.launch,ui.mount,ui.auto_panel.launch,ui.team.launcher]
+	for i in buttons.size():
+		for j in i:
+			assert(not buttons[i].get_global_rect().intersects(buttons[j].get_global_rect()),buttons[i].text+" / "+buttons[j].text)
 	for window in [ui.people,ui.team,ui.chat,ui.agenda]:
 		window.show()
 	for panel in [ui.people.panel,ui.team.panel,ui.team.dialog,ui.agenda.panel,ui.chat.panel]:
