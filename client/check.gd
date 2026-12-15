@@ -3787,6 +3787,7 @@ func check_clicks():
 	button.free()
 
 func check_timers():
+	preload("res://tests/timed_effects.gd").check(preload("res://game/actors/magic.gd").new(),preload("res://infra/network/driver/duel.gd").new(),preload("res://infra/network/driver/welfare.gd").new())
 	preload("res://tests/frame_tasks.gd").check(preload("res://ui/frame_tasks.gd").new())
 	var jobs = preload("res://game/actors/timers.gd").new()
 	jobs.once("turn",0,10)
