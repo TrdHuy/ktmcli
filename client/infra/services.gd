@@ -198,6 +198,11 @@ func session(watch:=0) -> Dictionary:
 func loading_status() -> Dictionary:
 	if loading.is_empty():
 		return {}
+	if loading.has("stage"):
+		var stage:String = loading.stage
+		if perf.active and not loading.actors:
+			perf.mark("map_"+stage)
+		return {"name":loading.name,"actors":loading.actors,"stage":stage}
 	var received:int = loading.done
 	if loading.has("request"):
 		received += loading.request.get_downloaded_bytes()
@@ -243,14 +248,21 @@ func load_pending():
 			loading = {}
 			return
 		loaded_map = id
-	elif id==6:
-		pending = {"markers":await content.landmarks(id,loading)}
+	else:
+		await content.prepare_region(id,loading)
+		if id==6:
+			pending = {"markers":await content.landmarks(id,loading)}
+			if flow and flow==perf.active:
+				perf.resources(loading.measure)
+	if loading.get("track"):
+		music.change(loading.track)
+	loading.stage = "complete"
+	await get_tree().create_timer(0.1).timeout
+	if connection.pending_map()!=id:
 		if flow and flow==perf.active:
-			perf.resources(loading.measure)
-	perf.mark("map_music")
-	var track := await content.soundtrack(id)
-	if track:
-		music.change(track)
+			perf.finish("interrupted")
+		loading = {}
+		return
 	loading.actors = true
 	loading.done = maxi(1,loading.total)
 	print("REGION_ASSETS_READY ",id)

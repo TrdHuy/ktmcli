@@ -3,6 +3,12 @@ extends Control
 const Bar = preload("res://ui/loading_bar.gd")
 const DOWNLOAD := "Đang tải tài nguyên bản đồ, xin chờ giây lát..."
 const ACTORS := "Đang chuẩn bị hình nhân vật và quái..."
+const STAGES := {
+	"initialize":[1,"Đang khởi tạo bản đồ"],
+	"music":[10,"Đang đọc dữ liệu nhạc nền bản đồ"],
+	"components":[20,"Đang đọc dữ liệu thành phần bản đồ"],
+	"complete":[100,"Đọc dữ liệu bản đồ hoàn tất"],
+}
 var textures := {}
 var logo:Texture2D:
 	set(image):
@@ -34,7 +40,8 @@ func layout(view:Vector2):
 func report(data:Dictionary):
 	title.text = data.get("name","")
 	var actors:bool = data.get("actors",false)
-	var next := clampi(data.get("percent",value if actors else 0),0,100)
+	var stage:Array = STAGES.get(data.get("stage",""),[])
+	var next := int(stage[0]) if stage else clampi(data.get("percent",value if actors else 0),0,100)
 	if value!=next:
 		value = next
 		queue_redraw()
@@ -42,7 +49,8 @@ func report(data:Dictionary):
 		message.text = ACTORS
 		percent.text = ""
 	else:
-		message.text = data.get("message",DOWNLOAD) if enable_debug else DOWNLOAD
+		var text:String = stage[1] if stage else data.get("message",DOWNLOAD)
+		message.text = text if enable_debug else DOWNLOAD
 		percent.text = "%d%%"%value
 
 func _draw():

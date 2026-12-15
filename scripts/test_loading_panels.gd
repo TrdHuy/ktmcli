@@ -87,6 +87,20 @@ func verify():
 	root.add_child(map)
 	map.layout(view)
 	assert(map.message.text==Loading.DOWNLOAD and map.percent.text=="0%" and not map.title.text)
+	var services = preload("res://infra/services.gd").new()
+	root.add_child(services)
+	services.loading = {"name":"Town","done":9,"total":10,"actors":false}
+	map.report(services.loading_status())
+	assert(map.value==90)
+	for stage in ["initialize","music","components","complete"]:
+		services.loading.stage = stage
+		map.report(services.loading_status())
+		assert(map.value==Loading.STAGES[stage][0] and map.message.text==Loading.STAGES[stage][1])
+	assert(map.percent.text=="100%")
+	services.loading.actors = true
+	map.report(services.loading_status())
+	assert(map.value==100 and not map.percent.text and map.message.text==Loading.ACTORS)
+	services.free()
 	map.report({"name":"Town","percent":42,"message":"Test"})
 	assert(map.message.text=="Test" and map.value==42 and map.title.text=="Town")
 	map.report({"name":"Town","actors":true})
