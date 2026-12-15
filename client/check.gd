@@ -2920,6 +2920,7 @@ func check_people():
 	print("PASS player search, ranking pagination, invite availability and map position")
 
 func check_agenda():
+	preload("res://tests/agenda.gd").run(root,preload("res://ui/agenda.gd"),preload("res://game/field.gd"),preload("res://game/calendar.gd"))
 	var field = preload("res://game/field.gd").new()
 	root.add_child(field)
 	field.role_level = 19
@@ -2931,17 +2932,18 @@ func check_agenda():
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	var monday:Dictionary = field.agenda(0,0)
-	assert(monday.day==2 and monday.entries[0].rewards=="Reward")
+	assert(monday.day==2 and monday.entries[0].rewards[0].name=="Reward")
 	assert(field.agenda(0,6*86400000).day==8 and field.agenda(3,0).entries.is_empty())
 	ui.show_day(monday)
-	ui.join(monday.entries[0])
-	assert(ui.feedback.text.contains("20") and ui.events.is_empty())
+	ui.rows[0].button.pressed.emit()
+	var intent = ui.events.pop_front()
+	assert(intent=={"op":"world_travel","activity":5,"npc":7,"destination":12})
+	assert(field.activity_warning(intent.activity).contains("20") and ui.panel.visible)
 	field.role_level = 20
-	ui.join(field.agenda(8,0).entries[0])
-	assert(ui.feedback.text=="tip")
+	assert(field.activity_warning(intent.activity)=="tip")
 	field.journal.schedule["5"].MsgTips = ""
-	ui.join(field.agenda(8,0).entries[0])
-	assert(ui.events.pop_front()=={"op":"world_travel","npc":7,"destination":12})
+	field.alive = true
+	assert(field.activity_warning(intent.activity)=="")
 	ui.free()
 	field.free()
 	print("PASS activities, week boundary, level, notice and NPC destination")
