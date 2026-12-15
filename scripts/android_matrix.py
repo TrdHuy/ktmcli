@@ -36,7 +36,7 @@ def adb(*args):
 
 def wait(pid, token):
     for _ in range(100):
-        lines = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+        lines = adb("logcat", "-d", "-T", os.environ["GODOT_LAUNCH_TIME"], "--pid=" + pid, "-s", "godot").decode()
         if token in lines:
             assert "SCRIPT ERROR" not in lines, lines
             return lines
@@ -52,6 +52,8 @@ def launch(mode, version, expected, reason=""):
     adb("shell", "am", "force-stop", pkg)
     (folder / "mode").write_text(mode)
     start = len(trace.read_text().splitlines())
+    # A long-running emulator can reuse a PID from an older APK.
+    os.environ["GODOT_LAUNCH_TIME"] = adb("shell", "date", "+%s.%3N").decode().strip()
     adb("shell", "am", "start", "-W", "-n", pkg + "/com.godot.game.GodotAppLauncher")
     pid = adb("shell", "pidof", pkg).decode().strip()
     if mode == "v1" and expected:
