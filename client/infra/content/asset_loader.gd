@@ -4,9 +4,9 @@ const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNor
 var terrain := ZIPReader.new()
 var visible := {}
 
-func texture(zip:ZIPReader,key:String):
+func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
 	var image := Image.new()
-	if zip.file_exists(key+".webp"):
+	if (entries.has(key+".webp") if entries else zip.file_exists(key+".webp")):
 		if image.load_webp_from_buffer(zip.read_file(key+".webp"))!=OK:
 			return null
 	elif image.load_png_from_buffer(zip.read_file(key+".png"))!=OK:
@@ -203,8 +203,13 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
 		return {}
 	await report_group(progress,8)
+	# ZIPReader scans the central directory on each lookup. Reuse its names
+	# only for this load, so switching packs cannot retain a stale index.
+	var entries := {}
+	for name in terrain.get_files():
+		entries[name] = true
 	for key in HUD:
-		data.textures[key] = texture(terrain,key)
+		data.textures[key] = texture(terrain,key,entries)
 		if not data.textures[key]:
 			return {}
 	var header_icons := ["selection","PK 1","PK 2","PK 3","PK 4","Icon_Doitruong","Icon_Doivien","Background_TheLuc","Avarta_ClassKhac","Scene_HPThumb","Scene_MPThumb"]
@@ -241,27 +246,27 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	for key in header_icons:
 		await report_group(progress,9,icon_index,header_icons.size())
 		icon_index += 1
-		if key not in data.textures and terrain.file_exists(key+".png"):
-			data.textures[key] = texture(terrain,key)
+		if key not in data.textures and entries.has(key+".png"):
+			data.textures[key] = texture(terrain,key,entries)
 			if not data.textures[key]:
 				return {}
 	await report_group(progress,10)
 	for entry in data.visuals.portraits.values():
 		var key:String = entry.SpriteName
-		if key not in data.textures and terrain.file_exists(key+".png"):
-			data.textures[key] = texture(terrain,key)
+		if key not in data.textures and entries.has(key+".png"):
+			data.textures[key] = texture(terrain,key,entries)
 			if not data.textures[key]:
 				return {}
 	await report_group(progress,11)
 	for family in ["Metal","Wood","Water","Fire","Earth"]:
 		for field in ["BigImage","SmallImage","NormalImage"]:
 			var key:String = data.visuals.elements.get(family,{}).get(field,"")
-			if key and terrain.file_exists(key+".png"):
-				data.textures[key] = texture(terrain,key)
+			if key and entries.has(key+".png"):
+				data.textures[key] = texture(terrain,key,entries)
 				if not data.textures[key]:
 					return {}
 	for i in range(1,33):
-		if not terrain.file_exists("t%d.webp"%i):
+		if not entries.has("t%d.webp"%i):
 			return {}
 	return data
 
