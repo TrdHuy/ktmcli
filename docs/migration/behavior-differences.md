@@ -35,6 +35,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 27 · Hủy rồi nhận lại cùng nhiệm vụ, chờ đối chiếu | `AutoQuest.cs:143` tra định nghĩa theo mã nhiệm vụ. Chưa xác minh Unity có tiếp tục lệnh cũ sau khi nhận lại hay không. | [So thêm mã bản ghi của lượt nhận](../../client/game/field.gd) để dừng lượt thu thập cũ khi mã bản ghi đổi. | [Đổi bản ghi 8 thành 10, cùng mã 100](../../scripts/test_quest_cycle.gd) |
 | 28 · Quái rời cảnh trước lượt dựng | `GScene_Network.cs:573–594` tìm sprite để xóa, còn `GScene_Monster.cs:31–89` kiểm tra ID. Chưa tái hiện lỗi trên bản Unity. | [Hủy cả lượt đang đợi theo ID](../../client/infra/network/driver/monster_queue.gd) để tránh hiện lại quái cũ khi máy chủ dùng lại ID. | [Quái rời cảnh, chết hoặc dùng lại mã](../../client/tests/monster_scene.gd) |
 | 29 · Người chơi hoặc bot rời trước khi dựng | `GScene_Network.cs:1147–1223` xử lý vòng đời theo đối tượng của cảnh. Chưa tái hiện trên Unity khi ID được dùng lại ngay. | [Bỏ lượt cũ nếu đã nhận lệnh rời](../../client/infra/network/driver/role_queue.gd) để tránh hiện đồng thời hai lượt của cùng ID. | [Kiểm tra thứ tự tạo, rời và vào lại](../../client/tests/role_scene.gd) |
+| 30 · Quái thiếu gói động tác | `MonsterAnimation2D.cs:429–437` giữ khung trước trong lúc chờ tải bất đồng bộ trên WebGL. Chưa thấy nhánh thay bằng tư thế đứng khi tải hỏng. | [Godot](../../client/game/actors/crowd.gd) giữ hình khi chờ. Nếu thiếu gói động tác, quái có thể đứng yên trong lúc vẫn thực hiện đòn theo thời gian của server. | [Kiểm thử thiếu clip](../../client/check.gd) và [phát hoạt ảnh](../../client/tests/monster_player.gd). |
 
 ## Điều chỉnh bố cục
 
@@ -43,9 +44,14 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 - [Bảng bang hội](../../client/ui/guild.gd) dùng lại khung cho các trang, tích hợp ô nhập cống hiến trong bảng. Người chơi vẫn phải xác nhận, hủy giữ nguyên số đã nhập. [Kiểm thử](../../client/tests/social_windows.gd).
 - [Các thao tác đá](../../client/game/crystals.gd) dùng chung một bảng. Đây là giới hạn hiện tại khi nhiều lệnh mở đến liên tiếp. Chưa xác minh việc xếp chồng nhiều cửa sổ trên Unity.
 
+## Khác biệt kỹ thuật
+
+- [Hiệu ứng sáng](../../client/game/camera/volume.gd) ở mức Vừa và Cao dùng bộ đệm 8 bit, chuẩn hóa tổng độ sáng và chưa tái tạo nhiễu dither. [Kiểm thử OpenGL](../../client/tests/mobile_post.gd) so sánh giá trị điểm ảnh với mô hình tính, chưa xác nhận màu giống hệt Unity.
+- [Gói đồng hồ 831](../../client/infra/network/driver/timing.gd) chuyển mili giây sang đơn vị 100 ns, bỏ phản hồi âm hoặc sai nhân vật. Máy chủ QA hiện chỉ ghi độ lệch. [Kiểm thử](../../scripts/test_scene_idle.gd) kiểm tra thời gian hiệu ứng vẫn dùng gói 23.
+
 ## Đang đối chiếu với Unity
 
-Khi tải chậm, hoạt ảnh quái trên Godot có thể đã qua khung đầu trước khi âm thanh sẵn sàng. [Kiểm thử âm thanh](../../client/tests/unit_animation.gd) xác nhận tiếng được phát một lần trong chu kỳ. Thời điểm phát đồng bộ hình vẫn chờ kiểm tra trên thiết bị.
+Hoạt ảnh quái chờ cả ảnh và âm thanh trước khi bắt đầu. Khi đánh liên tiếp, Unity và Godot có thể đi tiếp từ khung đang phát nên bỏ qua tiếng ở khung đầu. [Kiểm thử âm thanh](../../client/tests/unit_animation.gd) xác nhận tiếng được phát một lần trong chu kỳ. Thời điểm phát đồng bộ hình vẫn chờ kiểm tra trên thiết bị.
 
 Khi thiếu hoạt ảnh trang bị tùy chọn, [nhân vật dùng chuyển động có sẵn](../../client/game/field.gd) sau khi yêu cầu tải thất bại. Cần đối chiếu trực tiếp với Unity khi mất gói. [Kiểm thử lúc xuất phát](../../scripts/test_leader_motion.gd).
 
