@@ -144,6 +144,24 @@ var train_skills := []
 var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
+var auto_role_load := -1
+
+func restore_auto(data:Dictionary):
+	# A map transfer keeps applied slots. Only fresh role data or an explicit
+	# panel save can replace them, even if the live picker lists changed.
+	if data.phase=="loading_region":
+		return
+	var revision:int = data.get("auto_role_load",0)
+	if data.phase=="playing" and auto_role_load==revision:
+		return
+	auto_role_load = -1
+	train_skills = []
+	duel_skills = []
+	if data.phase=="playing" and spells and data.get("auto_config"):
+		train_skills = Automation.selections(data.auto_config[3][4],data.learned,spells.data.skills)
+		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
+		auto_role_load = revision
+
 func session(data:Dictionary):
 	quest_trace.player = data.get("local_id",0)
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
@@ -164,11 +182,7 @@ func session(data:Dictionary):
 	ground.reset()
 	pad.clear_motion()
 	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
-	train_skills = []
-	duel_skills = []
-	if data.phase=="playing" and spells and data.get("auto_config"):
-		train_skills = Automation.selections(data.auto_config[3][4],data.learned,spells.data.skills)
-		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
+	restore_auto(data)
 	gathering.clear()
 	loot = preload("res://game/loot.gd").new()
 	drops = {}

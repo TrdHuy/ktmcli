@@ -3389,6 +3389,8 @@ func check_retarget():
 	print("PASS stationary recovery, failed path, movement and HP progress")
 
 func check_preferences():
+	preload("res://tests/auto_settings.gd").run(root,preload("res://game/field.gd"),preload("res://game/spells.gd"),
+		preload("res://infra/network/session.gd"))
 	const Auto = preload("res://game/automation.gd")
 	var prefs = preload("res://infra/network/driver/preferences.gd").new()
 	prefs.load_role("")
