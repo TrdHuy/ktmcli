@@ -90,6 +90,8 @@ def convert(root, out):
     build_hand(out)
     build_query(out)
     build_bag(out)
+    from bag_window_art import build as build_bag_window
+    build_bag_window(out)
     export_loading(out)
     export_startup(out)
     from travel import travel_data

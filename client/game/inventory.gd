@@ -6,6 +6,8 @@ var slots := {}
 
 func load_role(goods):
 	entries = goods if goods is Array else []
+	if entries.has(null):
+		entries = entries.filter(func(row): return row!=null)
 	worn.clear()
 	slots.clear()
 	for row in entries:
