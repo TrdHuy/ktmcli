@@ -82,7 +82,6 @@ func _ready():
 		layers.add_ui(child)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
-	network.position = Vector2(16,676)
 	layers.add_ui(servers)
 	layers.add_ui(board)
 	layers.add_ui(agenda)
@@ -453,6 +452,7 @@ func outfit_status(text:String,loading:bool):
 func open(textures:Dictionary):
 	cover.textures = textures
 	chat.set_stickers(textures.get("stickers"))
+	chat.preview.artwork(textures)
 	rewards.textures = textures
 	dialogue.textures = textures
 	hud.textures = textures
@@ -483,7 +483,12 @@ func draw_state(data:Dictionary):
 	if bottom.visible:
 		var view := get_viewport().get_visible_rect().size
 		bottom.layout(view,data.get("margin",0),get_process_delta_time())
-		network.position = Vector2(bottom.nearby.end.x+10,view.y-44)
+		# The ping panel sits at the top right, clear of the mini chat.
+		var factor := minf(view.x/2230,view.y/1080)
+		network.scale = Vector2.ONE*factor
+		network.position = Vector2(view.x-data.get("margin",0),0)+Vector2(-451.1,22)*factor-network.size*factor/2
+		if nearby.target.visible and nearby.target.get_rect().intersects(Rect2(network.position,network.size*factor)):
+			network.position.y = nearby.target.get_rect().end.y+1
 		bottom.toggle.visible = bottom.available
 		for key in shortcuts:
 			var link:Button = shortcuts[key]
