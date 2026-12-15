@@ -2709,6 +2709,8 @@ func compare_speech(path:String):
 	quit()
 
 func check_chat():
+	preload("res://tests/chat_controls.gd").exchange(root,preload("res://ui/chat.gd"),
+		preload("res://infra/network/session.gd"),AidTransport,preload("res://tests/social_wire.gd"))
 	preload("res://tests/chat_controls.gd").run(root,preload("res://ui/chat.gd"))
 	preload("res://tests/mini_chat.gd").run(root,preload("res://ui/chat.gd"))
 	preload("res://tests/rich_text.gd").run(root,preload("res://ui/chat.gd"),preload("res://infra/network/driver/proto.gd"))
