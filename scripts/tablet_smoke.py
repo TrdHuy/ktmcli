@@ -215,7 +215,8 @@ class Tablet:
         self.tap(1856, 683)
         self.tap(1859, 1150)
         self.capture(path)
-        self.tap(1590, 277)
+        # The centered panel moves by half the extra height, unlike the bottom bar.
+        self.tap(1590, 217)
 
     def open_bag(self, expand=True):
         if expand:
