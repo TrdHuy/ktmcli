@@ -24,6 +24,20 @@ for (int i = 0; i < 500; ++i) {
 }
 
 var groups = new System.Collections.Generic.List<object>();
+// A valid scalar replaces the earlier modifier. An invalid one is skipped.
+foreach (var suffix in new[]{
+    "4_9223372036854775807_0_0", "4_9223372036854775808_0_0", "4_-9223372036854775809_0_0",
+    "4_-9223372036854775808_0_0", "5_1,000.5_0_0", "5_1e-3_0_0", "5_NaN_0_0",
+    "6_-Infinity_0_0", "6_2.0x_0_0", "6_-1,000.5e+2_0_0", "6_1_0_0", "8_2147483648_2_3",
+    "8_-2147483649_2_3", "8_-2147483648_2_3", "8_2147483647_0_0", "8_0_1_1",
+    "3_1.5_1_1", "3_-0_0_0", "3_1,000_0_0", "1_256_0_0", "1_255_0_0", "2_+32768_0_0", "2_32767_0_0",
+    "5_1,000.00e2_0_0", "5_1.5,0_0_0", "5_1e2,0_0_0", "5_+,111_0_0", "5_+NaN_0_0",
+    "8_68_1_1|1813_8_5_0_0", "8_+024_0_0", "8_-052_0_0"
+}) {
+    var wire = $"1315_8_9_0_0|1315_{suffix}";
+    var effect = new Server.Data.BufferData { CustomProperty=wire };
+    groups.Add(new {wire,text=FSPlay.KiemVu.KTGlobal.GetBuffAttributeDescription(effect)});
+}
 foreach (var key in GameServer.KiemVu.Utilities.PropertyDefine.PropertiesByID.Keys) {
     foreach (var n in new[]{-37,0,1,2,3,4,6,9,11,17,19,35,100}) {
         var wire = $"bad|{key}_8_1_2_3|{key}_8_{n}_{n*23}_{n%3}|{key}_8_X_1_2";
