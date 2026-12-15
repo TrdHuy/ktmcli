@@ -10,6 +10,7 @@ const Trail = preload("res://game/actors/sprite_trail.gd")
 var trail:Trail
 var seated := false
 var flying := false
+var blink := false
 var lift := 0.0
 var pending := []
 var start := Vector2.ZERO
@@ -23,6 +24,7 @@ func cancel():
 	trail = null
 	seated = false
 	flying = false
+	blink = false
 	pending.clear()
 	lift = 0.0
 	elapsed = 0.0
@@ -42,6 +44,7 @@ func receive(event:Dictionary,point:Vector2,motion,show_trail:=false) -> bool:
 		destination = event.point
 		duration = maxf(0,event.duration)
 		flying = true
+		blink = event.get("blink",false)
 		if show_trail:
 			trail = Trail.new()
 		# Unity recalculates the facing from the flight vector after reading the packet.
@@ -67,10 +70,10 @@ func advance(point:Vector2,motion,dt:float,paused:bool) -> Vector2:
 		if trail:
 			trail.advance(dt)
 		# The flight coroutine keeps moving while only the animation is paused.
-		if frames>3 and not paused:
+		if (blink or frames>3) and not paused:
 			age += dt
 		var fraction := elapsed/duration
-		lift = minf(150.0,start.distance_to(destination)*0.5)*(1.0-absf(2.0*fraction-1.0))
+		lift = 0.0 if blink else minf(150.0,start.distance_to(destination)*0.5)*(1.0-absf(2.0*fraction-1.0))
 		return Vector2(Vector2i(start.lerp(destination,fraction)))
 	if seated and not paused:
 		age = minf(SIT_TIME,age+dt)
@@ -86,10 +89,12 @@ func advance(point:Vector2,motion,dt:float,paused:bool) -> Vector2:
 	return point
 
 func action() -> String:
+	if blink:
+		return "RunAttack"
 	return "Jump" if flying else ("Sit" if seated else "")
 
 func sample(poses:Array) -> Array:
-	if not poses or (flying and frames<3) or (not seated and not flying):
+	if not poses or (flying and not blink and frames<3) or (not seated and not flying):
 		return []
 	# Both clips play once. A seated character holds the final frame.
 	var span := duration if flying else SIT_TIME

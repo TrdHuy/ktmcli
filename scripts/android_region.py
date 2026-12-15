@@ -742,7 +742,13 @@ class Game(StreamRequestHandler):
                 assert location[1]==9 and location[2] in (1,5,10,55)
                 assert location[3]>0 and location[4]>0
                 if self.server.stance and self.server.flying.is_set() and (location[3],location[4]) == (5940,3260):
-                    self.server.landed.set()
+                    if not self.server.landed.is_set():
+                        self.server.landed.set()
+                        assert self.server.blink.wait(8)
+                        data = record({1:9,2:5700,3:3260,5:2}) + struct.pack("<Bf",37,2.0)
+                        self.wfile.write(struct.pack("<IH",len(data)+2,45016)+data)
+                if self.server.stance and self.server.blink.is_set() and (location[3],location[4]) == (5700,3260):
+                    self.server.arrived.set()
                 self.server.locations.add(location[2])
                 continue
             if cmd==613:
@@ -1158,6 +1164,8 @@ def run():
                 server.seated = threading.Event()
                 server.flying = threading.Event()
                 server.landed = threading.Event()
+                server.blink = threading.Event()
+                server.arrived = threading.Event()
                 server.resident = options.resident
                 server.approached = threading.Event()
                 server.materials_only = options.materials
@@ -1437,8 +1445,13 @@ def run():
             capture("flight")
             assert game.landed.wait(8)
             capture("landed")
+            game.blink.set()
+            time.sleep(0.8)
+            capture("blink")
+            assert game.arrived.wait(8)
+            capture("returned")
             assert not failed.is_set()
-            print("PASS Android sit 50008/50007, skill 10, flight 45020 and position 112")
+            print("PASS Android sit 50008/50007, skill 10, flight 45020, blink 45016 and both destinations via 112")
             return
         def friends_tap(x,y,cmd):
             adb("shell","input","tap",str(x),str(y))

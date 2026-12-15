@@ -221,7 +221,7 @@ func update_suit():
 	suit = Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 
 func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Array:
-	if not skin or skin.Rider or not travel_action.action():
+	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
 		return []
 	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
 	return travel_action.sample(wardrobe.cache.get(key,[]))
@@ -229,7 +229,7 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Arra
 func suit_frame(moving:bool,fraction:float) -> Array:
 	if not online or not suit:
 		return []
-	if not riding and (is_seated() or is_flying()):
+	if posture.blink or (not riding and (is_seated() or is_flying())):
 		var special := action_parts(posture,suit,not female,pad.octant)
 		if special:
 			return special
@@ -494,7 +494,7 @@ func step(dt:float,real_dt:float=-1.0):
 			hero = motion.advance(terrain,hero,pad.intent*Vector2(1,-1) if alive else Vector2.ZERO,
 				speed,Time.get_ticks_msec(),dt)
 		pad.octant = posmod(motion.facing,8)
-		next += ("Walk" if motion.walking else "Run") if hero!=old else "NormalStand"
+		next += ("Walk" if motion.walking else "Run") if hero!=old or posture.blink else "NormalStand"
 	elif pad.intent.length()>0:
 		var move:Vector2 = pad.intent*Vector2(1,-1)*dt*325
 		var n := maxi(1,ceili(move.length()/5))
@@ -674,7 +674,15 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not event.has("monster") or not creatures.has(event.monster):
 			continue
 		var unit:Dictionary = creatures[event.monster]
-		if event.has("concealed"):
+		if event.has("blink"):
+			var dash := CharacterTravel.new()
+			unit.erase("dash")
+			unit.left = 0.0
+			if dash.receive(event,unit.point,unit.motion,render_rate>40 and display[12]==0):
+				unit.dash = dash
+				unit.action = "normalrun"
+				unit.phase = 0.0
+		elif event.has("concealed"):
 			unit.conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
 			unit.conditions.change(event.condition,unit.point,unit.motion)
@@ -705,6 +713,7 @@ func creature_step(session_data:Dictionary,dt:float):
 			unit.fight = 0.0
 			unit.left = 0.0
 			unit.motion.cancel()
+			unit.erase("dash")
 			unit.point = event.spawn
 			unit.motion.facing = event.direction
 		else:
@@ -714,27 +723,9 @@ func creature_step(session_data:Dictionary,dt:float):
 	var current := units
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
-		unit.point = unit.conditions.advance(unit.point,dt)
-		if unit.conditions.active.has(Conditions.STUN):
-			unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side)
-			unit.tint = unit.conditions.tint()
-			continue
-		unit.fight = maxf(0.0,unit.fight-dt)
-		unit.left = maxf(0.0,unit.left-dt)
-		unit.running = false
-		if unit.motion.path and unit.conditions.move_allowed():
-			var old:Vector2 = unit.point
-			unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,units[id][13],0,dt)
-			unit.running = unit.point!=old
+		advance_creature(unit,units[id][13],dt)
 		unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side)
 		unit.tint = unit.conditions.tint()
-		if unit.left<=0:
-			var action := "normalrun" if unit.running else ("fightstand" if unit.fight>0 else "normalstand1")
-			if action!=unit.action:
-				unit.phase = 0.0
-			unit.action = action
-			unit.period = Motion.cycle_ms(units[id][13])*0.001 if unit.running else 1.0
-		unit.phase = fposmod(unit.phase+dt/unit.period,1.0)
 		if int(unit.point.x)==units[id][6] and int(unit.point.y)==units[id][7]:
 			continue
 		if is_same(current,units):
@@ -743,6 +734,32 @@ func creature_step(session_data:Dictionary,dt:float):
 		current[id][6] = int(unit.point.x)
 		current[id][7] = int(unit.point.y)
 	session_data.monsters = current
+
+func advance_creature(unit:Dictionary,speed_value:int,dt:float):
+	unit.point = unit.conditions.advance(unit.point,dt)
+	if unit.has("dash"):
+		var dash = unit.dash
+		unit.point = dash.advance(unit.point,unit.motion,dt,unit.conditions.active.has(Conditions.STUN))
+		if dash.flying:
+			unit.phase = dash.age/dash.duration
+			return
+		unit.erase("dash")
+	if unit.conditions.active.has(Conditions.STUN):
+		return
+	unit.fight = maxf(0.0,unit.fight-dt)
+	unit.left = maxf(0.0,unit.left-dt)
+	unit.running = false
+	if unit.motion.path and unit.conditions.move_allowed():
+		var old:Vector2 = unit.point
+		unit.point = unit.motion.advance(terrain,old,Vector2.ZERO,speed_value,0,dt)
+		unit.running = unit.point!=old
+	if unit.left<=0:
+		var action := "normalrun" if unit.running else ("fightstand" if unit.fight>0 else "normalstand1")
+		if action!=unit.action:
+			unit.phase = 0.0
+		unit.action = action
+		unit.period = Motion.cycle_ms(speed_value)*0.001 if unit.running else 1.0
+	unit.phase = fposmod(unit.phase+dt/unit.period,1.0)
 
 func steer(vitals:Dictionary,events:Array):
 	stamina(vitals)
@@ -857,7 +874,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		if CharacterPose.hold(other,other.conditions.active.has(Conditions.STUN),prefs[6]==1):
 			visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 			continue
-		if (travel_action.seated or airborne) and not other.get("mounted",false):
+		if travel_action.blink or ((travel_action.seated or airborne) and not other.get("mounted",false)):
 			var special := action_parts(travel_action,other.get("skin",{}),other.male,walk.facing)
 			if special:
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":special,"glow":other.get("glow",{})}))

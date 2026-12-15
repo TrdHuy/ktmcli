@@ -584,8 +584,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					elif population.monsters.has(speed[1]):
 						population.monsters[speed[1]][15] = speed[2]
 				continue
-			if frame[0] in [45020,50007]:
-				var posture := Posture.read(frame[0],frame[1],role_id,peers)
+			if frame[0] in [45016,45020,50007]:
+				var posture := Posture.read(frame[0],frame[1],role_id,peers,population.monsters)
 				if posture:
 					steering.append(posture)
 				continue
