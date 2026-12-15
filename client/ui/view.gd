@@ -218,7 +218,7 @@ func layout(view:Vector2):
 	book.layout(view)
 	profile.size = view
 	crafting.size = view
-	rounds.position = (view-rounds.size)/2
+	rounds.layout(view)
 	draw_panel.position = (view-draw_panel.size)/2
 	shop.position = (view-shop.size)/2
 	trade.position = (view-trade.size)/2
@@ -306,6 +306,9 @@ func drain() -> Array:
 	profile.titles.events = []
 	crafting.events = []
 	rounds.events = []
+	if rounds.warning:
+		notifications.push(rounds.warning)
+		rounds.warning = ""
 	draw_panel.events = []
 	shop.events = []
 	shop.counter.events = []

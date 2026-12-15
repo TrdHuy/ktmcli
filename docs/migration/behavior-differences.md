@@ -21,6 +21,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 13 · Chuyển quyền đội trưởng | `KT_TCPHandler_Team.cs:466` xóa dữ liệu chờ. Chưa thấy cập nhật ngay từng hàng trên bảng đang mở. | [Ẩn ngay các đơn xin vào đội khi mất quyền](../../client/ui/team.gd). Người chơi không còn nút duyệt cho đơn cũ. | [Đổi đội trưởng bằng 50022 khi có đơn](../../client/tests/team_frame.gd) |
 | 14 · Đổi vật phẩm hoặc nhân vật khi luyện hóa | `UIEquipLevelUp.cs:168–202` kiểm tra tỷ lệ rồi gửi lựa chọn. | [Kiểm tra lại nhân vật và từng ô](../../client/game/equip_level_up.gd) trước khi gửi 50137 để tránh dùng nguyên liệu đã thay đổi. | [Thay đổi dữ liệu trong lúc chọn](../../client/tests/equip_level_up.gd) |
 | 15 · Đổi chức vụ gia tộc | `UIFamily.cs:460–462` cập nhật hàng thành viên. | [Cập nhật cả tên tộc trưởng và tộc phó](../../client/ui/family.gd) khi nhận danh sách mới. Xác nhận thao tác nằm bên phải thay cho hộp thoại nổi. | [Chọn thành viên thứ 12, bổ nhiệm và cập nhật tộc phó](../../scripts/test_family_ui.gd) |
+| 16 · Không tìm thấy phần thưởng Du Long | `UIYouLong.cs:427–430` dùng mã và số lượng từ `CurrentAward` khi nhận lệnh xóa. Nếu dữ liệu trống có nguy cơ lỗi. | [Giữ các ô còn lại và chặn nhận hoặc đổi thưởng chưa xác định](../../client/ui/rounds.gd). Khi có hai phần thưởng giống nhau chỉ xóa một ô. | [Gói 50095 chứa vật phẩm lạ và phần thưởng trùng](../../scripts/test_rounds.gd) |
 
 ## Đang đối chiếu với Unity
 
@@ -28,6 +29,6 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 
 ## Chạy lại
 
-Đặt biến môi trường `G` trỏ tới Godot như trong README rồi chạy `python3 scripts/test_world.py`. Các nhóm `nearby`, `interaction_guards`, `player_shop` và `resource_bonus` bao phủ các dòng 01–07 và 09–13. Dòng 08 cần chạy kiểm tra tài nguyên và `check_charts` trong bộ tích hợp với đầu vào Unity đã ghim. Dòng 14 chạy trong bộ kiểm thử luyện hóa và dòng 15 trong `family_ui`. Nhóm `forge_dispatch` kiểm tra luồng đặt và tháo vật phẩm từ thẻ thông tin.
+Đặt biến môi trường `G` trỏ tới Godot như trong README rồi chạy `python3 scripts/test_world.py`. Các nhóm `nearby`, `interaction_guards`, `player_shop` và `resource_bonus` bao phủ các dòng 01–07 và 09–13. Dòng 08 cần chạy kiểm tra tài nguyên và `check_charts` trong bộ tích hợp với đầu vào Unity đã ghim. Dòng 14 chạy trong bộ kiểm thử luyện hóa và dòng 15 trong `family_ui`. Dòng 16 chạy trong `rounds`. Nhóm `forge_dispatch` kiểm tra luồng đặt và tháo vật phẩm từ thẻ thông tin.
 
 Khi phát hiện khác biệt mới, ghi tình huống, mốc Unity, tác động tới người chơi, quyết định xử lý và test đi kèm. Ghi rõ khi có bằng chứng chạy trực tiếp trên Unity hoặc Android. Nếu còn thiếu bằng chứng, giữ trạng thái đang đối chiếu.

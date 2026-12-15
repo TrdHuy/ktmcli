@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "rounds": "rounds 50095",
     "wallet": "wallet icons",
     "prayer": "prayer wheel",
     "forge_dispatch": "forge tooltip dispatch",

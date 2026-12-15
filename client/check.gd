@@ -4505,7 +4505,7 @@ func check_rounds():
 	var items := {"106":{"Name":"Sample"}}
 	assert(Packet.decode("1:106:9".to_utf8_buffer()).is_empty())
 	panel.display(Packet.decode("0:106_1|106_2|106_1|888_3".to_utf8_buffer()),items)
-	assert(panel.cells.item_count==20 and panel.pool.size()==3)
+	assert(panel.cells.size()==20 and panel.pool.size()==3)
 	panel.choose(0)
 	assert(panel.events.pop_front().action==0)
 	panel.display(Packet.decode("1:106_1:12:1".to_utf8_buffer()),items)

@@ -820,7 +820,16 @@ func _process(delta):
 				show_shells(data.kind==0)
 			continue
 		if notice[0]==50095:
-			ui.rounds.display(notice[1],game.items)
+			var round_data:Dictionary = notice[1]
+			var gear := {}
+			for pair in round_data.get("rows",[round_data.row] if round_data.has("row") else []):
+				var id := int(pair[0])
+				var item:Dictionary = game.items.get(str(id),{})
+				if not gear.has(id) and item.get("IsEquip",false):
+					var score:Dictionary = game.rating.calculate(item,0,{})
+					gear[id] = {"tier":clampi((int(score.get("StarLevel",0))-11)/2,0,4),
+						"blocked":not preload("res://game/bag_items.gd").eligible(item,item_context())}
+			ui.rounds.display(round_data,game.items,game.icons,ui.hud.textures,gear,game.visuals.get("round_guide",""))
 			continue
 		if notice[0]==50154:
 			var opening:bool = notice[1][3][0]==0
