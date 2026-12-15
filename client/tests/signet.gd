@@ -1,0 +1,75 @@
+extends RefCounted
+
+static func run(root,model,view,notice,forge,codec):
+	var game = model.new()
+	var panel = view.new()
+	root.add_child(panel)
+	var items := {"3864":{"Name":"Seal","Genre":1,"DetailType":16},"506":{"Name":"Stone","Genre":18,"DetailType":1},
+		"4":{"Name":"Other","Genre":4,"DetailType":3},"9":{"Name":"Food","Genre":8,"DetailType":16}}
+	var levels := {"1":{"UpgardeExp":20},"2":{"UpgardeExp":20},"3":{"UpgardeExp":30},"4":{"UpgardeExp":0}}
+	var seal := {1:53,2:3864,3:-1,7:0,9:1,11:0,14:{0:"1|10",1:"2|3"}}
+	var stone := {1:71,2:506,3:-1,7:0,9:3,11:1}
+	var stock := [seal,stone,{1:82,2:4,3:-1,7:0,9:1,11:2},{1:83,2:9,3:-1,7:0,9:1,11:3},
+		{1:84,2:506,3:-1,7:1,9:1,11:5},{1:85,2:506,3:0,7:0,9:1,11:6}]
+	var state := {"windows":[{"name":"UISignetEnhance","open":true}],"goods":stock,"bag_events":[],"forge_results":[]}
+	panel.display(game.tick(state,items,levels,[]))
+	state.windows.clear()
+	assert(panel.visible and panel.bag.item_count==4 and panel.slots.get_child_count()==15)
+	assert(game.order().warning.contains("Ngũ Hành Ấn"))
+	panel.bag.item_selected.emit(3)
+	assert(not panel.move.visible)
+	panel.bag.item_selected.emit(2)
+	panel.move.pressed.emit()
+	assert(game.tick(state,items,levels,panel.drain()).warning.contains("Chỉ có thể"))
+	panel.bag.item_selected.emit(0)
+	panel.move.pressed.emit()
+	panel.display(game.tick(state,items,levels,panel.drain()))
+	assert(game.target==53 and game.order().warning.contains("Hồn Thạch"))
+	assert(game.add(82,items).contains("Hãy gỡ"))
+	panel.bag.item_selected.emit(0)
+	panel.move.pressed.emit()
+	panel.display(game.tick(state,items,levels,panel.drain()))
+	assert(panel.estimate.text=="+1 (10/20) => +3 (0/30)")
+	panel.tabs[1].pressed.emit()
+	panel.display(game.tick(state,items,levels,panel.drain()))
+	assert(panel.estimate.text=="+2 (3/20) => +3 (13/30)")
+	panel.submit.pressed.emit()
+	var order:Dictionary = game.tick(state,items,levels,panel.drain()).order
+	assert(order.command==50075 and forge.encode(50075,order)==PackedByteArray([8,53,16,71,24,1]))
+	assert(forge.result(50075,"-1".to_utf8_buffer()).is_empty() and game.slots.size()==1)
+	var role := {27:stock}
+	assert(not notice.apply(role,codec.encode("goods_data",{1:99,2:3864})))
+	assert(not notice.apply(role,PackedByteArray([8])))
+	var changed = codec.encode("goods_data",{1:53,2:3864,3:2,7:1,9:9,10:1,11:3,14:{0:"1|10",1:"3|13"}})
+	assert(notice.apply(role,changed))
+	assert(seal[10]==1 and seal[3]==-1 and seal[7]==0 and seal[9]==1 and seal[11]==0)
+	state.forge_results = [forge.result(50075,"1".to_utf8_buffer())]
+	var success:Dictionary = game.tick(state,items,levels,[])
+	assert(success.flash and game.slots.is_empty() and game.target==53)
+	panel.display(success)
+	assert(panel.estimate.text=="+3 (13/30) => +3 (13/30)")
+	state.forge_results.clear()
+	for i in 16:
+		stock.append({1:100+i,2:506,3:-1,7:0,9:1,11:10+i})
+	game.sync(stock,items)
+	for i in 15:
+		assert(game.add(100+i,items).is_empty())
+	assert(game.add(115,items).contains("đã đầy"))
+	assert(game.preview(levels)=="+3 (13/30)")
+	panel.display({"view":game.view(items,levels)})
+	panel.slots.get_child(3).pressed.emit()
+	panel.move.pressed.emit()
+	panel.display(game.tick(state,items,levels,panel.drain()))
+	assert(game.slots.size()==14 and panel.slots.get_child(3).disabled)
+	assert(game.add(115,items).is_empty() and game.order().order.stones[3]==115)
+	seal[14][1] = "invalid"
+	assert(game.preview(levels).is_empty())
+	panel.target.pressed.emit()
+	panel.move.pressed.emit()
+	panel.display(game.tick(state,items,levels,panel.drain()))
+	assert(game.target==-1)
+	panel.close.pressed.emit()
+	panel.display(game.tick(state,items,levels,panel.drain()))
+	assert(not panel.visible and not game.opened)
+	panel.free()
+	print("PASS signet previews, both modes, 15 slots, 50075 and 428 properties")
