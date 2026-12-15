@@ -13,6 +13,8 @@ CASES = {
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",
     "character_pose": "character pose",
+    "mini_chat": "populated HUD mini feed",
+    "stall_name": "stall name",
     "character_background": "character background",
 }
 

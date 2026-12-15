@@ -1430,6 +1430,23 @@ def run():
             print("PASS 45015 omitted on low FPS")
         capture("ready")
         if options.stance:
+            adb("shell","input","tap","867","207")
+            time.sleep(0.6)
+            capture("radar-folded")
+            adb("shell","input","tap","867","33")
+            time.sleep(0.6)
+            capture("radar-restored")
+            from PIL import Image, ImageChops, ImageStat
+            def radar_image(label):
+                with Image.open(evidence / ("region-" + label + ".png")) as img:
+                    return img.crop((790,12,942,170)).convert("RGB")
+            before = radar_image("ready")
+            folded = radar_image("radar-folded")
+            restored = radar_image("radar-restored")
+            def distance(left,right):
+                return sum(ImageStat.Stat(ImageChops.difference(left,right)).mean)/3
+            assert distance(before,folded)>10 and distance(before,restored)<distance(before,folded)/2
+            print("PASS Android fold and restore radar")
             # Fold the shortcut bar before photographing the airborne model.
             adb("shell","input","tap","1598","379")
             time.sleep(0.6)
@@ -1647,7 +1664,7 @@ def run():
             def tap_panel(x,y):
                 adb("shell","input","tap",str(x),str(y))
                 time.sleep(0.45)
-            tap_panel(960,815)
+            tap_panel(636,990)
             capture("chat-main")
             # Resolve the item link by its rendered label, independent of font metrics.
             from PIL import Image
@@ -1960,7 +1977,7 @@ def run():
         adb("shell","input","tap","790","725")
         assert received.wait(4)
         time.sleep(0.6)
-        adb("shell","input","tap","960","815")
+        adb("shell","input","tap","636","990")
         wait_change("quantity",(315,150,520,710))
         time.sleep(0.3)
         capture("chat")
