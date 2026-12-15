@@ -1,11 +1,9 @@
 extends RefCounted
 
+const Countdown = preload("res://ui/countdown.gd")
+
 static func duration(seconds:int) -> String:
-	if seconds>=86400:
-		return "%d ngày"%floori(seconds/86400.0)
-	if seconds>=3600:
-		return "%d giờ"%floori(seconds/3600.0)
-	return "%d:%02d"%[int(seconds/60.0),seconds%60]
+	return Countdown.display(seconds)
 
 static func caption(item:Dictionary,elapsed:int,token:bool) -> String:
 	match item.get("limit",-1):

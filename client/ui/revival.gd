@@ -1,10 +1,13 @@
 extends ColorRect
 
+const Countdown = preload("res://ui/countdown.gd")
+
 var panel := Panel.new()
 var notice := RichTextLabel.new()
 var clock := Label.new()
 var buttons := []
 var events := []
+var last_second := -1
 var elapsed := 0.0
 var expired := false
 
@@ -63,7 +66,9 @@ func _process(dt:float):
 		return
 	elapsed += dt
 	var left := maxi(0,300-floori(elapsed))
-	clock.text = "Tự động về thành sau %02d:%02d"%[left/60,left%60]
+	if left!=last_second:
+		last_second = left
+		clock.text = "Tự động về thành sau %s"%Countdown.display(left)
 	if elapsed>=301:
 		expired = true
 		choose(1)
