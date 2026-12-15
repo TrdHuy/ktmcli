@@ -61,6 +61,8 @@ def convert(root, out):
     build_family(out)
     from prayer_art import build as build_prayer
     build_prayer(out)
+    import round_art
+    round_art.build(out)
     sprites("Notification", {"Input_ThongBao"})["Input_ThongBao"].save(out / "Input_ThongBao.png", optimize=True)
     build_top(out)
     build_recharge(out)
@@ -98,6 +100,7 @@ def convert(root, out):
     (out / "symbols.json").write_text(json.dumps({**symbols(), **formats()}, ensure_ascii=False, separators=(",", ":")))
     (out / "journal.json").write_text(json.dumps(journal(), ensure_ascii=False, separators=(",", ":")))
     appearance = visuals()
+    appearance["round_guide"] = round_art.guide()
     from body_sets import pieces
     appearance["parts"] = {key.removesuffix("ByCode"): {str(code):row["ID"] for code,row in table.items()}
                            for key,table in pieces().items() if key.endswith("ByCode")}
