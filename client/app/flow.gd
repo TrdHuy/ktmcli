@@ -49,7 +49,7 @@ func decide(intent:Dictionary) -> String:
 		"leave":
 			if phase=="playing":
 				return "leave"
-		"book","quest_detail","abandon","submission","crystals","production","title","sort_bag","swap_set","warehouse","inspect_item","bag_action","bag_modify","use_items","top_function","bonus_map","bonus_claim","pk_mode","attributes","profile","portrait","fight","trade","duel","draw","shells","rounds","prayer","standings","stall","tree","hotkey","shop","welfare","guild","family","mail","friends","mount","auto_panel","save_auto","settings","save_settings","agenda","whisper","select_peer","people","team","share_location","chat_warning","chat_route","chat","second_password","message_reply","revive","challenge","specials","territories","open_world","world_travel","navigate_here":
+		"book","quest_detail","abandon","submission","crystals","production","title","sort_bag","swap_set","warehouse","inspect_item","bag_action","bag_modify","use_items","top_function","bonus_map","bonus_claim","pk_mode","attributes","profile","portrait","fight","trade","duel","draw","shells","rounds","prayer","standings","stall","tree","hotkey","shop","welfare","guild","family","mail","friends","mount","auto_panel","save_auto","settings","save_settings","agenda","whisper","select_peer","people","team","share_location","voice_begin","voice_stop","voice_release","voice_send","voice_preview","voice_download","voice_notice","chat_warning","chat_route","chat","second_password","message_reply","revive","challenge","specials","territories","open_world","world_travel","navigate_here":
 			if phase=="playing":
 				return intent.op
 		"answer":
