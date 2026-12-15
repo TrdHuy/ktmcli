@@ -1,5 +1,6 @@
 extends ColorRect
 
+const ChallengeTime = preload("res://ui/account/login/challenge_time.gd")
 var picture := TextureRect.new()
 var time_left := Label.new()
 var choices := HBoxContainer.new()
@@ -19,9 +20,10 @@ func _ready():
 	title.text = "Kiểm tra BOT!"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size",24)
-	var help := Label.new()
-	help.text = "Nhìn hình bên dưới và chọn đáp án phù hợp, sau đó ấn Xác nhận.\nTrả lời sai sẽ ngay lập tức bị tống vào nhà lao."
-	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var help := RichTextLabel.new()
+	help.bbcode_enabled = true
+	help.scroll_active = false
+	help.text = "[center][color=orange]Nhìn[/color] [color=green]hình[/color] bên dưới và [color=orange]chọn[/color] [color=green]đáp án[/color] phù hợp, sau đó ấn [color=orange]Xác nhận[/color].\n[color=yellow]Trả lời sai[/color] sẽ ngay lập tức bị tống vào [color=green]nhà lao[/color].[/center]"
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	var scroll := ScrollContainer.new()
@@ -43,6 +45,8 @@ func layout(view:Vector2):
 func dismiss():
 	hide()
 	remaining = 0
+	submit.disabled = true
+	time_left.text = ""
 	picture.texture = null
 	options = []
 	selected = -1
@@ -54,6 +58,8 @@ func present(data:Dictionary):
 	dismiss()
 	var image := Image.new()
 	var raw:PackedByteArray = data[1]
+	if raw.is_empty():
+		return
 	var status := image.load_jpg_from_buffer(raw) if raw[0]==255 else image.load_png_from_buffer(raw)
 	if status!=OK:
 		return
@@ -68,18 +74,16 @@ func present(data:Dictionary):
 		button.custom_minimum_size = Vector2(126,50)
 		button.pressed.connect(choose.bind(i))
 		choices.add_child(button)
-	if not options.is_empty():
-		choices.get_child(0).button_pressed = true
-		choose(0)
-	submit.disabled = options.is_empty()
 	remaining = 30
+	time_left.text = ChallengeTime.display(remaining)
 	show()
-	_process(0)
 	if OS.is_debug_build():
 		print("CHALLENGE_OPEN")
 
 func choose(index:int):
-	selected = index
+	if visible and index>=0 and index<options.size():
+		selected = index
+		submit.disabled = false
 
 func confirm():
 	if visible and selected>=0:
@@ -93,4 +97,7 @@ func _process(dt:float):
 	if remaining<=0:
 		dismiss()
 	else:
-		time_left.text = "00:%02d"%(ceili(remaining)-1)
+		if selected<0 and not options.is_empty():
+			choices.get_child(0).button_pressed = true
+			choose(0)
+		time_left.text = ChallengeTime.display(remaining)

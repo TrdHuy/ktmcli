@@ -78,6 +78,7 @@ CASES = {
     "map_layers": "map layers and navigation",
     "character_travel": "character travel",
     "leader": "leader lifecycle",
+    "challenge_ui": "challenge ui",
     "voice_http": "voice http",
     "sdk_http": "sdk http",
     "connection": "connection lifecycle",

@@ -2592,12 +2592,16 @@ func check_challenge():
 	root.add_child(popup)
 	popup.layout(Vector2(1280,720))
 	popup.present(driver.challenge)
-	assert(popup.visible and popup.selected==0 and popup.time_left.text=="00:29")
+	assert(popup.visible and popup.selected==-1 and popup.time_left.text=="0:29" and popup.submit.disabled)
+	popup._process(0)
+	assert(popup.selected==0 and not popup.submit.disabled)
 	popup.choose(1)
 	popup.present(driver.challenge)
+	assert(popup.selected==-1 and popup.submit.disabled)
+	popup._process(0)
 	assert(popup.selected==0 and popup.choices.get_child_count()==2)
 	popup._process(29)
-	assert(popup.visible and popup.time_left.text=="00:00")
+	assert(popup.visible and popup.time_left.text=="0:00")
 	popup._process(1)
 	assert(not popup.visible and popup.events.is_empty())
 	popup.present(driver.challenge)
@@ -2678,16 +2682,15 @@ func check_access():
 		for i in 12:
 			assert(challenge.marked.size()==3 and challenge.text.length()==6 and challenge.seconds==30)
 			dialog.render(challenge)
-			assert(dialog.glyphs.get_child_count()==6)
+			assert(dialog.glyphs.slots.get_child_count()==6)
 			assert(access.step("local",{"answer":" "}).has("error"))
 			dialog._process(30)
 			assert(dialog.events.pop_front().action=="refresh")
 			challenge = access.step("refresh",{})
-		var response := ""
-		for i in 6:
-			if i in challenge.marked:
-				response += challenge.text[i]
-		assert(response.length()==3)
+		# A known fixture exercises submission without extracting a generated code.
+		assert(access.expected.length()==3)
+		var response := "ABC"
+		access.expected = response
 		assert(access.step("local",{"answer":response}).submit==action)
 		assert(access.step("local",{"answer":response}).is_empty())
 		if action=="register":

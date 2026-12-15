@@ -12,7 +12,8 @@ var feedback := Label.new()
 var submit := Button.new()
 var close := Button.new()
 var refresh := Button.new()
-var glyphs := Control.new()
+const ChallengeTime = preload("res://ui/account/login/challenge_time.gd")
+var glyphs := preload("res://ui/account/login/challenge_art.gd").new()
 var scroll := ScrollContainer.new()
 var stack := Control.new()
 var entries := {}
@@ -34,7 +35,6 @@ func _ready():
 	scroll.scroll_deadzone = 8
 	scroll.add_child(stack)
 	panel.add_child(glyphs)
-	glyphs.position = Vector2(-222,-108)
 	for key in REGISTRATION+["answer"]:
 		var input := LineEdit.new()
 		input.placeholder_text = {"user":"Tên tài khoản","email":"Email","phone":"SĐT","password":"Mật khẩu","repeat_password":"Nhập lại mật khẩu","answer":"Mã xác nhận"}[key]
@@ -142,6 +142,7 @@ func cancel():
 	for entry in entries.values():
 		entry.clear()
 	seconds = 0
+	glyphs.clear()
 	mode = ""
 	events.append({"op":"access","action":"cancel","fields":{}})
 
@@ -149,11 +150,13 @@ func render(result:Dictionary):
 	feedback.text = result.get("error","")
 	if not result.has("page"):
 		return
+	var refreshing:bool = mode=="local" and result.page=="local"
 	mode = result.page
 	var challenge := mode in ["local","email","done"]
 	links.visible = not challenge
 	title.visible = challenge
-	title.text = {"local":"Chọn các ký tự được khoanh tròn!","email":"Hãy nhập mã được gửi đến "+str(result.get("address","")),
+	title.text = {"local":"Kiểm tra BOT!\nHãy nhập mã captchar được gửi đến!",
+		"email":"Xác thực tài khoản\nHãy nhập mã captchar được gửi đến "+str(result.get("address",""))+"!",
 		"done":result.get("message","")}.get(mode,"")
 	close.visible = challenge
 	refresh.visible = mode=="local"
@@ -162,7 +165,8 @@ func render(result:Dictionary):
 	submit.position = Vector2(100,210) if challenge else Vector2(-205,261 if mode=="register" else 86)
 	submit.add_theme_font_size_override("font_size",28 if challenge else 50)
 	submit.size = Vector2(300,76) if challenge else Vector2(410,110)
-	entries.answer.clear()
+	if not refreshing:
+		entries.answer.clear()
 	if mode in ["done","replace"]:
 		for key in ["password","repeat_password"]:
 			entries[key].clear()
@@ -178,34 +182,15 @@ func render(result:Dictionary):
 		if entries[key].visible:
 			entries[key].position = Vector2(0,124*shown.find(key))
 			stack.move_child(entries[key],shown.find(key))
-	for child in glyphs.get_children():
-		child.free()
 	if mode=="local":
-		draw_code(result)
+		glyphs.draw_code(result)
+	else:
+		glyphs.clear()
 	seconds = result.get("seconds",0)
+	if seconds>0:
+		submit.text = "Xác nhận "+ChallengeTime.display(seconds)
 	if OS.is_debug_build():
 		print("ACCOUNT_FORM ",mode)
-
-func draw_code(data:Dictionary):
-	for i in data.text.length():
-		var glyph := Label.new()
-		glyph.text = data.text[i]
-		glyph.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		glyph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		glyph.size = Vector2(64,64)
-		glyph.position = Vector2(i*74,0)
-		glyph.pivot_offset = Vector2(32,32)
-		glyph.rotation_degrees = randf_range(-30,30)
-		glyph.scale = Vector2(randf_range(0.8,1.2),randf_range(0.8,1.2))
-		glyph.add_theme_font_size_override("font_size",34)
-		if i in data.marked:
-			var ring := StyleBoxFlat.new()
-			ring.draw_center = false
-			ring.set_corner_radius_all(32)
-			ring.set_border_width_all(3)
-			ring.border_color = Color.from_hsv(randf(),0.6,1)
-			glyph.add_theme_stylebox_override("normal",ring)
-		glyphs.add_child(glyph)
 
 func _process(dt:float):
 	if busy or seconds<=0:
@@ -217,5 +202,4 @@ func _process(dt:float):
 		else:
 			cancel()
 	else:
-		var value := ceili(seconds)-1
-		submit.text = "Xác nhận %d:%02d"%[value/60,value%60]
+		submit.text = "Xác nhận "+ChallengeTime.display(seconds)
