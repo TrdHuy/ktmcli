@@ -26,15 +26,29 @@ static func response(result:int,status:int,body:PackedByteArray) -> Dictionary:
 		return {"outcome":Outcome.TRANSPORT}
 	if status<200 or status>=300:
 		return {"outcome":Outcome.HTTP_ERROR,"status":status}
-	return {"outcome":Outcome.SUCCESS,"body":body}
+	return {"outcome":Outcome.SUCCESS,"status":status,"body":body}
 
 # Each caller attaches its own request with its own endpoint and size cap.
 # No response body crosses the error boundary.
-static func post(http,url:String,kind:String,body:PackedByteArray,seconds:int) -> Dictionary:
+static func read(http,url:String,fields=null,seconds:float=TIMED_SECONDS) -> Dictionary:
+	# SimpleHttpTask concatenates the caller's already prepared query fields.
+	if fields!=null:
+		var pairs := PackedStringArray()
+		for key in fields:
+			pairs.append(str(key)+"="+str(fields[key]))
+		url += "?"+"&".join(pairs)
+	http.timeout = seconds
+	http.max_redirects = 0
+	return await finish(http,http.request(url))
+
+static func post(http,url:String,kind:String,body:PackedByteArray,seconds:float=TIMED_SECONDS) -> Dictionary:
 	http.timeout = seconds
 	http.max_redirects = 0
 	var headers := PackedStringArray(["Content-Type: "+kind])
-	if http.request_raw(url,headers,HTTPClient.METHOD_POST,body)!=OK:
+	return await finish(http,http.request_raw(url,headers,HTTPClient.METHOD_POST,body))
+
+static func finish(http,result:int) -> Dictionary:
+	if result!=OK:
 		http.queue_free()
 		return {"outcome":Outcome.REJECTED}
 	var reply:Array = await http.request_completed
