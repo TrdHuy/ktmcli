@@ -3,6 +3,9 @@ extends PanelContainer
 const ItemBox = preload("res://ui/item_box.gd")
 var prompt = preload("res://ui/bag_prompt.gd").new()
 var balances := []
+var deposits := {}
+var count_refresh := Timer.new()
+var count_text := ""
 var events := []
 var title := Label.new()
 var grid := GridContainer.new()
@@ -48,6 +51,10 @@ func _ready():
 	selected.custom_minimum_size.y = 46
 	selected.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(selected)
+	add_child(count_refresh)
+	count_refresh.wait_time = 1.0
+	count_refresh.timeout.connect(update_count)
+	hidden.connect(close_grid)
 	var funds := GridContainer.new()
 	funds.columns = 2
 	column.add_child(funds)
@@ -56,8 +63,19 @@ func _ready():
 		value.clip_text = true
 		value.size_flags_horizontal = SIZE_EXPAND_FILL
 		value.add_theme_font_size_override("font_size",15)
-		funds.add_child(value)
+		var amount := HBoxContainer.new()
+		amount.size_flags_horizontal = SIZE_EXPAND_FILL
+		funds.add_child(amount)
+		amount.add_child(value)
 		balances.append(value)
+		if i in [1,2]:
+			# Unity shows these on unbound silver and tokens. Both callbacks are empty.
+			var add := Button.new()
+			add.text = "+"
+			add.custom_minimum_size = Vector2(34,30)
+			add.tooltip_text = "Thêm bạc" if i==1 else "Thêm đồng"
+			amount.add_child(add)
+			deposits[i] = add
 	add_child(prompt)
 	hidden.connect(prompt.hide)
 	prompt.ok.pressed.connect(func():
@@ -69,10 +87,29 @@ func layout(view:Vector2):
 	size = Vector2(minf(view.x-44,558),minf(view.y-60,566))
 	position = ((view-size)*0.5).round()
 
+func close_grid():
+	count_refresh.stop()
+	prompt.pending = {}
+	clear_cells()
+
+func clear_cells():
+	for button in grid.get_children():
+		button.display({},{},false)
+
+func before_update(changes:Array):
+	for change in changes:
+		if change.get("reload",false):
+			# Reload empties every Unity slot before assigning the new bag order.
+			clear_cells()
+			return
+
+func update_count():
+	title.text = count_text
+
 func display(data:Dictionary,textures:Dictionary):
 	var refresh := visible
 	selected.text = ""
-	title.text = "Túi đồ   %d/%d"%[data.used,data.capacity]
+	count_text = "Túi đồ   %d/%d"%[data.used,data.capacity]
 	while grid.get_child_count()>data.capacity:
 		var last := grid.get_child(-1)
 		grid.remove_child(last)
@@ -90,8 +127,11 @@ func display(data:Dictionary,textures:Dictionary):
 		if background.texture:
 			for state in ["normal","disabled"]:
 				button.add_theme_stylebox_override(state,background)
-		button.display(data.slots.get(i,{}),textures,refresh)
+		# Cache the displayed count even if the next update mutates the same entry.
+		button.display(data.slots.get(i,{}).duplicate(),textures,refresh)
 	if not refresh:
+		update_count()
+		count_refresh.start()
 		scroll.scroll_vertical = 0
 	show()
 	print("BAG_OPEN slots=",data.capacity," visible=",data.slots.size())
@@ -124,16 +164,17 @@ func act(intent:Dictionary,allowed:bool,whisper:String=""):
 	if not item:
 		selected.text = "Vật phẩm không tồn tại!"
 		return
+	# The unbound equipment prompt belongs to the item click. The action
+	# permission is evaluated by the equip handler after confirmation.
+	if intent.action=="equip" and intent.item.binding==0 and not intent.get("confirmed",false):
+		prompt.ask(intent,"Trang bị hiện chưa khóa, sau khi mặc lên người sẽ khóa. Xác nhận mặc trang bị lên người?",whisper)
+		return
 	var operations := {"use":"sử dụng vật phẩm","equip":"thay đổi trang bị","discard":"vứt bỏ vật phẩm"}
 	if not allowed and operations.has(intent.action):
 		selected.text = "Trong trạng thái bị khống chế không thể %s!"%operations[intent.action]
 		return
 	if not intent.get("confirmed",false):
 		match intent.action:
-			"equip":
-				if intent.item.binding==0:
-					prompt.ask(intent,"Trang bị hiện chưa khóa, sau khi mặc lên người sẽ khóa. Xác nhận mặc trang bị lên người?",whisper)
-					return
 			"discard":
 				prompt.ask(intent,"Xác nhận vứt bỏ vật phẩm %s?"%item.name,whisper)
 				return
