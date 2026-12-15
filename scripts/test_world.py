@@ -5,6 +5,7 @@ import subprocess
 
 
 CASES = {
+    "resource_bonus": "resource bonus",
     "broadcast": "scrolling broadcast",
     "interaction_guards": "interaction guards",
     "nearby": "nearby ten persistent slots",

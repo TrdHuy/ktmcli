@@ -64,6 +64,8 @@ def convert(root, out):
     build_welfare(out)
     build_daily(out)
     build_milestones(out)
+    from resource_bonus_art import build as build_resource_bonus
+    build_resource_bonus(out)
     from submission_art import build as build_submission
     build_submission(out)
     from mini_frame_art import build as build_mini_frame
