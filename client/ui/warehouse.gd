@@ -7,6 +7,7 @@ var headers := []
 var note := Label.new()
 var controls := HBoxContainer.new()
 var move_item := Button.new()
+var inspect := Button.new()
 var advertise := Button.new()
 var channel := OptionButton.new()
 var draft := LineEdit.new()
@@ -56,13 +57,15 @@ func _ready():
 	controls.position = Vector2(22,527)
 	controls.size = Vector2(1012,48)
 	add_child(controls)
-	for widget in [move_item,advertise,channel,draft,amount,ok,cancel]:
+	for widget in [move_item,advertise,inspect,channel,draft,amount,ok,cancel]:
 		widget.custom_minimum_size = Vector2(125,48)
 		controls.add_child(widget)
 	draft.placeholder_text = "Nội dung quảng bá"
 	draft.size_flags_horizontal = SIZE_EXPAND_FILL
 	amount.custom_minimum_size.x = 224
 	amount.min_value = 1
+	inspect.text = "Chi tiết"
+	inspect.pressed.connect(func():events.append({"op":"inspect_item","row":selected.source}))
 	advertise.text = "Quảng bá"
 	ok.text = "Xác nhận"
 	cancel.text = "Hủy"
@@ -144,10 +147,10 @@ func choose(site:int,index:int):
 	if item.is_empty():
 		return
 	reset()
-	selected = {"site":site,"db":item.db,"index":index}
+	selected = {"source":item.get("source",{}),"site":site,"db":item.db,"index":index}
 	note.text = "%s × %d"%[item.name,item.count]
 	move_item.text = "Lấy ra" if site else "Cất vào"
-	options([move_item,advertise,cancel])
+	options([move_item,advertise,cancel,inspect])
 
 func transfer():
 	if not state.can_move:

@@ -29,7 +29,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -101,6 +101,16 @@ var auto_context := {}
 func handle(intent:Dictionary):
 	var op:String = flow.decide(intent)
 	match op:
+		"inspect_item":
+			var context := auto_context.duplicate()
+			context.sex = int(game.female)
+			context.spells = game.spells.data if game.spells else {}
+			context.factions = game.visuals.factions
+			context.reputation = game.tables.get("reputation",[])
+			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
+			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}))
+			if card:
+				ui.item_details.display(card,game.icons,ui.hud.textures)
 		"exit_game":
 			get_tree().quit()
 		"reconnect":

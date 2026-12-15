@@ -13,6 +13,8 @@ var info := VBoxContainer.new()
 var icon := TextureRect.new()
 var details := Label.new()
 var select := Button.new()
+var detail_button := Button.new()
+var reward := {}
 var inspecting := -1
 var options := {}
 
@@ -67,7 +69,9 @@ func _ready():
 	back.pressed.connect(dismiss)
 	select.text = "Chọn"
 	select.pressed.connect(func():pick(inspecting))
-	for button in [back,select]:
+	detail_button.text = "Chi tiết"
+	detail_button.pressed.connect(func():events.append({"op":"inspect_item","row":reward}))
+	for button in [back,select,detail_button]:
 		button.custom_minimum_size = Vector2(160,54)
 		actions.add_child(button)
 
@@ -127,6 +131,8 @@ func display(data:Dictionary):
 
 func inspect_reward(item:Dictionary):
 	inspecting = item.index
+	reward = item.get("source",{})
+	detail_button.visible = not reward.is_empty()
 	if inspecting==selected:
 		options[inspecting].button_pressed = true
 	icon.texture = options[inspecting].icon

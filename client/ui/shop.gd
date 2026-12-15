@@ -7,6 +7,7 @@ var events := []
 var rows := ItemList.new()
 var heading := Label.new()
 var detail := Label.new()
+var inspect := Button.new()
 var buy := Button.new()
 var more := Button.new()
 var less := Button.new()
@@ -25,7 +26,7 @@ func _ready():
 	size = Vector2(800,480)
 	var close := Button.new()
 	for cell in [[heading,24,16,560,46],[close,640,12,135,50],[rows,20,72,350,380],
-			[detail,400,100,370,120],[less,400,242,80,54],[more,510,242,80,54],[buy,400,335,245,64]]:
+			[detail,400,100,370,120],[less,400,242,80,54],[more,510,242,80,54],[inspect,620,242,144,54],[buy,400,335,245,64]]:
 		add_child(cell[0])
 		cell[0].position = Vector2(cell[1],cell[2])
 		cell[0].size = Vector2(cell[3],cell[4])
@@ -48,6 +49,14 @@ func _ready():
 	less.pressed.connect(change.bind(-1))
 	more.pressed.connect(change.bind(1))
 	buy.pressed.connect(confirm)
+	inspect.text = "Chi tiết"
+	inspect.pressed.connect(show_details)
+
+func show_details():
+	var stock:Array = [offers,inventory,returns][section]
+	if selected>=0 and selected<stock.size():
+		var item:Dictionary = stock[selected]
+		events.append({"op":"inspect_item","row":item.source,"shop":item.get("shop",{})})
 
 func display(state:Dictionary):
 	if state.open:
@@ -115,6 +124,7 @@ func change(step:int):
 		refresh()
 
 func refresh():
+	inspect.disabled = selected<0
 	if section!=0:
 		var stock:Array = inventory if section==1 else returns
 		var item:Dictionary = stock[selected] if selected>=0 else {}

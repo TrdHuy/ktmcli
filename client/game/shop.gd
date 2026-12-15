@@ -18,7 +18,7 @@ static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,dura
 			limit = int(funds[currency]/float(price))
 		if row[13] not in [-1,3]:
 			limit = mini(limit,row[14])
-	return {"id":row[1],"name":item.get("Name",""),"price":price,"original":old,
+	return {"source":{2:row[2]},"shop":{"currency":currency,"listing":row},"id":row[1],"name":item.get("Name",""),"price":price,"original":old,
 		"limit":row[13],"remaining":row[14],"duration_ms":duration_ms,"guild_cost":row[10],"discount":tab[5]>0,"maximum":limit,"exists":not item.is_empty()}
 
 static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) -> Dictionary:
@@ -47,7 +47,7 @@ static func stock(goods,items:Dictionary,recover:bool) -> Array:
 			if not item:
 				continue
 			var enabled:bool = item.BindType<3 and not (item.IsEquip and entry[4]>0)
-			rows.append({"id":entry[1],"name":item.Name,"amount":entry[9],"locked":entry[10]==1,
+			rows.append({"source":entry,"id":entry[1],"name":item.Name,"amount":entry[9],"locked":entry[10]==1,
 				"price":maxi(1,item.Price),"allowed":recover or enabled})
 	return rows
 

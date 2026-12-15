@@ -42,6 +42,22 @@ func take_assets() -> Dictionary:
 	content.assets = {}
 	return result
 
+func item_rolls(rows:Array) -> Dictionary:
+	var result := {}
+	var valid := RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$")
+	for row in rows:
+		var value = row.get(8)
+		if not value is String or value.is_empty() or value.length()%4 or not row.has(1):
+			continue
+		if not valid.search(value):
+			continue
+		var raw := Marshalls.base64_to_raw(value)
+		if raw.size():
+			var rolls = preload("res://infra/network/driver/proto.gd").decode("item_gen_byte_data",raw)
+			if rolls!=null:
+				result[row[1]] = rolls
+	return result
+
 func tiles(ids:Array) -> Dictionary:
 	return content.loader.tiles(ids)
 

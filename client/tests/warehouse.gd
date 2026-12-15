@@ -28,9 +28,9 @@ class Field:
 	func action_allowed() -> bool:
 		return true
 	func describe_item(row:Dictionary,count:int) -> Dictionary:
-		return {"name":"Sample","count":count,"id":row[2],"icon":[]}
+		return {"source":row,"db":row[1],"name":"Sample","count":count,"id":row[2],"icon":[]}
 	func bag() -> Dictionary:
-		return {"slots":{0:describe_item({2:77},6)},"capacity":12}
+		return {"slots":{0:describe_item({1:30,2:77},6)},"capacity":12}
 
 static func run(root,store_script,model,view,codec):
 	var driver := Sender.new()
@@ -58,6 +58,9 @@ static func run(root,store_script,model,view,codec):
 	assert(driver.submit(service,{"action":"sort"}) and driver.frames.pop_front()==[244,"9"])
 	for site in [0,1]:
 		panel.grids[site].get_child(0).pressed.emit()
+		panel.inspect.pressed.emit()
+		var inspection:Dictionary = panel.events.pop_front()
+		assert(inspection.op=="inspect_item" and inspection.row[1]==30+site)
 		panel.state.can_move = false
 		panel.move_item.pressed.emit()
 		assert(panel.events.is_empty() and panel.note.text.contains("khống chế"))

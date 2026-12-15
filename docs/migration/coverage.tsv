@@ -679,3 +679,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview
 Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview_Action.cs	eb28b64119749c053829de5af8d7bca6a7e06ddd	PARTIAL	client/ui/inspection.gd	128	client/tests/inspection.gd
 Assets/Scripts/FSPlay/KiemVu/UI/MinimapCanvasManager.cs	ac93cf282c4e0d2f67547bc348a93dbeaf02a7db	PORTED	client/ui/radar.gd	128	client/tests/radar.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMinimapReference.cs	b5e996b9c3fd60456426af2f4c3232959103d555	PARTIAL	client/ui/radar.gd	128	client/tests/radar.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip.cs	b87675c3743557365c4a1b200f2a5a7dddbc94fd	PARTIAL	client/ui/item_details.gd	128	client/tests/item_details.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/SuperToolTip/UISuperToolTip_Component.cs	104f374b3af2f6a8ca3b77af94320c544b605beb	PARTIAL	client/ui/item_details.gd	128	client/tests/item_details.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipStarIcon/UIEquipStarIcon.cs	d8a910b858e93f9d9cf12ff0f2aa91fa0f8bb3d2	PARTIAL	client/ui/item_stars.gd	128	client/tests/item_details.gd

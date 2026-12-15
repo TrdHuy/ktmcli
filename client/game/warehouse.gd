@@ -14,11 +14,8 @@ static func screen(game,session:Dictionary) -> Dictionary:
 				continue
 			if game.items.has(str(row[2])):
 				var item:Dictionary = game.describe_item(row,row[9])
-				item.db = row[1]
 				slots[row[11]] = item
 		var bag:Dictionary = game.bag()
-		for index in bag.slots:
-			bag.slots[index].db = game.inventory.slots[index][1]
 		result.bag = bag
 		result.store = {"capacity":CAPACITY,"slots":slots}
 	result.hand_label = Format.money(session.money)

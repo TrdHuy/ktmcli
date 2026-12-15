@@ -2,6 +2,7 @@ extends Panel
 
 const POSITIONS := ["Mũ","Áo","Đai","Vũ khí","Giày","Hộ uyển","Hộ phù","Nhẫn","Dây chuyền",
 	"Ngọc bội","Ngựa","Mặt nạ","Mật tịch","Trận pháp","Ngũ hành ấn","Phi phong","Quan ấn"]
+var events := []
 var heading:Label
 var face := TextureRect.new()
 var character:Label
@@ -73,6 +74,8 @@ func show_item(position:int):
 	if not slots.has(position):
 		return
 	var item:Dictionary = slots[position]
+	if item.has("source"):
+		events.append({"op":"inspect_item","row":item.source})
 	selected.add_theme_color_override("font_color",item.color)
 	selected.text = "%s × %d"%[item.name,item.count]
 
