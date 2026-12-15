@@ -831,7 +831,7 @@ func stamina(vitals:Dictionary):
 	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
 
 const WorldClick = preload("res://game/input/world_click.gd")
-var ground := preload("res://game/input/ground_press.gd").new()
+var ground := preload("res://game/ground_press.gd").new()
 var role_touches := {}
 var players := {}
 var wardrobe = preload("res://game/actors/wardrobe.gd").new()

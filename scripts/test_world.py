@@ -15,6 +15,7 @@ CASES = {
     "character_travel": "character travel",
     "character_pose": "character pose",
     "mini_chat": "populated HUD mini feed",
+    "family_ui": "integrated family viewport",
     "stall_name": "stall name",
     "character_background": "character background",
 }
