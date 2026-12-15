@@ -16,6 +16,19 @@ func tap():
 		root.push_input(event,true)
 
 func verify():
+	# The last icon and the first portrait both show 83%. Record both groups.
+	const Assets = preload("res://infra/content/asset_loader.gd")
+	var timings := {"clock":Time.get_ticks_usec(),"elapsed":0,"times":{},"group":9}
+	var progress := {"percent":82,"measure":timings}
+	await Assets.report_group(progress,9,499,500)
+	assert(progress.percent==83 and timings.group==9)
+	var before := Engine.get_process_frames()
+	await Assets.report_group(progress,10)
+	assert(timings.group==10 and timings.times.has(9))
+	assert(before==Engine.get_process_frames() and progress.percent==83)
+	await Assets.report_group(progress,11)
+	assert(timings.times.has(10) and timings.times.size()==2)
+
 	var view := Vector2(1280,720)
 	root.size = Vector2i(view)
 	var presses := []
