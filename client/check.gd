@@ -5662,38 +5662,44 @@ func check_trade():
 
 func check_exchange():
 	const Proto = preload("res://infra/network/driver/proto.gd")
-	const Shop = preload("res://game/shop.gd")
+	const Exchange = preload("res://game/exchange.gd")
+	preload("res://tests/exchange.gd").run(root,preload("res://game/field.gd"),preload("res://ui/trade.gd"),preload("res://infra/network/driver/trade.gd"),Exchange,Proto)
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
 	var driver = preload("res://infra/network/driver/trade.gd").new()
 	var peers := {93:{2:"Visitor"}}
 	driver.request({"role":93,"ticket":7,"accepted":true},9)
 	driver.receive("7:9:93:3",9,peers,[],[])
-	var row := {1:55,2:37,3:-1,4:0,9:2,10:0}
+	var row := {1:55,2:37,3:-1,4:0,7:0,9:2,10:0,11:0}
 	var panel = preload("res://ui/trade.gd").new()
 	root.add_child(panel)
-	var items := {"37":{"Name":"Food","Price":1,"IsEquip":false,"BindType":0}}
+	game.items = {"37":{"Icon":"fruit","IconBundleDir":"bag","Name":"Food","Price":1,"IsEquip":false,"BindType":0}}
 	var state := {1:6,2:93,3:9,4:{93:[row]},5:{93:119},6:{93:1}}
 	driver.update(Proto.encode("exchange_data",state),9)
 	assert(not driver.sheet)
 	state[1] = 7
 	driver.update(Proto.encode("exchange_data",state),9)
-	var view = Shop.trade(driver.snapshot(9,peers),[row],items,10)
+	game.capacity = 10
+	game.inventory.load_role([row])
+	var view = Exchange.screen(game,{"trade":driver.snapshot(9,peers),"money":10})
 	assert(view.tax==11 and view.other and not view.ready)
 	panel.display(view)
-	assert(panel.received.item_count==1 and panel.finish.disabled)
+	assert(panel.state.theirs.slots.size()==1 and panel.finish.disabled)
 	assert(not driver.request({"action":11},9))
 	assert(not driver.request({"action":7,"amount":11},9,10))
 	assert(driver.request({"action":7,"amount":10},9,10)==[172,"9:93:7:10"])
-	panel.inventory.select(0)
-	panel.item(panel.inventory,panel.bag,5)
-	assert(driver.request(panel.events.pop_front(),9)==[172,"9:93:5:55"])
-	panel.bag[0].locked = true
-	panel.item(panel.inventory,panel.bag,5)
-	assert(not panel.events)
+	var cell = panel.inventory.get_child(0).get_child(0)
+	cell.pressed.emit()
+	var add = panel.events.pop_front().actions[0].intent
+	assert(driver.request(add,9)==[172,"9:93:5:55"])
+	row[10] = 1
+	cell.pressed.emit()
+	assert(panel.events.pop_front().actions.is_empty())
 	assert(driver.request({"action":9},9)==[172,"9:93:9:7"])
 	assert(not driver.request({"action":9},9))
 	state[6][9] = 1
 	driver.update(Proto.encode("exchange_data",state),9)
-	panel.display(Shop.trade(driver.snapshot(9,peers),[],items,10))
+	panel.display(Exchange.screen(game,{"trade":driver.snapshot(9,peers),"money":10}))
 	assert(not panel.finish.disabled and panel.confirm.disabled)
 	assert(driver.request({"action":11},9)==[172,"9:93:11:7"])
 	assert(not driver.request({"action":11},9))
@@ -5703,6 +5709,7 @@ func check_exchange():
 	panel.display(driver.snapshot(9,peers))
 	assert(not panel.visible)
 	panel.free()
+	game.free()
 
 func check_nearby():
 	var bonds = preload("res://game/relations.gd").new()

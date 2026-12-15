@@ -189,13 +189,3 @@ static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
 	if not terrain.walkable(destination):
 		return {"warning":"Vị trí này không đến được!"}
 	return {"walk":destination}
-
-static func trade(data:Dictionary,goods,items:Dictionary,cash:int) -> Dictionary:
-	if not data.open:
-		return data
-	data.bag = stock(goods,items,false)
-	data.mine = stock(data.mine,items,true)
-	data.theirs = stock(data.theirs,items,true)
-	data.available = cash
-	data.tax = int(data.receive*0.1)
-	return data
