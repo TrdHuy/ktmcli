@@ -1,10 +1,11 @@
 # Ảnh nền tải tài nguyên
 
-Theo `MainGame.cs:243–270,322–365` tại mốc Client `67914e664ec805c9083f71f6ee1431f7478e4325`, chỉ cần ảnh khi có cập nhật và phải lấy được ảnh trước khi tải các gói. `LoadLoadingResourceScreenImage.cs` dùng cache riêng trên Android và Windows, cho phép sao chép từ bản cũ sau khi đối chiếu MD5. Khi thất bại, trò chơi dừng cập nhật và yêu cầu khởi động lại.
+Theo `MainGame.cs:243–270,322–365` tại mốc Client `67914e664ec805c9083f71f6ee1431f7478e4325`, ảnh có thể đổi độc lập với các gói. Khi cần cập nhật, phải lấy được ảnh trước khi tải các gói. Xem thêm nhánh chỉ đổi ảnh trong `MainGame.cs:453–463`. `LoadLoadingResourceScreenImage.cs` dùng cache riêng trên Android và Windows, cho phép sao chép từ bản cũ sau khi đối chiếu MD5. Khi thất bại, trò chơi dừng cập nhật và yêu cầu khởi động lại.
 
 | Tình huống | Hành vi Godot |
 |---|---|
-| Đã có đủ gói bắt buộc | Không yêu cầu ảnh |
+| Đã có đủ gói bắt buộc, MD5 ảnh giữ nguyên | Không yêu cầu ảnh. So sánh bỏ qua chữ hoa và chữ thường |
+| Chỉ đổi MD5 ảnh | Lấy ảnh mới trước khi kích hoạt catalog, giữ nguyên các ZIP. Nếu thất bại thì giữ catalog và ảnh cũ |
 | Có gói thiếu | Lấy `catalog.loading` trước các gói. Ảnh riêng không cộng vào số gói tải |
 | Android, Windows | Đọc cache riêng, sau đó tìm PNG trong ZIP thế giới đang dùng. Chỉ nhận ảnh khớp kích thước, MD5 và SHA-256 |
 | Thiết bị khác hoặc không có ảnh hợp lệ | Tải `loading.png`, kiểm tra, giải mã và thay tệp tạm sau khi ghi thành công |

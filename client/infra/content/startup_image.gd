@@ -19,6 +19,12 @@ static func valid(item) -> bool:
 			return false
 	return true
 
+# Loading art can be released independently from the required ZIPs.
+static func changed(previous,item) -> bool:
+	if not previous is Dictionary or not valid(previous.get("loading")) or not valid(item):
+		return true
+	return previous.loading.md5.to_lower()!=item.md5.to_lower()
+
 static func decode(bytes:PackedByteArray) -> Texture2D:
 	if bytes.size()<8 or bytes.slice(0,8).hex_encode()!="89504e470d0a1a0a":
 		return null
