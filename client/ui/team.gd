@@ -20,8 +20,8 @@ func _ready():
 	launcher.text = "Đội ngũ"
 	launcher.pressed.connect(open)
 	add_child(mini)
-	add_child(mini.tab)
-	add_child(mini.manage)
+	for b in [mini.quests,mini.tab,mini.manage,mini.collapse,mini.expand]:
+		add_child(b)
 	mini.manage.pressed.connect(open)
 	add_child(panel)
 	panel.size = Vector2(770,480)
@@ -130,7 +130,7 @@ func refresh():
 			action(applicant,"Từ chối","reject",id)
 
 func reset():
-	mini.clear()
+	mini.reset()
 	dialog.hide()
 	panel.hide()
 	state = {}
