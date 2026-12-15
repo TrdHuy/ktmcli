@@ -6,6 +6,7 @@ var rows := []
 var pending := {}
 var roll := {}
 var page := {}
+var received_ms := 0
 var monthly = preload("res://infra/network/driver/monthly.gd").new()
 
 func clear():
@@ -19,6 +20,7 @@ func clear():
 
 func snapshot(now:int=Time.get_ticks_msec()) -> Dictionary:
 	if roll and now>=roll.end:
+		received_ms = now
 		page[4] = roll.record
 		page[5] = roll.step
 		for row in rows:
@@ -117,6 +119,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 		if not data:
 			return
 		page = data
+		received_ms = now
 		rows = []
 		roll = {}
 		var history = data[6].split("|") if data[6] else []
@@ -129,7 +132,8 @@ func daily(code:int,body:PackedByteArray,now:int):
 					id = threshold
 				var prizes = step[3 if online else 1]
 				var labels := PackedStringArray()
-				if id>=0 and id<=data[5] and id<history.size() and history[id]:
+				var saved:PackedStringArray = history[id].split(",") if id>=0 and id<history.size() else PackedStringArray()
+				if id<=data[5] and saved.size()==2 and saved[0].is_valid_int() and saved[1].is_valid_int():
 					labels.append(history[id])
 				elif prizes:
 					for prize in prizes:
@@ -144,7 +148,11 @@ func daily(code:int,body:PackedByteArray,now:int):
 		if goods.size()<2 or not goods[0].is_valid_int() or not goods[1].is_valid_int():
 			return
 		roll = {"end":now+7000,"record":fields[3].to_int(),"step":fields[2].to_int(),"goods":fields[4]}
-		pending = {"kind":category,"rows":rows.duplicate(true),"rolling":true}
+		publish_daily()
+
+func publish_daily():
+	pending = {"kind":category,"rows":rows.duplicate(true),"record":page[4],"step":page[5],"received_ms":received_ms,
+		"rolling":not roll.is_empty(),"roll_id":roll.get("step",-1),"prize":roll.get("goods","")}
 
 func refresh():
 	var next := -1
@@ -159,4 +167,4 @@ func refresh():
 	for row in rows:
 		if row.id==next and next!=-1:
 			row.state = 1
-	pending = {"kind":category,"rows":rows.duplicate(true)}
+	publish_daily()
