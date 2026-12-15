@@ -436,8 +436,8 @@ func _process(delta):
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
 		ui.form.factions = game.visuals.get("factions",{})
-		if session.phase=="roster" or (session.phase=="creation" and not ui.form.skins):
-			var intro:Dictionary = infra.roster_art(session.phase=="roster")
+		if session.phase in ["roster","creation"]:
+			var intro:Dictionary = infra.roster_art()
 			ui.form.skins = intro.get("skins",{})
 			ui.form.picker.intros = intro.get("clips",[])
 			ui.form.picker.sheets = intro.get("sheets",[])
