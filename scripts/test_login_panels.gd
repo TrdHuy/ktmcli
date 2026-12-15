@@ -23,8 +23,10 @@ func verify():
 	assert(image.get_size()==Vector2i(1024,816))
 	ui.startup.hide()
 	ui.open({"login_controls":ImageTexture.create_from_image(image)})
-	var session := {"phase":"guest","role":0,"name":"","enabled":true}
+	var session := {"phase":"guest","role":0,"name":"","enabled":true,"failure":"Thử lại"}
 	ui.show_session(session)
+	assert(not ui.hint.text and Dialog.session(session.phase,session.failure).content==session.failure)
+	session.erase("failure")
 	ui.layout(Vector2(1280,720))
 	await process_frame
 	var access = ui.access

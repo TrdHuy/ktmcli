@@ -669,9 +669,9 @@ func _process(delta):
 		ui.query_progress.finish(code)
 	if session.owners!=null:
 		ui.local_map.world_map.populate(session.owners)
-	if session.phase=="servers" and not session.servers.is_empty() and not session.failure.is_empty() and session.failure!=ui.servers.last_error:
+	if previous=="servers" and session.phase=="servers" and not session.servers.is_empty() and not session.failure.is_empty() and session.failure!=ui.servers.last_error:
 		ui.servers.last_error = session.failure
-		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(session.failure,"Lỗi",{}))
+		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(session.failure,session.failure_title if session.failure_title else "Lỗi",{}))
 	if session.phase in ["loading_region","entering"]:
 		if session.loading.has("region"):
 			infra.queue_tiles(preload("res://game/world/map_layers.gd").entrance(session.loading.region,session.loading.spawn,view,game.display[2]))
@@ -701,7 +701,9 @@ func _process(delta):
 		else:
 			if session.phase not in ["creating","entering"]:
 				ui.show_session(session)
-			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure","")))
+			if session.phase=="servers":
+				ui.servers.last_error = session.failure
+			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure",""),session.get("failure_title","")))
 		game.session(session)
 		if session.phase=="playing":
 			infra.perf.mark("presentation_begin")

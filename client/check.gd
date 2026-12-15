@@ -645,7 +645,7 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	return bytes
 
 func compare_updates(path:String):
-	check_directory()
+	await check_directory()
 	check_server_view()
 	check_gathering()
 	check_results()
@@ -2106,13 +2106,62 @@ class LoginDirectory:
 		if path=="LoginSDK.aspx":
 			return {3:PackedByteArray([1])}
 		assert(path=="VerifyAccount.aspx")
-		return {1:"2".to_utf8_buffer(),2:"fixture".to_utf8_buffer(),3:10,5:PackedByteArray([2])}
+		return {1:"2".to_utf8_buffer(),2:"fixture".to_utf8_buffer(),3:10,4:"0".to_utf8_buffer(),5:PackedByteArray([2])}
 
 	func fetch_sdk(path:String,_kind:String,body:PackedByteArray) -> PackedByteArray:
 		assert(path=="GetServerList.aspx" and body.get_string_from_utf8()=="strUID=-1")
 		return payload
 
+class SignInTransport:
+	extends LoginDirectory
+	var checks := {}
+	var response := {3:"mock".to_utf8_buffer()}
+	var unavailable := ""
+	var fetch_count := 0
+	var requests := []
+	var frame := ""
+	var game_status := "3"
+	var game_user := ""
+	var game_flag := ""
+
+	func configure() -> bool:
+		settings = {"login_marker":"","verify_marker":"","forwards":{},"game_port":1111}
+		return true
+
+	func post(path:String,_kind:String,_body:PackedByteArray) -> Dictionary:
+		sdk_unavailable = path==unavailable
+		if sdk_unavailable:
+			return {}
+		return response if path=="LoginSDK.aspx" else checks
+
+	func fetch_sdk(path:String,kind:String,body:PackedByteArray) -> PackedByteArray:
+		fetch_count += 1
+		return super.fetch_sdk(path,kind,body)
+
+	func connect_local(_port:int) -> bool:
+		return true
+
+	func request(command:int,body:String) -> PackedByteArray:
+		requests.append(command)
+		match command:
+			20:
+				assert(body.get_slice(":",4)=="0")
+				return frame.to_utf8_buffer()
+			100:
+				game_user = body.get_slice(":",1)
+				game_flag = body.get_slice(":",5)
+				return game_status.to_utf8_buffer()
+			101:
+				return "1:9$0$0$Guest$5$0$".to_utf8_buffer()
+			104:
+				return Proto.encode("role_data",{1:9,2:"Guest",12:6,13:11,14:14})
+			105:
+				return "9:0".to_utf8_buffer()
+		return PackedByteArray()
+
 func check_directory():
+	await preload("res://tests/sign_in.gd").run(root,preload("res://infra/network/session.gd"),
+		SignInTransport,preload("res://app/client_dialog.gd"))
 	preload("res://tests/server_list.gd").run(root,preload("res://infra/network/session.gd"),
 		LoginDirectory,preload("res://ui/account/login/servers.gd"),preload("res://app/client_dialog.gd"))
 	var servers = preload("res://infra/network/driver/directory.gd").new()

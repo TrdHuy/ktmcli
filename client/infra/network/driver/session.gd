@@ -37,6 +37,9 @@ const Creation = preload("res://infra/network/driver/creation.gd")
 var identity := ""
 var villages := []
 var failure := ""
+const SignIn = preload("res://infra/network/driver/sign_in.gd")
+var failure_title := ""
+var sdk_unavailable := false
 var role_name := ""
 var character := {}
 
@@ -76,6 +79,7 @@ func configure() -> bool:
 	return true
 
 func fetch_sdk(path: String, content_type: String, payload: PackedByteArray) -> PackedByteArray:
+	sdk_unavailable = true
 	var http := HTTPRequest.new()
 	add_child(http)
 	http.timeout = 12
@@ -92,6 +96,7 @@ func fetch_sdk(path: String, content_type: String, payload: PackedByteArray) -> 
 	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
 		print("FIELD_HTTP result=",response[0]," status=",response[1])
 		return PackedByteArray()
+	sdk_unavailable = false
 	return response[3]
 
 func post(path:String,content_type:String,payload:PackedByteArray) -> Dictionary:
@@ -404,7 +409,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
 		if frame[0]==ServerSwitch.COMMAND:
 			if gameplay and not transfer and not parser.failed:
-				if resume_state.has_all(["ticket","user"]) and route.receive(frame[1],role_id,settings):
+				if resume_state.has_all(["ticket","user","adult"]) and route.receive(frame[1],role_id,settings):
 					return reply
 				tips.append(ServerSwitch.BLOCKED)
 			continue
@@ -826,12 +831,14 @@ func interrupted():
 	saved.token = pulse.token
 	saved.server = server_id
 	var destination := route
+	var current_user := uid
 	drop()
+	uid = current_user
 	route = destination
 	resume_state = saved
 
 func resume_role() -> bool:
-	if not resume_state.has_all(["ticket","user","role","token","server"]):
+	if not resume_state.has_all(["ticket","user","role","token","server","adult"]) or resume_state.adult not in ["0","1"]:
 		return false
 	var state := resume_state
 	role_id = state.role
@@ -842,7 +849,9 @@ func resume_role() -> bool:
 		if route.target.get("role",role_id)!=role_id or not await connect_qa():
 			return false
 		# Command 100 accepts 13 fields including device and six route fields.
-		var body := "%s:%s:%s:%d:%d:1:GodotQA:%s" % [uid,state.user,state.ticket,state.token,PROTOCOL,route.suffix()]
+		var body := SignIn.game_request(uid,state,state.token,PROTOCOL,route.suffix())
+		if body.is_empty():
+			return false
 		reply = (await request(100,body)).get_string_from_utf8().get_slice(":",0)
 		if reply!="-11007" or attempt>0 or not route.go_home():
 			break
@@ -915,6 +924,7 @@ func drop(keep_servers:=false):
 	owners = null
 	territory_replies.clear()
 	resume_state = {}
+	uid = ""
 	server_id = 1
 	if not keep_servers:
 		directory.reset()
@@ -978,25 +988,35 @@ func _process(_dt):
 func login(account: String, password: String) -> bool:
 	drop()
 	failure = ""
+	failure_title = ""
+	sdk_unavailable = false
 	if not await configure():
+		failure_title = "Lỗi kết nối"
+		failure = SignIn.CONNECT
 		return false
 	var form := "UserName=%s&Password=%s&LoginType=%s" % [account.uri_encode(),password.uri_encode(),(account+settings.login_marker+password).md5_text()]
 	perf.mark("sdk_login")
 	var login_fields := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
 	perf.mark("sdk_verify")
 	var login := Account.decode("login",login_fields)
-	if login.is_empty() or login.code!=0 or not login_fields.has(3):
-		failure = login.get("message","")
-		if failure.is_empty():
-			failure = "Không thể đăng nhập. Hãy kiểm tra kết nối mạng." if login_fields.is_empty() else "Đăng nhập thất bại, vui lòng thử lại sau."
+	failure = SignIn.login_error(login_fields,login,sdk_unavailable)
+	if failure:
+		if sdk_unavailable:
+			failure_title = "Lỗi kết nối"
 		return false
 	var now := int(Time.get_unix_time_from_system())
 	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())
 	var fields := await post("VerifyAccount.aspx","application/octet-stream",verify)
 	perf.mark("sdk_ready")
-	var verified := Account.decode("reply",fields)
-	if verified.is_empty() or not fields.has_all([1,2,3,5]):
+	if sdk_unavailable:
+		failure_title = "Lỗi kết nối"
+		failure = SignIn.CONNECT
 		return false
+	var result := SignIn.verify(fields)
+	if result.has("error"):
+		failure = result.error
+		return false
+	var verified:Dictionary = result.identity
 	if settings.has("forwards"):
 		if not settings.forwards is Dictionary:
 			return false
@@ -1009,27 +1029,38 @@ func login(account: String, password: String) -> bool:
 	return await open_server(verified)
 
 func open_server(verified:Dictionary) -> bool:
+	failure_title = "Lỗi đăng nhập"
 	uid = verified.uid
 	var user: String = verified.account
 	var cm: String = verified.mode
 	if uid.begins_with("-") or not await connect_qa():
+		failure = SignIn.UNREACHABLE
 		return false
 	var token := (await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
-	if token.size()<4 or token[0]!=uid:
-		return false
 	socket.disconnect_from_host()
+	var identity_reply := SignIn.ticket(token,uid)
+	if identity_reply.has("error"):
+		failure = identity_reply.error
+		return false
 	await get_tree().create_timer(0.15).timeout
 	if not await connect_qa():
+		failure = SignIn.UNREACHABLE
 		return false
-	var session := (await request(100,"%s:%s:%s:-1:%d:1:GodotQA:0:0:0:0::0" % [uid,user,token[2],PROTOCOL])).get_string_from_utf8().get_slice(":",0)
+	var body := SignIn.game_request(uid,identity_reply,-1,PROTOCOL,route.suffix())
+	if body.is_empty():
+		failure = SignIn.INVALID
+		return false
+	var session := (await request(100,body)).get_string_from_utf8().get_slice(":",0)
 	failure = pulse.sign_in(session)
 	if not failure.is_empty():
+		if session=="-2":
+			failure = "Tài khoản đã đăng nhập ở thiết bị khác."
 		drop()
 		return false
-	resume_state = {"user":user,"ticket":token[2]}
+	resume_state = identity_reply
 	gate.start(Time.get_ticks_msec())
 	var roles := (await request(101,uid+":"+str(server_id))).get_string_from_utf8()
-	identity = uid+":"+user
+	identity = uid+":"+str(identity_reply.user)
 	if roles.get_slice(":",0)=="0":
 		return await load_villages()
 	if receive_roster(roles):

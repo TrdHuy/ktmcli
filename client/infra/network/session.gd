@@ -117,7 +117,7 @@ func snapshot() -> Dictionary:
 		"dialog":driver.take_dialog() if phase=="playing" else {},"tasks":driver.take_tasks() if phase=="playing" else [],"steering":driver.take_motion() if phase=="playing" else [],"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"role_error":driver.gate.message,"role_title":driver.gate.title,
-		"failure":driver.failure,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
+		"failure":driver.failure,"failure_title":driver.failure_title,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
 
 func perform(op:String,data:Dictionary):
 	const Modify = preload("res://infra/network/driver/bag_modify.gd")
@@ -398,6 +398,7 @@ func perform(op:String,data:Dictionary):
 		"server":
 			if phase!="servers":
 				return
+			driver.failure_title = ""
 			var selected:Dictionary = driver.directory.select(data.id,driver.settings.forwards)
 			if not selected.has("port"):
 				print("SERVER_UNAVAILABLE")
@@ -414,8 +415,9 @@ func perform(op:String,data:Dictionary):
 			elif driver.gate.next_check>=0:
 				phase = role_failure()
 			else:
-				driver.drop()
-				phase = "guest"
+				var retry:bool = not driver.verified_account.is_empty() and not driver.directory.groups.is_empty()
+				driver.drop(retry)
+				phase = "servers" if retry else "guest"
 		"login":
 			phase = "authenticating"
 			if await driver.login(data.user,data.password):

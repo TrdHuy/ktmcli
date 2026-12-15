@@ -76,7 +76,7 @@ class Account(BaseHTTPRequestHandler):
     def do_POST(self):
         answer = {
             "/LoginSDK.aspx": {3: "sample"},
-            "/VerifyAccount.aspx": {1: "7", 2: "test", 3: 1, 5: "fixture"},
+            "/VerifyAccount.aspx": {1: "7", 2: "test", 3: 1, 4: "0", 5: "fixture"},
         }
         body = self.rfile.read(int(self.headers["Content-Length"]))
         if self.path=="/WriteUserLogInServerId.aspx":
@@ -113,7 +113,7 @@ class Game(StreamRequestHandler):
         self.connection.settimeout(150)
         initialized = False
         replies = {
-            20: b"7:0:fixture:0",
+            20: b"7:test:fixture:0",
             100: b"1",
             101: b"1:9$0$1$Sample$12$0$",
             104: record(
@@ -820,7 +820,7 @@ class Game(StreamRequestHandler):
                 body=bytes(v ^ 0x8C for v in packet[7:])
                 if cmd==100:
                     fields=body.decode().split(":")
-                    assert fields[0]=="7" and fields[2]=="fixture" and fields[3]=="1"
+                    assert fields[0]=="7" and fields[2]=="fixture" and fields[3]=="1" and fields[5]=="0"
                 elif cmd==104:
                     assert body.startswith(b"7:9:")
                 elif cmd==124:
@@ -901,6 +901,9 @@ class Game(StreamRequestHandler):
                     continue
                 else:
                     assert cmd in (105,106,688),cmd
+            if cmd == 100:
+                fields = bytes(v ^ 0x8C for v in packet[7:]).decode().split(":")
+                assert fields[1] == "test" and fields[5] == "0"
             if cmd == 101:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"7:7"
             if cmd == 23:
