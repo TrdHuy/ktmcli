@@ -119,6 +119,7 @@ var duel_skills := []
 const Automation = preload("res://game/automation.gd")
 
 func session(data:Dictionary):
+	role_touches.clear()
 	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
 	train_skills = []
 	duel_skills = []
@@ -657,6 +658,8 @@ func stamina(vitals:Dictionary):
 	portrait = image.get("SpriteName","Female_1" if female else "Male_1")
 	motion.tired = not vitals.is_empty() and Motion.should_walk(vitals.values[2],vitals.limits[2])
 
+const WorldClick = preload("res://game/input/world_click.gd")
+var role_touches := {}
 var players := {}
 var wardrobe = preload("res://game/actors/wardrobe.gd").new()
 
@@ -1257,18 +1260,20 @@ func stalls(nearby:Dictionary):
 	if vendor and (not vendors.has(vendor) or not alive or not pad.intent.is_zero_approx()):
 		vendor = 0
 
-func touch_vendor(point:Vector2) -> Dictionary:
-	if frozen or not alive or not conditions.action_allowed() or display[6]:
-		return {}
-	for id in vendors:
-		if not players.has(id):
-			continue
-		var seller:Vector2 = players[id].point
-		var center:Vector2 = state.origin+seller*Vector2(1,-1)
-		if not Rect2(center-Vector2(66,145),Vector2(132,150)).has_point(to_local(point)):
-			continue
-		return visit_vendor(id)
-	return {}
+func role_at(point:Vector2) -> int:
+	if not online or frozen or not alive or display[6]:
+		return -1
+	return WorldClick.role_at(to_local(point),state.get("players",[]),players,local_actor)
+
+func press_role(event:InputEventScreenTouch) -> bool:
+	var id := role_at(event.position)
+	return WorldClick.press(role_touches,event,id,players.get(id))
+
+func release_role(event:InputEventScreenTouch) -> int:
+	if not role_touches.has(event.index):
+		return -1
+	var id := role_at(event.position)
+	return id if WorldClick.release(role_touches,event,id,players.get(id)) else -1
 
 func visit_vendor(id:int) -> Dictionary:
 	if not vendors.has(id) or not players.has(id) or not conditions.action_allowed():

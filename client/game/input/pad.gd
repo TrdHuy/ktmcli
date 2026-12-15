@@ -19,6 +19,12 @@ func presentation(bounds:Vector2,margin:=0.0) -> Dictionary:
 	return {"center":center if owner_finger!=-1 else rest,"offset":intent*RADIUS*scale,
 		"diameter":2*RADIUS*scale,"handle":170*scale}
 
+func over_controls(point:Vector2,bounds:Vector2,margin:float) -> bool:
+	var area := AREA*canvas_scale(bounds)
+	return (Rect2(Vector2(margin,bounds.y-area.y),area).has_point(point)
+		or point.distance_to(bounds-Vector2(160+margin,147))<=76
+		or point.distance_to(Vector2(bounds.x-118-margin,75))<=55)
+
 func accept(sample: InputEvent, bounds: Vector2, margin:=0.0) -> String:
 	if sample is InputEventScreenTouch:
 		if not sample.pressed or sample.canceled:

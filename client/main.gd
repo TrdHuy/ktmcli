@@ -28,6 +28,30 @@ func _ready():
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and game:
 		game.pause()
+		game.role_touches.clear()
+		game.loot.touches.clear()
+		monster_pick.touches.clear()
+
+func forget_click(index:int):
+	game.role_touches.erase(index)
+	game.loot.touches.erase(index)
+	monster_pick.touches.erase(index)
+
+func _input(event):
+	# A Control can consume the press before _unhandled_input sees it.
+	if event is InputEventScreenTouch and (event.pressed or event.canceled):
+		forget_click(event.index)
+
+func over_world_controls(point:Vector2) -> bool:
+	var view := get_viewport().get_visible_rect().size
+	if ui.radar.contains(point) or point.distance_to(Vector2(view.x/2+(71 if ui.radar.visible else 0),48))<65:
+		return true
+	if ui.quick_at(point)>=0 or ui.quest_at(point)>0 or ui.bag_at(point):
+		return true
+	for hit in ui.hud.effect_hits:
+		if hit[0].has_point(point):
+			return true
+	return game.pad.over_controls(point,view,game.pad_margin)
 
 func _unhandled_input(event):
 	if not started or previous in ["roster","creation"]:
@@ -64,15 +88,6 @@ func _unhandled_input(event):
 				monster_pick.stop()
 			game.queue_cast(slot)
 			return
-		if game.online:
-			var order:Dictionary = game.touch_vendor(event.position)
-			if order:
-				if order.has("seller"):
-					game.relations.target = order.seller
-				process_vendor(order)
-				return
-		if game.online and game.loot.press(event):
-			return
 		var id:int = ui.quest_at(event.position)
 		if id>0:
 			var result:Dictionary = game.follow(id)
@@ -84,7 +99,17 @@ func _unhandled_input(event):
 				ui.notice("Đang tự tìm đường")
 				infra.perform("motion",result)
 			return
+		if game.online and not over_world_controls(event.position):
+			if game.press_role(event) or game.loot.press(event):
+				return
 		if game.online and monster_pick.press(game,event):
+			return
+	if event is InputEventScreenTouch and not event.pressed and game.online:
+		if over_world_controls(event.position):
+			forget_click(event.index)
+		var role:int = game.release_role(event)
+		if role>=0:
+			focus_role(role)
 			return
 	if event is InputEventScreenTouch and not event.pressed and game.online and game.loot.release(event):
 		if game.alive and not game.frozen:
@@ -174,8 +199,7 @@ func handle(intent:Dictionary):
 				"shells":
 					ui.shells.request(0)
 				"first_recharge","welfare":
-					ui.welfare.panel.show()
-					ui.welfare.choose(637 if intent.action=="first_recharge" else 634)
+					ui.welfare.open_window(intent.action=="first_recharge",ui.hud.textures)
 				"agenda":
 					ui.agenda.select(0)
 				"rank":
@@ -247,13 +271,9 @@ func handle(intent:Dictionary):
 			ui.agenda.show_day(game.agenda(intent.day,server_ms))
 		"select_peer":
 			if game.players.has(intent.role) and game.nearby_ids.has(intent.role):
-				game.casting.selected = -1
-				monster_pick.stop()
-				game.relations.target = intent.role
-				ui.nearby.age = 0.2
+				focus_role(intent.role)
 				if intent.enemy:
 					ui.notice("Chọn mục tiêu %s"%game.nearby_ids[intent.role][2])
-				process_vendor(game.visit_vendor(intent.role))
 		"whisper":
 			ui.chat.channel.select(ui.chat.channel.get_item_index(7))
 			ui.chat.select_channel(7)
@@ -1058,6 +1078,13 @@ func change_tree(intent:Dictionary):
 				menu.ask(intent,"Xác nhận chọn nhánh phái %s?"%tree.groups[tree.selected].name,tree.selected)
 			elif tree.added:
 				infra.perform("distribute",tree.order())
+
+func focus_role(id:int):
+	game.casting.selected = -1
+	monster_pick.stop()
+	game.relations.target = id
+	ui.nearby.age = 0.2
+	process_vendor(game.visit_vendor(id))
 
 func process_vendor(order:Dictionary):
 	if order.has("seller"):

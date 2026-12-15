@@ -144,7 +144,7 @@ class Game(StreamRequestHandler):
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
             replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",3:0,5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
-            replies[104]+=record({32:120,41:500,27:record({1:91,2:183,3:-1,9:1,11:10})})
+            replies[104]+=record({25:36,32:120,41:500,27:record({1:91,2:183,3:-1,9:1,11:10})})
             replies[104]+=record({27:record({1:92,2:183,3:-1,9:1,11:11})})
             replies[104]+=record({59:record({1:101,2:1,3:45})})
             for slot,code in [(0,3419),(1,3172),(10,3459)]:
@@ -156,6 +156,8 @@ class Game(StreamRequestHandler):
             assert 7 <= size <= 4096
             packet = self.rfile.read(size)
             (cmd,) = struct.unpack("<H", bytes(v ^ 0x8C for v in packet[:2]))
+            if self.server.welfare_only and cmd in (637,541,543,553,634,850):
+                self.server.welfare_opens.append(cmd)
             if self.server.creation and cmd in (40000,102,104):
                 body = bytes(v ^ 0x8C for v in packet[7:]).decode()
                 if cmd == 40000:
@@ -1091,6 +1093,7 @@ def run():
                 game = server
                 server.shop_only = options.shop
                 server.welfare_only = options.welfare
+                server.welfare_opens = []
                 server.people_only = options.people
                 server.equipment = threading.Event()
                 server.creation = options.creation
@@ -1383,21 +1386,23 @@ def run():
             return
 
         def welfare_journey():
-            friends_tap(1118,379,634)
+            friends_tap(1118,379,637)
+            capture("welfare-default")
+            friends_tap(1250,232,634)
             capture("welfare")
             friends_tap(1430,534,635)
             capture("level-reward")
             if game.welfare_only:
-                friends_tap(615,232,553)
+                friends_tap(995,232,553)
                 capture("login-streak")
                 friends_tap(1430,534,554)
                 capture("streak-received")
-                friends_tap(1040,232,543)
+                friends_tap(795,232,543)
                 capture("seven-days")
                 friends_tap(948,732,544)
                 wait("VISUAL welfare ready 543")
                 capture("seven-days-received")
-            friends_tap(830,232,541)
+            friends_tap(595,232,541)
             friends_tap(434,557,None)
             capture("daily-prizes")
             friends_tap(1346,348,None)
@@ -1405,13 +1410,13 @@ def run():
             capture("daily-roll")
             wait("VISUAL welfare ready 541")
             capture("daily-reward")
-            friends_tap(1250,232,637)
+            friends_tap(395,232,None)
             capture("bonuses")
             friends_tap(590,577,None)
             capture("first-recharge")
             friends_tap(1055,780,638)
             capture("bonus-received")
-            friends_tap(1420,232,850)
+            friends_tap(1395,232,850)
             capture("monthly")
             friends_tap(395,477,None)
             capture("month-selected")
@@ -1423,6 +1428,7 @@ def run():
             welfare_journey()
             assert not failed.is_set()
             wait("ENTER_OK map=1")
+            assert game.welfare_opens==[637,634,553,543,541,850],game.welfare_opens
             print("PASS Android six welfare tabs and six reward acknowledgements")
             return
 

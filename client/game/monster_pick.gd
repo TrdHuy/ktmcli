@@ -4,6 +4,7 @@ var units := {}
 var generation := -1
 var attacking := -1
 var elapsed := 0.0
+const WorldClick = preload("res://game/input/world_click.gd")
 var touches := {}
 
 func stop():
@@ -52,14 +53,7 @@ func under(game,position:Vector2) -> int:
 		return -1
 	# The floating movement pad and action buttons are drawn directly on the canvas.
 	var bounds:Vector2 = game.get_viewport_rect().size
-	var area:Vector2 = game.pad.AREA*game.pad.canvas_scale(bounds)
-	if Rect2(Vector2(game.pad_margin,bounds.y-area.y),area).has_point(position):
-		return -1
-	if position.distance_to(bounds-Vector2(160+game.pad_margin,147))<=76:
-		return -1
-	if position.distance_to(Vector2(bounds.x/2,48))<65:
-		return -1
-	if position.distance_to(Vector2(bounds.x-118-game.pad_margin,75))<=55:
+	if game.pad.over_controls(position,bounds,game.pad_margin) or position.distance_to(Vector2(bounds.x/2,48))<65:
 		return -1
 	return hit(game,game.to_local(position))
 
@@ -72,13 +66,13 @@ func press(game,event:InputEventScreenTouch) -> bool:
 		if event.position.distance_to(game.get_viewport_rect().size-Vector2(160+game.pad_margin,147))<=76:
 			stop()
 		return false
-	touches[event.index] = id
-	return true
+	return WorldClick.press(touches,event,id,generation)
 
 func release(game,event:InputEventScreenTouch) -> bool:
-	var id:int = touches.get(event.index,-1)
-	touches.erase(event.index)
-	if event.canceled or id<0 or id!=under(game,event.position):
+	if not touches.has(event.index):
+		return false
+	var id := under(game,event.position)
+	if not WorldClick.release(touches,event,id,generation):
 		return false
 	choose(game,id)
 	return true
