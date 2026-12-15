@@ -4,7 +4,7 @@ static func run(Effects,Updater,Magic):
 	var updater = Updater.new()
 	var magic = Magic.new()
 	var archive = Effects.new()
-	updater.actors.effects = archive
+	updater.actors.sheets = archive
 	var index := {}
 	var refs := []
 	var clips := []
@@ -53,7 +53,7 @@ static func run(Effects,Updater,Magic):
 	magic.complete(job,{"image":3,"frames":[1]})
 	assert(not magic.clips)
 	updater.retire_index()
-	assert(not updater.actors.has("effects"))
+	assert(not updater.actors.has("sheets"))
 	updater.free()
 	print("PASS effect sheet sharing, paired phases, independent cues, aura flags and scene release")
 
@@ -89,7 +89,66 @@ static func check_loading(root,Updater,Library,Fixture):
 	var batch:Dictionary = updater.actors
 	root.get_tree().process_frame.connect(updater.retire_index,CONNECT_ONE_SHOT)
 	assert(not await updater.spell_clip(9,"Aura",0))
-	assert(not batch.index and not updater.actors.has("effects"))
+	assert(not batch.index and not updater.actors.has("sheets"))
+	await check_units_and_spells(root,updater,Library,Fixture,item,path)
 	updater.free()
 	assert(DirAccess.remove_absolute(path)==OK)
 	print("PASS effect bundle native, editor, browser, cache hit and scene retirement")
+
+# A scene can contain multiple directions or actor IDs aliased to one
+# sheet. Reusing the texture must not copy the first playback's cue.
+static func check_units_and_spells(root,updater,Library,Fixture,item:Dictionary,path:String):
+	var sample := AudioStreamWAV.new()
+	sample.data = PackedByteArray([1,2,3,4])
+	var wav := path+".wav"
+	assert(sample.save_to_wav(wav)==OK)
+	var sounds := path+".sound.zip"
+	var cue:Dictionary = Fixture.pack(sounds,{"cue.wav":FileAccess.get_file_as_bytes(wav)})
+	assert(DirAccess.remove_absolute(wav)==OK)
+	updater.store.paths[cue.sha256] = sounds
+	updater.store.cached[cue.sha256] = true
+	updater.voice_index = {"actors":{"7":{"normalstand1":"stand"}},"clips":{"stand":cue}}
+	var units := {"keys":{"7":"shared","8":"shared"},"clips":{"shared":[item]}}
+	var frames := [0]
+	var observe := func(): frames[0] += 1
+	root.get_tree().process_frame.connect(observe)
+	for web in [false,true]:
+		for editor in [false,true]:
+			updater.animations = Library.new(web,editor)
+			var expected := 2 if web and not editor else 0 # One sheet, one cue.
+			updater.retire_index()
+			updater.unit_sounds.clear()
+			updater.actors.index.normalstand1 = units
+			frames[0] = 0
+			var first:Dictionary = await updater.unit_clip("7",0,"NormalStand")
+			assert(first.sound and frames[0]==expected)
+			frames[0] = 0
+			var peer:Dictionary = await updater.unit_clip("8",6,"NormalStand")
+			assert(frames[0]==0 and peer.image==first.image and not peer.sound and first.sound)
+			first.clear()
+			assert(peer.image)
+			for phase in ["Fly","FadeOut","Explode"]:
+				updater.retire_index()
+				updater.unit_sounds.clear()
+				updater.actors.index = {"spells":{"5":{phase:[item]}},"spell-audio":{
+					"actors":{"5":{phase:"sound"}},"clips":{"sound":cue}}}
+				frames[0] = 0
+				var shot:Dictionary = await updater.spell_clip(5,phase,2)
+				assert(shot.image!=peer.image and shot.sound and frames[0]==expected)
+				frames[0] = 0
+				var repeat:Dictionary = await updater.spell_clip(5,phase,3)
+				assert(shot.image==repeat.image and shot.sound==repeat.sound and frames[0]==0)
+	root.get_tree().process_frame.disconnect(observe)
+	updater.animations = Library.new(true,false)
+	for kind in ["unit","spell"]:
+		updater.retire_index()
+		var batch:Dictionary = updater.actors
+		batch.index = {"normalstand1":units,"spells":{"5":{"Fly":[item]}}}
+		root.get_tree().process_frame.connect(updater.retire_index,CONNECT_ONE_SHOT)
+		if kind=="unit":
+			assert(not await updater.unit_clip("7",0,"NormalStand"))
+		else:
+			assert(not await updater.spell_clip(5,"Fly",0))
+		assert(not batch.index and batch.gate.pending==0 and not updater.actors.index)
+	assert(DirAccess.remove_absolute(sounds)==OK)
+	print("PASS monster and three projectile phases, sheet and cue load modes, warm aliases and scene cancellation")
