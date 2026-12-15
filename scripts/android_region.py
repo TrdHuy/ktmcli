@@ -729,6 +729,19 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(reply)+2,163)+reply)
                 self.wfile.write(struct.pack("<IH",3,50047)+b"1")
                 self.server.contacts[50047].set()
+                assert self.server.open_level_up.wait(10)
+                gear=record({1:55,2:6784,3:-1,9:1,11:0})
+                recipe=record({1:73,2:518,3:-1,9:1,11:1})
+                goods=record({1:gear})+record({1:recipe})
+                self.wfile.write(struct.pack("<IH",len(goods)+2,237)+goods)
+                window=record({1:"UIEquipLevelUp"})
+                self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                continue
+            if cmd==50137:
+                sent=decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert sent=={1:55,2:73,4:8027},sent
+                self.wfile.write(struct.pack("<IH",3,50137)+b"1")
+                self.server.contacts[50137].set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -1280,6 +1293,7 @@ def run():
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
                 server.open_enhance = threading.Event()
+                server.open_level_up = threading.Event()
                 server.open_signet = threading.Event()
                 server.open_pin = threading.Event()
                 server.open_store = threading.Event()
@@ -1311,7 +1325,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50047,50075,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,543,544,553,554,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50047,50075,50137,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,543,544,553,554,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1688,6 +1702,20 @@ def run():
             capture("enhance-applied")
             friends_tap(1704,49,None)
             print("PASS 50047 equipment and 163 server level")
+            capture("level-up-closed")
+            game.open_level_up.set()
+            wait_change("level-up-closed",(256,110,930,560))
+            capture("level-up")
+            for x in (1047,1160):
+                friends_tap(x,192,None)
+                friends_tap(247,922,None)
+            capture("level-up-first")
+            friends_tap(355,239,None)
+            capture("level-up-second")
+            friends_tap(1510,957,50137)
+            wait_change("level-up-second",(256,110,930,560))
+            capture("level-up-result")
+            print("PASS 50137 upgrade, second product and reply")
             print("PASS 50138 refinement")
             print("PASS 50049 separation")
             print("PASS 50078 item and server tag")

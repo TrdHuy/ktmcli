@@ -385,6 +385,9 @@ func handle(intent:Dictionary):
 				ui.hotkeys.refresh(game.bindings(auto_context),intent.index)
 		"submission":
 			submit_items(intent)
+		"level_up_item":
+			if ui.level_up.visible:
+				ui.level_up.events.append(intent)
 		"enhance_item":
 			if ui.enhance.visible:
 				ui.enhance.events.append(intent)
@@ -1115,7 +1118,9 @@ func forge_bag(result:Dictionary) -> Dictionary:
 
 func process_windows(session:Dictionary):
 	var upgrade:Dictionary = level_up.tick(session,game.items,game.upgrades,ui.level_up.drain())
-	ui.level_up.display(upgrade,game.icons,ui.hud.textures)
+	ui.level_up.display(upgrade,game.icons,ui.hud.textures,forge_bag(upgrade))
+	if upgrade.get("dismiss_item",false):
+		ui.item_details.hide()
 	if upgrade.has("warning"):
 		ui.notice(upgrade.warning)
 	if upgrade.has("order"):
