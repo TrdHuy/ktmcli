@@ -8,6 +8,7 @@ var known := []
 var current := -1
 var selected := -1
 var data := {}
+var pending := -1
 
 func _ready():
 	size = Vector2(638,465)
@@ -25,13 +26,29 @@ func _ready():
 		row[0].size = Vector2(row[3],row[4])
 	list.item_selected.connect(select)
 
+# Unity recreates the role panel on close, but keeps the tab while switching views.
+func reset():
+	hide()
+	known.clear()
+	current = -1
+	selected = -1
+	pending = -1
+	data = {}
+	list.clear()
+	detail.text = ""
+	apply.visible = false
+	apply.disabled = true
+
 func update_list(ids,active:int,records:Dictionary):
 	var values:Array = ids if ids is Array else []
-	if current==active and known==values and data:
+	if current==active and known==values and is_same(data,records) and data:
 		return
+	if current!=active or not values.has(pending):
+		pending = -1
 	current = active
 	known = values.duplicate()
 	data = records
+	var offset := list.get_v_scroll_bar().value
 	list.clear()
 	var next := -1
 	for id in values:
@@ -41,21 +58,31 @@ func update_list(ids,active:int,records:Dictionary):
 			list.set_item_metadata(index,id)
 			if id==selected:
 				next = index
-	apply.visible = list.item_count>0
-	if next<0:
+	apply.visible = not values.is_empty()
+	if list.item_count==0:
 		selected = -1
 		detail.text = ""
 		apply.disabled = true
-	else:
-		list.select(next)
-		select(next)
+		return
+	if next<0:
+		next = 0
+		offset = 0
+	list.select(next)
+	select(next)
+	list.get_v_scroll_bar().value = offset
 
 func select(index:int):
+	if index<0 or index>=list.item_count:
+		return
 	selected = list.get_item_metadata(index)
 	detail.text = data[str(selected)].Description
-	apply.disabled = selected==current
+	apply.disabled = selected==current or selected==pending
 
 func send():
-	if selected!=-1 and selected!=current and not apply.disabled:
+	if selected==-1:
+		detail.text = "Hãy chọn một danh hiệu!"
+		return
+	if selected!=current and not apply.disabled and known.has(selected):
+		pending = selected
 		apply.disabled = true
 		events.append({"op":"title","id":selected})
