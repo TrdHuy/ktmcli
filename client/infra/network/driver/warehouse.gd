@@ -81,10 +81,15 @@ func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:A
 				return []
 			return [762,"%d:%d"%[role_id,amount]]
 		"transfer","advertise":
-			var source = rows if data.site==1 else role.get(27)
+			var worn:bool = data.action=="advertise" and data.get("item",{}).has("using")
+			if worn:
+				var expected:Dictionary = data.item
+				if expected.db!=data.db or expected.role!=role_id or not preload("res://infra/network/driver/bag_modify.gd").current(expected,role):
+					return []
+			var source = rows if data.site==1 and not worn else role.get(27)
 			if source is Array:
 				for row in source:
-					if row[1]!=data.db or row[7]!=data.site or row[9]<=0 or row[3]>=0:
+					if row[1]!=data.db or row[7]!=data.site or row[9]<=0 or (row[3]>=0)!=worn:
 						continue
 					if data.action=="advertise":
 						var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})

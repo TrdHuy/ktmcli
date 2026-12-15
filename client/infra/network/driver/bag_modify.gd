@@ -6,7 +6,15 @@ static func current(expected:Dictionary,role:Dictionary) -> Dictionary:
 	for row in role[27]:
 		if row[1]!=expected.db:
 			continue
-		if row[7]!=0 or row[3]>=0 or row[9]<=0 or row[2]!=expected.id or row[11]!=expected.index:
+		if row[9]<=0 or row[2]!=expected.id or row[11]!=expected.index:
+			return {}
+		if expected.has("using"):
+			var slot:int = expected.using
+			if role.get(1)!=expected.role or row[3]!=slot or row[7]!=expected.site:
+				return {}
+			if not (slot>=0 and slot<17 or slot>=100 and slot<117):
+				return {}
+		elif row[7]!=0 or row[3]>=0:
 			return {}
 		if row[9]!=expected.count or row[10]!=expected.binding:
 			return {}
@@ -18,6 +26,11 @@ static func request(data:Dictionary,role:Dictionary,role_id:int) -> String:
 	var row := current(expected,role)
 	if not row or role.get(1)!=role_id:
 		return ""
+	if expected.has("using"):
+		if data.action!="unequip":
+			return ""
+		var target:int = row[3]+1000 if row[3]>=100 else -1
+		return "%d:2:%d:%d:%d:%d:1:-1:"%[role_id,row[1],row[2],target,row[7]]
 	var kind:int
 	var count:int = row[9]
 	var position := -1
