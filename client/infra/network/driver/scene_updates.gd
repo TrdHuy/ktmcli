@@ -24,7 +24,7 @@ static func relocate(payload:PackedByteArray,role:int,character:Dictionary,peers
 
 # Legacy life refresh carries a position, but only updates resources.
 # The separate revive message owns resurrection and placement.
-static func refresh(payload:PackedByteArray,role:int,character:Dictionary,peers:Dictionary) -> Dictionary:
+static func refresh(payload:PackedByteArray,role:int,character:Dictionary,peers:Dictionary,monsters:Dictionary,live:Dictionary) -> Dictionary:
 	var row = Proto.decode("sprite_relife_data",Proto.unwrap(payload),[1])
 	if row==null or row[1]<=0:
 		return {}
@@ -33,5 +33,21 @@ static func refresh(payload:PackedByteArray,role:int,character:Dictionary,peers:
 			character[16+2*i] = row[5+i]
 	elif peers.has(row[1]):
 		peers[row[1]][16] = row[5]
-		return {"peer":row[1],"hp":row[5]}
+		return {"peer":row[1],"hp":row[5],"refresh":true}
+	elif monsters.has(row[1]) and monster_health(monsters,live,row[1],row[5]):
+		return {"monster":row[1]}
 	return {}
+
+static func monster_health(monsters:Dictionary,live:Dictionary,id:int,hp:int,limit:int=-1) -> bool:
+	var row:Dictionary = monsters[id]
+	if row[9]==hp and (limit<0 or row[10]==limit):
+		return false
+	# Network records are shared with queued and visible actors. Preserve
+	# a fallen actor until a revive packet supplies its new placement.
+	var shown:Dictionary = live.get(id,{})
+	if shown and shown[9]<=0 and hp>0 and is_same(shown,row):
+		live[id] = shown.duplicate()
+	row[9] = hp
+	if limit>=0:
+		row[10] = limit
+	return is_same(live.get(id),row)

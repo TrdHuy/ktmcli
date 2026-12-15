@@ -1280,6 +1280,8 @@ func update_player(event:Dictionary):
 					if skin.Weapon=="danshoujian01" and preload("res://game/actors/equipment_glow.gd").enabled(other.get("glow",{})):
 						other.pose_set = ""
 		elif event.has("hp"):
+			if other.hp<=0 and event.get("refresh",false):
+				return
 			other.hp = event.hp
 			if other.hp<=0:
 				other.posture.cancel()
