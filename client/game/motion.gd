@@ -16,6 +16,22 @@ var tired := false
 var facing := 0
 var packet := {}
 
+static func heading(step:Vector2) -> int:
+	return posmod(6-floori((rad_to_deg(step.angle())+22.5)/45.0),8)
+
+static func entry_headings(points:Array,origin:Vector2) -> Array:
+	var directions := []
+	for i in range(1,points.size()):
+		var point := Vector2(Vector2i(points[i]))
+		if point!=origin:
+			var direction := heading(point-origin)
+			if direction not in directions:
+				directions.append(direction)
+				if directions.size()==2:
+					break
+		origin = point
+	return directions
+
 static func sector(degree:float) -> int:
 	# The reference leaves this interval outside both neighbouring sectors.
 	if degree>=123.72 and degree<123.75:
@@ -59,7 +75,7 @@ func advance(world,pos:Vector2,intent:Vector2,speed:int,now:int,dt:float,locked:
 	while not path.is_empty() and budget>0:
 		var distance := pos.distance_to(path[0])
 		if distance>0:
-			facing = posmod(6-floori((rad_to_deg(pos.direction_to(path[0]).angle())+22.5)/45.0),8)
+			facing = heading(pos.direction_to(path[0]))
 			pos = pos.move_toward(path[0],budget)
 		if distance<=budget:
 			path.pop_front()
