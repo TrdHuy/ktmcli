@@ -19,6 +19,10 @@ const ART := {
 	"guild":"BangHoi","family":"GiaToc","friends":"HaoHuu","book":"NhiemVu",
 	"people":"TimNguoiChoi_2","mail":"HopThu","settings":"CaiDat"
 }
+var jump := Button.new()
+var sit := Button.new()
+var pending := []
+var fingers := {}
 var toggle := Button.new()
 var emblem := TextureRect.new()
 var controls := false
@@ -30,6 +34,8 @@ var available := true
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	attach_action(jump,"jump","Khinh công")
+	attach_action(sit,"sit","Ngồi")
 	add_child(toggle)
 	toggle.focus_mode = Control.FOCUS_NONE
 	toggle.pressed.connect(switch)
@@ -40,7 +46,50 @@ func _ready():
 	emblem.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	select(false,true)
 
+func attach_action(button:Button,op:String,caption:String):
+	add_child(button)
+	button.focus_mode = FOCUS_NONE
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.clip_text = true
+	button.add_theme_font_size_override("font_size",11)
+	button.tooltip_text = caption
+	button.text = caption.replace(" ","\n")
+	button.gui_input.connect(action_input.bind(button,op))
+	button.hidden.connect(func(): fingers.erase(op))
+
+func action_input(event:InputEvent,button:Button,op:String):
+	if not available or not button.is_visible_in_tree():
+		return
+	var finger := -1
+	if event is InputEventScreenTouch:
+		finger = event.index
+	elif not (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT):
+		return
+	button.accept_event()
+	# Mouse and touch emulation can deliver a second copy of one press.
+	# Track the real finger so another finger can keep moving the joystick.
+	if event.device==InputEvent.DEVICE_ID_EMULATION:
+		return
+	if event.pressed and not event.canceled:
+		if not fingers.has(op):
+			fingers[op] = finger
+	elif fingers.get(op)==finger:
+		fingers.erase(op)
+		if not event.canceled and Rect2(Vector2.ZERO,button.size).has_point(event.position):
+			pending.append({"op":op})
+
+func drain() -> Array:
+	var out := pending
+	pending = []
+	return out
+
 func artwork(textures:Dictionary):
+	jump.icon = textures.get("Btn_Support_KhinhCong")
+	sit.icon = textures.get("Btn_Support_Thien")
+	for button in [jump,sit]:
+		button.flat = button.icon!=null
+		button.text = "" if button.icon else button.tooltip_text.replace(" ","\n")
 	toggle.icon = textures.get("bottom_base")
 	toggle.expand_icon = true
 	toggle.flat = toggle.icon!=null
@@ -73,6 +122,16 @@ func layout(view:Vector2,margin:float,delta:float):
 	toggle.position = right+Vector2(-124,-650)*factor
 	toggle.size = side
 	skill_shift = Vector2(0,580*ratio*factor)
+	# Sit is anchored to the bottom bar, independent of the sliding skill group.
+	sit.visible = available
+	sit.size = Vector2(99,103)*factor
+	sit.position = Vector2(margin,view.y)+Vector2(69,-60)*factor-sit.size/2
+	jump.visible = showing_skills()
+	jump.size = Vector2.ONE*110*factor
+	# The bar adds 30 to the prefab's 373. Keep clear of the current
+	# fixed-size four-skill arc on smaller viewports.
+	var offset := Vector2(359,403)*maxf(factor,0.87)
+	jump.position = right-offset+skill_shift-jump.size/2
 
 func showing_menu() -> bool:
 	return available and (controls or elapsed<DURATION)
