@@ -2798,6 +2798,7 @@ func check_board():
 	print("PASS event visibility, countdown, folding and streak refresh")
 
 func check_team():
+	preload("res://tests/team_applicants.gd").run(root,preload("res://ui/team.gd"),preload("res://infra/network/driver/team.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Model = preload("res://infra/network/driver/proto.gd")
 	var team = preload("res://infra/network/driver/team.gd").new()
 	var ui = preload("res://ui/team.gd").new()
