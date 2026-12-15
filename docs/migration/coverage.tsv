@@ -435,7 +435,6 @@ Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SpecialEvents.cs	9ee876c32e73
 Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBottomTextManager.cs	07eb403aa2933108fc601b56304c2de478b041d9	PARTIAL	client/game/wallet.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_AutoSell.cs	a98e61ec08a5458bb4d826a69cc4c06c6345cc59	PARTIAL	client/game/merchant.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs	0d560b26fcf988c878398f34cd42c2dde2dc43dd	PARTIAL	client/game/merchant.gd	128	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Buff.cs	16e2b78583141250f9204b414c4d139c7cfef8cc	PARTIAL	client/game/aid.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Sound.cs	43484bbc417f98c75e4f75d5b654490ead3411e7	PARTIAL	client/infra/content/unit_players.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs	1185fae1142d561f87582a4aa445d8fd32e396c3	PARTIAL	client/infra/content/unit_players.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Family.cs	fee9b652012114cbe65ccf21e0e2699005184289	PARTIAL	client/ui/family.gd	128	client/check.gd
@@ -763,3 +762,4 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboar
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/EventBroadboardMini/UIEventBroadboardMini_Content.cs	ce1de50461a344acc97bc7eaf8e3f7ad02c929d2	PORTED	client/ui/event_board.gd	128	scripts/test_event_board.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs	a9602eb968a9f2f65f163c378e70b5030c425e6e	PORTED	client/ui/streak.gd	128	scripts/test_event_board.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/WelcomeDialog/UIWelcomeDialog.cs	fa019156dc451432eeb8a8867b0b521bbe6521e6	PORTED	client/ui/welcome.gd	128	scripts/test_welcome.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Buff.cs	16e2b78583141250f9204b414c4d139c7cfef8cc	PORTED	client/game/aid.gd	128	client/tests/aid.gd

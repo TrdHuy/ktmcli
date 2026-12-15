@@ -761,9 +761,10 @@ func _process(delta):
 			game.skill_buttons.fingers.clear()
 		for action in game.skill_buttons.advance(delta):
 			handle_skill_button(action)
-		game.tick_auto_button(session)
 		monster_pick.tick(game,session.monsters,delta)
 		var cast_event:Dictionary = game.cast_step(session)
+		for announcement in game.aid.drain():
+			ui.notice(announcement)
 		if cast_event.has("warning"):
 			ui.notice(cast_event.warning)
 		elif cast_event.has("path"):
