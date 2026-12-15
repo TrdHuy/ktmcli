@@ -1,4 +1,10 @@
 extends Node2D
+
+# World prefabs anchor the model at (-160, -120) in Y-up coordinates.
+# Existing sheets encode (-160, +140) in canvas space. Only body layers
+# and their afterimages need this correction. Keep the shared poses intact.
+const MODEL_OFFSET := Vector2(0,120-140)
+
 var player_clips := {}
 var player_sheets := {}
 var textures := {}
@@ -59,7 +65,7 @@ func draw_trail(trail,origin:Vector2):
 	for frame in trail.frames:
 		var tint:Color = trail.faded(frame)
 		for layer in frame.layers:
-			draw_texture_rect_region(layer[0],Rect2(origin+frame.point+layer[1],layer[2].size),layer[2],tint)
+			draw_texture_rect_region(layer[0],Rect2(origin+frame.point+MODEL_OFFSET+layer[1],layer[2].size),layer[2],tint)
 
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
@@ -82,7 +88,7 @@ func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=fals
 			continue
 		var size := Vector2(r[2],r[3])
 		top = minf(top,r[5])
-		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size),tint)
+		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+MODEL_OFFSET+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size),tint)
 	label(title,p+Vector2(0,top-8),18,color)
 
 # The shadow is a sibling of the lifted body, not a frame of the wearable art.
@@ -156,7 +162,7 @@ func _draw():
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
 		elif u is Dictionary and u.has("parts"):
 			var top := -88.0
-			var model_at:Vector2 = entry[0]+Vector2.UP*u.get("lift",0.0)
+			var model_at:Vector2 = entry[0]+MODEL_OFFSET+Vector2.UP*u.get("lift",0.0)
 			for part in u.parts:
 				var box:Array = part[2]
 				var span := Vector2(box[2],box[3])
@@ -176,7 +182,7 @@ func _draw():
 				continue
 			var rect:Array = sample.rect
 			var size := Vector2(rect[2],rect[3])
-			var where:Vector2 = entry[0]+Vector2(rect[4],rect[5])
+			var where:Vector2 = entry[0]+MODEL_OFFSET+Vector2(rect[4],rect[5])
 			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size),u.get("tint",Color.WHITE))
 		elif u==null:
 			var clip:Dictionary = clips[action]
