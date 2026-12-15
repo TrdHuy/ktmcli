@@ -40,7 +40,9 @@ func _ready():
 			if offset>0 and ui.profile.picker.is_visible_in_tree():
 				print("QA_PICKER_SCROLLED"),CONNECT_ONE_SHOT)
 	game.trip.diagnostics = infra.trace_portals()
-	infra.start_update(flow.config())
+	var config:Dictionary = flow.config()
+	ui.first_screen.present(infra.first_screen(config.app_version))
+	infra.start_update(config)
 
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and game:

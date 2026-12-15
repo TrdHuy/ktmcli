@@ -3,6 +3,7 @@ extends RefCounted
 static func check(ui,driver,codec):
 	ui.show()
 	ui.me = 9
+	ui.choose("close",{})
 	ui.choose("search",{})
 	ui.name_input.text = "   \t  "
 	ui.submit.pressed.emit()
@@ -30,6 +31,10 @@ static func check(ui,driver,codec):
 	assert(not ui.commands.visible and ui.events.is_empty())
 	player.button_pressed = true
 	assert(not me.button_pressed and ui.commands.visible and not ui.scroll.visible)
+	ui.search_button.pressed.emit()
+	assert(ui.commands.visible and ui.results.get_child(1)==player)
+	ui.receive(50065,{1:[other,first]})
+	assert(ui.commands.visible and ui.selected_id==74 and ui.results.get_child_count()==2)
 	ui.commands.get_child(1).get_child(1).pressed.emit()
 	assert(ui.events.pop_front()=={"op":"people","action":"location","role":74})
 	assert(ui.results.get_child_count()==2 and not ui.commands.visible)
@@ -39,6 +44,8 @@ static func check(ui,driver,codec):
 		textures[key] = ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	driver.people_reply(50066,codec.encode("role_data_mini",other))
 	ui.receive(50066,driver.people.pop_front()[1],{"92":{"SpriteName":"old"}},textures)
+	ui.receive(50065,{1:[]})
+	assert(ui.results.get_child_count()==0)
 	var report = ui.report
 	assert(report.visible and report.caption.text=="Peer" and report.level.text=="Cấp 26")
 	assert(report.faction.text=="Water" and report.guild.text.contains("Guild") and report.family.text.contains("Family"))

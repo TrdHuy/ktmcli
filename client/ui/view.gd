@@ -7,6 +7,7 @@ var bottom = preload("res://ui/bottom_bar.gd").new()
 var shortcuts := {}
 var caption = preload("res://ui/decoration_text.gd").new()
 var hud = preload("res://ui/hud/overlay.gd").new()
+var first_screen = preload("res://ui/first_screen.gd").new()
 var startup = preload("res://ui/startup.gd").new()
 var query_progress := preload("res://ui/query_progress.gd").new()
 var cover := preload("res://ui/loading.gd").new()
@@ -163,6 +164,7 @@ func _ready():
 	layers.add_static(notifications)
 	layers.add_static(query_progress)
 	layers.add_static(cover)
+	layers.add_static(first_screen)
 	layers.add_static(startup)
 	layers.add_static(access)
 	layers.add_static(message_box)
@@ -268,6 +270,7 @@ func layout(view:Vector2,margin:=0.0):
 	bag.layout(view)
 	dialogue.layout(view)
 	cover.layout(view)
+	first_screen.layout(view)
 	startup.layout(view)
 	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
 	form.layout_login(view)
@@ -351,6 +354,8 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
+	if first_screen.visible and data.phase not in ["idle","checking","confirm"]:
+		first_screen.dismiss()
 	startup.display(data)
 	ready_to_play = data.phase=="ready"
 	hint.text = data.phase+"  "+data.version+"  "+data.reason

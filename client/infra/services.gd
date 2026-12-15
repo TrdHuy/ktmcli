@@ -66,6 +66,9 @@ func exchange_voice(action:Dictionary) -> String:
 		recorder.play(result.audio)
 	return result.get("notice","")
 
+func first_screen(version:int) -> Dictionary:
+	return preload("res://infra/content/first_screen.gd").cached(version)
+
 func start_update(config:Dictionary):
 	if not perf.enabled:
 		content.start(config,null,true)
