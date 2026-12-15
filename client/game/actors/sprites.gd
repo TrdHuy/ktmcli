@@ -100,9 +100,6 @@ func _draw():
 			var size := Vector2(rect[2],rect[3])
 			var where:Vector2 = entry[0]+Vector2(rect[4],rect[5])
 			draw_texture_rect_region(sample.image,Rect2(where,size),Rect2(Vector2(rect[0],rect[1]),size),u.get("tint",Color.WHITE))
-			var color := GOLD if u.portal else (Color("ff8f85") if u.hostile else Color("89ff95"))
-			if not prefs or not prefs[3] or u.portal:
-				label(u.title,Vector2(entry[0].x,where.y-8),18,color)
 		elif u==null:
 			var clip:Dictionary = clips[action]
 			var frame:int = state.facing*int(clip.count)+floori(state.fraction*clip.count)%int(clip.count)

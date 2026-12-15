@@ -6,6 +6,7 @@ var monster_pick = preload("res://game/monster_pick.gd").new()
 var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
 var game = preload("res://game/field.gd").new()
 var submission = preload("res://game/submission.gd").new()
+var signet = preload("res://game/signet.gd").new()
 var crystals = preload("res://game/crystals.gd").new()
 var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
@@ -27,7 +28,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.nearby.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -436,7 +437,7 @@ func _process(delta):
 	if session.shop:
 		ui.shop.display(preload("res://game/shop.gd").view(session.shop,game.items,session.funds))
 	if session.welfare:
-		ui.welfare.receive(session.welfare,game.items)
+		ui.welfare.receive(session.welfare,game.items,game.icons,ui.hud.textures)
 	if session.guild:
 		var guild:Dictionary = session.guild
 		if guild.has("donated"):
@@ -492,6 +493,10 @@ func _process(delta):
 		ui.chat.append(chat)
 	if session.phase=="playing":
 		process_windows(session)
+	elif signet.opened:
+		signet.clear()
+		ui.signet.hide()
+		ui.signet.drain()
 	if session.phase=="playing":
 		game.title = session.name
 		for id in session.nearby:
@@ -584,6 +589,8 @@ func _process(delta):
 		ui.local_map.hero = game.hero
 		ui.local_map.queue_redraw()
 	var state:Dictionary = game.render(infra.tiles(ids))
+	ui.headers.update_rows(state,game.sprites.onscreen,game.sprites.crowd.clips,session.get("monsters",{}),
+		session.get("residents",{}),game.elements,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec(),session.get("zones",{}))
 	state.skill_sounds = game.magic.sounds
 	state.voices = game.sprites.crowd.sounds(game.sprites.onscreen,state.elapsed)
 	infra.audio(state,game.frozen)
@@ -668,6 +675,12 @@ func produce(intent:Dictionary):
 		ui.crafting.refresh(crafting.choices(),depth)
 
 func process_windows(session:Dictionary):
+	var seal:Dictionary = signet.tick(session,game.items,game.upgrades.levels,ui.signet.drain())
+	ui.signet.display(seal,game.icons,ui.hud.textures)
+	if seal.has("warning"):
+		ui.notice(seal.warning)
+	if seal.has("order"):
+		infra.perform("forge",seal.order)
 	for window in session.windows:
 		if window.name=="submission":
 			submission.open(window,session.goods,game.items)

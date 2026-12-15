@@ -148,11 +148,12 @@ func load_set(world:String,actors:String) -> Dictionary:
 			if not data.textures[key]:
 				return {}
 	for family in ["Metal","Wood","Water","Fire","Earth"]:
-		var key:String = data.visuals.elements.get(family,{}).get("BigImage","")
-		if key and terrain.file_exists(key+".png"):
-			data.textures[key] = texture(terrain,key)
-			if not data.textures[key]:
-				return {}
+		for field in ["BigImage","SmallImage"]:
+			var key:String = data.visuals.elements.get(family,{}).get(field,"")
+			if key and terrain.file_exists(key+".png"):
+				data.textures[key] = texture(terrain,key)
+				if not data.textures[key]:
+					return {}
 	for i in range(1,33):
 		if not terrain.file_exists("t%d.webp"%i):
 			return {}

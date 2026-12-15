@@ -319,7 +319,7 @@ class Game(StreamRequestHandler):
                 continue
             if cmd in (541,542):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
-                step=record({1:1,2:300,3:record({1:37,2:2})})
+                step=record({1:1,2:300,3:record({1:37,2:1})})+record({3:record({1:37,2:2})})
                 page=record({2:1,3:step,4:301}) if cmd==541 else b"9:1:1:301:37,2"
                 self.wfile.write(struct.pack("<IH",len(page)+2,cmd)+page)
                 self.server.contacts[cmd].set()
@@ -532,6 +532,21 @@ class Game(StreamRequestHandler):
             if cmd==50140:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"001002"
                 self.server.contacts[50140].set()
+                assert self.server.open_signet.wait(10)
+                prop = record({1:0,2:"1|10"})
+                seal=record({1:53,2:3864,3:-1,9:1,11:0,14:prop})+record({14:record({1:1,2:"2|3"})})
+                goods=record({1:seal})+record({1:record({1:71,2:506,3:-1,9:3,11:1})})
+                self.wfile.write(struct.pack("<IH",len(goods)+2,237)+goods)
+                window=record({1:"UISignetEnhance"})
+                self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
+                continue
+            if cmd==50075:
+                sent=decode(bytes(v ^ 0x8C for v in packet[7:]))
+                assert sent[1]==53 and sent[2]==71 and sent.get(3,0)==0
+                changed=record({1:53,2:3864,14:record({1:0,2:"1|13"})})
+                self.wfile.write(struct.pack("<IH",len(changed)+2,428)+changed)
+                self.wfile.write(struct.pack("<IH",3,50075)+b"1")
+                self.server.contacts[50075].set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -987,6 +1002,7 @@ def run():
                 server.title_set = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
+                server.open_signet = threading.Event()
                 server.open_pin = threading.Event()
                 server.open_store = threading.Event()
                 server.open_stones = threading.Event()
@@ -1017,7 +1033,7 @@ def run():
                 server.bought = threading.Event()
                 server.sold = threading.Event()
                 server.recovered = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in (50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
+                server.contacts = {cmd:threading.Event() for cmd in (50075,50140,244,762,151,516,172,b"9:93:3:7",b"9:93:9:7",b"9:93:11:7",b"9:7:93:",b"9:1:-1:",b"9:3:-1:",b"25_0",b"25_1",45001,45002,45003,50200,128,50043,850,851,637,638,541,542,634,635,50109,50117,50105,50102,50101,50090,50092,50085,50083,*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -1769,6 +1785,9 @@ def run():
         friends_tap(1440,766,635)
         capture("level-reward")
         friends_tap(830,232,541)
+        friends_tap(1250,435,None)
+        capture("daily-prizes")
+        friends_tap(1493,320,None)
         friends_tap(1440,766,542)
         capture("daily-roll")
         time.sleep(7)
@@ -1987,13 +2006,27 @@ def run():
         assert game.refined.wait(5)
         capture("refined")
         game.open_pin.set()
-        wait_change("refined",(645,321,1280,760))
+        wait_change("refined",(25,190,245,580))
         capture("secondary-prompt")
         friends_tap(960,598,None)
         adb("shell","input","text","001002")
         time.sleep(.35)
+        capture("secondary-filled")
         friends_tap(791,725,50140)
         print("PASS 50140 masked prompt and leading zeros")
+        friends_tap(1497,182,None)
+        game.open_signet.set()
+        time.sleep(.8)
+        capture("signet")
+        friends_tap(530,267,None)
+        friends_tap(1425,745,None)
+        friends_tap(530,267,None)
+        friends_tap(1425,745,None)
+        capture("signet-offer")
+        friends_tap(1425,870,50075)
+        capture("signet-applied")
+        friends_tap(1500,175,None)
+        print("PASS 50075 signet and 428 authoritative update")
         print("PASS 50138 refinement")
         print("PASS 50049 separation")
         print("PASS 50078 item and server tag")
