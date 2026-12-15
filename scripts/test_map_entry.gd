@@ -16,6 +16,14 @@ func verify():
 	sprites.clips.idle = {"count":1,"poses":[[[1]]]}
 	sprites.textures.idle = ImageTexture.new()
 	assert(not gate.visible_frames(349,sprites,monsters))
+	sprites.state.origin = Vector2(-100,200)
+	var queued := {1:5,6:120,7:170,9:10}
+	assert(not gate.visible_frames(350,sprites,{},[queued]))
+	assert(gate.blocker=="monster_sprite")
+	assert(gate.visible_frames(350,sprites,{},[{}, {6:101,7:101,9:0}, {6:120,7:50,9:10}]))
+	prefs[7] = 1
+	assert(gate.visible_frames(350,sprites,{},[queued]))
+	prefs[7] = 0
 	sprites.onscreen = [mob]
 	assert(not gate.visible_frames(350,sprites,monsters))
 	sprites.crowd.unavailable[mob.key] = true

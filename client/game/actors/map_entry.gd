@@ -27,7 +27,7 @@ func prepare(wardrobe,skin:Dictionary,male:bool,walking:bool) -> bool:
 		directions.pop_front()
 	return true
 
-func visible_frames(now:int,sprites,monsters:Dictionary) -> bool:
+func visible_frames(now:int,sprites,monsters:Dictionary,pending:Array=[]) -> bool:
 	if started<0 or now-started<INITIAL_MS:
 		return false
 	var state:Dictionary = sprites.state
@@ -43,6 +43,11 @@ func visible_frames(now:int,sprites,monsters:Dictionary) -> bool:
 		if not viewport.has_area():
 			blocker = "camera"
 			return false
+		# A living monster may still be waiting for its scene insertion slot.
+		for row in pending:
+			if row and row[9]>0 and viewport.has_point(state.origin+Vector2(row[6],-row[7])):
+				blocker = "monster_sprite"
+				return false
 		for entry in sprites.onscreen:
 			if not entry.hostile or entry.portal or not viewport.has_point(entry.pos):
 				continue

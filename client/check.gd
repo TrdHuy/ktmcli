@@ -1004,6 +1004,7 @@ func check_regions(folder:String):
 	quit()
 
 func check_population():
+	preload("res://tests/monster_scene.gd").run(root,AidTransport,preload("res://tests/social_wire.gd"),preload("res://game/field.gd"))
 	check_crowd()
 	check_gates()
 	check_steering()
@@ -1024,6 +1025,7 @@ func check_population():
 	assert(state.drain().units.is_empty())
 	unit[9] = 250
 	state.receive(122,Codec.encode("monster_data",unit),1)
+	assert(state.stage.advance(5)==66)
 	assert(state.drain().units==[[66,7,"Fox",101,202,4,true]])
 	state.receive(127,"66:3".to_utf8_buffer(),1)
 	assert(state.drain().units.is_empty())
