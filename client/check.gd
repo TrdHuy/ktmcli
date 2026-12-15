@@ -3698,7 +3698,7 @@ func check_contacts():
 	assert(book.requests.size()==1)
 	menu.receive(book.snapshot(),{})
 	menu.select(3)
-	menu.lines.get_child(0).get_child(1).pressed.emit()
+	menu.pending.accept.pressed.emit()
 	assert(book.request(menu.events.pop_back(),9)==[143,"-1:22:Alpha:0"])
 	assert(book.request({"action":"reject","role":22},9)==[145,"22"])
 	driver.ingest(packed_frame(145,"9:22".to_utf8_buffer()))

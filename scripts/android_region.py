@@ -467,7 +467,8 @@ class Game(StreamRequestHandler):
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 assert query=={142:b"9",143:b"-1:22:Alpha:0",144:b"6:9",145:b"23"}[cmd]
                 if cmd==142 and self.server.people_only:
-                    messages=[(142,record({1:record({1:6,2:75,3:"Leader",4:18,6:1})}))]
+                    messages=[(142,record({1:record({1:6,2:75,3:"Leader",4:18,6:1})})),
+                              (146,record({2:22,3:"Alpha",7:48})),(146,record({2:23,3:"Beta",7:31}))]
                 elif cmd==142:
                     messages=[(142,record({1:record({1:6,2:12,3:"Guest",4:10,5:1,6:1})})),
                               (146,record({2:22,3:"Alpha",7:48})),(146,record({2:23,3:"Beta",7:31}))]
@@ -1321,6 +1322,23 @@ def run():
             time.sleep(0.25)
 
         if game.people_only:
+            def tap_panel(x,y):
+                adb("shell","input","tap",str(x),str(y))
+                time.sleep(0.45)
+            tap_panel(960,815)
+            capture("chat-main")
+            tap_panel(1491,783)
+            capture("voice-panel")
+            tap_panel(960,592)
+            capture("chat-return")
+            from PIL import Image, ImageChops, ImageStat
+            def panel_diff(left,right):
+                rect=(595,380,1325,625)
+                with Image.open(f"out/region-{left}.png") as a, Image.open(f"out/region-{right}.png") as b:
+                    return sum(ImageStat.Stat(ImageChops.difference(a.crop(rect).convert("RGB"),b.crop(rect).convert("RGB"))).mean)
+            assert panel_diff("chat-main","voice-panel")>5 and panel_diff("chat-main","chat-return")<4
+            print("PASS Android open and close voice panel without recording")
+            tap_panel(1500,185)
             search_leader()
             adb("shell","input","tap","792","342")
             assert game.equipment.wait(5)
@@ -1348,6 +1366,15 @@ def run():
             assert detail.wait(5)
             time.sleep(0.4)
             capture("player")
+            tap_panel(1480,180)
+            tap_panel(1115,185)
+            capture("friend-requests")
+            tap_panel(1092,891)
+            assert game.contacts[143].wait(5)
+            tap_panel(1401,891)
+            assert game.contacts[145].wait(5)
+            capture("requests-done")
+            print("PASS Android accept Alpha and reject Beta")
             assert not failed.is_set()
             wait("ENTER_OK map=1")
             print("PASS Android search, equipment, read-only item, ranking, player info")
@@ -2058,8 +2085,9 @@ def run():
         capture("contacts")
         friends_tap(1115,185,None)
         capture("invitations")
-        friends_tap(1260,296,143)
-        friends_tap(1465,296,145)
+        friends_tap(1092,891,143)
+        friends_tap(1401,891,145)
+        friends_tap(1480,185,None)
         friends_tap(425,185,None)
         friends_tap(600,296,None)
         capture("friend-menu")

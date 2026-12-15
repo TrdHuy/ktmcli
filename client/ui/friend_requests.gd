@@ -10,6 +10,9 @@ var scroll := ScrollContainer.new()
 var selected := {}
 
 func _ready():
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("201e1c")
+	add_theme_stylebox_override("panel",background)
 	hide()
 	size = Vector2(890,564)
 	var title := Label.new()
