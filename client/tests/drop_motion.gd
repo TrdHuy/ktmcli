@@ -2,7 +2,7 @@ extends RefCounted
 
 static func run(loot):
 	var items := {"71":{"Name":"Ring","IconBundleDir":"bag","Icon":"ring",
-		"MapSpriteBundleDir":"ground","MapSpriteAtlasName":"gear","View":"ring","GroundPivot":[11,12]},
+		"MapSpriteBundleDir":"ground","MapSpriteAtlasName":"gear","View":"ring"},
 		"72":{"Name":"Other","MapSpriteBundleDir":"ground","MapSpriteAtlasName":"gear","View":"missing"}}
 	var icons := {"ground/gear/ring":[3,2,4,20,24],"bag/ring":[2,0,0,64,64],loot.DEFAULT_ART:[3,40,0,22,16]}
 	var drops := {9:{2:9,3:60,4:100,5:71,8:"#ff0000"}}
@@ -14,7 +14,7 @@ static func run(loot):
 	zones[3*16+6] = 3
 	var angles := {0:-135,99:-135,100:-108,167:-108,200:-81,300:-54,400:-27,499:-27,500:0}
 	for ms in angles:
-		loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.5,null,500+ms,zones,16,35)
+		loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.5,null,500+ms,zones,16,35,{"ground/gear/ring":Vector2(11,12)})
 		var sample:Dictionary = loot.labels[0]
 		assert(sample.sheet=="items3" and sample.bounds==Rect2(-11,-12,20,24))
 		assert(sample.region==Rect2(2,4,20,24))

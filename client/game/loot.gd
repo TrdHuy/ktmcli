@@ -37,7 +37,7 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 
 const DEFAULT_ART := "Resources/Item/MapSprite.unity3d/MapSprite/hoicham_nho"
 
-static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int) -> Dictionary:
+static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int,pivots:Dictionary={}) -> Dictionary:
 	var key := "%s/%s/%s"%[item.get("MapSpriteBundleDir",""),item.get("MapSpriteAtlasName",""),item.get("View","")]
 	var box:Array = icons.get(key,icons.get(DEFAULT_ART,[]))
 	var size := Vector2.ZERO
@@ -53,8 +53,8 @@ static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,n
 		region = Rect2(box[1],box[2],box[3],box[4])
 		size = region.size if ground else Vector2(32,32)
 		pivot = size*0.5
-		if ground and item.has("GroundPivot") and icons.has(key):
-			pivot = Vector2(item.GroundPivot[0],item.GroundPivot[1])
+		if ground and pivots.has(key) and icons.has(key):
+			pivot = pivots[key]
 	return {"row":row,"ready":now+HEADER_DELAY,"start":now,"next":now+200,
 		"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
 		"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
@@ -68,7 +68,7 @@ static func height(ms:int) -> float:
 		return 70.0+30.0*(ms*3/500.0)
 	return (500-ms)*0.3
 
-func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec(),zones:=PackedByteArray(),side:=0,volume:=100):
+func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec(),zones:=PackedByteArray(),side:=0,volume:=100,pivots:Dictionary={}):
 	labels = []
 	if drops.is_empty():
 		if headers:
@@ -84,7 +84,7 @@ func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,a
 			var item:Dictionary = items.get(str(row[5]),{})
 			if item.is_empty():
 				continue
-			headers[id] = create_body(item,icons,row,rating,now)
+			headers[id] = create_body(item,icons,row,rating,now,pivots)
 		var entry:Dictionary = headers[id]
 		var age := maxi(now-entry.start,0) if entry.animated else 500
 		var position := Vector2(row[3],row[4]+height(age))

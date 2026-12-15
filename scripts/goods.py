@@ -215,7 +215,7 @@ def build(out):
             icons[bundle + "/" + sprite.m_Name] = [i, x, y, w, h]
         sheet.save(out / f"items{i}.png")
     from drop_art import build_drops
-    build_drops(out,catalog,icons)
+    build_drops(out, icons)
     missing = sum(
         row["IconBundleDir"] + "/" + row["Icon"] not in icons
         for row in catalog.values()
