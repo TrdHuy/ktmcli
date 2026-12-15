@@ -58,6 +58,44 @@ func check_travel():
 	track.receive({"flight":true,"point":HOME,"duration":0.0},halfway,motion)
 	assert(track.advance(halfway,motion,0.0,false)==HOME and track.lift==0)
 
+func check_trail(game):
+	var sprites = game.sprites
+	game.display[12] = 0
+	game.render_rate = 40
+	game.apply_motion([JUMP])
+	assert(game.posture.trail==null)
+	game.render_rate = 41
+	game.display[12] = 1
+	game.apply_motion([JUMP])
+	assert(game.posture.trail==null)
+	game.display[12] = 0
+	game.apply_motion([JUMP])
+	var trail = game.posture.trail
+	assert(trail!=null)
+	game.render_rate = 30
+	var box := [1,2,8,9,10,-11]
+	var sheet := GradientTexture2D.new()
+	var unit := {"trail":trail,"lift":20,"tint":Color(1,0,0,0.6),"outfit":[[0,sheet,box]]}
+	sprites.state = {"origin":ORIGIN}
+	sprites.sample_trail(unit,HOME+ORIGIN,true)
+	box[4] = 99
+	var first:Dictionary = trail.frames.front()
+	assert(first.point==HOME+Vector2.UP*20 and first.layers[0][1]==Vector2(10,-11))
+	assert(first.layers[0][0]==sheet)
+	game.step(0.05)
+	sprites.sample_trail(unit,HOME,true)
+	assert(trail.frames.size()==1)
+	game.step(0.05)
+	sprites.sample_trail(unit,HOME,true)
+	assert(trail.frames.size()==2 and is_equal_approx(trail.faded(first).a,0.4))
+	game.step(0.25)
+	sprites.sample_trail(unit,HOME,true)
+	assert(trail.frames.size()==2 and trail.frames[0].age==0.25)
+	game.step(0.7)
+	assert(game.posture.trail==null)
+	game.hero = HOME
+	game.render_rate = 60
+
 func verify():
 	check_travel()
 	var game = Field.new()
@@ -73,6 +111,7 @@ func verify():
 	game.suit = SKIN
 	prime(game,"Sit",3)
 	prime(game,"Jump",6)
+	check_trail(game)
 	game.apply_motion([SIT])
 	game.advance(0.2,{"actors":0},0)
 	assert(game.is_seated() and game.hero==SIT.point and game.state.outfit==["Sit1"])
@@ -109,6 +148,7 @@ func verify():
 	for i in 3:
 		row = game.advance_players(0.1,ORIGIN,AREA)[0]
 	assert(row.parts==["Jump1"] and row.lift>0 and row.pos==Vector2(220,400))
+	assert(row.trail!=null and row.trail==peer.posture.trail)
 	game.update_player({"peer":12,"hp":0})
 	assert(not peer.posture.flying and peer.posture.lift==0)
 	game.apply_motion([SIT])

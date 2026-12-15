@@ -758,3 +758,4 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs	866
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs	d24814893a6c85f773a75956705d1b2dc7ebd70a	PORTED	client/ui/browse_row.gd	128	client/tests/browse_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationReport.cs	9120a1f9b438d5fd6191065eda47fac426471379	PORTED	client/ui/player_location.gd	128	client/tests/browse_rows.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs	5121a7776b466b0af78ce7bc51efaa2369c7f5c3	PARTIAL	client/game/actors/character_travel.gd	128	scripts/test_character_travel.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTrailRenderer.cs	4755d84bf96613fb33477273fba29e5d479c85ac	PARTIAL	client/game/actors/sprite_trail.gd	128	scripts/test_character_travel.gd

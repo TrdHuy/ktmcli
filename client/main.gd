@@ -575,6 +575,7 @@ func _process(delta):
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
+	game.render_rate = session.rate
 	game.steer(session.vitals,session.steering)
 	game.stalls(session.nearby)
 	if session.phase=="playing":
