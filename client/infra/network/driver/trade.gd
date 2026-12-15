@@ -37,7 +37,7 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 				if result>=0:
 					ticket = result
 				else:
-					tips.append(failure(result))
+					tips.append(failure(result,action,mine))
 			elif result>=0:
 				var question := "%s muốn giao dịch cùng bạn, xác nhận không?"%peers[peer][2]
 				prompts.append({1:0,2:0,3:"Yêu cầu giao dịch",4:question,5:["1"],
@@ -47,7 +47,7 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 				tips.append("Đối phương từ chối giao dịch cùng bạn!")
 		3:
 			if result<0:
-				tips.append(failure(result))
+				tips.append(failure(result,action,mine))
 			else:
 				partner = peer
 				changed = true
@@ -60,14 +60,29 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 			tips.append("Bạn đã hủy xác nhận giao dịch với %s"%peers[peer][2] if mine else "Đối phương đã hủy xác nhận!")
 		11:
 			clear()
-			tips.append(outcome(result,mine))
+			var message := outcome(result,mine)
+			if message:
+				tips.append(message)
 
-func failure(code:int) -> String:
+func failure(code:int,action:int,mine:bool) -> String:
 	match code:
-		-1: return "Đối phương đã Offline, không thể thực hiện giao dịch!"
-		-2: return "Đối phương đang thực hiện giao dịch cùng người khác!"
-		-3,-4: return "Khoảng cách đến đối phương quá xa!"
-		-10: return "Bạn đang thực hiện giao dịch, không thể thực hiện thêm!"
+		-1:
+			if action==3 and mine:
+				return "Đối phương đã Offline, không thể giao dịch!"
+			return "Đối phương đã Offline, không thể thực hiện giao dịch!"
+		-2:
+			if not mine:
+				return "Đối phương đang tiến hành giao dịch cùng người khác!"
+			return "Đối phương đang thực hiện giao dịch cùng người khác!"
+		-3,-4:
+			return "Khoảng cách đến đối phương quá xa!" if mine else "Khoảng cách quá xa!"
+		-10:
+			if action==1:
+				return "Đã gửi yêu cầu giao dịch đến đối phương trước đó, hãy kiên nhẫn chờ phản hồi!"
+			if not mine:
+				return "Bạn đang thực hiện giao dịch, không thể thực hiện thêm!"
+	if action==1:
+		return "Gửi yêu cầu giao dịch thất bại, mã lỗi: %d!"%code
 	return "Giao dịch thất bại, mã lỗi: %d!"%code
 
 func invite(peer:int,role:int,peers:Dictionary,tips:Array) -> Array:
@@ -86,15 +101,18 @@ func request(data:Dictionary,role:int,cash:int=0) -> Array:
 func outcome(result:int,mine:bool) -> String:
 	if result>=0:
 		return "Giao dịch thành công!"
+	if not mine:
+		match result:
+			-1: return "Giao dịch thất bại, túi của bạn đã đầy!"
+			-11: return "Giao dịch thất bại, túi của đối phương đã đầy!"
+			-2: return "Giao dịch thất bại, số bạc của đối phương mang theo không đủ!"
+		return ""
 	match result:
-		-1,-1001,-11,-1011:
-			var own := (result in [-11,-1011])==mine
-			return "Giao dịch thất bại, túi đồ của %s đã đầy!"%("bạn" if own else "đối phương")
-		-2,-12:
-			if (result==-2)==mine:
-				return "Giao dịch thất bại, số bạc mang theo không đủ!"
-			return "Giao dịch thất bại, số bạc của đối phương mang theo không đủ!"
-	return "Giao dịch thất bại, mã lỗi: %d!"%result
+		-1,-1001: return "Giao dịch thất bại, túi đồ của đối phương đã đầy!"
+		-11,-1011: return "Giao dịch thất bại, túi đồ của bạn đã đầy!"
+		-2: return "Giao dịch thất bại, số bạc mang theo không đủ!"
+		-12: return "Giao dịch thất bại, số bạc của đối phương mang theo không đủ!"
+	return ""
 
 func update(body:PackedByteArray,role:int):
 	var row = Proto.decode("exchange_data",Proto.unwrap(body),[1,2,3])
@@ -118,7 +136,7 @@ func snapshot(role:int,peers:Dictionary) -> Dictionary:
 	if partner<0:
 		return {"open":false}
 	var valid := not sheet.is_empty() and partner in [sheet[2],sheet[3]]
-	return {"open":true,"name":peers.get(partner,{}).get(2,""),"valid":valid,
+	return {"open":true,"ticket":ticket,"confirmed":locked(role),"name":peers.get(partner,{}).get(2,""),"valid":valid,
 		"mine":amount(4,role,[]),"theirs":amount(4,partner,[]),"offer":amount(5,role,0),
 		"receive":amount(5,partner,0),"fixed":sent_lock or locked(role),"other":locked(partner),
 		"ready":not sent_done and locked(role) and locked(partner)}
@@ -132,7 +150,7 @@ func change(data:Dictionary,role:int,cash:int) -> Array:
 		4:
 			clear()
 		5,6:
-			if data.row.amount<=0 or (data.action==5 and data.row.locked):
+			if data.get("ticket",ticket)!=ticket or data.row.amount<=0 or (data.action==5 and data.row.locked):
 				return []
 			value = data.row.id
 		7:
@@ -140,7 +158,7 @@ func change(data:Dictionary,role:int,cash:int) -> Array:
 				return []
 			value = data.amount
 		9:
-			if sent_lock or not sheet or partner not in [sheet[2],sheet[3]]:
+			if sent_lock or locked(role) or not sheet or partner not in [sheet[2],sheet[3]]:
 				return []
 			sent_lock = true
 		11:
