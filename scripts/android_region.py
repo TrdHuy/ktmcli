@@ -410,6 +410,10 @@ class Game(StreamRequestHandler):
                 summary=record({1:24,2:"River",3:1,4:29,5:2,6:100,7:30000,8:15,9:53,10:200,11:"Welcome",12:"Sample"})
                 self.wfile.write(struct.pack("<IH",len(summary)+2,50101)+summary)
                 self.server.contacts[50101].set()
+                if self.server.contacts[50109].is_set() and not self.server.recruit.is_set():
+                    assert self.server.recruit.wait(10)
+                    request=b"12:Guest:55:Cloud"
+                    self.wfile.write(struct.pack("<IH",len(request)+2,50116)+request)
                 continue
             if cmd==50102:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:24:1"
@@ -428,9 +432,6 @@ class Game(StreamRequestHandler):
                 land=record({1:1,2:record({2:6,3:"North",5:3,6:4})})
                 self.wfile.write(struct.pack("<IH",len(land)+2,50109)+land)
                 self.server.contacts[50109].set()
-                assert self.server.recruit.wait(10)
-                request=b"12:Guest:55:Cloud"
-                self.wfile.write(struct.pack("<IH",len(request)+2,50116)+request)
                 continue
             if cmd==50117:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1:12:55:24"
@@ -2351,18 +2352,22 @@ def run():
         friends_tap(513,820,50102)
         friends_tap(900,308,None)
         capture("guild-members")
-        friends_tap(1420,233,None)
+        game.contacts[50101].clear()
+        friends_tap(1420,233,50101)
         print("PASS 50102 guild member details")
         friends_tap(421,706,None)
         capture("contribution")
-        friends_tap(700,660,None)
+        game.contacts[50101].clear()
+        friends_tap(700,660,50101)
         friends_tap(974,820,50105)
         capture("ballot")
-        friends_tap(1350,234,None)
+        game.contacts[50101].clear()
+        friends_tap(1350,234,50101)
         print("PASS 50105 weekly ballot")
         friends_tap(1402,820,50109)
         capture("guild-lands")
-        friends_tap(1350,234,None)
+        game.contacts[50101].clear()
+        friends_tap(1350,234,50101)
         print("PASS 50109 territory list")
         friends_tap(1420,233,None)
         print("PASS 50101 guild details")

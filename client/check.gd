@@ -5010,6 +5010,7 @@ func check_level_fx():
 	driver.free()
 
 func check_guild():
+	preload("res://tests/guild_ui.gd").run(root,preload("res://ui/guild.gd"),preload("res://infra/network/driver/guild.gd"),preload("res://infra/network/driver/proto.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var guild = preload("res://infra/network/driver/guild.gd").new()
 	var role := {1:9,6:0,38:0}
@@ -5048,6 +5049,7 @@ func check_membership():
 	assert(not view.options.visible)
 	view.select(1)
 	assert(view.ranks.get_selected_id()==2)
+	view.change.pressed.emit()
 	view.confirm.pressed.emit()
 	var intent:Dictionary = view.events.pop_front()
 	assert(guild.request(intent,role,tips)==[50103,"22:2"])
