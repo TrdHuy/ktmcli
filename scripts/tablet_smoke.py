@@ -158,6 +158,14 @@ class Tablet:
         time.sleep(0.6)
         self.focus()
 
+    def inspect_team(self, path):
+        self.tap(230, 143)
+        self.wait("TEAM_PANEL_OPEN", 15)
+        time.sleep(0.4)
+        self.capture(path)
+        self.tap(1704, 150)
+        self.wait("TEAM_PANEL_CLOSED", 10)
+
     def open_bag(self):
         self.tap(1856, 683)
         self.tap(1754, 778)
@@ -170,6 +178,12 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
     p.add_argument("--apk", type=Path, required=True)
+    p.add_argument(
+        "--team",
+        action="store_true",
+        help="Inspect the party without creating or joining one",
+    )
+    p.add_argument("--team-image", type=Path)
     p.add_argument("--evidence", type=Path)
     p.add_argument(
         "--guest",
@@ -186,6 +200,8 @@ if __name__ == "__main__":
     device.connect()
     device.start(args.guest)
     device.capture(args.evidence)
+    if args.team or args.team_image:
+        device.inspect_team(args.team_image)
     device.open_bag()
     if args.evidence:
         bag = args.evidence.with_name(args.evidence.stem + "-bag.png")

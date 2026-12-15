@@ -152,10 +152,12 @@ func open():
 	initial_mark = state.members.keys()[-1] if state.get("members") else -1
 	panel.show()
 	refresh(true)
+	print("TEAM_PANEL_OPEN")
 
 func choose(op:String,id:int):
 	if op=="close":
 		panel.hide()
+		print("TEAM_PANEL_CLOSED")
 		events.append({"op":"team","action":"close","other":-1})
 		return
 	if op in ["accept","decline"]:
