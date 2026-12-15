@@ -31,11 +31,15 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 23 · Tự bán khi đầy túi, chờ duyệt | `KTAutoFightManager_AutoSell.cs:96` bỏ qua `Using > 0`, nên ô đang mặc số 0 có thể lọt vào danh sách. Chưa xác nhận bán được trên máy chủ. | [Chỉ lấy đồ trong túi](../../client/game/merchant.gd) với `Using < 0`. [Kiểm tra lại nhân vật và toàn bộ bản ghi trước lệnh 129](../../client/infra/network/driver/auto_sale.gd), bỏ qua nếu đã thay đổi. | [Giả lập đổi vật phẩm và trang bị trước lúc gửi](../../client/tests/auto_inventory.gd), không giao dịch thật |
 | 24 · Bảng xếp hạng trả kết quả muộn | `KT_TCPHandler_OtherRoles.cs:171` gán kết quả nếu cửa sổ đang mở. | [Chỉ hiển thị kết quả của loại xếp hạng đang chọn](../../client/ui/people.gd), tránh ghi đè khi đổi loại. Chưa phân biệt hai trang cùng loại. | [Phản hồi 50076 khác loại đến trước phản hồi mong đợi](../../client/tests/other_roles_events.gd) |
 | 25 · Vòng quay thiếu dữ liệu | `KT_TCPHandler_SpecialEvents.cs:387–409` kiểm tra đối tượng rồi đọc các trường theo vị trí. | [Kiểm tra đủ trường trước khi cập nhật](../../client/infra/network/driver/special_events.gd), báo lỗi nếu phản hồi thiếu trạng thái. | [Gói 50154 loại 3 thiếu một trường](../../client/tests/other_roles_events.gd) |
+| 26 · Lệnh tách đá thiếu tham số | `KT_TCPHandler_CustomUI.cs:53–60` đọc hai phần tử của danh sách. | [Bỏ qua lệnh 50044 thiếu tham số](../../client/infra/network/driver/submission.gd) để tránh mở cửa sổ với tỉ lệ sai. | [Gói chỉ có một tham số cho cả hai loại tách đá](../../client/tests/custom_windows.gd) |
+| 27 · Hủy rồi nhận lại cùng nhiệm vụ, chờ đối chiếu | `AutoQuest.cs:143` tra định nghĩa theo mã nhiệm vụ. Chưa xác minh Unity có tiếp tục lệnh cũ sau khi nhận lại hay không. | [So thêm mã bản ghi của lượt nhận](../../client/game/field.gd) để dừng lượt thu thập cũ khi mã bản ghi đổi. | [Đổi bản ghi 8 thành 10, cùng mã 100](../../scripts/test_quest_cycle.gd) |
 
 ## Điều chỉnh bố cục
 
 - [Thanh trạng thái và khung mục tiêu](../../scripts/test_hud_spacing.gd) dùng khoảng trống giữa cụm nhân vật và bản đồ. Nút Đội ngũ nằm dưới thanh thể lực. Kích thước và vị trí khác prefab để tránh che tên, hiệu ứng và nút thu gọn bản đồ.
 - [Thanh kỹ năng](../../client/ui/hud/skill_bar.gd) giữ vị trí các ô đang dùng trên Godot để tránh nút thuốc và khinh công. Ưu tiên combo và phục hồi của bộ tự đánh còn thiếu. Đây là phần chưa port xong.
+- [Bảng bang hội](../../client/ui/guild.gd) dùng lại khung cho các trang, tích hợp ô nhập cống hiến trong bảng. Người chơi vẫn phải xác nhận, hủy giữ nguyên số đã nhập. [Kiểm thử](../../client/tests/social_windows.gd).
+- [Các thao tác đá](../../client/game/crystals.gd) dùng chung một bảng. Đây là giới hạn hiện tại khi nhiều lệnh mở đến liên tiếp. Chưa xác minh việc xếp chồng nhiều cửa sổ trên Unity.
 
 ## Đang đối chiếu với Unity
 
