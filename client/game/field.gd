@@ -144,7 +144,7 @@ const Automation = preload("res://game/automation.gd")
 func session(data:Dictionary):
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
 		skill_buttons.mode = 0
-		if reached and objective.get("type")=="monster":
+		if reached and objective.get("type") in ["monster","gather"]:
 			reached = 0
 			clear_hunt()
 	combat.reset()
@@ -367,6 +367,7 @@ func accept(event:InputEvent):
 
 func clear_hunt():
 	casting.stop_quest()
+	gathering.stop_quest()
 	hunt.clear()
 
 func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
@@ -1191,7 +1192,7 @@ func follow_book(id:int) -> Dictionary:
 		return {}
 	if goal.has("point"):
 		return navigate_link(map_id,goal.point)
-	if goal.type=="npc":
+	if goal.type=="npc" and not goal.get("local_only",false):
 		return navigate_contact(goal.map,goal.id)
 	if goal.type=="map" and goal.map>0:
 		return navigate_map(goal.map)
@@ -1227,6 +1228,16 @@ func begin_objective(goal:Dictionary,id:int) -> Dictionary:
 	quest_resident.reset()
 	objective = goal
 	objective.quest = id
+	if goal.get("local_only",false):
+		merchant.stop()
+		trip.stop()
+		motion.cancel()
+		seeking = goal.id
+		return {}
+	if goal.type in ["monster","gather"]:
+		var task:Dictionary = tasks.by_id(id)
+		if task.has(1):
+			objective.db = task[1]
 	return navigate(goal.map,goal.id)
 
 func navigate(destination:int,npc:int) -> Dictionary:
@@ -1282,9 +1293,8 @@ func fighting_task() -> bool:
 	if objective.get("farm_stopped",false):
 		return false
 	if alive and online and reached!=0 and objective.get("type")=="monster" and pad.intent.is_zero_approx():
-		for task in tasks.active:
-			if task[2]==reached:
-				return not tasks.ready(task)
+		var task:Dictionary = tasks.by_id(reached,objective.get("db",-1))
+		return not task.is_empty() and not tasks.ready(task)
 	return false
 
 func auto_inventory(session:Dictionary,now:int) -> Dictionary:
@@ -1409,18 +1419,17 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		clear_hunt()
 		casting.chasing = -1
 		return {}
-	var current:Dictionary = {}
-	for task in tasks.active:
-		if task[2]==reached:
-			current = task
-			break
+	var current:Dictionary = tasks.by_id(reached,objective.get("db",-1))
 	if current.is_empty():
 		reached = 0
 		clear_hunt()
 		casting.chasing = -1
 		motion.cancel()
 		return {}
-	if objective.get("farm_stopped",false) and not tasks.ready(current):
+	if objective.type=="gather" and now<gathering.resume_at:
+		return {}
+	var complete:bool = tasks.ready(current)
+	if objective.get("farm_stopped",false) and not complete:
 		return {}
 	if casting.chasing>=0:
 		var target:Dictionary = session.monsters.get(casting.selected,{})
@@ -1432,7 +1441,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if inventory_order or merchant.active or loot.approach>=0 or now<loot.blocked_until:
 		return inventory_order
 	var choice := {}
-	if fight<0 and not tasks.ready(current):
+	if fight<0 and not complete:
 		if frozen or is_flying() or motion.path or not ready_to_move(now) or striking or casting.pending>=0 or casting.chasing>=0 or now<hunt.next_attack:
 			return {}
 		choice = attack_choice(session,now,true)
@@ -1441,9 +1450,9 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 				hunt.next_attack = now+combat.Intervals.LOOP
 			return choice
 	var radius:int = choice.get("radius",-1)
-	var action:Dictionary = hunt.tick(now,tasks.ready(current),objective,session,hero,
+	var action:Dictionary = hunt.tick(now,complete,objective,session,hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
-	if objective.type=="gather" and not tasks.ready(current) and hunt.report_at<0:
+	if objective.type=="gather" and not complete and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
 			not motion.path.is_empty() or casting.waiting or striking,terrain)
 		if collect.has("walk"):
@@ -1576,14 +1585,24 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 	seeking = 0
 	if objective.type!="npc":
 		if objective.type in ["monster","gather"]:
-			gathering.next_click = 0
-			gathering.approach = -1
-			if objective.type=="monster" and objective.id<=0:
-				reached = 0
-				clear_hunt()
+			clear_hunt()
+			reached = 0
+			casting.chasing = -1
+			var id:int = objective.quest
+			var task:Dictionary = tasks.by_id(id,objective.get("db",-1))
+			var definition:Dictionary = tasks.definitions.get(str(id),{})
+			if not task or not definition:
+				return {}
+			var kind := int(definition.TargetType)
+			if objective.type=="monster":
+				if kind not in [1,2] or objective.id<=0:
+					return {}
+			elif kind==7:
+				gathering.begin_quest(now)
+			else:
 				return {}
 			objective.erase("farm_stopped")
-			reached = objective.quest
+			reached = id
 		return {}
 	var result:Dictionary = quest_resident.lookup(crowd.units,wanted,hero,crowd.generation,objective.pickup,now)
 	if result.has("wait"):

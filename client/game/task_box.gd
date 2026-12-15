@@ -100,6 +100,9 @@ static func describe(row:Dictionary,done:bool,items:Dictionary,names:Dictionary,
 				if use.here:
 					goal.point = Vector2(use.grid)*20.0
 		5,6:
+			# The receive-item link only clicks a resident already in the scene.
+			if kind==6:
+				goal.local_only = true
 			text = ("Đem "+supplies+" tới cho " if kind==5 else "Nhận "+supplies+" từ ")+recipient+"."
 		9,10,11:
 			if done:
