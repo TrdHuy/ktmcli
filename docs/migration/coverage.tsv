@@ -645,3 +645,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Event.cs	1c5d16af0de291
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox_Mail.cs	d165f25d9bc3f0ed61cd59d8ff57da176d4c8952	PARTIAL	client/ui/mail_rows.gd	128	client/tests/mail_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap_QuickMedicineBox.cs	4604e625fbb1d2fb1a3cc0d06b8c9912bf583f68	PARTIAL	client/game/quick_items.gd	128	client/tests/quick_items.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/SelectItem/UISelectItem.cs	b6785576dbced01118be7ca3d5a9e89b75bfdf3b	PARTIAL	client/ui/quick_items.gd	128	client/tests/quick_items.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop_BuyTab_Item_CountDown.cs	0ede2aaf89b18fc4bb8940ee13686c2f679edaa0	PARTIAL	client/ui/sale_limit.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_Item_CountDown.cs	71de6326d894f8ca408f5f5b31fa511258177fde	PARTIAL	client/ui/sale_limit.gd	128	client/check.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/Shop/UIShop_BuyTab_Item.cs	ee38d4d3f49e9036af05b292c8f822b5f5d438a7	PARTIAL	client/ui/shop.gd	128	client/check.gd

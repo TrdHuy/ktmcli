@@ -4163,6 +4163,20 @@ func check_shop():
 	var state:Dictionary = driver.snapshot()
 	var view := Shop.view(state,items,funds)
 	assert(view.offers[0].price==8 and view.offers[0].maximum==8)
+	const Sale = preload("res://ui/sale_limit.gd")
+	assert(Sale.duration(86400)=="1 ngày" and Sale.duration(7200)=="2 giờ" and Sale.duration(63)=="1:03")
+	var timed:Dictionary = state.duplicate(true)
+	timed.tab[7] = "2099-01-01 00:00:00"
+	timed.tab[3][0][13] = 1
+	timed.tab[3][0][14] = 3
+	var sale:Dictionary = Shop.view(timed,items,funds).offers[0]
+	assert(sale.limit==3 and sale.maximum==8 and sale.duration_ms>0)
+	var ordinary:Dictionary = Shop.view(timed,items,funds,false).offers[0]
+	assert(ordinary.maximum==3 and Sale.caption(ordinary,0,true)=="Tuần 3")
+	sale.duration_ms = 61000
+	assert(Sale.caption(sale,0,false)=="Thời gian 1:00")
+	assert(Sale.caption(sale,61,false)=="Thời gian 0:00")
+	assert(Sale.caption(sale,61,true)=="Thời gian 0:-1")
 	panel.display(view)
 	panel.select(0)
 	panel.change(1)
