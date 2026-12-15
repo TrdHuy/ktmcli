@@ -159,7 +159,7 @@ class Tablet:
         self.focus()
 
     def inspect_team(self, path):
-        self.tap(230, 143)
+        self.tap(348, 214)
         self.wait("TEAM_PANEL_OPEN", 15)
         time.sleep(0.4)
         self.capture(path)
