@@ -75,6 +75,9 @@ func verify():
 	for pane in [ui.frame,ui.popup]:
 		for node in pane.get_children():
 			if node is RichTextLabel:
+				if pane==ui.frame:
+					assert(node.get_theme_constant("outline_size")>=4)
+					assert(node.get_theme_color("font_outline_color").get_luminance()<0.1)
 				assert(node.size.y>=node.get_content_height())
 				assert(node.position.y+node.size.y<=pane.size.y)
 	assert(ui.row.size.x>ui.scroll.size.x)
