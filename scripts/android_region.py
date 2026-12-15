@@ -1644,8 +1644,8 @@ def run():
             wait_change(previous,(360,180,1500,880))
             capture("gems")
             # Bag indices 10 and 11 retain their positions after placing a stone.
-            for x in (1526,1643):
-                friends_tap(x,270,None)
+            for y in (439,579):
+                friends_tap(1343,y,None)
                 friends_tap(*tooltip(action=True),None)
             capture("gem-preview")
             friends_tap(1168,992,None)
@@ -1661,7 +1661,7 @@ def run():
             friends_tap(1458,910,None)
             assert game.items_sent.wait(5)
             time.sleep(0.5)
-            friends_tap(1526,270,None)
+            friends_tap(1343,439,None)
             friends_tap(*tooltip(action=True),None)
             capture("separation")
             friends_tap(1156,990,None)
@@ -1669,7 +1669,7 @@ def run():
             capture("separated")
             game.open_refine.set()
             time.sleep(0.7)
-            friends_tap(1056,192,None)
+            friends_tap(1065,201,None)
             friends_tap(*tooltip(action=True),None)
             capture("refine")
             friends_tap(1511,954,None)
@@ -1691,8 +1691,8 @@ def run():
             game.open_signet.set()
             time.sleep(.8)
             capture("signet")
-            for x in (1063,1180):
-                friends_tap(x,186,None)
+            for y in (192,332):
+                friends_tap(1068,y,None)
                 friends_tap(*tooltip(action=True),None)
             capture("signet-offer")
             friends_tap(1545,958,50075)
@@ -1702,8 +1702,8 @@ def run():
             game.open_enhance.set()
             time.sleep(.8)
             capture("enhance")
-            for x in (1058,1175):
-                friends_tap(x,153,None)
+            for y in (159,299):
+                friends_tap(1063,y,None)
                 friends_tap(*tooltip(action=True),None)
             capture("enhance-offer")
             friends_tap(1168,992,50047)
@@ -1714,8 +1714,8 @@ def run():
             game.open_level_up.set()
             wait_change("level-up-closed",(256,110,930,560))
             capture("level-up")
-            for x in (1047,1160):
-                friends_tap(x,192,None)
+            for y in (200,340):
+                friends_tap(1054,y,None)
                 friends_tap(*tooltip(action=True),None)
             capture("level-up-first")
             friends_tap(355,239,None)
@@ -1745,7 +1745,7 @@ def run():
             friends_tap(1130,728,None)
             assert game.bought.wait(5)
             friends_tap(1008,232,None)
-            friends_tap(570,513,None)
+            friends_tap(545,380,None)
             capture("sell")
             friends_tap(*tooltip("sell",action=True),None)
             assert game.sold.wait(5)

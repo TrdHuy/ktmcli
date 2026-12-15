@@ -4,7 +4,7 @@ const ItemBox = preload("res://ui/item_box.gd")
 var board := Control.new()
 var backdrop := TextureRect.new()
 var scroll := ScrollContainer.new()
-var bag := GridContainer.new()
+var bag := preload("res://ui/bag_slots.gd").new()
 var target := ItemBox.new()
 var slots := GridContainer.new()
 var tabs := []
@@ -99,12 +99,9 @@ func build_grid(x:int,y:int):
 	close.pressed.connect(func():events.append({"action":"close"}))
 	submit.pressed.connect(send)
 	target.pressed.connect(inspect.bind(target,-1))
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(bag)
-	bag.columns = 6
-	bag.add_theme_constant_override("h_separation",8)
-	bag.add_theme_constant_override("v_separation",8)
 	slots.columns = 5
 	slots.add_theme_constant_override("h_separation",20)
 	slots.add_theme_constant_override("v_separation",20)
@@ -112,17 +109,15 @@ func build_grid(x:int,y:int):
 	for i in 15:
 		add_box(slots,i,120)
 
-func refresh_grid(icons:Dictionary,textures:Dictionary,inventory:Dictionary,width:=109):
+func refresh_grid(icons:Dictionary,textures:Dictionary,inventory:Dictionary):
 	var indexed := {}
 	var capacity:int = inventory.get("capacity",0)
 	for item in state.bag:
 		indexed[item.index] = item
 		capacity = maxi(capacity,item.index+1)
-	while bag.get_child_count()>capacity:
-		bag.get_child(-1).free()
+	for box in bag.resize_slots(capacity):
+		box.pressed.connect(inspect.bind(box,-2))
 	for i in capacity:
-		if bag.get_child_count()<=i:
-			add_box(bag,-2,width)
 		fill(bag.get_child(i),indexed.get(i,{}),icons,textures,inventory)
 	fill(target,state.target,icons,textures,inventory)
 	for i in 15:

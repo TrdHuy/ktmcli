@@ -32,7 +32,7 @@ static func run(root,world,menu,service,model,codec):
 	panel.display(model.screen(game,session))
 	assert(panel.offer.get_child_count()==10 and panel.received.get_child_count()==10)
 	assert("1 Vạn" in panel.own_money.text and "1 Vạn 1999" in panel.tax.text)
-	panel.inventory.get_child(5).get_child(0).pressed.emit()
+	panel.inventory.get_child(5).pressed.emit()
 	var inspect = panel.events.pop_front()
 	assert(inspect.op=="inspect_item" and inspect.actions.is_empty() and inspect.row[1]==42)
 	panel.received.get_child(0).get_child(0).pressed.emit()
@@ -40,7 +40,7 @@ static func run(root,world,menu,service,model,codec):
 	panel.offer.get_child(0).get_child(0).pressed.emit()
 	var take = panel.events.pop_front().actions[0].intent
 	assert(panel.item_warning(take).is_empty() and driver.request(take,9)==[172,"9:93:6:41"])
-	panel.inventory.get_child(3).get_child(0).pressed.emit()
+	panel.inventory.get_child(3).pressed.emit()
 	var put = panel.events.pop_front().actions[0].intent
 	assert(panel.item_warning(put).is_empty() and driver.request(put,9)==[172,"9:93:5:41"])
 	put.ticket = 6

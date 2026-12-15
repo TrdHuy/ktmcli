@@ -8,7 +8,7 @@ var events := []
 var purse = preload("res://ui/money_grid.gd").new(23)
 var board := TextureRect.new()
 var scroll := ScrollContainer.new()
-var bag := GridContainer.new()
+var bag := preload("res://ui/bag_slots.gd").new()
 var slots := []
 var products := []
 var chances := []
@@ -28,14 +28,11 @@ func _ready():
 	board.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	submit.pressed.connect(send)
 	close.pressed.connect(hide)
-	bag.columns = 6
-	bag.add_theme_constant_override("h_separation",8)
-	bag.add_theme_constant_override("v_separation",8)
 	scroll.add_child(bag)
 	for node in [scroll,close,submit,purse]:
 		board.add_child(node)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 
 func region(x:int,y:int,w:int,h:int) -> Texture2D:
 	if not sheet:
@@ -156,7 +153,7 @@ func rebuild(mode:int,textures:Dictionary):
 		build_forge(mode)
 		place(purse,1358,847,705,137)
 		place(scroll,1358,398,710,599)
-	scroll.scroll_vertical = 0
+	scroll.scroll_horizontal = 0
 
 func inspect(input:bool,index:int):
 	var entries:Dictionary = state.slots if input else state.bag
@@ -186,13 +183,8 @@ func display(data:Dictionary,textures:Dictionary={},opening:=false):
 		products[i].display(product,textures,false)
 		if i<chances.size():
 			chances[i].text = product.get("chance","")
-	while bag.get_child_count()>data.capacity:
-		bag.get_child(-1).free()
-	for i in data.capacity:
-		if bag.get_child_count()<=i:
-			var button := ItemBox.new()
-			button.pressed.connect(inspect.bind(false,i))
-			bag.add_child(button)
-		var cell:ItemBox = bag.get_child(i)
-		cell.custom_minimum_size = Vector2.ONE*(102 if data.mode==REFINE else 109)
-		cell.display(data.bag[i].cell if data.bag.has(i) else {},textures,false)
+	var items := {}
+	for index in data.bag:
+		items[index] = data.bag[index].cell
+	for button in bag.display(data.capacity,items,textures,false):
+		button.pressed.connect(inspect.bind(false,button.get_index()))

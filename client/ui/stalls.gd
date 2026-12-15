@@ -171,6 +171,8 @@ func display(state:Dictionary,images:Dictionary={},limit:=0):
 	if visible and naming and state.mode=="name":
 		return
 	revision += 1
+	if not visible or naming:
+		inventory.scroll_horizontal = 0
 	minimized = visible and minimized and state.mode=="sell"
 	naming = state.mode=="name"
 	browsing = state.mode=="buy"

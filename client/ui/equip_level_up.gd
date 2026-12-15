@@ -66,14 +66,14 @@ func display(result:Dictionary,icons:Dictionary={},textures:Dictionary={},invent
 		return
 	if result.get("opening",false) or not visible:
 		artwork(textures.get("refine"))
-		scroll.scroll_vertical = 0
+		scroll.scroll_horizontal = 0
 	state = result.view
 	tabs[state.kind].button_pressed = true
 	for i in 2:
 		tabs[i].disabled = i>=state.count
 	details.text = state.fee
 	estimate.text = state.preview
-	refresh_grid(icons,textures,inventory,105)
+	refresh_grid(icons,textures,inventory)
 	fill(recipe,state.recipe,icons,textures,inventory)
 	fill(product,state.product,icons,textures,{})
 	submit.disabled = not state.ready

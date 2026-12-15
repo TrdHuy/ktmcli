@@ -4,15 +4,20 @@ extends Control
 const ItemBox = preload("res://ui/item_box.gd")
 const CELL := 120
 const PITCH := 140
-var rows := 4
+var rows:int
+var factor:float
 var sheet:Texture2D
 var background:StyleBoxTexture
+
+func _init(row_count:=4,cell_size:=120.0):
+	rows = row_count
+	factor = cell_size/CELL
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func origin(index:int) -> Vector2:
-	return Vector2(floori(index/float(rows)),index%rows)*PITCH
+	return Vector2(floori(index/float(rows)),index%rows)*PITCH*factor
 
 func resize_slots(capacity:int) -> Array:
 	var created := []
@@ -29,11 +34,11 @@ func resize_slots(capacity:int) -> Array:
 		cell.mouse_filter = MOUSE_FILTER_PASS
 		cell.position = origin(index)
 		cell.size = Vector2(80,80)
-		cell.scale = Vector2.ONE*(CELL/80.0)
+		cell.scale = Vector2.ONE*(CELL*factor/80.0)
 		cell.display({"locked":true},{},false)
 		created.append(cell)
 	var columns := ceili(capacity/float(rows))
-	custom_minimum_size = Vector2(maxi(0,columns*PITCH-20),maxi(0,mini(capacity,rows)*PITCH-20))
+	custom_minimum_size = Vector2(maxi(0,columns*PITCH-20),maxi(0,mini(capacity,rows)*PITCH-20))*factor
 	return created
 
 func clear():

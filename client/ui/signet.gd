@@ -109,7 +109,7 @@ func display(result:Dictionary,icons:Dictionary={},textures:Dictionary={},invent
 		return
 	if result.get("opening",false) or not visible:
 		artwork(textures)
-		scroll.scroll_vertical = 0
+		scroll.scroll_horizontal = 0
 		reset_effect()
 	state = result.view
 	tabs[state.kind].button_pressed = true

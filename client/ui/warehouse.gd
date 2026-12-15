@@ -1,6 +1,5 @@
 extends Panel
 
-const ItemBox = preload("res://ui/item_box.gd")
 var events := []
 var purse = preload("res://ui/money_grid.gd").new(13)
 var grids := []
@@ -46,10 +45,9 @@ func _ready():
 		scrolls.append(scroll)
 		scroll.position = Vector2(23+site*512,101)
 		scroll.size = Vector2(496,387)
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		var grid := GridContainer.new()
-		grid.columns = 6
-		grid.add_theme_constant_override("h_separation",0)
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var grid := preload("res://ui/bag_slots.gd").new(5,68.0)
 		grids.append(grid)
 		scroll.add_child(grid)
 		add_child(scroll)
@@ -91,7 +89,7 @@ func display(data:Dictionary,textures:Dictionary,whisper:String):
 	if data.open and not visible:
 		reset()
 		for scroll in scrolls:
-			scroll.scroll_vertical = 0
+			scroll.scroll_horizontal = 0
 		show()
 	pictures = textures
 	advertisement.refresh_private(whisper)
@@ -105,19 +103,12 @@ func display(data:Dictionary,textures:Dictionary,whisper:String):
 			reset()
 
 func fill(site:int,data:Dictionary,textures:Dictionary):
-	var grid:GridContainer = grids[site]
-	while grid.get_child_count()>data.capacity:
-		grid.get_child(-1).free()
-	for index in data.capacity:
-		if grid.get_child_count()<=index:
-			var cell := ItemBox.new()
-			cell.pressed.connect(choose.bind(site,index))
-			grid.add_child(cell)
-		var button:ItemBox = grid.get_child(index)
-		var animate:bool = site==0 and not state.open and not state.get("reload",false)
-		if not animate and site==0:
-			button.display({},{},false)
-		button.display(data.slots.get(index,{}).duplicate(),textures,animate)
+	var grid = grids[site]
+	var animate:bool = site==0 and not state.open and not state.get("reload",false)
+	if not animate and site==0:
+		grid.clear()
+	for cell in grid.display(data.capacity,data.slots,textures,animate):
+		cell.pressed.connect(choose.bind(site,cell.get_index()))
 
 func identity(site:int,index:int,item:Dictionary) -> Dictionary:
 	return {"owner":state.owner,"site":site,"index":index,"db":item.db,"id":item.id,"count":item.count}
@@ -125,7 +116,7 @@ func identity(site:int,index:int,item:Dictionary) -> Dictionary:
 func matches(key:Dictionary) -> bool:
 	if not visible or key.is_empty():
 		return false
-	var grid:GridContainer = grids[key.site]
+	var grid:Control = grids[key.site]
 	if key.index<0 or key.index>=grid.get_child_count():
 		return false
 	var item:Dictionary = grid.get_child(key.index).entry
