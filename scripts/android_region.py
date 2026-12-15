@@ -1301,6 +1301,10 @@ def run():
         capture("selection")
         adb("shell","input","tap","1658","924")
         wait_change("selection",(200,120,1720,926))
+        if "--items" in sys.argv:
+            assert not failed.is_set()
+            print("PASS Android role, map, bottom menu, bag, item details and dismiss")
+            return
         adb("shell","input","tap","1095","178")
         assert game.sorted_bag.wait(5)
         time.sleep(0.6)
