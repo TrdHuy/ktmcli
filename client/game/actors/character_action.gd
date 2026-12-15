@@ -7,6 +7,9 @@ var pose := ""
 var facing := 0
 var elapsed := 0.0
 var resumed_at := 0.0
+# Each attack, spell and wound replaces the previous request. While stunned
+# the displayed pose stays frozen until the next request can actually start.
+var waiting := {}
 var cutoff := 0.0
 var duration := 0.0
 var hits := 1
@@ -23,6 +26,7 @@ var repeat_wait := false
 var resumed_stand := false
 
 func reset():
+	waiting.clear()
 	cycle.interrupt(0)
 	resumed_stand = false
 	pose = ""
@@ -30,6 +34,7 @@ func reset():
 	dead = false
 
 func play(name:String,heading:int,span:float,count:=1):
+	waiting.clear()
 	resumed_stand = false
 	pose = name
 	facing = posmod(heading,8)
@@ -41,7 +46,7 @@ func play(name:String,heading:int,span:float,count:=1):
 	last_layer = ""
 	replay = true
 
-func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_speed:int,airborne:bool):
+func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_speed:int,airborne:bool,stunned:=false):
 	var action:int = skill.get("CastActionID",0)
 	if dead or airborne or action not in [9,11]:
 		return
@@ -53,6 +58,9 @@ func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_spee
 	elif skill.get("IsSkillNoAddAttackSpeedCooldown",false):
 		span = 0.2
 	var name := "Magic" if action==11 else ("CritAttack" if special else "NormalAttack")
+	if stunned:
+		waiting = {"name":name,"direction":direction,"span":span,"count":maxi(1,count)}
+		return
 	play(name,direction,span,maxi(1,count))
 	fight = FIGHT_TIME
 
@@ -79,6 +87,8 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		reset()
 	fight = maxf(0.0,fight-dt)
 	if stunned:
+		if hurt>0 and pose!="Wound" and waiting.get("name","")!="Wound":
+			waiting = {"name":"Wound","direction":direction,"span":hurt,"count":1}
 		# On resume the action lasts as long as it ran before the stun.
 		# Keep the original span for animation frame spacing.
 		if pose and pose not in ["FightStand","Wound"] and elapsed>resumed_at:
@@ -86,8 +96,14 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 			resumed_at = elapsed
 		return
 	if moving or travel:
+		waiting.clear()
 		resumed_stand = false
 		pose = ""
+		return
+	if waiting:
+		play(waiting.name,waiting.direction,waiting.span,waiting.count)
+		if pose!="Wound":
+			fight = FIGHT_TIME
 		return
 	if hurt>0.0:
 		if pose!="Wound":
@@ -95,8 +111,6 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		else:
 			elapsed += dt
 		return
-	if pose=="Wound":
-		pose = ""
 	if pose and pose!="FightStand":
 		elapsed += dt
 		if elapsed+0.000001<cutoff:
@@ -110,6 +124,7 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		elapsed += dt
 
 func run_attack():
+	waiting.clear()
 	if not dead:
 		resumed_stand = false
 		pose = ""
@@ -164,4 +179,5 @@ static func remote(peer:Dictionary,session:Dictionary,row:Dictionary,skill:Dicti
 			peer.point = at
 	peer.motion.facing = posmod(row.get(2,peer.motion.facing),8)
 	var stats:Dictionary = session.get("nearby",{}).get(row[1],session.get("bot_headers",{}).get(row[1],{}))
-	peer.combat_pose.cast(skill,row.get(6,false),peer.motion.facing,stats.get(48,0),stats.get(55,0),peer.posture.flying)
+	peer.combat_pose.cast(skill,row.get(6,false),peer.motion.facing,stats.get(48,0),stats.get(55,0),peer.posture.flying,
+		peer.conditions.active.has(peer.conditions.STUN))
