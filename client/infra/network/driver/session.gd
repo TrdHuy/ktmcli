@@ -360,6 +360,7 @@ func receive_challenge(data:PackedByteArray):
 
 var specials = null
 var owners = null
+var territory_replies := []
 
 func receive_specials(data:PackedByteArray):
 	var rows = Proto.parse(PackedStringArray(["*local_map_monster_data"]),{1:[]},Proto.unwrap(data))
@@ -553,6 +554,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==50150:
 				receive_specials(frame[1])
 				continue
+			# The wait ends on receipt, even when the territory payload is invalid.
+			if frame[0] in [50109,50123] and frame[0] not in territory_replies:
+				territory_replies.append(frame[0])
 			if frame[0]==50123:
 				receive_owners(frame[1])
 				continue
@@ -819,6 +823,7 @@ func drop():
 	challenge = null
 	specials = null
 	owners = null
+	territory_replies.clear()
 	resume_state = {}
 	server_id = 1
 	directory.reset()

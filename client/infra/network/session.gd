@@ -22,6 +22,8 @@ func snapshot() -> Dictionary:
 	driver.portal_error = ""
 	var welfare_reply:int = driver.welfare.replied
 	driver.welfare.replied = 0
+	var territory_replies:Array = driver.territory_replies
+	driver.territory_replies = []
 	var owners = driver.owners
 	driver.owners = null
 	var specials = driver.specials
@@ -63,7 +65,7 @@ func snapshot() -> Dictionary:
 		"flights":driver.take_flights() if phase=="playing" else [],
 		"bursts":driver.take_bursts() if phase=="playing" else [],"local_id":driver.role_id,
 		"affiliation":[driver.character.get(6,0),driver.character.get(38,0),driver.character.get(8,0),driver.character.get(39,0)],
-		"welfare_reply":welfare_reply,
+		"territory_replies":territory_replies,"welfare_reply":welfare_reply,
 		"welfare":driver.welfare.snapshot(Time.get_ticks_msec(),get_process_delta_time()) if phase=="playing" else {},
 		"guild":driver.guild.snapshot().merged({"family_rank":driver.character.get(39,0),"silver":driver.character.get(7,0)}) if phase=="playing" and driver.guild.pending else {},
 		"family":driver.family.snapshot().merged({"member":driver.character.get(8,0)>0,"rank":driver.character.get(39,0),"role":driver.role_id}) if phase=="playing" and driver.family.pending else {},
@@ -229,7 +231,7 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and data.action=="top_up":
 				driver.tips.append("Chưa cấu hình cổng nạp trên bản thử nghiệm.")
 				return
-			var packet:Array = driver.shop.request(data,driver.role_id)
+			var packet:Array = driver.shop.request(data,driver.role_id,driver.character.get(27))
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()
 				phase = "disconnected"

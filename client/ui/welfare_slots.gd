@@ -80,6 +80,9 @@ func _ready():
 	scroll.scroll_deadzone = 8
 	scroll.add_child(strip)
 	strip.add_theme_constant_override("separation",6)
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("201e1c")
+	popup.add_theme_stylebox_override("panel",surface)
 	popup.position = Vector2(98,8)
 	popup.size = Vector2(660,252)
 	popup.hide()

@@ -3,7 +3,7 @@ extends RefCounted
 static func check(magic,duel,welfare):
 	for code in [541,543]:
 		welfare.request({"action":"open","kind":code},9)
-		welfare.page = {4:0,5:0}
+		welfare.page = {2:true,3:true,4:0,5:0}
 		welfare.rows = [{"id":1,"threshold":1,"goods":"37,1","state":1}]
 		welfare.receive(code+1,"9:1:1:700:37,3".to_utf8_buffer(),3,[],100)
 		assert(welfare.snapshot(100,0.5).rolling)

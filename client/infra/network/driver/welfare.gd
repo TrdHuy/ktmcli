@@ -176,7 +176,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 		publish_daily()
 
 func publish_daily():
-	pending = {"kind":category,"rows":rows.duplicate(true),"record":page[4],"step":page[5],"received_ms":received_ms,
+	pending = {"open":page[2 if category==541 else 3],"kind":category,"rows":rows.duplicate(true),"record":page[4],"step":page[5],"received_ms":received_ms,
 		"rolling":not roll.is_empty(),"roll_id":roll.get("step",-1),"prize":roll.get("goods","")}
 
 func refresh():
