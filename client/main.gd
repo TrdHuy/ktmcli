@@ -597,6 +597,7 @@ func _process(delta):
 			return
 		var status:Dictionary = infra.get_update_status()
 		if status.phase=="confirm":
+			ui.startup.release()
 			ui.layout(view)
 			if not ui.client_dialog.visible:
 				ui.client_dialog.present(preload("res://app/client_dialog.gd").update_resources())
