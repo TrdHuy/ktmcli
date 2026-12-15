@@ -124,6 +124,7 @@ func verify():
 	scene.touch(0,true,first)
 	game.session({"phase":"loading_region"})
 	assert(game.role_touches.is_empty())
+	check_target_identity(scene)
 	scene.free()
 	preload("res://tests/drop_labels.gd").run(preload("res://game/loot.gd").new(),preload("res://game/rating.gd").new())
 	preload("res://tests/monster_face.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/monster_pick.gd").new(),preload("res://ui/monster_face.gd").new())
@@ -231,3 +232,40 @@ func check_lock(game):
 	game.conditions.active.clear()
 	game.pad.clear_motion()
 	assert(game.joystick_notice()=="")
+
+func check_target_identity(scene):
+	var game = scene.game
+	var panel = scene.ui.nearby
+	panel.show()
+	panel.launch.show()
+	scene.ui.people.show()
+	scene.flow.phase = "playing"
+	game.visuals = {"factions":{}}
+	var peer := {1:41,2:"Guest",4:1,5:10,16:2,17:9}
+	var bot := {1:47,2:"Helper",4:2,5:15,16:4,17:5}
+	var data := {"nearby":{41:peer},"bot_headers":{47:bot},"auto_config":{}}
+	game.nearby_ids = data.nearby
+	scene.focus_role(41)
+	scene.refresh_nearby(data,0.01)
+	var avatar = panel.target.avatar
+	avatar.button_down.emit()
+	avatar.pressed.emit()
+	var intent = panel.events.pop_front()
+	assert(scene.flow.decide(intent)=="people")
+	scene.handle(intent)
+	assert(scene.ui.people.panel.visible and scene.ui.people.selected_id==41)
+	scene.ui.people.choose("close",{})
+	data.nearby[41] = peer.duplicate()
+	scene.handle(intent)
+	assert(not scene.ui.people.panel.visible)
+	scene.focus_role(47)
+	scene.refresh_nearby(data,0.01)
+	assert(panel.target.bot and panel.target.role==47 and avatar.disabled)
+	scene.handle(intent)
+	assert(not scene.ui.people.panel.visible)
+	data.bot_headers.clear()
+	scene.refresh_nearby(data,0.19)
+	assert(panel.target.visible and game.relations.target==47)
+	scene.refresh_nearby(data,0.02)
+	assert(not panel.target.visible and game.relations.target==0)
+	print("PASS typed target, browse routing, stale role handoff and 200ms bot expiry")

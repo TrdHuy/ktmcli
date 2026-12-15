@@ -192,7 +192,7 @@ func update_launchers():
 	nearby.launch.visible = available
 	board.panel.visible = board.active and not nearby.panel.visible
 	nearby.enemies.visible = available
-	nearby.target.visible = available and nearby.peer_id!=0
+	nearby.target.visible = available and nearby.target.role>0
 	people.launch.visible = false
 	chat.preview.visible = available
 
@@ -234,6 +234,7 @@ func layout(view:Vector2):
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
 	nearby.layout(view)
+	monster_face.layout(view)
 	people.layout(view)
 	client_dialog.layout(view)
 	item_details.position = (view-item_details.size)/2
@@ -514,8 +515,8 @@ func draw_state(data:Dictionary):
 		var factor := minf(view.x/2230,view.y/1080)
 		network.scale = Vector2.ONE*factor
 		network.position = Vector2(view.x-data.get("margin",0),0)+Vector2(-451.1,22)*factor-network.size*factor/2
-		if nearby.target.visible and nearby.target.get_rect().intersects(Rect2(network.position,network.size*factor)):
-			network.position.y = nearby.target.get_rect().end.y+1
+		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
+			network.position.y = nearby.target.get_global_rect().end.y+1
 		bottom.toggle.visible = bottom.available
 		for key in shortcuts:
 			var link:Button = shortcuts[key]

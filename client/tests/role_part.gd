@@ -25,13 +25,13 @@ static func run(root,Profile,Meters,Nearby):
 	panel.free()
 	var target = Nearby.new()
 	root.add_child(target)
-	target.focus_peer({"id":9,"picture":1,"name":"Test","level":12,"school":"","hp":6,"maximum":7},table,sprites)
+	target.target.display(9,{9:{1:9,2:"Test",5:12,16:6,17:7,24:1}},{},{},table,{},sprites,true,true)
 	target.portrait(75,table["2"],sprites)
-	assert(target.target.icon==sprites.A)
+	assert(target.target.icon.texture==sprites.A)
 	target.portrait(9,table["2"],sprites)
-	assert(target.target.icon==sprites.B)
-	target.focus_peer({})
-	assert(target.target.icon==null)
+	assert(target.target.icon.texture==sprites.B)
+	target.target.clear()
+	assert(target.target.icon.texture==null)
 	target.free()
 	var elements := {2:{"icons":["S","N","L"]}}
 	var schools := {"0":{"ID":0,"Elemental":2},"4":{"ID":4,"Elemental":2}}

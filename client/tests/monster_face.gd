@@ -84,6 +84,20 @@ static func run(root,game,picker,panel):
 	game.display[7] = 0
 	crowd.reset(true,{})
 	assert(not tap(picker,game,Vector2(440,290)))
+	panel.layout(Vector2(1280,720))
+	assert(panel.bar.fill_mode==ProgressBar.FILL_END_TO_BEGIN)
+	panel.display(99,{99:monsters[13]},elements,textures,500,true,true)
+	assert(not panel.visible and panel.role==-1)
+	var next := {1:99,2:"New",4:1,5:61,9:-1,10:-1}
+	panel.display(99,{99:next},elements,textures,510,true,true)
+	assert(panel.role==99 and panel.title.text=="New" and panel.level.text=="61")
+	assert(panel.health.text=="-1/-1" and panel.bar.value==0 and panel.icon.texture==textures.large)
+	next[4] = 0
+	next[2] = "Other"
+	panel.display(99,{99:next},elements,textures,540,true,true)
+	assert(panel.title.text=="Other" and not panel.icon.texture)
+	panel.display(99,{99:monsters[13]},elements,textures,710,true,true)
+	assert(not panel.visible and panel.title.text.is_empty() and panel.health.text.is_empty())
 	game.free()
 	panel.free()
 	print("PASS monster picking, target frame, element, HP updates, cast timing, removal and replacement")

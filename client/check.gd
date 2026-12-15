@@ -5718,6 +5718,7 @@ func check_exchange():
 	game.free()
 
 func check_nearby():
+	preload("res://tests/other_face.gd").run(root,preload("res://ui/nearby.gd"),preload("res://infra/network/driver/session.gd"),preload("res://infra/network/driver/proto.gd"))
 	preload("res://tests/nearby.gd").run(root,preload("res://ui/nearby.gd"),preload("res://game/relations.gd"))
 	var bonds = preload("res://game/relations.gd").new()
 	assert(bonds.classify({10:3},{10:3},false,true,false)=="")
@@ -5759,9 +5760,10 @@ func check_nearby():
 	assert(panel.rows.get_child_count()==10 and panel.cells[0].school.text=="School")
 	panel.enemies.get_child(0).pressed.emit()
 	assert(panel.events.pop_front()=={"op":"select_peer","role":12,"enemy":true})
-	panel.focus_peer(state.near[0])
-	assert(panel.target.text.contains("10/20"))
-	panel.target.pressed.emit()
+	panel.target.display(1,data.nearby,{},{"5":{"Name":"School"}},{},{},{},true,true)
+	assert(panel.target.health.text=="10/20")
+	panel.target.avatar.button_down.emit()
+	panel.target.avatar.pressed.emit()
 	assert(panel.events.pop_front()=={"op":"people","action":"browse","role":1})
 	data.nearby.erase(1)
 	state = bonds.refresh(data,Vector2.ZERO,players,true,{},false)
