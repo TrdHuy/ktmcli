@@ -11,12 +11,18 @@ var index := -1
 var pause := 0.0
 var elapsed := 0.0
 var history := []
+var warning := ""
 
 func named(data:Dictionary,items:Dictionary) -> Dictionary:
 	var item:Dictionary = items.get(str(data[1]),{})
-	return {"name":item.get("Name",""),"qty":data[2],"effect":data[3]}
+	var preview := {}
+	if item:
+		preview = {1:-1,2:data[1],3:-1,4:0,7:0,9:1,10:0,11:-1,12:100,13:int(item.get("Series",0))}
+	return {"source":preview,"name":item.get("Name",""),"qty":data[2],"effect":data[3],
+		"icon":[],"count":1,"color":Color.WHITE}
 
 func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
+	warning = ""
 	var fields = data[3]
 	if not fields:
 		return false
@@ -26,6 +32,7 @@ func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
 	match fields[0]:
 		0:
 			if not data[1] or data[1].size()!=SIZE:
+				warning = "Thông tin vòng quay bị lỗi!"
 				return false
 			rows.clear()
 			history.clear()
@@ -34,7 +41,7 @@ func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
 			stop = pos
 			remaining = 0
 			index = pos if pos>=0 and pos<SIZE else -1
-			claim = index>=0 and not rows[index].name.is_empty()
+			claim = index>=0 and not rows[index].source.is_empty()
 			begin = not claim
 			choices = true
 		1:
@@ -48,7 +55,7 @@ func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
 			elapsed = 0
 			index = 0
 		2:
-			if pos>=0 and pos<SIZE:
+			if pos>=0 and pos<SIZE and rows[pos].qty>0 and rows[pos].source:
 				history.append(rows[pos])
 			stop = -1
 			begin = true
@@ -65,7 +72,16 @@ func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
 	return true
 
 func request(action:int,method:int) -> Dictionary:
+	warning = ""
 	var pending := stop>=0 and stop<SIZE
+	if not rows:
+		warning = "Thông tin vòng quay bị lỗi!"
+	elif action==1 and begin and pending:
+		warning = "Hãy nhận vật phẩm trước rồi mới tiến hành quay tiếp!"
+	elif action==2 and claim and not pending:
+		warning = "Không có vật phẩm nào chưa nhận!"
+	if warning:
+		return {}
 	if action==1 and begin and not pending and method in [1,2,3]:
 		begin = false
 	elif action==2 and claim and pending:
