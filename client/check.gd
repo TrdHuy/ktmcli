@@ -636,6 +636,7 @@ func compare_updates(path:String):
 	check_meter()
 	check_local_map()
 	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
+	preload("res://tests/top_functions.gd").run(root,preload("res://ui/top_functions.gd"),preload("res://infra/network/driver/proto.gd"))
 	preload("res://tests/pickup.gd").run(preload("res://game/loot.gd").new())
 	preload("res://tests/equip_level_up.gd").run(root,preload("res://game/equip_level_up.gd"),preload("res://ui/equip_level_up.gd"),preload("res://infra/network/driver/forge.gd"))
 	preload("res://tests/drop_motion.gd").run(preload("res://game/loot.gd").new())
@@ -3181,15 +3182,17 @@ func check_overlays():
 			assert(not buttons[i].get_global_rect().intersects(buttons[j].get_global_rect()),buttons[i].text+" / "+buttons[j].text)
 	for child in [ui.tokens.order,ui.guild.list,ui.guild.board,ui.guild.land,ui.guild.prompt]:
 		assert(child.get_theme_stylebox("panel").bg_color.a==1.0)
+	ui.settings.show()
 	for window in [ui.people,ui.team,ui.chat,ui.agenda]:
 		window.show()
 	for panel in [ui.people.panel,ui.team.panel,ui.team.dialog,ui.agenda.panel,ui.chat.panel]:
 		panel.show()
-		assert(not ui.people.launch.visible and not ui.team.launcher.visible)
+		assert(not ui.top_functions.visible and not ui.team.launcher.visible)
 		assert(not ui.chat.preview.visible and not ui.agenda.open.visible)
 		assert(panel.get_theme_stylebox("panel").bg_color.a==1.0)
 		panel.hide()
-		assert(ui.people.launch.visible and ui.chat.preview.visible)
+		assert(ui.top_functions.visible and ui.chat.preview.visible)
+		assert(not ui.people.launch.visible and not ui.welfare.launch.visible)
 	ui.free()
 	print("PASS overlay visibility and opaque panels")
 
