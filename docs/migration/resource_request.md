@@ -1,0 +1,16 @@
+# Tải gói và mã phản hồi HTTP
+
+Đối chiếu Client `67914e664ec805c9083f71f6ee1431f7478e4325`. `KTDownloadManager.cs` phân biệt trạng thái hoàn thành, trạng thái lỗi và mã HTTP. Gói tải thành công phải có mã 200 và không có lỗi truyền. Trước đây Godot trả mảng rỗng cho mọi lỗi khiến một gói bị 404 cũng bị tải lại đến sáu lần.
+
+| Điểm gọi | Unity | Godot |
+|---|---|---|
+| `UILoadingResources.cs:290,492` | Dừng khi ZIP hoặc tệp thường bị 404. Nhánh native bundle có xử lý riêng | Dừng ngay khi ZIP bắt buộc bị 404. Báo thiếu gói, thoát khi người chơi xác nhận |
+| `Map_Download.cs:103` | Không thử lại nếu máy chủ trả 404. Xác nhận thông báo để thoát game | Dừng khi thiếu ZIP lưới hoặc ảnh, đóng phiên và chờ xác nhận thoát |
+| `UIGameResDownload.cs:184–194` | Cho người chơi chọn tải lại | Trả lỗi cho hàng đợi tải ngoại tuyến, không ép thoát |
+| `LoadLoadingResourceScreenImage.cs` | Đọc phản hồi HTTP vào bộ nhớ qua `ResourceReadRequest` | Trả byte cho bộ kiểm tra [ảnh nền](startup_image.md) |
+
+`resource_request.gd` giữ mã phản hồi theo từng yêu cầu, cung cấp tiến độ trong lúc tải và bỏ tham chiếu đến yêu cầu khi hoàn tất. Luồng tải ZIP dùng tệp tạm và chỉ thay cache sau khi xác minh. Lỗi truyền khác và lỗi giải nén vẫn theo [số lần thử lại trước đó](zip.md).
+
+Chạy `python3 scripts/test_resource_request.py --godot /đường/dẫn/godot` trên Linux. Godot 4.7.2 headless đã kiểm tra 200, 204, 404, 500, giới hạn kích thước, tệp tạm, mã phản hồi sau khi dùng cache và hành động xác nhận thoát. Máy chủ HTTP loopback đếm đúng một lượt cho từng gói bị 404 và hai lượt cho gói trả 500 rồi 200. Các bài thử ảnh nền và ZIP thật cũng đạt.
+
+Phạm vi còn thiếu gồm nhánh đọc tệp cục bộ trên WebGL của `ResourceReadRequest`, bản native bundle và kiểm tra trực quan hộp thoại trên thiết bị. Godot dùng số byte tải được theo khung hình. Chưa đo tương đương với chu kỳ báo tiến độ 0,1 giây của Unity.
