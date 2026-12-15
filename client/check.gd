@@ -629,6 +629,8 @@ func compare_updates(path:String):
 	check_meter()
 	check_local_map()
 	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
+	preload("res://tests/pickup.gd").run(preload("res://game/loot.gd").new())
+	preload("res://tests/equip_level_up.gd").run(root,preload("res://game/equip_level_up.gd"),preload("res://ui/equip_level_up.gd"),preload("res://infra/network/driver/forge.gd"))
 	preload("res://tests/drop_motion.gd").run(preload("res://game/loot.gd").new())
 	preload("res://tests/follow.gd").run(preload("res://game/world/follow.gd").new(),preload("res://game/actors/selection.gd"))
 	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())

@@ -696,3 +696,5 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs	4d212c4d7fc84
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_BackgroundWork.cs	126c4c4859b644553ce1239578b02c86500d62af	PARTIAL	client/game/loot.gd	128	client/tests/drop_motion.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/DropItemAnimation2D.cs	475c5ae0b89d02928f190514b91074c3c0d153f9	PORTED	client/game/loot.gd	128	client/tests/drop_motion.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole_RoleInfoToggle.cs	ba0ff9a425e68600f75d139e8e9e9487f470bd3e	PORTED	client/ui/account/login/role_choices.gd	128	client/tests/role_choices.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/AutoPickUpItemAround/KTAutoPickUpItemAround.cs	6a8d67f247e78773859bb0b30d64a51029527dfc	PORTED	client/game/pickup.gd	128	client/tests/pickup.gd
+Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipLevelUp/UIEquipLevelUp.cs	229f4007fdd0bad7b794104902c7de158da54cf7	PARTIAL	client/ui/equip_level_up.gd	128	client/tests/equip_level_up.gd
