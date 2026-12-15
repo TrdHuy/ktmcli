@@ -76,9 +76,26 @@ func verify():
 	assert(not background.samples[12].team and background.samples[12].pk==0)
 	background.update(session,false,1204)
 	assert(background.samples[12].icon=="Other Icon" and not background.samples[12].team)
+	# A bot carries a camp, but is absent from the roster of other players.
+	# Enemy rendering uses camp even on a peaceful map, while automatic
+	# targeting cannot use the bot's reported HP as a player record.
+	session.camp = 1
+	peer[51] = 2
+	session.relation[10] = 0
+	background.update(session,false,1404)
+	assert(background.samples[12].kind=="enemy" and background.samples[12].icon=="Enemy Icon")
+	assert(Headers.project(state,session,{},false)[1].color==Headers.ENEMY)
+	assert(icon(state,session)=="Enemy Icon")
+	var relations = preload("res://game/relations.gd")
+	assert(not relations.attackable(session,12,true))
+	assert(not relations.nearest_enemy(session,{12:{"hp":10,"point":Vector2.ONE}},Vector2.ZERO,true))
+	for camp in [-1,1]:
+		peer[51] = camp
+		background.update(session,false,background.samples[12].next)
+		assert(background.samples[12].kind=="" and background.samples[12].icon=="Other Icon")
 	session.nearby[12] = peer
-	background.update(session,false,1205)
-	background.update(session,false,1405)
+	background.update(session,false,1805)
+	background.update(session,false,2005)
 	assert(background.samples[12].team=="Icon_Doitruong" and background.samples[12].pk==3)
 	session.bot_headers.clear()
 	var game = preload("res://game/field.gd").new()
