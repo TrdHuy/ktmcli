@@ -30,6 +30,38 @@ class FakeRequest extends Node:
 		request_completed.emit(expected.get("result",HTTPRequest.RESULT_SUCCESS),expected.get("status",200),
 			PackedStringArray(),expected.get("body",PackedByteArray()))
 
+class ReadRequest extends Node:
+	signal request_completed(result:int,status:int,headers:PackedStringArray,data:PackedByteArray)
+	var timeout := -1.0
+	var max_redirects := -1
+	var captured := ""
+	var code := 200
+
+	func request(url:String) -> Error:
+		captured = url
+		if code<0:
+			return FAILED
+		request_completed.emit.call_deferred(HTTPRequest.RESULT_SUCCESS,code,PackedStringArray(),PackedByteArray([7]))
+		return OK
+
+func check_reads():
+	for code in [200,204,301,-1]:
+		var request := ReadRequest.new()
+		root.add_child(request)
+		request.code = code
+		var query = {"page":"2","name":"a+b"} if code==200 else null
+		var answer:Dictionary = await Http.read(request,"http://127.0.0.1:4321/list",query,0.75)
+		var suffix := "?page=2&name=a+b" if code==200 else ""
+		assert(request.captured=="http://127.0.0.1:4321/list"+suffix)
+		assert(request.timeout==0.75 and request.max_redirects==0 and request.is_queued_for_deletion())
+		if code==200:
+			assert(answer.body==PackedByteArray([7]) and answer.status==200)
+		elif code==204:
+			assert(answer.status==204)
+		else:
+			assert(not answer.has("body"))
+			assert(answer.outcome==(Http.Outcome.REJECTED if code<0 else Http.Outcome.HTTP_ERROR))
+
 class Offline extends Driver:
 	var pending := []
 	var created := []
@@ -49,6 +81,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	await check_reads()
 	var driver := Offline.new()
 	root.add_child(driver)
 	await driver.configure()

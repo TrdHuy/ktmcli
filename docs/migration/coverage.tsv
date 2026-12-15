@@ -751,7 +751,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action.cs	26d
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action_Process.cs	22bfcdcb5181d40155cf79d55c8f97ab81cd2c69	PORTED	client/game/actors/magic.gd	128	client/tests/flight_playback.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletAnimation2D.cs	e8fdaa02c24e0f8e5126b9102199435e9684dde2	PORTED	client/game/actors/magic.gd	128	client/tests/flight_playback.gd
 Assets/Scripts/FSPlay/GameEngine/Network/TCPClient.cs	735ce810e630b997e85a7d458bea5ad6866f1e3c	PARTIAL	client/infra/network/driver/link.gd	128	scripts/test_connection.gd
-Assets/Scripts/FSPlay/GameEngine/Network/SimpleHttpTask.cs	6670fc2222f7b9c3823a52b7f8ad2a935141ac9f	PARTIAL	client/infra/network/driver/http_task.gd	128	scripts/test_sdk_http.gd
 tests/ClientBaseline/ConnectionTests.cs	12a0a3a54f382bfe690970f8706fe7fa5d167c91	PORTED	client/infra/network/driver/link.gd	128	scripts/test_connection.gd
 tests/ClientBaseline/DispatchTests.cs	c644d57f300d2ad601f4069db93bd15a950951d5	PORTED	client/infra/network/driver/link.gd	128	scripts/test_connection.gd
 tests/WebGLTransport/SessionTests.cs	230699c0bcdea38dbc84ade63af5d4cb07392927	PARTIAL	client/infra/network/driver/link.gd	128	scripts/test_connection.gd
@@ -790,3 +789,4 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationMa
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Define.cs	56f56fd12093dbe5506845533506b0054445cc18	PORTED	client/infra/content/updater.gd	128	client/tests/effect_animation.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBottomTextManager.cs	07eb403aa2933108fc601b56304c2de478b041d9	PORTED	client/ui/gains.gd	128	scripts/test_gain_queue.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Shop.cs	54159e7082da1f5baaee8907a07058c7e69be20e	PORTED	client/infra/network/driver/stalls.gd	128	scripts/test_stall_open.gd
+Assets/Scripts/FSPlay/GameEngine/Network/SimpleHttpTask.cs	6670fc2222f7b9c3823a52b7f8ad2a935141ac9f	PORTED	client/infra/network/driver/http_task.gd	128	scripts/test_sdk_http.gd

@@ -55,18 +55,12 @@ var verified_account := {}
 func configure() -> bool:
 	var http := HTTPRequest.new()
 	add_child(http)
-	http.timeout = 5
-	http.max_redirects = 0
 	http.body_size_limit = 4096
 	http.use_threads = true
-	if http.request("http://127.0.0.1:41980/session.json") != OK:
-		http.queue_free()
+	var response := await HttpTask.read(http,"http://127.0.0.1:41980/session.json",null,5)
+	if response.outcome!=HttpTask.Outcome.SUCCESS or response.status!=200:
 		return false
-	var response: Array = await http.request_completed
-	http.queue_free()
-	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
-		return false
-	var config = JSON.parse_string(response[3].get_string_from_utf8())
+	var config = JSON.parse_string(response.body.get_string_from_utf8())
 	if not config is Dictionary:
 		return false
 	for key in ["sdk_port", "game_port"]:
