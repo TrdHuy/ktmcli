@@ -17,11 +17,14 @@ class LocalContent extends "res://infra/content/updater.gd":
 	func load_region(id:int,_definition:Dictionary,progress:Dictionary) -> Dictionary:
 		await prepare_region(id,progress)
 		return {"id":id}
-	func preview(id:int) -> Texture2D:
+	func preview(id:int,measure=null) -> Texture2D:
+		assert(measure!=null and measure.get("music_read",false))
 		reads.append(id)
 		await get_tree().process_frame
 		return image
-	func soundtrack(_id:int) -> AudioStreamWAV:
+	func soundtrack(_id:int,measure=null) -> AudioStreamWAV:
+		assert(measure!=null)
+		measure.music_read = true
 		var clip := AudioStreamWAV.new()
 		clip.data = PackedByteArray([0,0,0,0])
 		return clip
@@ -85,6 +88,7 @@ func transition(service,id:int,cancel:=false):
 func verify():
 	var service := Services.new()
 	root.add_child(service)
+	service.perf.enabled = true
 	for id in [7,8,9]:
 		service.maps[str(id)] = {"Name":"map","PartWidth":1024,"PartHeight":1024,"HorizontalCount":3,"VerticalCount":3,"ShowMiniMap":id!=8}
 	await transition(service,7)
