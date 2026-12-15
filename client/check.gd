@@ -4122,6 +4122,7 @@ func check_popup_visibility():
 	screen.free()
 
 func check_standing():
+	preload("res://tests/role_packets.gd").run(preload("res://infra/network/session.gd"),preload("res://infra/network/driver/proto.gd"))
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.active = true
 	driver.character = {1:9,59:[{1:101,2:1,3:0}]}
@@ -4147,6 +4148,7 @@ func check_standing():
 	driver.character[59][0][2] = 999
 	panel.refresh(rows,driver.character[59],91,92,9876543210)
 	assert(panel.list.get_item_text(1).ends_with("0/0"))
+	preload("res://tests/role_reputation.gd").run(panel,preload("res://infra/network/driver/identity.gd"),preload("res://infra/network/driver/proto.gd"),rows)
 	panel.free()
 	driver.free()
 

@@ -8,6 +8,9 @@ var scores:Label
 var prompt = preload("res://ui/bag_prompt.gd").new()
 
 func _ready():
+	var background := StyleBoxFlat.new()
+	background.bg_color = Color("201e1c")
+	add_theme_stylebox_override("panel",background)
 	hide()
 	set_process(false)
 	size = Vector2(318,465)
