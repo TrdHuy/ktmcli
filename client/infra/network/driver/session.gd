@@ -1220,7 +1220,7 @@ func portal(data:Dictionary) -> bool:
 
 func send_conversion(data:Dictionary) -> bool:
 	if perf.enabled:
-		perf.portal(data.map,data.key,data.get("attempt",0))
+		perf.portal(data.map,data.key,data.get("attempt",0),data)
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
 	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 

@@ -83,10 +83,12 @@ func receive(command:int):
 		requests.erase(command)
 		write(span[0],"server_receive","command=%s ms=%d"%[COMMANDS[command],Time.get_ticks_msec()-span[1]])
 
-func portal(map_id:int,key:int,serial:int):
+func portal(map_id:int,key:int,serial:int,gate:Dictionary={}):
 	begin("portal",map_id)
 	portal_id = key
 	attempt = serial
+	if active and gate.has("distance") and gate.has("radius"):
+		write(active,"portal_check","gate=%d attempt=%d distance=%.2f radius=%.2f"%[key,serial,gate.distance,gate.radius])
 	send(123)
 
 func response(map_id:int,key:int,serial:int,code:int):

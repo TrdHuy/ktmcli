@@ -1089,7 +1089,9 @@ func check_gates():
 	var gates = preload("res://game/gates.gd").new()
 	var portals := [[99,"Town",200,100,10,7,1330,2530,100]]
 	var tables := {"10":{"Level":15}}
-	var point := Vector2(100,100)
+	var point := Vector2(101,100)
+	assert(gates.poll(2,Vector2(100,100),15,portals,tables).is_empty())
+	assert(gates.poll(2,Vector2(99,100),15,portals,tables).is_empty())
 	assert(gates.describe(portals[0],{}).is_empty())
 	for name in ["city","village","faction","fight"]:
 		tables["10"].MapType = name
@@ -1102,7 +1104,7 @@ func check_gates():
 	assert(gates.poll(2,point,12,portals,tables).is_empty())
 	assert(gates.poll(2,point-Vector2.RIGHT,12,portals,tables).is_empty())
 	assert(gates.poll(2,point,12,portals,tables).has("warning"))
-	assert(gates.poll(2,point,15,portals,tables)=={"map":10,"key":7,"x":1330,"y":2530})
+	assert(gates.poll(2,point,15,portals,tables)=={"map":10,"key":7,"x":1330,"y":2530,"distance":99.0,"radius":100.0})
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var proto = preload("res://infra/network/driver/proto.gd")
 	driver.role_id = 9
