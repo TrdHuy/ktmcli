@@ -24,7 +24,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.shop.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.shop.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -226,6 +226,9 @@ func _process(delta):
 	game.nearby_ids = session.nearby
 	auto_options = session.auto_config
 	auto_context = {"learned":session.learned,"faction":session.faction,"route":session.route}
+	if session.phase=="playing" and session.shortcuts is String and game.shortcuts!=session.shortcuts:
+		game.shortcuts = session.shortcuts
+		game.refresh_shortcuts()
 	if session.phase=="playing":
 		if not session.prompt.is_empty():
 			ui.message_box.present(session.prompt)
@@ -330,6 +333,8 @@ func _process(delta):
 		ui.team.receive(session.team)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
+	if session.tokens:
+		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods))
 	if session.shop or (ui.shop.visible and session.bag_events):
 		ui.shop.set_inventory(preload("res://game/shop.gd").stock(session.goods,game.items,false))
 	if session.shop:

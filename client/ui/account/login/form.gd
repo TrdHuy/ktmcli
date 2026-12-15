@@ -58,6 +58,10 @@ func submit():
 	else:
 		events.append({"op":op})
 
+func clear_credentials():
+	user.clear()
+	password.clear()
+
 func display(phase:String,choices:Array,options:Array=[]):
 	var creating := phase=="creation"
 	var can_add := phase=="roster" and choices.size()<4
@@ -77,8 +81,10 @@ func display(phase:String,choices:Array,options:Array=[]):
 	if not choices.is_empty():
 		picker.select(0)
 	picker.visible = phase=="roster"
-	user.visible = not picker.visible and not creating
-	password.visible = not picker.visible and not creating
+	user.visible = phase in ["guest","lost","authenticating"]
+	if not user.visible:
+		clear_credentials()
+	password.visible = user.visible
 	op = "select" if phase=="roster" else ("leave" if phase=="playing" else "login")
 	if creating:
 		op = "create"

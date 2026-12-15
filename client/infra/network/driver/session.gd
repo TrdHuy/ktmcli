@@ -382,7 +382,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if outcome:
 					forge_results.append(outcome)
 				continue
-			if frame[0] in [50067,50068,50069,50070,50122,50130,50131,50133]:
+			if frame[0] in [50003,50067,50068,50069,50070,50122,50130,50131,50133]:
 				honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
@@ -526,7 +526,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [125,139,156]:
 				receive_task(frame[0],frame[1])
 				continue
-			if frame[0] in [128,129,50032]:
+			if frame[0]==50200:
+				shop.pack_reply(frame[1],prompts)
+				continue
+			if frame[0] in [128,129,50032,50043]:
 				shop.receive(frame[0],frame[1],character)
 				continue
 			if frame[0] in [541,542,543,544,553,554,634,635,637,638,850,851]:
