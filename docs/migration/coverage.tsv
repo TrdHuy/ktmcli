@@ -293,7 +293,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPi
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs	2f8d1e68c28ca45e5d21dc6d48376ec7fba6e633	PARTIAL	client/game/actors/conditions.gd	105	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Browser.cs	3c9b6320119901b65a80a9efb332d90877eed905	PARTIAL	client/ui/friends.gd	107	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_TaskCategory.cs	2037006cddd56cd58fb170ae544a944f0a8dc5a3	PORTED	client/ui/quest_book.gd	128	scripts/test_task_box.gd
@@ -386,7 +385,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerShop/Sell/UIPlayerShop_Sell_AddItemTo
 Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerShop/Buy/UIPlayerShop_Buy.cs	2d547cc736e2f99de140537b1b0eb5aee779ae86	PORTED	client/ui/stalls.gd	128	scripts/test_player_shop.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerShop/Buy/UIPlayerShop_Buy_Item.cs	abc3839e3171178e9e4d88dd25604b560c367d53	PORTED	client/ui/stalls.gd	128	scripts/test_player_shop.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerShop/Buy/UIPlayerShop_Buy_ConfirmBuyFrame.cs	24aff33ee45eca586dc6bc70f557ef5af7687b56	PORTED	client/ui/stalls.gd	128	scripts/test_player_shop.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/ui/stalls.gd	128	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Exchange/UIExchange.cs	9e31a3563c07f756868c7f84f8f8317ee5bd6d93	PORTED	client/ui/trade.gd	128	client/tests/exchange.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Exchange/UIExchange_ExchangeBagGrid.cs	05c6500c00e22dfe21215e40c327e3d2970a1aaf	PORTED	client/ui/trade.gd	128	client/tests/exchange.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BrowseOtherRoleInfo/UIBrowseOtherRoleInfo.cs	0f095a463d989ebedc71cd15a530688c9c7fce7d	PORTED	client/ui/people.gd	128	client/tests/browse_actions.gd
@@ -527,7 +525,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipStarIcon/UIEquipStarIcon.cs	d8a910b858
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIHoverableObject.cs	de3221d24c8a06cbe610085a2854b1b08113be12	PORTED	client/ui/hover.gd	128	client/tests/quick_items.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs	0536640198e4f6d377b9413bed9d3acc83bda087	PARTIAL	client/game/quest_resident.gd	128	scripts/test_quest_resident.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PingInfo.cs	3ddf1658b57405e10c8acc74882efd4a38abb7bf	PORTED	client/ui/hud/ping.gd	128	client/tests/ping.gd
-Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs	3625a004eb50b5910a924cca94a75217fef30f29	PARTIAL	client/game/actors/sprite_index.gd	128	scripts/test_sprite_index.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager.cs	fbb12743e62880eeaeaad9ecfd582292123e4c39	PORTED	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_Define.cs	218437efcfcfa18bebb4c5aefa58b0899b30ff45	PORTED	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_ExecuteSystemSetting.cs	acd29ab3b166cb905d1ccfaee1def4cd837adc32	PARTIAL	client/game/actors/display_queue.gd	128	client/tests/display_queue.gd
@@ -780,3 +777,7 @@ Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimati
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_BackgroundWork.cs	5ae99bb2284e146d88dec20b0a30c8e3dbcc4e28	PARTIAL	client/game/character_background.gd	128	scripts/test_character_background.gd
 Assets/Tests/Editor/AnimationLoadTests.cs	ae84bb123717ee5319600df7dea756bfa9b5302f	PARTIAL	client/game/actors/map_entry.gd	128	scripts/test_map_entry.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager_Define.cs	ab7f1efd738da9f4430dfbd409c4484c18efb3e7	PORTED	client/infra/content/updater.gd	128	client/tests/effect_animation.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PORTED	client/game/field.gd	128	scripts/test_scene_actions.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PORTED	client/game/field.gd	128	scripts/test_scene_actions.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Vars.cs	82f7d32c437fe39be0358ba6a020619c1dea7170	PORTED	client/game/field.gd	128	scripts/test_scene_idle.gd
+Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs	3625a004eb50b5910a924cca94a75217fef30f29	PORTED	client/game/actors/sprite_index.gd	128	scripts/test_scene_actions.gd

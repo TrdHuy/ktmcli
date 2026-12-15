@@ -60,6 +60,7 @@ CASES = {
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
     "leader_motion": "leader movement",
+    "scene_actions": "scene actions",
     "contact_pick": "contact clicks",
     "quest_resident": "quest resident",
     "quest_farm": "quest farm",

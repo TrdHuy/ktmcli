@@ -27,6 +27,7 @@ static func change(role:Dictionary,packet:PackedByteArray) -> Dictionary:
 		var entry:Dictionary = role[27][i]
 		if entry[1]!=fields[2]:
 			continue
+		var slot:int = entry[3]
 		var old:int = entry[9]
 		if fields[5]>0:
 			entry[3] = fields[3]
@@ -47,5 +48,8 @@ static func change(role:Dictionary,packet:PackedByteArray) -> Dictionary:
 				notice = "Trang bị thành công!"
 			2:
 				notice = "Gỡ trang bị thành công!"
-		return {"row":entry,"item":entry[2],"amount":increase,"notice":notice}
+		var event := {"row":entry,"item":entry[2],"amount":increase,"notice":notice}
+		if fields[1] in [1,2]:
+			event.body_slot = fields[3] if fields[1]==1 else slot
+		return event
 	return {}

@@ -167,6 +167,7 @@ func restore_auto(data:Dictionary):
 		auto_role_load = revision
 
 func session(data:Dictionary):
+	appearance_changes.clear()
 	quest_trace.player = data.get("local_id",0)
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
 		skill_buttons.mode = 0
@@ -289,12 +290,21 @@ func update_effects(events:Array,now:int) -> Array:
 		effects.receive(spells.data.skills,effect_tables.icons,event,now)
 	return effects.visible(now)
 
+# Display messages can arrive before a full inventory update. They must
+# never create a tradable item or remove one from the bag.
+var appearance_changes := {}
+
+func displayed_gear(slot:int) -> Dictionary:
+	if appearance_changes.has(slot):
+		return appearance_changes[slot]
+	return inventory.first(slot)
+
 func update_suit():
 	if not visuals.has("parts"):
 		return
 	var ids := []
 	for slot in [1,3,0,15,10]:
-		ids.append(inventory.first(slot).get(2,-1))
+		ids.append(displayed_gear(slot).get(2,-1))
 	var next_suit := Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 	if suit!=next_suit:
 		leader_action.resume()
@@ -428,7 +438,7 @@ func apply_outfit_voice():
 
 func refresh_shortcuts():
 	update_suit()
-	var weapon:Dictionary = inventory.first(3)
+	var weapon:Dictionary = displayed_gear(3)
 	armed = not weapon.is_empty()
 	if spells:
 		var category:int = items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
@@ -448,6 +458,19 @@ func quick_slots(learned,now:int) -> Array:
 
 func refresh_bag(goods,events:Array) -> Array:
 	inventory.load_role(goods)
+	var stop := {}
+	for event in events:
+		if event.get("reload",false):
+			appearance_changes.clear()
+		if event.has("body_slot"):
+			if event.has("appearance") and event.body_slot in [1,3,0,15,10]:
+				appearance_changes[event.body_slot] = event.appearance
+			else:
+				appearance_changes.erase(event.body_slot)
+			if online and motion.path and not motion.departure and not motion.packet.has("path"):
+				stop = {"stop":Vector2i(hero),"direction":motion.facing}
+			motion.cancel()
+			casting.chasing = -1
 	refresh_shortcuts()
 	var messages := []
 	var hints := []
@@ -456,7 +479,7 @@ func refresh_bag(goods,events:Array) -> Array:
 			messages.append(event.notice)
 		if event.amount>0 and items.has(str(event.item)):
 			hints.append(describe_item(event.row,event.amount))
-	return [messages,hints]
+	return [messages,hints,stop]
 
 func describe_item(row:Dictionary,amount:int) -> Dictionary:
 	var item:Dictionary = items[str(row[2])]
@@ -952,7 +975,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"viewport":viewport,"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.selection(relations.target,casting.selected),"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -1628,7 +1651,7 @@ func touch_drop(point:Vector2) -> bool:
 	var id:int = loot.hit(point)
 	if id<0:
 		return false
-	if alive and conditions.steer_allowed() and not frozen and not striking and not casting.waiting:
+	if alive and not is_flying() and conditions.steer_allowed() and not frozen and not striking and ready_to_move(Time.get_ticks_msec()):
 		motion.cancel()
 		casting.chasing = -1
 		loot.approach = id
@@ -1911,6 +1934,7 @@ func check_ground(now:int,selling:bool) -> Dictionary:
 	casting.selected = -1
 	casting.chasing = -1
 	relations.target = 0
+	sprite_index.selected_npc = 0
 	seeking = 0
 	vendor = 0
 	merchant.stop()
