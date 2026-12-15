@@ -705,3 +705,5 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIHintButton.cs	6e7fc4488855c9d32b77
 Assets/Scripts/FSPlay/KiemVu/UI/Main/GameResDownload/UIGameResDownload.cs	0a12535cf9b3c4731e74bae6f92e3a53dc4c6945	PARTIAL	client/ui/resource_bonus.gd	128	client/tests/resource_bonus.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/GameResDownload/UIGameResDownload_Box.cs	d5a2c584cadcdd7f8fade16d30630425e778c00e	PARTIAL	client/ui/resource_bonus.gd	128	client/tests/resource_bonus.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_GameResDownload.cs	12ea50313d6f639a626748a7dfad12fd3607ab4b	PARTIAL	client/ui/resource_bonus.gd	128	client/tests/resource_bonus.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_BackgroundWork.cs	70f7309020ce179e4c3bf8ecedd7445e5c71fe21	PORTED	client/game/actors/opacity.gd	128	client/tests/actor_opacity.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster.cs	3cf27ea2fbbc24ffe296533325d6c9fd37825903	PARTIAL	client/game/actors/opacity.gd	128	client/tests/actor_opacity.gd

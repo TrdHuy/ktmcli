@@ -655,6 +655,20 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [45012,45013,45017,45018]:
 				skill_visual(frame[0],frame[1])
 				continue
+			if frame[0]==45023:
+				var state = Proto.decode("g2_c_sprite_invisible_state_changed",Proto.unwrap(frame[1]),[1])
+				if state!=null:
+					var id:int = state[1]
+					var conceal:bool = state[2]==1
+					if id==role_id:
+						steering.append({"concealed":conceal})
+					elif peers.has(id):
+						steering.append({"peer":id,"concealed":conceal})
+					elif population.monsters.has(id):
+						steering.append({"monster":id,"concealed":conceal})
+					elif population.residents.has(id):
+						steering.append({"resident":id,"concealed":conceal})
+				continue
 			if frame[0]==45021:
 				var status = Proto.decode("g2_c_sprite_series_state",Proto.unwrap(frame[1]),[1,2])
 				if status!=null:
