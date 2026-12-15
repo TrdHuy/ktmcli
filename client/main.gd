@@ -1104,7 +1104,7 @@ func process_windows(session:Dictionary):
 				if not crystals.configure(window.name,window.args,game.items,game.upgrades.values):
 					continue
 				crystals.sync(session)
-				ui.crystals.display(crystals.view(game.items))
+				show_crystals(true)
 			else:
 				ui.crystals.hide()
 	if not ui.crystals.visible:
@@ -1115,13 +1115,19 @@ func process_windows(session:Dictionary):
 		if result.command==crystals.command():
 			crystals.sync(session)
 			crystals.complete()
-			ui.crystals.display(crystals.view(game.items))
+			show_crystals()
 	if session.bag_events:
 		crystals.sync(session)
-		ui.crystals.display(crystals.view(game.items))
+		show_crystals()
+
+func show_crystals(opening:=false):
+	var bag:Dictionary = preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context())
+	ui.crystals.display(crystals.view(game.items,bag,game.icons),ui.hud.textures,opening)
 
 func change_stones(intent:Dictionary):
 	if not game.online or not ui.crystals.visible:
+		return
+	if not crystals.current(intent,game.local_actor,game.inventory.entries):
 		return
 	match intent.action:
 		"combine":
@@ -1137,10 +1143,10 @@ func change_stones(intent:Dictionary):
 				if warning:
 					ui.notice(warning)
 		"remove":
-			crystals.slots.erase(intent.id)
+			crystals.remove(intent.id)
 		"payment":
 			crystals.bound = intent.bound
-	ui.crystals.display(crystals.view(game.items))
+	show_crystals()
 
 func submit_items(intent:Dictionary):
 	if not game.online or not ui.submission.visible:

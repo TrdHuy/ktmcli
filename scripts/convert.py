@@ -38,6 +38,8 @@ def convert(root, out):
     build_shells(out)
     from skill_tree_art import build as build_tree
     build_tree(out)
+    from crystal_art import build as build_crystals
+    build_crystals(out)
     build_top(out)
     build_recharge(out)
     from query_art import build as build_query
