@@ -709,3 +709,7 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_BackgroundWork.cs
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster.cs	3cf27ea2fbbc24ffe296533325d6c9fd37825903	PARTIAL	client/game/actors/opacity.gd	128	client/tests/actor_opacity.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Item.cs	ddcfaf529ba8fa9febe16cb987c4a95b94d53242	PARTIAL	client/ui/bag.gd	128	client/tests/bag_items.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ItemBox/UIItemBox.cs	1f3ff2e855acf5707aa92f69f0d41363f005e627	PARTIAL	client/ui/item_box.gd	128	client/tests/bag_items.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect_BackgroundWork.cs	998c960351d32df109380dc58049e781386603e7	PORTED	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_BackgroundWork.cs	cc1c1a19aaf0682815c895093b7fa25e821205c0	PORTED	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_BackgroundWork.cs	92b35824df23056dd616b224754db57073baf11e	PORTED	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Event.cs	f8df4112a5bb5b55ec2520d8e038e622d538519c	PARTIAL	client/game/actors/effect_state.gd	128	client/tests/effect_state.gd

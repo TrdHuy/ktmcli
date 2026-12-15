@@ -461,7 +461,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"anchor":anchor,"target":relations.target if relations.target>0 else casting.selected,"role_headers":online and not trial.actors,"auras":magic.overlays(points,display[11]==1,dt,display[8]==1,effect_opacity()),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin),"players":advance_players(minf(dt,0.1),origin,area),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -1180,6 +1180,18 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 	if not merchant.selling:
 		merchant.collect(session.goods,items,rating,prefs[9],now)
 	return merchant.tick(now,prefs,session.goods)
+
+func effect_opacity() -> Dictionary:
+	var owners := {}
+	for key in magic.auras:
+		var id:int = key.x
+		if id==local_actor:
+			owners[id] = conditions.opacity.alpha
+		elif players.has(id):
+			owners[id] = players[id].conditions.opacity.alpha
+		elif creatures.has(id):
+			owners[id] = creatures[id].conditions.opacity.alpha
+	return owners
 
 func magic_points() -> Dictionary:
 	var points := {}
