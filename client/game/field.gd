@@ -55,6 +55,7 @@ var conditions = Conditions.new()
 var riding := false
 var suit := {}
 var last_outfit := ""
+var outfit_pose := ""
 var portrait := "Male_1"
 var armed := true
 var striking := false
@@ -247,6 +248,8 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int) -> Arra
 	if not skin or (skin.Rider and not travel_action.blink) or not travel_action.action():
 		return []
 	var key:String = wardrobe.select(skin,male,direction,travel_action.action())
+	if travel_action==posture:
+		outfit_pose = wardrobe.poses.get(key,"")
 	return travel_action.sample(wardrobe.cache.get(key,[]))
 
 func bundled_suit() -> bool:
@@ -267,6 +270,7 @@ func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
 	return true
 
 func suit_frame(moving:bool,fraction:float) -> Array:
+	outfit_pose = ""
 	if not online or not suit:
 		return []
 	if posture.blink or (not riding and (is_seated() or is_flying())):
@@ -287,8 +291,20 @@ func suit_frame(moving:bool,fraction:float) -> Array:
 	elif moving and not striking and not motion.departure and not wardrobe.pending:
 		# A missing optional animation must not move an idle pose.
 		last_outfit = ""
+	outfit_pose = wardrobe.poses.get(key,"")
 	var frames:Array = wardrobe.cache.get(last_outfit,[])
 	return [] if not frames else frames[floori(fraction*frames.size())%frames.size()]
+
+func apply_outfit_voice():
+	if not visuals.has("cues"):
+		return
+	if outfit_pose:
+		state.voice_pose = outfit_pose
+		state.cue = Presentation.voice(visuals.cues,female,outfit_pose)
+	elif online and suit and not bundled_suit():
+		# Wait for the local equipment clip instead of playing both voices.
+		state.voice_pose = ""
+		state.cue = ""
 
 func refresh_shortcuts():
 	update_suit()
@@ -808,6 +824,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	apply_outfit_voice()
 	if motion.marker.is_finite():
 		if not motion.path:
 			motion.marker = Vector2.INF

@@ -242,6 +242,12 @@ func retire_index():
 	actors = {"gate":Lifetime.new(),"index":{}}
 
 const UnitAnimation = preload("res://infra/content/unit_animation.gd")
+var animations = preload("res://infra/content/actor_animation.gd").new()
+
+func animation_ready(batch:Dictionary) -> bool:
+	if animations.deferred and not batch.gate.retired:
+		await get_tree().process_frame
+	return not batch.gate.retired
 
 func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	var batch := actors
@@ -272,7 +278,7 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 	var item := UnitAnimation.body(batch.index[motion],resource,direction)
 	if not item:
 		return {}
-	if not await ensure(item) or batch.gate.retired:
+	if not await ensure(item) or not await animation_ready(batch):
 		return {}
 	return loader.unit_clip(store.path(item))
 
@@ -361,15 +367,9 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	var catalog := await layer_index(batch,"layers")
 	if not catalog.get("actions") is Dictionary or not catalog.get("order") is Dictionary:
 		return {}
-	var row = catalog.actions.get(request.skin.Weapon)
-	if not row is Dictionary:
-		return {}
 	var riding:bool = request.skin.get("IsRiding",not request.skin.Rider.is_empty())
-	var mapping = row.get("ride" if riding else "normal")
-	if not mapping is Dictionary:
-		return {}
-	var action = mapping.get(request.action)
-	if not action is String or not action.is_valid_identifier() or action.length()>64:
+	var action:String = animations.action(catalog.actions,request.skin.Weapon,request.action,riding)
+	if not action:
 		return {}
 	var index := await layer_index(batch,"layers-"+action)
 	var sex:String = request.sex
@@ -396,7 +396,7 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 			batch.components = {}
 		var loaded:Dictionary = batch.components
 		if not loaded.has(item.sha256):
-			if not await ensure(item) or batch.gate.retired:
+			if not await ensure(item) or not await animation_ready(batch):
 				return {}
 			var part := loader.component(store.path(item))
 			if not part:
@@ -453,14 +453,16 @@ func unit_audio(batch:Dictionary,resource:String,motion:String):
 			return null
 		voice_index = data
 	var item := UnitAnimation.sound(voice_index,resource,motion)
-	return await read_sound(batch,item)
+	return await read_sound(batch,item,true)
 
-func read_sound(batch:Dictionary,item):
+func read_sound(batch:Dictionary,item,actor:=false):
 	if not preload("res://infra/content/region.gd").item(item):
 		return null
 	if unit_sounds.has(item.sha256):
 		return unit_sounds[item.sha256]
 	if not await ensure(item) or batch.gate.retired:
+		return null
+	if actor and not await animation_ready(batch):
 		return null
 	var zip := ZIPReader.new()
 	if zip.open(store.path(item))!=OK:

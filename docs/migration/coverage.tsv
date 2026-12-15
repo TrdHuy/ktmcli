@@ -324,7 +324,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PORTED	client/ui/auto_panel.gd	128	client/tests/auto_fight.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Action.cs	d501fa65d81e1f6f892b9ea82e4b6d87fc6983e9	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_CharacterActionSet.cs	bcd040b03f36e8dfd7ac40ffea6c775699be6c32	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs	c65f6b0a767b9b5f90c17eeccf460ea50c3e060e	PARTIAL	client/game/actors/wardrobe.gd	103	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs	997fd11c3a132bd15bcdb78b2d19ef4932833c21	PARTIAL	client/game/field.gd	104	client/check.gd
@@ -763,3 +762,7 @@ Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs	63a5a2e13486b39050244
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_DynamicArea.cs	3c83613ea4a082b676e22e9370ae2046b9c148d2	PORTED	client/infra/network/driver/field_objects.gd	128	client/tests/field_objects.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs	dbece8fbc118295227d5ea1ecbd193f8978dfd01	PORTED	client/game/motion.gd	128	scripts/test_leader_motion.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs	8ca09abd80cfd2ce75d9d446c74b54eb29d2b811	PORTED	client/game/field.gd	128	scripts/test_leader_motion.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager.cs	76585fc2a1386ab558e6fbfe6e67183ef023e124	PORTED	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Action.cs	d501fa65d81e1f6f892b9ea82e4b6d87fc6983e9	PORTED	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Define.cs	b15748736eae5b26b5c58ab6d10c453f9a1c311e	PARTIAL	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Monster/MonsterAnimationManager_Define.cs	761bef2db68cc27101ed5b257906fba3fd27574b	PARTIAL	client/infra/content/actor_animation.gd	128	client/tests/actor_animation.gd
