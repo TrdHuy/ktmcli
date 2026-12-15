@@ -1217,13 +1217,20 @@ func check_steering():
 	print("PASS movement correction, speed change, stop distance and final direction")
 
 func compare_gait(path:String):
+	var timing := preload("res://game/actors/skill_timing.gd").new()
+	timing.confirm({},1000)
 	const Motion = preload("res://game/motion.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while file.get_position()<file.get_length():
 		var row:Dictionary = JSON.parse_string(file.get_line())
-		assert(Motion.should_walk(row.value,row.limit)==row.walk)
-		assert(absf(Motion.cycle_ms(row.speed)-row.duration*1000)<0.001)
+		if row.has("readyMs"):
+			timing.update({"attack_speed":int(row.speed)},{})
+			var threshold := 1000+int(row.readyMs)
+			assert(not timing.ready(threshold-1) and timing.ready(threshold))
+		else:
+			assert(Motion.should_walk(row.value,row.limit)==row.walk)
+			assert(absf(Motion.cycle_ms(row.speed)-row.duration*1000)<0.001)
 		count += 1
 	print("PASS gait ",count)
 	quit()

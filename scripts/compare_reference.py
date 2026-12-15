@@ -152,9 +152,11 @@ def compare(kind, label, total, sources, libraries=()):
             manager = read("Client",folder_name+"KTLeaderMovingManager.cs").decode("utf-8-sig")
             first = manager.index("internal static bool ShouldWalk()")
             method = manager[first:manager.index(";",first)+1]
-            constants = [line for line in attrs.splitlines() if "public const " in line and "WalkRun" in line]
+            constants = [line for line in attrs.splitlines() if "public const " in line and ("WalkRun" in line or "Attack" in line)]
             first = attrs.index("public static float MoveSpeedToFrameDuration(")
             duration = attrs[first:attrs.index("\n        }",first)+10]
+            first = attrs.index("public static float AttackSpeedToFrameDuration(")
+            duration += "\n" + attrs[first:attrs.index("\n        }",first)+10]
             (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
                 + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
         if kind=="quick":
@@ -464,7 +466,7 @@ if __name__ == "__main__":
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])
     compare("updates", "role updates", 48, [])
-    compare("gait", "gait", 328, [])
+    compare("gait", "gait", 431, [])
     compare("quick","quick slots",360,[])
     compare("effects","status definitions",1,["FSPlay/KiemVu/"+name+".cs" for name in
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/BuffXML","Loader/Loader_Buff")])
