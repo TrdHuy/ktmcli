@@ -187,6 +187,8 @@ func browser_query() -> String:
 	return ""
 
 func session(watch:=0) -> Dictionary:
+	if connection.take_switch():
+		perform("reconnect",{})
 	connection.driver.population.watch = watch
 	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()

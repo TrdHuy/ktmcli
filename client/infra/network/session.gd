@@ -18,6 +18,14 @@ func role_failure() -> String:
 		return "role_error"
 	return leave_roles()
 
+func take_switch() -> bool:
+	if phase!="playing" or not driver.route.pending:
+		return false
+	if driver.active:
+		driver.interrupted()
+	phase = "disconnected"
+	return true
+
 func snapshot() -> Dictionary:
 	if (phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)) and not driver.check_role_connection():
 		phase = leave_roles()
@@ -127,7 +135,7 @@ func perform(op:String,data:Dictionary):
 		"reconnect":
 			if phase!="disconnected":
 				return
-			phase = "reconnecting"
+			phase = "entering" if driver.route.pending else "reconnecting"
 			if await driver.resume_role():
 				phase = "loading_region"
 			else:
