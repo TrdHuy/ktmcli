@@ -1,52 +1,55 @@
 extends Control
 
+const Bar = preload("res://ui/loading_bar.gd")
+const DOWNLOAD := "Đang tải tài nguyên bản đồ, xin chờ giây lát..."
+const ACTORS := "Đang chuẩn bị hình nhân vật và quái..."
 var textures := {}
+var logo:Texture2D:
+	set(image):
+		logo = image
+		queue_redraw()
 var title := Label.new()
 var message := Label.new()
 var percent := Label.new()
 var value := 0
+var enable_debug := true
 
 func _ready():
+	mouse_filter = MOUSE_FILTER_STOP
 	for caption in [title,message,percent]:
 		add_child(caption)
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		caption.add_theme_constant_override("outline_size",6)
-	title.add_theme_color_override("font_color",Color("ffdf92"))
+		caption.mouse_filter = MOUSE_FILTER_IGNORE
+	report({})
 
 func layout(view:Vector2):
 	if size==view:
 		return
 	size = view
-	var factor := minf(view.x/1920,view.y/1080)
-	for caption in [title,message,percent]:
-		caption.size = Vector2(view.x,64*factor)
-		caption.add_theme_font_size_override("font_size",maxi(12,roundi((42 if caption==title else 26)*factor)))
-	title.position.y = view.y-280*factor
-	message.position.y = view.y-205*factor
-	percent.position.y = view.y-105*factor
+	var ratio := Bar.scale_for(view)
+	Bar.place(message,Bar.slider(view,242,1800,62),30,ratio)
+	Bar.place(percent,Bar.slider(view,358,480,64),36,ratio,Color(1,0.84147394,0))
+	Bar.place(title,Rect2(Vector2(0,view.y-80*ratio),Vector2(view.x-30*ratio,50*ratio)),28,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT)
 	queue_redraw()
 
 func report(data:Dictionary):
 	title.text = data.get("name","")
-	var next := clampi(data.get("percent",0),0,100)
+	var actors:bool = data.get("actors",false)
+	var next := clampi(data.get("percent",value if actors else 0),0,100)
 	if value!=next:
 		value = next
 		queue_redraw()
-	var actors:bool = data.get("actors",false)
-	message.text = "Đang chuẩn bị hình nhân vật và quái..." if actors else "Đang tải tài nguyên bản đồ, xin chờ giây lát..."
-	percent.text = "" if actors else "%d%%"%value
+	if actors:
+		message.text = ACTORS
+		percent.text = ""
+	else:
+		message.text = data.get("message",DOWNLOAD) if enable_debug else DOWNLOAD
+		percent.text = "%d%%"%value
 
 func _draw():
 	var screen := Rect2(Vector2.ZERO,size)
-	draw_rect(screen,Color("13161c"))
-	if not textures.has("map_back"):
-		return
-	draw_texture_rect(textures.map_back,screen,false)
-	var factor := minf(size.x/1920,size.y/1080)
-	var width := 960*factor
-	var start := Vector2((size.x-width)/2,size.y-127*factor)
-	draw_texture_rect(textures.map_track,Rect2(start,Vector2(width,25*factor)),false)
-	var length := (width-8*factor)*value/100
-	draw_texture_rect(textures.map_fill,Rect2(start+Vector2(4,4)*factor,Vector2(length,17*factor)),false)
-	draw_texture_rect(textures.map_handle,Rect2(start+Vector2(length-51*factor,factor),Vector2(110,23)*factor),false)
+	draw_rect(screen,Color("181818"))
+	if textures.get("map_back"):
+		draw_texture_rect(textures.map_back,screen,false)
+	if logo:
+		draw_texture_rect(logo,Bar.slider(size,-180,331,278),false)
+	Bar.draw_bar(self,textures,Bar.slider(size,299,1135,43),value)

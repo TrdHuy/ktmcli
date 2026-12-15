@@ -67,7 +67,7 @@ func over_world_controls(point:Vector2) -> bool:
 	return game.pad.over_controls(point,view,game.pad_margin)
 
 func _unhandled_input(event):
-	if not started or previous in ["roster","creation"]:
+	if not started or ui.cover.visible or previous in ["roster","creation"]:
 		return
 	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
@@ -558,6 +558,10 @@ func _process(delta):
 			ui.layout(view)
 			return
 		var status:Dictionary = infra.get_update_status()
+		if ui.startup.finish_download(status):
+			waiting = true
+			ui.layout(view)
+			await get_tree().create_timer(1.0).timeout
 		ui.show_update_status(status)
 		if status.phase!="ready":
 			ui.layout(view)
@@ -565,12 +569,12 @@ func _process(delta):
 		var assets:Dictionary = infra.take_assets()
 		waiting = true
 		status.background = assets.textures.get("config_back")
+		ui.startup.textures = assets.textures
 		ui.startup.display(status)
 		ui.layout(view)
 		print("CONFIG_READY ",status.version)
 		await get_tree().create_timer(1.0).timeout
-		ui.startup.hide()
-		ui.startup.background = null
+		ui.startup.release()
 		assets.textures.erase("config_back")
 		game.open(assets)
 		ui.open(assets.textures.duplicate())
@@ -644,6 +648,7 @@ func _process(delta):
 		if session.phase in ["roster","creation"]:
 			var intro:Dictionary = infra.roster_art()
 			ui.form.skins = intro.get("skins",{})
+			ui.cover.logo = ui.form.skins.get("logo")
 			ui.form.picker.intros = intro.get("clips",[])
 			ui.form.picker.sheets = intro.get("sheets",[])
 		elif session.phase not in ["creation","loading_villages"]:

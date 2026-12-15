@@ -1,28 +1,42 @@
 extends Control
+
+const Bar = preload("res://ui/loading_bar.gd")
+const CONFIG := "Đang tải dữ liệu, xin chờ giây lát..."
 var background:Texture2D
+var textures := {}
 var downloading := true
 var current := 0
 var total := 0
 var lines := []
+var last_bytes_ms := -1
 
 func _ready():
-	for i in range(4):
+	mouse_filter = MOUSE_FILTER_STOP
+	for i in 4:
 		var line := Label.new()
-		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		line.add_theme_constant_override("outline_size",6)
+		line.mouse_filter = MOUSE_FILTER_IGNORE
 		add_child(line)
 		lines.append(line)
 
 func layout(view:Vector2):
-	if size==view:
+	if size!=view:
+		size = view
+		arrange()
+
+func arrange():
+	if size.x<=0 or size.y<=0:
 		return
-	size = view
-	var scale_factor := minf(view.x/1920,view.y/1080)
-	for i in range(4):
-		var label:Label = lines[i]
-		label.add_theme_font_size_override("font_size",maxi(11,roundi(24*scale_factor)))
-		label.size = Vector2(view.x,36*scale_factor)
-		label.position = Vector2(0,view.y-[300,250,195,100][i]*scale_factor)
+	var ratio := Bar.scale_for(size)
+	if downloading:
+		Bar.place(lines[0],Rect2(size/2+Vector2(-555,129)*ratio,Vector2(795,36)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
+		Bar.place(lines[1],Bar.slider(size,0,1920,50),30,ratio,Color(0.979161,1,0))
+		Bar.place(lines[2],Rect2(size/2+Vector2(288,129)*ratio,Vector2(570,36)*ratio),26,ratio,Color(0.9866247,1,0),HORIZONTAL_ALIGNMENT_LEFT)
+		Bar.place(lines[3],Rect2(size/2+Vector2(-555,226)*ratio,Vector2(585,36)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
+	else:
+		Bar.place(lines[0],Rect2(size-Vector2(280.5,70)*ratio,Vector2(130,40)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
+		Bar.place(lines[1],Bar.slider(size,230,1720,54),28,ratio)
+		Bar.place(lines[2],Bar.slider(size,320.89,400,52),28,ratio,Color(1,0.99752736,0))
+		Bar.place(lines[3],Rect2(size-Vector2(150.87,70)*ratio,Vector2(150.87,40)*ratio),26,ratio,Color(1,0.86085176,0),HORIZONTAL_ALIGNMENT_LEFT)
 	queue_redraw()
 
 static func amount(bytes:int) -> String:
@@ -37,35 +51,69 @@ static func amount(bytes:int) -> String:
 		unit >>= 10
 	return str(bytes)+"B"
 
+func release():
+	hide()
+	background = null
+	textures = {}
+	last_bytes_ms = -1
+
 func display(data:Dictionary):
-	visible = data.phase not in ["idle","checking","error"]
-	if not visible:
-		background = null
+	if data.phase in ["idle","checking","error"]:
+		release()
 		return
-	background = data.background
+	var changed:bool = not visible or background!=data.get("background") or downloading!=(data.phase!="ready")
+	show()
+	background = data.get("background")
 	downloading = data.phase!="ready"
-	var meter:Dictionary = data.progress
-	current = meter.percent if downloading else 100
-	total = int(meter.complete*100.0/meter.files) if meter.files>0 else 0
+	if changed:
+		arrange()
 	if downloading:
-		lines[0].text = "Đang tải xuống tài nguyên..." if meter.file.is_empty() else "Đang tải: %s."%meter.file
-		lines[1].text = "Tổng số đã tải: %s/%s"%[amount(meter.done),amount(meter.total)]
-		lines[2].text = "Tiến độ: %d%% | Tốc độ: %s/s"%[current,amount(meter.speed)]
-		lines[3].text = "Tổng số đã tải: %d/%d"%[meter.complete,meter.files]
+		update_download(data.progress,Time.get_ticks_msec())
 	else:
-		lines[0].text = ""
-		lines[1].text = "Đang tải dữ liệu, xin chờ giây lát..."
-		lines[2].text = "100%"
+		lines[0].text = "Phiên bản:"
 		lines[3].text = "%d_%s"%[data.app,data.version]
+		report_config(data.get("percent",100),data.get("message",CONFIG))
+
+func report_config(progress:int,description:String):
+	current = clampi(progress,0,100)
+	lines[1].text = description
+	lines[2].text = "%d%%"%current
 	queue_redraw()
+
+func update_download(meter:Dictionary,now:int):
+	var file := str(meter.file).get_slice("?",0).get_file()
+	lines[0].text = "Đang phân tích dữ liệu..." if file.is_empty() else "Đang tải: %s."%file
+	if last_bytes_ms<0 or now-last_bytes_ms>=500:
+		last_bytes_ms = now
+		lines[1].text = "Tổng số đã tải: %s/%s"%[amount(meter.done),amount(meter.total)]
+	var progress := clampi(meter.percent,0,100)
+	var completed := clampi(int(meter.complete*100.0/meter.files),0,100) if meter.files>0 else 0
+	if current!=progress or total!=completed:
+		current = progress
+		total = completed
+		queue_redraw()
+	lines[2].text = "Tiến độ: %d%% | Tốc độ: %s/s"%[current,amount(meter.speed)]
+	lines[3].text = "Tổng số đã tải: %d/%d"%[meter.complete,meter.files]
+
+func finish_download(data:Dictionary) -> bool:
+	if data.phase!="ready" or data.get("reason","")!="":
+		return false
+	var meter:Dictionary = data.progress
+	if meter.files<=0 or meter.complete!=meter.files:
+		return false
+	show()
+	downloading = true
+	update_download(meter,Time.get_ticks_msec())
+	lines[1].text = "Tải tài nguyên thành công!"
+	arrange()
+	return true
 
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("13161c"))
 	if background:
 		draw_texture_rect(background,Rect2(Vector2.ZERO,size),false)
-	var factor := minf(size.x/1920,size.y/1080)
-	var width := 902*factor
-	for i in range(2 if downloading else 1):
-		var pos := Vector2((size.x-width)/2,size.y-(150-i*95)*factor)
-		draw_rect(Rect2(pos,Vector2(width,20*factor)),Color("40382d"))
-		draw_rect(Rect2(pos+Vector2(3,3)*factor,Vector2((width-6*factor)*(total if i else current)/100,14*factor)),Color("efc56e"))
+	if downloading:
+		Bar.draw_bar(self,textures,Bar.slider(size,192,1157,30),current,true,false)
+		Bar.draw_bar(self,textures,Bar.slider(size,289,1157,30),total,true,false)
+	else:
+		Bar.draw_bar(self,textures,Bar.slider(size,284,1207,39),current,false)
