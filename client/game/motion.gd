@@ -13,6 +13,8 @@ var navigating := false
 var final_heading := -1
 var walking := false
 var tired := false
+var exhausted := false
+var in_segment := false
 var facing := 0
 var packet := {}
 var departure := {}
@@ -29,12 +31,13 @@ static func follow_point(pos:Vector2,target:Vector2,speed:int,walk:bool) -> Vect
 
 # Keep the route visible to movement owners while the first pose loads.
 # A newer route, map or stop must invalidate this packet before dispatch.
-func defer_departure(pos:Vector2):
+func defer_departure(pos:Vector2,speed:=0):
 	if not initial or not path:
 		return
 	for node:Vector2 in path:
 		if node!=pos:
-			facing = heading(node-pos)
+			if node.distance_to(pos)>velocity(speed)*0.025:
+				facing = heading(node-pos)
 			departure = packet
 			packet = {}
 			return
@@ -107,24 +110,41 @@ func drive(world,pos:Vector2,intent:Vector2,speed:int,now:int,locked:bool,allow_
 			pos = Vector2(Vector2i(result.origin))
 	return pos
 
+func stamina(current:int,maximum:int):
+	# Route admission uses <=5%, but crossing a waypoint checks strictly below 5%.
+	tired = should_walk(current,maximum)
+	exhausted = maximum>0 and current*100<5*maximum
+
+func velocity(speed:int) -> float:
+	return floorf(speed*15.0/(2 if walking else 1))
+
 func integrate(pos:Vector2,speed:int,dt:float) -> Vector2:
 	if departure:
 		return pos
-	var budget := dt*floorf(speed*15.0/(2 if walking else 1))
-	while not path.is_empty() and budget>0:
+	while path and dt>0 and speed>0:
+		if not in_segment and exhausted:
+			walking = true
+		var rate := velocity(speed)
 		var distance := pos.distance_to(path[0])
-		if distance>0:
-			facing = heading(pos.direction_to(path[0]))
-			pos = pos.move_toward(path[0],budget)
-		if distance<=budget:
-			path.pop_front()
-		budget -= distance
+		var seconds := distance/rate
+		if not in_segment:
+			if seconds>0.025:
+				facing = heading(pos.direction_to(path[0]))
+			elif seconds<0.01:
+				seconds = 0.0
+		if seconds>dt:
+			in_segment = true
+			return pos.move_toward(path[0],rate*dt)
+		pos = path.pop_front()
+		in_segment = false
+		dt -= seconds
 	if path.is_empty() and final_heading>=0:
 		facing = final_heading
 		final_heading = -1
 	return pos
 
 func cancel():
+	in_segment = false
 	following = -1
 	initial = false
 	departure = {}
