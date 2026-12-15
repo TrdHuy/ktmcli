@@ -5,7 +5,38 @@ const Field = preload("res://game/field.gd")
 func _initialize():
 	verify.call_deferred()
 
+func check_other_actions():
+	var game := Field.new()
+	root.add_child(game)
+	game.quest_trace.player = 54
+	game.alive = false
+	game.queue_other_action(54,{"start":1},{"finish":1})
+	game.queue_other_action(54,{"start":2},{"finish":2})
+	game.players[55] = {"hp":1}
+	game.queue_other_action(55,{"start":3})
+	var actions = game.other_actions[54]
+	game.tick_other_actions()
+	assert(game.other_actions[55].drain()==[{"start":3}])
+	assert(actions.drain().is_empty())
+	game.alive = true
+	game.tick_other_actions()
+	game.tick_other_actions()
+	assert(actions.drain()==[{"start":1}])
+	actions.completed = true
+	game.tick_other_actions()
+	actions.completed = true
+	game.tick_other_actions()
+	assert(actions.drain()==[{"finish":1},{"start":2}])
+	game.queue_other_action(54,{})
+	game.tick_other_actions()
+	assert(actions.drain()==[{"finish":2}])
+	game.players.erase(55)
+	game.tick_other_actions()
+	assert(not game.other_actions.has(55))
+	game.free()
+
 func verify():
+	check_other_actions()
 	assert(check_forced_walk())
 	var f := Field.new()
 	root.add_child(f)
