@@ -205,7 +205,10 @@ func handle(intent:Dictionary):
 		"reconnect":
 			infra.perform(op,intent)
 		"retry":
-			infra.start_update(flow.config())
+			if infra.get_update_status().reason=="loading_image":
+				get_tree().quit()
+			else:
+				infra.start_update(flow.config())
 		"outfit":
 			ui.outfit_status("Đang tải…",true)
 			var outfit:Dictionary = await infra.request_outfit()

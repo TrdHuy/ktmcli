@@ -59,6 +59,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in (
             "/catalog.json",
             "/world.zip",
+            "/loading.png",
             "/intro.zip",
             "/actors.zip",
             "/outfit.zip",

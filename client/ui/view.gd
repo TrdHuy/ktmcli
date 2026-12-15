@@ -314,6 +314,9 @@ func show_update_status(data:Dictionary):
 	hint.text = data.phase+"  "+data.version+"  "+data.reason
 	button.visible = ready_to_play or data.phase=="error"
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
+	if data.reason=="loading_image":
+		hint.text = "Không thể tải ảnh cập nhật. Vui lòng khởi động lại trò chơi."
+		button.text = "Thoát"
 
 func show_session(data:Dictionary):
 	if data.phase!="playing" and settings.visible:
