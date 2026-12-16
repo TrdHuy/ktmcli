@@ -1,4 +1,5 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 # Archives come from verified packs. Only extract to a new staging directory.
 const SLICE := 256*1024
@@ -29,7 +30,7 @@ func start_verified(path:String,destination:String,digest:String) -> bool:
 	return start(path,destination)
 
 func start(path:String,destination:String) -> bool:
-	if not root.is_empty() or DirAccess.dir_exists_absolute(destination) or reader.open(path)!=OK:
+	if not root.is_empty() or DirAccess.dir_exists_absolute(destination) or Buffers.open(reader,path)!=OK:
 		return false
 	names.clear()
 	var seen := {}
@@ -73,7 +74,7 @@ func step() -> bool:
 			current = FileAccess.open(target,FileAccess.WRITE)
 			if not current:
 				return finish(true)
-			bytes = reader.read_file(name)
+			bytes = Buffers.read(reader,name)
 			offset = 0
 		var count := mini(budget,bytes.size()-offset)
 		if count>0 and not current.store_buffer(bytes.slice(offset,offset+count)):
@@ -106,7 +107,7 @@ static func compress(folder:String,path:String,base:String="") -> Dictionary:
 				return {}
 	var zip := ZIPPacker.new()
 	zip.compression_level = 9
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
 	var ok := append(zip,folder,prefix)
 	if zip.close()!=OK or not ok:

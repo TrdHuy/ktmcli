@@ -1,4 +1,5 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 const Catalog = preload("res://infra/content/catalog.gd")
 const Store = preload("res://infra/content/cache_store.gd")
@@ -21,13 +22,13 @@ static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dicti
 	if not Store.new().verified(path,item):
 		return {}
 	var archive := ZIPReader.new()
-	if archive.open(path)!=OK:
+	if Buffers.open(archive,path)!=OK:
 		return {}
 	var images := {}
 	for key in [DIALOG,LOGO] if controls_only else [BACK,LOGO,DIALOG]+SLIDER:
 		if not archive.file_exists(key):
 			continue
-		var raw := archive.read_file(key)
+		var raw := Buffers.read(archive,key)
 		var image := Image.new()
 		if raw.is_empty() or image.load_png_from_buffer(raw)!=OK:
 			continue

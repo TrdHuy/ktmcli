@@ -1,4 +1,5 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat","Bottom_Icon_TuiDo"]
 const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
@@ -8,17 +9,17 @@ var map_tiles := preload("res://infra/content/map_tiles.gd").new()
 func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
 	var image := Image.new()
 	if (entries.has(key+".webp") if entries else zip.file_exists(key+".webp")):
-		if image.load_webp_from_buffer(zip.read_file(key+".webp"))!=OK:
+		if image.load_webp_from_buffer(Buffers.read(zip,key+".webp"))!=OK:
 			return null
-	elif image.load_png_from_buffer(zip.read_file(key+".png"))!=OK:
+	elif image.load_png_from_buffer(Buffers.read(zip,key+".png"))!=OK:
 		return null
 	return ImageTexture.create_from_image(image)
 
 func animations(path:String,full:bool) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var metadata = JSON.parse_string(zip.read_file("index.json").get_string_from_utf8())
+	var metadata = JSON.parse_string(Buffers.read(zip,"index.json").get_string_from_utf8())
 	var required:Array = ACTIONS if full else ACTIONS.slice(0,4)
 	if not metadata is Dictionary or not metadata.has_all(required):
 		return {}
@@ -97,10 +98,10 @@ static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
 
 func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	var data := animations(actors,true)
-	if data.is_empty() or terrain.open(world)!=OK:
+	if data.is_empty() or Buffers.open(terrain,world)!=OK:
 		return {}
 	await report_group(progress,1)
-	data.effects = JSON.parse_string(terrain.read_file("effects.json").get_string_from_utf8())
+	data.effects = JSON.parse_string(Buffers.read(terrain,"effects.json").get_string_from_utf8())
 	if not data.effects is Dictionary or not data.effects.get("buffs") is Dictionary or not data.effects.get("icons") is Dictionary:
 		return {}
 	if terrain.file_exists("stickers.png"):
@@ -117,7 +118,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	if not data.textures.skill_icons:
 		return {}
 	await report_group(progress,2)
-	data.spells = JSON.parse_string(terrain.read_file("spells.json").get_string_from_utf8())
+	data.spells = JSON.parse_string(Buffers.read(terrain,"spells.json").get_string_from_utf8())
 	if not data.spells is Dictionary:
 		return {}
 	for table in ["skills","curves","auto","enchant"]:
@@ -125,24 +126,24 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 			return {}
 	data.codes = {}
 	if terrain.file_exists("codes.json"):
-		var codes = JSON.parse_string(terrain.read_file("codes.json").get_string_from_utf8())
+		var codes = JSON.parse_string(Buffers.read(terrain,"codes.json").get_string_from_utf8())
 		if not codes is Dictionary or not codes.get("TCPCmdProtocolVer") is Dictionary:
 			return {}
 		data.codes = codes
-	data.symbols = JSON.parse_string(terrain.read_file("symbols.json").get_string_from_utf8())
+	data.symbols = JSON.parse_string(Buffers.read(terrain,"symbols.json").get_string_from_utf8())
 	if not data.symbols is Dictionary or not data.symbols.get("ids") is Dictionary or not data.symbols.get("names") is Dictionary:
 		return {}
 	await report_group(progress,3)
-	data.items = JSON.parse_string(terrain.read_file("items.json").get_string_from_utf8())
-	data.upgrades = JSON.parse_string(terrain.read_file("upgrades.json").get_string_from_utf8())
+	data.items = JSON.parse_string(Buffers.read(terrain,"items.json").get_string_from_utf8())
+	data.upgrades = JSON.parse_string(Buffers.read(terrain,"upgrades.json").get_string_from_utf8())
 	if not data.upgrades is Dictionary or not data.upgrades.get("levels") is Dictionary or not data.upgrades.get("recipes") is Array or not data.upgrades.get("values") is Dictionary:
 		return {}
-	data.icons = JSON.parse_string(terrain.read_file("icons.json").get_string_from_utf8())
+	data.icons = JSON.parse_string(Buffers.read(terrain,"icons.json").get_string_from_utf8())
 	if not data.items is Dictionary or not data.icons is Dictionary:
 		return {}
 	data.drop_pivots = {}
 	if terrain.file_exists("drop_pivots.json"):
-		var pivots = JSON.parse_string(terrain.read_file("drop_pivots.json").get_string_from_utf8())
+		var pivots = JSON.parse_string(Buffers.read(terrain,"drop_pivots.json").get_string_from_utf8())
 		if not pivots is Dictionary:
 			return {}
 		for key in pivots:
@@ -179,28 +180,28 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 		missing.region = Rect2(fallback[1],fallback[2],fallback[3],fallback[4])
 		data.textures["item_fallback"] = missing
 	await report_group(progress,5)
-	data.tables = tables(terrain.read_file("tables.json"))
+	data.tables = tables(Buffers.read(terrain,"tables.json"))
 	if data.tables.is_empty():
 		return {}
-	data.journal = journal(terrain.read_file("journal.json"))
+	data.journal = journal(Buffers.read(terrain,"journal.json"))
 	if data.journal.is_empty():
 		return {}
 	await report_group(progress,6)
 	data.sounds = await preload("res://infra/content/actor_animation.gd").new().load_sounds(terrain)
 	if data.sounds.is_empty():
 		return {}
-	data.visuals = visuals(terrain.read_file("visuals.json"))
+	data.visuals = visuals(Buffers.read(terrain,"visuals.json"))
 	if data.visuals.is_empty():
 		return {}
 	await report_group(progress,7)
-	data.travel = JSON.parse_string(terrain.read_file("travel.json").get_string_from_utf8())
+	data.travel = JSON.parse_string(Buffers.read(terrain,"travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
 		return {}
-	data.mask = terrain.read_file("land.bin")
-	data.zones = terrain.read_file("zones.bin")
+	data.mask = Buffers.read(terrain,"land.bin",0,true)
+	data.zones = Buffers.read(terrain,"zones.bin",data.mask.size(),true)
 	if data.zones.size()!=1048576:
 		return {}
-	data.town = JSON.parse_string(terrain.read_file("town.json").get_string_from_utf8())
+	data.town = JSON.parse_string(Buffers.read(terrain,"town.json",data.mask.size()+data.zones.size(),true).get_string_from_utf8())
 	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
 		return {}
 	await report_group(progress,8)
@@ -274,7 +275,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 
 func welcome_art(path:String) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
 	if not zip.file_exists("role_intro_welcome.webp") or not zip.file_exists("role_intro_ok.png"):
 		return {}
@@ -284,7 +285,7 @@ func roster_art(path:String,animation:bool=true,cached:Dictionary={}) -> Diction
 	if cached and not animation:
 		return {"skins":cached}
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
 	var skins := cached
 	if cached.is_empty():
@@ -298,7 +299,7 @@ func roster_art(path:String,animation:bool=true,cached:Dictionary={}) -> Diction
 				skins[part] = skin
 	if not animation:
 		return {"skins":skins}
-	var clips = JSON.parse_string(zip.read_file("role_intro.json").get_string_from_utf8())
+	var clips = JSON.parse_string(Buffers.read(zip,"role_intro.json").get_string_from_utf8())
 	if not clips is Array or clips.size()!=2:
 		return {}
 	var sheets := []
@@ -426,7 +427,7 @@ static func visuals(bytes:PackedByteArray) -> Dictionary:
 
 func switch_images(path:String,count:int) -> bool:
 	var candidate := ZIPReader.new()
-	if count<=0 or candidate.open(path)!=OK:
+	if count<=0 or Buffers.open(candidate,path)!=OK:
 		return false
 	for i in range(1,count+1):
 		if not candidate.file_exists("t%d.webp"%i):
@@ -438,9 +439,9 @@ func switch_images(path:String,count:int) -> bool:
 
 func unit_clip(path:String) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var frames = JSON.parse_string(zip.read_file("poses.json").get_string_from_utf8())
+	var frames = JSON.parse_string(Buffers.read(zip,"poses.json").get_string_from_utf8())
 	var atlas = texture(zip,"clip")
 	zip.close()
 	if not atlas or not frames is Array or frames.is_empty():
@@ -474,9 +475,9 @@ static func journal(bytes:PackedByteArray) -> Dictionary:
 
 func component(path:String) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var rows = JSON.parse_string(zip.read_file("parts.json").get_string_from_utf8())
+	var rows = JSON.parse_string(Buffers.read(zip,"parts.json").get_string_from_utf8())
 	var sheet = texture(zip,"clip")
 	zip.close()
 	if not sheet or not rows is Array or not rows or rows.size()>2048:

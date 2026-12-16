@@ -1,4 +1,5 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 const PATH := "user://content/bootstrap/loading.png"
 const LIMIT := 64 * 1024 * 1024
@@ -36,9 +37,9 @@ static func decode(bytes:PackedByteArray) -> Texture2D:
 static func embedded(path:String) -> PackedByteArray:
 	var archive := ZIPReader.new()
 	var bytes := PackedByteArray()
-	if FileAccess.file_exists(path) and archive.open(path)==OK:
+	if FileAccess.file_exists(path) and Buffers.open(archive,path)==OK:
 		if archive.file_exists(LEGACY):
-			bytes = archive.read_file(LEGACY)
+			bytes = Buffers.read(archive,LEGACY)
 		archive.close()
 	return bytes
 

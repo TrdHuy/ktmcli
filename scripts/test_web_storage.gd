@@ -10,6 +10,43 @@ func store(index:int):
 	var saved := await Sync.flush(get_tree())
 	completed.append([index,saved])
 
+var downloads := []
+
+func download(updater,pack:Dictionary):
+	downloads.append(await updater.ensure(pack,{}))
+
+func check_pack(warm:bool):
+	var updater := preload("res://infra/content/updater.gd").new()
+	add_child(updater)
+	var origin:String = Engine.get_singleton("JavaScriptBridge").get_interface("location").origin+"/"
+	updater.settings = {"origin":origin}
+	var descriptor := await updater.fetch(origin+"fixture.json",2048)
+	assert(not descriptor.is_empty())
+	var pack:Dictionary = JSON.parse_string(descriptor[0].get_string_from_utf8())
+	var path:String = updater.store.path(pack)
+	assert(updater.store.verified(path,pack)==warm)
+	download(updater,pack)
+	download(updater,pack)
+	while downloads.size()<2:
+		await get_tree().process_frame
+	assert(downloads==[true,true] and updater.fetching.is_empty())
+	var map := preload("res://infra/content/region.gd").unpack({"side":128,"map":6,"bounds":[1,1,1,1]},path)
+	assert(map.id==6 and map.mask.size()==16384 and map.zones.size()==16384)
+	assert(not FileAccess.file_exists(path+".part"))
+	if warm:
+		assert(updater.store.previous().grid.sha256==pack.sha256)
+	else:
+		assert(updater.store.activate({"grid":pack}))
+	# An unverified replacement must never become active or evict the good ZIP.
+	for expected in [pack.size,pack.size-1,pack.size+1]:
+		var broken := {"url":"broken.zip","size":expected,"sha256":"b".repeat(64)}
+		assert(not await updater.ensure(broken,{}))
+		var candidate:String = updater.store.path(broken)
+		assert(not FileAccess.file_exists(candidate) and not FileAccess.file_exists(candidate+".part"))
+		assert(updater.store.previous().grid.sha256==pack.sha256)
+		assert(updater.store.verified(path,pack))
+	updater.queue_free()
+
 func _ready():
 	var observer := Probe.new()
 	assert(Probe.available())
@@ -22,6 +59,7 @@ func _ready():
 		var file := FileAccess.open(PATH,FileAccess.WRITE)
 		file.store_string("persistent-qa")
 		file.close()
+	await check_pack(warm)
 	for i in 3:
 		store(i)
 	while completed.size()<3:
