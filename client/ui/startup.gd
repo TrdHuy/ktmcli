@@ -101,7 +101,7 @@ func display(data:Dictionary):
 	if changed:
 		arrange()
 	if downloading:
-		update_download(data.progress,Time.get_ticks_msec())
+		update_download(data.progress,Time.get_ticks_msec(),data.get("opening_zip",false))
 	else:
 		lines[0].text = "Phiên bản:"
 		lines[3].text = "%d_%s"%[data.app,data.version]
@@ -115,9 +115,11 @@ func report_config(progress:int,description:String):
 	lines[2].text = "%d%%"%current
 	queue_redraw()
 
-func update_download(meter:Dictionary,now:int):
+func update_download(meter:Dictionary,now:int,opening:=false):
 	var file := str(meter.file).get_slice("?",0).get_file()
 	lines[0].text = "Đang phân tích dữ liệu..." if file.is_empty() else "Đang tải: %s."%file
+	if opening:
+		lines[0].text = "Đang giải nén %s."%file
 	if last_bytes_ms<0 or now-last_bytes_ms>=500:
 		last_bytes_ms = now
 		lines[1].text = "Tổng số đã tải: %s/%s"%[amount(meter.done),amount(meter.total)]
