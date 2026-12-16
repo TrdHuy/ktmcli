@@ -4,7 +4,7 @@
 
 [core.tsv](core.tsv) gồm 742 script tại mốc đầu. 307 đường dẫn là đích trực tiếp của 817 dòng [coverage.tsv](coverage.tsv). Cột cuối chứa các đường dẫn Unity phân tách bằng `|`. Dấu `-` nghĩa là chưa có đối chiếu trực tiếp. Tra theo `source` trong coverage để xem blob và bằng chứng Unity. Trạng thái Unity → Godot độc lập với trạng thái tách lõi.
 
-Cột đích là đề xuất cho trách nhiệm chính của từng file. Với file hỗn hợp, tách hàm thuần khỏi phần phụ thuộc engine trước khi chuyển. Ví dụ `wire.gd` thuộc serialization, còn `session.gd` cần tách việc quản lý vòng đời khỏi thao tác IO. Hàng `ktmcli/*` ghi nơi giữ UI, input, tài nguyên, adapter hoặc test. Đối chiếu các hàng này ở M10 để tránh bỏ sót quy tắc dùng chung. Không suy ra rằng có thể xóa hay loại trừ file từ bảng này.
+Cột đích là đề xuất cho trách nhiệm chính của từng file. Với file hỗn hợp, tách hàm thuần khỏi phần phụ thuộc engine trước khi chuyển. Ví dụ `wire.gd` thuộc serialization, còn `session.gd` cần tách việc quản lý vòng đời khỏi thao tác IO. Hai file `main.gd`, `field.gd` cũng chứa cả điều phối và logic. Giữ thao tác điều phối, render và input tại client. Rà soát quy tắc session ở M4, state ở M5, di chuyển và chiến đấu ở M6–M7 trước khi kết thúc rà soát ở M10. Hàng `ktmcli/*` ghi nơi giữ UI, input, tài nguyên, adapter hoặc test. Đối chiếu các hàng này ở M10 để tránh bỏ sót quy tắc dùng chung. Không suy ra rằng có thể xóa hay loại trừ file từ bảng này.
 
 | Trạng thái | Điều kiện ghi nhận |
 |---|---|

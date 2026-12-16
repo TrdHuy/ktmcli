@@ -1,0 +1,37 @@
+#include <ktmcore/version.hpp>
+
+#include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/core/class_db.hpp>
+#include <godot_cpp/godot.hpp>
+
+namespace {
+class KtmCoreBridge : public godot::RefCounted {
+    GDCLASS(KtmCoreBridge, godot::RefCounted)
+
+protected:
+    static void _bind_methods() {
+        godot::ClassDB::bind_method(godot::D_METHOD("api_version"), &KtmCoreBridge::api_version);
+    }
+
+public:
+    std::int64_t api_version() const {
+        return ktmcore::api_version();
+    }
+};
+
+void initialize(godot::ModuleInitializationLevel level) {
+    if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
+        GDREGISTER_CLASS(KtmCoreBridge);
+    }
+}
+} // namespace
+
+extern "C" GDExtensionBool GDE_EXPORT ktmcore_init(
+    GDExtensionInterfaceGetProcAddress get_proc_address,
+    GDExtensionClassLibraryPtr library,
+    GDExtensionInitialization *initialization) {
+    godot::GDExtensionBinding::InitObject binding(get_proc_address, library, initialization);
+    binding.register_initializer(initialize);
+    binding.set_minimum_library_initialization_level(godot::MODULE_INITIALIZATION_LEVEL_SCENE);
+    return binding.init();
+}

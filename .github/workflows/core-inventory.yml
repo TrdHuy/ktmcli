@@ -1,0 +1,19 @@
+name: Core inventory
+on:
+  pull_request:
+    paths:
+      - '**/*.gd'
+      - 'docs/migration/coverage.tsv'
+      - 'docs/migration/core.tsv'
+      - 'scripts/core_inventory.py'
+      - '.github/workflows/core-inventory.yml'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/core_inventory.py
