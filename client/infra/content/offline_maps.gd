@@ -15,8 +15,11 @@ func clear():
 # its result until it is joined and never mutates the active download queue.
 static func scan(store,entries:Dictionary,cached:Dictionary):
 	for digest in entries:
-		var item:Dictionary = entries[digest]
-		if store.verified(store.path(item),item):
+		var entry:Dictionary = entries[digest]
+		var path:String = store.path(entry.item)
+		# A previous download can have passed SHA verification and then
+		# failed to unpack. Apply the same checks on the next launch.
+		if store.verified(path,entry.item) and Validation.matches(path,entry.doc,entry.tiles,entry.images):
 			cached[digest] = true
 
 func listing(content,maps:Dictionary) -> Dictionary:
@@ -43,10 +46,16 @@ func listing(content,maps:Dictionary) -> Dictionary:
 		if tiles<=0:
 			return {}
 		seen[id] = tiles
-		for item in [doc.grid,doc.images]:
-			if entries.has(item.sha256) and entries[item.sha256]!=item:
-				return {}
-			entries[item.sha256] = item
+		for part in ["grid","images"]:
+			var item:Dictionary = doc[part]
+			if entries.has(item.sha256):
+				var first:Dictionary = entries[item.sha256]
+				if first.item!=item or first.images!=(part=="images"):
+					return {}
+				if (first.tiles!=tiles if first.images else first.doc.side!=doc.side):
+					return {}
+				continue
+			entries[item.sha256] = {"item":item,"doc":doc,"tiles":tiles,"images":part=="images"}
 	var cached := {}
 	var task := WorkerThreadPool.add_task(scan.bind(content.store,entries,cached))
 	while not WorkerThreadPool.is_task_completed(task):
@@ -77,7 +86,10 @@ class Validation extends Jobs.Job:
 	var valid := false
 
 	func execute():
-		valid = valid_images(path,tiles) if images else not Region.unpack(doc,path).is_empty()
+		valid = matches(path,doc,tiles,images)
+
+	static func matches(file:String,region:Dictionary,count:int,is_image:bool) -> bool:
+		return valid_images(file,count) if is_image else not Region.unpack(region,file).is_empty()
 
 	static func valid_images(path:String,count:int) -> bool:
 		var archive := ZIPReader.new()
