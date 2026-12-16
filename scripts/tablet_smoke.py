@@ -207,9 +207,16 @@ class Tablet:
                 self.verify_perf(perf)
         print(f"PASS gate transfers {count * 2}", flush=True)
 
-    def verify_framing(self, mode):
+    def verify_framing(self, mode, navigation=False):
         lines = self.shell("logcat", "-d", "-T", self.start_since, f"--pid={self.pid}", "-s", "godot")
         verify_framing_log(lines, mode)
+        if navigation:
+            if any("KTM_ROUTE "+error in lines for error in ("missing","invalid","mismatch")):
+                raise RuntimeError("Native routing failed or disagreed with the reference")
+            if f"KTM_ROUTE {mode} cells" not in lines:
+                raise RuntimeError("Missing native grid route marker")
+            print(f"PASS KTM_ROUTE {mode} cells", flush=True)
+
         print(f"PASS KTM_FRAME {mode} TX RX", flush=True)
 
     def verify_perf(self, enabled):
@@ -342,7 +349,7 @@ def run(device, args):
     try:
         exercise(device, args)
         if getattr(args, "framing", None):
-            device.verify_framing(args.framing)
+            device.verify_framing(args.framing, args.navigation)
     finally:
         failure = sys.exc_info()[1]
         try:
@@ -360,6 +367,7 @@ def terminate(signum, _frame):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
+    p.add_argument("--navigation", action="store_true", help="Require a native route across grid cells")
     p.add_argument("--framing", choices=("native", "compare"))
     p.add_argument(
         "--perf",
@@ -395,6 +403,8 @@ if __name__ == "__main__":
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     args = p.parse_args()
+    if args.navigation and not (args.framing and args.gates):
+        p.error("--navigation requires --framing and --gates")
     if args.item_image and (args.gates or args.clock):
         p.error("--item-image ends the run before gates and clock checks")
     if args.gate_rounds is not None and (not args.gates or args.gate_rounds < 1):
