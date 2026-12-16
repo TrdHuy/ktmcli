@@ -472,7 +472,7 @@ func preview(id:int,measure=null) -> Texture2D:
 		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
 	return texture
 
-func world_art() -> Dictionary:
+func world_pack() -> Dictionary:
 	const Region = preload("res://infra/content/region.gd")
 	var data := await fetch(settings.origin+"regions/atlas.json",4096)
 	if data.is_empty():
@@ -480,6 +480,9 @@ func world_art() -> Dictionary:
 	var pack = JSON.parse_string(data[0].get_string_from_utf8())
 	if not Region.item(pack) or not await ensure(pack):
 		return {}
+	return pack
+
+func world_art(pack:Dictionary) -> Dictionary:
 	var zip := ZIPReader.new()
 	if Buffers.open(zip,store.path(pack))!=OK:
 		return {}

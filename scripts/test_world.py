@@ -98,6 +98,7 @@ CASES = {
     "player_shop": "player shop",
     "shop_lifetime": "shop lifetime",
     "local_scroll": "local scroll",
+    "world_sprites": "world sprites",
     "atlas_image": "atlas snapshot",
     "map_tabs": "map tabs",
     "map_actions": "map actions",

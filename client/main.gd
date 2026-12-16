@@ -16,6 +16,7 @@ var crystals = preload("res://game/crystals.gd").new()
 var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
 var started := false
+var world_tab_open := false
 var waiting := false
 var previous := ""
 var map_entry := preload("res://game/actors/map_entry.gd").new()
@@ -499,9 +500,7 @@ func handle(intent:Dictionary):
 		"title","sort_bag","swap_set","warehouse","pk_mode","attributes","profile","portrait","duel","rounds","prayer","standings","shop","welfare","guild","family","mail","friends","team","chat","second_password","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
-			var data:Dictionary = game.atlas_data()
-			var art:Dictionary = await infra.world_art()
-			ui.local_map.show_world(intent.token,data,art)
+			await open_world_tab(intent.token)
 		"share_location":
 			var share:Dictionary = game.share_location(ui.chat.draft.text,ui.chat.draft.max_length)
 			if share.has("warning"):
@@ -633,6 +632,9 @@ func show_scene_retry(phase:String):
 		dialog.present(notice)
 
 func _process(delta):
+	if world_tab_open and not ui.local_map.world_map.visible:
+		world_tab_open = false
+		infra.release_world()
 	if web_probe and web_probe.due(Time.get_ticks_msec()):
 		observe_browser()
 	step_prayer(delta)
@@ -1276,6 +1278,14 @@ func load_equipment(request:Dictionary):
 func load_actor(request:Dictionary):
 	var clip:Dictionary = await infra.actor_clip(request.resource,request.direction,request.motion)
 	game.actor_ready(request,clip)
+
+func open_world_tab(token:int):
+	var pack:Dictionary = await infra.world_pack()
+	if token!=ui.local_map.revision or not ui.local_map.visible:
+		return
+	var art:Dictionary = infra.world_art(pack)
+	ui.local_map.show_world(token,game.atlas_data(),art)
+	world_tab_open = ui.local_map.world_map.visible
 
 func open_local_map():
 	var data:Dictionary = game.local_map()
