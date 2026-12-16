@@ -201,8 +201,13 @@ def compare(kind, label, total, sources, libraries=()):
             duration = attrs[first:attrs.index("\n        }",first)+10]
             first = attrs.index("public static float AttackSpeedToFrameDuration(")
             duration += "\n" + attrs[first:attrs.index("\n        }",first)+10]
-            (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
-                + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
+            constants.extend(line for line in attrs.splitlines() if "public const int Role" in line)
+            for signature in ("int MoveSpeedToPixel(", "void RefreshOfficeRankEffect(", "void PlayRoleLevelUpEffect(",
+                              "void PlayRoleAchievementUpEffect(", "long LastUseSkillTick"):
+                first = attrs.index("public static " + signature)
+                duration += "\n" + attrs[first:attrs.index("\n        }",first)+10]
+            (folder / "Speed.cs").write_text("using FSPlay.KiemVu.Entities.Config; namespace FSPlay.KiemVu { static partial class KTGlobal {\n"
+                + "\n".join(constants) + "\n" + duration + "\n}} partial class Probe {\n" + method + "\n}")
             enum_types(folder, ("Elemental",))
             loader = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Item.cs").decode("utf-8-sig")
             arrays = [line for line in loader.splitlines() if "public static int[] g_n" in line and "Elemental.COUNT" in line]
