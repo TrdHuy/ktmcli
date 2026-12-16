@@ -6,7 +6,7 @@ var heading := Label.new()
 var castle := Button.new()
 var change := Button.new()
 var close := Button.new()
-var popup := preload("res://ui/guild_prompt.gd").new()
+var popup := preload("res://ui/decision_popup.gd").new()
 var current := {}
 var state := {}
 
