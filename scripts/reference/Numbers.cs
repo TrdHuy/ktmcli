@@ -22,11 +22,15 @@ class Probe {
         string[] special={"","  ","+12","-5","1.25","01","2147483648","-2147483649","-9223372036854775808","9223372036854775808","3e2","1,200","?","256","255","-0",
             "\u00a0+15\u3000","\u001b28","\u2009-12\u2029",",1","+,1","1.2,3","1e,2","1,,2","1,.0","1,","1e+2,",
             "000000000000000000000030","999999999999999999999999"};
+        string[] dates={"2000-02-29","1900-02-29","2023-04-31","0001-01-02","0000-02-01",
+            "2020-13-01","2021-01-01 24:01","2021-11-7 4:05","2021-11-07T14:09:07.1029999",
+            "2020/2/29","02/29/2020","2/28/2022 1:43:10 PM","2/28/2022 12:03 AM","2024-9-5 12:03 PM",
+            "9999-12-31 23:59:59.999","2010-10-10 01:02:60","2004-4-3 01:02:03.99999999"};
         for(int i=0;i<384;i++){
             string text=i<special.Length?special[i]:(i*73-185).ToString();
             string csv=i%9==0?"":$"{i}| |foo||-1|4|\u00a0|\u3000+13\u202f";
             string pair=i%7==0?"":$"{i}:1,2:3,4_,0_,6_7,a:8,9:";
-            string date=i%5==0?"bad":new DateTime(1990+i%35,i%12+1,i%28+1,12,20,3,i).ToString("yyyy-MM-dd HH:mm:ss.fff");
+            string date=i<dates.Length?dates[i]:i%5==0?"bad":new DateTime(1990+i%35,i%12+1,i%28+1,12,20,3,i).ToString("yyyy-MM-dd HH:mm:ss.fff");
             var source=new Vector3(i,-i,0.25f);
             var scaled=i%2==0?ConvertExt.MeterToCentimeter(source):ConvertExt.CentimeterMeter(source);
             var fields=csv.Split('|');

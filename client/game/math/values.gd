@@ -80,14 +80,38 @@ static func points(text:String,delimiter:=":"):
 static func distance_units(point:Vector3,to_cm:bool) -> Vector3:
 	return point*100 if to_cm else point/100
 
+# Explicit calendar dates in configuration and invariant-culture exports.
+# Validate the calendar before calling Time so invalid dates return zero quietly.
 static func milliseconds(text:String) -> int:
-	var raw := trimmed(text).replace(" ","T")
-	var match_date := RegEx.create_from_string("^(\\d{4})-(\\d{2})-(\\d{2})(?:T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.(\\d{1,7}))?)?$").search(raw)
-	if not match_date:
+	var raw := trimmed(text).to_upper()
+	var pattern := r"^(\d{4}|\d{1,2})[-/](\d{1,2})[-/](\d{4}|\d{1,2})(?:[T ](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)? *(AM|PM)?)?$"
+	var parts := RegEx.create_from_string(pattern).search(raw)
+	if not parts:
 		return 0
-	var stamp := raw.get_slice(".",0)
-	var unix := Time.get_unix_time_from_datetime_string(stamp)
-	var normalized := Time.get_datetime_string_from_unix_time(unix)
-	if normalized!=(stamp if "T" in stamp else stamp+"T00:00:00"):
+	var year_first := parts.get_string(1).length()==4
+	if not year_first and parts.get_string(3).length()!=4:
 		return 0
-	return (unix+62135596800)*1000+int((match_date.get_string(7)+"000").left(3))
+	var year := int(parts.get_string(1 if year_first else 3))
+	var month := int(parts.get_string(2 if year_first else 1))
+	var day := int(parts.get_string(3 if year_first else 2))
+	var hour := int(parts.get_string(4))
+	var minute := int(parts.get_string(5))
+	var second := int(parts.get_string(6))
+	var fraction := parts.get_string(7)
+	var period := parts.get_string(8)
+	if year<1 or month<1 or month>12 or day<1 or hour>=24 or minute>=60 or second>=60:
+		return 0
+	if period:
+		if hour>12:
+			return 0
+		hour = hour%12+(12 if period=="PM" else 0)
+	var leap := year%4==0 and (year%100!=0 or year%400==0)
+	var days := [31,29 if leap else 28,31,30,31,30,31,31,30,31,30,31]
+	if day>days[month-1]:
+		return 0
+	var unix := Time.get_unix_time_from_datetime_dict({"year":year,"month":month,"day":day,"hour":hour,"minute":minute,"second":second})
+	# DateTime rounds to 100 ns before converting ticks to whole milliseconds.
+	var ticks := int((fraction+"00000000").left(8))
+	@warning_ignore("integer_division")
+	var ms := (unix+62135596800)*1000+(ticks+5)/100000
+	return ms if ms<315537897600000 else 0
