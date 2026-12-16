@@ -12,7 +12,10 @@ static func run(root,Session,Transport,Dialog):
 	var proto = driver.Proto
 	driver.payload = proto.encode("buff_server_list_data_ex",{2:[{2:7,5:"A",7:4}]})
 	var identity := {1:"7".to_utf8_buffer(),2:"sdk".to_utf8_buffer(),3:1,4:"0".to_utf8_buffer(),5:"mock".to_utf8_buffer()}
-	var rejected := {"-1":"Sai tài khoản","-2":"hết hạn","-10":"cấu trúc","-3:12":"12 giây","-3":"0 giây","-3:2147483648":"0 giây","-4":"hỗ trợ","-999":"cấu trúc"}
+	var rejected := {"-1":"Sai tài khoản","-2":"hết hạn","-10":"cấu trúc","-3:12":"12 giây","-3":"0 giây","-3:2147483648":"0 giây",
+		"-3:\u00a0+15\u3000:ignored":"sau 15 giây","-3:\u001b28":"sau 0 giây",
+		"-3:000000000000000000000030":"sau 30 giây","-3:999999999999999999999999":"sau 0 giây",
+		"-4":"hỗ trợ","-999":"cấu trúc"}
 	for error in rejected:
 		driver.checks = identity.duplicate()
 		driver.checks[1] = error.to_utf8_buffer()
