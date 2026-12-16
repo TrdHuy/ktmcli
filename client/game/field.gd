@@ -1961,7 +1961,8 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return choice
 	var radius:int = choice.get("radius",-1)
 	var action:Dictionary = hunt.tick(now,complete,objective,targeting(session),hero,
-		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
+		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius,
+		map_id,choice.get("id",0))
 	if quest_trace.role and fight<0 and not complete:
 		quest_trace.target(reached,map_id,hunt.assigned,session.monsters,now)
 	if objective.type=="gather" and not complete and hunt.report_at<0:

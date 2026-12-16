@@ -24,6 +24,13 @@ func experience() -> bool:
 		assert(player[5]==row[2] and player[9]==row[3] and player[44]==row[4])
 	return true
 
+class RecoveryLog extends Logger:
+	var messages := []
+
+	func _log_message(message:String,error:bool) -> void:
+		if not error and message.begins_with("[AutoFight]"):
+			messages.append(message.strip_edges())
+
 func recovery() -> bool:
 	for row in [[0,1002,false,false],[4999,1002,false,false],[5000,101,false,true],
 		[5000,100,false,false],[0,0,true,true]]:
@@ -32,12 +39,23 @@ func recovery() -> bool:
 		var hunt := Hunt.new()
 		hunt.assigned = 321
 		hunt.hp = 800
-		hunt.previous = Vector2.ZERO
+		hunt.previous = Vector2.ZERO if cause[1]>0 else Vector2.INF
 		hunt.stationary = cause[1]
 		if cause[2]:
 			hunt.path_failed(321)
 		var state := {"camp":1,"monsters":{321:{6:50,7:0,9:800,11:454,12:2,17:0}}}
-		var action := hunt.tick(cause[0],false,{"type":"monster","id":454},state,Vector2.ZERO,false)
+		var log := RecoveryLog.new()
+		OS.add_logger(log)
+		var action := hunt.tick(cause[0],false,{"type":"monster","id":454},state,Vector2.ZERO,false,false,-1,64,101)
+		OS.remove_logger(log)
+		if OS.is_debug_build():
+			var loops := 101 if cause[1]>0 else 0
+			var expected := "[AutoFight] Target recovery map=64 target=321 skill=101 previousHp=800 currentHp=800"
+			expected += " msSinceHpChangeOrRetarget=%d missTimeoutMs=5000 stationaryLoops=%d isMoving=False"%[cause[0],loops]
+			expected += " missTimeoutReached=%s chasePathFailed=%s"%["True" if loops else "False","True" if cause[2] else "False"]
+			assert(log.messages==[expected])
+		else:
+			assert(not log.messages)
 		assert(action.is_empty() and hunt.ignored.has(321))
 	return true
 
