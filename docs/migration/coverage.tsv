@@ -1079,3 +1079,4 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockRotation.cs	2476cb7bf6
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockZ.cs	ef1db3123af49a1b973a074dfbdb3a6475f5992b	PARTIAL	client/game/actors/sprite_transform.gd	128	scripts/test_sprite_transform.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FitCollider2D.cs	e3ad5e2f179cb9aacf9f7710e95653a657e8401c	PARTIAL	client/game/input/fitted_box.gd	128	scripts/test_fitted_box.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ForceRebuildUILayout.cs	7cea22b5890aa1458f690e02bb1cb078515e2c96	PARTIAL	client/ui/layout_refresh.gd	128	scripts/test_fitted_box.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BrowserStorage.cs	2f36efbcdceb2e71c01899e07c84fd0f059780b7	PARTIAL	client/infra/content/browser_storage.gd	128	scripts/test_browser_storage.gd
