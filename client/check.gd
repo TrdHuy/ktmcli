@@ -117,7 +117,8 @@ func _initialize():
 		return
 	if args.size()==2 and args[0]=="--geometry":
 		var suite = preload("res://tests/geometry_reference.gd")
-		print("PASS world geometry ",suite.check(args[1],preload("res://game/geometry.gd"),preload("res://game/geometry_samples.gd")))
+		print("PASS world geometry ",suite.check(args[1],preload("res://game/geometry.gd"),preload("res://game/geometry_samples.gd"),
+			preload("res://game/actors/crowd.gd").new()))
 		quit()
 		return
 	if args.size()==2 and args[0]=="--motion":

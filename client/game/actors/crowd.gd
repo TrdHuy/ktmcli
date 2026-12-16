@@ -11,6 +11,7 @@ var moving := {}
 var fallen := {}
 var previous := {}
 var live := false
+const RAD_TO_DEG := Vector2(180.0/Vector2(PI,0).x,0).x
 const Timers = preload("res://game/actors/timers.gd")
 var watching := {}
 const Player = preload("res://game/actors/monster_player.gd")
@@ -99,30 +100,46 @@ func retire_npc(id:int,template:int):
 	watching.erase(id)
 	residents.active.erase(id)
 
-func watch(id:int,hero:Vector2,now:int):
+# Both forms use the same timer. A newer turn replaces the prior turn
+# without advancing any other actor or overwriting its base direction.
+func turn_for(id:int,direction:int,now:int,delay_ms:int):
 	var timers := Timers.new()
-	timers.repeat("turn",now,10.0,200)
+	timers.once("turn",now,delay_ms)
+	watching[id] = {"timers":timers,"direction":direction}
+
+func watch(id:int,hero:Vector2,now:int,duration:=10.0):
+	var timers := Timers.new()
+	timers.repeat("turn",now,duration,200)
 	watching[id] = {"timers":timers,"direction":0}
-	orient(hero,now)
+	orient_one(id,hero,now)
 
 func orient(hero:Vector2,now:int):
 	if not watching:
 		return
 	for id in watching.keys():
-		var job:Dictionary = watching[id]
-		var index := units.find_custom(func(row): return row[0]==id and not row[6] and row.size()==7)
-		if index<0:
-			watching.erase(id)
-			continue
-		var action:int = job.timers.advance("turn",now)
-		if action==Timers.WAITING:
-			continue
-		if action==Timers.DONE:
-			watching.erase(id)
-			continue
-		var row:Array = units[index]
-		var delta := hero-Vector2(row[3],row[4])
-		job.direction = posmod(6-floori((rad_to_deg(delta.angle())+22.5)/45.0),8)
+		orient_one(id,hero,now)
+
+func orient_one(id:int,hero:Vector2,now:int):
+	var job:Dictionary = watching[id]
+	var index := units.find_custom(func(row): return row[0]==id and not row[6] and row.size()==7)
+	if index<0:
+		watching.erase(id)
+		return
+	var action:int = job.timers.advance("turn",now)
+	if action==Timers.WAITING:
+		return
+	if action==Timers.DONE:
+		watching.erase(id)
+		return
+	var row:Array = units[index]
+	var delta := hero-Vector2(row[3],row[4])
+	# The single-precision conversion and wrap precede the 22.5 degree test.
+	# Rounding a negative bearing directly can select the neighbouring pose.
+	var radians := Vector2(atan2(delta.y,delta.x),0).x
+	var degrees := Vector2(radians*RAD_TO_DEG,0).x
+	if degrees<0:
+		degrees = Vector2(degrees+360.0,0).x
+	job.direction = posmod(6-floori((degrees+22.5)/45.0),8)
 
 func visible(area:Rect2,origin:Vector2) -> Array:
 	var items := []
