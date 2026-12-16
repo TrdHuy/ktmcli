@@ -73,13 +73,18 @@ func support(learned,faction:int,route:int) -> Dictionary:
 						merge_values(bonus.props,enchant(values[0],int(target),values[1]))
 			else:
 				var bonus:Dictionary = result.get_or_add(values[0],{"damage":0,"props":{}})
-				bonus.damage += values[1]
+				bonus.damage = add_int32(bonus.damage,values[1])
 	return result
 
+static func add_int32(a:int,b:int) -> int:
+	return ((a+b)<<32)>>32
+
+# PropertyDictionary adds the three values in-place without replacing the
+# original type metadata, unlike the binary attribute operator.
 static func merge_values(base:Dictionary,extra:Dictionary):
 	for key in extra:
 		if base.has(key):
 			for i in 3:
-				base[key].values[i] += extra[key].values[i]
+				base[key].values[i] = add_int32(base[key].values[i],extra[key].values[i])
 		else:
 			base[key] = extra[key].duplicate(true)

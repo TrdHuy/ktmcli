@@ -1673,6 +1673,15 @@ func compare_magic(path:String):
 		var b:Dictionary = attr.make(row.b.nAttribType,row.b.nValue,row.b.nType)
 		assert(attr.text(a)==row.label)
 		assert(attr.same(a,b)==row.equal and attr.different(a,b)==row.different)
+		var combined := {a.id:attr.copy(a)}
+		preload("res://game/spells.gd").merge_values(combined,{b.id:b})
+		assert(combined.size()==row.combined.size())
+		for key in row.combined:
+			var expected:Dictionary = row.combined[key]
+			for axis in 3:
+				assert(combined[int(key)].values[axis]==expected.nValue[axis])
+				assert(combined[int(key)].types[axis]==expected.nType[axis])
+		assert(a.values==row.a.nValue and b.values==row.b.nValue)
 		var clone:Dictionary = attr.copy(a)
 		assert(clone.types==row.copy.nType and clone.values==row.copy.nValue)
 		clone.values[0] = 0
