@@ -225,7 +225,7 @@ func update_launchers():
 	team.launcher.visible = available
 	agenda.open.visible = false
 	nearby.launch.visible = available
-	board.panel.visible = board.active and not nearby.panel.visible
+	board.sync_nearby(nearby.panel.visible)
 	nearby.enemies.visible = available
 	nearby.target.visible = available and nearby.target.role>0
 	people.launch.visible = false
@@ -538,6 +538,7 @@ func show_session(data:Dictionary):
 		chat.panel.hide()
 		if data.phase=="guest":
 			profile.gear.reserve.button_pressed = false
+			board.event_enabled = false
 			chat.reset()
 	offline.display("" if data.phase=="reconnecting" else data.phase)
 	access.visible = data.enabled and data.phase in ["guest","lost"]
