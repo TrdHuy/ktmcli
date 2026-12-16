@@ -400,7 +400,7 @@ func load_pending():
 		var total:int = plan.slots.size()
 		var done:int = total-cache.pending.size()
 		if done:
-			loading.tile_percent = 20+floori(75.0*done/total)
+			loading.tile_percent = cache.percent(done,total)
 			await get_tree().process_frame
 			if interrupted(id,flow):
 				return
@@ -417,7 +417,7 @@ func load_pending():
 				loading = {}
 				return
 			done += 1
-			loading.tile_percent = 20+floori(75.0*done/total)
+			loading.tile_percent = cache.percent(done,total)
 			# Batch short local reads while leaving time for the cover to draw.
 			if done==total or Time.get_ticks_usec()-slice_start>=3000:
 				await get_tree().process_frame
