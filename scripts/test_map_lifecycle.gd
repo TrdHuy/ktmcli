@@ -178,8 +178,20 @@ func verify():
 	assert(music.last_level==45)
 	service.background(0.1,80,"playing")
 	assert(is_equal_approx(music.volume_linear,0.8))
+	# The region can remain cached for re-entry. Its presentation resources
+	# must still become unreachable when the player leaves the scene.
+	var loader = service.content.loader
+	loader.visible[1] = ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
+	var layer:WeakRef = weakref(loader.visible[1])
+	var preview:WeakRef = weakref(service.local_preview)
+	var audio:WeakRef = weakref(music.stream)
+	service.content.image = ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
 	service.background(0.1,80,"guest")
 	assert(not service.local_preview and not music.stream)
+	assert(not loader.visible and not loader.map_tiles.slots and not loader.map_tiles.packed)
+	await process_frame
+	assert(not layer.get_ref() and not preview.get_ref() and not audio.get_ref())
+	print("PASS map unload releases tile, minimap and music before re-entry")
 	await transition(service,8)
 	assert(not service.local_preview and service.content.reads==[7] and music.last_level==-1)
 	await transition(service,9,true)
