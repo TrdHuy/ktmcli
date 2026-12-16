@@ -68,6 +68,7 @@ client/game/equip_level_up.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-ru
 client/game/equipment.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/game/exchange.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp	-
 client/game/field.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Vars.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Map.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard.cs
+client/game/forge_core.gd	M9	ktmcli/adapter	PARITY_PASS	scripts/test_core_forge.gd | ktmcore 9af3105	-
 client/game/forge_selection.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/game/gates.gd	M6	ktmcore/gameplay	PARITY_PASS	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | docs/migration/core-runtime.md · a8bee4d	Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/TeleportData.cs
 client/game/gathering.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs
@@ -640,6 +641,7 @@ scripts/test_core_crafting.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_craf
 scripts/test_core_dialog.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/1ec73d0d0452f8ad2f0c4ef44eef09209f6a62fc | docs/migration/core-m3.md	-
 scripts/test_core_entry.gd	M4	ktmcli/tests	PARITY_PASS	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d	-
 scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
+scripts/test_core_forge.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_forge.gd | ktmcore 9af3105	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
 scripts/test_core_gear.gd	M9	ktmcli/tests	PARITY_PASS	native/rating.cpp | scripts/test_core_gear.gd · a8bee4d	-
 scripts/test_core_goods.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_goods.gd | ktmcore 9af3105	-

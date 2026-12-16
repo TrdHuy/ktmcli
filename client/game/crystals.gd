@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://game/forge_core.gd")
+
 var levels := {}
 var stones := {}
 
@@ -11,6 +13,17 @@ func load_items(goods:Dictionary):
 			levels[int(item.Level)*2+int(item.BindType)] = int(key)
 
 func combine(rows:Array,bound:bool) -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_combine(rows,bound)
+	var actual:Dictionary = bridge.combine(levels,stones,rows,bound)
+	if Core.mode=="native":
+		return actual
+	var expected := script_combine(rows,bound)
+	Core.compare("crystals.combine",actual,expected)
+	return expected
+
+func script_combine(rows:Array,bound:bool) -> Dictionary:
 	var quote := {"fee":0,"low":-1,"high":-1,"lo":0,"hi":0}
 	var total := 0
 	for row in rows:
@@ -72,12 +85,24 @@ func add(row:Dictionary) -> String:
 	return "Túi Huyền Tinh đã đầy, không thể đặt thêm vào!"
 
 func order(money:int,locked:int) -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_order(money,locked)
+	var actual:Dictionary = bridge.crystal_order(levels,stones,{"mode":mode,"bound":bound,"minimum":minimum,
+			"money":money,"locked":locked,"slots":slots})
+	if Core.mode=="native":
+		return actual
+	var expected := script_order(money,locked)
+	Core.compare("crystals.order",actual,expected)
+	return expected
+
+func script_order(money:int,locked:int) -> Dictionary:
 	if mode:
 		return split_order()
 	var rows := selected()
 	if not rows:
 		return {"warning":"Hãy đặt vào Huyền Tinh!"}
-	var quote := combine(rows,bound)
+	var quote := script_combine(rows,bound)
 	if quote.fee<=0:
 		return {"warning":"Hãy đặt vào tối thiểu 2 viên Huyền Tinh để tiến hành ghép!"}
 	if (locked if bound else money)<quote.fee:
@@ -193,6 +218,17 @@ func view(items:Dictionary,bag:Dictionary={},icons:Dictionary={}) -> Dictionary:
 	return result
 
 func split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,gear:bool) -> Array:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_split_stones(row,items,prices,percent,gear)
+	var actual:Array = bridge.split(levels,stones,row,items.get(str(row[2]),{}),prices,percent,gear)
+	if Core.mode=="native":
+		return actual
+	var expected := script_split_stones(row,items,prices,percent,gear)
+	Core.compare("crystals.split_stones",actual,expected)
+	return expected
+
+func script_split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,gear:bool) -> Array:
 	var item:Dictionary = items.get(str(row[2]),{})
 	if not item:
 		return []
@@ -250,6 +286,19 @@ func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
 
 # Eligibility and the signed quantity are independent. Only null is ineligible.
 static func refined(row:Dictionary,item:Dictionary,now:int) -> Variant:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_refined(row,item,now)
+	var expires:bool = int(item.get("DetailType",0))==17 and row.get(6)
+	var expiry := preload("res://game/math/values.gd").milliseconds(row[6]) if expires else 0
+	var actual:Variant = bridge.refined(row,item,now,expiry,expires)
+	if Core.mode=="native":
+		return actual
+	var expected:Variant = script_refined(row,item,now)
+	Core.compare("crystals.refined",actual,expected)
+	return expected
+
+static func script_refined(row:Dictionary,item:Dictionary,now:int) -> Variant:
 	if not item.get("IsEquip",false) or row[4]>0:
 		return null
 	var cost := int(item.MakeCost)
