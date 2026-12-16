@@ -47,6 +47,23 @@ func check_progress():
 		assert(sample.get_downloaded_bytes()==row[3])
 	print("PASS transfer sampling, frame drift, missing length and overflow")
 
+func check_cached_catalog(store,doc:Dictionary):
+	const INDEX := preload("res://infra/content/cache_store.gd").INDEX
+	assert(not FileAccess.file_exists(INDEX))
+	var marker := PackedByteArray([239,187,191])
+	var body := JSON.stringify(doc).to_utf8_buffer()
+	for input in [marker+marker+body,body+PackedByteArray([0]),"{".to_utf8_buffer()]:
+		var file := FileAccess.open(INDEX,FileAccess.WRITE)
+		assert(file and file.store_buffer(input))
+		file.close()
+		var previous = store.previous()
+		if input[0]==239:
+			assert(previous==doc)
+		else:
+			assert(previous==null)
+	assert(DirAccess.remove_absolute(INDEX)==OK)
+	print("PASS local manifest leading marks and damaged file recovery")
+
 func check_cached_pack(updater,pack:Dictionary):
 	var original:String = updater.store.path(pack)
 	var upper := pack.merged({"sha256":pack.sha256.to_upper()},true)
@@ -219,6 +236,7 @@ func verify():
 	assert(not updater.busy and updater.meter.transfer.response_code==404)
 	assert(DirAccess.get_files_at("user://content/").is_empty())
 	var doc:Dictionary = JSON.parse_string((await updater.fetch(origin+"catalog.json",65536))[0].get_string_from_utf8())
+	check_cached_catalog(updater.store,doc)
 	var pack:Dictionary = doc.packs.actors
 	assert(await updater.required_pack(pack))
 	assert(updater.meter.transfer.response_code==200)

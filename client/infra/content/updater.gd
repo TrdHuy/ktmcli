@@ -190,7 +190,7 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	var result := await fetch(manifest,65536,"",request)
 	var doc = null
 	if not result.is_empty():
-		doc = JSON.parse_string(result[0].get_string_from_utf8())
+		doc = Catalog.decode(result[0])
 	if Catalog.requires_app(doc,settings.app_version):
 		status = {"phase":"error","version":"","reason":"app_update","minimum":int(doc.min_app)}
 		if doc.get("new_version_hint") is String:
