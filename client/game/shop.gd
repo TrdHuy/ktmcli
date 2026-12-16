@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Coordinates = preload("res://game/world/coordinates.gd")
+
 const Dates = preload("res://game/math/values.gd")
 
 static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,duration_ms:int=0) -> Dictionary:
@@ -183,7 +185,7 @@ static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
 	var distance := hero.distance_to(seller)
 	if distance<=50:
 		return {"open":true}
-	var destination := Vector2(Vector2i(hero+hero.direction_to(seller)*(distance-45)))
+	var destination := Coordinates.approach(hero,seller)
 	if not terrain.walkable(destination):
 		destination = seller
 	if not terrain.walkable(destination):

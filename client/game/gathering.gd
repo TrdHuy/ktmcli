@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Coordinates = preload("res://game/world/coordinates.gd")
+
 var text := ""
 var current := 0.0
 var duration := 0.0
@@ -88,7 +90,7 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 		return {"warning":"Không tìm thấy mục tiêu nào xung quanh!"}
 	if best<=50:
 		return {"collect":nearest}
-	var point := Vector2(Vector2i(target.move_toward(hero,45)))
+	var point := Coordinates.approach(hero,target)
 	if not terrain.walkable(point):
 		point = target
 	if not terrain.walkable(point):

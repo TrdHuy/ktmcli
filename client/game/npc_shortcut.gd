@@ -1,8 +1,9 @@
 extends RefCounted
 
+const Coordinates = preload("res://game/world/coordinates.gd")
+
 const RANGE := 100.0
 const TALK := 50.0
-const APPROACH := 45.0
 var target := {}
 var generation := -1
 var scan_at := 0
@@ -75,7 +76,7 @@ func interact(game,id:int,point:Vector2,now:int,selling:bool) -> Dictionary:
 			return {}
 		game.sprites.crowd.watch(id,game.hero,now)
 		return {"npc":id}
-	var goal := Vector2(Vector2i(point.move_toward(game.hero,APPROACH)))
+	var goal := Coordinates.approach(game.hero,point)
 	if not game.terrain.walkable(goal):
 		goal = point
 		if not game.terrain.walkable(goal):

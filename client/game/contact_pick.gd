@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Coordinates = preload("res://game/world/coordinates.gd")
+
 const Click = preload("res://game/input/world_click.gd")
 const BOX := Click.CREATURE_BOX
 
@@ -101,7 +103,7 @@ func step(game,session:Dictionary,now:int) -> Dictionary:
 			return {"collect":target.id}
 		game.sprites.crowd.watch(target.id,game.hero,now)
 		return {"npc":target.id}
-	var goal := Vector2(Vector2i(point.move_toward(game.hero,45.0)))
+	var goal := Coordinates.approach(game.hero,point)
 	if not game.terrain.walkable(goal):
 		goal = point
 	if not game.terrain.walkable(goal):

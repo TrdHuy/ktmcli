@@ -28,3 +28,9 @@ static func nearest(point:Vector2):
 
 static func point_hash(point:Vector2i) -> int:
 	return point.x ^ point.y
+
+# Called outside interaction range (>50). Normalize from the actor before
+# truncation. Reversing the segment can put the result in a different cell.
+static func approach(hero:Vector2,target:Vector2) -> Vector2:
+	var delta := target-hero
+	return Vector2(Vector2i(hero+delta.normalized()*(delta.length()-45.0)))

@@ -16,7 +16,34 @@ func start(game,units:Array):
 func advance(game):
 	game.hero = game.motion.advance(game.terrain,game.hero,Vector2.ZERO,10,0,2)
 
+func check_approach():
+	# Rounding on the near side of x=360 changes which terrain cell is tested.
+	var hero := Vector2(100,100)
+	var npc := preload("res://game/quest_resident.gd").new()
+	var point := Vector2(379,699)
+	var row := [8,42,"Guide",379,699,0,false]
+	assert(npc.lookup([row],42,hero,1,true,0).goal==Vector2(359,658))
+	var terrain := preload("res://game/world/terrain.gd").new()
+	terrain.side = 64
+	terrain.extent = Vector2i(64,64)
+	terrain.mask.resize(64*64)
+	terrain.mask.fill(1)
+	terrain.mask[18*64+32] = 0
+	var loot := preload("res://game/loot.gd").new()
+	var drop := {2:1,3:379,4:699}
+	assert(loot.order(drop,hero,terrain).walk==Vector2(359,658))
+	var gather := preload("res://game/gathering.gd").new()
+	var plants := {1:{1:1,2:42,4:379,5:699}}
+	assert(gather.tick(100,42,hero,plants,false,terrain).is_empty())
+	assert(gather.tick(600,42,hero,plants,false,terrain).walk==Vector2(359,658))
+	assert(preload("res://game/shop.gd").approach(hero,point,terrain).walk==Vector2(359,658))
+	terrain.mask[17*64+32] = 0
+	assert(loot.order(drop,hero,terrain).walk==point)
+	terrain.free()
+	print("PASS same approach cell for NPCs, loot and stalls, fallback on blocked cell")
+
 func verify():
+	check_approach()
 	var game = Field.new()
 	root.add_child(game)
 	game.online = true
