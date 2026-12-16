@@ -159,6 +159,22 @@ def compare(kind, label, total, sources, libraries=()):
             duration += "\n" + attrs[first:attrs.index("\n        }",first)+10]
             (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
                 + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
+            enum_types(folder, ("Elemental",))
+            loader = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Item.cs").decode("utf-8-sig")
+            arrays = [line for line in loader.splitlines() if "public static int[] g_n" in line and "Elemental.COUNT" in line]
+            series = loader[loader.index("public static void LoadAccrueSeries("):]
+            series = series[:series.index("#endregion")]
+            names = ["string GetFactionName", "string GetFactionElementString",
+                     "KiemVu.Entities.Enum.Elemental GetFactionElement", "bool g_IsConquer", "string GetElementString"]
+            rules = []
+            for name in names:
+                first = attrs.index("public static " + name + "(")
+                rules.append(attrs[first:attrs.index("\n        }", first)+10])
+            (folder / "Factions.cs").write_text(
+                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu {"
+                + "static class Reference {\n" + "\n".join(rules)
+                + "\n} namespace Loader { static partial class Loader {\n"
+                + "\n".join(arrays) + "\n" + series + "\n}}}")
         if kind=="quick":
             enum_types(folder, ("KE_EQUIP_POSITION","KE_EQUIP_WEAPON_CATEGORY"))
             root="Assets/Scripts/FSPlay/KiemVu/"
@@ -466,7 +482,7 @@ if __name__ == "__main__":
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])
     compare("updates", "role updates", 48, [])
-    compare("gait", "gait", 431, [])
+    compare("gait", "gait", 488, [])
     compare("quick","quick slots",360,[])
     compare("effects","status definitions",1,["FSPlay/KiemVu/"+name+".cs" for name in
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/BuffXML","Loader/Loader_Buff")])
