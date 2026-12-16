@@ -92,7 +92,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 - Khi bật lại hiệu ứng vũ khí, Godot khôi phục màu. `WeaponEnhanceEffect_Particle_Setting.cs:25` gọi Stop và Clear khi tắt. Cần kiểm tra lúc Unity nhận lại thông tin trang bị.
 - Khi nhận −11007 lúc chuyển liên máy chủ, Godot đợi 2,5 giây theo `PreGameTCPCmdHandler.cs:378–386` rồi thử lại máy chủ gốc một lần nếu phiên vẫn còn. [Kiểm tra đổi máy chủ và hủy phiên](../../client/tests/server_switch.gd) dùng phản hồi giả lập. [Kiểm tra thời gian](../../scripts/test_scene_idle.gd) dùng đồng hồ thật. Chưa xác nhận trên cụm liên máy chủ hoặc đối chiếu xong nhánh −2 khi kết nối cũ chưa đóng.
 
-`Character_BackgroundWork.cs` cập nhật thứ tự theo chiều sâu mỗi 200 ms. `GSprite.cs:179` còn ghi lại vị trí khi di chuyển. Godot sắp theo trục Y mỗi khung hình. Cần đối chiếu lúc hai nhân vật đi qua nhau.
+`Character_BackgroundWork.cs` lấy mẫu chiều sâu mỗi 200 ms, ghi tọa độ ở `GSprite.cs:179` đưa Z về 0. Godot đã [kiểm tra mốc 199 và 200 ms](../../scripts/test_sprite_depth.gd). Khi trùng độ sâu, Godot giữ nguyên mô hình, dùng Y rồi thứ tự đầu vào. Unity có thêm độ sâu từng bộ phận ở `CharacterAnimation2D.cs:766`. Chưa xác minh hình ảnh hai người trùng độ sâu trên Unity hoặc gói mạng ghi lại đúng tọa độ đang đứng.
 
 Khi nhiều đối tượng chồng lên nhau, Godot xét giao diện, nhân vật, đồ rơi, NPC và quái theo thứ tự xử lý đầu vào và tọa độ Y. [Vùng chạm](../../client/game/input/world_click.gd) lấy từ prefab. Chưa xác nhận thứ tự ưu tiên trùng với kết quả va chạm Unity trên thiết bị.
 

@@ -59,6 +59,8 @@ CASES = {
     "forge_dispatch": "forge tooltip dispatch",
     "texture_formats": "legacy PNG and lossless WebP",
     "map_download": "map download",
+    "scene_packages": "shared scene pack",
+    "sprite_depth": "attached effect sort",
     "shared_resources": "shared resource failures",
     "resource_bonus": "resource bonus",
     "panel_drag": "dormant console drag",
