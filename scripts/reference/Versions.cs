@@ -9,8 +9,8 @@ using FSPlay.KiemVu.Entities;
 partial class Probe {
     static GameInfo Info(int app, int resources, string image, bool optional) {
         var value = new GameInfo {
-            URL="test&sample", CdnUrl="cdn", Name="app", Version=app.ToString(),
-            ResourceName="content", ResourceVersion=resources.ToString(),
+            URL="test&sample", CdnUrl="cdn", Name="Đồng cỏ", Version=app.ToString(),
+            ResourceName="Tài nguyên", ResourceVersion=resources.ToString(),
             LoadingScreenFileName="cover", LoadingScreenMD5Checksum=image,
             GameIoSURL="i", GameAndroidURL="a", NewVersionHint="Test <> \"1\"",
             PushVoiceUrl="push", GetVoiceUrl="get", ChangePasswordSDK=optional ? "change" : null,

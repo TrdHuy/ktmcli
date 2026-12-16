@@ -47,6 +47,8 @@ def compare(kind, label, total, sources, libraries=()):
                 members.append(source[first:source.index("\n        }",first)+10])
             (folder / "Labels.cs").write_text("using System; using System.Collections.Generic; "
                 "using static FSPlay.KiemVu.Entities.Enum; static class KTGlobal {\n" + "\n".join(members) + "\n}")
+        if kind == "windows":
+            (folder / "samples.tsv").write_bytes(read("Client","tests/ClientBaseline/windows-crypto.txt"))
         if kind == "versions":
             (folder / "built-in.xml").write_bytes(read("Client","Assets/StreamingAssets/Version.xml"))
             text = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadVersion.cs").decode("utf-8-sig")
@@ -507,6 +509,7 @@ if __name__ == "__main__":
     compare("history", "session history", 96, [
         "FSPlay/GameEngine/"+file+".cs" for file in ("Data/GData","Network/Session","Network/GameInstance")
     ])
+    compare("windows", "Windows resources", 6, ["FSPlay/KiemVu/Utilities/KTCrypto.cs"])
     compare("versions", "release XML", 216, [
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])
