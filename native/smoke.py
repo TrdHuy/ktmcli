@@ -44,7 +44,7 @@ def verify_apk(apk):
             print(f"PASS packaged {abi} {sha256(binary).hexdigest()}")
 
 
-def run(target):
+def run(target, contracts=False):
     with ExitStack() as stack:
         STAGE.mkdir()
         stack.callback(shutil.rmtree, STAGE)
@@ -83,9 +83,18 @@ def run(target):
         output = godot("--scene", SCENE, "--quit-after", "30")
         if "KTMCORE_PASS api=1 platform=" not in output:
             raise SystemExit("host bridge failed")
-        parity = godot("--script", str(ROOT / "scripts/test_core_framing.gd"), "--quit-after", "30")
-        if "PASS core framing parity" not in parity or "ERROR:" in parity:
-            raise SystemExit("native framing differs from GDScript")
+        for feature in ("framing", "protobuf"):
+            script = ROOT / f"scripts/test_core_{feature}.gd"
+            parity = godot("--script", str(script), "--quit-after", "30")
+            if f"PASS core {feature} parity" not in parity or "ERROR:" in parity:
+                raise SystemExit(f"native {feature} differs from GDScript")
+        if contracts:
+            import sys
+            sys.path.insert(0, str(ROOT / "scripts"))
+            from compare_reference import compare
+            models = (ROOT / "scripts/reference/contracts.txt").read_text().splitlines()
+            compare("contracts", "contracts", 700, models, ["ClientTools", "zlib.net"],
+                    test_script=str(ROOT / "scripts/test_core_protobuf.gd"))
         if target == "host":
             return
         folder = OUT / target
@@ -99,9 +108,10 @@ def run(target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("target", choices=("host", "android", "ios", "web"))
+    parser.add_argument("--contracts", action="store_true", help="compare pinned Unity DTO vectors")
     args = parser.parse_args()
     try:
-        run(args.target)
+        run(args.target, args.contracts)
     finally:
         if not STAGE.exists():
             godot("--import")

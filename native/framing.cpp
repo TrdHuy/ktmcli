@@ -5,7 +5,7 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 
-#include <algorithm>
+#include "bytes.hpp"
 
 namespace {
 using godot::Array;
@@ -14,18 +14,8 @@ using godot::D_METHOD;
 using godot::PackedByteArray;
 namespace wire = ktmcore::serialization;
 
-std::span<const std::uint8_t> view(const PackedByteArray& data) {
-    return {data.ptr(), static_cast<std::size_t>(data.size())};
-}
-
-PackedByteArray pack(const wire::Bytes& data) {
-    PackedByteArray output;
-    if (!data.empty()) {
-        output.resize(data.size());
-        std::copy(data.begin(), data.end(), output.ptrw());
-    }
-    return output;
-}
+using ktmbridge::pack;
+using ktmbridge::view;
 
 class KtmFrameCodec : public godot::RefCounted {
     GDCLASS(KtmFrameCodec, godot::RefCounted)
