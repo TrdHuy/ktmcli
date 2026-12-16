@@ -11,10 +11,18 @@ var tick := 0
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
+	# Five seller signs plus the five floating notices fit the initial
+	# ten-Control budget. Other header styles are drawn directly.
+	for i in 5:
+		if pool.can_grow():
+			add_sign()
 
 func allocate() -> Button:
-	if pool.size() or not pool.can_grow():
-		return pool.take()
+	if not pool.size() and pool.can_grow():
+		add_sign()
+	return pool.take()
+
+func add_sign():
 	var sign := Button.new()
 	sign.focus_mode = FOCUS_NONE
 	sign.clip_text = true
@@ -27,7 +35,6 @@ func allocate() -> Button:
 		sign.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color("f8ff00"))
 	add_child(sign)
 	pool.register(sign)
-	return pool.take()
 
 func release(id:int):
 	var sign:Button = active[id].sign

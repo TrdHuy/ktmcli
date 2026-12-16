@@ -105,6 +105,8 @@ func verify():
 	var driver = preload("res://infra/network/driver/stalls.gd").new()
 	var game = preload("res://game/field.gd").new()
 	root.add_child(signs)
+	assert(signs.pool.size()==5 and signs.pool.capacity==500)
+	assert(signs.get_children().all(func(node): return not node.visible))
 	root.add_child(game)
 	game.alive = true
 	game.online = true
@@ -163,9 +165,18 @@ func verify():
 	signs.update_rows(rows,game.vendors,driver.title,1,5,1101)
 	assert(not signs.active and not signs.take() and not button.text)
 	signs.update_rows(rows,{13:"Other"},"",1,6,1200)
-	assert(not signs.active[13].sign.visible and signs.get_child_count()==2)
+	assert(not signs.active[13].sign.visible and signs.get_child_count()==5)
 	signs.update_rows([],{},"",1,6,1300)
-	assert(not signs.active)
+	assert(not signs.active and signs.pool.size()==5)
+	var fresh := []
+	var titles := {}
+	for id in range(1,7):
+		fresh.append({"id":id,"leader":false,"mounted":false,"point":Vector2.ZERO})
+		titles[id] = str(id)
+	signs.update_rows(fresh,titles,"",1,7,1400)
+	assert(signs.get_child_count()==6 and not signs.pool.size())
+	signs.update_rows([],{},"",1,7,1500)
+	assert(signs.pool.size()==6 and signs.get_children().all(func(node): return not node.visible and not node.text))
 	game.free()
 	signs.free()
 	print("PASS shop lifetime, pricing, stale tooltip actions, seller signs, posture and click")
