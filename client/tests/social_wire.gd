@@ -123,7 +123,6 @@ static func guild(driver,root,guild_view):
 
 static func notifications(root,transport,box_type,board_type):
 	var driver = transport.new()
-	group_names(driver.family,driver.guild)
 	driver.active = true
 	var box = box_type.new()
 	root.add_child(box)

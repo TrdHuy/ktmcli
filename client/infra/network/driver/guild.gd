@@ -221,7 +221,8 @@ func invitation(code:int,text:String,role:Dictionary,prompts:Array):
 	else:
 		return
 	var reply := {"op":"guild","action":"reply","id":fields[0].to_int(),"group":fields[2].to_int(),"command":code}
-	prompts.append({1:0,2:0,3:"Thông báo",4:question%[fields[1],fields[3]],5:["1"],"guild":reply})
+	prompts.append({1:0,2:0,3:"Thông báo",4:question%[fields[1],fields[3]],5:["1"],"guild":reply,
+		"highlights":[["[%s]"%fields[1],"24c1ff"],["[%s]"%fields[3],"ffeb04"]]})
 
 func land(intent:Dictionary,role:Dictionary) -> Array:
 	if intent.action=="land":

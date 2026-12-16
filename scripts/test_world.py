@@ -67,6 +67,7 @@ CASES = {
     "hit_labels": "hit labels",
     "reward_layer": "reward layer",
     "number_prompt": "number prompt validation",
+    "store_notice": "offline store notice",
     "prompt_stack": "prompt stack",
     "role_canvas": "role canvas",
     "login_mark": "login mark",

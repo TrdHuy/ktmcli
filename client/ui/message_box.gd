@@ -3,6 +3,7 @@ extends ColorRect
 var panel := Panel.new()
 var title := Label.new()
 var content := Label.new()
+var rich := RichTextLabel.new()
 var edit := LineEdit.new()
 var less := Button.new()
 var more := Button.new()
@@ -23,7 +24,10 @@ func _ready():
 	title.add_theme_font_size_override("font_size",22)
 	content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	for row in [[title,15,14,530,42],[content,24,60,512,108],[less,52,190,60,52],
+	rich.autowrap_mode = content.autowrap_mode
+	rich.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rich.mouse_filter = MOUSE_FILTER_IGNORE
+	for row in [[title,15,14,530,42],[content,24,60,512,108],[rich,24,60,512,108],[less,52,190,60,52],
 			[edit,116,190,328,52],[more,448,190,60,52],[accept,68,273,198,55],[cancel,294,273,198,55]]:
 		panel.add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])
@@ -48,6 +52,26 @@ static func integer(text:String) -> bool:
 		return false
 	return trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
+# Local notices supply ordered literal spans, never markup from a player.
+func highlight(parts:Array):
+	rich.clear()
+	rich.visible = not parts.is_empty()
+	content.visible = not rich.visible
+	if not rich.visible:
+		return
+	var offset := 0
+	for pair in parts:
+		var label:String = pair[0]
+		var start := content.text.find(label,pair[2] if pair.size()>2 else offset)
+		if start<0 or label.is_empty():
+			continue
+		rich.add_text(content.text.substr(offset,start-offset))
+		rich.push_color(Color(pair[1]))
+		rich.add_text(label)
+		rich.pop()
+		offset = start+label.length()
+	rich.add_text(content.text.substr(offset))
+
 func present(row:Dictionary,local_input:=false):
 	if row.has("pin") and details.has("pin"):
 		return
@@ -71,6 +95,7 @@ func present(row:Dictionary,local_input:=false):
 	accept.disabled = false
 	title.text = str(row[3]) if kind==0 and row[3]!=null else ""
 	content.text = str(row[4]) if row[4]!=null else ""
+	highlight(row.get("highlights",[]))
 	less.visible = kind==1
 	more.visible = kind==1
 	edit.visible = kind!=0
