@@ -227,14 +227,16 @@ def compare(kind, label, total, sources, libraries=()):
             method = original[start:original.index("\n        }", start)+10]
             (folder / "Timing.cs").write_text("partial class Probe {\n" + method + "\n}")
         if kind == "motion":
-            enum_types(folder, ("Direction16",))
+            enum_types(folder, ("Direction","Direction16"))
             original = read("Client", "Assets/Scripts/FSPlay/KiemVu/KTMath.cs").decode("utf-8-sig")
             methods = []
-            for name in ("Direction16 GetDirection16ByAngle360", "Vector2 Dir16ToDirVector"):
+            for name in ("Direction16 GetDirection16ByAngle360", "Vector2 Dir16ToDirVector",
+                         "Direction GetDirectionByAngle360", "float GetAngle360WithXAxis",
+                         "Vector2 FindPointInVectorWithDistance"):
                 start = original.index("public static " + name + "(")
                 methods.append(original[start:original.index("\n        }", start)+10])
             (folder / "Directions.cs").write_text(
-                "using Direction16 = FSPlay.KiemVu.Entities.Enum.Direction16; partial class Probe {\n"
+                "using static FSPlay.KiemVu.Entities.Enum; partial class Probe {\n"
                 + "\n".join(methods) + "\n}"
             )
         if kind == "stick":
@@ -493,7 +495,7 @@ if __name__ == "__main__":
              "Entities/ActionSet/Bullet/BulletActionSetSound","Entities/Config/StateEffectXML")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
     compare("pulse", "heartbeat", 18, [])
-    compare("motion", "movement directions", 1444, [])
+    compare("motion", "movement directions", 2470, [])
     compare("stick", "floating stick", 966, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
     sdk = "FSPlay/KiemVu/Network/Data/SDKProtobuf/"
