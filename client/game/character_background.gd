@@ -4,6 +4,7 @@ const Relations = preload("res://game/relations.gd")
 const Opacity = preload("res://game/actors/opacity.gd")
 const INTERVAL := Opacity.INTERVAL
 var samples := {}
+var serial := 0
 
 func reset():
 	samples.clear()
@@ -42,11 +43,15 @@ func sample(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,b
 	var previous:Dictionary = samples.get(id,{})
 	if not previous or previous.bot!=bot or previous.leader!=leader:
 		# ExecuteBackgroundWork waits once before the first update.
-		samples[id] = {"team":"","pk":0,"kind":"","icon":"","next":now+INTERVAL,"bot":bot,"leader":leader}
+		# A despawn and a new role can be delivered in a single packet batch.
+		# Distinguish that lifetime from a periodic refresh of the same role.
+		serial += 1
+		samples[id] = {"serial":serial,"team":"","pk":0,"kind":"","icon":"","next":now+INTERVAL,"bot":bot,"leader":leader}
 		return
 	if now<previous.next:
 		return
 	var status := describe(id,data,session,allowed,leader,bot,previous)
+	status.serial = previous.serial
 	status.next = now+INTERVAL
 	status.terrain_due = true
 	status.bot = bot

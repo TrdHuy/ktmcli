@@ -62,10 +62,11 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
 	var count := 0
 	for row in entries:
 		var life = active.get(row.id)
-		if life==null or life.leader!=row.leader:
+		var serial:int = row.get("serial",0)
+		if life==null or life.leader!=row.leader or life.serial!=serial:
 			if bubbles.erase(row.id):
 				changed = true
-			life = {"start":now,"leader":row.leader,"mounted":row.mounted,"frames":0,"bubble_frames":0}
+			life = {"serial":serial,"start":now,"leader":row.leader,"mounted":row.mounted,"frames":0,"bubble_frames":0}
 			active[row.id] = life
 		# A zero maximum skips the slider update. A hidden slider still accepts
 		# valid samples while the role is present, even during the initial delay.

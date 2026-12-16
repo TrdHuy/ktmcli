@@ -41,7 +41,7 @@ static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Di
 	var title:Dictionary = titles.get(str(int(player.get(64,-1))),{})
 	var hp_sample := percent(player.get(16,0),player[17]) if player.get(17,0)!=0 else -1
 	var mp_sample := percent(player.get(18,0),player[19]) if leader and player.get(19,0)!=0 else -1
-	return {"id":id,"leader":leader,"mounted":mounted,
+	return {"id":id,"serial":status.get("serial",0),"leader":leader,"mounted":mounted,
 		"point":anchor-Vector2(0,90 if mounted else 70)*state.zoom,
 		"bubble":anchor-Vector2(0,130 if mounted else 120)*state.zoom,
 		"name":text(player.get(2)) if show_name else "","color":tint,

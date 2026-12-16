@@ -61,15 +61,20 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 		positions[player.id] = player.pos-state.focus
 	for actors in [session.nearby,session.bot_headers]:
 		for id in actors:
+			var key := "r%d"%id
+			if result.sources.has(key):
+				continue
+			var status:Dictionary = samples.get(id,{})
+			result.sources[key] = status.get("serial",0)
 			var actor:Dictionary = actors[id]
 			var offset:Vector2 = positions.get(id,(Vector2(actor[13],actor[14])-hero)*flip)
 			if not VIEW.has_point(offset):
-				result.tasks["r%d"%id] = 0
+				result.tasks[key] = 0
 				continue
-			var status:Dictionary = samples.get(id,{})
 			if not status:
 				status = Background.describe(id,actor,session,pk,false,not session.nearby.has(id))
 			var icon:String = status.icon
-			marker(result,"r%d"%id,offset,icon,50,Color("2ebdff"))
+			marker(result,key,offset,icon,50,Color("2ebdff"))
+	result.sources.self = samples.get(session.get("local_id",0),{}).get("serial",0)
 	marker(result,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
 	return result
