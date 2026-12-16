@@ -102,7 +102,8 @@ def run(target, contracts=False, frozen=False):
                 raise SystemExit("Frozen envelope comparison failed")
             print("PASS frozen envelopes 4 resources 6")
         if contracts:
-            from compare_reference import compare
+            from compare_reference import compare, compare_direct
+            compare_direct(str(ROOT / "scripts/test_core_protobuf.gd"))
             models = (ROOT / "scripts/reference/contracts.txt").read_text().splitlines()
             compare("contracts", "contracts", 700, models, ["ClientTools", "zlib.net"],
                     test_script=str(ROOT / "scripts/test_core_protobuf.gd"))
