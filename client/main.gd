@@ -622,7 +622,8 @@ func observe_browser():
 		ids.append("resource-update" if ui.startup.downloading else "game-loading")
 	if ui.cover.is_visible_in_tree():
 		ids.append("map-loading")
-	if ui.message_box.is_visible_in_tree():
+	var popup:bool = ui.client_dialog.is_visible_in_tree() and not ui.client_dialog.current.get("welcome",false)
+	if popup or ui.message_box.is_visible_in_tree():
 		ids.append("dialog")
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 

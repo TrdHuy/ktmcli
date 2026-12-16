@@ -1,7 +1,43 @@
 extends SceneTree
 const Observer = preload("res://infra/browser_observation.gd")
 
+class Capture:
+	var ids := []
+	func publish(_scene:String,active:Array,_online:bool,_point:Vector2,_phase:String,_role:Dictionary):
+		ids = active
+
 func _initialize():
+	verify.call_deferred()
+
+func check_dialog() -> bool:
+	var scene := preload("test_advertise_item.gd").Scene.new()
+	root.add_child(scene)
+	var capture := Capture.new()
+	scene.web_probe = capture
+	var ui = scene.ui
+	var model := preload("res://app/client_dialog.gd")
+	ui.client_dialog.present(model.waiting("directory"))
+	scene.observe_browser()
+	assert(capture.ids.count("dialog")==1)
+	ui.message_box.present({1:1,2:0,3:"",4:"",5:["0"]})
+	scene.observe_browser()
+	assert(capture.ids.count("dialog")==1)
+	ui.client_dialog.dismiss()
+	scene.observe_browser()
+	assert(capture.ids.count("dialog")==1)
+	ui.message_box.dismiss()
+	ui.client_dialog.present(model.welcome())
+	scene.observe_browser()
+	assert(not "dialog" in capture.ids)
+	ui.client_dialog.present(model.message("Retry","",{}))
+	ui.client_dialog.reply(true)
+	scene.observe_browser()
+	assert(not "dialog" in capture.ids)
+	scene.free()
+	return true
+
+func verify():
+	assert(check_dialog())
 	var probe := Observer.new()
 	assert(not Observer.available()) # Linux headless cannot publish.
 	assert(probe.due(0) and not probe.due(249) and probe.due(250))
