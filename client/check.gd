@@ -1244,6 +1244,9 @@ func check_gates():
 func compare_pulse(path:String):
 	var pulse = preload("res://infra/network/driver/pulse.gd").new()
 	var proto = preload("res://infra/network/driver/proto.gd")
+	assert("đã đầy" in pulse.sign_in("-100"))
+	assert("Online" in pulse.sign_in("-2"))
+	assert(pulse.sign_in("-2")==pulse.sign_in("-11006"))
 	for code in ["-1","-2","-11006","-3","-10","-100","-404",""]:
 		assert(not pulse.sign_in(code).is_empty())
 		assert(pulse.due(5,60000).is_empty())
@@ -2590,6 +2593,11 @@ func compare_lifetime(path:String):
 	quit()
 
 func compare_numbers(path:String):
+	const Reply = preload("res://infra/network/driver/result_codes.gd")
+	var expected:Array = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("error_codes.json")))
+	var results := Reply.World.values()+Reply.Ticket.values()+Reply.Login.values()+[Reply.MATCH_ENDED]
+	assert(results.size()==78 and PackedInt32Array(results)==PackedInt32Array(expected))
+	print("PASS command result codes ",results.size())
 	const Driver = preload("res://infra/network/driver/session.gd")
 	var codes:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("codes.json")))
 	assert(Driver.PROTOCOL==codes.TCPCmdProtocolVer.VerSign)

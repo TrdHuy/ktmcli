@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Account = preload("res://infra/network/driver/account.gd")
 const Roster = preload("res://infra/network/driver/roster.gd")
 const SPACES := "\t\n\u000b\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
@@ -27,7 +28,7 @@ static func verify(fields:Dictionary) -> Dictionary:
 	match uid:
 		"-1":
 			return {"error":"Sai tài khoản hoặc mật khẩu."}
-		"-2":
+		_ when fields[0]==str(Reply.Ticket.OLD_CLIENT):
 			return {"error":"Phiên đăng nhập đã hết hạn, hãy thử đăng nhập lại."}
 		"-10":
 			return {"error":INVALID}
@@ -57,9 +58,9 @@ static func ticket(fields:PackedStringArray,expected:String) -> Dictionary:
 			return {"error":"Tài khoản hoặc mật khẩu nhập vào không chính xác."}
 		"-2":
 			return {"error":"Phiên bản Client đã cũ, hãy tiến hành cập nhật trước tiên."}
-		"-100":
+		_ when fields[0]==str(Reply.Ticket.EXPIRED):
 			return {"error":"Phiên đăng nhập đã hết hạn, hãy thoát và tiến hành đăng nhập lại."}
-		"-11005":
+		_ when fields[0]==str(Reply.World.DISABLED):
 			return {"error":UNREACHABLE}
 	if fields.size()!=4 or fields[0]!=expected or not fields[1] or not fields[2] or fields[3] not in ["0","1"]:
 		return {"error":INTERRUPTED}

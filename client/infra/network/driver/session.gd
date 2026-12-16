@@ -1,4 +1,5 @@
 extends Node
+const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Posture = preload("res://infra/network/driver/posture.gd")
@@ -948,7 +949,7 @@ func resume_role() -> bool:
 		reply = Wire.text(await request(100,body)).get_slice(":",0)
 		if socket!=resume_link:
 			return false
-		if reply!="-11007" or attempt>0 or not route.go_home():
+		if reply!=str(Reply.World.HOME) or attempt>0 or not route.go_home():
 			break
 		socket.close()
 		# PreGameTCPCmdHandler waits for the previous connection to close.
@@ -962,7 +963,7 @@ func resume_role() -> bool:
 	failure = pulse.sign_in(reply)
 	if not failure.is_empty():
 		socket.close()
-		if reply not in ["-2","-11006"]:
+		if reply not in [str(Reply.Login.CLOSING),str(Reply.World.CLOSING)]:
 			drop()
 		return false
 	state.token = pulse.token
