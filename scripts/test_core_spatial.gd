@@ -29,5 +29,29 @@ func _initialize():
 	var points := Points.indexed(doc)
 	assert(points.npc==doc.npc and points.positions_by_id.npc=={1:Vector2(40,50)})
 	assert(Points.positions(points,"monster")=={1:Vector2(8,7)} and Points.positions(points,"gather")=={})
+	check_motion()
 	print("PASS spatial ",Core.mode)
 	quit()
+
+func check_motion():
+	const Motion = preload("res://game/motion.gd")
+	var actor := Motion.new()
+	var oracle := Motion.new()
+	var now := 0
+	for angle in [0.0,11.25,45.0,123.719,123.72,123.74,123.75,180.0,270.0,348.75]:
+		assert(Motion.sector(angle)==Motion.script_sector(angle))
+		var step := Vector2.RIGHT.rotated(deg_to_rad(angle))
+		assert(Motion.heading(step)==Motion.script_heading(step))
+		for locked in [false,true]:
+			for delay in [0,199,1,999,1,1000]:
+				now += delay
+				assert(actor.sample(step,now,locked)==oracle.script_sample(step,now,locked))
+				assert([actor.last,actor.previous,actor.held,actor.facing]==[oracle.last,oracle.previous,oracle.held,oracle.facing])
+		assert(actor.sample(Vector2.ZERO,now)==-2 and oracle.script_sample(Vector2.ZERO,now,false)==-2)
+		assert(actor.sample(Vector2.ZERO,now)==-1)
+		for speed in range(32):
+			assert(Motion.cycle_ms(speed)==Motion.script_cycle_ms(speed))
+			for walk in [false,true]:
+				assert(Motion.follow_point(Vector2.ZERO,step*500,speed,walk)==Motion.script_follow_point(Vector2.ZERO,step*500,speed,walk))
+	for current in [0,49,50,51,59,60,1000]:
+		assert(Motion.should_walk(current,1000)==Motion.script_should_walk(current,1000))

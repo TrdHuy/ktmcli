@@ -1,6 +1,7 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <ktmcore/gameplay/geometry.hpp>
+#include <ktmcore/gameplay/motion.hpp>
 
 namespace {
 using namespace godot;
@@ -17,6 +18,12 @@ class KtmSpatial : public RefCounted {
     GDCLASS(KtmSpatial, RefCounted)
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("motion_sample","intent","now","locked","last","previous","held","facing"), &KtmSpatial::motion_sample);
+        ClassDB::bind_method(D_METHOD("heading","step"), &KtmSpatial::heading);
+        ClassDB::bind_method(D_METHOD("motion_sector","degrees"), &KtmSpatial::motion_sector);
+        ClassDB::bind_method(D_METHOD("follow_point","origin","target","speed","walk"), &KtmSpatial::follow_point);
+        ClassDB::bind_method(D_METHOD("cycle_ms","speed"), &KtmSpatial::cycle_ms);
+        ClassDB::bind_method(D_METHOD("should_walk","current","maximum"), &KtmSpatial::should_walk);
         ClassDB::bind_method(D_METHOD("truncate_point","point"), &KtmSpatial::truncate_point);
         ClassDB::bind_method(D_METHOD("ceiling","point"), &KtmSpatial::ceiling);
         ClassDB::bind_method(D_METHOD("nearest","point"), &KtmSpatial::nearest);
@@ -29,6 +36,23 @@ protected:
         ClassDB::bind_method(D_METHOD("axis","direction","steps"), &KtmSpatial::axis);
     }
 public:
+    Array motion_sample(Vector2 intent, std::int64_t now, bool locked, std::int64_t last,
+                        int previous, bool held, int facing) const {
+        game::Motion state;
+        state.last = last;
+        state.previous = previous;
+        state.held = held;
+        state.facing = facing;
+        const auto command = state.sample(position(intent),now,locked);
+        return Array::make(command,state.last,state.previous,state.held,state.facing);
+    }
+    int heading(Vector2 step) const { return game::Motion::heading(position(step)); }
+    int motion_sector(double degrees) const { return game::Motion::sector(degrees); }
+    Vector2 follow_point(Vector2 origin, Vector2 target, int speed, bool walk) const {
+        return vector(game::Motion::follow_point(position(origin),position(target),speed,walk));
+    }
+    double cycle_ms(int speed) const { return game::Motion::cycle_ms(speed); }
+    bool should_walk(int current, int maximum) const { return game::Motion::should_walk(current,maximum); }
     Variant truncate_point(Vector2 point) const { return checked(position(point).truncate()); }
     Variant ceiling(Vector2 point) const { return checked(position(point).ceiling()); }
     Variant nearest(Vector2 point) const { return checked(position(point).nearest()); }
