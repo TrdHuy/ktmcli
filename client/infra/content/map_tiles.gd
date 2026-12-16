@@ -49,6 +49,9 @@ func clear():
 	packed.clear()
 	failed = 0
 
+static func percent(done:int,total:int) -> int:
+	return 20+floori(75.0*done/total)
+
 func focus(window:Array):
 	if is_same(slots,window):
 		return

@@ -32,6 +32,9 @@ NUMBER_SOURCES = [
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "tiles":
+            from reference_tiles import stage_tiles
+            stage_tiles(folder)
         if kind == "archive":
             from inputs import git
             entries = git("Client", "ls-tree","-r","--name-only",CLIENT,"Assets/Plugins/SharpZLib").decode().splitlines()
@@ -534,6 +537,7 @@ def compare(kind, label, total, sources, libraries=()):
 
 
 if __name__ == "__main__":
+    compare("tiles", "map windows", 980, [])
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])

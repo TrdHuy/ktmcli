@@ -23,6 +23,12 @@ func _initialize():
 	if args.size()==2 and args[0]=="--vitals":
 		call_deferred("compare_vitals",args[1])
 		return
+	if args.size()==2 and args[0]=="--tiles":
+		var suite = preload("res://tests/map_window.gd")
+		print("PASS map windows ",suite.compare(args[1],preload("res://game/world/map_layers.gd").new(),
+			preload("res://infra/content/map_tiles.gd").new()))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--speech":
 		call_deferred("compare_speech",args[1])
 		return
