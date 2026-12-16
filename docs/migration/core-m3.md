@@ -52,3 +52,9 @@ CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Ri
 - [0fec122](https://github.com/TrdHuy/ktmcore/commit/0fec122) so sánh bốn nhóm phúc lợi. Khi server trả về nhiều trạng thái, giữ hành vi dùng giá trị đầu cho tất cả vị trí trả về. Thiếu dòng hoặc sai định dạng không được cập nhật một phần.
 - [fd61561](https://github.com/TrdHuy/ktmcore/commit/fd61561) phân biệt cờ theo vị trí và ID, kiểm tra mốc cấp, ngày đăng nhập và thời gian online. So sánh bộ đếm quay bảy giây ở chế độ thời gian khung hình và phát lại theo timestamp.
 - CTest Release và ASan/UBSan 13/13, Linux headless test_core_activity, test_activity_windows, test_query_progress, test_reward_flags đạt. Còn thiếu ghép đồng thời nhiều tab, thông báo theo ngôn ngữ, đầy đủ metadata và nối giao diện. Giữ năm file ở PORTING.
+
+## Hội thoại và thư
+
+- [8e23f48](https://github.com/TrdHuy/ktmcore/commit/8e23f48) kiểm tra định danh hộp thoại NPC và vật phẩm trước khi trả lời, từ chối lựa chọn cũ, giữ phần thưởng và tham số khi mã hóa. Đối chiếu dữ liệu hiển thị và byte phản hồi. Lệnh 50136 vẫn dành riêng, không kích hoạt hộp thoại. Không thực thi Lua phía client.
+- [d812009](https://github.com/TrdHuy/ktmcore/commit/d812009) giữ thứ tự thư khi trùng ID, phân biệt mở lại với tải mới, xử lý đọc, nhận vật phẩm, từ chối xóa và xóa thành công. Mã lỗi được trả cho adapter, chưa nối văn bản tại UI.
+- CTest Linux Release, ASan/UBSan 15/15. Godot headless test_core_dialog, test_lua_dialog, test_shop_lifetime, test_mailbox đạt. Cơ chế sinh mẫu C# vẫn dùng scripts/compare_reference.py của client. native/core_reference.py chỉ đổi script chạy trong tiến trình kiểm thử riêng.
