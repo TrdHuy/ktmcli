@@ -12,12 +12,31 @@ class Store:
 	func verified(file:String,item:Dictionary):
 		return preload("res://infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
 
+class DelayedCache:
+	var deadline := 0
+	var saving := false
+	signal saved
+
+	func acquire(_tree,_item,_path):
+		deadline = Time.get_ticks_msec()+10000
+		return false
+
+	func release(_tree,verified:bool):
+		if verified:
+			saving = true
+			await saved
+			saving = false
+
 class Offline extends "res://infra/content/updater.gd":
 	var doc := {"schema":1,"min_app":1,"max_app":1,"version":"v2","packs":{}}
 	var body := PackedByteArray()
 	var requests := 0
 	var retries := []
 	var activated := false
+	var cache := DelayedCache.new()
+
+	func pack_cache():
+		return cache
 
 	func fetch(url:String,_limit:int,destination:="",_progress:Dictionary={}) -> Array:
 		if url=="catalog.json":
@@ -96,6 +115,17 @@ func verify():
 	updater.doc.packs.world = fixed
 	assert(DirAccess.remove_absolute(sample)==OK)
 	updater.start(cfg)
+	var saving := updater.download_status()
+	assert(updater.cache.saving and not updater.activated and updater.busy)
+	assert(saving.progress.complete==0 and saving.progress.percent==100 and saving.progress.done==fixed.size)
+	assert(not saving.has("opening_zip"))
+	var waiter := {}
+	updater.ensure(fixed,waiter)
+	assert(waiter.get("waiting_bytes")==fixed.size)
+	await process_frame
+	assert(updater.download_status().progress.percent==100)
+	updater.cache.saved.emit()
+	assert(not updater.meter.transfer.has("waiting_bytes"))
 	var stage := updater.download_status()
 	assert(stage.opening_zip and stage.progress.complete==1 and stage.progress.percent==100)
 	var display := preload("res://ui/startup.gd").new()
@@ -104,6 +134,7 @@ func verify():
 	display.display(stage)
 	assert(display.lines[0].text=="Đang giải nén world.zip.")
 	await process_frame
+	assert(not waiter.has("waiting_bytes"))
 	assert(updater.activated and updater.requests==13 and updater.status.phase=="ready")
 	assert(display.finish_download(updater.download_status()))
 	assert(display.lines[1].text=="Tải tài nguyên thành công!")
