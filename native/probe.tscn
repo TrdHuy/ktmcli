@@ -13,8 +13,13 @@ func _ready():
         push_error(\"KTMCORE_API_MISMATCH\")
         get_tree().quit(1)
         return
-    print(\"KTMCORE_PASS api=1 platform=\", OS.get_name(), \" arch=\", Engine.get_architecture_name())
-    if not OS.has_feature(\"web\"):
+    var marker := \"KTMCORE_PASS api=1 platform=%s arch=%s\" % [OS.get_name(), Engine.get_architecture_name()]
+    print(marker)
+    if OS.has_feature(\"ios\"):
+        var result := FileAccess.open(\"user://core-ready.txt\", FileAccess.WRITE)
+        result.store_line(marker)
+        result.close()
+    elif not OS.has_feature(\"web\"):
         get_tree().quit()
 "
 

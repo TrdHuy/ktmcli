@@ -2,7 +2,7 @@
 
 [Inventory](../docs/migration/core.md) · [Core epic](https://github.com/TrdHuy/ktmcore/issues/1) · [API version PR](https://github.com/TrdHuy/ktmcore/pull/2)
 
-The optional smoke scene creates a RefCounted bridge and reads the linked library's API version. It owns the object and performs no IO or gameplay calls. The core is standalone C++20. Only the adapter depends on godot-cpp 10.0.1 (API 4.7). The ktmcore pin uses the draft API branch pending review. Re-pin to the reviewed master SHA before landing.
+The optional smoke scene creates a RefCounted bridge and reads the linked library's API version. It owns the object and performs no gameplay calls. On iOS the probe writes its result in the app sandbox for the simulator runner. The core is standalone C++20. Only the adapter depends on godot-cpp 10.0.1 (API 4.7). The ktmcore pin uses the draft API branch pending review. Re-pin to the reviewed master SHA before landing.
 
 Use a dedicated checkout with Godot 4.7.2, Python 3, CMake 3.22+, Ninja and a C++20 compiler. Close the editor during smoke runs. Outputs live under `out/`. No extension is present in normal game exports. The runner stages the probe under `client/infra/platform/core_probe/` and temporarily changes the main scene and export preset for mobile and Web. It restores the project and extension cache on exit. After a hard interruption, review local changes before restoring these files and reimporting.
 

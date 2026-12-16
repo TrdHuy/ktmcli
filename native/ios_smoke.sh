@@ -21,5 +21,17 @@ codesign --force --sign - "$app"
 xcrun simctl bootstatus "$device" -b
 trap 'xcrun simctl shutdown "$device"' EXIT
 xcrun simctl install "$device" "$app"
-xcrun simctl launch --console "$device" org.wayfarerlab.coreprobe 2>&1 | tee launch.log
-grep -F "KTMCORE_PASS api=1 platform=iOS arch=$arch" launch.log
+bundle=org.wayfarerlab.coreprobe
+container=$(xcrun simctl get_app_container "$device" "$bundle" data)
+xcrun simctl launch --stdout="$PWD/launch.log" --stderr="$PWD/stderr.log" "$device" "$bundle"
+marker="KTMCORE_PASS api=1 platform=iOS arch=$arch"
+for i in {1..120}; do
+    if find "$container" -name core-ready.txt -type f -exec grep -lFx "$marker" {} + | grep -q .; then
+        echo "$marker"
+        xcrun simctl terminate "$device" "$bundle"
+        exit 0
+    fi
+    sleep 1
+done
+tail -40 launch.log stderr.log
+exit 1
