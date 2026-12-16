@@ -63,3 +63,18 @@ CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Ri
 
 - Đối chiếu tạo và xóa quan hệ, lời mời trùng, danh sách trùng ID và các dạng yêu cầu tổ đội. Tách danh sách trên cửa sổ với danh sách trực tiếp, giữ thứ tự đồng đội, cập nhật thuộc tính, vị trí, đội trưởng và thành viên rời nhóm.
 - Linux Godot headless đạt test_core_social trên snapshot và bản ghép thử có serial lời mời. test_team_contracts, test_interaction_guards, test_scene_headers và CTest Release, ASan/UBSan 16/16 đạt. Chưa đối chiếu đầy đủ thông báo theo ngôn ngữ và chưa nối runtime. Hai handler giữ PORTING.
+
+## Đường truyền trong game · 104dd47
+
+[Hai lượt SM-X236B với game thật](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7765622443) chạy khi ghép #128 với lớp đóng và tách gói của #130, pin c32964a. Chế độ đối chiếu giữ GDScript làm nguồn kết quả, sau đó đã kiểm thử riêng chế độ dùng kết quả C++. Dấu TX và RX được đọc theo PID xuyên suốt đăng nhập và chuyển bản đồ. Chưa gỡ GDScript. Việc lọc lệnh và chuyển đổi văn bản của wire.gd còn chạy ở client.
+
+### Phần thư viện tại 5044db4
+
+[Thư viện và ca kiểm thử](https://github.com/TrdHuy/ktmcore/tree/5044db4/tests). Đạt 24/24 ở cả Release và ASan/UBSan trên Linux. Các số liệu sau là kết quả chạy cục bộ so với GDScript. Chưa dùng các module này để điều khiển nhân vật trên tablet.
+
+| Phần | So sánh |
+|---|---|
+| Di chuyển | 2.000 đường đi nhiều đích, 1.000 mẫu tọa độ, bám mục tiêu và điểm bản đồ, 600 cấu hình tìm đường, làm mượt và thứ tự duyệt |
+| Kênh và điều phối | 152 chuỗi nhận, 24 ca xử lý trong phiên, 78 mã kết quả |
+| Trạng thái kho | 42 mẫu cập nhật vật phẩm và kho |
+| Dữ liệu tương thích | 120 ca kiểm định cấu hình, 5 mẫu tổng hợp, thuật toán nền tảng vẫn ở adapter |
