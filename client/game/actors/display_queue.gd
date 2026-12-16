@@ -2,7 +2,9 @@ extends RefCounted
 
 # A present leader consumes the save frame. Process one other actor on each following frame.
 const Index = preload("res://game/actors/sprite_index.gd")
-const Slots = preload("res://game/actors/scene_objects.gd").Slots
+const Registry = preload("res://game/actors/scene_objects.gd")
+const Slots = Registry.Slots
+const Kind = Registry.Kind
 const PEER := 0
 const MONSTER := 1
 const NPC := 2
@@ -17,9 +19,32 @@ var peers := [Slots.new(),Slots.new()]
 var monsters := Slots.new()
 var npcs := Slots.new()
 
+var leader := Slots.new()
+var turns := {}
+
 func _init():
+	for kind in [Kind.LEADER,Kind.PLAYER,Kind.MONSTER,Kind.NPC,Kind.BOT]:
+		turns[kind] = Registry.Cursor.new()
+	turns[Kind.LEADER].slots = leader
+	turns[Kind.PLAYER].slots = peers[0]
+	turns[Kind.MONSTER].slots = monsters
+	turns[Kind.NPC].slots = npcs
+	turns[Kind.BOT].slots = peers[1]
 	for group in [peers[0],peers[1],monsters,npcs]:
 		group.bound = true
+
+# Keep ticking even with no queued text. Both the slot snapshot and
+# counter survive yields independently of the settings save pass.
+func render_turns(local_id:int) -> Dictionary:
+	if not leader.positions.has(local_id):
+		leader.clear()
+		if local_id>0:
+			leader.add(local_id)
+	var due := {}
+	for kind in turns:
+		for id in turns[kind].turn_ids(Registry.LIMIT[kind]):
+			due[id+Index.NPC_BASE if kind==Kind.NPC else id] = true
+	return due
 
 func sync_npcs(residents:Dictionary,retired:Dictionary):
 	if not retired and npcs.positions.size()==residents.size():
@@ -42,6 +67,7 @@ func leave_peer(id:int):
 		group.remove(id)
 
 func reset():
+	leader.clear()
 	monsters.clear()
 	npcs.clear()
 	for group in peers:

@@ -37,7 +37,7 @@ class Slots:
 		free_slots.clear()
 
 	func ordered(rows:Dictionary) -> Array:
-		if bound:
+		if bound and not is_same(rows,positions):
 			# The owner can mutate a bound table between two snapshots.
 			for id in positions.keys():
 				if not rows.has(id):
@@ -55,7 +55,12 @@ class Cursor:
 	var index := 0
 	var used := 0
 
-	func advance(rows:Dictionary,limit:int) -> Array:
+	# A display queue already tracks live IDs. Reuse its slots without
+	# taking ownership of, or copying, the complete actor dictionaries.
+	func turn_ids(limit:int) -> Array:
+		return advance(slots.positions,limit,true)
+
+	func advance(rows:Dictionary,limit:int,ids_only:=false) -> Array:
 		var result := []
 		if not keys:
 			if not rows:
@@ -73,7 +78,7 @@ class Cursor:
 				rows.erase(id)
 				slots.remove(id)
 				continue
-			result.append(row)
+			result.append(id if ids_only else row)
 			used += 1
 		# The counter persists across passes, including frames with no objects.
 		keys.clear()

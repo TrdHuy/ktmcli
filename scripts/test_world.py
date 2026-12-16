@@ -11,6 +11,7 @@ CASES = {
     "mailbox": "mailbox flow",
     "load_perf": "load timings",
     "map_entry": "map entry",
+    "actor_turns": "actor turns",
     "scene_marks": "world markers",
     "scene_combat": "scene combat",
     "sprite_sequence": "sprite sequence timing",
