@@ -5,13 +5,34 @@ using System.Text.Json;
 using FSPlay.KiemVu.Utilities.Algorithms;
 using UnityEngine;
 namespace UnityEngine {
-    public record struct Vector2(float x,float y) {
+    public readonly struct Vector2(float x,float y) {
+        public float x {get;} = x;
+        public float y {get;} = y;
+        public override bool Equals(object o)=>o is Vector2 p && x==p.x && y==p.y;
+        public override int GetHashCode()=>HashCode.Combine(x,y);
+        public static bool operator ==(Vector2 a,Vector2 b) {
+            var d=a-b;
+            return d.x*d.x+d.y*d.y < .00001f*.00001f;
+        }
+        public static bool operator !=(Vector2 a,Vector2 b)=>!(a==b);
         public static Vector2 operator +(Vector2 a,Vector2 b) => new(a.x+b.x,a.y+b.y);
         public static Vector2 operator -(Vector2 a,Vector2 b) => new(a.x-b.x,a.y-b.y);
     }
 }
 class Probe {
     static int[] Point(Vector2 v)=>new[]{(int)v.x,(int)v.y};
+    static int[] Boundary(int i) {
+        int dx=(i&1)==0?1:-1,dy=(i&2)==0?1:-1;
+        float offset=(i/4%32)*.000001f;
+        using var path=new AStarWithBFSPathFinder{Width=5,Height=5,
+            Direction=new(){new(1,0)},Obstructions=new()};
+        var near=path.FindPathBetweenTwoNodes(new(0,0),new(1,offset));
+        Vector2 start=new(2,2),step=new(dx+offset,dy);
+        path.Direction=new(){step};
+        path.Obstructions=new(){new(2+dx,2)};
+        var corner=path.FindPathBetweenTwoNodes(start,start+step);
+        return new[]{near.Count,corner.Count};
+    }
     static void Main(){
         var rand=new Random(605);
         var q=new DoubleEndedQueue<int>();
@@ -60,7 +81,7 @@ class Probe {
             if(i%5==0) steps.Add(new Vector2(1.25f,0));
             var fractional=path.FindPathBetweenTwoNodes(origin,destination);
             Console.WriteLine(JsonSerializer.Serialize(new {
-                i,op,value,q.Count,head=q.PeakFront(),tail=q.PeakRear(),list=q.ToList(),back=q.ToReverseList(),
+                boundary=Boundary(i),i,op,value,q.Count,head=q.PeakFront(),tail=q.PeakRear(),list=q.ToList(),back=q.ToReverseList(),
                 expression,e.Infix,e.Postfix,answer,w,h,walls=walls.Select(Point),steps=originalSteps,origin,destination,fractional,
                 start=Point(start),goal=Point(goal),route=route.Select(Point),outside=Point(outside),edge=edge.Select(Point)
             }));
