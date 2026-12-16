@@ -49,7 +49,8 @@ class Probe {
         for (int i=-4;i<72;i++) {
             float degree=i<68 ? i*5.625f : new[]{123.71f,123.72f,123.73f,123.74f}[i-68];
             int dir=i%18-1;
-            Emit(new {degree,dir,octant=GetDirectionByAngle360(degree),sector=GetDirection16ByAngle360(degree),
+            var ray=new Vector2(Mathf.Cos(degree*Mathf.Deg2Rad),Mathf.Sin(degree*Mathf.Deg2Rad));
+            Emit(new {degree,dir,ray,facing=GetDirectionByAngle360(GetAngle360WithXAxis(ray)),octant=GetDirectionByAngle360(degree),sector=GetDirection16ByAngle360(degree),
                 eight=DirectionToDirVector((Direction)dir),sixteen=Dir16ToDirVector((Direction16)dir),
                 moved=MoveTowardByDirection(new(7,-9),(Direction)dir,173)});
         }

@@ -9,6 +9,7 @@ func _init():
 	call_deferred("verify")
 
 func verify():
+	check_turns()
 	var game = Field.new()
 	root.add_child(game)
 	var driver = Driver.new()
@@ -150,3 +151,27 @@ func check_live_marks(game,driver):
 	game.session({"phase":"loading_region"})
 	pop.clear()
 	print("PASS NPC state broadcasts by resource, map-only icons on non-NPCs and reused IDs")
+
+func check_turns():
+	var actors := preload("res://game/actors/crowd.gd").new()
+	actors.reset(true,{})
+	actors.replace({"units":[[15,42,"",0,0,5,false],[22,41,"",20,0,2,false]]})
+	var area := Rect2(-100,-100,200,200)
+	actors.watch(15,Vector2.RIGHT,0)
+	actors.watch(22,Vector2(20,50),200,0.2)
+	assert(actors.watching[15].direction==6 and actors.watching[22].direction==4)
+	actors.orient(Vector2.LEFT,200)
+	assert(actors.watching[15].direction==2)
+	actors.turn_for(15,3,201,250)
+	actors.orient(Vector2.RIGHT,450)
+	assert(not actors.watching.has(22) and actors.visible(area,Vector2.ZERO)[0].key=="42/3/normalstand1")
+	actors.units[0][5] = 1
+	actors.orient(Vector2.RIGHT,451)
+	assert(not actors.watching and actors.visible(area,Vector2.ZERO)[0].key=="42/1/normalstand1")
+	actors.turn_for(15,5,500,100)
+	actors.watch(15,Vector2.LEFT,550)
+	actors.orient(Vector2.UP,600)
+	assert(actors.watching[15].direction==2)
+	actors.retire_npc(15,42)
+	assert(not actors.watching)
+	print("PASS NPC timer replacement, independent turns, updated base heading and release")
