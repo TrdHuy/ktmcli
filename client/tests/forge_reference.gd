@@ -60,7 +60,28 @@ static func requirements(row:Dictionary,item:Dictionary,bag,details,calendar):
 	var source:Dictionary = calendar.preview(int(row.id),item,{},{}).source
 	assert([source[2],source[13],source[12],source[9]]==row.preview.map(func(x):return int(x)),str(row.id))
 
-static func sets(details,goods:Dictionary,cases:Array):
+static func cards(details,goods:Dictionary,cases:Array,symbols:Dictionary,calendar):
+	var context:Dictionary = details.equipment_context({},goods,{})
+	assert(cases.size()==136)
+	for row in cases:
+		var item:Dictionary = goods[str(int(row.id))]
+		var cell:Dictionary = calendar.preview(int(row.id),item,{},context)
+		assert(cell.name==row.name)
+		cell.source[13] = int(row.series)
+		var panel:Dictionary = details.card(cell.source,item,goods,symbols,context,{})
+		var text := ""
+		for line in panel.lines:
+			if line[0].begins_with("Dùng cho "):
+				text = line[2]
+		assert(text==row.recommend,str([row.id,row.series,text,row.recommend]))
+		var color:Color = panel.color
+		var link := '<color=#%s><link="ITEM_%d">[%s]</link></color>'%[color.to_html(false),cell.source[1],panel.name]
+		assert(link==row.link,str([row.id,link,row.link]))
+	print("PASS preview links and equipment element recommendations ",cases.size())
+
+static func sets(details,goods:Dictionary,cases:Array,previews:Array,upgrades:Dictionary,symbols:Dictionary,calendar):
+	details.setup(upgrades)
+	cards(details,goods,previews,symbols,calendar)
 	assert(cases.size()==182)
 	for row in cases:
 		var owned := []
@@ -70,16 +91,32 @@ static func sets(details,goods:Dictionary,cases:Array):
 		assert(context.unlock==row.unlock,str(row))
 		for i in row.series.size():
 			assert(context.worn.get(i,{}).get(13,0)==row.series[i],str(row))
+		# Compare the packaged names and both activation bonuses with the
+		# complete description. The synthetic slot test below also exercises
+		# slots without a caption in the real data.
+		var rendered := []
+		details.suite({"SuiteID":int(row.id)},goods,symbols,context,rendered)
+		var caption := ""
+		for line in rendered:
+			var label:String = line[2] if line.size()>2 else line[0]
+			caption += (details.tinted(label,line[1]) if label else "")+"\n"
+		assert(caption==row.description,str([row.id,caption,row.description]))
 		# Give each named slot a caption to inspect all highlighted positions.
 		var template := {"SuiteID":int(row.id),"Name":"Set","ListActive":[]}
 		for key in details.SET_SLOTS:
 			template[key] = key
+		var actual = details.suites.get(int(row.id))
 		details.suites[int(row.id)] = template
 		var lines := []
 		details.suite(template,goods,{},context,lines)
 		assert(lines[1][0]=="Set(%d/3)"%int(row.count),str(row))
 		for i in row.active.size():
 			assert(lines[2+i][1]==("fff200" if row.active[i] else "c2c2c2"),str(row))
+		if actual:
+			details.suites[int(row.id)] = actual
+		else:
+			details.suites.erase(int(row.id))
+	print("PASS complete set descriptions, bonus colors and slot labels ",cases.size())
 	print("PASS equipment set counts, slot highlights, elements and ornaments ",cases.size())
 
 static func positions(details,gear,cases:Array):

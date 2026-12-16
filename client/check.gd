@@ -1797,7 +1797,8 @@ func compare_gear(path:String):
 				preload("res://game/math/values.gd").milliseconds("2026-01-01T00:00:00"))
 			preload("res://tests/forge_reference.gd").signets(preload("res://game/signet.gd").new(),upgrades.levels,row.signets)
 			preload("res://tests/forge_reference.gd").positions(preload("res://game/item_details.gd"),gear,row.positions)
-			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites)
+			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites,row.cards,upgrades,
+				JSON.parse_string(world.read_file("symbols.json").get_string_from_utf8()),preload("res://game/calendar.gd"))
 			var visuals:Dictionary = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8())
 			wardrobe = visuals.parts
 			preload("res://tests/forge_reference.gd").descriptions(preload("res://game/item_details.gd").new(),upgrades,

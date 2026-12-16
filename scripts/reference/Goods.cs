@@ -92,6 +92,7 @@ IEnumerable<object> SetCases() {
                 id = group.Key,
                 owned = rows.Select(x=>new[]{x.GoodsID,x.Using,x.Series}),
                 count = KTGlobal.CountAllSuiteID(group.Key),
+                description = KTGlobal.InitActiveSuite(group.First()),
                 unlock = KTGlobal.IsActive_all_ornament(),
                 active = Enumerable.Range(0,10).Select(pos=>KTGlobal.GetActiveSuteIDByPos(group.Key,pos)),
                 series = Enumerable.Range(0,13).Select(KTGlobal.GetItemSeriesByPostion)
@@ -125,14 +126,26 @@ IEnumerable<object> MantleCases() {
                 count=KTGlobal.CalculateTotalFSByRefiningEquip(row)};
         }
 }
+
+var elements = ElementXML.Parse(XElement.Load("element.xml"));
+Loader.Elements = new() {
+    [Elemental.METAL] = new(elements.Metal.Name), [Elemental.WOOD] = new(elements.Wood.Name),
+    [Elemental.WATER] = new(elements.Water.Name), [Elemental.FIRE] = new(elements.Fire.Name),
+    [Elemental.EARTH] = new(elements.Earth.Name)
+};
+IEnumerable<object> CardCases() {
+    foreach(var group in Loader.Items.Values.Where(x=>x.IsEquip).GroupBy(x=>x.DetailType)) {
+        var item=group.First();
+        foreach(int series in new[]{-1,0,1,2,3,4,5,6}) {
+            var row=KTGlobal.CreateItemPreview(item);
+            row.Series=series;
+            yield return new {id=item.ItemID,series,name=KTGlobal.GetItemName(item.ItemID),
+                link=KTGlobal.GetItemDescInfoStringForChat(row),recommend=KTGlobal.GetRecommendSeriesText(row)};
+        }
+    }
+}
 IEnumerable<object> CaptionCases() {
     var role = Global.Data.RoleData;
-    var elements = ElementXML.Parse(XElement.Load("element.xml"));
-    Loader.Elements = new() {
-        [Elemental.METAL] = new(elements.Metal.Name), [Elemental.WOOD] = new(elements.Wood.Name),
-        [Elemental.WATER] = new(elements.Water.Name), [Elemental.FIRE] = new(elements.Fire.Name),
-        [Elemental.EARTH] = new(elements.Earth.Name)
-    };
     foreach(var node in XElement.Load("faction.xml").Elements("Faction")) {
         var school = FactionXML.Parse(node);
         Loader.Factions[school.ID] = school;
@@ -247,7 +260,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), descriptions = TooltipCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), descriptions = TooltipCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), cards = CardCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
