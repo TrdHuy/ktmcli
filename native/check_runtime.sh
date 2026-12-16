@@ -6,7 +6,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch)
+    suites=(forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -29,6 +29,9 @@ for mode in compare native; do
         elif [[ $suite == server_switch ]]; then
             for step in CROSS HOME RESUME; do grep -Fq "KTM_SWITCH $mode $step" "$log"; done
             grep -F "PASS server switch driver $mode" "$log"
+        elif [[ $suite == welfare ]]; then
+            for step in OPEN SNAPSHOT EVENTS; do grep -Fq "KTM_WELFARE $mode $step" "$log"; done
+            grep -F "PASS welfare driver $mode" "$log"
         elif [[ $suite == goods ]]; then
             for code in 130 131 163 237 428; do grep -Fq "KTM_GOODS $mode $code" "$log"; done
             grep -F "PASS goods driver $mode" "$log"
