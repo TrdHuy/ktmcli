@@ -10,6 +10,7 @@ func delta(action:int,db:int,slot:int,site:int,count:int) -> PackedByteArray:
 
 func _initialize():
 	var d := Driver.new()
+	check_orders(d.bag_updates)
 	d.role_id = 9
 	var event := {1:9,2:17,3:201,5:2,8:1,9:"1900-01-01 12$00$00",12:{3:"Hà"}}
 	var data := Proto.encode("add_goods_data",event)
@@ -70,3 +71,30 @@ func _initialize():
 	d.free()
 	print("PASS goods driver ",ProjectSettings.get_setting("ktmcore/goods","script"))
 	quit()
+
+func check_orders(driver):
+	const Forge = preload("res://infra/network/driver/forge.gd")
+	const Submission = preload("res://infra/network/driver/submission.gd")
+	if driver.mode!="script":
+		assert(driver.bridge and driver.codec)
+	for code in Forge.COMMANDS:
+		for stones in [[],[7,8]]:
+			var order := {"command":code,"item":2,"currency":3,"kind":4,"recipe":5,"product":6,"stones":stones}
+			assert(driver.order(order)==Forge.encode(code,order))
+		for text in [""," 1 :2","0","-1","2","2147483648","bad"]:
+			var body:PackedByteArray = text.to_utf8_buffer()
+			assert(driver.forge_result(code,body)==Forge.result(code,body))
+	for code in [50078,50079]:
+		var order := {"command":code,"gear":{1:7},"rows":[{1:1,14:{4:"Đá"}},{1:3}],"tag":"Mốc"}
+		assert(driver.order(order)==Submission.encode(order))
+		var gear:bool = code==50079
+		var schema := "g2_c_input_equip_and_materials" if gear else "g2_c_input_items"
+		var row := {1:"a",2:"b",3:"c",4:false,5:"tag"} if gear else {1:"a",2:"b",3:"c",4:"tag"}
+		for body in [Proto.encode(schema,row),PackedByteArray(),PackedByteArray([8])]:
+			assert(driver.form(code,body)==Submission.open(code,body))
+	for key in Submission.CLOSABLE+Submission.OPEN_ONLY+["unknown"]:
+		assert(driver.closable(key)==(key in Submission.CLOSABLE))
+		for args in [[],[1],[1,2]]:
+			var body := Proto.encode("g2_c_open_ui",{1:key,2:args})
+			assert(driver.window(body)==Submission.window(body))
+	assert(driver.window(PackedByteArray([8])).is_empty())

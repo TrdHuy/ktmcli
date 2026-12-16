@@ -503,7 +503,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					icon_states.merge(icons[1],true)
 				continue
 			if frame[0] in [50078,50079]:
-				var form:Dictionary = Submission.open(frame[0],frame[1])
+				var form:Dictionary = bag_updates.form(frame[0],frame[1])
 				if form:
 					windows.append(form)
 				continue
@@ -512,7 +512,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					bag_events.append({"amount":0,"reload":true})
 				continue
 			if frame[0]==50044:
-				var window := Submission.window(frame[1])
+				var window := bag_updates.window(frame[1])
 				if window:
 					if window[1]=="UIFamilyList":
 						var listing:Array = family.list_packet(role_id)
@@ -529,11 +529,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0]==50045:
 				var closing:String = frame[1].get_string_from_ascii()
-				if closing in Submission.CLOSABLE:
+				if bag_updates.closable(closing):
 					windows.append({"open":false,"name":closing})
 				continue
 			if frame[0] in Forge.COMMANDS:
-				var outcome:Dictionary = Forge.result(frame[0],frame[1])
+				var outcome:Dictionary = bag_updates.forge_result(frame[0],frame[1])
 				if outcome:
 					forge_results.append(outcome)
 				continue
@@ -1708,7 +1708,6 @@ var hotkeys = preload("res://infra/network/driver/hotkeys.gd").new()
 var honors = preload("res://infra/network/driver/identity.gd").new()
 const Forge = preload("res://infra/network/driver/forge.gd")
 var forge_results := []
-const Submission = preload("res://infra/network/driver/submission.gd")
 var windows := []
 var profiles := []
 
@@ -1757,7 +1756,7 @@ func profile_request() -> String:
 func forge(data:Dictionary) -> bool:
 	if not active:
 		return false
-	var payload := Forge.encode(data.command,data)
+	var payload := bag_updates.order(data)
 	return not payload.is_empty() and write_frame(Wire.payload(data.command,payload,Time.get_ticks_msec()))==OK
 
 func submit(order:Dictionary) -> bool:
@@ -1765,7 +1764,7 @@ func submit(order:Dictionary) -> bool:
 		return send_text(252,"%d:%s"%[role_id,order.code])
 	if order.command not in [50078,50079]:
 		return false
-	return write_frame(Wire.payload(order.command,Submission.encode(order),Time.get_ticks_msec()))==OK
+	return write_frame(Wire.payload(order.command,bag_updates.order(order),Time.get_ticks_msec()))==OK
 
 func send_family(data:Dictionary) -> bool:
 	var packet:Array
