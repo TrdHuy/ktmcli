@@ -97,7 +97,7 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
 		progress.erase("pack_deadline")
 		received = not result.is_empty()
-	var verified:bool = received and preload("res://infra/content/bundle_index.gd").install(part,file,item.sha256,int(item.size))
+	var verified:bool = received and preload("res://infra/content/bundle_index.gd").install(part,file,item.sha256,int(item.size),progress)
 	if not verified and FileAccess.file_exists(part):
 		DirAccess.remove_absolute(part)
 	if lease:
@@ -114,14 +114,21 @@ const RETRY_DELAY := 2.0
 
 # Mandatory downloads and map transfers permit five retries. A map
 # decode failure stops on the fifth attempt, including the initial one.
-func required_pack(item:Dictionary) -> bool:
+func required_pack(item:Dictionary,check_zip:=false) -> bool:
 	for attempt in range(1,MAX_RETRIES+2):
 		if attempt>1:
 			status.pack_retry = {"attempt":attempt-1,"limit":MAX_RETRIES}
+			if meter.transfer.get("archive_error",false):
+				status.archive_error = true
 			await get_tree().create_timer(RETRY_DELAY).timeout
 			status.erase("pack_retry")
+			status.erase("archive_error")
+		meter.transfer.erase("archive_error")
 		meter.begin(item,Time.get_ticks_msec())
-		if await ensure(item,meter.transfer):
+		meter.transfer.required_zip = check_zip
+		var ready := await ensure(item,meter.transfer)
+		meter.transfer.erase("required_zip")
+		if ready:
 			return true
 		if meter.transfer.get("response_code")==404:
 			break
@@ -207,7 +214,7 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		for item in missing:
 			var id:String = item.url.get_basename()
 			status.phase = "loading "+id
-			if not await required_pack(item):
+			if not await required_pack(item,true):
 				if meter.transfer.get("response_code")==404:
 					status = {"phase":"error","version":"","reason":"missing_pack"}
 					background = null
@@ -217,6 +224,9 @@ func start(config:Dictionary,measure=null,interactive:=false):
 				reason = "verification "+id
 				break
 			meter.finish()
+			status.opening_zip = true
+			await get_tree().process_frame
+			status.erase("opening_zip")
 			if id=="world" and not doc.has("loading"):
 				background = Startup.decode(Startup.embedded(store.path(item)))
 		if reason.is_empty() and not await install(doc,true,measure):
@@ -232,6 +242,8 @@ func start(config:Dictionary,measure=null,interactive:=false):
 			if exhausted:
 				status.reason = "pack_exhausted"
 				status.attempts = MAX_RETRIES+1
+				if meter.transfer.get("archive_error",false):
+					status.archive_error = true
 		else:
 			status.reason = reason
 	if status.phase=="ready" and OS.has_feature("web"):

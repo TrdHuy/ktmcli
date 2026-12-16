@@ -1,0 +1,119 @@
+extends SceneTree
+
+const Notice = preload("res://ui/download_notice.gd")
+
+class Store:
+	var root := ""
+	var prior := {}
+	func previous():
+		return prior
+	func path(item:Dictionary):
+		return root.path_join(item.sha256+".zip")
+	func verified(file:String,item:Dictionary):
+		return preload("res://infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
+
+class Offline extends "res://infra/content/updater.gd":
+	var doc := {"schema":1,"min_app":1,"max_app":1,"version":"v2","packs":{}}
+	var body := PackedByteArray()
+	var requests := 0
+	var retries := []
+	var activated := false
+
+	func fetch(url:String,_limit:int,destination:="",_progress:Dictionary={}) -> Array:
+		if url=="catalog.json":
+			return [JSON.stringify(doc).to_utf8_buffer()]
+		assert(url=="world.zip" and destination.ends_with(".part"))
+		requests += 1
+		var output := FileAccess.open(destination,FileAccess.WRITE)
+		output.store_buffer(body)
+		output.close()
+		return [true]
+
+	func install(candidate:Dictionary,commit:bool,_measure=null) -> bool:
+		assert(commit or candidate.version=="v1")
+		activated = commit
+		status = {"phase":"ready","reason":"","version":candidate.version}
+		return true
+
+	func _process(_dt):
+		if status.has("pack_retry") and status.pack_retry.attempt>retries.size():
+			retries.append(preload("res://ui/download_notice.gd").describe(download_status()))
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	var cfg := {"origin":"","app_version":1}
+	var updater := Offline.new()
+	updater.store = Store.new()
+	var folder := OS.get_cache_dir().path_join("pack-test-%s"%Time.get_ticks_usec())
+	assert(DirAccess.make_dir_absolute(folder)==OK)
+	updater.store.root = folder
+	root.add_child(updater)
+	var sample := folder.path_join("sample.zip")
+	var writer := ZIPPacker.new()
+	assert(writer.open(sample)==OK)
+	assert(writer.start_file("sample")==OK)
+	assert(writer.write_file(PackedByteArray([7]))==OK)
+	assert(writer.close_file()==OK)
+	assert(writer.close()==OK)
+	var valid := FileAccess.get_file_as_bytes(sample)
+	var bad := valid.slice(0,12)
+	var hash := HashingContext.new()
+	hash.start(HashingContext.HASH_SHA256)
+	hash.update(bad)
+	var broken := {"url":"world.zip","sha256":hash.finish().hex_encode(),"group":"required","size":bad.size()}
+	var cached := {"url":"actors.zip","sha256":FileAccess.get_sha256(sample),"group":"required","size":valid.size()}
+	assert(DirAccess.rename_absolute(sample,updater.store.path(cached))==OK)
+	updater.doc.packs = {"world":broken,"actors":cached}
+	updater.body = bad
+	Engine.time_scale = 40
+	await updater.start(cfg)
+	assert(updater.requests==6 and not updater.activated and updater.status.reason=="pack_exhausted")
+	assert(updater.retries.size()==5)
+	for i in 5:
+		var dialog:Dictionary = updater.retries[i]
+		assert(dialog.title=="Lỗi giải nén" and dialog.ok==null and "world.zip" in dialog.content)
+		assert("%d/5"%(i+1) in dialog.content)
+	var notice := Notice.describe(updater.download_status())
+	assert(notice.title=="Lỗi tải tài nguyên" and "lỗi giải nén" in notice.content and "6 lần" in notice.content)
+	assert(notice.ok=={"op":"retry"} and updater.meter.complete==0)
+	assert(DirAccess.get_files_at(folder).size()==1)
+	updater.store.prior = updater.doc.duplicate(true)
+	updater.store.prior.version = "v1"
+	updater.store.prior.packs.world = cached.duplicate()
+	updater.store.prior.packs.world.url = "world.zip"
+	await updater.start(cfg)
+	assert(updater.requests==12 and not updater.activated and updater.status.version=="v1")
+	assert(updater.store.verified(updater.store.path(cached),cached))
+	Engine.time_scale = 1
+	assert(writer.open(sample)==OK)
+	assert(writer.start_file("index")==OK)
+	assert(writer.write_file(PackedByteArray([1,2,3]))==OK)
+	assert(writer.close_file()==OK and writer.close()==OK)
+	updater.body = FileAccess.get_file_as_bytes(sample)
+	var fixed := {"url":"world.zip","sha256":FileAccess.get_sha256(sample),"group":"required","size":updater.body.size()}
+	updater.doc.packs.world = fixed
+	assert(DirAccess.remove_absolute(sample)==OK)
+	updater.start(cfg)
+	var stage := updater.download_status()
+	assert(stage.opening_zip and stage.progress.complete==1 and stage.progress.percent==100)
+	var display := preload("res://ui/startup.gd").new()
+	root.add_child(display)
+	display.layout(Vector2(1280,720))
+	display.display(stage)
+	assert(display.lines[0].text=="Đang giải nén world.zip.")
+	await process_frame
+	assert(updater.activated and updater.requests==13 and updater.status.phase=="ready")
+	assert(display.finish_download(updater.download_status()))
+	assert(display.lines[1].text=="Tải tài nguyên thành công!")
+	assert(not display.finish_download(updater.download_status()))
+	display.free()
+	await updater.start(cfg)
+	assert(updater.requests==13 and updater.meter.pending.is_empty())
+	assert(DirAccess.remove_absolute(updater.store.path(fixed))==OK)
+	assert(DirAccess.remove_absolute(updater.store.path(cached))==OK)
+	assert(DirAccess.remove_absolute(folder)==OK)
+	updater.free()
+	print("PASS verified archive failure, bounded retries and intact fallback")
+	quit()

@@ -16,6 +16,15 @@ static func describe(data:Dictionary) -> Dictionary:
 	if not missing and not exhausted and retry.is_empty():
 		return {}
 	var name := str(data.get("progress",{}).get("file","")).get_slice("?",0).get_file()
+	if data.get("archive_error",false):
+		if exhausted:
+			return {"download_notice":true,"title":"Lỗi tải tài nguyên",
+				"content":"Có lỗi giải nén File %s, đã thử tải lại %d lần nhưng không có tác dụng. Hãy liên hệ với Admin hoặc hỗ trợ để được trợ giúp!"%[name,data.attempts],
+				"ok":{"op":"retry"},"cancel":null,"welcome":false}
+		if retry:
+			return {"download_notice":true,"title":"Lỗi giải nén",
+				"content":"Giải nén %s bị lỗi. Đang thử tải lại %d/%d lượt."%[name,retry.attempt,retry.limit],
+				"ok":null,"cancel":null,"welcome":false}
 	var text := "Có lỗi khi tải xuống File %s, "%name
 	if missing:
 		text += "hãy liên hệ với Admin hoặc hỗ trợ để được xử lý"

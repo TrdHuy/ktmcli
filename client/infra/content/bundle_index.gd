@@ -92,8 +92,11 @@ static func plan(groups:Dictionary,root:String,local:Dictionary) -> Dictionary:
 			result.files.append_array(missing)
 	return result
 
-static func install(staged:String,destination:String,hash:String,size:int) -> bool:
+static func install(staged:String,destination:String,hash:String,size:int,review:Dictionary={}) -> bool:
 	if not matches(staged,hash,size):
+		return false
+	if review.get("required_zip",false) and not preload("res://infra/content/archive.gd").readable(staged):
+		review.archive_error = true
 		return false
 	if DirAccess.make_dir_recursive_absolute(destination.get_base_dir())!=OK:
 		return false
