@@ -14,12 +14,15 @@ import zlib
 from inputs import read
 
 
-def build(root, env):
+def build(root, env, probe=None):
     folder = root / "tools/headless-client"
     folder.mkdir(parents=True)
     (root / "NuGet.Config").write_text("<configuration><packageSources><clear/></packageSources></configuration>")
-    for name in ["Journey", "Wire", "Program", "RoleSnapshot"]:
-        (folder / f"{name}.cs").write_bytes(read("Client", f"tools/headless-client/{name}.cs"))
+    if probe is not None:
+        (folder / "Program.cs").write_bytes(probe.read_bytes())
+    else:
+        for name in ["Journey", "Wire", "Program", "RoleSnapshot"]:
+            (folder / f"{name}.cs").write_bytes(read("Client", f"tools/headless-client/{name}.cs"))
     project = ET.fromstring(read("Client", "tools/headless-client/HeadlessClient.csproj"))
     project.find(".//TargetFramework").text = "net8.0"
     for entry in project.findall(".//Compile"):
