@@ -12,6 +12,8 @@ var config_logo:Texture2D:
 			queue_redraw()
 var textures := {}
 var download_art := {}
+var caption := preload("res://ui/atlas_image.gd").new()
+const CAPTIONS := [Vector2(-588,129),Vector2(255.5,129),Vector2(-588,226)]
 var downloading := true
 var current := 0
 var total := 0
@@ -32,7 +34,12 @@ func layout(view:Vector2):
 		size = view
 		arrange()
 
+func caption_rect(offset:Vector2) -> Rect2:
+	var ratio := Bar.scale_for(size)
+	return Rect2(size/2+offset*ratio,caption.extent(Vector2(353,36))*ratio)
+
 func prepare_download(images:Dictionary):
+	caption.enable(images,"role_intro_loading_title.png")
 	download_art = {
 		"back":images.get("role_intro_first.png"),"logo":images.get("role_intro_logo.png"),
 		"map_track":images.get("role_intro_loading_bg.png"),
@@ -73,6 +80,7 @@ func release():
 	hide()
 	background = null
 	config_logo = null
+	caption.disable()
 	download_art = {}
 	textures = {}
 	last_bytes_ms = -1
@@ -88,6 +96,7 @@ func display(data:Dictionary):
 	background = data.get("background")
 	downloading = updating
 	if not downloading:
+		caption.disable()
 		download_art = {}
 	if changed:
 		arrange()
@@ -146,6 +155,9 @@ func _draw():
 		draw_texture_rect(logo,Bar.intro_logo(size),false)
 	if downloading:
 		var ratio := Bar.scale_for(size)
+		if caption.texture:
+			for offset in CAPTIONS:
+				draw_texture_rect(caption.texture,caption_rect(offset),false)
 		Bar.draw_bar(self,art,Bar.download_track(size,192),current,true,false,ratio)
 		Bar.draw_bar(self,art,Bar.download_track(size,289),total,true,false,ratio)
 	else:
