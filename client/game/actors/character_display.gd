@@ -24,3 +24,10 @@ func refresh_peer(kind:String):
 	else:
 		name_color = Color(0.3443396,1,0.478243)
 		hp_color = Color(0.16907978,1,0)
+
+func clear():
+	show_mp = false
+	map_name = false
+	map_icon = false
+	map_color = Color.TRANSPARENT
+	map_size = Vector2.ZERO

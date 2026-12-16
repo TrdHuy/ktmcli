@@ -32,10 +32,16 @@ func reset():
 	for id in samples.keys():
 		remove(id)
 
-func remove(id:int):
-	if samples.has(id):
-		groups[samples[id].group].returned += 1
-		samples.erase(id)
+# Return the retired lifetime once. A duplicate release cannot deliver a
+# second destruction notice or put the same activation back in the FIFO.
+func remove(id:int) -> int:
+	if not samples.has(id):
+		return 0
+	var previous:Dictionary = samples[id]
+	previous.display.clear()
+	groups[previous.group].returned += 1
+	samples.erase(id)
+	return previous.serial
 
 # Only presentation uses this snapshot. Combat and movement read live state.
 static func describe(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,bot:bool,previous:Dictionary={}) -> Dictionary:
