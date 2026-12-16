@@ -16,6 +16,7 @@ static func frame(code:int,body) -> PackedByteArray:
 
 static func run(root,transport,team_view,guild_view):
 	var driver = transport.new()
+	group_names(driver.family,driver.guild)
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9,6:24,7:300,8:11,34:4,35:9,38:2,39:1}
@@ -122,6 +123,7 @@ static func guild(driver,root,guild_view):
 
 static func notifications(root,transport,box_type,board_type):
 	var driver = transport.new()
+	group_names(driver.family,driver.guild)
 	driver.active = true
 	var box = box_type.new()
 	root.add_child(box)
@@ -157,3 +159,19 @@ static func notifications(root,transport,box_type,board_type):
 	board.free()
 	driver.free()
 	print("PASS UTF-8 tips, 50060 typed input, ASCII replies, event, state and streak packets")
+
+static func group_names(family,guild):
+	var tips := []
+	# The original word check looks for one matching UTF-16 code unit.
+	for title in ["𐐀","🧩","💡!","𝟙","!?"]:
+		var intent := {"action":"create","title":title}
+		assert(not family.request(intent,9,0,tips))
+		assert(not guild.request(intent,{6:0},tips))
+		assert(tips.size()==2 and not guild.pending)
+		tips.clear()
+	for pair in [["𐐀A","??A"],["ớ","?"],["\u0301","?"],["\u203f","?"],["8!","8!"]]:
+		var intent := {"action":"create","title":pair[0]}
+		assert(family.request(intent,9,0,tips)==[50082,"9:"+pair[0]])
+		assert(guild.request(intent,{6:0},tips)==[50100,pair[1]])
+		assert(not tips)
+		assert(guild.snapshot()=={"close":true})

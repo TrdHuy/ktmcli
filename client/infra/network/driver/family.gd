@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+const GroupName = preload("res://infra/network/driver/group_name.gd")
 var choices := {}
 var listing := false
 var pending := {}
@@ -74,7 +75,7 @@ func request(intent:Dictionary,role:int,member:int,tips:Array) -> Array:
 			var title:String = intent.title
 			if title.is_empty():
 				tips.append("Hãy nhập tên gia tộc!")
-			elif RegEx.create_from_string("[\\p{L}\\p{Mn}\\p{Nd}\\p{Pc}]").search(title)==null:
+			elif not GroupName.has_word(title):
 				tips.append("Tên không thể chứa ký tự đặc biệt!")
 			else:
 				return [50082,"%d:%s"%[role,title]]
