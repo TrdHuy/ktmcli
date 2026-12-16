@@ -3,6 +3,7 @@ const Driver = preload("res://infra/network/driver/session.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 
 func _initialize():
+	check_duel()
 	var driver := Driver.new()
 	driver.role_id = 1
 	driver.character = {1:1,16:90}
@@ -42,3 +43,22 @@ func _initialize():
 	print("PASS combat_frames ",frames.mode)
 	driver.free()
 	quit()
+
+class Capture extends "res://infra/network/driver/session.gd":
+	var frames := []
+	func write_frame(packet:PackedByteArray) -> Error:
+		frames.append(packet)
+		return OK
+
+func check_duel():
+	var sender := Capture.new()
+	sender.role_id = 9
+	preload("res://tests/combat_order.gd").check_duel(sender,preload("res://infra/network/session.gd"))
+	for text in ["9:1","9:3","9:-1","2:3","9:2147483648"]:
+		sender.duel.receive(50139,text,[],[],9,false)
+	assert(sender.duel.take_attackers()==[1,3])
+	assert(sender.duel.take_attackers().is_empty())
+	assert(sender.duel.take_result().is_empty())
+	var tips := []
+	assert(sender.duel.request({"role":2},{},tips).is_empty() and tips.size()==1)
+	sender.free()
