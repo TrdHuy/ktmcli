@@ -53,7 +53,7 @@ func outside(id:int,style:Dictionary,prefs:Array):
 
 func begin(data:Dictionary) -> ShaderMaterial:
 	var prefs:Array = data.get("display",[])
-	var now:float = data.get("elapsed",0.0)
+	var now:float = data.get("glow_elapsed",data.get("elapsed",0.0))
 	if now<time:
 		clear()
 	time = now
@@ -113,7 +113,7 @@ func batch(id:int,part:Array,point:Vector2,tint:Color) -> MultiMesh:
 	if actor.has("clipped"):
 		return null
 	var state:Dictionary = actor.layers.get(int(part[3]),{})
-	if not state or time<state.start+DELAY:
+	if not state or time+0.000001<state.start+DELAY:
 		return null
 	var mesh:MultiMesh = state.mesh
 	if not mesh:
