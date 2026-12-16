@@ -61,6 +61,8 @@ static func run(root,profile,model,modify,storage):
 		grid.prompt.ok.pressed.emit()
 		assert(grid.prompt.visible and grid.events.is_empty())
 		grid.prompt.content.text = "<b>Item</b>"
+		grid.prompt.preview.pressed.emit()
+		assert(grid.prompt.inspection=={"op":"inspect_item","row":source})
 		grid.prompt.ok.pressed.emit()
 		var post = grid.events.pop_front()
 		assert(post.op=="warehouse" and post.content=="Item")

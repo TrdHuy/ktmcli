@@ -108,6 +108,8 @@ static func run(root,store_script,model,view,codec):
 	var sharing:Dictionary = panel.events.pop_front().actions[1].intent
 	panel.act(sharing)
 	assert(panel.advertisement.channel.item_count==5)
+	panel.advertisement.preview.pressed.emit()
+	assert(panel.advertisement.inspection=={"op":"inspect_item","row":panel.grids[1].get_child(0).entry.source})
 	panel.advertisement.ok.pressed.emit()
 	assert(panel.events.is_empty() and panel.advertisement.warning.contains("quảng bá"))
 	panel.advertisement.channel.select(4)

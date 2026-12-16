@@ -12,6 +12,16 @@ func verify():
 	view.startup.hide()
 	var area := root.get_visible_rect().size
 	view.layout(area)
+	# A top-level child of a bag could obscure its own item detail panel.
+	for ad in [view.warehouse.advertisement,view.bag.advertisement,view.profile.gear.prompt]:
+		assert(not ad.top_level and ad in view.layers.on_top.get_children())
+		assert(ad.get_index()<view.item_details.get_index())
+		var source := {1:33,2:7,9:1}
+		ad.present({"action":"share"},{"source":source,"id":7,"name":"Đá","count":1},{},"")
+		ad.preview.pressed.emit()
+		assert(view.drain()==[{"op":"inspect_item","row":source}])
+		assert(view.drain().is_empty() and ad.visible)
+		ad.dismiss()
 	var probe := Button.new()
 	probe.toggle_mode = true
 	probe.position = area/2-Vector2(120,60)
