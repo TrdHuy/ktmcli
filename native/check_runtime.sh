@@ -6,7 +6,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods)
+    suites=(crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -50,6 +50,8 @@ for mode in compare native; do
             grep -F "PASS native skill support 190/221 $mode" "$log"
         elif [[ $suite == travel ]]; then
             grep -F "PASS travel $mode" "$log"
+        elif [[ $suite == crafting ]]; then
+            grep -F "PASS crafting $mode" "$log"
         elif [[ $suite == commerce ]]; then
             grep -F "PASS commerce $mode" "$log"
         elif [[ $suite == tasks ]]; then
