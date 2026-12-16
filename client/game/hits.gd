@@ -36,11 +36,20 @@ func queue(event:Dictionary,point:Vector2):
 			row.size = 36
 	pending.get_or_add(event.target,[]).append(row)
 
-func advance(now:int,origin:Vector2,hero=null,players:Dictionary={},monsters:Dictionary={},fallen:Dictionary={}) -> Array:
+func advance(now:int,origin:Vector2,hero=null,players:Dictionary={},monsters:Dictionary={},fallen:Dictionary={},turns:Variant=null) -> Array:
 	for id in last.keys():
 		if now-last[id]>=100:
 			last.erase(id)
-	for id in pending.keys():
+	if turns!=null:
+		# A hit may arrive before the population snapshot in the same frame.
+		# Discard unknown targets only after that snapshot has been applied.
+		for id in pending.keys():
+			var first:Dictionary = pending[id][0]
+			if first.monster and not monsters.has(id) and not fallen.has(id):
+				pending.erase(id)
+	for id in (pending.keys() if turns==null else turns):
+		if not pending.has(id):
+			continue
 		if now-last.get(id,-100)<100:
 			continue
 		var row:Dictionary = pending[id].pop_front()

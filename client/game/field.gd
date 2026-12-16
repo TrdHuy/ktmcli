@@ -1024,8 +1024,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
 	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots,dt)
+	var turns:Dictionary = display_queue.render_turns(local_actor)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
-	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen,turns),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"glow_elapsed":glow_elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -1051,7 +1052,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		state.selection = preload("res://game/actors/selection.gd").locate(
 			sprite_index.marked,origin,players,creatures,fallen,sprite_index.residents)
 	if other_actions:
-		tick_other_actions()
+		tick_other_actions(turns)
 	state.mounted = riding
 	state.lift = posture.lift
 	state.trail = posture.trail
@@ -1147,7 +1148,7 @@ func queue_other_action(id:int,process:Dictionary,finish:Dictionary={}):
 		other_actions[id] = OtherActions.new()
 	other_actions[id].enqueue(process,finish)
 
-func tick_other_actions():
+func tick_other_actions(turns:Variant=null):
 	for id in other_actions.keys():
 		if not other_actions.has(id):
 			continue
@@ -1159,7 +1160,8 @@ func tick_other_actions():
 		elif not players.has(id) and not creatures.has(id) and not sprite_index.residents.has(id):
 			other_actions.erase(id)
 			continue
-		other_actions[id].tick()
+		if turns==null or turns.has(id):
+			other_actions[id].tick()
 
 var sprite_index = preload("res://game/actors/sprite_index.gd").new()
 var creatures := {}
@@ -1367,6 +1369,7 @@ func steer(vitals:Dictionary,events:Array,data:Dictionary={}):
 	apply_motion(events,data)
 
 func apply_motion(events:Array,data:Dictionary={}):
+	bot_headers = data.get("bot_headers",bot_headers)
 	if online and (not alive)!=leader_action.dead:
 		leader_action.advance(0,alive,false,false,false,motion.facing,0)
 		motion.cancel()
