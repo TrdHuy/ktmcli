@@ -17,6 +17,8 @@ PORTS = {41911: 41911, 41970: 41970, 41980: 42980}
 
 
 class Tablet:
+    model = "SM-X236B"
+
     def __init__(self, serial):
         if not serial or serial.startswith("emulator-"):
             raise ValueError("Choose an authorized tablet explicitly")
@@ -39,11 +41,14 @@ class Tablet:
         if PACKAGE + "/" not in self.shell("dumpsys window | grep mCurrentFocus="):
             raise RuntimeError("App lost foreground")
 
-    def install(self, apk):
-        if self.shell("getprop", "ro.product.model").strip() != "SM-X236B":
+    def validate_display(self):
+        if self.shell("getprop", "ro.product.model").strip() != self.model:
             raise RuntimeError("Unexpected tablet model")
         if "1920, 1200" not in self.shell("dumpsys display | grep mCurrentDisplayRect"):
             raise RuntimeError("Expected landscape tablet")
+
+    def install(self, apk):
+        self.validate_display()
         aapt = shutil.which("aapt")
         if not aapt:
             tools = Path(os.environ["ANDROID_HOME"]) / "build-tools"
@@ -129,7 +134,7 @@ class Tablet:
             path.write_bytes(self.adb("exec-out", "screencap", "-p"))
 
     def stop(self):
-        if self.shell("getprop", "ro.product.model").strip() != "SM-X236B":
+        if self.shell("getprop", "ro.product.model").strip() != self.model:
             raise RuntimeError("Unexpected tablet during cleanup")
         self.shell("am", "force-stop", PACKAGE)
         # pidof exits 1 when no matching process exists.
