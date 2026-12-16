@@ -129,6 +129,7 @@ CASES = {
     "voice_lifecycle": "speech pool reuse",
     "clip_player": "clip lifecycle",
     "voice_http": "voice http",
+    "service_jobs": "deferred service queue",
     "sdk_http": "sdk http",
     "connection": "connection lifecycle",
     "browser_link": "browser gateway",
