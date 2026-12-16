@@ -83,8 +83,19 @@ static func run(root,transport,wire,field):
 	game.apply_motion(driver.take_motion())
 	stage.advance(21,driver.steering,start+3000)
 	assert(driver.steering.is_empty() and game.players[12].hp==100)
-	driver.ingest(bot_death)
-	assert(stage.fallen_at.has(12))
+	# Damage results never replace a bot's life. Only an already empty
+	# life bar at result processing time starts its death animation.
+	var hit := {1:9,2:12,3:4,4:100,5:0}
+	driver.ingest(wire.frame(45014,driver.Proto.encode("skill_result",hit)))
+	assert(driver.take_hits().size()==1 and stage.fallen_at.is_empty() and driver.bots[12][16]==100)
+	driver.ingest(wire.frame(166,driver.Proto.encode("sprite_life_change_data",{1:12,2:0,5:100})))
+	assert(driver.bots[12][16]==0 and stage.fallen_at.is_empty())
+	driver.ingest(wire.frame(45014,driver.Proto.encode("skill_result",hit.merged({3:0},true))))
+	assert(stage.fallen_at.is_empty())
+	var results := PackedByteArray()
+	driver.Proto.append_value(results,1,"skill_result",hit.merged({1:11,5:30},true))
+	driver.ingest(wire.frame(45022,results))
+	assert(stage.fallen_at.has(12) and driver.bots[12][16]==0 and driver.take_hits().is_empty())
 	driver.ingest(first+second+wire.frame(127,"11:0")+wire.frame(50074,"12:55")+moving)
 	driver.advance_people(25)
 	game.apply_motion(driver.take_motion())

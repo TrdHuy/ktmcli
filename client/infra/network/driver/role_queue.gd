@@ -76,6 +76,10 @@ func loaded(reply:Dictionary,actors:Dictionary,player:bool,steering:Array):
 		event.merge({"from":origin,"to":Vector2(-1,-1) if path else dest,"nodes":path,"walk":event.action==WALK})
 	elif event.action==DEATH:
 		event.hp = 0
-		if not player and not fallen_at.has(id):
-			fallen_at[id] = Time.get_ticks_msec()
+		if not player:
+			bot_death(id)
 	steering.append(event)
+
+func bot_death(id:int):
+	if live.has(id) and not fallen_at.has(id):
+		fallen_at[id] = Time.get_ticks_msec()
