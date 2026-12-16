@@ -116,6 +116,7 @@ CASES = {
     "quest_routes": "quest routes",
     "auto_numbers": "eight numeric settings",
     "auto_path": "single selection",
+    "scene_objects": "scene object groups",
     "sprite_index": "sprite index",
     "portal_replies": "portal reply",
     "map_lifecycle": "map lifecycle",
