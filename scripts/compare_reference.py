@@ -148,7 +148,7 @@ def compare(kind, label, total, sources, libraries=()):
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
                               "bool IsCanBeSold","bool HaveItem",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
-                              "CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
+                              "void CalculateSignetEnhance","CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
                               "StarLevelStruct StarCalculation", "string GetItemName(GoodsData itemGD, bool includeEnhanceName = true)"):
                 if signature.startswith("string GetItemName"):

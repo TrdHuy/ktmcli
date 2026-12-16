@@ -91,3 +91,22 @@ static func positions(details,gear,cases:Array):
 		assert(details.type_name(id)==row.detail,str(row))
 		assert(details.compare_slot(id)==row.slot,str(row))
 	print("PASS comparison positions, equipment captions and weapon names ",cases.size())
+
+static func signets(model,levels:Dictionary,cases:Array):
+	assert(cases.size()==4000)
+	model.target = 1
+	model.slots = {0:2}
+	var missing := []
+	for row in cases:
+		var level := int(row.level)
+		model.stock = {1:{14:{0:"%d|%d"%[level,row.xp]}},2:{9:int(row.stones)}}
+		var expected := "+%d (%d/%d)"%[level,row.xp,levels[str(level)].UpgardeExp]
+		if row.next==-1:
+			# Keep the current value when there is no next tier to display.
+			missing.append("%d:%d"%[level,row.stones])
+		else:
+			expected += " => +%d (%d/%d)"%[row.next,row.rest,levels[str(int(row.next))].UpgardeExp]
+		assert(model.preview(levels)==expected,str(row))
+	missing.sort()
+	assert(missing==["1000:0","1000:1","1000:100","1000:1000","997:1000","998:1000","999:1","999:1000"])
+	print("PASS signet projections ",cases.size()-missing.size(),", missing next tier ",missing.size())
