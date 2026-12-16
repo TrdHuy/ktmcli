@@ -6,16 +6,19 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from inputs import read
 from map_packs import DEST, blob, decode, plan
+from region_data import markers
 
 
 def reference(root, configs):
     folder = "Assets/Scripts/FSPlay/"
     src = read("Client", folder + "GameEngine/Scene/GScene_Load.cs").decode("utf-8-sig")
+    utilities = read("Client", folder + "GameEngine/Logic/Global.cs").decode("utf-8-sig")
+    start = utilities.index("public static GTeleport GetTeleport(")
+    portal = utilities[start:utilities.index("\n        }", start)+10]
     models = read("Client", folder + "KiemVu/Loader/Loader_Monster.cs").decode(
         "utf-8-sig"
     )
@@ -34,6 +37,7 @@ def reference(root, configs):
             ) : models.index("#region MonsterActionSet")
         ],
         "} partial class Probe {",
+        portal,
     ]
     for name in ["NPCList", "MonsterList", "GrowPointList", "Zone"]:
         start = src.index("private void LoadMinimap" + name + "(")
@@ -94,11 +98,8 @@ def main():
             for category in totals:
                 totals[category] += len(points[category])
                 if category == "portal":
-                    rows_xml = ET.fromstring(configs[key]["teleports.xml"]).findall("Teleports/Teleport")
-                    assert len(rows_xml) == len(points[category])
-                    for portal, xml in zip(points[category], rows_xml):
-                        assert portal[4:] == [int(xml.get(k)) for k in ("To", "Key", "ToX", "ToY", "Radius")]
-                        assert 0 <= portal[5] <= 255 and portal[8] >= 0
+                    assert points[category] == row[category] == markers(configs[key], {})[category], key
+                    assert all(0 <= p[5] <= 255 and p[8] >= 0 for p in points[category])
                 else:
                     assert [p[1:] for p in points[category]] == row[category], (
                         key,
