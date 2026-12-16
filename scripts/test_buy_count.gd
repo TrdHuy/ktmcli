@@ -17,7 +17,7 @@ func npc():
 	ui.position = (root.get_visible_rect().size-ui.size)/2
 	ui.display({"open":true,"currency":1,"name":"Cửa hàng","offers":[{"name":"Thuốc","price":5,
 		"unit_text":"5","guild_cost":0,"shop":{"listing":{11:0}},"discount":false,
-		"maximum":4,"id":7,"exists":true}]})
+		"maximum":4,"id":7,"source":{2:80},"exists":true}]})
 	ui.select(0)
 	return ui
 
