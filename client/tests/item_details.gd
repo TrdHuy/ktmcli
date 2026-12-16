@@ -45,6 +45,7 @@ static func run(root,model,view,stars):
 	check_shop(panel,details,items,symbols)
 	check_gear(panel,details,items,symbols)
 	check_signet(panel,details,items,symbols)
+	check_forge(details)
 	check_hidden(panel,details,items,symbols)
 	check_wrapped_labels(panel,result)
 	shop.listing[10] = 11
@@ -83,6 +84,12 @@ static func special(details,template:Dictionary):
 	var lines:Array = details.details(row,worn,items,symbols).main.lines
 	assert(lines.has(["Set(2/3)","6060ff"]) and lines.has(["Boot","fff200"]) and lines.has(["Charm","c2c2c2"]))
 	assert(lines.has(["(2 cái)Hit: +5","2df600"]) and lines.has(["(3 cái)Ice: -4","c2c2c2"]))
+	var owned := [{2:1,3:-1},{2:1,3:4},{2:1,3:5},{2:1,3:99},{2:1,3:100}]
+	lines = details.details(row,worn,items,symbols,{"owned":owned}).main.lines
+	assert(lines.has(["Set(3/3)","6060ff"]) and lines.has(["Charm","c2c2c2"]))
+	owned.append({2:1,3:9})
+	lines = details.details(row,worn,items,symbols,{"owned":owned}).main.lines
+	assert(lines.has(["Set(4/3)","6060ff"]) and lines.has(["Charm","fff200"]))
 	worn[9] = {2:1}
 	assert(details.details(row,worn,items,symbols).main.lines.has(["(3 cái)Ice: -4","2df600"]))
 	item.DetailType = 12
@@ -289,3 +296,20 @@ static func check_signet(panel,details,items:Dictionary,symbols:Dictionary):
 	details.levels.clear()
 	items.erase("73")
 	print("PASS both signet tracks, five elements, partial and absent parameters")
+
+static func check_forge(details):
+	var item := {"DetailType":1,"ListEnhance":[]}
+	for key in ["ignoreresist_p","ice_resisttime","missing"]:
+		item.ListEnhance.append({"EnhMAName":key,"EnhMAPA1Min":4,"EnhMAPA2Min":0,"EnhMAPA3Min":0,"EnhTimes":4 if not item.ListEnhance else 12})
+	var symbols := {"names":{"ignoreresist_p":{"Description":"{0} <color=yellow>{1}%</color>"},"ice_resisttime":{"Description":"Ice: <color=red>{0}</color>"}}}
+	var lines := []
+	details.enhancement(item,4,1,symbols,lines)
+	assert(lines[1]==["Cường hóa: (4/12)","057aff"])
+	assert(lines[2]==details.colored_row("(+4)   <color=#ffe552>Kim</color> <color=yellow>+4%</color>","2df600"))
+	assert(lines[3]==["(+12) Ice: -4","c2c2c2"])
+	assert(lines[4]==["Symbol Not Found :missing","ffffff"])
+	item.ListEnhance.resize(1)
+	lines.clear()
+	details.enhancement(item,0,1,symbols,lines)
+	assert(lines[2]==["(+4) Kim +4%","c2c2c2"])
+	print("PASS set slots, active enhancement colors, missing symbols and unreached ranks")
