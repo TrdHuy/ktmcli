@@ -103,6 +103,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--magic":
 		call_deferred("compare_magic",args[1])
 		return
+	if args.size()==2 and args[0]=="--visits":
+		call_deferred("compare_visits",args[1])
+		return
 	if args.size()==2 and args[0]=="--routing":
 		call_deferred("compare_routing",args[1])
 		return
@@ -1243,6 +1246,30 @@ func check_gates():
 	assert(driver.transfer and not driver.active and driver.spawn==Vector2(300,500) and driver.character[15]==3)
 	driver.free()
 	print("PASS portal radius, level, warning reset, errors, role and destination")
+
+func compare_visits(path:String):
+	const Visits = preload("res://infra/network/driver/server_history.gd")
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	var temp := "user://visits-%d.cfg"%OS.get_process_id()
+	assert(not FileAccess.file_exists(temp))
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var visits := Visits.new()
+		visits.path = temp
+		if row.step==0:
+			visits.preferences.set_value("last","history",int(row.legacy))
+			visits.preferences.set_value("last","sent",bool(row.sent))
+		var packet := visits.visit(row.user,int(row.id),int(row.stamp))
+		assert(packet==row.hex.hex_decode(),str(count))
+		assert(visits.preferences.get_value("users",row.key.sha256_text())==row.recent,str(count))
+		assert(visits.preferences.get_value("users",Visits.FALLBACK.sha256_text())==row.fallback)
+		assert(visits.preferences.get_value("last","id")==row.last)
+		if row.step==11:
+			assert(DirAccess.remove_absolute(ProjectSettings.globalize_path(temp))==OK)
+		count += 1
+	print("PASS server visits ",count)
+	quit()
 
 func compare_routing(path:String):
 	const Route = preload("res://infra/network/driver/server_switch.gd")
