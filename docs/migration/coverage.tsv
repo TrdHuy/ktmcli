@@ -480,7 +480,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffDetailBox.cs
 Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_PKSelectionBox.cs	543864667345cafa84882f2e0e795f0ce2de76a3	PORTED	client/ui/pk_modes.gd	128	client/tests/pk_modes.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfo.cs	d24814893a6c85f773a75956705d1b2dc7ebd70a	PORTED	client/ui/browse_row.gd	128	client/tests/browse_rows.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationReport.cs	9120a1f9b438d5fd6191065eda47fac426471379	PORTED	client/ui/player_location.gd	128	client/tests/browse_rows.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs	5121a7776b466b0af78ce7bc51efaa2369c7f5c3	PARTIAL	client/game/actors/character_travel.gd	128	scripts/test_character_travel.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FollowTarget.cs	0bf01edf12fa5d9191c22be569757c58c71efe8f	PORTED	client/game/radar.gd	128	client/tests/radar.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/GroupScale.cs	74d59965286b13d23d4aeffd75ced43d8873e09f	PORTED	client/ui/reward_hint.gd	128	client/tests/reward_hint.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/HintItem/UIHintItemText.cs	ab50517efac89592ffbe24b7e7697d109bcd32f6	PORTED	client/ui/reward_hint.gd	128	client/tests/reward_hint.gd
@@ -800,3 +799,4 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/KTTimerManager.cs	07c7189ecb698
 Assets/Scripts/FSPlay/KiemVu/Utilities/TTMonoBehaviour.cs	27925132ae57057c310bcf9fdbae6be55c44fc93	PORTED	client/ui/frame_tasks.gd	128	scripts/reference/Timers.cs
 Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs	2c128e80094a146684ec62877f2631fe91ee78da	PORTED	client/infra/network/driver/session.gd	128	scripts/reference/History.cs
 Assets/Scripts/FSPlay/GameEngine/Network/Session.cs	c60b998657e39b4dc12e227bf6a13028de1eccae	PARTIAL	client/infra/network/driver/session.gd	128	scripts/reference/History.cs
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs	5121a7776b466b0af78ce7bc51efaa2369c7f5c3	PORTED	client/game/actors/character_travel.gd	128	client/tests/play_constants.gd

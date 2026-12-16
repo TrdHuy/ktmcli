@@ -33,6 +33,8 @@ def compare(kind, label, total, sources, libraries=()):
                     source.write_bytes(read("Client",key))
         if kind == "formatting":
             enum_types(folder, ("MoneyType","GuildRank","FamilyRank","Sex"))
+            (folder / "PlayConstants.cs").write_bytes(read("Client",
+                "Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs"))
             source = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs").decode("utf-8-sig")
             start = source.index("private const string MoneyIconBundleDir")
             members = [source[start:source.index("public static void GetMoneyDisplayImage(",start)]]
@@ -501,7 +503,7 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
-    compare("formatting", "UI formatting", 114, [])
+    compare("formatting", "UI formatting", 115, [])
     compare("history", "session history", 96, [
         "FSPlay/GameEngine/"+file+".cs" for file in ("Data/GData","Network/Session","Network/GameInstance")
     ])
