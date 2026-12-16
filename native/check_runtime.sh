@@ -6,7 +6,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog)
+    suites=(dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -32,6 +32,9 @@ for mode in compare native; do
         elif [[ $suite == lua_dialog ]]; then
             for code in 50005 50006 50030 50031 50033; do grep -Fq "KTM_DIALOG $mode $code" "$log"; done
             grep -F "PASS lua dialog driver $mode" "$log"
+        elif [[ $suite == population ]]; then
+            grep -Fq "KTM_POPULATION $mode SNAPSHOT" "$log"
+            grep -F "PASS population driver $mode" "$log"
         elif [[ $suite == welfare ]]; then
             for step in OPEN SNAPSHOT EVENTS; do grep -Fq "KTM_WELFARE $mode $step" "$log"; done
             grep -F "PASS welfare driver $mode" "$log"
