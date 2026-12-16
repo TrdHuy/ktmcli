@@ -89,7 +89,7 @@ APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào ma
 
 ## Phạm vi tích hợp trên nhánh QA
 
-Với 152 đường dẫn có đích ktmcore, 56 đã có đường chạy qua binding, 17 đã đối chiếu dữ liệu và 79 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
+Với 152 đường dẫn có đích ktmcore, 72 đã có đường chạy qua binding, 6 đã đối chiếu dữ liệu và 74 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
 
 | Bộ kiểm tra local | Phần đã nối vào game | Giới hạn |
 |---|---|---|
@@ -105,3 +105,14 @@ Với 152 đường dẫn có đích ktmcore, 56 đã có đường chạy qua b
 | draw, calendar | Trạng thái Chúc phúc và vòng quay, lịch, điều kiện và xem thưởng | Dùng đồng hồ mô phỏng. Chưa kiểm thiết bị |
 
 Bộ kiểm tra server_switch ở 7400c4e và forge ở 953e2108 đạt compare và native trên Linux. Phần đọc thuộc tính ở 9b6c82b và lịch hiển thị sát thương ở e1019cc có test C++ riêng. Đã nối đồng hồ trạng thái theo nhóm ở cb500b21 và thứ tự địch ở c33b11df.
+
+### Đối chiếu tại bản core a7e9d325
+
+| Smoke Linux | Phần đã chạy bằng C++ | Phần giữ ở Godot |
+|---|---|---|
+| combat_frames | Đọc 45014 và 45022, cập nhật HP, buff, danh sách kỹ năng, hồi chiêu, thách đấu và danh sách người tấn công | Thông báo, hiển thị sát thương và gửi lệnh |
+| welfare | Thêm giải mã 26, 50064, 50081, 50124 và 50154 bằng schema C++. Đối chiếu lại sò, vòng đấu, cầu phúc, thưởng và thẻ tháng đã nối ở fc3e9bcc | Dựng bảng, thông báo và quản lý cửa sổ |
+| resource_blocks | Giải mã tệp tương thích, đếm phép xử lý cả khi bước cuối vừa đủ 262.144 phép | Đọc tệp, chờ khung hình và chuyển byte sang bộ nạp. ZIP chuyển đổi không đi qua bước này |
+| spatial, travel | Tọa độ, tiếp cận mục tiêu, hướng, camera, chỉ mục bản đồ, lấy mẫu di chuyển, thể lực và theo sau | Giữ trạng thái camera, tích phân đường đi và các hàm hình học khác |
+
+Bản QA bật compare hoặc native bằng native/runtime.py. Bản thông thường vẫn dùng GDScript. Thử với dữ liệu tổng hợp trên Linux, chưa nghiệm thu trên máy Android.
