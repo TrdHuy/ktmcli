@@ -38,13 +38,24 @@ func verify():
 	assert(clip.loop_mode==AudioStreamWAV.LOOP_FORWARD and clip.loop_begin==0)
 	assert(clip.loop_end==clip.data.size()/4 and not music.begin_login())
 	var playing := weakref(music.get_stream_playback()) as WeakRef
-	music.change(map_track)
+	music.change(map_track,true)
+	music.advance(0.09,0)
+	assert(music.login and music.playing and music.stream==clip and is_equal_approx(music.volume_linear,1))
+	music.attach(map_track)
 	assert(not music.playing and music.stream==map_track and map_track.loop_mode==AudioStreamWAV.LOOP_DISABLED)
+	music.advance(0.92,0)
+	assert(music.silent==2 and not music.playing and is_zero_approx(music.volume_linear))
+	for i in 7:
+		music.advance(1.0,0)
+	assert(music.silent==9 and not music.playing)
+	music.advance(1.0,0)
+	assert(music.playing and is_zero_approx(music.volume_linear))
+	var silent := weakref(music.get_stream_playback()) as WeakRef
 	music.change(null)
 	music.free()
 	var deadline := Time.get_ticks_msec()+3000
-	while playing.get_ref() and Time.get_ticks_msec()<deadline:
+	while (playing.get_ref() or silent.get_ref()) and Time.get_ticks_msec()<deadline:
 		await process_frame
-	assert(not playing.get_ref())
+	assert(not playing.get_ref() and not silent.get_ref())
 	print("PASS login audio repeat, one request, map handoff and stale completion")
 	quit()

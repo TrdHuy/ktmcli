@@ -436,8 +436,7 @@ func load_pending():
 			return
 	if flow and flow==perf.active:
 		perf.resources(loading.measure)
-	if not music.login and loading.get("track"):
-		music.change(loading.track)
+	music.change(loading.get("track"),true)
 	if flow and flow==perf.active:
 		perf.mark("map_2d_ready")
 	loading.stage = "complete"
@@ -449,7 +448,7 @@ func load_pending():
 	print("REGION_ASSETS_READY ",id)
 	perf.mark("wait_server")
 	if music.login:
-		music.change(loading.get("track"))
+		music.attach(loading.get("track"))
 	await connection.finish_region(true)
 	if flow and flow==perf.active:
 		if connection.phase=="playing":
@@ -532,7 +531,7 @@ func play_click(level:int):
 		click.play()
 
 func background(delta:float,level:int,phase:String):
-	if phase=="playing":
+	if phase=="playing" or (phase=="loading_region" and loading.get("stage")=="complete"):
 		music.advance(delta,level)
 	elif phase not in ["entering","loading_region"]:
 		if content.loader.map_tiles.slots:

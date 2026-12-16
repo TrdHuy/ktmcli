@@ -30,17 +30,22 @@ func login_ready(request:int,clip:AudioStreamWAV):
 	stream = clip
 	play()
 
+# Start counting map silence at 100%. The login scene still owns the
+# speaker until the loading panel finishes its final short wait.
+func change(clip:AudioStreamWAV,keep_login:=false):
+	cycle.release()
+	if clip:
+		cycle.begin(clip.get_length(),true,10.0)
+	if not (login and keep_login):
+		attach(clip)
 
-func change(clip:AudioStreamWAV):
+func attach(clip:AudioStreamWAV):
 	revision += 1
 	login = false
 	stop()
 	stream = clip
 	settings_in = 0.2
 	last_level = -1
-	cycle.release()
-	if clip:
-		cycle.begin(clip.get_length(),true,10.0)
 
 func poll(delta:float):
 	if login or not stream:
@@ -50,6 +55,9 @@ func poll(delta:float):
 		play()
 
 func advance(delta:float,level:int):
+	if login:
+		cycle.advance(delta,false)
+		return
 	if not stream:
 		return
 	settings_in -= delta
