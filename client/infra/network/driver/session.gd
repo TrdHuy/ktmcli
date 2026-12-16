@@ -310,7 +310,7 @@ func update_npc_states(code:int,body:PackedByteArray):
 			break
 
 const OtherRoles = preload("res://infra/network/driver/other_roles.gd")
-const SpecialEvents = preload("res://infra/network/driver/special_events.gd")
+var special_events = preload("res://infra/network/driver/core_special_events.gd").new()
 
 func people_reply(code:int,body:PackedByteArray):
 	OtherRoles.receive(code,body,people,tips)
@@ -326,7 +326,7 @@ var trade = preload("res://infra/network/driver/trade.gd").new()
 var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
 var stalls = preload("res://infra/network/driver/stalls.gd").new()
 var shop = preload("res://infra/network/driver/shop.gd").new()
-var welfare = preload("res://infra/network/driver/welfare_tabs.gd").new()
+var welfare = preload("res://infra/network/driver/core_welfare_tabs.gd").new()
 var guild = preload("res://infra/network/driver/core_guild.gd").new()
 var family = preload("res://infra/network/driver/core_family.gd").new()
 var mail = preload("res://infra/network/driver/core_mail.gd").new()
@@ -599,7 +599,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					character[35] = team.leader
 				continue
 			if frame[0] in [50072,50095,50154,50135,26] or Charts.TYPES.has(frame[0]):
-				SpecialEvents.receive(frame[0],frame[1],boards,tips)
+				special_events.receive(frame[0],frame[1],boards,tips)
 				continue
 			if BOARDS.has(frame[0]):
 				var row = Proto.decode(BOARDS[frame[0]],Proto.unwrap(frame[1]))

@@ -195,7 +195,10 @@ client/infra/network/driver/core_guild.gd	M5	ktmcli/adapter	INTEGRATED	scripts/t
 client/infra/network/driver/core_link.gd	M10	ktmcli/infra	INTEGRATED	docs/migration/core-runtime.md · 47d067e	-
 client/infra/network/driver/core_mail.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_groups.gd | ktmcore 9af3105 | QA: groups · docs/migration/core-runtime.md	-
 client/infra/network/driver/core_server_switch.gd	M4	ktmcli/adapter	INTEGRATED	scripts/test_core_server_switch.gd | ktmcore 9af3105 | QA: server_switch · docs/migration/core-runtime.md	-
+client/infra/network/driver/core_special_events.gd	M3	ktmcli/adapter	PARITY_PASS	scripts/test_core_welfare.gd | ktmcore 9af3105	-
 client/infra/network/driver/core_team.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_team.gd | ktmcore 9af3105 | QA: team · docs/migration/core-runtime.md	-
+client/infra/network/driver/core_welfare_page.gd	M3	ktmcli/adapter	PARITY_PASS	scripts/test_core_welfare.gd | ktmcore 9af3105	-
+client/infra/network/driver/core_welfare_tabs.gd	M3	ktmcli/adapter	PARITY_PASS	scripts/test_core_welfare.gd | ktmcore 9af3105	-
 client/infra/network/driver/core_world_login.gd	M4	ktmcli/adapter	INTEGRATED	native/world_login.cpp | scripts/test_core_world_login.gd · a8bee4d | QA: world_login · docs/migration/core-runtime.md	-
 client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 client/infra/network/driver/creation.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs
@@ -657,6 +660,7 @@ scripts/test_core_tasks.gd	M8	ktmcli/tests	PARITY_PASS	native/tasks.cpp | script
 scripts/test_core_team.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_team.gd | ktmcore 9af3105	-
 scripts/test_core_transport.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	-
 scripts/test_core_travel.gd	M6	ktmcli/tests	PARITY_PASS	native/travel.cpp | scripts/test_core_travel.gd · a8bee4d	-
+scripts/test_core_welfare.gd	M3	ktmcli/tests	PARITY_PASS	scripts/test_core_welfare.gd | ktmcore 9af3105	-
 scripts/test_core_world_login.gd	M4	ktmcli/tests	PARITY_PASS	native/world_login.cpp | scripts/test_core_world_login.gd · a8bee4d	-
 scripts/test_dialog_frame.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_download_notice.gd	M10	ktmcli/tests	TODO	-	-

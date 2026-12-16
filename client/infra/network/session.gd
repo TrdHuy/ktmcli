@@ -246,7 +246,7 @@ func perform(op:String,data:Dictionary):
 					phase = "disconnected"
 		"shells","rounds","draw","prayer","standings":
 			if phase=="playing":
-				var packet:Array = preload("res://infra/network/driver/special_events.gd").request(op,data)
+				var packet:Array = driver.special_events.request(op,data)
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
 					phase = "disconnected"
