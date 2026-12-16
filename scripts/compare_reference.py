@@ -13,6 +13,10 @@ from reference_scene import scene_helpers, item_keys, enum_types
 from visuals import FILES
 
 
+ROUTE_SOURCES = [
+    "FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs",
+    "Server/Data/WebLoginToken.cs", "Server/Data/KuaFuServerLoginData.cs",
+]
 NUMBER_SOURCES = [
     "FSPlay/GameFramework/Logic/StdErrorCode.cs",
     "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs", "FSPlay/GameEngine/Common/ConvertExt.cs",
@@ -545,6 +549,7 @@ if __name__ == "__main__":
              "Loader/Loader","Loader/Loader_Skill","Entities/Config/BulletConfig","Entities/Config/BulletActionSetXML",
              "Entities/ActionSet/Bullet/BulletActionSetSound","Entities/Config/StateEffectXML")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
+    compare("routing", "server routes", 96, ROUTE_SOURCES, ["ClientTools", "zlib.net"])
     compare("pulse", "heartbeat", 18, [])
     compare("dispatch","scene timers",600,["FSPlay/GameEngine/SilverLight/DispatcherTimer.cs",
         "FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs"])
