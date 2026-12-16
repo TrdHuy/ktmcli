@@ -7,7 +7,7 @@ var castle := Button.new()
 var change := Button.new()
 var close := Button.new()
 var cancel := Button.new()
-var tax := SpinBox.new()
+var popup := preload("res://ui/number_popup.gd").new()
 var current := {}
 var state := {}
 var editing := false
@@ -15,7 +15,7 @@ var editing := false
 func _ready():
 	hide()
 	size = Vector2(800,480)
-	for node in [heading,rows,close,castle,change,tax,cancel]:
+	for node in [heading,rows,close,castle,change,cancel]:
 		add_child(node)
 	heading.position = Vector2(20,15)
 	heading.size = Vector2(575,65)
@@ -28,11 +28,10 @@ func _ready():
 	close.pressed.connect(func():
 		events.append({"op":"guild","action":"leave_land"})
 		hide())
-	tax.position = Vector2(20,408)
-	tax.size = Vector2(135,50)
-	tax.min_value = 1
-	tax.max_value = 5
-	tax.suffix = "%"
+	add_child(popup)
+	popup.dialog.accept.pressed.connect(apply_tax)
+	popup.dialog.cancel.pressed.connect(reset)
+	hidden.connect(popup.close)
 	change.position = Vector2(170,408)
 	change.size = Vector2(180,50)
 	change.pressed.connect(edit_tax)
@@ -47,19 +46,17 @@ func _ready():
 func edit_tax():
 	if not current or not state.edit or editing:
 		return
-	if not tax.visible:
-		heading.text = "Thiết lập % thuế lên ["+str(current[3])+"]."
-		tax.show()
-		cancel.show()
-		change.text = "Đồng ý"
-		castle.disabled = true
-		return
-	tax.apply()
-	events.append({"op":"guild","action":"tax","tax":int(tax.value),"id":current[2]})
-	reset()
+	castle.disabled = true
+	popup.ask("Thiết lập % thuế lên ["+str(current[3])+"].",1,5,1)
+
+func apply_tax():
+	var value := popup.take()
+	if not value.is_empty() and current and state.edit:
+		events.append({"op":"guild","action":"tax","tax":value.to_int(),"id":current[2]})
+		reset()
 
 func ask():
-	if not current or not state.edit or current[8]==1 or tax.visible:
+	if not current or not state.edit or current[8]==1 or popup.dialog.visible:
 		return
 	if not editing:
 		heading.text = "Thiết lập [%s] làm thành chính cần tiêu hao 200 vạn Bạc quỹ bang, xác nhận không?"%current[3]
@@ -79,7 +76,7 @@ func select(index:int):
 func reset():
 	editing = false
 	cancel.hide()
-	tax.hide()
+	popup.close()
 	change.text = "Đặt thuế"
 	castle.text = "Đặt thành chính"
 	castle.disabled = not current or current[8]==1
@@ -87,7 +84,6 @@ func reset():
 	heading.text = "Lãnh thổ %d"%maxi(0,state.total)
 	if current:
 		heading.text += "    •    "+str(current[3])
-		tax.value = current[6]
 
 func display(data:Dictionary):
 	show()

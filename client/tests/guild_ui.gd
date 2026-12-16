@@ -136,12 +136,12 @@ static func run(root, menu, service, codec):
 	guild.receive(50109,codec.encode("territory_info",{1:2,2:[{2:1,3:"A",6:2,8:1},{2:6,3:"B",6:4}]}),role,[])
 	view.receive(guild.snapshot())
 	land.change.pressed.emit()
-	assert(land.tax.visible and land.castle.disabled)
+	assert(land.popup.dialog.visible and land.castle.disabled)
 	land.select(1)
-	assert(not land.tax.visible and not land.castle.disabled)
+	assert(not land.popup.dialog.visible and not land.castle.disabled)
 	land.change.pressed.emit()
-	land.tax.get_line_edit().text = "5"
-	land.change.pressed.emit()
+	land.popup.dialog.edit.text = "5"
+	land.popup.dialog.accept.pressed.emit()
 	assert(guild.request(land.events.pop_front(),role,[])==[50111,"24:6:5"])
 	land.ask()
 	land.cancel.pressed.emit()

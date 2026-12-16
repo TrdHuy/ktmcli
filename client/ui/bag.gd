@@ -89,10 +89,13 @@ func _ready():
 			events.append(action))
 	add_child(prompt)
 	hidden.connect(prompt.hide)
-	prompt.ok.pressed.connect(func():
-		var request:Dictionary = prompt.result()
-		if request:
-			events.append(request))
+	prompt.ok.pressed.connect(confirm_prompt)
+	prompt.popup.dialog.accept.pressed.connect(confirm_prompt)
+
+func confirm_prompt():
+	var request:Dictionary = prompt.result()
+	if request:
+		events.append(request)
 
 func style(rect:Rect2) -> StyleBoxTexture:
 	var result := StyleBoxTexture.new()
