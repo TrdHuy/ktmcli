@@ -5,14 +5,25 @@ var mode := Mode.IN
 var duration := 0.0
 var repeating := false
 var running := false
+var active_mode := Mode.IN
+var repeat_cycle := false
 var alpha := 1.0
 var elapsed := 0.0
 var at_end := false
 var rising := true
 
 func enable():
+	play(mode)
+
+func play(selected:Mode):
+	active_mode = selected
+	repeat_cycle = repeating
 	running = true
-	start_leg(mode!=Mode.OUT)
+	start_leg(active_mode!=Mode.OUT)
+
+func tint(color:Color) -> Color:
+	color.a = alpha
+	return color
 
 func start_leg(up:bool):
 	elapsed = 0.0
@@ -28,10 +39,10 @@ func advance(delta:float) -> float:
 		return alpha
 	# The coroutine presents both endpoints for a frame before resuming.
 	if at_end:
-		if mode==Mode.IN_OUT and rising:
+		if active_mode==Mode.IN_OUT and rising:
 			start_leg(false)
-		elif repeating:
-			start_leg(mode!=Mode.OUT)
+		elif repeat_cycle:
+			start_leg(active_mode!=Mode.OUT)
 		else:
 			disable()
 		return alpha

@@ -1,5 +1,13 @@
 extends RefCounted
 
+var started := false
+
+func start(node:Node):
+	if started:
+		return
+	started = true
+	rebuild(node)
+
 # Refresh nested minimum sizes before placing children, without waiting for
 # the deferred container pass. Ignore non-UI targets.
 static func rebuild(node:Node):
