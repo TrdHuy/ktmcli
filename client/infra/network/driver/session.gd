@@ -854,9 +854,9 @@ func request(command: int, body: String) -> PackedByteArray:
 		if socket!=link or not link.poll(Time.get_ticks_msec()):
 			return []
 		var chunk := link.read()
-		if link.state!=Link.State.OPEN:
-			return []
 		if chunk.is_empty():
+			if link.state!=Link.State.OPEN:
+				return []
 			continue
 		if end<0:
 			end = Time.get_ticks_msec()+12000
@@ -951,12 +951,12 @@ func check_role_connection() -> bool:
 	if not socket.poll(Time.get_ticks_msec()):
 		return false
 	var chunk := socket.read()
-	if socket.state!=Link.State.OPEN:
-		return false
 	if not chunk.is_empty():
 		ingest(chunk)
-		if parser.failed:
-			return false
+	if socket.state!=Link.State.OPEN or parser.failed:
+		return false
+	if socket.draining():
+		return true
 	match gate.check(Time.get_ticks_msec()):
 		"close":
 			return false
@@ -1057,19 +1057,19 @@ func _process(_dt):
 	if not active or route.pending:
 		return
 	if socket.poll(Time.get_ticks_msec()) and socket.state==Link.State.OPEN:
-		for packet in hotkeys.due(character,Time.get_ticks_msec()):
-			if not send_text(packet[0],packet[1]):
+		if not socket.draining():
+			for packet in hotkeys.due(character,Time.get_ticks_msec()):
+				if not send_text(packet[0],packet[1]):
+					interrupted()
+					return
+			if not heartbeat(Time.get_ticks_msec()):
 				interrupted()
 				return
-		if not heartbeat(Time.get_ticks_msec()):
-			interrupted()
-			return
 		var chunk := socket.read()
-		if socket.state==Link.State.OPEN:
-			if not chunk.is_empty():
-				ingest(chunk)
-			if not parser.failed:
-				return
+		if not chunk.is_empty():
+			ingest(chunk)
+		if socket.state==Link.State.OPEN and not parser.failed:
+			return
 	interrupted()
 
 func login(account: String, password: String) -> bool:

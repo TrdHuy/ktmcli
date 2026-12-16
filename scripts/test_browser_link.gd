@@ -88,6 +88,34 @@ func check_prefix():
 		assert(not link.poll(4) and link.channel.status==WebSocketPeer.STATE_CLOSED)
 		assert(link.channel.closes==1)
 
+func final_packet(data:PackedByteArray) -> Gateway:
+	var link := Gateway.new()
+	link.channel = Drain.new()
+	link.channel.queued = [data]
+	link.state = Gateway.State.OPEN
+	return link
+
+func check_final_dispatch():
+	const Frames = preload("res://tests/social_wire.gd")
+	const Driver = preload("res://infra/network/driver/session.gd")
+	var driver := Driver.new()
+	root.add_child(driver)
+	driver.socket = final_packet(Frames.frame(106,"19"))
+	assert(await driver.request(106,"19")=="19".to_utf8_buffer())
+	assert(driver.socket.reason=="eof")
+	driver.socket = final_packet(Frames.frame(675,"1:1:1"))
+	driver.gate.start(0)
+	assert(not driver.check_role_connection() and driver.release.warning)
+	assert(driver.socket.reason=="eof")
+	driver.socket = final_packet(Frames.frame(141,"19:11:0:100"))
+	driver.active = true
+	driver.role_id = 19
+	driver.character = {1:19,5:10,9:0}
+	driver._process(0)
+	assert(not driver.active and driver.character[5]==11)
+	assert(driver.socket.reason=="eof" and driver.socket.channel.buffered==0)
+	driver.free()
+
 func _initialize():
 	verify.call_deferred()
 
@@ -95,6 +123,7 @@ func verify():
 	check_limit()
 	check_empty()
 	check_prefix()
+	await check_final_dispatch()
 	var link := Gateway.new()
 	assert(not link.open(12345,0))
 	for invalid in [null,{}, {ROUTE:123}, {ROUTE:"ws://127.0.0.1:0/"},{ROUTE:"ws://127.0.0.1:5@example.invalid/"}]:

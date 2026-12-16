@@ -50,6 +50,9 @@ func poll(now:int) -> bool:
 		return false
 	return true
 
+func draining() -> bool:
+	return false
+
 func read() -> PackedByteArray:
 	if state!=State.OPEN:
 		return []
