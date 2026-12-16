@@ -31,6 +31,17 @@ def compare(kind, label, total, sources, libraries=()):
                     source = folder / key
                     source.parent.mkdir(exist_ok=True,parents=True)
                     source.write_bytes(read("Client",key))
+        if kind == "conditions":
+            enum_types(folder, ("KE_STATE", "KE_NPC_DOING"))
+            source = read("Client", "Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs").decode("utf-8-sig")
+            lifetime = source.index("public class SpriteSeriesState")
+            end = source.index("\n    }", lifetime) + 6
+            states = source.index("private Dictionary<KE_STATE, SpriteSeriesState>")
+            stop = source.index("#endregion", states)
+            (folder / "ConditionsProbe.cs").write_text(
+                "using System.Collections.Generic; using static FSPlay.KiemVu.Entities.Enum;\n"
+                + source[lifetime:end] + "\npartial class Probe {\n"
+                + source[states:stop] + "\n}\n")
         if kind == "formatting":
             enum_types(folder, ("MoneyType","GuildRank","FamilyRank","Sex"))
             (folder / "PlayConstants.cs").write_bytes(read("Client",
@@ -505,6 +516,7 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
+    compare("conditions", "sprite states", 4056, [])
     compare("formatting", "UI formatting", 115, [])
     compare("history", "session history", 96, [
         "FSPlay/GameEngine/"+file+".cs" for file in ("Data/GData","Network/Session","Network/GameInstance")
