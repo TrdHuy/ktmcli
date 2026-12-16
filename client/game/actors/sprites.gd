@@ -16,6 +16,15 @@ var crowd = preload("res://game/actors/crowd.gd").new()
 var onscreen := []
 var trail_slots = preload("res://game/actors/sprite_trail.gd").Slots.new()
 
+# A scene owns its submitted frame. Invalidate the references on teardown,
+# never when a live actor merely switches direction, equipment or action.
+func release_frame():
+	state = {}
+	onscreen = []
+	shine.active.clear()
+	material = null
+	queue_redraw()
+
 func collect_units(area:Rect2,origin:Vector2):
 	onscreen = crowd.visible(area,origin)
 

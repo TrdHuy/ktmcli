@@ -82,6 +82,7 @@ func verify():
 	gate.begin(400)
 	assert(not gate.visible_frames(749,sprites,monsters) and gate.visible_frames(750,sprites,monsters))
 	parent.free()
+	check_new_scene(gate)
 	check_travel(gate)
 	print("PASS map entry, first visible frame, hidden actors, retry and cancelled transition")
 	quit()
@@ -154,3 +155,29 @@ func check_travel(gate):
 	assert(game.entry_ready(gate,2370,{}) and gate.started<0)
 	assert(not game.entry_ready(gate,2380,{}) and game.motion.path.is_empty())
 	game.free()
+
+func check_new_scene(gate):
+	var game := preload("res://game/field.gd").new()
+	root.add_child(game)
+	var sprites = game.sprites
+	var sheet := ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
+	var prior := {"display":game.display,"outfit":[],"players":[],"elapsed":0.0,"viewport":Rect2(0,0,100,100)}
+	for layer in [5,6,7,0,1,8,9,16,12,13,14]:
+		prior.outfit.append([layer,sheet,[0,0,2,2,0,0],layer])
+	prior.players.append({"id":42,"parts":prior.outfit})
+	var actor := [5,2,true]
+	var old := {"actor":actor,"key":"2/0/normalstand1","pos":Vector2(10,10),"phase":0.0,"hostile":true,"portal":false}
+	sprites.onscreen = [old]
+	sprites.crowd.clips[old.key] = {"frames":[[0,0,2,2,0,0]],"image":sheet}
+	sprites.render(prior)
+	gate.begin(0)
+	assert(gate.visible_frames(350,sprites,{5:{9:1}}))
+	game.session({"phase":"loading_region"})
+	gate.begin(400)
+	assert(not gate.visible_frames(750,sprites,{}))
+	assert(not sprites.state and not sprites.onscreen and not sprites.crowd.frame(old,0.0))
+	assert(prior.outfit.size()==11 and prior.players.size()==1)
+	sprites.render({"display":game.display,"outfit":[prior.outfit[0]],"viewport":prior.viewport})
+	assert(gate.visible_frames(750,sprites,{}))
+	game.free()
+	print("PASS scene transition invalidates all prior role layers and monster frames before the next submission")

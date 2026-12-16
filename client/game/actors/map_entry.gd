@@ -53,7 +53,7 @@ static func leader_visible(sprites,state:Dictionary) -> bool:
 func visible_frames(now:int,sprites,monsters:Dictionary,pending:Array=[]) -> bool:
 	if started<0 or now-started<INITIAL_MS:
 		return false
-	if not sprites.is_visible_in_tree():
+	if not sprites.is_visible_in_tree() or not sprites.state:
 		blocker = "renderer"
 		return false
 	var state:Dictionary = sprites.state
