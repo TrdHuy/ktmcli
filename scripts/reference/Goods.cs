@@ -71,6 +71,33 @@ File.WriteAllText("upgrades.json",JsonSerializer.Serialize(new {
     levels = Loader.SignetExps, recipes = Loader.EquipRefineRecipes, values = Loader.ItemValues,
     modifiers = Loader.MagicAttribLevels, sets = Loader.SuiteActiveProps
 }));
+IEnumerable<object> SetCases() {
+    var role = Global.Data.RoleData;
+    var ornaments = Loader.Items.Values.Where(x=>x.ListEnhance?.Any(v=>v.EnhMAName=="active_all_ornament")==true).ToArray();
+    int index = 0;
+    foreach (var group in Loader.Items.Values.Where(x=>x.SuiteID>0).GroupBy(x=>x.SuiteID)) {
+        var ids = group.Select(x=>x.ItemID).ToArray();
+        foreach (int slot in new[]{-1,0,1,2,3,4,5,6,7,8,9,99,100,103}) {
+            var rows = role.GoodsDataList = new();
+            void Add(int id,int pos) => rows.Add(new GoodsData {GoodsID=id,Using=pos,Series=rows.Count%5+1});
+            Add(-1,0);
+            Add(100,0);
+            Add(ids[0],slot);
+            Add(ids[^1],slot);
+            Add(ids[0],99);
+            Add(ids[0],100);
+            Add(ornaments[index++ % ornaments.Length].ItemID,slot);
+            yield return new {
+                id = group.Key,
+                owned = rows.Select(x=>new[]{x.GoodsID,x.Using,x.Series}),
+                count = KTGlobal.CountAllSuiteID(group.Key),
+                unlock = KTGlobal.IsActive_all_ornament(),
+                active = Enumerable.Range(0,10).Select(pos=>KTGlobal.GetActiveSuteIDByPos(group.Key,pos)),
+                series = Enumerable.Range(0,13).Select(KTGlobal.GetItemSeriesByPostion)
+            };
+        }
+    }
+}
 using var output = new StreamWriter("equipment.jsonl");
 for (int a = -1; a <= 6; a++)
     for (int b = -1; b <= 6; b++)
@@ -80,7 +107,7 @@ for (int a = -1; a <= 6; a++)
             defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
         }));
 output.WriteLine(JsonSerializer.Serialize(new {
-    crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));

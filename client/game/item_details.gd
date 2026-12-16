@@ -656,10 +656,7 @@ func comparison(row:Dictionary,worn:Dictionary,items:Dictionary,context:Dictiona
 		return {}
 	return worn.get(position,{})
 
-func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
-	var item:Dictionary = items.get(str(row.get(2,-1)),{})
-	if item.is_empty():
-		return {}
+func equipment_context(worn:Dictionary,items:Dictionary,context:Dictionary) -> Dictionary:
 	context = context.duplicate()
 	context.worn = {} if context.has("owned") else worn
 	context.unlock = false
@@ -679,6 +676,13 @@ func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,
 		var effects:Array = items[key].get("ListEnhance",[])
 		if effects.any(func(prop):return prop.EnhMAName=="active_all_ornament"):
 			context.unlock = true
+	return context
+
+func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
+	var item:Dictionary = items.get(str(row.get(2,-1)),{})
+	if item.is_empty():
+		return {}
+	context = equipment_context(worn,items,context)
 	var selected := {1:-1,3:-1,4:0,10:0}
 	selected.merge(row,true)
 	var result := {"main":card(selected,item,items,symbols,context,shop),"other":{},"actions":actions}

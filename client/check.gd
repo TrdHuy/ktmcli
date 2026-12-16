@@ -1707,6 +1707,7 @@ func compare_gear(path:String):
 			var upgrades:Dictionary = JSON.parse_string(world.read_file("upgrades.json").get_string_from_utf8())
 			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
+			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites)
 			wardrobe = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8()).parts
 			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,
 				{"id":-1,"stars":null,"glow":0,"parts":row.fallback})
