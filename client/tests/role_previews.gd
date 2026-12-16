@@ -4,6 +4,20 @@ static func run(root,ui,rack):
 	root.add_child(ui)
 	assert(ui.role_previews.size()==8 and ui.team.previews.size()==6)
 	assert(ui.role_previews==[ui.inspection,ui.profile.gear]+ui.team.previews)
+	# Unity's list allows repeated registrations and removes only the first match.
+	var order = ui.role_previews.duplicate()
+	ui.add_preview(ui.inspection)
+	assert(ui.role_previews==order+[ui.inspection])
+	ui.remove_preview(ui.inspection)
+	assert(ui.role_previews==order.slice(1)+[ui.inspection])
+	ui.remove_preview(ui.inspection)
+	ui.remove_preview(ui.inspection)
+	assert(ui.role_previews==order.slice(1))
+	for panel in ui.role_previews.duplicate():
+		ui.remove_preview(panel)
+	for panel in order:
+		ui.add_preview(panel)
+	assert(ui.role_previews==order)
 	var view = ui.team.previews[0]
 	var data := {"male":true,"skin":{"Head":"h","Armor":"a","Weapon":"1","Mantle":"","Rider":""}}
 	var atlas := ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
