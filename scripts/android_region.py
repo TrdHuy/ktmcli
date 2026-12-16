@@ -180,6 +180,11 @@ class Game(StreamRequestHandler):
                 payload = record({1:actor, 2:x, 3:y, 5:1})
                 self.wfile.write(struct.pack("<IH", len(payload)+2, cmd)+payload)
                 continue
+            if cmd == 675:
+                fields = bytes(v ^ 0x8C for v in packet[7:]).split(b":")
+                assert initialized and len(fields)==4 and fields[:2]==[b"9",b"-1"]
+                assert fields[2].isdigit() and fields[3].isdigit()
+                continue
             if cmd == 104:
                 initialized = True
             if cmd == 23 and not initialized:
