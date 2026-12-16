@@ -12,3 +12,12 @@ KtmTransport sở hữu một peer tại client. Core giữ quy tắc deadline, 
 - `python3 native/smoke.py host` đạt với listener TCP/WebSocket loopback cục bộ, byte nhị phân, chặn text, đóng và timeout. Không truy cập backend thật. `scripts/test_browser_transport.py` đạt riêng với thư viện JS tham chiếu và adapter GDScript.
 - Build và xuất Android hai ABI, so khớp byte với thư viện đã build. Scene thử trên thiết bị chỉ kiểm tra lọc lệnh và cấu hình, đóng, từ chối kết nối lại. Không mở socket trên thiết bị.
 - `link.gd` và `browser_link.gd` còn PORTING. Bộ đếm của core hiện chỉ có phạm vi từng kết nối. Tổng nhiều phiên và thời điểm cập nhật phiên cần đối chiếu khi chuyển driver. Chưa thay kết nối của game.
+
+[CI M3a](https://github.com/TrdHuy/ktmcli/actions/runs/49740066149) tại 2b67ee3 đạt 3/3. Đã kiểm tra log Linux, macOS loopback, Android x86_64, iOS simulator và Web. [Bằng chứng tablet arm64](https://github.com/TrdHuy/ktmcore/issues/1#issuecomment-7762369637) tại bebb2ce.
+
+## Giờ máy chủ và hàng đợi dịch vụ
+
+Core [8646656](https://github.com/TrdHuy/ktmcore/commit/8646656) và [b2aa12c](https://github.com/TrdHuy/ktmcore/commit/b2aa12c) giữ riêng thời gian ping, đồng hồ SDK và delta của heartbeat. C++ chỉ giữ mã tham chiếu trong scheduler. Dữ liệu form, đối số listener và nội dung trả về ở adapter.
+
+- CTest Release và ASan/UBSan đạt 10/10. Godot headless Linux đạt vòng so sánh 620 mốc thời gian, deadline debug/release, đồng bộ có giới hạn và không giới hạn, nhịp 60 giây, kết quả trả lỗi, gộp request, thứ tự và timeout. Có thử LocalChannel JSON phân mảnh, gộp và dữ liệu sai. Android build hai ABI đạt.
+- `scripts/test_service_jobs.gd`, `test_sdk_http.gd`, `test_scene_idle.gd`, `test_leader.gd` đạt riêng trên bản GDScript. Chưa chuyển logic HTTPRequest bất đồng bộ, thông báo lỗi đăng nhập hoặc lấy giờ từ thiết bị sang runtime mới. Không tính các ca này là E2E.
