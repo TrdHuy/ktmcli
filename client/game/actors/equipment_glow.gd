@@ -31,11 +31,19 @@ func forget(id:int):
 	active.erase(id)
 	clipped.erase(id)
 
+# A wardrobe reload replaces both hand renderers even if their tint is unchanged.
+func reload_at(id:int,frame:int):
+	if active.has(id):
+		active[id].reload_frame = frame
+
+func stale(actor:Dictionary,style:Dictionary) -> bool:
+	return not actor or actor.style!=style or (actor.has("reload_frame") and Engine.get_process_frames()>=actor.reload_frame)
+
 # Leaving the viewport doesn't disable a character. Retain only its
 # per-hand start times while it is still reported by the scene.
 func outside(id:int,style:Dictionary,prefs:Array):
 	var actor:Dictionary = active.get(id,{})
-	if not actor or actor.style!=style or (prefs.size()>6 and prefs[6]!=0) or (prefs.size()>13 and prefs[13]!=0):
+	if stale(actor,style) or (prefs.size()>6 and prefs[6]!=0) or (prefs.size()>13 and prefs[13]!=0):
 		return
 	if not actor.has("clipped"):
 		for layer in actor.layers.values():
@@ -68,7 +76,7 @@ func prepare(current:Dictionary,id:int,style:Dictionary,parts:Array):
 	if not enabled(style):
 		return
 	var actor:Dictionary = active.get(id,{})
-	if not actor or actor.style!=style:
+	if stale(actor,style):
 		actor = {"style":style.duplicate(),"color":coefficient(style),"layers":{}}
 	actor.erase("clipped")
 	current[id] = actor
