@@ -1255,7 +1255,7 @@ func creature_step(session_data:Dictionary,dt:float):
 			var forced:Dictionary = unit.conditions.change(event.condition,unit.point,unit.motion)
 			if forced:
 				creature_blink(unit,forced)
-			elif event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
+			elif event.condition[4]==1 and event.condition[2] in [Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
 				MonsterAction.wound(unit,event.condition[3])
 		elif event.has("spell"):
 			unit.motion.cancel()

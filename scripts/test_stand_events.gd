@@ -13,6 +13,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	verify_hurt()
 	var scene := Field.new()
 	root.add_child(scene)
 	scene.spells = Spells.new({"skills":{"22":{"FixedAttackActionCount":2,"IsSkillNoAddAttackSpeedCooldown":false}}})
@@ -101,3 +102,33 @@ func verify():
 	scene.free()
 	print("PASS stand events")
 	quit()
+
+func verify_hurt():
+	var scene := Field.new()
+	root.add_child(scene)
+	var data := {"monsters":{42:SPAWN.duplicate()},"steering":[]}
+	scene.creature_step(data,0.5)
+	var unit:Dictionary = scene.creatures[42]
+	var remove := {"monster":42,"condition":{2:2,4:0}}
+	# A status removed or expired before the frame must not start a wound.
+	data.steering = [WOUND,remove]
+	scene.creature_step(data,0.05)
+	assert(unit.action=="normalstand1")
+	data.steering = [WOUND]
+	scene.creature_step(data,0.125)
+	assert(unit.action=="wound" and unit.left==0.5)
+	var serial:int = unit.animation_serial
+	# Refresh counts from now, without restarting an already visible wound.
+	scene.creature_step(data,0.125)
+	assert(unit.animation_serial==serial and unit.left==0.375)
+	data.steering = [remove]
+	scene.creature_step(data,0.125)
+	assert(unit.left==0.25 and unit.action=="wound")
+	data.steering = []
+	scene.creature_step(data,0.25)
+	assert(unit.action=="normalstand1")
+	data.steering = [{"monster":42,"condition":{2:2,3:0.05,4:1}}]
+	scene.creature_step(data,0.1)
+	assert(unit.action=="normalstand1" and unit.animation_serial==serial)
+	scene.free()
+	print("PASS monster wound expiry, removal and refresh")

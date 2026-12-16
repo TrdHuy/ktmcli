@@ -17,8 +17,11 @@ static func interrupt(unit:Dictionary):
 	unit.erase("paused")
 	unit.left = 0.0
 
+static func wound_job(unit:Dictionary,span:float) -> Dictionary:
+	return {"name":"wound","span":span,"count":1,"direction":unit.motion.facing}
+
 static func wound(unit:Dictionary,span:float):
-	request(unit,{"name":"wound","span":span,"count":1,"direction":unit.motion.facing})
+	request(unit,wound_job(unit,span))
 
 static func cast(unit:Dictionary,event:Dictionary,skill:Dictionary):
 	var count := int(skill.FixedAttackActionCount)
@@ -51,6 +54,10 @@ static func start(unit:Dictionary,job:Dictionary):
 
 static func advance(unit:Dictionary,dt:float) -> bool:
 	unit.fight = maxf(0.0,unit.fight-dt)
+	# Refresh runs after status expiry and before processing the next action.
+	# Knockback and drag still request their own wound when the event arrives.
+	if unit.action!="wound" and unit.conditions.active.has(Conditions.HURT):
+		unit.queued = wound_job(unit,unit.conditions.active[Conditions.HURT])
 	if unit.conditions.active.has(Conditions.STUN):
 		if unit.left>0 and not unit.has("paused"):
 			unit.paused = maxf(0.0,unit.get("span",unit.left)-unit.left)
