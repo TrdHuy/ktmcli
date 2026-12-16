@@ -11,6 +11,7 @@ void register_transport();
 void register_timing();
 void register_requests();
 void register_activity();
+void register_combat();
 
 namespace {
 class KtmCoreBridge : public godot::RefCounted {
@@ -37,6 +38,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_timing();
         register_requests();
         register_activity();
+        register_combat();
     }
 }
 } // namespace
