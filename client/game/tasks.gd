@@ -5,8 +5,34 @@ var active := []
 var completed := {}
 var latest := {}
 
+var mode := str(ProjectSettings.get_setting("ktmcore/tasks","script"))
+var core:RefCounted
+var mismatches := 0
+
+func compare(operation:String,actual,expected):
+	if actual!=expected:
+		mismatches += 1
+		push_error("KTM_TASKS mismatch "+operation)
+
+func compare_state():
+	compare("active",core.active(),active)
+	compare("completed",core.completed(),completed)
+	compare("latest",core.recent(),latest)
+
 func start(rows:Dictionary,tasks:Array,history:Array):
 	definitions = rows
+	if mode in ["compare","native"]:
+		if ClassDB.class_exists(&"KtmTasks"):
+			core = ClassDB.instantiate(&"KtmTasks") as RefCounted
+		else:
+			push_error("KTM_TASKS missing extension")
+	if core:
+		core.start(rows,tasks,history)
+		if mode=="native":
+			active = core.active()
+			completed = core.completed()
+			latest = core.recent()
+			return
 	active = tasks.duplicate(true)
 	completed.clear()
 	latest.clear()
@@ -19,24 +45,66 @@ func start(rows:Dictionary,tasks:Array,history:Array):
 		while definitions.has(str(id)) and not completed.has(id):
 			completed[id] = true
 			id = int(definitions[str(id)].PrevTask)
+	if core:
+		compare_state()
 
 func next(category:int) -> Dictionary:
+	if not core:
+		return next_script(category)
+	var actual:Dictionary = definitions.get(str(core.next_id(category)),{})
+	if mode=="native":
+		return actual
+	var expected := next_script(category)
+	compare("next",actual,expected)
+	return expected
+
+func next_script(category:int) -> Dictionary:
 	var last:Dictionary = definitions.get(str(latest.get(category,-1)),{})
 	return definitions.get(str(int(last.get("NextTask",-1))),{})
 
 func by_db(db:int) -> Dictionary:
+	if not core:
+		return by_db_script(db)
+	var actual:Dictionary = core.by_db(db)
+	if mode=="native":
+		return actual
+	var expected := by_db_script(db)
+	compare("by_db",actual,expected)
+	return expected
+
+func by_db_script(db:int) -> Dictionary:
 	for task in active:
 		if task.get(1)==db:
 			return task
 	return {}
 
 func by_id(id:int,db:=-1) -> Dictionary:
+	if not core:
+		return by_id_script(id,db)
+	var actual:Dictionary = core.by_id(id,db)
+	if mode=="native":
+		return actual
+	var expected := by_id_script(id,db)
+	compare("by_id",actual,expected)
+	return expected
+
+func by_id_script(id:int,db:=-1) -> Dictionary:
 	for task in active:
 		if task[2]==id and (db<0 or task.get(1)==db):
 			return task
 	return {}
 
 func ready(task:Dictionary) -> bool:
+	if not core:
+		return ready_script(task)
+	var actual:bool = core.ready(task)
+	if mode=="native":
+		return actual
+	var expected := ready_script(task)
+	compare("ready",actual,expected)
+	return expected
+
+func ready_script(task:Dictionary) -> bool:
 	var row:Dictionary = definitions.get(str(task[2]),{})
 	if row.is_empty():
 		return false
@@ -48,13 +116,25 @@ func ready(task:Dictionary) -> bool:
 	return false
 
 func receive(event:Dictionary) -> String:
+	if not core:
+		return receive_script(event)
+	if mode=="native":
+		return core.receive(event)
+	# Keep both simulations independent, including the raw row appended by 125.
+	var actual:String = core.receive(event.duplicate(true))
+	var expected := receive_script(event)
+	compare("receive",actual,expected)
+	compare_state()
+	return expected
+
+func receive_script(event:Dictionary) -> String:
 	match event.command:
 		125:
 			if event.data[1]==-1000:
 				return "Túi đồ đã đầy, không thể nhận nhiệm vụ!"
 			if event.data[1]<0:
 				return "Không thể nhận nhiệm vụ, hãy thử lại sau!"
-			if not by_db(event.data[1]):
+			if not by_db_script(event.data[1]):
 				active.append(event.data)
 		156:
 			if event.data[1]<0:
@@ -88,6 +168,16 @@ func receive(event:Dictionary) -> String:
 const PREFIX := {0:"[Chính]",2:"[BVĐ]",3:"[Thương hội]",4:"[Hải Tặc]",5:"[Phụ]"}
 
 func task_color(id:int) -> Color:
+	if not core:
+		return task_color_script(id)
+	var actual:Color = core.task_color(id)
+	if mode=="native":
+		return actual
+	var expected := task_color_script(id)
+	compare("task_color",actual,expected)
+	return expected
+
+func task_color_script(id:int) -> Color:
 	var row:Dictionary = definitions.get(str(id),{})
 	if not row:
 		return Color(0,0,0,0)
@@ -97,9 +187,29 @@ func task_color(id:int) -> Color:
 	return Color("7bff42")
 
 func title(row:Dictionary) -> String:
+	if not core:
+		return title_script(row)
+	var actual:String = core.title(row)
+	if mode=="native":
+		return actual
+	var expected := title_script(row)
+	compare("title",actual,expected)
+	return expected
+
+func title_script(row:Dictionary) -> String:
 	return "%s %s"%[PREFIX.get(int(row.TaskClass),"[Khác]"),row.Title]
 
 func goal(id:int,level:int) -> Dictionary:
+	if not core:
+		return goal_script(id,level)
+	var actual:Dictionary = core.goal(id,level)
+	if mode=="native":
+		return actual
+	var expected := goal_script(id,level)
+	compare("goal",actual,expected)
+	return expected
+
+func goal_script(id:int,level:int) -> Dictionary:
 	var row:Dictionary = definitions.get(str(id),{})
 	if row.is_empty():
 		return {}
@@ -151,6 +261,16 @@ static func money(value:int) -> String:
 	return " ".join(parts)
 
 func chain(kind:int) -> Array:
+	if not core:
+		return chain_script(kind)
+	var actual:Array = core.chain(kind)
+	if mode=="native":
+		return actual
+	var expected := chain_script(kind)
+	compare("chain",actual,expected)
+	return expected
+
+func chain_script(kind:int) -> Array:
 	var list := []
 	var seen := {}
 	for root in definitions.values():
@@ -166,6 +286,16 @@ func chain(kind:int) -> Array:
 	return list
 
 func detail(id:int,level:int,items:Dictionary,icons:Dictionary) -> Dictionary:
+	if not core:
+		return detail_script(id,level,items,icons)
+	var actual:Dictionary = core.detail(id,level,items,icons)
+	if mode=="native":
+		return actual
+	var expected := detail_script(id,level,items,icons)
+	compare("detail",actual,expected)
+	return expected
+
+func detail_script(id:int,level:int,items:Dictionary,icons:Dictionary) -> Dictionary:
 	var row:Dictionary = definitions.get(str(id),{})
 	if not row:
 		return {}
