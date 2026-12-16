@@ -50,15 +50,27 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	progress.erase("response_code")
 	var key:String = item.sha256
 	while fetching.has(key):
-		# Copy only the current part's byte count. The owner's request
-		# may be released or reused for the next part before we resume.
+		# Wait on this attempt, even if a caller starts a new attempt before
+		# the next frame. A failed batch must not retry once per waiter.
 		var owner:Dictionary = fetching[key]
-		if owner.has("request"):
-			progress.waiting_bytes = clampi(owner.request.get_downloaded_bytes(),0,int(item.size))
-		await get_tree().process_frame
-	progress.erase("waiting_bytes")
-	fetching[key] = progress
+		while not owner.done:
+			if owner.progress.has("request"):
+				progress.waiting_bytes = clampi(owner.progress.request.get_downloaded_bytes(),0,int(item.size))
+			await get_tree().process_frame
+		progress.erase("waiting_bytes")
+		if owner.size==item.size and owner.url==item.get("url",""):
+			if owner.has("response_code"):
+				progress.response_code = owner.response_code
+			if owner.ok and progress.has("measure"):
+				progress.measure.hits = progress.measure.get("hits",0)+1
+			return owner.ok
+	var attempt := {"progress":progress,"size":item.size,"url":item.get("url",""),"done":false}
+	fetching[key] = attempt
 	var ok := await ensure_file(item,progress)
+	if progress.has("response_code"):
+		attempt.response_code = progress.response_code
+	attempt.ok = ok
+	attempt.done = true
 	fetching.erase(key)
 	return ok
 
@@ -463,11 +475,17 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 	var path := name
 	if unit:
 		path = "units" if name=="normalstand1" else "units-"+name
-	var response := await fetch(settings.origin+"regions/"+path+".json",1048576 if unit else 2097152)
+	var limit := 524288 if name=="voices" else (1048576 if unit else 2097152)
+	var response := await fetch(settings.origin+"regions/"+path+".json",limit)
 	if response and not batch.gate.retired:
 		var index = JSON.parse_string(response[0].get_string_from_utf8())
-		if index is Dictionary and (not unit or (index.get("keys") is Dictionary and index.get("clips") is Dictionary)):
-			batch.index[name] = index
+		if index is Dictionary:
+			if unit and not (index.get("keys") is Dictionary and index.get("clips") is Dictionary):
+				index = null
+			elif name=="voices" and not (index.get("actors") is Dictionary and index.get("clips") is Dictionary):
+				index = null
+			if index!=null:
+				batch.index[name] = index
 	batch.loading.erase(name)
 	request.finished.emit()
 	return {} if batch.gate.retired else batch.index.get(name,{})
@@ -508,6 +526,9 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 		if not loaded.has(item.sha256):
 			if not await ensure(item) or not await animation_ready(batch):
 				return {}
+			if loaded.has(item.sha256):
+				result.parts[key] = loaded[item.sha256]
+				continue
 			var part := loader.component(store.path(item))
 			if not part:
 				return {}
@@ -568,11 +589,8 @@ func unit_audio(batch:Dictionary,resource:String,motion:String):
 	if resource.is_empty() or UnitAnimation.motion(motion).is_empty():
 		return null
 	if not voice_index:
-		var response := await fetch(settings.origin+"regions/voices.json",524288)
-		if not response or batch.gate.retired:
-			return null
-		var data = JSON.parse_string(response[0].get_string_from_utf8())
-		if not data is Dictionary or not data.get("actors") is Dictionary or not data.get("clips") is Dictionary:
+		var data := await layer_index(batch,"voices")
+		if data.is_empty() or batch.gate.retired:
 			return null
 		voice_index = data
 	var item := UnitAnimation.sound(voice_index,resource,motion)
@@ -587,6 +605,8 @@ func read_sound(batch:Dictionary,item,actor:=false):
 		return null
 	if actor and not await animation_ready(batch):
 		return null
+	if unit_sounds.has(item.sha256):
+		return unit_sounds[item.sha256]
 	var zip := ZIPReader.new()
 	if Buffers.open(zip,store.path(item))!=OK:
 		return null
