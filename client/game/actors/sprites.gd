@@ -14,6 +14,7 @@ var state := {}
 var shine := preload("res://game/actors/equipment_glow.gd").new()
 var crowd = preload("res://game/actors/crowd.gd").new()
 var onscreen := []
+var trail_slots = preload("res://game/actors/sprite_trail.gd").Slots.new()
 
 func collect_units(area:Rect2,origin:Vector2):
 	onscreen = crowd.visible(area,origin)
@@ -29,7 +30,7 @@ func render(data:Dictionary):
 		if mob.get("trail") and mob.get("prefs",data.display)[7]==0:
 			var pose:Dictionary = crowd.frame(mob,data.elapsed)
 			if pose and mob.trail.due():
-				mob.trail.capture(mob.pos-data.origin,mob.tint,[[0,pose.image,pose.rect]])
+				mob.trail.capture(mob.pos-data.origin,mob.tint,[[0,pose.image,pose.rect]],trail_slots)
 	for peer in data.get("players",[]):
 		if peer.get("trail") and peer.get("prefs",data.display)[6]==0:
 			sample_trail(peer,peer.pos,false)
@@ -54,7 +55,7 @@ func sample_trail(unit:Dictionary,point:Vector2,leader:bool):
 			sheet = player_sheets[unit.player]
 		for box in pose:
 			parts.append([0,sheet,box])
-	trail.capture(point-state.origin+Vector2.UP*unit.lift,unit.get("tint",Color.WHITE),parts)
+	trail.capture(point-state.origin+Vector2.UP*unit.lift,unit.get("tint",Color.WHITE),parts,trail_slots)
 
 static func leader_frame(model:Dictionary,clip:Dictionary) -> int:
 	if model.has("body_frame"):

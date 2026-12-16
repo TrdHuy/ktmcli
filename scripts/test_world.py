@@ -63,6 +63,7 @@ CASES = {
     "map_download": "map download",
     "scene_packages": "shared scene pack",
     "sprite_depth": "attached effect sort",
+    "trail_slots": "shared trail slot limit",
     "shared_resources": "shared resource failures",
     "resource_bonus": "resource bonus",
     "panel_drag": "dormant console drag",
