@@ -30,6 +30,14 @@ static func local_time() -> String:
 	var now := Time.get_datetime_dict_from_system()
 	return "%02d/%02d/%04d %02d:%02d:%02d"%[now.day,now.month,now.year,now.hour,now.minute,now.second]
 
+# Match Encoding.ASCII in the original ID hash, including surrogate pairs.
+static func label_hash(text:String) -> String:
+	var plain := ""
+	for symbol in text:
+		var value := symbol.unicode_at(0)
+		plain += symbol if value<128 else ("??" if value>65535 else "?")
+	return plain.md5_text().to_upper()
+
 static func valid_id(id:String) -> bool:
 	return not id.is_empty() and id.length()<=128 and ("_"+id).is_valid_ascii_identifier()
 
@@ -41,7 +49,7 @@ func outgoing(role_id:int,zone_id:int,from_name:String,to_name:String,channel:in
 	if role_id<=0 or from_name.is_empty() or channel not in CHANNELS or audio.is_empty() or audio.size()>MAX_SAMPLES:
 		return {}
 	# This opaque identifier is part of the chat protocol, not audio authentication.
-	var id := ("%d|%d|%s"%[role_id,zone_id,stamp]).md5_text().to_upper()
+	var id := label_hash("%d|%d|%s"%[role_id,zone_id,stamp])
 	var payload := {1:id,2:from_name,3:to_name,4:channel,5:{1:audio}}
 	return {"generation":generation,"id":id,"channel":channel,"to":to_name,
 		"body":Proto.encode("chat_voice_data",payload)}

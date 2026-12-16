@@ -3626,9 +3626,10 @@ func check_packet_contract(folder:String):
 func check_resource_slices():
 	const Bundle = preload("res://infra/content/legacy_bundle.gd")
 	const Manifest = preload("res://infra/content/release_xml.gd")
-	assert(Bundle.label_hash("")=="D41D8CD98F00B204E9800998ECF8427E")
-	assert(Bundle.label_hash("abc")=="900150983CD24FB0D6963F7D28E17F72")
-	assert(Bundle.label_hash("ế")==Bundle.label_hash("?"))
+	const VoiceService = preload("res://infra/network/driver/voice_service.gd")
+	assert(VoiceService.label_hash("")=="D41D8CD98F00B204E9800998ECF8427E")
+	assert(VoiceService.label_hash("abc")=="900150983CD24FB0D6963F7D28E17F72")
+	assert(VoiceService.label_hash("ế")==VoiceService.label_hash("?"))
 	var entry := {"ID":1,"FileSize":2147483647,"Name":"Đồng bằng","MD5":"x","IsEncryption":false}
 	var zip := {"ID":2,"FileSize":2147483647,"Name":"a.zip","MD5":"y","Flag":1,"IsMap":false,"IsFistDownload":true}
 	var xml := Manifest.encode({"File":[entry],"Zip":[zip]})

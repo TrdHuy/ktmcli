@@ -7,10 +7,12 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 from inputs import read
+from test_windows_vectors import main as check_windows_vectors
 
-CASES = ("ConnectionTests", "FramingTests", "PacketTests", "DtoTests", "DispatchTests",
+CASES = ("BaselineTests", "ConnectionTests", "FramingTests", "PacketTests", "DtoTests", "DispatchTests",
          "BundleRequestLifetimeTests", "WebGLMonsterBundleNamesTests", "WindowsCryptoTests")
 SUPPORT = ("DiagnosticSink", "DisplayOnlyStub", "WireHex")
+EDITOR = ("ClientBaselineTests", "WindowsCryptoTests", "ResourceSliceTests")
 
 
 def prepare(root, suite, cases):
@@ -23,6 +25,34 @@ def prepare(root, suite, cases):
         data = read("Client", target.relative_to(root).as_posix())
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+
+    if suite == "EditorCrypto":
+        # Preserve the original reflection targets. Use the baseline display stub and a temporary Application.dataPath.
+        xml = ET.fromstring(read("Client", "tests/ClientBaseline/ClientBaseline.csproj"))
+        probe = ET.fromstring('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
+                              '<TargetFramework>net8.0</TargetFramework><AssemblyName>Assembly-CSharp</AssemblyName>'
+                              '</PropertyGroup><ItemGroup/></Project>')
+        items = probe.find("ItemGroup")
+        items.extend(xml.findall(".//PackageReference"))
+        stage(root / "tests/ClientBaseline/DisplayOnlyStub.cs")
+        ET.SubElement(items, "Compile", Include="../ClientBaseline/DisplayOnlyStub.cs")
+        for name in ("Utilities/KTCrypto.cs", "Entities/System/UpdateFiles.cs"):
+            source = "Assets/Scripts/FSPlay/KiemVu/" + name
+            stage(root / source)
+            ET.SubElement(items, "Compile", Include="../../" + source)
+        for case in cases:
+            source = "Assets/Tests/Editor/" + case + ".cs"
+            stage(root / source)
+            ET.SubElement(items, "Compile", Include="../../" + source)
+        stage(root / "tests/ClientBaseline/windows-crypto.txt")
+        ET.SubElement(items, "None", Include="../ClientBaseline/windows-crypto.txt",
+                      Link="tests/ClientBaseline/windows-crypto.txt", CopyToOutputDirectory="PreserveNewest")
+        (folder / "Application.cs").write_text(
+            'namespace UnityEngine { public static class Application {'
+            ' public static string dataPath => System.IO.Path.Combine(System.AppContext.BaseDirectory, "Assets");'
+            ' } }')
+        ET.ElementTree(probe).write(project)
+        return project
 
     stage(project)
     project.write_bytes(project.read_bytes().replace(b"net10.0", b"net8.0"))
@@ -46,6 +76,7 @@ def run():
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder).resolve()
         for suite, cases, expected in [("ClientBaseline", CASES + SUPPORT, CASES),
+                                       ("EditorCrypto", EDITOR, EDITOR),
                                        ("WebGLTransport", ("SessionTests",), ("SessionTests",))]:
             project = prepare(root, suite, cases)
             report_path = root / (suite + ".trx")
@@ -57,6 +88,13 @@ def run():
             assert methods == set(expected), methods
             results = report.findall(".//{*}UnitTestResult")
             assert results and all(row.attrib["outcome"] == "Passed" for row in results)
+            if "WindowsCryptoTests" in expected:
+                prefix = ("Editor" if suite == "EditorCrypto" else "") + "WindowsCrypto_"
+                captures = {row.attrib["testName"] for row in results if row.attrib["testName"].startswith(prefix)}
+                kinds = ["credential"] * 4 + ["resource"] * 6
+                assert captures == {prefix + kind + "_" + str(i) for i, kind in enumerate(kinds, 1)}
+            if suite == "EditorCrypto":
+                assert len(results) == 18
             print(f"PASS {suite}: {len(results)} reference cases")
             if suite == "ClientBaseline":
                 (root / "packets.txt").write_bytes((project.parent / "windows-sortbytes.txt").read_bytes())
@@ -69,6 +107,7 @@ def run():
                                     env=env, timeout=35, capture_output=True, text=True, check=True)
             assert marker in result.stdout and "ERROR" not in result.stderr, result
             print(result.stdout.strip())
+    check_windows_vectors()
 
 
 if __name__ == "__main__":

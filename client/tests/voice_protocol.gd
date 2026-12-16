@@ -5,6 +5,11 @@ static func check(service,Proto):
 	const STAMP := "11/03/2026 07:08:09"
 	const ID := "3B2F221CDAC43EE0F5019E8CD0912EE2"
 	var audio := PackedByteArray([0,127,255])
+	# The C# hash uses one ASCII replacement per UTF-16 unit in localized timestamps.
+	var stamp := STAMP+"\u202fSA🌐"
+	var local:Dictionary = service.outgoing(73,5,"An","Bình",7,audio,stamp)
+	assert(local.id=="D87CD55D2812F3EE86303470BBBF07F7")
+	assert(Proto.decode("chat_voice_data",local.body)[1]==local.id)
 	var upload:Dictionary
 	for channel in [2,3,4,5,6,7,8,9,10]:
 		upload = service.outgoing(73,5,"An","Bình",channel,audio,STAMP)
