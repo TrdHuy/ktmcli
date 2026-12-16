@@ -42,19 +42,30 @@ static func cached(path:String,limit:int) -> Array:
 	file.close()
 	return [data] if data.size()==size else []
 
+func _failure():
+	failed = true
+
+func _complete(progress:Dictionary):
+	progress.response_code = response_code
+	completed = true
+
+func _finish(progress:Dictionary,result:Array) -> Array:
+	if result.is_empty():
+		_failure()
+	_complete(progress)
+	return result
+
 func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	completed = false
 	failed = false
 	response_code = 0
+	first_chunk = -1
 	progress.erase("response_code")
 	if url.begins_with("user://"):
 		var local := []
 		if destination.is_empty():
 			local = await Cached.read(url,limit,get_tree()) if OS.has_feature("web") else cached(url,limit)
-		progress.response_code = 0
-		failed = local.is_empty()
-		completed = true
-		return local
+		return _finish(progress,local)
 	timeout = 12 if destination.is_empty() else 120
 	use_threads = not OS.has_feature("web")
 	max_redirects = 0
@@ -67,9 +78,7 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	if web_stage and progress.has("pack_deadline"):
 		var remaining := int(progress.pack_deadline)-Time.get_ticks_msec()
 		if remaining<=0:
-			failed = true
-			completed = true
-			return []
+			return _finish(progress,[])
 		timeout = minf(timeout,remaining/1000.0)
 	download_file = "" if web_stage else destination
 	var timed := progress.has("measure")
@@ -103,17 +112,17 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 				"body":end-first_chunk if first_chunk>=0 else -1})
 		progress.erase("request")
 		response_code = answer[1]
-	progress.response_code = response_code
-	failed = answer.is_empty() or answer[0]!=RESULT_SUCCESS or response_code!=200
-	if web_stage and not failed:
+	if answer.is_empty() or answer[0]!=RESULT_SUCCESS or response_code!=200:
+		return _finish(progress,[])
+	if web_stage:
 		var body:PackedByteArray = answer[3]
 		preload("res://infra/content/browser_buffers.gd").response(body.size())
-		failed = body.size()>limit
-		if not failed:
-			var writer := preload("res://infra/content/download_writer.gd").new(destination)
-			writer.declared = get_body_size()
-			failed = not body.is_empty() and not writer.append(body,body.size())
-			failed = not writer.finish() or failed
+		if body.size()>limit:
+			return _finish(progress,[])
+		var writer := preload("res://infra/content/download_writer.gd").new(destination)
+		writer.declared = get_body_size()
+		var written := body.is_empty() or writer.append(body,body.size())
+		if not writer.finish() or not written:
+			return _finish(progress,[])
 		answer[3] = PackedByteArray()
-	completed = true
-	return [] if failed else [answer[3]]
+	return _finish(progress,[answer[3]])

@@ -1,5 +1,41 @@
 extends SceneTree
 
+class ObservedRequest:
+	extends "res://infra/content/resource_request.gd"
+	var events := []
+
+	func _failure():
+		assert(not failed and not completed)
+		super._failure()
+		events.append("failure")
+
+	func _complete(progress:Dictionary):
+		assert(not completed)
+		super._complete(progress)
+		assert(completed and progress.response_code==response_code)
+		events.append("complete")
+
+func check_http(origin:String,path:String):
+	var request := ObservedRequest.new()
+	root.add_child(request)
+	for row in [["success",200],["missing",404],["truncated",0]]:
+		request.events.clear()
+		var state := {}
+		var result := await request.read(origin+row[0],128,path,state)
+		var success:bool = row[1]==200
+		assert(request.completed and request.response_code==row[1])
+		assert(request.failed!=success and result.is_empty()!=success)
+		assert(request.events==(["complete"] if success else ["failure","complete"]))
+		# HTTPRequest removes a partial output on disconnect and reports 0.
+		# Never recover a guessed code or leave a stage marked installable.
+		assert(FileAccess.file_exists(path)==(row[1]!=0))
+		if success:
+			assert(FileAccess.get_file_as_bytes(path)=="fixture-body".to_utf8_buffer())
+		if FileAccess.file_exists(path):
+			assert(DirAccess.remove_absolute(path)==OK)
+	request.queue_free()
+	print("PASS HTTP completion order and staged outputs on 200, 404 and truncated 200")
+
 func _initialize():
 	call_deferred("verify")
 
@@ -81,6 +117,7 @@ func verify():
 	assert(request.completed and request.failed and not progress.has("request"))
 	assert(DirAccess.make_dir_recursive_absolute("user://content/")==OK)
 	var path := "user://content/test.bin"
+	await check_http(origin,path)
 	var file := FileAccess.open(path,FileAccess.WRITE)
 	var raw := PackedByteArray([0,128,255,0])
 	file.store_buffer(raw)
