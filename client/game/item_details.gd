@@ -226,13 +226,31 @@ func enhancement(item:Dictionary,forge:int,series:int,symbols:Dictionary,lines:A
 			args = [ELEMENTS[series],args[0]]
 		lines.append(["(+%d) "%step.EnhTimes+property_text(name,args,series,symbols),"2df600" if forge>=step.EnhTimes else "c2c2c2"])
 
-func signet(params:Dictionary,lines:Array):
+func signet(params:Dictionary,series:int,lines:Array):
+	# Both tracks share a single parse in the original tooltip. Keep the fields
+	# parsed before an incomplete pair and default the rest to zero.
+	var ranks := [0,0]
+	var progress := [0,0]
+	var required := [0,0]
 	for i in 2:
 		var pair := str(params.get(i,"")).split("|")
-		if pair.size()<2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
-			continue
-		var threshold:int = levels.get(str(pair[0].to_int()),{}).get("UpgardeExp",0)
-		lines.append(["%s ngũ hành tương khắc: %+d (Luyện thành: %d/%d)"%["Nhược hóa" if i else "Cường hóa",pair[0].to_int(),pair[1].to_int(),threshold],"58e600"])
+		if not pair[0].strip_edges().is_valid_int():
+			break
+		ranks[i] = pair[0].to_int()
+		if pair.size()<2 or not pair[1].strip_edges().is_valid_int():
+			break
+		progress[i] = pair[1].to_int()
+		required[i] = levels.get(str(ranks[i]),{}).get("UpgardeExp",0)
+	for i in 2:
+		if i:
+			lines.append(["","ffffff"])
+		var label := "Nhược hóa" if i else "Cường hóa"
+		var amount := "(Luyện thành: %d/%d)"%[progress[i],required[i]]
+		lines.append(colored_row(tinted(label+" ngũ hành tương khắc:","58e600")+" "+tinted("%+d"%ranks[i],"ffdd1f")+" "+tinted(amount,"1ffff8")))
+		if series:
+			var target:int = Equipment.DEFEATED_BY[series] if i else Equipment.DEFEATS[series]
+			var effect := "Giảm thiểu hiệu quả khắc chế của " if i else "Tăng cường hiệu quả khắc chế đối với "
+			lines.append(colored_row("  "+effect+tinted("Môn phái hệ "+element_text(target),HUES[target])))
 
 func setup(data:Dictionary):
 	super.setup(data)
@@ -556,8 +574,8 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			special_skills(item,symbols,context,lines)
 		elif detail==15:
 			special_skills(item,symbols,context,lines)
-		elif detail==16:
-			signet(params,lines)
+		elif detail==16 and row.get(14) is Dictionary:
+			signet(params,series,lines)
 	else:
 		lines.append([lock+" - "+sale,"ffffff"])
 	if stones>=0:
