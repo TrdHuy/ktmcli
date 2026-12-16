@@ -57,6 +57,7 @@ func check_gate_retry():
 	sink.free()
 
 func verify():
+	check_gate_return()
 	check_gate_retry()
 	var sink := Sink.new()
 	sink.role_id = 9
@@ -197,3 +198,29 @@ func check_resume(game):
 	game.session({"phase":"loading_region"})
 	game.session(data)
 	assert(game.merchant.active and game.merchant.fight==1 and game.skill_buttons.mode==1)
+
+func check_gate_return():
+	var gates = preload("res://game/actors/portals.gd").new()
+	var single := [[1,"A",0,10,1]]
+	gates.reset(true,single,null,0)
+	var first:Dictionary = gates.units[0][7]
+	gates.tick(320,PackedByteArray([1]),1)
+	assert(first.depth==10 and first.tint.a==0.5 and first.phase>0)
+	for i in 2:
+		gates.reset(true,single,null,400+i)
+		assert(not is_same(gates.units[0][7],first))
+	gates.reset(false,[],null,500)
+	gates.reset(false,[],null,600)
+	assert(not gates.active and not gates.units)
+	var batch := [[-1,"",0,0,1],[11,"",0,0,2]]
+	for i in 11:
+		batch.append([i,"B",10,20,1])
+	gates.reset(true,batch,{"1":{}},700)
+	assert(gates.active==batch.slice(2,12) and gates.units.size()==10)
+	assert(is_same(gates.units[0][7],first))
+	assert(first.depth==0 and first.tint==Color.WHITE and first.phase==-1)
+	for i in 10:
+		assert(gates.units[i][0]==i and gates.units[i][2]=="B")
+		for j in i:
+			assert(not is_same(gates.units[i][7],gates.units[j][7]))
+	print("PASS portal allocation order, duplicate cleanup, tint and depth after transfer")

@@ -1,12 +1,22 @@
 extends RefCounted
 
 # The sprite, map icon and proximity test must refer to the same live gates.
+const INITIAL := 3
+const LIMIT := 10
+var idle:Array[Dictionary] = []
 var active := []
 var units := []
 var started := 0
 var next_sample := 0
 
+func _init():
+	for i in INITIAL:
+		idle.append({})
+
 func reset(playing:bool,points:Array,maps,now:int):
+	# Gates return through scene teardown, independently of creature cleanup.
+	for row in units:
+		idle.append(row[7])
 	active.clear()
 	units.clear()
 	started = now
@@ -16,8 +26,13 @@ func reset(playing:bool,points:Array,maps,now:int):
 	for point in points:
 		if int(point[0])==-1 or (maps!=null and not maps.has(str(int(point[4])))):
 			continue
+		if units.size()>=LIMIT:
+			break
 		active.append(point)
-		var visual := {"depth":0.0,"tint":Color.WHITE,"phase":-1.0}
+		var visual:Dictionary = idle.pop_front() if idle else {}
+		visual.depth = 0.0
+		visual.tint = Color.WHITE
+		visual.phase = -1.0
 		units.append([point[0],"portal",point[1],point[2],point[3],0,false,visual])
 
 func tick(now:int,zones:PackedByteArray,side:int):
