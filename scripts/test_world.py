@@ -24,6 +24,7 @@ CASES = {
     "download_notice": "download notice",
     "first_screen": "first screen",
     "loading_panels": "loading panels",
+    "audio_buffers": "audio buffers",
     "login_audio": "login audio repeat",
     "login_panels": "login panels",
     "advertise_item": "warehouse inspection",

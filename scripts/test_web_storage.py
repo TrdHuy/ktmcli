@@ -28,6 +28,7 @@ def export(tmp, godot, tpz):
         shutil.copyfile(path, content / path.name)
     shutil.copyfile(HERE.parent / "client/infra/browser_observation.gd", source / "infra/browser_observation.gd")
     shutil.copyfile(HERE / "test_web_storage.gd", source / "probe.gd")
+    shutil.copyfile(HERE / "test_audio_buffers.gd", source / "audio_buffers.gd")
     (source / "project.godot").write_text("""config_version=5
 [application]
 config/name="StorageFixture"
@@ -106,6 +107,8 @@ def persisted(page):
 
 def verify(browser, origin, archive_size, live_bytes):
     page = browser.new_page()
+    audio = []
+    page.on("console", lambda m: audio.append(m.text) if "PASS audio buffers" in m.text else None)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -139,6 +142,8 @@ def verify(browser, origin, archive_size, live_bytes):
         assert data["resourceMapPeak"]["mapBundle"] == "points.json"
         print(f"PASS Wasm {phase}: IndexedDB bytes, deduplicated ZIP, SHA rejection and buffer peaks")
     assert not errors, errors
+    assert len(audio) == 2, audio
+    print("PASS Wasm audio buffers cold and warm")
     page.close()
 
 

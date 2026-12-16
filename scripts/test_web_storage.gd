@@ -51,6 +51,7 @@ func check_pack(warm:bool):
 	updater.queue_free()
 
 func _ready():
+	preload("res://audio_buffers.gd").check()
 	var observer := Probe.new()
 	assert(Probe.available())
 	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{})
