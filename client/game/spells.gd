@@ -2,6 +2,9 @@ extends RefCounted
 
 const Attributes = preload("res://game/attributes.gd")
 var data:Dictionary
+var support_mode := str(ProjectSettings.get_setting("ktmcore/skill_support","script"))
+var resolver:RefCounted
+var reported := false
 
 func _init(source:Dictionary):
 	data = source
@@ -46,6 +49,27 @@ func at_level(effects:Dictionary,level:int) -> Dictionary:
 # Resolve once for a tooltip, including its next-level preview and chained skills.
 # A learned skill contributes at its effective byte level, never pending allocation.
 func support(learned,faction:int,route:int) -> Dictionary:
+	if support_mode=="script" or not learned is Array or learned.is_empty():
+		return script_support(learned,faction,route)
+	if not resolver:
+		if ClassDB.class_exists(&"KtmSkillSupport"):
+			resolver = ClassDB.instantiate(&"KtmSkillSupport") as RefCounted
+		if not resolver or not resolver.configure(data.skills,data.curves,data.get("enchant",{})):
+			push_error("KTM_SKILLS invalid configuration")
+			resolver = null
+			return script_support(learned,faction,route)
+	var result:Dictionary = resolver.resolve(learned,faction,route)
+	if support_mode=="compare":
+		var reference := script_support(learned,faction,route)
+		if reference!=result:
+			push_error("KTM_SKILLS mismatch")
+		result = reference
+	if not result.is_empty() and not reported:
+		print("KTM_SKILLS ",support_mode," bonus")
+		reported = true
+	return result
+
+func script_support(learned,faction:int,route:int) -> Dictionary:
 	var result := {}
 	if not learned is Array:
 		return result

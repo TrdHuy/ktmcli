@@ -6,6 +6,7 @@
 
 void register_framing();
 void register_navigation();
+void register_skill_support();
 void register_protobuf();
 void register_envelope();
 void register_transport();
@@ -40,6 +41,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         GDREGISTER_CLASS(KtmCoreBridge);
         register_framing();
         register_navigation();
+        register_skill_support();
         register_protobuf();
         register_envelope();
         register_transport();

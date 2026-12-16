@@ -36,7 +36,7 @@ def main():
         cache.write_text("res://infra/platform/core_probe/ktmbridge.gdextension\n")
         tcp = "true" if args.mode == "native" else "false"
         with config.open("a") as stream:
-            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\nnavigation="{args.mode}"\ntcp={tcp}\n')
+            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\nnavigation="{args.mode}"\ntcp={tcp}\nskill_support="{args.mode}"\n')
         raise SystemExit(subprocess.call(args.command, cwd=ROOT))
 
 

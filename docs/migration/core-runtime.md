@@ -26,3 +26,15 @@ Bảng core.tsv kiểm tra chính xác các đường dẫn hiện diện trong 
 |---|---|---|
 | client/infra/network/driver/result_codes.gd | include/ktmcore/protocol/result_codes.hpp | PORTING · đối chiếu 78 mã lệnh |
 | client/infra/network/driver/legacy_envelope.gd | src/serialization/legacy.cpp | PORTING · kiểm định cấu hình và tiền tố, còn phụ thuộc thuật toán nền tảng |
+
+## Thuộc tính hỗ trợ trên tooltip
+
+Với ktmcore 487e2c7, KtmSkillSupport nhận danh sách kỹ năng đã học và các cột dữ liệu hỗ trợ. Mỗi lần gọi trả về bảng mới, không ghi kết quả vào dữ liệu học hoặc tăng chỉ số gốc. Godot ghép vào từng cấp và vẽ nội dung. Không áp dụng display_properties lần nữa cho bảng đã cộng.
+
+| Môi trường | Kết quả |
+|---|---|
+| Linux, nhánh #130 | native/check_runtime.sh kiểm 190/221 qua ba lượt mở, đảo thứ tự học, đổi nhánh và kiểm hai nguồn 50/20 |
+| Ghép local với #128 e849059 | Hai chế độ compare và native đều qua 30 tổ hợp mở lại ba lần, 1.104 thẻ, 6.798 mô tả. Có dấu KTM_SKILLS ở cả hai lượt |
+| C++ | 76/76 trên cả Release và ASan/UBSan, gồm trường hợp hiển thị hỗ trợ, cây kỹ năng và nội dung kỹ năng |
+
+Phần kiểm chứng tooltip dùng dữ liệu học giả lập. Không dùng kết quả này để kết luận sát thương hay xác nhận bộ kỹ năng của nhân vật thật. [Ảnh và dữ liệu so sánh](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766654131).
