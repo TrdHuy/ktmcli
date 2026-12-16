@@ -134,3 +134,12 @@ func release(group:Dictionary,id:int,auras:Dictionary,pending:Dictionary,last:Di
 	for key in auras.keys():
 		if key.x==id:
 			auras.erase(key)
+
+func retire_effects(auras:Dictionary,pending:Dictionary,last:Dictionary,actions:Dictionary):
+	for id in retired:
+		pending.erase(id)
+		last.erase(id)
+		actions.erase(id)
+	for key in auras.keys():
+		if retired.has(key.x):
+			auras.erase(key)
