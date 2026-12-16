@@ -101,6 +101,21 @@ func role_shadow(point:Vector2,mounted:bool,tint:Color):
 func resident_shadow(at:Vector2,span:Vector2,tint:Color):
 	draw_texture_rect(textures.role_foot_shadow,Rect2(at-span/2,span),false,tint)
 
+# Sort on the sampled transform without changing any screen point. Keep
+# an outfit together on equal depth and use live Y for a consistent tie.
+static func order(units:Array,origin:Vector2,owners:Dictionary):
+	for i in units.size():
+		var row:Array = units[i]
+		var layer:float = row[0].y
+		if row.size()==3:
+			layer = origin.y-row.pop_back()
+		elif row[1] is Dictionary and row[1].has("depth"):
+			layer = origin.y-row[1].depth
+		elif row[1] is Dictionary and row[1].has("effect") and row[1].has("owner") and owners.has(row[1].owner):
+			layer = origin.y-owners[row[1].owner]+(-0.09 if row[1].ground else 0.09)
+		row.append(Vector3(layer,row[0].y,i))
+	units.sort_custom(func(a,b): return a[2]<b[2])
+
 func _draw():
 	if state.is_empty():
 		return
@@ -114,6 +129,8 @@ func _draw():
 	var title:String = state.title
 	var prefs:Array = state.get("display",[])
 	var units := []
+	var owners := {}
+	var attached:bool = not state.get("auras",[]).is_empty()
 	const Fx = preload("res://game/actors/effect_state.gd")
 	Fx.enqueue(units,state.get("auras",[]),origin)
 	Fx.enqueue(units,state.get("magic",[]),origin)
@@ -137,6 +154,10 @@ func _draw():
 			draw_trail(state.trail,origin)
 		var outfit:Array = state.get("outfit",[])
 		units.append([focus,null if not outfit else {"parts":outfit,"lift":state.get("lift",0.0),"title":title,"self":true,"tint":state.get("tint",Color.WHITE)}])
+		if state.has("depth") and not trial.actors:
+			units.back().append(state.depth)
+			if attached and state.has("local_actor"):
+				owners[state.local_actor] = state.depth
 	if trial.actors==50:
 		for i in 49:
 			var pos := focus + Vector2((i%10-4.5)*106,(floori(i/10.0)-2)*108)
@@ -150,11 +171,16 @@ func _draw():
 				if entry.get("trail"):
 					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
+				if attached and entry.has("depth"):
+					owners[entry.id] = entry.depth
 		for entry in onscreen:
 			if not prefs or entry.get("prefs",prefs)[7]==0 or entry.portal:
 				if entry.get("trail"):
 					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
+				if attached and not entry.portal and entry.has("depth") and entry.actor.size()==3:
+					var owner:int = entry.actor[0] if entry.hostile else preload("res://game/actors/sprite_index.gd").NPC_BASE+entry.actor[0]
+					owners[owner] = entry.depth
 	for unit in ([] if trial.actors or crowd.live else town.folks):
 		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):
 			continue
@@ -163,7 +189,7 @@ func _draw():
 			units.append([p,unit])
 	for drop in state.get("loot",[]):
 		units.append([drop.get("sort_at",drop.world),drop])
-	units.sort_custom(func(a,b): return a[0].y<b[0].y)
+	order(units,origin,owners)
 	for entry in units:
 		var u = entry[1]
 		if u is Dictionary and u.has("effect"):

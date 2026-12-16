@@ -989,7 +989,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	display_queue.advance()
 	pad_margin = margin
 	step(minf(dt,0.1),dt)
-	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones,terrain.side)
+	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones,terrain.side,motion.interpolating() or is_flying())
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
 	var zoom := 300.0/clampf(display[2],150.0,450.0)
@@ -1009,6 +1009,9 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	if online:
+		state.depth = conditions.opacity.depth
+		state.local_actor = local_actor
 	if online and not frozen:
 		state.cell_changed = leader.observe(hero)
 		state.map_point = leader.sample
@@ -1265,7 +1268,7 @@ func creature_step(session_data:Dictionary,dt:float):
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
 		advance_creature(unit,units[id][13],dt)
-		unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side)
+		unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side,unit.motion.interpolating())
 		unit.tint = unit.conditions.tint()
 		if int(unit.point.x)==units[id][6] and int(unit.point.y)==units[id][7]:
 			continue
@@ -1488,7 +1491,7 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		if combat_pose:
 			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,moving,other.get("mounted",false),
 				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1,other.conditions.active.has(Conditions.STUN))
-		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones,terrain.side)
+		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones,terrain.side,moving or airborne)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
 			continue

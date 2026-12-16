@@ -55,14 +55,16 @@ func sample(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,b
 
 # Terrain and header updates run on the same character tick. Consume it
 # once at the rendered position, including when the model is off screen.
-func apply_opacity(id:int,opacity:Opacity,now:int,point:Vector2,zones:PackedByteArray,side:int):
+func apply_opacity(id:int,opacity:Opacity,now:int,point:Vector2,zones:PackedByteArray,side:int,writing:=false):
 	var status = samples.get(id)
 	if not status:
 		# Standalone scenes can draw actors without online role records.
-		opacity.sample(now,point,zones,side)
+		opacity.sample(now,point,zones,side,writing)
 	elif status.get("terrain_due",false):
 		status.terrain_due = false
 		opacity.apply_cell(point,zones,side)
+	else:
+		opacity.observe(point,writing)
 
 func update(session:Dictionary,allowed:bool,now:int):
 	sample(session.local_id,session.role_extra,session,allowed,true,false,now)
