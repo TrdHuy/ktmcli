@@ -236,7 +236,7 @@ client/infra/network/driver/posture.gd	M5	ktmcore/state	PORTING	docs/migration/c
 client/infra/network/driver/prayer.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md	-
 client/infra/network/driver/preferences.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs
 client/infra/network/driver/proto.gd	M2	ktmcore/serialization	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md	Assets/Scripts/Server/Data/ProtoUtil.cs|Assets/Scripts/Server/Data/VerifySIDData.cs
-client/infra/network/driver/pulse.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md	-
+client/infra/network/driver/pulse.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md	-
 client/infra/network/driver/request_queue.gd	M3	ktmcore/network	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs
 client/infra/network/driver/result_codes.gd	M3	ktmcore/protocol	PORTING	include/ktmcore/protocol/result_codes.hpp · a8bee4d	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
 client/infra/network/driver/results.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	-
@@ -652,6 +652,7 @@ scripts/test_core_groups.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_groups
 scripts/test_core_inventory.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/58e015b675cecaef25aaf77478980b41ca907862 | docs/migration/core-m3.md	-
 scripts/test_core_navigation.gd	M6	ktmcli/tests	PARITY_PASS	docs/migration/core-m3.md · 824b1eb	-
 scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md	-
+scripts/test_core_pulse.gd	M3	ktmcli/tests	PARITY_PASS	scripts/test_core_pulse.gd | ktmcore 9af3105	-
 scripts/test_core_server_switch.gd	M4	ktmcli/tests	PARITY_PASS	scripts/test_core_server_switch.gd | ktmcore 9af3105	-
 scripts/test_core_skill_support.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 487e2c7	-
 scripts/test_core_skill_tree.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-

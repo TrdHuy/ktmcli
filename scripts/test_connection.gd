@@ -228,7 +228,12 @@ func replaced():
 	driver.set_process(false)
 	var peer := Peer.new()
 	driver.socket.peer = peer
+	# Only this case injects a fake peer before connect_local. Select that
+	# peer for the synchronous open and restore the suite's transport at once.
+	var saved_tcp = ProjectSettings.get_setting("ktmcore/tcp",null)
+	ProjectSettings.set_setting("ktmcore/tcp",false)
 	sign_in(driver)
+	ProjectSettings.set_setting("ktmcore/tcp",saved_tcp)
 	assert(peer.opened==1 and peer.sent.is_empty())
 	peer.status = StreamPeerTCP.STATUS_CONNECTED
 	await process_frame

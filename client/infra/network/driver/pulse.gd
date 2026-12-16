@@ -2,9 +2,22 @@ extends RefCounted
 
 const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
-var token := -1
+var mode := str(ProjectSettings.get_setting("ktmcore/pulse","script"))
+var bridge:RefCounted
+var token := -1:
+	set(value):
+		token = value
+		if bridge:
+			bridge.sign_in(str(value))
 var last := -60000
 var delta := 0
+
+func _init():
+	if mode in ["compare","native"]:
+		if ClassDB.class_exists(&"KtmTiming"):
+			bridge = ClassDB.instantiate(&"KtmTiming") as RefCounted
+		if not bridge:
+			push_error("KTM_PULSE missing extension")
 
 func sign_in(reply:String) -> String:
 	reset()
@@ -28,12 +41,38 @@ func reset():
 	delta = 0
 
 func due(role:int,now:int) -> PackedByteArray:
+	if bridge:
+		var candidate:PackedByteArray = bridge.heartbeat(role,now)
+		if mode=="native":
+			if not candidate.is_empty():
+				last = now
+			return candidate
+		var reference := script_due(role,now)
+		if candidate!=reference:
+			push_error("KTM_PULSE mismatch heartbeat")
+		return reference
+	return script_due(role,now)
+
+func script_due(role:int,now:int) -> PackedByteArray:
 	if token<0 or role<=0 or now-last<60000:
 		return []
 	last = now
 	return Proto.encode("scclient_heart",{1:role,2:token,4:now*10000})
 
 func sync(role:int,body:PackedByteArray,now:int):
+	if bridge:
+		bridge.sync_heartbeat(role,body,now)
+		var candidate:int = bridge.status().delta
+		if mode=="native":
+			delta = candidate
+			return
+		script_sync(role,body,now)
+		if delta!=candidate:
+			push_error("KTM_PULSE mismatch time")
+		return
+	script_sync(role,body,now)
+
+func script_sync(role:int,body:PackedByteArray,now:int):
 	var heart = Proto.decode("scclient_heart",body,[1,3])
 	if heart!=null and heart[1]==role:
 		delta = heart[3]-now
