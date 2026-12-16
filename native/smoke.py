@@ -109,6 +109,8 @@ def run(target, contracts=False, frozen=False):
             from compare_reference import compare, compare_direct
             compare_direct(str(ROOT / "scripts/test_core_protobuf.gd"))
             models = (ROOT / "scripts/reference/contracts.txt").read_text().splitlines()
+            compare("activities", "activities", 160, models, ["ClientTools", "zlib.net"],
+                    test_script=str(ROOT / "scripts/test_core_activity.gd"))
             compare("contracts", "contracts", 700, models, ["ClientTools", "zlib.net"],
                     test_script=str(ROOT / "scripts/test_core_protobuf.gd"))
         if target == "host":
