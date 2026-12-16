@@ -79,6 +79,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--versions":
 		call_deferred("compare_versions",args[1])
 		return
+	if args.size()==2 and args[0]=="--update-group":
+		call_deferred("check_update_group",args[1])
+		return
 	if args.size()==2 and args[0]=="--updates":
 		call_deferred("compare_updates",args[1])
 		return
@@ -719,7 +722,19 @@ func server_frame(command:int,body:String) -> PackedByteArray:
 	bytes.encode_u16(4,command)
 	return bytes
 
-func compare_updates(path:String):
+func check_update_group(group:String):
+	match group:
+		"account": await check_updates_account()
+		"world": await check_updates_world()
+		"gear": await check_updates_gear()
+		"panels": await check_updates_panels()
+		_:
+			quit(1)
+			return
+	print("PASS update group ",group)
+	quit()
+
+func check_updates_account():
 	await check_directory()
 	check_server_view()
 	check_gathering()
@@ -762,6 +777,10 @@ func compare_updates(path:String):
 	preload("res://tests/monster_face.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/monster_pick.gd").new(),preload("res://ui/monster_face.gd").new())
 	preload("res://tests/advertise_item.gd").run(root,preload("res://ui/advertise_item.gd"))
 	preload("res://tests/warehouse.gd").run(root,preload("res://infra/network/driver/warehouse.gd"),preload("res://game/warehouse.gd"),preload("res://ui/warehouse.gd"),preload("res://infra/network/driver/proto.gd"))
+
+func check_updates_world():
+	# Let the audio mixer retire playback before this isolated group exits.
+	check_music()
 	check_overlays()
 	check_timing()
 	check_retarget()
@@ -794,7 +813,8 @@ func compare_updates(path:String):
 	await check_press()
 	check_duel()
 	check_fight()
-	check_music()
+
+func check_updates_gear():
 	check_profile()
 	check_production()
 	check_sort()
@@ -834,6 +854,8 @@ func compare_updates(path:String):
 	root.add_child(caption)
 	preload("res://tests/decoration_text.gd").check(caption)
 	caption.free()
+
+func check_updates_panels():
 	check_login_view()
 	check_hotkeys()
 	check_toggle()
@@ -859,7 +881,6 @@ func compare_updates(path:String):
 	check_creatures()
 	check_quest_target_wire()
 	check_frame_limits()
-	check_packet_contract(path.get_base_dir())
 	check_gameplay_baseline()
 	check_resource_slices()
 	var rewards = preload("res://ui/rewards.gd").new()
@@ -878,6 +899,9 @@ func compare_updates(path:String):
 	preload("res://tests/reward_hint.gd").run(root,preload("res://ui/rewards.gd").new())
 	check_bag_frames()
 	await check_population()
+
+func compare_updates(path:String):
+	check_packet_contract(path.get_base_dir())
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	driver.role_id = 7
 	driver.active = true
