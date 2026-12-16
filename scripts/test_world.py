@@ -62,6 +62,7 @@ CASES = {
     "texture_formats": "legacy PNG and lossless WebP",
     "map_download": "map download",
     "scene_packages": "shared scene pack",
+    "sprite_registry": "scene lookup precedence",
     "sprite_depth": "attached effect sort",
     "trail_slots": "shared trail slot limit",
     "shared_resources": "shared resource failures",
