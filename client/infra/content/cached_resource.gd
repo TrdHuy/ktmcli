@@ -37,17 +37,43 @@ static func read(path:String,limit:int,clock:SceneTree,key:=PackedByteArray()) -
 	if key.is_empty():
 		return [bytes]
 	# The converted ZIPs never pass through this compatibility path.
-	var decoder := Codec.new()
-	if not decoder.open(bytes,key):
+	var mode := str(ProjectSettings.get_setting("ktmcore/resource_blocks","script"))
+	var decoder = Codec.new() if mode!="native" else null
+	var bridge:RefCounted
+	if mode!="script":
+		if not ClassDB.class_exists(&"KtmResourceBlock"):
+			push_error("KTM_RESOURCE missing extension")
+			return []
+		bridge = ClassDB.instantiate(&"KtmResourceBlock")
+	var opened:bool = bridge.open(bytes,key) if bridge else false
+	if decoder:
+		var ok:bool = decoder.open(bytes,key)
+		if bridge and ok!=opened:
+			push_error("KTM_RESOURCE mismatch open")
+		opened = ok
+	if not opened:
 		return []
 	bytes = PackedByteArray()
+	var previous := 0
 	while true:
-		var start := decoder.cursor
-		var state := decoder.step(BLOCK)
-		# The original iterator yields even when the last operation closes
-		# an exact multiple of the slice size.
-		if decoder.cursor-start==BLOCK:
+		var state:int = bridge.step(BLOCK) if bridge else ERR_INVALID_PARAMETER
+		var cursor:int = bridge.operations() if bridge else 0
+		if decoder:
+			var expected:int = decoder.step(BLOCK)
+			if bridge and (expected!=state or cursor!=decoder.cursor):
+				push_error("KTM_RESOURCE mismatch slice")
+			state = expected
+			cursor = decoder.cursor
+		# The original iterator also yields on an exact final slice.
+		if cursor-previous==BLOCK:
 			await clock.process_frame
+		previous = cursor
+		if state==OK:
+			if not decoder:
+				return [bridge.bytes()]
+			if bridge and decoder.block!=bridge.bytes():
+				push_error("KTM_RESOURCE mismatch output")
+			return [decoder.block]
 		if state!=ERR_BUSY:
-			return [decoder.block] if state==OK else []
+			return []
 	return []
