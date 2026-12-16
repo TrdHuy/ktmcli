@@ -48,9 +48,20 @@ class Probe {
             path.Obstructions=replacement;
             var edge=path.FindPathBetweenTwoNodes(new Vector2(w/2,h/2),outside);
 
+            var originalSteps=steps.Select(Point).ToArray();
+            var origin=new Vector2(.25f,.75f);
+            var destination=(i%4) switch {
+                0=>new Vector2(w-.75f,h-.25f),
+                1=>new Vector2(w-.5f,h-.25f),
+                2=>new Vector2(1.25f,1.75f),
+                _=>new Vector2(-1.75f,h-.25f)
+            };
+            path.Obstructions=new(){new(1.75f,1.5f),new(-.25f,0)};
+            if(i%5==0) steps.Add(new Vector2(1.25f,0));
+            var fractional=path.FindPathBetweenTwoNodes(origin,destination);
             Console.WriteLine(JsonSerializer.Serialize(new {
                 i,op,value,q.Count,head=q.PeakFront(),tail=q.PeakRear(),list=q.ToList(),back=q.ToReverseList(),
-                expression,e.Infix,e.Postfix,answer,w,h,walls=walls.Select(Point),steps=steps.Select(Point),
+                expression,e.Infix,e.Postfix,answer,w,h,walls=walls.Select(Point),steps=originalSteps,origin,destination,fractional,
                 start=Point(start),goal=Point(goal),route=route.Select(Point),outside=Point(outside),edge=edge.Select(Point)
             }));
         }
