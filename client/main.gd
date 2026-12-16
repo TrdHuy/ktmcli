@@ -318,6 +318,8 @@ func handle(intent:Dictionary):
 			var phase:String = await infra.reconnect(intent)
 			if phase=="disconnected" and previous==phase:
 				ui.offline.display(phase)
+		"retry_scene_pack":
+			infra.retry_scene_pack(intent.serial)
 		"answer_update":
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
 				get_tree().quit()
@@ -615,6 +617,18 @@ func observe_browser():
 		ids.append("dialog")
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
+func show_scene_retry(phase:String):
+	var serial := infra.scene_prompt() if phase=="playing" else 0
+	var dialog = ui.client_dialog
+	if dialog.current.has("scene_retry") and dialog.current.scene_retry!=serial:
+		dialog.dismiss()
+	if serial and not dialog.visible:
+		var notice := preload("res://app/client_dialog.gd").message(
+			"Không thể tải gói tài nguyên. Ấn OK để thử lại.","Không thể tải tài nguyên",
+			{"op":"retry_scene_pack","serial":serial})
+		notice.scene_retry = serial
+		dialog.present(notice)
+
 func _process(delta):
 	if web_probe and web_probe.due(Time.get_ticks_msec()):
 		observe_browser()
@@ -777,6 +791,7 @@ func _process(delta):
 			if restored:
 				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
+	show_scene_retry(session.phase)
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()
 		if warning:

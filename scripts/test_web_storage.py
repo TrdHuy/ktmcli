@@ -134,13 +134,13 @@ def verify(browser, origin, archive_size, live_bytes):
         assert persisted(page) == "persistent-qa"
         assert origin+"expired.zip" not in requests
         assert requests.count(origin + "region.zip") == 1, (requests, errors)
-        assert requests.count(origin + "broken.zip") == (3 if phase == "cold" else 6), (requests, errors)
+        assert requests.count(origin + "broken.zip") == (5 if phase == "cold" else 10), (requests, errors)
         assert data["peakManagedBundleBytes"] == 16384
         for name in ("resourceBufferPeak", "resourceZipPeak", "resourceMapPeak"):
             assert data[name]["archiveFileBytes"] == archive_size, data
             assert data[name]["totalBytes"] == data[name]["zipOutputBytes"] == live_bytes
         assert data["resourceMapPeak"]["mapBundle"] == "points.json"
-        print(f"PASS Wasm {phase}: IndexedDB bytes, deduplicated ZIP, SHA rejection and buffer peaks")
+        print(f"PASS Wasm {phase}: IndexedDB bytes, deduplicated ZIP, SHA rejection, scene retry and buffer peaks")
     assert not errors, errors
     assert len(audio) == 2, audio
     print("PASS Wasm audio buffers cold and warm")
