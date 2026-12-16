@@ -77,7 +77,8 @@ public:
         if (!value || !base) return {};
         auto result = wire::encode_member(number, ktmbridge::utf8(kind), *value, omit, *base);
         if (!result) return {};
-        return Array::make(ktmbridge::pack(result->bytes), result->size, result->payload);
+        return Array::make(ktmbridge::pack(result->bytes), static_cast<std::int64_t>(result->size),
+                           static_cast<std::int64_t>(result->payload));
     }
 
     bool configure(const godot::Dictionary& types, const godot::Dictionary& defaults) {
