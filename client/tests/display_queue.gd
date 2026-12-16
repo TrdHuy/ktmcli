@@ -35,6 +35,10 @@ static func run(queue):
 	assert(queue.settings(queue.PEER,2,roles[2],latest)==latest)
 
 static func audio(root,game,services):
+	var secondary = game.get_script().new()
+	root.add_child(secondary)
+	reuse(secondary)
+	secondary.free()
 	root.add_child(game)
 	root.add_child(services)
 	var clip := AudioStreamWAV.new()
@@ -84,3 +88,24 @@ static func audio(root,game,services):
 	services.free()
 	game.free()
 	print("PASS staggered leader, peer, bot, monster and NPC volume, absent leader and live source reuse")
+
+static func reuse(game):
+	game.bot_headers = {41:{},42:{},43:{},44:{}}
+	var queue = game.display_queue
+	for id in [1,41,2,42,3,43,4,44]:
+		game.update_player({"peer":id,"spawn":Vector2.ONE,"role_record":game.bot_headers.get(id,{}),
+			"direction":0,"speed":10,"name":str(id),"sex":0,"hp":1})
+	# Release two peers and two bots in opposite orders. Each manager group
+	# fills its most recently vacated position before appending a new ID.
+	for id in [1,43,3,41]:
+		game.update_player({"peer":id,"leave":true})
+	game.bot_headers.merge({45:{},46:{}})
+	for id in [45,5,46,6]:
+		game.update_player({"peer":id,"spawn":Vector2.ONE,"role_record":game.bot_headers.get(id,{}),
+			"direction":0,"speed":10,"name":str(id),"sex":0,"hp":1})
+	for pass_id in 2:
+		game.apply_display(game.display.duplicate())
+		assert(queue.order.map(func(row):return row.y)==[6,2,5,4,45,42,46,44])
+		while queue.order:
+			queue.advance()
+	print("PASS settings snapshot reuses released peer and bot slots independently")
