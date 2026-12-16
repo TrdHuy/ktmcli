@@ -142,7 +142,39 @@ func replaced():
 func _initialize():
 	verify.call_deferred()
 
+func versions():
+	var driver := Driver.new()
+	root.add_child(driver)
+	driver.set_process(false)
+	driver.socket = fresh()
+	driver.role_id = 23
+	var peer:Peer = driver.socket.peer
+	driver.release.configure(1,"v3")
+	# A version echo and time sync may arrive in the same read.
+	peer.bytes = Frames.frame(675,"1:3")+Frames.frame(105,"23:42")
+	var reply := await driver.request(105,"23:42")
+	assert(reply.get_string_from_utf8()=="23:42" and peer.sent.size()==2)
+	var captured := {"frames":peer.sent,"Wire":Driver.Wire}
+	assert(Frames.sent(captured)==[105,"23:42"])
+	assert(Frames.sent(captured)==[675,"23:-1:1:3"])
+	assert(not driver.release.take_warning())
+	for phase in [false,true]:
+		driver.active = phase
+		for invalid in ["","1","1:2","0:2:1","1:2:3:4","other:1:0"]:
+			driver.ingest(Frames.frame(675,invalid))
+			assert(not driver.release.take_warning())
+		driver.ingest(Frames.frame(675,"1:2:5"))
+		assert(driver.release.take_warning()==driver.release.OUTDATED)
+		assert(not driver.release.take_warning())
+	driver.release.configure(4,"fixture")
+	assert(driver.release.report(3)=="3:-1:4:0")
+	driver.ingest(Frames.frame(675,"1:2:5"))
+	driver.drop()
+	assert(not driver.release.take_warning())
+	driver.free()
+
 func verify():
+	await versions()
 	lifecycle()
 	dispatch()
 	await replaced()

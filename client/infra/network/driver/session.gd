@@ -5,6 +5,7 @@ const Posture = preload("res://infra/network/driver/posture.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
 var perf := preload("res://infra/network/driver/load_performance.gd").new()
+var release := preload("res://infra/network/driver/client_release.gd").new()
 var notices := []
 var population = preload("res://infra/network/driver/population.gd").new()
 var bots := {}
@@ -448,6 +449,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				timing.received(frame[0],Time.get_ticks_msec())
 			else:
 				timing.waiting = 0
+		if frame[0]==release.COMMAND:
+			release.receive(frame[1])
+			continue
 		if frame[0]==expected and reply==null:
 			reply = frame[1]
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
@@ -821,6 +825,10 @@ func request(command: int, body: String) -> PackedByteArray:
 	perf.send(command)
 	if write_frame(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
 		return []
+	# The version report follows time sync on the same socket and has no
+	# required reply. Continue to wait for the original sync command.
+	if command==105 and not send_text(release.COMMAND,release.report(role_id)):
+		return []
 	var link := socket
 	# Keep the independent reply watchdog after the first transport byte.
 	var end := -1 if link.deadline>=0 else Time.get_ticks_msec()+12000
@@ -1007,6 +1015,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	conversion = Conversion.new()
 	role_id = 0
 	notices.clear()
+	release.warning = false
 	population.clear()
 	bots.clear()
 	peers.clear()
