@@ -84,7 +84,7 @@ def run(target, contracts=False, frozen=False):
         output = godot("--scene", SCENE, "--quit-after", "30")
         if "KTMCORE_PASS api=1 platform=" not in output:
             raise SystemExit("host bridge failed")
-        for feature in ("framing", "protobuf", "envelope", "activity", "combat", "inventory"):
+        for feature in ("framing", "protobuf", "envelope", "activity", "combat", "inventory", "dialog"):
             script = ROOT / f"scripts/test_core_{feature}.gd"
             parity = godot("--script", str(script), "--quit-after", "30")
             if f"PASS core {feature} parity" not in parity or "ERROR:" in parity:
