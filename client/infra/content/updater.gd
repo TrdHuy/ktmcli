@@ -172,6 +172,12 @@ func browser_manifest() -> bool:
 func retry_nonce() -> String:
 	return Crypto.new().generate_random_bytes(16).hex_encode()
 
+static func boot_stage(measure,stage:String):
+	if measure!=null:
+		if not measure.has("boot_stages"):
+			measure.boot_stages = []
+		measure.boot_stages.append([stage,Time.get_ticks_msec()])
+
 func start(config:Dictionary,measure=null,interactive:=false):
 	if busy:
 		return
@@ -200,6 +206,7 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	var reason := "catalog"
 	var exhausted := false
 	if Catalog.valid(doc,settings.app_version):
+		boot_stage(measure,"manifest_ready")
 		reason = ""
 		var previous = store.previous()
 		if interactive and Catalog.needs_confirmation(previous,doc,settings.app_version):
@@ -227,6 +234,8 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		if measure!=null:
 			measure.hits = measure.get("hits",0)+Catalog.required(doc.packs).size()-missing.size()
 			meter.transfer.measure = measure
+		if missing:
+			boot_stage(measure,"update_begin")
 		for item in missing:
 			var id:String = item.url.get_basename()
 			status.phase = "loading "+id
@@ -278,6 +287,7 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	status = {"phase":"config","version":doc.version,"reason":"" if commit else "fallback","percent":0}
 	await get_tree().process_frame
 	if measure!=null:
+		boot_stage(measure,"config_begin")
 		measure.times = {}
 		measure.clock = Time.get_ticks_usec()
 		measure.elapsed = 0

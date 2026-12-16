@@ -45,7 +45,12 @@ func replace_walls(obstructions:Array):
 			blocked[Vector2i(point)] = true
 
 func dispose():
+	fault = ""
 	walls.clear()
+	# A missing direction list interrupts disposal before the matrix reset.
+	if not has_directions:
+		fault = "uninitialized"
+		return
 	directions.clear()
 	has_matrix = false
 	blocked.clear()
@@ -176,4 +181,24 @@ func verify_matrix(expected:Array):
 	actual.append(attempt())
 	directions.append(Vector2.RIGHT)
 	actual.append(attempt())
+	var partial = get_script().new()
+	partial.bounds = bounds
+	partial.replace_walls([Vector2.RIGHT])
+	partial.dispose()
+	actual.append(partial.fault if partial.fault else "disposed")
+	actual.append(str(partial.walls.size()))
+	partial.directions = [Vector2.RIGHT]
+	partial.has_directions = true
+	actual.append(partial.attempt())
+	partial.replace_walls([])
+	actual.append(partial.attempt())
+	partial.dispose()
+	partial.dispose()
+	actual.append(partial.attempt())
 	assert(actual==expected,str([actual,expected]))
+	# Keep this guard outside the unbounded reference search. A negative
+	# fraction marks the only valid cell before the queue reaches it.
+	configure(Rect2i(0,0,1,1),STEPS.duplicate(),[])
+	assert(closest(Vector2(-0.25,-0.25))==null)
+	assert(path(Vector2.ZERO,Vector2(-0.25,-0.25)).is_empty())
+	assert(closest(Vector2(-1,-1))==Vector2.ZERO)

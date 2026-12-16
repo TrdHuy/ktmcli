@@ -20,7 +20,7 @@ var origin := Vector2.ZERO
 var startup_age := 0
 
 static func requested(development:bool,query:String,extra:bool) -> bool:
-	return development and (extra or "ktmLoadPerf=1" in query.trim_prefix("?").split("&"))
+	return development and (extra or "ktmLoadPerf=1" in query.lstrip("?").split("&"))
 
 # Page navigation and process creation precede the first engine tick.
 # Unsupported hosts report an unknown age instead of a partial duration.
@@ -75,6 +75,14 @@ func begin(kind:String,map_id:=-1):
 
 const REGION_STAGES := {"initialize":"scene_objects","music":"map_music","components":"map_tiles","unpack":"map_unpack"}
 
+# The updater records boundaries on its own clock, including cold-cache work.
+# Ignore a completed request if its caller already started another journey.
+func prepared_boot(flow:int,measure:Dictionary):
+	if not flow or flow!=active or journey!="startup":
+		return
+	for event in measure.get("boot_stages",[]):
+		mark(event[0],event[1])
+
 func prepared(flow:int,measure:Dictionary):
 	if not flow or flow!=active:
 		return
@@ -92,7 +100,7 @@ func blocked_by(reason:String):
 	mark("presentation_wait")
 
 func mark(stage:String,at:=-1,context:=""):
-	if not active or stage==previous:
+	if not active:
 		return
 	var now := Time.get_ticks_msec() if at<0 else at
 	if previous:

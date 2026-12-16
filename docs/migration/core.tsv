@@ -335,6 +335,7 @@ client/tests/guild_ui.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/ignored_items.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/inspection.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/item_details.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/item_oracle.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/line_sample.gd	M10	ktmcli/tests	TODO	-	Assets/Scripts/Server/Tools/AStarEx/MathUtilX.cs
 client/tests/mail_attachments.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/mail_rows.gd	M10	ktmcli/tests	TODO	-	-
@@ -612,6 +613,7 @@ scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_actor_turns.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_admin_sheet.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_advertise_item.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_atlas_image.gd	M10	ktmcli/tests	TODO	-	-

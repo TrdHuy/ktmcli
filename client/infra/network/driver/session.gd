@@ -618,7 +618,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				tips.append(Wire.text(frame[1]))
 				continue
 			if frame[0]==Diagnostics.TEST:
-				Diagnostics.report("error",Diagnostics.Event.SERVER_TEST)
+				Diagnostics.receive_test(frame[1])
 				continue
 			if frame[0]==marks.COMMAND:
 				marks.receive(frame[1])

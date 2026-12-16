@@ -7,17 +7,18 @@ static object[] Limits() {
     KTDebug.Capture = true;
     var runner = new AStar();
     var samples = new System.Collections.Generic.List<object>();
-    void Probe(int w, int h, int x, int y) {
+    void Probe(int w, int h, int x, int y, int target=81) {
         var map = new NodeGrid(w,h);
         map.setStartNode(x,y);
-        map.setEndNode(81,160);
+        map.setEndNode(target,160);
         string status;
         KTDebug.IndexFault = false;
         try { status=runner.findPath(map) ? "success" : "blocked"; }
         catch (IndexOutOfRangeException) { status="invalid_origin"; }
         var trail=runner.path?.Select(n=>new[]{n.x,n.y}).ToArray();
         var closed=map.Nodes.Cast<NodeFast>().Count(n=>n.ClosedStatus!=0);
-        samples.Add(new{w,h,x,y,status,logged=KTDebug.IndexFault,trail,closed});
+        int? bits=status=="invalid_origin" ? null : BitConverter.SingleToInt32Bits(map.Nodes[x,y].h);
+        samples.Add(new{w,h,x,y,target,bits,status,logged=KTDebug.IndexFault,trail,closed});
     }
     // The shared scratch matrix has grown to 101 x 170. Walls are local.
     Probe(5,5,0,0);
@@ -27,6 +28,10 @@ static object[] Limits() {
             Probe(w,h,88,159);
     foreach (var (x,y) in new[]{(-1,159),(88,-1),(101,159),(88,170)})
         Probe(100,170,x,y);
+    // Use a small wall array to stop after scoring the origin, even for
+    // endpoints outside the grid. Include the float precision boundary.
+    foreach (int dx in new[]{16777215,16777216,16777217,16777219,16777221,int.MaxValue,int.MinValue,int.MinValue+1})
+        Probe(5,5,88,159,unchecked(88-dx));
     KTDebug.Capture = false;
     return samples.ToArray();
 }
