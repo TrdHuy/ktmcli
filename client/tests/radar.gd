@@ -15,14 +15,24 @@ static func run(root,model,panel):
 	var found := {}
 	for row in data.rows:
 		found[row.key] = row
-	assert(found.size()==9)
-	assert(found.n1.name=="Guide" and found.n1.offset==Vector2(100,-200) and found.n1.task==3)
+	# Map coordinates point up, while peers already use the interpolated scene position.
+	var markers := {
+		"self":["Leader Icon",50,Vector2.ZERO],
+		"p10":["Teleport Icon",250,Vector2(-100,5)],
+		"n1":["NPC Minimap",100,Vector2(100,-200)],
+		"g5":["GrowPoint Icon",30,Vector2(-200,50)],
+		"m12":["Monster Icon",30,Vector2(-90,100)],
+		"m13":["NPC Minimap",100,Vector2(-85,93)],
+		"r44":["Teammate Icon",50,Vector2(30,50)],
+		"r45":["Enemy Icon",50,Vector2.ZERO],
+		"r55":["Other Icon",50,Vector2(0,-100)],
+	}
+	assert(found.size()==markers.size())
+	for key in markers:
+		var row:Dictionary = found[key]
+		assert([row.sprite,row.width,row.offset]==markers[key],key)
+	assert(found.n1.name=="Guide" and found.n1.task==3 and found.m13.name=="B")
 	assert(not found.has("n2") and not found.has("m14") and not found.has("r46"))
-	assert(found.m12.sprite=="Monster Icon" and found.m12.width==30)
-	assert(found.m13.sprite=="NPC Minimap" and found.m13.name=="B")
-	assert(found.r44.sprite=="Teammate Icon" and found.r44.offset==Vector2(30,50))
-	assert(found.r45.sprite=="Enemy Icon" and found.r55.sprite=="Other Icon")
-	assert(found.p10.width==250 and found.g5.sprite=="GrowPoint Icon" and found.self.offset==Vector2.ZERO)
 	panel.refresh(data,{},{},{},8,0)
 	assert(panel.rows.is_empty() and panel.contains(Vector2(420,12)))
 	panel.refresh(data,{},{},{},8,99)
