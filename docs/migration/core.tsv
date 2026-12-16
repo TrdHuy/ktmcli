@@ -213,7 +213,7 @@ client/infra/network/driver/monthly.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/other_roles.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_OtherRoles.cs
 client/infra/network/driver/population.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_NPC.cs
 client/infra/network/driver/posture.gd	M5	ktmcore/state	TODO	-	-
-client/infra/network/driver/prayer.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/prayer.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md	-
 client/infra/network/driver/preferences.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs
 client/infra/network/driver/proto.gd	M2	ktmcore/serialization	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md	Assets/Scripts/Server/Data/ProtoUtil.cs|Assets/Scripts/Server/Data/VerifySIDData.cs
 client/infra/network/driver/pulse.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
@@ -222,13 +222,13 @@ client/infra/network/driver/results.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/role_gate.gd	M4	ktmcore/session	TODO	-	-
 client/infra/network/driver/role_queue.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Logic/Class.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs
 client/infra/network/driver/roster.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Services/PreGameTCPCmdHandler.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs
-client/infra/network/driver/rounds.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/rounds.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md	-
 client/infra/network/driver/scene_marks.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Debug.cs
 client/infra/network/driver/scene_updates.gd	M5	ktmcore/state	TODO	-	-
 client/infra/network/driver/server_history.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/PlatformUserLogin.cs
 client/infra/network/driver/server_switch.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs
 client/infra/network/driver/session.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
-client/infra/network/driver/shells.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/shells.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md	-
 client/infra/network/driver/shop.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Shop.cs
 client/infra/network/driver/sign_in.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
 client/infra/network/driver/special_events.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SpecialEvents.cs
@@ -605,6 +605,7 @@ scripts/test_components.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_core_activity.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md	-
 scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
 scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md	-
