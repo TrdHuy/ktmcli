@@ -104,7 +104,12 @@ func display(data:Dictionary):
 		update_download(data.progress,Time.get_ticks_msec(),data.get("opening_zip",false))
 	else:
 		lines[0].text = "Phiên bản:"
-		lines[3].text = "%d_%s"%[data.app,data.version]
+		# The version label shows the resource code. Named builds retain
+		# their full identity, while the QA catalogs spell a number as vN.
+		var code:String = data.version.trim_prefix("v")
+		if not code.is_valid_int() or code.begins_with("-") or code.begins_with("+"):
+			code = data.version
+		lines[3].text = "%d_%s"%[data.app,code]
 		var progress:int = data.get("percent",100)
 		var description := CONFIG if data.phase=="ready" else (READING if progress else STARTING)
 		report_config(progress,data.get("message",description))
