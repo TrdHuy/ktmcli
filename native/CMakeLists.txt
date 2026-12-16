@@ -8,10 +8,13 @@ add_subdirectory(../external/ktmcore ktmcore)
 add_subdirectory(../external/godot-cpp godot-cpp)
 
 if(IOS)
-    add_library(ktmbridge STATIC extension.cpp framing.cpp protobuf.cpp message.cpp envelope.cpp transport.cpp timing.cpp)
+    set(bridge_type STATIC)
 else()
-    add_library(ktmbridge SHARED extension.cpp framing.cpp protobuf.cpp message.cpp envelope.cpp transport.cpp timing.cpp)
+    set(bridge_type SHARED)
 endif()
+add_library(ktmbridge ${bridge_type}
+    extension.cpp framing.cpp protobuf.cpp message.cpp envelope.cpp
+    transport.cpp timing.cpp requests.cpp)
 target_link_libraries(ktmbridge PRIVATE ktmcore::ktmcore godot-cpp)
 set_target_properties(ktmbridge PROPERTIES CXX_VISIBILITY_PRESET hidden)
 

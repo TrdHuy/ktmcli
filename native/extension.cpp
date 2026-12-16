@@ -9,6 +9,7 @@ void register_protobuf();
 void register_envelope();
 void register_transport();
 void register_timing();
+void register_requests();
 
 namespace {
 class KtmCoreBridge : public godot::RefCounted {
@@ -33,6 +34,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_envelope();
         register_transport();
         register_timing();
+        register_requests();
     }
 }
 } // namespace

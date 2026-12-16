@@ -62,7 +62,47 @@ func compare_timing():
 	print("PASS core ping, heartbeat and clock offsets")
 
 
+func compare_requests():
+	const Queue = preload("res://infra/network/driver/request_queue.gd")
+	const Http = preload("res://infra/network/driver/http_task.gd")
+	const Channel = preload("res://infra/network/channel.gd")
+	var bridge = ClassDB.instantiate(&"KtmRequests")
+	var queue := Queue.new()
+	for item in [["", Queue.Mode.GET, 0, null, 0, null],
+			["a", Queue.Mode.GET_PROGRESS, 1, 11, 3, null],
+			["a", Queue.Mode.GET_PROGRESS, 2, 12, 9, null],
+			["a", Queue.Mode.BINARY, 3, 13, 1, PackedByteArray([1])],
+			["b", Queue.Mode.GET_WITH_DATA, 4, 14, 1, null],
+			["c", Queue.Mode.FORM, 5, null, 2, {"data":1}],
+			["d", Queue.Mode.BINARY, 6, 17, 1, PackedByteArray([4])]]:
+		queue.enqueue(item[0], item[1], item[2], item[3], item[4], item[5])
+		bridge.enqueue(item[0], item[1], item[2], item[3], item[4], item[5])
+	assert(bridge.dispatch(10) == queue.dispatch(10))
+	for entry in [[13, {1:{"progress":0.25}}], [14,{1:{"done":true,"status":404}}], [40,{}], [40.01,{}]]:
+		assert(bridge.update(entry[0],entry[1]) == queue.update(entry[0],entry[1]))
+	for path in ["VerifyAccount.aspx","LoginSDK.aspx","GetServerList.aspx","RegisterSDK.aspx","ChangePasswordSDK.aspx","other"]:
+		for kind in [Http.RAW, Http.FORM, "other"]:
+			assert(bridge.sdk_seconds(path,kind) == Http.sdk_seconds(path,kind))
+	for result in [HTTPRequest.RESULT_SUCCESS, HTTPRequest.RESULT_TIMEOUT, HTTPRequest.RESULT_CANT_CONNECT]:
+		for status in [199,200,299,300,404]:
+			var body := PackedByteArray([23,45])
+			assert(bridge.response(result,status,body) == Http.response(result,status,body))
+	var channel := Channel.new()
+	var payload := {"op":"chào", "n":1}
+	var packet := Channel.wrap(payload)
+	assert(bridge.wrap(payload) == packet)
+	for part in [packet.slice(0,3), packet.slice(3) + packet, "020000005b5d".hex_decode(), packet]:
+		assert(bridge.consume(part) == channel.consume(part))
+		assert(bridge.rejected() == channel.rejected)
+	print("PASS core request scheduling, HTTP policy and local channel")
+
+
 func run():
+	if not ClassDB.class_exists(&"KtmRequests"):
+		push_error("missing KtmRequests")
+		quit(1)
+		return
+	compare_requests()
 	if not ClassDB.class_exists(&"KtmTiming"):
 		push_error("missing KtmTiming")
 		quit(1)
