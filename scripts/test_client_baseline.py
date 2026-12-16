@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 from inputs import read
 
 CASES = ("ConnectionTests", "FramingTests", "PacketTests", "DtoTests", "DispatchTests",
-         "BundleRequestLifetimeTests", "WebGLMonsterBundleNamesTests")
+         "BundleRequestLifetimeTests", "WebGLMonsterBundleNamesTests", "WindowsCryptoTests")
 SUPPORT = ("DiagnosticSink", "DisplayOnlyStub", "WireHex")
 
 
@@ -35,6 +35,7 @@ def prepare(root, suite, cases):
         stage(folder / (case + ".cs"))
     if suite == "ClientBaseline":
         stage(folder / "windows-sortbytes.txt")
+        stage(folder / "windows-crypto.txt")
     (root / "NuGet.Config").write_text("<configuration><packageSources><clear/></packageSources></configuration>")
     return project
 
@@ -50,7 +51,7 @@ def run():
             report_path = root / (suite + ".trx")
             subprocess.run(["dotnet", "test", project, "-c", "Release", "--nologo", "-v:q",
                             "--logger", f"trx;LogFileName={report_path.name}", "--results-directory", root],
-                           env=env, cwd=root, timeout=90, check=True)
+                           env=env, cwd=root, timeout=90, check=True, capture_output=True)
             report = ET.parse(report_path)
             methods = {row.attrib["className"].split(".")[-1] for row in report.findall(".//{*}TestMethod")}
             assert methods == set(expected), methods

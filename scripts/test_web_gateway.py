@@ -17,6 +17,7 @@ from export_web import export_probe
 from inputs import read
 from test_gateway import HERE, run
 from test_headless_journey import build
+from test_windows_vectors import frozen
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -29,6 +30,10 @@ def export(godot, root, site):
     (root / driver).mkdir(parents=True)
     for name in ["browser_link", "link", "wire", "timing", "proto", "layouts", "date_ticks"]:
         shutil.copy(HERE.parent / "client" / driver / (name + ".gd"), root / driver)
+    content = root / "infra/content"
+    content.mkdir()
+    shutil.copy(HERE.parent / "client/infra/content/legacy_bundle.gd", content)
+    shutil.copy(HERE / "windows_vectors.gd", root)
     source = (HERE / "test_gateway_peer.gd").read_text()
     (root / "peer.gd").write_text(source.replace("extends SceneTree", "extends Node")
         .replace("func _initialize()", "func _ready()").replace("await process_frame", "await get_tree().process_frame")
@@ -66,9 +71,14 @@ def check(page, samples, fixture):
         "dtoSamples": json.dumps(samples), "peerPort": data["port"], "gatewayRoutes": {key: data["endpoint"]},
         "gatewayTickets": {key: data["ticket"]}}) + ")")
     page.goto(data["origin"], wait_until="domcontentloaded")
+    # Never write the private fixture to the site, JS source, logs or a browser profile.
+    assert page.url == data["origin"] + "/"
+    page.evaluate("payload => { window.qaFrozen = payload; }", json.dumps(frozen(), separators=(",", ":")))
     page.wait_for_function("window.peerResult === 'pass'", timeout=14000)
     assert page.evaluate("window.dtoCount") == len(samples), "DTO encode/decode mismatch"
+    assert page.evaluate("window.frozenPass === true && window.qaFrozen === null"), "Frozen comparison failed"
     print("PASS Chromium WebAssembly DTO vectors", len(samples))
+    print("PASS Chromium WebAssembly 4 frozen synthetic envelopes, 6 resource pairs and negative controls")
 
 
 def main():
