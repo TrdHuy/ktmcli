@@ -159,10 +159,22 @@ def compare(kind, label, total, sources, libraries=()):
                 "using System;using FSPlay.KiemVu.Entities.Config; namespace FSPlay.KiemVu {"
                 "class SignetPanel { public class Cell { public GoodsData Data; } public Cell UI_SignetBox = new();"
                 + ui[start:ui.index("\n        }",start)+10].replace("private bool", "public bool",1)+"}}")
-            hidden = ("string InitSignetProperty","string GetSeriesEnhanceByName","string GetSeriesConqueByName",
+            start = conversion.index("public static string AttributeToString(this short")
+            methods.append(conversion[start:conversion.index("\n        }",start)+10])
+            helpers = read("Client","Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
+            utilities = []
+            for name in ("string StringReplaceFirst(","string RemoveAllHTMLTags(","float Truncate("):
+                start = helpers.index("public static "+name)
+                utilities.append(helpers[start:helpers.index("\n        }",start)+10])
+            (folder/"Utility.cs").write_text("using System; using System.Text.RegularExpressions;"
+                "namespace FSPlay.KiemVu { static class Utils {"+ "\n".join(utilities)+"}}")
+            (folder/"symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
+            hidden = ("string InitEquipBaseAttributes","string InitHorseProperty","string InitEquipHiddenProbs",
+                      "string GetResValue","string GetAccrueByName","string InitEquipEnhance",
+                      "string InitSignetProperty","string GetSeriesEnhanceByName","string GetSeriesConqueByName",
                       "string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
                       "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
-            for signature in (*hidden, "string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
+            for signature in (*hidden, "int RecaculationPercent","string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
                               "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
@@ -203,7 +215,7 @@ def compare(kind, label, total, sources, libraries=()):
             enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT","KE_EQUIP_WEAPON_CATEGORY"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
-                "using System.Text; using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
+                "using System.Text; using GameServer.KiemVu.Utilities; using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
                 "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
                 + "\n".join(methods) + "\n}}")
         if kind == "layers":
@@ -661,7 +673,8 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML","ReputeXML","MantleTitleXML","FactionXML","ElementXML")])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML","ReputeXML","MantleTitleXML","FactionXML","ElementXML")]
+            + [base+"Entities/KMagicAttrib.cs",base+"Utilities/PropertyDictionary.cs"])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

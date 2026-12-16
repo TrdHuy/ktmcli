@@ -195,3 +195,29 @@ static func engravings(details,panel,upgrades:Dictionary,cases:Array,goods:Dicti
 		if row.readable:
 			assert(preview.begins_with("+%d (%d/"%[row.level,row.xp]))
 	print("PASS signet labels, rating and projections ",cases.size())
+
+static func descriptions(details,upgrades:Dictionary,cases:Array,goods:Dictionary,symbols:Dictionary):
+	details.setup(upgrades)
+	var mounts := 0
+	for row in cases:
+		var item:Dictionary = goods[str(int(row.id))]
+		var source := {1:2,2:int(row.id),4:int(row.forge),8:"sample" if row.rolled else ""}
+		var sample:Dictionary = row.sample
+		var context := {"worn":{},"unlock":false,"generated":{2:{
+			1:int(sample.BasicPropCount),2:sample.BasicPropValue,5:int(sample.GreenPropCount),6:sample.GreenPropValue,
+			7:int(sample.HiddenProbsCount),8:sample.HiddenProbsValue}}}
+		var lines := []
+		if row.mount:
+			mounts += 1
+			details.mount(item,source,symbols,row.element,context,lines)
+		else:
+			details.attributes(item,source,symbols,row.element,context,lines)
+		details.enhancement(item,source[4],row.element,symbols,lines)
+		var actual := PackedStringArray()
+		for line in lines:
+			if not line[0].is_empty():
+				actual.append(line[0])
+		var expected:PackedStringArray = details.markup.sub(row.attrs+row.enhance,"",true).split("\n",false)
+		assert(actual==expected,str([row.id,row.rolled,actual,expected]))
+	assert(mounts>0 and cases.size()>mounts)
+	print("PASS attribute descriptions ",cases.size(),", mounts ",mounts)
