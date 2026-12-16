@@ -519,7 +519,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		var series:int = row.get(13,0)
 		if series<0 or series>=ELEMENTS.size():
 			series = 0
-		var wealth := "%.4f"%(float(score.get("Value",0))/10000.0)
+		var wealth := wealth_text(score.get("Value",0))
 		lines.append(colored_row(tinted("Tài phú:","05ffe6")+" "+tinted(wealth,"50ff29")))
 		lines.append(["%s - %s - %s - %s"%[TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0],lock,sale,"Có thể phân giải" if stones>=0 else "Không thể phân giải"],"ffffff"])
 		lines.append(["","ffffff"])

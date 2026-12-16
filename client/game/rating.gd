@@ -113,6 +113,22 @@ func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 		result.Value = total
 	return result
 
+# Convert to single precision before dividing. The tooltip pads the shortest
+# decimal representation that round-trips to that float to four places.
+static func wealth_text(points:int) -> String:
+	var scaled := Vector2(points,0).x/10000.0
+	var single := Vector2(scaled,0).x
+	for place in [1.0,10.0,100.0,1000.0]:
+		var exact:float = single*place
+		# Equal-distance decimal strings use the one with an even last digit.
+		var nearest := roundf(exact)
+		if absf(exact-nearest)==0.5 and int(nearest)%2!=0:
+			nearest = 2*exact-nearest
+		var candidate:float = nearest/place
+		if Vector2(candidate,0).x==single:
+			return "%.4f"%candidate
+	return "%.4f"%single
+
 func color(item:Dictionary,forge:int,params:Dictionary) -> Color:
 	if not item.IsEquip:
 		return Color.WHITE

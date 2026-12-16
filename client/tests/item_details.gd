@@ -2,6 +2,10 @@ extends RefCounted
 
 static func run(root,model,view,stars):
 	var details = model.new()
+	assert(details.wealth_text(74982401)=="7498.2400")
+	assert(details.wealth_text(112518028)=="11251.8030")
+	assert(details.wealth_text(163840625)=="16384.0620")
+	assert(details.wealth_text(163841875)=="16384.1880")
 	details.setup({"sets":[{"SuiteID":1.0,"Name":"Set","Foot":"Boot","Cuff":"Cuff","Pendant":"Charm","ListActive":[
 		{"SuiteName":"hit","SuiteMAPA1":5,"SuiteMAPA2":0,"SuiteMAPA3":0},
 		{"SuiteName":"ice_resisttime","SuiteMAPA1":4,"SuiteMAPA2":0,"SuiteMAPA3":0}]}],"levels":{},"modifiers":[],"values":{"Magic_Combine_Def":{"MagicSourceDef":[],"MagicDescDef":[]},

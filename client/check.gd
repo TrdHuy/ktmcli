@@ -1601,6 +1601,7 @@ func compare_gear(path:String):
 			if item.IsEquip:
 				var score:Dictionary = rating.calculate(item,forge,{0:"7|12",1:"12|0"})
 				assert(score==(row.stars if row.stars!=null else {}),str(row.id))
+				assert(rating.wealth_text(score.get("Value",0))==row.wealth,str(row.id))
 		elif row.has("worn"):
 			inventory.load_role(null)
 			assert(inventory.first(3).is_empty() and inventory.count(100)==0)
