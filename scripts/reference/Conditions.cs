@@ -24,6 +24,20 @@ partial class Probe {
                 body.Emit(first,second,5);
             }
         }
+        foreach (string mode in new[] {"dead","hp0","stall","idle","attack","run","walk"}) {
+            Global.Data.StallDataItem=mode=="stall" ? new object() : null;
+            for (int key=0;key<26;key++) {
+                var actor=new Probe { IsDeath=mode=="dead",HP=mode=="hp0" ? 0 : 1 };
+                actor.AddSeriesState((KE_STATE)key,1f);
+                actor.doingAction=mode switch {
+                    "run"=>new Job(KE_NPC_DOING.do_run),
+                    "walk"=>new Job(KE_NPC_DOING.do_walk),
+                    "attack"=>new Job(KE_NPC_DOING.do_attack),
+                    _=>null
+                };
+                Console.WriteLine(JsonSerializer.Serialize(new {mode,key,ready=actor.IsReadyToMove}));
+            }
+        }
     }
 
     void Emit(int a,int b,int step) {
@@ -37,14 +51,14 @@ partial class Probe {
     }
 
     int RoleID=>7;
-    bool IsDeath=>false;
-    int HP=>1;
+    bool IsDeath;
+    int HP=1;
     bool stopped;
     Body ComponentCharacter=new();
     Body ComponentMonster=>null;
     KE_NPC_DOING CurrentAction=>default;
-    Job doingAction=>null;
-    bool IsCurrentActionCompleted()=>true;
+    Job doingAction;
+    bool IsCurrentActionCompleted()=>doingAction==null;
     void StopMove()=>stopped=true;
     void DoHurt(float duration) {}
     void PauseCurrentAction() {}
@@ -60,13 +74,13 @@ class Body {
     public Color value;
     public void MixColor(Color color)=>value=color;
 }
-class Job { public KE_NPC_DOING Action=>default; }
+record Job(KE_NPC_DOING Action);
 class RoleData { public int RoleID=>7; public string StallName=>""; }
 static class Global {
     public static class Data {
         public static RoleData RoleData=new();
         public static Dictionary<int,RoleData> OtherRoles=new();
-        public static object StallDataItem=>null;
+        public static object StallDataItem;
         public static Probe Leader=>null;
     }
 }

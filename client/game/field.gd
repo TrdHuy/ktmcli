@@ -555,7 +555,7 @@ func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
 	return not casting.waiting and skill_timing.ready(now)
 
 func ready_to_move(now:int) -> bool:
-	return conditions.steer_allowed() and skill_finished(now) and now>=skill_timing.action_end
+	return alive and not loot.selling and conditions.steer_allowed() and skill_finished(now) and now>=skill_timing.action_end
 
 func queue_cast(index:int,directional:=false) -> String:
 	if not online or frozen or index<0 or index>=bar.size() or bar[index]<=0:
