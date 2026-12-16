@@ -2,12 +2,14 @@ extends RefCounted
 
 static func run(profile,codec):
 	var tabs = profile.tabs
-	var symbols := {"ids":{"5":{"Description":" <color=#fff>Kháng</color>: {10}%  "},"2":{"Description":"<b>Điểm</b>: {0}"}}}
+	var symbols := {"ids":{"5":{"Description":" <color=#fff>Kháng</color>: {10}%  "},"2":{"Description":"\u3000<b>Điểm</b>: {0}\u00a0"}}}
+	symbols.ids["7"] = {"Description":"\u202fNé  tránh: {1}\u3000"}
 	var stats := {1:23,2:907,3:12,4:13,5:14,6:15,7:16,8:17,9:18,10:19,11:20,12:21,13:22,14:23,15:24,16:25,17:{5:-10,2:0,909:2147483647}}
 	var packet = codec.decode("role_attributes",codec.encode("role_attributes",stats))
 	profile.show()
 	profile.receive({1:packet,2:true})
 	profile.update_resources({"values":[50,75,9],"limits":[100,100,10]},[27,36],symbols)
+	assert(tabs.description(7)=="Né  tránh")
 	assert(tabs.repair.visible and profile.points.visible)
 	assert(profile.values.text.split("\n").size()==6)
 	for i in range(2,12):
