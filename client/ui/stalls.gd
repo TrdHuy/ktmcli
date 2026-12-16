@@ -16,7 +16,7 @@ var quote := Label.new()
 var post := Button.new()
 var accept := Button.new()
 var cancel := Button.new()
-var dialog := ConfirmationDialog.new()
+var popup := preload("res://ui/decision_popup.gd").new()
 var shade := ColorRect.new()
 var frame := Panel.new()
 var preview := Entry.new()
@@ -58,11 +58,10 @@ func _ready():
 	cancel.text = "Đóng"
 	accept.pressed.connect(accept_name)
 	cancel.pressed.connect(request_close)
-	add_child(dialog)
-	dialog.ok_button_text = "Đồng ý"
-	dialog.cancel_button_text = "Hủy"
-	dialog.confirmed.connect(confirm)
-	dialog.canceled.connect(clear_review)
+	add_child(popup)
+	popup.dialog.accept.pressed.connect(resolve)
+	popup.dialog.cancel.pressed.connect(clear_review)
+	hidden.connect(clear_review)
 	add_child(shade)
 	shade.color = Color(0,0,0,0.65)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -98,13 +97,13 @@ func accept_name():
 			hide()
 
 func request_close():
+	if not visible or pending:
+		return
 	if naming or browsing:
 		close()
 	else:
 		pending = {"action":3}
-		dialog.title = "Đóng cửa hàng"
-		dialog.dialog_text = "Xác nhận đóng cửa hàng?"
-		dialog.popup_centered()
+		popup.confirm("Đóng cửa hàng","Xác nhận đóng cửa hàng?",pending)
 
 func close():
 	if not visible:
@@ -117,7 +116,7 @@ func clear_review():
 	price.close()
 	pending = {}
 	shade.hide()
-	dialog.hide()
+	popup.close()
 	price.min_value = 0
 	price.value = 0
 	post.disabled = true
@@ -244,9 +243,7 @@ func review(intent:Dictionary):
 		show_review(items[index],4)
 	elif intent.action==5 and listed.any(func(row):return row.id==intent.id):
 		pending = {"action":5,"id":intent.id}
-		dialog.title = "Gỡ vật phẩm"
-		dialog.dialog_text = "Xác nhận gỡ vật phẩm khỏi cửa hàng?"
-		dialog.popup_centered()
+		popup.confirm("Gỡ vật phẩm","Xác nhận gỡ vật phẩm khỏi cửa hàng?",pending)
 
 func select_listing(index:int):
 	if not visible or naming or minimized or pending or index<0 or index>=listed.size():
@@ -269,19 +266,24 @@ func show_review(row:Dictionary,action:int):
 		update_price(0)
 	shade.show()
 
+func resolve():
+	var decision := popup.confirmed()
+	if not visible or not pending or decision.get("action")!=pending.action:
+		return
+	if pending.action==3:
+		close()
+	elif pending.action==5 and decision.id==pending.id:
+		events.append({"op":"stall","action":5,"id":pending.id})
+		clear_review()
+
 func confirm():
-	if not visible or not pending:
+	if not visible or pending.get("action") not in [4,8]:
 		return
 	match pending.action:
-		3:
-			close()
-			return
 		4:
 			if price.dialog.visible or post.disabled or not price.visible or price.value<1:
 				return
 			events.append({"op":"stall","action":4,"id":pending.row.id,"price":int(price.value)})
-		5:
-			events.append({"op":"stall","action":5,"id":pending.id})
 		8:
 			var row:Dictionary = pending.row
 			events.append({"op":"stall","action":8,"id":row.id,"vendor":vendor,
