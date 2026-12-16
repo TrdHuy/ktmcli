@@ -41,3 +41,21 @@ static func appearance(render,gear,parts:Dictionary,items:Dictionary,row:Diction
 		assert([layers.Armor,layers.Weapon,layers.Head,layers.Mantle,layers.Rider]==row.parts[sex],str(id))
 	var stars := 0 if not row.stars else int(row.stars.StarLevel)
 	assert(gear.tier(stars)==row.glow,str(id))
+
+static func requirements(row:Dictionary,item:Dictionary,bag,details,calendar):
+	assert((row.allowed[0]==null)==(row.allowed[1]==null))
+	for faction in [-1,3]:
+		var context := {"faction":faction,"level":1 if faction<0 else 90,"route":2,
+			"sex":0 if faction<0 else 1,"factions":{"3":{"Elemental":4}}}
+		var expected = row.allowed[int(faction==3)]
+		if expected==null:
+			# Upstream throws before returning. Preserve the existing empty-list
+			# behavior here and report this group separately from exact matches.
+			assert(item.IsEquip and not item.has("ListReqProp") and bag.eligible(item,context))
+		else:
+			assert(bag.eligible(item,context)==expected,str(row.id))
+	var series:int = item.get("Series",0)
+	var detail:int = item.get("DetailType",0)
+	assert(details.recommended(detail,series)==row.series,str(row.id))
+	var source:Dictionary = calendar.preview(int(row.id),item,{},{}).source
+	assert([source[2],source[13],source[12],source[9]]==row.preview.map(func(x):return int(x)),str(row.id))

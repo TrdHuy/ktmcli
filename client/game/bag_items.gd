@@ -5,6 +5,8 @@ const Details = preload("res://game/item_details.gd")
 const Dates = preload("res://game/math/values.gd")
 
 static func eligible(item:Dictionary,context:Dictionary) -> bool:
+	if not item.get("IsEquip",false):
+		return false
 	var faction:Dictionary = context.get("factions",{}).get(str(context.get("faction",-1)),{})
 	for req in item.get("ListReqProp",[]):
 		var value:int = req.ReqPropValue

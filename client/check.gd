@@ -1643,6 +1643,7 @@ func check_conversation():
 
 func compare_gear(path:String):
 	var wardrobe := {}
+	var missing_requirements := 0
 	var appearance = preload("res://game/actors/presentation.gd")
 	var rating = preload("res://game/rating.gd").new()
 	var goods := {}
@@ -1691,6 +1692,10 @@ func compare_gear(path:String):
 			assert(inventory.usable(item)==row.usable)
 			assert(inventory.coupon(item)==row.coupon)
 			assert(item.IsEquip==row.equip)
+			if row.allowed[0]==null:
+				missing_requirements += 1
+			preload("res://tests/forge_reference.gd").requirements(row,item,preload("res://game/bag_items.gd"),
+				preload("res://game/item_details.gd"),preload("res://game/calendar.gd"))
 			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,row)
 			assert(inventory.enhanceable(item)==row.enhanceable)
 			assert(inventory.is_refined(item)==row.refined)
@@ -1727,6 +1732,8 @@ func compare_gear(path:String):
 			assert(gear.fits(gear.FED_BY,row.a,row.b)==row.fedBy)
 			assert(gear.fits(gear.DEFEATED_BY,row.a,row.b)==row.defeatedBy)
 		count+=1
+	assert(missing_requirements==30)
+	print("Equipment with missing requirements (reference exceptions): ",missing_requirements)
 	print("PASS equipment ",count)
 	quit()
 
