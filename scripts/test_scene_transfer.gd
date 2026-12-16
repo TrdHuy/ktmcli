@@ -57,6 +57,12 @@ func check_gate_retry():
 	sink.free()
 
 func verify():
+	const Identity = preload("res://infra/network/driver/sign_in.gd")
+	assert(Identity.device_fields("Android","SM-X236B")==["SM-X236B","SM-X236B"])
+	assert(Identity.device_fields("iOS","iPhone10,5")==["iPhone10,5","iPhone8Plus"])
+	assert(Identity.device_fields("iOS","iPhone10,2")==["iPhone10,2","iPhone8Plus"])
+	assert(Identity.device_fields("Web","ignored")==["Unknow","-1"])
+	assert(Identity.device_fields("Linux","ignored")==["Unknow","-1"])
 	check_gate_return()
 	check_gate_retry()
 	var sink := Sink.new()

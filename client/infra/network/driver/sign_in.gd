@@ -69,3 +69,12 @@ static func game_request(uid:String,state:Dictionary,nonce:int,protocol:int,suff
 	if not state.has_all(["user","ticket","adult"]) or state.adult not in ["0","1"]:
 		return ""
 	return "%s:%s:%s:%d:%d:%s:GodotQA:%s"%[uid,state.user,state.ticket,nonce,protocol,state.adult,suffix]
+
+# TCPGame sends model in 104 and the platform's generation name in 688.
+# Unknown iOS generations keep the QA fallback until mapped against Unity.
+static func device_fields(platform:String,model:String) -> Array:
+	if platform=="Android":
+		return [model,model]
+	if platform=="iOS":
+		return [model,"iPhone8Plus" if model in ["iPhone10,2","iPhone10,5"] else "-1"]
+	return ["Unknow","-1"]

@@ -1203,3 +1203,4 @@ Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs	fc2ea9fb8
 Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs	ecc9712287bca9e306b54fbc8702dc52c8932a4b	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_web_transport.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character.cs	92519d1939bc5aae78897088e43263b445ff97a6	PORTED	client/game/character_background.gd	128	scripts/test_character_background.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/DesignPatterns/ChainOfResponsibility.cs	103cad1ec0707d34715e8508bd91d59eb0ec89c7	PORTED	client/ui/view.gd	128	client/tests/role_previews.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs	6fab9acdd60e0410cc7b88a290f514490e84799b	PARTIAL	client/infra/network/driver/sign_in.gd	128	scripts/test_scene_transfer.gd

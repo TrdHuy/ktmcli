@@ -43,6 +43,7 @@ var identity := ""
 var villages := []
 var failure := ""
 const SignIn = preload("res://infra/network/driver/sign_in.gd")
+var device_fields := SignIn.device_fields(OS.get_name(),OS.get_model_name())
 var failure_title := ""
 var sdk_unavailable := false
 var role_name := ""
@@ -1202,7 +1203,7 @@ func enter() -> bool:
 		return false
 	early_items.clear()
 	character.clear()
-	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
+	var data := await request(104,"%s:%d:GodotQA:%s" % [uid,role_id,device_fields[0]])
 	var raw := Proto.unwrap(data)
 	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
 	if role==null or role[1]!=role_id or role[2]==null:
@@ -1235,7 +1236,7 @@ func begin_play() -> bool:
 	if not active:
 		return false
 	timing.enter(Time.get_ticks_msec())
-	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
+	var device:String = device_fields[1]
 	if not send_text(688,"%d:%s"%[role_id,device]):
 		return false
 	var cancel := conversion.take_cancel()
