@@ -47,7 +47,7 @@ static func decorate(data:Dictionary,items:Dictionary,context:Dictionary) -> Dic
 		cell.blocked = gear and not eligible(item,context)
 		cell.unbound = not gear and not bound
 		cell.strong = row.get(12,0) if gear else -1
-		cell.tier = clampi((int(cell.get("units",0))-11)/2,0,4) if gear else 0
+		cell.tier = preload("res://game/equipment.gd").tier(int(cell.get("units",0))) if gear else 0
 		var end := Dates.milliseconds(row[6]) if row.get(6) else 0
 		cell.duration = duration((end-now)/1000) if end>now else ""
 		var choices := {}
