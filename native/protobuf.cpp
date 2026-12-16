@@ -1,4 +1,6 @@
 #include "message.hpp"
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <ktmcore/serialization/protobuf.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -20,6 +22,13 @@ class KtmProtobufCodec : public godot::RefCounted {
 
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("fields", "packet"), &KtmProtobufCodec::fields);
+        ClassDB::bind_method(D_METHOD("read_direct", "packet", "offset", "count", "width"),
+                             &KtmProtobufCodec::read_direct);
+        ClassDB::bind_method(D_METHOD("write_direct", "values", "width"), &KtmProtobufCodec::write_direct);
+        ClassDB::bind_method(D_METHOD("dictionary_header", "number"), &KtmProtobufCodec::dictionary_header);
+        ClassDB::bind_method(D_METHOD("member", "number", "kind", "input", "omit", "fallback"),
+                             &KtmProtobufCodec::member);
         ClassDB::bind_method(D_METHOD("configure", "types", "defaults"), &KtmProtobufCodec::configure);
         ClassDB::bind_method(D_METHOD("encode_message", "name", "data"), &KtmProtobufCodec::encode_message);
         ClassDB::bind_method(D_METHOD("decode_message", "name", "bytes", "required"),
@@ -31,6 +40,46 @@ protected:
     }
 
 public:
+    Variant fields(const PackedByteArray& packet) const {
+        auto data = packet;
+        if (wire::has_deflate_header(ktmbridge::view(data))) {
+            data = data.decompress_dynamic(4194304, godot::FileAccess::COMPRESSION_DEFLATE);
+        }
+        auto result = wire::decode_fields(ktmbridge::view(data));
+        if (!result) return godot::Dictionary{};
+        return ktmbridge::to_variant(wire::Value{std::move(*result)});
+    }
+
+    Variant read_direct(const PackedByteArray& packet, std::int64_t offset, std::int64_t count,
+                        std::int64_t width) const {
+        if (offset < 0 || count < 0 || offset > packet.size() || count > packet.size() - offset ||
+            width <= 0 || width > UINT16_MAX) return {};
+        auto data = ktmbridge::view(packet).subspan(offset, count);
+        auto values = wire::decode_direct(data, static_cast<std::uint16_t>(width));
+        if (!values) return {};
+        godot::PackedInt32Array result;
+        result.resize(values->size());
+        std::copy(values->begin(), values->end(), result.ptrw());
+        return Array::make(result, offset + count);
+    }
+
+    Variant write_direct(const godot::PackedInt32Array& values, std::int64_t width) const {
+        if (width <= 0 || width > UINT16_MAX || values.size() != width) return {};
+        return ktmbridge::pack(wire::encode_direct({values.ptr(), static_cast<std::size_t>(width)}));
+    }
+
+    std::uint32_t dictionary_header(std::uint32_t number) const { return wire::dictionary_header(number); }
+
+    Variant member(std::uint32_t number, const godot::String& kind, const Variant& input,
+                   bool omit, const Variant& fallback) const {
+        auto value = ktmbridge::from_variant(input);
+        auto base = ktmbridge::from_variant(fallback);
+        if (!value || !base) return {};
+        auto result = wire::encode_member(number, ktmbridge::utf8(kind), *value, omit, *base);
+        if (!result) return {};
+        return Array::make(ktmbridge::pack(result->bytes), result->size, result->payload);
+    }
+
     bool configure(const godot::Dictionary& types, const godot::Dictionary& defaults) {
         wire::Schema next;
         const Array names = types.keys();

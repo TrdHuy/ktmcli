@@ -28,6 +28,45 @@ func compare_contracts(codec, path: String):
 	print("PASS contracts ", count)
 
 
+func compare_direct(codec, path: String):
+	const Direct = preload("res://infra/network/driver/direct.gd")
+	var samples := FileAccess.open(path, FileAccess.READ)
+	var count := 0
+	while samples.get_position() < samples.get_length():
+		var row: Dictionary = JSON.parse_string(samples.get_line())
+		var data: PackedByteArray = row.hex.hex_decode()
+		if row.name in ["defaults", "fields"]:
+			var defaults: bool = row.name == "defaults"
+			var index := int(row.tag if defaults else row.field)
+			var number := int(row.number if defaults else row.integer)
+			var kinds := ["int", "long", "double"] if defaults else ["long", "double", "text"]
+			var items := [number, number, float(number)] if defaults else [number, float(number) / 8.0, row.text]
+			var fallback := int(row.fallback) if defaults else 0
+			var bytes := PackedByteArray()
+			var size := 0
+			var payload := 0
+			if not defaults:
+				assert(codec.dictionary_header(index) == row.header)
+			for i in 3:
+				var base = float(fallback) if kinds[i] == "double" else fallback
+				var member = codec.member(index + i, kinds[i], items[i], row.omit if defaults else true, base)
+				assert(member != null)
+				bytes.append_array(member[0])
+				size += member[1]
+				payload += member[2]
+			assert(bytes == data and size == row.size)
+			assert(not defaults or payload == row.payload)
+		else:
+			var values := PackedInt32Array(row.values)
+			var width: int = Direct.WIDTH[row.name]
+			var input := PackedByteArray([9,8,7]) + data + PackedByteArray([6,5,4])
+			var result = codec.read_direct(input, 3, data.size(), width)
+			assert(result != null and result[0] == values and result[1] == row.end)
+			assert(codec.write_direct(values, width) == data)
+		count += 1
+	print("PASS direct ", count)
+
+
 func _initialize():
 	if not ClassDB.class_exists(&"KtmProtobufCodec"):
 		push_error("missing KtmProtobufCodec")
@@ -70,7 +109,18 @@ func _initialize():
 	for pair in [[0, 15], [3, 15], [10, 6], [-1, 0], [1, -1], [9223372036854775807, 5]]:
 		assert(DateTicks.from_fields({1: pair[0], 2: pair[1]}) == null)
 		assert(codec.join_ticks(pair[0], pair[1]) == null)
+	var sdk := Proto.verify("example", 42, "sample")
+	assert(codec.encode_message("client_verify_siddata", {1:"example",2:42,3:"sample"}) == sdk)
+	for packet in [sdk, sdk.compress(FileAccess.COMPRESSION_DEFLATE), "08ff".hex_decode()]:
+		assert(codec.fields(packet) == Proto.new().fields(packet))
+	for invalid in ["2001","0a00","08ff","00","08ffffffffffffffffff02"]:
+		var bad: PackedByteArray = invalid.hex_decode()
+		assert(codec.read_direct(bad, 0, bad.size(), 3) == null)
+	assert(codec.read_direct(PackedByteArray(), 1, 0, 5) == null)
+	assert(codec.write_direct(PackedInt32Array([1]), 5) == null)
 	var args := OS.get_cmdline_user_args()
+	if args.size() == 2 and args[0] == "--direct":
+		compare_direct(codec, args[1])
 	if args.size() == 2 and args[0] == "--contracts":
 		compare_contracts(codec, args[1])
 	print("PASS core protobuf parity")
