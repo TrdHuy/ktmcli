@@ -57,6 +57,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 49 · Cống hiến khi hết bạc | Theo mã gốc, hộp nhập có thể nhận giới hạn tối thiểu 1 và tối đa 0. | Khi không còn số dư, Godot chặn nhập số để tránh khoảng không hợp lệ. | [Kiểm thử thao tác](../../scripts/test_guild_numbers.gd) trên Linux. Chưa giao dịch thật. |
 | 50 · Nạp thêm khi thiếu Xu | Unity có thể mở địa chỉ kèm thông tin phiên. | Bản QA hiển thị thông báo chưa cấu hình. Không chuyển thông tin phiên sang trang bên ngoài. | [Phản hồi giả lập](../../scripts/test_store_notice.gd) theo `PlayZone_Network.cs:3069–3085`. Chưa tích hợp thanh toán thật. |
 | 51 · Lưu tài nguyên web | Unity chờ xác nhận tối đa 30 giây. Yêu cầu hết giờ có thể còn trong hàng đợi. | Godot bỏ lượt chờ đã quá hạn, giữ thao tác ghi đang chạy và cho thử lại bước lưu. | [Kiểm thử hàng đợi](../../scripts/test_browser_storage.cjs) và [thử lại](../../scripts/test_browser_storage.gd). Đã [chạy IndexedDB trên Chromium](../../scripts/test_web_storage.py) với cảnh thử riêng. |
+| 52 · Thử lại khi không lấy được danh mục | MainGame.cs dòng 369–382 chỉ cho web thử lại, bản native thoát. | Bản web tạo tham số mới khi người chơi xác nhận. Bản native giữ nút Thử lại đang có để phục hồi kết nối. | [Kiểm tra 404 và xác nhận thử lại](../../scripts/test_catalog_retry.gd). Chưa xác nhận ngoại lệ native với chủ dự án. |
+| 53 · Cache tạm web | Unity dùng cache trình duyệt với giới hạn 256 MiB. | Godot tách cache tạm khỏi gói đang dùng và ngoại tuyến. Khi thiếu Web Locks hoặc trình duyệt từ chối cache, các tab có thể tải trùng. | [Hai tab Chromium, sai SHA và từ chối ghi](../../scripts/test_web_storage.py). Biên dung lượng dùng metadata mô phỏng. |
 
 ## Điều chỉnh bố cục
 
