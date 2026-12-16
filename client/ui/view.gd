@@ -336,6 +336,8 @@ func present_prompt(row:Dictionary):
 		message_box.present(row)
 
 func drain() -> Array:
+	if form.selection_error and not client_dialog.visible:
+		client_dialog.present(form.take_selection_error())
 	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
 		if ad.inspection:
 			events.append(ad.inspection)
@@ -435,6 +437,8 @@ func show_update_status(data:Dictionary):
 		button.text = "Thoát"
 
 func show_session(data:Dictionary):
+	if data.phase!="roster" and client_dialog.current.has("selection"):
+		client_dialog.dismiss()
 	if data.phase!="playing":
 		admin_open = false
 		if admin_visible():
