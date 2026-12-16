@@ -1,7 +1,9 @@
 extends AudioStreamPlayer
 
-var interval := 0.0
-var silent := 0
+const Cycle = preload("res://infra/content/playback_cycle.gd")
+var cycle := Cycle.new()
+var silent:int:
+	get: return int(cycle.silent)
 var settings_in := 0.2
 var last_level := -1
 var login := false
@@ -36,24 +38,16 @@ func change(clip:AudioStreamWAV):
 	stream = clip
 	settings_in = 0.2
 	last_level = -1
-	interval = 0.0
-	silent = 0
+	cycle.release()
 	if clip:
-		poll(0.0)
+		cycle.begin(clip.get_length(),true,10.0)
 
 func poll(delta:float):
-	if login or not stream or stream_paused:
+	if login or not stream:
 		return
-	interval -= delta
-	if interval>0:
-		return
-	# The first poll runs immediately. A slow frame never replays missed polls.
-	interval = 1.0
-	if not playing:
-		silent += 1
-		if silent>=10:
-			silent = 0
-			play()
+	cycle.paused = stream_paused
+	if cycle.advance(delta,playing)==Cycle.Command.PLAY:
+		play()
 
 func advance(delta:float,level:int):
 	if not stream:

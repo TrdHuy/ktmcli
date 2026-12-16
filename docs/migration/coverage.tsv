@@ -1088,5 +1088,5 @@ Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceLoader.cs	914a563abf85fa5bdb
 Assets/Scripts/FSPlay/GameEngine/Logic/PathUtils.cs	e71aae026e7ef48670354b1901b586dca4c00ba8	PORTED	client/infra/content/legacy_paths.gd	128	scripts/test_legacy_paths.py
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Audio.cs	f7d827bd12374c9973fabcf8c639121f5f949ea9	PORTED	client/infra/content/speech.gd	128	scripts/test_audio_buffers.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/BrowserPcmAudio.cs	83b5a50966aba340d6f5ab97ebd4a89f06667eff	PARTIAL	client/infra/content/pcm.gd	128	scripts/test_audio_buffers.gd
-Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/WAVUtility.cs	4150dbb056c22b76c3969ebd78f950acca01d330	PARTIAL	client/infra/content/wave_data.gd	128	scripts/test_audio_buffers.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTResourceManager.cs	9ab4bdfd3a192bc93438ee40364946ae20d2e6eb	PARTIAL	client/infra/content/updater.gd	128	scripts/test_shared_resources.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/WAVUtility.cs	4150dbb056c22b76c3969ebd78f950acca01d330	PORTED	client/infra/content/wave_data.gd	128	scripts/test_wave_files.gd

@@ -1,5 +1,7 @@
 """Exercise world interactions headlessly without the private resource packs."""
+from contextlib import nullcontext
 import os
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import subprocess
 
@@ -24,6 +26,8 @@ CASES = {
     "download_notice": "download notice",
     "first_screen": "first screen",
     "loading_panels": "loading panels",
+    "playback_cycle": "playback delay",
+    "wave_files": "WAV file round trip",
     "audio_buffers": "audio buffers",
     "login_audio": "login audio repeat",
     "login_panels": "login panels",
@@ -136,10 +140,14 @@ def main():
     root = Path(__file__).resolve().parents[1]
     for name, marker in CASES.items():
         path = root / "scripts" / f"test_{name}.gd"
-        result = subprocess.run(
-            [os.environ["G"], "--headless", "--path", root / "client", "--script", path],
-            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45,
-        )
+        with (TemporaryDirectory() if name == "wave_files" else nullcontext()) as temp:
+            env = None
+            if temp:
+                env = dict(os.environ, XDG_DATA_HOME=temp, HOME=temp, AUDIO_TEMP=temp)
+            result = subprocess.run(
+                [os.environ["G"], "--headless", "--path", root / "client", "--script", path],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45, env=env,
+            )
         # A failed GDScript assertion can return to the caller and still exit zero.
         if result.returncode or "ERROR:" in result.stdout or f"PASS {marker}" not in result.stdout:
             raise SystemExit(f"Failed {name}\n{result.stdout}")
