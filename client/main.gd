@@ -623,6 +623,8 @@ func _process(delta):
 			await get_tree().create_timer(1.0).timeout
 			waiting = false
 			status = infra.get_update_status()
+		if status.phase=="config":
+			ui.startup.config_logo = ui.form.login_logo.texture
 		ui.show_update_status(status)
 		if status.phase!="ready":
 			ui.layout(view)
@@ -634,6 +636,7 @@ func _process(delta):
 			ui.form.login_logo.texture = controls.get("role_intro_logo.png",ui.form.login_logo.texture)
 		waiting = true
 		status.background = assets.textures.get("config_back")
+		ui.startup.config_logo = ui.form.login_logo.texture
 		ui.startup.textures = assets.textures
 		ui.startup.display(status)
 		ui.layout(view)
