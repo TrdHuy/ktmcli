@@ -137,6 +137,7 @@ func verify():
 	assert(not waiter.has("waiting_bytes"))
 	assert(updater.activated and updater.requests==13 and updater.status.phase=="ready")
 	assert(display.finish_download(updater.download_status()))
+	assert(display.lines[0].text=="Đang giải nén world.zip.")
 	assert(display.lines[1].text=="Tải tài nguyên thành công!")
 	assert(not display.finish_download(updater.download_status()))
 	display.free()

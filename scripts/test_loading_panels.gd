@@ -67,7 +67,10 @@ func verify():
 	status.phase = "config"
 	assert(start.finish_download(status))
 	assert(not start.finish_download(status))
+	assert(start.lines[0].text=="Đang giải nén world.zip.")
 	assert(start.lines[1].text=="Tải tài nguyên thành công!" and start.current==100 and start.total==100)
+	start.update_download(meter.merged({"file":"optional.dat"},true),first+501)
+	assert(start.lines[0].text=="Đang tải: optional.dat.")
 	status.progress = {"files":0,"complete":0}
 	assert(not start.finish_download(status))
 	var image := ImageTexture.create_from_image(Image.create(32,32,false,Image.FORMAT_RGBA8))
