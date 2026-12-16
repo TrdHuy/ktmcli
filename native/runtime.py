@@ -34,8 +34,9 @@ def main():
         if not (stage / "libktmbridge.linux.x86_64.so").is_file():
             raise SystemExit("Run bash native/build.sh linux first")
         cache.write_text("res://infra/platform/core_probe/ktmbridge.gdextension\n")
+        tcp = "true" if args.mode == "native" else "false"
         with config.open("a") as stream:
-            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\nnavigation="{args.mode}"\n')
+            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\nnavigation="{args.mode}"\ntcp={tcp}\n')
         raise SystemExit(subprocess.call(args.command, cwd=ROOT))
 
 

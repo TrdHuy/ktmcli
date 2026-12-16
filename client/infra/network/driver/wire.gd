@@ -11,6 +11,8 @@ var failed := false
 # socket, delivers a second message or logs packet contents.
 static var mode := str(ProjectSettings.get_setting("ktmcore/framing","script"))
 static var writer:RefCounted
+static var dispatcher:RefCounted
+static var dispatch_marker := false
 static var sent_marker := false
 var reader:RefCounted
 var read_marker := false
@@ -128,6 +130,25 @@ const INBOUND := [
 ]
 
 static func accepts(command:int,payload:PackedByteArray) -> bool:
+	if mode=="script":
+		return script_accepts(command,payload)
+	if not dispatcher:
+		dispatcher = codec()
+		if not dispatcher or not dispatcher.configure_dispatch(PackedInt32Array(INBOUND)):
+			push_error("KTM_FRAME missing dispatch")
+			return false
+	var accepted:bool = dispatcher.accepts(command,payload)
+	if mode=="compare":
+		var reference := script_accepts(command,payload)
+		if reference!=accepted:
+			push_error("KTM_FRAME mismatch dispatch")
+		accepted = reference
+	if accepted and not dispatch_marker:
+		print("KTM_FRAME ",mode," dispatch")
+		dispatch_marker = true
+	return accepted
+
+static func script_accepts(command:int,payload:PackedByteArray) -> bool:
 	if command==1 or command==20:
 		return payload.has(58)
 	# The server also sends the equipment submission form (binary).
