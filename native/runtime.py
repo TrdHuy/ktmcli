@@ -35,7 +35,7 @@ def main():
             raise SystemExit("Run bash native/build.sh linux first")
         cache.write_text("res://infra/platform/core_probe/ktmbridge.gdextension\n")
         with config.open("a") as stream:
-            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\n')
+            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\nnavigation="{args.mode}"\n')
         raise SystemExit(subprocess.call(args.command, cwd=ROOT))
 
 
