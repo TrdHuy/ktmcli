@@ -1647,7 +1647,7 @@ func take_tasks() -> Array:
 	task_events = []
 	return result
 
-var lua_dialog := preload("res://infra/network/driver/lua_dialog.gd").new()
+var lua_dialog := preload("res://infra/network/driver/core_lua_dialog.gd").new()
 
 func dialog_frame(command:int,body:PackedByteArray):
 	lua_dialog.receive(command,body)
