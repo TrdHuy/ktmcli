@@ -104,6 +104,9 @@ static func lifetime(milliseconds:int) -> String:
 func property_text(name:String,values:Array,series:int,symbols:Dictionary,colored:=false) -> String:
 	if name=="damage_series_resist":
 		return "Kháng %s: %s"%[RESISTS[series],values[0]]
+	return format_property(name,values,symbols,colored)
+
+func format_property(name:String,values:Array,symbols:Dictionary,colored:bool) -> String:
 	var record:Dictionary = symbols.get("names",{}).get(name,{})
 	if record.is_empty():
 		return "Symbol Not Found :"+name
@@ -215,6 +218,7 @@ func enhancement(item:Dictionary,forge:int,series:int,symbols:Dictionary,lines:A
 	var maximum := 0
 	for step in item.ListEnhance:
 		maximum = maxi(maximum,step.EnhTimes)
+	lines.append(["","ffffff"])
 	lines.append(["Cường hóa: (%d/%d)"%[forge,maximum],"057aff"])
 	for step in item.ListEnhance:
 		var name:String = step.EnhMAName
@@ -222,9 +226,17 @@ func enhancement(item:Dictionary,forge:int,series:int,symbols:Dictionary,lines:A
 		if name.contains("_resisttime") or name.contains("_resistrate"):
 			value = -value
 		var args := arguments([value,step.EnhMAPA2Min,step.EnhMAPA3Min])
+		if not symbols.get("names",{}).has(name):
+			lines.append(["Symbol Not Found :"+name,"ffffff"])
+			continue
+		var reached:bool = forge>=step.EnhTimes
 		if name=="ignoreresist_p":
-			args = [ELEMENTS[series],args[0]]
-		lines.append(["(+%d) "%step.EnhTimes+property_text(name,args,series,symbols),"2df600" if forge>=step.EnhTimes else "c2c2c2"])
+			args = [element_text(series) if reached else ELEMENTS[series],args[0]]
+		var prefix := "(+%d) "%step.EnhTimes
+		if step.EnhTimes<10 and maximum>=10:
+			prefix += "  "
+		var text := format_property(name,args,symbols,reached)
+		lines.append(colored_row(prefix+text,"2df600" if reached else "c2c2c2"))
 
 func signet(params:Dictionary,series:int,lines:Array):
 	# Both tracks share a single parse in the original tooltip. Keep the fields
@@ -258,16 +270,23 @@ func setup(data:Dictionary):
 	for record in data.get("sets",[]):
 		suites.get_or_add(int(record.SuiteID),record)
 
-func suite(item:Dictionary,items:Dictionary,symbols:Dictionary,worn:Dictionary,lines:Array):
+func suite(item:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary,lines:Array):
 	var id := int(item.get("SuiteID",0))
 	if id<=0 or not suites.has(id):
 		return
 	var record:Dictionary = suites[id]
 	var active := {}
-	for slot in worn:
-		if slot>=0 and slot<100 and items.get(str(worn[slot][2]),{}).get("SuiteID",0)==id:
+	var count := 0
+	# Set totals count every equipped item below 100. Named slots only
+	# determine the highlights, even when the total exceeds three.
+	for key in context.get("owned",context.worn):
+		var slot:int = key.get(3,0) if key is Dictionary else key
+		var piece:Dictionary = key if key is Dictionary else context.worn[slot]
+		if slot>=0 and slot<100 and items.get(str(piece[2]),{}).get("SuiteID",0)==id:
+			count += 1
 			active[slot] = true
-	lines.append(["%s(%d/3)"%[record.Name,active.size()],"6060ff"])
+	lines.append(["","ffffff"])
+	lines.append(["%s(%d/3)"%[record.Name,count],"6060ff"])
 	for slot in SET_SLOTS.size():
 		var title:String = record.get(SET_SLOTS[slot],"")
 		if title!="":
@@ -279,8 +298,8 @@ func suite(item:Dictionary,items:Dictionary,symbols:Dictionary,worn:Dictionary,l
 		if name.contains("_resisttime") or name.contains("_resistrate"):
 			first = -first
 		var values := ["%+d"%first,int(effect.SuiteMAPA2),int(effect.SuiteMAPA3)]
-		var text := property_text(name,values,0,symbols) if symbols.get("names",{}).has(name) else ""
-		lines.append(["(%d cái)"%(i+2)+text,"2df600" if active.size()>=i+2 else "c2c2c2"])
+		var text := format_property(name,values,symbols,true) if symbols.get("names",{}).has(name) else ""
+		lines.append(colored_row("(%d cái)"%(i+2)+text,"2df600" if count>=i+2 else "c2c2c2"))
 
 func mount(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,context:Dictionary,lines:Array):
 	if row.get(8)!=null and row[8]!="":
@@ -576,7 +595,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		lines.append(["","ffffff"])
 		if detail in [1,2,3,4,5,6,7,8,9,10,11,17,18]:
 			attributes(item,row,symbols,series,context,lines)
-			suite(item,items,symbols,context.worn,lines)
+			suite(item,items,symbols,context,lines)
 			enhancement(item,forge,series,symbols,lines)
 		elif detail==12:
 			mount(item,row,symbols,series,context,lines)
