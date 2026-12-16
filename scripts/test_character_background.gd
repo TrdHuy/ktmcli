@@ -15,6 +15,7 @@ func icon(state:Dictionary,session:Dictionary) -> String:
 	return ""
 
 func verify():
+	await gear_timing()
 	var state := {"title":"Local","hero":Vector2.ZERO,"focus":Vector2(300,100),"zoom":1.0,
 		"trial":{"actors":0},"display":[0,0,0,0,0,0,0],"vitals":{},
 		"players":[{"id":12,"pos":Vector2(50,100)}]}
@@ -147,3 +148,56 @@ func verify():
 	preload("res://tests/role_headers.gd").run(root,Headers,preload("res://ui/role_headers.gd").new())
 	print("PASS character background")
 	quit()
+
+func gear_timing():
+	await process_frame
+	var gate := preload("res://game/actors/character_wait.gd").new()
+	gate.skip(0,10)
+	assert(gate.take(10) and not gate.take(10))
+	gate.skip(3,10)
+	assert(not gate.take(12) and gate.take(13))
+	gate.delay(0,100,15)
+	assert(not gate.take(15,500) and gate.take(16,100))
+	gate.delay(0.2,100,16)
+	assert(not gate.take(17,299) and gate.take(18,300) and not gate.take(19,301))
+	var game := preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.visuals = {"parts":{"MaleArmor":{"0":"base","1":"one","2":"two"},"FemaleArmor":{"0":"base","1":"one","2":"two"}}}
+	game.items = {"11":{"ResMale":1,"ResFemale":1},"12":{"ResMale":2,"ResFemale":2}}
+	game.update_suit()
+	var spawn := {"peer":13,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":10,"name":"P"}
+	game.update_player(spawn)
+	game.update_player({"peer":13,"gear":[0,0,0,0,0],"mounted":false})
+	var local = game.leader_action
+	var other = game.players[13].combat_pose
+	for action in [local,other]:
+		action.play("FightStand",0,1)
+		action.fight = 5.0
+	for armor in [11,12]:
+		game.appearance_changes[1] = {2:armor}
+		game.update_suit()
+		game.update_player({"peer":13,"gear":[armor,0,0,0,0],"mounted":false})
+	for action in [local,other]:
+		action.advance(0,true,false,false,false,0,0)
+		assert(action.pose=="FightStand" and not action.resumed_stand)
+	assert(game.suit.Armor=="two" and game.players[13].skin.Armor=="two")
+	await process_frame
+	for action in [local,other]:
+		action.advance(0,true,false,false,false,0,0)
+		assert(action.pose=="" and action.resumed_stand)
+		action.play("FightStand",0,1)
+	await process_frame
+	for action in [local,other]:
+		action.advance(0,true,false,false,false,0,0)
+		assert(action.pose=="FightStand")
+		action.advance(0,true,false,false,false,1,0)
+		assert(action.pose=="")
+	game.appearance_changes[1] = {2:11}
+	game.update_suit()
+	game.update_player({"peer":13,"gear":[11,0,0,0,0],"mounted":false})
+	local.reset()
+	game.update_player(spawn)
+	await process_frame
+	assert(not local.reload_wait and not game.players[13].combat_pose.reload_wait)
+	game.free()
+	print("PASS deferred equipment changes and direction resume")
