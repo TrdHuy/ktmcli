@@ -163,6 +163,8 @@ func results_frame(command:int,body:PackedByteArray):
 			population.changed = true
 		elif not event.leader and peers.has(event.target):
 			steering.append({"peer":event.target,"hp":event.hp})
+		elif bots.has(event.target) and bots[event.target][16]<=0:
+			bot_stage.bot_death(event.target)
 		if event.show:
 			hits.append(event)
 

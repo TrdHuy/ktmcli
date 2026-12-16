@@ -27,7 +27,7 @@ static func apply(row:Dictionary,player:Dictionary,monsters:Dictionary,peers:Dic
 		monsters[target][9] = row[5]
 	elif peers.has(target):
 		peers[target][16] = row[5]
-	elif not outgoing or not bots.has(target):
+	elif not bots.has(target):
 		return {}
 	return {"target":target,"show":leader or outgoing,"monster":monster,"leader":leader,
 		"taken":not outgoing,"kind":row[3],"amount":row[4],"hp":row[5]}
