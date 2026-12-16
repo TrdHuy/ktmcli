@@ -6,6 +6,61 @@ class Replay extends "res://infra/network/driver/session.gd":
 	var verified_user := {}
 	var village := 6
 
+	# The CLI consumes replies synchronously, and never sends the player's
+	# version report after 105. A 141 can precede 106 in the same TCP read.
+	var pending := []
+	var level_owner := 0
+	var observed := 0
+
+	func _process(_delta):
+		pass
+
+	func request(command:int,body:String) -> PackedByteArray:
+		if command in [20,100]:
+			pending.clear()
+			level_owner = 0
+			observed = 0
+		if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
+			return []
+		return await read_command(command)
+
+	func read_command(command:int) -> PackedByteArray:
+		var limit := Time.get_ticks_msec()+30000
+		var idle := Time.get_ticks_msec()+20000
+		while Time.get_ticks_msec()<limit:
+			while not pending.is_empty():
+				var frame = pending.pop_front()
+				if frame[0]==command:
+					return frame[1]
+				if frame[0]==32767:
+					return []
+			await get_tree().process_frame
+			var now := Time.get_ticks_msec()
+			if now>=idle or not socket.poll(now):
+				return []
+			var bytes := socket.read()
+			if bytes.is_empty():
+				if socket.state!=Link.State.OPEN:
+					return []
+				continue
+			idle = now+20000
+			var packets := parser.feed(bytes)
+			if parser.failed:
+				return []
+			for packet in packets:
+				if packet[0]==141:
+					var values := Wire.text(packet[1]).split(":")
+					if values.size()<2:
+						return []
+					for i in 2:
+						var field := values[i].strip_edges()
+						if not field.is_valid_int() or int(field)<-2147483648 or int(field)>2147483647:
+							return []
+					level_owner = int(values[0])
+					observed = int(values[1])
+				pending.append(packet)
+		return []
+
 	func configure() -> bool:
 		settings = {"sdk_port":int(OS.get_environment("KTM_JOURNEY_SDK_PORT")),
 			"game_port":int(OS.get_environment("KTM_JOURNEY_GS_PORT")),
@@ -62,11 +117,11 @@ class Replay extends "res://infra/network/driver/session.gd":
 			return false
 		if not resume:
 			var target := int(OS.get_environment("KTM_JOURNEY_EXPECT_LEVEL")) if OS.has_environment("KTM_JOURNEY_EXPECT_LEVEL") else 1
-			var deadline := Time.get_ticks_msec()+20000
-			while character.get(5,0)<target:
-				if not active or Time.get_ticks_msec()>=deadline:
-					return false
-				await get_tree().process_frame
+			if saved.level<target:
+				while level_owner!=role_id or observed<target:
+					var update := await read_command(141)
+					if update.is_empty():
+						return false
 			saved.level = target
 		drop()
 		await get_tree().create_timer(5).timeout
