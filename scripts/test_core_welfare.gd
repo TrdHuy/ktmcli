@@ -42,6 +42,24 @@ func verify():
 		assert(expected==d.boards and tips==d.tips)
 		d.boards.clear()
 		d.tips.clear()
+	var team := PackedByteArray()
+	Proto.append_value(team,1,"team_battle_info",{1:1,2:"Đội",3:{1:"A",2:"B"},4:621355968000000001},true)
+	var rankings := {
+		26:team,
+		50064:Proto.encode("song_jin_battle_ranking_info",{1:[{1:1,2:"X"}],2:"A",3:"B"}),
+		50081:Proto.encode("faction_pvp_ranking_info",{1:[{1:2,2:"Y"}],4:5}),
+		50124:Proto.encode("guild_war_report",{1:{1:7},2:[{1:"Bang",2:3}],3:[{1:"A",2:5}]})}
+	for code in rankings:
+		for packet in [rankings[code],rankings[code].compress(FileAccess.COMPRESSION_DEFLATE),PackedByteArray(),PackedByteArray([0])]:
+			var expected := []
+			var tips := []
+			Events.receive(code,packet,expected,tips)
+			d.ingest(Frames.frame(code,packet))
+			assert(expected==d.boards and tips==d.tips)
+			if packet.size()>1:
+				assert(expected.size()==1)
+			d.boards.clear()
+			d.tips.clear()
 	var rewards := [{1:37,2:1}]
 	var gifts := [{1:1,2:1,3:"37,1"}]
 	var payloads := {
