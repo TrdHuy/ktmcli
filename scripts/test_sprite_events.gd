@@ -8,7 +8,7 @@ func _initialize():
 func check_other_actions():
 	var game := Field.new()
 	root.add_child(game)
-	game.quest_trace.player = 54
+	game.local_actor = 54
 	game.alive = false
 	game.queue_other_action(54,{"start":1},{"finish":1})
 	game.queue_other_action(54,{"start":2},{"finish":2})

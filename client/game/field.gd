@@ -1121,7 +1121,7 @@ func tick_other_actions():
 	for id in other_actions.keys():
 		if not other_actions.has(id):
 			continue
-		if id==quest_trace.player:
+		if id==local_actor:
 			if not alive:
 				continue
 		elif players.has(id) and players[id].hp<=0:
