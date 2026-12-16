@@ -151,6 +151,12 @@ def run(args, env, godot, resume, drift=False, early=False):
             if resume:
                 args += ["--resume", env["KTM_JOURNEY_USER"]]
         result = subprocess.run(args, env=env, capture_output=True, timeout=35)
+        mode = os.getenv("KTM_EXPECT_FRAMING")
+        if mode and (godot or "--headless" in args):
+            for direction in ("TX", "RX"):
+                assert f"KTM_FRAME {mode} {direction}".encode() in result.stdout, direction
+            assert b"KTM_FRAME mismatch" not in result.stdout + result.stderr
+            assert b"KTM_FRAME missing" not in result.stdout + result.stderr
         if drift:
             assert result.returncode != 0 and b"backend-journey=PASS" not in result.stdout
             return
