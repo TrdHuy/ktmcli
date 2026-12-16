@@ -29,6 +29,10 @@ def export(godot, root, site):
     (root / "peer.gd").write_text(source.replace("extends SceneTree", "extends Node")
         .replace("func _initialize()", "func _ready()").replace("await process_frame", "await get_tree().process_frame")
         .replace("quit()", "get_tree().quit()"))
+    build_site(godot, root, site)
+
+
+def build_site(godot, root, site):
     (root / "peer.tscn").write_text('[gd_scene load_steps=2 format=3]\n'
         '[ext_resource type="Script" path="res://peer.gd" id="1"]\n'
         '[node name="Peer" type="Node"]\nscript = ExtResource("1")\n')

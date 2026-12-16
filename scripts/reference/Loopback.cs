@@ -16,15 +16,18 @@ foreach (string[] argsForTest in new[] { new[]{"--issue-fixture-ticket"}, Array.
             throw;
     }
 }
-using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-using var upstream = new TcpListener(IPAddress.Loopback, 0);
-upstream.Start(1);
-int port = ((IPEndPoint)upstream.LocalEndpoint).Port;
+using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+// A caller can supply the port of its own disposable local game fixture.
+var ports = Console.IsInputRedirected ? Environment.GetEnvironmentVariable("QA_LOCAL_PORTS") : null;
+var pair = ports?.Split(',');
+using var upstream = pair == null ? new TcpListener(IPAddress.Loopback, 0) : null;
+upstream?.Start(1);
+int port = pair == null ? ((IPEndPoint)upstream!.LocalEndpoint).Port : int.Parse(pair[0]);
 var builder = WebApplication.CreateBuilder();
 builder.Logging.ClearProviders();
 await using var app = builder.Build();
 app.Urls.Add("http://127.0.0.1:0");
-const string origin = "http://127.0.0.1:23881";
+string origin = "http://127.0.0.1:" + (pair == null ? 23881 : int.Parse(pair[1]));
 string key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 var issuer = new GatewayAdmission(key, ["fixture"]);
 app.MapGameGateway(new GatewayOptions {
@@ -37,7 +40,12 @@ var endpoint = app.Urls.Single().Replace("http:", "ws:") + "/game/local";
 var ticket = issuer.Issue("headless", "fixture", "local", TimeSpan.FromSeconds(30));
 // A one-use fixture passed through a private pipe, never printed by the runner.
 Console.WriteLine(JsonSerializer.Serialize(new {port,origin,endpoint,ticket}));
-using var client = await upstream.AcceptTcpClientAsync(stop.Token);
+if (pair != null) {
+    await Console.In.ReadLineAsync(stop.Token);
+    await app.StopAsync(stop.Token);
+    return;
+}
+using var client = await upstream!.AcceptTcpClientAsync(stop.Token);
 using var stream = client.GetStream();
 // Probe the original client request framing over the same bridge as bulk data.
 // Timestamp and checksum vary; compare only the declared size, command and body.
