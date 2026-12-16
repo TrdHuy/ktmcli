@@ -28,14 +28,15 @@ func _initialize():
 				var after := before.duplicate(true)
 				assert(Results.apply(row,before[0],before[1],before[2],before[3]) == combat.hit(row,after[0],after[1],after[2],after[3]))
 				assert(before == after)
-	for target in range(1,8):
+	var resident_base: int = Abilities.new().get_script().get_script_constant_map().get("NPC_BASE",0)
+	for target in [1,2,3,4,5,6,7,resident_base+6]:
 		for state in [-1,0,1,2]:
 			var entries := [{1:3,8:50},{1:2,2:23},{1:2,2:21}]
-			var before := [{36:entries},{3:{},5:{}},{4:{}},{2:{},5:{}},{6:{}}]
+			var before := [{36:entries},{3:{},5:{}},{4:{}},{2:{},5:{}},{6:{"sample":7}}]
 			var after := before.duplicate(true)
 			var body := Proto.encode("g2_c_sprite_buff",{1:target,2:2,4:3000000000,5:500,6:1,7:state,8:"Thử"})
 			var event = codec.decode_message("g2_c_sprite_buff",body,[1,2])
-			assert(Abilities.buff(body,1,before[0],before[1],before[2],before[3],before[4]) == combat.buff(event,1,after[0],after[1],after[2],after[3],after[4]))
+			assert(Abilities.buff(body,1,before[0],before[1],before[2],before[3],before[4]) == combat.buff(event,1,after[0],after[1],after[2],after[3],after[4],resident_base))
 			assert(before == after)
 	for id in [2,3,4]:
 		var before := {28:[{2:2,4:50,5:60},{2:2,4:15,5:20},{2:3,4:10,5:0}]}
