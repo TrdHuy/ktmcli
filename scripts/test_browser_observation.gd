@@ -30,5 +30,14 @@ func _initialize():
 	assert(not JSON.stringify(state).contains("private"))
 	var after := probe.sample("home",400,["login"],false,{},Vector2.ZERO)
 	assert(after.items==null and not after.playing and after.role=="" and after.rid==0)
+	# Positions expected by the original browser loop on its disposable world.
+	role[12] = 6
+	var born := probe.sample("play",500,[],true,role,Vector2(7800,3400))
+	var moved := probe.sample("play",501,[],true,role,Vector2(7950,3400))
+	var restored := Observer.new()
+	restored.sample("home",1,["login"],false,{},Vector2.ZERO)
+	var resumed := restored.sample("play",40,[],true,role,Vector2(7950,3400))
+	if "--fixture" in OS.get_cmdline_user_args():
+		print("QA_FIXTURE ",JSON.stringify([born,moved,after,resumed]))
 	print("PASS browser observation: 256 screen combinations, cadence, role, goods and logout")
 	quit()
