@@ -19,14 +19,16 @@ static func decode(data:PackedByteArray,gain:=1.0) -> PackedFloat32Array:
 		samples[i] = (data[i]-127)*gain/128.0
 	return samples
 
-static func playback(data:PackedByteArray) -> AudioStreamWAV:
+static func playback(data:PackedByteArray,channels:=1,frequency:=44100,gain:=1.0) -> AudioStreamWAV:
+	if channels not in [1,2] or data.is_empty() or data.size()%channels or frequency<=0 or not is_finite(gain):
+		return null
 	var clip := AudioStreamWAV.new()
-	clip.mix_rate = 44100
-	clip.stereo = false
+	clip.mix_rate = frequency
+	clip.stereo = channels==2
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
 	var pcm := PackedByteArray()
 	pcm.resize(data.size()*2)
 	for i in data.size():
-		pcm.encode_s16(i*2,mini(32767,(data[i]-127)*256))
+		pcm.encode_s16(i*2,clampi(roundi((data[i]-127)*256*gain),-32768,32767))
 	clip.data = pcm
 	return clip
