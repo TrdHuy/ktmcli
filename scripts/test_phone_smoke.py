@@ -1,6 +1,6 @@
 """S23+ safety checks with synthetic ADB responses."""
 import unittest
-from unittest.mock import Mock, call
+from unittest.mock import Mock, call, patch
 
 from phone_smoke import Phone, smoke
 
@@ -15,6 +15,17 @@ class PhoneChecks(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 phone.install(None)
             phone.adb.assert_not_called()
+
+    @patch("phone_smoke.time.sleep")
+    @patch("phone_smoke.Tablet.tap")
+    def test_confirm_uses_scaled_canvas(self, tap, _sleep):
+        phone = Phone("example")
+        phone.focus = Mock()
+        phone.wait = Mock(side_effect=["UPDATE_CONFIRM", "VILLAGE_READY"])
+        phone.shell = Mock(return_value="Rect(0, 0 - 2340, 1080)")
+        phone.ready()
+        tap.assert_called_once_with(1001, 697)
+        phone.wait.assert_called_with("VILLAGE_READY", 480)
 
     def test_no_unexpected_taps(self):
         phone = Phone("example")
