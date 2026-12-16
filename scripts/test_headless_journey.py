@@ -95,8 +95,11 @@ class Game(StreamRequestHandler):
         if command == 104:
             assert game.level and body.startswith(b"7:19:")
             # RoleSnapshot tags 1,2,5,7,12,13,14 (position 7800,3400).
+            # Add fields 16..21 for the full UI fixture so the avatar is alive.
+            vitals = getattr(game, "vitals", ())
+            extra = b"".join(bytes((128 + index * 8, 1, value)) for index, value in enumerate(vitals))
             return reply(command, b"\x08\x13\x12\x09P01234567\x28" + bytes([game.level])
-                         + b"\x38\x2a\x60\x06\x68\xf8\x3c\x70\xc8\x1a")
+                         + b"\x38\x2a\x60\x06\x68\xf8\x3c\x70\xc8\x1a" + extra)
         if command == 105:
             assert body.startswith(b"19:") and body[3:].isdigit()
             return reply(command, b"19:0")

@@ -16,10 +16,10 @@ foreach (string[] argsForTest in new[] { new[]{"--issue-fixture-ticket"}, Array.
             throw;
     }
 }
-using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 // A caller can supply the port of its own disposable local game fixture.
 var ports = Console.IsInputRedirected ? Environment.GetEnvironmentVariable("QA_LOCAL_PORTS") : null;
 var pair = ports?.Split(',');
+using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(pair == null ? 30 : 120));
 using var upstream = pair == null ? new TcpListener(IPAddress.Loopback, 0) : null;
 upstream?.Start(1);
 int port = pair == null ? ((IPEndPoint)upstream!.LocalEndpoint).Port : int.Parse(pair[0]);

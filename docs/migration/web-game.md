@@ -28,3 +28,13 @@ python3 scripts/test_web_game.py --assets out/http/v2 --sign-in
 ```
 
 Sau bước tải tài nguyên, Playwright mở SDK và máy chủ game giả lập trên máy cục bộ, sử dụng Gateway C# từ phiên bản đã ghim. Bài test nhập dữ liệu giả trên giao diện game, kiểm tra biểu mẫu, hai lượt gọi SDK và các lệnh 20, 100, 101. Cấu hình chỉ có một máy chủ nên không đi qua danh sách máy chủ. Bài test dừng khi màn chọn nhân vật xuất hiện.
+
+## Từ màn chọn nhân vật vào bản đồ
+
+Cần thêm tài nguyên bản đồ 6 trong bộ dữ liệu `out/regions/` cùng phiên bản. Tùy chọn `--evidence` lưu hai ảnh PNG ở màn chọn nhân vật và trong bản đồ. Đặt thư mục ảnh ngoài phần mã nguồn công khai vì giao diện hiển thị tài nguyên riêng.
+
+```sh
+python3 scripts/test_web_game.py --assets out/http/v2 --sign-in --enter-map --evidence out/web-evidence
+```
+
+Bài test bấm nút vào game trong Chromium, kiểm tra ba lệnh tiếp theo 104, 105, 106 rồi chờ màn tải đóng. Nhân vật giả ở cấp 10, tọa độ máy chủ (7800, 3400) trên bản đồ 6, có 42 tiền, 45 sinh lực và 60 nội lực. Các chỉ số này lấy từ dữ liệu thử. Bài test chưa mô phỏng người chơi khác, NPC hay chiến đấu.
