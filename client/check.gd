@@ -51,6 +51,12 @@ func _initialize():
 	if args.size()==2 and args[0]=="--formatting":
 		call_deferred("compare_formatting",args[1])
 		return
+	if args.size()==2 and args[0]=="--history":
+		var suite = preload("res://tests/session_history.gd")
+		var driver = preload("res://infra/network/driver/session.gd").new()
+		print("PASS session history ",suite.check(args[1],driver,preload("res://game/tasks.gd").new()))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--versions":
 		call_deferred("compare_versions",args[1])
 		return

@@ -502,6 +502,9 @@ if __name__ == "__main__":
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
     compare("formatting", "UI formatting", 114, [])
+    compare("history", "session history", 96, [
+        "FSPlay/GameEngine/"+file+".cs" for file in ("Data/GData","Network/Session","Network/GameInstance")
+    ])
     compare("versions", "release XML", 216, [
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])

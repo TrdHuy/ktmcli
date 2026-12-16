@@ -12,7 +12,10 @@ func start(rows:Dictionary,tasks:Array,history:Array):
 	latest.clear()
 	for entry in history:
 		var id:int = entry[2]
-		latest[entry[1]] = id
+		# The quest panel reads the first record of each class, while the
+		# history includes every predecessor from all records.
+		if not latest.has(entry[1]):
+			latest[entry[1]] = id
 		while definitions.has(str(id)) and not completed.has(id):
 			completed[id] = true
 			id = int(definitions[str(id)].PrevTask)
