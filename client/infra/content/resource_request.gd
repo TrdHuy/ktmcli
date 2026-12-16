@@ -11,18 +11,13 @@ func sample_body():
 	if first_chunk<0 and get_downloaded_bytes()>0:
 		first_chunk = Time.get_ticks_msec()
 
-# The persistent data directory also lives on the virtual filesystem on web.
-# Never turn a cache miss into a browser request or read outside the pack store.
+const Cached = preload("res://infra/content/cached_resource.gd")
+
 static func cached(path:String,limit:int) -> Array:
-	if not path.begins_with("user://content/") or path.contains("\\") or path.simplify_path()!=path:
-		return []
-	var file := FileAccess.open(path,FileAccess.READ)
+	var file := Cached.open(path,limit)
 	if not file:
 		return []
 	var size := file.get_length()
-	if size>limit:
-		file.close()
-		return []
 	var data := file.get_buffer(size)
 	file.close()
 	return [data] if data.size()==size else []
@@ -33,7 +28,9 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	response_code = 0
 	progress.erase("response_code")
 	if url.begins_with("user://"):
-		var local := cached(url,limit) if destination.is_empty() else []
+		var local := []
+		if destination.is_empty():
+			local = await Cached.read(url,limit,get_tree()) if OS.has_feature("web") else cached(url,limit)
 		progress.response_code = 0
 		failed = local.is_empty()
 		completed = true
