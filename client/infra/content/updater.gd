@@ -133,6 +133,7 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	if not result.is_empty():
 		doc = JSON.parse_string(result[0].get_string_from_utf8())
 	var reason := "catalog"
+	var exhausted := false
 	if Catalog.valid(doc,settings.app_version):
 		reason = ""
 		var previous = store.previous()
@@ -170,6 +171,7 @@ func start(config:Dictionary,measure=null,interactive:=false):
 					background = null
 					busy = false
 					return
+				exhausted = true
 				reason = "verification "+id
 				break
 			meter.finish()
@@ -181,6 +183,9 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		var old = store.previous()
 		if not Catalog.valid(old,settings.app_version) or not await install(old,false,measure):
 			status = {"phase":"error","version":"","reason":reason}
+			if exhausted:
+				status.reason = "pack_exhausted"
+				status.attempts = MAX_RETRIES+1
 		else:
 			status.reason = reason
 	if status.phase=="ready" and OS.has_feature("web"):

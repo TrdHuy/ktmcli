@@ -322,7 +322,7 @@ func handle(intent:Dictionary):
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
 				get_tree().quit()
 		"retry":
-			if infra.get_update_status().reason in ["loading_image","missing_pack"]:
+			if infra.get_update_status().reason in ["loading_image","missing_pack","pack_exhausted"]:
 				get_tree().quit()
 			else:
 				infra.start_update(flow.config())
