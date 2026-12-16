@@ -21,6 +21,10 @@ class FakeRequest extends Node:
 		assert(headers==PackedStringArray(["Content-Type: "+(Http.RAW if binary else Http.FORM)]))
 		assert(timeout=={"VerifyAccount.aspx":10,"LoginSDK.aspx":0,"GetServerList.aspx":12}[expected.path])
 		assert(not body.is_empty())
+		if binary and expected.has("stamp"):
+			var sent = Driver.Proto.decode("client_verify_siddata",body,[1,2,3])
+			assert(sent[2]==expected.stamp)
+			assert(sent[3]==("mock"+str(expected.stamp)).md5_text())
 		if expected.get("reject",false):
 			return FAILED
 		finish.call_deferred()
@@ -65,6 +69,9 @@ func check_reads():
 class Offline extends Driver:
 	var pending := []
 	var created := []
+
+	func local_ms() -> int:
+		return 63890000000123
 
 	func configure() -> bool:
 		settings = {"sdk_port":4321,"login_marker":"mock","verify_marker":"mock","forwards":{}}
@@ -119,8 +126,12 @@ func verify():
 		Driver.Proto.append_value(identity,pair[0],"text",pair[1])
 	Driver.Proto.append_value(identity,3,"int",1)
 	var list := Driver.Proto.encode("buff_server_list_data_ex",{2:[{2:7,5:"A",7:4}]})
-	driver.pending = [login,{"path":verify_path,"body":identity},{"path":"GetServerList.aspx","body":list}]
-	assert(await driver.login("sample","mock") and driver.pending.is_empty())
+	for offset in [0,4000000,-25000]:
+		driver.timing.local_minus_server = offset
+		@warning_ignore("integer_division")
+		var stamp:int = (8077184001230000-offset)/10000
+		driver.pending = [login,{"path":verify_path,"body":identity,"stamp":stamp},{"path":"GetServerList.aspx","body":list}]
+		assert(await driver.login("sample","mock") and driver.pending.is_empty())
 	assert(driver.verified_account.uid=="7" and driver.failure.is_empty())
 	await process_frame
 	for ref in driver.created:

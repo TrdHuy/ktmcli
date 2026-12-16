@@ -23,7 +23,11 @@ class Sink extends "res://infra/network/driver/session.gd":
 				assert(body.get_slice(":",5)=="0")
 				return "65".to_utf8_buffer()
 			104: return Codec.encode("role_data",{1:9,2:"Fixture",12:6,13:705,14:311})
-			105,106: return "9".to_utf8_buffer()
+			105:
+				assert(body=="9:%d"%(clock*10000))
+				clock += 900
+				return (body+":%d"%((clock-1500)*10000)).to_utf8_buffer()
+			106: return "9".to_utf8_buffer()
 			_: assert(false)
 		return []
 
@@ -120,6 +124,12 @@ func check_reply():
 	header.encode_u16(4,831)
 	driver.ingest(header+reply)
 	assert(driver.timing.local_minus_server==4000000 and driver.pulse.delta==77)
+	for bad in ["5:98000000:95000000","9","9:abc:1","9:1:abc"]:
+		driver.timing.sync_reply(9,bad,100000000)
+		assert(driver.timing.local_minus_server==4000000)
+	header.encode_u16(4,832)
+	driver.ingest(header+reply)
+	assert(driver.timing.local_minus_server==5000000 and driver.pulse.delta==77)
 	driver.free()
 
 func check_resume():
@@ -144,6 +154,7 @@ func check_resume():
 	driver.reject = -1
 	await session.perform("reconnect",{})
 	assert(session.phase=="loading_region" and driver.requests==[100,104,105])
+	assert(driver.timing.local_minus_server==10500000)
 	await session.finish_region(true)
 	assert(session.phase=="playing" and driver.active and driver.pulse.token==65)
 	assert(driver.requests==[100,104,105,106] and not driver.records(831))
