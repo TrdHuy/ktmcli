@@ -31,6 +31,13 @@ class TabletCleanup(unittest.TestCase):
         self.device.shell.assert_called_once_with("logcat", "-d", "-T", "100.000", "--pid=42", "-s", "godot")
         with self.assertRaises(RuntimeError):
             app.Tablet.verify_framing(self.device, "native")
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "compare", True)
+        self.device.shell.return_value += "\nKTM_ROUTE compare cells"
+        app.Tablet.verify_framing(self.device, "compare", True)
+        self.device.shell.return_value += "\nKTM_ROUTE mismatch cells"
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "compare", True)
         self.device.shell.return_value += "\nKTM_FRAME mismatch RX"
         with self.assertRaises(RuntimeError):
             app.Tablet.verify_framing(self.device, "compare")
