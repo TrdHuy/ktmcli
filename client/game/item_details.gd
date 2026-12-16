@@ -72,6 +72,11 @@ static func byline(params:Dictionary,shop:Dictionary,context:Dictionary) -> Dict
 		return {"author":"Vinh dự tài phú cấp %d"%honor,"unmet":best+1<honor}
 	return {"author":""}
 
+static func recommended(detail:int,series:int) -> int:
+	if series<1 or series>5 or not RECOMMEND.has(detail):
+		return 0
+	return int(RECOMMEND[detail][series-1])
+
 func requirement(caption:String,value:String,met:bool) -> Array:
 	return colored_row(caption+": "+(value if met else tinted(value,"5d8bda")))
 
@@ -599,8 +604,8 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		requirements(item,context,lines)
 		lines.append(["","ffffff"])
 		if series>0 and RECOMMEND.has(detail):
-			var recommended:int = int(RECOMMEND[detail][series-1])
-			lines.append(colored_row("Dùng cho "+tinted("Môn phái hệ "+ELEMENTS[recommended],HUES[recommended])))
+			var preferred := recommended(detail,series)
+			lines.append(colored_row("Dùng cho "+tinted("Môn phái hệ "+ELEMENTS[preferred],HUES[preferred])))
 		var durability:int = row.get(12,0)
 		var hue := "ff3029" if durability<=30 else ("ffb224" if durability<=70 else "3aff24")
 		lines.append(colored_row("Độ bền: "+tinted("%d/100"%durability,hue)))

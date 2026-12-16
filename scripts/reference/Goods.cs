@@ -98,9 +98,23 @@ output.WriteLine(JsonSerializer.Serialize(new {
     worn = worn.ToDictionary(e=>(int)e.Key,e=>e.Value.Id),
     weapon = new [] {weapon.GoodsID,weapon.Forge_level,weapon.Series,weapon.GCount}
 }));
+Loader.Factions[3]=new((Elemental)4);
 foreach (var item in Loader.Items.Values) {
     var row = new GoodsData { GoodsID=item.ItemID, Forge_level=item.ItemID%17,
         OtherParams = new() {{ItemPramenter.Pram_1,"7|12"},{ItemPramenter.Pram_2,"12|0"}} };
+    var preview=KTGlobal.CreateItemPreview(item);
+    var allowed=new List<bool?>();
+    foreach (int id in new[]{-1,3}) {
+        role.FactionID=id;
+        role.SubID=2;
+        role.Level=id==-1?1:90;
+        role.RoleSex=id==-1?0:1;
+        try { allowed.Add(KTGlobal.IsCanUseEquip(row)); }
+        catch (NullReferenceException) when (item.IsEquip && item.ListReqProp==null) {
+            // Preserve the exception as a distinct outcome in the reference data.
+            allowed.Add(null);
+        }
+    }
     var stars = item.IsEquip ? KTGlobal.StarCalculation(row) : null;
     var wealth = ((stars?.Value ?? 0) / 10000f).ToString(System.Globalization.CultureInfo.InvariantCulture);
     if (!wealth.Contains('.')) wealth += ".";
@@ -110,6 +124,8 @@ foreach (var item in Loader.Items.Values) {
         coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
         refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
         label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),
+        allowed,series=KTGlobal.GetRecommendSeries(item),
+        preview=new[]{preview.GoodsID,preview.Series,preview.Strong,preview.GCount},
         parts = new[] {Parts(item.ItemID,0),Parts(item.ItemID,1)},
         glow = stars==null ? 0 : KTGlobal.GetWeaponEnhanceType(row),
         stars, wealth,
@@ -121,6 +137,7 @@ static class KTDebug { public static void LogError(string text) {} }
 namespace UnityEngine { public class AssetBundle {} }
 namespace FSPlay.KiemVu.Loader {
     public static partial class Loader {
+        internal static Dictionary<int,FactionXML> Factions = new();
         public static CharacterActionSetXML CharacterActionSetXML;
     }
     static class ResourceLoader {
@@ -128,12 +145,15 @@ namespace FSPlay.KiemVu.Loader {
     }
 }
 
+record FactionXML(Elemental Elemental);
 class GoodsData {
+    public int Strong;
     public int Binding;
     public Dictionary<ItemPramenter,string> OtherParams;
     public int Id, GoodsID, Forge_level, Series, GCount, Using;
 }
 class RoleData {
+    public int FactionID,SubID,Level,RoleSex;
     public List<GoodsData> GoodsDataList;
 }
 class RoleDataMini {
