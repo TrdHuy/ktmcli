@@ -2124,17 +2124,25 @@ func check_shortcuts():
 	print("PASS shortcuts by weapon, renewal, cooldown and exclusion")
 
 func compare_quick(path:String):
+	preload("res://tests/skill_tree.gd").check_basic_weapon()
 	var quick = preload("res://game/quickbar.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	var skills := {}
 	for i in range(1,10):
 		skills[str(i)] = {"WeaponLimit":i+10 if i<=6 else i+14}
+	var missing := skills.duplicate()
+	missing.erase("1")
+	var repeated := skills.duplicate(true)
+	repeated["2"].WeaponLimit = 13
+	var layouts := [skills,missing,repeated]
 	while file.get_position()<file.get_length():
 		var row:Dictionary = JSON.parse_string(file.get_line())
-		var slots:Array = quick.arrange(skills,row.keys,row.category)
+		var catalog:Dictionary = layouts[int(row.layout)]
+		var slots:Array = quick.arrange(catalog,row.keys,row.category)
 		for i in 10:
-			assert(slots[i]==row.slots[i])
+			assert(slots[i]==row.slots[i],str([row.layout,row.category,i,slots[i],row.slots[i]]))
+		assert(quick.basic(catalog,row.category)==row.basic)
 		var weapon := {}
 		if row.category==-2:
 			weapon = {"unknown":true}
