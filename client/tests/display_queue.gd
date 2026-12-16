@@ -39,6 +39,10 @@ static func audio(root,game,services):
 	root.add_child(secondary)
 	reuse(secondary)
 	secondary.free()
+	secondary = game.get_script().new()
+	root.add_child(secondary)
+	scene_order(secondary)
+	secondary.free()
 	root.add_child(game)
 	root.add_child(services)
 	var clip := AudioStreamWAV.new()
@@ -109,3 +113,36 @@ static func reuse(game):
 		while queue.order:
 			queue.advance()
 	print("PASS settings snapshot reuses released peer and bot slots independently")
+
+static func scene_order(game):
+	var data := {"monsters":{},"steering":[],"residents":{}}
+	for id in [11,12,13]:
+		data.monsters[id] = {6:50,7:100,8:0,9:20,10:20,11:10,13:10}
+		data.residents[id+10] = {1:id+10,2:15,5:50,6:100}
+	game.creature_step(data,0)
+	data.monsters.erase(12)
+	data.residents.erase(21)
+	game.creature_step(data,0)
+	data.monsters[14] = data.monsters[13].duplicate()
+	data.residents[24] = {1:24,2:15,5:50,6:100}
+	game.creature_step(data,0)
+	var queue = game.display_queue
+	var old:Array = game.display.duplicate()
+	var saved:Array = old.duplicate()
+	saved[1] = 10
+	game.apply_display(saved)
+	var ids := [11,14,13,24,22,23]
+	assert(queue.order.map(func(row):return row.y)==ids)
+	# A death keeps the same renderer until removal. A replacement must
+	# never inherit that renderer's pending settings.
+	data.monsters[14][9] = 0
+	game.creature_step(data,0)
+	assert(queue.settings(queue.MONSTER,14,game.fallen[14],saved)==old)
+	var latest:Array = saved.duplicate()
+	latest[1] = 20
+	game.apply_display(latest)
+	assert(queue.order.map(func(row):return row.y)==ids)
+	data.monsters[14][9] = 20
+	game.creature_step(data,0)
+	assert(queue.settings(queue.MONSTER,14,game.creatures[14],latest)==latest)
+	print("PASS settings on monsters, fallen actors, revived actors and residents")

@@ -14,6 +14,25 @@ var first := false
 # A settings pass visits the two actor groups separately. Record joins
 # and departures even between saves to preserve the order of free slots.
 var peers := [Slots.new(),Slots.new()]
+var monsters := Slots.new()
+var npcs := Slots.new()
+
+func _init():
+	for group in [peers[0],peers[1],monsters,npcs]:
+		group.bound = true
+
+func sync_npcs(residents:Dictionary,retired:Dictionary):
+	if not retired and npcs.positions.size()==residents.size():
+		return
+	for id in retired:
+		npcs.remove(id-Index.NPC_BASE)
+	for id in residents:
+		npcs.add(id)
+
+func fall(id:int,active:Dictionary,fallen:Dictionary):
+	var held:Dictionary = waiting[MONSTER].get(id,{})
+	if held and is_same(held.actor,active):
+		held.actor = fallen
 
 func join_peer(id:int,bot:bool):
 	peers[int(bot)].add(id)
@@ -23,6 +42,8 @@ func leave_peer(id:int):
 		group.remove(id)
 
 func reset():
+	monsters.clear()
+	npcs.clear()
 	for group in peers:
 		group.clear()
 	finish()
@@ -34,7 +55,7 @@ func finish():
 	cursor = 0
 	first = false
 
-func start(previous:Array,players:Dictionary,bots:Dictionary,monsters:Dictionary,residents:Dictionary,has_leader:=true):
+func start(previous:Array,players:Dictionary,bots:Dictionary,active:Dictionary,residents:Dictionary,has_leader:=true,fallen:Dictionary={}):
 	# A second save cancels the old pass. Actors still waiting have not seen
 	# the previous save yet, so preserve their individual visible settings.
 	var pending := waiting
@@ -47,12 +68,12 @@ func start(previous:Array,players:Dictionary,bots:Dictionary,monsters:Dictionary
 		rows[int(Index.is_bot(id,players[id],bots))][id] = players[id]
 	for i in peers.size():
 		# The bot header can arrive later than the spawn record.
-		peers[i].bound = true
 		for id in peers[i].ordered(rows[i]):
 			add(PEER,id,players[id],previous,pending)
-	for id in monsters:
-		add(MONSTER,id,monsters[id],previous,pending)
-	for id in residents:
+	var actors := active.merged(fallen) if fallen else active
+	for id in monsters.ordered(actors):
+		add(MONSTER,id,actors[id],previous,pending)
+	for id in npcs.ordered(residents):
 		add(NPC,id,residents[id],previous,pending)
 
 func add(group:int,id:int,actor:Dictionary,previous:Array,pending:Array):

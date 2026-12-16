@@ -138,7 +138,7 @@ var bot_headers := {}
 var residents := {}
 
 func apply_display(values:Array):
-	display_queue.start(display,players,bot_headers,creatures,residents,online and local_actor>0)
+	display_queue.start(display,players,bot_headers,creatures,residents,online and local_actor>0,fallen)
 	display = values
 
 func display_text() -> String:
@@ -1109,7 +1109,7 @@ func actor_request(population:Dictionary) -> Dictionary:
 				continue
 			var id:int = entry.actor[0]
 			var group:int = display_queue.MONSTER if entry.hostile else display_queue.NPC
-			var actors:Dictionary = creatures if entry.hostile else residents
+			var actors:Dictionary = (fallen if fallen.has(id) else creatures) if entry.hostile else residents
 			if actors.has(id):
 				entry.prefs = display_queue.settings(group,id,actors[id],display)
 	return sprites.crowd.next(sprites.onscreen,display)
@@ -1172,8 +1172,10 @@ func release_actor(group:Dictionary,id:int):
 	if is_same(group,players):
 		display_queue.leave_peer(id)
 		offices.ranks.erase(id)
-	elif group[id].has("dash"):
-		group[id].dash.cancel()
+	else:
+		display_queue.monsters.remove(id)
+		if group[id].has("dash"):
+			group[id].dash.cancel()
 	other_actions.erase(id)
 	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
 	if relations.target==id:
@@ -1193,6 +1195,7 @@ func sync_residents(session_data:Dictionary):
 		return
 	var changes:Array = sprite_index.sync(residents,session_data.get("npc_states"),
 		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0))
+	display_queue.sync_npcs(residents,sprite_index.retired)
 	if sprite_index.retired:
 		sprite_index.retire_effects(magic.auras,hits.pending,hits.last,other_actions)
 		for id in sprite_index.retired:
@@ -1233,6 +1236,7 @@ func creature_step(session_data:Dictionary,dt:float):
 					actor.motion.facing = event.direction
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
 				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"tint":actor.get("tint",Color.WHITE),"action":"die","age":0.0,"phase":0.0}
+			display_queue.fall(id,actor,fallen[id])
 			other_actions.erase(id)
 			creatures.erase(id)
 	for id in fallen.keys():
@@ -1258,6 +1262,7 @@ func creature_step(session_data:Dictionary,dt:float):
 				magic.recover_buffs(id,row[14],spells.data.skills,session_data.get("now",0),session_data.get("rate",0))
 			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
 			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false}
+			display_queue.monsters.add(id)
 			MonsterAction.stand(creatures[id],true)
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
