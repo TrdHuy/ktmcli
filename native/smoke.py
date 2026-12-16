@@ -44,7 +44,7 @@ def verify_apk(apk):
             print(f"PASS packaged {abi} {sha256(binary).hexdigest()}")
 
 
-def run(target, contracts=False):
+def run(target, contracts=False, frozen=False):
     with ExitStack() as stack:
         STAGE.mkdir()
         stack.callback(shutil.rmtree, STAGE)
@@ -83,14 +83,25 @@ def run(target, contracts=False):
         output = godot("--scene", SCENE, "--quit-after", "30")
         if "KTMCORE_PASS api=1 platform=" not in output:
             raise SystemExit("host bridge failed")
-        for feature in ("framing", "protobuf"):
+        for feature in ("framing", "protobuf", "envelope"):
             script = ROOT / f"scripts/test_core_{feature}.gd"
             parity = godot("--script", str(script), "--quit-after", "30")
             if f"PASS core {feature} parity" not in parity or "ERROR:" in parity:
                 raise SystemExit(f"native {feature} differs from GDScript")
-        if contracts:
+        if contracts or frozen:
             import sys
             sys.path.insert(0, str(ROOT / "scripts"))
+        if frozen:
+            import json
+            from test_windows_vectors import frozen as vectors
+            command = [os.environ["G"], "--headless", "--path", str(PROJECT), "--quit-after", "30",
+                       "--script", str(ROOT / "scripts/test_core_envelope.gd"), "--", "--frozen"]
+            payload = json.dumps(vectors(), separators=(",", ":")) + "\n"
+            result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=30)
+            if result.returncode or "ERROR:" in result.stderr or "PASS frozen envelopes 4 resources 6" not in result.stdout:
+                raise SystemExit("Frozen envelope comparison failed")
+            print("PASS frozen envelopes 4 resources 6")
+        if contracts:
             from compare_reference import compare
             models = (ROOT / "scripts/reference/contracts.txt").read_text().splitlines()
             compare("contracts", "contracts", 700, models, ["ClientTools", "zlib.net"],
@@ -109,9 +120,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("target", choices=("host", "android", "ios", "web"))
     parser.add_argument("--contracts", action="store_true", help="compare pinned Unity DTO vectors")
+    parser.add_argument("--frozen", action="store_true", help="compare private Windows envelope vectors")
     args = parser.parse_args()
     try:
-        run(args.target, args.contracts)
+        run(args.target, args.contracts, args.frozen)
     finally:
         if not STAGE.exists():
             godot("--import")
