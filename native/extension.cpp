@@ -7,6 +7,7 @@
 void register_framing();
 void register_navigation();
 void register_skill_support();
+void register_skill_tree();
 void register_protobuf();
 void register_envelope();
 void register_transport();
@@ -42,6 +43,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_framing();
         register_navigation();
         register_skill_support();
+        register_skill_tree();
         register_protobuf();
         register_envelope();
         register_transport();

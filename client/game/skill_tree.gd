@@ -11,6 +11,11 @@ var points := 0
 var remaining := 0
 var added := {}
 var source
+var core_mode := str(ProjectSettings.get_setting("ktmcore/skill_tree","script"))
+var core:RefCounted
+var compare_indices := []
+var compare_mismatches := 0
+var compare_ties := 0
 
 # A skill list refresh replaces the array. Cooldown updates only edit
 # rows in place and should leave uncommitted points alone.
@@ -21,6 +26,30 @@ func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,ski
 	route = branch
 	points = available
 	source = learned
+	core = null
+	compare_indices.clear()
+	if core_mode in ["native","compare"]:
+		if ClassDB.class_exists(&"KtmSkillTree"):
+			core = ClassDB.instantiate(&"KtmSkillTree") as RefCounted
+		var native_groups:Array = []
+		if core:
+			native_groups = core.load_groups(faction,branch,level,available,learned if learned is Array else [],skills,basic)
+		if native_groups.is_empty():
+			push_error("KTM_SKILL_TREE invalid configuration")
+			core = null
+		elif core_mode=="native":
+			groups = native_groups
+			choose(0)
+			return
+		else:
+			script_groups(faction,level,skills,basic)
+			if not compare_groups(native_groups):
+				mismatch("groups")
+				core = null
+			return
+	script_groups(faction,level,skills,basic)
+
+func script_groups(faction:Dictionary,level:int,skills:Dictionary,basic:int):
 	groups = [{"id":0,"name":"Chung","rows":[]}]
 	for sub in faction.get("Subs",{}).values():
 		groups.append({"id":int(sub.ID),"name":sub.Name,"rows":[],"ids":sub.SkillIDs.map(func(value):return int(value))})
@@ -48,8 +77,42 @@ func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,ski
 		group.rows.sort_custom(func(a,b):return a.requirement<b.requirement)
 	choose(0)
 
+func mismatch(stage:String):
+	compare_mismatches += 1
+	push_error("KTM_SKILL_TREE mismatch "+stage)
+
+# Unity sorts before filtering weapon skills. Godot can permute equal-level
+# rows differently. In compare mode keep the visible script order and send
+# edits to the same skill ID. Never remap a different requirement or row.
+func compare_groups(candidate:Array) -> bool:
+	if groups.size()!=candidate.size():
+		return false
+	for tab in groups.size():
+		var a:Dictionary = groups[tab]
+		var b:Dictionary = candidate[tab]
+		if a.id!=b.id or a.name!=b.name or a.get("ids",[])!=b.get("ids",[]) or a.rows.size()!=b.rows.size():
+			return false
+		var indices := []
+		for i in a.rows.size():
+			if a.rows[i].requirement!=b.rows[i].requirement:
+				return false
+			var j:int = i
+			if a.rows[i]!=b.rows[i] or j in indices:
+				j = b.rows.find(a.rows[i])
+				while j>=0 and j in indices:
+					j = b.rows.find(a.rows[i],j+1)
+				if j<0:
+					return false
+			indices.append(j)
+			if i!=j:
+				compare_ties += 1
+		compare_indices.append(indices)
+	return true
+
 func choose(index:int):
 	if index>=0 and index<groups.size():
+		if core:
+			core.choose(index)
 		selected = index
 		remaining = points
 		added.clear()
@@ -63,6 +126,15 @@ func adjust(index:int,delta:int):
 	if index<0 or index>=rows.size() or delta not in [-1,1]:
 		return
 	var row:Dictionary = rows[index]
+	if core:
+		var native_index:int = compare_indices[selected][index] if core_mode=="compare" else index
+		var left:int = core.adjust(native_index,delta)
+		if core_mode=="native":
+			if remaining!=left:
+				edited[row.id] = true
+				remaining = left
+				added = core.order().get("changes",{})
+			return
 	var value:int = added.get(row.id,0)+delta
 	if not editable(row) or remaining<delta or value<0 or row.level+value>row.maximum:
 		return
@@ -74,11 +146,35 @@ func adjust(index:int,delta:int):
 	remaining -= delta
 
 func order() -> Dictionary:
+	if core:
+		var candidate:Dictionary = core.order()
+		if core_mode=="native":
+			return candidate
+		var reference := script_order()
+		if candidate!=reference or candidate.get("changes",{}).keys()!=reference.get("changes",{}).keys():
+			mismatch("order")
+		return reference
+	return script_order()
+
+func script_order() -> Dictionary:
 	if not added:
 		return {}
 	return {"route":groups[selected].id,"changes":added.duplicate()}
 
 func view() -> Dictionary:
+	if core:
+		var candidate:Dictionary = core.view()
+		if core_mode=="native":
+			return candidate
+		var reference := script_view()
+		var rows:Array = candidate.rows
+		candidate.rows = compare_indices[selected].map(func(i):return rows[i])
+		if candidate!=reference:
+			mismatch("view")
+		return reference
+	return script_view()
+
+func script_view() -> Dictionary:
 	var rows := []
 	for row in groups[selected].rows:
 		var value:int = added.get(row.id,0)
