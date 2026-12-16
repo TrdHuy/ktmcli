@@ -59,9 +59,9 @@ static func run(root,model,view,driver):
 	assert(bag.events.pop_front().ids==[92])
 	var split := request(second.entry,"split")
 	bag.act(split,true)
-	assert(bag.prompt.amount.max_value==4)
-	bag.prompt.amount.value = 2
-	bag.prompt.ok.pressed.emit()
+	assert(bag.prompt.popup.dialog.high==4)
+	bag.prompt.popup.dialog.edit.text = "2"
+	bag.prompt.popup.dialog.accept.pressed.emit()
 	bag.act(bag.events.pop_front(),true)
 	var output:Dictionary = bag.events.pop_front()
 	assert(driver.request(output,role,11)=="11:6:92:2:-1:0:3:1:2")

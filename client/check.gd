@@ -6031,7 +6031,8 @@ func check_stalls():
 	panel.inventory.slots[0].pressed.emit()
 	panel.review(panel.events.pop_front().actions[0].intent)
 	panel.set_price.pressed.emit()
-	panel.price.value = 11
+	panel.price.dialog.edit.text = "11"
+	panel.price.dialog.accept.pressed.emit()
 	assert(panel.quote.text.contains("Thuế 1") and panel.quote.text.contains("nhận 9"))
 	panel.post.pressed.emit()
 	assert(driver.request(panel.events.pop_front(),9,false,tips)==[175,"9:4:55:11"])

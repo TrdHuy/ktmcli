@@ -11,7 +11,7 @@ var sale := ScrollContainer.new()
 var rows := GridContainer.new()
 var fee := Label.new()
 var toggle := Button.new()
-var price := SpinBox.new()
+var price := preload("res://ui/number_picker.gd").new()
 var quote := Label.new()
 var post := Button.new()
 var accept := Button.new()
@@ -79,6 +79,8 @@ func _ready():
 	price.rounded = true
 	price.tooltip_text = "Nhập giá bán vật phẩm."
 	price.value_changed.connect(update_price)
+	price.button.pressed.connect(edit_price)
+	price.dialog.accept.pressed.connect(accept_price)
 	set_price.text = "Đặt giá"
 	set_price.pressed.connect(edit_price)
 	back.text = "Đóng"
@@ -112,6 +114,7 @@ func close():
 	hide()
 
 func clear_review():
+	price.close()
 	pending = {}
 	shade.hide()
 	dialog.hide()
@@ -140,12 +143,13 @@ func refresh_frame():
 func edit_price():
 	if pending.get("action")!=4:
 		return
-	price.show()
-	price.min_value = 1
-	price.value = 1
-	price.get_line_edit().grab_focus()
-	price.get_line_edit().select_all()
-	update_price(price.value)
+	price.ask("Nhập giá bán vật phẩm.",1,int(price.max_value),1)
+
+func accept_price():
+	var value := price.take()
+	if pending.get("action")==4 and not value.is_empty():
+		price.value = value.to_int()
+		update_price(price.value)
 
 func update_price(value:float):
 	var index := inventory.selected
@@ -256,7 +260,7 @@ func show_review(row:Dictionary,action:int):
 	pending = {"action":action,"row":row}
 	preview.display(row,textures,false,action==4)
 	set_price.visible = action==4
-	price.hide()
+	price.visible = action==4
 	quote.visible = action==4
 	post.text = "Đặt lên" if action==4 else "Mua"
 	post.disabled = action==4
@@ -273,7 +277,7 @@ func confirm():
 			close()
 			return
 		4:
-			if post.disabled or not price.visible or price.value<1:
+			if price.dialog.visible or post.disabled or not price.visible or price.value<1:
 				return
 			events.append({"op":"stall","action":4,"id":pending.row.id,"price":int(price.value)})
 		5:

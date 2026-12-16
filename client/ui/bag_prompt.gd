@@ -2,14 +2,17 @@ extends CenterContainer
 
 var pending := {}
 var message := Label.new()
-var amount := SpinBox.new()
+var popup := preload("res://ui/number_popup.gd").new()
+var panel := PanelContainer.new()
 var ok := Button.new()
 var cancel := Button.new()
 
 func _ready():
 	hide()
 	mouse_filter = MOUSE_FILTER_STOP
-	var panel := PanelContainer.new()
+	add_child(popup)
+	popup.dialog.cancel.pressed.connect(hide)
+	hidden.connect(popup.close)
 	panel.custom_minimum_size = Vector2(456,180)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("151c21")
@@ -24,9 +27,8 @@ func _ready():
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message.size_flags_vertical = SIZE_EXPAND_FILL
-	for child in [message,amount]:
-		column.add_child(child)
-		child.custom_minimum_size.y = 44
+	column.add_child(message)
+	message.custom_minimum_size.y = 44
 	var actions := HBoxContainer.new()
 	column.add_child(actions)
 	ok.text = "Đồng ý"
@@ -40,12 +42,11 @@ func _ready():
 func ask(intent:Dictionary,title:String):
 	pending = intent
 	message.text = title
-	amount.visible = intent.action=="split"
-	if intent.action=="split":
-		amount.min_value = 1
-		amount.max_value = intent.item.count-1
-		amount.value = 1
+	popup.close()
+	panel.visible = intent.action!="split"
 	show()
+	if intent.action=="split":
+		popup.ask(title,1,intent.item.count-1,1)
 
 func result() -> Dictionary:
 	if not visible or not pending:
@@ -53,8 +54,9 @@ func result() -> Dictionary:
 	var next := pending.duplicate()
 	next.confirmed = true
 	if next.action=="split":
-		if amount.get_line_edit().has_focus():
-			amount.apply()
-		next.amount = int(amount.value)
+		var amount := popup.take()
+		if amount.is_empty():
+			return {}
+		next.amount = amount.to_int()
 	hide()
 	return next

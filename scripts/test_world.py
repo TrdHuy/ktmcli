@@ -71,6 +71,7 @@ CASES = {
     "role_canvas": "role canvas",
     "login_mark": "login mark",
     "gain_queue": "gain queue",
+    "offer_numbers": "territory rate",
     "player_shop": "player shop",
     "shop_lifetime": "shop lifetime",
     "local_scroll": "local scroll",

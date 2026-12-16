@@ -50,8 +50,13 @@ func verify():
 	assert(panel.shade.visible and panel.post.disabled and not panel.preview.icon.quantity_visible)
 	assert(panel.preview.cost.text=="Số lượng 7")
 	panel.set_price.pressed.emit()
-	assert(panel.price.value==1 and not panel.post.disabled)
-	panel.price.value = 10000001
+	assert(panel.price.dialog.visible and panel.price.dialog.edit.text=="1" and panel.post.disabled)
+	panel.price.dialog.cancel.pressed.emit()
+	assert(panel.price.value==0 and panel.post.disabled and not panel.events)
+	panel.set_price.pressed.emit()
+	panel.price.dialog.edit.text = "10000001"
+	panel.price.dialog.accept.pressed.emit()
+	assert(not panel.post.disabled and not panel.events)
 	assert(panel.price.value==10000000 and panel.quote.text.contains("Thuế 100 Vạn") and panel.quote.text.contains("900 Vạn"))
 	panel.back.pressed.emit()
 	assert(panel.events.is_empty() and not panel.shade.visible)
@@ -60,7 +65,12 @@ func verify():
 	panel.review(action.intent)
 	assert(panel.price.value==0 and panel.post.disabled)
 	panel.set_price.pressed.emit()
-	panel.price.value = 11
+	panel.price.dialog.edit.text = "11"
+	panel.price.dialog.accept.pressed.emit()
+	panel.set_price.pressed.emit()
+	assert(panel.price.dialog.edit.text=="1")
+	panel.price.dialog.cancel.pressed.emit()
+	assert(panel.price.value==11 and not panel.events)
 	assert(panel.quote.text.contains("Thuế 1") and panel.quote.text.contains("nhận 9"))
 	panel.post.pressed.emit()
 	panel.post.pressed.emit()
