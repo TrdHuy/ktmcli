@@ -1098,3 +1098,6 @@ tools/WebGLProbe/ProbeBuild.cs	96b1af58f59613a3729c0290c918bbe31f934a0a	PARTIAL	
 Assets/Editor/UnityAppBuildHelper.cs	d3c4878e43bbd2822b12f0696a7e14796fecd3e4	PORTED	scripts/package.sh	128	scripts/test_editor_export.py
 Assets/Editor/ClientAutomation/ClientBuild.cs	00ba867d6d3ab1d208b0eaabd9ea86ca9d497f4d	PARTIAL	scripts/package.sh	128	scripts/test_editor_export.py
 Assets/Editor/AssetBundleHandler.cs	c3535e304a9ad0ef33dba3171ce34a1c290d53a4	PARTIAL	scripts/fixture.py	128	scripts/test_editor_export.py
+Assets/Scripts/FSPlay/KiemVu/Factory/InAppPurchase/IAPManager.cs	3bf693a3d299c016e776e4f5c9c53c2d2fe86bc0	PARTIAL	client/infra/network/driver/store_orders.gd	128	scripts/test_store_orders.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/InAppPurchase/IAPManager_CoreFunctions.cs	fd3d78b7a133d16473d6afb67d86d4673d1c0ec4	PARTIAL	client/infra/network/driver/store_orders.gd	128	scripts/test_store_orders.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/InAppPurchase/IAPManager_StoreFunctionsImplement.cs	dfa1e72b9e52147be7a44ce5603ab0bf690ff233	PARTIAL	client/infra/network/driver/store_orders.gd	128	scripts/test_store_orders.gd

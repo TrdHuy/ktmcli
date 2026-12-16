@@ -83,6 +83,7 @@ CASES = {
     "reward_layer": "reward layer",
     "number_prompt": "number prompt validation",
     "store_notice": "offline store notice",
+    "store_orders": "native store lifecycle",
     "prompt_stack": "prompt stack",
     "sprite_bundles": "sprite bundle names",
     "role_canvas": "role canvas",
