@@ -10,7 +10,7 @@ const BEGIN := """
     const waiting = new Map();
     let count = 0, queue = [], running = false;
     function drain() {
-      if (running || !queue.length) return;
+      if (running || !queue.length || FS.syncFSRequests > 0) return;
       const batch = queue;
       queue = [];
       running = true;
@@ -36,6 +36,7 @@ const BEGIN := """
         return id;
       },
       read(id, expired) {
+        if (!expired) drain();
         const state = waiting.get(id);
         if (!state && expired) queue = queue.filter(x => x !== id);
         if (state || expired) waiting.delete(id);
@@ -62,10 +63,16 @@ static func flush(tree:SceneTree) -> bool:
 	var bridge = Engine.get_singleton("JavaScriptBridge")
 	if not bridge or not OS.is_userfs_persistent():
 		return false
+	# A file close schedules the engine’s own persistence work on the next frame.
+	# Let it start before issuing a distinct request with a checked callback.
+	var start := Time.get_ticks_msec()
+	await tree.process_frame
+	await tree.process_frame
+	if Time.get_ticks_msec()-start>=LIMIT_MS:
+		return false
 	var id = bridge.eval(BEGIN,false)
 	if typeof(id) not in [TYPE_INT,TYPE_FLOAT] or id<1:
 		return false
-	var start := Time.get_ticks_msec()
 	while true:
 		var elapsed := Time.get_ticks_msec()-start
 		var state := result(bridge.eval(READ%[int(id),int(elapsed>=LIMIT_MS)],false),elapsed)

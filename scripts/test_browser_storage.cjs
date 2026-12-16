@@ -41,6 +41,15 @@ function probe(original) {
     queue.shift()(null);
     states.push(check(retry));
     if (!original) {
+        context.FS.syncFSRequests = 1;
+        const blocked = start();
+        assert.equal(queue.length, 0);
+        assert.equal(check(blocked), 0);
+        context.FS.syncFSRequests = 0;
+        assert.equal(check(blocked), 0);
+        assert.equal(queue.length, 1);
+        queue.shift()(null);
+        assert.equal(check(blocked), 1);
         const timeout = start(), expired = start(), next = start();
         assert.equal(check(timeout,1),-1);
         assert.equal(check(expired,1),-1);

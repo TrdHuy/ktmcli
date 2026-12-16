@@ -1,0 +1,159 @@
+"""Export only the web storage/QA modules and reload them in an isolated Chromium context."""
+
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import threading
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+HERE = Path(__file__).resolve().parent
+
+
+def export(tmp, godot, tpz):
+    source = tmp / "source"
+    site = tmp / "site"
+    site.mkdir()
+    for path in ("infra/content/browser_storage.gd", "infra/browser_observation.gd"):
+        dest = source / path
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(HERE.parent / "client" / path, dest)
+    shutil.copyfile(HERE / "test_web_storage.gd", source / "probe.gd")
+    (source / "project.godot").write_text("""config_version=5
+[application]
+config/name="StorageFixture"
+run/main_scene="res://probe.tscn"
+[display]
+window/size/viewport_width=320
+window/size/viewport_height=180
+[rendering]
+renderer/rendering_method="gl_compatibility"
+""")
+    (source / "probe.tscn").write_text("""[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://probe.gd" id="1"]
+[node name="Probe" type="Node"]
+script = ExtResource("1")
+""")
+    with ZipFile(tpz) as archive:
+        template = archive.extract("templates/web_nothreads_debug.zip", tmp)
+    (source / "export_presets.cfg").write_text(f"""[preset.0]
+name="Web"
+platform="Web"
+runnable=true
+export_filter="all_resources"
+[preset.0.options]
+custom_template/debug="{template}"
+variant/extensions_support=false
+variant/thread_support=false
+html/export_icon=false
+""")
+    env = dict(PATH=os.environ["PATH"], HOME=str(tmp), XDG_DATA_HOME=str(tmp / "data"))
+    result = subprocess.run([godot, "--headless", "--path", source, "--export-debug", "Web", site / "index.html"],
+                            env=env, capture_output=True, text=True, timeout=60)
+    if result.returncode or not (site / "index.html").exists():
+        raise RuntimeError(result.stdout[-400:] + result.stderr[-900:])
+    return site
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+def persisted(page):
+    # Read the completed transaction before reload, so unload-time sync cannot
+    # make an early completion appear successful.
+    return page.evaluate("""async () => {
+      const read = req => new Promise((ok, fail) => {
+        req.onsuccess = () => ok(req.result);
+        req.onerror = () => fail(req.error);
+      });
+      for (const {name} of await indexedDB.databases()) {
+        const db = await read(indexedDB.open(name));
+        try {
+          if (!db.objectStoreNames.contains("FILE_DATA")) continue;
+          const store = db.transaction("FILE_DATA").objectStore("FILE_DATA");
+          const key = (await read(store.getAllKeys())).find(k => k.endsWith("/content/reload.bin"));
+          if (key) return new TextDecoder().decode((await read(store.get(key))).contents);
+        } finally {
+          db.close();
+        }
+      }
+      return null;
+    }""")
+
+
+def verify(browser, origin):
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    for phase in ("cold", "warm"):
+        if phase == "cold":
+            page.goto(origin)
+        else:
+            page.reload()
+        try:
+            page.wait_for_function("() => window.__ktmObservation?.playing === true", timeout=20000)
+        except Exception:
+            print(errors[-6:])
+            raise
+        data = page.evaluate("window.__ktmObservation")
+        assert data["scene"] == phase, (data, errors)
+        assert data["loading"] == "none" and data["uiIds"] == ["dialog", "role-select"]
+        assert data["role"] == "Thử" and (data["rid"],data["map"],data["x"],data["y"]) == (14,6,7800,3400)
+        assert data["items"] == [{"id":11,"count":4,"usingSlot":-1}] and data["experience"] == 4455667788
+        assert "hidden" not in str(data)
+        assert persisted(page) == "persistent-qa"
+        print(f"PASS Wasm {phase}: IndexedDB bytes and observation")
+    assert not errors, errors
+    page.close()
+
+
+def denied(browser, origin):
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    page.add_init_script("""IDBFactory.prototype.open = () => {
+        throw new DOMException("Storage disabled for this fixture", "SecurityError");
+    };""")
+    page.goto(origin)
+    page.wait_for_function("() => window.__ktmObservation?.playing === true", timeout=15000)
+    assert page.evaluate("window.__ktmObservation.scene") == "failed"
+    assert not errors, errors
+    page.close()
+    print("PASS Wasm refused IndexedDB does not report success")
+
+
+def run():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--godot", default=os.getenv("G","godot"))
+    parser.add_argument("--tpz", required=True)
+    parser.add_argument("--chromium")
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as base:
+        site = export(Path(base), args.godot, args.tpz)
+        handler = partial(Quiet, directory=str(site))
+        with ThreadingHTTPServer(("127.0.0.1",0), handler) as http, sync_playwright() as p:
+            thread = threading.Thread(target=http.serve_forever, daemon=True)
+            thread.start()
+            try:
+                browser = p.chromium.launch(executable_path=args.chromium, headless=True, args=["--enable-unsafe-swiftshader"])
+                verify(browser, f"http://127.0.0.1:{http.server_port}/")
+                denied(browser, f"http://127.0.0.1:{http.server_port}/")
+                browser.close()
+            finally:
+                http.shutdown()
+                thread.join()
+
+
+if __name__ == "__main__":
+    run()
