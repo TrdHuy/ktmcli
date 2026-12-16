@@ -69,6 +69,19 @@ class Probe {
         output.Add(Attempt());
         search.Direction.Add(new(1,0));
         output.Add(Attempt());
+        // Disposal can stop between clearing the wall list and invalidating
+        // the matrix. Reassigning only directions must reuse that matrix.
+        search=new AStarWithBFSPathFinder{Width=3,Height=3,Obstructions=new(){new(1,0)}};
+        try { search.Dispose(); output.Add("disposed"); }
+        catch (NullReferenceException) { output.Add("uninitialized"); }
+        output.Add(search.Obstructions.Count.ToString());
+        search.Direction=new(){new(1,0)};
+        output.Add(Attempt());
+        search.Obstructions=new();
+        output.Add(Attempt());
+        search.Dispose();
+        search.Dispose();
+        output.Add(Attempt());
         return output.ToArray();
     }
     static void Main(){

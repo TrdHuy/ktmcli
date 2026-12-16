@@ -81,6 +81,14 @@ func pop() -> Vector2i:
 static func single(value:float) -> float:
 	return Vector2(value,0).x
 
+static func heuristic(x:int,target_x:int) -> float:
+	# The reference derives both axes from one unchecked int32 delta.
+	# It converts to float before multiplying, including the minimum int.
+	var dx := ((x-target_x)<<32)>>32
+	if dx<0:
+		dx = ((-dx)<<32)>>32
+	return single(single(sqrt(2))*single(dx))
+
 func describe() -> String:
 	var weights := PackedStringArray()
 	for cell in frontier:
@@ -109,7 +117,7 @@ func search(target:Vector2i=END,start:Vector2i=START):
 		fault = "invalid_origin"
 		return null
 	distances[start] = 0.0
-	scores[start] = single(single(sqrt(2))*absi(start.x-target.x))
+	scores[start] = heuristic(start.x,target.x)
 	return resume()
 
 func resume():
@@ -138,8 +146,7 @@ func resume():
 				if not walkable(Vector2i(x,node.y)):
 					continue
 				var distance := single(distances.get(node,0.0)+(1.0 if x==node.x or y==node.y else cost))
-				# Both axes of the pinned heuristic use the horizontal delta.
-				var score := single(distance+single(cost*absi(x-destination.x)))
+				var score := single(distance+heuristic(x,destination.x))
 				if (closed.has(next) or indexes.has(next)) and score>=scores.get(next,0.0):
 					continue
 				scores[next] = score
@@ -173,18 +180,21 @@ func grid_fault():
 	return last_path
 
 func verify_limits(cases:Array,checks):
-	assert(cases.size()==42)
+	assert(cases.size()==50)
 	var logged := 0
 	for row in cases:
 		resize(Vector2i(row.w,row.h))
-		var result = search(END,Vector2i(row.x,row.y))
+		var result = search(Vector2i(row.target,END.y),Vector2i(row.x,row.y))
+		if row.bits!=null:
+			var bits := PackedFloat32Array([scores[origin]]).to_byte_array().decode_s32(0)
+			assert(bits==row.bits,str([row.target,row.bits,bits]))
 		var status := "success" if result!=null or fault=="logged" else "blocked"
 		if fault=="invalid_origin":
 			status = fault
 		assert(status==row.status and (fault=="logged")==row.logged,str(row))
 		assert(closed.size()==row.closed and checks.equal(last_path,row.trail),str(row))
 		logged += int(row.logged)
-	assert(logged==33)
+	assert(logged==41)
 	# Do not feed this cycle to the unbounded reference implementation.
 	resize(Vector2i(100,170))
 	assert(search(END,Vector2i.ONE)==null and fault=="broken_chain")
