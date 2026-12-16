@@ -28,6 +28,7 @@ func verify():
 	d.bots[9] = {1:9,16:70}
 	d.population.monsters[80] = {1:80,6:110,7:210,9:120}
 	assert(verify_attributes(d))
+	assert(verify_bot_results(d))
 	assert(verify_results(d))
 	assert(await verify_transfer(d))
 	d.free()
@@ -50,6 +51,21 @@ func verify_attributes(d):
 	assert([d.character[16],d.character[17],d.character[18],d.character[19],d.character[20],d.character[21]]==[91,100,92,101,93,102])
 	for actor in [d.peers[8],d.bots[9]]:
 		assert(actor[16]==91 and actor[17]==100 and not actor.has(18))
+	return true
+
+func verify_bot_results(d):
+	# A bot can receive labels, but its health comes from the role update channel.
+	var before:int = d.steering.size()
+	var hp:int = d.bots[9][16]
+	var batch := PackedByteArray()
+	for row in [{1:7,2:9,3:1,5:0},{1:8,2:9,3:5,4:50,5:20},{1:7,2:999,3:4,4:33,5:7}]:
+		Codec.append_value(batch,1,"skill_result",row)
+	d.ingest(packet(45014,"skill_result",{1:7,2:9,3:5,4:30,5:40})+Wire.frame(45022,batch))
+	var labels:Array = d.take_hits()
+	assert(labels.size()==2 and labels[0].target==9 and labels[1].target==9)
+	assert(labels[0].amount==30 and labels[0].kind==5 and labels[1].kind==1)
+	assert(not labels[0].monster and not labels[0].leader and not labels[0].taken)
+	assert(d.bots[9][16]==hp and d.steering.size()==before)
 	return true
 
 func verify_results(d):

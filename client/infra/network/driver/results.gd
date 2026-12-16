@@ -13,7 +13,7 @@ static func decode(command:int,packet:PackedByteArray) -> Array:
 			return batch[1]
 	return []
 
-static func apply(row:Dictionary,player:Dictionary,monsters:Dictionary,peers:Dictionary) -> Dictionary:
+static func apply(row:Dictionary,player:Dictionary,monsters:Dictionary,peers:Dictionary,bots:Dictionary={}) -> Dictionary:
 	if player.is_empty() or row[3]==0:
 		return {}
 	var target:int = row[2]
@@ -27,7 +27,7 @@ static func apply(row:Dictionary,player:Dictionary,monsters:Dictionary,peers:Dic
 		monsters[target][9] = row[5]
 	elif peers.has(target):
 		peers[target][16] = row[5]
-	else:
+	elif not outgoing or not bots.has(target):
 		return {}
 	return {"target":target,"show":leader or outgoing,"monster":monster,"leader":leader,
 		"taken":not outgoing,"kind":row[3],"amount":row[4],"hp":row[5]}

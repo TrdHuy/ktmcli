@@ -154,14 +154,14 @@ func take_hits() -> Array:
 
 func results_frame(command:int,body:PackedByteArray):
 	for row in Results.decode(command,body):
-		var event := Results.apply(row,character,population.monsters,peers)
+		var event := Results.apply(row,character,population.monsters,peers,bots)
 		if event.is_empty():
 			continue
 		if event.monster:
 			var unit:Dictionary = population.monsters[event.target]
 			event.point = Vector2(unit[6],unit[7])
 			population.changed = true
-		elif not event.leader:
+		elif not event.leader and peers.has(event.target):
 			steering.append({"peer":event.target,"hp":event.hp})
 		if event.show:
 			hits.append(event)
