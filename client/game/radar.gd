@@ -65,6 +65,8 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 			if result.sources.has(key):
 				continue
 			var status:Dictionary = samples.get(id,{})
+			if status.has("activation") or (state.has("role_status") and not status):
+				continue
 			result.sources[key] = status.get("serial",0)
 			var actor:Dictionary = actors[id]
 			var offset:Vector2 = positions.get(id,(Vector2(actor[13],actor[14])-hero)*flip)
@@ -75,6 +77,8 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 				status = Background.describe(id,actor,session,pk,false,not session.nearby.has(id))
 			var icon:String = status.icon
 			marker(result,key,offset,icon,50,Color("2ebdff"))
-	result.sources.self = samples.get(session.get("local_id",0),{}).get("serial",0)
-	marker(result,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
+	var own:Dictionary = samples.get(session.get("local_id",0),{})
+	if not own.has("activation"):
+		result.sources.self = own.get("serial",0)
+		marker(result,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
 	return result

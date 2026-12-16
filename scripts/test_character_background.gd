@@ -17,6 +17,7 @@ func icon(state:Dictionary,session:Dictionary) -> String:
 func verify():
 	await gear_timing()
 	check_reuse()
+	await activation()
 	var state := {"title":"Local","hero":Vector2.ZERO,"focus":Vector2(300,100),"zoom":1.0,
 		"trial":{"actors":0},"display":[0,0,0,0,0,0,0],"vitals":{},
 		"players":[{"id":12,"pos":Vector2(50,100)}]}
@@ -238,3 +239,49 @@ func check_reuse():
 	headers.free()
 	radar.free()
 	print("PASS same-frame ID replacement clears HP, speech and marker lifetime")
+
+func activation():
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	var peer := {1:12,2:"Peer",13:10,14:20,16:90,17:100}
+	var session := {"phase":"playing","local_id":11,"role_extra":{},"nearby":{12:peer},
+		"bot_headers":{},"members":{},"relation":{},"duel_id":-1,"hostile":{},
+		"pk_value":0,"wealth":0,"chosen":-1,"riding":false,"residents":{},"gather_points":{},
+		"npc_states":[],"monsters":{},"steering":[]}
+	var state := {"hero":Vector2.ZERO,"focus":Vector2(500,300),"trial":{"actors":0},"title":"Me",
+		"players":[],"display":[0,0,0,0,0,0,0],"vitals":{},"zoom":1.0,"role_status":game.background.samples}
+	var spawn := {"peer":12,"spawn":Vector2(10,20),"direction":0,"speed":1,"sex":0,"hp":90,"name":"P","role_record":peer}
+	game.creature_step(session,0)
+	assert(not game.background.samples.has(12) and not Radar.project(state,session,[],true,true).tasks.has("r12"))
+	state.players = [{"id":12,"pos":Vector2(510,320)}]
+	for n in 6:
+		game.update_player(spawn)
+		game.creature_step(session,0)
+		var fresh := n<5
+		assert(Headers.project(state,session,{},true).size()==(2 if fresh else 1))
+		assert(Radar.project(state,session,[],true,true).tasks.has("r12")==fresh)
+		if not fresh:
+			var first:int = game.background.samples[12].serial
+			game.update_player(spawn)
+			game.creature_step(session,0)
+			assert(game.background.samples[12].serial!=first and game.players[12].hp==90)
+			assert(Headers.project(state,session,{},true).size()==1)
+		await process_frame
+		game.creature_step(session,0)
+		assert(Headers.project(state,session,{},true).size()==2)
+		game.update_player({"peer":12,"leave":true})
+		game.creature_step(session,0)
+		assert(not game.background.samples.has(12))
+	session.nearby.clear()
+	session.bot_headers[12] = peer
+	game.update_player(spawn)
+	game.creature_step(session,0)
+	assert(Headers.project(state,session,{},true).size()==2)
+	game.session({"phase":"loading_region"})
+	game.creature_step(session,0)
+	assert(not Headers.project(state,session,{},true) and not Radar.project(state,session,[],true,true).tasks.has("self"))
+	await process_frame
+	game.creature_step(session,0)
+	assert(Headers.project(state,session,{},true).size()==1 and Radar.project(state,session,[],true,true).tasks.has("self"))
+	game.free()
+	print("PASS character first activation, returned slot delay and retired bot")
