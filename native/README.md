@@ -28,3 +28,21 @@ Expect `KTMCORE_PASS api=1 platform=… arch=…` from the target. The host mark
 The host probe also runs GDScript comparisons for the native codecs. After preparing the pinned private inputs and environment from the main README, use `python3 native/smoke.py host --contracts` from the repository root for the additional C# corpus. CI runs only the synthetic tests. See [scope and results](../docs/migration/core-m2.md).
 
 Run `python3 native/smoke.py host --frozen` with the pinned private input checkouts to verify the Windows envelope and resource samples. The runner sends the fixture via stdin and reports only the result. Keep that data out of logs and the repository.
+
+### QA trên game thật
+
+Chạy trong một worktree riêng, không mở đồng thời editor. Đồng bộ hai submodule rồi build host và Android bằng cùng checkout. Mỗi lệnh dưới đây chỉ tạm bật thư viện cho đúng một lần chạy. Cảnh khởi động vẫn là main.tscn. Bản xuất bình thường giữ GDScript.
+
+```sh
+git submodule update --init --recursive
+bash native/build.sh linux
+bash native/build.sh android
+python3 native/runtime.py compare "$G" --headless --path client --script "$PWD/scripts/test_core_framing.gd"
+python3 native/runtime.py compare bash scripts/package.sh
+# Kiểm tra bản compare trước khi thay APK bằng bản native.
+python3 native/runtime.py native bash scripts/package.sh
+```
+
+Chế độ `compare` so từng mảng byte gửi, từng danh sách gói nhận và cờ lỗi của bộ đọc. Chỉ kết quả GDScript được đưa tiếp vào phiên. Chế độ `native` sử dụng kết quả C++ cho cả hai chiều. Mỗi kết nối có bộ đọc riêng. Socket, điều phối và trạng thái game vẫn do client quản lý. Log chỉ ghi dấu TX/RX, không ghi nội dung gói.
+
+Khi ghép với #128 từ e245c94, thêm `--framing compare` hoặc `--framing native` cho runner tablet cùng APK tương ứng. Bài kiểm tra phải thấy cả hai chiều và không có báo lỗi đối chiếu. Chạy lại lệnh đóng gói thường để quay về GDScript. Không thay bản cài của người chơi.

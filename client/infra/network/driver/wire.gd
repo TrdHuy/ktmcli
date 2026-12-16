@@ -7,10 +7,42 @@ var offset := 0
 var buffer := PackedByteArray()
 var failed := false
 
+# The build selects one framing implementation. Comparison never owns a
+# socket, delivers a second message or logs packet contents.
+static var mode := str(ProjectSettings.get_setting("ktmcore/framing","script"))
+static var writer:RefCounted
+static var sent_marker := false
+var reader:RefCounted
+var read_marker := false
+
+static func codec() -> RefCounted:
+	if not ClassDB.class_exists(&"KtmFrameCodec"):
+		push_error("KTM_FRAME missing extension")
+		return null
+	return ClassDB.instantiate(&"KtmFrameCodec") as RefCounted
+
 static func encode(command: int, text: String, ticks: int) -> PackedByteArray:
 	return payload(command,text.to_utf8_buffer(),ticks)
 
 static func payload(command:int,body:PackedByteArray,ticks:int,command_offset:=0) -> PackedByteArray:
+	if mode=="script":
+		return script_payload(command,body,ticks,command_offset)
+	if not writer:
+		writer = codec()
+		if not writer:
+			return []
+	var encoded:PackedByteArray = writer.encode(command,body,ticks & 0xffffffff,MASK,command_offset)
+	if mode=="compare":
+		var reference := script_payload(command,body,ticks,command_offset)
+		if encoded!=reference:
+			push_error("KTM_FRAME mismatch TX")
+		encoded = reference
+	if not sent_marker and not encoded.is_empty():
+		sent_marker = true
+		print("KTM_FRAME ",mode," TX")
+	return encoded
+
+static func script_payload(command:int,body:PackedByteArray,ticks:int,command_offset:int) -> PackedByteArray:
 	var packet := PackedByteArray()
 	if body.size()>MAX_OUT_BODY:
 		return packet
@@ -38,6 +70,27 @@ static func mask_range(data:PackedByteArray,start:int,count:int,key:int):
 func feed(chunk: PackedByteArray) -> Array:
 	if failed:
 		return []
+	if mode=="script":
+		return script_feed(chunk)
+	if not reader:
+		reader = codec()
+		if not reader:
+			failed = true
+			return []
+	var frames:Array = reader.feed(chunk,offset)
+	if mode=="compare":
+		var reference := script_feed(chunk)
+		if frames!=reference or failed!=reader.failed():
+			push_error("KTM_FRAME mismatch RX")
+		frames = reference
+	else:
+		failed = reader.failed()
+	if not read_marker and not frames.is_empty():
+		read_marker = true
+		print("KTM_FRAME ",mode," RX")
+	return frames
+
+func script_feed(chunk:PackedByteArray) -> Array:
 	buffer.append_array(chunk)
 	var result := []
 	while buffer.size() >= 4:
