@@ -17,6 +17,16 @@ static func integer(s:String) -> bool:
 	return v.is_valid_int() and v.to_int()>=-2147483648 and v.to_int()<=2147483647
 
 static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
+	if buffer.is_empty() or buffer.has(0):
+		return {}
+	if config:
+		var start := 0
+		while start+3<=buffer.size() and buffer[start]==0xEF and buffer[start+1]==0xBB and buffer[start+2]==0xBF:
+			start += 3
+		if start==buffer.size():
+			return {}
+		if start:
+			buffer = buffer.slice(start)
 	var xml := XMLParser.new()
 	if xml.open_buffer(buffer)!=OK:
 		return {}
@@ -29,7 +39,10 @@ static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
 			break
 		if status!=OK:
 			return {}
-		if xml.get_node_type()==XMLParser.NODE_ELEMENT_END:
+		if xml.get_node_type()==XMLParser.NODE_TEXT and stack.is_empty():
+			if not xml.get_node_data().strip_edges().is_empty():
+				return {}
+		elif xml.get_node_type()==XMLParser.NODE_ELEMENT_END:
 			if stack.is_empty() or stack.pop_back()!=xml.get_node_name():
 				return {}
 		elif xml.get_node_type()==XMLParser.NODE_ELEMENT:
@@ -122,7 +135,10 @@ static func decide(local:Dictionary,remote:Dictionary) -> int:
 	if not integer(local.Resource.VerCode) or not integer(remote.Resource.VerCode):
 		return -1
 	var changed:bool = local.LoadingResourceScreen.MD5.to_lower()!=remote.LoadingResourceScreen.MD5.to_lower()
-	if local.Resource.VerCode.to_int()<remote.Resource.VerCode.to_int():
+	return classify(local.Resource.VerCode.to_int()<remote.Resource.VerCode.to_int(),changed)
+
+static func classify(resources:bool,changed:bool) -> int:
+	if resources:
 		return Decision.BOTH if changed else Decision.RESOURCES
 	return Decision.SCREEN if changed else Decision.PLAY
 
@@ -130,6 +146,8 @@ static func description(doc:Dictionary) -> String:
 	return "%s - Version %s"%[doc.Application.VerText,doc.Application.VerCode]
 
 static func installed(builtin:Dictionary,saved:Dictionary) -> Dictionary:
+	if builtin.is_empty() or not integer(builtin.Application.VerCode):
+		return builtin
 	if saved.is_empty() or not integer(saved.Application.VerCode):
 		return builtin
 	return builtin if builtin.Application.VerCode.to_int()>saved.Application.VerCode.to_int() else saved
