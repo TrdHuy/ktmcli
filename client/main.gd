@@ -298,6 +298,7 @@ func handle(intent:Dictionary):
 			var context := item_context()
 			context.spells = game.spells.data if game.spells else {}
 			context.reputation = game.tables.get("reputation",[])
+			context.mantles = game.tables.get("mantles",[])
 			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:
@@ -678,6 +679,8 @@ func _process(delta):
 	auto_options = session.auto_config
 	auto_context = {"aura":session.aura_key if session.aura_key else "-1_0","learned":session.learned,"faction":session.faction,"route":session.route}
 	auto_context.points = session.points
+	auto_context.standing = session.standing
+	auto_context.wealth = session.wealth
 	auto_context.level = session.vitals.get("level",0)
 	if ui.skill_tree.panel.visible and session.phase=="playing" and tree.needs_refresh(session.learned,session.route,session.points):
 		refresh_tree(tree.selected)

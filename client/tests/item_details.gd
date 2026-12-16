@@ -38,6 +38,7 @@ static func run(root,model,view,stars):
 	assert(other.main.price=="Giá mua: 77 Đồng")
 	assert(other.main.lines[-1][0]=="Item\nLine" and not panel.cards[1].box.visible)
 	assert(not panel.cards[0].stars.visible and panel.actions.get_child_count()==0)
+	check_shop(panel,details,items,symbols)
 	shop.listing[10] = 11
 	assert(details.details({2:2},worn,items,symbols,{},shop).main.price=="Giá mua: 11 Bang cống")
 	assert(details.lifetime(3600000)=="dưới 1 giờ" and details.lifetime(86400000)=="1 ngày")
@@ -142,3 +143,30 @@ static func check_stars(bar,panel,result):
 	panel.cards[0].stars._process(0.75)
 	assert(panel.cards[0].stars.frame(true)=="3499-4")
 	print("PASS equipment star sequences, tooltip overrides and independent clocks")
+
+static func check_shop(panel,details,items:Dictionary,symbols:Dictionary):
+	var offer := {"currency":2,"listing":{5:302,6:2,8:2,12:70}}
+	var role := {"standing":null,"reputation":[{"Id":3,"Class":[{"Id":2,"Name":"A","Level":[{"Id":2,"Name":"B"}]}]}],
+		"mantles":[{"RoleValue":10},{"RoleValue":50},{"RoleValue":30}],"wealth":900000}
+	var footer:Label = panel.cards[0].author
+	var mixed := "<coloe=blue>First<color><enter><color=Red>Second<color>"
+	assert(details.colored_row(mixed)[2]=="First</color>\n<color=Red>Second</color>")
+	for score in [-1,1,2,3]:
+		role.standing = [{1:301,2:9},{1:302,2:score}] if score>=0 else null
+		var data:Dictionary = details.details({2:2},{},items,symbols,role,offer)
+		panel.display(data,{},{})
+		assert(footer.text=="Danh vọng A (Cấp 2) - B")
+		assert(footer.get_theme_color("font_color")== (Color.RED if score<2 else Color("00ff0f")))
+		assert(panel.cards[0].body.get_parsed_text().contains("Item\nLine"))
+		assert(data.main.lines[-1][2]=="<color=yellow>Item</color>\nLine")
+	# An unknown reputation category falls through to the mantle level.
+	offer.listing[5] = 304
+	for wealth in [0,299999,300000,500000]:
+		role.wealth = wealth
+		panel.display(details.details({2:2},{},items,symbols,role,offer),{},{})
+		assert(footer.text=="Vinh dự tài phú cấp 2")
+		assert((footer.get_theme_color("font_color")==Color.RED)==(wealth<300000))
+	role.wealth = 0
+	panel.display(details.details({2:2,14:{3:"Maker"}},{},items,symbols,role,offer),{},{})
+	assert(footer.text=="Maker" and footer.get_theme_color("font_color")==Color("00ff0f"))
+	print("PASS item intro, maker and shop reputation before indexed mantle requirement")

@@ -18,6 +18,7 @@ const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ khí","Giày","Tay","Phù","Nhẫn
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
 var suites := {}
 var markup := RegEx.create_from_string("<[a-zA-Z/].*?>")
+var unsupported := RegEx.create_from_string("<(?!/color>|color=(?:#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|[a-zA-Z]+)>)[a-zA-Z/].*?>")
 
 static func price(row:Dictionary,item:Dictionary,items:Dictionary,shop:Dictionary) -> String:
 	if not shop:
@@ -32,9 +33,9 @@ static func price(row:Dictionary,item:Dictionary,items:Dictionary,shop:Dictionar
 	var cost:int = listing.get(12,0) if unit in [2,3] else item.Price
 	return "Giá mua: %s %s"%[Format.money(maxi(0,cost)),COINS[unit] if unit in [0,1,2,3] else "Unknow"]
 
-static func author(params:Dictionary,shop:Dictionary,context:Dictionary) -> String:
+static func byline(params:Dictionary,shop:Dictionary,context:Dictionary) -> Dictionary:
 	if params.get(3):
-		return params[3]
+		return {"author":params[3]}
 	var offer:Dictionary = shop.get("listing",{})
 	var reputation:int = offer.get(5,0)
 	var rank:int = offer.get(6,0)
@@ -47,10 +48,24 @@ static func author(params:Dictionary,shop:Dictionary,context:Dictionary) -> Stri
 					continue
 				for tier in category.Level:
 					if tier.Id==rank:
-						return "Danh vọng %s (Cấp %d) - %s"%[category.Name,rank,tier.Name]
-	if offer.get(8,0)>0:
-		return "Vinh dự tài phú cấp %d"%offer[8]
-	return ""
+						var text:String = "Danh vọng %s (Cấp %d) - %s"%[category.Name,rank,tier.Name]
+						var entries = context.get("standing")
+						if entries is Array:
+							for row in entries:
+								if row[1]==reputation:
+									return {"author":text,"unmet":row[2]<rank}
+						return {"author":text,"unmet":true}
+	var honor:int = offer.get(8,0)
+	if honor>0:
+		var levels:Array = context.get("mantles",[])
+		var amount := Vector2(Vector2(context.get("wealth",0),0).x/10000.0,0).x
+		var best := -1
+		# Rank is the original list index of the highest eligible threshold.
+		for i in levels.size():
+			if levels[i].RoleValue<=amount and (best<0 or levels[i].RoleValue>levels[best].RoleValue):
+				best = i
+		return {"author":"Vinh dự tài phú cấp %d"%honor,"unmet":best+1<honor}
+	return {"author":""}
 
 static func requirements(item:Dictionary,context:Dictionary,lines:Array):
 	lines.append(["Yêu cầu trang bị:","057aff"])
@@ -299,12 +314,16 @@ func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:
 					lines.append([entry[1],"3aff33"])
 					skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines,support)
 
-# Keep the plain label available to non-visual consumers. Only skill templates
+# Keep the plain label available to non-visual consumers. Only catalog templates
 # supply inline colors, never seller captions, chat or player names.
-func skill_row(text:String,tint:="ffffff") -> Array:
+func colored_row(text:String,tint:="ffffff") -> Array:
 	text = text.replace("<enter>","\n").replace("<br>","\n").replace("<color>","</color>")
 	var plain := markup.sub(text,"",true)
-	return [plain,tint,text] if text.contains("<color=") else [plain,tint]
+	if text.contains("<color="):
+		# Keep the same label when an item has a malformed tag next to valid colors.
+		text = unsupported.sub(text,"",true)
+		return [plain,tint,text]
+	return [plain,tint]
 
 static func tinted(text:String,tint:String) -> String:
 	return "<color=#%s>%s</color>"%[tint,text]
@@ -326,10 +345,10 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			by_name[name] = props[key].values
 	if not child:
 		if by_name.has("skill_cost_v"):
-			lines.append(skill_row(property_text("skill_cost_v",by_name.skill_cost_v,0,symbols,true),"3d9eff"))
+			lines.append(colored_row(property_text("skill_cost_v",by_name.skill_cost_v,0,symbols,true),"3d9eff"))
 		var radius:Array = by_name.get("skill_attackradius",[int(skill.get("AttackRadius",0))])
 		if radius[0]>0:
-			lines.append(skill_row(property_text("skill_attackradius",radius,0,symbols,true),"3d9eff"))
+			lines.append(colored_row(property_text("skill_attackradius",radius,0,symbols,true),"3d9eff"))
 	for key in props:
 		var name:String = symbols.get("ids",{}).get(str(key),{}).get("SymbolName","")
 		var values:Array = props[key].values
@@ -353,7 +372,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 				var element := element_text(series)
 				text = property_text(name,[values[0],element],0,symbols,true)
 			"addedwith_enemycount":
-				lines.append(skill_row(property_text(name,[values[2],values[1]],0,symbols,true),"ffffff"))
+				lines.append(colored_row(property_text(name,[values[2],values[1]],0,symbols,true),"ffffff"))
 				var link := Vector2i(key,values[0])
 				if spells.skill(link.y) and not chain.has(link):
 					# The child supplies the properties, the parent supplies its elemental context.
@@ -361,7 +380,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			"addmissilethroughrate","addpowerwhencol","addrangewhencol","addmissilenum","decautoskillcdtime", \
 			"addmissilerange","addmissilerange2","addmissilerange3","addmissilerange4","addmissilerange5","addmissilerange6":
 				var args := [Effects.argument("2/18",values,{})] if name=="decautoskillcdtime" else [values[1],values[2]]
-				additions.get_or_add(values[0],[]).append(skill_row(property_text(name,args,0,symbols,true),"ffffff"))
+				additions.get_or_add(values[0],[]).append(colored_row(property_text(name,args,0,symbols,true),"ffffff"))
 			"addstartskill","addflyskill","addvanishskill":
 				var source := spells.skill(values[0])
 				var rows:Array = additions.get_or_add(values[0],[])
@@ -370,7 +389,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 				var linked := spells.skill(id)
 				var link := Vector2i(key,id)
 				if source and linked and not chain.has(link):
-					rows.append(skill_row("Khi thi triển <color=yellow>[%s]</color> đồng thời thi triển <color=yellow>[%s]</color>"%[source.Name,linked.Name]))
+					rows.append(colored_row("Khi thi triển <color=yellow>[%s]</color> đồng thời thi triển <color=yellow>[%s]</color>"%[source.Name,linked.Name]))
 					skill_lines(linked,spells.properties(id,values[2]),values[2],spells,symbols,rows,support,true,chain+[link])
 			_:
 				var rule:Array = symbols.get("rules",{}).get(str(key),[])
@@ -382,14 +401,14 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 					for i in args.size():
 						text = text.replace("{%d}"%i,args[i])
 		if text!="" and not text.contains("{"):
-			lines.append(skill_row(text))
+			lines.append(colored_row(text))
 	if not child and bonus.get("damage",0)>0:
-		lines.append(skill_row("Sát thương cộng thêm từ các kỹ năng hỗ trợ: "+tinted("%d%%"%bonus.damage,"ffff1a")))
+		lines.append(colored_row("Sát thương cộng thêm từ các kỹ năng hỗ trợ: "+tinted("%d%%"%bonus.damage,"ffff1a")))
 	var previous := "0"
 	for name in ["skill_mintimepercast_v","skill_mintimepercastonhorse_v"]:
 		var delay := Effects.argument("0/18",by_name.get(name,[0]),{})
 		if delay!="0" and delay!=previous:
-			lines.append(skill_row(property_text(name,[delay],0,symbols,true),"ffffff"))
+			lines.append(colored_row(property_text(name,[delay],0,symbols,true),"ffffff"))
 		previous = delay
 	if not child:
 		for id in range(1793,1799):
@@ -399,11 +418,11 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			var target := spells.skill(values[0])
 			if target:
 				var name:String = symbols.ids[str(id)].SymbolName
-				lines.append(skill_row(property_text(name,[target.Name,values[1],values[2]],0,symbols,true),"4ce600"))
+				lines.append(colored_row(property_text(name,[target.Name,values[1],values[2]],0,symbols,true),"4ce600"))
 	for id in additions:
 		var target := spells.skill(id)
 		if target:
-			lines.append(skill_row("Hỗ trợ: "+tinted("[%s]"%target.Name,"0dff00"),"f868f1"))
+			lines.append(colored_row("Hỗ trợ: "+tinted("[%s]"%target.Name,"0dff00"),"f868f1"))
 			lines.append_array(additions[id])
 	if not child:
 		if by_name.has("addenchant"):
@@ -412,7 +431,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			for key in related:
 				var target := spells.skill(int(key))
 				if target and pair[1]>0:
-					lines.append(skill_row("Hỗ trợ: "+tinted("[%s]"%target.Name,"0dff00"),"f868f1"))
+					lines.append(colored_row("Hỗ trợ: "+tinted("[%s]"%target.Name,"0dff00"),"f868f1"))
 					skill_lines(target,spells.enchant(pair[0],int(key),pair[1]),pair[1],spells,symbols,lines,support,true,chain,true)
 		for event in [["skill_startevent","StartSkillID","Đồng thời thi triển"],
 				["skill_flyevent","","Đồng thời thi triển"],["skill_vanishedevent","VanishSkillID","Kết thúc thi triển"],
@@ -420,7 +439,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			var id := int(by_name.get(event[0],[skill.get(event[1],-1)])[0])
 			var target := spells.skill(id)
 			if target and target.RawPropertiesConfig!="empty":
-				lines.append(skill_row(event[2]+": "+tinted("[%s (Cấp %d)]"%[target.Name,level],"0dff00"),"ffadfa"))
+				lines.append(colored_row(event[2]+": "+tinted("[%s (Cấp %d)]"%[target.Name,level],"0dff00"),"ffadfa"))
 				skill_lines(target,spells.properties(id,level),level,spells,symbols,lines,support,true,chain)
 	if by_name.has("autoskill") and spells.data.has("auto"):
 		var auto:Array = by_name.autoskill
@@ -470,14 +489,14 @@ func automatic(id:int,level:int,spells:Spells,symbols:Dictionary,lines:Array,cha
 	if not target or condition=="":
 		return
 	var cast:int = level if values.CastSkillLevel==-1 else values.CastSkillLevel
-	lines.append(skill_row("%s <color=#ffd429>%d%%</color> kích hoạt:"%[condition,values.CastPercent]))
+	lines.append(colored_row("%s <color=#ffd429>%d%%</color> kích hoạt:"%[condition,values.CastPercent]))
 	lines.append(["%s (Cấp %d)"%[target.Name,cast],"42ff29"])
 	skill_lines(target,spells.properties(int(entry.CastSkillID),cast),cast,spells,symbols,lines,support,false,chain)
 	var delay := int(values.DelayPerCast/18.0)
 	if delay>0:
-		lines.append(skill_row("Giãn cách kích hoạt liên tục: "+tinted("%d giây"%delay,"ffd429")))
+		lines.append(colored_row("Giãn cách kích hoạt liên tục: "+tinted("%d giây"%delay,"ffd429")))
 	if values.MaxCastCount>0:
-		lines.append(skill_row("Kích hoạt tối đa: "+tinted("%d lần"%values.MaxCastCount,"ffd429")))
+		lines.append(colored_row("Kích hoạt tối đa: "+tinted("%d lần"%values.MaxCastCount,"ffd429")))
 
 func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary,shop:Dictionary) -> Dictionary:
 	var params:Dictionary = row[14] if row.get(14) is Dictionary else {}
@@ -524,11 +543,11 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		if remaining>0:
 			lines.append(["Thời gian sử dụng còn "+lifetime(remaining),"ffee2e"])
 	if item.get("Intro"):
-		var intro:String = item.Intro.replace("<enter>","\n").replace("<br>","\n")
-		lines.append([markup.sub(intro,"",true),"ffffff"])
+		lines.append(colored_row(item.Intro.replace("<color=gold>","<color=yellow>")))
+	var footer := byline(params,shop,context)
 	return {"name":label(item,forge),"quality":quality,"color":Color(COLORS.get(quality,"ffffff")),
 		"units":int(score.get("StarLevel",0)),"icon":item.IconBundleDir+"/"+item.Icon,
-		"price":price(row,item,items,shop),"author":author(params,shop,context),"lines":lines}
+		"price":price(row,item,items,shop),"author":footer.author,"unmet":footer.get("unmet",false),"lines":lines}
 
 func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
 	var item:Dictionary = items.get(str(row.get(2,-1)),{})

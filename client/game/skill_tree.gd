@@ -101,13 +101,13 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 	var formatter := Details.new()
 	var support:Dictionary = spells.support(source,faction,route)
 	var desc:String = skill.get("FullDesc","")
-	var lines := [formatter.skill_row(desc,"b8f2ff"),["","ffffff"]]
+	var lines := [formatter.colored_row(desc,"b8f2ff"),["","ffffff"]]
 	var element := int(skill.get("ElementalSeries",0))
 	if element!=0:
-		lines.append(formatter.skill_row("Ngũ hành: "+Details.element_text(element)))
+		lines.append(formatter.colored_row("Ngũ hành: "+Details.element_text(element)))
 	var weapon := int(skill.get("WeaponLimit",0))
 	if weapon:
-		lines.append(formatter.skill_row("Vũ khí: "+Details.tinted(WEAPONS.get(weapon,""),"ffd70f")))
+		lines.append(formatter.colored_row("Vũ khí: "+Details.tinted(WEAPONS.get(weapon,""),"ffd70f")))
 	if skill.get("HorseLimit",false):
 		lines.append(["Không thể thi triển khi cưỡi","ffffff"])
 	var required := int(skill.get("FactionID",0))
@@ -119,13 +119,13 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 			if required!=faction:
 				lines.append(["Yêu cầu môn phái: "+school.Name,"ff0000"])
 			else:
-				lines.append(formatter.skill_row("Yêu cầu môn phái: "+Details.tinted(school.Name,color)))
+				lines.append(formatter.colored_row("Yêu cầu môn phái: "+Details.tinted(school.Name,color)))
 		elif school.Subs.has(str(branch)):
 			var label:String = school.Subs[str(branch)].Name
 			if branch!=route:
 				lines.append(["Yêu cầu hệ phái: "+label,"ff0000"])
 			else:
-				lines.append(formatter.skill_row("Yêu cầu hệ phái: "+Details.tinted(label,color)))
+				lines.append(formatter.colored_row("Yêu cầu hệ phái: "+Details.tinted(label,color)))
 	if lines.size()>2:
 		lines.append(["","ffffff"])
 	var maximum:int = skill.MaxSkillLevel
@@ -133,15 +133,15 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 	if row.level>=0:
 		var first:int = 1 if row.level==0 else level
 		var caption := "Cấp học" if row.level==0 else "Cấp hiện tại"
-		lines.append(formatter.skill_row(caption+": "+Details.tinted("%d/%d"%[first,maximum],"ffdd00"),"3dfff5"))
+		lines.append(formatter.colored_row(caption+": "+Details.tinted("%d/%d"%[first,maximum],"ffdd00"),"3dfff5"))
 		if row.level>0 and row.level>=maximum:
 			lines.append(["Đã đạt cấp cao nhất","ff0f0f"])
 		formatter.skill_lines(skill,spells.properties(row.id,first),first,spells,symbols,lines,support)
 		if row.level>0 and level<maximum:
 			lines.append(["","ffffff"])
-			lines.append(formatter.skill_row("Cấp kế tiếp: "+Details.tinted("%d/%d"%[level+1,maximum],"ffdd00"),"3dfff5"))
+			lines.append(formatter.colored_row("Cấp kế tiếp: "+Details.tinted("%d/%d"%[level+1,maximum],"ffdd00"),"3dfff5"))
 			if skill.get("AttackRadius",0)>0:
-				lines.append(formatter.skill_row("Cự ly thi triển: "+Details.tinted(str(skill.AttackRadius),"ffff1a"),"3d9eff"))
+				lines.append(formatter.colored_row("Cự ly thi triển: "+Details.tinted(str(skill.AttackRadius),"ffff1a"),"3d9eff"))
 			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines,support)
 	return {"main":{"name":row.name,"color":Color.WHITE,"lines":lines,"units":0,"quality":"",
 		"icon":row.icon,"skill":true,"short":row.short,"author":"","price":""},"other":{},"actions":[]}
