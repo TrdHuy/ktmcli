@@ -20,6 +20,7 @@ CASES = {
     "scene_updates": "scene updates",
     "scene_headers": "scene headers",
     "dialog_frame": "dialog frame",
+    "pack_exhaustion": "exhausted transfers",
     "download_notice": "download notice",
     "first_screen": "first screen",
     "loading_panels": "loading panels",

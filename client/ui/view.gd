@@ -375,11 +375,11 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
-	if data.has("pack_retry") or data.reason in ["missing_pack","browser_storage"]:
+	if data.has("pack_retry") or data.reason in ["missing_pack","pack_exhausted","browser_storage"]:
 		var notice := preload("res://ui/download_notice.gd").describe(data)
 		if client_dialog.current!=notice:
 			client_dialog.present(notice)
-		if data.reason in ["missing_pack","browser_storage"]:
+		if data.reason in ["missing_pack","pack_exhausted","browser_storage"]:
 			button.hide()
 			return
 	elif client_dialog.current.has("download_notice"):
