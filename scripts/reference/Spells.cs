@@ -45,10 +45,47 @@ foreach(var skill in Loader.EnchantSkills.Values) {
     Send(new {kind="enchant",id=skill.ID,name=skill.Name,
         related=skill.RelatedSkills.ToDictionary(k=>k.Key,v=>v.Value.Properties.ToDictionary(k=>k.Key,v=>Pack(v.Value)))});
 }
+
+// Compare before the user learns support skills.
+using(var text = new StreamWriter("labels.jsonl")) {
+    foreach(var skill in Loader.Skills.Values) {
+        foreach(var level in new byte[]{1,5,10,(byte)Math.Clamp(skill.MaxSkillLevel,1,255)}.Distinct().Where(k=>skill.Properties.ContainsKey(k))) {
+            try {
+                var label = FSPlay.KiemVu.KTGlobal.AnalysisPropertyInfo(skill,skill.Properties[level],level);
+                text.WriteLine(JsonSerializer.Serialize(new {id=skill.ID,level,label}));
+            } catch(FormatException ex) when (skill.ID==1407) {
+                text.WriteLine(JsonSerializer.Serialize(new {id=skill.ID,level,error=ex.GetType().Name}));
+            }
+        }
+    }
+}
+
 namespace FSPlay.KiemVu.Factory.AnimationManager {
     public class BulletAnimationManager {
         public static BulletAnimationManager Instance = new();
         public class SoundInfo : Entities.ActionSet.Bullet.BulletActionSetSound {}
         public Dictionary<int,SoundInfo> Sounds = new();
+    }
+}
+namespace Server.Data {
+    public class BufferData { public string CustomProperty; public int BufferID; }
+    public class SkillData { public int SkillID; public byte Level; }
+}
+namespace FSPlay.KiemVu {
+    static class Global {
+        public static class Data {
+            internal static class RoleData {
+                public static int FactionID, SubID;
+                public static List<Server.Data.SkillData> SkillDataList = new();
+            }
+        }
+    }
+}
+namespace FSPlay.KiemVu.Loader {
+    public static partial class Loader {
+        public record Element(string Name);
+        public static Dictionary<Entities.Enum.Elemental,Element> Elements = XElement.Load("element.xml").Elements("Element")
+            .Select((row,i)=>(Code:new[]{1,2,5,3,4}[i],Name:row.Attribute("Name").Value))
+            .ToDictionary(x=>(Entities.Enum.Elemental)x.Code,x=>new Element(x.Name));
     }
 }

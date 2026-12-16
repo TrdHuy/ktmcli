@@ -426,6 +426,7 @@ static func element_text(series:int) -> String:
 	return tinted(ELEMENTS[i],["cccccc","ffe552","77ff33","61d7ff","ff4242","debba0"][i])
 
 func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbols:Dictionary,lines:Array,support:Dictionary={},child:=false,chain:Array=[],preview:=false):
+	var start := lines.size()
 	var bonus:Dictionary = support.get(int(skill.get("ID",0)),{})
 	if bonus and not preview:
 		props = props.duplicate(true)
@@ -521,6 +522,8 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 		if by_name.has("addenchant"):
 			var pair:Array = by_name.addenchant
 			var related:Dictionary = spells.data.get("enchant",{}).get(str(pair[0]),{}).get("related",{})
+			if related and pair[1]>0 and lines.size()>start:
+				lines.append(["","ffffff"])
 			for key in related:
 				var target := spells.skill(int(key))
 				if target and pair[1]>0:
@@ -532,12 +535,20 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			var id := int(by_name.get(event[0],[skill.get(event[1],-1)])[0])
 			var target := spells.skill(id)
 			if target and target.RawPropertiesConfig!="empty":
+				if lines.size()>start:
+					lines.append(["","ffffff"])
 				lines.append(colored_row(event[2]+": "+tinted("[%s (Cấp %d)]"%[target.Name,level],"0dff00"),"ffadfa"))
+				var before := lines.size()
 				skill_lines(target,spells.properties(id,level),level,spells,symbols,lines,support,true,chain)
+				# AppendLine also emits an empty line for a child with no visible properties.
+				if lines.size()==before:
+					lines.append(["","ffffff"])
 	if by_name.has("autoskill") and spells.data.has("auto"):
 		var auto:Array = by_name.autoskill
 		if not chain.has(auto[0]):
 			automatic(auto[0],auto[1],spells,symbols,lines,chain+[auto[0]],support)
+	while lines.size()>start and lines.back()[0]=="":
+		lines.pop_back()
 
 static func trigger(row:Dictionary,spells:Spells) -> String:
 	if row.ActivateIfLostBuff!=-1:
