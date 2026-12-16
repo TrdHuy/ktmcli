@@ -33,6 +33,9 @@ static func waiting(action:String) -> Dictionary:
 
 static func session(phase:String,failure:String="",failure_title:String="") -> Dictionary:
 	match phase:
+		"creation":
+			if failure:
+				return message(failure,failure_title,{})
 		"creating":
 			return message("Đang khởi tạo nhân vật...")
 		"entering":

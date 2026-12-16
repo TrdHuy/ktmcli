@@ -9,6 +9,7 @@ var next_check := -1
 var message := ""
 var title := "Lỗi"
 var waiting := false
+var village_error := ""
 
 func start(now:int):
 	received = now

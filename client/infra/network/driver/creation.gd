@@ -8,9 +8,13 @@ enum NameResult {
 static func villages(reply:String) -> Array:
 	var ids := []
 	for field in reply.split(":"):
+		field = field.strip_edges()
 		if not field.is_valid_int():
 			return []
-		ids.append(field.to_int())
+		var id := field.to_int()
+		if id < -2147483648 or id > 2147483647:
+			return []
+		ids.append(id)
 	return ids
 
 static func request(identity:String,sex:int,nickname:String,server:int,village:int) -> String:

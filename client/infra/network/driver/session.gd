@@ -1327,7 +1327,14 @@ func load_villages() -> bool:
 	var response := await request(40000,identity)
 	if gate!=role_gate:
 		return false
+	gate.village_error = ""
 	villages = Creation.villages(Wire.text(response))
+	if response.is_empty():
+		return false
+	failure = ""
+	failure_title = ""
+	if villages.is_empty():
+		gate.village_error = "Không thể tải dữ liệu danh sách tân thủ thôn. Hãy thử lại lần nữa."
 	return not villages.is_empty()
 
 func create_role(data:Dictionary) -> bool:
