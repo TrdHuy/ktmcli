@@ -68,7 +68,9 @@ func create_card(current:bool) -> Dictionary:
 	var footer := Control.new()
 	place(box,footer,Rect2(0,0,WIDTH,100))
 	var line := image(footer,Rect2(150,0,500,6))
-	var author := caption(footer,Rect2(28.4,29.5,350.4,41),30,Color("00ff0f"))
+	var author := caption(footer,Rect2(28.4,0,350.4,100),30,Color("00ff0f"))
+	author.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	author.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var price := caption(footer,Rect2(378.8,29.5,393.4,41),30,Color("e5ff00"))
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return {"box":box,"icon":icon,"backing":backing,"title":title,"stars":stars,
@@ -126,6 +128,7 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	card.footer.visible = data.get("show_bottom",true)
 	card.line.texture = Region.region(textures.tooltip,Rect2(16,300,498,5)) if textures.get("tooltip") else null
 	card.author.text = data.author
+	card.author.add_theme_color_override("font_color",Color.RED if data.get("unmet",false) else Color("00ff0f"))
 	card.price.text = data.price
 	var content:RichTextLabel = card.body
 	content.clear()
