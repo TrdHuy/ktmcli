@@ -44,6 +44,7 @@ func _initialize():
 		compare_rewards(codec,args[1])
 	compare_card(codec)
 	compare_special(codec)
+	compare_bonus(codec)
 	print("PASS core activity parity")
 	quit()
 
@@ -137,3 +138,32 @@ func compare_special(codec):
 			var result = codec.draw_status(decoded[3] if decoded else [])
 			assert((result==0) == (not boards.is_empty()))
 			assert((result>=2) == (not tips.is_empty()))
+
+func compare_bonus(codec):
+	const Bonus = preload("res://infra/network/driver/bonuses.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Layouts = preload("res://infra/network/driver/layouts.gd")
+	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
+	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
+	for text in ["","1:5","2,1:5","1,x:4","x:4","2,0:2x","1:3x","bad","2:2:3"]:
+		var page := {1:[{1:2,2:3,3:"a"},{1:4,2:5}],2:text}
+		var first := {1:[{1:2,2:3},{1:4,2:5}],4:text}
+		var body := Proto.encode("rechage_acitivty",{1:page,2:page,3:first,4:page})
+		var data = wire.decode_message("rechage_acitivty",body,[])
+		var overview := {}
+		var rows := Bonus.decode(body,overview)
+		var decoded = codec.bonuses(data)
+		assert(decoded == [rows,overview])
+		for kind in [1,27,38,39,40]:
+			for error in [-1,-5,-20,-10,-30,0]:
+				for flags in ["0","1,0","1,2,3","x","2,x"]:
+					var before := rows.duplicate(true)
+					var after := rows.duplicate(true)
+					var tips := []
+					var reply := "%d:%d:%s" % [error,kind,flags]
+					var changed := Bonus.apply(before,reply.to_utf8_buffer(),tips)
+					var result = codec.bonus_update(reply,after)
+					assert(before == after and result[0] == changed)
+					assert((result[1] != null) == (not tips.is_empty()))
+					if tips:
+						assert(result[1] == [kind,error])
