@@ -594,7 +594,30 @@ var drawing = preload("res://game/prize_draw.gd").new()
 var prayer = preload("res://game/prayer.gd").new()
 var prayer_data := {}
 
+const BrowserObservation = preload("res://infra/browser_observation.gd")
+var web_probe = BrowserObservation.new() if BrowserObservation.available() else null
+
+func observe_browser():
+	var ids := []
+	if ui.form.login.is_visible_in_tree():
+		ids.append("login")
+	if ui.servers.is_visible_in_tree():
+		ids.append("server-select")
+	if ui.form.picker.is_visible_in_tree():
+		ids.append("role-select")
+	if ui.form.creation.is_visible_in_tree():
+		ids.append("role-create")
+	if ui.startup.is_visible_in_tree():
+		ids.append("resource-update" if ui.startup.downloading else "game-loading")
+	if ui.cover.is_visible_in_tree():
+		ids.append("map-loading")
+	if ui.message_box.is_visible_in_tree():
+		ids.append("dialog")
+	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
+
 func _process(delta):
+	if web_probe and web_probe.due(Time.get_ticks_msec()):
+		observe_browser()
 	step_prayer(delta)
 	if ui.shells.panel.visible and shells.advance(delta):
 		show_shells(false)
