@@ -74,3 +74,15 @@ Linux kiểm 15 ca WorldLogin, 19 ca Entry, 9.932 trang bị, 21.300 lượt ki�
 Trên tablet QA chuyên dụng, chạy scripts/tablet_smoke.py với --core-session --native-tcp --framing native --navigation --gates --team ngoài các tham số APK và thiết bị. Script chỉ mở, chụp và đóng bảng kỹ năng. Kiểm mốc theo thứ tự trong cùng tiến trình, yêu cầu một lần thành công ở từng bước lấy danh sách, nhận nhân vật và đồng bộ. Đây là số lần xử lý thành công, không phải số gói vật lý trên mạng.
 
 APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào map, tổ đội, túi, cây kỹ năng, đi 6 → 28 → 6 và đóng ứng dụng. Chỉ xác nhận quyết định tại cổng trên thiết bị, lộ trình nhiều bản đồ kiểm bằng dữ liệu local. 12 bài kiểm thử runner đạt.
+
+## Mô-đun xã hội, túi đồ, nhiệm vụ và chế tạo · 9af3105
+
+| Phạm vi | Trước | Sau khi bật native |
+|---|---|---|
+| Quan hệ và tổ đội | Driver tự cập nhật danh sách | C++ tạo yêu cầu và xử lý snapshot. Godot gửi, nhận và hiển thị. Đã kiểm 110 ca bạn bè và 37 ca tổ đội |
+| Thư, bang hội, gia tộc | GDScript giữ trạng thái | C++ xử lý thư, danh sách, phân trang và dữ liệu nhóm. Quản trị và IO còn ở Godot |
+| Nhiệm vụ 112 | Tra mã nguyên trong danh sách JSON số thực, thiếu tọa độ | Chuẩn hóa mã, trả ô (512, 186) cho NPC 6782 trên map 6. Đạt cả 8 thôn trong compare và native |
+| Túi và giao dịch | Cập nhật vật phẩm, kiểm tiền và tính thuế trong Godot | Đối chiếu gói 130, 131, 163, 237, 428, chuyển kho và bày bán bằng dữ liệu thử |
+| Chế tạo | GDScript kiểm nguyên liệu, tiến độ và giá | Native kiểm công thức, chặn gửi trùng và dừng khi không đủ nguyên liệu. Godot sở hữu gói gửi |
+
+[Ảnh và kết quả](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7769692797). APK 1707f7b0bc09 tại 00f5f83 chỉ kiểm trình tự xem tổ đội và danh sách bạn bè, không kiểm gửi lời mời. Các chức năng thay đổi vật phẩm và dữ liệu nhóm chỉ kiểm local. Bản 67daaaa và 1eaad6c đã chạy smoke test riêng cho goods và crafting ở hai chế độ.
