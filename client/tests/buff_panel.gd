@@ -50,6 +50,16 @@ static func check(root,status,hud):
 	assert(popup.title.get_visible_line_count()==popup.title.get_line_count())
 	popup.close.pressed.emit()
 	assert(not popup.visible)
+	# Replace the same icon's source. A malformed duplicate must neither
+	# hide the valid line nor leave the previous popup content on screen.
+	status.symbols = {"ids":{"7":{"Description":"<color=#ff0000>{0}</color> giây"}},
+		"rules":{"7":["7",["0/18"]]},"states":{}}
+	event[8] = "7_8_27_0_0|7_8_18446744073709551616_0_0"
+	status.receive(skills,icons,event,99005)
+	hud.refresh_effects(status.visible(99005),0)
+	hud.strip.slots[0].button.pressed.emit()
+	assert(popup.level.text=="Cấp 9" and popup.details.get_parsed_text().strip_edges()=="1.5 giây")
+	popup.close.pressed.emit()
 	hud.refresh_effects([],0)
 	assert(hud.strip.slots.is_empty() and not hud.strip.visible)
 	hud.free()

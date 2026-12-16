@@ -41,6 +41,8 @@ foreach (var suffix in new[]{
     "8_-2147483649_2_3", "8_-2147483648_2_3", "8_2147483647_0_0", "8_0_1_1",
     "3_1.5_1_1", "3_-0_0_0", "3_1,000_0_0", "1_256_0_0", "1_255_0_0", "2_+32768_0_0", "2_32767_0_0",
     "5_1,000.00e2_0_0", "5_1.5,0_0_0", "5_1e2,0_0_0", "5_+,111_0_0", "5_+NaN_0_0",
+    "5_1.e+2_0_0", "5_-.5_0_0", "5_2,_0_0", "6_9e+999_0_0", "6_3e-1.2_0_0",
+    "2_12345678901234567890123456_0_0", "8_18446744073709551616_1_2", "7_text_0_0",
     "8_68_1_1|1813_8_5_0_0", "8_+024_0_0", "8_-052_0_0"
 }) {
     var wire = $"1315_8_9_0_0|1315_{suffix}";
@@ -54,6 +56,24 @@ foreach (var key in GameServer.KiemVu.Utilities.PropertyDefine.PropertiesByID.Ke
         try { groups.Add(new {wire, text=FSPlay.KiemVu.KTGlobal.GetBuffAttributeDescription(effect)}); }
         catch (FormatException) when (key==161 || key==223) { groups.Add(new {wire,text=(string)null}); }
     }
+}
+// Exercise signed zero, float conversion before division and a combined
+// status panel with multiple formatted properties in insertion order.
+foreach (int n in new[]{-1,-2,-9,-10,-17,-18,-19,0,1,9,10,17,18,19,16777217,16777219,2147483647,int.MinValue}) {
+    var wire=$"195_8_{n}_0_0|1812_8_1_{n}_18|1033_8_1_{n}_2";
+    var effect=new Server.Data.BufferData { CustomProperty=wire };
+    groups.Add(new {wire,text=FSPlay.KiemVu.KTGlobal.GetBuffAttributeDescription(effect)});
+}
+foreach (var state in System.Enum.GetValues<FSPlay.KiemVu.Entities.Enum.KE_STATE>()) {
+    var wire=$"1812_8_{(int)state}_100_18";
+    var effect=new Server.Data.BufferData { CustomProperty=wire };
+    groups.Add(new {wire,text=FSPlay.KiemVu.KTGlobal.GetBuffAttributeDescription(effect)});
+}
+for (int i=0;i<64;i++) {
+    int n=random.Next();
+    var wire=$"195_8_{n}_0_0|1812_8_1_{-n}_18|4403_8_1_{n}_2048";
+    var effect=new Server.Data.BufferData { CustomProperty=wire };
+    groups.Add(new {wire,text=FSPlay.KiemVu.KTGlobal.GetBuffAttributeDescription(effect)});
 }
 System.IO.File.WriteAllText("descriptions.json",JsonSerializer.Serialize(groups));
 
