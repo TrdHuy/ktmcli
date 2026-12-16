@@ -40,6 +40,7 @@ func _initialize():
 					core.equipment(packet,1,after[0],after[1],after[2],after[3])
 				assert(before == after)
 	forge_parity(core,codec)
+	submission_parity(core,codec)
 	print("PASS core inventory parity")
 	quit()
 
@@ -73,3 +74,32 @@ func forge_parity(core,codec):
 		for reply in [text,"7:1:2"]:
 			assert(job.finish(reply.to_utf8_buffer(),before) == core.finish(reply,after))
 			assert(before == after)
+
+func submission_parity(core,codec):
+	const Notice = preload("res://infra/network/driver/goods_notice.gd")
+	const Submission = preload("res://infra/network/driver/submission.gd")
+	for id in [1,2]:
+		var before := {27:[{1:2,2:5,3:-1,4:3,9:4,10:1,11:7}]}
+		var after := before.duplicate(true)
+		var body := Proto.encode("goods_data",{1:id,2:3,3:4,4:1,9:2,10:0,11:3,14:{1:"text"}})
+		var update = codec.decode_message("goods_data",body,[1])
+		assert(Notice.apply(before,body) == core.properties(after,update))
+		assert(before == after)
+	for code in [50078,50079]:
+		var order := {"command":code,"gear":{1:7},"rows":[{1:1},{1:3}],"tag":"tag"}
+		var schema := "c2_g_input_equip_and_materials" if code==50079 else "c2_g_input_items"
+		assert(Submission.encode(order) == codec.encode_message(schema,core.submission(order)))
+		var row := {1:"a",2:"b",3:"c",4:"tag"}
+		schema = "g2_c_input_items"
+		if code==50079:
+			row[4] = false
+			row[5] = "tag"
+			schema = "g2_c_input_equip_and_materials"
+		var body := Proto.encode(schema,row)
+		assert(Submission.open(code,body) == core.open_submission(code,codec.decode_message(schema,body,[])))
+	for name_ in Submission.CLOSABLE + Submission.OPEN_ONLY + ["unknown"]:
+		for args in [[],[1],[1,2]]:
+			var body := Proto.encode("g2_c_open_ui",{1:name_,2:args})
+			var row = codec.decode_message("g2_c_open_ui",body,[1])
+			assert(core.window(row,false) == (not Submission.window(body).is_empty()))
+			assert(core.window(row,true) == (name_ in Submission.CLOSABLE))
