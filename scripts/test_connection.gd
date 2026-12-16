@@ -51,6 +51,8 @@ func fresh() -> Link:
 	return link
 
 func lifecycle():
+	var sent := Link.total_sent
+	var received := Link.total_received
 	var link := Link.new()
 	link.peer = Peer.new()
 	var packet := PackedByteArray([9,4])
@@ -85,6 +87,12 @@ func lifecycle():
 	link.peer.bytes = packet
 	link.peer.fail_read = true
 	assert(link.read().is_empty() and link.reason=="receive")
+	assert(Link.total_sent==sent+packet.size() and Link.total_received==received+1)
+	link = fresh()
+	assert(link.last_send_ms==0 and link.remote=="127.0.0.1:12345")
+	assert(link.write(packet)==OK and Link.total_sent==sent+2*packet.size())
+	assert(link.last_send_ms>0)
+	link.close()
 
 func end_of_stream():
 	var first := fresh()

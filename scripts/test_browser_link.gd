@@ -29,6 +29,8 @@ class Drain:
 		status = WebSocketPeer.STATE_CLOSED
 
 func check_limit():
+	var sent := Gateway.total_sent
+	var received := Gateway.total_received
 	var link := Gateway.new()
 	link.channel = Drain.new()
 	link.state = Gateway.State.OPEN
@@ -37,13 +39,16 @@ func check_limit():
 	assert(link.poll(0) and link.read()==PackedByteArray(range(16)))
 	assert(link.poll(1) and link.read()==PackedByteArray([16]))
 	assert(not link.poll(2) and link.reason=="eof")
+	assert(Gateway.total_received==received+17)
 	link = Gateway.new()
 	link.channel = Drain.new()
 	link.state = Gateway.State.OPEN
 	link.channel.status = WebSocketPeer.STATE_OPEN
 	link.channel.buffered = Gateway.LIMIT-1
 	assert(link.write(PackedByteArray([1]))==OK)
+	var time := link.last_send_ms
 	assert(link.write(PackedByteArray([2]))==ERR_OUT_OF_MEMORY)
+	assert(time>0 and link.last_send_ms==time and Gateway.total_sent==sent+1)
 	assert(link.reason=="send" and link.channel.buffered==Gateway.LIMIT)
 
 func _initialize():

@@ -54,6 +54,8 @@ func verify():
 		reply.append_array(link.read())
 		await process_frame
 	assert(reply==payload)
+	assert(link.remote==route and link.last_send_ms>0)
+	assert(Link.total_sent==12+payload.size() and Link.total_received==19+payload.size())
 	link.close()
 	assert(not link.open(port,Time.get_ticks_msec()))
 	print("PASS gateway handshake and ordered bytes")
