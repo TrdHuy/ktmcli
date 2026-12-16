@@ -31,6 +31,8 @@ std::vector<protocol::Step> steps(const Array& rows, int id = 1, int threshold =
 class KtmActivityCodec : public RefCounted {
     GDCLASS(KtmActivityCodec, RefCounted)
 
+    protocol::Monthly card;
+    Array gifts;
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("items", "text"), &KtmActivityCodec::items);
@@ -45,9 +47,87 @@ protected:
         ClassDB::bind_method(D_METHOD("rounds", "packet"), &KtmActivityCodec::rounds);
         ClassDB::bind_method(D_METHOD("prayer", "packet"), &KtmActivityCodec::prayer);
         ClassDB::bind_method(D_METHOD("shells", "packet"), &KtmActivityCodec::shells);
+        ClassDB::bind_method(D_METHOD("card_load","data"), &KtmActivityCodec::card_load);
+        ClassDB::bind_method(D_METHOD("card_request","action","day","role"), &KtmActivityCodec::card_request);
+        ClassDB::bind_method(D_METHOD("card_reply","text"), &KtmActivityCodec::card_reply);
+        ClassDB::bind_method(D_METHOD("event_request","op","data"), &KtmActivityCodec::event_request);
+        ClassDB::bind_method(D_METHOD("draw_status","values"), &KtmActivityCodec::draw_status);
     }
 
 public:
+    Array card_load(const Dictionary& data) {
+        if (data.get(5,{}).get_type() != Variant::DICTIONARY) return {};
+        const Dictionary config = data[5];
+        if (config.get(1,{}).get_type() != Variant::ARRAY) return {};
+        const Array rows = config[1];
+        if (rows.is_empty()) return {};
+        std::vector<int> ids;
+        for (int i = 0; i < rows.size(); ++i) {
+            const Dictionary row = rows[i];
+            ids.push_back(row[1]);
+        }
+        gifts = rows.duplicate(true);
+        const String days = data[3].get_type() == Variant::STRING ? String(data[3]) : String();
+        card.load(data[1],data[2],ktmbridge::utf8(days),std::move(ids));
+        return card_rows();
+    }
+
+    Array card_rows() const {
+        Array result;
+        for (int i = 0; i < gifts.size(); ++i) {
+            const Dictionary gift = gifts[i];
+            const int day = gift[1];
+            Dictionary row;
+            row["id"] = day;
+            row["threshold"] = day;
+            row["goods"] = gift[2].get_type() == Variant::STRING ? gift[2] : Variant("");
+            row["state"] = card.status(day);
+            row["available"] = card.state(day) == 0;
+            result.append(row);
+        }
+        return result;
+    }
+
+    Array card_request(const String& action, int day, int64_t role) {
+        if (action == "buy" && card.buy()) return Array::make(811,"");
+        if (action == "claim") {
+            if (auto text = card.claim(role,day)) return Array::make(851,String(text->c_str()));
+        }
+        return {};
+    }
+
+    Array card_reply(const String& text) {
+        auto code = card.reply(ktmbridge::utf8(text));
+        if (!code) return {};
+        return Array::make(*code,card_rows());
+    }
+
+    Array event_request(const String& op, const Dictionary& data) const {
+        if (op == "standings") {
+            switch (static_cast<int>(data["event"])) {
+            case 20: return Array::make(50064,"");
+            case 21: return Array::make(50081,"");
+            case 50: return Array::make(50124,"");
+            default: return {};
+            }
+        }
+        protocol::EventKind kind;
+        int command;
+        if (op == "shells") { kind = protocol::EventKind::shells; command = 50072; }
+        else if (op == "rounds") { kind = protocol::EventKind::rounds; command = 50095; }
+        else if (op == "draw") { kind = protocol::EventKind::draw; command = 50154; }
+        else if (op == "prayer") { kind = protocol::EventKind::prayer; command = 50135; }
+        else return {};
+        auto text = protocol::event_request(kind,data["action"],data.get(op == "draw" ? "method" : "bet",0));
+        if (!text) return {};
+        return Array::make(command,String(text->c_str()));
+    }
+
+    int draw_status(const Array& values) const {
+        const int64_t kind = values.is_empty() ? -1 : static_cast<int64_t>(values[0]);
+        return static_cast<int>(protocol::draw_status(kind,values.size()));
+    }
+
     Array items(const String& text) const {
         Array result;
         for (const auto& [id, amount] : protocol::items(ktmbridge::utf8(text)))
