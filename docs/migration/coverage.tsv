@@ -1084,3 +1084,5 @@ tools/Gateway/GameGateway.cs	c81bfc8fd50b61281577bf8f2e8a2ad094c59282	PARTIAL	sc
 tools/Gateway/GatewayAdmission.cs	216109be7175ec25aaccf2f0bd502025fa3d3a65	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py
 tools/Gateway/Program.cs	107aaa390dc869839f6d483561f102da462e981c	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py
 tools/WebGLProbe/CodecProbe.cs	36860bf05b9156d07b5264036a8ceda7b432efdf	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py
+tests/ClientBaseline/DiagnosticSink.cs	8f3295670b79a8ac0ff19d8d35896630371d04e1	PARTIAL	scripts/test_client_baseline.py	128	scripts/test_client_baseline.gd
+tests/ClientBaseline/DisplayOnlyStub.cs	d3e3b063738628619af3a852ea4f8d9081f0b873	PARTIAL	scripts/test_client_baseline.py	128	scripts/test_client_baseline.gd
