@@ -20,6 +20,17 @@ func verify():
 			touch.pressed = false
 			assert(box.touch(touch,up)==(down and up))
 			assert(not box.touch(touch,true))
+	touch.pressed = true
+	assert(not box.touch(touch,true))
+	box.fit(Vector2(17,20))
+	touch.pressed = false
+	assert(box.touch(touch,true))
+	touch.pressed = true
+	box.touch(touch,true)
+	touch.pressed = false
+	touch.canceled = true
+	assert(not box.touch(touch,true))
+	assert(not box.touch(touch,true))
 	Layout.rebuild(box)
 	box.free()
 	var stack := VBoxContainer.new()
@@ -33,9 +44,12 @@ func verify():
 	var second := Control.new()
 	stack.add_child(second)
 	first.custom_minimum_size = Vector2(80,32)
-	Layout.rebuild(stack)
+	var initial := Layout.new()
+	initial.start(stack)
 	assert(second.position.y==36)
 	first.custom_minimum_size.y = 60
+	initial.start(stack)
+	assert(second.position.y==36)
 	Layout.rebuild(stack)
 	assert(second.position.y==64)
 	stack.free()

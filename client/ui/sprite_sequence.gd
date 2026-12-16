@@ -1,11 +1,12 @@
+@tool
 extends NinePatchRect
 
 # Separate sprite textures, unlike a strip split into equal atlas regions.
-var frames:Array[Texture2D] = []
-var duration := 0.0
-var pixel_perfect := false
+@export var frames:Array[Texture2D] = []
+@export var duration := 0.0
+@export var pixel_perfect := false
 var paused := false
-var play_now := false
+@export var play_now := false
 var index := -1
 var remaining := 0.0
 var interval := 0.0
@@ -28,11 +29,19 @@ func restart():
 func advance():
 	if paused or frames.is_empty():
 		return
-	index = (index+1)%frames.size()
+	index += 1
+	if index>=frames.size():
+		index = 0
 	texture = frames[index]
 	if pixel_perfect and texture:
 		size = texture.get_size()
 	remaining = interval
+
+func pause():
+	paused = true
+
+func resume():
+	paused = false
 
 func _process(delta:float):
 	if frames.is_empty():

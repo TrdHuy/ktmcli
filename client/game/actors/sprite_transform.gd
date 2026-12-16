@@ -7,7 +7,12 @@ var kind := Kind.MOVE
 var duration := 0.0
 var velocity := 0.0
 var acceleration := 0.0
+var started := false
 var playing := false
+var direction := Vector2.ZERO
+var scale_delta := Vector2.ZERO
+var leg_from := Vector3.ZERO
+var leg_to := Vector3.ZERO
 var completed := false
 var origin := Vector2.ZERO
 var target := Vector2.ZERO
@@ -28,6 +33,10 @@ static func fixed_depth(position:Vector3,z:float) -> Vector3:
 	return Vector3(position.x,position.y,z)
 
 func start(autoplay:bool):
+	# Start runs only once. Reactivation does not resume stopped coroutines.
+	if started:
+		return
+	started = true
 	if autoplay:
 		play()
 
@@ -37,7 +46,9 @@ func play():
 	forward = true
 	begin_leg()
 	if kind==Kind.MOVE:
-		var distance := origin.distance_to(target)
+		var displacement := target-origin
+		var distance := displacement.length()
+		direction = displacement/distance if distance>0.00001 else Vector2.ZERO
 		if acceleration!=0.0:
 			var squared := velocity*velocity+2.0*acceleration*distance
 			duration = (sqrt(squared)-velocity)/acceleration if squared>=0 else NAN
@@ -50,12 +61,32 @@ func begin_leg():
 	elapsed = 0.0
 	endpoint = false
 	if kind==Kind.SWING:
-		rotation = angles(first if forward else last)
+		# Each half-swing captures its own endpoints.
+		leg_from = first if forward else last
+		leg_to = last if forward else first
+		rotation = angles(leg_from)
 	else:
+		scale_delta = target-origin
 		value = origin
+
+# Position and scale use the source Vector2-to-Vector3 conversion. Rotation
+# is already local, preserving the original independent component updates.
+func apply(node:Node3D):
+	match kind:
+		Kind.MOVE:
+			node.position = Vector3(value.x,value.y,0)
+		Kind.ZOOM:
+			node.scale = Vector3(value.x,value.y,0)
+		Kind.SWING:
+			node.quaternion = rotation
 
 func stop():
 	playing = false
+
+func take_completion() -> bool:
+	var pending := completed
+	completed = false
+	return pending
 
 func advance(delta:float):
 	if not playing:
@@ -72,7 +103,7 @@ func advance(delta:float):
 	if not elapsed<length:
 		endpoint = true
 		if kind==Kind.SWING:
-			rotation = angles(last if forward else first)
+			rotation = angles(leg_to)
 		else:
 			value = target
 		return
@@ -80,9 +111,16 @@ func advance(delta:float):
 	match kind:
 		Kind.MOVE:
 			var delta_distance := velocity*elapsed+0.5*acceleration*elapsed*elapsed
-			value = origin+origin.direction_to(target)*delta_distance
+			value = origin+direction*delta_distance
 		Kind.ZOOM:
-			value = origin.lerp(target,elapsed/length)
+			value = origin+scale_delta*(elapsed/length)
 		Kind.SWING:
 			var t := elapsed/length
-			rotation = angles(first.lerp(last,t) if forward else last.lerp(first,t))
+			rotation = angles(leg_from.lerp(leg_to,t))
+
+# Local locks run after the caller's movement update on every frame.
+static func lock_rotation(node:Node3D,degrees:Vector3):
+	node.quaternion = angles(degrees)
+
+static func lock_depth(node:Node3D,z:float):
+	node.position = fixed_depth(node.position,z)
