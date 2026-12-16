@@ -435,6 +435,9 @@ def compare(kind, label, total, sources, libraries=()):
                 "--headless",
                 "--path",
                 "client",
+                # An assertion stops the script before quit(). Return its diagnostics
+                # instead of leaving a headless process idle until the outer timeout.
+                "--quit-after", "600",
                 "--script",
                 "check.gd",
                 "--",
