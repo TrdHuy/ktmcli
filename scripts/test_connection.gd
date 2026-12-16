@@ -173,7 +173,36 @@ func versions():
 	assert(not driver.release.take_warning())
 	driver.free()
 
+func lobby_heartbeat():
+	for role in [0,12]:
+		var driver := Driver.new()
+		driver.socket = fresh()
+		var peer:Peer = driver.socket.peer
+		driver.role_id = role
+		driver.gate.waiting = role>0
+		driver.pulse.token = 64
+		driver.gate.start(Time.get_ticks_msec())
+		driver.gate.next_check = 0
+		var before := Time.get_ticks_msec()
+		assert(driver.check_role_connection())
+		assert(driver.timing.started.get(23,-1)>=before and peer.sent.size()==1)
+		var packet:PackedByteArray = peer.sent[0].duplicate()
+		Driver.Wire.mask_range(packet,0,packet.size(),Driver.Wire.MASK)
+		assert(packet.decode_u16(4)==23)
+		var fields = Driver.Proto.decode("scclient_heart",packet.slice(11),[1,2,4])
+		assert(fields[1]==(role if role else -1) and fields[2]==64 and fields[4]>0)
+		peer.bytes = Frames.frame(23,"")
+		driver.timing.half_trip = -1
+		assert(driver.check_role_connection() and driver.timing.half_trip>=0)
+		assert(driver.timing.half_trip<=(Time.get_ticks_msec()-before)/2)
+		driver.timing.started.clear()
+		driver.gate.next_check = 0
+		peer.reject = true
+		assert(not driver.check_role_connection() and not driver.timing.started.has(23))
+		driver.free()
+
 func verify():
+	lobby_heartbeat()
 	await versions()
 	lifecycle()
 	dispatch()
