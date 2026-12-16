@@ -90,7 +90,7 @@ func resume():
 		pose = ""
 		resumed_stand = true
 
-func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false,stunned:=false):
+func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false,stunned:=false,due:=true):
 	# The direction setter reissues the current animation. It must not
 	# restart the skill clock or duplicate an equipment reload in this frame.
 	var restart := hidden
@@ -113,6 +113,14 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 	if dead:
 		reset()
 	fight = maxf(0.0,fight-dt)
+	# Wall time continues on skipped passes. Only a scheduled actor may
+	# finish a pose, start a pending one or refresh a wound.
+	if not due:
+		if not stunned:
+			initial_stand = maxf(0.0,initial_stand-dt)
+			if pose and pose!="FightStand":
+				elapsed += dt
+		return
 	if stunned:
 		if hurt>0 and pose!="Wound":
 			waiting = {"name":"Wound","direction":direction,"span":hurt,"count":1}
@@ -199,7 +207,7 @@ func sample(frames:Array,layer:String) -> Array:
 
 # Only the skill broadcast supplies the casting direction and critical variant.
 # Its position correction is inclusive at a distance of 100 world units.
-static func remote(peer:Dictionary,session:Dictionary,row:Dictionary,skill:Dictionary):
+static func remote(peer:Dictionary,session:Dictionary,row:Dictionary,skill:Dictionary,due:=true):
 	if not peer.has("combat_pose") or peer.hp<=0:
 		return
 	peer.motion.cancel()
@@ -210,4 +218,4 @@ static func remote(peer:Dictionary,session:Dictionary,row:Dictionary,skill:Dicti
 	peer.motion.facing = posmod(row.get(2,peer.motion.facing),8)
 	var stats:Dictionary = session.get("nearby",{}).get(row[1],session.get("bot_headers",{}).get(row[1],{}))
 	peer.combat_pose.cast(skill,row.get(6,false),peer.motion.facing,stats.get(48,0),stats.get(55,0),peer.posture.flying,
-		peer.conditions.active.has(peer.conditions.STUN))
+		not due or peer.conditions.active.has(peer.conditions.STUN))

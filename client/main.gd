@@ -894,11 +894,13 @@ func _process(delta):
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
-	if session.phase=="playing" and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
-		if ui.revival.sync_health(game.alive,game.tables.maps,game.map_id,game.hero):
-			game.interrupt_activity()
 	game.render_rate = session.rate
 	game.steer(session.vitals,session.steering,session)
+	if session.phase=="playing":
+		game.begin_actor_frame(delta)
+	if session.phase=="playing" and game.display_queue.due(game.local_actor) and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
+		if ui.revival.sync_health(game.alive,game.tables.maps,game.map_id,game.hero):
+			game.interrupt_activity()
 	game.loot.selling = session.get("has_stall",false)
 	game.stalls(session.nearby,session.get("own_stall",""))
 	var picked_stall:int = ui.stall_labels.take()
@@ -909,8 +911,6 @@ func _process(delta):
 	else:
 		game.relations.target = 0
 		game.relations.slots.clear()
-	if game.alive:
-		game.conditions.advance(delta)
 	var talk:int = ui.npc_talk.take()
 	if talk:
 		contact_pick.cancel()
