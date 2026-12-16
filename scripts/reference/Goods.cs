@@ -107,6 +107,12 @@ for (int a = -1; a <= 6; a++)
             defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
         }));
 output.WriteLine(JsonSerializer.Serialize(new {
+    positions = Enumerable.Range(-1,27).Select(i=>new {
+        id=i, weapon=KTGlobal.GetWeaponKind(i),
+        position=KTGlobal.GetEquipPositionString((KE_EQUIP_POSITION)i),
+        detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
+        slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
+    }),
     suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
@@ -158,7 +164,7 @@ foreach (var item in Loader.Items.Values) {
         coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
         refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
         label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),
-        allowed,series=KTGlobal.GetRecommendSeries(item),
+        color=KTGlobal.GetItemColor(row).Hex,allowed,series=KTGlobal.GetRecommendSeries(item),
         preview=new[]{preview.GoodsID,preview.Series,preview.Strong,preview.GCount},
         parts = new[] {Parts(item.ItemID,0),Parts(item.ItemID,1)},
         glow = stars==null ? 0 : KTGlobal.GetWeaponEnhanceType(row),
@@ -168,6 +174,15 @@ foreach (var item in Loader.Items.Values) {
 
 }
 static class KTDebug { public static void LogError(string text) {} }
+record Color(string Hex) {
+    public static readonly Color white = new("#ffffff");
+}
+static class ColorUtility {
+    public static bool TryParseHtmlString(string text, out Color color) {
+        color = new(text);
+        return true;
+    }
+}
 namespace UnityEngine { public class AssetBundle {} }
 namespace FSPlay.KiemVu.Loader {
     public static partial class Loader {

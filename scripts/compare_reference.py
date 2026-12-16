@@ -138,13 +138,15 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
-            for signature in ("bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
+            hidden = ("bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
+                      "KE_EQUIP_POSITION GetEquipPositionByEquipType")
+            for signature in (*hidden, "string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
                               "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
                               "List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
-                              "bool IsItemCanBeSold","bool IsCanBeSold","bool HaveItem",
+                              "bool IsCanBeSold","bool HaveItem",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
                               "CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
@@ -152,13 +154,13 @@ def compare(kind, label, total, sources, libraries=()):
                 if signature.startswith("string GetItemName"):
                     first = util.index("public static "+signature)
                 else:
-                    access = "private" if signature=="bool IsItemCanBeSold" else "public"
+                    access = "private" if signature in hidden else "public"
                     first = util.index(access+" static "+signature+"(")
                 depth = 0
                 for brace in re.finditer(r"[{}]",util[first:]):
                     depth += 1 if brace[0]=="{" else -1
                     if depth==0:
-                        methods.append(util[first:first+brace.end()])
+                        methods.append(util[first:first+brace.end()].replace("private static ", "public static ", 1))
                         break
                 else:
                     raise ValueError(signature)
@@ -175,7 +177,7 @@ def compare(kind, label, total, sources, libraries=()):
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
             methods.extend(re.findall(r"private const int Default(?:Male|Female)(?:Armor|Helm|Weapon) = \d+;",util))
             (folder / "parts.xml").write_bytes(read("Client","Assets/config/characteractionset.xml"))
-            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT"))
+            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT","KE_EQUIP_WEAPON_CATEGORY"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
                 "using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
