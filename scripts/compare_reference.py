@@ -32,11 +32,13 @@ def compare(kind, label, total, sources, libraries=()):
                     source.parent.mkdir(exist_ok=True,parents=True)
                     source.write_bytes(read("Client",key))
         if kind == "formatting":
-            enum_types(folder, ("MoneyType","GuildRank","FamilyRank"))
+            enum_types(folder, ("MoneyType","GuildRank","FamilyRank","Sex"))
             source = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs").decode("utf-8-sig")
             start = source.index("private const string MoneyIconBundleDir")
             members = [source[start:source.index("public static void GetMoneyDisplayImage(",start)]]
-            for name in ("void GetMoneyDisplayImage(", "string GetDisplayMoney(", "string GetDisplayNumber(long?",
+            members.append(source[source.index("private const long OneKb"):source.index("public static string BytesToString(")])
+            for name in ("string BytesToString(", "string SexToString(", "string GetMoneyName(",
+                         "void GetMoneyDisplayImage(", "string GetDisplayMoney(", "string GetDisplayNumber(long?",
                          "string DisplayTime(", "string DisplayTimeHourMinuteSecondOnly(",
                          "string GetGuildRankName(", "string GetFamilyRankName("):
                 first = source.index("public static " + name)
@@ -499,7 +501,7 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
-    compare("formatting", "UI formatting", 58, [])
+    compare("formatting", "UI formatting", 114, [])
     compare("versions", "release XML", 216, [
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])

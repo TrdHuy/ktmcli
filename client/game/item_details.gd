@@ -19,6 +19,12 @@ var suites := {}
 var markup := RegEx.create_from_string("<[a-zA-Z/].*?>")
 var unsupported := RegEx.create_from_string("<(?!/color>|color=(?:#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|[a-zA-Z]+)>)[a-zA-Z/].*?>")
 
+static func currency(unit:int) -> String:
+	return COINS[unit] if unit>=0 and unit<COINS.size() else "Unknow"
+
+static func sex_name(value:int) -> String:
+	return ["Nam","Nữ"][value] if value in [0,1] else "Không rõ"
+
 static func price(row:Dictionary,item:Dictionary,items:Dictionary,shop:Dictionary) -> String:
 	if not shop:
 		return "Giá bán: %s %s"%[Format.money(maxi(0,int(item.Price)/2)),COINS[0 if row[10]==1 else 1]]
@@ -30,7 +36,7 @@ static func price(row:Dictionary,item:Dictionary,items:Dictionary,shop:Dictionar
 		return "Giá mua: %d %s"%[listing[12],token.Name] if token else ""
 	var unit:int = shop.currency
 	var cost:int = listing.get(12,0) if unit in [2,3] else item.Price
-	return "Giá mua: %s %s"%[Format.money(maxi(0,cost)),COINS[unit] if unit in [0,1,2,3] else "Unknow"]
+	return "Giá mua: %s %s"%[Format.money(maxi(0,cost)),currency(unit)]
 
 static func byline(params:Dictionary,shop:Dictionary,context:Dictionary) -> Dictionary:
 	if params.get(3):
@@ -79,7 +85,7 @@ func requirements(item:Dictionary,context:Dictionary,lines:Array):
 			5:
 				lines.append(requirement("Yêu cầu cấp độ",str(value),context.get("level",0)>=value))
 			8:
-				var sex:String = ["Nam","Nữ"][value] if value in [0,1] else "Không rõ"
+				var sex := sex_name(value)
 				lines.append(requirement("Giới tính",sex,context.get("sex",-1)==value))
 	var faction:Dictionary = context.get("factions",{}).get(str(values.get(6,-1)),{})
 	if faction:
