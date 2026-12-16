@@ -13,10 +13,10 @@ CASES = ("ConnectionTests", "FramingTests", "PacketTests", "DtoTests", "Dispatch
 SUPPORT = ("DiagnosticSink", "DisplayOnlyStub", "WireHex")
 
 
-def prepare(root):
-    folder = root / "tests" / "ClientBaseline"
+def prepare(root, suite, cases):
+    folder = root / "tests" / suite
     folder.mkdir(parents=True)
-    project = folder / "ClientBaseline.csproj"
+    project = folder / (suite + ".csproj")
 
     def stage(target):
         target = target.resolve()
@@ -31,9 +31,10 @@ def prepare(root):
         stage(folder / row.attrib["Include"])
     for row in config.findall(".//HintPath"):
         stage(folder / row.text)
-    for case in CASES + SUPPORT:
+    for case in cases:
         stage(folder / (case + ".cs"))
-    stage(folder / "windows-sortbytes.txt")
+    if suite == "ClientBaseline":
+        stage(folder / "windows-sortbytes.txt")
     (root / "NuGet.Config").write_text("<configuration><packageSources><clear/></packageSources></configuration>")
     return project
 
@@ -43,17 +44,21 @@ def run():
     env.update(DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1", DOTNET_NOLOGO="1")
     with tempfile.TemporaryDirectory() as folder:
         root = Path(folder).resolve()
-        project = prepare(root)
-        subprocess.run(["dotnet", "test", project, "-c", "Release", "--nologo", "-v:q",
-                        "--logger", "trx;LogFileName=cases.trx", "--results-directory", root],
-                       env=env, cwd=root, timeout=90, check=True)
-        report = ET.parse(root / "cases.trx")
-        methods = {row.attrib["className"].split(".")[-1] for row in report.findall(".//{*}TestMethod")}
-        assert methods == set(CASES), methods
-        results = report.findall(".//{*}UnitTestResult")
-        assert results and all(row.attrib["outcome"] == "Passed" for row in results)
-        print(f"PASS {len(results)} reference cases from {len(methods)} fixtures")
-        (root / "packets.txt").write_bytes((project.parent / "windows-sortbytes.txt").read_bytes())
+        for suite, cases, expected in [("ClientBaseline", CASES + SUPPORT, CASES),
+                                       ("WebGLTransport", ("SessionTests",), ("SessionTests",))]:
+            project = prepare(root, suite, cases)
+            report_path = root / (suite + ".trx")
+            subprocess.run(["dotnet", "test", project, "-c", "Release", "--nologo", "-v:q",
+                            "--logger", f"trx;LogFileName={report_path.name}", "--results-directory", root],
+                           env=env, cwd=root, timeout=90, check=True)
+            report = ET.parse(report_path)
+            methods = {row.attrib["className"].split(".")[-1] for row in report.findall(".//{*}TestMethod")}
+            assert methods == set(expected), methods
+            results = report.findall(".//{*}UnitTestResult")
+            assert results and all(row.attrib["outcome"] == "Passed" for row in results)
+            print(f"PASS {suite}: {len(results)} reference cases")
+            if suite == "ClientBaseline":
+                (root / "packets.txt").write_bytes((project.parent / "windows-sortbytes.txt").read_bytes())
         scripts = Path(__file__).resolve().parent
         godot = os.environ.get("G", os.environ.get("GODOT", "godot"))
         env["XDG_DATA_HOME"] = str(root / "data")
