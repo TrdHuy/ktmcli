@@ -150,6 +150,8 @@ func connect_local(port:int) -> bool:
 		if not page or not gateway.configure(port,page.gatewayRoutes,page.gatewayTickets):
 			return false
 		socket = gateway
+	elif ProjectSettings.get_setting("ktmcore/tcp",false):
+		socket = preload("res://infra/network/driver/core_link.gd").new()
 	elif socket.state==Link.State.CLOSED:
 		socket = Link.new()
 	var link := socket

@@ -185,6 +185,7 @@ client/infra/network/driver/boards.gd	M3	ktmcore/protocol	PORTING	docs/migration
 client/infra/network/driver/bonuses.gd	M3	ktmcore/protocol	PORTING	https://github.com/TrdHuy/ktmcli/commit/23374abc1a24aaf11eb12be60381110981d6c62c | docs/migration/core-m3.md	-
 client/infra/network/driver/browser_link.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs|tests/Gateway/AdmissionTests.cs|tests/Gateway/BridgeTests.cs
 client/infra/network/driver/client_release.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
+client/infra/network/driver/core_link.gd	M10	ktmcli/infra	PORTING	native/transport.cpp	-
 client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 client/infra/network/driver/creation.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs
 client/infra/network/driver/date_ticks.gd	M2	ktmcore/serialization	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f374a349d46732ed6b7f4046d586e8b81f14cb28 | docs/migration/core-m2.md	-
