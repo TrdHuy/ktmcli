@@ -670,7 +670,7 @@ func _process(delta):
 	if world_tab_open and not ui.local_map.world_map.visible:
 		world_tab_open = false
 		infra.release_world()
-	if web_probe and web_probe.due(Time.get_ticks_msec()):
+	if web_probe and web_probe.due(Time.get_ticks_msec(),ui.form.login.is_visible_in_tree()):
 		observe_browser()
 	step_prayer(delta)
 	if ui.shells.panel.visible and shells.advance(delta):
