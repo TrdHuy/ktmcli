@@ -74,6 +74,7 @@ static func run(root,Tree,Menu,Spells,Tooltip,data:Dictionary,symbols:Dictionary
 	check_support(model,spells,symbols,tip,Spells)
 	check_properties(model,spells,symbols,tip)
 	check_colors(model,spells,symbols,tip)
+	check_reopen(model,spells,symbols,tip)
 	tip.free()
 	panel.free()
 	print("PASS skill tree cards, allocation, current and next tooltip, tabs and branch")
@@ -153,3 +154,25 @@ static func check_colors(model,spells,symbols:Dictionary,tip):
 	assert(labels[231].contains("Khi sinh lực giảm xuống dưới 25%, có tỷ lệ 100% kích hoạt:"))
 	assert(labels[1215].contains("Khi mất trạng thái [%s], có tỷ lệ 20%% kích hoạt:"%spells.skill(497).Name))
 	print("PASS skill colors, literal brackets and conditional cast previews")
+
+static func check_reopen(model,spells,symbols:Dictionary,tip):
+	# The two support skills share property 1286. Repeated previews on the
+	# reference loader reuse its first modifier object and accumulate the
+	# second one. Keep the catalog immutable between levels and opens.
+	var trained := []
+	for id in [64,828,1203]:
+		trained.append({2:id,3:1,6:0,7:true})
+	var school := {"Subs":{"1":{"ID":1,"Name":"Hãm Tĩnh","SkillIDs":[64,828]}}}
+	model.load_rows(school,1,120,0,trained,spells.data.skills,1)
+	model.choose(1)
+	assert(model.groups[1].rows[0].id==64)
+	for attempt in 3:
+		tip.hide()
+		tip.display(model.details(0,spells,symbols,{"3":school},3),{},{})
+		var text:String = tip.cards[0].body.get_parsed_text()
+		assert(text.count("Cự ly di chuyển tối đa:")==2)
+		assert(text.contains("Cự ly di chuyển tối đa: 190"))
+		assert(text.contains("Cự ly di chuyển tối đa: 221"))
+	assert(spells.enchant(28,64,1)[1286].values[0]==50)
+	assert(spells.enchant(1,64,1)[1286].values[0]==20)
+	print("PASS repeated skill previews 190/221 across three opens")
