@@ -63,8 +63,8 @@ const OFFSET := Vector2(0,40)
 static func accepts(row:Dictionary,item:Dictionary,options:Dictionary) -> bool:
 	return Pickup.accepts(row,item,options)
 
-func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:=true,idle:=true) -> int:
-	var selected:int = pickup.choose(now,hero,drops,items,goods,options,fighting,idle and not selling)
+func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:=true,idle:=true,order:Variant=null) -> int:
+	var selected:int = pickup.choose(now,hero,drops,items,goods,options,fighting,idle and not selling,order)
 	if selected>=0:
 		blocked_until = now+Pickup.PAUSE_MS
 	return selected

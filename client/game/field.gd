@@ -611,7 +611,14 @@ func attack_choice(session:Dictionary,now:int,quest:bool) -> Dictionary:
 # Distance is measured to the sprite. The packet may already contain
 # the destination of a monster whose movement is still in progress.
 func targeting(session:Dictionary) -> Dictionary:
-	return session if not creatures else session.merged({"creatures":creatures},true)
+	var extra := {}
+	if creatures:
+		extra.creatures = creatures
+	if display_queue.monsters.ids:
+		extra.monster_slots = display_queue.monsters.ids
+	if display_queue.peers[0].ids:
+		extra.player_slots = display_queue.peers[0].ids
+	return session.merged(extra,true) if extra else session
 
 func tick_auto_button(session:Dictionary,now:int=Time.get_ticks_msec()) -> Dictionary:
 	if not skill_buttons.mode or not online or not alive or frozen or objective or not pad.intent.is_zero_approx():
@@ -1384,6 +1391,13 @@ func steer(vitals:Dictionary,events:Array,data:Dictionary={}):
 
 func apply_motion(events:Array,data:Dictionary={}):
 	bot_headers = data.get("bot_headers",bot_headers)
+	var population:Dictionary = data.get("population",{})
+	for id in population.get("departed_npcs",[]):
+		display_queue.npcs.remove(id)
+	for id in population.get("departed_points",[]):
+		display_queue.gathering.remove(id)
+	if data.has("gather_points") and population.has("units"):
+		display_queue.gathering.sync(data.gather_points)
 	if online and (not alive)!=leader_action.dead:
 		leader_action.advance(0,alive,false,false,false,motion.facing,0)
 		motion.cancel()
@@ -1840,7 +1854,7 @@ func auto_inventory(session:Dictionary,now:int) -> Dictionary:
 		if not goals.any(func(id): return int(id)==map_id):
 			return merchant_route(goals)
 		return merchant_action(now,session)
-	var next:int = loot.nearest(now,hero,drops,items,session.goods,prefs)
+	var next:int = loot.nearest(now,hero,drops,items,session.goods,prefs,true,true,session.get("drop_slots"))
 	if next>=0:
 		ground.mark_target(now)
 		motion.cancel()
@@ -1853,7 +1867,7 @@ func camp_support(session:Dictionary,now:int) -> Dictionary:
 	if not session.get("auto_config") or session.get("has_stall",false) or loot.selling:
 		return {"invite":[]}
 	if fighting_task() or (skill_buttons.mode and not objective):
-		return camp.support(now,session,items)
+		return camp.support(now,session,items,display_queue.peers[0].ids)
 	return {"invite":[]}
 
 func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
@@ -1865,7 +1879,7 @@ func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
 		return {}
 	var enabled:bool = session.auto_config.get(3,{}).get(5,false) if session.get("auto_config") else false
 	var idle:bool = not motion.path and not striking and ready_to_move(now) and casting.pending<0 and casting.chasing<0 and conditions.steer_allowed()
-	var order:Dictionary = camp.tick(now,enabled,idle,gathering.duration>0,hero,session.get("gather_points",{}),terrain)
+	var order:Dictionary = camp.tick(now,enabled,idle,gathering.duration>0,hero,session.get("gather_points",{}),terrain,display_queue.gathering.ids if display_queue.gathering.ids else null)
 	if order.has("walk") or order.has("collect"):
 		ground.mark_target(now)
 	if order.has("walk"):
@@ -1992,7 +2006,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 		quest_trace.target(reached,map_id,hunt.assigned,session.monsters,now)
 	if objective.type=="gather" and not complete and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
-			not motion.path.is_empty() or casting.waiting or striking,terrain)
+			not motion.path.is_empty() or casting.waiting or striking,terrain,display_queue.gathering.ids if display_queue.gathering.ids else null)
 		if collect.has("walk") or collect.has("collect"):
 			ground.mark_target(now)
 		if collect.has("walk"):

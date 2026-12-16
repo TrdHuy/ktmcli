@@ -2,6 +2,9 @@ extends RefCounted
 
 # Serialized scene order also decides a lookup when IDs collide across groups.
 enum Kind { LEADER, PLAYER, MONSTER, NPC, STAND_IN, GATHER, AREA, PORTAL, DROP, BOT }
+# ANY corresponds to the non-generic overload. The typed overload checks
+# the first value in each group before scanning the remaining records.
+enum Family { ANY, OBJECT, SPRITE, GOODS, TELEPORT }
 const LIMIT := [1,5,5,5,5,0,0,0,1,5]
 const PASSIVE := [Kind.GATHER,Kind.AREA,Kind.PORTAL]
 
@@ -36,14 +39,17 @@ class Slots:
 		positions.clear()
 		free_slots.clear()
 
+	func sync(rows:Dictionary):
+		# The owner can mutate a bound table between two snapshots.
+		for id in positions.keys():
+			if not rows.has(id):
+				remove(id)
+		for id in rows:
+			add(id)
+
 	func ordered(rows:Dictionary) -> Array:
 		if bound and not is_same(rows,positions):
-			# The owner can mutate a bound table between two snapshots.
-			for id in positions.keys():
-				if not rows.has(id):
-					remove(id)
-			for id in rows:
-				add(id)
+			sync(rows)
 		return ids.filter(func(id):return id!=null) if free_slots else ids.duplicate()
 
 # One cursor per enabled group. The ID snapshot survives a yield. Removing an
@@ -122,7 +128,7 @@ func find(id:int,sprite_only:=false) -> Dictionary:
 			# The type check is after lookup, not a filter on the search.
 			if sprite_only and kind in [Kind.PORTAL,Kind.DROP]:
 				return {}
-			return groups[kind][id]
+			return groups[kind][id] if groups[kind][id]!=null else {}
 	return {}
 
 func entries(kind:=-1) -> Array:
@@ -133,6 +139,33 @@ func entries(kind:=-1) -> Array:
 		var rows := groups[index]
 		for id in cursors[index].slots.ordered(rows):
 			result.append(rows[id])
+	return result
+
+# Return a detached snapshot in registry order. Callers apply their local
+# predicate with Array.filter or scan it directly for a minimum.
+static func matches(kind:Kind,family:Family,rows:Dictionary,order:Variant=null,ids_only:=false) -> Array:
+	if rows.is_empty() or (family==Family.GOODS and kind!=Kind.DROP) or (family==Family.TELEPORT and kind!=Kind.PORTAL):
+		return []
+	if family==Family.SPRITE and kind in [Kind.DROP,Kind.PORTAL]:
+		return []
+	var result := []
+	for id in (rows.keys() if order==null else order):
+		if id==null or not rows.has(id):
+			continue
+		var row = rows[id]
+		if row==null:
+			if family!=Family.ANY and result.is_empty():
+				return []
+			continue
+		result.append(id if ids_only else row)
+	return result
+
+func find_objects(family:Family=Family.ANY) -> Array:
+	var result := []
+	for index in groups.size():
+		var rows := groups[index]
+		if rows:
+			result.append_array(matches(index,family,rows,cursors[index].slots.ordered(rows)))
 	return result
 
 func frame(kind:Kind) -> Array:
