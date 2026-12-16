@@ -147,6 +147,7 @@ class Tablet:
 
     def start(self, guest=None, perf=False, login_audio=False):
         self.since = self.shell("date", "+%s.000").strip()
+        self.start_since = self.since
         self.shell(
             "am",
             "start",
@@ -207,7 +208,7 @@ class Tablet:
         print(f"PASS gate transfers {count * 2}", flush=True)
 
     def verify_framing(self, mode):
-        lines = self.shell("logcat", "-d", "-T", self.since, f"--pid={self.pid}", "-s", "godot")
+        lines = self.shell("logcat", "-d", "-T", self.start_since, f"--pid={self.pid}", "-s", "godot")
         verify_framing_log(lines, mode)
         print(f"PASS KTM_FRAME {mode} TX RX", flush=True)
 

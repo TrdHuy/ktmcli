@@ -9,7 +9,7 @@ import tablet_smoke as app
 
 class TabletCleanup(unittest.TestCase):
     def setUp(self):
-        self.args = Mock(perf=False, team=False, team_image=None, portrait_image=None,
+        self.args = Mock(framing=None, perf=False, team=False, team_image=None, portrait_image=None,
                          chat=False, item_image=None, settings_image=None, evidence=None, gates=False, clock=False)
         self.device = Mock(spec=app.Tablet)
 
@@ -21,6 +21,19 @@ class TabletCleanup(unittest.TestCase):
         self.device.capture.assert_called_with("detail.png")
         self.device.gate_rounds.assert_not_called()
         self.assertEqual(self.device.mock_calls[-1], call.stop())
+
+    def test_framing_across_gates(self):
+        self.device.start_since = "100.000"
+        self.device.since = "125.000"
+        self.device.pid = "42"
+        self.device.shell.return_value = "KTM_FRAME compare TX\nKTM_FRAME compare RX"
+        app.Tablet.verify_framing(self.device, "compare")
+        self.device.shell.assert_called_once_with("logcat", "-d", "-T", "100.000", "--pid=42", "-s", "godot")
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "native")
+        self.device.shell.return_value += "\nKTM_FRAME mismatch RX"
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "compare")
 
     def test_success(self):
         app.run(self.device, self.args)
