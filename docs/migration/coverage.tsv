@@ -795,3 +795,6 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIHideIfClickedOutSide.cs	0ca7b27
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs	0536640198e4f6d377b9413bed9d3acc83bda087	PORTED	client/game/actors/sprite_index.gd	128	scripts/test_sprite_index.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs	7c4529a2cd386551538e2a0ce3168e82ebf65a2c	PARTIAL	client/infra/network/driver/server_switch.gd	128	client/tests/server_switch.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/GroupColor.cs	a9ced32fd23d86de49bfa10d5b242d85ca4597d7	PORTED	client/game/actors/opacity.gd	128	scripts/test_resident_shadows.gd
+Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs	fc2ea9fb827d9f7cb3b8202c28a29c71813fbb00	PARTIAL	client/infra/network/driver/browser_link.gd	128	scripts/test_browser_link.gd
+Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs	ecc9712287bca9e306b54fbc8702dc52c8932a4b	PARTIAL	client/infra/network/driver/browser_link.gd	128	scripts/test_browser_link.gd
+Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs	d21eea970bb59ecac76ee46d3bd1f1e611e83f72	PARTIAL	client/infra/network/driver/browser_link.gd	128	scripts/test_browser_link.gd
