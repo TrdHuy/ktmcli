@@ -6,7 +6,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare)
+    suites=(direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -48,6 +48,8 @@ for mode in compare native; do
         elif [[ $suite == entry ]]; then
             for step in 104 105 "106 READY"; do grep -Fq "KTM_ENTRY $mode $step" "$log"; done
             grep -F "PASS role entry $mode " "$log"
+        elif [[ $suite == direct ]]; then
+            grep -F "PASS direct packets $mode" "$log"
         elif [[ $suite == pulse ]]; then
             grep -F "PASS heartbeat $mode" "$log"
         elif [[ $suite == clock ]]; then
