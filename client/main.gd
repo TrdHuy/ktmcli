@@ -622,10 +622,13 @@ func observe_browser():
 		ids.append("login")
 	if ui.servers.is_visible_in_tree():
 		ids.append("server-select")
-	if ui.form.picker.is_visible_in_tree():
-		ids.append("role-select")
-	if ui.form.creation.is_visible_in_tree():
-		ids.append("role-create")
+	# The selection panel opens before its list arrives. Creation may
+	# display the plain form when the optional skins are unavailable.
+	if ui.form.frame.is_visible_in_tree():
+		if ui.form.op=="select":
+			ids.append("role-select")
+		elif ui.form.op=="create":
+			ids.append("role-create")
 	if ui.startup.is_visible_in_tree():
 		ids.append("resource-update" if ui.startup.downloading else "game-loading")
 	if ui.cover.is_visible_in_tree():
