@@ -141,6 +141,7 @@ CASES = {
     "scene_idle": "scene idle",
     "scene_transfer": "scene transfer",
     "character_pose": "character pose",
+    "zone_interface": "zone interface entry",
     "mini_chat": "populated HUD mini feed",
     "ui_text_input": "UI text normalization",
     "family_ui": "integrated family viewport",
