@@ -45,6 +45,7 @@ func _ready():
 	var config:Dictionary = flow.config()
 	var initial:Dictionary = infra.first_screen(config.app_version)
 	ui.first_screen.present(initial)
+	infra.perf.mark("first_screen")
 	ui.form.login_logo.texture = initial.get("role_intro_logo.png")
 	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
 	infra.start_update(config)
@@ -728,7 +729,7 @@ func _process(delta):
 		game.open(assets)
 		ui.open(assets.textures.duplicate())
 		started = true
-		infra.perf.finish("first_screen")
+		infra.perf.finish("login_ui_ready")
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
 	var watched:int = game.quest_trace.watching(game.map_id,Time.get_ticks_msec()) if game.quest_trace.role else 0
@@ -804,6 +805,7 @@ func _process(delta):
 		if session.phase in ["playing","lost"]:
 			game.change_region(infra.take_region())
 			if session.phase=="playing":
+				infra.perf.mark("scene_config_loaded")
 				ui.board.enter_map(game.map_id)
 		ui.form.factions = game.visuals.get("factions",{})
 		if session.phase in ["roster","creation"]:
@@ -892,11 +894,13 @@ func _process(delta):
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
 	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
-	if session.phase=="playing" and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
-		if ui.revival.sync_health(game.alive,game.tables.maps,game.map_id,game.hero):
-			game.interrupt_activity()
 	game.render_rate = session.rate
 	game.steer(session.vitals,session.steering,session)
+	if session.phase=="playing":
+		game.begin_actor_frame(delta)
+	if session.phase=="playing" and game.display_queue.due(game.local_actor) and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
+		if ui.revival.sync_health(game.alive,game.tables.maps,game.map_id,game.hero):
+			game.interrupt_activity()
 	game.loot.selling = session.get("has_stall",false)
 	game.stalls(session.nearby,session.get("own_stall",""))
 	var picked_stall:int = ui.stall_labels.take()
@@ -907,8 +911,6 @@ func _process(delta):
 	else:
 		game.relations.target = 0
 		game.relations.slots.clear()
-	if game.alive:
-		game.conditions.advance(delta)
 	var talk:int = ui.npc_talk.take()
 	if talk:
 		contact_pick.cancel()

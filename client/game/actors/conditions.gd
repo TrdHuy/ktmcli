@@ -34,12 +34,31 @@ func action_allowed() -> bool:
 func steer_allowed() -> bool:
 	return move_allowed() and not active.has(CONFUSION)
 
+# A status packet changes movement permissions immediately. Color and
+# animation pause change only when this sprite is selected for refresh.
+var held := false
+var shown_color := Color.WHITE
+var shown_stun := false
+
+func refresh(dt:float,due:bool):
+	held = not due
+	if due:
+		advance(dt)
+		shown_color = mixed_color()
+		shown_stun = active.has(STUN)
+
+func stunned() -> bool:
+	return shown_stun if held else active.has(STUN)
+
 func tint() -> Color:
+	return opacity.tint(shown_color if held else mixed_color())
+
+func mixed_color() -> Color:
 	var color := Color.WHITE
 	for key in slots:
 		if COLORS.has(key):
 			color = COLORS[key]
-	return opacity.tint(color)
+	return color
 
 func change(row:Dictionary,point:Vector2,motion) -> Dictionary:
 	var key:int = row[2]

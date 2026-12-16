@@ -2,7 +2,9 @@ extends RefCounted
 
 # A present leader consumes the save frame. Process one other actor on each following frame.
 const Index = preload("res://game/actors/sprite_index.gd")
-const Slots = preload("res://game/actors/scene_objects.gd").Slots
+const Registry = preload("res://game/actors/scene_objects.gd")
+const Slots = Registry.Slots
+const Kind = Registry.Kind
 const PEER := 0
 const MONSTER := 1
 const NPC := 2
@@ -17,9 +19,60 @@ var peers := [Slots.new(),Slots.new()]
 var monsters := Slots.new()
 var npcs := Slots.new()
 
+# Role packets precede the monster population snapshot in the host. Each
+# cursor advances once, even when both phases need the same turn decisions.
+var current:Variant
+var bot_ids := []
+var world_ready := false
+var leader := Slots.new()
+var turns := {}
+
 func _init():
+	for kind in [Kind.LEADER,Kind.PLAYER,Kind.MONSTER,Kind.NPC,Kind.BOT]:
+		turns[kind] = Registry.Cursor.new()
+	turns[Kind.LEADER].slots = leader
+	turns[Kind.PLAYER].slots = peers[0]
+	turns[Kind.MONSTER].slots = monsters
+	turns[Kind.NPC].slots = npcs
+	turns[Kind.BOT].slots = peers[1]
 	for group in [peers[0],peers[1],monsters,npcs]:
 		group.bound = true
+
+# Keep ticking even with no queued text. Both the slot snapshot and
+# counter survive yields independently of the settings save pass.
+func begin_roles(local_id:int):
+	if not leader.positions.has(local_id):
+		leader.clear()
+		if local_id>0:
+			leader.add(local_id)
+	current = {}
+	world_ready = false
+	for kind in [Kind.LEADER,Kind.PLAYER]:
+		for id in turns[kind].turn_ids(Registry.LIMIT[kind]):
+			current[id] = true
+	bot_ids = turns[Kind.BOT].turn_ids(Registry.LIMIT[Kind.BOT])
+
+func due(id:int) -> bool:
+	# A detached preview has no server ID and no registered scene cursor.
+	return id<=0 or current==null or current.has(id) or bot_ids.has(id)
+
+func render_turns(local_id:int) -> Dictionary:
+	if current==null:
+		begin_roles(local_id)
+	if not world_ready:
+		for kind in [Kind.MONSTER,Kind.NPC]:
+			for id in turns[kind].turn_ids(Registry.LIMIT[kind]):
+				current[id+Index.NPC_BASE if kind==Kind.NPC else id] = true
+		for id in bot_ids:
+			current[id] = true
+		bot_ids.clear()
+		world_ready = true
+	return current
+
+func end_frame():
+	current = null
+	bot_ids.clear()
+	world_ready = false
 
 func sync_npcs(residents:Dictionary,retired:Dictionary):
 	if not retired and npcs.positions.size()==residents.size():
@@ -42,6 +95,8 @@ func leave_peer(id:int):
 		group.remove(id)
 
 func reset():
+	end_frame()
+	leader.clear()
 	monsters.clear()
 	npcs.clear()
 	for group in peers:

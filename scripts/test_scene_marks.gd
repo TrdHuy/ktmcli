@@ -140,6 +140,24 @@ func probe():
 	const DebugEvents = preload("res://infra/network/driver/diagnostics.gd")
 	assert(not DebugEvents.describe(false,"error",DebugEvents.Event.SERVER_TEST))
 	assert(DebugEvents.describe(true,"error",DebugEvents.Event.SERVER_TEST)=={"kind":"error","text":"Receive from GS:"})
+	# A release stays silent even if a preset kept the debug feature.
+	for editor in [true,false]:
+		for flag in [true,false]:
+			assert(not DebugEvents.allowed(false,editor,flag))
+			assert(DebugEvents.allowed(true,editor,flag)==(editor or flag))
+	assert(DebugEvents.field_count(PackedByteArray())==1)
+	assert(DebugEvents.field_count(":mẫu::cuối:".to_utf8_buffer())==5)
+	assert(DebugEvents.field_count(PackedByteArray([0,58,255,58]))==3)
+	for level in ["log","warning","error"]:
+		var field := DebugEvents.Event.SERVER_FIELD
+		assert(DebugEvents.describe(true,level,field,2)=={"kind":level,"text":"Field 2: [redacted]"})
+		assert(not DebugEvents.describe(false,level,field,2))
+		assert(not DebugEvents.describe(true,level,field,-1))
+	assert(not DebugEvents.exception(false,"PRIVATE_PROBE"))
+	assert(not DebugEvents.exception(true,null))
+	assert(DebugEvents.exception(true,"PRIVATE_PROBE")=={"kind":"exception","text":"Operation failed"})
+	DebugEvents.report_exception(null)
+	DebugEvents.report_exception("PRIVATE_PROBE")
 	var driver := Probe.new()
 	driver.active = true
 	var inbound := packet(":mẫu::cuối:".to_utf8_buffer())

@@ -118,6 +118,13 @@ func verify():
 	quit()
 
 func objectives():
+	# JSON numbers use floats even when map IDs are integers on the server.
+	var groups:Dictionary = JSON.parse_string('{"-1":{"maps":[6,7]}}')
+	var quest := {"DestMapCode":-1,"DestNPC":6782,"TargetPos":"-1|-1"}
+	var points := {"npc":[[6782,"Guide",10250,3726]]}
+	var goal := Target.use_target(quest,6,groups,points)
+	assert(goal.here and goal.grid==Vector2i(512,186))
+	assert(not Target.use_target(quest,8,groups,points).here)
 	for kind in 13:
 		var row := definition(300,kind,0)
 		for done in [false,true]:

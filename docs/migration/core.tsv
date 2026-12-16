@@ -62,6 +62,7 @@ client/game/crystals.gd	M9	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/
 client/game/display.gd	M10	ktmcli/game	TODO	-	-
 client/game/effect_text.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_MagicAttrib.cs
 client/game/effects.gd	M9	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/BuffData.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/StaticObjectData.cs|Assets/Scripts/FSPlay/KiemVu/KTConstants.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffInfo.cs
+client/game/enemy_order.gd	M7	ktmcli/host	TODO	-	-
 client/game/enhance.gd	M9	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Enhance/UIEnhance.cs
 client/game/equip_level_up.gd	M9	ktmcore/gameplay	TODO	-	-
 client/game/equipment.gd	M9	ktmcore/gameplay	TODO	-	-
@@ -317,6 +318,7 @@ client/tests/guild_ui.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/ignored_items.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/inspection.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/item_details.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/item_oracle.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/line_sample.gd	M10	ktmcli/tests	TODO	-	Assets/Scripts/Server/Tools/AStarEx/MathUtilX.cs
 client/tests/mail_attachments.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/mail_rows.gd	M10	ktmcli/tests	TODO	-	-
@@ -594,6 +596,7 @@ scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_actor_turns.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_admin_sheet.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_advertise_item.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_atlas_image.gd	M10	ktmcli/tests	TODO	-	-

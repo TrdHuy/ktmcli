@@ -177,12 +177,17 @@ def compare(kind, label, total, sources, libraries=()):
             (folder/"Utility.cs").write_text("using System; using System.Text.RegularExpressions;"
                 "namespace FSPlay.KiemVu { static class Utils {"+ "\n".join(utilities)+"}}")
             (folder/"symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
-            hidden = ("string InitEquipBaseAttributes","string InitHorseProperty","string InitEquipHiddenProbs",
+            hidden = ("string InitBookProperty", "string InitZhenProperty", "void BuildToolTipItemInfo",
+                      "string InitHorsePropertyOld",
+                      "string InitActiveSuite","string GetRecommendSeriesText",
+                      "string InitEquipBaseAttributes","string InitHorseProperty","string InitEquipHiddenProbs",
                       "string GetResValue","string GetAccrueByName","string InitEquipEnhance",
                       "string InitSignetProperty","string GetSeriesEnhanceByName","string GetSeriesConqueByName",
                       "string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
                       "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
-            for signature in (*hidden, "int RecaculationPercent","string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
+            for signature in (*hidden, "void ShowItemInfo", "void CloseItemInfo",
+                              "string GetItemName(int itemID)","string GetItemDescInfoStringForChat",
+                              "int RecaculationPercent","string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
                               "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
@@ -207,7 +212,9 @@ def compare(kind, label, total, sources, libraries=()):
                         break
                 else:
                     raise ValueError(signature)
-            start = util.index("private static Dictionary<int, ItemData> listCrystalStones")
+            from panels_reference import add_panel_sources
+            add_panel_sources(folder, methods, util, conversion)
+            start = util.index("private static Dictionary<int, ItemData> listHPMedicines")
             stop = util.index("\n        }", util.index("public static Dictionary<int, ItemData> ListCrystalStones",start))
             methods.append(util[start:stop+10])
             first = util.index("public static float PEEL_RESTORE_RATE_12")
@@ -220,11 +227,11 @@ def compare(kind, label, total, sources, libraries=()):
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
             methods.extend(re.findall(r"private const int Default(?:Male|Female)(?:Armor|Helm|Weapon) = \d+;",util))
             (folder / "parts.xml").write_bytes(read("Client","Assets/config/characteractionset.xml"))
-            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT","KE_EQUIP_WEAPON_CATEGORY"))
+            enum_types(folder, ("MoneyType","KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT","KE_EQUIP_WEAPON_CATEGORY"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
                 "using System.Text; using GameServer.KiemVu.Utilities; using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
-                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
+                "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static partial class KTGlobal {\n"
                 + "\n".join(methods) + "\n}}")
         if kind == "layers":
             from inputs import SORT
