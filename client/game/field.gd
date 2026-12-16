@@ -1170,6 +1170,7 @@ func release_actor(group:Dictionary,id:int):
 	if not group.has(id):
 		return
 	if is_same(group,players):
+		display_queue.leave_peer(id)
 		offices.ranks.erase(id)
 	elif group[id].has("dash"):
 		group[id].dash.cancel()
@@ -1442,6 +1443,7 @@ func update_player(event:Dictionary):
 		walk.facing = event.direction
 		players[id] = {"combat_pose":RoleAction.spawned(),"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
 			"role_record":event.get("role_record"),"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
+		display_queue.join_peer(id,sprite_index.is_bot(id,players[id],bot_headers))
 	elif players.has(id):
 		var other:Dictionary = players[id]
 		if event.has("relocate"):
