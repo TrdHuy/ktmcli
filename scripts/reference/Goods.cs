@@ -55,6 +55,12 @@ static IEnumerable<object> ForgeCases() {
     }
 }
 
+static string[] Parts(int id,int sex) => new[] {
+    KTGlobal.GetArmorResByID(id,sex),KTGlobal.GetWeaponResByID(id,sex),KTGlobal.GetHelmResByID(id,sex),
+    KTGlobal.GetMantleResByID(id,sex),KTGlobal.GetHorseResByID(id)
+};
+
+Loader.CharacterActionSetXML = CharacterActionSetXML.Parse(XElement.Load("parts.xml"));
 Loader.LoadItems(new AssetBundle());
 foreach (var item in Loader.Items.Values)
     Console.WriteLine(JsonSerializer.Serialize(item));
@@ -76,7 +82,7 @@ for (int a = -1; a <= 6; a++)
 output.WriteLine(JsonSerializer.Serialize(new {
     crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
-    label = Loader.Items[100].ToString()
+    fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
 
 var role = Global.Data.RoleData;
@@ -104,6 +110,8 @@ foreach (var item in Loader.Items.Values) {
         coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
         refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
         label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),
+        parts = new[] {Parts(item.ItemID,0),Parts(item.ItemID,1)},
+        glow = stars==null ? 0 : KTGlobal.GetWeaponEnhanceType(row),
         stars, wealth,
         limit = KTGlobal.CalculateEquipMaxEnhanceLevel(item)
     }));
@@ -112,6 +120,9 @@ foreach (var item in Loader.Items.Values) {
 static class KTDebug { public static void LogError(string text) {} }
 namespace UnityEngine { public class AssetBundle {} }
 namespace FSPlay.KiemVu.Loader {
+    public static partial class Loader {
+        public static CharacterActionSetXML CharacterActionSetXML;
+    }
     static class ResourceLoader {
         public static XElement LoadXMLFromBundle(AssetBundle bundle,string path) => XElement.Load(path);
     }

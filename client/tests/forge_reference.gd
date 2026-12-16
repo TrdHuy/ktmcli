@@ -33,3 +33,11 @@ static func run(enhance,refine,cases:Array,items:Dictionary,upgrades:Dictionary)
 		quoted += 1
 	assert(cases.size()==11*17*3 and quoted>0)
 	print("PASS refinement quotes ",cases.size(),", enhancement quotes ",quoted)
+
+static func appearance(render,gear,parts:Dictionary,items:Dictionary,row:Dictionary):
+	var id := int(row.id)
+	for sex in 2:
+		var layers:Dictionary = render.wardrobe(parts,items,sex==0,[id,id,id,id,id],true)
+		assert([layers.Armor,layers.Weapon,layers.Head,layers.Mantle,layers.Rider]==row.parts[sex],str(id))
+	var stars := 0 if not row.stars else int(row.stars.StarLevel)
+	assert(gear.tier(stars)==row.glow,str(id))

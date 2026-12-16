@@ -134,7 +134,9 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
-            for signature in ("List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
+            for signature in ("string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
+                              "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
+                              "List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
                               "CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
@@ -161,7 +163,9 @@ def compare(kind, label, total, sources, libraries=()):
             first = util.index("private static bool CanEquipBeEnhance(")
             methods.append(util[first:util.index("\n        }",first)+10])
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
-            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter"))
+            methods.extend(re.findall(r"private const int Default(?:Male|Female)(?:Armor|Helm|Weapon) = \d+;",util))
+            (folder / "parts.xml").write_bytes(read("Client","Assets/config/characteractionset.xml"))
+            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
                 "using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
@@ -611,7 +615,7 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp")])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML")])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

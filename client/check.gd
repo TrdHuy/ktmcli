@@ -1633,6 +1633,8 @@ func check_conversation():
 	print("PASS NPC options, item selection, parameters, replacement and close")
 
 func compare_gear(path:String):
+	var wardrobe := {}
+	var appearance = preload("res://game/actors/presentation.gd")
 	var rating = preload("res://game/rating.gd").new()
 	var goods := {}
 	var inventory = preload("res://game/inventory.gd").new()
@@ -1654,6 +1656,9 @@ func compare_gear(path:String):
 			var upgrades:Dictionary = JSON.parse_string(world.read_file("upgrades.json").get_string_from_utf8())
 			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
+			wardrobe = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8()).parts
+			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,
+				{"id":-1,"stars":null,"glow":0,"parts":row.fallback})
 			var mix = preload("res://game/crystals.gd").new()
 			mix.load_items(goods)
 			assert(row.crystals.size()==576)
@@ -1677,6 +1682,7 @@ func compare_gear(path:String):
 			assert(inventory.usable(item)==row.usable)
 			assert(inventory.coupon(item)==row.coupon)
 			assert(item.IsEquip==row.equip)
+			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,row)
 			assert(inventory.enhanceable(item)==row.enhanceable)
 			assert(inventory.is_refined(item)==row.refined)
 			assert(inventory.limit(item)==row.limit)
