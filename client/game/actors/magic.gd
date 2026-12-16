@@ -16,6 +16,7 @@ var pending := {}
 var running := []
 var motion := []
 var auras := {}
+var aura_timer := preload("res://game/actors/aura_timer.gd").new()
 var sounds := {}
 var voices := {}
 var epoch := 0
@@ -295,8 +296,7 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		# Death skips the buff expiry check, but time and attached animation
 		# keep advancing. The first live tick must see any expired buff.
 		if job.time>=0:
-			job.time = maxf(0,job.time-dt)
-			if job.time<=CLOCK_EPSILON and not dead.has(id.x) and (turns==null or turns.has(id.x)):
+			if aura_timer.expired(job,dt,dead.has(id.x),turns==null or turns.has(id.x),CLOCK_EPSILON):
 				auras.erase(id)
 				continue
 		if job.erase("restart"):
