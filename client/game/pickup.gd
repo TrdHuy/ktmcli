@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Registry = preload("res://game/actors/scene_objects.gd")
+
 const Intervals = preload("res://game/combat_intervals.gd")
 
 const Auto = preload("res://game/automation.gd")
@@ -32,7 +34,7 @@ static func full(goods) -> bool:
 				return true
 	return false
 
-func choose(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:bool,idle:bool) -> int:
+func choose(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:bool,idle:bool,order:Variant=null) -> int:
 	# The standalone walk-by coroutine is disabled. Only combat polls for drops.
 	if fighting:
 		refresh(now)
@@ -44,8 +46,7 @@ func choose(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options
 	var selected := -1
 	var best := INF
 	var radius_sq := float(options[2])*float(options[2])
-	for id in drops:
-		var row:Dictionary = drops[id]
+	for row in Registry.matches(Registry.Kind.DROP,Registry.Family.GOODS,drops,order):
 		var distance := hero.distance_squared_to(Vector2(row[3],row[4]))
 		if distance<=radius_sq and distance<best and accepts(row,items.get(str(row[5]),{}),options):
 			selected = row[2]

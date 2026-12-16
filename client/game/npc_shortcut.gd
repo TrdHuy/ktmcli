@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Registry = preload("res://game/actors/scene_objects.gd")
+
 const Coordinates = preload("res://game/world/coordinates.gd")
 
 const RANGE := 100.0
@@ -10,13 +12,16 @@ var scan_at := 0
 var approaching := 0
 var destination := Vector2.ZERO
 
-static func nearest(units:Array,hero:Vector2) -> Dictionary:
+static func nearest(units:Array,hero:Vector2,order:Variant=null) -> Dictionary:
 	var best := INF
 	var found := {}
+	var npcs := {}
 	for row in units:
 		# Gather nodes and zones have an extra field. Monsters share the NPC layout.
 		if row.size()!=7 or row[6]:
 			continue
+		npcs[row[0]] = row
+	for row in Registry.matches(Registry.Kind.NPC,Registry.Family.SPRITE,npcs,order):
 		var distance := hero.distance_to(Vector2(row[3],row[4]))
 		if distance<=RANGE and distance<best:
 			best = distance
@@ -37,7 +42,8 @@ func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionar
 	if clicked!=target.get("id",0):
 		clicked = 0
 	if now>=scan_at:
-		target = nearest(crowd.units,game.hero)
+		var order:Array = game.display_queue.npcs.ids
+		target = nearest(crowd.units,game.hero,order if order else null)
 		scan_at = now+1000
 	if not clicked and not approaching:
 		return {}
