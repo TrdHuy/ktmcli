@@ -146,7 +146,7 @@ client/infra/content/clip_player.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPla
 client/infra/content/download_meter.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/effect_animation.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Explode.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_FadeOut.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Fly.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Sound.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager_Body.cs
 client/infra/content/first_screen.gd	M10	ktmcli/infra	TODO	-	-
-client/infra/content/legacy_bundle.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs|Assets/Tests/Editor/ClientBaselineTests.cs|Assets/Tests/Editor/ResourceSliceTests.cs|tests/ClientBaseline/BaselineTests.cs
+client/infra/content/legacy_bundle.gd	M2	ktmcore/serialization	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs|Assets/Tests/Editor/ClientBaselineTests.cs|Assets/Tests/Editor/ResourceSliceTests.cs|tests/ClientBaseline/BaselineTests.cs
 client/infra/content/legacy_paths.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/GameEngine/Logic/PathUtils.cs
 client/infra/content/lifetime.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BundleRequestLifetime.cs|tests/ClientBaseline/BundleRequestLifetimeTests.cs
 client/infra/content/map_retry.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Download.cs
@@ -605,6 +605,7 @@ scripts/test_components.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
 scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f374a349d46732ed6b7f4046d586e8b81f14cb28 | docs/migration/core-m2.md	-
 scripts/test_dialog_frame.gd	M10	ktmcli/tests	TODO	-	-
@@ -742,4 +743,4 @@ scripts/test_windows_vectors.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_click.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_sprites.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_zone_interface.gd	M10	ktmcli/tests	TODO	-	-
-scripts/windows_vectors.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/WindowsCryptoTests.cs|tests/ClientBaseline/WindowsCryptoTests.cs|tools/WebGLProbe/CodecProbe.cs
+scripts/windows_vectors.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	Assets/Tests/Editor/WindowsCryptoTests.cs|tests/ClientBaseline/WindowsCryptoTests.cs|tools/WebGLProbe/CodecProbe.cs
