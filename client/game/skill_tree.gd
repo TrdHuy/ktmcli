@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Details = preload("res://game/item_details.gd")
-const WEAPONS := {11:"Triền thủ",12:"Kiếm",13:"Đao",14:"Côn",15:"Thương",16:"Chùy",22:"Phi đao",23:"Tụ tiễn"}
+const Equipment = preload("res://game/equipment.gd")
 
 var groups := []
 var edited := {}
@@ -107,7 +107,7 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 		lines.append(formatter.colored_row("Ngũ hành: "+Details.element_text(element)))
 	var weapon := int(skill.get("WeaponLimit",0))
 	if weapon:
-		lines.append(formatter.colored_row("Vũ khí: "+Details.tinted(WEAPONS.get(weapon,""),"ffd70f")))
+		lines.append(formatter.colored_row("Vũ khí: "+Details.tinted(Equipment.WEAPONS.get(weapon,""),"ffd70f")))
 	if skill.get("HorseLimit",false):
 		lines.append(["Không thể thi triển khi cưỡi","ffffff"])
 	var required := int(skill.get("FactionID",0))
