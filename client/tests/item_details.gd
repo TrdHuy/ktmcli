@@ -25,7 +25,7 @@ static func run(root,model,view,stars):
 	assert(result.main.name=="Charm +2" and result.main.color==Color("d82efa"))
 	assert(result.main.units==7 and result.main.quality=="purple")
 	assert(result.main.lines[0][0]=="Tài phú: 3.2100")
-	assert(result.main.lines[-1][0]=="Hit: +9" and result.other.lines[-1][0]=="Hit: +7")
+	assert(result.main.lines[-1][0]=="Hit: +9" and result.other.lines[-2][0]=="Hit: +7" and result.other.lines[-1][0]=="")
 	assert(result.main.price=="Giá bán: 49 Bạc khóa" and result.main.author=="Creator")
 	assert(result.other.name=="Charm - Chưa cường hóa" and result.other.price=="Giá bán: 49 Bạc")
 	assert(details.details(worn[6],worn,items,symbols).other.is_empty())
@@ -95,7 +95,13 @@ static func special(details,template:Dictionary):
 	item.DetailType = 12
 	item.RiderProp = [{"RidePropType":"hit","RidePropPA1Min":21,"RidePropPA2Min":-1,"RidePropPA3Min":0}]
 	lines = details.details(row,{},items,symbols).main.lines
-	assert(lines[-1][0]=="Hit: 21" and not lines.has(["Hit: +7","05ffe6"]))
+	assert(lines[-2][0]=="Hit: 21" and lines[-1][0]=="" and not lines.has(["Hit: +7","05ffe6"]))
+	symbols.names.hit.Description = "Hit: <color=yellow>{0}</color>"
+	item.RiderProp.append({"RidePropType":"unknown","RidePropPA1Min":0,"RidePropPA2Min":0,"RidePropPA3Min":0})
+	lines = details.details(row,{},items,symbols).main.lines
+	assert(lines[-3]==details.colored_row("Hit: <color=yellow>21</color>","05ffe6"))
+	assert(lines[-2]==["Symbol Not Found :unknown","ffffff"])
+	symbols.names.hit.Description = "Hit: {0}"
 	var spells := {"skills":{"7":{"Name":"A","FullDesc":"<b>Test</b>","RawPropertiesConfig":"a"},
 		"8":{"Name":"B","FullDesc":"","RawPropertiesConfig":"b"}},
 		"curves":{"a":{"9":{"1":[1,1,[1,2,3,4,5,6,7,8,9,10]]}},"b":{"9":{"1":[1,1,[10,20,30,40,50]]}}}}
@@ -224,6 +230,13 @@ static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
 	gear.HiddenProp = [{"Index":1,"MagicLevel":3,"MagicName":"hit"},{"Index":2,"MagicLevel":3,"MagicName":"hit"}]
 	var roll := {"MA1Min":10,"MA1Max":20,"MA2Min":0,"MA2Max":0,"MA3Min":0,"MA3Max":0,"ItemValue":0,"Suffix":""}
 	details.modifiers.hit = {3:roll}
+	var preview := {"GreenProp":gear.HiddenProp}
+	var base := []
+	details.attributes(preview,{1:13,4:0},symbols,0,{},base)
+	assert(base.size()==4 and base[0][0]=="" and base[1][0]=="Hit: +10 đến 20" and base[3][0]=="")
+	base.clear()
+	details.attributes(preview,{1:13,4:0,8:"rolled"},symbols,0,{"generated":{13:{5:1,6:[5,-1,-1]}}},base)
+	assert(base.size()==3 and base[0][0]=="" and base[1][0]=="Hit: +15 (10 - 20)" and base[2][0]=="")
 	var inventory := {"1":gear,"7":{"ListEnhance":[{"EnhMAName":"active_all_ornament"}]}}
 	var reserve := {2:7,3:-1}
 	var row := {1:13,2:1,3:-1,8:"set",13:4}
