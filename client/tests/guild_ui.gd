@@ -44,17 +44,18 @@ static func run(root, menu, service, codec):
 	assert(view.events.pop_front().title=="A B")
 	view.edit("donate")
 	assert(view.send.disabled)
-	view.value.text = "60001"
-	view.value.text_changed.emit(view.value.text)
+	view.donation.pressed.emit()
+	view.numbers.dialog.edit.text = "60001"
+	view.numbers.dialog.edit.text_changed.emit("60001")
+	assert(view.numbers.dialog.edit.text=="60000" and not view.pending and view.events.is_empty())
+	view.numbers.dialog.edit.text = "50000"
+	view.numbers.dialog.accept.pressed.emit()
 	view.submit()
-	assert(not view.pending and view.events.is_empty())
-	view.value.text = "50000"
-	view.submit()
-	assert("5 Vạn" in view.hint.text and not view.value.editable)
+	assert("5 Vạn" in view.hint.text and view.donation.disabled)
 	view.submit()
 	assert(guild.request(view.events.pop_front(),role,[])==[50108,"9:24:50000"])
 	view.receive({"donated":50050,"amount":"5 Vạn 50","silver":10000})
-	assert(view.value.text=="0" and view.send.disabled and view.value.editable)
+	assert(view.donation.text=="0" and view.send.disabled and not view.donation.disabled)
 	view.cancel.pressed.emit()
 	assert(guild.request(view.events.pop_front(),role,[])==[50101,"9:24"])
 

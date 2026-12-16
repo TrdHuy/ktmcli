@@ -4,6 +4,9 @@ var launch := Button.new()
 var tools := HBoxContainer.new()
 var prompt := Panel.new()
 var value := LineEdit.new()
+var numbers := preload("res://ui/number_popup.gd").new()
+var donation := Button.new()
+var contribution := 0
 var hint := Label.new()
 var send := Button.new()
 var cancel := Button.new()
@@ -82,9 +85,13 @@ func _ready():
 	cancel.size = Vector2(160,60)
 	cancel.text = "Hủy"
 	cancel.pressed.connect(cancel_edit)
-	value.text_changed.connect(func(text):
-		if action=="donate":
-			send.disabled = not text.is_valid_int() or text.to_int()<=0)
+	add_child(numbers)
+	numbers.dialog.accept.pressed.connect(apply_number)
+	panel.hidden.connect(numbers.close)
+	prompt.add_child(donation)
+	donation.position = value.position
+	donation.size = value.size
+	donation.pressed.connect(enter_contribution)
 	prompt.visibility_changed.connect(toggle_tools)
 	prompt.hide()
 	panel.add_child(actions)
@@ -118,6 +125,7 @@ func child(key:String):
 	events.append(order)
 
 func switch_page(key:String):
+	numbers.close()
 	page = key
 	panel.show()
 	if key!="land":
@@ -148,7 +156,7 @@ func cancel_edit():
 	if action=="donate":
 		if pending:
 			pending = {}
-			value.editable = true
+			donation.disabled = false
 			hint.text = "Quỹ bang %s     Bạc hiện có %s"%[last[7],amount(last.silver)]
 			send.text = "Đồng ý"
 			return
@@ -223,32 +231,64 @@ static func amount(number:int) -> String:
 	return " ".join(parts)
 
 func edit(key:String):
+	numbers.close()
 	action = key
 	pending = {}
+	if key=="profit":
+		if last.get("rank",0) in [1,2]:
+			numbers.ask("Nhập lợi tức bang hội.",50,100,50)
+		return
+	if key=="withdraw":
+		if last.info[10]>1:
+			numbers.ask("Nhập số bạc muốn rút.",1,last.info[10],1)
+		return
 	send.text = "Đồng ý"
 	send.disabled = key=="donate"
 	value.max_length = 400 if key=="slogan" else 0
 	value.clear()
-	value.visible = key!="quit"
+	value.visible = key=="slogan"
+	donation.visible = key=="donate"
 	value.editable = true
 	match key:
 		"quit": hint.text = "Xác nhận rời gia tộc khỏi bang?"
 		"slogan":
 			hint.text = "Tôn chỉ bang hội"
 			value.text = last.info[11] if last.info[11] else ""
-		"profit": hint.text = "Nhập lợi tức bang hội (50–100)"
-		"withdraw": hint.text = "Nhập số bạc muốn rút (1–%d)"%last.info[10]
 		"donate":
 			switch_page("donate")
-			value.text = "0"
+			contribution = 0
+			donation.text = "0"
+			donation.disabled = last.silver<=0
 			hint.text = "Quỹ bang %s     Bạc hiện có %s"%[last[7],amount(last.silver)]
 	prompt.show()
 
+func enter_contribution():
+	if action=="donate" and not pending and last.silver>0:
+		numbers.ask("Nhập số bạc muốn cống hiến vào bang hội.",1,last.silver,1)
+
+func apply_number():
+	var text := numbers.take()
+	if text.is_empty() or not panel.visible:
+		return
+	var number := text.to_int()
+	if action=="donate":
+		if page=="donate" and number<=last.silver and not pending:
+			contribution = number
+			donation.text = amount(number)
+			send.disabled = false
+		return
+	if page!="home":
+		return
+	if (action=="profit" and last.get("rank",0) in [1,2]) or (action=="withdraw" and last.info[10]>1 and number<=last.info[10]):
+		events.append({"op":"guild","action":action,"value":number,"confirmed":true})
+
 func submit():
+	if numbers.dialog.visible or action not in ["donate","slogan","quit"]:
+		return
 	if action=="donate" and pending:
 		events.append(pending)
 		pending = {}
-		value.editable = true
+		donation.disabled = false
 		send.text = "Đồng ý"
 		return
 	var intent := {"op":"guild","action":action,"confirmed":true}
@@ -257,19 +297,15 @@ func submit():
 		if intent.title.is_empty():
 			hint.text = "Chưa nhập tôn chỉ!"
 			return
-	elif action!="quit":
-		var minimum := 50 if action=="profit" else 1
-		var maximum:int = 100 if action=="profit" else last.silver if action=="donate" else last.info[10]
-		if not value.text.is_valid_int() or value.text.to_int()<minimum or value.text.to_int()>maximum:
-			hint.text = "Nhập giá trị từ %d đến %d"%[minimum,maximum]
+	elif action=="donate":
+		if contribution<1 or contribution>last.silver:
 			return
-		intent.value = value.text.to_int()
-		if action=="donate":
-			hint.text = "Xác nhận cống hiến %s bạc vào Bang quỹ?"%amount(intent.value)
-			value.editable = false
-			pending = intent
-			send.text = "Xác nhận"
-			return
+		intent.value = contribution
+		hint.text = "Xác nhận cống hiến %s bạc vào Bang quỹ?"%amount(contribution)
+		donation.disabled = true
+		pending = intent
+		send.text = "Xác nhận"
+		return
 	events.append(intent)
 	prompt.hide()
 	if action=="quit":
