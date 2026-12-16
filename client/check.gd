@@ -41,6 +41,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--algorithms":
 		call_deferred("compare_algorithms",args[1])
 		return
+	if args.size()==2 and args[0]=="--formatting":
+		call_deferred("compare_formatting",args[1])
+		return
 	if args.size()==2 and args[0]=="--versions":
 		call_deferred("compare_versions",args[1])
 		return
@@ -2326,6 +2329,37 @@ func check_meter():
 	assert(Screen.amount(1024)=="1024B" and Screen.amount(1048576)=="1024KB")
 	assert(Screen.amount(1536)=="1.5KB" and Screen.amount(1152)=="1.12KB")
 	print("PASS download bytes, speed, files, rounding and reset")
+
+func compare_formatting(path:String):
+	const Guild = preload("res://ui/guild_table.gd")
+	const Icons = preload("res://ui/money_box.gd").SPRITES
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		if row.has("rank"):
+			var rank := int(row.rank)
+			assert(Guild.rank_name(rank)==row.guild)
+			assert(preload("res://ui/family_rows.gd").rank_name(rank)==row.family)
+			assert((Icons[rank] if rank>=0 and rank<Icons.size() else "")==row.icon)
+		elif row.has("value"):
+			var amount := int(row.value)
+			const Display = preload("res://game/tasks.gd")
+			assert(Display.money(amount)==row.money and Display.number(amount)==row.grouped)
+			assert(Guild.prestige(amount)==row.grouped)
+			assert(preload("res://ui/guild.gd").amount(amount)==row.money)
+			assert(preload("res://ui/family.gd").money(amount)==row.money)
+			assert(preload("res://ui/recharge.gd").money(amount)==row.money)
+		else:
+			var seconds := int(row.second)
+			assert(preload("res://ui/countdown.gd").display(seconds)==row.compact)
+			assert(preload("res://ui/welfare_slots.gd").duration(seconds)==row.online)
+			if seconds>=0:
+				assert(preload("res://game/effects.gd").clock(seconds)==row.compact)
+				assert(preload("res://ui/account/login/challenge_time.gd").display(seconds+1)==row.compact)
+		count += 1
+	print("PASS UI formatting ",count)
+	quit()
 
 func compare_versions(path:String):
 	check_manifest_delta()
