@@ -70,11 +70,24 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		print("CACHE ",item.url)
 		return true
 	var part := file+".part"
-	var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
-	if result.is_empty() or not preload("res://infra/content/bundle_index.gd").install(part,file,item.sha256,int(item.size)):
-		if FileAccess.file_exists(part):
-			DirAccess.remove_absolute(part)
+	var lease = preload("res://infra/content/browser_pack_cache.gd").new() if OS.has_feature("web") else null
+	var cached:bool = lease!=null and await lease.acquire(get_tree(),item,file)
+	var received := cached
+	if not cached:
+		if lease:
+			progress.pack_deadline = lease.deadline
+		var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
+		progress.erase("pack_deadline")
+		received = not result.is_empty()
+	var verified:bool = received and preload("res://infra/content/bundle_index.gd").install(part,file,item.sha256,int(item.size))
+	if not verified and FileAccess.file_exists(part):
+		DirAccess.remove_absolute(part)
+	if lease:
+		await lease.release(get_tree(),verified)
+	if not verified:
 		return false
+	if cached and progress.has("measure"):
+		progress.measure.hits = progress.measure.get("hits",0)+1
 	print("VERIFIED ",item.url)
 	return true
 

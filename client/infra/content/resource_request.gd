@@ -47,6 +47,13 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	# request_completed, even after a full 200 response. Stage only a bounded
 	# response, then let the existing installer verify length and SHA.
 	var web_stage := OS.has_feature("web") and not destination.is_empty()
+	if web_stage and progress.has("pack_deadline"):
+		var remaining := int(progress.pack_deadline)-Time.get_ticks_msec()
+		if remaining<=0:
+			failed = true
+			completed = true
+			return []
+		timeout = minf(timeout,remaining/1000.0)
 	download_file = "" if web_stage else destination
 	var timed := progress.has("measure")
 	var start := Time.get_ticks_msec() if timed else 0

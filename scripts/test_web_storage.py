@@ -129,6 +129,7 @@ def verify(browser, origin, archive_size, live_bytes):
         assert data["items"] == [{"id":11,"count":4,"usingSlot":-1}] and data["experience"] == 4455667788
         assert "hidden" not in str(data)
         assert persisted(page) == "persistent-qa"
+        assert origin+"expired.zip" not in requests
         assert requests.count(origin + "region.zip") == 1, (requests, errors)
         assert requests.count(origin + "broken.zip") == (3 if phase == "cold" else 6), (requests, errors)
         assert data["peakManagedBundleBytes"] == 16384
@@ -157,6 +158,69 @@ def denied(browser, origin):
     print("PASS Wasm refused IndexedDB does not report success")
 
 
+def tabs(browser, origin, archive_size):
+    context = browser.new_context()
+    context.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    requests, errors = [], []
+    context.on("request", lambda request: requests.append(request.url))
+    pages = [context.new_page() for _ in range(2)]
+    for page in pages:
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.goto(origin + "?race")
+    for page in pages:
+        page.wait_for_function("() => window.__ktmObservation?.scene === 'boot'", timeout=20000)
+    # Only metadata is needed to cross the eviction threshold. Do not allocate 256 MiB.
+    pages[0].evaluate("""async size => {
+        const cache = await caches.open("temporary-packs-v1");
+        for (const [name,n,age] of [["old",size,1],["new",268435456-size,2]]) {
+          const response = new Response("fixture",{headers:{"X-Size":String(n),"X-Used":String(age)}});
+          await cache.put("/"+name,response);
+        }
+        await (await caches.open("offline-test")).put("/saved",new Response("saved"));
+        // Correct advertised size but wrong bytes must force a new transfer.
+        const doc = await (await fetch("/fixture.json")).json();
+        await cache.put("/.packs/"+doc.sha256,new Response(new Uint8Array(size),{
+            headers:{"X-Size":String(size),"X-Used":"0"}
+        }));
+    }""", archive_size)
+    for page in pages:
+        page.evaluate("window.beginPack = true")
+    for page in pages:
+        page.wait_for_function("() => window.__ktmObservation?.playing === true", timeout=25000)
+        assert page.evaluate("window.__ktmObservation.scene") == "cold"
+        assert persisted(page) == "persistent-qa"
+    assert requests.count(origin + "region.zip") == 1, (requests, errors)
+    assert pages[0].evaluate("""async () => {
+      const cache = await caches.open("temporary-packs-v1");
+      const saved = await (await caches.open("offline-test")).match("/saved");
+      return !await cache.match("/old") && !!await cache.match("/new")
+          && (await cache.keys()).length===2 && await saved.text()==="saved";
+    }""")
+    assert not errors, errors
+    context.close()
+    print("PASS Wasm corrupt entry, concurrent tabs, one download, LRU limit and independent offline namespace")
+
+
+def quota(browser, origin):
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    page.add_init_script("""Cache.prototype.put = async () => {
+        window.quotaTest = true;
+        throw new DOMException("Storage full", "QuotaExceededError");
+    };""")
+    page.goto(origin)
+    page.wait_for_function("() => window.__ktmObservation?.playing === true", timeout=20000)
+    assert page.evaluate("window.quotaTest && window.__ktmObservation.scene === 'cold'")
+    assert persisted(page) == "persistent-qa"
+    assert not errors, errors
+    page.close()
+    print("PASS Wasm quota denial preserves verified pack")
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", default=os.getenv("G","godot"))
@@ -173,6 +237,8 @@ def run():
                 browser = p.chromium.launch(executable_path=args.chromium, headless=True, args=["--enable-unsafe-swiftshader"])
                 verify(browser, f"http://127.0.0.1:{http.server_port}/", archive_size, live_bytes)
                 denied(browser, f"http://127.0.0.1:{http.server_port}/")
+                tabs(browser, f"http://127.0.0.1:{http.server_port}/", archive_size)
+                quota(browser, f"http://127.0.0.1:{http.server_port}/")
                 browser.close()
             finally:
                 http.shutdown()
