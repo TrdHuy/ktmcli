@@ -3446,6 +3446,8 @@ func check_frame_limits():
 	var login := "080000006400313a6f6b3a30".hex_decode()
 	var play := "030000006a0031".hex_decode()
 	var stream := login+play
+	var envelope := PackedByteArray([255,254])+login+PackedByteArray([253])
+	assert(wire.new().feed(envelope.slice(2,-1))==[[100,login.slice(6)]])
 	for split in range(1,login.size()):
 		var reader = wire.new()
 		assert(reader.feed(login.slice(0,split)).is_empty())
@@ -3476,16 +3478,23 @@ func check_frame_limits():
 		assert(frames==[[106,body]])
 	for count in [0,1,32,131060,131061,131072]:
 		var body := PackedByteArray()
-		body.resize(count+2)
-		body.fill(91)
-		var frame:PackedByteArray = wire.payload(100,body.slice(2),500)
+		body.resize(count+4)
+		for i in body.size():
+			body[i] = i&255
+		var frame:PackedByteArray = wire.payload(100,body.slice(2,-2),500)
 		if count>131060:
 			assert(frame.is_empty())
 		else:
 			for i in frame.size():
 				frame[i] ^= wire.MASK
 			assert(frame.size()==count+11 and frame.decode_u32(0)==count+7)
-			assert(frame.decode_u16(4)==100 and frame.slice(11)==body.slice(2))
+			assert(frame.decode_u16(4)==100 and frame.slice(11)==body.slice(2,-2))
+			# No shared packet to finalize again. A subsequent encode cannot
+			# alter the length, command or payload of this one.
+			var saved := frame.duplicate()
+			var another:PackedByteArray = wire.payload(101,body.slice(2,-2),501)
+			another.fill(0)
+			assert(frame==saved)
 	var parser = wire.new()
 	assert(parser.feed(PackedByteArray()).is_empty())
 	assert(parser.feed(login.slice(0,login.size()-1)).is_empty())
@@ -3587,8 +3596,13 @@ func check_packet_contract(folder:String):
 	assert(missing[1]==0 and missing[2]=="" and missing[3]=="")
 	var full := {1:3,2:"Tải dữ liệu — đã ngắt. ".repeat(300)}
 	var compressed := Codec.encode("register_rep",full).compress(FileAccess.COMPRESSION_DEFLATE)
-	var wrapped := PackedByteArray([1,2,3])+compressed
-	assert(compressed[0]==0x78 and Codec.decode("register_rep",Codec.unwrap(wrapped.slice(3)))==full)
+	var wrapped := PackedByteArray([255,255])+compressed+PackedByteArray([255])
+	var part := wrapped.slice(2,-1)
+	assert(compressed[0]==0x78 and Codec.decode("register_rep",Codec.unwrap(part))==full)
+	# Exercise the same SDK receive path used by the registration form.
+	var response := Codec.new().fields(part)
+	var decoded := preload("res://infra/network/driver/account.gd").decode("register",response)
+	assert(decoded.code==3 and decoded.message==full[2])
 	assert(Codec.encode("login_rep",{}).is_empty())
 	print("PASS 126 Windows packet vectors and account fields")
 
