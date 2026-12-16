@@ -22,6 +22,7 @@ func prime(game,action:String,direction:int):
 
 func check_travel():
 	var track = Travel.new()
+	assert(track.duration==1.0 and not track.flying)
 	var motion = Motion.new()
 	motion.path = [Vector2(200,100)]
 	track.receive({"posture":2},HOME,motion)
@@ -67,6 +68,9 @@ func check_travel():
 	track.receive({"flight":true,"point":HOME,"duration":0.2},halfway,motion)
 	assert(track.advance(halfway,motion,0.1,true)==Vector2(200,100))
 	assert(track.advance(halfway,motion,0.1,true)==HOME and not track.flying)
+	assert(track.duration==0.2)
+	assert(not track.receive({"flight":true,"point":HOME,"duration":1.2},HOME,motion))
+	assert(track.duration==0.2)
 	track.receive({"flight":true,"point":HOME,"duration":0.0},halfway,motion)
 	assert(track.advance(halfway,motion,0.0,false)==HOME and track.lift==0)
 

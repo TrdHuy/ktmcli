@@ -97,6 +97,9 @@ func verify():
 	session.nearby.erase(12)
 	background.update(session,false,802)
 	assert(not background.samples.has(12))
+	assert(style.map_size==Vector2.ZERO and not style.map_icon and style.map_color==Color.TRANSPARENT)
+	assert(not style.show_mp and not style.map_name)
+	assert(not background.remove(12))
 	session.nearby[12] = peer
 	peer[34] = 8
 	peer[35] = 12
@@ -258,7 +261,8 @@ func check_reuse():
 			peer[17] = 0
 			session.bot_headers[12] = peer
 		if now==501:
-			background.remove(12)
+			var retired:int = background.samples[12].serial
+			assert(background.remove(12)==retired and not background.remove(12))
 			session.nearby.erase(12)
 		background.update(session,true,now)
 		headers.update_rows(Headers.project(state,session,{},true),{},1,now)
