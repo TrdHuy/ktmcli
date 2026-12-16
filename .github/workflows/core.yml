@@ -2,6 +2,10 @@ name: Core bridge
 on:
   workflow_dispatch:
     inputs:
+      android_emulator:
+        type: boolean
+        description: Run the optional emulator probe
+        default: false
       include_ios:
         type: boolean
         description: Run the optional iOS simulator smoke test
