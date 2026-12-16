@@ -25,6 +25,8 @@ var remaining := 0
 var next_frame := 0.0
 var repeat_wait := false
 var resumed_stand := false
+const CharacterWait = preload("res://game/actors/character_wait.gd")
+var reload_wait:CharacterWait
 
 static func spawned():
 	var action = new()
@@ -32,6 +34,7 @@ static func spawned():
 	return action
 
 func reset():
+	reload_wait = null
 	initial_stand = 0.0
 	waiting.clear()
 	cycle.interrupt(0)
@@ -72,6 +75,13 @@ func cast(skill:Dictionary,special:bool,direction:int,attack_speed:int,cast_spee
 	play(name,direction,span,maxi(1,count))
 	fight = FIGHT_TIME
 
+# A burst of slot updates restarts one pending reload. Read the current
+# pose on the next frame, never the pose captured at equipment change.
+func gear_changed():
+	if not reload_wait:
+		reload_wait = CharacterWait.new()
+	reload_wait.skip(1)
+
 func resume():
 	cycle.interrupt(cycle.cursor)
 	replay = true
@@ -81,7 +91,10 @@ func resume():
 		resumed_stand = true
 
 func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false,stunned:=false):
-	if hidden or (pose=="FightStand" and facing!=direction):
+	if reload_wait and reload_wait.take():
+		reload_wait = null
+		resume()
+	elif hidden or (pose=="FightStand" and facing!=direction):
 		resume()
 	if not alive:
 		if not dead:
