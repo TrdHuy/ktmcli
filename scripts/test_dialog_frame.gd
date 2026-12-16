@@ -50,7 +50,8 @@ func check_activation(path:String,item:Dictionary):
 	infra.content.store = store
 	root.add_child(infra)
 	var previous := infra.first_screen(1)
-	infra.content.active = store.prior
+	infra.content.active = store.prior.duplicate(true)
+	infra.content.active.packs.intro.sha256 = item.sha256.to_upper()
 	var same := infra.login_art()
 	assert(store.reads==1 and same[Art.DIALOG]==previous[Art.DIALOG] and same[Art.LOGO]==previous[Art.LOGO])
 	assert(not same.has(Art.BACK))
