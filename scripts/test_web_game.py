@@ -1,0 +1,132 @@
+"""Load the game in Chromium with local catalog responses and no account or device."""
+import argparse
+import errno
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+import re
+import secrets
+from pathlib import Path
+import tempfile
+import threading
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+from export_web import export
+
+CONTENT = "http://127.0.0.1:41980/"
+FILES = {"catalog.json", "loading.png", "world.zip", "intro.zip", "actors.zip", "outfit.zip"}
+
+
+class Site(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def end_headers(self):
+        self.send_header("Access-Control-Allow-Origin", self.server.origin)
+        super().end_headers()
+
+    def translate_path(self, path):
+        if path.startswith("/data/") and path[6:] in self.server.paths:
+            return str(self.server.paths[path[6:]])
+        return super().translate_path(path)
+
+
+def open_site(site):
+    # Avoid the fixed local development ports even if they happen to be free.
+    for _ in range(12):
+        port = 20000 + secrets.randbelow(9000)
+        try:
+            return ThreadingHTTPServer(("127.0.0.1", port), partial(Site, directory=str(site)))
+        except OSError as exc:
+            if exc.errno != errno.EADDRINUSE:
+                raise
+    raise RuntimeError("No local test port available")
+
+
+def files(assets):
+    regions = assets.parent.parent / "regions"
+    music = json.loads((regions / "music.json").read_text())["login"]
+    assert re.fullmatch(r"regions/[a-f0-9]{64}\.zip", music["url"])
+    audio = regions / Path(music["url"]).name
+    assert audio.stat().st_size == music["size"]
+    paths = {name: assets / name for name in FILES}
+    paths.update({"regions/music.json": regions / "music.json", music["url"]: audio})
+    return paths, music["url"]
+
+
+def login(browser, origin, assets, audio):
+    doc = json.loads((assets / "catalog.json").read_text())
+    required = {item["url"] for item in doc["packs"].values() if item["group"] == "required"}
+    assert required and required <= FILES
+    expected = required | {"catalog.json", "loading.png", "regions/music.json", audio}
+    context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
+    page = context.new_page()
+    downloaded, logs, errors = [], [], []
+
+    def route(request):
+        url = request.request.url
+        if url.startswith(CONTENT):
+            name = urlsplit(url).path[1:]
+            if name in expected:
+                downloaded.append(name)
+                return request.continue_(url=origin + "/data/" + name)
+        elif url.startswith(origin + "/"):
+            return request.continue_()
+        errors.append("unexpected request " + request.request.resource_type)
+        request.abort()
+
+    def log(message):
+        if "ERROR:" in message.text or message.type == "error":
+            errors.append(message.text[:180])
+        elif message.text.startswith(("CONFIG_READY", "CACHE ", "VERIFIED ", "UPDATE_CONFIRM")):
+            logs.append(message.text[:120])
+
+    context.route("**/*", route)
+    page.on("console", log)
+    page.on("pageerror", lambda error: errors.append(str(error)[:180]))
+    try:
+        with page.expect_console_message(lambda m: m.text == "VERIFIED " + audio or "ERROR:" in m.text, timeout=115000):
+            page.goto(origin, wait_until="domcontentloaded")
+        assert not errors and "VERIFIED " + audio in logs
+        page.wait_for_function("""() => {
+            const state = window.__ktmObservation;
+            return state && state.uiIds.includes("login") && state.loading === "none";
+        }""", timeout=15000)
+        state = page.evaluate("window.__ktmObservation")
+        assert state["scene"] == "Main" and not state["playing"] and state["rid"] == 0
+        assert not errors and set(downloaded) == expected and len(downloaded) == len(expected)
+        assert "CONFIG_READY " + doc["version"] in logs
+        print("PASS Web login", doc["version"], len(required), "required packs, frame", state["frame"])
+    except Exception:
+        print("Requests", downloaded[:15], "logs", logs[:10], "errors", errors[:5],
+              "state", page.evaluate("window.__ktmObservation?.uiIds"))
+        raise
+    finally:
+        context.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--assets", required=True, type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        site = Path(tmp) / "site"
+        paths, audio = files(args.assets.resolve())
+        export(site, os.environ["GODOT_TPZ"])
+        with open_site(site) as server:
+            server.origin = f"http://127.0.0.1:{server.server_port}"
+            server.paths = paths
+            browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--enable-unsafe-swiftshader"])
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                login(browser, server.origin, args.assets, audio)
+            finally:
+                server.shutdown()
+                browser.close()
+
+
+if __name__ == "__main__":
+    main()
