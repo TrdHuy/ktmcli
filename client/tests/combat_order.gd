@@ -76,7 +76,10 @@ static func run(root,Field,Spells,config:Dictionary,Sender,codec,Session):
 		"learned":[{2:1,3:1,4:0,5:0,6:0},{2:98,3:1,4:0,5:0,6:0}],
 		"gather_points":{7:{1:7,2:20016,4:50,5:20}}}
 	assert(not game.receive_casts(state))
-	var action:Dictionary = game.prepare_support(state,0)
+	game.conditions.change({2:9,3:1.0,4:1},game.hero,game.motion)
+	assert(not game.prepare_support(state,0) and not game.casting.waiting)
+	game.conditions.advance(1.0)
+	var action:Dictionary = game.prepare_support(state,game.aid.healer_at)
 	assert(action.skill==98 and game.casting.waiting)
 	assert(not game.quest_action(state,0) and not game.camp.busy())
 	var ack := frame(45009,codec.encode("g2_c_use_skill_result",{1:3,2:10,3:20}))
@@ -123,14 +126,22 @@ static func run(root,Field,Spells,config:Dictionary,Sender,codec,Session):
 	game.loot.selling = true
 	assert(game.queue_cast(0)==game.casting.STALL and game.casting.pending==-1)
 	game.loot.selling = false
-	game.conditions.active[game.conditions.STUN] = true
-	assert(game.queue_cast(0).contains("khống chế") and game.casting.pending==-1)
-	game.conditions.active.clear()
-	game.conditions.active[game.conditions.ROOT] = true
-	state.monsters[1][6] = 300
-	assert(not game.queue_cast(0))
-	assert(not game.attack_step(state) and game.casting.chasing==-1 and not game.casting.waiting)
-	state.monsters[1][6] = 20
+	# The skill button checks positive movement before its action warning.
+	# Root still permits items, but cannot start a cast even within range.
+	for key in [2,6,9,10,12,13,14,15,18]:
+		game.conditions.change({2:key,3:1.0,4:1,5:10,6:20},game.hero,game.motion)
+		assert(game.conditions.action_allowed()==(key==9))
+		for distance in [300,20]:
+			state.monsters[1][6] = distance
+			assert(game.queue_cast(0).is_empty() and game.casting.pending==-1)
+			assert(not game.attack_step(state) and game.casting.chasing==-1 and not game.casting.waiting)
+		game.conditions.advance(1.0)
+	# A late status can arrive after tapping but before the queued send.
+	assert(not game.queue_cast(0) and game.casting.pending==1)
+	game.conditions.change({2:9,3:1.0,4:1},game.hero,game.motion)
+	assert(not game.attack_step(state) and game.casting.pending==-1 and not game.casting.waiting)
+	game.conditions.advance(1.0)
+	assert(not game.attack_step(state))
 	assert(not game.queue_cast(0))
 	assert(game.attack_step(state).skill==1 and game.casting.waiting)
 	check_refresh(game)

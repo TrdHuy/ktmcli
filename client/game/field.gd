@@ -555,7 +555,7 @@ func skill_finished(now:int=Time.get_ticks_msec()) -> bool:
 	return not casting.waiting and skill_timing.ready(now)
 
 func ready_to_move(now:int) -> bool:
-	return skill_finished(now) and now>=skill_timing.action_end
+	return conditions.steer_allowed() and skill_finished(now) and now>=skill_timing.action_end
 
 func queue_cast(index:int,directional:=false) -> String:
 	if not online or frozen or index<0 or index>=bar.size() or bar[index]<=0:
@@ -566,8 +566,6 @@ func queue_cast(index:int,directional:=false) -> String:
 		return casting.STALL
 	if is_flying() or not ready_to_move(Time.get_ticks_msec()):
 		return ""
-	if not conditions.action_allowed():
-		return "Bạn đang trong trạng thái bị khống chế, không thể sử dụng kỹ năng!"
 	if casting.chasing==bar[index] and motion.following>=0 and motion.following==casting.selected and motion.path:
 		return ""
 	if merchant.active:
@@ -781,6 +779,13 @@ func cast_step(session:Dictionary) -> Dictionary:
 	return attack_step(session)
 
 func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
+	# Status packets can arrive after a tap but before this frame's send.
+	if casting.pending>=0 and not conditions.steer_allowed():
+		casting.stop_quest()
+		casting.pending = -1
+		casting.directional = false
+		auto_target.queued = -1
+		return {}
 	if is_flying() or not skill_finished() or not conditions.action_allowed():
 		return {}
 	var automatic_step := tick_auto_button(session)
