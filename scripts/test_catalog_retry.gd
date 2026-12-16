@@ -21,6 +21,7 @@ class Transfer extends "res://infra/content/updater.gd":
 			doc.packs[key] = {"url":key+".zip","group":"required","size":512,"sha256":"1".repeat(64)}
 	var requests := []
 	var response := 404
+	var body := PackedByteArray()
 	var web := true
 
 	func browser_manifest() -> bool:
@@ -34,7 +35,7 @@ class Transfer extends "res://infra/content/updater.gd":
 		progress.response_code = response
 		if response!=200:
 			return []
-		return [JSON.stringify(doc).to_utf8_buffer()]
+		return [body if body else JSON.stringify(doc).to_utf8_buffer()]
 
 	func install(data:Dictionary,_commit:bool,_measure=null) -> bool:
 		status = {"phase":"ready","reason":"","version":data.version}
@@ -123,6 +124,27 @@ func check_required_app(ui,config:Dictionary):
 	assert(transfer.status.phase=="ready" and transfer.status.reason=="")
 	transfer.free()
 
+func check_catalog_bytes(config:Dictionary):
+	var client := Transfer.new()
+	root.add_child(client)
+	client.response = 200
+	var document := JSON.stringify(client.doc).to_utf8_buffer()
+	var marker := PackedByteArray([239,187,191])
+	for prefix in [PackedByteArray(),marker,marker+marker]:
+		client.body = prefix+document
+		await client.start(config,null,true)
+		assert(client.status.phase=="ready" and client.status.reason=="")
+	client.store.prior = client.doc
+	for broken in ["{".to_utf8_buffer(),document+PackedByteArray([0,1]),marker]:
+		client.body = broken
+		await client.start(config,null,true)
+		assert(client.status.phase=="ready" and client.status.reason=="catalog")
+	client.store.prior = {}
+	await client.start(config,null,true)
+	assert(client.status.phase=="error" and client.status.web_retry)
+	client.free()
+	print("PASS catalog byte order marks, malformed input and previous manifest fallback")
+
 func verify():
 	var ui := preload("res://ui/view.gd").new()
 	root.add_child(ui)
@@ -158,6 +180,7 @@ func verify():
 	await transfer.start(config,null,true)
 	assert(transfer.requests.back()==PATH)
 	transfer.free()
+	await check_catalog_bytes(config)
 	await check_required_app(ui,config)
 	ui.free()
 	print("PASS catalog retry after explicit browser confirmation")

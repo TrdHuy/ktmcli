@@ -2,6 +2,17 @@ extends RefCounted
 const Digest = preload("res://infra/content/resource_digest.gd")
 const Startup = preload("res://infra/content/startup_image.gd")
 
+# Some manifest generators prepend a UTF-8 preamble to an already
+# marked document. Only strip leading marks, never data inside a field.
+static func decode(body:PackedByteArray):
+	if body.is_empty() or body.has(0):
+		return null
+	var text := body.get_string_from_utf8().lstrip("\uFEFF")
+	var parser := JSON.new()
+	if parser.parse(text)!=OK or not parser.data is Dictionary:
+		return null
+	return parser.data
+
 static func valid(doc, version:int) -> bool:
 	if not doc is Dictionary or doc.get("schema")!=1 or not doc.get("packs") is Dictionary:
 		return false

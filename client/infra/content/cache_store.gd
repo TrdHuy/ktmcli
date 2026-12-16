@@ -23,7 +23,7 @@ func _init():
 
 func previous():
 	var local := preload("res://infra/content/resource_request.gd").cached(INDEX,65536)
-	return JSON.parse_string(local[0].get_string_from_utf8()) if local else null
+	return preload("res://infra/content/catalog.gd").decode(local[0]) if local else null
 
 func path(item:Dictionary) -> String:
 	var key:String = item.sha256.to_lower()
