@@ -38,3 +38,14 @@ Với ktmcore 487e2c7, KtmSkillSupport nhận danh sách kỹ năng đã học v
 | C++ | 76/76 trên cả Release và ASan/UBSan, gồm trường hợp hiển thị hỗ trợ, cây kỹ năng và nội dung kỹ năng |
 
 Phần kiểm chứng tooltip dùng dữ liệu học giả lập. Không dùng kết quả này để kết luận sát thương hay xác nhận bộ kỹ năng của nhân vật thật. [Ảnh và dữ liệu so sánh](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766654131).
+
+## Đồng bộ giờ tại 77a3ca1
+
+Đối chiếu 150 đường dẫn M2–M9 trong nhánh này và hai tệp driver mới của #128. 65 đường dẫn gameplay đã có mô-đun C++ và 87 đường dẫn còn lại có ánh xạ trách nhiệm giữa thư viện và ứng dụng. Trạng thái PORTING vẫn áp dụng khi chưa kiểm chứng toàn bộ đường gọi trên client. 107/107 bài C++ đạt ở cả Release và ASan/UBSan.
+
+| Luồng | Trước | Sau trong bản QA native |
+|---|---|---|
+| Xác minh thời gian và vào bản đồ | Driver tính dấu thời gian và độ lệch bằng GDScript | KtmTiming tính dấu thời gian và độ lệch cho 105, 831, 832. Driver giữ độ lệch qua kết nối lại và quản lý nhịp ping |
+| Phản hồi trễ | 831 giới hạn độ trễ, 105 không giới hạn, 832 đã bù trễ | Giữ quy tắc trên. Sai vai, sai định dạng hoặc vượt ngưỡng giữ giá trị trước đó |
+
+Linux chạy scripts/test_core_clock.gd với compare và native, gồm 768 lượt đối chiếu mỗi chế độ cùng ca biên và khởi tạo lại. APK a0191c79d026 ghép e7794f5, dùng C++ 77a3ca1 trên tablet QA. Nhật ký cùng tiến trình có KTM_CLOCK native 105, TCP hai chiều, gói tin và đường đi. Mở tổ đội, túi, qua 6 → 28 → 6 và đóng ứng dụng đạt. Chỉ xác nhận 831 và 832 bằng dữ liệu mô phỏng.

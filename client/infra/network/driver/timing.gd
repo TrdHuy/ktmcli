@@ -1,5 +1,8 @@
 extends RefCounted
 
+var clock_mode := str(ProjectSettings.get_setting("ktmcore/clock","script"))
+var clock_bridge:RefCounted
+var clock_markers := {}
 var started := {}
 var half_trip := 0
 var displayed := -1
@@ -85,7 +88,28 @@ func clock_request(role:int,local_ms:int) -> String:
 # Current QA records the sample without replying. Keep optional clock replies
 # distinct from the heartbeat offset used to expire gameplay effects.
 func clock_reply(role:int,packet:PackedByteArray,now_ticks:int):
-	var fields := packet.get_string_from_utf8().split(":")
+	adjust_clock(831,role,packet.get_string_from_utf8(),now_ticks)
+
+func adjust_clock(command:int,role:int,body:String,now_ticks:int):
+	var offset := local_minus_server
+	if clock_bridge:
+		var native:int = clock_bridge.adjusted_offset(offset,command,role,body,now_ticks)
+		if not clock_markers.has(command):
+			print("KTM_CLOCK ",clock_mode," ",command)
+			clock_markers[command] = true
+		if clock_mode=="native":
+			local_minus_server = native
+			return
+		offset = native
+	if command==831:
+		script_periodic(role,body,now_ticks)
+	else:
+		script_sync(role,body,now_ticks,command==105)
+	if clock_bridge and offset!=local_minus_server:
+		push_error("KTM_CLOCK mismatch "+str(command))
+
+func script_periodic(role:int,body:String,now_ticks:int):
+	var fields := body.split(":")
 	if fields.size()<3 or not fields[0].is_valid_int() or int(fields[0])!=role:
 		return
 	if not fields[1].is_valid_int() or not fields[2].is_valid_int():
@@ -103,8 +127,22 @@ func clock_reply(role:int,packet:PackedByteArray,now_ticks:int):
 # The SDK clock survives connection teardown. Ping samples and deadlines do not.
 func _init(previous_offset:=0):
 	local_minus_server = previous_offset
+	if clock_mode in ["compare","native"]:
+		if ClassDB.class_exists(&"KtmTiming"):
+			clock_bridge = ClassDB.instantiate(&"KtmTiming") as RefCounted
+		if not clock_bridge:
+			push_error("KTM_CLOCK missing extension")
 
 func verification_stamp(local_ms:int) -> int:
+	if clock_bridge:
+		var native:int = clock_bridge.stamp_for(local_minus_server,local_ms)
+		if clock_mode=="native":
+			return native
+		if native!=script_stamp(local_ms):
+			push_error("KTM_CLOCK mismatch stamp")
+	return script_stamp(local_ms)
+
+func script_stamp(local_ms:int) -> int:
 	# The request uses whole milliseconds since local midnight on Jan 1, 2000.
 	const EPOCH_MS := 63082281600000
 	@warning_ignore("integer_division")
@@ -113,6 +151,9 @@ func verification_stamp(local_ms:int) -> int:
 # Unlike the periodic sample (831), the initial sync (105) has no latency cap.
 # Server-initiated sync (832) already includes the transit adjustment.
 func sync_reply(role:int,body:String,now_ticks:int,round_trip:=true):
+	adjust_clock(105 if round_trip else 832,role,body,now_ticks)
+
+func script_sync(role:int,body:String,now_ticks:int,round_trip:bool):
 	var fields := body.split(":")
 	if fields.size()<3 or not fields[0].is_valid_int() or int(fields[0])!=role:
 		return
