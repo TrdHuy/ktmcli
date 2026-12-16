@@ -101,15 +101,19 @@ static func special(details,template:Dictionary):
 	item.FightPower = 2
 	row[14] = {0:"3",1:"18",2:"241"}
 	lines = details.details(row,{},items,symbols,context).main.lines
-	assert(lines.has(["Sức: +13","ffda05"]) and lines.has(["Luyện: 18/241","ffda05"]))
+	assert(lines.has(details.colored_row("<color=#93f500>Sức:</color> <color=#ffda05>+13</color>")))
+	assert(lines.has(details.colored_row("Luyện: <color=#ffda05>18/241</color>")))
+	assert(lines.has(details.colored_row("<color=#057aff>Kỹ năng 1: <color=#f5e400>A</color></color>")))
 	assert(lines.has(["Test","b8f2ff"]) and lines.has(["Aura: +1","ffffff"]) and lines.has(["Aura: +10","ffffff"]))
 	row.erase(8)
 	lines = details.details(row,{},items,symbols).main.lines
-	assert(lines.has(["Sức: +6 đến 9","ffda05"]) and lines.has(["Luyện: 0/240","ffda05"]))
+	assert(lines.has(details.colored_row("<color=#93f500>Sức:</color> <color=#ffda05>+6 đến 9</color>")))
+	assert(lines.has(details.colored_row("Luyện: <color=#ffda05>0/240</color>")))
 	item.DetailType = 15
 	item.NearbyZhenSkill = 8
 	item.ZhenSkillID = 7
 	lines = details.details(row,{},items,symbols,context).main.lines
+	assert(lines[-5]==details.colored_row("<color=#52f1ff>Cấp 5</color> [<color=red>Cấp cao nhất</color>]"))
 	assert(lines[-4][0]=="Hiệu quả toàn bản đồ" and lines[-3][0]=="Aura: +50")
 	assert(lines[-2][0]=="Hiệu quả lân cận" and lines[-1][0]=="Aura: +5")
 	print("PASS sets, mounts, books and formations")
