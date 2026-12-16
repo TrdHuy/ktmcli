@@ -49,3 +49,12 @@ Phần kiểm chứng tooltip dùng dữ liệu học giả lập. Không dùng 
 | Phản hồi trễ | 831 giới hạn độ trễ, 105 không giới hạn, 832 đã bù trễ | Giữ quy tắc trên. Sai vai, sai định dạng hoặc vượt ngưỡng giữ giá trị trước đó |
 
 Linux chạy scripts/test_core_clock.gd với compare và native, gồm 768 lượt đối chiếu mỗi chế độ cùng ca biên và khởi tạo lại. APK a0191c79d026 ghép e7794f5, dùng C++ 77a3ca1 trên tablet QA. Nhật ký cùng tiến trình có KTM_CLOCK native 105, TCP hai chiều, gói tin và đường đi. Mở tổ đội, túi, qua 6 → 28 → 6 và đóng ứng dụng đạt. Chỉ xác nhận 831 và 832 bằng dữ liệu mô phỏng.
+
+## Cây kỹ năng tại 77a3ca1
+
+| Việc | Trước | Sau khi bật native |
+|---|---|---|
+| Xếp kỹ năng đồng cấp | Godot tự xếp theo cấp cần thiết | C++ theo List.Sort của Unity Mono. Đã đối chiếu 1.095 ca từ 1 đến 16.384 phần tử. Khi so sánh hai bản, ánh xạ theo ID để bấm đúng kỹ năng |
+| Chọn nhánh và điểm | Godot tính điểm còn lại và các thay đổi | C++ xử lý thay đổi. Godot giữ thao tác, chi tiết kỹ năng và gửi lệnh |
+
+Linux chạy scripts/test_core_skill_tree.gd với --catalog. Cả compare và native đạt 24 nhánh, 288 lượt kỹ năng, không có thứ tự đồng cấp khác nhau trên bộ này. Ca tổng hợp 17 kỹ năng đồng cấp có 16 vị trí cần ánh xạ. Đã kiểm thứ tự ID trong lệnh. Không gửi lệnh phân điểm cho nhân vật thật. Đã ghép cc6273d chạy APK 316756c71990 trên tablet, qua đăng nhập, tổ đội, túi và hai cổng. Chưa xác nhận giao diện cây kỹ năng trên máy thật.
