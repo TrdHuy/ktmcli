@@ -1,8 +1,21 @@
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
 
+// The original entry point must fail before listening when fixture arguments
+// or application configuration are absent. No profile or key is supplied.
+var main = typeof(GatewayOptions).Assembly.EntryPoint!;
+foreach (string[] argsForTest in new[] { new[]{"--issue-fixture-ticket"}, Array.Empty<string>() }) {
+    try {
+        main.Invoke(null, new object[] { argsForTest });
+        throw new InvalidDataException("Invalid arguments accepted");
+    } catch (System.Reflection.TargetInvocationException error) when (error.InnerException is ArgumentException rejected) {
+        if (!rejected.Message.StartsWith(argsForTest.Length==0 ? "Configure explicit zone" : "Supply the fixture"))
+            throw;
+    }
+}
 using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 using var upstream = new TcpListener(IPAddress.Loopback, 0);
 upstream.Start(1);
@@ -26,6 +39,18 @@ var ticket = issuer.Issue("headless", "fixture", "local", TimeSpan.FromSeconds(3
 Console.WriteLine(JsonSerializer.Serialize(new {port,origin,endpoint,ticket}));
 using var client = await upstream.AcceptTcpClientAsync(stop.Token);
 using var stream = client.GetStream();
+// Probe the original client request framing over the same bridge as bulk data.
+// Timestamp and checksum vary; compare only the declared size, command and body.
+var request = new byte[12];
+await stream.ReadExactlyAsync(request, stop.Token);
+for (int i=0; i<request.Length; i++) request[i] ^= 0x8c;
+if (BinaryPrimitives.ReadInt32LittleEndian(request)!=8 ||
+    BinaryPrimitives.ReadUInt16LittleEndian(request.AsSpan(4))!=106 || request[11]!='1')
+    throw new InvalidDataException("Play request mismatch");
+var replies = Convert.FromHexString("080000006400313A6F6B3A30030000006A0031");
+await stream.WriteAsync(replies.AsMemory(0,3), stop.Token);
+await Task.Delay(20, stop.Token);
+await stream.WriteAsync(replies.AsMemory(3), stop.Token);
 var expected = Enumerable.Range(0, 65539).Select(i=>(byte)(i*47)).ToArray();
 byte[] buffer = new byte[expected.Length];
 await stream.ReadExactlyAsync(buffer, stop.Token);

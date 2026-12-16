@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 FILES = [
     "tools/Gateway/Gateway.csproj", "tools/Gateway/GameGateway.cs", "tools/Gateway/GatewayAdmission.cs",
     "tests/Gateway/GatewayTests.csproj", "tests/Gateway/AdmissionTests.cs", "tests/Gateway/BridgeTests.cs",
+    "tools/Gateway/Program.cs",
 ]
 
 
@@ -26,8 +27,6 @@ def prepare(root):
         # change, not the gateway implementations or their NUnit tests.
         if name.endswith(".csproj"):
             data = data.replace(b"net10.0", b"net8.0")
-            if name.startswith("tools/"):
-                data = data.replace(b"<PropertyGroup>", b"<PropertyGroup><OutputType>Library</OutputType>")
         target.write_bytes(data)
     project = root / "Probe"
     project.mkdir()
@@ -71,7 +70,7 @@ def run(godot):
             finally:
                 if host.poll() is None:
                     host.kill()
-        print("PASS Godot peer through the pinned gateway (loopback)")
+        print("PASS compiled gateway entry point, DTO, framed 106, split 100/106 and 65539-byte loopback")
 
 
 if __name__ == "__main__":
