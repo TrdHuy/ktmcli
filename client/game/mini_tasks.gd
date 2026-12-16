@@ -17,6 +17,11 @@ static func upcoming(row:Dictionary,level:int,names:Dictionary,maps:Dictionary,g
 	return {"text":message,"goal":{"map":code,"id":id,"type":"npc","pickup":true}}
 
 static func build(tasks,level:int,items:Dictionary,names:Dictionary,maps:Dictionary,groups:Dictionary,current:int,markers:Dictionary) -> Array:
+	var actual := []
+	if tasks.core:
+		actual = tasks.core.tracked(level,Text.context(items,names,maps,groups,current,markers))
+		if tasks.mode=="native":
+			return actual
 	var result := []
 	var has_main := false
 	for task in tasks.active:
@@ -44,4 +49,6 @@ static func build(tasks,level:int,items:Dictionary,names:Dictionary,maps:Diction
 			var action := upcoming(row,level,names,maps,groups)
 			result.push_front({"id":int(row.ID),"db":-1,"title":"Tiếp theo: "+tasks.title(row),
 				"progress":"","done":false,"detail":action.get("text",""),"goal":action.get("goal",{})})
+	if tasks.core:
+		tasks.compare("tracker",actual,result)
 	return result

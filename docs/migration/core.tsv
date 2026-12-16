@@ -639,6 +639,7 @@ scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/Trd
 scripts/test_core_skill_support.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 487e2c7	-
 scripts/test_core_skill_tree.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-
 scripts/test_core_social.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/7e4e3566b970ea22bc5d731787503072fa7b669e | docs/migration/core-m3.md	-
+scripts/test_core_tasks.gd	M8	ktmcli/tests	PARITY_PASS	native/tasks.cpp | scripts/test_core_tasks.gd · 647ecf9	-
 scripts/test_core_transport.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	-
 scripts/test_core_travel.gd	M6	ktmcli/tests	PARITY_PASS	native/travel.cpp | scripts/test_core_travel.gd · a8bee4d	-
 scripts/test_core_world_login.gd	M4	ktmcli/tests	PARITY_PASS	native/world_login.cpp | scripts/test_core_world_login.gd · a8bee4d	-

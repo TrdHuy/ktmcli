@@ -1711,7 +1711,7 @@ func book_detail(id:int) -> Dictionary:
 	var detail:Dictionary = tasks.detail(id,role_level,items,icons)
 	if detail:
 		var groups:Dictionary = travel.definitions.groups if travel else {}
-		detail.objective = preload("res://game/task_box.gd").describe(tasks.definitions[str(id)],detail.done,
+		detail.objective = preload("res://game/task_box.gd").objective(tasks,id,detail.done,
 			items,journal.get("names",{}),tables.maps,groups,map_id,markers)
 	return detail
 
