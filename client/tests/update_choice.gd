@@ -16,6 +16,7 @@ static func run(index,decision,local:Dictionary,remote:Dictionary,expected:int):
 	var installed := catalog(local)
 	var incoming := catalog(remote)
 	assert(index.valid(installed,version))
+	assert(index.update_result(installed,incoming,version)==expected)
 	assert(index.requires_app(incoming,version)==(expected==decision.APP))
 	if expected==decision.APP:
 		assert(not index.valid(incoming,version))

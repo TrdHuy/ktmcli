@@ -56,7 +56,11 @@ class Offline extends "res://infra/content/updater.gd":
 
 	func _process(_dt):
 		if status.has("pack_retry") and status.pack_retry.attempt>retries.size():
-			retries.append(preload("res://ui/download_notice.gd").describe(download_status()))
+			var data := download_status()
+			assert(data.opening_zip and data.progress.percent==100 and data.progress.speed==0)
+			assert(data.progress.done==body.size() and data.progress.complete==1)
+			assert(meter.complete==0 and meter.done==0)
+			retries.append(Notice.describe(data))
 
 func _initialize():
 	verify.call_deferred()

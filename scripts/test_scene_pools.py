@@ -69,7 +69,56 @@ def check_calls(pools):
     assert calls == {"MakeRolePreview": 3, "MakeEffect": 1, "MakeDebugObject": 1, "MakeSelectTargetDeco": 1}, calls
 
 
+def check_factories():
+    # A matching script on a child would not satisfy GetComponent on the clone.
+    source = read("Client", "Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs").decode("utf-8-sig")
+    methods = re.findall(r'public static (\w+) Make(\w+)\(\).*?LoadPrefabFromResources\("([^"]+)"\)'
+                         r'.*?return \w+\.GetComponent<(\w+)>\(\);', source, re.S)
+    expected = {"Leader": "Character", "OtherRole": "Character", "RolePreview": "CharacterPreview",
+                "Monster": "Monster", "NPC": "Monster", "Teleport": "Teleport", "Effect": "Effect",
+                "Bullet": "Bullet", "ExplodeEffect": "ExplodeEffect", "StandaloneAudioPlayer": "AudioPlayer",
+                "SelectTargetDeco": "SelectTargetDeco", "DebugObject": "DebugObject"}
+    assert len(methods) == len(expected) and {key: t for t, key, _, _ in methods} == expected
+    paths = git("Client", "ls-tree", "-r", "--name-only", CLIENT, "Assets/Scripts").decode().splitlines()
+    for component, key, path, requested in methods:
+        assert component == requested and path == "KiemVu/Prefabs/Object/" + key
+        prefab = read("Client", "Assets/Resources/" + path + ".prefab").decode()
+        blocks = re.split(r"(?m)^--- !u!", prefab)
+        root, = [b for b in blocks if "m_Father: {fileID: 0}" in b]
+        owner = re.search(r"m_GameObject: \{fileID: \d+\}", root)[0]
+        attached = {m[1] for b in blocks if owner in b
+                    for m in re.finditer(r"m_Script: \{fileID: \d+, guid: (\w+)", b)}
+        scripts = [p for p in paths if p.endswith("/" + component + ".cs.meta")]
+        matching = [p for p in scripts if re.search(rb"guid: (\w+)", read("Client", p))[1].decode() in attached]
+        assert len(matching) == 1, (key, matching)
+    print("PASS factory root components", len(methods))
+
+
+def check_object_contract():
+    prefix = "Assets/Scripts/FSPlay/GameEngine/"
+    interface = read("Client", prefix + "Interface/IObject.cs").decode("utf-8-sig")
+    props = re.findall(r"\b(\w+) (\w+)\s*\{\s*(?:get|set);", interface)
+    methods = re.findall(r"void (\w+)\(\);", interface)
+    assert len(props) == 10 and methods == ["Start", "Destroy", "OnFrameRender"]
+    classes = git("Client", "grep", "-l", "-E", r"class .*: IObject\b", CLIENT, "--", "Assets/Scripts/*.cs")
+    paths = [p.split(":", 1)[1] for p in classes.decode().splitlines()]
+    assert {Path(p).stem for p in paths} == {"GSprite", "GTeleport", "GGoodsPack"}
+    for path in paths:
+        code = read("Client", path).decode("utf-8-sig")
+        for t, name in props:
+            assert re.search(rf"public {t} {name}\s*\{{", code), (path, name)
+        for method in methods:
+            assert "public void " + method + "()" in code, (path, method)
+        start = code.split("public void Start()", 1)[1].split("public void Destroy()", 1)[0]
+        assert start.index("if (this._Started)") < start.index("this._Started = true") < start.index(".AddObject(this)")
+        destroy = code.split("public void Destroy()", 1)[1]
+        assert destroy.index(".RemoveObject(this)") < destroy.index("this.Role2D = null")
+    print("PASS object contract", len(props) + len(methods), "members across", len(paths), "classes")
+
+
 def check(godot):
+    check_factories()
+    check_object_contract()
     settings = scene_settings()
     check_calls(settings["pools"])
     with tempfile.TemporaryDirectory() as tmp:
