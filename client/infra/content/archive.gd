@@ -107,7 +107,7 @@ static func compress(folder:String,path:String,base:String="") -> Dictionary:
 				return {}
 	var zip := ZIPPacker.new()
 	zip.compression_level = 9
-	if Buffers.open(zip,path)!=OK:
+	if zip.open(path)!=OK:
 		return {}
 	var ok := append(zip,folder,prefix)
 	if zip.close()!=OK or not ok:
