@@ -1111,3 +1111,4 @@ Assets/Scripts/FSPlay/KiemVu/Debug/KTDebug.cs	93d0057c64a0d96e8f0d4c56f87315eaa1
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Debug.cs	4350006de292152cf3746aab1379a5fe043557c4	PARTIAL	client/game/actors/scene_marks.gd	128	scripts/test_scene_marks.gd
 Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Debug.cs	6ebd62f6ca7227d14ef433c3a77211ed52a34b3b	PARTIAL	client/infra/network/driver/scene_marks.gd	128	scripts/test_scene_marks.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTUIElementPoolManager.cs	89b37bf20530b923313c543deda5f35b89a76f6f	PARTIAL	client/ui/element_pool.gd	128	scripts/test_gain_queue.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs	80271b94e48a8886119a6c787925030f6547be0d	PARTIAL	client/game/actors/sprite_trail.gd	128	scripts/test_trail_slots.gd
