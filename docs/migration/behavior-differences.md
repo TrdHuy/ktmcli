@@ -82,7 +82,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 ## Đang đối chiếu với Unity
 
 - Khi bật lại hiệu ứng vũ khí, Godot khôi phục màu. `WeaponEnhanceEffect_Particle_Setting.cs:25` gọi Stop và Clear khi tắt. Cần kiểm tra lúc Unity nhận lại thông tin trang bị.
-- Với chuyển liên máy chủ, Godot thử lại máy chủ gốc một lần khi nhận −11007. Chưa tái hiện thời gian chờ và các lần thử lại tiếp theo của Unity.
+- Khi nhận −11007 lúc chuyển liên máy chủ, Godot đợi 2,5 giây theo `PreGameTCPCmdHandler.cs:378–386` rồi thử lại máy chủ gốc một lần nếu phiên vẫn còn. [Kiểm tra đổi máy chủ và hủy phiên](../../client/tests/server_switch.gd) dùng phản hồi giả lập. [Kiểm tra thời gian](../../scripts/test_scene_idle.gd) dùng đồng hồ thật. Chưa xác nhận trên cụm liên máy chủ hoặc đối chiếu xong nhánh −2 khi kết nối cũ chưa đóng.
 
 `Character_BackgroundWork.cs` cập nhật thứ tự theo chiều sâu mỗi 200 ms. `GSprite.cs:179` còn ghi lại vị trí khi di chuyển. Godot sắp theo trục Y mỗi khung hình. Cần đối chiếu lúc hai nhân vật đi qua nhau.
 

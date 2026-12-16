@@ -78,6 +78,7 @@ static func run(root,Session,Transport,Wire):
 	assert(session.take_switch())
 	driver.redirect = true
 	await session.perform("reconnect",{})
+	assert(driver.pauses==[2500])
 	assert(session.phase=="loading_region" and driver.ports==[2222,1111,2222,1111])
 	assert(not driver.route.target and driver.requests[7][1].ends_with(":0:0:0:0::0"))
 	driver.active = true
@@ -107,6 +108,15 @@ static func run(root,Session,Transport,Wire):
 	assert(not driver.route.pending)
 	driver.ingest(Wire.frame(106,"9")+frame,106)
 	assert(driver.route.pending)
+	var before:int = driver.ports.size()
+	session.phase = "playing"
+	driver.active = true
+	assert(session.take_switch())
+	driver.redirect = true
+	driver.cancel_transfer = true
+	await session.perform("reconnect",{})
+	assert(driver.pauses==[2500,2500] and driver.ports.size()==before+1)
+	assert(session.phase=="guest")
 	driver.drop()
 	assert(not driver.route.target and not driver.resume_state and not driver.route.pending)
 	session.free()
