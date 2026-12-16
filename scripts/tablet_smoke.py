@@ -299,6 +299,14 @@ def exercise(device, args):
     if args.evidence:
         bag = args.evidence.with_name(args.evidence.stem + "-bag.png")
         device.capture(bag)
+    if args.item_image:
+        # First cell on the dedicated landscape profile. Finish without tapping
+        # any tooltip action, even when the selected item has a different type.
+        device.tap(603, 373)
+        device.wait("BAG_SELECTED", 10)
+        device.capture(args.item_image)
+        device.verify_perf(args.perf)
+        return
     device.tap(1373, 191)
     device.verify_perf(args.perf)
 
@@ -351,6 +359,7 @@ if __name__ == "__main__":
         "--gate-rounds", type=int, metavar="N",
         help="Repeat the round trip N times with --gates, saving only the first pair",
     )
+    p.add_argument("--item-image", type=Path, help="Inspect the first bag slot and end without using the item")
     p.add_argument("--team-image", type=Path)
     p.add_argument("--settings-image", type=Path, help="Open and cancel settings without saving")
     p.add_argument("--evidence", type=Path)
@@ -364,6 +373,8 @@ if __name__ == "__main__":
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     args = p.parse_args()
+    if args.item_image and (args.gates or args.clock):
+        p.error("--item-image ends the run before gates and clock checks")
     if args.gate_rounds is not None and (not args.gates or args.gate_rounds < 1):
         p.error("--gate-rounds requires --gates and a positive count")
     if (args.chat or args.clock or args.login_audio or args.portrait_image) and not args.perf:
