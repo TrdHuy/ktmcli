@@ -31,6 +31,18 @@ def compare(kind, label, total, sources, libraries=()):
                     source = folder / key
                     source.parent.mkdir(exist_ok=True,parents=True)
                     source.write_bytes(read("Client",key))
+        if kind == "formatting":
+            enum_types(folder, ("MoneyType","GuildRank","FamilyRank"))
+            source = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs").decode("utf-8-sig")
+            start = source.index("private const string MoneyIconBundleDir")
+            members = [source[start:source.index("public static void GetMoneyDisplayImage(",start)]]
+            for name in ("void GetMoneyDisplayImage(", "string GetDisplayMoney(", "string GetDisplayNumber(long?",
+                         "string DisplayTime(", "string DisplayTimeHourMinuteSecondOnly(",
+                         "string GetGuildRankName(", "string GetFamilyRankName("):
+                first = source.index("public static " + name)
+                members.append(source[first:source.index("\n        }",first)+10])
+            (folder / "Labels.cs").write_text("using System; using System.Collections.Generic; "
+                "using static FSPlay.KiemVu.Entities.Enum; static class KTGlobal {\n" + "\n".join(members) + "\n}")
         if kind == "versions":
             (folder / "built-in.xml").write_bytes(read("Client","Assets/StreamingAssets/Version.xml"))
             text = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadVersion.cs").decode("utf-8-sig")
@@ -483,6 +495,7 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
+    compare("formatting", "UI formatting", 58, [])
     compare("versions", "release XML", 216, [
         "FSPlay/KiemVu/Entities/System/GameInfo.cs", "FSPlay/KiemVu/Entities/System/UpdateFiles.cs"
     ])
