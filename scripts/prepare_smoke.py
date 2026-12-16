@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from inputs import REPOS
+from inputs import REPOS, STICK_SOURCES
 
 SUFFIXES = {"Client": ".Client", "ClientResources": ".Client.Resources_001", "Extension": ".GameServer.Extension"}
 
@@ -47,7 +47,7 @@ def main():
         # out the trees (case collisions are possible on a macOS volume).
         if alias == "Client":
             folders = ["Assets/Scripts", "Assets/Plugins/SharpZLib", "Assets/Plugins/ImportantDLLs",
-                       "Assets/config", "Assets/StreamingAssets/Version.xml", "tests/ClientBaseline"]
+                       "Assets/config", "Assets/StreamingAssets/Version.xml", "tests/ClientBaseline", *STICK_SOURCES]
             blobs = subprocess.check_output(
                 ["git", "ls-tree", "-r", "--format=%(objectname)", revision, "--", *folders],
                 cwd=folder, env=env)
