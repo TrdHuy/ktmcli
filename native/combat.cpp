@@ -35,7 +35,7 @@ protected:
         ClassDB::bind_method(D_METHOD("take_attackers"), &KtmCombat::take_attackers);
         ClassDB::bind_method(D_METHOD("request","role","accepted","nearby"), &KtmCombat::request);
         ClassDB::bind_method(D_METHOD("hit","row","role","monsters","peers","bots"), &KtmCombat::hit);
-        ClassDB::bind_method(D_METHOD("buff","row","leader","role","peers","bots","monsters","residents"), &KtmCombat::buff);
+        ClassDB::bind_method(D_METHOD("buff","row","leader","role","peers","bots","monsters","residents","resident_base"), &KtmCombat::buff);
         ClassDB::bind_method(D_METHOD("cooldown","role","row"), &KtmCombat::cooldown);
         ClassDB::bind_method(D_METHOD("reset","role","excluded"), &KtmCombat::reset);
     }
@@ -112,14 +112,21 @@ public:
 
     Dictionary buff(const Dictionary& row, int64_t leader, Dictionary role,
                     Dictionary peers, const Dictionary& bots, Dictionary monsters,
-                    const Dictionary& residents) const {
+                    const Dictionary& residents, int32_t resident_base) const {
         if (role.is_empty() || row.is_empty()) return {};
         const int64_t active = row[7];
         if (active != 0 && active != 1) return {};
         const int64_t id = row[1];
-        auto target = buff_target(id,leader,{monsters.has(id),peers.has(id),bots.has(id),residents.has(id)});
+        const auto key = static_cast<int64_t>(static_cast<int32_t>(id)) - resident_base;
+        auto target = buff_target(id,leader,{monsters.has(id),peers.has(id),bots.has(id),residents.has(key)});
         if (!target) return {};
-        if (*target == Target::none) return row;
+        if (*target == Target::none) {
+            // Newer scene directories use a base offset and require the original instance.
+            if (!resident_base || !residents.has(key)) return row;
+            Dictionary event = row.duplicate();
+            event["resident"] = residents[key];
+            return event;
+        }
         Dictionary owner = role;
         if (*target == Target::peer) owner = peers[id];
         if (*target == Target::monster) owner = monsters[id];
