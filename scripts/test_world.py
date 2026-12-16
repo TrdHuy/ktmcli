@@ -122,6 +122,7 @@ CASES = {
     "leader": "leader lifecycle",
     "challenge_ui": "challenge ui",
     "voice_lifecycle": "speech pool reuse",
+    "clip_player": "clip lifecycle",
     "voice_http": "voice http",
     "sdk_http": "sdk http",
     "connection": "connection lifecycle",
