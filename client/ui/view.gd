@@ -369,6 +369,15 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
+	if data.has("pack_retry") or data.reason=="missing_pack":
+		var notice := preload("res://ui/download_notice.gd").describe(data)
+		if client_dialog.current!=notice:
+			client_dialog.present(notice)
+		if data.reason=="missing_pack":
+			button.hide()
+			return
+	elif client_dialog.current.has("download_notice"):
+		client_dialog.dismiss()
 	if first_screen.visible and data.phase not in ["idle","checking","confirm"]:
 		startup.prepare_download(first_screen.art)
 		first_screen.dismiss()
@@ -379,9 +388,6 @@ func show_update_status(data:Dictionary):
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
 	if data.reason=="loading_image":
 		hint.text = "Không thể tải ảnh cập nhật. Vui lòng khởi động lại trò chơi."
-		button.text = "Thoát"
-	elif data.reason=="missing_pack":
-		hint.text = "Thiếu gói cập nhật. Vui lòng liên hệ hỗ trợ."
 		button.text = "Thoát"
 
 func show_session(data:Dictionary):
