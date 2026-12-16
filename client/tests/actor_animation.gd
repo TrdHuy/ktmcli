@@ -75,6 +75,7 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	root.add_child(game)
 	root.add_child(services)
 	services.voice.bind(sounds)
+	check_reuse(game,services)
 	check_cycles(game.leader_action.cycle)
 	game.leader_action.reset()
 	game.online = true
@@ -206,3 +207,32 @@ static func check_sounds(archive:ZIPReader,Library,Presentation) -> Dictionary:
 	assert(named.size()==native.size()-1)
 	print("PASS character sound sync and deferred decode match, both sexes, absent mounted clip")
 	return native
+
+# An actor may leave and respawn with the identical clip and cycle before
+# the mixer sees an empty frame. Its successor owns the new playback.
+static func check_reuse(game,services):
+	game.local_actor = 10
+	game.state = {"action":"Run","fraction":0.1,"cue":"sm001",
+		"players":[{"id":11,"sound":"sm001","playback":"Run/1"}]}
+	var session := {"local_id":10,"role_extra":{},"nearby":{11:{}},"bot_headers":{}}
+	game.background.update(session,false,0)
+	services.audio(game.render({}),false)
+	var source = services.units.live[11].source
+	assert(source.playing and services.voice.playing)
+	source.stop()
+	services.voice.stop()
+	services.audio(game.render({}),false)
+	assert(not source.playing and not services.voice.playing)
+	game.background.remove(11)
+	game.background.update(session,false,1)
+	services.audio(game.render({}),false)
+	assert(services.units.live[11].source.playing and not services.voice.playing)
+	game.background.remove(10)
+	game.background.update(session,false,2)
+	services.audio(game.render({}),false)
+	assert(services.voice.playing)
+	var last = services.units.live[11].source
+	services.audio(game.render({}),true)
+	assert(last.stream==null and not last.playing and services.voice.stream==null)
+	game.background.reset()
+	print("PASS same-frame actor audio replacement and detached streams")
