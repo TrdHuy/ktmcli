@@ -9,6 +9,7 @@ func launch():
 	check_actor_cleanup(source.pools)
 	check_controls(source.pools)
 	check_passes(source.renders)
+	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())
 	preload("res://tests/fx_pool.gd").run(preload("res://game/actors/magic.gd").new())
 	preload("res://tests/role_previews.gd").run(root,preload("res://ui/view.gd").new(),preload("res://game/actors/wardrobe.gd").new())
 	print("PASS scene pools, display limits, isolated previews and group scheduling")

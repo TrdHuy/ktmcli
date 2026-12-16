@@ -17,6 +17,7 @@ func reset(playing:bool,points:Array,maps,now:int):
 	# Gates return through scene teardown, independently of creature cleanup.
 	for row in units:
 		idle.append(row[7])
+		row[7] = null
 	active.clear()
 	units.clear()
 	started = now
