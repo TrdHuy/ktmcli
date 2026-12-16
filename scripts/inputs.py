@@ -12,6 +12,8 @@ CLIENT = "67914e664ec805c9083f71f6ee1431f7478e4325"
 EXTENSION = "f02a9bdfd179aa60ba27cba7ba116ba9319dd134"
 REPOS = {"ClientResources": RES, "Client": CLIENT, "Extension": EXTENSION}
 ROOT = Path(os.getenv("INPUT_ROOT", ".."))
+STICK_SOURCES = ("Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs",
+                 "Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs")
 SCENE = "Config/MapConfig/shiguzhen/"
 CONFIG = "Config/Config/KT_NPC/NPCs.xml"
 SORT = "Assets/config/characteractionset/characteractionsetlayersort.xml"

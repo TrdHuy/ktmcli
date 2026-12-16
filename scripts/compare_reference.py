@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from inputs import CLIENT, SCENE, read
+from inputs import CLIENT, SCENE, STICK_SOURCES, read
 from catalogs import SOURCES
 from reference_scene import scene_helpers, item_keys, enum_types
 from visuals import FILES
@@ -272,9 +272,9 @@ def compare(kind, label, total, sources, libraries=()):
                 + "\n".join(methods) + "\n}"
             )
         if kind == "stick":
-            for component in ("Base/Joystick.cs", "Joysticks/FloatingJoystick.cs"):
+            for component in STICK_SOURCES:
                 (folder / Path(component).name).write_bytes(
-                    read("Client", "Assets/Plugins/Joystick Pack/Scripts/" + component)
+                    read("Client", component)
                 )
         if kind in ("contracts", "activities"):
             item_keys(folder)
