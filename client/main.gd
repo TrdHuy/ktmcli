@@ -80,6 +80,9 @@ func _input(event):
 				return
 		if event.pressed or event.canceled:
 			forget_click(event.index)
+		elif event.index in contact_pick.touches or event.index in game.role_touches or event.index in game.loot.touches or event.index in monster_pick.touches:
+			if ui.layers.blocks_release(event.position):
+				forget_click(event.index)
 
 func over_world_controls(point:Vector2) -> bool:
 	var view := get_viewport().get_visible_rect().size
