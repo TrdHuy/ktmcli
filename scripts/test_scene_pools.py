@@ -22,22 +22,36 @@ def scene_settings():
     return {"pools": limits, "renders": [[int(n), bool(int(on))] for _, n, on in renders]}
 
 
-def check_calls():
+def check_calls(pools):
     # Several historical calls survive only inside block comments.
-    paths = git("Client", "grep", "-l", "-F", "Object2DFactory.", CLIENT, "--", "Assets/Scripts/*.cs")
+    pattern = r"Object2DFactory\.|KT(UIElement|Object)PoolManager\.Instance\.Instantiate"
+    paths = git("Client", "grep", "-l", "-E", pattern, CLIENT, "--", "Assets/Scripts/*.cs")
     calls = Counter()
+    allocations = Counter()
     for entry in paths.decode().splitlines():
         text = read("Client", entry.split(":", 1)[1]).decode("utf-8-sig")
         source = re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
         calls.update(re.findall(r"Object2DFactory\.(Make\w+)\s*\(", source))
+        for match in re.finditer(r'KT(UIElement|Object)PoolManager\.Instance\.Instantiate(?:<[^>]+>)?\(([^)]*)\)', source):
+            key = match[2].strip('"')
+            assert key in pools and key.startswith("UI") == (match[1] == "UIElement"), key
+            allocations[key] += 1
+    # Two serialized controls have no live allocation site at this revision.
+    assert pools.keys() - allocations.keys() == {"UITextLeaderDamageTakenCrit", "UIRoleHeaderChat"}
+    assert {k: v for k, v in allocations.items() if v > 1} == {
+        "UIMinimapReference": 3, "UIMonsterHeader": 2, "UITextMiss": 6,
+        "UITextLeaderDamage": 2, "UITextLeaderDamageCrit": 2, "Bullet": 3,
+    }, allocations
+    print("PASS scene allocation sites", sum(allocations.values()), "models", len(allocations))
     assert calls == {"MakeRolePreview": 3, "MakeEffect": 1, "MakeDebugObject": 1, "MakeSelectTargetDeco": 1}, calls
 
 
 def check(godot):
-    check_calls()
+    settings = scene_settings()
+    check_calls(settings["pools"])
     with tempfile.TemporaryDirectory() as tmp:
         fixture = Path(tmp) / "limits.json"
-        fixture.write_text(json.dumps(scene_settings()))
+        fixture.write_text(json.dumps(settings))
         result = subprocess.run(
             [godot, "--headless", "--path", HERE.parent / "client", "--script",
              HERE / "test_scene_pools.gd", "--", fixture],
