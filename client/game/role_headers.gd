@@ -72,7 +72,8 @@ static func project(state:Dictionary,session:Dictionary,titles:Dictionary,allowe
 	var own:Dictionary = samples.get(session.local_id,{})
 	if not own:
 		own = Background.describe(session.local_id,me,session,allowed,true,false)
-	rows.append(make(session.local_id,me,state.focus,state,titles,offices,mantles,own,true))
+	if not own.has("activation"):
+		rows.append(make(session.local_id,me,state.focus,state,titles,offices,mantles,own,true))
 	for entry in state.players:
 		var id:int = entry.id
 		var bot:bool = not session.nearby.has(id)
@@ -80,6 +81,8 @@ static func project(state:Dictionary,session:Dictionary,titles:Dictionary,allowe
 		if data.is_empty():
 			continue
 		var status:Dictionary = samples.get(id,{})
+		if status.has("activation") or (state.has("role_status") and not status):
+			continue
 		if not status:
 			status = Background.describe(id,data,session,allowed,false,bot)
 		rows.append(make(id,data,entry.pos,state,titles,offices,mantles,status,false,entry.get("prefs",state.display)))

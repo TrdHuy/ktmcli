@@ -1185,7 +1185,7 @@ func creature_step(session_data:Dictionary,dt:float):
 	var now := Time.get_ticks_msec()
 	if session_data.get("phase")=="playing":
 		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
-		background.update(session_data,allowed,now)
+		background.update(session_data,allowed,now,players)
 	var units:Dictionary = session_data.monsters
 	var inserted:int = session_data.get("population",{}).get("inserted",0)
 	if inserted:
