@@ -58,3 +58,8 @@ CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Ri
 - [8e23f48](https://github.com/TrdHuy/ktmcore/commit/8e23f48) kiểm tra định danh hộp thoại NPC và vật phẩm trước khi trả lời, từ chối lựa chọn cũ, giữ phần thưởng và tham số khi mã hóa. Đối chiếu dữ liệu hiển thị và byte phản hồi. Lệnh 50136 vẫn dành riêng, không kích hoạt hộp thoại. Không thực thi Lua phía client.
 - [d812009](https://github.com/TrdHuy/ktmcore/commit/d812009) giữ thứ tự thư khi trùng ID, phân biệt mở lại với tải mới, xử lý đọc, nhận vật phẩm, từ chối xóa và xóa thành công. Mã lỗi được trả cho adapter, chưa nối văn bản tại UI.
 - CTest Linux Release, ASan/UBSan 15/15. Godot headless test_core_dialog, test_lua_dialog, test_shop_lifetime, test_mailbox đạt. Cơ chế sinh mẫu C# vẫn dùng scripts/compare_reference.py của client. native/core_reference.py chỉ đổi script chạy trong tiến trình kiểm thử riêng.
+
+## Bạn bè và tổ đội
+
+- Đối chiếu tạo và xóa quan hệ, lời mời trùng, danh sách trùng ID và các dạng yêu cầu tổ đội. Tách danh sách trên cửa sổ với danh sách trực tiếp, giữ thứ tự đồng đội, cập nhật thuộc tính, vị trí, đội trưởng và thành viên rời nhóm.
+- Linux Godot headless đạt test_core_social trên snapshot và bản ghép thử có serial lời mời. test_team_contracts, test_interaction_guards, test_scene_headers và CTest Release, ASan/UBSan 16/16 đạt. Chưa đối chiếu đầy đủ thông báo theo ngôn ngữ và chưa nối runtime. Hai handler giữ PORTING.
