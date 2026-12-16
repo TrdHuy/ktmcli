@@ -36,7 +36,9 @@ static func use_target(row:Dictionary,current:int,groups:Dictionary,markers:Dict
 	var grid := Vector2i(int(parts[0]),int(parts[1]))
 	var here := int(row.DestMapCode)==current
 	if row.DestMapCode<0:
-		here = groups.get(str(int(row.DestMapCode)),{}).get("maps",[]).has(current)
+		# JSON map IDs are floats. Unity compares the integer values in MapGroup.Maps.
+		var members:Array = groups.get(str(int(row.DestMapCode)),{}).get("maps",[])
+		here = members.any(func(code): return int(code)==current)
 	if here:
 		if grid.x==-1 or grid.y==-1:
 			var npcs := MapPoints.positions(markers,"npc")
