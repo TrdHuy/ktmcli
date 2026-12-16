@@ -1,5 +1,6 @@
 extends RefCounted
 
+const EnemyOrder = preload("res://game/enemy_order.gd")
 const Core = preload("res://game/battle_core.gd")
 
 const Intervals = preload("res://game/combat_intervals.gd")
@@ -80,9 +81,9 @@ static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,
 		return script_search(data,players,hero,allowed,factions,radius,pk,only_players,code,exclude,skip)
 	var peers := []
 	var source := element(factions,data.get("faction",0))
-	if code<=0 and allowed:
+	if allowed:
 		for id in players:
-			if id==skip or exclude.has(id) or not challenge(data,players,id,allowed):
+			if not challenge(data,players,id,allowed):
 				continue
 			var actor:Dictionary = players[id]
 			peers.append([id,actor.hp,actor.point,element(factions,data.nearby[id].get(4,0))])
@@ -105,7 +106,7 @@ static func script_search(data:Dictionary,players:Dictionary,hero:Vector2,allowe
 	var rows := []
 	if allowed:
 		var source := element(factions,data.get("faction",0))
-		for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,players,data.get("player_slots"),true):
+		for id in players:
 			if not challenge(data,players,id,allowed):
 				continue
 			var other := element(factions,data.nearby[id].get(4,0))
@@ -114,7 +115,7 @@ static func script_search(data:Dictionary,players:Dictionary,hero:Vector2,allowe
 				"conquers":source>=0 and source<CONQUERS.size() and CONQUERS[source]==other})
 	var creatures:Dictionary = data.get("creatures",{})
 	var monsters:Dictionary = data.get("monsters",{})
-	for id in Registry.matches(Registry.Kind.MONSTER,Registry.Family.SPRITE,monsters,data.get("monster_slots"),true):
+	for id in monsters:
 		var mob:Dictionary = monsters[id]
 		if not Casting.eligible(mob,data.camp):
 			continue

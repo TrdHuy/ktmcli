@@ -51,12 +51,51 @@ func targets(oracle:bool):
 	data.auto_config[1][9] = false
 	data.auto_config[1][10] = false
 	actors.clear()
+	data.monsters.clear()
 	data.nearby.clear()
 	for id in range(1,27):
 		actors[id] = {"point":Vector2(10,0),"hp":5}
 		data.nearby[id] = {4:2,10:3}
 		if id>=14:
 			var selected := Target.search(data,actors,Vector2.ZERO,true,factions,45,true,true,0,{1:true},-1)
-			assert(selected>1 and selected<=id)
+			assert(selected==(2 if id<=16 else id-2))
 			if oracle:
 				print("tie ",id," ",selected)
+	# Mono sorts every valid enemy, then applies predicates and the radius.
+	# At 17 equal keys the first four IDs become 1,15,14,13.
+	for id in range(18,27):
+		actors.erase(id)
+	assert(Target.search(data,actors,Vector2.ZERO,true,factions,-1,true,true,0,{},1)==15)
+	assert(Target.search(data,actors,Vector2.ZERO,true,factions,45,true,true,0,{1:true},15)==14)
+	actors[15].point.x = 10.5
+	assert(Target.search(data,actors,Vector2.ZERO,true,factions,10,true,true,0,{1:true},-1)==14)
+	assert(Target.search(data,actors,Vector2.ZERO,true,factions,11,true,true,0,{1:true},-1)==15)
+	actors[17].dead = true
+	assert(Target.search(data,actors,Vector2.ZERO,true,factions,45,true,true,0,{1:true},-1)==2)
+	# A valid monster participates in the sort even in player-only search.
+	data.monsters[101] = Fixtures.mob(10,5,0)
+	assert(Target.search(data,actors,Vector2.ZERO,true,factions,45,true,true,0,{1:true},-1)==15)
+
+	# Recursion boundaries and truncated differences (Unity Mono oracle).
+	data.monsters.clear()
+	actors.clear()
+	data.nearby.clear()
+	var ignored := {}
+	var expected := {2:2,3:2,4:2,8:8,16:14,17:17,18:14,32:23,33:23,64:23,65:47,129:71,257:122}
+	for id in range(1,258):
+		actors[id] = {"point":Vector2(((id*53+13)%41)/4.0,0),"hp":5}
+		data.nearby[id] = {4:2,10:3}
+		if id%3!=2:
+			ignored[id] = true
+		if expected.has(id):
+			var choice := Target.search(data,actors,Vector2.ZERO,true,factions,-1,true,true,0,ignored,-1)
+			assert(choice==expected[id])
+			if oracle:
+				print("mix ",id," ",choice)
+
+	# The hunt predicate and the farm type filter are also post-sort.
+	for id in range(1,18):
+		data.monsters[id] = Fixtures.mob(10,5,3 if id==1 else 0,25 if id==1 else 23)
+	assert(Target.search(data,{},Vector2.ZERO,false,{},45,false,false,23,{},-1)==15)
+	data.auto_config[3][6] = true
+	assert(Target.search(data,{},Vector2.ZERO,false,{},45,false,false,0,{},-1)==15)

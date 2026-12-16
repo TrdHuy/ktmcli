@@ -54,7 +54,7 @@ public:
         game::TargetRules rules{prefs.get(10,false),prefs.get(9,false),
                                 farm.get(7,false),farm.get(6,false)};
         std::vector<game::Monster> monsters;
-        if (!only_players) {
+        if (data.has("monsters")) {
             Dictionary units = data.get("monsters",Dictionary());
             Dictionary live = data.get("creatures",Dictionary());
             auto keys = units.keys();
