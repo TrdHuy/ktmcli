@@ -19,6 +19,9 @@ func plan(items:Array):
 	transfer = {"total":total}
 	complete = 0
 	done = 0
+	speed = 0
+	sample_time = 0
+	sample_bytes = 0
 	size = 0
 	file = ""
 
@@ -36,7 +39,9 @@ func finish():
 	speed = 0
 
 func snapshot(now:int) -> Dictionary:
-	var count:int = transfer.request.get_downloaded_bytes() if transfer.has("request") else 0
+	var count:int = transfer.get("waiting_bytes",0)
+	if transfer.has("request"):
+		count = transfer.request.get_downloaded_bytes()
 	return measure(now,count)
 
 func measure(now:int,count:int) -> Dictionary:
