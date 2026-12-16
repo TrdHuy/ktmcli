@@ -98,6 +98,21 @@ IEnumerable<object> SetCases() {
         }
     }
 }
+IEnumerable<object> SignetCases() {
+    int cap = Loader.SignetExps.Keys.Max();
+    foreach (var (level, tier) in Loader.SignetExps)
+        foreach (int stones in new[]{0,1,100,1000}) {
+            int xp = stones==1 ? Math.Max(0,tier.UpgardeExp-10) : 0;
+            int next=0, rest=0;
+            try {
+                KTGlobal.CalculateSignetEnhance(stones,level,xp,out next,out rest);
+            } catch (KeyNotFoundException) when (next==cap+1 && Loader.SignetExps[cap].UpgardeExp==0) {
+                // Distinguish the reference's out-of-table read from a valid projection.
+                next=-1;
+            }
+            yield return new {level,stones,xp,next,rest};
+        }
+}
 using var output = new StreamWriter("equipment.jsonl");
 for (int a = -1; a <= 6; a++)
     for (int b = -1; b <= 6; b++)
@@ -113,7 +128,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
