@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Scene coordinates are pixels. Map labels only refresh on a grid crossing.
+# The map icon and GM readout track pixels independently of grid crossings.
 const CELL := 20.0
 var grid := Vector2i(-1,-1)
 var sample := Vector2.ZERO
@@ -10,11 +10,11 @@ func reset():
 	sample = Vector2.ZERO
 
 func observe(point:Vector2) -> bool:
-	var current := Vector2i(point/CELL)
+	sample = Vector2(Vector2i(point))
+	var current := Vector2i(sample/CELL)
 	if current==grid:
 		return false
 	grid = current
-	sample = Vector2(Vector2i(point))
 	return true
 
 static func restore_buffs(id:int,session:Dictionary,skills:Dictionary,icons:Dictionary,effects,magic):
