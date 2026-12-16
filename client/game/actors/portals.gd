@@ -17,7 +17,7 @@ func reset(playing:bool,points:Array,maps,now:int):
 		if int(point[0])==-1 or (maps!=null and not maps.has(str(int(point[4])))):
 			continue
 		active.append(point)
-		var visual := {"tint":Color.WHITE,"phase":-1.0}
+		var visual := {"depth":0.0,"tint":Color.WHITE,"phase":-1.0}
 		units.append([point[0],"portal",point[1],point[2],point[3],0,false,visual])
 
 func tick(now:int,zones:PackedByteArray,side:int):
@@ -30,6 +30,8 @@ func tick(now:int,zones:PackedByteArray,side:int):
 	for row in units:
 		var visual:Dictionary = row[7]
 		visual.phase = phase
+		if sample:
+			visual.depth = row[4]
 		if not sample or side<=0 or zones.size()!=side*side:
 			continue
 		var cell := Vector2i(Vector2(row[3],row[4])/20.0)

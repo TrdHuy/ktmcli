@@ -108,7 +108,16 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 				if unavailable.has(key) and action!="normalstand1":
 					key = "%s/%d/normalstand1"%[str(row[1]),heading]
 				var visual:Dictionary = row[7] if row[1] is String else unit
-				items.append({"trail":unit.dash.trail if unit.has("dash") else null,"key":key,"actor":actor,"pos":pos,"title":row[2] if row[2] is String else "",
+				var depth:float = point.y
+				if row[1] is String:
+					depth = visual.get("depth",depth)
+				elif unit.has("conditions"):
+					depth = unit.conditions.opacity.depth
+				elif unit.has("opacity"):
+					depth = unit.opacity.depth
+				elif residents.active.has(row[0]):
+					depth = residents.active[row[0]].opacity.depth
+				items.append({"depth":depth,"trail":unit.dash.trail if unit.has("dash") else null,"key":key,"actor":actor,"pos":pos,"title":row[2] if row[2] is String else "",
 					"tint":visual.get("tint",Color.WHITE) if row[6] or row[1] is String else residents.tint(row[0]),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 

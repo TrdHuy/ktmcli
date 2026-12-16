@@ -31,6 +31,6 @@ static func hold(peer:Dictionary,paused:bool,hidden:bool) -> bool:
 static func present(peer:Dictionary,id:int,where:Vector2,stall:String,pose:Dictionary={}) -> Dictionary:
 	if pose:
 		peer.model_frame = pose
-	var entry := {"id":id,"pos":where,"title":peer.title,"stall":stall,"tint":peer.conditions.tint()}
+	var entry := {"depth":peer.conditions.opacity.depth,"id":id,"pos":where,"title":peer.title,"stall":stall,"tint":peer.conditions.tint()}
 	entry.merge(peer.model_frame)
 	return entry

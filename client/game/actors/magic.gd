@@ -321,7 +321,9 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		if frame<0:
 			auras.erase(id)
 			continue
-		result.append(Fx.frame(job,points.get(id.x,dead.get(id.x)),clip,frame,clip.ground))
+		var layer := Fx.frame(job,points.get(id.x,dead.get(id.x)),clip,frame,clip.ground)
+		layer.owner = id.x
+		result.append(layer)
 	return result
 
 func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):
