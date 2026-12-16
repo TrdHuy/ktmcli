@@ -4,17 +4,25 @@ const REFERENCE := Vector2(2230,1080)
 const SIGN := Vector2(301.6803,42.82528)
 var plate := StyleBoxTexture.new()
 var active := {}
-var free_signs := []
+var pool := preload("res://ui/element_pool.gd").new(preload("res://ui/hud/header_slots.gd").CAPACITY)
 var selected := 0
 var generation := -1
 var tick := 0
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
+	# Five seller signs plus the five floating notices fit the initial
+	# ten-Control budget. Other header styles are drawn directly.
+	for i in 5:
+		if pool.can_grow():
+			add_sign()
 
 func allocate() -> Button:
-	if free_signs:
-		return free_signs.pop_back()
+	if not pool.size() and pool.can_grow():
+		add_sign()
+	return pool.take()
+
+func add_sign():
 	var sign := Button.new()
 	sign.focus_mode = FOCUS_NONE
 	sign.clip_text = true
@@ -26,15 +34,14 @@ func allocate() -> Button:
 		sign.add_theme_stylebox_override(state,plate)
 		sign.add_theme_color_override("font_color" if state=="normal" else "font_"+state+"_color",Color("f8ff00"))
 	add_child(sign)
-	return sign
+	pool.register(sign)
 
 func release(id:int):
 	var sign:Button = active[id].sign
-	sign.hide()
+	pool.release(sign,active[id].token)
 	sign.pressed.disconnect(active[id].callback)
 	sign.text = ""
 	active.erase(id)
-	free_signs.append(sign)
 	if selected==id:
 		selected = 0
 
@@ -58,6 +65,17 @@ func update_rows(rows:Array,vendors:Dictionary,own:String,zoom:float,scene:int,n
 		for id in active.keys():
 			release(id)
 		generation = scene
+	# A busy scene can replace every seller during a single update.
+	# Release retired signs before allocating the new ones at capacity.
+	if active and active.size()+rows.size()>pool.capacity:
+		var remaining := {}
+		for row in rows:
+			var title:String = own if row.leader else vendors.get(row.id,"")
+			if title:
+				remaining[row.id] = true
+		for id in active.keys():
+			if not remaining.has(id):
+				release(id)
 	tick += 1
 	var ratio := get_viewport_rect().size/REFERENCE
 	var scale_factor := minf(ratio.x,ratio.y)
@@ -66,14 +84,18 @@ func update_rows(rows:Array,vendors:Dictionary,own:String,zoom:float,scene:int,n
 		if not text:
 			continue
 		var id:int = row.id
-		if active.has(id) and active[id].leader!=row.leader:
+		var serial:int = row.get("serial",0)
+		if active.has(id) and (active[id].leader!=row.leader or active[id].serial!=serial):
 			release(id)
 		if not active.has(id):
 			var sign := allocate()
+			if not sign:
+				continue
 			sign.hide()
 			var clicked := pick.bind(id)
 			sign.pressed.connect(clicked)
-			active[id] = {"sign":sign,"leader":row.leader,"callback":clicked,"due":now+(1000 if row.leader else 100)}
+			active[id] = {"sign":sign,"token":pool.busy[sign],"serial":serial,
+				"leader":row.leader,"callback":clicked,"due":now+(1000 if row.leader else 100)}
 		var entry:Dictionary = active[id]
 		entry.seen = tick
 		var label:Button = entry.sign

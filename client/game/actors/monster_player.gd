@@ -19,6 +19,24 @@ var period := 1.0
 var repeat := false
 var remaining := 0
 
+func clear():
+	key = ""
+	serial = -1
+	cursor = 0
+	shown = -1
+	last_time = 0.0
+	wait = 0.0
+	ended = false
+	voiced = false
+	disabled = false
+	resume_stand = false
+	image = null
+	rect = null
+	seen = 0
+	period = 1.0
+	repeat = false
+	remaining = 0
+
 func bind(next:String,revision:int,unit:Dictionary,now:float):
 	var action := next.get_slice("/",2)
 	# Both attack calls continue the prior cursor, even if it is past

@@ -55,7 +55,7 @@ static func samples(raw:PackedByteArray,meta:Dictionary) -> PackedFloat32Array:
 # Runtime clips are ref-counted resources. Keep the ownership marker on
 # the clip itself so no global table retains assets after a map change.
 static func forget(clip:Variant) -> bool:
-	if not clip is AudioStreamWAV or not clip.has_meta(&"_runtime_pcm"):
+	if not clip is AudioStreamWAV or clip.get_meta(&"_runtime_pcm",0)!=clip.get_instance_id():
 		return false
 	clip.remove_meta(&"_runtime_pcm")
 	return true
@@ -66,7 +66,7 @@ static func stream(raw:PackedByteArray,name:="") -> AudioStreamWAV:
 		return null
 	var clip := AudioStreamWAV.new()
 	clip.resource_name = name
-	clip.set_meta(&"_runtime_pcm",true)
+	clip.set_meta(&"_runtime_pcm",clip.get_instance_id())
 	clip.stereo = meta.channels==2
 	clip.mix_rate = meta.rate
 	# Godot WAV playback supports at most 16 signed bits per sample.

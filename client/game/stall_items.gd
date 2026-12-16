@@ -24,6 +24,6 @@ static func decorate(rows:Array,items:Dictionary,icons:Dictionary,rating) -> Arr
 		if item.IsEquip:
 			var score:Dictionary = rating.calculate(item,source.get(4,0),source.get(14) if source.get(14)!=null else {})
 			entry.color = rating.score_color(score)
-			entry.tier = clampi(int((int(score.get("StarLevel",0))-11)/2),0,4)
+			entry.tier = preload("res://game/equipment.gd").tier(int(score.get("StarLevel",0)))
 		result.append(entry)
 	return result

@@ -114,6 +114,7 @@ func present(row:Dictionary,local_input:=false):
 		changed(edit.text)
 	elif kind==2 and not params.is_empty():
 		edit.text = params[0]
+	accept.visible = not local_input or kind!=0 or row.get("show_ok",true)
 	cancel.visible = kind!=0 or params[0].to_int()==1
 	accept.position.x = 68 if cancel.visible else 181
 	show()
@@ -140,7 +141,7 @@ func adjust(delta:int):
 		changed(edit.text)
 
 func reply(ok:bool):
-	if not visible or not ok and not cancel.visible:
+	if not visible or not (accept.visible if ok else cancel.visible):
 		return
 	if details.has("pin"):
 		if ok:

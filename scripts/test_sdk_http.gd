@@ -68,6 +68,7 @@ func check_reads():
 
 class Offline extends Driver:
 	var pending := []
+	var stages := []
 	var created := []
 
 	# Simulate a one-hour wall-clock correction after the driver started.
@@ -85,6 +86,7 @@ class Offline extends Driver:
 		assert(not pending.is_empty())
 		var request := FakeRequest.new()
 		request.expected = pending.pop_front()
+		stages.append(login_wait)
 		created.append(weakref(request))
 		return request
 
@@ -141,8 +143,10 @@ func verify():
 		driver.timing.local_minus_server = offset
 		@warning_ignore("integer_division")
 		var stamp:int = (8077184001230000-offset)/10000
+		driver.stages.clear()
 		driver.pending = [login,{"path":verify_path,"body":identity,"stamp":stamp},{"path":"GetServerList.aspx","body":list}]
 		assert(await driver.login("sample","mock") and driver.pending.is_empty())
+		assert(driver.stages==["login","login","directory"])
 	assert(driver.verified_account.uid=="7" and driver.failure.is_empty())
 	await process_frame
 	for ref in driver.created:

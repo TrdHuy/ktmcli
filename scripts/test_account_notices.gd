@@ -12,10 +12,183 @@ class Offline extends "res://infra/network/driver/session.gd":
 		sdk_unavailable = down
 		return {}
 
+class Waiting extends "res://infra/network/driver/session.gd":
+	var stages := []
+
+	func connect_qa() -> bool:
+		return true
+
+	func request(command:int,_body:String) -> PackedByteArray:
+		stages.append([command,login_wait])
+		match command:
+			20:
+				return "7:mock:mock:0".to_utf8_buffer()
+			100:
+				return "3".to_utf8_buffer()
+			101:
+				return "1:9$0$0$Mock$5$0$".to_utf8_buffer()
+		assert(false)
+		return PackedByteArray()
+
+class VillageReply extends Waiting:
+	var body := "1:X"
+
+	func login(_account:String,_password:String) -> bool:
+		return await open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"})
+
+	func request(command:int,data:String) -> PackedByteArray:
+		if command==101:
+			return "0:".to_utf8_buffer()
+		if command==40000:
+			return body.to_utf8_buffer()
+		return await super.request(command,data)
+
+	func check_role_connection() -> bool:
+		return true
+
+func check_villages():
+	var session := preload("res://infra/network/session.gd").new()
+	session.driver.free()
+	var driver := VillageReply.new()
+	session.driver = driver
+	root.add_child(session)
+	await session.perform("login",{"user":"mock","password":"mock"})
+	assert(session.phase=="creation" and driver.villages.is_empty())
+	var state := session.snapshot()
+	var message := preload("res://app/client_dialog.gd").session(state.phase,state.failure,state.failure_title)
+	assert(message.title=="Lỗi" and message.content.contains("danh sách tân thủ thôn"))
+	var popup := Dialog.new()
+	root.add_child(popup)
+	popup.present(message)
+	popup.reply(true)
+	assert(not popup.visible and not popup.events and session.phase=="creation")
+	popup.free()
+	for value in ["1:2147483648","-2147483649","1::2","1:x"]:
+		driver.body = value
+		session.phase = "roster"
+		await session.perform("new_role",{})
+		assert(session.phase=="creation" and driver.failure==message.content and not driver.villages)
+	driver.body = "1: 7 :+8"
+	session.phase = "roster"
+	await session.perform("new_role",{})
+	assert(session.phase=="creation" and not driver.failure and driver.villages==[1,7,8])
+	driver.body = ""
+	session.phase = "roster"
+	await session.perform("new_role",{})
+	assert(session.phase=="guest" and not driver.failure)
+	session.free()
+
+class History:
+	func select(_id:int):
+		pass
+
+class Delayed extends Waiting:
+	signal requested
+	signal resume
+	var wait_for := 101
+
+	func login(_account:String,_password:String) -> bool:
+		return await open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"})
+
+	func request(command:int,body:String) -> PackedByteArray:
+		if command==wait_for:
+			requested.emit()
+			await resume
+			return ("1:9$0$0$Mock$5$0$" if command==101 else "1:invalid").to_utf8_buffer()
+		if command==101:
+			return "0:".to_utf8_buffer()
+		return await super.request(command,body)
+
+func check_back(command:int,from_servers:bool):
+	var session := preload("res://infra/network/session.gd").new()
+	session.driver.free()
+	var driver := Delayed.new()
+	driver.wait_for = command
+	session.driver = driver
+	root.add_child(session)
+	if from_servers:
+		driver.history = History.new()
+		driver.directory.by_id = {1:{7:4}}
+		driver.directory.groups = [{}]
+		driver.settings = {"forwards":{"1":1}}
+		driver.verified_account = {"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}
+		session.phase = "servers"
+		session.perform("server",{"id":1})
+	else:
+		session.perform("login",{"user":"mock","password":"mock"})
+	await driver.requested
+	assert(session.phase=="authenticating" and driver.login_wait=="role_list_sent")
+	var flow := preload("res://app/flow.gd").new()
+	flow.observe({"phase":session.phase})
+	for action in ["role_back","role_exit"]:
+		assert(not flow.decide({"op":action}))
+		flow.login_wait = driver.login_wait
+		assert(not flow.decide({"op":"new_role"}))
+		assert(flow.decide({"op":action})==action)
+		flow.observe({"phase":session.phase})
+	await session.perform("role_back",{})
+	var expected := "servers" if from_servers else "guest"
+	assert(session.phase==expected and not driver.role_id)
+	driver.resume.emit()
+	await process_frame
+	assert(session.phase==expected and not driver.identity and not driver.roster and not driver.villages)
+	assert(driver.verified_account.is_empty()!=from_servers)
+	session.free()
+
+func check_waiting():
+	var scene := preload("test_advertise_item.gd").Scene.new()
+	root.add_child(scene)
+	var session = scene.infra.connection
+	session.driver.free()
+	var driver := Waiting.new()
+	session.driver = driver
+	session.add_child(driver)
+	session.phase = "authenticating"
+	assert(await driver.open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}))
+	assert(driver.stages==[[20,"server"],[100,"roster"],[101,"role_list_sent"]])
+	var dialog = scene.ui.client_dialog
+	var form = scene.ui.form
+	scene.ui.show_session({"phase":"authenticating","role":0,"enabled":true})
+	assert(not form.await_roster({}) and form.login.visible)
+	var store = preload("test_sprite_bundles.gd").LocalPack.new()
+	scene.infra.content.store = store
+	scene.infra.content.active = {"packs":{"intro":{"path":"fixture"}}}
+	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
+	var skins := {"scene":image,"enter":image,"exit":image,"back":image}
+	assert(scene.infra.sprite_bundles.acquire("fixture",{"role_intro":skins}))
+	for step in [["login","Đang kiểm tra"],["directory","Đang tải thông tin Server..."],["server","Đang kết nối tới Server..."],["roster","Đang tải danh sách nhân vật"]]:
+		driver.login_wait = step[0]
+		scene.show_login_wait(scene.infra.session().login_wait)
+		assert(dialog.visible and dialog.current.content.begins_with(step[1]))
+		assert(not dialog.accept.visible and not dialog.cancel.visible)
+		assert(form.frame.visible==(step[0]=="roster"))
+		assert(form.login.visible==(step[0]=="login"))
+	assert(not form.login.visible and not scene.ui.hud.visible)
+	assert(not form.picker.visible and not form.picker.intros and not form.picker.sheets)
+	assert(form.frame.enter.visible and form.frame.scene.texture==image)
+	assert(not form.frame.back.disabled and not form.frame.exit_game.disabled)
+	driver.login_wait = "role_list_sent"
+	scene.show_login_wait(scene.infra.session().login_wait)
+	assert(not dialog.visible and not dialog.events)
+	assert(scene.infra.sprite_bundles.references("fixture")==2)
+	form.frame.enter.pressed.emit()
+	scene.ui.drain()
+	assert(dialog.current.content=="Xin hãy chọn một nhân vật." and not form.events)
+	dialog.accept.pressed.emit()
+	scene.ui.show_session({"phase":"roster","role":0,"enabled":true,"choices":[{"name":"Test","level":2,"sex":0}]})
+	assert(form.picker.visible and not form.frame.back.disabled and not form.frame.exit_game.disabled)
+	scene.infra.release_roster()
+	assert(scene.infra.sprite_bundles.references("fixture")==1)
+	scene.free()
+
 func _initialize():
 	verify.call_deferred()
 
 func verify():
+	await check_waiting()
+	await check_villages()
+	await check_back(101,true)
+	await check_back(40000,false)
 	var form := Form.new()
 	var popup := Dialog.new()
 	root.add_child(form)

@@ -35,8 +35,27 @@ partial class Probe {
                     "attack"=>new Job(KE_NPC_DOING.do_attack),
                     _=>null
                 };
-                Console.WriteLine(JsonSerializer.Serialize(new {mode,key,ready=actor.IsReadyToMove}));
+                Console.WriteLine(JsonSerializer.Serialize(new {
+                    mode,key,ready=actor.IsReadyToMove,
+                    timing=mode=="idle" && key==6 ? States() : null
+                }));
             }
+        }
+    }
+
+    static IEnumerable<object> States() {
+        foreach (int key in new[]{2,6,21})
+        foreach (int fps in new[]{10,30,60,90,120,144})
+        foreach (float duration in new[]{0.1f,0.2f,0.5f,1f,2.5f}) {
+            var body=new Probe();
+            body.AddSeriesState((KE_STATE)key,duration);
+            Time.deltaTime=1f/fps;
+            int frame=0;
+            while(body.seriesStates.Count>0 && frame<fps*4) {
+                frame++;
+                body.RefreshSeriesStateDisplay();
+            }
+            yield return new {key,fps,duration,frame,hurt=body.wound};
         }
     }
 
@@ -60,7 +79,8 @@ partial class Probe {
     Job doingAction;
     bool IsCurrentActionCompleted()=>doingAction==null;
     void StopMove()=>stopped=true;
-    void DoHurt(float duration) {}
+    float wound;
+    void DoHurt(float duration) {wound=duration;}
     void PauseCurrentAction() {}
     void ResumeCurrentAction() {}
 }

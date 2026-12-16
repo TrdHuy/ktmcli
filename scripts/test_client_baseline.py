@@ -14,6 +14,43 @@ CASES = ("BaselineTests", "ConnectionTests", "FramingTests", "PacketTests", "Dto
 SUPPORT = ("DiagnosticSink", "DisplayOnlyStub", "WireHex")
 EDITOR = ("ClientBaselineTests", "WindowsCryptoTests", "ResourceSliceTests")
 
+SUPPORT_CHECKS = r"""
+using System;
+using System.IO;
+using NUnit.Framework;
+
+[NonParallelizable]
+public class BoundaryTests {
+    sealed class Unprintable : Exception {
+        public override string ToString() => throw new InvalidOperationException();
+    }
+
+    [Test]
+    public void DiagnosticsDoNotReadOrPrintTheirArgument() {
+        var output = Console.Out;
+        var errors = Console.Error;
+        using var sink = new StringWriter();
+        try {
+            Console.SetOut(sink);
+            Console.SetError(sink);
+            var sample = new Unprintable();
+            KTDebug.Log(sample);
+            KTDebug.LogError(sample);
+            KTDebug.LogException(sample);
+        } finally {
+            Console.SetOut(output);
+            Console.SetError(errors);
+        }
+        Assert.That(sink.ToString(), Is.Empty);
+    }
+
+    [Test]
+    public void ProtocolFixturesRejectDisplayFormatting() {
+        Assert.Throws<NotSupportedException>(() => FSPlay.KiemVu.KTGlobal.BytesToString(1024L));
+    }
+}
+"""
+
 
 def prepare(root, suite, cases):
     folder = root / "tests" / suite
@@ -79,6 +116,9 @@ def run():
                                        ("EditorCrypto", EDITOR, EDITOR),
                                        ("WebGLTransport", ("SessionTests",), ("SessionTests",))]:
             project = prepare(root, suite, cases)
+            if suite == "ClientBaseline":
+                (project.parent / "BoundaryTests.cs").write_text(SUPPORT_CHECKS)
+                expected += ("BoundaryTests",)
             report_path = root / (suite + ".trx")
             subprocess.run(["dotnet", "test", project, "-c", "Release", "--nologo", "-v:q",
                             "--logger", f"trx;LogFileName={report_path.name}", "--results-directory", root],
@@ -95,6 +135,11 @@ def run():
                 assert captures == {prefix + kind + "_" + str(i) for i, kind in enumerate(kinds, 1)}
             if suite == "EditorCrypto":
                 assert len(results) == 18
+            if suite == "ClientBaseline":
+                extra = {"DiagnosticsDoNotReadOrPrintTheirArgument", "ProtocolFixturesRejectDisplayFormatting"}
+                assert extra <= {row.attrib["testName"] for row in results}
+                print("PASS two isolated baseline test doubles")
+                results = [row for row in results if row.attrib["testName"] not in extra]
             print(f"PASS {suite}: {len(results)} reference cases")
             if suite == "ClientBaseline":
                 (root / "packets.txt").write_bytes((project.parent / "windows-sortbytes.txt").read_bytes())

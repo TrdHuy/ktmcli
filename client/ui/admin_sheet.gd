@@ -1,7 +1,6 @@
 extends ColorRect
 
-# Only the visual editor is available. No catalog, secret or submission payload
-# belongs to the public client. A fresh session snapshot gates every action.
+# Pending requests belong to the role that opened this sheet.
 const ArtButton = preload("res://ui/sprite_button.gd")
 const SIZE := Vector2(1588,999)
 const UNAVAILABLE := "Phiên bản này chưa hỗ trợ lệnh GM."
@@ -14,7 +13,9 @@ var close := ArtButton.new()
 var scroll := ScrollContainer.new()
 var entries := VBoxContainer.new()
 var icons := {}
-var pending:Array[bool] = []
+var pending:Array[String] = []
+var owner_role := 0
+var submissions := []
 var reflow := 0
 
 func _init(textures:Dictionary={}):
@@ -128,12 +129,12 @@ func paste(template:String):
 
 func request():
 	if is_visible_in_tree():
-		# The source invokes its callback even after an empty-input notice.
-		# Only retain the emptiness bit. Never dispatch user text.
-		pending.append(command.text.is_empty())
+		pending.append(command.text)
 
 func dismiss():
 	hide()
+	owner_role = 0
+	submissions.clear()
 	command.release_focus()
 	command.clear()
 	pending.clear()
@@ -142,11 +143,20 @@ func refresh(data:Dictionary,opening:bool) -> Array:
 	if data.get("phase")!="playing" or data.get("gm_auth",0)!=1:
 		dismiss()
 		return []
+	if visible and owner_role!=data.get("role",0):
+		dismiss()
+		return []
 	if opening and not visible:
+		owner_role = data.get("role",0)
 		command.clear()
 		show()
 	var notices := []
-	for empty in pending:
-		notices.append(EMPTY if empty else UNAVAILABLE)
+	for text in pending:
+		if text.is_empty():
+			notices.append(EMPTY)
+		if owner_role>0 and data.get("editor_ready",false):
+			submissions.append({"op":"submit_editor","text":text,"role":owner_role})
+		elif not text.is_empty():
+			notices.append(UNAVAILABLE)
 	pending.clear()
 	return notices

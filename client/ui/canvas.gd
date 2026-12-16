@@ -69,3 +69,27 @@ func destroy_top():
 func destroy_underlay():
 	for child in underlay.get_children():
 		child.queue_free()
+
+# A touch which started in the world has no GUI capture. Godot can deliver
+# its release to the world even after a panel appears above the target.
+func blocks_release(point:Vector2) -> bool:
+	return is_visible_in_tree() and covers(self,point)
+
+static func covers(node:Node,point:Vector2) -> bool:
+	if node is Viewport or (node is CanvasItem and not node.visible):
+		return false
+	if node is Control:
+		var stop:bool = node.get_mouse_filter_with_override()==MOUSE_FILTER_STOP
+		if stop or node.clip_contents:
+			var transform:Transform2D = node.get_global_transform_with_canvas()
+			if transform.determinant()==0:
+				return false
+			var inside := Rect2(Vector2.ZERO,node.size).has_point(transform.affine_inverse()*point)
+			if inside and stop:
+				return true
+			if node.clip_contents and not inside:
+				return false
+	for i in range(node.get_child_count()-1,-1,-1):
+		if covers(node.get_child(i),point):
+			return true
+	return false

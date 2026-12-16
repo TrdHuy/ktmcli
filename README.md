@@ -95,7 +95,9 @@ Dùng cùng phiên bản dữ liệu đầu vào với phần địa hình. Các
 
 Đọc riêng số tham chiếu thiếu trong báo cáo tạo gói. `test_spells.gd` chỉ kiểm tra khả năng nạp các gói có trong chỉ mục. Bài kiểm tra này không xác nhận tất cả tham chiếu đều có tệp nguồn hay âm thanh phát đúng thời điểm trên thiết bị.
 
-### Chạy thử với máy chủ QA trên tablet
+### Kiểm thử và nghiệm thu Android trên tablet
+
+Dùng cùng một tablet cho các đợt tích hợp, đo hiệu năng và nghiệm thu cuối. Chỉ chạy các lệnh bên dưới trên ứng dụng QA. Giữ nguyên dữ liệu, thiết lập hệ thống và cache qua các lượt.
 
 Dùng SM-X236B ở chế độ ngang 1920×1200, đã mở khóa và cho phép ADB. Trỏ các cổng local 41911, 41970 và 42980 đến SDK, máy chủ game và CDN QA tương ứng. Dùng hồ sơ QA riêng, nhập sẵn `QA_USER` và `QA_PASSWORD` qua môi trường riêng của máy dev. Cần `adb` và `aapt` từ Android SDK.
 
@@ -116,6 +118,15 @@ Bản phát hành mặc định tắt phép đo này. Dùng đường dẫn tuy�
 ```sh
 bash scripts/package_load_perf.sh
 python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk out/field-perf.apk --perf --team --gates
+```
+
+Để kiểm tra thêm âm thanh đăng nhập, bảng ảnh đại diện, tin nhắn trống, cửa sổ cài đặt và nhịp đồng hồ 831, chạy lượt mở rộng sau. Lưu ảnh trong thư mục tạm ngoài Git, chỉ đăng ảnh đã soát nội dung. Lượt này không gửi tin nhắn, thay ảnh hay lưu cài đặt.
+
+```sh
+mkdir -p out/qa
+python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk out/field-perf.apk \
+  --perf --login-audio --team --portrait-image out/qa/portrait.png --chat \
+  --settings-image out/qa/settings.png --gates --clock
 ```
 
 Runner thêm `--ez ktmLoadPerf true` khi khởi chạy. Bỏ `--perf` để kiểm tra cùng APK không ghi log đo tải. Trên bản web phát triển, thêm `ktmLoadPerf=1` vào query. Mỗi hành trình có một số `flow` riêng trong log `[KTMLoadPerf]`.

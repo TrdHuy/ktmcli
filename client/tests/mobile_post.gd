@@ -11,15 +11,27 @@ static func run(root,camera):
 		Vector2i(240,135),Vector2i(480,270),Vector2i(960,540)])
 	assert(high.levels==6 and high.sizes[6]==Vector2i(30,16))
 	assert(is_equal_approx(medium.radius,0.4534453) and is_equal_approx(high.radius,0.7034453))
-	for quality in [2,3,1,0]:
-		camera.configure(quality)
-		if quality:
-			assert(camera.output and camera.buffers.size()>=2)
-			var original = camera.buffers[0]
-			camera.configure(quality)
-			assert(camera.buffers.front()==original)
-		else:
-			assert(camera.buffers.is_empty() and not camera.output)
+	# Visit every directed transition, including saving an unchanged preset.
+	for source in 4:
+		for target in 4:
+			camera.configure(source)
+			var previous = camera.output
+			camera.configure(target)
+			assert(camera.preset==target)
+			if source!=target and source:
+				assert(not is_instance_valid(previous))
+			if not target:
+				assert(camera.buffers.is_empty() and not camera.output)
+				assert(not camera.world.custom_viewport or camera.world.custom_viewport==root)
+				continue
+			assert(camera.world.custom_viewport==camera.buffers.front())
+			assert(camera.output.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+			if source==target:
+				assert(camera.output==previous)
+			if target==1:
+				assert(camera.buffers.size()==4 and camera.output.material.shader==preload("res://game/camera/bloom.gdshader"))
+			else:
+				assert(camera.output.material.shader==camera.VOLUME_FILTER)
 	camera.free()
 	print("PASS mobile and volume profile dimensions, diffusion, quality changes and bypass")
 
@@ -82,14 +94,15 @@ static func gpu(root,camera):
 	var actual := scan(image)
 	for x in actual.size():
 		var u := (x+0.5)*row.size()/actual.size()-0.5
-		var energy := maxf(0.0,sqrt(sample(row,u))-0.5)
-		var expected := sqrt(baseline.get_pixel(x,180).r)+pow(energy*0.3,2)
-		assert(absf(actual[x]-expected*expected)<=0.009,"composite pixel %d"%x)
+		# The scene is authored in Gamma. Threshold directly in that space.
+		var energy := maxf(0.0,sample(row,u)-0.5)
+		var expected := baseline.get_pixel(x,180).r+energy*0.3
+		assert(absf(actual[x]-expected)<=0.009,"composite pixel %d expected %f got %f"%[x,expected,actual[x]])
 	assert(actual[100]>baseline.get_pixel(100,180).r+0.02)
 	assert(is_equal_approx(actual[500],baseline.get_pixel(500,180).r))
 	var base := baseline.get_pixel(100,180)
-	var green := sqrt(base.g)+pow(0.3*(sqrt(base.r)-0.5),2)*base.g/base.r
-	assert(absf(image.get_pixel(100,180).g-green*green)<=0.009)
+	var green := base.g+0.3*(base.r-0.5)*base.g/base.r
+	assert(absf(image.get_pixel(100,180).g-green)<=0.009)
 	for level in [0,1,2,1,3]:
 		camera.configure(level)
 		if level in [2,3]:
@@ -123,11 +136,37 @@ static func gpu(root,camera):
 	assert(camera.buffers.back().size==camera.buffers[1].size)
 	assert(root.get_texture().get_image().get_pixel(150,150)==baseline.get_pixel(500,180))
 	ui.free()
+	await gamma_colors(root,camera)
 	camera.free()
 	print("PASS GPU mobile bloom scanlines, hard knee, color, HUD isolation and quality toggles")
 	print("PASS GPU volume bloom, both gamma variants, independent level sums and odd resize")
 
 # Evaluate a uniform-height stripe through the independent sum-of-levels formula.
+# Sample flat patches away from the filter edges. Exercise independent
+# dominant channels, ties, the hard knee, darkness and output saturation.
+static func gamma_colors(root,camera):
+	var patches := [Color.BLACK,Color(0.49,0.49,0.49),Color(0.51,0.51,0.51),Color.WHITE,
+		Color(0.8,0.3,0.2),Color(0.3,0.8,0.2),Color(0.2,0.3,0.8),Color(0.9,0.2,0.9)]
+	camera.configure(0)
+	root.size = Vector2i(640,360)
+	for i in patches.size():
+		block(camera.world,Vector2(i%4,floori(i/4.0))*Vector2(320,360),Vector2(320,360),patches[i])
+	await RenderingServer.frame_post_draw
+	var base:Image = root.get_texture().get_image()
+	camera.configure(1)
+	await RenderingServer.frame_post_draw
+	var result:Image = root.get_texture().get_image()
+	for i in patches.size():
+		var p := Vector2i(80+160*(i%4),90+180*floori(i/4.0))
+		var original := base.get_pixelv(p)
+		var peak := maxf(original.r,maxf(original.g,original.b))
+		var glow := 0.3*maxf(peak-0.5,0.0)/maxf(peak,0.00001)
+		for c in 3:
+			assert(absf(original[c]-patches[i][c])<0.005)
+			var expected := minf(1,original[c]*(1+glow))
+			assert(absf(result.get_pixelv(p)[c]-expected)<0.005)
+	print("PASS gamma RGB threshold, ties, saturation and black")
+
 static func box(source:PackedFloat32Array,width:int,radius:float) -> PackedFloat32Array:
 	var values := PackedFloat32Array()
 	for i in width:

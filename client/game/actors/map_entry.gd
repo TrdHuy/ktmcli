@@ -50,10 +50,14 @@ static func leader_visible(sprites,state:Dictionary) -> bool:
 			return false
 	return true
 
+# Camera viewport coordinates include 1.0 at the right and bottom edges.
+static func in_view(viewport:Rect2,point:Vector2) -> bool:
+	return point.x>=viewport.position.x and point.y>=viewport.position.y and point.x<=viewport.end.x and point.y<=viewport.end.y
+
 func visible_frames(now:int,sprites,monsters:Dictionary,pending:Array=[]) -> bool:
 	if started<0 or now-started<INITIAL_MS:
 		return false
-	if not sprites.is_visible_in_tree():
+	if not sprites.is_visible_in_tree() or not sprites.state:
 		blocker = "renderer"
 		return false
 	var state:Dictionary = sprites.state
@@ -67,11 +71,11 @@ func visible_frames(now:int,sprites,monsters:Dictionary,pending:Array=[]) -> boo
 			return false
 		# A living monster may still be waiting for its scene insertion slot.
 		for row in pending:
-			if row and row[9]>0 and viewport.has_point(state.origin+Vector2(row[6],-row[7])):
+			if row and row[9]>0 and in_view(viewport,state.origin+Vector2(row[6],-row[7])):
 				blocker = "monster_sprite"
 				return false
 		for entry in sprites.onscreen:
-			if not entry.hostile or entry.portal or not viewport.has_point(entry.pos):
+			if not entry.hostile or entry.portal or not in_view(viewport,entry.pos):
 				continue
 			if monsters.get(entry.actor[0],{}).get(9,0)<=0:
 				continue

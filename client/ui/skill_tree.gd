@@ -10,10 +10,9 @@ var points:Label
 var apply := Button.new()
 var keys := Button.new()
 var close := Button.new()
-var prompt := ConfirmationDialog.new()
+var prompt := preload("res://ui/decision_popup.gd").new()
 var cells := []
 var events := []
-var pending := {}
 var sheet:Texture2D
 var skill_sheet:Texture2D
 var icons := {}
@@ -47,11 +46,7 @@ func _ready():
 	board.scale = Vector2.ONE*2/3
 	panel.size = board.size*board.scale
 	add_child(prompt)
-	prompt.title = "Xác nhận"
-	prompt.ok_button_text = "Đồng ý"
-	prompt.cancel_button_text = "Hủy"
-	prompt.confirmed.connect(confirm)
-	prompt.canceled.connect(func():pending = {})
+	prompt.dialog.accept.pressed.connect(confirm)
 	place(board,tabs,72,107,1448,70)
 	tabs.add_theme_constant_override("separation",10)
 	label(board,53,902,216,40,29,"d6d3a4").text = "Điểm kỹ năng:"
@@ -75,8 +70,7 @@ func reset_if_hidden():
 	if not panel.visible:
 		last_scroll = 1.0
 		selected = -1
-		prompt.hide()
-		pending = {}
+		prompt.close()
 
 func emit(action:String,value:=-1):
 	if action=="save":
@@ -85,16 +79,23 @@ func emit(action:String,value:=-1):
 	events.append({"op":"tree","action":action,"index":value})
 
 func confirm():
-	if pending:
-		events.append(pending)
-		pending = {}
+	var decision := prompt.confirmed()
+	if decision and panel.visible:
+		events.append(decision)
 
-func ask(intent:Dictionary,message:String,original:int):
+func ask(intent:Dictionary,original:int,branch:=""):
 	mark(original)
-	pending = intent.duplicate()
-	pending.confirmed = true
-	prompt.dialog_text = message
-	prompt.popup_centered()
+	if intent.action=="save":
+		var prefix := "Xác nhận chọn nhánh phái "
+		prompt.confirm("Thông báo",prefix+branch+"?",intent,[[branch,"ffff00",prefix.length()]])
+		return
+	var changing:bool = intent.action=="tab"
+	var action := "chuyển Tab" if changing else "thoát"
+	var warning := "Điểm cộng vào kỹ năng vẫn chưa được lưu, nếu xác nhận %s bạn sẽ mất toàn bộ số điểm đã phân phối. Xác nhận %s?"%[action,"chuyển" if changing else "thoát"]
+	var parts := [["chưa được lưu","ffff00"],[action,"ffff00"],["mất toàn bộ","00ff00"],["đã phân phối","ffa500"]]
+	if not changing:
+		parts.append(["thoát","ffff00"])
+	prompt.confirm("Thông báo",warning,intent,parts)
 
 func region(x:int,y:int,w:int,h:int) -> Texture2D:
 	if not sheet:

@@ -48,7 +48,7 @@ var fetching := {}
 
 func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	progress.erase("response_code")
-	var key:String = item.sha256
+	var key:String = item.sha256.to_lower()
 	while fetching.has(key):
 		# Wait on this attempt, even if a caller starts a new attempt before
 		# the next frame. A failed batch must not retry once per waiter.
@@ -56,6 +56,8 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 		while not owner.done:
 			if owner.progress.has("request"):
 				progress.waiting_bytes = clampi(owner.progress.request.get_downloaded_bytes(),0,int(item.size))
+			elif owner.progress.has("waiting_bytes"):
+				progress.waiting_bytes = clampi(owner.progress.waiting_bytes,0,int(item.size))
 			await get_tree().process_frame
 		progress.erase("waiting_bytes")
 		if progress.has("scope") and progress.scope.retired:
@@ -80,6 +82,9 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	fetching.erase(key)
 	return ok
 
+func pack_cache():
+	return preload("res://infra/content/browser_pack_cache.gd").new() if OS.has_feature("web") else null
+
 func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	var file:String = store.path(item)
 	if store.verified(file,item):
@@ -88,7 +93,7 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		print("CACHE ",item.url)
 		return true
 	var part := file+".part"
-	var lease = preload("res://infra/content/browser_pack_cache.gd").new() if OS.has_feature("web") else null
+	var lease = pack_cache()
 	var cached:bool = lease!=null and await lease.acquire(get_tree(),item,file)
 	var received := cached
 	if not cached:
@@ -101,7 +106,12 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	if not verified and FileAccess.file_exists(part):
 		DirAccess.remove_absolute(part)
 	if lease:
+		# A browser cache write may span frames after the HTTP observer
+		# has detached. Keep verified bytes visible without completing the item.
+		if verified:
+			progress.waiting_bytes = int(item.size)
 		await lease.release(get_tree(),verified)
+		progress.erase("waiting_bytes")
 	if not verified:
 		return false
 	if cached and progress.has("measure"):
@@ -180,7 +190,13 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	var result := await fetch(manifest,65536,"",request)
 	var doc = null
 	if not result.is_empty():
-		doc = JSON.parse_string(result[0].get_string_from_utf8())
+		doc = Catalog.decode(result[0])
+	if Catalog.requires_app(doc,settings.app_version):
+		status = {"phase":"error","version":"","reason":"app_update","minimum":int(doc.min_app)}
+		if doc.get("new_version_hint") is String:
+			status.hint = doc.new_version_hint.strip_edges()
+		busy = false
+		return
 	var reason := "catalog"
 	var exhausted := false
 	if Catalog.valid(doc,settings.app_version):

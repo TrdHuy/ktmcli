@@ -11,16 +11,64 @@ var moving := {}
 var fallen := {}
 var previous := {}
 var live := false
+const RAD_TO_DEG := Vector2(180.0/Vector2(PI,0).x,0).x
 const Timers = preload("res://game/actors/timers.gd")
 var watching := {}
 const Player = preload("res://game/actors/monster_player.gd")
 var players := {}
 var tick := 0
 
+# Reuse only animation clocks. Entity IDs, combat and movement stay owned
+# by the live population, including while the actor is outside the viewport.
+class Clocks:
+	var idle:Array[Player] = []
+	var count:int
+	var limit:int
+
+	func _init(initial:int,maximum:int):
+		count = initial
+		limit = maximum
+		for i in initial:
+			idle.append(Player.new())
+
+	func take() -> Player:
+		if idle:
+			return idle.pop_front()
+		if count>=limit:
+			return null
+		count += 1
+		return Player.new()
+
+var monsters := Clocks.new(20,1000)
+var npcs := Clocks.new(20,100)
+var gathering := Clocks.new(10,100)
+var zones := Clocks.new(5,100)
+var gates := Clocks.new(3,10)
+
+func clocks(actor:Array) -> Clocks:
+	if actor[1] is String:
+		return gates
+	if actor[2]:
+		return monsters
+	if actor.size()>3:
+		if actor[3]=="gather":
+			return gathering
+		if actor[3]=="zone":
+			return zones
+	return npcs
+
+func release_track(actor:Array):
+	var track:Player = players.get(actor)
+	if track:
+		players.erase(actor)
+		track.clear()
+		clocks(actor).idle.append(track)
+
 func reset(playing:bool,markers:Dictionary,maps=null):
 	generation += 1
 	watching.clear()
-	players.clear()
+	for actor in players.keys():
+		release_track(actor)
 	live = playing
 	units.clear()
 	residents.replace([],Time.get_ticks_msec())
@@ -42,40 +90,56 @@ func replace(data:Dictionary):
 # Keep the shared clip, but never carry the old action or its last drawn pose.
 func respawn(id:int,template:int):
 	var actor := [id,template,true]
-	players.erase(actor)
+	release_track(actor)
 	previous.erase(actor)
 
 func retire_npc(id:int,template:int):
 	var actor := [id,template,false]
-	players.erase(actor)
+	release_track(actor)
 	previous.erase(actor)
 	watching.erase(id)
 	residents.active.erase(id)
 
-func watch(id:int,hero:Vector2,now:int):
+# Both forms use the same timer. A newer turn replaces the prior turn
+# without advancing any other actor or overwriting its base direction.
+func turn_for(id:int,direction:int,now:int,delay_ms:int):
 	var timers := Timers.new()
-	timers.repeat("turn",now,10.0,200)
+	timers.once("turn",now,delay_ms)
+	watching[id] = {"timers":timers,"direction":direction}
+
+func watch(id:int,hero:Vector2,now:int,duration:=10.0):
+	var timers := Timers.new()
+	timers.repeat("turn",now,duration,200)
 	watching[id] = {"timers":timers,"direction":0}
-	orient(hero,now)
+	orient_one(id,hero,now)
 
 func orient(hero:Vector2,now:int):
 	if not watching:
 		return
 	for id in watching.keys():
-		var job:Dictionary = watching[id]
-		var index := units.find_custom(func(row): return row[0]==id and not row[6] and row.size()==7)
-		if index<0:
-			watching.erase(id)
-			continue
-		var action:int = job.timers.advance("turn",now)
-		if action==Timers.WAITING:
-			continue
-		if action==Timers.DONE:
-			watching.erase(id)
-			continue
-		var row:Array = units[index]
-		var delta := hero-Vector2(row[3],row[4])
-		job.direction = posmod(6-floori((rad_to_deg(delta.angle())+22.5)/45.0),8)
+		orient_one(id,hero,now)
+
+func orient_one(id:int,hero:Vector2,now:int):
+	var job:Dictionary = watching[id]
+	var index := units.find_custom(func(row): return row[0]==id and not row[6] and row.size()==7)
+	if index<0:
+		watching.erase(id)
+		return
+	var action:int = job.timers.advance("turn",now)
+	if action==Timers.WAITING:
+		return
+	if action==Timers.DONE:
+		watching.erase(id)
+		return
+	var row:Array = units[index]
+	var delta := hero-Vector2(row[3],row[4])
+	# The single-precision conversion and wrap precede the 22.5 degree test.
+	# Rounding a negative bearing directly can select the neighbouring pose.
+	var radians := Vector2(atan2(delta.y,delta.x),0).x
+	var degrees := Vector2(radians*RAD_TO_DEG,0).x
+	if degrees<0:
+		degrees = Vector2(degrees+360.0,0).x
+	job.direction = posmod(6-floori((degrees+22.5)/45.0),8)
 
 func visible(area:Rect2,origin:Vector2) -> Array:
 	var items := []
@@ -159,11 +223,28 @@ func complete(request:Dictionary,clip:Dictionary):
 func animate(items:Array,now:float,display:Array):
 	tick += 1
 	var seen := 0
+	var reclaimed := false
 	for item in items:
 		var actor:Array = item.actor
 		var track:Player = players.get(actor)
 		if track==null:
-			track = Player.new()
+			var pool := clocks(actor)
+			track = pool.take()
+			# The previous frame can still own every clock during a viewport
+			# change. Only build the full lookup if a group actually fills.
+			if not track and not reclaimed:
+				reclaimed = true
+				var visible_now := {}
+				for row in items:
+					visible_now[row.actor] = true
+				for old in players.keys():
+					if not visible_now.has(old):
+						release_track(old)
+				track = pool.take()
+			if not track:
+				item.silent = true
+				item.slot = -1
+				continue
 			players[actor] = track
 		if track.seen!=tick:
 			track.seen = tick
@@ -209,7 +290,7 @@ func animate(items:Array,now:float,display:Array):
 	if players.size()!=seen:
 		for actor in players.keys():
 			if players[actor].seen!=tick:
-				players.erase(actor)
+				release_track(actor)
 
 func frame(item:Dictionary,elapsed:float) -> Dictionary:
 	if item.get("slot",0)<0:
@@ -236,4 +317,6 @@ func sounds(items:Array,elapsed:float) -> Dictionary:
 		var frame_id:int = item.get("slot",floori(phase*clip.frames.size()))
 		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":item.get("first",frame_id==0),
 			"phase":phase,"clip":clip.sound}
+		if item.has("prefs"):
+			cues[item.actor].volume = item.prefs[1]
 	return cues

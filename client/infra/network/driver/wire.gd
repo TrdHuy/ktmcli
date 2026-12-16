@@ -153,3 +153,12 @@ static func script_accepts(command:int,payload:PackedByteArray) -> bool:
 		return payload.has(58)
 	# The server also sends the equipment submission form (binary).
 	return command==50079 or INBOUND.bsearch(command,false)%2==1
+
+
+# Packet text is a field value, not a UTF-8 file. UTF8Encoding.GetString
+# preserves an initial U+FEFF whereas Godot consumes it as a file marker.
+static func text(body:PackedByteArray) -> String:
+	var decoded := body.get_string_from_utf8()
+	if body.size()>=3 and body[0]==0xef and body[1]==0xbb and body[2]==0xbf:
+		return "\uFEFF"+decoded
+	return decoded

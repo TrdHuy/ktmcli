@@ -1,4 +1,17 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
+const Startup = preload("res://infra/content/startup_image.gd")
+
+# Some manifest generators prepend a UTF-8 preamble to an already
+# marked document. Only strip leading marks, never data inside a field.
+static func decode(body:PackedByteArray):
+	if body.is_empty() or body.has(0):
+		return null
+	var text := body.get_string_from_utf8().lstrip("\uFEFF")
+	var parser := JSON.new()
+	if parser.parse(text)!=OK or not parser.data is Dictionary:
+		return null
+	return parser.data
 
 static func valid(doc, version:int) -> bool:
 	if not doc is Dictionary or doc.get("schema")!=1 or not doc.get("packs") is Dictionary:
@@ -9,6 +22,8 @@ static func valid(doc, version:int) -> bool:
 		return false
 	if version<int(doc.min_app) or version>int(doc.max_app):
 		return false
+	if doc.has("loading") and not Startup.valid(doc.loading):
+		return false
 	if not doc.packs.has_all(["actors","world"]):
 		return false
 	for id in doc.packs:
@@ -18,13 +33,18 @@ static func valid(doc, version:int) -> bool:
 		if item.get("group")!=("optional" if id=="outfit" else "required"):
 			return false
 		var digest = item.get("sha256")
-		if not digest is String or digest.length()!=64 or not digest.is_valid_hex_number(false):
+		if not Digest.valid(digest):
 			return false
 		if item.get("url")!=id+".zip" or not integer(item.get("size")):
 			return false
 		if int(item.size)<=0 or int(item.size)>67108864:
 			return false
 	return true
+
+# An otherwise valid catalog can require a newer executable. Invalid
+# schemas, inverted ranges and corrupt packs still use verified fallback.
+static func requires_app(doc,version:int) -> bool:
+	return doc is Dictionary and integer(doc.get("min_app")) and int(doc.min_app)>version and valid(doc,int(doc.min_app))
 
 # The QA catalogs carry the resource revision as vN. Non-versioned names
 # such as a local scene fixture do not define a numeric ordering.
@@ -35,7 +55,6 @@ static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:
 	var after:String = doc.version.trim_prefix("v")
 	if before.is_valid_int() and after.is_valid_int() and before.to_int()<after.to_int():
 		return true
-	const Startup = preload("res://infra/content/startup_image.gd")
 	return Startup.valid(doc.get("loading")) and Startup.changed(previous,doc.loading)
 
 static func required(packs:Dictionary) -> Array:

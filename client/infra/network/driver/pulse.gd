@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 var token := -1
 var last := -60000
@@ -11,11 +12,11 @@ func sign_in(reply:String) -> String:
 		return "Đăng nhập thất bại."
 	var code := int(reply)
 	match code:
-		-1: return "Phiên đăng nhập đã hết hạn, hãy thoát Game và đăng nhập lại..."
-		-2,-11006: return "Tài khoản hiện đang Online, hãy thử đăng nhập lại!"
-		-3: return "Không đăng nhập được vào server game, phiên bản client quá cũ, vui lòng cập nhật client và đăng nhập lại!"
+		Reply.Login.EXPIRED: return "Phiên đăng nhập đã hết hạn, hãy thoát Game và đăng nhập lại..."
+		Reply.Login.CLOSING,Reply.World.CLOSING: return "Tài khoản hiện đang Online, hãy thử đăng nhập lại!"
+		Reply.Login.OLD_CLIENT: return "Không đăng nhập được vào server game, phiên bản client quá cũ, vui lòng cập nhật client và đăng nhập lại!"
 		-10: return "Tài khoản bị hệ thống chặn, hãy liên hệ với hỗ trợ!"
-		-100: return "Máy chủ hiện đã đầy, hãy chọn máy chủ khác!"
+		Reply.Login.FULL: return "Máy chủ hiện đã đầy, hãy chọn máy chủ khác!"
 	if code<0:
 		return "Đăng nhập thất bại, mã lỗi: %d"%code
 	token = code

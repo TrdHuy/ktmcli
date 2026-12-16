@@ -67,7 +67,10 @@ func verify():
 	status.phase = "config"
 	assert(start.finish_download(status))
 	assert(not start.finish_download(status))
+	assert(start.lines[0].text=="Đang giải nén world.zip.")
 	assert(start.lines[1].text=="Tải tài nguyên thành công!" and start.current==100 and start.total==100)
+	start.update_download(meter.merged({"file":"optional.dat"},true),first+501)
+	assert(start.lines[0].text=="Đang tải: optional.dat.")
 	status.progress = {"files":0,"complete":0}
 	assert(not start.finish_download(status))
 	var image := ImageTexture.create_from_image(Image.create(32,32,false,Image.FORMAT_RGBA8))
@@ -100,6 +103,11 @@ func verify():
 	assert(start.current==100 and not start.downloading)
 	assert(start.lines[0].text=="Phiên bản:" and start.lines[3].text=="1_2")
 	assert(start.lines[1].text==Startup.CONFIG and start.lines[2].text=="100%")
+	for version in ["v2","v02","v3-preview","npc","version","v-2","v+2"]:
+		status.version = version
+		start.display(status)
+		var expected:String = {"v2":"2","v02":"02"}.get(version,version)
+		assert(start.lines[3].text=="1_"+expected and status.version==version)
 	start.report_config(33,"Test")
 	assert(start.current==33 and start.lines[2].text=="33%" and start.lines[1].text=="Test")
 	await process_frame

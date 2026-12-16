@@ -41,8 +41,11 @@ func run():
 	await process_frame
 	assert(family.controls.get_child_count()==3)
 	click(family.controls.get_child(1))
-	assert(family.page=="appoint")
-	click(family.submit)
+	assert(family.page=="ranks" and family.popup.dialog.visible)
+	assert(family.popup.dialog.accept.get_global_rect().has_point(Vector2(790,724)/1.5))
+	click(family.close)
+	assert(family.panel.visible and not ui.drain())
+	click(family.popup.dialog.accept)
 	var commands = ui.drain()
 	assert(commands.size()==1 and commands[0].action=="appoint" and commands[0].rank==2 and commands[0].id==12)
 	await process_frame

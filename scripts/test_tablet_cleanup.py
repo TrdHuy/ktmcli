@@ -9,7 +9,7 @@ import tablet_smoke as app
 
 class TabletCleanup(unittest.TestCase):
     def setUp(self):
-        self.args = Mock(perf=False, team=False, team_image=None, portrait_image=None,
+        self.args = Mock(framing=None, perf=False, team=False, team_image=None, portrait_image=None,
                          chat=False, item_image=None, settings_image=None, evidence=None, gates=False, clock=False)
         self.device = Mock(spec=app.Tablet)
 
@@ -21,6 +21,34 @@ class TabletCleanup(unittest.TestCase):
         self.device.capture.assert_called_with("detail.png")
         self.device.gate_rounds.assert_not_called()
         self.assertEqual(self.device.mock_calls[-1], call.stop())
+
+    def test_distinct_transport_and_dispatch_evidence(self):
+        pair = "KTM_TCP native TX RX\n"
+        dispatch = "KTM_FRAME native dispatch"
+        for incomplete in (pair, pair * 2, pair + dispatch):
+            with self.assertRaises(RuntimeError):
+                app.verify_tcp_log(incomplete)
+        app.verify_tcp_log(pair + pair + dispatch)
+
+    def test_framing_across_gates(self):
+        self.device.start_since = "100.000"
+        self.device.since = "125.000"
+        self.device.pid = "42"
+        self.device.shell.return_value = "KTM_FRAME compare TX\nKTM_FRAME compare RX"
+        app.Tablet.verify_framing(self.device, "compare")
+        self.device.shell.assert_called_once_with("logcat", "-d", "-T", "100.000", "--pid=42", "-s", "godot")
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "native")
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "compare", True)
+        self.device.shell.return_value += "\nKTM_ROUTE compare cells"
+        app.Tablet.verify_framing(self.device, "compare", True)
+        self.device.shell.return_value += "\nKTM_ROUTE mismatch cells"
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "compare", True)
+        self.device.shell.return_value += "\nKTM_FRAME mismatch RX"
+        with self.assertRaises(RuntimeError):
+            app.Tablet.verify_framing(self.device, "compare")
 
     def test_success(self):
         app.run(self.device, self.args)

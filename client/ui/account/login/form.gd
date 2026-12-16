@@ -20,12 +20,9 @@ var picker := preload("res://ui/account/login/role_choices.gd").new()
 var button := Button.new()
 var events := []
 var op := "login"
-var selection_error := AcceptDialog.new()
+var selection_error := {}
 
 func _ready():
-	selection_error.title = "Lỗi"
-	selection_error.ok_button_text = "Đồng ý"
-	add_child(selection_error)
 	add_child(frame)
 	add_child(creation)
 	for i in 2:
@@ -84,6 +81,7 @@ func decorate(sheet:Texture2D):
 
 func release_hidden():
 	if not is_visible_in_tree():
+		selection_error = {}
 		skins = {}
 		frame.display({},"")
 		creation.release()
@@ -103,13 +101,18 @@ func choose_slot(index:int):
 	if op!="select" or not picker.visible:
 		return
 	if index<0 or index>=picker.slots.size():
-		show_selection_error("Thông tin nhân vật được chọn bị lỗi.")
+		show_selection_error("Thông tin nhân vật được chọn bị lỗi.",false)
 	elif not picker.select(index):
 		events.append({"op":"new_role"})
 
-func show_selection_error(message:String):
-	selection_error.dialog_text = message
-	selection_error.popup_centered()
+func show_selection_error(message:String,allow_ok:bool):
+	selection_error = {"title":"Lỗi","content":message,"ok":{} if allow_ok else null,
+		"cancel":null,"welcome":false,"selection":true}
+
+func take_selection_error() -> Dictionary:
+	var result := selection_error
+	selection_error = {}
+	return result
 
 func submit():
 	if op=="login":
@@ -120,7 +123,7 @@ func submit():
 		events.append({"op":op,"nickname":nickname.text,"sex":body,"village":selected})
 	elif op=="select":
 		if picker.selected<0 or picker.selected>=picker.count or not picker.slots[picker.selected].assigned:
-			show_selection_error("Xin hãy chọn một nhân vật.")
+			show_selection_error("Xin hãy chọn một nhân vật.",true)
 			return
 		events.append({"op":op,"index":picker.selected})
 	else:
@@ -136,9 +139,18 @@ func clear_credentials():
 	user.clear()
 	password.clear()
 
+func await_roster(images:Dictionary) -> bool:
+	if not images.get("scene"):
+		return false
+	skins = images
+	display("roster",[])
+	# The role toggles and both models are inactive before the first list.
+	picker.hide()
+	return true
+
 func display(phase:String,choices:Array,options:Array=[]):
 	if phase!="roster":
-		selection_error.hide()
+		selection_error = {}
 	var creating := phase=="creation"
 	if phase not in ["roster","creation","loading_villages"]:
 		skins = {}

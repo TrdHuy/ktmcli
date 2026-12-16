@@ -5,6 +5,8 @@ const Details = preload("res://game/item_details.gd")
 const Dates = preload("res://game/math/values.gd")
 
 static func eligible(item:Dictionary,context:Dictionary) -> bool:
+	if not item.get("IsEquip",false):
+		return false
 	var faction:Dictionary = context.get("factions",{}).get(str(context.get("faction",-1)),{})
 	for req in item.get("ListReqProp",[]):
 		var value:int = req.ReqPropValue
@@ -47,7 +49,7 @@ static func decorate(data:Dictionary,items:Dictionary,context:Dictionary) -> Dic
 		cell.blocked = gear and not eligible(item,context)
 		cell.unbound = not gear and not bound
 		cell.strong = row.get(12,0) if gear else -1
-		cell.tier = clampi((int(cell.get("units",0))-11)/2,0,4) if gear else 0
+		cell.tier = preload("res://game/equipment.gd").tier(int(cell.get("units",0))) if gear else 0
 		var end := Dates.milliseconds(row[6]) if row.get(6) else 0
 		cell.duration = duration((end-now)/1000) if end>now else ""
 		var choices := {}

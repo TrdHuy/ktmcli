@@ -24,6 +24,13 @@ func experience() -> bool:
 		assert(player[5]==row[2] and player[9]==row[3] and player[44]==row[4])
 	return true
 
+class RecoveryLog extends Logger:
+	var messages := []
+
+	func _log_message(message:String,error:bool) -> void:
+		if not error and message.begins_with("[AutoFight]"):
+			messages.append(message.strip_edges())
+
 func recovery() -> bool:
 	for row in [[0,1002,false,false],[4999,1002,false,false],[5000,101,false,true],
 		[5000,100,false,false],[0,0,true,true]]:
@@ -32,12 +39,23 @@ func recovery() -> bool:
 		var hunt := Hunt.new()
 		hunt.assigned = 321
 		hunt.hp = 800
-		hunt.previous = Vector2.ZERO
+		hunt.previous = Vector2.ZERO if cause[1]>0 else Vector2.INF
 		hunt.stationary = cause[1]
 		if cause[2]:
 			hunt.path_failed(321)
 		var state := {"camp":1,"monsters":{321:{6:50,7:0,9:800,11:454,12:2,17:0}}}
-		var action := hunt.tick(cause[0],false,{"type":"monster","id":454},state,Vector2.ZERO,false)
+		var log := RecoveryLog.new()
+		OS.add_logger(log)
+		var action := hunt.tick(cause[0],false,{"type":"monster","id":454},state,Vector2.ZERO,false,false,-1,64,101)
+		OS.remove_logger(log)
+		if OS.is_debug_build():
+			var loops := 101 if cause[1]>0 else 0
+			var expected := "[AutoFight] Target recovery map=64 target=321 skill=101 previousHp=800 currentHp=800"
+			expected += " msSinceHpChangeOrRetarget=%d missTimeoutMs=5000 stationaryLoops=%d isMoving=False"%[cause[0],loops]
+			expected += " missTimeoutReached=%s chasePathFailed=%s"%["True" if loops else "False","True" if cause[2] else "False"]
+			assert(log.messages==[expected])
+		else:
+			assert(not log.messages)
 		assert(action.is_empty() and hunt.ignored.has(321))
 	return true
 
@@ -130,6 +148,7 @@ func milestones() -> bool:
 	return true
 
 func verify():
+	assert(popup_touch())
 	assert(experience() and recovery() and portals() and awards() and milestones() and actions())
 	print("PASS play mode packet and UI boundary cases")
 	quit()
@@ -169,4 +188,75 @@ func actions() -> bool:
 	box.frame.accept.pressed.emit()
 	assert(not box.visible and box.events==[cancel])
 	box.free()
+	return true
+
+func touch(point:Vector2,down:bool):
+	var event := InputEventScreenTouch.new()
+	event.index = 0
+	event.position = point
+	event.pressed = down
+	root.push_input(event,true)
+
+func popup_touch() -> bool:
+	var scene := preload("test_world_click.gd").Scene.new()
+	root.add_child(scene)
+	scene.ui.layers.dynamic.hide()
+	scene.ui.layers.underlay.hide()
+	var game = scene.game
+	var pick = scene.contact_pick
+	var point := root.get_visible_rect().size/2
+	game.state = {"origin":point-Vector2(100,-100),"area":root.get_visible_rect()}
+	game.sprites.crowd.reset(true,{})
+	pick.generation = game.sprites.crowd.generation
+	pick.residents = {7:{5:100,6:100}}
+	assert(pick.hit(game,point).id==7)
+	var panel := Panel.new()
+	panel.position = point-Vector2(80,80)
+	panel.size = Vector2(160,160)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	scene.ui.layers.add_ui(panel,true)
+	touch(point,true)
+	assert(not pick.touches)
+	panel.hide()
+	touch(point,false)
+	assert(not pick.pending)
+	touch(point,true)
+	assert(pick.touches.has(0))
+	touch(point,false)
+	assert(pick.pending.id==7)
+	pick.cancel()
+	touch(point,false)
+	assert(not pick.pending)
+	touch(point,true)
+	assert(pick.touches.has(0))
+	panel.show()
+	touch(point,false)
+	assert(not pick.pending)
+	assert(not pick.touches)
+	# Visual-only layers and clipped children must leave the NPC reachable.
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var child := Button.new()
+	child.size = Vector2(64,64)
+	child.position = Vector2(-128,0)
+	panel.add_child(child)
+	panel.position = point+Vector2(100,-32)
+	panel.clip_contents = true
+	touch(point,true)
+	touch(point,false)
+	assert(pick.pending.id==7)
+	pick.cancel()
+	touch(point,true)
+	assert(pick.touches.has(0))
+	panel.clip_contents = false
+	touch(point,false)
+	assert(not pick.pending and not pick.touches)
+	child.hide()
+	panel.position = point-Vector2(300,100)
+	panel.scale = Vector2(2,1)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	assert(scene.ui.layers.blocks_release(point))
+	panel.hide()
+	assert(not scene.ui.layers.blocks_release(point))
+	panel.free()
+	scene.free()
 	return true

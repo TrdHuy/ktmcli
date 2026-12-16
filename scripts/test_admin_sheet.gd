@@ -6,9 +6,11 @@ const Session = preload("res://infra/network/session.gd")
 
 class Offline extends "res://infra/network/driver/session.gd":
 	var frames := 0
+	var capture := PackedByteArray()
 	func write_frame(_packet:PackedByteArray) -> Error:
 		frames += 1
-		return ERR_UNAVAILABLE
+		capture = _packet.duplicate()
+		return OK
 
 func _initialize():
 	verify.call_deferred()
@@ -45,7 +47,7 @@ func verify():
 	assert(panel.refresh(data,false)==[Sheet.UNAVAILABLE])
 	panel.command.clear()
 	click(panel.submit)
-	assert(panel.pending==[true])
+	assert(panel.pending==[""])
 	assert(panel.refresh(data,false)==[Sheet.EMPTY])
 	panel.command.text = "abc"
 	click(panel.close)
@@ -98,7 +100,50 @@ func verify():
 	ui.admin_sheet.request()
 	ui.sync_admin({"phase":"loading_region","gm_auth":1})
 	assert(not ui.admin_visible() and not ui.admin_sheet.command.text and not driver.frames)
+	# In-memory transport and synthetic parameters only.
+	driver.local_envelope = {"table":"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_/.",
+		"salt":"test-stub","vector":"0123456789abcdef"}
+	driver.character[43] = 1
+	var state := session.snapshot()
+	assert(state.editor_ready and not state.has("local_envelope"))
+	ui.sync_admin(state)
+	ui.request_admin()
+	ui.sync_admin(state)
+	assert(ui.admin_visible())
+	ui.admin_sheet.command.text = "Thử 42"
+	ui.admin_sheet.request()
+	ui.sync_admin(state)
+	var batch := ui.drain()
+	assert(batch.size()==1 and batch[0].op=="submit_editor")
+	var flow = preload("res://app/flow.gd").new()
+	flow.observe(state)
+	var item:Dictionary = batch[0]
+	assert(flow.decide(item)=="submit_editor")
+	flow.role += 1
+	assert(flow.decide(item).is_empty())
+	driver.character[43] = 0
+	await session.perform("submit_editor",item)
+	assert(not driver.frames)
+	driver.character[43] = 1
+	driver.role_id = 8
+	await session.perform("submit_editor",item)
+	assert(not driver.frames)
+	driver.role_id = 7
+	driver.transfer = true
+	assert(not driver.send_editor(item))
+	driver.transfer = false
+	assert(not driver.send_editor({"role":7,"text":"X".repeat(131061)}))
+	await session.perform("submit_editor",item)
+	assert(driver.frames==1)
+	var packet:PackedByteArray = driver.capture
+	driver.Wire.mask_range(packet,0,packet.size(),driver.Wire.MASK)
+	assert(packet.decode_u16(4)==50000 and packet.decode_u32(0)==packet.size()-4)
+	assert(driver.Envelope.decrypt(packet.slice(11),driver.local_envelope)=="Thử 42".to_utf8_buffer())
+	assert(ui.drain().is_empty())
+	ui.admin_sheet.request()
+	ui.sync_admin({"phase":"playing","gm_auth":1,"role":8,"editor_ready":true})
+	assert(not ui.admin_visible() and ui.drain().is_empty())
 	session.free()
 	ui.free()
-	print("PASS restricted sheet with offline controls and no transport")
+	print("PASS restricted sheet with offline controls and synthetic transport")
 	quit()

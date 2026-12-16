@@ -1,4 +1,5 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 
 # Web Locks share a single download across tabs. Only a transient CacheStorage
 # namespace is eligible for eviction. IndexedDB, installed ZIPs and offline
@@ -90,8 +91,8 @@ func status() -> int:
 func acquire(tree:SceneTree,item:Dictionary,path:String) -> bool:
 	deadline = Time.get_ticks_msec()+120000
 	var size := int(item.size)
-	var digest:String = item.sha256
-	if size<=0 or size>LIMIT or digest.length()!=64 or not digest.is_valid_hex_number(false):
+	var digest:String = item.sha256.to_lower()
+	if size<=0 or size>LIMIT or not Digest.valid(digest):
 		return false
 	if path!="user://content/"+digest+".zip":
 		return false

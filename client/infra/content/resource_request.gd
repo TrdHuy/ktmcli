@@ -7,9 +7,29 @@ var failed := false
 var response_code := 0
 var first_chunk := -1
 
+# The progress panels see one sample per 100 ms. Performance measurements
+# observe the original transfer independently, including the first byte.
+class Progress:
+	var next_ms := 0
+	var received := 0
+
+	func report(now:int,count:int,length:int):
+		if now<next_ms:
+			return
+		received = clampi(count,0,length) if length>0 else 0
+		next_ms = now+100
+
+	func get_downloaded_bytes() -> int:
+		return received
+
+var display:Progress
+
 func sample_body():
+	var now := Time.get_ticks_msec()
 	if first_chunk<0 and get_downloaded_bytes()>0:
-		first_chunk = Time.get_ticks_msec()
+		first_chunk = now
+	if display and now>=display.next_ms:
+		display.report(now,get_downloaded_bytes(),get_body_size())
 
 const Cached = preload("res://infra/content/cached_resource.gd")
 
@@ -22,19 +42,30 @@ static func cached(path:String,limit:int) -> Array:
 	file.close()
 	return [data] if data.size()==size else []
 
+func _failure():
+	failed = true
+
+func _complete(progress:Dictionary):
+	progress.response_code = response_code
+	completed = true
+
+func _finish(progress:Dictionary,result:Array) -> Array:
+	if result.is_empty():
+		_failure()
+	_complete(progress)
+	return result
+
 func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	completed = false
 	failed = false
 	response_code = 0
+	first_chunk = -1
 	progress.erase("response_code")
 	if url.begins_with("user://"):
 		var local := []
 		if destination.is_empty():
 			local = await Cached.read(url,limit,get_tree()) if OS.has_feature("web") else cached(url,limit)
-		progress.response_code = 0
-		failed = local.is_empty()
-		completed = true
-		return local
+		return _finish(progress,local)
 	timeout = 12 if destination.is_empty() else 120
 	use_threads = not OS.has_feature("web")
 	max_redirects = 0
@@ -47,9 +78,7 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	if web_stage and progress.has("pack_deadline"):
 		var remaining := int(progress.pack_deadline)-Time.get_ticks_msec()
 		if remaining<=0:
-			failed = true
-			completed = true
-			return []
+			return _finish(progress,[])
 		timeout = minf(timeout,remaining/1000.0)
 	download_file = "" if web_stage else destination
 	var timed := progress.has("measure")
@@ -57,13 +86,17 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var answer := []
 	if request(url)==OK:
 		if progress.has("total"):
-			progress.request = self
-		if timed:
-			first_chunk = -1
+			display = Progress.new()
+			display.report(Time.get_ticks_msec(),0,0)
+			progress.request = display
+		if timed or display:
+			first_chunk = -1 if timed else 0
 			get_tree().process_frame.connect(sample_body)
 		answer = await request_completed
-		if timed:
+		if timed or display:
 			get_tree().process_frame.disconnect(sample_body)
+			display = null
+		if timed:
 			var end := Time.get_ticks_msec()
 			var measure:Dictionary = progress.measure
 			if not measure.has("requests"):
@@ -79,15 +112,17 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 				"body":end-first_chunk if first_chunk>=0 else -1})
 		progress.erase("request")
 		response_code = answer[1]
-	progress.response_code = response_code
-	failed = answer.is_empty() or answer[0]!=RESULT_SUCCESS or response_code!=200
-	if web_stage and not failed:
+	if answer.is_empty() or answer[0]!=RESULT_SUCCESS or response_code!=200:
+		return _finish(progress,[])
+	if web_stage:
 		var body:PackedByteArray = answer[3]
 		preload("res://infra/content/browser_buffers.gd").response(body.size())
-		var file := FileAccess.open(destination,FileAccess.WRITE) if body.size()<=limit else null
-		failed = file==null or not file.store_buffer(body)
-		if file:
-			file.close()
+		if body.size()>limit:
+			return _finish(progress,[])
+		var writer := preload("res://infra/content/download_writer.gd").new(destination)
+		writer.declared = get_body_size()
+		var written := body.is_empty() or writer.append(body,body.size())
+		if not writer.finish() or not written:
+			return _finish(progress,[])
 		answer[3] = PackedByteArray()
-	completed = true
-	return [] if failed else [answer[3]]
+	return _finish(progress,[answer[3]])

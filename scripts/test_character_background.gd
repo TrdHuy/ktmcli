@@ -17,6 +17,7 @@ func icon(state:Dictionary,session:Dictionary) -> String:
 func verify():
 	check_role_slots()
 	await gear_timing()
+	check_glow_clock()
 	check_reuse()
 	await activation()
 	var state := {"title":"Local","hero":Vector2.ZERO,"focus":Vector2(300,100),"zoom":1.0,
@@ -162,13 +163,28 @@ func verify():
 	game.background.update(session,true,due)
 	game.advance_players(0,Vector2.ZERO,offscreen)
 	assert(opacity.alpha==0.5 and game.background.samples[12].pk==3)
-	game.update_player({"peer":12,"concealed":true})
+	# Effects sample CurrentAlpha on their own tick. A concealment packet
+	# changes the limit, never the alpha already sampled by the character.
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 11
+	driver.peers[12] = {}
+	var payload:PackedByteArray = driver.Proto.encode("g2_c_sprite_invisible_state_changed",{1:12,2:1})
+	driver.ingest(preload("res://tests/social_wire.gd").frame(45023,payload))
+	game.apply_motion(driver.take_motion())
+	driver.free()
+	game.magic.aura({1:12,3:70,5:-1,7:1},0,60)
+	game.magic.complete(game.magic.take(),{"image":null,"frames":[1,2],"loop":true,"ground":false})
+	assert(opacity.concealed and game.effect_frames(game.magic_points(),false,0.2,false)[0].tint.a==0.5)
 	game.advance_players(0,Vector2.ZERO,offscreen)
 	assert(opacity.alpha==0.5)
 	game.background.update(session,true,due+200)
 	game.advance_players(0,Vector2.ZERO,offscreen)
 	assert(opacity.alpha==0.25)
+	assert(game.effect_frames(game.magic_points(),false,0.199,false)[0].tint.a==0.5)
+	assert(game.effect_frames(game.magic_points(),false,0.001,false)[0].tint.a==0.25)
 	game.update_player({"peer":12,"leave":true})
+	assert(not game.magic.auras.has(Vector2i(12,70)))
 	assert(not game.background.samples.has(12))
 	# A pending network row can predate the character. Do not hand a
 	# replacement role its predecessor's combat colors, icon or deadline.
@@ -178,6 +194,10 @@ func verify():
 	game.update_player({"peer":12,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":1,"name":"New"})
 	game.background.update(session,true,due+402)
 	assert(game.background.samples[12].pk==0 and game.players[12].conditions.opacity.alpha==1.0)
+	assert(not game.players[12].conditions.opacity.concealed)
+	game.magic.aura({1:12,3:70,5:-1,7:1},0,60)
+	assert(game.effect_frames(game.magic_points(),false,0.2,false)[0].tint.a==1.0)
+	print("PASS concealment packet, independent effect sampling and character ID reuse")
 	game.update_player({"peer":12,"leave":true})
 	assert(not game.background.samples.has(12))
 	game.session({"phase":"loading_region"})
@@ -210,6 +230,18 @@ func gear_timing():
 	game.update_player({"peer":13,"gear":[0,0,0,0,0],"mounted":false})
 	var local = game.leader_action
 	var other = game.players[13].combat_pose
+	# Both characters keep the same glow color while the wardrobe changes.
+	var shine = game.sprites.shine
+	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	var hand := [0,sheet,[0,0,8,8,0,0],9]
+	var palette := {"star":Color.WHITE,"threshold":1,"to":Color.GREEN}
+	var scene := {"elapsed":0.0,"glow":palette,"outfit":[hand],
+		"players":[{"id":13,"glow":palette,"parts":[hand]}]}
+	shine.begin(scene)
+	scene.elapsed = 1.0
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
 	for action in [local,other]:
 		action.play("FightStand",0,1)
 		action.fight = 5.0
@@ -221,11 +253,25 @@ func gear_timing():
 		action.advance(0,true,false,false,false,0,0)
 		assert(action.pose=="FightStand" and not action.resumed_stand)
 	assert(game.suit.Armor=="two" and game.players[13].skin.Armor=="two")
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
 	await process_frame
 	for action in [local,other]:
 		action.advance(0,true,false,false,false,0,0)
 		assert(action.pose=="" and action.resumed_stand)
 		action.play("FightStand",0,1)
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(not shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
+	scene.elapsed = 1.199
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(not shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
+	scene.elapsed = 1.2
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
 	await process_frame
 	for action in [local,other]:
 		action.advance(0,true,false,false,false,0,0)
@@ -359,3 +405,29 @@ func check_role_slots():
 	background.reset()
 	assert(not background.samples)
 	print("PASS character header FIFO, duplicate return, color reset and full-group replacement")
+
+# Presentation waits on frame time, independent of the capped movement step.
+func check_glow_clock():
+	var game := preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.armed = false
+	game.clips = {"FreeNormalStand":{"count":10,"period":100}}
+	game.base_clips = game.clips
+	game.tables = {"maps":{"6":{"Name":"Test"}}}
+	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	var hand := [0,sheet,[0,0,8,8,0,0],9]
+	var style := {"star":Color.WHITE,"threshold":1,"to":Color.GREEN}
+	var glow = game.sprites.shine
+	for interval in [1.0/60.0,0.2,0.199]:
+		glow.clear()
+		for i in (13 if interval<0.1 else 2):
+			game.advance(interval if i else 0.0,{"actors":0},0)
+			game.state.outfit = [hand]
+			game.state.glow = style
+			glow.begin(game.state)
+			var mesh = glow.batch(0,hand,Vector2.ZERO,Color.WHITE)
+			assert((mesh!=null)==(interval*i>=0.2),"glow interval %f frame %d"%[interval,i])
+	game.free()
+	print("PASS hand glow at 200 ms including slow frames and 60 Hz accumulation")

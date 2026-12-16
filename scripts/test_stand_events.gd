@@ -13,6 +13,8 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	verify_fallen()
+	verify_hurt()
 	var scene := Field.new()
 	root.add_child(scene)
 	scene.spells = Spells.new({"skills":{"22":{"FixedAttackActionCount":2,"IsSkillNoAddAttackSpeedCooldown":false}}})
@@ -101,3 +103,66 @@ func verify():
 	scene.free()
 	print("PASS stand events")
 	quit()
+
+func verify_hurt():
+	var scene := Field.new()
+	root.add_child(scene)
+	var data := {"monsters":{42:SPAWN.duplicate()},"steering":[]}
+	scene.creature_step(data,0.5)
+	var unit:Dictionary = scene.creatures[42]
+	var remove := {"monster":42,"condition":{2:2,4:0}}
+	# A status removed or expired before the frame must not start a wound.
+	data.steering = [WOUND,remove]
+	scene.creature_step(data,0.05)
+	assert(unit.action=="normalstand1")
+	data.steering = [WOUND]
+	scene.creature_step(data,0.125)
+	assert(unit.action=="wound" and unit.left==0.5)
+	var serial:int = unit.animation_serial
+	# Refresh counts from now, without restarting an already visible wound.
+	scene.creature_step(data,0.125)
+	assert(unit.animation_serial==serial and unit.left==0.375)
+	data.steering = [remove]
+	scene.creature_step(data,0.125)
+	assert(unit.left==0.25 and unit.action=="wound")
+	data.steering = []
+	scene.creature_step(data,0.25)
+	assert(unit.action=="normalstand1")
+	data.steering = [{"monster":42,"condition":{2:2,3:0.05,4:1}}]
+	scene.creature_step(data,0.1)
+	assert(unit.action=="normalstand1" and unit.animation_serial==serial)
+	scene.free()
+	print("PASS monster wound expiry, removal and refresh")
+
+func verify_fallen():
+	var scene := Field.new()
+	root.add_child(scene)
+	var data := {"monsters":{42:SPAWN.duplicate()},"steering":[]}
+	# HP <= 0 returns before the 3 s cleanup check. Leaving the scene,
+	# reloading the same ID and revival all end the last frame instead.
+	for change in ["leave","reload","revive"]:
+		data.monsters[42] = SPAWN.duplicate()
+		data.population = {}
+		scene.creature_step(data,0)
+		assert(scene.creatures.has(42) and not scene.fallen)
+		data.monsters[42][9] = 0
+		scene.creature_step(data,0)
+		for delay in [2.999,0.001,0.001,57.0]:
+			scene.creature_step(data,delay)
+			assert(scene.fallen.has(42) and scene.fallen[42].phase==1.0)
+			assert(not scene.creatures and not scene.magic_points().has(42))
+		if change=="leave":
+			data.monsters.erase(42)
+		else:
+			data.monsters[42] = SPAWN.duplicate()
+			data.monsters[42][6] = 100
+			if change=="reload":
+				data.population = {"inserted":42}
+		scene.creature_step(data,0)
+		assert(not scene.fallen)
+		if change=="leave":
+			assert(not scene.creatures)
+		else:
+			assert(scene.creatures[42].point==Vector2(100,100))
+	scene.free()
+	print("PASS fallen monster lifetime, removal, reuse and revival")

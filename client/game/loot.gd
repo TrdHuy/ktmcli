@@ -23,6 +23,14 @@ class Toss:
 	var wait := 0.0
 	var turns := 5
 
+	func reset():
+		height = 70.0
+		rising = true
+		finished = false
+		elapsed = 0.0
+		wait = 0.0
+		turns = 5
+
 	static func single(value:float) -> float:
 		return Vector2(value,0).x
 
@@ -99,7 +107,26 @@ static func ground_key(item:Dictionary,icons:Dictionary) -> String:
 	var key := bundle+"/"+atlas+"/"+sprite
 	return key if icons.has(key) else DEFAULT_ART
 
-static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int,pivots:Dictionary={}) -> Dictionary:
+const INITIAL := 20
+const LIMIT := 100
+var idle:Array[Dictionary] = []
+
+func _init():
+	for i in INITIAL:
+		idle.append({"clock":Toss.new()})
+
+func retire(id:int):
+	var body:Dictionary = headers[id]
+	headers.erase(id)
+	if idle.size()>=LIMIT:
+		return
+	var clock:Toss = body.clock
+	clock.reset()
+	body.clear()
+	body.clock = clock
+	idle.append(body)
+
+func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int,pivots:Dictionary={}) -> Dictionary:
 	var key := ground_key(item,icons)
 	var box:Array = icons.get(key,[])
 	var size := Vector2.ZERO
@@ -117,22 +144,37 @@ static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,n
 		pivot = size*0.5
 		if ground and pivots.has(key) and icons.has(key):
 			pivot = pivots[key]
-	return {"row":row,"lift":0.0,"ready":now+HEADER_DELAY,"last":now,"next":now+200,"depth":0.0,
-		"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
-		"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
-		"icon":box,"sheet":sheet,"bounds":Rect2(-pivot,size),"region":region,
-		"toss":Toss.new() if ground or item.has("View") else null,"tint":Color.WHITE,"volume":1.0}
+	# The click path requires a live header. A burst above the reusable
+	# capacity still uses a temporary record so pickup targets stay valid.
+	var body:Dictionary = idle.pop_front() if idle else {"clock":Toss.new()}
+	body.row = row
+	body.lift = 0.0
+	body.ready = now+HEADER_DELAY
+	body.last = now
+	body.next = now+200
+	body.depth = 0.0
+	body.title = rating.label(item,row.get(11,0)) if rating!=null else item.Name
+	body.color = Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE)
+	body.icon = box
+	body.sheet = sheet
+	body.bounds = Rect2(-pivot,size)
+	body.region = region
+	body.toss = body.clock if ground or item.has("View") else null
+	body.tint = Color.WHITE
+	body.volume = 1.0
+	return body
 
 func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,area:Rect2,focus:Vector2,zoom:float,rating=null,now:int=Time.get_ticks_msec(),zones:=PackedByteArray(),side:=0,volume:=100,pivots:Dictionary={},frame_dt:=-1.0):
 	labels = []
 	if drops.is_empty():
 		if headers:
-			headers.clear()
+			for id in headers.keys():
+				retire(id)
 			touches.clear()
 		return
 	for id in headers.keys():
 		if not drops.has(id) or not is_same(headers[id].row,drops[id]):
-			headers.erase(id)
+			retire(id)
 	for id in drops:
 		var row:Dictionary = drops[id]
 		if not headers.has(id):

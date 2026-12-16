@@ -17,6 +17,12 @@ static func waiting(action:String) -> Dictionary:
 	match action:
 		"login","recover":
 			return message("Đang kiểm tra thông tin tài khoản, xin đợi giây lát...")
+		"directory":
+			return message("Đang tải thông tin Server...")
+		"server":
+			return message("Đang kết nối tới Server...")
+		"roster":
+			return message("Đang tải danh sách nhân vật, xin chờ giây lát...")
 		"register":
 			return message("Đang đăng ký tài khoản, xin đợi giây lát...")
 		"email":
@@ -29,6 +35,9 @@ static func waiting(action:String) -> Dictionary:
 
 static func session(phase:String,failure:String="",failure_title:String="") -> Dictionary:
 	match phase:
+		"creation":
+			if failure:
+				return message(failure,failure_title,{})
 		"creating":
 			return message("Đang khởi tạo nhân vật...")
 		"entering":
@@ -38,7 +47,7 @@ static func session(phase:String,failure:String="",failure_title:String="") -> D
 		"reconnecting":
 			return waiting("reconnect")
 		"resource_error":
-			return message(failure,"Lỗi tải tài nguyên",{"op":"exit_game"})
+			return message(failure,failure_title if failure_title else "Lỗi tải tài nguyên",{"op":"exit_game"})
 		"guest","servers":
 			if not failure.is_empty():
 				return message(failure,failure_title if failure_title else "Lỗi đăng nhập",{})

@@ -4,7 +4,45 @@ const Sale = preload("res://ui/sale_limit.gd")
 var sale_start := 0
 var next_tick := 0
 var events := []
-var rows := ItemList.new()
+
+# Reserve the icon area for a two-line title. The price and countdown retain
+# native ItemList colors and selection, independent of equipment quality.
+class Offers extends ItemList:
+	var spacer := PlaceholderTexture2D.new()
+
+	func _init():
+		icon_mode = ItemList.ICON_MODE_TOP
+		max_text_lines = 3
+		fixed_icon_size = Vector2i(1,40)
+		fixed_column_width = 316
+		add_theme_font_size_override("font_size",14)
+		clip_contents = true
+
+	func add_offer(info:Dictionary,price:String):
+		var slot := add_item(price,spacer)
+		set_item_metadata(slot,info)
+		set_item_icon_modulate(slot,Color.TRANSPARENT)
+		set_item_tooltip(slot,info.name)
+
+	func _draw():
+		var font := get_theme_font("font")
+		var points := get_theme_font_size("font_size")
+		var scroll := get_v_scroll_bar().value
+		for i in item_count:
+			var rect := get_item_rect(i,true)
+			rect.position.y -= scroll
+			if rect.end.y<0:
+				continue
+			if rect.position.y>=size.y:
+				break
+			var info:Dictionary = get_item_metadata(i)
+			var width := rect.size.x-4
+			var top := 13 if font.get_string_size(info.name,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=width else 3
+			draw_multiline_string(font,rect.position+Vector2(0,font.get_ascent(points)+top),info.name,
+				HORIZONTAL_ALIGNMENT_CENTER,width,points,2,info.color)
+
+var rows := Offers.new()
+var product := Label.new()
 var heading := Label.new()
 var detail := Label.new()
 var inspect := Button.new()
@@ -53,8 +91,17 @@ func _ready():
 	preview.position = Vector2(400,88)
 	preview.size = Vector2(80,80)
 	preview.pressed.connect(show_details)
-	detail.position = Vector2(490,84)
-	detail.size = Vector2(282,104)
+	add_child(product)
+	product.position = Vector2(490,84)
+	product.size = Vector2(282,42)
+	product.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	product.add_theme_font_size_override("font_size",14)
+	product.add_theme_constant_override("line_spacing",0)
+	product.clip_text = true
+	detail.position = Vector2(490,127)
+	detail.size = Vector2(282,62)
+	detail.add_theme_font_size_override("font_size",14)
+	detail.add_theme_constant_override("line_spacing",0)
 	detail.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(input)
 	input.position = Vector2(400,190)
@@ -128,6 +175,7 @@ func switch_to(index:int):
 	balance.visible = section==0
 	rows.visible = section==0
 	detail.visible = section==0
+	product.hide()
 	for node in [less,more,inspect,buy,cancel,input,preview]:
 		node.hide()
 	set_process(false)
@@ -135,14 +183,18 @@ func switch_to(index:int):
 		return
 	rows.clear()
 	for row in offers:
-		rows.add_item(price_label(row))
+		var card:Dictionary = cards.get(row.id,{})
+		if card.get("id")!=row.source[2]:
+			card = {}
+		var info := {"name":card.get("name",row.name),"color":card.get("color",Color.WHITE)}
+		rows.add_offer(info,price_label(row))
 		if row.get("duration_ms",0)>0:
 			set_process(true)
 	next_tick = 0
 	select(-1)
 
 func price_label(row:Dictionary,elapsed:int=0) -> String:
-	return Sale.label(row.name+" · "+price_text(row),row,elapsed)
+	return Sale.label(price_text(row),row,elapsed)
 
 func price_text(row:Dictionary,quantity:int=1,total:bool=false) -> String:
 	if row.guild_cost>0:
@@ -215,6 +267,7 @@ func refresh():
 	for node in [less,more,inspect,buy,cancel,input]:
 		node.visible = selected>=0
 	preview.hide()
+	product.hide()
 	if selected<0:
 		detail.text = "Chọn vật phẩm"
 		return
@@ -228,13 +281,15 @@ func refresh():
 	input.value = count
 	input.refresh()
 	input.set_block_signals(false)
-	if cards.has(offer.id):
+	if cards.has(offer.id) and cards[offer.id].get("id")==offer.source[2]:
 		preview.display(cards[offer.id],textures,false)
 		preview.show()
 	var total := price_text(offer,count,true) if allowed else "Không đủ"
-	detail.text = "%s
-%s
-Tổng giá %s"%[offer.name,price_text(offer),total]
+	var info:Dictionary = rows.get_item_metadata(selected)
+	product.text = info.name
+	product.add_theme_color_override("font_color",info.color)
+	product.show()
+	detail.text = "%s\nTổng giá %s"%[price_text(offer),total]
 
 func confirm():
 	if input.dialog.visible or section!=0 or selected<0 or buy.disabled:

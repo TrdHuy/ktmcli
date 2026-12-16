@@ -13,7 +13,16 @@ from reference_scene import scene_helpers, item_keys, enum_types
 from visuals import FILES
 
 
+VISIT_SOURCES = [
+    "FSPlay/KiemVu/PlatformUserLogin.cs", "Server/Data/ServerListDataEx.cs",
+    "FSPlay/GameFramework/Logic/Classes.cs",
+]
+ROUTE_SOURCES = [
+    "FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs",
+    "Server/Data/WebLoginToken.cs", "Server/Data/KuaFuServerLoginData.cs",
+]
 NUMBER_SOURCES = [
+    "FSPlay/GameFramework/Logic/StdErrorCode.cs",
     "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs", "FSPlay/GameEngine/Common/ConvertExt.cs",
     "FSPlay/GameEngine/Logic/Enumeration.cs", "FSPlay/KiemVu/Entities/Enumerations.cs",
     "FSPlay/GameEngine/Network/Protocol/TCPConsts.cs",
@@ -23,6 +32,17 @@ NUMBER_SOURCES = [
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "validation":
+            util = read("Client", "Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
+            start = util.index("public static string BasicNormalizeString(")
+            stop = util.index("public static uint ParseNumber(", start)
+            (folder / "Utils.cs").write_text(
+                "using System; using System.Text.RegularExpressions; public static class Utils {\n"
+                + util[start:stop] + "\n#endregion\n}\n"
+            )
+        if kind == "tiles":
+            from reference_tiles import stage_tiles
+            stage_tiles(folder)
         if kind == "archive":
             from inputs import git
             entries = git("Client", "ls-tree","-r","--name-only",CLIENT,"Assets/Plugins/SharpZLib").decode().splitlines()
@@ -112,6 +132,8 @@ def compare(kind, label, total, sources, libraries=()):
             )
         if kind == "goods":
             from goods import SOURCE, EXTRA, files
+            for key in ("animatedtitle/mantletitle","repute","faction","element"):
+                (folder / (Path(key).name+".xml")).write_bytes(read("Client",f"Assets/config/{key}.xml"))
             for index, name in enumerate(EXTRA):
                 (folder / f"extra{index}.xml").write_bytes(read("Client",f"Assets/config/items/{name}.xml"))
             import re
@@ -129,33 +151,79 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
-            for signature in ("List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
+            for unit,signature in [("Conversion","SexToString"),("RoleAttributes","GetElementString")]:
+                src = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_"+unit+".cs").decode("utf-8-sig")
+                start = src.index("public static string "+signature+"(")
+                methods.append(src[start:src.index("\n        }",start)+10])
+            skill = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Skill.cs").decode("utf-8-sig")
+            start = skill.index("private static string GetSeriesText(")
+            methods.append(skill[start:skill.index("\n        }",start)+10])
+            conversion = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs").decode("utf-8-sig")
+            start = conversion.index("public static string AttributeToString(this int")
+            methods.append(conversion[start:conversion.index("\n        }",start)+10])
+            ui = read("Client","Assets/Scripts/FSPlay/KiemVu/UI/Main/UISignetEnhance/UISignetEnhance.cs").decode("utf-8-sig")
+            start = ui.index("private bool GetSignetInfo(")
+            (folder / "SignetPanel.cs").write_text(
+                "using System;using FSPlay.KiemVu.Entities.Config; namespace FSPlay.KiemVu {"
+                "class SignetPanel { public class Cell { public GoodsData Data; } public Cell UI_SignetBox = new();"
+                + ui[start:ui.index("\n        }",start)+10].replace("private bool", "public bool",1)+"}}")
+            start = conversion.index("public static string AttributeToString(this short")
+            methods.append(conversion[start:conversion.index("\n        }",start)+10])
+            helpers = read("Client","Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
+            utilities = []
+            for name in ("string StringReplaceFirst(","string RemoveAllHTMLTags(","float Truncate("):
+                start = helpers.index("public static "+name)
+                utilities.append(helpers[start:helpers.index("\n        }",start)+10])
+            (folder/"Utility.cs").write_text("using System; using System.Text.RegularExpressions;"
+                "namespace FSPlay.KiemVu { static class Utils {"+ "\n".join(utilities)+"}}")
+            (folder/"symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
+            hidden = ("string InitEquipBaseAttributes","string InitHorseProperty","string InitEquipHiddenProbs",
+                      "string GetResValue","string GetAccrueByName","string InitEquipEnhance",
+                      "string InitSignetProperty","string GetSeriesEnhanceByName","string GetSeriesConqueByName",
+                      "string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
+                      "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
+            for signature in (*hidden, "int RecaculationPercent","string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
+                              "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
+                              "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
+                              "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
+                              "List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
+                              "string GetShopItemRequiration","bool IsCanBeSold","bool HaveItem",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
+                              "bool IsEquipAbleToRefineIntoFS","int CalculateTotalFSByRefiningEquip",
+                              "void CalculateSignetEnhance","CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
                               "StarLevelStruct StarCalculation", "string GetItemName(GoodsData itemGD, bool includeEnhanceName = true)"):
                 if signature.startswith("string GetItemName"):
                     first = util.index("public static "+signature)
                 else:
-                    first = util.index("public static "+signature+"(")
+                    access = "private" if signature in hidden else "public"
+                    first = util.index(access+" static "+signature+"(")
                 depth = 0
                 for brace in re.finditer(r"[{}]",util[first:]):
                     depth += 1 if brace[0]=="{" else -1
                     if depth==0:
-                        methods.append(util[first:first+brace.end()])
+                        methods.append(util[first:first+brace.end()].replace("private static ", "public static ", 1))
                         break
                 else:
                     raise ValueError(signature)
             start = util.index("private static Dictionary<int, ItemData> listCrystalStones")
             stop = util.index("\n        }", util.index("public static Dictionary<int, ItemData> ListCrystalStones",start))
             methods.append(util[start:stop+10])
+            first = util.index("public static float PEEL_RESTORE_RATE_12")
+            end = util.index("\n        }", util.index("private static double CalcEnhanceValue(", first))
+            methods.append(util[first:end+10])
+            first = util.index("private static readonly Dictionary<KE_ITEM_EQUIP_DETAILTYPE, int[]> SeriesFix")
+            methods.append(util[first:util.index("\n        };",first)+11])
             first = util.index("private static bool CanEquipBeEnhance(")
             methods.append(util[first:util.index("\n        }",first)+10])
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
-            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter"))
+            methods.extend(re.findall(r"private const int Default(?:Male|Female)(?:Armor|Helm|Weapon) = \d+;",util))
+            (folder / "parts.xml").write_bytes(read("Client","Assets/config/characteractionset.xml"))
+            enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT","KE_EQUIP_WEAPON_CATEGORY"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
-                "using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
+                "using System.Text; using GameServer.KiemVu.Utilities; using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
                 "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
                 + "\n".join(methods) + "\n}}")
         if kind == "layers":
@@ -188,8 +256,13 @@ def compare(kind, label, total, sources, libraries=()):
             duration = attrs[first:attrs.index("\n        }",first)+10]
             first = attrs.index("public static float AttackSpeedToFrameDuration(")
             duration += "\n" + attrs[first:attrs.index("\n        }",first)+10]
-            (folder / "Speed.cs").write_text("static class KTGlobal {\n" + "\n".join(constants)
-                + "\n" + duration + "\n} partial class Probe {\n" + method + "\n}")
+            constants.extend(line for line in attrs.splitlines() if "public const int Role" in line)
+            for signature in ("int MoveSpeedToPixel(", "void RefreshOfficeRankEffect(", "void PlayRoleLevelUpEffect(",
+                              "void PlayRoleAchievementUpEffect(", "long LastUseSkillTick"):
+                first = attrs.index("public static " + signature)
+                duration += "\n" + attrs[first:attrs.index("\n        }",first)+10]
+            (folder / "Speed.cs").write_text("using FSPlay.KiemVu.Entities.Config; namespace FSPlay.KiemVu { static partial class KTGlobal {\n"
+                + "\n".join(constants) + "\n" + duration + "\n}} partial class Probe {\n" + method + "\n}")
             enum_types(folder, ("Elemental",))
             loader = read("Client","Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Item.cs").decode("utf-8-sig")
             arrays = [line for line in loader.splitlines() if "public static int[] g_n" in line and "Elemental.COUNT" in line]
@@ -223,7 +296,6 @@ def compare(kind, label, total, sources, libraries=()):
                 +methods+"\n} public class Bar { public int[] skills=new int[10];\n"+slots+"\n}}}")
         if kind=="spells":
             from spells import FILES as spell_files
-            enum_types(folder, ("Elemental",))
             (folder / "bullet.bin").write_bytes(read("Client", "Assets/config/skillactionset/bulletactionsetsound.xml"))
             for table in [*spell_files, "bulletconfig", "bulletactionset", "stateeffect"]:
                 (folder/(table+".xml")).write_bytes(read("Client","Assets/config/"+table+".xml"))
@@ -236,10 +308,10 @@ def compare(kind, label, total, sources, libraries=()):
             first = util.index("public static string StringReplaceFirst(")
             (folder / "Utility.cs").write_text("namespace FSPlay.KiemVu { public static class Utils {\n"
                                              + util[first:util.index("\n        }",first)+10]+"\n}}")
-        if kind == "magic":
+        if kind in ("magic","spells"):
             from modifiers import source, formats
             import json
-            enum_types(folder,("KE_STATE",))
+            enum_types(folder,("KE_STATE","Elemental","Sex","KE_EQUIP_WEAPON_CATEGORY") if kind=="spells" else ("KE_STATE",))
             def method(text,name):
                 start = text.index(name)
                 return text[start:text.index("\n        }",start)+10]
@@ -252,6 +324,22 @@ def compare(kind, label, total, sources, libraries=()):
                 + "}}")
             helper = folder/"Utility.cs"
             helper.write_text("using System; "+helper.read_text()[:-2]+method(util,"public static float Truncate(")+"}}")
+        if kind=="spells":
+            skill = source("Logic/Global/KTGlobal_Skill")
+            (folder/"element.xml").write_bytes(read("Client","Assets/config/element.xml"))
+            first = skill.index("private static string GetSeriesText(")
+            stop = skill.index("\n        }",skill.index("public static void ShowSkillItemInfo("))
+            (folder/"faction.xml").write_bytes(read("Client","Assets/config/faction.xml"))
+            (folder/"FactionXML.cs").write_text(source("Entities/Config/FactionXML"))
+            (folder/"Info.cs").write_text(
+                "using GameServer.KiemVu.Utilities; using FSPlay.KiemVu.Entities; using FSPlay.KiemVu.Entities.Config;"
+                "using System; using System.Collections.Generic; using System.Text; using System.Linq;"
+                "using static FSPlay.KiemVu.Entities.Config.EnchantSkill; using static FSPlay.KiemVu.Entities.Enum;"
+                "namespace FSPlay.KiemVu { public static partial class KTGlobal {"
+                + method(source("Logic/Global/KTGlobal_RoleAttributes"),"public static string GetElementString(")
+                + method(source("Logic/Global/KTGlobal_Item"),"public static string GetWeaponKind(")
+                + skill[first:stop+10].replace("private static string AnalysisPropertyInfo","public static string AnalysisPropertyInfo")
+                + "}}")
         if kind == "pulse":
             original = read("Client", "Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs").decode("utf-8-sig")
             start = original.index("private long LastClientHearTicks")
@@ -338,7 +426,9 @@ def compare(kind, label, total, sources, libraries=()):
         (folder / "Reference.csproj").write_text(
             '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
             "<TargetFramework>net8.0</TargetFramework></PropertyGroup>"
-            f"<ItemGroup>{refs}</ItemGroup></Project>"
+            + ("<PropertyGroup><DefineConstants>DEVELOPMENT_BUILD;UNITY_WEBGL</DefineConstants></PropertyGroup>"
+               if kind=="presentation" else "")
+            + f"<ItemGroup>{refs}</ItemGroup></Project>"
         )
         (folder / "NuGet.Config").write_text(
             "<configuration><packageSources><clear/></packageSources></configuration>"
@@ -461,25 +551,26 @@ def compare(kind, label, total, sources, libraries=()):
             expected = {**json.loads((folder / "symbols.json").read_text()), **formats()}
             assert compiled == expected
             (folder / "formats.json").write_text(json.dumps(compiled))
-        result = subprocess.run(
-            [
-                os.environ["G"],
-                "--headless",
-                "--path",
-                "client",
-                # An assertion stops the script before quit(). Return its diagnostics
-                # instead of leaving a headless process idle until the outer timeout.
-                "--quit-after", "600",
-                "--script",
-                "check.gd",
-                "--",
-                "--" + kind,
-                str(path),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        # Isolate the gameplay checks previously run in one process before
+        # comparing the 48 role packets. Each group retains the same deadline.
+        def run_check(option, argument):
+            try:
+                return subprocess.run(
+                    [os.environ["G"], "--headless", "--path", "client", "--quit-after", "600",
+                     "--script", "check.gd", "--", option, str(argument)],
+                    capture_output=True, text=True, timeout=30,
+                )
+            except subprocess.TimeoutExpired as exc:
+                print(((exc.stdout or b"")+(exc.stderr or b"")).decode(errors="replace")[-2000:], flush=True)
+                raise
+
+        if kind == "updates":
+            for group in ("account", "world", "gear", "panels"):
+                part = run_check("--update-group", group)
+                print(part.stdout+part.stderr, end="", flush=True)
+                if part.returncode or part.stderr or f"PASS update group {group}" not in part.stdout.splitlines():
+                    raise SystemExit(f"update group {group} failed")
+        result = run_check("--"+kind, path)
         if kind == "archive":
             for original in folder.glob("input*.zip"):
                 if original.name.endswith(".stage.zip"):
@@ -500,6 +591,7 @@ def compare(kind, label, total, sources, libraries=()):
 
 
 if __name__ == "__main__":
+    compare("tiles", "map windows", 980, [])
     compare("validation", "form rules", 365, ["FSPlay/KiemVu/KTFormValidation.cs"])
     compare("roster", "role selection", 32, [])
     compare("vitals", "role vitals", 200, [])
@@ -540,6 +632,9 @@ if __name__ == "__main__":
              "Loader/Loader","Loader/Loader_Skill","Entities/Config/BulletConfig","Entities/Config/BulletActionSetXML",
              "Entities/ActionSet/Bullet/BulletActionSetSound","Entities/Config/StateEffectXML")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
+    compare("presentation","load event order",24,["FSPlay/LoadPerformance.cs"])
+    compare("visits", "server visits", 144, VISIT_SOURCES, ["ClientTools", "zlib.net"])
+    compare("routing", "server routes", 96, ROUTE_SOURCES, ["ClientTools", "zlib.net"])
     compare("pulse", "heartbeat", 18, [])
     compare("dispatch","scene timers",600,["FSPlay/GameEngine/SilverLight/DispatcherTimer.cs",
         "FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs"])
@@ -601,7 +696,8 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp")])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML","ReputeXML","MantleTitleXML","FactionXML","ElementXML")]
+            + [base+"Entities/KMagicAttrib.cs",base+"Utilities/PropertyDictionary.cs"])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

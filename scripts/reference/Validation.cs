@@ -9,6 +9,8 @@ class Probe {
             valid[bits] = Rules.IsValidString(text,(bits&1)>0,(bits&2)>0,(bits&4)>0,(bits&8)>0);
         Console.WriteLine(JsonSerializer.Serialize(new {
             text,valid,number=Rules.IsValidNumber(text), email=Rules.IsValidEmail(text),
+            normalized=Utils.BasicNormalizeString(text), word=Utils.CheckValidString(text),
+            plain=Utils.RemoveAllHTMLTags("<i>"+text+"</i>"), volume=Utils.ParseNumber(text,100),
             forms=new[]{Rules.StandardizeString(text,false,false),Rules.StandardizeString(text,false),
                         Rules.StandardizeString(text,true,false),Rules.StandardizeString(text,true)}
         }));
