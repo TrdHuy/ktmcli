@@ -15,6 +15,7 @@ void register_combat();
 void register_inventory();
 void register_welfare();
 void register_dialog();
+void register_mail();
 
 namespace {
 class KtmCoreBridge : public godot::RefCounted {
@@ -45,6 +46,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_inventory();
         register_welfare();
         register_dialog();
+        register_mail();
     }
 }
 } // namespace

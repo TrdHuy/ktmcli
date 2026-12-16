@@ -60,5 +60,41 @@ func _initialize():
 	compare_request(dialog,core,wire,previous)
 	core.reset()
 	assert(core.take({}).is_empty())
+	mailbox(wire)
 	print("PASS core dialog parity")
 	quit()
+
+func mailbox(wire):
+	const Mail = preload("res://infra/network/driver/mail.gd")
+	var original := Mail.new()
+	var core = ClassDB.instantiate(&"KtmMailbox")
+	var types := Layouts.TYPES.duplicate()
+	var initial := Layouts.INITIAL.duplicate(true)
+	types["mail_list"] = "*mail_data"
+	initial["mail_list"] = {1:[]}
+	assert(wire.configure(types,initial))
+	for refresh in [false,true,false]:
+		var intent := {"action":"list","refresh":refresh}
+		assert(original.request(intent,7) == core.request(intent,7))
+		var body = wire.encode_message("mail_list",{1:[{1:4,10:1},{1:3},{1:4,10:1,13:55,14:10}]})
+		original.receive(365,body)
+		core.inbox(wire.decode_message("mail_list",body,[])[1])
+		assert(original.snapshot() == core.snapshot())
+		assert(original.snapshot() == core.snapshot())
+		for id in [0,3,4,7]:
+			for action in ["read","claim","delete","missing"]:
+				intent = {"action":action,"id":id}
+				assert(original.request(intent,7) == core.request(intent,7))
+			body = Proto.encode("mail_data",{1:id,12:"test",15:[{1:2,2:9,9:2}]})
+			var msg := original.receive(366,body)
+			var detail = wire.decode_message("mail_data",body,[1])
+			assert(core.read(detail if detail!=null else {}) == msg.is_empty())
+			assert(original.snapshot() == core.snapshot())
+		for event in [[367,"-125:7:4"],[368,"7:4:-101"],[367,"-120:7:4"],[367,"bad"],[367,"1:7:4"],[368,"7:3:1"]]:
+			var error := original.receive(event[0],event[1].to_utf8_buffer())
+			var status = core.acknowledge(event[0],event[1])
+			assert((status==null) == error.is_empty())
+			assert(original.snapshot() == core.snapshot())
+	original.clear()
+	core.clear()
+	assert(original.snapshot() == core.snapshot())
