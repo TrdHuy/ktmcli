@@ -5385,6 +5385,7 @@ func check_flights():
 	assert(not magic.advance(0.1,{}) and not magic.motion)
 
 func check_spell_sounds():
+	preload("res://tests/spell_pool.gd").run(root,preload("res://infra/content/spell_players.gd"))
 	var audio = preload("res://infra/content/spell_players.gd").new()
 	root.add_child(audio)
 	var magic = preload("res://game/actors/magic.gd").new()
