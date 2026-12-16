@@ -62,9 +62,35 @@ def files(assets):
     return paths, music["url"]
 
 
-def sign_in(page, root, env, server, errors):
+def enter_map(page, game, errors, evidence):
+    # Wait past the first observation so the selection scene has drawn.
+    page.wait_for_function("""frame => window.__ktmObservation.frame > frame + 5""",
+                           arg=page.evaluate("window.__ktmObservation.frame"))
+    role_view = page.screenshot() if evidence else None
+    page.mouse.click(1205, 690)
+    page.wait_for_function("""() => {
+        const state = window.__ktmObservation;
+        return state.playing && state.map === 6 && state.loading === "none" &&
+               !state.uiIds.includes("role-select");
+    }""", timeout=78000)
+    state = page.evaluate("window.__ktmObservation")
+    assert [state[k] for k in ("rid", "role", "level", "money", "x", "y")] == [19, "P01234567", 10, 42, 7800, 3400]
+    assert (state["hp"], state["mp"]) == (45, 60)
+    page.wait_for_function("frame => window.__ktmObservation.frame > frame + 8", arg=state["frame"])
+    assert not errors and game.calls == [20, 100, 101, 104, 105, 106]
+    if evidence:
+        map_view = page.screenshot()
+        evidence.mkdir(exist_ok=True, parents=True)
+        (evidence / "role-select.png").write_bytes(role_view)
+        (evidence / "map-6.png").write_bytes(map_view)
+    print("PASS Web map 6, play acknowledgement and role snapshot")
+
+
+def sign_in(page, root, env, server, errors, args):
     with local_server(ThreadingTCPServer, Game) as game:
         game.level, game.godot, game.calls = 10, True, []
+        # Life, mana and stamina pairs used by the existing mobile QA fixture.
+        game.vitals = (45, 100, 60, 90, 4, 80)
         threading.Thread(target=game.serve_forever, daemon=True).start()
         try:
             with gateway(root, env, game.server_address[1], server.server_port) as (origin, config):
@@ -94,6 +120,8 @@ def sign_in(page, root, env, server, errors):
                 assert not errors and server.calls == ["/LoginSDK.aspx", "/VerifyAccount.aspx"]
                 assert game.calls == [20, 100, 101]
                 print("PASS Web login form through loopback gateway to role selection")
+                if args.enter_map:
+                    enter_map(page, game, errors, args.evidence)
         except Exception:
             print("SDK and game calls", server.calls, game.calls)
             raise
@@ -101,7 +129,8 @@ def sign_in(page, root, env, server, errors):
             game.shutdown()
 
 
-def login(browser, server, assets, audio, root, env):
+def login(browser, server, args, audio, root, env):
+    assets = args.assets
     origin = server.origin
     doc = json.loads((assets / "catalog.json").read_text())
     required = {item["url"] for item in doc["packs"].values() if item["group"] == "required"}
@@ -115,6 +144,10 @@ def login(browser, server, assets, audio, root, env):
         url = request.request.url
         if url.startswith(CONTENT):
             name = urlsplit(url).path[1:]
+            if name not in expected and args.enter_map and re.fullmatch(
+                    r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|(?:layers|units)(?:-[A-Za-z0-9]+)?)\.json|[a-f0-9]{64}\.zip)", name):
+                server.paths[name] = assets.resolve().parent.parent / name
+                return request.continue_(url=origin + "/data/" + name)
             if name in expected:
                 downloaded.append(name)
                 return request.continue_(url=origin + "/data/" + name)
@@ -126,7 +159,7 @@ def login(browser, server, assets, audio, root, env):
     def log(message):
         if "ERROR:" in message.text or message.type == "error":
             errors.append("engine or browser error")
-        elif message.text.startswith(("CONFIG_READY", "CACHE ", "VERIFIED ", "UPDATE_CONFIRM")):
+        elif message.text.startswith(("CONFIG_READY", "CACHE ", "VERIFIED ", "UPDATE_CONFIRM", "MAP_PRESENTED", "REGION_ASSETS_READY")):
             logs.append(message.text[:120])
 
     context.route("**/*", route)
@@ -146,9 +179,9 @@ def login(browser, server, assets, audio, root, env):
         assert "CONFIG_READY " + doc["version"] in logs
         print("PASS Web login", doc["version"], len(required), "required packs, frame", state["frame"])
         if env:
-            sign_in(page, root, env, server, errors)
+            sign_in(page, root, env, server, errors, args)
     except Exception:
-        print("Requests", downloaded[:15], "logs", logs[:10], "errors", errors[:5],
+        print("Requests", downloaded[:15], "logs", logs[-6:], "errors", errors[:5],
               "state", page.evaluate("window.__ktmObservation?.uiIds"))
         raise
     finally:
@@ -159,7 +192,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", required=True, type=Path)
     parser.add_argument("--sign-in", action="store_true", help="enter a synthetic account on the login form")
+    parser.add_argument("--enter-map", action="store_true", help="play the selected fixture role on map 6")
+    parser.add_argument("--evidence", type=Path, help="directory for the two synthetic UI screenshots")
     args = parser.parse_args()
+    if (args.enter_map and not args.sign_in) or (args.evidence and not args.enter_map):
+        parser.error("--evidence requires --enter-map, which requires --sign-in")
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         site = Path(tmp) / "site"
         paths, audio = files(args.assets.resolve())
@@ -172,7 +209,7 @@ def main():
             browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--enable-unsafe-swiftshader"])
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
-                login(browser, server, args.assets, audio, Path(tmp), env)
+                login(browser, server, args, audio, Path(tmp), env)
             finally:
                 server.shutdown()
                 browser.close()
