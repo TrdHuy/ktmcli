@@ -1564,9 +1564,7 @@ func refresh_tree(index:int):
 func change_tree(intent:Dictionary):
 	var menu = ui.skill_tree
 	if intent.action in ["tab","close"] and tree.added and not intent.get("confirmed"):
-		var changing:bool = intent.action=="tab"
-		var warning := "Điểm cộng vào kỹ năng vẫn chưa được lưu, nếu xác nhận %s bạn sẽ mất toàn bộ số điểm đã phân phối. Xác nhận %s?"%["chuyển Tab" if changing else "thoát","chuyển" if changing else "thoát"]
-		menu.ask(intent,warning,tree.selected)
+		menu.ask(intent,tree.selected)
 		return
 	match intent.action:
 		"open":
@@ -1590,7 +1588,7 @@ func change_tree(intent:Dictionary):
 			menu.display(tree.view(),intent.index)
 		"save":
 			if tree.added and tree.route==0 and not intent.get("confirmed"):
-				menu.ask(intent,"Xác nhận chọn nhánh phái %s?"%tree.groups[tree.selected].name,tree.selected)
+				menu.ask(intent,tree.selected,tree.groups[tree.selected].name)
 			elif tree.added:
 				infra.perform("distribute",tree.order())
 
