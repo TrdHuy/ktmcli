@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Registry = preload("res://game/actors/scene_objects.gd")
+
 const Intervals = preload("res://game/combat_intervals.gd")
 
 var invite_at := 0
@@ -14,13 +16,13 @@ var visible := false
 var restart_at := 0
 var mode := 0
 
-func support(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
+func support(now:int,session:Dictionary,items:Dictionary,order:Variant=null) -> Dictionary:
 	var result := {"invite":[]}
 	var config:Dictionary = session.auto_config
 	if config[1][14] and now>=invite_at:
 		invite_at = now+Intervals.INVITE
 		if session.group_id!=-1 and session.group_size<6:
-			for id in session.nearby:
+			for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,session.nearby,order,true):
 				if session.nearby[id][34]==-1:
 					result.invite.append(id)
 	if not config[3][8] or now<wine_at:
@@ -54,7 +56,7 @@ func stop():
 func busy() -> bool:
 	return target>=0 or restart_at>0
 
-func choose(now:int,hero:Vector2,points:Dictionary) -> int:
+func choose(now:int,hero:Vector2,points:Dictionary,order:Variant=null) -> int:
 	if now<check_at:
 		return -1
 	check_at = now+Intervals.CAMP
@@ -66,7 +68,7 @@ func choose(now:int,hero:Vector2,points:Dictionary) -> int:
 			ignored.erase(id)
 	var selected := -1
 	var best := INF
-	for id in points:
+	for id in Registry.matches(Registry.Kind.GATHER,Registry.Family.SPRITE,points,order,true):
 		var row:Dictionary = points[id]
 		if row[2]!=20016 or ignored.has(id):
 			continue
@@ -78,7 +80,7 @@ func choose(now:int,hero:Vector2,points:Dictionary) -> int:
 		ignored[selected] = points[selected]
 	return selected
 
-func tick(now:int,enabled:bool,idle:bool,progress:bool,hero:Vector2,points:Dictionary,terrain) -> Dictionary:
+func tick(now:int,enabled:bool,idle:bool,progress:bool,hero:Vector2,points:Dictionary,terrain,order:Variant=null) -> Dictionary:
 	if restart_at:
 		if now>=restart_at:
 			stop()
@@ -100,7 +102,7 @@ func tick(now:int,enabled:bool,idle:bool,progress:bool,hero:Vector2,points:Dicti
 		stop()
 	if not enabled or not idle:
 		return {}
-	target = choose(now,hero,points)
+	target = choose(now,hero,points,order)
 	if target<0:
 		return {}
 	deadline = now+2000

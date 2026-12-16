@@ -18,6 +18,7 @@ var first := false
 var peers := [Slots.new(),Slots.new()]
 var monsters := Slots.new()
 var npcs := Slots.new()
+var gathering := Slots.new()
 
 # Role packets precede the monster population snapshot in the host. Each
 # cursor advances once, even when both phases need the same turn decisions.
@@ -99,6 +100,7 @@ func reset():
 	leader.clear()
 	monsters.clear()
 	npcs.clear()
+	gathering.clear()
 	for group in peers:
 		group.clear()
 	finish()

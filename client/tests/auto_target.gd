@@ -193,3 +193,8 @@ static func check_ties(Target):
 		data.nearby[id] = {4:2,10:3}
 	# Mono sorts before excluding the first actor, switching algorithms at 17.
 	assert(Target.search(data,actors,Vector2.ZERO,true,{},45,true,true,0,{1:true},-1)==15)
+	data.player_slots = range(17,0,-1)
+	assert(Target.search(data,actors,Vector2.ZERO,true,{},45,true,true,0,{17:true},-1)==3)
+	data.monsters = {2:mob(10,5,0),3:mob(10,5,0)}
+	data.monster_slots = [3,2]
+	assert(Target.search(data,{},Vector2.ZERO,false,{},45,false,false,23,{},-1)==3)
