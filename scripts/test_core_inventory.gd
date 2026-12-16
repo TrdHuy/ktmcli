@@ -39,5 +39,37 @@ func _initialize():
 				if packet != null:
 					core.equipment(packet,1,after[0],after[1],after[2],after[3])
 				assert(before == after)
+	forge_parity(core,codec)
 	print("PASS core inventory parity")
 	quit()
+
+func forge_parity(core,codec):
+	const Forge = preload("res://infra/network/driver/forge.gd")
+	const Notice = preload("res://infra/network/driver/forge_notice.gd")
+	const Feedback = preload("res://infra/network/driver/craft_feedback.gd")
+	for code in Forge.COMMANDS + [0]:
+		for text in [""," 1 :2","0","-1","2","2147483648","bad"]:
+			assert(Forge.result(code,text.to_utf8_buffer()) == core.forge_result(code,text))
+		for stones in [[],[7,8]]:
+			var order := {"item":2,"currency":3,"kind":4,"recipe":5,"product":6,"stones":stones}
+			var fields = core.forge_fields(code,order)
+			var packet := PackedByteArray()
+			if fields.size()==2:
+				packet = codec.encode_message(fields[0],fields[1])
+			elif fields.size()==1:
+				packet = fields[0].to_ascii_buffer()
+			assert(Forge.encode(code,order) == packet)
+	for text in ["1:2:3:4:5","0:2:3:4:5","1:2:3","1:2:x:4:5","1:1:3:4:5","1:2:2:4:5"]:
+		var before := {1:2,27:[{1:3,4:0,10:1}]}
+		var after := before.duplicate(true)
+		assert(Notice.apply(before,text.to_utf8_buffer()) == core.forge_notice(after,text))
+		assert(before == after)
+	var job := Feedback.new()
+	for text in ["7:x:3","-1","7:5:3:4","7:2147483648:3","4:5:3",""]:
+		var before := {56:{7:{},4:{}}}
+		var after := before.duplicate(true)
+		job.sent(7,4)
+		core.sent(7,4)
+		for reply in [text,"7:1:2"]:
+			assert(job.finish(reply.to_utf8_buffer(),before) == core.finish(reply,after))
+			assert(before == after)

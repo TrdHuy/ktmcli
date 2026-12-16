@@ -1,4 +1,5 @@
 #include "message.hpp"
+#include <ktmcore/protocol/forge.hpp>
 #include <ktmcore/protocol/inventory.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -22,15 +23,100 @@ proto::Item item(const Dictionary& row) {
     return {row[1],row[2],row[3],row.get(4,0),row[7],row[9],row[10],row[11]};
 }
 
+std::optional<proto::ForgeOp> operation(int command) {
+    switch (command) {
+    case 50047: return proto::ForgeOp::enhance;
+    case 50048: return proto::ForgeOp::compose;
+    case 50049: return proto::ForgeOp::split;
+    case 50075: return proto::ForgeOp::signet;
+    case 50137: return proto::ForgeOp::refine;
+    case 50138: return proto::ForgeOp::clear;
+    default: return {};
+    }
+}
+
 class KtmInventory : public RefCounted {
     GDCLASS(KtmInventory, RefCounted)
+    proto::CraftFeedback job;
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("sale","order","id","role"), &KtmInventory::sale);
         ClassDB::bind_method(D_METHOD("modify","data","role","id"), &KtmInventory::modify);
         ClassDB::bind_method(D_METHOD("equipment","packet","leader","peers","live","steering","bag"), &KtmInventory::equipment);
+        ClassDB::bind_method(D_METHOD("forge_fields","command","order"), &KtmInventory::forge_fields);
+        ClassDB::bind_method(D_METHOD("forge_result","command","text"), &KtmInventory::forge_result);
+        ClassDB::bind_method(D_METHOD("forge_notice","role","text"), &KtmInventory::forge_notice);
+        ClassDB::bind_method(D_METHOD("sent","recipe","profession"), &KtmInventory::sent);
+        ClassDB::bind_method(D_METHOD("clear"), &KtmInventory::clear);
+        ClassDB::bind_method(D_METHOD("finish","text","role"), &KtmInventory::finish);
     }
 public:
+    Array forge_fields(int command, const Dictionary& order) const {
+        const auto op = operation(command);
+        if (!op) return {};
+        if (*op == proto::ForgeOp::clear) return Array::make(String::num_int64(order["item"]));
+        proto::ForgeOrder values{order.get("item",0),order.get("currency",0),order.get("kind",0),
+                                 order.get("recipe",0),order.get("product",0),{}};
+        const Array stones = order.get("stones",Array());
+        for (int i = 0; i < stones.size(); ++i) values.stones.push_back(stones[i]);
+        auto fields = proto::forge_fields(*op,values);
+        const char* name = nullptr;
+        switch (*op) {
+        case proto::ForgeOp::enhance: name = "equip_enhance"; break;
+        case proto::ForgeOp::compose: name = "crystal_stone_compose"; break;
+        case proto::ForgeOp::split: name = "crystal_stone_split"; break;
+        case proto::ForgeOp::signet: name = "signet_enhance"; break;
+        case proto::ForgeOp::refine: name = "g2_c_equip_refine"; break;
+        default: return {};
+        }
+        return Array::make(String(name),ktmbridge::to_variant(ktmbridge::wire::Value{std::move(fields)}));
+    }
+
+    Dictionary forge_result(int command, const String& text) const {
+        const auto op = operation(command);
+        if (!op) return {};
+        const auto result = proto::forge_result(*op,ktmbridge::utf8(text));
+        if (!result) return {};
+        Dictionary value;
+        value["command"] = command;
+        if (result->clear) value["clear"] = true;
+        if (result->close) value["close"] = true;
+        if (*op != proto::ForgeOp::clear && *op != proto::ForgeOp::refine) {
+            value["effect"] = result->effect;
+            value["refresh"] = result->refresh;
+            value["remove_source"] = result->remove_source;
+        }
+        return value;
+    }
+
+    bool forge_notice(const Dictionary& role, const String& text) const {
+        if (!role.has(1)) return false;
+        const auto notice = proto::forge_notice(ktmbridge::utf8(text),role[1]);
+        if (!notice) return false;
+        auto row = find_item(role,notice->db);
+        if (row.is_empty()) return false;
+        row[4] = notice->forge;
+        row[10] = notice->binding;
+        return notice->positive;
+    }
+
+    void sent(int64_t recipe, int64_t profession) { job.sent(recipe,profession); }
+    void clear() { job.clear(); }
+
+    bool finish(const String& text, const Dictionary& role) {
+        const auto result = job.finish(ktmbridge::utf8(text));
+        if (result.progress && role.get(56,{}).get_type() == Variant::DICTIONARY) {
+            const Dictionary entries = role[56];
+            const auto& progress = *result.progress;
+            if (entries.has(progress.id)) {
+                Dictionary row = entries[progress.id];
+                row[2] = progress.level;
+                row[3] = progress.experience;
+            }
+        }
+        return result.accepted;
+    }
+
     String sale(const Dictionary& order, int64_t id, const Dictionary& role) const {
         const int64_t db = order.get("sell",-1);
         const auto row = find_item(role,db);
