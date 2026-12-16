@@ -1087,3 +1087,5 @@ tests/ClientBaseline/DisplayOnlyStub.cs	d3e3b063738628619af3a852ea4f8d9081f0b873
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BrowserStorage.cs	2f36efbcdceb2e71c01899e07c84fd0f059780b7	PORTED	client/infra/content/browser_storage.gd	128	scripts/test_web_storage.py
 tools/WebGLProbe/BackendProbe.cs	bce9e00552805877f85a08e207fa028107be6ead	PARTIAL	scripts/test_probe_reload.gd	128	scripts/test_probe_reload.py
 Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs	d21eea970bb59ecac76ee46d3bd1f1e611e83f72	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_web_gateway.py
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ClientRuntimeBoundaries.cs	967e8e77ac705bf1de5ab7f4569e520496204745	PORTED	client/infra/content/resource_request.gd	128	scripts/test_runtime_boundaries.py
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceLoader.cs	914a563abf85fa5bdb4957ffd02b0493abc8297a	PARTIAL	client/infra/content/cached_resource.gd	128	scripts/test_runtime_boundaries.gd

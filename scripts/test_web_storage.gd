@@ -66,6 +66,22 @@ func _ready():
 		var file := FileAccess.open(PATH,FileAccess.WRITE)
 		file.store_string("persistent-qa")
 		file.close()
+	# Web virtual files must be read locally, including across frame boundaries.
+	var content := PackedByteArray()
+	content.resize(256*1024+1)
+	content.fill(47)
+	var cached := FileAccess.open(PATH+".slice",FileAccess.WRITE)
+	cached.store_buffer(content)
+	cached.close()
+	var reader := preload("res://infra/content/resource_request.gd").new()
+	add_child(reader)
+	await get_tree().process_frame
+	var frame := Engine.get_process_frames()
+	assert((await reader.read(PATH+".slice",content.size()))==[content])
+	assert(Engine.get_process_frames()-frame==1)
+	assert((await reader.read(PATH+".missing",8)).is_empty())
+	assert(reader.response_code==0 and reader.failed)
+	reader.queue_free()
 	await check_pack(warm)
 	for i in 3:
 		store(i)
