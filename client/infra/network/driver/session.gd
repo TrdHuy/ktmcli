@@ -702,8 +702,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				status_frame(frame[1])
 				continue
 			if frame[0]==137:
-				const EquipChange = preload("res://infra/network/driver/equip_change.gd")
-				EquipChange.receive(frame[1],role_id,peers,player_stage.live,steering,bag_events)
+				bag_updates.equipment(frame[1],role_id,peers,player_stage.live,steering,bag_events)
 				continue
 			if frame[0] in [131,237]:
 				inventory_frame(frame[0],frame[1])
