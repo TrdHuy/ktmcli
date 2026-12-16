@@ -976,6 +976,7 @@ func drop(keep_servers:=false):
 	rejection = {}
 	portal_error = ""
 	pulse.reset()
+	timing.clear()
 	timing = Timing.new()
 	conversion = Conversion.new()
 	role_id = 0

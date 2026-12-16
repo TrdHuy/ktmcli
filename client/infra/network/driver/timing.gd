@@ -20,12 +20,21 @@ func ready(command:int,now:int) -> bool:
 func due(command:int,now:int) -> bool:
 	if not ready(command,now):
 		return false
-	deadlines[command] = now+INTERVAL[command]
+	restart(command,now)
 	return true
+
+func restart(command:int,now:int):
+	deadlines[command] = now+INTERVAL[command]
+
+func remove(command:int):
+	deadlines.erase(command)
+
+func clear():
+	deadlines.clear()
 
 func enter(now:int):
 	for command in INTERVAL:
-		deadlines[command] = now+INTERVAL[command]
+		restart(command,now)
 	waiting = 0
 
 func sent(command:int,now:int):
