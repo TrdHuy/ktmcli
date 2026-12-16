@@ -42,5 +42,6 @@ func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:
 		return
 	var state := sample(scene,Engine.get_process_frames(),ids,online and phase=="playing",
 		role,point if online else Vector2.ZERO)
+	state.merge(preload("res://infra/content/browser_buffers.gd").snapshot())
 	var window = bridge.get_interface("window")
 	window.__ktmObservation = bridge.get_interface("JSON").parse(JSON.stringify(state))

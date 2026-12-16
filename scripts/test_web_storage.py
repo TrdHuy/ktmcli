@@ -1,6 +1,8 @@
-"""Export only the web storage/QA modules and reload them in an isolated Chromium context."""
+"""Export only the web content and observation modules and reload them in an isolated Chromium context."""
 
 import argparse
+import hashlib
+import json
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
@@ -9,7 +11,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from zipfile import ZipFile
+from zipfile import ZipFile, ZIP_DEFLATED
 
 from playwright.sync_api import sync_playwright
 
@@ -20,10 +22,11 @@ def export(tmp, godot, tpz):
     source = tmp / "source"
     site = tmp / "site"
     site.mkdir()
-    for path in ("infra/content/browser_storage.gd", "infra/browser_observation.gd"):
-        dest = source / path
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(HERE.parent / "client" / path, dest)
+    content = source / "infra/content"
+    content.mkdir(parents=True)
+    for path in (HERE.parent / "client/infra/content").glob("*.gd"):
+        shutil.copyfile(path, content / path.name)
+    shutil.copyfile(HERE.parent / "client/infra/browser_observation.gd", source / "infra/browser_observation.gd")
     shutil.copyfile(HERE / "test_web_storage.gd", source / "probe.gd")
     (source / "project.godot").write_text("""config_version=5
 [application]
@@ -58,7 +61,19 @@ html/export_icon=false
                             env=env, capture_output=True, text=True, timeout=60)
     if result.returncode or not (site / "index.html").exists():
         raise RuntimeError(result.stdout[-400:] + result.stderr[-900:])
-    return site
+    # Synthetic map metadata and two independent grid buffers. Hash the
+    # actual ZIP bytes to exercise the production staging and cache paths.
+    points = json.dumps(dict(npc=[], monster=[], gather=[], portal=[])).encode()
+    archive = site / "region.zip"
+    with ZipFile(archive, "w", compression=ZIP_DEFLATED) as payload:
+        payload.writestr("land.bin", bytes(128 * 128))
+        payload.writestr("zones.bin", bytes(128 * 128))
+        payload.writestr("points.json", points)
+    raw = archive.read_bytes()
+    (site / "broken.zip").write_bytes(bytes(len(raw)))
+    doc = dict(url=archive.name, size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+    (site / "fixture.json").write_text(json.dumps(doc))
+    return site, len(raw), 32768 + len(points)
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -89,12 +104,14 @@ def persisted(page):
     }""")
 
 
-def verify(browser, origin):
+def verify(browser, origin, archive_size, live_bytes):
     page = browser.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
     for phase in ("cold", "warm"):
         if phase == "cold":
             page.goto(origin)
@@ -112,7 +129,14 @@ def verify(browser, origin):
         assert data["items"] == [{"id":11,"count":4,"usingSlot":-1}] and data["experience"] == 4455667788
         assert "hidden" not in str(data)
         assert persisted(page) == "persistent-qa"
-        print(f"PASS Wasm {phase}: IndexedDB bytes and observation")
+        assert requests.count(origin + "region.zip") == 1, (requests, errors)
+        assert requests.count(origin + "broken.zip") == (3 if phase == "cold" else 6), (requests, errors)
+        assert data["peakManagedBundleBytes"] == 16384
+        for name in ("resourceBufferPeak", "resourceZipPeak", "resourceMapPeak"):
+            assert data[name]["archiveFileBytes"] == archive_size, data
+            assert data[name]["totalBytes"] == data[name]["zipOutputBytes"] == live_bytes
+        assert data["resourceMapPeak"]["mapBundle"] == "points.json"
+        print(f"PASS Wasm {phase}: IndexedDB bytes, deduplicated ZIP, SHA rejection and buffer peaks")
     assert not errors, errors
     page.close()
 
@@ -140,14 +164,14 @@ def run():
     parser.add_argument("--chromium")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as base:
-        site = export(Path(base), args.godot, args.tpz)
+        site, archive_size, live_bytes = export(Path(base), args.godot, args.tpz)
         handler = partial(Quiet, directory=str(site))
         with ThreadingHTTPServer(("127.0.0.1",0), handler) as http, sync_playwright() as p:
             thread = threading.Thread(target=http.serve_forever, daemon=True)
             thread.start()
             try:
                 browser = p.chromium.launch(executable_path=args.chromium, headless=True, args=["--enable-unsafe-swiftshader"])
-                verify(browser, f"http://127.0.0.1:{http.server_port}/")
+                verify(browser, f"http://127.0.0.1:{http.server_port}/", archive_size, live_bytes)
                 denied(browser, f"http://127.0.0.1:{http.server_port}/")
                 browser.close()
             finally:

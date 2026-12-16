@@ -43,7 +43,11 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	max_redirects = 0
 	accept_gzip = false
 	body_size_limit = limit
-	download_file = destination
+	# In the 4.7.2 web export, HTTPRequest removes its output file before
+	# request_completed, even after a full 200 response. Stage only a bounded
+	# response, then let the existing installer verify length and SHA.
+	var web_stage := OS.has_feature("web") and not destination.is_empty()
+	download_file = "" if web_stage else destination
 	var timed := progress.has("measure")
 	var start := Time.get_ticks_msec() if timed else 0
 	var answer := []
@@ -73,5 +77,13 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 		response_code = answer[1]
 	progress.response_code = response_code
 	failed = answer.is_empty() or answer[0]!=RESULT_SUCCESS or response_code!=200
+	if web_stage and not failed:
+		var body:PackedByteArray = answer[3]
+		preload("res://infra/content/browser_buffers.gd").response(body.size())
+		var file := FileAccess.open(destination,FileAccess.WRITE) if body.size()<=limit else null
+		failed = file==null or not file.store_buffer(body)
+		if file:
+			file.close()
+		answer[3] = PackedByteArray()
 	completed = true
 	return [] if failed else [answer[3]]

@@ -1,4 +1,5 @@
 extends Node
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 const Catalog = preload("res://infra/content/catalog.gd")
 const Loader = preload("res://infra/content/asset_loader.gd")
 var store = preload("res://infra/content/cache_store.gd").new()
@@ -379,7 +380,7 @@ func preview(id:int,measure=null) -> Texture2D:
 		return null
 	var clock := Time.get_ticks_msec() if measure!=null else 0
 	var archive := ZIPReader.new()
-	if archive.open(store.path(entry))!=OK:
+	if Buffers.open(archive,store.path(entry))!=OK:
 		return null
 	var texture = loader.texture(archive,"preview")
 	archive.close()
@@ -396,7 +397,7 @@ func world_art() -> Dictionary:
 	if not Region.item(pack) or not await ensure(pack):
 		return {}
 	var zip := ZIPReader.new()
-	if zip.open(store.path(pack))!=OK:
+	if Buffers.open(zip,store.path(pack))!=OK:
 		return {}
 	var result := {}
 	for item in zip.get_files():
@@ -519,9 +520,9 @@ func music_track(key:String,measure=null) -> AudioStreamWAV:
 		return null
 	var clock := Time.get_ticks_msec() if measure!=null else 0
 	var zip := ZIPReader.new()
-	if zip.open(store.path(entry))!=OK:
+	if Buffers.open(zip,store.path(entry))!=OK:
 		return null
-	var clip := preload("res://infra/content/pcm.gd").stream(zip.read_file("music.wav"))
+	var clip := preload("res://infra/content/pcm.gd").stream(Buffers.read(zip,"music.wav"))
 	zip.close()
 	if measure!=null:
 		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
@@ -560,9 +561,9 @@ func read_sound(batch:Dictionary,item,actor:=false):
 	if actor and not await animation_ready(batch):
 		return null
 	var zip := ZIPReader.new()
-	if zip.open(store.path(item))!=OK:
+	if Buffers.open(zip,store.path(item))!=OK:
 		return null
-	var sound := preload("res://infra/content/pcm.gd").stream(zip.read_file("cue.wav"))
+	var sound := preload("res://infra/content/pcm.gd").stream(Buffers.read(zip,"cue.wav"))
 	zip.close()
 	if sound:
 		unit_sounds[item.sha256] = sound

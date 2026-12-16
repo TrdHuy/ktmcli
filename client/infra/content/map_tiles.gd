@@ -1,4 +1,5 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 # Keep compressed WebP data for the moving window, not sixty GPU textures.
 var slots := []
@@ -77,7 +78,11 @@ func read(archive:ZIPReader,id:int) -> PackedByteArray:
 	if packed.has(id):
 		return packed[id]
 	var file := "t%d.webp"%id
-	var data := archive.read_file(file) if archive.file_exists(file) else PackedByteArray()
+	var retained := 0
+	if Buffers.enabled:
+		for key in packed:
+			retained += packed[key].size()
+	var data := Buffers.read(archive,file,retained,true) if archive.file_exists(file) else PackedByteArray()
 	if not valid(data):
 		failed = id
 		return PackedByteArray()
