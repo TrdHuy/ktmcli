@@ -5,6 +5,7 @@ const CANVAS := Vector2(1123.1,767.8)
 const COLORS := [Color("52ff33"),Color("33beff"),Color("ff66c4"),Color.WHITE]
 var catalog := {}
 var images := {}
+var background := preload("res://ui/atlas_image.gd").new(true,1.1)
 var page := {}
 var factor := 1.0
 var frame := Rect2()
@@ -116,6 +117,7 @@ func _process(delta:float):
 func dismiss():
 	clear_territory()
 	events.clear()
+	background.disable()
 	images = {}
 	catalog = {}
 	page = {}
@@ -128,11 +130,15 @@ func display(data:Dictionary,art:Dictionary):
 	show()
 	open_area(-1)
 
+func bind_background(fallback:Vector2):
+	background.enable(images,page.ImageFileName)
+	canvas_size = background.extent(fallback)
+	layout(size)
+
 func query():
 	selected = -3
 	page = {"ImageFileName":"colony-Background"}
-	canvas_size = Vector2(1659.9,1118.7)
-	layout(size)
+	bind_background(Vector2(1659.9,1118.7))
 	back.show()
 	cross.show()
 	land.hide()
@@ -177,11 +183,10 @@ func open_cross():
 	clear_territory()
 	land.show()
 	selected = -2
-	canvas_size = Vector2(1123.1,888.8)
-	layout(size)
 	back.show()
 	cross.hide()
 	page = {"ImageFileName":"CrossServerMap"}
+	bind_background(Vector2(1123.1,888.8))
 	spots.clear()
 	for row in catalog.cross.Maps:
 		spots.append({"point":Vector2(row.IconPosX,row.IconPosY),"name":row.MapName,
@@ -192,8 +197,6 @@ func open_cross():
 func open_area(id:int):
 	clear_territory()
 	land.show()
-	canvas_size = CANVAS
-	layout(size)
 	cross.show()
 	page = catalog.atlas.WorldMap if id<0 else {}
 	for area in catalog.atlas.Areas:
@@ -204,7 +207,10 @@ func open_area(id:int):
 	back.visible = id>=0
 	spots.clear()
 	if page.is_empty():
+		background.disable()
+		queue_redraw()
 		return
+	bind_background(CANVAS)
 	for row in page.get("Areas",[]):
 		spots.append({"point":Vector2(row.PosX,row.PosY),"name":row.Name,"area":int(row.ID)})
 	for row in page.Places:
@@ -247,9 +253,9 @@ func _gui_input(event):
 
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0b141d"))
-	if page.is_empty() or not images.get(page.ImageFileName):
+	if page.is_empty() or not background.texture:
 		return
-	draw_texture_rect(images[page.ImageFileName],frame,false)
+	draw_texture_rect(background.texture,frame,false)
 	var font := ThemeDB.fallback_font
 	for spot in spots:
 		var at := project(spot.point)
