@@ -124,6 +124,8 @@ def compare(kind, label, total, sources, libraries=()):
             )
         if kind == "goods":
             from goods import SOURCE, EXTRA, files
+            for key in ("animatedtitle/mantletitle","repute"):
+                (folder / (Path(key).name+".xml")).write_bytes(read("Client",f"Assets/config/{key}.xml"))
             for index, name in enumerate(EXTRA):
                 (folder / f"extra{index}.xml").write_bytes(read("Client",f"Assets/config/items/{name}.xml"))
             import re
@@ -149,7 +151,7 @@ def compare(kind, label, total, sources, libraries=()):
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
                               "List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
-                              "bool IsCanBeSold","bool HaveItem",
+                              "string GetShopItemRequiration","bool IsCanBeSold","bool HaveItem",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
                               "bool IsEquipAbleToRefineIntoFS","int CalculateTotalFSByRefiningEquip",
                               "void CalculateSignetEnhance","CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
@@ -642,7 +644,7 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML")])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML","ReputeXML","MantleTitleXML")])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])

@@ -1,3 +1,4 @@
+global using Assets.Scripts.FSPlay.KiemVu.Entities.Config;
 using System.Collections.Generic;
 using System.Linq;
 using FSPlay.KiemVu;
@@ -124,6 +125,31 @@ IEnumerable<object> MantleCases() {
                 count=KTGlobal.CalculateTotalFSByRefiningEquip(row)};
         }
 }
+IEnumerable<object> ShopCases() {
+    var role = Global.Data.RoleData;
+    Loader.Reputes = Repute.Parse(XElement.Load("repute.xml"));
+    Loader.MantleTitles = XElement.Load("mantletitle.xml").Elements("Title").Select(MantleTitleXML.Parse).ToList();
+    foreach (var camp in Loader.Reputes.Camp)
+        foreach (var group in camp.Class)
+            foreach (var level in group.Level) {
+                int id = camp.Id*100+group.Id;
+                var offer = new ShopItem(id,level.Id,1);
+                foreach (int standing in new[]{-1,level.Id-1,level.Id}) {
+                    role.Repute.Clear();
+                    if (standing>=0) role.Repute.Add(new ReputeInfo(id,standing));
+                    yield return new { id,rank=level.Id,standing,text=KTGlobal.GetShopItemRequiration(offer) };
+                }
+            }
+    for (int i=0;i<Loader.MantleTitles.Count;i++)
+        foreach (var offset in new[]{-1,0,1}) {
+            long amount = Loader.MantleTitles[i].RoleValue*10000L+offset;
+            role.TotalValue = amount;
+            var offer = new ShopItem(999999,1,i+1);
+            yield return new { amount, honor=i+1,text=KTGlobal.GetShopItemRequiration(offer) };
+        }
+    role.TotalValue = 0;
+    role.Repute.Clear();
+}
 using var output = new StreamWriter("equipment.jsonl");
 for (int a = -1; a <= 6; a++)
     for (int b = -1; b <= 6; b++)
@@ -139,7 +165,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    shop = ShopCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
@@ -214,6 +240,8 @@ namespace FSPlay.KiemVu.Loader {
     public static partial class Loader {
         internal static Dictionary<int,FactionXML> Factions = new();
         public static CharacterActionSetXML CharacterActionSetXML;
+        internal static Repute Reputes;
+        internal static List<MantleTitleXML> MantleTitles;
     }
     static class ResourceLoader {
         public static XElement LoadXMLFromBundle(AssetBundle bundle,string path) => XElement.Load(path);
@@ -228,7 +256,11 @@ class GoodsData {
     public int Id, GoodsID, Forge_level, Series, GCount, Using;
     public string Creator, Endtime;
 }
+record ShopItem(int ReputeDBID,int ReputeLevel,int Honor);
+record ReputeInfo(int DBID,int Level);
 class RoleData {
+    public List<ReputeInfo> Repute = new();
+    public long TotalValue;
     public int FactionID,SubID,Level,RoleSex;
     public List<GoodsData> GoodsDataList;
 }
