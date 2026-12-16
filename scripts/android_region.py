@@ -2699,7 +2699,7 @@ def run():
         wait_change("before-gems",(360,180,1500,880))
         capture("warehouse")
         friends_tap(1221,150,None)
-        friends_tap(648,924,762)
+        friends_tap(790,724,762)
         friends_tap(1416,150,244)
         capture("warehouse-sorted")
         friends_tap(1611,150,None)

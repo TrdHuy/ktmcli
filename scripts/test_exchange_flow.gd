@@ -58,8 +58,8 @@ func check_flow(scene,driver):
 	refresh(scene,driver)
 	assert(not panel.state.mine.slots)
 	panel.change.pressed.emit()
-	panel.cash.get_line_edit().text = "37"
-	panel.accept.pressed.emit()
+	panel.dialog.edit.text = "37"
+	panel.dialog.accept.pressed.emit()
 	var old:Dictionary = panel.events.pop_front()
 	await scene.handle(old)
 	assert(driver.sent.pop_front()==[172,"7:93:7:37".to_utf8_buffer()])

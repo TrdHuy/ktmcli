@@ -16,10 +16,8 @@ var change := Button.new()
 var confirm := Button.new()
 var finish := Button.new()
 var cancel := Button.new()
-var dialog := ColorRect.new()
-var cash := SpinBox.new()
-var accept := Button.new()
-var back := Button.new()
+var popup := preload("res://ui/number_popup.gd").new()
+var dialog = popup.dialog
 var available := 0
 var state := {}
 
@@ -54,42 +52,22 @@ func _ready():
 	change.pressed.connect(input_money)
 	confirm.pressed.connect(lock)
 	finish.pressed.connect(exchange)
-	build_input()
-	hidden.connect(dialog.hide)
-
-func build_input():
-	add_child(dialog)
-	dialog.color = Color("111720ee")
-	dialog.size = size
-	dialog.hide()
-	var prompt := Label.new()
-	prompt.text = "Nhập số tiền bạc giao dịch."
-	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	back.text = "Hủy"
-	accept.text = "Đồng ý"
-	for row in [[prompt,280,110,400],[cash,300,182,360],[accept,300,270,170],[back,490,270,170]]:
-		dialog.add_child(row[0])
-		row[0].position = Vector2(row[1],row[2])
-		row[0].size = Vector2(row[3],56)
-	back.pressed.connect(dialog.hide)
-	accept.pressed.connect(set_money)
+	add_child(popup)
+	dialog.accept.pressed.connect(set_money)
+	hidden.connect(popup.close)
 
 func input_money():
-	if change.disabled:
-		return
-	cash.max_value = available
-	cash.value = 0
-	dialog.show()
+	if not change.disabled and is_visible_in_tree():
+		popup.ask("Nhập số tiền bạc giao dịch.",0,available,0)
 
 func set_money():
-	if not dialog.visible or change.disabled:
+	var text := popup.take()
+	if text.is_empty() or change.disabled:
 		return
-	cash.apply()
-	dialog.hide()
-	if cash.value>available:
+	if text.to_int()>available:
 		notice("Số bạc mang theo không đủ!")
 	else:
-		send(7,{"amount":int(cash.value)})
+		send(7,{"amount":text.to_int()})
 
 func notice(text:String):
 	events.append({"op":"trade","warning":text})
@@ -168,7 +146,7 @@ func display(data:Dictionary,textures:Dictionary={}):
 		return
 	if not visible or data.ticket!=state.get("ticket"):
 		scroll.scroll_horizontal = 0
-		dialog.hide()
+		popup.close()
 	state = data
 	available = data.available
 	mine.text = "Bạn đặt"+("    ✓ Đã xác nhận" if data.confirmed else "")
@@ -185,5 +163,5 @@ func display(data:Dictionary,textures:Dictionary={}):
 	confirm.disabled = data.fixed
 	finish.disabled = not data.ready
 	if data.fixed:
-		dialog.hide()
+		popup.close()
 	show()

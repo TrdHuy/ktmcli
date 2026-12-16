@@ -82,23 +82,23 @@ static func run(root,store_script,model,view,codec):
 		assert(driver.frames.pop_front()==[131,"9:3:31:77:-1:0:4:-1:" if site else "9:3:30:77:-1:1:6:-1:"])
 	for sign in [1,-1]:
 		panel.money(sign)
-		assert(panel.amount.value==1 and panel.amount.max_value==(51 if sign>0 else 13))
-		panel.amount.value = 5
-		panel.ok.pressed.emit()
+		assert(panel.popup.dialog.edit.text=="1" and panel.popup.dialog.high==(51 if sign>0 else 13))
+		panel.popup.dialog.edit.text = "5"
+		panel.popup.dialog.accept.pressed.emit()
 		assert(driver.submit(service,panel.events.pop_front()))
 		assert(driver.frames.pop_front()==[762,"9:%d"%(sign*5)])
 		assert(driver.character[42]==13)
 		assert(driver.submit(service,{"action":"money","amount":100*sign}))
 		assert(driver.frames.is_empty() and driver.tips.pop_front().contains("không đủ"))
 	panel.money(1)
-	panel.amount.get_line_edit().grab_focus()
-	panel.amount.get_line_edit().text = "17"
-	panel.ok.pressed.emit()
+	panel.popup.dialog.edit.grab_focus()
+	panel.popup.dialog.edit.text = "17"
+	panel.popup.dialog.accept.pressed.emit()
 	assert(driver.submit(service,panel.events.pop_front()))
 	assert(driver.frames.pop_front()==[762,"9:17"])
 	panel.state.money = 0
 	panel.money(1)
-	assert(not panel.ok.visible and panel.note.text.contains("Không có bạc"))
+	assert(not panel.popup.dialog.visible and panel.note.text.contains("Không có bạc"))
 	service.receive(764,"9:20".to_utf8_buffer(),driver.character,driver.tips)
 	assert(driver.character[42]==20)
 	for result in [-3,-2,-1,0,1,8]:

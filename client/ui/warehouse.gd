@@ -6,12 +6,9 @@ var grids := []
 var scrolls := []
 var headers := []
 var note := Label.new()
-var controls := HBoxContainer.new()
+var popup := preload("res://ui/number_popup.gd").new()
 var advertisement = preload("res://ui/advertise_item.gd").new()
 var pictures := {}
-var amount := SpinBox.new()
-var ok := Button.new()
-var cancel := Button.new()
 var selected := {}
 var state := {}
 var recipient := ""
@@ -55,33 +52,20 @@ func _ready():
 	note.size = Vector2(1012,28)
 	note.clip_text = true
 	add_child(note)
-	controls.position = Vector2(22,527)
-	controls.size = Vector2(1012,48)
-	add_child(controls)
-	for widget in [amount,ok,cancel]:
-		widget.custom_minimum_size = Vector2(125,48)
-		controls.add_child(widget)
-	amount.custom_minimum_size.x = 224
-	amount.min_value = 1
-	ok.text = "Xác nhận"
-	cancel.text = "Hủy"
-	cancel.pressed.connect(reset)
-	ok.pressed.connect(confirm)
+	add_child(popup)
+	popup.dialog.cancel.pressed.connect(reset)
+	popup.dialog.accept.pressed.connect(confirm)
 	add_child(advertisement)
 	advertisement.ok.pressed.connect(send_advertisement)
 	advertisement.close.pressed.connect(reset)
 	hidden.connect(reset)
 	reset()
 
-func options(widgets:Array):
-	for widget in controls.get_children():
-		widget.visible = widget in widgets
-
 func reset():
 	advertisement.dismiss()
 	selected = {}
 	direction = 0
-	options([])
+	popup.close()
 	note.text = ""
 
 func display(data:Dictionary,textures:Dictionary,whisper:String):
@@ -152,16 +136,16 @@ func act(intent:Dictionary):
 		reset()
 
 func money(sign:int):
+	if not is_visible_in_tree():
+		return
 	reset()
 	var available:int = state.money if sign>0 else state.silver
 	if available<=0:
 		note.text = "Không có bạc, không thể gửi vào thương khố!" if sign>0 else "Không có bạc, không thể rút ra khỏi thương khố!"
 		return
 	direction = sign
-	note.text = "Nhập số tiền cần gửi vào thương khố." if sign>0 else "Nhập số tiền muốn rút ra khỏi thương khố."
-	amount.max_value = available
-	amount.value = 1
-	options([amount,ok,cancel])
+	var label := "Nhập số tiền cần gửi vào thương khố." if sign>0 else "Nhập số tiền muốn rút ra khỏi thương khố."
+	popup.ask(label,1,available,1)
 
 func send_advertisement():
 	if not advertisement.visible:
@@ -178,8 +162,7 @@ func send_advertisement():
 		reset()
 
 func confirm():
-	if direction!=0:
-		if amount.get_line_edit().has_focus():
-			amount.apply()
-		events.append({"op":"warehouse","action":"money","amount":direction*int(amount.value)})
-	reset()
+	var text := popup.take()
+	if direction!=0 and not text.is_empty():
+		events.append({"op":"warehouse","action":"money","amount":direction*text.to_int()})
+		reset()
