@@ -1067,3 +1067,4 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/SpriteFromAssetBundle.cs	61b87e5e
 tests/Gateway/AdmissionTests.cs	edf17bd89a0a3110683e6c74562fb47137c56107	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_gateway.py
 tests/Gateway/BridgeTests.cs	0cca266f7faad3810bdad4538364c7ef0121ca97	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_gateway.py
 Assets/Scripts/FSPlay/KiemVu/Loader/BrowserTestObservation.cs	69293986e7e14253fb185ae7b66311082e5ed4ea	PARTIAL	client/infra/browser_observation.gd	128	scripts/test_browser_observation.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BrowserBundleLoader.cs	889f5ad7624643a903829d54555fefeec4e93696	PARTIAL	client/infra/content/catalog.gd	128	scripts/test_browser_index.py
