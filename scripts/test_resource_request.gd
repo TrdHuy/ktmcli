@@ -11,6 +11,31 @@ func check_progress():
 		assert(sample.get_downloaded_bytes()==row[3])
 	print("PASS transfer sampling, frame drift, missing length and overflow")
 
+func check_buffered_writer(path:String):
+	var old := FileAccess.open(path,FileAccess.WRITE)
+	assert(old.store_string("old data"))
+	old.close()
+	var writer := preload("res://infra/content/download_writer.gd").new(path)
+	var stage := FileAccess.open(path,FileAccess.READ)
+	assert(stage and stage.get_length()==0)
+	stage.close()
+	assert(not writer.append(null,0) and not writer.append(PackedByteArray(),0))
+	assert(not writer.append(PackedByteArray([9]),2))
+	assert(writer.progress()==0.0 and writer.received==0)
+	writer.declared = 10
+	assert(writer.append(PackedByteArray([1,2,99]),2))
+	assert(is_equal_approx(writer.progress(),0.2))
+	assert(writer.append(PackedByteArray([3,99]),1))
+	assert(writer.finish() and not writer.append(PackedByteArray([4]),1))
+	assert(FileAccess.get_file_as_bytes(path)==PackedByteArray([1,2,3]))
+	writer = preload("res://infra/content/download_writer.gd").new(path)
+	writer.declared = 100
+	assert(writer.append(PackedByteArray([1,2]),2) and writer.finish())
+	assert(is_equal_approx(writer.progress(),0.02))
+	assert(FileAccess.get_file_as_bytes(path)==PackedByteArray([1,2]))
+	assert(DirAccess.remove_absolute(path)==OK)
+	print("PASS buffered writer truncation, byte counts, null and empty input, declared progress, independent verification")
+
 func check_writer(request,origin:String,path:String):
 	var old := FileAccess.open(path,FileAccess.WRITE)
 	assert(old.store_string("old".repeat(32768)))
@@ -107,6 +132,7 @@ func verify():
 	assert(sample.first>=0 and sample.body>0 and sample.first+sample.body==sample.ms)
 	assert(not process_frame.is_connected(request.sample_body))
 	print("PASS split response timing and observer cleanup")
+	check_buffered_writer(path)
 	await check_writer(request,origin,path)
 	request.queue_free()
 	var services := preload("res://infra/services.gd").new()

@@ -108,10 +108,12 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	if web_stage and not failed:
 		var body:PackedByteArray = answer[3]
 		preload("res://infra/content/browser_buffers.gd").response(body.size())
-		var file := FileAccess.open(destination,FileAccess.WRITE) if body.size()<=limit else null
-		failed = file==null or not file.store_buffer(body)
-		if file:
-			file.close()
+		failed = body.size()>limit
+		if not failed:
+			var writer := preload("res://infra/content/download_writer.gd").new(destination)
+			writer.declared = get_body_size()
+			failed = not body.is_empty() and not writer.append(body,body.size())
+			failed = not writer.finish() or failed
 		answer[3] = PackedByteArray()
 	completed = true
 	return [] if failed else [answer[3]]
