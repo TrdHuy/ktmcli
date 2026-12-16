@@ -45,3 +45,10 @@ Core [8646656](https://github.com/TrdHuy/ktmcore/commit/8646656) và [b2aa12c](h
 CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Riêng bước kiểm kê lấy cùng một SHA nguồn cho danh sách GDScript, core.tsv và coverage.tsv. SHA phải trùng cha thứ hai của merge. Khi nhánh bên dưới bổ sung hoặc gỡ script, CI in cảnh báo và danh sách chênh lệch riêng. Lúc đồng bộ nền, phải phân công toàn bộ các file mới và làm mới liên kết Unity. Kiểm kê local vẫn xét index hiện tại.
 
 Ở merge 6b16da5, snapshot f1f3478 kiểm kê 749 script. PR #128 thêm tám script gồm legacy_envelope, result_codes, forge_reference, decision_popup, header_slots, client_oracle, example_movement và test_example_movement. Các file này chưa được tính vào phần đã port của snapshot.
+
+## Thẻ tháng và phúc lợi
+
+- [abdbac3](https://github.com/TrdHuy/ktmcore/commit/abdbac3) khóa lựa chọn trong lúc chờ phản hồi thẻ tháng, xử lý lỗi và cập nhật ngày nhận. Đối chiếu lệnh sự kiện và số trường mỗi loại phản hồi vòng quay.
+- [0fec122](https://github.com/TrdHuy/ktmcore/commit/0fec122) so sánh bốn nhóm phúc lợi. Khi server trả về nhiều trạng thái, giữ hành vi dùng giá trị đầu cho tất cả vị trí trả về. Thiếu dòng hoặc sai định dạng không được cập nhật một phần.
+- [fd61561](https://github.com/TrdHuy/ktmcore/commit/fd61561) phân biệt cờ theo vị trí và ID, kiểm tra mốc cấp, ngày đăng nhập và thời gian online. So sánh bộ đếm quay bảy giây ở chế độ thời gian khung hình và phát lại theo timestamp.
+- CTest Release và ASan/UBSan 13/13, Linux headless test_core_activity, test_activity_windows, test_query_progress, test_reward_flags đạt. Còn thiếu ghép đồng thời nhiều tab, thông báo theo ngôn ngữ, đầy đủ metadata và nối giao diện. Giữ năm file ở PORTING.
