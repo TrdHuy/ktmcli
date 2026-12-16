@@ -1089,3 +1089,4 @@ tools/WebGLProbe/BackendProbe.cs	bce9e00552805877f85a08e207fa028107be6ead	PARTIA
 Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs	d21eea970bb59ecac76ee46d3bd1f1e611e83f72	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_web_gateway.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ClientRuntimeBoundaries.cs	967e8e77ac705bf1de5ab7f4569e520496204745	PORTED	client/infra/content/resource_request.gd	128	scripts/test_runtime_boundaries.py
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceLoader.cs	914a563abf85fa5bdb4957ffd02b0493abc8297a	PARTIAL	client/infra/content/cached_resource.gd	128	scripts/test_runtime_boundaries.gd
+Assets/Scripts/FSPlay/GameEngine/Logic/PathUtils.cs	e71aae026e7ef48670354b1901b586dca4c00ba8	PORTED	client/infra/content/legacy_paths.gd	128	scripts/test_legacy_paths.py
