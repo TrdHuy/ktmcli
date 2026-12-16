@@ -289,6 +289,7 @@ func loading_status() -> Dictionary:
 	var status := {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
 	if loading.has("retry_message"):
 		status.message = loading.retry_message
+		status.retry_title = loading.map_title
 	return status
 
 func reconnect(data:Dictionary) -> String:
@@ -358,7 +359,7 @@ func load_pending():
 		loading.measure = {}
 	if definition.is_empty():
 		perf.finish("resource_error")
-		await connection.finish_region(false,false,"Không thể tải bản đồ ID = %d. Hãy thoát game và thử lại hoặc liên hệ hỗ trợ."%id)
+		await connection.finish_region(false,false,"Không thể tải bản đồ ID = %d. Hãy thoát Game, thử lại hoặc liên hệ với hỗ trợ để được giúp đỡ!"%id,"Lỗi nghiêm trọng")
 		loading = {}
 		return
 	while content.busy:
@@ -375,7 +376,8 @@ func load_pending():
 			if interrupted(id,flow):
 				return
 			perf.finish("resource_error")
-			await connection.finish_region(false,loading.get("response_code")==404,loading.get("map_error",""))
+			await connection.finish_region(false,loading.get("response_code")==404,
+				loading.get("map_error",""),loading.get("map_title",""))
 			loading = {}
 			return
 		loaded_map = id

@@ -191,6 +191,7 @@ func verify():
 	service.connection.phase = "loading_region"
 	await service.load_pending()
 	assert(service.connection.phase=="resource_error" and "999" in service.connection.driver.failure)
+	assert(service.connection.driver.failure_title=="Lỗi nghiêm trọng")
 	service.free()
 	print("PASS map lifecycle")
 	quit()
