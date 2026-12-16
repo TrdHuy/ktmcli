@@ -253,6 +253,8 @@ func _process(delta:float):
 			special.hide()
 
 func reset():
+	# Only a new login replaces the zone. Map changes keep the shared 500 ms timer.
+	last_move = -500
 	remaining = 0
 	special.hide()
 	last_private = ""
