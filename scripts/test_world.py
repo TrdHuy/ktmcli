@@ -119,6 +119,7 @@ CASES = {
     "character_travel": "character travel",
     "leader": "leader lifecycle",
     "challenge_ui": "challenge ui",
+    "voice_lifecycle": "speech pool reuse",
     "voice_http": "voice http",
     "sdk_http": "sdk http",
     "connection": "connection lifecycle",
