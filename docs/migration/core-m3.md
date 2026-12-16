@@ -21,3 +21,7 @@ Core [8646656](https://github.com/TrdHuy/ktmcore/commit/8646656) và [b2aa12c](h
 
 - CTest Release và ASan/UBSan đạt 10/10. Godot headless Linux đạt vòng so sánh 620 mốc thời gian, deadline debug/release, đồng bộ có giới hạn và không giới hạn, nhịp 60 giây, kết quả trả lỗi, gộp request, thứ tự và timeout. Có thử LocalChannel JSON phân mảnh, gộp và dữ liệu sai. Android build hai ABI đạt.
 - `scripts/test_service_jobs.gd`, `test_sdk_http.gd`, `test_scene_idle.gd`, `test_leader.gd` đạt riêng trên bản GDScript. Chưa chuyển logic HTTPRequest bất đồng bộ, thông báo lỗi đăng nhập hoặc lấy giờ từ thiết bị sang runtime mới. Không tính các ca này là E2E.
+
+## Phản hồi hoạt động
+
+[4701a30](https://github.com/TrdHuy/ktmcore/commit/4701a30) giải mã ba nhóm phản hồi rounds, prayer và shells. So sánh từng dictionary với GDScript trên mẫu đủ, mẫu bị cắt, trường thừa, sai kiểu và mã lỗi. Kiểm tra thứ tự nút và cả hai nhánh thành công, thất bại. Linux headless và CTest Release, ASan/UBSan 11/11 đạt. Ba ca GDScript hiện hữu `test_rounds.gd`, `test_prayer.gd` và `test_activity_windows.gd` đạt riêng. Chưa chuyển giao diện hoặc game đang chạy.
