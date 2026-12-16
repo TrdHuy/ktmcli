@@ -1106,7 +1106,13 @@ func compare_motion(path:String):
 	var count := 0
 	while file.get_position()<file.get_length():
 		var row:Dictionary = JSON.parse_string(file.get_line())
-		assert(motion.DIRECTIONS[motion.sector(row.angle)]==Vector2(row.x,row.y))
+		if row.has("angle"):
+			assert(motion.DIRECTIONS[motion.sector(row.angle)]==Vector2(row.x,row.y))
+		else:
+			var hero := Vector2(row.x,row.y)
+			var offset := Vector2(row.dx,row.dy)
+			assert(motion.heading(offset)==row.dir)
+			assert(preload("res://game/world/coordinates.gd").approach(hero,hero+offset)==Vector2(row.a,row.b))
 		count += 1
 	assert(motion.sample(Vector2.RIGHT,0)==0)
 	assert(motion.sample(Vector2.UP,199)==-1)
