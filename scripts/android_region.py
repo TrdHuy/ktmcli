@@ -203,7 +203,7 @@ class Game(StreamRequestHandler):
                     fields = body.split(":")
                     assert fields == ["7","test","1","0","Newhero$","7","1"]
                 else:
-                    assert body == "7:9:GodotQA:GodotHarness"
+                    assert body == "7:9:GodotQA:" + self.server.device_model
                     self.server.created.set()
                     return
                 data = replies[cmd]
@@ -1267,6 +1267,8 @@ def run():
                 server.people_only = options.people
                 server.equipment = threading.Event()
                 server.creation = options.creation
+                if options.creation:
+                    server.device_model = adb("shell", "getprop", "ro.product.model").decode().strip()
                 server.created = threading.Event()
                 entered = threading.Event()
                 server.failed = failed = threading.Event()
