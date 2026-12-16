@@ -1,17 +1,44 @@
 extends RefCounted
+class Entry:
+	var point:Vector2
+	var parent:Entry
+	var g := 0
+	var h := 0
+
+	func _init(value:Vector2,previous:Entry=null):
+		point = value
+		parent = previous
+
+	func copy() -> Entry:
+		var other := Entry.new(point,parent)
+		other.g = g
+		other.h = h
+		return other
+
+	func cost() -> int:
+		return ((g+h)<<32)>>32
+
+	func label() -> String:
+		return "(%d, %d) - H = %d, G = %d, F = %d"%[point.x,point.y,h,g,cost()]
+
 const STEPS := [Vector2(-1,-1),Vector2.LEFT,Vector2(-1,1),Vector2.DOWN,Vector2.ONE,Vector2.RIGHT,Vector2(1,-1),Vector2.UP]
 var blocked := {}
 var bounds := Rect2()
 var walls := []
 var directions := []
+var has_directions := false
+var has_matrix := false
+var fault := ""
 
 func configure(area:Rect2i,steps:Array,obstructions:Array):
 	bounds = Rect2(area)
 	directions = steps
+	has_directions = true
 	replace_walls(obstructions)
 
 func replace_walls(obstructions:Array):
 	walls = obstructions
+	has_matrix = true
 	blocked.clear()
 	for point in walls:
 		if bounds.has_point(Vector2(point)):
@@ -20,6 +47,7 @@ func replace_walls(obstructions:Array):
 func dispose():
 	walls.clear()
 	directions.clear()
+	has_matrix = false
 	blocked.clear()
 
 func free_cell(p:Vector2) -> bool:
@@ -53,7 +81,7 @@ func closest(target:Vector2):
 
 func score(a:Vector2,b:Vector2) -> int:
 	var d := (Vector2i(a)-Vector2i(b)).abs()
-	return mini(d.x,d.y)*10+absi(d.x-d.y)*14
+	return ((mini(d.x,d.y)*10+absi(d.x-d.y)*14)<<32)>>32
 
 # Vector comparisons use the engine's squared distance tolerance. Markup
 # and obstruction keys still use truncated integer cell coordinates.
@@ -61,16 +89,25 @@ static func same_point(a:Vector2,b:Vector2) -> bool:
 	return a.distance_squared_to(b)<Vector2(0.00001,0).length_squared()
 
 func path(start:Vector2,end:Vector2) -> Array:
+	fault = ""
+	if bounds.has_point(start) and not has_matrix:
+		fault = "uninitialized"
+		return []
 	if not free_cell(start):
 		return []
 	var goal = closest(end)
 	if goal==null:
 		return []
-	var visited := {Vector2i(start):start}
-	var queue := [start]
-	var cost := {start:score(goal,start)}
+	if not has_directions:
+		fault = "uninitialized"
+		return []
+	var visited := {Vector2i(start):true}
+	var first := Entry.new(start)
+	first.h = score(goal,start)
+	var queue:Array[Entry] = [first]
 	while not queue.is_empty():
-		var p:Vector2 = queue[0]
+		var current := queue[0]
+		var p := current.point
 		for direction in directions:
 			var next := p+Vector2(direction)
 			var key := Vector2i(next)
@@ -80,20 +117,23 @@ func path(start:Vector2,end:Vector2) -> Array:
 			if same_point(delta.abs(),Vector2.ONE):
 				if not free_cell(p+Vector2(signf(delta.x),0)) or not free_cell(p+Vector2(0,signf(delta.y))):
 					continue
-			visited[key] = p
+			var entry := Entry.new(next,current)
+			entry.g = score(next,start)
+			entry.h = score(next,goal)
+			visited[key] = true
+			# The reference compares one parent, without bubbling to the root.
+			var parent := queue.size()>>1
+			queue.append(entry)
+			if entry.cost()<queue[parent].cost():
+				queue[-1] = queue[parent].copy()
+				queue[parent] = entry
 			if same_point(next,goal):
 				var route := [[next.x,next.y]]
-				while not same_point(next,start):
-					next = visited[Vector2i(next)]
-					route.append([next.x,next.y])
+				while not same_point(entry.point,start):
+					entry = entry.parent
+					route.append([entry.point.x,entry.point.y])
 				route.reverse()
 				return route
-			cost[next] = score(next,start)+score(next,goal)
-			var parent := queue.size()>>1
-			queue.append(next)
-			if cost[next]<cost[queue[parent]]:
-				queue[-1] = queue[parent]
-				queue[parent] = next
 		queue.pop_front()
 	return []
 
@@ -107,3 +147,33 @@ func boundary(i:int) -> Array:
 	var step := Vector2(dx+offset,dy)
 	configure(Rect2i(0,0,5,5),[step],[Vector2(2+dx,2)])
 	return [near.size(),path(start,start+step).size()]
+
+func verify_node(row:Dictionary):
+	var source := Entry.new(Vector2(row.source.x,row.source.y))
+	var point := Entry.new(Vector2(row.target.x,row.target.y),source)
+	point.g = score(point.point,source.point)
+	point.h = int(row.h)
+	assert(point.g==row.distance)
+	var copy := point.copy()
+	point.g = -1
+	assert(copy!=point and copy.parent==source)
+	assert(copy.label()==row.label,str([row,copy.label()]))
+
+func attempt() -> String:
+	var route := path(Vector2.ZERO,Vector2(2,0))
+	return fault if fault else str(route.size())
+
+func verify_matrix(expected:Array):
+	bounds = Rect2(0,0,3,3)
+	var actual := [attempt()]
+	replace_walls([])
+	actual.append(attempt())
+	configure(Rect2i(0,0,3,3),[Vector2.RIGHT],[])
+	actual.append(attempt())
+	dispose()
+	actual.append(attempt())
+	replace_walls([])
+	actual.append(attempt())
+	directions.append(Vector2.RIGHT)
+	actual.append(attempt())
+	assert(actual==expected,str([actual,expected]))

@@ -2725,6 +2725,9 @@ func compare_algorithms(path:String):
 		assert(fractional.map(coordinates)==row.fractional.map(point),str([count,fractional,row.fractional]))
 		grid.dispose()
 		assert(Breadth.new().boundary(count)==row.boundary.map(func(v):return int(v)),str([count,row.boundary]))
+		Breadth.new().verify_node(row.node)
+		if count==0:
+			Breadth.new().verify_matrix(row.matrix)
 		assert(cells.is_empty() and walls.size()==3 and steps.is_empty() and grid.blocked.is_empty())
 		count += 1
 	print("PASS algorithm helpers ",count)
