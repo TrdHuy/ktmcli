@@ -96,7 +96,7 @@ func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
 	var forge:int = equip[4]
 	var product:int = products[choice]
 	if items.has(str(product)):
-		result.product = {1:-1,2:product,3:-1,4:forge,9:1,10:1,11:-1}
+		result.product = {1:-1,2:product,3:-1,4:forge,9:1,10:1,11:-1,12:100,13:int(items[str(product)].get("Series",0))}
 	if forge<=0:
 		result.rate = 100
 		return result

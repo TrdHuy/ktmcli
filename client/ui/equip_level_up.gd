@@ -17,7 +17,7 @@ func _ready():
 	place(scroll,1124,383,679,545)
 	place(target,238,344,120,120)
 	place(product,392,187,120,120)
-	product.mouse_filter = MOUSE_FILTER_IGNORE
+	product.pressed.connect(inspect_product)
 	product.focus_mode = FOCUS_NONE
 	place(recipe,553,344,120,120)
 	recipe.pressed.connect(inspect.bind(recipe,-3))
@@ -44,6 +44,10 @@ func _ready():
 		place(tab,145,133+77*i,212,64)
 		tabs.append(tab)
 	build_grid(392,795)
+
+func inspect_product():
+	if visible and state.get("product"):
+		inspections.append({"op":"inspect_item","row":state.product.row})
 
 func artwork(sheet:Texture2D):
 	backdrop.texture = region(sheet,0,0,1501,1022)
