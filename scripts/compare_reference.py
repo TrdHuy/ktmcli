@@ -491,6 +491,10 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Loader/Manager/{name}.cs"
         for name in ["BundleRequestLifetime", "WebGLMonsterBundleNames"]
     ])
+    compare("timers", "frame timers", 288, [
+        "FSPlay/KiemVu/Utilities/TTMonoBehaviour.cs",
+        "FSPlay/KiemVu/Utilities/Threading/KTTimerManager.cs",
+    ])
     compare("algorithms", "algorithm helpers", 512, [
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]

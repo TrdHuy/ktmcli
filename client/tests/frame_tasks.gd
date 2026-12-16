@@ -56,3 +56,34 @@ static func check(tasks):
 	assert(tasks.advance(1.0)==[slow] and slow.state==tasks.FAILED)
 	tasks.cancel(parallel)
 	assert(tasks.queues.is_empty() and tasks.active.is_empty())
+
+static func compare(path:String,model) -> int:
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var tasks = model.new()
+		var delta := Vector2(1.0/row.fps,0).x
+		tasks.advance(row.origin)
+		var first = tasks.start(row.key)
+		var second = tasks.start(row.key,row.wait)
+		var frame := 0
+		while tasks.active.has(second) and frame<7*row.fps:
+			frame += 1
+			if frame==row.release:
+				tasks.yielded(first,false)
+			var was_waiting:bool = second.state==tasks.WAITING
+			if second in tasks.advance(delta) and second.state==tasks.RUNNING:
+				tasks.yielded(second,true if was_waiting else 1)
+		assert(frame==row.frame and second.value==row.value and (second.state==tasks.FAILED)==row.failed,str([count,row,frame,second.state]))
+		var broken = tasks.start()
+		tasks.yielded(broken,1)
+		tasks.advance(delta)
+		tasks.fail(broken,"failed")
+		assert(int(broken.state==tasks.FAILED)==row.errors and broken.error=="failed")
+		var alarm = tasks.timeout(row.wait)
+		assert(alarm.duration==Vector2(row.delay,0).x and alarm.state==tasks.WAITING)
+		var elapsed := maxf(0.0,alarm.duration)
+		assert(tasks.advance(elapsed).count(alarm)+tasks.advance(elapsed).count(alarm)==row.calls)
+		count+=1
+	return count

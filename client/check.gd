@@ -38,6 +38,13 @@ func _initialize():
 	if args.size()==2 and args[0]=="--lifetime":
 		call_deferred("compare_lifetime",args[1])
 		return
+	if args.size()==2 and args[0]=="--timers":
+		var suite = preload("res://tests/frame_tasks.gd")
+		var tasks = preload("res://ui/frame_tasks.gd")
+		suite.check(tasks.new())
+		print("PASS frame timers ",suite.compare(args[1],tasks))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--algorithms":
 		call_deferred("compare_algorithms",args[1])
 		return
