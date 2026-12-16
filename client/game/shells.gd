@@ -21,7 +21,7 @@ var warning := ""
 const Tasks = preload("res://game/tasks.gd")
 
 static func item_name(items:Dictionary,id:int) -> String:
-	var title:String = items.get(str(id),{}).get("Name","Vỏ sò" if id==746 else "")
+	var title:String = items.get(str(id),{}).get("Name","")
 	return "[lb]"+title.replace("[","[lb]")+"]"
 
 func record(color:String,verb:String,value:String,what:String):
