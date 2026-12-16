@@ -16,6 +16,7 @@ func icon(state:Dictionary,session:Dictionary) -> String:
 
 func verify():
 	await gear_timing()
+	check_reuse()
 	var state := {"title":"Local","hero":Vector2.ZERO,"focus":Vector2(300,100),"zoom":1.0,
 		"trial":{"actors":0},"display":[0,0,0,0,0,0,0],"vitals":{},
 		"players":[{"id":12,"pos":Vector2(50,100)}]}
@@ -201,3 +202,39 @@ func gear_timing():
 	assert(not local.reload_wait and not game.players[13].combat_pose.reload_wait)
 	game.free()
 	print("PASS deferred equipment changes and direction resume")
+
+func check_reuse():
+	var headers := preload("res://ui/role_headers.gd").new()
+	var radar := preload("res://ui/radar.gd").new()
+	root.add_child(headers)
+	root.add_child(radar)
+	var background := Background.new()
+	var state := {"hero":Vector2.ZERO,"focus":Vector2(500,300),"trial":{"actors":0},"title":"Me",
+		"players":[{"id":12,"pos":Vector2(510,320)}],"display":[0,0,0,0,0,0,0],"vitals":{},
+		"zoom":1.0,"role_status":background.samples}
+	var peer := {1:12,2:"Peer",13:10,14:20,16:90,17:100}
+	var session := {"phase":"playing","local_id":11,"role_extra":{},"nearby":{12:peer},
+		"bot_headers":{},"members":{},"relation":{},"duel_id":-1,"hostile":{},
+		"pk_value":0,"wealth":0,"chosen":-1,"riding":false,"residents":{},"gather_points":{},
+		"npc_states":[],"monsters":{}}
+	for now in [0,200,401,500,501,601,701]:
+		if now==401:
+			headers.show_chat(12,"Before",now)
+			peer[17] = 0
+			session.bot_headers[12] = peer
+		if now==501:
+			background.remove(12)
+			session.nearby.erase(12)
+		background.update(session,true,now)
+		headers.update_rows(Headers.project(state,session,{},true),{},1,now)
+		radar.refresh(Radar.project(state,session,[],true,true),{},{},{},1,now)
+		if now==500:
+			assert(radar.rows.filter(func(row):return row.key=="r12").size()==1)
+			assert(headers.bubbles.has(12) and headers.active[12].hp==90 and radar.active.r12.start==0)
+		if now==501:
+			assert(not headers.bubbles.has(12) and headers.active[12].start==501)
+			assert(radar.active.r12.start==501 and not headers.rows)
+	assert(headers.rows.size()==1 and headers.rows[0].hp==0 and radar.active.r12.start==501)
+	headers.free()
+	radar.free()
+	print("PASS same-frame ID replacement clears HP, speech and marker lifetime")
