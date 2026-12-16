@@ -44,6 +44,7 @@ static func run(root,model,view,stars):
 	assert(not panel.cards[0].stars.visible and panel.actions.get_child_count()==0)
 	check_shop(panel,details,items,symbols)
 	check_gear(panel,details,items,symbols)
+	check_signet(panel,details,items,symbols)
 	check_hidden(panel,details,items,symbols)
 	check_wrapped_labels(panel,result)
 	shop.listing[10] = 11
@@ -253,3 +254,34 @@ static func check_wrapped_labels(panel,result:Dictionary):
 	panel.display(result,{},{})
 	assert(original==[base.title.size,base.stars.position,base.body.position,base.footer.size])
 	print("PASS long equipment titles, comparison, shop requirement, price and layout reset")
+
+static func check_signet(panel,details,items:Dictionary,symbols:Dictionary):
+	var seal:Dictionary = items["1"].duplicate()
+	seal.DetailType = 16
+	items["73"] = seal
+	details.levels = {"0":{"Value":100,"UpgardeExp":10},"1":{"Value":200,"UpgardeExp":34},"2":{"Value":300,"UpgardeExp":55}}
+	var row := {1:91,2:73,4:0,10:1,14:{0:"1|4",1:"2|7"}}
+	var strong := ["","Mộc","Thổ","Hỏa","Kim","Thủy"]
+	var weak := ["","Hỏa","Kim","Thổ","Thủy","Mộc"]
+	for element in 6:
+		row[13] = element
+		panel.display(details.details(row,{},items,symbols),{},{})
+		var text:String = panel.cards[0].body.get_parsed_text()
+		assert(text.contains("Cường hóa ngũ hành tương khắc: +1 (Luyện thành: 4/34)"))
+		assert(text.contains("Nhược hóa ngũ hành tương khắc: +2 (Luyện thành: 7/55)"))
+		if element:
+			assert(text.contains("Tăng cường hiệu quả khắc chế đối với Môn phái hệ "+strong[element]))
+			assert(text.contains("Giảm thiểu hiệu quả khắc chế của Môn phái hệ "+weak[element]))
+		else:
+			assert(not text.contains("hiệu quả khắc chế"))
+	row[14] = {0:"2|bad",1:"1|4"}
+	panel.display(details.details(row,{},items,symbols),{},{})
+	var malformed:String = panel.cards[0].body.get_parsed_text()
+	assert(malformed.contains("tương khắc: +2 (Luyện thành: 0/0)"))
+	assert(malformed.contains("tương khắc: +0 (Luyện thành: 0/0)"))
+	row.erase(14)
+	panel.display(details.details(row,{},items,symbols),{},{})
+	assert(not panel.cards[0].body.get_parsed_text().contains("Luyện thành"))
+	details.levels.clear()
+	items.erase("73")
+	print("PASS both signet tracks, five elements, partial and absent parameters")
