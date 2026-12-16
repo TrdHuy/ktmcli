@@ -748,7 +748,9 @@ func _process(delta):
 			var downloaded:int = bonus_progress.get("done",0)+bonus_progress.get("waiting_bytes",0)
 			if bonus_progress.has("request"):
 				downloaded += bonus_progress.request.get_downloaded_bytes()
-			ui.resource_bonus.progress(bonus_progress.token,int(100.0*downloaded/bonus_progress.total))
+			downloaded += bonus_progress.get("verifying_bytes",0)
+			var verifying:bool = bonus_progress.has("verifying_bytes") and downloaded==bonus_progress.total
+			ui.resource_bonus.progress(bonus_progress.token,int(100.0*downloaded/bonus_progress.total),verifying)
 	server_ms = session.now
 	infra.background(delta,game.display[0],session.phase)
 	game.pk_value = session.pk_value
