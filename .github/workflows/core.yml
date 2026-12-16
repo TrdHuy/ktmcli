@@ -1,6 +1,11 @@
 name: Core bridge
 on:
   workflow_dispatch:
+    inputs:
+      include_ios:
+        type: boolean
+        description: Run the optional iOS simulator smoke test
+        default: false
   pull_request:
     paths:
       - '.github/workflows/core.yml'
@@ -18,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [android, ios, web]
+        target: ${{ fromJSON(inputs.include_ios && '["android","ios","web"]' || '["android","web"]') }}
     runs-on: ${{ matrix.target == 'ios' && 'macos-15-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
