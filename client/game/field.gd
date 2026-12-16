@@ -242,7 +242,7 @@ func session(data:Dictionary):
 	conditions = Conditions.new()
 	leader_pose.reset()
 	background.reset()
-	sprites.shine.active.clear()
+	sprites.release_frame()
 	posture.cancel()
 	suit = {}
 	last_outfit = ""
