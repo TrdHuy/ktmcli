@@ -157,6 +157,10 @@ def run(args, env, godot, resume, drift=False, early=False):
                 assert f"KTM_FRAME {mode} {direction}".encode() in result.stdout, direction
             assert b"KTM_FRAME mismatch" not in result.stdout + result.stderr
             assert b"KTM_FRAME missing" not in result.stdout + result.stderr
+            if os.getenv("KTM_EXPECT_TCP"):
+                assert result.stdout.count(b"KTM_TCP native TX RX") == 4
+                if godot:
+                    assert b"KTM_FRAME native dispatch" in result.stdout
         if drift:
             assert result.returncode != 0 and b"backend-journey=PASS" not in result.stdout
             return

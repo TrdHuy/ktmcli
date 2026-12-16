@@ -22,6 +22,14 @@ class TabletCleanup(unittest.TestCase):
         self.device.gate_rounds.assert_not_called()
         self.assertEqual(self.device.mock_calls[-1], call.stop())
 
+    def test_distinct_transport_and_dispatch_evidence(self):
+        pair = "KTM_TCP native TX RX\n"
+        dispatch = "KTM_FRAME native dispatch"
+        for incomplete in (pair, pair * 2, pair + dispatch):
+            with self.assertRaises(RuntimeError):
+                app.verify_tcp_log(incomplete)
+        app.verify_tcp_log(pair + pair + dispatch)
+
     def test_framing_across_gates(self):
         self.device.start_since = "100.000"
         self.device.since = "125.000"
