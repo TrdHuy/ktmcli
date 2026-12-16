@@ -1436,7 +1436,7 @@ func portal(data:Dictionary) -> bool:
 
 func send_conversion(data:Dictionary) -> bool:
 	if perf.enabled:
-		perf.portal(data.map,data.key,data.get("attempt",0),data)
+		perf.portal(data.map,data.key,data.get("attempt",0),data,map_id)
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
 	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 
@@ -1501,7 +1501,7 @@ func receive_motion(command:int,payload:PackedByteArray):
 		return
 	var id:int = message[1]
 	if command==45019 and id==role_id and perf.enabled:
-		perf.receive(124)
+		perf.receive(124," signal=leader_speed_update")
 	if population.monsters.has(id):
 		var creature:Dictionary = population.monsters[id]
 		if command==413 or command==45019:

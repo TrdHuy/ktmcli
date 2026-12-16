@@ -103,6 +103,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--magic":
 		call_deferred("compare_magic",args[1])
 		return
+	if args.size()==2 and args[0]=="--presentation":
+		call_deferred("compare_presentation",args[1])
+		return
 	if args.size()==2 and args[0]=="--visits":
 		call_deferred("compare_visits",args[1])
 		return
@@ -1247,6 +1250,50 @@ func check_gates():
 	assert(driver.transfer and not driver.active and driver.spawn==Vector2(300,500) and driver.character[15]==3)
 	driver.free()
 	print("PASS portal radius, level, warning reset, errors, role and destination")
+
+class CaptureLoad extends "res://infra/network/driver/load_performance.gd":
+	var events := []
+	func write(id:int,stage:String,detail:String):
+		var line := "flow=%d stage=%s"%[id,stage]
+		for part in detail.split(" "):
+			if part.get_slice("=",0) in ["reason","result","from","teleport","to","attempt","code"]:
+				line += " "+part
+		events.append(line)
+
+func compare_presentation(path:String):
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	var trace := CaptureLoad.new()
+	trace.enabled = true
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		trace.events.clear()
+		match row.phase:
+			"enter":
+				trace.ensure_enter()
+				trace.ensure_enter()
+			"portal":
+				trace.portal(28,9,7,{},6)
+				trace.response(28,9,int(row.attempt),int(row.code))
+			"other":
+				trace.begin("login")
+		if row.phase!="portal" or row.code==-1:
+			trace.loading(28)
+			trace.mark("presentation_begin")
+			trace.blocked_by("initial_window")
+			trace.blocked_by("initial_window")
+			trace.blocked_by("leader_sprite")
+			var current := trace.active
+			trace.reveal(Vector2.ZERO)
+			if row.interrupted:
+				trace.begin("enter_game")
+			trace.rendered(current)
+			trace.movement(Vector2.ONE)
+			trace.finish("done")
+		assert(trace.events==row.events,str([count,trace.events,row.events]))
+		count += 1
+	print("PASS load event order ",count)
+	quit()
 
 func compare_visits(path:String):
 	const Index = preload("res://game/actors/sprite_index.gd")
