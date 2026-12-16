@@ -138,7 +138,7 @@ var bot_headers := {}
 var residents := {}
 
 func apply_display(values:Array):
-	display_queue.start(display,players,bot_headers,creatures,residents)
+	display_queue.start(display,players,bot_headers,creatures,residents,online and local_actor>0)
 	display = values
 
 func display_text() -> String:

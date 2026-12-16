@@ -17,7 +17,7 @@ func sync(cues:Dictionary,level:int):
 			live[id] = {"source":source,"first":false,"action":"","phase":-1.0}
 		var state:Dictionary = live[id]
 		var player:AudioStreamPlayer = state.source
-		player.volume_linear = clampf(level/100.0,0,1)
+		player.volume_linear = clampf(float(cue.get("volume",level))/100.0,0,1)
 		# Loading can finish past frame zero. Start once when this action
 		# becomes playable and once per new cycle, even across skipped frames.
 		var phase:float = cue.get("phase",0.0)

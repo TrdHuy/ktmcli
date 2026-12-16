@@ -1,6 +1,7 @@
 extends RefCounted
 
-# The leader consumes the save frame. Process one other actor on each following frame.
+# A present leader consumes the save frame. Process one other actor on each following frame.
+const Index = preload("res://game/actors/sprite_index.gd")
 const PEER := 0
 const MONSTER := 1
 const NPC := 2
@@ -16,17 +17,17 @@ func reset():
 	cursor = 0
 	first = false
 
-func start(previous:Array,players:Dictionary,bots:Dictionary,monsters:Dictionary,residents:Dictionary):
+func start(previous:Array,players:Dictionary,bots:Dictionary,monsters:Dictionary,residents:Dictionary,has_leader:=true):
 	# A second save cancels the old pass. Actors still waiting have not seen
 	# the previous save yet, so preserve their individual visible settings.
 	var pending := waiting
 	waiting = [{},{},{}]
 	order.clear()
 	cursor = 0
-	first = true
+	first = has_leader
 	for bot in [false,true]:
 		for id in players:
-			if bots.has(id)==bot:
+			if Index.is_bot(id,players[id],bots)==bot:
 				add(PEER,id,players[id],previous,pending)
 	for id in monsters:
 		add(MONSTER,id,monsters[id],previous,pending)
