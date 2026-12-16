@@ -69,6 +69,9 @@ func verify():
 	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50041 and driver.sent.slice(11).get_string_from_utf8()=="91")
 	driver.ingest(packet(50005,Codec.encode("g2_c_lua_npcdialog",{1:9,2:0,3:"Talk",4:{3:"Exit"}})))
+	assert(driver.lua_dialog.CLIENT_SERVER_LUA==50136)
+	driver.ingest(packet(driver.lua_dialog.CLIENT_SERVER_LUA,PackedByteArray([8,1])))
+	assert(not driver.parser.failed)
 	var fields := {1:9,2:99,3:765,4:"Open",5:{3:"Take"},8:{42:"extra"}}
 	driver.ingest(packet(50030,Codec.encode("g2_c_lua_item_dialog",fields)))
 	view.display(driver.take_dialog())
