@@ -55,6 +55,7 @@ CASES = {
     "forge_dispatch": "forge tooltip dispatch",
     "texture_formats": "legacy PNG and lossless WebP",
     "map_download": "map download",
+    "shared_resources": "shared resource failures",
     "resource_bonus": "resource bonus",
     "panel_drag": "dormant console drag",
     "broadcast": "scrolling broadcast",
