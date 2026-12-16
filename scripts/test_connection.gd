@@ -12,6 +12,7 @@ class Peer:
 	var bytes := PackedByteArray()
 	var reject := false
 	var fail_read := false
+	var capacity := 999999
 
 	func connect_to_host(host:String,port:int) -> Error:
 		assert(host=="127.0.0.1" and port==12345)
@@ -38,9 +39,12 @@ class Peer:
 		bytes = PackedByteArray()
 		return [FAILED if fail_read else OK,data]
 
-	func put_data(data:PackedByteArray) -> Error:
-		sent.append(data.duplicate())
-		return FAILED if reject else OK
+	func put_partial_data(data:PackedByteArray) -> Array:
+		var count := mini(capacity,data.size())
+		capacity -= count
+		if count>0:
+			sent.append(data.slice(0,count))
+		return [FAILED if reject else OK,count]
 
 func fresh() -> Link:
 	var link := Link.new()
@@ -94,6 +98,25 @@ func lifecycle():
 	assert(link.last_send_ms>0)
 	link.close()
 
+func stalled_native():
+	var link := fresh()
+	var start := Link.total_sent
+	var first := PackedByteArray([1,2,3])
+	var second := PackedByteArray([4,5])
+	link.peer.capacity = 1
+	assert(link.write(first)==OK and link.write(second)==OK)
+	first.fill(0)
+	second.fill(0)
+	assert(link.peer.sent==[PackedByteArray([1])] and link.last_send_ms>0)
+	assert(link.poll(100))
+	link.peer.capacity = 4
+	assert(link.poll(150))
+	assert(link.peer.sent==[PackedByteArray([1]),PackedByteArray([2,3]),PackedByteArray([4,5])])
+	assert(Link.total_sent==start+5)
+	assert(link.write(second)==OK)
+	link.peer.reject = true
+	assert(not link.poll(200) and link.reason=="send" and link.peer.closed==1)
+
 func end_of_stream():
 	var first := fresh()
 	var second := fresh()
@@ -132,7 +155,15 @@ func dispatch():
 		var reply:PackedByteArray = driver.ingest(Frames.frame(code,text),code)
 		assert(reply.get_string_from_utf8().split(":")==PackedStringArray(["a","","Thử",""]))
 	assert(driver.ingest(Frames.frame(20,"bad"),20)==null)
+	driver.active = true
+	driver.timing.waiting = 4
 	assert(driver.ingest(Frames.frame(32000,"unknown"))==null)
+	assert(driver.timing.waiting==4)
+	assert(driver.ingest(Frames.frame(32000,"unknown"),32000)==null)
+	assert(driver.ingest(Frames.frame(1,"bad"),1)==null and driver.timing.waiting==4)
+	assert(driver.ingest(Frames.frame(32000,"unknown")+Frames.frame(106,"1"),106)=="1".to_utf8_buffer())
+	assert(driver.timing.waiting==0)
+	driver.active = false
 	var data := PackedByteArray([1,2,3,255])
 	var frame := Frames.frame(104,data)
 	var copied:PackedByteArray = driver.ingest(frame,104)
@@ -237,7 +268,56 @@ func lobby_heartbeat():
 		assert(not driver.check_role_connection() and not driver.timing.started.has(23))
 		driver.free()
 
+func loopback():
+	var server := TCPServer.new()
+	assert(server.listen(0,"127.0.0.1")==OK)
+	var link := Link.new()
+	assert(link.open(server.get_local_port(),Time.get_ticks_msec()))
+	var deadline := Time.get_ticks_msec()+2000
+	while not server.is_connection_available() or link.state!=Link.State.OPEN:
+		assert(link.poll(Time.get_ticks_msec()) and Time.get_ticks_msec()<deadline)
+		await process_frame
+	var other := server.take_connection()
+	server.stop()
+	var command := Frames.frame(106,"123")
+	assert(link.write(command)==OK)
+	while other.get_available_bytes()<command.size():
+		assert(link.poll(Time.get_ticks_msec()) and Time.get_ticks_msec()<deadline)
+		await process_frame
+	assert(other.get_data(command.size())==[OK,command])
+	assert(other.put_data(command.slice(0,1))==OK)
+	while link.deadline>=0:
+		assert(link.poll(Time.get_ticks_msec()) and Time.get_ticks_msec()<deadline)
+		await process_frame
+	var parser := Driver.Wire.new()
+	assert(parser.feed(link.read()).is_empty())
+	assert(other.put_data(command.slice(1)+command)==OK)
+	other.disconnect_from_host()
+	var packets := []
+	while link.poll(Time.get_ticks_msec()):
+		packets.append_array(parser.feed(link.read()))
+		assert(Time.get_ticks_msec()<deadline)
+		await process_frame
+	assert(link.reason=="eof" and packets.size()==2)
+	for packet in packets:
+		assert(packet[0]==106 and packet[1]=="123".to_utf8_buffer())
+
+func verify_table(path:String):
+	var accepted := {}
+	var payload := "a:b".to_utf8_buffer()
+	for value in FileAccess.get_file_as_string(path).split("\n",false):
+		accepted[int(value)] = true
+	assert(accepted.size()==971 and not accepted.has(50079))
+	for id in 65536:
+		assert(Driver.Wire.accepts(id,payload)==(id==50079 or accepted.has(id)),"inbound ID %s"%id)
+	print("PASS all 65536 inbound IDs")
+
 func verify():
+	var args := OS.get_cmdline_user_args()
+	if args.size()==2 and args[0]=="--dispatch-table":
+		verify_table(args[1])
+	await loopback()
+	stalled_native()
 	end_of_stream()
 	lobby_heartbeat()
 	await versions()

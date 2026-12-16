@@ -13,6 +13,7 @@ var peer = StreamPeerTCP.new()
 var state := State.NEW
 var deadline := -1
 var reason := ""
+var unsent:Array[PackedByteArray] = []
 
 func open(port:int,now:int) -> bool:
 	if state!=State.NEW or port<=0 or port>65535:
@@ -31,6 +32,7 @@ func close(cause:="closed"):
 	state = State.CLOSED
 	deadline = -1
 	reason = cause
+	unsent.clear()
 	peer.disconnect_from_host()
 
 func poll(now:int) -> bool:
@@ -48,7 +50,7 @@ func poll(now:int) -> bool:
 	if deadline>=0 and now>=deadline:
 		close("connect")
 		return false
-	return true
+	return unsent.is_empty() or flush_native()==OK
 
 func draining() -> bool:
 	return false
@@ -74,9 +76,32 @@ func write(bytes:PackedByteArray) -> Error:
 		return ERR_INVALID_DATA
 	# Native counts a submitted packet even if the subsequent send fails.
 	total_sent += bytes.size()
-	var error:Error = peer.put_data(bytes)
-	if error!=OK:
-		close("send")
+	if unsent.is_empty():
+		var sent:Array = peer.put_partial_data(bytes)
+		if sent[0]!=OK:
+			close("send")
+			return sent[0]
+		if sent[1]<bytes.size():
+			unsent.append(bytes.slice(sent[1]))
 	else:
-		last_send_ms = preload("res://infra/network/driver/timing.gd").wall_time_ms()
-	return error
+		unsent.append(bytes.duplicate())
+	last_send_ms = preload("res://infra/network/driver/timing.gd").wall_time_ms()
+	return OK
+
+# Desktop BeginSend submits without blocking the frame. Resume a short
+# write in order, never recounting bytes or carrying data into a reconnect.
+func flush_native() -> Error:
+	var done := 0
+	for bytes in unsent:
+		var sent:Array = peer.put_partial_data(bytes)
+		if sent[0]!=OK:
+			close("send")
+			return sent[0]
+		if sent[1]<bytes.size():
+			if sent[1]>0:
+				unsent[done] = bytes.slice(sent[1])
+			break
+		done += 1
+	if done>0:
+		unsent = unsent.slice(done)
+	return OK
