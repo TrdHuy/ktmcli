@@ -120,7 +120,10 @@ func check_limits(item,mob,role,sample:Dictionary,state:Dictionary):
 	role.update_rows(people,{},3,200)
 	assert(role.rows.size()==500 and not role.active.has(501))
 	var signs := preload("res://ui/stall_labels.gd").new()
+	# Exercise full turnover with a single sign, including preallocation.
+	signs.pool.capacity = 1
 	root.add_child(signs)
+	assert(signs.pool.size()==1)
 	signs.update_rows(role.admitted,{501:"Hidden",500:"Tea"},"",1,3,0)
 	assert(signs.active.keys()==[500])
 	signs.update_rows(role.admitted,{500:"Tea"},"",1,3,100)
@@ -129,8 +132,6 @@ func check_limits(item,mob,role,sample:Dictionary,state:Dictionary):
 	role.update_rows(people,{},3,201)
 	signs.update_rows(role.admitted,{500:"Other"},"",1,3,201)
 	assert(signs.take()==0 and not signs.active[500].sign.visible and signs.get_child_count()==1)
-	# Exercise full turnover at a reduced capacity, without allocating 500 buttons.
-	signs.pool.capacity = 1
 	signs.update_rows(role.admitted,{499:"Next"},"",1,3,202)
 	assert(signs.active.keys()==[499] and signs.active[499].due==302)
 	signs.free()
