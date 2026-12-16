@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://game/world/core_spatial.gd")
+var scene_core := Core.scene()
+
 # Disabled on the original leader prefab. Keep the indexed slots relative
 # to the leader so skipped cells outside the map stay attached to the root.
 const RADIUS := 15
@@ -9,12 +12,25 @@ var retry := 0.0
 var slots := {}
 
 func enable(value:bool):
+	if scene_core:
+		scene_core.enable_marks(value)
 	enabled = value
 	retry = 0.0
 
 func update(dt:float,leader:Vector2,server:Vector2i,extent:Vector2i,cell:Vector2i,grid:PackedByteArray):
 	if not enabled:
 		return
+	if scene_core:
+		var result:Dictionary = scene_core.update_marks(local,dt,leader,server,extent,cell,grid)
+		if Core.mode=="native":
+			slots.assign(result)
+			return
+		script_update(dt,leader,server,extent,cell,grid)
+		Core.check("obstacle slots",result,slots)
+		return
+	script_update(dt,leader,server,extent,cell,grid)
+
+func script_update(dt:float,leader:Vector2,server:Vector2i,extent:Vector2i,cell:Vector2i,grid:PackedByteArray):
 	retry -= dt
 	if retry>0:
 		return

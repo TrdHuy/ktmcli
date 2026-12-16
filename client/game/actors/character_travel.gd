@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://game/world/core_spatial.gd")
+var scene_core := Core.scene()
+
 const WALK := 2
 const RUN := 3
 const SIT := 8
@@ -120,6 +123,24 @@ func action() -> String:
 # One-shot sprites start after the matching set is available. Movement and
 # lift use elapsed time even when a sprite has not arrived or is paused.
 func sample(poses:Array,key:String) -> Array:
+	if not scene_core:
+		return script_sample(poses,key)
+	var state:Array = scene_core.pose(poses.size(),key,[flying,blink,frames,seated,duration,age,
+		sampled_slot,sampled_layer,playback,next_frame,finished,dragged])
+	var pose:Array = [] if state[0]<0 else poses[state[0]]
+	if Core.mode=="native":
+		sampled_slot = state[1]
+		sampled_layer = state[2]
+		playback = state[3]
+		next_frame = state[4]
+		finished = state[5]
+		return pose
+	var original := script_sample(poses,key)
+	Core.check("pose",pose,original)
+	Core.check("pose clock",state.slice(1),[sampled_slot,sampled_layer,playback,next_frame,finished])
+	return original
+
+func script_sample(poses:Array,key:String) -> Array:
 	if not poses or (flying and not blink and frames<3) or (not seated and not flying):
 		return []
 	var interval := (duration if flying else SIT_TIME)/poses.size()
