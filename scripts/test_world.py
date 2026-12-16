@@ -62,6 +62,7 @@ CASES = {
     "action_progress": "action progress",
     "input_windows": "input windows",
     "submission": "submission grids",
+    "playmode_cases": "play mode packet",
     "mini_tasks": "mini task tracker",
     "skill_windows": "skill windows",
     "hand_skill": "hand skill editor",
