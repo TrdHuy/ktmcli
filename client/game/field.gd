@@ -705,7 +705,15 @@ func receive_casts(session:Dictionary) -> Dictionary:
 		for event in session.get("steering",[]):
 			if event.has("buffs") and players.has(event.peer):
 				magic.recover_buffs(event.peer,event.buffs,spells.data.skills,session.now,session.rate)
+	var prepared := false
 	for row in session.get("auras",[]):
+		if row.has("resident"):
+			# Remove stale state before attaching an effect to a new spawn.
+			if not prepared:
+				sync_residents(session)
+				prepared = true
+			if not is_same(sprite_index.residents.get(row[1]),row.resident):
+				continue
 		magic.aura(row,session.now,session.rate)
 	if tables.get("offices"):
 		for mark in offices.sync(session,players,tables.offices):
@@ -1178,17 +1186,23 @@ func release_actor(group:Dictionary,id:int):
 
 const MonsterAction = preload("res://game/actors/monster_action.gd")
 
+func sync_residents(session_data:Dictionary):
+	residents = session_data.get("residents",{})
+	if not session_data.has("residents"):
+		return
+	var changes:Array = sprite_index.sync(residents,session_data.get("npc_states"),
+		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0))
+	if sprite_index.retired:
+		sprite_index.retire_effects(magic.auras,hits.pending,hits.last,other_actions)
+		for id in sprite_index.retired:
+			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
+	for mark in changes:
+		magic.aura(mark,0,session_data.rate)
+
 func creature_step(session_data:Dictionary,dt:float):
 	bot_headers = session_data.get("bot_headers",{})
 	sprite_index.refresh_fields(session_data.get("population",{}))
-	residents = session_data.get("residents",{})
-	if session_data.has("residents"):
-		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),
-				session_data.get("population",{}).has("units"),session_data.get("npc_revision",0)):
-			magic.aura(mark,0,session_data.rate)
-		for id in sprite_index.retired:
-			other_actions.erase(id)
-			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
+	sync_residents(session_data)
 	var now := Time.get_ticks_msec()
 	if session_data.get("phase")=="playing":
 		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
