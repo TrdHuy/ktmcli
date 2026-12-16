@@ -191,6 +191,7 @@ client/infra/network/driver/boards.gd	M3	ktmcore/protocol	PORTING	docs/migration
 client/infra/network/driver/bonuses.gd	M3	ktmcore/protocol	PORTING	https://github.com/TrdHuy/ktmcli/commit/23374abc1a24aaf11eb12be60381110981d6c62c | docs/migration/core-m3.md	-
 client/infra/network/driver/browser_link.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs|tests/Gateway/AdmissionTests.cs|tests/Gateway/BridgeTests.cs
 client/infra/network/driver/client_release.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
+client/infra/network/driver/core_bag_request.gd	M3	ktmcli/adapter	PARITY_PASS	scripts/test_core_goods.gd | ktmcore 9ae95ac	-
 client/infra/network/driver/core_contacts.gd	M5	ktmcli/adapter	INTEGRATED	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d | QA: contacts · docs/migration/core-runtime.md	-
 client/infra/network/driver/core_entry.gd	M4	ktmcli/adapter	INTEGRATED	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d | QA: entry · docs/migration/core-runtime.md	-
 client/infra/network/driver/core_family.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_groups.gd | ktmcore 9af3105 | QA: groups · docs/migration/core-runtime.md	-

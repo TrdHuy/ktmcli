@@ -1,5 +1,6 @@
 extends Node
 var driver = preload("res://infra/network/driver/session.gd").new()
+var bag_requests := preload("res://infra/network/driver/core_bag_request.gd").new()
 var phase := "guest"
 var login_revision := 0
 
@@ -143,7 +144,7 @@ func perform(op:String,data:Dictionary):
 				driver.tips.append("Không thể gửi yêu cầu.")
 		"bag_modify":
 			if phase=="playing":
-				var request:String = Modify.request(data,driver.character,driver.role_id)
+				var request:String = bag_requests.request(op,data,driver.character,driver.role_id)
 				if request and not driver.send_text(131,request):
 					driver.interrupted()
 		"bonus_claim":
@@ -179,7 +180,7 @@ func perform(op:String,data:Dictionary):
 				phase = "disconnected"
 		"sell":
 			if phase=="playing":
-				var sale:String = preload("res://infra/network/driver/auto_sale.gd").request(data,driver.role_id,driver.character)
+				var sale:String = bag_requests.request(op,data,driver.character,driver.role_id)
 				if sale:
 					# The original client announces the sale before receiving the reply.
 					driver.tips.append("[%s] Bán vật phẩm: %s thành công!"%[Time.get_datetime_string_from_system(false,true),data.label])

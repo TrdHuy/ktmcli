@@ -9,8 +9,12 @@ func delta(action:int,db:int,slot:int,site:int,count:int) -> PackedByteArray:
 	return Direct.write("item_delta",PackedInt32Array([0,action,db,slot,site,count,6,1]))
 
 func _initialize():
+	await process_frame
+	preload("res://tests/auto_inventory.gd").run(root,preload("res://game/field.gd"),preload("res://game/merchant.gd"),
+		preload("res://infra/network/session.gd"))
 	var d := Driver.new()
 	check_orders(d.bag_updates)
+	check_inventory(d.bag_updates)
 	check_crafting(d.craft_feedback)
 	d.role_id = 9
 	var event := {1:9,2:17,3:201,5:2,8:1,9:"1900-01-01 12$00$00",12:{3:"Hà"}}
@@ -116,3 +120,39 @@ func check_crafting(job):
 	assert(job.finish("7:2:8".to_utf8_buffer(),role))
 	assert(role[56][7]=={2:2,3:8})
 	assert(job.finish("7:3:9".to_utf8_buffer(),{}))
+
+
+func check_inventory(core):
+	const Sale = preload("res://infra/network/driver/auto_sale.gd")
+	const Modify = preload("res://infra/network/driver/bag_modify.gd")
+	const Equip = preload("res://infra/network/driver/equip_change.gd")
+	var requests := preload("res://infra/network/driver/core_bag_request.gd").new()
+	for slot in [-1,0,16,17,99,100,116,117]:
+		for binding in [0,1]:
+			var row := {1:2,2:4,3:slot,4:0,7:0,9:5,10:binding,11:8,14:{2:"a"}}
+			var role := {1:1,27:[row]}
+			var expected := {"db":2,"id":4,"count":5,"binding":binding,"index":8,"position":3}
+			if slot >= 0:
+				expected.merge({"role":1,"using":slot,"site":0})
+			var order := {"owner":1,"sell":2,"snapshot":row.duplicate(true)}
+			for change in [{},{1:3},{2:2},{3:1},{4:1},{7:2},{9:4},{10:1},{11:9},{14:{2:"b"}}]:
+				var current := role.duplicate(true)
+				current[27][0].merge(change,true)
+				for id in [1,2]:
+					assert(requests.request("sell",order,current,id) == Sale.request(order,id,current))
+					for action in ["discard","equip","split","unequip","unknown"]:
+						for amount in [0,3,5]:
+							var data := {"item":expected,"action":action,"amount":amount,"confirmed":amount>0}
+							assert(requests.request("bag_modify",data,current,id) == Modify.request(data,current,id))
+	var peer := {1:2,54:1,"appearance":[1,2,3,4,5],"forge":0,"series":1}
+	var before := [{2:peer},{2:true},[],[]]
+	var after := before.duplicate(true)
+	for id in [0,1,2,3]:
+		for slot in [-2,-1,0,1,3,10,15,20]:
+			for goods in [null,{2:0,3:slot},{2:30,3:slot,4:7,13:2}]:
+				var body := Proto.encode("change_equip_data",{1:id,2:goods,3:slot})
+				if id==2:
+					body = body.compress(FileAccess.COMPRESSION_DEFLATE)
+				Equip.receive(body,1,before[0],before[1],before[2],before[3])
+				core.equipment(body,1,after[0],after[1],after[2],after[3])
+				assert(before == after)

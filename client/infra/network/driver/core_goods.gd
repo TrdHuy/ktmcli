@@ -8,7 +8,7 @@ const Properties = preload("res://infra/network/driver/goods_notice.gd")
 const Orders = preload("res://infra/network/driver/forge.gd")
 const Submission = preload("res://infra/network/driver/submission.gd")
 const ORDER_TYPES := ["equip_enhance","crystal_stone_compose","crystal_stone_split","signet_enhance",
-	"g2_c_equip_refine","g2_c_input_equip_and_materials","g2_c_input_items","g2_c_open_ui",
+	"change_equip_data","g2_c_equip_refine","g2_c_input_equip_and_materials","g2_c_input_items","g2_c_open_ui",
 	"c2_g_input_equip_and_materials","c2_g_input_items"]
 const NOTICES := ["","Trang bị thành công!","Gỡ trang bị thành công!"]
 
@@ -178,3 +178,24 @@ func closable(key:String) -> bool:
 	if bridge and result!=original:
 		push_error("KTM_GOODS mismatch closable")
 	return original
+
+func equipment(body:PackedByteArray,leader:int,peers:Dictionary,live:Dictionary,steering:Array,bag:Array):
+	const Equip = preload("res://infra/network/driver/equip_change.gd")
+	if not bridge:
+		Equip.receive(body,leader,peers,live,steering,bag)
+		return
+	var packet = codec.decode_message("change_equip_data",Proto.unwrap(body),[1])
+	if mode=="native":
+		if packet!=null:
+			bridge.equipment(packet,leader,peers,live,steering,bag)
+		return
+	var shadow := peers.duplicate(true)
+	var actions := []
+	var changes := []
+	var start := steering.size()
+	var first := bag.size()
+	if packet!=null:
+		bridge.equipment(packet,leader,shadow,live,actions,changes)
+	Equip.receive(body,leader,peers,live,steering,bag)
+	if shadow!=peers or actions!=steering.slice(start) or changes!=bag.slice(first):
+		push_error("KTM_GOODS mismatch equipment")
