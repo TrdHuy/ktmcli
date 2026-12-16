@@ -114,11 +114,11 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		reset()
 	fight = maxf(0.0,fight-dt)
 	if stunned:
-		if hurt>0 and pose!="Wound" and waiting.get("name","")!="Wound":
+		if hurt>0 and pose!="Wound":
 			waiting = {"name":"Wound","direction":direction,"span":hurt,"count":1}
 		# On resume the action lasts as long as it ran before the stun.
 		# Keep the original span for animation frame spacing.
-		if pose and pose not in ["FightStand","Wound"] and elapsed>resumed_at:
+		if pose and pose!="FightStand" and elapsed>resumed_at:
 			cutoff = elapsed+(elapsed-resumed_at)
 			resumed_at = elapsed
 		return
@@ -131,16 +131,15 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		resumed_stand = false
 		pose = ""
 		return
+	# Refresh precedes action processing. An active wound must finish under
+	# its own clock even when the status is extended by another packet.
+	if hurt>0 and pose!="Wound":
+		play("Wound",direction,hurt)
+		return
 	if waiting:
 		play(waiting.name,waiting.direction,waiting.span,waiting.count)
 		if pose!="Wound":
 			fight = FIGHT_TIME
-		return
-	if hurt>0.0:
-		if pose!="Wound":
-			play("Wound",direction,hurt)
-		else:
-			elapsed += dt
 		return
 	if pose and pose!="FightStand":
 		elapsed += dt
