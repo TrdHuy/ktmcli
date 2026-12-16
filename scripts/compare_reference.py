@@ -369,7 +369,9 @@ def compare(kind, label, total, sources, libraries=()):
         (folder / "Reference.csproj").write_text(
             '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
             "<TargetFramework>net8.0</TargetFramework></PropertyGroup>"
-            f"<ItemGroup>{refs}</ItemGroup></Project>"
+            + ("<PropertyGroup><DefineConstants>DEVELOPMENT_BUILD;UNITY_WEBGL</DefineConstants></PropertyGroup>"
+               if kind=="presentation" else "")
+            + f"<ItemGroup>{refs}</ItemGroup></Project>"
         )
         (folder / "NuGet.Config").write_text(
             "<configuration><packageSources><clear/></packageSources></configuration>"
@@ -571,6 +573,7 @@ if __name__ == "__main__":
              "Loader/Loader","Loader/Loader_Skill","Entities/Config/BulletConfig","Entities/Config/BulletActionSetXML",
              "Entities/ActionSet/Bullet/BulletActionSetSound","Entities/Config/StateEffectXML")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
+    compare("presentation","load event order",24,["FSPlay/LoadPerformance.cs"])
     compare("visits", "server visits", 144, VISIT_SOURCES, ["ClientTools", "zlib.net"])
     compare("routing", "server routes", 96, ROUTE_SOURCES, ["ClientTools", "zlib.net"])
     compare("pulse", "heartbeat", 18, [])

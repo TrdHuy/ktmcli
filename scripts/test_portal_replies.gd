@@ -48,6 +48,7 @@ func check():
 	assert(request[4]==2100 and request[5]==1200 and request[8]==0)
 	assert(trace.requests.has(123))
 	var first := trace.active
+	assert(trace.reports.any(func(r): return r[0]==first and r[1]=="portal_request" and "from=6 teleport=23 attempt=0" in r[2]))
 	# The server may decline manual travel without an error packet.
 	# A subsequent poll starts a new measurement, not a transfer.
 	assert(not sink.transfer and sink.map_id==6 and not sink.portal_error)
@@ -65,6 +66,7 @@ func check():
 	trip.attempt = 11
 	gate.attempt = trip.request_id(6,14)
 	assert(sink.portal(gate))
+	assert(trace.reports.any(func(r): return r[0]==trace.active and r[1]=="portal_request" and "from=6 teleport=23 attempt=11" in r[2]))
 	sink.frame(123,Codec.encode("scmap_change",{1:7,2:23,3:14,7:5,8:10}))
 	assert(trace.requests.has(123) and trace.reports.back()[1]=="portal_reply_unmatched")
 	sink.frame(123,Codec.encode("scmap_change",{1:7,2:23,3:14,7:5,8:11}))
@@ -83,6 +85,15 @@ func check():
 	# A delayed spawn acknowledgement cannot revive an old scene.
 	sink.frame(211,Codec.encode("load_already_data",{1:44,2:15,3:17,4:3,5:3,7:60,8:80}))
 	assert(not sink.steering and not sink.population.changed)
+	# Entry is acknowledged exactly once by the local role's speed update.
+	trace.send(124)
+	sink.receive_motion(45019,Codec.encode("g2_c_move_speed_changed",{1:8,2:100}))
+	assert(trace.requests.has(124))
+	for i in 2:
+		sink.receive_motion(45019,Codec.encode("g2_c_move_speed_changed",{1:7,2:100}))
+	assert(not trace.requests.has(124))
+	var replies := trace.reports.filter(func(r): return r[1]=="server_receive" and "command=enter_map" in r[2])
+	assert(replies.size()==1 and replies[0][0]==trace.active and "signal=leader_speed_update" in replies[0][2])
 	sink.free()
 	print("PASS portal reply, manual silence, uncorrelated error, stale rejection and arrival")
 	quit()

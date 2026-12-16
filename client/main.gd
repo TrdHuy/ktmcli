@@ -1288,7 +1288,7 @@ func _process(delta):
 			infra.perf.reveal(game.hero)
 			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)
 		elif infra.perf.active:
-			infra.perf.mark(map_entry.blocker)
+			infra.perf.blocked_by(map_entry.blocker)
 
 func first_frame():
 	infra.report_frame()

@@ -314,7 +314,7 @@ func perform(op:String,data:Dictionary):
 		match op:
 			"login": perf.begin("login")
 			"server": perf.begin("select_server")
-			"select","create","reconnect": perf.begin("enter_game")
+			"select","create","reconnect": perf.ensure_enter()
 	await connection.perform(op,data)
 	if perf.active and op in ["login","server","select","create","reconnect"]:
 		match connection.phase:
