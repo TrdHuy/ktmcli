@@ -14,7 +14,7 @@ var download := Button.new()
 var later := Button.new()
 var claim := Button.new()
 var close := Button.new()
-var prompt := ConfirmationDialog.new()
+var prompt := preload("res://ui/decision_popup.gd").new()
 var notice := Label.new()
 var events := []
 var suspended := false
@@ -78,8 +78,8 @@ func _ready():
 	add_child(notice)
 	notice.hide()
 	add_child(prompt)
-	prompt.confirmed.connect(resolve)
-	prompt.canceled.connect(dismiss)
+	prompt.dialog.accept.pressed.connect(resolve)
+	prompt.dialog.cancel.pressed.connect(dismiss)
 
 func layout(view:Vector2):
 	var ratio := minf(view.x/2230.0,view.y/1080.0)
@@ -136,9 +136,9 @@ func suspend(value:bool):
 	suspended = value
 	visible = not suspended and state.phase!="closed"
 	if suspended:
-		prompt.hide()
+		prompt.close()
 	elif state.phase in ["retry","unpack"]:
-		prompt.popup_centered()
+		show_failure()
 	update_timer()
 
 func drain() -> Array:
@@ -195,7 +195,7 @@ func dismiss():
 	state.close()
 	hide()
 	box.hide()
-	prompt.hide()
+	prompt.close()
 	notice.hide()
 	for cell in awards.get_children():
 		awards.remove_child(cell)
@@ -243,21 +243,25 @@ func finish(token:int,status:String="ok"):
 		return
 	refresh()
 	if state.phase in ["retry","unpack"]:
-		var name_label:String = state.files[state.completed].name
-		var retry:bool = state.phase=="retry"
-		prompt.title = "Lỗi tải tài nguyên" if retry else "Lỗi giải nén"
-		prompt.dialog_text = ("Có lỗi khi tải xuống File %s, có muốn tải lại không?" if retry else "Giải nén %s bị lỗi. Hãy thử tải lại vào lần đăng nhập tiếp theo.")%name_label
-		prompt.ok_button_text = "Tải lại" if retry else "Đóng"
-		prompt.get_cancel_button().visible = retry
 		if not suspended:
-			prompt.popup_centered()
+			show_failure()
 	elif not state.can_claim:
 		notice.text = "Tải hoàn tất, tự động đóng khung sau 5 giây!"
 		notice.show()
 		auto_close = tasks.timeout(5.0)
 		update_timer()
 
+func show_failure():
+	var file:String = state.files[state.completed].name
+	var retry:bool = state.phase=="retry"
+	var title := "Lỗi tải tài nguyên" if retry else "Lỗi giải nén"
+	var message := "Có lỗi khi tải xuống File %s, có muốn tải lại không?" if retry else "Giải nén %s bị lỗi. Hãy thử tải lại vào lần đăng nhập tiếp theo."
+	prompt.confirm(title,message%file,{"token":state.token},[],retry)
+
 func resolve():
+	var reply := prompt.confirmed()
+	if suspended or reply.get("token")!=state.token:
+		return
 	if state.phase=="retry":
 		start()
 	else:
