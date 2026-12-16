@@ -104,10 +104,27 @@ func answer_update(accepted:bool) -> bool:
 	update_answer.emit(accepted)
 	return true
 
+var pending_storage := {}
+
+func synchronize_storage():
+	return await preload("res://infra/content/browser_storage.gd").flush(get_tree())
+
+func flush_ready():
+	status = {"phase":"config","version":pending_storage.version,"reason":"","percent":100}
+	if await synchronize_storage():
+		status = pending_storage
+		pending_storage = {}
+	else:
+		status = {"phase":"error","version":pending_storage.version,"reason":"browser_storage"}
+
 func start(config:Dictionary,measure=null,interactive:=false):
 	if busy:
 		return
 	busy = true
+	if not pending_storage.is_empty():
+		await flush_ready()
+		busy = false
+		return
 	settings = config.duplicate()
 	meter.plan([])
 	status = {"phase":"checking","version":"","reason":""}
@@ -166,6 +183,9 @@ func start(config:Dictionary,measure=null,interactive:=false):
 			status = {"phase":"error","version":"","reason":reason}
 		else:
 			status.reason = reason
+	if status.phase=="ready" and OS.has_feature("web"):
+		pending_storage = status
+		await flush_ready()
 	print("CONTENT phase=",status.phase," version=",status.version," reason=",status.reason)
 	background = null
 	busy = false

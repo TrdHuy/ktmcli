@@ -86,6 +86,8 @@ func start_update(config:Dictionary):
 		elif content.status.phase=="error":
 			perf.finish("update_error")
 		else:
+			if OS.has_feature("web") and content.status.phase=="ready":
+				perf.mark("browser_storage_flushed")
 			perf.mark("config_ready")
 
 func answer_update(accepted:bool) -> bool:
