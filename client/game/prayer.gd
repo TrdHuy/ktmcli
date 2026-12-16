@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://game/draw_core.gd")
+var bridge := Core.create()
+
 const SIGNS := ["Kim","Mộc","Thủy","Hỏa","Thổ"]
 var start := 0
 var target := 0
@@ -14,6 +17,17 @@ var selected := -1
 const COLORS := ["ffea29","5eff29","29b4ff","ff2929","d3d1cf"]
 
 static func describe(state:Dictionary,prayers:Array,skills:Dictionary,items:Dictionary,icons:Dictionary={}) -> Dictionary:
+	var reader := Core.create()
+	if not reader:
+		return script_describe(state,prayers,skills,items,icons)
+	var actual:Dictionary = reader.describe(state.key,prayers,skills,items,icons)
+	if Core.mode=="native":
+		return actual
+	var expected := script_describe(state,prayers,skills,items,icons)
+	Core.compare("blessing",actual,expected)
+	return expected
+
+static func script_describe(state:Dictionary,prayers:Array,skills:Dictionary,items:Dictionary,icons:Dictionary={}) -> Dictionary:
 	var history := PackedStringArray()
 	for id in state.key.split("_",false):
 		if id in ["1","2","3","4","5"]:
@@ -56,7 +70,32 @@ static func position(angle:int) -> int:
 static func destination(slot:int,offset:int) -> int:
 	return (slot-1 if slot in [1,2,3,4] else 4)*72+offset
 
+func snapshot() -> Array:
+	return [start,target,total,walked,speed,life,snap,rolling,selected,angle()]
+
+func restore(values:Array):
+	start = values[0]
+	target = values[1]
+	total = values[2]
+	walked = values[3]
+	speed = values[4]
+	life = values[5]
+	snap = values[6]
+	rolling = values[7]
+	selected = values[8]
+
 func apply(state:Dictionary,offset:int):
+	if not bridge:
+		script_apply(state,offset)
+		return
+	var values:Array = bridge.apply_prayer(state,offset)
+	if Core.mode=="native":
+		restore(values)
+		return
+	script_apply(state,offset)
+	Core.compare("prayer",values,snapshot())
+
+func script_apply(state:Dictionary,offset:int):
 	rolling = false
 	selected = -1
 	if state.action!=1:
@@ -78,6 +117,17 @@ func apply(state:Dictionary,offset:int):
 func step(delta:float):
 	if not rolling:
 		return
+	if not bridge:
+		script_step(delta)
+		return
+	var values:Array = bridge.advance_prayer(delta)
+	if Core.mode=="native":
+		restore(values)
+		return
+	script_step(delta)
+	Core.compare("prayer step",values,snapshot())
+
+func script_step(delta:float):
 	if snap:
 		walked = total
 		rolling = false

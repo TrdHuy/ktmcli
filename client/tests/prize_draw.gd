@@ -1,6 +1,7 @@
 extends RefCounted
 
 class Capture extends Node:
+	var special_events = preload("res://infra/network/driver/core_special_events.gd").new()
 	var sent := []
 	func send_text(code:int,body:String) -> bool:
 		sent.append([code,body])

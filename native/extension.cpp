@@ -15,6 +15,8 @@ void register_commerce();
 void register_crafting();
 void register_forge();
 void register_battle();
+void register_draw();
+void register_calendar();
 void register_skill_support();
 void register_skill_tree();
 void register_rating();
@@ -64,6 +66,8 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_crafting();
         register_forge();
         register_battle();
+        register_draw();
+        register_calendar();
         register_skill_support();
         register_skill_tree();
         register_rating();
