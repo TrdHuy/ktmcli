@@ -18,6 +18,9 @@ var socket := Link.new()
 var parser := Wire.new()
 const Timing = preload("res://infra/network/driver/timing.gd")
 var timing := Timing.new()
+# Keep a local time origin for the lifetime of this driver. Monotonic ticks
+# continue through reconnects and changes to the device clock or time zone.
+var protocol_origin_ms := Timing.wall_time_ms()-Time.get_ticks_msec()
 var stage := "SDK"
 var map_id := 0
 var task_events := []
@@ -800,10 +803,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					break
 				continue
 			if frame[0]==832:
-				timing.sync_reply(role_id,frame[1].get_string_from_utf8(),local_ms()*10000,false)
+				timing.sync_reply(role_id,frame[1].get_string_from_utf8(),protocol_ms()*10000,false)
 				continue
 			if frame[0]==831:
-				timing.clock_reply(role_id,frame[1],local_ms()*10000)
+				timing.clock_reply(role_id,frame[1],protocol_ms()*10000)
 				continue
 			if frame[0]==23:
 				pulse.sync(role_id,frame[1],local_ms())
@@ -1080,7 +1083,7 @@ func login(account: String, password: String) -> bool:
 		if sdk_unavailable:
 			failure_title = "Lỗi kết nối"
 		return false
-	var now := timing.verification_stamp(local_ms())
+	var now := timing.verification_stamp(protocol_ms())
 	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())
 	var fields := await post("VerifyAccount.aspx","application/octet-stream",verify)
 	perf.mark("sdk_ready")
@@ -1202,11 +1205,11 @@ func enter() -> bool:
 	spawn = Vector2(role[13],role[14])
 	if map_id<=0:
 		return false
-	var ticks := local_ms()*10000
+	var ticks := protocol_ms()*10000
 	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
-	timing.sync_reply(role_id,synced,local_ms()*10000)
+	timing.sync_reply(role_id,synced,protocol_ms()*10000)
 	bind_goods(role)
 	preferences.load_role(role.get(52,"") if role.get(52) else "")
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
@@ -1290,7 +1293,10 @@ func create_role(data:Dictionary) -> bool:
 	return role_id>0
 
 func local_ms() -> int:
-	return 62135596800000+int(Time.get_unix_time_from_system()*1000)+int(Time.get_time_zone_from_system().bias)*60000
+	return Timing.wall_time_ms()
+
+func protocol_ms() -> int:
+	return protocol_origin_ms+Time.get_ticks_msec()
 
 func move(data:Dictionary) -> bool:
 	if not active:
@@ -1339,7 +1345,7 @@ func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 		return false
 	if timing.expired(OS.is_debug_build()):
 		return false
-	var sync := timing.clock_request(role_id,clock)
+	var sync := timing.clock_request(role_id,protocol_ms())
 	if sync.is_empty():
 		return true
 	var sent := send_text(831,sync)

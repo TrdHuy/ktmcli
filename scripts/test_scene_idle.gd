@@ -10,7 +10,11 @@ class Sink extends "res://infra/network/driver/session.gd":
 	var reject := -1
 	var requests := []
 
+	# Simulate a one-hour wall-clock correction after the driver started.
 	func local_ms() -> int:
+		return clock+3600000
+
+	func protocol_ms() -> int:
 		return clock
 
 	func connect_qa() -> bool:
