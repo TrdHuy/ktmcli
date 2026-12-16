@@ -1,4 +1,5 @@
 extends RefCounted
+const Startup = preload("res://infra/content/startup_image.gd")
 
 static func valid(doc, version:int) -> bool:
 	if not doc is Dictionary or doc.get("schema")!=1 or not doc.get("packs") is Dictionary:
@@ -8,6 +9,8 @@ static func valid(doc, version:int) -> bool:
 	if not integer(doc.get("min_app")) or not integer(doc.get("max_app")):
 		return false
 	if version<int(doc.min_app) or version>int(doc.max_app):
+		return false
+	if doc.has("loading") and not Startup.valid(doc.loading):
 		return false
 	if not doc.packs.has_all(["actors","world"]):
 		return false
@@ -40,7 +43,6 @@ static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:
 	var after:String = doc.version.trim_prefix("v")
 	if before.is_valid_int() and after.is_valid_int() and before.to_int()<after.to_int():
 		return true
-	const Startup = preload("res://infra/content/startup_image.gd")
 	return Startup.valid(doc.get("loading")) and Startup.changed(previous,doc.loading)
 
 static func required(packs:Dictionary) -> Array:
