@@ -123,7 +123,8 @@ func report_config(progress:int,description:String):
 func update_download(meter:Dictionary,now:int,opening:=false):
 	var file := str(meter.file).get_slice("?",0).get_file()
 	lines[0].text = "Đang phân tích dữ liệu..." if file.is_empty() else "Đang tải: %s."%file
-	if opening:
+	# Keep the final archive caption during activation and the success delay.
+	if opening or (meter.files>0 and meter.complete==meter.files and file.get_extension().to_lower()=="zip"):
 		lines[0].text = "Đang giải nén %s."%file
 	if last_bytes_ms<0 or now-last_bytes_ms>=500:
 		last_bytes_ms = now
