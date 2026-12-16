@@ -150,7 +150,7 @@ func roster_art(animation:bool=true) -> Dictionary:
 
 # Region loading binds the next archive before gameplay accepts the spawn.
 # During that gap old draws must neither read nor evict the new tile set.
-func world_tiles(id:int,ids:Array,phase:String,slots:Array=[]) -> Dictionary:
+func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
 	if loading or id!=loaded_map or phase in ["loading_region","resource_error"]:
 		return {}
 	var loader = content.loader
@@ -158,7 +158,7 @@ func world_tiles(id:int,ids:Array,phase:String,slots:Array=[]) -> Dictionary:
 	if phase=="playing" and slots:
 		cache.focus(slots)
 		cache.prefetch(loader.terrain)
-	var images := tiles(ids)
+	var images := tiles(ids,margin if phase=="playing" else [])
 	if cache.failed and phase=="playing":
 		connection.driver.drop()
 		connection.driver.failure = tile_error(id,cache.failed)
@@ -173,8 +173,8 @@ static func tile_error(id:int,layer:int) -> String:
 func prepare_tile(id:int,onscreen:bool) -> bool:
 	return await content.loader.prepare_tile(id,onscreen)
 
-func tiles(ids:Array) -> Dictionary:
-	return content.loader.tiles(ids)
+func tiles(ids:Array,margin:Array=[]) -> Dictionary:
+	return content.loader.tiles(ids,margin)
 
 func request_outfit() -> Dictionary:
 	return await content.outfit()

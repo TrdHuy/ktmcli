@@ -345,11 +345,20 @@ func prepare_tile(id:int,onscreen:bool) -> bool:
 	visible[id] = ImageTexture.create_from_image(image)
 	return true
 
-func tiles(ids:Array) -> Dictionary:
+func tiles(ids:Array,margin:Array=[]) -> Dictionary:
 	var next := {}
+	var active := map_tiles.warming
+	if active and (WorkerThreadPool.is_task_completed(map_tiles.worker) or (active in ids and active not in margin)):
+		var ready:Image = map_tiles.finish()
+		if ready and active in ids:
+			next[active] = ImageTexture.create_from_image(ready)
 	for id in ids:
+		if next.has(id):
+			continue
 		if visible.has(id):
 			next[id] = visible[id]
+		elif id in margin:
+			map_tiles.begin(terrain,id)
 		else:
 			var image:Image = map_tiles.decode(terrain,id)
 			if image:
