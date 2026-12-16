@@ -306,17 +306,16 @@ var family = preload("res://infra/network/driver/family.gd").new()
 var mail = preload("res://infra/network/driver/mail.gd").new()
 var friends = preload("res://infra/network/driver/friends.gd").new()
 
-func send_team(action:String,other:int) -> bool:
+func send_team(action:String,other:int,invitation:int=0) -> bool:
 	if action=="close":
 		team.dismiss()
 		return true
 	var group:int = team.id
 	if action in ["accept","decline"]:
-		if team.invite.is_empty() or other!=team.invite.from:
+		var reply:Dictionary = team.take_invite(other,invitation)
+		if not reply:
 			return true
-		group = team.invite.team
-		team.invite = {}
-		team.changed = true
+		group = reply.team
 	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.roster().has(other)):
 		return true
 	if action in ["approve","reject"]:
@@ -561,6 +560,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				people_reply(frame[0],frame[1])
 				continue
 			if frame[0]>=50016 and frame[0]<=50027:
+				var serial:int = team.invitation_serial
 				team.ingest(frame[0],frame[1],role_id,peers)
 				if not team.tip.is_empty():
 					tips.append(team.tip)
@@ -570,7 +570,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if frame[0]==50017 and team.id>0 and team.leader==role_id and not character.is_empty():
 					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
 						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
-				if frame[0]==50016 and team.invite and preferences.accepts():
+				if frame[0]==50016 and team.invitation_serial!=serial and preferences.accepts():
 					send_team("accept",team.invite.from)
 				if not character.is_empty():
 					character[34] = team.id
