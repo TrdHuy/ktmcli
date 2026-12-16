@@ -1,5 +1,8 @@
 extends RefCounted
 
+const CoreRequests = preload("res://infra/network/driver/core_requests.gd")
+var native_queue := CoreRequests.create()
+
 # Compatibility scheduler for the unused pre-session request service.
 # Transport and completion are supplied externally. No socket is opened here.
 enum Mode { GET_WITH_DATA, BINARY, GET, FORM, GET_PROGRESS }
@@ -9,6 +12,10 @@ var active := {}
 var serial := 0
 
 func enqueue(path:String,mode:Mode,listener:int,argument=null,timeout:=0,body=null):
+	if native_queue:
+		native_queue.enqueue(path,mode,listener,argument,timeout,body)
+		if CoreRequests.mode=="native":
+			return
 	if path.is_empty():
 		return
 	# The first two overloads reset their timeout when calling the coroutine.
@@ -20,6 +27,17 @@ func enqueue(path:String,mode:Mode,listener:int,argument=null,timeout:=0,body=nu
 # Called on the next coroutine frame. The first request owns the payload and
 # timer even if a later observer asked for another method on the same URL.
 func dispatch(now:float) -> Array:
+	var native := native_queue
+	if not native:
+		return script_dispatch(now)
+	var actual = native.dispatch(now)
+	if CoreRequests.mode=="native":
+		return actual
+	var expected = script_dispatch(now)
+	CoreRequests.check("dispatch",actual,expected)
+	return expected
+
+func script_dispatch(now:float) -> Array:
 	var started := []
 	for item in pending:
 		if not active.has(item.path):
@@ -37,6 +55,17 @@ func dispatch(now:float) -> Array:
 	return started
 
 func update(now:float,states:Dictionary) -> Array:
+	var native := native_queue
+	if not native:
+		return script_update(now,states)
+	var actual = native.update(now,states)
+	if CoreRequests.mode=="native":
+		return actual
+	var expected = script_update(now,states)
+	CoreRequests.check("update",actual,expected)
+	return expected
+
+func script_update(now:float,states:Dictionary) -> Array:
 	var events := []
 	for path in active.keys():
 		var item:Dictionary = active[path]

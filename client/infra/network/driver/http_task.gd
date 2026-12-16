@@ -1,5 +1,7 @@
 extends RefCounted
 
+const CoreRequests = preload("res://infra/network/driver/core_requests.gd")
+
 # Binary account verification and voice share the timed request contract.
 # Initial sign-in uses a plain form POST without an application timer.
 # Other forms retain the local transport limit.
@@ -11,6 +13,17 @@ const FORMS := ["GetServerList.aspx","RegisterSDK.aspx","ChangePasswordSDK.aspx"
 enum Outcome { SUCCESS, REJECTED, TIMEOUT, TRANSPORT, HTTP_ERROR }
 
 static func sdk_seconds(path:String,kind:String) -> int:
+	var native := CoreRequests.policy()
+	if not native:
+		return script_sdk_seconds(path,kind)
+	var actual = native.sdk_seconds(path,kind)
+	if CoreRequests.mode=="native":
+		return actual
+	var expected = script_sdk_seconds(path,kind)
+	CoreRequests.check("sdk_seconds",actual,expected)
+	return expected
+
+static func script_sdk_seconds(path:String,kind:String) -> int:
 	if path=="VerifyAccount.aspx" and kind==RAW:
 		return TIMED_SECONDS
 	if path=="LoginSDK.aspx" and kind==FORM:
@@ -20,6 +33,17 @@ static func sdk_seconds(path:String,kind:String) -> int:
 	return -1
 
 static func response(result:int,status:int,body:PackedByteArray) -> Dictionary:
+	var native := CoreRequests.policy()
+	if not native:
+		return script_response(result,status,body)
+	var actual = native.response(result,status,body)
+	if CoreRequests.mode=="native":
+		return actual
+	var expected = script_response(result,status,body)
+	CoreRequests.check("response",actual,expected)
+	return expected
+
+static func script_response(result:int,status:int,body:PackedByteArray) -> Dictionary:
 	if result==HTTPRequest.RESULT_TIMEOUT:
 		return {"outcome":Outcome.TIMEOUT}
 	if result!=HTTPRequest.RESULT_SUCCESS:
