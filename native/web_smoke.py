@@ -13,8 +13,9 @@ with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright()
         page = browser.new_page()
         page.on("console", lambda message: print(message.text))
         page.on("pageerror", lambda error: print(error))
-        page.goto(f"http://127.0.0.1:{server.server_port}")
-        page.wait_for_function("document.title === 'KTMCORE_PASS'", timeout=60000)
+        marker = "KTMCORE_PASS api=1 platform=Web arch=wasm32"
+        with page.expect_console_message(lambda message: marker in message.text, timeout=60000):
+            page.goto(f"http://127.0.0.1:{server.server_port}")
     finally:
         browser.close()
         server.shutdown()
