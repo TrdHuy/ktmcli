@@ -30,6 +30,54 @@ class Waiting extends "res://infra/network/driver/session.gd":
 		assert(false)
 		return PackedByteArray()
 
+class VillageReply extends Waiting:
+	var body := "1:X"
+
+	func login(_account:String,_password:String) -> bool:
+		return await open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"})
+
+	func request(command:int,data:String) -> PackedByteArray:
+		if command==101:
+			return "0:".to_utf8_buffer()
+		if command==40000:
+			return body.to_utf8_buffer()
+		return await super.request(command,data)
+
+	func check_role_connection() -> bool:
+		return true
+
+func check_villages():
+	var session := preload("res://infra/network/session.gd").new()
+	session.driver.free()
+	var driver := VillageReply.new()
+	session.driver = driver
+	root.add_child(session)
+	await session.perform("login",{"user":"mock","password":"mock"})
+	assert(session.phase=="creation" and driver.villages.is_empty())
+	var state := session.snapshot()
+	var message := preload("res://app/client_dialog.gd").session(state.phase,state.failure,state.failure_title)
+	assert(message.title=="Lỗi" and message.content.contains("danh sách tân thủ thôn"))
+	var popup := Dialog.new()
+	root.add_child(popup)
+	popup.present(message)
+	popup.reply(true)
+	assert(not popup.visible and not popup.events and session.phase=="creation")
+	popup.free()
+	for value in ["1:2147483648","-2147483649","1::2","1:x"]:
+		driver.body = value
+		session.phase = "roster"
+		await session.perform("new_role",{})
+		assert(session.phase=="creation" and driver.failure==message.content and not driver.villages)
+	driver.body = "1: 7 :+8"
+	session.phase = "roster"
+	await session.perform("new_role",{})
+	assert(session.phase=="creation" and not driver.failure and driver.villages==[1,7,8])
+	driver.body = ""
+	session.phase = "roster"
+	await session.perform("new_role",{})
+	assert(session.phase=="guest" and not driver.failure)
+	session.free()
+
 class History:
 	func select(_id:int):
 		pass
@@ -46,7 +94,7 @@ class Delayed extends Waiting:
 		if command==wait_for:
 			requested.emit()
 			await resume
-			return ("1:9$0$0$Mock$5$0$" if command==101 else "1:7").to_utf8_buffer()
+			return ("1:9$0$0$Mock$5$0$" if command==101 else "1:invalid").to_utf8_buffer()
 		if command==101:
 			return "0:".to_utf8_buffer()
 		return await super.request(command,body)
@@ -137,6 +185,7 @@ func _initialize():
 
 func verify():
 	await check_waiting()
+	await check_villages()
 	await check_back(101,true)
 	await check_back(40000,false)
 	var form := Form.new()

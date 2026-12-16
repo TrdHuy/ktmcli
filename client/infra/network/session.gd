@@ -13,6 +13,13 @@ func leave_roles() -> String:
 	return "servers" if keep else "guest"
 
 func role_failure() -> String:
+	# A malformed village list leaves the creation form open. No village
+	# is selected, and acknowledging the error does not leave the server.
+	if driver.gate.village_error:
+		driver.failure = driver.gate.village_error
+		driver.gate.village_error = ""
+		driver.failure_title = "Lỗi"
+		return "creation"
 	if driver.gate.waiting:
 		return "entering"
 	if driver.gate.message:
