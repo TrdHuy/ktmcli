@@ -12,6 +12,7 @@ var rewards := HBoxContainer.new()
 var back := Button.new()
 var events := []
 var report_choice := false
+var close_action := {}
 
 func place(node:Control,rect:Rect2):
 	frame.add_child(node)
@@ -31,7 +32,7 @@ func _ready():
 	place(back,Rect2(451,0,100,100))
 	back.tooltip_text = "Đóng"
 	back.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	back.pressed.connect(dismiss)
+	back.pressed.connect(close_list)
 	place(heading,Rect2(30.52,99.34,494.63,118.23))
 	heading.bbcode_enabled = true
 	heading.scroll_active = false
@@ -61,27 +62,39 @@ func decorate(sheet:Texture2D):
 	back.flat = sheet!=null
 	back.text = "" if sheet else "Đóng"
 
-func display(options:Array,textures:Dictionary,description:=RANDOM,select_only:=false):
+func display(options:Array,textures:Dictionary,description:=RANDOM,select_only:=false,on_close:Dictionary={}):
 	dismiss()
 	decorate(textures.get("hand_skill"))
 	report_choice = select_only
+	close_action = on_close.duplicate(true)
 	heading.text = Markup.colors(description)
 	for option in options:
 		var box := Item.new()
 		rewards.add_child(box)
 		box.custom_minimum_size = Vector2(120,120)
 		box.display(option,textures,false)
-		box.pressed.connect(inspect.bind(option.source))
+		box.pressed.connect(inspect.bind(box))
 	scroll.scroll_horizontal = 0
 	show()
 
-func inspect(row:Dictionary):
-	if visible:
-		events.append({"op":"reward_selected" if report_choice else "inspect_item","row":row})
+func inspect(box:Item):
+	if visible and box.get_parent()==rewards:
+		events.append({"op":"reward_selected" if report_choice else "inspect_item","row":box.entry.source})
+
+func close_list():
+	if not visible:
+		return
+	if close_action:
+		events.append(close_action)
+	clear_boxes()
 
 func dismiss():
+	events.clear()
+	clear_boxes()
+
+func clear_boxes():
 	hide()
+	close_action = {}
 	for box in rewards.get_children():
 		rewards.remove_child(box)
 		box.queue_free()
-	events.clear()
