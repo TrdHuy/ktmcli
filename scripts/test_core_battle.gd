@@ -3,6 +3,7 @@ extends SceneTree
 const Core = preload("res://game/battle_core.gd")
 const Timing = preload("res://game/actors/skill_timing.gd")
 const Target = preload("res://game/auto_target.gd")
+const Hunt = preload("res://game/hunt.gd")
 const Fixtures = preload("res://tests/auto_target.gd")
 
 func _initialize():
@@ -11,6 +12,7 @@ func _initialize():
 	var oracle := "--oracle" in OS.get_cmdline_user_args()
 	timers(oracle)
 	targets(oracle)
+	hunting()
 	Fixtures.run(root,Target,preload("res://game/hunt.gd"),preload("res://game/field.gd"),
 		preload("res://game/spells.gd"),preload("res://infra/network/driver/session.gd"))
 	assert(Core.mismatches==0)
@@ -99,3 +101,40 @@ func targets(oracle:bool):
 	assert(Target.search(data,{},Vector2.ZERO,false,{},45,false,false,23,{},-1)==15)
 	data.auto_config[3][6] = true
 	assert(Target.search(data,{},Vector2.ZERO,false,{},45,false,false,0,{},-1)==15)
+
+func hunting():
+	var quest := {"type":"monster","id":454}
+	var session := {"camp":1,"monsters":{
+		4:Fixtures.mob(50,100,0,454),5:Fixtures.mob(80,100,0,454),6:Fixtures.mob(10,100,0,122)}}
+	for row in session.monsters.values():
+		row[12] = 2
+	var hunt := Hunt.new()
+	assert(hunt.tick(0,false,quest,session,Vector2.ZERO,true).is_empty())
+	assert(hunt.tick(0,false,{"type":"gather"},session,Vector2.ZERO,false).is_empty())
+	assert(hunt.tick(0,false,quest,session,Vector2.ZERO,false).attack==4)
+	hunt.path_failed(4)
+	assert(hunt.tick(199,false,quest,session,Vector2.ZERO,false).is_empty())
+	session.monsters[4][9] = 99
+	assert(hunt.tick(200,false,quest,session,Vector2.ZERO,false).attack==4)
+	hunt.path_failed(4)
+	assert(hunt.tick(400,false,quest,session,Vector2.ZERO,false,false,-1,88,22).attack==5)
+	assert(hunt.ignored.has(4))
+	assert(hunt.tick(5400,false,quest,session,Vector2.ONE,false,true).attack==5)
+	session.monsters[5][9] = 50
+	assert(hunt.tick(5600,false,quest,session,Vector2.ONE,false).attack==5)
+	assert(hunt.ignored.is_empty())
+	assert(hunt.tick(10600,false,quest,session,Vector2.ONE,false).attack==4)
+	assert(hunt.replace_target(10700,session,454,Vector2.ONE)==5)
+	assert(hunt.tick(10800,true,quest,session,Vector2.ONE,true).stop)
+	assert(hunt.tick(11799,false,quest,session,Vector2.ONE,false).is_empty())
+	assert(hunt.tick(11800,false,{},session,Vector2.ONE,true).report)
+	assert(hunt.assigned==-1 and hunt.previous==Vector2.INF and hunt.report_at==-1)
+	session.creatures = {5:{"point":Vector2(5,0)}}
+	assert(hunt.tick(12000,false,quest,session,Vector2.ZERO,false).attack==5)
+	for i in range(1,101):
+		assert(hunt.tick(12000+i*200,false,quest,session,Vector2.ZERO,false,true).attack==5)
+	assert(hunt.tick(32200,false,quest,session,Vector2.ZERO,false,true).attack==4)
+	hunt.clear()
+	assert(hunt.tick(32400,false,quest,session,Vector2.ZERO,false).attack==5)
+	session.monsters.erase(4)
+	assert(hunt.replace_target(32500,session,454,Vector2.ZERO)==-1)
