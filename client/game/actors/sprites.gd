@@ -98,6 +98,9 @@ func role_shadow(point:Vector2,mounted:bool,tint:Color):
 	if texture:
 		draw_texture(texture,point+Vector2(0,10)-texture.get_size()/2,Color.WHITE if mounted else tint)
 
+func resident_shadow(at:Vector2,span:Vector2,tint:Color):
+	draw_texture_rect(textures.role_foot_shadow,Rect2(at-span/2,span),false,tint)
+
 func _draw():
 	if state.is_empty():
 		return
@@ -115,6 +118,17 @@ func _draw():
 	Fx.enqueue(units,state.get("auras",[]),origin)
 	Fx.enqueue(units,state.get("magic",[]),origin)
 	if not trial.actors:
+		# Body visibility never disables its separate ground shadow.
+		var footprint:Texture2D = textures.get("role_foot_shadow")
+		if footprint:
+			for entry in onscreen:
+				if entry.get("portal",false):
+					continue
+				var actor = entry.get("actor")
+				# The area prefab retains its serialized sliced renderer dimensions.
+				var zone:bool = actor is Array and actor.size()>3 and actor[3]=="zone"
+				var span := Vector2(2.1,0.96) if zone else footprint.get_size()
+				resident_shadow(entry.pos+Vector2(0,10),span,entry.get("tint",Color.WHITE))
 		for peer in state.get("players",[]):
 			role_shadow(peer.pos,peer.get("mounted",false),peer.get("tint",Color.WHITE))
 		role_shadow(focus,state.get("mounted",false),state.get("tint",Color.WHITE))
