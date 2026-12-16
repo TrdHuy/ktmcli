@@ -105,6 +105,40 @@ func verify():
 	step(0.125)
 	for actor in actors:
 		assert(actor.pose=="Magic" and actor.elapsed==0.125 and actor.hits==1)
+	health(0)
+	health(100)
+	step(0.1)
+	state({2:2,3:0.25,4:1})
+	step(0.0625)
+	# A repeated status cannot restart the current action. The old action
+	# completes, then a still-live status requests a fresh wound next frame.
+	state({2:2,3:0.5,4:1})
+	step(0.125)
+	for actor in actors:
+		assert(actor.pose=="Wound" and actor.duration==0.25 and actor.elapsed==0.125)
+	step(0.125)
+	for actor in actors:
+		assert(not actor.pose)
+	step(0.0625)
+	for actor in actors:
+		assert(actor.pose=="Wound" and actor.duration==0.5 and actor.elapsed==0)
+	state({2:2,4:0})
+	step(0.125)
+	state(STUN)
+	step(0.125)
+	state(CLEAR)
+	step(0.125)
+	for actor in actors:
+		assert(not actor.pose)
+	state(STUN)
+	state({2:2,3:0.25,4:1})
+	step(0.125)
+	state({2:2,3:0.5,4:1})
+	step(0.125)
+	state(CLEAR)
+	step(0.125)
+	for actor in actors:
+		assert(actor.pose=="Wound" and actor.duration==0.5 and actor.elapsed==0)
 	d.free()
 	game.free()
 	print("PASS sprite queue")
