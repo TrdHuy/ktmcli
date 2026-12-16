@@ -286,6 +286,15 @@ func _gui_input(event):
 func _draw():
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0c141cf5"))
 
+# The local map uses the full segment length, but measures the angle
+# from (1,0) to the segment vector in unscaled, Y-up texture coordinates.
+func guide_offset() -> Vector2:
+	var pixels := art.get_size()
+	var segment := goal/world*pixels-hero/world*pixels
+	var axis := segment-Vector2.RIGHT
+	var direction := Vector2.RIGHT if axis==Vector2.ZERO else axis.normalized()
+	return direction*Vector2(1,-1)*segment.length()*scroll.factor
+
 func draw_map():
 	surface.draw_set_transform(-bounds.position)
 	if not art:
@@ -309,7 +318,7 @@ func draw_map():
 			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)
 	var center := project(hero)
 	if goal.x>=0 and bounds.has_point(project(goal)):
-		surface.draw_line(center,project(goal),Color("f2c357"),2)
+		surface.draw_line(center,center+guide_offset(),Color("f2c357"),2*scroll.factor)
 		surface.draw_circle(project(goal),9,Color("f35454"))
 	surface.draw_circle(center,10,Color("122334"))
 	surface.draw_circle(center,7,Color("67edff"))

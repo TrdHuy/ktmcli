@@ -42,6 +42,26 @@ func run():
 	panel.sync_motion([Vector2(350,200),Vector2(450,600)],members,8)
 	assert(panel.teammates.keys()==[9] and panel.teammates[9].point==Vector2(300,100))
 	assert(panel.goal==Vector2(450,600))
+	# 400x480 texture. Leader and goal in its upward-facing coordinates
+	# are (140,242.4) and (225,360). Direction uses an offset origin.
+	for size in [Vector2(1280,720),Vector2(1920,1200),Vector2(2230,1080)]:
+		panel.layout(size)
+		var line := panel.guide_offset()/panel.scroll.factor
+		assert(line.distance_to(Vector2(84.33916,-118.07483))<0.001)
+		assert(panel.unproject(panel.project(panel.goal)).is_equal_approx(panel.goal))
+	panel.layout(Vector2(1280,720))
+	var guide = preload("res://ui/local_map.gd").new()
+	root.add_child(guide)
+	guide.world = sample.get_size()
+	guide.art = sample
+	guide.hero = Vector2(100,100)
+	for pair in [[Vector2(0,-40),Vector2(-0.999687,39.987507)],
+			[Vector2(0,40),Vector2(-0.999687,-39.987507)],
+			[Vector2(-80,-80),Vector2(-80.49534,79.50157)],
+			[Vector2(0.5,0),Vector2(-0.5,0)],[Vector2.RIGHT,Vector2.RIGHT],[Vector2.ZERO,Vector2.ZERO]]:
+		guide.goal = guide.hero+pair[0]
+		assert(guide.guide_offset().distance_to(pair[1])<0.001)
+	guide.free()
 	await process_frame
 	panel.sync_motion([],{},8)
 	assert(panel.teammates.is_empty() and panel.goal==Vector2(-1,-1))
