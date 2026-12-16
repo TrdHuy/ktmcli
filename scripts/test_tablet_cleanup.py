@@ -10,8 +10,17 @@ import tablet_smoke as app
 class TabletCleanup(unittest.TestCase):
     def setUp(self):
         self.args = Mock(perf=False, team=False, team_image=None, portrait_image=None,
-                         chat=False, settings_image=None, evidence=None, gates=False, clock=False)
+                         chat=False, item_image=None, settings_image=None, evidence=None, gates=False, clock=False)
         self.device = Mock(spec=app.Tablet)
+
+    def test_inspect_only(self):
+        self.args.item_image = "detail.png"
+        app.run(self.device, self.args)
+        self.device.tap.assert_called_once_with(603, 373)
+        self.device.wait.assert_called_once_with("BAG_SELECTED", 10)
+        self.device.capture.assert_called_with("detail.png")
+        self.device.gate_rounds.assert_not_called()
+        self.assertEqual(self.device.mock_calls[-1], call.stop())
 
     def test_success(self):
         app.run(self.device, self.args)
