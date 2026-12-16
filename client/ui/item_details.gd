@@ -44,6 +44,7 @@ func create_card(current:bool) -> Dictionary:
 	group.add_child(box)
 	var title := caption(box,Rect2(20,20,647,93.5),36,Color.WHITE)
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.clip_text = false
 	var stars := Stars.new()
 	place(box,stars,Rect2(25,122.25,340,22))
 	stars.scale = Vector2.ONE*(45.0/24)
@@ -70,8 +71,12 @@ func create_card(current:bool) -> Dictionary:
 	var line := image(footer,Rect2(150,0,500,6))
 	var author := caption(footer,Rect2(28.4,0,350.4,100),30,Color("00ff0f"))
 	author.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	author.clip_text = false
 	author.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var price := caption(footer,Rect2(378.8,29.5,393.4,41),30,Color("e5ff00"))
+	var price := caption(footer,Rect2(378.8,0,393.4,100),30,Color("e5ff00"))
+	price.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	price.clip_text = false
+	price.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	price.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return {"box":box,"icon":icon,"backing":backing,"title":title,"stars":stars,
 		"short":short,"body":body,"author":author,"price":price,"footer":footer,"line":line}
@@ -114,7 +119,14 @@ static func fit_target(current:Vector2,target:Vector2,limit:Vector2,width:bool,h
 	return current
 
 func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Dictionary):
+	# Font metrics differ from the original prefab. Keep its minimum heights,
+	# then allow enough room for every line on either comparison card.
 	card.title.text = data.name
+	var extra := maxf(0,card.title.get_minimum_size().y-93.5)
+	card.title.size.y = 93.5+extra
+	card.stars.position.y = 122.25+extra
+	card.short.position.y = 122.25+extra
+	card.body.position.y = BODY_TOP+20+extra
 	card.title.add_theme_color_override("font_color",data.color)
 	card.stars.configure(data.units,data.quality,data.color,textures,true)
 	card.short.text = data.get("short","")
@@ -130,6 +142,10 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	card.author.text = data.author
 	card.author.add_theme_color_override("font_color",Color.RED if data.get("unmet",false) else Color("00ff0f"))
 	card.price.text = data.price
+	var footer_height := maxf(100,maxf(card.author.get_minimum_size().y,card.price.get_minimum_size().y))
+	card.footer.size.y = footer_height
+	card.author.size.y = footer_height
+	card.price.size.y = footer_height
 	var content:RichTextLabel = card.body
 	content.clear()
 	for row in data.lines:
@@ -142,8 +158,8 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	content.scroll_to_line(0)
 	var height := fit_target(content.size,Vector2(0,content.get_content_height()+20),Vector2(0,MAX_BODY),false,true).y
 	content.size.y = height-20
-	card.footer.position.y = BODY_TOP+height+50
-	card.box.size.y = card.footer.position.y+100 if card.footer.visible else BODY_TOP+height
+	card.footer.position.y = BODY_TOP+extra+height+50
+	card.box.size.y = card.footer.position.y+footer_height if card.footer.visible else BODY_TOP+extra+height
 
 func button(item:Dictionary,sheet:Texture2D):
 	var action := Button.new()

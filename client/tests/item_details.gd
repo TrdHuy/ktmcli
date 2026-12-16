@@ -45,6 +45,7 @@ static func run(root,model,view,stars):
 	check_shop(panel,details,items,symbols)
 	check_gear(panel,details,items,symbols)
 	check_hidden(panel,details,items,symbols)
+	check_wrapped_labels(panel,result)
 	shop.listing[10] = 11
 	assert(details.details({2:2},worn,items,symbols,{},shop).main.price=="Giá mua: 11 Bang cống")
 	assert(details.lifetime(3600000)=="dưới 1 giờ" and details.lifetime(86400000)=="1 ngày")
@@ -232,3 +233,23 @@ static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
 	assert(not str(details.details(row,{},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành"))
 	details.modifiers.erase("hit")
 	print("PASS hidden modifiers, paired elements, reserve unlock and empty rolls")
+
+static func check_wrapped_labels(panel,result:Dictionary):
+	var data := result.duplicate(true)
+	panel.display(data,{},{})
+	var base:Dictionary = panel.cards[0]
+	var original := [base.title.size,base.stars.position,base.body.position,base.footer.size]
+	data.main.name = "Thủy Hoàng Chiến Thần Băng Tinh Hương Nang - Chí mạng - Chưa cường hóa"
+	data.main.author = "Danh vọng Liên đấu liên server (Cấp 3) - Thân mật"
+	data.main.price = "Giá mua: 9 Vạn 1234 Huyền Tinh hoàn mỹ"
+	data.other.name = data.main.name
+	panel.display(data,{},{})
+	for card in panel.cards:
+		for label in [card.title,card.author,card.price]:
+			assert(label.get_line_count()==label.get_visible_line_count())
+		assert(card.title.position.y+card.title.size.y<=card.stars.position.y)
+		assert(card.stars.position.y+card.stars.size.y*card.stars.scale.y<=card.body.position.y)
+		assert(card.footer.size.y>=card.author.size.y and card.footer.size.y>=card.price.size.y)
+	panel.display(result,{},{})
+	assert(original==[base.title.size,base.stars.position,base.body.position,base.footer.size])
+	print("PASS long equipment titles, comparison, shop requirement, price and layout reset")
