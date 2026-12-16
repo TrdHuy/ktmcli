@@ -15,7 +15,11 @@ var background:Texture2D
 func download_status() -> Dictionary:
 	var data := status.duplicate()
 	data.erase("measure")
-	data.progress = meter.snapshot(Time.get_ticks_msec())
+	if data.has("pack_retry") and data.get("archive_error",false):
+		data.opening_zip = true
+		data.progress = meter.opening_archive()
+	else:
+		data.progress = meter.snapshot(Time.get_ticks_msec())
 	data.app = settings.get("app_version",0)
 	data.background = data.get("background",background)
 	return data
