@@ -258,6 +258,8 @@ func session(watch:=0) -> Dictionary:
 	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()
 	if data.phase!="playing":
+		if data.phase!="loading_region" and content.packages.active:
+			content.retire_index()
 		responses = -1
 	elif responses!=data.responses or data.ping==9999:
 		responses = data.responses
@@ -293,6 +295,12 @@ func loading_status() -> Dictionary:
 func reconnect(data:Dictionary) -> String:
 	await perform("reconnect",data)
 	return connection.phase
+
+func scene_prompt() -> int:
+	return content.packages.prompt()
+
+func retry_scene_pack(serial:int):
+	content.packages.answer(serial)
 
 func take_version_warning() -> String:
 	return connection.driver.release.take_warning()
@@ -339,6 +347,7 @@ func load_pending():
 		if connection.pending_map()!=id:
 			return
 	perf.loading(id)
+	content.retire_index()
 	content.loader.clear_tiles()
 	local_preview = null
 	var flow:int = perf.active

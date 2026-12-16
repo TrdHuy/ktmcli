@@ -15,6 +15,11 @@ var downloads := []
 func download(updater,pack:Dictionary):
 	downloads.append(await updater.ensure(pack,{}))
 
+var scene_replies := []
+
+func request_failed_scene(updater,pack:Dictionary):
+	scene_replies.append(await updater.scene_pack(updater.actors,pack))
+
 func check_pack(warm:bool):
 	var updater := preload("res://infra/content/updater.gd").new()
 	add_child(updater)
@@ -48,6 +53,20 @@ func check_pack(warm:bool):
 		assert(not FileAccess.file_exists(candidate) and not FileAccess.file_exists(candidate+".part"))
 		assert(updater.store.previous().grid.sha256==pack.sha256)
 		assert(updater.store.verified(path,pack))
+	# A declared, damaged scene pack needs explicit confirmation. Four
+	# consumers share one transfer and leave together on scene retirement.
+	var broken_pack := {"url":"broken.zip","size":pack.size,"sha256":"c".repeat(64)}
+	for i in 4:
+		request_failed_scene(updater,broken_pack)
+	while not updater.packages.prompt():
+		await get_tree().process_frame
+	var token:int = updater.packages.prompt()
+	updater.packages.answer(token)
+	while not updater.packages.prompt():
+		await get_tree().process_frame
+	assert(updater.packages.prompt()!=token and not scene_replies)
+	updater.retire_index()
+	assert(scene_replies.count(false)==4 and not updater.packages.prompt())
 	updater.queue_free()
 
 func _ready():

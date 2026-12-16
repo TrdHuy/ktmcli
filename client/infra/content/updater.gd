@@ -58,6 +58,12 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 				progress.waiting_bytes = clampi(owner.progress.request.get_downloaded_bytes(),0,int(item.size))
 			await get_tree().process_frame
 		progress.erase("waiting_bytes")
+		if progress.has("scope") and progress.scope.retired:
+			return false
+		# Recheck the installed ZIP after a map transition. Never pass the
+		# old request's failure to the next scene as its own retry prompt.
+		if owner.progress.has("scope") and owner.progress.scope.retired:
+			continue
 		if owner.size==item.size and owner.url==item.get("url",""):
 			if owner.has("response_code"):
 				progress.response_code = owner.response_code
@@ -351,8 +357,35 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 const Lifetime = preload("res://infra/content/lifetime.gd")
 var actors := {"gate":Lifetime.new(),"index":{}}
 
+var packages := preload("res://infra/content/scene_packages.gd").new()
+
+# Only declared scene assets participate. A missing optional stand entry
+# resolves to {} in UnitAnimation.body and never starts a download.
+func scene_pack(batch:Dictionary,item:Dictionary) -> bool:
+	if batch.gate.retired:
+		return false
+	if not animations.deferred:
+		return await ensure(item)
+	var key := "%s/%d/%s"%[item.sha256,int(item.size),item.url]
+	if packages.active.has(key):
+		return await packages.active[key].finished
+	var job := packages.start(key)
+	while not batch.gate.retired:
+		var ready := await ensure(item,{"scope":batch.gate})
+		if batch.gate.retired:
+			break
+		if ready:
+			packages.finish(job,true)
+			return true
+		packages.pause(job)
+		if not await job.retry:
+			break
+	packages.finish(job,false)
+	return false
+
 func retire_index():
 	actors.gate.request(Lifetime.Mode.DESTROY)
+	packages.cancel()
 	if actors.gate.take()==Lifetime.Mode.DESTROY:
 		actors.index.clear()
 	actors = {"gate":Lifetime.new(),"index":{}}
@@ -524,7 +557,7 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 			batch.components = {}
 		var loaded:Dictionary = batch.components
 		if not loaded.has(item.sha256):
-			if not await ensure(item) or not await animation_ready(batch):
+			if not await scene_pack(batch,item) or not await animation_ready(batch):
 				return {}
 			if loaded.has(item.sha256):
 				result.parts[key] = loaded[item.sha256]
@@ -601,7 +634,7 @@ func read_sound(batch:Dictionary,item,actor:=false):
 		return null
 	if unit_sounds.has(item.sha256):
 		return unit_sounds[item.sha256]
-	if not await ensure(item) or batch.gate.retired:
+	if not await scene_pack(batch,item) or batch.gate.retired:
 		return null
 	if actor and not await animation_ready(batch):
 		return null
@@ -631,7 +664,7 @@ func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
 	var ready:Dictionary = batch.sheets.lookup(item.sha256)
 	if ready:
 		return ready
-	if not await ensure(item) or not await animation_ready(batch):
+	if not await scene_pack(batch,item) or not await animation_ready(batch):
 		return {}
 	# A simultaneous request may have finished while this archive downloaded.
 	ready = batch.sheets.lookup(item.sha256)

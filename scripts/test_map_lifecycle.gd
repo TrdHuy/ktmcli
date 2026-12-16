@@ -56,7 +56,9 @@ func transition(service,id:int,cancel:=false):
 	service.connection.phase = "loading_region"
 	service.content.loader.visible[901] = service.content.image
 	service.decoded.clear()
+	var prior:Dictionary = service.content.actors
 	service.load_pending()
+	assert(prior.gate.retired and not is_same(prior,service.content.actors))
 	assert(not service.content.loader.visible.has(901))
 	var history := []
 	var percents := []
