@@ -13,6 +13,16 @@ class TabletCleanup(unittest.TestCase):
                          chat=False, item_image=None, settings_image=None, evidence=None, gates=False, clock=False)
         self.device = Mock(spec=app.Tablet)
 
+    def test_native_session_must_follow_one_role(self):
+        steps = ["KTM_WORLD_LOGIN native 20 100 101 ROSTER", "KTM_ENTRY native 104",
+                 "KTM_ENTRY native 105", "KTM_CLOCK native 105", "KTM_ENTRY native 106 READY",
+                 "KTM_SKILL_TREE native groups", "KTM_GATES native map=28", "KTM_GATES native map=6"]
+        app.verify_session_log("\n".join(steps))
+        for bad in (steps[1:], steps[:2] + steps[1:], steps[:-1], steps + ["KTM_GEAR mismatch score"],
+                    steps[:-2] + steps[-2:][::-1], steps[:-1] + ["KTM_GATES native map=60"]):
+            with self.assertRaises(RuntimeError):
+                app.verify_session_log("\n".join(bad))
+
     def test_inspect_only(self):
         self.args.item_image = "detail.png"
         app.run(self.device, self.args)

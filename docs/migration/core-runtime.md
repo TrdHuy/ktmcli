@@ -58,3 +58,19 @@ Linux chạy scripts/test_core_clock.gd với compare và native, gồm 768 lư�
 | Chọn nhánh và điểm | Godot tính điểm còn lại và các thay đổi | C++ xử lý thay đổi. Godot giữ thao tác, chi tiết kỹ năng và gửi lệnh |
 
 Linux chạy scripts/test_core_skill_tree.gd với --catalog. Cả compare và native đạt 24 nhánh, 288 lượt kỹ năng, không có thứ tự đồng cấp khác nhau trên bộ này. Ca tổng hợp 17 kỹ năng đồng cấp có 16 vị trí cần ánh xạ. Đã kiểm thứ tự ID trong lệnh. Không gửi lệnh phân điểm cho nhân vật thật. Đã ghép cc6273d chạy APK 316756c71990 trên tablet, qua đăng nhập, tổ đội, túi và hai cổng. Chưa xác nhận giao diện cây kỹ năng trên máy thật.
+
+## Từ đăng nhập đến cổng trên tablet · a8bee4d
+
+Đã đồng bộ nhánh #129 tại 92d54f8. Hai tệp legacy_envelope và result_codes đã nằm trong bảng, tổng cộng 152 đường dẫn M2–M9 phía client gốc. C++ đạt 113/113 bài ở cả Release và ASan/UBSan. Bản mặc định vẫn dùng GDScript.
+
+| Luồng | Trước | Sau khi bật native |
+|---|---|---|
+| Chọn máy chủ và vai | Driver tự ghép yêu cầu và kiểm phản hồi | WorldLogin quyết định cho 20, 100, 101. Entry xử lý 104–106. Giữ Wire.text, socket, nhịp đồng bộ và gửi ở host. Bỏ phản hồi cũ khi đổi vai hoặc kết nối |
+| Đi cổng | GDScript kiểm điều kiện ở từng lần lấy mẫu | KtmGates xét cự ly, cấp và đích. C++ hỗ trợ cả lộ trình liên bản đồ, Godot giữ thời gian, hiển thị và gửi lệnh |
+| Trang bị | Godot tính điểm và chuẩn bị dữ liệu hồ sơ | Native tính điểm và dữ liệu hồ sơ. Giao diện và thao tác giữ ở Godot |
+
+Linux kiểm 15 ca WorldLogin, 19 ca Entry, 9.932 trang bị, 21.300 lượt kiểm liên kết và 288 lượt kỹ năng, đạt ở cả compare và native. Việc phân tích danh sách thôn 40000 vẫn do Creation đảm nhiệm. Chưa xác nhận tạo vai thật, phân điểm, thay trang bị hoặc thử mọi kiểu chuyển máy chủ.
+
+Trên tablet QA chuyên dụng, chạy scripts/tablet_smoke.py với --core-session --native-tcp --framing native --navigation --gates --team ngoài các tham số APK và thiết bị. Script chỉ mở, chụp và đóng bảng kỹ năng. Kiểm mốc theo thứ tự trong cùng tiến trình, yêu cầu một lần thành công ở từng bước lấy danh sách, nhận nhân vật và đồng bộ. Đây là số lần xử lý thành công, không phải số gói vật lý trên mạng.
+
+APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào map, tổ đội, túi, cây kỹ năng, đi 6 → 28 → 6 và đóng ứng dụng. Chỉ xác nhận quyết định tại cổng trên thiết bị, lộ trình nhiều bản đồ kiểm bằng dữ liệu local. 12 bài kiểm thử runner đạt.

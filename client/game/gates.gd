@@ -5,6 +5,17 @@ var warned := {}
 
 const TYPES := {"city":0,"village":1,"faction":2,"fight":3}
 
+var mode := str(ProjectSettings.get_setting("ktmcore/travel","script"))
+var core:RefCounted
+var mismatches := 0
+
+func _init():
+	if mode in ["compare","native"]:
+		if ClassDB.class_exists(&"KtmGates"):
+			core = ClassDB.instantiate(&"KtmGates") as RefCounted
+		else:
+			push_error("KTM_GATES missing extension")
+
 static func describe(row:Array,maps:Dictionary) -> Dictionary:
 	var id := int(row[4])
 	var target:Dictionary = maps.get(str(id),{})
@@ -19,6 +30,20 @@ func poll(dt:float,hero:Vector2,level:int,portals:Array,maps:Dictionary) -> Dict
 	if timer<2.0:
 		return {}
 	timer = 0.0
+	if not core:
+		return sample(hero,level,portals,maps)
+	var result:Dictionary = core.sample(hero,level,portals,maps)
+	if mode=="native":
+		if result.has("map"):
+			print("KTM_GATES native map=",result.map)
+		return result
+	var expected := sample(hero,level,portals,maps)
+	if result!=expected:
+		mismatches += 1
+		push_error("KTM_GATES mismatch")
+	return expected
+
+func sample(hero:Vector2,level:int,portals:Array,maps:Dictionary) -> Dictionary:
 	for row in portals:
 		var gate := describe(row,maps)
 		if gate.is_empty():
