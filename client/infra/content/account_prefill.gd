@@ -1,7 +1,20 @@
 extends RefCounted
 
-# No storage or startup hook. Callers own the source and hand over a temporary
-# decoded buffer. Consume it even when the XML cannot populate the form.
+# A form receives one reply on startup. A failed read leaves the provider's
+# data alone. A successful read consumes it even when the XML is malformed.
+# No file access and no retained account fields.
+var finished := false
+var consumed := false
+
+func receive(decoded:PackedByteArray,available:bool) -> Dictionary:
+	if finished:
+		return {}
+	finished = true
+	if not available:
+		return {}
+	consumed = true
+	return consume(decoded)
+
 static func consume(decoded:PackedByteArray) -> Dictionary:
 	var text := decoded.get_string_from_utf8()
 	decoded.fill(0)

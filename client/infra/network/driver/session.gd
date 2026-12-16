@@ -1567,7 +1567,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	if action in ["register","recover"]:
 		recovery_ticket = null
 		if not await configure():
-			return {}
+			return {"code":-1,"network":true} if action=="register" else {}
 	var endpoint := "ChangePasswordSDK.aspx"
 	var parameters := {"UserName":data.user}
 	match action:
@@ -1589,7 +1589,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	var form := HTTPClient.new().query_string_from_dict(parameters)
 	var fields := await post(endpoint,"application/x-www-form-urlencoded",form.to_utf8_buffer())
 	if fields.is_empty():
-		return {}
+		return {"code":-1,"network":sdk_unavailable} if action=="register" else {}
 	var reply := Account.decode("register" if action=="register" else "change",fields)
 	if action=="recover" and reply.get("code")==200:
 		recovery_ticket = reply.ticket

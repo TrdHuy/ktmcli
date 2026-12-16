@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Dialog = preload("res://app/client_dialog.gd")
 const ALPHABET := "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 const PUNCTUATION := "!@#$%^&*(),.?\\[]{}|<>"
 var intent := ""
@@ -59,7 +60,7 @@ func step(action:String,fields:Dictionary) -> Dictionary:
 	if action in ["register","recover","replace"]:
 		var error := issue(action,fields)
 		if not error.is_empty():
-			return {"error":error}
+			return {"error":error,"dialog":Dialog.message(error,"Lỗi đăng ký",{})}
 		pending = fields.duplicate()
 		pending.erase("repeat_password")
 		intent = action
@@ -88,7 +89,20 @@ func complete(result:Dictionary) -> Dictionary:
 	var message:String = result.get("message","") if result.get("message") else ""
 	if not ok:
 		clear()
-		return {"page":"register" if previous=="register" else "recover","error":message if message else "Không cập nhật. Hãy kiểm tra kết nối mạng."}
+		var title := "Lỗi!"
+		if previous=="register":
+			title = "Lỗi đăng ký"
+			if result.get("network",false):
+				message = "Đăng ký thất bại, vui lòng kiểm tra lại mạng."
+			elif not message:
+				message = "Đăng ký thất bại, vui lòng thử lại sau."
+		elif not message:
+			title = "Lỗi kết nối"
+			message = "Không cập nhật. Hãy kiểm tra kết nối mạng."
+		elif previous=="email":
+			title = "Thông báo"
+		return {"page":"register" if previous=="register" else "recover",
+			"error":message,"dialog":Dialog.message(message,title,{})}
 	if previous=="recover":
 		intent = "email"
 		expected = result.captcha if result.captcha else ""
@@ -97,4 +111,6 @@ func complete(result:Dictionary) -> Dictionary:
 		clear()
 		return {"page":"replace"}
 	clear()
-	return {"page":"done","message":"Đăng ký thành công!" if previous=="register" else "Cập nhật mật khẩu thành công!"}
+	message = "Đăng ký thành công!" if previous=="register" else "Cập nhật mật khẩu thành công!"
+	return {"page":"done","message":message,"back":"register" if previous=="register" else "recover",
+		"dialog":Dialog.message(message,"Đăng ký" if previous=="register" else "Thông báo!",{})}
