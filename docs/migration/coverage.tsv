@@ -1064,3 +1064,5 @@ Assets/Plugins/MoonSharp/Interpreter/Tree/Statements/WhileStatement.cs	39bcfd704
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIDragablePanel.cs	41ca14c150811fcb47d673d4ea0c90b1a921d474	PORTED	client/ui/panel_drag.gd	128	scripts/test_panel_drag.gd
 Assets/Scripts/FSPlay/KiemVu/UI/DebugConsole/UIDebugConsole.cs	b1c0c1e1f0801c7a6443da203185a19010381a25	PORTED	client/ui/diagnostic_panel.gd	128	scripts/test_panel_drag.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/SpriteFromAssetBundle.cs	61b87e5e70086f7faadf44319c1e3eac9bcbb759	PARTIAL	client/ui/atlas_image.gd	128	scripts/test_atlas_image.gd
+tests/Gateway/AdmissionTests.cs	edf17bd89a0a3110683e6c74562fb47137c56107	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_gateway.py
+tests/Gateway/BridgeTests.cs	0cca266f7faad3810bdad4538364c7ef0121ca97	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_gateway.py
