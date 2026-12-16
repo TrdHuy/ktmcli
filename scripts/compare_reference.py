@@ -288,7 +288,6 @@ def compare(kind, label, total, sources, libraries=()):
                 +methods+"\n} public class Bar { public int[] skills=new int[10];\n"+slots+"\n}}}")
         if kind=="spells":
             from spells import FILES as spell_files
-            enum_types(folder, ("Elemental",))
             (folder / "bullet.bin").write_bytes(read("Client", "Assets/config/skillactionset/bulletactionsetsound.xml"))
             for table in [*spell_files, "bulletconfig", "bulletactionset", "stateeffect"]:
                 (folder/(table+".xml")).write_bytes(read("Client","Assets/config/"+table+".xml"))
@@ -301,10 +300,10 @@ def compare(kind, label, total, sources, libraries=()):
             first = util.index("public static string StringReplaceFirst(")
             (folder / "Utility.cs").write_text("namespace FSPlay.KiemVu { public static class Utils {\n"
                                              + util[first:util.index("\n        }",first)+10]+"\n}}")
-        if kind == "magic":
+        if kind in ("magic","spells"):
             from modifiers import source, formats
             import json
-            enum_types(folder,("KE_STATE",))
+            enum_types(folder,("KE_STATE","Elemental") if kind=="spells" else ("KE_STATE",))
             def method(text,name):
                 start = text.index(name)
                 return text[start:text.index("\n        }",start)+10]
@@ -317,6 +316,18 @@ def compare(kind, label, total, sources, libraries=()):
                 + "}}")
             helper = folder/"Utility.cs"
             helper.write_text("using System; "+helper.read_text()[:-2]+method(util,"public static float Truncate(")+"}}")
+        if kind=="spells":
+            skill = source("Logic/Global/KTGlobal_Skill")
+            (folder/"element.xml").write_bytes(read("Client","Assets/config/element.xml"))
+            first = skill.index("private static string GetSeriesText(")
+            stop = skill.index("\n        }",skill.index("private static string AnalysisPropertyInfo("))
+            (folder/"Info.cs").write_text(
+                "using GameServer.KiemVu.Utilities; using FSPlay.KiemVu.Entities; using FSPlay.KiemVu.Entities.Config;"
+                "using System; using System.Collections.Generic; using System.Text; using System.Linq;"
+                "using static FSPlay.KiemVu.Entities.Config.EnchantSkill; using static FSPlay.KiemVu.Entities.Enum;"
+                "namespace FSPlay.KiemVu { public static partial class KTGlobal {"
+                + skill[first:stop+10].replace("private static string AnalysisPropertyInfo","public static string AnalysisPropertyInfo")
+                + "}}")
         if kind == "pulse":
             original = read("Client", "Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs").decode("utf-8-sig")
             start = original.index("private long LastClientHearTicks")
