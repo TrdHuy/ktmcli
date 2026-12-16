@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://game/world/core_spatial.gd")
+
 const DIRECTIONS := [Vector2(1,0),Vector2(1,0.41),Vector2(1,1),Vector2(0.41,1),
 	Vector2(0,1),Vector2(-0.41,1),Vector2(-1,1),Vector2(-1,0.41),
 	Vector2(-1,0),Vector2(-1,-0.41),Vector2(-1,-1),Vector2(-0.41,-1),
@@ -30,6 +32,17 @@ var follow_range := 0
 var next_follow := 0
 
 static func follow_point(pos:Vector2,target:Vector2,speed:int,walk:bool) -> Vector2:
+	var native := Core.bridge()
+	if not native:
+		return script_follow_point(pos,target,speed,walk)
+	var actual = native.follow_point(pos,target,speed,walk)
+	if Core.mode=="native":
+		return actual
+	var expected = script_follow_point(pos,target,speed,walk)
+	Core.check("follow_point",actual,expected)
+	return expected
+
+static func script_follow_point(pos:Vector2,target:Vector2,speed:int,walk:bool) -> Vector2:
 	var velocity := speed*15.0/(2.0 if walk else 1.0)
 	return Vector2(Vector2i(pos+pos.direction_to(target)*velocity*(FOLLOW_MS/1000.0)))
 
@@ -52,6 +65,17 @@ func release_departure():
 	initial = false
 
 static func heading(step:Vector2) -> int:
+	var native := Core.bridge()
+	if not native:
+		return script_heading(step)
+	var actual = native.heading(step)
+	if Core.mode=="native":
+		return actual
+	var expected = script_heading(step)
+	Core.check("heading",actual,expected)
+	return expected
+
+static func script_heading(step:Vector2) -> int:
 	return posmod(6-floori((rad_to_deg(step.angle())+22.5)/45.0),8)
 
 static func entry_headings(points:Array,origin:Vector2) -> Array:
@@ -68,12 +92,38 @@ static func entry_headings(points:Array,origin:Vector2) -> Array:
 	return directions
 
 static func sector(degree:float) -> int:
+	var native := Core.bridge()
+	if not native:
+		return script_sector(degree)
+	var actual = native.motion_sector(degree)
+	if Core.mode=="native":
+		return actual
+	var expected = script_sector(degree)
+	Core.check("sector",actual,expected)
+	return expected
+
+static func script_sector(degree:float) -> int:
 	# The reference leaves this interval outside both neighbouring sectors.
 	if degree>=123.72 and degree<123.75:
 		return 0
 	return floori((degree+11.25)/22.5)%16
 
 func sample(intent:Vector2,now:int,locked:=false) -> int:
+	var native := Core.bridge()
+	if not native:
+		return script_sample(intent,now,locked)
+	var state:Array = native.motion_sample(intent,now,locked,last,previous,held,facing)
+	if Core.mode=="native":
+		last = state[1]
+		previous = state[2]
+		held = state[3]
+		facing = state[4]
+		return state[0]
+	var expected := script_sample(intent,now,locked)
+	Core.check("move input",state,[expected,last,previous,held,facing])
+	return expected
+
+func script_sample(intent:Vector2,now:int,locked:bool) -> int:
 	if intent.is_zero_approx():
 		var release := held
 		held = false
@@ -86,7 +136,7 @@ func sample(intent:Vector2,now:int,locked:=false) -> int:
 			previous = -1
 			last = now
 		return -1
-	var direction := sector(degrees)
+	var direction := script_sector(degrees)
 	if now-last < (1000 if direction==previous else 200):
 		return -1
 	previous = direction
@@ -221,9 +271,31 @@ func redirect(world,pos:Vector2,event:Dictionary) -> Vector2:
 	return pos
 
 static func cycle_ms(speed:int) -> float:
+	var native := Core.bridge()
+	if not native:
+		return script_cycle_ms(speed)
+	var actual = native.cycle_ms(speed)
+	if Core.mode=="native":
+		return actual
+	var expected = script_cycle_ms(speed)
+	Core.check("cycle_ms",actual,expected)
+	return expected
+
+static func script_cycle_ms(speed:int) -> float:
 	return 100.0+700.0*(1.0-clampi(speed,0,30)/30.0)
 
 static func should_walk(stamina:int,maximum:int) -> bool:
+	var native := Core.bridge()
+	if not native:
+		return script_should_walk(stamina,maximum)
+	var actual = native.should_walk(stamina,maximum)
+	if Core.mode=="native":
+		return actual
+	var expected = script_should_walk(stamina,maximum)
+	Core.check("should_walk",actual,expected)
+	return expected
+
+static func script_should_walk(stamina:int,maximum:int) -> bool:
 	return maximum>0 and int(stamina*100.0/maximum)<=5
 
 func start(result:Dictionary) -> Dictionary:
