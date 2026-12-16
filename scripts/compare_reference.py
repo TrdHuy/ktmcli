@@ -257,8 +257,9 @@ def compare(kind, label, total, sources, libraries=()):
             start = original.index("private long LastClientHearTicks")
             method = original[start:original.index("\n        }", start)+10]
             (folder / "Timing.cs").write_text("partial class Probe {\n" + method + "\n}")
-        if kind == "motion":
+        if kind in ("motion","geometry"):
             enum_types(folder, ("Direction","Direction16"))
+        if kind == "motion":
             original = read("Client", "Assets/Scripts/FSPlay/KiemVu/KTMath.cs").decode("utf-8-sig")
             methods = []
             for name in ("Direction16 GetDirection16ByAngle360", "Vector2 Dir16ToDirVector",
@@ -542,6 +543,7 @@ if __name__ == "__main__":
     compare("pulse", "heartbeat", 18, [])
     compare("dispatch","scene timers",600,["FSPlay/GameEngine/SilverLight/DispatcherTimer.cs",
         "FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs"])
+    compare("geometry", "world geometry", 304, ["FSPlay/KiemVu/KTMath.cs"])
     compare("motion", "movement directions", 2470, [])
     compare("stick", "floating stick", 966, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])
