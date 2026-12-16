@@ -88,9 +88,17 @@ def check_factories():
         owner = re.search(r"m_GameObject: \{fileID: \d+\}", root)[0]
         attached = {m[1] for b in blocks if owner in b
                     for m in re.finditer(r"m_Script: \{fileID: \d+, guid: (\w+)", b)}
+        if key not in {"RolePreview", "Effect", "SelectTargetDeco", "DebugObject"}:
+            assert "m_LocalPosition: {x: 0, y: 0, z: 0}" in root, key
+            assert "m_LocalScale: {x: 1, y: 1, z: 1}" in root, key
         scripts = [p for p in paths if p.endswith("/" + component + ".cs.meta")]
         matching = [p for p in scripts if re.search(rb"guid: (\w+)", read("Client", p))[1].decode() in attached]
         assert len(matching) == 1, (key, matching)
+        if key == "StandaloneAudioPlayer":
+            player, = [b for b in blocks if owner in b and "ActivateAfter:" in b]
+            defaults = dict(re.findall(r"(?m)^  (Sound|ActivateAfter|IsRepeat|RepeatTimer|Volume): (.+)$", player))
+            assert defaults == {"Sound": "{fileID: 0}", "ActivateAfter": "0", "IsRepeat": "0",
+                                "RepeatTimer": "0", "Volume": "1"}
     print("PASS factory root components", len(methods))
 
 

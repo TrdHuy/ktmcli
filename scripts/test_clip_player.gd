@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Player = preload("res://infra/content/clip_player.gd")
+const Factory = preload("res://object_factory.gd")
 const Recorder = preload("res://infra/content/voice_recorder.gd")
 
 func _initialize():
@@ -18,7 +18,7 @@ func launch():
 	quit()
 
 func control(refs:Array):
-	var p := Player.new()
+	var p := Factory.make_standalone_audio_player()
 	root.add_child(p)
 	var sample := AudioStreamWAV.new()
 	sample.format = AudioStreamWAV.FORMAT_16_BITS
@@ -62,6 +62,10 @@ func control(refs:Array):
 	assert(p.gap==0 and p.volume==0 and not p.repeating and not p.observe)
 	assert(p.events==[&"play",&"stop",&"play",&"destroyed"])
 	p.release()
+	var fresh := Factory.make_standalone_audio_player()
+	assert(fresh!=p and fresh.volume==1.0 and not fresh.sound and not fresh.repeating)
+	assert(fresh.delay==0 and fresh.gap==0 and fresh.events.is_empty())
+	fresh.free()
 	assert(p.events.size()==4)
 	p.free()
 
