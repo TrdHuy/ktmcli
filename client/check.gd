@@ -3150,7 +3150,8 @@ func check_chat():
 	ui.select_channel(7)
 	ui.draft.text = "  <a>say</a>     hi\t  "
 	ui.submit()
-	assert(ui.events.pop_front().op=="chat_warning")
+	assert(ui.popup.dialog.content.text.begins_with("Không có tên") and not ui.draft.text.is_empty())
+	ui.popup.dialog.accept.pressed.emit()
 	ui.target.text = "Peer"
 	ui.submit()
 	assert(ui.events.pop_front()=={"op":"chat","channel":7,"to":"Peer","content":"say hi"})
@@ -3185,7 +3186,8 @@ func check_chat():
 	assert(link.target.text=="Friend" and link.selected_channel==7)
 	link.target.text = "  My    Name "
 	link.submit()
-	assert(link.events.pop_front().op=="chat_warning")
+	assert(link.popup.dialog.content.text.begins_with("Không thể tự") and not link.draft.text.is_empty())
+	link.popup.dialog.accept.pressed.emit()
 	link.append({1:"Peer",3:"First",4:9})
 	link._process(9)
 	link.append({1:"Guest",3:"Second",4:9})
