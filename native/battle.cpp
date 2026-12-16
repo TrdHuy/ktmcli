@@ -25,10 +25,15 @@ std::vector<game::Monster> read_monsters(const Dictionary& data) {
     std::vector<game::Monster> monsters;
     Dictionary units = data.get("monsters",Dictionary());
     Dictionary live = data.get("creatures",Dictionary());
-    auto keys = units.keys();
+    const Array keys = data.has("monster_slots") ? Array(data["monster_slots"]) : units.keys();
     monsters.reserve(keys.size());
     for (int i = 0; i < keys.size(); ++i) {
+        if (keys[i].get_type() != Variant::INT || !units.has(keys[i])) continue;
         const int64_t id = keys[i];
+        if (units[id].get_type() == Variant::NIL) {
+            if (monsters.empty()) return {};
+            continue;
+        }
         Dictionary row = units[id];
         if (row.is_empty()) continue;
         auto& mob = monsters.emplace_back();

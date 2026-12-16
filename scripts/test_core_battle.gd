@@ -12,6 +12,7 @@ func _initialize():
 	var oracle := "--oracle" in OS.get_cmdline_user_args()
 	timers(oracle)
 	targets(oracle)
+	Fixtures.check_ties(Target)
 	hunting()
 	Fixtures.run(root,Target,preload("res://game/hunt.gd"),preload("res://game/field.gd"),
 		preload("res://game/spells.gd"),preload("res://infra/network/driver/session.gd"))

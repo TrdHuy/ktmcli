@@ -82,7 +82,7 @@ static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,
 	var peers := []
 	var source := element(factions,data.get("faction",0))
 	if allowed:
-		for id in players:
+		for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,players,data.get("player_slots"),true):
 			if not challenge(data,players,id,allowed):
 				continue
 			var actor:Dictionary = players[id]
