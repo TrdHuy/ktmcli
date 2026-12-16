@@ -901,6 +901,8 @@ func request(command: int, body: String) -> PackedByteArray:
 	link.close("timeout")
 	return []
 
+const Entry = preload("res://infra/network/driver/core_entry.gd")
+var entry := Entry.new()
 var uid := ""
 var spawn := Vector2.ZERO
 var active := false
@@ -1000,6 +1002,7 @@ func check_role_connection() -> bool:
 	return true
 
 func drop(keep_servers:=false,keep_role:=false):
+	entry = Entry.new()
 	route = ServerSwitch.new()
 	gate = RoleGate.new()
 	recovery_ticket = null
@@ -1242,7 +1245,14 @@ func enter() -> bool:
 		return false
 	early_items.clear()
 	character.clear()
-	var data := await request(104,"%s:%d:GodotQA:%s" % [uid,role_id,device_fields[0]])
+	entry = Entry.new()
+	var attempt := entry
+	var first:String = attempt.start(role_id,uid,device_fields[0])
+	if first.is_empty():
+		return false
+	var data := await request(104,first)
+	if attempt!=entry or attempt.selected!=role_id:
+		return false
 	var raw := Proto.unwrap(data)
 	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
 	if role==null or role[1]!=role_id or role[2]==null:
@@ -1254,11 +1264,16 @@ func enter() -> bool:
 	spawn = Vector2(role[13],role[14])
 	if map_id<=0:
 		return false
-	var ticks := protocol_ms()*10000
-	var synced := Wire.text(await request(105,"%d:%d"%[role_id,ticks]))
-	if synced.get_slice(":",0)!=str(role_id):
+	var sync_body:String = attempt.sync_body(raw,protocol_ms())
+	if sync_body.is_empty():
 		return false
-	timing.sync_reply(role_id,synced,protocol_ms()*10000)
+	var synced := (await request(105,sync_body)).get_string_from_utf8()
+	if attempt!=entry or attempt.selected!=role_id:
+		return false
+	var ms := protocol_ms() if synced.get_slice(":",0)==str(role_id) else 0
+	if not attempt.synchronized_reply(synced,ms):
+		return false
+	timing.sync_reply(role_id,synced,ms*10000)
 	bind_goods(role)
 	preferences.load_role(role.get(52,"") if role.get(52) else "")
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
@@ -1266,17 +1281,21 @@ func enter() -> bool:
 	return true
 
 func begin_play() -> bool:
-	var played := Wire.text(await request(106,str(role_id)))
-	active = played == str(role_id) and not transfer
-	if route.pending:
-		return active
-	if transfer:
-		return played==str(role_id)
-	if not active:
+	var attempt := entry
+	var selected := role_id
+	var body:String = attempt.play(selected)
+	if body.is_empty():
 		return false
-	timing.enter(Time.get_ticks_msec())
-	var device:String = device_fields[1]
-	if not send_text(688,"%d:%s"%[role_id,device]):
+	var played := (await request(106,body)).get_string_from_utf8()
+	if attempt!=entry or role_id!=selected:
+		return false
+	var now := Time.get_ticks_msec()
+	var plan:Dictionary = attempt.play_reply(selected,played,device_fields[1],transfer,route.pending,now)
+	active = plan.active
+	if not plan.announce:
+		return plan.accepted
+	timing.enter(now)
+	if not send_text(688,plan.device):
 		return false
 	var cancel := conversion.take_cancel()
 	if cancel and not send_text(cancel[0],cancel[1]):
@@ -1290,6 +1309,8 @@ func begin_play() -> bool:
 			return false
 		preferences.needs_save = false
 		character[52] = encoded
+	if attempt.bridge:
+		print("KTM_ENTRY ",attempt.mode," 106 READY")
 	return true
 
 func write_frame(packet:PackedByteArray) -> Error:

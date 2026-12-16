@@ -4,6 +4,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 
+void register_entry();
 void register_framing();
 void register_navigation();
 void register_skill_support();
@@ -40,6 +41,7 @@ public:
 void initialize(godot::ModuleInitializationLevel level) {
     if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
         GDREGISTER_CLASS(KtmCoreBridge);
+        register_entry();
         register_framing();
         register_navigation();
         register_skill_support();
