@@ -84,7 +84,11 @@ static func add_int32(a:int,b:int) -> int:
 static func merge_values(base:Dictionary,extra:Dictionary):
 	for key in extra:
 		if base.has(key):
+			# A tooltip can share a modifier with the book or a sibling preview.
+			# Replace only this entry. Neither input's value array may be edited.
+			var combined := Attributes.copy(base[key])
 			for i in 3:
-				base[key].values[i] = add_int32(base[key].values[i],extra[key].values[i])
+				combined.values[i] = add_int32(combined.values[i],extra[key].values[i])
+			base[key] = combined
 		else:
 			base[key] = extra[key].duplicate(true)

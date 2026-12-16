@@ -97,6 +97,55 @@ using(var text = new StreamWriter("labels.jsonl")) {
             }
         }
     }
+    // Disjoint test cases must not contaminate one another. Restore each
+    // modifier in-place so even two skills sharing an enchantment keep that alias.
+    var sources = new List<(SkillDataEx owner,int target,PropertyDictionary props)>();
+    foreach (var owner in Loader.Skills.Values.OrderBy(s => s.ID)) {
+        if (!owner.Properties.TryGetValue(1,out var rank) || !rank.ContainsKey(221)) continue;
+        var boost = rank.Get<KMagicAttrib>(221).nValue;
+        if (boost[1]<=0 || !Loader.EnchantSkills.TryGetValue(boost[0],out var effect)) continue;
+        foreach (var link in effect.RelatedSkills)
+            if (link.Value.Properties.TryGetValue(boost[1],out var props))
+                sources.Add((owner,link.Key,props));
+    }
+    using (var scan = new StreamWriter("reopens.jsonl"))
+    foreach (var left in sources)
+    foreach (var right in sources) {
+        var a = left.owner; var b = right.owner;
+        var id = left.target;
+        if (id!=right.target || a.ID==b.ID || !Loader.Skills.TryGetValue(id,out var target)) continue;
+        if (a.FactionID*b.FactionID!=0 && a.FactionID!=b.FactionID ||
+            a.SubID*b.SubID!=0 && a.SubID!=b.SubID) continue;
+        var keys = left.props.GetDictionary().Keys.Intersect(right.props.GetDictionary().Keys).ToArray();
+        if (keys.Length==0) continue;
+        var faction = Math.Max(a.FactionID,b.FactionID);
+        var route = Math.Max(a.SubID,b.SubID);
+        FSPlay.KiemVu.Global.Data.RoleData.FactionID = faction;
+        FSPlay.KiemVu.Global.Data.RoleData.SubID = route;
+        FSPlay.KiemVu.Global.Data.RoleData.SkillDataList = new[]{id,a.ID,b.ID}
+            .Select(i=>new Server.Data.SkillData{SkillID=i,Level=1}).ToList();
+        // One tooltip can also display a child skill (e.g. 101 includes 276).
+        var original = sources.Where(x=>x.owner.ID==a.ID || x.owner.ID==b.ID || x.owner.ID==id)
+            .SelectMany(x=>x.props.GetDictionary().Values)
+            .Cast<KMagicAttrib>().Select(v=>(v,copy:v.nValue.ToArray())).ToArray();
+        void Reset() { foreach(var (v,copy) in original) copy.CopyTo(v.nValue,0); }
+        string Open() {
+            FSPlay.KiemVu.KTGlobal.ShowSkillItemInfo(target,1,1);
+            return FSPlay.KiemVu.PlayZone.GlobalPlayZone.UISuperToolTip.MainToolTip.Content;
+        }
+        try {
+            var cards = Enumerable.Range(0,3).Select(_=>Open()).ToArray();
+            bool mutated = original.Any(x=>!x.v.nValue.SequenceEqual(x.copy));
+            bool changed = cards.Distinct().Count()>1;
+            Reset();
+            var levels = new List<string>();
+            for (byte n=1;n<=Math.Min(2,Math.Max(1,(int)target.MaxSkillLevel));n++) {
+                Reset();
+                levels.Add(FSPlay.KiemVu.KTGlobal.AnalysisPropertyInfo(target,target.Properties[n],n));
+            }
+            scan.WriteLine(JsonSerializer.Serialize(new {id,a=a.ID,b=b.ID,faction,route,keys,mutated,changed,levels}));
+        } finally { Reset(); }
+    }
     // A learned skill renders both current and next levels per open.
     // Keep this last: the source mutates a shared enchantment property.
     FSPlay.KiemVu.Global.Data.RoleData.FactionID = 3;

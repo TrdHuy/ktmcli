@@ -85,3 +85,57 @@ static func check(path:String,formatter,book,symbols:Dictionary,tree,schools:Dic
 	assert(repeated==6 and trained==941 and count-trained==5857 and failures==[1,5,10])
 	print("Skill 64 over three opens: source 190/241, 230/281, 270/321. Local 190/221 throughout.")
 	print("PASS skill labels ",count,", including trained and filtered ",trained,", reference exceptions at skill 1407 levels ",failures)
+	check_overlaps(path.get_base_dir().path_join("reopens.jsonl"),formatter,book,symbols,tags,tree,schools)
+	check_shared_attribute(book)
+
+static func check_overlaps(path:String,formatter,book,symbols:Dictionary,tags:RegEx,tree,schools:Dictionary):
+	var samples := FileAccess.open(path,FileAccess.READ)
+	var changed := {}
+	var hidden := {}
+	var pairs := 0
+	while samples.get_position()<samples.get_length():
+		var row:Dictionary = JSON.parse_string(samples.get_line())
+		var id := int(row.id)
+		assert(row.mutated)
+		if row.changed:
+			changed[id] = true
+		else:
+			hidden[id] = true
+		var learned := [{2:id,3:1},{2:int(row.a),3:1},{2:int(row.b),3:1}]
+		var skill:Dictionary = book.skill(id)
+		tree.route = int(row.route)
+		tree.source = learned
+		tree.groups = [{"rows":[{"id":id,"level":1,"bonus":0,"name":skill.Name,"icon":skill.Icon,"short":skill.ShortDesc}]}]
+		var first := []
+		for attempt in 3:
+			var card:Dictionary = tree.details(0,book,symbols,schools,int(row.faction)).main
+			if attempt==0:
+				first = card.lines.duplicate(true)
+			assert(card.lines==first,str([id,row.a,row.b,attempt]))
+			var support:Dictionary = book.support(learned,int(row.faction),int(row.route))
+			for i in row.levels.size():
+				var lines := []
+				formatter.skill_lines(skill,book.properties(id,i+1),i+1,book,symbols,lines,support)
+				var markup := PackedStringArray()
+				for line in lines:
+					var text:String = line[2] if line.size()>2 else line[0]
+					markup.append(text if line[1]=="ffffff" else "<color=#%s>%s</color>"%[line[1],text])
+				assert(rendered("\n".join(markup),tags)==rendered(row.levels[i],tags),str([id,row.a,row.b,i]))
+		pairs += 1
+	assert(pairs==30)
+	assert(same_ids(changed,[64,101,276,492]))
+	assert(same_ids(hidden,[1300,1301,1302,1304,1306,1308,1309]))
+	print("PASS repeated tooltips 30 ordered combinations x 3 opens, 4 changed and 7 latent in reference")
+
+static func same_ids(actual:Dictionary,expected:Array) -> bool:
+	return actual.size()==expected.size() and actual.has_all(expected)
+
+static func check_shared_attribute(book):
+	# A shallow dictionary copy can still point at the catalog's original entry.
+	var first:Dictionary = book.enchant(28,64,1)
+	var second:Dictionary = book.enchant(1,64,1)
+	for attempt in 3:
+		var shared := first.duplicate()
+		book.merge_values(shared,second)
+		assert(shared[1286].values[0]==70)
+		assert(first[1286].values[0]==50 and second[1286].values[0]==20)

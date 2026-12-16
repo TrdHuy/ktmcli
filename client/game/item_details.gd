@@ -429,7 +429,7 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 	var start := lines.size()
 	var bonus:Dictionary = support.get(int(skill.get("ID",0)),{})
 	if bonus and not preview:
-		props = props.duplicate(true)
+		props = props.duplicate()
 		Spells.merge_values(props,bonus.props)
 	var additions := {}
 	var by_name := {}
