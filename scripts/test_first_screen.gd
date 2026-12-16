@@ -74,11 +74,22 @@ func verify():
 	assert(not ui.first_screen.visible and ui.first_screen.art.is_empty())
 	assert(active.download_art.back==images[Art.BACK] and active.download_art.logo==images[Art.LOGO])
 	assert(active.download_art.map_fill==images[Art.SLIDER[1]])
+	var key := "role_intro_loading_title.png"
+	assert(active.caption.texture==images[key])
+	for offset in [Vector2(-588,129),Vector2(255.5,129),Vector2(-588,226)]:
+		var rect:Rect2 = active.caption_rect(offset)
+		assert(rect.position.is_equal_approx(active.size/2+offset*1280/2230))
+		assert(rect.size.is_equal_approx(Vector2(353,36)*1280/2230))
+	var previous := images.duplicate()
+	previous.erase(key)
+	active.prepare_download(previous)
+	assert(not active.caption.texture and active.download_art.map_fill==images[Art.SLIDER[1]])
+	active.prepare_download(images)
 	var track := preload("res://ui/loading_bar.gd").download_track(Vector2(1280,720),192)
 	assert(track.size.is_equal_approx(Vector2(1157,30)*1280/2230))
 	assert(track.get_center().is_equal_approx(Vector2(640,360+192*1280.0/2230)))
 	active.display(state.merged({"phase":"ready"},true))
-	assert(not active.download_art and not active.downloading)
+	assert(not active.download_art and not active.downloading and not active.caption.texture)
 	active.release()
 	ui.show_session({"phase":"playing","role":1,"name":"An","enabled":true})
 	await process_frame

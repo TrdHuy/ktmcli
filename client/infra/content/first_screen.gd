@@ -3,7 +3,7 @@ extends RefCounted
 const Catalog = preload("res://infra/content/catalog.gd")
 const Store = preload("res://infra/content/cache_store.gd")
 const DIALOG := "role_intro_dialog.png"
-const SLIDER := ["role_intro_loading_bg.png","role_intro_loading_fill.png","role_intro_loading_thumb.png"]
+const SLIDER := ["role_intro_loading_bg.png","role_intro_loading_fill.png","role_intro_loading_thumb.png","role_intro_loading_title.png"]
 const BACK := "role_intro_first.png"
 const LOGO := "role_intro_logo.png"
 

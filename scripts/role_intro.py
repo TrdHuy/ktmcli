@@ -29,6 +29,9 @@ def dialog(out):
 
 
 def download_bar(out):
+    bundle = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/LoadingResources.unity3d"))
+    [title] = [obj.read() for obj in bundle.objects if obj.type.name == "Sprite" and obj.read().m_Name == "title_file"]
+    title.image.save(out / "role_intro_loading_title.png", optimize=True)
     for suffix in ("bg", "fill", "thumb"):
         art = read("Client", f"Assets/Resources/KiemVu/Images/UI/loading_{suffix}.png")
         (out / f"role_intro_loading_{suffix}.png").write_bytes(art)
