@@ -70,7 +70,7 @@ def run(target, contracts=False, frozen=False):
             if original not in config.read_text():
                 raise SystemExit("Unexpected main scene")
             config.write_text(config.read_text().replace(original, f'run/main_scene="{SCENE}"'))
-            package = "org.wayfarerlab.coreprobe.m2" if target == "android" else "org.wayfarerlab.coreprobe"
+            package = "org.wayfarerlab.coreprobe.m3" if target == "android" else "org.wayfarerlab.coreprobe"
             options = presets.read_text().replace("org.wayfarerlab.audit", package)
             if target == "web":
                 options += WEB
@@ -89,6 +89,9 @@ def run(target, contracts=False, frozen=False):
             parity = godot("--script", str(script), "--quit-after", "30")
             if f"PASS core {feature} parity" not in parity or "ERROR:" in parity:
                 raise SystemExit(f"native {feature} differs from GDScript")
+        transport = godot("--script", str(ROOT / "scripts/test_core_transport.gd"), "--quit-after", "3000")
+        if "PASS core TCP and WebSocket loopback" not in transport or "ERROR:" in transport:
+            raise SystemExit("native transport loopback failed")
         if contracts or frozen:
             import sys
             sys.path.insert(0, str(ROOT / "scripts"))

@@ -58,5 +58,12 @@ func _initialize():
 		for ticks in [0, 42, 0xffffffff, 0x100000001]:
 			var body := "Thử:".to_utf8_buffer()
 			assert(native.encode(command, body, ticks, Wire.MASK, 7) == Wire.payload(command, body, ticks, 7))
+	assert(native.configure_dispatch(PackedInt32Array(Wire.INBOUND)))
+	var text := "a:b".to_utf8_buffer()
+	var binary := PackedByteArray([0, 1, 255])
+	for id in 65536:
+		assert(native.accepts(id, text) == Wire.accepts(id, text))
+		assert(native.accepts(id, binary) == Wire.accepts(id, binary))
+	print("PASS core dispatch 65536 text and binary")
 	print("PASS core framing parity")
 	quit()

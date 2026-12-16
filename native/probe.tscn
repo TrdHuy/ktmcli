@@ -19,6 +19,23 @@ func check_m2():
     var encrypted = codec.encrypt(wire, PackedByteArray([4, 0, 1, 2, 3]), spec)
     return encrypted != null and codec.decrypt(encrypted, spec) == wire
 
+func check_m3():
+    var codec = ClassDB.instantiate(&\"KtmFrameCodec\")
+    if not codec.configure_dispatch(PackedInt32Array([1, 2, 20, 21, 100, 107])):
+        return false
+    var empty := PackedByteArray()
+    if codec.accepts(1, empty) or not codec.accepts(1, \"a:b\".to_utf8_buffer()):
+        return false
+    if not codec.accepts(106, empty) or codec.accepts(107, empty):
+        return false
+    var transport = ClassDB.instantiate(&\"KtmTransport\")
+    if transport.configure(100, \"ws://127.0.0.1:0/\", \"\"):
+        return false
+    if not transport.configure(100, \"ws://127.0.0.1:1/\", \"\"):
+        return false
+    transport.close(\"timeout\")
+    return transport.status().reason == \"timeout\" and not transport.open(100, 0)
+
 func _ready():
     if not ClassDB.class_exists(&\"KtmCoreBridge\"):
         push_error(\"KTMCORE_MISSING\")
@@ -34,6 +51,11 @@ func _ready():
         get_tree().quit(1)
         return
     print(\"KTMCORE_M2_PASS\")
+    if not check_m3():
+        push_error(\"KTMCORE_M3_FAILED\")
+        get_tree().quit(1)
+        return
+    print(\"KTMCORE_M3_PASS\")
     var marker := \"KTMCORE_PASS api=1 platform=%s arch=%s\" % [OS.get_name(), Engine.get_architecture_name()]
     print(marker)
     if OS.has_feature(\"ios\"):
