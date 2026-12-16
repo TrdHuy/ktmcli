@@ -1000,6 +1000,7 @@ func compare_roster(path:String):
 
 func compare_validation(path:String):
 	await check_creation()
+	var formatted := preload("res://ui/rich_text.gd").new()
 	const Rules = preload("res://app/validation.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
@@ -1009,6 +1010,11 @@ func compare_validation(path:String):
 			assert(Rules.accepts(row.text,bits&1!=0,bits&2!=0,bits&4!=0,bits&8!=0)==row.valid[bits],str(count))
 		assert(Rules.number(row.text)==row.number,str(count))
 		assert(Rules.email(row.text)==row.email,str(count))
+		assert(preload("res://ui/text_input.gd").normalize(row.text)==row.normalized,str(count))
+		assert(preload("res://infra/network/driver/group_name.gd").has_word(row.text)==row.word,str(count))
+		assert(formatted.plain("<i>"+row.text+"</i>")==row.plain,str(count))
+		var settings:String = row.text+"|100|300|0|0|0|0|0|0|0|0|0|0|0|1"
+		assert(preload("res://game/display.gd").load_values(settings,true)[0]==row.volume,str(count))
 		for bits in 4:
 			assert(Rules.standardize(row.text,bits&2!=0,bits&1!=0)==row.forms[bits],str(count))
 		count += 1
@@ -1016,6 +1022,7 @@ func compare_validation(path:String):
 		assert(Rules.name_error(value).is_empty())
 	for value in ["","12345","1234567890123","Tên Lạ","12345!"]:
 		assert(not Rules.name_error(value).is_empty())
+	formatted.free()
 	print("PASS form rules ",count)
 	quit()
 
