@@ -3,6 +3,28 @@ extends SceneTree
 func _initialize():
 	call_deferred("verify")
 
+func verify_budget(gains):
+	assert(gains.pool.capacity==500)
+	for index in 501:
+		gains.enqueue({"text":str(index),"money":false})
+	assert(gains.queue.size()==500 and gains.queue.back().text=="499")
+	gains._process(0)
+	assert(gains.active.size()==1 and gains.active[0].label.text=="0")
+	gains.enqueue({"text":"busy","money":true})
+	assert(gains.queue.size()==499 and gains.queue.back().text=="499")
+	# One expired label opens one slot. The next pending label still plays first.
+	gains._process(3.0)
+	gains.enqueue({"text":"new","money":true})
+	assert(gains.active.size()==1 and gains.active[0].label.text=="1")
+	assert(gains.queue.size()==499 and gains.queue.back().text=="new")
+	gains.clear_pending()
+	for i in 500:
+		gains.enqueue({"text":str(i),"money":false})
+	assert(gains.queue.size()==499 and gains.active[0].label.text=="1")
+	gains.clear()
+	assert(gains.pool.size()==gains.get_child_count() and not gains.queue and not gains.active)
+	print("PASS shared allowance for 500 playing and pending notices, expiry and scene clear")
+
 func verify():
 	var gains = preload("res://ui/gains.gd").new()
 	root.add_child(gains)
@@ -67,6 +89,7 @@ func verify():
 	assert(limited.release(slot,limited.busy[slot]))
 	slot.free()
 	spare.free()
+	verify_budget(gains)
 	gains.free()
 	print("PASS FIFO control reuse, repeated release, growth limit and stale expiry")
 	print("PASS gain queue cadence, color, motion, overlap, expiry and clear")
