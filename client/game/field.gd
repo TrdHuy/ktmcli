@@ -1164,7 +1164,7 @@ var fallen := {}
 func release_actor(group:Dictionary,id:int):
 	if is_same(group,players):
 		background.remove(id)
-		sprites.shine.active.erase(id)
+		sprites.shine.forget(id)
 		if group.get(id,{}).has("posture"):
 			group[id].posture.stop_trail()
 	if not group.has(id):
@@ -1537,6 +1537,8 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones,terrain.side,moving or airborne)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
+			if sprites.shine.active.has(actor_id):
+				sprites.shine.outside(actor_id,other.get("glow",{}),prefs)
 			continue
 		var stall:String = vendors.get(actor_id,"")
 		other.voice_hidden = prefs[6]==1
