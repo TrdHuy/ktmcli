@@ -4,14 +4,13 @@ var launch := Button.new()
 var tools := HBoxContainer.new()
 var prompt := Panel.new()
 var value := LineEdit.new()
-var numbers := preload("res://ui/number_popup.gd").new()
+var numbers := preload("res://ui/guild_prompt.gd").new()
 var donation := Button.new()
 var contribution := 0
 var hint := Label.new()
 var send := Button.new()
 var cancel := Button.new()
 var action := ""
-var pending := {}
 var last := {}
 var land := preload("res://ui/guild_land.gd").new()
 var board := preload("res://ui/guild_board.gd").new()
@@ -154,12 +153,6 @@ func take_events() -> Array:
 
 func cancel_edit():
 	if action=="donate":
-		if pending:
-			pending = {}
-			donation.disabled = false
-			hint.text = "Quỹ bang %s     Bạc hiện có %s"%[last[7],amount(last.silver)]
-			send.text = "Đồng ý"
-			return
 		panel.hide()
 		events.append({"op":"guild","action":"open"})
 	prompt.hide()
@@ -233,7 +226,10 @@ static func amount(number:int) -> String:
 func edit(key:String):
 	numbers.close()
 	action = key
-	pending = {}
+	if key=="quit":
+		if page=="home" and last.get("family_rank",0)==1:
+			numbers.confirm("Thông báo","Xác nhận rời gia tộc khỏi bang?",{"op":"guild","action":"quit"})
+		return
 	if key=="profit":
 		if last.get("rank",0) in [1,2]:
 			numbers.ask("Nhập lợi tức bang hội.",50,100,50)
@@ -250,7 +246,6 @@ func edit(key:String):
 	donation.visible = key=="donate"
 	value.editable = true
 	match key:
-		"quit": hint.text = "Xác nhận rời gia tộc khỏi bang?"
 		"slogan":
 			hint.text = "Tôn chỉ bang hội"
 			value.text = last.info[11] if last.info[11] else ""
@@ -263,16 +258,26 @@ func edit(key:String):
 	prompt.show()
 
 func enter_contribution():
-	if action=="donate" and not pending and last.silver>0:
+	if action=="donate" and last.silver>0:
 		numbers.ask("Nhập số bạc muốn cống hiến vào bang hội.",1,last.silver,1)
 
 func apply_number():
+	var order := numbers.confirmed()
+	if order:
+		if not panel.visible or action!=order.action:
+			return
+		if action=="quit" and page=="home" and last.get("family_rank",0)==1:
+			events.append(order)
+			panel.hide()
+		elif action=="donate" and page=="donate" and order.value<=last.silver and order.value==contribution:
+			events.append(order)
+		return
 	var text := numbers.take()
 	if text.is_empty() or not panel.visible:
 		return
 	var number := text.to_int()
 	if action=="donate":
-		if page=="donate" and number<=last.silver and not pending:
+		if page=="donate" and number<=last.silver:
 			contribution = number
 			donation.text = amount(number)
 			send.disabled = false
@@ -283,30 +288,15 @@ func apply_number():
 		events.append({"op":"guild","action":action,"value":number,"confirmed":true})
 
 func submit():
-	if numbers.dialog.visible or action not in ["donate","slogan","quit"]:
+	if numbers.dialog.visible or not prompt.visible:
 		return
-	if action=="donate" and pending:
-		events.append(pending)
-		pending = {}
-		donation.disabled = false
-		send.text = "Đồng ý"
-		return
-	var intent := {"op":"guild","action":action,"confirmed":true}
 	if action=="slogan":
-		intent.title = normalize(value.text)
-		if intent.title.is_empty():
+		var title := normalize(value.text)
+		if title.is_empty():
 			hint.text = "Chưa nhập tôn chỉ!"
 			return
-	elif action=="donate":
-		if contribution<1 or contribution>last.silver:
-			return
-		intent.value = contribution
-		hint.text = "Xác nhận cống hiến %s bạc vào Bang quỹ?"%amount(contribution)
-		donation.disabled = true
-		pending = intent
-		send.text = "Xác nhận"
-		return
-	events.append(intent)
-	prompt.hide()
-	if action=="quit":
-		panel.hide()
+		events.append({"op":"guild","action":"slogan","title":title,"confirmed":true})
+		prompt.hide()
+	elif action=="donate" and contribution>0 and contribution<=last.silver:
+		numbers.confirm("Cống hiến","Xác nhận cống hiến %s bạc vào Bang quỹ?"%amount(contribution),
+			{"op":"guild","action":"donate","value":contribution})
