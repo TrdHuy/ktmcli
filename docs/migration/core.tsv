@@ -30,10 +30,10 @@ client/game/actors/portals.gd	M6	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/G
 client/game/actors/presentation.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/ElementData.cs
 client/game/actors/resident_opacity.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/scene_marks.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Debug/DebugObject.cs
-client/game/actors/scene_objects.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs
+client/game/actors/scene_objects.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs|Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs
 client/game/actors/selection.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs
 client/game/actors/skill_timing.gd	M7	ktmcore/gameplay	TODO	-	-
-client/game/actors/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
+client/game/actors/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
 client/game/actors/sprite_trail.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTrailRenderer.cs
 client/game/actors/sprite_transform.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockRotation.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockZ.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTransition.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteZoom.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SwingSprite.cs
 client/game/actors/sprites.gd	M10	ktmcli/game	TODO	-	-
