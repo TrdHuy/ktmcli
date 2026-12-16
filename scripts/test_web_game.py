@@ -1,4 +1,4 @@
-"""Load the game in Chromium with local catalog responses and no account or device."""
+"""Load the game in Chromium with local responses, without live accounts or devices."""
 import argparse
 import errno
 from functools import partial
@@ -8,19 +8,24 @@ import os
 import re
 import secrets
 from pathlib import Path
+from socketserver import ThreadingTCPServer
 import tempfile
 import threading
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import sync_playwright
 
 from export_web import export
+from test_headless_journey import Game, SDK
+from test_web_journey import build_gateway, gateway
 
 CONTENT = "http://127.0.0.1:41980/"
 FILES = {"catalog.json", "loading.png", "world.zip", "intro.zip", "actors.zip", "outfit.zip"}
 
 
 class Site(SimpleHTTPRequestHandler):
+    do_POST = SDK.do_POST
+
     def log_message(self, *_):
         pass
 
@@ -34,12 +39,12 @@ class Site(SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
 
-def open_site(site):
+def local_server(server_type, handler):
     # Avoid the fixed local development ports even if they happen to be free.
     for _ in range(12):
         port = 20000 + secrets.randbelow(9000)
         try:
-            return ThreadingHTTPServer(("127.0.0.1", port), partial(Site, directory=str(site)))
+            return server_type(("127.0.0.1", port), handler)
         except OSError as exc:
             if exc.errno != errno.EADDRINUSE:
                 raise
@@ -57,7 +62,47 @@ def files(assets):
     return paths, music["url"]
 
 
-def login(browser, origin, assets, audio):
+def sign_in(page, root, env, server, errors):
+    with local_server(ThreadingTCPServer, Game) as game:
+        game.level, game.godot, game.calls = 10, True, []
+        threading.Thread(target=game.serve_forever, daemon=True).start()
+        try:
+            with gateway(root, env, game.server_address[1], server.server_port) as (origin, config):
+                assert origin == server.origin
+                page.evaluate("config => { Object.assign(window, config) }", config)
+                fixture = {"sdk_port": server.server_port, "game_port": game.server_address[1],
+                           "login_marker": "fixture", "verify_marker": "fixture"}
+                page.route(CONTENT + "session.json", lambda r: r.fulfill(
+                    json=fixture, headers={"Access-Control-Allow-Origin": origin}))
+                account, password = "qa01234567", secrets.token_hex(7)
+                submitted = []
+
+                def check_form(request):
+                    if request.url == origin + "/LoginSDK.aspx":
+                        fields = parse_qs(request.post_data or "")
+                        submitted.append(fields.get("UserName") == [account] and fields.get("Password") == [password])
+
+                page.on("request", check_form)
+                # Same Expand canvas as the client (2230 x 1080 reference).
+                for y, text in [(292, account), (357, password)]:
+                    page.mouse.click(640, y)
+                    page.keyboard.press("Control+a")
+                    page.keyboard.type(text, delay=22)
+                page.mouse.click(640, 468)
+                page.wait_for_function('window.__ktmObservation.uiIds.includes("role-select")', timeout=16000)
+                assert submitted == [True], "The form did not send the synthetic values"
+                assert not errors and server.calls == ["/LoginSDK.aspx", "/VerifyAccount.aspx"]
+                assert game.calls == [20, 100, 101]
+                print("PASS Web login form through loopback gateway to role selection")
+        except Exception:
+            print("SDK and game calls", server.calls, game.calls)
+            raise
+        finally:
+            game.shutdown()
+
+
+def login(browser, server, assets, audio, root, env):
+    origin = server.origin
     doc = json.loads((assets / "catalog.json").read_text())
     required = {item["url"] for item in doc["packs"].values() if item["group"] == "required"}
     assert required and required <= FILES
@@ -80,13 +125,13 @@ def login(browser, origin, assets, audio):
 
     def log(message):
         if "ERROR:" in message.text or message.type == "error":
-            errors.append(message.text[:180])
+            errors.append("engine or browser error")
         elif message.text.startswith(("CONFIG_READY", "CACHE ", "VERIFIED ", "UPDATE_CONFIRM")):
             logs.append(message.text[:120])
 
     context.route("**/*", route)
     page.on("console", log)
-    page.on("pageerror", lambda error: errors.append(str(error)[:180]))
+    page.on("pageerror", lambda _: errors.append("script error"))
     try:
         with page.expect_console_message(lambda m: m.text == "VERIFIED " + audio or "ERROR:" in m.text, timeout=115000):
             page.goto(origin, wait_until="domcontentloaded")
@@ -100,6 +145,8 @@ def login(browser, origin, assets, audio):
         assert not errors and set(downloaded) == expected and len(downloaded) == len(expected)
         assert "CONFIG_READY " + doc["version"] in logs
         print("PASS Web login", doc["version"], len(required), "required packs, frame", state["frame"])
+        if env:
+            sign_in(page, root, env, server, errors)
     except Exception:
         print("Requests", downloaded[:15], "logs", logs[:10], "errors", errors[:5],
               "state", page.evaluate("window.__ktmObservation?.uiIds"))
@@ -111,18 +158,21 @@ def login(browser, origin, assets, audio):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--assets", required=True, type=Path)
+    parser.add_argument("--sign-in", action="store_true", help="enter a synthetic account on the login form")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         site = Path(tmp) / "site"
         paths, audio = files(args.assets.resolve())
         export(site, os.environ["GODOT_TPZ"])
-        with open_site(site) as server:
+        env = build_gateway(Path(tmp)) if args.sign_in else None
+        with local_server(ThreadingHTTPServer, partial(Site, directory=str(site))) as server:
+            server.calls = []
             server.origin = f"http://127.0.0.1:{server.server_port}"
             server.paths = paths
             browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--enable-unsafe-swiftshader"])
             threading.Thread(target=server.serve_forever, daemon=True).start()
             try:
-                login(browser, server.origin, args.assets, audio)
+                login(browser, server, args.assets, audio, Path(tmp), env)
             finally:
                 server.shutdown()
                 browser.close()

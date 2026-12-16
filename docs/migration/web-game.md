@@ -18,3 +18,13 @@ python3 scripts/test_web_game.py --assets out/http/v2
 ```
 
 Bài test tự xuất bản debug tạm, mở Chromium với hồ sơ mới và chuyển các yêu cầu tài nguyên về máy chủ HTTP cục bộ dùng cổng riêng. Test kiểm tra catalog, ảnh tải, ba gói bắt buộc, nhạc và màn đăng nhập. Mỗi tệp chỉ được tải một lần. Test dừng trước khi gửi dữ liệu tài khoản. Thư mục build và hồ sơ trình duyệt tạm được dọn khi kết thúc.
+
+## Đăng nhập bằng dữ liệu giả
+
+Để kiểm tra đến màn chọn nhân vật, cần thêm .NET 8 và nguồn tham chiếu đã ghim dưới `INPUT_ROOT`.
+
+```sh
+python3 scripts/test_web_game.py --assets out/http/v2 --sign-in
+```
+
+Sau bước tải tài nguyên, Playwright mở SDK và máy chủ game giả lập trên máy cục bộ, sử dụng Gateway C# từ phiên bản đã ghim. Bài test nhập dữ liệu giả trên giao diện game, kiểm tra biểu mẫu, hai lượt gọi SDK và các lệnh 20, 100, 101. Cấu hình chỉ có một máy chủ nên không đi qua danh sách máy chủ. Bài test dừng khi màn chọn nhân vật xuất hiện.
