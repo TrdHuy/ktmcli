@@ -342,11 +342,12 @@ func prepare_tile(id:int,onscreen:bool) -> bool:
 	# Decode into a private image off the rendering thread. Only publish
 	# the GPU texture after joining and checking the archive is still active.
 	var archive := terrain
+	var generation := map_tiles.generation
 	var image := Image.new()
 	var job := WorkerThreadPool.add_task(image.load_webp_from_buffer.bind(data))
 	while not WorkerThreadPool.is_task_completed(job):
 		await Engine.get_main_loop().process_frame
-	if WorkerThreadPool.wait_for_task_completion(job)!=OK or image.is_empty() or terrain!=archive:
+	if WorkerThreadPool.wait_for_task_completion(job)!=OK or image.is_empty() or terrain!=archive or generation!=map_tiles.generation:
 		return false
 	visible[id] = ImageTexture.create_from_image(image)
 	return true
