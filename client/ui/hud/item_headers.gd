@@ -13,7 +13,8 @@ func refresh(drops:Array) -> bool:
 	var changed := next!=points
 	points = next
 	var count := 0
-	for drop in drops:
+	for index in mini(drops.size(),preload("res://ui/header_slots.gd").CAPACITY):
+		var drop:Dictionary = drops[index]
 		if not drop.title:
 			continue
 		var anchor:Vector2 = drop.header.round()
