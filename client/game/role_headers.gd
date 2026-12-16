@@ -1,11 +1,8 @@
 extends RefCounted
 
 const Background = preload("res://game/character_background.gd")
-const SELF := Color("2effb2")
-const NORMAL := Color("2effd9")
-const DANGER := Color("ff52df")
-const ENEMY := Color("ff5200")
-const LIFE := Color("2eff5f")
+const DANGER := Background.Display.DANGER
+const ENEMY := Background.Display.ENEMY
 
 static func percent(current:int,maximum:int) -> int:
 	@warning_ignore("integer_division")
@@ -33,24 +30,27 @@ static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Di
 		prefs = state.display
 	var mounted:bool = player.get(54,false)
 	var show_name:bool = leader or prefs[3]==0
-	var kind:String = status.kind
-	var tint:Color = DANGER if kind=="danger" else (ENEMY if kind=="enemy" else (SELF if leader else NORMAL))
+	var display = status.get("display")
+	if not display:
+		display = Background.Display.new(leader)
+		if not leader:
+			display.refresh_peer(status.kind)
 	var pk:int = status.pk
 	var team:String = status.team
 	var anchor:Vector2 = state.focus+(pos-state.focus)*state.zoom
 	var title:Dictionary = titles.get(str(int(player.get(64,-1))),{})
 	var hp_sample := percent(player.get(16,0),player[17]) if player.get(17,0)!=0 else -1
-	var mp_sample := percent(player.get(18,0),player[19]) if leader and player.get(19,0)!=0 else -1
+	var mp_sample := percent(player.get(18,0),player[19]) if display.show_mp and player.get(19,0)!=0 else -1
 	return {"id":id,"serial":status.get("serial",0),"leader":leader,"mounted":mounted,
 		"point":anchor-Vector2(0,90 if mounted else 70)*state.zoom,
 		"bubble":anchor-Vector2(0,130 if mounted else 120)*state.zoom,
-		"name":text(player.get(2)) if show_name else "","color":tint,
+		"name":text(player.get(2)) if show_name else "","color":display.name_color,
 		"title":text(player.get(57)) if show_name else "","guild":text(player.get(58)) if show_name else "",
 		"personal":title.get("Text",""),"team":team,"pk":"PK %d"%pk if pk else "",
 		"hp_sample":hp_sample,"mp_sample":mp_sample,
 		"hp":maxi(hp_sample,0) if leader or prefs[4]==0 else -1,
-		"hp_color":tint if kind in ["danger","enemy"] else LIFE,
-		"mp":maxi(mp_sample,0) if leader else -1,
+		"hp_color":display.hp_color,
+		"mp":maxi(mp_sample,0) if display.show_mp else -1,
 		"mantle":mantle(player.get(60,0),mantles),"office":office(player.get(62,-1),offices)}
 
 static func project(state:Dictionary,session:Dictionary,titles:Dictionary,allowed:bool,offices:Array=[],mantles:Array=[]) -> Array:

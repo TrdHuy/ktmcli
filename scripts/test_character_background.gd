@@ -31,8 +31,40 @@ func verify():
 	background.update(session,true,0)
 	background.update(session,true,199)
 	assert(icon(state,session)=="" and Headers.project(state,session,{},true)[0].team=="")
+	var initial:Array = Headers.project(state,session,{},true)
+	assert(initial[1].color==Color("2effd9") and initial[1].hp_color==Color("2eff5f"))
 	background.update(session,true,200)
+	var teammate:Array = Headers.project(state,session,{},true)
+	# RestoreColor reads the prefab, which differs from the initial spawn.
+	assert(teammate[1].color==Color(0.3443396,1,0.478243))
+	assert(teammate[1].hp_color==Color(0.16907978,1,0))
+	assert(teammate[0].color==Color("2effb2") and teammate[0].hp_color==Color("2eff5f"))
 	assert(icon(state,session)=="Teammate Icon")
+	var style = background.samples[12].display
+	var owner = background.samples[11].display
+	assert(owner.show_mp and not style.show_mp and owner.map_color==Color("5fff2e"))
+	assert(style.map_color==Color("2ebdff") and not style.map_name and style.map_icon)
+	style.map_name = true
+	style.map_icon = false
+	style.show_mp = true
+	style.hp_color = Color.BLUE
+	style.name_color = Color.WHITE
+	peer[18] = 4
+	peer[19] = 8
+	var changed:Dictionary = Headers.project(state,session,{},true)[1]
+	assert(changed.color==Color.WHITE and changed.hp_color==Color.BLUE and changed.mp==50)
+	var label:Dictionary = Radar.project(state,session,[],true,true).rows[0]
+	assert(label.name=="Peer" and not label.sprite and label.color==Color("2ebdff"))
+	style.map_name = false
+	style.map_icon = true
+	style.map_size = Vector2(24,40)
+	style.show_mp = false
+	var resized:Dictionary = Radar.project(state,session,[],true,true).rows[0]
+	assert(resized.icon_size==Vector2(24,40) and not resized.name)
+	assert(owner.map_size==Vector2(50,50))
+	style.map_size = Vector2(50,50)
+	style.name_color = teammate[1].color
+	style.hp_color = teammate[1].hp_color
 	session.duel_id = 12
 	session.members.clear()
 	session.pk_value = 7
@@ -44,7 +76,7 @@ func verify():
 	var rows := Headers.project(state,session,{},true)
 	assert(rows[0].pk=="PK 1" and rows[0].team=="Icon_Doitruong")
 	assert(rows[1].hp==25 and rows[1].point.x==60 and rows[1].team=="Icon_Doivien")
-	assert(rows[1].pk=="PK 3" and rows[1].color==Headers.NORMAL and icon(state,session)=="Teammate Icon")
+	assert(rows[1].pk=="PK 3" and rows[1].color==Color(0.3443396,1,0.478243) and icon(state,session)=="Teammate Icon")
 	background.update(session,true,400)
 	rows = Headers.project(state,session,{},true)
 	assert(rows[0].pk=="PK 4" and rows[1].pk=="" and rows[1].team=="")
@@ -59,7 +91,7 @@ func verify():
 	assert(icon(state,session)=="")
 	background.update(session,false,801)
 	assert(icon(state,session)=="Other Icon")
-	assert(Headers.project(state,session,{},false)[1].color==Headers.NORMAL)
+	assert(Headers.project(state,session,{},false)[1].color==Color(0.3443396,1,0.478243))
 	# A cancelled spawn can lose its network row before there is a
 	# visible player to remove. A reused id gets a new 200 ms interval.
 	session.nearby.erase(12)
@@ -71,6 +103,8 @@ func verify():
 	peer[11] = 3
 	background.update(session,false,803)
 	assert(not background.samples[12].team)
+	assert(not is_same(background.samples[12].display,style))
+	assert(background.samples[12].display.name_color==Color("2effd9"))
 	background.update(session,false,1003)
 	assert(background.samples[12].team=="Icon_Doitruong" and background.samples[12].pk==3)
 	session.nearby.erase(12)
