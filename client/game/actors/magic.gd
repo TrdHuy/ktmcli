@@ -282,7 +282,7 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 	var result := []
 	for id in auras.keys():
 		var job:Dictionary = auras[id]
-		if not points.has(id.x):
+		if not points.has(id.x) and not dead.has(id.x):
 			auras.erase(id)
 			continue
 		# Death skips the buff expiry check, but time and attached animation
@@ -321,7 +321,7 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		if frame<0:
 			auras.erase(id)
 			continue
-		result.append(Fx.frame(job,points[id.x],clip,frame,clip.ground))
+		result.append(Fx.frame(job,points.get(id.x,dead.get(id.x)),clip,frame,clip.ground))
 	return result
 
 func cast(owner:int,skill:Dictionary,sex:int,rate:float,hidden:bool):

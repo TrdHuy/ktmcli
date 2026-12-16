@@ -48,6 +48,8 @@ func verify():
 	assert(unit.action=="wound")
 	data.steering = [STUN,HIT,{"monster":42,"condition":{2:21,3:0.2,4:1}}]
 	scene.creature_step(data,0)
+	scene.magic.aura({1:42,3:99,4:1000,5:250,7:1},1000,60)
+	scene.magic.complete(scene.magic.take(),{"frames":[Rect2i(0,0,2,2)],"image":null,"ground":false,"loop":true})
 	data.monsters[42][9] = 0
 	scene.creature_step(data,0)
 	assert(not scene.creatures and scene.fallen.has(42))
@@ -55,8 +57,15 @@ func verify():
 	data.steering = []
 	scene.creature_step(data,0.4)
 	assert(scene.fallen[42].tint==Color("149900"))
+	# Keep the attached effect until destruction. Projectiles must not
+	# start homing on a dead monster just because it still has an aura.
+	var points := scene.magic_points()
+	var frames := scene.effect_frames(points,false,0.4,false)
+	assert(frames.size()==1 and frames[0].point==scene.fallen[42].point)
+	assert(not points.has(42) and scene.magic.auras.has(Vector2i(42,99)))
 	data.monsters[42][9] = 20
 	scene.creature_step(data,0)
+	assert(not scene.magic.auras.has(Vector2i(42,99)))
 	assert(scene.creatures[42].action=="fightstand" and not scene.creatures[42].conditions.active)
 	scene.update_player({"peer":8,"spawn":Vector2(50,100),"direction":0,"speed":10,"sex":0,"hp":100,"name":"Peer"})
 	scene.update_player({"peer":8,"condition":{2:5,3:0.2,4:1}})
