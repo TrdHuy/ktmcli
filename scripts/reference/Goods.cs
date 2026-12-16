@@ -76,12 +76,16 @@ output.WriteLine(JsonSerializer.Serialize(new {
 foreach (var item in Loader.Items.Values) {
     var row = new GoodsData { GoodsID=item.ItemID, Forge_level=item.ItemID%17,
         OtherParams = new() {{ItemPramenter.Pram_1,"7|12"},{ItemPramenter.Pram_2,"12|0"}} };
+    var stars = item.IsEquip ? KTGlobal.StarCalculation(row) : null;
+    var wealth = ((stars?.Value ?? 0) / 10000f).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    if (!wealth.Contains('.')) wealth += ".";
+    wealth = wealth.PadRight(wealth.IndexOf('.') + 5, '0');
     output.WriteLine(JsonSerializer.Serialize(new {
         id = item.ItemID, usable = KTGlobal.IsItemCanUse(item.ItemID),
         coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
         refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
         label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),
-        stars = item.IsEquip ? KTGlobal.StarCalculation(row) : null,
+        stars, wealth,
         limit = KTGlobal.CalculateEquipMaxEnhanceLevel(item)
     }));
 
