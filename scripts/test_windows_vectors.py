@@ -11,7 +11,7 @@ import tempfile
 from inputs import read
 
 
-def frozen():
+def frozen(*, local_replay=False):
     # No external paths or user profiles. Restrict this test to the ten rows from the pinned commit.
     source = read("Client", "Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs").decode("utf-8-sig")
     tests = read("Client", "tests/ClientBaseline/WindowsCryptoTests.cs").decode("utf-8-sig")
@@ -42,11 +42,15 @@ def frozen():
             assert len(data) == (136, 137, 140, 255, 256, 1024)[i - 4]
             assert all(value == j * 31 % 256 for j, value in enumerate(data))
             cases.append([cipher, plain])
+    if local_replay:
+        # Only pass the four synthetic inputs to the standalone Linux comparison.
+        from base64 import b64encode
+        settings["synthetic"] = [b64encode(item).decode("ascii") for item in declared]
     return dict(settings, table="".join(chars[i] for i in range(65)), mask=mask * 16, cases=cases)
 
 
 def main():
-    values = json.dumps(frozen(), separators=(",", ":"))
+    values = json.dumps(frozen(local_replay=True), separators=(",", ":"))
     with tempfile.TemporaryDirectory() as tmp:
         here = Path(__file__).resolve().parent
         env = dict(PATH=os.environ["PATH"], HOME=tmp)
