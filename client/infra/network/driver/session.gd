@@ -850,7 +850,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			for message in Updates.apply(frame[0],frame[1],character,peers,people):
 				notices.append(message)
 			if frame[0]==141 and character.get(5,0)!=previous_level:
-				level_events.append(86)
+				advance_effect()
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
 				if hp!=null and population.monsters.has(hp[1]):
@@ -1760,6 +1760,11 @@ func take_skill_events() -> Array:
 	var result := skill_events
 	skill_events = []
 	return result
+
+# Achievement and level share the cast-effect queue. Level changes are
+# the only source wired in the upstream network handler.
+func advance_effect(achievement:=false):
+	level_events.append(88 if achievement else 86)
 
 func take_levels() -> Array:
 	var result := level_events

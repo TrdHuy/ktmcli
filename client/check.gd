@@ -1343,6 +1343,9 @@ func check_steering():
 
 func compare_gait(path:String):
 	var factions := preload("res://tests/faction_rules.gd").new()
+	var role = preload("res://game/field.gd").new()
+	root.add_child(role)
+	const Attributes = preload("res://tests/office_marks.gd")
 	const Card = preload("res://game/inspection.gd")
 	const Target = preload("res://game/auto_target.gd")
 	const PALETTES = [preload("res://ui/contact_row.gd").COLORS,preload("res://ui/ranking_row.gd").COLORS,
@@ -1360,10 +1363,16 @@ func compare_gait(path:String):
 			timing.update({"attack_speed":int(row.speed)},{})
 			var threshold := 1000+int(row.readyMs)
 			assert(not timing.ready(threshold-1) and timing.ready(threshold))
+			Attributes.windows(role,row)
+			if row.has("marks") and row.marks!=null:
+				Attributes.events(role,row.marks,preload("res://infra/network/driver/session.gd").new())
 		else:
 			assert(Motion.should_walk(row.value,row.limit)==row.walk)
+			role.motion.walking = false
+			assert(role.motion.velocity(row.speed)==row.pixels)
 			assert(absf(Motion.cycle_ms(row.speed)-row.duration*1000)<0.001)
 		count += 1
+	role.free()
 	print("PASS gait ",count)
 	quit()
 
