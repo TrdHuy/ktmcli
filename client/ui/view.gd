@@ -487,7 +487,6 @@ func show_session(data:Dictionary):
 		hotkeys.hide()
 		hotkeys.events.clear()
 		skill_tree.panel.hide()
-		skill_tree.prompt.hide()
 		guild.panel.hide()
 		family.panel.hide()
 		if data.phase!="loading_region":
