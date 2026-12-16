@@ -11,6 +11,30 @@ func check_progress():
 		assert(sample.get_downloaded_bytes()==row[3])
 	print("PASS transfer sampling, frame drift, missing length and overflow")
 
+func check_writer(request,origin:String,path:String):
+	var old := FileAccess.open(path,FileAccess.WRITE)
+	assert(old.store_string("old".repeat(32768)))
+	old.close()
+	var progress := {"total":65539}
+	var observed := []
+	var observe := func():
+		if not progress.has("request") or progress.request.get_downloaded_bytes()!=65536 or observed:
+			return
+		# Inspect only the disposable stage while the server holds back the tail.
+		var stage := FileAccess.open(path,FileAccess.READ)
+		assert(stage and stage.get_length()<=65536 and not request.completed)
+		stage.close()
+		observed.append(65536)
+	process_frame.connect(observe)
+	var value:Array = await request.read(origin+"fragments",65539,path,progress)
+	process_frame.disconnect(observe)
+	assert(observed==[65536] and request.completed and not request.failed and value.size()==1)
+	var expected := "z".repeat(65536).to_utf8_buffer()
+	expected.append_array(PackedByteArray([0,255,3]))
+	assert(FileAccess.get_file_as_bytes(path)==expected and not progress.has("request"))
+	assert(DirAccess.remove_absolute(path)==OK)
+	print("PASS truncated old stage before completion and exact three-byte binary tail")
+
 func verify():
 	check_progress()
 	var args := OS.get_cmdline_user_args()
@@ -83,6 +107,7 @@ func verify():
 	assert(sample.first>=0 and sample.body>0 and sample.first+sample.body==sample.ms)
 	assert(not process_frame.is_connected(request.sample_body))
 	print("PASS split response timing and observer cleanup")
+	await check_writer(request,origin,path)
 	request.queue_free()
 	var services := preload("res://infra/services.gd").new()
 	root.add_child(services)
@@ -98,6 +123,15 @@ func verify():
 	old.close()
 	assert(not await updater.ensure(interrupted))
 	assert(FileAccess.get_file_as_bytes(original)==raw and not FileAccess.file_exists(original+".part"))
+	# A successful HTTP body still has to match the installer size and hash.
+	for invalid in [{"url":"binary","sha256":interrupted.sha256,"size":100},
+			{"url":"binary","sha256":"0".repeat(64),"size":expected.size()}]:
+		var target:String = updater.store.path(invalid)
+		assert(not await updater.ensure(invalid,progress) and progress.response_code==200)
+		assert(not FileAccess.file_exists(target+".part"))
+		assert(FileAccess.get_file_as_bytes(original)==raw)
+		if target!=original:
+			assert(not FileAccess.file_exists(target))
 	assert(DirAccess.remove_absolute(original)==OK)
 	await updater.start({"origin":origin,"app_version":1})
 	assert(updater.status.phase=="error" and updater.status.reason=="missing_pack")
