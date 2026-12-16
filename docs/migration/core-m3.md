@@ -25,3 +25,10 @@ Core [8646656](https://github.com/TrdHuy/ktmcore/commit/8646656) và [b2aa12c](h
 ## Phản hồi hoạt động
 
 [4701a30](https://github.com/TrdHuy/ktmcore/commit/4701a30) giải mã ba nhóm phản hồi rounds, prayer và shells. So sánh từng dictionary với GDScript trên mẫu đủ, mẫu bị cắt, trường thừa, sai kiểu và mã lỗi. Kiểm tra thứ tự nút và cả hai nhánh thành công, thất bại. Linux headless và CTest Release, ASan/UBSan 11/11 đạt. Ba ca GDScript hiện hữu `test_rounds.gd`, `test_prayer.gd` và `test_activity_windows.gd` đạt riêng. Chưa chuyển giao diện hoặc game đang chạy.
+
+## Thưởng và chiến đấu
+
+- [a34b64a](https://github.com/TrdHuy/ktmcore/commit/a34b64a) xử lý cờ nhận, tiến độ thưởng theo cấp và thời gian, ngày đăng nhập, giá hiển thị. Linux headless chạy 160 mẫu hoạt động từ Unity, 893 gói trực tiếp và 700 mẫu DTO lồng nhau đạt. Bộ mẫu này dùng đầu vào riêng trên máy phát triển.
+- [d44097d](https://github.com/TrdHuy/ktmcore/commit/d44097d) phân biệt sát thương đến và đi, tự đánh, bot, ID trùng, thay và gỡ buff, cập nhật hồi chiêu, ngoại lệ khi xóa hồi chiêu. Adapter giữ dictionary cũ và các trường ngoài phạm vi thay đổi. Mẫu kỹ năng đơn, hàng loạt và danh sách dùng schema do client cung cấp. Logic chọn lệnh và gán danh sách kỹ năng vào vai vẫn cần nối vào runtime.
+- [520266b](https://github.com/TrdHuy/ktmcore/commit/520266b) giữ đối thủ, kết quả đọc một lần, cờ thù địch, hàng đợi người tấn công và yêu cầu tỷ thí. Adapter trả mã và tên, client giữ câu chữ bản địa hóa. Chưa hiển thị lời mời qua giao diện mới.
+- CTest Release và ASan/UBSan đều đạt 12/12. Linux Godot headless đạt test_core_combat, test_scene_combat, test_sprite_buffs, test_team_contracts. Đối chiếu GDScript dùng dữ liệu tổng hợp, chưa thử giao chiến trên server.
