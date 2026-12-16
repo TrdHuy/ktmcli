@@ -99,3 +99,25 @@ func clock_reply(role:int,packet:PackedByteArray,now_ticks:int):
 	if round_trip>=0 and round_trip<limit:
 		@warning_ignore("integer_division")
 		local_minus_server = now_ticks-int(fields[2])-round_trip/2
+
+# The SDK clock survives connection teardown. Ping samples and deadlines do not.
+func _init(previous_offset:=0):
+	local_minus_server = previous_offset
+
+func verification_stamp(local_ms:int) -> int:
+	# The request uses whole milliseconds since local midnight on Jan 1, 2000.
+	const EPOCH_MS := 63082281600000
+	@warning_ignore("integer_division")
+	return ((local_ms-EPOCH_MS)*10000-local_minus_server)/10000
+
+# Unlike the periodic sample (831), the initial sync (105) has no latency cap.
+# Server-initiated sync (832) already includes the transit adjustment.
+func sync_reply(role:int,body:String,now_ticks:int,round_trip:=true):
+	var fields := body.split(":")
+	if fields.size()<3 or not fields[0].is_valid_int() or int(fields[0])!=role:
+		return
+	if not fields[1].is_valid_int() or not fields[2].is_valid_int():
+		return
+	@warning_ignore("integer_division")
+	var transit := (now_ticks-int(fields[1]))/2 if round_trip else 0
+	local_minus_server = now_ticks-int(fields[2])-transit

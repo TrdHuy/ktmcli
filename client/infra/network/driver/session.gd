@@ -795,6 +795,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if transfer:
 					break
 				continue
+			if frame[0]==832:
+				timing.sync_reply(role_id,frame[1].get_string_from_utf8(),local_ms()*10000,false)
+				continue
 			if frame[0]==831:
 				timing.clock_reply(role_id,frame[1],local_ms()*10000)
 				continue
@@ -1011,7 +1014,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	portal_error = ""
 	pulse.reset()
 	timing.clear()
-	timing = Timing.new()
+	timing = Timing.new(timing.local_minus_server)
 	conversion = Conversion.new()
 	role_id = 0
 	notices.clear()
@@ -1070,7 +1073,7 @@ func login(account: String, password: String) -> bool:
 		if sdk_unavailable:
 			failure_title = "Lỗi kết nối"
 		return false
-	var now := int(Time.get_unix_time_from_system())
+	var now := timing.verification_stamp(local_ms())
 	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())
 	var fields := await post("VerifyAccount.aspx","application/octet-stream",verify)
 	perf.mark("sdk_ready")
@@ -1192,10 +1195,11 @@ func enter() -> bool:
 	spawn = Vector2(role[13],role[14])
 	if map_id<=0:
 		return false
-	var ticks := int(Time.get_unix_time_from_system()*10000000)+621355968000000000
+	var ticks := local_ms()*10000
 	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
+	timing.sync_reply(role_id,synced,local_ms()*10000)
 	bind_goods(role)
 	preferences.load_role(role.get(52,"") if role.get(52) else "")
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
