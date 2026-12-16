@@ -1,5 +1,10 @@
 extends RefCounted
 
+# Reserved by the original client. A definition alone does not start a visual effect.
+const LEVEL_UP := 100000
+const RANK_UP := 100001
+const TARGET := 100002
+
 var symbols := {}
 var active := {}
 var visuals := {}
