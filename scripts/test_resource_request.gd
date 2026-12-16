@@ -3,7 +3,16 @@ extends SceneTree
 func _initialize():
 	call_deferred("verify")
 
+func check_progress():
+	var sample = preload("res://infra/content/resource_request.gd").Progress.new()
+	for row in [[0,0,128,0],[99,64,128,0],[100,64,128,64],[199,96,128,64],
+			[201,96,128,96],[300,124,128,96],[301,130,128,128],[401,130,-1,0],[501,130,0,0]]:
+		sample.report(row[0],row[1],row[2])
+		assert(sample.get_downloaded_bytes()==row[3])
+	print("PASS transfer sampling, frame drift, missing length and overflow")
+
 func verify():
+	check_progress()
 	var args := OS.get_cmdline_user_args()
 	assert(args.size()==2 and OS.get_user_data_dir().begins_with(args[1]+"/"))
 	var origin := args[0]
@@ -55,7 +64,18 @@ func verify():
 	print("PASS persistent data, missing files, limits, traversal and HTTP state reset")
 	assert(not progress.has("measure"))
 	var measure := {}
-	var chunked := await request.read(origin+"chunks",131072,"",{"measure":measure})
+	var observed := []
+	var trace := {"measure":measure,"total":131072}
+	var observe := func():
+		if trace.has("request"):
+			var count:int = trace.request.get_downloaded_bytes()
+			if not observed or count!=observed.back():
+				observed.append(count)
+	process_frame.connect(observe)
+	var chunked := await request.read(origin+"chunks",131072,"",trace)
+	process_frame.disconnect(observe)
+	assert(not trace.has("request") and not request.display)
+	assert(observed and observed.front()==0 and 65536 in observed)
 	assert(chunked.size()==1 and chunked[0].size()==131072)
 	var sample:Dictionary = measure.requests[0]
 	assert(sample.ms>=350 and sample.status==200 and sample.bytes==131072)

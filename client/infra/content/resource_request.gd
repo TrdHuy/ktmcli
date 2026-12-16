@@ -7,9 +7,29 @@ var failed := false
 var response_code := 0
 var first_chunk := -1
 
+# The progress panels see one sample per 100 ms. Performance measurements
+# observe the original transfer independently, including the first byte.
+class Progress:
+	var next_ms := 0
+	var received := 0
+
+	func report(now:int,count:int,length:int):
+		if now<next_ms:
+			return
+		received = clampi(count,0,length) if length>0 else 0
+		next_ms = now+100
+
+	func get_downloaded_bytes() -> int:
+		return received
+
+var display:Progress
+
 func sample_body():
+	var now := Time.get_ticks_msec()
 	if first_chunk<0 and get_downloaded_bytes()>0:
-		first_chunk = Time.get_ticks_msec()
+		first_chunk = now
+	if display and now>=display.next_ms:
+		display.report(now,get_downloaded_bytes(),get_body_size())
 
 const Cached = preload("res://infra/content/cached_resource.gd")
 
@@ -57,13 +77,17 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var answer := []
 	if request(url)==OK:
 		if progress.has("total"):
-			progress.request = self
-		if timed:
-			first_chunk = -1
+			display = Progress.new()
+			display.report(Time.get_ticks_msec(),0,0)
+			progress.request = display
+		if timed or display:
+			first_chunk = -1 if timed else 0
 			get_tree().process_frame.connect(sample_body)
 		answer = await request_completed
-		if timed:
+		if timed or display:
 			get_tree().process_frame.disconnect(sample_body)
+			display = null
+		if timed:
 			var end := Time.get_ticks_msec()
 			var measure:Dictionary = progress.measure
 			if not measure.has("requests"):
