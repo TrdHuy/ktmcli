@@ -571,7 +571,7 @@ func show_session(data:Dictionary):
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
 		if data.phase=="guest":
 			hint.text = ""
-		elif not data.get("failure","").is_empty():
+		elif data.phase!="creation" and not data.get("failure","").is_empty():
 			notice(data.failure)
 
 func notice(message:String):

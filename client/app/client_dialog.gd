@@ -17,6 +17,8 @@ static func waiting(action:String) -> Dictionary:
 	match action:
 		"login","recover":
 			return message("Đang kiểm tra thông tin tài khoản, xin đợi giây lát...")
+		"directory":
+			return message("Đang tải thông tin Server...")
 		"server":
 			return message("Đang kết nối tới Server...")
 		"roster":

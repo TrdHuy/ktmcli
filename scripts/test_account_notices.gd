@@ -156,12 +156,13 @@ func check_waiting():
 	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
 	var skins := {"scene":image,"enter":image,"exit":image,"back":image}
 	assert(scene.infra.sprite_bundles.acquire("fixture",{"role_intro":skins}))
-	for step in [["login","Đang kiểm tra"],["server","Đang kết nối tới Server..."],["roster","Đang tải danh sách nhân vật"]]:
+	for step in [["login","Đang kiểm tra"],["directory","Đang tải thông tin Server..."],["server","Đang kết nối tới Server..."],["roster","Đang tải danh sách nhân vật"]]:
 		driver.login_wait = step[0]
 		scene.show_login_wait(scene.infra.session().login_wait)
 		assert(dialog.visible and dialog.current.content.begins_with(step[1]))
 		assert(not dialog.accept.visible and not dialog.cancel.visible)
 		assert(form.frame.visible==(step[0]=="roster"))
+		assert(form.login.visible==(step[0]=="login"))
 	assert(not form.login.visible and not scene.ui.hud.visible)
 	assert(not form.picker.visible and not form.picker.intros and not form.picker.sheets)
 	assert(form.frame.enter.visible and form.frame.scene.texture==image)
