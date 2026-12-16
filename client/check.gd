@@ -48,6 +48,13 @@ func _initialize():
 	if args.size()==2 and args[0]=="--algorithms":
 		call_deferred("compare_algorithms",args[1])
 		return
+	if args.size()==2 and args[0]=="--conditions":
+		var suite = preload("res://tests/condition_reference.gd")
+		var run := func():
+			print("PASS sprite states ",suite.check(args[1],root,preload("res://game/field.gd")))
+			quit()
+		run.call_deferred()
+		return
 	if args.size()==2 and args[0]=="--formatting":
 		call_deferred("compare_formatting",args[1])
 		return
