@@ -32,6 +32,10 @@ func make_label() -> Label:
 	return label
 
 func enqueue(notice:Dictionary):
+	# Pending notices already reserve a slot, even though their Labels
+	# are only needed when playback starts.
+	if pool.capacity>=0 and active.size()+queue.size()>=pool.capacity:
+		return
 	queue.append(notice)
 
 func clear_pending():
