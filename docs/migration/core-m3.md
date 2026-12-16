@@ -78,3 +78,12 @@ CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Ri
 | Kênh và điều phối | 152 chuỗi nhận, 24 ca xử lý trong phiên, 78 mã kết quả |
 | Trạng thái kho | 42 mẫu cập nhật vật phẩm và kho |
 | Dữ liệu tương thích | 120 ca kiểm định cấu hình, 5 mẫu tổng hợp, thuật toán nền tảng vẫn ở adapter |
+
+## Tìm đường · 824b1eb + ac23d4f
+
+[Ảnh và kết quả tablet](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789). Kích hoạt bằng native/runtime.py, cùng chế độ với lớp gói tin. Thêm `--navigation --gates` cho scripts/tablet_smoke.py trên nhánh #128 từ b8066a1. Dùng mốc thời gian từ lúc mở app để kiểm dấu của cả hai chiều mạng và tìm đường theo ô trên cùng PID.
+
+- Di chuyển trong map qua hai cổng đạt cả khi so sánh và lấy kết quả C++. Đường đi giữa nhiều bản đồ mới được kiểm chứng trên Linux. Còn kiểm tra một lượt tự tìm NPC qua nhiều bản đồ trên thiết bị.
+- scripts/test_core_navigation.gd so 1.200 đường trên đồ thị và 202 đường trên lưới trong mỗi chế độ. Bộ kiểm thử độc lập C++ đạt 34/34 trên cả Release và ASan/UBSan. Khi đối chiếu C# với GDExtension đã chạy 893 mẫu trực tiếp, 160 hoạt động, 700 hợp đồng dữ liệu và 28 mẫu XML.
+- 14 script M6 có phần tương ứng trong thư viện. Đã so 12.820 dòng dữ liệu với Godot, trong đó hình học so sau khi làm tròn 0,01. Giữ các mục chưa nối vào game ở trạng thái đối chiếu.
+- Bộ lệnh thương mại, bảng xếp hạng và định nghĩa gói đã có phần mã thuần. Có 175 mẫu kiểm giá trị mặc định, 20 mẫu bảng xếp hạng, 34 ca giao dịch và chuyển đổi bản đồ, 73 ca cửa hàng và sạp, 24 ca trạng thái đơn hàng. Chưa kiểm tra mua hàng thật.
