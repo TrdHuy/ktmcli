@@ -249,8 +249,6 @@ func loading_status() -> Dictionary:
 		return {}
 	if loading.has("stage"):
 		var stage:String = loading.stage
-		if perf.active and not loading.actors:
-			perf.mark("map_"+stage)
 		if stage=="components" and loading.has("tile_percent"):
 			return {"name":loading.name,"actors":false,"percent":loading.tile_percent,"message":"Đang đọc dữ liệu thành phần bản đồ"}
 		var status := {"name":loading.name,"actors":loading.actors,"stage":stage}
@@ -333,6 +331,7 @@ func load_pending():
 		pending = await content.load_region(id,definition,loading)
 		if pending.is_empty():
 			if flow and flow==perf.active:
+				perf.prepared(flow,loading.measure)
 				perf.resources(loading.measure)
 			if interrupted(id,flow):
 				return
@@ -347,6 +346,8 @@ func load_pending():
 			pending = {"markers":await content.landmarks(id,loading)}
 	if interrupted(id,flow):
 		return
+	if flow:
+		perf.prepared(flow,loading.measure)
 	# A slot outside the map completes immediately. Each valid WebP is
 	# checked before the cover closes, including those outside the camera.
 	var plan:Dictionary = loading.get("parts",{})
@@ -380,6 +381,8 @@ func load_pending():
 				if interrupted(id,flow):
 					return
 				slice_start = Time.get_ticks_usec()
+	if flow and flow==perf.active:
+		perf.mark("minimap")
 	loading.stage = "minimap"
 	await get_tree().process_frame
 	if interrupted(id,flow):
@@ -392,6 +395,8 @@ func load_pending():
 		perf.resources(loading.measure)
 	if not music.login and loading.get("track"):
 		music.change(loading.track)
+	if flow and flow==perf.active:
+		perf.mark("map_2d_ready")
 	loading.stage = "complete"
 	await get_tree().create_timer(0.1).timeout
 	if interrupted(id,flow):

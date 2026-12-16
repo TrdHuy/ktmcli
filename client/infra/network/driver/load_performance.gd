@@ -54,10 +54,18 @@ func begin(kind:String,map_id:=-1):
 	stages = ""
 	mark("begin")
 
-func mark(stage:String):
+const REGION_STAGES := {"initialize":"scene_objects","music":"map_music","components":"map_tiles","unpack":"map_unpack"}
+
+func prepared(flow:int,measure:Dictionary):
+	if not flow or flow!=active:
+		return
+	for event in measure.get("region_stages",[]):
+		mark(REGION_STAGES[event[0]],event[1])
+
+func mark(stage:String,at:=-1):
 	if not active or stage==previous:
 		return
-	var now := Time.get_ticks_msec()
+	var now := Time.get_ticks_msec() if at<0 else at
 	if previous:
 		stages += " %sMs=%d"%[previous,now-changed]
 	previous = stage
