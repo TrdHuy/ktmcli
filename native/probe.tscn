@@ -14,9 +14,7 @@ func _ready():
         get_tree().quit(1)
         return
     print(\"KTMCORE_PASS api=1 platform=\", OS.get_name(), \" arch=\", Engine.get_architecture_name())
-    if OS.has_feature(\"web\"):
-        JavaScriptBridge.eval(\"document.title = 'KTMCORE_PASS'\")
-    else:
+    if not OS.has_feature(\"web\"):
         get_tree().quit()
 "
 
