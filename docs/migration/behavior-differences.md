@@ -65,6 +65,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 
 ## Khác biệt kỹ thuật
 
+- `Server/Tools/AStarEx` và `AStarWithBFSPathFinder` chỉ được đối chiếu bằng [420 ca AStarEx](../../scripts/reference/Legacy.cs) và [512 ca BFS](../../scripts/reference/Algorithms.cs), chưa thấy nơi gọi khi chơi ở bản gốc. Godot dừng nếu chuỗi nút cha không dẫn về điểm đầu, giới hạn tìm khi không có đường và gộp lượt duyệt trùng. Giữ hai thuật toán ở PARTIAL. Đã khớp vùng lưu nút dùng chung của NodeGrid, tường riêng từng lưới và chỉ số heap của BinaryStack khi giảm từ hai phần tử xuống một. Chưa xác minh đầu vào có chỉ số không hợp lệ. Không đổi thuật toán dẫn đường đang dùng trong game.
+
 - Địa hình giữ cửa sổ 10 × 6 theo `Map_Load.cs:97–108`. [Godot](../../client/infra/content/map_tiles.gd) kiểm tra gói, giữ ảnh WebP nén và giải mã ảnh cần vẽ. Unity dùng sprite từ texture nén của nền tảng. Khi nhân vật đi ra ngoài cửa sổ giữa hai lần cập nhật, Godot tính lại cửa sổ trước khi vẽ. [Kiểm thử ô ảnh](../../scripts/test_map_tiles.gd) gồm biên bản đồ, dữ liệu hỏng và cửa sổ giao nhau. Chưa nghiệm thu tương đương cách giữ texture và thời điểm nạp.
 
 - `PlayZone_UI_Input.cs:30,77,120` tạo các cửa sổ riêng. [Godot lưu từng yêu cầu](../../client/game/input_windows.gd) trên cùng một khung hiển thị. Khi đóng yêu cầu trên cùng, khôi phục lựa chọn còn hợp lệ bên dưới. Hộp mật khẩu cấp hai là cửa sổ độc lập. [Kiểm thử](../../scripts/test_input_windows.gd).
