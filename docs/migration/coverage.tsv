@@ -241,7 +241,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerInfoPopup
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs	ac445aa94af637001ffc3e3ad0972056f0e6b298	PORTED	client/ui/agenda.gd	128	client/tests/agenda.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs	f5165c7f64ba2d4706f94ee858a49c90fde516f3	PORTED	client/ui/agenda.gd	128	client/tests/agenda.gd
 Assets/Tests/PlayMode/QuestAutoFightTargetTests.cs	310a464c6979329fb2056c6eed1e5f812d2e89a7	PORTED	client/game/casting.gd	80	client/check.gd
-tests/ClientBaseline/FramingTests.cs	0c4c80c9312131e381345d7022f76e1cfe571f50	PARTIAL	client/infra/network/driver/wire.gd	83	client/check.gd
 tests/ClientBaseline/WireHex.cs	8b7d708b316384e3ee85d70678f839de881d4081	PORTED	client/infra/network/driver/wire.gd	83	client/check.gd
 tests/ClientBaseline/BundleRequestLifetimeTests.cs	8a74ead9838ff772b37167d670d6b60ac9cd88b2	PORTED	client/infra/content/lifetime.gd	84	client/check.gd
 tests/ClientBaseline/WebGLMonsterBundleNamesTests.cs	1d58b7c098bab0291439f917efeadf0983d42a3e	PORTED	scripts/field_actors.py	84	scripts/compare_reference.py
@@ -1204,3 +1203,4 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character.cs	92519d1939
 Assets/Scripts/FSPlay/KiemVu/Factory/DesignPatterns/ChainOfResponsibility.cs	103cad1ec0707d34715e8508bd91d59eb0ec89c7	PORTED	client/ui/view.gd	128	client/tests/role_previews.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs	6fab9acdd60e0410cc7b88a290f514490e84799b	PARTIAL	client/infra/network/driver/sign_in.gd	128	scripts/test_scene_transfer.gd
 Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs	81c4ec718fa110bf6f723ebb38616a34b9027d23	PORTED	client/infra/network/driver/session.gd	128	scripts/test_dispatch_table.py
+tests/ClientBaseline/FramingTests.cs	0c4c80c9312131e381345d7022f76e1cfe571f50	PORTED	client/infra/network/driver/wire.gd	128	scripts/test_connection.gd

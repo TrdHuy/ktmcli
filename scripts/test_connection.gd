@@ -135,7 +135,29 @@ func end_of_stream():
 	assert(first.peer.sent.size()==1 and not second.peer.sent)
 	second.close()
 
+func stop_dispatch_on_transfer():
+	# FramingTests.HandlerRejectionStopsCoalescedDispatch. In the client the
+	# coordinator stops consuming the old connection when a handoff starts.
+	var driver := Driver.new()
+	driver.active = true
+	driver.settings = {"game_port":1111}
+	driver.role_id = 9
+	driver.route.target = {"role":9}
+	driver.resume_state = {"ticket":"test","user":"test","adult":"1"}
+	var home := Frames.frame(14000,PackedByteArray([32,1]))
+	var notice := Frames.frame(50002,"old")
+	driver.ingest(home+notice)
+	assert(driver.route.pending and driver.route.target.is_empty())
+	assert(driver.tips.is_empty())
+	driver.ingest(notice)
+	assert(driver.tips.is_empty())
+	driver.route.pending = false
+	driver.ingest(Frames.frame(50002,"new"))
+	assert(driver.tips==["new"])
+	driver.free()
+
 func dispatch():
+	stop_dispatch_on_transfer()
 	var driver := Driver.new()
 	driver.socket = fresh()
 	var packet := Driver.Wire.encode(106,"1",42)
