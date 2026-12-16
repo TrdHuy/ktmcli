@@ -54,7 +54,7 @@ func verify():
 	game.terrain.zones.resize(1024)
 	game.markers = {"npc":[[40,"Guide",320,120]],"monster":[[33,"Wolf",400,120]],"gather":[[33,"Ore",200,100]]}
 	game.tables = {"maps":{"7":{"Name":"Field"}}}
-	game.items = {"12":{"Name":"Leaf","Icon":"i","IconBundleDir":"d"}}
+	game.items = {"12":{"Name":"Leaf","Series":-1,"Icon":"i","IconBundleDir":"d"}}
 	var main := definition(100,1,0)
 	main.NextTask = 101
 	var talk := definition(101,0,0)
@@ -81,6 +81,10 @@ func verify():
 	panel.icons.get_child(0).pressed.emit()
 	var preview:Dictionary = panel.events.pop_front()
 	assert(preview.op=="inspect_item" and preview.row[2]==12 and preview.row[9]==2 and preview.row[10]==1 and preview.row[12]==100)
+	assert(preview.row.get(13)==-1) # Keep the original unset element through the reward preview.
+	game.items["12"].Series = 3
+	assert(game.book_detail(100).items[0].source[13]==3)
+	game.items["12"].Series = -1
 	var task := {1:81,2:100,3:0}
 	driver.receive_task(125,Codec.encode("task_data",task))
 	refresh()
