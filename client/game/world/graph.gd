@@ -3,8 +3,25 @@ extends RefCounted
 const Priority = preload("res://game/world/priority.gd")
 const INFINITY := 2147483647
 var links := {}
+var mode := str(ProjectSettings.get_setting("ktmcore/navigation","script"))
+var bridge:RefCounted
+var reported := false
+
+func _init():
+	if mode in ["compare","native"]:
+		if ClassDB.class_exists(&"KtmNavigation"):
+			bridge = ClassDB.instantiate(&"KtmNavigation") as RefCounted
+		else:
+			push_error("KTM_ROUTE missing extension")
+
 
 func add(from_id:int,to_id:int,weight:int):
+	if bridge:
+		if not bridge.add_link(from_id,to_id,weight):
+			push_error("KTM_ROUTE invalid link")
+			return
+		if mode=="native":
+			return
 	if not links.has(from_id):
 		links[from_id] = []
 	if not links.has(to_id):
@@ -22,6 +39,21 @@ func closest(distances:Dictionary,choices:Array,visited:Dictionary={}) -> int:
 	return result
 
 func path(start:int,goals:Array,linear:bool=false) -> Array[int]:
+	if not bridge:
+		return script_path(start,goals,linear)
+	var result:Array[int] = []
+	result.assign(bridge.maps(start,PackedInt32Array(goals),linear))
+	if mode=="compare":
+		var reference := script_path(start,goals,linear)
+		if result!=reference:
+			push_error("KTM_ROUTE mismatch maps")
+		result = reference
+	if not reported and result.size()>1:
+		print("KTM_ROUTE ",mode," maps")
+		reported = true
+	return result
+
+func script_path(start:int,goals:Array,linear:bool=false) -> Array[int]:
 	var result:Array[int] = []
 	if not links.has(start) or goals.is_empty():
 		return result

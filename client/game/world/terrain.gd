@@ -9,7 +9,31 @@ var layers = preload("res://game/world/map_layers.gd").new()
 var positions := {}
 var tiles := {}
 
+var route_mode := str(ProjectSettings.get_setting("ktmcore/navigation","script"))
+var navigation:RefCounted
+var route_reported := false
+
 func route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
+	if route_mode=="script":
+		return script_route(start,goal)
+	if not navigation:
+		if not ClassDB.class_exists(&"KtmNavigation"):
+			push_error("KTM_ROUTE missing extension")
+			return script_route(start,goal)
+		navigation = ClassDB.instantiate(&"KtmNavigation") as RefCounted
+	var path:Array[Vector2i] = []
+	path.assign(navigation.route(mask,side,start,goal))
+	if route_mode=="compare":
+		var reference := script_route(start,goal)
+		if reference!=path:
+			push_error("KTM_ROUTE mismatch cells")
+		path = reference
+	if not route_reported and path.size()>1:
+		print("KTM_ROUTE ",route_mode," cells")
+		route_reported = true
+	return path
+
+func script_route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
 	var search := preload("res://game/world/route.gd").new(mask,side)
 	search.configure_scene()
 	return search.smooth(search.find(start,goal))

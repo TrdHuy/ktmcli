@@ -5,6 +5,7 @@
 #include <godot_cpp/godot.hpp>
 
 void register_framing();
+void register_navigation();
 void register_protobuf();
 void register_envelope();
 void register_transport();
@@ -38,6 +39,7 @@ void initialize(godot::ModuleInitializationLevel level) {
     if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
         GDREGISTER_CLASS(KtmCoreBridge);
         register_framing();
+        register_navigation();
         register_protobuf();
         register_envelope();
         register_transport();
