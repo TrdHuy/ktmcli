@@ -18,7 +18,7 @@ case "$(uname -s)-$(uname -m)" in
 esac
 download() {
   local file="Godot_v4.7.2-stable_$1"
-  curl --retry 3 -fsSL "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$file" -o "$file"
+  curl --retry 3 --retry-all-errors --connect-timeout 30 -fsSL "https://github.com/godotengine/godot/releases/download/4.7.2-stable/$file" -o "$file"
   echo "$2  $file" | shasum -a 256 -c -
 }
 download "$platform.zip" "$digest"
