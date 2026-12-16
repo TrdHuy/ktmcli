@@ -165,13 +165,12 @@ func connect_local(port:int) -> bool:
 			return false
 	return false
 
-const Abilities = preload("res://infra/network/driver/abilities.gd")
 var bag_updates = preload("res://infra/network/driver/core_goods.gd").new()
 var early_items := []
 var bag_events := []
 var item_hints := []
 var casts := []
-const Results = preload("res://infra/network/driver/results.gd")
+var combat_frames := preload("res://infra/network/driver/core_combat_frames.gd").new()
 var hits := []
 
 func take_hits() -> Array:
@@ -180,8 +179,8 @@ func take_hits() -> Array:
 	return batch
 
 func results_frame(command:int,body:PackedByteArray):
-	for row in Results.decode(command,body):
-		var event := Results.apply(row,character,population.monsters,peers,bots)
+	for row in combat_frames.decode(command,body):
+		var event := combat_frames.hit(row,character,population.monsters,peers,bots)
 		if event.is_empty():
 			continue
 		if event.monster:
@@ -217,7 +216,7 @@ var skill_events := []
 var level_events := []
 
 func status_frame(packet:PackedByteArray):
-	var event := Abilities.buff(packet,role_id,character,peers,bots,population.monsters,population.residents)
+	var event := combat_frames.buff(packet,role_id,character,peers,bots,population.monsters,population.residents)
 	if not event:
 		return
 	if event[3]>0:
@@ -696,7 +695,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 							"speed":population.monsters[cast_data[1]][15]})
 				continue
 			if frame[0] in [45000,45011,45024]:
-				Abilities.update(character,frame[0],frame[1])
+				combat_frames.update(character,frame[0],frame[1])
 				continue
 			if frame[0]==45015:
 				status_frame(frame[1])

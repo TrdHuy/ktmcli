@@ -181,7 +181,7 @@ client/infra/content/voice.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/voice_recorder.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioRecorder.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioRecorderAndPlayer.cs
 client/infra/content/wave_data.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/WAVUtility.cs
 client/infra/network/channel.gd	M3	ktmcore/network	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md	-
-client/infra/network/driver/abilities.gd	M3	ktmcore/protocol	PORTING	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs
+client/infra/network/driver/abilities.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | native/check_runtime.sh combat_frames · ktmcore 9ae95acd	Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs
 client/infra/network/driver/account.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/ChangePasswordModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/LoginRep.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/RegisterRep.cs
 client/infra/network/driver/activity.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/b98ab9bc12b6cf786f7d62e86b5462b07e9248c0 | docs/migration/core-m3.md	-
 client/infra/network/driver/auto_sale.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/734b2efe10ddc9f9a5a9074ee55bca227847a691 | docs/migration/core-m3.md | 37109048 · native/check_runtime.sh goods	-
@@ -192,6 +192,7 @@ client/infra/network/driver/bonuses.gd	M3	ktmcore/protocol	PORTING	https://githu
 client/infra/network/driver/browser_link.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs|tests/Gateway/AdmissionTests.cs|tests/Gateway/BridgeTests.cs
 client/infra/network/driver/client_release.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
 client/infra/network/driver/core_bag_request.gd	M3	ktmcli/adapter	INTEGRATED	scripts/test_core_goods.gd | ktmcore 9ae95ac | 37109048 · native/check_runtime.sh goods	-
+client/infra/network/driver/core_combat_frames.gd	M3	ktmcli/adapter	INTEGRATED	native/check_runtime.sh combat_frames · ktmcore 9ae95acd	-
 client/infra/network/driver/core_contacts.gd	M5	ktmcli/adapter	INTEGRATED	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d | QA: contacts · docs/migration/core-runtime.md	-
 client/infra/network/driver/core_entry.gd	M4	ktmcli/adapter	INTEGRATED	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d | QA: entry · docs/migration/core-runtime.md	-
 client/infra/network/driver/core_family.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_groups.gd | ktmcore 9af3105 | QA: groups · docs/migration/core-runtime.md	-
@@ -247,7 +248,7 @@ client/infra/network/driver/proto.gd	M2	ktmcore/serialization	PARITY_PASS	https:
 client/infra/network/driver/pulse.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md | b7458364 · native/check_runtime.sh pulse	-
 client/infra/network/driver/request_queue.gd	M3	ktmcore/network	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs
 client/infra/network/driver/result_codes.gd	M3	ktmcore/protocol	PORTING	include/ktmcore/protocol/result_codes.hpp · a8bee4d	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
-client/infra/network/driver/results.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	-
+client/infra/network/driver/results.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | native/check_runtime.sh combat_frames · ktmcore 9ae95acd	-
 client/infra/network/driver/role_gate.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
 client/infra/network/driver/role_queue.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/GameEngine/Logic/Class.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs
 client/infra/network/driver/roster.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Logic/Services/PreGameTCPCmdHandler.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole.cs
@@ -652,6 +653,7 @@ scripts/test_core_battle.gd	M7	ktmcli/tests	PARITY_PASS	scripts/test_core_battle
 scripts/test_core_calendar.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_calendar.gd | ktmcore e6428e0	-
 scripts/test_core_clock.gd	M3	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-
 scripts/test_core_combat.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	-
+scripts/test_core_combat_frames.gd	M3	ktmcli/tests	PARITY_PASS	native/check_runtime.sh combat_frames · ktmcore 9ae95acd	-
 scripts/test_core_commerce.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_commerce.gd | ktmcore 9af3105	-
 scripts/test_core_contacts.gd	M5	ktmcli/tests	PARITY_PASS	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d	-
 scripts/test_core_crafting.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_crafting.gd | ktmcore 9af3105	-
