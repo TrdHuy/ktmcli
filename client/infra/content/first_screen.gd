@@ -40,7 +40,7 @@ func controls(store:Store,pack:Dictionary) -> Dictionary:
 	return read_pack(store.path(pack),pack,true) if pack else {}
 
 static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dictionary:
-	if not Store.new().verified(path,item):
+	if not preload("res://infra/content/bundle_index.gd").matches(path,item.sha256,int(item.size)):
 		return {}
 	var archive := ZIPReader.new()
 	if Buffers.open(archive,path)!=OK:

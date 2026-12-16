@@ -48,7 +48,7 @@ var fetching := {}
 
 func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	progress.erase("response_code")
-	var key:String = item.sha256
+	var key:String = item.sha256.to_lower()
 	while fetching.has(key):
 		# Wait on this attempt, even if a caller starts a new attempt before
 		# the next frame. A failed batch must not retry once per waiter.

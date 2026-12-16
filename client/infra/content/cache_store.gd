@@ -2,15 +2,31 @@ extends RefCounted
 const ROOT := "user://content/"
 const INDEX := ROOT+"active.json"
 
+# Older clients named packs with the spelling used by the catalog.
+# Resolve those aliases once, before workers start reading the store.
+var _aliases := {}
+
 func _init():
 	DirAccess.make_dir_recursive_absolute(ROOT)
+	var directory := DirAccess.open(ROOT)
+	if directory and directory.list_dir_begin()==OK:
+		var name := directory.get_next()
+		while name:
+			if not directory.current_is_dir() and name.length()==68 and name.ends_with(".zip"):
+				var digest := name.left(64)
+				var key := digest.to_lower()
+				if key!=digest and digest.is_valid_hex_number(false) and not FileAccess.file_exists(ROOT+key+".zip"):
+					_aliases[key] = name
+			name = directory.get_next()
+		directory.list_dir_end()
 
 func previous():
 	var local := preload("res://infra/content/resource_request.gd").cached(INDEX,65536)
 	return JSON.parse_string(local[0].get_string_from_utf8()) if local else null
 
 func path(item:Dictionary) -> String:
-	return ROOT+item.sha256+".zip"
+	var key:String = item.sha256.to_lower()
+	return ROOT+_aliases.get(key,key+".zip")
 
 func verified(file:String,item:Dictionary) -> bool:
 	return preload("res://infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
