@@ -229,6 +229,18 @@ func gear_timing():
 	game.update_player({"peer":13,"gear":[0,0,0,0,0],"mounted":false})
 	var local = game.leader_action
 	var other = game.players[13].combat_pose
+	# Both characters keep the same glow color while the wardrobe changes.
+	var shine = game.sprites.shine
+	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	var hand := [0,sheet,[0,0,8,8,0,0],9]
+	var palette := {"star":Color.WHITE,"threshold":1,"to":Color.GREEN}
+	var scene := {"elapsed":0.0,"glow":palette,"outfit":[hand],
+		"players":[{"id":13,"glow":palette,"parts":[hand]}]}
+	shine.begin(scene)
+	scene.elapsed = 1.0
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
 	for action in [local,other]:
 		action.play("FightStand",0,1)
 		action.fight = 5.0
@@ -240,11 +252,25 @@ func gear_timing():
 		action.advance(0,true,false,false,false,0,0)
 		assert(action.pose=="FightStand" and not action.resumed_stand)
 	assert(game.suit.Armor=="two" and game.players[13].skin.Armor=="two")
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
 	await process_frame
 	for action in [local,other]:
 		action.advance(0,true,false,false,false,0,0)
 		assert(action.pose=="" and action.resumed_stand)
 		action.play("FightStand",0,1)
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(not shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
+	scene.elapsed = 1.199
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(not shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
+	scene.elapsed = 1.2
+	shine.begin(scene)
+	for id in [0,13]:
+		assert(shine.batch(id,hand,Vector2.ZERO,Color.WHITE))
 	await process_frame
 	for action in [local,other]:
 		action.advance(0,true,false,false,false,0,0)

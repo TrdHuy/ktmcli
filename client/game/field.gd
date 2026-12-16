@@ -318,6 +318,7 @@ func update_suit():
 	var next_suit := Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 	if suit and suit!=next_suit:
 		leader_action.gear_changed()
+		sprites.shine.reload_at(0,leader_action.reload_wait.frame)
 	suit = next_suit
 
 func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:RoleAction,dt:float) -> Array:
@@ -1487,6 +1488,7 @@ func update_player(event:Dictionary):
 				var skin := Presentation.wardrobe(visuals.parts,items,other.male,event.gear,event.mounted)
 				if other.has("skin") and other.skin!=skin and other.has("combat_pose"):
 					other.combat_pose.gear_changed()
+					sprites.shine.reload_at(id,other.combat_pose.reload_wait.frame)
 				other.skin = skin
 				if event.has("forge") and visuals.has("glow"):
 					var category:int = items.get(str(event.gear[1]),{}).get("Category",-1)
