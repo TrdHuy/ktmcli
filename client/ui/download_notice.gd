@@ -2,6 +2,10 @@ extends RefCounted
 
 # The updater supplies a pack filename, never a request address.
 static func describe(data:Dictionary) -> Dictionary:
+	if data.get("web_retry",false):
+		return {"download_notice":true,"title":"Lỗi tải tài nguyên",
+			"content":"Không tải được danh sách tài nguyên. Bấm Đồng ý để thử lại.",
+			"ok":{"op":"retry"},"cancel":null,"welcome":false}
 	if data.get("reason")=="browser_storage":
 		return {"download_notice":true,"title":"Không thể lưu tài nguyên",
 			"content":"Không thể lưu dữ liệu trình duyệt. Hãy kiểm tra dung lượng và quyền lưu trữ.",

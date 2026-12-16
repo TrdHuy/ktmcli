@@ -118,6 +118,12 @@ func flush_ready():
 	else:
 		status = {"phase":"error","version":pending_storage.version,"reason":"browser_storage"}
 
+func browser_manifest() -> bool:
+	return OS.has_feature("web")
+
+func retry_nonce() -> String:
+	return Crypto.new().generate_random_bytes(16).hex_encode()
+
 func start(config:Dictionary,measure=null,interactive:=false):
 	if busy:
 		return
@@ -128,8 +134,12 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		return
 	settings = config.duplicate()
 	meter.plan([])
+	var manifest:String = settings.origin+"catalog.json"
+	if interactive and status.get("web_retry",false):
+		manifest += "?retry="+retry_nonce().uri_encode()
 	status = {"phase":"checking","version":"","reason":""}
-	var result := await fetch(settings.origin+"catalog.json",65536,"",{"measure":measure} if measure!=null else {})
+	var request := {"measure":measure} if measure!=null else {}
+	var result := await fetch(manifest,65536,"",request)
 	var doc = null
 	if not result.is_empty():
 		doc = JSON.parse_string(result[0].get_string_from_utf8())
@@ -184,6 +194,10 @@ func start(config:Dictionary,measure=null,interactive:=false):
 		var old = store.previous()
 		if not Catalog.valid(old,settings.app_version) or not await install(old,false,measure):
 			status = {"phase":"error","version":"","reason":reason}
+			if reason=="catalog":
+				status.response_code = request.get("response_code",0)
+				if interactive and browser_manifest():
+					status.web_retry = true
 			if exhausted:
 				status.reason = "pack_exhausted"
 				status.attempts = MAX_RETRIES+1

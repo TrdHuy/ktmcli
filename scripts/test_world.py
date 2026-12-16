@@ -117,6 +117,7 @@ CASES = {
     "sdk_http": "sdk http",
     "connection": "connection lifecycle",
     "browser_link": "browser gateway",
+    "catalog_retry": "catalog retry",
     "browser_storage": "storage deadline",
     "scene_idle": "scene idle",
     "scene_transfer": "scene transfer",
