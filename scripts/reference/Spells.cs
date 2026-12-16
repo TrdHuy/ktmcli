@@ -58,6 +58,44 @@ using(var text = new StreamWriter("labels.jsonl")) {
             }
         }
     }
+    // Isolate one learned skill at a time. Repeated mixed enchantment stacks
+    // have their own regression because the reference shares mutable entries.
+    foreach(var source in Loader.Skills.Values) {
+        if(!source.Properties.TryGetValue(1,out var props)) continue;
+        var linked = new HashSet<int>();
+        foreach(var (key,value) in props.GetDictionary()) {
+            var values = ((KMagicAttrib)value).nValue;
+            if(key==221 && Loader.EnchantSkills.TryGetValue(values[0],out var effect))
+                linked.UnionWith(effect.RelatedSkills.Keys);
+            if(key>=1793 && key<=1798) linked.Add(values[0]);
+        }
+        if(linked.Count==0) continue;
+        foreach(var rank in new[]{1,Math.Clamp(source.MaxSkillLevel,1,255)}.Distinct()) {
+            if(!source.Properties.ContainsKey((byte)rank)) continue;
+            FSPlay.KiemVu.Global.Data.RoleData.SkillDataList = new(){new(){SkillID=source.ID,Level=(byte)rank}};
+            foreach(int faction in new[]{source.FactionID,0}.Distinct())
+            foreach(int route in new[]{source.SubID,0}.Distinct()) {
+                FSPlay.KiemVu.Global.Data.RoleData.FactionID = faction;
+                FSPlay.KiemVu.Global.Data.RoleData.SubID = route;
+                foreach(int id in linked) {
+                    if(!Loader.Skills.TryGetValue(id,out var skill)||!skill.Properties.TryGetValue(1,out var attributes)) continue;
+                    string label = FSPlay.KiemVu.KTGlobal.AnalysisPropertyInfo(skill,attributes,1);
+                    text.WriteLine(JsonSerializer.Serialize(new {id,level=1,label,source=source.ID,rank,faction,route}));
+                }
+            }
+        }
+    }
+    // A learned skill renders both current and next levels per open.
+    // Keep this last: the source mutates a shared enchantment property.
+    FSPlay.KiemVu.Global.Data.RoleData.FactionID = 3;
+    FSPlay.KiemVu.Global.Data.RoleData.SubID = 1;
+    FSPlay.KiemVu.Global.Data.RoleData.SkillDataList = new[]{64,828,1203}.Select(id=>new Server.Data.SkillData{SkillID=id,Level=1}).ToList();
+    var probeSkill = Loader.Skills[64];
+    for(int opens=0;opens<3;opens++)
+        foreach(byte tier in new byte[]{1,2}) {
+            var label = FSPlay.KiemVu.KTGlobal.AnalysisPropertyInfo(probeSkill,probeSkill.Properties[tier],tier);
+            text.WriteLine(JsonSerializer.Serialize(new {id=64,level=tier,opens,label}));
+        }
 }
 
 namespace FSPlay.KiemVu.Factory.AnimationManager {
