@@ -1,10 +1,39 @@
 extends SceneTree
 const Observer = preload("res://infra/browser_observation.gd")
 
-class Capture:
+class Capture extends Observer:
 	var ids := []
 	func publish(_scene:String,active:Array,_online:bool,_point:Vector2,_phase:String,_role:Dictionary):
 		ids = active
+
+class Boot extends "res://main.gd":
+	func _ready():
+		# Exercise the real frame loop without booting the network or updater.
+		add_child(infra)
+		add_child(post)
+		post.world.add_child(game)
+		add_child(ui)
+		waiting = true
+		set_process(false)
+
+func brief_login() -> bool:
+	var scene := Boot.new()
+	root.add_child(scene)
+	var probe := Capture.new()
+	scene.web_probe = probe
+	probe.next_ms = Time.get_ticks_msec()+10000
+	scene.ui.startup.release()
+	scene.ui.show_session({"phase":"guest","role":0,"enabled":true})
+	assert(scene.ui.form.login.is_visible_in_tree())
+	scene._process(0)
+	assert(probe.ids.is_empty())
+	scene.ui.form.hide()
+	probe.next_ms = 0
+	scene._process(0)
+	assert("login" not in probe.ids)
+	assert(probe.sample("home",3,probe.ids,false,{},Vector2.ZERO).loading=="none")
+	scene.free()
+	return true
 
 func _initialize():
 	verify.call_deferred()
@@ -38,6 +67,7 @@ func check_dialog() -> bool:
 
 func verify():
 	assert(check_dialog())
+	assert(brief_login())
 	var probe := Observer.new()
 	assert(not Observer.available()) # Linux headless cannot publish.
 	assert(probe.due(0) and not probe.due(249) and probe.due(250))
