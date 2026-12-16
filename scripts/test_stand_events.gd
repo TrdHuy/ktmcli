@@ -13,6 +13,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	verify_fallen()
 	verify_hurt()
 	var scene := Field.new()
 	root.add_child(scene)
@@ -132,3 +133,36 @@ func verify_hurt():
 	assert(unit.action=="normalstand1" and unit.animation_serial==serial)
 	scene.free()
 	print("PASS monster wound expiry, removal and refresh")
+
+func verify_fallen():
+	var scene := Field.new()
+	root.add_child(scene)
+	var data := {"monsters":{42:SPAWN.duplicate()},"steering":[]}
+	# HP <= 0 returns before the 3 s cleanup check. Leaving the scene,
+	# reloading the same ID and revival all end the last frame instead.
+	for change in ["leave","reload","revive"]:
+		data.monsters[42] = SPAWN.duplicate()
+		data.population = {}
+		scene.creature_step(data,0)
+		assert(scene.creatures.has(42) and not scene.fallen)
+		data.monsters[42][9] = 0
+		scene.creature_step(data,0)
+		for delay in [2.999,0.001,0.001,57.0]:
+			scene.creature_step(data,delay)
+			assert(scene.fallen.has(42) and scene.fallen[42].phase==1.0)
+			assert(not scene.creatures and not scene.magic_points().has(42))
+		if change=="leave":
+			data.monsters.erase(42)
+		else:
+			data.monsters[42] = SPAWN.duplicate()
+			data.monsters[42][6] = 100
+			if change=="reload":
+				data.population = {"inserted":42}
+		scene.creature_step(data,0)
+		assert(not scene.fallen)
+		if change=="leave":
+			assert(not scene.creatures)
+		else:
+			assert(scene.creatures[42].point==Vector2(100,100))
+	scene.free()
+	print("PASS fallen monster lifetime, removal, reuse and revival")

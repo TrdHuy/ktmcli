@@ -1237,7 +1237,8 @@ func creature_step(session_data:Dictionary,dt:float):
 	for id in fallen.keys():
 		var actor:Dictionary = fallen[id]
 		actor.age += dt
-		if not units.has(id) or units[id][9]>0 or actor.age>=3.0:
+		# The HP <= 0 branch returns before the three-second cleanup timer.
+		if not units.has(id) or units[id][9]>0:
 			release_actor(fallen,id)
 		else:
 			actor.opacity.sample(now,actor.point,terrain.zones,terrain.side)

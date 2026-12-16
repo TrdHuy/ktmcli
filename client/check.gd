@@ -3559,7 +3559,7 @@ func check_creatures():
 	game.creature_step(data,2.49)
 	assert(game.fallen.size()==1)
 	game.creature_step(data,0.02)
-	assert(crowd.visible(area,origin).is_empty())
+	assert(crowd.frame(crowd.visible(area,origin)[0],0.0).rect==[3])
 	driver.revived(codec.encode("monster_realive_data",{1:490,2:210,3:100,4:7,6:50}))
 	data.steering = driver.take_motion()
 	game.creature_step(data,0)
