@@ -1194,7 +1194,7 @@ func creature_step(session_data:Dictionary,dt:float):
 					actor.point = event.spawn
 					actor.motion.facing = event.direction
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
-				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"action":"die","age":0.0,"phase":0.0}
+				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"tint":actor.get("tint",Color.WHITE),"action":"die","age":0.0,"phase":0.0}
 			other_actions.erase(id)
 			creatures.erase(id)
 	for id in fallen.keys():
@@ -1204,7 +1204,7 @@ func creature_step(session_data:Dictionary,dt:float):
 			release_actor(fallen,id)
 		else:
 			actor.opacity.sample(now,actor.point,terrain.zones,terrain.side)
-			actor.tint = actor.opacity.tint(Color.WHITE)
+			actor.tint = actor.opacity.tint(actor.tint)
 			actor.phase = minf(1.0,actor.age/0.5)
 	for id in units:
 		var row:Dictionary = units[id]
@@ -1469,7 +1469,8 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		var other:Dictionary = players[actor_id]
 		var previous:Vector2 = other.point
 		var walk = other.motion
-		other.conditions.advance(dt if real_dt<0 else real_dt)
+		if other.hp>0:
+			other.conditions.advance(tick)
 		var travel_action = other.posture
 		var prefs:Array = display if display_queue.order.is_empty() else display_queue.settings(display_queue.PEER,actor_id,other,display)
 		var airborne:bool = travel_action.flying
