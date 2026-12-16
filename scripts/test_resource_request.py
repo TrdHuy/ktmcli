@@ -42,6 +42,12 @@ def run(godot):
             elif key == "actors.zip":
                 code = 500 if hits[key] == 1 else 200
                 data = b"actors"
+            elif key == "success":
+                data = b"fixture-body"
+            elif key == "missing":
+                code, data = 404, b"missing"
+            elif key == "truncated":
+                data = b"short"
             elif key in ("binary", "short"):
                 data = bytes([0, 1, 255, 195, 169, 10])
             elif key == "fragments":
@@ -56,7 +62,7 @@ def run(godot):
                 code = 404
                 data = b"missing pack"
             self.send_response(code)
-            self.send_header("Content-Length", str(100 if key == "short" else len(data)))
+            self.send_header("Content-Length", str(100 if key in ("short", "truncated") else len(data)))
             self.end_headers()
             if key in ("chunks", "fragments"):
                 self.wfile.write(data[:65536])
@@ -87,7 +93,8 @@ def run(godot):
             thread.join()
     print(result.stdout, end="")
     assert result.returncode == 0 and "ERROR" not in result.stdout and "PASS transfer" in result.stdout
-    assert hits == {"binary": 4, "fragments": 1, "short": 3, "chunks": 1, "204": 1, "200": 2, "404": 2, "500": 1, "catalog.json": 2,
+    assert hits == {"success": 1, "missing": 1, "truncated": 1,
+                    "binary": 4, "fragments": 1, "short": 3, "chunks": 1, "204": 1, "200": 2, "404": 2, "500": 1, "catalog.json": 2,
                     "actors.zip": 2, "world.zip": 1, "regions/3.json": 1, "regions/4.json": 1,
                     region["grid"]["url"]: 1, region["images"]["url"]: 1}, hits
     print("PASS transfer request counts")
