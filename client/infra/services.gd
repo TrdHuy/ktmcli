@@ -146,6 +146,7 @@ func welcome_art() -> Dictionary:
 
 var sprite_bundles := preload("res://infra/content/sprite_bundles.gd").new()
 var roster_key := ""
+var world_key := ""
 
 func release_roster():
 	if roster_key:
@@ -155,7 +156,7 @@ func release_roster():
 
 func _process(_delta:float):
 	sprite_bundles.collect()
-	if sprite_bundles.bundles.size()<=int(not roster_key.is_empty()):
+	if sprite_bundles.bundles.size()<=int(not roster_key.is_empty())+int(not world_key.is_empty()):
 		set_process(false)
 
 func roster_art(animation:bool=true) -> Dictionary:
@@ -489,8 +490,31 @@ func preview(id:int) -> Texture2D:
 		return local_preview
 	return await content.preview(id)
 
-func world_art() -> Dictionary:
-	return await content.world_art()
+func world_pack() -> Dictionary:
+	return await content.world_pack()
+
+func release_world():
+	if world_key:
+		sprite_bundles.release(world_key)
+		world_key = ""
+		set_process(true)
+
+# The map and its subpages share one verified atlas. Never cache the
+# manifest itself or a partial decode, even if older art is still resident.
+func world_art(pack:Dictionary) -> Dictionary:
+	var key:String = "world/"+pack.sha256 if pack else ""
+	if key!=world_key:
+		release_world()
+	if not key:
+		return {}
+	var images := sprite_bundles.atlas(key,"world")
+	if not images:
+		images = content.world_art(pack)
+		if not images or images.values().has(null):
+			return images
+	if not world_key and sprite_bundles.acquire(key,{"world":images}):
+		world_key = key
+	return images
 
 func account_request(action:String,data:Dictionary) -> Dictionary:
 	return await connection.account_request(action,data)
