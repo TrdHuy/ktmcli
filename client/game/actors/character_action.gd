@@ -91,10 +91,16 @@ func resume():
 		resumed_stand = true
 
 func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:int,hurt:float,hidden:=false,stunned:=false):
+	# The direction setter reissues the current animation. It must not
+	# restart the skill clock or duplicate an equipment reload in this frame.
+	var restart := hidden
+	if pose and direction>=0 and direction<8 and facing!=direction:
+		facing = direction
+		restart = true
 	if reload_wait and reload_wait.take():
 		reload_wait = null
-		resume()
-	elif hidden or (pose=="FightStand" and facing!=direction):
+		restart = true
+	if restart:
 		resume()
 	if not alive:
 		if not dead:
