@@ -32,6 +32,14 @@ NUMBER_SOURCES = [
 def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
+        if kind == "validation":
+            util = read("Client", "Assets/Scripts/FSPlay/KiemVu/Utils.cs").decode("utf-8-sig")
+            start = util.index("public static string BasicNormalizeString(")
+            stop = util.index("public static uint ParseNumber(", start)
+            (folder / "Utils.cs").write_text(
+                "using System; using System.Text.RegularExpressions; public static class Utils {\n"
+                + util[start:stop] + "\n#endregion\n}\n"
+            )
         if kind == "tiles":
             from reference_tiles import stage_tiles
             stage_tiles(folder)
