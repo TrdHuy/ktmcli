@@ -26,3 +26,5 @@ Expect `KTMCORE_PASS api=1 platform=… arch=…` from the target. The host mark
 ## M2 comparisons
 
 The host probe also runs GDScript comparisons for the native codecs. After preparing the pinned private inputs and environment from the main README, use `python3 native/smoke.py host --contracts` from the repository root for the additional C# corpus. CI runs only the synthetic tests. See [scope and results](../docs/migration/core-m2.md).
+
+Run `python3 native/smoke.py host --frozen` with the pinned private input checkouts to verify the Windows envelope and resource samples. The runner sends the fixture via stdin and reports only the result. Keep that data out of logs and the repository.

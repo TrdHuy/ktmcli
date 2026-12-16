@@ -19,3 +19,9 @@
 - [Codec 0969a53](https://github.com/TrdHuy/ktmcore/commit/0969a53) nhận khai báo kiểu và giá trị mặc định của client qua binding. Lõi không chứa tên DTO của game. Trường số, chuỗi, mảng byte, ngày giờ, kiểu lồng, trường lặp, map số nguyên, danh sách rỗng trong map và kiểm tra tag bắt buộc dùng cùng lớp đọc protobuf.
 - Chạy lại `python3 native/smoke.py host --contracts` tại pin 6668eb1. Lần này 700/700 mẫu được so sánh cả giá trị giải mã từ C++ với snapshot C# và GDScript, sau đó mã hóa lại về cùng chuỗi byte. Linux CTest Release và ASan/UBSan 4/4. Android arm64-v8a và x86_64 build đạt. Đây là so sánh tại host, chưa chạy luồng game bằng codec mới. Vẫn giữ PORTING cho proto.gd do phần bao nén và các hàm phụ chưa hoàn tất.
 - Các hàm mật mã do adapter nền tảng cung cấp. Đã gỡ phần tự triển khai MD5 trước khi dùng trong game.
+
+## KTCrypto và tài nguyên
+
+- [Định dạng dcbf5ac](https://github.com/TrdHuy/ktmcore/commit/dcbf5ac) và [chia bước a47ffbc](https://github.com/TrdHuy/ktmcore/commit/a47ffbc). C++20 kiểm tra prefix, độ dài, padding và ngân sách mỗi lần xử lý. AES, SHA-1 và Base64 dùng adapter Godot. Bên gọi cung cấp prefix và spec. `KtmEnvelope` trả null khi nhận lỗi, khác với mảng byte rỗng hợp lệ. `KtmResourceBlock` giữ bộ đệm riêng.
+- `python3 native/smoke.py host --frozen` lấy 10 mẫu tổng hợp từ `tests/ClientBaseline/windows-crypto.txt` của Unity 67914e6 qua stdin. Không chạy lại Windows oracle. Bốn mẫu đã giải mã khớp SHA-256 và mã hóa lại đúng byte với prefix gốc. Sáu cặp tài nguyên đúng byte hai chiều. 44 độ dài từ 136 đến 179 byte khớp với `legacy_bundle.gd` sau từng lượt ba thao tác. CTest Release và ASan/UBSan 5/5, Linux Godot 4.7.2 headless và build Android arm64-v8a, x86_64 đạt. Chưa dùng để đăng nhập hoặc chuyển runtime.
+- PARITY_PASS của `legacy_bundle.gd` và công cụ kiểm thử chỉ áp dụng cho phạm vi GDScript đã có. Quyết định về các hàm khác trong `KTCrypto.cs` vẫn thuộc coverage Unity.
