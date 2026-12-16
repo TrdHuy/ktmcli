@@ -118,10 +118,12 @@ static func guild(ui,driver,wire):
 		assert(not box.panel.visible and wire.sent(driver)==[50101,"9:24"])
 	box.receive(home)
 	box.edit("donate")
-	box.value.text = "10"
+	box.donation.pressed.emit()
+	box.numbers.dialog.edit.text = "10"
+	box.numbers.dialog.accept.pressed.emit()
 	box.submit()
 	box.cancel.pressed.emit()
-	assert(not ui.drain() and box.prompt.visible and box.value.editable and box.value.text=="10")
+	assert(not ui.drain() and box.prompt.visible and not box.donation.disabled and box.donation.text=="10")
 	box.cancel.pressed.emit()
 	driver.send_guild(ui.drain().pop_front())
 	assert(not box.panel.visible and wire.sent(driver)==[50101,"9:24"])

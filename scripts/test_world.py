@@ -78,6 +78,7 @@ CASES = {
     "map_tabs": "map tabs",
     "map_actions": "map actions",
     "activity_windows": "activity windows",
+    "guild_numbers": "guild treasury number limits",
     "guild_query": "guild and world territory",
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",

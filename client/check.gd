@@ -5525,10 +5525,11 @@ func check_treasury():
 	guild.receive(50101,Proto.encode("guild_infomation",{1:24,2:"River",7:900,8:65,10:15,12:"Test"}),actor,tips)
 	view.receive(guild.snapshot().merged({7:"900",9:"0",10:"15","silver":300,"family_rank":1}))
 	view.edit("donate")
-	view.value.text = "301"
-	view.submit()
-	assert(not view.events)
-	view.value.text = "300"
+	view.donation.pressed.emit()
+	view.numbers.dialog.edit.text = "301"
+	view.numbers.dialog.edit.text_changed.emit("301")
+	assert(view.numbers.dialog.edit.text=="300" and not view.events)
+	view.numbers.dialog.accept.pressed.emit()
 	view.submit()
 	assert(not view.events and view.pending)
 	view.submit()
