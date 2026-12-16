@@ -310,8 +310,16 @@ def verify_tcp_log(lines):
         raise RuntimeError("Missing native TCP or dispatch markers")
 
 
+def verify_social_log(lines):
+    if re.search(r"KTM_(?:CONTACTS|TEAM) (?:mismatch|missing|invalid)", lines):
+        raise RuntimeError("Social state mismatch")
+    for marker in ("KTM_TEAM native SNAPSHOT", "KTM_CONTACTS native REQUEST", "KTM_CONTACTS native SNAPSHOT"):
+        if marker not in lines:
+            raise RuntimeError("Missing " + marker)
+
+
 def verify_session_log(lines):
-    if re.search(r"KTM_(?:WORLD_LOGIN|ENTRY|GATES|CLOCK|SKILL_TREE|TRAVEL|GEAR) (?:mismatch|invalid|missing)", lines):
+    if re.search(r"KTM_(?:WORLD_LOGIN|ENTRY|GATES|CLOCK|SKILL_TREE|TRAVEL|GEAR|TEAM|CONTACTS|TASKS) (?:mismatch|invalid|missing)", lines):
         raise RuntimeError("Core session mismatch or missing extension")
     roster = "KTM_WORLD_LOGIN native 20 100 101 ROSTER"
     steps = (roster, "KTM_ENTRY native 104", "KTM_ENTRY native 105",
@@ -340,6 +348,16 @@ def exercise(device, args):
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
+    if getattr(args, "core_social", False) is True:
+        # Open the list only. Avoid player details, invitations and screenshots of contacts.
+        device.tap(1856, 683)
+        device.tap(1859, 966)
+        device.wait("KTM_CONTACTS native SNAPSHOT", 15)
+        device.tap(1490, 247)
+        trace = device.shell("logcat", "-d", "-T", device.start_since, f"--pid={device.pid}", "-s", "godot")
+        verify_social_log(trace)
+        print("PASS native contacts and team", flush=True)
+        return
     if args.portrait_image:
         device.inspect_portraits(args.portrait_image)
     if args.chat:
@@ -383,7 +401,8 @@ def run(device, args):
         if getattr(args, "framing", None):
             device.verify_framing(args.framing, args.navigation, args.native_tcp)
         if getattr(args, "core_session", False) is True:
-            verify_session_log(device.shell("logcat", "-d", "-T", device.start_since, f"--pid={device.pid}", "-s", "godot"))
+            trace = device.shell("logcat", "-d", "-T", device.start_since, f"--pid={device.pid}", "-s", "godot")
+            verify_session_log(trace)
             print("PASS native login, entry, clock, skill tree and gates 28/6", flush=True)
     finally:
         failure = sys.exc_info()[1]
@@ -439,7 +458,13 @@ if __name__ == "__main__":
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     p.add_argument("--core-session", action="store_true", help="Verify QA native login, skill tree and gate decisions")
+    p.add_argument("--core-social", action="store_true", help="Read-only native team and contact checks only")
     args = p.parse_args()
+    if args.core_social:
+        if any((args.gates, args.navigation, args.core_session, args.guest, args.item_image,
+                args.portrait_image, args.settings_image, args.chat, args.clock, args.login_audio, args.perf)):
+            p.error("--core-social is a focused read-only check")
+        args.team = True
     if args.core_session and not (args.native_tcp and args.navigation and args.gates):
         p.error("--core-session requires --native-tcp --navigation --gates")
     if args.native_tcp and args.framing != "native":

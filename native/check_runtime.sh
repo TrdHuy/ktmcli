@@ -4,8 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
+suites=("$@")
+if (( ! ${#suites[@]} )); then
+    suites=(commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups)
+fi
+for name in "${suites[@]}"; do
+    [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
+done
 for mode in compare native; do
-    for suite in commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups; do
+    for suite in "${suites[@]}"; do
         python3 native/runtime.py "$mode" "${G:?set G}" --headless --path client --quit-after 600 \
             --script "$PWD/scripts/test_core_$suite.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
         if grep -Eq 'ERROR:|mismatch|missing extension' "$log"; then

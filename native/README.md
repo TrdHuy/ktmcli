@@ -46,3 +46,14 @@ python3 native/runtime.py native bash scripts/package.sh
 Chế độ `compare` so từng mảng byte gửi, từng danh sách gói nhận và cờ lỗi của bộ đọc. Chỉ kết quả GDScript được đưa tiếp vào phiên. Chế độ `native` sử dụng kết quả C++ cho cả hai chiều. Mỗi kết nối có bộ đọc riêng. Socket, điều phối và trạng thái game vẫn do client quản lý. Log chỉ ghi dấu TX/RX, không ghi nội dung gói.
 
 Khi ghép với #128 từ e245c94, thêm `--framing compare` hoặc `--framing native` cho runner tablet cùng APK tương ứng. Bài kiểm tra phải thấy cả hai chiều và không có báo lỗi đối chiếu. Chạy lại lệnh đóng gói thường để quay về GDScript. Không thay bản cài của người chơi.
+
+### Smoke test theo phần vừa sửa
+
+Sau khi build Linux incremental, truyền tên các bộ cần chạy cho script. Mỗi bộ chạy ở hai chế độ compare và native, không kết nối máy chủ.
+
+```sh
+JOBS=3 bash native/build.sh linux
+bash native/check_runtime.sh team contacts groups commerce
+```
+
+Không truyền tên sẽ chạy toàn bộ, dành cho kiểm tra tích hợp. Trên tablet QA định sẵn, dùng scripts/tablet_smoke.py với --serial, --apk và --core-social để chỉ xem tổ đội và danh sách bạn bè sau khi vào game. Có thể truyền --team-image để lưu ảnh tổ đội. Không chụp danh sách bạn bè, không gửi lời mời. Không ghép --core-social với --core-session hoặc --gates.

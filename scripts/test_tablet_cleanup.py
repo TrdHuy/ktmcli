@@ -23,6 +23,20 @@ class TabletCleanup(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 app.verify_session_log("\n".join(bad))
 
+    def test_social_only(self):
+        self.args.core_social = self.args.team = True
+        lines = ["KTM_TEAM native SNAPSHOT", "KTM_CONTACTS native REQUEST", "KTM_CONTACTS native SNAPSHOT"]
+        self.device.start_since, self.device.pid = "100", "42"
+        self.device.shell.return_value = "\n".join(lines)
+        app.run(self.device, self.args)
+        self.device.inspect_team.assert_called_once()
+        self.device.open_bag.assert_not_called()
+        self.device.gate_rounds.assert_not_called()
+        self.assertEqual(self.device.mock_calls[-1], call.stop())
+        for bad in (lines[1:], lines[:-1], lines + ["KTM_TEAM mismatch"]):
+            with self.assertRaises(RuntimeError):
+                app.verify_social_log("\n".join(bad))
+
     def test_inspect_only(self):
         self.args.item_image = "detail.png"
         app.run(self.device, self.args)
