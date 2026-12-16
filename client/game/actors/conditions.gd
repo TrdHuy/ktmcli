@@ -9,7 +9,10 @@ const PULL := 15
 const DISABLED := [HURT,STUN,10,12,SHOVE,PULL,18]
 const COLORS := {4:Color("52bfff"),5:Color("ffa229"),11:Color("52bfff"),21:Color("149900")}
 var opacity = preload("res://game/actors/opacity.gd").new()
+# Wound uses the full duration, even after the first update. Track elapsed
+# time separately and round each addition to the same precision as the actor.
 var active := {}
+var elapsed := PackedFloat32Array()
 # The reference walks dictionary slots when mixing colors. A replacement
 # reuses the most recently freed slot, even if it held a colorless state.
 var slots:Array[int] = []
@@ -55,7 +58,10 @@ func change(row:Dictionary,point:Vector2,motion) -> Dictionary:
 				slots[free_slots.pop_back()] = key
 			else:
 				slots.append(key)
-		active[key] = row[3]
+		if elapsed.size()<=key:
+			elapsed.resize(key+1)
+		elapsed[key] = 0.0
+		active[key] = Vector2(row[3],0).x
 		if not move_allowed():
 			motion.cancel()
 		if key in [PULL,SHOVE]:
@@ -68,9 +74,10 @@ func change(row:Dictionary,point:Vector2,motion) -> Dictionary:
 func advance(dt:float):
 	if not active:
 		return
+	var tick := Vector2(dt,0).x
 	for key in slots:
 		if key<0:
 			continue
-		active[key] -= dt
-		if active[key]<=0:
+		elapsed[key] += tick
+		if elapsed[key]>=active[key]:
 			remove(key)
