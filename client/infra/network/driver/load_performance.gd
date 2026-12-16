@@ -1,0 +1,156 @@
+extends RefCounted
+
+# Durations use a monotonic clock. Never pass payloads, credentials or URLs.
+const COMMANDS := {100:"login_on",101:"role_list",104:"init_game",105:"sync_time",106:"play_game",123:"map_change",124:"enter_map"}
+var enabled := false
+var sequence := 0
+var active := 0
+var journey := ""
+var destination := -1
+var portal_id := -1
+var attempt := 0
+var started := 0
+var changed := 0
+var previous := ""
+var stages := ""
+var requests := {}
+var waiting_for_move := false
+var origin := Vector2.ZERO
+var startup_age := 0
+
+static func requested(development:bool,query:String,extra:bool) -> bool:
+	return development and (extra or "ktmLoadPerf=1" in query.trim_prefix("?").split("&"))
+
+func boot(query:String):
+	var dev := OS.has_feature("debug") or OS.has_feature("qa_load_perf")
+	if not dev:
+		return
+	var extra := false
+	if OS.get_name()=="Android" and Engine.has_singleton("AndroidRuntime"):
+		var activity = Engine.get_singleton("AndroidRuntime").getActivity()
+		if activity!=null:
+			extra = activity.getIntent().getBooleanExtra("ktmLoadPerf",false)
+	enabled = requested(dev,query if OS.has_feature("web") else "",extra)
+	if enabled:
+		startup_age = Time.get_ticks_msec()
+		begin("startup")
+		mark("engine_ready")
+
+func write(id:int,stage:String,detail:String):
+	print("[KTMLoadPerf] flow=",id," stage=",stage," ",detail)
+
+func begin(kind:String,map_id:=-1):
+	if not enabled:
+		return
+	finish("interrupted")
+	sequence += 1
+	active = sequence
+	journey = kind
+	destination = map_id
+	requests.clear()
+	waiting_for_move = false
+	started = Time.get_ticks_msec()
+	previous = ""
+	stages = ""
+	mark("begin")
+
+const REGION_STAGES := {"initialize":"scene_objects","music":"map_music","components":"map_tiles","unpack":"map_unpack"}
+
+func prepared(flow:int,measure:Dictionary):
+	if not flow or flow!=active:
+		return
+	for event in measure.get("region_stages",[]):
+		mark(REGION_STAGES[event[0]],event[1])
+
+func mark(stage:String,at:=-1):
+	if not active or stage==previous:
+		return
+	var now := Time.get_ticks_msec() if at<0 else at
+	if previous:
+		stages += " %sMs=%d"%[previous,now-changed]
+	previous = stage
+	changed = now
+	write(active,stage,"journey=%s map=%d sinceStartMs=%d"%[journey,destination,now-started])
+
+func finish(result:String):
+	if not active:
+		return
+	var now := Time.get_ticks_msec()
+	var total := now-started+(startup_age if journey=="startup" else 0)
+	write(active,"summary","journey=%s map=%d result=%s totalMs=%d%s %sMs=%d"%[journey,destination,result,total,stages,previous,now-changed])
+	active = 0
+
+func send(command:int):
+	if active and COMMANDS.has(command):
+		requests[command] = [active,Time.get_ticks_msec()]
+		write(active,"server_send","command="+COMMANDS[command])
+
+func receive(command:int):
+	if requests.has(command):
+		var span:Array = requests[command]
+		requests.erase(command)
+		write(span[0],"server_receive","command=%s ms=%d"%[COMMANDS[command],Time.get_ticks_msec()-span[1]])
+
+func portal(map_id:int,key:int,serial:int,gate:Dictionary={}):
+	if not enabled:
+		return
+	# A repeated trigger replaces the timer, even when no reply could
+	# be associated. This is not proof that the server received a packet.
+	if active and journey=="portal" and requests.has(123):
+		write(active,"portal_pending","map=%d key=%d attempt=%d elapsedMs=%d"%[destination,portal_id,attempt,Time.get_ticks_msec()-requests[123][1]])
+	begin("portal",map_id)
+	portal_id = key
+	attempt = serial
+	if active and gate.has("distance") and gate.has("radius"):
+		write(active,"portal_check","gate=%d attempt=%d distance=%.2f radius=%.2f"%[key,serial,gate.distance,gate.radius])
+	send(123)
+
+func response(map_id:int,key:int,serial:int,code:int):
+	if not active or journey!="portal" or not requests.has(123):
+		return
+	# Errors 0..4 can carry only the role and error code. Preserve the
+	# unresolved request rather than charging a stale reply to this attempt.
+	if map_id!=destination or portal_id!=key or (serial>0 and serial!=attempt):
+		write(active,"portal_reply_unmatched","map=%d key=%d attempt=%d code=%d"%[map_id,key,serial,code])
+		return
+	receive(123)
+	if code!=-1:
+		finish("portal_rejected")
+
+func loading(map_id:int):
+	if not enabled:
+		return
+	if not active or (journey!="enter_game" and (journey!="portal" or destination!=map_id)):
+		begin("map_load",map_id)
+	destination = map_id
+	mark("overlay_open")
+
+func reveal(hero:Vector2):
+	if active:
+		origin = hero
+		waiting_for_move = true
+		mark("overlay_closed")
+		if RenderingServer.frame_post_draw.is_connected(rendered):
+			RenderingServer.frame_post_draw.disconnect(rendered)
+		RenderingServer.frame_post_draw.connect(rendered.bind(active),CONNECT_ONE_SHOT)
+
+func rendered(id:int):
+	if id==active:
+		finish("world_frame")
+
+func movement(hero:Vector2):
+	if waiting_for_move and hero!=origin:
+		waiting_for_move = false
+		write(sequence,"first_step","sinceStartMs=%d"%(Time.get_ticks_msec()-started))
+
+const CONFIG_NAMES := ["actor_sheets","effect_icons","spells","items","atlases","tables","sound_visual","travel","hud","interface_icons","portraits","elements"]
+
+func resources(measure:Dictionary):
+	if active:
+		write(active,"resources","networkMs=%d bytes=%d cacheHits=%d decodeMs=%d"%[
+			measure.get("network",0),measure.get("bytes",0),measure.get("hits",0),measure.get("decode",0)])
+		for sample in measure.get("requests",[]):
+			write(active,"resource_request","kind=%s status=%d ms=%d bytes=%d firstObservedMs=%d bodyMs=%d"%[
+				sample.kind,sample.status,sample.ms,sample.bytes,sample.first,sample.body])
+		for index in measure.get("times",{}):
+			write(active,"config_group","name=%s ms=%d"%[CONFIG_NAMES[index],floori(measure.times[index]/1000.0)])

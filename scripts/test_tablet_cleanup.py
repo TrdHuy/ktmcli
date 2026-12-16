@@ -1,0 +1,89 @@
+"""No device, credentials or network required."""
+import contextlib
+import io
+import signal
+import unittest
+from unittest.mock import Mock, call, patch
+import tablet_smoke as app
+
+
+class TabletCleanup(unittest.TestCase):
+    def setUp(self):
+        self.args = Mock(perf=False, team=False, team_image=None, portrait_image=None,
+                         chat=False, item_image=None, settings_image=None, evidence=None, gates=False, clock=False)
+        self.device = Mock(spec=app.Tablet)
+
+    def test_inspect_only(self):
+        self.args.item_image = "detail.png"
+        app.run(self.device, self.args)
+        self.device.tap.assert_called_once_with(603, 373)
+        self.device.wait.assert_called_once_with("BAG_SELECTED", 10)
+        self.device.capture.assert_called_with("detail.png")
+        self.device.gate_rounds.assert_not_called()
+        self.assertEqual(self.device.mock_calls[-1], call.stop())
+
+    def test_success(self):
+        app.run(self.device, self.args)
+        self.device.stop.assert_called_once_with()
+        self.assertEqual(self.device.mock_calls[-1], call.stop())
+
+    def test_start_and_interaction_failures(self):
+        for action, error in (("start", TimeoutError()), ("open_bag", AssertionError()),
+                              ("verify_perf", KeyboardInterrupt())):
+            device = Mock(spec=app.Tablet)
+            getattr(device, action).side_effect = error
+            with self.assertRaises(type(error)):
+                app.run(device, self.args)
+            device.stop.assert_called_once_with()
+
+    def test_timeout_signal(self):
+        self.device.start.side_effect = lambda *a: app.terminate(signal.SIGTERM, None)
+        with self.assertRaises(SystemExit) as result:
+            app.run(self.device, self.args)
+        self.assertEqual(result.exception.code, 143)
+        self.device.stop.assert_called_once_with()
+
+    def test_invalid_install_never_stops_app(self):
+        self.device.install.side_effect = RuntimeError()
+        with self.assertRaises(RuntimeError):
+            app.run(self.device, self.args)
+        self.device.stop.assert_not_called()
+
+    def test_cleanup_error_is_visible(self):
+        self.device.stop.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            app.run(self.device, self.args)
+        self.device.start.side_effect = ValueError("original")
+        with contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaisesRegex(ValueError, "original"):
+            app.run(self.device, self.args)
+        self.assertIn("cleanup failed", err.getvalue())
+
+    def test_only_qa_package_on_expected_model(self):
+        tablet = app.Tablet("test-tablet")
+        tablet.adb = Mock(side_effect=[b"other"])
+        with self.assertRaises(RuntimeError):
+            tablet.stop()
+        self.assertEqual(tablet.adb.call_count, 1)
+        tablet.adb = Mock(side_effect=[b"SM-X236B", b"", b""])
+        tablet.stop()
+        self.assertEqual(tablet.adb.call_args_list[1], call("shell", "am", "force-stop", "org.wayfarerlab.audit"))
+        self.assertEqual(tablet.cmd, ["adb", "-s", "test-tablet"])
+
+
+    @patch("tablet_smoke.time.sleep")
+    def test_still_running_is_a_failure(self, sleep):
+        tablet = app.Tablet("test-tablet")
+        tablet.adb = Mock(side_effect=[b"SM-X236B", b""] + [b"123"] * 10)
+        with self.assertRaisesRegex(RuntimeError, "still running"):
+            tablet.stop()
+
+    def test_pid_check_error_is_visible(self):
+        tablet = app.Tablet("test-tablet")
+        tablet.adb = Mock(side_effect=[b"SM-X236B", b"", TimeoutError()])
+        with self.assertRaises(TimeoutError):
+            tablet.stop()
+        self.assertEqual(tablet.adb.call_args.args, ("shell", f"pidof {app.PACKAGE} || test $? -eq 1"))
+
+
+if __name__ == "__main__":
+    unittest.main()

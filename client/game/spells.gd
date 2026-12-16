@@ -1,0 +1,90 @@
+extends RefCounted
+
+const Attributes = preload("res://game/attributes.gd")
+var data:Dictionary
+
+func _init(source:Dictionary):
+	data = source
+
+func skill(id:int) -> Dictionary:
+	return data.skills.get(str(id),{})
+
+func properties(id:int,level:int) -> Dictionary:
+	var row := skill(id)
+	if row.is_empty():
+		return {}
+	return at_level(data.curves.get(row.RawPropertiesConfig,{}),level)
+
+func enchant(id:int,related:int,level:int) -> Dictionary:
+	var effects:Dictionary = data.enchant.get(str(id),{}).get("related",{})
+	return at_level(effects.get(str(related),{}),level)
+
+func automatic(id:int,level:int) -> Dictionary:
+	var entry:Dictionary = data.auto.get(str(id),{})
+	if entry.is_empty() or level<1 or level>100:
+		return {}
+	var result := {}
+	for key in ["CastPercent","CastSkillLevel","DelayPerCast","MaxCastCount"]:
+		result[key] = int(entry[key+"ByLevel"][level-1])
+	return result
+
+func at_level(effects:Dictionary,level:int) -> Dictionary:
+	var result := {}
+	if level<1 or level>100:
+		return result
+	for key in effects:
+		var values := [0,0,0]
+		var types := [0,0,0]
+		for field in effects[key]:
+			var column:Array = effects[key][field]
+			if level>=column[1]:
+				values[int(field)-1] = int(column[2][level-1])
+				types[int(field)-1] = int(column[0])
+		result[int(key)] = Attributes.make(int(key),values,types)
+	return result
+
+# Resolve once for a tooltip, including its next-level preview and chained skills.
+# A learned skill contributes at its effective byte level, never pending allocation.
+func support(learned,faction:int,route:int) -> Dictionary:
+	var result := {}
+	if not learned is Array:
+		return result
+	for row in learned:
+		if row.get(3,0)<=0:
+			continue
+		var level := (int(row[3])+int(row.get(6,0))) & 255
+		var definition := skill(row[2])
+		if level<1 or not definition:
+			continue
+		if int(definition.get("FactionID",0)) not in [0,faction] or int(definition.get("SubID",0)) not in [0,route]:
+			continue
+		var curve:Dictionary = data.curves.get(definition.get("RawPropertiesConfig",""),{})
+		for key in ["221","1793","1794","1795","1796","1797","1798"]:
+			if not curve.has(key):
+				continue
+			var attrib := at_level({key:curve[key]},level)
+			if not attrib:
+				continue
+			var values:Array = attrib[int(key)].values
+			if key=="221":
+				if values[1]>0:
+					for target in data.get("enchant",{}).get(str(values[0]),{}).get("related",{}):
+						var bonus:Dictionary = result.get_or_add(int(target),{"damage":0,"props":{}})
+						merge_values(bonus.props,enchant(values[0],int(target),values[1]))
+			else:
+				var bonus:Dictionary = result.get_or_add(values[0],{"damage":0,"props":{}})
+				bonus.damage = add_int32(bonus.damage,values[1])
+	return result
+
+static func add_int32(a:int,b:int) -> int:
+	return ((a+b)<<32)>>32
+
+# PropertyDictionary adds the three values in-place without replacing the
+# original type metadata, unlike the binary attribute operator.
+static func merge_values(base:Dictionary,extra:Dictionary):
+	for key in extra:
+		if base.has(key):
+			for i in 3:
+				base[key].values[i] = add_int32(base[key].values[i],extra[key].values[i])
+		else:
+			base[key] = extra[key].duplicate(true)

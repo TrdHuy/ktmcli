@@ -1,0 +1,230 @@
+extends Control
+
+const TITLES := ["Nhạc nền:","Âm hiệu:","Tầm nhìn","Ẩn tên đối tượng khác","Ẩn thanh máu đối tượng khác",
+	"Ẩn nhân vật","Ẩn người chơi khác","Ẩn quái và NPC","Ẩn hiệu ứng xuất chiêu","Ẩn hiệu ứng nổ","Ẩn hiệu ứng đạn",
+	"Ẩn hiệu ứng Buff","Hủy hiệu ứng đổ viền","Ẩn hiệu ứng cường hóa vũ khí","Chất lượng hiệu ứng:"]
+const QUALITY := ["Vô hiệu hóa","Trung bình","Vừa","Cao"]
+# Display order differs from the two serialized effect flags.
+const OPTIONS := [3,4,5,6,7,8,9,11,10,12,13]
+const FRAME := Vector2(1588,999)
+const CANVAS := Vector2(2230,1080)
+var events := []
+var launch := Button.new()
+var panel := Panel.new()
+var leave := Button.new()
+var outfit := Button.new()
+var save := Button.new()
+var close := Button.new()
+var quit_game := Button.new()
+var scroll := ScrollContainer.new()
+var controls := []
+var readouts := {}
+var decorations := []
+var sheet:Texture2D
+
+func _ready():
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hide()
+	add_child(launch)
+	launch.position = Vector2(540,130)
+	launch.size = Vector2(126,45)
+	launch.text = "Cài đặt"
+	launch.pressed.connect(func(): events.append({"op":"settings"}))
+	add_child(panel)
+	panel.hide()
+	panel.size = FRAME
+	image(Rect2(Vector2.ZERO,FRAME),Rect2(0,0,1588,999))
+	for row in [["Âm thanh",128],["Tầm nhìn",334],["Hiển thị",457]]:
+		var y:int = row[1]
+		image(Rect2(73,y-13,25,25),Rect2(165,1034,25,25))
+		label(panel,row[0],Rect2(117,y-29,190,58),36)
+		image(Rect2(312,y,1168,4),Rect2(110,1034,49,4))
+	image(Rect2(314,160,42,45),Rect2(200,1034,42,45))
+	image(Rect2(310,238,48,39),Rect2(250,1034,48,39))
+	controls.resize(TITLES.size())
+	for i in [0,1,2,14]:
+		add_slider(i)
+	add_options()
+	var tip := RichTextLabel.new()
+	tip.bbcode_enabled = true
+	tip.scroll_active = false
+	tip.mouse_filter = MOUSE_FILTER_IGNORE
+	tip.position = Vector2(82,907)
+	tip.size = Vector2(1184,78)
+	tip.add_theme_font_size_override("normal_font_size",22)
+	tip.text = "[color=yellow][u]Khuyến nghị:[/u][/color] Vì lý do [color=#1af4ff]hiệu năng[/color], với thiết bị [color=green]Android[/color] tầm trung, nên chọn mức thiết lập [color=orange]Trung bình[/color], trong khi với thiết bị [color=green]iOS[/color] có thể chọn mức thiết lập [color=orange]Chất lượng cao[/color] để nâng cao trải nghiệm."
+	panel.add_child(tip)
+	make_button(close,Rect2(1464,0,124,109),"Đóng")
+	make_button(save,Rect2(1286,883,250,70),"Lưu")
+	make_button(quit_game,Rect2(1489,247,198,192),"Thoát\nGame")
+	close.pressed.connect(finish.bind(false))
+	save.pressed.connect(finish.bind(true))
+	quit_game.pressed.connect(func(): events.append({"op":"confirm_quit"}))
+	# Keep existing QA shortcuts outside the game frame.
+	make_button(leave,Rect2(-278,700,242,76),"Thoát QA")
+	make_button(outfit,Rect2(-278,790,242,76),"Trang phục")
+	leave.pressed.connect(request.bind("leave"))
+	outfit.pressed.connect(request.bind("outfit"))
+
+func make_button(button:Button,area:Rect2,caption:String):
+	panel.add_child(button)
+	button.focus_mode = FOCUS_NONE
+	button.position = area.position
+	button.size = area.size
+	button.text = caption
+	button.tooltip_text = caption
+	button.add_theme_font_size_override("font_size",32)
+
+func image(area:Rect2,region:Rect2):
+	var node := TextureRect.new()
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.position = area.position
+	node.size = area.size
+	panel.add_child(node)
+	decorations.append([node,region])
+
+func label(container:Control,caption:String,area:Rect2,font_size:=30) -> Label:
+	var node := Label.new()
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	node.add_theme_font_size_override("font_size",font_size)
+	node.add_theme_constant_override("outline_size",3)
+	node.text = caption
+	node.position = area.position
+	node.size = area.size
+	container.add_child(node)
+	return node
+
+func add_slider(index:int):
+	var y:int = {0:182,1:258,2:389,14:880}[index]
+	var area := Rect2(382,y-26,924,52)
+	if index==2:
+		area = Rect2(173,y-26,1133,52)
+	elif index==14:
+		area = Rect2(404,y-26,405,52)
+	if index!=2:
+		label(panel,TITLES[index],Rect2(82 if index==14 else 163,y-24,317,48))
+	var value := label(panel,"",Rect2(839 if index==14 else 1324,y-24,290,48))
+	var slider := HSlider.new()
+	panel.add_child(slider)
+	slider.position = area.position
+	slider.size = area.size
+	slider.min_value = 150 if index==2 else 0
+	slider.max_value = 450 if index==2 else (3 if index==14 else 1)
+	slider.step = 0 if index<2 else 1
+	slider.value_changed.connect(update_text.bind(index))
+	readouts[index] = value
+	controls[index] = slider
+
+func add_options():
+	panel.add_child(scroll)
+	scroll.position = Vector2(166,486)
+	scroll.size = Vector2(1257,362)
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	var contents := Control.new()
+	contents.custom_minimum_size = Vector2(1525,356)
+	scroll.add_child(contents)
+	for cell in OPTIONS.size():
+		var index:int = OPTIONS[cell]
+		var box := CheckBox.new()
+		contents.add_child(box)
+		box.position = Vector2(floori(cell/4.0)*515,(cell%4)*95)
+		box.size = Vector2(495,70)
+		box.accessibility_name = TITLES[index]
+		box.focus_mode = FOCUS_NONE
+		for style_name in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+			box.add_theme_stylebox_override(style_name,StyleBoxEmpty.new())
+		var caption := label(box,TITLES[index],Rect2(94,0,400,70))
+		var font := caption.get_theme_font("font")
+		var font_size := 30
+		while font_size>22 and font.get_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>400:
+			font_size -= 1
+		caption.add_theme_font_size_override("font_size",font_size)
+		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		controls[index] = box
+
+func region(rect:Rect2) -> AtlasTexture:
+	var result := AtlasTexture.new()
+	result.atlas = sheet
+	result.region = rect
+	result.filter_clip = true
+	return result
+
+func style(rect:Rect2) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = region(rect)
+	return box
+
+func artwork(texture:Texture2D):
+	if not texture or texture==sheet or texture.get_size()!=Vector2(1588,1080):
+		return
+	sheet = texture
+	for icon in decorations:
+		icon[0].texture = region(icon[1])
+	for index in OPTIONS:
+		controls[index].add_theme_icon_override("checked",region(Rect2(1330,1000,70,70)))
+		controls[index].add_theme_icon_override("unchecked",region(Rect2(1250,1000,70,70)))
+	for index in readouts:
+		var slider:HSlider = controls[index]
+		var track := style(Rect2(0,1000,912,32))
+		track.texture_margin_top = 16
+		track.texture_margin_bottom = 16
+		slider.add_theme_stylebox_override("slider",track)
+		for suffix in ["","_highlight"]:
+			slider.add_theme_icon_override("grabber"+suffix,region(Rect2(60,1034,45,45)))
+			slider.add_theme_stylebox_override("grabber_area"+suffix,style(Rect2(0,1034,49,24)))
+	for key in [save,close,quit_game]:
+		var rect := Rect2(920,1000,250,70) if key==save else (Rect2(1180,1000,64,64) if key==close else Rect2(1410,1000,49,60))
+		if key!=quit_game:
+			key.text = ""
+		for state in ["normal","hover","pressed","hover_pressed"]:
+			key.add_theme_stylebox_override(state,style(rect))
+
+func percent(amount:float) -> int:
+	# Match the two single-precision operations before the integer cast.
+	return int(PackedFloat32Array([PackedFloat32Array([amount])[0]*100.0])[0])
+
+func update_text(amount:float,index:int):
+	var text := str(int(amount))
+	if index<2:
+		text = "%d%%"%percent(amount)
+	elif index==14:
+		text = QUALITY[int(amount)]
+	readouts[index].text = text
+
+func layout(view:Vector2):
+	size = view
+	var factor := minf(view.x/CANVAS.x,view.y/CANVAS.y)
+	panel.scale = Vector2.ONE*factor
+	panel.position = (view-FRAME*factor)/2
+
+func open(values:Array):
+	if panel.visible:
+		return
+	for i in controls.size():
+		if i in OPTIONS:
+			controls[i].button_pressed = values[i]==1
+		else:
+			controls[i].value = values[i]/100.0 if i<2 else values[i]
+			update_text(controls[i].value,i)
+	scroll.scroll_horizontal = 0
+	panel.show()
+
+func request(op:String):
+	events.append({"op":op})
+	panel.hide()
+
+func finish(commit:bool):
+	if not panel.visible:
+		return
+	if commit:
+		var values := []
+		for i in controls.size():
+			if i in OPTIONS:
+				values.append(int(controls[i].button_pressed))
+			else:
+				values.append(percent(controls[i].value) if i<2 else int(controls[i].value))
+		events.append({"op":"save_settings","values":values})
+	panel.hide()

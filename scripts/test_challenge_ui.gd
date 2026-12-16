@@ -1,0 +1,81 @@
+extends SceneTree
+
+const Access = preload("res://ui/account/login/access.gd")
+const ChallengePanel = preload("res://ui/challenge.gd")
+const Countdown = preload("res://ui/account/login/challenge_time.gd")
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	var form := Access.new()
+	root.add_child(form)
+	form.layout(Vector2(1280,720))
+	form.show()
+	form.open("register")
+	var fixture := {"page":"local","text":"DEMO12","marked":[1,3,4],"seconds":30}
+	form.render(fixture)
+	assert(form.submit.text.ends_with("0:29") and form.refresh.visible)
+	assert(form.glyphs.visible and form.glyphs.slots.get_child_count()==6)
+	for index in 6:
+		var box := form.glyphs.slots.get_child(index)
+		var glyph:Label = box.get_child(0)
+		assert(glyph.scale.x>=0.7999 and glyph.scale.x<=1.2001 and glyph.scale.y>=0.7999 and glyph.scale.y<=2.3001)
+		assert(absf(glyph.rotation_degrees)<=30.001 and glyph.text==fixture.text[index])
+		assert(box.get_theme_stylebox("panel").border_width_top==(4 if index in fixture.marked else 0))
+	var overlay := form.glyphs.noise.texture
+	assert(overlay.get_size()==Vector2(form.glyphs.EXTENT))
+	form.entries.answer.text = "demo"
+	form.refresh.pressed.emit()
+	assert(form.events.pop_front().action=="refresh")
+	form.render(fixture)
+	assert(form.entries.answer.text=="demo" and form.glyphs.noise.texture!=overlay)
+	var generated := Image.create(864,720,false,Image.FORMAT_RGBA8)
+	generated.fill(Color.WHITE)
+	form.glyphs.sheet = ImageTexture.create_from_image(generated)
+	form.render(fixture)
+	assert(not form.glyphs.prompt.visible and form.glyphs.caption.texture.region==Rect2(52,640,760,80))
+	for index in 6:
+		var textured:TextureRect = form.glyphs.slots.get_child(index).get_child(0)
+		var region:Rect2 = textured.texture.region
+		assert(region.size==Vector2(96,80) and textured.texture.filter_clip)
+		var slot := int(region.position.x/96)+int(region.position.y/80)*9
+		assert(slot>=0 and slot<72 and form.glyphs.ALPHABET[slot%36]==fixture.text[index])
+	form.glyphs.sheet = ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	form.render(fixture)
+	assert(form.glyphs.prompt.visible and form.glyphs.caption.texture==null)
+	assert(form.glyphs.slots.get_child(0).get_child(0) is Label)
+	form._process(30)
+	form._process(1)
+	assert(form.events.size()==1 and form.events.pop_front().action=="refresh")
+	form.render({"page":"email","address":"sample@example.invalid","seconds":60})
+	assert(form.entries.answer.text.is_empty() and not form.refresh.visible)
+	assert(form.glyphs.noise.texture==null and form.glyphs.slots.get_child_count()==0)
+	assert(form.title.text.contains("sample@example.invalid") and form.submit.text.ends_with("0:59"))
+	form._process(59)
+	assert(form.submit.text.ends_with("0:00"))
+	form._process(1)
+	assert(form.events.pop_front().action=="cancel" and not form.modal.visible)
+	assert(Countdown.display(3601)=="1 giờ" and Countdown.display(86401)=="1 ngày")
+	form.free()
+	var popup := ChallengePanel.new()
+	root.add_child(popup)
+	popup.layout(Vector2(1280,720))
+	var image := Image.create(24,16,false,Image.FORMAT_RGB8)
+	image.fill(Color.GOLD)
+	var image_case := {1:image.save_png_to_buffer(),2:["A","B"]}
+	popup.present(image_case)
+	popup.confirm()
+	assert(popup.submit.disabled and popup.events.is_empty())
+	popup._process(0.01)
+	assert(popup.selected==0 and popup.choices.get_child(0).button_pressed)
+	popup.choices.get_child(1).button_pressed = true
+	popup.choices.get_child(1).pressed.emit()
+	assert(popup.selected==1 and not popup.choices.get_child(0).button_pressed)
+	popup.present(image_case)
+	assert(popup.selected==-1 and popup.submit.disabled)
+	popup._process(30)
+	assert(not popup.visible and popup.events.is_empty())
+	popup.free()
+	print("PASS challenge ui refresh, expiry, email and manual options")
+	quit()

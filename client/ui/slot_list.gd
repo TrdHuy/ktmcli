@@ -1,0 +1,87 @@
+extends ColorRect
+
+const Item = preload("res://ui/item_box.gd")
+const Region = preload("res://ui/recharge_card.gd")
+const Markup = preload("res://ui/hud/markup.gd")
+const RANDOM := "Danh sách vật phẩm ngẫu nhiên nhận được."
+const WELFARE := "Danh sách vật phẩm khi nhận sẽ nhận được <color=orange>ngẫu nhiên</color> <color=green>một món</color>."
+var frame := Panel.new()
+var heading := RichTextLabel.new()
+var scroll := ScrollContainer.new()
+var rewards := HBoxContainer.new()
+var back := Button.new()
+var events := []
+var report_choice := false
+
+func place(node:Control,rect:Rect2):
+	frame.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
+
+func _ready():
+	hide()
+	color = Color(0,0,0,0.392)
+	add_child(frame)
+	frame.size = Vector2(551.04,398)
+	var title := Label.new()
+	place(title,Rect2(31,25,395,50))
+	title.text = "Danh sách vật phẩm"
+	title.add_theme_font_size_override("font_size",36)
+	title.add_theme_color_override("font_color",Color("ffe900"))
+	place(back,Rect2(451,0,100,100))
+	back.tooltip_text = "Đóng"
+	back.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	back.pressed.connect(dismiss)
+	place(heading,Rect2(30.52,99.34,494.63,118.23))
+	heading.bbcode_enabled = true
+	heading.scroll_active = false
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL
+	heading.add_theme_font_size_override("normal_font_size",28)
+	place(scroll,Rect2(30.52,234,494.63,120))
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.add_child(rewards)
+	rewards.add_theme_constant_override("separation",20)
+
+func layout(view:Vector2):
+	size = view
+	var factor := minf(view.x/2230.0,view.y/1080.0)
+	frame.scale = Vector2.ONE*factor
+	frame.position = (view-frame.size*factor)/2-Vector2(0,16.93)*factor
+
+func decorate(sheet:Texture2D):
+	if sheet:
+		var style := StyleBoxTexture.new()
+		style.texture = sheet
+		style.region_rect = Rect2(823,953,450,380)
+		frame.add_theme_stylebox_override("panel",style)
+	else:
+		frame.remove_theme_stylebox_override("panel")
+	back.icon = Region.region(sheet,Rect2(648,953,42,50)) if sheet else null
+	back.flat = sheet!=null
+	back.text = "" if sheet else "Đóng"
+
+func display(options:Array,textures:Dictionary,description:=RANDOM,select_only:=false):
+	dismiss()
+	decorate(textures.get("hand_skill"))
+	report_choice = select_only
+	heading.text = Markup.colors(description)
+	for option in options:
+		var box := Item.new()
+		rewards.add_child(box)
+		box.custom_minimum_size = Vector2(120,120)
+		box.display(option,textures,false)
+		box.pressed.connect(inspect.bind(option.source))
+	scroll.scroll_horizontal = 0
+	show()
+
+func inspect(row:Dictionary):
+	if visible:
+		events.append({"op":"reward_selected" if report_choice else "inspect_item","row":row})
+
+func dismiss():
+	hide()
+	for box in rewards.get_children():
+		rewards.remove_child(box)
+		box.queue_free()
+	events.clear()

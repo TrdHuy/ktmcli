@@ -1,6 +1,7 @@
 """One install, process restarts and a changing loopback origin on a disposable AVD."""
 
 import hashlib
+import json
 import os
 import sys
 import subprocess
@@ -36,7 +37,7 @@ def adb(*args):
 
 def wait(pid, token):
     for _ in range(100):
-        lines = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+        lines = adb("logcat", "-d", "-T", os.environ["GODOT_LAUNCH_TIME"], "--pid=" + pid, "-s", "godot").decode()
         if token in lines:
             assert "SCRIPT ERROR" not in lines, lines
             return lines
@@ -52,8 +53,20 @@ def launch(mode, version, expected, reason=""):
     adb("shell", "am", "force-stop", pkg)
     (folder / "mode").write_text(mode)
     start = len(trace.read_text().splitlines())
+    # A long-running emulator can reuse a PID from an older APK.
+    os.environ["GODOT_LAUNCH_TIME"] = adb("shell", "date", "+%s.%3N").decode().strip()
     adb("shell", "am", "start", "-W", "-n", pkg + "/com.godot.game.GodotAppLauncher")
     pid = adb("shell", "pidof", pkg).decode().strip()
+    if mode == "v1" and expected:
+        wait(pid, "CONFIG_READY v1")
+        time.sleep(0.22)
+        shot("config-ready")
+    if mode in ("bad", "cut") or (mode == "v2" and expected):
+        wait(pid, "UPDATE_CONFIRM")
+        time.sleep(0.4)
+        if mode == "v2":
+            shot("update-confirm")
+        adb("shell", "input", "tap", "790", "665")
     lines = wait(pid, "VILLAGE_READY")
     requests = [row.split()[1] for row in trace.read_text().splitlines()[start:]]
     marker = "CONTENT phase=ready version=" + version + " reason=" + reason
@@ -89,13 +102,18 @@ def check_installed():
 
 
 check_installed()
-pid = launch("v1", "v1", ["/world.zip", "/actors.zip"])
+first = json.loads((folder / "v1/catalog.json").read_bytes())
+cold = ["/loading.png"] if "loading" in first else []
+cold += ["/world.zip", "/actors.zip"]
+if "intro" in first["packs"]:
+    cold.append("/intro.zip")
+pid = launch("v1", "v1", cold)
 time.sleep(0.6)
 shot("android")
 launch("v1", "v1", [])
 launch("v2", "v2", ["/actors.zip"])
-launch("bad", "v2", ["/actors.zip"], "verification actors")
-launch("cut", "v2", ["/actors.zip"], "verification actors")
+launch("bad", "v2", ["/actors.zip"] * 6, "verification actors")
+launch("cut", "v2", ["/actors.zip"] * 6, "verification actors")
 launch("incompatible", "v2", [], "catalog")
 pid = launch("v2", "v2", [])
 shot("recovered")

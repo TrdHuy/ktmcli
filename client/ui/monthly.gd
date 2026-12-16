@@ -1,0 +1,197 @@
+extends Control
+
+const Item = preload("res://ui/item_box.gd")
+const Card = preload("res://ui/recharge_card.gd")
+const Menu = preload("res://ui/recharge.gd")
+
+var cells := []
+var selected := -1
+var pending := false
+var sheet:Texture2D
+var glow := AtlasTexture.new()
+var elapsed := 0.0
+var grid := Control.new()
+var banner := TextureRect.new()
+var side := TextureRect.new()
+var lock := TextureRect.new()
+var slogan := Label.new()
+var remaining := Label.new()
+var credit := Label.new()
+var day := Label.new()
+var preview := Item.new()
+var stamp := TextureRect.new()
+var taken := Label.new()
+var frame := -1
+var lights := false
+
+func label(node:Label,rect:Rect2,value:String,font:int=16):
+	if not node.is_inside_tree():
+		add_child(node)
+	node.position = rect.position
+	node.size = rect.size
+	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	node.clip_text = true
+	node.text = value
+	node.add_theme_font_size_override("font_size",font)
+	node.add_theme_constant_override("outline_size",3)
+	node.add_theme_color_override("font_outline_color",Color.BLACK)
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+
+var previews := []
+
+func _ready():
+	hide()
+	position = Vector2(15,70)
+	size = Vector2(855,396)
+	for art in [banner,side,lock,stamp]:
+		add_child(art)
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.mouse_filter = MOUSE_FILTER_IGNORE
+	label(Label.new(),Rect2(0,1,666,28),"Phúc Lợi Thẻ Tháng",21)
+	label(slogan,Rect2(0,27,666,41),"")
+	slogan.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label(remaining,Rect2(0,68,666,25),"")
+	label(Label.new(),Rect2(657,101,198,24),"Phần Thưởng",18)
+	label(day,Rect2(657,125,198,22),"")
+	label(credit,Rect2(657,228,157,40),"")
+	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label(taken,Rect2(657,268,198,54),"Đã nhận")
+	add_child(grid)
+	grid.position = Vector2(30,100)
+	grid.size = Vector2(610,296)
+	add_child(preview)
+	preview.position = Vector2(716,148)
+	preview.pressed.connect(func(): previews.append(preview.preview()))
+	glow.filter_clip = true
+	visibility_changed.connect(update_clock)
+	clear()
+
+func update_clock():
+	set_process(is_visible_in_tree() and lights and sheet!=null)
+	if is_processing():
+		frame = -1
+		_process(0)
+
+func clear():
+	previews.clear()
+	hide()
+	for child in grid.get_children():
+		grid.remove_child(child)
+		child.queue_free()
+	cells.clear()
+	selected = -1
+	pending = false
+	day.text = ""
+	preview.display({},{},false)
+	stamp.hide()
+	taken.hide()
+	lights = false
+	set_process(false)
+
+func apply(art:TextureRect,rect:Rect2,source:Rect2):
+	art.position = rect.position
+	art.size = rect.size
+	art.texture = Card.region(sheet,source) if sheet else null
+	art.visible = sheet!=null
+
+func _process(delta:float):
+	# The reference waits between sprites and never skips a frame on a slow device.
+	elapsed += delta
+	if frame>=0 and elapsed<2.0/30.0:
+		return
+	frame = (frame+1)%30
+	elapsed = 0.0
+	glow.region = Rect2((frame%10)*102,int(frame/10)*102+432,102,102)
+
+func entry(row:Dictionary,items:Dictionary,icons:Dictionary) -> Dictionary:
+	var fields := str(row.goods).split(",")
+	if fields.size()<2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
+		return {}
+	var id := fields[0].to_int()
+	var item:Dictionary = items.get(str(id),{})
+	if not item:
+		return {}
+	var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
+	var region:Array = icons.get(key,[])
+	var reward := Item.reward(id,fields[1].to_int(),item)
+	reward.icon = region if region.size()==5 else []
+	reward.unbound = false
+	return reward
+
+func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
+	var index := cells.size()
+	var box := Item.new()
+	grid.add_child(box)
+	box.position = Vector2(110*(index%6),60*int(index/6))
+	box.custom_minimum_size = Vector2(56,56)
+	box.size = box.custom_minimum_size
+	box.display(reward,textures,false)
+	box.disabled = false
+	var available:bool = row.get("available",row.state==1)
+	var caption := "Ngày %d"%row.id
+	box.tooltip_text = caption
+	if reward:
+		box.tooltip_text += "   %s ×%d"%[reward.name,reward.count]
+	var ribbon := TextureRect.new()
+	box.add_child(ribbon)
+	ribbon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ribbon.mouse_filter = MOUSE_FILTER_IGNORE
+	apply(ribbon,Rect2(0,0,52,52),Rect2(136,312,90,90))
+	var badge := Label.new()
+	box.add_child(badge)
+	label(badge,Rect2(-7,9,48,16),caption,11)
+	badge.pivot_offset = badge.size/2
+	badge.rotation = -PI/4
+	if available:
+		lights = true
+		if sheet:
+			var animation := TextureRect.new()
+			box.add_child(animation)
+			animation.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			animation.mouse_filter = MOUSE_FILTER_IGNORE
+			animation.texture = glow
+			animation.position = Vector2(-8,-8)
+			animation.size = Vector2(72,72)
+		else:
+			badge.add_theme_color_override("font_color",Color.GOLD)
+	if row.state==2:
+		if sheet:
+			var mark := TextureRect.new()
+			box.add_child(mark)
+			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			mark.mouse_filter = MOUSE_FILTER_IGNORE
+			apply(mark,Rect2(0,5,56,46),Rect2(0,312,134,110))
+		else:
+			badge.text = "✓ %d"%row.id
+	cells.append({"box":box,"row":row,"reward":reward,"available":available})
+
+func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
+	var previous := -1 if view.get("refresh",not pending) else selected
+	clear()
+	sheet = textures.get("monthly")
+	if sheet and sheet.get_size()!=Vector2(1024,744):
+		sheet = null
+	apply(banner,Rect2(0,0,855,94),Rect2(0,0,1022,198))
+	apply(side,Rect2(657,100,198,295),Rect2(0,200,1022,111))
+	apply(lock,Rect2(813,235,34,27),Rect2(570,312,42,33))
+	apply(stamp,Rect2(719,266,74,61),Rect2(0,312,134,110))
+	stamp.hide()
+	credit.text = Menu.money(view.credit)+("" if sheet else " đồng khóa")
+	slogan.text = view.slogan if view.slogan else ""
+	remaining.text = "Số ngày còn lại: %d"%view.remaining
+	glow.atlas = sheet
+	for row in view.rows:
+		add_cell(row,entry(row,items,icons),textures)
+		if row.id==previous:
+			selected = previous
+	show()
+	update_clock()
+
+func select(index:int,textures:Dictionary):
+	var cell:Dictionary = cells[index]
+	selected = cell.row.id
+	day.text = "Ngày %d"%selected
+	preview.display(cell.reward,textures,false)
+	stamp.visible = sheet!=null and cell.row.state==2
+	taken.visible = sheet==null and cell.row.state==2

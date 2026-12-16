@@ -1,0 +1,157 @@
+extends SceneTree
+
+const Harness = preload("test_advertise_item.gd")
+class Transfer extends "res://infra/content/updater.gd":
+	signal ready_to_finish
+	var blocked := false
+	var results := []
+	var calls := []
+	func ensure_file(item:Dictionary,_progress:Dictionary={}) -> bool:
+		calls.append(item.url)
+		if blocked:
+			await ready_to_finish
+		return results.pop_front()
+
+func _initialize():
+	check.call_deferred()
+
+func obtain(source:Transfer,name:String,replies:Array):
+	var batch:Dictionary = source.actors
+	batch.gate.begin()
+	var ok := await source.scene_pack(batch,{"sha256":name,"url":name,"size":1})
+	batch.gate.finish()
+	replies.append([name,ok])
+
+class Atlas extends "res://infra/content/asset_loader.gd":
+	var reads := 0
+	func component(_path:String) -> Dictionary:
+		reads += 1
+		return {"image":"fixture","frames":{}}
+
+func obtain_layers(source:Transfer,output:Array):
+	var skin := {"Armor":"01","Head":"02","Weapon":"","Rider":"","Mantle":""}
+	output.append(await source.layers({"action":"Stand","sex":"Male","skin":skin,"direction":1}))
+
+func check_parts(source:Transfer):
+	source.blocked = false
+	source.loader = Atlas.new()
+	var digest := "e".repeat(64)
+	var pack := {"sha256":digest,"size":12,"url":"regions/"+digest+".zip"}
+	var index := {"layers":{"actions":{"":{"normal":{"Stand":"Stand"}}},"order":{"Male":{"DEFAULT":{}}}},
+		"layers-Stand":{"Male/Armor/01":{"1":pack},"Male/Helm/02":{"1":pack}}}
+	source.actors.index = index.duplicate(true)
+	source.calls.clear()
+	source.results = [false,true]
+	var output := []
+	for i in 4:
+		obtain_layers(source,output)
+	assert(source.actors.gate.pending==4 and not output and source.calls.size()==1)
+	source.packages.answer(source.packages.prompt())
+	await process_frame
+	assert(output.size()==4 and source.calls.size()==2 and source.loader.reads==1)
+	for value in output:
+		assert(is_same(value.parts.Armor,value.parts.Head))
+	assert(source.actors.gate.pending==0)
+	source.retire_index()
+	assert(not source.actors.has("components"))
+	source.actors.index = index.duplicate(true)
+	source.results = [true]
+	obtain_layers(source,output)
+	# Retire after download but before the deferred frame can decode it.
+	source.retire_index()
+	await process_frame
+	assert(output.size()==5 and output.back().is_empty() and source.loader.reads==1)
+
+func check():
+	var scene := Harness.Scene.new()
+	var source := Transfer.new()
+	scene.infra.content.free()
+	scene.infra.content = source
+	root.add_child(scene)
+	var replies := []
+	source.results = [false]
+	obtain(source,"native",replies)
+	assert(replies==[["native",false]] and not source.packages.waiting)
+	replies.clear()
+	source.animations.deferred = true
+	source.results = [false,false,false,true,true]
+	for i in 4:
+		obtain(source,"shirt",replies)
+	obtain(source,"boots",replies)
+	assert(source.calls==["native","shirt","boots"] and not replies)
+	var dialog = scene.ui.client_dialog
+	scene.ui.cover.show()
+	scene.show_scene_retry("playing")
+	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null)
+	var initial:Dictionary = dialog.current.ok
+	scene.handle({"op":"retry_scene_pack","serial":0})
+	assert(source.calls.size()==3)
+	dialog.reply(true)
+	var events:Array = scene.ui.drain()
+	assert(events.has(initial))
+	scene.handle(initial)
+	assert(source.calls.size()==4 and not replies)
+	scene.show_scene_retry("playing")
+	assert(dialog.current.ok.serial!=initial.serial)
+	scene.handle(initial)
+	assert(source.calls.size()==4)
+	scene.handle(dialog.current.ok)
+	scene.show_scene_retry("playing")
+	assert(replies==[["boots",true]] and dialog.visible)
+	scene.handle(dialog.current.ok)
+	scene.show_scene_retry("playing")
+	assert(not dialog.visible and replies.count(["shirt",true])==4)
+	assert(source.packages.active.is_empty() and source.actors.gate.pending==0)
+
+	# Cancel after a failed transfer, then deliver a stale confirmation into
+	# a fresh scene requesting the exact same file.
+	var prior:Dictionary = source.actors
+	source.results = [false,false]
+	for i in 3:
+		obtain(source,"shirt",replies)
+	scene.show_scene_retry("playing")
+	var stale:Dictionary = dialog.current.ok
+	source.retire_index()
+	scene.show_scene_retry("loading_region")
+	assert(not dialog.visible and prior.gate.pending==0 and replies.count(["shirt",false])==3)
+	obtain(source,"shirt",replies)
+	var fresh := source.packages.prompt()
+	scene.handle(stale)
+	assert(fresh>0 and source.packages.prompt()==fresh)
+	source.retire_index()
+
+	# Waiting consumers leave immediately. Late success must not populate
+	# the new scene or trigger an orphaned retry prompt.
+	source.blocked = true
+	source.results = [true]
+	replies.clear()
+	prior = source.actors
+	for i in 4:
+		obtain(source,"late",replies)
+	source.retire_index()
+	assert(replies.size()==3 and prior.gate.pending==1)
+	source.ready_to_finish.emit()
+	assert(replies.count(["late",false])==4 and prior.gate.pending==0)
+	assert(not source.packages.prompt() and not source.packages.active)
+
+	# Re-request the same digest from a new scene while the old request
+	# finishes. Its error must not publish a retry in the new scene.
+	source.results = [false,true]
+	replies.clear()
+	obtain(source,"same",replies)
+	source.retire_index()
+	obtain(source,"same",replies)
+	source.ready_to_finish.emit()
+	await process_frame
+	assert(not source.packages.prompt() and replies==[["same",false]])
+	source.ready_to_finish.emit()
+	assert(replies==[["same",false],["same",true]])
+	# No index entry for the optional standing pose: do not request a ZIP.
+	source.actors.index.normalstand1 = {"keys":{},"clips":{}}
+	var before := source.calls.size()
+	assert((await source.unit_clip("passerby129",0,"NormalStand")).is_empty())
+	assert(not source.packages.prompt() and source.calls.size()==before)
+	await check_parts(source)
+	scene.free()
+	print("PASS shared scene pack, explicit retry, stale confirmation, cancellation and optional stand")
+	quit()

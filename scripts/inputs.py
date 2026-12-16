@@ -17,9 +17,11 @@ CONFIG = "Config/Config/KT_NPC/NPCs.xml"
 SORT = "Assets/config/characteractionset/characteractionsetlayersort.xml"
 ACTIONS = [
     ("FreeNormalStand", "kongshou", 100),
+    ("FreeWalk", "kongshou", 50),
     ("FreeRun", "kongshou", 30),
     ("FreeAttack", "kongshou", 90),
     ("MeleeWNormalStand", "danshoujian01", 100),
+    ("MeleeWWalk", "danshoujian01", 50),
     ("MeleeWRun", "danshoujian01", 30),
     ("MeleeWCut", "danshoujian01", 62),
 ]
@@ -56,18 +58,20 @@ def prepare(root):
         selected.add(matches[0])
         return matches[0]
 
+    choose("Effect_0/Data/Resources/Effect/DefaultShadow.unity3d")
     for n in range(1, 33):
         choose(f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d")
-    for name in ["MainGame/MainUI", "RoleAvarta"]:
+    for name in ["MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle", "MainGame/LocalMapQuestIcon", "MainGame/StarIcon", "MainGame/FriendBox", "MainGame/TeamFrame","MainGame/GMCommand"]:
         choose(f"UI_0/Data/Resources/UI/{name}.unity3d")
-    for action, weapon, _ in ACTIONS:
-        for part in ["Weapon/" + weapon, "Armor/armor00", "Helm/helm00"] + (
-            ["Armor/armor01", "Helm/helm01"] if action.startswith("Free") else []
-        ):
-            for d in range(8):
-                choose(
-                    f"CharacterActionSet_*/Data/Resources/CharacterActionSet/Male/{part}/{action}_{d}.unity3d"
-                )
+    for sex in ("Male", "Female"):
+        for action, weapon, _ in ACTIONS:
+            for part in ["Weapon/" + weapon, "Armor/armor00", "Helm/helm00"] + (
+                ["Armor/armor01", "Helm/helm01"] if action.startswith("Free") else []
+            ):
+                for d in range(8):
+                    choose(
+                        f"CharacterActionSet_*/Data/Resources/CharacterActionSet/{sex}/{part}/{action}_{d}.unity3d"
+                    )
     types = {
         x.get("ID"): x.get("ResName")
         for x in ET.fromstring(read("Extension", CONFIG)).iter("NPC")

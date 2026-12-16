@@ -6,7 +6,7 @@ One Godot project in `client/`, one Android package (`org.wayfarerlab.audit`) an
 
 ## Prepare local inputs
 
-Use Godot 4.7.2 standard with matching export templates, Python 3.12 and Git. Set `INPUT_ROOT` to a directory containing these checkout names or symlinks. The pinned commits in [inputs.py](scripts/inputs.py) are read directly with Git. Working tree changes are ignored.
+Use Godot 4.7.2 standard with matching export templates, Python 3.12, .NET SDK 8 and Git. Set `INPUT_ROOT` to a directory containing these checkout names or symlinks. The pinned commits in [inputs.py](scripts/inputs.py) are read directly with Git. Working tree changes are ignored.
 
 | Checkout | Pinned input | Use |
 |---|---|---|
@@ -23,6 +23,7 @@ python3 -m venv out/env
 source out/env/bin/activate
 python3 -m pip install -r scripts/requirements.txt
 bash scripts/verify.sh
+python3 scripts/test_access.py
 ```
 
 Verification needs free loopback ports 41980 and 28761. It checks dependency edges, imports the project and exercises protocol, touch, equipment and NPC animation through the headless client. Use `python3 scripts/fixture.py` for content preparation alone. A second run checks pinned revisions, conversion code, library versions and output hashes before reusing the packs. It resets the test origin to v1. Missing inputs stop the command. `out/http/prepared.json` records the hashes.
@@ -56,3 +57,82 @@ The test installs once, verifies the installed digest, forwards port 41980 and c
 For manual checks on a separate device, select its ADB serial, install the same APK and forward `adb reverse tcp:41980 tcp:41980`. For the isolated login test also forward the SDK and game ports to the local tunnels, for example `adb reverse tcp:41970 tcp:41970` and `adb reverse tcp:41911 tcp:41911`. Open the app, enter the QA account, tap **Đăng nhập**, then select the character. Confirm map 6 using the app's ENTER_OK log. Movement and combat in this PoC are local. Remove test port forwards when finished.
 
 This revision covers local Android. Earlier hosted screenshots and the previous two-package test results describe older revisions.
+
+[Theo dõi migration và cách chạy kiểm tra độ phủ](docs/migration/README.md)
+
+### Bản đồ và nhân vật trong vùng
+
+Sau khi chuẩn bị đầu vào theo phiên bản đã ghim, chạy từ thư mục gốc trong môi trường Python của dự án.
+
+```sh
+python3 scripts/map_packs.py --workers 4
+python3 scripts/music_packs.py
+python3 scripts/test_map_packs.py
+python3 scripts/field_actors.py --actions
+python3 scripts/test_field_actors.py --actions
+python3 scripts/layer_packs.py --workers 3
+python3 scripts/test_layer_packs.py
+"${GODOT:-godot}" --headless --path client --script "$PWD/scripts/test_components.gd"
+python3 scripts/minimaps.py
+python3 scripts/test_minimaps.py
+python3 scripts/world_art.py
+python3 scripts/unit_audio.py
+python3 scripts/spell_packs.py
+python3 scripts/spell_audio.py
+python3 scripts/aura_packs.py
+python3 scripts/cast_audio.py
+"${GODOT:-godot}" --headless --path client --script "$PWD/scripts/test_spells.gd"
+```
+
+Lần đầu, chạy đủ hai lệnh về lớp trang phục để tạo và kiểm tra chỉ mục cho mọi động tác. Nếu bị gián đoạn, chạy lại lệnh chuyển đổi. Script dùng lại từng gói theo mã Git của tệp nguồn và phiên bản bộ chuyển đổi sau khi kiểm tra dung lượng và SHA-256. Để chỉ xử lý một số động tác, truyền tên động tác vào sau `scripts/layer_packs.py`. Các chỉ mục và gói nằm trong `out/regions`.
+
+Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
+Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đồ khu vực. Chạm một điểm trên ảnh hoặc nhập tọa độ ô rồi chọn **Đến**. Ảnh thu nhỏ là gói tùy chọn, dùng chung theo mã băm.
+
+### Kiểm tra hiệu ứng và âm thanh
+
+Dùng cùng phiên bản dữ liệu đầu vào với phần địa hình. Các lệnh từ `unit_audio.py` đến `cast_audio.py` ghi chỉ mục và gói vào `out/regions`. Chạy lại nhóm lệnh này khi thay đổi dữ liệu kỹ năng, hiệu ứng hoặc âm thanh. Giữ thư mục đầu ra để trình đóng gói kỹ năng tái sử dụng các gói đã có theo mã nội dung.
+
+Đọc riêng số tham chiếu thiếu trong báo cáo tạo gói. `test_spells.gd` chỉ kiểm tra khả năng nạp các gói có trong chỉ mục. Bài kiểm tra này không xác nhận tất cả tham chiếu đều có tệp nguồn hay âm thanh phát đúng thời điểm trên thiết bị.
+
+### Chạy thử với máy chủ QA trên tablet
+
+Dùng SM-X236B ở chế độ ngang 1920×1200, đã mở khóa và cho phép ADB. Trỏ các cổng local 41911, 41970 và 42980 đến SDK, máy chủ game và CDN QA tương ứng. Dùng hồ sơ QA riêng, nhập sẵn `QA_USER` và `QA_PASSWORD` qua môi trường riêng của máy dev. Cần `adb` và `aapt` từ Android SDK.
+
+```sh
+python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk "$APK"
+```
+
+Sau khi bắt đầu chạy ứng dụng, script đóng riêng app QA khi hoàn tất, gặp lỗi hoặc nhận SIGTERM, rồi kiểm tra tiến trình đã dừng. Nếu ADB mất kết nối hoặc thiết bị không đúng mẫu, script báo lỗi. CI chạy `python3 scripts/test_tablet_cleanup.py` bằng thiết bị giả lập trong mã kiểm thử.
+
+Script giữ dữ liệu và cache, chỉ cài đè khi APK khác, thêm chuyển tiếp ADB nếu chưa có rồi mở lại ứng dụng QA. Luồng thử đi qua đăng nhập, chọn nhân vật, vào bản đồ và mở túi. Script dừng khi ứng dụng mất tiêu điểm trước thao tác. Thêm `--team` để mở và đóng bảng đội trước khi mở túi, hoặc `--team-image /tmp/team.png` để lưu riêng ảnh bảng đội. Với nhân vật QA riêng ở bản đồ 6, thêm `--gates` để đi bộ qua cổng 6 → 28 → 6. Nhân vật sẽ đứng gần cổng khi hoàn tất, vị trí có thể được máy chủ lưu. Mặc định không chụp ảnh. Thêm `--evidence /tmp/map.png` để lưu ảnh bản đồ và túi. Chỉ dùng `--guest` khi màn đăng nhập trống. Kiểm tra và che thông tin riêng trước khi chia sẻ ảnh.
+
+Để kiểm tra lỗi gián đoạn, dùng `--gates --gate-rounds 9`. Mỗi vòng gồm hai lần nhập tọa độ riêng, đi từ bản đồ 6 sang 28 rồi quay lại. Script dừng ở chặng lỗi đầu tiên. Khi dùng `--evidence`, chỉ vòng đầu lưu ảnh hai cổng. Mặc định `--gates` chạy một vòng.
+
+### Đo thời gian tải trên bản QA
+
+Bản phát hành mặc định tắt phép đo này. Dùng đường dẫn tuyệt đối cho Godot và khóa ký QA trùng với ứng dụng trên tablet. Script tạo bản sao tạm có tính năng `qa_load_perf`, giữ nguyên preset gốc và APK thông thường.
+
+```sh
+bash scripts/package_load_perf.sh
+python3 scripts/tablet_smoke.py --serial "$TABLET_SERIAL" --apk out/field-perf.apk --perf --team --gates
+```
+
+Runner thêm `--ez ktmLoadPerf true` khi khởi chạy. Bỏ `--perf` để kiểm tra cùng APK không ghi log đo tải. Trên bản web phát triển, thêm `ktmLoadPerf=1` vào query. Mỗi hành trình có một số `flow` riêng trong log `[KTMLoadPerf]`.
+
+| Cần đo | Cách đọc |
+|---|---|
+| Người chơi chờ | `summary totalMs` theo từng hành trình. `startup` tính từ đồng hồ Godot đến lúc đặt giao diện đầu, `login` đến danh sách, `enter_game` và `portal` đến khung hình sau khi đóng màn tải. |
+| Tài nguyên | `resources` ghi thời gian HTTP, dung lượng tải thành công, số gói dùng cache và thời gian đọc dữ liệu chính. Khi khởi động, `config_group` tách thời gian đọc theo nhóm và bỏ thời gian đợi khung hình giữa các lần cập nhật tiến độ. Nhạc bản đồ có giai đoạn riêng. Số đo chưa bao gồm mọi tài nguyên tải nền. |
+| GameServer | `server_receive ms` từ lúc gửi tới phản hồi cùng lệnh, gồm cả truyền tải và xử lý phía máy chủ. Lệnh vào bản đồ dùng cập nhật tốc độ nhân vật làm mốc. |
+| Client dựng hình | Xem thời gian cấu hình cảnh, chờ hình và `overlay_closedMs` đến hết khung hình. `first_step` có thể bao gồm thời gian người chơi chưa thao tác. |
+
+Khi đo qua cổng, `portal` bắt đầu ngay trước khi gửi yêu cầu 123 và kết thúc ở `frame_post_draw` đầu tiên sau khi đóng màn tải. Mỗi lần gửi lại bắt đầu một phép đo mới. Thời gian đi đến cổng và các lần thử trước nằm ngoài số đo này. Nếu thấy `portal_pending`, đối chiếu cả lần thử trước.
+
+`MAP_PRESENTED wait_ms` chỉ đo giai đoạn cuối từ `map_entry.begin` đến khi đủ điều kiện đóng màn tải, bao gồm khoảng chờ tối thiểu 350 ms. Để báo thời gian người chơi chờ qua cổng, lấy `totalMs` trên dòng `summary journey=portal` có `result=world_frame`.
+
+Các phép đo có thể chồng thời gian. Không cộng từng lệnh mạng vào tổng thời gian chờ. Giữ riêng kết quả có cache và tải mới.
+
+## Mobile preview
+
+Pull requests run source checks without private inputs. For the APK and iPhone simulator smoke test, select a reviewed branch in **Mobile preview → Run workflow**. The manual preview job uses the `port-smoke` environment and reuses the repository secret `KIEMTHE_PROJECT_TOKEN` for the input preparation step. In addition to project access, the token needs Contents and Metadata read access to the three pinned repositories under the repository owner. Restrict deployments to trusted branches. The environment rules apply to this job, while the repository secret remains available to other eligible workflows. The preparer fetches the pinned revisions into the temporary runner directory. It never commits or uploads source bundles. The simulator starts a local origin and waits for the map-ready marker before saving `iphone.png`. A code check alone does not establish a device pass.

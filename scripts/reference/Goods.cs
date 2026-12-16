@@ -1,0 +1,116 @@
+using System.Collections.Generic;
+using System.Linq;
+using FSPlay.KiemVu;
+using static FSPlay.KiemVu.Entities.Enum;
+using System;
+using System.IO;
+using System.Xml.Linq;
+using System.Text.Json;
+using FSPlay.KiemVu.Loader;
+using FSPlay.KiemVu.Entities.Config;
+using UnityEngine;
+static IEnumerable<object> SplitCases() {
+    foreach (var id in Enumerable.Range(183,12).Concat(new [] {3172,3737}))
+    foreach (var level in new[] {0,8,10,12,14,16})
+    foreach (var percent in new[] {0,35,50,80,95,100})
+    foreach (var binding in new[] {0,1}) {
+        var item = new GoodsData {GoodsID=id,Binding=binding,Forge_level=level};
+        var result = id<200 ?
+            KTGlobal.GetCrystalStonesBySplitingHighLevelCrystalStone(item,percent/100f):
+            KTGlobal.GetCrystalStonesBySplitingEquip(item,percent/100f);
+        yield return new {id,level,percent,binding,ids=result.Select(x=>x.ItemID).ToArray()};
+    }
+}
+
+static IEnumerable<object> Cases() {
+    foreach (var a in Enumerable.Range(183,12))
+    foreach (var b in Enumerable.Range(183,12))
+    foreach (var bound in new[] {false,true})
+    foreach (var binding in new[] {0,1}) {
+        var input = new List<GoodsData>() {
+            new GoodsData {GoodsID=a,Binding=binding}, new GoodsData {GoodsID=b}
+        };
+        var r = KTGlobal.GetComposeCrystalStonesProduct(input,bound);
+        yield return new {a,b,bound,binding,fee=r.nFee,low=r.nItemMinLevel?.ItemID??-1,
+            high=r.nItemMaxLevel?.ItemID??-1,lo=r.nMinLevelRate,hi=r.nMaxLevelRate};
+    }
+}
+
+Loader.LoadItems(new AssetBundle());
+foreach (var item in Loader.Items.Values)
+    Console.WriteLine(JsonSerializer.Serialize(item));
+Loader.LoadSignetExp(XElement.Load("extra0.xml"));
+Loader.LoadEquipRefine(XElement.Load("extra1.xml"));
+Loader.LoadItemValue(XElement.Load("extra2.xml"));
+File.WriteAllText("upgrades.json",JsonSerializer.Serialize(new {
+    levels = Loader.SignetExps, recipes = Loader.EquipRefineRecipes, values = Loader.ItemValues,
+    modifiers = Loader.MagicAttribLevels, sets = Loader.SuiteActiveProps
+}));
+using var output = new StreamWriter("equipment.jsonl");
+for (int a = -1; a <= 6; a++)
+    for (int b = -1; b <= 6; b++)
+        output.WriteLine(JsonSerializer.Serialize(new {
+            a,b, feeds = Loader.g_IsAccrue(a,b), defeats = Loader.g_IsConquer(a,b),
+            fedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nAccruedSeries,a,b),
+            defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
+        }));
+output.WriteLine(JsonSerializer.Serialize(new {
+    crystals = Cases(), splits = SplitCases(),
+    slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
+    label = Loader.Items[100].ToString()
+}));
+
+var role = Global.Data.RoleData;
+role.GoodsDataList = new List<GoodsData>();
+for (int index = 0; index < 40; index++)
+    role.GoodsDataList.Add(new GoodsData { Id=index+1, GoodsID=100, Using=index%20-1, GCount=index+1 });
+var worn = KTGlobal.GetEquips(role);
+var tiny = new RoleDataMini { WeaponID=100, WeaponEnhanceLevel=4, WeaponSeries=2 };
+var weapon = KTGlobal.GetWeaponData(tiny);
+output.WriteLine(JsonSerializer.Serialize(new {
+    count = KTGlobal.GetItemCountInBag(100),
+    first = Enumerable.Range(0,19).Select(i=>KTGlobal.GetEquipData(role,(KE_EQUIP_POSITION)i)?.Id ?? -1),
+    worn = worn.ToDictionary(e=>(int)e.Key,e=>e.Value.Id),
+    weapon = new [] {weapon.GoodsID,weapon.Forge_level,weapon.Series,weapon.GCount}
+}));
+foreach (var item in Loader.Items.Values) {
+    var row = new GoodsData { GoodsID=item.ItemID, Forge_level=item.ItemID%17,
+        OtherParams = new() {{ItemPramenter.Pram_1,"7|12"},{ItemPramenter.Pram_2,"12|0"}} };
+    var stars = item.IsEquip ? KTGlobal.StarCalculation(row) : null;
+    var wealth = ((stars?.Value ?? 0) / 10000f).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    if (!wealth.Contains('.')) wealth += ".";
+    wealth = wealth.PadRight(wealth.IndexOf('.') + 5, '0');
+    output.WriteLine(JsonSerializer.Serialize(new {
+        id = item.ItemID, usable = KTGlobal.IsItemCanUse(item.ItemID),
+        coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
+        refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
+        label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),
+        stars, wealth,
+        limit = KTGlobal.CalculateEquipMaxEnhanceLevel(item)
+    }));
+
+}
+static class KTDebug { public static void LogError(string text) {} }
+namespace UnityEngine { public class AssetBundle {} }
+namespace FSPlay.KiemVu.Loader {
+    static class ResourceLoader {
+        public static XElement LoadXMLFromBundle(AssetBundle bundle,string path) => XElement.Load(path);
+    }
+}
+
+class GoodsData {
+    public int Binding;
+    public Dictionary<ItemPramenter,string> OtherParams;
+    public int Id, GoodsID, Forge_level, Series, GCount, Using;
+}
+class RoleData {
+    public List<GoodsData> GoodsDataList;
+}
+class RoleDataMini {
+    public int WeaponID, WeaponEnhanceLevel, WeaponSeries;
+}
+static class Global {
+    public static class Data {
+        public static RoleData RoleData = new();
+    }
+}

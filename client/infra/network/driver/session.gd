@@ -1,31 +1,72 @@
 extends Node
+const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
+const Posture = preload("res://infra/network/driver/posture.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
-var socket := StreamPeerTCP.new()
+const Updates = preload("res://infra/network/driver/updates.gd")
+var perf := preload("res://infra/network/driver/load_performance.gd").new()
+var release := preload("res://infra/network/driver/client_release.gd").new()
+var notices := []
+var population = preload("res://infra/network/driver/population.gd").new()
+var bots := {}
+var peers := {}
+const RoleQueue = preload("res://infra/network/driver/role_queue.gd")
+var player_stage = RoleQueue.new()
+var bot_stage = RoleQueue.new()
+const Link = preload("res://infra/network/driver/link.gd")
+var socket := Link.new()
 var parser := Wire.new()
+const Timing = preload("res://infra/network/driver/timing.gd")
+var timing := Timing.new()
+# Keep a local time origin for the lifetime of this driver. Monotonic ticks
+# continue through reconnects and changes to the device clock or time zone.
+var protocol_origin_ms := Timing.wall_time_ms()-Time.get_ticks_msec()
 var stage := "SDK"
 var map_id := 0
+var task_events := []
+var steering := []
+const Conversion = preload("res://infra/network/driver/map_conversion.gd")
+var conversion := Conversion.new()
+var transfer := false
+const ServerSwitch = preload("res://infra/network/driver/server_switch.gd")
+var route := ServerSwitch.new()
+var progress_event := {}
+var rejection := {}
+var portal_error := ""
+var pulse = preload("res://infra/network/driver/pulse.gd").new()
 var role_id := 0
+const RoleGate = preload("res://infra/network/driver/role_gate.gd")
+var gate := RoleGate.new()
+var roster := []
+const Creation = preload("res://infra/network/driver/creation.gd")
+var identity := ""
+var villages := []
+var failure := ""
+const SignIn = preload("res://infra/network/driver/sign_in.gd")
+var failure_title := ""
+var sdk_unavailable := false
 var role_name := ""
+var character := {}
 
 var settings := {}
+const PROTOCOL := 20140624
+var server_id := 1:
+	set(value):
+		server_id = value if value!=0 else 1
+var history = preload("res://infra/network/driver/server_history.gd").new()
+var directory = preload("res://infra/network/driver/directory.gd").new()
+var verified_account := {}
 
 # Resolve only local forwarded ports. Account fields never enter this request.
 func configure() -> bool:
 	var http := HTTPRequest.new()
 	add_child(http)
-	http.timeout = 5
-	http.max_redirects = 0
 	http.body_size_limit = 4096
 	http.use_threads = true
-	if http.request("http://127.0.0.1:41980/session.json") != OK:
-		http.queue_free()
+	var response := await HttpTask.read(http,"http://" + qa_host() + ":41980/session.json",null,5)
+	if response.outcome!=HttpTask.Outcome.SUCCESS or response.status!=200:
 		return false
-	var response: Array = await http.request_completed
-	http.queue_free()
-	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
-		return false
-	var config = JSON.parse_string(response[3].get_string_from_utf8())
+	var config = JSON.parse_string(response.body.get_string_from_utf8())
 	if not config is Dictionary:
 		return false
 	for key in ["sdk_port", "game_port"]:
@@ -38,137 +79,1680 @@ func configure() -> bool:
 	settings = config
 	return true
 
-func post(path: String, content_type: String, payload: PackedByteArray) -> Dictionary:
-	var http := HTTPRequest.new()
+const HttpTask = preload("res://infra/network/driver/http_task.gd")
+var sdk_result := HttpTask.Outcome.SUCCESS
+
+func new_sdk_request() -> Node:
+	return HTTPRequest.new()
+
+func fetch_sdk(path:String,content_type:String,payload:PackedByteArray) -> PackedByteArray:
+	sdk_unavailable = true
+	sdk_result = HttpTask.Outcome.REJECTED
+	var seconds := HttpTask.sdk_seconds(path,content_type)
+	var port := int(settings.get("sdk_port",0))
+	if seconds<0 or port<1 or port>65535:
+		return []
+	var http = new_sdk_request()
 	add_child(http)
-	http.timeout = 12
-	http.max_redirects = 0
 	http.use_threads = true
 	http.body_size_limit = 1048576
 	stage = path
-	var err := http.request_raw("http://127.0.0.1:%d/" % int(settings.sdk_port)+path,["Content-Type: "+content_type],HTTPClient.METHOD_POST,payload)
-	if err != OK:
-		http.queue_free()
-		return {}
-	var response: Array = await http.request_completed
-	http.queue_free()
-	if response[0] != HTTPRequest.RESULT_SUCCESS or response[1] != 200:
-		print("FIELD_HTTP result=",response[0]," status=",response[1])
-		return {}
-	return Proto.new().fields(response[3])
+	var url := "http://" + qa_host() + ":%d/" % port+path
+	var reply := await HttpTask.post(http,url,content_type,payload,seconds)
+	sdk_result = reply.outcome
+	sdk_unavailable = sdk_result!=HttpTask.Outcome.SUCCESS
+	return PackedByteArray() if sdk_unavailable else reply.body
+
+func post(path:String,content_type:String,payload:PackedByteArray) -> Dictionary:
+	return Proto.new().fields(await fetch_sdk(path,content_type,payload))
 
 func connect_qa() -> bool:
-	socket.disconnect_from_host()
-	socket = StreamPeerTCP.new()
-	parser = Wire.new()
-	if socket.connect_to_host("127.0.0.1",int(settings.game_port)) != OK:
+	var port := route.local_port(settings)
+	if port==0:
 		return false
-	var end := Time.get_ticks_msec()+5000
-	while socket.get_status() == StreamPeerTCP.STATUS_CONNECTING and Time.get_ticks_msec()<end:
+	return await connect_local(port)
+
+func connect_local(port:int) -> bool:
+	if socket.state not in [Link.State.NEW,Link.State.CLOSED]:
+		return false
+	if OS.has_feature("web"):
+		var bridge = Engine.get_singleton("JavaScriptBridge")
+		if not bridge:
+			return false
+		var page = bridge.get_interface("window")
+		var gateway := preload("res://infra/network/driver/browser_link.gd").new()
+		if not page or not gateway.configure(port,page.gatewayRoutes,page.gatewayTickets):
+			return false
+		socket = gateway
+	elif socket.state==Link.State.CLOSED:
+		socket = Link.new()
+	var link := socket
+	if not link.open(port,Time.get_ticks_msec()):
+		return false
+	parser = Wire.new()
+	while link.poll(Time.get_ticks_msec()):
+		if link.state==Link.State.OPEN:
+			return true
 		await get_tree().process_frame
-		socket.poll()
-	return socket.get_status() == StreamPeerTCP.STATUS_CONNECTED
+		if link!=socket:
+			return false
+	return false
+
+const Abilities = preload("res://infra/network/driver/abilities.gd")
+const Belongings = preload("res://infra/network/driver/belongings.gd")
+var early_items := []
+var bag_events := []
+var item_hints := []
+var casts := []
+const Results = preload("res://infra/network/driver/results.gd")
+var hits := []
+
+func take_hits() -> Array:
+	var batch := hits
+	hits = []
+	return batch
+
+func results_frame(command:int,body:PackedByteArray):
+	for row in Results.decode(command,body):
+		var event := Results.apply(row,character,population.monsters,peers,bots)
+		if event.is_empty():
+			continue
+		if event.monster:
+			var unit:Dictionary = population.monsters[event.target]
+			event.point = Vector2(unit[6],unit[7])
+			population.changed = true
+		elif not event.leader and peers.has(event.target):
+			steering.append({"peer":event.target,"hp":event.hp})
+		elif bots.has(event.target) and bots[event.target][16]<=0:
+			bot_stage.bot_death(event.target)
+		if event.show:
+			hits.append(event)
+
+func take_casts() -> Array:
+	var list := casts
+	casts = []
+	return list
+
+func sit(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var body := Posture.sit(data.point,data.direction,local_ms()+pulse.delta)
+	return write_frame(Wire.payload(50008,body,Time.get_ticks_msec()))==OK
+
+func cast(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var payload := Proto.encode("c2_g_use_skill",{1:data.skill,2:data.direction,3:data.target,4:data.point.x,5:data.point.y})
+	return write_frame(Wire.payload(45009,payload,Time.get_ticks_msec()))==OK
+var status_events := []
+var aura_events := []
+var skill_events := []
+var level_events := []
+
+func status_frame(packet:PackedByteArray):
+	var event := Abilities.buff(packet,role_id,character,peers,bots,population.monsters,population.residents)
+	if not event:
+		return
+	if event[3]>0:
+		aura_events.append(event)
+	if event[1]==role_id:
+		status_events.append(event)
+
+func take_status() -> Array:
+	var result := status_events
+	status_events = []
+	return result
+
+
+func inventory_frame(command:int,body:PackedByteArray):
+	var event := {}
+	if command==130:
+		var data = Proto.decode("add_goods_data",Proto.unwrap(body),[1,3])
+		if data==null:
+			return
+		if character.is_empty():
+			early_items.append(data)
+			return
+		event = warehouse.add(character,data) if data[7]==1 else Belongings.add(character,data)
+	elif command==237:
+		var rows = Proto.parse(PackedStringArray(["*goods_data"]),{1:[]},body)
+		if rows!=null and not character.is_empty():
+			character[27] = rows[1]
+			event = {"amount":0,"reload":true}
+	elif command==131:
+		event = Belongings.change(character,body)
+		if event.is_empty():
+			event = warehouse.change(character,body)
+			if event and event.row[7]==1:
+				return
+		elif event.row[7]==1 and event.row[9]>0:
+			character[27].erase(event.row)
+			warehouse.rows.append(event.row)
+			event.amount = 0
+			warehouse.changed = true
+	if not event.is_empty() and active:
+		# A warehouse reward has a hint, but never refreshes the backpack.
+		if event.amount>0:
+			item_hints.append(event)
+		if command!=130 or event.row[7]!=1:
+			bag_events.append(event)
+
+func bind_goods(role:Dictionary):
+	character = role
+	team.id = role.get(34,-1)
+	team.leader = role.get(35,-1)
+	team.changed = true
+	for data in early_items:
+		if data[7]==1:
+			warehouse.add(character,data)
+		else:
+			Belongings.add(character,data)
+	early_items.clear()
+
+func take_bag() -> Array:
+	var batch := bag_events
+	bag_events = []
+	return batch
+
+# A read can finish the handshake and carry the first state changes together.
+var people := []
+var icon_states := {}
+var bonus_updates := []
+
+func update_npc_states(code:int,body:PackedByteArray):
+	if code==154:
+		var data = Proto.parse(PackedStringArray(["*npctask_state"]),{1:[]},Proto.unwrap(body))
+		if data!=null:
+			var previous = character.get(29)
+			character[29] = data[1]
+			var first := {}
+			var updates := {}
+			for row in data[1]:
+				# Broadcasts also update the first matching roster entry.
+				first.get_or_add(row[1],row)[2] = row[2]
+				updates[row[1]] = row[2]
+			population.mark_tasks(updates,previous)
+		return
+	var pair := body.get_string_from_utf8().split(":")
+	if pair.size()!=2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
+		return
+	population.mark_tasks({int(pair[0]):int(pair[1])})
+	for row in character.get(29) if character.get(29) else []:
+		if row[1]==int(pair[0]):
+			row[2] = int(pair[1])
+			break
+
+const OtherRoles = preload("res://infra/network/driver/other_roles.gd")
+const SpecialEvents = preload("res://infra/network/driver/special_events.gd")
+
+func people_reply(code:int,body:PackedByteArray):
+	OtherRoles.receive(code,body,people,tips)
+
+func people_request(intent:Dictionary) -> bool:
+	var packet := OtherRoles.request(intent,role_id)
+	return packet.is_empty() or send_text(packet[0],packet[1])
+
+var preferences = preload("res://infra/network/driver/preferences.gd").new()
+var team = preload("res://infra/network/driver/team.gd").new()
+var duel = preload("res://infra/network/driver/duel.gd").new()
+var trade = preload("res://infra/network/driver/trade.gd").new()
+var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
+var stalls = preload("res://infra/network/driver/stalls.gd").new()
+var shop = preload("res://infra/network/driver/shop.gd").new()
+var welfare = preload("res://infra/network/driver/welfare_tabs.gd").new()
+var guild = preload("res://infra/network/driver/guild.gd").new()
+var family = preload("res://infra/network/driver/family.gd").new()
+var mail = preload("res://infra/network/driver/mail.gd").new()
+var friends = preload("res://infra/network/driver/friends.gd").new()
+
+func send_team(action:String,other:int) -> bool:
+	if action=="close":
+		team.dismiss()
+		return true
+	var group:int = team.id
+	if action in ["accept","decline"]:
+		if team.invite.is_empty() or other!=team.invite.from:
+			return true
+		group = team.invite.team
+		team.invite = {}
+		team.changed = true
+	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.roster().has(other)):
+		return true
+	if action in ["approve","reject"]:
+		if not team.applicants.has(other):
+			return true
+		if group==-1:
+			tips.append("Bạn chưa có nhóm, không thể thêm thành viên vào!")
+			return true
+		if team.leader!=role_id or (action=="approve" and team.roster().has(other)):
+			return true
+	if (action=="create" and group!=-1) or (action=="leave" and group==-1):
+		return true
+	var packet:Array = team.request(action,other,group)
+	return packet.is_empty() or send_text(packet[0],packet[1])
+
+const Charts = preload("res://infra/network/driver/boards.gd")
+var boards := []
+const BOARDS := {50061:"g2_c_event_notification",50062:"g2_c_kill_streak",50063:"g2_c_event_state"}
+var chat := []
+
+func send_chat(data:Dictionary) -> bool:
+	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel})
+	return write_frame(Wire.payload(159,body,Time.get_ticks_msec()))==OK
+
+var prompts := []
+var tips := []
+var revival := {}
+
+func receive_message(data:PackedByteArray):
+	var row = Proto.decode("g2_c_show_message_box",Proto.unwrap(data))
+	if row!=null:
+		prompts.append(row)
+
+func message_reply(data:Dictionary) -> bool:
+	var text := "%d:%d:%s:%s"%[data.id,data.kind,"OK" if data.accepted else "Cancel",data.value]
+	var ascii := ""
+	for ch in text:
+		ascii += ch if ch.unicode_at(0)<128 else ("??" if ch.unicode_at(0)>65535 else "?")
+	return send_text(50060,ascii)
+
+func show_revival(payload:PackedByteArray):
+	var row = Proto.decode("g2_c_show_revive_frame",Proto.unwrap(payload))
+	if row!=null:
+		revival = {"message":str(row[1]) if row[1]!=null else "","allowed":row[2]}
+
+func revived(payload:PackedByteArray):
+	var row = Proto.decode("monster_realive_data",Proto.unwrap(payload),[1,2,3])
+	if row==null:
+		return
+	var id:int = row[1]
+	if population.monsters.has(id):
+		var creature:Dictionary = population.monsters[id]
+		creature[4] = row[5]
+		creature[6] = row[2]
+		creature[7] = row[3]
+		creature[8] = row[4]
+		creature[9] = row[6]
+		if population.stage.live.has(id):
+			population.stage.live[id] = creature
+		elif creature not in population.stage.pending:
+			population.stage.receive(creature)
+		population.changed = true
+		steering.append({"monster":id,"spawn":Vector2(row[2],row[3]),"direction":row[4]})
+		return
+	var unit:Dictionary = character if id==role_id else peers.get(id,bots.get(id,{}))
+	if unit.is_empty():
+		return
+	unit[13] = row[2]
+	unit[14] = row[3]
+	for i in 3:
+		unit[16+i*2] = row[6+i]
+	var correction := {"stop":Vector2(row[2],row[3]),"direction":row[4]}
+	if id==role_id:
+		revival = {"close":true}
+		unit[15] = row[4]
+		spawn = correction.stop
+		correction.revive = true
+	else:
+		steering.append({"peer":id,"hp":row[6]})
+		correction.peer = id
+	steering.append(correction)
+
+func request_revival(method:int) -> bool:
+	if method not in [1,2,3]:
+		return false
+	var payload := Proto.encode("c2_g_client_revive",{1:method})
+	return write_frame(Wire.payload(50011,payload,Time.get_ticks_msec()))==OK
+
+var challenge = null
+
+func receive_challenge(data:PackedByteArray):
+	var row = Proto.decode("g2_c_captcha",Proto.unwrap(data),[1])
+	if row!=null and row[1]!=null and not row[1].is_empty():
+		challenge = row
+
+var specials = null
+var owners = null
+var territory_replies := []
+
+func receive_specials(data:PackedByteArray):
+	var rows = Proto.parse(PackedStringArray(["*local_map_monster_data"]),{1:[]},Proto.unwrap(data))
+	if rows==null:
+		return
+	specials = []
+	for row in rows[1]:
+		var kind := "SpecialBoss" if row[4] else ("DragonPillard" if row[5] else "SpecialMonster")
+		specials.append({"name":str(row[1]),"point":Vector2(row[2],row[3]),"tag":kind})
+	print("LOCAL_SPECIALS ",specials.size())
+
+
+func receive_owners(data:PackedByteArray):
+	var list = Proto.parse(PackedStringArray(["*guild_war_mini_map"]),{1:[]},Proto.unwrap(data))
+	if list!=null:
+		owners = list[1]
+		print("TERRITORY_ROWS ",owners.size())
+
+func ingest(chunk:PackedByteArray,expected:=-1):
+	var reply = null
+	var frames := parser.feed(chunk)
+	if parser.failed:
+		socket.close("receive")
+	for frame in frames:
+		if frame[0] in [1,20] and not frame[1].has(58):
+			continue
+		if route.pending:
+			return reply
+		var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
+		if frame[0]==ServerSwitch.COMMAND:
+			if gameplay and not transfer and not parser.failed:
+				if resume_state.has_all(["ticket","user","adult"]) and route.receive(frame[1],role_id,settings):
+					return reply
+				tips.append(ServerSwitch.BLOCKED)
+			continue
+		if frame[0]==23 and not active:
+			gate.acknowledge(Time.get_ticks_msec())
+		# Heartbeat and position replies are timed at dispatch, including
+		# during role selection, before the game scene is active.
+		if frame[0] in [23,112]:
+			timing.received(frame[0],Time.get_ticks_msec())
+		elif active:
+			if frame[0]==613 and not frame[1].has(58):
+				timing.received(frame[0],Time.get_ticks_msec())
+			else:
+				timing.waiting = 0
+		if frame[0]==release.COMMAND:
+			release.receive(frame[1])
+			continue
+		if frame[0]==expected and reply==null:
+			reply = frame[1]
+		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
+			inventory_frame(130,frame[1])
+		elif gameplay:
+			if frame[0]==50071:
+				bonus_updates.append(Proto.decode("bonus_download",Proto.unwrap(frame[1])))
+				continue
+			if frame[0]==616:
+				var icons = Proto.decode("activity_icon_state_data",Proto.unwrap(frame[1]))
+				if icons!=null and icons.get(1) is Dictionary:
+					icon_states.merge(icons[1],true)
+				continue
+			if frame[0] in [50078,50079]:
+				var form:Dictionary = Submission.open(frame[0],frame[1])
+				if form:
+					windows.append(form)
+				continue
+			if frame[0]==163:
+				if preload("res://infra/network/driver/forge_notice.gd").apply(character,frame[1]):
+					bag_events.append({"amount":0,"reload":true})
+				continue
+			if frame[0]==428:
+				if preload("res://infra/network/driver/goods_notice.gd").apply(character,frame[1]):
+					bag_events.append({"amount":0,"reload":true})
+				continue
+			if frame[0]==50044:
+				var window := Submission.window(frame[1])
+				if window:
+					if window[1]=="UIFamilyList":
+						var listing:Array = family.list_packet(role_id)
+						if not send_text(listing[0],listing[1]):
+							interrupted()
+						continue
+					if window[1]=="UICreateGuild":
+						guild.pending = {"create":true}
+						continue
+					if window[1]=="UICreateFamily":
+						family.pending = {"mode":"create"}
+						continue
+					windows.append({"open":true,"name":window[1],"args":window[2]})
+				continue
+			if frame[0]==50045:
+				var closing:String = frame[1].get_string_from_ascii()
+				if closing in Submission.CLOSABLE:
+					windows.append({"open":false,"name":closing})
+				continue
+			if frame[0] in Forge.COMMANDS:
+				var outcome:Dictionary = Forge.result(frame[0],frame[1])
+				if outcome:
+					forge_results.append(outcome)
+				continue
+			if frame[0] in [50003,50067,50068,50069,50070,50122,50130,50131,50133]:
+				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
+				if frame[0]==50003 and changed:
+					hotkeys.pending.clear()
+				if frame[0]==50068:
+					role_name = character.get(2,role_name)
+					population.changed = true
+				continue
+			if frame[0]==50058:
+				production.append(50058)
+				continue
+			if frame[0]==50059:
+				if craft_feedback.finish(frame[1],character):
+					production.append(50059)
+				continue
+			if frame[0]==50140:
+				prompts.append({2:2,4:"Nhập mật khẩu cấp 2",5:[],"pin":true})
+				continue
+			if frame[0] in [206,244,762,764]:
+				warehouse.receive(frame[0],frame[1],character,tips)
+				continue
+			if frame[0] in [151,152]:
+				update_pk(frame[0],frame[1].get_string_from_utf8())
+				continue
+			if frame[0]==516:
+				var fields:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
+					if fields[0].to_int()==-1:
+						tips.append("Cộng điểm tiềm năng thất bại!")
+					else:
+						tips.append("Cộng điểm tiềm năng thành công!")
+						profiles.append({"allocated":true})
+				continue
+			if frame[0]==50001:
+				var pair = Proto.parse(PackedStringArray(["role_attributes","bool"]),{1:null,2:false},frame[1],[1])
+				if pair and pair[1]!=null:
+					profiles.append(pair)
+				continue
+			if frame[0] in [50034,50036,50037,50053,50054,50139]:
+				duel.receive(frame[0],frame[1].get_string_from_utf8(),prompts,tips,role_id,active)
+				continue
+			if frame[0] in [50065,50066,50076,50099,111]:
+				people_reply(frame[0],frame[1])
+				continue
+			if frame[0]>=50016 and frame[0]<=50027:
+				team.ingest(frame[0],frame[1],role_id,peers)
+				if not team.tip.is_empty():
+					tips.append(team.tip)
+					team.tip = ""
+				if frame[0]==50026:
+					continue
+				if frame[0]==50017 and team.id>0 and team.leader==role_id and not character.is_empty():
+					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
+						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
+				if frame[0]==50016 and team.invite and preferences.accepts():
+					send_team("accept",team.invite.from)
+				if not character.is_empty():
+					character[34] = team.id
+					character[35] = team.leader
+				continue
+			if frame[0] in [50072,50095,50154,50135,26] or Charts.TYPES.has(frame[0]):
+				SpecialEvents.receive(frame[0],frame[1],boards,tips)
+				continue
+			if BOARDS.has(frame[0]):
+				var row = Proto.decode(BOARDS[frame[0]],Proto.unwrap(frame[1]))
+				if row!=null:
+					boards.append([frame[0],row])
+				continue
+			if frame[0]==159:
+				var line = Proto.decode("sprite_chat",Proto.unwrap(frame[1]),[3])
+				if line!=null:
+					chat.append(line)
+				continue
+			if frame[0]==50060:
+				receive_message(frame[1])
+				continue
+			if frame[0]==50002:
+				tips.append(frame[1].get_string_from_utf8())
+				continue
+			if frame[0]==marks.COMMAND:
+				marks.receive(frame[1])
+				continue
+			if frame[0]==50010:
+				show_revival(frame[1])
+				continue
+			if frame[0] in [120,161]:
+				const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+				if frame[0]==161:
+					var relocation := SceneUpdates.relocate(frame[1],role_id,character,peers,bots)
+					if relocation:
+						if not relocation.has("peer"):
+							progress_event = {1:2}
+							spawn = relocation.relocate
+						steering.append(relocation)
+				else:
+					var refresh := SceneUpdates.refresh(frame[1],role_id,character,peers,population.monsters,population.stage.live)
+					if refresh.has("monster"):
+						population.changed = true
+					elif refresh:
+						steering.append(refresh)
+				continue
+			if frame[0]==119:
+				revived(frame[1])
+				continue
+			if frame[0]==50153:
+				receive_challenge(frame[1])
+				continue
+			if frame[0]==50150:
+				receive_specials(frame[1])
+				continue
+			# The wait ends on receipt, even when the territory payload is invalid.
+			if frame[0] in [50109,50123] and frame[0] not in territory_replies:
+				territory_replies.append(frame[0])
+			if frame[0]==50123:
+				receive_owners(frame[1])
+				continue
+			if frame[0] in [45014,45022]:
+				results_frame(frame[0],frame[1])
+				continue
+			if frame[0]==45025:
+				var speed = Proto.decode("g2_c_attack_speed_changed",Proto.unwrap(frame[1]),[1])
+				if speed!=null:
+					var target:Dictionary = character if speed[1]==role_id else peers.get(speed[1],{})
+					if target:
+						target[48] = speed[2]
+						target[55] = speed[3]
+					elif population.monsters.has(speed[1]):
+						population.monsters[speed[1]][15] = speed[2]
+				continue
+			if frame[0] in [45016,45020,50007]:
+				var posture := Posture.read(frame[0],frame[1],role_id,peers,population.monsters)
+				if posture:
+					if frame[0]==45020:
+						var actor:Dictionary = peers.get(posture.peer,{}) if posture.has("peer") else character
+						if actor:
+							actor[13] = int(posture.point.x)
+							actor[14] = int(posture.point.y)
+					steering.append(posture)
+				continue
+			if frame[0] in [45009,45010]:
+				var name:String = "g2_c_use_skill_result" if frame[0]==45009 else "g2_c_use_skill"
+				var cast_data = Proto.decode(name,Proto.unwrap(frame[1]))
+				if cast_data!=null:
+					if frame[0]==45010:
+						skill_events.append(cast_data)
+					if frame[0]==45009:
+						casts.append({"result":cast_data[1]})
+					elif cast_data[1]==role_id:
+						casts.append({"id":cast_data[3],"facing":cast_data[2],"point":Vector2(cast_data[4],cast_data[5]),"special":cast_data[6]})
+					elif population.monsters.has(cast_data[1]):
+						steering.append({"monster":cast_data[1],"spell":cast_data[3],"direction":cast_data[2],
+							"point":Vector2(cast_data[4],cast_data[5]),"special":cast_data[6],
+							"speed":population.monsters[cast_data[1]][15]})
+				continue
+			if frame[0] in [45000,45011,45024]:
+				Abilities.update(character,frame[0],frame[1])
+				continue
+			if frame[0]==45015:
+				status_frame(frame[1])
+				continue
+			if frame[0]==137:
+				const EquipChange = preload("res://infra/network/driver/equip_change.gd")
+				EquipChange.receive(frame[1],role_id,peers,player_stage.live,steering,bag_events)
+				continue
+			if frame[0] in [131,237]:
+				inventory_frame(frame[0],frame[1])
+				continue
+			if frame[0]==50042:
+				var update = Proto.decode("g2_c_progress_bar",Proto.unwrap(frame[1]),[1])
+				if update!=null and int(update[1]) in [1,2]:
+					progress_event = update
+				continue
+			if frame[0] in [50005,50030,50033]:
+				dialog_frame(frame[0],frame[1])
+				continue
+			if frame[0] in [125,139,156]:
+				receive_task(frame[0],frame[1])
+				continue
+			if frame[0]==50200:
+				shop.pack_reply(frame[1],prompts)
+				continue
+			if frame[0]==177:
+				stalls.announce(frame[1],role_id,peers)
+				continue
+			if frame[0]==173:
+				trade.update(frame[1],role_id)
+				continue
+			if frame[0]==172:
+				trade.receive(frame[1].get_string_from_utf8(),role_id,peers,prompts,tips)
+				continue
+			if frame[0] in [175,176]:
+				var reply_order:Array = stalls.receive(frame[0],frame[1],role_id,character.get(54,false),tips)
+				if reply_order and not send_text(reply_order[0],reply_order[1]):
+					interrupted()
+				continue
+			if frame[0] in [128,129,50032,50043]:
+				shop.receive(frame[0],frame[1],character)
+				continue
+			if frame[0] in [541,542,543,544,553,554,634,635,637,638,850,851]:
+				welfare.receive(frame[0],frame[1],character.get(5,0),tips)
+				continue
+			if frame[0] in [50116,50118]:
+				guild.invitation(frame[0],frame[1].get_string_from_utf8(),character,prompts)
+				continue
+			if frame[0] in [50100,50101,50102,50103,50104,50105,50106,50107,50115,50108,50109,50110,50111,50113,50114,50120]:
+				var query:Array = guild.receive(frame[0],frame[1],character,tips)
+				if query and not send_text(query[0],query[1]):
+					interrupted()
+				continue
+			if frame[0] in [50082,50084,50085,50087,50089,50090,50092]:
+				family.receive(frame[0],frame[1],tips)
+				continue
+			if frame[0] in [365,366,367,368]:
+				var note:String = mail.receive(frame[0],frame[1])
+				if note:
+					tips.append(note)
+				continue
+			if frame[0] in [142,143,144,145,146]:
+				var note:String = friends.receive(frame[0],frame[1],role_id)
+				if note:
+					tips.append(note)
+				continue
+			if frame[0] in [50012,50013]:
+				ground_visual(frame[0],frame[1])
+				continue
+			if frame[0] in [45012,45013,45017,45018]:
+				skill_visual(frame[0],frame[1])
+				continue
+			if frame[0]==45023:
+				var state = Proto.decode("g2_c_sprite_invisible_state_changed",Proto.unwrap(frame[1]),[1])
+				if state!=null:
+					var id:int = state[1]
+					var conceal:bool = state[2]==1
+					if id==role_id:
+						steering.append({"concealed":conceal})
+					elif peers.has(id):
+						steering.append({"peer":id,"concealed":conceal})
+					elif population.monsters.has(id):
+						steering.append({"monster":id,"concealed":conceal})
+					elif population.residents.has(id):
+						steering.append({"resident":id,"concealed":conceal})
+				continue
+			if frame[0]==45021:
+				var status = Proto.decode("g2_c_sprite_series_state",Proto.unwrap(frame[1]),[1,2])
+				if status!=null:
+					var target_id:int = status[1]
+					if target_id==role_id:
+						steering.append({"condition":status})
+					elif peers.has(target_id):
+						steering.append({"peer":target_id,"condition":status})
+					elif population.monsters.has(target_id):
+						steering.append({"monster":target_id,"condition":status})
+				continue
+			if frame[0] in [153,154]:
+				update_npc_states(frame[0],frame[1])
+				continue
+			if frame[0]==50046:
+				var pair:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				if pair.size()==2 and pair[0].is_valid_int() and pair[1].is_valid_int():
+					var who := int(pair[0])
+					var mounted := int(pair[1])==1
+					if who==role_id:
+						character[54] = mounted
+					elif peers.has(who):
+						peers[who][54] = mounted
+						if peers[who].has("appearance"):
+							steering.append({"peer":who,"gear":peers[who].appearance,"mounted":mounted})
+				continue
+			if frame[0] in [110,127,50134,50073,50074]:
+				receive_player(frame[0],frame[1])
+			if frame[0]==211:
+				var arrival = Proto.decode("load_already_data",Proto.unwrap(frame[1]),[1])
+				if arrival==null:
+					continue
+				if peers.has(arrival[1]):
+					player_stage.loaded(arrival,peers,true,steering)
+				elif bots.has(arrival[1]):
+					bot_stage.loaded(arrival,bots,false,steering)
+				elif population.stage.loaded(arrival,steering):
+					population.changed = true
+				continue
+			if frame[0] in [107,413,45019]:
+				receive_motion(frame[0],frame[1])
+				continue
+			if frame[0]==162:
+				if active and not transfer and not forced_change(frame[1]):
+					interrupted()
+					break
+				continue
+			if frame[0]==123:
+				map_change(frame[1])
+				if transfer:
+					break
+				continue
+			if frame[0]==832:
+				timing.sync_reply(role_id,frame[1].get_string_from_utf8(),protocol_ms()*10000,false)
+				continue
+			if frame[0]==831:
+				timing.clock_reply(role_id,frame[1],protocol_ms()*10000)
+				continue
+			if frame[0]==23:
+				pulse.sync(role_id,frame[1],local_ms())
+			population.receive(frame[0],frame[1],map_id)
+			var previous_level:int = character.get(5,0) if frame[0]==141 else 0
+			for message in Updates.apply(frame[0],frame[1],character,peers,people):
+				notices.append(message)
+			if frame[0]==141 and character.get(5,0)!=previous_level:
+				level_events.append(86)
+			if frame[0]==166:
+				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
+				if hp!=null and population.monsters.has(hp[1]):
+					const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+					population.changed = SceneUpdates.monster_health(population.monsters,population.stage.live,hp[1],hp[2],hp[5]) or population.changed
+				if hp!=null and hp[1]==role_id and hp[2]>0:
+					revival = {"close":true}
+				if hp!=null and (peers.has(hp[1]) or bots.has(hp[1])):
+					if bots.has(hp[1]):
+						bots[hp[1]][16] = hp[2]
+						bots[hp[1]][17] = hp[5]
+					steering.append({"peer":hp[1],"hp":hp[2],"refresh":true})
+	return reply
 
 func request(command: int, body: String) -> PackedByteArray:
 	stage = "GS "+str(command)
-	if socket.put_data(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
+	perf.send(command)
+	if write_frame(Wire.encode(command,body,Time.get_ticks_msec())) != OK:
 		return []
-	var end := Time.get_ticks_msec()+12000
-	while Time.get_ticks_msec() < end:
+	# The version report follows time sync on the same socket and has no
+	# required reply. Continue to wait for the original sync command.
+	if command==105 and not send_text(release.COMMAND,release.report(role_id)):
+		return []
+	var link := socket
+	# Keep the independent reply watchdog after the first transport byte.
+	var end := -1 if link.deadline>=0 else Time.get_ticks_msec()+12000
+	while end<0 or Time.get_ticks_msec()<end:
 		await get_tree().process_frame
-		socket.poll()
-		if socket.get_status() != StreamPeerTCP.STATUS_CONNECTED:
-			break
-		var count := socket.get_available_bytes()
-		if count <= 0:
+		if socket!=link or not link.poll(Time.get_ticks_msec()):
+			return []
+		var chunk := link.read()
+		if link.state!=Link.State.OPEN:
+			return []
+		if chunk.is_empty():
 			continue
-		var chunk := socket.get_data(count)
-		if chunk[0] != OK:
-			break
-		for frame in parser.feed(chunk[1]):
-			if frame[0] == command:
-				print("SESSION cmd=",command," bytes=",frame[1].size())
-				return frame[1]
+		if end<0:
+			end = Time.get_ticks_msec()+12000
+		var reply = ingest(chunk,command)
 		if parser.failed:
-			break
+			return []
+		if reply!=null:
+			perf.receive(command)
+			print("SESSION cmd=",command," bytes=",reply.size())
+			return reply
+	link.close("timeout")
 	return []
 
 var uid := ""
 var spawn := Vector2.ZERO
 var active := false
 
-func drop():
+func drain_notices() -> Array:
+	var batch := notices
+	notices = []
+	return batch
+
+var resume_state := {}
+
+func interrupted():
+	var saved := resume_state
+	saved.role = role_id
+	saved.token = pulse.token
+	saved.server = server_id
+	var destination := route
+	var current_user := uid
+	drop(false,true)
+	uid = current_user
+	route = destination
+	resume_state = saved
+
+func wait_redirect(milliseconds:int):
+	# A SceneTree timer can include time already spent in the current frame.
+	var until := Time.get_ticks_msec()+milliseconds
+	var remaining := milliseconds
+	while remaining>0:
+		await get_tree().create_timer(remaining/1000.0,false).timeout
+		remaining = until-Time.get_ticks_msec()
+
+func resume_role() -> bool:
+	if not resume_state.has_all(["ticket","user","role","token","server","adult"]) or resume_state.adult not in ["0","1"]:
+		return false
+	var state := resume_state
+	role_id = state.role
+	server_id = state.server
+	var reply := ""
+	for attempt in 2:
+		route.pending = false
+		if route.target.get("role",role_id)!=role_id or not await connect_qa():
+			return false
+		# Command 100 accepts 13 fields including device and six route fields.
+		var body := SignIn.game_request(uid,state,state.token,PROTOCOL,route.suffix())
+		if body.is_empty():
+			socket.close()
+			return false
+		var resume_link := socket
+		reply = (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+		if socket!=resume_link:
+			return false
+		if reply!="-11007" or attempt>0 or not route.go_home():
+			break
+		socket.close()
+		# PreGameTCPCmdHandler waits for the previous connection to close.
+		var returning := route
+		await wait_redirect(2500)
+		if returning!=route or socket!=resume_link or not is_same(state,resume_state):
+			return false
+	if reply.is_empty():
+		socket.close()
+		return false
+	failure = pulse.sign_in(reply)
+	if not failure.is_empty():
+		socket.close()
+		if reply not in ["-2","-11006"]:
+			drop()
+		return false
+	state.token = pulse.token
+	identity = uid+":"+str(state.user)
+	if await enter():
+		return true
+	socket.close()
+	return false
+
+func check_role_connection() -> bool:
+	if gate.next_check<0:
+		return true
+	if not socket.poll(Time.get_ticks_msec()):
+		return false
+	var chunk := socket.read()
+	if socket.state!=Link.State.OPEN:
+		return false
+	if not chunk.is_empty():
+		ingest(chunk)
+		if parser.failed:
+			return false
+	match gate.check(Time.get_ticks_msec()):
+		"close":
+			return false
+		"ping":
+			var body := Proto.encode("scclient_heart",{1:role_id if gate.waiting else -1,2:pulse.token,4:local_ms()*10000})
+			var now := Time.get_ticks_msec()
+			if write_frame(Wire.payload(23,body,now))!=OK:
+				return false
+			timing.sent(23,now)
+	return true
+
+func drop(keep_servers:=false,keep_role:=false):
+	route = ServerSwitch.new()
+	gate = RoleGate.new()
+	recovery_ticket = null
+	people.clear()
+	icon_states.clear()
+	bonus_updates.clear()
+	profiles.clear()
+	windows.clear()
+	forge_results.clear()
+	production.clear()
+	craft_feedback.clear()
+	team.clear()
+	shop.clear()
+	trade.clear()
+	warehouse.clear()
+	stalls.clear()
+	hotkeys.pending.clear()
+	welfare.clear()
+	guild.clear()
+	family.clear()
+	mail.clear()
+	friends.clear()
+	duel = preload("res://infra/network/driver/duel.gd").new()
+	preferences.data = {}
+	preferences.needs_save = false
+	boards.clear()
+	chat.clear()
+	prompts.clear()
+	tips.clear()
+	revival = {}
+	challenge = null
+	specials = null
+	owners = null
+	territory_replies.clear()
+	resume_state = {}
+	uid = ""
+	server_id = 1
+	if not keep_servers:
+		directory.reset()
+		verified_account = {}
+	progress_event = {}
+	identity = ""
+	villages.clear()
+	roster.clear()
+	lua_dialog.reset()
+	task_events.clear()
+	early_items.clear()
+	bag_events.clear()
+	item_hints.clear()
+	status_events.clear()
+	aura_events.clear()
+	skill_events.clear()
+	level_events.clear()
+	casts.clear()
+	hits.clear()
+	bursts.clear()
+	marks.pending.clear()
+	flights.clear()
+	steering.clear()
+	transfer = false
+	rejection = {}
+	portal_error = ""
+	pulse.reset()
+	timing.clear()
+	timing = Timing.new(timing.local_minus_server)
+	conversion = Conversion.new()
+	role_id = 0
+	notices.clear()
+	release.warning = false
+	population.clear()
+	bots.clear()
+	peers.clear()
+	player_stage.clear()
+	bot_stage.clear()
+	# A reconnect temporarily retains the current role. Logout and a fresh
+	# sign-in must not expose the previous player's map or name.
+	if not keep_role:
+		character.clear()
+		role_name = ""
+		map_id = 0
+		spawn = Vector2.ZERO
 	active = false
-	socket.disconnect_from_host()
+	socket.close()
 
 func _process(_dt):
-	if not active:
+	if not active or route.pending:
 		return
-	socket.poll()
-	if socket.get_status()==StreamPeerTCP.STATUS_CONNECTED:
-		var count := socket.get_available_bytes()
-		if count==0:
+	if socket.poll(Time.get_ticks_msec()) and socket.state==Link.State.OPEN:
+		for packet in hotkeys.due(character,Time.get_ticks_msec()):
+			if not send_text(packet[0],packet[1]):
+				interrupted()
+				return
+		if not heartbeat(Time.get_ticks_msec()):
+			interrupted()
 			return
-		var result := socket.get_data(count)
-		if result[0]==OK:
-			parser.feed(result[1])
+		var chunk := socket.read()
+		if socket.state==Link.State.OPEN:
+			if not chunk.is_empty():
+				ingest(chunk)
 			if not parser.failed:
 				return
-	drop()
+	interrupted()
 
 func login(account: String, password: String) -> bool:
 	drop()
-	role_id = 0
+	failure = ""
+	failure_title = ""
+	sdk_unavailable = false
+	sdk_result = HttpTask.Outcome.SUCCESS
 	if not await configure():
+		failure_title = "Lỗi kết nối"
+		failure = SignIn.CONNECT
 		return false
 	var form := "UserName=%s&Password=%s&LoginType=%s" % [account.uri_encode(),password.uri_encode(),(account+settings.login_marker+password).md5_text()]
-	var login := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
-	if login.get(1,0) != 0 or not login.has(3):
+	perf.mark("sdk_login")
+	var login_fields := await post("LoginSDK.aspx","application/x-www-form-urlencoded",form.to_utf8_buffer())
+	perf.mark("sdk_verify")
+	var login := Account.decode("login",login_fields)
+	failure = SignIn.login_error(login_fields,login,sdk_unavailable)
+	if failure:
+		if sdk_unavailable:
+			failure_title = "Lỗi kết nối"
 		return false
-	var now := int(Time.get_unix_time_from_system())
-	var verify := Proto.verify(login[3].get_string_from_utf8(),now,(settings.verify_marker+str(now)).md5_text())
-	var verified := await post("VerifyAccount.aspx","application/octet-stream",verify)
-	if not verified.has_all([1,2,3,5]):
+	var now := timing.verification_stamp(protocol_ms())
+	var verify := Proto.verify(login.access,now,(settings.verify_marker+str(now)).md5_text())
+	var fields := await post("VerifyAccount.aspx","application/octet-stream",verify)
+	perf.mark("sdk_ready")
+	if sdk_unavailable:
+		failure_title = "Lỗi kết nối"
+		failure = SignIn.CONNECT
 		return false
-	uid = verified[1].get_string_from_utf8()
-	var user: String = verified[2].get_string_from_utf8()
-	var cm: String = verified[4].get_string_from_utf8() if verified.has(4) else "1"
+	var result := SignIn.verify(fields)
+	if result.has("error"):
+		failure = result.error
+		return false
+	var verified:Dictionary = result.identity
+	if settings.has("forwards"):
+		if not settings.forwards is Dictionary:
+			return false
+		var raw := await fetch_sdk("GetServerList.aspx","application/x-www-form-urlencoded","strUID=-1".to_utf8_buffer())
+		if not directory.load_list(raw):
+			failure = directory.failure
+			return false
+		verified_account = verified
+		return true
+	return await open_server(verified)
+
+func open_server(verified:Dictionary) -> bool:
+	failure_title = "Lỗi đăng nhập"
+	uid = verified.uid
+	var user: String = verified.account
+	var cm: String = verified.mode
 	if uid.begins_with("-") or not await connect_qa():
+		failure = SignIn.UNREACHABLE
 		return false
-	var token := (await request(20,"20140624:%s:%s:%d:%s:%s" % [uid,user,verified[3],cm,verified[5].get_string_from_utf8()])).get_string_from_utf8().split(":")
-	if token.size()<4 or token[0]!=uid:
+	var auth_link := socket
+	var token := (await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
+	if socket!=auth_link:
 		return false
-	socket.disconnect_from_host()
+	socket.close()
+	var identity_reply := SignIn.ticket(token,uid)
+	if identity_reply.has("error"):
+		failure = identity_reply.error
+		return false
 	await get_tree().create_timer(0.15).timeout
 	if not await connect_qa():
+		failure = SignIn.UNREACHABLE
 		return false
-	var session := (await request(100,"%s:%s:%s:-1:20140624:1:GodotQA:0:0:0:0::0" % [uid,user,token[2]])).get_string_from_utf8().get_slice(":",0)
-	if not session.is_valid_int() or int(session)<0:
+	var body := SignIn.game_request(uid,identity_reply,-1,PROTOCOL,route.suffix())
+	if body.is_empty():
+		socket.close()
+		failure = SignIn.INVALID
 		return false
-	var roles := (await request(101,uid+":1")).get_string_from_utf8()
-	if not roles.begins_with("1:"):
+	var game_link := socket
+	var session := (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+	if socket!=game_link:
 		return false
-	role_id = int(roles.substr(2).get_slice("$",0))
-	return role_id>0
+	failure = pulse.sign_in(session)
+	if not failure.is_empty():
+		if session=="-2":
+			failure = "Tài khoản đã đăng nhập ở thiết bị khác."
+		drop()
+		return false
+	resume_state = identity_reply
+	gate.start(Time.get_ticks_msec())
+	var roles := (await request(101,uid+":"+str(server_id))).get_string_from_utf8()
+	identity = uid+":"+str(identity_reply.user)
+	if roles.get_slice(":",0)=="0":
+		return await load_villages()
+	if receive_roster(roles):
+		return true
+	gate.list_failed(roles)
+	return false
+
+const Roster = preload("res://infra/network/driver/roster.gd")
+
+func receive_roster(reply:String) -> bool:
+	roster = Roster.decode(reply)
+	role_id = 0
+	return choose(0)
+
+func choose(index:int) -> bool:
+	var id := Roster.selected_id(roster,index)
+	if id<=0:
+		return false
+	role_id = id
+	return true
+
+func choices() -> Array:
+	return Roster.choices(roster)
+
+func note_server():
+	if not directory.by_id.has(server_id):
+		return
+	# Before the first clock sync the game clock is monotonic.
+	var data:PackedByteArray = history.visit(uid,server_id,Time.get_ticks_msec())
+	if data.is_empty():
+		return
+	var http := HTTPRequest.new()
+	add_child(http)
+	http.timeout = 12
+	http.max_redirects = 0
+	http.body_size_limit = 4096
+	var url := "http://" + qa_host() + ":%d/WriteUserLogInServerId.aspx"%int(settings.sdk_port)
+	if http.request_raw(url,["Content-Type: application/x-www-form-urlencoded"],HTTPClient.METHOD_POST,data)==OK:
+		await http.request_completed
+	http.queue_free()
 
 func enter() -> bool:
 	if role_id<=0:
 		return false
+	early_items.clear()
+	character.clear()
 	var data := await request(104,"%s:%d:GodotQA:GodotHarness" % [uid,role_id])
-	if data.size()>2 and data[0]==0x78 and (data[0]*256+data[1])%31==0:
-		data = data.decompress_dynamic(4194304,FileAccess.COMPRESSION_DEFLATE)
-	var role := Proto.new().fields(data)
-	if role.get(1,0)!=role_id or not role.has_all([2,12,13,14]):
+	var raw := Proto.unwrap(data)
+	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
+	if role==null or role[1]!=role_id or role[2]==null:
+		if not data.is_empty():
+			gate.init_failed(raw)
 		return false
-	role_name = role[2].get_string_from_utf8()
+	role_name = role[2]
 	map_id = role[12]
 	spawn = Vector2(role[13],role[14])
-	if map_id!=6:
+	if map_id<=0:
 		return false
-	var ticks := int(Time.get_unix_time_from_system()*10000000)+621355968000000000
+	var ticks := protocol_ms()*10000
 	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
+	timing.sync_reply(role_id,synced,protocol_ms()*10000)
+	bind_goods(role)
+	preferences.load_role(role.get(52,"") if role.get(52) else "")
+	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
+		"history":role[61] if role[61] else []})
+	return true
+
+func begin_play() -> bool:
 	var played := (await request(106,str(role_id))).get_string_from_utf8()
-	active = played == str(role_id)
-	return active
+	active = played == str(role_id) and not transfer
+	if route.pending:
+		return active
+	if transfer:
+		return played==str(role_id)
+	if not active:
+		return false
+	timing.enter(Time.get_ticks_msec())
+	var device := OS.get_model_name() if OS.get_name()=="Android" else "-1"
+	if not send_text(688,"%d:%s"%[role_id,device]):
+		return false
+	var cancel := conversion.take_cancel()
+	if cancel and not send_text(cancel[0],cancel[1]):
+		return false
+	if not send_text(124,""):
+		return false
+	perf.send(124)
+	if preferences.needs_save:
+		var encoded:String = preferences.encode()
+		if not send_text(50015,encoded):
+			return false
+		preferences.needs_save = false
+		character[52] = encoded
+	return true
+
+func write_frame(packet:PackedByteArray) -> Error:
+	if packet.is_empty():
+		return ERR_INVALID_DATA
+	return socket.write(packet)
+
+func send_text(command:int,body:String) -> bool:
+	if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
+		return false
+	if OS.is_debug_build():
+		print("SESSION sent=",command)
+	return true
+
+func advance_monsters(frame:int):
+	var id:int = population.stage.advance(frame)
+	if id:
+		population.changed = true
+		send_text(211,"%d:%d"%[role_id,id])
+
+func drain_population() -> Dictionary:
+	var result:Dictionary = population.drain()
+	if OS.is_debug_build() and not result.is_empty():
+		print("POPULATION units=",result.units.size())
+	return result
+
+func vitals() -> Dictionary:
+	if not active or character.is_empty():
+		return {}
+	return {"sex":character.get(3,0),"portrait":character.get(24,0),"level":character[5],"values":[character[16],character[18],character[20],character[9]],
+		"limits":[character[17],character[19],character[21],character[44]]}
+
+func load_villages() -> bool:
+	var response := await request(40000,identity)
+	villages = Creation.villages(response.get_string_from_utf8())
+	return not villages.is_empty()
+
+func create_role(data:Dictionary) -> bool:
+	if data.sex not in [0,1] or data.village not in villages or roster.size()>=4:
+		return false
+	var body := Creation.request(identity,data.sex,data.nickname,server_id,data.village)
+	note_server()
+	var result := (await request(102,body)).get_string_from_utf8()
+	failure = Creation.error(result)
+	if not result.is_empty() and not failure.is_empty():
+		gate.reject(failure,"Lỗi thao tác")
+	if not failure.is_empty() or not receive_roster(result):
+		return false
+	role_id = int(roster.back().id)
+	return role_id>0
+
+func local_ms() -> int:
+	return Timing.wall_time_ms()
+
+func protocol_ms() -> int:
+	return protocol_origin_ms+Time.get_ticks_msec()
+
+func move(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var stop := data.has("stop")
+	var body:PackedByteArray
+	if stop:
+		body = Proto.encode("sprite_stop_move",{1:role_id,2:data.stop.x,3:data.stop.y,4:local_ms()+pulse.delta,6:data.direction})
+	else:
+		body = Proto.encode("sprite_move_data",{1:role_id,2:data.origin.x,3:data.origin.y,4:data.target.x,5:data.target.y,6:data.path})
+	var ok := write_frame(Wire.payload(413 if stop else 107,body,Time.get_ticks_msec()))==OK
+	if ok and not stop:
+		timing.sent(107,Time.get_ticks_msec())
+	return ok
+
+func use_items(ids:Array) -> bool:
+	if not active or ids.is_empty():
+		return false
+	var packet := Proto.encode("cs_spr_use_goods",{1:role_id,2:ids})
+	return write_frame(Wire.payload(160,packet,Time.get_ticks_msec()))==OK
+
+func heartbeat(now:int) -> bool:
+	if not active or transfer or not timing.due(23,now):
+		return true
+	var beat := pulse.due(role_id,local_ms())
+	if beat.is_empty():
+		return true
+	if write_frame(Wire.payload(23,beat,now))!=OK:
+		return false
+	timing.sent(23,now)
+	return true
+
+func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
+	if not active or transfer:
+		return true
+	if timing.position_due(now):
+		var data := Proto.encode("sprite_position_data",{1:role_id,2:map_id,3:int(point.x),4:int(point.y),5:peers.keys()})
+		if write_frame(Wire.payload(112,data,now))!=OK:
+			return false
+		timing.sent(112,now)
+	if not timing.ready(613,now):
+		return true
+	var clock := local_ms()
+	var text := timing.sample(role_id,now,clock)
+	if not text.is_empty() and not send_text(613,text):
+		return false
+	if timing.expired(OS.is_debug_build()):
+		const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
+		Diagnostics.report("log",Diagnostics.Event.PING_TIMEOUT)
+		return false
+	var sync := timing.clock_request(role_id,protocol_ms())
+	if sync.is_empty():
+		return true
+	var sent := send_text(831,sync)
+	if sent and OS.has_feature("qa_load_perf") and perf.enabled:
+		print("QA_CLOCK_SENT 831")
+	return sent
+
+func transfer_to(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var body := Proto.encode("c2_g_auto_path_change_map",{1:data.goal,2:data.item,3:data.use_npc})
+	return write_frame(Wire.payload(50038,body,Time.get_ticks_msec()))==OK
+
+func forced_change(payload:PackedByteArray) -> bool:
+	var target := conversion.target(payload,role_id,character)
+	if not target:
+		return true
+	steering.append({"stand_for_transfer":true})
+	return send_conversion(target)
+
+func portal(data:Dictionary) -> bool:
+	if not active:
+		return false
+	if conversion.waiting:
+		return true
+	return send_conversion(data)
+
+func send_conversion(data:Dictionary) -> bool:
+	if perf.enabled:
+		perf.portal(data.map,data.key,data.get("attempt",0),data)
+	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
+	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
+
+func map_change(payload:PackedByteArray):
+	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
+	if message==null or message[1]!=role_id:
+		return
+	revival = {"close":true}
+	if message[7]!=5:
+		conversion.waiting = false
+	if perf.active:
+		perf.response(message[3],message[2],message[8],message[7])
+	match message[7]:
+		-1:
+			if message[3]<=0 or message[4]<0 or message[5]<0:
+				return
+			map_id = message[3]
+			spawn = Vector2(message[4],message[5])
+			for index in range(3,7):
+				character[index+9] = message[index]
+			lua_dialog.reset()
+			rejection = {}
+			portal_error = ""
+			conversion.leave(role_id,trade,stalls,team)
+			duel = preload("res://infra/network/driver/duel.gd").new()
+			people.clear()
+			boards.clear()
+			challenge = null
+			prompts = prompts.filter(func(row):return not row.has("trade") and not row.has("duel"))
+			family.clear()
+			guild.clear()
+			steering.clear()
+			# Casts queued before this reply still refer to the previous world.
+			# Replaying one can snap the leader back to its old cast point.
+			casts.clear()
+			hits.clear()
+			skill_events.clear()
+			level_events.clear()
+			flights.clear()
+			bursts.clear()
+			marks.pending.clear()
+			aura_events = aura_events.filter(func(row): return row[1]==role_id)
+			bots.clear()
+			peers.clear()
+			player_stage.clear()
+			bot_stage.clear()
+			population.clear()
+			active = false
+			transfer = true
+		0: portal_error = "Bản đồ hiện tại không hợp lệ."
+		1: portal_error = "Đường đi phía trước không thông."
+		2: portal_error = "Cấp độ không đủ."
+		3: portal_error = "Dữ liệu cổng dịch chuyển không tồn tại."
+		4: portal_error = "Không thể tiến nhập bản đồ phía trước."
+		5: rejection = {"id":message[8],"goal":message[3]}
+		_: portal_error = "Không thể tiến nhập bản đồ phía trước, lỗi chưa rõ!"
+
+func receive_motion(command:int,payload:PackedByteArray):
+	var forms := {107:"sprite_notify_other_move_data",413:"sprite_stop_move",45019:"g2_c_move_speed_changed"}
+	var message = Proto.decode(forms[command],Proto.unwrap(payload),[1])
+	if message==null or character.is_empty():
+		return
+	var id:int = message[1]
+	if command==45019 and id==role_id and perf.enabled:
+		perf.receive(124)
+	if population.monsters.has(id):
+		var creature:Dictionary = population.monsters[id]
+		if command==413 or command==45019:
+			creature[13] = message[5] if command==413 else message[2]
+		if command==413:
+			creature[6] = message[2]
+			creature[7] = message[3]
+			creature[8] = message[6]
+			steering.append({"monster":id,"stop":Vector2(message[2],message[3]),"direction":message[6]})
+		elif command==107 and creature[9]>0:
+			steering.append({"monster":id,"from":Vector2(message[2],message[3]),"to":Vector2(message[4],message[5]),
+				"nodes":message[6] if message[6] is String else "","walk":message[7]==2})
+		return
+	var unit:Dictionary = character if id==role_id else peers.get(id,bots.get(id,{}))
+	if unit.is_empty():
+		return
+	if command in [413,45019]:
+		unit[50] = message[5] if command==413 else message[2]
+		if id!=role_id:
+			steering.append({"peer":id,"speed":unit[50]})
+	match command:
+		413:
+			steering.append({"stop":Vector2(message[2],message[3]),"direction":message[6]})
+		107:
+			if unit[16]>0:
+				steering.append({"from":Vector2(message[2],message[3]),"to":Vector2(message[4],message[5]),
+					"nodes":message[6] if message[6] is String else "","walk":message[7]==2})
+
+	if id!=role_id and (command==413 or (command==107 and unit[16]>0)):
+		steering.back()["peer"] = id
+
+func take_motion() -> Array:
+	var batch := steering
+	steering = []
+	return batch
+
+# Wire field numbers for the compact player list and full character state.
+const PEER_FIELDS := {1:37,2:1,3:2,4:3,5:4,6:45,7:5,8:13,9:14,10:15,11:16,12:17,
+	13:36,14:50,21:54,22:34,23:35,24:12,25:24,27:48,28:55,29:10,30:11,31:51,32:33,
+	33:57,34:58,35:6,37:60,38:8,40:38,41:39,42:62,43:64}
+
+func advance_people(frame:int):
+	for queue in [player_stage,bot_stage]:
+		var id:int = queue.advance(frame,steering)
+		if id and active:
+			send_text(211,"%d:%d"%[role_id,id])
+
+func receive_player(command:int,payload:PackedByteArray):
+	var queue = bot_stage if command in [50073,50074] else player_stage
+	var actors := bots if command in [50073,50074] else peers
+	if command in [127,50074]:
+		var parts := payload.get_string_from_utf8().split(":")
+		if parts.size()==2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+			var key := parts[0].to_int()
+			if (command==127 or parts[1].to_int()==map_id) and actors.erase(key):
+				queue.remove(key)
+				steering.append({"peer":key,"leave":true})
+		return
+	var other = Proto.decode("role_data_mini",Proto.unwrap(payload),[2])
+	if other==null or other[2]==role_id or other[2]<=0:
+		return
+	var id:int = other[2]
+	if command in [110,50073]:
+		var full := Proto.initial("role_data")
+		for tag in PEER_FIELDS:
+			full[PEER_FIELDS[tag]] = other[tag]
+		actors[id] = full
+		queue.pending.append(full)
+	if actors.has(id):
+		var row:Dictionary = actors[id]
+		row[54] = other[21]
+		row.appearance = [other[15],other[16],other[18],other[19],other[20]]
+		row.forge = other[17]
+		row.series = other[26]
+		if command==50134 and queue.live.has(id):
+			steering.append(RoleQueue.equipment(row))
+
+func receive_task(command:int,body:PackedByteArray):
+	if command==139:
+		var args := body.get_string_from_utf8().split(":")
+		if args.size()!=5:
+			return
+		var values := []
+		for token in args:
+			if not token.strip_edges().is_valid_int() or int(token)<-2147483648 or int(token)>2147483647:
+				return
+			values.append(int(token))
+		task_events.append({"command":command,"data":values})
+	elif command in [125,156]:
+		var task = Proto.decode("task_data",Proto.unwrap(body))
+		if task!=null and (task[1]<0 or task[2]>0):
+			task_events.append({"command":command,"data":task})
+
+func take_tasks() -> Array:
+	var result := task_events
+	task_events = []
+	return result
+
+var lua_dialog := preload("res://infra/network/driver/lua_dialog.gd").new()
+
+func dialog_frame(command:int,body:PackedByteArray):
+	lua_dialog.receive(command,body)
+
+func take_dialog() -> Dictionary:
+	return lua_dialog.take(population.residents)
+
+func reply_bytes(data:Dictionary) -> PackedByteArray:
+	return lua_dialog.reply(data).get("body",PackedByteArray())
+
+func reply_dialog(data:Dictionary) -> bool:
+	var answer := lua_dialog.reply(data)
+	return answer.is_empty() or write_frame(Wire.payload(answer.command,answer.body,Time.get_ticks_msec()))==OK
+
+var recovery_ticket = null
+
+func account_request(action:String,data:Dictionary) -> Dictionary:
+	if action=="cancel":
+		recovery_ticket = null
+		return {}
+	if action in ["register","recover"]:
+		recovery_ticket = null
+		if not await configure():
+			return {"code":-1,"network":true} if action=="register" else {}
+	var endpoint := "ChangePasswordSDK.aspx"
+	var parameters := {"UserName":data.user}
+	match action:
+		"register":
+			endpoint = "RegisterSDK.aspx"
+			parameters.merge({"Password":data.password,"Email":data.email,"PhoneNumber":data.phone})
+		"recover":
+			parameters.merge({"Email":data.email,"Step":1})
+		"email","replace":
+			if recovery_ticket==null:
+				return {"code":403,"message":"Token không hợp lệ!"}
+			parameters.Token = recovery_ticket
+			if action=="email":
+				parameters.merge({"Step":2,"Email":data.email,"Answer":data.answer})
+			else:
+				parameters.merge({"Step":3,"Pass":data.password})
+		_:
+			return {}
+	var form := HTTPClient.new().query_string_from_dict(parameters)
+	var fields := await post(endpoint,"application/x-www-form-urlencoded",form.to_utf8_buffer())
+	if fields.is_empty():
+		return {"code":-1,"network":sdk_unavailable} if action=="register" else {}
+	var reply := Account.decode("register" if action=="register" else "change",fields)
+	if action=="recover" and reply.get("code")==200:
+		recovery_ticket = reply.ticket
+	if action=="replace" or reply.get("code")!=200:
+		recovery_ticket = null
+	reply.erase("ticket")
+	return reply
+
+var production := []
+var craft_feedback := preload("res://infra/network/driver/craft_feedback.gd").new()
+var hotkeys = preload("res://infra/network/driver/hotkeys.gd").new()
+var honors = preload("res://infra/network/driver/identity.gd").new()
+const Forge = preload("res://infra/network/driver/forge.gd")
+var forge_results := []
+const Submission = preload("res://infra/network/driver/submission.gd")
+var windows := []
+var profiles := []
+
+func update_pk(command:int,body:String):
+	var fields := body.split(":")
+	if fields.size()!=(3 if command==151 else 2):
+		return
+	for field in fields:
+		if not field.is_valid_int():
+			return
+	var id := fields[0].to_int()
+	var actor:Dictionary = character if role_id==id else peers.get(id,{})
+	if command==152:
+		if not actor.is_empty():
+			actor[11] = fields[1].to_int()
+		return
+	var camp := fields[2].to_int()
+	if not actor.is_empty():
+		actor[10] = fields[1].to_int()
+		actor[51] = camp
+	elif population.monsters.has(id):
+		population.monsters[id][12] = camp
+	elif bots.has(id):
+		bots[id][51] = camp
+
+func allocation_bytes(points:Array) -> PackedByteArray:
+	var bytes := PackedByteArray()
+	var values := [role_id]+points
+	for i in values.size():
+		if values[i]!=0:
+			Proto.append_value(bytes,i+1,"int",values[i])
+	return bytes
+
+func allocate(points:Array) -> bool:
+	return active and write_frame(Wire.payload(516,allocation_bytes(points),Time.get_ticks_msec()))==OK
+
+func profile_request() -> String:
+	var keys := str(character.get(30,"")).split("|")
+	var skill := -1
+	if keys.size()==10 and keys[0].strip_edges().is_valid_int():
+		var value := keys[0].to_int()
+		if value>=-2147483648 and value<=2147483647:
+			skill = value
+	return "%d:%d"%[role_id,skill]
+
+func forge(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var payload := Forge.encode(data.command,data)
+	return not payload.is_empty() and write_frame(Wire.payload(data.command,payload,Time.get_ticks_msec()))==OK
+
+func submit(order:Dictionary) -> bool:
+	if order.command==252:
+		return send_text(252,"%d:%s"%[role_id,order.code])
+	if order.command not in [50078,50079]:
+		return false
+	return write_frame(Wire.payload(order.command,Submission.encode(order),Time.get_ticks_msec()))==OK
+
+func send_family(data:Dictionary) -> bool:
+	var packet:Array
+	if data.action in ["open","close","create","join"]:
+		packet = family.request(data,role_id,character.get(8,0),tips)
+	else:
+		packet = family.manage(data,character,tips)
+	if not packet:
+		return true
+	if packet[1] is PackedByteArray:
+		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
+	return send_text(packet[0],packet[1])
+
+var marks := preload("res://infra/network/driver/scene_marks.gd").new()
+var bursts := []
+var flights := []
+
+func take_flights() -> Array:
+	var rows := flights
+	flights = []
+	return rows
+
+func take_bursts() -> Array:
+	var rows := bursts
+	bursts = []
+	return rows
+
+func skill_visual(code:int,body:PackedByteArray):
+	var creating := code in [45012,45017]
+	var layout := "g2_c_create_bullet" if creating else "g2_c_bullet_explode"
+	var output := flights if creating else bursts
+	var data := Proto.unwrap(body)
+	if code in [45012,45013]:
+		var row = Proto.decode(layout,data,[2])
+		if row:
+			output.append(row)
+	else:
+		var rows = Proto.parse(PackedStringArray(["*"+layout]),{1:[]},data)
+		if rows:
+			output.append_array(rows[1])
+
+func ground_visual(code:int,body:PackedByteArray):
+	if code==50013:
+		var fields := body.get_string_from_utf8().split(":")
+		if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
+			flights.append({"remove":fields[0].to_int()})
+		return
+	var row = Proto.decode("trap_role",Proto.unwrap(body),[1,2])
+	if row:
+		flights.append({1:row[1],2:row[2],3:row[3],4:row[4],5:row[3],6:row[4],7:-1,8:0,
+			9:row[5],10:true,11:0.0,12:row[6],"ground":true})
+
+func take_auras() -> Array:
+	var result := aura_events
+	aura_events = []
+	return result
+
+func take_skill_events() -> Array:
+	var result := skill_events
+	skill_events = []
+	return result
+
+func take_levels() -> Array:
+	var result := level_events
+	level_events = []
+	return result
+
+func send_guild(intent:Dictionary) -> bool:
+	var packet:Array = guild.request(intent,character,tips)
+	if not packet:
+		return true
+	if packet[1] is PackedByteArray:
+		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
+	return send_text(packet[0],packet[1])
+
+func distribute(data:Dictionary) -> bool:
+	if not active:
+		return false
+	var payload := Proto.encode("c2_g_distribute_skill_point",{1:data.route,2:data.changes})
+	return not payload.is_empty() and write_frame(Wire.payload(45001,payload,Time.get_ticks_msec()))==OK
+
+# Physical iPhone QA only. The simulator and other platforms keep loopback.
+static func qa_host() -> String:
+	var host := OS.get_environment("KTM_QA_HOST")
+	if OS.get_name()=="iOS" and host.is_valid_ip_address() and host.begins_with("192.168.") and host.count(".")==3:
+		return host
+	return "127.0.0.1"

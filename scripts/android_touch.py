@@ -45,27 +45,37 @@ assert pkg in next(
 )
 pid = adb("shell", "pidof", pkg).decode().strip()
 shot("idle")
-for d in range(8):
-    a = d * math.pi / 4
-    contact(0, 246, 859)
-    time.sleep(0.08)
-    contact(0, 246 - 113 * math.sin(a), 859 + 113 * math.cos(a), False)
-    time.sleep(0.22)
-    if d == 6:
-        contact(1, 1680, 860)
+# Android's virtual touchscreen survives an interrupted test and APK reinstall.
+# Reset only the two slots used by this disposable emulator test.
+release(1)
+release(0)
+try:
+    for d in range(8):
+        a = d * math.pi / 4
+        contact(0, 246, 859)
+        time.sleep(0.08)
+        contact(0, 246 - 113 * math.sin(a), 859 + 113 * math.cos(a), False)
         time.sleep(0.22)
-        shot("pair")
-        release(1)
-        time.sleep(0.85)
+        if d == 6:
+            contact(1, 1680, 860)
+            time.sleep(0.22)
+            shot("pair")
+            release(1)
+            time.sleep(0.85)
+        release(0)
+        time.sleep(0.18)
+finally:
+    release(1)
     release(0)
-    time.sleep(0.18)
 adb("shell", "input", "tap", "1743", "112")
 time.sleep(0.45)
 shot("swap")
 adb("shell", "input", "tap", "1680", "860")
 time.sleep(0.3)
 shot("hit")
-log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+since = os.environ.get("GODOT_LAUNCH_TIME")
+window = ["-T", since] if since else []
+log = adb("logcat", "-d", *window, "--pid=" + pid, "-s", "godot").decode()
 Path(prefix + "-touch.log").write_text(log)
 for d in range(8):
     assert f"POSE MeleeWRun heading={d}" in log, d

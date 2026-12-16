@@ -1,0 +1,62 @@
+extends SceneTree
+
+const Perf = preload("res://infra/network/driver/load_performance.gd")
+const Driver = preload("res://infra/network/driver/session.gd")
+
+func _initialize():
+	check.call_deferred()
+
+func check():
+	assert(not Perf.requested(false,"?ktmLoadPerf=1",true))
+	assert(not Perf.requested(true,"?ktmLoadPerf=10",false))
+	assert(Perf.requested(true,"?x=1&ktmLoadPerf=1",false))
+	assert(Perf.requested(true,"",true))
+	var driver := Driver.new()
+	var perf = driver.perf
+	perf.begin("startup")
+	perf.send(104)
+	perf.loading(6)
+	assert(not perf.active and not perf.sequence and not perf.requests)
+	perf.enabled = true
+	perf.begin("enter_game")
+	perf.send(104)
+	assert(perf.requests.has(104))
+	perf.receive(104)
+	perf.loading(6)
+	assert(perf.active==1 and perf.destination==6 and not perf.requests)
+	var then:int = perf.changed
+	perf.prepared(2,{"region_stages":[["music",then]]})
+	assert(perf.previous=="overlay_open")
+	perf.prepared(1,{"region_stages":[["initialize",then],["music",then],["components",then]]})
+	assert(perf.previous=="map_tiles" and perf.stages.ends_with(" scene_objectsMs=0 map_musicMs=0"))
+	perf.mark("initial_window")
+	var stages:String = perf.stages
+	perf.mark("initial_window")
+	assert(stages==perf.stages)
+	perf.reveal(Vector2.ONE)
+	assert(perf.waiting_for_move)
+	perf.portal(28,9,3,{"distance":99.0,"radius":100.0})
+	perf.rendered(1)
+	assert(not perf.waiting_for_move and perf.active==2)
+	perf.response(28,9,2,5)
+	perf.response(28,8,3,5)
+	perf.response(6,9,3,5)
+	assert(perf.active==2 and perf.requests.has(123))
+	perf.response(28,9,3,5)
+	assert(not perf.active and not perf.requests)
+	perf.portal(28,9,4)
+	driver.role_id = 1
+	driver.map_change(driver.Proto.encode("scmap_change",{1:1,2:9,3:28,4:100,5:100,7:-1,8:4}))
+	assert(not perf.requests and driver.transfer)
+	perf.loading(28)
+	assert(perf.active==3 and perf.journey=="portal")
+	perf.reveal(Vector2.ONE)
+	perf.rendered(3)
+	assert(not perf.active)
+	perf.movement(Vector2.ONE)
+	assert(perf.waiting_for_move)
+	perf.movement(Vector2.ZERO)
+	assert(not perf.waiting_for_move)
+	driver.free()
+	print("PASS load timings, disabled release, portal correlation and stale frames")
+	quit()
