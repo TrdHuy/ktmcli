@@ -157,7 +157,7 @@ func toggle_picker():
 	picker.show()
 
 static func normalize(text:String) -> String:
-	return RegEx.create_from_string(" +").sub(text.strip_edges().replace("\t"," ")," ",true)
+	return preload("res://ui/text_input.gd").normalize(text)
 
 func confirm_private():
 	var name_to := normalize(recipient.text)

@@ -104,6 +104,7 @@ CASES = {
     "scene_transfer": "scene transfer",
     "character_pose": "character pose",
     "mini_chat": "populated HUD mini feed",
+    "ui_text_input": "UI text normalization",
     "family_ui": "integrated family viewport",
     "stall_name": "stall name",
     "character_background": "character background",
