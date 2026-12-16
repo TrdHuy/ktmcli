@@ -64,6 +64,7 @@ CASES = {
     "reconnect_prompt": "reconnect prompt",
     "hit_labels": "hit labels",
     "reward_layer": "reward layer",
+    "number_prompt": "number prompt validation",
     "prompt_stack": "prompt stack",
     "role_canvas": "role canvas",
     "login_mark": "login mark",

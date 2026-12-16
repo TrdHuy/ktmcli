@@ -68,6 +68,7 @@ func present(row:Dictionary):
 	low = numbers[0]
 	high = numbers[1]
 	details = row
+	accept.disabled = false
 	title.text = str(row[3]) if kind==0 and row[3]!=null else ""
 	content.text = str(row[4]) if row[4]!=null else ""
 	less.visible = kind==1
@@ -95,13 +96,18 @@ func present(row:Dictionary):
 		print("SERVER_PROMPT ",kind)
 
 func changed(value:String):
-	if details.get(2)!=1 or not integer(value):
+	if details.get(2)!=1:
 		return
-	var n := value.to_int()
+	accept.disabled = not integer(value)
+	if accept.disabled:
+		less.disabled = true
+		more.disabled = true
+		return
+	var n := maxi(low,mini(high,value.to_int()))
 	less.disabled = n<=low
 	more.disabled = n>=high
-	if n>high or n<low:
-		edit.text = str(maxi(low,mini(high,n)))
+	if n!=value.to_int():
+		edit.text = str(n)
 
 func adjust(delta:int):
 	if integer(edit.text):
