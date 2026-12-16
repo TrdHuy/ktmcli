@@ -29,6 +29,21 @@ static func run(root,model,view,stars):
 	assert(result.main.price=="Giá bán: 49 Bạc khóa" and result.main.author=="Creator")
 	assert(result.other.name=="Charm - Chưa cường hóa" and result.other.price=="Giá bán: 49 Bạc")
 	assert(details.details(worn[6],worn,items,symbols).other.is_empty())
+	var previous:Dictionary = worn[6].duplicate()
+	previous[1] = 23
+	previous[4] = 2
+	var rows := [row,previous,worn[6]]
+	# The grid retains the latest entry, but comparison follows the first matching slot.
+	var compared:Dictionary = details.details(row,worn,items,symbols,{"owned":rows})
+	assert(compared.other.name=="Charm +2")
+	assert(details.details(previous,worn,items,symbols,{"owned":rows}).other.is_empty())
+	assert(not details.details(worn[6],worn,items,symbols,{"owned":rows}).other.is_empty())
+	assert(worn[6][1]==22)
+	var reserve := previous.duplicate()
+	reserve[3] = 106
+	assert(not details.details(reserve,worn,items,symbols,{"owned":rows}).other.is_empty())
+	rows.push_front({1:99,2:9999,3:6})
+	assert(details.details(row,worn,items,symbols,{"owned":rows}).other.is_empty())
 	assert(details.details({2:3},worn,items,symbols).is_empty())
 	var panel = view.new()
 	root.add_child(panel)
@@ -254,6 +269,14 @@ static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
 		assert(lines[-1][1]==("2df600" if active else "c2c2c2"))
 		assert(lines[-1][2].ends_with("<color=#ff4de4>(10 - 20)</color>"))
 		assert(lines[-3][2].contains("<color=#ffff05>Nhân vật (Mộc)")==active)
+	reserve[3] = -1
+	var unknown := {2:9999,3:0,13:2}
+	var matching := {2:1,3:0,13:2}
+	var different := {2:1,3:0,13:1}
+	ctx.owned = [row,unknown,matching,different]
+	assert(str(details.details(row,{0:different},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành: (1/2)"))
+	ctx.owned = [row,unknown,different,matching]
+	assert(str(details.details(row,{0:matching},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành: (0/2)"))
 	ctx.generated[13][7] = 0
 	assert(not str(details.details(row,{},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành"))
 	details.modifiers.erase("hit")
