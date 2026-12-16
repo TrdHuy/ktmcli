@@ -7,8 +7,12 @@ const SPAWN := Vector2(1024,1024)
 
 class LocalDriver extends "res://infra/network/driver/session.gd":
 	var started := []
+	var waiting := false
 	func begin_play() -> bool:
 		started.append(map_id)
+		waiting = true
+		await get_tree().process_frame
+		waiting = false
 		return true
 
 class LocalContent extends "res://infra/content/updater.gd":
@@ -63,6 +67,8 @@ func transition(service,id:int,cancel:=false):
 	var history := []
 	var percents := []
 	var cancelled := false
+	var login:bool = service.music.login
+	var counted := false
 	var cover := Cover.new()
 	root.add_child(cover)
 	while service.loading:
@@ -80,6 +86,15 @@ func transition(service,id:int,cancel:=false):
 			history.append(status.stage)
 		if status.has("percent"):
 			percents.append(cover.value)
+		if service.loading.get("stage")=="complete" and not counted:
+			assert(service.music.login==login and service.music.silent==1)
+			service.background(0.09,0,"loading_region")
+			counted = true
+		if driver.waiting:
+			assert(counted and not service.music.login and service.music.stream)
+			service.background(0.92,0,"loading_region")
+			assert(service.music.silent==2 and service.music.last_level==0)
+			assert(not service.music.playing and is_zero_approx(service.music.volume_linear))
 		if status.get("stage")=="minimap":
 			assert(cover.value==95 and not service.music.stream)
 			if cancel and service.content.reads.back()==id:
@@ -115,7 +130,7 @@ func transition(service,id:int,cancel:=false):
 		assert(cancelled and not service.local_preview and not service.music.stream)
 		assert("complete" not in history)
 	else:
-		assert(service.music.stream and history.back()=="complete")
+		assert(service.music.stream and history.back()=="complete" and service.music.silent==2)
 		assert(service.connection.phase=="playing")
 		service.world_tiles(6,[901],"playing")
 		assert(service.decoded.size()==9)
@@ -167,11 +182,12 @@ func verify():
 	service.perf.enabled = true
 	for id in [7,8,9]:
 		service.maps[str(id)] = {"Name":"map","PartWidth":1024,"PartHeight":1024,"HorizontalCount":3,"VerticalCount":3,"ShowMiniMap":id!=8}
+	assert(service.music.begin_login()>0)
 	await transition(service,7)
 	assert(await service.preview(7)==service.content.image and service.content.reads==[7])
 	var music = service.music
 	service.background(0.19,45,"playing")
-	assert(music.last_level==-1)
+	assert(music.last_level==0)
 	service.background(0.01,45,"playing")
 	assert(is_equal_approx(music.volume_linear,0.45))
 	service.background(0.1,80,"playing")
@@ -193,7 +209,7 @@ func verify():
 	assert(not layer.get_ref() and not preview.get_ref() and not audio.get_ref())
 	print("PASS map unload releases tile, minimap and music before re-entry")
 	await transition(service,8)
-	assert(not service.local_preview and service.content.reads==[7] and music.last_level==-1)
+	assert(not service.local_preview and service.content.reads==[7] and music.last_level==0)
 	await transition(service,9,true)
 	assert(service.content.reads==[7,9] and service.connection.driver.started==[7,8])
 	service.broken = 7
