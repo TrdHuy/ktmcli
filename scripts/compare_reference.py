@@ -31,6 +31,8 @@ def compare(kind, label, total, sources, libraries=()):
                     source = folder / key
                     source.parent.mkdir(exist_ok=True,parents=True)
                     source.write_bytes(read("Client",key))
+        if kind == "conversions":
+            enum_types(folder, ("MoneyType","GuildRank","FamilyRank","Sex","Direction","Direction16"))
         if kind == "conditions":
             enum_types(folder, ("KE_STATE", "KE_NPC_DOING"))
             source = read("Client", "Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs").decode("utf-8-sig")
@@ -516,6 +518,7 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
+    compare("conversions", "map and value conversions", 670, ["FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs"])
     compare("conditions", "sprite states", 4238, [])
     compare("formatting", "UI formatting", 115, [])
     compare("history", "session history", 96, [

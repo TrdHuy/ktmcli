@@ -48,6 +48,11 @@ func _initialize():
 	if args.size()==2 and args[0]=="--algorithms":
 		call_deferred("compare_algorithms",args[1])
 		return
+	if args.size()==2 and args[0]=="--conversions":
+		var suite = preload("res://tests/conversion_reference.gd")
+		print("PASS map and value conversions ",suite.check(args[1],preload("res://game/conversions.gd")))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--conditions":
 		var suite = preload("res://tests/condition_reference.gd")
 		var run := func():
