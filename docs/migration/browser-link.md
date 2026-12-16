@@ -24,3 +24,9 @@ python3 scripts/test_web_storage.py --godot "$G" --tpz "$GODOT_TPZ" --chromium "
 Hai bài Gateway chạy lại 14 kiểm thử NUnit và dùng mã Gateway gốc trên loopback, đổi đích biên dịch từ .NET 10 sang .NET 8 trong thư mục tạm. Bài web cần cổng HTTP 23881 trên 127.0.0.1. Trình duyệt nhận tuyến và vé tạm trong bộ nhớ, kiểm tra giao thức con, gửi 106, nhận 100 và 106 bị chia nhỏ, trao đổi thêm 65.539 byte rồi đóng và xác nhận kết nối cũ không dùng lại được. Đầu TCP là máy chủ mô phỏng.
 
 Bài lưu dữ liệu đọc trực tiếp IndexedDB trước và sau khi tải lại, kiểm tra nhiều lượt ghi đồng thời, khi trình duyệt từ chối lưu và khi đọc trạng thái QA. Đây là hai cảnh kiểm thử riêng. Cần kiểm tra thêm giao diện game đầy đủ, ngưỡng nhận thật của trình duyệt, cấp vé và chuyển máy chủ với backend QA. Lượt Android dùng TCP.
+
+## Tải tài nguyên trong bản web
+
+Khi dùng Godot 4.7.2 trên Chromium, HTTPRequest có thể xóa tệp tạm trước khi phát tín hiệu hoàn tất kể cả khi máy chủ trả đủ byte. Riêng bản web nhận phản hồi có giới hạn, ghi tệp tạm bằng FileAccess rồi kiểm tra kích thước và SHA-256 trước khi cài. Chi phí bộ đệm phản hồi tạm tối đa một gói 64 MiB mỗi yêu cầu. Số đo bộ đệm ZIP và HTTP không đại diện cho tổng RAM của trình duyệt.
+
+Bài thử lưu dữ liệu ở trên còn mở hai tab, nạp lại gói cache hỏng và đếm số lần tải. Khóa theo SHA ngăn hai tab tải trùng khi trình duyệt hỗ trợ Web Locks và CacheStorage. Việc dọn gói ít dùng chỉ áp dụng với cache web tạm. Kiểm tra biên 256 MiB dùng metadata giả lập, không ghi đầy ổ đĩa. Các ca sai mã băm, sai kích thước, từ chối quota và yêu cầu hết thời gian kiểm tra tính toàn vẹn của bản đang dùng.
