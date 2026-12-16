@@ -40,7 +40,7 @@ def prepare(root):
     )
 
 
-def run(godot):
+def run(godot, browser=None):
     keys = ("PATH", "HOME", "LANG", "DOTNET_ROOT", "NUGET_PACKAGES")
     env = {key: os.environ[key] for key in keys if key in os.environ}
     env.update(DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE="1", DOTNET_NOLOGO="1")
@@ -59,12 +59,15 @@ def run(godot):
                 fixture = host.stdout.readline()
                 if not fixture.startswith(b"{"):
                     raise RuntimeError("Missing loopback configuration")
-                result = subprocess.run(
-                    [godot, "--headless", "--path", str(HERE.parent / "client"), "--script", str(HERE / "test_gateway_peer.gd")],
-                    env=env, input=fixture, capture_output=True, timeout=12
-                )
-                if result.returncode or b"ERROR:" in result.stderr or b"PASS gateway" not in result.stdout:
-                    raise RuntimeError("Loopback peer failed")
+                if browser:
+                    browser(fixture)
+                else:
+                    result = subprocess.run(
+                        [godot, "--headless", "--path", str(HERE.parent / "client"), "--script", str(HERE / "test_gateway_peer.gd")],
+                        env=env, input=fixture, capture_output=True, timeout=12
+                    )
+                    if result.returncode or b"ERROR:" in result.stderr or b"PASS gateway" not in result.stdout:
+                        raise RuntimeError("Loopback peer failed")
                 if host.wait(timeout=5):
                     raise RuntimeError("Gateway did not finish cleanly")
             finally:

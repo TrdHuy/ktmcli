@@ -8,12 +8,21 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var config:Dictionary = JSON.parse_string(OS.read_string_from_stdin())
+	var config:Dictionary
+	var page
+	if OS.has_feature("web"):
+		page = JavaScriptBridge.get_interface("window")
+		config = {"port":int(page.peerPort)}
+	else:
+		config = JSON.parse_string(OS.read_string_from_stdin())
 	var port := int(config.port)
 	var route := "127.0.0.1:%d"%port
 	var link := Link.new()
-	link.channel.handshake_headers = PackedStringArray(["Origin: "+config.origin])
-	assert(link.configure(port,{route:config.endpoint},{route:config.ticket}))
+	if page!=null:
+		assert(link.configure(port,page.gatewayRoutes,page.gatewayTickets))
+	else:
+		link.channel.handshake_headers = PackedStringArray(["Origin: "+config.origin])
+		assert(link.configure(port,{route:config.endpoint},{route:config.ticket}))
 	config.clear()
 	assert(link.open(port,Time.get_ticks_msec()))
 	while link.state==Link.State.OPENING:
@@ -48,4 +57,7 @@ func verify():
 	link.close()
 	assert(not link.open(port,Time.get_ticks_msec()))
 	print("PASS gateway handshake and ordered bytes")
-	quit()
+	if page!=null:
+		page.peerResult = "pass"
+	else:
+		quit()
