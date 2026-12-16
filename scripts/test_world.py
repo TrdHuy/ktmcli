@@ -69,6 +69,7 @@ CASES = {
     "number_prompt": "number prompt validation",
     "store_notice": "offline store notice",
     "prompt_stack": "prompt stack",
+    "sprite_bundles": "sprite bundle names",
     "role_canvas": "role canvas",
     "login_mark": "login mark",
     "gain_queue": "gain queue",

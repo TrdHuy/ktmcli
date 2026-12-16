@@ -142,11 +142,35 @@ func welcome_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
 	return content.loader.welcome_art(content.store.path(pack)) if pack else {}
 
+var sprite_bundles := preload("res://infra/content/sprite_bundles.gd").new()
+var roster_key := ""
+
+func release_roster():
+	if roster_key:
+		sprite_bundles.release(roster_key)
+		roster_key = ""
+		set_process(true)
+
+func _process(_delta:float):
+	sprite_bundles.collect()
+	if sprite_bundles.bundles.size()<=int(not roster_key.is_empty()):
+		set_process(false)
+
 func roster_art(animation:bool=true) -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
 	if not pack:
+		release_roster()
 		return {}
-	return content.loader.roster_art(content.store.path(pack),animation)
+	var path:String = content.store.path(pack)
+	if roster_key!=path:
+		release_roster()
+	# Cache UI sprites only. Large animation sheets still belong to the picker.
+	var skins := sprite_bundles.atlas(path,"role_intro")
+	var art:Dictionary = content.loader.roster_art(path,animation,skins)
+	if not roster_key and art.get("skins"):
+		sprite_bundles.acquire(path,{"role_intro":art.skins})
+		roster_key = path
+	return art
 
 # Region loading binds the next archive before gameplay accepts the spawn.
 # During that gap old draws must neither read nor evict the new tile set.
