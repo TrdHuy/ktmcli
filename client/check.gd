@@ -1985,9 +1985,10 @@ func compare_spells(path:String):
 	assert(world.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var book = preload("res://game/spells.gd").new(JSON.parse_string(world.read_file("spells.json").get_string_from_utf8()))
 	var symbols:Dictionary = JSON.parse_string(world.read_file("symbols.json").get_string_from_utf8())
+	var schools:Dictionary = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8()).factions
 	world.close()
 	preload("res://tests/skill_descriptions.gd").check(path.get_base_dir().path_join("labels.jsonl"),
-		preload("res://game/item_details.gd").new(),book,symbols)
+		preload("res://game/item_details.gd").new(),book,symbols,preload("res://game/skill_tree.gd").new(),schools)
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while file.get_position()<file.get_length():

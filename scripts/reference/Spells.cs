@@ -58,6 +58,18 @@ using(var text = new StreamWriter("labels.jsonl")) {
             }
         }
     }
+    foreach(int id in Loader.Factions.Values.SelectMany(x=>x.Subs.Values).SelectMany(x=>x.SkillIDs).Distinct()) {
+        if(!Loader.Skills.TryGetValue(id,out var card)) continue;
+        foreach(var (faction,route,level,bonus) in new[]{
+            (0,0,0,0), (card.FactionID,0,1,0), (card.FactionID,card.SubID,1,1),
+            (card.FactionID,card.SubID,card.MaxSkillLevel,0)}) {
+            FSPlay.KiemVu.Global.Data.RoleData.FactionID = faction;
+            FSPlay.KiemVu.Global.Data.RoleData.SubID = route;
+            FSPlay.KiemVu.KTGlobal.ShowSkillItemInfo(card,level,level+bonus);
+            var view = FSPlay.KiemVu.PlayZone.GlobalPlayZone.UISuperToolTip.MainToolTip;
+            text.WriteLine(JsonSerializer.Serialize(new {id,faction,route,level,bonus,view}));
+        }
+    }
     // Isolate one learned skill at a time. Repeated mixed enchantment stacks
     // have their own regression because the reference shares mutable entries.
     foreach(var source in Loader.Skills.Values) {
@@ -121,9 +133,44 @@ namespace FSPlay.KiemVu {
 }
 namespace FSPlay.KiemVu.Loader {
     public static partial class Loader {
-        public record Element(string Name);
-        public static Dictionary<Entities.Enum.Elemental,Element> Elements = XElement.Load("element.xml").Elements("Element")
+        public static Dictionary<int,FactionXML> Factions = XElement.Load("faction.xml").Elements("Faction")
+            .Select(FactionXML.Parse).ToDictionary(x=>x.ID);
+        public static Dictionary<Entities.Enum.Elemental,Entities.Object.ElementData> Elements = XElement.Load("element.xml").Elements("Element")
             .Select((row,i)=>(Code:new[]{1,2,5,3,4}[i],Name:row.Attribute("Name").Value))
-            .ToDictionary(x=>(Entities.Enum.Elemental)x.Code,x=>new Element(x.Name));
+            .ToDictionary(x=>(Entities.Enum.Elemental)x.Code,x=>new Entities.Object.ElementData(x.Name));
+    }
+}
+namespace FSPlay.KiemVu.Entities.Object {
+    public record ElementData(string Name);
+}
+namespace FSPlay.KiemVu {
+    public record Color(string Hex) {
+        public static Color white = new("#ffffff");
+    }
+    static class ColorUtility {
+        public static string ToHtmlStringRGB(Color color) => color.Hex.TrimStart('#');
+        public static bool TryParseHtmlString(string value,out Color color) {
+            color = new(value);
+            return true;
+        }
+    }
+    class UISuperToolTip_Component {
+        public string Title {get;set;}
+        public string ShortDesc {get;set;}
+        public string Content {get;set;}
+        public string IconSpriteName {get;set;}
+        public string IconBundleDir,IconAtlasName,AuthorName,PriceText;
+        public bool ShowItemBoxBackground,ShowFunctionButtons,ShowBottomDesc;
+        public int TotalStar;
+    }
+    class PlayZone {
+        public static PlayZone GlobalPlayZone = new();
+        public class Tip {
+            public bool ShowSubToolTip;
+            public void Build() {}
+            public UISuperToolTip_Component MainToolTip = new();
+        }
+        public Tip UISuperToolTip;
+        public void OpenUISuperToolTip() => UISuperToolTip = new();
     }
 }
