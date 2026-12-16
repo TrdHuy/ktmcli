@@ -13,7 +13,7 @@ sed -i '' "s/ARCHS = \"arm64\";/ARCHS = \"$arch\";/g" Probe.xcodeproj/project.pb
 xcodebuild -project Probe.xcodeproj -scheme Probe -configuration Release \
     -sdk iphonesimulator -destination "generic/platform=iOS Simulator" \
     -derivedDataPath "$PWD/derived" ARCHS="$arch" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build >xcode.log 2>&1 || {
-    grep -A4 -E 'error:|Undefined symbols|ld: ' xcode.log | tail -40
+    grep -A16 -E 'error:|Undefined symbols|ld: symbol' xcode.log | tail -40
     exit 1
 }
 app="$PWD/derived/Build/Products/Release-iphonesimulator/Probe.app"
