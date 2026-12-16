@@ -11,22 +11,42 @@ var serial := 0
 # precede returned ones in the FIFO. Only a previously started instance
 # delays its header by a frame. Body and combat updates are independent.
 class Activations:
+	var idle:Array[Display] = []
+	var count:int
 	var fresh:int
-	var returned := 0
+	var limit:int
+	var leader:bool
 
-	func _init(count:int):
-		fresh = count
+	func _init(initial:int,maximum:int,local:=false):
+		leader = local
+		count = initial
+		fresh = initial
+		limit = maximum
+		for i in initial:
+			idle.append(Display.new(leader))
 
-	func reused() -> bool:
-		if fresh:
-			fresh -= 1
-			return false
-		if returned:
-			returned -= 1
-			return true
-		return false
+	func next_reused() -> bool:
+		return not idle.is_empty() and fresh==0
 
-var groups := [Activations.new(1),Activations.new(5),Activations.new(5)]
+	func retire(display:Display):
+		display.clear()
+		idle.append(display)
+
+	func take() -> Display:
+		if idle:
+			var display := idle.pop_front() as Display
+			if fresh:
+				fresh -= 1
+			else:
+				display.activate(leader)
+			return display
+		if count>=limit:
+			return null
+		count += 1
+		return Display.new(leader)
+
+var groups := [Activations.new(1,5,true),Activations.new(5,1000),Activations.new(5,1000)]
+var exhausted := false
 
 func reset():
 	for id in samples.keys():
@@ -38,8 +58,7 @@ func remove(id:int) -> int:
 	if not samples.has(id):
 		return 0
 	var previous:Dictionary = samples[id]
-	previous.display.clear()
-	groups[previous.group].returned += 1
+	groups[previous.group].retire(previous.display)
 	samples.erase(id)
 	return previous.serial
 
@@ -83,9 +102,15 @@ func sample(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,b
 		# Distinguish that lifetime from a periodic refresh of the same role.
 		remove(id)
 		var group := 0 if leader else (2 if bot else 1)
+		var pool:Activations = groups[group]
+		var reused := pool.next_reused()
+		var display := pool.take()
+		if not display:
+			exhausted = true
+			return
 		serial += 1
-		samples[id] = {"display":Display.new(leader),"group":group,"serial":serial,"team":"","pk":0,"kind":"","icon":"","next":now+INTERVAL,"bot":bot,"leader":leader}
-		if groups[group].reused():
+		samples[id] = {"display":display,"group":group,"serial":serial,"team":"","pk":0,"kind":"","icon":"","next":now+INTERVAL,"bot":bot,"leader":leader}
+		if reused:
 			samples[id].activation = Engine.get_process_frames()+1
 		return
 	if previous.has("activation") and Engine.get_process_frames()>=previous.activation:
@@ -117,6 +142,7 @@ func apply_opacity(id:int,opacity:Opacity,now:int,point:Vector2,zones:PackedByte
 		opacity.observe(point,writing)
 
 func update(session:Dictionary,allowed:bool,now:int,players=null):
+	exhausted = false
 	sample(session.local_id,session.role_extra,session,allowed,true,false,now)
 	var live := 1
 	for id in session.nearby:
@@ -130,7 +156,7 @@ func update(session:Dictionary,allowed:bool,now:int,players=null):
 			live += 1
 
 	# A network record can predate its spawn or outlive the visual bot.
-	if samples.size()>live:
+	if exhausted or samples.size()>live:
 		for id in samples.keys():
 			if id==session.local_id:
 				continue
