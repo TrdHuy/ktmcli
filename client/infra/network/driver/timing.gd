@@ -121,3 +121,6 @@ func sync_reply(role:int,body:String,now_ticks:int,round_trip:=true):
 	@warning_ignore("integer_division")
 	var transit := (now_ticks-int(fields[1]))/2 if round_trip else 0
 	local_minus_server = now_ticks-int(fields[2])-transit
+
+static func wall_time_ms() -> int:
+	return 62135596800000+int(Time.get_unix_time_from_system()*1000)+int(Time.get_time_zone_from_system().bias)*60000

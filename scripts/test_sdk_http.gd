@@ -70,7 +70,11 @@ class Offline extends Driver:
 	var pending := []
 	var created := []
 
+	# Simulate a one-hour wall-clock correction after the driver started.
 	func local_ms() -> int:
+		return 63890000000123+3600000
+
+	func protocol_ms() -> int:
 		return 63890000000123
 
 	func configure() -> bool:
@@ -88,6 +92,13 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
+	var real := Driver.new()
+	var origin:int = real.protocol_origin_ms
+	var before:int = real.protocol_ms()
+	real.drop()
+	assert(real.protocol_origin_ms==origin and real.protocol_ms()>=before)
+	assert(real.protocol_ms()-origin<=Time.get_ticks_msec())
+	real.free()
 	await check_reads()
 	var driver := Offline.new()
 	root.add_child(driver)
