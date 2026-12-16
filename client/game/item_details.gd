@@ -67,7 +67,10 @@ static func byline(params:Dictionary,shop:Dictionary,context:Dictionary) -> Dict
 		return {"author":"Vinh dự tài phú cấp %d"%honor,"unmet":best+1<honor}
 	return {"author":""}
 
-static func requirements(item:Dictionary,context:Dictionary,lines:Array):
+func requirement(caption:String,value:String,met:bool) -> Array:
+	return colored_row(caption+": "+(value if met else tinted(value,"5d8bda")))
+
+func requirements(item:Dictionary,context:Dictionary,lines:Array):
 	lines.append(["Yêu cầu trang bị:","057aff"])
 	var values := {}
 	for req in item.get("ListReqProp",[]):
@@ -75,18 +78,21 @@ static func requirements(item:Dictionary,context:Dictionary,lines:Array):
 		values[int(req.ReqPropType)] = value
 		match int(req.ReqPropType):
 			5:
-				lines.append(["Yêu cầu cấp độ: %d"%value,"5d8bda" if context.get("level",0)<value else "ffffff"])
+				lines.append(requirement("Yêu cầu cấp độ",str(value),context.get("level",0)>=value))
 			8:
-				lines.append(["Giới tính: "+("Nam" if value==0 else "Nữ"),"5d8bda" if context.get("sex",-1)!=value else "ffffff"])
+				var sex:String = ["Nam","Nữ"][value] if value in [0,1] else "Không rõ"
+				lines.append(requirement("Giới tính",sex,context.get("sex",-1)==value))
 	var faction:Dictionary = context.get("factions",{}).get(str(values.get(6,-1)),{})
 	if faction:
-		lines.append(["Yêu cầu phái: "+faction.Name,"5d8bda" if context.get("faction",-1)!=faction.ID else "ffffff"])
+		lines.append(requirement("Yêu cầu phái",faction.Name,context.get("faction",-1)==faction.ID))
 		var route:Dictionary = faction.Subs.get(str(values.get(1,-1)),{})
 		if route:
-			lines.append(["Yêu cầu nhánh: "+route.Name,"5d8bda" if context.get("route",-1)!=route.ID else "ffffff"])
+			lines.append(requirement("Yêu cầu nhánh",route.Name,context.get("route",-1)==route.ID))
 		var element:int = values.get(7,-1)
-		if element>=0 and element<ELEMENTS.size():
-			lines.append(["Yêu cầu ngũ hành: "+ELEMENTS[element],"5d8bda" if faction.Elemental!=element else HUES[element]])
+		if element!=-1:
+			var index := element if element in [1,2,3,4,5] else 0
+			var hue:String = HUES[index] if faction.Elemental==element else "5d8bda"
+			lines.append(colored_row("Yêu cầu ngũ hành: "+tinted(ELEMENTS[index],hue)))
 
 static func lifetime(milliseconds:int) -> String:
 	var seconds := milliseconds/1000
@@ -507,22 +513,27 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 	var lock := "Đã khóa" if row[10]==1 else "Không khóa"
 	var sale := "Có thể bán" if item.BindType<3 else "Không thể bán"
 	var now:int = context.get("now",Dates.milliseconds(Time.get_datetime_string_from_system(false)))
+	var stones := Refine.refined(row,item,now)
 	if item.IsEquip:
 		var detail:int = item.DetailType
 		var series:int = row.get(13,0)
 		if series<0 or series>=ELEMENTS.size():
 			series = 0
-		var refine := Refine.refined(row,item,now)>=0
-		lines.append(["Tài phú: %.4f"%(float(score.get("Value",0))/10000.0),"50ff29"])
-		lines.append(["%s - %s - %s - %s"%[TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0],lock,sale,"Có thể phân giải" if refine else "Không thể phân giải"],"ffffff"])
+		var wealth := "%.4f"%(float(score.get("Value",0))/10000.0)
+		lines.append(colored_row(tinted("Tài phú:","05ffe6")+" "+tinted(wealth,"50ff29")))
+		lines.append(["%s - %s - %s - %s"%[TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0],lock,sale,"Có thể phân giải" if stones>=0 else "Không thể phân giải"],"ffffff"])
+		lines.append(["","ffffff"])
 		requirements(item,context,lines)
+		lines.append(["","ffffff"])
 		if series>0 and RECOMMEND.has(detail):
 			var recommended:int = int(RECOMMEND[detail][series-1])
-			lines.append(["Dùng cho Môn phái hệ "+ELEMENTS[recommended],HUES[recommended]])
+			lines.append(colored_row("Dùng cho "+tinted("Môn phái hệ "+ELEMENTS[recommended],HUES[recommended])))
 		var durability:int = row.get(12,0)
-		lines.append(["Độ bền: %d/100"%durability,"ff3029" if durability<=30 else ("ffb224" if durability<=70 else "3aff24")])
-		lines.append(["Cấp trang bị: %d"%item.Level,"ffc124"])
-		lines.append(["Ngũ hành trang bị: "+ELEMENTS[series],HUES[series]])
+		var hue := "ff3029" if durability<=30 else ("ffb224" if durability<=70 else "3aff24")
+		lines.append(colored_row("Độ bền: "+tinted("%d/100"%durability,hue)))
+		lines.append(colored_row("Cấp trang bị: "+tinted(str(int(item.Level)),"ffc124")))
+		lines.append(colored_row("Ngũ hành trang bị: "+tinted(ELEMENTS[series],HUES[series])))
+		lines.append(["","ffffff"])
 		if detail in [1,2,3,4,5,6,7,8,9,10,11,17,18]:
 			attributes(item,row,symbols,series,context,lines)
 			suite(item,items,symbols,context.worn,lines)
@@ -538,10 +549,13 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			signet(params,lines)
 	else:
 		lines.append([lock+" - "+sale,"ffffff"])
+	if stones>=0:
+		lines.append(["","ffffff"])
+		lines.append(colored_row("Phân giải thu được <color=yellow>%d Ngũ Hành Hồn Thạch</color>"%stones,"64ff0a"))
 	if row.get(6):
 		var remaining := Dates.milliseconds(row[6])-now
 		if remaining>0:
-			lines.append(["Thời gian sử dụng còn "+lifetime(remaining),"ffee2e"])
+			lines.append(colored_row("Thời gian sử dụng còn "+tinted(lifetime(remaining),"ff42e0"),"ffee2e"))
 	if item.get("Intro"):
 		lines.append(colored_row(item.Intro.replace("<color=gold>","<color=yellow>")))
 	var footer := byline(params,shop,context)
