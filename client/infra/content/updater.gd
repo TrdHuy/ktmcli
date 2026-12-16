@@ -85,7 +85,9 @@ const RETRY_DELAY := 2.0
 func required_pack(item:Dictionary) -> bool:
 	for attempt in range(1,MAX_RETRIES+2):
 		if attempt>1:
+			status.pack_retry = {"attempt":attempt-1,"limit":MAX_RETRIES}
 			await get_tree().create_timer(RETRY_DELAY).timeout
+			status.erase("pack_retry")
 		meter.begin(item,Time.get_ticks_msec())
 		if await ensure(item,meter.transfer):
 			return true
