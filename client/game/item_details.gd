@@ -156,6 +156,8 @@ func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,con
 		return
 	for group in [["ListBasicProp",1,"05ffe6"],["GreenProp",5,"2df600"],["HiddenProp",7,"c2c2c2"]]:
 		var props:Array = item.get(group[0],[]).duplicate()
+		if group[1]==5 and not has_rolls:
+			lines.append(["","ffffff"])
 		if props.is_empty():
 			continue
 		props.sort_custom(func(a,b):return a.Index<b.Index)
@@ -169,6 +171,8 @@ func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,con
 			if not values is Array or values.size()<3*count:
 				continue
 			offsets = values
+			if group[1]==5:
+				lines.append(["","ffffff"])
 		var active := 0
 		if group[1]==7:
 			active = activation(item,series,context,has_rolls,count,lines)
@@ -211,6 +215,8 @@ func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,con
 			lines.append(colored_row(label+bounds,"2df600" if hidden and available else group[2]))
 			if hidden and available:
 				active -= 1
+		if group[1]==5:
+			lines.append(["","ffffff"])
 
 func enhancement(item:Dictionary,forge:int,series:int,symbols:Dictionary,lines:Array):
 	if item.DetailType<1 or item.DetailType>11 or not item.get("ListEnhance"):
@@ -307,7 +313,9 @@ func mount(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,context:
 	lines.append(["Thuộc tính thú cưỡi:","057aff"])
 	for prop in item.get("RiderProp",[]):
 		var values := [int(prop.RidePropPA1Min),int(prop.RidePropPA2Min),int(prop.RidePropPA3Min)]
-		lines.append([property_text(prop.RidePropType,values,series,symbols),"05ffe6"])
+		var text := format_property(prop.RidePropType,values,symbols,true)
+		lines.append(colored_row(text,"05ffe6" if symbols.get("names",{}).has(prop.RidePropType) else "ffffff"))
+	lines.append(["","ffffff"])
 
 func book_attributes(item:Dictionary,row:Dictionary,params:Dictionary,context:Dictionary,lines:Array):
 	var rolled:bool = row.get(8)!=null and row[8]!=""
