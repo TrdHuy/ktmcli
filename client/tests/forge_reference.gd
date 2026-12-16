@@ -143,3 +143,33 @@ static func shop(details,cases:Array,tables:Dictionary):
 		assert(actual==row.text,str([row,actual]))
 	assert(wealth>0 and cases.size()>wealth)
 	print("PASS shop standing ",cases.size()-wealth,", wealth ",wealth)
+
+static func captions(details,cases:Array,goods:Dictionary,factions:Dictionary):
+	var routes := 0
+	for row in cases:
+		var item:Dictionary
+		var context := {"factions":factions}
+		if row.has("id"):
+			item = goods[str(int(row.id))]
+			context.sex = int(row.sex)
+			context.level = 1 if context.sex==0 else 150
+			context.faction = -1 if context.sex==0 else 3
+			context.route = 2
+		else:
+			routes += 1
+			context.faction = int(row.school)
+			context.route = int(row.route)
+			item = {"ListReqProp":[{"ReqPropType":6,"ReqPropValue":context.faction},
+				{"ReqPropType":1,"ReqPropValue":context.route},{"ReqPropType":7,"ReqPropValue":int(row.element)}]}
+		var lines := []
+		details.requirements(item,context,lines)
+		var actual := PackedStringArray()
+		for line in lines.slice(1):
+			actual.append(line[2] if line.size()>2 else line[0])
+		var expected := PackedStringArray()
+		for line in row.text.split("\n",false):
+			# Met sex and level captions have a stray closing tag in the source.
+			expected.append(line if line.contains("<color=") else line.trim_suffix("</color>"))
+		assert(actual==expected,str([row,actual]))
+	assert(routes>0 and routes<cases.size())
+	print("PASS gear captions ",cases.size()-routes,", route and element combinations ",routes)

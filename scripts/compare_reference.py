@@ -124,7 +124,7 @@ def compare(kind, label, total, sources, libraries=()):
             )
         if kind == "goods":
             from goods import SOURCE, EXTRA, files
-            for key in ("animatedtitle/mantletitle","repute"):
+            for key in ("animatedtitle/mantletitle","repute","faction","element"):
                 (folder / (Path(key).name+".xml")).write_bytes(read("Client",f"Assets/config/{key}.xml"))
             for index, name in enumerate(EXTRA):
                 (folder / f"extra{index}.xml").write_bytes(read("Client",f"Assets/config/items/{name}.xml"))
@@ -143,7 +143,11 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "Loader.cs").write_text(src)
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
-            hidden = ("bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
+            for unit,signature in [("Conversion","SexToString"),("RoleAttributes","GetElementString")]:
+                src = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_"+unit+".cs").decode("utf-8-sig")
+                start = src.index("public static string "+signature+"(")
+                methods.append(src[start:src.index("\n        }",start)+10])
+            hidden = ("string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
                       "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
             for signature in (*hidden, "string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
@@ -186,7 +190,7 @@ def compare(kind, label, total, sources, libraries=()):
             enum_types(folder, ("KE_ITEM_GENRE","KE_ITEM_EQUIP_DETAILTYPE","KE_EQUIP_POSITION","Elemental","ItemPramenter","Sex","KE_ITEM_REQUIREMENT","KE_EQUIP_WEAPON_CATEGORY"))
             (folder / "ReadItems.cs").write_text(
                 "using System; using System.Linq; using System.Collections.Generic; using FSPlay.KiemVu.Entities.Config;"
-                "using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
+                "using System.Text; using static FSPlay.KiemVu.Entities.Config.Equip_Level;"
                 "using static FSPlay.KiemVu.Entities.Enum; namespace FSPlay.KiemVu { static class KTGlobal {\n"
                 + "\n".join(methods) + "\n}}")
         if kind == "layers":
@@ -644,7 +648,7 @@ if __name__ == "__main__":
         *(base + "Loader/Loader_" + name + ".cs" for name in ("Map","Title","Repute","LifeSkill"))
     ])
 
-    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML","ReputeXML","MantleTitleXML")])
+    compare("goods", "item definitions", 13015, [base + "Entities/Config/"+name+".cs" for name in ("ItemDef","ItemValueDef","EquipRefineXML","MagicAttribLevel","SuiteActiveProp","CharacterActionSetXML","ReputeXML","MantleTitleXML","FactionXML","ElementXML")])
     compare("layers", "character layers", 26369, [
         base + "Entities/Config/CharacterActionSetXML.cs",
         base + "Entities/ActionSet/Character/CharacterActionSetLayerSort.cs"])
