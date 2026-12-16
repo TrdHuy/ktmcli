@@ -952,7 +952,10 @@ func check_role_connection() -> bool:
 			return false
 		"ping":
 			var body := Proto.encode("scclient_heart",{1:role_id if gate.waiting else -1,2:pulse.token,4:local_ms()*10000})
-			return write_frame(Wire.payload(23,body,Time.get_ticks_msec()))==OK
+			var now := Time.get_ticks_msec()
+			if write_frame(Wire.payload(23,body,now))!=OK:
+				return false
+			timing.sent(23,now)
 	return true
 
 func drop(keep_servers:=false,keep_role:=false):
