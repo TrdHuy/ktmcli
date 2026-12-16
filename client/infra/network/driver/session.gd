@@ -331,7 +331,7 @@ var welfare = preload("res://infra/network/driver/welfare_tabs.gd").new()
 var guild = preload("res://infra/network/driver/guild.gd").new()
 var family = preload("res://infra/network/driver/family.gd").new()
 var mail = preload("res://infra/network/driver/mail.gd").new()
-var friends = preload("res://infra/network/driver/friends.gd").new()
+var friends = preload("res://infra/network/driver/core_contacts.gd").new()
 
 func send_team(action:String,other:int,invitation:int=0) -> bool:
 	if action=="close":
