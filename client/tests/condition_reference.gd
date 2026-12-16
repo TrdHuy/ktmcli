@@ -15,6 +15,17 @@ static func check(path:String,root,field) -> int:
 	var motion := Motion.new()
 	while rows.get_position()<rows.get_length():
 		var row:Dictionary = JSON.parse_string(rows.get_line())
+		if row.has("mode"):
+			game.conditions = game.Conditions.new()
+			game.conditions.change({2:int(row.key),3:1.0,4:1,5:0,6:0},Vector2.ZERO,motion)
+			game.alive = row.mode not in ["dead","hp0"]
+			game.loot.selling = row.mode=="stall"
+			game.motion.walking = row.mode=="walk"
+			game.motion.path = [Vector2(1,1)] if row.mode in ["run","walk"] else []
+			game.skill_timing.action_end = 2000 if row.mode=="attack" else -1
+			assert(game.ready_to_move(1000)==row.ready,str(row))
+			count += 1
+			continue
 		var a := int(row.a)
 		var b := int(row.b)
 		var step := int(row.step)

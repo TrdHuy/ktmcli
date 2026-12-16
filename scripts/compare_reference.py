@@ -516,7 +516,7 @@ if __name__ == "__main__":
         f"FSPlay/KiemVu/Utilities/Algorithms/{name}.cs"
         for name in ["DoubleEndedQueue", "AlgebraicExpression", "AStarWithBFSPathFinder"]
     ])
-    compare("conditions", "sprite states", 4056, [])
+    compare("conditions", "sprite states", 4238, [])
     compare("formatting", "UI formatting", 115, [])
     compare("history", "session history", 96, [
         "FSPlay/GameEngine/"+file+".cs" for file in ("Data/GData","Network/Session","Network/GameInstance")
