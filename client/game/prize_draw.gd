@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://game/draw_core.gd")
+var bridge := Core.create()
+
 const SIZE := 28
 var rows := []
 var stop := -1
@@ -21,7 +24,45 @@ func named(data:Dictionary,items:Dictionary) -> Dictionary:
 	return {"source":preview,"name":item.get("Name",""),"qty":data[2],"effect":data[3],
 		"icon":[],"count":1,"color":Color.WHITE}
 
+func wheel() -> Array:
+	return [stop,begin,claim,choices,remaining,index,pause,elapsed,warning]
+
+func restore(state:Array):
+	stop = state[0]
+	begin = state[1]
+	claim = state[2]
+	choices = state[3]
+	remaining = state[4]
+	index = state[5]
+	pause = state[6]
+	elapsed = state[7]
+	warning = state[8]
+
 func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
+	if not bridge:
+		return script_receive(data,items,rounds)
+	var reply:Array = bridge.receive(data,items,rounds)
+	var opened:Array = reply[2]
+	var award:int = reply[3]
+	if Core.mode=="native":
+		restore(reply[1])
+		if opened:
+			rows.clear()
+			rows.append_array(opened)
+			history.clear()
+		if award>=0:
+			history.append(rows[award])
+		return reply[0]
+	var previous := history.size()
+	var accepted := script_receive(data,items,rounds)
+	Core.compare("receive",reply[0],accepted)
+	Core.compare("state",reply[1],wheel())
+	if accepted and data[3][0]==0:
+		Core.compare("cells",opened,rows)
+	Core.compare("award",award,data[2] if history.size()>previous else -1)
+	return accepted
+
+func script_receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
 	warning = ""
 	var fields = data[3]
 	if not fields:
@@ -72,6 +113,18 @@ func receive(data:Dictionary,items:Dictionary,rounds:int) -> bool:
 	return true
 
 func request(action:int,method:int) -> Dictionary:
+	if not bridge:
+		return script_request(action,method)
+	var reply:Array = bridge.request(action,method)
+	if Core.mode=="native":
+		restore(reply[1])
+		return reply[0]
+	var order := script_request(action,method)
+	Core.compare("request",reply[0],order)
+	Core.compare("request state",reply[1],wheel())
+	return order
+
+func script_request(action:int,method:int) -> Dictionary:
 	warning = ""
 	var pending := stop>=0 and stop<SIZE
 	if not rows:
@@ -94,6 +147,18 @@ func request(action:int,method:int) -> Dictionary:
 func step(delta:float) -> bool:
 	if remaining<=0:
 		return false
+	if not bridge:
+		return script_step(delta)
+	var reply:Array = bridge.advance(delta)
+	if Core.mode=="native":
+		restore(reply[1])
+		return reply[0]
+	var moved := script_step(delta)
+	Core.compare("step",reply[0],moved)
+	Core.compare("step state",reply[1],wheel())
+	return moved
+
+func script_step(delta:float) -> bool:
 	elapsed += delta
 	if elapsed<pause:
 		return false
