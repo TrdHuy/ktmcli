@@ -139,6 +139,7 @@ def compare(kind, label, total, sources, libraries=()):
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
             for signature in ("bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
+                              "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
                               "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
                               "List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",

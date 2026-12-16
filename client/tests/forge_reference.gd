@@ -59,3 +59,25 @@ static func requirements(row:Dictionary,item:Dictionary,bag,details,calendar):
 	assert(details.recommended(detail,series)==row.series,str(row.id))
 	var source:Dictionary = calendar.preview(int(row.id),item,{},{}).source
 	assert([source[2],source[13],source[12],source[9]]==row.preview.map(func(x):return int(x)),str(row.id))
+
+static func sets(details,goods:Dictionary,cases:Array):
+	assert(cases.size()==182)
+	for row in cases:
+		var owned := []
+		for entry in row.owned:
+			owned.append({2:int(entry[0]),3:int(entry[1]),13:int(entry[2])})
+		var context:Dictionary = details.equipment_context({},goods,{"owned":owned})
+		assert(context.unlock==row.unlock,str(row))
+		for i in row.series.size():
+			assert(context.worn.get(i,{}).get(13,0)==row.series[i],str(row))
+		# Give each named slot a caption to inspect all highlighted positions.
+		var template := {"SuiteID":int(row.id),"Name":"Set","ListActive":[]}
+		for key in details.SET_SLOTS:
+			template[key] = key
+		details.suites[int(row.id)] = template
+		var lines := []
+		details.suite(template,goods,{},context,lines)
+		assert(lines[1][0]=="Set(%d/3)"%int(row.count),str(row))
+		for i in row.active.size():
+			assert(lines[2+i][1]==("fff200" if row.active[i] else "c2c2c2"),str(row))
+	print("PASS equipment set counts, slot highlights, elements and ornaments ",cases.size())
