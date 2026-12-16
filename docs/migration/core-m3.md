@@ -32,3 +32,9 @@ Core [8646656](https://github.com/TrdHuy/ktmcore/commit/8646656) và [b2aa12c](h
 - [d44097d](https://github.com/TrdHuy/ktmcore/commit/d44097d) phân biệt sát thương đến và đi, tự đánh, bot, ID trùng, thay và gỡ buff, cập nhật hồi chiêu, ngoại lệ khi xóa hồi chiêu. Adapter giữ dictionary cũ và các trường ngoài phạm vi thay đổi. Mẫu kỹ năng đơn, hàng loạt và danh sách dùng schema do client cung cấp. Logic chọn lệnh và gán danh sách kỹ năng vào vai vẫn cần nối vào runtime.
 - [520266b](https://github.com/TrdHuy/ktmcore/commit/520266b) giữ đối thủ, kết quả đọc một lần, cờ thù địch, hàng đợi người tấn công và yêu cầu tỷ thí. Adapter trả mã và tên, client giữ câu chữ bản địa hóa. Chưa hiển thị lời mời qua giao diện mới.
 - CTest Release và ASan/UBSan đều đạt 12/12. Linux Godot headless đạt test_core_combat, test_scene_combat, test_sprite_buffs, test_team_contracts. Đối chiếu GDScript dùng dữ liệu tổng hợp, chưa thử giao chiến trên server.
+
+## Túi đồ, trang bị và chế tạo
+
+- [9d63bcb](https://github.com/TrdHuy/ktmcore/commit/9d63bcb) kiểm tra lại chủ, số lượng, vị trí, thuộc tính khóa và toàn bộ snapshot khi bán. Đối chiếu chuỗi lệnh mặc, tháo, tách và bỏ vật phẩm. Gói ngoại hình thay bản ghi trong hàng đợi hiển thị, không đổi chủ sở hữu hay sửa lịch sử.
+- [ffcf4cf](https://github.com/TrdHuy/ktmcore/commit/ffcf4cf) xây trường protobuf cho lệnh rèn, giải mã kết quả và ghi nhớ nghề ứng với công thức đang chờ. Đối chiếu đủ sáu lệnh, gồm phản hồi lỗi vẫn cập nhật thuộc tính, phản hồi hủy, đến trễ và sai định dạng.
+- CTest Linux và ASan/UBSan đạt 13/13. Godot headless đạt test_core_inventory, test_forge_dispatch, test_interaction_guards, test_scene_actions. Chỉ dùng dữ liệu tổng hợp, chưa gửi giao dịch lên server.

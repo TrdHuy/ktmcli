@@ -178,14 +178,14 @@ client/infra/network/channel.gd	M3	ktmcore/network	PARITY_PASS	https://github.co
 client/infra/network/driver/abilities.gd	M3	ktmcore/protocol	PORTING	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs
 client/infra/network/driver/account.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/ChangePasswordModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/LoginRep.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/RegisterRep.cs
 client/infra/network/driver/activity.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/b98ab9bc12b6cf786f7d62e86b5462b07e9248c0 | docs/migration/core-m3.md	-
-client/infra/network/driver/auto_sale.gd	M3	ktmcore/protocol	TODO	-	-
-client/infra/network/driver/bag_modify.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/auto_sale.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/734b2efe10ddc9f9a5a9074ee55bca227847a691 | docs/migration/core-m3.md	-
+client/infra/network/driver/bag_modify.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/734b2efe10ddc9f9a5a9074ee55bca227847a691 | docs/migration/core-m3.md	-
 client/infra/network/driver/belongings.gd	M5	ktmcore/state	TODO	-	-
 client/infra/network/driver/boards.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/FactionBattle/FactionPvPDef.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/TeamBattle/TeamBattleInfo.cs
 client/infra/network/driver/bonuses.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/browser_link.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs|tests/Gateway/AdmissionTests.cs|tests/Gateway/BridgeTests.cs
 client/infra/network/driver/client_release.gd	M4	ktmcore/session	TODO	-	-
-client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 client/infra/network/driver/creation.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs
 client/infra/network/driver/date_ticks.gd	M2	ktmcore/serialization	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f374a349d46732ed6b7f4046d586e8b81f14cb28 | docs/migration/core-m2.md	-
 client/infra/network/driver/diagnostics.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Debug/KTDebug.cs
@@ -194,11 +194,11 @@ client/infra/network/driver/directory.gd	M4	ktmcore/session	TODO	-	Assets/Script
 client/infra/network/driver/drop_queue.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/GoodsPack/GGoodsPack.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GoodsPack.cs
 client/infra/network/driver/duel.gd	M3	ktmcore/protocol	PORTING	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_ChallengeAndFight.cs
 client/infra/network/driver/entity.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_SkillCooldown.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Team/TeamInfo.cs
-client/infra/network/driver/equip_change.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/equip_change.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/734b2efe10ddc9f9a5a9074ee55bca227847a691 | docs/migration/core-m3.md	-
 client/infra/network/driver/family.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Family.cs
 client/infra/network/driver/field_objects.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_DynamicArea.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_GrowPoint.cs
-client/infra/network/driver/forge.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Equip.cs
-client/infra/network/driver/forge_notice.gd	M3	ktmcore/protocol	TODO	-	-
+client/infra/network/driver/forge.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Equip.cs
+client/infra/network/driver/forge_notice.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 client/infra/network/driver/friends.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/goods_notice.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/group_name.gd	M3	ktmcore/protocol	TODO	-	-
@@ -625,6 +625,7 @@ scripts/test_core_activity.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/Trd
 scripts/test_core_combat.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	-
 scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
+scripts/test_core_inventory.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md	-
 scripts/test_core_transport.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	-
 scripts/test_dialog_frame.gd	M10	ktmcli/tests	TODO	-	-
