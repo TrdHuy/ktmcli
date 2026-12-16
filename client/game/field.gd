@@ -1363,6 +1363,7 @@ func apply_motion(events:Array,data:Dictionary={}):
 			casting.chasing = -1
 			casting.pending = -1
 			hero = event.relocate
+			conditions.opacity.depth = 0.0
 			motion.facing = event.direction
 			pad.octant = posmod(event.direction,8)
 		elif event.has("resident"):
@@ -1380,6 +1381,8 @@ func apply_motion(events:Array,data:Dictionary={}):
 			seeking = 0
 			posture.cancel()
 			hero = motion.redirect(terrain,hero,event)
+			if event.has("stop") and hero==event.stop:
+				conditions.opacity.depth = 0.0
 
 func stamina(vitals:Dictionary):
 	role_level = vitals.get("level",0)
@@ -1416,6 +1419,7 @@ func update_player(event:Dictionary):
 			other.motion.cancel()
 			other.motion.facing = event.direction
 			other.point = event.relocate
+			other.conditions.opacity.depth = 0.0
 		elif event.has("arrival"):
 			other.posture.cancel()
 			other.motion.cancel()
@@ -1468,6 +1472,8 @@ func update_player(event:Dictionary):
 		else:
 			other.posture.cancel()
 			other.point = other.motion.redirect(terrain,other.point,event)
+			if event.has("stop") and other.point==event.stop:
+				other.conditions.opacity.depth = 0.0
 
 func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> Array:
 	var visible_players := []

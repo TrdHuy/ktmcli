@@ -101,6 +101,23 @@ func check_peers(driver:Sink,game:Game):
 	game.apply_motion(driver.take_motion())
 	assert(not game.players.has(43) and not driver.peers.has(43))
 
+	check_same_position(driver,game)
+
+func check_same_position(driver:Sink,game:Game):
+	# Both kinds of coordinate assignment reset Z, even without a change in XY.
+	for id in [9,41,40]:
+		var shade = game.conditions.opacity if id==9 else game.players[id].conditions.opacity
+		var point:Vector2 = game.hero if id==9 else game.players[id].point
+		var stop := frame(413,Codec.encode("sprite_stop_move",{1:id,2:point.x,3:point.y,4:30,5:11,6:2}))
+		for packet in [frame(161,("%d:%d:%d:2"%[id,point.x,point.y]).to_utf8_buffer()),stop]:
+			shade.apply_cell(point,PackedByteArray(),0)
+			assert(shade.depth==point.y and point.y>0)
+			driver.ingest(packet)
+			game.apply_motion(driver.take_motion())
+			assert(shade.depth==0)
+			assert(point==(game.hero if id==9 else game.players[id].point))
+	print("PASS 161 and 413 depth reset without coordinate drift for leader, peer and bot")
+
 func life(id:int,hp:int) -> PackedByteArray:
 	return frame(120,Codec.encode("sprite_relife_data",{1:id,2:4,3:6,4:1,5:hp,6:8,7:11}))
 
