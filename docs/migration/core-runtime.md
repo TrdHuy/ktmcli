@@ -89,7 +89,7 @@ APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào ma
 
 ## Phạm vi tích hợp trên nhánh QA
 
-Với 152 đường dẫn có đích ktmcore, 32 đã có đường chạy qua binding, 28 đã đối chiếu dữ liệu và 92 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
+Với 152 đường dẫn có đích ktmcore, 42 đã có đường chạy qua binding, 25 đã đối chiếu dữ liệu và 85 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
 
 | Bộ kiểm tra local | Phần đã nối vào game | Giới hạn |
 |---|---|---|
@@ -97,5 +97,8 @@ Với 152 đường dẫn có đích ktmcore, 32 đã có đường chạy qua b
 | contacts, team, groups, goods | Xử lý danh sách, trạng thái, thông báo và thay đổi vật phẩm | Host giữ UI, quyền thao tác, gửi và các lệnh quản trị còn lại |
 | travel, skill_tree, tasks | Đích di chuyển, cổng, điểm kỹ năng, sổ và theo dõi nhiệm vụ | Host giữ lịch cập nhật từng khung, kết xuất và gửi |
 | gear, commerce, crafting, forge | Tính điểm và giá, dựng dữ liệu trang bị, kho, công thức và yêu cầu rèn | Host giữ lựa chọn, kiểm quyền sở hữu trước gửi và thực hiện IO. Chỉ kiểm tra giao dịch bằng dữ liệu thử |
+| direct, dates | Ba bản tin dùng vật phẩm, cộng điểm, thay đổi vật phẩm và trường DateTime | Host giữ schema, trường ngày ngoài miền .NET vẫn dùng bộ ghi cũ |
+| pulse, welfare, lua_dialog | Nhịp kết nối, trạng thái sáu trang phúc lợi, phản hồi sự kiện, hội thoại NPC và vật phẩm | Godot giữ socket, dàn trang và gửi. Không chạy Lua trên máy khách |
+| battle | Thời gian dùng kỹ năng, sắp xếp địch, đổi mục tiêu và nhịp săn quái | Kiểm theo thứ tự Mono với 17 địch cùng khoảng cách. Chưa đo chi phí trên tablet, thao tác chọn tay nằm ngoài bộ kiểm tra |
 
 Bộ kiểm tra server_switch ở 7400c4e và forge ở 953e2108 đạt compare và native trên Linux. Phần đọc thuộc tính ở 9b6c82b và lịch hiển thị sát thương ở e1019cc có test C++ riêng. Lịch theo nhóm còn cần truyền từ host sang bộ xử lý C++.
