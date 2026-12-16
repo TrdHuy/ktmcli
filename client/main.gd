@@ -773,14 +773,16 @@ func _process(delta):
 				ui.gains.enqueue(gain)
 				if gain.has("chat"):
 					ui.chat.append(gain.chat)
-	if not session.bag_events.is_empty():
-		var changes:Array = game.refresh_bag(session.goods,session.bag_events)
-		if session.phase=="playing" and changes[2]:
-			send_motion(changes[2])
-		for text in changes[0]:
-			ui.notice(text)
-		for item in changes[1]:
+	for event in session.item_hints:
+		if game.items.has(str(event.item)):
+			var item:Dictionary = game.describe_item(event.row,event.amount)
 			ui.rewards.push(item,game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
+	if not session.bag_events.is_empty():
+		var changes:Dictionary = game.refresh_bag(session.goods,session.bag_events)
+		if session.phase=="playing" and changes.stop:
+			send_motion(changes.stop)
+		for text in changes.messages:
+			ui.notice(text)
 		if ui.bag.visible:
 			ui.bag.before_update(session.bag_events)
 			show_bag()

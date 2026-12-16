@@ -142,6 +142,7 @@ const Abilities = preload("res://infra/network/driver/abilities.gd")
 const Belongings = preload("res://infra/network/driver/belongings.gd")
 var early_items := []
 var bag_events := []
+var item_hints := []
 var casts := []
 const Results = preload("res://infra/network/driver/results.gd")
 var hits := []
@@ -210,10 +211,7 @@ func inventory_frame(command:int,body:PackedByteArray):
 		if character.is_empty():
 			early_items.append(data)
 			return
-		if data[7]==1:
-			warehouse.add(character,data)
-			return
-		event = Belongings.add(character,data)
+		event = warehouse.add(character,data) if data[7]==1 else Belongings.add(character,data)
 	elif command==237:
 		var rows = Proto.parse(PackedStringArray(["*goods_data"]),{1:[]},body)
 		if rows!=null and not character.is_empty():
@@ -231,7 +229,11 @@ func inventory_frame(command:int,body:PackedByteArray):
 			event.amount = 0
 			warehouse.changed = true
 	if not event.is_empty() and active:
-		bag_events.append(event)
+		# A warehouse reward has a hint, but never refreshes the backpack.
+		if event.amount>0:
+			item_hints.append(event)
+		if command!=130 or event.row[7]!=1:
+			bag_events.append(event)
 
 func bind_goods(role:Dictionary):
 	character = role
@@ -1010,6 +1012,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	task_events.clear()
 	early_items.clear()
 	bag_events.clear()
+	item_hints.clear()
 	status_events.clear()
 	aura_events.clear()
 	skill_events.clear()
