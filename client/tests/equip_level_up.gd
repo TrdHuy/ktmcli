@@ -8,7 +8,7 @@ static func run(root,model,view,forge):
 		"1":{"Name":"Target","Genre":2,"DetailType":6,"Category":0},
 		"2":{"Name":"Recipe","Genre":18,"DetailType":0,"Category":0},
 		"3":{"Name":"Stone","Genre":18,"DetailType":1,"ParticularType":114,"Category":0,"ItemValue":150},
-		"4":{"Name":"First","Genre":4,"DetailType":6,"Category":0},
+		"4":{"Name":"First","Series":4,"Genre":4,"DetailType":6,"Category":0},
 		"5":{"Name":"Second","Genre":4,"DetailType":6,"Category":0}
 	}
 	var prices := {"List_Enhance_Value":[{"EnhanceTimes":1,"Value":1000},{"EnhanceTimes":12,"Value":1000}],
@@ -25,6 +25,8 @@ static func run(root,model,view,forge):
 	panel.display(game.tick(state,items,upgrades,[]))
 	state.windows.clear()
 	assert(panel.visible and panel.submit.disabled and panel.tabs[0].disabled and panel.tabs[1].disabled)
+	panel.product.pressed.emit()
+	assert(panel.inspections.is_empty())
 	assert(not game.allowed(12,items) and not game.allowed(13,items))
 	panel.bag.get_child(2).pressed.emit()
 	assert(panel.inspections.pop_front().actions.is_empty())
@@ -37,9 +39,16 @@ static func run(root,model,view,forge):
 			assert(panel.submit.disabled and panel.estimate.text.contains("88%") and panel.product.entry.name=="First +1")
 	assert(not panel.submit.disabled and panel.estimate.text.contains("100%"))
 	assert(game.quote(items,prices).product[10]==1)
+	assert(panel.product.mouse_filter!=Control.MOUSE_FILTER_IGNORE and not panel.product.disabled)
+	panel.product.pressed.emit()
+	var preview:Dictionary = panel.inspections.pop_front()
+	assert(preview.op=="inspect_item" and preview.get("actions",[]).is_empty() and panel.drain().is_empty())
+	assert(preview.row[2]==4 and preview.row[4]==1 and preview.row[10]==1 and preview.row[12]==100 and preview.row[13]==4)
 	panel.tabs[1].pressed.emit()
 	panel.display(game.tick(state,items,upgrades,panel.drain()))
 	assert(panel.product.entry.name=="Second +1")
+	panel.product.pressed.emit()
+	assert(panel.inspections.pop_front().row[2]==5 and panel.drain().is_empty())
 	panel.submit.pressed.emit()
 	var order:Dictionary = game.tick(state,items,upgrades,panel.drain()).order
 	assert(order.command==50137 and order.stones==[13] and order.product==5)
