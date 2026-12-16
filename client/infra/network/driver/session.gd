@@ -167,7 +167,7 @@ func connect_local(port:int) -> bool:
 	return false
 
 const Abilities = preload("res://infra/network/driver/abilities.gd")
-const Belongings = preload("res://infra/network/driver/belongings.gd")
+var bag_updates = preload("res://infra/network/driver/core_goods.gd").new()
 var early_items := []
 var bag_events := []
 var item_hints := []
@@ -235,20 +235,20 @@ func take_status() -> Array:
 func inventory_frame(command:int,body:PackedByteArray):
 	var event := {}
 	if command==130:
-		var data = Proto.decode("add_goods_data",Proto.unwrap(body),[1,3])
+		var data = bag_updates.decode(130,body)
 		if data==null:
 			return
 		if character.is_empty():
 			early_items.append(data)
 			return
-		event = warehouse.add(character,data) if data[7]==1 else Belongings.add(character,data)
+		event = warehouse.add(character,data) if data[7]==1 else bag_updates.add(character,data)
 	elif command==237:
-		var rows = Proto.parse(PackedStringArray(["*goods_data"]),{1:[]},body)
+		var rows = bag_updates.decode(237,body)
 		if rows!=null and not character.is_empty():
 			character[27] = rows[1]
 			event = {"amount":0,"reload":true}
 	elif command==131:
-		event = Belongings.change(character,body)
+		event = bag_updates.change(character,body)
 		if event.is_empty():
 			event = warehouse.change(character,body)
 			if event and event.row[7]==1:
@@ -274,7 +274,7 @@ func bind_goods(role:Dictionary):
 		if data[7]==1:
 			warehouse.add(character,data)
 		else:
-			Belongings.add(character,data)
+			bag_updates.add(character,data)
 	early_items.clear()
 
 func take_bag() -> Array:
@@ -508,12 +508,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if form:
 					windows.append(form)
 				continue
-			if frame[0]==163:
-				if preload("res://infra/network/driver/forge_notice.gd").apply(character,frame[1]):
-					bag_events.append({"amount":0,"reload":true})
-				continue
-			if frame[0]==428:
-				if preload("res://infra/network/driver/goods_notice.gd").apply(character,frame[1]):
+			if frame[0] in [163,428]:
+				if bag_updates.notice(frame[0],character,frame[1]):
 					bag_events.append({"amount":0,"reload":true})
 				continue
 			if frame[0]==50044:

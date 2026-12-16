@@ -1,6 +1,8 @@
 #include "message.hpp"
 #include <ktmcore/protocol/forge.hpp>
 #include <ktmcore/protocol/inventory.hpp>
+#include <ktmcore/protocol/storage.hpp>
+#include <algorithm>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
@@ -40,6 +42,8 @@ class KtmInventory : public RefCounted {
     proto::CraftFeedback job;
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("add_item","role","data"), &KtmInventory::add_item);
+        ClassDB::bind_method(D_METHOD("change_item","role","packet"), &KtmInventory::change_item);
         ClassDB::bind_method(D_METHOD("sale","order","id","role"), &KtmInventory::sale);
         ClassDB::bind_method(D_METHOD("modify","data","role","id"), &KtmInventory::modify);
         ClassDB::bind_method(D_METHOD("equipment","packet","leader","peers","live","steering","bag"), &KtmInventory::equipment);
@@ -55,6 +59,57 @@ protected:
         ClassDB::bind_method(D_METHOD("window","row","close"), &KtmInventory::window);
     }
 public:
+    Dictionary add_item(Dictionary role, const Dictionary& data) const {
+        if (!role.has(1) || !data.has(2)) return {};
+        const bool duplicate = !find_item(role,data[2]).is_empty();
+        auto value = ktmbridge::from_variant(data);
+        if (!value) return {};
+        auto result = proto::storage_add(std::get<ktmbridge::wire::Object>(value->data),role[1],0,duplicate);
+        if (!result) return {};
+        if (role.get(27,{}).get_type() == Variant::NIL) role[27] = Array{};
+        if (role[27].get_type() != Variant::ARRAY) return {};
+        Array rows = role[27];
+        Dictionary row = ktmbridge::to_variant(ktmbridge::wire::Value{std::move(result->row)});
+        rows.append(row);
+        Dictionary event;
+        event["row"] = row;
+        event["item"] = row[2];
+        event["amount"] = result->amount;
+        return event;
+    }
+
+    Dictionary change_item(Dictionary role, const PackedByteArray& packet) const {
+        auto parsed = ktmbridge::wire::decode_direct(ktmbridge::view(packet),8);
+        if (!parsed) return {};
+        std::array<std::int32_t,8> fields;
+        std::copy_n(parsed->begin(),fields.size(),fields.begin());
+        Dictionary row = find_item(role,fields[2]);
+        if (row.is_empty()) return {};
+        const proto::Item current{row[1],row[2],row[3],row.get(4,0),row.get(7,0),row[9],
+                                  row.get(10,0),row.get(11,0)};
+        auto result = proto::storage_delta(current,fields);
+        if (!result) return {};
+        // Keep the original row alive for pending UI events and transfers.
+        const auto& next = result->item;
+        if (next.count > 0) {
+            row[3] = next.slot;
+            row[7] = next.site;
+            row[11] = next.index;
+        } else {
+            Array rows = role[27];
+            rows.erase(row);
+        }
+        row[9] = next.count;
+        if (result->notice == 1) row[10] = next.binding;
+        Dictionary event;
+        event["row"] = row;
+        event["item"] = row[2];
+        event["amount"] = result->increase;
+        event["notice"] = result->notice;
+        if (result->slot) event["body_slot"] = *result->slot;
+        return event;
+    }
+
     bool properties(const Dictionary& role, const Dictionary& update) const {
         if (!update.has(1)) return false;
         auto row = find_item(role,update[1]);
