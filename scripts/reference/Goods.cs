@@ -125,6 +125,42 @@ IEnumerable<object> MantleCases() {
                 count=KTGlobal.CalculateTotalFSByRefiningEquip(row)};
         }
 }
+IEnumerable<object> CaptionCases() {
+    var role = Global.Data.RoleData;
+    var elements = ElementXML.Parse(XElement.Load("element.xml"));
+    Loader.Elements = new() {
+        [Elemental.METAL] = new(elements.Metal.Name), [Elemental.WOOD] = new(elements.Wood.Name),
+        [Elemental.WATER] = new(elements.Water.Name), [Elemental.FIRE] = new(elements.Fire.Name),
+        [Elemental.EARTH] = new(elements.Earth.Name)
+    };
+    foreach(var node in XElement.Load("faction.xml").Elements("Faction")) {
+        var school = FactionXML.Parse(node);
+        Loader.Factions[school.ID] = school;
+    }
+    var seen = new HashSet<string>();
+    foreach(var item in Loader.Items.Values.Where(x=>x.IsEquip && x.ListReqProp!=null)) {
+        if(!seen.Add(JsonSerializer.Serialize(item.ListReqProp))) continue;
+        foreach(var sex in new[]{0,1}) {
+            role.RoleSex = sex;
+            role.Level = sex==0 ? 1 : 150;
+            role.FactionID = sex==0 ? -1 : 3;
+            role.SubID = 2;
+            yield return new { id=item.ItemID,sex,text=KTGlobal.BuildEquipRequiration(item.ListReqProp) };
+        }
+    }
+    foreach(var school in Loader.Factions.Values)
+        foreach(var route in school.Subs.Values)
+            foreach(var element in new[]{1,2,3,4,5}) {
+                role.FactionID = school.ID;
+                role.SubID = route.ID;
+                yield return new { school=school.ID,route=route.ID,element,text=KTGlobal.BuildEquipRequiration(new(){
+                    new(){ReqPropType=6,ReqPropValue=(short)school.ID},
+                    new(){ReqPropType=1,ReqPropValue=(short)route.ID},
+                    new(){ReqPropType=7,ReqPropValue=(short)element}
+                })};
+            }
+    Loader.Factions.Clear();
+}
 IEnumerable<object> ShopCases() {
     var role = Global.Data.RoleData;
     Loader.Reputes = Repute.Parse(XElement.Load("repute.xml"));
@@ -165,7 +201,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    shop = ShopCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    captions = CaptionCases(), shop = ShopCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
@@ -188,7 +224,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
     worn = worn.ToDictionary(e=>(int)e.Key,e=>e.Value.Id),
     weapon = new [] {weapon.GoodsID,weapon.Forge_level,weapon.Series,weapon.GCount}
 }));
-Loader.Factions[3]=new((Elemental)4);
+Loader.Factions[3]=new() {ID=3,Elemental=(Elemental)4};
 foreach (var item in Loader.Items.Values) {
     var row = new GoodsData { GoodsID=item.ItemID, Forge_level=item.ItemID%17,
         OtherParams = new() {{ItemPramenter.Pram_1,"7|12"},{ItemPramenter.Pram_2,"12|0"}} };
@@ -230,6 +266,7 @@ record Color(string Hex) {
     public static readonly Color white = new("#ffffff");
 }
 static class ColorUtility {
+    public static string ToHtmlStringRGB(Color color) => color.Hex.TrimStart('#');
     public static bool TryParseHtmlString(string text, out Color color) {
         color = new(text);
         return true;
@@ -240,6 +277,7 @@ namespace FSPlay.KiemVu.Loader {
     public static partial class Loader {
         internal static Dictionary<int,FactionXML> Factions = new();
         public static CharacterActionSetXML CharacterActionSetXML;
+        internal static Dictionary<Elemental,Entities.Object.ElementData> Elements;
         internal static Repute Reputes;
         internal static List<MantleTitleXML> MantleTitles;
     }
@@ -248,7 +286,7 @@ namespace FSPlay.KiemVu.Loader {
     }
 }
 
-record FactionXML(Elemental Elemental);
+namespace FSPlay.KiemVu.Entities.Object { record ElementData(string Name); }
 class GoodsData {
     public int Strong;
     public int Binding;
