@@ -1799,6 +1799,18 @@ func compare_gear(path:String):
 			preload("res://tests/forge_reference.gd").positions(preload("res://game/item_details.gd"),gear,row.positions)
 			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites,row.cards,upgrades,
 				JSON.parse_string(world.read_file("symbols.json").get_string_from_utf8()),preload("res://game/calendar.gd"))
+			var oracle = preload("res://tests/item_oracle.gd")
+			var target = preload("res://game/item_details.gd").new()
+			target.setup(upgrades)
+			oracle.additions(row.panels.added,preload("res://infra/network/driver/belongings.gd"))
+			oracle.catalogs(row.panels,goods,preload("res://game/automation.gd"),
+				preload("res://game/consumables.gd").new(),preload("res://game/camp.gd").new(),
+				preload("res://game/crystals.gd").new())
+			oracle.skills(row.panels.skills,target)
+			var tip = preload("res://ui/item_details.gd").new()
+			root.add_child(tip)
+			oracle.panels(row.panels.tips,target,tip,goods,JSON.parse_string(world.read_file("symbols.json").get_string_from_utf8()))
+			tip.free()
 			var visuals:Dictionary = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8())
 			wardrobe = visuals.parts
 			preload("res://tests/forge_reference.gd").descriptions(preload("res://game/item_details.gd").new(),upgrades,

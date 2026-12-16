@@ -260,7 +260,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), descriptions = TooltipCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), cards = CardCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), descriptions = TooltipCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), cards = CardCases(), panels = PanelCases.Run(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
@@ -351,20 +351,25 @@ class GoodsData {
     public int Binding;
     public Dictionary<ItemPramenter,string> OtherParams;
     public int Id, GoodsID, Forge_level, Series, GCount, Using;
-    public string Creator, Endtime;
+    public string Creator, Endtime, Starttime, Props;
+    public int Site, BagIndex;
 }
-record ShopItem(int ReputeDBID,int ReputeLevel,int Honor);
+record ShopItem(int ReputeDBID,int ReputeLevel,int Honor) {
+    public int GoodsIndex, GoodsPrice, TongFund;
+    public Tab ShopTab = new();
+    public class Tab { public int MoneyType; }
+}
 record ReputeInfo(int DBID,int Level);
 class RoleData {
     public List<ReputeInfo> Repute = new();
     public long TotalValue;
-    public int FactionID,SubID,Level,RoleSex;
+    public int RoleID, FactionID,SubID,Level,RoleSex;
     public List<GoodsData> GoodsDataList;
 }
 class RoleDataMini {
     public int WeaponID, WeaponEnhanceLevel, WeaponSeries;
 }
-static class Global {
+static partial class Global {
     public static class Data {
         public static RoleData RoleData = new();
     }
@@ -373,6 +378,8 @@ static class Global {
 // Synthetic decoded rolls exercise tooltip presentation only. Wire format
 // and base64 decoding are covered by the inventory packet tests.
 class ItemGenByteData {
+    public bool HaveBookProperties {get; set;}
+    public List<int> BookPropertyValue {get; set;}
     public int BasicPropCount {get; set;}
     public List<int> BasicPropValue {get; set;}
     public int GreenPropCount {get; set;}
