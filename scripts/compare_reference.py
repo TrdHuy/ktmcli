@@ -139,7 +139,7 @@ def compare(kind, label, total, sources, libraries=()):
             util = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs").decode("utf-8-sig")
             methods = []
             hidden = ("bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
-                      "KE_EQUIP_POSITION GetEquipPositionByEquipType")
+                      "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
             for signature in (*hidden, "string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
                               "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
@@ -148,6 +148,7 @@ def compare(kind, label, total, sources, libraries=()):
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
                               "bool IsCanBeSold","bool HaveItem",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
+                              "bool IsEquipAbleToRefineIntoFS","int CalculateTotalFSByRefiningEquip",
                               "void CalculateSignetEnhance","CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
                               "StarLevelStruct StarCalculation", "string GetItemName(GoodsData itemGD, bool includeEnhanceName = true)"):

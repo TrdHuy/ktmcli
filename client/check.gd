@@ -1707,6 +1707,8 @@ func compare_gear(path:String):
 			var upgrades:Dictionary = JSON.parse_string(world.read_file("upgrades.json").get_string_from_utf8())
 			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
+			preload("res://tests/forge_reference.gd").mantles(preload("res://game/crystals.gd"),goods,row.mantles,
+				preload("res://game/math/values.gd").milliseconds("2026-01-01T00:00:00"))
 			preload("res://tests/forge_reference.gd").signets(preload("res://game/signet.gd").new(),upgrades.levels,row.signets)
 			preload("res://tests/forge_reference.gd").positions(preload("res://game/item_details.gd"),gear,row.positions)
 			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites)
@@ -4828,16 +4830,16 @@ func check_crystal_flow():
 	assert(refine.slots.is_empty())
 	var now := preload("res://game/math/values.gd").milliseconds("2025-01-01T00:00:00")
 	gear[6] = "2025-01-01 23:59:59"
-	assert(refine.refined(gear,items["3619"],now)==-1)
+	assert(refine.refined(gear,items["3619"],now)==null)
 	gear[6] = "2025-01-03 00:00:00"
 	assert(refine.refined(gear,items["3619"],now)==10)
 	var normal := {"DetailType":3,"MakeCost":1999,"Level":7,"IsEquip":true}
 	gear[10] = 0
-	assert(refine.refined(gear,normal,now)==-1)
+	assert(refine.refined(gear,normal,now)==null)
 	gear[14] = {3:"Maker"}
 	assert(refine.refined(gear,normal,now)==1)
 	gear[4] = 1
-	assert(refine.refined(gear,normal,now)==-1)
+	assert(refine.refined(gear,normal,now)==null)
 	for mode in [-1,-2]:
 		var split = preload("res://game/crystals.gd").new()
 		archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))

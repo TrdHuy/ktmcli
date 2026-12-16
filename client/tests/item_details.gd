@@ -235,6 +235,14 @@ static func check_gear(panel,details,items:Dictionary,symbols:Dictionary):
 		assert(lines.any(func(l):return l.size()>2 and l[2]=="Yêu cầu cấp độ: <color=#5d8bda>9</color>"))
 		assert(lines.any(func(l):return l.size()>2 and l[2]=="Yêu cầu ngũ hành: <color=#00ff00>Mộc</color>"))
 		assert(lines.any(func(l):return l.size()>2 and l[2]=="Độ bền: <color=#ff3029>30/100</color>"))
+	# Signed overflow changes the projected count, not eligibility.
+	item.MakeCost = 112500000
+	for days in [19,20]:
+		row[6] = "2025-01-%02d 00:00:00"%(days+1)
+		panel.display(details.details(row,{},{"1":item},symbols,role),{},{})
+		var text:String = panel.cards[0].body.get_parsed_text()
+		assert(text.contains("Có thể phân giải"))
+		assert(text.contains(tier%(71250 if days==19 else -68165)))
 	row[4] = 1
 	panel.display(details.details(row,{},{"1":item},symbols,role),{},{})
 	assert(not panel.cards[0].body.get_parsed_text().contains("Phân giải thu được"))
