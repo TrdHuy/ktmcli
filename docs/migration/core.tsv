@@ -187,7 +187,7 @@ client/infra/network/driver/browser_link.gd	M10	ktmcli/infra	TODO	-	Assets/Scrip
 client/infra/network/driver/client_release.gd	M4	ktmcore/session	TODO	-	-
 client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/creation.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs
-client/infra/network/driver/date_ticks.gd	M2	ktmcore/serialization	TODO	-	-
+client/infra/network/driver/date_ticks.gd	M2	ktmcore/serialization	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f374a349d46732ed6b7f4046d586e8b81f14cb28 | docs/migration/core-m2.md	-
 client/infra/network/driver/diagnostics.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Debug/KTDebug.cs
 client/infra/network/driver/direct.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/SCModGoods.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/SC_SprUseGoods.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/CSPropAddPoint.cs
 client/infra/network/driver/directory.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/GameFramework/Logic/Classes.cs
@@ -220,8 +220,8 @@ client/infra/network/driver/population.gd	M5	ktmcore/state	TODO	-	Assets/Scripts
 client/infra/network/driver/posture.gd	M5	ktmcore/state	TODO	-	-
 client/infra/network/driver/prayer.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/preferences.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs
-client/infra/network/driver/proto.gd	M2	ktmcore/serialization	TODO	-	Assets/Scripts/Server/Data/ProtoUtil.cs|Assets/Scripts/Server/Data/VerifySIDData.cs
-client/infra/network/driver/pulse.gd	M3	ktmcore/network	TODO	-	-
+client/infra/network/driver/proto.gd	M2	ktmcore/serialization	PORTING	https://github.com/TrdHuy/ktmcli/commit/f374a349d46732ed6b7f4046d586e8b81f14cb28 | docs/migration/core-m2.md	Assets/Scripts/Server/Data/ProtoUtil.cs|Assets/Scripts/Server/Data/VerifySIDData.cs
+client/infra/network/driver/pulse.gd	M3	ktmcore/network	TODO	-	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
 client/infra/network/driver/request_queue.gd	M3	ktmcore/network	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs
 client/infra/network/driver/result_codes.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
 client/infra/network/driver/results.gd	M3	ktmcore/protocol	TODO	-	-
@@ -624,6 +624,7 @@ scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
+scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f374a349d46732ed6b7f4046d586e8b81f14cb28 | docs/migration/core-m2.md	-
 scripts/test_dialog_frame.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_download_notice.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_drop_click.gd	M10	ktmcli/tests	TODO	-	-
