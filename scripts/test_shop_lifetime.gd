@@ -20,6 +20,8 @@ func check_prices(source:Dictionary):
 		panel.display(Shop.view(state,catalog,funds))
 		panel.select(0)
 		panel.change(1)
+		panel.inspect.pressed.emit()
+		assert(panel.events.pop_back().row.get(12)==100)
 		var amount := "7501 Vạn 5003" if kind<2 else "5 Vạn 2"
 		var total := "150030006" if kind<2 else "100004"
 		assert(panel.rows.get_item_text(0).contains(amount))
