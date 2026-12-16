@@ -120,16 +120,36 @@ func finish(result:String):
 	write(active,"summary","journey=%s map=%d result=%s totalMs=%d%s %sMs=%d"%[journey,destination,result,total,stages,previous,now-changed])
 	active = 0
 
+# A task may outlive the journey that started it. A span only carries
+# a timestamp and the originating id, never the payload or the driver.
+class Span:
+	var flow:int
+	var start_ms:int
+
+	func _init(id:int):
+		flow = id
+		start_ms = Time.get_ticks_msec()
+
+	func elapsed() -> int:
+		return Time.get_ticks_msec()-start_ms
+
+func measure() -> Span:
+	return Span.new(active) if active else null
+
+func end_span(span:Span,stage:String,detail:=""):
+	if span!=null:
+		write(span.flow,stage,"ms=%d"%span.elapsed()+(" "+detail if detail else ""))
+
 func send(command:int):
 	if active and COMMANDS.has(command):
-		requests[command] = [active,Time.get_ticks_msec()]
+		requests[command] = measure()
 		write(active,"server_send","command="+COMMANDS[command])
 
 func receive(command:int,detail:=""):
-	if requests.has(command):
-		var span:Array = requests[command]
+	if enabled and requests.has(command):
+		var span:Span = requests[command]
 		requests.erase(command)
-		write(span[0],"server_receive","command=%s ms=%d"%[COMMANDS[command],Time.get_ticks_msec()-span[1]]+detail)
+		end_span(span,"server_receive","command="+COMMANDS[command]+detail)
 
 func portal(map_id:int,key:int,serial:int,gate:Dictionary={},source:=-1):
 	if not enabled:
@@ -137,7 +157,7 @@ func portal(map_id:int,key:int,serial:int,gate:Dictionary={},source:=-1):
 	# A repeated trigger replaces the timer, even when no reply could
 	# be associated. This is not proof that the server received a packet.
 	if active and journey=="portal" and requests.has(123):
-		write(active,"portal_pending","map=%d key=%d attempt=%d elapsedMs=%d"%[destination,portal_id,attempt,Time.get_ticks_msec()-requests[123][1]])
+		write(active,"portal_pending","map=%d key=%d attempt=%d elapsedMs=%d"%[destination,portal_id,attempt,requests[123].elapsed()])
 	begin("portal",map_id)
 	portal_id = key
 	attempt = serial
