@@ -27,6 +27,7 @@ void register_dialog();
 void register_mail();
 void register_social();
 void register_team();
+void register_groups();
 
 namespace {
 class KtmCoreBridge : public godot::RefCounted {
@@ -69,6 +70,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_mail();
         register_social();
         register_team();
+        register_groups();
     }
 }
 } // namespace

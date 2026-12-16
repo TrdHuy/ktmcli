@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 for mode in compare native; do
-    for suite in tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team; do
+    for suite in tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups; do
         python3 native/runtime.py "$mode" "${G:?set G}" --headless --path client --quit-after 600 \
             --script "$PWD/scripts/test_core_$suite.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
         if grep -Eq 'ERROR:|mismatch|missing extension' "$log"; then
@@ -19,6 +19,9 @@ for mode in compare native; do
         elif [[ $suite == contacts ]]; then
             for step in REQUEST SNAPSHOT; do grep -Fq "KTM_CONTACTS $mode $step" "$log"; done
             grep -F "PASS contact driver $mode " "$log"
+        elif [[ $suite == groups ]]; then
+            for group in MAIL GUILD FAMILY; do grep -Fq "KTM_$group $mode SNAPSHOT" "$log"; done
+            grep -F "PASS groups driver $mode" "$log"
         elif [[ $suite == team ]]; then
             for step in REQUEST SNAPSHOT; do grep -Fq "KTM_TEAM $mode $step" "$log"; done
             grep -F "PASS team driver $mode " "$log"
