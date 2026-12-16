@@ -23,6 +23,7 @@ static func people() -> Dictionary:
 	return {3:{"point":Vector2(10,0),"hp":10},4:{"point":Vector2(20,0),"hp":50},5:{"point":Vector2(30,0),"hp":30}}
 
 static func run(root,Target,Hunt,Field,Spells,Driver):
+	check_ties(Target)
 	var target = Target.new()
 	var driver = Driver.new()
 	driver.role_id = 9
@@ -181,3 +182,14 @@ static func check_manual(game,data:Dictionary):
 	game.toggle_combat(0)
 	assert(not game.combat.training)
 	print("PASS manual target recheck, training memory, live HP, 800-unit range and revive")
+
+static func check_ties(Target):
+	var data := state()
+	data.nearby.clear()
+	data.monsters.clear()
+	var actors := {}
+	for id in range(1,18):
+		actors[id] = {"point":Vector2(10,0),"hp":5}
+		data.nearby[id] = {4:2,10:3}
+	# Mono sorts before excluding the first actor, switching algorithms at 17.
+	assert(Target.search(data,actors,Vector2.ZERO,true,{},45,true,true,0,{1:true},-1)==15)
