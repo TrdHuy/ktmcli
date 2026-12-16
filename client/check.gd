@@ -1784,6 +1784,8 @@ func compare_gear(path:String):
 			var upgrades:Dictionary = JSON.parse_string(world.read_file("upgrades.json").get_string_from_utf8())
 			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
+			preload("res://tests/forge_reference.gd").shop(preload("res://game/item_details.gd"),row.shop,
+				JSON.parse_string(world.read_file("tables.json").get_string_from_utf8()))
 			preload("res://tests/forge_reference.gd").mantles(preload("res://game/crystals.gd"),goods,row.mantles,
 				preload("res://game/math/values.gd").milliseconds("2026-01-01T00:00:00"))
 			preload("res://tests/forge_reference.gd").signets(preload("res://game/signet.gd").new(),upgrades.levels,row.signets)

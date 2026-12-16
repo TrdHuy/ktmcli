@@ -122,3 +122,24 @@ static func mantles(model,goods:Dictionary,cases:Array,now:int):
 			negative += 1
 	assert(negative==42)
 	print("PASS mantle stone projections ",cases.size(),", signed negative ",negative)
+
+static func shop(details,cases:Array,tables:Dictionary):
+	var context := {"reputation":tables.reputation,"mantles":tables.mantles}
+	var wealth := 0
+	for row in cases:
+		var listing := {5:999999,6:1,8:1}
+		if row.has("amount"):
+			context.wealth = int(row.amount)
+			listing[8] = int(row.honor)
+			wealth += 1
+		else:
+			listing[5] = int(row.id)
+			listing[6] = int(row.rank)
+			context.standing = [] if row.standing<0 else [{1:listing[5],2:int(row.standing)}]
+		var result:Dictionary = details.byline({},{"listing":listing},context)
+		var actual:String = result.author
+		if result.get("unmet",false):
+			actual = "<color=red>%s</color>"%actual
+		assert(actual==row.text,str([row,actual]))
+	assert(wealth>0 and cases.size()>wealth)
+	print("PASS shop standing ",cases.size()-wealth,", wealth ",wealth)
