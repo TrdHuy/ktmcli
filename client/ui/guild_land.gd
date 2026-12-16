@@ -6,16 +6,14 @@ var heading := Label.new()
 var castle := Button.new()
 var change := Button.new()
 var close := Button.new()
-var cancel := Button.new()
-var popup := preload("res://ui/number_popup.gd").new()
+var popup := preload("res://ui/guild_prompt.gd").new()
 var current := {}
 var state := {}
-var editing := false
 
 func _ready():
 	hide()
 	size = Vector2(800,480)
-	for node in [heading,rows,close,castle,change,cancel]:
+	for node in [heading,rows,close,castle,change]:
 		add_child(node)
 	heading.position = Vector2(20,15)
 	heading.size = Vector2(575,65)
@@ -38,18 +36,21 @@ func _ready():
 	castle.position = Vector2(550,408)
 	castle.size = Vector2(230,50)
 	castle.pressed.connect(ask)
-	cancel.position = Vector2(375,408)
-	cancel.size = Vector2(135,50)
-	cancel.text = "Hủy"
-	cancel.pressed.connect(reset)
 
 func edit_tax():
-	if not current or not state.edit or editing:
+	if not current or not state.edit or popup.dialog.visible:
 		return
 	castle.disabled = true
-	popup.ask("Thiết lập % thuế lên ["+str(current[3])+"].",1,5,1)
+	var name_tag := "[%s]"%current[3]
+	popup.ask("Thiết lập % thuế lên "+name_tag+".",1,5,1)
+	popup.dialog.highlight([["%","00ff00"],[name_tag,"42e3ff"]])
 
 func apply_tax():
+	var order := popup.confirmed()
+	if order:
+		if visible and current and state.edit and current[8]!=1 and current[2]==order.id:
+			events.append(order)
+		return
 	var value := popup.take()
 	if not value.is_empty() and current and state.edit:
 		events.append({"op":"guild","action":"tax","tax":value.to_int(),"id":current[2]})
@@ -58,15 +59,9 @@ func apply_tax():
 func ask():
 	if not current or not state.edit or current[8]==1 or popup.dialog.visible:
 		return
-	if not editing:
-		heading.text = "Thiết lập [%s] làm thành chính cần tiêu hao 200 vạn Bạc quỹ bang, xác nhận không?"%current[3]
-		castle.text = "Xác nhận"
-		editing = true
-		cancel.show()
-		change.disabled = true
-		return
-	events.append({"op":"guild","action":"castle","id":current[2],"confirmed":true})
-	reset()
+	var name_tag := "[%s]"%current[3]
+	popup.confirm("Xác nhận","Thiết lập %s làm thành chính cần tiêu hao 200 vạn Bạc quỹ bang, xác nhận không?"%name_tag,
+		{"op":"guild","action":"castle","id":current[2]},[[name_tag,"42e3ff"],["200 vạn Bạc","00ff00"]])
 
 func select(index:int):
 	rows.select(index)
@@ -74,8 +69,6 @@ func select(index:int):
 	reset()
 
 func reset():
-	editing = false
-	cancel.hide()
 	popup.close()
 	change.text = "Đặt thuế"
 	castle.text = "Đặt thành chính"
