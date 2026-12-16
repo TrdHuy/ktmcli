@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Checks = preload("res://tests/contracts.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const DateTicks = preload("res://infra/network/driver/date_ticks.gd")
 
@@ -12,7 +14,16 @@ func compare_contracts(codec, path: String):
 		var bytes: PackedByteArray = row.hex.hex_decode()
 		var fields = codec.decode(bytes)
 		assert(fields != null and codec.encode(fields) == bytes)
-		assert(Proto.encode(row.name, Proto.decode(row.name, bytes)) == bytes)
+		var decoded = codec.decode_message(row.name, bytes, [])
+		for tag in row.types:
+			if row.types[tag] == "date":
+				row.fields[tag] = int(row.fields[tag])
+		if decoded == null or not Checks.equal(decoded, row.fields) or decoded != Proto.decode(row.name, bytes):
+			push_error("typed decode failed at %s case %d" % [row.name, count])
+			return
+		if codec.encode_message(row.name, decoded) != bytes or Proto.encode(row.name, decoded) != bytes:
+			push_error("typed encode failed at %s case %d" % [row.name, count])
+			return
 		count += 1
 	print("PASS contracts ", count)
 
@@ -23,6 +34,14 @@ func _initialize():
 		quit(1)
 		return
 	var codec = ClassDB.instantiate(&"KtmProtobufCodec")
+	assert(codec.configure(Layouts.TYPES, Layouts.INITIAL))
+	for invalid in ["120461", "080180", "0a00"]:
+		assert(codec.decode_message("line_data", invalid.hex_decode(), []) == null)
+	assert(codec.decode_message("line_data", "0802980601".hex_decode(), [1])[1] == 2)
+	assert(codec.decode_message("line_data", "08010802".hex_decode(), [1])[1] == 2)
+	assert(codec.decode_message("activity_icon_state_data", "0a020801".hex_decode(), []) == null)
+	assert(codec.decode_message("role_data", "0801".hex_decode(), [1,2,12,13,14]) == null)
+	assert(codec.decode_message("unknown", PackedByteArray(), []) == null)
 	var values := [
 		[1, "int", 0], [2, "long", -1], [3, "long", -9223372036854775807 - 1],
 		[4, "uint", 0xffffffff], [5, "int", 127], [6, "int", 128],
