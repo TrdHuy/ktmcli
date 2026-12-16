@@ -23,7 +23,7 @@ class Quiet(SimpleHTTPRequestHandler):
 def export(godot, root, site):
     driver = Path("infra/network/driver")
     (root / driver).mkdir(parents=True)
-    for name in ["browser_link", "link", "wire", "proto", "layouts", "date_ticks"]:
+    for name in ["browser_link", "link", "wire", "timing", "proto", "layouts", "date_ticks"]:
         shutil.copy(HERE.parent / "client" / driver / (name + ".gd"), root / driver)
     source = (HERE / "test_gateway_peer.gd").read_text()
     (root / "peer.gd").write_text(source.replace("extends SceneTree", "extends Node")

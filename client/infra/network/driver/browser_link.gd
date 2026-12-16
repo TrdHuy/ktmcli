@@ -41,6 +41,7 @@ func configure(port:int,routes,tickets) -> bool:
 func open(port:int,now:int) -> bool:
 	if state!=State.NEW or port!=game_port or endpoint.is_empty():
 		return false
+	remote = "127.0.0.1:%d"%port
 	state = State.OPENING
 	deadline = now+FIRST_BYTE_MS
 	channel.inbound_buffer_size = LIMIT
@@ -69,6 +70,7 @@ func poll(now:int) -> bool:
 					return false
 			var end := mini(offset+SLICE,pending.size())
 			batch.append_array(pending.slice(offset,end))
+			total_received += end-offset
 			offset = end
 	if not batch.is_empty():
 		deadline = -1
@@ -99,6 +101,9 @@ func write(bytes:PackedByteArray) -> Error:
 	var result:Error = channel.put_packet(bytes)
 	if result!=OK:
 		close("send")
+	else:
+		total_sent += bytes.size()
+		last_send_ms = preload("res://infra/network/driver/timing.gd").wall_time_ms()
 	return result
 
 func close(cause:="closed"):
