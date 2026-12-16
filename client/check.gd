@@ -57,6 +57,13 @@ func _initialize():
 		print("PASS session history ",suite.check(args[1],driver,preload("res://game/tasks.gd").new()))
 		quit()
 		return
+	if args.size()==2 and args[0]=="--windows":
+		var suite = preload("res://tests/windows.gd")
+		suite.manifest(preload("res://infra/content/release_xml.gd"))
+		check_resource_slices()
+		print("PASS Windows resources ",suite.check(args[1],preload("res://infra/content/legacy_bundle.gd")))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--versions":
 		call_deferred("compare_versions",args[1])
 		return
