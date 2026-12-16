@@ -1,6 +1,7 @@
 extends Node
 var driver = preload("res://infra/network/driver/session.gd").new()
 var phase := "guest"
+var login_revision := 0
 
 func _ready():
 	add_child(driver)
@@ -418,7 +419,11 @@ func perform(op:String,data:Dictionary):
 			driver.server_id = data.id
 			driver.history.select(data.id)
 			var identity:Dictionary = driver.verified_account
-			if await driver.open_server(identity):
+			var revision := login_revision
+			var accepted:bool = await driver.open_server(identity)
+			if revision!=login_revision:
+				return
+			if accepted:
 				phase = "creation" if driver.roster.is_empty() else "roster"
 			elif driver.gate.next_check>=0:
 				phase = role_failure()
@@ -428,7 +433,11 @@ func perform(op:String,data:Dictionary):
 				phase = "servers" if retry else "guest"
 		"login":
 			phase = "authenticating"
-			if await driver.login(data.user,data.password):
+			var revision := login_revision
+			var accepted:bool = await driver.login(data.user,data.password)
+			if revision!=login_revision:
+				return
+			if accepted:
 				if not driver.verified_account.is_empty():
 					phase = "servers"
 					print("SERVER_LIST_READY")
@@ -439,9 +448,12 @@ func perform(op:String,data:Dictionary):
 			else:
 				phase = "servers" if driver.directory.failure else "guest"
 		"role_back","role_exit":
-			if op=="role_back" and phase in ["roster","creation","role_error"]:
+			var waiting_roles:bool = phase=="authenticating" and driver.login_wait=="role_list_sent"
+			if waiting_roles:
+				login_revision += 1
+			if op=="role_back" and (waiting_roles or phase in ["roster","creation","role_error"]):
 				phase = leave_roles()
-			elif phase=="roster":
+			elif waiting_roles or phase=="roster":
 				driver.drop()
 				driver.failure = ""
 				phase = "guest"

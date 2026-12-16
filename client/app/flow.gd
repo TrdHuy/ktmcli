@@ -5,6 +5,7 @@ var access = preload("res://app/access.gd").new()
 var issue := ""
 var issue_title := ""
 var phase := "guest"
+var login_wait := ""
 var role := 0
 
 func config() -> Dictionary:
@@ -28,7 +29,8 @@ func decide(intent:Dictionary) -> String:
 			if phase=="servers":
 				return intent.op
 		"role_back","role_exit":
-			if phase=="roster" or (phase in ["creation","role_error"] and intent.op=="role_back"):
+			var waiting_roles := phase=="authenticating" and login_wait=="role_list_sent"
+			if waiting_roles or phase=="roster" or (phase in ["creation","role_error"] and intent.op=="role_back"):
 				phase = "guest"
 				return intent.op
 		"new_role":
@@ -78,4 +80,5 @@ func decide(intent:Dictionary) -> String:
 
 func observe(data:Dictionary):
 	phase = data.phase
+	login_wait = ""
 	role = data.get("role",0)

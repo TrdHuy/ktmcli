@@ -19,7 +19,6 @@ var started := false
 var world_tab_open := false
 var waiting := false
 var previous := ""
-var login_wait := ""
 var map_entry := preload("res://game/actors/map_entry.gd").new()
 var server_ms := 0
 
@@ -625,9 +624,9 @@ func observe_browser():
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
 func show_login_wait(stage:String):
-	if stage==login_wait:
+	if stage==flow.login_wait:
 		return
-	login_wait = stage
+	flow.login_wait = stage
 	if stage in ["roster","role_list_sent"] and not ui.form.frame.visible:
 		var art:Dictionary = infra.roster_art(false)
 		if ui.form.await_roster(art.get("skins",{})):
@@ -805,7 +804,6 @@ func _process(delta):
 				ui.show_session(session)
 			if session.phase=="servers":
 				ui.servers.last_error = session.failure
-			login_wait = ""
 			if session.phase!="authenticating":
 				ui.client_dialog.present(Dialog.session(session.phase,session.get("failure",""),session.get("failure_title","")))
 		game.session(session)

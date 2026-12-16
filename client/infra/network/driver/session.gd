@@ -1188,7 +1188,10 @@ func open_server(verified:Dictionary) -> bool:
 	gate.start(Time.get_ticks_msec())
 	# The roster request hides the waiting overlay as soon as the socket is ready.
 	login_wait = "role_list_sent"
+	var role_gate := gate
 	var roles := Wire.text(await request(101,uid+":"+str(server_id)))
+	if gate!=role_gate:
+		return false
 	identity = uid+":"+str(identity_reply.user)
 	if roles.get_slice(":",0)=="0":
 		return await load_villages()
@@ -1320,7 +1323,10 @@ func vitals() -> Dictionary:
 		"limits":[character[17],character[19],character[21],character[44]]}
 
 func load_villages() -> bool:
+	var role_gate := gate
 	var response := await request(40000,identity)
+	if gate!=role_gate:
+		return false
 	villages = Creation.villages(Wire.text(response))
 	return not villages.is_empty()
 
