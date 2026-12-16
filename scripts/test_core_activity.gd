@@ -42,6 +42,8 @@ func _initialize():
 	var args := OS.get_cmdline_user_args()
 	if args.size() == 2 and args[0] == "--activities":
 		compare_rewards(codec,args[1])
+	compare_card(codec)
+	compare_special(codec)
 	print("PASS core activity parity")
 	quit()
 
@@ -74,3 +76,64 @@ func compare_rewards(codec, path: String):
 		assert(Checks.equal(actual,row.values))
 		count += 1
 	print("PASS activities ",count)
+
+func compare_card(codec):
+	const Monthly = preload("res://infra/network/driver/monthly.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Layouts = preload("res://infra/network/driver/layouts.gd")
+	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
+	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
+	var original := Monthly.new()
+	assert(codec.card_request("buy",0,1) == [])
+	for owned in [false,true]:
+		for states in ["00","10","2",""]:
+			var row := {1:owned,2:2,3:states,4:28,5:{1:[{1:1,2:"a"},{1:2},{1:31}]},6:7,7:"a"}
+			var body := Proto.encode("yue_ka_data",row)
+			var page = wire.decode_message("yue_ka_data",body,[])
+			var output = original.update(850,body,[])
+			assert(codec.card_load(page) == output.rows)
+			var id := 0
+			for action in ["buy","claim","claim","claim","claim"]:
+				var order := {"action":action,"id":id}
+				assert(original.request(order,12) == codec.card_request(action,id,12))
+				assert(original.request(order,12) == codec.card_request(action,id,12))
+				for response in ["bad","1:x","1:5","1:0"]:
+					var tips := []
+					var current = original.update(851,response.to_utf8_buffer(),tips)
+					var result = codec.card_reply(response)
+					assert(result.is_empty() == current.is_empty())
+					if result:
+						assert(result[1] == current.rows)
+						assert(tips == ([Monthly.ERRORS[result[0]]] if result[0]>0 else []))
+				assert(original.request(order,12) == codec.card_request(action,id,12))
+				var current = original.update(851,"1:0".to_utf8_buffer(),[])
+				var result = codec.card_reply("1:0")
+				assert(result.is_empty() == current.is_empty())
+				if result:
+					assert(result[1] == current.rows)
+				id += 1
+
+func compare_special(codec):
+	const Special = preload("res://infra/network/driver/special_events.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Layouts = preload("res://infra/network/driver/layouts.gd")
+	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
+	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
+	for op in ["shells","rounds","prayer","draw","standings","other"]:
+		for action in range(-2,6):
+			for argument in [0,1,2,3,4,20,21,50]:
+				var data := {"action":action,"method":argument,"event":argument,"bet":argument}
+				assert(Special.request(op,data) == codec.event_request(op,data))
+	for kind in range(-1,5):
+		for count in range(0,5):
+			var values := []
+			for i in count:
+				values.append(kind)
+			var body := Proto.encode("g2_c_lucky_circle",{3:values})
+			var decoded = wire.decode_message("g2_c_lucky_circle",body,[3])
+			var boards := []
+			var tips := []
+			Special.receive(50154,body,boards,tips)
+			var result = codec.draw_status(decoded[3] if decoded else [])
+			assert((result==0) == (not boards.is_empty()))
+			assert((result>=2) == (not tips.is_empty()))
