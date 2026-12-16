@@ -147,7 +147,20 @@ def compare(kind, label, total, sources, libraries=()):
                 src = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_"+unit+".cs").decode("utf-8-sig")
                 start = src.index("public static string "+signature+"(")
                 methods.append(src[start:src.index("\n        }",start)+10])
-            hidden = ("string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
+            skill = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Skill.cs").decode("utf-8-sig")
+            start = skill.index("private static string GetSeriesText(")
+            methods.append(skill[start:skill.index("\n        }",start)+10])
+            conversion = read("Client","Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs").decode("utf-8-sig")
+            start = conversion.index("public static string AttributeToString(this int")
+            methods.append(conversion[start:conversion.index("\n        }",start)+10])
+            ui = read("Client","Assets/Scripts/FSPlay/KiemVu/UI/Main/UISignetEnhance/UISignetEnhance.cs").decode("utf-8-sig")
+            start = ui.index("private bool GetSignetInfo(")
+            (folder / "SignetPanel.cs").write_text(
+                "using System;using FSPlay.KiemVu.Entities.Config; namespace FSPlay.KiemVu {"
+                "class SignetPanel { public class Cell { public GoodsData Data; } public Cell UI_SignetBox = new();"
+                + ui[start:ui.index("\n        }",start)+10].replace("private bool", "public bool",1)+"}}")
+            hidden = ("string InitSignetProperty","string GetSeriesEnhanceByName","string GetSeriesConqueByName",
+                      "string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
                       "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
             for signature in (*hidden, "string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",

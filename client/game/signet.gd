@@ -73,11 +73,11 @@ func order() -> Dictionary:
 func preview(levels:Dictionary) -> String:
 	if target==-1 or not stock[target].get(14) is Dictionary:
 		return ""
-	var parts := str(stock[target][14].get(kind,"")).split("|")
-	if parts.size()<2 or not parts[0].strip_edges().is_valid_int() or not parts[1].strip_edges().is_valid_int():
+	var parts := preload("res://game/rating.gd").signet_fields(stock[target][14],kind)
+	if parts.size()<2:
 		return ""
-	var level := parts[0].to_int()
-	var xp := parts[1].to_int()
+	var level := parts[0]
+	var xp := parts[1]
 	if not levels.has(str(level)):
 		return ""
 	var current := "+%d (%d/%d)"%[level,xp,int(levels[str(level)].UpgardeExp)]

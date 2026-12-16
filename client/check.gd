@@ -1793,6 +1793,8 @@ func compare_gear(path:String):
 			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites)
 			var visuals:Dictionary = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8())
 			wardrobe = visuals.parts
+			preload("res://tests/forge_reference.gd").engravings(preload("res://game/item_details.gd").new(),
+				preload("res://game/signet.gd").new(),upgrades,row.engravings,goods)
 			preload("res://tests/forge_reference.gd").captions(preload("res://game/item_details.gd").new(),row.captions,goods,visuals.factions)
 			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,
 				{"id":-1,"stars":null,"glow":0,"parts":row.fallback})
