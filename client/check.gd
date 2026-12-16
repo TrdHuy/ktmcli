@@ -5302,6 +5302,7 @@ func check_spell_frames():
 	assert(not Loader.spell_item(row,"Fly",0))
 
 func check_bursts():
+	preload("res://tests/fx_pool.gd").run(preload("res://game/actors/magic.gd").new())
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var magic = preload("res://game/actors/magic.gd").new()

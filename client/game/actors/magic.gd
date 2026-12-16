@@ -4,6 +4,11 @@ extends RefCounted
 const CLOCK_EPSILON := 0.000001
 const FLIGHT_SECONDS := 0.5
 const EXPLOSION_SECONDS := 0.5
+# The scene reserves separate groups for flying, exploding and attached
+# effects. Check live records after replacements but before loading art.
+const FLIGHT_LIMIT := 200
+const EXPLOSION_LIMIT := 200
+const AURA_LIMIT := 200
 const Fx = preload("res://game/actors/effect_state.gd")
 
 var clips := {}
@@ -70,6 +75,8 @@ func burst(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 			else:
 				old.retire = old.lived+delay
 			break
+	if running.size()>=EXPLOSION_LIMIT:
+		return
 	running.append({"lived":0.0,"key":request(id,"Explode",0),"id":id,"age":0.0,"delay":delay,"target":target,"point":Vector2(row[3],row[4])})
 
 func advance(dt:float,points:Dictionary,zones:=PackedByteArray(),side:=0) -> Array:
@@ -144,7 +151,7 @@ func spawn(row:Dictionary,points:Dictionary,rate:float,hidden:bool):
 	var fixed := not chasing and start==end
 	if not fixed or row[1]!=-1:
 		motion = motion.filter(func(old): return old.uid!=row[1])
-	if hidden or (chasing and row[8]<=10):
+	if hidden or (chasing and row[8]<=10) or motion.size()>=FLIGHT_LIMIT:
 		return
 	# A non-moving linear request uses the stationary path, with the default
 	# lifetime rather than the lifetime passed to explicitly stationary effects.
@@ -258,7 +265,7 @@ func aura(row:Dictionary,now:int,rate:float):
 	auras.erase(id)
 	if row[7]==0:
 		return
-	if rate<=20:
+	if rate<=20 or auras.size()>=AURA_LIMIT:
 		return
 	var key := request(row[3],"Aura",0)
 	var age := 0.0
@@ -357,7 +364,7 @@ func decorate(owner:int,effect:int,rate:float,monster:=false):
 			if clips.get(old.key,{}).get("loop",false):
 				return
 		auras.erase(id)
-	if rate<=20:
+	if rate<=20 or auras.size()>=AURA_LIMIT:
 		return
 	var job := {"key":request(effect,"Aura",0),"age":0.0,"time":-1.0,"cast":true,"monster_cast":monster}
 	if old:
