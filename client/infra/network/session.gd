@@ -293,7 +293,7 @@ func perform(op:String,data:Dictionary):
 				driver.interrupted()
 				phase = "disconnected"
 		"team":
-			if phase=="playing" and not driver.send_team(data.action,data.other):
+			if phase=="playing" and not driver.send_team(data.action,data.other,data.get("invitation",0)):
 				driver.interrupted()
 				phase = "disconnected"
 		"chat":
