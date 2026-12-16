@@ -33,6 +33,7 @@ var member_id := -1
 var applicant_id := -1
 
 func _ready():
+	hide()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(launch)
 	launch.position = Vector2(670,180)

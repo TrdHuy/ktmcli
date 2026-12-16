@@ -20,6 +20,14 @@ func fixture(path:String,with_logo:bool) -> Dictionary:
 func _initialize():
 	verify.call_deferred()
 
+func click_family(button:Button):
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.position = button.get_global_rect().get_center()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event,true)
+
 func verify():
 	var path := "user://first-test-"+str(Time.get_ticks_usec())+".zip"
 	var screen := First.new()
@@ -51,6 +59,12 @@ func verify():
 	assert(not screen.visible and not screen.backdrop.texture and not screen.logo.texture)
 	var ui := preload("res://ui/view.gd").new()
 	root.add_child(ui)
+	ui.first_screen.present({})
+	ui.show_update_status({"phase":"checking","version":"","reason":""})
+	ui.layout(Vector2(1280,720))
+	await process_frame
+	click_family(ui.family.launch)
+	assert(ui.family.events.is_empty() and not ui.family.launch.is_visible_in_tree())
 	ui.first_screen.present(images)
 	ui.layout(Vector2(1280,720))
 	var meter := {"files":3,"complete":0,"file":"","total":9216,"done":1024,"percent":11,"speed":512}
@@ -66,6 +80,11 @@ func verify():
 	active.display(state.merged({"phase":"ready"},true))
 	assert(not active.download_art and not active.downloading)
 	active.release()
+	ui.show_session({"phase":"playing","role":1,"name":"An","enabled":true})
+	await process_frame
+	assert(ui.family.launch.is_visible_in_tree())
+	click_family(ui.family.launch)
+	assert(ui.family.events==[{"op":"family","action":"open"}])
 	ui.free()
 	screen.free()
 	prompt.free()
