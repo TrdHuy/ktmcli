@@ -597,6 +597,7 @@ func set_riding(riding:bool):
 
 func open(textures:Dictionary):
 	cover.textures = textures
+	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
 	access.decorate(textures.get("login_controls"))
 	access.glyphs.sheet = textures.get("challenge_glyphs")

@@ -65,6 +65,8 @@ def convert(root, out):
     build_settings(out)
     from advertise_art import build as build_advertise
     build_advertise(out)
+    from disconnect_art import build as build_disconnect
+    build_disconnect(out)
     from prayer_art import build as build_prayer
     build_prayer(out)
     import round_art
