@@ -109,6 +109,11 @@ func _initialize():
 	if args.size()==2 and args[0]=="--dispatch":
 		call_deferred("compare_dispatch",args[1])
 		return
+	if args.size()==2 and args[0]=="--geometry":
+		var suite = preload("res://tests/geometry_reference.gd")
+		print("PASS world geometry ",suite.check(args[1],preload("res://game/geometry.gd"),preload("res://game/geometry_samples.gd")))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--motion":
 		call_deferred("compare_motion",args[1])
 		return
