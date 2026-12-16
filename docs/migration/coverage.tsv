@@ -1080,3 +1080,7 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockZ.cs	ef1db3123af49a1b9
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FitCollider2D.cs	e3ad5e2f179cb9aacf9f7710e95653a657e8401c	PARTIAL	client/game/input/fitted_box.gd	128	scripts/test_fitted_box.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ForceRebuildUILayout.cs	7cea22b5890aa1458f690e02bb1cb078515e2c96	PARTIAL	client/ui/layout_refresh.gd	128	scripts/test_fitted_box.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BrowserStorage.cs	2f36efbcdceb2e71c01899e07c84fd0f059780b7	PARTIAL	client/infra/content/browser_storage.gd	128	scripts/test_browser_storage.gd
+tools/Gateway/GameGateway.cs	c81bfc8fd50b61281577bf8f2e8a2ad094c59282	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py
+tools/Gateway/GatewayAdmission.cs	216109be7175ec25aaccf2f0bd502025fa3d3a65	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py
+tools/Gateway/Program.cs	107aaa390dc869839f6d483561f102da462e981c	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py
+tools/WebGLProbe/CodecProbe.cs	36860bf05b9156d07b5264036a8ceda7b432efdf	PARTIAL	scripts/reference/Loopback.cs	128	scripts/test_gateway.py

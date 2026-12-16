@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Wire = preload("res://infra/network/driver/wire.gd")
+const Proto = preload("res://infra/network/driver/proto.gd")
 const Link = preload("res://infra/network/driver/browser_link.gd")
 
 func _initialize():
@@ -18,6 +20,19 @@ func verify():
 		assert(link.poll(Time.get_ticks_msec()))
 		await process_frame
 	assert(link.channel.get_selected_protocol()=="ktm")
+	var fixture := "080112036261641a01742201782a0179".hex_decode()
+	var dto = Proto.decode("login_rep",fixture)
+	assert(dto[1]==1 and dto[2]=="bad" and Proto.encode("login_rep",dto)==fixture)
+	var reader := Wire.new()
+	assert(link.write(Wire.encode(106,"1",Time.get_ticks_msec()))==OK)
+	var frames := []
+	while frames.size()<2:
+		assert(link.poll(Time.get_ticks_msec()))
+		frames.append_array(reader.feed(link.read()))
+		assert(not reader.failed)
+		await process_frame
+	assert(frames==[[100,"1:ok:0".to_utf8_buffer()],[106,"1".to_utf8_buffer()]])
+	assert(reader.buffer.is_empty())
 	var payload := PackedByteArray()
 	payload.resize(65539)
 	for i in payload.size():
