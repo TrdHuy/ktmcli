@@ -46,17 +46,27 @@ func verify():
 	data.steering = [CLEAR]
 	scene.creature_step(data,0.125)
 	assert(unit.action=="wound")
-	data.steering = [STUN,HIT]
+	data.steering = [STUN,HIT,{"monster":42,"condition":{2:21,3:0.2,4:1}}]
 	scene.creature_step(data,0)
 	data.monsters[42][9] = 0
 	scene.creature_step(data,0)
 	assert(not scene.creatures and scene.fallen.has(42))
-	data.monsters[42][9] = 20
+	# Dead sprites stop refreshing series effects. Keep the last tint until respawn.
 	data.steering = []
+	scene.creature_step(data,0.4)
+	assert(scene.fallen[42].tint==Color("149900"))
+	data.monsters[42][9] = 20
 	scene.creature_step(data,0)
 	assert(scene.creatures[42].action=="fightstand" and not scene.creatures[42].conditions.active)
+	scene.update_player({"peer":8,"spawn":Vector2(50,100),"direction":0,"speed":10,"sex":0,"hp":100,"name":"Peer"})
+	scene.update_player({"peer":8,"condition":{2:5,3:0.2,4:1}})
+	scene.advance_players(0.0,Vector2.ZERO,Rect2())
+	scene.update_player({"peer":8,"hp":0})
+	scene.advance_players(0.4,Vector2.ZERO,Rect2())
+	assert(scene.players[8].conditions.tint()==Color("ffa229"))
 	for id in [7,8,9]:
 		scene.update_player({"peer":id,"spawn":Vector2(50,100),"direction":0,"speed":10,"sex":0,"hp":100,"name":"Peer"})
+	assert(scene.players[8].conditions.tint()==Color.WHITE)
 	scene.players[8].mounted = true
 	scene.players[9].motion.path = [Vector2(65,100)]
 	scene.advance_players(0.1,Vector2.ZERO,Rect2())
