@@ -11,6 +11,8 @@ func _initialize():
 	var types := Layouts.TYPES.duplicate()
 	var initial := Layouts.INITIAL.duplicate(true)
 	types["contacts"] = "*friend_data"
+	types["attributes"] = "*team_member_attributes"
+	initial["attributes"] = {1:[]}
 	initial["contacts"] = {1:[]}
 	assert(wire.configure(types,initial))
 	for action in ["list","add","remove","ask","reject","missing"]:
@@ -43,5 +45,42 @@ func _initialize():
 			if event:
 				assert(message.contains(event[0]))
 			assert(original.snapshot() == social.snapshot())
+	compare_team(wire)
 	print("PASS core social parity")
 	quit()
+
+func compare_team(wire):
+	var native = ClassDB.instantiate(&"KtmTeam")
+	var original := Team.new()
+	var serial := original.has_method("take_invite")
+	var peers := {2:{34:0,35:0},3:{34:0,35:0}}
+	var actual := peers.duplicate(true)
+	var roster := {1:8,2:2,3:[{2:3,3:"a"},{2:2,3:"b"}]}
+	for test in [[50016,"","8:2:a"],[50016,"","9:3:b"],[50017,"","8"],[50027,"role_data_mini",{2:3,3:"A"}],
+			[50019,"","1:3:0"],[50018,"team_info",roster],[50020,"team_info",{1:8,2:2,3:[{2:2,3:"b"}]}],
+			[50020,"team_info",roster],[50022,"","2:b"],[50026,"","3:9:3"],
+			[50024,"team_member_changed",{1:4,7:1,8:"c"}],[50023,"attributes",{1:[{1:2,2:3,5:100}]}],
+			[50021,"team_member_changed",{1:4,7:0,8:"c"}],[50025,"",""]]:
+		var code: int = test[0]
+		if test[1]=="":
+			original.ingest(code,test[2].to_utf8_buffer(),1,peers)
+			native.text(code,test[2],1,actual)
+		else:
+			var body = wire.encode_message(test[1],test[2])
+			original.ingest(code,body,1,peers)
+			native.packet(code,wire.decode_message(test[1],body,[]),1)
+		assert(peers == actual)
+		var expected := original.snapshot()
+		var result = native.snapshot()
+		if expected:
+			assert(expected.tip.is_empty() == (result.tip==0))
+			expected.erase("tip")
+			result.erase("tip")
+			if not serial:
+				result.invite.erase("serial")
+			assert(expected.members.keys() == result.members.keys())
+		assert(expected == result)
+		if serial and code==50016 and test[2]=="9:3:b":
+			assert(original.call("take_invite",2,1) == native.take_invite(2,1))
+			assert(original.call("take_invite",2,2) == native.take_invite(2,2))
+			assert(original.call("take_invite",3,2) == native.take_invite(3,2))
