@@ -11,8 +11,15 @@ String label(const std::string& value) {
     return String::utf8(value.data(),value.size());
 }
 
+// A missing protobuf string is nil in Godot. A single 0xff cannot be
+// produced by UTF-8 conversion, so an explicitly empty name stays distinct.
+const std::string absent_name(1,static_cast<char>(0xff));
+std::string wire_name(const Variant& field) {
+    return field.get_type() == Variant::NIL ? absent_name : ktmbridge::utf8(field);
+}
+
 proto::Person person(const Dictionary& row) {
-    return {row[2],ktmbridge::utf8(row[3]),row[7],row[24],row[8],row[9],row[11],row[12],
+    return {row[2],wire_name(row[3]),row[7],row[24],row[8],row[9],row[11],row[12],
             row[25],row[5],row[4],row[17],row[26],{row[15],row[16],row[18],row[19]}};
 }
 
@@ -20,7 +27,7 @@ Dictionary roster(const proto::Roster& members) {
     Dictionary result;
     for (const auto& entry : members.rows) {
         Dictionary row, outfit;
-        row["name"] = label(entry.name);
+        row["name"] = entry.name == absent_name ? Variant() : Variant(label(entry.name));
         row["level"] = entry.level;
         row["map"] = entry.map;
         row["x"] = entry.x;
@@ -59,12 +66,26 @@ protected:
         ClassDB::bind_method(D_METHOD("text","code","payload","me","peers"), &KtmTeam::text);
         ClassDB::bind_method(D_METHOD("packet","code","row","me"), &KtmTeam::packet);
         ClassDB::bind_method(D_METHOD("take_invite","sender","serial"), &KtmTeam::take_invite);
-        ClassDB::bind_method(D_METHOD("snapshot"), &KtmTeam::snapshot);
+        ClassDB::bind_method(D_METHOD("snapshot","include_name"), &KtmTeam::snapshot, DEFVAL(false));
+        ClassDB::bind_method(D_METHOD("bind_group","id","leader"), &KtmTeam::bind_group);
+        ClassDB::bind_method(D_METHOD("local","id","row"), &KtmTeam::local);
         ClassDB::bind_method(D_METHOD("dismiss"), &KtmTeam::dismiss);
         ClassDB::bind_method(D_METHOD("clear"), &KtmTeam::clear);
     }
 
 public:
+    void bind_group(int64_t id, int64_t leader) {
+        if (id != team.id() || leader != team.leader()) {
+            team.bind(id,leader);
+            (void)team.snapshot();
+        }
+    }
+
+    void local(int64_t id, const Dictionary& row) {
+        team.local({id,ktmbridge::utf8(row.get("name","")),row.get("level",0),row.get("map",0),row.get("x",0),row.get("y",0),
+                    row.get("hp",0),row.get("max_hp",0),row.get("portrait",0),row.get("faction",0)});
+    }
+
     void text(int code, const String& payload, int64_t me, const Dictionary& peers) {
         using Op = proto::TeamText;
         Op op;
@@ -104,7 +125,7 @@ public:
             team.load(row[1],row[2],members,code==50020,me);
         }
         if (code == 50021 || code == 50024) {
-            const auto name = row[8].get_type() == Variant::STRING ? ktmbridge::utf8(row[8]) : "";
+            const auto name = wire_name(row[8]);
             team.apply({row[1],name,row[10],row[2],row[3],row[4],row[5],row[6],row[17],row[9],0,row[14],0,
                         {row[12],row[13],row[15],row[16]}},row[7],code==50021,me);
         }
@@ -123,7 +144,7 @@ public:
         return invitation(team.take_invite(sender,serial));
     }
 
-    Dictionary snapshot() {
+    Dictionary snapshot(bool include_name) {
         auto state = team.snapshot();
         if (!state) return {};
         Dictionary result;
@@ -133,6 +154,7 @@ public:
         result["requests"] = roster(state->applicants);
         result["invite"] = invitation(state->invitation);
         result["tip"] = static_cast<int>(state->tip);
+        if (include_name) result["name"] = state->name == absent_name ? Variant() : Variant(label(state->name));
         if (state->listing) result["live"] = roster(state->members);
         if (state->show) result["show_team"] = true;
         return result;

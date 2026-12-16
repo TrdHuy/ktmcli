@@ -187,6 +187,7 @@ client/infra/network/driver/client_release.gd	M4	ktmcore/session	PORTING	docs/mi
 client/infra/network/driver/core_contacts.gd	M5	ktmcli/adapter	PARITY_PASS	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d	-
 client/infra/network/driver/core_entry.gd	M4	ktmcli/adapter	PARITY_PASS	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d	-
 client/infra/network/driver/core_link.gd	M10	ktmcli/infra	INTEGRATED	docs/migration/core-runtime.md · 47d067e	-
+client/infra/network/driver/core_team.gd	M5	ktmcli/adapter	PARITY_PASS	scripts/test_core_team.gd | ktmcore 9af3105	-
 client/infra/network/driver/core_world_login.gd	M4	ktmcli/adapter	PARITY_PASS	native/world_login.cpp | scripts/test_core_world_login.gd · a8bee4d	-
 client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 client/infra/network/driver/creation.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs
@@ -639,6 +640,7 @@ scripts/test_core_skill_support.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/co
 scripts/test_core_skill_tree.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-
 scripts/test_core_social.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/7e4e3566b970ea22bc5d731787503072fa7b669e | docs/migration/core-m3.md	-
 scripts/test_core_tasks.gd	M8	ktmcli/tests	PARITY_PASS	native/tasks.cpp | scripts/test_core_tasks.gd · 647ecf9	-
+scripts/test_core_team.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_team.gd | ktmcore 9af3105	-
 scripts/test_core_transport.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	-
 scripts/test_core_travel.gd	M6	ktmcli/tests	PARITY_PASS	native/travel.cpp | scripts/test_core_travel.gd · a8bee4d	-
 scripts/test_core_world_login.gd	M4	ktmcli/tests	PARITY_PASS	native/world_login.cpp | scripts/test_core_world_login.gd · a8bee4d	-

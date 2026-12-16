@@ -321,7 +321,7 @@ func people_request(intent:Dictionary) -> bool:
 	return packet.is_empty() or send_text(packet[0],packet[1])
 
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
-var team = preload("res://infra/network/driver/team.gd").new()
+var team = preload("res://infra/network/driver/core_team.gd").new()
 var duel = preload("res://infra/network/driver/duel.gd").new()
 var trade = preload("res://infra/network/driver/trade.gd").new()
 var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
@@ -355,7 +355,7 @@ func send_team(action:String,other:int,invitation:int=0) -> bool:
 			return true
 	if (action=="create" and group!=-1) or (action=="leave" and group==-1):
 		return true
-	var packet:Array = team.request(action,other,group)
+	var packet:Array = team.packet(action,other,group)
 	return packet.is_empty() or send_text(packet[0],packet[1])
 
 const Charts = preload("res://infra/network/driver/boards.gd")
