@@ -26,6 +26,11 @@ static func valid(doc, version:int) -> bool:
 			return false
 	return true
 
+# An otherwise valid catalog can require a newer executable. Invalid
+# schemas, inverted ranges and corrupt packs still use verified fallback.
+static func requires_app(doc,version:int) -> bool:
+	return doc is Dictionary and integer(doc.get("min_app")) and int(doc.min_app)>version and valid(doc,int(doc.min_app))
+
 # The QA catalogs carry the resource revision as vN. Non-versioned names
 # such as a local scene fixture do not define a numeric ordering.
 static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:

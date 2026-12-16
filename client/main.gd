@@ -327,6 +327,14 @@ func handle(intent:Dictionary):
 				ui.offline.display(phase)
 		"retry_scene_pack":
 			infra.retry_scene_pack(intent.serial)
+		"answer_app_update":
+			if not started:
+				var action := preload("res://app/boot/store_update.gd").answer(
+					flow.config(),OS.get_name(),infra.get_update_status(),intent)
+				if action.get("quit",false):
+					if not action.store.is_empty():
+						OS.shell_open(action.store)
+					get_tree().quit()
 		"answer_update":
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
 				get_tree().quit()

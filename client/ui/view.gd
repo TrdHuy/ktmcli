@@ -414,7 +414,9 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
-	var blocking:bool = data.get("web_retry",false) or data.reason in ["missing_pack","pack_exhausted","browser_storage"]
+	var blocking:bool = data.get("web_retry",false) or data.reason in ["app_update","missing_pack","pack_exhausted","browser_storage"]
+	if data.reason=="app_update":
+		startup.release()
 	if data.has("pack_retry") or blocking:
 		var notice := preload("res://ui/download_notice.gd").describe(data)
 		if client_dialog.current!=notice:
