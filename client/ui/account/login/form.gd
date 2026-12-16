@@ -126,6 +126,12 @@ func submit():
 	else:
 		events.append({"op":op})
 
+func prefill(fields:Dictionary):
+	if fields.has("user") and fields.has("password"):
+		user.text = fields.user
+		password.text = fields.password
+	fields.clear()
+
 func clear_credentials():
 	user.clear()
 	password.clear()

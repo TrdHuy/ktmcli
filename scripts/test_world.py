@@ -30,6 +30,7 @@ CASES = {
     "wave_files": "WAV file round trip",
     "audio_buffers": "audio buffers",
     "login_audio": "login audio repeat",
+    "account_notices": "account notices",
     "login_panels": "login panels",
     "advertise_item": "warehouse inspection",
     "reward_flags": "reward flags",

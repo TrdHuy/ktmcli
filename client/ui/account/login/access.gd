@@ -129,7 +129,10 @@ func request(action:String):
 	if busy or mode.is_empty():
 		return
 	var fields := {}
-	for key in entries:
+	var required:Array = {"register":REGISTRATION,"recover":["user","email"],
+		"replace":["user","email","password","repeat_password"],
+		"local":["answer"],"email":["answer"]}.get(action,[])
+	for key in required:
 		fields[key] = entries[key].text
 	events.append({"op":"access","action":action,"fields":fields})
 
@@ -147,11 +150,11 @@ func cancel():
 	events.append({"op":"access","action":"cancel","fields":{}})
 
 func render(result:Dictionary):
-	feedback.text = result.get("error","")
+	feedback.text = "" if result.has("dialog") else result.get("error","")
 	if not result.has("page"):
 		return
 	var refreshing:bool = mode=="local" and result.page=="local"
-	mode = result.page
+	mode = result.get("back",result.page)
 	var challenge := mode in ["local","email","done"]
 	links.visible = not challenge
 	title.visible = challenge
@@ -167,7 +170,7 @@ func render(result:Dictionary):
 	submit.size = Vector2(300,76) if challenge else Vector2(410,110)
 	if not refreshing:
 		entries.answer.clear()
-	if mode in ["done","replace"]:
+	if result.page in ["done","replace"]:
 		for key in ["password","repeat_password"]:
 			entries[key].clear()
 	var shown:Array = {"register":REGISTRATION,"recover":["user","email"],"replace":["password","repeat_password"],

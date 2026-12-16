@@ -582,6 +582,8 @@ func handle(intent:Dictionary):
 				ui.client_dialog.dismiss()
 				ui.access.set_busy(false)
 			ui.access.render(result)
+			if result.has("dialog"):
+				ui.client_dialog.present(result.dialog)
 		"invalid":
 			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(flow.issue,flow.issue_title,{}))
 		"login","server","back_login","select","leave","new_role","create","answer":

@@ -6,6 +6,10 @@ func _initialize():
 func verify():
 	const Prefill = preload("res://infra/content/account_prefill.gd")
 	const Codec = preload("res://infra/content/legacy_bundle.gd")
+	var unavailable := Prefill.new()
+	var untouched := PackedByteArray([1,2,3])
+	assert(unavailable.receive(untouched,false).is_empty() and unavailable.finished and not unavailable.consumed)
+	assert(unavailable.receive(untouched,true).is_empty() and untouched.size()==3)
 	var form = preload("res://ui/account/login/form.gd").new()
 	root.add_child(form)
 	var mask := PackedByteArray()
@@ -17,16 +21,18 @@ func verify():
 		if bytes.size()>Codec.HEADER:
 			var codec := Codec.new()
 			assert(codec.open(bytes,mask) and codec.step(bytes.size()*4)==OK)
-		var fields := Prefill.consume(bytes)
-		assert(bytes.is_empty())
+		var reader := Prefill.new()
+		var fields := reader.receive(bytes,row.count!=-1)
+		assert(reader.finished and reader.consumed==(row.count!=-1))
+		assert(bytes.is_empty() or not reader.consumed)
+		assert(reader.receive(untouched,true).is_empty() and untouched.size()==3)
 		assert(fields.is_empty()==(row.done==0))
 		form.display("guest",[])
 		if fields:
 			assert(fields.user=="u".repeat(maxi(0,int(row.count))))
 			assert(fields.password==("ảo<&\"'" if row.count==2 else "x".repeat(4)))
-			form.user.text = fields.user
-			form.password.text = fields.password
-			fields.clear()
+			form.prefill(fields)
+			assert(fields.is_empty() and not form.password.text.is_empty())
 			assert(form.password.secret and form.drain().is_empty())
 			form.display("authenticating",[])
 			form.display("guest",[])
