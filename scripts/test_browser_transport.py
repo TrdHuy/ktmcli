@@ -1,4 +1,5 @@
 """Replay synthetic WebSocket events through the pinned JS library and the game adapter."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -6,9 +7,23 @@ import tempfile
 
 from inputs import read
 
+# Each entry describes messages received before successive frames, and
+# whether the peer closed after the first batch. No real socket is opened.
+CASES = [
+    ([[524288, 524288]], False),
+    ([[614400, 512000]], False),
+    ([[983040], [327681]], False),
+    ([[983040], [327680]], False),
+    ([[7]], True),
+    ([[1] * 16], True),
+    ([[1] * 17], True),
+    ([[1048576, 1]], False),
+]
+
+
 REFERENCE = r"""
 const assert = require('node:assert/strict');
-const source = require('node:fs').readFileSync(0,'utf8');
+const {source, cases} = JSON.parse(require('node:fs').readFileSync(0,'utf8'));
 const api = {};
 const env = {
   LibraryManager: { library:api }, mergeInto:Object.assign, UTF8ToString:key=>key,
@@ -45,14 +60,43 @@ for (const invalid of ["text", new ArrayBuffer(1048577)]) {
   assert.equal(api.KTWS_Receive(id,0,16384),0);
   api.KTWS_Close(id);
 }
+// Follow BrowserByteTransport.Poll, including the last, empty read required for EOF.
+const timelines = cases.map(([messages, close]) => {
+  const [id, ws] = open();
+  const result = [];
+  for (let frame=0; frame<7; frame++) {
+    for (const size of messages[frame] || []) ws.onmessage({data:new ArrayBuffer(size)});
+    if (close) ws.readyState = 3;
+    const state = api.KTWS_State(id);
+    let bytes=0, ended=false;
+    for (let slice=0; slice<16; slice++) {
+      const count = api.KTWS_Receive(id,0,16384);
+      if (!count) { ended=state>=2; break; }
+      bytes += count;
+    }
+    result.push([bytes,ended]);
+    if (ended) break;
+  }
+  api.KTWS_Close(id);
+  return result;
+});
+process.stdout.write(JSON.stringify(timelines));
 """
 
 
-def main():
-    bridge = read("Client", "Assets/Plugins/WebGL/KiemTheSocket.jslib")
-    result = subprocess.run(["node", "-e", REFERENCE], input=bridge, capture_output=True, timeout=10)
+def reference():
+    library = read("Client", "Assets/Plugins/WebGL/KiemTheSocket.jslib").decode()
+    transport = read("Client", "Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs")
+    assert b"new byte[16384]" in transport and b"int budget = 16;" in transport
+    payload = json.dumps({"source": library, "cases": CASES}).encode()
+    result = subprocess.run(["node", "-e", REFERENCE], input=payload, capture_output=True, timeout=10)
     if result.returncode:
         raise RuntimeError("Reference queue comparison failed")
+    return json.loads(result.stdout)
+
+
+def main():
+    assert len(reference()) == len(CASES)
     print("PASS original JS empty frames and valid bytes before failed receives")
     here = Path(__file__).resolve().parent
     with tempfile.TemporaryDirectory() as tmp:

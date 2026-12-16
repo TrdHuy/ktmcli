@@ -6,10 +6,12 @@ const LIMIT := 1048576
 const SLICE := 16384
 const BUDGET := 16
 var channel = WebSocketPeer.new()
-var pending := PackedByteArray()
+var queue:Array[PackedByteArray] = []
+var queued_bytes := 0
 var offset := 0
 var batch := PackedByteArray()
-var receive_failed := false
+var terminal := ""
+var close_after_read := false
 var endpoint := ""
 var game_port := 0
 
@@ -52,49 +54,53 @@ func open(port:int,now:int) -> bool:
 		return false
 	return true
 
+func draining() -> bool:
+	return state!=State.CLOSED and not terminal.is_empty()
+
+func collect():
+	# WebSocketPeer on Web may admit several messages past its configured
+	# buffer size. Count unread bytes, including a partially consumed message.
+	for i in channel.get_available_packet_count():
+		var packet:PackedByteArray = channel.get_packet()
+		if channel.get_packet_error()!=OK or channel.was_string_packet() or packet.size()>LIMIT-queued_bytes:
+			terminal = "receive"
+			channel.close(-1)
+			return
+		if not packet.is_empty():
+			queue.append(packet)
+			queued_bytes += packet.size()
+
 func poll(now:int) -> bool:
 	if state not in [State.OPENING,State.OPEN]:
 		return false
-	if receive_failed:
-		# Deliver valid bytes exactly once before surfacing the terminal error.
-		if not batch.is_empty():
-			return true
-		close("receive")
-		return false
-	channel.poll()
-	var status:int = channel.get_ready_state()
-	if status==WebSocketPeer.STATE_OPEN:
-		state = State.OPEN
-	if batch.is_empty():
-		var queued:int = channel.get_available_packet_count()
-		var slices := 0
-		while slices<BUDGET:
-			if offset>=pending.size():
-				if queued==0:
-					break
-				queued -= 1
-				pending = channel.get_packet()
-				offset = 0
-				if channel.get_packet_error()!=OK or channel.was_string_packet() or pending.size()>LIMIT:
-					if batch.is_empty():
-						close("receive")
-						return false
-					receive_failed = true
-					channel.close(-1)
-					pending = PackedByteArray()
-					break
-				# The original JS queue never enqueues empty binary messages.
-				if pending.is_empty():
-					continue
-			slices += 1
-			var end := mini(offset+SLICE,pending.size())
-			batch.append_array(pending.slice(offset,end))
-			total_received += end-offset
-			offset = end
+	if terminal.is_empty():
+		channel.poll()
+		var status:int = channel.get_ready_state()
+		if status==WebSocketPeer.STATE_OPEN:
+			state = State.OPEN
+		collect()
+		if terminal.is_empty() and status>=WebSocketPeer.STATE_CLOSING:
+			terminal = "connect" if state==State.OPENING else "eof"
+	if not batch.is_empty():
+		return true
+	var slices := 0
+	while slices<BUDGET and not queue.is_empty():
+		var packet:PackedByteArray = queue[0]
+		var end := mini(offset+SLICE,packet.size())
+		batch.append_array(packet.slice(offset,end))
+		total_received += end-offset
+		queued_bytes -= end-offset
+		offset = end
+		if offset==packet.size():
+			queue.pop_front()
+			offset = 0
+		slices += 1
+	# Unity observes EOF only if it still has budget for a zero-byte read.
+	close_after_read = draining() and slices<BUDGET
 	if not batch.is_empty():
 		deadline = -1
-	elif status>=WebSocketPeer.STATE_CLOSING:
-		close("connect" if state==State.OPENING else "eof")
+	elif close_after_read:
+		close(terminal)
 		return false
 	elif deadline>=0 and now>=deadline:
 		close("connect")
@@ -104,13 +110,12 @@ func poll(now:int) -> bool:
 func read() -> PackedByteArray:
 	var result := batch
 	batch = PackedByteArray()
-	if offset>=pending.size():
-		pending = PackedByteArray()
-		offset = 0
+	if close_after_read:
+		close(terminal)
 	return result
 
 func write(bytes:PackedByteArray) -> Error:
-	if state!=State.OPEN or receive_failed:
+	if state!=State.OPEN or draining():
 		return ERR_UNCONFIGURED
 	if bytes.is_empty():
 		return ERR_INVALID_DATA
@@ -129,10 +134,12 @@ func close(cause:="closed"):
 	if state==State.CLOSED:
 		return
 	state = State.CLOSED
-	reason = "receive" if receive_failed else cause
+	reason = terminal if terminal else cause
 	deadline = -1
-	if not receive_failed:
+	if terminal!="receive":
 		channel.close(-1)
-	pending = PackedByteArray()
+	queue.clear()
+	queued_bytes = 0
 	batch = PackedByteArray()
 	offset = 0
+	close_after_read = false

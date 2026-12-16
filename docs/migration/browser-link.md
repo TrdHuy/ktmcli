@@ -11,7 +11,9 @@ Máy chủ yêu cầu chuyển vùng chỉ cung cấp khóa tra trong cấu hìn
 
 Chạy `"$G" --headless --path client -s "$PWD/scripts/test_browser_link.gd"` từ thư mục gốc. Bài kiểm thử mở hai đầu WebSocket trên Linux, xác minh dữ liệu nhị phân hai chiều, giới hạn đọc, từ chối bản tin văn bản và thời hạn kết nối. Hàng đợi lúc đóng và ngưỡng gửi 1 MiB dùng đối tượng giả lập.
 
-Chạy `python3 scripts/test_browser_transport.py` với Node.js, `INPUT_ROOT` và `G` để đối chiếu thêm hàng đợi JavaScript gốc với Godot. Bản tin nhị phân rỗng không tiêu hao lượt đọc. Nếu nhận bản tin văn bản hoặc một bản tin quá 1 MiB sau dữ liệu hợp lệ, đầu nhận giữ phần hợp lệ cho đúng một lần đọc rồi báo lỗi. Phép thử lỗi dùng dữ liệu tổng hợp. Giới hạn tổng bộ đệm do trình duyệt và Godot quản lý chưa được kiểm chứng khi nhiều bản tin dồn cùng lúc.
+Chạy `python3 scripts/test_browser_transport.py` với Node.js, `INPUT_ROOT` và `G` để đối chiếu thêm hàng đợi JavaScript gốc với Godot. Bản tin nhị phân rỗng không tiêu hao lượt đọc. Nếu nhận bản tin văn bản hoặc một bản tin quá 1 MiB sau dữ liệu hợp lệ, đầu nhận giữ phần hợp lệ cho đúng một lần đọc rồi báo lỗi. Phép thử lỗi dùng dữ liệu tổng hợp. Hàng đợi tính cả phần chưa đọc của bản tin trước. Khi một bản tin làm tổng vượt 1 MiB, client bỏ toàn bộ bản tin đó, đọc hết phần hợp lệ rồi báo đóng. Khi còn lượt đọc trống trong ngân sách 16 lượt, client xử lý dữ liệu cuối và báo đóng trong cùng khung hình. Nếu dùng đủ 16 lượt thì khung hình tiếp theo mới phát hiện hết dữ liệu.
+
+Lệnh `python3 scripts/test_web_transport.py` so tám chuỗi sự kiện trên Chromium với JavaScript gốc và quy tắc đọc của C#. Nguồn sự kiện WebSocket giả lập giúp điều khiển thời điểm nhận dữ liệu. Lệnh kiểm tra tổng byte và trạng thái đóng từng khung hình. Dùng thêm bài test Gateway dưới đây để kiểm tra kết nối mạng cục bộ.
 
 ## Chạy trên Chromium với WebAssembly
 
