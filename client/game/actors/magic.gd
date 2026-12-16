@@ -285,7 +285,7 @@ func duel(result:Dictionary,local_id:int,players:Dictionary,rate:float):
 		if auras.has(id) and not auras[id].has("duel_age"):
 			auras[id].duel_age = 0.0
 
-func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dictionary={},dead:Dictionary={}) -> Array:
+func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dictionary={},dead:Dictionary={},turns:Variant=null) -> Array:
 	var result := []
 	for id in auras.keys():
 		var job:Dictionary = auras[id]
@@ -296,7 +296,7 @@ func overlays(points:Dictionary,hidden:bool,dt:float,hide_cast:=false,owners:Dic
 		# keep advancing. The first live tick must see any expired buff.
 		if job.time>=0:
 			job.time = maxf(0,job.time-dt)
-			if job.time<=CLOCK_EPSILON and not dead.has(id.x):
+			if job.time<=CLOCK_EPSILON and not dead.has(id.x) and (turns==null or turns.has(id.x)):
 				auras.erase(id)
 				continue
 		if job.erase("restart"):
