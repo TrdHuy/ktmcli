@@ -10,13 +10,34 @@ const LOGO := "role_intro_logo.png"
 
 # Only inspect an installed pack. The catalog and updater retain sole ownership
 # of network access and the user's update decision.
-static func cached(version:int) -> Dictionary:
-	var store := Store.new()
+var initial_pack := {}
+var retained := {}
+
+func cached(store:Store,version:int) -> Dictionary:
+	initial_pack = {}
+	retained = {}
 	var doc = store.previous()
 	if not Catalog.valid(doc,version) or not doc.packs.has("intro"):
 		return {}
 	var item:Dictionary = doc.packs.intro
-	return read_pack(store.path(item),item)
+	var images := read_pack(store.path(item),item)
+	if images:
+		initial_pack = item.duplicate()
+		for key in [DIALOG,LOGO]:
+			if images.has(key):
+				retained[key] = images[key]
+	return images
+
+# A successful update may have activated a different introduction pack.
+# Only reuse controls from the exact pack verified at application startup.
+func controls(store:Store,pack:Dictionary) -> Dictionary:
+	var same:bool = not pack.is_empty() and pack.get("sha256")==initial_pack.get("sha256") and pack.get("size")==initial_pack.get("size")
+	var images := retained
+	initial_pack = {}
+	retained = {}
+	if same:
+		return images
+	return read_pack(store.path(pack),pack,true) if pack else {}
 
 static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dictionary:
 	if not Store.new().verified(path,item):

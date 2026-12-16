@@ -677,10 +677,9 @@ func _process(delta):
 			ui.layout(view)
 			return
 		var assets:Dictionary = infra.take_assets()
-		if not ui.client_dialog.frame.texture or not ui.form.login_logo.texture:
-			var controls:Dictionary = infra.login_art()
-			ui.client_dialog.frame.decorate(controls.get("role_intro_dialog.png"))
-			ui.form.login_logo.texture = controls.get("role_intro_logo.png",ui.form.login_logo.texture)
+		var controls:Dictionary = infra.login_art()
+		ui.client_dialog.frame.decorate(controls.get("role_intro_dialog.png"))
+		ui.form.login_logo.texture = controls.get("role_intro_logo.png")
 		waiting = true
 		status.background = assets.textures.get("config_back")
 		ui.startup.config_logo = ui.form.login_logo.texture
