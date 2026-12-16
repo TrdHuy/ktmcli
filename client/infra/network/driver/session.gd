@@ -3,6 +3,7 @@ const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Posture = preload("res://infra/network/driver/posture.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
+const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
 var perf := preload("res://infra/network/driver/load_performance.gd").new()
 var release := preload("res://infra/network/driver/client_release.gd").new()
@@ -616,6 +617,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0]==50002:
 				tips.append(Wire.text(frame[1]))
+				continue
+			if frame[0]==Diagnostics.TEST:
+				Diagnostics.report("error",Diagnostics.Event.SERVER_TEST)
 				continue
 			if frame[0]==marks.COMMAND:
 				marks.receive(frame[1])
@@ -1280,6 +1284,9 @@ func write_frame(packet:PackedByteArray) -> Error:
 		return ERR_INVALID_DATA
 	return socket.write(packet)
 
+func send_test(message:String) -> bool:
+	return send_text(Diagnostics.TEST,Diagnostics.ascii(message))
+
 func send_text(command:int,body:String) -> bool:
 	if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
 		return false
@@ -1376,7 +1383,6 @@ func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 	if not text.is_empty() and not send_text(613,text):
 		return false
 	if timing.expired(OS.is_debug_build()):
-		const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
 		Diagnostics.report("log",Diagnostics.Event.PING_TIMEOUT)
 		return false
 	var sync := timing.clock_request(role_id,protocol_ms())
