@@ -17,6 +17,7 @@ class LocalDriver extends "res://infra/network/driver/session.gd":
 
 class LocalContent extends "res://infra/content/updater.gd":
 	var reads := []
+	var missing_music := false
 	var image := ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
 	func load_region(id:int,_definition:Dictionary,progress:Dictionary) -> Dictionary:
 		await prepare_region(id,progress)
@@ -29,6 +30,8 @@ class LocalContent extends "res://infra/content/updater.gd":
 	func soundtrack(_id:int,measure=null) -> AudioStreamWAV:
 		assert(measure!=null)
 		measure.music_read = true
+		if missing_music:
+			return null
 		var clip := AudioStreamWAV.new()
 		clip.data = PackedByteArray([0,0,0,0])
 		return clip
@@ -137,6 +140,28 @@ func transition(service,id:int,cancel:=false):
 		service.world_tiles(id,[1,2],"playing")
 		assert(service.decoded.size()==10 and service.decoded.back()==[1,2])
 
+# Cached terrain is still playable when the optional preview and music
+# both fail. The old scene must not supply either one on re-entry.
+func reenter_without_media(service):
+	service.content.missing_music = true
+	service.content.image = null
+	service.connection.phase = "loading_region"
+	service.decoded.clear()
+	service.load_pending()
+	var complete := false
+	while service.loading:
+		var status:Dictionary = service.loading_status()
+		if status.has("region"):
+			service.queue_tiles(Layers.entrance(status.region,status.spawn,VIEW,300.0))
+		if status.get("stage")=="complete":
+			complete = true
+		await process_frame
+	assert(complete and service.connection.phase=="playing" and service.decoded.size()==9)
+	assert(not service.local_preview and not service.music.stream and not service.music.silent)
+	service.content.missing_music = false
+	service.content.image = ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
+	print("PASS cached terrain re-entry without optional music or minimap")
+
 func check_gate_render():
 	const Radar = preload("res://game/radar.gd")
 	var crowd := preload("res://game/actors/crowd.gd").new()
@@ -208,13 +233,14 @@ func verify():
 	await process_frame
 	assert(not layer.get_ref() and not preview.get_ref() and not audio.get_ref())
 	print("PASS map unload releases tile, minimap and music before re-entry")
+	await reenter_without_media(service)
 	await transition(service,8)
-	assert(not service.local_preview and service.content.reads==[7] and music.last_level==0)
+	assert(not service.local_preview and service.content.reads==[7,7] and music.last_level==0)
 	await transition(service,9,true)
-	assert(service.content.reads==[7,9] and service.connection.driver.started==[7,8])
+	assert(service.content.reads==[7,7,9] and service.connection.driver.started==[7,7,8])
 	service.broken = 7
 	await transition(service,7)
-	assert(service.connection.driver.started==[7,8])
+	assert(service.connection.driver.started==[7,7,8])
 	service.connection.driver.map_id = 999
 	service.connection.phase = "loading_region"
 	await service.load_pending()
