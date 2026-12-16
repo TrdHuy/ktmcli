@@ -407,7 +407,7 @@ func perform(op:String,data:Dictionary):
 			phase = "authenticating"
 			driver.failure = ""
 			driver.settings.game_port = selected.port
-			driver.server_id = data.id if data.id!=0 else 1
+			driver.server_id = data.id
 			driver.history.select(data.id)
 			var identity:Dictionary = driver.verified_account
 			if await driver.open_server(identity):

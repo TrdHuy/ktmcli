@@ -46,7 +46,9 @@ var character := {}
 
 var settings := {}
 const PROTOCOL := 20140624
-var server_id := 1
+var server_id := 1:
+	set(value):
+		server_id = value if value!=0 else 1
 var history = preload("res://infra/network/driver/server_history.gd").new()
 var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
@@ -861,7 +863,7 @@ func interrupted():
 	saved.server = server_id
 	var destination := route
 	var current_user := uid
-	drop()
+	drop(false,true)
 	uid = current_user
 	route = destination
 	resume_state = saved
@@ -938,7 +940,7 @@ func check_role_connection() -> bool:
 			return write_frame(Wire.payload(23,body,Time.get_ticks_msec()))==OK
 	return true
 
-func drop(keep_servers:=false):
+func drop(keep_servers:=false,keep_role:=false):
 	route = ServerSwitch.new()
 	gate = RoleGate.new()
 	recovery_ticket = null
@@ -1010,7 +1012,13 @@ func drop(keep_servers:=false):
 	peers.clear()
 	player_stage.clear()
 	bot_stage.clear()
-	character.clear()
+	# A reconnect temporarily retains the current role. Logout and a fresh
+	# sign-in must not expose the previous player's map or name.
+	if not keep_role:
+		character.clear()
+		role_name = ""
+		map_id = 0
+		spawn = Vector2.ZERO
 	active = false
 	socket.close()
 
