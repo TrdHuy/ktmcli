@@ -72,9 +72,19 @@ func workers():
 	pool.submit(one)
 	pool.shutdown()
 	assert(one.id==original and one.count==2 and not one.busy)
+	# A frame between the two reports publishes both. Within one frame,
+	# only the most recent percentage is observed. Cover both schedules.
+	var split := Work.new()
+	split.report(20)
+	split.publish()
+	split.publish()
+	split.report(85)
+	split.publish()
+	assert(split.events==[{"progress":20},{"progress":85}])
 	var async_work := Work.new()
 	assert(await Jobs.run(async_work))
-	assert(async_work.count==1 and async_work.events==two.events)
+	assert(async_work.count==1 and not async_work.busy)
+	assert(async_work.events==two.events or async_work.events==split.events+[{"completed":true}])
 
 class Store:
 	func path(_item:Dictionary):
