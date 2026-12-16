@@ -54,6 +54,8 @@ jobs:
           ctest --test-dir out/core-tests --output-on-failure
       - if: runner.os == 'Linux'
         run: bash native/build.sh linux
+      - if: matrix.target == 'android'
+        run: bash native/check_runtime.sh
       - if: matrix.target == 'web'
         uses: emscripten-core/setup-emsdk@v16
         with:

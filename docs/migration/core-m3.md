@@ -87,3 +87,15 @@ CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Ri
 - scripts/test_core_navigation.gd so 1.200 đường trên đồ thị và 202 đường trên lưới trong mỗi chế độ. Bộ kiểm thử độc lập C++ đạt 34/34 trên cả Release và ASan/UBSan. Khi đối chiếu C# với GDExtension đã chạy 893 mẫu trực tiếp, 160 hoạt động, 700 hợp đồng dữ liệu và 28 mẫu XML.
 - 14 script M6 có phần tương ứng trong thư viện. Đã so 12.820 dòng dữ liệu với Godot, trong đó hình học so sau khi làm tròn 0,01. Giữ các mục chưa nối vào game ở trạng thái đối chiếu.
 - Bộ lệnh thương mại, bảng xếp hạng và định nghĩa gói đã có phần mã thuần. Có 175 mẫu kiểm giá trị mặc định, 20 mẫu bảng xếp hạng, 34 ca giao dịch và chuyển đổi bản đồ, 73 ca cửa hàng và sạp, 24 ca trạng thái đơn hàng. Chưa kiểm tra mua hàng thật.
+
+## Giao thức, phiên và chiến đấu · d8387ed
+
+[Kiểm thử độc lập](https://github.com/TrdHuy/ktmcore/tree/d8387ed/tests). Release và ASan/UBSan trên Linux đạt 49/49 mỗi cấu hình. Việc kiểm tra từng phần chưa thay cho tích hợp luồng game.
+
+| Nhóm | Kiểm tra với GDScript trên Linux |
+|---|---|
+| M3 | 320 tổ hợp gia tộc, 1.248 tổ hợp bang hội, 28 ca kênh dịch vụ và 4 ca phúc lợi |
+| M4 | 21 ca danh sách, tạo nhân vật và cổng vào, 34 ca chọn máy chủ và chuyển tuyến, 74 ca tài khoản và xác minh, 284 ca điều hướng và biểu mẫu, 25 ca khôi phục |
+| M7 | 2.020 mẫu trạng thái, 1.000 lượt hiển thị sát thương, 800 lượt hiệu ứng, 1.000 lượt hỗ trợ vật phẩm, 1.024 cấu hình kỹ năng và 700 lượt tự đánh |
+
+Chưa thay việc xác thực, xử lý trạng thái và chiến đấu trong game bằng kết quả C++. Khi chuyển server, chỉ diễn giải gói rỗng sau khi giải nén thành công.

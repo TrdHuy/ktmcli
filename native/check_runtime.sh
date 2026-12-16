@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Run the same client scripts as the QA package without opening a socket.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+for mode in compare native; do
+    for suite in framing navigation; do
+        python3 native/runtime.py "$mode" "${G:?set G}" --headless --path client --quit-after 600 \
+            --script "$PWD/scripts/test_core_$suite.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
+        if grep -Eq 'ERROR:|mismatch|missing extension' "$log"; then
+            grep -E 'ERROR:|mismatch|missing extension' "$log" | head -12
+            exit 1
+        fi
+        if [[ $suite == navigation ]]; then
+            grep -Fq "KTM_ROUTE $mode maps" "$log"
+            grep -Fq "KTM_ROUTE $mode cells" "$log"
+            grep -F "PASS 1200 graph paths and 202 grid paths $mode" "$log"
+        else
+            grep -Fq "KTM_FRAME $mode TX" "$log"
+            grep -Fq "KTM_FRAME $mode RX" "$log"
+            grep -F "PASS core framing parity" "$log"
+        fi
+    done
+done
