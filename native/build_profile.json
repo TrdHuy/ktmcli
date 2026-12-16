@@ -1,0 +1,3 @@
+{
+  "enabled_classes": ["RefCounted", "OS", "Engine", "FileAccess", "Image", "SceneTree", "WorkerThreadPool", "XMLParser"]
+}
