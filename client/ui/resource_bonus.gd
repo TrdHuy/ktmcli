@@ -231,8 +231,12 @@ func start():
 		events.append(action)
 		refresh()
 
-func progress(token:int,value:int):
-	state.progress(token,value)
+func progress(token:int,value:int,checking:=false):
+	var previous := state.verifying
+	state.progress(token,value,checking)
+	if previous!=state.verifying:
+		launch.text = "%d%%"%state.overall()
+		summary.text = state.summary()
 	bar.set_progress(state.percent)
 
 func finish(token:int,status:String="ok"):

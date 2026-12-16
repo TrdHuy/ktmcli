@@ -114,7 +114,11 @@ func download(content,id:int,progress:Dictionary) -> String:
 		check.tiles = job.tiles
 		check.images = part=="images"
 		check.doc = job.doc
+		# The request has already removed its byte counter. Keep received
+		# bytes visible while checking the ZIP, but commit only on success.
+		progress.verifying_bytes = int(item.size)
 		var completed := await Jobs.run(check)
+		progress.erase("verifying_bytes")
 		if generation!=ticket:
 			return "download"
 		if not completed or not check.valid:
