@@ -160,7 +160,6 @@ Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs	66394277d7d71a55d092ea52d7e19d3
 Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs	85b28af9bb1fa0614675dafa43a5625b7164269b	PARTIAL	client/infra/network/driver/creation.gd	21	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs	39cac86a2b07fdc53cfdd9760dc451d48c822fb2	PARTIAL	client/infra/network/session.gd	24	scripts/android_region.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs	bffe5d86e8673aa268972fee98eb5cd4626580b8	PORTED	client/game/gates.gd	27	client/check.gd
-Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_RoleAttributes.cs	d0260e36f01ecfcd6ade64bb8676f65c77fd7a79	PARTIAL	client/game/motion.gd	30	scripts/reference/Gait.cs
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/TaskDataXML.cs	6af257fea796bf7f84e2dbda83f2af9a6fd14740	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Quest.cs	34158ea770e4f09b480d75d1ff4a408c4683ee3a	PORTED	scripts/journal.py	32	scripts/reference/Journal.cs
 Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs	baf20bda4a0ac56e9bae35f0425fb2755683eccf	PORTED	client/game/calendar.gd	32	scripts/reference/Journal.cs
@@ -1207,3 +1206,5 @@ Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_Execut
 Assets/Scripts/FSPlay/KiemVu/Loader/BrowserPcmAudio.cs	83b5a50966aba340d6f5ab97ebd4a89f06667eff	PORTED	client/infra/content/pcm.gd	128	scripts/test_audio_buffers.gd
 Assets/Tests/Editor/BrowserPcmAudioTests.cs	4fce7430b9c367c56c4408972712b149ef925862	PORTED	scripts/test_audio_buffers.gd	128	scripts/reference/Pcm.cs
 Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs	536caa6f17f1ff8ba44284361bbfdcf59f31901e	PORTED	client/infra/network/driver/result_codes.gd	128	scripts/reference/Numbers.cs
+Assets/Scripts/FSPlay/GameEngine/Logic/GHandler.cs	645bf537703cf063116d808355c9ce236c1724e1	EXCLUDED	docs/migration/README.md	128	https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7762373197
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_RoleAttributes.cs	d0260e36f01ecfcd6ade64bb8676f65c77fd7a79	PORTED	client/game/motion.gd	128	scripts/reference/Gait.cs
