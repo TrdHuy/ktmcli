@@ -70,6 +70,8 @@ class Game(StreamRequestHandler):
                 packet = bytes(b ^ 0x8C for b in self.rfile.read(size))
                 command = int.from_bytes(packet[:2], "little")
                 assert packet[2] == (zlib.crc32(packet[3:]) % 255) ^ (command % 255)
+                if getattr(self.server, "fixture_cli", False):
+                    assert command in (20, 100, 101, 102, 104, 105, 106)
                 if command in (20, 100, 101, 40000, 102, 104, 105, 106):
                     self.server.calls.append(command)
                     response = self.dispatch(command, packet[7:])
@@ -116,13 +118,16 @@ class Game(StreamRequestHandler):
         result = reply(command, body)
         if game.level == 1:
             game.level = 10
-            result += reply(141, b"19:10:0:100")
+            update = reply(141, b"19:10:0:100")
+            result = update + result if getattr(game, "early", False) else result + update
         return result
 
 
 @contextmanager
-def services(godot, resume, http=SDK, drift=False):
+def services(godot, resume, http=SDK, drift=False, early=False):
     with ThreadingHTTPServer(("127.0.0.1", 0), http) as sdk, ThreadingTCPServer(("127.0.0.1", 0), Game) as game:
+        game.early = early
+        game.fixture_cli = not godot
         game.drift = drift
         game.level, game.godot = (10 if resume else 0), godot
         for service in (sdk, game):
@@ -136,8 +141,8 @@ def services(godot, resume, http=SDK, drift=False):
         check_calls(sdk, game, godot, resume, drift)
 
 
-def run(args, env, godot, resume, drift=False):
-    with services(godot, resume, drift=drift) as (sdk_port, game_port):
+def run(args, env, godot, resume, drift=False, early=False):
+    with services(godot, resume, drift=drift, early=early) as (sdk_port, game_port):
         if godot:
             args += ["--", sdk_port, game_port, "resume" if resume else "fresh", env["HOME"]]
         else:
@@ -182,6 +187,7 @@ def main():
             run(engine.copy(), env, True, resume)
         for tool in (cli, oracle):
             run(tool.copy(), env, False, True, drift=True)
+            run(tool.copy(), env, False, False, early=True)
         print("PASS .NET and Godot fresh/resume, TCP framing, level update and reconnect snapshots")
 
 
