@@ -14,6 +14,16 @@ const GROUPS := [
 		[1,"Luyện quanh điểm"],[2,"Phạm vi tìm",0,1000],[3,"Đơn mục tiêu"],[5,"Tự đốt lửa trại"],
 		[6,"Bỏ qua thủ lĩnh"],[7,"Ưu tiên ít sinh lực"],[8,"Tự uống rượu"],[9,"Dùng chiêu cơ bản"],[10,"Dùng chiêu theo thứ tự"]]]
 ]
+class SettingNumber extends Button:
+	var min_value:int
+	var max_value:int
+	var value:int:
+		set(number):
+			value = clampi(number,min_value,max_value)
+			text = str(value)
+
+var numbers := preload("res://ui/number_popup.gd").new()
+var selected_number:SettingNumber
 var events := []
 var launch := Button.new()
 var panel := Panel.new()
@@ -46,6 +56,10 @@ func _ready():
 	launch.pressed.connect(func(): events.append({"op":"auto_panel"}))
 	add_child(panel)
 	panel.hide()
+	add_child(numbers)
+	numbers.dialog.accept.pressed.connect(save_number)
+	numbers.dialog.cancel.pressed.connect(cancel_number)
+	panel.hidden.connect(cancel_number)
 	panel.size = Vector2(940,620)
 	for i in GROUPS.size():
 		var group:Array = GROUPS[i]
@@ -76,7 +90,8 @@ func _ready():
 				page.add_child(caption)
 				caption.position = pos+Vector2(0,11)
 				caption.text = spec[1]
-				widget = SpinBox.new()
+				widget = SettingNumber.new()
+				widget.pressed.connect(edit_number.bind(widget))
 				widget.tooltip_text = INPUT_HINTS[Vector2i(group[1],spec[0])]
 				widget.min_value = spec[2]
 				widget.max_value = spec[3]
@@ -94,11 +109,28 @@ func _ready():
 		button.pressed.connect(finish.bind(save))
 	add_picker()
 
+func edit_number(field:SettingNumber):
+	if not field.is_visible_in_tree() or numbers.dialog.visible:
+		return
+	selected_number = field
+	numbers.ask(field.tooltip_text,field.min_value,field.max_value,field.min_value)
+
+func cancel_number():
+	numbers.close()
+	selected_number = null
+
+func save_number():
+	var entry := numbers.take()
+	if selected_number and selected_number.is_visible_in_tree() and not entry.is_empty():
+		selected_number.value = entry.to_int()
+	selected_number = null
+
 func tab_changed(active:bool,index:int):
 	if active:
 		select(index)
 
 func select(index:int):
+	cancel_number()
 	headers.select(buttons,pages,index)
 
 func layout(view:Vector2):
@@ -131,7 +163,7 @@ func open(data:Dictionary,options:Dictionary={}):
 	panel.show()
 
 func finish(save:bool):
-	if not panel.visible or picker.visible:
+	if not panel.visible or picker.visible or numbers.dialog.visible:
 		return
 	if save:
 		for slot in fields:
@@ -143,8 +175,6 @@ func finish(save:bool):
 				else:
 					draft[slot[0]][slot[1]] = toggle
 			else:
-				if widget.get_line_edit().has_focus():
-					widget.apply()
 				draft[slot[0]][slot[1]] = int(widget.value)
 		events.append({"op":"save_auto","values":draft.duplicate(true),"from_panel":true})
 	panel.hide()
@@ -230,7 +260,7 @@ func refresh():
 				break
 
 func show_choices(slot:Array):
-	if not panel.visible or picker.visible:
+	if not panel.visible or picker.visible or numbers.dialog.visible:
 		return
 	scroll.scroll_vertical = 0
 	for child in grid.get_children():
