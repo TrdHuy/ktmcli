@@ -7,6 +7,7 @@ client/app/flow.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387
 client/app/retained_nodes.gd	M10	ktmcli/app	TODO	-	Assets/Scripts/FSPlay/Common/DontUnloadObject.cs
 client/app/validation.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs
 client/check.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
+client/game/actors/aura_timer.gd	M5	ktmcli/adapter	PARITY_PASS	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac	-
 client/game/actors/character_action.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs
 client/game/actors/character_cycle.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs
 client/game/actors/character_display.gd	M10	ktmcli/game	TODO	-	-
@@ -14,6 +15,7 @@ client/game/actors/character_pose.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/character_travel.gd	M6	ktmcore/gameplay	PARITY_PASS	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs
 client/game/actors/character_wait.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/conditions.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite.cs
+client/game/actors/core_conditions.gd	M5	ktmcli/adapter	PARITY_PASS	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac	-
 client/game/actors/crowd.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Setting.cs
 client/game/actors/display_queue.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_Define.cs|Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_ExecuteSystemSetting.cs
 client/game/actors/drop_draw.gd	M10	ktmcli/game	TODO	-	-
@@ -30,10 +32,10 @@ client/game/actors/portals.gd	M6	ktmcore/gameplay	PARITY_PASS	docs/migration/cor
 client/game/actors/presentation.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/ElementData.cs
 client/game/actors/resident_opacity.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/scene_marks.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Debug/DebugObject.cs
-client/game/actors/scene_objects.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs
+client/game/actors/scene_objects.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs|Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs
 client/game/actors/selection.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs
 client/game/actors/skill_timing.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · d8387ed | d16c3e17 · native/check_runtime.sh battle	-
-client/game/actors/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
+client/game/actors/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
 client/game/actors/sprite_trail.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTrailRenderer.cs
 client/game/actors/sprite_transform.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockRotation.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockZ.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTransition.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteZoom.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SwingSprite.cs
 client/game/actors/sprites.gd	M10	ktmcli/game	TODO	-	-
@@ -643,6 +645,7 @@ scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_core_activity.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md	-
+scripts/test_core_actor_turns.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac	-
 scripts/test_core_battle.gd	M7	ktmcli/tests	PARITY_PASS	scripts/test_core_battle.gd | ktmcore e1019cc	-
 scripts/test_core_calendar.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_calendar.gd | ktmcore e6428e0	-
 scripts/test_core_clock.gd	M3	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-

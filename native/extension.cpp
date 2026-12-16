@@ -32,6 +32,7 @@ void register_inventory();
 void register_welfare();
 void register_dialog();
 void register_population();
+void register_actor_turns();
 void register_mail();
 void register_social();
 void register_team();
@@ -83,6 +84,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_welfare();
         register_dialog();
         register_population();
+        register_actor_turns();
         register_mail();
         register_social();
         register_team();

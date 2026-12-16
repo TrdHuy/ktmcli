@@ -36,7 +36,7 @@ def main():
         cache.write_text("res://infra/platform/core_probe/ktmbridge.gdextension\n")
         tcp = "true" if args.mode == "native" else "false"
         with config.open("a") as stream:
-            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\ndirect="{args.mode}"\ndates="{args.mode}"\nnavigation="{args.mode}"\ntcp={tcp}\nskill_support="{args.mode}"\nentry="{args.mode}"\ncontacts="{args.mode}"\nteam="{args.mode}"\ngroups="{args.mode}"\ngoods="{args.mode}"\nserver_switch="{args.mode}"\nwelfare="{args.mode}"\npopulation="{args.mode}"\ndialog="{args.mode}"\nclock="{args.mode}"\npulse="{args.mode}"\nskill_tree="{args.mode}"\ngear="{args.mode}"\ntravel="{args.mode}"\ntasks="{args.mode}"\ncommerce="{args.mode}"\ncrafting="{args.mode}"\nforge="{args.mode}"\nbattle="{args.mode}"\ndraw="{args.mode}"\ncalendar="{args.mode}"\n')
+            stream.write(f'\n[ktmcore]\nframing="{args.mode}"\ndirect="{args.mode}"\ndates="{args.mode}"\nnavigation="{args.mode}"\ntcp={tcp}\nskill_support="{args.mode}"\nentry="{args.mode}"\ncontacts="{args.mode}"\nteam="{args.mode}"\ngroups="{args.mode}"\ngoods="{args.mode}"\nserver_switch="{args.mode}"\nwelfare="{args.mode}"\npopulation="{args.mode}"\nactor_turns="{args.mode}"\ndialog="{args.mode}"\nclock="{args.mode}"\npulse="{args.mode}"\nskill_tree="{args.mode}"\ngear="{args.mode}"\ntravel="{args.mode}"\ntasks="{args.mode}"\ncommerce="{args.mode}"\ncrafting="{args.mode}"\nforge="{args.mode}"\nbattle="{args.mode}"\ndraw="{args.mode}"\ncalendar="{args.mode}"\n')
         raise SystemExit(subprocess.call(args.command, cwd=ROOT))
 
 
