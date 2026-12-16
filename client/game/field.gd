@@ -2337,13 +2337,16 @@ func effect_opacity(dead:Dictionary={}) -> Dictionary:
 		if id==local_actor:
 			owners[id] = conditions.opacity.alpha
 			if not alive:
-				dead[id] = true
+				dead[id] = hero
+		elif fallen.has(id):
+			owners[id] = fallen[id].opacity.alpha
+			dead[id] = fallen[id].point
 		else:
 			var actor:Dictionary = sprite_index.find(id,players,creatures)
 			if actor.has("conditions"):
 				owners[id] = actor.conditions.opacity.alpha
 				if players.has(id) and actor.hp<=0:
-					dead[id] = true
+					dead[id] = actor.point
 			elif actor:
 				owners[id] = sprites.crowd.residents.tint(actor[1]).a
 	return owners
