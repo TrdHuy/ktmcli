@@ -11,4 +11,16 @@ Máy chủ yêu cầu chuyển vùng chỉ cung cấp khóa tra trong cấu hìn
 
 Chạy `"$G" --headless --path client -s "$PWD/scripts/test_browser_link.gd"` từ thư mục gốc. Bài kiểm thử mở hai đầu WebSocket trên Linux, xác minh dữ liệu nhị phân hai chiều, giới hạn đọc, từ chối bản tin văn bản và thời hạn kết nối. Hàng đợi lúc đóng và ngưỡng gửi 1 MiB dùng đối tượng giả lập.
 
-Còn phải xác nhận tích hợp trang web và gateway, giới hạn bộ đệm nhận thực tế trên trình duyệt, cấp vé và chuyển máy chủ với backend QA. Lượt Android chỉ kiểm tra đường TCP.
+## Chạy trên Chromium với WebAssembly
+
+Cần Godot 4.7.2, gói export template tương ứng, .NET SDK 8 có sẵn các gói NUnit trong cache và Python đã cài Playwright với Chromium. Đặt `INPUT_ROOT` tới thư mục chứa bản Client đã ghim và `G` tới Godot. Đặt `GODOT_TPZ` tới tệp export templates và `CHROMIUM` tới trình duyệt nếu dùng bản cài riêng.
+
+```sh
+python3 scripts/test_gateway.py
+python3 scripts/test_web_gateway.py
+python3 scripts/test_web_storage.py --godot "$G" --tpz "$GODOT_TPZ" --chromium "$CHROMIUM"
+```
+
+Hai bài Gateway chạy lại 14 kiểm thử NUnit và dùng mã Gateway gốc trên loopback, đổi đích biên dịch từ .NET 10 sang .NET 8 trong thư mục tạm. Bài web cần cổng HTTP 23881 trên 127.0.0.1. Trình duyệt nhận tuyến và vé tạm trong bộ nhớ, kiểm tra giao thức con, gửi 106, nhận 100 và 106 bị chia nhỏ, trao đổi thêm 65.539 byte rồi đóng và xác nhận kết nối cũ không dùng lại được. Đầu TCP là máy chủ mô phỏng.
+
+Bài lưu dữ liệu đọc trực tiếp IndexedDB trước và sau khi tải lại, kiểm tra nhiều lượt ghi đồng thời, khi trình duyệt từ chối lưu và khi đọc trạng thái QA. Đây là hai cảnh kiểm thử riêng. Cần kiểm tra thêm giao diện game đầy đủ, ngưỡng nhận thật của trình duyệt, cấp vé và chuyển máy chủ với backend QA. Lượt Android dùng TCP.
