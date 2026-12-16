@@ -29,7 +29,7 @@ NUMBER_SOURCES = [
 ]
 
 
-def compare(kind, label, total, sources, libraries=(), *, test_script="check.gd"):
+def compare(kind, label, total, sources, libraries=()):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         if kind == "validation":
@@ -568,7 +568,7 @@ def compare(kind, label, total, sources, libraries=(), *, test_script="check.gd"
                 # instead of leaving a headless process idle until the outer timeout.
                 "--quit-after", "600",
                 "--script",
-                test_script,
+                "check.gd",
                 "--",
                 "--" + kind,
                 str(path),
@@ -594,15 +594,6 @@ def compare(kind, label, total, sources, libraries=(), *, test_script="check.gd"
             or f"PASS {label} {count}" not in result.stdout.splitlines()
         ):
             raise SystemExit(f"{kind} comparison failed")
-
-
-def compare_direct(test_script="check.gd"):
-    compare("direct", "direct", 893, [
-        "Server/Data/ProtoUtil.cs",
-        "FSPlay/KiemVu/Network/Data/Role/CSPropAddPoint.cs",
-        "FSPlay/KiemVu/Network/Data/Item/SCModGoods.cs",
-        "FSPlay/KiemVu/Network/Data/Item/SC_SprUseGoods.cs",
-    ], ["ClientTools", "zlib.net"], test_script=test_script)
 
 
 if __name__ == "__main__":
@@ -684,7 +675,12 @@ if __name__ == "__main__":
         "FSPlay/GameEngine/Scene/GScene_AutoFindRoad.cs",
         "FSPlay/GameEngine/Scene/GScene_Moving.cs",
     ])
-    compare_direct()
+    compare("direct", "direct", 893, [
+        "Server/Data/ProtoUtil.cs",
+        "FSPlay/KiemVu/Network/Data/Role/CSPropAddPoint.cs",
+        "FSPlay/KiemVu/Network/Data/Item/SCModGoods.cs",
+        "FSPlay/KiemVu/Network/Data/Item/SC_SprUseGoods.cs",
+    ], ["ClientTools", "zlib.net"])
 
     compare("weighted","weighted paths",384,["FSPlay/Drawing/Point.cs","FSPlay/Drawing/PointF.cs","Server/Tools/AStarEx/MathUtilX.cs"]+["Server/Tools/AStar/"+name+".cs" for name in ("PathFinder","IPathFinder","PathPoint","PriorityQueueB")])
     compare("incoming","packet dispatch",692,["FSPlay/GameEngine/Network/TCPCmdHandler.cs"])
