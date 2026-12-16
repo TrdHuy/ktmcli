@@ -18,6 +18,9 @@ func _initialize():
 		push_error("missing KtmFrameCodec")
 		quit(1)
 		return
+	var bridge = ClassDB.instantiate(&"KtmCoreBridge")
+	for text in ["", "abc", "Tiếng Việt", "🧭", "x".repeat(55), "x".repeat(56), "x".repeat(64)]:
+		assert(bridge.legacy_md5(text) == text.md5_text())
 	var native = ClassDB.instantiate(&"KtmFrameCodec")
 	# ClientBaseline/FramingTests.cs at 67914e6, then differential checks
 	# against the live GDScript implementation. No sockets are opened.
