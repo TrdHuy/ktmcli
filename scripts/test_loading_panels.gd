@@ -73,8 +73,11 @@ func verify():
 	var image := ImageTexture.create_from_image(Image.create(32,32,false,Image.FORMAT_RGBA8))
 	var art := {"map_track":image,"map_fill":image,"map_handle":image,"map_back":image}
 	status.background = image
+	start.config_logo = image
 	status.percent = 0
 	start.display(status)
+	assert(start.config_logo==image)
+	assert(start.lines[1].get_rect().get_center().is_equal_approx(view/2+Vector2(0,230)*view.x/2230))
 	assert(not start.downloading and start.current==0 and start.lines[1].text==Startup.STARTING)
 	var config = preload("res://infra/content/asset_loader.gd")
 	var measure := {"times":{},"clock":Time.get_ticks_usec()-1000,"group":0,"elapsed":0}
@@ -101,7 +104,7 @@ func verify():
 	assert(start.current==33 and start.lines[2].text=="33%" and start.lines[1].text=="Test")
 	await process_frame
 	start.release()
-	assert(not start.visible and start.background==null and not start.textures and start.last_bytes_ms<0)
+	assert(not start.visible and start.config_logo==null and start.background==null and not start.textures and start.last_bytes_ms<0)
 	start.free()
 	var map := Loading.new()
 	root.add_child(map)
@@ -135,14 +138,16 @@ func verify():
 	map.layout(Vector2(1920,1080))
 	map.logo = image
 	map.textures = art
-	assert(map.message.get_rect().get_center()==Vector2(960,782))
-	assert(map.percent.get_rect().get_center()==Vector2(960,898))
-	assert(map.title.get_rect().end==Vector2(1890,1050))
+	var center := map.size/2
+	var ratio := 1920.0/2230.0
+	assert(map.message.get_rect().get_center().is_equal_approx(center+Vector2(0,242)*ratio))
+	assert(map.percent.get_rect().get_center().is_equal_approx(center+Vector2(0,358)*ratio))
+	assert(map.title.get_rect().end.is_equal_approx(map.size-Vector2(30,30)*ratio))
 	var track := Bar.slider(map.size,299,1135,43)
-	assert(track.get_center()==Vector2(960,839))
-	assert(Bar.fill(track,5,0).size.x==0 and Bar.fill(track,5,50).size.x==562.5)
-	assert(Bar.handle(track,32,0).position.x==track.position.x)
-	assert(Bar.handle(track,32,100).end.x==track.end.x)
+	assert(track.get_center().is_equal_approx(center+Vector2(0,299)*ratio))
+	assert(Bar.fill(track,5*ratio,0).size.x==0 and is_equal_approx(Bar.fill(track,5*ratio,50).size.x,562.5*ratio))
+	assert(is_equal_approx(Bar.handle(track,32*ratio,0).position.x,track.position.x))
+	assert(is_equal_approx(Bar.handle(track,32*ratio,100).end.x,track.end.x))
 	map.report({"percent":100,"actors":true})
 	await process_frame
 	map.hide()

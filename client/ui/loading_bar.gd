@@ -1,18 +1,15 @@
 extends RefCounted
 
-static func intro_scale(view:Vector2) -> float:
+static func scale_for(view:Vector2) -> float:
 	return minf(view.x/2230.0,view.y/1080.0)
 
 static func intro_logo(view:Vector2) -> Rect2:
-	var ratio := intro_scale(view)
+	var ratio := scale_for(view)
 	return Rect2(view/2-Vector2(165.5,319)*ratio,Vector2(331,278)*ratio)
 
 static func download_track(view:Vector2,offset:float) -> Rect2:
-	var ratio := intro_scale(view)
+	var ratio := scale_for(view)
 	return Rect2(view/2+Vector2(-578.5,offset-15)*ratio,Vector2(1157,30)*ratio)
-
-static func scale_for(view:Vector2) -> float:
-	return minf(view.x/1920.0,view.y/1080.0)
 
 static func place(label:Label,rect:Rect2,points:int,ratio:float,tint:Color=Color.WHITE,align:=HORIZONTAL_ALIGNMENT_CENTER):
 	label.add_theme_font_size_override("font_size",maxi(1,roundi(points*ratio)))

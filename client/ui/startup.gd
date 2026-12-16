@@ -5,6 +5,11 @@ const STARTING := "Đang tải dữ liệu, xin chờ giây lát..."
 const READING := "Đang đọc dữ liệu, xin đợi giây lát..."
 const CONFIG := "Tải xuống dữ liệu hoàn tất..."
 var background:Texture2D
+var config_logo:Texture2D:
+	set(image):
+		if image!=config_logo:
+			config_logo = image
+			queue_redraw()
 var textures := {}
 var download_art := {}
 var downloading := true
@@ -39,17 +44,17 @@ func prepare_download(images:Dictionary):
 func arrange():
 	if size.x<=0 or size.y<=0:
 		return
-	var ratio := Bar.intro_scale(size) if downloading else Bar.scale_for(size)
+	var ratio := Bar.scale_for(size)
 	if downloading:
 		Bar.place(lines[0],Rect2(size/2+Vector2(-555.34,129)*ratio,Vector2(799.7,36)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
 		Bar.place(lines[1],Rect2(0,size.y/2-25*ratio,size.x,50*ratio),30,ratio,Color(0.979161,1,0))
 		Bar.place(lines[2],Rect2(size/2+Vector2(288.16,129)*ratio,Vector2(568.81,36)*ratio),26,ratio,Color(0.9866247,1,0),HORIZONTAL_ALIGNMENT_LEFT)
 		Bar.place(lines[3],Rect2(size/2+Vector2(-555.34,226)*ratio,Vector2(568.81,36)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
 	else:
-		Bar.place(lines[0],Rect2(size-Vector2(280.5,70)*ratio,Vector2(130,40)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
+		Bar.place(lines[0],Rect2(size-Vector2(280.5,66)*ratio,Vector2(129.63,32)*ratio),26,ratio,Color.WHITE,HORIZONTAL_ALIGNMENT_LEFT)
 		Bar.place(lines[1],Bar.slider(size,230,1720,54),28,ratio)
 		Bar.place(lines[2],Bar.slider(size,320.89,400,52),28,ratio,Color(1,0.99752736,0))
-		Bar.place(lines[3],Rect2(size-Vector2(150.87,70)*ratio,Vector2(150.87,40)*ratio),26,ratio,Color(1,0.86085176,0),HORIZONTAL_ALIGNMENT_LEFT)
+		Bar.place(lines[3],Rect2(size-Vector2(150.87,66)*ratio,Vector2(150.87,32)*ratio),26,ratio,Color(1,0.86085176,0),HORIZONTAL_ALIGNMENT_LEFT)
 	queue_redraw()
 
 static func amount(bytes:int) -> String:
@@ -67,6 +72,7 @@ static func amount(bytes:int) -> String:
 func release():
 	hide()
 	background = null
+	config_logo = null
 	download_art = {}
 	textures = {}
 	last_bytes_ms = -1
@@ -135,10 +141,11 @@ func _draw():
 	var backdrop:Texture2D = art.get("back") if downloading and art.get("back") else background
 	if backdrop:
 		draw_texture_rect(backdrop,Rect2(Vector2.ZERO,size),false)
+	var logo:Texture2D = art.get("logo") if downloading else config_logo
+	if logo:
+		draw_texture_rect(logo,Bar.intro_logo(size),false)
 	if downloading:
-		if art.get("logo"):
-			draw_texture_rect(art.logo,Bar.intro_logo(size),false)
-		var ratio := Bar.intro_scale(size)
+		var ratio := Bar.scale_for(size)
 		Bar.draw_bar(self,art,Bar.download_track(size,192),current,true,false,ratio)
 		Bar.draw_bar(self,art,Bar.download_track(size,289),total,true,false,ratio)
 	else:

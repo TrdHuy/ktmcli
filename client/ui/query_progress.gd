@@ -26,17 +26,18 @@ func _init():
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.mouse_filter = MOUSE_FILTER_IGNORE
 	hint.add_theme_constant_override("outline_size",3)
+	hint.add_theme_font_size_override("font_size",36)
 
 func layout(view:Vector2):
-	if size==view:
+	if size==view or view.x<=0 or view.y<=0:
 		return
 	size = view
-	var factor := minf(view.x/1920,view.y/1080)
+	var factor := preload("res://ui/loading_bar.gd").scale_for(view)
 	spinner.size = Vector2(150,150)*factor
 	spinner.position = (view-spinner.size)/2
-	hint.size = Vector2(view.x-400*factor,50*factor)
-	hint.position = (view-hint.size)/2
-	hint.add_theme_font_size_override("font_size",maxi(1,roundi(36*factor)))
+	hint.scale = Vector2.ONE*factor
+	hint.size = Vector2(view.x/factor-400,50)
+	hint.position = (view-hint.size*factor)/2
 
 func begin(intent:Dictionary):
 	match intent.op:
