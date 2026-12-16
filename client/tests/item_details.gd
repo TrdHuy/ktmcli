@@ -39,6 +39,7 @@ static func run(root,model,view,stars):
 	assert(other.main.lines[-1][0]=="Item\nLine" and not panel.cards[1].box.visible)
 	assert(not panel.cards[0].stars.visible and panel.actions.get_child_count()==0)
 	check_shop(panel,details,items,symbols)
+	check_gear(panel,details,items,symbols)
 	shop.listing[10] = 11
 	assert(details.details({2:2},worn,items,symbols,{},shop).main.price=="Giá mua: 11 Bang cống")
 	assert(details.lifetime(3600000)=="dưới 1 giờ" and details.lifetime(86400000)=="1 ngày")
@@ -170,3 +171,32 @@ static func check_shop(panel,details,items:Dictionary,symbols:Dictionary):
 	panel.display(details.details({2:2,14:{3:"Maker"}},{},items,symbols,role,offer),{},{})
 	assert(footer.text=="Maker" and footer.get_theme_color("font_color")==Color("00ff0f"))
 	print("PASS item intro, maker and shop reputation before indexed mantle requirement")
+
+static func check_gear(panel,details,items:Dictionary,symbols:Dictionary):
+	var item:Dictionary = items["1"].duplicate(true)
+	item.DetailType = 17
+	item.Level = 7
+	item.MakeCost = 153000
+	item.ListReqProp.append_array([{"ReqPropType":6,"ReqPropValue":3},{"ReqPropType":1,"ReqPropValue":2},
+		{"ReqPropType":8,"ReqPropValue":1},{"ReqPropType":7,"ReqPropValue":2}])
+	var role := {"now":63871286400000,"level":8,"sex":0,"route":2,"faction":3,
+		"factions":{"3":{"ID":3,"Elemental":2,"Name":"A","Subs":{"2":{"ID":2,"Name":"B"}}}}}
+	var row := {2:1,4:0,6:"2025-01-03 00:00:00",10:1,12:30,13:2}
+	var tier := "Phân giải thu được %d Ngũ Hành Hồn Thạch"
+	for state in [["2025-01-03 00:00:00",10],["2025-01-01 23:59:59",-1],["",153]]:
+		row[6] = state[0]
+		var card:Dictionary = details.details(row,{},{"1":item},symbols,role)
+		panel.display(card,{},{})
+		var text:String = panel.cards[0].body.get_parsed_text()
+		if state[1]<0:
+			assert(not text.contains("Phân giải thu được"))
+		else:
+			assert(text.contains(tier%state[1]))
+		var lines:Array = card.main.lines
+		assert(lines.any(func(l):return l.size()>2 and l[2]=="Yêu cầu cấp độ: <color=#5d8bda>9</color>"))
+		assert(lines.any(func(l):return l.size()>2 and l[2]=="Yêu cầu ngũ hành: <color=#00ff00>Mộc</color>"))
+		assert(lines.any(func(l):return l.size()>2 and l[2]=="Độ bền: <color=#ff3029>30/100</color>"))
+	row[4] = 1
+	panel.display(details.details(row,{},{"1":item},symbols,role),{},{})
+	assert(not panel.cards[0].body.get_parsed_text().contains("Phân giải thu được"))
+	print("PASS refinement quantity, timed mantles, forge exclusion and equipment conditions")
