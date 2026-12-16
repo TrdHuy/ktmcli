@@ -117,6 +117,12 @@ func _initialize():
 	if args.size()==2 and args[0]=="--weighted":
 		call_deferred("compare_weighted",args[1])
 		return
+	if args.size()==2 and args[0]=="--incoming":
+		var suite = preload("res://tests/dispatch.gd")
+		var driver = preload("res://infra/network/driver/session.gd").new()
+		print("PASS packet dispatch ",suite.check(args[1],driver,preload("res://tests/social_wire.gd")))
+		quit()
+		return
 	if args.size()==2 and args[0]=="--legacy":
 		call_deferred("compare_legacy",args[1])
 		return

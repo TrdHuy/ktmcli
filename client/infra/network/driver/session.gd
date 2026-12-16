@@ -444,8 +444,12 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			continue
 		if frame[0]==23 and not active:
 			gate.acknowledge(Time.get_ticks_msec())
-		if active:
-			if frame[0] in [23,112] or (frame[0]==613 and not frame[1].has(58)):
+		# Heartbeat and position replies are timed at dispatch, including
+		# during role selection, before the game scene is active.
+		if frame[0] in [23,112]:
+			timing.received(frame[0],Time.get_ticks_msec())
+		elif active:
+			if frame[0]==613 and not frame[1].has(58):
 				timing.received(frame[0],Time.get_ticks_msec())
 			else:
 				timing.waiting = 0
