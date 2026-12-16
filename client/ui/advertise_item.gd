@@ -12,6 +12,7 @@ var ok := Button.new()
 var close := Button.new()
 var separator := TextureRect.new()
 var pending := {}
+var inspection := {}
 var recipient := ""
 var warning := ""
 var sheet:Texture2D
@@ -39,7 +40,7 @@ func _ready():
 	help.add_theme_font_size_override("normal_font_size",23)
 	help.text = "[center]Nhập [color=green]nội dung quảng bá[/color] và chọn [color=green]kênh[/color] tương ứng để tiến hành [color=orange]quảng bá[/color].[/center]"
 	place(preview,Rect2(188,179,100,100))
-	preview.mouse_filter = MOUSE_FILTER_IGNORE
+	preview.pressed.connect(inspect)
 	place(separator,Rect2(88,294,300,2))
 	place(content,Rect2(30,314,419,144))
 	var input_style := StyleBoxFlat.new()
@@ -103,12 +104,17 @@ func artwork(texture:Texture2D):
 	close.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	separator.texture = sprite(Rect2(0,580,300,2))
 
+func inspect():
+	if visible and pending:
+		inspection = preview.preview()
+
 func present(intent:Dictionary,item:Dictionary,textures:Dictionary,whisper:String):
 	var rebind:bool = visible and not pending.is_empty()
 	if not rebind:
 		dismiss()
 	warning = ""
 	pending = intent.duplicate(true)
+	inspection = {}
 	artwork(textures.get("advertise"))
 	preview.display(item.duplicate(),textures,false)
 	if rebind:
@@ -142,6 +148,7 @@ func refresh_private(whisper:String):
 			update_caption(4)
 
 func dismiss():
+	inspection = {}
 	hide()
 	channel.get_popup().hide()
 	channel.clear()

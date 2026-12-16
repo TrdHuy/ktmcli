@@ -160,6 +160,9 @@ func _ready():
 	resource_bonus.box.visibility_changed.connect(update_launchers)
 	layers.add_ui(inspection)
 	role_previews = [inspection,profile.gear]+team.previews
+	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
+		ad.top_level = false
+		layers.add_ui(ad,true)
 	layers.add_ui(item_details,true)
 	layers.add_ui(rewards,true)
 	layers.add_ui(gains,true)
@@ -297,6 +300,9 @@ func present_prompt(row:Dictionary):
 
 func drain() -> Array:
 	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
+		if ad.inspection:
+			events.append(ad.inspection)
+			ad.inspection = {}
 		if ad.warning:
 			notice(ad.warning)
 			ad.warning = ""

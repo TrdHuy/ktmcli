@@ -70,6 +70,8 @@ static func run(root,model,view,driver):
 	bag.act(request(second.entry,"share"),true,"B")
 	bag.advertisement.channel.select(4)
 	bag.advertisement.content.text = "<b>Text</b>"
+	bag.advertisement.preview.pressed.emit()
+	assert(bag.advertisement.inspection=={"op":"inspect_item","row":second.entry.source})
 	bag.advertisement.ok.pressed.emit()
 	bag.act(bag.events.pop_front(),true)
 	var share:Dictionary = bag.events.pop_front()
