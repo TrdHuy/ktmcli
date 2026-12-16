@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Coordinates = preload("res://game/world/coordinates.gd")
+
 const Pickup = preload("res://game/pickup.gd")
 var pickup = Pickup.new()
 var approach := -1
@@ -72,7 +74,7 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 	var target := Vector2(row[3],row[4])
 	if hero.distance_to(target)<=50:
 		return {"take":row[2],"goods":row[5]}
-	var goal := Vector2(Vector2i(target.move_toward(hero,45)))
+	var goal := Coordinates.approach(hero,target)
 	if not terrain.walkable(goal):
 		goal = target
 	if not terrain.walkable(goal):

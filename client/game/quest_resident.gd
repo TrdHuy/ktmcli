@@ -1,9 +1,10 @@
 extends RefCounted
 
+const Coordinates = preload("res://game/world/coordinates.gd")
+
 const POLL_MS := 100
 const TIMEOUT_MS := 3000
 const TALK := 50.0
-const APPROACH := 45.0
 
 var deadline := -1
 var poll_at := 0
@@ -62,7 +63,7 @@ func lookup(units:Array,code:int,hero:Vector2,current:int,pickup:bool,now:int) -
 	var point := Vector2(row[3],row[4])
 	if hero.distance_to(point)<=TALK:
 		return {"npc":row[0]}
-	return {"approach":row[0],"goal":Vector2(Vector2i(point.move_toward(hero,APPROACH))),"fallback":point}
+	return {"approach":row[0],"goal":Coordinates.approach(hero,point),"fallback":point}
 
 func resume(id:int,current:int,goal:Vector2):
 	selected = id
