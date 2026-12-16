@@ -8,7 +8,26 @@ static func check(path:String,driver,tasks) -> int:
 	var count := 0
 	while samples.get_position()<samples.get_length():
 		var row:Dictionary = JSON.parse_string(samples.get_line())
+		# A new session must not inherit social, trade or scene state.
+		driver.team.members[1] = {}
+		driver.peers[2] = {}
+		driver.bots[3] = {}
+		driver.population.monsters[4] = {}
+		driver.friends.requests[5] = {}
+		driver.friends.contacts[6] = {}
+		driver.mail.letters[7] = {}
+		driver.trade.ticket = 8
+		driver.trade.sheet = {1:9}
+		driver.stalls.mine = {1:10}
+		driver.stalls.other = {1:11}
+		driver.warehouse.rows.append({1:12})
+		driver.transfer = true
 		driver.drop()
+		assert(row.blank and not driver.transfer and not driver.team.members)
+		assert(not driver.peers and not driver.bots and not driver.population.monsters)
+		assert(not driver.friends.requests and not driver.friends.contacts and not driver.mail.letters)
+		assert(driver.trade.ticket==-1 and not driver.trade.sheet and not driver.warehouse.rows)
+		assert(not driver.stalls.mine and not driver.stalls.other)
 		assert(row.empty and driver.uid=="" and not driver.active and driver.character.is_empty())
 		assert(driver.role_name=="" and not driver.map_id and driver.spawn==Vector2.ZERO)
 		driver.server_id = int(row.selected)

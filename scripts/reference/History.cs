@@ -15,6 +15,14 @@ for (int n=0;n<96;n++) {
     GameInstance.Game=new TCPGame();
     UnityEngine.PlayerPrefs.Selected=n%4==0 ? 0 : n+1;
     var current=GameInstance.Game.CurrentSession;
+    var fresh=new GData();
+    var blank = fresh.Leader==null && !fresh.WaitingForMapChange && fresh.CurrentDownloadingMapName==""
+        && fresh.CurrentDownloadingMapProgress==0 && fresh.Teammates.Count==0 && fresh.OtherRoles.Count==0
+        && fresh.OtherRolesByName.Count==0 && fresh.Bots.Count==0 && fresh.SystemMonsters.Count==0
+        && fresh.TargetNpcID==-1 && !fresh.LockJoyStickMove && !fresh.ShowUIMiniEventBroadboard
+        && !fresh.ShowReserveEquip && fresh.PortableGoodsDataList==null && fresh.MailDataList==null
+        && fresh.FriendDataList==null && fresh.AskToBeFriendList.Count==0 && fresh.ExchangeID==-1
+        && fresh.ExchangeDataItem==null && fresh.StallDataItem==null && fresh.OtherStallDataItem==null;
     var empty=state.UserID=="" && !state.PlayGame && state.RoleData==null && current.RoleName=="";
     current.UserID="fixture";
     current.RoleName="Leader";
@@ -31,7 +39,7 @@ for (int n=0;n<96;n++) {
     var history=current.roleData.QuestInfo.Select(x=>new[]{x.TaskClass,x.CurTaskIndex});
     var data=state.CompletedTasks.Values.SelectMany(x=>x).OrderBy(x=>x);
     var first=current.roleData.QuestInfo.GroupBy(x=>x.TaskClass).Select(group=>group.First().CurTaskIndex);
-    Console.WriteLine(JsonSerializer.Serialize(new{empty,history,data,first,selected=UnityEngine.PlayerPrefs.Selected,server=state.GameServerID}));
+    Console.WriteLine(JsonSerializer.Serialize(new{empty,blank,history,data,first,selected=UnityEngine.PlayerPrefs.Selected,server=state.GameServerID}));
 }
 
 namespace Server.Data {
