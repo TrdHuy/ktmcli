@@ -1114,3 +1114,6 @@ Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTUIElementPoolManager.cs	89b37bf2053
 Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs	80271b94e48a8886119a6c787925030f6547be0d	PARTIAL	client/game/actors/sprite_trail.gd	128	scripts/test_trail_slots.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs	c4885e1eb11aa181f5f436ec69df1cc4cfd909e3	PARTIAL	client/game/actors/sprite_index.gd	128	scripts/test_sprite_registry.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs	f24a71580becdd41d9bb596ef72fde68b4915584	PARTIAL	client/game/actors/wardrobe.gd	128	client/tests/role_previews.gd
+Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/UnityBackgroundWorkerManager.cs	b94d2f20609290f479c4ca43fac6dfcc63df26d6	PORTED	client/infra/content/background_jobs.gd	128	scripts/test_service_jobs.gd
+Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs	d02cd5274a1f95dde04748dc102107430810cfbc	PORTED	client/infra/network/driver/request_queue.gd	128	scripts/test_service_jobs.gd
+Assets/Scripts/FSPlay/GameEngine/Logic/Consts.cs	8fbaa214dcbbc92503656af1535751b22a776f1e	PARTIAL	scripts/config_paths.py	128	scripts/test_config_paths.py

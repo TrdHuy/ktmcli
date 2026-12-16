@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Jobs = preload("res://infra/content/background_jobs.gd")
 const Region = preload("res://infra/content/region.gd")
 var generation := 0
 var pending := {}
@@ -68,17 +69,27 @@ func listing(content,maps:Dictionary) -> Dictionary:
 			missing.append({"id":id,"name":maps[str(id)].get("Name",str(id)),"size":size})
 	return {"missing":missing}
 
-static func valid_images(path:String,count:int) -> bool:
-	var archive := ZIPReader.new()
-	if archive.open(path)!=OK:
-		return false
-	var valid := true
-	for index in range(1,count+1):
-		if not archive.file_exists("t%d.webp"%index):
-			valid = false
-			break
-	archive.close()
-	return valid
+class Validation extends Jobs.Job:
+	var path:String
+	var tiles:int
+	var images:bool
+	var doc:Dictionary
+	var valid := false
+
+	func execute():
+		valid = valid_images(path,tiles) if images else not Region.unpack(doc,path).is_empty()
+
+	static func valid_images(path:String,count:int) -> bool:
+		var archive := ZIPReader.new()
+		if archive.open(path)!=OK:
+			return false
+		var valid := true
+		for index in range(1,count+1):
+			if not archive.file_exists("t%d.webp"%index):
+				valid = false
+				break
+		archive.close()
+		return valid
 
 func download(content,id:int,progress:Dictionary) -> String:
 	if transferring or not pending.has(id):
@@ -98,8 +109,15 @@ func download(content,id:int,progress:Dictionary) -> String:
 			return "download"
 		var path:String = content.store.path(item)
 		# Inspect the archive separately. Never replace the loader's visible map.
-		var valid := valid_images(path,job.tiles) if part=="images" else not Region.unpack(job.doc,path).is_empty()
-		if not valid:
+		var check := Validation.new()
+		check.path = path
+		check.tiles = job.tiles
+		check.images = part=="images"
+		check.doc = job.doc
+		var completed := await Jobs.run(check)
+		if generation!=ticket:
+			return "download"
+		if not completed or not check.valid:
 			transferring = false
 			return "unpack"
 		progress.done += int(item.size)

@@ -3,6 +3,7 @@
 import re
 import json
 import xml.etree.ElementTree as ET
+from config_paths import EXTRAS, xml_path
 from inputs import read
 
 SOURCE = "Assets/Scripts/FSPlay/KiemVu/Loader/Loader_Item.cs"
@@ -19,10 +20,7 @@ def files():
         r"^\s*Loader.LoadItemFromPath\(bundle, Consts\.(\w+)\);", source, re.M
     )
     assert len(entries) == 33
-    return [
-        "Assets/config/items/" + name.lower().replace("_", "/") + ".xml"
-        for name in entries
-    ]
+    return [xml_path(name) for name in entries]
 
 
 RANGES = tuple(f"PA{i}{end}" for i in (1, 2, 3) for end in ("Min", "Max"))
@@ -74,7 +72,7 @@ def modifiers():
     rows = []
     sets = []
     for entry in ET.fromstring(
-        read("Client", "Assets/config/items/magicattriblevel.xml")
+        read("Client", xml_path("MagicAttribLevel"))
     ):
         row = {k: entry.attrib[k] for k in ("Name", "Suffix", "MagicName")}
         for key in (
@@ -93,7 +91,7 @@ def modifiers():
         row["ReqLevel"] = float(entry.attrib["ReqLevel"])
         rows.append(row)
     for entry in ET.fromstring(
-        read("Client", "Assets/config/items/suiteactiveprop.xml")
+        read("Client", xml_path("SuiteActiveProp"))
     ):
         row = {
             k: entry.attrib[k]
@@ -116,8 +114,7 @@ def modifiers():
 
 def extras():
     levels, recipes, values = (
-        ET.fromstring(read("Client", f"Assets/config/items/{name}.xml"))
-        for name in EXTRA
+        ET.fromstring(read("Client", xml_path(name))) for name in EXTRAS
     )
     src = read(
         "Client", "Assets/Scripts/FSPlay/KiemVu/Entities/Enumerations.cs"
