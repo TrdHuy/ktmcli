@@ -81,3 +81,13 @@ static func sets(details,goods:Dictionary,cases:Array):
 		for i in row.active.size():
 			assert(lines[2+i][1]==("fff200" if row.active[i] else "c2c2c2"),str(row))
 	print("PASS equipment set counts, slot highlights, elements and ornaments ",cases.size())
+
+static func positions(details,gear,cases:Array):
+	assert(cases.size()==27)
+	for row in cases:
+		var id := int(row.id)
+		assert(gear.WEAPONS.get(id)==row.weapon,str(row))
+		assert(details.slot_name(id)==row.position,str(row))
+		assert(details.type_name(id)==row.detail,str(row))
+		assert(details.compare_slot(id)==row.slot,str(row))
+	print("PASS comparison positions, equipment captions and weapon names ",cases.size())

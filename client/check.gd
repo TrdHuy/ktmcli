@@ -1707,6 +1707,7 @@ func compare_gear(path:String):
 			var upgrades:Dictionary = JSON.parse_string(world.read_file("upgrades.json").get_string_from_utf8())
 			goods = JSON.parse_string(world.read_file("items.json").get_string_from_utf8())
 			assert(gear.label(goods["100"])==row.label)
+			preload("res://tests/forge_reference.gd").positions(preload("res://game/item_details.gd"),gear,row.positions)
 			preload("res://tests/forge_reference.gd").sets(preload("res://game/item_details.gd").new(),goods,row.suites)
 			wardrobe = JSON.parse_string(world.read_file("visuals.json").get_string_from_utf8()).parts
 			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,
@@ -1745,6 +1746,7 @@ func compare_gear(path:String):
 			assert(inventory.limit(item)==row.limit)
 			var forge := int(row.id)%17
 			assert(rating.label(item,forge)==row.label,str(row.id))
+			assert(rating.color(item,forge,{0:"7|12",1:"12|0"})==Color(row.color),str(row.id))
 			assert(rating.label(item,forge,false)==row.basic,str(row.id))
 			if item.IsEquip:
 				var score:Dictionary = rating.calculate(item,forge,{0:"7|12",1:"12|0"})

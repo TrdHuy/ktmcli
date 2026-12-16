@@ -13,11 +13,20 @@ const HUES := ["ffffff","ffff1a","00ff00","8abdff","ffac47","c8bcbc"]
 const RESISTS := ["ngũ hành tương ứng","độc công","lôi công","hỏa công","vật công","băng công"]
 const RECOMMEND := {1:"12345",2:"12345",3:"34251",4:"25413",5:"34251",6:"53124",7:"53124",8:"25413",9:"12345",10:"41532",11:"41532"}
 const Equipment = preload("res://game/equipment.gd")
-const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch"]
+const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch","Trận pháp","Ấn","Phi Phong","Quan Ấn"]
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
 var suites := {}
 var markup := RegEx.create_from_string("<[a-zA-Z/].*?>")
 var unsupported := RegEx.create_from_string("<(?!/color>|color=(?:#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|[a-zA-Z]+)>)[a-zA-Z/].*?>")
+
+static func slot_name(slot:int) -> String:
+	return SLOT_NAMES[slot] if slot>=0 and slot<SLOT_NAMES.size() else TYPES[0]
+
+static func type_name(detail:int) -> String:
+	return TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0]
+
+static func compare_slot(detail:int) -> int:
+	return POSITIONS[detail] if detail>=0 and detail<POSITIONS.size() else 3
 
 static func currency(unit:int) -> String:
 	return COINS[unit] if unit>=0 and unit<COINS.size() else "Unknow"
@@ -150,7 +159,7 @@ func activation(item:Dictionary,series:int,context:Dictionary,has_rolls:bool,cou
 		var equipped:Dictionary = context.worn.get(slot,{})
 		var matched := Equipment.fits(Equipment.FEEDS,equipped.get(13,0),series)
 		active += int(matched)
-		names.append(tinted(SLOT_NAMES[slot]+target,"ffff05" if matched else "c2c2c2"))
+		names.append(tinted(slot_name(slot)+target,"ffff05" if matched else "c2c2c2"))
 	# The unrolled preview highlights matching slots but reports zero active.
 	var own:int = faction.get("Elemental",0) if has_rolls else 0
 	var matches:bool = Equipment.fits(Equipment.FEEDS,own,series) or (has_rolls and context.unlock)
@@ -599,7 +608,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			series = 0
 		var wealth := wealth_text(score.get("Value",0))
 		lines.append(colored_row(tinted("Tài phú:","05ffe6")+" "+tinted(wealth,"50ff29")))
-		lines.append(["%s - %s - %s - %s"%[TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0],lock,sale,"Có thể phân giải" if stones>=0 else "Không thể phân giải"],"ffffff"])
+		lines.append(["%s - %s - %s - %s"%[type_name(detail),lock,sale,"Có thể phân giải" if stones>=0 else "Không thể phân giải"],"ffffff"])
 		lines.append(["","ffffff"])
 		requirements(item,context,lines)
 		lines.append(["","ffffff"])
@@ -648,7 +657,7 @@ func comparison(row:Dictionary,worn:Dictionary,items:Dictionary,context:Dictiona
 	if not item.get("IsEquip",false):
 		return {}
 	var detail:int = item.DetailType
-	var position:int = POSITIONS[detail] if detail>=0 and detail<POSITIONS.size() else 3
+	var position:int = compare_slot(detail)
 	if context.has("owned"):
 		for record in context.owned:
 			if record.get(3,-1)==position:
