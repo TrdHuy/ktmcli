@@ -14,6 +14,7 @@ from visuals import FILES
 
 
 NUMBER_SOURCES = [
+    "FSPlay/GameFramework/Logic/StdErrorCode.cs",
     "FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs", "FSPlay/GameEngine/Common/ConvertExt.cs",
     "FSPlay/GameEngine/Logic/Enumeration.cs", "FSPlay/KiemVu/Entities/Enumerations.cs",
     "FSPlay/GameEngine/Network/Protocol/TCPConsts.cs",

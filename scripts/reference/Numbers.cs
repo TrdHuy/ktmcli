@@ -16,6 +16,9 @@ class Probe {
         var enums=Assembly.GetExecutingAssembly().GetTypes().Where(t=>t.IsEnum)
             .ToDictionary(t=>t.Name,t=>Enum.GetNames(t).ToDictionary(n=>n,n=>Convert.ToInt32(Enum.Parse(t,n))));
         File.WriteAllText("codes.json",JsonSerializer.Serialize(enums));
+        var results=typeof(GameServer.Logic.StdErrorCode).GetFields(BindingFlags.Static|BindingFlags.Public)
+            .OrderBy(field=>field.MetadataToken).Select(field=>(int)field.GetRawConstantValue());
+        File.WriteAllText("error_codes.json",JsonSerializer.Serialize(results));
         string[] special={"","  ","+12","-5","1.25","01","2147483648","-2147483649","-9223372036854775808","9223372036854775808","3e2","1,200","?","256","255","-0",
             "\u00a0+15\u3000","\u001b28","\u2009-12\u2029",",1","+,1","1.2,3","1e,2","1,,2","1,.0","1,","1e+2,",
             "000000000000000000000030","999999999999999999999999"};
