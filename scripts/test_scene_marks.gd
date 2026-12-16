@@ -17,6 +17,7 @@ func _initialize():
 	launch.call_deferred()
 
 func launch():
+	probe()
 	verify()
 	grid()
 	lifecycle()
@@ -127,3 +128,27 @@ func lifecycle():
 	host.keep(active,true)
 	assert(active.visible and active.can_process())
 	host.free()
+
+class Probe extends "res://infra/network/driver/session.gd":
+	var sent := PackedByteArray()
+	func write_frame(bytes:PackedByteArray) -> Error:
+		sent = bytes
+		return OK
+
+func probe():
+	const DebugEvents = preload("res://infra/network/driver/diagnostics.gd")
+	assert(not DebugEvents.describe(false,"error",DebugEvents.Event.SERVER_TEST))
+	assert(DebugEvents.describe(true,"error",DebugEvents.Event.SERVER_TEST)=={"kind":"error","text":"Receive from GS:"})
+	var driver := Probe.new()
+	driver.active = true
+	var inbound := packet(":mẫu::cuối:".to_utf8_buffer())
+	inbound.encode_u16(4,32123)
+	var body := PackedByteArray()
+	Proto.append_value(body,1,"g2_c_show_debug_object",{1:5,2:4,3:1,4:0.1})
+	driver.ingest(inbound+packet(body))
+	assert(driver.marks.take().size()==1 and not driver.sent)
+	assert(driver.send_test("abc:ở😀\r\n:"))
+	driver.Wire.mask_range(driver.sent,0,driver.sent.size(),driver.Wire.MASK)
+	assert(driver.sent.decode_u16(4)==32123 and driver.sent.slice(11).hex_encode()=="6162633a3f3f3f0d0a3a")
+	driver.free()
+	print("PASS test packet ASCII, no auto send and following marker dispatch")
