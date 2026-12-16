@@ -731,7 +731,8 @@ func _process(delta):
 			ui.cover.logo = ui.form.skins.get("logo")
 			ui.form.picker.intros = intro.get("clips",[])
 			ui.form.picker.sheets = intro.get("sheets",[])
-		elif session.phase not in ["creation","loading_villages"]:
+		elif session.phase!="loading_villages":
+			infra.release_roster()
 			ui.form.skins = {}
 		const Dialog = preload("res://app/client_dialog.gd")
 		if session.phase=="role_error":

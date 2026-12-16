@@ -280,18 +280,22 @@ func welcome_art(path:String) -> Dictionary:
 		return {}
 	return {"frame":texture(zip,"role_intro_welcome"),"ok":texture(zip,"role_intro_ok")}
 
-func roster_art(path:String,animation:bool=true) -> Dictionary:
+func roster_art(path:String,animation:bool=true,cached:Dictionary={}) -> Dictionary:
+	if cached and not animation:
+		return {"skins":cached}
 	var zip := ZIPReader.new()
 	if zip.open(path)!=OK:
 		return {}
-	var skins := {}
-	for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
-		var key:String = "role_intro_"+part
-		if zip.file_exists(key+".png"):
-			var skin = texture(zip,key)
-			if not skin:
-				return {}
-			skins[part] = skin
+	var skins := cached
+	if cached.is_empty():
+		skins = {}
+		for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
+			var key:String = "role_intro_"+part
+			if zip.file_exists(key+".png"):
+				var skin = texture(zip,key)
+				if not skin:
+					return {}
+				skins[part] = skin
 	if not animation:
 		return {"skins":skins}
 	var clips = JSON.parse_string(zip.read_file("role_intro.json").get_string_from_utf8())

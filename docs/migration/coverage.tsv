@@ -800,3 +800,5 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/TTMonoBehaviour.cs	27925132ae57057c310bcf
 Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs	2c128e80094a146684ec62877f2631fe91ee78da	PORTED	client/infra/network/driver/session.gd	128	scripts/reference/History.cs
 Assets/Scripts/FSPlay/GameEngine/Network/Session.cs	c60b998657e39b4dc12e227bf6a13028de1eccae	PARTIAL	client/infra/network/driver/session.gd	128	scripts/reference/History.cs
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Config.cs	5121a7776b466b0af78ce7bc51efaa2369c7f5c3	PORTED	client/game/actors/character_travel.gd	128	client/tests/play_constants.gd
+Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTUIResourceManager.cs	905acd4bbfdf2c0931dc139c4d4e2580d30a8739	PARTIAL	client/infra/content/sprite_bundles.gd	128	scripts/test_sprite_bundles.gd
+Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs	30603acdd2808c5cff8b3d712c91b6784c01572d	PARTIAL	scripts/reference/Markers.cs	128	scripts/test_map_packs.py
