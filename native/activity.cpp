@@ -35,6 +35,8 @@ class KtmActivityCodec : public RefCounted {
     Array gifts;
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("bonuses","data"), &KtmActivityCodec::bonuses);
+        ClassDB::bind_method(D_METHOD("bonus_update","reply","rows"), &KtmActivityCodec::bonus_update);
         ClassDB::bind_method(D_METHOD("items", "text"), &KtmActivityCodec::items);
         ClassDB::bind_method(D_METHOD("received", "text", "index"), &KtmActivityCodec::received);
         ClassDB::bind_method(D_METHOD("hint", "text"), &KtmActivityCodec::hint);
@@ -55,6 +57,65 @@ protected:
     }
 
 public:
+    Array bonuses(const Dictionary& data) const {
+        Array result;
+        Dictionary overview;
+        constexpr std::pair<int,int> pages[] = {{1,3},{27,4},{38,2},{39,1}};
+        for (const auto& [kind,index] : pages) {
+            if (data[index].get_type() != Variant::DICTIONARY) continue;
+            const Dictionary page = data[index];
+            auto field = page[kind == 1 ? 4 : 2];
+            if (field.get_type() != Variant::STRING) continue;
+            const String text = field;
+            std::vector<protocol::Prize> prizes;
+            if (page[1].get_type() == Variant::ARRAY) {
+                const Array gifts = page[1];
+                for (int i = 0; i < gifts.size(); ++i) {
+                    const Dictionary row = gifts[i];
+                    auto goods = row.get(3,{});
+                    prizes.push_back({row[1],row[2],goods.get_type() == Variant::STRING ? ktmbridge::utf8(goods) : ""});
+                }
+            }
+            auto decoded = protocol::bonus_page(static_cast<protocol::BonusKind>(kind),ktmbridge::utf8(text),
+                                                prizes,text.get_slice(":",1).to_int());
+            if (decoded.invalid_total) overview["invalid_total"] = true;
+            if (!decoded.summary) continue;
+            Dictionary summary;
+            summary["hint"] = decoded.summary->hint;
+            summary["amount"] = decoded.summary->amount;
+            overview[kind] = summary;
+            for (const auto& value : decoded.rows) {
+                Dictionary row;
+                row["activity"] = kind;
+                row["id"] = value.prize.id;
+                row["state"] = value.state;
+                row["goods"] = String::utf8(value.prize.goods.data(),value.prize.goods.size());
+                row["threshold"] = value.prize.threshold;
+                row["amount"] = value.amount;
+                result.append(row);
+            }
+        }
+        return Array::make(result,overview);
+    }
+
+    Array bonus_update(const String& reply, const Array& rows) const {
+        std::vector<protocol::BonusRow> entries;
+        for (int i = 0; i < rows.size(); ++i) {
+            const Dictionary row = rows[i];
+            const int64_t id = row["activity"];
+            entries.push_back({static_cast<protocol::BonusKind>(id),{},row["state"],0});
+        }
+        auto update = protocol::bonus_update(ktmbridge::utf8(reply),entries);
+        if (update.error)
+            return Array::make(false,Array::make(static_cast<int64_t>(*update.activity),*update.error));
+        if (update.changed) {
+            for (int i = 0; i < rows.size(); ++i) {
+                Dictionary row = rows[i];
+                row["state"] = entries[i].state;
+            }
+        }
+        return Array::make(update.changed,Variant());
+    }
     Array card_load(const Dictionary& data) {
         if (data.get(5,{}).get_type() != Variant::DICTIONARY) return {};
         const Dictionary config = data[5];
