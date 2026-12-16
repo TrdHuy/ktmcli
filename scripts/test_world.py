@@ -51,6 +51,7 @@ CASES = {
     "texture_formats": "legacy PNG and lossless WebP",
     "map_download": "map download",
     "resource_bonus": "resource bonus",
+    "panel_drag": "dormant console drag",
     "broadcast": "scrolling broadcast",
     "interaction_guards": "interaction guards",
     "nearby": "nearby ten persistent slots",

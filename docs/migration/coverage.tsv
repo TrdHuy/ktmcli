@@ -1061,3 +1061,5 @@ Assets/Plugins/MoonSharp/Interpreter/Tree/Statements/RepeatStatement.cs	7929ddf5
 Assets/Plugins/MoonSharp/Interpreter/Tree/Statements/ReturnStatement.cs	e0ab2f98d5c4a04f9b7dec2374923383fa6a180b	EXCLUDED	docs/migration/plugins.md	128	https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7755304810
 Assets/Plugins/MoonSharp/Interpreter/Tree/Statements/ScopeBlockStatement.cs	cac73104e5887e5c28d6da3c13a62d39f29cbabd	EXCLUDED	docs/migration/plugins.md	128	https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7755304810
 Assets/Plugins/MoonSharp/Interpreter/Tree/Statements/WhileStatement.cs	39bcfd70462e1b8bd418631bf5cb258488234dc4	EXCLUDED	docs/migration/plugins.md	128	https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7755304810
+Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIDragablePanel.cs	41ca14c150811fcb47d673d4ea0c90b1a921d474	PORTED	client/ui/panel_drag.gd	128	scripts/test_panel_drag.gd
+Assets/Scripts/FSPlay/KiemVu/UI/DebugConsole/UIDebugConsole.cs	b1c0c1e1f0801c7a6443da203185a19010381a25	PORTED	client/ui/diagnostic_panel.gd	128	scripts/test_panel_drag.gd
