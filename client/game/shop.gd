@@ -30,7 +30,7 @@ static func update_funds(offers:Array,funds:Array):
 		entry.maximum = available if entry.limit in [-1,3] else mini(available,entry.remaining)
 
 static func preview(row:Dictionary,token:bool=false) -> Dictionary:
-	var source := {1:-1,2:row[2],3:-1,4:0,7:0,9:1,10:row[4],11:-1,13:row[3]}
+	var source := {1:-1,2:row[2],3:-1,4:0,7:0,9:1,10:row[4],11:-1,12:100,13:row[3]}
 	if token or row[9]>0:
 		var until:int = int(Time.get_unix_time_from_system())+Time.get_time_zone_from_system().bias*60+row[9]*60
 		source[6] = Time.get_datetime_string_from_unix_time(until,true)

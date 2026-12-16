@@ -22,6 +22,7 @@ static func run(root,PanelScript,Store,Driver,Proto):
 	first.get_child(0).pressed.emit()
 	var preview:Dictionary = panel.events.pop_front()
 	assert(preview.op=="inspect_item" and preview.row[10]==0 and preview.row[13]==3 and preview.row[9]==1)
+	assert(preview.row.get(12)==100)
 	assert(preview.row.has(6) and preview.shop.currency==2)
 	first.pressed.emit()
 	assert(panel.blocker.visible and panel.count.max_value==2 and panel.less.disabled)
