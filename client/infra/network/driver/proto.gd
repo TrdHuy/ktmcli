@@ -2,6 +2,23 @@ extends RefCounted
 
 const DateTicks = preload("res://infra/network/driver/date_ticks.gd")
 const Layouts = preload("res://infra/network/driver/layouts.gd")
+static var mode := str(ProjectSettings.get_setting("ktmcore/typed","script"))
+static var typed_codec:RefCounted
+
+static func codec() -> RefCounted:
+	if mode=="script":
+		return null
+	if not typed_codec:
+		if not ClassDB.class_exists(&"KtmProtobufCodec"):
+			push_error("KTM_MESSAGES missing extension")
+			return null
+		var candidate = ClassDB.instantiate(&"KtmProtobufCodec")
+		if not candidate.configure(Layouts.TYPES,Layouts.INITIAL):
+			push_error("KTM_MESSAGES invalid schema")
+			return null
+		typed_codec = candidate
+	return typed_codec
+
 static func varint(n: int) -> PackedByteArray:
 	var result := PackedByteArray()
 	# Negative protobuf int64 values use ten bytes, without zigzag.
@@ -121,6 +138,18 @@ static func scalar_value(kind:String,wire:int,value):
 static func decode(name:String,data:PackedByteArray,required:Array=[]):
 	if not Layouts.TYPES.has(name):
 		return null
+	var native := codec()
+	if native:
+		var actual = native.decode_message(name,data,required)
+		if mode=="native":
+			return actual
+		var expected = script_decode(name,data,required)
+		if actual!=expected:
+			push_error("KTM_MESSAGES mismatch decode "+name)
+		return expected
+	return script_decode(name,data,required)
+
+static func script_decode(name:String,data:PackedByteArray,required:Array=[]):
 	return parse(Layouts.TYPES[name].split(" "),initial(name),data,required)
 
 static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray,required:Array=[]):
@@ -193,6 +222,21 @@ static func append_value(data:PackedByteArray,index:int,kind:String,value,requir
 			data.encode_double(start,value)
 
 static func encode(name:String,values:Dictionary) -> PackedByteArray:
+	var native := codec()
+	if native:
+		var actual = native.encode_message(name,values)
+		# Host records may carry string-keyed view metadata outside the schema.
+		# Preserve existing encoding for values the binding cannot represent.
+		if actual!=null:
+			if mode=="native":
+				return actual
+			var expected := script_encode(name,values)
+			if actual!=expected:
+				push_error("KTM_MESSAGES mismatch encode "+name)
+			return expected
+	return script_encode(name,values)
+
+static func script_encode(name:String,values:Dictionary) -> PackedByteArray:
 	var data := PackedByteArray()
 	var index := 0
 	for kind in Layouts.TYPES[name].split(" "):
