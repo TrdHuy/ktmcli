@@ -103,6 +103,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--magic":
 		call_deferred("compare_magic",args[1])
 		return
+	if args.size()==2 and args[0]=="--routing":
+		call_deferred("compare_routing",args[1])
+		return
 	if args.size()==2 and args[0]=="--pulse":
 		call_deferred("compare_pulse",args[1])
 		return
@@ -1240,6 +1243,30 @@ func check_gates():
 	assert(driver.transfer and not driver.active and driver.spawn==Vector2(300,500) and driver.character[15]==3)
 	driver.free()
 	print("PASS portal radius, level, warning reset, errors, role and destination")
+
+func compare_routing(path:String):
+	const Route = preload("res://infra/network/driver/server_switch.gd")
+	var route = Route.new()
+	var config := {"game_port":1111,"cross_forwards":{"127.0.0.1:8000":2222,"127.0.0.1:65535":3333}}
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var role := int(row.role)
+		assert(route.receive(row.hex.hex_decode(),role,config),str(count))
+		assert(row.direct and route.pending and route.target.get("role",role)==row.selected)
+		assert("base:"+route.suffix()==row.suffix)
+		assert(row.remote==(not route.target.is_empty()))
+		if row.remote:
+			var endpoint := "%s:%d"%[row.host,row.port]
+			assert(route.target.endpoint==endpoint and route.local_port(config)==config.cross_forwards[endpoint])
+		else:
+			assert(route.local_port(config)==1111)
+		route.pending = false
+		assert(row.retained==route.target.has("role"))
+		count += 1
+	print("PASS server routes ",count)
+	quit()
 
 func compare_pulse(path:String):
 	var pulse = preload("res://infra/network/driver/pulse.gd").new()
