@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://game/forge_core.gd")
+
 const Enhance = preload("res://game/enhance.gd")
 const Format = preload("res://game/tasks.gd")
 const Selection = preload("res://game/forge_selection.gd")
@@ -14,6 +16,9 @@ var slots := {}
 var target := -1
 var recipe := -1
 var choice := 0
+
+func selection() -> Dictionary:
+	return {"target":target,"kind":choice,"recipe":recipe,"options":options(),"slots":slots,"stock":stock}
 
 func clear():
 	opened = false
@@ -87,6 +92,17 @@ func add(id:int,items:Dictionary) -> String:
 	return ""
 
 func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_quote(items,prices)
+	var actual:Dictionary = bridge.quote(50137,selection(),items,prices,false)
+	if Core.mode=="native":
+		return actual
+	var expected := script_quote(items,prices)
+	Core.compare("equip_level_up.quote",actual,expected)
+	return expected
+
+func script_quote(items:Dictionary,prices:Dictionary) -> Dictionary:
 	var result := {"money":0,"rate":0,"product":{},"count":0}
 	var products := options()
 	if products.is_empty():
@@ -121,7 +137,18 @@ func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
 	return result
 
 func submit(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var price := quote(items,prices)
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_submit(items,prices)
+	var actual:Dictionary = bridge.submit(50137,selection(),items,prices,{})
+	if Core.mode=="native":
+		return actual
+	var expected := script_submit(items,prices)
+	Core.compare("equip_level_up.submit",actual,expected)
+	return expected
+
+func script_submit(items:Dictionary,prices:Dictionary) -> Dictionary:
+	var price := script_quote(items,prices)
 	if price.rate>120:
 		return {"warning":"Bạn đã đặt vào quá nhiều Huyền Tinh, xin đừng lãng phí!"}
 	if price.rate<100 or not price.product:

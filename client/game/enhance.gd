@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://game/forge_core.gd")
+
 const Inventory = preload("res://game/inventory.gd")
 const Format = preload("res://game/tasks.gd")
 const CAPACITY := 15
@@ -13,6 +15,9 @@ var currency := 0
 var target := -1
 var slots := {}
 var stock := {}
+
+func selection(id:int) -> Dictionary:
+	return {"target":id,"kind":currency,"free":free_mode,"slots":slots,"stock":stock,"refined":inventory.refined}
 
 func clear():
 	opened = false
@@ -38,6 +43,17 @@ func sync(goods,items:Dictionary):
 			slots.erase(i)
 
 func validate(id:int,items:Dictionary) -> String:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_validate(id,items)
+	var actual:String = bridge.validate(selection(id),items)
+	if Core.mode=="native":
+		return actual
+	var expected := script_validate(id,items)
+	Core.compare("enhance.validate",actual,expected)
+	return expected
+
+func script_validate(id:int,items:Dictionary) -> String:
 	if not stock.has(id):
 		return "Trang bị không tồn tại!"
 	var item:Dictionary = items.get(str(stock[id][2]),{})
@@ -69,13 +85,35 @@ func add(id:int,items:Dictionary) -> String:
 	return warning
 
 func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_quote(items,prices)
+	var actual:Dictionary = bridge.quote(50047,selection(target),items,prices,false)
+	if Core.mode=="native":
+		return actual
+	var expected := script_quote(items,prices)
+	Core.compare("enhance.quote",actual,expected)
+	return expected
+
+func script_quote(items:Dictionary,prices:Dictionary) -> Dictionary:
 	# The panel shows zero before stones are added. The underlying material
 	# calculation still supplies a fee for an empty set.
-	if slots.is_empty() or validate(target,items):
+	if slots.is_empty() or script_validate(target,items):
 		return {"money":0,"rate":0}
-	return requirement(items,prices)
+	return script_requirement(items,prices)
 
 func requirement(items:Dictionary,prices:Dictionary) -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_requirement(items,prices)
+	var actual:Dictionary = bridge.quote(50047,selection(target),items,prices,true)
+	if Core.mode=="native":
+		return actual
+	var expected := script_requirement(items,prices)
+	Core.compare("enhance.requirement",actual,expected)
+	return expected
+
+func script_requirement(items:Dictionary,prices:Dictionary) -> Dictionary:
 	var result := {"money":0,"rate":0}
 	var equip:Dictionary = stock.get(target,{})
 	if not equip or not items.has(str(equip[2])) or not equipment(items[str(equip[2])]):
@@ -106,9 +144,20 @@ func requirement(items:Dictionary,prices:Dictionary) -> Dictionary:
 	return result
 
 func submit(session:Dictionary,items:Dictionary,prices:Dictionary) -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_submit(session,items,prices)
+	var actual:Dictionary = bridge.submit(50047,selection(target),items,prices,session)
+	if Core.mode=="native":
+		return actual
+	var expected := script_submit(session,items,prices)
+	Core.compare("enhance.submit",actual,expected)
+	return expected
+
+func script_submit(session:Dictionary,items:Dictionary,prices:Dictionary) -> Dictionary:
 	if target==-1:
 		return {"warning":"Hãy đặt vào trang bị cần cường hóa!"}
-	var warning := validate(target,items)
+	var warning := script_validate(target,items)
 	if warning:
 		return {"warning":warning}
 	var order := {"command":50047,"item":target,"stones":[],"currency":currency}
@@ -116,7 +165,7 @@ func submit(session:Dictionary,items:Dictionary,prices:Dictionary) -> Dictionary
 		return {"order":order}
 	if slots.is_empty():
 		return {"warning":"Hãy đặt vào Huyền Tinh!"}
-	var price := quote(items,prices)
+	var price := script_quote(items,prices)
 	if price.rate<10:
 		return {"warning":"Tỷ lệ cường hóa quá thấp!"}
 	if price.rate>=120:

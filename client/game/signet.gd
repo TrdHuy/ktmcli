@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://game/forge_core.gd")
+
 const STONE := 506
 const MAX_SLOTS := 15
 const Selection = preload("res://game/forge_selection.gd")
@@ -10,6 +12,9 @@ var target := -1
 var kind := 0
 var slots := {}
 var stock := {}
+
+func selection() -> Dictionary:
+	return {"target":target,"kind":kind,"slots":slots,"stock":stock}
 
 func clear():
 	opened = false
@@ -60,6 +65,17 @@ func quantity() -> int:
 	return count
 
 func order() -> Dictionary:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_order()
+	var actual:Dictionary = bridge.submit(50075,selection(),{},{},{})
+	if Core.mode=="native":
+		return actual
+	var expected := script_order()
+	Core.compare("signet.order",actual,expected)
+	return expected
+
+func script_order() -> Dictionary:
 	if target==-1:
 		return {"warning":"Hãy đặt vào Ngũ Hành Ấn!"}
 	if quantity()<=0:
@@ -71,6 +87,17 @@ func order() -> Dictionary:
 	return {"order":{"command":50075,"item":target,"stones":ids,"kind":kind}}
 
 func preview(levels:Dictionary) -> String:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_preview(levels)
+	var actual:String = bridge.preview(selection(),levels)
+	if Core.mode=="native":
+		return actual
+	var expected := script_preview(levels)
+	Core.compare("signet.preview",actual,expected)
+	return expected
+
+func script_preview(levels:Dictionary) -> String:
 	if target==-1 or not stock[target].get(14) is Dictionary:
 		return ""
 	var parts := preload("res://game/rating.gd").signet_fields(stock[target][14],kind)

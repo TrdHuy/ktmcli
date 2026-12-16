@@ -13,6 +13,7 @@ void register_travel();
 void register_tasks();
 void register_commerce();
 void register_crafting();
+void register_forge();
 void register_skill_support();
 void register_skill_tree();
 void register_rating();
@@ -59,6 +60,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_tasks();
         register_commerce();
         register_crafting();
+        register_forge();
         register_skill_support();
         register_skill_tree();
         register_rating();
