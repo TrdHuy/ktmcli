@@ -47,6 +47,24 @@ func check_progress():
 		assert(sample.get_downloaded_bytes()==row[3])
 	print("PASS transfer sampling, frame drift, missing length and overflow")
 
+func check_cached_pack(updater,pack:Dictionary):
+	var original:String = updater.store.path(pack)
+	var upper := pack.merged({"sha256":pack.sha256.to_upper()},true)
+	var mixed := pack.merged({"sha256":upper.sha256.left(18)+pack.sha256.substr(18)},true)
+	for metadata in [upper,mixed]:
+		var progress := {}
+		assert(updater.store.path(metadata)==original)
+		assert(await updater.ensure(metadata,progress) and not progress.has("response_code"))
+	# Upgrade from an older build that used the literal catalog spelling.
+	var legacy := "user://content/%s.zip"%mixed.sha256
+	assert(original!=legacy and DirAccess.rename_absolute(original,legacy)==OK)
+	var fresh := preload("res://infra/content/cache_store.gd").new()
+	for metadata in [pack,upper,mixed]:
+		assert(fresh.path(metadata)==legacy and fresh.verified(legacy,metadata))
+	assert(not fresh.verified(legacy,pack.merged({"size":int(pack.size)+1},true)))
+	assert(DirAccess.rename_absolute(legacy,original)==OK)
+	print("PASS digest case, cache reuse and legacy pack lookup")
+
 func check_buffered_writer(path:String):
 	var old := FileAccess.open(path,FileAccess.WRITE)
 	assert(old.store_string("old data"))
@@ -208,6 +226,7 @@ func verify():
 	assert(not FileAccess.file_exists(updater.store.path(pack)+".part"))
 	assert(await updater.ensure(pack,progress))
 	assert(not progress.has("response_code"))
+	await check_cached_pack(updater,pack)
 	updater.active = doc
 	services.maps = {"3":{"HorizontalCount":1,"VerticalCount":1,"Name":"region"}}
 	services.connection.phase = "loading_region"
