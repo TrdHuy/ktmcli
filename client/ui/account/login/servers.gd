@@ -115,14 +115,21 @@ func show_recent():
 	reset(list)
 	group.hide()
 	background.hide()
-	var title := caption(list,previous.name,Rect2(-310,16,620,100),40)
+	var title := caption(list,previous.name,Rect2(-234.5,40.5,469,51),30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var box := StyleBoxTexture.new()
 	box.texture = Art.region(sheet,Rect2(284,284,510,70))
 	if box.texture:
 		title.add_theme_stylebox_override("normal",box)
-	var status := caption(list,"Trạng thái: "+previous.status,Rect2(-350,111,700,52),36,STATUS.get(previous.status,Color("adadad")))
-	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var status := HBoxContainer.new()
+	status.position = Vector2(-350,111)
+	status.size = Vector2(700,52)
+	status.alignment = BoxContainer.ALIGNMENT_CENTER
+	status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	status.add_theme_constant_override("separation",0)
+	list.add_child(status)
+	caption(status,"Trạng thái: ",Rect2(),30).clip_text = false
+	caption(status,previous.status,Rect2(),30,STATUS.get(previous.status,Color("adadad"))).clip_text = false
 	var play := Button.new()
 	play.position = Vector2(-224,236)
 	play.size = Vector2(448,128)
@@ -150,6 +157,9 @@ func show_group(index:int):
 	selected = index
 	for i in tabs.get_child_count():
 		highlight(tabs.get_child(i),i==index)
+	var heading := FontVariation.new()
+	heading.base_font = get_theme_default_font()
+	heading.variation_embolden = 0.6
 	var rows:Array = groups[index].rows
 	for i in mini(rows.size(),10):
 		var row:Dictionary = rows[i]
@@ -162,7 +172,7 @@ func show_group(index:int):
 		var icon := TextureRect.new()
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = Vector2(40,20)
+		icon.position = Vector2(40,20.26)
 		icon.size = Vector2(27,27)
 		icon.texture = Art.region(sheet,Rect2(ICON.get(row.status,917),170,31,31))
 		icon.tooltip_text = row.status
@@ -170,8 +180,10 @@ func show_group(index:int):
 		button.add_child(icon)
 		var tint:Color = STATUS.get(row.status,Color("adadad"))
 		var title:String = row.name if icon.texture else "%s    %s"%[row.name,row.status]
-		caption(button,title,Rect2(76,12,450,44),32,Color.WHITE if icon.texture else tint)
-		caption(button,row.message,Rect2(40,57,484,40),26)
+		var color := Color(0.9758545,1,0.6745283) if icon.texture else tint
+		var label := caption(button,title,Rect2(87,11.665,432.78,44),24,color)
+		label.add_theme_font_override("font",heading)
+		caption(button,row.message,Rect2(40,55.26,483.5,40),24)
 	if OS.is_debug_build():
 		print("SERVER_VIEW group=",index," count=",list.get_child_count())
 
