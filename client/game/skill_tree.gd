@@ -39,6 +39,7 @@ func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,ski
 			core = null
 		elif core_mode=="native":
 			groups = native_groups
+			print("KTM_SKILL_TREE native groups")
 			choose(0)
 			return
 		else:

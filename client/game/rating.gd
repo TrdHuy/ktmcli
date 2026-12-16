@@ -11,6 +11,9 @@ var by_type := {}
 var by_level := {}
 var stars := {}
 var enhancements := {}
+var gear_mode := str(ProjectSettings.get_setting("ktmcore/gear","script"))
+var gear_core:RefCounted
+var gear_mismatches := 0
 
 func index(rows:Array,key:String) -> Dictionary:
 	var result := {}
@@ -32,6 +35,18 @@ func setup(data:Dictionary):
 	by_level = index(prices.List_Equip_Level,"Level")
 	stars = index(prices.List_StarLevelStruct,"StarLevel")
 	enhancements = index(prices.List_Enhance_Value,"EnhanceTimes")
+	gear_core = null
+	if gear_mode in ["native","compare"]:
+		if ClassDB.class_exists(&"KtmRating"):
+			gear_core = ClassDB.instantiate(&"KtmRating") as RefCounted
+		if gear_core:
+			gear_core.configure(data)
+		else:
+			push_error("KTM_GEAR missing extension")
+
+func mismatch(stage:String):
+	gear_mismatches += 1
+	push_error("KTM_GEAR mismatch "+stage)
 
 func modifier(prop:Dictionary) -> Dictionary:
 	return modifiers.get(prop.MagicName,{}).get(int(prop.MagicLevel),{})
@@ -48,6 +63,17 @@ func suffix(rows:Array) -> String:
 	return result
 
 func label(item:Dictionary,forge:int,enhance:=true) -> String:
+	if gear_core and not item.is_empty():
+		var candidate:String = gear_core.label(item,forge,enhance)
+		if gear_mode=="native":
+			return candidate
+		var reference := script_label(item,forge,enhance)
+		if candidate!=reference:
+			mismatch("label")
+		return reference
+	return script_label(item,forge,enhance)
+
+func script_label(item:Dictionary,forge:int,enhance:=true) -> String:
 	if item.is_empty():
 		return ""
 	var name:String = item.Name
@@ -61,6 +87,17 @@ func label(item:Dictionary,forge:int,enhance:=true) -> String:
 	return name
 
 func adjusted(item:Dictionary,forge:int) -> float:
+	if gear_core:
+		var candidate:float = gear_core.adjusted(item,forge)
+		if gear_mode=="native":
+			return candidate
+		var reference := script_adjusted(item,forge)
+		if candidate!=reference:
+			mismatch("adjusted")
+		return reference
+	return script_adjusted(item,forge)
+
+func script_adjusted(item:Dictionary,forge:int) -> float:
 	var total:float = item.ItemValue
 	var props:Array = item.get("GreenProp",[])+item.get("HiddenProp",[])
 	var amounts := {}
@@ -107,9 +144,20 @@ static func signet_fields(params:Dictionary,track:int) -> PackedInt32Array:
 	return values
 
 func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
+	if gear_core:
+		var candidate:Dictionary = gear_core.calculate(item,forge,params)
+		if gear_mode=="native":
+			return candidate
+		var reference := script_calculate(item,forge,params)
+		if candidate!=reference:
+			mismatch("calculate")
+		return reference
+	return script_calculate(item,forge,params)
+
+func script_calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 	var total:float = item.ItemValue
 	if item.DetailType<=11:
-		total = adjusted(item,forge)
+		total = script_adjusted(item,forge)
 	elif item.DetailType==16:
 		for key in [0,1]:
 			var pair := signet_fields(params,key)
@@ -132,6 +180,18 @@ func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 # Convert to single precision before dividing. The tooltip pads the shortest
 # decimal representation that round-trips to that float to four places.
 static func wealth_text(points:int) -> String:
+	var mode := str(ProjectSettings.get_setting("ktmcore/gear","script"))
+	if mode in ["native","compare"] and ClassDB.class_exists(&"KtmRating"):
+		var candidate:String = ClassDB.class_call_static(&"KtmRating",&"wealth_text",points)
+		if mode=="native":
+			return candidate
+		var reference := script_wealth_text(points)
+		if candidate!=reference:
+			push_error("KTM_GEAR mismatch wealth")
+		return reference
+	return script_wealth_text(points)
+
+static func script_wealth_text(points:int) -> String:
 	var scaled := Vector2(points,0).x/10000.0
 	var single := Vector2(scaled,0).x
 	for place in [1.0,10.0,100.0,1000.0]:
