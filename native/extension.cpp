@@ -5,6 +5,7 @@
 #include <godot_cpp/godot.hpp>
 
 void register_world_login();
+void register_server_switch();
 void register_entry();
 void register_framing();
 void register_navigation();
@@ -50,6 +51,7 @@ void initialize(godot::ModuleInitializationLevel level) {
     if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
         GDREGISTER_CLASS(KtmCoreBridge);
         register_world_login();
+        register_server_switch();
         register_entry();
         register_framing();
         register_navigation();
