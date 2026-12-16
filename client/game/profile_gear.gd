@@ -3,6 +3,18 @@ extends RefCounted
 const Inspect = preload("res://game/inspection.gd")
 
 static func snapshot(session:Dictionary,reserve:bool) -> Dictionary:
+	var mode := str(ProjectSettings.get_setting("ktmcore/gear","script"))
+	if mode in ["native","compare"] and ClassDB.class_exists(&"KtmInspection"):
+		var candidate:Dictionary = ClassDB.class_call_static(&"KtmInspection",&"snapshot",session,reserve)
+		if mode=="native":
+			return candidate
+		var reference := script_snapshot(session,reserve)
+		if candidate!=reference:
+			push_error("KTM_GEAR mismatch profile")
+		return reference
+	return script_snapshot(session,reserve)
+
+static func script_snapshot(session:Dictionary,reserve:bool) -> Dictionary:
 	var state := {"id":session.local_id,"name":session.name,"level":session.vitals.get("level",0),
 		"faction":session.faction,"world":session.honor,"prestige":session.prestige,
 		"wealth":int(session.wealth)/10000,"reserve":reserve,"gear":{}}

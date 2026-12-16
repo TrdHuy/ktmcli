@@ -6,6 +6,22 @@ const Presentation = preload("res://game/actors/presentation.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 
 static func build(code:int,row:Dictionary,visuals:Dictionary,elements:Dictionary,items:Dictionary) -> Dictionary:
+	var mode := str(ProjectSettings.get_setting("ktmcore/gear","script"))
+	var card:Dictionary
+	if mode in ["native","compare"] and ClassDB.class_exists(&"KtmInspection"):
+		card = ClassDB.class_call_static(&"KtmInspection",&"build",code,row,visuals,elements)
+		if mode=="compare":
+			var reference := script_card(code,row,visuals,elements)
+			if reference!=card:
+				push_error("KTM_GEAR mismatch inspection")
+			card = reference
+	else:
+		card = script_card(code,row,visuals,elements)
+	if card.get("full",false):
+		appearance(card,visuals,items)
+	return card
+
+static func script_card(code:int,row:Dictionary,visuals:Dictionary,elements:Dictionary) -> Dictionary:
 	if code not in [50099,111]:
 		return {}
 	var full := code==111
@@ -35,6 +51,10 @@ static func build(code:int,row:Dictionary,visuals:Dictionary,elements:Dictionary
 			var position:int = item[3]
 			if position>=0 and position<17:
 				card.gear[position] = item
+	return card
+
+# Both data paths share the client-owned glow and wardrobe tables.
+static func appearance(card:Dictionary,visuals:Dictionary,items:Dictionary):
 	var weapon:Dictionary = card.gear.get(3,{})
 	var item:Dictionary = items.get(str(weapon.get(2,-1)),{})
 	if item and visuals.get("glow"):
@@ -48,7 +68,6 @@ static func build(code:int,row:Dictionary,visuals:Dictionary,elements:Dictionary
 			ids.append(card.gear.get(slot,{}).get(2,-1))
 		ids.append(-1)
 		card.skin = Presentation.wardrobe(visuals.parts,items,card.male,ids,false)
-	return card
 
 static func prepare(card:Dictionary,items:Dictionary,context:Dictionary):
 	if not card.get("full",false):
