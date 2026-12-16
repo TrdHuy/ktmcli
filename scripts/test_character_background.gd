@@ -15,6 +15,7 @@ func icon(state:Dictionary,session:Dictionary) -> String:
 	return ""
 
 func verify():
+	check_role_slots()
 	await gear_timing()
 	check_reuse()
 	await activation()
@@ -323,3 +324,38 @@ func activation():
 	assert(Headers.project(state,session,{},true).size()==1 and Radar.project(state,session,[],true,true).tasks.has("self"))
 	game.free()
 	print("PASS character first activation, returned slot delay and retired bot")
+
+func check_role_slots():
+	var background = Background.new()
+	var session := {"local_id":1,"role_extra":{},"nearby":{},"bot_headers":{}}
+	for i in range(2,7):
+		session.nearby[i] = {}
+	background.update(session,false,0)
+	var first = background.samples[4].display
+	first.name_color = Color.BLACK
+	first.hp_color = Color.BLACK
+	first.show_mp = true
+	first.map_name = true
+	session.nearby.erase(4)
+	session.nearby.erase(2)
+	assert(background.remove(4) and not background.remove(4))
+	assert(background.remove(2))
+	session.nearby[7] = {}
+	session.bot_headers[8] = {}
+	background.update(session,false,1)
+	assert(is_same(first,background.samples[7].display))
+	assert(first.name_color==Color("2effd9") and first.hp_color==Color("2eff5f"))
+	assert(not first.show_mp and not first.map_name and first.map_icon and first.map_size==Vector2(50,50))
+	assert(background.samples[7].has("activation") and not background.samples[8].has("activation"))
+	for i in range(9,1006):
+		session.nearby[i] = {}
+	background.update(session,false,2)
+	assert(background.samples.size()==1002 and not background.samples.has(1005))
+	assert(session.nearby.size()==1001)
+	session.nearby.erase(3)
+	background.update(session,false,3)
+	background.update(session,false,4)
+	assert(not background.samples.has(3) and background.samples[1005].has("activation"))
+	background.reset()
+	assert(not background.samples)
+	print("PASS character header FIFO, duplicate return, color reset and full-group replacement")

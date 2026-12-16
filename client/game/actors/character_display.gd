@@ -11,6 +11,13 @@ var map_icon := true
 var map_size := Vector2(50,50)
 
 func _init(leader:bool):
+	activate(leader)
+
+func activate(leader:bool):
+	hp_color = Color("2eff5f")
+	map_name = false
+	map_icon = true
+	map_size = Vector2(50,50)
 	name_color = Color("2effb2") if leader else Color("2effd9")
 	show_mp = leader
 	map_color = Color("5fff2e") if leader else Color("2ebdff")
