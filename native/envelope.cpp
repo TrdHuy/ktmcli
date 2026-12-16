@@ -85,6 +85,7 @@ protected:
         ClassDB::bind_method(D_METHOD("open", "bytes", "mask"), &KtmResourceBlock::open);
         ClassDB::bind_method(D_METHOD("encode"), &KtmResourceBlock::encode);
         ClassDB::bind_method(D_METHOD("step", "budget"), &KtmResourceBlock::step);
+        ClassDB::bind_method(D_METHOD("operations"), &KtmResourceBlock::operations);
         ClassDB::bind_method(D_METHOD("bytes"), &KtmResourceBlock::bytes);
     }
 
@@ -104,6 +105,7 @@ public:
         }
     }
 
+    std::int64_t operations() const { return static_cast<std::int64_t>(block.operations()); }
     PackedByteArray bytes() const { return pack(block.bytes()); }
 };
 } // namespace
