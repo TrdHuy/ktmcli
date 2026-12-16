@@ -78,7 +78,7 @@ func display(options:Array,textures:Dictionary,description:=RANDOM,select_only:=
 	show()
 
 func inspect(box:Item):
-	if visible and box.get_parent()==rewards:
+	if visible and is_instance_valid(box) and box in rewards.get_children():
 		events.append({"op":"reward_selected" if report_choice else "inspect_item","row":box.entry.source})
 
 func close_list():
