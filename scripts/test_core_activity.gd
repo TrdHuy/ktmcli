@@ -45,6 +45,7 @@ func _initialize():
 	compare_card(codec)
 	compare_special(codec)
 	compare_bonus(codec)
+	compare_welfare()
 	print("PASS core activity parity")
 	quit()
 
@@ -167,3 +168,52 @@ func compare_bonus(codec):
 					assert((result[1] != null) == (not tips.is_empty()))
 					if tips:
 						assert(result[1] == [kind,error])
+
+func compare_welfare():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Layouts = preload("res://infra/network/driver/layouts.gd")
+	const Welfare = preload("res://infra/network/driver/welfare.gd")
+	const Tabs = preload("res://infra/network/driver/welfare_tabs.gd")
+	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
+	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
+	var original := Welfare.new()
+	var core = ClassDB.instantiate(&"KtmWelfare")
+	for code in [553,634]:
+		var schema := "level_up_gift_config" if code==634 else "total_day_login_series"
+		for flags in [0,1,2,3,8,-1]:
+			var gifts := [{1:1,2:2,3:"37,1|bad|4,5,6"},{1:16,2:4},{1:3,2:5}]
+			var data := {1:gifts,2:[flags,0]} if code==634 else {1:gifts,3:true,4:4,5:flags}
+			var body := Proto.encode(schema,data)
+			original.request({"action":"open","kind":code},9)
+			original.receive(code,body,4,[],1000)
+			core.milestones(code,wire.decode_message(schema,body,[]),4)
+			assert(original.snapshot(1000) == core.snapshot(1000,-1))
+			for id in [1,16,3,7]:
+				var request := {"action":"claim","kind":code,"id":id}
+				assert(original.request(request,9) == core.claim(9,id))
+				var reply := "1:%d"%id if code==634 else "0:%d:1"%id
+				original.receive(code+1,reply.to_utf8_buffer(),4,[],1000)
+				assert(core.reward(reply) == 1)
+				assert(original.snapshot(1000) == core.snapshot(1000,-1))
+	for code in [541,543]:
+		var schema := "every_day_on_line_event" if code==541 else "seven_days_login"
+		for delta in [true,false]:
+			var gifts := [{1:7,2:3},{1:1,2:1}]
+			var data := {2:true,3:[{1:1,2:300,3:gifts}],4:301} if code==541 else {1:[{1:gifts,2:14,3:1}],3:true,4:2}
+			var body := Proto.encode(schema,data)
+			original.request({"action":"open","kind":code},9)
+			original.receive(code,body,4,[],1000)
+			core.daily(code,wire.decode_message(schema,body,[]),1000)
+			assert(original.snapshot(1000) == core.snapshot(1000,-1))
+			for reply in ["bad","0:1:1:400:3,4","0:1:2:500:1,3"]:
+				original.receive(code+1,reply.to_utf8_buffer(),4,[],1000)
+				core.roll(reply,1000)
+			for tick in [[1000,9.0],[7999,6.9],[8000,0.1],[9000,1]]:
+				assert(original.snapshot(tick[0],tick[1] if delta else -1) == core.snapshot(tick[0],tick[1] if delta else -1))
+				assert(original.request({"action":"claim","kind":code},9) == core.claim(9,0))
+	var tabs := Tabs.new()
+	for id in [541,541,553,850]:
+		assert(core.open_tab(id) == (not tabs.request({"action":"open","kind":id},9).is_empty()))
+	for code in [542,850,553]:
+		tabs.receive(code,PackedByteArray(),1,[],1)
+		assert(core.tab_reply(code) == [tabs.waiting,tabs.replied])
