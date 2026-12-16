@@ -9,6 +9,16 @@ static func digest(algorithm:int, data:PackedByteArray) -> PackedByteArray:
 	hash.update(data)
 	return hash.finish()
 
+static func derive(seed:PackedByteArray,salt:String) -> PackedByteArray:
+	# The reference's two-iteration PasswordDeriveBytes uses an empty
+	# prefix for the first block and the ASCII digit 1 for the second.
+	var base := digest(HashingContext.HASH_SHA1,seed+salt.to_ascii_buffer())
+	var key := digest(HashingContext.HASH_SHA1,base)
+	key.append_array(digest(HashingContext.HASH_SHA1,PackedByteArray([49])+base).slice(0,12))
+	seed.fill(0)
+	base.fill(0)
+	return key
+
 static func matches(sample:Array, spec:Dictionary) -> bool:
 	var frame := Marshalls.base64_to_raw(sample[0])
 	if frame.is_empty() or frame[0]<4 or frame[0]>=8 or frame.size()<=1+frame[0]:
@@ -21,16 +31,10 @@ static func matches(sample:Array, spec:Dictionary) -> bool:
 	var ciphertext := Marshalls.base64_to_raw(frame.slice(frame[0]+1).get_string_from_ascii())
 	if ciphertext.is_empty() or ciphertext.size()%16:
 		return false
-	# The reference's two-iteration PasswordDeriveBytes uses an empty
-	# prefix for the first block and the ASCII digit 1 for the second.
-	var base := digest(HashingContext.HASH_SHA1,seed+spec.salt.to_ascii_buffer())
-	var key := digest(HashingContext.HASH_SHA1,base)
-	key.append_array(digest(HashingContext.HASH_SHA1,PackedByteArray([49])+base).slice(0,12))
+	var key := derive(seed,spec.salt)
 	var aes := AESContext.new()
 	var status := aes.start(AESContext.MODE_CBC_DECRYPT,key,spec.vector.to_ascii_buffer())
 	key.fill(0)
-	seed.fill(0)
-	base.fill(0)
 	if status!=OK:
 		return false
 	var raw := aes.update(ciphertext)
