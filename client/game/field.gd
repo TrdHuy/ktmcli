@@ -409,6 +409,13 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 		return []
 	var loop = leader_action.cycle
 	if not key:
+		if moving and not striking and wardrobe.pending:
+			var previous:int = loop.pending_stride(dt,last_outfit,frames.size())
+			if previous>=0:
+				outfit_cycle = loop.playback
+				if loop.audible:
+					outfit_pose = wardrobe.poses.get(last_outfit,"")
+				return frames[previous]
 		return frames[mini(loop.shown,frames.size()-1)]
 	if striking:
 		var slot := floori(fraction*frames.size())%frames.size()
