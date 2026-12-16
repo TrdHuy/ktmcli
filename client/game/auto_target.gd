@@ -1,7 +1,6 @@
 extends RefCounted
 
-const Registry = preload("res://game/actors/scene_objects.gd")
-const EnemyOrder = preload("res://game/enemy_order.gd")
+const Core = preload("res://game/battle_core.gd")
 
 const Intervals = preload("res://game/combat_intervals.gd")
 
@@ -75,6 +74,26 @@ static func prefer(a:Dictionary,b:Dictionary,elemental:bool,health:bool) -> bool
 	return false # Stable priority ties preserve the distance ordering.
 
 static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,
+		radius:int,pk:bool,only_players:bool,code:int,exclude:Dictionary,skip:int) -> int:
+	var bridge := Core.bridge()
+	if not bridge:
+		return script_search(data,players,hero,allowed,factions,radius,pk,only_players,code,exclude,skip)
+	var peers := []
+	var source := element(factions,data.get("faction",0))
+	if code<=0 and allowed:
+		for id in players:
+			if id==skip or exclude.has(id) or not challenge(data,players,id,allowed):
+				continue
+			var actor:Dictionary = players[id]
+			peers.append([id,actor.hp,actor.point,element(factions,data.nearby[id].get(4,0))])
+	var actual:int = bridge.search(data,peers,hero,source,radius,pk,only_players,code,exclude,skip)
+	if Core.mode=="native":
+		return actual
+	var expected := script_search(data,players,hero,allowed,factions,radius,pk,only_players,code,exclude,skip)
+	Core.compare("search",actual,expected)
+	return expected
+
+static func script_search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,
 		radius:int,pk:bool,only_players:bool,code:int,exclude:Dictionary,skip:int) -> int:
 	var config:Dictionary = data.get("auto_config",{})
 	var farm:Dictionary = config.get(3,{})
