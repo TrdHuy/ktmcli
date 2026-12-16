@@ -623,11 +623,18 @@ func observe_browser():
 		ids.append("dialog")
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
-func show_scene_retry(phase:String):
+func show_scene_retry(phase:String,loading:Dictionary={}):
 	var serial := infra.scene_prompt() if phase=="playing" else 0
 	var dialog = ui.client_dialog
 	if dialog.current.has("scene_retry") and dialog.current.scene_retry!=serial:
 		dialog.dismiss()
+	var retrying := phase=="loading_region" and loading.has("retry_title")
+	if dialog.current.has("map_retry") and (not retrying or dialog.current.content!=loading.message):
+		dialog.dismiss()
+	if retrying and not dialog.visible:
+		var warning := preload("res://app/client_dialog.gd").message(loading.message,loading.retry_title)
+		warning.map_retry = true
+		dialog.present(warning)
 	if serial and not dialog.visible:
 		var notice := preload("res://app/client_dialog.gd").message(
 			"Không thể tải gói tài nguyên. Ấn OK để thử lại.","Không thể tải tài nguyên",
@@ -799,7 +806,7 @@ func _process(delta):
 			if restored:
 				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
-	show_scene_retry(session.phase)
+	show_scene_retry(session.phase,session.get("loading",{}))
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()
 		if warning:

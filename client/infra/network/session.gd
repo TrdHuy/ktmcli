@@ -476,11 +476,12 @@ func perform(op:String,data:Dictionary):
 func pending_map() -> int:
 	return driver.map_id if phase=="loading_region" else 0
 
-func finish_region(loaded:bool,missing_pack:=false,map_error:=""):
+func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
 	if phase!="loading_region":
 		return
 	if not loaded or not await driver.begin_play():
 		driver.drop()
+		driver.failure_title = map_title if not loaded else ""
 		driver.failure = "Thiếu gói bản đồ. Vui lòng liên hệ hỗ trợ." if missing_pack else (map_error if not map_error.is_empty() else "Không thể tải bản đồ.")
 		phase = "resource_error" if missing_pack or not map_error.is_empty() else "lost"
 		return
