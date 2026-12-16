@@ -1239,8 +1239,8 @@ func _process(delta):
 		state.element_icon = ui.hud.meters.element_icon(session.get("faction",0),game.visuals.factions,game.elements)
 	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
-	ui.stall_labels.update_rows(headers,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
+	ui.stall_labels.update_rows(ui.role_headers.admitted,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
 	var radar_data := preload("res://game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))

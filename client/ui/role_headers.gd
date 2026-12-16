@@ -6,6 +6,8 @@ const OUTLINE := Color("16120f")
 const TEXT_COLORS := {"title":Color("58ff7a"),"guild":Color("00d3ff"),"personal":Color("ff58eb")}
 var font := ThemeDB.fallback_font
 var generation := -1
+var slots := preload("res://ui/header_slots.gd").new()
+var admitted := []
 var active := {}
 var rows := []
 var textures := {}
@@ -47,7 +49,9 @@ func update_chat(row:Dictionary,now:int,ready:bool) -> bool:
 	return changed
 
 func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
+	admitted = entries
 	if not entries and not active and not rows:
+		slots.declined.clear()
 		return false
 	var view := get_viewport_rect().size
 	var changed := view!=viewport_size or not is_same(images,textures)
@@ -55,12 +59,19 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
 	if generation!=scene:
 		generation = scene
 		active.clear()
+		slots.declined.clear()
 		bubbles.clear()
 		changed = true
 	tick += 1
 	textures = images
 	var count := 0
-	for row in entries:
+	if slots.crowded(entries.size()):
+		var sources := {}
+		for row in entries:
+			sources[row.id] = row.get("serial",0)
+		slots.reserve(sources,active,"serial")
+		admitted = entries.filter(func(row): return not slots.declined.has(row.id))
+	for row in admitted:
 		var life = active.get(row.id)
 		var serial:int = row.get("serial",0)
 		if life==null or life.leader!=row.leader or life.serial!=serial:
@@ -107,7 +118,7 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
 	if count<rows.size():
 		rows.resize(count)
 		changed = true
-	if entries.size()<active.size():
+	if admitted.size()<active.size():
 		for id in active.keys():
 			if active[id].seen!=tick:
 				active.erase(id)

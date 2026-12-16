@@ -4,6 +4,7 @@ const Marker = preload("res://ui/quest_marker.gd")
 const SIZE := 116.0
 const SCALE := SIZE/1200.0
 var generation := -1
+var slots := preload("res://ui/header_slots.gd").new()
 var active := {}
 var rows := []
 var center := Vector2.ZERO
@@ -81,6 +82,7 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	allowed = visible and data.allowed
 	if generation!=scene or not allowed:
 		active.clear()
+		slots.declined.clear()
 		generation = scene
 	rows.clear()
 	if not allowed:
@@ -96,7 +98,14 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 	textures = icons
 	# Visibility clips the drawing only. The actor owns the marker clock.
 	var current := {}
+	if slots.crowded(data.tasks.size()):
+		var sources := {}
+		for key in data.tasks:
+			sources[key] = data.sources.get(key)
+		slots.reserve(sources,active,"source")
 	for key in data.tasks:
+		if slots.declined.has(key):
+			continue
 		var task:int = data.tasks[key]
 		var source = data.sources.get(key)
 		var life:Dictionary = active.get(key,{})
@@ -114,7 +123,7 @@ func refresh(data:Dictionary,images:Dictionary,boxes:Dictionary,icons:Dictionary
 			life.last_tick = now
 		current[key] = life
 	for row in data.rows:
-		if now-current[row.key].start>=100:
+		if current.has(row.key) and now-current[row.key].start>=100:
 			rows.append(row)
 	active = current
 	surface.queue_redraw()
