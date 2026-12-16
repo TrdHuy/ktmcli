@@ -22,17 +22,19 @@ jobs:
     runs-on: ${{ matrix.target == 'ios' && 'macos-15-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
+      INVENTORY_SHA: ${{ github.event.pull_request.head.sha }}
       CORE_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: |
-          python3 scripts/core_inventory.py
+          python3 scripts/core_inventory.py ${INVENTORY_SHA:+--snapshot "$INVENTORY_SHA"}
           python3 scripts/boundaries.py
           python3 -m pip install ninja
           bash scripts/engine.sh

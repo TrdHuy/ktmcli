@@ -39,3 +39,9 @@ Core [8646656](https://github.com/TrdHuy/ktmcore/commit/8646656) và [b2aa12c](h
 - [ffcf4cf](https://github.com/TrdHuy/ktmcore/commit/ffcf4cf) xây trường protobuf cho lệnh rèn, giải mã kết quả và ghi nhớ nghề ứng với công thức đang chờ. Đối chiếu đủ sáu lệnh, gồm phản hồi lỗi vẫn cập nhật thuộc tính, phản hồi hủy, đến trễ và sai định dạng.
 - CTest Linux và ASan/UBSan đạt 13/13. Godot headless đạt test_core_inventory, test_forge_dispatch, test_interaction_guards, test_scene_actions. Chỉ dùng dữ liệu tổng hợp, chưa gửi giao dịch lên server.
 - [be64222](https://github.com/TrdHuy/ktmcore/commit/be64222) chỉ cập nhật sáu thuộc tính từ gói 428. Đối chiếu lệnh nộp vật phẩm và trang bị, 11 cửa sổ cho phép, tên lạ và tham số tách đá bị thiếu. test_core_inventory và test_submission đạt trên Linux.
+
+## Kiểm kê khi ghép stack
+
+CI dùng checkout merge của GitHub để build và chạy toàn bộ probe. Riêng bước kiểm kê lấy cùng một SHA nguồn cho danh sách GDScript, core.tsv và coverage.tsv. SHA phải trùng cha thứ hai của merge. Khi nhánh bên dưới bổ sung hoặc gỡ script, CI in cảnh báo và danh sách chênh lệch riêng. Lúc đồng bộ nền, phải phân công toàn bộ các file mới và làm mới liên kết Unity. Kiểm kê local vẫn xét index hiện tại.
+
+Ở merge 6b16da5, snapshot f1f3478 kiểm kê 749 script. PR #128 thêm tám script gồm legacy_envelope, result_codes, forge_reference, decision_popup, header_slots, client_oracle, example_movement và test_example_movement. Các file này chưa được tính vào phần đã port của snapshot.
