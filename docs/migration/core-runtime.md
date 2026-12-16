@@ -89,7 +89,7 @@ APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào ma
 
 ## Phạm vi tích hợp trên nhánh QA
 
-Với 152 đường dẫn có đích ktmcore, 72 đã có đường chạy qua binding, 6 đã đối chiếu dữ liệu và 74 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
+Với 152 đường dẫn có đích ktmcore, 80 đã có đường chạy qua binding, 0 đã đối chiếu dữ liệu và 72 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
 
 | Bộ kiểm tra local | Phần đã nối vào game | Giới hạn |
 |---|---|---|
@@ -116,3 +116,13 @@ Bộ kiểm tra server_switch ở 7400c4e và forge ở 953e2108 đạt compare 
 | spatial, travel | Tọa độ, tiếp cận mục tiêu, hướng, camera, chỉ mục bản đồ, lấy mẫu di chuyển, thể lực và theo sau | Giữ trạng thái camera, tích phân đường đi và các hàm hình học khác |
 
 Bản QA bật compare hoặc native bằng native/runtime.py. Bản thông thường vẫn dùng GDScript. Thử với dữ liệu tổng hợp trên Linux, chưa nghiệm thu trên máy Android.
+
+### Thông điệp và vòng đời cảnh ở 9d69820
+
+| Nhóm | Trước | Sau |
+|---|---|---|
+| typed | GDScript xử lý thông điệp có kiểu | KtmProtobufCodec nhận schema từ layouts.gd. Giữ bộ ghi cũ cho dữ liệu kèm khóa ngoài schema. GDScript vẫn đọc gói tùy biến chưa khai báo |
+| service_io | Godot tự phân loại HTTP, gom yêu cầu và đọc kênh thử | C++ xử lý mã phản hồi, thời hạn, lịch và phân mảnh. Kênh loopback và hàng đợi tương thích chỉ dùng trong bài kiểm thử |
+| spatial | Godot cập nhật từng vật cản, độ trong của cổng và khung tư thế | C++ tính ô tương đối, chọn cổng, nhịp hiển thị và khung tư thế. Godot vẫn giữ vòng đời ảnh và nội suy bay |
+
+Linux đạt 700 mẫu hợp đồng C# trong chế độ đối chiếu, smoke typed, entry, goods, combat_frames và welfare ở compare/native. Kiểm tra thêm test_scene_marks.gd, test_character_travel.gd và test_service_jobs.gd. Chưa thay đổi chế độ mặc định.
