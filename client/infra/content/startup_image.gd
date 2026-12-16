@@ -1,4 +1,5 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 const PATH := "user://content/bootstrap/loading.png"
@@ -16,7 +17,7 @@ static func valid(item) -> bool:
 		return false
 	for field in ["sha256","md5"]:
 		var digest = item.get(field)
-		if not digest is String or digest.length()!=(64 if field=="sha256" else 32) or not digest.is_valid_hex_number(false):
+		if not Digest.valid(digest,64 if field=="sha256" else 32):
 			return false
 	return true
 

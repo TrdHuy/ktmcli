@@ -1,11 +1,12 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 const Release = preload("res://infra/content/release_xml.gd")
 
 static func attribute(xml:XMLParser,key:String) -> String:
 	return xml.get_named_attribute_value(key) if xml.has_attribute(key) else ""
 
 static func digest(text:String) -> bool:
-	return text.length()==64 and text.to_lower()==text and text.is_valid_hex_number(false) and not text.begins_with("-") and not text.begins_with("+")
+	return Digest.valid(text) and text.to_lower()==text
 
 static func parse(buffer:PackedByteArray,legacy:Dictionary,platform:String,version:String):
 	var xml := XMLParser.new()

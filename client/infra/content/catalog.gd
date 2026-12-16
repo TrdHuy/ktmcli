@@ -1,4 +1,5 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 const Startup = preload("res://infra/content/startup_image.gd")
 
 static func valid(doc, version:int) -> bool:
@@ -21,7 +22,7 @@ static func valid(doc, version:int) -> bool:
 		if item.get("group")!=("optional" if id=="outfit" else "required"):
 			return false
 		var digest = item.get("sha256")
-		if not digest is String or digest.length()!=64 or not digest.is_valid_hex_number(false):
+		if not Digest.valid(digest):
 			return false
 		if item.get("url")!=id+".zip" or not integer(item.get("size")):
 			return false
