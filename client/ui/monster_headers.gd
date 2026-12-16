@@ -14,7 +14,7 @@ var tick := 0
 var viewport_size := Vector2.ZERO
 var track:Texture2D
 var hp:Texture2D
-var slots := preload("res://ui/header_slots.gd").new()
+var slots := preload("res://ui/hud/header_slots.gd").new()
 var active := {}
 var rows := []
 var font := ThemeDB.fallback_font
