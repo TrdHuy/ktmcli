@@ -2366,6 +2366,7 @@ func check_meter():
 func compare_formatting(path:String):
 	const Guild = preload("res://ui/guild_table.gd")
 	const Icons = preload("res://ui/money_box.gd").SPRITES
+	const Details = preload("res://game/item_details.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while file.get_position()<file.get_length():
@@ -2375,6 +2376,9 @@ func compare_formatting(path:String):
 			assert(Guild.rank_name(rank)==row.guild)
 			assert(preload("res://ui/family_rows.gd").rank_name(rank)==row.family)
 			assert((Icons[rank] if rank>=0 and rank<Icons.size() else "")==row.icon)
+			assert(Details.currency(rank)==row.currency and Details.sex_name(rank)==row.sex)
+		elif row.has("bytes"):
+			assert(preload("res://ui/startup.gd").amount(int(row.bytes))==row.size_label)
 		elif row.has("value"):
 			var amount := int(row.value)
 			const Display = preload("res://game/tasks.gd")
