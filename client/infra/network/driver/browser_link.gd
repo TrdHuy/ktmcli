@@ -9,6 +9,7 @@ var channel = WebSocketPeer.new()
 var pending := PackedByteArray()
 var offset := 0
 var batch := PackedByteArray()
+var receive_failed := false
 var endpoint := ""
 var game_port := 0
 
@@ -54,20 +55,38 @@ func open(port:int,now:int) -> bool:
 func poll(now:int) -> bool:
 	if state not in [State.OPENING,State.OPEN]:
 		return false
+	if receive_failed:
+		# Deliver valid bytes exactly once before surfacing the terminal error.
+		if not batch.is_empty():
+			return true
+		close("receive")
+		return false
 	channel.poll()
 	var status:int = channel.get_ready_state()
 	if status==WebSocketPeer.STATE_OPEN:
 		state = State.OPEN
 	if batch.is_empty():
-		for i in BUDGET:
+		var queued:int = channel.get_available_packet_count()
+		var slices := 0
+		while slices<BUDGET:
 			if offset>=pending.size():
-				if channel.get_available_packet_count()==0:
+				if queued==0:
 					break
+				queued -= 1
 				pending = channel.get_packet()
 				offset = 0
 				if channel.get_packet_error()!=OK or channel.was_string_packet() or pending.size()>LIMIT:
-					close("receive")
-					return false
+					if batch.is_empty():
+						close("receive")
+						return false
+					receive_failed = true
+					channel.close(-1)
+					pending = PackedByteArray()
+					break
+				# The original JS queue never enqueues empty binary messages.
+				if pending.is_empty():
+					continue
+			slices += 1
 			var end := mini(offset+SLICE,pending.size())
 			batch.append_array(pending.slice(offset,end))
 			total_received += end-offset
@@ -91,7 +110,7 @@ func read() -> PackedByteArray:
 	return result
 
 func write(bytes:PackedByteArray) -> Error:
-	if state!=State.OPEN:
+	if state!=State.OPEN or receive_failed:
 		return ERR_UNCONFIGURED
 	if bytes.is_empty():
 		return ERR_INVALID_DATA
@@ -110,9 +129,10 @@ func close(cause:="closed"):
 	if state==State.CLOSED:
 		return
 	state = State.CLOSED
-	reason = cause
+	reason = "receive" if receive_failed else cause
 	deadline = -1
-	channel.close(-1)
+	if not receive_failed:
+		channel.close(-1)
 	pending = PackedByteArray()
 	batch = PackedByteArray()
 	offset = 0

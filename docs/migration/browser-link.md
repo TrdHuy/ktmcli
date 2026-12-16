@@ -11,6 +11,8 @@ Máy chủ yêu cầu chuyển vùng chỉ cung cấp khóa tra trong cấu hìn
 
 Chạy `"$G" --headless --path client -s "$PWD/scripts/test_browser_link.gd"` từ thư mục gốc. Bài kiểm thử mở hai đầu WebSocket trên Linux, xác minh dữ liệu nhị phân hai chiều, giới hạn đọc, từ chối bản tin văn bản và thời hạn kết nối. Hàng đợi lúc đóng và ngưỡng gửi 1 MiB dùng đối tượng giả lập.
 
+Chạy `python3 scripts/test_browser_transport.py` với Node.js, `INPUT_ROOT` và `G` để đối chiếu thêm hàng đợi JavaScript gốc với Godot. Bản tin nhị phân rỗng không tiêu hao lượt đọc. Nếu nhận bản tin văn bản hoặc một bản tin quá 1 MiB sau dữ liệu hợp lệ, đầu nhận giữ phần hợp lệ cho đúng một lần đọc rồi báo lỗi. Phép thử lỗi dùng dữ liệu tổng hợp. Giới hạn tổng bộ đệm do trình duyệt và Godot quản lý chưa được kiểm chứng khi nhiều bản tin dồn cùng lúc.
+
 ## Chạy trên Chromium với WebAssembly
 
 Cần Godot 4.7.2, gói export template tương ứng, .NET SDK 8 có sẵn các gói NUnit trong cache và Python đã cài Playwright với Chromium. Đặt `INPUT_ROOT` tới thư mục chứa bản Client đã ghim và `G` tới Godot. Đặt `GODOT_TPZ` tới tệp export templates và `CHROMIUM` tới trình duyệt nếu dùng bản cài riêng.
