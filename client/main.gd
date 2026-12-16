@@ -753,6 +753,10 @@ func _process(delta):
 			if restored:
 				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
+	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
+		var warning:String = infra.take_version_warning()
+		if warning:
+			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(warning,"Thông báo",{"op":"exit_game"}))
 	var safe_margin := infra.margin(view.x)
 	ui.layout(view,safe_margin)
 	post.configure(game.display[14] if session.phase=="playing" else 0)

@@ -268,7 +268,12 @@ func reconnect(data:Dictionary) -> String:
 	await perform("reconnect",data)
 	return connection.phase
 
+func take_version_warning() -> String:
+	return connection.driver.release.take_warning()
+
 func perform(op:String,data:Dictionary):
+	if op in ["select","create","reconnect"]:
+		connection.driver.release.configure(content.settings.get("app_version",0),content.active.get("version",""))
 	if perf.enabled:
 		match op:
 			"login": perf.begin("login")
