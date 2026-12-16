@@ -38,7 +38,8 @@ func target(population:Dictionary,code:int,camp:int,hero:Vector2,exclude:Diction
 	var data := {"monsters":population,"camp":camp,"auto_config":config,"creatures":creatures}
 	return Target.search(data,{},hero,false,{},radius,false,false,code,exclude,-1)
 
-func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2,busy:bool,moving:=false,radius:=-1) -> Dictionary:
+func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2,busy:bool,moving:=false,radius:=-1,
+		map_id:=0,skill_id:=0) -> Dictionary:
 	if done or report_at>=0:
 		if report_at<0:
 			report_at = now+1000
@@ -67,8 +68,11 @@ func tick(now:int,done:bool,objective:Dictionary,session:Dictionary,hero:Vector2
 		if stuck or (elapsed>=Intervals.MISS and not moving):
 			if stuck:
 				if OS.is_debug_build():
-					print("[AutoFight] recovery target=",assigned," hp=",hp," -> ",current," ms=",elapsed,
-						" stationary=",stationary," moving=",moving," failed=",blocked)
+					var timeout := recover(elapsed,stationary,false)
+					print("[AutoFight] Target recovery map=",map_id," target=",assigned," skill=",skill_id,
+						" previousHp=",hp," currentHp=",current," msSinceHpChangeOrRetarget=",elapsed,
+						" missTimeoutMs=",Intervals.MISS," stationaryLoops=",stationary," isMoving=",str(moving).capitalize(),
+						" missTimeoutReached=",str(timeout).capitalize()," chasePathFailed=",str(blocked).capitalize())
 				stationary = 0
 			ignored[assigned] = true
 			next = target(units,objective.id,session.camp,hero,ignored,-1,{},session.get("creatures",{}))
