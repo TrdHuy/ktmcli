@@ -42,7 +42,7 @@ class Services extends "res://infra/services.gd":
 		content.free()
 		content = LocalContent.new()
 		super()
-	func tiles(ids:Array) -> Dictionary:
+	func tiles(ids:Array,_margin:Array=[]) -> Dictionary:
 		decoded.append(ids.duplicate())
 		return {}
 

@@ -6,7 +6,40 @@ var packed := {}
 var pending := []
 var failed := 0
 
+# Only one offscreen image can be in flight. ZIPReader and GPU resources
+# stay on the main thread. The worker owns its image until it is joined.
+var warming := 0
+var worker := -1
+var decoded:Image
+
+func begin(archive:ZIPReader,id:int):
+	if warming or failed:
+		return
+	var data := read(archive,id)
+	if data.is_empty():
+		return
+	decoded = Image.new()
+	warming = id
+	worker = WorkerThreadPool.add_task(decoded.load_webp_from_buffer.bind(data))
+
+func finish() -> Image:
+	var error := WorkerThreadPool.wait_for_task_completion(worker)
+	var result := decoded
+	if error!=OK or result.is_empty():
+		failed = warming
+		result = null
+	decoded = null
+	worker = -1
+	warming = 0
+	return result
+
+func _notification(what:int):
+	if what==NOTIFICATION_PREDELETE and worker>=0:
+		WorkerThreadPool.wait_for_task_completion(worker)
+
 func clear():
+	if warming:
+		finish()
 	slots = []
 	pending.clear()
 	packed.clear()

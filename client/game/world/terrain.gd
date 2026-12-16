@@ -25,6 +25,16 @@ func walkable(p:Vector2) -> bool:
 func plan(origin:Vector2,area:Rect2,hero:=Vector2.INF,dt:=0.0) -> Array:
 	return layers.plan(positions,origin,area,hero,dt)
 
+# The camera padding buys decode time before an image is actually needed.
+# Keep every tile touched by either view synchronous, including edge pixels.
+func margin_tiles(viewport:Rect2,radar:Rect2) -> Array:
+	var result := []
+	for id in positions:
+		var box:Rect2 = positions[id]
+		if not box.intersects(viewport,true) and not box.intersects(radar,true):
+			result.append(id)
+	return result
+
 func render(sheets:Dictionary):
 	tiles = sheets
 	queue_redraw()

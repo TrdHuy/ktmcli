@@ -46,9 +46,34 @@ func run():
 	while cache.pending:
 		cache.prefetch(loader.terrain)
 	assert(cache.packed.size()==60 and cache.failed==0)
+	# A margin miss must not stall the current image. Moving faster than the
+	# worker still displays the new tile on the first frame it is required.
+	var kept = loader.visible[95]
+	assert(loader.tiles([95,97],[97])=={95:kept} and cache.warming==97)
+	assert(loader.tiles([95,97]).size()==2 and not cache.warming)
+	assert(loader.tiles([95,98,99],[98,99])=={95:kept} and cache.warming==98)
+	while cache.warming:
+		await process_frame
+		loader.tiles([95,98,99],[98,99])
+	assert(loader.visible.size()==3 and loader.visible[95]==kept)
+	# A reversal evicts the stale result, even if the worker already finished.
+	loader.tiles([95,96],[96])
+	while cache.warming:
+		await process_frame
+		loader.tiles([95])
+	assert(loader.visible=={95:kept})
+	loader.tiles([95,96],[96])
+	assert(loader.switch_images(path,140))
+	assert(not cache.warming and not loader.visible and not cache.failed)
+	assert(not loader.tiles([140],[140]) and cache.failed==140)
+	loader.clear_tiles()
 	assert(not await loader.prepare_tile(140,false) and cache.failed==140)
 	loader.clear_tiles()
 	assert(cache.failed==0 and not cache.packed and not loader.visible)
+	var closing := Loader.new()
+	assert(closing.switch_images(path,140))
+	assert(not closing.tiles([1],[1]) and closing.map_tiles.warming==1)
+	closing = null
 	loader.terrain.close()
 	DirAccess.remove_absolute(path)
 	var args := OS.get_cmdline_user_args()

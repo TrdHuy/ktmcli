@@ -1029,8 +1029,10 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	state.lift = posture.lift
 	state.trail = posture.trail
 	leader_pose.leader(state,(alive and conditions.active.has(Conditions.STUN)) or display[5]==1)
-	var visible_area := area.merge(Rect2(focus-Vector2(600,600),Vector2(1200,1200))) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else area
-	return terrain.plan(origin,visible_area,hero,dt)
+	var radar := Rect2(focus-Vector2(600,600),Vector2(1200,1200)) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else viewport
+	var ids:Array = terrain.plan(origin,area.merge(radar),hero,dt)
+	state.margin_tiles = terrain.margin_tiles(viewport,radar)
+	return ids
 
 func render(tiles:Dictionary) -> Dictionary:
 	terrain.render(tiles)
