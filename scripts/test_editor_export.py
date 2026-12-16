@@ -4,29 +4,17 @@ from contextlib import chdir
 import hashlib
 from io import BytesIO
 import json
-import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import wave
 from zipfile import ZipFile
 
-HERE = Path(__file__).resolve().parent.parent
+from client_stage import stage
 
 
 def android(folder):
-    game = folder / "client"
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "client"], cwd=HERE)
-    for name in tracked.decode().split("\0"):
-        if name:
-            target = folder / name
-            target.parent.mkdir(exist_ok=True, parents=True)
-            shutil.copyfile(HERE / name, target)
-    assert 'run/main_scene="res://main.tscn"' in (game / "project.godot").read_text()
-    env = dict(PATH=os.environ["PATH"], HOME=str(folder), XDG_CONFIG_HOME=str(folder / "config"),
-               XDG_DATA_HOME=str(folder / "data"), XDG_CACHE_HOME=str(folder / "cache"))
-    editor = [os.environ.get("GODOT", "godot"), "--headless", "--path", str(game)]
+    env, editor = stage(folder)
     output = folder / "game.zip"
     for action in (["--import"], ["--export-pack", "Android", str(output)]):
         result = subprocess.run(editor + action, env=env, capture_output=True, timeout=90)
