@@ -14,6 +14,18 @@ static func run(root,model,view,notice,forge):
 	var upgrades := {"recipes":[],"values":prices}
 	var gear := {1:19,2:3141,3:-1,4:0,7:0,9:1,10:0,11:0}
 	var stone := {1:33,2:184,3:-1,4:0,7:0,9:3,11:1}
+	var probe = model.new()
+	probe.target = 19
+	probe.stock = {19:gear,33:stone,34:{2:3864},35:{2:-5}}
+	assert(probe.requirement(items,prices)=={"money":40,"rate":0})
+	assert(probe.quote(items,prices)=={"money":0,"rate":0})
+	probe.slots = {0:33,1:34}
+	assert(probe.requirement(items,prices)=={"money":40,"rate":100})
+	probe.slots[2] = 35
+	assert(probe.requirement(items,prices)=={"money":0,"rate":0})
+	probe.target = 33
+	probe.slots.clear()
+	assert(probe.requirement(items,prices)=={"money":0,"rate":0})
 	var stock := [gear,stone,{1:44,2:3864,3:-1,4:0,7:0,9:1,11:2}]
 	var state := {"windows":[{"name":"UIEnhance","open":true,"args":null}],
 		"goods":stock,"bag_events":[],"forge_results":[],"money":39,"locked":40}

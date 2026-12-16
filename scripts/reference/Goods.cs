@@ -36,6 +36,25 @@ static IEnumerable<object> Cases() {
     }
 }
 
+static IEnumerable<object> ForgeCases() {
+    var recipes = Loader.EquipRefineRecipes.GroupBy(x=>Loader.Items[x.SourceEquipID].DetailType);
+    foreach (var group in recipes) {
+        var recipe = group.First();
+        var source = Loader.Items[recipe.SourceEquipID];
+        var product = Loader.Items[recipe.ProductEquipID];
+        foreach (var level in Enumerable.Range(0,17))
+        foreach (var ids in new int[][] {new int[0],new[]{183},new[]{183,189,194}}) {
+            var stones = ids.Select(id=>new GoodsData { GoodsID=id }).ToList();
+            var gear = new GoodsData { GoodsID=source.ItemID,Forge_level=level };
+            var refined = new GoodsData { GoodsID=product.ItemID,Forge_level=level };
+            var next = level<KTGlobal.CalculateEquipMaxEnhanceLevel(product)
+                ? KTGlobal.GetEquipEnhanceRequirement(stones,refined) : null;
+            yield return new {source=source.ItemID,book=recipe.RecipeItemID,product=product.ItemID,
+                level,ids,fee=KTGlobal.CalcRefineMoney(gear),rate=KTGlobal.CalculateRefineRate(gear,stones),next};
+        }
+    }
+}
+
 Loader.LoadItems(new AssetBundle());
 foreach (var item in Loader.Items.Values)
     Console.WriteLine(JsonSerializer.Serialize(item));
@@ -55,7 +74,7 @@ for (int a = -1; a <= 6; a++)
             defeatedBy = Loader.g_InternalIsAccrueConquer(Loader.g_nConqueredSeries,a,b)
         }));
 output.WriteLine(JsonSerializer.Serialize(new {
-    crystals = Cases(), splits = SplitCases(),
+    crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     label = Loader.Items[100].ToString()
 }));

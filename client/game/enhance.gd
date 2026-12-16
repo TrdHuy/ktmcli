@@ -69,10 +69,17 @@ func add(id:int,items:Dictionary) -> String:
 	return warning
 
 func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var result := {"money":0,"rate":0}
+	# The panel shows zero before stones are added. The underlying material
+	# calculation still supplies a fee for an empty set.
 	if slots.is_empty() or validate(target,items):
+		return {"money":0,"rate":0}
+	return requirement(items,prices)
+
+func requirement(items:Dictionary,prices:Dictionary) -> Dictionary:
+	var result := {"money":0,"rate":0}
+	var equip:Dictionary = stock.get(target,{})
+	if not equip or not items.has(str(equip[2])) or not equipment(items[str(equip[2])]):
 		return result
-	var equip:Dictionary = stock[target]
 	var need := 0
 	for step in prices.List_Enhance_Value:
 		if int(step.EnhanceTimes)==equip[4]+1:
@@ -89,7 +96,11 @@ func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
 		return result
 	var total := 0
 	for id in slots.values():
-		total += int(items[str(stock[id][2])].ItemValue)
+		if not stock.has(id) or not items.has(str(stock[id][2])):
+			return result
+		var item:Dictionary = items[str(stock[id][2])]
+		if crystal(item):
+			total += int(item.ItemValue)
 	result.money = int(cost*0.1)
 	result.rate = floori(float(total)/(cost-result.money)*100.0)
 	return result

@@ -1640,6 +1640,8 @@ func compare_gear(path:String):
 				var parts:Array = mix.split_stones({2:int(test.id),4:int(test.level),10:int(test.binding)},goods,upgrades.values,int(test.percent),test.id>200)
 				assert(parts==test.ids.map(func(code):return int(code)))
 			print("PASS crystal separation ",row.splits.size())
+			preload("res://tests/forge_reference.gd").run(preload("res://game/enhance.gd").new(),
+				preload("res://game/equip_level_up.gd").new(),row.forge,goods,upgrades)
 			inventory.set_recipes(upgrades.recipes)
 			rating.setup(upgrades)
 			world.close()

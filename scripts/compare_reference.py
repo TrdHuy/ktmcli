@@ -133,6 +133,7 @@ def compare(kind, label, total, sources, libraries=()):
             for signature in ("List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
+                              "CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
                               "StarLevelStruct StarCalculation", "string GetItemName(GoodsData itemGD, bool includeEnhanceName = true)"):
                 if signature.startswith("string GetItemName"):
@@ -150,6 +151,9 @@ def compare(kind, label, total, sources, libraries=()):
             start = util.index("private static Dictionary<int, ItemData> listCrystalStones")
             stop = util.index("\n        }", util.index("public static Dictionary<int, ItemData> ListCrystalStones",start))
             methods.append(util[start:stop+10])
+            first = util.index("public static float PEEL_RESTORE_RATE_12")
+            end = util.index("\n        }", util.index("private static double CalcEnhanceValue(", first))
+            methods.append(util[first:end+10])
             first = util.index("private static bool CanEquipBeEnhance(")
             methods.append(util[first:util.index("\n        }",first)+10])
             methods.extend(re.findall(r"private const int (?:MIN|MAX)_COMMON_EQUIP = \d+;",util))
