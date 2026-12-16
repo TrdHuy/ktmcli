@@ -214,10 +214,7 @@ func choose(op:String,data:Dictionary):
 				footer.text = "1/1"
 				query()
 		"find":
-			var trim := RegEx.create_from_string("^[\\x09-\\x0d\\x{85}\\p{Z}]+|[\\x09-\\x0d\\x{85}\\p{Z}]+$")
-			var player_name := trim.sub(name_input.text,"",true).replace("\t"," ")
-			while player_name.contains("  "):
-				player_name = player_name.replace("  "," ")
+			var player_name := preload("res://ui/text_input.gd").normalize(name_input.text)
 			if player_name.is_empty():
 				footer.text = "Hãy nhập tên người chơi để tìm kiếm!"
 			else:

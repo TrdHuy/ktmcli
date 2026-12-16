@@ -209,10 +209,7 @@ func toggle_tools():
 	actions.visible = tools.visible
 
 static func normalize(text:String) -> String:
-	var output := text.strip_edges().replace("\t"," ")
-	while output.contains("  "):
-		output = output.replace("  "," ")
-	return output
+	return preload("res://ui/text_input.gd").normalize(text)
 
 @warning_ignore("integer_division")
 static func amount(number:int) -> String:
