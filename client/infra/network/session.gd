@@ -58,7 +58,10 @@ func snapshot() -> Dictionary:
 	var challenge = driver.challenge
 	driver.challenge = null
 	var bonus_updates:Array = []
+	var item_hints:Array = []
 	if phase=="playing":
+		item_hints = driver.item_hints
+		driver.item_hints = []
 		bonus_updates = driver.bonus_updates
 		driver.bonus_updates = []
 	var people:Array = driver.people
@@ -113,6 +116,7 @@ func snapshot() -> Dictionary:
 		"skill_events":driver.take_skill_events() if phase=="playing" else [],
 		"auras":driver.take_auras() if phase=="playing" else [],
 		"effect_events":driver.take_status() if phase=="playing" else [],"effects":driver.character.get(36),
+		"item_hints":item_hints,
 		"now":driver.local_ms()+driver.pulse.delta if phase=="playing" else 0,"bag_events":driver.take_bag() if phase=="playing" else [],"goods":driver.character.get(27),"capacity":driver.character.get(25,0),
 		"dialog":driver.take_dialog() if phase=="playing" else {},"tasks":driver.take_tasks() if phase=="playing" else [],"steering":driver.take_motion() if phase=="playing" else [],"transfer":transfer,"portal_error":error,"speed":driver.character.get(50,0),"direction":driver.character.get(15,0),"population":driver.drain_population() if phase=="playing" else {},
 		"villages":driver.villages.duplicate() if phase=="creation" else [],

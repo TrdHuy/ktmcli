@@ -460,7 +460,7 @@ func quick_slots(learned,now:int) -> Array:
 		result.append({"id":bar[i],"icon":effect_tables.icons.get(skill.Icon,[]),"timer":timer})
 	return result
 
-func refresh_bag(goods,events:Array) -> Array:
+func refresh_bag(goods,events:Array) -> Dictionary:
 	inventory.load_role(goods)
 	var stop := {}
 	for event in events:
@@ -477,13 +477,10 @@ func refresh_bag(goods,events:Array) -> Array:
 			casting.chasing = -1
 	refresh_shortcuts()
 	var messages := []
-	var hints := []
 	for event in events:
 		if not event.get("notice","").is_empty():
 			messages.append(event.notice)
-		if event.amount>0 and items.has(str(event.item)):
-			hints.append(describe_item(event.row,event.amount))
-	return [messages,hints,stop]
+	return {"messages":messages,"stop":stop}
 
 func describe_item(row:Dictionary,amount:int) -> Dictionary:
 	var item:Dictionary = items[str(row[2])]
