@@ -600,7 +600,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 	var lock := "Đã khóa" if row[10]==1 else "Không khóa"
 	var sale := "Có thể bán" if item.BindType<3 else "Không thể bán"
 	var now:int = context.get("now",Dates.milliseconds(Time.get_datetime_string_from_system(false)))
-	var stones := Refine.refined(row,item,now)
+	var stones = Refine.refined(row,item,now)
 	if item.IsEquip:
 		var detail:int = item.DetailType
 		var series:int = row.get(13,0)
@@ -608,7 +608,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			series = 0
 		var wealth := wealth_text(score.get("Value",0))
 		lines.append(colored_row(tinted("Tài phú:","05ffe6")+" "+tinted(wealth,"50ff29")))
-		lines.append(["%s - %s - %s - %s"%[type_name(detail),lock,sale,"Có thể phân giải" if stones>=0 else "Không thể phân giải"],"ffffff"])
+		lines.append(["%s - %s - %s - %s"%[type_name(detail),lock,sale,"Có thể phân giải" if stones!=null else "Không thể phân giải"],"ffffff"])
 		lines.append(["","ffffff"])
 		requirements(item,context,lines)
 		lines.append(["","ffffff"])
@@ -636,7 +636,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			signet(params,series,lines)
 	else:
 		lines.append([lock+" - "+sale,"ffffff"])
-	if stones>=0:
+	if stones!=null:
 		lines.append(["","ffffff"])
 		lines.append(colored_row("Phân giải thu được <color=yellow>%d Ngũ Hành Hồn Thạch</color>"%stones,"64ff0a"))
 	if row.get(6):

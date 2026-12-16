@@ -110,3 +110,15 @@ static func signets(model,levels:Dictionary,cases:Array):
 	missing.sort()
 	assert(missing==["1000:0","1000:1","1000:100","1000:1000","997:1000","998:1000","999:1","999:1000"])
 	print("PASS signet projections ",cases.size()-missing.size(),", missing next tier ",missing.size())
+
+static func mantles(model,goods:Dictionary,cases:Array,now:int):
+	assert(cases.size()==648)
+	var negative := 0
+	for row in cases:
+		var gear := {4:0,6:"2026-01-%02d 12:00:00"%(int(row.days)+1),10:1}
+		var value = model.refined(gear,goods[str(int(row.id))],now)
+		assert(row.allowed and value==row.count,str([row,value]))
+		if value<0:
+			negative += 1
+	assert(negative==42)
+	print("PASS mantle stone projections ",cases.size(),", signed negative ",negative)

@@ -150,8 +150,8 @@ func product(item:Dictionary,id:int,count:int,binding:int,chance:="") -> Diction
 
 func quote_products(items:Dictionary,rows:Array):
 	if mode==REFINE:
-		var amount := maxi(0,quantity(slots[0])) if slots else 0
-		products = [product(items[STONE],int(STONE),amount,0)]
+		var amount = quantity(slots[0]) if slots else null
+		products = [product(items[STONE],int(STONE),0 if amount==null else amount,0)]
 	elif mode:
 		if not slots:
 			return
@@ -248,28 +248,32 @@ func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
 	load_items(items)
 	return true
 
-# Zero is a valid preview for an eligible mantle. Negative means ineligible.
-static func refined(row:Dictionary,item:Dictionary,now:int) -> int:
+# Eligibility and the signed quantity are independent. Only null is ineligible.
+static func refined(row:Dictionary,item:Dictionary,now:int) -> Variant:
 	if not item.get("IsEquip",false) or row[4]>0:
-		return -1
+		return null
 	var cost := int(item.MakeCost)
 	if item.DetailType==17:
 		if not row.get(6):
 			return int(cost/1000.0)
 		var expiry := preload("res://game/math/values.gd").milliseconds(row[6])
 		var days := floori((expiry-now)/86400000.0)
-		return int(days*cost/30000.0) if days>=1 else -1
+		if days<1:
+			return null
+		# Both the client and the server multiply as a signed 32-bit integer.
+		var total := ((days*cost)<<32)>>32
+		return int(total/30000.0)
 	if not row.get(14) or not row[14].get(3) or row[10]==1 or item.Level<7 or cost<1000:
-		return -1
+		return null
 	return int(cost/1000.0)
 
-func quantity(row:Dictionary) -> int:
+func quantity(row:Dictionary) -> Variant:
 	var now := preload("res://game/math/values.gd").milliseconds(Time.get_datetime_string_from_system(false))
 	return refined(row,resources.get(str(row[2]),{}),now)
 
 func allowed(row:Dictionary) -> bool:
 	if mode==REFINE:
-		return quantity(row)>=0
+		return quantity(row)!=null
 	if mode==-1:
 		return resources.get(str(row[2]),{}).get("IsEquip",false)
 	return stones.has(row[2])

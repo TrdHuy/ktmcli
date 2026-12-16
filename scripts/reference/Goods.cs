@@ -113,6 +113,17 @@ IEnumerable<object> SignetCases() {
             yield return new {level,stones,xp,next,rest};
         }
 }
+IEnumerable<object> MantleCases() {
+    foreach (var item in Loader.Items.Values.Where(x=>x.IsEquip && x.DetailType==17))
+        foreach (int days in new[]{1,18,19,20,29,30}) {
+            // Half a day of slack keeps both time samples in the same day bucket.
+            var row = new GoodsData { GoodsID=item.ItemID, Binding=1,
+                Endtime=DateTime.Now.AddDays(days+0.5).ToString("O") };
+            yield return new {id=item.ItemID,days,
+                allowed=KTGlobal.IsEquipAbleToRefineIntoFS(row),
+                count=KTGlobal.CalculateTotalFSByRefiningEquip(row)};
+        }
+}
 using var output = new StreamWriter("equipment.jsonl");
 for (int a = -1; a <= 6; a++)
     for (int b = -1; b <= 6; b++)
@@ -128,7 +139,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
@@ -215,6 +226,7 @@ class GoodsData {
     public int Binding;
     public Dictionary<ItemPramenter,string> OtherParams;
     public int Id, GoodsID, Forge_level, Series, GCount, Using;
+    public string Creator, Endtime;
 }
 class RoleData {
     public int FactionID,SubID,Level,RoleSex;
