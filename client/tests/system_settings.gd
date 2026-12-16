@@ -1,6 +1,7 @@
 extends RefCounted
 
 static func run(root,menu,display,flow):
+	load_numbers(display)
 	root.add_child(menu)
 	menu.show()
 	menu.layout(Vector2(2230,1080))
@@ -50,3 +51,10 @@ static func run(root,menu,display,flow):
 	assert(flow.decide(quit)=="confirm_quit" and flow.decide({"op":"settings_quit"})=="settings_quit")
 	menu.free()
 	print("PASS settings ranges, quality, cancel, save once, all 11 flags, reopen and guarded quit request")
+
+static func load_numbers(display):
+	var input := "-2147483648|+2147483647|300|1|+1|0000000000000000000001|\t1\r|\u001f1|-1|2|0|1.0|1e0|01|1"
+	assert(display.load_values(input,true)==[-2147483648,2147483647,300,1,1,1,1,0,0,0,0,0,0,1,1])
+	var overflow := "2147483648|-2147483649|18446744073709551617|1|0|0|1|0|1|0|0|0|1|0|99999999999999999999999"
+	for mobile in [true,false]:
+		assert(display.load_values(overflow,mobile)==[100,100,300,1,0,0,1,0,1,0,0,0,1,0,1 if mobile else 3])
