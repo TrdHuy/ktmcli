@@ -560,6 +560,7 @@ if __name__ == "__main__":
     ], ["ClientTools", "zlib.net"])
 
     compare("weighted","weighted paths",384,["FSPlay/Drawing/Point.cs","FSPlay/Drawing/PointF.cs","Server/Tools/AStarEx/MathUtilX.cs"]+["Server/Tools/AStar/"+name+".cs" for name in ("PathFinder","IPathFinder","PathPoint","PriorityQueueB")])
+    compare("incoming","packet dispatch",692,["FSPlay/GameEngine/Network/TCPCmdHandler.cs"])
     compare("legacy","alternate paths",420,["Server/Tools/AStarEx/"+name+".cs" for name in ("ANode","NodeGrid","BinaryStack","AStar")])
     compare("graph", "graph", 360, [
         "FSPlay/KiemVu/" + path + ".cs" for path in (
