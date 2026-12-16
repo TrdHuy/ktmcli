@@ -285,6 +285,9 @@ def convert(root, out):
             break
     if shadow_names:
         raise ValueError(f"Missing shadow sprites: {sorted(shadow_names)}")
+    for nm, im, _ in sprites(root / "UI_0/Data/Resources/UI/MainGame/GMCommand.unity3d"):
+        if nm in {"Input", "Btn_close", "chep-do", "Btn_xacnhan", "Background"}:
+            im.save(out / ("editor_" + nm + ".png"))
     for nm, im, _ in sprites(root / "UI_0/Data/Resources/UI/MainGame/TeamFrame.unity3d"):
         if nm in {"Avatar","Background_Avatar","Btn_dongy","Btn_tuchoi",
                   "Btn_ThanhVien","Btn_ThanhVien_Active","Btn_xinvaodoi","Btn_xinvaodoi_active","Icon_Doitruong","Icon_Plus",

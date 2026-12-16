@@ -5,6 +5,8 @@ var resource_bonus = preload("res://ui/resource_bonus.gd").new()
 var top_functions = preload("res://ui/top_functions.gd").new()
 var menu_skins := {}
 var bottom = preload("res://ui/bottom_bar.gd").new()
+var admin_sheet
+var admin_open := false
 var shortcuts := {}
 var caption = preload("res://ui/decoration_text.gd").new()
 var hud = preload("res://ui/hud/overlay.gd").new()
@@ -223,7 +225,30 @@ func update_launchers():
 			shortcuts[key].visible = bottom.visible_key(key)
 	bottom.admin.visible = available and bottom.authorized
 
+func admin_visible() -> bool:
+	return is_instance_valid(admin_sheet) and admin_sheet.visible
+
+func request_admin():
+	admin_open = bottom.authorized and bottom.available and bottom.admin.is_visible_in_tree()
+
+func sync_admin(data:Dictionary):
+	bottom.sync_access(data)
+	var opening:bool = admin_open and bottom.authorized and bottom.available and bottom.admin.is_visible_in_tree()
+	admin_open = false
+	if not is_instance_valid(admin_sheet):
+		if not opening:
+			return
+		admin_sheet = preload("res://ui/admin_sheet.gd").new(hud.textures)
+		layers.add_ui(admin_sheet)
+		admin_sheet.layout(get_viewport().get_visible_rect().size)
+		admin_sheet.populate([])
+	if opening or admin_sheet.visible:
+		for message in admin_sheet.refresh(data,opening):
+			notice(message)
+
 func layout(view:Vector2,margin:=0.0):
+	if admin_visible():
+		admin_sheet.layout(view)
 	query_progress.layout(view)
 	resource_bonus.layout(view)
 	top_functions.layout(view,margin)
@@ -398,6 +423,10 @@ func show_update_status(data:Dictionary):
 		button.text = "Thoát"
 
 func show_session(data:Dictionary):
+	if data.phase!="playing":
+		admin_open = false
+		if admin_visible():
+			admin_sheet.dismiss()
 	if data.phase!="playing" and query_progress.visible:
 		query_progress.clear()
 	if data.phase!="playing" and settings.visible:
