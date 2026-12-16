@@ -1,6 +1,6 @@
 # Đối chiếu plugin Unity với Godot
 
-Trong 340 tệp C# tại mốc rà soát ban đầu, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và màu tại mép sprite bán trong suốt. Ba tệp hậu kỳ và viền sprite hiện ở mức PARTIAL. 28 tệp nén chờ xác nhận tương đương và 309 tệp chưa thấy dùng vẫn tính vào TODO.
+Trong 340 tệp C# tại mốc rà soát ban đầu, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và màu tại mép sprite bán trong suốt. Ba tệp hậu kỳ và viền sprite hiện ở mức PARTIAL. Chủ dự án đã [duyệt loại trừ 257 tệp MoonSharp](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7755304810). Còn 80 tệp TODO gồm 28 tệp ZIP và 52 tệp chưa thấy sử dụng.
 
 Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, ClientResources `2aeeb167d2742255219eaadd28527ebe4c8d09b1` và Extension `f02a9bdfd179aa60ba27cba7ba116ba9319dd134`. Tổng số 342 tệp trong `Assets/Plugins` bao gồm hai tệp đã theo dõi ở PR #3. `Joystick.cs` đang ở mức một phần và `FloatingJoystick.cs` đã port. Cả hai đều dùng `client/game/input/pad.gd`.
 
@@ -52,13 +52,13 @@ python3 scripts/test_resource_zip.py --godot "$G"
 
 **Joystick Pack.** `PlayZone_UI_Control.cs` dòng 381 nạp `UIJoyStick.prefab`. GUID dòng 285 trỏ tới `FloatingJoystick`, kế thừa `Joystick`. Ba biến thể Dynamic, Fixed và Variable xuất hiện trong prefab mẫu của plugin tại dòng 88. Bốn script trong `Scripts/Editor` phục vụ Inspector. Giữ kiểm thử kéo, thả và đổi ngón cho tay cầm nổi.
 
-**MoonSharp.** Ngoài cây mã trình thông dịch, công cụ chưa thấy dấu tên đã dò, GUID của plugin hay tệp Lua cục bộ. Bốn đường dẫn Lua ở `Assets/config/npc.xml` đều có tệp tương ứng dưới `LuaScripts/` của Extension. Cây tên tệp ClientResources không có ứng viên Lua, DLL hoặc gói `Extension.unity3d` theo bộ lọc hiện tại. Vẫn phải kiểm tra hội thoại NPC, lựa chọn và phản hồi từ máy chủ. Chưa có bằng chứng để bỏ luồng hội thoại.
+**MoonSharp.** Ngoài cây mã trình thông dịch, công cụ chưa thấy dấu tên đã dò, GUID của plugin hay tệp Lua cục bộ. Bốn đường dẫn Lua ở `Assets/config/npc.xml` đều có tệp tương ứng dưới `LuaScripts/` của Extension. Cây tên tệp ClientResources không có ứng viên Lua, DLL hoặc gói `Extension.unity3d` theo bộ lọc hiện tại. Theo kết quả quét 69.430 bundle bàn giao cùng quyết định duyệt, chỉ Config.unity3d chứa bốn đường dẫn .lua. `Loader_Monster.cs:48–64` bỏ qua LuaScriptFile. GameServer `c0f5a92` tiếp tục chạy Lua trong `KTLuaEnvironment_Methods.cs:59,90,125`. Không thay đổi xử lý hội thoại NPC và vật phẩm. [Bài kiểm tra](../../scripts/test_lua_dialog.gd) xác nhận các gói 50004–50006, 50030–50031, 50033 và khai báo 50136. Máy chủ chỉ có TEST và TEST_1 trong KTClientLuaPacketManager. Chưa có trace Unity Player tại commit đã ghim xác nhận 50136.
 
 ## Kiểm tra nạp động và assembly
 
 - Trong `Assets/Scripts`, bộ dò reflection của `plugin_reach.py` tìm được một lần gọi `GetMethod` ở `AutoPathManager_Logic.cs` dòng 567 để lấy tên hàm gọi từ stack. Bộ dò bổ sung ghi nhận 709 vị trí gọi có tham số kiểu và 19 vị trí gọi không ghi tham số kiểu. Trong nhóm thứ hai có nạp bundle từ tệp và bộ nhớ, gồm `KTResourceManager.cs` và `ResourceLoader.cs`. Các số này đếm vị trí theo dòng và tên API.
 - Có ba `.asmdef`, gồm một assembly SpriteGlow và hai assembly kiểm thử. Tham chiếu khai báo trực tiếp duy nhất là `UnityEngine.UI`. Script đọc 11 bản ghi tham chiếu assembly và 336 bản ghi tham chiếu kiểu từ năm DLL qua `PEReader`, không chạy mã trong DLL. Không có kết quả khớp tên plugin trong các bản ghi này. `zlib.net` là tham chiếu assembly riêng, khác thư viện C# SharpZLib.
-- Kiểm kê tệp, GUID và chuỗi không phân giải được mọi tên ghép lúc chạy, nội dung nén trong từng bundle hay mã tải từ xa. Đồ thị ZIP dò tên kiểu tĩnh, có thể đếm dư hoặc bỏ sót alias. Thư mục con `tools/ResourceBuilder` là submodule riêng. Trước khi đổi trạng thái, cần ghi nhận kết quả chạy Unity ở các luồng liên quan và đối chiếu Godot theo quy trình của epic.
+- Kiểm kê tệp, GUID và chuỗi không phân giải được mọi tên ghép lúc chạy, nội dung nén trong từng bundle hay mã tải từ xa. Đồ thị ZIP dò tên kiểu tĩnh, có thể đếm dư hoặc bỏ sót alias. Thư mục con `tools/ResourceBuilder` là submodule riêng. Quyết định trên chỉ áp dụng cho MoonSharp phía client. Nếu phát hiện mã gọi động, cần rà lại các tệp liên quan.
 
 ## Chạy lại
 
