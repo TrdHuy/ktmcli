@@ -16,9 +16,16 @@ for (int i = 0; i < 500; ++i) {
     if (i%7==0) b=a.Clone();
     int n = i%2==0 ? -5 : 17;
     var copy = a.Clone();
+    var initial = new GameServer.KiemVu.Utilities.PropertyDictionary();
+    initial.Set((short)a.nAttribType,a);
+    var extra = new GameServer.KiemVu.Utilities.PropertyDictionary();
+    extra.Set((short)b.nAttribType,b);
+    var combined = initial.Clone();
+    combined.AddProperties(extra);
     var divide = Array.IndexOf(b.nValue,0)<0 ? a/b : null;
     Console.WriteLine(JsonSerializer.Serialize(new {
         a,b,n,copy,label=a.ToString(),equal=a==b,different=a!=b,
+        combined=combined.GetDictionary(),
         values=new[]{a+b,a-b,a*b,divide,a*n,a/n}
     }));
 }
