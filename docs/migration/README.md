@@ -24,6 +24,10 @@ Lệnh thứ hai đọc Git tree của checkout Client, ghi một dòng cho từ
 
 Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyết định. Script chỉ kiểm tra cấu trúc và liên kết, không tự cấp trạng thái nghiệm thu.
 
+## Khai báo delegate đã duyệt loại trừ
+
+Chủ dự án [duyệt riêng GHandler.cs](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7762373197) tại Unity `67914e6`. Hai kiểu ở dòng 13 và 20 trong `FSPlay.GameEngine.Logic` không có nơi sử dụng trong mã C#. `GSprite.cs` dòng 53 và 133 dùng kiểu riêng của `FSPlay.GameEngine.Sprite`. Sự kiện thay đổi tọa độ vẫn thuộc phạm vi port.
+
 ## Các khai báo rỗng đã duyệt loại trừ
 
 Đã kiểm tra thân lớp ở mốc `67914e664`. Bốn tệp này chỉ khai báo lớp `partial`, không có trường hoặc phương thức. Chủ dự án đã [duyệt loại trừ 5 tệp](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7746755396) lúc 00h44 ngày 16/12/2026, gồm bốn lớp này và tệp có hàm Apply() rỗng. Việc duyệt chỉ áp dụng cho từng tệp bên dưới, các tệp khác cùng lớp vẫn được rà riêng.
