@@ -177,12 +177,14 @@ def compare(kind, label, total, sources, libraries=()):
             (folder/"Utility.cs").write_text("using System; using System.Text.RegularExpressions;"
                 "namespace FSPlay.KiemVu { static class Utils {"+ "\n".join(utilities)+"}}")
             (folder/"symbols.xml").write_bytes(read("Client","Assets/config/propertydictionary.xml"))
-            hidden = ("string InitEquipBaseAttributes","string InitHorseProperty","string InitEquipHiddenProbs",
+            hidden = ("string InitActiveSuite","string GetRecommendSeriesText",
+                      "string InitEquipBaseAttributes","string InitHorseProperty","string InitEquipHiddenProbs",
                       "string GetResValue","string GetAccrueByName","string InitEquipEnhance",
                       "string InitSignetProperty","string GetSeriesEnhanceByName","string GetSeriesConqueByName",
                       "string BuildEquipRequiration","bool IsItemCanBeSold", "string GetEquipTypeString", "string GetEquipPositionString",
                       "KE_EQUIP_POSITION GetEquipPositionByEquipType", "KE_ITEM_EQUIP_DETAILTYPE GetEquipType")
-            for signature in (*hidden, "int RecaculationPercent","string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
+            for signature in (*hidden, "string GetItemName(int itemID)","string GetItemDescInfoStringForChat",
+                              "int RecaculationPercent","string GetWeaponKind", "Color GetItemColor", "bool IsCanUseEquip","Elemental GetRecommendSeries","GoodsData CreateItemPreview",
                               "int CountAllSuiteID","bool IsActive_all_ornament","int GetItemSeriesByPostion","bool GetActiveSuteIDByPos",
                               "string GetArmorResByID", "string GetWeaponResByID", "string GetHelmResByID",
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
