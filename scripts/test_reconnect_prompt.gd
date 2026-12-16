@@ -39,6 +39,19 @@ func verify():
 	var popup = scene.ui.offline
 	scene.ui.show_session(scene.infra.session())
 	assert(popup.visible and popup.counting)
+	assert(popup.timer.text=="1:00" and popup.notice.visible and popup.again.text=="Kết nối lại")
+	var atlas := ImageTexture.create_from_image(Image.create_empty(700,533,false,Image.FORMAT_RGBA8))
+	popup.decorate(atlas)
+	assert(not popup.again.text and popup.frame.get_theme_stylebox("panel").region_rect==Rect2(0,0,700,466))
+	assert(popup.leave.get_theme_stylebox("normal").region_rect==Rect2(232,468,230,65))
+	for extent in [Vector2(1280,720),Vector2(1280,800),Vector2(1600,720)]:
+		popup.layout(extent)
+		assert(popup.frame.get_global_rect().get_center().is_equal_approx(extent/2))
+		assert(not popup.again.get_global_rect().intersects(popup.leave.get_global_rect()))
+	popup.layout(Vector2(1280,720))
+	assert(popup.again.get_global_rect().has_point(Vector2(830,595)/1.5))
+	popup.decorate(null)
+	assert(not popup.frame.has_theme_stylebox_override("panel") and popup.leave.text=="Thoát game")
 	popup._process(52.5)
 	for attempt in [1,2]:
 		popup.again.pressed.emit()
