@@ -86,3 +86,16 @@ APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào ma
 | Chế tạo | GDScript kiểm nguyên liệu, tiến độ và giá | Native kiểm công thức, chặn gửi trùng và dừng khi không đủ nguyên liệu. Godot sở hữu gói gửi |
 
 [Ảnh và kết quả](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7769692797). APK 1707f7b0bc09 tại 00f5f83 chỉ kiểm trình tự xem tổ đội và danh sách bạn bè, không kiểm gửi lời mời. Các chức năng thay đổi vật phẩm và dữ liệu nhóm chỉ kiểm local. Bản 67daaaa và 1eaad6c đã chạy smoke test riêng cho goods và crafting ở hai chế độ.
+
+## Phạm vi tích hợp trên nhánh QA
+
+Với 152 đường dẫn có đích ktmcore, 32 đã có đường chạy qua binding, 28 đã đối chiếu dữ liệu và 92 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
+
+| Bộ kiểm tra local | Phần đã nối vào game | Giới hạn |
+|---|---|---|
+| clock, entry, world_login, server_switch | Đồng bộ giờ, yêu cầu vào vai, kiểm phản hồi và chuyển máy chủ | Godot quản lý vòng đời socket, thời gian chờ và danh sách thôn. Đổi máy chủ kiểm bằng transport giả |
+| contacts, team, groups, goods | Xử lý danh sách, trạng thái, thông báo và thay đổi vật phẩm | Host giữ UI, quyền thao tác, gửi và các lệnh quản trị còn lại |
+| travel, skill_tree, tasks | Đích di chuyển, cổng, điểm kỹ năng, sổ và theo dõi nhiệm vụ | Host giữ lịch cập nhật từng khung, kết xuất và gửi |
+| gear, commerce, crafting, forge | Tính điểm và giá, dựng dữ liệu trang bị, kho, công thức và yêu cầu rèn | Host giữ lựa chọn, kiểm quyền sở hữu trước gửi và thực hiện IO. Chỉ kiểm tra giao dịch bằng dữ liệu thử |
+
+Bộ kiểm tra server_switch ở 7400c4e và forge ở 953e2108 đạt compare và native trên Linux. Phần đọc thuộc tính ở 9b6c82b và lịch hiển thị sát thương ở e1019cc có test C++ riêng. Lịch theo nhóm còn cần truyền từ host sang bộ xử lý C++.
