@@ -20,11 +20,51 @@ var duration := -1.0
 var elapsed := 0.0
 var percent := 0
 
+var mode := str(ProjectSettings.get_setting("ktmcore/crafting","script"))
+var core:RefCounted
+var mismatches := 0
+
+# One crafting panel owns one model. Tables are assigned by the host on open.
+func bridge() -> RefCounted:
+	if not core and mode in ["native","compare"] and not data.is_empty():
+		if ClassDB.class_exists(&"KtmCrafting"):
+			core = ClassDB.instantiate(&"KtmCrafting") as RefCounted
+			core.configure(data,items)
+		else:
+			push_error("KTM_CRAFT missing extension")
+	return core
+
+func compare(operation:String,actual,expected):
+	if actual!=expected:
+		mismatches += 1
+		push_error("KTM_CRAFT mismatch "+operation)
+
+func sync_selection():
+	var state:Dictionary = core.selection()
+	for key in state:
+		if mode=="native":
+			set(key,state[key])
+		else:
+			compare(key,state[key],get(key))
+
 func reset(tab:int):
-	gene = tab
-	choose(-1)
+	if bridge():
+		core.reset(tab)
+	if not core or mode=="compare":
+		gene = tab
+		script_choose(-1)
+	if core:
+		sync_selection()
 
 func choose(group:int,type:int=-1,rank:int=-1):
+	if bridge():
+		core.choose(group,type,rank)
+	if not core or mode=="compare":
+		script_choose(group,type,rank)
+	if core:
+		sync_selection()
+
+func script_choose(group:int,type:int=-1,rank:int=-1):
 	category = group
 	kind = type
 	level = rank
@@ -35,9 +75,29 @@ func choose(group:int,type:int=-1,rank:int=-1):
 		displayed_skill = category
 
 func rank() -> int:
+	if not bridge():
+		return script_rank()
+	var result:int = core.rank(skills)
+	if mode=="native":
+		return result
+	var expected := script_rank()
+	compare("rank",result,expected)
+	return expected
+
+func script_rank() -> int:
 	return skills.get(category,{}).get(2,-1)
 
 func preview(id:int,count:int=1) -> Dictionary:
+	if not bridge():
+		return script_preview(id,count)
+	var result:Dictionary = core.preview(id,count,items)
+	if mode=="native":
+		return result
+	var expected := script_preview(id,count)
+	compare("preview",result,expected)
+	return expected
+
+func script_preview(id:int,count:int=1) -> Dictionary:
 	const Info = preload("res://game/item_details.gd")
 	var item:Dictionary = items.get(str(id),{})
 	if not item:
@@ -54,21 +114,41 @@ func preview(id:int,count:int=1) -> Dictionary:
 	return card
 
 func components() -> Dictionary:
+	if not bridge():
+		return script_components()
+	var result:Dictionary = core.components()
+	if mode=="native":
+		return result
+	var expected := script_components()
+	compare("components",result,expected)
+	return expected
+
+func script_components() -> Dictionary:
 	var products := []
 	var materials := []
 	if selected:
 		for row in recipe.ListProduceOut:
-			var card := preview(int(row.ItemTemplateID))
+			var card := script_preview(int(row.ItemTemplateID))
 			if card:
 				card.rate = int(row.Rate)
 				products.append(card)
 		for row in recipe.ListStuffRequest:
-			var card := preview(int(row.ItemTemplateID),int(row.Number))
+			var card := script_preview(int(row.ItemTemplateID),int(row.Number))
 			if card:
 				materials.append(card)
 	return {"products":products,"materials":materials}
 
 func choices() -> Dictionary:
+	if not bridge():
+		return script_choices()
+	var result:Dictionary = core.choices(skills)
+	if mode=="native":
+		return result
+	var expected := script_choices()
+	compare("choices",result,expected)
+	return expected
+
+func script_choices() -> Dictionary:
 	var categories := {}
 	var kinds := {}
 	var levels := {}
@@ -82,11 +162,11 @@ func choices() -> Dictionary:
 		if row.Belong!=category:
 			continue
 		found[int(row.Kind)] = true
-		if row.Kind!=kind or row.SkillLevel>rank():
+		if row.Kind!=kind or row.SkillLevel>script_rank():
 			continue
 		levels[int(row.SkillLevel)] = "Cấp độ %d"%row.SkillLevel
 		if row.SkillLevel==level and row.ListProduceOut:
-			var card := preview(int(row.ListProduceOut[0].ItemTemplateID))
+			var card := script_preview(int(row.ListProduceOut[0].ItemTemplateID))
 			if card:
 				card.recipe = int(row.ID)
 				cards.append(card)
@@ -98,12 +178,20 @@ func choices() -> Dictionary:
 		"can_choose_kind":not found.is_empty(),"can_choose_level":kind>=0 and not kinds.is_empty()}
 
 func select(id:int):
+	if bridge():
+		core.select(id,skills,energy)
+	if not core or mode=="compare":
+		script_select(id)
+	if core:
+		sync_selection()
+
+func script_select(id:int):
 	ready = false
 	var index:int = data.TotalRecipe.find_custom(func(row):return row.ID==id)
 	if index<0:
 		return
 	var next:Dictionary = data.TotalRecipe[index]
-	if next.Belong!=category or next.Kind!=kind or next.SkillLevel!=level or next.SkillLevel>rank():
+	if next.Belong!=category or next.Kind!=kind or next.SkillLevel!=level or next.SkillLevel>script_rank():
 		return
 	if not next.ListProduceOut or not items.has(str(int(next.ListProduceOut[0].ItemTemplateID))):
 		return
@@ -115,6 +203,16 @@ func select(id:int):
 	ready = sufficient and not pending
 
 func quantity(id:int) -> int:
+	if not bridge():
+		return script_quantity(id)
+	var result:int = core.quantity(id,goods)
+	if mode=="native":
+		return result
+	var expected := script_quantity(id)
+	compare("quantity",result,expected)
+	return expected
+
+func script_quantity(id:int) -> int:
 	var count := 0
 	for row in goods:
 		if row[2]==id:
@@ -122,6 +220,20 @@ func quantity(id:int) -> int:
 	return count
 
 func request() -> Dictionary:
+	if not bridge():
+		return script_request()
+	var result:Dictionary = core.request(automatic,goods)
+	if mode=="native":
+		automatic = result.automatic
+		sync_selection()
+		return result.order
+	var expected := script_request()
+	compare("request",result.order,expected)
+	compare("automatic",result.automatic,automatic)
+	sync_selection()
+	return expected
+
+func script_request() -> Dictionary:
 	if pending:
 		return {}
 	if not recipe:
@@ -131,7 +243,7 @@ func request() -> Dictionary:
 		return {}
 	for material in recipe.ListStuffRequest:
 		var id := int(material.ItemTemplateID)
-		if items.has(str(id)) and quantity(id)<material.Number:
+		if items.has(str(id)) and script_quantity(id)<material.Number:
 			automatic = false
 			return {"warning":"Số lượng %s không đủ!"%items[str(id)].Name}
 	pending = true
@@ -142,20 +254,53 @@ func begin():
 	if recipe:
 		percent = 0
 		elapsed = 0.0
-		duration = recipe.MakeTime/18.0
+		if bridge():
+			duration = core.begin()
+			if mode=="compare":
+				compare("begin",duration,recipe.MakeTime/18.0)
+		if not core or mode=="compare":
+			duration = recipe.MakeTime/18.0
 
 func advance(delta:float):
 	if duration>=0:
+		var progress:Array = []
+		if core:
+			progress = core.advance(delta)
+			if mode=="native":
+				elapsed = progress[0]
+				duration = progress[1]
+				percent = progress[2]
+				return
 		elapsed += delta
 		percent = mini(100,int(100.0*elapsed/duration)) if duration>0 else 100
 		if percent==100:
 			duration = -1.0
+		if core:
+			compare("progress",progress,[elapsed,duration,percent])
 
 func finish():
+	if bridge():
+		core.finish()
+	if not core or mode=="compare":
+		script_finish()
+	if core:
+		sync_selection()
+
+func script_finish():
 	pending = false
 	ready = true
 
 func details() -> String:
+	if not bridge():
+		return script_details()
+	var result:String = core.details(goods)
+	if mode=="native":
+		return result
+	var expected := script_details()
+	compare("details",result,expected)
+	return expected
+
+func script_details() -> String:
 	if not selected:
 		return ""
 	var lines := PackedStringArray(["Tiêu hao %d · Kinh nghiệm +%d"%[recipe.Cost,recipe.ExpGain]])
@@ -166,7 +311,7 @@ func details() -> String:
 	for row in recipe.ListStuffRequest:
 		var id := int(row.ItemTemplateID)
 		if items.has(str(id)):
-			lines.append("%s · %d/%d"%[items[str(id)].Name,quantity(id),row.Number])
+			lines.append("%s · %d/%d"%[items[str(id)].Name,script_quantity(id),row.Number])
 	return "\n".join(lines)
 
 func observe(session:Dictionary):
@@ -180,6 +325,16 @@ func observe(session:Dictionary):
 			finish()
 
 func status() -> Dictionary:
+	if not bridge():
+		return script_status()
+	var result:Dictionary = core.status(skills,energy,automatic)
+	if mode=="native":
+		return result
+	var expected := script_status()
+	compare("status",result,expected)
+	return expected
+
+func script_status() -> Dictionary:
 	var points := "Tinh lực %d"%energy[1] if gene==1 else "Hoạt lực %d"%energy[0]
 	var skill:Dictionary = skills.get(displayed_skill,{})
 	var skill_level:int = skill.get(2,-1)
