@@ -10,6 +10,7 @@ void register_entry();
 void register_framing();
 void register_navigation();
 void register_travel();
+void register_spatial();
 void register_tasks();
 void register_commerce();
 void register_crafting();
@@ -62,6 +63,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_framing();
         register_navigation();
         register_travel();
+        register_spatial();
         register_tasks();
         register_commerce();
         register_crafting();
