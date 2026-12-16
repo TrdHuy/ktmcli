@@ -46,6 +46,7 @@ static func run(session_type,wire,loot_type):
 	assert(not queue.live and not queue.expires)
 	print("PASS queued drops, duplicate frame and id, nearest selection and synced expiry")
 
+	batched_expiry(session_type)
 	driver.ingest(packet+next+packet)
 	driver.ingest(wire.frame(148,"31:9"))
 	assert(queue.pending.size()==1 and not queue.live)
@@ -68,3 +69,31 @@ static func run(session_type,wire,loot_type):
 	driver.free()
 	session.free()
 	print("PASS removal before and after spawn, map reset and id reuse")
+
+# Compare against the scene manager with a budget of one. A frame yields
+# before the third entry, even if the previous pass ended on another frame.
+static func batched_expiry(session_type):
+	var session = session_type.new()
+	var queue = session.driver.population.packs
+	queue.catalog = {"106":{}}
+	for row in [[5,500,31],[10,1000,31],[15,1500,32]]:
+		queue.pending.append({2:row[2],5:106})
+		queue.advance(row[0],row[1],0)
+	queue.advance(16,60499,0)
+	queue.advance(17,60500,0)
+	queue.advance(18,61499,0)
+	queue.advance(19,61500,0)
+	assert(queue.live.is_empty())
+	for frame in range(20,56,5):
+		queue.pending.append({2:frame,5:106})
+		queue.advance(frame,62000,0)
+	queue.expires[20] += 1
+	for row in [
+		[56,[20,30,35,40,45,50,55]],[57,[20,40,45,50,55]],[58,[20,50,55]],
+		[59,[20,55]],[60,[55]],[61,[]],[62,[]]
+	]:
+		queue.advance(row[0],122000 if row[0]==56 else 122001,0)
+		assert(queue.live.keys()==row[1] and queue.expires.keys()==row[1])
+	session.driver.free()
+	session.free()
+	print("PASS drop render budget, duplicate slots, removal order and delayed insertion")

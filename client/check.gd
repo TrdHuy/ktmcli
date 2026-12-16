@@ -3987,7 +3987,10 @@ func check_loot():
 	assert(not pop.drops and not pop.packs.expires)
 	pop.receive(147,Codec.encode("new_goods_pack_data",{2:33,5:106}),55)
 	pop.packs.advance(15,deadline,0)
-	pop.packs.advance(16,pop.packs.expires[33],0)
+	var next_expiry:int = pop.packs.expires[33]
+	pop.packs.advance(16,next_expiry,0)
+	assert(pop.drops.has(33))
+	pop.packs.advance(17,next_expiry,0)
 	assert(not pop.drops)
 	driver.free()
 
