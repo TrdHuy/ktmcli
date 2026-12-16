@@ -15,6 +15,8 @@ class KtmTiming : public RefCounted {
 
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("adjusted_offset", "offset", "command", "role", "body", "now"), &KtmTiming::adjusted_offset);
+        ClassDB::bind_method(D_METHOD("stamp_for", "offset", "local_ms"), &KtmTiming::stamp_for);
         ClassDB::bind_method(D_METHOD("enter", "now"), &KtmTiming::enter);
         ClassDB::bind_method(D_METHOD("due", "command", "now"), &KtmTiming::due);
         ClassDB::bind_method(D_METHOD("sent", "command", "now"), &KtmTiming::sent);
@@ -33,6 +35,22 @@ protected:
     }
 
 public:
+    // The driver owns the offset across reconnects. Do not reset ping deadlines.
+    int64_t adjusted_offset(int64_t offset, int command, int64_t role, const String& body, int64_t now) const {
+        net::Sync mode;
+        switch (command) {
+            case 105: mode = net::Sync::initial; break;
+            case 831: mode = net::Sync::periodic; break;
+            case 832: mode = net::Sync::server; break;
+            default: return offset;
+        }
+        net::Timing clock(offset);
+        clock.adjust(role, ktmbridge::utf8(body), now, mode);
+        return clock.offset();
+    }
+    int64_t stamp_for(int64_t offset, int64_t local_ms) const {
+        return net::Timing(offset).verification_stamp(local_ms);
+    }
     void enter(int64_t now) { timer.enter(now); }
     bool due(int command, int64_t now) { return timer.due(command, now); }
     void sent(int command, int64_t now) { timer.sent(command, now); }
