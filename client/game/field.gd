@@ -1405,7 +1405,7 @@ func update_player(event:Dictionary):
 		var walk = Motion.new()
 		walk.facing = event.direction
 		players[id] = {"combat_pose":RoleAction.spawned(),"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
-			"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
+			"role_record":event.get("role_record"),"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
 	elif players.has(id):
 		var other:Dictionary = players[id]
 		if event.has("relocate"):
