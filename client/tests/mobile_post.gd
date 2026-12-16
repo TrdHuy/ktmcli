@@ -82,14 +82,15 @@ static func gpu(root,camera):
 	var actual := scan(image)
 	for x in actual.size():
 		var u := (x+0.5)*row.size()/actual.size()-0.5
-		var energy := maxf(0.0,sqrt(sample(row,u))-0.5)
-		var expected := sqrt(baseline.get_pixel(x,180).r)+pow(energy*0.3,2)
-		assert(absf(actual[x]-expected*expected)<=0.009,"composite pixel %d"%x)
+		# The scene is authored in Gamma. Threshold directly in that space.
+		var energy := maxf(0.0,sample(row,u)-0.5)
+		var expected := baseline.get_pixel(x,180).r+energy*0.3
+		assert(absf(actual[x]-expected)<=0.009,"composite pixel %d expected %f got %f"%[x,expected,actual[x]])
 	assert(actual[100]>baseline.get_pixel(100,180).r+0.02)
 	assert(is_equal_approx(actual[500],baseline.get_pixel(500,180).r))
 	var base := baseline.get_pixel(100,180)
-	var green := sqrt(base.g)+pow(0.3*(sqrt(base.r)-0.5),2)*base.g/base.r
-	assert(absf(image.get_pixel(100,180).g-green*green)<=0.009)
+	var green := base.g+0.3*(base.r-0.5)*base.g/base.r
+	assert(absf(image.get_pixel(100,180).g-green)<=0.009)
 	for level in [0,1,2,1,3]:
 		camera.configure(level)
 		if level in [2,3]:
