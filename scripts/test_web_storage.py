@@ -8,12 +8,13 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
 import shutil
-import subprocess
 import tempfile
 import threading
 from zipfile import ZipFile, ZIP_DEFLATED
 
 from playwright.sync_api import sync_playwright
+
+from export_web import export_probe
 
 HERE = Path(__file__).resolve().parent
 
@@ -44,24 +45,7 @@ renderer/rendering_method="gl_compatibility"
 [node name="Probe" type="Node"]
 script = ExtResource("1")
 """)
-    with ZipFile(tpz) as archive:
-        template = archive.extract("templates/web_nothreads_debug.zip", tmp)
-    (source / "export_presets.cfg").write_text(f"""[preset.0]
-name="Web"
-platform="Web"
-runnable=true
-export_filter="all_resources"
-[preset.0.options]
-custom_template/debug="{template}"
-variant/extensions_support=false
-variant/thread_support=false
-html/export_icon=false
-""")
-    env = dict(PATH=os.environ["PATH"], HOME=str(tmp), XDG_DATA_HOME=str(tmp / "data"))
-    result = subprocess.run([godot, "--headless", "--path", source, "--export-debug", "Web", site / "index.html"],
-                            env=env, capture_output=True, text=True, timeout=60)
-    if result.returncode or not (site / "index.html").exists():
-        raise RuntimeError(result.stdout[-400:] + result.stderr[-900:])
+    export_probe(source, site, godot, tpz)
     # Synthetic map metadata and two independent grid buffers. Hash the
     # actual ZIP bytes to exercise the production staging and cache paths.
     points = json.dumps(dict(npc=[], monster=[], gather=[], portal=[])).encode()

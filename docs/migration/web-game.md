@@ -38,3 +38,9 @@ python3 scripts/test_web_game.py --assets out/http/v2 --sign-in --enter-map --ev
 ```
 
 Bài test bấm nút vào game trong Chromium, kiểm tra ba lệnh tiếp theo 104, 105, 106 rồi chờ màn tải đóng. Nhân vật giả ở cấp 10, tọa độ máy chủ (7800, 3400) trên bản đồ 6, có 42 tiền, 45 sinh lực và 60 nội lực. Các chỉ số này lấy từ dữ liệu thử. Bài test chưa mô phỏng người chơi khác, NPC hay chiến đấu.
+
+## Đối chiếu protobuf trong WebAssembly
+
+Trong môi trường kiểm thử Gateway, chạy `python3 scripts/test_web_gateway.py`. Đặt `G` trỏ tới cùng Godot đã dùng để xuất game. Bài test dùng chung preset Web đơn luồng với game và trình kiểm thử bộ nhớ trình duyệt. Trình kiểm thử Gateway chỉ xuất một cảnh nhỏ để giảm thời gian khởi động.
+
+Phần tham chiếu .NET đọc các kiểu dữ liệu và bộ mã hóa từ nguồn đã ghim, tạo chín mẫu giả cho đăng nhập, đăng ký và xác nhận phiên. Bốn mẫu đầu phải trùng với các byte của bài test gốc. Godot trong Chromium giải mã từng mẫu, đối chiếu từng trường rồi mã hóa lại để so từng byte protobuf. Mẫu văn bản dài được so sau khi giải nén. Thời gian 64 bit được truyền qua JavaScript dưới dạng chuỗi để tránh làm tròn. Bài test không đọc thông tin đăng nhập đã lưu của người chơi.

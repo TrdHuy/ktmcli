@@ -1,18 +1,22 @@
 """Run the actual web transport against the pinned loopback Gateway in Chromium."""
 
+from base64 import b64decode
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 import threading
-import zipfile
 
 from playwright.sync_api import sync_playwright
+from export_web import export_probe
+from inputs import read
 from test_gateway import HERE, run
+from test_headless_journey import build
 
 
 class Quiet(SimpleHTTPRequestHandler):
@@ -38,29 +42,39 @@ def build_site(godot, root, site):
         '[node name="Peer" type="Node"]\nscript = ExtResource("1")\n')
     (root / "project.godot").write_text('config_version=5\n[application]\nconfig/name="LoopbackPeer"\n'
         'run/main_scene="res://peer.tscn"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n')
-    template = root.parent / "web.zip"
-    with zipfile.ZipFile(os.environ["GODOT_TPZ"]) as z:
-        template.write_bytes(z.read("templates/web_nothreads_debug.zip"))
-    (root / "export_presets.cfg").write_text('[preset.0]\nname="Web"\nplatform="Web"\n'
-        'export_filter="all_resources"\ninclude_filter=""\nexclude_filter=""\n[preset.0.options]\n'
-        f'custom_template/debug="{template}"\nvariant/thread_support=false\n')
-    subprocess.run([godot, "--headless", "--path", str(root), "--export-debug", "Web",
-                    str(site / "index.html")], check=True, timeout=90)
+    export_probe(root, site, godot, os.environ["GODOT_TPZ"])
 
 
-def check(page, fixture):
+def dto_samples(root):
+    env = dict(PATH=os.environ["PATH"], HOME=str(root), DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_NOLOGO="1")
+    command = build(root, env, HERE / "reference/DtoProbe.cs")
+    rows = [json.loads(line) for line in subprocess.check_output(command, env=env, timeout=10).splitlines()]
+    # Keep the four original contracts tied to the pinned source, not just to the current serializer.
+    pinned = read("Client", "tests/ClientBaseline/DtoTests.cs").decode("utf-8-sig")
+    vectors = [bytes.fromhex(h) for h in re.findall(r'WireHex.Decode\("([0-9A-Fa-f]+)"', pinned)]
+    probe = read("Client", "tools/WebGLProbe/CodecProbe.cs").decode("utf-8-sig")
+    wire = [b64decode(row["wire"], validate=True) for row in rows]
+    assert len(rows) == 9 and wire[:4] == vectors[:4] and wire[-1][0] == 0x78
+    assert wire[0] == bytes.fromhex(re.search(r'dtoBytes = Hex\("([0-9A-Fa-f]+)"', probe)[1])
+    return rows
+
+
+def check(page, samples, fixture):
     data = json.loads(fixture)
     key = "127.0.0.1:" + str(data["port"])
     page.add_init_script("Object.assign(window," + json.dumps({
-        "peerPort": data["port"], "gatewayRoutes": {key: data["endpoint"]},
+        "dtoSamples": json.dumps(samples), "peerPort": data["port"], "gatewayRoutes": {key: data["endpoint"]},
         "gatewayTickets": {key: data["ticket"]}}) + ")")
     page.goto(data["origin"], wait_until="domcontentloaded")
     page.wait_for_function("window.peerResult === 'pass'", timeout=14000)
+    assert page.evaluate("window.dtoCount") == len(samples), "DTO encode/decode mismatch"
+    print("PASS Chromium WebAssembly DTO vectors", len(samples))
 
 
 def main():
     godot = os.environ.get("G", "godot")
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        samples = dto_samples(Path(tmp))
         site = Path(tmp) / "site"
         site.mkdir()
         export(godot, Path(tmp) / "project", site)
@@ -69,7 +83,7 @@ def main():
         with ThreadingHTTPServer(("127.0.0.1", 23881), partial(Quiet, directory=str(site))) as http:
             threading.Thread(target=http.serve_forever, daemon=True).start()
             try:
-                run(godot, partial(check, page))
+                run(godot, partial(check, page, samples))
             finally:
                 http.shutdown()
                 browser.close()

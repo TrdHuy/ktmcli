@@ -7,11 +7,31 @@ const Link = preload("res://infra/network/driver/browser_link.gd")
 func _initialize():
 	verify.call_deferred()
 
+func dto_count(payload:String) -> int:
+	var rows = JSON.parse_string(payload)
+	if not rows is Array:
+		return -1
+	for row in rows:
+		var model:String = row.model
+		var fields := Proto.initial(model)
+		for i in row.fields.size():
+			var value = row.fields[i]
+			fields[i+1] = int(value) if fields[i+1] is int else value
+		var wire := Marshalls.base64_to_raw(row.wire)
+		var raw := Proto.unwrap(wire)
+		if Proto.decode(model,raw)!=fields or Proto.encode(model,fields)!=raw:
+			push_error("DTO byte mismatch: "+model)
+			return -1
+		if model=="client_verify_siddata" and Proto.verify(fields[1],fields[2],fields[3])!=raw:
+			return -1
+	return rows.size()
+
 func verify():
 	var config:Dictionary
 	var page
 	if OS.has_feature("web"):
 		page = JavaScriptBridge.get_interface("window")
+		page.dtoCount = dto_count(page.dtoSamples)
 		config = {"port":int(page.peerPort)}
 	else:
 		config = JSON.parse_string(OS.read_string_from_stdin())
