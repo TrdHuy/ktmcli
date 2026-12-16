@@ -228,6 +228,8 @@ func session(data:Dictionary):
 	motion.cancel()
 	for group in [players,creatures,fallen]:
 		for actor in group.values():
+			if actor.has("posture"):
+				actor.posture.stop_trail()
 			if actor.has("motion"):
 				actor.motion.cancel()
 	players.clear()
@@ -240,6 +242,7 @@ func session(data:Dictionary):
 	conditions = Conditions.new()
 	leader_pose.reset()
 	background.reset()
+	sprites.shine.active.clear()
 	posture.cancel()
 	suit = {}
 	last_outfit = ""
@@ -1153,6 +1156,9 @@ var fallen := {}
 func release_actor(group:Dictionary,id:int):
 	if is_same(group,players):
 		background.remove(id)
+		sprites.shine.active.erase(id)
+		if group.get(id,{}).has("posture"):
+			group[id].posture.stop_trail()
 	if not group.has(id):
 		return
 	if is_same(group,players):

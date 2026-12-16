@@ -97,6 +97,7 @@ static func run(root,Field,Spells,Session,Proto,Wire):
 	assert(track.pose=="FightStand")
 	check_playback(game,attack)
 	check_turns(game)
+	check_activation_glow(game)
 	check_effects(game.magic,attack)
 	driver.free()
 	game.free()
@@ -214,3 +215,49 @@ static func check_turns(game):
 	track.advance(0,true,false,false,false,actor.motion.facing,0)
 	assert(track.facing==6 and track.pose=="Magic")
 	print("PASS direction changes restart the visible clip once and keep action deadlines")
+
+static func check_activation_glow(game):
+	var sheet := ImageTexture.create_from_image(Image.create(16,16,false,Image.FORMAT_RGBA8))
+	var left := [0,sheet,[0,0,8,8,0,0],8]
+	var right := [1,sheet,[8,0,8,8,0,0],9]
+	var glow = game.sprites.shine
+	var style := {"threshold":20,"category":11,"star":Color.WHITE,"from":Color.RED,"to":Color.GREEN}
+	var spawn := {"peer":20,"spawn":Vector2.ZERO,"direction":2,"speed":5,"sex":0,"hp":20,"name":"Peer"}
+	game.update_player(spawn)
+	var data := {"elapsed":0.0,"outfit":[left,right],"glow":style,
+		"players":[{"id":20,"glow":style,"parts":[left,right]}]}
+	glow.begin(data)
+	for cycle in 3:
+		data.elapsed += 0.21
+		glow.begin(data)
+		assert(glow.batch(20,left,Vector2.ZERO,Color.WHITE))
+		assert(glow.batch(20,right,Vector2.ZERO,Color.WHITE))
+		var stale = capture_layers(game,sheet)
+		game.update_player(spawn)
+		assert(stale.frames.is_empty() and game.sprites.trail_slots.idle.size()==20)
+		glow.begin(data)
+		assert(glow.batch(0,right,Vector2.ZERO,Color.WHITE))
+		assert(not glow.batch(20,left,Vector2.ZERO,Color.WHITE))
+		assert(not glow.batch(20,right,Vector2.ZERO,Color.WHITE))
+	game.update_player({"peer":20,"leave":true})
+	assert(not glow.active.has(20))
+	game.update_player(spawn)
+	var stale = capture_layers(game,sheet)
+	game.session({"phase":"loading_region"})
+	assert(glow.active.is_empty() and stale.frames.is_empty())
+	assert(game.sprites.trail_slots.idle.size()==20)
+	print("PASS renewed actor glow timers, both hands, independent leader and scene release")
+
+static func capture_layers(game,sheet):
+	var peer:Dictionary = game.players[20]
+	var jump := {"flight":true,"point":Vector2(10,0),"duration":0.5}
+	peer.posture.receive(jump,peer.point,peer.motion,true)
+	# The previous render still holds the trail when an ID is replaced
+	# or a scene closes. All eleven renderer slots must return immediately.
+	var parts := []
+	for layer in [0,1,5,6,7,8,9,12,13,14,16]:
+		parts.append([0,sheet,[0,0,8,8,0,0],layer])
+	var old = peer.posture.trail
+	old.capture(peer.point,Color.WHITE,parts,game.sprites.trail_slots)
+	assert(old.frames[0].layers.size()==11 and game.sprites.trail_slots.idle.size()==9)
+	return old
