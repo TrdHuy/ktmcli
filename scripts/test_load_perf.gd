@@ -3,10 +3,35 @@ extends SceneTree
 const Perf = preload("res://infra/network/driver/load_performance.gd")
 const Driver = preload("res://infra/network/driver/session.gd")
 
+class Observed extends Perf:
+	var reports := []
+	func write(id:int,stage:String,detail:String):
+		reports.append([id,stage,detail])
+
+func check_spans():
+	var trace := Observed.new()
+	var idle = trace.measure()
+	trace.enabled = true
+	trace.begin("startup")
+	var task = trace.measure()
+	trace.end_span(idle,"idle")
+	assert(trace.reports.size()==1)
+	trace.send(104)
+	trace.receive(104," cached=1")
+	trace.receive(104)
+	var reply:Array = trace.reports.back()
+	assert(reply[0]==1 and reply[1]=="server_receive" and reply[2].begins_with("ms="))
+	assert(reply[2].ends_with(" command=init_game cached=1") and trace.reports.size()==3)
+	trace.begin("enter_game")
+	trace.end_span(task,"archive")
+	assert(trace.reports.back()[0]==1 and trace.reports.back()[1]=="archive")
+	assert(trace.active==2 and trace.previous=="begin")
+
 func _initialize():
 	check.call_deferred()
 
 func check():
+	check_spans()
 	assert(not Perf.requested(false,"?ktmLoadPerf=1",true))
 	assert(not Perf.requested(true,"?ktmLoadPerf=10",false))
 	assert(Perf.requested(true,"?x=1&ktmLoadPerf=1",false))
