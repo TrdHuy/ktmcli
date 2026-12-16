@@ -19,6 +19,7 @@ var started := false
 var world_tab_open := false
 var waiting := false
 var previous := ""
+var login_wait := ""
 var map_entry := preload("res://game/actors/map_entry.gd").new()
 var server_ms := 0
 
@@ -623,6 +624,12 @@ func observe_browser():
 		ids.append("dialog")
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
+func show_login_wait(stage:String):
+	if stage==login_wait:
+		return
+	login_wait = stage
+	ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting(stage))
+
 func show_scene_retry(phase:String,loading:Dictionary={}):
 	var serial := infra.scene_prompt() if phase=="playing" else 0
 	var dialog = ui.client_dialog
@@ -794,7 +801,9 @@ func _process(delta):
 				ui.show_session(session)
 			if session.phase=="servers":
 				ui.servers.last_error = session.failure
-			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure",""),session.get("failure_title","")))
+			login_wait = ""
+			if session.phase!="authenticating":
+				ui.client_dialog.present(Dialog.session(session.phase,session.get("failure",""),session.get("failure_title","")))
 		game.session(session)
 		if session.phase=="playing":
 			infra.perf.mark("presentation_begin")
@@ -806,6 +815,8 @@ func _process(delta):
 			if restored:
 				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
+	if session.phase=="authenticating":
+		show_login_wait(session.get("login_wait","login"))
 	show_scene_retry(session.phase,session.get("loading",{}))
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()

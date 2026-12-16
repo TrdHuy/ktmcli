@@ -12,10 +12,51 @@ class Offline extends "res://infra/network/driver/session.gd":
 		sdk_unavailable = down
 		return {}
 
+class Waiting extends "res://infra/network/driver/session.gd":
+	var stages := []
+
+	func connect_qa() -> bool:
+		return true
+
+	func request(command:int,_body:String) -> PackedByteArray:
+		stages.append([command,login_wait])
+		match command:
+			20:
+				return "7:mock:mock:0".to_utf8_buffer()
+			100:
+				return "3".to_utf8_buffer()
+			101:
+				return "1:9$0$0$Mock$5$0$".to_utf8_buffer()
+		assert(false)
+		return PackedByteArray()
+
+func check_waiting():
+	var scene := preload("test_advertise_item.gd").Scene.new()
+	root.add_child(scene)
+	var session = scene.infra.connection
+	session.driver.free()
+	var driver := Waiting.new()
+	session.driver = driver
+	session.add_child(driver)
+	session.phase = "authenticating"
+	assert(await driver.open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}))
+	assert(driver.stages==[[20,"server"],[100,"roster"],[101,"role_list_sent"]])
+	var dialog = scene.ui.client_dialog
+	for step in [["login","Đang kiểm tra"],["server","Đang kết nối tới Server..."],["roster","Đang tải danh sách nhân vật"]]:
+		driver.login_wait = step[0]
+		scene.show_login_wait(scene.infra.session().login_wait)
+		assert(dialog.visible and dialog.current.content.begins_with(step[1]))
+		assert(not dialog.accept.visible and not dialog.cancel.visible)
+	driver.login_wait = "role_list_sent"
+	scene.show_login_wait(scene.infra.session().login_wait)
+	assert(not dialog.visible and not dialog.events)
+	scene.free()
+
 func _initialize():
 	verify.call_deferred()
 
 func verify():
+	await check_waiting()
 	var form := Form.new()
 	var popup := Dialog.new()
 	root.add_child(form)

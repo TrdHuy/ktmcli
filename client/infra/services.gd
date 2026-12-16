@@ -256,6 +256,8 @@ func session(watch:=0) -> Dictionary:
 	connection.driver.population.watch = watch
 	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()
+	if data.phase=="authenticating":
+		data.login_wait = connection.driver.login_wait
 	if data.phase!="playing":
 		if data.phase!="loading_region" and content.packages.active:
 			content.retire_index()
