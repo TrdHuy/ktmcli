@@ -210,16 +210,25 @@ func outfit() -> Dictionary:
 	busy = false
 	return result
 
+# Record transitions at the source. A cached track may be ready before
+# the next frame samples the loading panel.
+static func region_stage(progress:Dictionary,stage:String):
+	progress.stage = stage
+	if progress.has("measure"):
+		if not progress.measure.has("region_stages"):
+			progress.measure.region_stages = []
+		progress.measure.region_stages.append([stage,Time.get_ticks_msec()])
+
 # Only the foreground map owns music and a visible loading screen.
 func prepare_region(id:int,progress:Dictionary):
 	if not progress.has("actors"):
 		return
-	progress.stage = "initialize"
+	region_stage(progress,"initialize")
 	await get_tree().process_frame
 	if not progress.has("track"):
-		progress.stage = "music"
+		region_stage(progress,"music")
 		progress.track = await soundtrack(id,progress.get("measure"))
-	progress.stage = "components"
+	region_stage(progress,"components")
 	await get_tree().process_frame
 
 func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
@@ -255,7 +264,7 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 					continue
 				progress.done = progress.total
 				if progress.has("actors") and progress.get("response_code")==200:
-					progress.stage = "unpack"
+					region_stage(progress,"unpack")
 					await get_tree().process_frame
 				await prepare_region(id,progress)
 				if progress.has("measure"):

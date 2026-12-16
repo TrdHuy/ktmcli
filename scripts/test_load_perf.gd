@@ -24,6 +24,11 @@ func check():
 	perf.receive(104)
 	perf.loading(6)
 	assert(perf.active==1 and perf.destination==6 and not perf.requests)
+	var then:int = perf.changed
+	perf.prepared(2,{"region_stages":[["music",then]]})
+	assert(perf.previous=="overlay_open")
+	perf.prepared(1,{"region_stages":[["initialize",then],["music",then],["components",then]]})
+	assert(perf.previous=="map_tiles" and perf.stages.ends_with(" scene_objectsMs=0 map_musicMs=0"))
 	perf.mark("initial_window")
 	var stages:String = perf.stages
 	perf.mark("initial_window")

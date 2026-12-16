@@ -85,6 +85,20 @@ func transition(service,id:int,cancel:=false):
 				cancelled = true
 		await process_frame
 	cover.free()
+	# The music read returns synchronously, so the panel never sees that
+	# stage. The diagnostic timings must still include it exactly once.
+	var expected := ["scene_objects","map_music","map_tiles"]
+	if not service.broken:
+		expected.append("minimap")
+	if not cancel and not service.broken:
+		expected.append_array(["map_2d_ready","wait_server"])
+	var stages:String = service.perf.stages+" "+service.perf.previous+"Ms="
+	var cursor := -1
+	for stage in expected:
+		var key:String = " "+stage+"Ms="
+		assert(stages.count(key)==1 and stages.find(key)>cursor,stages)
+		cursor = stages.find(key)
+	assert((" map_2d_readyMs=" in stages)==(not cancel and not service.broken))
 	if service.broken:
 		assert(service.connection.phase=="resource_error" and service.decoded.back()==[service.broken,false])
 		assert("minimap" not in history and not service.music.stream and not service.local_preview)
