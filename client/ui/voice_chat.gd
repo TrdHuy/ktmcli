@@ -6,7 +6,7 @@ var close := Button.new()
 var record := Button.new()
 var preview := Button.new()
 var send := Button.new()
-var discard := ConfirmationDialog.new()
+var prompt := preload("res://ui/decision_popup.gd").new()
 var events := []
 var browser := OS.has_feature("web")
 var available := false
@@ -33,11 +33,8 @@ func _ready():
 	preview.pressed.connect(play)
 	send.pressed.connect(submit)
 	close.pressed.connect(ask_close)
-	add_child(discard)
-	discard.dialog_text = "Tin nhắn vẫn chưa được gửi đi, xác nhận đóng khung?"
-	discard.ok_button_text = "Đóng"
-	discard.cancel_button_text = "Hủy"
-	discard.confirmed.connect(dismiss)
+	add_child(prompt)
+	prompt.dialog.accept.pressed.connect(resolve)
 	visibility_changed.connect(release_hidden)
 	completed(false)
 
@@ -78,10 +75,16 @@ func submit():
 	if available:
 		events.append({"op":"voice_send"})
 		dismiss()
+	else:
+		prompt.notice("Không có đoạn thu âm nào, không thể gửi đi!")
+
+func resolve():
+	if prompt.confirmed().get("action")=="discard":
+		dismiss()
 
 func ask_close():
 	if available:
-		discard.popup_centered()
+		prompt.confirm("Thông báo","Tin nhắn vẫn chưa được gửi đi, xác nhận đóng khung?",{"action":"discard"})
 	else:
 		dismiss()
 
@@ -92,7 +95,7 @@ func release_hidden():
 
 func dismiss():
 	panel.hide()
-	discard.hide()
+	prompt.close()
 	record.set_pressed_no_signal(false)
 	record.text = "Ghi âm"
 	completed(false)
