@@ -320,7 +320,7 @@ func people_request(intent:Dictionary) -> bool:
 
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/core_team.gd").new()
-var duel = preload("res://infra/network/driver/duel.gd").new()
+var duel = preload("res://infra/network/driver/core_duel.gd").new()
 var trade = preload("res://infra/network/driver/trade.gd").new()
 var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
 var stalls = preload("res://infra/network/driver/stalls.gd").new()
@@ -1020,7 +1020,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	family.clear()
 	mail.clear()
 	friends.clear()
-	duel = preload("res://infra/network/driver/duel.gd").new()
+	duel = preload("res://infra/network/driver/core_duel.gd").new()
 	preferences.data = {}
 	preferences.needs_save = false
 	boards.clear()
@@ -1506,7 +1506,7 @@ func map_change(payload:PackedByteArray):
 			rejection = {}
 			portal_error = ""
 			conversion.leave(role_id,trade,stalls,team)
-			duel = preload("res://infra/network/driver/duel.gd").new()
+			duel = preload("res://infra/network/driver/core_duel.gd").new()
 			people.clear()
 			boards.clear()
 			challenge = null
