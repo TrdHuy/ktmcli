@@ -68,6 +68,7 @@ var striking := false
 var action := ""
 var age := 0.0
 var elapsed := 0.0
+var glow_elapsed := 0.0
 var clips := {}
 var base_clips := {}
 var title := "Thiếu hiệp"
@@ -1006,6 +1007,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	display_queue.advance()
 	pad_margin = margin
 	step(minf(dt,0.1),dt)
+	# The 100 ms movement cap must not slow renderer waits.
+	glow_elapsed += dt
 	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones,terrain.side,motion.interpolating() or is_flying())
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
@@ -1024,7 +1027,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
 	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
-		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
+		"age":age,"elapsed":elapsed,"glow_elapsed":glow_elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	if online:
 		if scene_marks.live or scene_marks.incoming:

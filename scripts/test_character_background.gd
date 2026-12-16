@@ -17,6 +17,7 @@ func icon(state:Dictionary,session:Dictionary) -> String:
 func verify():
 	check_role_slots()
 	await gear_timing()
+	check_glow_clock()
 	check_reuse()
 	await activation()
 	var state := {"title":"Local","hero":Vector2.ZERO,"focus":Vector2(300,100),"zoom":1.0,
@@ -404,3 +405,29 @@ func check_role_slots():
 	background.reset()
 	assert(not background.samples)
 	print("PASS character header FIFO, duplicate return, color reset and full-group replacement")
+
+# Presentation waits on frame time, independent of the capped movement step.
+func check_glow_clock():
+	var game := preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.armed = false
+	game.clips = {"FreeNormalStand":{"count":10,"period":100}}
+	game.base_clips = game.clips
+	game.tables = {"maps":{"6":{"Name":"Test"}}}
+	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	var hand := [0,sheet,[0,0,8,8,0,0],9]
+	var style := {"star":Color.WHITE,"threshold":1,"to":Color.GREEN}
+	var glow = game.sprites.shine
+	for interval in [1.0/60.0,0.2,0.199]:
+		glow.clear()
+		for i in (13 if interval<0.1 else 2):
+			game.advance(interval if i else 0.0,{"actors":0},0)
+			game.state.outfit = [hand]
+			game.state.glow = style
+			glow.begin(game.state)
+			var mesh = glow.batch(0,hand,Vector2.ZERO,Color.WHITE)
+			assert((mesh!=null)==(interval*i>=0.2),"glow interval %f frame %d"%[interval,i])
+	game.free()
+	print("PASS hand glow at 200 ms including slow frames and 60 Hz accumulation")
