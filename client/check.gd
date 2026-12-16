@@ -1228,6 +1228,11 @@ func check_steering():
 	print("PASS movement correction, speed change, stop distance and final direction")
 
 func compare_gait(path:String):
+	var factions := preload("res://tests/faction_rules.gd").new()
+	const Card = preload("res://game/inspection.gd")
+	const Target = preload("res://game/auto_target.gd")
+	const PALETTES = [preload("res://ui/contact_row.gd").COLORS,preload("res://ui/ranking_row.gd").COLORS,
+		preload("res://ui/mini_team.gd").SCHOOL_COLORS,preload("res://ui/account/login/role_choices.gd").COLORS]
 	var timing := preload("res://game/actors/skill_timing.gd").new()
 	timing.confirm({},1000)
 	const Motion = preload("res://game/motion.gd")
@@ -1235,7 +1240,9 @@ func compare_gait(path:String):
 	var count := 0
 	while file.get_position()<file.get_length():
 		var row:Dictionary = JSON.parse_string(file.get_line())
-		if row.has("readyMs"):
+		if row.has("id"):
+			factions.compare(row,Card,Target,PALETTES)
+		elif row.has("readyMs"):
 			timing.update({"attack_speed":int(row.speed)},{})
 			var threshold := 1000+int(row.readyMs)
 			assert(not timing.ready(threshold-1) and timing.ready(threshold))
