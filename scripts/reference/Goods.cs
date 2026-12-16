@@ -178,6 +178,35 @@ IEnumerable<object> EngravingCases() {
             description=KTGlobal.InitSignetProperty(row,item)};
     }
 }
+IEnumerable<object> TooltipCases() {
+    GameServer.KiemVu.Utilities.PropertyDefine.Parse(XElement.Load("symbols.xml"));
+    static List<int> Offsets(int n) => Enumerable.Range(0,n*3).Select(i=>(i%5)-1).ToList();
+    var role = Global.Data.RoleData;
+    role.GoodsDataList = new();
+    role.FactionID = -1;
+    var groups = Loader.Items.Values.Where(x=>x.IsEquip && x.DetailType is >=1 and <=12)
+        .GroupBy(x=>(x.DetailType,x.ListBasicProp?.Count,x.HiddenProp?.Count,x.GreenProp?.Count,x.ListEnhance?.Count));
+    foreach(var group in groups)
+    foreach(var item in new[]{group.First(),group.Last()}.Distinct())
+    foreach(bool rolled in new[]{false,true}) {
+        int id = item.ItemID, element = 1+(id%5), forge = rolled ? 3 : 0;
+        var sample = new ItemGenByteData {
+            BasicPropCount=item.ListBasicProp?.Count??0,GreenPropCount=item.GreenProp?.Count??0,
+            HiddenProbsCount=item.HiddenProp?.Count??0
+        };
+        sample.BasicPropValue = Offsets(sample.BasicPropCount);
+        sample.GreenPropValue = Offsets(sample.GreenPropCount);
+        sample.HiddenProbsValue = Offsets(sample.HiddenProbsCount);
+        var payload = rolled?Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(sample)):"";
+        var row = new GoodsData {GoodsID=id,Series=element,Forge_level=forge};
+        bool mount = item.DetailType==12;
+        yield return new {id,element,forge,rolled,sample,mount,
+            attrs=mount ? KTGlobal.InitHorseProperty(item,payload,element) :
+                KTGlobal.InitEquipBaseAttributes(payload,item,element,forge)
+                +KTGlobal.InitEquipHiddenProbs(payload,item,element,forge),
+            enhance=KTGlobal.InitEquipEnhance(row,item)};
+    }
+}
 IEnumerable<object> ShopCases() {
     var role = Global.Data.RoleData;
     Loader.Reputes = Repute.Parse(XElement.Load("repute.xml"));
@@ -218,7 +247,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), descriptions = TooltipCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));
@@ -326,4 +355,19 @@ static class Global {
     public static class Data {
         public static RoleData RoleData = new();
     }
+}
+
+// Synthetic decoded rolls exercise tooltip presentation only. Wire format
+// and base64 decoding are covered by the inventory packet tests.
+class ItemGenByteData {
+    public int BasicPropCount {get; set;}
+    public List<int> BasicPropValue {get; set;}
+    public int GreenPropCount {get; set;}
+    public List<int> GreenPropValue {get; set;}
+    public int HiddenProbsCount {get; set;}
+    public List<int> HiddenProbsValue {get; set;}
+}
+static class DataHelper {
+    public static T BytesToObject<T>(byte[] data,int offset,int length) =>
+        JsonSerializer.Deserialize<T>(data.AsSpan(offset,length));
 }

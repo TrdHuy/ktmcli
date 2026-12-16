@@ -136,7 +136,7 @@ func format_property(name:String,values:Array,symbols:Dictionary,colored:bool) -
 	return text
 
 static func arguments(values:Array) -> Array:
-	return ["%+d"%values[0],float(int(values[1]*10.0/18.0))/10.0,values[2]]
+	return ["%+d"%values[0],Effects.argument("1/18",values,{}),values[2]]
 
 static func scale_roll(base:Dictionary,upgraded:Dictionary,field:String,roll:int) -> int:
 	if roll==-1:
