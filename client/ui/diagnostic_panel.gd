@@ -10,6 +10,19 @@ const TAGS := {
 	"warning":["ERROR","ff1f1f"],"error":["ERROR","ffea70"],"exception":["EXCEPTION","ffb92e"]
 }
 
+enum Severity { LOG, SUCCESS, INFO, WARNING, ERROR, EXCEPTION }
+const CHANNELS := ["log","success","info","warning","error","exception"]
+static var current:WeakRef
+
+# No buffering, console creation or process logging. Closing the panel
+# disconnects it immediately, before the queued deletion runs.
+static func write_debug(level:int,text:String):
+	if not current or level<0 or level>=CHANNELS.size():
+		return
+	var panel = current.get_ref()
+	if panel and not panel.is_queued_for_deletion():
+		panel.write(CHANNELS[level],text)
+
 var title := ColorRect.new()
 var body := ColorRect.new()
 var bar := ColorRect.new()
@@ -27,6 +40,7 @@ func _init():
 	hide()
 
 func _ready():
+	current = weakref(self)
 	color = Color("00ff10")
 	title.color = Color.BLACK
 	body.color = Color("262626")
@@ -123,5 +137,6 @@ func write(kind:String,text:String):
 	lines.add_child(line)
 
 func destroy():
+	current = null
 	hide()
 	queue_free()
