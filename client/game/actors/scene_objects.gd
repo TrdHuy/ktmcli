@@ -5,10 +5,52 @@ enum Kind { LEADER, PLAYER, MONSTER, NPC, STAND_IN, GATHER, AREA, PORTAL, DROP, 
 const LIMIT := [1,5,5,5,5,0,0,0,1,5]
 const PASSIVE := [Kind.GATHER,Kind.AREA,Kind.PORTAL]
 
+# Dictionary slots survive removal. The most recently freed slot is reused
+# first, while replacing the value of an existing key leaves its slot alone.
+class Slots:
+	var ids := []
+	var positions := {}
+	var free_slots := []
+	var bound := false
+
+	func add(id:int):
+		if positions.has(id):
+			return
+		if free_slots:
+			var slot:int = free_slots.pop_back()
+			ids[slot] = id
+			positions[id] = slot
+		else:
+			positions[id] = ids.size()
+			ids.append(id)
+
+	func remove(id:int):
+		if positions.has(id):
+			var slot:int = positions[id]
+			positions.erase(id)
+			ids[slot] = null
+			free_slots.append(slot)
+
+	func clear():
+		ids.clear()
+		positions.clear()
+		free_slots.clear()
+
+	func ordered(rows:Dictionary) -> Array:
+		if bound:
+			# The owner can mutate a bound table between two snapshots.
+			for id in positions.keys():
+				if not rows.has(id):
+					remove(id)
+			for id in rows:
+				add(id)
+		return ids.filter(func(id):return id!=null) if free_slots else ids.duplicate()
+
 # One cursor per enabled group. The ID snapshot survives a yield. Removing an
 # entry skips its turn, replacing it resolves the new instance, and a new key
 # only participates on the next pass.
 class Cursor:
+	var slots := Slots.new()
 	var keys := []
 	var index := 0
 	var used := 0
@@ -18,7 +60,7 @@ class Cursor:
 		if not keys:
 			if not rows:
 				return result
-			keys = rows.keys()
+			keys = slots.ordered(rows)
 			index = 0
 		while index<keys.size():
 			if used>limit:
@@ -29,6 +71,7 @@ class Cursor:
 			var row = rows.get(id)
 			if row==null:
 				rows.erase(id)
+				slots.remove(id)
 				continue
 			result.append(row)
 			used += 1
@@ -48,16 +91,25 @@ func bind_sprites(players:Dictionary,monsters:Dictionary,npcs:Dictionary):
 	groups[Kind.PLAYER] = players
 	groups[Kind.MONSTER] = monsters
 	groups[Kind.NPC] = npcs
+	for kind in [Kind.PLAYER,Kind.MONSTER,Kind.NPC]:
+		var slots := cursors[kind].slots
+		slots.clear()
+		slots.bound = true
+		for id in groups[kind]:
+			slots.add(id)
 
 func add(kind:Kind,id:int,row:Dictionary):
+	cursors[kind].slots.add(id)
 	groups[kind][id] = row
 
 func remove(kind:Kind,id:int):
+	cursors[kind].slots.remove(id)
 	groups[kind].erase(id)
 
 func clear():
-	for rows in groups:
-		rows.clear()
+	for kind in groups.size():
+		groups[kind].clear()
+		cursors[kind].slots.clear()
 
 func find(id:int,sprite_only:=false) -> Dictionary:
 	for kind in groups.size():
@@ -69,11 +121,13 @@ func find(id:int,sprite_only:=false) -> Dictionary:
 	return {}
 
 func entries(kind:=-1) -> Array:
-	if kind!=-1:
-		return groups[kind].values() if kind>=0 and kind<groups.size() else []
 	var result := []
-	for rows in groups:
-		result.append_array(rows.values())
+	if kind < -1 or kind>=groups.size():
+		return result
+	for index in (range(groups.size()) if kind==-1 else [kind]):
+		var rows := groups[index]
+		for id in cursors[index].slots.ordered(rows):
+			result.append(rows[id])
 	return result
 
 func frame(kind:Kind) -> Array:

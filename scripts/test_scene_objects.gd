@@ -6,6 +6,7 @@ const Kind = Registry.Kind
 
 func _initialize():
 	check_identity()
+	check_bound()
 	check_frames()
 	print("PASS scene object groups and frame schedule")
 	quit()
@@ -47,7 +48,17 @@ func check_frames():
 	manager.add(Kind.MONSTER,9,{"id":9})
 	assert(manager.frame(Kind.MONSTER)==[{"id":17},{"id":8}])
 	assert(manager.frame(Kind.MONSTER).size()==4)
-	assert(manager.frame(Kind.MONSTER).back().id==9)
+	# An in-flight pass skips the removed ID. The next pass uses its
+	# vacated dictionary slot, even though the replacement key is new.
+	assert(manager.frame(Kind.MONSTER)==[{"id":4},{"id":5},{"id":9},{"id":17},{"id":8}])
+	manager.remove(Kind.MONSTER,1)
+	manager.remove(Kind.MONSTER,3)
+	manager.add(Kind.MONSTER,23,{"id":23})
+	manager.add(Kind.MONSTER,21,{"id":21})
+	var ids := manager.entries(Kind.MONSTER).map(func(row):return row.id)
+	assert(ids==[0,21,2,23,4,5,9,17,8])
+	for batch in [[0],[21,2,23,4,5,9],[17,8]]:
+		assert(manager.frame(Kind.MONSTER).map(func(row):return row.id)==batch)
 	assert(manager.frame(Kind.DROP)==[{"id":2},{"id":3}])
 	manager.clear()
 	assert(manager.frame(Kind.DROP).is_empty())
@@ -56,3 +67,21 @@ func check_frames():
 	solo.add(Kind.LEADER,3,{"id":3})
 	for count in [1,1,0,1,1,0]:
 		assert(solo.frame(Kind.LEADER).size()==count)
+
+func check_bound():
+	var rows := {2:{"id":2},3:{"id":3},4:{"id":4}}
+	var manager := Registry.new()
+	manager.bind_sprites(rows,{},{})
+	var before := manager.entries(Kind.PLAYER)
+	rows.erase(3)
+	rows[9] = {"id":9}
+	assert(manager.frame(Kind.PLAYER)==[rows[2],rows[9],rows[4]])
+	assert(before[1].id==3)
+	manager.remove(Kind.PLAYER,4)
+	manager.remove(Kind.PLAYER,2)
+	manager.add(Kind.PLAYER,10,{"id":10})
+	assert(manager.entries()==[rows[10],rows[9]])
+	manager.clear()
+	assert(not rows and not manager.entries())
+	rows[5] = {"id":5}
+	assert(manager.entries()==[rows[5]])
