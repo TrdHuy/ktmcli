@@ -132,7 +132,7 @@ func render():
 	for row in rows:
 		var point:Vector2 = size/2+row.offset*SCALE
 		if row.sprite:
-			var span:Vector2 = Vector2.ONE*row.width*SCALE
+			var span:Vector2 = row.get("icon_size",Vector2.ONE*row.width)*SCALE
 			if textures.get(row.sprite):
 				surface.draw_texture_rect(textures[row.sprite],Rect2(point-span/2,span),false)
 			else:

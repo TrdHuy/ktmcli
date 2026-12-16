@@ -6,11 +6,16 @@ const NPC := Color("f5ff2e")
 const MONSTER := Color("ee2eff")
 const GATE := Color("60ff38")
 
-static func marker(result:Dictionary,key:String,offset:Vector2,sprite:String,width:int,color:Color,title="",task:=0):
+static func marker(result:Dictionary,key:String,offset:Vector2,sprite:String,width:int,color:Color,title="",task:=0,icon_size:=Vector2.ZERO):
 	result.tasks[key] = task
 	if VIEW.has_point(offset) and (sprite or title or task):
 		result.rows.append({"key":key,"offset":offset,"sprite":sprite,"width":width,"color":color,
+			"icon_size":icon_size if icon_size!=Vector2.ZERO else Vector2.ONE*width,
 			"name":title if title is String else "","task":task})
+
+static func role(result:Dictionary,key:String,offset:Vector2,icon:String,title,display):
+	marker(result,key,offset,icon if display.map_icon else "",int(display.map_size.x),
+			display.map_color,title if display.map_name else "",0,display.map_size)
 
 static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bool,pk:bool) -> Dictionary:
 	if session.phase!="playing" or state.trial.actors:
@@ -75,10 +80,9 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 				continue
 			if not status:
 				status = Background.describe(id,actor,session,pk,false,not session.nearby.has(id))
-			var icon:String = status.icon
-			marker(result,key,offset,icon,50,Color("2ebdff"))
+			role(result,key,offset,status.icon,actor.get(2,""),status.display)
 	var own:Dictionary = samples.get(session.get("local_id",0),{})
 	if not own.has("activation"):
 		result.sources.self = own.get("serial",0)
-		marker(result,"self",Vector2.ZERO,"Leader Icon",50,Color.WHITE)
+		role(result,"self",Vector2.ZERO,"Leader Icon",state.get("title",""),own.display if own else Background.Display.new(true))
 	return result

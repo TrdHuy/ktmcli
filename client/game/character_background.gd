@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Display = preload("res://game/actors/character_display.gd")
 const Relations = preload("res://game/relations.gd")
 const Opacity = preload("res://game/actors/opacity.gd")
 const INTERVAL := Opacity.INTERVAL
@@ -61,7 +62,12 @@ static func describe(id:int,data:Dictionary,session:Dictionary,allowed:bool,lead
 			icon = "Enemy Icon"
 		elif teammate:
 			icon = "Teammate Icon"
-	return {"team":team,"pk":pk,"kind":kind,"icon":icon}
+	var display:Display = previous.get("display")
+	if not display:
+		display = Display.new(leader)
+	if not leader:
+		display.refresh_peer(kind)
+	return {"team":team,"pk":pk,"kind":kind,"icon":icon,"display":display}
 
 func sample(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,bot:bool,now:int):
 	var previous:Dictionary = samples.get(id,{})
@@ -72,7 +78,7 @@ func sample(id:int,data:Dictionary,session:Dictionary,allowed:bool,leader:bool,b
 		remove(id)
 		var group := 0 if leader else (2 if bot else 1)
 		serial += 1
-		samples[id] = {"group":group,"serial":serial,"team":"","pk":0,"kind":"","icon":"","next":now+INTERVAL,"bot":bot,"leader":leader}
+		samples[id] = {"display":Display.new(leader),"group":group,"serial":serial,"team":"","pk":0,"kind":"","icon":"","next":now+INTERVAL,"bot":bot,"leader":leader}
 		if groups[group].reused():
 			samples[id].activation = Engine.get_process_frames()+1
 		return
