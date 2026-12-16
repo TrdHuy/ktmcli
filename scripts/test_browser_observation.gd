@@ -38,6 +38,35 @@ func brief_login() -> bool:
 func _initialize():
 	verify.call_deferred()
 
+func role_screens() -> bool:
+	var scene := Boot.new()
+	root.add_child(scene)
+	var capture := Capture.new()
+	scene.web_probe = capture
+	var form = scene.ui.form
+	form.show()
+	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
+	assert(form.await_roster({"scene":image}))
+	assert(not form.picker.visible)
+	scene.ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting("roster"))
+	scene.observe_browser()
+	assert(capture.ids.count("role-select")==1 and "dialog" in capture.ids)
+	scene.ui.client_dialog.dismiss()
+	form.display("roster",[])
+	scene.observe_browser()
+	assert(capture.ids.count("role-select")==1 and "dialog" not in capture.ids)
+	form.display("loading_villages",[])
+	scene.observe_browser()
+	assert("role-select" not in capture.ids and "role-create" not in capture.ids)
+	form.display("creation",[])
+	scene.observe_browser()
+	assert(capture.ids.count("role-create")==1 and "role-select" not in capture.ids)
+	form.hide()
+	scene.observe_browser()
+	assert("role-select" not in capture.ids and "role-create" not in capture.ids)
+	scene.free()
+	return true
+
 func check_dialog() -> bool:
 	var scene := preload("test_advertise_item.gd").Scene.new()
 	root.add_child(scene)
@@ -67,6 +96,7 @@ func check_dialog() -> bool:
 
 func verify():
 	assert(check_dialog())
+	assert(role_screens())
 	assert(brief_login())
 	var probe := Observer.new()
 	assert(not Observer.available()) # Linux headless cannot publish.

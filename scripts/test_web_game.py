@@ -115,7 +115,10 @@ def sign_in(page, root, env, server, errors, args):
                     page.keyboard.press("Control+a")
                     page.keyboard.type(text, delay=22)
                 page.mouse.click(640, 468)
-                page.wait_for_function('window.__ktmObservation.uiIds.includes("role-select")', timeout=16000)
+                page.wait_for_function("""() => {
+                    const ids = window.__ktmObservation.uiIds;
+                    return ids.includes("role-select") && !ids.includes("dialog");
+                }""", timeout=16000)
                 assert submitted == [True], "The form did not send the synthetic values"
                 assert not errors and server.calls == ["/LoginSDK.aspx", "/VerifyAccount.aspx"]
                 assert game.calls == [20, 100, 101]
