@@ -29,7 +29,7 @@ func _initialize():
 	row = sample(490)
 	assert(row.world==Vector2(60,190))
 	row = sample(530)
-	assert(row.world==Vector2(60,200) and is_equal_approx(rad_to_deg(row.rotation),-54))
+	assert(row.world==Vector2(60,190) and is_equal_approx(rad_to_deg(row.rotation),-54))
 	sample(590)
 	row = sample(690)
 	assert(row.rotation==0 and row.sort_at==row.world)
@@ -37,16 +37,29 @@ func _initialize():
 	row = sample(800)
 	assert(row.world==Vector2(60,130) and row.title=="")
 	row = sample(1800)
-	assert(row.world==Vector2(60,200) and is_equal_approx(rad_to_deg(row.rotation),-108))
-	for fps in [30,60,120]:
+	assert(row.world==Vector2(60,100) and is_equal_approx(rad_to_deg(row.rotation),-108))
+	# Even long frames retain the last written height, including the apex.
+	for ms in [2400,3000,3600,4200,4800]:
+		assert(sample(ms).world==Vector2(60,100))
+	assert(not loot.headers[9].toss)
+	assert(loot.hit(Vector2(60,100))==9 and loot.hit(Vector2(60,200))==-1)
+	assert(loot.order(drops[9],Vector2(60,100),null)=={"take":9,"goods":71})
+	# A high visual can be clipped near the edge, but the logical drop and
+	# header survive. Scrolling reveals the same sprite without a new toss.
+	loot.project(drops,ITEMS,ICONS,Vector2(0,60),AREA.grow(120),Vector2.ZERO,1.0,null,4900)
+	assert(not loot.labels and loot.headers.has(9) and drops[9][4]==100)
+	assert(sample(5000).world==Vector2(60,100) and not loot.headers[9].toss)
+	# Final samples from the single-precision reference coroutine.
+	var heights := {24:12.5,30:9.99999,60:4.99998,90:3.33332,120:2.49999,144:2.08329,240:0.00004}
+	for fps in heights:
 		drops[9] = drops[9].duplicate()
-		for i in range(fps/2+1):
-			var now := 2000+int(1000.0*i/fps)
+		for i in range(fps+1):
+			var now := 6000+int(1000.0*i/fps)
 			loot.project(drops,ITEMS,ICONS,Vector2(0,300),AREA,Vector2.ZERO,1.0,null,now,zones,16,70,{},1.0/fps)
 			row = loot.labels[0]
 			if i==fps/6:
 				assert(is_equal_approx(row.world.y,100))
-		assert(row.rotation==0 and row.world==Vector2(60,200))
+		assert(row.rotation==0 and absf(200-row.world.y-heights[fps])<0.0001)
 		assert(not loot.headers[9].toss and loot.headers[9].volume==0.7)
 	print("PASS drop timing")
 	quit()
