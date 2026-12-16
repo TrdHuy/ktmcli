@@ -71,7 +71,7 @@ func request(data:Dictionary,role:int,goods=null) -> Array:
 			if product[1]==data.id:
 				var ascii := "2024:"
 				for ch in data.id:
-					ascii += ch if ch.unicode_at(0)<128 else "?"
+					ascii += ch if ch.unicode_at(0)<128 else ("??" if ch.unicode_at(0)>65535 else "?")
 				return [50200,ascii]
 		return []
 	if data.action=="purchase" and catalog and data.group in [1,2] and catalog[data.group] and data.count>0:
@@ -123,5 +123,8 @@ func take_catalog() -> Dictionary:
 
 static func pack_reply(body:PackedByteArray,prompts:Array):
 	var fields := body.get_string_from_utf8().split(":")
-	if fields.size()>=2 and fields[0]=="-1":
-		prompts.append({1:0,2:0,3:"Nạp tiền",4:"Hiện tại Xu không đủ, đồng ý nạp tiền thêm không?",5:["1"],"top_up":true})
+	# Convert.ToInt32 accepts leading zeroes and ASCII whitespace. Only
+	# the insufficient-funds reply is actionable. Never retain the account.
+	if fields.size()>=2 and RegEx.create_from_string(r"^[\x09-\x0d ]*-0*1[\x09-\x0d ]*$").search(fields[0]):
+		prompts.append({1:0,2:0,3:"Nạp tiền",4:"Hiện tại Xu không đủ, đồng ý nạp tiền thêm không?",5:["1"],
+			"top_up":true,"highlights":[["Xu","66daf4"]]})

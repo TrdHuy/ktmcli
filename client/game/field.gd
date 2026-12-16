@@ -2273,8 +2273,10 @@ func confirm_fight(intent:Dictionary) -> Dictionary:
 	if not rules.has("FreePK"):
 		return {"warning":"Thiếu thiết lập bản đồ"}
 	var increase:bool = not rules.FreePK and (intent.points<=0 or pk_value>0)
-	var text := "Xác nhận tuyên chiến với %s? Giết đối phương %s làm tăng sát khí bản thân."%[intent.name,"sẽ" if increase else "không"]
-	return {1:0,2:0,3:"Tuyên chiến",4:text,5:["1"],"fight":intent.role}
+	var change := "sẽ" if increase else "không"
+	var text := "Xác nhận tuyên chiến với %s? Giết đối phương %s làm tăng sát khí bản thân."%[intent.name,change]
+	return {1:0,2:0,3:"Tuyên chiến",4:text,5:["1"],"fight":intent.role,
+		"highlights":[[intent.name,"0acaff","Xác nhận tuyên chiến với ".length()],[change,"00ff00"]]}
 
 func merchant_route(goals:Array) -> Dictionary:
 	var result:Dictionary = trip.start(travel,inventory.entries,map_id,goals,0)

@@ -50,6 +50,7 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 			elif result>=0:
 				var question := "%s muốn giao dịch cùng bạn, xác nhận không?"%peers[peer][2]
 				prompts.append({1:0,2:0,3:"Yêu cầu giao dịch",4:question,5:["1"],
+					"highlights":[[peers[peer][2],"47b9ff"]],
 					"trade":{"op":"trade","role":peer,"ticket":result}})
 		2:
 			if not mine:
