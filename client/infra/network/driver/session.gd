@@ -80,6 +80,7 @@ var server_id := 1:
 var history = preload("res://infra/network/driver/server_history.gd").new()
 var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
+var login_wait := "login"
 
 # Resolve only local forwarded ports. Account fields never enter this request.
 func configure() -> bool:
@@ -1102,6 +1103,7 @@ func _process(_dt):
 
 func login(account: String, password: String) -> bool:
 	drop()
+	login_wait = "login"
 	failure = ""
 	failure_title = ""
 	sdk_unavailable = false
@@ -1145,6 +1147,7 @@ func login(account: String, password: String) -> bool:
 	return await open_server(verified)
 
 func open_server(verified:Dictionary) -> bool:
+	login_wait = "server"
 	failure_title = "Lỗi đăng nhập"
 	uid = verified.uid
 	var user: String = verified.account
@@ -1161,6 +1164,7 @@ func open_server(verified:Dictionary) -> bool:
 	if identity_reply.has("error"):
 		failure = identity_reply.error
 		return false
+	login_wait = "roster"
 	await get_tree().create_timer(0.15).timeout
 	if not await connect_qa():
 		failure = SignIn.UNREACHABLE
@@ -1182,6 +1186,8 @@ func open_server(verified:Dictionary) -> bool:
 		return false
 	resume_state = identity_reply
 	gate.start(Time.get_ticks_msec())
+	# The roster request hides the waiting overlay as soon as the socket is ready.
+	login_wait = "role_list_sent"
 	var roles := Wire.text(await request(101,uid+":"+str(server_id)))
 	identity = uid+":"+str(identity_reply.user)
 	if roles.get_slice(":",0)=="0":
