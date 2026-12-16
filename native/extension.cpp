@@ -4,6 +4,8 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/godot.hpp>
 
+void register_framing();
+
 namespace {
 class KtmCoreBridge : public godot::RefCounted {
     GDCLASS(KtmCoreBridge, godot::RefCounted)
@@ -22,6 +24,7 @@ public:
 void initialize(godot::ModuleInitializationLevel level) {
     if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
         GDREGISTER_CLASS(KtmCoreBridge);
+        register_framing();
     }
 }
 } // namespace

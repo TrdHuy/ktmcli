@@ -605,6 +605,7 @@ scripts/test_components.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_core_framing.gd	M2	ktmcli/tests	TODO	-	-
 scripts/test_dialog_frame.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_download_notice.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_drop_click.gd	M10	ktmcli/tests	TODO	-	-

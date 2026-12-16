@@ -83,6 +83,9 @@ def run(target):
         output = godot("--scene", SCENE, "--quit-after", "30")
         if "KTMCORE_PASS api=1 platform=" not in output:
             raise SystemExit("host bridge failed")
+        parity = godot("--script", str(ROOT / "scripts/test_core_framing.gd"), "--quit-after", "30")
+        if "PASS core framing parity" not in parity or "ERROR:" in parity:
+            raise SystemExit("native framing differs from GDScript")
         if target == "host":
             return
         folder = OUT / target
