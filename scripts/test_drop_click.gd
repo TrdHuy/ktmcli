@@ -21,7 +21,7 @@ func _initialize():
 
 func place(zoom:float):
 	game.drops = sink.population.drops
-	game.loot.project(game.drops,ITEM,{},Vector2(0,200),Rect2(0,0,400,400),Vector2(100,100),zoom)
+	game.loot.project(game.drops,ITEM,{},Vector2(0,300),Rect2(0,0,400,400),Vector2(100,100),zoom)
 	return game.loot.labels[0].point
 
 func emit_drop(frame:int):
@@ -54,6 +54,13 @@ func verify():
 	game.terrain.zones.resize(1024)
 	game.online = true
 	game.alive = true
+	# The visible pack is elevated after two long frames. Click its sprite,
+	# but walk to the server position and submit the same pack ID.
+	var visual := ITEM.duplicate(true)
+	visual["106"].View = "tea"
+	for ms in [100,700,1300,1900,2500,3100]:
+		game.loot.project(sink.population.drops,visual,{},Vector2(0,200),Rect2(0,0,400,400),Vector2(100,100),1.0,null,ms)
+	assert(game.loot.labels[0].world==Vector2(230,0) and not game.loot.headers[31].toss)
 	var point:Vector2 = place(0.5)
 	assert(game.loot.hit(point+Vector2(13,0))<0)
 	point = place(2.0)

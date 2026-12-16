@@ -26,10 +26,8 @@ static func run(loot):
 			assert(sample.world==Vector2(60,130) and sample.point==Vector2(90,195))
 		if ms==167:
 			assert(absf(sample.world.y-100.0)<0.15)
-		if ms==500:
+		if ms in [500,501]:
 			assert(is_equal_approx(sample.world.y,199.9))
-		if ms==501:
-			assert(sample.world==Vector2(60,200))
 	assert(is_equal_approx(loot.headers[9].volume,0.35))
 	drops[9] = {2:9,3:60,4:100,5:72}
 	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,1400)
@@ -41,7 +39,7 @@ static func run(loot):
 	assert(loot.labels.is_empty())
 	drops.erase(9)
 	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,2200)
-	assert(not loot.headers.has(9) and loot.labels[0].world.y==200 and is_equal_approx(rad_to_deg(loot.labels[0].rotation),-108))
+	assert(not loot.headers.has(9) and loot.labels[0].world.y==100 and is_equal_approx(rad_to_deg(loot.labels[0].rotation),-108))
 	# An inventory icon cannot supply a ground sprite without an atlas.
 	items["73"] = {"Name":"No bundle","MapSpriteBundleDir":"","MapSpriteAtlasName":"gear","View":"ring"}
 	icons["/gear/ring"] = icons["ground/gear/ring"]

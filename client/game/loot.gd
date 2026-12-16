@@ -14,13 +14,17 @@ const WorldClick = preload("res://game/input/world_click.gd")
 var touches := {}
 
 class Toss:
-	const RISE := 0.5/3.0
-	const FALL := 0.5-RISE
+	const RISE := Vector2(0.5/3.0,0).x
+	const FALL := Vector2(0.5-RISE,0).x
 	var height := 70.0
 	var rising := true
+	var finished := false
 	var elapsed := 0.0
 	var wait := 0.0
 	var turns := 5
+
+	static func single(value:float) -> float:
+		return Vector2(value,0).x
 
 	func advance(dt:float):
 		if turns:
@@ -28,21 +32,22 @@ class Toss:
 			if wait+0.0000001>=0.1:
 				turns -= 1
 				wait = 0.0
-		if height<=0:
+		if finished:
 			return
-		elapsed += dt
-		if dt>=0.5:
-			# A stalled frame must not strand an item at its apex.
-			height = 0.0
-		elif rising:
-			if elapsed+0.0000001<RISE:
-				height = 70.0+30.0*elapsed/RISE
+		# Frame accumulation uses floats. At the end of the fall the coroutine
+		# exits without writing another position, even after a stalled frame.
+		elapsed = single(elapsed+single(dt))
+		if rising:
+			if elapsed<RISE:
+				height = single(70.0+single(30.0*single(elapsed/RISE)))
 			else:
 				rising = false
 				height = 100.0
 				elapsed = 0.0
+		elif elapsed>=FALL:
+			finished = true
 		else:
-			height = 0.0 if elapsed+0.0000001>=FALL else 100.0*(1.0-elapsed/FALL)
+			height = single(100.0-single(100.0*single(elapsed/FALL)))
 
 const HEADER_DELAY := 100
 const OFFSET := Vector2(0,40)
@@ -112,7 +117,7 @@ static func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,n
 		pivot = size*0.5
 		if ground and pivots.has(key) and icons.has(key):
 			pivot = pivots[key]
-	return {"row":row,"ready":now+HEADER_DELAY,"last":now,"next":now+200,"depth":0.0,
+	return {"row":row,"lift":0.0,"ready":now+HEADER_DELAY,"last":now,"next":now+200,"depth":0.0,
 		"title":rating.label(item,row.get(11,0)) if rating!=null else item.Name,
 		"color":Color.from_string(row[8] if row.get(8) is String else "",Color.WHITE),
 		"icon":box,"sheet":sheet,"bounds":Rect2(-pivot,size),"region":region,
@@ -142,9 +147,10 @@ func project(drops:Dictionary,items:Dictionary,icons:Dictionary,origin:Vector2,a
 			if entry.last!=now:
 				toss.advance(frame_dt if frame_dt>=0 else maxf(0,(now-entry.last)/1000.0))
 				entry.last = now
-			position.y += toss.height
-			if toss.height==0.0 and not toss.turns:
+			entry.lift = toss.height
+			if toss.finished and not toss.turns:
 				entry.toss = null
+		position.y += entry.lift
 		if now>=entry.next:
 			entry.next = now+200
 			entry.depth = position.y
