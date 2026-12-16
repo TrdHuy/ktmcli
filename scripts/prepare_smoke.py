@@ -21,7 +21,7 @@ def select(repos, owner, suffix):
 def main():
     token = os.environ.pop("GH_TOKEN", "")
     if not token:
-        raise SystemExit("Set PORT_INPUTS_READ in the port-smoke environment for the pinned checkouts.")
+        raise SystemExit("KIEMTHE_PROJECT_TOKEN is required for the pinned checkouts.")
     owner = os.environ["GITHUB_REPOSITORY_OWNER"]
     repos = json.loads(subprocess.check_output(
         ["gh", "api", "--paginate", "--slurp", "user/repos?per_page=100"],
