@@ -438,7 +438,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 	if parser.failed:
 		socket.close("receive")
 	for frame in frames:
-		if frame[0] in [1,20] and not frame[1].has(58):
+		if not Wire.accepts(frame[0],frame[1]):
 			continue
 		if route.pending:
 			return reply
