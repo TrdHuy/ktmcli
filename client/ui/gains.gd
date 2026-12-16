@@ -7,14 +7,14 @@ const POINTS := Color("ff4de4")
 
 var queue := []
 var active := []
-var pool := []
+var pool := preload("res://ui/element_pool.gd").new(500)
 var remaining := 0.0
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
 	for i in 5:
-		pool.append(make_label())
+		pool.register(make_label())
 
 func make_label() -> Label:
 	var label := Label.new()
@@ -40,27 +40,29 @@ func clear_pending():
 func clear():
 	queue.clear()
 	for entry in active:
-		entry.label.hide()
-		pool.append(entry.label)
+		pool.release(entry.label,entry.token)
 	active.clear()
 	remaining = 0.0
 	hide()
 
 func play(notice:Dictionary):
-	var label:Label = pool.pop_back() if pool else make_label()
+	var label:Label = pool.take()
+	if not label and pool.can_grow():
+		pool.register(make_label())
+		label = pool.take()
+	if not label:
+		return
 	label.text = notice.text
 	label.add_theme_color_override("font_color",COINS if notice.money else POINTS)
 	label.reset_size()
-	label.show()
-	active.append({"label":label,"age":0.0})
+	active.append({"label":label,"age":0.0,"token":pool.busy[label]})
 
 func _process(delta:float):
 	for i in range(active.size()-1,-1,-1):
 		var entry:Dictionary = active[i]
 		entry.age += delta
 		if entry.age>=DURATION:
-			entry.label.hide()
-			pool.append(entry.label)
+			pool.release(entry.label,entry.token)
 			active.remove_at(i)
 	# One coroutine wake per frame, even after a stall or an empty interval.
 	remaining -= delta
