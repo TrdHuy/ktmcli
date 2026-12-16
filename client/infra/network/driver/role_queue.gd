@@ -50,7 +50,7 @@ func advance(frame:int,steering:Array,now:=-1) -> int:
 	var id:int = row[1]
 	fallen_at.erase(id)
 	live[id] = true
-	var spawn := {"peer":id,"spawn":Vector2(row[13],row[14]),"name":row[2],
+	var spawn := {"peer":id,"role_record":row,"spawn":Vector2(row[13],row[14]),"name":row[2],
 		"sex":row[3],"hp":row[16],"speed":row[50],"direction":row[15]}
 	if row[36]:
 		spawn.buffs = row[36]

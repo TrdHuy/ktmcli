@@ -46,12 +46,20 @@ static func describe(row:Dictionary,factions:Dictionary) -> Dictionary:
 
 func refresh(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factions:Dictionary,show_enemies:bool,
 		scan_near:=true,scan_enemies:=true) -> Dictionary:
+	hero = Vector2(Vector2i(hero))
 	var result := {}
 	if scan_near:
 		result.near = nearby(data,hero,players,allowed,factions)
 	if scan_enemies:
 		result.enemies = closest(data,hero,players,allowed,factions) if show_enemies else []
 	return result
+
+# Unity updates the role record at each integer movement step. Only use
+# the current actor if it still belongs to that exact roster entry.
+static func role_position(peer:Dictionary,actor:Dictionary) -> Vector2:
+	if is_same(actor.get("role_record"),peer):
+		return Vector2(Vector2i(actor.point))
+	return Vector2(peer[13],peer[14])
 
 func nearby(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factions:Dictionary) -> Array:
 	var peers:Dictionary = data.nearby
@@ -64,7 +72,7 @@ func nearby(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,faction
 		var id = slots[i]
 		if id==null:
 			continue
-		if not peers.has(id) or Vector2(peers[id][13],peers[id][14]).distance_to(hero)>1500:
+		if not peers.has(id) or role_position(peers[id],players.get(id,{})).distance_to(hero)>1500:
 			labels.erase(id)
 			slots[i] = null
 	for id in peers.keys().slice(0,CAPACITY):
@@ -94,9 +102,8 @@ func closest(data:Dictionary,hero:Vector2,players:Dictionary,allowed:bool,factio
 		var challenged:bool = id==data.duel_id or data.hostile.has(id)
 		if not enemy(data.relation,peer,allowed,challenged,data.members.has(id)):
 			continue
-		# OrderBy uses role coordinates, not interpolated sprite positions.
 		# Insert after equal distances to keep the original server order.
-		var distance := hero.distance_to(Vector2(peer[13],peer[14]))
+		var distance := role_position(peer,players[id]).distance_to(hero)
 		var index := 0
 		while index<found.size() and found[index].distance<=distance:
 			index += 1

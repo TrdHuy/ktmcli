@@ -34,6 +34,7 @@ static func run(root,transport,wire,field):
 	var guest = game.players[11]
 	assert(guest.motion.path==[Vector2(900,110)] and guest.point==Vector2(600,110) and guest.motion.facing==2)
 	assert(driver.peers[11][51]==7 and driver.bots[12][51]==2)
+	check_nearby(game,driver,guest)
 	assert(game.players[12].posture.seated and game.players[12].point==Vector2(600,110))
 	print("PASS independent player and bot frames, pre-spawn gear, buffs, 211 camp, path, seat")
 	driver.ingest(wire.frame(177,"11:Tea")+wire.frame(211,driver.Proto.encode("load_already_data",response.merged({2:90,9:12},true))))
@@ -109,3 +110,27 @@ static func run(root,transport,wire,field):
 	game.free()
 	driver.free()
 	print("PASS stall override, replace, death, late reply, removal, cancelled arrivals and map reset")
+
+static func check_nearby(game,driver,guest):
+	var roster := {11:driver.peers[11],13:{1:13,2:"Other",13:300,14:110}}
+	var actors := {11:guest,13:{"point":Vector2(300,110)}}
+	var data := {"nearby":roster,"members":{},"relation":{10:3},"duel_id":-1,"hostile":{}}
+	var origin := Vector2(0,110)
+	var model = game.relations
+	var rows:Dictionary = model.refresh(data,origin,actors,true,{},true)
+	assert(rows.enemies[0].id==13 and rows.enemies[1].distance==600)
+	var start:Vector2 = guest.point
+	guest.point = Vector2(300.9,110)
+	rows = model.refresh(data,origin,actors,true,{},true)
+	assert(rows.enemies[0].id==11 and rows.enemies[0].distance==300)
+	guest.point = Vector2(1500.9,110)
+	var label = rows.near[0]
+	assert(is_same(model.refresh(data,origin,actors,true,{},true).near[0],label))
+	guest.point.x = 1501
+	assert(not is_same(model.refresh(data,origin,actors,true,{},true).near[0],label))
+	# The same role ID can be queued while its previous actor is still on screen.
+	roster[11] = roster[11].duplicate()
+	roster[11][13] = 120
+	roster[11][14] = 110
+	assert(model.refresh(data,origin,actors,true,{},true).enemies[0].distance==120)
+	guest.point = start
