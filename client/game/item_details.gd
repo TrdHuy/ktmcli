@@ -636,29 +636,50 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		"units":int(score.get("StarLevel",0)),"icon":item.IconBundleDir+"/"+item.Icon,
 		"price":price(row,item,items,shop),"author":footer.author,"unmet":footer.get("unmet",false),"lines":lines}
 
+# Comparison uses GetEquipData's first matching record, even if the
+# catalog cannot resolve it. Element activation instead skips unknown IDs.
+func comparison(row:Dictionary,worn:Dictionary,items:Dictionary,context:Dictionary) -> Dictionary:
+	var item:Dictionary = items.get(str(row.get(2,-1)),{})
+	if not item.get("IsEquip",false):
+		return {}
+	var detail:int = item.DetailType
+	var position:int = POSITIONS[detail] if detail>=0 and detail<POSITIONS.size() else 3
+	if context.has("owned"):
+		for record in context.owned:
+			if record.get(3,-1)==position:
+				return record
+		return {}
+	return worn.get(position,{})
+
 func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
 	var item:Dictionary = items.get(str(row.get(2,-1)),{})
 	if item.is_empty():
 		return {}
 	context = context.duplicate()
-	context.worn = worn
+	context.worn = {} if context.has("owned") else worn
 	context.unlock = false
 	# Set progress uses only worn pieces. The ornament unlock scans every
 	# equipped position, including the secondary outfit.
 	for equipped_row in context.get("owned",worn.values()):
 		if equipped_row.get(3,0)<0:
 			continue
-		var effects:Array = items.get(str(equipped_row[2]),{}).get("ListEnhance",[])
+		var key := str(equipped_row[2])
+		if not items.has(key):
+			continue
+		var slot:int = equipped_row.get(3,0)
+		if context.has("owned") and not context.worn.has(slot):
+			context.worn[slot] = equipped_row
+		if context.unlock:
+			continue
+		var effects:Array = items[key].get("ListEnhance",[])
 		if effects.any(func(prop):return prop.EnhMAName=="active_all_ornament"):
 			context.unlock = true
-			break
 	var selected := {1:-1,3:-1,4:0,10:0}
 	selected.merge(row,true)
 	var result := {"main":card(selected,item,items,symbols,context,shop),"other":{},"actions":actions}
 	if item.IsEquip:
-		var detail:int = item.DetailType
-		var position:int = POSITIONS[detail] if detail>=0 and detail<POSITIONS.size() else 3
-		var equipped:Dictionary = worn.get(position,{})
-		if equipped and equipped[1]!=selected[1] and items.has(str(equipped[2])):
+		var equipped := comparison(selected,worn,items,context)
+		var same_slot:bool = selected[3]>=0 and selected[3]<100 and selected[3]==equipped.get(3,-1)
+		if equipped and (not same_slot or equipped.get(1)!=selected[1]) and items.has(str(equipped[2])):
 			result.other = card(equipped,items[str(equipped[2])],items,symbols,context,{})
 	return result

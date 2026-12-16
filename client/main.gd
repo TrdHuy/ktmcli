@@ -303,7 +303,8 @@ func handle(intent:Dictionary):
 			context.reputation = game.tables.get("reputation",[])
 			context.mantles = game.tables.get("mantles",[])
 			context.owned = game.inventory.entries
-			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
+			var comparison:Dictionary = game.rating.comparison(intent.row,game.inventory.worn,game.items,context)
+			context.generated = infra.item_rolls([intent.row,comparison])
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:
 				ui.npc_preview = intent.has("dialog_revision")
