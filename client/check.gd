@@ -3859,6 +3859,7 @@ func check_display():
 		preload("res://infra/network/driver/session.gd"),preload("res://infra/network/driver/proto.gd"),preload("res://tests/social_wire.gd"))
 	preload("res://tests/office_marks.gd").run(root,preload("res://game/field.gd"),preload("res://infra/network/driver/identity.gd"))
 	preload("res://tests/display_queue.gd").run(preload("res://game/actors/display_queue.gd").new())
+	preload("res://tests/display_queue.gd").audio(root,preload("res://game/field.gd").new(),preload("res://infra/services.gd").new())
 	const Preferences = preload("res://game/display.gd")
 	preload("res://tests/system_settings.gd").run(root,preload("res://ui/settings.gd").new(),Preferences,preload("res://app/flow.gd").new())
 	var defaults := Preferences.load_values("",true)

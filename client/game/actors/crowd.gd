@@ -300,4 +300,6 @@ func sounds(items:Array,elapsed:float) -> Dictionary:
 		var frame_id:int = item.get("slot",floori(phase*clip.frames.size()))
 		cues[item.actor] = {"action":item.key.get_slice("/",2),"first":item.get("first",frame_id==0),
 			"phase":phase,"clip":clip.sound}
+		if item.has("prefs"):
+			cues[item.actor].volume = item.prefs[1]
 	return cues

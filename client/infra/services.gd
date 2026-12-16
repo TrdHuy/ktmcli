@@ -477,6 +477,8 @@ func audio(state:Dictionary,muted:bool):
 			if actor.has("sound") and voice.clips.has(actor.sound):
 				audible[actor.id] = {"action":actor.playback,"first":true,"clip":voice.clips[actor.sound],
 					"serial":statuses.get(actor.id,{}).get("serial",0)}
+				if actor.has("prefs"):
+					audible[actor.id].volume = actor.prefs[1]
 	units.sync(audible,state.display[1] if state.has("display") else 100)
 	if state.has("display"):
 		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)
