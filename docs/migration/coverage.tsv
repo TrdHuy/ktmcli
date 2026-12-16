@@ -376,7 +376,6 @@ Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_DisplayUI.cs	80
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SmoothCamera2D.cs	47cc6e3bb2e617e8d239d30ddc8bc86a0264ee23	PORTED	client/game/world/follow.gd	128	client/tests/follow.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/SelectNoPickItem/UIAutoFight_AutoPickItemTab_SelectNoPickItemFrame.cs	69617c685b14e4f18ead0da700682c04c12fa2d8	PORTED	client/ui/ignored_items.gd	128	client/tests/ignored_items.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/SelectNoPickItem/UIAutoFight_AutoPickItemTab_SelectNoPickItemFrame_ItemInfo.cs	ab26ecae4de866ce6ec3311d68aa65c535e15e5b	PORTED	client/ui/ignored_items.gd	128	client/tests/ignored_items.gd
-Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs	4d212c4d7fc8466b3937d2db3ffb0cf892e0df60	PARTIAL	client/game/loot.gd	128	client/tests/drop_motion.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Render/DropItemAnimation2D.cs	475c5ae0b89d02928f190514b91074c3c0d153f9	PORTED	client/game/loot.gd	128	client/tests/drop_motion.gd
 Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/SelectRole/UISelectRole_RoleInfoToggle.cs	ba0ff9a425e68600f75d139e8e9e9487f470bd3e	PORTED	client/ui/account/login/role_choices.gd	128	client/tests/role_choices.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/AutoPickUpItemAround/KTAutoPickUpItemAround.cs	6a8d67f247e78773859bb0b30d64a51029527dfc	PORTED	client/game/pickup.gd	128	client/tests/pickup.gd
@@ -1118,3 +1117,4 @@ Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/UnityBackgroundWorkerManager.cs
 Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs	d02cd5274a1f95dde04748dc102107430810cfbc	PORTED	client/infra/network/driver/request_queue.gd	128	scripts/test_service_jobs.gd
 Assets/Scripts/FSPlay/GameEngine/Logic/Consts.cs	8fbaa214dcbbc92503656af1535751b22a776f1e	PARTIAL	scripts/config_paths.py	128	scripts/test_config_paths.py
 Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs	7106da4a94243c8693037279cc1fd4823a134a8d	PARTIAL	client/game/actors/scene_objects.gd	128	scripts/test_scene_objects.gd
+Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs	4d212c4d7fc8466b3937d2db3ffb0cf892e0df60	PORTED	client/game/loot.gd	128	scripts/test_drop_timing.gd
