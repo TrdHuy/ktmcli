@@ -6,7 +6,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups)
+    suites=(commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -26,6 +26,9 @@ for mode in compare native; do
         elif [[ $suite == contacts ]]; then
             for step in REQUEST SNAPSHOT; do grep -Fq "KTM_CONTACTS $mode $step" "$log"; done
             grep -F "PASS contact driver $mode " "$log"
+        elif [[ $suite == goods ]]; then
+            for code in 130 131 163 237 428; do grep -Fq "KTM_GOODS $mode $code" "$log"; done
+            grep -F "PASS goods driver $mode" "$log"
         elif [[ $suite == groups ]]; then
             for group in MAIL GUILD FAMILY; do grep -Fq "KTM_$group $mode SNAPSHOT" "$log"; done
             grep -F "PASS groups driver $mode" "$log"
