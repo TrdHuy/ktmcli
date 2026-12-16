@@ -32,6 +32,10 @@ func verify():
 	if OS.has_feature("web"):
 		page = JavaScriptBridge.get_interface("window")
 		page.dtoCount = dto_count(page.dtoSamples)
+		while page.qaFrozen==null:
+			await process_frame
+		page.frozenPass = preload("windows_vectors.gd").check(page.qaFrozen)
+		page.qaFrozen = null
 		config = {"port":int(page.peerPort)}
 	else:
 		config = JSON.parse_string(OS.read_string_from_stdin())

@@ -44,3 +44,9 @@ Bài test bấm nút vào game trong Chromium, kiểm tra ba lệnh tiếp theo 
 Trong môi trường kiểm thử Gateway, chạy `python3 scripts/test_web_gateway.py`. Đặt `G` trỏ tới cùng Godot đã dùng để xuất game. Bài test dùng chung preset Web đơn luồng với game và trình kiểm thử bộ nhớ trình duyệt. Trình kiểm thử Gateway chỉ xuất một cảnh nhỏ để giảm thời gian khởi động.
 
 Phần tham chiếu .NET đọc các kiểu dữ liệu và bộ mã hóa từ nguồn đã ghim, tạo chín mẫu giả cho đăng nhập, đăng ký và xác nhận phiên. Bốn mẫu đầu phải trùng với các byte của bài test gốc. Godot trong Chromium giải mã từng mẫu, đối chiếu từng trường rồi mã hóa lại để so từng byte protobuf. Mẫu văn bản dài được so sau khi giải nén. Thời gian 64 bit được truyền qua JavaScript dưới dạng chuỗi để tránh làm tròn. Bài test không đọc thông tin đăng nhập đã lưu của người chơi.
+
+## Dữ liệu tham chiếu từ Windows
+
+Chạy `python3 scripts/test_windows_vectors.py` để kiểm tra riêng bằng Godot Linux. Lệnh `python3 scripts/test_web_gateway.py` chạy cùng bộ kiểm thử trên WebAssembly trong Chromium. Lệnh `python3 scripts/test_client_baseline.py` bao gồm mười ca C# gốc chạy trên .NET 8.
+
+Các bài test đọc mười mẫu tổng hợp cố định từ nguồn đã ghim. Bốn mẫu chuỗi được đối chiếu qua mã băm sau giải mã, kèm kiểm tra từ chối khi ghép nhầm mã băm. Sáu mẫu tài nguyên được kiểm tra cả hai chiều. Các tham số tham chiếu dùng trong bộ nhớ của phiên QA, không đóng gói cùng game. Không dùng hồ sơ người chơi. Chương trình tạo mẫu trên Windows chỉ dành cho thao tác thủ công và không được chạy hay cập nhật mẫu tự động.
