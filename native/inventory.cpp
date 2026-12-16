@@ -49,8 +49,62 @@ protected:
         ClassDB::bind_method(D_METHOD("sent","recipe","profession"), &KtmInventory::sent);
         ClassDB::bind_method(D_METHOD("clear"), &KtmInventory::clear);
         ClassDB::bind_method(D_METHOD("finish","text","role"), &KtmInventory::finish);
+        ClassDB::bind_method(D_METHOD("properties","role","update"), &KtmInventory::properties);
+        ClassDB::bind_method(D_METHOD("submission","order"), &KtmInventory::submission);
+        ClassDB::bind_method(D_METHOD("open_submission","code","row"), &KtmInventory::open_submission);
+        ClassDB::bind_method(D_METHOD("window","row","close"), &KtmInventory::window);
     }
 public:
+    bool properties(const Dictionary& role, const Dictionary& update) const {
+        if (!update.has(1)) return false;
+        auto row = find_item(role,update[1]);
+        if (row.is_empty()) return false;
+        auto values = ktmbridge::from_variant(update);
+        if (!values) return false;
+        const auto& fields = std::get<ktmbridge::wire::Object>(values->data);
+        for (const auto& [index,value] : proto::property_delta(fields))
+            row[index] = ktmbridge::to_variant(value);
+        return true;
+    }
+
+    Dictionary submission(const Dictionary& order) const {
+        auto item = ktmbridge::from_variant(order.get("gear",{}));
+        auto list = ktmbridge::from_variant(order["rows"]);
+        auto tag = ktmbridge::from_variant(order["tag"]);
+        if (!item || !list || !tag) return {};
+        auto fields = proto::submission(static_cast<int>(order["command"]) == 50079,
+                                        std::move(*item),std::move(*list),std::move(*tag));
+        return ktmbridge::to_variant(ktmbridge::wire::Value{std::move(fields)});
+    }
+
+    Dictionary open_submission(int code, const Dictionary& row) const {
+        if (row.is_empty()) return {};
+        Dictionary value;
+        value["name"] = "submission";
+        value["open"] = true;
+        value["command"] = code;
+        value["title"] = row[1];
+        value["message"] = row[2];
+        value["detail"] = row[3];
+        value["required"] = code == 50079 ? row[4] : Variant(true);
+        value["tag"] = row[code == 50079 ? 5 : 4];
+        return value;
+    }
+
+    bool window(const Dictionary& row, bool close) const {
+        static const proto::WindowRule rules[] = {
+            {"UIEnhance",true,0}, {"UICrystalStoneSynthesis",true,0},
+            {"UISplitEquipCrystalStones",true,2}, {"UISplitCrystalStone",true,2},
+            {"UISignetEnhance",false,0}, {"UICreateGuild",false,0}, {"UICreateFamily",false,0},
+            {"UIFamilyList",false,0}, {"UIGiftCode",false,0}, {"UIEquipLevelUp",false,0},
+            {"UIEquipRefineToFS",false,0}
+        };
+        if (!row.has(1)) return false;
+        auto args = row.get(2,{});
+        const int count = args.get_type() == Variant::ARRAY ? Array(args).size() : 0;
+        return proto::accepts_window(rules,ktmbridge::utf8(row[1]),count,close);
+    }
+
     Array forge_fields(int command, const Dictionary& order) const {
         const auto op = operation(command);
         if (!op) return {};
