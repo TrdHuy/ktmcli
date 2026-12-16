@@ -1248,6 +1248,19 @@ func check_gates():
 	print("PASS portal radius, level, warning reset, errors, role and destination")
 
 func compare_visits(path:String):
+	const Index = preload("res://game/actors/sprite_index.gd")
+	const Creation = preload("res://infra/network/driver/creation.gd")
+	const Fields = preload("res://infra/network/driver/field_objects.gd")
+	var directory:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("directory.json")))
+	assert(PackedInt32Array(directory.names)==PackedInt32Array(Creation.NameResult.values()))
+	assert(PackedInt32Array(directory.bases)==PackedInt32Array(Index.Base.values()))
+	assert(Fields.POINT_BASE==Index.Base.GATHER and Fields.AREA_BASE==Index.Base.AREA)
+	var hosts = preload("res://infra/network/driver/directory.gd").new()
+	assert(hosts.load_list(directory.wire.hex_decode()))
+	assert(hosts.last==directory.lastServer and hosts.by_id[hosts.last][5]=="Node 14")
+	assert(hosts.groups.size()==4 and hosts.groups[1].rows[0].id==21)
+	assert(hosts.groups[0].rows[0].id==directory.suggested and hosts.groups[0].rows[1].id==1)
+	print("PASS name results and scene IDs ",directory.names.size()+directory.bases.size())
 	const Visits = preload("res://infra/network/driver/server_history.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0

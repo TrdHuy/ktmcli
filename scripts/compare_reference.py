@@ -13,7 +13,10 @@ from reference_scene import scene_helpers, item_keys, enum_types
 from visuals import FILES
 
 
-VISIT_SOURCES = ["FSPlay/KiemVu/PlatformUserLogin.cs", "Server/Data/ServerListDataEx.cs"]
+VISIT_SOURCES = [
+    "FSPlay/KiemVu/PlatformUserLogin.cs", "Server/Data/ServerListDataEx.cs",
+    "FSPlay/GameFramework/Logic/Classes.cs",
+]
 ROUTE_SOURCES = [
     "FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs",
     "Server/Data/WebLoginToken.cs", "Server/Data/KuaFuServerLoginData.cs",

@@ -1,10 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Linq;
 using FSPlay.KiemVu;
 using Server.Data;
 using UnityEngine;
 using UnityEngine.Networking;
+
+static int[] Values(Type t) => t.GetFields(System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.Public)
+    .OrderBy(f=>f.MetadataToken).Select(f=>(int)f.GetRawConstantValue()).ToArray();
+var hosts=Enumerable.Range(1,21).Select(n=>new BuffServerInfo {nServerID=n,strServerName="Node "+n,nStatus=n%4+1}).ToList();
+var directory=new FSPlay.GameFramework.Logic.XuanFuServerData {
+    ServerInfos=hosts, RecommendServer=hosts[2], RecommendServerInfos=[hosts[2],hosts[0]], LastServer=hosts[13]
+};
+var packet=new BuffServerListDataEx {
+    ListServerData=directory.ServerInfos, RecommendListServerData=directory.RecommendServerInfos,
+    LastServerLogin=directory.LastServer
+};
+System.IO.File.WriteAllText("directory.json",JsonSerializer.Serialize(new {
+    wire=Convert.ToHexString(Server.Tools.DataHelper.ObjectToBytes(packet)),
+    suggested=directory.RecommendServer.nServerID,lastServer=directory.LastServer.nServerID,
+    names=Values(typeof(FSPlay.GameFramework.Logic.NameErrorCodes)),
+    bases=Values(typeof(FSPlay.GameFramework.Logic.SpriteBaseIds))
+}));
 
 foreach (var legacy in new[] {0, 7})
 foreach (var sent in new[] {0, 1})
