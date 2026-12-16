@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Factory = preload("res://object_factory.gd")
+
 func _initialize():
 	launch.call_deferred()
 
@@ -49,6 +51,11 @@ func check_actors(meta:Dictionary):
 				crowd.release_track(actor)
 				crowd.release_track(actor)
 		assert(is_same(pool.take(),values[0]) and is_same(pool.take(),values[1]) and pool.take()==null)
+	# The direct paths remain available after every scene slot has been rented.
+	check_direct_actors()
+	for pool in pools.values():
+		assert(pool.take()==null)
+	check_direct_effects()
 	var item = preload("res://game/loot.gd").new()
 	var audio = preload("res://infra/content/spell_players.gd").new()
 	for d in [["Item",item],["StandaloneAudioPlayer",audio]]:
@@ -169,3 +176,56 @@ func check_passes(renders:Array):
 		# The reference yields only after exceeding the limit.
 		assert(registry.frame(kind).size()==(cap+1 if enabled else 0))
 		assert(registry.frame(kind).size()==(1 if enabled else 0))
+
+func check_direct_actors():
+	var hero := Factory.make_leader()
+	var peer := Factory.make_other_role()
+	assert(hero.show_mp and not peer.show_mp)
+	assert(hero.map_color!=peer.map_color and hero.name_color!=peer.name_color)
+	hero.action.play("attack1",3,0.2)
+	peer.refresh_peer("enemy")
+	assert(hero.action.facing==3 and peer.action.pose.is_empty())
+	assert(Factory.make_leader().action.pose.is_empty())
+	assert(peer.name_color!=Factory.make_other_role().name_color)
+	var monster := Factory.make_monster()
+	var npc := Factory.make_npc()
+	var gate := Factory.make_teleport()
+	assert(monster.hostile and not npc.hostile)
+	for actor in [monster,npc,gate]:
+		actor.bind("1/0/normalstand1",1,{},0.0)
+		assert(actor.sample(0.0,2,false)==0)
+		assert(actor.sample(0.5,2,false)==1)
+	assert(Factory.make_monster().key.is_empty() and Factory.make_npc().key.is_empty())
+	gate.visual.tint = Color.TRANSPARENT
+	var second := Factory.make_teleport()
+	assert(second.key.is_empty() and second.visual=={"tint":Color.WHITE,"depth":0.0,"phase":-1.0})
+	print("PASS standalone roles, creatures and gate with all scene slots occupied")
+
+func check_direct_effects():
+	var bullet := Factory.make_bullet()
+	var blast := Factory.make_explode_effect()
+	var flight := {1:4,2:1,3:0,4:0,5:100,6:0,7:-1,8:100,9:1.0,10:true,11:0.0}
+	var impact := {2:1,3:20,4:40,5:0.0,6:9}
+	var points := {9:Vector2(30,60)}
+	var clip := {"image":ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8)),
+		"frames":[Rect2(0,0,1,1),Rect2(1,0,1,1)]}
+	bullet.bind(flight,points,60,false)
+	blast.bind(impact,points,60,false)
+	for effect in [bullet,blast]:
+		var player = effect.playback
+		var old:Dictionary = player.take()
+		effect.bind(flight if effect==bullet else impact,points,60,false)
+		player.complete(old,clip)
+		assert(player.clips.is_empty())
+		var job:Dictionary = player.take()
+		assert(job.phase==("Fly" if effect==bullet else "Explode"))
+		player.complete(job,clip)
+	assert(Factory.make_bullet().playback.motion.is_empty())
+	assert(Factory.make_explode_effect().playback.running.is_empty())
+	assert(bullet.playback.advance(0.25,points)[0].point==Vector2.ZERO)
+	assert(bullet.playback.advance(0.25,points)[0].point==Vector2(25,0))
+	assert(blast.playback.advance(0.25,points)[0].point==points[9])
+	points[9] += Vector2(2,5)
+	assert(blast.playback.advance(0.25,points)[0].point==points[9])
+	assert(blast.playback.advance(0.01,points).is_empty() and bullet.playback.motion.size()==1)
+	print("PASS standalone effect movement, target tracking, stale loads and separate expiry")

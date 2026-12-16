@@ -10,8 +10,17 @@ var delay := 0.0
 var period := 0.0
 var playback := 0
 var audible := false
+var continuing := false
+
+# The mobile leader keeps the old walking/running strip alive while the
+# next direction loads. Only advance the strip that is actually displayed.
+func pending_stride(delta:float,key:String,count:int) -> int:
+	if not continuing or layer!=key:
+		return -1
+	return sample(delta,key,facing,count,period,true)
 
 func interrupt(slot:int):
+	continuing = false
 	layer = ""
 	cursor = slot
 	shown = maxi(0,slot)
@@ -19,6 +28,7 @@ func interrupt(slot:int):
 
 func sample(delta:float,key:String,direction:int,count:int,span:float,stride:bool) -> int:
 	assert(count>0)
+	continuing = stride
 	# A move speed update reissues the movement action at its new speed.
 	if layer!=key or facing!=direction or not is_equal_approx(period,span):
 		period = span

@@ -186,9 +186,8 @@ static func check_reopen(model,spells,symbols:Dictionary,tip):
 	assert(spells.enchant(1,64,1)[1286].values[0]==20)
 	print("PASS repeated skill previews 190/221 across three opens")
 
-static func check_basic_weapon():
-	const Quick = preload("res://game/quickbar.gd")
-	var tree := preload("res://game/skill_tree.gd").new()
+static func check_basic_weapon(Quick,TreeType):
+	var tree = TreeType.new()
 	var skills := {"2":{"WeaponLimit":12,"RequireLevel":1,"Name":"A","MaxSkillLevel":1},
 		"3":{"WeaponLimit":13,"RequireLevel":1,"Name":"B","MaxSkillLevel":1}}
 	var learned := [{2:2,3:1,6:0,7:false},{2:3,3:1,6:0,7:false}]

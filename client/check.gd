@@ -2124,8 +2124,8 @@ func check_shortcuts():
 	print("PASS shortcuts by weapon, renewal, cooldown and exclusion")
 
 func compare_quick(path:String):
-	preload("res://tests/skill_tree.gd").check_basic_weapon()
 	var quick = preload("res://game/quickbar.gd")
+	preload("res://tests/skill_tree.gd").check_basic_weapon(quick,preload("res://game/skill_tree.gd"))
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	var skills := {}
