@@ -5182,8 +5182,8 @@ func check_family():
 	view.receive(family.snapshot().merged({"member":false}))
 	assert(view.rows.item_count==2 and view.message.text=="Req")
 	view.apply()
-	assert(view.events.is_empty() and view.confirming)
-	view.apply()
+	assert(view.events.is_empty() and view.popup.dialog.visible)
+	view.popup.dialog.accept.pressed.emit()
 	var join:Dictionary = view.events.pop_front()
 	assert(family.request(join,9,0,tips)==[50083,"9:29"])
 	assert(family.request(join,9,3,tips).is_empty())
@@ -5249,7 +5249,7 @@ func check_officers():
 	view.choose("requests")
 	view.choose("admit")
 	assert(view.events.is_empty())
-	view.apply()
+	view.popup.dialog.accept.pressed.emit()
 	var intent:Dictionary = view.events.pop_front()
 	assert(family.manage(intent,actor,tips)==[50090,"23:1:33"])
 	intent.action = "deny"
@@ -5261,7 +5261,7 @@ func check_officers():
 	view.select(1)
 	view.choose("ranks")
 	view.choose("appoint",2)
-	view.apply()
+	view.popup.dialog.accept.pressed.emit()
 	intent = view.events.pop_front()
 	assert(family.manage(intent,actor,tips)==[50089,"15:2"])
 	actor[39] = 2
