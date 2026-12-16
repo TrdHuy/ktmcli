@@ -7,6 +7,7 @@ const END := Vector2i(81,160)
 var size := Vector2i.ZERO
 static var capacity := Vector2i.ZERO
 var last_path
+var fault := ""
 var origin := START
 var destination := END
 var walls := {}
@@ -34,9 +35,6 @@ func set_cell(point:Vector2i,allowed:bool):
 		walls.erase(point)
 	else:
 		walls[point] = true
-
-func diagonal(a:Vector2i,b:Vector2i) -> bool:
-	return walkable(Vector2i(a.x,b.y)) and walkable(Vector2i(b.x,a.y))
 
 func swap(a:int,b:int):
 	var temp = frontier[a]
@@ -105,20 +103,39 @@ func search(target:Vector2i=END,start:Vector2i=START):
 	clear_heap()
 	origin = start
 	destination = target
+	fault = ""
+	# The origin is indexed before the guarded part of the search.
+	if not Rect2i(Vector2i.ZERO,capacity).has_point(start):
+		fault = "invalid_origin"
+		return null
 	distances[start] = 0.0
 	scores[start] = single(single(sqrt(2))*absi(start.x-target.x))
 	return resume()
 
 func resume():
+	fault = ""
 	# Only the heuristic uses the requested endpoint. The reference
 	# overrides the destination inside its loop before the first step.
 	var node := START
 	var cost := single(sqrt(2))
 	while node!=END:
-		for x in range(node.x-1,node.x+2):
-			for y in range(node.y-1,node.y+2):
+		for x in range(maxi(0,node.x-1),mini(node.x+2,capacity.x)):
+			for y in range(maxi(0,node.y-1),mini(node.y+2,capacity.y)):
 				var next := Vector2i(x,y)
-				if next==node or not walkable(next) or not diagonal(node,next):
+				# Search uses the largest allocated dimensions, but each grid
+				# owns a separate wall array. A caught index fault logs and
+				# returns success without replacing the previous path.
+				if x>=size.x or y>=size.y:
+					return grid_fault()
+				if next==node or not walkable(next):
+					continue
+				if node.x>=size.x:
+					return grid_fault()
+				if not walkable(Vector2i(node.x,y)):
+					continue
+				if node.y>=size.y:
+					return grid_fault()
+				if not walkable(Vector2i(x,node.y)):
 					continue
 				var distance := single(distances.get(node,0.0)+(1.0 if x==node.x or y==node.y else cost))
 				# Both axes of the pinned heuristic use the horizontal delta.
@@ -132,6 +149,8 @@ func resume():
 					update(indexes[next],next)
 				elif not closed.has(next):
 					enqueue(next)
+		if not Rect2i(Vector2i.ZERO,capacity).has_point(node):
+			return grid_fault()
 		closed[node] = true
 		if frontier.is_empty():
 			return null
@@ -142,8 +161,31 @@ func resume():
 		# A missing parent is (0,0) on a freshly cleared grid. Stop if
 		# the requested start is not on the chain instead of looping.
 		if points.size()>parents.size()+1:
+			fault = "broken_chain"
 			return null
 		node = parents.get(node,Vector2i.ZERO)
 		points.push_front([node.x,node.y])
 	last_path = points
 	return points
+
+func grid_fault():
+	fault = "logged"
+	return last_path
+
+func verify_limits(cases:Array,checks):
+	assert(cases.size()==42)
+	var logged := 0
+	for row in cases:
+		resize(Vector2i(row.w,row.h))
+		var result = search(END,Vector2i(row.x,row.y))
+		var status := "success" if result!=null or fault=="logged" else "blocked"
+		if fault=="invalid_origin":
+			status = fault
+		assert(status==row.status and (fault=="logged")==row.logged,str(row))
+		assert(closed.size()==row.closed and checks.equal(last_path,row.trail),str(row))
+		logged += int(row.logged)
+	assert(logged==33)
+	# Do not feed this cycle to the unbounded reference implementation.
+	resize(Vector2i(100,170))
+	assert(search(END,Vector2i.ONE)==null and fault=="broken_chain")
+	print("PASS alternate path index cases ",cases.size())

@@ -2393,6 +2393,9 @@ func compare_legacy(path:String):
 		planner.enqueue(last)
 		planner.clear_heap()
 		assert(planner.indexes.get(last,-1)==row.cleared)
+		if row.limits!=null:
+			var probe := preload("res://tests/alternate_path.gd").new()
+			probe.verify_limits(row.limits,checks)
 		if not checks.equal(result,row.path):
 			print("FAIL alternate ",count," ",result," ",row.path)
 			quit(1)
