@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Equipment = preload("res://game/equipment.gd")
+
 static func basic(skills:Dictionary,category:int) -> int:
 	if not skills.has("1"):
 		return -1
@@ -53,8 +55,7 @@ static func validate(skill:Dictionary,weapon:Dictionary,faction:int,route:int) -
 		return "Kỹ năng này không thể sử dụng!"
 	var kind := int(skill.WeaponLimit)
 	if kind!=0 and ((weapon.is_empty() and kind!=11) or (weapon.has("Category") and weapon.Category!=kind)):
-		var names := {11:"Triền thủ",12:"Kiếm",13:"Đao",14:"Côn",15:"Thương",16:"Chùy",21:"Phi đao",22:"Tụ tiễn"}
-		return "Kỹ năng này yêu cầu vũ khí "+("tay không hoặc " if kind==11 else "")+names.get(kind,"")+"!"
+		return "Kỹ năng này yêu cầu vũ khí "+("tay không hoặc " if kind==11 else "")+Equipment.WEAPONS.get(kind,"")+"!"
 	if skill.FactionID!=0:
 		if skill.FactionID!=faction:
 			return "Môn phái không thích hợp!"

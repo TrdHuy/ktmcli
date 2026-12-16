@@ -6,7 +6,19 @@ const PanelScript = preload("res://ui/hotkeys.gd")
 func _initialize():
 	verify.call_deferred()
 
+func check_requirements():
+	var skill := {"Type":1,"FactionID":0,"WeaponLimit":0}
+	# The original lookup has no caption for category 21.
+	for kind in [22,23,21,11]:
+		skill.WeaponLimit = kind
+		var expected := "Kỹ năng này yêu cầu vũ khí "+str({22:"Phi đao",23:"Tụ tiễn",21:"",11:"tay không hoặc Triền thủ"}[kind])+"!"
+		assert(Quick.validate(skill,{"Category":12},0,0)==expected)
+		assert(Quick.validate(skill,{},0,0)==("" if kind==11 else expected))
+		assert(Quick.validate(skill,{"Category":kind},0,0)=="")
+	print("PASS ranged and unarmed skill requirement notifications")
+
 func verify():
+	check_requirements()
 	var skills := {}
 	var learned := []
 	var icons := {}

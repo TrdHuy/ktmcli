@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WEAPONS := {11:"Triền thủ",12:"Kiếm",13:"Đao",14:"Côn",15:"Thương",16:"Chùy",22:"Phi đao",23:"Tụ tiễn"}
+
 # Indexed by detail type. Both weapon types share one slot.
 const SLOT := [-1,3,3,1,7,8,6,4,2,0,5,9,10,11,12,13,14,15,16]
 const PAIRS := [[1,8],[7,2],[9,5],[8,1],[3,0],[4,6],[0,3],[5,9],[2,7],[6,4],[10,10],[11,11],[12,12]]
