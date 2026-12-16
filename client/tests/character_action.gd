@@ -96,6 +96,7 @@ static func run(root,Field,Spells,Session,Proto,Wire):
 	track.advance(0.2,true,false,false,false,3,0)
 	assert(track.pose=="FightStand")
 	check_playback(game,attack)
+	check_turns(game)
 	check_effects(game.magic,attack)
 	driver.free()
 	game.free()
@@ -160,20 +161,21 @@ static func check_playback(game,skill:Dictionary):
 	bot.combat_pose.advance(0.5,true,false,true,false,0,0)
 	assert(not bot.combat_pose.pose)
 	game.wardrobe.reset()
-	bot.combat_pose.cast(skill,false,2,0,0,false)
+	# Use the actual 45010 handler so the actor direction also changes.
+	bot.combat_pose.remote(bot,{}, {1:12,2:2,6:false},skill)
 	bot.model_frame = {"parts":["previous"]}
 	game.players.erase(11)
 	var shown:Array = game.advance_players(0.2,Vector2.ZERO,AREA)
 	assert(shown.size()==1 and shown[0].parts==["previous"] and shown[0].mounted)
 	var stale:Dictionary = game.wardrobe.take()
-	assert(stale.action=="NormalAttack")
-	bot.combat_pose.cast(skill,true,2,0,0,false)
+	assert(stale.action=="NormalAttack" and stale.direction==2)
+	bot.combat_pose.remote(bot,{}, {1:12,2:2,6:true},skill)
 	game.wardrobe.cache[stale.key] = [["old"]]
 	game.wardrobe.pending = ""
 	shown = game.advance_players(0.2,Vector2.ZERO,AREA)
 	assert(shown[0].parts==["previous"])
 	var current:Dictionary = game.wardrobe.take()
-	assert(current.action=="CritAttack")
+	assert(current.action=="CritAttack" and current.direction==2)
 	game.wardrobe.cache[current.key] = [["fresh"],["late"]]
 	game.wardrobe.pending = ""
 	shown = game.advance_players(0.2,Vector2.ZERO,AREA)
@@ -181,3 +183,34 @@ static func check_playback(game,skill:Dictionary):
 	track.cast(skill,false,6,0,0,false)
 	game.leader_pose.last = {"outfit":["last"]}
 	assert(game.suit_frame(false,0)==["last"])
+
+static func check_turns(game):
+	game.update_player({"peer":11,"spawn":Vector2(100,100),"direction":3,"speed":1,"sex":1,"hp":10,"name":"Peer"})
+	var actor = game.players[11]
+	var track = actor.combat_pose
+	var frames := [[0],[1],[2],[3]]
+	for pose in ["NormalAttack","CritAttack","Magic","Wound","Die"]:
+		var alive:bool = pose!="Die"
+		var wound := 0.8 if pose=="Wound" else 0.0
+		track.reset()
+		track.dead = not alive
+		track.play(pose,2,0.8,2 if pose=="CritAttack" else 1)
+		assert(track.sample(frames,"layer")==[0])
+		track.advance(0.21,alive,false,false,false,2,wound)
+		assert(track.sample(frames,"layer")==[1])
+		var playback:int = track.playback
+		track.advance(0.01,alive,false,false,false,4,wound)
+		assert(track.facing==4 and track.pose==pose and track.sample(frames,"layer")==[0])
+		assert(track.playback==playback+1 and is_equal_approx(track.elapsed,0.22))
+		track.advance(0,alive,false,false,false,4,wound)
+		assert(track.sample(frames,"layer")==[0] and track.playback==playback+1)
+		track.advance(0,alive,false,false,false,-1,wound)
+		assert(track.facing==4 and track.sample(frames,"layer")==[0] and track.playback==playback+1)
+	# A broadcast can rotate the peer without starting a new attack.
+	track.reset()
+	track.play("Magic",3,0.7)
+	actor.hp = 1
+	track.remote(actor,{}, {1:11,2:6,3:5,4:100,5:100},{"CastActionID":0})
+	track.advance(0,true,false,false,false,actor.motion.facing,0)
+	assert(track.facing==6 and track.pose=="Magic")
+	print("PASS direction changes restart the visible clip once and keep action deadlines")
