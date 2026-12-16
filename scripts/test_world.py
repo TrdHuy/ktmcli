@@ -39,6 +39,7 @@ CASES = {
     "query_progress": "query overlay frames",
     "portrait_picker": "portrait picker grid",
     "resident_shadows": "resident shadows",
+    "admin_sheet": "restricted sheet",
     "control_input": "scaled contact press",
     "team_contracts": "team models",
     "bag_window": "bag viewport",

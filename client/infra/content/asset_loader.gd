@@ -240,6 +240,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	header_icons.append_array(["Input_ThongBao","event_BXHTongKim","event_Icon_BxhMonphai","event_icon_chiencong"])
 	header_icons.append_array(["auto_arrow","hand_skill"])
 	header_icons.append("mini_frame")
+	header_icons.append_array(["editor_Input","editor_Btn_close","editor_chep-do","editor_Btn_xacnhan","editor_Background"])
 	header_icons.append_array(["role_foot_shadow","role_ride_shadow"])
 	header_icons.append_array(["Background_name","Background_HP","Background_MP","Background_Physical","ExpBar","ExpBar_Thumb"])
 	header_icons.append("submission")

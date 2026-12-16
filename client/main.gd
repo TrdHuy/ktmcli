@@ -92,6 +92,8 @@ func over_world_controls(point:Vector2) -> bool:
 	return game.pad.over_controls(point,view,game.pad_margin)
 
 func _unhandled_input(event):
+	if ui.admin_visible():
+		return
 	if not started or ui.cover.visible or previous in ["roster","creation"]:
 		return
 	if ui.resource_bonus.box.visible or ui.level_up.visible or ui.enhance.visible or ui.signet.visible or ui.quick_items.picker.visible or ui.warehouse.visible or ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.shells.panel.visible or ui.rounds.visible or ui.draw_panel.visible or ui.prayer.panel.visible or ui.board.chart.visible or ui.trade.visible or ui.stalls.visible or ui.shop.visible or ui.skill_tree.panel.visible or ui.hotkeys.visible or ui.tokens.panel.visible or ui.welfare.panel.visible or ui.guild.panel.visible or ui.family.panel.visible or ui.mail.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.client_dialog.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.pin_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.item_details.visible or ui.inspection.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
@@ -371,8 +373,7 @@ func handle(intent:Dictionary):
 				game.pause()
 				show_bag()
 		"open_admin":
-			if ui.bottom.authorized:
-				ui.notice("Phiên bản này chưa hỗ trợ lệnh GM.")
+			ui.request_admin()
 		"lock_move":
 			game.lock_move = not game.lock_move
 			ui.notice(ui.bottom.set_locked(game.lock_move))
@@ -1138,7 +1139,7 @@ func _process(delta):
 			send_motion(action)
 		elif action.has("warning"):
 			ui.notice(action.warning)
-	ui.bottom.sync_access(session)
+	ui.sync_admin(session)
 	if session.phase=="playing" and game.riding!=session.riding:
 		ui.set_riding(session.riding)
 		game.riding = session.riding
