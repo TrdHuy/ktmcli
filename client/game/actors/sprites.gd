@@ -21,7 +21,7 @@ var trail_slots = preload("res://game/actors/sprite_trail.gd").Slots.new()
 func release_frame():
 	state = {}
 	onscreen = []
-	shine.active.clear()
+	shine.clear()
 	material = null
 	queue_redraw()
 

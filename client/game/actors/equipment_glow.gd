@@ -9,6 +9,7 @@ const REGION_LIMIT := 256
 # Each draw binds its own atlas and instance data, so previews can share this material.
 var material := preload("res://game/actors/equipment_glow.tres")
 var active := {}
+var clipped := {}
 var regions := {}
 var time := 0.0
 
@@ -22,11 +23,31 @@ static func coefficient(style:Dictionary) -> Color:
 	var amount:float = style.threshold*style.threshold*color.a/100.0
 	return Color(color.r*amount,color.g*amount,color.b*amount,1)
 
+func clear():
+	active.clear()
+	clipped.clear()
+
+func forget(id:int):
+	active.erase(id)
+	clipped.erase(id)
+
+# Leaving the viewport doesn't disable a character. Retain only its
+# per-hand start times while it is still reported by the scene.
+func outside(id:int,style:Dictionary,prefs:Array):
+	var actor:Dictionary = active.get(id,{})
+	if not actor or actor.style!=style or (prefs.size()>6 and prefs[6]!=0) or (prefs.size()>13 and prefs[13]!=0):
+		return
+	if not actor.has("clipped"):
+		for layer in actor.layers.values():
+			layer.mesh = null
+		actor.clipped = true
+	clipped[id] = actor
+
 func begin(data:Dictionary) -> ShaderMaterial:
 	var prefs:Array = data.get("display",[])
 	var now:float = data.get("elapsed",0.0)
 	if now<time:
-		active.clear()
+		clear()
 	time = now
 	var current := {}
 	if (prefs.size()<=13 or prefs[13]==0) and (prefs.size()<=5 or prefs[5]==0):
@@ -36,8 +57,12 @@ func begin(data:Dictionary) -> ShaderMaterial:
 		if (settings.size()<=13 or settings[13]==0) and (settings.size()<=6 or settings[6]==0):
 			if player.has("glow") and player.has("parts"):
 				prepare(current,player.id,player.glow,player.parts)
+	var visible := not current.is_empty()
+	if clipped:
+		current.merge(clipped)
+		clipped.clear()
 	active = current
-	return material if active else null
+	return material if visible else null
 
 func prepare(current:Dictionary,id:int,style:Dictionary,parts:Array):
 	if not enabled(style):
@@ -45,6 +70,7 @@ func prepare(current:Dictionary,id:int,style:Dictionary,parts:Array):
 	var actor:Dictionary = active.get(id,{})
 	if not actor or actor.style!=style:
 		actor = {"style":style.duplicate(),"color":coefficient(style),"layers":{}}
+	actor.erase("clipped")
 	current[id] = actor
 	for part in parts:
 		if part.size()<4 or not part[1]:
@@ -76,6 +102,8 @@ func batch(id:int,part:Array,point:Vector2,tint:Color) -> MultiMesh:
 	if not active.has(id) or part.size()<4 or not part[1]:
 		return null
 	var actor:Dictionary = active[id]
+	if actor.has("clipped"):
+		return null
 	var state:Dictionary = actor.layers.get(int(part[3]),{})
 	if not state or time<state.start+DELAY:
 		return null
