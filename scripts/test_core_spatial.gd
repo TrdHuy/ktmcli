@@ -6,6 +6,7 @@ const Points = preload("res://game/world/map_points.gd")
 const Follow = preload("res://game/world/follow.gd")
 
 func _initialize():
+	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())
 	if Core.mode!="script":
 		assert(Core.bridge())
 	preload("res://tests/follow.gd").run(Follow.new(),preload("res://game/actors/selection.gd"))

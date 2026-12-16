@@ -2,6 +2,8 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <ktmcore/gameplay/geometry.hpp>
 #include <ktmcore/gameplay/motion.hpp>
+#include <ktmcore/gameplay/portals.hpp>
+#include <ktmcore/gameplay/character_travel.hpp>
 
 namespace {
 using namespace godot;
@@ -88,7 +90,80 @@ public:
         return result;
     }
 };
+
+class KtmSceneMotion : public RefCounted {
+    GDCLASS(KtmSceneMotion, RefCounted)
+    game::Portals gates;
+    game::ObstacleMarks marks;
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("reset_gates","playing","points","maps","now"), &KtmSceneMotion::reset_gates);
+        ClassDB::bind_method(D_METHOD("tick_gates","now","zones","side"), &KtmSceneMotion::tick_gates);
+        ClassDB::bind_method(D_METHOD("enable_marks","value"), &KtmSceneMotion::enable_marks);
+        ClassDB::bind_method(D_METHOD("update_marks","local","dt","leader","server","extent","cell","grid"), &KtmSceneMotion::update_marks);
+        ClassDB::bind_method(D_METHOD("pose","count","key","state"), &KtmSceneMotion::pose);
+    }
+public:
+    Array reset_gates(bool playing, const Array& points, const Variant& maps, int64_t now) {
+        game::MapCatalog catalog;
+        const bool filtered = maps.get_type() == Variant::DICTIONARY;
+        const Dictionary known = filtered ? Dictionary(maps) : Dictionary{};
+        std::vector<game::Portal> rows;
+        for (int i=0; playing && i<points.size(); ++i) {
+            Array row = points[i];
+            if (row.size()<5) continue;
+            game::Portal gate;
+            gate.id = row[0];
+            gate.position = {float(row[2]),float(row[3])};
+            gate.destination = row[4];
+            // Use the original index to return the same host row, including optional fields.
+            gate.key = i;
+            if (filtered && known.has(String::num_int64(gate.destination)))
+                catalog.try_emplace(gate.destination);
+            rows.push_back(gate);
+        }
+        gates.reset(playing,rows,filtered ? &catalog : nullptr,now);
+        Array active;
+        for (const auto& row : gates.active()) active.append(points[row.key]);
+        return active;
+    }
+    Array tick_gates(int64_t now, const PackedByteArray& zones, int side) {
+        gates.tick(now,{zones.ptr(),static_cast<size_t>(zones.size())},side);
+        Array result;
+        for (const auto& unit : gates.units())
+            result.append(Array::make(unit.phase,unit.depth,unit.alpha));
+        return result;
+    }
+    void enable_marks(bool value) { marks.enable(value); }
+    Dictionary update_marks(bool local, double dt, Vector2 leader, Vector2i server,
+                            Vector2i extent, Vector2i cell, const PackedByteArray& grid) {
+        marks.local = local;
+        marks.update(dt,position(leader),{server.x,server.y},{extent.x,extent.y},{cell.x,cell.y},
+                     {grid.ptr(),static_cast<size_t>(grid.size())});
+        Dictionary result;
+        for (const auto& slot : marks.slots()) {
+            Dictionary row;
+            row["offset"] = vector(slot.offset);
+            row["size"] = vector(slot.size);
+            result[Vector2i(slot.index.x,slot.index.y)] = row;
+        }
+        return result;
+    }
+    Array pose(int count, const String& key, const Array& state) const {
+        if (state.size()!=12) return {};
+        game::CharacterTravel actor;
+        actor.flying = state[0]; actor.blink = state[1]; actor.frames = state[2];
+        actor.seated = state[3]; actor.duration = state[4]; actor.age = state[5];
+        actor.sampled_slot = state[6]; actor.sampled_layer = String(state[7]).utf8().get_data();
+        actor.playback = state[8]; actor.next_frame = state[9]; actor.finished = state[10];
+        actor.dragged = state[11];
+        const auto slot = actor.sample(count,key.utf8().get_data());
+        return Array::make(slot.value_or(-1),actor.sampled_slot,String::utf8(actor.sampled_layer.c_str()),
+                           actor.playback,actor.next_frame,actor.finished);
+    }
+};
 }
 void register_spatial() {
+    ClassDB::register_class<KtmSceneMotion>();
     ClassDB::register_class<KtmSpatial>();
 }

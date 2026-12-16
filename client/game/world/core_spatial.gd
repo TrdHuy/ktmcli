@@ -17,3 +17,11 @@ static func bridge() -> RefCounted:
 static func check(name:String,actual,expected):
 	if actual!=expected:
 		push_error("KTM_SPATIAL mismatch "+name)
+
+static func scene() -> RefCounted:
+	if mode=="script":
+		return null
+	if not ClassDB.class_exists(&"KtmSceneMotion"):
+		push_error("KTM_SPATIAL missing extension scene motion")
+		return null
+	return ClassDB.instantiate(&"KtmSceneMotion")
