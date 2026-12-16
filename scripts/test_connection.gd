@@ -142,7 +142,10 @@ func stop_dispatch_on_transfer():
 	driver.active = true
 	driver.settings = {"game_port":1111}
 	driver.role_id = 9
-	driver.route.target = {"role":9}
+	const SwitchCases = preload("res://tests/server_switch.gd")
+	driver.settings.cross_forwards = {SwitchCases.KEY:2222}
+	assert(driver.route.receive(SwitchCases.transfer(driver),9,driver.settings))
+	driver.route.pending = false
 	driver.resume_state = {"ticket":"test","user":"test","adult":"1"}
 	var home := Frames.frame(14000,PackedByteArray([32,1]))
 	var notice := Frames.frame(50002,"old")

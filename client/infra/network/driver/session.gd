@@ -1,5 +1,4 @@
 extends Node
-const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Posture = preload("res://infra/network/driver/posture.gd")
@@ -30,7 +29,7 @@ var steering := []
 const Conversion = preload("res://infra/network/driver/map_conversion.gd")
 var conversion := Conversion.new()
 var transfer := false
-const ServerSwitch = preload("res://infra/network/driver/server_switch.gd")
+const ServerSwitch = preload("res://infra/network/driver/core_server_switch.gd")
 var route := ServerSwitch.new()
 var progress_event := {}
 var rejection := {}
@@ -937,12 +936,13 @@ func resume_role() -> bool:
 	role_id = state.role
 	server_id = state.server
 	var reply := ""
+	var decision := ServerSwitch.Resume.RETRY
 	for attempt in 2:
 		route.pending = false
-		if route.target.get("role",role_id)!=role_id or not await connect_qa():
+		if not route.allows(role_id) or not await connect_qa():
 			return false
 		# Command 100 accepts 13 fields including device and six route fields.
-		var body := SignIn.game_request(uid,state,state.token,PROTOCOL,route.suffix())
+		var body := route.request_body(uid,state,PROTOCOL)
 		if body.is_empty():
 			socket.close()
 			return false
@@ -950,7 +950,8 @@ func resume_role() -> bool:
 		reply = Wire.text(await request(100,body)).get_slice(":",0)
 		if socket!=resume_link:
 			return false
-		if reply!=str(Reply.World.HOME) or attempt>0 or not route.go_home():
+		decision = route.classify(reply,attempt>0)
+		if decision!=ServerSwitch.Resume.HOME or not route.go_home():
 			break
 		socket.close()
 		# PreGameTCPCmdHandler waits for the previous connection to close.
@@ -964,7 +965,7 @@ func resume_role() -> bool:
 	failure = pulse.sign_in(reply)
 	if not failure.is_empty():
 		socket.close()
-		if reply not in [str(Reply.Login.CLOSING),str(Reply.World.CLOSING)]:
+		if decision!=ServerSwitch.Resume.RETRY:
 			drop()
 		return false
 	state.token = pulse.token
