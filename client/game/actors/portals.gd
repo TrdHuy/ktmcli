@@ -13,6 +13,11 @@ func _init():
 	for i in INITIAL:
 		idle.append({})
 
+static func init_visual(visual:Dictionary):
+	visual.depth = 0.0
+	visual.tint = Color.WHITE
+	visual.phase = -1.0
+
 func reset(playing:bool,points:Array,maps,now:int):
 	# Gates return through scene teardown, independently of creature cleanup.
 	for row in units:
@@ -31,9 +36,7 @@ func reset(playing:bool,points:Array,maps,now:int):
 			break
 		active.append(point)
 		var visual:Dictionary = idle.pop_front() if idle else {}
-		visual.depth = 0.0
-		visual.tint = Color.WHITE
-		visual.phase = -1.0
+		init_visual(visual)
 		units.append([point[0],"portal",point[1],point[2],point[3],0,false,visual])
 
 func tick(now:int,zones:PackedByteArray,side:int):
