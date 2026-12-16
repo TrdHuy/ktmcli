@@ -89,7 +89,6 @@ func _ready():
 			events.append(action))
 	add_child(prompt)
 	hidden.connect(prompt.hide)
-	prompt.ok.pressed.connect(confirm_prompt)
 	prompt.popup.dialog.accept.pressed.connect(confirm_prompt)
 
 func confirm_prompt():
@@ -127,12 +126,9 @@ func layout(view:Vector2):
 	var factor := minf(view.x/CANVAS.x,view.y/CANVAS.y)
 	scale = Vector2.ONE*factor
 	position = (view-FRAME*factor)/2
-	prompt.scale = Vector2.ONE/factor
-	prompt.size = FRAME*factor
 
 func close_grid():
 	count_refresh.stop()
-	prompt.pending = {}
 	clear_cells()
 
 func clear_cells():
@@ -205,7 +201,7 @@ func act(intent:Dictionary,allowed:bool,whisper:String=""):
 	if not intent.get("confirmed",false):
 		match intent.action:
 			"discard":
-				prompt.ask(intent,"Xác nhận vứt bỏ vật phẩm %s?"%item.name)
+				prompt.ask(intent,item.name)
 				return
 			"split":
 				prompt.ask(intent,"Nhập số lượng muốn tách")
