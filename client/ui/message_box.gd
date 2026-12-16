@@ -48,7 +48,7 @@ static func integer(text:String) -> bool:
 		return false
 	return trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
-func present(row:Dictionary):
+func present(row:Dictionary,local_input:=false):
 	if row.has("pin") and details.has("pin"):
 		return
 	var params:Array = row[5] if row[5] is Array else []
@@ -92,7 +92,7 @@ func present(row:Dictionary):
 	cancel.visible = kind!=0 or params[0].to_int()==1
 	accept.position.x = 68 if cancel.visible else 181
 	show()
-	if OS.is_debug_build():
+	if not local_input and OS.is_debug_build():
 		print("SERVER_PROMPT ",kind)
 
 func changed(value:String):
