@@ -1,11 +1,12 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 static func item(row) -> bool:
 	if not row is Dictionary or not row.get("sha256") is String:
 		return false
 	var digest:String = row.sha256
-	if digest.length()!=64 or not digest.is_valid_hex_number(false) or digest.to_lower()!=digest:
+	if not Digest.valid(digest) or digest.to_lower()!=digest:
 		return false
 	if row.get("url")!="regions/"+digest+".zip" or typeof(row.get("size")) not in [TYPE_INT,TYPE_FLOAT]:
 		return false

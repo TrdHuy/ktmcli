@@ -1,4 +1,5 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 const ROOT := "user://content/"
 const INDEX := ROOT+"active.json"
 
@@ -15,7 +16,7 @@ func _init():
 			if not directory.current_is_dir() and name.length()==68 and name.ends_with(".zip"):
 				var digest := name.left(64)
 				var key := digest.to_lower()
-				if key!=digest and digest.is_valid_hex_number(false) and not FileAccess.file_exists(ROOT+key+".zip"):
+				if key!=digest and Digest.valid(digest) and not FileAccess.file_exists(ROOT+key+".zip"):
 					_aliases[key] = name
 			name = directory.get_next()
 		directory.list_dir_end()

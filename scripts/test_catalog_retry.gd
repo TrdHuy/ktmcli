@@ -94,8 +94,20 @@ func check_required_app(ui,config:Dictionary):
 			assert(preload("res://app/flow.gd").new().decide(event)=="answer_app_update")
 			assert(transfer.requests.size()==1)
 	# A bad response cannot force an update or disable the verified install.
-	for bad in [{"schema":9},{"max_app":1},{"min_app":"2"},{"packs":{}},
-			{"loading":{"url":"loading.png"}},{"loading":"broken"},{"loading":null,"min_app":1}]:
+	var invalid := [{"schema":9},{"max_app":1},{"min_app":"2"},{"packs":{}},
+			{"loading":{"url":"loading.png"}},{"loading":"broken"},{"loading":null,"min_app":1}]
+	for sign in ["+","-"]:
+		var digest:String = sign+"a".repeat(63)
+		var packs:Dictionary = transfer.doc.packs.duplicate(true)
+		packs.world.sha256 = digest
+		invalid.append({"packs":packs})
+		var image := {"url":"loading.png","size":512,"md5":"B".repeat(32),"sha256":"A".repeat(64)}
+		assert(preload("res://infra/content/startup_image.gd").valid(image))
+		invalid.append({"loading":image.merged({"sha256":digest},true)})
+		invalid.append({"loading":image.merged({"md5":digest.left(32)},true)})
+		assert(not preload("res://infra/content/region.gd").item({"sha256":digest,"size":512,
+			"url":"regions/"+digest+".zip"}))
+	for bad in invalid:
 		var original := transfer.doc
 		transfer.doc = original.merged(bad,true)
 		await transfer.start(config,null,true)
