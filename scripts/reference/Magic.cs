@@ -1,6 +1,8 @@
 using System;
 using System.Text.Json;
 using FSPlay.KiemVu.Entities;
+// Keep wire-format numbers stable across CI and developer locales, including Infinity.
+System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
 
 GameServer.KiemVu.Utilities.PropertyDefine.Parse(System.Xml.Linq.XElement.Load("symbols.xml"));
 System.IO.File.WriteAllText("symbols.json",JsonSerializer.Serialize(new {
