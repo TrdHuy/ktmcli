@@ -82,6 +82,7 @@ func start_update(config:Dictionary):
 	var measure := {}
 	await content.start(config,measure,true)
 	if id==perf.active:
+		perf.prepared_boot(id,measure)
 		perf.resources(measure)
 		if content.status.phase=="cancelled":
 			perf.finish("update_cancelled")
@@ -318,7 +319,7 @@ func perform(op:String,data:Dictionary):
 	await connection.perform(op,data)
 	if perf.active and op in ["login","server","select","create","reconnect"]:
 		match connection.phase:
-			"servers": perf.finish("servers_ready")
+			"servers": perf.finish("server_select_ui")
 			"roster","creation": perf.finish("role_list_ready")
 			"guest","role_error","lost","disconnected": perf.finish("failed")
 	if op not in ["select","create","reconnect"]:
