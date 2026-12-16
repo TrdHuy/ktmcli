@@ -627,6 +627,8 @@ func show_login_wait(stage:String):
 	if stage==flow.login_wait:
 		return
 	flow.login_wait = stage
+	if stage in ["directory","server"]:
+		ui.form.login.hide()
 	if stage in ["roster","role_list_sent"] and not ui.form.frame.visible:
 		var art:Dictionary = infra.roster_art(false)
 		if ui.form.await_roster(art.get("skins",{})):
