@@ -1173,6 +1173,7 @@ const MonsterAction = preload("res://game/actors/monster_action.gd")
 
 func creature_step(session_data:Dictionary,dt:float):
 	bot_headers = session_data.get("bot_headers",{})
+	sprite_index.refresh_fields(session_data.get("population",{}))
 	residents = session_data.get("residents",{})
 	if session_data.has("residents"):
 		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),
@@ -2354,14 +2355,14 @@ func effect_opacity(dead:Dictionary={}) -> Dictionary:
 			owners[id] = conditions.opacity.alpha
 			if not alive:
 				dead[id] = hero
-		elif fallen.has(id):
+		elif fallen.has(id) and (not players.has(id) or sprite_index.is_bot(id,players[id],bot_headers)):
 			owners[id] = fallen[id].opacity.alpha
 			dead[id] = fallen[id].point
 		else:
-			var actor:Dictionary = sprite_index.find(id,players,creatures)
+			var actor:Dictionary = sprite_index.find(id,players,creatures,bot_headers)
 			if actor.has("conditions"):
 				owners[id] = actor.conditions.opacity.alpha
-				if players.has(id) and actor.hp<=0:
+				if is_same(players.get(id),actor) and actor.hp<=0:
 					dead[id] = actor.point
 			elif actor:
 				owners[id] = sprites.crowd.residents.tint(actor[1]).a
@@ -2371,10 +2372,7 @@ func magic_points() -> Dictionary:
 	var points := {}
 	if local_actor>0:
 		points[local_actor] = hero
-	for group in [players,creatures]:
-		for id in group:
-			points[id] = group[id].point
-	sprite_index.append_points(points)
+	sprite_index.append_points(points,players,creatures,bot_headers)
 	return points
 
 func bindings(context:Dictionary) -> Dictionary:

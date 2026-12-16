@@ -5,6 +5,7 @@ const NPC_BASE := 0x7F000000
 const MARKS := [0,11,12,67,68,56,57]
 
 var residents := {}
+var fields := {}
 var by_template := {}
 var states := []
 var revision := 0
@@ -19,18 +20,36 @@ func select_npc(id:int):
 func clear():
 	marked = 0
 	residents.clear()
+	fields.clear()
 	by_template.clear()
 	states.clear()
 	revision = 0
 	marks.clear()
 	retired.clear()
 
-func find(id:int,players:Dictionary,creatures:Dictionary) -> Dictionary:
-	if players.has(id):
-		return players[id]
+# The visible player table contains both roles and bots. Only the same
+# spawn record belongs to the bot group when a numeric ID is reused.
+static func is_bot(id:int,player:Dictionary,bots:Dictionary) -> bool:
+	return bots.has(id) and is_same(player.get("role_record"),bots[id])
+
+func refresh_fields(snapshot:Dictionary):
+	if not snapshot.has("units"):
+		return
+	fields.clear()
+	for row in snapshot.units:
+		if row.size()>7 and row[7] is Array and row[7].size()>3 and row[7][3] in ["gather","zone"]:
+			# Keep the scene ID for opacity lookup, never the raw collection ID.
+			fields[row[0]] = {1:row[0],5:row[3],6:row[4]}
+
+func find(id:int,players:Dictionary,creatures:Dictionary,bots:Dictionary={}) -> Dictionary:
+	var player:Dictionary = players.get(id,{})
+	if player and not is_bot(id,player,bots):
+		return player
 	if creatures.has(id):
 		return creatures[id]
-	return residents.get(id,{})
+	if residents.has(id):
+		return residents[id]
+	return fields.get(id,player)
 
 func by_resource(code:int) -> Array:
 	return by_template.get(code,[])
@@ -88,10 +107,19 @@ func sync(rows:Dictionary,tasks,changed:bool,current:=0) -> Array:
 	marks = next
 	return delta
 
-func append_points(points:Dictionary):
-	for id in residents:
-		var npc:Dictionary = residents[id]
-		points[id] = Vector2(npc[5],npc[6])
+# Resolve lookups in the configured render order. Existing entries are
+# leaders, followed by peers, monsters, NPCs, field objects and finally bots.
+func append_points(points:Dictionary,players:Dictionary,creatures:Dictionary,bots:Dictionary):
+	for id in players:
+		if is_bot(id,players[id],bots) and (creatures.has(id) or residents.has(id) or fields.has(id)):
+			continue
+		points.get_or_add(id,players[id].point)
+	for id in creatures:
+		points.get_or_add(id,creatures[id].point)
+	for group in [residents,fields]:
+		for id in group:
+			var row:Dictionary = group[id]
+			points.get_or_add(id,Vector2(row[5],row[6]))
 
 func release(group:Dictionary,id:int,auras:Dictionary,pending:Dictionary,last:Dictionary):
 	if not group.has(id):
