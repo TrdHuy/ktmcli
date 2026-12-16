@@ -149,9 +149,12 @@ func price_text(row:Dictionary,quantity:int=1,total:bool=false) -> String:
 		return "%d Bang cống"%(row.guild_cost*quantity)
 	if row.shop.listing[11]>0:
 		return "%d %s"%[row.shop.listing[12]*quantity,row.exchange]
-	var price := "%d %s"%[row.price*quantity,unit]
-	if row.discount and not total:
-		price += " (gốc %d)"%row.original
+	# Only the unit and crossed-out prices use high denominations.
+	if total:
+		return "%d %s"%[row.price*quantity,unit]
+	var price := "%s %s"%[row.unit_text,unit]
+	if row.discount:
+		price += " (gốc %s)"%row.old_text
 	return price
 
 func _process(_dt:float):

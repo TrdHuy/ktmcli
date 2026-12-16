@@ -6,6 +6,37 @@ const Shop = preload("res://game/shop.gd")
 func _initialize():
 	verify.call_deferred()
 
+func check_prices(source:Dictionary):
+	var panel := preload("res://ui/shop.gd").new()
+	root.add_child(panel)
+	var state := source.duplicate(true)
+	var row:Dictionary = state.tab[3][0]
+	var funds := [300000000,300000000,300000000,300000000]
+	var catalog := {"3141":{"Name":"Test","Price":100020004}}
+	state.tab[5] = 75
+	row[12] = 50002
+	for kind in 4:
+		state.tab[4] = kind
+		panel.display(Shop.view(state,catalog,funds))
+		panel.select(0)
+		panel.change(1)
+		var amount := "7501 Vạn 5003" if kind<2 else "5 Vạn 2"
+		var total := "150030006" if kind<2 else "100004"
+		assert(panel.rows.get_item_text(0).contains(amount))
+		assert(panel.detail.text.contains(amount) and panel.detail.text.contains("gốc 1 Ức 2 Vạn 4"))
+		assert(panel.detail.text.contains("Tổng giá "+total))
+	state.tab[5] = 0
+	panel.display(Shop.view(state,catalog,funds))
+	panel.select(0)
+	assert(panel.detail.text.contains("5 Vạn 2") and not panel.detail.text.contains("gốc"))
+	row[10] = 20000
+	panel.display(Shop.view(state,catalog,funds))
+	panel.select(0)
+	panel.change(1)
+	assert(panel.detail.text.contains("20000 Bang cống") and panel.detail.text.contains("40000 Bang cống"))
+	panel.free()
+	print("PASS NPC unit, discount, original price and numeric totals for all four currencies")
+
 func verify():
 	var panel = preload("res://ui/shop.gd").new()
 	var shop = preload("res://infra/network/driver/shop.gd").new()
@@ -13,6 +44,7 @@ func verify():
 	var tab := {1:"Store",2:25,3:[{1:33,2:3141,12:9,13:-1}],5:75}
 	shop.receive(50032,Proto.encode("shop_tab",tab),{})
 	var state:Dictionary = shop.snapshot()
+	check_prices(state)
 	var row:Dictionary = state.tab[3][0]
 	var funds := [100,100,100,100]
 	for kind in 4:

@@ -2,6 +2,7 @@ extends RefCounted
 
 const Coordinates = preload("res://game/world/coordinates.gd")
 
+const Format = preload("res://game/tasks.gd")
 const Dates = preload("res://game/math/values.gd")
 
 static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,duration_ms:int=0) -> Dictionary:
@@ -53,6 +54,9 @@ static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) ->
 				if not entry.exists:
 					continue
 				entry.source = preview(listing)
+				var monetary:bool = tab[4] in [0,1,2,3]
+				entry.unit_text = Format.money(entry.price) if monetary else str(entry.price)
+				entry.old_text = Format.money(entry.original) if monetary else str(entry.original)
 				if entry.limit not in [-1,3]:
 					entry.source[9] = mini(1,entry.remaining)
 				var payment:Dictionary = items.get(str(row[11]),{})
@@ -77,7 +81,6 @@ static func stock(goods,items:Dictionary,recover:bool) -> Array:
 # the item's binding to choose silver, independent of the shop currency.
 static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 	const Cells = preload("res://game/bag_items.gd")
-	const Format = preload("res://game/tasks.gd")
 	var bag:Dictionary = Cells.decorate(game.bag(),game.items,context)
 	bag.reload = session.bag_events.any(func(change):return change.get("reload",false))
 	for cell in bag.slots.values():
@@ -109,7 +112,6 @@ static func icon(item:Dictionary,icons:Dictionary) -> Array:
 	return icons.get(item.get("IconBundleDir","")+"/"+item.get("Icon",""),[])
 
 static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null,icons:Dictionary={}) -> Dictionary:
-	const Format = preload("res://game/tasks.gd")
 	var result := {1:[],2:[],3:[],"funds":funds.duplicate()}
 	for group in [1,2]:
 		if not source.get(group):
@@ -144,7 +146,6 @@ static func balance(data:Dictionary,funds:Array):
 			update_funds(tab.offers,funds)
 
 static func replace_coupons(data:Dictionary,goods,items:Dictionary,icons:Dictionary):
-	const Format = preload("res://game/tasks.gd")
 	data.coupons = []
 	if goods is Array:
 		for row in goods:
