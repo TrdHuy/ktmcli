@@ -39,7 +39,7 @@ client/game/actors/sprite_transform.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSP
 client/game/actors/sprites.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/stance_request.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/timers.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs
-client/game/actors/wardrobe.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Armor.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Helm.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Horse.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Mantle.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Weapon.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs
+client/game/actors/wardrobe.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Armor.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Helm.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Horse.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Mantle.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Weapon.cs
 client/game/aid.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Buff.cs
 client/game/attributes.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/KMagicAttrib.cs
 client/game/auto_target.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Utils.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Define.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs
@@ -256,6 +256,7 @@ client/infra/platform/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPla
 client/infra/platform/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/services.gd	M10	ktmcli/infra	TODO	-	-
 client/main.gd	M10	ktmcli/main	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_GameResDownload.cs|Assets/Scripts/FSPlay/MainGame.cs
+client/object_factory.gd	M10	ktmcli/host	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs
 client/tests/activity.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/activity_results.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/actor_animation.gd	M10	ktmcli/tests	TODO	-	-
