@@ -303,7 +303,7 @@ def compare(kind, label, total, sources, libraries=()):
         if kind in ("magic","spells"):
             from modifiers import source, formats
             import json
-            enum_types(folder,("KE_STATE","Elemental") if kind=="spells" else ("KE_STATE",))
+            enum_types(folder,("KE_STATE","Elemental","Sex","KE_EQUIP_WEAPON_CATEGORY") if kind=="spells" else ("KE_STATE",))
             def method(text,name):
                 start = text.index(name)
                 return text[start:text.index("\n        }",start)+10]
@@ -320,12 +320,16 @@ def compare(kind, label, total, sources, libraries=()):
             skill = source("Logic/Global/KTGlobal_Skill")
             (folder/"element.xml").write_bytes(read("Client","Assets/config/element.xml"))
             first = skill.index("private static string GetSeriesText(")
-            stop = skill.index("\n        }",skill.index("private static string AnalysisPropertyInfo("))
+            stop = skill.index("\n        }",skill.index("public static void ShowSkillItemInfo("))
+            (folder/"faction.xml").write_bytes(read("Client","Assets/config/faction.xml"))
+            (folder/"FactionXML.cs").write_text(source("Entities/Config/FactionXML"))
             (folder/"Info.cs").write_text(
                 "using GameServer.KiemVu.Utilities; using FSPlay.KiemVu.Entities; using FSPlay.KiemVu.Entities.Config;"
                 "using System; using System.Collections.Generic; using System.Text; using System.Linq;"
                 "using static FSPlay.KiemVu.Entities.Config.EnchantSkill; using static FSPlay.KiemVu.Entities.Enum;"
                 "namespace FSPlay.KiemVu { public static partial class KTGlobal {"
+                + method(source("Logic/Global/KTGlobal_RoleAttributes"),"public static string GetElementString(")
+                + method(source("Logic/Global/KTGlobal_Item"),"public static string GetWeaponKind(")
                 + skill[first:stop+10].replace("private static string AnalysisPropertyInfo","public static string AnalysisPropertyInfo")
                 + "}}")
         if kind == "pulse":
