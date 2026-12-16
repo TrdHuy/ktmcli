@@ -63,7 +63,7 @@ static func run(root,menu,model,Prefs,Session):
 	menu.open(source,choices)
 	source[4][1] = 8
 	for entry in menu.fields:
-		if entry[2] is SpinBox:
+		if not entry[2] is CheckButton:
 			entry[2].value = -1
 			assert(entry[2].value==entry[2].min_value)
 			entry[2].value = 1500

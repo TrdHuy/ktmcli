@@ -90,6 +90,7 @@ CASES = {
     "quest_farm": "quest farm",
     "quest_cycle": "quest cycle",
     "quest_routes": "quest routes",
+    "auto_numbers": "eight numeric settings",
     "auto_path": "single selection",
     "sprite_index": "sprite index",
     "portal_replies": "portal reply",
