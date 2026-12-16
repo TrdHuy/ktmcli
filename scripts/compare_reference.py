@@ -144,6 +144,7 @@ def compare(kind, label, total, sources, libraries=()):
                               "string GetMantleResByID", "string GetHorseResByID","int GetWeaponEnhanceType",
                               "List<ItemData> GetCrystalStonesBySplitingEquip", "List<ItemData> GetCrystalStonesBySplitingHighLevelCrystalStone", "ComposeItem GetComposeCrystalStonesProduct", "bool IsItemEquip", "GoodsData GetEquipData", "GoodsData GetWeaponData",
                               "Dictionary<KE_EQUIP_POSITION, GoodsData> GetEquips", "int GetItemCountInBag",
+                              "bool IsItemCanBeSold","bool IsCanBeSold","bool HaveItem",
                               "bool IsItemCanUse", "bool IsDiscountCoupon", "bool IsRefinedEquip",
                               "CalcProb GetEquipEnhanceRequirement","int CalcRefineMoney","int CalculateRefineRate",
                               "bool CanEquipEnhance","int CalculateEquipMaxEnhanceLevel","bool IsEquip","bool IsSignet",
@@ -151,7 +152,8 @@ def compare(kind, label, total, sources, libraries=()):
                 if signature.startswith("string GetItemName"):
                     first = util.index("public static "+signature)
                 else:
-                    first = util.index("public static "+signature+"(")
+                    access = "private" if signature=="bool IsItemCanBeSold" else "public"
+                    first = util.index(access+" static "+signature+"(")
                 depth = 0
                 for brace in re.finditer(r"[{}]",util[first:]):
                     depth += 1 if brace[0]=="{" else -1

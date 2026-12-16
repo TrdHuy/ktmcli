@@ -132,3 +132,12 @@ func test_waits(game):
 	var first = travel.network
 	assert(travel.find(30,1,[3])==[1,3] and travel.network==first and travel.selected==30)
 	assert(travel.find(99,1,[3])==null and travel.selected==-1)
+	var passes := [{2:20,3:-1,7:0,9:-1,11:0},{2:20,3:-1,7:0,9:1,11:1}]
+	# Route validation tests individual records. An invalid stack never
+	# cancels a genuinely available pass, even if the sum is zero.
+	bag.load_role(passes)
+	trip.start(travel,passes,1,[3],0)
+	assert(trip.tick(travel,bag,1,hero,false,40).get("item",-1)==20)
+	passes[1][9] = 0
+	trip.start(travel,passes,1,[3],0)
+	assert(trip.tick(travel,bag,1,hero,false,50).has("warning"))

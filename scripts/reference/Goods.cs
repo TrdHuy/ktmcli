@@ -113,6 +113,11 @@ output.WriteLine(JsonSerializer.Serialize(new {
 }));
 
 var role = Global.Data.RoleData;
+var ownership = new List<bool>();
+foreach (var counts in new int[][] { null, Array.Empty<int>(), new[]{0}, new[]{-1}, new[]{-1,1}, new[]{0,2} }) {
+    role.GoodsDataList = counts?.Select(n=>new GoodsData { GoodsID=100,GCount=n }).ToList();
+    ownership.Add(KTGlobal.HaveItem(100));
+}
 role.GoodsDataList = new List<GoodsData>();
 for (int index = 0; index < 40; index++)
     role.GoodsDataList.Add(new GoodsData { Id=index+1, GoodsID=100, Using=index%20-1, GCount=index+1 });
@@ -120,7 +125,7 @@ var worn = KTGlobal.GetEquips(role);
 var tiny = new RoleDataMini { WeaponID=100, WeaponEnhanceLevel=4, WeaponSeries=2 };
 var weapon = KTGlobal.GetWeaponData(tiny);
 output.WriteLine(JsonSerializer.Serialize(new {
-    count = KTGlobal.GetItemCountInBag(100),
+    ownership, count = KTGlobal.GetItemCountInBag(100),
     first = Enumerable.Range(0,19).Select(i=>KTGlobal.GetEquipData(role,(KE_EQUIP_POSITION)i)?.Id ?? -1),
     worn = worn.ToDictionary(e=>(int)e.Key,e=>e.Value.Id),
     weapon = new [] {weapon.GoodsID,weapon.Forge_level,weapon.Series,weapon.GCount}
@@ -148,6 +153,8 @@ foreach (var item in Loader.Items.Values) {
     wealth = wealth.PadRight(wealth.IndexOf('.') + 5, '0');
     output.WriteLine(JsonSerializer.Serialize(new {
         id = item.ItemID, usable = KTGlobal.IsItemCanUse(item.ItemID),
+        sale = new[]{KTGlobal.IsCanBeSold(new GoodsData {GoodsID=item.ItemID}),
+                     KTGlobal.IsCanBeSold(new GoodsData {GoodsID=item.ItemID,Forge_level=1})},
         coupon = KTGlobal.IsDiscountCoupon(item.ItemID), equip = KTGlobal.IsEquip(item.ItemID),
         refined = KTGlobal.IsRefinedEquip(item), enhanceable = KTGlobal.CanEquipEnhance(item),
         label = KTGlobal.GetItemName(row), basic = KTGlobal.GetItemName(row,false),

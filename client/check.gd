@@ -1734,6 +1734,7 @@ func compare_gear(path:String):
 			assert(inventory.usable(item)==row.usable)
 			assert(inventory.coupon(item)==row.coupon)
 			assert(item.IsEquip==row.equip)
+			assert(inventory.can_sell(item,0)==row.sale[0] and inventory.can_sell(item,1)==row.sale[1])
 			if row.allowed[0]==null:
 				missing_requirements.append(int(row.id))
 			preload("res://tests/forge_reference.gd").requirements(row,item,preload("res://game/bag_items.gd"),
@@ -1752,6 +1753,12 @@ func compare_gear(path:String):
 		elif row.has("worn"):
 			inventory.load_role(null)
 			assert(inventory.first(3).is_empty() and inventory.count(100)==0)
+			var present := []
+			for quantities in [null,[],[0],[-1],[-1,1],[0,2]]:
+				inventory.load_role(null if quantities==null else quantities.map(func(n):return {2:100,3:1,9:n}))
+				present.append(inventory.has_item(100))
+			assert(present==row.ownership and not inventory.has_item(-1))
+			assert(not inventory.can_sell({},0))
 			var entries := []
 			for i in 40:
 				entries.append({1:i+1,2:100,3:i%20-1,7:0,9:i+1,11:i})

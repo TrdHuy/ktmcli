@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Inventory = preload("res://game/inventory.gd")
 const Coordinates = preload("res://game/world/coordinates.gd")
 
 const Format = preload("res://game/tasks.gd")
@@ -72,7 +73,7 @@ static func stock(goods,items:Dictionary,recover:bool) -> Array:
 			var item:Dictionary = items.get(str(entry[2]),{})
 			if not item:
 				continue
-			var enabled:bool = item.BindType<3 and not (item.IsEquip and entry[4]>0)
+			var enabled:bool = Inventory.can_sell(item,entry[4])
 			rows.append({"source":entry,"id":entry[1],"name":item.Name,"amount":entry[9],"locked":entry[10]==1,
 				"price":maxi(1,item.Price),"allowed":recover or enabled})
 	return rows
@@ -87,7 +88,7 @@ static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 		var row:Dictionary = cell.source
 		var item:Dictionary = game.items[str(row[2])]
 		cell.actions = []
-		if item.BindType<3 and not (item.IsEquip and row[4]>0):
+		if Inventory.can_sell(item,row[4]):
 			var key := {"owner":session.local_id,"id":row[2],"slot":row[11],"count":row[9],
 				"bind":row[10],"forge":row[4]}
 			cell.actions.append({"label":"Bán","intent":{"op":"shop","action":"sell","id":row[1],"key":key}})
@@ -150,7 +151,7 @@ static func replace_coupons(data:Dictionary,goods,items:Dictionary,icons:Diction
 	if goods is Array:
 		for row in goods:
 			var item:Dictionary = items.get(str(row[2]),{})
-			if preload("res://game/inventory.gd").coupon(item):
+			if Inventory.coupon(item):
 				data.coupons.append({"id":row[1],"name":item.Name,"discount":int(item.ItemValue),
 					"icon":icon(item,icons),"source":row})
 	# The affordability check uses the undiscounted unit price. Coupons
