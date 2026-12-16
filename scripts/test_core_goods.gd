@@ -11,6 +11,7 @@ func delta(action:int,db:int,slot:int,site:int,count:int) -> PackedByteArray:
 func _initialize():
 	var d := Driver.new()
 	check_orders(d.bag_updates)
+	check_crafting(d.craft_feedback)
 	d.role_id = 9
 	var event := {1:9,2:17,3:201,5:2,8:1,9:"1900-01-01 12$00$00",12:{3:"Hà"}}
 	var data := Proto.encode("add_goods_data",event)
@@ -98,3 +99,20 @@ func check_orders(driver):
 			var body := Proto.encode("g2_c_open_ui",{1:key,2:args})
 			assert(driver.window(body)==Submission.window(body))
 	assert(driver.window(PackedByteArray([8])).is_empty())
+
+func check_crafting(job):
+	var role := {56:{7:{},4:{}}}
+	job.sent(7,4)
+	assert(not job.finish("7:x:3".to_utf8_buffer(),role))
+	assert(not job.finish("7:2147483648:3".to_utf8_buffer(),role))
+	assert(job.finish("7:5:3".to_utf8_buffer(),role))
+	assert(role[56]=={4:{2:5,3:3},7:{}})
+	job.sent(7,4)
+	assert(job.finish("-1".to_utf8_buffer(),role))
+	assert(job.finish("7:3:9".to_utf8_buffer(),role))
+	assert(role[56][7]=={2:3,3:9})
+	job.sent(7,4)
+	job.clear()
+	assert(job.finish("7:2:8".to_utf8_buffer(),role))
+	assert(role[56][7]=={2:2,3:8})
+	assert(job.finish("7:3:9".to_utf8_buffer(),{}))
