@@ -46,17 +46,17 @@ static func run(root,world,menu,service,model,codec):
 	put.ticket = 6
 	assert(panel.item_warning(put) and not driver.request(put,9))
 	panel.change.pressed.emit()
-	assert(panel.dialog.visible and panel.cash.max_value==100000 and panel.cash.value==0)
-	panel.back.pressed.emit()
+	assert(panel.dialog.visible and panel.dialog.high==100000 and panel.dialog.edit.text=="0")
+	panel.dialog.cancel.pressed.emit()
 	assert(not panel.dialog.visible and not panel.events)
 	panel.change.pressed.emit()
-	panel.cash.get_line_edit().text = "15000"
-	panel.accept.pressed.emit()
+	panel.dialog.edit.text = "15000"
+	panel.dialog.accept.pressed.emit()
 	assert(driver.request(panel.events.pop_front(),9,session.money)==[172,"9:93:7:15000"])
 	panel.change.pressed.emit()
-	panel.cash.get_line_edit().text = "100"
+	panel.dialog.edit.text = "100"
 	panel.available = 90
-	panel.accept.pressed.emit()
+	panel.dialog.accept.pressed.emit()
 	assert("không đủ" in panel.events.pop_front().warning)
 	panel.confirm.pressed.emit()
 	assert(driver.request(panel.events.pop_front(),9)==[172,"9:93:9:7"])

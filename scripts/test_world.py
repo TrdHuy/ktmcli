@@ -45,6 +45,7 @@ CASES = {
     "rounds": "rounds 50095",
     "wallet": "wallet icons",
     "prayer": "prayer wheel",
+    "money_prompt": "local currency dialogs",
     "exchange_flow": "exchange flow",
     "forge_dispatch": "forge tooltip dispatch",
     "texture_formats": "legacy PNG and lossless WebP",
