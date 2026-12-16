@@ -1,5 +1,8 @@
 extends RefCounted
 
+const MAXIMUM := ["","255","32767","2147483647","9223372036854775807"]
+const MINIMUM_MAGNITUDE := ["","0","32768","2147483648","9223372036854775808"]
+
 # A scalar occupies the same slot as a modifier. Parse failures must leave
 # the existing slot intact, including values outside the signed 64-bit range.
 static func valid_scalar(kind:int,token:String) -> bool:
@@ -15,14 +18,19 @@ static func valid_scalar(kind:int,token:String) -> bool:
 			return false
 		var integer := magnitude.get_slice(".",0).to_lower().get_slice("e",0)
 		return not integer.begins_with(",") and integer.count(",")==magnitude.count(",") and token.replace(",","").is_valid_float()
+	return valid_integer(kind,token)
+
+# Validate before converting. Oversized wire fields otherwise cause an engine
+# error even when the caller subsequently discards the record.
+static func valid_integer(kind:int,token:String) -> bool:
 	if not token.is_valid_int():
 		return false
-	if kind==4:
-		var digits := token.trim_prefix("-").trim_prefix("+").lstrip("0")
-		var limit := "9223372036854775808" if token.begins_with("-") else "9223372036854775807"
-		return digits.length()<19 or (digits.length()==19 and digits<=limit)
-	var bounds:Array = [[],[0,255],[-32768,32767],[-2147483648,2147483647]][kind]
-	return int(token)>=bounds[0] and int(token)<=bounds[1]
+	var negative := token.begins_with("-")
+	var digits := token.trim_prefix("-").trim_prefix("+").lstrip("0")
+	if digits.is_empty():
+		return true
+	var limit:String = MINIMUM_MAGNITUDE[kind] if negative else MAXIMUM[kind]
+	return digits.length()<limit.length() or (digits.length()==limit.length() and digits<=limit)
 
 # The wire string can contain unrelated scalar properties and malformed entries.
 static func attributes(encoded:String) -> Dictionary:
@@ -33,7 +41,7 @@ static func attributes(encoded:String) -> Dictionary:
 			continue
 		var key := parts[0].strip_edges()
 		var kind := parts[1].strip_edges()
-		if not key.is_valid_int() or not kind.is_valid_int() or int(key)<-32768 or int(key)>32767:
+		if not valid_integer(2,key) or not valid_integer(2,kind):
 			continue
 		var id := str(int(key))
 		var values := []
@@ -41,7 +49,7 @@ static func attributes(encoded:String) -> Dictionary:
 			8:
 				for index in [2,3,4]:
 					var token := parts[index].strip_edges()
-					if token.is_valid_int() and int(token)>=-2147483648 and int(token)<=2147483647:
+					if valid_integer(3,token):
 						values.append(int(token))
 				if values.size()==3:
 					entries[id] = values
@@ -52,6 +60,22 @@ static func attributes(encoded:String) -> Dictionary:
 				entries[id] = []
 	return entries
 
+# Values are single precision before division, after division and after
+# truncation. A single digit after the decimal covers every fractional
+# result. Large integer seconds can round-trip with fewer significant digits.
+static func duration_text(value:int,rate:int) -> String:
+	var seconds := Vector2(Vector2(value,0).x/rate,0).x
+	var tenths := int(seconds*10)
+	if tenths==0:
+		return "-0" if value<0 else "0"
+	var duration := Vector2(tenths/10.0,0).x
+	if absf(duration)>=16777216.0:
+		for unit in [100,10]:
+			var rounded:int = roundi(duration/unit)*unit
+			if Vector2(rounded,0).x==duration:
+				return str(rounded)
+	return String.num(duration,1).trim_suffix(".0")
+
 static func argument(op:String,v:Array,states:Dictionary) -> String:
 	match op:
 		"neg": return "%+d" % -v[0]
@@ -60,8 +84,7 @@ static func argument(op:String,v:Array,states:Dictionary) -> String:
 		"channel": return {1:"ngoại",2:"nội"}.get(v[2],"nội ngoại")
 	if op.contains("/"):
 		var parts := op.split("/")
-		var time := Vector2(float(v[int(parts[0])])/float(parts[1]),0).x
-		return String.num(int(time*10)/10.0,1).trim_suffix(".0")
+		return duration_text(int(v[int(parts[0])]),int(parts[1]))
 	if op.begins_with("+"):
 		return "%+d" % v[int(op.substr(1))]
 	return str(v[int(op)])
