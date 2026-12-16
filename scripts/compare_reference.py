@@ -498,6 +498,8 @@ if __name__ == "__main__":
              "Entities/ActionSet/Bullet/BulletActionSetSound","Entities/Config/StateEffectXML")])
     compare("magic","attributes",500,["FSPlay/KiemVu/Entities/KMagicAttrib.cs","FSPlay/KiemVu/Utilities/PropertyDictionary.cs"])
     compare("pulse", "heartbeat", 18, [])
+    compare("dispatch","scene timers",600,["FSPlay/GameEngine/SilverLight/DispatcherTimer.cs",
+        "FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs"])
     compare("motion", "movement directions", 2470, [])
     compare("stick", "floating stick", 966, [])
     compare("points", "coordinates", 361, ["FSPlay/Drawing/Point.cs", "FSPlay/Drawing/PointF.cs"])

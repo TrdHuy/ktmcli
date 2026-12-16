@@ -71,6 +71,9 @@ func _initialize():
 	if args.size()==2 and args[0]=="--pulse":
 		call_deferred("compare_pulse",args[1])
 		return
+	if args.size()==2 and args[0]=="--dispatch":
+		call_deferred("compare_dispatch",args[1])
+		return
 	if args.size()==2 and args[0]=="--motion":
 		call_deferred("compare_motion",args[1])
 		return
@@ -1099,6 +1102,28 @@ func check_crowd():
 	crowd.complete(crowd.next(items),{})
 	assert(crowd.next(items).resource=="20")
 	print("PASS portal and resident visibility, clip timing, stale response and missing clip")
+
+func compare_dispatch(path:String):
+	var timer := preload("res://infra/network/driver/timing.gd").new()
+	var file := FileAccess.open(path,FileAccess.READ)
+	var count := 0
+	while file.get_position()<file.get_length():
+		var row:Dictionary = JSON.parse_string(file.get_line())
+		var now := int(row.now)
+		match int(row.step):
+			0: timer.enter(now)
+			# Stop sets a flag which ExecuteTimer never checks.
+			40: timer.restart(112,now)
+			60: timer.remove(613)
+			90: timer.clear()
+		var actual := []
+		for command in timer.INTERVAL:
+			if timer.due(command,now):
+				actual.append(command)
+		assert(PackedInt32Array(actual)==PackedInt32Array(row.fired),str([count,actual,row.fired]))
+		count+=1
+	print("PASS scene timers ",count)
+	quit()
 
 func compare_motion(path:String):
 	var motion = preload("res://game/motion.gd").new()
