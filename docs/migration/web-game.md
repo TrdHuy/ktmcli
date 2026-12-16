@@ -50,3 +50,9 @@ Phần tham chiếu .NET đọc các kiểu dữ liệu và bộ mã hóa từ n
 Chạy `python3 scripts/test_windows_vectors.py` để kiểm tra riêng bằng Godot Linux. Lệnh `python3 scripts/test_web_gateway.py` chạy cùng bộ kiểm thử trên WebAssembly trong Chromium. Lệnh `python3 scripts/test_client_baseline.py` bao gồm mười ca C# gốc chạy trên .NET 8.
 
 Các bài test đọc mười mẫu tổng hợp cố định từ nguồn đã ghim. Bốn mẫu chuỗi được đối chiếu qua mã băm sau giải mã, kèm kiểm tra từ chối khi ghép nhầm mã băm. Sáu mẫu tài nguyên được kiểm tra cả hai chiều. Các tham số tham chiếu dùng trong bộ nhớ của phiên QA, không đóng gói cùng game. Không dùng hồ sơ người chơi. Chương trình tạo mẫu trên Windows chỉ dành cho thao tác thủ công và không được chạy hay cập nhật mẫu tự động.
+
+### Đối chiếu các bộ kiểm thử C# của Windows
+
+`python3 scripts/test_client_baseline.py` kiểm tra riêng danh sách đủ 4 mẫu chuỗi và 6 mẫu tài nguyên của từng bộ `WindowsCryptoTests.cs`, sau đó chạy đối chiếu bằng Godot Linux. Các tệp kiểm thử Editor và lớp C# được lấy từ commit gốc, chạy bằng .NET 8 với tên assembly phục vụ reflection. Bộ thử cấp đường dẫn dữ liệu tạm qua `Application.dataPath` và dùng lớp định dạng thay thế của bộ tham chiếu. Bước này chưa chạy trực tiếp trong Unity Editor.
+
+Mã định danh tin nhắn thoại dùng MD5 chữ hoa trên byte ASCII. Kiểm thử có cả mốc thời gian thông thường và mốc tổng hợp có ký tự ngoài ASCII. Mã hóa chuỗi cho lệnh quản trị nằm ngoài phạm vi. Không thay đổi lưu trữ hay bảo mật tài khoản.

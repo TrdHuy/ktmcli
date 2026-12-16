@@ -5,6 +5,9 @@ using System.Text;
 using System.Text.Json;
 using FSPlay.KiemVu.Utilities;
 
+if (KTResourceCrypto.MakeMD5Hash("73|5|11/03/2026 07:08:09\u202fSA🌐") != "D87CD55D2812F3EE86303470BBBF07F7")
+    throw new InvalidDataException("Localized timestamp hash");
+
 // Read only the original synthetic Windows samples. Never regenerate them.
 if(KTCrypto.Encrypt(null).Length!=0 || KTCrypto.Encrypt("").Length!=0 ||
    KTCrypto.Decrypt(Array.Empty<byte>())!="") throw new InvalidDataException("Empty envelope");
