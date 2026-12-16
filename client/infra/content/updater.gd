@@ -181,6 +181,12 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	var doc = null
 	if not result.is_empty():
 		doc = JSON.parse_string(result[0].get_string_from_utf8())
+	if Catalog.requires_app(doc,settings.app_version):
+		status = {"phase":"error","version":"","reason":"app_update","minimum":int(doc.min_app)}
+		if doc.get("new_version_hint") is String:
+			status.hint = doc.new_version_hint.strip_edges()
+		busy = false
+		return
 	var reason := "catalog"
 	var exhausted := false
 	if Catalog.valid(doc,settings.app_version):

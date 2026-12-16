@@ -2,6 +2,13 @@ extends RefCounted
 
 # The updater supplies a pack filename, never a request address.
 static func describe(data:Dictionary) -> Dictionary:
+	if data.get("reason")=="app_update":
+		var message:String = data.get("hint","")
+		if message.is_empty():
+			message = "Cần cập nhật ứng dụng lên phiên bản %d trở lên để tiếp tục."%data.minimum
+		return {"download_notice":true,"title":"Cập nhật ứng dụng","content":message,
+			"ok":{"op":"answer_app_update","accepted":true},
+			"cancel":{"op":"answer_app_update","accepted":false},"welcome":false}
 	if data.get("web_retry",false):
 		return {"download_notice":true,"title":"Lỗi tải tài nguyên",
 			"content":"Không tải được danh sách tài nguyên. Bấm Đồng ý để thử lại.",
