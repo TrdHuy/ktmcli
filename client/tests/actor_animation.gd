@@ -1,6 +1,7 @@
 extends RefCounted
 
 static func run(root,Library,Updater,Field,Services):
+	check_pending_turn(root,Field)
 	var library = Library.new(false,false)
 	assert(not library.deferred and not Library.new(false,true).deferred)
 	assert(Library.new(true,false).deferred and not Library.new(true,true).deferred)
@@ -68,6 +69,46 @@ static func run(root,Library,Updater,Field,Services):
 	field.free()
 	services.free()
 	print("PASS character action modes, invalid names, retired browser loads and mounted voice")
+
+static func check_pending_turn(root,Field):
+	var game = Field.new()
+	root.add_child(game)
+	game.online = true
+	game.suit = {"Head":"h","Armor":"a","Rider":"","Weapon":"sword","Mantle":""}
+	game.pad.octant = 1
+	var loop = game.leader_action.cycle
+	# Keep the last still sprite until the first movement strip arrives.
+	assert(not game.suit_frame(false,0))
+	var idle:Dictionary = game.wardrobe.take()
+	game.wardrobe.cache[idle.key] = [["idle",0],["idle",1]]
+	game.wardrobe.pending = ""
+	assert(game.suit_frame(false,0)==["idle",0])
+	assert(game.suit_frame(true,0,0.6)==["idle",0])
+	var run:Dictionary = game.wardrobe.take()
+	game.wardrobe.cache[run.key] = [["run",0],["run",1],["run",2],["run",3]]
+	game.wardrobe.poses[run.key] = "Run"
+	game.wardrobe.pending = ""
+	assert(game.suit_frame(true,0)==["run",1])
+	game.pad.octant = 2
+	game.motion.walking = true
+	game.speed = 30
+	# While turning, keep the old cadence, facing, sound and repeat boundary.
+	assert(game.suit_frame(true,0,0.19)==["run",1])
+	assert(game.suit_frame(true,0,0.01)==["run",2])
+	assert(game.suit_frame(true,0,0.4)==["run",3] and loop.facing==1)
+	assert(game.suit_frame(true,0,0.2)==["run",3] and loop.cursor==-1)
+	assert(game.suit_frame(true,0)==["run",0])
+	assert(game.outfit_pose=="Run" and game.outfit_cycle==loop.playback)
+	var walk:Dictionary = game.wardrobe.take()
+	assert(walk.direction==2 and walk.action=="Walk")
+	game.wardrobe.cache[walk.key] = [["walk",0],["walk",1],["walk",2]]
+	game.wardrobe.pending = ""
+	assert(game.suit_frame(true,0)==["walk",1] and loop.facing==2)
+	game.pad.octant = 3
+	assert(game.suit_frame(true,0,0.04)==["walk",2])
+	assert(game.suit_frame(false,0,0.5)==["walk",2] and loop.cursor==2)
+	game.free()
+	print("PASS pending turn retains only the previous locomotion cycle")
 
 static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	var game = Field.new()
