@@ -24,6 +24,9 @@ func check_pack(warm:bool):
 	assert(not descriptor.is_empty())
 	var pack:Dictionary = JSON.parse_string(descriptor[0].get_string_from_utf8())
 	var path:String = updater.store.path(pack)
+	var expired := {"pack_deadline":Time.get_ticks_msec()-1}
+	assert((await updater.fetch(origin+"expired.zip",32,path+".part",expired)).is_empty())
+	assert(not FileAccess.file_exists(path+".part"))
 	assert(updater.store.verified(path,pack)==warm)
 	download(updater,pack)
 	download(updater,pack)
@@ -51,6 +54,10 @@ func _ready():
 	var observer := Probe.new()
 	assert(Probe.available())
 	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{})
+	var window = Engine.get_singleton("JavaScriptBridge").get_interface("window")
+	if window.location.search=="?race":
+		while not window.beginPack:
+			await get_tree().process_frame
 	var warm := FileAccess.file_exists(PATH)
 	if warm:
 		assert(FileAccess.get_file_as_string(PATH)=="persistent-qa")
