@@ -306,19 +306,23 @@ func book_attributes(item:Dictionary,row:Dictionary,params:Dictionary,context:Di
 		level = int(params[0])
 		exp = str(params.get(1,""))
 		limit = str(params.get(2,""))
-	lines.append(["Cấp: %d"%level,"ffda05"])
-	lines.append(["Luyện: %s/%s"%[exp,limit],"ffda05"])
+	lines.append(colored_row("Cấp: "+tinted(str(level),"ffda05")))
+	var progress := "%s/%s"%[exp,limit]
+	lines.append(["Luyện: "+progress,"ffffff"] if progress.contains("<") else colored_row("Luyện: "+tinted(progress,"ffda05")))
+	lines.append(["","ffffff"])
 	lines.append(["Thuộc tính cơ bản:","057aff"])
 	for i in 4:
 		var key:String = ["Str","Dex","Vit","Eng"][i]
 		var title:String = ["Sức","Thân","Ngoại","Nội"][i]
 		var low := int(item.BookProperty.get(key+"InitMin",0)/100.0)
-		if rolled:
-			if offsets[i]!=-1:
-				lines.append(["%s: %+d"%[title,low+int(offsets[i])+int(item.FightPower)*level],"ffda05"])
-		elif low>0:
+		var value := ""
+		if rolled and offsets[i]!=-1:
+			value = "%+d"%(low+int(offsets[i])+int(item.FightPower)*level)
+		elif not rolled and low>0:
 			var high := int(item.BookProperty.get(key+"InitMax",0)/100.0)
-			lines.append(["%s: %+d đến %d"%[title,low,high],"ffda05"])
+			value = "%+d đến %d"%[low,high]
+		if value!="":
+			lines.append(colored_row(tinted(title+":","93f500")+" "+tinted(value,"ffda05")))
 
 func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:Array):
 	var data:Dictionary = context.get("spells",{})
@@ -332,16 +336,23 @@ func special_skills(item:Dictionary,symbols:Dictionary,context:Dictionary,lines:
 			var skill := spells.skill(id)
 			if skill.is_empty():
 				continue
-			lines.append(["Kỹ năng %d: %s"%[i,skill.Name],"f5e400"])
-			var desc:String = skill.FullDesc.replace("<enter>","\n").replace("<br>","\n")
-			lines.append([markup.sub(desc,"",true),"b8f2ff"])
+			lines.append(["","ffffff"])
+			lines.append(colored_row(tinted("Kỹ năng %d: "%i+tinted(skill.Name,"f5e400"),"057aff")))
+			lines.append(["","ffffff"])
+			lines.append(colored_row(skill.FullDesc,"b8f2ff"))
 			for level in [1,10]:
+				lines.append(["","ffffff"])
 				lines.append(["[Cấp %d]"%level,"00f2fa"])
 				skill_lines(skill,spells.properties(id,level),level,spells,symbols,lines,support)
+			lines.append(["","ffffff"])
 	else:
 		lines.append(["Hiệu quả trận pháp:","ff0ad2"])
 		for level in [1,5]:
-			lines.append(["Cấp 1" if level==1 else "Cấp 5 [Cấp cao nhất]","52f1ff"])
+			if level==1:
+				lines.append(["Cấp 1","52f1ff"])
+			else:
+				lines.append(["","ffffff"])
+				lines.append(colored_row(tinted("Cấp 5","52f1ff")+" [<color=red>Cấp cao nhất</color>]"))
 			for entry in [["NearbyZhenSkill","Hiệu quả toàn bản đồ"],["ZhenSkillID","Hiệu quả lân cận"]]:
 				var id := int(item.get(entry[0],-1))
 				var skill := spells.skill(id)
