@@ -86,7 +86,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 
 - [Hiệu ứng bay và nổ](../../client/game/actors/magic.gd) chuẩn bị ảnh trong lúc chờ thay vì đợi hết thời gian trễ mới tải. Chỉ phát hình và âm thanh khi tới hạn. Âm thanh nhân vật nạp theo gói lúc chuẩn bị thế giới, tách theo khung hình trên trình duyệt.
 
-- Khi máy chủ gửi 6 byte rồi ngắt dù khai báo 100 byte, Unity giữ mã 200 và tệp tạm. Godot 4.7.2 trên Linux trả mã 0 và bỏ tệp tải dở. Cả hai đều báo thất bại. [Kiểm thử HTTP](../../scripts/test_resource_request.gd) xác minh bản tải hỏng không thay cache cũ. Chưa đối chiếu thứ tự callback và tỷ lệ ghi từng đoạn như trong `DownloadWriterTests.cs`.
+- `DownloadHttpTests.cs:17–19,53–61` gửi 5 byte (`short`) rồi ngắt dù khai báo 100 byte. Unity giữ mã 200 và tệp tạm. Godot 4.7.2 trên Linux trả mã 0 và bỏ tệp tải dở. Cả hai báo lỗi trước khi gọi hoàn tất. [Kiểm thử HTTP](../../scripts/test_resource_request.gd) kiểm tra giới hạn 15 giây mỗi ca, thứ tự callback và cache cũ. Chờ duyệt khác biệt mã phản hồi và tệp tạm.
 - [Chuyển bản đồ](../../scripts/test_map_lifecycle.gd) giữ cửa sổ 10 × 6 theo Unity nhưng chỉ giải mã ô trong vùng nhìn và radar. Godot giữ tối đa một bản nhạc gần nhất sau khi dừng phát. Gói nền đang tải được hoàn tất, các bước nhận thưởng tiếp theo chờ đến khi trở lại bản đồ. Khi lỗi tạm thời, [thanh tải](../../client/ui/loading.gd) hiển thị số lần thử lại. Hết lượt sẽ có hộp thoại thoát.
 
 - [Hiệu ứng sáng](../../client/game/camera/volume.gd) ở mức Vừa và Cao dùng bộ đệm 8 bit, chuẩn hóa tổng độ sáng và chưa tái tạo nhiễu dither. [Kiểm thử OpenGL](../../client/tests/mobile_post.gd) so sánh giá trị điểm ảnh với mô hình tính, chưa xác nhận màu giống hệt Unity.

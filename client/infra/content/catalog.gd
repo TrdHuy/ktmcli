@@ -1,4 +1,5 @@
 extends RefCounted
+const Release = preload("res://infra/content/release_xml.gd")
 const Digest = preload("res://infra/content/resource_digest.gd")
 const Startup = preload("res://infra/content/startup_image.gd")
 
@@ -48,14 +49,21 @@ static func requires_app(doc,version:int) -> bool:
 
 # The QA catalogs carry the resource revision as vN. Non-versioned names
 # such as a local scene fixture do not define a numeric ordering.
-static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:
+static func update_result(previous,doc,app:int) -> int:
+	if requires_app(doc,app):
+		return Release.Decision.APP
+	if not valid(doc,app):
+		return -1
 	if not valid(previous,app):
-		return false
+		return Release.Decision.PLAY
 	var before:String = previous.version.trim_prefix("v")
 	var after:String = doc.version.trim_prefix("v")
-	if before.is_valid_int() and after.is_valid_int() and before.to_int()<after.to_int():
-		return true
-	return Startup.valid(doc.get("loading")) and Startup.changed(previous,doc.loading)
+	var resources := before.is_valid_int() and after.is_valid_int() and before.to_int()<after.to_int()
+	var screen:bool = doc.has("loading") and Startup.changed(previous,doc.loading)
+	return Release.classify(resources,screen)
+
+static func needs_confirmation(previous,doc:Dictionary,app:int) -> bool:
+	return update_result(previous,doc,app) in [Release.Decision.SCREEN,Release.Decision.RESOURCES,Release.Decision.BOTH]
 
 static func required(packs:Dictionary) -> Array:
 	return ["world","actors","intro"] if packs.has("intro") else ["world","actors"]

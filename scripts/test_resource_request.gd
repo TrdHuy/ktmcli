@@ -18,17 +18,21 @@ class ObservedRequest:
 func check_http(origin:String,path:String):
 	var request := ObservedRequest.new()
 	root.add_child(request)
-	for row in [["success",200],["missing",404],["truncated",0]]:
+	# Sent status, observed status and success are independent on disconnect.
+	for row in [["success",200,200,true],["missing",404,404,false],["truncated",200,0,false]]:
 		request.events.clear()
 		var state := {}
+		var start := Time.get_ticks_msec()
 		var result := await request.read(origin+row[0],128,path,state)
-		var success:bool = row[1]==200
-		assert(request.completed and request.response_code==row[1])
+		assert(Time.get_ticks_msec()-start<15000)
+		var success:bool = row[3]
+		assert(request.completed and request.response_code==row[2])
 		assert(request.failed!=success and result.is_empty()!=success)
 		assert(request.events==(["complete"] if success else ["failure","complete"]))
 		# HTTPRequest removes a partial output on disconnect and reports 0.
 		# Never recover a guessed code or leave a stage marked installable.
-		assert(FileAccess.file_exists(path)==(row[1]!=0))
+		assert(FileAccess.file_exists(path)==(row[2]!=0))
+		print("HTTP ",row[0]," sent=",row[1]," observed=",request.response_code," events=",request.events)
 		if success:
 			assert(FileAccess.get_file_as_bytes(path)=="fixture-body".to_utf8_buffer())
 		if FileAccess.file_exists(path):

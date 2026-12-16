@@ -1087,7 +1087,7 @@ Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs	f24a71580becdd41d9bb596e
 Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/UnityBackgroundWorkerManager.cs	b94d2f20609290f479c4ca43fac6dfcc63df26d6	PORTED	client/infra/content/background_jobs.gd	128	scripts/test_service_jobs.gd
 Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs	d02cd5274a1f95dde04748dc102107430810cfbc	PORTED	client/infra/network/driver/request_queue.gd	128	scripts/test_service_jobs.gd
 Assets/Scripts/FSPlay/GameEngine/Logic/Consts.cs	8fbaa214dcbbc92503656af1535751b22a776f1e	PARTIAL	scripts/config_paths.py	128	scripts/test_config_paths.py
-Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs	7106da4a94243c8693037279cc1fd4823a134a8d	PARTIAL	client/game/actors/scene_objects.gd	128	scripts/test_scene_objects.gd
+Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs	7106da4a94243c8693037279cc1fd4823a134a8d	PORTED	client/game/actors/scene_objects.gd	128	scripts/test_scene_pools.py
 Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs	4d212c4d7fc8466b3937d2db3ffb0cf892e0df60	PORTED	client/game/loot.gd	128	scripts/test_drop_timing.gd
 Assets/Plugins/Joystick Pack/Scripts/Editor/DynamicJoystickEditor.cs	1da7f72376027b4c8e28a4e01b31614f3e020144	EXCLUDED	docs/migration/plugins.md	128	https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7758214951
 Assets/Plugins/Joystick Pack/Scripts/Editor/FloatingJoystickEditor.cs	a9b079c78df5d849f683cc0416550e7c5b290ccc	EXCLUDED	docs/migration/plugins.md	128	https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7758214951

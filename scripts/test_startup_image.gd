@@ -161,12 +161,33 @@ func verify_inventory():
 	plan = Index.plan(groups,base,list)
 	assert(plan.files.size()==1 and plan.files[0].Name==two)
 	var local := {"Application":{"VerCode":"1"},"Resource":{"VerCode":"7"},"LoadingResourceScreen":{"MD5":"abcdef"}}
+	var builtin := {"URL":"fixture"}
+	for tag in Version.FIELDS:
+		builtin[tag] = {}
+		for field in Version.FIELDS[tag]:
+			builtin[tag][field] = "1"
+	var saved := builtin.duplicate(true)
+	saved.URL = "saved"
+	assert(Version.installed({},saved).is_empty())
+	assert(Version.installed(builtin,saved)==saved)
+	saved.Application.VerCode = "invalid"
+	assert(Version.installed(builtin,saved)==builtin)
+	saved.Application.VerCode = "2"
+	assert(Version.installed(builtin,saved)==saved)
+	var xml := Version.encode(builtin)
+	assert(Version.parse(("\uFEFF\uFEFF"+xml).to_utf8_buffer(),true)==builtin)
+	assert(Version.parse((xml+"extra").to_utf8_buffer(),true).is_empty())
 	for pair in [["7","ABCDEF",Version.Decision.PLAY],["8","abcdef",Version.Decision.RESOURCES],
-			["7","654321",Version.Decision.SCREEN],["8","654321",Version.Decision.BOTH]]:
+			["7","654321",Version.Decision.SCREEN],["8","654321",Version.Decision.BOTH],["9","654321",Version.Decision.APP]]:
 		var remote := local.duplicate(true)
 		remote.Resource.VerCode = pair[0]
 		remote.LoadingResourceScreen.MD5 = pair[1]
+		if pair[2]==Version.Decision.APP:
+			remote.Application.VerCode = "2"
 		assert(Version.decide(local,remote)==pair[2])
+		const Catalog = preload("res://infra/content/catalog.gd")
+		const Choices = preload("res://tests/update_choice.gd")
+		assert(Catalog.update_result(Choices.catalog(local),Choices.catalog(remote),1)==pair[2])
 	print("PASS bootstrap isolation, changed member, missing member, replacement and update choices")
 
 func verify_prompt(client:Origin,item:Dictionary):

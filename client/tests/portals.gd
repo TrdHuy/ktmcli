@@ -30,9 +30,12 @@ static func run(portals):
 	portals.reset(false,points,maps,1600)
 	portals.tick(2000,zones,4)
 	assert(portals.active.is_empty() and portals.units.is_empty())
-	portals.reset(true,[[17,"Return",80,39,10,4,350,260,100]],maps,2020)
+	# Reuse all three prewarmed visuals so a stale reference cannot hide in the idle queue.
+	portals.reset(true,[gate,[17,"Return",80,39,10,4,350,260,100],[3,"Exit",90,60,10,6,150,260,100]],maps,2020)
+	assert(is_same(portals.units[1][7],first) and is_same(portals.units[2][7],second))
+	assert(unit[7]==null and unit[2]=="Town")
 	portals.tick(2020,zones,4)
-	var reused:Array = portals.units[0]
+	var reused:Array = portals.units[1]
 	assert(reused[2]=="Return" and reused[7].tint==Color.WHITE and reused[7].phase==0.0)
 	portals.tick(2270,zones,4)
 	assert(reused[7].tint==Color.WHITE and reused[7].phase==0.25)
