@@ -1,6 +1,7 @@
 extends RefCounted
 
 static func run(Crowd,Player):
+	check_groups(Crowd.new())
 	var player = Player.new()
 	player.bind("1/0/normalstand1",0,{},0.0)
 	assert(player.sample(0.0,2,false)==0)
@@ -131,3 +132,38 @@ static func headers(root,Crowd,Headers):
 	assert(crowd.visible(area,origin)[0].key=="1/0/normalstand1")
 	panel.free()
 	print("PASS carried multi-hit callbacks, delayed header from first drawn sprite and pending pose")
+
+static func check_groups(crowd):
+	var display := [0,0,0,0,0,0,0,0]
+	for group in [["monster",20,1000],["npc",20,100],["gather",10,100],["zone",5,100]]:
+		var rows := []
+		var hostile:bool = group[0]=="monster"
+		for i in group[2]+1:
+			var actor := [i,1,hostile]
+			if group[0] in ["gather","zone"]:
+				actor.append_array([group[0],i])
+			rows.append({"actor":actor,"key":"1/0/attack1","portal":false,"hostile":hostile})
+		var first = null
+		for i in group[1]+1:
+			crowd.animate([rows[i]],i,display)
+			var track = crowd.players[rows[i].actor]
+			if i==0:
+				first = track
+				first.cursor = 7
+				first.image = 1
+				first.disabled = true
+				first.resume_stand = true
+			else:
+				assert(is_same(first,track)==(i==group[1]))
+				assert(track.image==null and not track.disabled and not track.resume_stand and track.cursor==0)
+			crowd.animate([],i,display)
+		crowd.animate(rows,100,display)
+		assert(crowd.players.size()==group[2] and not crowd.players.has(rows.back().actor))
+		var replacement:Dictionary = rows.back().duplicate(true)
+		replacement.erase("slot")
+		replacement.erase("silent")
+		crowd.animate([replacement],101,display)
+		assert(crowd.players.size()==1 and crowd.players.has(replacement.actor))
+		crowd.reset(false,{})
+		assert(not crowd.players)
+	print("PASS independent monster, NPC, gathering and region clocks, FIFO reuse and cleanup")

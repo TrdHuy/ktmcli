@@ -17,10 +17,57 @@ const Player = preload("res://game/actors/monster_player.gd")
 var players := {}
 var tick := 0
 
+# Reuse only animation clocks. Entity IDs, combat and movement stay owned
+# by the live population, including while the actor is outside the viewport.
+class Clocks:
+	var idle:Array[Player] = []
+	var count:int
+	var limit:int
+
+	func _init(initial:int,maximum:int):
+		count = initial
+		limit = maximum
+		for i in initial:
+			idle.append(Player.new())
+
+	func take() -> Player:
+		if idle:
+			return idle.pop_front()
+		if count>=limit:
+			return null
+		count += 1
+		return Player.new()
+
+var monsters := Clocks.new(20,1000)
+var npcs := Clocks.new(20,100)
+var gathering := Clocks.new(10,100)
+var zones := Clocks.new(5,100)
+var gates := Clocks.new(3,10)
+
+func clocks(actor:Array) -> Clocks:
+	if actor[1] is String:
+		return gates
+	if actor[2]:
+		return monsters
+	if actor.size()>3:
+		if actor[3]=="gather":
+			return gathering
+		if actor[3]=="zone":
+			return zones
+	return npcs
+
+func release_track(actor:Array):
+	var track:Player = players.get(actor)
+	if track:
+		players.erase(actor)
+		track.clear()
+		clocks(actor).idle.append(track)
+
 func reset(playing:bool,markers:Dictionary,maps=null):
 	generation += 1
 	watching.clear()
-	players.clear()
+	for actor in players.keys():
+		release_track(actor)
 	live = playing
 	units.clear()
 	residents.replace([],Time.get_ticks_msec())
@@ -42,12 +89,12 @@ func replace(data:Dictionary):
 # Keep the shared clip, but never carry the old action or its last drawn pose.
 func respawn(id:int,template:int):
 	var actor := [id,template,true]
-	players.erase(actor)
+	release_track(actor)
 	previous.erase(actor)
 
 func retire_npc(id:int,template:int):
 	var actor := [id,template,false]
-	players.erase(actor)
+	release_track(actor)
 	previous.erase(actor)
 	watching.erase(id)
 	residents.active.erase(id)
@@ -159,11 +206,28 @@ func complete(request:Dictionary,clip:Dictionary):
 func animate(items:Array,now:float,display:Array):
 	tick += 1
 	var seen := 0
+	var reclaimed := false
 	for item in items:
 		var actor:Array = item.actor
 		var track:Player = players.get(actor)
 		if track==null:
-			track = Player.new()
+			var pool := clocks(actor)
+			track = pool.take()
+			# The previous frame can still own every clock during a viewport
+			# change. Only build the full lookup if a group actually fills.
+			if not track and not reclaimed:
+				reclaimed = true
+				var visible_now := {}
+				for row in items:
+					visible_now[row.actor] = true
+				for old in players.keys():
+					if not visible_now.has(old):
+						release_track(old)
+				track = pool.take()
+			if not track:
+				item.silent = true
+				item.slot = -1
+				continue
 			players[actor] = track
 		if track.seen!=tick:
 			track.seen = tick
@@ -209,7 +273,7 @@ func animate(items:Array,now:float,display:Array):
 	if players.size()!=seen:
 		for actor in players.keys():
 			if players[actor].seen!=tick:
-				players.erase(actor)
+				release_track(actor)
 
 func frame(item:Dictionary,elapsed:float) -> Dictionary:
 	if item.get("slot",0)<0:
