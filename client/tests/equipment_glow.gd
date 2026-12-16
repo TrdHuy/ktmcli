@@ -96,3 +96,30 @@ static func check_hammer(archive:ZIPReader,Presentation,Glow):
 	actor.begin(data)
 	assert(actor.batch(0,left,Vector2.ZERO,Color.WHITE))
 	print("PASS dual hammer category independent of fallback palette and delayed left hand")
+	check_palettes(visuals.glow,Presentation,Glow,left,right)
+
+static func check_palettes(table:Dictionary,Presentation,Glow,left:Array,right:Array):
+	var actor = Glow.new()
+	var tested := 0
+	for category in table:
+		var elements:Dictionary = table[category].EffectsBySeries
+		for element in elements:
+			var levels:Dictionary = elements[element].EffectsByLevel
+			for level in levels:
+				var row:Dictionary = levels[level]
+				var style:Dictionary = Presentation.style(table,int(category),int(element),int(level))
+				actor.clear()
+				var data := {"glow":style,"outfit":[left,right],"elapsed":0.0}
+				actor.begin(data)
+				data.elapsed = 0.2
+				actor.begin(data)
+				# The star alpha gates both hands, even when the body has a positive alpha.
+				var enabled:bool = row.StarAlpha>0
+				assert((actor.batch(0,right,Vector2.ZERO,Color.WHITE)!=null)==enabled)
+				assert((actor.batch(0,left,Vector2.ZERO,Color.WHITE)!=null)==(enabled and int(category) in [11,16,22,23]))
+				var outline:Color = Color(Color.html(row.BodyGlowColorTo),row.BodyAlpha)*float(row.BodyGlowThreshold)
+				var expected := outline*(outline.a/100.0)
+				assert(Glow.coefficient(style).is_equal_approx(Color(expected,1.0)))
+				tested += 1
+	assert(tested>0)
+	print("PASS equipment palettes, active hands and emission ",tested)
