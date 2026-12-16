@@ -29,6 +29,7 @@ func start(rows:Dictionary,tasks:Array,history:Array):
 	if core:
 		core.start(rows,tasks,history)
 		if mode=="native":
+			print("KTM_TASKS native READY")
 			active = core.active()
 			completed = core.completed()
 			latest = core.recent()
