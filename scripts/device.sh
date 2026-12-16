@@ -5,7 +5,10 @@ export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
 mkdir -p "$ANDROID_AVD_HOME"
 system='system-images;android-30;google_apis;x86_64'
 sdkmanager "$system" emulator
-echo no | avdmanager create avd -n preview -k "$system" -p "$ANDROID_AVD_HOME/preview.avd"
+echo no | avdmanager create avd -d pixel_2 -n preview -k "$system" -p "$ANDROID_AVD_HOME/preview.avd"
+# android_touch.py maps raw touch events from a portrait 1080x1920 panel.
+grep -Eq '^hw.lcd.width[[:space:]]*=[[:space:]]*1080$' "$ANDROID_AVD_HOME/preview.avd/config.ini"
+grep -Eq '^hw.lcd.height[[:space:]]*=[[:space:]]*1920$' "$ANDROID_AVD_HOME/preview.avd/config.ini"
 emulator -list-avds | grep -Fx preview
 emulator -avd preview -port 5554 -no-window -no-snapshot -no-audio -gpu swangle -accel on >out/emulator.log 2>&1 &
 worker=$!
