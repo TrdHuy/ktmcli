@@ -17,6 +17,8 @@ var stage = preload("res://infra/network/driver/monster_queue.gd").new()
 var changed := false
 var watch := 0
 var observed := []
+var departed_npcs := []
+var departed_points := []
 var npc_revision := 0
 
 # A task broadcast applies to the scene objects that already exist.
@@ -53,6 +55,8 @@ func mark_tasks(updates:Dictionary,previous=null):
 
 func clear():
 	observed.clear()
+	departed_npcs.clear()
+	departed_points.clear()
 	packs.clear()
 	areas.clear()
 	plants.clear()
@@ -88,9 +92,13 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 				return
 			var id := fields[0].to_int()
 			if command==409 and fields[1].to_int()==map_id:
-				changed = residents.erase(id) or changed
+				if residents.erase(id):
+					departed_npcs.append(id)
+					changed = true
 			elif command==50040 and fields[1].to_int()==map_id:
-				changed = plants.erase(id) or changed
+				if plants.erase(id):
+					departed_points.append(id)
+					changed = true
 			elif command==50051 and fields[1].to_int()==map_id:
 				changed = areas.erase(id) or changed
 			elif command==127:
@@ -115,6 +123,13 @@ func drain() -> Dictionary:
 	units.append_array(plants.rows.values())
 	units.append_array(areas.rows.values())
 	var snapshot := {"units":units}
+	# A snapshot alone loses removal order, which determines slot reuse.
+	if departed_npcs:
+		snapshot.departed_npcs = departed_npcs
+		departed_npcs = []
+	if departed_points:
+		snapshot.departed_points = departed_points
+		departed_points = []
 	if stage.inserted:
 		snapshot.inserted = stage.inserted
 		stage.inserted = 0

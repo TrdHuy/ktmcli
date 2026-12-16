@@ -1,5 +1,7 @@
 extends RefCounted
 
+const EnemyOrder = preload("res://game/enemy_order.gd")
+const Registry = preload("res://game/actors/scene_objects.gd")
 const Coordinates = preload("res://game/world/coordinates.gd")
 
 var text := ""
@@ -53,7 +55,7 @@ func update(event:Dictionary,delta:float) -> Dictionary:
 	current = Vector2(current+delta,0).x
 	return {"text":text,"percent":percent}
 
-func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> Dictionary:
+func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain,order:Variant=null) -> Dictionary:
 	# Wait a second after each interaction. Only then check the progress
 	# window and start the next half-second delay.
 	if quest and approach<0 and now<resume_at:
@@ -66,18 +68,13 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 	if next_click==0 and approach<0:
 		next_click = now+500
 		return {}
-	var nearest := -1
-	var best := INF
-	var target := Vector2.ZERO
-	for row in points.values():
+	var candidates := []
+	for row in Registry.matches(Registry.Kind.GATHER,Registry.Family.SPRITE,points,order):
 		if row[2]!=code or (approach>=0 and row[1]!=approach):
 			continue
 		var pos := Vector2(row[4],row[5])
-		var distance := hero.distance_to(pos)
-		if nearest<0 or int(distance-best)<0:
-			nearest = row[1]
-			target = pos
-			best = distance
+		candidates.append({"id":row[1],"target":pos,"distance":hero.distance_to(pos)})
+	EnemyOrder.sort(candidates)
 	if quest:
 		# Arrival invokes the click callback without restarting the wait.
 		if approach<0:
@@ -86,9 +83,11 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain) -> 
 	else:
 		next_click = now+1500
 	approach = -1
-	if nearest<0:
+	if not candidates:
 		return {"warning":"Không tìm thấy mục tiêu nào xung quanh!"}
-	if best<=50:
+	var nearest:int = candidates[0].id
+	var target:Vector2 = candidates[0].target
+	if candidates[0].distance<=50:
 		return {"collect":nearest}
 	var point := Coordinates.approach(hero,target)
 	if not terrain.walkable(point):
