@@ -22,7 +22,40 @@ static func fixture(width:int,channels:int) -> PackedByteArray:
 		raw[43+(i+1)*width] = signed_byte+128 if width==1 else (signed_byte&255)
 	return raw
 
+# BrowserPcmAudioTests checks 22050 Hz samples independently of playback
+# quantization. A copied Resource is not one of the decoder's owned objects.
+static func editor_samples():
+	for row in [
+		[2,2,"0080ff7f00000040",[-1,32767.0/32768,0,0.5]],
+		[1,1,"0080ff40",[-1,0,127.0/128,-0.5]],
+		[3,1,"000080000040",[-1,0.5]],
+		[4,1,"0000008000000040",[-1,0.5]],
+		[2,1,"00000040",[0,0.5]]
+	]:
+		var raw:PackedByteArray = fixture(row[0],row[1]).slice(0,44)+row[2].hex_decode()
+		raw.encode_u32(4,raw.size()-8)
+		raw.encode_u32(24,22050)
+		raw.encode_u32(28,22050*row[0]*row[1])
+		raw.encode_u32(40,raw.size()-44)
+		var info := Browser.inspect(raw)
+		assert(info.rate==22050 and info.channels==row[1])
+		assert(Browser.samples(raw,info)==PackedFloat32Array(row[3]))
+		if row[2]!="00000040":
+			continue
+		for change in [[0,0],[4,0],[20,3],[22,0],[32,9],[40,255]]:
+			var broken := raw.duplicate()
+			broken[change[0]] = change[1]
+			assert(Browser.inspect(broken).is_empty() and Browser.stream(broken)==null)
+		var clip := Browser.stream(raw,"pcm-test")
+		assert(clip.data==raw.slice(44))
+		var other := clip.duplicate()
+		assert(not Browser.forget(other))
+		assert(Browser.forget(clip) and not Browser.forget(clip))
+	var text := "not a sound".to_utf8_buffer()
+	assert(Browser.stream(text)==null and text.get_string_from_utf8()=="not a sound")
+
 static func browser():
+	editor_samples()
 	for channels in [1,2]:
 		for width in [1,2,3,4]:
 			var raw := fixture(width,channels)
