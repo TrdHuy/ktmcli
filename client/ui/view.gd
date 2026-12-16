@@ -255,6 +255,8 @@ func sync_admin(data:Dictionary):
 	if opening or admin_sheet.visible:
 		for message in admin_sheet.refresh(data,opening):
 			notice(message)
+		events.append_array(admin_sheet.submissions)
+		admin_sheet.submissions.clear()
 
 func layout(view:Vector2,margin:=0.0):
 	if admin_visible():

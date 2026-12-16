@@ -50,6 +50,27 @@ var role_name := ""
 var character := {}
 
 var settings := {}
+const Envelope = preload("res://infra/network/driver/legacy_envelope.gd")
+var local_envelope := {}
+
+func can_submit_editor() -> bool:
+	return active and not transfer and not route.pending and role_id>0 and character.get(43,0)==1 and not local_envelope.is_empty()
+
+func send_editor(data:Dictionary) -> bool:
+	if not can_submit_editor() or data.get("role")!=role_id or not data.get("text") is String:
+		return false
+	var text:String = data.text
+	var bytes := PackedByteArray()
+	if not text.is_empty():
+		if text.length()>Wire.MAX_OUT_BODY:
+			return false
+		var prefix := Envelope.random_prefix(local_envelope)
+		bytes = Envelope.encrypt(text.to_utf8_buffer(),prefix,local_envelope)
+		if bytes.is_empty():
+			return false
+	var packet := Wire.payload(50000,bytes,Time.get_ticks_msec())
+	return not packet.is_empty() and write_frame(packet)==OK
+
 const PROTOCOL := 20140624
 var server_id := 1:
 	set(value):
@@ -77,6 +98,7 @@ func configure() -> bool:
 	for key in ["login_marker","verify_marker"]:
 		if not config.get(key) is String or config[key].is_empty():
 			return false
+	local_envelope = Envelope.local_profile()
 	settings = config
 	return true
 

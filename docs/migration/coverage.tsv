@@ -1206,3 +1206,4 @@ tests/ClientOracle/Program.cs	41022216fca807ddb8d1c7a6b1bd7a6f6981e83b	PORTED	sc
 Assets/Plugins/SpriteGlow/Runtime/SpriteGlowEffect.cs	f7f54b7b21a46c01d1c0d3181ab22e8699dc13e0	PORTED	client/game/actors/equipment_glow.gd	128	client/tests/sprite_glow.gd
 Assets/Plugins/SpriteGlow/Runtime/SpriteGlowMaterial.cs	1ebb86302aba8eb54478c0791634c1528ee27db6	PORTED	client/game/actors/equipment_glow.gd	128	client/tests/sprite_glow.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Debug.cs	4350006de292152cf3746aab1379a5fe043557c4	PORTED	client/ui/diagnostic_panel.gd	128	scripts/test_panel_drag.gd
+Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_GMCommand.cs	58d6b4043d490c9360d98b4a7b3183781417baa6	PORTED	client/infra/network/driver/session.gd	128	scripts/test_admin_sheet.gd

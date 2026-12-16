@@ -373,6 +373,9 @@ func handle(intent:Dictionary):
 			if game.online and ui.bottom.visible_key("bag") and not ui.bottom.disabled_key("bag"):
 				game.pause()
 				show_bag()
+		"submit_editor":
+			if ui.admin_visible():
+				infra.perform(op,intent)
 		"open_admin":
 			ui.request_admin()
 		"lock_move":

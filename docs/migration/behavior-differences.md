@@ -61,6 +61,8 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 53 · Cache tạm web | Unity dùng cache trình duyệt với giới hạn 256 MiB. | Godot tách cache tạm khỏi gói đang dùng và ngoại tuyến. Khi thiếu Web Locks hoặc trình duyệt từ chối cache, các tab có thể tải trùng. | [Hai tab Chromium, sai SHA và từ chối ghi](../../scripts/test_web_storage.py). Biên dung lượng dùng metadata mô phỏng. |
 | 54 · Thu hồi nhãn nhận thưởng | Unity có thể hủy đối tượng lạ khi trả hai lần. | Godot dùng hàng đợi FIFO, từ chối trả trùng và bỏ qua lượt trả cũ khi nhãn đã cấp lại. | [Kiểm tra thu hồi nhãn](../../scripts/test_gain_queue.gd). |
 | 55 · Dọn vật phẩm khi đổi bản đồ | KTObjectsManager.Clear xóa bảng, vòng lặp đang chạy có thể giữ danh sách ID cũ. | Godot bỏ danh sách ID cũ khi đổi bản đồ. Thời hạn vật phẩm vẫn là 60 giây. | [Kiểm tra thứ tự và thời hạn](../../client/tests/drop_queue.gd). |
+| 56 · Lệnh quản trị | PlayZone_UI_Control.cs kiểm tra quyền khi mở và gửi. KT_TCPHandler_GMCommand.cs mã hóa trước khi gửi 50000. | Bản công khai không chứa danh sách hay tham số riêng. Thiếu cấu hình trên máy thì không gửi. Phiên có quyền vẫn phải khớp vai trò khi xác nhận. GameServer kiểm tra quyền lần cuối. | [Kiểm tra gói giả và thu hồi quyền](../../scripts/test_admin_sheet.gd). Chưa kiểm chứng lệnh thật. |
+| 57 · Nhãn hết chỗ | Một số caller Unity tiếp tục truy cập đối tượng sau khi pool trả null. | Ẩn nhãn vượt giới hạn nhưng giữ thực thể. Nhãn bị từ chối chờ đến lần kích hoạt tiếp. | [Kiểm tra giới hạn và tái sử dụng](../../scripts/test_scene_headers.gd). Chưa thấy lỗi tương ứng trên thiết bị Unity. |
 
 ## Điều chỉnh bố cục
 

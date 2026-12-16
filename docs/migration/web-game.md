@@ -60,3 +60,9 @@ Mã định danh tin nhắn thoại dùng MD5 chữ hoa trên byte ASCII. Kiểm
 ### Phát lại dữ liệu của ClientOracle
 
 Trên Linux, `python3 scripts/test_windows_vectors.py` còn kiểm tra chiều tạo dữ liệu. `scripts/client_oracle.gd` lấy phần ngẫu nhiên đã ghi từ từng mẫu Windows, mã hóa lại bốn chuỗi tổng hợp và dựng sáu khối tài nguyên từ quy luật sinh byte trong `tests/ClientOracle/Program.cs`. So sánh đủ mười kết quả từng byte và kiểm tra một đầu vào bị thay. Bài thử giữ nguyên tệp tham chiếu và không chạy trình sinh trên Windows. Chỉ Linux nhận chuỗi tổng hợp ở bước này. Bài Web giữ phép so sánh qua mã băm.
+
+### Kiểm tra bảng thao tác giới hạn quyền
+
+`scripts/test_admin_sheet.gd` dùng bộ ghi trong bộ nhớ và tham số tổng hợp. Bài thử kiểm tra cờ quyền, thay đổi vai trò trước khi gửi, chặn trong lúc chuyển bản đồ, mở gói 50000 và đối chiếu nguyên văn UTF-8. Chưa có lượt thử gửi lệnh thật.
+
+Bản cài thông thường không có cấu hình riêng hoặc danh sách nội bộ. Ở môi trường QA có quyền, trình điều khiển đọc `user://legacy-profile.json` khi cấu hình phiên. Tệp cục bộ chỉ chứa tham số tương thích `table`, `salt`, `vector`. Không đưa tệp vào Git, artifact hoặc log. Khi thiếu tệp, giao diện giữ thông báo chưa hỗ trợ. Quyền do máy chủ xác nhận độc lập với tệp cấu hình.
