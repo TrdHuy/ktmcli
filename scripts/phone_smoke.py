@@ -62,7 +62,9 @@ class Phone(Tablet):
     def ready(self):
         state = self.wait("VILLAGE_READY|UPDATE_CONFIRM", 480)
         if state == "UPDATE_CONFIRM":
-            super().tap(1057, 645)
+            time.sleep(0.8)
+            self.focus()
+            super().tap(1001, 697)
             self.wait("VILLAGE_READY", 480)
         self.focus()
         if "2340, 1080" not in self.shell("dumpsys display | grep mCurrentDisplayRect"):
