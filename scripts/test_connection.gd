@@ -54,6 +54,11 @@ func lifecycle():
 	var link := Link.new()
 	link.peer = Peer.new()
 	var packet := PackedByteArray([9,4])
+	var abandoned := Link.new()
+	abandoned.peer = Peer.new()
+	assert(abandoned.write(packet)!=OK)
+	abandoned.close()
+	assert(not abandoned.open(12345,1) and abandoned.peer.opened==0 and not abandoned.peer.sent)
 	assert(link.write(packet)!=OK and packet==PackedByteArray([9,4]))
 	assert(not link.open(-1,0) and not link.open(65536,0))
 	link.close()
@@ -81,6 +86,24 @@ func lifecycle():
 	link.peer.fail_read = true
 	assert(link.read().is_empty() and link.reason=="receive")
 
+func end_of_stream():
+	var first := fresh()
+	var second := fresh()
+	var command := Driver.Wire.encode(106,"1",42)
+	Driver.Wire.mask_range(command,0,command.size(),Driver.Wire.MASK)
+	var expected := command.duplicate()
+	for i in expected.size():
+		expected[i] ^= 0x5a
+	Driver.Wire.mask_range(command,0,command.size(),0x5a)
+	assert(first.write(command)==OK and command==expected)
+	command.fill(0)
+	assert(first.peer.sent==[expected])
+	first.peer.status = StreamPeerTCP.STATUS_NONE
+	assert(not first.poll(111) and first.reason=="eof" and first.peer.closed==1)
+	assert(not first.open(12345,120) and first.write(expected)!=OK)
+	assert(first.peer.sent.size()==1 and not second.peer.sent)
+	second.close()
+
 func dispatch():
 	var driver := Driver.new()
 	driver.socket = fresh()
@@ -107,8 +130,13 @@ func dispatch():
 	var copied:PackedByteArray = driver.ingest(frame,104)
 	frame.fill(0)
 	assert(copied==data)
-	driver.ingest(PackedByteArray([255,255,255,127,100,0]))
-	assert(driver.socket.reason=="receive")
+	# A malformed frame terminates the batch, even when a complete
+	# matching reply follows it in the same read.
+	var invalid := PackedByteArray([255,255,255,127,100,0])
+	assert(driver.ingest(invalid+Frames.frame(106,"1"),106)==null)
+	assert(driver.socket.reason=="receive" and driver.socket.peer.closed==1)
+	assert(driver.ingest(Frames.frame(106,"1"),106)==null)
+	assert(driver.socket.peer.closed==1)
 	driver.free()
 
 class Pending extends Driver:
@@ -202,6 +230,7 @@ func lobby_heartbeat():
 		driver.free()
 
 func verify():
+	end_of_stream()
 	lobby_heartbeat()
 	await versions()
 	lifecycle()
