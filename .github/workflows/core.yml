@@ -18,6 +18,7 @@ on:
       - 'native/**'
       - 'scripts/core_inventory.py'
       - 'scripts/engine.sh'
+      - 'scripts/test_core_*.gd'
       - 'docs/migration/core.tsv'
 permissions:
   contents: read
@@ -44,6 +45,11 @@ jobs:
           python3 scripts/boundaries.py
           python3 -m pip install ninja
           bash scripts/engine.sh
+      - if: matrix.target == 'android'
+        run: |
+          cmake -S external/ktmcore -B out/core-tests -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build out/core-tests --parallel 3
+          ctest --test-dir out/core-tests --output-on-failure
       - if: runner.os == 'Linux'
         run: bash native/build.sh linux
       - if: matrix.target == 'web'

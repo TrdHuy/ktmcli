@@ -3,6 +3,22 @@
 [sub_resource type="GDScript" id="Probe"]
 script/source = "extends Node
 
+func check_m2():
+    var frames = ClassDB.instantiate(&\"KtmFrameCodec\")
+    if frames.feed(\"030000006a0031\".hex_decode(), 0) != [[106, PackedByteArray([49])]]:
+        return false
+    var proto = ClassDB.instantiate(&\"KtmProtobufCodec\")
+    if not proto.configure({\"probe\":\"int *int\"}, {}):
+        return false
+    var wire := \"080110021003\".hex_decode()
+    var model = proto.decode_message(\"probe\", wire, [1])
+    if model != {1:1, 2:[2,3]} or proto.encode_message(\"probe\", model) != wire:
+        return false
+    var codec = ClassDB.instantiate(&\"KtmEnvelope\")
+    var spec := {\"table\":\"abcdefg\", \"salt\":\"example\", \"vector\":\"0123456789abcdef\"}
+    var encrypted = codec.encrypt(wire, PackedByteArray([4, 0, 1, 2, 3]), spec)
+    return encrypted != null and codec.decrypt(encrypted, spec) == wire
+
 func _ready():
     if not ClassDB.class_exists(&\"KtmCoreBridge\"):
         push_error(\"KTMCORE_MISSING\")
@@ -13,6 +29,11 @@ func _ready():
         push_error(\"KTMCORE_API_MISMATCH\")
         get_tree().quit(1)
         return
+    if not check_m2():
+        push_error(\"KTMCORE_M2_FAILED\")
+        get_tree().quit(1)
+        return
+    print(\"KTMCORE_M2_PASS\")
     var marker := \"KTMCORE_PASS api=1 platform=%s arch=%s\" % [OS.get_name(), Engine.get_architecture_name()]
     print(marker)
     if OS.has_feature(\"ios\"):

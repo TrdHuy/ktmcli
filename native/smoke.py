@@ -70,7 +70,8 @@ def run(target, contracts=False, frozen=False):
             if original not in config.read_text():
                 raise SystemExit("Unexpected main scene")
             config.write_text(config.read_text().replace(original, f'run/main_scene="{SCENE}"'))
-            options = presets.read_text().replace("org.wayfarerlab.audit", "org.wayfarerlab.coreprobe")
+            package = "org.wayfarerlab.coreprobe.m2" if target == "android" else "org.wayfarerlab.coreprobe"
+            options = presets.read_text().replace("org.wayfarerlab.audit", package)
             if target == "web":
                 options += WEB
             if target == "android":
