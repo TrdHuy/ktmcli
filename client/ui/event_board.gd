@@ -30,6 +30,8 @@ var launch:Button:
 	get: return buttons.get(match_id,buttons[20])
 var events := []
 var active := false
+var event_enabled := false
+var nearby_open := false
 var match_id := 0
 var seconds := -1
 var tick := 0.0
@@ -158,7 +160,16 @@ func request(id:int):
 	if buttons[id].visible:
 		events.append({"op":"standings","event":id})
 
+func sync_nearby(open:bool):
+	# Initial visibility belongs to the map. Closing Nearby restores the
+	# latest event state, even if it was received in another region.
+	if nearby_open and not open:
+		active = event_enabled
+	nearby_open = open
+	panel.visible = active and not open
+
 func reset():
+	nearby_open = false
 	for button in buttons.values():
 		button.hide()
 	chart.reset()
@@ -211,7 +222,8 @@ func accept(code:int,row:Dictionary) -> String:
 	match code:
 		50063:
 			match_id = row[1]
-			active = row[2]==1
+			event_enabled = row[2]==1
+			active = event_enabled
 			if buttons.has(match_id):
 				buttons[match_id].visible = active
 			panel.visible = active
