@@ -39,6 +39,37 @@ func check_prices(source:Dictionary):
 	panel.free()
 	print("PASS NPC unit, discount, original price and numeric totals for all four currencies")
 
+func check_offer_title(source:Dictionary):
+	var state := source.duplicate(true)
+	var goods := {"3141":{"Name":"Base","Price":11},"3142":{"Name":"Changed","Price":13}}
+	var funds := [500,500,500,500]
+	var panel = preload("res://ui/shop.gd").new()
+	root.add_child(panel)
+	var card := {"id":3141,"name":"Base - Suffix - Chưa cường hóa","color":Color("14a9ff"),
+		"source":{2:3141},"count":1,"icon":[]}
+	panel.set_inventory({"slots":{},"capacity":36,"buyback":[],"cards":{33:card}},{})
+	panel.display(Shop.view(state,goods,funds))
+	panel.select(0)
+	assert(panel.rows.get_item_tooltip(0)==card.name)
+	assert(panel.product.visible and panel.product.text==card.name)
+	assert(panel.product.get_theme_color("font_color")==card.color)
+	assert(panel.preview.visible and panel.preview.entry.id==3141)
+	panel.switch_to(1)
+	assert(not panel.product.visible)
+	panel.switch_to(0)
+	panel.select(0)
+	assert(panel.product.text==card.name)
+	panel.dismiss()
+	assert(not panel.product.visible)
+	# Reuse the listing number with another item before the old preview is replaced.
+	state.tab[3][0][2] = 3142
+	panel.display(Shop.view(state,goods,funds))
+	panel.select(0)
+	assert(panel.product.text=="Changed" and not panel.preview.visible)
+	assert(panel.product.get_theme_color("font_color")==Color.WHITE)
+	panel.free()
+	print("PASS NPC equipment names and colors, tab changes and reused listing number")
+
 func verify():
 	var panel = preload("res://ui/shop.gd").new()
 	var shop = preload("res://infra/network/driver/shop.gd").new()
@@ -47,6 +78,7 @@ func verify():
 	shop.receive(50032,Proto.encode("shop_tab",tab),{})
 	var state:Dictionary = shop.snapshot()
 	check_prices(state)
+	check_offer_title(state)
 	var row:Dictionary = state.tab[3][0]
 	var funds := [100,100,100,100]
 	for kind in 4:
