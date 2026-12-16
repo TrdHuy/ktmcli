@@ -2121,6 +2121,12 @@ func compare_legacy(path:String):
 			planner.set_cell(Vector2i(wall[0],wall[1]),false)
 		var result = planner.search(Vector2i(row.target,160))
 		assert(checks.equal(planner.last_path,row.previous))
+		var traced = planner.search(Vector2i(row.target,160),Vector2i(row.start[0],row.start[1]))
+		assert((traced!=null)==row.success and checks.equal(planner.last_path,row.retraced))
+		assert(planner.closed.size()==row.closed)
+		if count==0 or not row.success:
+			assert((planner.resume()!=null)==row.repeated)
+			assert(checks.equal(planner.last_path,row.again))
 		planner.set_cell(Vector2i.ZERO,false)
 		planner.resize(Vector2i(20,10))
 		var dims := [planner.capacity.x,planner.capacity.y,planner.size.x,planner.size.y,int(planner.walkable(Vector2i.ZERO))]
@@ -2136,10 +2142,30 @@ func compare_legacy(path:String):
 		var last := Vector2i(row.weights.size()-1,0)
 		assert(planner.indexes[last]==row.at)
 		planner.scores[last] = 0
-		planner.enqueue(last)
+		planner.update(planner.indexes[last],last)
+		var indices := []
 		for expected in row.popped:
 			assert(planner.pop().x==expected)
-		assert(planner.frontier.is_empty())
+			indices.append(planner.indexes.get(last,-1))
+			if planner.frontier.size()==1:
+				indices.append(planner.indexes[planner.frontier[0]])
+		assert(planner.frontier.is_empty() and checks.equal(indices,row.indices))
+		planner.scores[Vector2i.ZERO] = 123
+		planner.set_cell(Vector2i.ZERO,false)
+		var other = preload("res://tests/alternate_path.gd").new()
+		other.resize(Vector2i(5,5))
+		assert(checks.equal([other.scores[Vector2i.ZERO],int(other.walkable(Vector2i.ZERO)),int(planner.walkable(Vector2i.ZERO))],row.shared))
+		if count==419:
+			other.resize(Vector2i(101,2))
+		else:
+			other.clear_nodes()
+		assert(checks.equal([planner.scores.get(Vector2i.ZERO,0),planner.capacity.x,planner.capacity.y],row.reset))
+		planner.scores[last] = 0
+		planner.enqueue(last)
+		planner.enqueue(last)
+		var duplicates := [planner.frontier.size(),planner.indexes[last],planner.pop().x,planner.indexes.get(last,-1)]
+		assert(checks.equal(duplicates,row.duplicates))
+		planner.clear_heap()
 		planner.enqueue(last)
 		planner.clear_heap()
 		assert(planner.indexes.get(last,-1)==row.cleared)
@@ -2452,8 +2478,16 @@ func compare_algorithms(path:String):
 		assert(grid.blocked=={Vector2i.ONE:true})
 		var edge := grid.path(Vector2i(int(row.w)/2,int(row.h)/2),vec.call(row.outside))
 		assert(edge.map(vec)==row.edge.map(vec),str(count))
+		var cells := [Vector2(1.75,1.5),Vector2(-0.25,0)]
+		grid.replace_walls(cells)
+		if count%5==0:
+			steps.append(Vector2(1.25,0))
+		var point = func(v): return Vector2(v.x,v.y)
+		var fractional := grid.path(point.call(row.origin),point.call(row.destination))
+		var coordinates = func(v): return Vector2(v[0],v[1])
+		assert(fractional.map(coordinates)==row.fractional.map(point),str([count,fractional,row.fractional]))
 		grid.dispose()
-		assert(walls.is_empty() and steps.is_empty() and grid.blocked.is_empty())
+		assert(cells.is_empty() and walls.size()==3 and steps.is_empty() and grid.blocked.is_empty())
 		count += 1
 	print("PASS algorithm helpers ",count)
 	quit()

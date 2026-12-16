@@ -1,12 +1,12 @@
 extends RefCounted
-const STEPS := [Vector2i(-1,-1),Vector2i.LEFT,Vector2i(-1,1),Vector2i.DOWN,Vector2i.ONE,Vector2i.RIGHT,Vector2i(1,-1),Vector2i.UP]
+const STEPS := [Vector2(-1,-1),Vector2.LEFT,Vector2(-1,1),Vector2.DOWN,Vector2.ONE,Vector2.RIGHT,Vector2(1,-1),Vector2.UP]
 var blocked := {}
-var bounds := Rect2i()
+var bounds := Rect2()
 var walls := []
 var directions := []
 
 func configure(area:Rect2i,steps:Array,obstructions:Array):
-	bounds = area
+	bounds = Rect2(area)
 	directions = steps
 	replace_walls(obstructions)
 
@@ -14,72 +14,75 @@ func replace_walls(obstructions:Array):
 	walls = obstructions
 	blocked.clear()
 	for point in walls:
-		if bounds.has_point(point):
-			blocked[point] = true
+		if bounds.has_point(Vector2(point)):
+			blocked[Vector2i(point)] = true
 
 func dispose():
 	walls.clear()
 	directions.clear()
 	blocked.clear()
 
-func free_cell(p:Vector2i) -> bool:
-	return bounds.has_point(p) and not blocked.has(p)
+func free_cell(p:Vector2) -> bool:
+	return bounds.has_point(p) and not blocked.has(Vector2i(p))
 
-func closest(target:Vector2i,start:Vector2i):
+func closest(target:Vector2):
 	if free_cell(target):
 		return target
-	# Search across the map boundary too. A valid start guarantees a
-	# free cell within this many eight-way steps, so stop at that radius.
-	var delta := (target-start).abs()
-	var radius := maxi(delta.x,delta.y)
-	var seen := {target:true}
+	# The reference checks float bounds but marks integer cells, even
+	# outside the matrix. A coordinate between -1 and 0 marks cell 0.
+	var seen := {}
+	var queued := {target:true}
 	var queue := [target]
 	var index := 0
+	var extent := (target-bounds.position).abs().max((target-bounds.end).abs())
 	while index<queue.size():
-		var cell:Vector2i = queue[index]
+		var cell:Vector2 = queue[index]
 		index += 1
 		for step in STEPS:
-			var next:Vector2i = cell+step
-			if seen.has(next):
-				continue
-			if free_cell(next):
+			var next:Vector2 = cell+step
+			var key := Vector2i(next)
+			if not seen.has(key) and free_cell(next):
 				return next
-			seen[next] = true
+			seen[key] = true
+			# Revisiting identical positions cannot change their neighbors.
 			var distance := (target-next).abs()
-			if maxi(distance.x,distance.y)<radius:
+			if not queued.has(next) and distance.x<=extent.x and distance.y<=extent.y:
+				queued[next] = true
 				queue.append(next)
 	return null
 
-func score(p:Vector2i) -> int:
-	var d := p.abs()
+func score(a:Vector2,b:Vector2) -> int:
+	var d := (Vector2i(a)-Vector2i(b)).abs()
 	return mini(d.x,d.y)*10+absi(d.x-d.y)*14
 
-func path(start:Vector2i,end:Vector2i) -> Array:
+func path(start:Vector2,end:Vector2) -> Array:
 	if not free_cell(start):
 		return []
-	var goal = closest(end,start)
+	var goal = closest(end)
 	if goal==null:
 		return []
-	var visited := {start:start}
+	var visited := {Vector2i(start):start}
 	var queue := [start]
-	var cost := {start:score(goal-start)}
+	var cost := {start:score(goal,start)}
 	while not queue.is_empty():
-		var p:Vector2i = queue[0]
-		for step in directions:
-			var next:Vector2i = p+step
-			if visited.has(next) or not free_cell(next):
+		var p:Vector2 = queue[0]
+		for direction in directions:
+			var next := p+Vector2(direction)
+			var key := Vector2i(next)
+			if visited.has(key) or not free_cell(next):
 				continue
-			if abs(step.x)==1 and abs(step.y)==1 and (not free_cell(Vector2i(p.x,next.y)) or not free_cell(Vector2i(next.x,p.y))):
+			var delta := (next-p).abs()
+			if delta==Vector2.ONE and (not free_cell(Vector2(p.x,next.y)) or not free_cell(Vector2(next.x,p.y))):
 				continue
-			visited[next] = p
+			visited[key] = p
 			if next==goal:
 				var route := [[next.x,next.y]]
 				while next!=start:
-					next = visited[next]
+					next = visited[Vector2i(next)]
 					route.append([next.x,next.y])
 				route.reverse()
 				return route
-			cost[next] = score(next-start)+score(next-goal)
+			cost[next] = score(next,start)+score(next,goal)
 			var parent := queue.size()>>1
 			queue.append(next)
 			if cost[next]<cost[queue[parent]]:

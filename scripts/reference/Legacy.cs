@@ -24,6 +24,15 @@ for(int i=0;i<420;i++){
     grid.setEndNode(target,160);
     var path=search.find(grid)?.Select(p=>new[]{p.x,p.y}).ToArray();
     var previous=search.path?.Select(p=>new[]{p.x,p.y}).ToArray();
+    // Rebuild the same search with a different reconstruction boundary.
+    // A start outside the parent chain does not terminate in the original.
+    var start=i==0 ? new[]{88,159} : i%8==0 ? new[]{0,0} : path==null ? new[]{88,159} : path[i%path.Length];
+    grid.setStartNode(start[0],start[1]);
+    var success=search.findPath(grid);
+    var retraced=search.path?.Select(p=>new[]{p.x,p.y}).ToArray();
+    var closed=grid.Nodes.Cast<NodeFast>().Count(n=>n.ClosedStatus>0);
+    var repeated=(i==0 || !success) && search.search();
+    var again=search.path?.Select(p=>new[]{p.x,p.y}).ToArray();
     grid.setWalkable(0,0,false);
     grid.setSize(20,10);
     var resized=new[]{grid.numCols,grid.numRows,grid.Obstructions.GetLength(0),grid.Obstructions.GetLength(1),grid.isWalkable(0,0)?1:0};
@@ -41,10 +50,31 @@ for(int i=0;i<420;i++){
     int at=heap.indexOf(key);
     grid.Nodes[last,0].f=0;
     heap.updateNode(at,key);
-    var popped=Enumerable.Range(0,heap.getLength()).Select(_=>ANode.GetGUID_X(heap.shift())).ToArray();
+    var popped=new System.Collections.Generic.List<int>();
+    var indices=new System.Collections.Generic.List<int>();
+    while(heap.getLength()>0) {
+        popped.Add(ANode.GetGUID_X(heap.shift()));
+        indices.Add(heap.indexOf(key));
+        if(heap.getLength()==1) {
+            int remaining=Enumerable.Range(0,weights.Length).Select(x=>ANode.GetGUID(x,0)).Single(k=>heap.indexOf(k)>=0);
+            indices.Add(heap.indexOf(remaining));
+        }
+    }
+    // Separate wall maps share the scratch buffer until either dimension grows.
+    grid.Nodes[0,0].f=123;
+    grid.setWalkable(0,0,false);
+    var other=new NodeGrid(5,5);
+    var shared=new[]{other.Nodes[0,0].f,other.isWalkable(0,0)?1:0,grid.isWalkable(0,0)?1:0};
+    if(i==419) other.setSize(101,2);
+    else other.Clear();
+    var reset=new[]{grid.Nodes[0,0].f,grid.numCols,grid.numRows};
+    heap.push(key);
+    heap.push(key);
+    var duplicates=new[]{heap.getLength(),heap.indexOf(key),ANode.GetGUID_X(heap.shift()),heap.indexOf(key)};
+    heap.ClearAll();
     heap.push(key);
     heap.ClearAll();
-    Console.WriteLine(JsonSerializer.Serialize(new{walls,path,previous,target,resized,weights,repr,at,popped,cleared=heap.indexOf(key)}));
+    Console.WriteLine(JsonSerializer.Serialize(new{walls,path,previous,start,success,retraced,closed,repeated,again,indices,shared,reset,duplicates,target,resized,weights,repr,at,popped,cleared=heap.indexOf(key)}));
 }
 namespace UnityEngine {}
 static class KTDebug {
