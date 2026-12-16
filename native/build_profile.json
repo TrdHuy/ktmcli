@@ -1,3 +1,3 @@
 {
-  "enabled_classes": ["RefCounted", "OS", "Engine", "FileAccess", "Image", "SceneTree", "WorkerThreadPool", "XMLParser", "AESContext", "HashingContext", "Marshalls", "StreamPeerTCP", "WebSocketPeer", "TLSOptions"]
+  "enabled_classes": ["RefCounted", "OS", "Engine", "FileAccess", "Image", "SceneTree", "WorkerThreadPool", "XMLParser", "AESContext", "HashingContext", "Marshalls", "StreamPeerTCP", "WebSocketPeer", "TLSOptions", "JSON", "HTTPRequest"]
 }
