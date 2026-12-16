@@ -7,16 +7,20 @@ const WALK := 2
 const RUN := 3
 const SIT := 8
 const DEATH := 10
+const BOT_DEATH_MS := 3000
+var fallen_at := {}
 var pending := []
 var live := {}
 var last_frame := -1
 
 func clear():
+	fallen_at.clear()
 	pending.clear()
 	live.clear()
 	last_frame = -1
 
 func remove(id:int):
+	fallen_at.erase(id)
 	live.erase(id)
 	# An old arrival cannot recreate an actor after leaving and re-entering.
 	for index in pending.size():
@@ -26,7 +30,17 @@ func remove(id:int):
 static func equipment(row:Dictionary) -> Dictionary:
 	return {"peer":row[1],"gear":row.appearance,"mounted":row[54],"forge":row.forge,"series":row.series}
 
-func advance(frame:int,steering:Array) -> int:
+func advance(frame:int,steering:Array,now:=-1) -> int:
+	# Only the sprite leaves after the death animation. The role record waits
+	# for the server's removal, and a new arrival may reuse its ID.
+	if fallen_at:
+		if now<0:
+			now = Time.get_ticks_msec()
+		for bot in fallen_at.keys():
+			if now-fallen_at[bot]>=BOT_DEATH_MS:
+				fallen_at.erase(bot)
+				live.erase(bot)
+				steering.append({"peer":bot,"leave":true})
 	if frame==last_frame or frame%INTERVAL or pending.is_empty():
 		return 0
 	last_frame = frame
@@ -34,6 +48,7 @@ func advance(frame:int,steering:Array) -> int:
 	if not row:
 		return 0
 	var id:int = row[1]
+	fallen_at.erase(id)
 	live[id] = true
 	var spawn := {"peer":id,"spawn":Vector2(row[13],row[14]),"name":row[2],
 		"sex":row[3],"hp":row[16],"speed":row[50],"direction":row[15]}
@@ -61,4 +76,6 @@ func loaded(reply:Dictionary,actors:Dictionary,player:bool,steering:Array):
 		event.merge({"from":origin,"to":Vector2(-1,-1) if path else dest,"nodes":path,"walk":event.action==WALK})
 	elif event.action==DEATH:
 		event.hp = 0
+		if not player and not fallen_at.has(id):
+			fallen_at[id] = Time.get_ticks_msec()
 	steering.append(event)
