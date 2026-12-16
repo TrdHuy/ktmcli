@@ -161,6 +161,23 @@ IEnumerable<object> CaptionCases() {
             }
     Loader.Factions.Clear();
 }
+IEnumerable<object> EngravingCases() {
+    var item = Loader.Items.Values.First(x=>KTGlobal.IsSignet(x.ItemID));
+    var panel = new SignetPanel();
+    foreach(int element in Enumerable.Range(0,6))
+    foreach(string raw in new[]{"1|4", " 7 |\t12 ", "2|bad", "2|2147483648", "2147483648|1",
+        "2|-2147483649", "1| 00002 |extra", "\u00a02|4", "+3|+1", "4", "", "0000000000000000000000000000000000002|1"})
+    foreach(int side in new[]{0,1}) {
+        string a = side==0?raw:"7|12", b = side==1?raw:"12|0";
+        var row = new GoodsData { GoodsID=item.ItemID, Series=element,
+            OtherParams = new() {{ItemPramenter.Pram_1,a},{ItemPramenter.Pram_2,b}} };
+        panel.UI_SignetBox.Data = row;
+        var readable = panel.GetSignetInfo(side,out int level,out int xp);
+        yield return new {id=item.ItemID,element,a,b,side,readable,level,xp,
+            value=KTGlobal.StarCalculation(row)?.Value,
+            description=KTGlobal.InitSignetProperty(row,item)};
+    }
+}
 IEnumerable<object> ShopCases() {
     var role = Global.Data.RoleData;
     Loader.Reputes = Repute.Parse(XElement.Load("repute.xml"));
@@ -201,7 +218,7 @@ output.WriteLine(JsonSerializer.Serialize(new {
         detail=KTGlobal.GetEquipTypeString((KE_ITEM_EQUIP_DETAILTYPE)i),
         slot=(int)KTGlobal.GetEquipPositionByEquipType((KE_ITEM_EQUIP_DETAILTYPE)i)
     }),
-    captions = CaptionCases(), shop = ShopCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
+    captions = CaptionCases(), engravings = EngravingCases(), shop = ShopCases(), mantles = MantleCases(), signets = SignetCases(), suites = SetCases(), crystals = Cases(), splits = SplitCases(), forge = ForgeCases(),
     slots = Loader.g_anEquipPos, pairs = Loader.g_anEquipActive,
     fallback = new[] {Parts(-1,0),Parts(-1,1)},label = Loader.Items[100].ToString()
 }));

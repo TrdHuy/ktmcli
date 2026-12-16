@@ -173,3 +173,25 @@ static func captions(details,cases:Array,goods:Dictionary,factions:Dictionary):
 		assert(actual==expected,str([row,actual]))
 	assert(routes>0 and routes<cases.size())
 	print("PASS gear captions ",cases.size()-routes,", route and element combinations ",routes)
+
+static func engravings(details,panel,upgrades:Dictionary,cases:Array,goods:Dictionary):
+	details.setup(upgrades)
+	panel.target = 1
+	assert(cases.size()==144)
+	for row in cases:
+		var params := {0:row.a,1:row.b}
+		var lines := []
+		details.signet(params,int(row.element),lines)
+		var text := ""
+		for line in lines:
+			text += (line[2] if line.size()>2 else line[0])+"\n"
+		assert(text==row.description,str([row,text]))
+		var score:Dictionary = details.calculate(goods[str(int(row.id))],0,params)
+		assert(score.get("Value")==row.value,str([row,score]))
+		panel.stock = {1:{14:params}}
+		panel.kind = int(row.side)
+		var preview:String = panel.preview(upgrades.levels)
+		assert(row.readable==not preview.is_empty(),str([row,preview]))
+		if row.readable:
+			assert(preview.begins_with("+%d (%d/"%[row.level,row.xp]))
+	print("PASS signet labels, rating and projections ",cases.size())

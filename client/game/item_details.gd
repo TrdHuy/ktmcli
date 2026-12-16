@@ -271,13 +271,13 @@ func signet(params:Dictionary,series:int,lines:Array):
 	var progress := [0,0]
 	var required := [0,0]
 	for i in 2:
-		var pair := str(params.get(i,"")).split("|")
-		if not pair[0].strip_edges().is_valid_int():
+		var pair := signet_fields(params,i)
+		if pair.is_empty():
 			break
-		ranks[i] = pair[0].to_int()
-		if pair.size()<2 or not pair[1].strip_edges().is_valid_int():
+		ranks[i] = pair[0]
+		if pair.size()<2:
 			break
-		progress[i] = pair[1].to_int()
+		progress[i] = pair[1]
 		required[i] = levels.get(str(ranks[i]),{}).get("UpgardeExp",0)
 	for i in 2:
 		if i:
