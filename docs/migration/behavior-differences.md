@@ -56,6 +56,7 @@ Unity tại `67914e664ec805c9083f71f6ee1431f7478e4325` là mốc đối chiếu.
 | 48 · Chọn trang bị qua lệnh 50079 | Chạy `TCPCmdHandler.cs` với .NET thấy lệnh không được chuyển đến UI dù `PlayZone_Network.cs:3549` có xử lý. | [Godot](../../client/infra/network/driver/session.gd) tiếp nhận mã 50079 theo `KT_TCPHandler_Input.cs:201,213` và mở hộp chọn trang bị. | [Kiểm thử điều phối gói](../../client/tests/dispatch.gd) với [C#](../../scripts/reference/Incoming.cs). Chưa xác nhận lỗi khi chơi trên Unity. |
 | 49 · Cống hiến khi hết bạc | Theo mã gốc, hộp nhập có thể nhận giới hạn tối thiểu 1 và tối đa 0. | Khi không còn số dư, Godot chặn nhập số để tránh khoảng không hợp lệ. | [Kiểm thử thao tác](../../scripts/test_guild_numbers.gd) trên Linux. Chưa giao dịch thật. |
 | 50 · Nạp thêm khi thiếu Xu | Unity có thể mở địa chỉ kèm thông tin phiên. | Bản QA hiển thị thông báo chưa cấu hình. Không chuyển thông tin phiên sang trang bên ngoài. | [Phản hồi giả lập](../../scripts/test_store_notice.gd) theo `PlayZone_Network.cs:3069–3085`. Chưa tích hợp thanh toán thật. |
+| 51 · Lưu tài nguyên web | Unity chờ xác nhận tối đa 30 giây. Yêu cầu hết giờ có thể còn trong hàng đợi. | Godot bỏ lượt chờ đã quá hạn, giữ thao tác ghi đang chạy và cho thử lại bước lưu. | [Kiểm thử hàng đợi](../../scripts/test_browser_storage.cjs) và [thử lại](../../scripts/test_browser_storage.gd). Chưa chạy IndexedDB trong trình duyệt. |
 
 ## Điều chỉnh bố cục
 
