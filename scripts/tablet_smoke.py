@@ -310,6 +310,23 @@ def verify_tcp_log(lines):
         raise RuntimeError("Missing native TCP or dispatch markers")
 
 
+def verify_session_log(lines):
+    if re.search(r"KTM_(?:WORLD_LOGIN|ENTRY|GATES|CLOCK|SKILL_TREE|TRAVEL|GEAR) (?:mismatch|invalid|missing)", lines):
+        raise RuntimeError("Core session mismatch or missing extension")
+    roster = "KTM_WORLD_LOGIN native 20 100 101 ROSTER"
+    steps = (roster, "KTM_ENTRY native 104", "KTM_ENTRY native 105",
+             "KTM_CLOCK native 105", "KTM_ENTRY native 106 READY",
+             "KTM_SKILL_TREE native groups", "KTM_GATES native map=28", "KTM_GATES native map=6")
+    for marker in steps[:3]:
+        if lines.count(marker) != 1:
+            raise RuntimeError("Expected one successful login step: " + marker)
+    for step in steps:
+        match = re.search(re.escape(step) + r"\b", lines)
+        if not match:
+            raise RuntimeError("Missing or out of order: " + step)
+        lines = lines[match.end():]
+
+
 def verify_framing_log(lines, mode):
     if "KTM_FRAME mismatch" in lines or "KTM_FRAME missing" in lines:
         raise RuntimeError("Native framing failed or disagreed with the reference")
@@ -342,6 +359,13 @@ def exercise(device, args):
         device.verify_perf(args.perf)
         return
     device.tap(1373, 191)
+    if getattr(args, "core_session", False) is True:
+        # The tablet is still showing the shortcut row. Never tap allocation or save.
+        device.tap(1859, 778)
+        device.wait("KTM_SKILL_TREE native groups", 10)
+        if args.evidence:
+            device.capture(args.evidence.with_name(args.evidence.stem + "-skills.png"))
+        device.tap(1704, 149)
     device.verify_perf(args.perf)
 
     if args.gates:
@@ -358,6 +382,9 @@ def run(device, args):
         exercise(device, args)
         if getattr(args, "framing", None):
             device.verify_framing(args.framing, args.navigation, args.native_tcp)
+        if getattr(args, "core_session", False) is True:
+            verify_session_log(device.shell("logcat", "-d", "-T", device.start_since, f"--pid={device.pid}", "-s", "godot"))
+            print("PASS native login, entry, clock, skill tree and gates 28/6", flush=True)
     finally:
         failure = sys.exc_info()[1]
         try:
@@ -411,7 +438,10 @@ if __name__ == "__main__":
     p.add_argument("--clock", action="store_true", help="Wait for the first two-minute 831 sample")
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
+    p.add_argument("--core-session", action="store_true", help="Verify QA native login, skill tree and gate decisions")
     args = p.parse_args()
+    if args.core_session and not (args.native_tcp and args.navigation and args.gates):
+        p.error("--core-session requires --native-tcp --navigation --gates")
     if args.native_tcp and args.framing != "native":
         p.error("--native-tcp requires --framing native")
     if args.navigation and not (args.framing and args.gates):

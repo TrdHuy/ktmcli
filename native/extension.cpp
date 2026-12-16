@@ -8,6 +8,7 @@ void register_world_login();
 void register_entry();
 void register_framing();
 void register_navigation();
+void register_travel();
 void register_skill_support();
 void register_skill_tree();
 void register_rating();
@@ -48,6 +49,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_entry();
         register_framing();
         register_navigation();
+        register_travel();
         register_skill_support();
         register_skill_tree();
         register_rating();

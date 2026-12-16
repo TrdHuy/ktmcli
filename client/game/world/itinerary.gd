@@ -75,7 +75,7 @@ func entry_path(graph:RefCounted,terrain,here:int,hero:Vector2) -> Array:
 	if index<0 or index==path.size()-1:
 		return []
 	var link:Array = graph.edge(here,path[index+1],hero)
-	if not link or Travel.action(link,hero)!=Travel.Action.WALK or not terrain.walkable(hero):
+	if not link or graph.next_action(link,hero)!=Travel.Action.WALK or not terrain.walkable(hero):
 		return []
 	var route:Dictionary = terrain.journey(hero,Vector2(link[2],link[3]),hero)
 	return route.path if route.path else []
@@ -148,7 +148,7 @@ func tick(graph:RefCounted,inventory:RefCounted,here:int,hero:Vector2,busy:bool,
 	if link.is_empty():
 		return fail("Không tìm thấy đường đi, hãy thử lại!")
 	var target := Vector2(link[2],link[3])
-	if portal==link and Travel.wait_action(now,deadline,retried)!=Travel.Action.WAIT:
+	if portal==link and graph.retry_action(now,deadline,retried)!=Travel.Action.WAIT:
 		if retried:
 			trace("wait_timeout",now)
 			return fail("Chưa qua được cổng dịch chuyển. Hãy thử lại!")
@@ -158,7 +158,7 @@ func tick(graph:RefCounted,inventory:RefCounted,here:int,hero:Vector2,busy:bool,
 		if hero.distance_to(target)<=10:
 			return {"step":target}
 		return {"walk":target}
-	match Travel.action(link,hero):
+	match graph.next_action(link,hero):
 		Travel.Action.WALK:
 			if diagnostics:
 				trace("follow_edge from=%d to=%d target=%d,%d"%[here,link[1],target.x,target.y],now)
