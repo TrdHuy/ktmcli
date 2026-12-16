@@ -72,7 +72,13 @@ class Game(StreamRequestHandler):
                 assert packet[2] == (zlib.crc32(packet[3:]) % 255) ^ (command % 255)
                 if command in (20, 100, 101, 40000, 102, 104, 105, 106):
                     self.server.calls.append(command)
-                    self.wfile.write(self.dispatch(command, packet[7:]))
+                    response = self.dispatch(command, packet[7:])
+                    if getattr(self.server, "drift", False) and command == 104:
+                        if self.server.calls.count(104) == 2:
+                            response = response.replace(b"\x38\x2a", b"\x38\x2b")
+                        self.wfile.write(response[:3])
+                        response = response[3:]
+                    self.wfile.write(response)
         except ConnectionResetError:
             return
 
@@ -115,8 +121,9 @@ class Game(StreamRequestHandler):
 
 
 @contextmanager
-def services(godot, resume, http=SDK):
+def services(godot, resume, http=SDK, drift=False):
     with ThreadingHTTPServer(("127.0.0.1", 0), http) as sdk, ThreadingTCPServer(("127.0.0.1", 0), Game) as game:
+        game.drift = drift
         game.level, game.godot = (10 if resume else 0), godot
         for service in (sdk, game):
             service.calls = []
@@ -126,11 +133,11 @@ def services(godot, resume, http=SDK):
         finally:
             sdk.shutdown()
             game.shutdown()
-        check_calls(sdk, game, godot, resume)
+        check_calls(sdk, game, godot, resume, drift)
 
 
-def run(args, env, godot, resume):
-    with services(godot, resume) as (sdk_port, game_port):
+def run(args, env, godot, resume, drift=False):
+    with services(godot, resume, drift=drift) as (sdk_port, game_port):
         if godot:
             args += ["--", sdk_port, game_port, "resume" if resume else "fresh", env["HOME"]]
         else:
@@ -139,16 +146,19 @@ def run(args, env, godot, resume):
             if resume:
                 args += ["--resume", env["KTM_JOURNEY_USER"]]
         result = subprocess.run(args, env=env, capture_output=True, timeout=35)
+        if drift:
+            assert result.returncode != 0 and b"backend-journey=PASS" not in result.stdout
+            return
         assert result.returncode == 0 and b"backend-journey=PASS" in result.stdout and b"ERROR:" not in result.stderr, (
             godot, resume, result.returncode)
 
 
-def check_calls(sdk, game, godot, resume):
+def check_calls(sdk, game, godot, resume, drift=False):
     auth = ["/LoginSDK.aspx", "/VerifyAccount.aspx"]
     assert sdk.calls == ([] if resume else ["/RegisterSDK.aspx"]) + auth * (2 if godot else 1)
     start = [20, 100, 101]
     creation = [] if resume else ([40000, 102] if godot else [102])
-    assert game.calls == start + creation + [104, 105, 106] + start + [104] + ([105] if godot else []) + [106]
+    assert game.calls == start + creation + [104, 105, 106] + start + [104] + ([105] if godot else []) + ([] if drift else [106])
 
 
 def main():
@@ -156,13 +166,22 @@ def main():
         env = dict(PATH=os.environ["PATH"], HOME=temp, NO_PROXY="*", DOTNET_NOLOGO="1",
                    DOTNET_CLI_TELEMETRY_OPTOUT="1", DOTNET_CLI_HOME=temp)
         oracle = build(Path(temp), env)
-        for option, code in (("--help", 0), ("--resume", 2)):
-            assert subprocess.run(oracle + [option], env=env, capture_output=True, timeout=5).returncode == code
         engine = [os.environ.get("GODOT", "godot"), "--headless", "--path", "client", "--quit-after", "600",
                   "--script", str(Path(__file__).with_suffix(".gd").resolve())]
+        cli = engine[:]
+        cli[cli.index("--quit-after")+1] = "2400"
+        cli[-1] = str(Path(__file__).with_name("fixture_cli.gd").resolve())
+        cli.append("--")
+        env["KTM_FIXTURE_PASSWORD"] = os.urandom(12).hex()
+        for option, code in [(["--help"], 0), (["-h"], 0), (["--resume"], 2), (["invalid"], 2)]:
+            for tool in (cli, oracle):
+                assert subprocess.run(tool+option, env=env, capture_output=True, timeout=8).returncode == code
         for resume in (False, True):
+            run(cli.copy(), env, False, resume)
             run(oracle.copy(), env, False, resume)
             run(engine.copy(), env, True, resume)
+        for tool in (cli, oracle):
+            run(tool.copy(), env, False, True, drift=True)
         print("PASS .NET and Godot fresh/resume, TCP framing, level update and reconnect snapshots")
 
 
