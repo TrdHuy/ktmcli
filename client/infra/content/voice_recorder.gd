@@ -3,7 +3,7 @@ extends Node
 const Speech = preload("res://infra/content/speech.gd")
 const RATE := 44100
 const LIMIT := RATE*10
-var player := AudioStreamPlayer.new()
+var player := preload("res://infra/content/clip_player.gd").new()
 var input:AudioStreamPlayer
 var capture:AudioEffectCapture
 var bus := ""
@@ -12,6 +12,7 @@ var result_data := PackedByteArray()
 var recording := false
 var deadline := 0
 var source_frames := 0
+var capture_seconds := -1.0
 var previous := 0.0
 
 func _ready():
@@ -45,13 +46,16 @@ func record(samples_only:=false) -> bool:
 		input.bus = bus
 		input.stream = AudioStreamMicrophone.new()
 		add_child(input)
+		capture_seconds = 0.0
 		deadline = Time.get_ticks_msec()+10000
 		input.play()
 		set_process(true)
 	recording = true
 	return true
 
-func _process(_delta:float):
+func _process(delta:float):
+	if capture_seconds>=0.0:
+		capture_seconds += delta
 	drain_input()
 	if deadline and Time.get_ticks_msec()>=deadline:
 		close_input()
@@ -104,13 +108,21 @@ func stop_recording() -> bool:
 	drain_input()
 	close_input()
 	recording = false
+	# Match the elapsed game time of a fixed 10-second mono input clip.
+	# The in-memory feed has no device clock and uses its supplied sample count.
+	if capture_seconds>=0 and not samples.is_empty():
+		var count := clampi(int(capture_seconds*RATE),0,LIMIT)
+		var actual := samples.size()
+		samples.resize(count)
+		for i in range(actual,count):
+			samples[i] = 0.0
 	result_data = Speech.encode(samples)
 	return not result_data.is_empty()
 
 func preview():
 	if recording or samples.is_empty():
 		return
-	player.stop()
+	player.halt()
 	# Preview the recorded samples, not the lower-resolution network message.
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
@@ -120,22 +132,24 @@ func preview():
 	for i in samples.size():
 		data.encode_s16(i*2,clampi(roundi(samples[i]*32768),-32768,32767))
 	clip.data = data
-	player.stream = clip
-	player.play()
+	player.sound = clip
+	player.begin()
 
 func play(bytes:PackedByteArray):
 	if bytes.is_empty():
 		return
 	release()
-	player.stream = Speech.playback(bytes)
-	player.play()
+	player.sound = Speech.playback(bytes)
+	player.begin()
 
 func release():
 	close_input()
 	recording = false
 	source_frames = 0
 	previous = 0.0
-	player.stop()
+	capture_seconds = -1.0
+	player.halt()
+	player.sound = null
 	player.stream = null
 	samples = PackedFloat32Array()
 	result_data = PackedByteArray()
