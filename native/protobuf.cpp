@@ -1,4 +1,4 @@
-#include "bytes.hpp"
+#include "message.hpp"
 #include <ktmcore/serialization/protobuf.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -16,8 +16,14 @@ namespace wire = ktmcore::serialization;
 class KtmProtobufCodec : public godot::RefCounted {
     GDCLASS(KtmProtobufCodec, godot::RefCounted)
 
+    wire::Schema schema;
+
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("configure", "types", "defaults"), &KtmProtobufCodec::configure);
+        ClassDB::bind_method(D_METHOD("encode_message", "name", "data"), &KtmProtobufCodec::encode_message);
+        ClassDB::bind_method(D_METHOD("decode_message", "name", "bytes", "required"),
+                             &KtmProtobufCodec::decode_message);
         ClassDB::bind_method(D_METHOD("encode", "fields"), &KtmProtobufCodec::encode);
         ClassDB::bind_method(D_METHOD("decode", "bytes"), &KtmProtobufCodec::decode);
         ClassDB::bind_method(D_METHOD("split_ticks", "ticks"), &KtmProtobufCodec::split_ticks);
@@ -25,6 +31,45 @@ protected:
     }
 
 public:
+    bool configure(const godot::Dictionary& types, const godot::Dictionary& defaults) {
+        wire::Schema next;
+        const Array names = types.keys();
+        for (int i = 0; i < names.size(); ++i) {
+            if (names[i].get_type() != Variant::STRING || types[names[i]].get_type() != Variant::STRING)
+                return false;
+            auto& layout = next[ktmbridge::utf8(names[i])];
+            const godot::String description = types[names[i]];
+            const auto fields = description.split(" ");
+            for (int j = 0; j < fields.size(); ++j) layout.types.push_back(ktmbridge::utf8(fields[j]));
+            if (defaults.has(names[i])) {
+                auto initial = ktmbridge::from_variant(defaults[names[i]]);
+                if (!initial || !std::holds_alternative<wire::Object>(initial->data)) return false;
+                layout.defaults = std::move(std::get<wire::Object>(initial->data));
+            }
+        }
+        schema = std::move(next);
+        return true;
+    }
+
+    Variant decode_message(const godot::String& name, const PackedByteArray& bytes,
+                           const Array& required) const {
+        std::vector<std::uint32_t> fields;
+        for (int i = 0; i < required.size(); ++i) {
+            if (required[i].get_type() != Variant::INT) return {};
+            fields.push_back(static_cast<std::uint32_t>(required[i]));
+        }
+        auto result = wire::decode_message(schema, ktmbridge::utf8(name), ktmbridge::view(bytes),
+                                            std::move(fields));
+        return result ? ktmbridge::to_variant(wire::Value{std::move(*result)}) : Variant{};
+    }
+
+    Variant encode_message(const godot::String& name, const godot::Dictionary& data) const {
+        auto object = ktmbridge::from_variant(data);
+        if (!object) return {};
+        auto bytes = wire::encode_message(schema, ktmbridge::utf8(name), std::get<wire::Object>(object->data));
+        return bytes ? Variant(ktmbridge::pack(*bytes)) : Variant{};
+    }
+
     Variant encode(const Array& fields) const {
         wire::Bytes output;
         for (int i = 0; i < fields.size(); ++i) {
