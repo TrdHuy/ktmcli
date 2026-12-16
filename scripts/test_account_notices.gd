@@ -30,6 +30,63 @@ class Waiting extends "res://infra/network/driver/session.gd":
 		assert(false)
 		return PackedByteArray()
 
+class History:
+	func select(_id:int):
+		pass
+
+class Delayed extends Waiting:
+	signal requested
+	signal resume
+	var wait_for := 101
+
+	func login(_account:String,_password:String) -> bool:
+		return await open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"})
+
+	func request(command:int,body:String) -> PackedByteArray:
+		if command==wait_for:
+			requested.emit()
+			await resume
+			return ("1:9$0$0$Mock$5$0$" if command==101 else "1:7").to_utf8_buffer()
+		if command==101:
+			return "0:".to_utf8_buffer()
+		return await super.request(command,body)
+
+func check_back(command:int,from_servers:bool):
+	var session := preload("res://infra/network/session.gd").new()
+	session.driver.free()
+	var driver := Delayed.new()
+	driver.wait_for = command
+	session.driver = driver
+	root.add_child(session)
+	if from_servers:
+		driver.history = History.new()
+		driver.directory.by_id = {1:{7:4}}
+		driver.directory.groups = [{}]
+		driver.settings = {"forwards":{"1":1}}
+		driver.verified_account = {"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}
+		session.phase = "servers"
+		session.perform("server",{"id":1})
+	else:
+		session.perform("login",{"user":"mock","password":"mock"})
+	await driver.requested
+	assert(session.phase=="authenticating" and driver.login_wait=="role_list_sent")
+	var flow := preload("res://app/flow.gd").new()
+	flow.observe({"phase":session.phase})
+	for action in ["role_back","role_exit"]:
+		assert(not flow.decide({"op":action}))
+		flow.login_wait = driver.login_wait
+		assert(not flow.decide({"op":"new_role"}))
+		assert(flow.decide({"op":action})==action)
+		flow.observe({"phase":session.phase})
+	await session.perform("role_back",{})
+	var expected := "servers" if from_servers else "guest"
+	assert(session.phase==expected and not driver.role_id)
+	driver.resume.emit()
+	await process_frame
+	assert(session.phase==expected and not driver.identity and not driver.roster and not driver.villages)
+	assert(driver.verified_account.is_empty()!=from_servers)
+	session.free()
+
 func check_waiting():
 	var scene := preload("test_advertise_item.gd").Scene.new()
 	root.add_child(scene)
@@ -60,7 +117,7 @@ func check_waiting():
 	assert(not form.login.visible and not scene.ui.hud.visible)
 	assert(not form.picker.visible and not form.picker.intros and not form.picker.sheets)
 	assert(form.frame.enter.visible and form.frame.scene.texture==image)
-	assert(form.frame.back.disabled and form.frame.exit_game.disabled)
+	assert(not form.frame.back.disabled and not form.frame.exit_game.disabled)
 	driver.login_wait = "role_list_sent"
 	scene.show_login_wait(scene.infra.session().login_wait)
 	assert(not dialog.visible and not dialog.events)
@@ -80,6 +137,8 @@ func _initialize():
 
 func verify():
 	await check_waiting()
+	await check_back(101,true)
+	await check_back(40000,false)
 	var form := Form.new()
 	var popup := Dialog.new()
 	root.add_child(form)
