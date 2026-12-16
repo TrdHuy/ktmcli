@@ -206,6 +206,11 @@ class Tablet:
                 self.verify_perf(perf)
         print(f"PASS gate transfers {count * 2}", flush=True)
 
+    def verify_framing(self, mode):
+        lines = self.shell("logcat", "-d", "-T", self.since, f"--pid={self.pid}", "-s", "godot")
+        verify_framing_log(lines, mode)
+        print(f"PASS KTM_FRAME {mode} TX RX", flush=True)
+
     def verify_perf(self, enabled):
         lines = self.shell(
             "logcat", "-d", "-T", self.since, f"--pid={self.pid}", "-s", "godot"
@@ -289,6 +294,14 @@ class Tablet:
 
 
 
+def verify_framing_log(lines, mode):
+    if "KTM_FRAME mismatch" in lines or "KTM_FRAME missing" in lines:
+        raise RuntimeError("Native framing failed or disagreed with the reference")
+    for direction in ("TX", "RX"):
+        if f"KTM_FRAME {mode} {direction}" not in lines:
+            raise RuntimeError(f"Missing {mode} framing marker for {direction}")
+
+
 def exercise(device, args):
     region = device.start(args.guest, args.perf, args.login_audio)
     device.capture(args.evidence)
@@ -327,6 +340,8 @@ def run(device, args):
     device.connect()
     try:
         exercise(device, args)
+        if getattr(args, "framing", None):
+            device.verify_framing(args.framing)
     finally:
         failure = sys.exc_info()[1]
         try:
@@ -344,6 +359,7 @@ def terminate(signum, _frame):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
+    p.add_argument("--framing", choices=("native", "compare"))
     p.add_argument(
         "--perf",
         action="store_true",
