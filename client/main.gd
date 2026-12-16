@@ -628,6 +628,10 @@ func show_login_wait(stage:String):
 	if stage==login_wait:
 		return
 	login_wait = stage
+	if stage in ["roster","role_list_sent"] and not ui.form.frame.visible:
+		var art:Dictionary = infra.roster_art(false)
+		if ui.form.await_roster(art.get("skins",{})):
+			ui.hud.hide()
 	ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting(stage))
 
 func show_scene_retry(phase:String,loading:Dictionary={}):

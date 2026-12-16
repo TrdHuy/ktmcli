@@ -139,7 +139,20 @@ func clear_credentials():
 	user.clear()
 	password.clear()
 
+func await_roster(images:Dictionary) -> bool:
+	if not images.get("scene"):
+		return false
+	skins = images
+	display("roster",[])
+	# The role toggles and both models are inactive before the first list.
+	picker.hide()
+	frame.back.disabled = true
+	frame.exit_game.disabled = true
+	return true
+
 func display(phase:String,choices:Array,options:Array=[]):
+	frame.back.disabled = false
+	frame.exit_game.disabled = false
 	if phase!="roster":
 		selection_error = {}
 	var creating := phase=="creation"
