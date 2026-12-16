@@ -48,6 +48,18 @@ func verify():
 	prefs[7] = 1
 	assert(gate.visible_frames(350,sprites,{},[queued]))
 	prefs[7] = 0
+	# The viewport includes both limits, even before the actor is inserted.
+	for edge in [Vector2(0,0),Vector2(1,1),Vector2(99,50),Vector2(50,99),
+			Vector2(100,50),Vector2(50,100),Vector2(100,100),
+			Vector2(101,100),Vector2(100,101),Vector2(-1,50),Vector2(50,-1)]:
+		var outside:bool = edge.x<0 or edge.y<0 or edge.x>100 or edge.y>100
+		sprites.onscreen = []
+		var row := {6:100+int(edge.x),7:200-int(edge.y),9:1}
+		assert(gate.visible_frames(350,sprites,{},[row])==outside)
+		var at_edge := mob.duplicate()
+		at_edge.pos = edge
+		sprites.onscreen = [at_edge]
+		assert(gate.visible_frames(350,sprites,monsters)==outside)
 	sprites.onscreen = [mob]
 	assert(not gate.visible_frames(350,sprites,monsters))
 	sprites.crowd.unavailable[mob.key] = true
