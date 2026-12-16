@@ -299,6 +299,7 @@ func handle(intent:Dictionary):
 			context.spells = game.spells.data if game.spells else {}
 			context.reputation = game.tables.get("reputation",[])
 			context.mantles = game.tables.get("mantles",[])
+			context.owned = game.inventory.entries
 			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:

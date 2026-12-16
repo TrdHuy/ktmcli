@@ -44,6 +44,7 @@ static func run(root,model,view,stars):
 	assert(not panel.cards[0].stars.visible and panel.actions.get_child_count()==0)
 	check_shop(panel,details,items,symbols)
 	check_gear(panel,details,items,symbols)
+	check_hidden(panel,details,items,symbols)
 	shop.listing[10] = 11
 	assert(details.details({2:2},worn,items,symbols,{},shop).main.price=="Giá mua: 11 Bang cống")
 	assert(details.lifetime(3600000)=="dưới 1 giờ" and details.lifetime(86400000)=="1 ngày")
@@ -204,3 +205,30 @@ static func check_gear(panel,details,items:Dictionary,symbols:Dictionary):
 	panel.display(details.details(row,{},{"1":item},symbols,role),{},{})
 	assert(not panel.cards[0].body.get_parsed_text().contains("Phân giải thu được"))
 	print("PASS refinement quantity, timed mantles, forge exclusion and equipment conditions")
+
+static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
+	var gear:Dictionary = items["1"].duplicate(true)
+	gear.HiddenProp = [{"Index":1,"MagicLevel":3,"MagicName":"hit"},{"Index":2,"MagicLevel":3,"MagicName":"hit"}]
+	var roll := {"MA1Min":10,"MA1Max":20,"MA2Min":0,"MA2Max":0,"MA3Min":0,"MA3Max":0,"ItemValue":0,"Suffix":""}
+	details.modifiers.hit = {3:roll}
+	var inventory := {"1":gear,"7":{"ListEnhance":[{"EnhMAName":"active_all_ornament"}]}}
+	var reserve := {2:7,3:-1}
+	var row := {1:13,2:1,3:-1,8:"set",13:4}
+	var ctx := {"owned":[row,reserve],"generated":{13:{7:2,8:[5,-1,-1,8,-1,-1]}}}
+	for slot in [-1,106]:
+		reserve[3] = slot
+		var card:Dictionary = details.details(row,{},inventory,symbols,ctx)
+		panel.display(card,{},{})
+		var lines:Array = card.main.lines
+		var text:String = panel.cards[0].body.get_parsed_text()
+		# The reserve set can enable every hidden modifier but is never a suite piece.
+		var active:bool = slot>=0
+		assert(text.contains("Kích hoạt ngũ hành: (%d/2)"%int(active)))
+		assert(text.contains("Mũ (Mộc) - Vũ Khí (Mộc) - Nhân vật (Mộc)"))
+		assert(lines[-1][1]==("2df600" if active else "c2c2c2"))
+		assert(lines[-1][2].ends_with("<color=#ff4de4>(10 - 20)</color>"))
+		assert(lines[-3][2].contains("<color=#ffff05>Nhân vật (Mộc)")==active)
+	ctx.generated[13][7] = 0
+	assert(not str(details.details(row,{},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành"))
+	details.modifiers.erase("hit")
+	print("PASS hidden modifiers, paired elements, reserve unlock and empty rolls")

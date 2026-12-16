@@ -12,9 +12,8 @@ const ELEMENTS := ["Vô","Kim","Mộc","Thủy","Hỏa","Thổ"]
 const HUES := ["ffffff","ffff1a","00ff00","8abdff","ffac47","c8bcbc"]
 const RESISTS := ["ngũ hành tương ứng","độc công","lôi công","hỏa công","vật công","băng công"]
 const RECOMMEND := {1:"12345",2:"12345",3:"34251",4:"25413",5:"34251",6:"53124",7:"53124",8:"25413",9:"12345",10:"41532",11:"41532"}
-const ACROSS := [[1,8],[7,2],[9,5],[8,1],[3,0],[4,6],[0,3],[5,9],[2,7],[6,4],[10,10],[11,11],[12,12]]
-const PREVIOUS := [0,5,3,1,2,4]
-const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ khí","Giày","Tay","Phù","Nhẫn","Hạng liên","Bội","Ngựa","Mặt nạ","Mật tịch"]
+const Equipment = preload("res://game/equipment.gd")
+const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch"]
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
 var suites := {}
 var markup := RegEx.create_from_string("<[a-zA-Z/].*?>")
@@ -124,25 +123,27 @@ static func scale_roll(base:Dictionary,upgraded:Dictionary,field:String,roll:int
 	var start := int(upgraded[field+"Min"])
 	return start+((int(upgraded[field+"Max"])-start)*maxi(0,percent))/100
 
-static func activation(item:Dictionary,series:int,context:Dictionary,has_rolls:bool,count:int,lines:Array) -> int:
-	var position:int = POSITIONS[int(item.DetailType)]
-	if position>=ACROSS.size():
+func activation(item:Dictionary,series:int,context:Dictionary,has_rolls:bool,count:int,lines:Array) -> int:
+	var slots := Equipment.activation(Equipment.slot(item.DetailType))
+	if not slots:
 		return -1
-	var needed:int = PREVIOUS[series]
+	var needed:int = Equipment.FED_BY[series]
 	var target:String = " ("+ELEMENTS[needed]+")" if needed else ""
 	var faction:Dictionary = context.get("factions",{}).get(str(context.get("faction",-1)),{})
 	var active := 0
 	var names := PackedStringArray()
-	for slot in ACROSS[position]:
+	for slot in slots:
 		var equipped:Dictionary = context.worn.get(slot,{})
-		if equipped.get(13,0)==needed:
-			active += 1
-		names.append(SLOT_NAMES[slot]+target)
-	if has_rolls and (faction.get("Elemental",0)==needed or context.unlock):
-		active += 1
-	names.append("Nhân vật"+target)
+		var matched := Equipment.fits(Equipment.FEEDS,equipped.get(13,0),series)
+		active += int(matched)
+		names.append(tinted(SLOT_NAMES[slot]+target,"ffff05" if matched else "c2c2c2"))
+	# The unrolled preview highlights matching slots but reports zero active.
+	var own:int = faction.get("Elemental",0) if has_rolls else 0
+	var matches:bool = Equipment.fits(Equipment.FEEDS,own,series) or (has_rolls and context.unlock)
+	active += int(matches)
+	names.append(tinted("Nhân vật"+target,"ffff05" if matches else "c2c2c2"))
 	lines.append(["Kích hoạt ngũ hành: (%d/%d)"%[active if has_rolls else 0,count],"057aff"])
-	lines.append([" - ".join(names),"c2c2c2"])
+	lines.append(colored_row(" - ".join(names)))
 	return (count if context.unlock else active) if has_rolls else 0
 
 func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,context:Dictionary,lines:Array):
@@ -159,6 +160,8 @@ func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,con
 		var offsets := []
 		if has_rolls:
 			count = mini(count,generated.get(group[1],0))
+			if count<=0:
+				continue
 			var values = generated.get(group[1]+1)
 			if not values is Array or values.size()<3*count:
 				continue
@@ -184,7 +187,7 @@ func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,con
 				name = prop.MagicName
 				var base := modifier(prop)
 				var upgraded:Dictionary = modifiers.get(name,{}).get(int(prop.MagicLevel)+int(row[4]),{})
-				if not base or not upgraded:
+				if not upgraded or (has_rolls and not base):
 					continue
 				if has_rolls:
 					for k in 3:
@@ -192,11 +195,19 @@ func attributes(item:Dictionary,row:Dictionary,symbols:Dictionary,series:int,con
 					if group[1]==7 and (name.contains("_resisttime") or name.contains("_resistrate")):
 						args[0] = -args[0]
 					args = arguments(args)
-					bounds = " (%d - %d)"%[upgraded.MA1Min,upgraded.MA1Max]
+					bounds = " "+tinted("(%d - %d)"%[upgraded.MA1Min,upgraded.MA1Max],"ff4de4")
 				else:
 					args = arguments([upgraded.MA1Min,upgraded.MA2Min,upgraded.MA3Min])
 					args[0] += " đến %d"%upgraded.MA1Max
-			lines.append([property_text(name,args,series,symbols)+bounds,"2df600" if i<active else group[2]])
+			var hidden:bool = group[1]==7
+			var available:bool = not hidden or active>0
+			var label := property_text(name,args,series,symbols,available or not has_rolls)
+			if label.begins_with("Symbol Not Found :"):
+				lines.append([label,"ffffff"])
+				continue
+			lines.append(colored_row(label+bounds,"2df600" if hidden and available else group[2]))
+			if hidden and available:
+				active -= 1
 
 func enhancement(item:Dictionary,forge:int,series:int,symbols:Dictionary,lines:Array):
 	if item.DetailType<1 or item.DetailType>11 or not item.get("ListEnhance"):
@@ -570,7 +581,11 @@ func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,
 	context = context.duplicate()
 	context.worn = worn
 	context.unlock = false
-	for equipped_row in worn.values():
+	# Set progress uses only worn pieces. The ornament unlock scans every
+	# equipped position, including the secondary outfit.
+	for equipped_row in context.get("owned",worn.values()):
+		if equipped_row.get(3,0)<0:
+			continue
 		var effects:Array = items.get(str(equipped_row[2]),{}).get("ListEnhance",[])
 		if effects.any(func(prop):return prop.EnhMAName=="active_all_ornament"):
 			context.unlock = true
