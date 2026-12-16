@@ -162,13 +162,28 @@ func verify():
 	game.background.update(session,true,due)
 	game.advance_players(0,Vector2.ZERO,offscreen)
 	assert(opacity.alpha==0.5 and game.background.samples[12].pk==3)
-	game.update_player({"peer":12,"concealed":true})
+	# Effects sample CurrentAlpha on their own tick. A concealment packet
+	# changes the limit, never the alpha already sampled by the character.
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 11
+	driver.peers[12] = {}
+	var payload:PackedByteArray = driver.Proto.encode("g2_c_sprite_invisible_state_changed",{1:12,2:1})
+	driver.ingest(preload("res://tests/social_wire.gd").frame(45023,payload))
+	game.apply_motion(driver.take_motion())
+	driver.free()
+	game.magic.aura({1:12,3:70,5:-1,7:1},0,60)
+	game.magic.complete(game.magic.take(),{"image":null,"frames":[1,2],"loop":true,"ground":false})
+	assert(opacity.concealed and game.effect_frames(game.magic_points(),false,0.2,false)[0].tint.a==0.5)
 	game.advance_players(0,Vector2.ZERO,offscreen)
 	assert(opacity.alpha==0.5)
 	game.background.update(session,true,due+200)
 	game.advance_players(0,Vector2.ZERO,offscreen)
 	assert(opacity.alpha==0.25)
+	assert(game.effect_frames(game.magic_points(),false,0.199,false)[0].tint.a==0.5)
+	assert(game.effect_frames(game.magic_points(),false,0.001,false)[0].tint.a==0.25)
 	game.update_player({"peer":12,"leave":true})
+	assert(not game.magic.auras.has(Vector2i(12,70)))
 	assert(not game.background.samples.has(12))
 	# A pending network row can predate the character. Do not hand a
 	# replacement role its predecessor's combat colors, icon or deadline.
@@ -178,6 +193,10 @@ func verify():
 	game.update_player({"peer":12,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":1,"name":"New"})
 	game.background.update(session,true,due+402)
 	assert(game.background.samples[12].pk==0 and game.players[12].conditions.opacity.alpha==1.0)
+	assert(not game.players[12].conditions.opacity.concealed)
+	game.magic.aura({1:12,3:70,5:-1,7:1},0,60)
+	assert(game.effect_frames(game.magic_points(),false,0.2,false)[0].tint.a==1.0)
+	print("PASS concealment packet, independent effect sampling and character ID reuse")
 	game.update_player({"peer":12,"leave":true})
 	assert(not game.background.samples.has(12))
 	game.session({"phase":"loading_region"})
