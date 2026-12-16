@@ -1,0 +1,129 @@
+extends SceneTree
+
+const Proto = preload("res://infra/network/driver/proto.gd")
+const Connection = preload("res://infra/network/session.gd")
+const Marks = preload("res://game/actors/scene_marks.gd")
+const Obstacles = preload("res://game/world/obstacle_marks.gd")
+
+func packet(body:PackedByteArray) -> PackedByteArray:
+	var frame := PackedByteArray()
+	frame.resize(6)
+	frame.encode_u32(0,body.size()+2)
+	frame.encode_u16(4,50009)
+	frame.append_array(body)
+	return frame
+
+func _initialize():
+	launch.call_deferred()
+
+func launch():
+	verify()
+	grid()
+	lifecycle()
+	print("PASS world markers and disabled grid")
+	quit()
+
+func verify():
+	var link := Connection.new()
+	root.add_child(link)
+	var payload := PackedByteArray()
+	for row in [{1:100,2:80,3:20,4:0.5},{1:75,2:95,3:10,4:0.0}]:
+		Proto.append_value(payload,1,"g2_c_show_debug_object",row)
+	link.driver.ingest(packet(payload))
+	assert(link.driver.marks.pending.is_empty())
+	link.driver.active = true
+	link.phase = "playing"
+	link.driver.ingest(packet(PackedByteArray([10,5,255])))
+	assert(link.driver.marks.pending.is_empty())
+	link.driver.ingest(packet(payload.compress(FileAccess.COMPRESSION_DEFLATE)))
+	var data := link.snapshot()
+	assert(data.scene_marks.size()==2 and link.snapshot().scene_marks.is_empty())
+	var field := preload("res://game/field.gd").new()
+	root.add_child(field)
+	data.rate = 60
+	field.receive_casts(data)
+	var marks = field.scene_marks
+	var units := []
+	var origin := Vector2(30,150)
+	Marks.enqueue(units,marks.advance(0.1),origin)
+	assert(units.size()==2)
+	preload("res://game/actors/sprites.gd").order(units,origin,{})
+	assert(units[0][0]==Vector2(105,55) and units[1][0]==Vector2(130,70))
+	assert(Marks.bounds(units[1][0],units[1][1])==Rect2(120,60,20,20))
+	assert(marks.advance(0.25).size()==1)
+	assert(marks.advance(0.25).is_empty())
+	link.driver.ingest(packet(payload))
+	assert(link.driver.marks.pending.size()==2)
+	field.receive_casts(link.snapshot())
+	assert(marks.incoming.size()==2)
+	field.session({"phase":"guest"})
+	assert(marks.incoming.is_empty() and marks.live.is_empty())
+	field.free()
+	link.driver.ingest(packet(payload))
+	link.driver.drop()
+	assert(link.driver.marks.pending.is_empty())
+	link.free()
+
+func grid():
+	var view := Obstacles.new()
+	var extent := Vector2i(36,36)
+	var cell := Vector2i(16,32)
+	var bytes := PackedByteArray()
+	bytes.resize(extent.x*extent.y)
+	bytes.fill(1)
+	bytes[16*extent.x+15] = 0
+	bytes[35*extent.x+35] = 0
+	var point := Vector2(240,256)
+	view.update(0,point,Vector2i.ZERO,extent,cell,bytes)
+	assert(view.slots.is_empty())
+	view.enable(true)
+	view.update(0,point,Vector2i.ZERO,extent,cell,[])
+	view.update(0.75,point,Vector2i.ZERO,extent,cell,bytes)
+	assert(view.slots.is_empty())
+	view.update(0.25,point,Vector2i.ZERO,extent,cell,bytes)
+	assert(view.slots.has(Vector2i.ZERO) and view.slots.size()==1)
+	assert(view.rectangles(point,Vector2.ZERO)==[Rect2(232,-528,16,32)])
+	view.local = false
+	view.update(0,point,Vector2i(240,512),extent,cell,bytes)
+	assert(view.slots.has(Vector2i.ZERO))
+	bytes.fill(0)
+	view.update(0,point,Vector2i(256,512),extent,cell,bytes)
+	assert(view.slots.size()==31*31)
+	bytes.fill(1)
+	view.update(0,point,Vector2i(256,512),extent,cell,bytes)
+	assert(view.slots.is_empty())
+	bytes[35*extent.x+35] = 0
+	view.update(0,point,Vector2i(480,960),extent,cell,bytes)
+	assert(view.slots.is_empty())
+
+func lifecycle():
+	const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
+	for level in Diagnostics.LEVELS:
+		assert(Diagnostics.describe(false,level,Diagnostics.Event.PING_TIMEOUT).is_empty())
+		var entry := Diagnostics.describe(true,level,Diagnostics.Event.PING_TIMEOUT)
+		assert(entry=={"kind":level,"text":"Ping timeout"})
+	assert(Diagnostics.describe(true,"unknown",0).is_empty())
+	assert(Diagnostics.describe(true,"exception",-1).is_empty())
+	assert(Diagnostics.describe(true,"log",999).is_empty())
+	var host := preload("res://app/retained_nodes.gd").new()
+	var scene := Node.new()
+	var item := Node2D.new()
+	var active := Node2D.new()
+	root.add_child(host)
+	root.add_child(scene)
+	scene.add_child(item)
+	host.keep(item,true)
+	host.keep(active)
+	var detached := Node.new()
+	var nested := Node.new()
+	detached.add_child(nested)
+	host.keep(nested)
+	detached.free()
+	assert(nested.is_inside_tree())
+	scene.free()
+	assert(is_instance_valid(item) and item.is_inside_tree())
+	assert(not item.visible and not item.can_process())
+	assert(active.visible and active.can_process())
+	host.keep(active,true)
+	assert(active.visible and active.can_process())
+	host.free()

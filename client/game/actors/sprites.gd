@@ -187,6 +187,9 @@ func _draw():
 		var p := origin+Vector2(unit[1],-unit[2])
 		if area.has_point(p):
 			units.append([p,unit])
+	const Marks = preload("res://game/actors/scene_marks.gd")
+	if state.has("scene_marks"):
+		Marks.enqueue(units,state.scene_marks,origin)
 	for drop in state.get("loot",[]):
 		units.append([drop.get("sort_at",drop.world),drop])
 	order(units,origin,owners)
@@ -194,6 +197,8 @@ func _draw():
 		var u = entry[1]
 		if u is Dictionary and u.has("effect"):
 			draw_effect(u,origin)
+		elif u is Dictionary and u.has("scene_mark"):
+			draw_rect(Marks.bounds(entry[0],u),Marks.TINT)
 		elif u is Dictionary and u.has("world"):
 			preload("res://game/actors/drop_draw.gd").paint(self,u,textures)
 		elif u is int:

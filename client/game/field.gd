@@ -167,7 +167,10 @@ func restore_auto(data:Dictionary):
 		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
 		auto_role_load = revision
 
+var scene_marks := preload("res://game/actors/scene_marks.gd").new()
+
 func session(data:Dictionary):
+	scene_marks.clear()
 	appearance_changes.clear()
 	quest_trace.player = data.get("local_id",0)
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
@@ -667,6 +670,8 @@ func auto_support(session:Dictionary,now:int) -> Dictionary:
 	return action
 
 func receive_casts(session:Dictionary) -> Dictionary:
+	if session.get("scene_marks"):
+		scene_marks.receive(session.scene_marks)
 	for attacker in session.get("attackers",[]):
 		var enabled:bool = skill_buttons.mode!=0 and session.get("auto_config",{}).get(1,{}).get(8,false)
 		auto_target.force(Time.get_ticks_msec(),attacker,players,enabled,objective.get("type")=="monster")
@@ -1010,6 +1015,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	if online:
+		if scene_marks.live or scene_marks.incoming:
+			state.scene_marks = scene_marks.advance(dt)
 		state.depth = conditions.opacity.depth
 		state.local_actor = local_actor
 	if online and not frozen:
