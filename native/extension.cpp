@@ -5,6 +5,7 @@
 #include <godot_cpp/godot.hpp>
 
 void register_framing();
+void register_protobuf();
 
 namespace {
 class KtmCoreBridge : public godot::RefCounted {
@@ -25,6 +26,7 @@ void initialize(godot::ModuleInitializationLevel level) {
     if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
         GDREGISTER_CLASS(KtmCoreBridge);
         register_framing();
+        register_protobuf();
     }
 }
 } // namespace

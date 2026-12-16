@@ -20,7 +20,7 @@ NUMBER_SOURCES = [
 ]
 
 
-def compare(kind, label, total, sources, libraries=()):
+def compare(kind, label, total, sources, libraries=(), *, test_script="check.gd"):
     with tempfile.TemporaryDirectory() as tmp:
         folder = Path(tmp)
         if kind == "archive":
@@ -471,7 +471,7 @@ def compare(kind, label, total, sources, libraries=()):
                 # instead of leaving a headless process idle until the outer timeout.
                 "--quit-after", "600",
                 "--script",
-                "check.gd",
+                test_script,
                 "--",
                 "--" + kind,
                 str(path),
