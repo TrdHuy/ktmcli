@@ -1,4 +1,6 @@
 #include <ktmcore/serialization/framing.hpp>
+#include <ktmcore/protocol/dispatch.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -21,9 +23,12 @@ class KtmFrameCodec : public godot::RefCounted {
     GDCLASS(KtmFrameCodec, godot::RefCounted)
 
     wire::ServerFrameReader reader;
+    ktmcore::protocol::DispatchTable dispatch;
 
 protected:
     static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("configure_dispatch", "boundaries"), &KtmFrameCodec::configure_dispatch);
+        ClassDB::bind_method(D_METHOD("accepts", "command", "body"), &KtmFrameCodec::accepts);
         ClassDB::bind_method(D_METHOD("encode", "command", "body", "ticks", "mask", "offset"),
                              &KtmFrameCodec::encode);
         ClassDB::bind_method(D_METHOD("feed", "chunk", "offset"), &KtmFrameCodec::feed);
@@ -32,6 +37,16 @@ protected:
     }
 
 public:
+    bool configure_dispatch(const godot::PackedInt32Array& boundaries) {
+        std::vector<std::uint32_t> ranges;
+        for (int i = 0; i < boundaries.size(); ++i) ranges.push_back(boundaries[i]);
+        return dispatch.configure(std::move(ranges), {{1, ':'}, {20, ':'}}, {50079});
+    }
+
+    bool accepts(std::int32_t command, const PackedByteArray& payload) const {
+        return dispatch.accepts(command, view(payload));
+    }
+
     PackedByteArray encode(std::uint16_t command, const PackedByteArray& body,
                            std::uint32_t ticks, std::uint8_t mask, std::uint16_t offset) const {
         return pack(wire::encode_client_frame(command, view(body), ticks, mask, offset));

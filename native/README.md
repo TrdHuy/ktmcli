@@ -21,7 +21,7 @@ For cross-builds install the matching release export templates and build the Lin
 | Web | Activated Emscripten 4.0.11, web_dlink_nothreads_release.zip, Chrome and Python playwright | `bash native/build.sh web` then `python3 native/smoke.py web` and `python3 native/web_smoke.py` |
 | iOS | Intel macOS (the 4.7.2 release simulator archive contains x86_64 objects only), Xcode, iPhone simulator | `bash native/build.sh ios` then `python3 native/smoke.py ios` and `bash native/ios_smoke.sh` on the disposable CI runner |
 
-Expect `KTMCORE_PASS api=1 platform=… arch=…` from the target. The host marker and Android archive verification alone cannot establish target runtime parity. Only the CI emulator script installs the Android probe. Its package `org.wayfarerlab.coreprobe.m2` is separate from the QA game. Each signing run uses a fresh temporary key. Never replace an existing app with a different signature.
+Expect `KTMCORE_PASS api=1 platform=… arch=…` from the target. The host marker and Android archive verification alone cannot establish target runtime parity. Only the CI emulator script installs the Android probe. Its package `org.wayfarerlab.coreprobe.m3` is separate from the QA game. Each signing run uses a fresh temporary key. Never replace an existing app with a different signature.
 
 ## M2 comparisons
 
