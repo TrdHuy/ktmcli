@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Commerce = preload("res://game/commerce.gd")
+
 const Inventory = preload("res://game/inventory.gd")
 const Coordinates = preload("res://game/world/coordinates.gd")
 
@@ -66,6 +68,17 @@ static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) ->
 	return {"open":state.open,"name":tab[1],"currency":tab[4],"offers":offers,"returns":stock(tab[8],items,true)}
 
 static func stock(goods,items:Dictionary,recover:bool) -> Array:
+	var bridge := Commerce.bridge()
+	if not bridge or not goods is Array:
+		return script_stock(goods,items,recover)
+	var result:Array = bridge.stock(goods,items,recover)
+	if Commerce.mode=="native":
+		return result
+	var expected := script_stock(goods,items,recover)
+	Commerce.compare("stock",result,expected)
+	return expected
+
+static func script_stock(goods,items:Dictionary,recover:bool) -> Array:
 	var rows := []
 	if goods is Array:
 		var source:Array = goods if recover else preload("res://game/bag_grid.gd").rows(goods,items)

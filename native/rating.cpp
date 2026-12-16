@@ -1,6 +1,7 @@
 #include "message.hpp"
 #include <ktmcore/gameplay/rating.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
+#include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
 namespace {
@@ -43,6 +44,7 @@ class KtmRating : public RefCounted {
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("configure","tables"), &KtmRating::configure);
+        ClassDB::bind_method(D_METHOD("stall_rows","rows","items","icons"), &KtmRating::stall_rows);
         ClassDB::bind_method(D_METHOD("label","item","forge","enhance"), &KtmRating::label);
         ClassDB::bind_method(D_METHOD("adjusted","item","forge"), &KtmRating::adjusted);
         ClassDB::bind_method(D_METHOD("calculate","item","forge","parameters"), &KtmRating::calculate);
@@ -122,6 +124,45 @@ public:
         if (!score) return {};
         Dictionary result = stars.at(score->units).duplicate();
         result["Value"] = score->value;
+        return result;
+    }
+    Array stall_rows(const Array& rows, const Dictionary& items, const Dictionary& icons) const {
+        game::StallEntries input;
+        game::ItemSpecs catalog;
+        for (int i = 0; i < rows.size(); ++i) {
+            Dictionary row = rows[i];
+            Dictionary source = row["source"];
+            std::int64_t id = source[2];
+            if (!catalog.contains(id)) {
+                Dictionary item = items.get(String::num_int64(id), Dictionary());
+                if (item.is_empty()) continue;
+                auto& spec = catalog[id];
+                spec = item_spec(item);
+                spec.record.icon = ktmbridge::utf8(item.get("IconBundleDir", "")) + "/" +
+                                   ktmbridge::utf8(item.get("Icon", ""));
+            }
+            auto& line = input.emplace_back();
+            line.id = i;
+            line.source.item.id = id;
+            line.source.item.forge = source.get(4,0);
+            if (source.get(14, Variant()).get_type() == Variant::DICTIONARY) {
+                Dictionary params = source[14];
+                for (int key : {0,1})
+                    if (params.has(key) && params[key].get_type() == Variant::STRING)
+                        line.source.params[key] = ktmbridge::utf8(params[key]);
+            }
+        }
+        Array result;
+        for (const auto& line : game::StallItems::decorate(input, catalog, rating)) {
+            Dictionary cell = Dictionary(rows[line.id]).duplicate();
+            cell["icon"] = icons.get(String::utf8(line.icon.c_str()), Array());
+            cell["name"] = String::utf8(line.name.c_str());
+            if (!line.color.empty()) {
+                cell["color"] = Color::html(String::utf8(line.color.c_str()));
+                cell["tier"] = line.tier;
+            }
+            result.append(cell);
+        }
         return result;
     }
     static String wealth_text(std::int64_t points) {

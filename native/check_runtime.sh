@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 for mode in compare native; do
-    for suite in tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups; do
+    for suite in commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups; do
         python3 native/runtime.py "$mode" "${G:?set G}" --headless --path client --quit-after 600 \
             --script "$PWD/scripts/test_core_$suite.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
         if grep -Eq 'ERROR:|mismatch|missing extension' "$log"; then
@@ -40,6 +40,8 @@ for mode in compare native; do
             grep -F "PASS native skill support 190/221 $mode" "$log"
         elif [[ $suite == travel ]]; then
             grep -F "PASS travel $mode" "$log"
+        elif [[ $suite == commerce ]]; then
+            grep -F "PASS commerce $mode" "$log"
         elif [[ $suite == tasks ]]; then
             grep -F "PASS tasks $mode" "$log"
         elif [[ $suite == gear ]]; then
