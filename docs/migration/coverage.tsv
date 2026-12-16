@@ -1095,3 +1095,6 @@ tools/headless-client/Wire.cs	f1711755aa8ae7ca2fe84d925d80e594132e6efb	PARTIAL	s
 tools/headless-client/Program.cs	1fb76a9110df1e89bd19590e8c52b78c01eb8777	PARTIAL	scripts/test_headless_journey.gd	128	scripts/test_headless_journey.py
 tools/headless-client/RoleSnapshot.cs	757443b25fe329fb1b596e3c09c0120b8f7ca7bd	PORTED	scripts/test_headless_journey.gd	128	scripts/test_headless_journey.py
 tools/WebGLProbe/ProbeBuild.cs	96b1af58f59613a3729c0290c918bbe31f934a0a	PARTIAL	scripts/test_web_gateway.py	128	scripts/test_web_journey.py
+Assets/Editor/UnityAppBuildHelper.cs	d3c4878e43bbd2822b12f0696a7e14796fecd3e4	PORTED	scripts/package.sh	128	scripts/test_editor_export.py
+Assets/Editor/ClientAutomation/ClientBuild.cs	00ba867d6d3ab1d208b0eaabd9ea86ca9d497f4d	PARTIAL	scripts/package.sh	128	scripts/test_editor_export.py
+Assets/Editor/AssetBundleHandler.cs	c3535e304a9ad0ef33dba3171ce34a1c290d53a4	PARTIAL	scripts/fixture.py	128	scripts/test_editor_export.py
