@@ -50,6 +50,24 @@ static func run(root,ui,rack):
 		panel.update_model(9,data)
 		panel.animate(poses)
 		assert(panel.frames==poses)
+	# Preview panels share immutable poses, never the owner, clock or gear state.
+	var owners := {}
+	for panel in ui.role_previews:
+		assert(not owners.has(panel.get_instance_id()))
+		owners[panel.get_instance_id()] = true
+		assert(is_same(panel.frames,poses))
+		assert(not is_same(panel.skin,data.skin))
+	ui.profile.gear._process(0.25)
+	assert(ui.profile.gear.frame==1 and ui.inspection.frame==0 and view.frame==0)
+	for id in [10,11,12]:
+		view.update_model(id,data)
+		assert(not view.frames and view.waiting_for_pose)
+		view.animate(poses)
+		view.release_model()
+		view.release_model()
+		assert(ui.profile.gear.model_id==9 and ui.profile.gear.frame==1)
+		assert(ui.inspection.model_id==9 and ui.inspection.frame==0)
+		assert(is_same(ui.inspection.frames,poses) and is_same(ui.profile.gear.frames,poses))
 	rack.reset()
 	poses = []
 	ready = {}

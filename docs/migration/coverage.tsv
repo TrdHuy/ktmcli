@@ -1113,3 +1113,4 @@ Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Debug.cs	6ebd62f6ca7227d14ef4
 Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTUIElementPoolManager.cs	89b37bf20530b923313c543deda5f35b89a76f6f	PARTIAL	client/ui/element_pool.gd	128	scripts/test_gain_queue.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs	80271b94e48a8886119a6c787925030f6547be0d	PARTIAL	client/game/actors/sprite_trail.gd	128	scripts/test_trail_slots.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs	c4885e1eb11aa181f5f436ec69df1cc4cfd909e3	PARTIAL	client/game/actors/sprite_index.gd	128	scripts/test_sprite_registry.gd
+Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs	f24a71580becdd41d9bb596ef72fde68b4915584	PARTIAL	client/game/actors/wardrobe.gd	128	client/tests/role_previews.gd
