@@ -594,6 +594,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==50002:
 				tips.append(frame[1].get_string_from_utf8())
 				continue
+			if frame[0]==marks.COMMAND:
+				marks.receive(frame[1])
+				continue
 			if frame[0]==50010:
 				show_revival(frame[1])
 				continue
@@ -1022,6 +1025,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	casts.clear()
 	hits.clear()
 	bursts.clear()
+	marks.pending.clear()
 	flights.clear()
 	steering.clear()
 	transfer = false
@@ -1349,6 +1353,8 @@ func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 	if not text.is_empty() and not send_text(613,text):
 		return false
 	if timing.expired(OS.is_debug_build()):
+		const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
+		Diagnostics.report("log",Diagnostics.Event.PING_TIMEOUT)
 		return false
 	var sync := timing.clock_request(role_id,protocol_ms())
 	if sync.is_empty():
@@ -1421,6 +1427,7 @@ func map_change(payload:PackedByteArray):
 			level_events.clear()
 			flights.clear()
 			bursts.clear()
+			marks.pending.clear()
 			aura_events = aura_events.filter(func(row): return row[1]==role_id)
 			bots.clear()
 			peers.clear()
@@ -1675,6 +1682,7 @@ func send_family(data:Dictionary) -> bool:
 		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
 	return send_text(packet[0],packet[1])
 
+var marks := preload("res://infra/network/driver/scene_marks.gd").new()
 var bursts := []
 var flights := []
 

@@ -97,6 +97,7 @@ func snapshot() -> Dictionary:
 			11:driver.character.get(11,0),37:driver.character.get(37,0),51:driver.character.get(51,-1)},
 		"trace_visual":driver.settings.get("trace_visual",false)==true,
 		"flights":driver.take_flights() if phase=="playing" else [],
+		"scene_marks":driver.marks.take() if phase=="playing" else [],
 		"bursts":driver.take_bursts() if phase=="playing" else [],"local_id":driver.role_id,
 		"affiliation":[driver.character.get(6,0),driver.character.get(38,0),driver.character.get(8,0),driver.character.get(39,0)],
 		"territory_replies":territory_replies,"welfare_reply":welfare_reply,
