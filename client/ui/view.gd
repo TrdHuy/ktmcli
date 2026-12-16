@@ -82,6 +82,14 @@ var ready_to_play := false
 # models belong to a scene. Release their references on scene exit.
 var role_previews := []
 
+# Keep insertion order and remove one registration at a time, as in the
+# Unity preview manager. The owner iterates directly instead of using callbacks.
+func add_preview(panel):
+	role_previews.append(panel)
+
+func remove_preview(panel):
+	role_previews.erase(panel)
+
 func release_previews():
 	if inspection.current or inspection.underneath:
 		inspection.reset()
@@ -161,7 +169,8 @@ func _ready():
 	layers.add_ui(resource_bonus)
 	resource_bonus.box.visibility_changed.connect(update_launchers)
 	layers.add_ui(inspection)
-	role_previews = [inspection,profile.gear]+team.previews
+	for panel in [inspection,profile.gear]+team.previews:
+		add_preview(panel)
 	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
 		ad.top_level = false
 		layers.add_ui(ad,true)
