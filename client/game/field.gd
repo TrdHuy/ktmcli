@@ -1052,6 +1052,7 @@ func render(tiles:Dictionary) -> Dictionary:
 	sprites.render(state)
 	var output := state.duplicate(true)
 	output.role_status = background.samples
+	output.voice_owner = background.samples.get(local_actor,{}).get("serial",0)
 	return output
 
 func snapshot() -> Dictionary:

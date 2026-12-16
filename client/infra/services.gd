@@ -464,15 +464,18 @@ func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
 	return await content.unit_clip(resource,direction,motion)
 
 func audio(state:Dictionary,muted:bool):
+	voice.bind_actor(state.get("voice_owner",0))
 	if muted:
 		magic.clear()
 	elif state.has("skill_sounds"):
 		magic.play(state.skill_sounds,state.display[1],frames.fps)
 	var audible:Dictionary = {} if muted else state.get("voices",{}).duplicate()
 	if not muted:
+		var statuses:Dictionary = state.get("role_status",{})
 		for actor in state.get("players",[]):
 			if actor.has("sound") and voice.clips.has(actor.sound):
-				audible[actor.id] = {"action":actor.playback,"first":true,"clip":voice.clips[actor.sound]}
+				audible[actor.id] = {"action":actor.playback,"first":true,"clip":voice.clips[actor.sound],
+					"serial":statuses.get(actor.id,{}).get("serial",0)}
 	units.sync(audible,state.display[1] if state.has("display") else 100)
 	if state.has("display"):
 		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)

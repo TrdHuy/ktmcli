@@ -3,11 +3,21 @@ extends AudioStreamPlayer
 var clips := {}
 var pose := ""
 var cycle := -1
+var serial := 0
 
 func bind(sounds:Dictionary):
+	clips = sounds
+	clear_playback()
+
+func bind_actor(id:int):
+	if serial==id:
+		return
+	serial = id
+	clear_playback()
+
+func clear_playback():
 	stop()
 	stream = null
-	clips = sounds
 	pose = ""
 	cycle = -1
 
