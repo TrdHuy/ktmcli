@@ -94,7 +94,8 @@ func check_required_app(ui,config:Dictionary):
 			assert(preload("res://app/flow.gd").new().decide(event)=="answer_app_update")
 			assert(transfer.requests.size()==1)
 	# A bad response cannot force an update or disable the verified install.
-	for bad in [{"schema":9},{"max_app":1},{"min_app":"2"},{"packs":{}}]:
+	for bad in [{"schema":9},{"max_app":1},{"min_app":"2"},{"packs":{}},
+			{"loading":{"url":"loading.png"}},{"loading":"broken"},{"loading":null,"min_app":1}]:
 		var original := transfer.doc
 		transfer.doc = original.merged(bad,true)
 		await transfer.start(config,null,true)
