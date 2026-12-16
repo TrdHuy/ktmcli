@@ -12,7 +12,62 @@ func _initialize():
 	run.call_deferred()
 
 
+func compare_timing():
+	const Timing = preload("res://infra/network/driver/timing.gd")
+	const Pulse = preload("res://infra/network/driver/pulse.gd")
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	var timer = ClassDB.instantiate(&"KtmTiming")
+	var reference := Timing.new()
+	timer.enter(0)
+	reference.enter(0)
+	for now in range(0, 124000, 200):
+		for command in [23, 112]:
+			assert(timer.due(command, now) == reference.due(command, now))
+		assert(timer.sample(9, now, now + 17) == reference.sample(9, now, now + 17))
+		if now in [14600, 28200, 74000]:
+			timer.received(613, now)
+			reference.received(613, now)
+		if now == 30000:
+			timer.sent(112, now - 137)
+			reference.sent(112, now - 137)
+			timer.received(112, now)
+			reference.received(112, now)
+		assert(timer.label(now) == reference.label(now))
+		assert(timer.expired(false) == reference.expired(false))
+		assert(timer.expired(true) == reference.expired(true))
+		assert(timer.clock_request(9, now) == reference.clock_request(9, now))
+		assert(timer.status().half_trip == reference.half_trip)
+		assert(timer.status().waiting == reference.waiting)
+		assert(timer.status().samples == reference.samples)
+	for reply in ["9:98000000:95000000", "5:98000000:95000000", "9", "9:abc:1", "9:1:abc", "9:1:2:3"]:
+		timer.clock_reply(9, reply, 100000000)
+		reference.clock_reply(9, reply.to_utf8_buffer(), 100000000)
+		assert(timer.status().offset == reference.local_minus_server)
+	for initial in [true, false]:
+		timer.sync_reply(9, "9:80000000:89000000", 100000000, initial)
+		reference.sync_reply(9, "9:80000000:89000000", 100000000, initial)
+		assert(timer.status().offset == reference.local_minus_server)
+		assert(timer.verification_stamp(63082281601234) == reference.verification_stamp(63082281601234))
+	var pulse := Pulse.new()
+	for code in ["invalid", "-1", "-2", "-3", "-10", "-100", "-11006", "-9", "0", "87"]:
+		var response = timer.sign_in(code)
+		assert((response != null and response >= 0) == pulse.sign_in(code).is_empty())
+		for instant in [100,60099,60100]:
+			assert(timer.heartbeat(9,instant) == pulse.due(9,instant))
+	for role in [8,9]:
+		var packet := Proto.encode("scclient_heart",{1:role,3:120})
+		timer.sync_heartbeat(9, packet, 100)
+		pulse.sync(9, packet, 100)
+		assert(timer.status().delta == pulse.delta)
+	print("PASS core ping, heartbeat and clock offsets")
+
+
 func run():
+	if not ClassDB.class_exists(&"KtmTiming"):
+		push_error("missing KtmTiming")
+		quit(1)
+		return
+	compare_timing()
 	await exercise(false)
 	await exercise(true)
 	print("PASS core TCP and WebSocket loopback")
