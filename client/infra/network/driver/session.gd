@@ -1152,56 +1152,82 @@ func login(account: String, password: String) -> bool:
 		return true
 	return await open_server(verified)
 
+const WorldLogin = preload("res://infra/network/driver/core_world_login.gd")
+
 func open_server(verified:Dictionary) -> bool:
 	login_wait = "server"
 	failure_title = "Lỗi đăng nhập"
 	uid = verified.uid
-	var user: String = verified.account
-	var cm: String = verified.mode
+	var opening_gate := gate
+	var attempt := WorldLogin.new()
 	if uid.begins_with("-") or not await connect_qa():
 		failure = SignIn.UNREACHABLE
 		return false
+	if gate!=opening_gate:
+		return false
 	var auth_link := socket
-	var token := Wire.text(await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).split(":")
-	if socket!=auth_link:
+	var auth_body:String = attempt.authorize(verified,server_id,PROTOCOL)
+	if auth_body.is_empty():
+		socket.close()
+		failure = SignIn.INVALID
+		return false
+	var token := Wire.text(await request(20,auth_body))
+	if socket!=auth_link or gate!=opening_gate:
 		return false
 	socket.close()
-	var identity_reply := SignIn.ticket(token,uid)
-	if identity_reply.has("error"):
-		failure = identity_reply.error
+	var identity_reply := SignIn.ticket(token.split(":"),uid)
+	var game:Dictionary = attempt.token(token,uid,identity_reply,PROTOCOL,route.suffix())
+	if identity_reply.has("error") or game.next!=100:
+		failure = identity_reply.get("error",SignIn.INVALID)
 		return false
 	login_wait = "roster"
-	await get_tree().create_timer(0.15).timeout
+	await get_tree().create_timer(game.delay_ms/1000.0).timeout
+	if socket!=auth_link or gate!=opening_gate:
+		return false
 	if not await connect_qa():
 		failure = SignIn.UNREACHABLE
 		return false
-	var body := SignIn.game_request(uid,identity_reply,-1,PROTOCOL,route.suffix())
-	if body.is_empty():
+	if gate!=opening_gate:
+		return false
+	if game.body.is_empty():
 		socket.close()
 		failure = SignIn.INVALID
 		return false
 	var game_link := socket
-	var session := Wire.text(await request(100,body)).get_slice(":",0)
-	if socket!=game_link:
+	var session := Wire.text(await request(100,game.body)).get_slice(":",0)
+	if socket!=game_link or gate!=opening_gate:
 		return false
 	failure = pulse.sign_in(session)
-	if not failure.is_empty():
+	var now := Time.get_ticks_msec()
+	var listing:Dictionary = attempt.authenticated(session,failure.is_empty(),uid,server_id,now)
+	if not failure.is_empty() or listing.next!=101:
+		if failure.is_empty():
+			failure = SignIn.INVALID
 		if session=="-2":
 			failure = "Tài khoản đã đăng nhập ở thiết bị khác."
 		drop()
 		return false
 	resume_state = identity_reply
-	gate.start(Time.get_ticks_msec())
-	# The roster request hides the waiting overlay as soon as the socket is ready.
+	gate.start(now)
 	login_wait = "role_list_sent"
-	var role_gate := gate
-	var roles := Wire.text(await request(101,uid+":"+str(server_id)))
-	if gate!=role_gate:
+	var roles := Wire.text(await request(101,listing.body))
+	if gate!=opening_gate or socket!=game_link:
 		return false
 	identity = uid+":"+str(identity_reply.user)
-	if roles.get_slice(":",0)=="0":
-		return await load_villages()
-	if receive_roster(roles):
+	var result:Dictionary = attempt.roster(roles,identity)
+	if result.next==40000:
+		# The list request is chosen by WorldLogin. Creation owns village
+		# parsing for both new accounts and the existing "new role" action.
+		identity = result.body
+		var loaded := await load_villages()
+		if attempt.bridge and loaded:
+			print("KTM_WORLD_LOGIN ",attempt.mode," 20 100 101 VILLAGES")
+		return loaded
+	roster = result.rows
+	role_id = result.role
+	if role_id>0:
+		if attempt.bridge:
+			print("KTM_WORLD_LOGIN ",attempt.mode," 20 100 101 ROSTER")
 		return true
 	gate.list_failed(roles)
 	return false
@@ -1348,8 +1374,9 @@ func vitals() -> Dictionary:
 
 func load_villages() -> bool:
 	var role_gate := gate
+	var village_link := socket
 	var response := await request(40000,identity)
-	if gate!=role_gate:
+	if gate!=role_gate or socket!=village_link:
 		return false
 	gate.village_error = ""
 	villages = Creation.villages(Wire.text(response))
