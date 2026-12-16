@@ -2646,6 +2646,7 @@ func compare_versions(path:String):
 		var local := Release.parse(row.local.to_utf8_buffer(),true)
 		var remote := Release.parse(row.remote.to_utf8_buffer(),true)
 		assert(Release.decide(local,remote)==row.action)
+		preload("res://tests/update_choice.gd").run(Catalog,Release.Decision,local,remote,row.action)
 		assert(Release.installed(local,remote)==(local if int(local.Application.VerCode)>int(remote.Application.VerCode) else remote))
 		assert(Release.parse(Release.encode(local).to_utf8_buffer(),true)==local)
 		assert(local.URL=="test&sample" and local.UpdateInfo.has("ChangePasswordSDK")==(count%2==0))
