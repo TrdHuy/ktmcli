@@ -5002,7 +5002,8 @@ func check_rounds():
 	for code in [3,4]:
 		panel.choose(code)
 		assert(panel.events.pop_front().action==code)
-	panel.leave()
+	panel.choose(-1)
+	panel.confirm.dialog.accept.pressed.emit()
 	assert(panel.events.pop_front().action==-1)
 	panel.display(Packet.decode("-1".to_utf8_buffer()),items)
 	assert(not panel.visible)

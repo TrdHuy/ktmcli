@@ -13,7 +13,7 @@ var prize := ItemBox.new()
 var coins:Label
 var guide := RichTextLabel.new()
 var close := Button.new()
-var confirm := ConfirmationDialog.new()
+var confirm := preload("res://ui/decision_popup.gd").new()
 var actions := {}
 var stage := -1
 var pool := []
@@ -63,11 +63,7 @@ func _ready():
 		button.pressed.connect(choose.bind(ACTIONS[i]))
 		actions[ACTIONS[i]] = button
 	add_child(confirm)
-	confirm.title = "Thông báo"
-	confirm.dialog_text = "Xác nhận thoát khỏi Du Long Các?"
-	confirm.ok_button_text = "Đồng ý"
-	confirm.cancel_button_text = "Hủy"
-	confirm.confirmed.connect(leave)
+	confirm.dialog.accept.pressed.connect(leave)
 
 func layout(view:Vector2):
 	scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
@@ -101,7 +97,7 @@ func frame(sheet:Texture2D,instructions:String):
 
 func close_dialog():
 	if not visible:
-		confirm.hide()
+		confirm.close()
 		pending = false
 
 func inspect(cell:ItemBox):
@@ -109,14 +105,14 @@ func inspect(cell:ItemBox):
 		events.append({"op":"inspect_item","row":cell.entry.source})
 
 func leave():
-	if visible and stage==2:
+	if confirm.confirmed() and visible and stage==2:
 		events.append({"op":"rounds","action":-1})
 
 func choose(code:int):
 	if not visible or not actions.has(code) or actions[code].disabled:
 		return
 	if code==-1:
-		confirm.popup_centered()
+		confirm.confirm("Thông báo","Xác nhận thoát khỏi Du Long Các?",{"action":-1})
 		return
 	if (code==0 and stage!=0 and (stage!=1 or not pending)) or (code==2 and not pending):
 		warning = NO_AWARD
@@ -146,7 +142,7 @@ func display(data:Dictionary,items:Dictionary,icons:Dictionary={},textures:Dicti
 	if data.step!=0 and not visible:
 		return
 	stage = data.step
-	confirm.hide()
+	confirm.close()
 	exchange = 0
 	match stage:
 		0:
