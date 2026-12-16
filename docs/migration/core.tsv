@@ -181,6 +181,7 @@ client/infra/network/driver/boards.gd	M3	ktmcore/protocol	PORTING	docs/migration
 client/infra/network/driver/bonuses.gd	M3	ktmcore/protocol	PORTING	https://github.com/TrdHuy/ktmcli/commit/23374abc1a24aaf11eb12be60381110981d6c62c | docs/migration/core-m3.md	-
 client/infra/network/driver/browser_link.gd	M3	ktmcore/network	PORTING	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md	Assets/Scripts/FSPlay/GameEngine/Network/WebGL/BrowserByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/IByteTransport.cs|Assets/Scripts/FSPlay/GameEngine/Network/WebGL/TCPClient.WebGL.cs|tests/Gateway/AdmissionTests.cs|tests/Gateway/BridgeTests.cs
 client/infra/network/driver/client_release.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
+client/infra/network/driver/core_entry.gd	M4	ktmcli/adapter	PARITY_PASS	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d	-
 client/infra/network/driver/core_link.gd	M10	ktmcli/infra	INTEGRATED	docs/migration/core-runtime.md · 47d067e	-
 client/infra/network/driver/craft_feedback.gd	M3	ktmcore/protocol	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/aa0ecf822872247b25d289a6834c525af0d8b16b | docs/migration/core-m3.md	-
 client/infra/network/driver/creation.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/GameEngine/Network/TCPGame.cs
@@ -610,6 +611,7 @@ scripts/test_core_activity.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/Trd
 scripts/test_core_clock.gd	M3	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-
 scripts/test_core_combat.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md	-
 scripts/test_core_dialog.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/1ec73d0d0452f8ad2f0c4ef44eef09209f6a62fc | docs/migration/core-m3.md	-
+scripts/test_core_entry.gd	M4	ktmcli/tests	PARITY_PASS	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d	-
 scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
 scripts/test_core_inventory.gd	M3	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/58e015b675cecaef25aaf77478980b41ca907862 | docs/migration/core-m3.md	-

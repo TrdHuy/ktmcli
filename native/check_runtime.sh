@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 for mode in compare native; do
-    for suite in framing navigation skill_support clock skill_tree; do
+    for suite in framing navigation skill_support clock skill_tree entry; do
         python3 native/runtime.py "$mode" "${G:?set G}" --headless --path client --quit-after 600 \
             --script "$PWD/scripts/test_core_$suite.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
         if grep -Eq 'ERROR:|mismatch|missing extension' "$log"; then
@@ -16,6 +16,9 @@ for mode in compare native; do
             grep -Fq "KTM_ROUTE $mode maps" "$log"
             grep -Fq "KTM_ROUTE $mode cells" "$log"
             grep -F "PASS 1200 graph paths and 202 grid paths $mode" "$log"
+        elif [[ $suite == entry ]]; then
+            for step in 104 105 "106 READY"; do grep -Fq "KTM_ENTRY $mode $step" "$log"; done
+            grep -F "PASS role entry $mode " "$log"
         elif [[ $suite == clock ]]; then
             for cmd in 105 831 832; do grep -Fq "KTM_CLOCK $mode $cmd" "$log"; done
             grep -F "PASS clock sync $mode" "$log"
