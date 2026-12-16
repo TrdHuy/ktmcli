@@ -66,8 +66,10 @@ func exchange_voice(action:Dictionary) -> String:
 		recorder.play(result.audio)
 	return result.get("notice","")
 
+var intro := preload("res://infra/content/first_screen.gd").new()
+
 func first_screen(version:int) -> Dictionary:
-	return preload("res://infra/content/first_screen.gd").cached(version)
+	return intro.cached(content.store,version)
 
 func start_update(config:Dictionary):
 	if not perf.enabled:
@@ -134,11 +136,7 @@ func clear_bonus():
 	offline_maps.clear()
 
 func login_art() -> Dictionary:
-	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
-	if not pack:
-		return {}
-	const Art = preload("res://infra/content/first_screen.gd")
-	return Art.read_pack(content.store.path(pack),pack,true)
+	return intro.controls(content.store,content.active.get("packs",{}).get("intro",{}))
 
 func welcome_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
