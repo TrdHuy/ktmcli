@@ -3,13 +3,12 @@ extends RefCounted
 const Equipment = preload("res://game/equipment.gd")
 
 static func basic(skills:Dictionary,category:int) -> int:
-	if not skills.has("1"):
-		return -1
+	# The skill tree may still match a weapon when the hand entry is absent.
 	for id in range(1,10):
 		var row:Dictionary = skills.get(str(id),{})
 		if not row.is_empty() and row.WeaponLimit!=0 and row.WeaponLimit==category:
 			return id
-	return 1
+	return 1 if skills.has("1") else -1
 
 static func saved_slots(encoded:String) -> Array:
 	var parts := encoded.split("|")
@@ -20,6 +19,9 @@ static func saved_slots(encoded:String) -> Array:
 
 static func arrange(skills:Dictionary,encoded:String,category:int) -> Array:
 	var result := saved_slots(encoded)
+	# Both replacement paths on the shortcut bar require the hand entry.
+	if not skills.has("1"):
+		return result
 	var initial := basic(skills,category)
 	for i in 10:
 		var id:int = result[i]

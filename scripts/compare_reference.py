@@ -630,7 +630,7 @@ if __name__ == "__main__":
     ])
     compare("updates", "role updates", 48, [])
     compare("gait", "gait", 488, [])
-    compare("quick","quick slots",360,[])
+    compare("quick","quick slots",1080,[])
     compare("effects","status definitions",1,["FSPlay/KiemVu/"+name+".cs" for name in
             ("Entities/KMagicAttrib","Utilities/PropertyDictionary","Entities/Config/BuffXML","Loader/Loader_Buff")])
     compare("spells","skill tables",2007,["FSPlay/KiemVu/"+name+".cs" for name in
