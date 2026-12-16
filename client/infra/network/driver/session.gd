@@ -107,7 +107,18 @@ func connect_qa() -> bool:
 	return await connect_local(port)
 
 func connect_local(port:int) -> bool:
-	if socket.state==Link.State.CLOSED:
+	if socket.state not in [Link.State.NEW,Link.State.CLOSED]:
+		return false
+	if OS.has_feature("web"):
+		var bridge = Engine.get_singleton("JavaScriptBridge")
+		if not bridge:
+			return false
+		var page = bridge.get_interface("window")
+		var gateway := preload("res://infra/network/driver/browser_link.gd").new()
+		if not page or not gateway.configure(port,page.gatewayRoutes,page.gatewayTickets):
+			return false
+		socket = gateway
+	elif socket.state==Link.State.CLOSED:
 		socket = Link.new()
 	var link := socket
 	if not link.open(port,Time.get_ticks_msec()):

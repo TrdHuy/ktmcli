@@ -102,6 +102,7 @@ CASES = {
     "voice_http": "voice http",
     "sdk_http": "sdk http",
     "connection": "connection lifecycle",
+    "browser_link": "browser gateway",
     "scene_idle": "scene idle",
     "scene_transfer": "scene transfer",
     "character_pose": "character pose",
