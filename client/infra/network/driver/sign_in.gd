@@ -28,7 +28,7 @@ static func verify(fields:Dictionary) -> Dictionary:
 	match uid:
 		"-1":
 			return {"error":"Sai tài khoản hoặc mật khẩu."}
-		_ when fields[0]==str(Reply.Ticket.OLD_CLIENT):
+		"-2":
 			return {"error":"Phiên đăng nhập đã hết hạn, hãy thử đăng nhập lại."}
 		"-10":
 			return {"error":INVALID}
@@ -56,7 +56,7 @@ static func ticket(fields:PackedStringArray,expected:String) -> Dictionary:
 	match fields[0]:
 		"-1":
 			return {"error":"Tài khoản hoặc mật khẩu nhập vào không chính xác."}
-		"-2":
+		_ when fields[0]==str(Reply.Ticket.OLD_CLIENT):
 			return {"error":"Phiên bản Client đã cũ, hãy tiến hành cập nhật trước tiên."}
 		_ when fields[0]==str(Reply.Ticket.EXPIRED):
 			return {"error":"Phiên đăng nhập đã hết hạn, hãy thoát và tiến hành đăng nhập lại."}
