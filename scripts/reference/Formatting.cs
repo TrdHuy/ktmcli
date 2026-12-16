@@ -6,6 +6,13 @@ using static FSPlay.KiemVu.Entities.Enum;
 class Probe {
     static void Main() {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+        var settings = new System.Collections.Generic.Dictionary<string, object>();
+        foreach (var field in typeof(FSPlay.KiemVu.KTGlobal).GetFields()) {
+            if (field.IsLiteral) settings[field.Name] = field.GetRawConstantValue();
+        }
+        Console.WriteLine(JsonSerializer.Serialize(new {
+            settings, fee=KTGlobal.GetDisplayMoney(FSPlay.KiemVu.KTGlobal.CreateGuildFee)
+        }));
         foreach (var rank in new[]{-2,-1,0,1,2,3,4,5,6,99}) {
             KTGlobal.GetMoneyDisplayImage((MoneyType)rank,out _,out _,out string icon);
             Console.WriteLine(JsonSerializer.Serialize(new {

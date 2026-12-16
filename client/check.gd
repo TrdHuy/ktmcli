@@ -2383,7 +2383,13 @@ func compare_formatting(path:String):
 	var count := 0
 	while file.get_position()<file.get_length():
 		var row:Dictionary = JSON.parse_string(file.get_line())
-		if row.has("rank"):
+		if row.has("settings"):
+			preload("res://tests/play_constants.gd").check(root,row.settings,row.fee,
+				preload("res://ui/guild.gd"),preload("res://ui/disconnected.gd"),
+				preload("res://game/warehouse.gd"),preload("res://game/radar.gd"),
+				preload("res://game/actors/character_travel.gd"),preload("res://game/actors/character_action.gd"),
+				preload("res://game/actors/monster_player.gd"))
+		elif row.has("rank"):
 			var rank := int(row.rank)
 			assert(Guild.rank_name(rank)==row.guild)
 			assert(preload("res://ui/family_rows.gd").rank_name(rank)==row.family)
