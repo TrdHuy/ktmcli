@@ -1068,3 +1068,5 @@ tests/Gateway/AdmissionTests.cs	edf17bd89a0a3110683e6c74562fb47137c56107	PORTED	
 tests/Gateway/BridgeTests.cs	0cca266f7faad3810bdad4538364c7ef0121ca97	PORTED	client/infra/network/driver/browser_link.gd	128	scripts/test_gateway.py
 Assets/Scripts/FSPlay/KiemVu/Loader/BrowserTestObservation.cs	69293986e7e14253fb185ae7b66311082e5ed4ea	PARTIAL	client/infra/browser_observation.gd	128	scripts/test_browser_observation.gd
 Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BrowserBundleLoader.cs	889f5ad7624643a903829d54555fefeec4e93696	PARTIAL	client/infra/content/catalog.gd	128	scripts/test_browser_index.py
+Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs	5041861cbf0bb0da9cff917f930d59e13c07e101	PORTED	client/infra/network/driver/session.gd	128	scripts/test_role_rules.gd
+Assets/Scripts/FSPlay/KiemVu/KTConstants.cs	0fbe95d13e8e9af1b91253fc72b8e734421c4513	PORTED	client/game/effects.gd	128	scripts/test_role_rules.gd

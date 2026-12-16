@@ -87,6 +87,7 @@ CASES = {
     "lua_dialog": "NPC and item dialogs",
     "world_click": "peer hitbox",
     "leader_motion": "leader movement",
+    "role_rules": "role speed and effect ids",
     "drop_timing": "drop timing",
     "drop_click": "drop click",
     "scene_actions": "scene actions",
