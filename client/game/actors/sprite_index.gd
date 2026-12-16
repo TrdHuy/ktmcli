@@ -1,7 +1,12 @@
 extends RefCounted
 
 # NPC packet IDs are local to their type. Only scene-facing lookups use the offset.
-const NPC_BASE := 0x7F000000
+enum Base {
+	PLAYER = 0, NPC = 0x7F000000, MONSTER = 0x7F010000, GATHER = 0x7F400000,
+	AREA = 0x7F410000, DROP = 0x7F420000, STAND_IN = 0x7F430000,
+	PORTAL = 0x7F440000, BOT = 0x7F450000, LIMIT = 0x7F500000,
+}
+const NPC_BASE := Base.NPC
 const MARKS := [0,11,12,67,68,56,57]
 
 var residents := {}

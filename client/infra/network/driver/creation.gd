@@ -1,5 +1,10 @@
 extends RefCounted
 
+enum NameResult {
+	ACCEPTED = 1, SERVER_CLOSED = -2, INVALID = -3, TAKEN = -4,
+	ALREADY_JOINED = -1010, GUILD_TAKEN = -1011,
+}
+
 static func villages(reply:String) -> Array:
 	var ids := []
 	for field in reply.split(":"):
@@ -16,9 +21,9 @@ static func error(reply:String) -> String:
 	if not code.is_valid_int():
 		return "Lỗi chưa xác định!"
 	match code.to_int():
-		-2: return "Máy chủ hiện tại đã đầy, không thể thao tác được. Hãy chọn một máy chủ khác."
-		-3: return "Tên nhân vật có chứa ký tự đặc biệt, hãy chọn một tên khác."
-		-4: return "Tên nhân vật đã tồn tại, hãy chọn một tên khác và thử lại."
+		NameResult.SERVER_CLOSED: return "Máy chủ hiện tại đã đầy, không thể thao tác được. Hãy chọn một máy chủ khác."
+		NameResult.INVALID: return "Tên nhân vật có chứa ký tự đặc biệt, hãy chọn một tên khác."
+		NameResult.TAKEN: return "Tên nhân vật đã tồn tại, hãy chọn một tên khác và thử lại."
 		-5: return "Lỗi chưa xác định!"
 		-7:
 			var ticks := int(reply.get_slice(":",1))
