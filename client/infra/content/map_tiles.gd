@@ -6,6 +6,8 @@ var slots := []
 var packed := {}
 var pending := []
 var failed := 0
+# A new view can reuse the same archive during re-entry.
+var generation := 0
 
 # Only one offscreen image can be in flight. ZIPReader and GPU resources
 # stay on the main thread. The worker owns its image until it is joined.
@@ -39,12 +41,16 @@ func _notification(what:int):
 		WorkerThreadPool.wait_for_task_completion(worker)
 
 func clear():
+	generation += 1
 	if warming:
 		finish()
 	slots = []
 	pending.clear()
 	packed.clear()
 	failed = 0
+
+static func percent(done:int,total:int) -> int:
+	return 20+floori(75.0*done/total)
 
 func focus(window:Array):
 	if is_same(slots,window):

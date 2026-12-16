@@ -21,3 +21,7 @@ static func activation(index:int) -> Array:
 
 static func label(item:Dictionary) -> String:
 	return "ID = %d, Name = %s, Value = %d"%[item.ItemID,item.Name,item.ItemValue]
+
+# The display scale stores half stars. Tiers start at 6.5, 7.5, 8.5 and 9.5.
+static func tier(units:int) -> int:
+	return clampi((units-11)/2,0,4)

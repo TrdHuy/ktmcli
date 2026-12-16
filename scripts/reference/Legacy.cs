@@ -3,6 +3,34 @@ using System.Linq;
 using System.Text.Json;
 using Server.Tools.AStarEx;
 
+static object[] Limits() {
+    KTDebug.Capture = true;
+    var runner = new AStar();
+    var samples = new System.Collections.Generic.List<object>();
+    void Probe(int w, int h, int x, int y) {
+        var map = new NodeGrid(w,h);
+        map.setStartNode(x,y);
+        map.setEndNode(81,160);
+        string status;
+        KTDebug.IndexFault = false;
+        try { status=runner.findPath(map) ? "success" : "blocked"; }
+        catch (IndexOutOfRangeException) { status="invalid_origin"; }
+        var trail=runner.path?.Select(n=>new[]{n.x,n.y}).ToArray();
+        var closed=map.Nodes.Cast<NodeFast>().Count(n=>n.ClosedStatus!=0);
+        samples.Add(new{w,h,x,y,status,logged=KTDebug.IndexFault,trail,closed});
+    }
+    // The shared scratch matrix has grown to 101 x 170. Walls are local.
+    Probe(5,5,0,0);
+    Probe(100,170,88,159);
+    foreach (int w in new[]{0,87,88,89,90,100})
+        foreach (int h in new[]{0,158,159,160,161,170})
+            Probe(w,h,88,159);
+    foreach (var (x,y) in new[]{(-1,159),(88,-1),(101,159),(88,170)})
+        Probe(100,170,x,y);
+    KTDebug.Capture = false;
+    return samples.ToArray();
+}
+
 // Only exercise calls that terminate in the reference implementation.
 var random=new Random(241);
 var grid=new NodeGrid(100,170);
@@ -74,10 +102,14 @@ for(int i=0;i<420;i++){
     heap.ClearAll();
     heap.push(key);
     heap.ClearAll();
-    Console.WriteLine(JsonSerializer.Serialize(new{walls,path,previous,start,success,retraced,closed,repeated,again,indices,shared,reset,duplicates,target,resized,weights,repr,at,popped,cleared=heap.indexOf(key)}));
+    Console.WriteLine(JsonSerializer.Serialize(new{limits=i==419?Limits():null,walls,path,previous,start,success,retraced,closed,repeated,again,indices,shared,reset,duplicates,target,resized,weights,repr,at,popped,cleared=heap.indexOf(key)}));
 }
 namespace UnityEngine {}
 static class KTDebug {
     public static void Log(string text) {}
-    public static void LogException(Exception exception) => throw exception;
+    public static bool IndexFault, Capture;
+    public static void LogException(Exception exception) {
+        if (!Capture || exception is not IndexOutOfRangeException) throw exception;
+        IndexFault=true;
+    }
 }

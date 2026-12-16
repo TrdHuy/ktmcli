@@ -68,6 +68,7 @@ var striking := false
 var action := ""
 var age := 0.0
 var elapsed := 0.0
+var glow_elapsed := 0.0
 var clips := {}
 var base_clips := {}
 var title := "Thiếu hiệp"
@@ -138,7 +139,7 @@ var bot_headers := {}
 var residents := {}
 
 func apply_display(values:Array):
-	display_queue.start(display,players,bot_headers,creatures,residents)
+	display_queue.start(display,players,bot_headers,creatures,residents,online and local_actor>0,fallen)
 	display = values
 
 func display_text() -> String:
@@ -242,7 +243,7 @@ func session(data:Dictionary):
 	conditions = Conditions.new()
 	leader_pose.reset()
 	background.reset()
-	sprites.shine.active.clear()
+	sprites.release_frame()
 	posture.cancel()
 	suit = {}
 	last_outfit = ""
@@ -318,6 +319,7 @@ func update_suit():
 	var next_suit := Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 	if suit and suit!=next_suit:
 		leader_action.gear_changed()
+		sprites.shine.reload_at(0,leader_action.reload_wait.frame)
 	suit = next_suit
 
 func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:RoleAction,dt:float) -> Array:
@@ -705,7 +707,15 @@ func receive_casts(session:Dictionary) -> Dictionary:
 		for event in session.get("steering",[]):
 			if event.has("buffs") and players.has(event.peer):
 				magic.recover_buffs(event.peer,event.buffs,spells.data.skills,session.now,session.rate)
+	var prepared := false
 	for row in session.get("auras",[]):
+		if row.has("resident"):
+			# Remove stale state before attaching an effect to a new spawn.
+			if not prepared:
+				sync_residents(session)
+				prepared = true
+			if not is_same(sprite_index.residents.get(row[1]),row.resident):
+				continue
 		magic.aura(row,session.now,session.rate)
 	if tables.get("offices"):
 		for mark in offices.sync(session,players,tables.offices):
@@ -997,6 +1007,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	display_queue.advance()
 	pad_margin = margin
 	step(minf(dt,0.1),dt)
+	# The 100 ms movement cap must not slow renderer waits.
+	glow_elapsed += dt
 	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones,terrain.side,motion.interpolating() or is_flying())
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
@@ -1015,7 +1027,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
 	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen),"players":advance_players(minf(dt,0.1),origin,area,dt),"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
-		"age":age,"elapsed":elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
+		"age":age,"elapsed":elapsed,"glow_elapsed":glow_elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	if online:
 		if scene_marks.live or scene_marks.incoming:
@@ -1101,7 +1113,7 @@ func actor_request(population:Dictionary) -> Dictionary:
 				continue
 			var id:int = entry.actor[0]
 			var group:int = display_queue.MONSTER if entry.hostile else display_queue.NPC
-			var actors:Dictionary = creatures if entry.hostile else residents
+			var actors:Dictionary = (fallen if fallen.has(id) else creatures) if entry.hostile else residents
 			if actors.has(id):
 				entry.prefs = display_queue.settings(group,id,actors[id],display)
 	return sprites.crowd.next(sprites.onscreen,display)
@@ -1156,15 +1168,18 @@ var fallen := {}
 func release_actor(group:Dictionary,id:int):
 	if is_same(group,players):
 		background.remove(id)
-		sprites.shine.active.erase(id)
+		sprites.shine.forget(id)
 		if group.get(id,{}).has("posture"):
 			group[id].posture.stop_trail()
 	if not group.has(id):
 		return
 	if is_same(group,players):
+		display_queue.leave_peer(id)
 		offices.ranks.erase(id)
-	elif group[id].has("dash"):
-		group[id].dash.cancel()
+	else:
+		display_queue.monsters.remove(id)
+		if group[id].has("dash"):
+			group[id].dash.cancel()
 	other_actions.erase(id)
 	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
 	if relations.target==id:
@@ -1178,17 +1193,24 @@ func release_actor(group:Dictionary,id:int):
 
 const MonsterAction = preload("res://game/actors/monster_action.gd")
 
+func sync_residents(session_data:Dictionary):
+	residents = session_data.get("residents",{})
+	if not session_data.has("residents"):
+		return
+	var changes:Array = sprite_index.sync(residents,session_data.get("npc_states"),
+		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0))
+	display_queue.sync_npcs(residents,sprite_index.retired)
+	if sprite_index.retired:
+		sprite_index.retire_effects(magic.auras,hits.pending,hits.last,other_actions)
+		for id in sprite_index.retired:
+			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
+	for mark in changes:
+		magic.aura(mark,0,session_data.rate)
+
 func creature_step(session_data:Dictionary,dt:float):
 	bot_headers = session_data.get("bot_headers",{})
 	sprite_index.refresh_fields(session_data.get("population",{}))
-	residents = session_data.get("residents",{})
-	if session_data.has("residents"):
-		for mark in sprite_index.sync(session_data.residents,session_data.get("npc_states"),
-				session_data.get("population",{}).has("units"),session_data.get("npc_revision",0)):
-			magic.aura(mark,0,session_data.rate)
-		for id in sprite_index.retired:
-			other_actions.erase(id)
-			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
+	sync_residents(session_data)
 	var now := Time.get_ticks_msec()
 	if session_data.get("phase")=="playing":
 		var allowed:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
@@ -1218,12 +1240,14 @@ func creature_step(session_data:Dictionary,dt:float):
 					actor.motion.facing = event.direction
 			fallen[id] = {"row":[id,units[id][11],"",0,0,actor.motion.facing,true],
 				"point":actor.point,"motion":actor.motion,"opacity":actor.conditions.opacity,"tint":actor.get("tint",Color.WHITE),"action":"die","age":0.0,"phase":0.0}
+			display_queue.fall(id,actor,fallen[id])
 			other_actions.erase(id)
 			creatures.erase(id)
 	for id in fallen.keys():
 		var actor:Dictionary = fallen[id]
 		actor.age += dt
-		if not units.has(id) or units[id][9]>0 or actor.age>=3.0:
+		# The HP <= 0 branch returns before the three-second cleanup timer.
+		if not units.has(id) or units[id][9]>0:
 			release_actor(fallen,id)
 		else:
 			actor.opacity.sample(now,actor.point,terrain.zones,terrain.side)
@@ -1242,6 +1266,7 @@ func creature_step(session_data:Dictionary,dt:float):
 				magic.recover_buffs(id,row[14],spells.data.skills,session_data.get("now",0),session_data.get("rate",0))
 			magic.monster_rank(id,row.get(17,0),session_data.get("rate",0))
 			creatures[id] = {"conditions":Conditions.new(),"point":Vector2(row[6],row[7]),"motion":walk,"running":false}
+			display_queue.monsters.add(id)
 			MonsterAction.stand(creatures[id],true)
 	for event in session_data.steering:
 		if not event.has("monster") or not creatures.has(event.monster):
@@ -1255,7 +1280,7 @@ func creature_step(session_data:Dictionary,dt:float):
 			var forced:Dictionary = unit.conditions.change(event.condition,unit.point,unit.motion)
 			if forced:
 				creature_blink(unit,forced)
-			elif event.condition[4]==1 and event.condition[2] in [Conditions.HURT,Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
+			elif event.condition[4]==1 and event.condition[2] in [Conditions.PULL,Conditions.SHOVE] and event.condition[3]>0:
 				MonsterAction.wound(unit,event.condition[3])
 		elif event.has("spell"):
 			unit.motion.cancel()
@@ -1427,6 +1452,7 @@ func update_player(event:Dictionary):
 		walk.facing = event.direction
 		players[id] = {"combat_pose":RoleAction.spawned(),"posture":CharacterTravel.new(),"conditions":Conditions.new(),"motion":walk,"point":event.spawn,"title":event.name,"male":event.sex==0,
 			"role_record":event.get("role_record"),"speed":event.speed,"hp":event.hp,"plain":false,"pose_set":"","action":"","age":0.0}
+		display_queue.join_peer(id,sprite_index.is_bot(id,players[id],bot_headers))
 	elif players.has(id):
 		var other:Dictionary = players[id]
 		if event.has("relocate"):
@@ -1465,6 +1491,7 @@ func update_player(event:Dictionary):
 				var skin := Presentation.wardrobe(visuals.parts,items,other.male,event.gear,event.mounted)
 				if other.has("skin") and other.skin!=skin and other.has("combat_pose"):
 					other.combat_pose.gear_changed()
+					sprites.shine.reload_at(id,other.combat_pose.reload_wait.frame)
 				other.skin = skin
 				if event.has("forge") and visuals.has("glow"):
 					var category:int = items.get(str(event.gear[1]),{}).get("Category",-1)
@@ -1515,6 +1542,8 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones,terrain.side,moving or airborne)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
+			if sprites.shine.active.has(actor_id):
+				sprites.shine.outside(actor_id,other.get("glow",{}),prefs)
 			continue
 		var stall:String = vendors.get(actor_id,"")
 		other.voice_hidden = prefs[6]==1
@@ -1939,7 +1968,8 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 			return choice
 	var radius:int = choice.get("radius",-1)
 	var action:Dictionary = hunt.tick(now,complete,objective,targeting(session),hero,
-		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius)
+		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius,
+		map_id,choice.get("id",0))
 	if quest_trace.role and fight<0 and not complete:
 		quest_trace.target(reached,map_id,hunt.assigned,session.monsters,now)
 	if objective.type=="gather" and not complete and hunt.report_at<0:

@@ -1,6 +1,8 @@
 extends RefCounted
 
-# The leader consumes the save frame. Process one other actor on each following frame.
+# A present leader consumes the save frame. Process one other actor on each following frame.
+const Index = preload("res://game/actors/sprite_index.gd")
+const Slots = preload("res://game/actors/scene_objects.gd").Slots
 const PEER := 0
 const MONSTER := 1
 const NPC := 2
@@ -9,28 +11,69 @@ var order := []
 var cursor := 0
 var first := false
 
+# A settings pass visits the two actor groups separately. Record joins
+# and departures even between saves to preserve the order of free slots.
+var peers := [Slots.new(),Slots.new()]
+var monsters := Slots.new()
+var npcs := Slots.new()
+
+func _init():
+	for group in [peers[0],peers[1],monsters,npcs]:
+		group.bound = true
+
+func sync_npcs(residents:Dictionary,retired:Dictionary):
+	if not retired and npcs.positions.size()==residents.size():
+		return
+	for id in retired:
+		npcs.remove(id-Index.NPC_BASE)
+	for id in residents:
+		npcs.add(id)
+
+func fall(id:int,active:Dictionary,fallen:Dictionary):
+	var held:Dictionary = waiting[MONSTER].get(id,{})
+	if held and is_same(held.actor,active):
+		held.actor = fallen
+
+func join_peer(id:int,bot:bool):
+	peers[int(bot)].add(id)
+
+func leave_peer(id:int):
+	for group in peers:
+		group.remove(id)
+
 func reset():
+	monsters.clear()
+	npcs.clear()
+	for group in peers:
+		group.clear()
+	finish()
+
+func finish():
 	for group in waiting:
 		group.clear()
 	order.clear()
 	cursor = 0
 	first = false
 
-func start(previous:Array,players:Dictionary,bots:Dictionary,monsters:Dictionary,residents:Dictionary):
+func start(previous:Array,players:Dictionary,bots:Dictionary,active:Dictionary,residents:Dictionary,has_leader:=true,fallen:Dictionary={}):
 	# A second save cancels the old pass. Actors still waiting have not seen
 	# the previous save yet, so preserve their individual visible settings.
 	var pending := waiting
 	waiting = [{},{},{}]
 	order.clear()
 	cursor = 0
-	first = true
-	for bot in [false,true]:
-		for id in players:
-			if bots.has(id)==bot:
-				add(PEER,id,players[id],previous,pending)
-	for id in monsters:
-		add(MONSTER,id,monsters[id],previous,pending)
-	for id in residents:
+	first = has_leader
+	var rows := [{},{}]
+	for id in players:
+		rows[int(Index.is_bot(id,players[id],bots))][id] = players[id]
+	for i in peers.size():
+		# The bot header can arrive later than the spawn record.
+		for id in peers[i].ordered(rows[i]):
+			add(PEER,id,players[id],previous,pending)
+	var actors := active.merged(fallen) if fallen else active
+	for id in monsters.ordered(actors):
+		add(MONSTER,id,actors[id],previous,pending)
+	for id in npcs.ordered(residents):
 		add(NPC,id,residents[id],previous,pending)
 
 func add(group:int,id:int,actor:Dictionary,previous:Array,pending:Array):
@@ -48,7 +91,7 @@ func advance():
 		waiting[slot.x].erase(slot.y)
 		cursor += 1
 		if cursor==order.size():
-			reset()
+			finish()
 
 func settings(group:int,id:int,actor:Dictionary,current:Array) -> Array:
 	var held:Dictionary = waiting[group].get(id,{})

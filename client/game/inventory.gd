@@ -23,6 +23,15 @@ func first(position:int) -> Dictionary:
 			return row
 	return {}
 
+func has_item(id:int) -> bool:
+	for row in entries:
+		if row[2]==id and row[9]>0:
+			return true
+	return false
+
+static func can_sell(item:Dictionary,forge:int) -> bool:
+	return not item.is_empty() and item.BindType<3 and not (item.IsEquip and forge>0)
+
 func count(id:int) -> int:
 	var total := 0
 	for row in entries:

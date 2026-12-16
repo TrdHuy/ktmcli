@@ -95,10 +95,21 @@ class Content:
 	func ensure(_item:Dictionary,_progress:Dictionary):
 		return true
 
+func sample_pending(progress:Dictionary,samples:Array):
+	samples.append(progress.done+progress.get("verifying_bytes",0))
+
 func changed_map():
 	var model := Maps.new()
 	model.pending[4] = {"size":12,"parts":["images"],"tiles":3,"doc":{"images":{"size":12}}}
 	var progress := {}
+	var samples := []
+	sample_pending.call_deferred(progress,samples)
 	model.clear.call_deferred()
 	assert(await model.download(Content.new(),4,progress)=="download")
-	assert(not model.transferring and progress.done==0)
+	assert(not model.transferring and progress.done==0 and not progress.has("verifying_bytes"))
+	assert(samples==[12])
+	model.pending[4] = {"size":12,"parts":["images"],"tiles":3,"doc":{"images":{"size":12}}}
+	sample_pending.call_deferred(progress,samples)
+	assert(await model.download(Content.new(),4,progress)=="unpack")
+	assert(samples==[12,12])
+	assert(model.pending.has(4) and progress.done==0 and not progress.has("verifying_bytes"))

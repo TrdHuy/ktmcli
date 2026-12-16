@@ -48,7 +48,7 @@ func preview(id:int,count:int=1) -> Dictionary:
 	var card := {"source":source,"id":id,"count":count,"icon":[],"name":item.Name,"color":Color.WHITE,
 		"element":"","hue":Color.WHITE,"unbound":not item.get("IsEquip",false)}
 	if series>=1 and series<=5:
-		var element := int(Info.RECOMMEND.get(detail,"00000")[series-1])
+		var element := Info.recommended(detail,series)
 		card.element = "Hệ "+Info.ELEMENTS[element]
 		card.hue = Color(Info.HUES[element])
 	return card

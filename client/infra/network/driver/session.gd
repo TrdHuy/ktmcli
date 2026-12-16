@@ -1,8 +1,10 @@
 extends Node
+const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Account = preload("res://infra/network/driver/account.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Posture = preload("res://infra/network/driver/posture.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
+const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
 var perf := preload("res://infra/network/driver/load_performance.gd").new()
 var release := preload("res://infra/network/driver/client_release.gd").new()
@@ -50,6 +52,27 @@ var role_name := ""
 var character := {}
 
 var settings := {}
+const Envelope = preload("res://infra/network/driver/legacy_envelope.gd")
+var local_envelope := {}
+
+func can_submit_editor() -> bool:
+	return active and not transfer and not route.pending and role_id>0 and character.get(43,0)==1 and not local_envelope.is_empty()
+
+func send_editor(data:Dictionary) -> bool:
+	if not can_submit_editor() or data.get("role")!=role_id or not data.get("text") is String:
+		return false
+	var text:String = data.text
+	var bytes := PackedByteArray()
+	if not text.is_empty():
+		if text.length()>Wire.MAX_OUT_BODY:
+			return false
+		var prefix := Envelope.random_prefix(local_envelope)
+		bytes = Envelope.encrypt(text.to_utf8_buffer(),prefix,local_envelope)
+		if bytes.is_empty():
+			return false
+	var packet := Wire.payload(50000,bytes,Time.get_ticks_msec())
+	return not packet.is_empty() and write_frame(packet)==OK
+
 const PROTOCOL := 20140624
 var server_id := 1:
 	set(value):
@@ -57,6 +80,7 @@ var server_id := 1:
 var history = preload("res://infra/network/driver/server_history.gd").new()
 var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
+var login_wait := "login"
 
 # Resolve only local forwarded ports. Account fields never enter this request.
 func configure() -> bool:
@@ -77,6 +101,7 @@ func configure() -> bool:
 	for key in ["login_marker","verify_marker"]:
 		if not config.get(key) is String or config[key].is_empty():
 			return false
+	local_envelope = Envelope.local_profile()
 	settings = config
 	return true
 
@@ -274,7 +299,7 @@ func update_npc_states(code:int,body:PackedByteArray):
 				updates[row[1]] = row[2]
 			population.mark_tasks(updates,previous)
 		return
-	var pair := body.get_string_from_utf8().split(":")
+	var pair := Wire.text(body).split(":")
 	if pair.size()!=2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
 		return
 	population.mark_tasks({int(pair[0]):int(pair[1])})
@@ -306,17 +331,16 @@ var family = preload("res://infra/network/driver/family.gd").new()
 var mail = preload("res://infra/network/driver/mail.gd").new()
 var friends = preload("res://infra/network/driver/friends.gd").new()
 
-func send_team(action:String,other:int) -> bool:
+func send_team(action:String,other:int,invitation:int=0) -> bool:
 	if action=="close":
 		team.dismiss()
 		return true
 	var group:int = team.id
 	if action in ["accept","decline"]:
-		if team.invite.is_empty() or other!=team.invite.from:
+		var reply:Dictionary = team.take_invite(other,invitation)
+		if not reply:
 			return true
-		group = team.invite.team
-		team.invite = {}
-		team.changed = true
+		group = reply.team
 	if action in ["promote","kick"] and (other==role_id or team.leader!=role_id or not team.roster().has(other)):
 		return true
 	if action in ["approve","reject"]:
@@ -538,10 +562,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				warehouse.receive(frame[0],frame[1],character,tips)
 				continue
 			if frame[0] in [151,152]:
-				update_pk(frame[0],frame[1].get_string_from_utf8())
+				update_pk(frame[0],Wire.text(frame[1]))
 				continue
 			if frame[0]==516:
-				var fields:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				var fields:PackedStringArray = Wire.text(frame[1]).split(":")
 				if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
 					if fields[0].to_int()==-1:
 						tips.append("Cộng điểm tiềm năng thất bại!")
@@ -555,12 +579,13 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					profiles.append(pair)
 				continue
 			if frame[0] in [50034,50036,50037,50053,50054,50139]:
-				duel.receive(frame[0],frame[1].get_string_from_utf8(),prompts,tips,role_id,active)
+				duel.receive(frame[0],Wire.text(frame[1]),prompts,tips,role_id,active)
 				continue
 			if frame[0] in [50065,50066,50076,50099,111]:
 				people_reply(frame[0],frame[1])
 				continue
 			if frame[0]>=50016 and frame[0]<=50027:
+				var serial:int = team.invitation_serial
 				team.ingest(frame[0],frame[1],role_id,peers)
 				if not team.tip.is_empty():
 					tips.append(team.tip)
@@ -570,7 +595,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if frame[0]==50017 and team.id>0 and team.leader==role_id and not character.is_empty():
 					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
 						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
-				if frame[0]==50016 and team.invite and preferences.accepts():
+				if frame[0]==50016 and team.invitation_serial!=serial and preferences.accepts():
 					send_team("accept",team.invite.from)
 				if not character.is_empty():
 					character[34] = team.id
@@ -593,7 +618,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				receive_message(frame[1])
 				continue
 			if frame[0]==50002:
-				tips.append(frame[1].get_string_from_utf8())
+				tips.append(Wire.text(frame[1]))
+				continue
+			if frame[0]==Diagnostics.TEST:
+				Diagnostics.report("error",Diagnostics.Event.SERVER_TEST)
 				continue
 			if frame[0]==marks.COMMAND:
 				marks.receive(frame[1])
@@ -704,7 +732,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				trade.update(frame[1],role_id)
 				continue
 			if frame[0]==172:
-				trade.receive(frame[1].get_string_from_utf8(),role_id,peers,prompts,tips)
+				trade.receive(Wire.text(frame[1]),role_id,peers,prompts,tips)
 				continue
 			if frame[0] in [175,176]:
 				var reply_order:Array = stalls.receive(frame[0],frame[1],role_id,character.get(54,false),tips)
@@ -718,7 +746,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				welfare.receive(frame[0],frame[1],character.get(5,0),tips)
 				continue
 			if frame[0] in [50116,50118]:
-				guild.invitation(frame[0],frame[1].get_string_from_utf8(),character,prompts)
+				guild.invitation(frame[0],Wire.text(frame[1]),character,prompts)
 				continue
 			if frame[0] in [50100,50101,50102,50103,50104,50105,50106,50107,50115,50108,50109,50110,50111,50113,50114,50120]:
 				var query:Array = guild.receive(frame[0],frame[1],character,tips)
@@ -773,7 +801,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				update_npc_states(frame[0],frame[1])
 				continue
 			if frame[0]==50046:
-				var pair:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				var pair:PackedStringArray = Wire.text(frame[1]).split(":")
 				if pair.size()==2 and pair[0].is_valid_int() and pair[1].is_valid_int():
 					var who := int(pair[0])
 					var mounted := int(pair[1])==1
@@ -811,7 +839,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 					break
 				continue
 			if frame[0]==832:
-				timing.sync_reply(role_id,frame[1].get_string_from_utf8(),protocol_ms()*10000,false)
+				timing.sync_reply(role_id,Wire.text(frame[1]),protocol_ms()*10000,false)
 				continue
 			if frame[0]==831:
 				timing.clock_reply(role_id,frame[1],protocol_ms()*10000)
@@ -823,7 +851,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			for message in Updates.apply(frame[0],frame[1],character,peers,people):
 				notices.append(message)
 			if frame[0]==141 and character.get(5,0)!=previous_level:
-				level_events.append(86)
+				advance_effect()
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
 				if hp!=null and population.monsters.has(hp[1]):
@@ -919,10 +947,10 @@ func resume_role() -> bool:
 			socket.close()
 			return false
 		var resume_link := socket
-		reply = (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+		reply = Wire.text(await request(100,body)).get_slice(":",0)
 		if socket!=resume_link:
 			return false
-		if reply!="-11007" or attempt>0 or not route.go_home():
+		if reply!=str(Reply.World.HOME) or attempt>0 or not route.go_home():
 			break
 		socket.close()
 		# PreGameTCPCmdHandler waits for the previous connection to close.
@@ -936,7 +964,7 @@ func resume_role() -> bool:
 	failure = pulse.sign_in(reply)
 	if not failure.is_empty():
 		socket.close()
-		if reply not in ["-2","-11006"]:
+		if reply not in [str(Reply.Login.CLOSING),str(Reply.World.CLOSING)]:
 			drop()
 		return false
 	state.token = pulse.token
@@ -1075,6 +1103,7 @@ func _process(_dt):
 
 func login(account: String, password: String) -> bool:
 	drop()
+	login_wait = "login"
 	failure = ""
 	failure_title = ""
 	sdk_unavailable = false
@@ -1109,6 +1138,7 @@ func login(account: String, password: String) -> bool:
 	if settings.has("forwards"):
 		if not settings.forwards is Dictionary:
 			return false
+		login_wait = "directory"
 		var raw := await fetch_sdk("GetServerList.aspx","application/x-www-form-urlencoded","strUID=-1".to_utf8_buffer())
 		if not directory.load_list(raw):
 			failure = directory.failure
@@ -1118,6 +1148,7 @@ func login(account: String, password: String) -> bool:
 	return await open_server(verified)
 
 func open_server(verified:Dictionary) -> bool:
+	login_wait = "server"
 	failure_title = "Lỗi đăng nhập"
 	uid = verified.uid
 	var user: String = verified.account
@@ -1126,7 +1157,7 @@ func open_server(verified:Dictionary) -> bool:
 		failure = SignIn.UNREACHABLE
 		return false
 	var auth_link := socket
-	var token := (await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).get_string_from_utf8().split(":")
+	var token := Wire.text(await request(20,"%d:%s:%s:%d:%s:%s" % [PROTOCOL,uid,user,verified.timestamp,cm,verified.ticket])).split(":")
 	if socket!=auth_link:
 		return false
 	socket.close()
@@ -1134,6 +1165,7 @@ func open_server(verified:Dictionary) -> bool:
 	if identity_reply.has("error"):
 		failure = identity_reply.error
 		return false
+	login_wait = "roster"
 	await get_tree().create_timer(0.15).timeout
 	if not await connect_qa():
 		failure = SignIn.UNREACHABLE
@@ -1144,7 +1176,7 @@ func open_server(verified:Dictionary) -> bool:
 		failure = SignIn.INVALID
 		return false
 	var game_link := socket
-	var session := (await request(100,body)).get_string_from_utf8().get_slice(":",0)
+	var session := Wire.text(await request(100,body)).get_slice(":",0)
 	if socket!=game_link:
 		return false
 	failure = pulse.sign_in(session)
@@ -1155,7 +1187,12 @@ func open_server(verified:Dictionary) -> bool:
 		return false
 	resume_state = identity_reply
 	gate.start(Time.get_ticks_msec())
-	var roles := (await request(101,uid+":"+str(server_id))).get_string_from_utf8()
+	# The roster request hides the waiting overlay as soon as the socket is ready.
+	login_wait = "role_list_sent"
+	var role_gate := gate
+	var roles := Wire.text(await request(101,uid+":"+str(server_id)))
+	if gate!=role_gate:
+		return false
 	identity = uid+":"+str(identity_reply.user)
 	if roles.get_slice(":",0)=="0":
 		return await load_villages()
@@ -1216,7 +1253,7 @@ func enter() -> bool:
 	if map_id<=0:
 		return false
 	var ticks := protocol_ms()*10000
-	var synced := (await request(105,"%d:%d"%[role_id,ticks])).get_string_from_utf8()
+	var synced := Wire.text(await request(105,"%d:%d"%[role_id,ticks]))
 	if synced.get_slice(":",0)!=str(role_id):
 		return false
 	timing.sync_reply(role_id,synced,protocol_ms()*10000)
@@ -1227,7 +1264,7 @@ func enter() -> bool:
 	return true
 
 func begin_play() -> bool:
-	var played := (await request(106,str(role_id))).get_string_from_utf8()
+	var played := Wire.text(await request(106,str(role_id)))
 	active = played == str(role_id) and not transfer
 	if route.pending:
 		return active
@@ -1258,6 +1295,9 @@ func write_frame(packet:PackedByteArray) -> Error:
 		return ERR_INVALID_DATA
 	return socket.write(packet)
 
+func send_test(message:String) -> bool:
+	return send_text(Diagnostics.TEST,Diagnostics.ascii(message))
+
 func send_text(command:int,body:String) -> bool:
 	if write_frame(Wire.encode(command,body,Time.get_ticks_msec()))!=OK:
 		return false
@@ -1284,8 +1324,18 @@ func vitals() -> Dictionary:
 		"limits":[character[17],character[19],character[21],character[44]]}
 
 func load_villages() -> bool:
+	var role_gate := gate
 	var response := await request(40000,identity)
-	villages = Creation.villages(response.get_string_from_utf8())
+	if gate!=role_gate:
+		return false
+	gate.village_error = ""
+	villages = Creation.villages(Wire.text(response))
+	if response.is_empty():
+		return false
+	failure = ""
+	failure_title = ""
+	if villages.is_empty():
+		gate.village_error = "Không thể tải dữ liệu danh sách tân thủ thôn. Hãy thử lại lần nữa."
 	return not villages.is_empty()
 
 func create_role(data:Dictionary) -> bool:
@@ -1293,7 +1343,7 @@ func create_role(data:Dictionary) -> bool:
 		return false
 	var body := Creation.request(identity,data.sex,data.nickname,server_id,data.village)
 	note_server()
-	var result := (await request(102,body)).get_string_from_utf8()
+	var result := Wire.text(await request(102,body))
 	failure = Creation.error(result)
 	if not result.is_empty() and not failure.is_empty():
 		gate.reject(failure,"Lỗi thao tác")
@@ -1354,7 +1404,6 @@ func report_position(point:Vector2,now:int=Time.get_ticks_msec()) -> bool:
 	if not text.is_empty() and not send_text(613,text):
 		return false
 	if timing.expired(OS.is_debug_build()):
-		const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
 		Diagnostics.report("log",Diagnostics.Event.PING_TIMEOUT)
 		return false
 	var sync := timing.clock_request(role_id,protocol_ms())
@@ -1387,7 +1436,7 @@ func portal(data:Dictionary) -> bool:
 
 func send_conversion(data:Dictionary) -> bool:
 	if perf.enabled:
-		perf.portal(data.map,data.key,data.get("attempt",0),data)
+		perf.portal(data.map,data.key,data.get("attempt",0),data,map_id)
 	var body := Proto.encode("scmap_change",{1:role_id,2:data.key,3:data.map,4:data.x,5:data.y,8:data.get("attempt",0)})
 	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 
@@ -1452,7 +1501,7 @@ func receive_motion(command:int,payload:PackedByteArray):
 		return
 	var id:int = message[1]
 	if command==45019 and id==role_id and perf.enabled:
-		perf.receive(124)
+		perf.receive(124," signal=leader_speed_update")
 	if population.monsters.has(id):
 		var creature:Dictionary = population.monsters[id]
 		if command==413 or command==45019:
@@ -1504,7 +1553,7 @@ func receive_player(command:int,payload:PackedByteArray):
 	var queue = bot_stage if command in [50073,50074] else player_stage
 	var actors := bots if command in [50073,50074] else peers
 	if command in [127,50074]:
-		var parts := payload.get_string_from_utf8().split(":")
+		var parts := Wire.text(payload).split(":")
 		if parts.size()==2 and parts[0].is_valid_int() and parts[1].is_valid_int():
 			var key := parts[0].to_int()
 			if (command==127 or parts[1].to_int()==map_id) and actors.erase(key):
@@ -1532,7 +1581,7 @@ func receive_player(command:int,payload:PackedByteArray):
 
 func receive_task(command:int,body:PackedByteArray):
 	if command==139:
-		var args := body.get_string_from_utf8().split(":")
+		var args := Wire.text(body).split(":")
 		if args.size()!=5:
 			return
 		var values := []
@@ -1713,7 +1762,7 @@ func skill_visual(code:int,body:PackedByteArray):
 
 func ground_visual(code:int,body:PackedByteArray):
 	if code==50013:
-		var fields := body.get_string_from_utf8().split(":")
+		var fields := Wire.text(body).split(":")
 		if fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int():
 			flights.append({"remove":fields[0].to_int()})
 		return
@@ -1731,6 +1780,11 @@ func take_skill_events() -> Array:
 	var result := skill_events
 	skill_events = []
 	return result
+
+# Achievement and level share the cast-effect queue. Level changes are
+# the only source wired in the upstream network handler.
+func advance_effect(achievement:=false):
+	level_events.append(88 if achievement else 86)
 
 func take_levels() -> Array:
 	var result := level_events

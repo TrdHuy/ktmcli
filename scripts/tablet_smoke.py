@@ -147,6 +147,7 @@ class Tablet:
 
     def start(self, guest=None, perf=False, login_audio=False):
         self.since = self.shell("date", "+%s.000").strip()
+        self.start_since = self.since
         self.shell(
             "am",
             "start",
@@ -205,6 +206,21 @@ class Tablet:
                 self.walk_through_gate(*leg, evidence if index == 0 else None)
                 self.verify_perf(perf)
         print(f"PASS gate transfers {count * 2}", flush=True)
+
+    def verify_framing(self, mode, navigation=False, tcp=False):
+        lines = self.shell("logcat", "-d", "-T", self.start_since, f"--pid={self.pid}", "-s", "godot")
+        verify_framing_log(lines, mode)
+        if tcp:
+            verify_tcp_log(lines)
+            print("PASS KTM_TCP native TX RX and dispatch", flush=True)
+        if navigation:
+            if any("KTM_ROUTE "+error in lines for error in ("missing","invalid","mismatch")):
+                raise RuntimeError("Native routing failed or disagreed with the reference")
+            if f"KTM_ROUTE {mode} cells" not in lines:
+                raise RuntimeError("Missing native grid route marker")
+            print(f"PASS KTM_ROUTE {mode} cells", flush=True)
+
+        print(f"PASS KTM_FRAME {mode} TX RX", flush=True)
 
     def verify_perf(self, enabled):
         lines = self.shell(
@@ -289,6 +305,19 @@ class Tablet:
 
 
 
+def verify_tcp_log(lines):
+    if lines.count("KTM_TCP native TX RX") < 2 or "KTM_FRAME native dispatch" not in lines:
+        raise RuntimeError("Missing native TCP or dispatch markers")
+
+
+def verify_framing_log(lines, mode):
+    if "KTM_FRAME mismatch" in lines or "KTM_FRAME missing" in lines:
+        raise RuntimeError("Native framing failed or disagreed with the reference")
+    for direction in ("TX", "RX"):
+        if f"KTM_FRAME {mode} {direction}" not in lines:
+            raise RuntimeError(f"Missing {mode} framing marker for {direction}")
+
+
 def exercise(device, args):
     region = device.start(args.guest, args.perf, args.login_audio)
     device.capture(args.evidence)
@@ -327,6 +356,8 @@ def run(device, args):
     device.connect()
     try:
         exercise(device, args)
+        if getattr(args, "framing", None):
+            device.verify_framing(args.framing, args.navigation, args.native_tcp)
     finally:
         failure = sys.exc_info()[1]
         try:
@@ -344,6 +375,9 @@ def terminate(signum, _frame):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
+    p.add_argument("--native-tcp", action="store_true", help="Require transport markers from both QA connections")
+    p.add_argument("--navigation", action="store_true", help="Require a native route across grid cells")
+    p.add_argument("--framing", choices=("native", "compare"))
     p.add_argument(
         "--perf",
         action="store_true",
@@ -378,6 +412,10 @@ if __name__ == "__main__":
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     args = p.parse_args()
+    if args.native_tcp and args.framing != "native":
+        p.error("--native-tcp requires --framing native")
+    if args.navigation and not (args.framing and args.gates):
+        p.error("--navigation requires --framing and --gates")
     if args.item_image and (args.gates or args.clock):
         p.error("--item-image ends the run before gates and clock checks")
     if args.gate_rounds is not None and (not args.gates or args.gate_rounds < 1):

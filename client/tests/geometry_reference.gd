@@ -26,7 +26,8 @@ static func parabola(samples,actual,expected,label:String):
 	else:
 		assert(vertex.distance_to(vector(expected.Vertex))<maxf(0.01,vertex.length()*0.0001),label)
 
-static func check(path:String,geo,samples) -> int:
+static func check(path:String,geo,samples,crowd) -> int:
+	crowd.units = [[7,42,"",0,0,2,false]]
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while file.get_position()<file.get_length():
@@ -34,6 +35,8 @@ static func check(path:String,geo,samples) -> int:
 		if row.has("from"):
 			assert(geo.turn_steps(int(row.from),int(row.to))==row.turns.map(func(n): return int(n)),str(row))
 		elif row.has("degree"):
+			crowd.watch(7,vector(row.ray),count)
+			assert(crowd.watching[7].direction==row.facing,str([row.degree,row.facing,crowd.watching[7].direction]))
 			var dir := int(row.dir)
 			assert(geo.octant(row.degree)==row.octant and geo.sector(row.degree)==row.sector)
 			assert(geo.axis(dir)==vector(row.eight) and geo.axis(dir,16)==vector(row.sixteen))

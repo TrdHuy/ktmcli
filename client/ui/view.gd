@@ -158,6 +158,7 @@ func _ready():
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
+	team.dialog.panel.add_theme_stylebox_override("panel",surface)
 	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,level_up,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,inspection,item_details,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
@@ -224,7 +225,7 @@ func update_launchers():
 	team.launcher.visible = available
 	agenda.open.visible = false
 	nearby.launch.visible = available
-	board.panel.visible = board.active and not nearby.panel.visible
+	board.sync_nearby(nearby.panel.visible)
 	nearby.enemies.visible = available
 	nearby.target.visible = available and nearby.target.role>0
 	people.launch.visible = false
@@ -254,6 +255,8 @@ func sync_admin(data:Dictionary):
 	if opening or admin_sheet.visible:
 		for message in admin_sheet.refresh(data,opening):
 			notice(message)
+		events.append_array(admin_sheet.submissions)
+		admin_sheet.submissions.clear()
 
 func layout(view:Vector2,margin:=0.0):
 	if admin_visible():
@@ -333,6 +336,8 @@ func present_prompt(row:Dictionary):
 		message_box.present(row)
 
 func drain() -> Array:
+	if form.selection_error and not client_dialog.visible:
+		client_dialog.present(form.take_selection_error())
 	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
 		if ad.inspection:
 			events.append(ad.inspection)
@@ -409,7 +414,9 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
-	var blocking:bool = data.get("web_retry",false) or data.reason in ["missing_pack","pack_exhausted","browser_storage"]
+	var blocking:bool = data.get("web_retry",false) or data.reason in ["app_update","missing_pack","pack_exhausted","browser_storage"]
+	if data.reason=="app_update":
+		startup.release()
 	if data.has("pack_retry") or blocking:
 		var notice := preload("res://ui/download_notice.gd").describe(data)
 		if client_dialog.current!=notice:
@@ -432,6 +439,8 @@ func show_update_status(data:Dictionary):
 		button.text = "Thoát"
 
 func show_session(data:Dictionary):
+	if data.phase!="roster" and client_dialog.current.has("selection"):
+		client_dialog.dismiss()
 	if data.phase!="playing":
 		admin_open = false
 		if admin_visible():
@@ -484,7 +493,6 @@ func show_session(data:Dictionary):
 		hotkeys.hide()
 		hotkeys.events.clear()
 		skill_tree.panel.hide()
-		skill_tree.prompt.hide()
 		guild.panel.hide()
 		family.panel.hide()
 		if data.phase!="loading_region":
@@ -532,6 +540,7 @@ func show_session(data:Dictionary):
 		chat.panel.hide()
 		if data.phase=="guest":
 			profile.gear.reserve.button_pressed = false
+			board.event_enabled = false
 			chat.reset()
 	offline.display("" if data.phase=="reconnecting" else data.phase)
 	access.visible = data.enabled and data.phase in ["guest","lost"]
@@ -564,7 +573,7 @@ func show_session(data:Dictionary):
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
 		if data.phase=="guest":
 			hint.text = ""
-		elif not data.get("failure","").is_empty():
+		elif data.phase!="creation" and not data.get("failure","").is_empty():
 			notice(data.failure)
 
 func notice(message:String):
@@ -591,6 +600,7 @@ func set_riding(riding:bool):
 
 func open(textures:Dictionary):
 	cover.textures = textures
+	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
 	access.decorate(textures.get("login_controls"))
 	access.glyphs.sheet = textures.get("challenge_glyphs")

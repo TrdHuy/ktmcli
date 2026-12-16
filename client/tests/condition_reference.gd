@@ -15,6 +15,8 @@ static func check(path:String,root,field) -> int:
 	var motion := Motion.new()
 	while rows.get_position()<rows.get_length():
 		var row:Dictionary = JSON.parse_string(rows.get_line())
+		if row.get("timing"):
+			timing(game.Conditions,row.timing)
 		if row.has("mode"):
 			game.conditions = game.Conditions.new()
 			game.conditions.change({2:int(row.key),3:1.0,4:1,5:0,6:0},Vector2.ZERO,motion)
@@ -48,3 +50,20 @@ static func check(path:String,root,field) -> int:
 		count += 1
 	game.free()
 	return count
+
+static func timing(states,rows:Array):
+	var motion := Motion.new()
+	for row in rows:
+		var body = states.new()
+		var key := int(row.key)
+		body.change({2:key,3:row.duration,4:1},Vector2.ZERO,motion)
+		var frame := 0
+		var wound := 0.0
+		while body.active.has(key) and frame<row.fps*4:
+			body.advance(1.0/row.fps)
+			frame += 1
+			if frame==1:
+				wound = body.active.get(states.HURT,0.0)
+		assert(frame==row.frame,str([row,frame]))
+		assert(is_equal_approx(wound,row.hurt),str([row,wound]))
+	print("PASS status lifetimes ",rows.size())

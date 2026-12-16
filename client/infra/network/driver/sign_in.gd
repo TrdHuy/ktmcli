@@ -1,6 +1,9 @@
 extends RefCounted
 
+const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Account = preload("res://infra/network/driver/account.gd")
+const Roster = preload("res://infra/network/driver/roster.gd")
+const SPACES := "\t\n\u000b\f\r \u0085\u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
 const CONNECT := "Không thể đăng nhập. Hãy kiểm tra kết nối mạng."
 const FAILED := "Đăng nhập thất bại, vui lòng thử lại sau."
 const MAINTENANCE := "Server đang bảo trì, vui lòng thử lại sau."
@@ -32,10 +35,8 @@ static func verify(fields:Dictionary) -> Dictionary:
 		"-4":
 			return {"error":"Tài khoản hiện đang bị khóa, vui lòng liên hệ bộ phận hỗ trợ để được giúp đỡ."}
 	if uid.begins_with("-3"):
-		var part := uid.get_slice(":",1).strip_edges() if uid.contains(":") else ""
-		var wait := int(part) if part.is_valid_int() else 0
-		if wait< -2147483648 or wait>2147483647:
-			wait = 0
+		var part := uid.get_slice(":",1).lstrip(SPACES).rstrip(SPACES) if uid.contains(":") else ""
+		var wait := part.to_int() if part.is_valid_int() and Roster.fits_integer(part) else 0
 		return {"error":"Tài khoản hiện bị khóa đăng nhập, hãy thử lại sau %d giây nữa."%wait}
 	# Never let a missing flag silently inherit the model's default.
 	if not fields.has_all([2,3,4,5]) or data.mode not in ["0","1"]:
@@ -55,11 +56,11 @@ static func ticket(fields:PackedStringArray,expected:String) -> Dictionary:
 	match fields[0]:
 		"-1":
 			return {"error":"Tài khoản hoặc mật khẩu nhập vào không chính xác."}
-		"-2":
+		_ when fields[0]==str(Reply.Ticket.OLD_CLIENT):
 			return {"error":"Phiên bản Client đã cũ, hãy tiến hành cập nhật trước tiên."}
-		"-100":
+		_ when fields[0]==str(Reply.Ticket.EXPIRED):
 			return {"error":"Phiên đăng nhập đã hết hạn, hãy thoát và tiến hành đăng nhập lại."}
-		"-11005":
+		_ when fields[0]==str(Reply.World.DISABLED):
 			return {"error":UNREACHABLE}
 	if fields.size()!=4 or fields[0]!=expected or not fields[1] or not fields[2] or fields[3] not in ["0","1"]:
 		return {"error":INTERRUPTED}

@@ -44,7 +44,11 @@ static func run(root,Field,Spells):
 	var crowd = game.sprites.crowd
 	var actor := [20,9,true]
 	var npc := [20,9,false]
-	crowd.players[actor] = {}
+	var pool = crowd.clocks(actor)
+	var free_before:int = pool.idle.size()
+	var clock = pool.take()
+	clock.cursor = 7
+	crowd.players[actor] = clock
 	crowd.previous[actor] = "9/0/attack1"
 	crowd.previous[npc] = "9/0/normalstand1"
 	state.population = {"inserted":20}
@@ -52,6 +56,8 @@ static func run(root,Field,Spells):
 	row[17] = 0
 	game.creature_step(state,0)
 	assert(not magic.auras and not crowd.players.has(actor))
+	assert(pool.idle.size()==free_before and is_same(pool.idle.back(),clock))
+	assert(clock.cursor==0)
 	assert(not crowd.previous.has(actor) and crowd.previous.has(npc))
 	game.receive_casts(state)
 	state.population = {}

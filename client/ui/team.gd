@@ -19,8 +19,9 @@ var areas := {}
 var cards := {}
 var art := TextureRect.new()
 var display_order := []
-var dialog := Panel.new()
-var question := Label.new()
+var invitation := CanvasLayer.new()
+var dialog := preload("res://ui/message_box.gd").new()
+var shown := {}
 var events := []
 var state := {}
 var me := 0
@@ -90,31 +91,35 @@ func _ready():
 	button(actions,"Nhường đội trưởng","Btn_NhuongDoi","promote")
 	button(actions,"Trục xuất","Btn_TrucXuat","kick")
 	select_tab(0)
-	add_child(dialog)
-	dialog.size = Vector2(520,212)
-	dialog.hide()
-	dialog.add_child(question)
-	question.position = Vector2(16,18)
-	question.size = Vector2(488,104)
-	question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	question.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	action(dialog,"Đồng ý","accept").position = Vector2(64,136)
-	action(dialog,"Từ chối","decline").position = Vector2(302,136)
+	invitation.layer = 2
+	add_child(invitation)
+	invitation.add_child(dialog)
+	invitation.visible = is_visible_in_tree()
+	visibility_changed.connect(func(): invitation.visible = is_visible_in_tree())
+	dialog.accept.pressed.connect(answer)
+	dialog.cancel.pressed.connect(answer)
+
+func display_invitation(row:Dictionary):
+	if shown==row:
+		return
+	dialog.dismiss()
+	dialog.events.clear()
+	shown = row.duplicate()
+	if shown:
+		var who := "[%s]"%shown.name
+		dialog.present({1:0,2:0,3:"Mời vào đội",4:"Người chơi %s mời bạn vào nhóm, đồng ý không?"%who,
+			5:["1"],"highlights":[[who,"66daf4"]]},true)
+
+func answer():
+	if dialog.events:
+		choose("accept" if dialog.events.pop_front().accepted else "decline",-1)
 
 func layout(view:Vector2):
 	size = view
 	launcher.position = Vector2(190,122)
 	panel.scale = Vector2.ONE*minf(view.x/1920.0,view.y/1080.0)
 	panel.position = (view-panel.size*panel.scale)/2
-	dialog.position = (view-dialog.size)/2
-
-func action(parent:Control,text:String,op:String,id:=-1) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(140,50)
-	button.pressed.connect(choose.bind(op,id))
-	parent.add_child(button)
-	return button
+	dialog.layout(view)
 
 func button(parent:Control,caption:String,key:String,op:String) -> Button:
 	var command := SpriteButton.new()
@@ -164,10 +169,11 @@ func choose(op:String,id:int):
 		events.append({"op":"team","action":"close","other":-1})
 		return
 	if op in ["accept","decline"]:
-		if state.invite.is_empty():
+		if not shown:
 			return
-		id = state.invite.from
-		dialog.hide()
+		events.append({"op":"team","action":op,"other":shown.from,"invitation":shown.serial})
+		display_invitation({})
+		return
 	if op in ["approve","reject"]:
 		if not panel.visible or state.is_empty() or state.id==-1 or state.leader!=me:
 			return
@@ -199,9 +205,7 @@ func receive(data:Dictionary,schools:Dictionary={},portraits:Dictionary={},textu
 	mini.apply({"id":data.id,"leader":data.leader,"members":data.get("live",data.members)},me,schools,portraits,textures)
 	var previous := state
 	state = data
-	dialog.visible = not state.invite.is_empty()
-	if dialog.visible:
-		question.text = "Mời vào đội\nNgười chơi [%s] mời bạn vào nhóm, đồng ý không?"%state.invite.name
+	display_invitation(state.invite)
 	if data.get("show_team",false) and not panel.visible:
 		open()
 	elif panel.visible:
@@ -290,7 +294,7 @@ func reset():
 	images = {}
 	cards = {}
 	areas = {}
-	dialog.hide()
+	display_invitation({})
 	panel.hide()
 	state = {}
 	events = []

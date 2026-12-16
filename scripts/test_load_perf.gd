@@ -11,6 +11,7 @@ func check():
 	assert(not Perf.requested(true,"?ktmLoadPerf=10",false))
 	assert(Perf.requested(true,"?x=1&ktmLoadPerf=1",false))
 	assert(Perf.requested(true,"",true))
+	assert(Perf.startup_ms()==-1)
 	var driver := Driver.new()
 	var perf = driver.perf
 	perf.begin("startup")

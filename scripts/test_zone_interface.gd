@@ -55,6 +55,31 @@ func run():
 	assert(game.display[0]==65 and game.display[2]==222 and game.display[3]==1)
 	ui.draw_state({"margin":0})
 	assert(ui.board.panel.visible and not ui.team.mini.visible)
+	# Map 304 shows the board on arrival. Closing Nearby restores the flag
+	# from packet 50063, which has its own lifetime across map transfers.
+	ui.nearby.launch.pressed.emit()
+	ui.draw_state({"margin":0})
+	assert(ui.nearby.panel.visible and not ui.board.panel.visible and not ui.team.mini.visible)
+	ui.nearby.launch.pressed.emit()
+	ui.draw_state({"margin":0})
+	assert(not ui.nearby.panel.visible and not ui.board.panel.visible and ui.team.mini.visible)
+	ui.board.accept(50063,{1:2,2:1})
+	ui.nearby.launch.pressed.emit()
+	ui.draw_state({"margin":0})
+	assert(not ui.board.panel.visible and not ui.team.mini.visible)
+	ui.nearby.launch.pressed.emit()
+	ui.draw_state({"margin":0})
+	assert(ui.board.panel.visible and not ui.team.mini.visible)
+	ui.board.enter_map(6)
+	assert(not ui.board.panel.visible)
+	ui.nearby.launch.pressed.emit()
+	ui.draw_state({"margin":0})
+	ui.nearby.launch.pressed.emit()
+	ui.draw_state({"margin":0})
+	assert(ui.board.panel.visible and not ui.team.mini.visible)
+	ui.board.accept(50063,{1:2,2:0})
+	ui.draw_state({"margin":0})
+	assert(not ui.board.panel.visible and ui.team.mini.visible)
 	assert(ui.layers.main.get_child_count()==initial and ui.chat.history.size()==1)
 	ui.chat.follow([304,100,200],1499)
 	assert(ui.chat.events.is_empty())
@@ -62,8 +87,10 @@ func run():
 	assert(ui.chat.events.pop_front().op=="chat_route")
 
 	# A fresh play zone must not inherit the previous role's click timestamp.
+	ui.board.accept(50063,{1:2,2:1})
 	ui.show_session({"phase":"guest","role":0,"enabled":true})
 	assert(ui.chat.history.is_empty() and not ui.chat.special.visible)
+	assert(not ui.board.event_enabled)
 	role.role = 10
 	role.local_id = 10
 	role.name = "New"

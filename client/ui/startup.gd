@@ -104,7 +104,12 @@ func display(data:Dictionary):
 		update_download(data.progress,Time.get_ticks_msec(),data.get("opening_zip",false))
 	else:
 		lines[0].text = "Phiên bản:"
-		lines[3].text = "%d_%s"%[data.app,data.version]
+		# The version label shows the resource code. Named builds retain
+		# their full identity, while the QA catalogs spell a number as vN.
+		var code:String = data.version.trim_prefix("v")
+		if not code.is_valid_int() or code.begins_with("-") or code.begins_with("+"):
+			code = data.version
+		lines[3].text = "%d_%s"%[data.app,code]
 		var progress:int = data.get("percent",100)
 		var description := CONFIG if data.phase=="ready" else (READING if progress else STARTING)
 		report_config(progress,data.get("message",description))
@@ -118,7 +123,8 @@ func report_config(progress:int,description:String):
 func update_download(meter:Dictionary,now:int,opening:=false):
 	var file := str(meter.file).get_slice("?",0).get_file()
 	lines[0].text = "Đang phân tích dữ liệu..." if file.is_empty() else "Đang tải: %s."%file
-	if opening:
+	# Keep the final archive caption during activation and the success delay.
+	if opening or (meter.files>0 and meter.complete==meter.files and file.get_extension().to_lower()=="zip"):
 		lines[0].text = "Đang giải nén %s."%file
 	if last_bytes_ms<0 or now-last_bytes_ms>=500:
 		last_bytes_ms = now

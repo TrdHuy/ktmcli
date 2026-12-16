@@ -12,6 +12,7 @@ func sample(ms:int) -> Dictionary:
 	return loot.labels[0]
 
 func _initialize():
+	check_drop_slots()
 	zones.resize(256)
 	zones[3*16+9] = 1
 	var row := sample(0)
@@ -63,3 +64,35 @@ func _initialize():
 		assert(not loot.headers[9].toss and loot.headers[9].volume==0.7)
 	print("PASS drop timing")
 	quit()
+
+func check_drop_slots():
+	var ground := preload("res://game/loot.gd").new()
+	var origin := Vector2(0,300)
+	var items := {}
+	var first
+	var clock
+	for i in 21:
+		items[9] = {2:9,3:60,4:100,5:71}
+		ground.project(items,ITEMS,ICONS,origin,AREA,Vector2.ZERO,1.0,null,i*1000)
+		var body = ground.headers[9]
+		if i==0:
+			first = body
+			clock = body.toss
+			body.tint = Color.RED
+			body.depth = 200
+			body.toss.advance(0.3)
+		else:
+			assert(is_same(body,first)==(i==20))
+			assert(is_same(body.toss,clock)==(i==20))
+			assert(body.tint==Color.WHITE and body.depth==0 and body.toss.height==70)
+			assert(body.toss.turns==5 and body.toss.rising and not body.toss.finished)
+			assert(not ground.labels[0].title and is_same(body.row,items[9]))
+	ground.project({},ITEMS,ICONS,origin,AREA,Vector2.ZERO,1.0,null,22000)
+	items.clear()
+	for id in range(1,102):
+		items[id] = {2:id,3:50 if id<101 else 350,4:100,5:71}
+	ground.project(items,ITEMS,ICONS,origin,AREA,Vector2.ZERO,1.0,null,23000)
+	assert(ground.headers.size()==101 and ground.hit(Vector2(350,130))==101)
+	ground.project({},ITEMS,ICONS,origin,AREA,Vector2.ZERO,1.0,null,24000)
+	assert(ground.idle.size()==100 and not ground.headers and not ground.labels)
+	print("PASS reused drop motion and identity, no stale metadata and pickup at capacity")

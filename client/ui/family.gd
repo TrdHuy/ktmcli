@@ -12,7 +12,7 @@ var view_size := Vector2(1280,720)
 var authority := 0
 var actor := 0
 var page := ""
-var decision := {}
+var popup := preload("res://ui/decision_popup.gd").new()
 var panel := Panel.new()
 var rows := Rows.new()
 var entries := []
@@ -26,7 +26,6 @@ var cancel := Button.new()
 var close := Button.new()
 var events := []
 var selected := {}
-var confirming := false
 var joined := false
 var request_state := ""
 var member_id := -1
@@ -41,6 +40,9 @@ func _ready():
 	launch.text = "Gia tộc"
 	launch.pressed.connect(func(): events.append({"op":"family","action":"open"}))
 	add_child(panel)
+	add_child(popup)
+	popup.dialog.accept.pressed.connect(accept_decision)
+	panel.hidden.connect(popup.close)
 	panel.hide()
 	panel.add_child(info)
 	info.hide()
@@ -129,20 +131,14 @@ func dismiss():
 	roster = {}
 	drafts.clear()
 	selected = {}
-	decision = {}
-	confirming = false
 	panel.hide()
 
 func back():
+	if popup.dialog.visible:
+		popup.close()
+		return
 	remember()
-	if confirming:
-		confirming = false
-		rows.show()
-		message.text = selected[5]
-		submit.text = "Xin gia nhập"
-	elif page in ["admit","deny"]:
-		show_requests(selected[2])
-	elif roster and page!="members":
+	if roster and page!="members":
 		display_team()
 	else:
 		dismiss()
@@ -163,7 +159,7 @@ func fill(mode:String,data:Array):
 		row.pressed.connect(select.bind(i))
 
 func select(index:int):
-	if index<0 or index>=entries.size() or not rows.visible:
+	if popup.dialog.visible or index<0 or index>=entries.size() or not rows.visible:
 		return
 	var entry:Dictionary = entries[index]
 	if page=="members" and not can_manage(entry):
@@ -183,6 +179,8 @@ func select(index:int):
 			message.text = selected[5]
 
 func apply():
+	if popup.dialog.visible or not panel.visible:
+		return
 	match page:
 		"notice","condition":
 			var normalized := editor.normalized()
@@ -197,25 +195,34 @@ func apply():
 		"list":
 			if joined or selected.is_empty():
 				return
-			if selected[7]<30 and not confirming:
-				confirming = true
-				rows.hide()
-				message.text = "Xác nhận xin vào gia tộc [%s] không?"%selected[2]
-				submit.text = "Đồng ý"
+			var order := {"op":"family","action":"join","id":selected[1]}
+			if selected[7]>=30:
+				# The driver emits the full-family notice without sending a request.
+				events.append(order)
 				return
-			events.append({"op":"family","action":"join","id":selected[1]})
-			if confirming:
-				back()
-		_:
-			if decision.is_empty():
-				return
-			events.append(decision.merged({"op":"family","confirmed":true}))
-			if page=="quit":
+			var tag := "[%s]"%selected[2]
+			popup.confirm("Thông báo","Xác nhận xin vào gia tộc %s không?"%tag,order,[[tag,"ffff00"]])
+
+func accept_decision():
+	var order := popup.confirmed()
+	if not order or not panel.visible:
+		return
+	match order.action:
+		"join":
+			if page=="list" and not joined and selected.get(1)==order.id:
+				events.append(order)
+		"quit":
+			if authority!=1 and roster and roster[7]:
+				events.append(order)
 				dismiss()
-			elif page in ["admit","deny"]:
-				request_state = page
-				show_requests(selected[2])
-			else:
+		"admit","deny":
+			if page=="requests" and authority in [1,2] and not request_state and selected.get(2)==order.id:
+				events.append(order)
+				request_state = order.action
+				show_requests(order.id)
+		"kick","appoint":
+			if can_manage(selected) and selected[1]==order.id:
+				events.append(order)
 				display_team()
 
 func receive(state:Dictionary,schools:Dictionary={},sheet:Texture2D=null):
@@ -239,8 +246,7 @@ func receive(state:Dictionary,schools:Dictionary={},sheet:Texture2D=null):
 	panel.show()
 	controls.visible = not roster.is_empty()
 	configure(controls.visible)
-	confirming = false
-	decision = {}
+	popup.close()
 	message.text = ""
 	creator.visible = state.mode=="create"
 	if roster:
@@ -309,7 +315,6 @@ func display_summary(sheet:Texture2D):
 
 func display_team():
 	selected = {}
-	decision = {}
 	editor.hide()
 	submit.hide()
 	fill("members",roster[7])
@@ -358,7 +363,6 @@ func request_actions():
 		option("Từ chối","deny").disabled = request_state=="deny"
 
 func show_requests(preferred:=-1):
-	decision = {}
 	editor.hide()
 	submit.hide()
 	fill("requests",roster[9])
@@ -374,7 +378,7 @@ func show_requests(preferred:=-1):
 	request_actions()
 
 func choose(action:String,rank:=0):
-	if not panel.visible or not roster or (authority not in [1,2] and action!="quit"):
+	if popup.dialog.visible or not panel.visible or not roster or (authority not in [1,2] and action!="quit"):
 		return
 	if action in ["kick","ranks","appoint"] and not can_manage(selected):
 		return
@@ -394,6 +398,9 @@ func choose(action:String,rank:=0):
 			message.show()
 			message.text = "Không có dữ liệu!"
 			return
+	if action in ["quit","admit","deny","kick","appoint"]:
+		confirm_action(action,rank)
+		return
 	remember()
 	section(action)
 	reset_actions()
@@ -415,14 +422,24 @@ func choose(action:String,rank:=0):
 				option(Rows.rank_name(1),"appoint",1)
 				option(Rows.rank_name(2),"appoint",2)
 			option(Rows.rank_name(0),"appoint")
-		_:
-			decision = {"action":action,"rank":rank}
-			if action=="quit":
-				message.text = "Xác nhận thoát khỏi gia tộc?"
-			elif action in ["admit","deny"]:
-				decision.id = selected[2]
-				message.text = "Xác nhận %s người chơi [%s] gia nhập gia tộc?"%["cho" if action=="admit" else "từ chối",selected[3]]
-			else:
-				decision.id = selected[1]
-				message.text = "Xác nhận trục xuất [%s] khỏi gia tộc?"%selected[2] if action=="kick" else "Xác nhận bổ nhiệm [%s] thành %s?"%[selected[2],Rows.rank_name(rank)]
-			submit.show()
+
+func confirm_action(action:String,rank:int):
+	var order := {"op":"family","action":action,"rank":rank}
+	if action=="quit":
+		popup.confirm("Thông báo","Xác nhận thoát khỏi gia tộc?",order)
+		return
+	var applicant := action in ["admit","deny"]
+	order.id = selected[2] if applicant else selected[1]
+	var tag := "[%s]"%(selected[3] if applicant else selected[2])
+	var spans := [[tag,"0ac6ff"]]
+	var text:String
+	match action:
+		"admit","deny":
+			text = "Xác nhận %s người chơi %s gia nhập gia tộc?"%["cho" if action=="admit" else "từ chối",tag]
+		"kick":
+			text = "Xác nhận trục xuất %s khỏi gia tộc?"%tag
+		"appoint":
+			var title_name := Rows.rank_name(rank)
+			text = "Xác nhận bổ nhiệm %s thành %s?"%[tag,title_name]
+			spans.append([title_name,"ffa500"])
+	popup.confirm("Thông báo",text,order,spans)

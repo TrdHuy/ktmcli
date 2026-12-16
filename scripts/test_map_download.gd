@@ -31,6 +31,7 @@ func verify():
 	root.add_child(transfer)
 	await check_shared(transfer,scene.infra)
 	transfer.free()
+	check_retry_dialog(scene)
 	check_queue(scene)
 	check_notification(scene.infra)
 	await check_failures()
@@ -66,6 +67,34 @@ func check_shared(transfer:Transfer,infra):
 	assert("5 lần" in foreground.map_error and not foreground.has("retry_message"))
 	infra.loading = {}
 
+func check_retry_dialog(scene):
+	const Retry = preload("res://infra/content/map_retry.gd")
+	var dialog = scene.ui.client_dialog
+	var transfer := {"name":"X","actors":false,"total":100,"done":0}
+	scene.infra.loading = transfer
+	for unpack in [false,true]:
+		assert(Retry.retry(transfer,9,1,5,unpack))
+		scene.show_scene_retry("loading_region",scene.infra.loading_status())
+		assert(dialog.visible and dialog.current.has("map_retry"))
+		assert(dialog.current.title==("Lỗi giải nén" if unpack else "Lỗi tải tài nguyên"))
+		assert(dialog.current.content.contains("1/5") and not dialog.accept.visible and not dialog.cancel.visible)
+		dialog.reply(true)
+		assert(dialog.visible and not dialog.events)
+		transfer.erase("retry_message")
+		scene.show_scene_retry("loading_region",scene.infra.loading_status())
+		assert(not dialog.visible)
+	assert(Retry.retry(transfer,9,2,5))
+	scene.show_scene_retry("loading_region",scene.infra.loading_status())
+	assert(dialog.current.content.contains("2/5"))
+	scene.show_scene_retry("lost")
+	assert(not dialog.visible)
+	dialog.present(preload("res://app/client_dialog.gd").message("Khác","Thông báo",{}))
+	scene.show_scene_retry("loading_region",scene.infra.loading_status())
+	scene.show_scene_retry("playing")
+	assert(dialog.visible and dialog.current.content=="Khác")
+	dialog.dismiss()
+	scene.infra.loading = {}
+
 func change(scene,phase:String):
 	var data := {"phase":phase,"role":7,"enabled":true,"name":"Test","bonus_updates":[]}
 	scene.ui.show_session(data)
@@ -90,11 +119,11 @@ func check_queue(scene):
 	assert(second.id==13 and second.token!=first.token)
 	change(scene,"loading_region")
 	panel.finish(second.token,"download")
-	assert(not panel.prompt.visible and not scene.ui.drain())
+	assert(not panel.prompt.dialog.visible and not scene.ui.drain())
 	change(scene,"playing")
-	assert(panel.prompt.visible)
-	panel.prompt.hide()
-	panel.prompt.confirmed.emit()
+	assert(panel.prompt.dialog.visible)
+	assert(panel.prompt.dialog.cancel.visible)
+	panel.prompt.dialog.accept.pressed.emit()
 	var retry:Dictionary = scene.ui.drain().pop_front()
 	assert(retry.id==13 and panel.state.completed==1)
 	change(scene,"loading_region")
@@ -142,7 +171,12 @@ func check_failures():
 	await session.finish_region(false,false,progress.map_error)
 	assert(session.phase=="resource_error" and session.driver.failure==progress.map_error)
 	var dialog := preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure)
-	assert(dialog.ok.op=="exit_game")
+	assert(dialog.ok.op=="exit_game" and dialog.title=="Lỗi tải tài nguyên")
+	session.phase = "loading_region"
+	assert(not preload("res://infra/content/map_retry.gd").retry(progress,9,5,5,true))
+	await session.finish_region(false,false,progress.map_error,progress.map_title)
+	dialog = preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure,session.driver.failure_title)
+	assert(dialog.title=="Lỗi giải nén" and dialog.ok.op=="exit_game")
 	session.phase = "loading_region"
 	await session.finish_region(false)
 	assert(session.phase=="lost")

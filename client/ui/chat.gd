@@ -17,9 +17,7 @@ var recipient := LineEdit.new()
 var confirm := Button.new()
 var close_picker := Button.new()
 var close := Button.new()
-var discard := ColorRect.new()
-var abandon := Button.new()
-var resume := Button.new()
+var popup := preload("res://ui/decision_popup.gd").new()
 var hide_stickers := Button.new()
 var displayed := []
 var target := Label.new()
@@ -41,7 +39,6 @@ var special := RichTextLabel.new()
 var remaining := 0.0
 var locate := Button.new()
 var send := Button.new()
-var clear_all := ConfirmationDialog.new()
 
 var voice = preload("res://ui/voice_chat.gd").new()
 var numeric_voice_tag := RegEx.create_from_string('<link="VoiceChat_([0-9]+)">')
@@ -64,9 +61,8 @@ func _ready():
 	close.pressed.connect(request_close)
 	var clear := Button.new()
 	clear.text = "Xóa"
-	add_child(clear_all)
-	clear_all.dialog_text = "Xác nhận xóa toàn bộ tin nhắn?"
-	clear_all.confirmed.connect(clear_history)
+	add_child(popup)
+	popup.dialog.accept.pressed.connect(resolve_prompt)
 	clear.pressed.connect(ask_clear)
 	for i in [11,5,4,6,3,2,8,10,9,7,0]:
 		filters.add_item(NAMES[i],i)
@@ -114,7 +110,6 @@ func _ready():
 
 	build_picker()
 	panel.add_child(voice)
-	build_discard()
 	panel.hidden.connect(cleanup)
 
 func build_picker():
@@ -162,44 +157,30 @@ static func normalize(text:String) -> String:
 func confirm_private():
 	var name_to := normalize(recipient.text)
 	if name_to.is_empty():
-		events.append({"op":"chat_warning","message":"Hãy nhập vào tên người chơi muốn chat cùng, sau đó ấn OK!"})
+		popup.notice("Hãy nhập vào tên người chơi muốn chat cùng, sau đó ấn OK!")
 	elif name_to==me:
-		events.append({"op":"chat_warning","message":"Không thể tự chat mật với bản thân mình!"})
+		popup.notice("Không thể tự chat mật với bản thân mình!")
 	else:
 		last_private = name_to
 		target.text = name_to
 		select_channel(7)
 
-func build_discard():
-	panel.add_child(discard)
-	discard.size = panel.size
-	discard.color = Color("111720ee")
-	discard.hide()
-	var warning := Label.new()
-	warning.text = "Nội dung Chat vẫn chưa được gửi. Xác nhận thoát?"
-	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	warning.position = Vector2(0,185)
-	warning.size = Vector2(panel.size.x,60)
-	discard.add_child(warning)
-	for button in [abandon,resume]:
-		discard.add_child(button)
-		button.size = Vector2(196,60)
-	abandon.text = "Đồng ý"
-	abandon.position = Vector2(228,290)
-	resume.text = "Hủy bỏ"
-	resume.position = Vector2(452,290)
-	abandon.pressed.connect(panel.hide)
-	resume.pressed.connect(discard.hide)
+func resolve_prompt():
+	match popup.confirmed().get("action",""):
+		"discard":
+			panel.hide()
+		"clear":
+			clear_history()
 
 func request_close():
 	if draft.text.is_empty():
 		panel.hide()
 	else:
-		discard.show()
+		popup.confirm("Thông báo","Nội dung Chat vẫn chưa được gửi. Xác nhận thoát?",
+			{"action":"discard"},[["thoát","ffff00"]])
 
 func cleanup():
-	discard.hide()
-	clear_all.hide()
+	popup.close()
 	picker.hide()
 	stickers.hide()
 	draft.clear()
@@ -223,7 +204,7 @@ func layout(view:Vector2):
 	panel.position = (view-panel.size)/2
 
 func ask_clear():
-	clear_all.popup_centered()
+	popup.confirm("Thông báo","Xác nhận xóa toàn bộ tin nhắn?",{"action":"clear"})
 
 func set_stickers(sheet):
 	stickers.clear()
@@ -487,14 +468,15 @@ func change(value:String):
 func submit():
 	var kind := selected_channel
 	if draft.text.is_empty():
+		popup.notice("Hãy nhập vào nội dung chat.")
 		return
 	if kind==7:
 		target.text = normalize(target.text)
 		if target.text==me and not me.is_empty():
-			events.append({"op":"chat_warning","message":"Không thể tự chat mật với bản thân mình!"})
+			popup.notice("Không thể tự chat mật với bản thân mình!")
 			return
 	if kind==7 and target.text.is_empty():
-		events.append({"op":"chat_warning","message":"Không có tên người chơi cần gửi tin mật!"})
+		popup.notice("Không có tên người chơi cần gửi tin mật!")
 		return
 	var clean := RegEx.create_from_string("<[a-zA-Z/].*?>").sub(draft.text,"",true)
 	clean = normalize(clean)

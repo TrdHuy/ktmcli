@@ -1,11 +1,12 @@
 script	milestone	destination	state	evidence	unity_sources
 client/app/access.gd	M4	ktmcore/session	TODO	-	-
 client/app/boot/config.gd	M10	ktmcli/app	TODO	-	-
+client/app/boot/store_update.gd	M10	ktmcli/app	TODO	-	-
 client/app/client_dialog.gd	M10	ktmcli/app	TODO	-	-
 client/app/flow.gd	M4	ktmcore/session	TODO	-	-
 client/app/retained_nodes.gd	M10	ktmcli/app	TODO	-	Assets/Scripts/FSPlay/Common/DontUnloadObject.cs
 client/app/validation.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs
-client/check.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/BrowserPcmAudioTests.cs|Assets/Tests/Editor/ResourceUpdateTests.cs
+client/check.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
 client/game/actors/character_action.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs
 client/game/actors/character_cycle.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs
 client/game/actors/character_display.gd	M10	ktmcli/game	TODO	-	-
@@ -16,9 +17,9 @@ client/game/actors/conditions.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPla
 client/game/actors/crowd.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Setting.cs
 client/game/actors/display_queue.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_Define.cs|Assets/Scripts/FSPlay/KiemVu/Logic/BackgroundWork/KTBackgroundWorkManager_ExecuteSystemSetting.cs
 client/game/actors/drop_draw.gd	M10	ktmcli/game	TODO	-	-
-client/game/actors/effect_state.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletExplodeEffectAnimation2D.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/EffectAnimation2D.cs
+client/game/actors/effect_state.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletExplodeEffectAnimation2D.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/EffectAnimation2D.cs
 client/game/actors/equipment_glow.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/SpriteGlow/Runtime/SpriteGlowEffect.cs|Assets/Plugins/SpriteGlow/Runtime/SpriteGlowMaterial.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Setting.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/WeaponEnhanceEffect/WeaponEnhanceEffect_Particle.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/WeaponEnhanceEffect/WeaponEnhanceEffect_Particle_Setting.cs
-client/game/actors/magic.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Buff.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Effect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Effect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action_Process.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Bullet.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletAnimation2D.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Boss.cs
+client/game/actors/magic.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Buff.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Effect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Effect/Effect_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Effect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/Bullet/Bullet_Action_Process.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/ExplodeEffect/ExplodeEffect_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Bullet.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/BulletAnimation2D.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Boss.cs
 client/game/actors/map_entry.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene.cs|Assets/Tests/Editor/AnimationLoadTests.cs
 client/game/actors/monster_action.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/monster_player.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Render/MonsterAnimation2D.cs
@@ -28,7 +29,7 @@ client/game/actors/other_actions.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay
 client/game/actors/portals.gd	M6	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/GameEngine/Teleport/GTeleport.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_DisplayUI.cs
 client/game/actors/presentation.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/ElementData.cs
 client/game/actors/resident_opacity.gd	M10	ktmcli/game	TODO	-	-
-client/game/actors/scene_marks.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Debug/DebugObject.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Debug.cs
+client/game/actors/scene_marks.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Debug/DebugObject.cs
 client/game/actors/scene_objects.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs
 client/game/actors/selection.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs
 client/game/actors/skill_timing.gd	M7	ktmcore/gameplay	TODO	-	-
@@ -73,7 +74,7 @@ client/game/geometry.gd	M6	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/
 client/game/geometry_samples.gd	M10	ktmcli/game	TODO	-	-
 client/game/ground_press.gd	M10	ktmcli/game	TODO	-	-
 client/game/hits.gd	M7	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs
-client/game/hunt.gd	M7	ktmcore/gameplay	TODO	-	Assets/Tests/PlayMode/ClientUiSmokeTests.cs
+client/game/hunt.gd	M7	ktmcore/gameplay	TODO	-	-
 client/game/input/fitted_box.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FitCollider2D.cs
 client/game/input/pad.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs|Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs
 client/game/input/world_click.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Interface/IEvent.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ClickableCollider2D.cs
@@ -114,7 +115,7 @@ client/game/stall_items.gd	M9	ktmcore/gameplay	TODO	-	-
 client/game/stall_poses.gd	M9	ktmcore/gameplay	TODO	-	-
 client/game/submission.gd	M8	ktmcore/gameplay	TODO	-	-
 client/game/task_box.gd	M8	ktmcore/gameplay	TODO	-	-
-client/game/tasks.gd	M8	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/GameEngine/Data/GData.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs|Assets/Tests/Editor/GameplayStateTests.cs
+client/game/tasks.gd	M8	ktmcore/gameplay	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs|Assets/Tests/Editor/GameplayStateTests.cs
 client/game/team_cards.gd	M10	ktmcli/game	TODO	-	-
 client/game/wallet.gd	M5	ktmcore/state	TODO	-	-
 client/game/warehouse.gd	M9	ktmcore/gameplay	TODO	-	-
@@ -144,6 +145,7 @@ client/infra/content/cached_resource.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/F
 client/infra/content/catalog.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Manager/BrowserBundleLoader.cs
 client/infra/content/clip_player.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioPlayer.cs
 client/infra/content/download_meter.gd	M10	ktmcli/infra	TODO	-	-
+client/infra/content/download_writer.gd	M10	ktmcli/infra	TODO	-	Assets/Tests/Editor/DownloadWriterTests.cs
 client/infra/content/effect_animation.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Explode.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_FadeOut.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Fly.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Bullet/BulletAnimationManager_Sound.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Effect/EffectAnimationManager_Body.cs
 client/infra/content/first_screen.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/legacy_bundle.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs|Assets/Tests/Editor/ClientBaselineTests.cs|Assets/Tests/Editor/ResourceSliceTests.cs|tests/ClientBaseline/BaselineTests.cs
@@ -157,7 +159,8 @@ client/infra/content/pcm.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu
 client/infra/content/playback_cycle.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/region.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/release_xml.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/System/GameInfo.cs|Assets/Scripts/FSPlay/KiemVu/Entities/System/UpdateFiles.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Base/DownloadResource.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadVersion.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTResourceChecker.cs
-client/infra/content/resource_request.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ClientRuntimeBoundaries.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTDownloadManager.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceReadRequest.cs|Assets/Tests/Editor/DownloadHttpTests.cs|Assets/Tests/Editor/DownloadWriterTests.cs|Assets/Tests/Editor/ResourceReadTests.cs
+client/infra/content/resource_digest.gd	M10	ktmcli/infra	TODO	-	-
+client/infra/content/resource_request.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ClientRuntimeBoundaries.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Manager/KTDownloadManager.cs|Assets/Scripts/FSPlay/KiemVu/Loader/Manager/ResourceReadRequest.cs|Assets/Tests/Editor/DownloadHttpTests.cs|Assets/Tests/Editor/ResourceReadTests.cs
 client/infra/content/scene_packages.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/speech.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Audio.cs
 client/infra/content/speech_pool.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/USpeakAudioManager.cs
@@ -203,6 +206,7 @@ client/infra/network/driver/hotkeys.gd	M5	ktmcore/state	TODO	-	-
 client/infra/network/driver/http_task.gd	M3	ktmcore/network	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/SimpleHttpTask.cs
 client/infra/network/driver/identity.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/Faction/KTFactionSocketManager.cs
 client/infra/network/driver/layouts.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/Data/Activities/ActivityIconStateData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Activities/LuckyCircle/G2C_LuckyCircle.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/AutoPath/C2G_AutoPathChangeMap.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Buff/BufferData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Chat/SpriteChat.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Chat/VoiceChatDef.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Debug/G2C_ShowDebugObjects.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/DynamicArea/DynamicArea.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/ColonyDispute/ColonyDisputeDef.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/G2C_EventNotification.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/G2C_EventState.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/G2C_KillStreak.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Events/SongJin/G2C_BattlePacket.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Exchange/ExchangeData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Exchange/ExchangeOrderResultData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Family/ChangeSlogenFamily.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Family/FamilyModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Family/FamilyObj.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Friend/FriendData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/GrowPoint/GrowPointObject.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildChangeSlogan.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildInformation.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildMember.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildMemberData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildShare.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildShareInfo.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildVoteFor.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/GuildWarMiniMap.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/OfficeRankInfo.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/OfficeRankMember.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/Territory.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Guild/TerritoryInfo.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/AddGoodsData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/CS_SprUseGoods.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/CrystalStoneCompose.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/CrystalStoneSplit.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/DialogItemSelectionInfo.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/EquipEnhance.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/G2C_EquipRefine.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/GoodsData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/ItemGenByteData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/NewGoodsPackData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Item/SignetEnhance.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/LuaItemDialog/C2G_LuaItemDialog.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/LuaItemDialog/G2C_LuaItemDialog.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/LuaNPCDialog/C2G_LuaNPCDialog.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/LuaNPCDialog/G2C_LuaNPCDialog.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Mail/MailData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Monster/LocalMapMonsterData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Monster/MonsterData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Monster/MonsterRealiveData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/NPC/NPCRole.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Ranking/PlayerRanking.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/ChangeEquipData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/G2C_RoleNameChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/G2C_RoleTitleChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/LifeSkillPram.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/ReputeInfo.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/RoleAttributes.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/RoleData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/RoleDataMini.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/RoleFactionChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Role/SCClientHeart.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Shop/G2C_PlayerSellItemToNPCShop.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/C2G_DistributeSkillPoint.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/C2G_UseSkill.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_AttackSpeedChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_BlinkToPosition.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_BulletExplode.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_CreateBullet.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_FlyToPosition.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_MoveSpeedChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_SpriteBuff.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_SpriteSeriesState.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_UseSkill.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/G2C_UseSkillResult.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/SkillData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Skill/SkillResult.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/C2G_SpriteChangeAction.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/G2C_SpriteChangeAction.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/G2C_SpriteInvisibleStateChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/LoadAlreadyData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SCMapChange.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SpriteLifeChangeData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SpriteMoveData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SpriteNotifyOtherMoveData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SpritePositionData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SpriteRelifeData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Sprite/SpriteStopMove.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Stall/StallData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Task/NPCTaskState.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Task/QuestInfo.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Task/TaskData.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Team/TeamMemberAttributes.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Team/TeamMemberChanged.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/Trap/TrapRole.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/C2G_ClientRevive.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/C2G_InputEquipAndMaterials.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/C2G_InputItems.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/ClientLuaPacket.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_Captcha.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_InputEquipAndMaterials.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_InputItems.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_OpenUI.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_ProgressBar.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_ShowMessageBox.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/UI/G2C_ShowReviveFrame.cs|Assets/Scripts/Server/Data/AutoSettingConfig.cs|Assets/Scripts/Server/Data/KuaFuServerLoginData.cs|Assets/Scripts/Server/Data/LineData.cs|Assets/Scripts/Server/Data/PaymentModel.cs|Assets/Scripts/Server/Data/ServerListDataEx.cs|Assets/Scripts/Server/Data/WebLoginToken.cs
+client/infra/network/driver/legacy_envelope.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/link.gd	M3	ktmcore/network	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/TCPClient.cs|tests/ClientBaseline/ConnectionTests.cs|tests/ClientBaseline/DispatchTests.cs|tests/WebGLTransport/SessionTests.cs
 client/infra/network/driver/load_performance.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/LoadPerformance.cs
 client/infra/network/driver/lua_dialog.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_NPCAndItem.cs
@@ -216,8 +220,9 @@ client/infra/network/driver/posture.gd	M5	ktmcore/state	TODO	-	-
 client/infra/network/driver/prayer.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/preferences.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTAutoAttackSetting.cs
 client/infra/network/driver/proto.gd	M2	ktmcore/serialization	TODO	-	Assets/Scripts/Server/Data/ProtoUtil.cs|Assets/Scripts/Server/Data/VerifySIDData.cs
-client/infra/network/driver/pulse.gd	M3	ktmcore/network	TODO	-	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
+client/infra/network/driver/pulse.gd	M3	ktmcore/network	TODO	-	-
 client/infra/network/driver/request_queue.gd	M3	ktmcore/network	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/HttpService.cs
+client/infra/network/driver/result_codes.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/GameFramework/Logic/StdErrorCode.cs
 client/infra/network/driver/results.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/role_gate.gd	M4	ktmcore/session	TODO	-	-
 client/infra/network/driver/role_queue.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Logic/Class.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Bot.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_OtherRoles.cs
@@ -227,7 +232,7 @@ client/infra/network/driver/scene_marks.gd	M5	ktmcore/state	TODO	-	Assets/Script
 client/infra/network/driver/scene_updates.gd	M5	ktmcore/state	TODO	-	-
 client/infra/network/driver/server_history.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/PlatformUserLogin.cs
 client/infra/network/driver/server_switch.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs
-client/infra/network/driver/session.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
+client/infra/network/driver/session.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/GameEngine/Data/GData.cs|Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_GMCommand.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
 client/infra/network/driver/shells.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/shop.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Shop.cs
 client/infra/network/driver/sign_in.gd	M4	ktmcore/session	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
@@ -238,7 +243,7 @@ client/infra/network/driver/submission.gd	M3	ktmcore/protocol	TODO	-	Assets/Scri
 client/infra/network/driver/team.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Team.cs
 client/infra/network/driver/timing.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/TCPPing.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs|Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimer.cs|Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs
 client/infra/network/driver/trade.gd	M3	ktmcore/protocol	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Exchange.cs
-client/infra/network/driver/updates.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs
+client/infra/network/driver/updates.gd	M5	ktmcore/state	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs
 client/infra/network/driver/voice_service.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTVoiceChatManager.cs
 client/infra/network/driver/warehouse.gd	M3	ktmcore/protocol	TODO	-	-
 client/infra/network/driver/welfare.gd	M3	ktmcore/protocol	TODO	-	-
@@ -303,6 +308,7 @@ client/tests/field_objects.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/fire_camp.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/flight_playback.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/follow.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/forge_reference.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/forge_school.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/frame_tasks.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/fx_pool.gd	M10	ktmcli/tests	TODO	-	-
@@ -314,6 +320,7 @@ client/tests/item_details.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/line_sample.gd	M10	ktmcli/tests	TODO	-	Assets/Scripts/Server/Tools/AStarEx/MathUtilX.cs
 client/tests/mail_attachments.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/mail_rows.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/map_window.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/member_defaults.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/milestones.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/mini_chat.gd	M10	ktmcli/tests	TODO	-	-
@@ -369,6 +376,7 @@ client/tests/shells.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/sign_in.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/signet.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/skill_buttons.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/skill_descriptions.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/skill_sync.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/skill_tree.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/social_windows.gd	M10	ktmcli/tests	TODO	-	-
@@ -386,6 +394,7 @@ client/tests/token_shop.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/top_functions.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/touch.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/unit_animation.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/update_choice.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/voice_chat.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/voice_protocol.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/wardrobe.gd	M10	ktmcli/tests	TODO	-	-
@@ -431,8 +440,9 @@ client/ui/countdown.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/crafting.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting_CraftingItem.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting_ProductItem.cs
 client/ui/crystals.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/daily_slot.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ItemSlotBox/UIItemSlotBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/EverydayOnline/UIWelfare_EverydayOnline_SlotItemBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLogin_SlotItemBox.cs
+client/ui/decision_popup.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/decoration_text.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIDecorationText.cs
-client/ui/diagnostic_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/DebugConsole/UIDebugConsole.cs
+client/ui/diagnostic_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Debug.cs|Assets/Scripts/FSPlay/KiemVu/UI/DebugConsole/UIDebugConsole.cs
 client/ui/dialog_frame.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/MessageBox/UIMessageBox.cs
 client/ui/disconnected.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Disconnect/UIDisconnected.cs
 client/ui/download_notice.gd	M10	ktmcli/ui	TODO	-	-
@@ -445,7 +455,7 @@ client/ui/family.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Play
 client/ui/family_editor.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/ChangeAskToJoinRequirement/UIFamily_ChangeAskToJoinRequirement.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/ChangeSlogan/UIFamily_ChangeSlogan.cs
 client/ui/family_frame.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/family_rows.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/AskToJoin/UIFamily_AskToJoinFrame_PlayerInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/MemberList/Approve/UIFamily_MemberList_ApproveFrame_RankInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyInfo/MemberList/UIFamily_MemberList_MemberInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Family/FamilyList/UIFamily_UIFamilyList_FamilyInfo.cs
-client/ui/first_screen.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/FirstScreen/UIFirstScreen.cs
+client/ui/first_screen.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/flicker.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIFlicker.cs
 client/ui/frame_strip.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/frame_tasks.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/TTMonoBehaviour.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/KTTimerManager.cs
@@ -462,6 +472,7 @@ client/ui/hotkeys.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/S
 client/ui/hover.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIHoverableObject.cs
 client/ui/hud/effect_popup.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffDetailBox.cs
 client/ui/hud/effect_strip.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffList.cs
+client/ui/hud/header_slots.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/hud/hit_labels.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs
 client/ui/hud/item_headers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIItemHeader.cs
 client/ui/hud/markup.gd	M10	ktmcli/ui	TODO	-	-
@@ -482,7 +493,7 @@ client/ui/local_scroll.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/locations.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_TabItem.cs
 client/ui/mail.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Mail.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox.cs
 client/ui/mail_rows.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox_Mail.cs
-client/ui/message_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputNumber.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputSecondPassword/UIInputSecondPassword.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs
+client/ui/message_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_UI.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputNumber.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputSecondPassword/UIInputSecondPassword.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs
 client/ui/milestones.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp_ListAward.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp_ListAward_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin_ListAward.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin_ListAward_Item.cs
 client/ui/mini_chat.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ChatBoxMini/UIChatBoxMini.cs
 client/ui/mini_team.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTaskBox_TaskInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTeamFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/MiniTaskAndTeamFrame/UIMiniTaskAndTeamFrame_MiniTeamFrame_TeammateInfo.cs
@@ -524,7 +535,7 @@ client/ui/resource_bonus.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI
 client/ui/resource_bonus_state.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/revival.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Revive.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Revive/UIReviveFrame.cs
 client/ui/reward_hint.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/HintItem/UIHintItemText.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/GroupScale.cs
-client/ui/rewards.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIHintItemManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_UI.cs
+client/ui/rewards.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIHintItemManager.cs
 client/ui/rich_text.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIRichText.cs
 client/ui/role_avatar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleAvarta/UIRoleAvarta.cs
 client/ui/role_details.gd	M10	ktmcli/ui	TODO	-	-
@@ -576,6 +587,9 @@ client/ui/welfare.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Pla
 client/ui/welfare_slots.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/world_map.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab_MapInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_PlaceInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_WayPortInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_World_AreaInfo.cs
 scripts/account_roundtrip.gd	M10	ktmcli/tests	TODO	-	-
+scripts/client_oracle.gd	M10	ktmcli/tests	TODO	-	tests/ClientOracle/Program.cs
+scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Movement.cs
+scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/Wire.cs
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
@@ -583,7 +597,7 @@ scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_admin_sheet.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_advertise_item.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_atlas_image.gd	M10	ktmcli/tests	TODO	-	-
-scripts/test_audio_buffers.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_audio_buffers.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/BrowserPcmAudioTests.cs
 scripts/test_auto_numbers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_auto_path.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_bag_window.gd	M10	ktmcli/tests	TODO	-	-
@@ -611,6 +625,7 @@ scripts/test_drop_click.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_drop_timing.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_elements.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_event_board.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_example_movement.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_exchange_flow.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_family_ui.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_first_screen.gd	M10	ktmcli/tests	TODO	-	-
@@ -622,7 +637,7 @@ scripts/test_grid_callers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_guild_numbers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_guild_query.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hand_skill.gd	M10	ktmcli/tests	TODO	-	-
-scripts/test_headless_journey.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/RoleSnapshot.cs|tools/headless-client/Wire.cs
+scripts/test_headless_journey.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/RoleSnapshot.cs
 scripts/test_hit_labels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_hud_spacing.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_index_requests.gd	M10	ktmcli/tests	TODO	-	-
@@ -660,7 +675,7 @@ scripts/test_pack_exhaustion.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_panel_drag.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_playback_cycle.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_player_shop.gd	M10	ktmcli/tests	TODO	-	-
-scripts/test_playmode_cases.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_playmode_cases.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/PlayMode/ClientUiSmokeTests.cs
 scripts/test_portal_replies.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_portrait_picker.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_prayer.gd	M10	ktmcli/tests	TODO	-	-
@@ -691,6 +706,7 @@ scripts/test_scene_idle.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_marks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_objects.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_packages.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_scene_pools.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_transfer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_updates.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_sdk_http.gd	M10	ktmcli/tests	TODO	-	-

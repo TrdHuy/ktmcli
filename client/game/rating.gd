@@ -90,16 +90,32 @@ func adjusted(item:Dictionary,forge:int) -> float:
 	total = floorf(total/100.0*level_rate)
 	return floorf(total/100.0*type_rate)+floorf(addition/100.0*type_rate)
 
+# The tooltip keeps the first value when the second int.Parse throws.
+# Rating and enhancement both require a complete pair.
+static func signet_fields(params:Dictionary,track:int) -> PackedInt32Array:
+	const Numbers = preload("res://game/math/values.gd")
+	var values := PackedInt32Array()
+	var parts := str(params.get(track,"")).split("|",true,2)
+	for i in mini(parts.size(),2):
+		var raw := parts[i].lstrip(Numbers.NUMERIC_SPACES).rstrip(Numbers.NUMERIC_SPACES)
+		if not raw.is_valid_int():
+			break
+		var number := Numbers.whole(raw,32,false)
+		if number==0 and not raw.trim_prefix("-").trim_prefix("+").lstrip("0").is_empty():
+			break
+		values.append(number)
+	return values
+
 func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 	var total:float = item.ItemValue
 	if item.DetailType<=11:
 		total = adjusted(item,forge)
 	elif item.DetailType==16:
 		for key in [0,1]:
-			var pair:PackedStringArray = params.get(key,"").split("|")
-			if pair.size()<2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
+			var pair := signet_fields(params,key)
+			if pair.size()<2:
 				break
-			var level:Dictionary = levels.get(str(int(pair[0])-1),{})
+			var level:Dictionary = levels.get(str(pair[0]-1),{})
 			if level.is_empty():
 				break
 			total += level.Value

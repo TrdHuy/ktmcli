@@ -28,7 +28,7 @@ class Quiet(SimpleHTTPRequestHandler):
 def export(godot, root, site):
     driver = Path("infra/network/driver")
     (root / driver).mkdir(parents=True)
-    for name in ["browser_link", "link", "wire", "timing", "proto", "layouts", "date_ticks"]:
+    for name in ["browser_link", "link", "wire", "timing", "proto", "layouts", "date_ticks", "legacy_envelope"]:
         shutil.copy(HERE.parent / "client" / driver / (name + ".gd"), root / driver)
     content = root / "infra/content"
     content.mkdir()

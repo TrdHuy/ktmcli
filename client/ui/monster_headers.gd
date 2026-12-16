@@ -14,6 +14,7 @@ var tick := 0
 var viewport_size := Vector2.ZERO
 var track:Texture2D
 var hp:Texture2D
+var slots := preload("res://ui/hud/header_slots.gd").new()
 var active := {}
 var rows := []
 var font := ThemeDB.fallback_font
@@ -22,7 +23,7 @@ func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 
 func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictionary,residents:Dictionary,elements:Dictionary,textures:Dictionary,scene:int,now:int,zones:Dictionary={}) -> bool:
-	if (not entries or state.trial.actors) and not rows and not active:
+	if (not entries or state.trial.actors) and not rows and not active and not slots.declined:
 		return false
 	var view := get_viewport_rect().size
 	var redraw:bool = view!=viewport_size or track!=textures.get("Background_TheLuc") or hp!=textures.get("Scene_HPThumb")
@@ -34,9 +35,24 @@ func update_rows(state:Dictionary,entries:Array,clips:Dictionary,monsters:Dictio
 	var count := 0
 	if generation!=scene or state.trial.actors:
 		active.clear()
+		slots.declined.clear()
 		generation = scene
 	if not state.trial.actors:
+		# Teleports share the monster header pool. The minimap is independent.
+		if slots.crowded(entries.size()):
+			var sources := {}
+			for entry in entries:
+				var owner = monsters.get(entry.actor[0]) if entry.hostile else null
+				if entry.hostile and (not owner or owner[9]<=0):
+					continue
+				if not entry.portal and entry.get("prefs",state.display)[7]==0 and not active.has(entry.actor):
+					if not clips.has(entry.key) or entry.get("slot",0)<0:
+						continue
+				sources[entry.actor] = owner
+			slots.reserve(sources,active,"owner")
 		for entry in entries:
+			if slots.declined.has(entry.actor):
+				continue
 			var id:int = entry.actor[0]
 			var monster:Dictionary = monsters.get(id,{}) if entry.hostile else {}
 			if entry.hostile and (not monster or monster[9]<=0):

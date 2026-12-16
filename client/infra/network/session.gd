@@ -1,6 +1,7 @@
 extends Node
 var driver = preload("res://infra/network/driver/session.gd").new()
 var phase := "guest"
+var login_revision := 0
 
 func _ready():
 	add_child(driver)
@@ -12,6 +13,13 @@ func leave_roles() -> String:
 	return "servers" if keep else "guest"
 
 func role_failure() -> String:
+	# A malformed village list leaves the creation form open. No village
+	# is selected, and acknowledging the error does not leave the server.
+	if driver.gate.village_error:
+		driver.failure = driver.gate.village_error
+		driver.gate.village_error = ""
+		driver.failure_title = "Lỗi"
+		return "creation"
 	if driver.gate.waiting:
 		return "entering"
 	if driver.gate.message:
@@ -83,7 +91,7 @@ func snapshot() -> Dictionary:
 	var windows:Array = driver.windows
 	driver.windows = []
 	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"warehouse":driver.warehouse.snapshot(driver.character),"has_stall":not driver.stalls.mine.is_empty(),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
-		"gm_auth":driver.character.get(43,0),
+		"gm_auth":driver.character.get(43,0),"editor_ready":driver.can_submit_editor(),
 		"aura_key":driver.character.get(31,""),
 		"trade":driver.trade.snapshot(driver.role_id,driver.peers) if phase=="playing" else {},
 		"own_stall":driver.stalls.title,
@@ -129,6 +137,9 @@ func perform(op:String,data:Dictionary):
 	if op in ["use_items","warehouse"] and data.has("item") and not Modify.current(data.item,driver.character):
 		return
 	match op:
+		"submit_editor":
+			if phase=="playing" and not driver.send_editor(data):
+				driver.tips.append("Không thể gửi yêu cầu.")
 		"bag_modify":
 			if phase=="playing":
 				var request:String = Modify.request(data,driver.character,driver.role_id)
@@ -293,7 +304,7 @@ func perform(op:String,data:Dictionary):
 				driver.interrupted()
 				phase = "disconnected"
 		"team":
-			if phase=="playing" and not driver.send_team(data.action,data.other):
+			if phase=="playing" and not driver.send_team(data.action,data.other,data.get("invitation",0)):
 				driver.interrupted()
 				phase = "disconnected"
 		"chat":
@@ -415,7 +426,11 @@ func perform(op:String,data:Dictionary):
 			driver.server_id = data.id
 			driver.history.select(data.id)
 			var identity:Dictionary = driver.verified_account
-			if await driver.open_server(identity):
+			var revision := login_revision
+			var accepted:bool = await driver.open_server(identity)
+			if revision!=login_revision:
+				return
+			if accepted:
 				phase = "creation" if driver.roster.is_empty() else "roster"
 			elif driver.gate.next_check>=0:
 				phase = role_failure()
@@ -425,7 +440,11 @@ func perform(op:String,data:Dictionary):
 				phase = "servers" if retry else "guest"
 		"login":
 			phase = "authenticating"
-			if await driver.login(data.user,data.password):
+			var revision := login_revision
+			var accepted:bool = await driver.login(data.user,data.password)
+			if revision!=login_revision:
+				return
+			if accepted:
 				if not driver.verified_account.is_empty():
 					phase = "servers"
 					print("SERVER_LIST_READY")
@@ -436,9 +455,12 @@ func perform(op:String,data:Dictionary):
 			else:
 				phase = "servers" if driver.directory.failure else "guest"
 		"role_back","role_exit":
-			if op=="role_back" and phase in ["roster","creation","role_error"]:
+			var waiting_roles:bool = phase=="authenticating" and driver.login_wait=="role_list_sent"
+			if waiting_roles:
+				login_revision += 1
+			if op=="role_back" and (waiting_roles or phase in ["roster","creation","role_error"]):
 				phase = leave_roles()
-			elif phase=="roster":
+			elif waiting_roles or phase=="roster":
 				driver.drop()
 				driver.failure = ""
 				phase = "guest"
@@ -473,11 +495,12 @@ func perform(op:String,data:Dictionary):
 func pending_map() -> int:
 	return driver.map_id if phase=="loading_region" else 0
 
-func finish_region(loaded:bool,missing_pack:=false,map_error:=""):
+func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
 	if phase!="loading_region":
 		return
 	if not loaded or not await driver.begin_play():
 		driver.drop()
+		driver.failure_title = map_title if not loaded else ""
 		driver.failure = "Thiếu gói bản đồ. Vui lòng liên hệ hỗ trợ." if missing_pack else (map_error if not map_error.is_empty() else "Không thể tải bản đồ.")
 		phase = "resource_error" if missing_pack or not map_error.is_empty() else "lost"
 		return

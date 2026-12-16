@@ -21,7 +21,35 @@ static func run(root,transport,wire,view_type):
 	ui.free()
 	driver.free()
 
+static func press(root,point:Vector2,down:bool):
+	var click := InputEventMouseButton.new()
+	click.position = point
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = down
+	root.push_input(click,true)
+
 static func team(ui,driver,wire):
+	var modal = ui.team.dialog
+	var root = ui.get_viewport()
+	driver.ingest(wire.frame(50016,"4:12:River"))
+	ui.team.receive(driver.team.snapshot())
+	var center:Vector2 = modal.accept.get_global_rect().get_center()
+	press(root,center,true)
+	driver.ingest(wire.frame(50016,"5:13:Peak"))
+	ui.team.receive(driver.team.snapshot())
+	press(root,center,false)
+	assert(not ui.drain() and modal.visible and "[Peak]" in modal.rich.get_parsed_text())
+	for action in ["decline","accept"]:
+		var target = modal.cancel if action=="decline" else modal.accept
+		for down in [true,false]:
+			press(root,target.get_global_rect().get_center(),down)
+		var response = ui.drain().pop_front()
+		assert(response.action==action and not modal.visible)
+		driver.send_team(action,response.other,response.invitation)
+		assert(wire.sent(driver)==([50019,"13|-1|0"] if action=="decline" else [50018,"-1|4"]))
+		ui.team.receive(driver.team.snapshot())
+	assert(not modal.visible and not driver.frames)
+	print("PASS invitation replacement during press, cancel then accept with original IDs")
 	driver.ingest(wire.frame(50017,"4"))
 	driver.ingest(wire.frame(50020,driver.Proto.encode("team_info",{1:4,2:9,3:[{2:9,3:"Leader"}]})))
 	driver.ingest(wire.frame(50027,driver.Proto.encode("role_data_mini",{2:11,3:"Peer"})))
@@ -59,10 +87,10 @@ static func family(ui,driver,wire):
 	driver.ingest(wire.frame(50085,records))
 	box.receive(driver.family.snapshot())
 	box.submit.pressed.emit()
-	assert(box.confirming)
+	assert(box.popup.dialog.visible)
 	driver.ingest(wire.frame(50085,PackedByteArray()))
 	assert(not driver.family.pending)
-	box.submit.pressed.emit()
+	box.popup.dialog.accept.pressed.emit()
 	driver.send_family(ui.drain().pop_front())
 	assert(wire.sent(driver)==[50083,"9:11"])
 	box.close.pressed.emit()
@@ -122,7 +150,7 @@ static func guild(ui,driver,wire):
 	box.numbers.dialog.edit.text = "10"
 	box.numbers.dialog.accept.pressed.emit()
 	box.submit()
-	box.cancel.pressed.emit()
+	box.numbers.dialog.cancel.pressed.emit()
 	assert(not ui.drain() and box.prompt.visible and not box.donation.disabled and box.donation.text=="10")
 	box.cancel.pressed.emit()
 	driver.send_guild(ui.drain().pop_front())

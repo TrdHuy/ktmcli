@@ -23,9 +23,9 @@ class Source extends "res://infra/content/updater.gd":
 func _initialize():
 	verify.call_deferred()
 
-func get_pack(source:Source,results:Array,size:=3):
+func get_pack(source:Source,results:Array,size:=3,digest:="abc"):
 	var progress := {}
-	var ok := await source.ensure({"sha256":"abc","size":size,"url":"one.zip"},progress)
+	var ok := await source.ensure({"sha256":digest,"size":size,"url":"one.zip"},progress)
 	results.append([ok,progress.get("response_code",-1)])
 
 func get_voice(source:Source,results:Array):
@@ -39,7 +39,7 @@ func verify():
 		var results := []
 		source.rejected = rejected
 		for i in 5:
-			get_pack(source,results)
+			get_pack(source,results,3,"abc" if i%2 else "AbC")
 		assert(source.packs==(1 if rejected else 2) and not results)
 		source.ready_pack.emit()
 		await process_frame

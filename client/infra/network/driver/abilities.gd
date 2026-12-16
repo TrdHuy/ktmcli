@@ -47,6 +47,8 @@ static func apply_buff(owner:Dictionary,tag:int,event:Dictionary,local:bool):
 	if event[7]==1:
 		entries.append({1:event[2],2:event[4],3:event[5],4:event[6],5:0,6:event[8] if local else null})
 
+const NPC_BASE := 0x7f000000
+
 static func buff(body:PackedByteArray,leader:int,role:Dictionary,peers:Dictionary,bots:Dictionary,monsters:Dictionary,residents:Dictionary) -> Dictionary:
 	var event = Proto.decode("g2_c_sprite_buff",Proto.unwrap(body),[1,2])
 	if event==null or event[7] not in [0,1] or not role:
@@ -58,6 +60,10 @@ static func buff(body:PackedByteArray,leader:int,role:Dictionary,peers:Dictionar
 		apply_buff(peers[id],36,event,false)
 	elif monsters.has(id):
 		apply_buff(monsters[id],14,event,false)
-	elif not bots.has(id) and not residents.has(id):
+	elif residents.has(id-NPC_BASE):
+		# Scene IDs differ from the NPC directory keys. Keep this instance
+		# until scene processing in case an ID is reused in the same batch.
+		event.resident = residents[id-NPC_BASE]
+	elif not bots.has(id):
 		return {}
 	return event

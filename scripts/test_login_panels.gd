@@ -73,6 +73,12 @@ func verify():
 	ui.show_session(session)
 	await process_frame
 	assert(not form.login.is_visible_in_tree() and not form.password.text)
+	var title:Label = servers.list.get_child(0)
+	assert(title.get_theme_font_size("font_size")==30 and title.size==Vector2(469,51))
+	var status = servers.list.get_child(1)
+	assert(status.get_child_count()==2 and status.get_child(0).text=="Trạng thái: ")
+	assert(status.get_child(0).get_theme_color("font_color")==Color.WHITE)
+	assert(status.get_child(1).text=="Tốt" and status.get_child(1).get_theme_color("font_color")==Color.GREEN)
 	tap(960,798)
 	assert(servers.drain()==[{"op":"server","id":1}])
 	tap(1262,597)
@@ -91,7 +97,12 @@ func verify():
 	assert(servers.selected==1 and servers.list.get_child_count()==10)
 	assert(servers.tabs.get_child(1).button_pressed and not servers.tabs.get_child(0).button_pressed)
 	for i in 4:
-		var texture = servers.list.get_child(i).get_child(0).texture
+		var realm = servers.list.get_child(i)
+		var name_label:Label = realm.get_child(1)
+		assert(name_label.get_theme_font_size("font_size")==24 and name_label.get_theme_font("font") is FontVariation)
+		assert(name_label.get_theme_color("font_color").is_equal_approx(Color(0.9758545,1,0.6745283)))
+		assert(realm.get_child(2).text=="Test" and realm.get_child(2).get_theme_font_size("font_size")==24)
+		var texture = realm.get_child(0).texture
 		assert(texture.region.position.x==[818,917,884,851][i])
 	tap(1375,743)
 	assert(servers.drain()==[{"op":"server","id":10}])

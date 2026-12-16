@@ -17,6 +17,8 @@ func _initialize():
 	launch.call_deferred()
 
 func launch():
+	check_scene_instances()
+	probe()
 	verify()
 	grid()
 	lifecycle()
@@ -127,3 +129,70 @@ func lifecycle():
 	host.keep(active,true)
 	assert(active.visible and active.can_process())
 	host.free()
+
+class Probe extends "res://infra/network/driver/session.gd":
+	var sent := PackedByteArray()
+	func write_frame(bytes:PackedByteArray) -> Error:
+		sent = bytes
+		return OK
+
+func probe():
+	const DebugEvents = preload("res://infra/network/driver/diagnostics.gd")
+	assert(not DebugEvents.describe(false,"error",DebugEvents.Event.SERVER_TEST))
+	assert(DebugEvents.describe(true,"error",DebugEvents.Event.SERVER_TEST)=={"kind":"error","text":"Receive from GS:"})
+	var driver := Probe.new()
+	driver.active = true
+	var inbound := packet(":mẫu::cuối:".to_utf8_buffer())
+	inbound.encode_u16(4,32123)
+	var body := PackedByteArray()
+	Proto.append_value(body,1,"g2_c_show_debug_object",{1:5,2:4,3:1,4:0.1})
+	driver.ingest(inbound+packet(body))
+	assert(driver.marks.take().size()==1 and not driver.sent)
+	assert(driver.send_test("abc:ở😀\r\n:"))
+	driver.Wire.mask_range(driver.sent,0,driver.sent.size(),driver.Wire.MASK)
+	assert(driver.sent.decode_u16(4)==32123 and driver.sent.slice(11).hex_encode()=="6162633a3f3f3f0d0a3a")
+	driver.free()
+	print("PASS test packet ASCII, no auto send and following marker dispatch")
+
+func check_scene_instances():
+	var game := preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.online = true
+	game.alive = true
+	game.frozen = true
+	game.hero = Vector2(100,80)
+	game.tables = {"maps":{str(game.map_id):{"Name":"Map"}}}
+	game.clips = {"MeleeWNormalStand":{"period":100,"count":8}}
+	game.terrain.mask.resize(1024*1024)
+	game.advance(0,{"actors":0},0)
+	assert(not game.state.has("selection") and not game.state.auras)
+	var first := game.magic.take()
+	assert(first.id==75 and first.phase=="Aura")
+	var image := {"frames":[[1],[2]],"image":null}
+	game.magic.complete(first,image)
+	game.sprite_index.select_npc(3)
+	var id:int = game.sprite_index.marked
+	game.sprite_index.residents[id] = {5:101,6:123}
+	game.scene_marks.receive([{"point":game.hero,"size":12,"seconds":1.0}])
+	game.motion.marker = Vector2(150,200)
+	game.motion.path = [game.motion.marker]
+	game.advance(0.1,{"actors":0},0)
+	assert(game.state.selection==game.state.origin+Vector2(101,-123))
+	assert(game.state.auras.size()==1 and game.state.auras[0].scale==0.5)
+	assert(game.state.scene_marks.size()==1)
+	game.sprite_index.residents[id][5] = 125
+	game.motion.cancel()
+	game.advance(0.1,{"actors":0},0)
+	assert(game.state.selection==game.state.origin+Vector2(125,-123))
+	assert(not game.state.auras and game.state.scene_marks.size()==1 and not game.magic.pending)
+	game.session({"phase":"loading_region"})
+	assert(not game.scene_marks.live and not game.sprite_index.marked and not game.ground.playback.has("key"))
+	game.online = true
+	game.advance(0,{"actors":0},0)
+	assert(not game.state.has("selection") and not game.state.auras and not game.state.has("scene_marks"))
+	var second := game.magic.take()
+	assert(second.id==75 and second.epoch!=first.epoch)
+	game.magic.complete(first,image)
+	assert(game.magic.pending.has(second.key) and not game.magic.clips.has(second.key))
+	game.free()
+	print("PASS scene selection, independent click effect, scene marks and late map callbacks")

@@ -7,7 +7,9 @@ var started := false
 static func available() -> bool:
 	return OS.has_feature("web") and OS.is_debug_build() and not OS.has_feature("editor")
 
-func due(now:int) -> bool:
+func due(now:int,login_visible:=false) -> bool:
+	# The login screen can open and close between two quarter-second samples.
+	started = started or login_visible
 	if now<next_ms:
 		return false
 	next_ms = now+250

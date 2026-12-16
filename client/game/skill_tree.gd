@@ -141,7 +141,7 @@ func details(index:int,spells,symbols:Dictionary,factions:Dictionary,faction:int
 			lines.append(["","ffffff"])
 			lines.append(formatter.colored_row("Cấp kế tiếp: "+Details.tinted("%d/%d"%[level+1,maximum],"ffdd00"),"3dfff5"))
 			if skill.get("AttackRadius",0)>0:
-				lines.append(formatter.colored_row("Cự ly thi triển: "+Details.tinted(str(skill.AttackRadius),"ffff1a"),"3d9eff"))
+				lines.append(formatter.colored_row("Cự ly thi triển: "+Details.tinted(str(int(skill.AttackRadius)),"ffff1a"),"3d9eff"))
 			formatter.skill_lines(skill,spells.properties(row.id,level+1),level+1,spells,symbols,lines,support)
 	return {"main":{"name":row.name,"color":Color.WHITE,"lines":lines,"units":0,"quality":"",
 		"icon":row.icon,"skill":true,"short":row.short,"author":"","price":""},"other":{},"actions":[]}

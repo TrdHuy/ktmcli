@@ -19,7 +19,7 @@ var events := []
 var view := {}
 var selected := {}
 var family := {}
-var target := 0
+var popup := preload("res://ui/decision_popup.gd").new()
 
 func button(node:Button,label:String,point:Vector2):
 	add_child(node)
@@ -50,6 +50,9 @@ func _ready():
 	back.pressed.connect(page.bind(-1))
 	forward.pressed.connect(page.bind(1))
 	kick.pressed.connect(ask)
+	add_child(popup)
+	popup.dialog.accept.pressed.connect(confirm_kick)
+	hidden.connect(popup.close)
 	for bar in [options,picker]:
 		add_child(bar)
 		bar.position = Vector2(15,339)
@@ -95,9 +98,8 @@ func page(delta:int):
 	events.append({"op":"guild","action":"members","page":view.members[3]+delta})
 
 func cancel():
-	target = 0
+	popup.close()
 	selected = {}
-	kick.text = "Trục xuất tộc"
 	heading.text = "Gia tộc %d     Trang %d/%d"%[view.members[1].size(),view.members[3],view.members[4]]
 	options.hide()
 	picker.hide()
@@ -109,14 +111,17 @@ func ask():
 	if not family:
 		heading.text = "Hãy chọn một gia tộc!"
 		return
-	if target==family[1]:
-		events.append({"op":"guild","action":"kick","confirmed":true,"id":target})
-		cancel()
+	if popup.dialog.visible:
 		return
 	cancel()
-	target = family[1]
-	heading.text = "Xác nhận trục xuất gia tộc [%s] ra khỏi bang hội?"%family[2]
-	kick.text = "Xác nhận"
+	var label := "[%s]"%family[2]
+	popup.confirm("Thông báo","Xác nhận trục xuất gia tộc %s ra khỏi bang hội?"%label,
+		{"op":"guild","action":"kick","id":family[1]},[[label,"ffb442"]])
+
+func confirm_kick():
+	var order := popup.confirmed()
+	if order and visible and family and view.rank==1 and family[1]==order.id:
+		events.append(order)
 
 func select_family(index:int):
 	cancel()

@@ -36,6 +36,11 @@ func _ready():
 
 func decorate(atlas:Texture2D):
 	if not atlas or atlas.get_size()!=Vector2(700,457):
+		texture = null
+		accept.texture_normal = null
+		cancel.texture_normal = null
+		return
+	if texture is AtlasTexture and texture.atlas==atlas:
 		return
 	texture = piece(atlas,Rect2(0,0,700,400))
 	accept.texture_normal = piece(atlas,Rect2(0,402,160,55))

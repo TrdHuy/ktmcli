@@ -88,7 +88,78 @@ func verify():
 	assert(not role.bubbles and not role.active)
 	assert(not role.update_rows([],images,2,4301))
 	assert(mob.mouse_filter==Control.MOUSE_FILTER_IGNORE and role.mouse_filter==Control.MOUSE_FILTER_IGNORE)
+	check_limits(item,mob,role,row,state)
 	for node in [item,mob,role]:
 		node.free()
 	print("PASS scene headers, same-tick removal, 200 idle updates, chat timing and reuse")
 	quit()
+
+func check_limits(item,mob,role,sample:Dictionary,state:Dictionary):
+	var actors := []
+	var people := []
+	var monsters := {}
+	var drops := []
+	var map := {"focus":Vector2.ZERO,"allowed":true,"tasks":{},"sources":{},"rows":[]}
+	for i in range(1,502):
+		var row := sample.duplicate()
+		row.merge({"id":i,"leader":false,"serial":i},true)
+		people.append(row)
+		var gate := i==1
+		actors.append({"actor":[i,0,not gate],"pos":Vector2.ZERO,"portal":gate,"hostile":not gate,"title":str(i)})
+		monsters[i] = {4:1,9:42,10:80,17:0}
+		drops.append({"id":i,"header":Vector2.ZERO,"title":str(i),"color":Color.WHITE})
+		var key := "m%d"%i
+		map.tasks[key] = 0
+		map.sources[key] = monsters[i]
+		if i==501:
+			map.rows.append({"key":key})
+	item.refresh(drops)
+	assert(item.rows.size()==500 and item.rows.back().name=="500")
+	role.update_rows(people,{},3,0)
+	people.reverse()
+	role.update_rows(people,{},3,200)
+	assert(role.rows.size()==500 and not role.active.has(501))
+	var signs := preload("res://ui/stall_labels.gd").new()
+	# Exercise full turnover with a single sign, including preallocation.
+	signs.pool.capacity = 1
+	root.add_child(signs)
+	assert(signs.pool.size()==1)
+	signs.update_rows(role.admitted,{501:"Hidden",500:"Tea"},"",1,3,0)
+	assert(signs.active.keys()==[500])
+	signs.update_rows(role.admitted,{500:"Tea"},"",1,3,100)
+	signs.active[500].sign.pressed.emit()
+	people[1].serial += 1000
+	role.update_rows(people,{},3,201)
+	signs.update_rows(role.admitted,{500:"Other"},"",1,3,201)
+	assert(signs.take()==0 and not signs.active[500].sign.visible and signs.get_child_count()==1)
+	signs.update_rows(role.admitted,{499:"Next"},"",1,3,202)
+	assert(signs.active.keys()==[499] and signs.active[499].due==302)
+	signs.free()
+	people.pop_back()
+	role.update_rows(people,{},3,300)
+	assert(role.active.size()==499 and not role.active.has(501))
+	people[0].serial += 1000
+	role.update_rows(people,{},3,301)
+	assert(role.active.size()==500 and role.active[501].start==301)
+	mob.update_rows(state,actors,{},monsters,{},{},{},3,0)
+	actors.reverse()
+	mob.update_rows(state,actors,{},monsters,{},{},{},3,100)
+	assert(mob.rows.size()==500 and mob.rows.back().name=="1" and not mob.active.has(actors[0].actor))
+	monsters[500][9] = 0
+	mob.update_rows(state,actors,{},monsters,{},{},{},3,110)
+	assert(mob.active.size()==499)
+	monsters[501] = monsters[501].duplicate()
+	mob.update_rows(state,actors,{},monsters,{},{},{},3,120)
+	assert(mob.active.size()==500 and mob.active[actors[0].actor].ready==220)
+	var radar := preload("res://ui/radar.gd").new()
+	root.add_child(radar)
+	radar.refresh(map,{},{},{},3,0)
+	radar.refresh(map,{},{},{},3,100)
+	assert(radar.active.size()==500 and not radar.rows)
+	map.tasks.erase("m1")
+	radar.refresh(map,{},{},{},3,150)
+	assert(radar.active.size()==499)
+	radar.refresh(map,{},{},{},4,200)
+	radar.refresh(map,{},{},{},4,300)
+	assert(radar.rows.size()==1 and radar.active.size()==500)
+	radar.free()

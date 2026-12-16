@@ -1,5 +1,6 @@
 extends Panel
 
+const GLOW_DELAY := 0.2
 const ItemBox = preload("res://ui/item_box.gd")
 const POSITIONS := ["Mũ","Áo","Lưng","Vũ khí","Giày","Tay","Phù","Nhẫn","Liên",
 	"Nang","Ngựa","Mặt nạ","Mật tịch","Trận","N.hành ấn","Phi phong","Quan ấn"]
@@ -8,6 +9,8 @@ const GRID := [[0,0],[0,1],[0,2],[4,0],[0,4],[0,3],[4,4],[4,2],[4,1],
 var glow := {}
 var effects := {}
 var age := 0.0
+var glow_times := {}
+var latest_glow := 0.0
 var events := []
 var equipment := []
 var slots := {}
@@ -49,7 +52,7 @@ func release_model():
 	frame = 0
 	elapsed = 0
 	repeat_wait = false
-	age = 0
+	reset_glow()
 	scale_factor = 1.0
 	origin = Vector2.ZERO
 	queue_redraw()
@@ -74,11 +77,17 @@ func update_model(id:int,look:Dictionary):
 	glow = style.duplicate()
 	waiting_for_pose = true
 
+func reset_glow():
+	age = 0.0
+	glow_times.clear()
+	latest_glow = 0.0
+
 func restart_idle():
 	frame = 0
 	elapsed = 0
 	repeat_wait = false
-	age = 0
+	reset_glow()
+	observe_hands()
 	set_process(is_visible_in_tree() and (frames.size()>1 or not effects.is_empty()))
 	queue_redraw()
 
@@ -102,10 +111,11 @@ func animate(poses:Array,preview:Dictionary={}):
 	restart_idle()
 
 func _process(dt:float):
-	if effects and age<0.7:
+	if effects:
+		if age<latest_glow:
+			queue_redraw()
 		age += dt
-		queue_redraw()
-		if frames.size()==1 and age>=0.7:
+		if frames.size()==1 and age>=latest_glow:
 			set_process(false)
 	if frames.size()<2:
 		return
@@ -122,7 +132,22 @@ func _process(dt:float):
 			repeat_wait = true
 			return
 		frame += 1
+	observe_hands()
 	queue_redraw()
+
+# Each hand starts its own delay when its first sprite actually appears.
+# A frame can be late and the same poses may be shared by other panels.
+func observe_hands():
+	if effects.is_empty() or glow_times.size()==2:
+		return
+	for index in effects.frames[frame]:
+		var hand:int = frames[frame][index][3]
+		if not glow_times.has(hand):
+			latest_glow = age+GLOW_DELAY
+			glow_times[hand] = latest_glow
+
+func glow_ready(index:int) -> bool:
+	return age+0.000001>=glow_times[frames[frame][index][3]]
 
 func _draw():
 	if frames.is_empty():
@@ -131,7 +156,7 @@ func _draw():
 	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
 	for i in frames[frame].size():
 		var part:Array = frames[frame][i]
-		if layers.has(i) and age>=layers[i].ready:
+		if layers.has(i) and glow_ready(i):
 			draw_multimesh(layers[i].mesh,part[1])
 			continue
 		var box:Array = part[2]

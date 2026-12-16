@@ -85,7 +85,37 @@ static func check(Model):
 	content.store.paths[images.sha256] = base+"grid.zip"
 	await model.listing(content,maps)
 	assert(await model.download(content,1,progress)=="unpack")
+	# Existing bytes can match the index while the image archive is
+	# incomplete. A second launch must not count that map as installed.
+	var broken := pack(base+"broken.zip",{"other.webp":PackedByteArray([2])})
+	content.store.paths[broken.sha256] = base+"broken.zip"
+	for row in content.rows:
+		row.images = broken
+	await model.listing(content,maps)
+	assert(await model.download(content,1,progress)=="unpack")
+	content.store.cached[broken.sha256] = true
+	result = await Model.new().listing(content,maps)
+	assert(result.missing==[{"name":"Map","id":1,"size":broken.size}])
+	DirAccess.remove_absolute(base+"broken.zip")
+	for row in content.rows:
+		row.images = images
+	content.store.paths[images.sha256] = base+"images.zip"
 	content.store.cached[images.sha256] = true
 	assert(await model.listing(content,maps)=={"missing":[]})
+	# A single shared hash cannot represent two different map layouts.
+	var mismatch := maps.duplicate(true)
+	mismatch["2"].HorizontalCount = 2
+	assert((await model.listing(content,mismatch)).is_empty())
+	second.side = 256
+	assert((await model.listing(content,maps)).is_empty())
+	second.side = first.side
+	var altered := pack(base+"altered.zip",{"land.bin":mask,"zones.bin":mask,"points.json":"{}".to_utf8_buffer()})
+	content.store.paths[altered.sha256] = base+"altered.zip"
+	content.store.cached[altered.sha256] = true
+	for row in content.rows:
+		row.grid = altered
+	result = await model.listing(content,maps)
+	assert(result.missing==[{"name":"Map","id":1,"size":altered.size}])
+	DirAccess.remove_absolute(base+"altered.zip")
 	DirAccess.remove_absolute(base+"images.zip")
 	DirAccess.remove_absolute(base+"grid.zip")

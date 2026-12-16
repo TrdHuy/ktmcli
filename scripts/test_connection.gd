@@ -135,7 +135,29 @@ func end_of_stream():
 	assert(first.peer.sent.size()==1 and not second.peer.sent)
 	second.close()
 
+func stop_dispatch_on_transfer():
+	# FramingTests.HandlerRejectionStopsCoalescedDispatch. In the client the
+	# coordinator stops consuming the old connection when a handoff starts.
+	var driver := Driver.new()
+	driver.active = true
+	driver.settings = {"game_port":1111}
+	driver.role_id = 9
+	driver.route.target = {"role":9}
+	driver.resume_state = {"ticket":"test","user":"test","adult":"1"}
+	var home := Frames.frame(14000,PackedByteArray([32,1]))
+	var notice := Frames.frame(50002,"old")
+	driver.ingest(home+notice)
+	assert(driver.route.pending and driver.route.target.is_empty())
+	assert(driver.tips.is_empty())
+	driver.ingest(notice)
+	assert(driver.tips.is_empty())
+	driver.route.pending = false
+	driver.ingest(Frames.frame(50002,"new"))
+	assert(driver.tips==["new"])
+	driver.free()
+
 func dispatch():
+	stop_dispatch_on_transfer()
 	var driver := Driver.new()
 	driver.socket = fresh()
 	var packet := Driver.Wire.encode(106,"1",42)
@@ -163,7 +185,17 @@ func dispatch():
 	assert(driver.ingest(Frames.frame(1,"bad"),1)==null and driver.timing.waiting==4)
 	assert(driver.ingest(Frames.frame(32000,"unknown")+Frames.frame(106,"1"),106)=="1".to_utf8_buffer())
 	assert(driver.timing.waiting==0)
+	# A notification uses raw UTF-8 bytes, including any leading U+FEFF.
+	var message := "\uFEFFThử::🌱:"
+	driver.ingest(Frames.frame(50002,message))
+	assert(driver.tips==[message])
 	driver.active = false
+	driver.timing.half_trip = -1
+	driver.ingest(Frames.frame(107,"1"),107)
+	assert(driver.timing.half_trip==-1)
+	driver.timing.sent(112,Time.get_ticks_msec()-100)
+	driver.ingest(Frames.frame(112,"1"),112)
+	assert(driver.timing.half_trip>=50)
 	var data := PackedByteArray([1,2,3,255])
 	var frame := Frames.frame(104,data)
 	var copied:PackedByteArray = driver.ingest(frame,104)
@@ -304,9 +336,30 @@ func loopback():
 
 func verify_table(path:String):
 	var accepted := {}
-	var payload := "a:b".to_utf8_buffer()
-	for value in FileAccess.get_file_as_string(path).split("\n",false):
-		accepted[int(value)] = true
+	var payload := "\uFEFFThử::🌱:".to_utf8_buffer()
+	var driver := Driver.new()
+	var parser := Driver.Wire.new()
+	for row in JSON.parse_string(FileAccess.get_file_as_string(path)):
+		var id := int(row.id)
+		accepted[id] = true
+		var packet := Frames.frame(id,payload)
+		# Another packet starts immediately after the declared payload.
+		packet.append_array(Frames.frame(32000,"ignored"))
+		var body:PackedByteArray
+		# Version and server changes are intercepted before a pending
+		# request. Compare their envelopes without acting on the fixtures.
+		if id in [driver.release.COMMAND,Driver.ServerSwitch.COMMAND]:
+			var frames := parser.feed(packet)
+			assert(frames.size()==2 and frames[0][0]==id)
+			body = frames[0][1]
+		else:
+			body = driver.ingest(packet,id)
+		packet.fill(0)
+		if row.fields==null:
+			assert(body==Marshalls.base64_to_raw(row.body),"binary ID %d"%id)
+		else:
+			assert(Driver.Wire.text(body).split(":")==PackedStringArray(row.fields),"text ID %d"%id)
+	driver.free()
 	assert(accepted.size()==971 and not accepted.has(50079))
 	for id in 65536:
 		assert(Driver.Wire.accepts(id,payload)==(id==50079 or accepted.has(id)),"inbound ID %s"%id)

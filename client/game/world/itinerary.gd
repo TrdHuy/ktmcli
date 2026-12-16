@@ -136,7 +136,7 @@ func tick(graph:RefCounted,inventory:RefCounted,here:int,hero:Vector2,busy:bool,
 		var result := {"npc":npc} if target==Vector2.INF else {"destination":target}
 		stop()
 		return result
-	if graph.selected!=-1 and inventory.count(graph.selected)<=0:
+	if graph.selected!=-1 and not inventory.has_item(graph.selected):
 		var route = graph.find(-1,here,[path.back()])
 		if route==null:
 			return fail("Không tìm thấy đường đi, hãy thử lại!")

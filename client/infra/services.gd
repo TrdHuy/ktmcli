@@ -66,8 +66,10 @@ func exchange_voice(action:Dictionary) -> String:
 		recorder.play(result.audio)
 	return result.get("notice","")
 
+var intro := preload("res://infra/content/first_screen.gd").new()
+
 func first_screen(version:int) -> Dictionary:
-	return preload("res://infra/content/first_screen.gd").cached(version)
+	return intro.cached(content.store,version)
 
 func start_update(config:Dictionary):
 	if not perf.enabled:
@@ -134,11 +136,7 @@ func clear_bonus():
 	offline_maps.clear()
 
 func login_art() -> Dictionary:
-	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
-	if not pack:
-		return {}
-	const Art = preload("res://infra/content/first_screen.gd")
-	return Art.read_pack(content.store.path(pack),pack,true)
+	return intro.controls(content.store,content.active.get("packs",{}).get("intro",{}))
 
 func welcome_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
@@ -258,6 +256,8 @@ func session(watch:=0) -> Dictionary:
 	connection.driver.population.watch = watch
 	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()
+	if data.phase=="authenticating":
+		data.login_wait = connection.driver.login_wait
 	if data.phase!="playing":
 		if data.phase!="loading_region" and content.packages.active:
 			content.retire_index()
@@ -291,6 +291,7 @@ func loading_status() -> Dictionary:
 	var status := {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
 	if loading.has("retry_message"):
 		status.message = loading.retry_message
+		status.retry_title = loading.map_title
 	return status
 
 func reconnect(data:Dictionary) -> String:
@@ -313,7 +314,7 @@ func perform(op:String,data:Dictionary):
 		match op:
 			"login": perf.begin("login")
 			"server": perf.begin("select_server")
-			"select","create","reconnect": perf.begin("enter_game")
+			"select","create","reconnect": perf.ensure_enter()
 	await connection.perform(op,data)
 	if perf.active and op in ["login","server","select","create","reconnect"]:
 		match connection.phase:
@@ -360,7 +361,7 @@ func load_pending():
 		loading.measure = {}
 	if definition.is_empty():
 		perf.finish("resource_error")
-		await connection.finish_region(false,false,"Không thể tải bản đồ ID = %d. Hãy thoát game và thử lại hoặc liên hệ hỗ trợ."%id)
+		await connection.finish_region(false,false,"Không thể tải bản đồ ID = %d. Hãy thoát Game, thử lại hoặc liên hệ với hỗ trợ để được giúp đỡ!"%id,"Lỗi nghiêm trọng")
 		loading = {}
 		return
 	while content.busy:
@@ -377,7 +378,8 @@ func load_pending():
 			if interrupted(id,flow):
 				return
 			perf.finish("resource_error")
-			await connection.finish_region(false,loading.get("response_code")==404,loading.get("map_error",""))
+			await connection.finish_region(false,loading.get("response_code")==404,
+				loading.get("map_error",""),loading.get("map_title",""))
 			loading = {}
 			return
 		loaded_map = id
@@ -398,7 +400,7 @@ func load_pending():
 		var total:int = plan.slots.size()
 		var done:int = total-cache.pending.size()
 		if done:
-			loading.tile_percent = 20+floori(75.0*done/total)
+			loading.tile_percent = cache.percent(done,total)
 			await get_tree().process_frame
 			if interrupted(id,flow):
 				return
@@ -415,7 +417,7 @@ func load_pending():
 				loading = {}
 				return
 			done += 1
-			loading.tile_percent = 20+floori(75.0*done/total)
+			loading.tile_percent = cache.percent(done,total)
 			# Batch short local reads while leaving time for the cover to draw.
 			if done==total or Time.get_ticks_usec()-slice_start>=3000:
 				await get_tree().process_frame
@@ -434,8 +436,7 @@ func load_pending():
 			return
 	if flow and flow==perf.active:
 		perf.resources(loading.measure)
-	if not music.login and loading.get("track"):
-		music.change(loading.track)
+	music.change(loading.get("track"),true)
 	if flow and flow==perf.active:
 		perf.mark("map_2d_ready")
 	loading.stage = "complete"
@@ -447,7 +448,7 @@ func load_pending():
 	print("REGION_ASSETS_READY ",id)
 	perf.mark("wait_server")
 	if music.login:
-		music.change(loading.get("track"))
+		music.attach(loading.get("track"))
 	await connection.finish_region(true)
 	if flow and flow==perf.active:
 		if connection.phase=="playing":
@@ -477,6 +478,8 @@ func audio(state:Dictionary,muted:bool):
 			if actor.has("sound") and voice.clips.has(actor.sound):
 				audible[actor.id] = {"action":actor.playback,"first":true,"clip":voice.clips[actor.sound],
 					"serial":statuses.get(actor.id,{}).get("serial",0)}
+				if actor.has("prefs"):
+					audible[actor.id].volume = actor.prefs[1]
 	units.sync(audible,state.display[1] if state.has("display") else 100)
 	if state.has("display"):
 		voice.volume_linear = clampf(state.display[1]/100.0,0.0,1.0)
@@ -502,7 +505,7 @@ func release_world():
 # The map and its subpages share one verified atlas. Never cache the
 # manifest itself or a partial decode, even if older art is still resident.
 func world_art(pack:Dictionary) -> Dictionary:
-	var key:String = "world/"+pack.sha256 if pack else ""
+	var key:String = "world/"+pack.sha256.to_lower() if pack else ""
 	if key!=world_key:
 		release_world()
 	if not key:
@@ -528,7 +531,7 @@ func play_click(level:int):
 		click.play()
 
 func background(delta:float,level:int,phase:String):
-	if phase=="playing":
+	if phase=="playing" or (phase=="loading_region" and loading.get("stage")=="complete"):
 		music.advance(delta,level)
 	elif phase not in ["entering","loading_region"]:
 		if content.loader.map_tiles.slots:

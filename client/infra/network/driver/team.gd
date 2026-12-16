@@ -6,7 +6,11 @@ var id := -1
 var leader := -1
 var members := {}
 var applicants := {}
-var invite := {}
+# Each incoming invitation owns a different pair of reply targets.
+var invitations:Array[Dictionary] = []
+var invitation_serial := 0
+var invite:Dictionary:
+	get: return invitations.back() if invitations else {}
 var changed := false
 var tip := ""
 var show_team := false
@@ -34,9 +38,21 @@ func reset_group():
 	leader = -1
 	members = {}
 	applicants = {}
-	invite = {}
+	invitations.clear()
 	tip = ""
 	changed = true
+
+func take_invite(sender:int,serial:int) -> Dictionary:
+	for index in range(invitations.size()-1,-1,-1):
+		var row := invitations[index]
+		if serial!=0 and row.serial!=serial:
+			continue
+		if row.from!=sender:
+			return {}
+		invitations.remove_at(index)
+		changed = true
+		return row
+	return {}
 
 static func request(op:String,other:int,team:int) -> Array:
 	match op:
@@ -82,7 +98,8 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 			50016:
 				if fields.size()!=3 or not fields[1].is_valid_int():
 					return
-				invite = {"team":first,"from":fields[1].to_int(),"name":fields[2]}
+				invitation_serial += 1
+				invitations.append({"team":first,"from":fields[1].to_int(),"name":fields[2],"serial":invitation_serial})
 			50017:
 				reset_group()
 				id = first
@@ -146,7 +163,7 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 					tip = "Bạn đã gia nhập nhóm thành công."
 					id = row[1]
 					leader = row[2]
-					invite = {}
+					invitations.clear()
 					applicants.erase(me)
 				else:
 					if panel_open:

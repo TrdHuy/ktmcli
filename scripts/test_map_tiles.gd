@@ -70,6 +70,7 @@ func run():
 	assert(not await loader.prepare_tile(140,false) and cache.failed==140)
 	loader.clear_tiles()
 	assert(cache.failed==0 and not cache.packed and not loader.visible)
+	await cancelled_decode(loader)
 	var closing := Loader.new()
 	assert(closing.switch_images(path,140))
 	assert(not closing.tiles([1],[1]) and closing.map_tiles.warming==1)
@@ -110,3 +111,23 @@ func measure(base:String) -> int:
 		print("MAP ",map," packed=",cache.packed.size()," bytes=",total," textures=",loader.visible.size()," ms=",Time.get_ticks_msec()-begin)
 		count += 1
 	return count
+
+func load_one(loader,id:int,result:Array):
+	result.append(await loader.prepare_tile(id,true))
+
+func cancelled_decode(loader):
+	# Leaving and returning to the same scene can reuse the same ZIPReader.
+	# A completed worker from the previous view must not publish into it.
+	var done := []
+	load_one(loader,1,done)
+	var pending := done.is_empty()
+	loader.clear_tiles()
+	while not done:
+		await process_frame
+	assert(not loader.visible and not loader.map_tiles.failed)
+	if pending:
+		assert(done==[false])
+	assert(await loader.prepare_tile(1,true))
+	assert(loader.visible.keys()==[1])
+	loader.clear_tiles()
+	print("PASS canceled map decode, same archive reused, asynchronous=",pending)

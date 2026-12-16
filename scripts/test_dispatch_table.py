@@ -1,5 +1,6 @@
 """Verify inbound packet admission against the pinned desktop dispatcher, without a server."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -8,9 +9,11 @@ import tempfile
 from test_client_baseline import SUPPORT, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
-PROBE = """
+PROBE = r"""
 using System;
 using System.Collections.Generic;
+using System.Text;
+using System.Text.Json;
 using FSPlay.GameEngine.Network;
 using NUnit.Framework;
 
@@ -18,14 +21,15 @@ public class DispatchProbe {
     [Test] public void Observe() {
         var client = new TCPClient();
         using var socket = client.CurrentSocket;
-        var seen = new List<int>();
-        client.SocketConnect += (_, e) => seen.Add(e.CmdID);
+        var seen = new List<object>();
+        client.SocketConnect += (_, e) => seen.Add(new { id=e.CmdID, fields=e.fields, body=e.bytesData });
         try {
-            byte[] payload = { 97, 58, 98 };
+            var payload = Encoding.UTF8.GetBytes("\uFEFFThử::🌱:ignored");
             for (int id = 0; id <= ushort.MaxValue; ++id)
-                if (!TCPCmdHandler.ProcessServerCmd(client, id, payload, payload.Length))
+                if (!TCPCmdHandler.ProcessServerCmd(client, id, payload, payload.Length - 7))
                     Assert.Fail("Unexpected disconnect on " + id);
-            System.IO.File.WriteAllLines(Environment.GetEnvironmentVariable("OUT_IDS"), seen.ConvertAll(id => id.ToString()));
+            Array.Clear(payload);
+            System.IO.File.WriteAllText(Environment.GetEnvironmentVariable("OUT_IDS"), JsonSerializer.Serialize(seen));
         } finally { client.Destroy(); }
     }
 }
@@ -41,7 +45,10 @@ def run():
         project.with_name("DispatchProbe.cs").write_text(PROBE)
         subprocess.run(["dotnet", "test", project, "-c", "Release", "--nologo", "-v:q"],
                        env=env, cwd=folder, timeout=90, check=True)
-        commands = [int(value) for value in ids.read_text().splitlines()]
+        events = json.loads(ids.read_text())
+        commands = [row["id"] for row in events]
+        binary = sum(row["fields"] is None for row in events)
+        print(f"Reference split: {len(events)-binary} text, {binary} binary")
         assert commands == sorted(set(commands))
         editor = os.environ.get("G", os.environ.get("GODOT", "godot"))
         result = subprocess.run(

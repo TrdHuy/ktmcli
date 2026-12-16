@@ -13,11 +13,20 @@ const HUES := ["ffffff","ffff1a","00ff00","8abdff","ffac47","c8bcbc"]
 const RESISTS := ["ngũ hành tương ứng","độc công","lôi công","hỏa công","vật công","băng công"]
 const RECOMMEND := {1:"12345",2:"12345",3:"34251",4:"25413",5:"34251",6:"53124",7:"53124",8:"25413",9:"12345",10:"41532",11:"41532"}
 const Equipment = preload("res://game/equipment.gd")
-const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch"]
+const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch","Trận pháp","Ấn","Phi Phong","Quan Ấn"]
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
 var suites := {}
 var markup := RegEx.create_from_string("<[a-zA-Z/].*?>")
 var unsupported := RegEx.create_from_string("<(?!/color>|color=(?:#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?|[a-zA-Z]+)>)[a-zA-Z/].*?>")
+
+static func slot_name(slot:int) -> String:
+	return SLOT_NAMES[slot] if slot>=0 and slot<SLOT_NAMES.size() else TYPES[0]
+
+static func type_name(detail:int) -> String:
+	return TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0]
+
+static func compare_slot(detail:int) -> int:
+	return POSITIONS[detail] if detail>=0 and detail<POSITIONS.size() else 3
 
 static func currency(unit:int) -> String:
 	return COINS[unit] if unit>=0 and unit<COINS.size() else "Unknow"
@@ -72,6 +81,11 @@ static func byline(params:Dictionary,shop:Dictionary,context:Dictionary) -> Dict
 		return {"author":"Vinh dự tài phú cấp %d"%honor,"unmet":best+1<honor}
 	return {"author":""}
 
+static func recommended(detail:int,series:int) -> int:
+	if series<1 or series>5 or not RECOMMEND.has(detail):
+		return 0
+	return int(RECOMMEND[detail][series-1])
+
 func requirement(caption:String,value:String,met:bool) -> Array:
 	return colored_row(caption+": "+(value if met else tinted(value,"5d8bda")))
 
@@ -122,7 +136,7 @@ func format_property(name:String,values:Array,symbols:Dictionary,colored:bool) -
 	return text
 
 static func arguments(values:Array) -> Array:
-	return ["%+d"%values[0],float(int(values[1]*10.0/18.0))/10.0,values[2]]
+	return ["%+d"%values[0],Effects.argument("1/18",values,{}),values[2]]
 
 static func scale_roll(base:Dictionary,upgraded:Dictionary,field:String,roll:int) -> int:
 	if roll==-1:
@@ -145,7 +159,7 @@ func activation(item:Dictionary,series:int,context:Dictionary,has_rolls:bool,cou
 		var equipped:Dictionary = context.worn.get(slot,{})
 		var matched := Equipment.fits(Equipment.FEEDS,equipped.get(13,0),series)
 		active += int(matched)
-		names.append(tinted(SLOT_NAMES[slot]+target,"ffff05" if matched else "c2c2c2"))
+		names.append(tinted(slot_name(slot)+target,"ffff05" if matched else "c2c2c2"))
 	# The unrolled preview highlights matching slots but reports zero active.
 	var own:int = faction.get("Elemental",0) if has_rolls else 0
 	var matches:bool = Equipment.fits(Equipment.FEEDS,own,series) or (has_rolls and context.unlock)
@@ -257,13 +271,13 @@ func signet(params:Dictionary,series:int,lines:Array):
 	var progress := [0,0]
 	var required := [0,0]
 	for i in 2:
-		var pair := str(params.get(i,"")).split("|")
-		if not pair[0].strip_edges().is_valid_int():
+		var pair := signet_fields(params,i)
+		if pair.is_empty():
 			break
-		ranks[i] = pair[0].to_int()
-		if pair.size()<2 or not pair[1].strip_edges().is_valid_int():
+		ranks[i] = pair[0]
+		if pair.size()<2:
 			break
-		progress[i] = pair[1].to_int()
+		progress[i] = pair[1]
 		required[i] = levels.get(str(ranks[i]),{}).get("UpgardeExp",0)
 	for i in 2:
 		if i:
@@ -412,9 +426,10 @@ static func element_text(series:int) -> String:
 	return tinted(ELEMENTS[i],["cccccc","ffe552","77ff33","61d7ff","ff4242","debba0"][i])
 
 func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbols:Dictionary,lines:Array,support:Dictionary={},child:=false,chain:Array=[],preview:=false):
+	var start := lines.size()
 	var bonus:Dictionary = support.get(int(skill.get("ID",0)),{})
 	if bonus and not preview:
-		props = props.duplicate(true)
+		props = props.duplicate()
 		Spells.merge_values(props,bonus.props)
 	var additions := {}
 	var by_name := {}
@@ -507,6 +522,8 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 		if by_name.has("addenchant"):
 			var pair:Array = by_name.addenchant
 			var related:Dictionary = spells.data.get("enchant",{}).get(str(pair[0]),{}).get("related",{})
+			if related and pair[1]>0 and lines.size()>start:
+				lines.append(["","ffffff"])
 			for key in related:
 				var target := spells.skill(int(key))
 				if target and pair[1]>0:
@@ -518,12 +535,20 @@ func skill_lines(skill:Dictionary,props:Dictionary,level:int,spells:Spells,symbo
 			var id := int(by_name.get(event[0],[skill.get(event[1],-1)])[0])
 			var target := spells.skill(id)
 			if target and target.RawPropertiesConfig!="empty":
+				if lines.size()>start:
+					lines.append(["","ffffff"])
 				lines.append(colored_row(event[2]+": "+tinted("[%s (Cấp %d)]"%[target.Name,level],"0dff00"),"ffadfa"))
+				var before := lines.size()
 				skill_lines(target,spells.properties(id,level),level,spells,symbols,lines,support,true,chain)
+				# AppendLine also emits an empty line for a child with no visible properties.
+				if lines.size()==before:
+					lines.append(["","ffffff"])
 	if by_name.has("autoskill") and spells.data.has("auto"):
 		var auto:Array = by_name.autoskill
 		if not chain.has(auto[0]):
 			automatic(auto[0],auto[1],spells,symbols,lines,chain+[auto[0]],support)
+	while lines.size()>start and lines.back()[0]=="":
+		lines.pop_back()
 
 static func trigger(row:Dictionary,spells:Spells) -> String:
 	if row.ActivateIfLostBuff!=-1:
@@ -586,7 +611,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 	var lock := "Đã khóa" if row[10]==1 else "Không khóa"
 	var sale := "Có thể bán" if item.BindType<3 else "Không thể bán"
 	var now:int = context.get("now",Dates.milliseconds(Time.get_datetime_string_from_system(false)))
-	var stones := Refine.refined(row,item,now)
+	var stones = Refine.refined(row,item,now)
 	if item.IsEquip:
 		var detail:int = item.DetailType
 		var series:int = row.get(13,0)
@@ -594,13 +619,13 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			series = 0
 		var wealth := wealth_text(score.get("Value",0))
 		lines.append(colored_row(tinted("Tài phú:","05ffe6")+" "+tinted(wealth,"50ff29")))
-		lines.append(["%s - %s - %s - %s"%[TYPES[detail] if detail>=0 and detail<TYPES.size() else TYPES[0],lock,sale,"Có thể phân giải" if stones>=0 else "Không thể phân giải"],"ffffff"])
+		lines.append(["%s - %s - %s - %s"%[type_name(detail),lock,sale,"Có thể phân giải" if stones!=null else "Không thể phân giải"],"ffffff"])
 		lines.append(["","ffffff"])
 		requirements(item,context,lines)
 		lines.append(["","ffffff"])
 		if series>0 and RECOMMEND.has(detail):
-			var recommended:int = int(RECOMMEND[detail][series-1])
-			lines.append(colored_row("Dùng cho "+tinted("Môn phái hệ "+ELEMENTS[recommended],HUES[recommended])))
+			var preferred := recommended(detail,series)
+			lines.append(colored_row("Dùng cho "+tinted("Môn phái hệ "+ELEMENTS[preferred],HUES[preferred])))
 		var durability:int = row.get(12,0)
 		var hue := "ff3029" if durability<=30 else ("ffb224" if durability<=70 else "3aff24")
 		lines.append(colored_row("Độ bền: "+tinted("%d/100"%durability,hue)))
@@ -622,7 +647,7 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 			signet(params,series,lines)
 	else:
 		lines.append([lock+" - "+sale,"ffffff"])
-	if stones>=0:
+	if stones!=null:
 		lines.append(["","ffffff"])
 		lines.append(colored_row("Phân giải thu được <color=yellow>%d Ngũ Hành Hồn Thạch</color>"%stones,"64ff0a"))
 	if row.get(6):
@@ -636,29 +661,54 @@ func card(row:Dictionary,item:Dictionary,items:Dictionary,symbols:Dictionary,con
 		"units":int(score.get("StarLevel",0)),"icon":item.IconBundleDir+"/"+item.Icon,
 		"price":price(row,item,items,shop),"author":footer.author,"unmet":footer.get("unmet",false),"lines":lines}
 
-func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
+# Comparison uses GetEquipData's first matching record, even if the
+# catalog cannot resolve it. Element activation instead skips unknown IDs.
+func comparison(row:Dictionary,worn:Dictionary,items:Dictionary,context:Dictionary) -> Dictionary:
 	var item:Dictionary = items.get(str(row.get(2,-1)),{})
-	if item.is_empty():
+	if not item.get("IsEquip",false):
 		return {}
+	var detail:int = item.DetailType
+	var position:int = compare_slot(detail)
+	if context.has("owned"):
+		for record in context.owned:
+			if record.get(3,-1)==position:
+				return record
+		return {}
+	return worn.get(position,{})
+
+func equipment_context(worn:Dictionary,items:Dictionary,context:Dictionary) -> Dictionary:
 	context = context.duplicate()
-	context.worn = worn
+	context.worn = {} if context.has("owned") else worn
 	context.unlock = false
 	# Set progress uses only worn pieces. The ornament unlock scans every
 	# equipped position, including the secondary outfit.
 	for equipped_row in context.get("owned",worn.values()):
 		if equipped_row.get(3,0)<0:
 			continue
-		var effects:Array = items.get(str(equipped_row[2]),{}).get("ListEnhance",[])
+		var key := str(equipped_row[2])
+		if not items.has(key):
+			continue
+		var slot:int = equipped_row.get(3,0)
+		if context.has("owned") and not context.worn.has(slot):
+			context.worn[slot] = equipped_row
+		if context.unlock:
+			continue
+		var effects:Array = items[key].get("ListEnhance",[])
 		if effects.any(func(prop):return prop.EnhMAName=="active_all_ornament"):
 			context.unlock = true
-			break
+	return context
+
+func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
+	var item:Dictionary = items.get(str(row.get(2,-1)),{})
+	if item.is_empty():
+		return {}
+	context = equipment_context(worn,items,context)
 	var selected := {1:-1,3:-1,4:0,10:0}
 	selected.merge(row,true)
 	var result := {"main":card(selected,item,items,symbols,context,shop),"other":{},"actions":actions}
 	if item.IsEquip:
-		var detail:int = item.DetailType
-		var position:int = POSITIONS[detail] if detail>=0 and detail<POSITIONS.size() else 3
-		var equipped:Dictionary = worn.get(position,{})
-		if equipped and equipped[1]!=selected[1] and items.has(str(equipped[2])):
+		var equipped := comparison(selected,worn,items,context)
+		var same_slot:bool = selected[3]>=0 and selected[3]<100 and selected[3]==equipped.get(3,-1)
+		if equipped and (not same_slot or equipped.get(1)!=selected[1]) and items.has(str(equipped[2])):
 			result.other = card(equipped,items[str(equipped[2])],items,symbols,context,{})
 	return result

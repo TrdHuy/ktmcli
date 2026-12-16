@@ -13,10 +13,16 @@ func _initialize():
 	verify.call_deferred()
 
 func tap(x:int,y:int):
+	tap_at(Vector2(x,y)/1.5)
+
+func tap_button(button:Button):
+	tap_at(button.get_global_rect().get_center())
+
+func tap_at(point:Vector2):
 	for down in [true,false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = Vector2(x,y)/1.5
+		event.position = point
 		event.pressed = down
 		root.push_input(event,true)
 
@@ -98,13 +104,19 @@ func verify():
 	tap(1512,908)
 	sent(4,panel,session,driver)
 	tap(1069,908)
-	assert(panel.confirm.visible and panel.events.is_empty())
-	panel.confirm.hide()
+	assert(panel.confirm.dialog.visible and panel.events.is_empty())
+	tap(1512,908)
+	assert(panel.confirm.dialog.visible and panel.events.is_empty())
+	tap_button(panel.confirm.dialog.cancel)
+	assert(not panel.confirm.dialog.visible and panel.events.is_empty())
+	tap(1069,908)
+	panel.display(Packet.decode("2".to_utf8_buffer()),items)
+	assert(not panel.confirm.dialog.visible)
+	panel.leave()
 	assert(panel.events.is_empty())
-	panel.choose(-1)
-	panel.confirm.get_ok_button().pressed.emit()
+	tap(1069,908)
+	tap_button(panel.confirm.dialog.accept)
 	sent(-1,panel,session,driver)
-	panel.confirm.hide()
 	tap(1592,143)
 	assert(not panel.visible and panel.events.is_empty())
 	panel.display(Packet.decode("0:106_2".to_utf8_buffer()),items)

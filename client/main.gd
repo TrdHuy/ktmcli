@@ -80,6 +80,9 @@ func _input(event):
 				return
 		if event.pressed or event.canceled:
 			forget_click(event.index)
+		elif event.index in contact_pick.touches or event.index in game.role_touches or event.index in game.loot.touches or event.index in monster_pick.touches:
+			if ui.layers.blocks_release(event.position):
+				forget_click(event.index)
 
 func over_world_controls(point:Vector2) -> bool:
 	var view := get_viewport().get_visible_rect().size
@@ -303,7 +306,8 @@ func handle(intent:Dictionary):
 			context.reputation = game.tables.get("reputation",[])
 			context.mantles = game.tables.get("mantles",[])
 			context.owned = game.inventory.entries
-			context.generated = infra.item_rolls([intent.row]+game.inventory.worn.values())
+			var comparison:Dictionary = game.rating.comparison(intent.row,game.inventory.worn,game.items,context)
+			context.generated = infra.item_rolls([intent.row,comparison])
 			var card:Dictionary = game.rating.details(intent.row,game.inventory.worn,game.items,game.symbols,context,intent.get("shop",{}),intent.get("actions",[]))
 			if card:
 				ui.npc_preview = intent.has("dialog_revision")
@@ -323,6 +327,14 @@ func handle(intent:Dictionary):
 				ui.offline.display(phase)
 		"retry_scene_pack":
 			infra.retry_scene_pack(intent.serial)
+		"answer_app_update":
+			if not started:
+				var action := preload("res://app/boot/store_update.gd").answer(
+					flow.config(),OS.get_name(),infra.get_update_status(),intent)
+				if action.get("quit",false):
+					if not action.store.is_empty():
+						OS.shell_open(action.store)
+					get_tree().quit()
 		"answer_update":
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
 				get_tree().quit()
@@ -373,6 +385,9 @@ func handle(intent:Dictionary):
 			if game.online and ui.bottom.visible_key("bag") and not ui.bottom.disabled_key("bag"):
 				game.pause()
 				show_bag()
+		"submit_editor":
+			if ui.admin_visible():
+				infra.perform(op,intent)
 		"open_admin":
 			ui.request_admin()
 		"lock_move":
@@ -607,23 +622,46 @@ func observe_browser():
 		ids.append("login")
 	if ui.servers.is_visible_in_tree():
 		ids.append("server-select")
-	if ui.form.picker.is_visible_in_tree():
-		ids.append("role-select")
-	if ui.form.creation.is_visible_in_tree():
-		ids.append("role-create")
+	# The selection panel opens before its list arrives. Creation may
+	# display the plain form when the optional skins are unavailable.
+	if ui.form.frame.is_visible_in_tree():
+		if ui.form.op=="select":
+			ids.append("role-select")
+		elif ui.form.op=="create":
+			ids.append("role-create")
 	if ui.startup.is_visible_in_tree():
 		ids.append("resource-update" if ui.startup.downloading else "game-loading")
 	if ui.cover.is_visible_in_tree():
 		ids.append("map-loading")
-	if ui.message_box.is_visible_in_tree():
+	var popup:bool = ui.client_dialog.is_visible_in_tree() and not ui.client_dialog.current.get("welcome",false)
+	if popup or ui.message_box.is_visible_in_tree():
 		ids.append("dialog")
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
-func show_scene_retry(phase:String):
+func show_login_wait(stage:String):
+	if stage==flow.login_wait:
+		return
+	flow.login_wait = stage
+	if stage in ["directory","server"]:
+		ui.form.login.hide()
+	if stage in ["roster","role_list_sent"] and not ui.form.frame.visible:
+		var art:Dictionary = infra.roster_art(false)
+		if ui.form.await_roster(art.get("skins",{})):
+			ui.hud.hide()
+	ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting(stage))
+
+func show_scene_retry(phase:String,loading:Dictionary={}):
 	var serial := infra.scene_prompt() if phase=="playing" else 0
 	var dialog = ui.client_dialog
 	if dialog.current.has("scene_retry") and dialog.current.scene_retry!=serial:
 		dialog.dismiss()
+	var retrying := phase=="loading_region" and loading.has("retry_title")
+	if dialog.current.has("map_retry") and (not retrying or dialog.current.content!=loading.message):
+		dialog.dismiss()
+	if retrying and not dialog.visible:
+		var warning := preload("res://app/client_dialog.gd").message(loading.message,loading.retry_title)
+		warning.map_retry = true
+		dialog.present(warning)
 	if serial and not dialog.visible:
 		var notice := preload("res://app/client_dialog.gd").message(
 			"Không thể tải gói tài nguyên. Ấn OK để thử lại.","Không thể tải tài nguyên",
@@ -635,7 +673,7 @@ func _process(delta):
 	if world_tab_open and not ui.local_map.world_map.visible:
 		world_tab_open = false
 		infra.release_world()
-	if web_probe and web_probe.due(Time.get_ticks_msec()):
+	if web_probe and web_probe.due(Time.get_ticks_msec(),ui.form.login.is_visible_in_tree()):
 		observe_browser()
 	step_prayer(delta)
 	if ui.shells.panel.visible and shells.advance(delta):
@@ -674,10 +712,9 @@ func _process(delta):
 			ui.layout(view)
 			return
 		var assets:Dictionary = infra.take_assets()
-		if not ui.client_dialog.frame.texture or not ui.form.login_logo.texture:
-			var controls:Dictionary = infra.login_art()
-			ui.client_dialog.frame.decorate(controls.get("role_intro_dialog.png"))
-			ui.form.login_logo.texture = controls.get("role_intro_logo.png",ui.form.login_logo.texture)
+		var controls:Dictionary = infra.login_art()
+		ui.client_dialog.frame.decorate(controls.get("role_intro_dialog.png"))
+		ui.form.login_logo.texture = controls.get("role_intro_logo.png")
 		waiting = true
 		status.background = assets.textures.get("config_back")
 		ui.startup.config_logo = ui.form.login_logo.texture
@@ -714,7 +751,9 @@ func _process(delta):
 			var downloaded:int = bonus_progress.get("done",0)+bonus_progress.get("waiting_bytes",0)
 			if bonus_progress.has("request"):
 				downloaded += bonus_progress.request.get_downloaded_bytes()
-			ui.resource_bonus.progress(bonus_progress.token,int(100.0*downloaded/bonus_progress.total))
+			downloaded += bonus_progress.get("verifying_bytes",0)
+			var verifying:bool = bonus_progress.has("verifying_bytes") and downloaded==bonus_progress.total
+			ui.resource_bonus.progress(bonus_progress.token,int(100.0*downloaded/bonus_progress.total),verifying)
 	server_ms = session.now
 	infra.background(delta,game.display[0],session.phase)
 	game.pk_value = session.pk_value
@@ -784,7 +823,8 @@ func _process(delta):
 				ui.show_session(session)
 			if session.phase=="servers":
 				ui.servers.last_error = session.failure
-			ui.client_dialog.present(Dialog.session(session.phase,session.get("failure",""),session.get("failure_title","")))
+			if session.phase!="authenticating":
+				ui.client_dialog.present(Dialog.session(session.phase,session.get("failure",""),session.get("failure_title","")))
 		game.session(session)
 		if session.phase=="playing":
 			infra.perf.mark("presentation_begin")
@@ -796,7 +836,9 @@ func _process(delta):
 			if restored:
 				infra.perform("hotkey",{"aura":"%d_%d"%[restored.id,int(restored.active)]})
 		ui.bottom.set_locked(game.lock_move)
-	show_scene_retry(session.phase)
+	if session.phase=="authenticating":
+		show_login_wait(session.get("login_wait","login"))
+	show_scene_retry(session.phase,session.get("loading",{}))
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()
 		if warning:
@@ -1239,8 +1281,8 @@ func _process(delta):
 		state.element_icon = ui.hud.meters.element_icon(session.get("faction",0),game.visuals.factions,game.elements)
 	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
-	ui.stall_labels.update_rows(headers,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
+	ui.stall_labels.update_rows(ui.role_headers.admitted,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
 	var radar_data := preload("res://game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))
@@ -1260,7 +1302,7 @@ func _process(delta):
 			infra.perf.reveal(game.hero)
 			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)
 		elif infra.perf.active:
-			infra.perf.mark(map_entry.blocker)
+			infra.perf.blocked_by(map_entry.blocker)
 
 func first_frame():
 	infra.report_frame()
@@ -1561,9 +1603,7 @@ func refresh_tree(index:int):
 func change_tree(intent:Dictionary):
 	var menu = ui.skill_tree
 	if intent.action in ["tab","close"] and tree.added and not intent.get("confirmed"):
-		var changing:bool = intent.action=="tab"
-		var warning := "Điểm cộng vào kỹ năng vẫn chưa được lưu, nếu xác nhận %s bạn sẽ mất toàn bộ số điểm đã phân phối. Xác nhận %s?"%["chuyển Tab" if changing else "thoát","chuyển" if changing else "thoát"]
-		menu.ask(intent,warning,tree.selected)
+		menu.ask(intent,tree.selected)
 		return
 	match intent.action:
 		"open":
@@ -1587,7 +1627,7 @@ func change_tree(intent:Dictionary):
 			menu.display(tree.view(),intent.index)
 		"save":
 			if tree.added and tree.route==0 and not intent.get("confirmed"):
-				menu.ask(intent,"Xác nhận chọn nhánh phái %s?"%tree.groups[tree.selected].name,tree.selected)
+				menu.ask(intent,tree.selected,tree.groups[tree.selected].name)
 			elif tree.added:
 				infra.perform("distribute",tree.order())
 

@@ -71,6 +71,7 @@ static func run(root,ui,rack):
 		owners[panel.get_instance_id()] = true
 		assert(is_same(panel.frames,poses))
 		assert(not is_same(panel.skin,data.skin))
+	check_local_origins(ui.role_previews,poses,atlas)
 	ui.profile.gear._process(0.25)
 	assert(ui.profile.gear.frame==1 and ui.inspection.frame==0 and view.frame==0)
 	for id in [10,11,12]:
@@ -95,3 +96,25 @@ static func run(root,ui,rack):
 	assert(not image.get_ref() and not ui.inspection.underneath)
 	ui.free()
 	print("PASS eight role previews, rapid gear changes, identity reuse, visibility and scene cleanup")
+
+static func check_local_origins(panels:Array,poses:Array,atlas):
+	# Separate UI panels replace the distant coordinates reserved by the
+	# shared preview camera. Each panel fits the union of all idle poses.
+	var wide := [[[0,atlas,[0,0,1,1,-7,-8],5]],[[0,atlas,[1,0,1,1,4,2],5]]]
+	var bounds := Rect2(-7,-8,12,11)
+	var original := {}
+	for panel in panels:
+		original[panel] = panel.origin
+	for panel in panels:
+		panel.animate(wide)
+		var area:Rect2 = panel.preview_area()
+		var fitted := Rect2(panel.origin+bounds.position*panel.scale_factor,bounds.size*panel.scale_factor)
+		assert(fitted.get_center().is_equal_approx(area.get_center()))
+		assert(fitted.size.x<=area.size.x+0.001 and fitted.size.y<=area.size.y+0.001)
+		assert(is_equal_approx(fitted.size.x,area.size.x) or is_equal_approx(fitted.size.y,area.size.y))
+		for other in panels:
+			if other!=panel:
+				assert(other.origin==original[other] and is_same(other.frames,poses))
+		panel.animate(poses)
+		assert(panel.origin==original[panel])
+	print("PASS independent preview centers, animated bounds and unchanged neighboring panels")

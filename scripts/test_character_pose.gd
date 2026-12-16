@@ -15,6 +15,7 @@ func verify():
 	root.add_child(game)
 	game.base_clips = {"FreeRun":{"count":8,"period":30},"FreeNormalStand":{"count":10,"period":100}}
 	game.update_player(SPAWN)
+	check_peer_glow(game)
 	game.update_player({"peer":12,"gear":[0,0,0,0],"mounted":false})
 	var peer:Dictionary = game.players[12]
 	peer.motion.path = [Vector2(300,100)]
@@ -95,3 +96,48 @@ func verify():
 	game.free()
 	print("PASS character pose")
 	quit()
+
+func check_peer_glow(game):
+	var glow = game.sprites.shine
+	var image := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+	var hand := [0,image,[0,0,8,8,0,0],9]
+	var style := {"star":Color.WHITE,"threshold":1,"to":Color.BLUE}
+	var actor := {"id":12,"parts":[hand],"glow":style}
+	var data := {"elapsed":0.0,"players":[actor],"display":game.display}
+	game.players[12].glow = style
+	glow.begin(data)
+	data.players.clear()
+	data.elapsed = 0.1
+	assert(game.advance_players(0.0,Vector2(-1000,-1000),AREA).is_empty())
+	assert(not glow.begin(data))
+	data.players.append(actor)
+	data.elapsed = 0.21
+	glow.begin(data)
+	var mesh:WeakRef = weakref(glow.batch(12,hand,Vector2.ZERO,Color.WHITE))
+	assert(mesh.get_ref())
+	data.players.clear()
+	data.elapsed = 1.0
+	game.advance_players(0.0,Vector2(-1000,-1000),AREA)
+	assert(not glow.begin(data) and not mesh.get_ref())
+	game.advance_players(0.0,Vector2(-1000,-1000),AREA)
+	assert(not glow.begin(data))
+	data.players.append(actor)
+	glow.begin(data)
+	assert(glow.batch(12,hand,Vector2.ZERO,Color.WHITE))
+	# An actual hide or a new spawn with the same ID resets the delay.
+	data.players.clear()
+	game.display[13] = 1
+	game.advance_players(0.0,Vector2(-1000,-1000),AREA)
+	glow.begin(data)
+	game.display[13] = 0
+	data.players.append(actor)
+	data.elapsed = 2.0
+	glow.begin(data)
+	assert(not glow.batch(12,hand,Vector2.ZERO,Color.WHITE))
+	data.elapsed = 3.0
+	glow.begin(data)
+	assert(glow.batch(12,hand,Vector2.ZERO,Color.WHITE))
+	game.update_player(SPAWN)
+	glow.begin(data)
+	assert(not glow.batch(12,hand,Vector2.ZERO,Color.WHITE))
+	print("PASS peer glow survives camera clipping without retaining a mesh or reusing another lifetime")
