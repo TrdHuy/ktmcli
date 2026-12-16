@@ -80,6 +80,10 @@ func verify():
 	driver.clock += 120000
 	assert(driver.report_position(HERE,240000))
 	assert(driver.records(831).size()==1 and driver.timing.ticks==1)
+	root.add_child(driver)
+	var started := Time.get_ticks_msec()
+	await driver.wait_redirect(2500)
+	assert(Time.get_ticks_msec()-started>=2500)
 	driver.free()
 	check_silence()
 	check_reply()

@@ -855,6 +855,14 @@ func interrupted():
 	route = destination
 	resume_state = saved
 
+func wait_redirect(milliseconds:int):
+	# A SceneTree timer can include time already spent in the current frame.
+	var until := Time.get_ticks_msec()+milliseconds
+	var remaining := milliseconds
+	while remaining>0:
+		await get_tree().create_timer(remaining/1000.0,false).timeout
+		remaining = until-Time.get_ticks_msec()
+
 func resume_role() -> bool:
 	if not resume_state.has_all(["ticket","user","role","token","server","adult"]) or resume_state.adult not in ["0","1"]:
 		return false
@@ -878,6 +886,11 @@ func resume_role() -> bool:
 		if reply!="-11007" or attempt>0 or not route.go_home():
 			break
 		socket.close()
+		# PreGameTCPCmdHandler waits for the previous connection to close.
+		var returning := route
+		await wait_redirect(2500)
+		if returning!=route or socket!=resume_link or not is_same(state,resume_state):
+			return false
 	if reply.is_empty():
 		socket.close()
 		return false

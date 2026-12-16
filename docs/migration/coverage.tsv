@@ -794,3 +794,4 @@ Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimer.cs	62db50b41ede1858
 Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs	abae0be6d0aef6b2c4889a9bae215dbcf9f4eba5	PORTED	client/infra/network/driver/timing.gd	128	scripts/reference/Dispatch.cs
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIHideIfClickedOutSide.cs	0ca7b27dc0a57bb61158e58419993d34c1b4335f	PORTED	client/ui/outside_press.gd	128	scripts/test_control_input.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs	0536640198e4f6d377b9413bed9d3acc83bda087	PORTED	client/game/actors/sprite_index.gd	128	scripts/test_sprite_index.gd
+Assets/Scripts/FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs	7c4529a2cd386551538e2a0ce3168e82ebf65a2c	PARTIAL	client/infra/network/driver/server_switch.gd	128	client/tests/server_switch.gd

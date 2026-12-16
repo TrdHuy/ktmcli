@@ -947,6 +947,13 @@ class SwitchSession:
 	extends CreationSession
 	var ports := []
 	var redirect := false
+	var pauses := []
+	var cancel_transfer := false
+
+	func wait_redirect(milliseconds:int):
+		pauses.append(milliseconds)
+		if cancel_transfer:
+			drop()
 
 	func connect_local(port:int) -> bool:
 		ports.append(port)
