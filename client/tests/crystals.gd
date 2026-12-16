@@ -31,6 +31,7 @@ static func run(root,Model,PanelType,Forge,items:Dictionary):
 	assert(mixer.current(submit,9,goods) and not mixer.current(submit,9,[cloak,stones[0]]))
 	assert(Forge.encode(50048,mixer.order(500,500))==PackedByteArray([8,91,8,92]))
 	assert(panel.fee.text=="20" and panel.chances[0].text.ends_with("%"))
+	inspect_products(panel)
 	panel.payments[0].pressed.emit()
 	mixer.bound = panel.events.pop_front().bound
 	assert(not mixer.current(submit,9,goods))
@@ -48,6 +49,7 @@ static func run(root,Model,PanelType,Forge,items:Dictionary):
 	mixer.complete()
 	panel.display(mixer.view(items))
 	assert(panel.fee.text=="0" and not panel.products[0].entry)
+	inspect_products(panel)
 	var refine = Model.new()
 	assert(refine.configure("UIEquipRefineToFS",null,items,{}))
 	refine.sync(state)
@@ -56,6 +58,7 @@ static func run(root,Model,PanelType,Forge,items:Dictionary):
 	assert(refine.add(cloak)=="")
 	panel.display(refine.view(items))
 	assert(not panel.submit.disabled and panel.products[0].entry.count==153)
+	inspect_products(panel)
 	panel.slots[0].pressed.emit()
 	assert(panel.events.pop_front().actions[0].label=="Gỡ xuống")
 	refine.remove(0)
@@ -71,6 +74,7 @@ static func run(root,Model,PanelType,Forge,items:Dictionary):
 	panel.display(split.view(items))
 	assert(panel.slots.size()==1 and panel.products.size()==15)
 	assert(panel.products[0].entry.source[10]==1 and panel.products[0].entry.count>1)
+	inspect_products(panel)
 	split.remove(0)
 	assert(split.view(items).products and split.order(0,0).has("warning"))
 	split.complete()
@@ -84,6 +88,8 @@ static func run(root,Model,PanelType,Forge,items:Dictionary):
 	assert(gear.add(equipment)=="")
 	var board:Dictionary = gear.view(items)
 	assert(board.products and board.slots.has(0) and gear.order(0,0).currency==-1)
+	panel.display(board)
+	inspect_products(panel)
 	gear.complete()
 	gear.sync(state)
 	board = gear.view(items)
@@ -93,3 +99,13 @@ static func run(root,Model,PanelType,Forge,items:Dictionary):
 	assert(gear.order(0,0).warning.contains("cấp 10"))
 	panel.free()
 	print("PASS crystal board, tooltips, bag identity, previews, binding, cleared panels")
+
+static func inspect_products(panel):
+	for button in panel.products:
+		assert(button.mouse_filter!=Control.MOUSE_FILTER_IGNORE)
+		button.pressed.emit()
+		if button.entry:
+			var event:Dictionary = panel.events.pop_front()
+			assert(event.op=="inspect_item" and event.row==button.entry.source)
+			assert(event.get("actions",[]).is_empty())
+		assert(panel.events.is_empty())

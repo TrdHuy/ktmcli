@@ -75,7 +75,7 @@ func box(x:int,y:int,source:bool):
 		button.pressed.connect(inspect.bind(true,slots.size()))
 		slots.append(button)
 	else:
-		button.mouse_filter = MOUSE_FILTER_IGNORE
+		button.pressed.connect(inspect_product.bind(button))
 		products.append(button)
 
 func build_refine():
@@ -154,6 +154,11 @@ func rebuild(mode:int,textures:Dictionary):
 		place(purse,1358,847,705,137)
 		place(scroll,1358,398,710,599)
 	scroll.scroll_horizontal = 0
+
+func inspect_product(button:ItemBox):
+	var event := button.preview()
+	if visible and event:
+		events.append(event)
 
 func inspect(input:bool,index:int):
 	var entries:Dictionary = state.slots if input else state.bag
