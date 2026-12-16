@@ -22,6 +22,23 @@ var startup_age := 0
 static func requested(development:bool,query:String,extra:bool) -> bool:
 	return development and (extra or "ktmLoadPerf=1" in query.trim_prefix("?").split("&"))
 
+# Page navigation and process creation precede the first engine tick.
+# Unsupported hosts report an unknown age instead of a partial duration.
+static func startup_ms() -> int:
+	if OS.has_feature("web") and Engine.has_singleton("JavaScriptBridge"):
+		var window = Engine.get_singleton("JavaScriptBridge").get_interface("window")
+		if window!=null and window.performance!=null:
+			return int(window.performance.now())
+	if OS.get_name()=="Android" and Engine.has_singleton("JavaClassWrapper"):
+		var classes = Engine.get_singleton("JavaClassWrapper")
+		var version = classes.wrap("android.os.Build$VERSION")
+		if version!=null and version.SDK_INT>=24:
+			var clock = classes.wrap("android.os.SystemClock")
+			var process = classes.wrap("android.os.Process")
+			if clock!=null and process!=null:
+				return maxi(0,int(clock.elapsedRealtime())-int(process.getStartElapsedRealtime()))
+	return -1
+
 func boot(query:String):
 	var dev := OS.has_feature("debug") or OS.has_feature("qa_load_perf")
 	if not dev:
@@ -33,9 +50,9 @@ func boot(query:String):
 			extra = activity.getIntent().getBooleanExtra("ktmLoadPerf",false)
 	enabled = requested(dev,query if OS.has_feature("web") else "",extra)
 	if enabled:
-		startup_age = Time.get_ticks_msec()
+		startup_age = startup_ms()
 		begin("startup")
-		mark("engine_ready")
+		mark("engine_ready",-1," beforeEngineMs=%d"%startup_age)
 
 func write(id:int,stage:String,detail:String):
 	print("[KTMLoadPerf] flow=",id," stage=",stage," ",detail)
@@ -91,7 +108,7 @@ func finish(result:String):
 	if not active:
 		return
 	var now := Time.get_ticks_msec()
-	var total := now-started+(startup_age if journey=="startup" else 0)
+	var total := now-started+(maxi(0,startup_age) if journey=="startup" else 0)
 	write(active,"summary","journey=%s map=%d result=%s totalMs=%d%s %sMs=%d"%[journey,destination,result,total,stages,previous,now-changed])
 	active = 0
 
