@@ -55,6 +55,11 @@ func score(a:Vector2,b:Vector2) -> int:
 	var d := (Vector2i(a)-Vector2i(b)).abs()
 	return mini(d.x,d.y)*10+absi(d.x-d.y)*14
 
+# Vector comparisons use the engine's squared distance tolerance. Markup
+# and obstruction keys still use truncated integer cell coordinates.
+static func same_point(a:Vector2,b:Vector2) -> bool:
+	return a.distance_squared_to(b)<Vector2(0.00001,0).length_squared()
+
 func path(start:Vector2,end:Vector2) -> Array:
 	if not free_cell(start):
 		return []
@@ -71,13 +76,14 @@ func path(start:Vector2,end:Vector2) -> Array:
 			var key := Vector2i(next)
 			if visited.has(key) or not free_cell(next):
 				continue
-			var delta := (next-p).abs()
-			if delta==Vector2.ONE and (not free_cell(Vector2(p.x,next.y)) or not free_cell(Vector2(next.x,p.y))):
-				continue
+			var delta := next-p
+			if same_point(delta.abs(),Vector2.ONE):
+				if not free_cell(p+Vector2(signf(delta.x),0)) or not free_cell(p+Vector2(0,signf(delta.y))):
+					continue
 			visited[key] = p
-			if next==goal:
+			if same_point(next,goal):
 				var route := [[next.x,next.y]]
-				while next!=start:
+				while not same_point(next,start):
 					next = visited[Vector2i(next)]
 					route.append([next.x,next.y])
 				route.reverse()
@@ -90,3 +96,14 @@ func path(start:Vector2,end:Vector2) -> Array:
 				queue[parent] = next
 		queue.pop_front()
 	return []
+
+func boundary(i:int) -> Array:
+	var dx := 1 if (i&1)==0 else -1
+	var dy := 1 if (i&2)==0 else -1
+	var offset := Vector2((i/4%32)*0.000001,0).x
+	configure(Rect2i(0,0,5,5),[Vector2.RIGHT],[])
+	var near := path(Vector2.ZERO,Vector2(1,offset))
+	var start := Vector2(2,2)
+	var step := Vector2(dx+offset,dy)
+	configure(Rect2i(0,0,5,5),[step],[Vector2(2+dx,2)])
+	return [near.size(),path(start,start+step).size()]
