@@ -506,7 +506,7 @@ func release_world():
 # The map and its subpages share one verified atlas. Never cache the
 # manifest itself or a partial decode, even if older art is still resident.
 func world_art(pack:Dictionary) -> Dictionary:
-	var key:String = "world/"+pack.sha256 if pack else ""
+	var key:String = "world/"+pack.sha256.to_lower() if pack else ""
 	if key!=world_key:
 		release_world()
 	if not key:

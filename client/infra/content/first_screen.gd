@@ -31,7 +31,8 @@ func cached(store:Store,version:int) -> Dictionary:
 # A successful update may have activated a different introduction pack.
 # Only reuse controls from the exact pack verified at application startup.
 func controls(store:Store,pack:Dictionary) -> Dictionary:
-	var same:bool = not pack.is_empty() and pack.get("sha256")==initial_pack.get("sha256") and pack.get("size")==initial_pack.get("size")
+	var same:bool = not initial_pack.is_empty() and pack.get("size")==initial_pack.size \
+		and initial_pack.sha256.to_lower()==pack.get("sha256","").to_lower()
 	var images := retained
 	initial_pack = {}
 	retained = {}

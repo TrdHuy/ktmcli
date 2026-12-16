@@ -82,6 +82,8 @@ func check_world(service) -> WeakRef:
 	var image:WeakRef = weakref(service.world_art(first).World)
 	assert(image.get_ref().get_size()==Vector2(5,3))
 	assert(service.world_art(first).World==image.get_ref() and cache.references(key)==1)
+	var renamed := first.merged({"sha256":first.sha256.to_upper()},true)
+	assert(service.world_art(renamed).World==image.get_ref() and cache.references(key)==1)
 	service.release_world()
 	service.release_world()
 	assert(service.is_processing() and cache.references(key)==0)
