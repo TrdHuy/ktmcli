@@ -8,6 +8,7 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
+	check_capacity()
 	var hits := Hits.new()
 	var hero := Vector2(230,400)
 	var monsters := {80:{"point":Vector2(40,300)}}
@@ -57,3 +58,31 @@ func verify():
 	view.free()
 	print("PASS hit labels sample at playback, follow camera, preserve launched rows, pass through underlay")
 	quit()
+
+func check_capacity():
+	var hits := Hits.new()
+	for cycle in 2:
+		for i in 501:
+			var kinds := [1+i%3,4+i%2,5,4]
+			for group in 4:
+				hits.queue({"target":1000*group+i+1,"show":true,"monster":false,
+					"kind":kinds[group],"taken":group==1,"amount":12},Vector2.ZERO)
+		var rows := hits.advance(0,Vector2.ZERO)
+		assert(rows.size()==2000)
+		var totals := {}
+		for row in rows:
+			var key:int = row.size if row.number else 0
+			totals[key] = totals.get(key,0)+1
+		assert(totals=={0:500,30:500,46:500,36:500})
+		assert(hits.pending.is_empty() and hits.last.size()==2004)
+		if cycle==0:
+			hits.clear()
+	var dodge := {"target":501,"kind":1,"amount":0,"show":true,"monster":false}
+	hits.queue(dodge,Vector2.ZERO)
+	hits.advance(99,Vector2.ZERO)
+	assert(hits.pending.has(501))
+	assert(hits.advance(100,Vector2.ZERO).size()==2000)
+	assert(hits.pending.is_empty() and hits.last[501]==100)
+	assert(hits.advance(1500,Vector2.ZERO).is_empty())
+	hits.queue(dodge,Vector2.ZERO)
+	assert(hits.advance(1501,Vector2.ZERO).size()==1)
