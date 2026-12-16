@@ -60,6 +60,7 @@ CASES = {
     "skill_windows": "skill windows",
     "hand_skill": "hand skill editor",
     "task_box": "task box",
+    "buy_count": "quantity popup",
     "stall_open": "stall open",
     "reconnect_prompt": "reconnect prompt",
     "hit_labels": "hit labels",

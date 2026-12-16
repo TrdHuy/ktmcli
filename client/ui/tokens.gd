@@ -25,7 +25,7 @@ var catalog := {}
 var section := 1
 var page := 0
 var order := Panel.new()
-var count := SpinBox.new()
+var count := preload("res://ui/number_picker.gd").new()
 var coupon := Button.new()
 var total := Label.new()
 var total_icon := TextureRect.new()
@@ -92,7 +92,11 @@ func _ready():
 	count.size = Vector2(148,44)
 	count.min_value = 1
 	count.tooltip_text = "Nhập số lượng mua"
-	count.get_line_edit().text_submitted.connect(submit_quantity)
+	count.button.pressed.connect(func():count.ask("Nhập số lượng mua",1,maxi(1,item.maximum),1))
+	count.dialog.accept.pressed.connect(func():
+		var text := count.take()
+		if text:
+			submit_quantity(text))
 	count.value_changed.connect(func(_value):refresh())
 	for pair in [[less,"−",124,-1],[more,"+",332,1]]:
 		var button:Button = pair[0]
@@ -233,6 +237,7 @@ func select(index:int):
 	picker.hide()
 	picked = {}
 	coupon_changed = false
+	count.close()
 	count.set_value_no_signal(1)
 	preview.display(item.card,textures,false)
 	order.show()
@@ -283,6 +288,7 @@ func refresh():
 		order.hide()
 		return
 	count.max_value = maxi(1,item.maximum)
+	count.refresh()
 	var amount := int(count.value)
 	purchase.disabled = not item.exists or amount>item.maximum
 	more.disabled = amount>=item.maximum
@@ -296,7 +302,7 @@ func refresh():
 	total.add_theme_color_override("font_color",Color("ff0f0f") if purchase.disabled else Color("ffdf3d"))
 
 func confirm():
-	if not order.visible:
+	if count.dialog.visible or not order.visible:
 		return
 	refresh()
 	if purchase.disabled or not order.visible:

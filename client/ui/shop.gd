@@ -27,7 +27,7 @@ func wallet(labels:Array,art:Dictionary):
 
 var selected := -1
 var count := 1
-var input := SpinBox.new()
+var input := preload("res://ui/number_picker.gd").new()
 var cancel := Button.new()
 var preview := preload("res://ui/item_box.gd").new()
 var cards := {}
@@ -61,8 +61,8 @@ func _ready():
 	input.size = Vector2(190,46)
 	input.min_value = 1
 	input.step = 1
-	input.prefix = "Số lượng"
-	input.get_line_edit().placeholder_text = "Nhập số lượng mua"
+	input.button.pressed.connect(open_quantity)
+	input.dialog.accept.pressed.connect(accept_quantity)
 	input.value_changed.connect(enter_quantity)
 	add_child(cancel)
 	cancel.position = Vector2(657,335)
@@ -173,6 +173,7 @@ func _process(_dt:float):
 	set_process(live)
 
 func select(index:int):
+	input.close()
 	selected = index if index>=0 and index<offers.size() else -1
 	count = 1
 	refresh()
@@ -180,6 +181,20 @@ func select(index:int):
 func dismiss():
 	rows.deselect_all()
 	select(-1)
+
+func open_quantity():
+	if selected>=0:
+		input.ask("Nhập số lượng mua",1,maxi(1,offers[selected].maximum),1)
+
+func accept_quantity():
+	var text := input.take()
+	if text.is_empty() or selected<0:
+		return
+	if text.to_int()>offers[selected].maximum:
+		refresh()
+		events.append({"op":"token_notice","text":"Số tiền mang theo không đủ!"})
+		return
+	enter_quantity(text.to_int())
 
 func enter_quantity(value:float):
 	if selected<0:
@@ -211,7 +226,7 @@ func refresh():
 	input.set_block_signals(true)
 	input.max_value = maxi(count,offer.maximum)
 	input.value = count
-	input.editable = offer.maximum>0
+	input.refresh()
 	input.set_block_signals(false)
 	if cards.has(offer.id):
 		preview.display(cards[offer.id],textures,false)
@@ -222,9 +237,7 @@ func refresh():
 Tổng giá %s"%[offer.name,price_text(offer),total]
 
 func confirm():
-	if input.get_line_edit().has_focus():
-		input.apply()
-	if section!=0 or selected<0 or buy.disabled:
+	if input.dialog.visible or section!=0 or selected<0 or buy.disabled:
 		return
 	events.append({"op":"shop","action":"buy","id":offers[selected].id,"count":count})
 	dismiss()
