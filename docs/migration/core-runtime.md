@@ -89,7 +89,7 @@ APK 5a5b7ce6d1ec đạt đăng nhập, danh sách có sẵn, chọn vai, vào ma
 
 ## Phạm vi tích hợp trên nhánh QA
 
-Với 152 đường dẫn có đích ktmcore, 53 đã có đường chạy qua binding, 20 đã đối chiếu dữ liệu và 79 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
+Với 152 đường dẫn có đích ktmcore, 56 đã có đường chạy qua binding, 17 đã đối chiếu dữ liệu và 79 đang chuyển. INTEGRATED chỉ áp dụng cho phần tách sang thư viện nêu dưới đây. Một file có thể còn phần hiển thị, điều phối, gửi lệnh hoặc nhánh mặc định ở Godot. Không tính các file test hoặc adapter mới vào mẫu số. Chưa nâng lên VERIFIED.
 
 | Bộ kiểm tra local | Phần đã nối vào game | Giới hạn |
 |---|---|---|
@@ -101,7 +101,7 @@ Với 152 đường dẫn có đích ktmcore, 53 đã có đường chạy qua b
 | pulse, welfare, lua_dialog | Nhịp kết nối, trạng thái sáu trang phúc lợi, phản hồi sự kiện, hội thoại NPC và vật phẩm | Godot giữ socket, dàn trang và gửi. Không chạy Lua trên máy khách |
 | battle | Thời gian dùng kỹ năng, sắp xếp địch, đổi mục tiêu và nhịp săn quái | Kiểm theo thứ tự Mono với 17 địch cùng khoảng cách. Chưa đo chi phí trên tablet, thao tác chọn tay nằm ngoài bộ kiểm tra |
 | population, actor_turns | Dựng danh sách đối tượng, đồng hồ trạng thái, choáng và thời điểm hết hạn hiệu ứng | Godot giữ thứ tự slot, hàng đợi vẽ và tài nguyên |
-| goods | Xử lý thông báo thuộc tính và rèn, 6 lệnh rèn, 2 lệnh nộp đồ, mở và đóng cửa sổ, cập nhật nghề khi phản hồi đến trễ | Không gửi giao dịch thật. So sánh byte và thay đổi trên vai giả lập |
+| goods | Xử lý thông báo thuộc tính và rèn, 6 lệnh rèn, 2 lệnh nộp đồ, yêu cầu bán và thay đổi túi, ngoại hình bản tin 137, mở và đóng cửa sổ, cập nhật nghề khi phản hồi đến trễ | Không gửi giao dịch thật. So sánh byte và thay đổi trên vai giả lập |
 | draw, calendar | Trạng thái Chúc phúc và vòng quay, lịch, điều kiện và xem thưởng | Dùng đồng hồ mô phỏng. Chưa kiểm thiết bị |
 
 Bộ kiểm tra server_switch ở 7400c4e và forge ở 953e2108 đạt compare và native trên Linux. Phần đọc thuộc tính ở 9b6c82b và lịch hiển thị sát thương ở e1019cc có test C++ riêng. Đã nối đồng hồ trạng thái theo nhóm ở cb500b21 và thứ tự địch ở c33b11df.
