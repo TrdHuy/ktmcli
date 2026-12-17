@@ -30,7 +30,7 @@ func verify():
 	assert(rows.size()==6 and rows[3].size==30 and rows[4].size==46)
 	assert(rows[3].point==hero and rows[4].point==monsters[80].point and rows[5].point==people[9].point)
 	assert(rows[0].point.x==230 and rows[1].point.x==40 and rows[2].point.x==161)
-	Index.new().release(people,9,{},hits.pending,hits.last)
+	Index.new().release(people,9,{},hits)
 	fallen[80] = monsters[80]
 	monsters.clear()
 	fallen[80].point = Vector2(500,100)
