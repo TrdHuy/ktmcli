@@ -13,6 +13,8 @@ declare -A RELATED=(
     [stalls]="test_player_shop test_stall_name test_shop_lifetime"
     [shop]="test_shop_lifetime test_player_shop"
 )
+# Parity scripts that instantiate the bridge directly. Run once without arguments.
+DIRECT=(test_core_activity test_core_combat test_core_dialog test_core_inventory test_core_social test_core_transport)
 suites=("$@")
 if (( ! ${#suites[@]} )); then
     suites=(roles protocol trade warehouse stalls shop orders legacy typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
@@ -127,3 +129,15 @@ for mode in compare native; do
         done
     done
 done
+if (( ! $# )); then
+    for name in "${DIRECT[@]}"; do
+        python3 native/runtime.py native "$G" --headless --path client --quit-after 3000 \
+            --script "$PWD/scripts/$name.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
+        if grep -Eq 'ERROR:|mismatch|missing' "$log" || ! grep -q '^PASS' "$log"; then
+            echo "FAIL $name"
+            grep -E 'ERROR:|mismatch|missing' "$log" | head -12
+            exit 1
+        fi
+        grep -m1 '^PASS' "$log"
+    done
+fi
