@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 AREAS = (
     "session",
     "scene",
+    "gameplay",
     "combat_frames",
     "resource_blocks",
     "spatial",
