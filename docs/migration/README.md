@@ -22,6 +22,8 @@ Lệnh thứ hai đọc Git tree của checkout Client, ghi một dòng cho từ
 | REPLACED | Thành phần thay thế được xác nhận tương đương |
 | EXCLUDED | Chủ dự án duyệt loại trừ, báo riêng khi tính tiến độ |
 
+[partial.tsv](partial.tsv) ghi phần đã có và phần còn lại của từng file PARTIAL. Trang tiến độ đọc tệp này theo commit. Khi một file đổi trạng thái trong `coverage.tsv`, xóa dòng của file đó.
+
 Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyết định. Script chỉ kiểm tra cấu trúc và liên kết, không tự cấp trạng thái nghiệm thu.
 
 ## Khai báo delegate đã duyệt loại trừ
