@@ -527,7 +527,7 @@ func interrupt_activity():
 	combat.reset()
 	skill_buttons.mode = 0
 	skill_buttons.next_attack = 0
-	loot.pickup.attempted.clear()
+	loot.pickup.clear_attempted()
 	camp.reset(0)
 	auto_target.reset()
 	posture.cancel()
@@ -1901,7 +1901,7 @@ func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
 		combat.start(fight,map_id,hero,now)
 		clear_hunt()
 		auto_target.reset()
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 	return order
 
 func quest_action(session:Dictionary,now:int) -> Dictionary:
@@ -1951,7 +1951,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if now<combat.pause_until:
 		return {}
 	if fight!=merchant.fight:
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 		merchant.track(now,fight)
 	if fight:
 		loot.pickup.refresh(now)
@@ -2341,7 +2341,7 @@ func update_auto(config:Dictionary):
 		auto_target.reset()
 		combat.reset()
 		camp.reset(0)
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 	train_skills = Automation.applied(config[3][4],spells.data.skills)
 	duel_skills = Automation.applied(config[1][11],spells.data.skills)
 	# StopAutoFight clears both toggles before the settings handler reads them.
@@ -2409,7 +2409,7 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 			skill_buttons.next_attack = 0
 			previous = skill_buttons.FARM
 		merchant.track(now,previous)
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 		auto_target.reset()
 		return {}
 	if not merchant.selling:

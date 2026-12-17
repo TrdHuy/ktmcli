@@ -177,9 +177,86 @@ public:
         return result;
     }
 };
+// Bag rows as items for the slot count; rows that are not dictionaries are
+// skipped.
+std::vector<ktmcore::protocol::Item> items(const Variant& goods) {
+    std::vector<ktmcore::protocol::Item> result;
+    if (goods.get_type() != Variant::ARRAY) return result;
+    const Array source = goods;
+    for (int i = 0; i < source.size(); ++i) {
+        if (source[i].get_type() != Variant::DICTIONARY) continue;
+        const Dictionary row = source[i];
+        result.push_back({row.get(1,0), row.get(2,0), row.get(3,0), row.get(4,0), row.get(7,0),
+                          row.get(9,0), row.get(10,0), row.get(11,-1)});
+    }
+    return result;
+}
+
+// Automatic pickup during combat: the scan clock, the attempted packs and
+// the nearest acceptable drop.
+class KtmPickup : public RefCounted {
+    GDCLASS(KtmPickup, RefCounted)
+    game::Pickup pickup;
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("refresh","now"),&KtmPickup::refresh);
+        ClassDB::bind_method(D_METHOD("clear_attempted"),&KtmPickup::clear_attempted);
+        ClassDB::bind_method(D_METHOD("choose","now","hero","drops","equipment","goods","options","fighting","idle"),
+                             &KtmPickup::choose);
+        ClassDB::bind_method(D_METHOD("full","goods"),&KtmPickup::full);
+        ClassDB::bind_method(D_METHOD("accepts","drop","equipment","options"),&KtmPickup::accepts);
+        ClassDB::bind_method(D_METHOD("state"),&KtmPickup::state);
+    }
+    // [id, item, x, y, stars]
+    static game::Drop drop(const Array& row) {
+        return {int64_t(row[0]), int64_t(row[1]), {float(double(row[2])),float(double(row[3]))}, int(int64_t(row[4]))};
+    }
+    // The pickup options by their automation keys.
+    static game::PickupRules rules(const Dictionary& options) {
+        return {bool(options.get(1,false)), int(int64_t(options.get(2,-1))), bool(options.get(3,false)),
+                int(int64_t(options.get(4,0))), bool(options.get(5,false)), int(int64_t(options.get(6,0))),
+                bool(options.get(10,false))};
+    }
+    // Template ids that are equipment, for the catalog the core reads.
+    static game::BagCatalog catalog(const PackedInt64Array& equipment) {
+        game::BagCatalog result;
+        for (int64_t id : equipment) result[id].equipment = true;
+        return result;
+    }
+public:
+    void refresh(int64_t now) { pickup.refresh(now); }
+    void clear_attempted() { pickup.attempted.clear(); }
+    int64_t choose(int64_t now, const Vector2& hero, const Array& rows, const PackedInt64Array& equipment,
+                   const Variant& goods, const Dictionary& options, bool fighting, bool idle) {
+        std::vector<game::Drop> drops;
+        for (int i = 0; i < rows.size(); ++i) drops.push_back(drop(rows[i]));
+        auto bag = items(goods);
+        return pickup.choose(now,{float(hero.x),float(hero.y)},drops,catalog(equipment),bag,rules(options),fighting,idle);
+    }
+    bool full(const Variant& goods) const {
+        auto bag = items(goods);
+        return game::Pickup::full(bag);
+    }
+    bool accepts(const Array& row, bool equipment, const Dictionary& options) const {
+        game::BagCatalog items;
+        if (equipment) items[int64_t(row[1])].equipment = true;
+        return game::Pickup::accepts(drop(row),items,rules(options));
+    }
+    // {check_at, reset_at, attempted: [id]}
+    Dictionary state() const {
+        Dictionary result;
+        result["check_at"] = pickup.check_at;
+        result["reset_at"] = pickup.reset_at;
+        Array ids;
+        for (auto id : pickup.attempted) ids.append(id);
+        result["attempted"] = ids;
+        return result;
+    }
+};
 } // namespace
 
 void register_bag_grid() {
+    ClassDB::register_class<KtmPickup>();
     ClassDB::register_class<KtmEquipment>();
     ClassDB::register_class<KtmBagGrid>();
     ClassDB::register_class<KtmForgeSelection>();
