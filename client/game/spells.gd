@@ -5,9 +5,20 @@ var data:Dictionary
 var support_mode := str(ProjectSettings.get_setting("ktmcore/skill_support","script"))
 var resolver:RefCounted
 var reported := false
+var native_book:RefCounted
 
 func _init(source:Dictionary):
 	data = source
+
+# The same data loaded once into ktmcore, for gameplay bindings; null when the
+# extension is missing or the data cannot be read.
+func core_book() -> RefCounted:
+	if not native_book and ClassDB.class_exists(&"KtmSpellBook"):
+		native_book = ClassDB.instantiate(&"KtmSpellBook") as RefCounted
+		if not native_book.configure(data):
+			push_error("KTM_SPELLBOOK invalid data")
+			native_book = null
+	return native_book
 
 func skill(id:int) -> Dictionary:
 	return data.skills.get(str(id),{})

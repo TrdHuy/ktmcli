@@ -24,6 +24,8 @@ void register_camp();
 void register_effect_state();
 void register_hits();
 void register_supplies();
+void register_spellbook();
+void register_combat_run();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -97,6 +99,8 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_effect_state();
         register_hits();
         register_supplies();
+        register_spellbook();
+        register_combat_run();
         register_protocol();
         register_trade();
         register_storage();

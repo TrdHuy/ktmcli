@@ -3,11 +3,15 @@ extends RefCounted
 const Intervals = preload("res://game/combat_intervals.gd")
 
 const Quick = preload("res://game/quickbar.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
 const HEAL := 98
 const REVIVE := 110
 var healer_at := 0
 var positive_at := 0
 var notices := []
+# ktmcore/gameplay: heal, revive and self buff choices come from ktmcore
+# gameplay/combat_run, with skills from the shared ktmcore spell book.
+var mirror := Core.create("gameplay",&"KtmAid")
 
 func drain() -> Array:
 	var result := notices
@@ -75,7 +79,52 @@ static func available(row:Dictionary,session:Dictionary,book,weapon:Dictionary) 
 		return {}
 	return skill
 
+# [faction, route, weapon category or null, equipped] as the core reads it.
+static func school(session:Dictionary,weapon:Dictionary) -> Array:
+	return [session.faction,session.get("route",0),weapon.get("Category"),not weapon.is_empty()]
+
+static func party(session:Dictionary,players:Dictionary,hero:Vector2,effects:Dictionary):
+	if not session.auto_config:
+		return null
+	var cfg:Dictionary = session.auto_config[1]
+	var members := []
+	var actors := []
+	for key in session.get("members",{}):
+		var member:Dictionary = session.members[key]
+		members.append([key,member.hp,member.max_hp,member.get("name","")])
+		var actor:Dictionary = players.get(key,{})
+		if key!=session.get("role",-1) and actor:
+			actors.append([key,actor.point,actor.hp,actor.get("dead")])
+	var server = null
+	if session.has("effects"):
+		server = session.effects.map(func(entry): return entry[1]) if session.effects is Array else []
+	# The script reads these only when a check needs them; absent ones stay neutral.
+	return {"role":session.get("role",-1),"grouped":session.get("group_id",-1)!=-1,"heal":bool(cfg.get(5,false)),"revive":bool(cfg.get(7,false)),
+		"threshold":cfg.get(6,0),"maximum":session.get("vitals",{}).get("limits",[0])[0],"hero":hero,"members":members,"players":actors,
+		"effects":effects.keys(),"server_effects":server}
+
 func select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effects:Dictionary,
+		weapon:Dictionary,ready:=true,pk_enemy:=false) -> Dictionary:
+	var spells = book.core_book() if mirror and book.has_method("core_book") else null
+	if not spells:
+		return script_select(now,session,book,players,hero,effects,weapon,ready,pk_enemy)
+	var decided:Dictionary = mirror.select(now,spells,school(session,weapon),session.get("learned"),session.get("vitals",{}).get("values",[]),
+		session.get("now",0),party(session,players,hero,effects),ready,pk_enemy)
+	var choice := {}
+	if decided.cast:
+		choice = {"id":decided.cast[0],"target":decided.cast[1]}
+	if Core.mode("gameplay")!="native":
+		var before := notices.size()
+		var original := script_select(now,session,book,players,hero,effects,weapon,ready,pk_enemy)
+		Core.check("gameplay","aid select",[choice,decided.notices,decided.healer_at,decided.positive_at],
+			[original,notices.slice(before),healer_at,positive_at])
+		return original
+	notices.append_array(decided.notices)
+	healer_at = decided.healer_at
+	positive_at = decided.positive_at
+	return choice
+
+func script_select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effects:Dictionary,
 		weapon:Dictionary,ready:=true,pk_enemy:=false) -> Dictionary:
 	if not session.learned is Array or not session.auto_config:
 		return {}
