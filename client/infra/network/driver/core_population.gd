@@ -21,6 +21,12 @@ func drain() -> Dictionary:
 	# frame slot. They are independent of the live entities in the snapshot.
 	if observed:
 		result.observed = observed
+	# Removal order decides slot reuse in the field. The snapshot keeps only
+	# survivors, so carry the departures recorded by the shared receiver.
+	if departed_npcs:
+		result.departed_npcs = departed_npcs.duplicate()
+	if departed_points:
+		result.departed_points = departed_points.duplicate()
 	if mode=="compare":
 		var original := super.drain()
 		if original!=result:
@@ -30,6 +36,8 @@ func drain() -> Dictionary:
 		changed = false
 		stage.inserted = 0
 		observed = []
+		departed_npcs = []
+		departed_points = []
 	if not announced and result.units:
 		print("KTM_POPULATION ",mode," SNAPSHOT")
 		announced = true

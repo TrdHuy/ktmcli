@@ -52,7 +52,7 @@ func _initialize():
 	p.receive(50039,plant,1)
 	p.advance_objects(10)
 	var replacement:Dictionary = p.drain()
-	assert(replacement.units[0][0]==4 and replacement.units[1][0]==7)
+	assert(replacement.units[0][0]==4 and replacement.units[1][0]==7 and replacement.departed_npcs==[7])
 	assert(replacement.units[2][7][4]==2 and frame.units[3][7][4]==1)
 	p.receive(122,monster,1)
 	p.receive(127,"7:1".to_utf8_buffer(),1)
