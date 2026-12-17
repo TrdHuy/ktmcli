@@ -126,7 +126,7 @@ func append_points(points:Dictionary,players:Dictionary,creatures:Dictionary,bot
 			var row:Dictionary = group[id]
 			points.get_or_add(id,Vector2(row[5],row[6]))
 
-func release(group:Dictionary,id:int,auras:Dictionary,pending:Dictionary,last:Dictionary):
+func release(group:Dictionary,id:int,auras:Dictionary,hits):
 	if not group.has(id):
 		return
 	if marked==id:
@@ -134,16 +134,14 @@ func release(group:Dictionary,id:int,auras:Dictionary,pending:Dictionary,last:Di
 	if group[id].has("motion"):
 		group[id].motion.cancel()
 	group.erase(id)
-	pending.erase(id)
-	last.erase(id)
+	hits.forget(id)
 	for key in auras.keys():
 		if key.x==id:
 			auras.erase(key)
 
-func retire_effects(auras:Dictionary,pending:Dictionary,last:Dictionary,actions:Dictionary):
+func retire_effects(auras:Dictionary,hits,actions:Dictionary):
 	for id in retired:
-		pending.erase(id)
-		last.erase(id)
+		hits.forget(id)
 		actions.erase(id)
 	for key in auras.keys():
 		if retired.has(key.x):

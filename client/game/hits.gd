@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_mode.gd")
+
 # One independent display limit per active floating-text prefab.
 enum Style { STATUS, TAKEN, CRITICAL, DAMAGE }
 const LIMIT_PER_STYLE := 500
@@ -8,14 +10,49 @@ var active := [0,0,0,0]
 var pending := {}
 var last := {}
 var flying := []
+# ktmcore/gameplay: queues, intervals, pools and flight come from ktmcore
+# gameplay/feedback. In native mode the GDScript queues stay empty.
+var mirror := Core.create("gameplay",&"KtmHits")
 
 func clear():
+	if mirror:
+		mirror.clear()
 	active.fill(0)
 	pending.clear()
 	last.clear()
 	flying.clear()
 
+# The actor left the scene: drop its queued labels and display interval.
+func forget(id:int):
+	if mirror:
+		mirror.forget(id)
+	pending.erase(id)
+	last.erase(id)
+
+# Targets with queued labels, in the order they were first queued.
+func waiting() -> Array:
+	if mirror and Core.mode("gameplay")=="native":
+		return mirror.waiting()
+	return pending.keys()
+
+# Targets still inside their 100 ms interval, ascending.
+func recent() -> Array:
+	if mirror and Core.mode("gameplay")=="native":
+		return mirror.recent()
+	var ids := last.keys()
+	ids.sort()
+	return ids
+
+func reset_intervals():
+	if mirror:
+		mirror.reset_intervals()
+	last.clear()
+
 func queue(event:Dictionary,point:Vector2):
+	if mirror:
+		mirror.queue(event,point)
+		if Core.mode("gameplay")=="native":
+			return
 	if not event.show or event.kind not in [1,2,3,4,5]:
 		return
 	var special := {1:"Né",2:"Hóa giải",3:"Miễn dịch"}
@@ -37,6 +74,17 @@ func queue(event:Dictionary,point:Vector2):
 	pending.get_or_add(event.target,[]).append(row)
 
 func advance(now:int,origin:Vector2,hero=null,players:Dictionary={},monsters:Dictionary={},fallen:Dictionary={},turns:Variant=null) -> Array:
+	if not mirror:
+		return script_advance(now,origin,hero,players,monsters,fallen,turns)
+	var labels:Array = mirror.advance(now,origin,hero,players,monsters,fallen,turns)
+	if Core.mode("gameplay")=="native":
+		flying = labels
+		return flying
+	var original := script_advance(now,origin,hero,players,monsters,fallen,turns)
+	Core.check("gameplay","hits advance",labels,original)
+	return original
+
+func script_advance(now:int,origin:Vector2,hero=null,players:Dictionary={},monsters:Dictionary={},fallen:Dictionary={},turns:Variant=null) -> Array:
 	for id in last.keys():
 		if now-last[id]>=100:
 			last.erase(id)

@@ -1209,7 +1209,7 @@ func release_actor(group:Dictionary,id:int):
 		if group[id].has("dash"):
 			group[id].dash.cancel()
 	other_actions.erase(id)
-	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
+	sprite_index.release(group,id,magic.auras,hits)
 	if relations.target==id:
 		relations.target = 0
 	if casting.selected==id:
@@ -1229,7 +1229,7 @@ func sync_residents(session_data:Dictionary):
 		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0))
 	display_queue.sync_npcs(residents,sprite_index.retired)
 	if sprite_index.retired:
-		sprite_index.retire_effects(magic.auras,hits.pending,hits.last,other_actions)
+		sprite_index.retire_effects(magic.auras,hits,other_actions)
 		for id in sprite_index.retired:
 			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
 	for mark in changes:
