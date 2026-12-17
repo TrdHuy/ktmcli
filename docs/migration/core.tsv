@@ -110,8 +110,8 @@ client/game/quick_items.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md
 client/game/quickbar.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_CooldownMng.cs
 client/game/radar.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMinimapReference.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FollowTarget.cs
 client/game/rating.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/rating.cpp | tests/gameplay/rating.cpp | docs/migration/core-runtime.md · a8bee4d | QA: gear · docs/migration/core-runtime.md	-
-client/game/relations.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Relationship.cs
-client/game/role_headers.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	-
+client/game/relations.gd	M5	ktmcore/state	INTEGRATED	native/relations.cpp | native/check_runtime.sh relations · f09d81b1	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Relationship.cs
+client/game/role_headers.gd	M5	ktmcore/state	INTEGRATED	native/headers.cpp | native/check_runtime.sh headers · f09d81b1	-
 client/game/shells.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/shells.cpp | tests/gameplay/shells.cpp	Assets/Scripts/FSPlay/KiemVu/UI/Main/SeashellCircle/UISeashellCircle.cs
 client/game/shop.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/shop.cpp | tests/gameplay/shop.cpp | QA: commerce · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Network/Data/Shop/Shop.cs
 client/game/signet.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/upgrades.cpp | tests/gameplay/upgrades.cpp | QA: forge · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/UI/Main/UISignetEnhance/UISignetEnhance.cs
@@ -124,7 +124,7 @@ client/game/submission.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtim
 client/game/task_box.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	-
 client/game/tasks.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs|Assets/Tests/Editor/GameplayStateTests.cs
 client/game/team_cards.gd	M10	ktmcli/game	TODO	-	-
-client/game/wallet.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	-
+client/game/wallet.gd	M5	ktmcore/state	INTEGRATED	native/headers.cpp | native/check_runtime.sh headers · f09d81b1	-
 client/game/warehouse.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp | QA: commerce · docs/migration/core-runtime.md	-
 client/game/world/coordinates.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/Drawing/Point.cs|Assets/Scripts/FSPlay/Drawing/PointF.cs
 client/game/world/core_spatial.gd	M6	ktmcli/adapter	INTEGRATED	native/check_runtime.sh spatial · ktmcore a7e9d325	-
@@ -677,6 +677,8 @@ scripts/test_core_inventory.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/Trd
 scripts/test_core_legacy.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh legacy	-
 scripts/test_core_lifecycle.gd	M4	ktmcli/tests	INTEGRATED	6df97c13 · native/check_runtime.sh lifecycle	-
 scripts/test_core_scene_queues.gd	M5	ktmcli/tests	INTEGRATED	35e13892 · native/check_runtime.sh scene_queues	-
+scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
+scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_navigation.gd	M6	ktmcli/tests	INTEGRATED	docs/migration/core-m3.md · 824b1eb · native/check_runtime.sh navigation (compare + native, 18a718c2)	-
 scripts/test_core_orders.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh orders	-
