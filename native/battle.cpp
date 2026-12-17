@@ -2,6 +2,8 @@
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_float64_array.hpp>
+#include <godot_cpp/variant/packed_int64_array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 
 namespace {
@@ -63,10 +65,18 @@ protected:
         ClassDB::bind_method(D_METHOD("ready","now","regular","independent","speed"), &KtmBattle::ready);
         ClassDB::bind_method(D_METHOD("confirm","skill","now","attack","cast","regular","independent","end"),
                              &KtmBattle::confirm);
+        ClassDB::bind_method(D_METHOD("distance_order","distances"),&KtmBattle::distance_order);
         ClassDB::bind_method(D_METHOD("search","data","players","hero","element","radius","pk",
                                       "only_players","code","exclude","skip"), &KtmBattle::search);
     }
 public:
+    // Indexes of the rows in reference List.Sort order by truncated distance.
+    PackedInt64Array distance_order(const PackedFloat64Array& distances) const {
+        std::vector<double> values(distances.ptr(),distances.ptr()+distances.size());
+        PackedInt64Array result;
+        for (auto index:ktmcore::gameplay::distance_order(values)) result.append(int64_t(index));
+        return result;
+    }
     // A hunt belongs to a field, not the shared extension. Rehydrate the
     // snapshot so movement failures, cancellations and map changes win.
     Dictionary hunt_step(Dictionary state, const Dictionary& data, Vector2 hero, int64_t now, int code,
