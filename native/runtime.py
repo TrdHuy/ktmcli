@@ -47,6 +47,7 @@ AREAS = (
     "stalls",
     "shop",
     "orders",
+    "legacy",
 )
 
 

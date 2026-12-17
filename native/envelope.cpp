@@ -1,5 +1,6 @@
 #include "message.hpp"
 #include <ktmcore/serialization/envelope.hpp>
+#include <ktmcore/serialization/legacy.hpp>
 
 #include <godot_cpp/classes/aes_context.hpp>
 #include <godot_cpp/classes/hashing_context.hpp>
@@ -51,6 +52,14 @@ struct GodotPrimitives {
 
 using Envelope = wire::LegacyEnvelope<GodotPrimitives>;
 
+// Owns the profile text while the spec views it.
+struct Profile {
+    std::string table, salt, vector;
+    explicit Profile(const Dictionary& spec)
+        : table(utf8(spec.get("table", ""))), salt(utf8(spec.get("salt", ""))), vector(utf8(spec.get("vector", ""))) {}
+    [[nodiscard]] wire::EnvelopeSpec spec() const { return {table, salt, vector}; }
+};
+
 class KtmEnvelope : public RefCounted {
     GDCLASS(KtmEnvelope, RefCounted)
 
@@ -58,6 +67,10 @@ protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("encrypt", "plain", "prefix", "spec"), &KtmEnvelope::encrypt);
         ClassDB::bind_method(D_METHOD("decrypt", "frame", "spec"), &KtmEnvelope::decrypt);
+        ClassDB::bind_method(D_METHOD("login_configured", "spec", "alphabet"), &KtmEnvelope::login_configured);
+        ClassDB::bind_method(D_METHOD("login_prefix", "spec", "alphabet", "samples"), &KtmEnvelope::login_prefix);
+        ClassDB::bind_method(D_METHOD("login_encrypt", "plain", "prefix", "spec", "alphabet"), &KtmEnvelope::login_encrypt);
+        ClassDB::bind_method(D_METHOD("login_decrypt", "frame", "spec", "alphabet"), &KtmEnvelope::login_decrypt);
     }
 
 public:
@@ -65,6 +78,32 @@ public:
                     const Dictionary& spec) const {
         auto result = Envelope::encrypt(view(plain), view(prefix),
             {utf8(spec.get("table", "")), utf8(spec.get("salt", "")), utf8(spec.get("vector", ""))});
+        return result ? Variant(pack(*result)) : Variant{};
+    }
+
+    // Login policy: a 65-symbol table holding the alphabet and a 4 to 7 symbol prefix.
+    bool login_configured(const Dictionary& spec, const String& alphabet) const {
+        const Profile p(spec);
+        return wire::configured(p.spec(), utf8(alphabet));
+    }
+    // samples are alphabet indices drawn by the host.
+    Variant login_prefix(const Dictionary& spec, const String& alphabet, const PackedByteArray& samples) const {
+        const Profile p(spec);
+        const auto symbols = utf8(alphabet);
+        auto result = wire::make_prefix(p.spec(), symbols, view(samples));
+        return result ? Variant(pack(*result)) : Variant{};
+    }
+    Variant login_encrypt(const PackedByteArray& plain, const PackedByteArray& prefix, const Dictionary& spec,
+                          const String& alphabet) const {
+        const Profile p(spec);
+        const auto symbols = utf8(alphabet);
+        auto result = wire::LoginEnvelope<GodotPrimitives>::encrypt(view(plain), view(prefix), p.spec(), symbols);
+        return result ? Variant(pack(*result)) : Variant{};
+    }
+    Variant login_decrypt(const PackedByteArray& frame, const Dictionary& spec, const String& alphabet) const {
+        const Profile p(spec);
+        const auto symbols = utf8(alphabet);
+        auto result = wire::LoginEnvelope<GodotPrimitives>::decrypt(view(frame), p.spec(), symbols);
         return result ? Variant(pack(*result)) : Variant{};
     }
 
