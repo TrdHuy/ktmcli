@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Each area reads ktmcore/<name> with script, compare or native.
 AREAS = (
     "session",
+    "scene",
     "combat_frames",
     "resource_blocks",
     "spatial",
