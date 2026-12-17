@@ -5,16 +5,17 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 # Suites that only print "PASS <suite> <mode>".
-PLAIN=(roles protocol trade warehouse stalls)
+PLAIN=(roles protocol trade warehouse stalls shop)
 # Existing client scripts that also run in both modes after a suite.
 declare -A RELATED=(
     [trade]="test_exchange_flow test_interaction_guards"
     [warehouse]="test_money_prompt"
     [stalls]="test_player_shop test_stall_name test_shop_lifetime"
+    [shop]="test_shop_lifetime test_player_shop"
 )
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(roles protocol trade warehouse stalls typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
+    suites=(roles protocol trade warehouse stalls shop typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }

@@ -15,6 +15,7 @@ void register_protocol();
 void register_trade();
 void register_storage();
 void register_stalls();
+void register_shop();
 void register_spatial();
 void register_tasks();
 void register_commerce();
@@ -73,6 +74,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_trade();
         register_storage();
         register_stalls();
+        register_shop();
         register_spatial();
         register_tasks();
         register_commerce();

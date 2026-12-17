@@ -110,7 +110,10 @@ func verify():
 	tokens.open(Shop.catalog(shop.take_catalog(),{"3141":{"Name":"Test","Price":11}},funds))
 	tab[2] = 11
 	shop.receive(50043,Proto.encode("token_shop",source),{})
-	assert(not shop.take_catalog() and shop.catalog[1][0][2]==47)
+	# The held catalog keeps the first store until it is closed.
+	assert(not shop.take_catalog())
+	assert(shop.request({"action":"purchase","id":33,"count":1,"group":1,"store":47,"coupon":-1},9)==[128,"9:33:1:47:-1"])
+	assert(shop.request({"action":"purchase","id":33,"count":1,"group":1,"store":11,"coupon":-1},9).is_empty())
 	tokens.change(0)
 	assert(shop.request(tokens.events.pop_front(),9)==[])
 	shop.receive(50043,Proto.encode("token_shop",source),{})
