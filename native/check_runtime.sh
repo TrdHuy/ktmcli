@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 # Suites that only print "PASS <suite> <mode>".
-PLAIN=(roles session lifecycle scene_queues headers relations scene_events character bag scene_objects crowd camp enemy_order effect_state hits supplies aid protocol trade warehouse stalls shop orders legacy)
+PLAIN=(roles session lifecycle scene_queues headers relations scene_events character bag scene_objects crowd camp enemy_order effect_state hits supplies aid combat_run protocol trade warehouse stalls shop orders legacy)
 # Existing client scripts that also run in both modes after a suite.
 declare -A RELATED=(
     [trade]="test_exchange_flow test_interaction_guards"
@@ -21,7 +21,7 @@ declare -A HARNESS=(
 DIRECT=(test_core_envelope test_core_protobuf test_core_activity test_core_combat test_core_dialog test_core_inventory test_core_social test_core_transport)
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(roles session lifecycle scene_queues headers relations scene_events character bag scene_objects crowd camp enemy_order effect_state hits supplies aid protocol trade warehouse stalls shop orders legacy typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
+    suites=(roles session lifecycle scene_queues headers relations scene_events character bag scene_objects crowd camp enemy_order effect_state hits supplies aid combat_run protocol trade warehouse stalls shop orders legacy typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
