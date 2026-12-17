@@ -76,7 +76,7 @@ client/game/field.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sce
 client/game/forge_core.gd	M9	ktmcli/adapter	INTEGRATED	scripts/test_core_forge.gd | ktmcore 9af3105 | QA: forge · docs/migration/core-runtime.md	-
 client/game/forge_selection.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/game/gates.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | docs/migration/core-runtime.md · a8bee4d | QA: travel · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/TeleportData.cs
-client/game/gathering.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs
+client/game/gathering.gd	M8	ktmcore/gameplay	INTEGRATED	native/interactions.cpp KtmGathering | native/check_runtime.sh gathering · 7c6b564e	Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs
 client/game/geometry.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/KiemVu/KTMath.cs
 client/game/geometry_samples.gd	M10	ktmcli/game	TODO	-	-
 client/game/ground_press.gd	M10	ktmcli/game	TODO	-	-
@@ -692,6 +692,7 @@ scripts/test_core_combat_run.gd	M7	ktmcli/tests	INTEGRATED	c8eb5d1e · native/ch
 scripts/test_core_casting.gd	M7	ktmcli/tests	INTEGRATED	794553f0 · native/check_runtime.sh casting	-
 scripts/test_core_automation.gd	M7	ktmcli/tests	INTEGRATED	bed0f71e · native/check_runtime.sh automation	-
 scripts/test_core_intervals.gd	M7	ktmcli/tests	INTEGRATED	eae8d06f · native/check_runtime.sh intervals	-
+scripts/test_core_gathering.gd	M8	ktmcli/tests	INTEGRATED	7c6b564e · native/check_runtime.sh gathering	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
