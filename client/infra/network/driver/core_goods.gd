@@ -79,7 +79,7 @@ func change(role:Dictionary,body:PackedByteArray) -> Dictionary:
 		return Bag.change(role,body)
 	var shadow := target(role)
 	var event:Dictionary = bridge.change_item(shadow,body)
-	if event:
+	if event.has("notice"):
 		event.notice = NOTICES[event.notice]
 		mark(131)
 	if mode=="compare":

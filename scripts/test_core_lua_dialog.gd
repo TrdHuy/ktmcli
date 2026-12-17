@@ -48,6 +48,12 @@ func _initialize():
 	d.ingest(Frame.frame(50005,body))
 	d.map_change(Proto.encode("scmap_change",{1:9,3:7,4:110,5:130,7:-1}))
 	assert(not d.take_dialog() and not d.reply_bytes(answer))
+	# An undecodable map change closes the revival frame and is announced.
+	d.tips.clear()
+	d.revival = {}
+	d.map_change(PackedByteArray([255]))
+	assert(d.tips==["Không thể chuyển bản đồ do dữ liệu truyền về bị lỗi!"] and d.revival=={"close":true})
+	d.tips.clear()
 	d.dialog_frame(50030,reward)
 	d.drop()
 	assert(not d.take_dialog() and not d.reply_bytes(selected) and not d.sent)

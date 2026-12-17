@@ -84,6 +84,11 @@ public:
         if (!parsed) return {};
         std::array<std::int32_t,8> fields;
         std::copy_n(parsed->begin(),fields.size(),fields.begin());
+        if (auto refusal = proto::storage_refusal(fields[0]); refusal != proto::StorageRefusal::none) {
+            Dictionary event;
+            event["refusal"] = static_cast<int>(refusal);
+            return event;
+        }
         Dictionary row = find_item(role,fields[2]);
         if (row.is_empty()) return {};
         const proto::Item current{row[1],row[2],row[3],row.get(4,0),row.get(7,0),row[9],
