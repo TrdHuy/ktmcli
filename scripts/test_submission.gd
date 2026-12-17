@@ -100,9 +100,9 @@ func verify():
 		var selected:Dictionary = ui.events.pop_front().actions[0].intent
 		assert(selected.id==-1)
 		model.remove(selected.id)
-		assert(model.stock.has(64))
+		assert(model.view().bag.values().any(func(cell): return cell.source[1]==64))
 		model.sync([goods[0]])
-		assert(not model.slots)
+		assert(not model.view().placed)
 	ui.display({})
 	assert(ui.code.visible and not ui.bag.visible and not ui.equipment.visible)
 	ui.code.text = "fake"

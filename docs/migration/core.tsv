@@ -120,7 +120,7 @@ client/game/skill_tree.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-run
 client/game/spells.gd	M7	ktmcore/gameplay	INTEGRATED	support only | docs/migration/core-runtime.md · 487e2c7	-
 client/game/stall_items.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/rating.cpp | tests/gameplay/rating.cpp | QA: commerce · docs/migration/core-runtime.md	-
 client/game/stall_poses.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp	-
-client/game/submission.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
+client/game/submission.gd	M8	ktmcore/gameplay	INTEGRATED	native/submission.cpp KtmSubmission | native/check_runtime.sh submission	-
 client/game/task_box.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	-
 client/game/tasks.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs|Assets/Tests/Editor/GameplayStateTests.cs
 client/game/team_cards.gd	M10	ktmcli/game	TODO	-	-
@@ -695,6 +695,7 @@ scripts/test_core_intervals.gd	M7	ktmcli/tests	INTEGRATED	eae8d06f · native/che
 scripts/test_core_gathering.gd	M8	ktmcli/tests	INTEGRATED	7c6b564e · native/check_runtime.sh gathering	-
 scripts/test_core_quest_resident.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh quest_resident	-
 scripts/test_core_quest_trace.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh quest_trace	-
+scripts/test_core_submission.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh submission	-
 scripts/test_core_npc_shortcut.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh npc_shortcut	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
