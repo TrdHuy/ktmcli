@@ -81,7 +81,7 @@ static func available(row:Dictionary,session:Dictionary,book,weapon:Dictionary) 
 
 # [faction, route, weapon category or null, equipped] as the core reads it.
 static func school(session:Dictionary,weapon:Dictionary) -> Array:
-	return [session.faction,session.get("route",0),weapon.get("Category"),not weapon.is_empty()]
+	return [session.get("faction",0),session.get("route",0),weapon.get("Category"),not weapon.is_empty()]
 
 static func party(session:Dictionary,players:Dictionary,hero:Vector2,effects:Dictionary):
 	if not session.auto_config:
