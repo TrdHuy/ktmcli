@@ -1,4 +1,5 @@
 #include "message.hpp"
+#include "rating.hpp"
 #include <ktmcore/gameplay/rating.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/variant/color.hpp>
@@ -24,6 +25,7 @@ game::ItemSpec item_spec(const Dictionary& data) {
     item.record.equipment = data.get("IsEquip",false);
     item.detail = data.get("DetailType",0);
     item.level = data.get("Level",0);
+    item.bind_type = data.get("BindType",0);
     item.value = data.get("ItemValue",0);
     item.green = properties(data.get("GreenProp",Array()));
     item.hidden = properties(data.get("HiddenProp",Array()));
@@ -170,4 +172,6 @@ public:
     }
 };
 }
+ktmcore::gameplay::ItemSpec ktm_item_spec(const godot::Dictionary& item) { return item_spec(item); }
+
 void register_rating() { GDREGISTER_CLASS(KtmRating); }

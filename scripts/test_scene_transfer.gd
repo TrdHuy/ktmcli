@@ -199,8 +199,11 @@ func check_resume(game):
 	game.quest_updates([])
 	assert(not game.skill_buttons.mode and not game.combat.mode)
 	assert(game.tasks.completed.has(1) and game.tracked[0].id==33)
-	game.merchant.active = true
-	game.merchant.fight = 1
+	var full := []
+	for i in 100:
+		full.append({1:i+1,3:-1})
+	assert(game.merchant.start(0,{8:true},full,game.map_id,Vector2.ZERO))
+	game.merchant.track(0,1)
 	game.skill_buttons.mode = 1
 	game.session({"phase":"loading_region"})
 	game.session(data)

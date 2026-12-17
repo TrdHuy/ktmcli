@@ -5349,8 +5349,12 @@ func check_merchant():
 	item.BindType = 3
 	assert(not Merchant.eligible({3:-1,4:0},item))
 	assert(Merchant.below({"StarLevel":9},5) and not Merchant.below({"StarLevel":10},5))
-	sale.pending = [{"sell":2,"snapshot":bag[2]},{"sell":5,"snapshot":bag[5]}]
-	sale.ready(10500)
+	# Rows 2 and 5 rate below five stars, so the sale queues them in order.
+	for row in bag:
+		row[2] = 106 if row[1] in [2,5] else 107
+	var rated := {"106":{"IsEquip":true,"BindType":1,"Name":"A","stars":9},"107":{"IsEquip":true,"BindType":1,"Name":"B","stars":10}}
+	sale.collect(bag,rated,preload("res://tests/auto_inventory.gd").Rating.new(),5,10500)
+	assert(sale.pending.map(func(order): return order.sell)==[2,5])
 	assert(sale.tick(10500,cfg,bag).sell==2)
 	assert(not sale.tick(11499,cfg,bag))
 	assert(sale.tick(11500,cfg,bag).sell==5)
