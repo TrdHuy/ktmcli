@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_mode.gd")
+
 var residents = preload("res://game/actors/resident_opacity.gd").new()
 var units := []
 var portals = preload("res://game/actors/portals.gd").new()
@@ -132,6 +134,12 @@ func orient_one(id:int,hero:Vector2,now:int):
 		watching.erase(id)
 		return
 	var row:Array = units[index]
+	job.direction = Core.route("scene",&"KtmCrowd","crowd facing",func(core): return core.facing(hero,Vector2(row[3],row[4])),
+		script_facing.bind(hero,row))
+
+# ktmcore/scene: resident facing and clip requests come from ktmcore
+# state/crowd. Timers, the clip data and the drawn items stay here.
+static func script_facing(hero:Vector2,row:Array) -> int:
 	var delta := hero-Vector2(row[3],row[4])
 	# The single-precision conversion and wrap precede the 22.5 degree test.
 	# Rounding a negative bearing directly can select the neighbouring pose.
@@ -139,7 +147,7 @@ func orient_one(id:int,hero:Vector2,now:int):
 	var degrees := Vector2(radians*RAD_TO_DEG,0).x
 	if degrees<0:
 		degrees = Vector2(degrees+360.0,0).x
-	job.direction = posmod(6-floori((degrees+22.5)/45.0),8)
+	return posmod(6-floori((degrees+22.5)/45.0),8)
 
 func visible(area:Rect2,origin:Vector2) -> Array:
 	var items := []
@@ -185,7 +193,58 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 					"tint":visual.get("tint",Color.WHITE) if row[6] or row[1] is String else residents.tint(row[0]),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
+func request_for(key:String) -> Dictionary:
+	return {"key":key,"generation":generation,"resource":key.get_slice("/",0),
+		"direction":key.get_slice("/",1).to_int(),"motion":key.get_slice("/",2)}
+
+# The cache as the core reads it, with actors replaced by handles.
+func cache_state(handles:Dictionary) -> Dictionary:
+	var last := []
+	for actor in previous:
+		last.append([handle(handles,actor),previous[actor]])
+	return {"live":live,"generation":generation,"pending":pending,"clips":clips.keys(),
+		"unavailable":unavailable.keys(),"previous":last}
+
+static func handle(handles:Dictionary,actor) -> int:
+	if not handles.has(actor):
+		handles[actor] = handles.size()
+	return handles[actor]
+
 func next(items:Array,display:Array=[]) -> Dictionary:
+	var core = Core.stateless("scene",&"KtmCrowd")
+	if not core:
+		return script_next(items,display)
+	if not live or not pending.is_empty():
+		return {}
+	var handles := {}
+	var host := cache_state(handles)
+	var rows := []
+	for item in items:
+		var hidden:bool = display and not item.portal and item.get("prefs",display)[7]!=0
+		rows.append([handle(handles,item.actor),item.key,hidden])
+	var decided:Dictionary = core.next(host,rows)
+	var actors := handles.keys()
+	var last := {}
+	for row in decided.previous:
+		last[actors[row[0]]] = row[1]
+	var request:Dictionary = request_for(decided.request) if decided.request else {}
+	if Core.mode("scene")!="native":
+		var original := script_next(items,display)
+		var kept:Array = clips.keys()
+		kept.sort()
+		Core.check("scene","crowd request",[request,last,decided.clips],[original,previous,kept])
+		return original
+	previous = last
+	var kept := {}
+	for key in decided.clips:
+		kept[key] = true
+	for key in clips.keys():
+		if not kept.has(key):
+			clips.erase(key)
+	pending = decided.request
+	return request
+
+func script_next(items:Array,display:Array=[]) -> Dictionary:
 	if not live or not pending.is_empty():
 		return {}
 	var keep := {}
@@ -203,8 +262,7 @@ func next(items:Array,display:Array=[]) -> Dictionary:
 			keep[previous[item.actor]] = true
 		if pending.is_empty() and not clips.has(key) and not unavailable.has(key):
 			pending = key
-			request = {"key":key,"generation":generation,"resource":key.get_slice("/",0),
-				"direction":key.get_slice("/",1).to_int(),"motion":key.get_slice("/",2)}
+			request = request_for(key)
 	previous = active
 	for key in clips.keys():
 		if not keep.has(key):
@@ -212,6 +270,24 @@ func next(items:Array,display:Array=[]) -> Dictionary:
 	return request
 
 func complete(request:Dictionary,clip:Dictionary):
+	var core = Core.stateless("scene",&"KtmCrowd")
+	if not core:
+		return script_complete(request,clip)
+	var accepted:bool = request.generation==generation and request.key==pending
+	var decided:bool = core.complete(cache_state({}),request.key,request.generation,not clip.is_empty())
+	if Core.mode("scene")=="native":
+		accepted = decided
+	else:
+		Core.check("scene","crowd complete",decided,accepted)
+	if not accepted:
+		return
+	if clip.is_empty():
+		unavailable[pending] = true
+	else:
+		clips[pending] = clip
+	pending = ""
+
+func script_complete(request:Dictionary,clip:Dictionary):
 	if request.generation!=generation or request.key!=pending:
 		return
 	if clip.is_empty():
