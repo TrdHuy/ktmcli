@@ -80,7 +80,7 @@ client/game/gathering.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime
 client/game/geometry.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/KiemVu/KTMath.cs
 client/game/geometry_samples.gd	M10	ktmcli/game	TODO	-	-
 client/game/ground_press.gd	M10	ktmcli/game	TODO	-	-
-client/game/hits.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs
+client/game/hits.gd	M7	ktmcore/gameplay	INTEGRATED	native/hits.cpp | native/check_runtime.sh hits · 6dd3a937	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_UI.cs
 client/game/hunt.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | d16c3e17 · native/check_runtime.sh battle	-
 client/game/input/fitted_box.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FitCollider2D.cs
 client/game/input/pad.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs|Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/JoyStick/UIJoyStick.cs
@@ -685,6 +685,7 @@ scripts/test_core_crowd.gd	M5	ktmcli/tests	INTEGRATED	555ce43f · native/check_r
 scripts/test_core_camp.gd	M5	ktmcli/tests	INTEGRATED	1f4493b8 · native/check_runtime.sh camp	-
 scripts/test_core_enemy_order.gd	M7	ktmcli/tests	INTEGRATED	4f2f25da · native/check_runtime.sh enemy_order	-
 scripts/test_core_effect_state.gd	M7	ktmcli/tests	INTEGRATED	c82e33d2 · native/check_runtime.sh effect_state	-
+scripts/test_core_hits.gd	M7	ktmcli/tests	INTEGRATED	6dd3a937 · native/check_runtime.sh hits	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
