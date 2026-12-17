@@ -94,7 +94,7 @@ client/game/loot.gd	M5	ktmcore/state	INTEGRATED	native/camp.cpp | native/check_r
 client/game/math/deque.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/DoubleEndedQueue.cs
 client/game/math/formula.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AlgebraicExpression.cs
 client/game/math/values.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Common/ConvertExt.cs
-client/game/merchant.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/merchant.cpp | tests/gameplay/merchant.cpp	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_AutoSell.cs
+client/game/merchant.gd	M9	ktmcore/gameplay	INTEGRATED	native/merchant.cpp KtmMerchant | native/check_runtime.sh merchant	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_AutoSell.cs
 client/game/mini_tasks.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	-
 client/game/monster_pick.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Event.cs
 client/game/motion.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Moving.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_RoleAttributes.cs|Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs
@@ -667,6 +667,7 @@ scripts/test_core_bag_grid.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh
 scripts/test_core_equipment.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh equipment	-
 scripts/test_core_forge_selection.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh forge_selection	-
 scripts/test_core_leader.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh leader	-
+scripts/test_core_merchant.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh merchant	-
 scripts/test_core_pickup.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh pickup	-
 scripts/test_core_stall_poses.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh stall_poses	-
 scripts/test_core_dates.gd	M2	ktmcli/tests	INTEGRATED	scripts/test_core_dates.gd | ktmcore 866e586 · native/check_runtime.sh dates (compare + native, 18a718c2)	-

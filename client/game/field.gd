@@ -2388,7 +2388,7 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 		merchant.stop()
 		return {}
 	if merchant.target==Vector2.INF:
-		merchant.target = MapPoints.positions(markers,"npc").get(merchant.NPC,Vector2.INF)
+		merchant.aim(MapPoints.positions(markers,"npc").get(merchant.NPC,Vector2.INF))
 		if merchant.target==Vector2.INF:
 			merchant.stop()
 			return {"warning":"Vị trí đích không thể đến được!"}
