@@ -1,6 +1,19 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_roles.gd")
+
 static func decode(reply:String) -> Array:
+	var native := Core.shared()
+	if not native:
+		return script_decode(reply)
+	var actual = native.roster(reply)
+	if Core.mode=="native":
+		return actual
+	var expected = script_decode(reply)
+	Core.check("decode",actual,expected)
+	return expected
+
+static func script_decode(reply:String) -> Array:
 	var rows := []
 	var status := reply.get_slice(":",0)
 	if not status.is_valid_int() or status.to_int()<=0:

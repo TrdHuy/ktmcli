@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_roles.gd")
+var bridge := Core.create()
+
 const Proto = preload("res://infra/network/driver/proto.gd")
 const PERIOD := 120000
 const INVALID := "Không thể khởi tạo dữ liệu đăng nhập hệ thống."
@@ -12,14 +15,30 @@ var waiting := false
 var village_error := ""
 
 func start(now:int):
+	if bridge:
+		bridge.start(now)
 	received = now
 	next_check = now+PERIOD
 
 func acknowledge(now:int):
+	if bridge:
+		bridge.acknowledge(now)
 	if next_check>=0:
 		received = now
 
 func check(now:int) -> String:
+	if bridge:
+		var action:String = ["","ping","close"][bridge.check(now)]
+		if Core.mode=="native":
+			if action!="":
+				next_check = now+PERIOD
+			return action
+		var expected := script_check(now)
+		Core.check("gate timer",action,expected)
+		return expected
+	return script_check(now)
+
+func script_check(now:int) -> String:
 	if next_check<0 or now<next_check:
 		return ""
 	next_check = now+PERIOD
