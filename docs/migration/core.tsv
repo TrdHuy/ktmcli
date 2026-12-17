@@ -1,11 +1,11 @@
 script	milestone	destination	state	evidence	unity_sources
-client/app/access.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
+client/app/access.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
 client/app/boot/config.gd	M10	ktmcli/app	TODO	-	-
 client/app/boot/store_update.gd	M10	ktmcli/app	TODO	-	-
 client/app/client_dialog.gd	M10	ktmcli/app	TODO	-	-
-client/app/flow.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	-
+client/app/flow.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
 client/app/retained_nodes.gd	M10	ktmcli/app	TODO	-	Assets/Scripts/FSPlay/Common/DontUnloadObject.cs
-client/app/validation.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs
+client/app/validation.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs
 client/check.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
 client/game/actors/aura_timer.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac | cb500b21 · native/check_runtime.sh actor_turns	-
 client/game/actors/character_action.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs
@@ -183,7 +183,7 @@ client/infra/content/voice_recorder.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FS
 client/infra/content/wave_data.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/WAVUtility.cs
 client/infra/network/channel.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md | native/check_runtime.sh service_io · ktmcore 9d698204	-
 client/infra/network/driver/abilities.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | native/check_runtime.sh combat_frames · ktmcore 9ae95acd	Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs
-client/infra/network/driver/account.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/ChangePasswordModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/LoginRep.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/RegisterRep.cs
+client/infra/network/driver/account.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/ChangePasswordModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/LoginRep.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/RegisterRep.cs
 client/infra/network/driver/activity.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/b98ab9bc12b6cf786f7d62e86b5462b07e9248c0 | docs/migration/core-m3.md | native/check_runtime.sh welfare · ktmcore 9ae95acd	-
 client/infra/network/driver/auto_sale.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/734b2efe10ddc9f9a5a9074ee55bca227847a691 | docs/migration/core-m3.md | 37109048 · native/check_runtime.sh goods	-
 client/infra/network/driver/bag_modify.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/734b2efe10ddc9f9a5a9074ee55bca227847a691 | docs/migration/core-m3.md | 37109048 · native/check_runtime.sh goods	-
@@ -262,10 +262,10 @@ client/infra/network/driver/scene_marks.gd	M5	ktmcore/state	PORTING	docs/migrati
 client/infra/network/driver/scene_updates.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/infra/network/driver/server_history.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_roles.gd | ktmcore 9d698204 | 2d6ae0fe · native/check_runtime.sh roles	Assets/Scripts/FSPlay/KiemVu/PlatformUserLogin.cs
 client/infra/network/driver/server_switch.gd	M4	ktmcore/session	INTEGRATED	docs/migration/core-m3.md · d8387ed | QA: server_switch · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs
-client/infra/network/driver/session.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed | docs/migration/core-runtime.md · a8bee4d	Assets/Scripts/FSPlay/GameEngine/Data/GData.cs|Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_GMCommand.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
+client/infra/network/driver/session.gd	M4	ktmcore/session	INTEGRATED	KtmIngest, KtmAccounts, KtmLifecycle · scripts/test_core_session.gd scripts/test_access.py | 6df97c13 · phần HTTP, socket và gọi driver gameplay giữ ở client · native/check_runtime.sh session	Assets/Scripts/FSPlay/GameEngine/Data/GData.cs|Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_GMCommand.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
 client/infra/network/driver/shells.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md | native/check_runtime.sh welfare · ktmcore 9ae95acd	-
 client/infra/network/driver/shop.gd	M3	ktmcore/protocol	INTEGRATED	scripts/test_core_shop.gd | ktmcore 727c9d3 | ba1fbba5 · native/check_runtime.sh shop	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Shop.cs
-client/infra/network/driver/sign_in.gd	M4	ktmcore/session	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
+client/infra/network/driver/sign_in.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
 client/infra/network/driver/special_events.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f5c985b1db318eeae916647d0f5603376bc9fa92 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_SpecialEvents.cs
 client/infra/network/driver/stalls.gd	M3	ktmcore/protocol	INTEGRATED	scripts/test_core_stalls.gd | ktmcore 727c9d3 | ba1fbba5 · native/check_runtime.sh stalls	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Shop.cs
 client/infra/network/driver/store_orders.gd	M3	ktmcore/protocol	INTEGRATED	scripts/test_core_orders.gd | ktmcore 727c9d3 | ba1fbba5 · native/check_runtime.sh orders	Assets/Scripts/FSPlay/KiemVu/Factory/InAppPurchase/IAPManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/InAppPurchase/IAPManager_CoreFunctions.cs|Assets/Scripts/FSPlay/KiemVu/Factory/InAppPurchase/IAPManager_StoreFunctionsImplement.cs
@@ -280,7 +280,7 @@ client/infra/network/driver/welfare.gd	M3	ktmcore/protocol	INTEGRATED	https://gi
 client/infra/network/driver/welfare_tabs.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	-
 client/infra/network/driver/wire.gd	M3	ktmcore/serialization	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md | framing only https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7765622443	tests/ClientBaseline/DtoTests.cs|tests/ClientBaseline/FramingTests.cs|tests/ClientBaseline/PacketTests.cs|tests/ClientBaseline/WireHex.cs
 client/infra/network/loopback.gd	M10	ktmcli/infra	TODO	-	-
-client/infra/network/session.gd	M4	ktmcore/session	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
+client/infra/network/session.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_lifecycle.gd | ktmcore cd14b55 3387a09 | 6df97c13 · native/check_runtime.sh lifecycle	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
 client/infra/platform/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FPSCounter.cs
 client/infra/platform/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/services.gd	M10	ktmcli/infra	TODO	-	-
@@ -666,7 +666,7 @@ scripts/test_core_dates.gd	M2	ktmcli/tests	PARITY_PASS	scripts/test_core_dates.g
 scripts/test_core_dialog.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/1ec73d0d0452f8ad2f0c4ef44eef09209f6a62fc | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_direct.gd	M2	ktmcli/tests	PARITY_PASS	scripts/test_core_direct.gd | ktmcore e1019cc	-
 scripts/test_core_draw.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_draw.gd | ktmcore e6428e0	-
-scripts/test_core_entry.gd	M4	ktmcli/tests	PARITY_PASS	native/entry.cpp | scripts/test_core_entry.gd · a8bee4d	-
+scripts/test_core_entry.gd	M4	ktmcli/tests	INTEGRATED	native/entry.cpp | a8bee4d · native/check_runtime.sh entry	-
 scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
 scripts/test_core_forge.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_forge.gd | ktmcore 9af3105	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
@@ -675,6 +675,7 @@ scripts/test_core_goods.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_goods.g
 scripts/test_core_groups.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_groups.gd | ktmcore 9af3105	-
 scripts/test_core_inventory.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/58e015b675cecaef25aaf77478980b41ca907862 | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_legacy.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh legacy	-
+scripts/test_core_lifecycle.gd	M4	ktmcli/tests	INTEGRATED	6df97c13 · native/check_runtime.sh lifecycle	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_navigation.gd	M6	ktmcli/tests	PARITY_PASS	docs/migration/core-m3.md · 824b1eb	-
 scripts/test_core_orders.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh orders	-
@@ -684,8 +685,9 @@ scripts/test_core_protocol.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/chec
 scripts/test_core_pulse.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_pulse.gd | ktmcore e1019cc | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_resource_blocks.gd	M2	ktmcli/tests	PARITY_PASS	native/check_runtime.sh resource_blocks · ktmcore a7e9d325	-
 scripts/test_core_roles.gd	M4	ktmcli/tests	INTEGRATED	2d6ae0fe · native/check_runtime.sh roles	-
-scripts/test_core_server_switch.gd	M4	ktmcli/tests	PARITY_PASS	scripts/test_core_server_switch.gd | ktmcore 9af3105	-
+scripts/test_core_server_switch.gd	M4	ktmcli/tests	INTEGRATED	ktmcore 9af3105 · native/check_runtime.sh server_switch	-
 scripts/test_core_service_io.gd	M3	ktmcli/tests	INTEGRATED	native/check_runtime.sh service_io · ktmcore 9d698204 | ba1fbba5 · native/check_runtime.sh	-
+scripts/test_core_session.gd	M4	ktmcli/tests	INTEGRATED	0fda034f 6df97c13 · native/check_runtime.sh session	-
 scripts/test_core_shop.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh shop	-
 scripts/test_core_skill_support.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 487e2c7	-
 scripts/test_core_skill_tree.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-
@@ -700,7 +702,7 @@ scripts/test_core_travel.gd	M6	ktmcli/tests	PARITY_PASS	native/travel.cpp | scri
 scripts/test_core_typed.gd	M2	ktmcli/tests	PARITY_PASS	native/check_runtime.sh typed · ktmcore 9d698204	-
 scripts/test_core_warehouse.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh warehouse	-
 scripts/test_core_welfare.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_welfare.gd | ktmcore e1019cc | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_world_login.gd	M4	ktmcli/tests	PARITY_PASS	native/world_login.cpp | scripts/test_core_world_login.gd · a8bee4d	-
+scripts/test_core_world_login.gd	M4	ktmcli/tests	INTEGRATED	native/world_login.cpp | a8bee4d · native/check_runtime.sh world_login	-
 scripts/test_dialog_frame.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_download_notice.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_drop_click.gd	M10	ktmcli/tests	TODO	-	-
