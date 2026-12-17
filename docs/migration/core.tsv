@@ -32,7 +32,7 @@ client/game/actors/portals.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core
 client/game/actors/presentation.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/ElementData.cs
 client/game/actors/resident_opacity.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/scene_marks.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Debug/DebugObject.cs
-client/game/actors/scene_objects.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs|Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs
+client/game/actors/scene_objects.gd	M5	ktmcore/state	INTEGRATED	native/scene_objects.cpp | native/check_runtime.sh scene_objects · c0ec641f	Assets/Scripts/FSPlay/GameEngine/Interface/IObject.cs|Assets/Scripts/FSPlay/KiemVu/Factory/ObjectsManager/KTObjectsManager.cs
 client/game/actors/selection.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Map/SelectTargetDeco.cs
 client/game/actors/skill_timing.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · d8387ed | d16c3e17 · native/check_runtime.sh battle	-
 client/game/actors/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
@@ -680,6 +680,7 @@ scripts/test_core_scene_queues.gd	M5	ktmcli/tests	INTEGRATED	35e13892 · native/
 scripts/test_core_scene_events.gd	M5	ktmcli/tests	INTEGRATED	7494fbd9 · native/check_runtime.sh scene_events	-
 scripts/test_core_character.gd	M5	ktmcli/tests	INTEGRATED	cc64e132 · native/check_runtime.sh character	-
 scripts/test_core_bag.gd	M5	ktmcli/tests	INTEGRATED	0921ed5a · native/check_runtime.sh bag	-
+scripts/test_core_scene_objects.gd	M5	ktmcli/tests	INTEGRATED	c0ec641f · native/check_runtime.sh scene_objects	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
