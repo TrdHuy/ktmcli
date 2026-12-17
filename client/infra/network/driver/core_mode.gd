@@ -17,11 +17,12 @@ static func create(area:String,type:StringName) -> RefCounted:
 		return null
 	return ClassDB.instantiate(type)
 
-# One stateless bridge per area for static helpers.
+# One stateless bridge per area and class for static helpers.
 static func stateless(area:String,type:StringName) -> RefCounted:
-	if not shared.has(area):
-		shared[area] = create(area,type)
-	return shared[area]
+	var key := "%s/%s"%[area,type]
+	if not shared.has(key):
+		shared[key] = create(area,type)
+	return shared[key]
 
 static func check(area:String,part:String,actual,expected):
 	if actual!=expected:
