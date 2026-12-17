@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Inventory = preload("res://game/inventory.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
+const Consumables = preload("res://game/consumables.gd")
 const REFRESH_MS := 1000
 const SAVE_MS := 5000
 var refresh_at := 0
@@ -8,8 +10,16 @@ var save_at := -1
 var previous := []
 var displayed := [{},{}]
 var role := -1
+# ktmcore/gameplay: slot contents, counts, flashes, picks and saves come from
+# ktmcore gameplay/consumables. Names and icons are added here.
+var mirror := Core.create("gameplay",&"KtmQuickItems")
 
 func clear():
+	if mirror:
+		mirror.clear()
+	script_clear()
+
+func script_clear():
 	role = -1
 	refresh_at = 0
 	save_at = -1
@@ -86,8 +96,65 @@ func refresh(slots:Dictionary,goods,items:Dictionary,icons:Dictionary,now:int) -
 func tick(session:Dictionary,items:Dictionary,icons:Dictionary,allowed:bool,events:Array,now:int=-1) -> Dictionary:
 	if now<0:
 		now = Time.get_ticks_msec()
+	if not mirror:
+		return script_tick(session,items,icons,allowed,events,now)
+	var slots = session.auto_config.get(4)
+	var boxes = [slots[1],slots[2]] if slots is Dictionary else null
+	var ids := []
+	if boxes:
+		ids.append_array(boxes)
+	if session.goods is Array:
+		for row in session.goods:
+			ids.append(row[2])
+	var requests := []
+	for event in events:
+		if event.has("select"):
+			ids.append(event.select)
+		requests.append([event.slot,event.get("select"),event.get("hold",false),event.get("binding",0)])
+	var decided:Dictionary = mirror.tick(session.local_id,boxes,Consumables.stock(session.goods),
+		Consumables.products(items,ids),allowed,requests,now)
+	var result := {}
+	if decided.has("entries"):
+		result.entries = decided.entries.map(func(row): return shown(row,items,icons))
+	if decided.has("options"):
+		result.options = decided.options.map(func(row):
+			var item := describe(row[0],items,icons)
+			item.binding = row[1]
+			return item)
+		result.slot = decided.slot
+	for key in ["use","warning"]:
+		if decided.has(key):
+			result[key] = decided[key]
+	if Core.mode("gameplay")!="native":
+		var original := script_tick(session,items,icons,allowed,events,now)
+		var plain := original.duplicate()
+		plain.erase("save")
+		var after = [slots[1],slots[2]] if slots is Dictionary else null
+		Core.check("gameplay","quick items",[result,decided.has("save"),decided.get("slots")],
+			[plain,original.has("save"),after])
+		return original
+	if decided.has("slots"):
+		slots[1] = decided.slots[0]
+		slots[2] = decided.slots[1]
+	if decided.has("save"):
+		result.save = session.auto_config
+	role = session.local_id
+	if decided.has("entries"):
+		displayed = result.entries
+	return result
+
+# [id, count, flash, usable, unbound] as a display entry.
+static func shown(row:Array,items:Dictionary,icons:Dictionary) -> Dictionary:
+	var item := describe(row[0],items,icons)
+	item.unbound = row[4]
+	item.count = row[1]
+	item.flash = row[2]
+	item.usable = row[3]
+	return item
+
+func script_tick(session:Dictionary,items:Dictionary,icons:Dictionary,allowed:bool,events:Array,now:int) -> Dictionary:
 	if role!=session.local_id:
-		clear()
+		script_clear()
 		role = session.local_id
 	var result := {}
 	if not session.auto_config.get(4) is Dictionary:
