@@ -41,23 +41,31 @@ func receive(command:int,payload:PackedByteArray):
 		147:
 			var row = Proto.decode("new_goods_pack_data",Proto.unwrap(payload),[2,5])
 			if row!=null and catalog.has(str(row[5])):
-				pending.append(row)
-				if mirror:
-					mirror.receive(row[2])
+				enqueue(row)
 		148:
 			var fields := payload.get_string_from_utf8().split(":")
 			if fields.size()!=2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
 				return
 			var id := int(fields[0])
-			if mirror:
-				mirror.remove(id)
 			# A removal may precede the first render or cancel multiple repeated spawns.
 			for index in range(pending.size()-1,-1,-1):
 				if pending[index][2]==id:
 					pending.remove_at(index)
 			remove(id)
 
+# A decoded drop waits for its render frame in both queues.
+func enqueue(row:Dictionary):
+	pending.append(row)
+	if mirror:
+		mirror.receive(row[2])
+
+# Removal from outside the queue: the core queue drops it too.
 func remove(id:int):
+	if mirror:
+		mirror.remove(id)
+	script_remove(id)
+
+func script_remove(id:int):
 	if not positions.has(id):
 		return
 	var slot:int = positions[id]
@@ -87,7 +95,7 @@ func check_expiry(server_ms:int):
 			continue
 		used += 1
 		if server_ms>=expires[id]:
-			remove(id)
+			script_remove(id)
 	snapshot.clear()
 
 func advance(frame:int,local_ms:int,server_delta:int):
@@ -102,7 +110,7 @@ func advance(frame:int,local_ms:int,server_delta:int):
 		return
 	last_frame = frame
 	for id in decided.expired:
-		remove(id)
+		script_remove(id)
 	if not decided.consumed:
 		return
 	var row:Dictionary = pending.pop_front()
