@@ -1,6 +1,14 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_mode.gd")
 var pending := {}
+# ktmcore/scene: upload timing and the aura toggle come from ktmcore.
+var mirror := Core.create("scene",&"KtmHotkeys")
+
+func clear():
+	pending.clear()
+	if mirror:
+		mirror.clear()
 
 func change(data:Dictionary,role:Dictionary,now:int):
 	for key in ["keys","aura"]:
@@ -8,8 +16,22 @@ func change(data:Dictionary,role:Dictionary,now:int):
 			var field := 30 if key=="keys" else 31
 			role[field] = data[key]
 			pending[field] = now+1000
+	if mirror:
+		mirror.change(data.get("keys"),data.get("aura"),now)
 
 func due(role:Dictionary,now:int) -> Array:
+	if not mirror:
+		return script_due(role,now)
+	var decided:Array = mirror.due(role.get(30),role.get(31),now)
+	if not Core.mode("scene")=="native":
+		var original := script_due(role,now)
+		Core.check("scene","hotkeys due",decided,original)
+		return original
+	for packet in decided:
+		pending.erase(30 if packet[0]==45002 else 31)
+	return decided
+
+func script_due(role:Dictionary,now:int) -> Array:
 	var packets := []
 	for key in pending.keys():
 		if now>=pending[key]:
@@ -18,6 +40,18 @@ func due(role:Dictionary,now:int) -> Array:
 	return packets
 
 func toggle(role:Dictionary) -> Array:
+	if not mirror:
+		return script_toggle(role)
+	var decided:Array = mirror.toggle(role.get(31))
+	if not Core.mode("scene")=="native":
+		var original := script_toggle(role)
+		Core.check("scene","hotkeys toggle",decided,original)
+		return original
+	if decided:
+		role[31] = decided[1]
+	return decided
+
+func script_toggle(role:Dictionary) -> Array:
 	var key = role.get(31)
 	if not key is String:
 		return []
