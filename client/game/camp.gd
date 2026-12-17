@@ -45,16 +45,20 @@ func support(now:int,session:Dictionary,items:Dictionary,order:Variant=null) -> 
 	var nearby := []
 	for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,session.nearby,order,true):
 		nearby.append([id,session.nearby[id][34]])
+	# The script reads group, effect, goods and zone keys only when an option
+	# needs them; a session may leave them out.
+	var effects = session.get("effects")
 	var goods = null
-	if session.goods is Array:
+	if session.get("goods") is Array:
 		goods = []
 		# The core names a supply by its index, so a repeated id is unambiguous.
 		for row in session.goods:
 			var item:Dictionary = items.get(str(row[2]),{})
 			goods.append([goods.size(),row[9],int(item.get("DetailType",-1)),int(item.get("ParticularType",-1))])
-	var context := {"invite":bool(config[1][14]),"wine":bool(config[3][8]),"group":session.group_id,"group_size":session.group_size,
-		"buffed":session.effects is Array and session.effects.any(func(effect): return effect[1]==378),
-		"zone":session.zones.values().any(func(area): return area[4]==20022),"nearby":nearby,"goods":goods}
+	var context := {"invite":bool(config[1][14]),"wine":bool(config[3][8]),"group":session.get("group_id",-1),
+		"group_size":session.get("group_size",0),
+		"buffed":effects is Array and effects.any(func(effect): return effect[1]==378),
+		"zone":session.get("zones",{}).values().any(func(area): return area[4]==20022),"nearby":nearby,"goods":goods}
 	var decided:Dictionary = mirror.support(now,context)
 	var result := {"invite":decided.invites}
 	if decided.wine>=0:

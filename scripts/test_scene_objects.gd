@@ -145,7 +145,7 @@ func check_picks():
 			points.erase(1)
 		points[i] = {1:i,2:20016,4:10,5:0}
 		slots.sync(points)
-		packs.pending.append({2:i,3:10,4:0,5:106})
+		packs.enqueue({2:i,3:10,4:0,5:106})
 		packs.advance(i*5,100,0)
 	assert(packs.live.keys()==[2,3] and packs.slots==[3,2])
 	var options := {1:true,2:20,10:true}

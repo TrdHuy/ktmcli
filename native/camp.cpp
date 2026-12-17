@@ -119,7 +119,8 @@ public:
             drop->set(4,int64_t(row[3]));
         }
         auto plan=loot.order(drop,position(hero),[&](state::Position goal) {
-            return bool(walkable.call(Vector2(goal.x,goal.y)));
+            // No terrain: a take needs none, and nothing is reachable.
+            return walkable.is_valid() && bool(walkable.call(Vector2(goal.x,goal.y)));
         });
         Dictionary result;
         if (plan.take) { result["take"]=*plan.take; result["goods"]=*plan.goods; }

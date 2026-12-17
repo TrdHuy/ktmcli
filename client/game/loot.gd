@@ -88,7 +88,9 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 	var core = Core.stateless("scene",&"KtmLoot")
 	if not core:
 		return script_order(row,hero,terrain)
-	var plan:Dictionary = core.order([row[2],row[5],row[3],row[4]] if row else [],hero,terrain.walkable)
+	# Only a take reads the goods field, as in the script order.
+	var plan:Dictionary = core.order([row[2],row.get(5,0),row[3],row[4]] if row else [],hero,
+		terrain.walkable if terrain else Callable())
 	var decided := {}
 	if plan.has("take"):
 		decided = {"take":plan.take,"goods":plan.goods}
