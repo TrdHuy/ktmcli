@@ -43,6 +43,7 @@ AREAS = (
     "calendar",
     "protocol",
     "trade",
+    "warehouse",
 )
 
 

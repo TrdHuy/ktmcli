@@ -3,6 +3,8 @@ extends RefCounted
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
 const Belongings = preload("res://infra/network/driver/belongings.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
+var bridge := Core.create("warehouse",&"KtmStorage")
 const ANSWERS := {
 	-1:"Số bạc trong túi không đủ!",
 	-2:"Số bạc trong thương khố không đủ!",
@@ -33,14 +35,30 @@ func receive(command:int,body:PackedByteArray,character:Dictionary,tips:Array):
 			changed = true
 			opening = opening or command==206
 		return
-	var fields := body.get_string_from_utf8().split(":")
-	if fields.size()!=2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
+	var parsed = number(body.get_string_from_utf8())
+	if parsed==null:
 		return
-	var value := fields[1].to_int()
+	var value:int = parsed
 	if command==764:
 		character[42] = value
 	elif command==762:
 		tips.append(ANSWERS.get(value,"Thao tác thất bại, mã lỗi: %d!"%value))
+
+# The second field of a "role:value" reply, or null.
+func number(text:String):
+	var fields := text.split(":")
+	# Values outside Int64 are rejected like the reference parser.
+	var Integer = preload("res://infra/network/driver/roster.gd")
+	var valid := fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int() \
+		and Integer.fits_integer(fields[0],true) and Integer.fits_integer(fields[1],true)
+	var original = fields[1].to_int() if valid else null
+	if not bridge:
+		return original
+	var actual = bridge.value(text)
+	if Core.mode("warehouse")=="native":
+		return actual
+	Core.check("warehouse","value "+text,actual,original)
+	return original
 
 func add(character:Dictionary,data:Dictionary) -> Dictionary:
 	if data[7]!=1 or character.get(1)!=data[1]:
@@ -68,6 +86,52 @@ func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
 	return {"row":row,"item":row[2],"amount":0}
 
 func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array) -> Array:
+	var now := Time.get_ticks_msec()
+	if not bridge:
+		return script_request(data,role,role_id,role_name,tips,now)
+	var notes := []
+	var actual := core_request(data,role,role_id,role_name,notes,now)
+	if Core.mode("warehouse")=="native":
+		tips.append_array(notes)
+		return actual
+	var first := tips.size()
+	var expected := script_request(data,role,role_id,role_name,tips,now)
+	Core.check("warehouse","request "+str(data.action),[actual,notes],[expected,tips.slice(first)])
+	return expected
+
+func advert(data:Dictionary,role_name:String,row:Dictionary,now:int) -> Array:
+	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
+	return [159,Wire.payload(159,body,now)]
+
+# The host picks rows, ktmcore decides eligibility and writes the lines.
+func core_request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array,now:int) -> Array:
+	match data.action:
+		"sort":
+			if role.get(27):
+				return [244,str(role_id)]
+		"money":
+			var result:Array = bridge.money(role_id,data.amount,role.get(7,0),role.get(42,0))
+			if result[1]:
+				tips.append(ANSWERS[result[1]])
+			return [762,result[0]] if result[0] else []
+		"transfer","advertise":
+			var worn:bool = data.action=="advertise" and data.get("item",{}).has("using")
+			if worn:
+				var expected:Dictionary = data.item
+				if expected.db!=data.db or expected.role!=role_id or not preload("res://infra/network/driver/bag_modify.gd").current(expected,role):
+					return []
+			var source = rows if data.site==1 and not worn else role.get(27)
+			if source is Array:
+				for row in source:
+					if not bridge.eligible(row,role_id,role.get(1,0),data.site,data.db,worn,data.get("key")):
+						continue
+					if data.action=="advertise":
+						return advert(data,role_name,row,now)
+					return [131,bridge.transfer(role_id,row)]
+			tips.append("Vật phẩm không tồn tại!")
+	return []
+
+func script_request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array,now:int) -> Array:
 	match data.action:
 		"sort":
 			if role.get(27):
@@ -98,8 +162,7 @@ func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:A
 						if key.index!=row[11] or key.id!=row[2] or key.count!=row[9]:
 							continue
 					if data.action=="advertise":
-						var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
-						return [159,Wire.payload(159,body,Time.get_ticks_msec())]
+						return advert(data,role_name,row,now)
 					return [131,"%d:3:%d:%d:-1:%d:%d:-1:"%[role_id,row[1],row[2],1-data.site,row[9]]]
 			tips.append("Vật phẩm không tồn tại!")
 	return []
