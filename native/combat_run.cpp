@@ -8,6 +8,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 #include <ktmcore/gameplay/targeting.hpp>
+#include <ktmcore/gameplay/tasks.hpp>
 
 // Support casts (heal, revive, self buffs) from ktmcore gameplay/combat_run.
 // Skills come from a KtmSpellBook; learned rows are the session's rows.
@@ -312,6 +313,7 @@ protected:
                                       "hero","camp","direction","again","stall","ally","peer","ignore_target"),
                              &KtmCasting::prepare);
     }
+public:
     static game::Casting load(const Dictionary& state) {
         game::Casting cast;
         cast.directional=state["directional"];
@@ -492,9 +494,106 @@ public:
 };
 } // namespace
 
+// The quest cast keeps one quest, template, monster and skill beside the
+// casting fields. Each step loads the host state and returns the new one.
+class KtmQuestCasting : public RefCounted {
+    GDCLASS(KtmQuestCasting,RefCounted)
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("queue_quest","state","task","template","unit","id"),&KtmQuestCasting::queue_quest);
+        ClassDB::bind_method(D_METHOD("stop_quest","state"),&KtmQuestCasting::stop_quest);
+        ClassDB::bind_method(D_METHOD("reset","state"),&KtmQuestCasting::reset);
+        ClassDB::bind_method(D_METHOD("cancel_input","state"),&KtmQuestCasting::cancel_input);
+        ClassDB::bind_method(D_METHOD("valid_quest","state","task","goal","monster","code","camp","active","definitions"),
+                             &KtmQuestCasting::valid_quest);
+    }
+    static game::QuestCasting load(const Dictionary& state) {
+        game::QuestCasting cast;
+        static_cast<game::Casting&>(cast)=KtmCasting::load(state);
+        cast.quest=int(int64_t(state["quest"]));
+        cast.monster=int64_t(state["monster"]);
+        cast.code=int(int64_t(state["code"]));
+        cast.skill_id=int(int64_t(state["skill_id"]));
+        return cast;
+    }
+    static Dictionary save(const game::QuestCasting& cast) {
+        Dictionary state=KtmCasting::save(cast);
+        state["quest"]=cast.quest;
+        state["monster"]=cast.monster;
+        state["code"]=cast.code;
+        state["skill_id"]=cast.skill_id;
+        return state;
+    }
+public:
+    Dictionary queue_quest(const Dictionary& state,int64_t task,int64_t code,int64_t unit,int64_t id) const {
+        auto cast=load(state);
+        cast.queue_quest(int(task),int(code),unit,int(id));
+        return save(cast);
+    }
+    Dictionary stop_quest(const Dictionary& state) const {
+        auto cast=load(state);
+        cast.stop_quest();
+        return save(cast);
+    }
+    Dictionary reset(const Dictionary& state) const {
+        auto cast=load(state);
+        cast.reset();
+        return save(cast);
+    }
+    Dictionary cancel_input(const Dictionary& state) const {
+        auto cast=load(state);
+        cast.cancel_input();
+        return save(cast);
+    }
+    // goal: {type, id, db?}; monster: the tracked monster as a casting row, or
+    // empty; code: its template or null; active: the task rows {1: db, 2: id,
+    // 3: progress}; definitions: the task table keyed by id as text.
+    bool valid_quest(const Dictionary& state,int64_t task,const Dictionary& goal,const Array& monster,
+                     const Variant& code,int64_t camp,const Array& active,const Dictionary& definitions) const {
+        auto cast=load(state);
+        game::Goal target;
+        if (String(goal.get("type",""))=="monster") target.type=game::Goal::monster;
+        const Variant id=goal.get("id",Variant());
+        if (id.get_type()!=Variant::INT) return false;
+        target.id=int(int64_t(id));
+        if (goal.has("db")) target.db=int64_t(goal["db"]);
+        std::vector<game::Monster> units;
+        if (!monster.is_empty() && code.get_type()==Variant::INT) {
+            Array rows;
+            rows.append(monster);
+            units=monsters(rows);
+            units[0].code=int(int64_t(code));
+        }
+        std::vector<game::ActiveTask> tasks;
+        std::vector<game::Task> rows;
+        for (int i=0; i<active.size(); ++i) {
+            if (active[i].get_type()!=Variant::DICTIONARY) continue;
+            const Dictionary row=active[i];
+            game::ActiveTask entry;
+            entry.db=int64_t(row.get(1,-1));
+            entry.id=int(int64_t(row.get(2,0)));
+            entry.progress=int(int64_t(row.get(3,0)));
+            tasks.push_back(entry);
+            const String key=String::num_int64(entry.id);
+            if (entry.id!=cast.quest || !definitions.has(key) || definitions[key].get_type()!=Variant::DICTIONARY) continue;
+            const Dictionary record=definitions[key];
+            game::Task definition;
+            definition.id=entry.id;
+            definition.kind=int(int64_t(record.get("TargetType",-1)));
+            definition.count=int(int64_t(record.get("TargetNum",0)));
+            rows.push_back(definition);
+        }
+        game::Tasks book;
+        book.start(rows,tasks,{});
+        game::Population scene{units,{},{},int(camp),0,false,{}};
+        return cast.valid_quest(int(task),target,book,scene);
+    }
+};
+
 void register_combat_run() {
     ClassDB::register_class<KtmAutomation>();
     ClassDB::register_class<KtmAid>();
     ClassDB::register_class<KtmCombatRun>();
     ClassDB::register_class<KtmCasting>();
+    ClassDB::register_class<KtmQuestCasting>();
 }
