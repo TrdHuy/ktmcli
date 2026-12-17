@@ -1,17 +1,35 @@
 extends RefCounted
 
 const Rules = preload("res://app/validation.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
 var access = preload("res://app/access.gd").new()
 var issue := ""
 var issue_title := ""
 var phase := "guest"
 var login_wait := ""
 var role := 0
+var bridge := Core.create("session",&"KtmSession")
 
 func config() -> Dictionary:
 	return preload("res://app/boot/config.gd").read()
 
 func decide(intent:Dictionary) -> String:
+	if not bridge:
+		return script_decide(intent)
+	bridge.observe(phase,role,login_wait=="role_list_sent")
+	var result:Array = bridge.decide(intent)
+	var found:String = Rules.NAME_ISSUES[result[1]]
+	var title := "" if found.is_empty() else ("Lỗi" if result[1]==Rules.NAME_ISSUES.size()-1 else "Lỗi nhập liệu")
+	if Core.mode("session")=="native":
+		phase = bridge.phase()
+		issue = found
+		issue_title = title
+		return result[0]
+	var original := script_decide(intent)
+	Core.check("session","flow",[result[0],bridge.phase(),found,title],[original,phase,issue,issue_title])
+	return original
+
+func script_decide(intent:Dictionary) -> String:
 	issue = ""
 	issue_title = ""
 	match intent.get("op",""):

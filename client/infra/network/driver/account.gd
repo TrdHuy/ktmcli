@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_mode.gd")
+
 # Wire tags are one-based. An unset string in the change response remains null.
 const MODELS := {
 	"login": {"code":0, "message":"", "access":"", "last_time":"", "last_ip":"", "role":0},
@@ -9,6 +11,10 @@ const MODELS := {
 }
 
 static func decode(kind:String,fields:Dictionary) -> Dictionary:
+	return Core.route("session",&"KtmSession","account "+kind,func(core): return core.decode_account(kind,fields),
+		func(): return script_decode(kind,fields))
+
+static func script_decode(kind:String,fields:Dictionary) -> Dictionary:
 	if not MODELS.has(kind):
 		return {}
 	var result:Dictionary = MODELS[kind].duplicate()

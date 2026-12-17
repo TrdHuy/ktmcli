@@ -26,3 +26,13 @@ static func stateless(area:String,type:StringName) -> RefCounted:
 static func check(area:String,part:String,actual,expected):
 	if actual!=expected:
 		push_error("KTM_%s mismatch %s"%[area.to_upper(),part])
+
+# Stateless calls: GDScript, the C++ core, or both with a mismatch report.
+static func route(area:String,type:StringName,part:String,native:Callable,script:Callable):
+	var bridge := stateless(area,type)
+	if bridge and mode(area)=="native":
+		return native.call(bridge)
+	var original = script.call()
+	if bridge:
+		check(area,part,native.call(bridge),original)
+	return original
