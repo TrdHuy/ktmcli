@@ -1,5 +1,8 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_mode.gd")
+const EffectText = preload("res://game/effect_text.gd")
+
 # Reserved by the original client. A definition alone does not start a visual effect.
 const LEVEL_UP := 100000
 const RANK_UP := 100001
@@ -10,14 +13,68 @@ var active := {}
 var visuals := {}
 var initial := {}
 var refresh_frames := 0
+# ktmcore/gameplay: the strip, its timers and removals come from ktmcore
+# gameplay/buffs Buffs. The host keeps the event dictionaries and icons, and
+# rebuilds `active` from the core slots in place.
+var mirror := Core.create("gameplay",&"KtmBuffs")
+var sources := {}
+var icon_table := {}
+
+func native() -> bool:
+	return mirror!=null and Core.mode("gameplay")=="native"
+
+func describe() -> Callable:
+	return func(attributes:String,summary:String): return EffectText.describe(symbols,attributes,summary)
+
+# One slot dictionary as the script keeps it, from a core slot row.
+func fill(effect:Dictionary,row:Array) -> Dictionary:
+	effect.merge({"id":row[0],"level":row[1],"name":row[2],"description":row[3],"icon":icon_table.get(row[4],[]),
+		"timer":row[5],"attributes":row[6],"timed":row[7],"end":row[8],"source":sources.get(row[0],{})},true)
+	return effect
+
+func adopt():
+	var previous := active
+	active = {}
+	for row in mirror.slots():
+		active[row[0]] = fill(previous.get(row[0],{}),row)
+	visuals = mirror.visuals()
+	for id in sources.keys():
+		if not active.has(id):
+			sources.erase(id)
+
+func core_view(rows:Array) -> Array:
+	return rows.map(func(row): return fill({},row))
 
 func reset():
+	if mirror:
+		mirror.reset()
+		sources.clear()
+	script_reset()
+
+func script_reset():
 	active.clear()
 	visuals.clear()
 	initial.clear()
 	refresh_frames = 0
 
 func receive(skills:Dictionary,icons:Dictionary,event:Dictionary,now:int):
+	if not mirror:
+		script_receive(skills,icons,event,now)
+		return
+	icon_table = icons
+	if mirror.receive(skills,event,now,describe()):
+		sources[event[2]] = event
+	if native():
+		adopt()
+		return
+	script_receive(skills,icons,event,now)
+	compare("receive")
+
+func compare(part:String):
+	var expected := active.values().map(func(effect): return effect.duplicate())
+	Core.check("gameplay","effects "+part,[core_view(mirror.slots()),mirror.visuals()],[expected,visuals])
+
+func script_receive(skills:Dictionary,icons:Dictionary,event:Dictionary,now:int):
 	var id:int = event[2]
 	var asset:int = event[3]
 	if event[7] in [0,1] and initial.erase(id):
@@ -52,10 +109,30 @@ func receive(skills:Dictionary,icons:Dictionary,event:Dictionary,now:int):
 	effect.end = -1 if duration==-1 else now+duration*1000
 
 func start(skills:Dictionary,icons:Dictionary,entries,now:int):
-	reset()
+	if not mirror:
+		script_start(skills,icons,entries,now)
+		return
+	icon_table = icons
+	sources.clear()
 	if entries is Array:
 		for entry in entries:
-			receive(skills,icons,{2:entry[1],3:0,4:entry[2],5:entry[3],6:entry[4],7:1,8:entry[6]},now)
+			sources[entry[1]] = start_event(entry)
+	mirror.start(skills,entries,now,describe())
+	if native():
+		adopt()
+		return
+	script_start(skills,icons,entries,now)
+	compare("start")
+
+# The event the original builds for a saved effect row.
+static func start_event(entry) -> Dictionary:
+	return {2:entry[1],3:0,4:entry[2],5:entry[3],6:entry[4],7:1,8:entry[6]}
+
+func script_start(skills:Dictionary,icons:Dictionary,entries,now:int):
+	script_reset()
+	if entries is Array:
+		for entry in entries:
+			script_receive(skills,icons,{2:entry[1],3:0,4:entry[2],5:entry[3],6:entry[4],7:1,8:entry[6]},now)
 
 		# The initial refresh waits five frames. Live packets remain immediate.
 		for key in active:
@@ -63,6 +140,9 @@ func start(skills:Dictionary,icons:Dictionary,entries,now:int):
 		refresh_frames = 5
 
 static func clock(seconds:int) -> String:
+	return Core.route("gameplay",&"KtmBuffs","effects clock",func(core): return core.clock(seconds),script_clock.bind(seconds))
+
+static func script_clock(seconds:int) -> String:
 	if seconds>=86400:
 		return "%d ngày"%floori(seconds/86400.0)
 	if seconds>=3600:
@@ -70,6 +150,18 @@ static func clock(seconds:int) -> String:
 	return "%d:%02d"%[floori(seconds/60.0),seconds%60]
 
 func visible(now:int) -> Array:
+	if not mirror:
+		return script_visible(now)
+	var rows:Array = mirror.visible(now)
+	if native():
+		adopt()
+		return rows.map(func(row): return active[row[0]])
+	var expected := script_visible(now)
+	Core.check("gameplay","effects visible",core_view(rows),expected.map(func(effect): return effect.duplicate()))
+	compare("visible state")
+	return expected
+
+func script_visible(now:int) -> Array:
 	var result := []
 	if refresh_frames>0:
 		refresh_frames -= 1
@@ -92,6 +184,6 @@ func visible(now:int) -> Array:
 		if initial.has(key):
 			continue
 		if effect.timed and effect.end!=-1:
-			effect.timer = clock(ceili((effect.end-now)/1000.0)-1)
+			effect.timer = script_clock(ceili((effect.end-now)/1000.0)-1)
 		result.append(effect)
 	return result

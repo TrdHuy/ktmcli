@@ -66,7 +66,7 @@ client/game/crystals.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runti
 client/game/display.gd	M10	ktmcli/game	TODO	-	-
 client/game/draw_core.gd	M9	ktmcli/adapter	INTEGRATED	scripts/test_core_draw.gd | ktmcore e6428e0 | 14771e8a · native/check_runtime.sh draw	-
 client/game/effect_text.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_MagicAttrib.cs
-client/game/effects.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/buffs.cpp | tests/gameplay/buffs.cpp	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/BuffData.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/StaticObjectData.cs|Assets/Scripts/FSPlay/KiemVu/KTConstants.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffInfo.cs
+client/game/effects.gd	M9	ktmcore/gameplay	INTEGRATED	native/effects.cpp KtmBuffs | native/check_runtime.sh effects	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/BuffData.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/StaticObjectData.cs|Assets/Scripts/FSPlay/KiemVu/KTConstants.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffInfo.cs
 client/game/enemy_order.gd	M7	ktmcore/gameplay	INTEGRATED	native/battle.cpp distance_order | native/check_runtime.sh enemy_order · 4f2f25da	-
 client/game/enhance.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/upgrades.cpp | tests/gameplay/upgrades.cpp | QA: forge · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/UI/Main/Enhance/UIEnhance.cs
 client/game/equip_level_up.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/upgrades.cpp | tests/gameplay/upgrades.cpp | QA: forge · docs/migration/core-runtime.md	-
@@ -89,7 +89,7 @@ client/game/input_windows.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu
 client/game/inspection.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/inspection.cpp | tests/gameplay/inspection.cpp | docs/migration/core-runtime.md · a8bee4d | QA: gear · docs/migration/core-runtime.md	-
 client/game/inventory.gd	M5	ktmcore/state	INTEGRATED	native/bag.cpp | native/check_runtime.sh bag · 0921ed5a	-
 client/game/item_details.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/item_details.cpp | src/gameplay/skill_text.cpp | tests/gameplay/item_details.cpp | tests/gameplay/skill_text.cpp	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Skill.cs
-client/game/leader.gd	M9	ktmcore/gameplay	PORTING	native/quest_trace.cpp KtmLeader (observe, reset) | native/check_runtime.sh leader · restore_buffs chờ effects/magic	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs
+client/game/leader.gd	M9	ktmcore/gameplay	INTEGRATED	native/quest_trace.cpp KtmLeader | native/check_runtime.sh leader · restore_buffs ghép effects.start (KtmBuffs) với aura của magic.gd phía host	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs
 client/game/loot.gd	M5	ktmcore/state	INTEGRATED	native/camp.cpp | native/check_runtime.sh camp · 1f4493b8	Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_DisplayUI.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Cache/ItemCacheManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/DropItemAnimation2D.cs
 client/game/math/deque.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/DoubleEndedQueue.cs
 client/game/math/formula.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/AlgebraicExpression.cs
@@ -663,6 +663,7 @@ scripts/test_core_commerce.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_comme
 scripts/test_core_conversions.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh conversions	-
 scripts/test_core_contacts.gd	M5	ktmcli/tests	INTEGRATED	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d · native/check_runtime.sh contacts (compare + native, 18a718c2)	-
 scripts/test_core_crafting.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_crafting.gd | ktmcore 9af3105 · native/check_runtime.sh crafting (compare + native, 18a718c2)	-
+scripts/test_core_effects.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh effects	-
 scripts/test_core_bag_grid.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh bag_grid	-
 scripts/test_core_equipment.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh equipment	-
 scripts/test_core_forge_selection.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh forge_selection	-
