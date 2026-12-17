@@ -4891,6 +4891,13 @@ func check_standing():
 	assert(driver.character[47]==91 and driver.character[46]==92)
 	driver.ingest(server_frame(50133,"0:0:x:0"))
 	assert(driver.character[47]==91)
+	driver.ingest(server_frame(213,"x:1"))
+	assert(driver.character[43]==1)
+	for bad in ["1:0:0","1:y","1:2147483648"]:
+		driver.ingest(server_frame(213,bad))
+	assert(driver.character[43]==1)
+	driver.ingest(server_frame(213,"9: 0 "))
+	assert(driver.character[43]==0)
 	driver.ingest(packed_frame(50069,PackedByteArray([8,101,16,1,24,45])))
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
@@ -6185,6 +6192,7 @@ func check_packs():
 func check_login_view():
 	preload("res://tests/server_switch.gd").run(root,preload("res://infra/network/session.gd"),
 		SwitchSession,preload("res://tests/social_wire.gd"))
+	preload("res://tests/play_refusal.gd").run(root,preload("res://infra/network/session.gd"),SwitchSession)
 	preload("res://tests/role_manager.gd").run(root,preload("res://infra/network/session.gd"),CreationSession,
 		preload("res://ui/account/login/form.gd"),preload("res://app/flow.gd"),preload("res://infra/network/driver/proto.gd"))
 	var roles = preload("res://infra/network/session.gd").new()

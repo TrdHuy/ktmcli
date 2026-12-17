@@ -378,6 +378,7 @@ client/tests/pickup.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/ping.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/pk_modes.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/play_constants.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/play_refusal.gd	M4	ktmcli/tests	INTEGRATED	client/check.gd --update-group panels	-
 client/tests/player_ranking.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/portals.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/prize_draw.gd	M10	ktmcli/tests	TODO	-	-

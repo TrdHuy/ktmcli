@@ -41,7 +41,7 @@ func core_apply(core:RefCounted,command:int,body:PackedByteArray,role:Dictionary
 		var result:Dictionary = core.apply(command,change,role,peers,monsters)
 		Updates.write(result.writes,role,peers,{},monsters)
 		return result.applied
-	if command in [50070,50122,50133,50130,50131]:
+	if command in [213,50070,50122,50133,50130,50131]:
 		var titles := PackedInt64Array(catalog.keys().map(func(key): return int(key)))
 		Updates.write(core.text(command,body.get_string_from_utf8(),role,peers,titles).writes,role,peers)
 		return
@@ -60,6 +60,13 @@ func script_apply(command:int,body:PackedByteArray,role:Dictionary,peers:Diction
 		return apply_school(body,role)
 	if command in [50070,50122,50133]:
 		update_ranks(command,body.get_string_from_utf8(),role,peers)
+		return
+	# PlayZone_Network.cs CMD_SPR_GMAUTH: two fields, only the flag is read.
+	if command==213:
+		var fields := body.get_string_from_utf8().split(":")
+		var auth = rank_number(fields[1].strip_edges(),false) if fields.size()==2 else null
+		if auth!=null:
+			role[43] = auth
 		return
 	if command==50069:
 		var info = Proto.decode("repute_info",body)

@@ -34,6 +34,9 @@ protected:
         ClassDB::bind_method(D_METHOD("villages","reply"),&KtmRoles::villages);
         ClassDB::bind_method(D_METHOD("create_role","identity","sex","nickname","server","village"),&KtmRoles::create_role);
         ClassDB::bind_method(D_METHOD("name_result","reply"),&KtmRoles::name_result);
+        ClassDB::bind_method(D_METHOD("list_error","reply"),&KtmRoles::list_error);
+        ClassDB::bind_method(D_METHOD("init_error","code","seconds"),&KtmRoles::init_error);
+        ClassDB::bind_method(D_METHOD("play_error","decoded","code"),&KtmRoles::play_error);
         ClassDB::bind_method(D_METHOD("start","now"),&KtmRoles::start);
         ClassDB::bind_method(D_METHOD("acknowledge","now"),&KtmRoles::acknowledge);
         ClassDB::bind_method(D_METHOD("check","now"),&KtmRoles::check);
@@ -90,6 +93,17 @@ public:
     Array name_result(const String& reply) const {
         const auto result = game::creation_result(utf8(reply));
         return Array::make(static_cast<int>(result.error),result.seconds);
+    }
+    int list_error(const String& reply) const { return static_cast<int>(game::list_error(utf8(reply))); }
+    // [GateError, minutes]
+    Array init_error(int64_t code,int64_t seconds) const {
+        auto result=game::init_error(code,seconds);
+        return Array::make(static_cast<int>(result.error),result.minutes);
+    }
+    // [PlayError, fatal]
+    Array play_error(bool decoded,int64_t code) const {
+        auto error=game::play_error(decoded,code);
+        return Array::make(static_cast<int>(error),game::fatal(error));
     }
     void start(int64_t now) { gate.start(now); }
     void acknowledge(int64_t now) { gate.acknowledge(now); }

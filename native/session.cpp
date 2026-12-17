@@ -255,7 +255,7 @@ protected:
         ClassDB::bind_method(D_METHOD("finish_region","loaded","played","missing","map_error"),&KtmLifecycle::finish_region);
         ClassDB::bind_method(D_METHOD("take_switch","pending"),&KtmLifecycle::take_switch);
         ClassDB::bind_method(D_METHOD("resume","pending"),&KtmLifecycle::resume);
-        ClassDB::bind_method(D_METHOD("resumed","success","resumable"),&KtmLifecycle::resumed);
+        ClassDB::bind_method(D_METHOD("resumed","success","resumable","fatal"),&KtmLifecycle::resumed,DEFVAL(false));
         ClassDB::bind_method(D_METHOD("leave"),&KtmLifecycle::leave);
         ClassDB::bind_method(D_METHOD("interrupted"),&KtmLifecycle::interrupted);
         ClassDB::bind_method(D_METHOD("resources_failed"),&KtmLifecycle::resources_failed);
@@ -292,7 +292,7 @@ public:
     }
     bool take_switch(bool pending) { return life.take_switch(pending); }
     bool resume(bool pending) { return life.resume(pending); }
-    void resumed(bool success,bool resumable) { life.resumed(success,resumable); }
+    void resumed(bool success,bool resumable,bool fatal) { life.resumed(success,resumable,fatal); }
     void leave() { life.leave(); }
     bool interrupted() { return life.interrupted(); }
     bool resources_failed() { return life.resources_failed(); }

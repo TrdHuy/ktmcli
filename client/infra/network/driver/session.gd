@@ -582,7 +582,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if outcome:
 					forge_results.append(outcome)
 				continue
-			if frame[0] in [50003,50067,50068,50069,50070,50122,50130,50131,50133]:
+			if frame[0] in [213,50003,50067,50068,50069,50070,50122,50130,50131,50133]:
 				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50003 and changed:
 					hotkeys.clear()
@@ -973,7 +973,15 @@ func wait_redirect(milliseconds:int):
 		await get_tree().create_timer(remaining/1000.0,false).timeout
 		remaining = until-Time.get_ticks_msec()
 
+# Set when an in-game reconnect is refused with a dialog after which Unity
+# quits the application.
+var fatal := false
+
 func resume_role() -> bool:
+	fatal = false
+	# A plain reconnect stays in the game scene, so PlayZone_Network.cs answers
+	# the entry. A server switch goes back through the pre-game handler.
+	var in_game := not route.pending
 	if not resume_state.has_all(["ticket","user","role","token","server","adult"]) or resume_state.adult not in ["0","1"]:
 		return false
 	var state := resume_state
@@ -1014,7 +1022,7 @@ func resume_role() -> bool:
 		return false
 	state.token = pulse.token
 	identity = uid+":"+str(state.user)
-	if await enter():
+	if await enter(in_game):
 		return true
 	socket.close()
 	return false
@@ -1310,7 +1318,7 @@ func note_server():
 		await http.request_completed
 	http.queue_free()
 
-func enter() -> bool:
+func enter(in_game:=false) -> bool:
 	if role_id<=0:
 		return false
 	early_items.clear()
@@ -1326,8 +1334,19 @@ func enter() -> bool:
 	var raw := Proto.unwrap(data)
 	var role = Proto.decode("role_data",raw,[1,2,12,13,14])
 	if role==null or role[1]!=role_id or role[2]==null:
-		if not data.is_empty():
+		if data.is_empty():
+			return false
+		if not in_game:
 			gate.init_failed(raw)
+			return false
+		var outcome:Array = gate.play_failed(raw)
+		if outcome[1]:
+			failure = gate.message
+			failure_title = gate.title
+			fatal = true
+		elif outcome[0]==RoleGate.Play.RELOAD:
+			# ReLoadGame(0) closes the socket and clears the game and cross-server data.
+			drop()
 		return false
 	role_name = role[2]
 	map_id = role[12]
