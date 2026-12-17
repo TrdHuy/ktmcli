@@ -45,13 +45,16 @@ bool load_curve(const Dictionary& raw,game::Curve& curve,std::vector<int>& order
 
 class KtmSpellBook : public RefCounted {
     GDCLASS(KtmSpellBook,RefCounted)
+public:
+    game::Spells book;
+    std::unordered_map<int,game::Trigger> triggers;
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("configure","data"),&KtmSpellBook::configure);
     }
 public:
-    game::Spells book;
-    // data: {skills: {id: row}, curves: {name: {property: {column: [type, first, [100]]}}}}
+    // data: {skills: {id: row}, curves: {name: {property: {column: [type, first, [100]]}}},
+    //        enchant: {group: {related: {skill: curve}}}, auto: {id: row}}
     bool configure(const Dictionary& data) {
         game::Spells staged;
         const Dictionary curves=data.get("curves",Dictionary());
@@ -93,7 +96,62 @@ public:
             skill.vanish_skill=integer(row,"VanishSkillID");
             skill.finish_skill=integer(row,"FinishSkillID");
         }
+        // Enchant curves, by enchant group then target skill, in data order.
+        const Dictionary enchant=data.get("enchant",Dictionary());
+        const Array groups=enchant.keys();
+        for (int i=0; i<groups.size(); ++i) {
+            if (enchant[groups[i]].get_type()!=Variant::DICTIONARY) return false;
+            const int group=String(groups[i]).to_int();
+            const Dictionary related=Dictionary(enchant[groups[i]]).get("related",Dictionary());
+            const Array targets=related.keys();
+            for (int j=0; j<targets.size(); ++j) {
+                if (related[targets[j]].get_type()!=Variant::DICTIONARY) return false;
+                const int target=String(targets[j]).to_int();
+                staged.related_order[group].push_back(target);
+                if (!load_curve(related[targets[j]],staged.related[group][target],staged.enchant_order[group][target]))
+                    return false;
+            }
+        }
+        // Automatic casts: per-level values and the trigger condition.
+        std::unordered_map<int,game::Trigger> conditions;
+        const Dictionary automatic=data.get("auto",Dictionary());
+        const Array casts=automatic.keys();
+        for (int i=0; i<casts.size(); ++i) {
+            if (automatic[casts[i]].get_type()!=Variant::DICTIONARY) return false;
+            const Dictionary row=automatic[casts[i]];
+            const int id=String(casts[i]).to_int();
+            auto& levels=staged.triggers[id];
+            auto column=[&](const char* key,int game::AutomaticSkill::*field) {
+                const Array values=row.get(key,Array());
+                for (int n=0; n<values.size() && n<100; ++n) levels[std::size_t(n)].*field=int(int64_t(values[n]));
+            };
+            column("CastPercentByLevel",&game::AutomaticSkill::percent);
+            column("CastSkillLevelByLevel",&game::AutomaticSkill::level);
+            column("DelayPerCastByLevel",&game::AutomaticSkill::delay);
+            column("MaxCastCountByLevel",&game::AutomaticSkill::maximum);
+            auto list=[&](const char* key) {
+                std::vector<int> ids;
+                const Array values=row.get(key,Array());
+                for (int n=0; n<values.size(); ++n) ids.push_back(int(int64_t(values[n])));
+                return ids;
+            };
+            auto& t=conditions[id];
+            t.cast=integer(row,"CastSkillID");
+            t.lost_buff=int(int64_t(row.get("ActivateIfLostBuff",-1)));
+            t.hp_below=int(int64_t(row.get("ActivateWhenHPPercentDropBelow",-1)));
+            t.total_crit=integer(row,"ActivateAfterDoTotalCritHit");
+            t.when_hit=row.get("ActivateWhenBeHit",false);
+            t.hit_target=row.get("ActivateIfHitTarget",false);
+            t.crit=row.get("ActivateWhenDoCritHit",false);
+            t.after_die=row.get("ActivateAfterDie",false);
+            t.hit_by=list("ActivateWhenBeHitBySkills");
+            t.hit_with=list("ActivateWhenHitWithSkills");
+            t.timers={int(int64_t(row.get("ActivateIfNoUseSkillForFrame",-1))),
+                      int(int64_t(row.get("ActivateIfNoUseSkillCauseLostInvisibilityForFrame",-1))),
+                      int(int64_t(row.get("ActivateEachFrame",-1)))};
+        }
         book=std::move(staged);
+        triggers=std::move(conditions);
         return true;
     }
 };
@@ -103,6 +161,12 @@ const ktmcore::gameplay::Spells* spells_from(const Variant& value) {
     if (value.get_type()!=Variant::OBJECT) return nullptr;
     auto* holder=Object::cast_to<KtmSpellBook>(static_cast<Object*>(value));
     return holder ? &holder->book : nullptr;
+}
+
+const std::unordered_map<int,ktmcore::gameplay::Trigger>* triggers_from(const Variant& value) {
+    if (value.get_type()!=Variant::OBJECT) return nullptr;
+    auto* holder=Object::cast_to<KtmSpellBook>(static_cast<Object*>(value));
+    return holder ? &holder->triggers : nullptr;
 }
 
 void register_spellbook() { ClassDB::register_class<KtmSpellBook>(); }

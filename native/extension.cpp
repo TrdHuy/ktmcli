@@ -34,6 +34,7 @@ void register_conversions();
 void register_merchant();
 void register_effects();
 void register_shells();
+void register_item_details();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -117,6 +118,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_merchant();
         register_effects();
         register_shells();
+        register_item_details();
         register_protocol();
         register_trade();
         register_storage();

@@ -41,7 +41,9 @@ void rates(const Array& rows, const char* key, std::map<int,double>& target) {
 
 class KtmRating : public RefCounted {
     GDCLASS(KtmRating, RefCounted)
+public:
     game::Rating rating;
+private:
     std::map<int,Dictionary> stars;
 protected:
     static void _bind_methods() {
@@ -62,6 +64,11 @@ public:
             game::GearRule entry;
             entry.suffix = ktmbridge::utf8(row.get("Suffix",""));
             entry.value = row.get("ItemValue",0);
+            for (int k = 0; k < 3; ++k) {
+                const String field = "MA"+String::num_int64(k+1);
+                entry.minimum[std::size_t(k)] = int(int64_t(double(row.get(field+String("Min"),0))));
+                entry.maximum[std::size_t(k)] = int(int64_t(double(row.get(field+String("Max"),0))));
+            }
             rating.modifiers.try_emplace(std::make_pair(ktmbridge::utf8(row["MagicName"]),int(row["Level"])),entry);
         }
         const Dictionary levels = tables["levels"];
@@ -173,5 +180,11 @@ public:
 };
 }
 ktmcore::gameplay::ItemSpec ktm_item_spec(const godot::Dictionary& item) { return item_spec(item); }
+
+const ktmcore::gameplay::Rating* rating_from(const Variant& value) {
+    if (value.get_type() != Variant::OBJECT) return nullptr;
+    auto* holder = Object::cast_to<KtmRating>(static_cast<Object*>(value));
+    return holder ? &holder->rating : nullptr;
+}
 
 void register_rating() { GDREGISTER_CLASS(KtmRating); }
