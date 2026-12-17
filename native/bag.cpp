@@ -150,19 +150,24 @@ class KtmBagIndex : public RefCounted {
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("load","rows"),&KtmBagIndex::load);
-        ClassDB::bind_method(D_METHOD("first","position"),&KtmBagIndex::first);
-        ClassDB::bind_method(D_METHOD("has_item","id"),&KtmBagIndex::has_item);
-        ClassDB::bind_method(D_METHOD("count","id"),&KtmBagIndex::count);
+        ClassDB::bind_method(D_METHOD("first","rows","position"),&KtmBagIndex::first);
+        ClassDB::bind_method(D_METHOD("has_item","rows","id"),&KtmBagIndex::has_item);
+        ClassDB::bind_method(D_METHOD("count","rows","id"),&KtmBagIndex::count);
         ClassDB::bind_method(D_METHOD("set_refined","ids"),&KtmBagIndex::set_refined);
         ClassDB::bind_method(D_METHOD("limit","item"),&KtmBagIndex::limit);
     }
 public:
-    // rows: the role's goods without nulls. {"worn": {position: row}, "slots": {bag index: row}}
-    Dictionary load(const Array& rows) {
+    // The host's goods list is shared with the role and changes between
+    // loads, so lookups read the rows passed with each call.
+    void read(const Array& rows) {
         std::vector<wire::Object> entries;
         entries.reserve(rows.size());
         for (int i=0; i<rows.size(); ++i) entries.push_back(object(rows[i]));
         inventory.load(std::move(entries));
+    }
+    // rows: the role's goods without nulls. {"worn": {position: row}, "slots": {bag index: row}}
+    Dictionary load(const Array& rows) {
+        read(rows);
         Dictionary worn,slots;
         for (auto [position,index]:inventory.worn) worn[position]=int64_t(index);
         for (auto [key,index]:inventory.slots) slots[key]=int64_t(index);
@@ -171,12 +176,13 @@ public:
         result["slots"]=slots;
         return result;
     }
-    int64_t first(int64_t position) const {
+    int64_t first(const Array& rows,int64_t position) {
+        read(rows);
         auto index=inventory.first(position);
         return index ? int64_t(*index) : -1;
     }
-    bool has_item(int64_t id) const { return inventory.has(id); }
-    int64_t count(int64_t id) const { return inventory.count(id); }
+    bool has_item(const Array& rows,int64_t id) { read(rows); return inventory.has(id); }
+    int64_t count(const Array& rows,int64_t id) { read(rows); return inventory.count(id); }
     void set_refined(const PackedInt64Array& ids) { inventory.refined=std::set<int64_t>(ids.ptr(),ids.ptr()+ids.size()); }
     int64_t limit(const Dictionary& item) const { return inventory.limit(info(item)); }
 };

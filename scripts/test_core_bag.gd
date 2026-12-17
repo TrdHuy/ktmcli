@@ -88,6 +88,11 @@ func _initialize():
 				recipes.append({"ProductEquipID":rng.randi_range(1,6)})
 			tested.set_recipes(recipes)
 			plain.set_recipes(recipes)
+		if tested.entries and rng.randi_range(0,4)==0:
+			# The goods list is shared with the role and changes between loads.
+			var extra := goods(rng)
+			tested.entries.append(extra)
+			plain.entries.append(extra.duplicate())
 		var position := rng.randi_range(-2,18)
 		var id := rng.randi_range(1,6)
 		expect(tested.first(position),plain.first(position),"first")

@@ -58,6 +58,8 @@ struct Scene {
 
     Scene(const Dictionary& player,const Dictionary& peers,const Dictionary& bots,int64_t id) {
         character.role.fields=object(player);
+        // The host treats any non-empty role as loaded, with or without an id.
+        if (!player.is_empty() && !player.has(1)) character.role.set(1,0);
         actors.emplace_back(character.role.number(1),character.role.fields);
         if (peers.has(id)) {
             auto row=record(peers[id]);

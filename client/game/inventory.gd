@@ -41,7 +41,7 @@ func script_index():
 func first(position:int) -> Dictionary:
 	if not mirror:
 		return script_first(position)
-	var index:int = mirror.first(position)
+	var index:int = mirror.first(entries,position)
 	var found:Dictionary = entries[index] if index>=0 else {}
 	if Core.mode("scene")!="native":
 		Core.check("scene","bag first",found,script_first(position))
@@ -50,7 +50,7 @@ func first(position:int) -> Dictionary:
 func has_item(id:int) -> bool:
 	if not mirror:
 		return script_has_item(id)
-	var found:bool = mirror.has_item(id)
+	var found:bool = mirror.has_item(entries,id)
 	if Core.mode("scene")!="native":
 		Core.check("scene","bag has",found,script_has_item(id))
 	return found
@@ -58,7 +58,7 @@ func has_item(id:int) -> bool:
 func count(id:int) -> int:
 	if not mirror:
 		return script_count(id)
-	var total:int = mirror.count(id)
+	var total:int = mirror.count(entries,id)
 	if Core.mode("scene")!="native":
 		Core.check("scene","bag count",total,script_count(id))
 	return total

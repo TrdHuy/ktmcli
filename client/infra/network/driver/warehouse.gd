@@ -5,6 +5,9 @@ const Wire = preload("res://infra/network/driver/wire.gd")
 const Belongings = preload("res://infra/network/driver/belongings.gd")
 const Core = preload("res://infra/network/driver/core_mode.gd")
 var bridge := Core.create("warehouse",&"KtmStorage")
+# Warehouse rows reuse the bag notifications decided by ktmcore protocol/storage.
+var items := Core.create("warehouse",&"KtmInventory")
+const NOTICES := ["","Trang bị thành công!","Gỡ trang bị thành công!"]
 const ANSWERS := {
 	-1:"Số bạc trong túi không đủ!",
 	-2:"Số bạc trong thương khố không đủ!",
@@ -66,14 +69,39 @@ func add(character:Dictionary,data:Dictionary) -> Dictionary:
 	# Reuse the ordinary notification decoder with an isolated destination list.
 	var local := data.duplicate()
 	local[7] = 0
-	var event := Belongings.add({1:data[1],27:rows},local)
+	var event := belongings_add({1:data[1],27:rows},local)
 	if event:
 		event.row[7] = 1
 		changed = true
 	return event
 
+func belongings_add(role:Dictionary,data:Dictionary) -> Dictionary:
+	if not items:
+		return Belongings.add(role,data)
+	if Core.mode("warehouse")=="native":
+		return items.add_item(role,data)
+	var shadow := role.duplicate(true)
+	var event:Dictionary = items.add_item(shadow,data)
+	var original := Belongings.add(role,data)
+	Core.check("warehouse","add",[event,shadow[27]],[original,role[27]])
+	return original
+
+func belongings_change(role:Dictionary,body:PackedByteArray) -> Dictionary:
+	if not items:
+		return Belongings.change(role,body)
+	var native := Core.mode("warehouse")=="native"
+	var shadow := role if native else role.duplicate(true)
+	var event:Dictionary = items.change_item(shadow,body)
+	if event:
+		event.notice = NOTICES[event.notice]
+	if native:
+		return event
+	var original := Belongings.change(role,body)
+	Core.check("warehouse","change",[event,shadow[27]],[original,role[27]])
+	return original
+
 func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
-	var event := Belongings.change({27:rows},body)
+	var event := belongings_change({27:rows},body)
 	if event.is_empty():
 		return {}
 	changed = true
