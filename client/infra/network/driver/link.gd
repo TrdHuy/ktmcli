@@ -15,13 +15,15 @@ var deadline := -1
 var reason := ""
 var unsent:Array[PackedByteArray] = []
 
-func open(port:int,now:int) -> bool:
-	if state!=State.NEW or port<=0 or port>65535:
+# StreamPeerTCP resolves a host name before connecting, like Unity's
+# Dns.GetHostAddresses, and accepts IPv4 or IPv6 literals.
+func open(port:int,now:int,host:="127.0.0.1") -> bool:
+	if state!=State.NEW or port<=0 or port>65535 or host.is_empty():
 		return false
-	remote = "127.0.0.1:%d"%port
+	remote = ("[%s]:%d" if ":" in host else "%s:%d")%[host,port]
 	state = State.OPENING
 	deadline = now+FIRST_BYTE_MS
-	if peer.connect_to_host("127.0.0.1",port)!=OK:
+	if peer.connect_to_host(host,port)!=OK:
 		close("connect")
 		return false
 	return true

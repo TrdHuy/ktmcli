@@ -49,6 +49,34 @@ Chủ dự án [duyệt riêng GHandler.cs](https://github.com/TrdHuy/ktmcli/pul
 - Chạy `python3 scripts/component_usage.py` với cùng `INPUT_ROOT` để ghi `out/migration/component-usage.tsv`. Ở mốc `67914e664`, chưa tìm thấy tên lớp độc lập hoặc GUID ngoài tệp nguồn của 9 thành phần trong `Utilities/UnityComponent/`. Gồm `AnimatedSprite`, `FadeAnimation`, `FitCollider2D`, `ForceRebuildUILayout`, `LockRotation`, `LockZ`, `SpriteTransition`, `SpriteZoom` và `SwingSprite`. Kiểm tra đối chứng tìm thấy `FPSCounter` trong `MainGame.unity`.
 - Phạm vi dò gồm C#, prefab, scene, asset, XML và asmdef của client. Tên tạo động, DLL và gói ngoài có thể có tham chiếu khác. Các tệp trên vẫn ở TODO chờ kết luận. [Kiểm thử bộ dò](../../scripts/test_component_usage.py) phân biệt `AnimatedSprite` với `UIAnimatedSprite`.
 
+## Cấu hình địa chỉ máy chủ
+
+Client lấy mọi địa chỉ từ **một URL gốc** (origin), giống `Version.xml` trong Unity. Muốn đổi từ tunnel local sang QA LAN hay production thì chỉ đổi URL này và tệp `session.json` đặt cạnh `catalog.json`; không phải sửa code.
+
+| Nguồn origin, theo thứ tự ưu tiên | Cách đặt |
+|---|---|
+| Tham số dòng lệnh khi chạy desktop | `-- --ktm-origin=http://192.168.1.175:42980/` |
+| Ghi vào APK lúc đóng gói | `KTM_ORIGIN=https://cdn.example.vn/ktm/ bash scripts/package.sh` |
+| Mặc định | `http://127.0.0.1:41980/`, dùng với `adb reverse` và các script test hiện có |
+
+Origin chỉ nhận `http` hoặc `https`, không có tài khoản, query hay fragment. Origin sai thì client báo lỗi tải, không tự quay về server khác.
+
+`session.json` tại origin:
+
+| Khóa | Ý nghĩa |
+|---|---|
+| `sdk_url` | URL đầy đủ của dịch vụ tài khoản (`LoginSDK.aspx`, `VerifyAccount.aspx`, `GetServerList.aspx`…). Không có thì dùng `sdk_port`. |
+| `sdk_port` | Cổng dịch vụ tài khoản, cùng host và scheme với origin. |
+| `game_host` | Host hoặc IP GameServer. Không có thì dùng host của origin. Hỗ trợ tên miền, IPv4, IPv6 dạng `[::1]`. |
+| `game_port`, `forwards`, `cross_forwards` | Cổng GameServer và cổng theo từng máy chủ như trước. |
+| `login_marker`, `verify_marker` | Giữ nguyên như trước. |
+
+Ví dụ production chỉ cần: origin `https://cdn.example.vn/ktm/` và `session.json` có `"sdk_url":"https://sdk.example.vn/"`, `"game_host":"gs1.example.vn"`, `"game_port":...`. Với `https`, Godot kiểm chứng chỉ TLS mặc định.
+
+Giới hạn hiện tại: mọi máy chủ trong danh sách dùng chung `game_host`; chưa nối thẳng tới IP riêng của từng máy chủ trả về từ `GetServerList.aspx`. Bản Web vẫn đi qua gateway trình duyệt như cũ.
+
+Kiểm thử: `scripts/test_endpoint.gd` kiểm tra phân tích URL, thứ tự ưu tiên, suy ra dịch vụ và nối TCP tới IP LAN và tên miền. Server test chỉ nghe trên IP LAN, nên client nối nhầm về loopback sẽ bị từ chối.
+
 ## Thứ tự và phụ thuộc
 
 | Nhóm | Đầu vào cần có | Kiểm thử trước khi tích hợp |

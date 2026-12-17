@@ -79,7 +79,7 @@ class Offline extends Driver:
 		return 63890000000123
 
 	func configure() -> bool:
-		settings = {"sdk_port":4321,"login_marker":"mock","verify_marker":"mock","forwards":{}}
+		settings = {"sdk_port":4321,"sdk":"http://127.0.0.1:4321/","login_marker":"mock","verify_marker":"mock","forwards":{}}
 		return true
 
 	func new_sdk_request() -> Node:
@@ -107,7 +107,7 @@ func verify():
 	await driver.configure()
 	for path in ["LoginSDK.aspx?","VerifyAccount.aspx","../GetServerList.aspx"]:
 		assert((await driver.fetch_sdk(path,Http.FORM,PackedByteArray([1]))).is_empty())
-	driver.settings.sdk_port = 65536
+	driver.settings.sdk = ""
 	assert((await driver.fetch_sdk("LoginSDK.aspx",Http.FORM,PackedByteArray([1]))).is_empty())
 	assert(driver.created.is_empty())
 	var token := PackedByteArray()

@@ -82,13 +82,19 @@ var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
 var login_wait := "login"
 
-# Resolve only local forwarded ports. Account fields never enter this request.
+const Endpoint = preload("res://infra/network/endpoint.gd")
+
+# session.json sits next to the catalog at the configured origin and names the
+# account service and game ports. Account fields never enter this request.
 func configure() -> bool:
+	var origin := Endpoint.origin()
+	if Endpoint.parse(origin).is_empty():
+		return false
 	var http := HTTPRequest.new()
 	add_child(http)
 	http.body_size_limit = 4096
 	http.use_threads = true
-	var response := await HttpTask.read(http,"http://127.0.0.1:41980/session.json",null,5)
+	var response := await HttpTask.read(http,Endpoint.parse(origin).base+"session.json",null,5)
 	if response.outcome!=HttpTask.Outcome.SUCCESS or response.status!=200:
 		return false
 	var config = JSON.parse_string(response.body.get_string_from_utf8())
@@ -101,6 +107,10 @@ func configure() -> bool:
 	for key in ["login_marker","verify_marker"]:
 		if not config.get(key) is String or config[key].is_empty():
 			return false
+	var routes := Endpoint.services(origin,config)
+	if routes.is_empty():
+		return false
+	config.merge(routes,true)
 	local_envelope = Envelope.local_profile()
 	settings = config
 	return true
@@ -115,15 +125,15 @@ func fetch_sdk(path:String,content_type:String,payload:PackedByteArray) -> Packe
 	sdk_unavailable = true
 	sdk_result = HttpTask.Outcome.REJECTED
 	var seconds := HttpTask.sdk_seconds(path,content_type)
-	var port := int(settings.get("sdk_port",0))
-	if seconds<0 or port<1 or port>65535:
+	var base = settings.get("sdk")
+	if seconds<0 or not base is String or base.is_empty():
 		return []
 	var http = new_sdk_request()
 	add_child(http)
 	http.use_threads = true
 	http.body_size_limit = 1048576
 	stage = path
-	var url := "http://127.0.0.1:%d/" % port+path
+	var url:String = base+path
 	var reply := await HttpTask.post(http,url,content_type,payload,seconds)
 	sdk_result = reply.outcome
 	sdk_unavailable = sdk_result!=HttpTask.Outcome.SUCCESS
@@ -155,7 +165,8 @@ func connect_local(port:int) -> bool:
 	elif socket.state==Link.State.CLOSED:
 		socket = Link.new()
 	var link := socket
-	if not link.open(port,Time.get_ticks_msec()):
+	var host:String = Endpoint.socket_host(settings.get("game_host","127.0.0.1"))
+	if not link.open(port,Time.get_ticks_msec(),host):
 		return false
 	parser = Wire.new()
 	while link.poll(Time.get_ticks_msec()):
@@ -1291,7 +1302,10 @@ func note_server():
 	http.timeout = 12
 	http.max_redirects = 0
 	http.body_size_limit = 4096
-	var url := "http://127.0.0.1:%d/WriteUserLogInServerId.aspx"%int(settings.sdk_port)
+	if not settings.get("sdk") is String:
+		http.queue_free()
+		return
+	var url:String = settings.sdk+"WriteUserLogInServerId.aspx"
 	if http.request_raw(url,["Content-Type: application/x-www-form-urlencoded"],HTTPClient.METHOD_POST,data)==OK:
 		await http.request_completed
 	http.queue_free()

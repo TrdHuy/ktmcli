@@ -41,7 +41,7 @@ func configure(port:int,routes,tickets) -> bool:
 	endpoint = url
 	return true
 
-func open(port:int,now:int) -> bool:
+func open(port:int,now:int,_host:="") -> bool:
 	if state!=State.NEW or port!=game_port or endpoint.is_empty():
 		return false
 	remote = "127.0.0.1:%d"%port

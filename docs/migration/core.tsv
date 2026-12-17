@@ -279,6 +279,7 @@ client/infra/network/driver/warehouse.gd	M3	ktmcore/protocol	INTEGRATED	scripts/
 client/infra/network/driver/welfare.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	-
 client/infra/network/driver/welfare_tabs.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	-
 client/infra/network/driver/wire.gd	M3	ktmcore/serialization	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md | framing only https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7765622443	tests/ClientBaseline/DtoTests.cs|tests/ClientBaseline/FramingTests.cs|tests/ClientBaseline/PacketTests.cs|tests/ClientBaseline/WireHex.cs
+client/infra/network/endpoint.gd	M3	ktmcli/infra	INTEGRATED	scripts/test_endpoint.gd	-
 client/infra/network/loopback.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/network/session.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_lifecycle.gd | ktmcore cd14b55 3387a09 | 6df97c13 · native/check_runtime.sh lifecycle	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
 client/infra/platform/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FPSCounter.cs
@@ -633,6 +634,7 @@ scripts/test_atlas_image.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_audio_buffers.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/BrowserPcmAudioTests.cs
 scripts/test_auto_numbers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_auto_path.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_back_key.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_bag_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_broadcast.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_browser_buffers.gd	M10	ktmcli/tests	TODO	-	-
@@ -654,81 +656,81 @@ scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_core_activity.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_actor_turns.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac · native/check_runtime.sh actor_turns (compare + native, 18a718c2)	-
+scripts/test_core_aid.gd	M7	ktmcli/tests	INTEGRATED	05cc02d7 · native/check_runtime.sh aid	-
+scripts/test_core_automation.gd	M7	ktmcli/tests	INTEGRATED	bed0f71e · native/check_runtime.sh automation	-
+scripts/test_core_bag.gd	M5	ktmcli/tests	INTEGRATED	0921ed5a · native/check_runtime.sh bag	-
+scripts/test_core_bag_grid.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh bag_grid	-
 scripts/test_core_battle.gd	M7	ktmcli/tests	INTEGRATED	scripts/test_core_battle.gd | ktmcore e1019cc · native/check_runtime.sh battle (compare + native, 18a718c2)	-
 scripts/test_core_calendar.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_calendar.gd | ktmcore e6428e0 · native/check_runtime.sh calendar (compare + native, 18a718c2)	-
+scripts/test_core_camp.gd	M5	ktmcli/tests	INTEGRATED	1f4493b8 · native/check_runtime.sh camp	-
+scripts/test_core_casting.gd	M7	ktmcli/tests	INTEGRATED	794553f0 · native/check_runtime.sh casting	-
+scripts/test_core_character.gd	M5	ktmcli/tests	INTEGRATED	cc64e132 · native/check_runtime.sh character	-
 scripts/test_core_clock.gd	M3	ktmcli/tests	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_combat.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_combat_frames.gd	M3	ktmcli/tests	INTEGRATED	native/check_runtime.sh combat_frames · ktmcore 9ae95acd | ba1fbba5 · native/check_runtime.sh	-
+scripts/test_core_combat_run.gd	M7	ktmcli/tests	INTEGRATED	c8eb5d1e · native/check_runtime.sh combat_run	-
 scripts/test_core_commerce.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_commerce.gd | ktmcore 9af3105 · native/check_runtime.sh commerce (compare + native, 18a718c2)	-
-scripts/test_core_conversions.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh conversions	-
 scripts/test_core_contacts.gd	M5	ktmcli/tests	INTEGRATED	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d · native/check_runtime.sh contacts (compare + native, 18a718c2)	-
+scripts/test_core_conversions.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh conversions	-
 scripts/test_core_crafting.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_crafting.gd | ktmcore 9af3105 · native/check_runtime.sh crafting (compare + native, 18a718c2)	-
-scripts/test_core_effects.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh effects	-
-scripts/test_core_shells.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh shells	-
-scripts/test_core_item_details.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh item_details	-
-scripts/test_core_bag_grid.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh bag_grid	-
-scripts/test_core_equipment.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh equipment	-
-scripts/test_core_forge_selection.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh forge_selection	-
-scripts/test_core_leader.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh leader	-
-scripts/test_core_merchant.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh merchant	-
-scripts/test_core_pickup.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh pickup	-
-scripts/test_core_stall_poses.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh stall_poses	-
+scripts/test_core_crowd.gd	M5	ktmcli/tests	INTEGRATED	555ce43f · native/check_runtime.sh crowd	-
 scripts/test_core_dates.gd	M2	ktmcli/tests	INTEGRATED	scripts/test_core_dates.gd | ktmcore 866e586 · native/check_runtime.sh dates (compare + native, 18a718c2)	-
 scripts/test_core_dialog.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/1ec73d0d0452f8ad2f0c4ef44eef09209f6a62fc | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_direct.gd	M2	ktmcli/tests	INTEGRATED	scripts/test_core_direct.gd | ktmcore e1019cc · native/check_runtime.sh direct (compare + native, 18a718c2)	-
 scripts/test_core_draw.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_draw.gd | ktmcore e6428e0 · native/check_runtime.sh draw (compare + native, 18a718c2)	-
+scripts/test_core_effect_state.gd	M7	ktmcli/tests	INTEGRATED	c82e33d2 · native/check_runtime.sh effect_state	-
+scripts/test_core_effects.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh effects	-
+scripts/test_core_enemy_order.gd	M7	ktmcli/tests	INTEGRATED	4f2f25da · native/check_runtime.sh enemy_order	-
 scripts/test_core_entry.gd	M4	ktmcli/tests	INTEGRATED	native/entry.cpp | a8bee4d · native/check_runtime.sh entry	-
 scripts/test_core_envelope.gd	M2	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md · native/check_runtime.sh DIRECT (compare + native đạt)	-
+scripts/test_core_equipment.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh equipment	-
 scripts/test_core_forge.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_forge.gd | ktmcore 9af3105 · native/check_runtime.sh forge (compare + native, 18a718c2)	-
+scripts/test_core_forge_selection.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh forge_selection	-
 scripts/test_core_framing.gd	M2	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md · native/check_runtime.sh framing (compare + native, 18a718c2)	-
+scripts/test_core_gathering.gd	M8	ktmcli/tests	INTEGRATED	7c6b564e · native/check_runtime.sh gathering	-
 scripts/test_core_gear.gd	M9	ktmcli/tests	INTEGRATED	native/rating.cpp | scripts/test_core_gear.gd · a8bee4d · native/check_runtime.sh gear (compare + native, 18a718c2)	-
 scripts/test_core_goods.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_goods.gd | ktmcore 9af3105 · native/check_runtime.sh goods (compare + native, 18a718c2)	-
 scripts/test_core_groups.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_groups.gd | ktmcore 9af3105 · native/check_runtime.sh groups (compare + native, 18a718c2)	-
+scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
+scripts/test_core_hits.gd	M7	ktmcli/tests	INTEGRATED	6dd3a937 · native/check_runtime.sh hits	-
+scripts/test_core_intervals.gd	M7	ktmcli/tests	INTEGRATED	eae8d06f · native/check_runtime.sh intervals	-
 scripts/test_core_inventory.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/58e015b675cecaef25aaf77478980b41ca907862 | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
+scripts/test_core_item_details.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh item_details	-
+scripts/test_core_leader.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh leader	-
 scripts/test_core_legacy.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh legacy	-
 scripts/test_core_lifecycle.gd	M4	ktmcli/tests	INTEGRATED	6df97c13 · native/check_runtime.sh lifecycle	-
-scripts/test_core_scene_queues.gd	M5	ktmcli/tests	INTEGRATED	35e13892 · native/check_runtime.sh scene_queues	-
-scripts/test_core_scene_events.gd	M5	ktmcli/tests	INTEGRATED	7494fbd9 · native/check_runtime.sh scene_events	-
-scripts/test_core_character.gd	M5	ktmcli/tests	INTEGRATED	cc64e132 · native/check_runtime.sh character	-
-scripts/test_core_bag.gd	M5	ktmcli/tests	INTEGRATED	0921ed5a · native/check_runtime.sh bag	-
-scripts/test_core_scene_objects.gd	M5	ktmcli/tests	INTEGRATED	c0ec641f · native/check_runtime.sh scene_objects	-
-scripts/test_core_crowd.gd	M5	ktmcli/tests	INTEGRATED	555ce43f · native/check_runtime.sh crowd	-
-scripts/test_core_camp.gd	M5	ktmcli/tests	INTEGRATED	1f4493b8 · native/check_runtime.sh camp	-
-scripts/test_core_enemy_order.gd	M7	ktmcli/tests	INTEGRATED	4f2f25da · native/check_runtime.sh enemy_order	-
-scripts/test_core_effect_state.gd	M7	ktmcli/tests	INTEGRATED	c82e33d2 · native/check_runtime.sh effect_state	-
-scripts/test_core_hits.gd	M7	ktmcli/tests	INTEGRATED	6dd3a937 · native/check_runtime.sh hits	-
-scripts/test_core_supplies.gd	M7	ktmcli/tests	INTEGRATED	3994fa78 · native/check_runtime.sh supplies	-
-scripts/test_core_aid.gd	M7	ktmcli/tests	INTEGRATED	05cc02d7 · native/check_runtime.sh aid	-
-scripts/test_core_combat_run.gd	M7	ktmcli/tests	INTEGRATED	c8eb5d1e · native/check_runtime.sh combat_run	-
-scripts/test_core_casting.gd	M7	ktmcli/tests	INTEGRATED	794553f0 · native/check_runtime.sh casting	-
-scripts/test_core_automation.gd	M7	ktmcli/tests	INTEGRATED	bed0f71e · native/check_runtime.sh automation	-
-scripts/test_core_intervals.gd	M7	ktmcli/tests	INTEGRATED	eae8d06f · native/check_runtime.sh intervals	-
-scripts/test_core_gathering.gd	M8	ktmcli/tests	INTEGRATED	7c6b564e · native/check_runtime.sh gathering	-
-scripts/test_core_quest_resident.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh quest_resident	-
-scripts/test_core_quest_trace.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh quest_trace	-
-scripts/test_core_submission.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh submission	-
-scripts/test_core_npc_shortcut.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh npc_shortcut	-
-scripts/test_core_quest_casting.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh quest_casting	-
-scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
-scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
+scripts/test_core_merchant.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh merchant	-
 scripts/test_core_navigation.gd	M6	ktmcli/tests	INTEGRATED	docs/migration/core-m3.md · 824b1eb · native/check_runtime.sh navigation (compare + native, 18a718c2)	-
+scripts/test_core_npc_shortcut.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh npc_shortcut	-
 scripts/test_core_orders.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh orders	-
+scripts/test_core_pickup.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh pickup	-
 scripts/test_core_population.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_population.gd | ktmcore 866e586 · native/check_runtime.sh population (compare + native, 18a718c2)	-
 scripts/test_core_protobuf.gd	M2	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md · native/check_runtime.sh DIRECT (compare + native đạt)	-
 scripts/test_core_protocol.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh protocol	-
 scripts/test_core_pulse.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_pulse.gd | ktmcore e1019cc | ba1fbba5 · native/check_runtime.sh	-
+scripts/test_core_quest_casting.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh quest_casting	-
+scripts/test_core_quest_resident.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh quest_resident	-
+scripts/test_core_quest_trace.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh quest_trace	-
+scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_resource_blocks.gd	M2	ktmcli/tests	INTEGRATED	native/check_runtime.sh resource_blocks · ktmcore a7e9d325 · native/check_runtime.sh resource_blocks (compare + native, 18a718c2)	-
 scripts/test_core_roles.gd	M4	ktmcli/tests	INTEGRATED	2d6ae0fe · native/check_runtime.sh roles	-
+scripts/test_core_scene_events.gd	M5	ktmcli/tests	INTEGRATED	7494fbd9 · native/check_runtime.sh scene_events	-
+scripts/test_core_scene_objects.gd	M5	ktmcli/tests	INTEGRATED	c0ec641f · native/check_runtime.sh scene_objects	-
+scripts/test_core_scene_queues.gd	M5	ktmcli/tests	INTEGRATED	35e13892 · native/check_runtime.sh scene_queues	-
 scripts/test_core_server_switch.gd	M4	ktmcli/tests	INTEGRATED	ktmcore 9af3105 · native/check_runtime.sh server_switch	-
 scripts/test_core_service_io.gd	M3	ktmcli/tests	INTEGRATED	native/check_runtime.sh service_io · ktmcore 9d698204 | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_session.gd	M4	ktmcli/tests	INTEGRATED	0fda034f 6df97c13 · native/check_runtime.sh session	-
+scripts/test_core_shells.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh shells	-
 scripts/test_core_shop.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh shop	-
 scripts/test_core_skill_support.gd	M7	ktmcli/tests	INTEGRATED	docs/migration/core-runtime.md · 487e2c7 · native/check_runtime.sh skill_support (compare + native, 18a718c2)	-
 scripts/test_core_skill_tree.gd	M7	ktmcli/tests	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 · native/check_runtime.sh skill_tree (compare + native, 18a718c2)	-
 scripts/test_core_social.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/7e4e3566b970ea22bc5d731787503072fa7b669e | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_spatial.gd	M6	ktmcli/tests	INTEGRATED	native/check_runtime.sh spatial · ktmcore a7e9d325 · native/check_runtime.sh spatial (compare + native, 18a718c2)	-
+scripts/test_core_stall_poses.gd	M9	ktmcli/tests	INTEGRATED	native/check_runtime.sh stall_poses	-
 scripts/test_core_stalls.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh stalls	-
+scripts/test_core_submission.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh submission	-
+scripts/test_core_supplies.gd	M7	ktmcli/tests	INTEGRATED	3994fa78 · native/check_runtime.sh supplies	-
 scripts/test_core_tasks.gd	M8	ktmcli/tests	INTEGRATED	native/tasks.cpp | scripts/test_core_tasks.gd · 647ecf9 · native/check_runtime.sh tasks (compare + native, 18a718c2)	-
 scripts/test_core_team.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_team.gd | ktmcore 9af3105 · native/check_runtime.sh team (compare + native, 18a718c2)	-
 scripts/test_core_trade.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh trade	-
@@ -743,6 +745,7 @@ scripts/test_download_notice.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_drop_click.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_drop_timing.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_elements.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_endpoint.gd	M3	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_event_board.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_example_movement.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_exchange_flow.gd	M10	ktmcli/tests	TODO	-	-

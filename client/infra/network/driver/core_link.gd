@@ -22,14 +22,14 @@ func sync_status():
 		announced = true
 		print("KTM_TCP native TX RX")
 
-func open(port:int,now:int) -> bool:
-	if state!=State.NEW or port<=0 or port>65535:
+func open(port:int,now:int,host:="127.0.0.1") -> bool:
+	if state!=State.NEW or port<=0 or port>65535 or host.is_empty():
 		return false
 	if not ClassDB.class_exists(&"KtmTransport"):
 		push_error("KTM_TCP missing extension")
 		return false
 	transport = ClassDB.instantiate(&"KtmTransport") as RefCounted
-	var ok:bool = transport.open(port,now)
+	var ok:bool = transport.open(port,now,host)
 	sync_status()
 	return ok
 
