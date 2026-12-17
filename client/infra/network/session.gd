@@ -1,16 +1,59 @@
 extends Node
 var driver = preload("res://infra/network/driver/session.gd").new()
 var bag_requests := preload("res://infra/network/driver/core_bag_request.gd").new()
-var phase := "guest"
+# Internal steps write state. An outside write to phase (a test or host
+# restore) is passed to the core as an override.
+var state := "guest"
+var phase:String:
+	get:
+		return state
+	set(value):
+		state = value
+		if life:
+			life.set_phase(value)
 var login_revision := 0
+const Core = preload("res://infra/network/driver/core_mode.gd")
+var life := Core.create("session",&"KtmLifecycle")
 
 func _ready():
 	# QA bridge builds check the shared result table once at startup.
 	preload("res://infra/network/driver/result_codes.gd").verify()
 	add_child(driver)
 
+# The core keeps its own phase from the same outcomes. In native mode its
+# phase replaces the GDScript one after every step.
+func settle(part:String):
+	if not life:
+		return
+	if Core.mode("session")=="native":
+		state = life.phase()
+	else:
+		Core.check("session","phase "+part,life.phase(),phase)
+
+func keeps_servers() -> bool:
+	return not driver.verified_account.is_empty() and not driver.directory.groups.is_empty()
+
+# Read the role gate before role_failure() clears it.
+func report_flags(directory=null):
+	if life:
+		life.flags(keeps_servers() if directory==null else directory,driver.gate.waiting,
+			true if driver.gate.message else false,true if driver.gate.village_error else false,
+			driver.login_wait=="role_list_sent")
+
+func interrupt_play():
+	if life:
+		life.interrupted()
+	state = "disconnected"
+	settle("send")
+
+func resources_failed():
+	if life:
+		life.resources_failed()
+	state = "resource_error"
+	settle("resources")
+
 func leave_roles() -> String:
-	var keep:bool = not driver.verified_account.is_empty() and not driver.directory.groups.is_empty()
+	var keep := keeps_servers()
 	driver.drop(keep)
 	driver.failure = ""
 	return "servers" if keep else "guest"
@@ -30,16 +73,26 @@ func role_failure() -> String:
 	return leave_roles()
 
 func take_switch() -> bool:
-	if phase!="playing" or not driver.route.pending:
+	var pending:bool = driver.route.pending
+	if life:
+		life.take_switch(pending)
+	if phase!="playing" or not pending:
+		settle("switch")
 		return false
 	if driver.active:
 		driver.interrupted()
-	phase = "disconnected"
+	state = "disconnected"
+	settle("switch")
 	return true
 
 func snapshot() -> Dictionary:
-	if (phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)) and not driver.check_role_connection():
-		phase = leave_roles()
+	var checked:bool = phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)
+	var connected:bool = driver.check_role_connection() if checked else true
+	if life:
+		report_flags()
+		life.snapshot(connected,driver.active,driver.transfer,driver.resume_state.has("role"))
+	if not connected:
+		state = leave_roles()
 	if phase=="playing" and driver.active:
 		driver.advance_monsters(Engine.get_process_frames())
 		driver.advance_people(Engine.get_process_frames())
@@ -48,10 +101,11 @@ func snapshot() -> Dictionary:
 	var transfer:bool = phase=="playing" and driver.transfer
 	if transfer:
 		driver.transfer = false
-		phase = "loading_region"
+		state = "loading_region"
 	elif phase=="playing" and not driver.active:
-		phase = "disconnected" if driver.resume_state.has("role") else "lost"
+		state = "disconnected" if driver.resume_state.has("role") else "lost"
 		print("SESSION_LOST")
+	settle("snapshot")
 	var progress:Dictionary = driver.progress_event
 	driver.progress_event = {}
 	var rejection:Dictionary = driver.rejection
@@ -155,31 +209,38 @@ func perform(op:String,data:Dictionary):
 		"reconnect":
 			if phase!="disconnected":
 				return
-			phase = "entering" if driver.route.pending else "reconnecting"
-			if await driver.resume_role():
-				phase = "loading_region"
+			if life:
+				life.resume(driver.route.pending)
+			state = "entering" if driver.route.pending else "reconnecting"
+			settle("resume")
+			var resumed:bool = await driver.resume_role()
+			if life:
+				life.resumed(resumed,not driver.resume_state.is_empty())
+			if resumed:
+				state = "loading_region"
 			else:
-				phase = "guest" if driver.resume_state.is_empty() else "disconnected"
+				state = "guest" if driver.resume_state.is_empty() else "disconnected"
+			settle("resumed")
 		"people":
 			if phase=="playing" and not driver.people_request(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"abandon":
 			if phase=="playing" and not driver.send_text(156,"%d:%d:%d"%[driver.role_id,data.db,data.id]):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"title":
 			if phase=="playing" and not driver.send_text(50130,str(data.id)):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"submission":
 			if phase=="playing" and not driver.submit(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"forge":
 			if phase=="playing" and not driver.forge(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"sell":
 			if phase=="playing":
 				var sale:String = bag_requests.request(op,data,driver.character,driver.role_id)
@@ -188,20 +249,20 @@ func perform(op:String,data:Dictionary):
 					driver.tips.append("[%s] Bán vật phẩm: %s thành công!"%[Time.get_datetime_string_from_system(false,true),data.label])
 					if not driver.send_text(129,sale):
 						driver.interrupted()
-						phase = "disconnected"
+						interrupt_play()
 		"sort_bag":
 			if phase=="playing" and (driver.character.get(27) or data.get("automatic",false)) and not driver.send_text(237,str(driver.role_id)):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"swap_set":
 			if phase=="playing" and not driver.send_text(50077,""):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"craft":
 			if phase=="playing":
 				if not driver.send_text(50058,str(data.id)):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 				elif data.has("profession"):
 					driver.craft_feedback.sent(data.id,data.profession)
 		"warehouse":
@@ -211,27 +272,27 @@ func perform(op:String,data:Dictionary):
 					var ok:bool = driver.write_frame(packet[1])==OK if packet[0]==159 else driver.send_text(packet[0],packet[1])
 					if not ok:
 						driver.interrupted()
-						phase = "disconnected"
+						interrupt_play()
 					elif packet[0]==159:
 						driver.tips.append("Gửi tin nhắn quảng bá vật phẩm thành công!")
 		"pk_mode":
 			if phase=="playing" and data.mode in [0,1,2,3,4,6] and not driver.send_text(151,"%d:%d"%[driver.role_id,data.mode]):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"attributes":
 			if phase=="playing" and not driver.allocate(data.points):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"profile","portrait":
 			if phase=="playing":
 				var query:bool = op=="profile"
 				if not driver.send_text(50001 if query else 50055,driver.profile_request() if query else str(data.id)):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"fight":
 			if phase=="playing" and data.get("confirmed") and not driver.send_text(50052,str(data.role)):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"trade":
 			if phase=="playing":
 				var packet:Array
@@ -241,29 +302,29 @@ func perform(op:String,data:Dictionary):
 					packet = driver.trade.request(data,driver.role_id,driver.character.get(7,0))
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"duel":
 			if phase=="playing":
 				var packet:Array = driver.duel.request(data,driver.peers,driver.tips)
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"shells","rounds","draw","prayer","standings":
 			if phase=="playing":
 				var packet:Array = driver.special_events.request(op,data)
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"toggle_aura":
 			if phase=="playing":
 				var request:Array = driver.hotkeys.toggle(driver.character)
 				if request and not driver.send_text(request[0],request[1]):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"distribute":
 			if phase=="playing" and not driver.distribute(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"hotkey":
 			if phase=="playing":
 				driver.hotkeys.change(data,driver.character,Time.get_ticks_msec())
@@ -272,7 +333,7 @@ func perform(op:String,data:Dictionary):
 				var order:Array = driver.stalls.request(data,driver.role_id,driver.character.get(54,false),driver.tips,driver.peers)
 				if order and not driver.send_text(order[0],order[1]):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"shop":
 			if phase=="playing" and data.action=="top_up":
 				driver.tips.append("Chưa cấu hình cổng nạp trên bản thử nghiệm.")
@@ -280,54 +341,54 @@ func perform(op:String,data:Dictionary):
 			var packet:Array = driver.shop.request(data,driver.role_id,driver.character.get(27))
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"welfare":
 			if phase=="playing":
 				var packet:Array = driver.welfare.request(data,driver.role_id)
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"guild":
 			if phase=="playing":
 				if not driver.send_guild(data):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"family":
 			if phase=="playing":
 				if not driver.send_family(data):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"mail":
 			var packet:Array = driver.mail.request(data,driver.role_id)
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"friends":
 			var packet:Array = driver.friends.request(data,driver.role_id)
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"team":
 			if phase=="playing" and not driver.send_team(data.action,data.other,data.get("invitation",0)):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"chat":
 			if phase=="playing" and not driver.send_chat(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"second_password":
 			if phase=="playing" and not driver.send_text(50140,data.value):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 			data.erase("value")
 		"message_reply":
 			if phase=="playing" and not driver.message_reply(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"revive":
 			if phase=="playing" and not driver.request_revival(data.method):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"challenge":
 			if phase=="playing":
 				var ascii := ""
@@ -335,51 +396,51 @@ func perform(op:String,data:Dictionary):
 					ascii += ch if ch.unicode_at(0)<128 else "?"
 				if not driver.send_text(50153,ascii):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"specials":
 			if phase=="playing" and not driver.send_text(50150,""):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"territories":
 			if phase=="playing" and not driver.send_text(50123,""):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"sit":
 			if phase=="playing" and not driver.sit(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"cast":
 			if phase=="playing" and not driver.cast(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"answer":
 			if phase=="playing" and not driver.reply_dialog(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"talk":
 			if phase=="playing" and not driver.send_text(50004,str(data.npc)):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"take":
 			if phase=="playing" and not driver.send_text(150,"%d:%d:%d"%[driver.role_id,data.take,data.goods]):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"collect":
 			if phase=="playing" and not driver.send_text(50041,str(data.collect)):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"travel":
 			if phase=="playing" and not driver.transfer_to(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"portal":
 			if phase=="playing" and not driver.portal(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"mount":
 			if phase=="playing" and not driver.send_text(50046,""):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"save_auto":
 			if phase=="playing":
 				driver.preferences.data = data.values
@@ -390,31 +451,34 @@ func perform(op:String,data:Dictionary):
 				for attempt in (2 if data.get("from_panel",false) else 1):
 					if not driver.send_text(50015,encoded):
 						driver.interrupted()
-						phase = "disconnected"
+						interrupt_play()
 						break
 		"save_settings":
 			if phase=="playing":
 				driver.character[53] = data.text
 				if not driver.send_text(50014,data.text):
 					driver.interrupted()
-					phase = "disconnected"
+					interrupt_play()
 		"use_items":
 			if phase=="playing" and not driver.use_items(data.ids):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"location":
 			if phase=="playing" and not driver.report_position(data.point):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"motion":
 			if phase=="playing" and not driver.move(data):
 				driver.interrupted()
-				phase = "disconnected"
+				interrupt_play()
 		"back_login":
 			if phase=="servers":
+				if life:
+					life.back_login()
 				driver.drop()
 				driver.failure = ""
-				phase = "guest"
+				state = "guest"
+				settle("back login")
 		"server":
 			if phase!="servers":
 				return
@@ -424,7 +488,9 @@ func perform(op:String,data:Dictionary):
 				print("SERVER_UNAVAILABLE")
 				driver.failure = selected.get("error","")
 				return
-			phase = "authenticating"
+			var core_revision:int = life.start(true) if life else 0
+			state = "authenticating"
+			settle("server")
 			driver.failure = ""
 			driver.settings.game_port = selected.port
 			driver.server_id = data.id
@@ -434,67 +500,113 @@ func perform(op:String,data:Dictionary):
 			var accepted:bool = await driver.open_server(identity)
 			if revision!=login_revision:
 				return
+			if life:
+				report_flags()
+				life.authenticated(core_revision,accepted,driver.gate.next_check>=0,not driver.roster.is_empty(),false)
 			if accepted:
-				phase = "creation" if driver.roster.is_empty() else "roster"
+				state = "creation" if driver.roster.is_empty() else "roster"
 			elif driver.gate.next_check>=0:
-				phase = role_failure()
+				state = role_failure()
 			else:
 				var retry:bool = not driver.verified_account.is_empty() and not driver.directory.groups.is_empty()
 				driver.drop(retry)
-				phase = "servers" if retry else "guest"
+				state = "servers" if retry else "guest"
+			settle("server reply")
 		"login":
-			phase = "authenticating"
+			var core_revision:int = life.start(false) if life else 0
+			state = "authenticating"
+			settle("login")
 			var revision := login_revision
 			var accepted:bool = await driver.login(data.user,data.password)
 			if revision!=login_revision:
 				return
+			if life:
+				report_flags(not driver.verified_account.is_empty() if accepted else null)
+				life.authenticated(core_revision,accepted,driver.gate.next_check>=0,not driver.roster.is_empty(),
+					true if driver.directory.failure else false)
 			if accepted:
 				if not driver.verified_account.is_empty():
-					phase = "servers"
+					state = "servers"
+					settle("login reply")
 					print("SERVER_LIST_READY")
 					return
-				phase = "creation" if driver.roster.is_empty() else "roster"
+				state = "creation" if driver.roster.is_empty() else "roster"
 			elif driver.gate.next_check>=0:
-				phase = role_failure()
+				state = role_failure()
 			else:
-				phase = "servers" if driver.directory.failure else "guest"
+				state = "servers" if driver.directory.failure else "guest"
+			settle("login reply")
 		"role_back","role_exit":
 			var waiting_roles:bool = phase=="authenticating" and driver.login_wait=="role_list_sent"
+			if life:
+				report_flags()
+				life.back(op=="role_exit")
 			if waiting_roles:
 				login_revision += 1
 			if op=="role_back" and (waiting_roles or phase in ["roster","creation","role_error"]):
-				phase = leave_roles()
+				state = leave_roles()
 			elif waiting_roles or phase=="roster":
 				driver.drop()
 				driver.failure = ""
-				phase = "guest"
+				state = "guest"
+			settle(op)
 		"new_role":
 			if phase!="roster":
 				return
-			phase = "loading_villages"
-			phase = "creation" if await driver.load_villages() else role_failure()
+			if life:
+				life.load_villages()
+			state = "loading_villages"
+			settle("villages")
+			var loaded:bool = await driver.load_villages()
+			if life:
+				report_flags()
+				life.villages_loaded(loaded)
+			state = "creation" if loaded else role_failure()
+			settle("villages reply")
 		"select","create":
 			if (op=="select" and phase!="roster") or (op=="create" and phase!="creation"):
 				return
-			phase = "creating" if op=="create" else "entering"
+			state = "creating" if op=="create" else "entering"
 			if op=="select":
-				if not driver.choose(data.get("index",-1)):
-					phase = "roster"
+				var chosen:bool = driver.choose(data.get("index",-1))
+				if life:
+					life.select(driver.role_id if chosen else 0)
+				if not chosen:
+					state = "roster"
+					settle("select")
 					return
 				driver.note_server()
-			elif not await driver.create_role(data):
-				phase = role_failure()
-				return
-			phase = "entering"
-			if await driver.enter():
+			else:
+				if life:
+					life.create()
+				settle("create")
+				var created:bool = await driver.create_role(data)
+				if life:
+					report_flags()
+					life.created(created)
+				if not created:
+					state = role_failure()
+					settle("created")
+					return
+			state = "entering"
+			settle(op)
+			var entered:bool = await driver.enter()
+			if life:
+				report_flags()
+				life.entered(entered,driver.map_id,int(driver.spawn.x),int(driver.spawn.y))
+			if entered:
 				driver.verified_account = {}
 				driver.gate = driver.RoleGate.new()
-				phase = "loading_region"
+				state = "loading_region"
 			else:
-				phase = role_failure()
+				state = role_failure()
+			settle("entered")
 		"leave":
+			if life:
+				life.leave()
 			driver.drop()
-			phase = "lost"
+			state = "lost"
+			settle("leave")
 
 func pending_map() -> int:
 	return driver.map_id if phase=="loading_region" else 0
@@ -502,13 +614,18 @@ func pending_map() -> int:
 func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
 	if phase!="loading_region":
 		return
-	if not loaded or not await driver.begin_play():
+	var played:bool = loaded and await driver.begin_play()
+	if life:
+		life.finish_region(loaded,played,missing_pack,not map_error.is_empty())
+	if not played:
 		driver.drop()
 		driver.failure_title = map_title if not loaded else ""
 		driver.failure = "Thiếu gói bản đồ. Vui lòng liên hệ hỗ trợ." if missing_pack else (map_error if not map_error.is_empty() else "Không thể tải bản đồ.")
-		phase = "resource_error" if missing_pack or not map_error.is_empty() else "lost"
+		state = "resource_error" if missing_pack or not map_error.is_empty() else "lost"
+		settle("region")
 		return
-	phase = "playing"
+	state = "playing"
+	settle("region")
 	print("ENTER_OK map=",driver.map_id," spawn=",driver.spawn)
 
 func account_request(action:String,data:Dictionary) -> Dictionary:
