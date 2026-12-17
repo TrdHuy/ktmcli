@@ -20,6 +20,7 @@ void register_character();
 void register_bag();
 void register_scene_objects();
 void register_crowd();
+void register_camp();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -89,6 +90,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_bag();
         register_scene_objects();
         register_crowd();
+        register_camp();
         register_protocol();
         register_trade();
         register_storage();

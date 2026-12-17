@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Coordinates = preload("res://game/world/coordinates.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
 
 const Pickup = preload("res://game/pickup.gd")
 var pickup = Pickup.new()
@@ -66,7 +67,9 @@ static func accepts(row:Dictionary,item:Dictionary,options:Dictionary) -> bool:
 func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,options:Dictionary,fighting:=true,idle:=true,order:Variant=null) -> int:
 	var selected:int = pickup.choose(now,hero,drops,items,goods,options,fighting,idle and not selling,order)
 	if selected>=0:
-		blocked_until = now+Pickup.PAUSE_MS
+		# ktmcore/scene: the pause after a choice comes from ktmcore state/camp.
+		blocked_until = Core.route("scene",&"KtmLoot","loot pause",func(core): return core.blocked_until(selected,now),
+			func(): return now+Pickup.PAUSE_MS)
 	return selected
 
 func select(row:Dictionary):
@@ -80,7 +83,29 @@ func cancel():
 func current(drops:Dictionary) -> bool:
 	return approach>=0 and is_same(drops.get(approach),target_row)
 
+# ktmcore/scene: whether to take, walk to or reject a drop comes from ktmcore.
 func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
+	var core = Core.stateless("scene",&"KtmLoot")
+	if not core:
+		return script_order(row,hero,terrain)
+	var plan:Dictionary = core.order([row[2],row[5],row[3],row[4]] if row else [],hero,terrain.walkable)
+	var decided := {}
+	if plan.has("take"):
+		decided = {"take":plan.take,"goods":plan.goods}
+	elif plan.has("walk"):
+		decided = {"walk":plan.walk}
+	elif plan.has("warning"):
+		decided = {"warning":"Vị trí này không đến được!"}
+	if Core.mode("scene")!="native":
+		var original := script_order(row,hero,terrain)
+		Core.check("scene","loot order",decided,original)
+		return original
+	cancel()
+	if decided.has("walk"):
+		select(row)
+	return decided
+
+func script_order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 	cancel()
 	if not row:
 		return {}
