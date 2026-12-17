@@ -29,7 +29,7 @@ static func write(writes:Array,player:Dictionary,peers:Dictionary,bots:Dictionar
 	for change in writes:
 		var target = monsters.get(change[1])
 		if change[0]==0:
-			target = player if change[1]==player.get(1) and not player.is_empty() else peers.get(change[1],bots.get(change[1]))
+			target = player if change[1]==player.get(1,0) and not player.is_empty() else peers.get(change[1],bots.get(change[1]))
 		if target==null:
 			continue
 		var path:Array = change[2]
