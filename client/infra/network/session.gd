@@ -5,6 +5,8 @@ var phase := "guest"
 var login_revision := 0
 
 func _ready():
+	# QA bridge builds check the shared result table once at startup.
+	preload("res://infra/network/driver/result_codes.gd").verify()
 	add_child(driver)
 
 func leave_roles() -> String:

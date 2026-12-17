@@ -8,8 +8,18 @@ var changed := false
 var sent_lock := false
 var sent_done := false
 const Proto = preload("res://infra/network/driver/proto.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
+var bridge := Core.create("trade",&"KtmTrade")
+
+func native() -> bool:
+	return bridge!=null and Core.mode("trade")=="native"
 
 func clear():
+	if bridge:
+		bridge.clear()
+	script_clear()
+
+func script_clear():
 	sheet = {}
 	changed = true
 	sent_lock = false
@@ -19,6 +29,52 @@ func clear():
 	pending_peer = -1
 
 func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
+	if not bridge:
+		script_receive(text,role,peers,prompts,tips)
+		return
+	var event:Dictionary = bridge.receive(text,role,peers.keys())
+	var asked := []
+	var notes := []
+	announce(event,peers,asked,notes)
+	if native():
+		prompts.append_array(asked)
+		tips.append_array(notes)
+		return
+	var first_prompt := prompts.size()
+	var first_tip := tips.size()
+	script_receive(text,role,peers,prompts,tips)
+	Core.check("trade","receive "+text,[asked,notes],[prompts.slice(first_prompt),tips.slice(first_tip)])
+
+# Texts for a ktmcore TradeNotice: none, request, declined, failed, canceled,
+# unlocked, then the completion results.
+func announce(event:Dictionary,peers:Dictionary,prompts:Array,tips:Array):
+	var peer:int = event.peer
+	var result:int = event.result
+	match event.notice:
+		1:
+			prompts.append(invitation(peers,peer,result))
+		2:
+			tips.append("Đối phương từ chối giao dịch cùng bạn!")
+		3:
+			tips.append(failure(result,event.action,event.mine))
+		4:
+			tips.append("Đối phương đã hủy giao dịch!")
+		5:
+			tips.append("Bạn đã hủy xác nhận giao dịch với %s"%peers[peer][2] if event.mine else "Đối phương đã hủy xác nhận!")
+		0:
+			pass
+		_:
+			var message := outcome(result,event.mine)
+			if message:
+				tips.append(message)
+
+func invitation(peers:Dictionary,peer:int,result:int) -> Dictionary:
+	var question := "%s muốn giao dịch cùng bạn, xác nhận không?"%peers[peer][2]
+	return {1:0,2:0,3:"Yêu cầu giao dịch",4:question,5:["1"],
+		"highlights":[[peers[peer][2],"47b9ff"]],
+		"trade":{"op":"trade","role":peer,"ticket":result}}
+
+func script_receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 	var fields := text.split(":")
 	if fields.size()<4:
 		return
@@ -48,10 +104,7 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 				else:
 					tips.append(failure(result,action,mine))
 			elif result>=0:
-				var question := "%s muốn giao dịch cùng bạn, xác nhận không?"%peers[peer][2]
-				prompts.append({1:0,2:0,3:"Yêu cầu giao dịch",4:question,5:["1"],
-					"highlights":[[peers[peer][2],"47b9ff"]],
-					"trade":{"op":"trade","role":peer,"ticket":result}})
+				prompts.append(invitation(peers,peer,result))
 		2:
 			if not mine:
 				tips.append("Đối phương từ chối giao dịch cùng bạn!")
@@ -64,13 +117,13 @@ func receive(text:String,role:int,peers:Dictionary,prompts:Array,tips:Array):
 				changed = true
 		4:
 			if not mine and result==ticket:
-				clear()
+				script_clear()
 				tips.append("Đối phương đã hủy giao dịch!")
 
 		10:
 			tips.append("Bạn đã hủy xác nhận giao dịch với %s"%peers[peer][2] if mine else "Đối phương đã hủy xác nhận!")
 		11:
-			clear()
+			script_clear()
 			var message := outcome(result,mine)
 			if message:
 				tips.append(message)
@@ -97,6 +150,22 @@ func failure(code:int,action:int,mine:bool) -> String:
 	return "Giao dịch thất bại, mã lỗi: %d!"%code
 
 func invite(peer:int,role:int,peers:Dictionary,tips:Array) -> Array:
+	if not bridge:
+		return script_invite(peer,role,peers,tips)
+	var body:String = bridge.invite(role,peer,peers.has(peer))
+	var actual := [172,body] if body else []
+	var notes := []
+	if not body and bridge.partner()<0 and not peers.has(peer):
+		notes.append("Không tìm thấy người chơi tương ứng xung quanh!")
+	if native():
+		tips.append_array(notes)
+		return actual
+	var first_tip := tips.size()
+	var expected := script_invite(peer,role,peers,tips)
+	Core.check("trade","invite",[actual,notes],[expected,tips.slice(first_tip)])
+	return expected
+
+func script_invite(peer:int,role:int,peers:Dictionary,tips:Array) -> Array:
 	if partner>=0:
 		return []
 	if not peers.has(peer):
@@ -107,6 +176,17 @@ func invite(peer:int,role:int,peers:Dictionary,tips:Array) -> Array:
 func request(data:Dictionary,role:int,cash:int=0) -> Array:
 	if data.has("action"):
 		return change(data,role,cash)
+	if not bridge:
+		return script_answer(data,role)
+	var body:String = bridge.answer(role,data.role,data.ticket,data.accepted)
+	var actual := [172,body] if body else []
+	if native():
+		return actual
+	var expected := script_answer(data,role)
+	Core.check("trade","answer",actual,expected)
+	return expected
+
+func script_answer(data:Dictionary,role:int) -> Array:
 	if partner>=0:
 		return []
 	if data.accepted:
@@ -131,17 +211,27 @@ func outcome(result:int,mine:bool) -> String:
 	return ""
 
 func update(body:PackedByteArray,role:int):
+	if not bridge:
+		script_update(body,role)
+		return
+	var row = Proto.decode("exchange_data",Proto.unwrap(body),[2,3])
+	var accepted:bool = row!=null and bridge.update(role,row)
+	if not native():
+		Core.check("trade","update",accepted,script_update(body,role))
+
+func script_update(body:PackedByteArray,role:int) -> bool:
 	# The server stores the ticket as an external key. If the payload
 	# also carries a nonzero ticket, it must match the active window.
 	if partner<=0 or ticket<=0:
-		return
+		return false
 	var row = Proto.decode("exchange_data",Proto.unwrap(body),[2,3])
 	if row==null or row[1] not in [0,ticket]:
-		return
+		return false
 	if not ((row[2]==role and row[3]==partner) or (row[2]==partner and row[3]==role)):
-		return
+		return false
 	sheet = row
 	changed = true
+	return true
 
 func amount(field:int,id:int,initial):
 	return sheet[field].get(id,initial) if sheet and sheet[field] else initial
@@ -150,6 +240,27 @@ func locked(role:int) -> bool:
 	return amount(6,role,0)==1
 
 func snapshot(role:int,peers:Dictionary) -> Dictionary:
+	if not bridge:
+		return script_snapshot(role,peers)
+	var actual := present(bridge.snapshot(role),peers)
+	if native():
+		return actual
+	var expected := script_snapshot(role,peers)
+	Core.check("trade","snapshot",actual,expected)
+	return expected
+
+func present(state:Dictionary,peers:Dictionary) -> Dictionary:
+	if state.is_empty():
+		return {}
+	if not state.open:
+		return {"open":false}
+	var mine:Dictionary = state.mine
+	var theirs:Dictionary = state.theirs
+	return {"open":true,"ticket":state.ticket,"confirmed":mine.lock==1,"name":peers.get(state.peer,{}).get(2,""),
+		"valid":state.valid,"mine":mine.items,"theirs":theirs.items,"offer":mine.silver,
+		"receive":theirs.silver,"fixed":state.fixed,"other":theirs.lock==1,"ready":state.ready}
+
+func script_snapshot(role:int,peers:Dictionary) -> Dictionary:
 	if not changed:
 		return {}
 	changed = false
@@ -162,6 +273,20 @@ func snapshot(role:int,peers:Dictionary) -> Dictionary:
 		"ready":not sent_done and locked(role) and locked(partner)}
 
 func change(data:Dictionary,role:int,cash:int) -> Array:
+	if not bridge:
+		return script_change(data,role,cash)
+	var action:int = data.action
+	var row:Dictionary = data.get("row",{})
+	var amount:int = row.get("amount",0) if action in [5,6] else data.get("amount",0)
+	var body:String = bridge.change(role,action,data.get("ticket",-2),amount,row.get("id",0),row.get("locked",false),cash)
+	var actual := [172,body] if body else []
+	if native():
+		return actual
+	var expected := script_change(data,role,cash)
+	Core.check("trade","change %d"%action,actual,expected)
+	return expected
+
+func script_change(data:Dictionary,role:int,cash:int) -> Array:
 	if partner<0 or ticket<0 or data.action not in [4,5,6,7,9,11]:
 		return []
 	if data.get("ticket",ticket)!=ticket:
@@ -170,7 +295,7 @@ func change(data:Dictionary,role:int,cash:int) -> Array:
 	var peer := partner
 	match data.action:
 		4:
-			clear()
+			script_clear()
 		5,6:
 			if data.row.amount<=0 or (data.action==5 and data.row.locked):
 				return []

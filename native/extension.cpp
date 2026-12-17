@@ -11,6 +11,8 @@ void register_framing();
 void register_navigation();
 void register_travel();
 void register_roles();
+void register_protocol();
+void register_trade();
 void register_spatial();
 void register_tasks();
 void register_commerce();
@@ -65,6 +67,8 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_navigation();
         register_travel();
         register_roles();
+        register_protocol();
+        register_trade();
         register_spatial();
         register_tasks();
         register_commerce();
