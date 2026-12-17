@@ -38,6 +38,8 @@ func run():
 	check_accounts()
 	check_sign_in()
 	check_access()
+	check_ingest()
+	check_accounts_requests()
 	print("PASS session ",mode," ",checks)
 	quit()
 
@@ -204,3 +206,58 @@ func check_access():
 		var first:Dictionary = routed.step(action,data)
 		seed(draw)
 		same(first,original.step(action,data),"access %s %s"%[action,data])
+
+# Frame routing at the head of driver/session.gd ingest(): stop, switch,
+# release, awaited reply, inventory or gameplay, timing and gate acknowledgement.
+func check_ingest():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var switch_command:int = driver.ServerSwitch.COMMAND
+	var commands := [23,112,613,104,105,106,130,switch_command,675,101,999,50071]
+	for batch in 3000:
+		var expected:int = [-1,104,105,106,101,23][rng.randi_range(0,5)]
+		driver.role_id = rng.randi_range(1,9)
+		var router = ClassDB.instantiate(&"KtmIngest") if ClassDB.class_exists(&"KtmIngest") else null
+		if router:
+			router.setup(expected,driver.role_id,switch_command,675)
+		var reply = null
+		for i in rng.randi_range(1,6):
+			driver.active = rng.randi_range(0,2)==0
+			driver.transfer = rng.randi_range(0,4)==0
+			driver.route.pending = rng.randi_range(0,9)==0
+			driver.parser.failed = rng.randi_range(0,9)==0
+			var command:int = commands[rng.randi_range(0,commands.size()-1)]
+			if command==expected and rng.randi_range(0,1):
+				command = expected
+			var body:PackedByteArray = (str(driver.role_id) if rng.randi_range(0,1) else ["1:2","x",""][rng.randi_range(0,2)]).to_utf8_buffer()
+			var decision:Array = driver.script_route(command,body,expected,reply)
+			if router:
+				same(router.route(command,body,driver.active,driver.route.pending,driver.transfer,driver.parser.failed),
+					decision,"ingest %d expected %d"%[command,expected])
+			else:
+				checks += 1
+			if decision[0]==driver.Target.REPLY:
+				reply = body
+	driver.free()
+
+# SDK account forms and replies: the core keeps the recovery token, GDScript
+# keeps recovery_ticket. Both see the same actions and server rows.
+func check_accounts_requests():
+	if mode=="script":
+		return
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var accounts = ClassDB.instantiate(&"KtmAccounts")
+	var data := {"user":"sample01","password":"test & only","email":"qa@example.org","phone":"+123456789","answer":"123456"}
+	var rows := [{},{1:200,3:"tok".to_utf8_buffer(),4:60},{1:200},{1:5,2:"Sai".to_utf8_buffer()},{1:0},{1:"x"},
+		{1:200,3:"",4:30,5:"c".to_utf8_buffer()}]
+	for step in 3000:
+		var action:String = ["cancel","register","recover","email","replace","other"][rng.randi_range(0,5)]
+		var post:Dictionary = accounts.prepare(action,data)
+		var plan:Dictionary = driver.account_plan(action,data)
+		same(driver.core_plan(action,post),plan,"account form %s"%action)
+		if plan.has("reply"):
+			continue
+		var row:Dictionary = rows[rng.randi_range(0,rows.size()-1)]
+		driver.sdk_unavailable = row.is_empty() and rng.randi_range(0,1)==0
+		same(driver.account_reply(action,accounts.complete(post.revision,row,driver.sdk_unavailable)),
+			driver.account_finish(action,row),"account reply %s %s"%[action,row])
+	driver.free()

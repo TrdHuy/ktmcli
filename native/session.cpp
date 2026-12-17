@@ -4,6 +4,8 @@
 #include <ktmcore/session/access.hpp>
 #include <ktmcore/session/accounts.hpp>
 #include <ktmcore/session/flow.hpp>
+#include <ktmcore/session/ingest.hpp>
+#include <ktmcore/session/lifecycle.hpp>
 #include <ktmcore/session/recovery.hpp>
 
 namespace {
@@ -228,9 +230,149 @@ public:
     }
     void clear() { recovery.clear(); }
 };
+// Login, role selection and play phases. The host reports outcomes and the
+// role gate flags; the core decides the next phase.
+class KtmLifecycle : public RefCounted {
+    GDCLASS(KtmLifecycle, RefCounted)
+    game::Lifecycle life;
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("phase"),&KtmLifecycle::phase);
+        ClassDB::bind_method(D_METHOD("set_phase","phase"),&KtmLifecycle::set_phase);
+        ClassDB::bind_method(D_METHOD("flags","directory","waiting","rejected","village_error","list_sent"),&KtmLifecycle::flags);
+        ClassDB::bind_method(D_METHOD("start","server"),&KtmLifecycle::start);
+        ClassDB::bind_method(D_METHOD("authenticated","revision","accepted","gated","roster","directory_error"),&KtmLifecycle::authenticated);
+        ClassDB::bind_method(D_METHOD("back","exit"),&KtmLifecycle::back);
+        ClassDB::bind_method(D_METHOD("back_login"),&KtmLifecycle::back_login);
+        ClassDB::bind_method(D_METHOD("load_villages"),&KtmLifecycle::load_villages);
+        ClassDB::bind_method(D_METHOD("villages_loaded","ok"),&KtmLifecycle::villages_loaded);
+        ClassDB::bind_method(D_METHOD("select","id"),&KtmLifecycle::select);
+        ClassDB::bind_method(D_METHOD("create"),&KtmLifecycle::create);
+        ClassDB::bind_method(D_METHOD("created","ok"),&KtmLifecycle::created);
+        ClassDB::bind_method(D_METHOD("entered","ok","map","x","y"),&KtmLifecycle::entered);
+        ClassDB::bind_method(D_METHOD("snapshot","connected","active","transfer","resumable"),&KtmLifecycle::snapshot);
+        ClassDB::bind_method(D_METHOD("pending_map"),&KtmLifecycle::pending_map);
+        ClassDB::bind_method(D_METHOD("finish_region","loaded","played","missing","map_error"),&KtmLifecycle::finish_region);
+        ClassDB::bind_method(D_METHOD("take_switch","pending"),&KtmLifecycle::take_switch);
+        ClassDB::bind_method(D_METHOD("resume","pending"),&KtmLifecycle::resume);
+        ClassDB::bind_method(D_METHOD("resumed","success","resumable"),&KtmLifecycle::resumed);
+        ClassDB::bind_method(D_METHOD("leave"),&KtmLifecycle::leave);
+        ClassDB::bind_method(D_METHOD("interrupted"),&KtmLifecycle::interrupted);
+        ClassDB::bind_method(D_METHOD("resources_failed"),&KtmLifecycle::resources_failed);
+    }
+public:
+    String phase() const { return text(life.phase); }
+    // A host restore or test setup that places the session in a phase directly.
+    void set_phase(const String& value) { life.phase=utf8(value); }
+    void flags(bool directory,bool waiting,bool rejected,bool village_error,bool list_sent) {
+        life.directory=directory;
+        life.waiting=waiting;
+        life.rejected=rejected;
+        life.village_error=village_error;
+        life.list_sent=list_sent;
+    }
+    int64_t start(bool server) { return int64_t(life.start(server)); }
+    void authenticated(int64_t revision,bool accepted,bool gated,bool roster,bool directory_error) {
+        life.authenticated(uint64_t(revision),accepted,gated,roster,directory_error);
+    }
+    void back(bool exit) { life.back(exit); }
+    bool back_login() { return life.back_login(); }
+    bool load_villages() { return life.load_villages(); }
+    void villages_loaded(bool ok) { life.villages_loaded(ok); }
+    int64_t select(int64_t id) { return id>0 && id<=INT32_MAX ? life.select(int(id)) : life.select(0); }
+    bool create() { return life.create(); }
+    bool created(bool ok) { return life.created(ok); }
+    bool entered(bool ok,int64_t map,int64_t x,int64_t y) { return life.entered(ok,map,x,y); }
+    void snapshot(bool connected,bool active,bool transfer,bool resumable) {
+        life.snapshot(connected,active,transfer,resumable);
+    }
+    int64_t pending_map() const { return life.pending_map(); }
+    void finish_region(bool loaded,bool played,bool missing,bool map_error) {
+        life.finish_region(loaded,played,missing,map_error);
+    }
+    bool take_switch(bool pending) { return life.take_switch(pending); }
+    bool resume(bool pending) { return life.resume(pending); }
+    void resumed(bool success,bool resumable) { life.resumed(success,resumable); }
+    void leave() { life.leave(); }
+    bool interrupted() { return life.interrupted(); }
+    bool resources_failed() { return life.resources_failed(); }
+};
+// Per-read frame routing: stop, server switch, release, awaited reply,
+// inventory or gameplay, with heartbeat timing and role gate acknowledgement.
+class KtmIngest : public RefCounted {
+    GDCLASS(KtmIngest, RefCounted)
+    std::optional<game::Ingest> ingest;
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("setup","expected","role","switch_command","release_command"),&KtmIngest::setup);
+        ClassDB::bind_method(D_METHOD("route","command","body","active","pending","transfer","failed"),&KtmIngest::route);
+    }
+public:
+    void setup(int64_t expected,int64_t role,int64_t switch_command,int64_t release_command) {
+        game::Commands commands{104,105,106,130,int32_t(switch_command),23,112,613,int32_t(release_command)};
+        ingest.emplace(commands,int32_t(expected),role);
+    }
+    // [Target, Timing, acknowledge]
+    Array route(int64_t command,const PackedByteArray& body,bool active,bool pending,bool transfer,bool failed) {
+        if (!ingest) return Array::make(0,0,false);
+        const auto data=ktmbridge::view(body);
+        auto decision=ingest->route({int32_t(command),wire::Bytes(data.begin(),data.end())},{active,pending,transfer,failed});
+        return Array::make(int(decision.target),int(decision.timing),decision.acknowledge);
+    }
+};
+// SDK registration and password-change requests with the recovery token.
+class KtmAccounts : public RefCounted {
+    GDCLASS(KtmAccounts, RefCounted)
+    game::AccountRequests requests;
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("prepare","action","data"),&KtmAccounts::prepare);
+        ClassDB::bind_method(D_METHOD("complete","revision","fields","unavailable"),&KtmAccounts::complete);
+        ClassDB::bind_method(D_METHOD("pending_ticket"),&KtmAccounts::pending_ticket);
+    }
+public:
+    // {"revision", "query" (ordered keys) or null, "immediate" account or null}. Unknown actions return {}.
+    Dictionary prepare(const String& action,const Dictionary& data) {
+        using enum game::AccountAction;
+        std::optional<game::AccountAction> kind;
+        if (action=="cancel") kind=cancel;
+        else if (action=="register") kind=registration;
+        else if (action=="recover") kind=recover;
+        else if (action=="email") kind=email;
+        else if (action=="replace") kind=replace;
+        if (!kind) return {};
+        auto value=[&](const char* key) { return utf8(String(data.get(key,""))); };
+        auto post=requests.prepare(*kind,{value("user"),value("password"),value("email"),value("phone"),value("answer")});
+        Dictionary result;
+        result["revision"]=int64_t(post.revision);
+        result["query"]=Variant();
+        result["immediate"]=Variant();
+        if (post.query) {
+            Dictionary query;
+            for (const auto& [key,item]:*post.query) query[text(key)]=text(item);
+            result["query"]=query;
+        }
+        if (post.immediate.account) result["immediate"]=account(game::AccountKind::change,*post.immediate.account);
+        return result;
+    }
+    // {"account": decoded reply without the token, or null; "network": unavailable on an empty registration reply}
+    Dictionary complete(int64_t revision,const Dictionary& fields,bool unavailable) {
+        Dictionary result;
+        auto data=object(fields);
+        auto response=requests.complete(uint64_t(revision),data ? *data : wire::Object{},unavailable);
+        result["network"]=response.network;
+        result["account"]=Variant();
+        if (response.account) result["account"]=account(game::AccountKind::change,*response.account);
+        return result;
+    }
+    bool pending_ticket() const { return requests.pending_ticket(); }
+};
 } // namespace
 
 void register_session() {
+    ClassDB::register_class<KtmAccounts>();
+    ClassDB::register_class<KtmIngest>();
     ClassDB::register_class<KtmSession>();
     ClassDB::register_class<KtmRecovery>();
+    ClassDB::register_class<KtmLifecycle>();
 }

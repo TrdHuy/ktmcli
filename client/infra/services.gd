@@ -188,7 +188,7 @@ func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -
 	if cache.failed and phase=="playing":
 		connection.driver.drop()
 		connection.driver.failure = tile_error(id,cache.failed)
-		connection.phase = "resource_error"
+		connection.resources_failed()
 		loader.clear_tiles()
 		return {}
 	return images

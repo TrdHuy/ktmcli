@@ -44,6 +44,7 @@ var identity := ""
 var villages := []
 var failure := ""
 const SignIn = preload("res://infra/network/driver/sign_in.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
 var device_fields := SignIn.device_fields(OS.get_name(),OS.get_model_name())
 var failure_title := ""
 var sdk_unavailable := false
@@ -457,42 +458,76 @@ func receive_owners(data:PackedByteArray):
 		owners = list[1]
 		print("TERRITORY_ROWS ",owners.size())
 
+enum Target { IGNORE, STOP, SWITCH, RELEASE, REPLY, INVENTORY, GAMEPLAY }
+enum Clock { NONE, RECEIVED, CLEAR }
+
+# Where one accepted frame goes, how it is timed and whether it answers the
+# role gate. Effects stay in ingest().
+func script_route(command:int,body:PackedByteArray,expected:int,reply) -> Array:
+	if route.pending:
+		return [Target.STOP,Clock.NONE,false]
+	var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
+	if command==ServerSwitch.COMMAND:
+		return [Target.SWITCH if gameplay and not transfer and not parser.failed else Target.IGNORE,Clock.NONE,false]
+	var timed := Clock.NONE
+	# Heartbeat and position replies are timed at dispatch, including
+	# during role selection, before the game scene is active.
+	if command in [23,112]:
+		timed = Clock.RECEIVED
+	elif active:
+		timed = Clock.RECEIVED if command==613 and not body.has(58) else Clock.CLEAR
+	var target := Target.IGNORE
+	if command==release.COMMAND:
+		target = Target.RELEASE
+	elif command==expected and reply==null:
+		target = Target.REPLY
+	elif command==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
+		target = Target.INVENTORY
+	elif gameplay:
+		target = Target.GAMEPLAY
+	return [target,timed,command==23 and not active]
+
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	var frames := parser.feed(chunk)
 	if parser.failed:
 		socket.close("receive")
+	var router := Core.create("session",&"KtmIngest")
+	if router:
+		router.setup(expected,role_id,ServerSwitch.COMMAND,release.COMMAND)
 	for frame in frames:
 		if not Wire.accepts(frame[0],frame[1]):
 			continue
-		if route.pending:
+		var decision:Array
+		if router and Core.mode("session")=="native":
+			decision = router.route(frame[0],frame[1],active,route.pending,transfer,parser.failed)
+		else:
+			decision = script_route(frame[0],frame[1],expected,reply)
+			if router:
+				Core.check("session","ingest %d"%frame[0],
+					router.route(frame[0],frame[1],active,route.pending,transfer,parser.failed),decision)
+		if decision[0]==Target.STOP:
 			return reply
-		var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
 		if frame[0]==ServerSwitch.COMMAND:
-			if gameplay and not transfer and not parser.failed:
+			if decision[0]==Target.SWITCH:
 				if resume_state.has_all(["ticket","user","adult"]) and route.receive(frame[1],role_id,settings):
 					return reply
 				tips.append(ServerSwitch.BLOCKED)
 			continue
-		if frame[0]==23 and not active:
+		if decision[2]:
 			gate.acknowledge(Time.get_ticks_msec())
-		# Heartbeat and position replies are timed at dispatch, including
-		# during role selection, before the game scene is active.
-		if frame[0] in [23,112]:
+		if decision[1]==Clock.RECEIVED:
 			timing.received(frame[0],Time.get_ticks_msec())
-		elif active:
-			if frame[0]==613 and not frame[1].has(58):
-				timing.received(frame[0],Time.get_ticks_msec())
-			else:
-				timing.waiting = 0
-		if frame[0]==release.COMMAND:
+		elif decision[1]==Clock.CLEAR:
+			timing.waiting = 0
+		if decision[0]==Target.RELEASE:
 			release.receive(frame[1])
 			continue
-		if frame[0]==expected and reply==null:
+		if decision[0]==Target.REPLY:
 			reply = frame[1]
-		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
+		elif decision[0]==Target.INVENTORY:
 			inventory_frame(130,frame[1])
-		elif gameplay:
+		elif decision[0]==Target.GAMEPLAY:
 			if frame[0]==50071:
 				bonus_updates.append(Proto.decode("bonus_download",Proto.unwrap(frame[1])))
 				continue
@@ -1662,14 +1697,42 @@ func reply_dialog(data:Dictionary) -> bool:
 
 var recovery_ticket = null
 
+var accounts := Core.create("session",&"KtmAccounts")
+
+# Register, recover and change the password through the SDK. The core keeps
+# the recovery token and decides each form in native mode; this host posts it.
 func account_request(action:String,data:Dictionary) -> Dictionary:
-	if action=="cancel":
-		recovery_ticket = null
-		return {}
+	var native:bool = accounts!=null and Core.mode("session")=="native"
 	if action in ["register","recover"]:
 		recovery_ticket = null
 		if not await configure():
+			if accounts:
+				accounts.prepare("cancel",{})
 			return {"code":-1,"network":true} if action=="register" else {}
+	var plan := {} if native else account_plan(action,data)
+	var core_post:Dictionary = accounts.prepare(action,data) if accounts else {}
+	if accounts and not native:
+		Core.check("session","account form "+action,core_plan(action,core_post),plan)
+	if native:
+		plan = core_plan(action,core_post)
+	if plan.has("reply"):
+		return plan.reply
+	var form := HTTPClient.new().query_string_from_dict(plan.parameters)
+	var fields := await post(plan.endpoint,"application/x-www-form-urlencoded",form.to_utf8_buffer())
+	if native:
+		return account_reply(action,accounts.complete(core_post.revision,fields,sdk_unavailable))
+	var reply := account_finish(action,fields)
+	if accounts:
+		Core.check("session","account reply "+action,
+			account_reply(action,accounts.complete(core_post.revision,fields,sdk_unavailable)),reply)
+	return reply
+
+# The GDScript form: {"reply"} when nothing is sent, else endpoint and parameters.
+func account_plan(action:String,data:Dictionary) -> Dictionary:
+	if action in ["cancel","register","recover"]:
+		recovery_ticket = null
+	if action=="cancel":
+		return {"reply":{}}
 	var endpoint := "ChangePasswordSDK.aspx"
 	var parameters := {"UserName":data.user}
 	match action:
@@ -1677,19 +1740,31 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 			endpoint = "RegisterSDK.aspx"
 			parameters.merge({"Password":data.password,"Email":data.email,"PhoneNumber":data.phone})
 		"recover":
-			parameters.merge({"Email":data.email,"Step":1})
+			parameters.merge({"Email":data.email,"Step":"1"})
 		"email","replace":
 			if recovery_ticket==null:
-				return {"code":403,"message":"Token không hợp lệ!"}
-			parameters.Token = recovery_ticket
+				return {"reply":{"code":403,"message":"Token không hợp lệ!"}}
+			parameters["Token"] = recovery_ticket
 			if action=="email":
-				parameters.merge({"Step":2,"Email":data.email,"Answer":data.answer})
+				parameters.merge({"Step":"2","Email":data.email,"Answer":data.answer})
 			else:
-				parameters.merge({"Step":3,"Pass":data.password})
+				parameters.merge({"Step":"3","Pass":data.password})
 		_:
-			return {}
-	var form := HTTPClient.new().query_string_from_dict(parameters)
-	var fields := await post(endpoint,"application/x-www-form-urlencoded",form.to_utf8_buffer())
+			return {"reply":{}}
+	return {"endpoint":endpoint,"parameters":parameters}
+
+const ACCOUNT_ENDPOINTS := {"register":"RegisterSDK.aspx","recover":"ChangePasswordSDK.aspx",
+	"email":"ChangePasswordSDK.aspx","replace":"ChangePasswordSDK.aspx"}
+
+# The core form in the same shape. Query values are text, as the SDK receives them.
+static func core_plan(action:String,post:Dictionary) -> Dictionary:
+	if post.is_empty() or action=="cancel":
+		return {"reply":{}}
+	if post.immediate!=null:
+		return {"reply":{"code":post.immediate.code,"message":"Token không hợp lệ!"}}
+	return {"endpoint":ACCOUNT_ENDPOINTS[action],"parameters":post.query}
+
+func account_finish(action:String,fields:Dictionary) -> Dictionary:
 	if fields.is_empty():
 		return {"code":-1,"network":sdk_unavailable} if action=="register" else {}
 	var reply := Account.decode("register" if action=="register" else "change",fields)
@@ -1697,6 +1772,18 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 		recovery_ticket = reply.ticket
 	if action=="replace" or reply.get("code")!=200:
 		recovery_ticket = null
+	reply.erase("ticket")
+	return reply
+
+static func account_reply(action:String,result:Dictionary) -> Dictionary:
+	var reply = result.account
+	if reply==null:
+		return {}
+	if action=="register":
+		if result.network or reply.code==-1 and reply.message==null:
+			return {"code":-1,"network":result.network}
+		return {"code":reply.code,"message":reply.message}
+	reply = reply.duplicate()
 	reply.erase("ticket")
 	return reply
 

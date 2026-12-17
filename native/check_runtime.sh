@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 # Suites that only print "PASS <suite> <mode>".
-PLAIN=(roles session protocol trade warehouse stalls shop orders legacy)
+PLAIN=(roles session lifecycle protocol trade warehouse stalls shop orders legacy)
 # Existing client scripts that also run in both modes after a suite.
 declare -A RELATED=(
     [trade]="test_exchange_flow test_interaction_guards"
@@ -13,11 +13,15 @@ declare -A RELATED=(
     [stalls]="test_player_shop test_stall_name test_shop_lifetime"
     [shop]="test_shop_lifetime test_player_shop"
 )
+# Python harnesses that also run in both modes after a suite.
+declare -A HARNESS=(
+    [session]="test_access"
+)
 # Parity scripts that instantiate the bridge directly. Run once without arguments.
 DIRECT=(test_core_activity test_core_combat test_core_dialog test_core_inventory test_core_social test_core_transport)
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(roles session protocol trade warehouse stalls shop orders legacy typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
+    suites=(roles session lifecycle protocol trade warehouse stalls shop orders legacy typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -126,6 +130,10 @@ for mode in compare native; do
                 exit 1
             fi
             echo "PASS $extra $mode"
+        done
+        for extra in ${HARNESS[$suite]:-}; do
+            python3 native/runtime.py "$mode" python3 "scripts/$extra.py" >"$log" 2>&1 || { cat "$log"; exit 1; }
+            grep -m1 '^PASS' "$log" | sed "s/\$/ $mode/"
         done
     done
 done
