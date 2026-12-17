@@ -1,17 +1,22 @@
 extends RefCounted
 
+# The rating and tooltip tables of these checks, with optional modifier rows
+# and signet levels loaded through setup like the game data.
+static func tables(modifiers:=[],levels:={}) -> Dictionary:
+	return {"sets":[{"SuiteID":1.0,"Name":"Set","Foot":"Boot","Cuff":"Cuff","Pendant":"Charm","ListActive":[
+		{"SuiteName":"hit","SuiteMAPA1":5,"SuiteMAPA2":0,"SuiteMAPA3":0},
+		{"SuiteName":"ice_resisttime","SuiteMAPA1":4,"SuiteMAPA2":0,"SuiteMAPA3":0}]}],"levels":levels,"modifiers":modifiers,"values":{"Magic_Combine_Def":{"MagicSourceDef":[],"MagicDescDef":[]},
+		"List_Equip_Random_Pos":[],"List_Equip_Type_Rate":[{"EquipType":6,"Value":100}],"List_Equip_Level":[{"Level":1,"Value":100}],
+		"List_StarLevelStruct":[{"StarLevel":7.0,"NameColor":"purple"}],"List_Enhance_Value":[],
+		"List_Equip_StarLevel":[{"EQUIP_DETAIL_TYPE":6,"EQUIP_LEVEL_1":20000,"STAR_LEVEL":7.0}]}}
+
 static func run(root,model,view,stars):
 	var details = model.new()
 	assert(details.wealth_text(74982401)=="7498.2400")
 	assert(details.wealth_text(112518028)=="11251.8030")
 	assert(details.wealth_text(163840625)=="16384.0620")
 	assert(details.wealth_text(163841875)=="16384.1880")
-	details.setup({"sets":[{"SuiteID":1.0,"Name":"Set","Foot":"Boot","Cuff":"Cuff","Pendant":"Charm","ListActive":[
-		{"SuiteName":"hit","SuiteMAPA1":5,"SuiteMAPA2":0,"SuiteMAPA3":0},
-		{"SuiteName":"ice_resisttime","SuiteMAPA1":4,"SuiteMAPA2":0,"SuiteMAPA3":0}]}],"levels":{},"modifiers":[],"values":{"Magic_Combine_Def":{"MagicSourceDef":[],"MagicDescDef":[]},
-		"List_Equip_Random_Pos":[],"List_Equip_Type_Rate":[{"EquipType":6,"Value":100}],"List_Equip_Level":[{"Level":1,"Value":100}],
-		"List_StarLevelStruct":[{"StarLevel":7.0,"NameColor":"purple"}],"List_Enhance_Value":[],
-		"List_Equip_StarLevel":[{"EQUIP_DETAIL_TYPE":6,"EQUIP_LEVEL_1":20000,"STAR_LEVEL":7.0}]}})
+	details.setup(tables())
 	var items := {"1":{"Name":"Charm","Price":99,"IsEquip":true,"DetailType":6,"ItemValue":32100,"Level":1,
 		"BindType":1,"MakeCost":0,"IconBundleDir":"x","Icon":"y","ListReqProp":[{"ReqPropType":5,"ReqPropValue":9}],
 		"ListBasicProp":[{"Index":1,"BasicPropType":"hit","BasicPropPA1Min":7,"BasicPropPA2Min":0,"BasicPropPA3Min":0}]},
@@ -252,7 +257,7 @@ static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
 	var gear:Dictionary = items["1"].duplicate(true)
 	gear.HiddenProp = [{"Index":1,"MagicLevel":3,"MagicName":"hit"},{"Index":2,"MagicLevel":3,"MagicName":"hit"}]
 	var roll := {"MA1Min":10,"MA1Max":20,"MA2Min":0,"MA2Max":0,"MA3Min":0,"MA3Max":0,"ItemValue":0,"Suffix":""}
-	details.modifiers.hit = {3:roll}
+	details.setup(tables([roll.merged({"MagicName":"hit","Level":3})]))
 	var preview := {"GreenProp":gear.HiddenProp}
 	var base := []
 	details.attributes(preview,{1:13,4:0},symbols,0,{},base)
@@ -287,7 +292,7 @@ static func check_hidden(panel,details,items:Dictionary,symbols:Dictionary):
 	assert(str(details.details(row,{0:matching},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành: (0/2)"))
 	ctx.generated[13][7] = 0
 	assert(not str(details.details(row,{},inventory,symbols,ctx).main.lines).contains("Kích hoạt ngũ hành"))
-	details.modifiers.erase("hit")
+	details.setup(tables())
 	print("PASS hidden modifiers, paired elements, reserve unlock and empty rolls")
 
 static func check_wrapped_labels(panel,result:Dictionary):
@@ -314,7 +319,7 @@ static func check_signet(panel,details,items:Dictionary,symbols:Dictionary):
 	var seal:Dictionary = items["1"].duplicate()
 	seal.DetailType = 16
 	items["73"] = seal
-	details.levels = {"0":{"Value":100,"UpgardeExp":10},"1":{"Value":200,"UpgardeExp":34},"2":{"Value":300,"UpgardeExp":55}}
+	details.setup(tables([],{"0":{"Value":100,"UpgardeExp":10},"1":{"Value":200,"UpgardeExp":34},"2":{"Value":300,"UpgardeExp":55}}))
 	var row := {1:91,2:73,4:0,10:1,14:{0:"1|4",1:"2|7"}}
 	var strong := ["","Mộc","Thổ","Hỏa","Kim","Thủy"]
 	var weak := ["","Hỏa","Kim","Thổ","Thủy","Mộc"]
@@ -337,7 +342,7 @@ static func check_signet(panel,details,items:Dictionary,symbols:Dictionary):
 	row.erase(14)
 	panel.display(details.details(row,{},items,symbols),{},{})
 	assert(not panel.cards[0].body.get_parsed_text().contains("Luyện thành"))
-	details.levels.clear()
+	details.setup(tables())
 	items.erase("73")
 	print("PASS both signet tracks, five elements, partial and absent parameters")
 
