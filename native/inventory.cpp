@@ -52,6 +52,7 @@ protected:
         ClassDB::bind_method(D_METHOD("forge_notice","role","text"), &KtmInventory::forge_notice);
         ClassDB::bind_method(D_METHOD("sent","recipe","profession"), &KtmInventory::sent);
         ClassDB::bind_method(D_METHOD("clear"), &KtmInventory::clear);
+        ClassDB::bind_method(D_METHOD("recipe"), &KtmInventory::recipe);
         ClassDB::bind_method(D_METHOD("finish","text","role"), &KtmInventory::finish);
         ClassDB::bind_method(D_METHOD("properties","role","update"), &KtmInventory::properties);
         ClassDB::bind_method(D_METHOD("submission","order"), &KtmInventory::submission);
@@ -210,6 +211,7 @@ public:
     }
 
     void sent(int64_t recipe, int64_t profession) { job.sent(recipe,profession); }
+    int64_t recipe() const { return job.recipe(); }
     void clear() { job.clear(); }
 
     bool finish(const String& text, const Dictionary& role) {

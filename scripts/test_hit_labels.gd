@@ -36,7 +36,7 @@ func verify():
 	fallen[80].point = Vector2(500,100)
 	rows = hits.advance(200,origin,hero,people,monsters,fallen)
 	assert(rows.size()==8 and rows[7].point==fallen[80].point and rows[7].text=="Né")
-	assert(not hits.pending.has(9))
+	assert(not 9 in hits.waiting())
 	var view := View.new()
 	root.add_child(view)
 	var overlay = view.hit_labels
@@ -74,15 +74,15 @@ func check_capacity():
 			var key:int = row.size if row.number else 0
 			totals[key] = totals.get(key,0)+1
 		assert(totals=={0:500,30:500,46:500,36:500})
-		assert(hits.pending.is_empty() and hits.last.size()==2004)
+		assert(hits.waiting().is_empty() and hits.recent().size()==2004)
 		if cycle==0:
 			hits.clear()
 	var dodge := {"target":501,"kind":1,"amount":0,"show":true,"monster":false}
 	hits.queue(dodge,Vector2.ZERO)
 	hits.advance(99,Vector2.ZERO)
-	assert(hits.pending.has(501))
+	assert(501 in hits.waiting())
 	assert(hits.advance(100,Vector2.ZERO).size()==2000)
-	assert(hits.pending.is_empty() and hits.last[501]==100)
+	assert(hits.waiting().is_empty() and 501 in hits.recent())
 	assert(hits.advance(1500,Vector2.ZERO).is_empty())
 	hits.queue(dodge,Vector2.ZERO)
 	assert(hits.advance(1501,Vector2.ZERO).size()==1)

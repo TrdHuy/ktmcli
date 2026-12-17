@@ -165,9 +165,9 @@ func actions(game):
 	assert(index.marked==index.NPC_BASE+4)
 	var actors := {31:{},32:{}}
 	index.marked = 31
-	index.release(actors,32,{},{},{})
+	index.release(actors,32,{},preload("res://game/hits.gd").new())
 	assert(index.marked==31)
-	index.release(actors,31,{},{},{})
+	index.release(actors,31,{},preload("res://game/hits.gd").new())
 	actors[31] = {}
 	assert(index.marked==0)
 	index.marked = 31

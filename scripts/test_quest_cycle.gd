@@ -13,6 +13,13 @@ func definition(id:int,kind:int,category:int,delivery:int) -> Dictionary:
 		"TargetMapCode":7,"DestMapCode":delivery,"PropsName":"12","Taskaward":"",
 		"DoingTalk":"Test","Experienceaward":0,"DongKhoa":0,"Bac":0,"BacKhoa":0}
 
+# Replace the active tasks through cancel (156) and accept (125) packets, in order.
+func replace_active(game,previous:Array,rows:Array):
+	for row in previous:
+		game.tasks.receive({"command":156,"data":{1:row[1],2:row[2]}})
+	for row in rows:
+		game.tasks.receive({"command":125,"data":row.duplicate()})
+
 func verify():
 	var game := Field.new()
 	root.add_child(game)
@@ -53,25 +60,27 @@ func verify():
 	assert(game.quest_action(state,1600).is_empty())
 	assert(game.quest_action(state,2099).is_empty())
 	assert(game.quest_action(state,2100)=={"collect":2})
-	game.tasks.by_db(8)[3] = 2
+	game.tasks.receive({"command":139,"data":[8,0,2,0,0]})
 	assert(game.quest_action(state,2500).is_empty() and game.hunt.report_at<0)
 	assert(game.quest_action(state,3100).is_empty() and game.hunt.report_at==4100)
 	assert(game.quest_action(state,4099).is_empty() and game.reached==100)
 	assert(game.quest_action(state,4100).is_empty() and game.reached==0 and game.seeking==40)
 	assert(game.arrival(4101)=={"npc":12})
 	assert(not game.gathering.quest and game.hunt.report_at<0)
-	game.tasks.by_db(8)[3] = 0
+	game.tasks.receive({"command":139,"data":[8,0,0,0,0]})
 	game.follow_mini(100,8)
 	game.arrival(5000)
-	game.tasks.active[0] = {1:10,2:100,3:0}
+	replace_active(game,[{1:8,2:100},{1:9,2:101}],[{1:10,2:100,3:0},{1:9,2:101,3:0}])
 	assert(game.quest_action(state,5500).is_empty())
 	assert(not game.gathering.quest and game.reached==0)
 	game.gathering.begin_quest(5600)
 	game.gathering.update({1:1,2:2.0,3:0.0,4:"Collect"},0)
 	game.interrupt_activity()
 	assert(game.gathering.duration==2.0 and not game.gathering.quest)
+	var current := [{1:10,2:100},{1:9,2:101}]
 	for obj in [{}, {1:10,2:100,3:0}]:
-		game.tasks.active = [obj] if obj else []
+		replace_active(game,current,[obj] if obj else [])
+		current = [obj] if obj else []
 		game.seeking = 33
 		game.objective = {"type":"monster","id":33,"quest":100}
 		game.arrival(6000)
