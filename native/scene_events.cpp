@@ -3,6 +3,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <ktmcore/gameplay/spells.hpp>
 #include <ktmcore/state/scene.hpp>
 
 // Small scene packets: sit and flight postures, debug marks, people lookups
@@ -37,6 +38,12 @@ protected:
         ClassDB::bind_method(D_METHOD("marks","list"),&KtmSceneEvents::marks);
         ClassDB::bind_method(D_METHOD("lookup","action","role","name","type","page"),&KtmSceneEvents::lookup);
         ClassDB::bind_method(D_METHOD("people","command","row"),&KtmSceneEvents::people);
+        ClassDB::bind_method(D_METHOD("positions","name","row"),&KtmSceneEvents::positions);
+        ClassDB::bind_method(D_METHOD("reputation","value"),&KtmSceneEvents::reputation);
+        ClassDB::bind_method(D_METHOD("members","team"),&KtmSceneEvents::members);
+        ClassDB::bind_method(D_METHOD("creator","item"),&KtmSceneEvents::creator);
+        ClassDB::bind_method(D_METHOD("skill_level","level","bonus"),&KtmSceneEvents::skill_level);
+        ClassDB::bind_method(D_METHOD("skill_cooling","start","cooldown","now"),&KtmSceneEvents::skill_cooling);
     }
 public:
     Dictionary sit(int64_t x,int64_t y,int64_t direction,int64_t now) const {
@@ -84,6 +91,31 @@ public:
         return query ? Array::make(query->first,text(query->second)) : Array();
     }
     bool people(int64_t command,const Dictionary& row) const { return state::people(int(command),object(row)); }
+    // Map points carried by a decoded packet.
+    Array positions(const String& name,const Dictionary& row) const {
+        Array result;
+        for (auto [x,y]:state::positions(utf8(name),object(row))) result.append(Vector2(x,y));
+        return result;
+    }
+    Vector2i reputation(int64_t value) const {
+        auto [level,progress]=state::reputation(value);
+        return {level,progress};
+    }
+    Variant members(const Dictionary& team) const {
+        auto count=state::members(object(team));
+        return count ? Variant(int64_t(*count)) : Variant();
+    }
+    String creator(const Dictionary& item) const { return text(state::creator(object(item))); }
+    int64_t skill_level(int64_t level,int64_t bonus) const {
+        ktmcore::gameplay::Learned row;
+        row.level=int(level);
+        row.bonus=int(bonus);
+        return row.effective();
+    }
+    bool skill_cooling(int64_t start,int64_t cooldown,int64_t now) const {
+        const ktmcore::gameplay::Learned row{1,1,0,start,cooldown,true};
+        return ktmcore::gameplay::cooling(std::span(&row,1),1,now);
+    }
 };
 
 // Shortcut bar (30) and aura (31) uploads wait one second after the last change.
