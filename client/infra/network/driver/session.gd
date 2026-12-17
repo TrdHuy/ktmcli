@@ -1649,7 +1649,7 @@ func receive_player(command:int,payload:PackedByteArray):
 		for tag in PEER_FIELDS:
 			full[PEER_FIELDS[tag]] = other[tag]
 		actors[id] = full
-		queue.pending.append(full)
+		queue.push(full)
 	if actors.has(id):
 		var row:Dictionary = actors[id]
 		row[54] = other[21]

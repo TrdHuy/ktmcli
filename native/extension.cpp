@@ -12,6 +12,7 @@ void register_navigation();
 void register_travel();
 void register_roles();
 void register_session();
+void register_queues();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -73,6 +74,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_travel();
         register_roles();
         register_session();
+        register_queues();
         register_protocol();
         register_trade();
         register_storage();
