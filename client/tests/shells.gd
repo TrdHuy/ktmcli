@@ -2,6 +2,8 @@ extends RefCounted
 
 class Link extends Node:
 	var sent := []
+	# The session routes the request through the driver's special events.
+	var special_events = preload("res://infra/network/driver/core_special_events.gd").new()
 	func send_text(code:int,value:String) -> bool:
 		sent.append([code,value])
 		return true

@@ -43,8 +43,9 @@ func support(now:int,session:Dictionary,items:Dictionary,order:Variant=null) -> 
 		return script_support(now,session,items,order)
 	var config:Dictionary = session.auto_config
 	var nearby := []
-	for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,session.nearby,order,true):
-		nearby.append([id,session.nearby[id][34]])
+	var people:Dictionary = session.get("nearby",{})
+	for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,people,order,true):
+		nearby.append([id,people[id][34]])
 	# The script reads group, effect, goods and zone keys only when an option
 	# needs them; a session may leave them out.
 	var effects = session.get("effects")
@@ -163,9 +164,11 @@ func tick(now:int,enabled:bool,idle:bool,progress:bool,hero:Vector2,points:Dicti
 	var step:int = mirror.tick(now,enabled,idle,progress,hero,point_rows(points,order),gather.approach>=0)
 	if Core.mode("scene")!="native":
 		var original := script_tick(now,enabled,idle,progress,hero,points,terrain,order)
-		Core.check("scene","camp tick",[mirror.target(),mirror.busy()],[target,target>=0 or restart_at>0])
+		Core.check("scene","camp tick",[mirror.target(),mirror.busy(),mirror.showing()],
+			[target,target>=0 or restart_at>0,visible])
 		return original
 	target = mirror.target()
+	visible = mirror.showing()
 	if step==3 or (before>=0 and target!=before):
 		gather.clear()
 	match step:

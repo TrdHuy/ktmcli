@@ -33,7 +33,10 @@ std::optional<std::vector<protocol::Item>> goods(const Variant& value) {
     const Array rows=value;
     std::vector<protocol::Item> result;
     for (int i=0; i<rows.size(); ++i) {
+        // A malformed row is skipped rather than read out of bounds.
+        if (rows[i].get_type()!=Variant::ARRAY) continue;
         const Array row=rows[i];
+        if (row.size()<4) continue;
         protocol::Item item{};
         item.db=row[0];
         item.id=row[1];

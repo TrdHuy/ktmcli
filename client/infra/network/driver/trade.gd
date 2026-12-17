@@ -272,6 +272,23 @@ func script_snapshot(role:int,peers:Dictionary) -> Dictionary:
 		"receive":amount(5,partner,0),"fixed":sent_lock or locked(role),"other":locked(partner),
 		"ready":not sent_done and locked(role) and locked(partner)}
 
+# The exchange ticket and partner, read through the core in native mode.
+func current_ticket() -> int:
+	if not bridge:
+		return ticket
+	if not native():
+		Core.check("trade","ticket",bridge.ticket(),ticket)
+		return ticket
+	return bridge.ticket()
+
+func current_partner() -> int:
+	if not bridge:
+		return partner
+	if not native():
+		Core.check("trade","partner",bridge.partner(),partner)
+		return partner
+	return bridge.partner()
+
 func change(data:Dictionary,role:int,cash:int) -> Array:
 	if not bridge:
 		return script_change(data,role,cash)

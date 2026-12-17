@@ -106,11 +106,19 @@ class KtmTasks : public RefCounted {
         if (!value) return {};
         return rows[value - tasks.active.data()];
     }
+    // The client fills these dictionaries in history order and updates them
+    // in place, so their key order follows first appearance. The core keeps
+    // unordered sets; existing keys keep their place here.
     void sync_history() {
+        for (auto id : tasks.completed) if (!history.has(id)) history[id] = true;
+        for (auto [category, id] : tasks.latest) latest[category] = id;
+    }
+    void restart_history(const std::vector<std::pair<int,int>>& entries) {
         history.clear();
         latest.clear();
-        for (auto id : tasks.completed) history[id] = true;
-        for (auto [category, id] : tasks.latest) latest[category] = id;
+        for (auto [category, id] : entries)
+            if (!latest.has(category) && tasks.latest.contains(category)) latest[category] = tasks.latest.at(category);
+        sync_history();
     }
 protected:
     static void _bind_methods() {
@@ -149,7 +157,7 @@ public:
             previous.emplace_back(int(row[1]), int(row[2]));
         }
         tasks.start(data, current, previous);
-        sync_history();
+        restart_history(previous);
     }
     Array active() const { return rows; }
     Dictionary completed() const { return history; }

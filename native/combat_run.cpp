@@ -465,7 +465,9 @@ public:
         }
         std::vector<ktmcore::protocol::Item> goods;
         for (int i=0; i<stock.size(); ++i) {
+            if (stock[i].get_type()!=Variant::ARRAY) continue;
             const Array row=stock[i];
+            if (row.size()<4) continue;
             ktmcore::protocol::Item item{};
             item.db=row[0];
             item.id=row[1];

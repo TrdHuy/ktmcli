@@ -31,11 +31,13 @@ bool load_curve(const Dictionary& raw,game::Curve& curve,std::vector<int>& order
             const Array column=fields[keys[j]];
             if (column.size()!=3 || column[2].get_type()!=Variant::ARRAY) return false;
             const Array values=column[2];
-            if (values.size()!=100) return false;
+            // Game data lists 100 levels. A shorter list covers its first
+            // levels only, as the client reads level-1 from the list.
+            if (values.is_empty() || values.size()>100) return false;
             auto& target=columns[index-1].emplace();
             target.type=int(int64_t(column[0]));
             target.first=int(int64_t(column[1]));
-            for (int n=0; n<100; ++n) target.values[n]=int(int64_t(values[n]));
+            for (int n=0; n<values.size(); ++n) target.values[n]=int(int64_t(values[n]));
         }
     }
     return true;

@@ -3166,10 +3166,12 @@ func check_access():
 			dialog._process(30)
 			assert(dialog.events.pop_front().action=="refresh")
 			challenge = access.step("refresh",{})
-		# A known fixture exercises submission without extracting a generated code.
-		assert(access.expected.length()==3)
-		var response := "ABC"
-		access.expected = response
+		# Answer the last shown challenge: its marked letters in position order.
+		var response := ""
+		for i in 6:
+			if i in challenge.marked:
+				response += challenge.text[i]
+		assert(response.length()==3)
 		assert(access.step("local",{"answer":response}).submit==action)
 		assert(access.step("local",{"answer":response}).is_empty())
 		if action=="register":
@@ -5110,12 +5112,12 @@ func check_shop():
 		driver.receive(129,sold,role)
 	var stock := Shop.stock([{1:81,2:3141,3:-1,4:1,9:1,10:1},{1:82,2:3141,3:-1,4:0,9:1,10:0}],items,false)
 	preload("res://tests/npc_counter.gd").run(panel,driver,Shop,state,items,funds,stock)
-	assert(role[41]==91 and driver.tab[8].size()==1)
+	assert(role[41]==91 and driver.current_tab()[8].size()==1)
 	assert(driver.request({"action":"recover","id":81},9)==[128,"9:81:3:9999:-1"])
 	driver.receive(128,"0:0:81".to_utf8_buffer(),role)
-	assert(driver.tab[8].size()==1)
+	assert(driver.current_tab()[8].size()==1)
 	driver.receive(128,"1:3:81".to_utf8_buffer(),role)
-	assert(not driver.tab[8] and role[41]==91)
+	assert(not driver.current_tab()[8] and role[41]==91)
 	driver.clear()
 	panel.free()
 
@@ -6129,7 +6131,9 @@ func check_checkout():
 		items[str(id)] = {"Name":"Sale","ParticularType":id,"ItemValue":25}
 		goods.append({1:id+10,2:id})
 	driver.receive(50043,Proto.encode("token_shop",data),{})
-	panel.open(Store.catalog(driver.take_catalog(),items,[0,0,25,0],goods))
+	# The catalog is taken once; the shop keeps no copy for the host.
+	var catalog:Dictionary = driver.take_catalog()
+	panel.open(Store.catalog(catalog,items,[0,0,25,0],goods))
 	panel.select(0)
 	assert(panel.catalog.coupons.size()==5 and panel.count.max_value==2)
 	panel.count.value = 3
@@ -6142,7 +6146,7 @@ func check_checkout():
 	panel.select(0)
 	panel.confirm()
 	assert(driver.request(panel.events.pop_front(),9)==[128,"9:33:1:25:-1"])
-	panel.open(Store.catalog(driver.catalog,items,[0,0,10,0],goods))
+	panel.open(Store.catalog(catalog,items,[0,0,10,0],goods))
 	panel.select(0)
 	panel.confirm()
 	assert(panel.purchase.disabled and not panel.events)
@@ -6154,8 +6158,9 @@ func check_packs():
 	var dialog = preload("res://ui/message_box.gd").new()
 	root.add_child(panel)
 	root.add_child(dialog)
-	driver.catalog = {1:[],2:[],3:[{1:"pkg",2:"Demo",3:"",5:false,6:20}]}
-	panel.open(preload("res://game/shop.gd").catalog(driver.catalog,{},[]))
+	driver.receive(50043,preload("res://infra/network/driver/proto.gd").encode("token_shop",
+		{1:[],2:[],3:[{1:"pkg",2:"Demo",3:"",5:false,6:20}]}),{})
+	panel.open(preload("res://game/shop.gd").catalog(driver.take_catalog(),{},[]))
 	panel.change(3)
 	panel.select(0)
 	assert(driver.request(panel.events.pop_front(),9)==[50200,"2024:pkg"])
@@ -6419,13 +6424,13 @@ func check_trade():
 		assert(box.content.text.contains("Visitor"))
 		box.reply(ok)
 		assert(driver.request(box.events.pop_front(),9)==[172,"9:93:3:8" if ok else "9:93:2:8"])
-		assert(driver.ticket==(8 if ok else -1))
+		assert(driver.current_ticket()==(8 if ok else -1))
 	driver.receive("-4:9:93:3",9,peers,prompts,tips)
-	assert(driver.partner==-1 and tips.pop_back().contains("quá xa"))
+	assert(driver.current_partner()==-1 and tips.pop_back().contains("quá xa"))
 	driver.receive("8:9:93:3",9,peers,prompts,tips)
-	assert(driver.partner==93)
+	assert(driver.current_partner()==93)
 	driver.receive("8:93:9:4",9,peers,prompts,tips)
-	assert(driver.partner==-1 and driver.ticket==-1)
+	assert(driver.current_partner()==-1 and driver.current_ticket()==-1)
 	box.free()
 
 func check_exchange():

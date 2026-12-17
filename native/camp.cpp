@@ -25,6 +25,7 @@ protected:
         ClassDB::bind_method(D_METHOD("stop"),&KtmCamp::stop);
         ClassDB::bind_method(D_METHOD("busy"),&KtmCamp::busy);
         ClassDB::bind_method(D_METHOD("target"),&KtmCamp::target);
+        ClassDB::bind_method(D_METHOD("showing"),&KtmCamp::showing);
         ClassDB::bind_method(D_METHOD("support","now","context"),&KtmCamp::support);
         ClassDB::bind_method(D_METHOD("choose","now","hero","points"),&KtmCamp::choose);
         ClassDB::bind_method(D_METHOD("tick","now","enabled","idle","progress","hero","points","approaching"),&KtmCamp::tick);
@@ -51,6 +52,7 @@ public:
     void stop() { camp.stop(); }
     bool busy() const { return camp.busy(); }
     int64_t target() const { return camp.target; }
+    bool showing() const { return camp.showing(); }
     // context: {invite, wine, buffed, zone, group, group_size, nearby: [[id, team]],
     //  goods: [[id, count, detail, kind]] or null}. {invites, wine (id or -1), missing}
     Dictionary support(int64_t now,const Dictionary& ctx) {

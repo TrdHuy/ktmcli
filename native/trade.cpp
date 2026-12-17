@@ -49,6 +49,7 @@ protected:
         ClassDB::bind_method(D_METHOD("snapshot","role"),&KtmTrade::snapshot);
         ClassDB::bind_method(D_METHOD("change","role","action","ticket","amount","item","locked","cash"),&KtmTrade::change);
         ClassDB::bind_method(D_METHOD("partner"),&KtmTrade::partner);
+        ClassDB::bind_method(D_METHOD("ticket"),&KtmTrade::ticket);
     }
 public:
     void clear() { trade.clear(); }
@@ -95,6 +96,7 @@ public:
         return text(trade.change(role,op,cash));
     }
     int64_t partner() const { return trade.partner(); }
+    int64_t ticket() const { return trade.ticket(); }
 };
 }
 void register_trade() { ClassDB::register_class<KtmTrade>(); }
