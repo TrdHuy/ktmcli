@@ -13,7 +13,7 @@ else()
     set(bridge_type SHARED)
 endif()
 add_library(ktmbridge ${bridge_type}
-    extension.cpp roles.cpp entry.cpp world_login.cpp server_switch.cpp skill_support.cpp skill_tree.cpp rating.cpp inspection.cpp travel.cpp spatial.cpp tasks.cpp commerce.cpp crafting.cpp forge.cpp battle.cpp draw.cpp calendar.cpp navigation.cpp framing.cpp protobuf.cpp message.cpp envelope.cpp
+    extension.cpp roles.cpp protocol.cpp trade.cpp entry.cpp world_login.cpp server_switch.cpp skill_support.cpp skill_tree.cpp rating.cpp inspection.cpp travel.cpp spatial.cpp tasks.cpp commerce.cpp crafting.cpp forge.cpp battle.cpp draw.cpp calendar.cpp navigation.cpp framing.cpp protobuf.cpp message.cpp envelope.cpp
     transport.cpp timing.cpp requests.cpp activity.cpp combat.cpp inventory.cpp welfare.cpp dialog.cpp population.cpp actor_turns.cpp mail.cpp social.cpp team.cpp groups.cpp)
 target_link_libraries(ktmbridge PRIVATE ktmcore::ktmcore godot-cpp)
 set_target_properties(ktmbridge PROPERTIES CXX_VISIBILITY_PRESET hidden)
