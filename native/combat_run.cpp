@@ -56,8 +56,27 @@ protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("select","now","book","school","learned","bars","clock","party","ready","pk_enemy"),
                              &KtmAid::select);
+        ClassDB::bind_method(D_METHOD("intervals"),&KtmAid::intervals);
     }
 public:
+    // The combat durations in milliseconds, by their GDScript names.
+    Dictionary intervals() const {
+        namespace ms = game::interval_ms;
+        Dictionary result;
+        result["LOOP"]=ms::loop;
+        result["MISS"]=ms::miss;
+        result["BUFF"]=ms::buff;
+        result["HEAL"]=ms::heal;
+        result["MEDICINE"]=ms::medicine;
+        result["FOOD"]=ms::food;
+        result["WINE"]=ms::wine;
+        result["MISSING"]=ms::missing;
+        result["DROP"]=ms::drop;
+        result["CLEAR_DROPS"]=ms::clear_drops;
+        result["CAMP"]=ms::camp;
+        result["INVITE"]=ms::invite;
+        return result;
+    }
     // party: {role, grouped, heal, revive, threshold, maximum, hero, members: [[id, hp, max, name]],
     //  players: [[id, point, hp, dead or null]], effects: [ids], server_effects: [ids] or null} or null.
     // {cast: [id, target] or null, notices, healer_at, positive_at}
