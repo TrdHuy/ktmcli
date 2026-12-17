@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "message.hpp"
 #include "spellbook.hpp"
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -375,9 +376,103 @@ public:
         return result;
     }
 };
+std::vector<int> int_list(const Variant& value,std::size_t limit=SIZE_MAX) {
+    std::vector<int> result;
+    if (value.get_type()!=Variant::ARRAY) return result;
+    const Array ids=value;
+    for (int i=0; i<ids.size() && std::size_t(i)<limit; ++i) result.push_back(int(int64_t(ids[i])));
+    return result;
+}
+template <class List> Array ids_of(const List& list) {
+    Array result;
+    for (auto& entry:list) result.append(entry.id);
+    return result;
+}
+template <class Map> Array sorted_keys(const Map& map) {
+    std::vector<std::int64_t> keys;
+    for (auto& entry:map) keys.push_back(entry.first);
+    std::ranges::sort(keys);
+    Array result;
+    for (auto key:keys) result.append(key);
+    return result;
+}
+
+// Skill and medicine pickers for automatic fighting, from ktmcore
+// gameplay/spells. Results are ids; names and icons are added by the host.
+class KtmAutomation : public RefCounted {
+    GDCLASS(KtmAutomation,RefCounted)
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("crystal_level","id"),&KtmAutomation::crystal_level);
+        ClassDB::bind_method(D_METHOD("crystal_allowed","id","minimum"),&KtmAutomation::crystal_allowed);
+        ClassDB::bind_method(D_METHOD("selections","ids","learned","book"),&KtmAutomation::selections);
+        ClassDB::bind_method(D_METHOD("applied","ids","book"),&KtmAutomation::applied);
+        ClassDB::bind_method(D_METHOD("choices","learned","book","school","items","directory","goods","saved"),
+                             &KtmAutomation::choices);
+    }
+public:
+    int64_t crystal_level(int64_t id) const { return game::automation::crystal_level(id); }
+    bool crystal_allowed(int64_t id,int64_t minimum) const { return game::automation::crystal_allowed(id,int(minimum)); }
+    Array selections(const Variant& ids,const Variant& rows,const Variant& book) const {
+        Array result;
+        const auto* spells=spells_from(book);
+        if (!spells) return result;
+        auto known=learned(rows);
+        for (auto id:game::automation::selections(int_list(ids),known,*spells)) result.append(id);
+        return result;
+    }
+    Array applied(const Variant& ids,const Variant& book) const {
+        Array result;
+        const auto* spells=spells_from(book);
+        if (!spells) return result;
+        for (auto id:game::automation::applied(int_list(ids,5),*spells)) result.append(id);
+        return result;
+    }
+    // items: known item ids; directory: [[id, hp, mp]] in directory order; goods: [[db, id, count, binding]];
+    // saved: [training, duel, hp id, mp id] or null.
+    // {skills, hp, mp, saved_skills, saved_hp, saved_mp} as id lists.
+    Dictionary choices(const Variant& rows,const Variant& book,const Array& kind,const Array& items,
+                       const Array& directory,const Array& stock,const Variant& saved) const {
+        Dictionary result;
+        const auto* spells=spells_from(book);
+        if (!spells) return result;
+        auto known=learned(rows);
+        game::Products products;
+        for (int i=0; i<items.size(); ++i) products.try_emplace(int64_t(items[i]));
+        std::vector<game::MedicineChoice> list;
+        for (int i=0; i<directory.size(); ++i) {
+            const Array row=directory[i];
+            list.push_back({int64_t(row[0]),bool(row[1]),bool(row[2])});
+        }
+        std::vector<ktmcore::protocol::Item> goods;
+        for (int i=0; i<stock.size(); ++i) {
+            const Array row=stock[i];
+            ktmcore::protocol::Item item{};
+            item.db=row[0];
+            item.id=row[1];
+            item.count=row[2];
+            item.binding=row[3];
+            goods.push_back(item);
+        }
+        std::optional<game::SavedChoices> previous;
+        if (saved.get_type()==Variant::ARRAY) {
+            const Array row=saved;
+            previous=game::SavedChoices{int_list(row[0]),int_list(row[1]),int64_t(row[2]),int64_t(row[3])};
+        }
+        auto picker=game::automation::choices(known,*spells,school(kind),products,list,goods,previous ? &*previous : nullptr);
+        result["skills"]=ids_of(picker.skills);
+        result["hp"]=ids_of(picker.hp);
+        result["mp"]=ids_of(picker.mp);
+        result["saved_skills"]=sorted_keys(picker.saved_skills);
+        result["saved_hp"]=sorted_keys(picker.saved_hp);
+        result["saved_mp"]=sorted_keys(picker.saved_mp);
+        return result;
+    }
+};
 } // namespace
 
 void register_combat_run() {
+    ClassDB::register_class<KtmAutomation>();
     ClassDB::register_class<KtmAid>();
     ClassDB::register_class<KtmCombatRun>();
     ClassDB::register_class<KtmCasting>();
