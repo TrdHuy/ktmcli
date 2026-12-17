@@ -3,9 +3,11 @@
 set -euo pipefail
 : "${G:?Set G to the Godot editor}" "${ANDROID_HOME:?Set ANDROID_HOME}"
 mkdir -p out
+cleanup=()
+trap 'for step in "${cleanup[@]}"; do eval "$step"; done' EXIT
 if [[ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
   signing=$(mktemp -d)
-  trap 'rm -f "$signing/local.keystore"; rmdir "$signing"' EXIT
+  cleanup+=('rm -f "$signing/local.keystore"; rmdir "$signing"')
   export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$signing/local.keystore"
   export GODOT_ANDROID_KEYSTORE_RELEASE_USER=qa
   GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$(openssl rand -hex 20)
@@ -15,6 +17,16 @@ if [[ -z "${GODOT_ANDROID_KEYSTORE_RELEASE_PATH:-}" ]]; then
     -storepass:env GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
 fi
 : "${GODOT_ANDROID_KEYSTORE_RELEASE_USER:?Set signing alias}" "${GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD:?Set signing password}"
+# KTM_ORIGIN bakes the single entry URL into this export only, for example
+# http://192.168.1.175:42980/ for LAN QA or an HTTPS origin for production.
+# Without it the APK keeps the local test origin used through adb reverse.
+if [[ -n "${KTM_ORIGIN:-}" ]]; then
+  plain='^https?://[][A-Za-z0-9.:-]+(/[A-Za-z0-9._~/-]*)?$'
+  [[ "$KTM_ORIGIN" =~ $plain ]] || { echo "KTM_ORIGIN is not a plain http(s) URL" >&2; exit 2; }
+  cp client/project.godot out/project.godot.package
+  cleanup+=('mv -f out/project.godot.package client/project.godot')
+  printf '\n[ktm_endpoint]\n\norigin="%s"\n' "$KTM_ORIGIN" >> client/project.godot
+fi
 "$G" --headless --path client --export-release Android "$PWD/out/field.apk"
 "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify out/field.apk
 shasum -a 256 out/field.apk | tee out/SHA256SUMS

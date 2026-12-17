@@ -61,7 +61,7 @@ class KtmTransport : public RefCounted {
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("configure", "port", "route", "ticket"), &KtmTransport::configure);
-        ClassDB::bind_method(D_METHOD("open", "port", "now"), &KtmTransport::open);
+        ClassDB::bind_method(D_METHOD("open", "port", "now", "host"), &KtmTransport::open, DEFVAL("127.0.0.1"));
         ClassDB::bind_method(D_METHOD("poll", "now"), &KtmTransport::poll);
         ClassDB::bind_method(D_METHOD("write", "bytes", "wall_ms"), &KtmTransport::write);
         ClassDB::bind_method(D_METHOD("read"), &KtmTransport::read);
@@ -83,7 +83,7 @@ public:
         return true;
     }
 
-    bool open(int port, std::uint64_t now) {
+    bool open(int port, std::uint64_t now, const String &host) {
         if (channel.is_valid()) {
             if (!ws.open(port, now)) return false;
             remote = "127.0.0.1:" + String::num_int64(port);
@@ -94,10 +94,10 @@ public:
             channel->close(-1);
             return false;
         }
-        if (!tcp.open(port, now)) return false;
-        remote = "127.0.0.1:" + String::num_int64(port);
+        if (host.is_empty() || !tcp.open(port, now)) return false;
+        remote = (host.contains(":") ? String("[") + host + String("]:") : host + String(":")) + String::num_int64(port);
         socket.instantiate();
-        if (socket->connect_to_host("127.0.0.1", port) == OK) return true;
+        if (socket->connect_to_host(host, port) == OK) return true;
         tcp.close(net::CloseReason::connect);
         socket->disconnect_from_host();
         return false;

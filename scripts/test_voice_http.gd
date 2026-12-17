@@ -64,7 +64,7 @@ func verify():
 	services.voice_service = voice
 	root.add_child(services)
 	services.voice_session(false)
-	driver.settings = {"sdk_port":4321}
+	driver.settings = {"sdk_port":4321,"sdk":"http://127.0.0.1:4321/"}
 	driver.role_id = 7
 	driver.role_name = "A"
 	driver.character = {37:2}

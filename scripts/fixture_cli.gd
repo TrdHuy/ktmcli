@@ -65,6 +65,7 @@ class Replay extends "res://infra/network/driver/session.gd":
 		settings = {"sdk_port":int(OS.get_environment("KTM_JOURNEY_SDK_PORT")),
 			"game_port":int(OS.get_environment("KTM_JOURNEY_GS_PORT")),
 			"login_marker":"fixture","verify_marker":"fixture"}
+		settings.sdk = "http://127.0.0.1:%d/"%settings.sdk_port
 		return settings.sdk_port>0 and settings.game_port>0
 
 	func open_server(verified:Dictionary) -> bool:
