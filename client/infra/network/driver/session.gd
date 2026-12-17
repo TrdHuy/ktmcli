@@ -574,7 +574,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [50003,50067,50068,50069,50070,50122,50130,50131,50133]:
 				var changed = honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50003 and changed:
-					hotkeys.pending.clear()
+					hotkeys.clear()
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)
 					population.changed = true
@@ -1049,7 +1049,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	trade.clear()
 	warehouse.clear()
 	stalls.clear()
-	hotkeys.pending.clear()
+	hotkeys.clear()
 	welfare.clear()
 	guild.clear()
 	family.clear()
