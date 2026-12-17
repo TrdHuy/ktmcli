@@ -1,5 +1,9 @@
 #include "message.hpp"
 #include <ktmcore/gameplay/shop.hpp>
+#include <ktmcore/gameplay/commerce.hpp>
+#include <ktmcore/gameplay/character_travel.hpp>
+#include <ktmcore/gameplay/motion.hpp>
+#include <deque>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 
@@ -179,4 +183,51 @@ public:
 };
 } // namespace
 
-void register_commerce() { ClassDB::register_class<KtmCommerce>(); }
+namespace {
+// Stall names seat or stand players. The core stops scratch movers; a mover
+// whose held flag dropped was stopped, and its seat tells whether it sells.
+class KtmStallPoses : public RefCounted {
+    GDCLASS(KtmStallPoses, RefCounted)
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("update","vendors","titles","players"),&KtmStallPoses::update);
+    }
+    static game::StallPoses::Names names(const Dictionary& source) {
+        game::StallPoses::Names result;
+        const Array keys = source.keys();
+        for (int i = 0; i < keys.size(); ++i)
+            result[int64_t(keys[i])] = ktmbridge::utf8(String(source[keys[i]]));
+        return result;
+    }
+public:
+    // vendors: {id: title}; titles: {id: stall title or ""}; players: {id: hp}.
+    // Returns {vendors, stops: {id: selling}}.
+    Dictionary update(const Dictionary& vendors, const Dictionary& titles, const Dictionary& players) const {
+        auto current = names(vendors);
+        std::deque<game::CharacterTravel> postures;
+        std::deque<game::Motion> motions;
+        game::StallPoses::Actors actors;
+        const Array ids = players.keys();
+        for (int i = 0; i < ids.size(); ++i) {
+            auto& posture = postures.emplace_back();
+            auto& motion = motions.emplace_back();
+            motion.held = true;
+            actors.emplace(int64_t(ids[i]),game::StallPoses::Actor{int64_t(players[ids[i]]),posture,motion});
+        }
+        game::StallPoses::update(current,names(titles),actors);
+        Dictionary next, stops;
+        for (auto& [id,title] : current) next[id] = String::utf8(title.c_str());
+        for (auto& [id,actor] : actors)
+            if (!actor.motion.held) stops[id] = actor.posture.seated;
+        Dictionary result;
+        result["vendors"] = next;
+        result["stops"] = stops;
+        return result;
+    }
+};
+} // namespace
+
+void register_commerce() {
+    ClassDB::register_class<KtmCommerce>();
+    ClassDB::register_class<KtmStallPoses>();
+}
