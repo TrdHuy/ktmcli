@@ -146,7 +146,7 @@ std::map<int,game::Faction> factions(const Dictionary& source) {
         const Array ids = subs.keys();
         for (int j = 0; j < ids.size(); ++j) {
             const Dictionary sub = subs[ids[j]];
-            faction.branches.push_back({String(ids[j]).to_int(),utf8(String(sub.get("Name",""))),{}});
+            faction.branches.push_back({int(String(ids[j]).to_int()),utf8(String(sub.get("Name",""))),{}});
         }
     }
     return result;
