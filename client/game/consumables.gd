@@ -1,13 +1,66 @@
 extends RefCounted
 
 const Intervals = preload("res://game/combat_intervals.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
+const Inventory = preload("res://game/inventory.gd")
 
 var next := 0
 var food_at := 0
 var warn_food := 0
 var warn_medicine := 0
+# ktmcore/gameplay: food and medicine choices come from ktmcore
+# gameplay/consumables. Item facts are read here.
+var mirror := Core.create("gameplay",&"KtmConsumables")
+
+# [id, name, usable, life growth or null, mana growth or null] for each id.
+static func products(items:Dictionary,ids:Array) -> Array:
+	var rows := []
+	var seen := {}
+	for id in ids:
+		if seen.has(id) or not items.has(str(id)):
+			continue
+		seen[id] = true
+		var item:Dictionary = items[str(id)]
+		var life = null
+		var mana = null
+		if item.get("MedicineProp") is Array:
+			for stat in item.MedicineProp:
+				if stat.MagicName=="lifegrow_v":
+					life = int(stat.Value)
+				elif stat.MagicName=="managrow_v":
+					mana = int(stat.Value)
+		rows.append([id,item.get("Name",""),Inventory.usable(item),life,mana])
+	return rows
+
+# [db id, item id, count, binding] for each goods row, or null.
+static func stock(goods) -> Variant:
+	if not goods is Array:
+		return null
+	return goods.map(func(row): return [row[1],row[2],row[9],row.get(10,0)])
 
 func tick(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
+	if not mirror:
+		return script_tick(now,session,items)
+	var config = null
+	var ids := []
+	if session.get("auto_config"):
+		var auto:Dictionary = session.auto_config[1]
+		config = [bool(auto[4]),bool(auto[1]),auto[12],auto[13],auto[2],auto[3]]
+		ids = [auto[12],auto[13]]
+	if session.goods is Array:
+		for row in session.goods:
+			ids.append(row[2])
+	var vitals:Dictionary = session.get("vitals",{})
+	var body = null if vitals.is_empty() else [vitals.values[0],vitals.values[1],vitals.limits[0],vitals.limits[1]]
+	var buffed:bool = session.get("effects") is Array and session.effects.any(func(buff): return buff[1]==100020)
+	var decided:Dictionary = mirror.tick(now,config,stock(session.goods),products(items,ids),buffed,body)
+	if Core.mode("gameplay")=="native":
+		return decided
+	var original := script_tick(now,session,items)
+	Core.check("gameplay","consumables",decided,original)
+	return original
+
+func script_tick(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
 	if now<next or not session.get("auto_config") or not session.goods is Array:
 		return {}
 	next = now+Intervals.MEDICINE
