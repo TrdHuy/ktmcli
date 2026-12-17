@@ -8,6 +8,7 @@ const Posture = preload("res://infra/network/driver/posture.gd")
 const Marks = preload("res://infra/network/driver/scene_marks.gd")
 const OtherRoles = preload("res://infra/network/driver/other_roles.gd")
 const Hotkeys = preload("res://infra/network/driver/hotkeys.gd")
+const Entity = preload("res://infra/network/driver/entity.gd")
 const RUNS := 3000
 
 var mode := Core.mode("scene")
@@ -111,6 +112,21 @@ func _initialize():
 			tested.clear()
 			plain.clear()
 		expect(roles[0],roles[1],"hotkeys role")
+		var name:String = Entity.POINTS.keys()[rng.randi_range(0,Entity.POINTS.size()-1)] if rng.randi_range(0,5) else "other"
+		var fields := {}
+		for tag in range(1,8):
+			fields[tag] = rng.randi_range(-9,9000)
+		expect(Entity.positions(name,fields),Entity.script_positions(name,fields),"positions")
+		var item := {14:{3:"Thợ"} if rng.randi_range(0,1) else {1:2}} if rng.randi_range(0,3) else {14:null}
+		expect(Entity.creator(item),Entity.script_creator(item),"creator")
+		var skill := {3:rng.randi_range(-1,300),4:rng.randi_range(0,9000),5:rng.randi_range(0,5000),6:rng.randi_range(-5,300)}
+		var ticks := rng.randi_range(0,20000)
+		expect(Entity.level(skill),Entity.script_level(skill),"skill level")
+		expect(Entity.cooling(skill,ticks),Entity.script_cooling(skill,ticks),"skill cooling")
+		var record := {1:rng.randi_range(-500,99999)}
+		expect(Entity.reputation(record),Entity.script_reputation(record),"reputation")
+		var team := {3:range(rng.randi_range(0,6))} if rng.randi_range(0,3) else {3:null}
+		expect(Entity.members(team),Entity.script_members(team),"members")
 	if failures:
 		print("FAIL scene_events %s %d of %d checks"%[mode,failures,checks])
 		quit(1)
