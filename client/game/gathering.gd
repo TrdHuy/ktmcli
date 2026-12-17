@@ -122,7 +122,7 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain,orde
 		var rows := []
 		for row in Registry.matches(Registry.Kind.GATHER,Registry.Family.SPRITE,points,order):
 			rows.append([row[1],row[2],Vector2(row[4],row[5])])
-		return core.tick(gather,now,code,hero,rows,busy,terrain.walkable),
+		return core.tick(gather,now,code,hero,rows,busy,terrain.walkable if terrain else Callable()),
 		script_tick.bind(now,code,hero,points,busy,terrain,order))
 
 func script_tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain,order:Variant=null) -> Dictionary:

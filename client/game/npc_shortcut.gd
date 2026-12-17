@@ -3,6 +3,7 @@ extends RefCounted
 const Registry = preload("res://game/actors/scene_objects.gd")
 
 const Coordinates = preload("res://game/world/coordinates.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
 
 const RANGE := 100.0
 const TALK := 50.0
@@ -12,7 +13,34 @@ var scan_at := 0
 var approaching := 0
 var destination := Vector2.ZERO
 
+# ktmcore/gameplay: the shortcut's decisions run in ktmcore
+# gameplay/interactions on the state kept here. The scene effects (stop the
+# activity, mark, select, face, walk) stay here and follow the decision.
+func state() -> Dictionary:
+	return {"target":target.duplicate(),"generation":generation,"scan_at":scan_at,"approaching":approaching,
+		"destination":destination}
+
+func apply(next:Dictionary):
+	target = next.target
+	generation = next.generation
+	scan_at = next.scan_at
+	approaching = next.approaching
+	destination = next.destination
+
+# NPC rows as [id, code, point, name] in display order.
+static func npc_rows(units:Array,order:Variant=null) -> Array:
+	var npcs := {}
+	for row in units:
+		if row.size()==7 and not row[6]:
+			npcs[row[0]] = row
+	return Registry.matches(Registry.Kind.NPC,Registry.Family.SPRITE,npcs,order).map(func(row):
+		return [row[0],row[1],Vector2(row[3],row[4]),str(row[2])])
+
 static func nearest(units:Array,hero:Vector2,order:Variant=null) -> Dictionary:
+	return Core.route("gameplay",&"KtmNpcShortcut","npc nearest",func(core): return core.nearest(npc_rows(units,order),hero),
+		script_nearest.bind(units,hero,order))
+
+static func script_nearest(units:Array,hero:Vector2,order:Variant=null) -> Dictionary:
 	var best := INF
 	var found := {}
 	var npcs := {}
@@ -29,6 +57,63 @@ static func nearest(units:Array,hero:Vector2,order:Variant=null) -> Dictionary:
 	return found
 
 func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionary:
+	var core = Core.stateless("gameplay",&"KtmNpcShortcut")
+	if not core:
+		return script_step(game,now,clicked,playing,selling)
+	var crowd = game.sprites.crowd
+	var order:Array = game.display_queue.npcs.ids
+	var path:Array = game.motion.path
+	# A click reaches any NPC; the label scan sees the displayed ones only.
+	var units := []
+	for row in crowd.units:
+		if row.size()==7 and not row[6]:
+			units.append([row[0],row[1],Vector2(row[3],row[4]),str(row[2])])
+	var scene := {"units":units,"labels":npc_rows(crowd.units,order if order else null),"generation":crowd.generation,"hero":game.hero,
+		"intent":game.pad.intent,"playing":playing,"online":game.online,"frozen":game.frozen,"selling":selling,
+		"alive":game.alive,"flying":game.is_flying(),"steer_allowed":game.conditions.steer_allowed(),
+		"striking":game.striking,"ready_to_move":game.ready_to_move(now),"action_allowed":game.conditions.action_allowed(),
+		"path_end":path.back() if path else null}
+	var decided:Dictionary = core.step(state(),scene,game.terrain.walkable,now,clicked)
+	if Core.mode("gameplay")!="native":
+		# The script step performs the scene effects once; compare its outcome.
+		var original := script_step(game,now,clicked,playing,selling)
+		var outcome = outcome_of(original)
+		var expected = outcome_of(decided)
+		var kept := state()
+		var mine:Dictionary = decided.state
+		if outcome=="other":
+			mine.approaching = kept.approaching
+			mine.destination = kept.destination
+		Core.check("gameplay","npc shortcut",[expected,mine],[outcome,kept])
+		return original
+	apply(decided.state)
+	if decided.has("warning"):
+		return {"warning":decided.warning}
+	if not decided.has("selected"):
+		return {}
+	var id:int = decided.selected
+	game.interrupt_activity()
+	game.ground.mark_target(now)
+	game.sprite_index.select_npc(id)
+	if decided.has("npc"):
+		crowd.watch(id,game.hero,now)
+		return {"npc":id}
+	if not decided.has("walk"):
+		return {}
+	var route:Dictionary = game.walk_to(decided.walk)
+	if route.has("path") and game.motion.path:
+		apply(core.walked(state(),id,game.motion.path.back()))
+	return route
+
+# A walk's own result, a path or the router's warning, counts as other.
+const GUARDS := ["Trong trạng thái bán hàng không thể thao tác!","Đang trong trạng thái bị khống chế, không thể thao tác!"]
+static func outcome_of(result:Dictionary) -> String:
+	if result.has("npc"):
+		return "npc"
+	var warning = result.get("warning")
+	return warning if warning in GUARDS else "other"
+
+func script_step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionary:
 	var crowd = game.sprites.crowd
 	if not playing or not game.online or game.frozen or generation!=crowd.generation:
 		target = {}
@@ -43,7 +128,7 @@ func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionar
 		clicked = 0
 	if now>=scan_at:
 		var order:Array = game.display_queue.npcs.ids
-		target = nearest(crowd.units,game.hero,order if order else null)
+		target = script_nearest(crowd.units,game.hero,order if order else null)
 		scan_at = now+1000
 	if not clicked and not approaching:
 		return {}
