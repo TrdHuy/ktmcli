@@ -1,10 +1,67 @@
 extends RefCounted
 
+const Core = preload("res://infra/network/driver/core_mode.gd")
+
 const PORTRAIT := 50055
 const STAMINA := 50056
 const PROFESSION := 50057
 
+# ktmcore/scene: every update is decided by ktmcore state/updates, which
+# returns the field writes. Rows are shared with the scene, so they are
+# written in place. compare runs the core on copies and checks the rows.
 static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections=null) -> Array:
+	var core = Core.stateless("scene",&"KtmCharacter")
+	if not core:
+		return script_apply(command,body,player,others,inspections)
+	if Core.mode("scene")=="native":
+		return core_apply(core,command,body,player,others,inspections)
+	var mine := player.duplicate(true)
+	var theirs := others.duplicate(true)
+	var seen = [] if inspections!=null else null
+	var decided := core_apply(core,command,body,mine,theirs,seen)
+	var original := script_apply(command,body,player,others,inspections)
+	Core.check("scene","update %d"%command,[decided,mine,theirs,seen],
+		[original,player,others,inspections.slice(inspections.size()-seen.size()) if seen!=null else null])
+	return original
+
+# writes: [kind (0 role or player, 1 monster), id, path, value]
+static func write(writes:Array,player:Dictionary,peers:Dictionary,bots:Dictionary={},monsters:Dictionary={}):
+	for change in writes:
+		var target = monsters.get(change[1])
+		if change[0]==0:
+			target = player if change[1]==player.get(1) and not player.is_empty() else peers.get(change[1],bots.get(change[1]))
+		if target==null:
+			continue
+		var path:Array = change[2]
+		for i in path.size()-1:
+			target = target[path[i]]
+		target[path.back()] = change[3]
+
+static func core_apply(core:RefCounted,command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections) -> Array:
+	if player.is_empty():
+		return []
+	if command==166:
+		const Proto = preload("res://infra/network/driver/proto.gd")
+		var values = Proto.decode("sprite_life_change_data",Proto.unwrap(body),[1])
+		if values!=null:
+			write(core.apply(166,values,player,others,{}).writes,player,others)
+		return []
+	if command not in [138,170,141,PORTRAIT,STAMINA,PROFESSION]:
+		return []
+	var result:Dictionary = core.text(command,body.get_string_from_utf8(),player,others,PackedInt64Array())
+	write(result.writes,player,others)
+	if result.portrait!=null and inspections!=null:
+		inspections.append([PORTRAIT,result.portrait[0],result.portrait[1]])
+	var notices := []
+	for gain in result.gains:
+		match gain[0]:
+			4: notices.append("Tinh lực +%d"%gain[1])
+			5: notices.append("Hoạt lực +%d"%gain[1])
+			6: notices.append("Kinh nghiệm +%d"%gain[1])
+			_: notices.append({"currency":gain[0],"amount":gain[1]})
+	return notices
+
+static func script_apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections=null) -> Array:
 	if player.is_empty():
 		return []
 	if command in [138,170]:
