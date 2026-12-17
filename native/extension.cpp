@@ -30,6 +30,7 @@ void register_interactions();
 void register_quest_trace();
 void register_submission();
 void register_bag_grid();
+void register_conversions();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -109,6 +110,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_quest_trace();
         register_submission();
         register_bag_grid();
+        register_conversions();
         register_protocol();
         register_trade();
         register_storage();
