@@ -653,53 +653,53 @@ scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_control_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_core_activity.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_actor_turns.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac	-
-scripts/test_core_battle.gd	M7	ktmcli/tests	PARITY_PASS	scripts/test_core_battle.gd | ktmcore e1019cc	-
-scripts/test_core_calendar.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_calendar.gd | ktmcore e6428e0	-
+scripts/test_core_actor_turns.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac · native/check_runtime.sh actor_turns (compare + native, 18a718c2)	-
+scripts/test_core_battle.gd	M7	ktmcli/tests	INTEGRATED	scripts/test_core_battle.gd | ktmcore e1019cc · native/check_runtime.sh battle (compare + native, 18a718c2)	-
+scripts/test_core_calendar.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_calendar.gd | ktmcore e6428e0 · native/check_runtime.sh calendar (compare + native, 18a718c2)	-
 scripts/test_core_clock.gd	M3	ktmcli/tests	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_combat.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_combat_frames.gd	M3	ktmcli/tests	INTEGRATED	native/check_runtime.sh combat_frames · ktmcore 9ae95acd | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_commerce.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_commerce.gd | ktmcore 9af3105	-
-scripts/test_core_contacts.gd	M5	ktmcli/tests	PARITY_PASS	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d	-
-scripts/test_core_crafting.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_crafting.gd | ktmcore 9af3105	-
-scripts/test_core_dates.gd	M2	ktmcli/tests	PARITY_PASS	scripts/test_core_dates.gd | ktmcore 866e586	-
+scripts/test_core_commerce.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_commerce.gd | ktmcore 9af3105 · native/check_runtime.sh commerce (compare + native, 18a718c2)	-
+scripts/test_core_contacts.gd	M5	ktmcli/tests	INTEGRATED	native/social.cpp | scripts/test_core_contacts.gd · a8bee4d · native/check_runtime.sh contacts (compare + native, 18a718c2)	-
+scripts/test_core_crafting.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_crafting.gd | ktmcore 9af3105 · native/check_runtime.sh crafting (compare + native, 18a718c2)	-
+scripts/test_core_dates.gd	M2	ktmcli/tests	INTEGRATED	scripts/test_core_dates.gd | ktmcore 866e586 · native/check_runtime.sh dates (compare + native, 18a718c2)	-
 scripts/test_core_dialog.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/1ec73d0d0452f8ad2f0c4ef44eef09209f6a62fc | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_direct.gd	M2	ktmcli/tests	PARITY_PASS	scripts/test_core_direct.gd | ktmcore e1019cc	-
-scripts/test_core_draw.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_draw.gd | ktmcore e6428e0	-
+scripts/test_core_direct.gd	M2	ktmcli/tests	INTEGRATED	scripts/test_core_direct.gd | ktmcore e1019cc · native/check_runtime.sh direct (compare + native, 18a718c2)	-
+scripts/test_core_draw.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_draw.gd | ktmcore e6428e0 · native/check_runtime.sh draw (compare + native, 18a718c2)	-
 scripts/test_core_entry.gd	M4	ktmcli/tests	INTEGRATED	native/entry.cpp | a8bee4d · native/check_runtime.sh entry	-
-scripts/test_core_envelope.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	-
-scripts/test_core_forge.gd	M9	ktmcli/tests	PARITY_PASS	scripts/test_core_forge.gd | ktmcore 9af3105	-
-scripts/test_core_framing.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md	-
-scripts/test_core_gear.gd	M9	ktmcli/tests	PARITY_PASS	native/rating.cpp | scripts/test_core_gear.gd · a8bee4d	-
-scripts/test_core_goods.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_goods.gd | ktmcore 9af3105	-
-scripts/test_core_groups.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_groups.gd | ktmcore 9af3105	-
+scripts/test_core_envelope.gd	M2	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md · native/check_runtime.sh DIRECT (compare + native đạt)	-
+scripts/test_core_forge.gd	M9	ktmcli/tests	INTEGRATED	scripts/test_core_forge.gd | ktmcore 9af3105 · native/check_runtime.sh forge (compare + native, 18a718c2)	-
+scripts/test_core_framing.gd	M2	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/77b81513658d75077861cb28a350b176fd0fb0f2 | docs/migration/core-m2.md · native/check_runtime.sh framing (compare + native, 18a718c2)	-
+scripts/test_core_gear.gd	M9	ktmcli/tests	INTEGRATED	native/rating.cpp | scripts/test_core_gear.gd · a8bee4d · native/check_runtime.sh gear (compare + native, 18a718c2)	-
+scripts/test_core_goods.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_goods.gd | ktmcore 9af3105 · native/check_runtime.sh goods (compare + native, 18a718c2)	-
+scripts/test_core_groups.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_groups.gd | ktmcore 9af3105 · native/check_runtime.sh groups (compare + native, 18a718c2)	-
 scripts/test_core_inventory.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/58e015b675cecaef25aaf77478980b41ca907862 | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_legacy.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh legacy	-
 scripts/test_core_lifecycle.gd	M4	ktmcli/tests	INTEGRATED	6df97c13 · native/check_runtime.sh lifecycle	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_navigation.gd	M6	ktmcli/tests	PARITY_PASS	docs/migration/core-m3.md · 824b1eb	-
+scripts/test_core_navigation.gd	M6	ktmcli/tests	INTEGRATED	docs/migration/core-m3.md · 824b1eb · native/check_runtime.sh navigation (compare + native, 18a718c2)	-
 scripts/test_core_orders.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh orders	-
-scripts/test_core_population.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_population.gd | ktmcore 866e586	-
-scripts/test_core_protobuf.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md	-
+scripts/test_core_population.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_population.gd | ktmcore 866e586 · native/check_runtime.sh population (compare + native, 18a718c2)	-
+scripts/test_core_protobuf.gd	M2	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/9e8f94bbb2e542c68fe29babb4102540e67089b0 | docs/migration/core-m2.md · native/check_runtime.sh DIRECT (compare + native đạt)	-
 scripts/test_core_protocol.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh protocol	-
 scripts/test_core_pulse.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_pulse.gd | ktmcore e1019cc | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_resource_blocks.gd	M2	ktmcli/tests	PARITY_PASS	native/check_runtime.sh resource_blocks · ktmcore a7e9d325	-
+scripts/test_core_resource_blocks.gd	M2	ktmcli/tests	INTEGRATED	native/check_runtime.sh resource_blocks · ktmcore a7e9d325 · native/check_runtime.sh resource_blocks (compare + native, 18a718c2)	-
 scripts/test_core_roles.gd	M4	ktmcli/tests	INTEGRATED	2d6ae0fe · native/check_runtime.sh roles	-
 scripts/test_core_server_switch.gd	M4	ktmcli/tests	INTEGRATED	ktmcore 9af3105 · native/check_runtime.sh server_switch	-
 scripts/test_core_service_io.gd	M3	ktmcli/tests	INTEGRATED	native/check_runtime.sh service_io · ktmcore 9d698204 | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_session.gd	M4	ktmcli/tests	INTEGRATED	0fda034f 6df97c13 · native/check_runtime.sh session	-
 scripts/test_core_shop.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh shop	-
-scripts/test_core_skill_support.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 487e2c7	-
-scripts/test_core_skill_tree.gd	M7	ktmcli/tests	PARITY_PASS	docs/migration/core-runtime.md · 77a3ca1	-
+scripts/test_core_skill_support.gd	M7	ktmcli/tests	INTEGRATED	docs/migration/core-runtime.md · 487e2c7 · native/check_runtime.sh skill_support (compare + native, 18a718c2)	-
+scripts/test_core_skill_tree.gd	M7	ktmcli/tests	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 · native/check_runtime.sh skill_tree (compare + native, 18a718c2)	-
 scripts/test_core_social.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/7e4e3566b970ea22bc5d731787503072fa7b669e | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_spatial.gd	M6	ktmcli/tests	PARITY_PASS	native/check_runtime.sh spatial · ktmcore a7e9d325	-
+scripts/test_core_spatial.gd	M6	ktmcli/tests	INTEGRATED	native/check_runtime.sh spatial · ktmcore a7e9d325 · native/check_runtime.sh spatial (compare + native, 18a718c2)	-
 scripts/test_core_stalls.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh stalls	-
-scripts/test_core_tasks.gd	M8	ktmcli/tests	PARITY_PASS	native/tasks.cpp | scripts/test_core_tasks.gd · 647ecf9	-
-scripts/test_core_team.gd	M5	ktmcli/tests	PARITY_PASS	scripts/test_core_team.gd | ktmcore 9af3105	-
+scripts/test_core_tasks.gd	M8	ktmcli/tests	INTEGRATED	native/tasks.cpp | scripts/test_core_tasks.gd · 647ecf9 · native/check_runtime.sh tasks (compare + native, 18a718c2)	-
+scripts/test_core_team.gd	M5	ktmcli/tests	INTEGRATED	scripts/test_core_team.gd | ktmcore 9af3105 · native/check_runtime.sh team (compare + native, 18a718c2)	-
 scripts/test_core_trade.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh trade	-
 scripts/test_core_transport.gd	M3	ktmcli/tests	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md | ba1fbba5 · native/check_runtime.sh	-
-scripts/test_core_travel.gd	M6	ktmcli/tests	PARITY_PASS	native/travel.cpp | scripts/test_core_travel.gd · a8bee4d	-
-scripts/test_core_typed.gd	M2	ktmcli/tests	PARITY_PASS	native/check_runtime.sh typed · ktmcore 9d698204	-
+scripts/test_core_travel.gd	M6	ktmcli/tests	INTEGRATED	native/travel.cpp | scripts/test_core_travel.gd · a8bee4d · native/check_runtime.sh travel (compare + native, 18a718c2)	-
+scripts/test_core_typed.gd	M2	ktmcli/tests	INTEGRATED	native/check_runtime.sh typed · ktmcore 9d698204 · native/check_runtime.sh typed (compare + native, 18a718c2)	-
 scripts/test_core_warehouse.gd	M3	ktmcli/tests	INTEGRATED	ba1fbba5 · native/check_runtime.sh warehouse	-
 scripts/test_core_welfare.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_welfare.gd | ktmcore e1019cc | ba1fbba5 · native/check_runtime.sh	-
 scripts/test_core_world_login.gd	M4	ktmcli/tests	INTEGRATED	native/world_login.cpp | a8bee4d · native/check_runtime.sh world_login	-
@@ -840,4 +840,4 @@ scripts/test_windows_vectors.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_click.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_sprites.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_zone_interface.gd	M10	ktmcli/tests	TODO	-	-
-scripts/windows_vectors.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md	Assets/Tests/Editor/WindowsCryptoTests.cs|tests/ClientBaseline/WindowsCryptoTests.cs|tools/WebGLProbe/CodecProbe.cs
+scripts/windows_vectors.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md · chỉ chạy khi có bộ vector Windows; giữ PARITY_PASS	Assets/Tests/Editor/WindowsCryptoTests.cs|tests/ClientBaseline/WindowsCryptoTests.cs|tools/WebGLProbe/CodecProbe.cs
