@@ -6,7 +6,7 @@ log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
+    suites=(roles typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -19,7 +19,9 @@ for mode in compare native; do
             grep -E 'ERROR:|mismatch|missing extension' "$log" | head -12
             exit 1
         fi
-        if [[ $suite == typed ]]; then
+        if [[ $suite == roles ]]; then
+            grep -F "PASS roles $mode" "$log"
+        elif [[ $suite == typed ]]; then
             grep -F "PASS typed $mode" "$log"
         elif [[ $suite == service_io ]]; then
             grep -F "PASS service_io $mode" "$log"
