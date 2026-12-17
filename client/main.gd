@@ -16,6 +16,8 @@ var crystals = preload("res://game/crystals.gd").new()
 var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
 var started := false
+# Set while the startup network dialog waits for its only button.
+var network_pending := false
 var world_tab_open := false
 var waiting := false
 var previous := ""
@@ -48,7 +50,14 @@ func _ready():
 	infra.perf.mark("first_screen")
 	ui.form.login_logo.texture = initial.get("role_intro_logo.png")
 	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
-	infra.start_update(config)
+	var reachability := preload("res://infra/platform/reachability.gd").status()
+	print("NETWORK_STATUS ",reachability)
+	var network := preload("res://app/boot/network_gate.gd").dialog(reachability)
+	if network:
+		network_pending = true
+		ui.client_dialog.present(network)
+	else:
+		infra.start_update(config)
 
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and game:
@@ -335,6 +344,13 @@ func handle(intent:Dictionary):
 				if action.get("quit",false):
 					if not action.store.is_empty():
 						OS.shell_open(action.store)
+					get_tree().quit()
+		"answer_network":
+			if not started and network_pending:
+				network_pending = false
+				if intent.accepted:
+					infra.start_update(flow.config())
+				else:
 					get_tree().quit()
 		"answer_update":
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:

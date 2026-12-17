@@ -1,6 +1,7 @@
 script	milestone	destination	state	evidence	unity_sources
 client/app/access.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
 client/app/boot/config.gd	M10	ktmcli/app	TODO	-	-
+client/app/boot/network_gate.gd	M10	ktmcore/session	INTEGRATED	scripts/test_network_gate.gd	-
 client/app/boot/store_update.gd	M10	ktmcli/app	TODO	-	-
 client/app/client_dialog.gd	M10	ktmcli/app	TODO	-	-
 client/app/flow.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
@@ -283,6 +284,7 @@ client/infra/network/endpoint.gd	M3	ktmcli/infra	INTEGRATED	scripts/test_endpoin
 client/infra/network/loopback.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/network/session.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_lifecycle.gd | ktmcore cd14b55 3387a09 | 6df97c13 · native/check_runtime.sh lifecycle	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
 client/infra/platform/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FPSCounter.cs
+client/infra/platform/reachability.gd	M10	ktmcli/platform	INTEGRATED	scripts/test_network_gate.gd	-
 client/infra/platform/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/services.gd	M10	ktmcli/infra	TODO	-	-
 client/main.gd	M10	ktmcli/main	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_GameResDownload.cs|Assets/Scripts/FSPlay/MainGame.cs
@@ -791,6 +793,7 @@ scripts/test_mini_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_tasks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_money_prompt.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_nearby.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_network_gate.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_number_prompt.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_offer_numbers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_pack_directory.gd	M10	ktmcli/tests	TODO	-	-

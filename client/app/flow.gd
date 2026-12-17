@@ -89,7 +89,7 @@ func script_decide(intent:Dictionary) -> String:
 		"retry_scene_pack":
 			if phase=="playing" and intent.get("serial") is int and intent.serial>0:
 				return intent.op
-		"answer_update","answer_app_update":
+		"answer_update","answer_app_update","answer_network":
 			if intent.get("accepted") is bool:
 				return intent.op
 		"outfit","retry":
