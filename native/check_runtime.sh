@@ -5,10 +5,16 @@ cd "$(dirname "$0")/.."
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 # Suites that only print "PASS <suite> <mode>".
-PLAIN=(roles protocol trade warehouse)
+PLAIN=(roles protocol trade warehouse stalls)
+# Existing client scripts that also run in both modes after a suite.
+declare -A RELATED=(
+    [trade]="test_exchange_flow test_interaction_guards"
+    [warehouse]="test_money_prompt"
+    [stalls]="test_player_shop test_stall_name test_shop_lifetime"
+)
 suites=("$@")
 if (( ! ${#suites[@]} )); then
-    suites=(roles protocol trade warehouse typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
+    suites=(roles protocol trade warehouse stalls typed service_io spatial resource_blocks combat_frames calendar draw dates direct battle pulse forge crafting commerce tasks framing navigation skill_support clock skill_tree entry gear world_login travel contacts team groups goods server_switch welfare lua_dialog population actor_turns)
 fi
 for name in "${suites[@]}"; do
     [[ $name =~ ^[a-z_]+$ && -f scripts/test_core_$name.gd ]] || { echo "Unknown suite $name" >&2; exit 2; }
@@ -108,5 +114,15 @@ for mode in compare native; do
             grep -Fq "KTM_FRAME $mode RX" "$log"
             grep -F "PASS core framing parity" "$log"
         fi
+        for extra in ${RELATED[$suite]:-}; do
+            python3 native/runtime.py "$mode" "$G" --headless --path client --quit-after 3000 \
+                --script "$PWD/scripts/$extra.gd" >"$log" 2>&1 || { cat "$log"; exit 1; }
+            if grep -Eq 'ERROR:|mismatch|missing extension' "$log" || ! grep -q '^PASS' "$log"; then
+                echo "FAIL $extra $mode"
+                grep -E 'ERROR:|mismatch|missing extension' "$log" | head -12
+                exit 1
+            fi
+            echo "PASS $extra $mode"
+        done
     done
 done
