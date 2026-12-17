@@ -242,6 +242,8 @@ func take_status() -> Array:
 	return result
 
 
+const REFUSALS := {1:"Túi đã đầy, không thể tháo trang bị!",2:"Túi đã đầy!"}
+
 func inventory_frame(command:int,body:PackedByteArray):
 	var event := {}
 	if command==130:
@@ -259,6 +261,9 @@ func inventory_frame(command:int,body:PackedByteArray):
 			event = {"amount":0,"reload":true}
 	elif command==131:
 		event = bag_updates.change(character,body)
+		if event.has("refusal"):
+			tips.append(REFUSALS[event.refusal])
+			return
 		if event.is_empty():
 			event = warehouse.change(character,body)
 			if event and event.row[7]==1:
@@ -1555,7 +1560,12 @@ func send_conversion(data:Dictionary) -> bool:
 
 func map_change(payload:PackedByteArray):
 	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
-	if message==null or message[1]!=role_id:
+	if message==null:
+		# PlayZone_Network.cs closes the revival frame before decoding.
+		revival = {"close":true}
+		tips.append("Không thể chuyển bản đồ do dữ liệu truyền về bị lỗi!")
+		return
+	if message[1]!=role_id:
 		return
 	revival = {"close":true}
 	if message[7]!=5:

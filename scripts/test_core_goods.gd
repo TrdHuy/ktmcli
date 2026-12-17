@@ -69,6 +69,13 @@ func _initialize():
 	d.character[27] = [{1:42,2:250,3:-1,9:3}]
 	d.ingest(Frames.frame(131,Direct.write("item_delta",PackedInt32Array([-1,1,42,1,0,9,6,1]))))
 	assert(not d.take_bag() and d.character[27][0][9]==3)
+	# Refused changes are announced even for an unknown item and leave the bag alone.
+	d.tips.clear()
+	for state in [-1000,-3,-4]:
+		d.ingest(Frames.frame(131,Direct.write("item_delta",PackedInt32Array([state,2,99,-1,0,0,0,0]))))
+	assert(d.tips==["Túi đã đầy, không thể tháo trang bị!","Túi đã đầy!"])
+	assert(not d.take_bag() and d.character[27][0][9]==3)
+	d.tips.clear()
 	d.ingest(Frames.frame(131,delta(4,42,-1,0,11)))
 	assert(d.take_bag()[0].amount==8 and d.character[27][0][11]==6)
 	d.drop()
