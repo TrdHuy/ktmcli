@@ -27,6 +27,7 @@ void register_supplies();
 void register_spellbook();
 void register_combat_run();
 void register_interactions();
+void register_quest_trace();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -103,6 +104,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_spellbook();
         register_combat_run();
         register_interactions();
+        register_quest_trace();
         register_protocol();
         register_trade();
         register_storage();

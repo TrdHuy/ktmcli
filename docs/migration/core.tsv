@@ -105,7 +105,7 @@ client/game/prize_draw.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-run
 client/game/profile_gear.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/inspection.cpp | tests/gameplay/inspection.cpp | docs/migration/core-runtime.md · a8bee4d | QA: gear · docs/migration/core-runtime.md	-
 client/game/quest_casting.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/game/quest_resident.gd	M8	ktmcore/gameplay	INTEGRATED	native/interactions.cpp KtmQuestResident | native/check_runtime.sh quest_resident · 0e85bb49	-
-client/game/quest_trace.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
+client/game/quest_trace.gd	M8	ktmcore/gameplay	INTEGRATED	native/quest_trace.cpp KtmQuestTrace | native/check_runtime.sh quest_trace	-
 client/game/quick_items.gd	M7	ktmcore/gameplay	INTEGRATED	native/supplies.cpp | native/check_runtime.sh supplies · 3994fa78	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap_QuickMedicineBox.cs
 client/game/quickbar.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_CooldownMng.cs
 client/game/radar.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMinimapReference.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FollowTarget.cs
@@ -694,6 +694,7 @@ scripts/test_core_automation.gd	M7	ktmcli/tests	INTEGRATED	bed0f71e · native/ch
 scripts/test_core_intervals.gd	M7	ktmcli/tests	INTEGRATED	eae8d06f · native/check_runtime.sh intervals	-
 scripts/test_core_gathering.gd	M8	ktmcli/tests	INTEGRATED	7c6b564e · native/check_runtime.sh gathering	-
 scripts/test_core_quest_resident.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh quest_resident	-
+scripts/test_core_quest_trace.gd	M8	ktmcli/tests	INTEGRATED	native/check_runtime.sh quest_trace	-
 scripts/test_core_npc_shortcut.gd	M8	ktmcli/tests	INTEGRATED	0e85bb49 · native/check_runtime.sh npc_shortcut	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
