@@ -38,6 +38,7 @@ protected:
         ClassDB::bind_method(D_METHOD("purchase","role","id","count","group","store","coupon"),&KtmShop::purchase);
         ClassDB::bind_method(D_METHOD("pack","id"),&KtmShop::pack);
         ClassDB::bind_method(D_METHOD("top_up","text"),&KtmShop::top_up);
+        ClassDB::bind_method(D_METHOD("tab"),&KtmShop::tab);
     }
 public:
     void open(const Dictionary& tab) { if (auto data = object(tab)) shop.open(std::move(*data)); }
@@ -54,6 +55,7 @@ public:
         result["tab"] = dictionary(view->tab);
         return result;
     }
+    Dictionary tab() const { return dictionary(shop.tab()); }
     Dictionary take_catalog() {
         auto data = shop.take_catalog();
         return data ? dictionary(*data) : Dictionary();

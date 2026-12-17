@@ -22,6 +22,7 @@ static func catalogs(source:Dictionary,items:Dictionary,automation,food,camp,sto
 	var meals := []
 	var drinks := []
 	var state := {"auto_config":{1:{14:false},3:{8:true}},"effects":[],"zones":{1:{4:20022}}}
+	var clock := 0
 	for key in items:
 		var id := int(key)
 		var row := {1:id,2:id,9:1}
@@ -31,8 +32,9 @@ static func catalogs(source:Dictionary,items:Dictionary,automation,food,camp,sto
 		if result.uses:
 			meals.append(id)
 		state.goods = [row]
-		camp.wine_at = 0
-		if camp.support(0,state,items).has("wine"):
+		# Each check comes after the wine interval, so every item is offered.
+		clock += camp.Intervals.WINE
+		if camp.support(clock,state,items).has("wine"):
 			drinks.append(id)
 	var picks:Dictionary = automation.choices([],{},{},{},0,0,items,bag,{})
 	for key in ["hp","mp"]:

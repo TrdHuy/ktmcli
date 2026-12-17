@@ -36,7 +36,8 @@ static func products(items:Dictionary,ids:Array) -> Array:
 static func stock(goods) -> Variant:
 	if not goods is Array:
 		return null
-	return goods.map(func(row): return [row[1],row[2],row[9],row.get(10,0)])
+	# Fixtures and partial updates may leave out the db id or the count.
+	return goods.map(func(row): return [row.get(1,0),row.get(2,0),row.get(9,0),row.get(10,0)])
 
 func tick(now:int,session:Dictionary,items:Dictionary) -> Dictionary:
 	if not mirror:

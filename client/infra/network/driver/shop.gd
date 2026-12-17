@@ -201,6 +201,15 @@ func script_request(data:Dictionary,role:int,goods=null) -> Array:
 					return [129,"%d:%d"%[role,data.id]]
 	return []
 
+# The open tab without consuming a snapshot, read through the core in native mode.
+func current_tab() -> Dictionary:
+	if not bridge:
+		return tab
+	if not native():
+		Core.check("shop","tab",bridge.tab(),tab)
+		return tab
+	return bridge.tab()
+
 func take_catalog() -> Dictionary:
 	if not bridge:
 		return script_take_catalog()
