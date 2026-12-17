@@ -99,6 +99,27 @@ class Delayed extends Waiting:
 			return "0:".to_utf8_buffer()
 		return await super.request(command,body)
 
+# Reach a submitted request the way the form does, so the core sees it too.
+const VALID := {"user":"sampleuser012345","password":"Abcdefg!","repeat_password":"Abcdefg!","email":"qa@example.org",
+	"phone":"0912345678"}
+
+func answer(shown:Dictionary) -> String:
+	var text := ""
+	for i in 6:
+		if i in shown.marked:
+			text += shown.text[i]
+	return text
+
+func submit(access,mode:String):
+	var shown:Dictionary = access.step(mode,VALID)
+	assert(access.step("local",{"answer":answer(shown)}).submit==mode)
+
+# Recovery up to the submitted e-mail code.
+func submit_email(access):
+	submit(access,"recover")
+	assert(access.complete({"code":200,"message":null,"ticket":"t","expiry":60,"captcha":"sample".md5_text()}).page=="email")
+	assert(access.step("email",{"answer":"sample"}).submit=="email")
+
 func check_back(command:int,from_servers:bool):
 	var session := preload("res://infra/network/session.gd").new()
 	session.driver.free()
@@ -108,8 +129,9 @@ func check_back(command:int,from_servers:bool):
 	root.add_child(session)
 	if from_servers:
 		driver.history = History.new()
-		driver.directory.by_id = {1:{7:4}}
-		driver.directory.groups = [{}]
+		var server := {2:1,5:"Host",7:4}
+		assert(driver.directory.load_list(preload("res://infra/network/driver/proto.gd").encode("buff_server_list_data_ex",
+			{1:[server],2:[server],3:{2:1}})))
 		driver.settings = {"forwards":{"1":1}}
 		driver.verified_account = {"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}
 		session.phase = "servers"
@@ -209,12 +231,12 @@ func verify():
 	root.add_child(offline)
 	for down in [true,false]:
 		offline.down = down
-		access.intent = "register"
+		submit(access,"register")
 		reply = access.complete(await offline.account_request("register",request.fields))
 		assert(reply.dialog.title=="Lỗi đăng ký")
 		assert(reply.dialog.content.contains("kiểm tra lại mạng")==down)
 	offline.free()
-	access.intent = "register"
+	submit(access,"register")
 	reply = access.complete({"code":0})
 	form.render(reply)
 	assert(form.mode=="register" and form.links.visible and reply.dialog.title=="Đăng ký")
@@ -226,12 +248,14 @@ func verify():
 	assert(access.step("recover",request.fields).dialog.content=="Tên đăng nhập không hợp lệ!")
 	form.render({"page":"replace"})
 	assert(form.entries.password.visible and not form.entries.email.visible)
-	access.intent = "replace"
+	submit_email(access)
+	assert(access.complete({"code":200}).page=="replace")
+	assert(access.step("replace",VALID).submit=="replace")
 	reply = access.complete({"code":200})
 	form.render(reply)
 	assert(form.mode=="recover" and form.entries.email.visible and not form.entries.password.visible)
 	assert(reply.dialog.content=="Cập nhật mật khẩu thành công!")
-	access.intent = "email"
+	submit_email(access)
 	reply = access.complete({})
 	assert(reply.dialog.title=="Lỗi kết nối" and reply.page=="recover")
 	form.free()

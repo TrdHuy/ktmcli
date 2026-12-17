@@ -46,6 +46,9 @@ func verify():
 		var kind := "payment_verify_rep" if reply[1] else "payment_request_rep"
 		orders.response(Proto.encode(kind,reply[0]),reply[1])
 		same(orders.loading,"","idle")
+	# Absent string fields decode as null: no product or order, no message.
+	for reply in [{2:"incomplete"},{1:0,3:"gold"},{1:0,4:"ord2"}]:
+		same(orders.response(Proto.encode("payment_request_rep",reply),false),{},"absent fields")
 	same(orders.transaction,"ord","transaction")
 	var receipt := orders.receipt("r",context)
 	same(Proto.decode("recipe_verify",receipt)[3],"ord","receipt order")

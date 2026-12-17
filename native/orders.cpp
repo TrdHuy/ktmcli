@@ -68,8 +68,12 @@ public:
         std::optional<proto::OrderResult> result;
         if (row.get_type() == Variant::DICTIONARY) {
             const Dictionary r = row;
-            result = proto::OrderResult{r.get(1,0),ktmbridge::utf8(r.get(2,"")),ktmbridge::utf8(r.get(3,"")),
-                                        ktmbridge::utf8(r.get(4,""))};
+            // The decoder leaves an absent string field as null, which reads as empty.
+            auto field = [&](int key) {
+                const Variant value = r.get(key,Variant());
+                return value.get_type() == Variant::NIL ? std::string() : ktmbridge::utf8(value);
+            };
+            result = proto::OrderResult{r.get(1,0),field(2),field(3),field(4)};
         }
         const auto message = orders.response(verify,connected,empty,result);
         Dictionary out;

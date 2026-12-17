@@ -101,8 +101,9 @@ func verify():
 	sink.stalls.title = "T"
 	sink.stalls.mine = {2:9}
 	sink.stalls.other = {2:73}
-	sink.trade.ticket = 85
-	sink.trade.partner = 73
+	# Open exchange 85 with role 73: our request, then the partner's agreement.
+	for line in ["85:9:73:1","85:9:73:3"]:
+		sink.trade.receive(line,9,{73:{2:"B"}},[],[])
 	sink.duel.opponent = 73
 	sink.duel.hostile = {73:true}
 	sink.duel.attackers = [73]

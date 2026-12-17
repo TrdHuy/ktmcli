@@ -288,8 +288,8 @@ func lobby_heartbeat():
 		driver.role_id = role
 		driver.gate.waiting = role>0
 		driver.pulse.token = 64
-		driver.gate.start(Time.get_ticks_msec())
-		driver.gate.next_check = 0
+		# Start one period back, so the first heartbeat is due now.
+		driver.gate.start(Time.get_ticks_msec()-driver.gate.PERIOD)
 		var before := Time.get_ticks_msec()
 		assert(driver.check_role_connection())
 		assert(driver.timing.started.get(23,-1)>=before and peer.sent.size()==1)
@@ -303,7 +303,7 @@ func lobby_heartbeat():
 		assert(driver.check_role_connection() and driver.timing.half_trip>=0)
 		assert(driver.timing.half_trip<=(Time.get_ticks_msec()-before)/2)
 		driver.timing.started.clear()
-		driver.gate.next_check = 0
+		driver.gate.start(Time.get_ticks_msec()-driver.gate.PERIOD)
 		peer.reject = true
 		assert(not driver.check_role_connection() and not driver.timing.started.has(23))
 		driver.free()

@@ -23,6 +23,14 @@ func sent(id:int,owner:int):
 	recipe = id
 	profession = owner
 
+# The recipe awaiting its result, or -1.
+func pending_recipe() -> int:
+	if bridge and mode=="native":
+		return bridge.recipe()
+	if bridge and bridge.recipe()!=recipe:
+		push_error("KTM_GOODS mismatch craft recipe")
+	return recipe
+
 func clear():
 	if bridge:
 		bridge.clear()
