@@ -35,19 +35,34 @@ const wire::Value* find(const wire::Object& row,int32_t tag) {
     for (auto& [key,value]:row) if (key==tag) return &value;
     return nullptr;
 }
-// Nested objects are compared field by field so a host dictionary keeps its
-// identity; any other change replaces the value at that path.
+// Nested objects, and lists of the same length, are compared element by
+// element so host dictionaries keep their identity; any other change
+// replaces the value at that path.
+void diff(const wire::Value& before,const wire::Value& after,int64_t kind,int64_t id,const Array& path,Array& writes);
 void diff(const wire::Object& before,const wire::Object& after,int64_t kind,int64_t id,const Array& path,Array& writes) {
     for (auto& [tag,value]:after) {
-        auto old=find(before,tag);
-        if (old && *old==value) continue;
         Array next=path.duplicate();
         next.append(tag);
-        auto left=old ? std::get_if<wire::Object>(&old->data) : nullptr;
-        auto right=std::get_if<wire::Object>(&value.data);
-        if (left && right) diff(*left,*right,kind,id,next,writes);
+        if (auto old=find(before,tag)) diff(*old,value,kind,id,next,writes);
         else writes.append(Array::make(kind,id,next,to_variant(value)));
     }
+}
+void diff(const wire::Value& before,const wire::Value& after,int64_t kind,int64_t id,const Array& path,Array& writes) {
+    if (before==after) return;
+    auto left=std::get_if<wire::Object>(&before.data);
+    auto right=std::get_if<wire::Object>(&after.data);
+    if (left && right) return diff(*left,*right,kind,id,path,writes);
+    auto first=std::get_if<wire::List>(&before.data);
+    auto second=std::get_if<wire::List>(&after.data);
+    if (first && second && first->size()==second->size()) {
+        for (std::size_t i=0; i<first->size(); ++i) {
+            Array next=path.duplicate();
+            next.append(int64_t(i));
+            diff((*first)[i],(*second)[i],kind,id,next,writes);
+        }
+        return;
+    }
+    writes.append(Array::make(kind,id,path,to_variant(after)));
 }
 
 // The role and the peer or bot named by the packet, loaded from host rows.

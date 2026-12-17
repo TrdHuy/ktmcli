@@ -7,6 +7,7 @@ const Core = preload("res://infra/network/driver/core_mode.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
 const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+const Identity = preload("res://infra/network/driver/identity.gd")
 const RUNS := 4000
 
 var mode := Core.mode("scene")
@@ -86,6 +87,34 @@ func _initialize():
 			6:rng.randi_range(0,9),7:rng.randi_range(0,9)})
 		expect(SceneUpdates.refresh(relife,5,a[0],a[1],a[3],a[4]),SceneUpdates.script_refresh(relife,5,b[0],b[1],b[3],b[4]),"refresh")
 		expect([a,shared(a)],[b,shared(b)],"refreshed rows")
+		var tested := Identity.new()
+		var plain := Identity.new()
+		for honors in [tested,plain]:
+			honors.catalog = {"3":{},"4":{},"x":{}}
+		var code:int = [50003,50067,50068,50069,50070,50122,50133,50130,50131][rng.randi_range(0,8)]
+		var packet:PackedByteArray
+		var who:int = [5,6,11,9,0][rng.randi_range(0,4)]
+		match code:
+			50003: packet = Proto.encode("role_faction_changed",{1:who,2:rng.randi_range(0,9),3:rng.randi_range(0,4)})
+			50067: packet = Proto.encode("g2_c_role_title_changed",{1:who,2:"Danh %d"%run,3:"Bang"})
+			50068: packet = Proto.encode("g2_c_role_name_changed",{1:who,2:"Tên %d"%run})
+			50069: packet = Proto.encode("repute_info",{1:rng.randi_range(1,3),2:rng.randi_range(0,9),3:rng.randi_range(0,9)})
+			_:
+				var parts := [str(who) if code!=50131 else ["1","-1","0"][rng.randi_range(0,2)]]
+				for i in rng.randi_range(1,6):
+					parts.append([number(rng),"3","4","99999999999","007"][rng.randi_range(0,4)])
+				packet = ":".join(parts).to_utf8_buffer()
+		if rng.randi_range(0,1):
+			a[0][59] = [{1:1,2:0,3:0},{1:2,2:5,3:5}]
+			b[0][59] = [{1:1,2:0,3:0},{1:2,2:5,3:5}]
+		if rng.randi_range(0,2)==0:
+			a[0][63] = [3]
+			b[0][63] = [3]
+		var held = a[0].get(59)
+		expect(tested.apply(code,packet,a[0],a[1],a[3]),plain.script_apply(code,packet,b[0],b[1],b[3]),"identity %d"%code)
+		expect([a[0],a[1],a[3]],[b[0],b[1],b[3]],"identity rows %d"%code)
+		if held!=null:
+			expect(is_same(a[0].get(59),held),true,"repute list kept")
 		var id:int = [11,12,13,14][rng.randi_range(0,3)]
 		var hp := rng.randi_range(0,3)
 		var limit := rng.randi_range(-1,9)

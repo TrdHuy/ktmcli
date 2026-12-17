@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+const Core = preload("res://infra/network/driver/core_mode.gd")
+const Updates = preload("res://infra/network/driver/updates.gd")
 var catalog := {}
 
 # Peers are redrawn from the current nearby-role entry each frame. The
@@ -15,7 +17,43 @@ static func apply_school(body:PackedByteArray,role:Dictionary) -> bool:
 	role[31] = "-1_0"
 	return true
 
+# ktmcore/scene: school, ranks, repute, titles and names are decided by
+# ktmcore state/updates, which returns the field writes for the shared rows.
 func apply(command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,monsters:Dictionary):
+	if not role.has(1):
+		return
+	var core = Core.stateless("scene",&"KtmCharacter")
+	if not core:
+		return script_apply(command,body,role,peers,monsters)
+	if Core.mode("scene")=="native":
+		return core_apply(core,command,body,role,peers,monsters)
+	var rows := [role.duplicate(true),peers.duplicate(true),monsters.duplicate(true)]
+	var decided = core_apply(core,command,body,rows[0],rows[1],rows[2])
+	var original = script_apply(command,body,role,peers,monsters)
+	Core.check("scene","identity %d"%command,[decided,rows],[original,[role,peers,monsters]])
+	return original
+
+func core_apply(core:RefCounted,command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,monsters:Dictionary):
+	if command==50003:
+		var change = Proto.decode("role_faction_changed",Proto.unwrap(body),[1])
+		if not change:
+			return false
+		var result:Dictionary = core.apply(command,change,role,peers,monsters)
+		Updates.write(result.writes,role,peers,{},monsters)
+		return result.applied
+	if command in [50070,50122,50133,50130,50131]:
+		var titles := PackedInt64Array(catalog.keys().map(func(key): return int(key)))
+		Updates.write(core.text(command,body.get_string_from_utf8(),role,peers,titles).writes,role,peers)
+		return
+	var row
+	if command==50069:
+		row = Proto.decode("repute_info",body)
+	elif command in [50067,50068]:
+		row = Proto.decode("g2_c_role_name_changed" if command==50068 else "g2_c_role_title_changed",body,[1])
+	if row:
+		Updates.write(core.apply(command,row,role,peers,monsters).writes,role,peers,{},monsters)
+
+func script_apply(command:int,body:PackedByteArray,role:Dictionary,peers:Dictionary,monsters:Dictionary):
 	if not role.has(1):
 		return
 	if command==50003:
