@@ -45,6 +45,7 @@ AREAS = (
     "trade",
     "warehouse",
     "stalls",
+    "shop",
 )
 
 
