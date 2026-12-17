@@ -91,7 +91,7 @@ func _initialize():
 		var plain := Identity.new()
 		for honors in [tested,plain]:
 			honors.catalog = {"3":{},"4":{},"x":{}}
-		var code:int = [50003,50067,50068,50069,50070,50122,50133,50130,50131][rng.randi_range(0,8)]
+		var code:int = [50003,50067,50068,50069,50070,50122,50133,50130,50131,213][rng.randi_range(0,9)]
 		var packet:PackedByteArray
 		var who:int = [5,6,11,9,0][rng.randi_range(0,4)]
 		match code:

@@ -65,7 +65,7 @@ class Driver:
 		roll_gate()
 		return coin()
 
-	func enter() -> bool:
+	func enter(_in_game:=false) -> bool:
 		roll_gate()
 		map_id = rng.randi_range(1,3)
 		spawn = Vector2(rng.randi_range(1,9),rng.randi_range(1,9))
@@ -78,7 +78,9 @@ class Driver:
 	func resume_role() -> bool:
 		resume_state = {"role":5} if coin() else {}
 		route.pending = coin(3)
-		return coin()
+		var resumed := coin()
+		fatal = not resumed and coin(3)
+		return resumed
 
 	func check_role_connection() -> bool:
 		return not coin(4)

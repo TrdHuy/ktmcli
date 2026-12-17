@@ -215,9 +215,11 @@ func perform(op:String,data:Dictionary):
 			settle("resume")
 			var resumed:bool = await driver.resume_role()
 			if life:
-				life.resumed(resumed,not driver.resume_state.is_empty())
+				life.resumed(resumed,not driver.resume_state.is_empty(),driver.fatal)
 			if resumed:
 				state = "loading_region"
+			elif driver.fatal:
+				state = "resource_error"
 			else:
 				state = "guest" if driver.resume_state.is_empty() else "disconnected"
 			settle("resumed")
