@@ -5,7 +5,8 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/vector2.hpp>
-#include <ktmcore/gameplay/combat_run.hpp>
+#include <godot_cpp/variant/vector2i.hpp>
+#include <ktmcore/gameplay/targeting.hpp>
 
 // Support casts (heal, revive, self buffs) from ktmcore gameplay/combat_run.
 // Skills come from a KtmSpellBook; learned rows are the session's rows.
@@ -236,9 +237,148 @@ public:
         return step(out,run);
     }
 };
+// Monsters as [id, x, y, hp, camp, type, live point or null]: the row's own
+// point, and the drawn creature's point when it has one.
+std::vector<game::Monster> monsters(const Array& rows) {
+    std::vector<game::Monster> result;
+    result.reserve(rows.size());
+    for (int i=0; i<rows.size(); ++i) {
+        const Array row=rows[i];
+        auto& mob=result.emplace_back();
+        mob.id=int64_t(row[0]);
+        mob.point={float(double(row[1])),float(double(row[2]))};
+        mob.hp=int64_t(row[3]);
+        mob.camp=int(int64_t(row[4]));
+        mob.type=int(int64_t(row[5]));
+        if (row[6].get_type()!=Variant::NIL) mob.live=position(row[6]);
+    }
+    return result;
+}
+// Players as [id, point, nearby, alive, attackable] from the relation layer.
+std::vector<game::Player> players(const Array& rows) {
+    std::vector<game::Player> result;
+    result.reserve(rows.size());
+    for (int i=0; i<rows.size(); ++i) {
+        const Array row=rows[i];
+        game::Player player{};
+        player.id=int64_t(row[0]);
+        player.point=position(row[1]);
+        player.nearby=row[2];
+        player.alive=row[3];
+        player.attackable=row[4];
+        result.push_back(player);
+    }
+    return result;
+}
+Dictionary aim(const game::Aim& target) {
+    Dictionary result;
+    result["id"]=target.id;
+    if (target.id!=-1) result["point"]=Vector2(target.point.x,target.point.y);
+    return result;
+}
+
+// Skill casts and their targets, kept by the host as {directional, waiting,
+// selected, pending, chasing, radius}; each call loads and returns it.
+class KtmCasting : public RefCounted {
+    GDCLASS(KtmCasting,RefCounted)
+protected:
+    static void _bind_methods() {
+        ClassDB::bind_method(D_METHOD("reset","state"),&KtmCasting::reset);
+        ClassDB::bind_method(D_METHOD("resolve","state","code"),&KtmCasting::resolve);
+        ClassDB::bind_method(D_METHOD("closest","state","monsters","camp","hero"),&KtmCasting::closest);
+        ClassDB::bind_method(D_METHOD("choose_target","state","type","target","monsters","players","hero","camp",
+                                      "allowed","training","find_nearest"),&KtmCasting::choose_target);
+        ClassDB::bind_method(D_METHOD("prepare","state","id","book","school","learned","bars","clock","monsters",
+                                      "hero","camp","direction","again","stall","ally","peer","ignore_target"),
+                             &KtmCasting::prepare);
+    }
+    static game::Casting load(const Dictionary& state) {
+        game::Casting cast;
+        cast.directional=state["directional"];
+        cast.waiting=state["waiting"];
+        cast.selected=int64_t(state["selected"]);
+        cast.pending=int(int64_t(state["pending"]));
+        cast.chasing=int(int64_t(state["chasing"]));
+        cast.radius=int(int64_t(state["radius"]));
+        return cast;
+    }
+    static Dictionary save(const game::Casting& cast) {
+        Dictionary state;
+        state["directional"]=cast.directional;
+        state["waiting"]=cast.waiting;
+        state["selected"]=cast.selected;
+        state["pending"]=cast.pending;
+        state["chasing"]=cast.chasing;
+        state["radius"]=cast.radius;
+        return state;
+    }
+public:
+    Dictionary reset(const Dictionary& state) const {
+        auto cast=load(state);
+        cast.reset();
+        return save(cast);
+    }
+    // {state, message}
+    Dictionary resolve(const Dictionary& state,int64_t code) const {
+        auto cast=load(state);
+        Dictionary result;
+        result["message"]=String::utf8(cast.resolve(int(code)).c_str());
+        result["state"]=save(cast);
+        return result;
+    }
+    int64_t closest(const Dictionary& state,const Array& rows,int64_t camp,const Vector2& hero) const {
+        auto mobs=monsters(rows);
+        game::Population scene{mobs,{},position(hero),int(camp),0,false,{}};
+        return load(state).closest(scene);
+    }
+    // {id: -1} or {id, point}
+    Dictionary choose_target(const Dictionary& state,int64_t type,const String& target,const Array& mob_rows,
+                             const Array& player_rows,const Vector2& hero,int64_t camp,bool allowed,bool training,
+                             bool find_nearest) const {
+        game::Skill skill;
+        skill.type=int(type);
+        skill.target=utf8(target);
+        auto mobs=monsters(mob_rows);
+        auto people=players(player_rows);
+        game::Population scene{mobs,people,position(hero),int(camp),0,allowed,{}};
+        return aim(load(state).choose_target(skill,scene,training,find_nearest));
+    }
+    // {state, warning} | {state, approach, stop} | {state, skill, direction, target, point} | {state}
+    Dictionary prepare(const Dictionary& state,int64_t id,const Variant& book,const Array& kind,const Variant& rows,
+                       const Array& values,int64_t clock,const Array& mob_rows,const Vector2& hero,int64_t camp,
+                       int64_t direction,bool again,bool stall,int64_t ally,const Variant& peer,bool ignore_target) const {
+        auto cast=load(state);
+        Dictionary result;
+        if (const auto* spells=spells_from(book)) {
+            auto known=learned(rows);
+            game::CombatSkills data{*spells,school(kind),known,rows.get_type()==Variant::ARRAY,bars(values),clock};
+            auto mobs=monsters(mob_rows);
+            game::Population scene{mobs,{},position(hero),int(camp),0,false,{}};
+            std::optional<game::Aim> other;
+            if (peer.get_type()==Variant::ARRAY) {
+                const Array row=peer;
+                other=game::Aim{int64_t(row[0]),position(row[1])};
+            }
+            auto out=cast.prepare(int(id),data,scene,int(direction),again,stall,ally,other,ignore_target);
+            if (!out.warning.empty()) result["warning"]=String::utf8(out.warning.c_str());
+            else if (out.approach) {
+                result["approach"]=Vector2(out.approach->x,out.approach->y);
+                result["stop"]=out.stop;
+            } else if (out.skill) {
+                result["skill"]=out.skill;
+                result["direction"]=out.direction;
+                result["target"]=out.target;
+                result["point"]=Vector2i(out.point.x,out.point.y);
+            }
+        }
+        result["state"]=save(cast);
+        return result;
+    }
+};
 } // namespace
 
 void register_combat_run() {
     ClassDB::register_class<KtmAid>();
     ClassDB::register_class<KtmCombatRun>();
+    ClassDB::register_class<KtmCasting>();
 }
