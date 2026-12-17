@@ -16,6 +16,7 @@ void register_queues();
 void register_headers();
 void register_relations();
 void register_scene_events();
+void register_character();
 void register_protocol();
 void register_trade();
 void register_storage();
@@ -81,6 +82,7 @@ void initialize(godot::ModuleInitializationLevel level) {
         register_headers();
         register_relations();
         register_scene_events();
+        register_character();
         register_protocol();
         register_trade();
         register_storage();
