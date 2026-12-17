@@ -43,11 +43,11 @@ client/game/actors/stance_request.gd	M10	ktmcli/game	TODO	-	-
 client/game/actors/timers.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs
 client/game/actors/wardrobe.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Entities/ActionSet/Character/ActionSetFrameInfo.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Armor.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Helm.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Horse.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Mantle.cs|Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Weapon.cs
 client/game/aid.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Buff.cs
-client/game/attributes.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Entities/KMagicAttrib.cs
+client/game/attributes.gd	M5	ktmcore/state	INTEGRATED	native/bag.cpp | native/check_runtime.sh bag · 0921ed5a	Assets/Scripts/FSPlay/KiemVu/Entities/KMagicAttrib.cs
 client/game/auto_target.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | d16c3e17 · native/check_runtime.sh battle	Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_Utils.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Define.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Target.cs
 client/game/automation.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	-
 client/game/bag_grid.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBagManager.cs
-client/game/bag_items.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	-
+client/game/bag_items.gd	M5	ktmcore/state	INTEGRATED	native/bag.cpp | native/check_runtime.sh bag · 0921ed5a	-
 client/game/battle_core.gd	M7	ktmcli/adapter	INTEGRATED	scripts/test_core_battle.gd | ktmcore e1019cc | d16c3e17 · native/check_runtime.sh battle	-
 client/game/calendar.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/calendar.cpp | tests/gameplay/calendar.cpp | 14771e8a · native/check_runtime.sh calendar	Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs
 client/game/camera/mobile.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/MobilePostProcess/MobilePostProcessing.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTSystemSetting_Executor.cs|MobilePostProcess/MobilePostProcessing.cs
@@ -87,7 +87,7 @@ client/game/input/pad.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/Joystick Pack/Scr
 client/game/input/world_click.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Interface/IEvent.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/ClickableCollider2D.cs
 client/game/input_windows.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Input.cs
 client/game/inspection.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/inspection.cpp | tests/gameplay/inspection.cpp | docs/migration/core-runtime.md · a8bee4d | QA: gear · docs/migration/core-runtime.md	-
-client/game/inventory.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	-
+client/game/inventory.gd	M5	ktmcore/state	INTEGRATED	native/bag.cpp | native/check_runtime.sh bag · 0921ed5a	-
 client/game/item_details.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/item_details.cpp | src/gameplay/skill_text.cpp | tests/gameplay/item_details.cpp | tests/gameplay/skill_text.cpp	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Skill.cs
 client/game/leader.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/buffs.cpp | tests/gameplay/buffs.cpp	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Leader.cs
 client/game/loot.gd	M5	ktmcore/state	PORTING	docs/migration/core-runtime.md · 1271f09	Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_DisplayUI.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Cache/ItemCacheManager.cs|Assets/Scripts/FSPlay/KiemVu/Factory/Render/DropItemAnimation2D.cs
@@ -679,6 +679,7 @@ scripts/test_core_lifecycle.gd	M4	ktmcli/tests	INTEGRATED	6df97c13 · native/che
 scripts/test_core_scene_queues.gd	M5	ktmcli/tests	INTEGRATED	35e13892 · native/check_runtime.sh scene_queues	-
 scripts/test_core_scene_events.gd	M5	ktmcli/tests	INTEGRATED	7494fbd9 · native/check_runtime.sh scene_events	-
 scripts/test_core_character.gd	M5	ktmcli/tests	INTEGRATED	cc64e132 · native/check_runtime.sh character	-
+scripts/test_core_bag.gd	M5	ktmcli/tests	INTEGRATED	0921ed5a · native/check_runtime.sh bag	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
