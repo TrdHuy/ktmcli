@@ -58,7 +58,7 @@ client/game/character_background.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay
 client/game/combat_intervals.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	-
 client/game/combat_run.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs
 client/game/commerce.gd	M9	ktmcli/adapter	INTEGRATED	scripts/test_core_commerce.gd | ktmcore 9af3105 | QA: commerce · docs/migration/core-runtime.md	-
-client/game/consumables.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Coroutine.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Food.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Medicine.cs
+client/game/consumables.gd	M7	ktmcore/gameplay	INTEGRATED	native/supplies.cpp | native/check_runtime.sh supplies · 3994fa78	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Coroutine.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Food.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Medicine.cs
 client/game/contact_pick.gd	M10	ktmcli/game	TODO	-	-
 client/game/conversions.gd	M9	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/conversions.cpp | tests/gameplay/conversions.cpp	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs
 client/game/crafting.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/crafting.cpp | tests/gameplay/crafting.cpp | QA: crafting · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_LifeSkill.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting.cs
@@ -106,7 +106,7 @@ client/game/profile_gear.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-r
 client/game/quest_casting.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/game/quest_resident.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
 client/game/quest_trace.gd	M8	ktmcore/gameplay	PORTING	docs/migration/core-runtime.md · 1271f09	-
-client/game/quick_items.gd	M7	ktmcore/gameplay	PORTING	docs/migration/core-m3.md · d8387ed	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap_QuickMedicineBox.cs
+client/game/quick_items.gd	M7	ktmcore/gameplay	INTEGRATED	native/supplies.cpp | native/check_runtime.sh supplies · 3994fa78	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap_QuickMedicineBox.cs
 client/game/quickbar.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager_CooldownMng.cs
 client/game/radar.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMinimapReference.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FollowTarget.cs
 client/game/rating.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/rating.cpp | tests/gameplay/rating.cpp | docs/migration/core-runtime.md · a8bee4d | QA: gear · docs/migration/core-runtime.md	-
@@ -686,6 +686,7 @@ scripts/test_core_camp.gd	M5	ktmcli/tests	INTEGRATED	1f4493b8 · native/check_ru
 scripts/test_core_enemy_order.gd	M7	ktmcli/tests	INTEGRATED	4f2f25da · native/check_runtime.sh enemy_order	-
 scripts/test_core_effect_state.gd	M7	ktmcli/tests	INTEGRATED	c82e33d2 · native/check_runtime.sh effect_state	-
 scripts/test_core_hits.gd	M7	ktmcli/tests	INTEGRATED	6dd3a937 · native/check_runtime.sh hits	-
+scripts/test_core_supplies.gd	M7	ktmcli/tests	INTEGRATED	3994fa78 · native/check_runtime.sh supplies	-
 scripts/test_core_headers.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh headers	-
 scripts/test_core_relations.gd	M5	ktmcli/tests	INTEGRATED	f09d81b1 · native/check_runtime.sh relations	-
 scripts/test_core_lua_dialog.gd	M3	ktmcli/tests	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | ba1fbba5 · native/check_runtime.sh	-
