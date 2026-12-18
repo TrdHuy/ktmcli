@@ -213,6 +213,9 @@ func _process(delta):
 			ui.notice(gate.warning)
 		elif not gate.is_empty():
 			infra.perform("portal",gate)
+	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
+	game.steer(session.vitals,session.steering)
+	game.hero = game.conditions.advance(game.hero,delta)
 	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
 	for message in game.quest_updates(session.tasks):
 		ui.notice(message)
@@ -263,10 +266,7 @@ func _process(delta):
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
 		ui.chat.append(chat)
-	game.stamina(session.vitals)
-	game.apply_motion(session.steering)
 	game.speed = session.speed
-	game.alive = session.get("vitals",{}).get("values",[0])[0]>0
 	if session.phase in ["playing","loading_region"]:
 		var action:Dictionary = game.progress(session.rejection)
 		if action.has("goal"):

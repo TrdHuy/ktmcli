@@ -424,6 +424,17 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [125,139,156]:
 				receive_task(frame[0],frame[1])
 				continue
+			if frame[0]==45021:
+				var status = Proto.decode("g2_c_sprite_series_state",Proto.unwrap(frame[1]),[1,2])
+				if status!=null:
+					var target_id:int = status[1]
+					if target_id==role_id:
+						steering.append({"condition":status})
+					elif peers.has(target_id):
+						steering.append({"peer":target_id,"condition":status})
+					elif population.monsters.has(target_id):
+						steering.append({"monster":target_id,"condition":status})
+				continue
 			if frame[0]==50046:
 				var pair:PackedStringArray = frame[1].get_string_from_utf8().split(":")
 				if pair.size()==2 and pair[0].is_valid_int() and pair[1].is_valid_int():

@@ -156,6 +156,10 @@ class Game(StreamRequestHandler):
                     for signal,state in [(self.server.mount,b"9:1"),(self.server.dismount,b"9:0")]:
                         assert signal.wait(15)
                         self.wfile.write(struct.pack("<IH",len(state)+2,50046)+state)
+                    for signal,change in [(self.server.poison,1),(self.server.cured,0)]:
+                        assert signal.wait(10)
+                        state=record({1:9,2:21,4:change})+struct.pack("<Bf",29,20.0)
+                        self.wfile.write(struct.pack("<IH",len(state)+2,45021)+state)
                 else:
                     self.server.saved.set()
                 continue
@@ -566,6 +570,8 @@ def run():
                 server.run_unit = run_unit = threading.Event()
                 server.stop_unit = stop_unit = threading.Event()
                 server.mount = threading.Event()
+                server.poison = threading.Event()
+                server.cured = threading.Event()
                 server.dismount = threading.Event()
                 server.auto_saved = threading.Event()
                 server.saved = threading.Event()
@@ -1080,6 +1086,19 @@ def run():
         game.dismount.set()
         time.sleep(0.8)
         capture("dismounted")
+        game.poison.set()
+        time.sleep(0.5)
+        capture("poison")
+        game.cured.set()
+        time.sleep(0.5)
+        capture("cleared")
+        from PIL import Image
+        def green_count(key):
+            with Image.open(f"out/region-{key}.png") as picture:
+                crop=picture.crop((906,442,1014,600)).convert("RGB")
+                return sum(1 for r,g,b in crop.getdata() if g>35 and g>r*3 and g>b*3)
+        assert green_count("poison")>green_count("cleared")+80
+        print("PASS 45021 local poison tint and immediate removal")
         print("PASS ride state 50046 and horse resource")
         print("PASS automation settings close, reopen, save and decode 50015")
         print("PASS 147 ground item, touch, 150 pickup and authoritative removal 148")
