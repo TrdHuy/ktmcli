@@ -13,6 +13,11 @@ python3 native/baseline.py
 SKIP=" browser_index client_baseline components elements gateway_peer headless_journey legacy_paths probe_reload
  resource_request resource_zip runtime_boundaries saved_account scene_pools spells startup_image wave_files
  web_journey web_storage web_transport win32_pack windows_vectors "
+# The prepared private catalog is absent on CI.
+if [[ ! -f out/http/v2/world.zip ]]; then
+    SKIP+=" core_item_details "
+    echo "SKIP test_core_item_details: no out/http/v2/world.zip"
+fi
 SKIP=" $(echo $SKIP) "
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
