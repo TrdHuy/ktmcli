@@ -1289,12 +1289,12 @@ func open_server(verified:Dictionary) -> bool:
 		identity = result.body
 		var loaded := await load_villages()
 		if loaded:
-			print("KTM_WORLD_LOGIN "," 20 100 101 VILLAGES")
+			print("KTM_WORLD_LOGIN native 20 100 101 VILLAGES")
 		return loaded
 	roster = result.rows
 	role_id = result.role
 	if role_id>0:
-		print("KTM_WORLD_LOGIN "," 20 100 101 ROSTER")
+		print("KTM_WORLD_LOGIN native 20 100 101 ROSTER")
 		return true
 	gate.list_failed(roles)
 	return false
@@ -1416,7 +1416,7 @@ func begin_play() -> bool:
 			return false
 		preferences.needs_save = false
 		character[52] = encoded
-	print("KTM_ENTRY "," 106 READY")
+	print("KTM_ENTRY native 106 READY")
 	return true
 
 func write_frame(packet:PackedByteArray) -> Error:

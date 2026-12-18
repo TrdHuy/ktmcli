@@ -427,7 +427,7 @@ if __name__ == "__main__":
     p.add_argument("--serial", required=True)
     p.add_argument("--native-tcp", action="store_true", help="Require transport markers from both QA connections")
     p.add_argument("--navigation", action="store_true", help="Require a native route across grid cells")
-    p.add_argument("--framing", choices=("native", "compare"))
+    p.add_argument("--framing", choices=("native",))
     p.add_argument(
         "--perf",
         action="store_true",

@@ -26,6 +26,8 @@ func load_rows(faction:Dictionary,branch:int,level:int,available:int,learned,ski
 	if groups.is_empty():
 		push_error("KTM_SKILL_TREE invalid configuration")
 		groups = core.load_groups({},branch,level,available,[],{},basic)
+	else:
+		print("KTM_SKILL_TREE native groups")
 	choose(0)
 
 func choose(index:int):
