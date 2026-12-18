@@ -34,7 +34,7 @@ get_parent().enter()
 
 ## Content v1
 
-The bootstrap carries code, a mark and built-in font. Fetch catalog.json from the loopback HTTP origin. The trusted fixture catalog lists schema, content version, compatible application range and logical packs with group, relative URL, byte size and SHA-256. Required world and actors ZIPs start play. Request the optional outfit separately. ZIP contains data only, never scripts. World carries WebP tiles, PNG UI and NPC atlases, JSON placements and collision bytes. Actor metadata groups ordered source rectangles and foot offsets by direction, frame and period. Neither raw engine bundles nor a monolithic game archive are inputs.
+The bootstrap carries code, a mark and built-in font. Fetch catalog.json from the loopback HTTP origin. The trusted fixture catalog lists schema, content version, compatible application range and logical packs with group, relative URL, byte size and SHA-256. Required world and actors ZIPs start play. Request the optional outfit separately. ZIP contains data only, never scripts. World carries UI artwork and shared tables, and no map. Every map has its own packs under regions/ with WebP tiles, collision bytes and map points, fetched once the server names the map. Actor metadata groups ordered source rectangles and foot offsets by direction, frame and period. Neither raw engine bundles nor a monolithic game archive are inputs.
 
 ## Runtime and API review
 

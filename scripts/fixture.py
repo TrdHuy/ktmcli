@@ -55,7 +55,7 @@ def compact_backgrounds(world):
     """Use the existing WebP decoder only when every RGBA byte survives."""
     from PIL import Image
 
-    for key in ("skill_icons", "town", "map_back", "config_back"):
+    for key in ("skill_icons", "map_back", "config_back", "login_scene"):
         name = key + ".png"
         if name not in world:
             continue

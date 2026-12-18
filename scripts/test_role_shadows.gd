@@ -34,7 +34,6 @@ func verify():
 	var state := {"trial":{"actors":0},"origin":Vector2.ZERO,"area":Rect2(0,0,800,400),
 		"focus":foot,"lift":80,"title":"","role_headers":true,"elapsed":0.0,"action":"NormalStand",
 		"outfit":parts,"mounted":false,"players":[peer],"display":[0,0,0,0,0,0,0,0]}
-	sprites.town = {"folks":[]}
 	sprites.render(state)
 	await process_frame
 	await process_frame
@@ -75,7 +74,6 @@ func verify_world_alignment():
 	trail.capture(Vector2(140,60),Color.WHITE,parts)
 	sprites.textures = {"role_foot_shadow":image,"selection":image,"idle":image}
 	sprites.clips = {"idle":{"count":1,"poses":[[rect]]}}
-	sprites.town = {"folks":[]}
 	sprites.state = {"trial":{"actors":0},"origin":Vector2.ZERO,"area":Rect2(0,0,160,100),
 		"focus":Vector2(20,60),"title":"","role_headers":true,"elapsed":0.0,"action":"idle",
 		"facing":0,"fraction":0.0,"selection":Vector2(60,60),"trail":trail,

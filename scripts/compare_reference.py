@@ -418,11 +418,10 @@ def compare(kind, label, total, sources, libraries=()):
             with zipfile.ZipFile("out/http/v2/world.zip") as world:
                 (folder / "travel.json").write_bytes(world.read("travel.json"))
         if kind in ("routes", "journeys"):
-            with zipfile.ZipFile("out/http/v2/world.zip") as world:
-                (folder / "land.bin").write_bytes(world.read("land.bin"))
-                if kind == "journeys":
-                    scene_helpers(folder)
-                    (folder / "zones.bin").write_bytes(world.read("zones.bin"))
+            (folder / "land.bin").write_bytes(read("Extension", SCENE + "Obs.txt"))
+            if kind == "journeys":
+                scene_helpers(folder)
+                (folder / "zones.bin").write_bytes(read("Extension", SCENE + "Blur.txt"))
         refs = "".join(
             f'<Reference Include="{lib}" HintPath="{lib}.dll"/>' for lib in libraries
         )

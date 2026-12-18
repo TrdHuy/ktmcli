@@ -848,7 +848,7 @@ func _process(delta):
 		if session.phase=="playing":
 			infra.perf.mark("presentation_begin")
 			map_entry.begin(Time.get_ticks_msec())
-			ui.cover.report({"name":game.tables.maps[str(game.map_id)].get("Name",""),"actors":true})
+			ui.cover.report({"name":game.region().get("Name",""),"actors":true})
 			ui.cover.show()
 			game.skill_buttons.aura_reset = false
 			var restored:Dictionary = game.quick_aura(auto_context.aura)
@@ -1281,7 +1281,7 @@ func _process(delta):
 	if ui.local_map.visible:
 		ui.local_map.sync_motion(game.motion.path,session.get("members",{}),ui.team.me)
 		if game.state.has("map_point") and ui.local_map.hero!=game.state.map_point:
-			ui.local_map.follow(game.map_id,game.state.map_point,game.online and game.tables.maps[str(game.map_id)].get("ShowMiniMap",false))
+			ui.local_map.follow(game.map_id,game.state.map_point,game.online and game.region().get("ShowMiniMap",false))
 	var state:Dictionary = game.render(infra.world_tiles(game.map_id,ids,session.phase,game.terrain.layers.slots,game.state.get("margin_tiles",[])))
 	ui.headers.update_rows(state,game.sprites.onscreen,game.sprites.crowd.clips,session.get("monsters",{}),
 		session.get("residents",{}),game.elements,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec(),session.get("zones",{}))

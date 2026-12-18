@@ -95,6 +95,7 @@ static func run(root,Target,Hunt,Field,Spells,Driver):
 	game.online = true
 	game.alive = true
 	game.hero = hero
+	game.map_id = 6
 	game.tables = {"rules":{"6":{"AllowPK":true}}}
 	game.visuals = {"factions":factions}
 	game.spells = Spells.new({"skills":{"1":{"ID":1,"Type":5,"AttackRadius":45,"IsSkillNoTarget":false,

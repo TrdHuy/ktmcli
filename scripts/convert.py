@@ -1,10 +1,10 @@
-"""Unity bundle conversion for the field, character layers and NPC frames."""
+"""Unity bundle conversion for the character layers and shared tables."""
 
 import json
 import xml.etree.ElementTree as ET
 
 import UnityPy
-from inputs import ACTIONS, SCENE, prepare, read
+from inputs import ACTIONS, prepare, read
 from PIL import Image
 
 
@@ -135,18 +135,10 @@ def convert(root, out):
     tables["rules"] = {key: rules[oid] for key, oid in grids.items()}
     (out / "tables.json").write_text(json.dumps(tables, ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
-    units = prepare(root)
+    prepare(root)
     from body_sets import pieces, layers, position
     rules_by_sex = layers()
     parts = pieces()
-    for n in range(1, 33):
-        path = root / f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d"
-        tex = next(
-            o.read()
-            for o in UnityPy.load(str(path)).objects
-            if o.type.name == "Texture2D"
-        )
-        tex.image.convert("RGB").save(out / f"t{n}.webp", quality=89, method=3)
     index = {
         "HEAD": 0,
         "HAIR": 1,
@@ -241,33 +233,6 @@ def convert(root, out):
         (out / ("outfit.json" if variant else "actors.json")).write_text(
             json.dumps(info, separators=(",", ":"))
         )
-    folks = []
-    packed = {}
-    seq = []
-    for unit, key in units:
-        if key not in packed:
-            items = sorted(sprites(root / key), key=lambda o: o[0])
-            if not items:
-                continue
-            packed[key] = [len(seq), len(items)]
-            seq.extend([[(im, xy)] for nm, im, xy in items])
-        folks.append(
-            [unit.get("Name"), int(unit.get("X")), int(unit.get("Y")), *packed[key]]
-        )
-    print("npc", len(folks), len(seq), flush=True)
-    (out / "town.json").write_text(
-        json.dumps(
-            {"folks": folks, "poses": sheet("town", seq)},
-            ensure_ascii=False,
-            separators=(",", ":"),
-        )
-    )
-    mask = read("Extension", SCENE + "Obs.txt")
-    assert len(mask) == 1024 * 1024 and mask[390 * 1024 + 170]
-    (out / "land.bin").write_bytes(mask)
-    zones = read("Extension", SCENE + "Blur.txt")
-    assert len(zones) == len(mask)
-    (out / "zones.bin").write_bytes(zones)
     portraits = {node.get("Sprite") for node in ET.fromstring(
         read("Client","Assets/config/roleavarta.xml")).findall("Avarta")}
     portraits.update(name for key in ("offices", "mantles") for row in tables[key] for name in row["SpriteNames"])
@@ -344,12 +309,12 @@ def export_loading(out):
 
 
 def export_startup(out):
-    for name, key in (("LoadingGame", "config_back"), ("LoadingResources", "download_back")):
+    for name, key in (("LoadingGame", "config_back"), ("LoadingResources", "download_back"), ("LoginSceneBackground", "login_scene")):
         data = read("ClientResources", f"UI_0/Data/Resources/UI/{name}.unity3d")
         for obj in UnityPy.load(data).objects:
             if obj.type.name == "Sprite":
                 sprite = obj.read()
-                if sprite.m_Name == "Background":
+                if sprite.m_Name in ("Background", "LoginSceneBackground"):
                     sprite.image.save(out / (key + ".png"))
                     break
         else:

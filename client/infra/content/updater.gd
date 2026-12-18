@@ -460,22 +460,6 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 		return {}
 	return await animation_sheet(batch,UnitAnimation.body(index,resource,direction))
 
-func landmarks(id:int,progress:Dictionary={}) -> Dictionary:
-	const Region = preload("res://infra/content/region.gd")
-	var clock := 0
-	var result := await fetch(settings.origin+"regions/%d.json"%id,4096,"",progress)
-	if result.is_empty():
-		return {}
-	var doc = JSON.parse_string(result[0].get_string_from_utf8())
-	if not Region.valid(doc,id) or not await ensure(doc.grid,progress):
-		return {}
-	if progress.has("measure"):
-		clock = Time.get_ticks_msec()
-	var markers:Dictionary = Region.unpack(doc,store.path(doc.grid)).get("markers",{})
-	if progress.has("measure"):
-		progress.measure.decode = Time.get_ticks_msec()-clock
-	return markers
-
 var previews := {}
 
 func preview(id:int,measure=null) -> Texture2D:

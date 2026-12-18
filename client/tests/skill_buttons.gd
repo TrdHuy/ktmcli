@@ -60,6 +60,7 @@ static func integration(root,Field,Spells):
 	field.online = true
 	field.alive = true
 	field.hero = Vector2.ZERO
+	field.map_id = 6
 	field.tables = {"rules":{"6":{"AllowPK":true}}}
 	field.spells = Spells.new({"skills":{"10":{"ID":10,"Type":5,"AttackRadius":140,
 		"IsSkillNoTarget":false,"TargetType":"enemy","WeaponLimit":0,"FactionID":0,"SubID":0,"RawPropertiesConfig":"test"}},"curves":{}})

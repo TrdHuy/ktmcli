@@ -7,7 +7,6 @@ import sys
 import subprocess
 import time
 import zipfile
-from npc_case import prepare_case
 from pathlib import Path
 
 serial = os.environ["ANDROID_SERIAL"]
@@ -133,12 +132,3 @@ wait(pid, "OUTFIT_READY")
 assert trace.read_text().count("/outfit.zip") == outfit_count + 1
 check_installed()
 print("PASS optional pack, warm restart and installed APK checksum", digest)
-
-prepare_case(folder)
-pid = launch("npc", "npc", ["/world.zip"])
-time.sleep(1)
-shot("npc")
-assert "SCRIPT ERROR" not in wait(pid, "VILLAGE_READY")
-launch("v2", "v2", [])
-check_installed()
-print("PASS zero-frame NPC reached post-draw, restored v2", digest)

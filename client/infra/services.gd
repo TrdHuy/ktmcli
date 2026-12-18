@@ -15,7 +15,8 @@ var gm_help = null
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
-var loaded_map := 6
+# The map whose images the loader has open, 0 before the first one.
+var loaded_map := 0
 var local_preview:Texture2D
 var pending := {}
 var loading := {}
@@ -192,7 +193,7 @@ func roster_art(animation:bool=true) -> Dictionary:
 # Region loading binds the next archive before gameplay accepts the spawn.
 # During that gap old draws must neither read nor evict the new tile set.
 func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
-	if loading or id!=loaded_map or phase in ["loading_region","resource_error"]:
+	if loading or not loaded_map or id!=loaded_map or phase in ["loading_region","resource_error"]:
 		return {}
 	var loader = content.loader
 	var cache = loader.map_tiles
@@ -409,8 +410,6 @@ func load_pending():
 		loaded_map = id
 	else:
 		await content.prepare_region(id,loading)
-		if id==6:
-			pending = {"markers":await content.landmarks(id,loading)}
 	if interrupted(id,flow):
 		return
 	if flow:

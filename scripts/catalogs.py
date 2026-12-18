@@ -2,7 +2,7 @@
 import xml.etree.ElementTree as ET
 
 from config_paths import CATALOGS, xml_path
-from inputs import SCENE, read
+from inputs import read
 
 SOURCES = ("mapconfig", "worldmap", "colonymap", "crossservermap", "title",
            "animatedtitle/officetitle", "animatedtitle/mantletitle", "repute", "items/lifeskill")
@@ -106,7 +106,6 @@ def catalogs():
         "mantles": titles(mantles, False),
         "ranks": repute(ranks),
         "trades": life(trades),
-        "settings": settings(ET.fromstring(read("Extension", SCENE + "MapSetting.xml"))),
     }
 
 
