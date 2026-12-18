@@ -338,6 +338,17 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50058:
+				production.append(50058)
+				continue
+			if frame[0]==50059:
+				var parts:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				if parts.size()>0 and parts[0]=="-1":
+					production.append(50059)
+				elif parts.size()>=3 and parts[0].is_valid_int() and parts[1].is_valid_int() and parts[2].is_valid_int():
+					Updates.apply(50057,frame[1],character,peers)
+					production.append(50059)
+				continue
 			if frame[0]==50001:
 				var pair = Proto.parse(PackedStringArray(["role_attributes","bool"]),{1:null,2:false},frame[1],[1])
 				if pair and pair[1]!=null:
@@ -555,6 +566,7 @@ func drop():
 	recovery_ticket = null
 	people.clear()
 	profiles.clear()
+	production.clear()
 	team.clear()
 	friends.clear()
 	duel = preload("res://infra/network/driver/duel.gd").new()
@@ -1037,6 +1049,7 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 	reply.erase("ticket")
 	return reply
 
+var production := []
 var profiles := []
 
 func profile_request() -> String:

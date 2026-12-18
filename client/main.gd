@@ -2,6 +2,7 @@ extends Node
 var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
 var game = preload("res://game/field.gd").new()
+var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
 var started := false
 var waiting := false
@@ -21,7 +22,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -113,6 +114,8 @@ func handle(intent:Dictionary):
 					ui.notice(confirmation.warning)
 				else:
 					ui.message_box.present(confirmation)
+		"production":
+			produce(intent)
 		"profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
@@ -297,6 +300,13 @@ func _process(delta):
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
 		ui.chat.append(chat)
+	if ui.crafting.panel.visible and session.phase=="playing":
+		crafting.observe(session)
+		crafting.advance(delta)
+		if crafting.automatic and crafting.ready:
+			send_recipe()
+		ui.crafting.update_status(crafting.status())
+		ui.crafting.ingredients.text = crafting.details()
 	if session.phase=="playing":
 		for row in session.profiles:
 			if row[2] and not ui.profile.panel.visible:
@@ -380,3 +390,46 @@ func open_local_map():
 	var token:int = ui.local_map.present(data)
 	var image:Texture2D = await infra.preview(data.id)
 	ui.local_map.receive(token,image)
+
+func send_recipe():
+	var order:Dictionary = crafting.request()
+	if order.has("warning"):
+		ui.notice(order.warning)
+	elif order:
+		infra.perform("craft",order)
+
+func produce(intent:Dictionary):
+	if not game.online:
+		return
+	var depth := -1
+	match intent.action:
+		"open":
+			crafting = preload("res://game/crafting.gd").new()
+			crafting.data = game.tables.trades
+			crafting.items = game.items
+			ui.crafting.panel.show()
+			depth = 0
+		"close":
+			ui.crafting.panel.hide()
+		"tab":
+			crafting.reset(intent.id)
+			depth = 0
+		"category":
+			crafting.choose(intent.id)
+			depth = 1
+		"kind":
+			crafting.choose(crafting.category,intent.id)
+			depth = 2
+		"level":
+			crafting.choose(crafting.category,crafting.kind,intent.id)
+			depth = 3
+		"select":
+			crafting.select(intent.id)
+		"once":
+			send_recipe()
+		"all":
+			crafting.automatic = true
+		"stop":
+			crafting.automatic = false
+	if depth>=0:
+		ui.crafting.refresh(crafting.choices(),depth)
