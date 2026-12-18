@@ -1,0 +1,81 @@
+name: Build pinned Godot client
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/build.yml'
+      - '.github/workflows/players.yml'
+      - '.github/workflows/release.yml'
+      - '.gitmodules'
+      - 'client/export_presets.cfg'
+      - 'external/**'
+      - 'native/build.sh'
+      - 'native/CMakeLists.txt'
+      - 'scripts/engine.sh'
+      - 'scripts/export_web.py'
+      - 'scripts/package.sh'
+      - 'scripts/release/**'
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full pinned commit SHA
+        required: true
+        type: string
+      ancestors:
+        description: Recursion ancestry to detect submodule cycles
+        required: false
+        type: string
+        default: '[]'
+      scope:
+        description: Build scope
+        required: false
+        type: choice
+        options: [qa-linux, all]
+        default: qa-linux
+permissions:
+  contents: read
+jobs:
+  component:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.head.sha }}
+      BUILD_SCOPE: ${{ inputs.scope || 'qa-linux' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha || github.event.pull_request.head.sha }}
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate immutable source
+        run: |
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          python3 scripts/release/test_release.py
+      - name: Build the bridge and load the project
+        run: |
+          python3 -m pip install ninja
+          bash scripts/engine.sh
+          bash native/build.sh linux
+      - run: |
+          "$G" --headless --path client --import
+          "$G" --headless --path client --check-only --script main.gd
+      - name: Record the build
+        run: python3 scripts/release/metadata.py out/component
+      - uses: actions/upload-artifact@v4
+        with:
+          name: component-build
+          path: out/component/
+          if-no-files-found: error
+  players:
+    if: github.event_name == 'pull_request' || inputs.scope == 'all'
+    needs: component
+    uses: ./.github/workflows/players.yml
+    with:
+      source_sha: ${{ inputs.source_sha || github.event.pull_request.head.sha }}
+      signed: ${{ github.event_name == 'workflow_dispatch' }}
+    secrets:
+      ANDROID_RELEASE_KEYSTORE_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_RELEASE_KEYSTORE_B64 || '' }}
+      ANDROID_RELEASE_KEYSTORE_PASS: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_RELEASE_KEYSTORE_PASS || '' }}

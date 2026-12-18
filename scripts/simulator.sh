@@ -34,12 +34,12 @@ done
 kill -0 "$server"
 grep -q LISTENING out/requests.log
 xcrun simctl install "$device" "$app"
-container=$(xcrun simctl get_app_container "$device" org.wayfarerlab.audit data)
-xcrun simctl launch --stdout="$PWD/out/launch.log" --stderr="$PWD/out/stderr.log" "$device" org.wayfarerlab.audit
+container=$(xcrun simctl get_app_container "$device" synclab.wayfarer data)
+xcrun simctl launch --stdout="$PWD/out/launch.log" --stderr="$PWD/out/stderr.log" "$device" synclab.wayfarer
 for i in {1..100}; do
   if find "$container" -name scene-ready.txt -type f -exec grep -lFx VILLAGE_READY {} + | grep -q .; then
     xcrun simctl io "$device" screenshot out/iphone.png
-    xcrun simctl terminate "$device" org.wayfarerlab.audit
+    xcrun simctl terminate "$device" synclab.wayfarer
     cat out/requests.log | tee -a out/check.log
     echo VILLAGE_READY
     exit 0

@@ -4,7 +4,7 @@ import os, math, subprocess as sp, sys, time
 from pathlib import Path
 
 prefix = sys.argv[1]
-pkg = "org.wayfarerlab.audit"
+pkg = "synclab.wayfarer"
 serial = os.environ["ANDROID_SERIAL"]
 assert prefix.startswith("out/") and serial.startswith("emulator-")
 

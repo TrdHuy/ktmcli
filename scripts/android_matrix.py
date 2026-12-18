@@ -11,7 +11,7 @@ from pathlib import Path
 
 serial = os.environ["ANDROID_SERIAL"]
 assert serial.startswith("emulator-"), "requires a disposable emulator"
-pkg = "org.wayfarerlab.audit"
+pkg = "synclab.wayfarer"
 apk = Path(sys.argv[1] if len(sys.argv) > 1 else "out/field.apk")
 folder = Path("out/http")
 trace = Path("out/requests.log")
