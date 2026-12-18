@@ -24,7 +24,7 @@ class Session extends "res://infra/network/driver/session.gd":
 				assert(body=="%d:9:user:123:1:sample"%PROTOCOL)
 				return ("9:u:t:x" if scenario=="ticket" else "9:u:t:1").to_utf8_buffer()
 			100:
-				assert(body=="9:u:t:-1:%d:1:GodotQA:0:0:0:0::0"%PROTOCOL)
+				assert(body=="9:u:t:-1:%d:1:dev7:0:0:0:0::0"%PROTOCOL)
 				return ("-2" if scenario=="busy" else "42:ok").to_utf8_buffer()
 			101:
 				assert(body=="9:3")
@@ -38,7 +38,7 @@ class Session extends "res://infra/network/driver/session.gd":
 				assert(body=="9:u")
 				return village_body().to_utf8_buffer()
 			104:
-				assert(body.begins_with("9:23:GodotQA:"))
+				assert(body.begins_with("9:23:dev7:"))
 				return Proto.encode("role_data",{1:23,2:"Bình",12:6,13:70,14:30})
 			105:
 				assert(body.begins_with("23:"))
@@ -68,6 +68,7 @@ func run():
 		"stale20","stale100","stale101","stale40000"]
 	for scenario in scenarios:
 		var d := Session.new()
+		d.device = "dev7"
 		root.add_child(d)
 		d.set_process(false)
 		d.scenario = scenario

@@ -73,5 +73,27 @@ func verify():
 		assert(d.ports==[1111] and d.requests.size()==1 and not d.pauses)
 		assert(d.resume_state.is_empty()==(code not in ["","-2","-11006"]))
 		d.free()
+	check_direct()
 	print("PASS server switch driver ",ProjectSettings.get_setting("ktmcore/server_switch","script"))
 	quit()
+
+# Command 14000 carries an address. It is followed only with direct_servers,
+# and a configured forward keeps priority over it.
+func check_direct():
+	var d := Mock.new()
+	Cases.login(d)
+	var raw := Cases.transfer(d)
+	d.settings = {"game_port":1111,"game_host":"home.example.vn"}
+	assert(not d.route.receive(raw,9,d.settings) and d.peer_host()=="home.example.vn")
+	d.settings.server_host = "10.9.9.9"
+	assert(d.peer_host()=="10.9.9.9")
+	for off in [false,null,1,"true"]:
+		assert(not d.route.receive(raw,9,d.settings.merged({"direct_servers":off})))
+	d.settings.direct_servers = true
+	assert(d.route.receive(raw,9,d.settings))
+	assert(d.route.local_port(d.settings)==8111 and d.peer_host()==Cases.HOST)
+	d.settings.cross_forwards = {Cases.KEY:2222}
+	assert(d.route.local_port(d.settings)==2222 and d.peer_host()=="10.9.9.9")
+	d.route.pending = false
+	assert(d.route.receive(PackedByteArray(),9,d.settings) and d.peer_host()=="10.9.9.9")
+	d.free()

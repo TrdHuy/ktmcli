@@ -67,10 +67,10 @@ static func script_ticket(fields:PackedStringArray,expected:String) -> Dictionar
 		return {"error":INTERRUPTED}
 	return {"user":fields[1],"ticket":fields[2],"adult":fields[3]}
 
-static func script_game_request(uid:String,state:Dictionary,nonce:int,protocol:int,suffix:String) -> String:
+static func script_game_request(uid:String,state:Dictionary,nonce:int,protocol:int,suffix:String,device:String) -> String:
 	if not state.has_all(["user","ticket","adult"]) or state.adult not in ["0","1"]:
 		return ""
-	return "%s:%s:%s:%d:%d:%s:GodotQA:%s"%[uid,state.user,state.ticket,nonce,protocol,state.adult,suffix]
+	return "%s:%s:%s:%d:%d:%s:%s:%s"%[uid,state.user,state.ticket,nonce,protocol,state.adult,device,suffix]
 
 # TCPGame sends model in 104 and the platform's generation name in 688.
 # Unknown iOS generations keep the QA fallback until mapped against Unity.
@@ -122,9 +122,9 @@ static func ticket(fields:PackedStringArray,expected:String) -> Dictionary:
 		return {"error":INTERRUPTED},
 		func(): return script_ticket(fields,expected))
 
-static func game_request(uid:String,state:Dictionary,nonce:int,protocol:int,suffix:String) -> String:
-	return route("game request",func(core): return core.game_request(uid,state,nonce,protocol,suffix),
-		func(): return script_game_request(uid,state,nonce,protocol,suffix))
+static func game_request(uid:String,state:Dictionary,nonce:int,protocol:int,suffix:String,device:String) -> String:
+	return route("game request",func(core): return core.game_request(uid,state,nonce,protocol,suffix,device),
+		func(): return script_game_request(uid,state,nonce,protocol,suffix,device))
 
 static func device_fields(platform:String,model:String) -> Array:
 	return route("device",func(core): return core.device_fields(platform,model),

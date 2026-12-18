@@ -167,11 +167,11 @@ public:
         return result;
     }
     String game_request(const String& uid,const Dictionary& state,int64_t nonce,int64_t protocol,
-                        const String& suffix) const {
+                        const String& suffix,const String& device) const {
         for (auto key:{"user","ticket","adult"})
             if (!state.has(key) || state[key].get_type()!=Variant::STRING) return "";
         game::SessionTicket ticket{utf8(state["user"]),utf8(state["ticket"]),utf8(state["adult"])};
-        return text(game::game_request(utf8(uid),ticket,nonce,protocol,"GodotQA",utf8(suffix)));
+        return text(game::game_request(utf8(uid),ticket,nonce,protocol,utf8(device),utf8(suffix)));
     }
     Array device_fields(const String& platform,const String& model) const {
         auto fields=game::device_fields(utf8(platform),utf8(model));

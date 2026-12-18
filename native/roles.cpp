@@ -15,7 +15,11 @@ std::vector<game::Server> records(const Array& entries) {
     result.reserve(entries.size());
     for (int i=0; i<entries.size(); ++i) {
         const Dictionary row = entries[i];
-        result.push_back({row[2],{},row[7],{}});
+        game::Server entry{row[2],{},row[7],{}};
+        const Variant host = row.get(8,{}), port = row.get(9,{});
+        if (host.get_type()==Variant::STRING) entry.host = utf8(host);
+        if (port.get_type()==Variant::INT) entry.port = port;
+        result.push_back(std::move(entry));
     }
     return result;
 }
@@ -28,7 +32,7 @@ class KtmRoles : public RefCounted {
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("load_servers","rows","recommended","recent"),&KtmRoles::load_servers);
-        ClassDB::bind_method(D_METHOD("select_server","id","port"),&KtmRoles::select_server);
+        ClassDB::bind_method(D_METHOD("select_server","id","port","direct"),&KtmRoles::select_server);
         ClassDB::bind_method(D_METHOD("history","user","server","previous","sent"),&KtmRoles::history);
         ClassDB::bind_method(D_METHOD("roster","reply"),&KtmRoles::roster);
         ClassDB::bind_method(D_METHOD("villages","reply"),&KtmRoles::villages);
@@ -52,12 +56,12 @@ public:
             groups.append(Array::make(int(group.first),int(group.rows.size())));
         return Array::make(directory.last,groups);
     }
-    Array select_server(int64_t id,const Variant& port) const {
+    Array select_server(int64_t id,const Variant& port,bool direct) const {
         double forwarded = 0;
         if (port.get_type()==Variant::INT || port.get_type()==Variant::FLOAT)
             forwarded = static_cast<double>(port);
-        auto choice = directory.select(id,forwarded);
-        return Array::make(static_cast<int>(choice.error),choice.port);
+        auto choice = directory.select(id,forwarded,direct);
+        return Array::make(static_cast<int>(choice.error),choice.port,text(choice.host));
     }
     Array history(const String& user,int64_t server,const String& previous,bool sent) const {
         auto value = game::visit(utf8(user),server,utf8(previous),0,sent);

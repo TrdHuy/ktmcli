@@ -27,6 +27,9 @@ static func valid_host(host:String) -> bool:
 		return host.substr(1,host.length()-2).is_valid_ip_address() and host.contains(":")
 	if host.is_valid_ip_address():
 		return true
+	# Digits and dots that are not a valid IPv4 address never name a host.
+	if host.replace(".","").is_valid_int():
+		return false
 	for label in host.split("."):
 		if label.is_empty() or label.length()>63 or label.begins_with("-") or label.ends_with("-"):
 			return false

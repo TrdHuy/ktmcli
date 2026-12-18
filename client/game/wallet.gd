@@ -5,6 +5,11 @@ const Core = preload("res://infra/network/driver/core_mode.gd")
 const NAMES := ["Bạc khóa","Bạc","Đồng","Đồng khóa"]
 
 # ktmcore/scene: captions and gain notices come from ktmcore state/headers.
+# PlayZone_Network.cs colors the line red and everything gained yellow.
+static func gain(text:String) -> Dictionary:
+	const LEAD := "Nhận được "
+	return {1:"",2:"",3:"<color=red>%s<color=yellow>%s</color></color>"%[LEAD,text.trim_prefix(LEAD)],4:0}
+
 static func labels(funds:Array) -> Array:
 	return Core.route("scene",&"KtmHeaders","wallet labels",func(core):
 		var rows := []
@@ -21,7 +26,7 @@ static func messages(notices:Array) -> Array:
 				output.append({"text":value,"money":false})
 			else:
 				var notice:Array = core.wallet(value.currency,value.amount)
-				output.append({"money":true,"text":notice[0],"chat":{1:"",2:"",3:notice[1],4:0}})
+				output.append({"money":true,"text":notice[0],"chat":gain(notice[1])})
 		return output,
 		script_messages.bind(notices))
 
@@ -39,5 +44,5 @@ static func script_messages(notices:Array) -> Array:
 		else:
 			var name:String = NAMES[value.currency]
 			var amount := Format.money(value.amount)
-			output.append({"money":true,"text":"%s +%s"%[name,amount],"chat":{1:"",2:"",3:"Nhận được %s %s"%[amount,name],4:0}})
+			output.append({"money":true,"text":"%s +%s"%[name,amount],"chat":gain("Nhận được %s %s"%[amount,name])})
 	return output

@@ -22,6 +22,7 @@ func run():
 	for title in ["","   ","Hoa Sơn","123","_","-+-","𝐀𝐁𝐂","𝟙","a𝐀","ㄱ","́","!@#","٣","Ⅻ","Đ","‍","中文"]:
 		same(GroupName.has_word(title),GroupName.script_has_word(title),"word "+title)
 	check_conversion()
+	check_replies()
 	print("PASS protocol ",mode," ",checks)
 	quit()
 
@@ -47,3 +48,18 @@ func check_conversion():
 				conversion.waiting = false
 				var again := conversion.target(payload.to_utf8_buffer(),role,character)
 				same(again.is_empty(),expected.is_empty(),"after reset "+payload)
+
+func check_replies():
+	var Proto = preload("res://infra/network/driver/proto.gd")
+	for code in range(-3,8):
+		for place in [[12,100,200,3],[0,1,1,0],[12,-1,5,0],[12,5,-1,0],[12,0,0,0]]:
+			for owner in [9,8]:
+				var row := {1:owner,2:4,3:place[0],4:place[1],5:place[2],6:place[3],7:code,8:4000000000}
+				var body := Proto.encode("scmap_change",row)
+				same(Conversion.reply(body,9),Conversion.script_reply(Proto.unwrap(body),9),"reply %s"%row)
+	for body in [PackedByteArray(),PackedByteArray([255]),PackedByteArray([8]),PackedByteArray([16,1]),PackedByteArray([8,9])]:
+		same(Conversion.reply(body,9),Conversion.script_reply(Proto.unwrap(body),9),"raw %s"%body)
+	var scene := Proto.encode("scmap_change",{1:9,3:12,4:100,5:200,6:3,7:-1})
+	same(Conversion.reply(scene,9),{"release":true,"scene":[12,100,200,3]},"scene")
+	same(Conversion.reply(Proto.encode("scmap_change",{1:9,3:12,7:5,8:7}),9),{"release":false,"rejection":[7,12]},"rejection")
+	same(Conversion.reply(Proto.encode("scmap_change",{1:9,7:2}),9),{"release":true,"error":2},"refusal")

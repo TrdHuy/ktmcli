@@ -43,6 +43,22 @@ func _initialize():
 	assert(d.character[27].size()==1 and is_same(row,d.warehouse.rows[0]) and d.take_bag()[0].amount==0)
 	d.ingest(Frames.frame(131,delta(3,17,-1,0,8)))
 	assert(d.warehouse.rows.is_empty() and d.take_bag()[0].amount==0 and is_same(row,d.character[27][1]))
+	# ItemManager.cs stores an item as 174 (remove) and 130 (add at the new site).
+	for bad in ["","9","9:99","9:x","9:17:1"]:
+		d.ingest(Frames.frame(174,bad.to_utf8_buffer()))
+	assert(d.character[27].size()==2 and not d.take_bag())
+	for site in [1,0]:
+		d.warehouse.changed = false
+		d.ingest(Frames.frame(174,"9:17".to_utf8_buffer()))
+		var gone:Array = d.take_bag()
+		assert(gone.size()==site and d.warehouse.changed==(site==0))
+		assert(d.character[27].size()==1 and d.warehouse.rows.is_empty())
+		if site:
+			assert(is_same(gone[0].row,row) and row[9]==0 and gone[0].amount==0)
+		var moved := Proto.encode("add_goods_data",event.merged({2:17,7:site,8:0},true))
+		d.ingest(Frames.frame(130,moved.compress(FileAccess.COMPRESSION_DEFLATE)))
+		assert(d.warehouse.rows.size()==site and d.character[27].size()==2-site)
+		d.take_bag()
 	d.ingest(Frames.frame(131,delta(0,18,-1,0,0)))
 	assert(d.take_bag()[0].row[9]==0 and reward.row[9]==0)
 	var fresh := PackedByteArray()

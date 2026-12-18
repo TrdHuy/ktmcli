@@ -203,7 +203,8 @@ class Game(StreamRequestHandler):
                     fields = body.split(":")
                     assert fields == ["7","test","1","0","Newhero$","7","1"]
                 else:
-                    assert body == "7:9:GodotQA:" + self.server.device_model
+                    head, model = body.rsplit(":", 1)
+                    assert re.fullmatch(r"7:9:[0-9a-f]{32}", head) and model == self.server.device_model, body
                     self.server.created.set()
                     return
                 data = replies[cmd]

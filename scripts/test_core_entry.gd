@@ -20,7 +20,7 @@ class Session extends "res://infra/network/driver/session.gd":
 			drop()
 		match command:
 			104:
-				assert(body=="u:19:GodotQA:demo")
+				assert(body=="u:19:dev7:demo")
 				var bytes := Proto.encode("role_data",{1:20 if reject==104 else 19,2:"Test",
 					12:0 if reject==12 else 6,13:70,14:30,26:[{1:8,2:2}],27:[{1:7,2:3}]})
 				return bytes.compress(FileAccess.COMPRESSION_DEFLATE) if compressed else bytes
@@ -50,6 +50,7 @@ func _initialize():
 			d.uid = "u"
 			d.role_id = 19
 			d.device_fields = ["demo","platform"]
+			d.device = "dev7"
 			d.compressed = compressed
 			d.reject = reject
 			var joined := await d.enter()
@@ -84,6 +85,7 @@ func _initialize():
 		d.uid = "u"
 		d.role_id = 19
 		d.device_fields = ["demo","platform"]
+		d.device = "dev7"
 		d.stale = stale
 		var joined := await d.enter()
 		assert(joined==(stale==106))

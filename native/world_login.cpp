@@ -35,14 +35,14 @@ class KtmWorldLogin : public RefCounted {
     }
 protected:
     static void _bind_methods() {
-        ClassDB::bind_method(D_METHOD("authorize","uid","account","mode","ticket","stamp","server","version"),
+        ClassDB::bind_method(D_METHOD("authorize","uid","account","mode","ticket","stamp","server","version","device"),
                              &KtmWorldLogin::authorize);
         ClassDB::bind_method(D_METHOD("receive","command","reply","now"),&KtmWorldLogin::receive);
     }
 public:
     String authorize(const String& uid,const String& account,const String& mode,const String& ticket,
-                     std::int64_t stamp,int server,std::int64_t version) {
-        auto packet=login.authorize({utf8(uid),utf8(account),utf8(mode),utf8(ticket),stamp},server,version,"GodotQA");
+                     std::int64_t stamp,int server,std::int64_t version,const String& device) {
+        auto packet=login.authorize({utf8(uid),utf8(account),utf8(mode),utf8(ticket),stamp},server,version,utf8(device));
         return packet?ktmbridge::pack(packet->body).get_string_from_utf8():String{};
     }
     Dictionary receive(int command,const String& reply,std::int64_t now) {

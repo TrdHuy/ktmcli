@@ -18,8 +18,8 @@ var phases := {}
 class Directory:
 	extends "res://infra/network/driver/directory.gd"
 	var rng:RandomNumberGenerator
-	func select(_id:int,_forwards:Dictionary) -> Dictionary:
-		return {"port":7000} if rng.randi_range(0,3) else {"error":"x"}
+	func select(_id:int,_forwards:Dictionary,_direct:=false) -> Dictionary:
+		return {"port":7000,"host":""} if rng.randi_range(0,3) else {"error":"x"}
 
 class Driver:
 	extends "res://infra/network/driver/session.gd"

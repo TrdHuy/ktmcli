@@ -121,6 +121,9 @@ func _initialize():
 		if a[3].has(id):
 			expect(SceneUpdates.monster_health(a[3],a[4],id,hp,limit),SceneUpdates.script_monster_health(b[3],b[4],id,hp,limit),"health")
 			expect([a,shared(a)],[b,shared(b)],"health rows")
+		var dead:PackedByteArray = [str(who),str(id)," 6 ","6:1","-5","x","2147483648"][rng.randi_range(0,6)].to_utf8_buffer()
+		expect(SceneUpdates.fall(dead,a[0],a[1],a[2]),SceneUpdates.script_fall(dead.get_string_from_utf8(),b[0],b[1],b[2]),"fall")
+		expect(a.slice(0,3),b.slice(0,3),"fallen rows")
 	if failures:
 		print("FAIL character %s %d of %d checks"%[mode,failures,checks])
 		quit(1)

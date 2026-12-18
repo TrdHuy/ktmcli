@@ -13,7 +13,7 @@ func checked(command:int,original:String,candidate:String) -> String:
 		push_error("KTM_ENTRY mismatch "+str(command))
 	return original
 
-func start(role:int,user:String,model:String) -> String:
+func start(role:int,user:String,model:String,device:String) -> String:
 	selected = role
 	if mode in ["native","compare"]:
 		if ClassDB.class_exists(&"KtmEntry"):
@@ -21,10 +21,10 @@ func start(role:int,user:String,model:String) -> String:
 		if not bridge:
 			push_error("KTM_ENTRY missing extension")
 			return ""
-	var original := "%s:%d:GodotQA:%s" % [user,role,model]
+	var original := "%s:%d:%s:%s" % [user,role,device,model]
 	if not bridge:
 		return original
-	return checked(104,original,bridge.start(role,user,model))
+	return checked(104,original,bridge.start(role,user,model,device))
 
 func sync_body(raw:PackedByteArray,ms:int) -> String:
 	var original := "%d:%d"%[selected,ms*10000]

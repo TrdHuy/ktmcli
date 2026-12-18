@@ -22,15 +22,15 @@ class KtmEntry : public RefCounted {
 
 protected:
     static void _bind_methods() {
-        ClassDB::bind_method(D_METHOD("start","role","uid","model"),&KtmEntry::start);
+        ClassDB::bind_method(D_METHOD("start","role","uid","model","device"),&KtmEntry::start);
         ClassDB::bind_method(D_METHOD("role_reply","data","ms"),&KtmEntry::role_reply);
         ClassDB::bind_method(D_METHOD("synchronized_reply","reply","ms"),&KtmEntry::synchronized_reply);
         ClassDB::bind_method(D_METHOD("play"),&KtmEntry::play);
         ClassDB::bind_method(D_METHOD("play_reply","reply","device","transfer","pending","now"),&KtmEntry::play_reply);
     }
 public:
-    String start(int role,const String& uid,const String& model) {
-        return body(entry.start(scratch,role,utf8(uid),utf8(model)));
+    String start(int role,const String& uid,const String& model,const String& device) {
+        return body(entry.start(scratch,role,utf8(uid),utf8(model),utf8(device)));
     }
     String role_reply(const PackedByteArray& data,std::int64_t ms) {
         // Only the required fields participate in the 104 gate. In particular

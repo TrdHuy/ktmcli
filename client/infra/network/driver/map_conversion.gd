@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Proto = preload("res://infra/network/driver/proto.gd")
 const Core = preload("res://infra/network/driver/core_mode.gd")
 var bridge := Core.create("protocol",&"KtmProtocol")
 # The session clears this after the play confirmation or a failed send.
@@ -51,6 +52,27 @@ func script_target(payload:PackedByteArray,role:int,character:Dictionary) -> Dic
 		for current in [16,18,20]:
 			character[current] = character.get(current+1,0)
 	return {"key":-1,"map":int(fields[1]),"x":int(fields[2]),"y":int(fields[3])}
+
+# What one 123 reply means: malformed, not for this role (empty), another
+# attempt is pending (rejection), refused (error) or the next scene.
+static func reply(body:PackedByteArray,role:int) -> Dictionary:
+	var raw := Proto.unwrap(body)
+	return Core.route("protocol",&"KtmProtocol","map reply",func(core): return core.map_reply(raw,role),
+		func(): return script_reply(raw,role))
+
+static func script_reply(raw:PackedByteArray,role:int) -> Dictionary:
+	var message = Proto.decode("scmap_change",raw,[1])
+	if message==null:
+		return {"malformed":true}
+	if message[1]!=role:
+		return {}
+	match message[7]:
+		5: return {"release":false,"rejection":[message[8],message[3]]}
+		-1:
+			if message[3]<=0 or message[4]<0 or message[5]<0:
+				return {"release":true}
+			return {"release":true,"scene":[message[3],message[4],message[5],message[6]]}
+	return {"release":true,"error":message[7]}
 
 func leave(role:int,trade,stalls,team):
 	# Send the cancellation after play confirmation, before entering the map.

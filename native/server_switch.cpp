@@ -17,6 +17,8 @@ double numeric(const Variant& value) {
 
 session::Routes routes(const Dictionary& settings) {
     session::Routes result{numeric(settings.get("game_port",{})),{}};
+    const auto direct = settings.get("direct_servers",{});
+    result.direct = direct.get_type()==Variant::BOOL && static_cast<bool>(direct);
     const auto allowed = settings.get("cross_forwards",{});
     if (allowed.get_type() != Variant::DICTIONARY) return result;
     const Dictionary entries = allowed;
@@ -28,8 +30,8 @@ session::Routes routes(const Dictionary& settings) {
     return result;
 }
 
-// The host controls when a connection is torn down. The only destination
-// returned for connect_local is a port from the current QA configuration.
+// The host controls when a connection is torn down. Destinations come from the
+// configured forwards, or from the published address when direct_servers is on.
 class KtmServerSwitch : public RefCounted {
     GDCLASS(KtmServerSwitch,RefCounted)
     session::ServerSwitch route;
@@ -39,8 +41,9 @@ protected:
         ClassDB::bind_method(D_METHOD("go_home"),&KtmServerSwitch::go_home);
         ClassDB::bind_method(D_METHOD("suffix"),&KtmServerSwitch::suffix);
         ClassDB::bind_method(D_METHOD("local_port","settings"),&KtmServerSwitch::local_port);
+        ClassDB::bind_method(D_METHOD("host","settings"),&KtmServerSwitch::host);
         ClassDB::bind_method(D_METHOD("allows","role"),&KtmServerSwitch::allows);
-        ClassDB::bind_method(D_METHOD("request_body","uid","ticket","nonce","protocol"),&KtmServerSwitch::request_body);
+        ClassDB::bind_method(D_METHOD("request_body","uid","ticket","nonce","protocol","device"),&KtmServerSwitch::request_body);
         ClassDB::bind_method(D_METHOD("resume","code","retried"),&KtmServerSwitch::resume);
     }
 public:
@@ -52,11 +55,13 @@ public:
     bool go_home() { return route.go_home(); }
     String suffix() const { return String::utf8(route.suffix().c_str()); }
     int local_port(const Dictionary& settings) const { return route.local_port(routes(settings)); }
+    String host(const Dictionary& settings) const { return String::utf8(route.host(routes(settings)).c_str()); }
     bool allows(int64_t role) const { return route.allows(role); }
 
-    String request_body(const String& uid,const Dictionary& ticket,int64_t nonce,int64_t protocol) const {
+    String request_body(const String& uid,const Dictionary& ticket,int64_t nonce,int64_t protocol,
+                        const String& device) const {
         const session::SessionTicket state{utf8(ticket["user"]),utf8(ticket["ticket"]),utf8(ticket["adult"])};
-        const auto text = session::game_request(utf8(uid),state,nonce,protocol,"GodotQA",route.suffix());
+        const auto text = session::game_request(utf8(uid),state,nonce,protocol,utf8(device),route.suffix());
         return String::utf8(text.data(),text.size());
     }
 

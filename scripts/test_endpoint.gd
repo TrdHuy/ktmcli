@@ -21,7 +21,7 @@ func _initialize():
 		assert([got.scheme,got.host,got.port,got.base]==want, url)
 	for bad in ["","ftp://x/","http://","http://user:pw@host/","http://host:0/","http://host:65536/",
 			"http://host/?q=1","http://host/#f","http://-bad.vn/","http://a..b/","http://[1.2.3.4]/",
-			"http://host name/","http://host\\x/","//host/","http://host:80x/"]:
+			"http://host name/","http://1.2.3/","http://12/","http://host\\x/","//host/","http://host:80x/"]:
 		assert(Endpoint.parse(bad).is_empty(), bad)
 	assert(Endpoint.socket_host("[::1]")=="::1" and Endpoint.socket_host("10.0.0.2")=="10.0.0.2")
 

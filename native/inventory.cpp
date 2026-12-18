@@ -44,6 +44,7 @@ protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("add_item","role","data"), &KtmInventory::add_item);
         ClassDB::bind_method(D_METHOD("change_item","role","packet"), &KtmInventory::change_item);
+        ClassDB::bind_method(D_METHOD("remove_item","role","store","text"), &KtmInventory::remove_item);
         ClassDB::bind_method(D_METHOD("sale","order","id","role"), &KtmInventory::sale);
         ClassDB::bind_method(D_METHOD("modify","data","role","id"), &KtmInventory::modify);
         ClassDB::bind_method(D_METHOD("equipment","packet","leader","peers","live","steering","bag"), &KtmInventory::equipment);
@@ -113,6 +114,29 @@ public:
         event["amount"] = result->increase;
         event["notice"] = result->notice;
         if (result->slot) event["body_slot"] = *result->slot;
+        return event;
+    }
+
+    // Command 174 "role:item": the row leaves the bag, or else the warehouse.
+    Dictionary remove_item(const Dictionary& role,Array store,const String& text) const {
+        const auto id = proto::storage_value(ktmbridge::utf8(text));
+        if (!id) return {};
+        Dictionary row = find_item(role,*id);
+        const bool bag = !row.is_empty();
+        if (!bag) {
+            Dictionary other;
+            other[27] = store;
+            row = find_item(other,*id);
+            if (row.is_empty()) return {};
+        }
+        Array rows = bag ? Array(role[27]) : store;
+        rows.erase(row);
+        row[9] = 0;
+        Dictionary event;
+        event["row"] = row;
+        event["item"] = row[2];
+        event["amount"] = 0;
+        event["bag"] = bag;
         return event;
     }
 

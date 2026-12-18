@@ -29,6 +29,8 @@ func _ready():
 	var query:String = infra.browser_query()
 	game.quest_trace.configure(query)
 	infra.perf.boot(query)
+	ui.form.remember.visible = infra.accounts.supported()
+	ui.form.opened.connect(func(): ui.form.prefill(infra.accounts.read()))
 	add_child(post)
 	post.world.add_child(game)
 	add_child(ui)

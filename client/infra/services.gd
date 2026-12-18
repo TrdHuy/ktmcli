@@ -9,6 +9,7 @@ var units = preload("res://infra/content/unit_players.gd").new()
 var magic = preload("res://infra/content/spell_players.gd").new()
 var click := AudioStreamPlayer.new()
 var music := preload("res://infra/content/music.gd").new()
+var accounts := preload("res://infra/platform/saved_account.gd").new()
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
@@ -22,6 +23,7 @@ var responses := -1
 var charge := -1
 
 func _ready():
+	connection.driver.signed_in = accounts.accepted
 	add_child(units)
 	add_child(magic)
 	add_child(voice)
@@ -309,6 +311,8 @@ func take_version_warning() -> String:
 	return connection.driver.release.take_warning()
 
 func perform(op:String,data:Dictionary):
+	if op=="login":
+		accounts.wanted = data.get("remember",false)
 	if op in ["select","create","reconnect"]:
 		connection.driver.release.configure(content.settings.get("app_version",0),content.active.get("version",""))
 	if perf.enabled:
