@@ -73,7 +73,9 @@ shot("swap")
 adb("shell", "input", "tap", "1680", "860")
 time.sleep(0.3)
 shot("hit")
-log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+since = os.environ.get("GODOT_LAUNCH_TIME")
+window = ["-T", since] if since else []
+log = adb("logcat", "-d", *window, "--pid=" + pid, "-s", "godot").decode()
 Path(prefix + "-touch.log").write_text(log)
 for d in range(8):
     assert f"POSE MeleeWRun heading={d}" in log, d

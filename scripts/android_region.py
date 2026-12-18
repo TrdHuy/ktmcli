@@ -159,6 +159,15 @@ class Game(StreamRequestHandler):
                 else:
                     self.server.saved.set()
                 continue
+            if cmd in (365,366,367,368):
+                query=bytes(v ^ 0x8C for v in packet[7:])
+                assert query==(b"9" if cmd==365 else b"9:7")
+                letter=record({1:7,3:"Guest",4:"12:30",10:1,11:"Test",13:2,14:3})
+                payload={365:record({1:letter}),366:record({1:7,12:"Hello",15:record({2:37,9:2})}),
+                         367:b"1:9:7",368:b"9:7:1"}[cmd]
+                self.wfile.write(struct.pack("<IH",len(payload)+2,cmd)+payload)
+                self.server.contacts[cmd].set()
+                continue
             if cmd in (142,143,144,145):
                 query=bytes(v ^ 0x8C for v in packet[7:])
                 assert query=={142:b"9",143:b"-1:22:Alpha:0",144:b"6:9",145:b"23"}[cmd]
@@ -675,7 +684,7 @@ def run():
                 server.items_sent = threading.Event()
                 server.split_done = threading.Event()
                 server.duel_accepted = threading.Event()
-                server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
+                server.contacts = {cmd:threading.Event() for cmd in (*range(142,146),*range(365,369))}
                 server.mount = threading.Event()
                 server.poison = threading.Event()
                 server.cured = threading.Event()
@@ -724,13 +733,15 @@ def run():
         assert server.poll() is None
         adb("reverse", "tcp:41980", "tcp:41980")
         adb("shell", "am", "force-stop", PKG)
+        # A long-running emulator can reuse a PID from an older APK.
+        since = adb("shell", "date", "+%s.%3N").decode().strip()
         adb("shell", "am", "start", "-n", PKG + "/com.godot.game.GodotAppLauncher")
         time.sleep(1)
         pid = adb("shell", "pidof", PKG).decode().strip()
 
         def wait(token, after=""):
             for _ in range(160):
-                log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+                log = adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
                 assert "SCRIPT ERROR" not in log, log
                 if token in (log.partition(after)[2] if after else log):
                     return
@@ -800,7 +811,7 @@ def run():
         if "--baseline" in sys.argv:
             wait("SESSION cmd=104")
             time.sleep(1)
-            assert b"ENTER_OK" not in adb("logcat", "-d", "--pid=" + pid, "-s", "godot")
+            assert b"ENTER_OK" not in adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot")
             capture("before")
             print("REPRO baseline stops after command 104 for map 1")
             return
@@ -851,7 +862,7 @@ def run():
         adb("shell","input","tap","1680","860")
         assert rejected.wait(4)
         time.sleep(0.5)
-        assert b"POSE Female-MeleeWCut" not in adb("logcat","-d","--pid="+pid,"-s","godot")
+        assert b"POSE Female-MeleeWCut" not in adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot")
         capture("rejected")
         adb("shell","input","tap","1680","860")
         wait("POSE Female-MeleeWCut")
@@ -1188,7 +1199,7 @@ def run():
         assert game.mount.wait(5)
         horse = json.loads(Path("out/regions/layers-RideNormalStand.json").read_bytes())
         for _ in range(40):
-            log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
+            log = adb("logcat", "-d", "-T", since, "--pid=" + pid, "-s", "godot").decode()
             assert "SCRIPT ERROR" not in log, log
             matched = [i for i in range(8) if all(
                 horse[folder][str(i)]["url"] in log
@@ -1223,6 +1234,16 @@ def run():
             if cmd:
                 assert game.contacts[cmd].wait(5)
             time.sleep(0.5)
+        friends_tap(1685,301,365)
+        capture("inbox")
+        friends_tap(490,308,366)
+        capture("letter")
+        friends_tap(956,828,367)
+        capture("received")
+        friends_tap(1417,828,368)
+        capture("empty-inbox")
+        friends_tap(1430,233,None)
+        print("PASS mailbox read, claim and delete")
         friends_tap(1490,224,142)
         capture("contacts")
         friends_tap(1115,185,None)

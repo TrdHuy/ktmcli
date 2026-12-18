@@ -45,6 +45,7 @@ func snapshot() -> Dictionary:
 	var windows:Array = driver.windows
 	driver.windows = []
 	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"nearby":driver.peers,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+		"mail":driver.mail.snapshot() if phase=="playing" else {},
 		"friends":driver.friends.snapshot() if phase=="playing" else {},"riding":driver.character.get(54,false),"drops":driver.population.drops,"zones":driver.population.zones,"display":driver.character.get(53,""),"auto_config":driver.preferences.data,"ping":driver.timing.label(Time.get_ticks_msec()),"people":people,"team":driver.team.snapshot() if phase=="playing" else {},"boards":boards,"chat":chat,"prompt":prompt,"tip":tip,"revival":revival,"challenge":challenge,"specials":specials,"owners":owners,"servers":driver.directory.groups if phase=="servers" else [],"recent":driver.directory.last,
 		"progress":progress,"gather_points":driver.population.points,"rejection":rejection,"hits":driver.take_hits() if phase=="playing" else [],"camp":driver.character.get(51,0),"monsters":driver.population.monsters,
 		"casts":driver.take_casts() if phase=="playing" else [],"shortcuts":driver.character.get(30,""),"learned":driver.character.get(28),
@@ -113,6 +114,11 @@ func perform(op:String,data:Dictionary):
 				if packet and not driver.send_text(packet[0],packet[1]):
 					driver.interrupted()
 					phase = "disconnected"
+		"mail":
+			var packet:Array = driver.mail.request(data,driver.role_id)
+			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
+				driver.interrupted()
+				phase = "disconnected"
 		"friends":
 			var packet:Array = driver.friends.request(data,driver.role_id)
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
