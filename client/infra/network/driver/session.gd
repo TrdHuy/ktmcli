@@ -214,6 +214,7 @@ func people_request(intent:Dictionary) -> bool:
 
 var preferences = preload("res://infra/network/driver/preferences.gd").new()
 var team = preload("res://infra/network/driver/team.gd").new()
+var duel = preload("res://infra/network/driver/duel.gd").new()
 var friends = preload("res://infra/network/driver/friends.gd").new()
 
 func send_team(action:String,other:int) -> bool:
@@ -337,6 +338,9 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [50034,50036,50037,50053,50054]:
+				duel.receive(frame[0],frame[1].get_string_from_utf8(),prompts,tips)
+				continue
 			if frame[0] in [50065,50066,50076,50099,111]:
 				people_reply(frame[0],frame[1])
 				continue
@@ -547,6 +551,7 @@ func drop():
 	people.clear()
 	team.clear()
 	friends.clear()
+	duel = preload("res://infra/network/driver/duel.gd").new()
 	preferences.data = {}
 	preferences.needs_save = false
 	boards.clear()

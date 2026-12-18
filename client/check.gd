@@ -658,6 +658,7 @@ func compare_updates(path:String):
 	await check_book()
 	await check_clicks()
 	await check_press()
+	check_duel()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3497,6 +3498,32 @@ func check_press():
 	await button.tween.finished
 	assert(button.graphic.scale==Vector2.ONE)
 	button.free()
+
+func check_duel():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	var box = preload("res://ui/message_box.gd").new()
+	root.add_child(box)
+	for ok in [false,true]:
+		driver.ingest(server_frame(50034,"75:Leader"))
+		box.present(driver.prompts.pop_front())
+		box.reply(ok)
+		assert(driver.duel.request(box.events.pop_front(),{},[])==[50035,"75:"+str(int(ok))])
+		assert(driver.duel.opponent==-1)
+	assert(not driver.duel.request({"role":75},{},[]))
+	assert(driver.duel.request({"role":75},{75:{}},[])==[50034,"75"])
+	driver.ingest(server_frame(50036,"75:Leader"))
+	assert(driver.duel.opponent==75)
+	driver.ingest(server_frame(50037,"9:75:Leader"))
+	assert(driver.duel.opponent==-1 and driver.duel.result.winner==9)
+	driver.ingest(server_frame(50037,"-1:75:Leader"))
+	assert(not driver.duel.result)
+	driver.ingest(server_frame(50053,"75:Leader")+server_frame(50053,"75:Leader"))
+	assert(driver.duel.hostile.size()==1)
+	driver.ingest(server_frame(50054,"75:Leader"))
+	assert(not driver.duel.hostile)
+	box.free()
+	driver.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
