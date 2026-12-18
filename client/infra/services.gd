@@ -11,6 +11,10 @@ var loaded_map := 6
 var pending := {}
 var loading := {}
 
+var frames = preload("res://infra/platform/frame_rate.gd").new()
+var responses := -1
+var charge := -1
+
 func _ready():
 	add_child(voice)
 	click.max_polyphony = 8
@@ -68,7 +72,15 @@ func report_frame():
 	print("VILLAGE_READY ms=",Time.get_ticks_msec())
 
 func session() -> Dictionary:
+	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()
+	if data.phase!="playing":
+		responses = -1
+	elif responses!=data.responses:
+		responses = data.responses
+		charge = frames.battery()
+	data.charge = charge
+	data.rate = frames.fps
 	if data.transfer:
 		load_pending()
 	if data.phase in ["entering","loading_region"]:

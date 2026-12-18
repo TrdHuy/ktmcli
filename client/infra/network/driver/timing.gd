@@ -3,6 +3,7 @@ extends RefCounted
 var started := {}
 var half_trip := 0
 var displayed := -1
+var samples := 0
 var waiting := 0
 var previous := -1
 var wall := 0
@@ -27,6 +28,7 @@ func sent(command:int,now:int):
 func received(command:int,now:int):
 	waiting = 0
 	if command==613:
+		samples += 1
 		displayed = now-started.get(613,0)
 		if displayed<=0:
 			displayed = 20
