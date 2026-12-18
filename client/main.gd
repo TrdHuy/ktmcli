@@ -21,7 +21,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -97,7 +97,7 @@ func handle(intent:Dictionary):
 			ui.chat.select_channel(7)
 			ui.chat.target.text = intent.name
 			ui.chat.open()
-		"people","team","chat","message_reply","revive","challenge","specials","territories":
+		"friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -258,6 +258,8 @@ func _process(delta):
 		ui.team.receive(session.team)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
+	if session.friends:
+		ui.friends.receive(session.friends,game.visuals.factions)
 	for update in session.people:
 		if update[0]==111:
 			var equipment := []
