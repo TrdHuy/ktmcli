@@ -71,6 +71,7 @@ python3 scripts/field_actors.py --actions
 python3 scripts/test_field_actors.py --actions
 python3 scripts/layer_packs.py --workers 3
 python3 scripts/test_layer_packs.py
+"${GODOT:-godot}" --headless --path client --script "$PWD/scripts/test_components.gd"
 python3 scripts/minimaps.py
 python3 scripts/test_minimaps.py
 python3 scripts/world_art.py

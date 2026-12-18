@@ -650,6 +650,7 @@ func compare_updates(path:String):
 	check_popup_visibility()
 	check_pickers()
 	check_attention()
+	check_layers()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -1066,7 +1067,29 @@ func compare_gait(path:String):
 	print("PASS gait ",count)
 	quit()
 
+func check_component():
+	var loader = preload("res://infra/content/asset_loader.gd").new()
+	var image := Image.create(4,4,false,Image.FORMAT_RGBA8)
+	var path := "user://check-layer.zip"
+	for part in [0,1,5,6,7,8,9,12,13,14,16,4,5.5]:
+		var archive := ZIPPacker.new()
+		assert(archive.open(path)==OK)
+		archive.start_file("clip.png")
+		archive.write_file(image.save_png_to_buffer())
+		archive.close_file()
+		archive.start_file("parts.json")
+		archive.write_file(JSON.stringify([[0,part,1,1,2,2,-1,-2]]).to_utf8_buffer())
+		archive.close_file()
+		archive.close()
+		var data:Dictionary = loader.component(path)
+		if part==4 or part==5.5:
+			assert(data.is_empty())
+		else:
+			assert(data.has("frames") and data.frames[0].has(part))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
 func check_players():
+	check_component()
 	var driver = preload("res://infra/network/driver/session.gd").new()
 	var codec = preload("res://infra/network/driver/proto.gd")
 	var game = preload("res://game/field.gd").new()
@@ -3195,6 +3218,27 @@ func check_attention():
 	crowd.orient(Vector2.ZERO,11001)
 	assert(not crowd.watching)
 	print("PASS NPC facing, independent instances, rescheduling and restoration")
+
+func check_layers():
+	var rack = preload("res://game/actors/wardrobe.gd").new()
+	var skin := {"Head":"helm11","Armor":"armor01","Weapon":"danshoujian01","Mantle":"","Rider":""}
+	var data := {"order":{"DEFAULT":{"Dirs":{"6":[5.0,0.0]}},"MeleeWRun":{"Layers":{"96":[0.0,5.0]}}},
+		"action":"MeleeWRun","parts":{"Armor":{"image":"a","frames":{96:{5:[]},97:{5:[]}}},
+			"Head":{"image":"b","frames":{96:{0:[]},97:{0:[]}}}}}
+	assert(rack.select(skin,true,6,"Run")=="")
+	var job:Dictionary = rack.take()
+	assert(rack.take().is_empty())
+	rack.reset()
+	rack.complete(job,data)
+	assert(not rack.cache)
+	rack.select(skin,true,6,"Run")
+	rack.complete(rack.take(),data)
+	var key:String = rack.select(skin,true,6,"Run")
+	assert(rack.cache[key][0][0][1]=="b" and rack.cache[key][1][0][1]=="a")
+	assert(rack.select(skin,false,6,"Run")=="")
+	rack.complete(rack.take(),{})
+	assert(rack.failed.size()==1 and rack.cache.size()==1)
+	print("PASS equipment frame-specific order, direction fallback and stale load")
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

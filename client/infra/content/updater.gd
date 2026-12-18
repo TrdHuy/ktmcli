@@ -251,3 +251,73 @@ func world_art() -> Dictionary:
 			result[key] = loader.texture(zip,key)
 	zip.close()
 	return result
+
+func layers(request:Dictionary) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var result := await read_layers(batch,request)
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else result
+
+func layer_index(batch:Dictionary,name:String) -> Dictionary:
+	if not batch.index.has(name):
+		var response := await fetch(settings.origin+"regions/"+name+".json",2097152)
+		if not response or batch.gate.retired:
+			return {}
+		var index = JSON.parse_string(response[0].get_string_from_utf8())
+		if not index is Dictionary:
+			return {}
+		batch.index[name] = index
+	return batch.index[name]
+
+func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
+	const Region = preload("res://infra/content/region.gd")
+	var catalog := await layer_index(batch,"layers")
+	if not catalog.get("actions") is Dictionary or not catalog.get("order") is Dictionary:
+		return {}
+	var row = catalog.actions.get(request.skin.Weapon)
+	if not row is Dictionary:
+		return {}
+	var mapping = row.get("ride" if request.skin.Rider else "normal")
+	if not mapping is Dictionary:
+		return {}
+	var action = mapping.get(request.action)
+	if not action is String or not action.is_valid_identifier() or action.length()>64:
+		return {}
+	var index := await layer_index(batch,"layers-"+action)
+	var sex:String = request.sex
+	var order = catalog.order.get(sex)
+	if not order is Dictionary or not order.get("DEFAULT") is Dictionary:
+		return {}
+	var result := {"order":order,"action":action,"parts":{}}
+	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
+		var id:String = request.skin[key]
+		if id.is_empty():
+			continue
+		var folder:String = ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
+		var group = index.get(folder)
+		if not group is Dictionary:
+			if key=="Armor":
+				return {}
+			continue
+		var item = group.get(str(request.direction))
+		if item==null and key!="Armor":
+			continue
+		if not Region.item(item) or batch.gate.retired:
+			return {}
+		if not batch.has("components"):
+			batch.components = {}
+		var loaded:Dictionary = batch.components
+		if not loaded.has(item.sha256):
+			if not await ensure(item) or batch.gate.retired:
+				return {}
+			var part := loader.component(store.path(item))
+			if not part:
+				return {}
+			if loaded.size()>=48:
+				loaded.erase(loaded.keys()[0])
+			loaded[item.sha256] = part
+		result.parts[key] = loaded[item.sha256]
+	return result

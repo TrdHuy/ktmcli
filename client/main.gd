@@ -287,6 +287,9 @@ func _process(delta):
 	var movement:Dictionary = game.take_movement()
 	if not movement.is_empty():
 		infra.perform("motion",movement)
+	var clothing:Dictionary = game.wardrobe.take()
+	if clothing:
+		load_equipment(clothing)
 	var request:Dictionary = game.actor_request(session.population)
 	if not request.is_empty():
 		load_actor(request)
@@ -315,6 +318,10 @@ func frame():
 
 func snapshot() -> Dictionary:
 	return game.snapshot()
+
+func load_equipment(request:Dictionary):
+	var data:Dictionary = await infra.layers(request)
+	game.wardrobe.complete(request,data)
 
 func load_actor(request:Dictionary):
 	var clip:Dictionary = await infra.actor_clip(request.resource,request.direction,request.motion)

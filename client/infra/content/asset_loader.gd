@@ -274,3 +274,30 @@ static func character_sounds(terrain:ZIPReader) -> Dictionary:
 				return {}
 			sounds[name] = audio
 	return sounds
+
+func component(path:String) -> Dictionary:
+	var zip := ZIPReader.new()
+	if zip.open(path)!=OK:
+		return {}
+	var rows = JSON.parse_string(zip.read_file("parts.json").get_string_from_utf8())
+	var sheet = texture(zip,"clip")
+	zip.close()
+	if not sheet or not rows is Array or not rows or rows.size()>2048:
+		return {}
+	var frames := {}
+	for row in rows:
+		if not row is Array or row.size()!=8 or not row.all(integer):
+			return {}
+		if row[0]<0 or int(row[1]) not in [0,1,5,6,7,8,9,12,13,14,16]:
+			return {}
+		if row[2]<0 or row[3]<0 or row[4]<=0 or row[5]<=0:
+			return {}
+		if row[2]+row[4]>sheet.get_width() or row[3]+row[5]>sheet.get_height():
+			return {}
+		var id := int(row[0])
+		if not frames.has(id):
+			frames[id] = {}
+		if frames[id].has(int(row[1])):
+			return {}
+		frames[id][int(row[1])] = row.slice(2)
+	return {"frames":frames,"image":sheet}

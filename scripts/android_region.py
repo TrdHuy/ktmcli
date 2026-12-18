@@ -133,7 +133,7 @@ class Game(StreamRequestHandler):
                 assert self.server.show_area.wait(20)
                 for code, payload in [
                     (50050,record({1:34,2:3100,3:2260,4:20022,5:"Camp"})),
-                    (50073,record({2:65,3:"Guest",8:3240,9:2240,11:90,14:10,16:3737,20:1}))]:
+                    (50073,record({2:65,3:"Guest",8:3240,9:2240,11:90,14:10,15:3172,16:3737,18:3419,20:1}))]:
                     self.wfile.write(struct.pack("<IH",len(payload)+2,code)+payload)
                 assert self.server.hide_area.wait(20)
                 for code, payload in [(50051,b"34:55"),(50074,b"65:55")]:
@@ -1012,6 +1012,9 @@ def run():
         adb("shell","input","tap","775","916")
         game.show_area.set()
         wait(index["clips"][index["keys"]["20022"]][0]["url"])
+        pieces = json.loads(Path("out/regions/layers-MeleeWNormalStand.json").read_bytes())
+        for folder in ("Male/Armor/armor01","Male/Helm/helm11","Male/Weapon/danshoujian01"):
+            wait(pieces[folder]["0"]["url"])
         time.sleep(0.6)
         capture("camp")
         game.hide_area.set()
