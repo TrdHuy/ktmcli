@@ -651,6 +651,7 @@ func compare_updates(path:String):
 	check_pickers()
 	check_attention()
 	check_layers()
+	check_mount_state()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3239,6 +3240,33 @@ func check_layers():
 	rack.complete(rack.take(),{})
 	assert(rack.failed.size()==1 and rack.cache.size()==1)
 	print("PASS equipment frame-specific order, direction fallback and stale load")
+
+func check_mount_state():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9,54:false}
+	driver.peers[34] = {"appearance":[1,0,1,-1,3459],54:false}
+	for item in ["9:1","34:1","9:bad","34:bad","19:0"]:
+		driver.ingest(packed_frame(50046,item.to_utf8_buffer()))
+	assert(driver.character[54] and driver.peers[34][54])
+	var changes:Array = driver.take_motion()
+	assert(changes.size()==1 and changes[0].mounted and changes[0].gear[4]==3459)
+	driver.ingest(packed_frame(50046,"9:0".to_utf8_buffer()))
+	assert(not driver.character[54] and driver.peers[34][54])
+	driver.free()
+	var game = preload("res://game/field.gd").new()
+	root.add_child(game)
+	game.visuals = {"parts":{"Rider":{"1":"horse01"},"MaleHead":{"1":"helm11"},"MaleArmor":{"1":"armor01"}}}
+	game.items = {"3459":{"ResMale":1},"3419":{"ResMale":1},"3172":{"ResMale":1}}
+	game.inventory.entries = [{2:3459,3:10},{2:3419,3:0},{2:3172,3:1}]
+	game.update_suit()
+	assert(game.suit.Rider=="" and game.suit.Head=="helm11" and game.suit.Armor=="armor01")
+	game.riding = true
+	game.update_suit()
+	assert(game.suit.Rider=="horse01")
+	game.free()
+	print("PASS local and nearby mount status by role and equipped slots")
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

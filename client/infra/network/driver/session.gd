@@ -424,6 +424,18 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [125,139,156]:
 				receive_task(frame[0],frame[1])
 				continue
+			if frame[0]==50046:
+				var pair:PackedStringArray = frame[1].get_string_from_utf8().split(":")
+				if pair.size()==2 and pair[0].is_valid_int() and pair[1].is_valid_int():
+					var who := int(pair[0])
+					var mounted := int(pair[1])==1
+					if who==role_id:
+						character[54] = mounted
+					elif peers.has(who):
+						peers[who][54] = mounted
+						if peers[who].has("appearance"):
+							steering.append({"peer":who,"gear":peers[who].appearance,"mounted":mounted})
+				continue
 			if frame[0] in [110,127,50134,50073,50074]:
 				receive_player(frame[0],frame[1])
 			if frame[0] in [107,413,45019]:
@@ -879,6 +891,7 @@ func receive_player(command:int,payload:PackedByteArray):
 			"sex":other[4],"hp":other[11],"speed":other[14],"direction":other[10]})
 	if actors.has(id):
 		var outfit := [other[15],other[16],other[18],other[19],other[20]]
+		actors[id][54] = other[21]
 		actors[id]["appearance"] = outfit
 		steering.append({"peer":id,"gear":outfit,"mounted":other[21]})
 
