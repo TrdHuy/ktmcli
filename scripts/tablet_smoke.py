@@ -121,6 +121,9 @@ class Tablet:
             raise ValueError("Unsupported QA input")
         self.tap(x, y)
         self.focus()
+        # A remembered account is already in the form.
+        self.shell("input", "keyevent", "123", *["67"] * 40)
+        self.focus()
         self.adb("shell", "-T", data=("input text " + value + "\n").encode())
         time.sleep(0.6)
         if "mInputShown=true" in self.shell("dumpsys input_method | grep mInputShown="):
@@ -145,7 +148,7 @@ class Tablet:
             time.sleep(0.2)
         raise RuntimeError("QA application is still running")
 
-    def start(self, guest=None, perf=False, login_audio=False):
+    def start(self, guest=None, perf=False, login_audio=False, remembered=False):
         self.since = self.shell("date", "+%s.000").strip()
         self.start_since = self.since
         self.shell(
@@ -165,8 +168,9 @@ class Tablet:
         self.capture(guest)
         if login_audio:
             self.wait("QA_LOGIN_MUSIC_STARTED", 45)
-        self.fill(960, 497, os.environ["QA_USER"])
-        self.fill(960, 595, os.environ["QA_PASSWORD"])
+        if not remembered:
+            self.fill(960, 497, os.environ["QA_USER"])
+            self.fill(960, 595, os.environ["QA_PASSWORD"])
         self.tap(960, 762)
         stage = self.wait("SERVER_LIST_READY|SESSION cmd=101 ", 45)
         if stage == "SERVER_LIST_READY":
@@ -344,7 +348,7 @@ def verify_framing_log(lines, mode):
 
 
 def exercise(device, args):
-    region = device.start(args.guest, args.perf, args.login_audio)
+    region = device.start(args.guest, args.perf, args.login_audio, args.remembered)
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
@@ -456,6 +460,7 @@ if __name__ == "__main__":
     p.add_argument("--chat", action="store_true", help="Open chat and close an empty draft")
     p.add_argument("--clock", action="store_true", help="Wait for the first two-minute 831 sample")
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
+    p.add_argument("--remembered", action="store_true", help="Sign in with the account saved by the previous run")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
     p.add_argument("--core-session", action="store_true", help="Verify QA native login, skill tree and gate decisions")
     p.add_argument("--core-social", action="store_true", help="Read-only native team and contact checks only")
