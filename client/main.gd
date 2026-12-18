@@ -21,7 +21,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -74,6 +74,13 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"book":
+			ui.book.show_list(game.tasks.chain(intent.kind))
+		"quest_detail":
+			ui.book.show_detail(game.tasks.detail(intent.id,game.role_level,game.items,game.icons))
+		"abandon":
+			if game.tasks.active.any(func(t): return t[1]==intent.db and t[2]==intent.id):
+				infra.perform(op,intent)
 		"mount":
 			var warning:String = game.mount_warning()
 			if warning:
@@ -224,6 +231,8 @@ func _process(delta):
 	game.hero = game.conditions.advance(game.hero,delta)
 	var progress:Dictionary = game.gathering.update(session.progress,delta) if session.phase=="playing" else {}
 	for message in game.quest_updates(session.tasks):
+		if ui.book.panel.visible and ui.book.selected:
+			ui.book.show_detail(game.tasks.detail(ui.book.selected.id,game.role_level,game.items,game.icons))
 		ui.notice(message)
 	if session.phase=="playing":
 		if game.alive and game.reached and game.objective.get("type")=="monster" and session.auto_config:
