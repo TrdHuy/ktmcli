@@ -179,6 +179,16 @@ class Game(StreamRequestHandler):
                 assert self.server.invite_duel.wait(15)
                 self.wfile.write(struct.pack("<IH",11,50034)+b"75:Leader")
                 continue
+            if cmd==237:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9"
+                items = record({1:record({1:1,2:3737,3:3,9:1})}) + record({1:record({1:2,2:100,3:-1,9:5,11:0})})
+                self.wfile.write(struct.pack("<IH",len(items)+2,237)+items)
+                self.server.sorted_bag.set()
+                continue
+            if cmd==50077:
+                assert size==7
+                self.server.swapped.set()
+                continue
             if cmd==50001:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
                 pair=record({1:record({1:42,2:960,3:18,4:10}),2:1})
@@ -619,6 +629,8 @@ def run():
                 server.cancelled = threading.Event()
                 server.invite_duel = threading.Event()
                 server.profile_open = threading.Event()
+                server.sorted_bag = threading.Event()
+                server.swapped = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
                 server.duel_accepted = threading.Event()
@@ -782,6 +794,10 @@ def run():
         wait("BAG_SELECTED")
         time.sleep(0.3)
         capture("selection")
+        adb("shell","input","tap","1095","178")
+        assert game.sorted_bag.wait(5)
+        time.sleep(0.6)
+        capture("sorted")
         hold = threading.Thread(target=adb,args=("shell","input","swipe","1270","177","1270","177","2000"))
         hold.start()
         time.sleep(0.65)
@@ -1192,6 +1208,8 @@ def run():
         friends_tap(1850,225,None)
         assert game.profile_open.wait(5)
         capture("profile")
+        friends_tap(594,540,None)
+        assert game.swapped.wait(5)
         friends_tap(595,372,None)
         capture("faces")
         friends_tap(785,425,None)

@@ -165,6 +165,11 @@ func inventory_frame(command:int,body:PackedByteArray):
 			early_items.append(data)
 			return
 		event = Belongings.add(character,data)
+	elif command==237:
+		var rows = Proto.parse(PackedStringArray(["*goods_data"]),{1:[]},body)
+		if rows!=null and not character.is_empty():
+			character[27] = rows[1]
+			event = {"amount":0,"reload":true}
 	elif command==131:
 		event = Belongings.change(character,body)
 	if not event.is_empty() and active:
@@ -431,8 +436,8 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0]==45015:
 				status_frame(frame[1])
 				continue
-			if frame[0]==131:
-				inventory_frame(131,frame[1])
+			if frame[0] in [131,237]:
+				inventory_frame(frame[0],frame[1])
 				continue
 			if frame[0]==50042:
 				var update = Proto.decode("g2_c_progress_bar",Proto.unwrap(frame[1]),[1])
