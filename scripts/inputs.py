@@ -9,7 +9,7 @@ from pathlib import Path
 
 RES = "2aeeb167d2742255219eaadd28527ebe4c8d09b1"
 CLIENT = "67914e664ec805c9083f71f6ee1431f7478e4325"
-EXTENSION = "f02a9bdfd179aa60ba27cba7ba116ba9319dd134"
+EXTENSION = "a412d099f9d0687f9a8a6390484c2bc7cf72458b"
 REPOS = {"ClientResources": RES, "Client": CLIENT, "Extension": EXTENSION}
 ROOT = Path(os.getenv("INPUT_ROOT", ".."))
 STICK_SOURCES = ("Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs",
