@@ -1008,3 +1008,16 @@ func mount_warning() -> String:
 	if inventory.first(10).is_empty():
 		return "Bạn chưa trang bị ngựa cưỡi!"
 	return ""
+
+var pk_value := 0
+var nearby_ids := {}
+
+func confirm_fight(intent:Dictionary) -> Dictionary:
+	if not nearby_ids.has(intent.role):
+		return {"warning":"Không tìm thấy người chơi tương ứng xung quanh!"}
+	var rules:Dictionary = tables.get("rules",{}).get(str(map_id),{})
+	if not rules.has("FreePK"):
+		return {"warning":"Thiếu thiết lập bản đồ"}
+	var increase:bool = not rules.FreePK and (intent.points<=0 or pk_value>0)
+	var text := "Xác nhận tuyên chiến với %s? Giết đối phương %s làm tăng sát khí bản thân."%[intent.name,"sẽ" if increase else "không"]
+	return {1:0,2:0,3:"Tuyên chiến",4:text,5:["1"],"fight":intent.role}
