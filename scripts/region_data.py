@@ -41,7 +41,7 @@ def suspects(jobs):
     """
     grids = {}
     for key, tiles, code in jobs:
-        grids.setdefault(folders()[code.lower()]["obs.txt"], {}).setdefault(tuple(tiles), []).append(key)
+        grids.setdefault(config(code)["obs.txt"], {}).setdefault(tuple(tiles), []).append(key)
     return [sorted(key for keys in art.values() for key in keys) for art in grids.values() if len(art) > 1]
 
 
