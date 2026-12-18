@@ -12,8 +12,13 @@ static func port(value) -> int:
 		return 0
 	return int(value)
 
-# The advertised address is only a lookup key, never a socket destination.
+# Without direct_servers the advertised address is only a lookup key. With it,
+# an address that has no configured forward is the destination, as in Unity.
 # ServerId identifies the original database, not the forwarded destination.
+static func direct(settings:Dictionary) -> bool:
+	var value = settings.get("direct_servers")
+	return value is bool and value
+
 static func forwarded(settings:Dictionary,endpoint:String) -> int:
 	var allowed = settings.get("cross_forwards")
 	return port(allowed.get(endpoint)) if allowed is Dictionary else 0
@@ -21,7 +26,13 @@ static func forwarded(settings:Dictionary,endpoint:String) -> int:
 func local_port(settings:Dictionary) -> int:
 	if target.is_empty():
 		return port(settings.get("game_port"))
-	return forwarded(settings,target.endpoint)
+	var number := forwarded(settings,target.endpoint)
+	return number if number or not direct(settings) else int(target.endpoint.get_slice(":",1))
+
+func host(settings:Dictionary) -> String:
+	if target.is_empty() or not direct(settings) or forwarded(settings,target.endpoint):
+		return ""
+	return target.endpoint.get_slice(":",0)
 
 func receive(body:PackedByteArray,role:int,settings:Dictionary) -> bool:
 	if pending or role<=0 or port(settings.get("game_port"))==0:
@@ -51,7 +62,7 @@ func receive(body:PackedByteArray,role:int,settings:Dictionary) -> bool:
 		if str(int(part))!=part:
 			return false
 	var endpoint := "%s:%d"%[host,row[9]]
-	if not forwarded(settings,endpoint):
+	if not direct(settings) and not forwarded(settings,endpoint):
 		return false
 	target = {"endpoint":endpoint,"role":role,"suffix":"%d:%d:%d:%d:%s"%[role,row[3],row[4],row[7],endpoint]}
 	pending = true

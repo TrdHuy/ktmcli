@@ -338,7 +338,7 @@ func perform(op:String,data:Dictionary):
 					interrupt_play()
 		"shop":
 			if phase=="playing" and data.action=="top_up":
-				driver.tips.append("Chưa cấu hình cổng nạp trên bản thử nghiệm.")
+				driver.open_recharge()
 				return
 			var packet:Array = driver.shop.request(data,driver.role_id,driver.character.get(27))
 			if phase=="playing" and packet and not driver.send_text(packet[0],packet[1]):
@@ -485,7 +485,7 @@ func perform(op:String,data:Dictionary):
 			if phase!="servers":
 				return
 			driver.failure_title = ""
-			var selected:Dictionary = driver.directory.select(data.id,driver.settings.forwards)
+			var selected:Dictionary = driver.directory.select(data.id,driver.settings.forwards,driver.settings.get("direct_servers")==true)
 			if not selected.has("port"):
 				print("SERVER_UNAVAILABLE")
 				driver.failure = selected.get("error","")
@@ -495,6 +495,7 @@ func perform(op:String,data:Dictionary):
 			settle("server")
 			driver.failure = ""
 			driver.settings.game_port = selected.port
+			driver.settings.server_host = selected.host
 			driver.server_id = data.id
 			driver.history.select(data.id)
 			var identity:Dictionary = driver.verified_account

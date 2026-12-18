@@ -150,7 +150,7 @@ func check_sign_in():
 		var state := {"user":"a","ticket":"b","adult":["0","1","2"][rng.randi_range(0,2)]}
 		if rng.randi_range(0,4)==0:
 			state.erase(["user","ticket","adult"][rng.randi_range(0,2)])
-		same(SignIn.game_request("u1",state,7,61,"s"),SignIn.script_game_request("u1",state,7,61,"s"),"request %s"%state)
+		same(SignIn.game_request("u1",state,7,61,"s","dev"),SignIn.script_game_request("u1",state,7,61,"s","dev"),"request %s"%state)
 	for platform in ["Android","iOS","Linux",""]:
 		for model in ["SM-X236B","iPhone10,2","iPhone10,5","iPhone12,1",""]:
 			same(SignIn.device_fields(platform,model),SignIn.script_device_fields(platform,model),"device")

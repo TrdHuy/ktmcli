@@ -39,6 +39,18 @@ func local_port(settings:Dictionary) -> int:
 		return original
 	return result
 
+# Empty means the configured game host.
+func host(settings:Dictionary) -> String:
+	if not bridge:
+		return reference.host(settings)
+	var result:String = bridge.host(settings)
+	if reference:
+		var original := reference.host(settings)
+		if original!=result:
+			push_error("KTM_SWITCH mismatch host")
+		return original
+	return result
+
 func allows(role:int) -> bool:
 	var original:bool = target.get("role",role)==role
 	if not bridge:
@@ -88,12 +100,12 @@ func go_home() -> bool:
 		mark("HOME")
 	return result
 
-func request_body(uid:String,state:Dictionary,protocol:int) -> String:
+func request_body(uid:String,state:Dictionary,protocol:int,device:String) -> String:
 	if not bridge:
-		return SignIn.game_request(uid,state,state.token,protocol,suffix())
-	var body:String = bridge.request_body(uid,state,state.token,protocol)
+		return SignIn.game_request(uid,state,state.token,protocol,suffix(),device)
+	var body:String = bridge.request_body(uid,state,state.token,protocol,device)
 	if reference:
-		var original := SignIn.game_request(uid,state,state.token,protocol,reference.suffix())
+		var original := SignIn.game_request(uid,state,state.token,protocol,reference.suffix(),device)
 		if original!=body:
 			push_error("KTM_SWITCH mismatch command 100")
 		return original

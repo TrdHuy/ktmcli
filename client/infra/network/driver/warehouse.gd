@@ -100,6 +100,36 @@ func belongings_change(role:Dictionary,body:PackedByteArray) -> Dictionary:
 	Core.check("warehouse","change",[event,shadow[27]],[original,role[27]])
 	return original
 
+# 174 comes before the add (130) at the new site. Unity looks in the bag first.
+func moved(character:Dictionary,body:PackedByteArray) -> Dictionary:
+	var text := body.get_string_from_utf8()
+	var event := {}
+	if items and Core.mode("warehouse")=="native":
+		event = items.remove_item(character,rows,text)
+	else:
+		var shadow := {27:character.get(27),1:rows}.duplicate(true)
+		event = script_moved(character,text)
+		if items:
+			var actual:Dictionary = items.remove_item({27:shadow[27]},shadow[1],text)
+			Core.check("warehouse","moved "+text,[actual,shadow[27],shadow[1]],[event,character.get(27),rows])
+	if event and not event.bag:
+		changed = true
+	return event
+
+func script_moved(character:Dictionary,text:String) -> Dictionary:
+	var id = number(text)
+	if id==null:
+		return {}
+	for list in [character.get(27),rows]:
+		if list==null:
+			continue
+		for row in list:
+			if row[1]==id:
+				list.erase(row)
+				row[9] = 0
+				return {"row":row,"item":row[2],"amount":0,"bag":is_same(list,character.get(27))}
+	return {}
+
 func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
 	var event := belongings_change({27:rows},body)
 	if event.is_empty():

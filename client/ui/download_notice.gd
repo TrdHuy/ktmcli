@@ -1,6 +1,9 @@
 extends RefCounted
 
 # The updater supplies a pack filename, never a request address.
+static func fatal(reason:String) -> bool:
+	return reason in ["catalog","activation"] or reason.begins_with("verification ")
+
 static func describe(data:Dictionary) -> Dictionary:
 	if data.get("reason")=="app_update":
 		var message:String = data.get("hint","")
@@ -16,6 +19,12 @@ static func describe(data:Dictionary) -> Dictionary:
 	if data.get("reason")=="browser_storage":
 		return {"download_notice":true,"title":"Không thể lưu tài nguyên",
 			"content":"Không thể lưu dữ liệu trình duyệt. Hãy kiểm tra dung lượng và quyền lưu trữ.",
+			"ok":{"op":"retry"},"cancel":null,"welcome":false}
+	# MainGame.cs:378. Unity quits here. Trying again costs nothing, so the
+	# button restarts the check instead.
+	if data.get("phase")=="error" and fatal(data.get("reason","")):
+		return {"download_notice":true,"title":"Lỗi nghiêm trọng",
+			"content":"Không thể tải dữ liệu bản cập nhật, xin hãy thử khởi động lại trò chơi. Nếu vẫn không được, xin hãy liên hệ với hỗ trợ để được trợ giúp!",
 			"ok":{"op":"retry"},"cancel":null,"welcome":false}
 	var missing:bool = data.get("reason")=="missing_pack"
 	var exhausted:bool = data.get("reason")=="pack_exhausted"

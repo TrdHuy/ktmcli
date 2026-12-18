@@ -1,0 +1,130 @@
+extends SceneTree
+
+# The remember option end to end, with a vault that runs on the desktop. Android
+# Keystore itself is checked on a device by scripts/tablet_keystore.sh.
+const Saved = preload("res://infra/platform/saved_account.gd")
+const Form = preload("res://ui/account/login/form.gd")
+const Secret = preload("res://infra/platform/android_secret.gd")
+const Services = preload("res://infra/services.gd")
+const PATH := "user://account_test.bin"
+
+class Vault:
+	extends RefCounted
+	var enabled := true
+	var lost := false
+	var refuse := false
+	func available() -> bool:
+		return enabled
+	func seal(plain:PackedByteArray) -> PackedByteArray:
+		var out := plain.duplicate()
+		for i in out.size():
+			out[i] ^= 0x5a
+		return PackedByteArray() if refuse else PackedByteArray([1,2,3])+out
+	func open(sealed:PackedByteArray) -> PackedByteArray:
+		return PackedByteArray() if lost else seal(sealed.slice(3)).slice(3)
+
+# Only the two account calls are answered here. Nothing reaches a network.
+class Driver extends "res://infra/network/driver/session.gd":
+	var uid_reply := "7"
+	func configure() -> bool:
+		settings = {"login_marker":"a","verify_marker":"b","forwards":{}}
+		return true
+	func fetch_sdk(_path:String,_type:String,_payload:PackedByteArray) -> PackedByteArray:
+		return PackedByteArray()
+	func post(path:String,_type:String,_payload:PackedByteArray) -> Dictionary:
+		if path=="LoginSDK.aspx":
+			return {3:"mock".to_utf8_buffer()}
+		return {1:uid_reply.to_utf8_buffer(),2:"sdk".to_utf8_buffer(),3:1,4:"0".to_utf8_buffer(),5:"mock".to_utf8_buffer()}
+
+func _initialize():
+	verify.call_deferred()
+
+func verify():
+	assert(not Secret.available() and not Saved.new().supported())
+	var store := Saved.new()
+	var vault := Vault.new()
+	store.vault = vault
+	store.path = PATH
+	store.erase()
+	assert(store.read().is_empty())
+
+	var form := Form.new()
+	root.add_child(form)
+	var openings := []
+	form.opened.connect(func():
+		openings.append(true)
+		form.prefill(store.read()))
+	assert(form.remember.button_pressed and form.remember.text=="Ghi nhớ tài khoản")
+	form.display("guest",[])
+	assert(openings.size()==1 and form.user.text.is_empty())
+
+	var driver := Driver.new()
+	root.add_child(driver)
+	driver.signed_in = store.accepted
+	var sign := func(user:String,password:String):
+		form.user.text = user
+		form.password.text = password
+		form.submit()
+		var event:Dictionary = form.drain()[-1]
+		store.wanted = event.remember
+		await driver.login(event.user,event.password)
+
+	# A refused password is never stored.
+	driver.uid_reply = "-1"
+	await sign.call("tên:một","mật \"khẩu\" <&>")
+	assert(not FileAccess.file_exists(PATH))
+	driver.uid_reply = "7"
+	await sign.call("tên:một","mật \"khẩu\" <&>")
+	assert(FileAccess.file_exists(PATH))
+	var raw := FileAccess.get_file_as_bytes(PATH)
+	assert(raw.get_string_from_ascii().find("user")<0)
+
+	# The fields are cleared after login and filled again when the form opens,
+	# not while an attempt is running.
+	form.display("authenticating",[])
+	form.display("servers",[])
+	assert(form.user.text.is_empty() and form.password.text.is_empty())
+	form.display("guest",[])
+	assert(openings.size()==2 and form.user.text=="tên:một" and form.password.text=="mật \"khẩu\" <&>")
+	form.user.text = "khác"
+	form.display("authenticating",[])
+	form.display("guest",[])
+	assert(openings.size()==2 and form.user.text=="khác")
+
+	# Switching the option off forgets the account at the next accepted login.
+	form.remember.button_pressed = false
+	assert(not store.read().is_empty())
+	await sign.call("b","c")
+	assert(not FileAccess.file_exists(PATH) and store.read().is_empty())
+
+	# Unusable data is removed instead of being shown or retried forever.
+	for broken in ["lost","garbage","large"]:
+		store.wanted = true
+		store.accepted("a","b")
+		assert(store.read()=={"user":"a","password":"b"})
+		vault.lost = broken=="lost"
+		if broken!="lost":
+			var file := FileAccess.open(PATH,FileAccess.WRITE)
+			file.store_buffer(PackedByteArray([9,9,9,1]) if broken=="garbage" else PackedByteArray([1]).duplicate()+"x".repeat(5000).to_utf8_buffer())
+			file.close()
+		assert(store.read().is_empty() and not FileAccess.file_exists(PATH), broken)
+		vault.lost = false
+	store.accepted("a","b")
+	vault.refuse = true
+	store.accepted("c","d")
+	assert(not FileAccess.file_exists(PATH))
+	vault.refuse = false
+	vault.enabled = false
+	store.accepted("a","b")
+	assert(not FileAccess.file_exists(PATH))
+
+	# The real service object owns the hook and takes the choice from the form.
+	var services := Services.new()
+	root.add_child(services)
+	assert(services.connection.driver.signed_in==Callable(services.accounts,"accepted"))
+	assert(not services.accounts.supported())
+	services.free()
+	driver.free()
+	form.free()
+	print("PASS remember account")
+	quit()

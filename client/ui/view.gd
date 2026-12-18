@@ -251,7 +251,7 @@ func sync_admin(data:Dictionary):
 		admin_sheet = preload("res://ui/admin_sheet.gd").new(hud.textures)
 		layers.add_ui(admin_sheet)
 		admin_sheet.layout(get_viewport().get_visible_rect().size)
-		admin_sheet.populate([])
+		admin_sheet.populate(preload("res://ui/admin_commands.gd").rows())
 	if opening or admin_sheet.visible:
 		for message in admin_sheet.refresh(data,opening):
 			notice(message)
@@ -413,12 +413,15 @@ func drain() -> Array:
 	local_map.world_map.events = []
 	return result
 
+const DownloadNotice = preload("res://ui/download_notice.gd")
+
 func show_update_status(data:Dictionary):
 	var blocking:bool = data.get("web_retry",false) or data.reason in ["app_update","missing_pack","pack_exhausted","browser_storage"]
+	blocking = blocking or data.phase=="error" and DownloadNotice.fatal(data.reason)
 	if data.reason=="app_update":
 		startup.release()
 	if data.has("pack_retry") or blocking:
-		var notice := preload("res://ui/download_notice.gd").describe(data)
+		var notice := DownloadNotice.describe(data)
 		if client_dialog.current!=notice:
 			client_dialog.present(notice)
 		if blocking:

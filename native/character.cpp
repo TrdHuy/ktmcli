@@ -120,6 +120,7 @@ protected:
         ClassDB::bind_method(D_METHOD("text","command","payload","player","peers","catalog"),&KtmCharacter::text);
         ClassDB::bind_method(D_METHOD("apply","command","row","player","peers","monsters"),&KtmCharacter::apply);
         ClassDB::bind_method(D_METHOD("relocate","payload","player","peers","bots"),&KtmCharacter::relocate);
+        ClassDB::bind_method(D_METHOD("fall","payload","player","peers","bots"),&KtmCharacter::fall);
         ClassDB::bind_method(D_METHOD("refresh","row","player","peers","monsters","shown"),&KtmCharacter::refresh);
         ClassDB::bind_method(D_METHOD("health","monsters","id","hp","limit","shown"),&KtmCharacter::health);
     }
@@ -158,6 +159,15 @@ public:
         auto moved=scene.character.relocate(utf8(payload));
         Dictionary result;
         result["relocation"]=moved ? Variant(Array::make(moved->id,moved->x,moved->y,moved->direction)) : Variant();
+        result["writes"]=scene.writes();
+        return result;
+    }
+    // {"id": the fallen unit or 0, "writes": [...]}
+    Dictionary fall(const String& payload,const Dictionary& player,const Dictionary& peers,const Dictionary& bots) const {
+        Scene scene(player,peers,bots,first(payload));
+        auto id=scene.character.fall(utf8(payload));
+        Dictionary result;
+        result["id"]=id.value_or(0);
         result["writes"]=scene.writes();
         return result;
     }

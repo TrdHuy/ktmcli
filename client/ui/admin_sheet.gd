@@ -65,7 +65,7 @@ func _init(textures:Dictionary={}):
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.add_child(entries)
 	entries.size_flags_horizontal = SIZE_EXPAND_FILL
-	entries.add_theme_constant_override("separation",0)
+	entries.add_theme_constant_override("separation",30)
 	set_process(false)
 
 static func place(host:Control,node:Control,point:Vector2,extent:Vector2):
@@ -101,21 +101,38 @@ func populate(rows:Array):
 		entries.remove_child(row)
 		row.queue_free()
 	for pair in rows:
-		var row := Control.new()
-		row.custom_minimum_size.y = 90
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation",20)
+		row.mouse_filter = MOUSE_FILTER_PASS
 		entries.add_child(row)
-		text_at(row,pair[0],Vector2.ZERO,Vector2(1150,45),36,Color("05ff00"))
-		text_at(row,pair[1],Vector2(0,53),Vector2(1150,37),30,Color("bebebe"))
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation",10)
+		column.custom_minimum_size = Vector2(1150,90)
+		column.mouse_filter = MOUSE_FILTER_PASS
+		row.add_child(column)
+		help(column,36,Color("05ff00")).text = pair[0]
+		help(column,30,Color("bebebe")).text = pair[1]
 		var copy := ArtButton.new()
-		key(row,copy,"chep-do","Chép",Vector2(1173,0),Vector2(170,90))
-		copy.set_anchors_preset(PRESET_CENTER_RIGHT,true)
-		copy.offset_left = -173
-		copy.offset_right = -3
-		copy.offset_top = -45
-		copy.offset_bottom = 45
+		key(row,copy,"chep-do","Chép",Vector2.ZERO,Vector2(170,90))
+		copy.custom_minimum_size = Vector2(170,90)
+		copy.size_flags_vertical = SIZE_SHRINK_CENTER
+		copy.mouse_filter = MOUSE_FILTER_PASS
 		copy.pressed.connect(paste.bind(pair[0]))
 	reflow = 2
 	set_process(true)
+
+# Both lines wrap inside the 1150 px column and grow the row.
+static func help(host:Control,font_size:int,tint:Color) -> RichTextLabel:
+	var label := RichTextLabel.new()
+	label.mouse_filter = MOUSE_FILTER_IGNORE
+	label.scroll_active = false
+	label.fit_content = true
+	label.bbcode_enabled = true
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("normal_font_size",font_size)
+	label.add_theme_color_override("default_color",tint)
+	host.add_child(label)
+	return label
 
 func _process(_delta):
 	reflow -= 1

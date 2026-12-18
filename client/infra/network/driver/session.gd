@@ -45,6 +45,8 @@ var villages := []
 var failure := ""
 const SignIn = preload("res://infra/network/driver/sign_in.gd")
 const Core = preload("res://infra/network/driver/core_mode.gd")
+const DeviceId = preload("res://infra/platform/device_id.gd")
+var device := DeviceId.current()
 var device_fields := SignIn.device_fields(OS.get_name(),OS.get_model_name())
 var failure_title := ""
 var sdk_unavailable := false
@@ -80,6 +82,13 @@ var server_id := 1:
 var history = preload("res://infra/network/driver/server_history.gd").new()
 var directory = preload("res://infra/network/driver/directory.gd").new()
 var verified_account := {}
+const Portal = preload("res://infra/network/driver/recharge_portal.gd")
+var opener := OS.shell_open
+# Session.cs keeps the SDK token for the recharge page. Never log either value.
+var sdk_token := ""
+var recharge_account := ""
+# Receives the form values once VerifyAccount accepted them.
+var signed_in := Callable()
 var login_wait := "login"
 
 const Endpoint = preload("res://infra/network/endpoint.gd")
@@ -111,6 +120,10 @@ func configure() -> bool:
 	if routes.is_empty():
 		return false
 	config.merge(routes,true)
+	config.erase("server_host")
+	# The browser gateway only exposes the configured ports.
+	if OS.has_feature("web"):
+		config.erase("direct_servers")
 	local_envelope = Envelope.local_profile()
 	settings = config
 	return true
@@ -148,6 +161,13 @@ func connect_qa() -> bool:
 		return false
 	return await connect_local(port)
 
+# A transfer address first, then the selected server, then the configured host.
+func peer_host() -> String:
+	for host in [route.host(settings),settings.get("server_host","")]:
+		if host:
+			return host
+	return settings.get("game_host","127.0.0.1")
+
 func connect_local(port:int) -> bool:
 	if socket.state not in [Link.State.NEW,Link.State.CLOSED]:
 		return false
@@ -165,7 +185,7 @@ func connect_local(port:int) -> bool:
 	elif socket.state==Link.State.CLOSED:
 		socket = Link.new()
 	var link := socket
-	var host:String = Endpoint.socket_host(settings.get("game_host","127.0.0.1"))
+	var host := Endpoint.socket_host(peer_host())
 	if not link.open(port,Time.get_ticks_msec(),host):
 		return false
 	parser = Wire.new()
@@ -377,6 +397,10 @@ const Charts = preload("res://infra/network/driver/boards.gd")
 var boards := []
 const BOARDS := {50061:"g2_c_event_notification",50062:"g2_c_kill_streak",50063:"g2_c_event_state"}
 var chat := []
+
+# A line the client adds to the chat by itself, on the default channel.
+static func report(text:String) -> Dictionary:
+	return {1:"",2:"",3:"<color=red>%s</color>"%text,4:0}
 
 func send_chat(data:Dictionary) -> bool:
 	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel})
@@ -757,6 +781,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			if frame[0] in [131,237]:
 				inventory_frame(frame[0],frame[1])
 				continue
+			if frame[0]==174:
+				var gone:Dictionary = warehouse.moved(character,frame[1])
+				if gone and gone.bag and active:
+					bag_events.append(gone)
+				continue
 			if frame[0]==50042:
 				var update = Proto.decode("g2_c_progress_bar",Proto.unwrap(frame[1]),[1])
 				if update!=null and int(update[1]) in [1,2]:
@@ -769,7 +798,10 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				receive_task(frame[0],frame[1])
 				continue
 			if frame[0]==50200:
+				var asked := prompts.size()
 				shop.pack_reply(frame[1],prompts)
+				if prompts.size()>asked:
+					recharge_account = Portal.account(Wire.text(frame[1]))
 				continue
 			if frame[0]==177:
 				stalls.announce(frame[1],role_id,peers)
@@ -896,8 +928,18 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 			var previous_level:int = character.get(5,0) if frame[0]==141 else 0
 			for message in Updates.apply(frame[0],frame[1],character,peers,people):
 				notices.append(message)
+				if frame[0]==141:
+					chat.append(report("Nhận được <color=yellow>%s Kinh nghiệm</color>"%message.get_slice("+",1)))
 			if frame[0]==141 and character.get(5,0)!=previous_level:
+				chat.append(report("Thăng cấp thành công lên <color=yellow>%d</color>"%character[5]))
 				advance_effect()
+			if frame[0]==183:
+				const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+				var fallen := SceneUpdates.fall(frame[1],character,peers,bots)
+				if population.monsters.has(fallen):
+					population.changed = SceneUpdates.monster_health(population.monsters,population.stage.live,fallen,0) or population.changed
+				elif peers.has(fallen) or bots.has(fallen):
+					steering.append({"peer":fallen,"hp":0,"refresh":true})
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
 				if hp!=null and population.monsters.has(hp[1]):
@@ -999,7 +1041,7 @@ func resume_role() -> bool:
 		if not route.allows(role_id) or not await connect_qa():
 			return false
 		# Command 100 accepts 13 fields including device and six route fields.
-		var body := route.request_body(uid,state,PROTOCOL)
+		var body := route.request_body(uid,state,PROTOCOL,device)
 		if body.is_empty():
 			socket.close()
 			return false
@@ -1163,6 +1205,7 @@ func _process(_dt):
 func login(account: String, password: String) -> bool:
 	drop()
 	login_wait = "login"
+	sdk_token = ""
 	failure = ""
 	failure_title = ""
 	sdk_unavailable = false
@@ -1194,6 +1237,9 @@ func login(account: String, password: String) -> bool:
 		failure = result.error
 		return false
 	var verified:Dictionary = result.identity
+	sdk_token = login.access
+	if signed_in.is_valid():
+		signed_in.call(account,password)
 	if settings.has("forwards"):
 		if not settings.forwards is Dictionary:
 			return false
@@ -1220,7 +1266,7 @@ func open_server(verified:Dictionary) -> bool:
 	if gate!=opening_gate:
 		return false
 	var auth_link := socket
-	var auth_body:String = attempt.authorize(verified,server_id,PROTOCOL)
+	var auth_body:String = attempt.authorize(verified,server_id,PROTOCOL,device)
 	if auth_body.is_empty():
 		socket.close()
 		failure = SignIn.INVALID
@@ -1230,7 +1276,7 @@ func open_server(verified:Dictionary) -> bool:
 		return false
 	socket.close()
 	var identity_reply := SignIn.ticket(token.split(":"),uid)
-	var game:Dictionary = attempt.token(token,uid,identity_reply,PROTOCOL,route.suffix())
+	var game:Dictionary = attempt.token(token,uid,identity_reply,PROTOCOL,route.suffix(),device)
 	if identity_reply.has("error") or game.next!=100:
 		failure = identity_reply.get("error",SignIn.INVALID)
 		return false
@@ -1330,7 +1376,7 @@ func enter(in_game:=false) -> bool:
 	character.clear()
 	entry = Entry.new()
 	var attempt := entry
-	var first:String = attempt.start(role_id,uid,device_fields[0])
+	var first:String = attempt.start(role_id,uid,device_fields[0],device)
 	if first.is_empty():
 		return false
 	var data := await request(104,first)
@@ -1496,6 +1542,14 @@ func use_items(ids:Array) -> bool:
 	var packet := Proto.encode("cs_spr_use_goods",{1:role_id,2:ids})
 	return write_frame(Wire.payload(160,packet,Time.get_ticks_msec()))==OK
 
+func open_recharge():
+	if Portal.page(settings.get("recharge_url")).is_empty():
+		tips.append(Portal.MISSING)
+		return
+	var url := Portal.address(settings.recharge_url,recharge_account,sdk_token)
+	if url.is_empty() or opener.call(url)!=OK:
+		prompts.append(Portal.refused(settings.recharge_url))
+
 func heartbeat(now:int) -> bool:
 	if not active or transfer or not timing.due(23,now):
 		return true
@@ -1559,27 +1613,31 @@ func send_conversion(data:Dictionary) -> bool:
 	return write_frame(Wire.payload(123,body,Time.get_ticks_msec()))==OK
 
 func map_change(payload:PackedByteArray):
-	var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
-	if message==null:
+	var reply := Conversion.reply(payload,role_id)
+	if reply.has("malformed"):
 		# PlayZone_Network.cs closes the revival frame before decoding.
 		revival = {"close":true}
 		tips.append("Không thể chuyển bản đồ do dữ liệu truyền về bị lỗi!")
 		return
-	if message[1]!=role_id:
+	if reply.is_empty():
 		return
 	revival = {"close":true}
-	if message[7]!=5:
+	if reply.release:
 		conversion.waiting = false
 	if perf.active:
+		var message = Proto.decode("scmap_change",Proto.unwrap(payload),[1])
 		perf.response(message[3],message[2],message[8],message[7])
-	match message[7]:
+	if reply.has("rejection"):
+		rejection = {"id":reply.rejection[0],"goal":reply.rejection[1]}
+		return
+	match reply.get("error",-1):
 		-1:
-			if message[3]<=0 or message[4]<0 or message[5]<0:
+			if not reply.has("scene"):
 				return
-			map_id = message[3]
-			spawn = Vector2(message[4],message[5])
-			for index in range(3,7):
-				character[index+9] = message[index]
+			map_id = reply.scene[0]
+			spawn = Vector2(reply.scene[1],reply.scene[2])
+			for index in 4:
+				character[index+12] = reply.scene[index]
 			lua_dialog.reset()
 			rejection = {}
 			portal_error = ""
@@ -1614,7 +1672,6 @@ func map_change(payload:PackedByteArray):
 		2: portal_error = "Cấp độ không đủ."
 		3: portal_error = "Dữ liệu cổng dịch chuyển không tồn tại."
 		4: portal_error = "Không thể tiến nhập bản đồ phía trước."
-		5: rejection = {"id":message[8],"goal":message[3]}
 		_: portal_error = "Không thể tiến nhập bản đồ phía trước, lỗi chưa rõ!"
 
 func receive_motion(command:int,payload:PackedByteArray):

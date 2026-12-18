@@ -3,7 +3,7 @@
 #include <godot_cpp/core/class_db.hpp>
 #include <ktmcore/protocol/group_name.hpp>
 #include <ktmcore/protocol/result_codes.hpp>
-#include <ktmcore/session/conversion.hpp>
+#include <ktmcore/session/transition.hpp>
 
 namespace {
 using namespace godot;
@@ -17,6 +17,7 @@ protected:
         ClassDB::bind_method(D_METHOD("codes"),&KtmProtocol::codes);
         ClassDB::bind_method(D_METHOD("has_word","title"),&KtmProtocol::has_word);
         ClassDB::bind_method(D_METHOD("target","payload","role","has_character"),&KtmProtocol::target);
+        ClassDB::bind_static_method("KtmProtocol",D_METHOD("map_reply","body","role"),&KtmProtocol::map_reply);
         ClassDB::bind_method(D_METHOD("waiting"),&KtmProtocol::waiting);
         ClassDB::bind_method(D_METHOD("reset"),&KtmProtocol::reset);
     }
@@ -47,6 +48,28 @@ public:
         result["x"] = destination->x;
         result["y"] = destination->y;
         result["restore"] = destination->restore;
+        return result;
+    }
+    // Decision for one 123 reply. The host clears the scene and its queues.
+    static Dictionary map_reply(const PackedByteArray& body,int64_t role) {
+        namespace core = ktmcore;
+        static const core::serialization::Schema schema{{"scmap_change",{{"int","int","int","int","int","int","int","uint"},{}}}};
+        core::session::MapTransition transition;
+        core::state::Character actor;
+        core::state::Population population;
+        core::protocol::Trade trade;
+        const auto reply = transition.receive(ktmbridge::view(body),role,actor,population,trade,-1,schema);
+        Dictionary result;
+        if (reply.malformed) result["malformed"] = true;
+        if (reply.malformed || !reply.close_revival) return result;
+        result["release"] = !reply.rejection;
+        if (reply.rejection) result["rejection"] = Array::make(reply.rejection->first,reply.rejection->second);
+        if (reply.error) result["error"] = *reply.error;
+        if (reply.transfer) {
+            Array scene;
+            for (int key=12;key<=15;++key) scene.append(actor.role.number(key));
+            result["scene"] = scene;
+        }
         return result;
     }
     bool waiting() const { return conversion.waiting(); }

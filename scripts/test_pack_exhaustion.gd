@@ -51,7 +51,9 @@ func verify():
 	await transfer.start(config)
 	ui.show_update_status(transfer.download_status())
 	assert(transfer.status.reason=="catalog" and transfer.requests==0)
-	assert(not panel.visible and ui.button.visible and ui.button.text=="Thử lại")
+	assert(panel.visible and not ui.button.visible and panel.current.title=="Lỗi nghiêm trọng" and panel.current.ok=={"op":"retry"})
+	panel.reply(true)
+	assert(not panel.visible and panel.events.pop_back()=={"op":"retry"})
 	transfer.offline = false
 	Engine.time_scale = 100
 	await transfer.start(config)

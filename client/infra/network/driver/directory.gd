@@ -4,6 +4,7 @@ const Core = preload("res://infra/network/driver/core_roles.gd")
 var bridge := Core.create()
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+const Endpoint = preload("res://infra/network/endpoint.gd")
 const STATES := {4:"Tốt",3:"Bận",2:"Đầy",1:"Bảo trì"}
 var groups := []
 var by_id := {}
@@ -64,28 +65,32 @@ func load_list(payload:PackedByteArray) -> bool:
 		Core.check("server list",layout,[last,order])
 	return true
 
-func select(id:int,forwards:Dictionary) -> Dictionary:
+func select(id:int,forwards:Dictionary,direct:=false) -> Dictionary:
 	if not by_id.has(id):
 		return {}
 	if bridge:
-		var choice:Array = bridge.select_server(id,forwards.get(str(id)))
+		var choice:Array = bridge.select_server(id,forwards.get(str(id)),direct)
 		var result := {}
 		match choice[0]:
-			0: result = {"port":choice[1]}
+			0: result = {"port":choice[1],"host":choice[2]}
 			2: result = {"error":"Máy chủ được chọn hiện đang bảo trì."}
 			3: result = {"error":"Chưa có kết nối QA đến máy chủ này."}
 		if Core.mode=="native":
 			return result
-		var expected := script_select(id,forwards)
+		var expected := script_select(id,forwards,direct)
 		Core.check("server selection",result,expected)
 		return expected
-	return script_select(id,forwards)
+	return script_select(id,forwards,direct)
 
-func script_select(id:int,forwards:Dictionary) -> Dictionary:
+func script_select(id:int,forwards:Dictionary,direct:bool) -> Dictionary:
 	if by_id[id][7]==1:
 		return {"error":"Máy chủ được chọn hiện đang bảo trì."}
-	# The QA client can only connect to previously forwarded local ports.
+	# A forwarded port wins. The address in the list is used only when the
+	# operator turned on direct_servers in session.json.
 	var port = forwards.get(str(id))
 	if typeof(port) not in [TYPE_INT,TYPE_FLOAT] or int(port)!=port or port<1 or port>65535:
+		var host = by_id[id].get(8)
+		if direct and host is String and Endpoint.valid_host(host) and Endpoint.valid_port(by_id[id].get(9)):
+			return {"port":int(by_id[id][9]),"host":host}
 		return {"error":"Chưa có kết nối QA đến máy chủ này."}
-	return {"port":int(port)}
+	return {"port":int(port),"host":""}

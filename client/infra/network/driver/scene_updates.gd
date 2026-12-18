@@ -45,6 +45,32 @@ static func script_relocate(payload:PackedByteArray,role:int,character:Dictionar
 		event.peer = id
 	return event
 
+# 183 names the unit that died. Monsters go through monster_health.
+static func fall(payload:PackedByteArray,character:Dictionary,peers:Dictionary,bots:Dictionary) -> int:
+	var text := payload.get_string_from_utf8()
+	var core = Core.stateless("scene",&"KtmCharacter")
+	if not core:
+		return script_fall(text,character,peers,bots)
+	var native := Core.mode("scene")=="native"
+	var rows := [character,peers,bots] if native else [character.duplicate(true),peers.duplicate(true),bots.duplicate(true)]
+	var result:Dictionary = core.fall(text,rows[0],rows[1],rows[2])
+	Updates.write(result.writes,rows[0],rows[1],rows[2])
+	if native:
+		return result.id
+	var original := script_fall(text,character,peers,bots)
+	Core.check("scene","fall",[result.id,rows],[original,[character,peers,bots]])
+	return original
+
+static func script_fall(text:String,character:Dictionary,peers:Dictionary,bots:Dictionary) -> int:
+	text = text.strip_edges()
+	if not text.is_valid_int() or int(text)<=0 or int(text)>2147483647:
+		return 0
+	var id := int(text)
+	var unit:Dictionary = character if id==character.get(1) else peers.get(id,bots.get(id,{}))
+	if unit:
+		unit[16] = 0
+	return id
+
 # Legacy life refresh carries a position, but only updates resources.
 # The separate revive message owns resurrection and placement.
 static func refresh(payload:PackedByteArray,role:int,character:Dictionary,peers:Dictionary,monsters:Dictionary,live:Dictionary) -> Dictionary:

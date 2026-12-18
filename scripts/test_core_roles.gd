@@ -35,7 +35,7 @@ func run():
 func check_directory():
 	var rows := []
 	for i in 21:
-		rows.append({2:i+1,5:"Host %d"%i,7:i%4+1})
+		rows.append({2:i+1,5:"Host %d"%i,7:i%4+1,8:["10.1.2.3","game.example.vn","bad host","1.2.3","[::1]","",null][i%7],9:[8111,0,65536][i%3] if i%5==4 else 8111})
 	for case in [[rows,[rows[3]],6],[rows.slice(0,10),[rows[1]],11],[rows.slice(0,1),[rows[0]],1],
 			[rows.slice(0,20),[rows[2],rows[4]],20],[rows,[rows[0]],-1]]:
 		var servers = Directory.new()
@@ -48,8 +48,14 @@ func check_directory():
 			same(servers.groups[g].rows.map(func(r):return r.id),expected[1][g][1],"rows")
 		for id in [1,2,4,6,9,99]:
 			for forwards in [{},{str(id):1200},{str(id):65536},{str(id):0},{str(id):12.5},{str(id):"1200"}]:
-				var original:Dictionary = servers.script_select(id,forwards) if servers.by_id.has(id) else {}
+				var original:Dictionary = servers.script_select(id,forwards,false) if servers.by_id.has(id) else {}
 				same(servers.select(id,forwards),original,"select %d"%id)
+				original = servers.script_select(id,forwards,true) if servers.by_id.has(id) else {}
+				same(servers.select(id,forwards,true),original,"direct %d"%id)
+	var open = Directory.new()
+	assert(open.load_list(Proto.encode("buff_server_list_data_ex",{1:[{2:7,5:"A",7:4,8:"10.1.2.3",9:8111}],2:[{2:7,5:"A",7:4,8:"10.1.2.3",9:8111}],3:{2:7}})))
+	assert(open.select(7,{},true)=={"port":8111,"host":"10.1.2.3"})
+	assert(open.select(7,{"7":1200},true)=={"port":1200,"host":""} and open.select(7,{}).has("error"))
 	var empty = Directory.new()
 	assert(not empty.load_list(PackedByteArray()) and empty.by_id.is_empty())
 

@@ -70,12 +70,14 @@ Origin chỉ nhận `http` hoặc `https`, không có tài khoản, query hay fr
 | `sdk_url` | URL đầy đủ của dịch vụ tài khoản (`LoginSDK.aspx`, `VerifyAccount.aspx`, `GetServerList.aspx`…). Không có thì dùng `sdk_port`. |
 | `sdk_port` | Cổng dịch vụ tài khoản, cùng host và scheme với origin. |
 | `game_host` | Host hoặc IP GameServer. Không có thì dùng host của origin. Hỗ trợ tên miền, IPv4, IPv6 dạng `[::1]`. |
+| `direct_servers` | `true` thì nối thẳng tới IP và cổng của từng máy chủ trong `GetServerList.aspx`, kể cả khi chuyển liên máy chủ. Địa chỉ chuyển tiếp đã cấu hình vẫn được ưu tiên. Bản Web bỏ qua khóa này. |
+| `recharge_url` | Trang nạp tiền mở ra khi thiếu Xu. Phải là `https`, riêng địa chỉ IP trong mạng thử được dùng `http`. Không có thì client chỉ báo chưa cấu hình. |
 | `game_port`, `forwards`, `cross_forwards` | Cổng GameServer và cổng theo từng máy chủ như trước. |
 | `login_marker`, `verify_marker` | Giữ nguyên như trước. |
 
 Ví dụ production chỉ cần: origin `https://cdn.example.vn/ktm/` và `session.json` có `"sdk_url":"https://sdk.example.vn/"`, `"game_host":"gs1.example.vn"`, `"game_port":...`. Với `https`, Godot kiểm chứng chỉ TLS mặc định.
 
-Giới hạn hiện tại: mọi máy chủ trong danh sách dùng chung `game_host`; chưa nối thẳng tới IP riêng của từng máy chủ trả về từ `GetServerList.aspx`. Bản Web vẫn đi qua gateway trình duyệt như cũ.
+Mặc định mọi máy chủ dùng chung `game_host`. Đặt `direct_servers` khi từng máy chủ có IP riêng mà thiết bị nối tới được. Bản Web vẫn đi qua gateway trình duyệt như cũ.
 
 Kiểm thử: `scripts/test_endpoint.gd` kiểm tra phân tích URL, thứ tự ưu tiên, suy ra dịch vụ và nối TCP tới IP LAN và tên miền. Server test chỉ nghe trên IP LAN, nên client nối nhầm về loopback sẽ bị từ chối.
 

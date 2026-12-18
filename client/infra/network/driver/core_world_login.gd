@@ -6,7 +6,7 @@ const Route = preload("res://infra/network/driver/server_switch.gd")
 var mode := str(ProjectSettings.get_setting("ktmcore/world_login",ProjectSettings.get_setting("ktmcore/entry","script")))
 var bridge:RefCounted
 
-func authorize(verified:Dictionary,server:int,protocol:int) -> String:
+func authorize(verified:Dictionary,server:int,protocol:int,device:String) -> String:
 	if mode in ["native","compare"]:
 		if ClassDB.class_exists(&"KtmWorldLogin"):
 			bridge = ClassDB.instantiate(&"KtmWorldLogin") as RefCounted
@@ -15,7 +15,7 @@ func authorize(verified:Dictionary,server:int,protocol:int) -> String:
 			return ""
 	var candidate := ""
 	if bridge:
-		candidate = bridge.authorize(verified.uid,verified.account,verified.mode,verified.ticket,verified.timestamp,server,protocol)
+		candidate = bridge.authorize(verified.uid,verified.account,verified.mode,verified.ticket,verified.timestamp,server,protocol,device)
 		if mode=="native":
 			return candidate
 	var original := "%d:%s:%s:%d:%s:%s"%[protocol,verified.uid,verified.account,verified.timestamp,verified.mode,verified.ticket]
@@ -32,17 +32,17 @@ func decide(command:int,original:Dictionary,candidate:Dictionary) -> Dictionary:
 		push_error("KTM_WORLD_LOGIN mismatch "+str(command))
 	return original
 
-func token(reply:String,user:String,parsed:Dictionary,protocol:int,suffix:String) -> Dictionary:
+func token(reply:String,user:String,parsed:Dictionary,protocol:int,suffix:String,device:String) -> Dictionary:
 	var candidate:Dictionary = bridge.receive(20,reply,0) if bridge else {}
 	var valid := not parsed.has("error")
 	# WorldLogin starts at home. A previously redirected session uses the
 	# existing host route instead of replacing the suffix with a home route.
 	if suffix!=Route.HOME:
 		if valid and candidate.get("next",0)==100:
-			candidate.body = SignIn.game_request(user,parsed,-1,protocol,suffix)
+			candidate.body = SignIn.game_request(user,parsed,-1,protocol,suffix,device)
 	if bridge and mode=="native":
 		return candidate
-	var body:String = SignIn.game_request(user,parsed,-1,protocol,suffix) if valid else ""
+	var body:String = SignIn.game_request(user,parsed,-1,protocol,suffix,device) if valid else ""
 	return decide(20,{"next":100 if valid else 0,"body":body,"delay_ms":150 if valid else 0},candidate)
 
 func authenticated(reply:String,ok:bool,user:String,server:int,now:int) -> Dictionary:

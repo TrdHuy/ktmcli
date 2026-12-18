@@ -176,7 +176,9 @@ func verify():
 	transfer.web = false
 	await transfer.start(config,null,true)
 	ui.show_update_status(transfer.download_status())
-	assert(not panel.visible and ui.button.visible and ui.button.text=="Thử lại")
+	assert(panel.visible and not ui.button.visible and panel.current.title=="Lỗi nghiêm trọng" and panel.current.ok=={"op":"retry"})
+	panel.reply(true)
+	assert(not panel.visible and panel.events.pop_back()=={"op":"retry"})
 	await transfer.start(config,null,true)
 	assert(transfer.requests.back()==PATH)
 	transfer.free()

@@ -2586,7 +2586,7 @@ func check_directory():
 	assert(servers.select(1,{"1":1001}).error.contains("bảo trì"))
 	assert(servers.select(6,{}).has("error"))
 	assert(servers.select(6,{"6":65536}).has("error"))
-	assert(servers.select(6,{"6":1200})=={"port":1200})
+	assert(servers.select(6,{"6":1200})=={"port":1200,"host":""})
 	assert(servers.load_list(codec.encode("buff_server_list_data_ex",{1:rows.slice(0,10),2:[rows[1]],3:{2:11}})))
 	assert(servers.last==-1 and servers.groups.size()==2 and servers.groups[1].title=="Cụm 1 - 10")
 	assert(not servers.load_list(PackedByteArray()) and servers.by_id.is_empty())
@@ -5320,7 +5320,7 @@ func check_wallet():
 	var b := Update.apply(170,"9:120:100000088".to_utf8_buffer(),role,{})
 	var output := Wallet.messages(a+b+["Kinh nghiệm +20"])
 	assert(output.size()==3 and output[0].text=="Bạc +1 Vạn")
-	assert(output[1].chat[3]=="Nhận được 1 Ức Đồng khóa")
+	assert(output[1].chat[3]=="<color=red>Nhận được <color=yellow>1 Ức Đồng khóa</color></color>")
 	assert(not output[2].has("chat"))
 	for value in output:
 		gains.enqueue(value)
