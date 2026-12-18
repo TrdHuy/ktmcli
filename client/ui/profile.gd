@@ -1,5 +1,6 @@
 extends Control
 
+var titles = preload("res://ui/titles.gd").new()
 var events := []
 var panel := Panel.new()
 var launch := Button.new()
@@ -33,6 +34,14 @@ func _ready():
 	swap.text = "Đổi bộ"
 	swap.pressed.connect(func(): events.append({"op":"swap_set"}))
 	panel.add_child(swap)
+	var badge := Button.new()
+	badge.position = Vector2(16,274)
+	badge.size = Vector2(122,48)
+	badge.text = "Danh hiệu"
+	badge.pressed.connect(titles.show)
+	panel.add_child(badge)
+	panel.add_child(titles)
+	panel.hidden.connect(titles.hide)
 	panel.add_child(picker)
 	picker.size = panel.size
 	picker.hide()
@@ -47,6 +56,8 @@ func _ready():
 		close.pressed.connect(box.hide)
 		box.add_child(close)
 	panel.hidden.connect(picker.hide)
+	titles.move_to_front()
+	picker.move_to_front()
 
 func populate(portraits:Dictionary,textures:Dictionary,sex:int):
 	for child in list.get_children():

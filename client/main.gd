@@ -116,7 +116,7 @@ func handle(intent:Dictionary):
 					ui.message_box.present(confirmation)
 		"production":
 			produce(intent)
-		"sort_bag","swap_set","profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
+		"title","sort_bag","swap_set","profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
 			infra.perform(op,intent)
 		"open_world":
 			var data:Dictionary = game.atlas_data()
@@ -300,6 +300,11 @@ func _process(delta):
 		ui.board.accept(notice[0],notice[1])
 	for chat in session.chat:
 		ui.chat.append(chat)
+	if session.phase=="playing":
+		game.title = session.name
+		for id in session.nearby:
+			if game.players.has(id):
+				game.players[id].title = session.nearby[id].get(2,game.players[id].title)
 	if ui.crafting.panel.visible and session.phase=="playing":
 		crafting.observe(session)
 		crafting.advance(delta)
@@ -314,6 +319,7 @@ func _process(delta):
 			ui.profile.receive(row)
 		if ui.profile.panel.visible:
 			ui.profile.face.texture_normal = ui.hud.textures.get(game.portrait)
+			ui.profile.titles.update_list(session.honors,session.chosen,game.tables.titles)
 	game.speed = session.speed
 	if session.phase in ["playing","loading_region"]:
 		var action:Dictionary = game.progress(session.rejection)

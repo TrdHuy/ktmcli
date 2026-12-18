@@ -29,6 +29,7 @@ func take_assets() -> Dictionary:
 	var result:Dictionary = content.assets
 	voice.bind(result.get("sounds",{}))
 	click.stream = voice.clips.get("click")
+	connection.bind_titles(result.tables.titles)
 	maps = result.tables.maps.duplicate(true)
 	content.assets = {}
 	return result
