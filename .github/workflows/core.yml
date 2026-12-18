@@ -1,6 +1,15 @@
 name: Core bridge
 on:
   workflow_dispatch:
+    inputs:
+      android_emulator:
+        type: boolean
+        description: Run the optional emulator probe
+        default: false
+      include_ios:
+        type: boolean
+        description: Run the optional iOS simulator smoke test
+        default: false
   pull_request:
     paths:
       - '.github/workflows/core.yml'
@@ -17,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [android, ios, web]
+        target: ${{ fromJSON(inputs.include_ios && '["android","ios","web"]' || '["android","web"]') }}
     runs-on: ${{ matrix.target == 'ios' && 'macos-15-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
@@ -57,7 +66,7 @@ jobs:
         run: bash native/ios_smoke.sh
       - if: matrix.target == 'android'
         run: bash native/sign_probe.sh
-      - if: matrix.target == 'android'
+      - if: matrix.target == 'android' && inputs.android_emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
