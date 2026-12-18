@@ -97,7 +97,7 @@ func verify():
 	root.add_child(session)
 	session.phase = "playing"
 	session.perform(intent.op,intent)
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50020 and driver.sent.size()==11)
 	session.free()
 	receive(board,50062,{1:205})

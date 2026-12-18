@@ -2,9 +2,16 @@ extends RefCounted
 
 const Reply = preload("res://infra/network/driver/result_codes.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
-var token := -1
+var bridge:RefCounted
+var token := -1:
+	set(value):
+		token = value
+		bridge.sign_in(str(value))
 var last := -60000
 var delta := 0
+
+func _init():
+	bridge = KtmTiming.new()
 
 func sign_in(reply:String) -> String:
 	reset()
@@ -28,12 +35,12 @@ func reset():
 	delta = 0
 
 func due(role:int,now:int) -> PackedByteArray:
-	if token<0 or role<=0 or now-last<60000:
-		return []
-	last = now
-	return Proto.encode("scclient_heart",{1:role,2:token,4:now*10000})
+	var candidate:PackedByteArray = bridge.heartbeat(role,now)
+	if not candidate.is_empty():
+		last = now
+	return candidate
 
 func sync(role:int,body:PackedByteArray,now:int):
-	var heart = Proto.decode("scclient_heart",body,[1,3])
-	if heart!=null and heart[1]==role:
-		delta = heart[3]-now
+	bridge.sync_heartbeat(role,body,now)
+	var candidate:int = bridge.status().delta
+	delta = candidate

@@ -44,7 +44,7 @@ func verify():
 	goods[0][9] = 1
 	scene.receive_inputs([],goods)
 	assert(not form.code.visible and not form.accepts(stale))
-	assert(scene.submission.request.tag=="A" and scene.submission.slots[0][9]==1)
+	assert(scene.submission.request.tag=="A" and scene.submission.view().placed[0].count==1)
 	form.confirm()
 	var submit = form.events.pop_front()
 	await scene.handle(submit)
@@ -57,7 +57,7 @@ func verify():
 	scene.receive_inputs([gear],goods)
 	form.close.pressed.emit()
 	scene.receive_inputs([],[])
-	assert(scene.submission.slots.is_empty() and form.visible)
+	assert(scene.submission.view().placed.is_empty() and form.visible)
 	form.confirm()
 	await scene.handle(form.events.pop_front())
 	assert(driver.sent.is_empty() and form.visible)

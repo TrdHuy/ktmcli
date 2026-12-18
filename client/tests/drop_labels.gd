@@ -3,7 +3,9 @@ extends RefCounted
 static func run(loot,rating):
 	var hidden := {"Index":4,"MagicName":"hidden","MagicLevel":1}
 	var green := {"Index":5,"MagicName":"regular","MagicLevel":3}
-	rating.modifiers = {"hidden":{1:{"Suffix":"A"}},"regular":{3:{"Suffix":"B"}}}
+	rating.setup({"levels":{},"modifiers":[{"MagicName":"hidden","Level":1,"Suffix":"A"},{"MagicName":"regular","Level":3,"Suffix":"B"}],
+		"values":{"Magic_Combine_Def":{"MagicSourceDef":[],"MagicDescDef":[]},"List_Equip_Random_Pos":[],"List_Equip_Type_Rate":[],
+			"List_Equip_Level":[],"List_Enhance_Value":[],"List_StarLevelStruct":[],"List_Equip_StarLevel":[]}})
 	var items := {"71":{"Name":"Áo","HiddenProp":[hidden],"GreenProp":[green],
 		"IsEquip":true,"DetailType":3,"IconBundleDir":"a","Icon":"b"},
 		"72":{"Name":"Đá","IsEquip":false,"IconBundleDir":"c","Icon":"d"}}

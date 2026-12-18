@@ -1850,7 +1850,7 @@ func compare_gear(path:String):
 				preload("res://game/item_details.gd"),preload("res://game/calendar.gd"))
 			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,row)
 			assert(inventory.enhanceable(item)==row.enhanceable)
-			assert(inventory.is_refined(item)==row.refined)
+			assert(inventory.refined.has(int(item.ItemID))==row.refined)
 			assert(inventory.limit(item)==row.limit)
 			var forge := int(row.id)%17
 			assert(rating.label(item,forge)==row.label,str(row.id))
@@ -2586,7 +2586,7 @@ func check_directory():
 	assert(servers.select(1,{"1":1001}).error.contains("bảo trì"))
 	assert(servers.select(6,{}).has("error"))
 	assert(servers.select(6,{"6":65536}).has("error"))
-	assert(servers.select(6,{"6":1200})=={"port":1200})
+	assert(servers.select(6,{"6":1200})=={"port":1200,"host":""})
 	assert(servers.load_list(codec.encode("buff_server_list_data_ex",{1:rows.slice(0,10),2:[rows[1]],3:{2:11}})))
 	assert(servers.last==-1 and servers.groups.size()==2 and servers.groups[1].title=="Cụm 1 - 10")
 	assert(not servers.load_list(PackedByteArray()) and servers.by_id.is_empty())
@@ -3166,10 +3166,12 @@ func check_access():
 			dialog._process(30)
 			assert(dialog.events.pop_front().action=="refresh")
 			challenge = access.step("refresh",{})
-		# A known fixture exercises submission without extracting a generated code.
-		assert(access.expected.length()==3)
-		var response := "ABC"
-		access.expected = response
+		# Answer the last shown challenge: its marked letters in position order.
+		var response := ""
+		for i in 6:
+			if i in challenge.marked:
+				response += challenge.text[i]
+		assert(response.length()==3)
 		assert(access.step("local",{"answer":response}).submit==action)
 		assert(access.step("local",{"answer":response}).is_empty())
 		if action=="register":
@@ -3780,15 +3782,15 @@ func check_gameplay_baseline():
 	var tasks = preload("res://game/tasks.gd").new()
 	assert(not tasks.ready({2:123,3:100}))
 	for kind in [0,8,9]:
-		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":5}}
+		tasks.start({"123":{"TargetType":kind,"TargetNum":5}},[],[])
 		for value in [0,1,2]:
 			assert(tasks.ready({2:123,3:value})==(value>=1))
 	for kind in [1,2,3,4,5,6,7,10,11,12]:
-		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":5}}
+		tasks.start({"123":{"TargetType":kind,"TargetNum":5}},[],[])
 		for value in [4,5,6]:
 			assert(tasks.ready({2:123,3:value})==(value>=5))
 	for kind in [-1,999]:
-		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":1}}
+		tasks.start({"123":{"TargetType":kind,"TargetNum":1}},[],[])
 		assert(not tasks.ready({2:123,3:100}))
 	var bag = preload("res://game/inventory.gd").new()
 	for empty in [null,[]]:
@@ -3838,9 +3840,9 @@ func check_packet_contract(folder:String):
 		for index in range(n+start+8):
 			data.append((37*index+11)&255)
 		var original := data.duplicate()
-		Wire.mask_range(data,start,n,key)
+		preload("res://tests/social_wire.gd").mask_range(data,start,n,key)
 		assert(data==line.get_slice("=",1).strip_edges().hex_decode())
-		Wire.mask_range(data,start,n,key)
+		preload("res://tests/social_wire.gd").mask_range(data,start,n,key)
 		assert(original==data)
 		cases += 1
 	assert(cases==126)
@@ -4186,8 +4188,17 @@ func check_camp():
 	print("PASS invitation cap, wine buff, nearby wood and exclusion until restart")
 
 class WalkableLoot:
-	func walkable(p:Vector2):
-		return p.x<=200
+	const SIDE := 64
+	var mask := PackedByteArray()
+	func _init():
+		# The first ten columns, x below 200, are open.
+		mask.resize(SIDE*SIDE)
+		for i in SIDE*10:
+			mask[i] = 1
+	func ground() -> Array:
+		return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func walkable(point:Vector2) -> bool:
+		return KtmNavigation.new().walkable(ground(),point)
 
 func check_loot():
 	preload("res://tests/drop_queue.gd").run(preload("res://infra/network/session.gd"),preload("res://tests/social_wire.gd"),preload("res://game/loot.gd"))
@@ -4889,6 +4900,13 @@ func check_standing():
 	assert(driver.character[47]==91 and driver.character[46]==92)
 	driver.ingest(server_frame(50133,"0:0:x:0"))
 	assert(driver.character[47]==91)
+	driver.ingest(server_frame(213,"x:1"))
+	assert(driver.character[43]==1)
+	for bad in ["1:0:0","1:y","1:2147483648"]:
+		driver.ingest(server_frame(213,bad))
+	assert(driver.character[43]==1)
+	driver.ingest(server_frame(213,"9: 0 "))
+	assert(driver.character[43]==0)
 	driver.ingest(packed_frame(50069,PackedByteArray([8,101,16,1,24,45])))
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
@@ -5110,12 +5128,12 @@ func check_shop():
 		driver.receive(129,sold,role)
 	var stock := Shop.stock([{1:81,2:3141,3:-1,4:1,9:1,10:1},{1:82,2:3141,3:-1,4:0,9:1,10:0}],items,false)
 	preload("res://tests/npc_counter.gd").run(panel,driver,Shop,state,items,funds,stock)
-	assert(role[41]==91 and driver.tab[8].size()==1)
+	assert(role[41]==91 and driver.current_tab()[8].size()==1)
 	assert(driver.request({"action":"recover","id":81},9)==[128,"9:81:3:9999:-1"])
 	driver.receive(128,"0:0:81".to_utf8_buffer(),role)
-	assert(driver.tab[8].size()==1)
+	assert(driver.current_tab()[8].size()==1)
 	driver.receive(128,"1:3:81".to_utf8_buffer(),role)
-	assert(not driver.tab[8] and role[41]==91)
+	assert(not driver.current_tab()[8] and role[41]==91)
 	driver.clear()
 	panel.free()
 
@@ -5186,7 +5204,7 @@ func check_prayer():
 	panel.free()
 
 func check_draw():
-	preload("res://tests/prize_draw.gd").run(root,preload("res://game/prize_draw.gd"),preload("res://ui/prize_draw.gd"),preload("res://infra/network/session.gd"))
+	preload("res://tests/prize_draw.gd").run(root,preload("res://game/prize_draw.gd"),preload("res://ui/prize_draw.gd"),preload("res://infra/network/session.gd"),preload("res://infra/network/driver/core_special_events.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var model = preload("res://game/prize_draw.gd").new()
 	var panel = preload("res://ui/prize_draw.gd").new()
@@ -5250,7 +5268,7 @@ func check_rounds():
 	panel.free()
 
 func check_shells():
-	preload("res://tests/shells.gd").run(root,preload("res://game/shells.gd"),preload("res://ui/shells.gd"),preload("res://infra/network/driver/shells.gd"),preload("res://infra/network/session.gd"))
+	preload("res://tests/shells.gd").run(root,preload("res://game/shells.gd"),preload("res://ui/shells.gd"),preload("res://infra/network/driver/shells.gd"),preload("res://infra/network/session.gd"),preload("res://infra/network/driver/core_special_events.gd"))
 	const Shells = preload("res://game/shells.gd")
 	const Packet = preload("res://infra/network/driver/shells.gd")
 	assert(Shells.item_name({},746)=="[lb]]")
@@ -5311,7 +5329,7 @@ func check_wallet():
 	var b := Update.apply(170,"9:120:100000088".to_utf8_buffer(),role,{})
 	var output := Wallet.messages(a+b+["Kinh nghiệm +20"])
 	assert(output.size()==3 and output[0].text=="Bạc +1 Vạn")
-	assert(output[1].chat[3]=="Nhận được 1 Ức Đồng khóa")
+	assert(output[1].chat[3]=="<color=red>Nhận được <color=yellow>1 Ức Đồng khóa</color></color>")
 	assert(not output[2].has("chat"))
 	for value in output:
 		gains.enqueue(value)
@@ -5347,8 +5365,12 @@ func check_merchant():
 	item.BindType = 3
 	assert(not Merchant.eligible({3:-1,4:0},item))
 	assert(Merchant.below({"StarLevel":9},5) and not Merchant.below({"StarLevel":10},5))
-	sale.pending = [{"sell":2,"snapshot":bag[2]},{"sell":5,"snapshot":bag[5]}]
-	sale.ready(10500)
+	# Rows 2 and 5 rate below five stars, so the sale queues them in order.
+	for row in bag:
+		row[2] = 106 if row[1] in [2,5] else 107
+	var rated := {"106":{"IsEquip":true,"BindType":1,"Name":"A","stars":9},"107":{"IsEquip":true,"BindType":1,"Name":"B","stars":10}}
+	sale.collect(bag,rated,preload("res://tests/auto_inventory.gd").Rating.new(),5,10500)
+	assert(sale.pending.map(func(order): return order.sell)==[2,5])
 	assert(sale.tick(10500,cfg,bag).sell==2)
 	assert(not sale.tick(11499,cfg,bag))
 	assert(sale.tick(11500,cfg,bag).sell==5)
@@ -6129,7 +6151,9 @@ func check_checkout():
 		items[str(id)] = {"Name":"Sale","ParticularType":id,"ItemValue":25}
 		goods.append({1:id+10,2:id})
 	driver.receive(50043,Proto.encode("token_shop",data),{})
-	panel.open(Store.catalog(driver.take_catalog(),items,[0,0,25,0],goods))
+	# The catalog is taken once; the shop keeps no copy for the host.
+	var catalog:Dictionary = driver.take_catalog()
+	panel.open(Store.catalog(catalog,items,[0,0,25,0],goods))
 	panel.select(0)
 	assert(panel.catalog.coupons.size()==5 and panel.count.max_value==2)
 	panel.count.value = 3
@@ -6142,7 +6166,7 @@ func check_checkout():
 	panel.select(0)
 	panel.confirm()
 	assert(driver.request(panel.events.pop_front(),9)==[128,"9:33:1:25:-1"])
-	panel.open(Store.catalog(driver.catalog,items,[0,0,10,0],goods))
+	panel.open(Store.catalog(catalog,items,[0,0,10,0],goods))
 	panel.select(0)
 	panel.confirm()
 	assert(panel.purchase.disabled and not panel.events)
@@ -6154,8 +6178,9 @@ func check_packs():
 	var dialog = preload("res://ui/message_box.gd").new()
 	root.add_child(panel)
 	root.add_child(dialog)
-	driver.catalog = {1:[],2:[],3:[{1:"pkg",2:"Demo",3:"",5:false,6:20}]}
-	panel.open(preload("res://game/shop.gd").catalog(driver.catalog,{},[]))
+	driver.receive(50043,preload("res://infra/network/driver/proto.gd").encode("token_shop",
+		{1:[],2:[],3:[{1:"pkg",2:"Demo",3:"",5:false,6:20}]}),{})
+	panel.open(preload("res://game/shop.gd").catalog(driver.take_catalog(),{},[]))
 	panel.change(3)
 	panel.select(0)
 	assert(driver.request(panel.events.pop_front(),9)==[50200,"2024:pkg"])
@@ -6176,6 +6201,9 @@ func check_packs():
 func check_login_view():
 	preload("res://tests/server_switch.gd").run(root,preload("res://infra/network/session.gd"),
 		SwitchSession,preload("res://tests/social_wire.gd"))
+	preload("res://tests/play_refusal.gd").run(root,preload("res://infra/network/session.gd"),SwitchSession,
+		preload("res://app/client_dialog.gd"),preload("res://infra/network/driver/proto.gd"),
+		preload("res://tests/server_switch.gd"),preload("res://tests/social_wire.gd"))
 	preload("res://tests/role_manager.gd").run(root,preload("res://infra/network/session.gd"),CreationSession,
 		preload("res://ui/account/login/form.gd"),preload("res://app/flow.gd"),preload("res://infra/network/driver/proto.gd"))
 	var roles = preload("res://infra/network/session.gd").new()
@@ -6419,13 +6447,13 @@ func check_trade():
 		assert(box.content.text.contains("Visitor"))
 		box.reply(ok)
 		assert(driver.request(box.events.pop_front(),9)==[172,"9:93:3:8" if ok else "9:93:2:8"])
-		assert(driver.ticket==(8 if ok else -1))
+		assert(driver.current_ticket()==(8 if ok else -1))
 	driver.receive("-4:9:93:3",9,peers,prompts,tips)
-	assert(driver.partner==-1 and tips.pop_back().contains("quá xa"))
+	assert(driver.current_partner()==-1 and tips.pop_back().contains("quá xa"))
 	driver.receive("8:9:93:3",9,peers,prompts,tips)
-	assert(driver.partner==93)
+	assert(driver.current_partner()==93)
 	driver.receive("8:93:9:4",9,peers,prompts,tips)
-	assert(driver.partner==-1 and driver.ticket==-1)
+	assert(driver.current_partner()==-1 and driver.current_ticket()==-1)
 	box.free()
 
 func check_exchange():

@@ -1,46 +1,30 @@
 extends RefCounted
 
-const PORTAL_OUT_OF_RANGE := 5
-const POINTS := {
-	"c2_g_sprite_change_action": [2, 3],
-	"c2_g_use_skill": [4, 5],
-	"g2_c_bullet_explode": [3, 4],
-	"g2_c_create_bullet": [3, 4, 5, 6],
-	"g2_c_show_debug_object": [1, 2],
-	"g2_c_sprite_change_action": [3, 4],
-	"g2_c_use_skill": [4, 5],
-	"g2_c_use_skill_result": [2, 3],
-	"monster_realive_data": [2, 3],
-	"scmap_change": [4, 5],
-	"sprite_move_data": [2, 3, 4, 5],
-	"sprite_notify_other_move_data": [2, 3, 4, 5],
-	"sprite_position_data": [3, 4],
-	"sprite_stop_move": [2, 3],
-	"trap_role": [3, 4],
-}
+static var scene_events_core := KtmSceneEvents.new()
 
+const PORTAL_OUT_OF_RANGE := 5
+
+# ktmcore/scene: packet points, team size, item author, reputation and skill
+# level and cooldown come from ktmcore. Debug descriptions stay here.
 static func positions(name:String,fields:Dictionary) -> Array[Vector2]:
-	var tags:Array = POINTS.get(name,[])
-	var result:Array[Vector2] = []
-	for i in range(0,tags.size(),2):
-		result.append(Vector2(fields[tags[i]],fields[tags[i+1]]))
-	return result
+	var points:Array[Vector2] = []
+	points.assign(scene_events_core.positions(name,fields))
+	return points
 
 static func creator(item:Dictionary) -> String:
-	return item[14].get(3,"") if item[14]!=null else ""
+	return scene_events_core.creator(item)
 
 static func level(skill:Dictionary) -> int:
-	return (skill[3]+skill[6])&255 if skill[3]>0 else 0
+	return scene_events_core.skill_level(skill[3],skill[6])
 
 static func cooling(skill:Dictionary,server_ticks:int) -> bool:
-	return skill[5]>server_ticks-skill[4]
+	return scene_events_core.skill_cooling(skill[4],skill[5],server_ticks)
 
 static func reputation(record:Dictionary) -> Vector2i:
-	@warning_ignore("integer_division")
-	return Vector2i(int(record[1])/100,int(record[1])%100)
+	return scene_events_core.reputation(int(record[1]))
 
 static func members(team:Dictionary):
-	return team[3].size() if team[3]!=null else null
+	return scene_events_core.members(team)
 
 static func describe(kind:String,record:Dictionary) -> String:
 	match kind:

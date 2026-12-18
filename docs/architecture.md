@@ -64,3 +64,7 @@ Use the pinned Unity client as the behavior reference. Compare NativeBundleInven
 - [ ] Inspect mobile package entries. No gameplay art or test code. Check that the installed APK digest stays constant across tests.
 - [ ] One Android install must show required-only cold, cache restart, one changed pack, invalid digest, truncated body, incompatible schema and verified fallback on restart. Test optional retrieval separately.
 - [ ] Exercise eight directions, independent touch release, equipment and ordered layers. Link device and hosted evidence with revisions, checksums and limitations.
+
+## ktmcore
+
+Luật game, giao thức và trạng thái phiên đã chuyển sang C++ nằm trong ktmcore. Mỗi file gọi thẳng lớp `Ktm*` mình cần và truyền dữ liệu vào, không truyền hàm. Không thêm bản GDScript song song vào `client/`. Phần so sánh nằm ở `scripts/test_core_*.gd`. Xem [core-runtime.md](migration/core-runtime.md).

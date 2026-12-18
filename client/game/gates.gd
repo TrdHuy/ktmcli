@@ -5,6 +5,11 @@ var warned := {}
 
 const TYPES := {"city":0,"village":1,"faction":2,"fight":3}
 
+var core:RefCounted
+
+func _init():
+	core = KtmGates.new()
+
 static func describe(row:Array,maps:Dictionary) -> Dictionary:
 	var id := int(row[4])
 	var target:Dictionary = maps.get(str(id),{})
@@ -19,6 +24,12 @@ func poll(dt:float,hero:Vector2,level:int,portals:Array,maps:Dictionary) -> Dict
 	if timer<2.0:
 		return {}
 	timer = 0.0
+	var result:Dictionary = core.sample(hero,level,portals,maps)
+	if result.has("map"):
+		print("KTM_GATES native map=",result.map)
+	return result
+
+func sample(hero:Vector2,level:int,portals:Array,maps:Dictionary) -> Dictionary:
 	for row in portals:
 		var gate := describe(row,maps)
 		if gate.is_empty():

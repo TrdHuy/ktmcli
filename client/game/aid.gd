@@ -8,6 +8,9 @@ const REVIVE := 110
 var healer_at := 0
 var positive_at := 0
 var notices := []
+# ktmcore/gameplay: heal, revive and self buff choices come from ktmcore
+# gameplay/combat_run, with skills from the shared ktmcore spell book.
+var mirror := KtmAid.new()
 
 func drain() -> Array:
 	var result := notices
@@ -54,16 +57,6 @@ static func recipient(id:int,session:Dictionary,players:Dictionary,hero:Vector2)
 			return patient.target
 	return -1
 
-static func has_buff(id:int,session:Dictionary,effects:Dictionary) -> bool:
-	# The server list includes effects no longer drawn in the timed strip.
-	if session.has("effects"):
-		if session.effects is Array:
-			for entry in session.effects:
-				if entry[1]==id:
-					return true
-		return false
-	return effects.has(id)
-
 static func available(row:Dictionary,session:Dictionary,book,weapon:Dictionary) -> Dictionary:
 	var level := Quick.level(row)
 	if not level or level>100:
@@ -75,47 +68,41 @@ static func available(row:Dictionary,session:Dictionary,book,weapon:Dictionary) 
 		return {}
 	return skill
 
+# [faction, route, weapon category or null, equipped] as the core reads it.
+static func school(session:Dictionary,weapon:Dictionary) -> Array:
+	return [session.get("faction",0),session.get("route",0),weapon.get("Category"),not weapon.is_empty()]
+
+static func party(session:Dictionary,players:Dictionary,hero:Vector2,effects:Dictionary):
+	if not session.auto_config:
+		return null
+	var cfg:Dictionary = session.auto_config[1]
+	var members := []
+	var actors := []
+	for key in session.get("members",{}):
+		var member:Dictionary = session.members[key]
+		members.append([key,member.hp,member.max_hp,member.get("name","")])
+		var actor:Dictionary = players.get(key,{})
+		if key!=session.get("role",-1) and actor:
+			actors.append([key,actor.point,actor.hp,actor.get("dead")])
+	var server = null
+	if session.has("effects"):
+		server = session.effects.map(func(entry): return entry[1]) if session.effects is Array else []
+	# The script reads these only when a check needs them; absent ones stay neutral.
+	return {"role":session.get("role",-1),"grouped":session.get("group_id",-1)!=-1,"heal":bool(cfg.get(5,false)),"revive":bool(cfg.get(7,false)),
+		"threshold":cfg.get(6,0),"maximum":session.get("vitals",{}).get("limits",[0])[0],"hero":hero,"members":members,"players":actors,
+		"effects":effects.keys(),"server_effects":server}
+
 func select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effects:Dictionary,
 		weapon:Dictionary,ready:=true,pk_enemy:=false) -> Dictionary:
-	if not session.learned is Array or not session.auto_config:
+	var spells = book.core_book()
+	if not spells:
 		return {}
+	var decided:Dictionary = mirror.select(now,spells,school(session,weapon),session.get("learned"),session.get("vitals",{}).get("values",[]),
+		session.get("now",0),party(session,players,hero,effects),ready,pk_enemy)
 	var choice := {}
-	# Both checks run before the waiting-for-skill gate. An unavailable
-	# cast consumes the check; it must not be queued for a later target.
-	if session.faction==5 and now>=healer_at:
-		healer_at = now+Intervals.HEAL
-		for row in session.learned:
-			var id:int = row[2]
-			if id not in [HEAL,REVIVE] or not available(row,session,book,weapon):
-				continue
-			var matches := patients(id,session,players,hero)
-			for patient in matches:
-				notices.append(patient.notice)
-				if not ready or choice or patient.target<0:
-					continue
-				if Quick.cooldown(session.learned,id,session.now).left>0:
-					notices.append("Kỹ năng đang trong trạng thái phục hồi!")
-					continue
-				# In PK, a nearby living enemy replaces the temporary target
-				# and fails the revive skill's second validity check.
-				if id==REVIVE and pk_enemy:
-					notices.append("Không tìm thấy mục tiêu xung quanh!")
-					continue
-				choice = {"id":id,"target":patient.target}
-			if matches and session.group_id==-1:
-				break
-	if now>=positive_at:
-		positive_at = now+Intervals.BUFF
-		if ready and not choice:
-			for row in session.learned:
-				var id:int = row[2]
-				if id in [HEAL,REVIVE,861,839] or has_buff(id,session,effects):
-					continue
-				var skill:Dictionary = book.skill(id)
-				if not skill or skill.Type!=2 or skill.TargetType not in ["self","team"]:
-					continue
-				if Quick.cooldown(session.learned,id,session.now).left>0:
-					continue
-				if available(row,session,book,weapon):
-					return {"id":id,"target":-1}
+	if decided.cast:
+		choice = {"id":decided.cast[0],"target":decided.cast[1]}
+	notices.append_array(decided.notices)
+	healer_at = decided.healer_at
+	positive_at = decided.positive_at
 	return choice

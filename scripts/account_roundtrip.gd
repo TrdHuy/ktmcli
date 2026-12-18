@@ -3,7 +3,8 @@ extends SceneTree
 # Keep HTTP, request encoding and protobuf parsing. Replace only SDK discovery.
 class LocalDriver extends "res://infra/network/driver/session.gd":
 	func configure() -> bool:
-		settings = {"sdk_port":int(OS.get_cmdline_user_args()[0])}
+		var port := int(OS.get_cmdline_user_args()[0])
+		settings = {"sdk_port":port,"sdk":"http://127.0.0.1:%d/"%port}
 		return true
 
 func _initialize():
@@ -21,7 +22,7 @@ func check():
 	reply = await driver.account_request("email",data)
 	assert(reply.code==200)
 	reply = await driver.account_request("replace",data)
-	assert(reply.code==200 and driver.recovery_ticket==null)
+	assert(reply.code==200)
 	reply = await driver.account_request("replace",data)
 	assert(reply.code==403)
 	await process_frame

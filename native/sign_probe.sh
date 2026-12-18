@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../out/core/android"
 tools="${ANDROID_HOME:?}/build-tools/36.1.0"
 "$tools/aapt" dump badging probe.apk >manifest.txt
-grep "^package: name='org.wayfarerlab.coreprobe'" manifest.txt
+grep "^package: name='org.wayfarerlab.coreprobe.m3'" manifest.txt
 temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 export PROBE_PASSWORD="$(openssl rand -hex 20)"

@@ -1,9 +1,14 @@
 extends RefCounted
 
+# Captured frames are still masked for the server.
+static func mask_range(data:PackedByteArray,start:int,count:int,key:int):
+	for index in range(start,start+count):
+		data[index] ^= key
+
 # Decode requests captured in memory, without a backend.
 static func sent(driver) -> Array:
 	var packet:PackedByteArray = driver.frames.pop_front()
-	driver.Wire.mask_range(packet,0,packet.size(),driver.Wire.MASK)
+	mask_range(packet,0,packet.size(),driver.Wire.MASK)
 	return [packet.decode_u16(4),packet.slice(11).get_string_from_utf8()]
 
 static func frame(code:int,body) -> PackedByteArray:

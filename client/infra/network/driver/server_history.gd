@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
+static var roles_core := KtmRoles.new()
 const FALLBACK := "LastServerInfoID"
 var preferences := ConfigFile.new()
 var path := "user://server-history.cfg"
@@ -41,11 +42,15 @@ func visit(uid:String,server:int,stamp:int) -> PackedByteArray:
 		var legacy = preferences.get_value("last","history",0)
 		if legacy is int and legacy>0:
 			previous = str(legacy)
-	var send := previous.is_empty() or not bool(preferences.get_value("last","sent",false)) or previous.get_slice(",",0)!=str(server)
-	var recent := order(previous,server)
+	var decision := choose(user,server,previous,bool(preferences.get_value("last","sent",false)))
+	var recent:String = decision[0]
+	var send:bool = decision[1]
 	preferences.set_value("users",key,recent)
 	preferences.set_value("users",FALLBACK.sha256_text(),recent)
 	preferences.set_value("last","history",recent)
 	preferences.set_value("last","sent",true)
 	select(server)
 	return packet(stamp,server,user) if send else PackedByteArray()
+
+static func choose(user:String,server:int,previous:String,sent:bool) -> Array:
+	return roles_core.history(user,server,previous,sent)

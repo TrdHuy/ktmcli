@@ -1,5 +1,7 @@
 extends RefCounted
 
+static var forge_core := KtmForge.new()
+
 var levels := {}
 var stones := {}
 
@@ -11,36 +13,7 @@ func load_items(goods:Dictionary):
 			levels[int(item.Level)*2+int(item.BindType)] = int(key)
 
 func combine(rows:Array,bound:bool) -> Dictionary:
-	var quote := {"fee":0,"low":-1,"high":-1,"lo":0,"hi":0}
-	var total := 0
-	for row in rows:
-		if not stones.has(row[2]):
-			return quote
-		if row[10]==1:
-			bound = true
-		total += int(stones[row[2]].ItemValue)
-	if total<=0:
-		return quote
-	for level in range(12,0,-1):
-		var low:int = levels.get(level*2+int(bound),-1)
-		if low<0 or stones[low].ItemValue>total:
-			continue
-		quote.fee = int(total/10.0)
-		quote.low = low
-		quote.high = levels.get((level+1)*2+int(bound),-1)
-		if level>=12:
-			quote.hi = 1
-			break
-		var left := int(stones[quote.high].ItemValue)-total
-		var right := total-int(stones[low].ItemValue)
-		quote.lo = probability(left,left+right)
-		quote.hi = probability(right,left+right)
-		break
-	return quote
-
-static func probability(weight:int,total:int) -> int:
-	var scaled := Vector2(weight,0)*100.0/Vector2(total,1).x
-	return floori(scaled.x+0.5)
+	return forge_core.combine(levels,stones,rows,bound)
 
 var slots := {}
 var bound := true
@@ -72,17 +45,9 @@ func add(row:Dictionary) -> String:
 	return "Túi Huyền Tinh đã đầy, không thể đặt thêm vào!"
 
 func order(money:int,locked:int) -> Dictionary:
-	if mode:
-		return split_order()
-	var rows := selected()
-	if not rows:
-		return {"warning":"Hãy đặt vào Huyền Tinh!"}
-	var quote := combine(rows,bound)
-	if quote.fee<=0:
-		return {"warning":"Hãy đặt vào tối thiểu 2 viên Huyền Tinh để tiến hành ghép!"}
-	if (locked if bound else money)<quote.fee:
-		return {"warning":("Bạc khóa" if bound else "Bạc")+" mang theo không đủ để ghép Huyền Tinh!"}
-	return {"command":50048,"stones":rows.map(func(row):return row[1]),"currency":0 if bound else 1}
+	var actual:Dictionary = forge_core.crystal_order(levels,stones,{"mode":mode,"bound":bound,"minimum":minimum,
+			"money":money,"locked":locked,"slots":slots})
+	return actual
 
 var stock := {}
 var money := 0
@@ -193,37 +158,7 @@ func view(items:Dictionary,bag:Dictionary={},icons:Dictionary={}) -> Dictionary:
 	return result
 
 func split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,gear:bool) -> Array:
-	var item:Dictionary = items.get(str(row[2]),{})
-	if not item:
-		return []
-	var amount := int(item.ItemValue)
-	if gear:
-		amount = 0
-		for entry in prices.List_Enhance_Value:
-			if entry.EnhanceTimes<=row[4]:
-				amount += int(entry.Value)
-		for entry in prices.List_Equip_Type_Rate:
-			if entry.EquipType==item.DetailType:
-				amount *= int(entry.Value/100.0)
-				break
-	var rate := Vector2(percent/100.0,0).x
-	var value := Vector2(Vector2(amount,0).x*rate,0).x
-	var output := []
-	for pass_index in 9:
-		for level in range(12,0,-1):
-			var id:int = levels[level*2+row[10]]
-			var unit:float = stones[id].ItemValue
-			var quotient := Vector2(value/Vector2(unit,0).x,0).x if gear else value/unit
-			var count := floori(quotient)
-			if count>1:
-				if level>4:
-					for i in count:
-						output.append(id)
-				value = Vector2(fmod(value,Vector2(unit,0).x),0).x if gear else fmod(value,unit)
-				break
-		if value<stones[levels[2]].ItemValue:
-			break
-	return output
+	return forge_core.split(levels,stones,row,items.get(str(row[2]),{}),prices,percent,gear)
 
 const REFINE := 50138
 const STONE := "506"
@@ -250,22 +185,9 @@ func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
 
 # Eligibility and the signed quantity are independent. Only null is ineligible.
 static func refined(row:Dictionary,item:Dictionary,now:int) -> Variant:
-	if not item.get("IsEquip",false) or row[4]>0:
-		return null
-	var cost := int(item.MakeCost)
-	if item.DetailType==17:
-		if not row.get(6):
-			return int(cost/1000.0)
-		var expiry := preload("res://game/math/values.gd").milliseconds(row[6])
-		var days := floori((expiry-now)/86400000.0)
-		if days<1:
-			return null
-		# Both the client and the server multiply as a signed 32-bit integer.
-		var total := ((days*cost)<<32)>>32
-		return int(total/30000.0)
-	if not row.get(14) or not row[14].get(3) or row[10]==1 or item.Level<7 or cost<1000:
-		return null
-	return int(cost/1000.0)
+	var expires:bool = int(item.get("DetailType",0))==17 and row.get(6)
+	var expiry := preload("res://game/math/values.gd").milliseconds(row[6]) if expires else 0
+	return forge_core.refined(row,item,now,expiry,expires)
 
 func quantity(row:Dictionary) -> Variant:
 	var now := preload("res://game/math/values.gd").milliseconds(Time.get_datetime_string_from_system(false))
@@ -294,18 +216,6 @@ func choose(row:Dictionary) -> String:
 		return ""
 	preview = split_stones(row,resources,prices,ratio,mode==-1)
 	return ""
-
-func split_order() -> Dictionary:
-	if mode==REFINE:
-		return {"command":REFINE,"item":slots[0][1]} if slots else {"warning":"Hãy đặt vào trang bị!"}
-	if not slots:
-		return {"warning":"Hãy đặt vào trang bị cần tách!" if mode==-1 else "Hãy đặt vào Huyền Tinh cần tách!"}
-	var row:Dictionary = slots[0]
-	if mode==-1 and row[4]<minimum:
-		return {"warning":"Chỉ có trang bị sau khi tách cấp %d trở lên mới có thể tách Huyền Tinh!"%minimum}
-	if mode==-2 and stones[row[2]].Level<minimum:
-		return {"warning":"Chỉ có Huyền Tinh cấp %d trở lên mới có thể tách!"%minimum}
-	return {"command":50049,"item":row[1],"currency":mode}
 
 func command() -> int:
 	if mode==REFINE:

@@ -11,3 +11,5 @@ out/
 .env*
 __pycache__/
 /client/infra/platform/core_probe/
+/client/infra/platform/ktmcore/*
+!/client/infra/platform/ktmcore/ktmbridge.gdextension

@@ -8,66 +8,47 @@ var resource := 2057
 var expiry := 0
 var last_target := -1
 var initialized := false
-var player := 0
+var player := 0:
+	set(value):
+		player = value
+		mirror.set_player(value)
+# ktmcore/gameplay: the trace state and the log lines come from
+# ktmcore gameplay/quest_trace. The host stamps and prints the lines.
+var mirror := KtmQuestTrace.new()
 
 func configure(search:String):
-	if initialized:
-		return
-	initialized = true
-	var args := search.trim_prefix("?").split("&")
-	if "ktmMonsterTraceCase=115" in args:
-		task = 268
-		zone = 74
-		resource = 367
-	for arg in args:
-		if not arg.begins_with("ktmMonsterTraceRole="):
-			continue
-		var value := arg.trim_prefix("ktmMonsterTraceRole=").strip_edges()
-		if value.is_valid_int() and value.length()<=11:
-			var number := value.to_int()
-			if number>0 and number<=2147483647:
-				role = number
-				break
+	mirror.configure(search)
+	role = mirror.role()
 
-func follow(id:int,map_id:int,hero:Vector2,now:int) -> String:
-	if id not in [258,268]:
-		return ""
-	if not role or role!=player or task!=id:
-		return ""
-	expiry = now+(180000 if id==268 else 120000)
-	last_target = -1
-	return position_line("follow",id,map_id,hero,now)
-
-func watching(map_id:int,now:int) -> int:
-	return resource if role and role==player and zone==map_id and now<expiry else 0
-
-func log_line(message:String) -> String:
+# UTC time with milliseconds.
+static func stamp() -> String:
 	var unix := Time.get_unix_time_from_system()
-	var stamp := "%s.%03d"%[Time.get_datetime_string_from_unix_time(int(unix)),int(unix*1000)%1000]
-	var line := "[KTM%d] %sZ client role=%d map=%d %s"%[115 if task==268 else 107,stamp,role,zone,message]
-	print(line)
+	return "%s.%03d"%[Time.get_datetime_string_from_unix_time(int(unix)),int(unix*1000)%1000]
+
+# Print a line and return it.
+func emit(line:String) -> String:
+	if line:
+		print(line)
 	return line
 
+func follow(id:int,map_id:int,hero:Vector2,now:int) -> String:
+	return emit(mirror.follow(id,map_id,hero,now,stamp()))
+
+func watching(map_id:int,now:int) -> int:
+	return mirror.watching(map_id,now)
+
 func position_line(stage:String,id:int,map_id:int,hero:Vector2,now:int) -> String:
-	if task!=id or not watching(map_id,now):
-		return ""
-	return log_line("%s x=%d y=%d"%[stage,hero.x,hero.y])
+	return emit(mirror.position_line(stage,id,map_id,hero,now,stamp()))
 
 func destination(code:int,map_id:int,point:Vector2,now:int) -> String:
-	if code!=resource or not watching(map_id,now):
-		return ""
-	return log_line("destination x=%d y=%d"%[point.x,point.y])
+	return emit(mirror.destination(code,map_id,point,now,stamp()))
 
+# The core reads [id, template, hp, x, y]; the script reads only a matching row.
 func spawn(stage:String,row:Dictionary,map_id:int,now:int) -> String:
-	if row.get(11)!=resource or not watching(map_id,now):
-		return ""
-	return log_line("%s object=%d hp=%d x=%d y=%d"%[stage,row[1],row[9],row[6],row[7]])
+	var code = row.get(11)
+	var fields := [row.get(1,0),code if code is int else -1,row.get(9,0),row.get(6,0),row.get(7,0)]
+	return emit(mirror.spawn(stage,fields,map_id,now,stamp()))
 
 func target(id:int,map_id:int,selected:int,units:Dictionary,now:int) -> String:
-	var actor := maxi(0,selected)
-	if task!=id or actor==last_target or not watching(map_id,now):
-		return ""
-	last_target = actor
-	if actor==0:
-		return log_line("target none")
-	return log_line("target object=%d resource=%s"%[actor,units.get(actor,{}).get(11,"unknown")])
+	var code = units.get(maxi(0,selected),{}).get(11)
+	return emit(mirror.target(id,map_id,selected,code if code is int else null,now,stamp()))

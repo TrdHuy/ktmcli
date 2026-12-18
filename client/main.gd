@@ -16,6 +16,8 @@ var crystals = preload("res://game/crystals.gd").new()
 var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
 var started := false
+# Set while the startup network dialog waits for its only button.
+var network_pending := false
 var world_tab_open := false
 var waiting := false
 var previous := ""
@@ -27,6 +29,8 @@ func _ready():
 	var query:String = infra.browser_query()
 	game.quest_trace.configure(query)
 	infra.perf.boot(query)
+	ui.form.remember.visible = infra.accounts.supported()
+	ui.form.opened.connect(func(): ui.form.prefill(infra.accounts.read()))
 	add_child(post)
 	post.world.add_child(game)
 	add_child(ui)
@@ -42,13 +46,20 @@ func _ready():
 			if offset>0 and ui.profile.picker.is_visible_in_tree():
 				print("QA_PICKER_SCROLLED"),CONNECT_ONE_SHOT)
 	game.trip.diagnostics = infra.trace_portals()
-	var config:Dictionary = flow.config()
+	var config:Dictionary = flow.config(infra.origin())
 	var initial:Dictionary = infra.first_screen(config.app_version)
 	ui.first_screen.present(initial)
 	infra.perf.mark("first_screen")
 	ui.form.login_logo.texture = initial.get("role_intro_logo.png")
 	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
-	infra.start_update(config)
+	var reachability := preload("res://infra/platform/reachability.gd").status()
+	print("NETWORK_STATUS ",reachability)
+	var network := preload("res://app/network_gate.gd").dialog(reachability)
+	if network:
+		network_pending = true
+		ui.client_dialog.present(network)
+	else:
+		infra.start_update(config)
 
 func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and game:
@@ -227,7 +238,6 @@ func cancel_bonus():
 	infra.clear_bonus()
 	ui.resource_bonus.dismiss()
 
-
 func item_context() -> Dictionary:
 	var context := auto_context.duplicate()
 	context.sex = int(game.female)
@@ -331,10 +341,17 @@ func handle(intent:Dictionary):
 		"answer_app_update":
 			if not started:
 				var action := preload("res://app/boot/store_update.gd").answer(
-					flow.config(),OS.get_name(),infra.get_update_status(),intent)
+					flow.config(infra.origin()),OS.get_name(),infra.get_update_status(),intent)
 				if action.get("quit",false):
 					if not action.store.is_empty():
 						OS.shell_open(action.store)
+					get_tree().quit()
+		"answer_network":
+			if not started and network_pending:
+				network_pending = false
+				if intent.accepted:
+					infra.start_update(flow.config(infra.origin()))
+				else:
 					get_tree().quit()
 		"answer_update":
 			if not started and infra.answer_update(intent.accepted) and not intent.accepted:
@@ -343,7 +360,7 @@ func handle(intent:Dictionary):
 			if infra.get_update_status().reason in ["loading_image","missing_pack","pack_exhausted"]:
 				get_tree().quit()
 			else:
-				infra.start_update(flow.config())
+				infra.start_update(flow.config(infra.origin()))
 		"outfit":
 			ui.outfit_status("Đang tải…",true)
 			var outfit:Dictionary = await infra.request_outfit()

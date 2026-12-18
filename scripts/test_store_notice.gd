@@ -19,7 +19,7 @@ func verify():
 	root.add_child(session)
 	session.phase = "playing"
 	var driver = session.driver
-	driver.shop.catalog = {3:[{1:"sample"},{1:"A𐐀"}]}
+	driver.shop.receive(50043,preload("res://infra/network/driver/proto.gd").encode("token_shop",{3:[{1:"sample"},{1:"A𐐀"}]}),{})
 	assert(driver.shop.request({"action":"pack","id":"sample"},1)==[50200,"2024:sample"])
 	assert(driver.shop.request({"action":"pack","id":"A𐐀"},1)==[50200,"2024:A??"])
 	assert(not driver.shop.request({"action":"pack","id":"unknown"},1))

@@ -5,6 +5,7 @@ const Coordinates = preload("res://game/world/coordinates.gd")
 
 const Format = preload("res://game/tasks.gd")
 const Dates = preload("res://game/math/values.gd")
+static var commerce_core := KtmCommerce.new()
 
 static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,duration_ms:int=0) -> Dictionary:
 	var currency:int = tab[4]
@@ -66,17 +67,9 @@ static func view(state:Dictionary,items:Dictionary,funds:Array,npc:bool=true) ->
 	return {"open":state.open,"name":tab[1],"currency":tab[4],"offers":offers,"returns":stock(tab[8],items,true)}
 
 static func stock(goods,items:Dictionary,recover:bool) -> Array:
-	var rows := []
-	if goods is Array:
-		var source:Array = goods if recover else preload("res://game/bag_grid.gd").rows(goods,items)
-		for entry in source:
-			var item:Dictionary = items.get(str(entry[2]),{})
-			if not item:
-				continue
-			var enabled:bool = Inventory.can_sell(item,entry[4])
-			rows.append({"source":entry,"id":entry[1],"name":item.Name,"amount":entry[9],"locked":entry[10]==1,
-				"price":maxi(1,item.Price),"allowed":recover or enabled})
-	return rows
+	if not goods is Array:
+		return []
+	return commerce_core.stock(goods,items,recover)
 
 # NPCs buy a whole stack. Buyback displays one catalog price and uses
 # the item's binding to choose silver, independent of the shop currency.

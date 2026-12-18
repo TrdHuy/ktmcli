@@ -3,6 +3,7 @@ extends RefCounted
 const Enhance = preload("res://game/enhance.gd")
 const Format = preload("res://game/tasks.gd")
 const Selection = preload("res://game/forge_selection.gd")
+static var forge_core := KtmForge.new()
 const EQUIPMENT := -1
 const RECIPE := -3
 var opened := false
@@ -14,6 +15,9 @@ var slots := {}
 var target := -1
 var recipe := -1
 var choice := 0
+
+func selection() -> Dictionary:
+	return {"target":target,"kind":choice,"recipe":recipe,"options":options(),"slots":slots,"stock":stock}
 
 func clear():
 	opened = false
@@ -87,50 +91,10 @@ func add(id:int,items:Dictionary) -> String:
 	return ""
 
 func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var result := {"money":0,"rate":0,"product":{},"count":0}
-	var products := options()
-	if products.is_empty():
-		return result
-	result.count = products.size()
-	var equip:Dictionary = stock[target]
-	var forge:int = equip[4]
-	var product:int = products[choice]
-	if items.has(str(product)):
-		result.product = {1:-1,2:product,3:-1,4:forge,9:1,10:1,11:-1,12:100,13:int(items[str(product)].get("Series",0))}
-	if forge<=0:
-		result.rate = 100
-		return result
-	var value := 0.0
-	for step in prices.List_Enhance_Value:
-		if step.EnhanceTimes<=forge:
-			value += step.Value
-	for factor in prices.List_Equip_Type_Rate:
-		if factor.EquipType==items[str(equip[2])].DetailType:
-			value *= factor.Value/100.0
-			break
-	if value<=0:
-		return result
-	# Unity stores each cost factor in single precision before multiplying the double value.
-	var restore := 0.03 if forge in [12,13] else (0.05 if forge in [14,15,16] else 0.0)
-	var factors := Vector2(0.1,restore)
-	result.money = int(value*factors.x-value*factors.y)
-	var total := 0
-	for id in slots.values():
-		total += int(items[str(stock[id][2])].ItemValue)
-	result.rate = floori((value*8+total*10)/(value*9)*100)
-	return result
+	return forge_core.quote(50137,selection(),items,prices,false)
 
 func submit(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var price := quote(items,prices)
-	if price.rate>120:
-		return {"warning":"Bạn đã đặt vào quá nhiều Huyền Tinh, xin đừng lãng phí!"}
-	if price.rate<100 or not price.product:
-		return {}
-	var stones := []
-	for i in Enhance.CAPACITY:
-		if slots.has(i):
-			stones.append(slots[i])
-	return {"order":{"command":50137,"item":target,"recipe":recipe,"stones":stones,"product":price.product[2]}}
+	return forge_core.submit(50137,selection(),items,prices,{})
 
 func inputs() -> Dictionary:
 	var selected := slots.duplicate()

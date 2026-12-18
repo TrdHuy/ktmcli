@@ -1,26 +1,26 @@
 extends RefCounted
 
 const Background = preload("res://game/character_background.gd")
+static var headers_core := KtmHeaders.new()
 const DANGER := Background.Display.DANGER
 const ENEMY := Background.Display.ENEMY
 
+# ktmcore/scene: percentages, level lookups and the plate text, samples and
+# anchors come from ktmcore state/headers. Colours and preferences stay here.
 static func percent(current:int,maximum:int) -> int:
-	@warning_ignore("integer_division")
-	return clampi(current*100/maximum,0,100) if maximum>0 else 0
+	return headers_core.percent(current,maximum)
 
 static func mantle(value:int,levels:Array) -> Dictionary:
-	var best := {}
-	var amount := value/10000.0
-	for level in levels:
-		if level.RoleValue<=amount and (not best or level.RoleValue>best.RoleValue):
-			best = level
-	return best
+	var index:int = headers_core.mantle(value,PackedFloat64Array(levels.map(func(level): return level.RoleValue)))
+	return levels[index] if index>=0 else {}
 
 static func office(rank:int,levels:Array) -> Dictionary:
-	for level in levels:
-		if level.ID==rank:
-			return level
-	return {}
+	var index:int = headers_core.office(rank,PackedInt64Array(levels.map(func(level): return level.ID)))
+	return levels[index] if index>=0 else {}
+
+# flags: [leader, show name, show hp, show mp]
+static func plate(player:Dictionary,pos:Vector2,state:Dictionary,flags:Array) -> Dictionary:
+	return headers_core.header(player,pos,state.focus,state.zoom,flags)
 
 static func text(value) -> String:
 	return value if value is String else ""
@@ -28,8 +28,6 @@ static func text(value) -> String:
 static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Dictionary,offices:Array,mantles:Array,status:Dictionary,leader:bool,prefs:Array=[]) -> Dictionary:
 	if not prefs:
 		prefs = state.display
-	var mounted:bool = player.get(54,false)
-	var show_name:bool = leader or prefs[3]==0
 	var display = status.get("display")
 	if not display:
 		display = Background.Display.new(leader)
@@ -37,21 +35,13 @@ static func make(id:int,player:Dictionary,pos:Vector2,state:Dictionary,titles:Di
 			display.refresh_peer(status.kind)
 	var pk:int = status.pk
 	var team:String = status.team
-	var anchor:Vector2 = state.focus+(pos-state.focus)*state.zoom
 	var title:Dictionary = titles.get(str(int(player.get(64,-1))),{})
-	var hp_sample := percent(player.get(16,0),player[17]) if player.get(17,0)!=0 else -1
-	var mp_sample := percent(player.get(18,0),player[19]) if display.show_mp and player.get(19,0)!=0 else -1
-	return {"id":id,"serial":status.get("serial",0),"leader":leader,"mounted":mounted,
-		"point":anchor-Vector2(0,90 if mounted else 70)*state.zoom,
-		"bubble":anchor-Vector2(0,130 if mounted else 120)*state.zoom,
-		"name":text(player.get(2)) if show_name else "","color":display.name_color,
-		"title":text(player.get(57)) if show_name else "","guild":text(player.get(58)) if show_name else "",
-		"personal":title.get("Text",""),"team":team,"pk":"PK %d"%pk if pk else "",
-		"hp_sample":hp_sample,"mp_sample":mp_sample,
-		"hp":maxi(hp_sample,0) if leader or prefs[4]==0 else -1,
-		"hp_color":display.hp_color,
-		"mp":maxi(mp_sample,0) if display.show_mp else -1,
-		"mantle":mantle(player.get(60,0),mantles),"office":office(player.get(62,-1),offices)}
+	var row := plate(player,pos,state,[leader,prefs[3]==0,prefs[4]==0,display.show_mp])
+	var mounted:bool = player.get(54,false)
+	row.merge({"id":id,"serial":status.get("serial",0),"leader":leader,"mounted":mounted,
+		"color":display.name_color,"personal":title.get("Text",""),"team":team,"pk":"PK %d"%pk if pk else "",
+		"hp_color":display.hp_color,"mantle":mantle(player.get(60,0),mantles),"office":office(player.get(62,-1),offices)})
+	return row
 
 static func project(state:Dictionary,session:Dictionary,titles:Dictionary,allowed:bool,offices:Array=[],mantles:Array=[]) -> Array:
 	if session.phase!="playing" or state.trial.actors:

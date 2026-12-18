@@ -12,16 +12,17 @@ from client_stage import stage
 
 def build_project(project, site, editor, env, tpz, kind, *, probe=False):
     template = project.parent / "web.zip"
-    with ZipFile(tpz) as archive, archive.open(f"templates/web_nothreads_{kind}.zip") as source:
+    with ZipFile(tpz) as archive, archive.open(f"templates/web_{'' if probe else 'dlink_'}nothreads_{kind}.zip") as source:
         with template.open("wb") as target:
             shutil.copyfileobj(source, target)
-    # The game and all isolated probes use the same temporary single-threaded preset.
+    # The game loads ktmcore as a side module. Isolated probes do not need it.
+    # Both use the same temporary single-threaded preset.
     exclude = "" if probe else "check.gd,tests/*,infra/network/loopback.gd"
     (project / "export_presets.cfg").write_text(
         '[preset.0]\nname="Web"\nplatform="Web"\nrunnable=true\nexport_filter="all_resources"\n'
         f'include_filter=""\nexclude_filter="{exclude}"\n[preset.0.options]\n'
         f'custom_template/{kind}="{template.as_posix()}"\nvariant/thread_support=false\n'
-        + ("variant/extensions_support=false\nhtml/export_icon=false\n" if probe else ""))
+        + ("variant/extensions_support=false\nhtml/export_icon=false\n" if probe else "variant/extensions_support=true\n"))
     actions = [] if probe else [["--import"]]
     actions.append([f"--export-{kind}", "Web", str(site / "index.html")])
     for action in actions:

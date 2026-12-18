@@ -13,11 +13,13 @@ var live := {}
 var rows := {}
 var previous_frame := -1
 var serial := 0
+var mirror := KtmFieldObjects.new()
 
 func _init(scene_base:int):
 	base = scene_base
 
 func clear():
+	mirror.clear()
 	previous_frame = -1
 	pending.clear()
 	rows.clear()
@@ -28,8 +30,14 @@ func receive(payload:PackedByteArray):
 	var row = Proto.decode("grow_point_object",bytes,[1,2]) if base==POINT_BASE else Proto.decode("dynamic_area",bytes,[1,4])
 	if row!=null:
 		pending.append(row)
+		mirror.receive(row[1])
 
 func erase(id:int) -> bool:
+	var decided:bool = mirror.erase(id)
+	forget(id)
+	return decided
+
+func forget(id:int) -> bool:
 	for index in range(pending.size()-1,-1,-1):
 		if pending[index][1]==id:
 			pending.remove_at(index)
@@ -37,10 +45,14 @@ func erase(id:int) -> bool:
 	return live.erase(id)
 
 func advance(frame:int) -> bool:
-	if frame==previous_frame or frame%INTERVAL or pending.is_empty():
+	var decided:Array = mirror.advance(frame)
+	if decided.is_empty():
 		return false
-	previous_frame = frame
-	var row:Dictionary = pending.pop_front()
+	serial = decided[1]-1
+	place(pending.pop_front())
+	return true
+
+func place(row:Dictionary):
 	var id:int = row[1]
 	var point := base==POINT_BASE
 	var resource:int = row[2] if point else row[4]
@@ -53,4 +65,3 @@ func advance(frame:int) -> bool:
 	live[id] = row
 	var actor := [base+id,resource,false,"gather" if point else "zone",serial]
 	rows[id] = [base+id,resource,label,x,y,0,false,actor]
-	return true

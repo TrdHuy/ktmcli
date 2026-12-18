@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Inventory = preload("res://game/inventory.gd")
+const Consumables = preload("res://game/consumables.gd")
 const REFRESH_MS := 1000
 const SAVE_MS := 5000
 var refresh_at := 0
@@ -8,8 +9,15 @@ var save_at := -1
 var previous := []
 var displayed := [{},{}]
 var role := -1
+# ktmcore/gameplay: slot contents, counts, flashes, picks and saves come from
+# ktmcore gameplay/consumables. Names and icons are added here.
+var mirror := KtmQuickItems.new()
 
 func clear():
+	mirror.clear()
+	clear_view()
+
+func clear_view():
 	role = -1
 	refresh_at = 0
 	save_at = -1
@@ -86,39 +94,48 @@ func refresh(slots:Dictionary,goods,items:Dictionary,icons:Dictionary,now:int) -
 func tick(session:Dictionary,items:Dictionary,icons:Dictionary,allowed:bool,events:Array,now:int=-1) -> Dictionary:
 	if now<0:
 		now = Time.get_ticks_msec()
-	if role!=session.local_id:
-		clear()
-		role = session.local_id
-	var result := {}
-	if not session.auto_config.get(4) is Dictionary:
-		return result
-	var slots:Dictionary = session.auto_config[4]
-	if displayed[0].is_empty():
-		result.entries = refresh(slots,session.goods,items,icons,now)
+	var slots = session.auto_config.get(4)
+	var boxes = [slots[1],slots[2]] if slots is Dictionary else null
+	var ids := []
+	if boxes:
+		ids.append_array(boxes)
+	if session.goods is Array:
+		for row in session.goods:
+			ids.append(row[2])
+	var requests := []
 	for event in events:
-		if not session.goods is Array or event.slot not in [1,2]:
-			continue
-		var id:int = displayed[event.slot-1].get("id",slots[event.slot])
 		if event.has("select"):
-			if items.has(str(event.select)):
-				slots[event.slot] = event.select
-				save_at = now+SAVE_MS
-				# Selection updates only this box. The one-second inventory timer
-				# and the last sampled counts for the use effect are independent.
-				var count := 0
-				for row in session.goods:
-					if row[2]==event.select:
-						count += row[9]
-				displayed[event.slot-1] = entry(event.select,count,event.get("binding",0),items,icons)
-				result.entries = displayed.duplicate()
-		elif event.hold or id<=0:
-			result.options = choices(session.goods,items,icons)
-			result.slot = event.slot
-		else:
-			result.merge(use(id,session.goods,items,allowed))
-	if now>=refresh_at:
-		result.entries = refresh(slots,session.goods,items,icons,now)
-	if save_at>=0 and now>=save_at:
+			ids.append(event.select)
+		requests.append([event.slot,event.get("select"),event.get("hold",false),event.get("binding",0)])
+	var decided:Dictionary = mirror.tick(session.local_id,boxes,Consumables.stock(session.goods),
+		Consumables.products(items,ids),allowed,requests,now)
+	var result := {}
+	if decided.has("entries"):
+		result.entries = decided.entries.map(func(row): return shown(row,items,icons))
+	if decided.has("options"):
+		result.options = decided.options.map(func(row):
+			var item := describe(row[0],items,icons)
+			item.binding = row[1]
+			return item)
+		result.slot = decided.slot
+	for key in ["use","warning"]:
+		if decided.has(key):
+			result[key] = decided[key]
+	if decided.has("slots"):
+		slots[1] = decided.slots[0]
+		slots[2] = decided.slots[1]
+	if decided.has("save"):
 		result.save = session.auto_config
-		save_at = -1
+	role = session.local_id
+	if decided.has("entries"):
+		displayed = result.entries
 	return result
+
+# [id, count, flash, usable, unbound] as a display entry.
+static func shown(row:Array,items:Dictionary,icons:Dictionary) -> Dictionary:
+	var item := describe(row[0],items,icons)
+	item.unbound = row[4]
+	item.count = row[1]
+	item.flash = row[2]
+	item.usable = row[3]
+	return item

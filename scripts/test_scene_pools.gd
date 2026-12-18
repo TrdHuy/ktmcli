@@ -135,7 +135,14 @@ func check_controls(meta:Dictionary):
 	for key in ["UIRoleHeader","UIItemHeader","UIMonsterHeader","UIMinimapReference"]:
 		assert(preload("res://ui/hud/header_slots.gd").CAPACITY==int(meta[key][1]))
 	for key in ["UITextLeaderDamageTaken","UITextLeaderDamage","UITextLeaderDamageCrit","UITextMiss"]:
-		assert(preload("res://game/hits.gd").LIMIT_PER_STYLE==int(meta[key][1]))
+		assert(hit_pool()==int(meta[key][1]))
+
+# Labels of one style shown together when more targets are hit at once.
+func hit_pool() -> int:
+	var hits = preload("res://game/hits.gd").new()
+	for id in 600:
+		hits.queue({"target":id+1,"show":true,"kind":1,"amount":0,"monster":true,"taken":false,"leader":false},Vector2.ZERO)
+	return hits.advance(1000,Vector2.ZERO).size()
 
 func check_sign_cleanup(signs,limit:int):
 	var rows := []

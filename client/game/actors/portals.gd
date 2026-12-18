@@ -1,5 +1,7 @@
 extends RefCounted
 
+var scene_core := KtmSceneMotion.new()
+
 # The sprite, map icon and proximity test must refer to the same live gates.
 const INITIAL := 3
 const LIMIT := 10
@@ -27,14 +29,12 @@ func reset(playing:bool,points:Array,maps,now:int):
 	units.clear()
 	started = now
 	next_sample = now+200
+	var selected := []
+	selected = scene_core.reset_gates(playing,points,maps,now)
 	if not playing:
 		return
-	for point in points:
-		if int(point[0])==-1 or (maps!=null and not maps.has(str(int(point[4])))):
-			continue
-		if units.size()>=LIMIT:
-			break
-		active.append(point)
+	active.assign(selected)
+	for point in active:
 		var visual:Dictionary = idle.pop_front() if idle else {}
 		init_visual(visual)
 		units.append([point[0],"portal",point[1],point[2],point[3],0,false,visual])
@@ -42,18 +42,9 @@ func reset(playing:bool,points:Array,maps,now:int):
 func tick(now:int,zones:PackedByteArray,side:int):
 	if units.is_empty():
 		return
-	var phase := posmod(now-started,1000)/1000.0
-	var sample := now>=next_sample
-	if sample:
-		next_sample = now+200
-	for row in units:
-		var visual:Dictionary = row[7]
-		visual.phase = phase
-		if sample:
-			visual.depth = row[4]
-		if not sample or side<=0 or zones.size()!=side*side:
-			continue
-		var cell := Vector2i(Vector2(row[3],row[4])/20.0)
-		if Rect2i(0,0,side,side).has_point(cell):
-			# The upper bits identify areas for pathfinding. Only bit zero controls opacity.
-			visual.tint = Color(1,1,1,0.5) if zones[cell.x*side+cell.y]&1 else Color.WHITE
+	var states:Array = scene_core.tick_gates(now,zones,side)
+	for i in units.size():
+		var visual:Dictionary = units[i][7]
+		visual.phase = states[i][0]
+		visual.depth = states[i][1]
+		visual.tint = Color(1,1,1,states[i][2])

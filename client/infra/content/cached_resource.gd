@@ -1,7 +1,6 @@
 extends RefCounted
 
 const BLOCK := 256*1024
-const Codec = preload("res://infra/content/legacy_bundle.gd")
 
 # Keep the same result shape as HTTP reads: [] for failure, [bytes] for success.
 # Never interpret a missing file or a virtual filesystem path as a URL.
@@ -37,17 +36,20 @@ static func read(path:String,limit:int,clock:SceneTree,key:=PackedByteArray()) -
 	if key.is_empty():
 		return [bytes]
 	# The converted ZIPs never pass through this compatibility path.
-	var decoder := Codec.new()
-	if not decoder.open(bytes,key):
+	var bridge := KtmResourceBlock.new()
+	if not bridge.open(bytes,key):
 		return []
 	bytes = PackedByteArray()
+	var previous := 0
 	while true:
-		var start := decoder.cursor
-		var state := decoder.step(BLOCK)
-		# The original iterator yields even when the last operation closes
-		# an exact multiple of the slice size.
-		if decoder.cursor-start==BLOCK:
+		var state:int = bridge.step(BLOCK)
+		var cursor:int = bridge.operations()
+		# The original iterator also yields on an exact final slice.
+		if cursor-previous==BLOCK:
 			await clock.process_frame
+		previous = cursor
+		if state==OK:
+			return [bridge.bytes()]
 		if state!=ERR_BUSY:
-			return [decoder.block] if state==OK else []
+			return []
 	return []

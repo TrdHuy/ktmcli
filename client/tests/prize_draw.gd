@@ -1,18 +1,20 @@
 extends RefCounted
 
 class Capture extends Node:
+	var special_events
 	var sent := []
 	func send_text(code:int,body:String) -> bool:
 		sent.append([code,body])
 		return true
 
-static func run(root,Draw,PanelType,Session):
+static func run(root,Draw,PanelType,Session,Events):
 	var model = Draw.new()
 	var panel = PanelType.new()
 	root.add_child(panel)
 	var session = Session.new()
 	session.driver.free()
 	var link := Capture.new()
+	link.special_events = Events.new()
 	session.driver = link
 	session.phase = "playing"
 	var items := {"42":{"Name":"[b]Đá[/b]","Series":3}}

@@ -32,7 +32,7 @@ class Session extends "res://infra/network/driver/session.gd":
 
 	func write_frame(packet:PackedByteArray) -> Error:
 		var raw := packet.duplicate()
-		Wire.mask_range(raw,0,raw.size(),Wire.MASK)
+		preload("res://tests/social_wire.gd").mask_range(raw,0,raw.size(),Wire.MASK)
 		sent.append(raw.decode_u16(4))
 		return OK
 

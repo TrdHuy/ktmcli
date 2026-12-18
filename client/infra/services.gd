@@ -9,6 +9,9 @@ var units = preload("res://infra/content/unit_players.gd").new()
 var magic = preload("res://infra/content/spell_players.gd").new()
 var click := AudioStreamPlayer.new()
 var music := preload("res://infra/content/music.gd").new()
+var accounts := preload("res://infra/platform/saved_account.gd").new()
+const AdminCommands = preload("res://infra/platform/admin_commands.gd")
+var gm_help = null
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
@@ -22,6 +25,7 @@ var responses := -1
 var charge := -1
 
 func _ready():
+	connection.driver.device = preload("res://infra/platform/device_id.gd").current()
 	add_child(units)
 	add_child(magic)
 	add_child(voice)
@@ -32,6 +36,17 @@ func _ready():
 	add_child(music)
 	add_child(content)
 	add_child(connection)
+
+# The configured origin with a trailing "/", or empty when it is invalid.
+func origin() -> String:
+	const Endpoint = preload("res://infra/network/driver/endpoint.gd")
+	return Endpoint.parse(Endpoint.origin()).get("base","")
+
+# The driver keeps the form values of an accepted sign-in until this poll.
+func remember_login():
+	var login:Array = connection.driver.take_login()
+	if login:
+		accounts.accepted(login[0],login[1])
 
 func voice_session(active:bool):
 	recorder.release()
@@ -188,7 +203,7 @@ func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -
 	if cache.failed and phase=="playing":
 		connection.driver.drop()
 		connection.driver.failure = tile_error(id,cache.failed)
-		connection.phase = "resource_error"
+		connection.resources_failed()
 		loader.clear_tiles()
 		return {}
 	return images
@@ -252,6 +267,7 @@ func browser_query() -> String:
 	return ""
 
 func session(watch:=0) -> Dictionary:
+	remember_login()
 	if connection.take_switch():
 		perform("reconnect",{})
 	connection.driver.population.watch = watch
@@ -268,6 +284,10 @@ func session(watch:=0) -> Dictionary:
 		charge = frames.battery()
 	data.charge = charge
 	data.rate = frames.fps
+	if data.get("gm_auth",0)==1:
+		if gm_help==null:
+			gm_help = AdminCommands.rows()
+		data.gm_help = gm_help
 	if data.transfer:
 		load_pending()
 	if data.phase in ["entering","loading_region"]:
@@ -309,6 +329,8 @@ func take_version_warning() -> String:
 	return connection.driver.release.take_warning()
 
 func perform(op:String,data:Dictionary):
+	if op=="login":
+		accounts.wanted = data.get("remember",false)
 	if op in ["select","create","reconnect"]:
 		connection.driver.release.configure(content.settings.get("app_version",0),content.active.get("version",""))
 	if perf.enabled:
@@ -317,6 +339,7 @@ func perform(op:String,data:Dictionary):
 			"server": perf.begin("select_server")
 			"select","create","reconnect": perf.ensure_enter()
 	await connection.perform(op,data)
+	remember_login()
 	if perf.active and op in ["login","server","select","create","reconnect"]:
 		match connection.phase:
 			"servers": perf.finish("server_select_ui")

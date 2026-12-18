@@ -1,24 +1,38 @@
-# M1 bridge smoke
+# Thư viện ktmcore trong game
 
-[Inventory](../docs/migration/core.md) · [Core epic](https://github.com/TrdHuy/ktmcore/issues/1) · [API version PR](https://github.com/TrdHuy/ktmcore/pull/2)
+[Kiểm kê](../docs/migration/core.md) · [Cách tích hợp](../docs/migration/core-runtime.md) · [Epic ktmcore](https://github.com/TrdHuy/ktmcore/issues/1)
 
-The optional smoke scene creates a RefCounted bridge and reads the linked library's API version. It owns the object and performs no gameplay calls. On iOS the probe writes its result in the app sandbox for the simulator runner. The core is standalone C++20. Only the adapter depends on godot-cpp 10.0.1 (API 4.7). The ktmcore pin uses the draft API branch pending review. Re-pin to the reviewed master SHA before landing.
+Game luôn dùng ktmcore. Thư viện C++20 nằm ở `external/ktmcore`, lớp nối với Godot nằm trong thư mục này và dùng godot-cpp 10.0.1 (API 4.7). `client/infra/platform/ktmcore/ktmbridge.gdextension` khai báo thư viện cho từng nền tảng. File nhị phân không commit, nên phải build trước khi mở editor, chạy test hoặc xuất bản.
 
-Use a dedicated checkout with Godot 4.7.2, Python 3, CMake 3.22+, Ninja and a C++20 compiler. Close the editor during smoke runs. Outputs live under `out/`. No extension is present in normal game exports. The runner stages the probe under `client/infra/platform/core_probe/` and temporarily changes the main scene and export preset for mobile and Web. It restores the project and extension cache on exit. After a hard interruption, review local changes before restoring these files and reimporting.
-
-```bash
+```sh
 git submodule update --init --recursive
-export G=/path/to/Godot_v4.7.2-stable_linux.x86_64
+export G=/duong/dan/Godot_v4.7.2-stable_linux.x86_64
 bash native/build.sh linux
-python3 native/smoke.py host
 ```
 
-For cross-builds install the matching release export templates and build the Linux host first. The iOS script builds its own macOS host.
+Cần Godot 4.7.2, Python 3, CMake 3.22 trở lên, Ninja và trình biên dịch C++20. `native/build.sh` đặt thư viện vào `client/infra/platform/ktmcore/` và ghi `client/.godot/extension_list.cfg`. Khi build cho nền tảng khác, build Linux trước để editor nạp được script lúc xuất.
 
-| Target | Requirements | Commands |
+| Nền tảng | Cần có | Lệnh |
 |---|---|---|
-| Android | ANDROID_NDK_HOME r28, ANDROID_HOME with build-tools 36.1.0 | `bash native/build.sh android` then `python3 native/smoke.py android` and `bash native/sign_probe.sh` |
-| Web | Activated Emscripten 4.0.11, web_dlink_nothreads_release.zip, Chrome and Python playwright | `bash native/build.sh web` then `python3 native/smoke.py web` and `python3 native/web_smoke.py` |
-| iOS | Intel macOS (the 4.7.2 release simulator archive contains x86_64 objects only), Xcode, iPhone simulator | `bash native/build.sh ios` then `python3 native/smoke.py ios` and `bash native/ios_smoke.sh` on the disposable CI runner |
+| Android | ANDROID_NDK_HOME r28, ANDROID_HOME với build-tools 36.1.0 | `bash native/build.sh android` rồi `bash scripts/package.sh` |
+| Web | Emscripten 4.0.11, mẫu web_dlink_nothreads | `bash native/build.sh web` rồi `python3 scripts/export_web.py` |
+| iOS | macOS Intel, Xcode | `bash native/build.sh ios` rồi `bash scripts/simulator.sh` |
 
-Expect `KTMCORE_PASS api=1 platform=… arch=…` from the target. The host marker and Android archive verification alone cannot establish target runtime parity. Only the CI emulator script installs the Android probe. Its package `org.wayfarerlab.coreprobe` is separate from the QA game. Each signing run uses a fresh temporary key. Never replace an existing app with a different signature.
+## Kiểm tra
+
+| Lệnh | Nội dung |
+|---|---|
+| `bash native/check_all_tests.sh 6` | Chạy mọi `scripts/test_*.gd` trên game, báo lỗi khi có SCRIPT ERROR hoặc thiếu PASS |
+| `INPUT_ROOT=... bash native/check_reference.sh` | So game với mã C# gốc. Cần các nguồn riêng đã ghim, xem README chính |
+| `python3 native/smoke.py host` | Cảnh thử nhỏ, kiểm tra thư viện nạp đúng và các bộ giải mã |
+| `python3 native/smoke.py android` | Xuất cảnh thử trên Android, kiểm thư viện trong gói. Ký bằng `native/sign_probe.sh` |
+| `python3 native/smoke.py web` | Xuất cảnh thử trên Web. Chạy trong Chrome bằng `native/web_smoke.py` |
+| `python3 native/smoke.py ios` | Xuất cảnh thử trên iOS. Chạy trong simulator bằng `native/ios_smoke.sh` |
+
+Cảnh thử in `KTMCORE_PASS api=1 platform=… arch=…`. Gói thử `org.wayfarerlab.coreprobe.m3` tách riêng với gói game.
+
+`--contracts` và `--frozen` của `native/smoke.py host` dùng thêm nguồn riêng đã ghim. Không đưa dữ liệu đó vào log hoặc repo.
+
+### So với GDScript cũ
+
+Game không còn bản GDScript của các luật đã chuyển. `native/baseline.py` lấy chúng từ commit `cab77eea` (tag `baseline/gdscript-20261218`) vào `out/baseline/`, ngoài project. Các bài `scripts/test_core_*.gd` so kết quả của game với bản này. Bản ghim không thay đổi. Khi luật trong ktmcore đổi có chủ ý, sửa bài kiểm tra tương ứng và ghi lý do.

@@ -7,6 +7,9 @@ var sign_in := Button.new()
 var user := LineEdit.new()
 var password := LineEdit.new()
 var creation := preload("res://ui/account/login/creation.gd").new()
+var remember := preload("res://ui/account/login/remember.gd").new()
+signal opened
+var shown := false
 var plain_name := LineEdit.new()
 var nickname:LineEdit:
 	get:
@@ -49,6 +52,7 @@ func _ready():
 	password.secret = true
 	for field in [user,password]:
 		login.add_child(field)
+	login.add_child(remember)
 	user.position = Vector2(-313.5,-168.9)
 	password.position = Vector2(-313.5,-54.9)
 	password.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
@@ -116,7 +120,7 @@ func take_selection_error() -> Dictionary:
 
 func submit():
 	if op=="login":
-		events.append({"op":op,"user":user.text,"password":password.text})
+		events.append({"op":op,"user":user.text,"password":password.text,"remember":remember.visible and remember.button_pressed})
 	elif op=="create":
 		var selected := village.get_selected_id() if village.selected>=0 else -1
 		var body := int(not creation.male_on) if creation.visible else sex.get_selected_id()
@@ -180,6 +184,10 @@ func display(phase:String,choices:Array,options:Array=[]):
 	if not user.visible:
 		clear_credentials()
 	password.visible = user.visible
+	if shown!=user.visible:
+		shown = user.visible
+		if shown:
+			opened.emit()
 	op = "select" if phase=="roster" else ("leave" if phase=="playing" else "login")
 	if creating:
 		op = "create"

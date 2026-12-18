@@ -52,9 +52,12 @@ func verify():
 	var old := {1:6,2:11,4:"Old",5:[],6:{}}
 	driver.receive(176,Codec.encode("stall_data",old),9,false,tips)
 	driver.receive(175,"1:9:7".to_utf8_buffer(),9,false,tips)
-	assert(driver.browsing and driver.other)
+	# The confirmed visit opens the vendor's goods. Leaving drops the visit.
+	var visit:Dictionary = driver.snapshot()
+	assert(visit.mode=="buy" and visit.data[2]==11)
+	driver.receive(176,Codec.encode("stall_data",old),9,false,tips)
 	driver.request({"action":0},9,false,tips)
-	assert(not driver.browsing and not driver.other and not driver.snapshot())
+	assert(not driver.snapshot())
 	driver.receive(175,"1:9:7".to_utf8_buffer(),9,false,tips)
 	assert(not driver.snapshot())
 	panel.free()

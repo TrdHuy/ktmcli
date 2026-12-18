@@ -441,14 +441,14 @@ func bindings(raw:String,items:Array,mini:=false) -> Dictionary:
 func render_message(text:String,raw:String,items:Array=[],output=null,mini:=false):
 	if output==null:
 		output = lines
-	if not raw.contains('<link="'):
-		output.add_text(text)
-		return
 	var content:String = output.plain(raw)
 	if not text.ends_with(content):
 		output.add_text(text)
 		return
 	output.add_text(text.left(text.length()-content.length()))
+	if not raw.contains('<link="'):
+		output.paint(raw)
+		return
 	var targets := bindings(raw,items,mini)
 	var colors := {"SelectRole":Color("5dabfd")}
 	for key in targets:

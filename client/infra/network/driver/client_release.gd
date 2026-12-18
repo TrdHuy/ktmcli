@@ -1,5 +1,7 @@
 extends RefCounted
 
+var bridge := KtmRoles.new()
+
 const COMMAND := 675
 const OUTDATED := "Phiên bản Client hiện tại đã cũ, hãy thoát game và tiến hành cập nhật để có trải nghiệm tốt nhất!"
 var app := 0
@@ -7,6 +9,7 @@ var resources := 0
 var warning := false
 
 func configure(version:int,revision:String):
+	bridge.configure_release(version,revision)
 	app = version
 	# Catalog revisions use vN. A scene fixture may not have a numeric
 	# revision. The server uses zero for an unparseable version.
@@ -16,14 +19,12 @@ func configure(version:int,revision:String):
 		resources = 0
 
 func report(role:int) -> String:
-	return "%d:-1:%d:%d"%[role,app,resources]
+	return bridge.report(role)
 
 func receive(packet:PackedByteArray):
-	var fields := packet.get_string_from_utf8().split(":")
-	# A two-field echo of the current executable and resource versions
-	# is not an instruction to update, even when the app version is 1.
-	if fields.size()==3 and fields[0].is_valid_int() and fields[0].to_int()==1:
-		warning = true
+	var text := packet.get_string_from_utf8()
+	var outdated:bool = bridge.outdated(text)
+	warning = warning or outdated
 
 func take_warning() -> String:
 	if not warning:

@@ -1,15 +1,19 @@
 extends RefCounted
 
+static var battle_core := KtmBattle.new()
+
 # Mono List.Sort switches from insertion sort to partitioning above 16 rows.
 # A truncated distance difference can tie distinct values. Array.sort_custom
 # neither models the same partitions nor guarantees this comparator's order.
+# ktmcore/battle: the order comes from ktmcore gameplay/targeting.
 static func sort(rows:Array):
-	var depth := 0
-	var count := rows.size()
-	while count>0:
-		depth += 2
-		count >>= 1
-	order(rows,0,rows.size()-1,depth)
+	var distances := PackedFloat64Array()
+	for row in rows:
+		distances.append(row.distance)
+	var ordered := []
+	for index in battle_core.distance_order(distances):
+		ordered.append(rows[index])
+	rows.assign(ordered)
 
 static func before(a:Dictionary,b:Dictionary) -> bool:
 	return a.distance-b.distance<=-1.0

@@ -1,10 +1,11 @@
 extends RefCounted
 
+var scene_core := KtmSceneMotion.new()
+
 const WALK := 2
 const RUN := 3
 const SIT := 8
 const SIT_DELAY := 0.2
-const SIT_TIME := 1.0
 
 const Trail = preload("res://game/actors/sprite_trail.gd")
 var trail:Trail
@@ -120,19 +121,12 @@ func action() -> String:
 # One-shot sprites start after the matching set is available. Movement and
 # lift use elapsed time even when a sprite has not arrived or is paused.
 func sample(poses:Array,key:String) -> Array:
-	if not poses or (flying and not blink and frames<3) or (not seated and not flying):
-		return []
-	var interval := (duration if flying else SIT_TIME)/poses.size()
-	if sampled_slot<0 or sampled_layer!=key:
-		sampled_layer = key
-		sampled_slot = 0
-		playback += 1
-		next_frame = age+interval
-		finished = false
-	elif not finished and age+0.000001>=next_frame:
-		if sampled_slot+1<poses.size():
-			sampled_slot += 1
-			next_frame = age+interval
-		else:
-			finished = true
-	return poses[mini(sampled_slot,poses.size()-1)]
+	var state:Array = scene_core.pose(poses.size(),key,[flying,blink,frames,seated,duration,age,
+		sampled_slot,sampled_layer,playback,next_frame,finished,dragged])
+	var pose:Array = [] if state[0]<0 else poses[state[0]]
+	sampled_slot = state[1]
+	sampled_layer = state[2]
+	playback = state[3]
+	next_frame = state[4]
+	finished = state[5]
+	return pose

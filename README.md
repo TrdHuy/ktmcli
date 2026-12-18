@@ -26,6 +26,8 @@ bash scripts/verify.sh
 python3 scripts/test_access.py
 ```
 
+Game luôn kèm thư viện ktmcore. Chạy `git submodule update --init --recursive` và `bash native/build.sh linux` trước các lệnh trên, thêm `bash native/build.sh android` trước khi đóng gói APK. Xem [native/README.md](native/README.md).
+
 Verification needs free loopback ports 41980 and 28761. It checks dependency edges, imports the project and exercises protocol, touch, equipment and NPC animation through the headless client. Use `python3 scripts/fixture.py` for content preparation alone. A second run checks pinned revisions, conversion code, library versions and output hashes before reusing the packs. It resets the test origin to v1. Missing inputs stop the command. `out/http/prepared.json` records the hashes.
 
 ## Build Android once

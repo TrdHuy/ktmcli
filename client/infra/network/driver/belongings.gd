@@ -20,7 +20,13 @@ static func add(role:Dictionary,event:Dictionary) -> Dictionary:
 
 static func change(role:Dictionary,packet:PackedByteArray) -> Dictionary:
 	var parsed = Direct.read("item_delta",packet,0,packet.size())
-	if parsed==null or parsed.values[0]<0 or role.get(27)==null:
+	if parsed==null:
+		return {}
+	# PlayZone_Network.cs announces these refusals whether or not the item is known.
+	var refusal:int = {-1000:1,-3:2}.get(parsed.values[0],0)
+	if refusal:
+		return {"refusal":refusal}
+	if parsed.values[0]<0 or role.get(27)==null:
 		return {}
 	var fields:PackedInt32Array = parsed.values
 	for i in role[27].size():

@@ -117,7 +117,8 @@ func check_shells(scene,driver):
 	driver.ingest(Frames.frame(50072,"0:1:800:-1:4:10:1:0:0:1"))
 	scene.receive_shells(driver.boards.pop_front()[1],[])
 	assert(panel.panel.visible and panel.selected()==10)
-	scene.shells.record("2aceef","Test","10","A")
+	# An exchange result adds the one history line through the real receive path.
+	scene.shells.receive({"kind":3,"success":true,"number":5,"enabled":scene.shells.enabled},{})
 	driver.ingest(Frames.frame(50072,"0:1:900:-1:2:2:0:1:1:0"))
 	var update:Dictionary = driver.boards.pop_front()[1]
 	scene.receive_shells(update,[])

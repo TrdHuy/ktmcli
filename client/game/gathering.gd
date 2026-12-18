@@ -1,8 +1,7 @@
 extends RefCounted
 
-const EnemyOrder = preload("res://game/enemy_order.gd")
 const Registry = preload("res://game/actors/scene_objects.gd")
-const Coordinates = preload("res://game/world/coordinates.gd")
+static var gathering_core := KtmGathering.new()
 
 var text := ""
 var current := 0.0
@@ -12,88 +11,57 @@ var approach := -1
 var quest := false
 var resume_at := 0
 
+# ktmcore/gameplay: gathering steps run in ktmcore gameplay/interactions on
+# the state kept here. Camp and the scene also write these fields, so each
+# step loads them and writes the new values back.
+func state() -> Dictionary:
+	return {"text":text,"current":current,"duration":duration,"next_click":next_click,"resume_at":resume_at,
+		"approach":approach,"quest":quest}
+
+func apply(next:Dictionary):
+	text = next.text
+	current = next.current
+	duration = next.duration
+	next_click = next.next_click
+	resume_at = next.resume_at
+	approach = next.approach
+	quest = next.quest
+# The core returns the next state, alone or beside a result.
+func applied(decided:Dictionary):
+	var next:Dictionary = decided.get("state",decided)
+	apply(next)
+	if not decided.has("state"):
+		return null
+	var result := decided.duplicate()
+	result.erase("state")
+	return result
+
 func begin_quest(now:int):
-	stop_quest()
-	quest = true
-	if duration<=0:
-		next_click = now+500
+	applied(gathering_core.call_step(state(),"begin_quest",now))
 
 func stop_quest():
-	quest = false
-	resume_at = 0
-	next_click = 0
-	approach = -1
+	applied(gathering_core.call_step(state(),"stop_quest",0))
 
 # The half-second wait is already running. The next completion and
 # progress checks happen only after the interaction and its cooldown.
 func pending_click() -> bool:
-	return quest and next_click>0 and approach<0
+	return gathering_core.pending_click(state())
 
 func reset_progress():
-	text = ""
-	current = 0
-	duration = 0
+	applied(gathering_core.call_step(state(),"reset_progress",0))
 
 func clear():
-	reset_progress()
-	stop_quest()
+	applied(gathering_core.call_step(state(),"clear",0))
 
 func update(event:Dictionary,delta:float) -> Dictionary:
-	if event.get(1)==2:
-		reset_progress()
-		if not pending_click():
-			approach = -1
-			next_click = 0
-	elif event.get(1)==1:
-		duration = event[2]
-		current = event[3]
-		text = event[4] if event[4]!=null else ""
-	if duration<=0 or current>duration:
-		reset_progress()
-		return {}
-	var percent := int(Vector2(Vector2(current/duration,0).x*100,0).x)
-	current = Vector2(current+delta,0).x
-	return {"text":text,"percent":percent}
+	var kind = event.get(1)
+	var started:bool = kind==1
+	var shown = applied(gathering_core.update(state(),kind if kind is int else 0,event[2] if started else 0.0,event[3] if started else 0.0,
+		(event[4] if event[4]!=null else "") if started else "",delta))
+	return shown.get("progress",{})
 
 func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain,order:Variant=null) -> Dictionary:
-	# Wait a second after each interaction. Only then check the progress
-	# window and start the next half-second delay.
-	if quest and approach<0 and now<resume_at:
-		return {}
-	if duration>0 and not pending_click():
-		next_click = 0
-		return {}
-	if busy or now<next_click:
-		return {}
-	if next_click==0 and approach<0:
-		next_click = now+500
-		return {}
-	var candidates := []
+	var rows := []
 	for row in Registry.matches(Registry.Kind.GATHER,Registry.Family.SPRITE,points,order):
-		if row[2]!=code or (approach>=0 and row[1]!=approach):
-			continue
-		var pos := Vector2(row[4],row[5])
-		candidates.append({"id":row[1],"target":pos,"distance":hero.distance_to(pos)})
-	EnemyOrder.sort(candidates)
-	if quest:
-		# Arrival invokes the click callback without restarting the wait.
-		if approach<0:
-			resume_at = now+1000
-		next_click = 0
-	else:
-		next_click = now+1500
-	approach = -1
-	if not candidates:
-		return {"warning":"Không tìm thấy mục tiêu nào xung quanh!"}
-	var nearest:int = candidates[0].id
-	var target:Vector2 = candidates[0].target
-	if candidates[0].distance<=50:
-		return {"collect":nearest}
-	var point := Coordinates.approach(hero,target)
-	if not terrain.walkable(point):
-		point = target
-	if not terrain.walkable(point):
-		return {"warning":"Vị trí này không đến được!"}
-	approach = nearest
-	next_click = now
-	return {"walk":point}
+		rows.append([row[1],row[2],Vector2(row[4],row[5])])
+	return applied(gathering_core.tick(state(),now,code,hero,rows,busy,terrain.ground() if terrain else []))

@@ -2,6 +2,7 @@ extends SceneTree
 
 const Sheet = preload("res://ui/admin_sheet.gd")
 const View = preload("res://ui/view.gd")
+const Commands = preload("res://infra/platform/admin_commands.gd")
 const Session = preload("res://infra/network/session.gd")
 
 class Offline extends "res://infra/network/driver/session.gd":
@@ -38,10 +39,33 @@ func verify():
 	await process_frame
 	await process_frame
 	assert(panel.entries.get_child_count()==2 and panel.reflow==0)
-	click(panel.entries.get_child(1).get_child(2))
+	click(panel.entries.get_child(1).get_child(1))
 	assert(panel.command.text=="Next")
 	panel.refresh(data,true)
 	assert(panel.command.text=="Next")
+	# An operator list: markup, long wrapped rows and damaged files.
+	var path := "user://test-gm-commands.json"
+	var source := [["Alpha <color=#fff133>id</color>","Mô tả [0-10] <color=green>xanh</color>. "+"dài ".repeat(120)],["Beta","Ngắn"]]
+	for bad in ["","{","{}","[1]","[[\"a\"]]","[[\" \",\"b\"]]","[[\"a\",1]]"]:
+		FileAccess.open(path,FileAccess.WRITE).store_string(bad)
+		assert(Commands.rows(path).is_empty(),bad)
+	assert(Commands.rows("user://missing-gm.json").is_empty())
+	FileAccess.open(path,FileAccess.WRITE).store_string(JSON.stringify(source))
+	var listed:Array = Commands.rows(path)
+	DirAccess.remove_absolute(path)
+	panel.populate(listed)
+	for i in 4:
+		await process_frame
+	var top:Control = panel.entries.get_child(0)
+	var column:Control = top.get_child(0)
+	assert(column.get_child(0).get_parsed_text()=="Alpha id")
+	assert(column.get_child(1).get_parsed_text().begins_with("Mô tả [0-10] xanh. dài"))
+	assert(top.size.y>180 and column.size.y>=column.get_child(1).get_content_height() and panel.entries.size.x<=panel.scroll.size.x)
+	assert(panel.entries.get_child(1).size.y>=90 and panel.entries.get_child(1).position.y>=top.size.y+30)
+	click(top.get_child(1))
+	assert(panel.command.text=="Alpha")
+	panel.command.text = "Next"
+	panel.populate(fake)
 	panel.command.text = " "
 	click(panel.submit)
 	assert(panel.refresh(data,false)==[Sheet.UNAVAILABLE])
@@ -87,11 +111,12 @@ func verify():
 		ui.bottom.admin.pressed.emit()
 		var events := ui.drain()
 		assert(events==([{"op":"open_admin"}] if grant==1 else []))
+		state.gm_help = [["Alpha","One"],["Beta","Two"]]
 		ui.request_admin()
 		ui.sync_admin(state)
 		assert(ui.admin_visible()==(grant==1))
 		if grant==1:
-			assert(ui.admin_sheet.entries.get_child_count()==0)
+			assert(ui.admin_sheet.entries.get_child_count()==2)
 			ui.admin_sheet.command.text = "fixture"
 			ui.admin_sheet.request()
 			ui.sync_admin(state)
@@ -136,7 +161,7 @@ func verify():
 	await session.perform("submit_editor",item)
 	assert(driver.frames==1)
 	var packet:PackedByteArray = driver.capture
-	driver.Wire.mask_range(packet,0,packet.size(),driver.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(packet,0,packet.size(),driver.Wire.MASK)
 	assert(packet.decode_u16(4)==50000 and packet.decode_u32(0)==packet.size()-4)
 	assert(driver.Envelope.decrypt(packet.slice(11),driver.local_envelope)=="Thử 42".to_utf8_buffer())
 	assert(ui.drain().is_empty())

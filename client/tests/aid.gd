@@ -80,7 +80,7 @@ static func check_wire(root,Field,book,Sender,codec):
 	assert(game.aid.drain()==["Tự buff máu cho bản thân","Kỹ năng đang trong trạng thái phục hồi!"])
 	game.skill_buttons.mode = 0
 	game.reached = 97
-	game.tasks.active = [{2:97,3:0}]
+	game.tasks.start(game.tasks.definitions,[{2:97,3:0}],[])
 	game.objective = {"type":"monster"}
 	state.now = 9500
 	verify(transport,codec,game.auto_support(state,9000),98,-1)

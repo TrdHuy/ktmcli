@@ -47,6 +47,14 @@ static func use_target(row:Dictionary,current:int,groups:Dictionary,markers:Dict
 		grid = Vector2i(Vector2(grid)/20.0)
 	return {"here":here,"grid":grid}
 
+static func context(items:Dictionary,names:Dictionary,maps:Dictionary,groups:Dictionary,current:int,markers:Dictionary) -> Dictionary:
+	return {"items":items,"names":names,"maps":maps,"groups":groups,"current":current,
+		"npcs":MapPoints.positions(markers,"npc")}
+
+static func objective(tasks,id:int,done:bool,items:Dictionary,names:Dictionary,maps:Dictionary,
+		groups:Dictionary,current:int,markers:Dictionary) -> Dictionary:
+	return tasks.core.objective(id,done,context(items,names,maps,groups,current,markers))
+
 static func describe(row:Dictionary,done:bool,items:Dictionary,names:Dictionary,maps:Dictionary,
 		groups:Dictionary,current:int,markers:Dictionary) -> Dictionary:
 	var kind := int(row.TargetType)

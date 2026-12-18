@@ -121,6 +121,9 @@ class Tablet:
             raise ValueError("Unsupported QA input")
         self.tap(x, y)
         self.focus()
+        # A remembered account is already in the form.
+        self.shell("input", "keyevent", "123", *["67"] * 40)
+        self.focus()
         self.adb("shell", "-T", data=("input text " + value + "\n").encode())
         time.sleep(0.6)
         if "mInputShown=true" in self.shell("dumpsys input_method | grep mInputShown="):
@@ -145,7 +148,7 @@ class Tablet:
             time.sleep(0.2)
         raise RuntimeError("QA application is still running")
 
-    def start(self, guest=None, perf=False, login_audio=False):
+    def start(self, guest=None, perf=False, login_audio=False, remembered=False):
         self.since = self.shell("date", "+%s.000").strip()
         self.start_since = self.since
         self.shell(
@@ -165,8 +168,9 @@ class Tablet:
         self.capture(guest)
         if login_audio:
             self.wait("QA_LOGIN_MUSIC_STARTED", 45)
-        self.fill(960, 497, os.environ["QA_USER"])
-        self.fill(960, 595, os.environ["QA_PASSWORD"])
+        if not remembered:
+            self.fill(960, 497, os.environ["QA_USER"])
+            self.fill(960, 595, os.environ["QA_PASSWORD"])
         self.tap(960, 762)
         stage = self.wait("SERVER_LIST_READY|SESSION cmd=101 ", 45)
         if stage == "SERVER_LIST_READY":
@@ -310,6 +314,31 @@ def verify_tcp_log(lines):
         raise RuntimeError("Missing native TCP or dispatch markers")
 
 
+def verify_social_log(lines):
+    if re.search(r"KTM_(?:CONTACTS|TEAM) (?:mismatch|missing|invalid)", lines):
+        raise RuntimeError("Social state mismatch")
+    for marker in ("KTM_TEAM native SNAPSHOT", "KTM_CONTACTS native REQUEST", "KTM_CONTACTS native SNAPSHOT"):
+        if marker not in lines:
+            raise RuntimeError("Missing " + marker)
+
+
+def verify_session_log(lines):
+    if re.search(r"KTM_(?:WORLD_LOGIN|ENTRY|GATES|CLOCK|SKILL_TREE|TRAVEL|GEAR|TEAM|CONTACTS|TASKS) (?:mismatch|invalid|missing)", lines):
+        raise RuntimeError("Core session mismatch or missing extension")
+    roster = "KTM_WORLD_LOGIN native 20 100 101 ROSTER"
+    steps = (roster, "KTM_ENTRY native 104", "KTM_ENTRY native 105",
+             "KTM_CLOCK native 105", "KTM_ENTRY native 106 READY",
+             "KTM_SKILL_TREE native groups", "KTM_GATES native map=28", "KTM_GATES native map=6")
+    for marker in steps[:3]:
+        if lines.count(marker) != 1:
+            raise RuntimeError("Expected one successful login step: " + marker)
+    for step in steps:
+        match = re.search(re.escape(step) + r"\b", lines)
+        if not match:
+            raise RuntimeError("Missing or out of order: " + step)
+        lines = lines[match.end():]
+
+
 def verify_framing_log(lines, mode):
     if "KTM_FRAME mismatch" in lines or "KTM_FRAME missing" in lines:
         raise RuntimeError("Native framing failed or disagreed with the reference")
@@ -319,10 +348,20 @@ def verify_framing_log(lines, mode):
 
 
 def exercise(device, args):
-    region = device.start(args.guest, args.perf, args.login_audio)
+    region = device.start(args.guest, args.perf, args.login_audio, args.remembered)
     device.capture(args.evidence)
     if args.team or args.team_image:
         device.inspect_team(args.team_image)
+    if getattr(args, "core_social", False) is True:
+        # Open the list only. Avoid player details, invitations and screenshots of contacts.
+        device.tap(1856, 683)
+        device.tap(1859, 966)
+        device.wait("KTM_CONTACTS native SNAPSHOT", 15)
+        device.tap(1490, 247)
+        trace = device.shell("logcat", "-d", "-T", device.start_since, f"--pid={device.pid}", "-s", "godot")
+        verify_social_log(trace)
+        print("PASS native contacts and team", flush=True)
+        return
     if args.portrait_image:
         device.inspect_portraits(args.portrait_image)
     if args.chat:
@@ -342,6 +381,13 @@ def exercise(device, args):
         device.verify_perf(args.perf)
         return
     device.tap(1373, 191)
+    if getattr(args, "core_session", False) is True:
+        # The tablet is still showing the shortcut row. Never tap allocation or save.
+        device.tap(1859, 778)
+        device.wait("KTM_SKILL_TREE native groups", 10)
+        if args.evidence:
+            device.capture(args.evidence.with_name(args.evidence.stem + "-skills.png"))
+        device.tap(1704, 149)
     device.verify_perf(args.perf)
 
     if args.gates:
@@ -358,6 +404,10 @@ def run(device, args):
         exercise(device, args)
         if getattr(args, "framing", None):
             device.verify_framing(args.framing, args.navigation, args.native_tcp)
+        if getattr(args, "core_session", False) is True:
+            trace = device.shell("logcat", "-d", "-T", device.start_since, f"--pid={device.pid}", "-s", "godot")
+            verify_session_log(trace)
+            print("PASS native login, entry, clock, skill tree and gates 28/6", flush=True)
     finally:
         failure = sys.exc_info()[1]
         try:
@@ -377,7 +427,7 @@ if __name__ == "__main__":
     p.add_argument("--serial", required=True)
     p.add_argument("--native-tcp", action="store_true", help="Require transport markers from both QA connections")
     p.add_argument("--navigation", action="store_true", help="Require a native route across grid cells")
-    p.add_argument("--framing", choices=("native", "compare"))
+    p.add_argument("--framing", choices=("native",))
     p.add_argument(
         "--perf",
         action="store_true",
@@ -410,8 +460,18 @@ if __name__ == "__main__":
     p.add_argument("--chat", action="store_true", help="Open chat and close an empty draft")
     p.add_argument("--clock", action="store_true", help="Wait for the first two-minute 831 sample")
     p.add_argument("--portrait-image", type=Path, help="Open, scroll and close the portrait picker")
+    p.add_argument("--remembered", action="store_true", help="Sign in with the account saved by the previous run")
     p.add_argument("--login-audio", action="store_true", help="Require playback before entering credentials")
+    p.add_argument("--core-session", action="store_true", help="Verify QA native login, skill tree and gate decisions")
+    p.add_argument("--core-social", action="store_true", help="Read-only native team and contact checks only")
     args = p.parse_args()
+    if args.core_social:
+        if any((args.gates, args.navigation, args.core_session, args.guest, args.item_image,
+                args.portrait_image, args.settings_image, args.chat, args.clock, args.login_audio, args.perf)):
+            p.error("--core-social is a focused read-only check")
+        args.team = True
+    if args.core_session and not (args.native_tcp and args.navigation and args.gates):
+        p.error("--core-session requires --native-tcp --navigation --gates")
     if args.native_tcp and args.framing != "native":
         p.error("--native-tcp requires --framing native")
     if args.navigation and not (args.framing and args.gates):

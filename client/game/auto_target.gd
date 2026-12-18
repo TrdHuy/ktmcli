@@ -1,15 +1,12 @@
 extends RefCounted
 
 const Registry = preload("res://game/actors/scene_objects.gd")
-const EnemyOrder = preload("res://game/enemy_order.gd")
 
 const Intervals = preload("res://game/combat_intervals.gd")
 
 const Casting = preload("res://game/casting.gd")
 const Relations = preload("res://game/relations.gd")
-const CONQUERS := [0,2,5,4,1,3]
-const NORMAL_TYPES := [0,5,6,8,9]
-const RANGE := 800.0
+static var battle_core := KtmBattle.new()
 
 var attacker := -1
 var until := 0
@@ -64,59 +61,17 @@ static func challenge(data:Dictionary,players:Dictionary,id:int,allowed:bool) ->
 static func element(factions:Dictionary,faction:int) -> int:
 	return int(factions.get(str(faction),{}).get("Elemental",0))
 
-static func prefer(a:Dictionary,b:Dictionary,elemental:bool,health:bool) -> bool:
-	if not b:
-		return true
-	if elemental and a.conquers!=b.conquers:
-		return not a.conquers
-	if health and a.hp!=b.hp:
-		# The two-checkbox branch orders HP descending in the reference.
-		return a.hp>b.hp if elemental else a.hp<b.hp
-	return false # Stable priority ties preserve the distance ordering.
-
 static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,
 		radius:int,pk:bool,only_players:bool,code:int,exclude:Dictionary,skip:int) -> int:
-	var config:Dictionary = data.get("auto_config",{})
-	var farm:Dictionary = config.get(3,{})
-	var prefs:Dictionary = config.get(1,{})
-	var elemental:bool = pk and prefs.get(10,false)
-	var health:bool = prefs.get(9,false) if pk else farm.get(7,false)
-	# MainGame enumerates other players before monsters. Range, ignored IDs
-	# and caller-specific filters apply only after sorting valid enemies.
-	var rows := []
+	var peers := []
+	var source := element(factions,data.get("faction",0))
 	if allowed:
-		var source := element(factions,data.get("faction",0))
 		for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,players,data.get("player_slots"),true):
 			if not challenge(data,players,id,allowed):
 				continue
-			var other := element(factions,data.nearby[id].get(4,0))
-			rows.append({"id":id,"hp":players[id].hp,"distance":hero.distance_to(players[id].point),
-				"player":true,"matches":code<=0,
-				"conquers":source>=0 and source<CONQUERS.size() and CONQUERS[source]==other})
-	var creatures:Dictionary = data.get("creatures",{})
-	var monsters:Dictionary = data.get("monsters",{})
-	for id in Registry.matches(Registry.Kind.MONSTER,Registry.Family.SPRITE,monsters,data.get("monster_slots"),true):
-		var mob:Dictionary = monsters[id]
-		if not Casting.eligible(mob,data.camp):
-			continue
-		var matches:bool = mob[11]==code if code>0 else not farm.get(6,false) or mob[17] in NORMAL_TYPES
-		rows.append({"id":id,"hp":mob[9],"distance":hero.distance_to(Casting.mob_position(id,mob,creatures)),
-			"player":false,"matches":not only_players and matches,"conquers":false})
-	EnemyOrder.sort(rows)
-	var target := {}
-	var nearest := -1
-	for row in rows:
-		if not row.matches or row.id==skip or exclude.has(row.id):
-			continue
-		if nearest==-1 and row.distance<=RANGE:
-			nearest = row.id
-		if row.distance>radius:
-			continue
-		if (pk and (elemental or health) and not row.player) or (not pk and health and row.player):
-			continue
-		if prefer(row,target,elemental,health):
-			target = row
-	return target.id if target else nearest
+			var actor:Dictionary = players[id]
+			peers.append([id,actor.hp,actor.point,element(factions,data.nearby[id].get(4,0))])
+	return battle_core.search(data,peers,hero,source,radius,pk,only_players,code,exclude,skip)
 
 func find(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,pk:bool,
 		radius:=-1,exclude:Dictionary={},skip:=-1) -> int:

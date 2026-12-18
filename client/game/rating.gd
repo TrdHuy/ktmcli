@@ -11,6 +11,7 @@ var by_type := {}
 var by_level := {}
 var stars := {}
 var enhancements := {}
+var gear_core := KtmRating.new()
 
 func index(rows:Array,key:String) -> Dictionary:
 	var result := {}
@@ -32,6 +33,7 @@ func setup(data:Dictionary):
 	by_level = index(prices.List_Equip_Level,"Level")
 	stars = index(prices.List_StarLevelStruct,"StarLevel")
 	enhancements = index(prices.List_Enhance_Value,"EnhanceTimes")
+	gear_core.configure(data)
 
 func modifier(prop:Dictionary) -> Dictionary:
 	return modifiers.get(prop.MagicName,{}).get(int(prop.MagicLevel),{})
@@ -50,45 +52,10 @@ func suffix(rows:Array) -> String:
 func label(item:Dictionary,forge:int,enhance:=true) -> String:
 	if item.is_empty():
 		return ""
-	var name:String = item.Name
-	var last := suffix(item.get("HiddenProp",[]))
-	if last.is_empty():
-		last = suffix(item.get("GreenProp",[]))
-	if not last.is_empty():
-		name += " - "+last
-	if item.IsEquip and enhance and item.DetailType<=11:
-		name += " +%d"%forge if forge>0 else " - Chưa cường hóa"
-	return name
+	return gear_core.label(item,forge,enhance)
 
 func adjusted(item:Dictionary,forge:int) -> float:
-	var total:float = item.ItemValue
-	var props:Array = item.get("GreenProp",[])+item.get("HiddenProp",[])
-	var amounts := {}
-	for i in props.size():
-		var rule := modifier(props[i])
-		if not rule.is_empty():
-			var rate:float = positions.get(float(i+1),{}).get("Value",10000)/100.0
-			amounts[i] = floorf(rate*rule.ItemValue)
-			total += amounts[i]
-	for i in amounts:
-		var source:Dictionary = sources.get(props[i].MagicName,{})
-		if source.is_empty():
-			continue
-		var k := int(source.Index)
-		for j in amounts:
-			var values:Array = destinations.get(props[j].MagicName,{}).get("ListValue",[])
-			if k<0 or k>=values.size():
-				continue
-			var rate:float = (sqrt(values[k])/10.0-1)*props[i].MagicLevel*props[j].MagicLevel/400.0
-			total += floorf((amounts[i]+amounts[j])*rate)
-	var type_rate:float = by_type.get(item.DetailType,{}).get("Value",0)
-	var level_rate:float = by_level.get(item.Level,{}).get("Value",0)
-	var addition := 0.0
-	for times in enhancements:
-		if times>=0 and times<=forge:
-			addition += enhancements[times].Value
-	total = floorf(total/100.0*level_rate)
-	return floorf(total/100.0*type_rate)+floorf(addition/100.0*type_rate)
+	return gear_core.adjusted(item,forge)
 
 # The tooltip keeps the first value when the second int.Parse throws.
 # Rating and enhancement both require a complete pair.
@@ -107,43 +74,12 @@ static func signet_fields(params:Dictionary,track:int) -> PackedInt32Array:
 	return values
 
 func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
-	var total:float = item.ItemValue
-	if item.DetailType<=11:
-		total = adjusted(item,forge)
-	elif item.DetailType==16:
-		for key in [0,1]:
-			var pair := signet_fields(params,key)
-			if pair.size()<2:
-				break
-			var level:Dictionary = levels.get(str(pair[0]-1),{})
-			if level.is_empty():
-				break
-			total += level.Value
-	var star := 0.0
-	var column := "EQUIP_LEVEL_%d"%item.Level
-	for row in prices.List_Equip_StarLevel:
-		if row.EQUIP_DETAIL_TYPE==item.DetailType and row.has(column) and total>=row[column]:
-			star = row.STAR_LEVEL
-	var result:Dictionary = stars.get(star,{}).duplicate()
-	if not result.is_empty():
-		result.Value = total
-	return result
+	return gear_core.calculate(item,forge,params)
 
 # Convert to single precision before dividing. The tooltip pads the shortest
 # decimal representation that round-trips to that float to four places.
 static func wealth_text(points:int) -> String:
-	var scaled := Vector2(points,0).x/10000.0
-	var single := Vector2(scaled,0).x
-	for place in [1.0,10.0,100.0,1000.0]:
-		var exact:float = single*place
-		# Equal-distance decimal strings use the one with an even last digit.
-		var nearest := roundf(exact)
-		if absf(exact-nearest)==0.5 and int(nearest)%2!=0:
-			nearest = 2*exact-nearest
-		var candidate:float = nearest/place
-		if Vector2(candidate,0).x==single:
-			return "%.4f"%candidate
-	return "%.4f"%single
+	return ClassDB.class_call_static(&"KtmRating",&"wealth_text",points)
 
 func color(item:Dictionary,forge:int,params:Dictionary) -> Color:
 	if not item.IsEquip:

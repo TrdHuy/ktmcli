@@ -1,8 +1,13 @@
 extends RefCounted
 
 class Terrain:
-	func walkable(_point:Vector2):
-		return true
+	func walkable(_point:Vector2) -> bool: return true
+	# An open map of 256 by 256 cells.
+	func ground() -> Array:
+		var mask := PackedByteArray()
+		mask.resize(65536)
+		mask.fill(1)
+		return [mask,256,Vector2i(256,256)]
 	func journey(origin:Vector2,target:Vector2,_hero:Vector2):
 		return {"path":[origin,target],"origin":origin,"target":target}
 
@@ -65,7 +70,7 @@ static func run(root,Field,Spells,config:Dictionary):
 	game.interrupt_activity()
 	game.reached = 97
 	game.objective = {"type":"monster","id":99}
-	game.tasks.active = [{2:97,3:0}]
+	game.tasks.start(game.tasks.definitions,[{2:97,3:0}],[])
 	game.quest_action(state,3000)
 	assert(game.casting.quest==97 and game.casting.pending==2 and game.casting.selected==7)
 	assert(game.combat.priority[2]==0)
@@ -92,7 +97,7 @@ static func run(root,Field,Spells,config:Dictionary):
 			"mode": game.skill_buttons.mode = game.skill_buttons.PK
 		var order:Dictionary = game.quest_action(state,10400)
 		if cancel=="no":
-			assert(order.target==Vector2i(100,100) and order.notice==game.combat.HOME_NOTICE)
+			assert(order.target==Vector2i(100,100) and order.notice=="Quay về vị trí bãi vì chạy quá xa bán kinh đánh quái")
 		else:
 			assert(not order and not game.motion.path)
 		game.hero = Vector2(100,100)

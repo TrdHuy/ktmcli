@@ -3,6 +3,7 @@ extends RefCounted
 const INTERVAL := 10000
 const NPC := 6781
 const Pickup = preload("res://game/pickup.gd")
+static var merchant_core := KtmMerchant.new()
 var next := 0
 var due := 0
 var active := false
@@ -16,82 +17,82 @@ var fight := 0
 var owner := -1
 var next_message := 0
 var intro := false
+# ktmcore/gameplay: the trip, the sale queue and its checks come from
+# ktmcore gameplay/merchant Merchant. The host copies its fields after each
+# step and keeps the row snapshots of the queued sales.
+var mirror := KtmMerchant.new()
+
+const FIELDS := ["next","due","active","selling","had_items","returning","target","fight","owner","next_message","intro"]
+
+func adopt():
+	var value:Dictionary = mirror.state()
+	for name in FIELDS:
+		set(name,value[name])
+	# The core pops sales from the front.
+	while pending.size()>value.pending:
+		pending.pop_front()
+
+# Run one step in the core and copy its fields back.
+func step(method:StringName,args:Array):
+	var result = mirror.callv(method,args)
+	adopt()
+	return result
 
 func track(now:int,mode:int):
-	if mode!=fight:
-		fight = mode
-		next = now+INTERVAL
+	step(&"track",[now,mode])
 
 func start(now:int,settings:Dictionary,goods,map_id:int,point:Vector2,role:=-1) -> bool:
-	if active or not settings.get(8,false) or now<next:
-		return false
-	next = now+INTERVAL
-	if not Pickup.full(goods):
-		return false
-	home = {"map":map_id,"point":point}
-	owner = role
-	active = true
-	intro = true
-	next_message = now
-	return true
+	var started:bool = step(&"start",[now,settings.get(8,false),goods,map_id,point,role])
+	if started:
+		home = {"map":map_id,"point":point}
+	return started
 
 func announce(now:int) -> bool:
-	if not active or (selling and not intro) or now<next_message:
-		return false
-	intro = false
-	next_message = now+1000
-	return true
+	return step(&"announce",[now])
+
+# The NPC the scene found for the sale, or Vector2.INF.
+func aim(point:Vector2):
+	mirror.aim(point)
+	target = point
 
 static func eligible(row:Dictionary,item:Dictionary) -> bool:
-	# Slot zero is equipped too. The original >0 test left it exposed.
-	return row[3]<0 and row.get(7,0)==0 and row[4]<=0 and item.get("IsEquip",false) and item.BindType<3
+	return merchant_core.eligible(row,item)
 
 static func below(score:Dictionary,threshold:int) -> bool:
-	return not score.is_empty() and score.StarLevel/2.0<threshold
+	return merchant_core.below(score.get("StarLevel"),threshold)
 
 func collect(goods:Array,items:Dictionary,rating:RefCounted,threshold:int,now:int):
-	if not active or selling:
-		return
-	pending.clear()
+	var snapshots := {}
 	for row in goods:
-		var item:Dictionary = items.get(str(row[2]),{})
-		if eligible(row,item):
-			var score:Dictionary = rating.calculate(item,row[4],row[14] if row.get(14)!=null else {})
-			if below(score,threshold):
-				pending.append({"sell":row[1],"owner":owner,"snapshot":row.duplicate(true),
-					"label":rating.label(item,row[4])})
-	ready(now)
+		snapshots.get_or_add(row[1],row.duplicate(true))
+	var acting := active and not selling
+	var queued:Array = mirror.collect(goods,items,rating,threshold,now)
+	if acting:
+		pending.clear()
+		for entry in queued:
+			pending.append({"sell":entry[0],"owner":owner,"snapshot":snapshots[entry[0]],"label":entry[1]})
+	adopt()
 
 func ready(now:int):
-	due = now
-	selling = true
-	had_items = false
+	step(&"ready",[now])
 
 func tick(now:int,settings:Dictionary,goods:Array) -> Dictionary:
-	if not active or not selling or now<due:
-		return {}
-	while pending:
-		var order:Dictionary = pending.pop_front()
-		if order.snapshot not in goods:
-			continue
-		due = now+1000
-		had_items = true
-		return order
-	var result := {"back":home,"sort":had_items and settings.get(7,false)}
-	returning = true
-	target = home.point
-	# The post-sale guard counts the entire list, including equipped items.
-	if goods.size()>=100:
+	var decided:Dictionary = mirror.tick(now,settings.get(7,false),settings.get(8,false),goods)
+	var result := {}
+	if decided.has("sell"):
+		# Skip the stale sales the core dropped before this one.
+		while pending and result.is_empty():
+			var order:Dictionary = pending.pop_front()
+			if order.sell==decided.sell:
+				result = order
+	elif decided.has("back"):
+		result = {"back":home,"sort":decided.sort}
+	if decided.get("disable",false):
 		settings[8] = false
-	selling = false
+	adopt()
 	return result
 
 func stop():
-	returning = false
-	target = Vector2.INF
-	active = false
-	selling = false
+	step(&"stop",[])
 	pending.clear()
 	home = {}
-	owner = -1
-	fight = 0

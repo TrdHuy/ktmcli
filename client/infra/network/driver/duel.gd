@@ -24,9 +24,9 @@ func receive(code:int,text:String,prompts:Array,tips:Array,me:=-1,playing:=true)
 				if other>0 and other<=2147483647:
 					attackers.append(other)
 		50034:
-			prompts.append({1:0,2:0,3:"Mời thách đấu",4:"Người chơi [%s] muốn tỷ thí với bạn, đồng ý không?"%fields[1],5:["1"],"duel":id})
+			notify(50034,id,fields[1],prompts,tips)
 		50036:
-			tips.append("Bắt đầu tỷ thí với %s!"%fields[1])
+			notify(50036,id,fields[1],prompts,tips)
 			opponent = id
 			result = {}
 		50037:
@@ -34,7 +34,7 @@ func receive(code:int,text:String,prompts:Array,tips:Array,me:=-1,playing:=true)
 				return
 			opponent = -1
 			result = {} if id==-1 else {"winner":id,"opponent":fields[1].to_int()}
-			tips.append("Kết thúc tỷ thí với %s!"%fields[2])
+			notify(50037,id,fields[2],prompts,tips)
 		50053:
 			hostile[id] = true
 		50054:
@@ -52,3 +52,9 @@ func request(data:Dictionary,peers:Dictionary,tips:Array) -> Array:
 		tips.append("Không tìm thấy người chơi tương ứng xung quanh!")
 		return []
 	return [50034,str(data.role)]
+
+static func notify(code:int,id:int,label:String,prompts:Array,tips:Array):
+	match code:
+		50034: prompts.append({1:0,2:0,3:"Mời thách đấu",4:"Người chơi [%s] muốn tỷ thí với bạn, đồng ý không?"%label,5:["1"],"duel":id})
+		50036: tips.append("Bắt đầu tỷ thí với %s!"%label)
+		50037: tips.append("Kết thúc tỷ thí với %s!"%label)

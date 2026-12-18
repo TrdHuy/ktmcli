@@ -98,7 +98,7 @@ func verify():
 	panel.abandon.pressed.emit()
 	var cancel:Dictionary = panel.events.pop_front()
 	session.perform(cancel.op,cancel)
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==156 and driver.sent.slice(11).get_string_from_utf8()=="9:81:100")
 	driver.receive_task(156,Codec.encode("task_data",task))
 	refresh()

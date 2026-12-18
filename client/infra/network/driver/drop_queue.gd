@@ -1,7 +1,6 @@
 extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
-const FRAME_INTERVAL := 5
 const LIFETIME_MS := 60000
 
 var catalog := {}
@@ -18,8 +17,11 @@ var positions := {}
 var snapshot := []
 var cursor := 0
 var used := 0
+# ktmcore/scene: the C++ queue decides arrival, expiry and slot reuse.
+var mirror := KtmDrops.new()
 
 func clear():
+	mirror.clear()
 	pending.clear()
 	live.clear()
 	expires.clear()
@@ -36,7 +38,7 @@ func receive(command:int,payload:PackedByteArray):
 		147:
 			var row = Proto.decode("new_goods_pack_data",Proto.unwrap(payload),[2,5])
 			if row!=null and catalog.has(str(row[5])):
-				pending.append(row)
+				enqueue(row)
 		148:
 			var fields := payload.get_string_from_utf8().split(":")
 			if fields.size()!=2 or not fields[0].is_valid_int() or not fields[1].is_valid_int():
@@ -48,7 +50,17 @@ func receive(command:int,payload:PackedByteArray):
 					pending.remove_at(index)
 			remove(id)
 
+# A decoded drop waits for its render frame in both queues.
+func enqueue(row:Dictionary):
+	pending.append(row)
+	mirror.receive(row[2])
+
+# Removal from outside the queue: the core queue drops it too.
 func remove(id:int):
+	mirror.remove(id)
+	vacate(id)
+
+func vacate(id:int):
 	if not positions.has(id):
 		return
 	var slot:int = positions[id]
@@ -58,46 +70,26 @@ func remove(id:int):
 	live.erase(id)
 	expires.erase(id)
 
-# The drop group yields before the next key when the count exceeds one.
-# Its count carries across passes. Keys survive a yield, rows do not.
-func check_expiry(server_ms:int):
-	if not snapshot:
-		if not expires:
-			return
-		for id in slots:
-			if id!=null:
-				snapshot.append(id)
-		cursor = 0
-	while cursor<snapshot.size():
-		if used>1:
-			used = 0
-			return
-		var id:int = snapshot[cursor]
-		cursor += 1
-		if not expires.has(id):
-			continue
-		used += 1
-		if server_ms>=expires[id]:
-			remove(id)
-	snapshot.clear()
-
 func advance(frame:int,local_ms:int,server_delta:int):
+	var decided:Dictionary = mirror.advance(frame,local_ms,server_delta)
 	if frame==last_frame:
 		return
 	last_frame = frame
-	# The start tick is local. The render pass compares it with the synced clock.
-	check_expiry(local_ms+server_delta)
-	if not pending or frame%FRAME_INTERVAL:
+	for id in decided.expired:
+		vacate(id)
+	if not decided.consumed:
 		return
-	# Duplicates use one slot in the queue without restarting the visible item.
 	var row:Dictionary = pending.pop_front()
 	var id:int = row[2]
-	if not live.has(id):
-		if vacant:
-			positions[id] = vacant.pop_back()
-			slots[positions[id]] = id
-		else:
-			positions[id] = slots.size()
-			slots.append(id)
-		live[id] = row
-		expires[id] = local_ms+LIFETIME_MS
+	if live.has(id):
+		return
+	var native_slots:Array = mirror.slots()
+	var slot := native_slots.find(id)
+	if slot<slots.size():
+		vacant.erase(slot)
+		slots[slot] = id
+	else:
+		slots.append(id)
+	positions[id] = slot
+	live[id] = row
+	expires[id] = local_ms+LIFETIME_MS

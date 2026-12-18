@@ -1,0 +1,11 @@
+[configuration]
+entry_symbol = "ktmcore_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+linux.x86_64 = "res://infra/platform/ktmcore/libktmbridge.linux.x86_64.so"
+macos = "res://infra/platform/ktmcore/libktmbridge.dylib"
+android.arm64 = "res://infra/platform/ktmcore/libktmbridge.android.arm64.so"
+android.x86_64 = "res://infra/platform/ktmcore/libktmbridge.android.x86_64.so"
+ios = "res://infra/platform/ktmcore/ktmbridge.xcframework"
+web.wasm32 = "res://infra/platform/ktmcore/libktmbridge.wasm"

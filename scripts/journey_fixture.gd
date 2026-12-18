@@ -5,7 +5,7 @@ class Session extends "res://infra/network/driver/session.gd":
 	var game_port:int
 
 	func configure() -> bool:
-		settings = {"sdk_port":sdk_port,"game_port":game_port,
+		settings = {"sdk_port":sdk_port,"sdk":"http://127.0.0.1:%d/"%sdk_port,"game_port":game_port,
 			"login_marker":"fixture","verify_marker":"fixture"}
 		return true
 

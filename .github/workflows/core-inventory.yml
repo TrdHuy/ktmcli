@@ -12,8 +12,11 @@ permissions:
 jobs:
   inventory:
     runs-on: ubuntu-24.04
+    env:
+      INVENTORY_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           persist-credentials: false
-      - run: python3 scripts/core_inventory.py
+      - run: python3 scripts/core_inventory.py ${INVENTORY_SHA:+--snapshot "$INVENTORY_SHA"}

@@ -9,54 +9,51 @@ var catalog = null
 var extensions := false
 var loading := ""
 var transaction := ""
+var bridge := KtmOrders.new()
+const STAGES := ["","Vui lòng đợi khởi tạo gói mua","Xác thực hóa đơn"]
 
 func initialize(ids,platform:String) -> Array:
-	if platform=="IOS" or not ids or catalog!=null:
-		return []
-	products.append_array(ids)
-	return products.duplicate()
+	return bridge.initialize(ids if ids else [],platform=="IOS")
 
 func initialized(rows:Dictionary,has_extensions:bool):
+	bridge.initialized(rows,has_extensions)
 	catalog = rows
 	extensions = has_extensions
 
 func ready() -> bool:
-	return catalog!=null and extensions
+	return bridge.ready()
 
 func price(id:String) -> String:
-	return catalog.get(id,{}).get("price","") if catalog!=null else ""
+	return bridge.price(id)
 
 func failed():
+	bridge.failed()
 	loading = ""
 
 func request(id:String,context:Dictionary) -> PackedByteArray:
-	if not ready() or not catalog.get(id,{}).get("available",false) or context.platform=="IOS":
-		failed()
-		return []
-	loading = "Vui lòng đợi khởi tạo gói mua"
-	return Proto.encode("payment_request",{
-		1:context.role,2:context.token,3:catalog[id].get("transaction"),4:id,
-		5:context.server,6:context.device,7:context.platform})
+	var message = bridge.request(id,context)
+	var actual := Proto.encode("payment_request",message) if message!=null else PackedByteArray()
+	loading = STAGES[bridge.stage()]
+	return actual
 
 func receipt(value:String,context:Dictionary) -> PackedByteArray:
-	loading = "Xác thực hóa đơn"
-	return Proto.encode("recipe_verify",{1:context.role,2:context.token,
-		3:transaction,4:value,5:context.zone})
+	var actual := Proto.encode("recipe_verify",bridge.receipt(value,context))
+	loading = STAGES[bridge.stage()]
+	return actual
 
 func response(bytes:PackedByteArray,verify:bool,network_ok:=true) -> Dictionary:
+	var row = null
+	if network_ok and not bytes.is_empty():
+		row = Proto.decode("payment_verify_rep" if verify else "payment_request_rep",bytes)
+	var message:Dictionary = bridge.response(verify,network_ok,network_ok and bytes.is_empty(),row)
+	var actual := {}
+	match message.type:
+		1: actual = {"title":"Lỗi thanh toán","text":"Không thể kết nối với máy chủ"}
+		2: actual = {"title":"Lỗi xác thực" if verify else "Lỗi đăng nhập","text":MAINTENANCE}
+		3: actual = {"title":"Lỗi xác thực thanh toán" if verify else "Lỗi thanh toán","text":message.text}
+		4: actual = {"product":message.product,"order":message.order}
+		5: actual = {"title":"Mua gói thành công","text":message.text}
 	loading = ""
-	if not network_ok:
-		return {} if verify else {"title":"Lỗi thanh toán","text":"Không thể kết nối với máy chủ"}
-	if bytes.is_empty():
-		return {"title":"Lỗi xác thực" if verify else "Lỗi đăng nhập","text":MAINTENANCE}
-	var row = Proto.decode("payment_verify_rep" if verify else "payment_request_rep",bytes)
-	if row==null or row[1]>0:
-		return {}
-	if row[1]<0:
-		return {"title":"Lỗi xác thực thanh toán" if verify else "Lỗi thanh toán","text":row[2]}
-	if verify:
-		return {"title":"Mua gói thành công","text":row[2]}
-	if not row[3] or not row[4]:
-		return {}
-	transaction = row[4]
-	return {"product":row[3],"order":transaction}
+	if message.type==4:
+		transaction = message.order
+	return actual

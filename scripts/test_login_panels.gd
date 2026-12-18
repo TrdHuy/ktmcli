@@ -47,7 +47,7 @@ func verify():
 	form.user.text = "sample"
 	form.password.text = "fixture"
 	tap(960,702)
-	assert(form.drain()==[{"op":"login","user":"sample","password":"fixture"}])
+	assert(form.drain()==[{"op":"login","user":"sample","password":"fixture","remember":true}])
 	tap(536,656)
 	access.entries.user.text = "sample01"
 	access.entries.email.text = "sample@example.org"

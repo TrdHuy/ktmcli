@@ -46,4 +46,14 @@ case "${1:-}" in
         ;;
     *) echo "Usage: bash native/build.sh linux|android|ios|web" >&2; exit 2 ;;
 esac
+# The game always carries ktmcore. The editor loads the list at startup, and
+# an import run would only find the extension after parsing the scripts.
+stage=client/infra/platform/ktmcore
+for item in "$dest"/libktmbridge.* "$dest"/ktmbridge.xcframework; do
+    [[ -e $item ]] || continue
+    rm -rf "${stage:?}/$(basename "$item")"
+    cp -R "$item" "$stage/"
+done
+mkdir -p client/.godot
+echo "res://infra/platform/ktmcore/ktmbridge.gdextension" > client/.godot/extension_list.cfg
 echo "PASS build $1"

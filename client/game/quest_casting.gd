@@ -1,4 +1,5 @@
 extends "res://game/casting.gd"
+static var quest_casting_core := KtmQuestCasting.new()
 
 # The delayed cast belongs to one quest and one concrete monster, even when
 # the replacement target has the same template or uses the same skill.
@@ -7,45 +8,37 @@ var monster := -1
 var code := 0
 var skill_id := -1
 
+# ktmcore/gameplay: the quest cast runs in ktmcore gameplay/tasks
+# QuestCasting on the casting state plus the quest fields kept here.
+func quest_state() -> Dictionary:
+	var result := state()
+	result.merge({"quest":quest,"monster":monster,"code":code,"skill_id":skill_id})
+	return result
+# Steps return the next state, questions return their answer.
+func adopted(decided):
+	if not decided is Dictionary:
+		return decided
+	apply(decided)
+	quest = decided.quest
+	monster = decided.monster
+	code = decided.code
+	skill_id = decided.skill_id
+	return null
+
 func queue_quest(task:int,template:int,unit:int,id:int):
-	quest = task
-	monster = unit
-	code = template
-	skill_id = id
-	selected = unit
-	pending = id
+	adopted(quest_casting_core.queue_quest(quest_state(),task,template,unit,id))
 
 func stop_quest():
-	if not quest:
-		return
-	if chasing==skill_id:
-		chasing = -1
-	if pending==skill_id:
-		pending = -1
-	# Keep the current selection and any outstanding server acknowledgement.
-	quest = 0
-	monster = -1
-	code = 0
-	skill_id = -1
+	adopted(quest_casting_core.stop_quest(quest_state()))
 
 func reset():
-	stop_quest()
-	super.reset()
+	adopted(quest_casting_core.reset(quest_state()))
 
 func valid_quest(task:int,goal:Dictionary,tasks,session:Dictionary) -> bool:
-	if task!=quest or selected!=monster or goal.get("type")!="monster" or goal.get("id")!=code:
-		return false
 	var row:Dictionary = session.monsters.get(monster,{})
-	if row.get(11)!=code or not eligible(row,session.camp):
-		return false
-	for active in tasks.active:
-		if active[2]==quest and (not goal.has("db") or active.get(1)==goal.db):
-			return not tasks.ready(active)
-	return false
+	var rows := mob_rows({monster:row}) if row.get(11) is int else []
+	return adopted(quest_casting_core.valid_quest(quest_state(),task,goal,rows[0] if rows else [],row.get(11),session.camp,
+		tasks.active,tasks.definitions))
 
 func cancel_input():
-	# There is no sequence number in the skill result. Cancelling a local
-	# pursuit must not free its wire slot for another request.
-	var outstanding := waiting
-	reset()
-	waiting = outstanding
+	adopted(quest_casting_core.cancel_input(quest_state()))

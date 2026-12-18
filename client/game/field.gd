@@ -47,7 +47,7 @@ var sprites = preload("res://game/actors/sprites.gd").new()
 var pad = preload("res://game/input/pad.gd").new()
 var hero := Vector2(7800,3400)
 var female := false
-const Conditions = preload("res://game/actors/conditions.gd")
+const Conditions = preload("res://game/actors/core_conditions.gd")
 const CharacterPose = preload("res://game/actors/character_pose.gd")
 var leader_pose := CharacterPose.new()
 const RoleAction = preload("res://game/actors/character_action.gd")
@@ -527,7 +527,7 @@ func interrupt_activity():
 	combat.reset()
 	skill_buttons.mode = 0
 	skill_buttons.next_attack = 0
-	loot.pickup.attempted.clear()
+	loot.pickup.clear_attempted()
 	camp.reset(0)
 	auto_target.reset()
 	posture.cancel()
@@ -1209,7 +1209,7 @@ func release_actor(group:Dictionary,id:int):
 		if group[id].has("dash"):
 			group[id].dash.cancel()
 	other_actions.erase(id)
-	sprite_index.release(group,id,magic.auras,hits.pending,hits.last)
+	sprite_index.release(group,id,magic.auras,hits)
 	if relations.target==id:
 		relations.target = 0
 	if casting.selected==id:
@@ -1229,7 +1229,7 @@ func sync_residents(session_data:Dictionary):
 		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0))
 	display_queue.sync_npcs(residents,sprite_index.retired)
 	if sprite_index.retired:
-		sprite_index.retire_effects(magic.auras,hits.pending,hits.last,other_actions)
+		sprite_index.retire_effects(magic.auras,hits,other_actions)
 		for id in sprite_index.retired:
 			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
 	for mark in changes:
@@ -1711,7 +1711,7 @@ func book_detail(id:int) -> Dictionary:
 	var detail:Dictionary = tasks.detail(id,role_level,items,icons)
 	if detail:
 		var groups:Dictionary = travel.definitions.groups if travel else {}
-		detail.objective = preload("res://game/task_box.gd").describe(tasks.definitions[str(id)],detail.done,
+		detail.objective = preload("res://game/task_box.gd").objective(tasks,id,detail.done,
 			items,journal.get("names",{}),tables.maps,groups,map_id,markers)
 	return detail
 
@@ -1901,7 +1901,7 @@ func auto_camp(session:Dictionary,now:int,fight:int) -> Dictionary:
 		combat.start(fight,map_id,hero,now)
 		clear_hunt()
 		auto_target.reset()
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 	return order
 
 func quest_action(session:Dictionary,now:int) -> Dictionary:
@@ -1951,7 +1951,7 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	if now<combat.pause_until:
 		return {}
 	if fight!=merchant.fight:
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 		merchant.track(now,fight)
 	if fight:
 		loot.pickup.refresh(now)
@@ -2341,7 +2341,7 @@ func update_auto(config:Dictionary):
 		auto_target.reset()
 		combat.reset()
 		camp.reset(0)
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 	train_skills = Automation.applied(config[3][4],spells.data.skills)
 	duel_skills = Automation.applied(config[1][11],spells.data.skills)
 	# StopAutoFight clears both toggles before the settings handler reads them.
@@ -2388,7 +2388,7 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 		merchant.stop()
 		return {}
 	if merchant.target==Vector2.INF:
-		merchant.target = MapPoints.positions(markers,"npc").get(merchant.NPC,Vector2.INF)
+		merchant.aim(MapPoints.positions(markers,"npc").get(merchant.NPC,Vector2.INF))
 		if merchant.target==Vector2.INF:
 			merchant.stop()
 			return {"warning":"Vị trí đích không thể đến được!"}
@@ -2409,7 +2409,7 @@ func merchant_action(now:int,session:Dictionary) -> Dictionary:
 			skill_buttons.next_attack = 0
 			previous = skill_buttons.FARM
 		merchant.track(now,previous)
-		loot.pickup.attempted.clear()
+		loot.pickup.clear_attempted()
 		auto_target.reset()
 		return {}
 	if not merchant.selling:

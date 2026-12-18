@@ -16,8 +16,10 @@ on:
       - '.gitmodules'
       - 'external/**'
       - 'native/**'
+      - 'client/**'
       - 'scripts/core_inventory.py'
       - 'scripts/engine.sh'
+      - 'scripts/test_*.gd'
       - 'docs/migration/core.tsv'
 permissions:
   contents: read
@@ -30,22 +32,31 @@ jobs:
     runs-on: ${{ matrix.target == 'ios' && 'macos-15-intel' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
+      INVENTORY_SHA: ${{ github.event.pull_request.head.sha }}
       CORE_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: |
-          python3 scripts/core_inventory.py
+          python3 scripts/core_inventory.py ${INVENTORY_SHA:+--snapshot "$INVENTORY_SHA"}
           python3 scripts/boundaries.py
           python3 -m pip install ninja
           bash scripts/engine.sh
+      - if: matrix.target == 'android'
+        run: |
+          cmake -S external/ktmcore -B out/core-tests -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build out/core-tests --parallel 3
+          ctest --test-dir out/core-tests --output-on-failure
       - if: runner.os == 'Linux'
         run: bash native/build.sh linux
+      - if: matrix.target == 'android'
+        run: bash native/check_all_tests.sh 4
       - if: matrix.target == 'web'
         uses: emscripten-core/setup-emsdk@v16
         with:

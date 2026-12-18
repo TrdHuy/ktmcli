@@ -1,8 +1,13 @@
 extends RefCounted
 
 class Terrain:
-	func walkable(_point:Vector2) -> bool:
-		return true
+	func walkable(_point:Vector2) -> bool: return true
+	# An open map of 256 by 256 cells.
+	func ground() -> Array:
+		var mask := PackedByteArray()
+		mask.resize(65536)
+		mask.fill(1)
+		return [mask,256,Vector2i(256,256)]
 
 static func body(driver,command:int) -> PackedByteArray:
 	var packet:PackedByteArray = driver.frames.pop_front()
@@ -57,7 +62,7 @@ static func run(root,Field,config:Dictionary,Sender,codec,Session):
 	assert(not game.camp_support(state,5500).has("notice"))
 	assert(game.camp_support(state,8500).notice=="Không tìm thấy rượu!")
 	game.reached = 97
-	game.tasks.active = [{2:97,3:0}]
+	game.tasks.start(game.tasks.definitions,[{2:97,3:0}],[])
 	game.objective = {"type":"monster","id":23}
 	state.gather_points[5][5] = 35
 	assert(game.quest_action(state,9000)=={"collect":5})

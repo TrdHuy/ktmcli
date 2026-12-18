@@ -9,6 +9,40 @@ var tint := RegEx.create_from_string('^<color=#([0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})
 func plain(raw:String) -> String:
 	return tags.sub(raw,"",true)
 
+# TextMesh Pro names used by the client texts and the server messages.
+const NAMED := {"red":Color("ff0000"),"yellow":Color("ffeb04"),"green":Color("00ff00"),"orange":Color("ff8000"),
+	"white":Color("ffffff"),"black":Color("000000"),"blue":Color("0000ff"),"purple":Color("a020f0")}
+var paint_tag := RegEx.create_from_string('^<color="?(#[0-9a-fA-F]{8}|#[0-9a-fA-F]{6}|[a-z]+)"?>$')
+
+# Literal text split by nested color tags: [text, Color or null].
+func spans(raw:String) -> Array:
+	var rows := []
+	var stack := [null]
+	var start := 0
+	for tag in tags.search_all(raw):
+		if tag.get_start()>start:
+			rows.append([raw.substr(start,tag.get_start()-start),stack.back()])
+		start = tag.get_end()
+		var word:String = tag.get_string()
+		if word=="</color>":
+			if stack.size()>1:
+				stack.pop_back()
+		elif word.begins_with("<color="):
+			var found := paint_tag.search(word)
+			var code := found.get_string(1) if found else ""
+			stack.append(Color(code) if code.begins_with("#") else NAMED.get(code,stack.back()))
+	if start<raw.length():
+		rows.append([raw.substr(start),stack.back()])
+	return rows
+
+func paint(raw:String):
+	for part in spans(raw):
+		if part[1] is Color:
+			push_color(part[1])
+		add_text(part[0])
+		if part[1] is Color:
+			pop()
+
 func fragments(raw:String,registered:Dictionary) -> Array:
 	var pieces := []
 	var start := 0
@@ -20,7 +54,8 @@ func fragments(raw:String,registered:Dictionary) -> Array:
 		if caption.is_empty():
 			continue
 		if link.get_start()>start:
-			pieces.append({"label":plain(raw.substr(start,link.get_start()-start))})
+			var before := raw.substr(start,link.get_start()-start)
+			pieces.append({"label":plain(before),"raw":before})
 		var color := tint.search(link.get_string(2))
 		var piece := {"label":caption,"meta":{"id":key,"label":caption,"payload":registered[key]}}
 		if color:
@@ -28,7 +63,7 @@ func fragments(raw:String,registered:Dictionary) -> Array:
 		pieces.append(piece)
 		start = link.get_end()
 	if start<raw.length():
-		pieces.append({"label":plain(raw.substr(start))})
+		pieces.append({"label":plain(raw.substr(start)),"raw":raw.substr(start)})
 	return pieces
 
 # A single link may span several colors. Keep names and item captions literal,
@@ -46,7 +81,7 @@ func write_link(meta,parts:Array):
 func write(raw:String,registered:Dictionary,colors:Dictionary={}):
 	for part in fragments(raw,registered):
 		if not part.has("meta"):
-			add_text(part.label)
+			paint(part.raw)
 			continue
 		var color = part.get("color",colors.get(part.meta.id))
 		write_link(part.meta,[[part.label,color]])

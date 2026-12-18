@@ -1,5 +1,7 @@
 extends RefCounted
 
+static var stall_poses_core := KtmStallPoses.new()
+
 # A name broadcast stops movement immediately, unlike the delayed sit command.
 static func stop(posture,motion,selling:bool):
 	motion.cancel()
@@ -8,14 +10,18 @@ static func stop(posture,motion,selling:bool):
 	posture.cancel()
 	posture.seated = selling
 
+# ktmcore/gameplay: who sits or stands comes from ktmcore gameplay/commerce
+# StallPoses. The host stops its own posture and motion objects.
 static func update(vendors:Dictionary,nearby:Dictionary,players:Dictionary):
-	for id in vendors.keys():
-		if not players.has(id) or players[id].hp<=0 or not nearby.get(id,{}).get(33):
-			vendors.erase(id)
-			if players.has(id) and players[id].hp>0:
-				stop(players[id].posture,players[id].motion,false)
+	var titles := {}
 	for id in nearby:
 		var title = nearby[id].get(33)
-		if title and players.has(id) and players[id].hp>0 and vendors.get(id)!=title:
-			stop(players[id].posture,players[id].motion,true)
-			vendors[id] = title
+		titles[id] = title if title else ""
+	var health := {}
+	for id in players:
+		health[id] = players[id].hp
+	var decided:Dictionary = stall_poses_core.update(vendors,titles,health)
+	vendors.clear()
+	vendors.merge(decided.vendors)
+	for id in decided.stops:
+		stop(players[id].posture,players[id].motion,decided.stops[id])

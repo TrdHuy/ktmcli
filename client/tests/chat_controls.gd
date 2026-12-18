@@ -119,7 +119,7 @@ static func exchange(root,Chat,Session,Capture,Wire):
 	session.phase = "playing"
 	session.perform(action.op,action)
 	var packet:PackedByteArray = driver.frames.pop_front()
-	driver.Wire.mask_range(packet,0,packet.size(),driver.Wire.MASK)
+	Wire.mask_range(packet,0,packet.size(),driver.Wire.MASK)
 	assert(packet.decode_u16(4)==159)
 	var body := packet.slice(11)
 	var sent = driver.Proto.decode("sprite_chat",body)

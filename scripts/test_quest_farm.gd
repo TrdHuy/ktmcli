@@ -9,7 +9,7 @@ func _init():
 func begin(game,session):
 	game.reached = 42
 	game.objective = {"quest":42,"type":"monster","id":77}
-	game.tasks.active = [{2:42,3:0}]
+	game.tasks.start(game.tasks.definitions,[{2:42,3:0}],[])
 	game.quest_action(session,1200)
 	assert(game.casting.pending==9 and game.casting.selected==101)
 

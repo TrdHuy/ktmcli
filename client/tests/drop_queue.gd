@@ -77,17 +77,17 @@ static func batched_expiry(session_type):
 	var queue = session.driver.population.packs
 	queue.catalog = {"106":{}}
 	for row in [[5,500,31],[10,1000,31],[15,1500,32]]:
-		queue.pending.append({2:row[2],5:106})
+		queue.enqueue({2:row[2],5:106})
 		queue.advance(row[0],row[1],0)
 	queue.advance(16,60499,0)
 	queue.advance(17,60500,0)
 	queue.advance(18,61499,0)
 	queue.advance(19,61500,0)
 	assert(queue.live.is_empty())
+	# Drop 20 arrives one millisecond later, so it expires one millisecond later.
 	for frame in range(20,56,5):
-		queue.pending.append({2:frame,5:106})
-		queue.advance(frame,62000,0)
-	queue.expires[20] += 1
+		queue.enqueue({2:frame,5:106})
+		queue.advance(frame,62001 if frame==20 else 62000,0)
 	for row in [
 		[56,[20,30,35,40,45,50,55]],[57,[20,40,45,50,55]],[58,[20,50,55]],
 		[59,[20,55]],[60,[55]],[61,[]],[62,[]]

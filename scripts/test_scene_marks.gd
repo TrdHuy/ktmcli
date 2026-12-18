@@ -167,7 +167,7 @@ func probe():
 	driver.ingest(inbound+packet(body))
 	assert(driver.marks.take().size()==1 and not driver.sent)
 	assert(driver.send_test("abc:ở😀\r\n:"))
-	driver.Wire.mask_range(driver.sent,0,driver.sent.size(),driver.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),driver.Wire.MASK)
 	assert(driver.sent.decode_u16(4)==32123 and driver.sent.slice(11).hex_encode()=="6162633a3f3f3f0d0a3a")
 	driver.free()
 	print("PASS test packet ASCII, no auto send and following marker dispatch")

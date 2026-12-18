@@ -64,7 +64,7 @@ func verify():
 	services.voice_service = voice
 	root.add_child(services)
 	services.voice_session(false)
-	driver.settings = {"sdk_port":4321}
+	driver.settings = {"sdk_port":4321,"sdk":"http://127.0.0.1:4321/"}
 	driver.role_id = 7
 	driver.role_name = "A"
 	driver.character = {37:2}
@@ -105,7 +105,7 @@ func verify():
 	await process_frame
 	assert(responses.pop_front()=="Gửi tin nhắn thành công!" and driver.frames.size()==1)
 	var frame:PackedByteArray = driver.frames.pop_front()
-	driver.Wire.mask_range(frame,0,frame.size(),driver.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(frame,0,frame.size(),driver.Wire.MASK)
 	assert(frame.decode_u16(4)==159)
 	var row = Codec.decode("sprite_chat",frame.slice(11))
 	assert(row[1]=="A" and row[2]=="B" and row[3]=="@VOICE_"+voice.data.id and row[4]==7)

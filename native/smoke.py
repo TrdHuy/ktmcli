@@ -1,4 +1,4 @@
-"""Stage an opt-in smoke scene in the one project, restore it after export."""
+"""Stage a smoke scene in the game project, restore it after export."""
 import argparse
 from contextlib import ExitStack
 from hashlib import sha256
@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,23 +45,11 @@ def verify_apk(apk):
             print(f"PASS packaged {abi} {sha256(binary).hexdigest()}")
 
 
-def run(target):
+def run(target, contracts=False, frozen=False):
     with ExitStack() as stack:
         STAGE.mkdir()
         stack.callback(shutil.rmtree, STAGE)
-        cache = PROJECT / ".godot/extension_list.cfg"
-        if cache.exists():
-            stack.callback(cache.write_bytes, cache.read_bytes())
-        else:
-            stack.callback(cache.unlink, missing_ok=True)
-        for name in ("ktmbridge.gdextension", "probe.tscn"):
-            shutil.copy(ROOT / "native" / name, STAGE)
-        for pattern in ("*.so", "*.dylib", "*.wasm", "*.xcframework"):
-            for binary in OUT.glob(pattern):
-                if binary.is_dir():
-                    shutil.copytree(binary, STAGE / binary.name)
-                else:
-                    shutil.copy(binary, STAGE)
+        shutil.copy(ROOT / "native/probe.tscn", STAGE)
         if target != "host":
             config = PROJECT / "project.godot"
             presets = PROJECT / "export_presets.cfg"
@@ -70,19 +59,41 @@ def run(target):
             if original not in config.read_text():
                 raise SystemExit("Unexpected main scene")
             config.write_text(config.read_text().replace(original, f'run/main_scene="{SCENE}"'))
-            options = presets.read_text().replace("org.wayfarerlab.audit", "org.wayfarerlab.coreprobe")
+            package = "org.wayfarerlab.coreprobe.m3" if target == "android" else "org.wayfarerlab.coreprobe"
+            options = presets.read_text().replace("org.wayfarerlab.audit", package)
             if target == "web":
                 options += WEB
             if target == "android":
                 options = options.replace("package/signed=true", "package/signed=false")
             presets.write_text(options)
-        # Load at engine startup instead of late in the editor import scan.
-        cache.parent.mkdir(exist_ok=True)
-        cache.write_text("res://infra/platform/core_probe/ktmbridge.gdextension\n")
+        # The game bundles ktmcore itself. native/build.sh places the libraries.
+        subprocess.run([sys.executable, str(ROOT / "native/baseline.py")], check=True)
         godot("--import")
         output = godot("--scene", SCENE, "--quit-after", "30")
         if "KTMCORE_PASS api=1 platform=" not in output:
             raise SystemExit("host bridge failed")
+        for feature in ("framing", "protobuf", "envelope", "activity", "combat", "inventory", "dialog", "social"):
+            script = ROOT / f"scripts/test_core_{feature}.gd"
+            parity = godot("--script", str(script), "--quit-after", "30")
+            if f"PASS core {feature} parity" not in parity or "ERROR:" in parity:
+                raise SystemExit(f"native {feature} differs from GDScript")
+        transport = godot("--script", str(ROOT / "scripts/test_core_transport.gd"), "--quit-after", "3000")
+        if "PASS core TCP and WebSocket loopback" not in transport or "ERROR:" in transport:
+            raise SystemExit("native transport loopback failed")
+        if contracts or frozen:
+            sys.path.insert(0, str(ROOT / "scripts"))
+        if frozen:
+            import json
+            from test_windows_vectors import frozen as vectors
+            command = [os.environ["G"], "--headless", "--path", str(PROJECT), "--quit-after", "30",
+                       "--script", str(ROOT / "scripts/test_core_envelope.gd"), "--", "--frozen"]
+            payload = json.dumps(vectors(), separators=(",", ":")) + "\n"
+            result = subprocess.run(command, input=payload, capture_output=True, text=True, timeout=30)
+            if result.returncode or "ERROR:" in result.stderr or "PASS frozen envelopes 4 resources 6" not in result.stdout:
+                raise SystemExit("Frozen envelope comparison failed")
+            print("PASS frozen envelopes 4 resources 6")
+        if contracts:
+            subprocess.run([sys.executable, str(ROOT / "native/core_reference.py")], check=True, cwd=ROOT)
         if target == "host":
             return
         folder = OUT / target
@@ -96,9 +107,11 @@ def run(target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("target", choices=("host", "android", "ios", "web"))
+    parser.add_argument("--contracts", action="store_true", help="compare pinned Unity DTO vectors")
+    parser.add_argument("--frozen", action="store_true", help="compare private Windows envelope vectors")
     args = parser.parse_args()
     try:
-        run(args.target)
+        run(args.target, args.contracts, args.frozen)
     finally:
         if not STAGE.exists():
             godot("--import")
