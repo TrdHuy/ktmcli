@@ -14,7 +14,7 @@ from pathlib import Path
 
 from catalogs import maps
 from inputs import REPOS, git, read
-from region_data import actor_names, decode, installed, markers
+from region_data import actor_names, config, markers, suspects
 
 DEST = Path("out/regions")
 CACHE = Path("out/region-cache")
@@ -40,7 +40,6 @@ def blob(repo, oid):
 
 def plan():
     images = objects("ClientResources", "Map")
-    grids = installed(images, ET.fromstring(read("ClientResources", "UpdateList.xml")))
     definitions = maps(ET.fromstring(read("Client", "Assets/config/mapconfig.xml")))
     for key, row in definitions.items():
         # Several map IDs share artwork but have their own collision and zone masks.
@@ -48,7 +47,7 @@ def plan():
         prefix = "map/" + path.split("/")[-2] + "/data/" + path + "/"
         count = row["HorizontalCount"] * row["VerticalCount"]
         tiles = [images[prefix + str(i) + ".unity3d"] for i in range(1, count + 1)]
-        yield int(key), tiles, grids[row["Code"].lower()]
+        yield int(key), tiles, row["Code"]
 
 
 def tile(oid):
@@ -98,6 +97,8 @@ def build(ids, workers):
     CACHE.mkdir(exist_ok=True, parents=True)
     jobs = list(plan())
     all_ids = [row[0] for row in jobs]
+    for keys in suspects(jobs):
+        print("WARNING one wall grid, different artwork. Check Extension for maps", keys, flush=True)
     if ids:
         jobs = [j for j in jobs if j[0] in ids]
         if {j[0] for j in jobs} != ids:
@@ -112,11 +113,10 @@ def build(ids, workers):
                 print("Tiles", i, "rebuilt", changed, flush=True)
     artwork = {}
     names = actor_names()
-    configs = dict(decode({oid: blob("ClientResources", oid) for _, _, oid in jobs}))
-    for key, tiles, oid in jobs:
-        config = configs[oid]
-        obs, blur = config["obs.txt"], config["blur.txt"]
-        grid = ET.fromstring(config["obs.xml"])
+    for key, tiles, code in jobs:
+        files = config(code)
+        obs, blur = files["obs.txt"], files["blur.txt"]
+        grid = ET.fromstring(files["obs.xml"])
         dims = [
             int(grid.attrib[k])
             for k in (
@@ -139,7 +139,7 @@ def build(ids, workers):
                 (f"t{i}.webp", (CACHE / (oid + ".webp")).read_bytes())
                 for i, oid in enumerate(tiles, 1)
             )
-        points = markers(config, names)
+        points = markers(files, names)
         masks = pack(
             [
                 ("land.bin", obs),

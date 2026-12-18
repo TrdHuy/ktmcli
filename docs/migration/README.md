@@ -167,7 +167,7 @@ Bộ graph chạy trực tiếp Loader_AutoPath, AutoPathXML, AutoPathManager, D
 
 ## M5 và M6 · Cấu hình bản đồ và nhân vật
 
-Bộ chuyển đổi đọc XML của Unity tại bản ghim, cùng MapSetting.xml của bản đồ mẫu từ Extension. Tệp tables.json đi cùng gói world. Khi mở map, Field nhận bảng từ bộ tải sau khi kiểm tra cấu trúc. Các khóa của bảng tra theo ID dùng chuỗi theo định dạng JSON.
+Bộ chuyển đổi đọc XML của Unity tại bản ghim, cùng MapSetting.xml của từng bản đồ từ Extension. Tệp tables.json đi cùng gói world. Khi mở map, Field nhận bảng từ bộ tải sau khi kiểm tra cấu trúc. Các khóa của bảng tra theo ID dùng chuỗi theo định dạng JSON.
 
 Kiểm tra `catalogs` gọi trực tiếp bốn loader và chín kiểu cấu hình C# trong thư mục tạm. Đối chiếu sau khi giải nén và đọc bằng Godot, gồm cả danh sách lồng nhau, thứ tự, kiểu giá trị, thuộc tính tùy chọn và chuỗi Unicode. Kiểm tra trên bộ dữ liệu đã ghim. Chưa bao gồm việc hiển thị giao diện hoặc áp dụng toàn bộ quy tắc bản đồ trong game.
 
@@ -205,7 +205,9 @@ python3 scripts/map_packs.py --workers 4
 python3 scripts/test_map_packs.py
 ```
 
-Bộ chuyển đổi chọn ảnh theo ImageFolder. Nó áp dụng thứ tự giải nén khi cài mới trong UpdateList, đọc cấu hình theo MapCode bằng mã client ghim trong checkout riêng. Bản đồ dùng chung ảnh vẫn có lưới và điểm đánh dấu riêng. Gói và chỉ mục nằm trong `out/regions`. Không đưa các file này vào Git hoặc APK.
+Bộ chuyển đổi chọn ảnh theo ImageFolder. Cấu hình của mọi bản đồ đọc theo MapCode từ `Config/MapConfig` trong Extension, cùng dữ liệu mà GameServer dùng. Bản cấu hình đóng trong ClientResources không còn được dùng vì đã lệch so với server. Gói chỉ chứa lưới tường, vùng mờ và điểm bản đồ nhỏ. ScriptID, quy tắc sinh quái và vùng an toàn ở lại server. Bản đồ dùng chung ảnh vẫn có lưới và điểm đánh dấu riêng. Gói và chỉ mục nằm trong `out/regions`. Không đưa các file này vào Git hoặc APK.
+
+Lưới tường phải khớp ảnh nền. Nếu nhiều bản đồ khác ảnh dùng chung một `Obs.txt`, bộ chuyển đổi in dòng `WARNING one wall grid, different artwork` kèm ID. Khi đó cần sửa dữ liệu trong Extension trước khi phát hành gói. Ở bản ghim `f02a9bd`, bản đồ 133, 136 và 137 đang mang nhầm file của 131 và 132.
 
 Nếu dừng giữa chừng, chạy lại cùng lệnh. Bộ nhớ đệm `out/region-cache` dùng mã blob, phiên bản bộ chuyển đổi ảnh và SHA-256. Ảnh thiếu hoặc sai mã kiểm tra sẽ được chuyển đổi lại. Khi định dạng chuyển đổi thay đổi, cập nhật ENCODER trong script để tạo lại ảnh theo thiết lập mới. Thư mục đầu ra có thể còn gói phiên bản trước, chỉ dùng các gói mà chỉ mục hiện tại tham chiếu.
 
