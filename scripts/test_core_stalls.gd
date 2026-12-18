@@ -1,7 +1,6 @@
 extends SceneTree
 
 # Player stalls: inventories, titles, orders and server replies in random order.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Driver = preload("res://infra/network/driver/stalls.gd")
 const Codec = preload("res://infra/network/driver/proto.gd")
 
@@ -9,8 +8,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var mode := Core.mode("stalls")
-	assert((Driver.new().bridge!=null)==(mode!="script"))
+	var mode := "native"
 	var mine := {1:7,2:9,4:"Mine",5:[{1:60,2:37,3:-1,4:0,9:2,10:0}],6:{60:100}}
 	var other := {1:8,2:93,4:"Shop",5:[{1:61,2:37,3:-1,4:0,9:5,10:0}],6:{61:10040}}
 	var stray := {1:9,2:94,4:"Far",5:[],6:{}}

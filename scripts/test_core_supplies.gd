@@ -3,13 +3,14 @@ extends SceneTree
 # Automatic food and medicine, and the quick item slots, from ktmcore
 # gameplay/consumables against the GDScript originals: changing goods and
 # vitals, missing items, food buffs, picks, holds, uses, role changes, saves.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Consumables = preload("res://game/consumables.gd")
+const ConsumablesOld = preload("../out/baseline/game/consumables.gd")
 const QuickItems = preload("res://game/quick_items.gd")
+const QuickItemsOld = preload("../out/baseline/game/quick_items.gd")
 const RUNS := 80
 const STEPS := 200
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -51,10 +52,10 @@ func _initialize():
 	for run in RUNS:
 		var items := catalogue(rng)
 		var tested := Consumables.new()
-		var plain := Consumables.new()
+		var plain := ConsumablesOld.new()
 		plain.mirror = null
 		var quick := QuickItems.new()
-		var reference := QuickItems.new()
+		var reference := QuickItemsOld.new()
 		reference.mirror = null
 		var now := 0
 		var auto := {1:{1:1,2:50,3:50,4:1,12:rng.randi_range(1,14),13:rng.randi_range(1,14)},4:{1:-1,2:rng.randi_range(-1,12)}}

@@ -1,11 +1,11 @@
 extends SceneTree
 
 const Dates = preload("res://infra/network/driver/date_ticks.gd")
+
+const DatesOld = preload("../out/baseline/infra/network/driver/date_ticks.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 
 func _initialize():
-	if Dates.mode!="script":
-		assert(Dates.codec())
 	for ticks in [0,1,Dates.EPOCH,Dates.LAST-1,Dates.LAST]:
 		check(ticks)
 	for unit in Dates.STEPS:
@@ -16,13 +16,13 @@ func _initialize():
 		assert(Dates.from_fields(fields)==null)
 	assert(Dates.from_fields({})==Dates.EPOCH)
 	for invalid in [-1,Dates.LAST+1]:
-		assert(Dates.to_fields(invalid)==Dates.script_split(invalid))
-	print("PASS date fields ",Dates.mode)
+		assert(Dates.to_fields(invalid)==DatesOld.script_split(invalid))
+	print("PASS date fields ","native")
 	quit()
 
 func check(ticks:int):
 	var pair := Dates.to_fields(ticks)
-	assert(pair==Dates.script_split(ticks))
+	assert(pair==DatesOld.script_split(ticks))
 	assert(Dates.from_fields({1:pair[0],2:pair[1]})==ticks)
 	var wire := PackedByteArray()
 	Proto.append_value(wire,1,"date",ticks,true)

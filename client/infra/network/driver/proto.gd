@@ -2,17 +2,11 @@ extends RefCounted
 
 const DateTicks = preload("res://infra/network/driver/date_ticks.gd")
 const Layouts = preload("res://infra/network/driver/layouts.gd")
-static var mode := str(ProjectSettings.get_setting("ktmcore/typed","script"))
 static var typed_codec:RefCounted
 
 static func codec() -> RefCounted:
-	if mode=="script":
-		return null
 	if not typed_codec:
-		if not ClassDB.class_exists(&"KtmProtobufCodec"):
-			push_error("KTM_MESSAGES missing extension")
-			return null
-		var candidate = ClassDB.instantiate(&"KtmProtobufCodec")
+		var candidate = KtmProtobufCodec.new()
 		if not candidate.configure(Layouts.TYPES,Layouts.INITIAL):
 			push_error("KTM_MESSAGES invalid schema")
 			return null
@@ -139,18 +133,7 @@ static func decode(name:String,data:PackedByteArray,required:Array=[]):
 	if not Layouts.TYPES.has(name):
 		return null
 	var native := codec()
-	if native:
-		var actual = native.decode_message(name,data,required)
-		if mode=="native":
-			return actual
-		var expected = script_decode(name,data,required)
-		if actual!=expected:
-			push_error("KTM_MESSAGES mismatch decode "+name)
-		return expected
-	return script_decode(name,data,required)
-
-static func script_decode(name:String,data:PackedByteArray,required:Array=[]):
-	return parse(Layouts.TYPES[name].split(" "),initial(name),data,required)
+	return native.decode_message(name,data,required)
 
 static func parse(types:PackedStringArray,result:Dictionary,data:PackedByteArray,required:Array=[]):
 	var missing := required.duplicate()
@@ -222,44 +205,23 @@ static func append_value(data:PackedByteArray,index:int,kind:String,value,requir
 			data.encode_double(start,value)
 
 static func encode(name:String,values:Dictionary) -> PackedByteArray:
-	var native := codec()
-	if native:
-		var actual = native.encode_message(name,values)
-		# Host records may carry string-keyed view metadata outside the schema.
-		# Preserve existing encoding for values the binding cannot represent.
-		if actual!=null:
-			if mode=="native":
-				return actual
-			var expected := script_encode(name,values)
-			if actual!=expected:
-				push_error("KTM_MESSAGES mismatch encode "+name)
-			return expected
-	return script_encode(name,values)
+	var actual = codec().encode_message(name,numbered(values))
+	if actual==null:
+		push_error("KTM_PROTOBUF cannot encode "+name)
+		return []
+	return actual
 
-static func script_encode(name:String,values:Dictionary) -> PackedByteArray:
-	var data := PackedByteArray()
-	var index := 0
-	for kind in Layouts.TYPES[name].split(" "):
-		index += 1
-		var value = values.get(index)
-		if value==null or kind=="-":
-			continue
-		if kind.begins_with("*"):
-			for item in value:
-				append_value(data,index,kind.substr(1),item,true)
-		elif kind.begins_with("%"):
-			for key in value:
-				var pair := PackedByteArray()
-				append_value(pair,1,"int",key,true)
-				if kind.begins_with("%*"):
-					for item in value[key]:
-						append_value(pair,2,kind.substr(2),item,true)
-				else:
-					append_value(pair,2,kind.substr(1),value[key],true)
-				append_value(data,index,"bytes",pair)
-		else:
-			append_value(data,index,kind,value)
-	return data
+# Host records may carry string-keyed view metadata outside the schema.
+static func numbered(value):
+	if value is Array:
+		return value.map(numbered)
+	if not value is Dictionary:
+		return value
+	var result := {}
+	for key in value:
+		if key is int:
+			result[key] = numbered(value[key])
+	return result
 
 static func dictionary_header(index:int) -> int:
 	return (index<<3)|2

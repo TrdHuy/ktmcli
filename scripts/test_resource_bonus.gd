@@ -81,7 +81,7 @@ func verify():
 	session.phase = "playing"
 	driver.role_id = 9
 	session.perform(intent.op,intent)
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50071 and driver.sent.slice(11).get_string_from_utf8()=="9:2")
 	panel.dismiss()
 	assert(panel.awards.get_child_count()==0 and not panel.is_processing())

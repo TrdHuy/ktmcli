@@ -1,7 +1,6 @@
 extends SceneTree
 
 # Login envelope policy with a synthetic profile. No real parameters.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Envelope = preload("res://infra/network/driver/legacy_envelope.gd")
 
 var checks := 0
@@ -14,8 +13,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var mode := Core.mode("legacy")
-	assert((Envelope.core()!=null)==(mode!="script"))
+	var mode := "native"
 	var table := Envelope.ALPHABET+"abcdefghijklmnopqrstuvwxyz"
 	assert(table.length()==65)
 	var spec := {"table":table,"salt":"synthetic","vector":"0123456789abcdef"}

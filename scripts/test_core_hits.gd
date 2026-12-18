@@ -3,12 +3,12 @@ extends SceneTree
 # Floating combat text from ktmcore gameplay/feedback against the GDScript
 # hits: bursts per target, the 100 ms interval, full pools, leaders, monsters
 # that die or leave, actors forgotten by the scene and turn order.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Hits = preload("res://game/hits.gd")
+const HitsOld = preload("../out/baseline/game/hits.gd")
 const RUNS := 80
 const STEPS := 300
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -27,7 +27,7 @@ func _initialize():
 	rng.seed = 783
 	for run in RUNS:
 		var tested := Hits.new()
-		var plain := Hits.new()
+		var plain := HitsOld.new()
 		plain.mirror = null
 		var now := 0
 		var players := {}

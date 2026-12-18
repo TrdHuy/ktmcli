@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Core = preload("res://infra/network/driver/core_mode.gd")
+static var scene_objects_core := KtmSceneObjects.new()
 
 # Serialized scene order also decides a lookup when IDs collide across groups.
 enum Kind { LEADER, PLAYER, MONSTER, NPC, STAND_IN, GATHER, AREA, PORTAL, DROP, BOT }
@@ -19,11 +19,13 @@ class Slots:
 	var positions := {}
 	var free_slots := []
 	var bound := false
-	var mirror := Core.create("scene",&"KtmSlots")
+	var mirror := KtmSlots.new()
 
 	func add(id:int):
-		if mirror:
-			mirror.add(id)
+		mirror.add(id)
+		hold(id)
+
+	func hold(id:int):
 		if positions.has(id):
 			return
 		if free_slots:
@@ -35,8 +37,10 @@ class Slots:
 			ids.append(id)
 
 	func remove(id:int):
-		if mirror:
-			mirror.remove(id)
+		mirror.remove(id)
+		release(id)
+
+	func release(id:int):
 		if positions.has(id):
 			var slot:int = positions[id]
 			positions.erase(id)
@@ -44,8 +48,7 @@ class Slots:
 			free_slots.append(slot)
 
 	func clear():
-		if mirror:
-			mirror.clear()
+		mirror.clear()
 		ids.clear()
 		positions.clear()
 		free_slots.clear()
@@ -54,34 +57,15 @@ class Slots:
 		# The owner can mutate a bound table between two snapshots.
 		for id in positions.keys():
 			if not rows.has(id):
-				script_remove(id)
+				release(id)
 		for id in rows:
-			script_add(id)
-
-	func script_add(id:int):
-		var held = mirror
-		mirror = null
-		add(id)
-		mirror = held
-
-	func script_remove(id:int):
-		var held = mirror
-		mirror = null
-		remove(id)
-		mirror = held
+			hold(id)
 
 	func ordered(rows:Dictionary) -> Array:
 		var changed := bound and not is_same(rows,positions)
 		if changed:
 			sync(rows)
-		var original:Array = ids.filter(func(id):return id!=null) if free_slots else ids.duplicate()
-		if not mirror:
-			return original
-		var decided:Array = mirror.ordered(rows.keys() if changed else [],changed)
-		if Core.mode("scene")=="native":
-			return decided
-		Core.check("scene","slot order",decided,original)
-		return original
+		return mirror.ordered(rows.keys() if changed else [],changed)
 
 # One cursor per enabled group. The ID snapshot survives a yield. Removing an
 # entry skips its turn, replacing it resolves the new instance, and a new key
@@ -95,14 +79,7 @@ class Cursor:
 	# A display queue already tracks live IDs. Reuse its slots without
 	# taking ownership of, or copying, the complete actor dictionaries.
 	func turn_ids(limit:int) -> Array:
-		if not slots.mirror:
-			return advance(slots.positions,limit,true)
-		var decided:Array = slots.mirror.frame(limit)
-		if Core.mode("scene")=="native":
-			return decided
-		var original := advance(slots.positions,limit,true)
-		Core.check("scene","slot turns",decided,original)
-		return original
+		return slots.mirror.frame(limit)
 
 	func advance(rows:Dictionary,limit:int,ids_only:=false) -> Array:
 		var result := []
@@ -182,34 +159,15 @@ func entries(kind:=-1) -> Array:
 # Return a detached snapshot in registry order. Callers apply their local
 # predicate with Array.filter or scan it directly for a minimum.
 static func matches(kind:Kind,family:Family,rows:Dictionary,order:Variant=null,ids_only:=false) -> Array:
-	return Core.route("scene",&"KtmSceneObjects","object matches",func(core):
-		var present := []
-		var empty := []
-		for id in (rows.keys() if order==null else order):
-			if id!=null and rows.has(id):
-				present.append(id)
-				if rows[id]==null:
-					empty.append(id)
-		var found:Array = core.matches(kind,family,present,empty)
-		return found if ids_only else found.map(func(id): return rows[id]),
-		script_matches.bind(kind,family,rows,order,ids_only))
-
-static func script_matches(kind:Kind,family:Family,rows:Dictionary,order:Variant=null,ids_only:=false) -> Array:
-	if rows.is_empty() or (family==Family.GOODS and kind!=Kind.DROP) or (family==Family.TELEPORT and kind!=Kind.PORTAL):
-		return []
-	if family==Family.SPRITE and kind in [Kind.DROP,Kind.PORTAL]:
-		return []
-	var result := []
+	var present := []
+	var empty := []
 	for id in (rows.keys() if order==null else order):
-		if id==null or not rows.has(id):
-			continue
-		var row = rows[id]
-		if row==null:
-			if family!=Family.ANY and result.is_empty():
-				return []
-			continue
-		result.append(id if ids_only else row)
-	return result
+		if id!=null and rows.has(id):
+			present.append(id)
+			if rows[id]==null:
+				empty.append(id)
+	var found:Array = scene_objects_core.matches(kind,family,present,empty)
+	return found if ids_only else found.map(func(id): return rows[id])
 
 func find_objects(family:Family=Family.ANY) -> Array:
 	var result := []

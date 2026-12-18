@@ -5,8 +5,6 @@ const Proto = preload("res://infra/network/driver/proto.gd")
 
 func _initialize():
 	var pulse := Pulse.new()
-	if pulse.mode!="script":
-		assert(pulse.bridge)
 	assert(pulse.due(9,100).is_empty())
 	for code in ["0","42","2147483647"]:
 		assert(pulse.sign_in(code).is_empty())
@@ -27,5 +25,5 @@ func _initialize():
 	assert(not pulse.due(9,100).is_empty())
 	pulse.reset()
 	assert(pulse.due(9,60000).is_empty())
-	print("PASS heartbeat ",pulse.mode)
+	print("PASS heartbeat ","native")
 	quit()

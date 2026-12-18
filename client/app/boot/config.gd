@@ -1,11 +1,8 @@
 extends RefCounted
 
-const Endpoint = preload("res://infra/network/endpoint.gd")
-
-# An invalid origin yields an empty origin: downloads and sign-in then fail
-# visibly instead of silently falling back to a different server.
-static func read() -> Dictionary:
-	var parsed := Endpoint.parse(Endpoint.origin())
-	if parsed.is_empty():
+# An invalid origin arrives empty: downloads and sign-in then fail visibly
+# instead of silently falling back to a different server.
+static func read(origin:String) -> Dictionary:
+	if origin.is_empty():
 		push_error("KTM_ENDPOINT invalid origin")
-	return {"origin":parsed.get("base",""), "app_version":1}
+	return {"origin":origin, "app_version":1}

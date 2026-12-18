@@ -8,8 +8,7 @@ const Mini = preload("res://game/mini_tasks.gd")
 
 func _initialize():
 	await process_frame
-	var mode := str(ProjectSettings.get_setting("ktmcore/tasks","script"))
-	assert(mode in ["script","compare","native"])
+	var mode := "native"
 	check_packets(mode)
 	check_targets()
 	if "--catalog" in OS.get_cmdline_user_args():
@@ -28,7 +27,6 @@ func check_packets(mode:String):
 			"MinLevel":1,"MaxLevel":60,"DoingTalk":"B","Taskaward":"5,3#bad#3,4#5,1,1",
 			"Experienceaward":2000,"Bac":0,"BacKhoa":100,"DongKhoa":0,"PropsName":""}
 	book.start(rows,[],[{1:0,2:2},{1:0,2:1}])
-	assert((book.core!=null)==(mode!="script"))
 	assert(book.latest=={0:2} and book.completed=={1:true,2:true})
 	assert(book.goal(3,60)=={"map":8,"type":"npc","id":78,"pickup":true})
 	assert(book.goal(3,61).is_empty())
@@ -73,7 +71,6 @@ func check_packets(mode:String):
 	assert(book.completed.is_empty() and book.latest.is_empty())
 	assert(book.receive({"command":139,"data":[101,99,-2,0,0]}).is_empty())
 	assert(Mini.build(book,1,{},{},{},{},3,{})[0].title=="Unknow Task")
-	assert(book.mismatches==0)
 	driver.free()
 
 func check_targets():
@@ -100,7 +97,6 @@ func check_targets():
 				var away:Dictionary = Box.objective.callv([book,8,done]+args)
 				assert(not away.goal.has("point"))
 		assert(book.title(row)=="[Phụ] A" and book.task_color(8)==Color("61ddff"))
-	assert(book.mismatches==0)
 
 func check_catalog():
 	var archive := ZIPReader.new()
@@ -131,7 +127,7 @@ func check_catalog():
 			Box.objective(book,id,done,items,data.names,maps,groups,6,{})
 	var tracked := Mini.build(book,1,items,data.names,maps,groups,6,{})
 	assert(tracked.size()==active.size())
-	assert(not active.is_empty() and rewards>0 and book.mismatches==0)
+	assert(not active.is_empty() and rewards>0)
 	if "--regions" in OS.get_cmdline_user_args():
 		check_villages(data,items,maps,groups)
 	print("PASS tasks catalog rows=",active.size()," rewards=",rewards)
@@ -156,5 +152,4 @@ func check_villages(data:Dictionary,items:Dictionary,maps:Dictionary,groups:Dict
 		var tracked := Mini.build(book,1,items,data.names,maps,groups,current,markers)
 		assert(objective.goal.get("point")==Vector2(grid)*20 and tracked[0].goal==objective.goal)
 		assert(objective.text.contains("(%d, %d)"%[grid.x,grid.y]) and tracked[0].detail==objective.text)
-	assert(book.mismatches==0)
 	print("PASS task 112 grouped villages=",rows.size())

@@ -46,7 +46,7 @@ func _ready():
 			if offset>0 and ui.profile.picker.is_visible_in_tree():
 				print("QA_PICKER_SCROLLED"),CONNECT_ONE_SHOT)
 	game.trip.diagnostics = infra.trace_portals()
-	var config:Dictionary = flow.config()
+	var config:Dictionary = flow.config(infra.origin())
 	var initial:Dictionary = infra.first_screen(config.app_version)
 	ui.first_screen.present(initial)
 	infra.perf.mark("first_screen")
@@ -54,7 +54,7 @@ func _ready():
 	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
 	var reachability := preload("res://infra/platform/reachability.gd").status()
 	print("NETWORK_STATUS ",reachability)
-	var network := preload("res://app/boot/network_gate.gd").dialog(reachability)
+	var network := preload("res://app/network_gate.gd").dialog(reachability)
 	if network:
 		network_pending = true
 		ui.client_dialog.present(network)
@@ -238,7 +238,6 @@ func cancel_bonus():
 	infra.clear_bonus()
 	ui.resource_bonus.dismiss()
 
-
 func item_context() -> Dictionary:
 	var context := auto_context.duplicate()
 	context.sex = int(game.female)
@@ -342,7 +341,7 @@ func handle(intent:Dictionary):
 		"answer_app_update":
 			if not started:
 				var action := preload("res://app/boot/store_update.gd").answer(
-					flow.config(),OS.get_name(),infra.get_update_status(),intent)
+					flow.config(infra.origin()),OS.get_name(),infra.get_update_status(),intent)
 				if action.get("quit",false):
 					if not action.store.is_empty():
 						OS.shell_open(action.store)
@@ -351,7 +350,7 @@ func handle(intent:Dictionary):
 			if not started and network_pending:
 				network_pending = false
 				if intent.accepted:
-					infra.start_update(flow.config())
+					infra.start_update(flow.config(infra.origin()))
 				else:
 					get_tree().quit()
 		"answer_update":
@@ -361,7 +360,7 @@ func handle(intent:Dictionary):
 			if infra.get_update_status().reason in ["loading_image","missing_pack","pack_exhausted"]:
 				get_tree().quit()
 			else:
-				infra.start_update(flow.config())
+				infra.start_update(flow.config(infra.origin()))
 		"outfit":
 			ui.outfit_status("Đang tải…",true)
 			var outfit:Dictionary = await infra.request_outfit()

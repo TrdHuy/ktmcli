@@ -4,9 +4,7 @@ const Friends = preload("res://infra/network/driver/friends.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 enum Notice { NONE, ADDED, MISSING, FULL, REMOVED, DECLINED, INVITED }
 
-var bridge:RefCounted
-var reference:Friends
-var mode := ""
+var bridge := KtmContacts.new()
 var announced := false
 var sent := false
 var pending := false
@@ -17,47 +15,25 @@ var indexed := {}
 # Existing diagnostics inspect the two indexed collections between packets.
 # Peeking must not consume either the pending update or the list-open flag.
 var contacts:Dictionary:
-	get: return reference.contacts if reference else by_id("contacts",1)
+	get: return by_id("contacts",1)
 var requests:Dictionary:
-	get: return reference.requests if reference else by_id("requests",2)
-
-func _init():
-	mode = str(ProjectSettings.get_setting("ktmcore/contacts","script"))
-	if mode in ["native","compare"]:
-		if ClassDB.class_exists(&"KtmContacts"):
-			bridge = ClassDB.instantiate(&"KtmContacts") as RefCounted
-		if not bridge:
-			push_error("KTM_CONTACTS missing extension")
-	if mode!="native" or not bridge:
-		reference = Friends.new()
+	get: return by_id("requests",2)
 
 func clear():
-	if bridge:
-		bridge.clear()
-	if reference:
-		reference.clear()
+	bridge.clear()
 	pending = false
 	received = false
 	latest = {}
 	indexed.clear()
 
 func request(intent:Dictionary,me:int) -> Array:
-	if not bridge:
-		return Friends.request(intent,me)
 	var packet:Array = bridge.request(intent,me)
-	if reference:
-		var original := Friends.request(intent,me)
-		if original!=packet:
-			push_error("KTM_CONTACTS mismatch request")
-		packet = original
 	if not sent and not packet.is_empty():
-		print("KTM_CONTACTS ",mode," REQUEST")
+		print("KTM_CONTACTS native REQUEST")
 		sent = true
 	return packet
 
 func receive(code:int,body:PackedByteArray,me:int) -> String:
-	if not bridge:
-		return reference.receive(code,body,me)
 	received = true
 	var event := []
 	var row
@@ -72,13 +48,7 @@ func receive(code:int,body:PackedByteArray,me:int) -> String:
 			row = Proto.decode("role_data_mini",Proto.unwrap(body),[2,3])
 	if row!=null:
 		event = bridge.receive(code,row)
-	var message := describe(event,row)
-	if reference:
-		var original := reference.receive(code,body,me)
-		if original!=message:
-			push_error("KTM_CONTACTS mismatch notice "+str(code))
-		return original
-	return message
+	return describe(event,row)
 
 func describe(event:Array,row) -> String:
 	if event.is_empty():
@@ -122,17 +92,10 @@ func by_id(key:String,tag:int) -> Dictionary:
 	return indexed[key]
 
 func snapshot() -> Dictionary:
-	if not bridge:
-		return reference.snapshot()
 	refresh()
 	var result := latest if pending else {}
 	pending = false
-	if reference:
-		var original := reference.snapshot()
-		if original!=result:
-			push_error("KTM_CONTACTS mismatch snapshot")
-		result = original
 	if not announced and not result.is_empty():
-		print("KTM_CONTACTS ",mode," SNAPSHOT")
+		print("KTM_CONTACTS native SNAPSHOT")
 		announced = true
 	return result

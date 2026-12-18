@@ -4,7 +4,6 @@ const Calendar = preload("res://game/calendar.gd")
 
 func _initialize():
 	await process_frame
-	assert((Calendar.bridge()!=null)==(Calendar.mode!="script"))
 	preload("res://tests/agenda.gd").run(root,preload("res://ui/agenda.gd"),preload("res://game/field.gd"),Calendar)
 	var now := 63800000000000
 	var row := {"ID":5,"LevelJoin":50,"State":2,"Time":null,"MsgTips":"Lịch mở","MapCode":12,
@@ -21,6 +20,5 @@ func _initialize():
 	assert(days.entries[0].rewards==[entry,entry])
 	row.Time = []
 	assert(Calendar.listing(row,0)=={"state":0,"all":"","next":""})
-	assert(Calendar.mismatches==0)
-	print("PASS calendar ",Calendar.mode)
+	print("PASS calendar ","native")
 	quit()

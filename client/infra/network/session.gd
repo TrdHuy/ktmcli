@@ -9,46 +9,35 @@ var phase:String:
 		return state
 	set(value):
 		state = value
-		if life:
-			life.set_phase(value)
+		life.set_phase(value)
 var login_revision := 0
-const Core = preload("res://infra/network/driver/core_mode.gd")
-var life := Core.create("session",&"KtmLifecycle")
+var life := KtmLifecycle.new()
 
 func _ready():
 	# QA bridge builds check the shared result table once at startup.
 	preload("res://infra/network/driver/result_codes.gd").verify()
 	add_child(driver)
 
-# The core keeps its own phase from the same outcomes. In native mode its
-# phase replaces the GDScript one after every step.
+# The core tracks the phase from the same outcomes. Read it after every step.
 func settle(part:String):
-	if not life:
-		return
-	if Core.mode("session")=="native":
-		state = life.phase()
-	else:
-		Core.check("session","phase "+part,life.phase(),phase)
+	state = life.phase()
 
 func keeps_servers() -> bool:
 	return not driver.verified_account.is_empty() and not driver.directory.groups.is_empty()
 
 # Read the role gate before role_failure() clears it.
 func report_flags(directory=null):
-	if life:
-		life.flags(keeps_servers() if directory==null else directory,driver.gate.waiting,
-			true if driver.gate.message else false,true if driver.gate.village_error else false,
-			driver.login_wait=="role_list_sent")
+	life.flags(keeps_servers() if directory==null else directory,driver.gate.waiting,
+		true if driver.gate.message else false,true if driver.gate.village_error else false,
+		driver.login_wait=="role_list_sent")
 
 func interrupt_play():
-	if life:
-		life.interrupted()
+	life.interrupted()
 	state = "disconnected"
 	settle("send")
 
 func resources_failed():
-	if life:
-		life.resources_failed()
+	life.resources_failed()
 	state = "resource_error"
 	settle("resources")
 
@@ -74,8 +63,7 @@ func role_failure() -> String:
 
 func take_switch() -> bool:
 	var pending:bool = driver.route.pending
-	if life:
-		life.take_switch(pending)
+	life.take_switch(pending)
 	if phase!="playing" or not pending:
 		settle("switch")
 		return false
@@ -88,9 +76,8 @@ func take_switch() -> bool:
 func snapshot() -> Dictionary:
 	var checked:bool = phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)
 	var connected:bool = driver.check_role_connection() if checked else true
-	if life:
-		report_flags()
-		life.snapshot(connected,driver.active,driver.transfer,driver.resume_state.has("role"))
+	report_flags()
+	life.snapshot(connected,driver.active,driver.transfer,driver.resume_state.has("role"))
 	if not connected:
 		state = leave_roles()
 	if phase=="playing" and driver.active:
@@ -209,13 +196,11 @@ func perform(op:String,data:Dictionary):
 		"reconnect":
 			if phase!="disconnected":
 				return
-			if life:
-				life.resume(driver.route.pending)
+			life.resume(driver.route.pending)
 			state = "entering" if driver.route.pending else "reconnecting"
 			settle("resume")
 			var resumed:bool = await driver.resume_role()
-			if life:
-				life.resumed(resumed,not driver.resume_state.is_empty(),driver.fatal)
+			life.resumed(resumed,not driver.resume_state.is_empty(),driver.fatal)
 			if resumed:
 				state = "loading_region"
 			elif driver.fatal:
@@ -475,8 +460,7 @@ func perform(op:String,data:Dictionary):
 				interrupt_play()
 		"back_login":
 			if phase=="servers":
-				if life:
-					life.back_login()
+				life.back_login()
 				driver.drop()
 				driver.failure = ""
 				state = "guest"
@@ -490,7 +474,7 @@ func perform(op:String,data:Dictionary):
 				print("SERVER_UNAVAILABLE")
 				driver.failure = selected.get("error","")
 				return
-			var core_revision:int = life.start(true) if life else 0
+			var core_revision:int = life.start(true)
 			state = "authenticating"
 			settle("server")
 			driver.failure = ""
@@ -503,9 +487,8 @@ func perform(op:String,data:Dictionary):
 			var accepted:bool = await driver.open_server(identity)
 			if revision!=login_revision:
 				return
-			if life:
-				report_flags()
-				life.authenticated(core_revision,accepted,driver.gate.next_check>=0,not driver.roster.is_empty(),false)
+			report_flags()
+			life.authenticated(core_revision,accepted,driver.gate.next_check>=0,not driver.roster.is_empty(),false)
 			if accepted:
 				state = "creation" if driver.roster.is_empty() else "roster"
 			elif driver.gate.next_check>=0:
@@ -516,17 +499,16 @@ func perform(op:String,data:Dictionary):
 				state = "servers" if retry else "guest"
 			settle("server reply")
 		"login":
-			var core_revision:int = life.start(false) if life else 0
+			var core_revision:int = life.start(false)
 			state = "authenticating"
 			settle("login")
 			var revision := login_revision
 			var accepted:bool = await driver.login(data.user,data.password)
 			if revision!=login_revision:
 				return
-			if life:
-				report_flags(not driver.verified_account.is_empty() if accepted else null)
-				life.authenticated(core_revision,accepted,driver.gate.next_check>=0,not driver.roster.is_empty(),
-					true if driver.directory.failure else false)
+			report_flags(not driver.verified_account.is_empty() if accepted else null)
+			life.authenticated(core_revision,accepted,driver.gate.next_check>=0,not driver.roster.is_empty(),
+				true if driver.directory.failure else false)
 			if accepted:
 				if not driver.verified_account.is_empty():
 					state = "servers"
@@ -541,9 +523,8 @@ func perform(op:String,data:Dictionary):
 			settle("login reply")
 		"role_back","role_exit":
 			var waiting_roles:bool = phase=="authenticating" and driver.login_wait=="role_list_sent"
-			if life:
-				report_flags()
-				life.back(op=="role_exit")
+			report_flags()
+			life.back(op=="role_exit")
 			if waiting_roles:
 				login_revision += 1
 			if op=="role_back" and (waiting_roles or phase in ["roster","creation","role_error"]):
@@ -556,14 +537,12 @@ func perform(op:String,data:Dictionary):
 		"new_role":
 			if phase!="roster":
 				return
-			if life:
-				life.load_villages()
+			life.load_villages()
 			state = "loading_villages"
 			settle("villages")
 			var loaded:bool = await driver.load_villages()
-			if life:
-				report_flags()
-				life.villages_loaded(loaded)
+			report_flags()
+			life.villages_loaded(loaded)
 			state = "creation" if loaded else role_failure()
 			settle("villages reply")
 		"select","create":
@@ -572,21 +551,18 @@ func perform(op:String,data:Dictionary):
 			state = "creating" if op=="create" else "entering"
 			if op=="select":
 				var chosen:bool = driver.choose(data.get("index",-1))
-				if life:
-					life.select(driver.role_id if chosen else 0)
+				life.select(driver.role_id if chosen else 0)
 				if not chosen:
 					state = "roster"
 					settle("select")
 					return
 				driver.note_server()
 			else:
-				if life:
-					life.create()
+				life.create()
 				settle("create")
 				var created:bool = await driver.create_role(data)
-				if life:
-					report_flags()
-					life.created(created)
+				report_flags()
+				life.created(created)
 				if not created:
 					state = role_failure()
 					settle("created")
@@ -594,9 +570,8 @@ func perform(op:String,data:Dictionary):
 			state = "entering"
 			settle(op)
 			var entered:bool = await driver.enter()
-			if life:
-				report_flags()
-				life.entered(entered,driver.map_id,int(driver.spawn.x),int(driver.spawn.y))
+			report_flags()
+			life.entered(entered,driver.map_id,int(driver.spawn.x),int(driver.spawn.y))
 			if entered:
 				driver.verified_account = {}
 				driver.gate = driver.RoleGate.new()
@@ -605,8 +580,7 @@ func perform(op:String,data:Dictionary):
 				state = role_failure()
 			settle("entered")
 		"leave":
-			if life:
-				life.leave()
+			life.leave()
 			driver.drop()
 			state = "lost"
 			settle("leave")
@@ -618,8 +592,7 @@ func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
 	if phase!="loading_region":
 		return
 	var played:bool = loaded and await driver.begin_play()
-	if life:
-		life.finish_region(loaded,played,missing_pack,not map_error.is_empty())
+	life.finish_region(loaded,played,missing_pack,not map_error.is_empty())
 	if not played:
 		driver.drop()
 		driver.failure_title = map_title if not loaded else ""

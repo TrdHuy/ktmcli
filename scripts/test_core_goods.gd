@@ -97,14 +97,12 @@ func _initialize():
 	d.drop()
 	assert(not d.take_bag() and not d.item_hints)
 	d.free()
-	print("PASS goods driver ",ProjectSettings.get_setting("ktmcore/goods","script"))
+	print("PASS goods driver ","native")
 	quit()
 
 func check_orders(driver):
 	const Forge = preload("res://infra/network/driver/forge.gd")
 	const Submission = preload("res://infra/network/driver/submission.gd")
-	if driver.mode!="script":
-		assert(driver.bridge and driver.codec)
 	for code in Forge.COMMANDS:
 		for stones in [[],[7,8]]:
 			var order := {"command":code,"item":2,"currency":3,"kind":4,"recipe":5,"product":6,"stones":stones}

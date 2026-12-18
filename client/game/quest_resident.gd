@@ -1,11 +1,6 @@
 extends RefCounted
 
-const Coordinates = preload("res://game/world/coordinates.gd")
-const Core = preload("res://infra/network/driver/core_mode.gd")
-
-const POLL_MS := 100
-const TIMEOUT_MS := 3000
-const TALK := 50.0
+static var quest_resident_core := KtmQuestResident.new()
 
 var deadline := -1
 var poll_at := 0
@@ -24,6 +19,15 @@ func apply(next:Dictionary):
 	selected = next.selected
 	generation = next.generation
 	destination = next.destination
+# The core returns the next state, alone or beside a result.
+func applied(decided:Dictionary):
+	var next:Dictionary = decided.get("state",decided)
+	apply(next)
+	if not decided.has("state"):
+		return null
+	var result := decided.duplicate()
+	result.erase("state")
+	return result
 
 # NPC rows as [id, code, point, name]; nodes and zones have extra fields.
 static func resident_rows(units:Array) -> Array:
@@ -33,32 +37,8 @@ static func resident_rows(units:Array) -> Array:
 			rows.append([row[0],row[1],Vector2(row[3],row[4]),str(row[2])])
 	return rows
 
-func routed(label:String,native:Callable,script:Callable):
-	var core = Core.stateless("gameplay",&"KtmQuestResident")
-	if not core:
-		return script.call()
-	var decided:Dictionary = native.call(core,state())
-	var next:Dictionary = decided
-	var result = null
-	if decided.has("state"):
-		next = decided.state
-		result = decided.duplicate()
-		result.erase("state")
-	if Core.mode("gameplay")=="native":
-		apply(next)
-		return result
-	var original = script.call()
-	Core.check("gameplay",label,[result,next],[original,state()])
-	return original
-
 func reset():
-	routed("resident reset",func(core,npc): return core.reset(npc),script_reset)
-
-func script_reset():
-	deadline = -1
-	poll_at = 0
-	selected = -1
-	generation = -1
+	applied(quest_resident_core.reset(state()))
 
 static func nearest(units:Array,code:int,hero:Vector2,only:int=-1) -> Array:
 	var found := []
@@ -74,51 +54,10 @@ static func nearest(units:Array,code:int,hero:Vector2,only:int=-1) -> Array:
 	return found
 
 func interrupted(path:Array,current:int) -> bool:
-	return Core.route("gameplay",&"KtmQuestResident","resident interrupted",func(core):
-		return core.interrupted(state(),path.back() if path else null,current),script_interrupted.bind(path,current))
-
-func script_interrupted(path:Array,current:int) -> bool:
-	if generation!=-1 and generation!=current:
-		return true
-	if path.is_empty():
-		return false
-	return deadline>=0 or (selected!=-1 and path.back()!=destination)
+	return quest_resident_core.interrupted(state(),path.back() if path else null,current)
 
 func lookup(units:Array,code:int,hero:Vector2,current:int,pickup:bool,now:int) -> Dictionary:
-	return routed("resident lookup",func(core,npc): return core.lookup(npc,resident_rows(units),code,hero,current,pickup,now),
-		script_lookup.bind(units,code,hero,current,pickup,now))
-
-func script_lookup(units:Array,code:int,hero:Vector2,current:int,pickup:bool,now:int) -> Dictionary:
-	# After walking, resume the original NPC click, never a nearer namesake.
-	if selected!=-1 and hero.distance_to(destination)>1.0:
-		script_reset()
-		return {}
-	if now<poll_at:
-		return {"wait":true}
-	var row := nearest(units,code,hero,selected)
-	if row.is_empty():
-		if selected!=-1:
-			script_reset()
-			return {}
-		if pickup:
-			if deadline<0:
-				deadline = now+TIMEOUT_MS
-				generation = current
-			if now<deadline:
-				poll_at = now+POLL_MS
-				return {"wait":true}
-		script_reset()
-		return {"warning":"Không tìm thấy NPC tương ứng!"}
-	script_reset()
-	var point := Vector2(row[3],row[4])
-	if hero.distance_to(point)<=TALK:
-		return {"npc":row[0]}
-	return {"approach":row[0],"goal":Coordinates.approach(hero,point),"fallback":point}
+	return applied(quest_resident_core.lookup(state(),resident_rows(units),code,hero,current,pickup,now))
 
 func resume(id:int,current:int,goal:Vector2):
-	routed("resident resume",func(core,npc): return core.resume(npc,id,current,goal),script_resume.bind(id,current,goal))
-
-func script_resume(id:int,current:int,goal:Vector2):
-	selected = id
-	generation = current
-	destination = goal
+	applied(quest_resident_core.resume(state(),id,current,goal))

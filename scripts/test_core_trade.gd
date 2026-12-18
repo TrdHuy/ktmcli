@@ -2,7 +2,6 @@ extends SceneTree
 
 # Exchange window: invitations, answers, server lines, sheets and changes.
 # compare reports any C++ difference. native must pass the same UI flow.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Trade = preload("res://infra/network/driver/trade.gd")
 const Codec = preload("res://infra/network/driver/proto.gd")
 
@@ -10,8 +9,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var mode := Core.mode("trade")
-	assert((Trade.new().bridge!=null)==(mode!="script"))
+	var mode := "native"
 	preload("res://tests/exchange.gd").run(root,preload("res://game/field.gd"),preload("res://ui/trade.gd"),Trade,
 		preload("res://game/exchange.gd"),Codec)
 	var steps := sequences()

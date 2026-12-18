@@ -12,9 +12,10 @@ func _init():
 func compare(row:Dictionary,card,target,palettes:Array):
 	var id := int(row.id)
 	var element:int = target.element(factions,id)
+	var defeats:Array = KtmEquipment.new().tables().DEFEATS
 	if row.has("other"):
 		var other:int = target.element(factions,int(row.other))
-		assert((target.CONQUERS[element]==other)==row.beats)
+		assert((defeats[element]==other)==row.beats)
 		return
 	assert(element==row.element)
 	var visuals := {"factions":factions}

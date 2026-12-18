@@ -30,7 +30,7 @@ func emit_drop(frame:int):
 
 func read_packet(code:int,name:String) -> Dictionary:
 	var packet:PackedByteArray = sink.frames.pop_front()
-	sink.Wire.mask_range(packet,0,packet.size(),sink.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(packet,0,packet.size(),sink.Wire.MASK)
 	assert(packet.decode_u16(4)==code)
 	return sink.Proto.decode(name,packet.slice(11))
 

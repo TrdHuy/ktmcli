@@ -7,7 +7,7 @@ const Frame = preload("res://tests/social_wire.gd")
 class Sink extends Driver:
 	var sent := []
 	func write_frame(payload:PackedByteArray) -> Error:
-		Wire.mask_range(payload,0,payload.size(),Wire.MASK)
+		preload("res://tests/social_wire.gd").mask_range(payload,0,payload.size(),Wire.MASK)
 		sent.append([payload.decode_u16(4),payload.slice(11)])
 		return OK
 
@@ -58,5 +58,5 @@ func _initialize():
 	d.drop()
 	assert(not d.take_dialog() and not d.reply_bytes(selected) and not d.sent)
 	d.free()
-	print("PASS lua dialog driver ",ProjectSettings.get_setting("ktmcore/dialog","script"))
+	print("PASS lua dialog driver ","native")
 	quit()

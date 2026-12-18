@@ -129,5 +129,5 @@ func verify():
 	assert(not book.tabs and not book.snapshot() and not d.sent)
 	d.free()
 	host.free()
-	print("PASS welfare driver ",ProjectSettings.get_setting("ktmcore/welfare","script"))
+	print("PASS welfare driver ","native")
 	quit()

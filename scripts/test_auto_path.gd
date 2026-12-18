@@ -33,8 +33,7 @@ func verify():
 	enter(game,maps,0,Vector2(start[2],start[3]))
 	game.skill_buttons.mode = 1
 	game.combat.mode = 1
-	game.tasks.active = [{1:8,2:100,3:0}]
-	game.tasks.definitions = {"100":{"TargetType":7,"TargetNum":2,"TargetNPC":33}}
+	game.tasks.start({"100":{"TargetType":7,"TargetNum":2,"TargetNPC":33}},[{1:8,2:100,3:0}],[])
 	game.tracked = [{"id":100,"db":8,"goal":{"type":"gather","id":33,"map":maps[2]}}]
 	var first:Dictionary = game.follow_mini(100,8)
 	assert(first.quest_mount and not game.combat.mode and not game.skill_buttons.mode)

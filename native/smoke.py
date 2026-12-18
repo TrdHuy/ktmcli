@@ -1,4 +1,4 @@
-"""Stage an opt-in smoke scene in the one project, restore it after export."""
+"""Stage a smoke scene in the game project, restore it after export."""
 import argparse
 from contextlib import ExitStack
 from hashlib import sha256
@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,19 +49,7 @@ def run(target, contracts=False, frozen=False):
     with ExitStack() as stack:
         STAGE.mkdir()
         stack.callback(shutil.rmtree, STAGE)
-        cache = PROJECT / ".godot/extension_list.cfg"
-        if cache.exists():
-            stack.callback(cache.write_bytes, cache.read_bytes())
-        else:
-            stack.callback(cache.unlink, missing_ok=True)
-        for name in ("ktmbridge.gdextension", "probe.tscn"):
-            shutil.copy(ROOT / "native" / name, STAGE)
-        for pattern in ("*.so", "*.dylib", "*.wasm", "*.xcframework"):
-            for binary in OUT.glob(pattern):
-                if binary.is_dir():
-                    shutil.copytree(binary, STAGE / binary.name)
-                else:
-                    shutil.copy(binary, STAGE)
+        shutil.copy(ROOT / "native/probe.tscn", STAGE)
         if target != "host":
             config = PROJECT / "project.godot"
             presets = PROJECT / "export_presets.cfg"
@@ -77,9 +66,8 @@ def run(target, contracts=False, frozen=False):
             if target == "android":
                 options = options.replace("package/signed=true", "package/signed=false")
             presets.write_text(options)
-        # Load at engine startup instead of late in the editor import scan.
-        cache.parent.mkdir(exist_ok=True)
-        cache.write_text("res://infra/platform/core_probe/ktmbridge.gdextension\n")
+        # The game bundles ktmcore itself. native/build.sh places the libraries.
+        subprocess.run([sys.executable, str(ROOT / "native/baseline.py")], check=True)
         godot("--import")
         output = godot("--scene", SCENE, "--quit-after", "30")
         if "KTMCORE_PASS api=1 platform=" not in output:
@@ -93,7 +81,6 @@ def run(target, contracts=False, frozen=False):
         if "PASS core TCP and WebSocket loopback" not in transport or "ERROR:" in transport:
             raise SystemExit("native transport loopback failed")
         if contracts or frozen:
-            import sys
             sys.path.insert(0, str(ROOT / "scripts"))
         if frozen:
             import json

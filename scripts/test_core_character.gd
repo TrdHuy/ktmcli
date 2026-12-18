@@ -3,14 +3,16 @@ extends SceneTree
 # Character updates from ktmcore state/updates against the GDScript originals:
 # funds, experience, stamina, portraits, professions, life and mana, relocation,
 # life refresh and monster health, on seeded payloads and shared rows.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Updates = preload("res://infra/network/driver/updates.gd")
+const UpdatesOld = preload("../out/baseline/infra/network/driver/updates.gd")
 const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+const SceneUpdatesOld = preload("../out/baseline/infra/network/driver/scene_updates.gd")
 const Identity = preload("res://infra/network/driver/identity.gd")
+const IdentityOld = preload("../out/baseline/infra/network/driver/identity.gd")
 const RUNS := 4000
 
-var mode := Core.mode("scene")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -52,7 +54,7 @@ func scene(rng:RandomNumberGenerator) -> Array:
 
 # Two copies with the same sharing between visible and network rows.
 func twin(rows:Array) -> Array:
-	var copy:Array = SceneUpdates.copies(rows[0],rows[1],rows[3],rows[4])
+	var copy:Array = SceneUpdatesOld.copies(rows[0],rows[1],rows[3],rows[4])
 	return [copy[0],copy[1],rows[2].duplicate(true),copy[2],copy[3]]
 
 func shared(rows:Array) -> Array:
@@ -78,17 +80,17 @@ func _initialize():
 			body = ":".join(parts).to_utf8_buffer()
 		var seen := []
 		var noted := []
-		expect(Updates.apply(command,body,a[0],a[1],seen),Updates.script_apply(command,body,b[0],b[1],noted),"apply %d"%command)
+		expect(Updates.apply(command,body,a[0],a[1],seen),UpdatesOld.script_apply(command,body,b[0],b[1],noted),"apply %d"%command)
 		expect([a[0],a[1],seen],[b[0],b[1],noted],"rows %d"%command)
 		var place := ":".join([str([5,6,8,9,0][rng.randi_range(0,4)]),number(rng),number(rng),number(rng)]).to_utf8_buffer()
-		expect(SceneUpdates.relocate(place,5,a[0],a[1],a[2]),SceneUpdates.script_relocate(place,5,b[0],b[1],b[2]),"relocate")
+		expect(SceneUpdates.relocate(place,5,a[0],a[1],a[2]),SceneUpdatesOld.script_relocate(place,5,b[0],b[1],b[2]),"relocate")
 		expect(a.slice(0,3),b.slice(0,3),"relocated rows")
 		var relife := Proto.encode("sprite_relife_data",{1:[5,6,11,12,13,14,0][rng.randi_range(0,6)],5:rng.randi_range(0,9),
 			6:rng.randi_range(0,9),7:rng.randi_range(0,9)})
-		expect(SceneUpdates.refresh(relife,5,a[0],a[1],a[3],a[4]),SceneUpdates.script_refresh(relife,5,b[0],b[1],b[3],b[4]),"refresh")
+		expect(SceneUpdates.refresh(relife,5,a[0],a[1],a[3],a[4]),SceneUpdatesOld.script_refresh(relife,5,b[0],b[1],b[3],b[4]),"refresh")
 		expect([a,shared(a)],[b,shared(b)],"refreshed rows")
 		var tested := Identity.new()
-		var plain := Identity.new()
+		var plain := IdentityOld.new()
 		for honors in [tested,plain]:
 			honors.catalog = {"3":{},"4":{},"x":{}}
 		var code:int = [50003,50067,50068,50069,50070,50122,50133,50130,50131,213][rng.randi_range(0,9)]
@@ -119,10 +121,10 @@ func _initialize():
 		var hp := rng.randi_range(0,3)
 		var limit := rng.randi_range(-1,9)
 		if a[3].has(id):
-			expect(SceneUpdates.monster_health(a[3],a[4],id,hp,limit),SceneUpdates.script_monster_health(b[3],b[4],id,hp,limit),"health")
+			expect(SceneUpdates.monster_health(a[3],a[4],id,hp,limit),SceneUpdatesOld.script_monster_health(b[3],b[4],id,hp,limit),"health")
 			expect([a,shared(a)],[b,shared(b)],"health rows")
 		var dead:PackedByteArray = [str(who),str(id)," 6 ","6:1","-5","x","2147483648"][rng.randi_range(0,6)].to_utf8_buffer()
-		expect(SceneUpdates.fall(dead,a[0],a[1],a[2]),SceneUpdates.script_fall(dead.get_string_from_utf8(),b[0],b[1],b[2]),"fall")
+		expect(SceneUpdates.fall(dead,a[0],a[1],a[2]),SceneUpdatesOld.script_fall(dead.get_string_from_utf8(),b[0],b[1],b[2]),"fall")
 		expect(a.slice(0,3),b.slice(0,3),"fallen rows")
 	if failures:
 		print("FAIL character %s %d of %d checks"%[mode,failures,checks])

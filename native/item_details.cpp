@@ -4,7 +4,6 @@
 #include <ktmcore/gameplay/item_details.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
-#include <godot_cpp/variant/callable.hpp>
 
 // Item tooltips from ktmcore gameplay/item_details ItemDetails. The host keeps
 // its tables; each call converts only the items the tooltip can name.
@@ -152,7 +151,7 @@ std::map<int,game::Faction> factions(const Dictionary& source) {
     return result;
 }
 
-game::DetailContext detail_context(const Dictionary& c,const Dictionary& worn,int64_t now,const Callable& milliseconds) {
+game::DetailContext detail_context(const Dictionary& c,const Dictionary& worn,int64_t now,const Dictionary& expiries) {
     game::DetailContext result;
     result.factions = factions(c.get("factions",Dictionary()));
     const Array reputation = c.get("reputation",Array());
@@ -206,10 +205,10 @@ game::DetailContext detail_context(const Dictionary& c,const Dictionary& worn,in
     result.sex = field(c,"sex",-1);
     result.wealth = int64_t(double(c.get("wealth",0)));
     result.now = now;
-    if (milliseconds.is_valid())
-        result.milliseconds = [milliseconds](std::string_view value) {
-            return int64_t(milliseconds.call(String::utf8(value.data(),int(value.size()))));
-        };
+    // Each expiry text the host read, with its time in milliseconds.
+    result.milliseconds = [expiries](std::string_view value) {
+        return int64_t(expiries.get(String::utf8(value.data(),int(value.size())),0));
+    };
     const Array learned = c.get("learned",Array());
     for (int i = 0; i < learned.size(); ++i) {
         const Dictionary row = learned[i];
@@ -266,7 +265,7 @@ protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("configure","sets","levels"),&KtmItemDetails::configure);
         ClassDB::bind_method(D_METHOD("details","row","worn","items","symbols","context","shop","rating","spells","now",
-                                      "milliseconds"),&KtmItemDetails::details);
+                                      "expiries"),&KtmItemDetails::details);
     }
 public:
     // sets: [{SuiteID, Name, Head..Pendant, ListActive}], levels: {rank: {UpgardeExp}}
@@ -296,7 +295,7 @@ public:
     // {} for an unknown item, else {main: card, other: card or {}}.
     Dictionary details(const Dictionary& row,const Dictionary& worn,const Dictionary& items,const Dictionary& symbols,
                        const Dictionary& context,const Dictionary& shop,const Variant& rating_object,
-                       const Variant& spell_object,int64_t now,const Callable& milliseconds) {
+                       const Variant& spell_object,int64_t now,const Dictionary& expiries) {
         Dictionary result;
         const auto* rating = rating_from(rating_object);
         if (!rating) return result;
@@ -336,7 +335,7 @@ public:
             offer = value;
         }
         auto selected = bag_item(row,-1);
-        const auto c = detail_context(context,worn,now,milliseconds);
+        const auto c = detail_context(context,worn,now,expiries);
         auto pair = details.details(selected,c,offer ? &*offer : nullptr);
         if (!pair) return result;
         result["main"] = card(pair->main);

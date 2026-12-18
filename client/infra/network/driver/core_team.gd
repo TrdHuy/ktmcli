@@ -9,7 +9,6 @@ const TIPS := ["","Tạo nhóm thành công!","Đối phương từ chối lời
 	"%s muốn xin vào nhóm.","Bạn đã gia nhập nhóm thành công.","Không thể thêm thành viên khi nhóm đã đầy!",
 	"Bạn bị trục xuất khỏi nhóm.","%s bị trục xuất khỏi nhóm.","%s đã rời nhóm.","%s đã gia nhập nhóm."]
 
-var mode := ""
 var bridge:RefCounted
 var encoder:RefCounted
 var compact_id = null
@@ -18,67 +17,43 @@ var requested := false
 var received := false
 
 func _init():
-	mode = str(ProjectSettings.get_setting("ktmcore/team","script"))
-	if mode in ["compare","native"]:
-		if not ClassDB.class_exists(&"KtmTeam") or not ClassDB.class_exists(&"KtmContacts"):
-			push_error("KTM_TEAM missing extension")
-			return
-		bridge = ClassDB.instantiate(&"KtmTeam")
-		encoder = ClassDB.instantiate(&"KtmContacts")
+	bridge = KtmTeam.new()
+	encoder = KtmContacts.new()
 
 func packet(action:String,other:int,group:int) -> Array:
-	if not encoder:
-		return request(action,other,group)
 	var result:Array = encoder.team_request(action,other,group)
-	if mode=="compare":
-		var original := request(action,other,group)
-		if original!=result:
-			push_error("KTM_TEAM mismatch request")
-		result = original
 	if not requested and result:
-		print("KTM_TEAM ",mode," REQUEST")
+		print("KTM_TEAM native REQUEST")
 		requested = true
 	return result
 
 func dismiss():
-	if bridge:
-		bridge.dismiss()
+	bridge.dismiss()
 	super.dismiss()
 
 func clear():
 	super.clear()
-	if bridge:
-		bridge.clear()
-		bridge.snapshot()
+	bridge.clear()
+	bridge.snapshot()
 	compact_id = null
 	received = false
 
 func take_invite(sender:int,serial:int) -> Dictionary:
-	if not bridge:
-		return super.take_invite(sender,serial)
 	var reply:Dictionary = bridge.take_invite(sender,serial)
 	var state:Dictionary = bridge.snapshot(true)
-	if mode=="compare":
-		var original := super.take_invite(sender,serial)
-		if reply!=original or (state and state.invite!=invite):
-			push_error("KTM_TEAM mismatch invitation")
-		return original
 	if state:
 		show_invite(state.invite)
 		changed = true
 	return reply
 
 func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
-	if not bridge:
-		super.ingest(code,data,me,peers)
-		return
 	# Login assigns id/leader directly. A binding alone is not a received packet.
 	bridge.bind_group(id,leader)
 	# After 50017 the host seeds a local member from the current character.
 	if compact_id==null and members.has(me) and not members[me].has("outfit"):
 		compact_id = me
 		bridge.local(me,members[me])
-	var targets := peers.duplicate(true) if mode=="compare" and code in [50022,50026] else peers
+	var targets := peers
 	var row
 	if code in [50016,50017,50019,50022,50025,50026]:
 		bridge.text(code,data.get_string_from_utf8(),me,targets)
@@ -106,21 +81,8 @@ func ingest(code:int,data:PackedByteArray,me:int,peers:Dictionary={}):
 					live[compact_id].erase(key)
 		var message:String = TIPS[state.tip]
 		state.tip = (message%state.name if "%s" in message else message) if message else tip
-	if mode=="compare":
-		var pending := changed
-		changed = false
-		super.ingest(code,data,me,peers)
-		if changed==state.is_empty() or targets!=peers or (state and not matches_state(state)):
-			push_error("KTM_TEAM mismatch packet "+str(code))
-		changed = changed or pending
-	elif state:
+	if state:
 		apply_state(state)
-
-func matches_state(state:Dictionary) -> bool:
-	return state.id==id and state.leader==leader and state.members==roster() \
-		and state.requests==applicants and state.invite==invite and state.tip==tip \
-		and state.has("live")== (listing!=null) and state.get("live",state.members)==members \
-		and (not state.has("show_team") or show_team)
 
 func apply_state(state:Dictionary):
 	id = state.id
@@ -145,6 +107,6 @@ func show_invite(current:Dictionary):
 func snapshot() -> Dictionary:
 	var view := super.snapshot()
 	if not announced and received and view:
-		print("KTM_TEAM ",mode," SNAPSHOT")
+		print("KTM_TEAM native SNAPSHOT")
 		announced = true
 	return view

@@ -74,5 +74,5 @@ func verify():
 	expected.clear()
 	assert(expected.snapshot()==team.snapshot())
 	driver.free()
-	print("PASS team driver ",ProjectSettings.get_setting("ktmcore/team","script")," ",count)
+	print("PASS team driver ","native"," ",count)
 	quit()

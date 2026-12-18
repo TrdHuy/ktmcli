@@ -74,7 +74,7 @@ func verify():
 		assert(d.resume_state.is_empty()==(code not in ["","-2","-11006"]))
 		d.free()
 	check_direct()
-	print("PASS server switch driver ",ProjectSettings.get_setting("ktmcore/server_switch","script"))
+	print("PASS server switch driver ","native")
 	quit()
 
 # Command 14000 carries an address. It is followed only with direct_servers,

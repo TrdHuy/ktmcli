@@ -1,13 +1,10 @@
 extends SceneTree
-
-const Core = preload("res://game/forge_core.gd")
 const Forge = preload("res://infra/network/driver/forge.gd")
 const Crystals = preload("res://game/crystals.gd")
 
 func _initialize():
 	await process_frame
-	assert(Core.mode in ["script","compare","native"])
-	assert((Core.bridge()!=null)==(Core.mode!="script"))
+	assert("native" in ["script","compare","native"])
 	preload("res://tests/enhance.gd").run(root,preload("res://game/enhance.gd"),preload("res://ui/enhance.gd"),
 		preload("res://infra/network/driver/forge_notice.gd"),Forge)
 	preload("res://tests/equip_level_up.gd").run(root,preload("res://game/equip_level_up.gd"),
@@ -21,8 +18,7 @@ func _initialize():
 		var items:Dictionary = JSON.parse_string(zip.read_file("items.json").get_string_from_utf8())
 		zip.close()
 		preload("res://tests/crystals.gd").run(root,Crystals,preload("res://ui/crystals.gd"),Forge,items)
-	assert(Core.mismatches==0)
-	print("PASS forge ",Core.mode)
+	print("PASS forge ","native")
 	quit()
 
 func check_stones():

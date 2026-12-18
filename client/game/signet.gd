@@ -1,10 +1,9 @@
 extends RefCounted
 
-const Core = preload("res://game/forge_core.gd")
-
 const STONE := 506
 const MAX_SLOTS := 15
 const Selection = preload("res://game/forge_selection.gd")
+static var forge_core := KtmForge.new()
 var owner := 0
 var hidden := {}
 var opened := false
@@ -65,60 +64,10 @@ func quantity() -> int:
 	return count
 
 func order() -> Dictionary:
-	var bridge := Core.bridge()
-	if not bridge:
-		return script_order()
-	var actual:Dictionary = bridge.submit(50075,selection(),{},{},{})
-	if Core.mode=="native":
-		return actual
-	var expected := script_order()
-	Core.compare("signet.order",actual,expected)
-	return expected
-
-func script_order() -> Dictionary:
-	if target==-1:
-		return {"warning":"Hãy đặt vào Ngũ Hành Ấn!"}
-	if quantity()<=0:
-		return {"warning":"Hãy đặt vào Ngũ Hành Hồn Thạch!"}
-	var ids := []
-	for i in MAX_SLOTS:
-		if slots.has(i):
-			ids.append(slots[i])
-	return {"order":{"command":50075,"item":target,"stones":ids,"kind":kind}}
+	return forge_core.submit(50075,selection(),{},{},{})
 
 func preview(levels:Dictionary) -> String:
-	var bridge := Core.bridge()
-	if not bridge:
-		return script_preview(levels)
-	var actual:String = bridge.preview(selection(),levels)
-	if Core.mode=="native":
-		return actual
-	var expected := script_preview(levels)
-	Core.compare("signet.preview",actual,expected)
-	return expected
-
-func script_preview(levels:Dictionary) -> String:
-	if target==-1 or not stock[target].get(14) is Dictionary:
-		return ""
-	var parts := preload("res://game/rating.gd").signet_fields(stock[target][14],kind)
-	if parts.size()<2:
-		return ""
-	var level := parts[0]
-	var xp := parts[1]
-	if not levels.has(str(level)):
-		return ""
-	var current := "+%d (%d/%d)"%[level,xp,int(levels[str(level)].UpgardeExp)]
-	xp += quantity()*10
-	while levels.has(str(level)):
-		var cost := int(levels[str(level)].UpgardeExp)
-		# The last row has zero cost and no following level.
-		if cost<=0:
-			return current
-		if xp<cost:
-			return "%s => +%d (%d/%d)"%[current,level,xp,cost]
-		xp -= cost
-		level += 1
-	return current
+	return forge_core.preview(selection(),levels)
 
 static func entry(row:Dictionary,items:Dictionary) -> Dictionary:
 	var item:Dictionary = items[str(row[2])]

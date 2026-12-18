@@ -161,7 +161,7 @@ func verify():
 	await session.perform("submit_editor",item)
 	assert(driver.frames==1)
 	var packet:PackedByteArray = driver.capture
-	driver.Wire.mask_range(packet,0,packet.size(),driver.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(packet,0,packet.size(),driver.Wire.MASK)
 	assert(packet.decode_u16(4)==50000 and packet.decode_u32(0)==packet.size()-4)
 	assert(driver.Envelope.decrypt(packet.slice(11),driver.local_envelope)=="Thử 42".to_utf8_buffer())
 	assert(ui.drain().is_empty())

@@ -1850,7 +1850,7 @@ func compare_gear(path:String):
 				preload("res://game/item_details.gd"),preload("res://game/calendar.gd"))
 			preload("res://tests/forge_reference.gd").appearance(appearance,gear,wardrobe,goods,row)
 			assert(inventory.enhanceable(item)==row.enhanceable)
-			assert(inventory.is_refined(item)==row.refined)
+			assert(inventory.refined.has(int(item.ItemID))==row.refined)
 			assert(inventory.limit(item)==row.limit)
 			var forge := int(row.id)%17
 			assert(rating.label(item,forge)==row.label,str(row.id))
@@ -3782,15 +3782,15 @@ func check_gameplay_baseline():
 	var tasks = preload("res://game/tasks.gd").new()
 	assert(not tasks.ready({2:123,3:100}))
 	for kind in [0,8,9]:
-		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":5}}
+		tasks.start({"123":{"TargetType":kind,"TargetNum":5}},[],[])
 		for value in [0,1,2]:
 			assert(tasks.ready({2:123,3:value})==(value>=1))
 	for kind in [1,2,3,4,5,6,7,10,11,12]:
-		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":5}}
+		tasks.start({"123":{"TargetType":kind,"TargetNum":5}},[],[])
 		for value in [4,5,6]:
 			assert(tasks.ready({2:123,3:value})==(value>=5))
 	for kind in [-1,999]:
-		tasks.definitions = {"123":{"TargetType":kind,"TargetNum":1}}
+		tasks.start({"123":{"TargetType":kind,"TargetNum":1}},[],[])
 		assert(not tasks.ready({2:123,3:100}))
 	var bag = preload("res://game/inventory.gd").new()
 	for empty in [null,[]]:
@@ -3840,9 +3840,9 @@ func check_packet_contract(folder:String):
 		for index in range(n+start+8):
 			data.append((37*index+11)&255)
 		var original := data.duplicate()
-		Wire.mask_range(data,start,n,key)
+		preload("res://tests/social_wire.gd").mask_range(data,start,n,key)
 		assert(data==line.get_slice("=",1).strip_edges().hex_decode())
-		Wire.mask_range(data,start,n,key)
+		preload("res://tests/social_wire.gd").mask_range(data,start,n,key)
 		assert(original==data)
 		cases += 1
 	assert(cases==126)
@@ -4188,8 +4188,17 @@ func check_camp():
 	print("PASS invitation cap, wine buff, nearby wood and exclusion until restart")
 
 class WalkableLoot:
-	func walkable(p:Vector2):
-		return p.x<=200
+	const SIDE := 64
+	var mask := PackedByteArray()
+	func _init():
+		# The first ten columns, x below 200, are open.
+		mask.resize(SIDE*SIDE)
+		for i in SIDE*10:
+			mask[i] = 1
+	func ground() -> Array:
+		return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func walkable(point:Vector2) -> bool:
+		return KtmNavigation.new().walkable(ground(),point)
 
 func check_loot():
 	preload("res://tests/drop_queue.gd").run(preload("res://infra/network/session.gd"),preload("res://tests/social_wire.gd"),preload("res://game/loot.gd"))
@@ -5195,7 +5204,7 @@ func check_prayer():
 	panel.free()
 
 func check_draw():
-	preload("res://tests/prize_draw.gd").run(root,preload("res://game/prize_draw.gd"),preload("res://ui/prize_draw.gd"),preload("res://infra/network/session.gd"))
+	preload("res://tests/prize_draw.gd").run(root,preload("res://game/prize_draw.gd"),preload("res://ui/prize_draw.gd"),preload("res://infra/network/session.gd"),preload("res://infra/network/driver/core_special_events.gd"))
 	const Proto = preload("res://infra/network/driver/proto.gd")
 	var model = preload("res://game/prize_draw.gd").new()
 	var panel = preload("res://ui/prize_draw.gd").new()
@@ -5259,7 +5268,7 @@ func check_rounds():
 	panel.free()
 
 func check_shells():
-	preload("res://tests/shells.gd").run(root,preload("res://game/shells.gd"),preload("res://ui/shells.gd"),preload("res://infra/network/driver/shells.gd"),preload("res://infra/network/session.gd"))
+	preload("res://tests/shells.gd").run(root,preload("res://game/shells.gd"),preload("res://ui/shells.gd"),preload("res://infra/network/driver/shells.gd"),preload("res://infra/network/session.gd"),preload("res://infra/network/driver/core_special_events.gd"))
 	const Shells = preload("res://game/shells.gd")
 	const Packet = preload("res://infra/network/driver/shells.gd")
 	assert(Shells.item_name({},746)=="[lb]]")
@@ -6192,7 +6201,9 @@ func check_packs():
 func check_login_view():
 	preload("res://tests/server_switch.gd").run(root,preload("res://infra/network/session.gd"),
 		SwitchSession,preload("res://tests/social_wire.gd"))
-	preload("res://tests/play_refusal.gd").run(root,preload("res://infra/network/session.gd"),SwitchSession)
+	preload("res://tests/play_refusal.gd").run(root,preload("res://infra/network/session.gd"),SwitchSession,
+		preload("res://app/client_dialog.gd"),preload("res://infra/network/driver/proto.gd"),
+		preload("res://tests/server_switch.gd"),preload("res://tests/social_wire.gd"))
 	preload("res://tests/role_manager.gd").run(root,preload("res://infra/network/session.gd"),CreationSession,
 		preload("res://ui/account/login/form.gd"),preload("res://app/flow.gd"),preload("res://infra/network/driver/proto.gd"))
 	var roles = preload("res://infra/network/session.gd").new()

@@ -5,13 +5,13 @@ extends SceneTree
 # compare: every phase step reports a C++ difference as a mismatch error.
 # native: the phases taken from C++ must equal a GDScript-only session fed
 # with the same outcomes.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Session = preload("res://infra/network/session.gd")
+const SessionOld = preload("../out/baseline/infra/network/session.gd")
 const OPS := ["login","login","server","server","back_login","role_back","role_exit","new_role","select","select",
 	"create","create","enter","enter","leave","reconnect","reconnect","title","snapshot","snapshot","switch",
 	"region","region","region","resources"]
 
-var mode := Core.mode("session")
+var mode := "native"
 var checks := 0
 var phases := {}
 
@@ -89,7 +89,7 @@ class Driver:
 		return not coin(3)
 
 func session(seed_value:int,core:bool) -> Node:
-	var result = Session.new()
+	var result = Session.new() if core else SessionOld.new()
 	result.driver.free()
 	var driver := Driver.new()
 	driver.rng.seed = seed_value
@@ -98,8 +98,6 @@ func session(seed_value:int,core:bool) -> Node:
 	listing.rng = driver.rng
 	driver.directory = listing
 	result.driver = driver
-	if not core:
-		result.life = null
 	root.add_child(result)
 	return result
 
@@ -107,7 +105,6 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	assert((Core.create("session",&"KtmLifecycle")!=null)==(mode!="script"))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9137
 	for walk in 60:

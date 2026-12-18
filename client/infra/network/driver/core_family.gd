@@ -10,7 +10,7 @@ func snapshot() -> Dictionary:
 	return core.publish(super.snapshot())
 
 func request(intent:Dictionary,role:int,member:int,tips:Array) -> Array:
-	if not core.bridge or intent.action!="join":
+	if intent.action!="join":
 		return super.request(intent,role,member,tips)
 	var packet:Array = core.bridge.join(role,member,intent.id)
 	var note := ""
@@ -18,20 +18,11 @@ func request(intent:Dictionary,role:int,member:int,tips:Array) -> Array:
 		note = ["","Hãy chọn một gia tộc!","Bạn có gia tộc, không thể gia nhập gia tộc khác!",
 			"Gia tộc này đã đầy, hãy chọn một gia tộc khác!"][packet[0]]
 		packet = []
-	if core.mode=="compare":
-		var messages := []
-		var original := super.request(intent,role,member,messages)
-		core.check(packet==original and messages==([note] if note else []),"join")
-		tips.append_array(messages)
-		return original
 	if note:
 		tips.append(note)
 	return packet
 
 func receive(code:int,body:PackedByteArray,tips:Array=[]):
-	if not core.bridge:
-		super.receive(code,body,tips)
-		return
 	var payload
 	match code:
 		50092:
@@ -63,14 +54,6 @@ func receive(code:int,body:PackedByteArray,tips:Array=[]):
 	var view:Dictionary = core.bridge.receive(code,payload)
 	if view:
 		core.received = true
-	if core.mode=="compare":
-		var previous := pending
-		pending = {}
-		super.receive(code,body,tips)
-		core.check(view==pending,"cache "+str(code))
-		if not pending:
-			pending = previous
-		return
 	if not view:
 		return
 	pending = view

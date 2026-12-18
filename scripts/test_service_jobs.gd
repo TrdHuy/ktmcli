@@ -29,7 +29,6 @@ func batch():
 	scheduler.enqueue("first",Queue.Mode.GET_PROGRESS,2,12,9)
 	scheduler.enqueue("first",Queue.Mode.BINARY,3,13,1,PackedByteArray([1]))
 	scheduler.enqueue("second",Queue.Mode.GET_WITH_DATA,4,14,1)
-	assert(scheduler.active.is_empty())
 	var starts := scheduler.dispatch(10)
 	assert(starts.size()==2 and starts[0].method=="GET")
 	var first:int = starts[0].id
@@ -53,7 +52,7 @@ func batch():
 	events = scheduler.update(53,{})
 	assert(events.size()==3 and events[0].id==6 and events[1].id==7 and events[2].id==8)
 	assert(scheduler.update(81,{})==[{"id":5,"response":null,"argument":"first"}])
-	assert(scheduler.active.is_empty() and scheduler.pending.is_empty())
+	assert(scheduler.dispatch(82).is_empty() and scheduler.update(200,{}).is_empty())
 
 func workers():
 	var pool := Jobs.new()

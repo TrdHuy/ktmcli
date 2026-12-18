@@ -1,9 +1,8 @@
 extends RefCounted
 
-const Commerce = preload("res://game/commerce.gd")
-
 const Bag = preload("res://game/bag_items.gd")
 const Format = preload("res://game/tasks.gd")
+static var commerce_core := KtmCommerce.new()
 const CAPACITY := 10
 
 static func cells(data:Dictionary,items:Dictionary,context:Dictionary) -> Dictionary:
@@ -36,15 +35,8 @@ static func screen(game,session:Dictionary,context:Dictionary={}) -> Dictionary:
 	var data:Dictionary = session.trade.duplicate()
 	if not data.open:
 		return data
-	var bridge := Commerce.bridge()
 	var selection := {}
-	if bridge:
-		selection = bridge.exchange(data,session.money,game.items)
-	if not bridge or Commerce.mode=="compare":
-		var expected := project(data,session.money,game.items)
-		if bridge:
-			Commerce.compare("exchange",selection,expected)
-		selection = expected
+	selection = commerce_core.exchange(data,session.money,game.items)
 	data.merge(selection,true)
 	data.bag = inventory(game,context)
 	data.mine = display_slots(game,data.mine,context)

@@ -3,8 +3,8 @@ extends SceneTree
 # Stall poses from ktmcore gameplay/commerce StallPoses against the GDScript
 # record: new, renamed and closed stalls, players who left or died, and the
 # stops applied to each player's posture and motion.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Poses = preload("res://game/stall_poses.gd")
+const PosesOld = preload("../out/baseline/game/stall_poses.gd")
 const RUNS := 3000
 
 class Mover:
@@ -21,7 +21,7 @@ class Posture:
 		cancels += 1
 		seated = false
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -66,7 +66,7 @@ func _initialize():
 		var plain := players(rng,seed)
 		var copy := vendors.duplicate()
 		Poses.update(vendors,nearby,tested)
-		Poses.script_update(copy,nearby,plain)
+		PosesOld.script_update(copy,nearby,plain)
 		checks += 1
 		var after := record(tested)
 		if vendors!=copy or after!=record(plain):

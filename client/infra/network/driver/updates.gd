@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Core = preload("res://infra/network/driver/core_mode.gd")
+static var character_core := KtmCharacter.new()
 
 const PORTRAIT := 50055
 const STAMINA := 50056
@@ -8,21 +8,9 @@ const PROFESSION := 50057
 
 # ktmcore/scene: every update is decided by ktmcore state/updates, which
 # returns the field writes. Rows are shared with the scene, so they are
-# written in place. compare runs the core on copies and checks the rows.
+# written in place.
 static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections=null) -> Array:
-	var core = Core.stateless("scene",&"KtmCharacter")
-	if not core:
-		return script_apply(command,body,player,others,inspections)
-	if Core.mode("scene")=="native":
-		return core_apply(core,command,body,player,others,inspections)
-	var mine := player.duplicate(true)
-	var theirs := others.duplicate(true)
-	var seen = [] if inspections!=null else null
-	var decided := core_apply(core,command,body,mine,theirs,seen)
-	var original := script_apply(command,body,player,others,inspections)
-	Core.check("scene","update %d"%command,[decided,mine,theirs,seen],
-		[original,player,others,inspections.slice(inspections.size()-seen.size()) if seen!=null else null])
-	return original
+	return core_apply(character_core,command,body,player,others,inspections)
 
 # writes: [kind (0 role or player, 1 monster), id, path, value]
 static func write(writes:Array,player:Dictionary,peers:Dictionary,bots:Dictionary={},monsters:Dictionary={}):
@@ -60,58 +48,6 @@ static func core_apply(core:RefCounted,command:int,body:PackedByteArray,player:D
 			6: notices.append("Kinh nghiệm +%d"%gain[1])
 			_: notices.append({"currency":gain[0],"amount":gain[1]})
 	return notices
-
-static func script_apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections=null) -> Array:
-	if player.is_empty():
-		return []
-	if command in [138,170]:
-		return funds(command,body,player)
-	if command==141:
-		return experience(body,player)
-	if command==166:
-		resources(body,player,others)
-		return []
-	if command not in [PORTRAIT,STAMINA,PROFESSION]:
-		return []
-	var fields := body.get_string_from_utf8().split(":")
-	var needed := 3 if command==PROFESSION else 2
-	if fields.size()<needed:
-		return []
-	var values:Array[int] = []
-	for i in needed:
-		var token := fields[i].strip_edges()
-		if not token.is_valid_int():
-			return []
-		var number := token.to_int()
-		if number < -2147483648 or number > 2147483647:
-			return []
-		values.append(number)
-	var key := values[0]
-	var value := values[1]
-	var notices := []
-	match command:
-		PORTRAIT:
-			if inspections!=null:
-				inspections.append([PORTRAIT,key,value])
-			if key==player[1]:
-				player[24] = value
-			elif others.has(key):
-				others[key][24] = value
-		STAMINA:
-			if key>player[22]:
-				notices.append("Tinh lực +%d"%int32_delta(key,player[22]))
-			if value>player[23]:
-				notices.append("Hoạt lực +%d"%int32_delta(value,player[23]))
-			player[22] = key
-			player[23] = value
-		PROFESSION:
-			if player[56]!=null and player[56].has(key):
-				player[56][key][2] = value
-				player[56][key][3] = values[2]
-	return notices
-
-static func int32_delta(current:int,previous:int) -> int:
-	return ((current-previous+0x80000000)&0xffffffff)-0x80000000
 
 static func experience(body:PackedByteArray,player:Dictionary) -> Array:
 	var fields := body.get_string_from_utf8().split(":")

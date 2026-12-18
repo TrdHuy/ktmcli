@@ -3,12 +3,12 @@ extends SceneTree
 # The NPC shortcut from ktmcore gameplay/interactions against the GDScript
 # shortcut: nearest label, taps on stale labels, talk range, walking up and
 # resuming, joystick take-over, guards, and the scene effects of each click.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const NpcShortcut = preload("res://game/npc_shortcut.gd")
+const NpcShortcutOld = preload("../out/baseline/game/npc_shortcut.gd")
 const RUNS := 120
 const STEPS := 220
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -25,9 +25,20 @@ class Crowd:
 	func watch(id:int,hero:Vector2,now:int): log.append(["watch",id,hero,now])
 
 class Terrain:
-	var blocked := {}
+	const SIDE := 64
+	var mask := PackedByteArray()
+	var blocked := {}:
+		set(cells):
+			blocked = cells
+			mask.resize(SIDE*SIDE)
+			mask.fill(1)
+			# A blocked cell covers two by two map cells.
+			for cell in cells:
+				for i in 4:
+					mask[(cell.x*2+i%2)*SIDE+cell.y*2+i/2] = 0
+	func ground() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return not blocked.has(Vector2i(point/40.0))
+		return KtmNavigation.new().walkable(ground(),point)
 
 # The scene a shortcut step reads and acts on.
 class Game:
@@ -78,11 +89,11 @@ func _initialize():
 	seed(9406)
 	for run in RUNS:
 		var tested := NpcShortcut.new()
-		var plain := NpcShortcut.new()
+		var plain := NpcShortcutOld.new()
 		var games := [Game.new(),Game.new()]
 		var blocked := {}
 		for i in 25:
-			blocked[Vector2i(rng.randi_range(-6,6),rng.randi_range(-6,6))] = true
+			blocked[Vector2i(rng.randi_range(0,8),rng.randi_range(0,8))] = true
 		both(games,func(game): game.terrain.blocked = blocked)
 		var now := 0
 		for step in STEPS:
@@ -93,7 +104,7 @@ func _initialize():
 				var ids := range(1,10)
 				ids.shuffle()
 				for i in rng.randi_range(0,6):
-					var row := [ids[i],rng.randi_range(1,3),"NPC %d"%i,rng.randi_range(-150,150),rng.randi_range(-150,150),0,
+					var row := [ids[i],rng.randi_range(1,3),"NPC %d"%i,rng.randi_range(0,300),rng.randi_range(0,300),0,
 						rng.randi_range(0,6)==0]
 					if rng.randi_range(0,8)==0:
 						row.append(1)
@@ -104,7 +115,7 @@ func _initialize():
 					game.sprites.crowd.units = units.duplicate(true)
 					game.sprites.crowd.generation = generation
 					game.display_queue.npcs.ids = order)
-			var hero := Vector2(rng.randi_range(-150,150),rng.randi_range(-150,150))
+			var hero := Vector2(rng.randi_range(0,300),rng.randi_range(0,300))
 			if tested.approaching and rng.randi_range(0,2):
 				hero = tested.destination+Vector2(rng.randf_range(-1.2,1.2),0)
 			var path := []
@@ -143,7 +154,7 @@ func _initialize():
 			expect(games[0].motion.path,games[1].motion.path,"path")
 			var order = games[0].display_queue.npcs.ids
 			expect(NpcShortcut.nearest(games[0].sprites.crowd.units,hero,order if order else null),
-				NpcShortcut.script_nearest(games[0].sprites.crowd.units,hero,order if order else null),"nearest")
+				NpcShortcutOld.script_nearest(games[0].sprites.crowd.units,hero,order if order else null),"nearest")
 	if failures:
 		print("FAIL npc_shortcut %s %d of %d checks"%[mode,failures,checks])
 		quit(1)

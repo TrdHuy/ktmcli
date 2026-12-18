@@ -42,7 +42,7 @@ class Session extends "res://infra/network/driver/session.gd":
 		return command!=reject
 
 func _initialize():
-	var mode := str(ProjectSettings.get_setting("ktmcore/entry","script"))
+	var mode := "native"
 	var total := 0
 	for compressed in [false,true]:
 		for reject in [0,104,12,105,106,688,124,50015]:

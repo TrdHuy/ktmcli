@@ -3,13 +3,13 @@ extends SceneTree
 # The seashell wheel from ktmcore gameplay/shells Shells against the
 # GDScript record: opens, repeated opens, bets, turns with their animation,
 # prizes and exchanges, the history limit and the reward and stage labels.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Shells = preload("res://game/shells.gd")
+const ShellsOld = preload("../out/baseline/game/shells.gd")
 const RUNS := 300
 const STEPS := 60
 const ITEMS := {"745":{"Name":"Rương [vàng]"},"746":{"Name":"Vỏ sò"},"186":{"Name":"Đá"}}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -43,11 +43,11 @@ func _initialize():
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 50072
 	var rewards := 0
-	expect(Shells.item_name({},746),Shells.script_item_name({},746),"item name")
-	expect(Shells.item_name(ITEMS,745),Shells.script_item_name(ITEMS,745),"escaped name")
+	expect(Shells.item_name({},746),ShellsOld.script_item_name({},746),"item name")
+	expect(Shells.item_name(ITEMS,745),ShellsOld.script_item_name(ITEMS,745),"escaped name")
 	for run in RUNS:
 		var tested := Shells.new()
-		var plain := Shells.new()
+		var plain := ShellsOld.new()
 		plain.mirror = null
 		var table := config(rng)
 		for step in STEPS:

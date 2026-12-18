@@ -3,13 +3,14 @@ extends SceneTree
 # Forge window events from ktmcore gameplay/bag ForgeEvent against the
 # GDScript record: owners, picks that went stale when the bag changed, and
 # submissions whose selection no longer matches the bag.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Selection = preload("res://game/forge_selection.gd")
+const SelectionOld = preload("../out/baseline/game/forge_selection.gd")
 const Grid = preload("res://game/bag_grid.gd")
+const GridOld = preload("../out/baseline/game/bag_grid.gd")
 const RUNS := 4000
 const ITEMS := {"10":{},"11":{},"12":{}}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -54,7 +55,7 @@ func _initialize():
 	var passed := 0
 	for run in RUNS:
 		var before := goods(rng)
-		var stock := Grid.script_stock(before,ITEMS)
+		var stock := GridOld.script_stock(before,ITEMS)
 		var ids := stock.keys()
 		var target:int = pick(rng,ids+[-1]) if ids else -1
 		var slots := {}
@@ -83,7 +84,7 @@ func _initialize():
 		var session := {"local_id":role,"goods":after}
 		var result:bool = Selection.check(event,session,ITEMS,target,slots,kind)
 		checks += 1
-		if result!=Selection.script_check(event,session,ITEMS,target,slots,kind):
+		if result!=SelectionOld.script_check(event,session,ITEMS,target,slots,kind):
 			failures += 1
 			if failures<=5:
 				push_error("forge_selection %s %s %s %s"%[event,target,slots,after])

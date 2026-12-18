@@ -1,7 +1,6 @@
 extends RefCounted
 
-const Core = preload("res://infra/network/driver/core_roles.gd")
-var bridge := Core.create()
+var bridge := KtmRoles.new()
 
 const COMMAND := 675
 const OUTDATED := "Phiên bản Client hiện tại đã cũ, hãy thoát game và tiến hành cập nhật để có trải nghiệm tốt nhất!"
@@ -10,8 +9,7 @@ var resources := 0
 var warning := false
 
 func configure(version:int,revision:String):
-	if bridge:
-		bridge.configure_release(version,revision)
+	bridge.configure_release(version,revision)
 	app = version
 	# Catalog revisions use vN. A scene fixture may not have a numeric
 	# revision. The server uses zero for an unparseable version.
@@ -21,27 +19,12 @@ func configure(version:int,revision:String):
 		resources = 0
 
 func report(role:int) -> String:
-	if bridge and Core.mode=="native":
-		return bridge.report(role)
-	var original := "%d:-1:%d:%d"%[role,app,resources]
-	if bridge:
-		Core.check("version report",bridge.report(role),original)
-	return original
+	return bridge.report(role)
 
 func receive(packet:PackedByteArray):
 	var text := packet.get_string_from_utf8()
-	var outdated:bool = bridge and bridge.outdated(text)
-	if bridge and Core.mode=="native":
-		warning = warning or outdated
-		return
-	var fields := text.split(":")
-	# A two-field echo of the current executable and resource versions
-	# is not an instruction to update, even when the app version is 1.
-	var requested := fields.size()==3 and fields[0].is_valid_int() and fields[0].to_int()==1
-	if bridge:
-		Core.check("version warning",outdated,requested)
-	if requested:
-		warning = true
+	var outdated:bool = bridge.outdated(text)
+	warning = warning or outdated
 
 func take_warning() -> String:
 	if not warning:

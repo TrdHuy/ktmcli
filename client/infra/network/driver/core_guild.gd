@@ -12,13 +12,9 @@ func snapshot() -> Dictionary:
 	return core.publish(super.snapshot())
 
 func request(intent:Dictionary,role:Dictionary,tips:Array) -> Array:
-	if not core.bridge or intent.action not in ["land","leave_list","leave_board","leave_land"]:
+	if intent.action not in ["land","leave_list","leave_board","leave_land"]:
 		return super.request(intent,role,tips)
 	var packet:Array = core.bridge.window(intent.action,role)
-	if core.mode=="compare":
-		var original := super.request(intent,role,tips)
-		core.check(original==packet,"window")
-		return original
 	match intent.action:
 		"land": opened = true
 		"leave_list": members = {}
@@ -29,8 +25,6 @@ func request(intent:Dictionary,role:Dictionary,tips:Array) -> Array:
 	return packet
 
 func receive(code:int,body:PackedByteArray,role:Dictionary,tips:Array) -> Array:
-	if not core.bridge:
-		return super.receive(code,body,role,tips)
 	var payload
 	if FORMS.has(code):
 		payload = Proto.decode(FORMS[code],Proto.unwrap(body),[1] if code==50101 else [])
@@ -49,14 +43,6 @@ func receive(code:int,body:PackedByteArray,role:Dictionary,tips:Array) -> Array:
 	var view:Dictionary = reply[0]
 	if view:
 		core.received = true
-	if core.mode=="compare":
-		var previous := pending
-		pending = {}
-		var original := super.receive(code,body,role,tips)
-		core.check(view==pending and reply[1]==original and reply[2]==role.get(6,0) and reply[3]==role.get(38,0),"cache "+str(code))
-		if not pending:
-			pending = previous
-		return original
 	if reply[2]!=role.get(6,0):
 		role[6] = reply[2]
 	if reply[3]!=role.get(38,0):

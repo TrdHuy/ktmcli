@@ -3,12 +3,12 @@ extends SceneTree
 # PK relations, nearby slots, closest enemies and target choice from ktmcore
 # state/relations against the GDScript originals on seeded rosters.
 # The slot list runs as a sequence: players move, leave and come back.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Relations = preload("res://game/relations.gd")
+const RelationsOld = preload("../out/baseline/game/relations.gd")
 const RUNS := 60
 const STEPS := 150
 
-var mode := Core.mode("scene")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -29,7 +29,7 @@ func _initialize():
 	var factions := {"1":{"Name":"Thiếu Lâm","Elemental":1},"2":{"Name":"Nga Mi","Elemental":3}}
 	for run in RUNS:
 		var tested := Relations.new()
-		var plain := Relations.new()
+		var plain := RelationsOld.new()
 		plain.mirror = null
 		expect(tested.mirror!=null,mode!="script","mirror")
 		var peers := {}
@@ -74,21 +74,21 @@ func _initialize():
 			expect(tested.candidate(data,players,hero,allowed,training,revive),
 				plain.script_candidate(data,players,hero,allowed,training,revive),"candidate")
 			expect(Relations.nearest_enemy(data,players,hero,allowed),
-				Relations.script_nearest_enemy(data,players,hero,allowed),"nearest")
+				RelationsOld.script_nearest_enemy(data,players,hero,allowed),"nearest")
 			for other in peers:
 				var challenged := rng.randi_range(0,4)==0
 				var teammate := rng.randi_range(0,4)==0
 				expect(Relations.classify(data.relation,peers[other],allowed,challenged,teammate),
-					Relations.script_classify(data.relation,peers[other],allowed,challenged,teammate),"classify")
+					RelationsOld.script_classify(data.relation,peers[other],allowed,challenged,teammate),"classify")
 				expect(Relations.enemy(data.relation,peers[other],allowed,challenged,teammate),
-					Relations.script_enemy(data.relation,peers[other],allowed,challenged,teammate),"enemy")
-				expect(Relations.attackable(data,other,allowed),Relations.script_attackable(data,other,allowed),"attackable")
+					RelationsOld.script_enemy(data.relation,peers[other],allowed,challenged,teammate),"enemy")
+				expect(Relations.attackable(data,other,allowed),RelationsOld.script_attackable(data,other,allowed),"attackable")
 				if players.has(other):
-					expect(Relations.alive(data,other,players[other]),Relations.script_alive(data,other,players[other]),"alive")
+					expect(Relations.alive(data,other,players[other]),RelationsOld.script_alive(data,other,players[other]),"alive")
 			var own := rng.randi_range(-1,3)
 			var foe := rng.randi_range(-1,3)
 			var kind:int = [-1,10,3][rng.randi_range(0,2)]
-			expect(Relations.camp_enemy(own,foe,kind),Relations.script_camp_enemy(own,foe,kind),"camp")
+			expect(Relations.camp_enemy(own,foe,kind),RelationsOld.script_camp_enemy(own,foe,kind),"camp")
 	if failures:
 		print("FAIL relations %s %d of %d checks"%[mode,failures,checks])
 		quit(1)

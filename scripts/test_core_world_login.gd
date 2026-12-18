@@ -99,5 +99,5 @@ func run():
 		elif scenario.begins_with("stale"):
 			assert(d.roster.is_empty() and d.resume_state.is_empty() and d.identity.is_empty())
 		d.free()
-	print("PASS world login ",ProjectSettings.get_setting("ktmcore/entry","script")," ",scenarios.size())
+	print("PASS world login ","native"," ",scenarios.size())
 	quit()

@@ -9,7 +9,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var mode = str(ProjectSettings.get_setting("ktmcore/resource_blocks","script"))
+	var mode = "native"
 	var folder := "user://content/"
 	DirAccess.make_dir_recursive_absolute(folder)
 	var path := folder+"smoke-%s-%s.tmp"%[OS.get_process_id(),Time.get_ticks_usec()]

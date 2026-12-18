@@ -121,11 +121,11 @@ func end_of_stream():
 	var first := fresh()
 	var second := fresh()
 	var command := Driver.Wire.encode(106,"1",42)
-	Driver.Wire.mask_range(command,0,command.size(),Driver.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(command,0,command.size(),Driver.Wire.MASK)
 	var expected := command.duplicate()
 	for i in expected.size():
 		expected[i] ^= 0x5a
-	Driver.Wire.mask_range(command,0,command.size(),0x5a)
+	preload("res://tests/social_wire.gd").mask_range(command,0,command.size(),0x5a)
 	assert(first.write(command)==OK and command==expected)
 	command.fill(0)
 	assert(first.peer.sent==[expected])
@@ -169,7 +169,7 @@ func dispatch():
 	packet.fill(0)
 	var sent:PackedByteArray = driver.socket.peer.sent[0]
 	assert(sent==copy)
-	Driver.Wire.mask_range(sent,0,sent.size(),Driver.Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(sent,0,sent.size(),Driver.Wire.MASK)
 	assert(sent.decode_u16(4)==106 and sent.decode_u32(7)==42 and sent[11]==49)
 	var joined := Frames.frame(100,"1:ok:0")+Frames.frame(106,"1")
 	assert(driver.parser.feed(joined.slice(0,3)).is_empty())
@@ -214,6 +214,12 @@ func dispatch():
 	driver.free()
 
 class Pending extends Driver:
+	var fake
+	# This case drives the socket by hand.
+	func new_link() -> Link:
+		var link := Link.new()
+		link.peer = fake
+		return link
 	func connect_qa() -> bool:
 		return await connect_local(12345)
 
@@ -227,13 +233,8 @@ func replaced():
 	root.add_child(driver)
 	driver.set_process(false)
 	var peer := Peer.new()
-	driver.socket.peer = peer
-	# Only this case injects a fake peer before connect_local. Select that
-	# peer for the synchronous open and restore the suite's transport at once.
-	var saved_tcp = ProjectSettings.get_setting("ktmcore/tcp",null)
-	ProjectSettings.set_setting("ktmcore/tcp",false)
+	driver.fake = peer
 	sign_in(driver)
-	ProjectSettings.set_setting("ktmcore/tcp",saved_tcp)
 	assert(peer.opened==1 and peer.sent.is_empty())
 	peer.status = StreamPeerTCP.STATUS_CONNECTED
 	await process_frame
@@ -294,7 +295,7 @@ func lobby_heartbeat():
 		assert(driver.check_role_connection())
 		assert(driver.timing.started.get(23,-1)>=before and peer.sent.size()==1)
 		var packet:PackedByteArray = peer.sent[0].duplicate()
-		Driver.Wire.mask_range(packet,0,packet.size(),Driver.Wire.MASK)
+		preload("res://tests/social_wire.gd").mask_range(packet,0,packet.size(),Driver.Wire.MASK)
 		assert(packet.decode_u16(4)==23)
 		var fields = Driver.Proto.decode("scclient_heart",packet.slice(11),[1,2,4])
 		assert(fields[1]==(role if role else -1) and fields[2]==64 and fields[4]>0)

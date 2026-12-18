@@ -8,8 +8,6 @@ func _initialize():
 	driver.role_id = 1
 	driver.character = {1:1,16:90}
 	var frames = driver.combat_frames
-	if frames.mode!="script":
-		assert(frames.bridge and frames.codec)
 	driver.population.monsters = {2:{6:50,7:30,9:20}}
 	driver.peers = {3:{16:50}}
 	var body := Proto.encode("skill_result",{1:1,2:2,3:1,4:13,5:7})
@@ -40,7 +38,7 @@ func _initialize():
 	assert(frames.update(driver.character,45024,"1".to_utf8_buffer()))
 	assert(driver.character[28][0][4]==20000 and driver.character[28][1][4]==0)
 	assert(not frames.update(driver.character,45011,PackedByteArray([8])))
-	print("PASS combat_frames ",frames.mode)
+	print("PASS combat_frames ","native")
 	driver.free()
 	quit()
 

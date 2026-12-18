@@ -36,7 +36,7 @@ func sent(action:int,panel:Rounds,session:Session,driver:Transport):
 	var intent:Dictionary = panel.events.pop_front()
 	assert(flow.decide(intent)=="rounds" and intent.action==action)
 	session.perform(intent.op,intent)
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50095 and driver.sent.slice(11).get_string_from_utf8()==str(action))
 
 func verify():

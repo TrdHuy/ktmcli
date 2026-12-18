@@ -3,13 +3,13 @@ extends SceneTree
 # Monster trace diagnostics from ktmcore gameplay/quest_trace against the
 # GDScript record: query parsing, player scoping, expiry, the log lines and
 # repeated targets. Lines are compared without their time stamp.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const QuestTrace = preload("res://game/quest_trace.gd")
+const QuestTraceOld = preload("../out/baseline/game/quest_trace.gd")
 const RUNS := 300
 const STEPS := 120
 const ROLES := ["6"," 6","6\t","0","-3","+6","00000000006","2147483647","2147483648","123456789012","abc",""]
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 var stamp := RegEx.create_from_string("^(\\[KTM\\d+\\]) [^ ]+Z ")
@@ -33,7 +33,7 @@ func _initialize():
 	var lines := 0
 	for run in RUNS:
 		var tested := QuestTrace.new()
-		var plain := QuestTrace.new()
+		var plain := QuestTraceOld.new()
 		var now := 0
 		for step in STEPS:
 			now += rng.randi_range(0,8000)

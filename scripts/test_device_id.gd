@@ -20,8 +20,11 @@ func _initialize():
 		var fresh := DeviceId.resolve("",PATH)
 		assert(DeviceId.valid(fresh) and fresh!=created)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
-	var driver = preload("res://infra/network/driver/session.gd").new()
-	assert(DeviceId.valid(driver.device) and driver.device==DeviceId.current())
-	driver.free()
+	var services = preload("res://infra/services.gd").new()
+	root.add_child(services)
+	await process_frame
+	var sent:String = services.connection.driver.device
+	assert(DeviceId.valid(sent) and sent==DeviceId.current())
+	services.free()
 	print("PASS device id")
 	quit()

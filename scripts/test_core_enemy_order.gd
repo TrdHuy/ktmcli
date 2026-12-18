@@ -2,11 +2,11 @@ extends SceneTree
 
 # Target list order from ktmcore gameplay/targeting against the GDScript
 # List.Sort model: short and long lists, truncated ties and repeated values.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const EnemyOrder = preload("res://game/enemy_order.gd")
+const EnemyOrderOld = preload("../out/baseline/game/enemy_order.gd")
 const RUNS := 4000
 
-var mode := Core.mode("battle")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -24,7 +24,7 @@ func _initialize():
 		var tested := rows.duplicate()
 		var plain := rows.duplicate()
 		EnemyOrder.sort(tested)
-		EnemyOrder.script_sort(plain)
+		EnemyOrderOld.script_sort(plain)
 		checks += 1
 		if tested!=plain:
 			failures += 1

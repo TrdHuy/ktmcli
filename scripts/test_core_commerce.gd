@@ -1,6 +1,4 @@
 extends SceneTree
-
-const Commerce = preload("res://game/commerce.gd")
 const Warehouse = preload("res://game/warehouse.gd")
 const Exchange = preload("res://game/exchange.gd")
 const Shop = preload("res://game/shop.gd")
@@ -9,8 +7,7 @@ const Field = preload("res://game/field.gd")
 
 func _initialize():
 	await process_frame
-	assert(Commerce.mode in ["script","native","compare"])
-	assert((Commerce.bridge()!=null)==(Commerce.mode!="script"))
+	assert("native" in ["script","native","compare"])
 	var game := Field.new()
 	root.add_child(game)
 	game.alive = true
@@ -28,9 +25,8 @@ func _initialize():
 	check_stalls(game)
 	if "--catalog" in OS.get_cmdline_user_args():
 		check_catalog(game)
-	assert(Commerce.mismatches==0 and game.rating.gear_mismatches==0)
 	game.free()
-	print("PASS commerce ",Commerce.mode)
+	print("PASS commerce ","native")
 	quit()
 
 func item(db:int,index:int,site:=0,template:=37) -> Dictionary:

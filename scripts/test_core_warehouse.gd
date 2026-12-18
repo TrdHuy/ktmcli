@@ -1,7 +1,6 @@
 extends SceneTree
 
 # Warehouse silver, item transfers, chat adverts and value replies.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Driver = preload("res://infra/network/driver/warehouse.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 
@@ -9,8 +8,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var mode := Core.mode("warehouse")
-	assert((Driver.new().bridge!=null)==(mode!="script"))
+	var mode := "native"
 	preload("res://tests/warehouse.gd").run(root,Driver,preload("res://game/warehouse.gd"),preload("res://ui/warehouse.gd"),Proto)
 	preload("res://tests/profile_gear.gd").run(root,preload("res://ui/profile.gd"),preload("res://game/profile_gear.gd"),
 		preload("res://infra/network/driver/bag_modify.gd"),Driver)

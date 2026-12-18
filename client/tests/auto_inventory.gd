@@ -93,7 +93,7 @@ static func run(root,Field,Merchant,Session):
 	state.role = 9
 	bag.clear()
 	game.reached = 97
-	game.tasks.active = [{2:97,3:0}]
+	game.tasks.start(game.tasks.definitions,[{2:97,3:0}],[])
 	game.objective = {"type":"monster","id":23}
 	state.auto_config[3] = {5:false}
 	state.drops = {11:{2:11,3:35,4:9,5:106,10:2}}

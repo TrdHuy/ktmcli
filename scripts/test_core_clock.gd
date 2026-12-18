@@ -2,9 +2,10 @@ extends SceneTree
 
 const Timing = preload("res://infra/network/driver/timing.gd")
 
+const TimingOld = preload("../out/baseline/infra/network/driver/timing.gd")
+
 func _initialize():
-	var mode := str(ProjectSettings.get_setting("ktmcore/clock","script"))
-	assert(mode in ["compare","native"])
+	var mode := "native"
 	var timer := Timing.new(-12345)
 	assert(timer.clock_bridge)
 	const EPOCH_MS := 63082281600000
@@ -29,7 +30,7 @@ func _initialize():
 		for i in 256:
 			var body := "7:%d:%d"%[i*12345,i*321]
 			var now := i*2111
-			var reference := Timing.new(resumed.local_minus_server)
+			var reference := TimingOld.new(resumed.local_minus_server)
 			if cmd==831:
 				resumed.clock_reply(7,body.to_utf8_buffer(),now)
 				reference.script_periodic(7,body,now)

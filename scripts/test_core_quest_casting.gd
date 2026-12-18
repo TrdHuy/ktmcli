@@ -3,9 +3,9 @@ extends SceneTree
 # Quest skill casts from ktmcore gameplay/tasks QuestCasting against the
 # GDScript record: queueing, stopping, resets that keep or free the wire
 # slot, and the checks that keep a delayed cast on one quest monster.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const QuestCasting = preload("res://game/quest_casting.gd")
-const Tasks = preload("res://game/tasks.gd")
+const QuestCastingOld = preload("../out/baseline/game/quest_casting.gd")
+const Tasks = preload("../out/baseline/game/tasks.gd")
 const RUNS := 500
 const STEPS := 80
 
@@ -18,7 +18,7 @@ class Book:
 		host.definitions = definitions
 		return host.ready_script(task)
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -39,7 +39,7 @@ func _initialize():
 	var asked := 0
 	for run in RUNS:
 		var tested := QuestCasting.new()
-		var plain := QuestCasting.new()
+		var plain := QuestCastingOld.new()
 		var book := Book.new()
 		for id in [97,98]:
 			book.definitions[str(id)] = {"TargetType":pick(rng,[0,1,4,8,13]),"TargetNum":rng.randi_range(1,3)}

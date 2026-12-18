@@ -4,8 +4,8 @@ extends SceneTree
 # GDScript record: adds, refreshes, removals, unknown skills, permanent
 # auras, visual timers, restored entries with their delayed refresh, and the
 # countdown labels.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Effects = preload("res://game/effects.gd")
+const EffectsOld = preload("../out/baseline/game/effects.gd")
 const RUNS := 300
 const STEPS := 60
 const SKILLS := {"3":{"Name":"Kim Chung","FullDesc":"Phòng thủ","ShortDesc":"","Icon":"a","IsArua":false},
@@ -13,7 +13,7 @@ const SKILLS := {"3":{"Name":"Kim Chung","FullDesc":"Phòng thủ","ShortDesc":"
 	"5":{"Name":"Hồi phục","FullDesc":"Hồi máu","ShortDesc":"","Icon":"missing","IsArua":false}}
 const ICONS := {"a":[1],"b":[2]}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -36,10 +36,10 @@ func _initialize():
 	var shown := 0
 	# The strip only formats remaining time, so seconds are never negative.
 	for value in [0,1,9,10,59,60,61,3599,3600,86399,86400,200000]:
-		expect(Effects.clock(value),Effects.script_clock(value),"clock %d"%value)
+		expect(Effects.clock(value),EffectsOld.script_clock(value),"clock %d"%value)
 	for run in RUNS:
 		var tested := Effects.new()
-		var plain := Effects.new()
+		var plain := EffectsOld.new()
 		plain.mirror = null
 		var now := rng.randi_range(0,100000)
 		for step in STEPS:

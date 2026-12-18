@@ -1,8 +1,5 @@
 extends RefCounted
 
-const Coordinates = preload("res://game/world/coordinates.gd")
-const Core = preload("res://infra/network/driver/core_mode.gd")
-
 const Pickup = preload("res://game/pickup.gd")
 var pickup = Pickup.new()
 var approach := -1
@@ -12,6 +9,7 @@ var labels := []
 var selling := false
 var headers := {}
 const WorldClick = preload("res://game/input/world_click.gd")
+static var loot_core := KtmLoot.new()
 var touches := {}
 
 class Toss:
@@ -68,8 +66,7 @@ func nearest(now:int,hero:Vector2,drops:Dictionary,items:Dictionary,goods,option
 	var selected:int = pickup.choose(now,hero,drops,items,goods,options,fighting,idle and not selling,order)
 	if selected>=0:
 		# ktmcore/scene: the pause after a choice comes from ktmcore state/camp.
-		blocked_until = Core.route("scene",&"KtmLoot","loot pause",func(core): return core.blocked_until(selected,now),
-			func(): return now+Pickup.PAUSE_MS)
+		blocked_until = loot_core.blocked_until(selected,now)
 	return selected
 
 func select(row:Dictionary):
@@ -85,12 +82,9 @@ func current(drops:Dictionary) -> bool:
 
 # ktmcore/scene: whether to take, walk to or reject a drop comes from ktmcore.
 func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
-	var core = Core.stateless("scene",&"KtmLoot")
-	if not core:
-		return script_order(row,hero,terrain)
 	# Only a take reads the goods field, as in the script order.
-	var plan:Dictionary = core.order([row[2],row.get(5,0),row[3],row[4]] if row else [],hero,
-		terrain.walkable if terrain else Callable())
+	var plan:Dictionary = loot_core.order([row[2],row.get(5,0),row[3],row[4]] if row else [],hero,
+		terrain.ground() if terrain else [])
 	var decided := {}
 	if plan.has("take"):
 		decided = {"take":plan.take,"goods":plan.goods}
@@ -98,29 +92,10 @@ func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 		decided = {"walk":plan.walk}
 	elif plan.has("warning"):
 		decided = {"warning":"Vị trí này không đến được!"}
-	if Core.mode("scene")!="native":
-		var original := script_order(row,hero,terrain)
-		Core.check("scene","loot order",decided,original)
-		return original
 	cancel()
 	if decided.has("walk"):
 		select(row)
 	return decided
-
-func script_order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
-	cancel()
-	if not row:
-		return {}
-	var target := Vector2(row[3],row[4])
-	if hero.distance_to(target)<=50:
-		return {"take":row[2],"goods":row[5]}
-	var goal := Coordinates.approach(hero,target)
-	if not terrain.walkable(goal):
-		goal = target
-	if not terrain.walkable(goal):
-		return {"warning":"Vị trí này không đến được!"}
-	select(row)
-	return {"walk":goal}
 
 const DEFAULT_ART := "Resources/Item/MapSprite.unity3d/MapSprite/hoicham_nho"
 

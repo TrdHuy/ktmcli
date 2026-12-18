@@ -1,7 +1,6 @@
 extends SceneTree
 
 # Store purchase states and messages. The native store is inactive in games.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Orders = preload("res://infra/network/driver/store_orders.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
 
@@ -15,8 +14,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var mode := Core.mode("orders")
-	assert((Orders.new().bridge!=null)==(mode!="script"))
+	var mode := "native"
 	var context := {"role":9,"token":"t","server":3,"device":"d","platform":"ANDROID","zone":5}
 	var rows := {"gold":{"price":"20.000đ","available":true,"transaction":"tx"},"off":{"price":"1đ","available":false},
 		"plain":{"price":"5đ","available":true}}

@@ -1,76 +1,18 @@
 extends RefCounted
 
-const Core = preload("res://game/world/core_spatial.gd")
-
-# World coordinates use positive Y upwards. Numbered directions start at
-# south and increase towards west, unlike the pad's east-first array.
-const Motion = preload("res://game/motion.gd")
+static var spatial_core := KtmSpatial.new()
 
 static func octant(degrees:float) -> int:
-	var native := Core.bridge()
-	if not native:
-		return script_octant(degrees)
-	var actual = native.octant(degrees)
-	if Core.mode=="native":
-		return actual
-	var expected = script_octant(degrees)
-	Core.check("octant",actual,expected)
-	return expected
-
-static func script_octant(degrees:float) -> int:
-	return posmod(6-floori((degrees+22.5)/45.0),8) if degrees>=22.5 and degrees<337.5 else 6
+	return spatial_core.octant(degrees)
 
 static func sector(degrees:float) -> int:
-	var native := Core.bridge()
-	if not native:
-		return script_sector(degrees)
-	var actual = native.sector(degrees)
-	if Core.mode=="native":
-		return actual
-	var expected = script_sector(degrees)
-	Core.check("sector",actual,expected)
-	return expected
-
-static func script_sector(degrees:float) -> int:
-	return posmod(12-Motion.sector(degrees),16) if degrees>=11.25 and degrees<348.75 else 12
+	return spatial_core.sector(degrees)
 
 static func axis(direction:int,steps:=8) -> Vector2:
-	var native := Core.bridge()
-	if not native:
-		return script_axis(direction,steps)
-	var actual = native.axis(direction,steps)
-	if Core.mode=="native":
-		return actual
-	var expected = script_axis(direction,steps)
-	Core.check("axis",actual,expected)
-	return expected
-
-static func script_axis(direction:int,steps:=8) -> Vector2:
-	if direction<0 or direction>=steps:
-		return Vector2.ZERO
-	return Motion.DIRECTIONS[posmod(12-direction*(16/steps),16)]
+	return spatial_core.axis(direction,steps)
 
 static func turn_steps(start:int,finish:int) -> Array:
-	var native := Core.bridge()
-	if not native:
-		return script_turn_steps(start,finish)
-	var actual = native.turn_steps(start,finish)
-	if Core.mode=="native":
-		return actual
-	var expected = script_turn_steps(start,finish)
-	Core.check("turn_steps",actual,expected)
-	return expected
-
-static func script_turn_steps(start:int,finish:int) -> Array:
-	if mini(start,finish)<0 or maxi(start,finish)>=8:
-		return []
-	var gap := posmod(finish-start,8)
-	# Facing north is the only half-turn that passes through west.
-	var step := -1 if gap>4 or (gap==4 and start==4) else 1
-	var result := []
-	for i in mini(gap,8-gap):
-		result.append(posmod(start+step*(i+1),8))
-	return result
+	return spatial_core.turn_steps(start,finish)
 
 static func unit(vector:Vector2) -> Vector2:
 	return vector.normalized() if vector.length()>0.00001 else Vector2.ZERO

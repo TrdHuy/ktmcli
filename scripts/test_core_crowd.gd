@@ -3,12 +3,12 @@ extends SceneTree
 # Resident facing and clip requests from ktmcore state/crowd against the
 # GDScript crowd: seeded viewports with hidden actors, loads that succeed or
 # fail, stale requests after a reset, and a cache changed by its host.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Crowd = preload("res://game/actors/crowd.gd")
+const CrowdOld = preload("../out/baseline/game/actors/crowd.gd")
 const RUNS := 60
 const STEPS := 200
 
-var mode := Core.mode("scene")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -27,7 +27,7 @@ func _initialize():
 	rng.seed = 2250
 	for run in RUNS:
 		var tested := Crowd.new()
-		var plain := Crowd.new()
+		var plain := CrowdOld.new()
 		for crowd in [tested,plain]:
 			crowd.reset(true,{})
 		var waiting := []
@@ -64,9 +64,8 @@ func _initialize():
 							var origin := Vector2(rng.randf_range(-500,500),rng.randf_range(-500,500))
 							var hero := Vector2(rng.randf_range(-500,500),rng.randf_range(-500,500))
 							var row := [1,2,"",origin.x,origin.y,0,false]
-							var turned:int = Core.route("scene",&"KtmCrowd","crowd facing",func(core): return core.facing(hero,origin),
-								Crowd.script_facing.bind(hero,row))
-							expect(turned,Crowd.script_facing(hero,row),"facing")
+							var turned:int = KtmCrowd.new().facing(hero,origin)
+							expect(turned,CrowdOld.script_facing(hero,row),"facing")
 			expect(state(tested),state(plain),"cache")
 	if failures:
 		print("FAIL crowd %s %d of %d checks"%[mode,failures,checks])

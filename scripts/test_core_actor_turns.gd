@@ -36,4 +36,4 @@ func check_state_pass():
 	assert(fx.auras.size()==1)
 	fx.overlays({5:Vector2.ZERO},false,0.1,false,{}, {},{5:true})
 	assert(not fx.auras)
-	print("PASS status turns ",ProjectSettings.get_setting("ktmcore/actor_turns","script"))
+	print("PASS status turns ","native")

@@ -7,15 +7,13 @@ const Profile = preload("res://game/profile_gear.gd")
 func _initialize():
 	await process_frame
 	var rating = Rating.new()
-	var mode:String = rating.gear_mode
-	assert(mode in ["script","compare","native"])
+	var mode := "native"
 	if mode!="script":
 		assert(ClassDB.class_exists(&"KtmRating") and ClassDB.class_exists(&"KtmInspection"))
 	check_scores(rating)
 	check_profiles()
 	if "--catalog" in OS.get_cmdline_user_args():
 		check_catalog(rating)
-	assert(rating.gear_mismatches==0)
 	print("PASS gear ",mode)
 	quit()
 
@@ -36,7 +34,6 @@ func check_scores(rating):
 				{"EQUIP_DETAIL_TYPE":16,"EQUIP_LEVEL_2":500,"STAR_LEVEL":6.0}],
 			"List_Enhance_Value":[{"EnhanceTimes":1,"Value":10}]}}
 	rating.setup(tables)
-	assert((rating.gear_core!=null)==(rating.gear_mode!="script"))
 	assert(rating.label(item,1)=="Mũ - B +1" and rating.label(item,1,false)=="Mũ - B")
 	assert(rating.adjusted(item,1)==712 and not rating.calculate(item,0,{}))
 	var score:Dictionary = rating.calculate(item,1,{})
@@ -72,7 +69,9 @@ func check_catalog(rating):
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var catalog:Dictionary = JSON.parse_string(archive.read_file("items.json").get_string_from_utf8())
-	rating.setup(JSON.parse_string(archive.read_file("upgrades.json").get_string_from_utf8()))
+	var plain = preload("../out/baseline/game/rating.gd").new()
+	for each in [rating,plain]:
+		each.setup(JSON.parse_string(archive.read_file("upgrades.json").get_string_from_utf8()))
 	archive.close()
 	var count := 0
 	for item in catalog.values():
@@ -80,11 +79,11 @@ func check_catalog(rating):
 			continue
 		var forge := int(item.ItemID)%17
 		var params := {0:"7|12",1:"12|0"}
-		assert(rating.label(item,forge)==rating.script_label(item,forge))
+		assert(rating.label(item,forge)==plain.script_label(item,forge))
 		var score:Dictionary = rating.calculate(item,forge,params)
-		assert(score==rating.script_calculate(item,forge,params))
+		assert(score==plain.script_calculate(item,forge,params))
 		var points := int(score.get("Value",0))
-		assert(rating.wealth_text(points)==rating.script_wealth_text(points))
+		assert(rating.wealth_text(points)==plain.script_wealth_text(points))
 		count += 1
 	assert(count>0)
-	print("PASS gear catalog ",rating.gear_mode," items=",count)
+	print("PASS gear catalog ","native"," items=",count)

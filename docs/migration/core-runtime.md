@@ -1,14 +1,23 @@
-# Tích hợp với game trên nhánh #128
+# Tích hợp ktmcore vào game
 
-Bản mặc định dùng GDScript. Tùy chọn QA được đóng trong project.godot tạm bằng [runtime.py](../../native/runtime.py), không lấy qua URL hoặc từ server. Xem [hướng dẫn build](../../native/README.md). Một lần chỉ mở một kết nối đến mỗi đích. Không chạy hai socket song song để so sánh.
+Game chỉ dùng ktmcore cho các luật đã chuyển sang C++. Không còn công tắc chế độ và không còn bản GDScript song song trong `client/`.
 
-| Chế độ | TCP | Gói và lọc lệnh | Tìm đường |
-|---|---|---|---|
-| Thường | GDScript | GDScript | GDScript |
-| compare | GDScript | So sánh với C++, dùng kết quả GDScript | So sánh với C++, dùng kết quả GDScript |
-| native | KtmTransport trên Linux và Android | KtmFrameCodec | KtmNavigation |
+| Phần | Nơi giữ |
+|---|---|
+| Luật game, giao thức, trạng thái phiên | ktmcore, gọi trực tiếp qua các lớp `Ktm*` |
+| Socket TCP | `KtmTransport` trên Linux, Android. Web dùng WebSocket của Godot |
+| Hiển thị, tài nguyên, thao tác, gửi lệnh | Godot |
+| So với GDScript cũ | `scripts/test_core_*.gd`, đọc bản ghim ngoài project, xem [native/README.md](../../native/README.md) |
 
-Với 47d067e và ktmcore d8387ed, ghép local #128 008cf79. Linux đạt tạo vai và đăng nhập lại, kiểm cả bốn kết nối mỗi lượt. Tablet SM-X236B dùng APK d35599c1c297ef4b9de378a858f8fb93622f5e6517f64b3d016e46db02ef3ceb, kiểm hai kết nối cùng dấu xử lý lệnh theo PID, qua hai cổng 6 → 28 → 6 và đóng app. Khi chạy tablet, dùng thêm `--native-tcp --framing native --navigation --gates`. WebSocket giữ luồng cũ. Chưa nghiệm thu toàn bộ xử lý gameplay.
+Luật phân lớp của `scripts/boundaries.py` giữ nguyên, không có ngoại lệ:
+
+- File gọi thẳng lớp `Ktm*`, không qua một file chọn chế độ dùng chung giữa các thư mục.
+- Lớp nối nhận dữ liệu, không nhận hàm. Ví dụ địa hình truyền vào dưới dạng `[mask, side, extent]`, nội dung mô tả truyền bằng bảng.
+- `services.gd` điều phối driver. Driver giữ giá trị chờ, `services.gd` đọc ra để lưu thiết bị và tài khoản.
+
+Đánh đổi: không thể quay lại GDScript lúc chạy. Mọi bản build phải kèm thư viện, và CI phải build ktmcore trước khi chạy test.
+
+Các mục dưới đây là nhật ký của giai đoạn đối chiếu, khi game còn chế độ `compare` và `native`. Lệnh `native/runtime.py` và `native/check_runtime.sh` trong đó chỉ có ở commit được ghi kèm.
 
 ## Mã nguồn và bài kiểm tra
 

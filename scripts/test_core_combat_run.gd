@@ -4,13 +4,13 @@ extends SceneTree
 # run: configure with weapon and school limits, skill rotation by use count,
 # cooldowns and costs, the main skill fallback, horse and radius pauses, and
 # the walk home. The scene's own field writes happen between steps.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const CombatRun = preload("res://game/combat_run.gd")
+const CombatRunOld = preload("../out/baseline/game/combat_run.gd")
 const Spells = preload("res://game/spells.gd")
 const RUNS := 150
 const STEPS := 120
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -38,7 +38,7 @@ func _initialize():
 				"RawPropertiesConfig":["cheap","dear","none"][rng.randi_range(0,2)]}
 		var spells = Spells.new({"skills":skills,"curves":{"cheap":cost(0),"dear":cost(80),"none":{}}})
 		var tested := CombatRun.new()
-		var plain := CombatRun.new()
+		var plain := CombatRunOld.new()
 		var now := 0
 		var learned := []
 		for step in STEPS:

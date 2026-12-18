@@ -63,10 +63,10 @@ func verify():
 	driver.active = true
 	session.phase = "playing"
 	session.perform("talk",{"npc":7})
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50004 and driver.sent.slice(11).get_string_from_utf8()=="7")
 	session.perform("collect",{"collect":91})
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50041 and driver.sent.slice(11).get_string_from_utf8()=="91")
 	driver.ingest(packet(50005,Codec.encode("g2_c_lua_npcdialog",{1:9,2:0,3:"Talk",4:{3:"Exit"}})))
 	assert(driver.lua_dialog.CLIENT_SERVER_LUA==50136)
@@ -88,7 +88,7 @@ func verify():
 	view.answer(3)
 	var action:Dictionary = view.drain()[0]
 	session.perform("answer",action)
-	Wire.mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
+	preload("res://tests/social_wire.gd").mask_range(driver.sent,0,driver.sent.size(),Wire.MASK)
 	assert(driver.sent.decode_u16(4)==50031)
 	var answer = Codec.decode("c2_g_lua_item_dialog",driver.sent.slice(11))
 	assert(answer[1]==9 and answer[2]==82 and answer[3]==765 and answer[4]==3 and answer[5]==null and answer[6][42]=="extra")

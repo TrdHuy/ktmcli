@@ -51,7 +51,7 @@ func verify():
 	d.free()
 	preload("res://tests/family_ui.gd").run(root,preload("res://ui/family.gd"),preload("res://infra/network/driver/core_family.gd"),Proto)
 	preload("res://tests/guild_ui.gd").run(root,preload("res://ui/guild.gd"),preload("res://infra/network/driver/core_guild.gd"),Proto)
-	print("PASS groups driver ",ProjectSettings.get_setting("ktmcore/groups","script"))
+	print("PASS groups driver ","native")
 	quit()
 
 func mail(box):

@@ -1,6 +1,4 @@
 extends SceneTree
-
-const Core = preload("res://game/draw_core.gd")
 const Draw = preload("res://game/prize_draw.gd")
 const Prayer = preload("res://game/prayer.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
@@ -13,14 +11,12 @@ class Capture extends "res://infra/network/driver/session.gd":
 
 func _initialize():
 	await process_frame
-	assert((Core.create()!=null)==(Core.mode!="script"))
 	preload("res://tests/activity_results.gd").run(Capture,preload("res://tests/social_wire.gd"),Prayer)
 	preload("res://tests/prize_draw.gd").run(root,Draw,preload("res://ui/prize_draw.gd"),
-		preload("res://infra/network/session.gd"))
+		preload("res://infra/network/session.gd"),preload("res://infra/network/driver/core_special_events.gd"))
 	prayers()
 	board()
-	assert(Core.mismatches==0)
-	print("PASS draw ",Core.mode)
+	print("PASS draw ","native")
 	quit()
 
 func prayers():

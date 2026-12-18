@@ -3,8 +3,8 @@ extends SceneTree
 # Item submission forms from ktmcore gameplay/bag Submission against the
 # GDScript record: both form kinds, placement limits, gear replacement,
 # warnings, bag refreshes that keep or drop placed rows, and the bag view.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Submission = preload("res://game/submission.gd")
+const SubmissionOld = preload("../out/baseline/game/submission.gd")
 const RUNS := 200
 const STEPS := 60
 const ITEMS := {
@@ -14,7 +14,7 @@ const ITEMS := {
 	"13":{"Name":"Kiếm","IsEquip":true}}
 const ICONS := {"Icon/A/a":[1],"Icon/B/b":[2],"Icon/EquipIcon1.unity3d/hoicham":[3]}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -48,7 +48,7 @@ func _initialize():
 	var orders := 0
 	for run in RUNS:
 		var tested := Submission.new()
-		var plain := Submission.new()
+		var plain := SubmissionOld.new()
 		plain.mirror = null
 		var bag := goods(rng)
 		for step in STEPS:

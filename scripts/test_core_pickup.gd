@@ -3,13 +3,13 @@ extends SceneTree
 # Combat pickup from ktmcore gameplay/pickup Pickup against the GDScript
 # record: the scan clock, attempted packs, full bags, the radius, crystal,
 # equipment and other item rules, and the nearest acceptable drop.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Pickup = preload("res://game/pickup.gd")
+const PickupOld = preload("../out/baseline/game/pickup.gd")
 const RUNS := 300
 const STEPS := 60
 const ITEMS := {"8":{"IsEquip":true},"9":{"IsEquip":false},"400":{"IsEquip":true}}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -29,7 +29,7 @@ func _initialize():
 	var chosen := 0
 	for run in RUNS:
 		var tested := Pickup.new()
-		var plain := Pickup.new()
+		var plain := PickupOld.new()
 		plain.mirror = null
 		var now := rng.randi_range(0,100000)
 		for step in STEPS:
@@ -58,8 +58,8 @@ func _initialize():
 			expect([tested.check_at,tested.reset_at,tested.attempted],[plain.check_at,plain.reset_at,plain.attempted],"state")
 			for id in drops:
 				expect(Pickup.accepts(drops[id],ITEMS.get(str(drops[id][5]),{}),options),
-					Pickup.script_accepts(drops[id],ITEMS.get(str(drops[id][5]),{}),options),"accepts %s"%drops[id])
-			expect(Pickup.full(goods),Pickup.script_full(goods),"full")
+					PickupOld.script_accepts(drops[id],ITEMS.get(str(drops[id][5]),{}),options),"accepts %s"%drops[id])
+			expect(Pickup.full(goods),PickupOld.script_full(goods),"full")
 			if result>=0:
 				chosen += 1
 	if chosen<500:

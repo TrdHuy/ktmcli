@@ -16,16 +16,12 @@ const Equipment = preload("res://game/equipment.gd")
 const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch","Trận pháp","Ấn","Phi Phong","Quan Ấn"]
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
 var suites := {}
-const Core = preload("res://infra/network/driver/core_mode.gd")
 # ktmcore/gameplay: tooltips come from ktmcore gameplay/item_details
 # ItemDetails. The host adds the card color and the actions.
-var mirror := Core.create("gameplay",&"KtmItemDetails")
-var detail_rating:RefCounted
+var mirror := KtmItemDetails.new()
+var detail_rating := KtmRating.new()
 var spell_data = null
 var spell_book:RefCounted
-
-func native() -> bool:
-	return mirror!=null and Core.mode("gameplay")=="native"
 
 # The spell book for the tooltip's skill lines, loaded once per data table.
 func core_spells(context:Dictionary) -> RefCounted:
@@ -319,10 +315,8 @@ func setup(data:Dictionary):
 	suites.clear()
 	for record in data.get("sets",[]):
 		suites.get_or_add(int(record.SuiteID),record)
-	if mirror:
-		detail_rating = ClassDB.instantiate(&"KtmRating") as RefCounted
-		detail_rating.configure(data)
-		mirror.configure(data.get("sets",[]),levels)
+	detail_rating.configure(data)
+	mirror.configure(data.get("sets",[]),levels)
 
 func suite(item:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary,lines:Array):
 	var id := int(item.get("SuiteID",0))
@@ -726,34 +720,22 @@ func equipment_context(worn:Dictionary,items:Dictionary,context:Dictionary) -> D
 			context.unlock = true
 	return context
 
+# The expiry texts of these rows with their time in milliseconds.
+static func expiries(rows:Array) -> Dictionary:
+	var result := {}
+	for row in rows:
+		var text = row.get(6)
+		if text:
+			result[str(text)] = Dates.milliseconds(str(text))
+	return result
+
 func details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
-	if not mirror or not detail_rating:
-		return script_details(row,worn,items,symbols,context,shop,actions)
 	var now:int = context.get("now",Dates.milliseconds(Time.get_datetime_string_from_system(false)))
 	var result:Dictionary = mirror.details(row,worn,items,symbols,context,shop,detail_rating,core_spells(context),now,
-		Callable(Dates,"milliseconds"))
+		expiries([row]+worn.values()+context.get("owned",[])))
 	if result:
 		finish(result.main)
 		if result.other:
 			finish(result.other)
 		result.actions = actions
-	if native():
-		return result
-	var expected := script_details(row,worn,items,symbols,context.merged({"now":now}),shop,actions)
-	Core.check("gameplay","item details",result,expected)
-	return expected
-
-func script_details(row:Dictionary,worn:Dictionary,items:Dictionary,symbols:Dictionary,context:Dictionary={},shop:Dictionary={},actions:Array=[]) -> Dictionary:
-	var item:Dictionary = items.get(str(row.get(2,-1)),{})
-	if item.is_empty():
-		return {}
-	context = equipment_context(worn,items,context)
-	var selected := {1:-1,3:-1,4:0,10:0}
-	selected.merge(row,true)
-	var result := {"main":card(selected,item,items,symbols,context,shop),"other":{},"actions":actions}
-	if item.IsEquip:
-		var equipped := comparison(selected,worn,items,context)
-		var same_slot:bool = selected[3]>=0 and selected[3]<100 and selected[3]==equipped.get(3,-1)
-		if equipped and (not same_slot or equipped.get(1)!=selected[1]) and items.has(str(equipped[2])):
-			result.other = card(equipped,items[str(equipped[2])],items,symbols,context,{})
 	return result

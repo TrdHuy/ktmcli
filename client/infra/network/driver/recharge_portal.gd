@@ -3,7 +3,7 @@ extends RefCounted
 # PlayZone_Network.cs:4266. Accepting "Xu không đủ" opens the account website
 # with base64("account;token"). Unity hard-codes the address. Here the operator
 # sets recharge_url in session.json, and without it nothing leaves the client.
-const Endpoint = preload("res://infra/network/endpoint.gd")
+const Endpoint = preload("res://infra/network/driver/endpoint.gd")
 const TITLE := "Nạp tiền"
 const MISSING := "Chưa cấu hình cổng nạp trên máy chủ này."
 

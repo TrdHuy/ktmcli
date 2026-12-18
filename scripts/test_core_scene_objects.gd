@@ -3,12 +3,12 @@ extends SceneTree
 # Scene object order from ktmcore state/scene_objects against the GDScript
 # registry: slot reuse, bound tables changed by their owner, per-frame turns
 # with the one and five budgets, and family filters with null rows.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Registry = preload("res://game/actors/scene_objects.gd")
+const RegistryOld = preload("../out/baseline/game/actors/scene_objects.gd")
 const RUNS := 80
 const STEPS := 300
 
-var mode := Core.mode("scene")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -24,7 +24,7 @@ func _initialize():
 	rng.seed = 5050
 	for run in RUNS:
 		var tested := Registry.Cursor.new()
-		var plain := Registry.Cursor.new()
+		var plain := RegistryOld.Cursor.new()
 		plain.slots.mirror = null
 		expect(tested.slots.mirror!=null,mode!="script","mirror")
 		var bound := rng.randi_range(0,1)==1
@@ -73,7 +73,7 @@ func _initialize():
 				order.append(99)
 				order.insert(0,null)
 			var only := rng.randi_range(0,1)==1
-			expect(Registry.matches(kind,family,table,order,only),Registry.script_matches(kind,family,table,order,only),"matches")
+			expect(Registry.matches(kind,family,table,order,only),RegistryOld.script_matches(kind,family,table,order,only),"matches")
 	if failures:
 		print("FAIL scene_objects %s %d of %d checks"%[mode,failures,checks])
 		quit(1)

@@ -5,7 +5,7 @@
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
-#include "bytes.hpp"
+#include "ground.hpp"
 
 namespace {
 using godot::Array;
@@ -23,6 +23,7 @@ protected:
         ClassDB::bind_method(D_METHOD("add_link", "source", "target", "cost"), &KtmNavigation::add_link);
         ClassDB::bind_method(D_METHOD("maps", "source", "goals", "linear"), &KtmNavigation::maps);
         ClassDB::bind_method(D_METHOD("route", "mask", "side", "start", "goal"), &KtmNavigation::route);
+        ClassDB::bind_method(D_METHOD("walkable", "ground", "point"), &KtmNavigation::walkable);
     }
 public:
     bool add_link(int source, int target, int cost) { return graph.add(source, target, cost); }
@@ -31,6 +32,9 @@ public:
         for (auto id : graph.path(source, {goals.ptr(), static_cast<std::size_t>(goals.size())}, linear))
             result.push_back(id);
         return result;
+    }
+    bool walkable(const Array& ground, godot::Vector2 point) const {
+        return ktmbridge::Ground(ground).walkable(point.x, point.y);
     }
     Array route(const godot::PackedByteArray& mask, int side, Vector2i start, Vector2i goal) const {
         Array result;

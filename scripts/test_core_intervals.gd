@@ -1,16 +1,11 @@
 extends SceneTree
 
 # The combat durations in combat_intervals.gd against ktmcore interval_ms.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Intervals = preload("res://game/combat_intervals.gd")
 
 func _initialize():
-	var mode := Core.mode("gameplay")
-	var core = Core.stateless("gameplay",&"KtmAid")
-	if not core:
-		print("FAIL intervals %s no extension"%mode)
-		quit(1)
-		return
+	var mode := "native"
+	var core := KtmAid.new()
 	var table:Dictionary = core.intervals()
 	var constants:Dictionary = (Intervals as Script).get_script_constant_map()
 	var failures := 0

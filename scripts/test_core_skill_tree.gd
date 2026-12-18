@@ -6,8 +6,7 @@ const Spells = preload("res://game/spells.gd")
 func _initialize():
 	await process_frame
 	var model = Model.new()
-	var mode:String = model.core_mode
-	assert(mode in ["script","compare","native"])
+	var mode := "native"
 	var skills := {}
 	var learned := []
 	for id in [1,2,107,106,96,98]:
@@ -17,7 +16,6 @@ func _initialize():
 	var faction := {"Subs":{"1":{"ID":1,"Name":"A","SkillIDs":[96,98]},
 		"2":{"ID":2,"Name":"B","SkillIDs":[107,106,98]}}}
 	model.load_rows(faction,2,12,4,learned,skills,1)
-	assert((model.core!=null)==(mode!="script"))
 	assert(model.view().rows.size()==1 and model.view().rows[0].id==1)
 	model.choose(1)
 	model.adjust(0,1)
@@ -56,10 +54,7 @@ func _initialize():
 	model.load_rows(faction,0,10,2,learned,skills,1)
 	model.choose(1)
 	var actual:Array = model.view().rows.map(func(r):return r.id)
-	if mode=="native":
-		assert(actual==[10,24,23,22,21,20,19,25,18,16,15,14,13,12,11,17,26])
-	elif mode=="compare":
-		assert(model.compare_ties>0)
+	assert(actual==[10,24,23,22,21,20,19,25,18,16,15,14,13,12,11,17,26])
 	var spells = Spells.new({"skills":skills,"curves":{},"enchant":{}})
 	var tip:Dictionary = model.details(1,spells,{}, {},0)
 	assert(tip.main.name==skills[str(actual[1])].Name)
@@ -67,10 +62,9 @@ func _initialize():
 		model.adjust(index,1)
 		assert(model.order().changes.has(actual[index]))
 	assert(model.view().remaining==0 and model.order().changes.keys()==[actual[1],actual[0]])
-	assert(model.compare_mismatches==0)
 	if "--catalog" in OS.get_cmdline_user_args():
 		check_catalog()
-	print("PASS skill tree ",mode," remapped=",model.compare_ties)
+	print("PASS skill tree ",mode)
 	quit()
 
 # Optional local run against the same packed data and UI tests as check.gd.
@@ -92,7 +86,6 @@ func check_catalog():
 		var learned := seen.values()
 		learned.reverse()
 		model.load_rows(school,0,180,3,learned,data.skills,1)
-		assert((model.core!=null)==(model.core_mode!="script"))
 		for index in range(1,model.groups.size()):
 			branches += 1
 			model.choose(index)
@@ -104,7 +97,7 @@ func check_catalog():
 					assert(model.order().changes.keys()==[rows[i].id])
 				model.adjust(i,-1)
 				assert(not model.order())
-	assert(branches>0 and skills>0 and model.compare_mismatches==0)
+	assert(branches>0 and skills>0)
 	preload("res://tests/skill_tree.gd").run(root,Model,preload("res://ui/skill_tree.gd"),Spells,
 		preload("res://ui/item_details.gd"),data,symbols,schools["5"])
-	print("PASS skill catalog ",model.core_mode," branches=",branches," skills=",skills," ties=",model.compare_ties)
+	print("PASS skill catalog ","native"," branches=",branches," skills=",skills)

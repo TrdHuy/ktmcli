@@ -1,22 +1,14 @@
 extends RefCounted
 
-const Commerce = preload("res://game/commerce.gd")
-
 const Bag = preload("res://game/bag_items.gd")
 const Format = preload("res://game/tasks.gd")
+static var commerce_core := KtmCommerce.new()
 const CAPACITY := 100
 
 static func screen(game,session:Dictionary,context:Dictionary={}) -> Dictionary:
-	var bridge := Commerce.bridge()
 	var can_move:bool = game.alive and game.conditions.action_allowed()
 	var result := {}
-	if bridge:
-		result = bridge.warehouse(session,game.items,can_move)
-	if not bridge or Commerce.mode=="compare":
-		var expected := project(session,game.items,can_move)
-		if bridge:
-			Commerce.compare("warehouse",result,expected)
-		result = expected
+	result = commerce_core.warehouse(session,game.items,can_move)
 	if result.has("slots"):
 		var slots:Dictionary = result.slots
 		result.erase("slots")

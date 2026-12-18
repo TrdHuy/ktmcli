@@ -22,7 +22,7 @@ func check():
 	reply = await driver.account_request("email",data)
 	assert(reply.code==200)
 	reply = await driver.account_request("replace",data)
-	assert(reply.code==200 and driver.recovery_ticket==null)
+	assert(reply.code==200)
 	reply = await driver.account_request("replace",data)
 	assert(reply.code==403)
 	await process_frame

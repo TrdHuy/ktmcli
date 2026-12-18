@@ -1,4 +1,5 @@
 extends RefCounted
+static var protocol_core := KtmProtocol.new()
 
 # Values overlap. Interpret a response only within the command that produced it.
 enum World {
@@ -31,11 +32,8 @@ const MATCH_ENDED := -4006
 # Constants stay compile-time enums. With the bridge enabled the table is
 # checked once against ktmcore, the single source shared with ktmbot.
 static func verify() -> bool:
-	var native := preload("res://infra/network/driver/core_mode.gd").stateless("protocol",&"KtmProtocol")
-	if not native:
-		return true
 	var expected := {"World":World,"Ticket":Ticket,"Login":Login,"Match":{"MATCH_ENDED":MATCH_ENDED}}
-	var same:bool = native.codes()==expected
+	var same:bool = protocol_core.codes()==expected
 	if not same:
 		push_error("KTM_PROTOCOL mismatch result codes")
 	return same

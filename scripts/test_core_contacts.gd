@@ -94,5 +94,5 @@ func verify():
 	d.free()
 	preload("res://tests/contact_details.gd").run(root,preload("res://ui/friends.gd"),
 		preload("res://infra/network/driver/core_contacts.gd"),Proto)
-	print("PASS contact driver ",ProjectSettings.get_setting("ktmcore/contacts","script")," ",count)
+	print("PASS contact driver ","native"," ",count)
 	quit()

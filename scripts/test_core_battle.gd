@@ -1,14 +1,12 @@
 extends SceneTree
-
-const Core = preload("res://game/battle_core.gd")
 const Timing = preload("res://game/actors/skill_timing.gd")
+const TimingOld = preload("../out/baseline/game/actors/skill_timing.gd")
 const Target = preload("res://game/auto_target.gd")
 const Hunt = preload("res://game/hunt.gd")
 const Fixtures = preload("res://tests/auto_target.gd")
 
 func _initialize():
 	await process_frame
-	assert((Core.bridge()!=null)==(Core.mode!="script"))
 	var oracle := "--oracle" in OS.get_cmdline_user_args()
 	timers(oracle)
 	targets(oracle)
@@ -16,8 +14,7 @@ func _initialize():
 	hunting()
 	Fixtures.run(root,Target,preload("res://game/hunt.gd"),preload("res://game/field.gd"),
 		preload("res://game/spells.gd"),preload("res://infra/network/driver/session.gd"))
-	assert(Core.mismatches==0)
-	print("PASS battle ",Core.mode)
+	print("PASS battle ","native")
 	quit()
 
 func timers(oracle:bool):
@@ -26,7 +23,7 @@ func timers(oracle:bool):
 	timing.confirm({"CastActionID":9},1000)
 	for n in range(-1,102):
 		timing.update({"attack_speed":n},{})
-		var edge:int = Timing.attack_windows[clampi(n,0,100)]
+		var edge:int = TimingOld.attack_windows[clampi(n,0,100)]
 		assert(not timing.ready(999+edge) and timing.ready(1000+edge))
 		if oracle:
 			print("window ",n," ",edge)

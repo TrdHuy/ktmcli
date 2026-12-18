@@ -2,11 +2,11 @@ extends SceneTree
 
 # Crystal grades, saved skill checks and the skill and medicine pickers from
 # ktmcore gameplay/spells against the GDScript automation helpers.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Automation = preload("res://game/automation.gd")
+const AutomationOld = preload("../out/baseline/game/automation.gd")
 const RUNS := 600
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -22,8 +22,8 @@ func _initialize():
 	rng.seed = 183
 	for id in range(170,410):
 		for minimum in [0,1,6,12,13]:
-			expect(Automation.crystal_allowed(id,minimum),Automation.script_crystal_allowed(id,minimum),"crystal")
-		expect(Automation.crystal_level(id),Automation.script_crystal_level(id),"crystal level")
+			expect(Automation.crystal_allowed(id,minimum),AutomationOld.script_crystal_allowed(id,minimum),"crystal")
+		expect(Automation.crystal_level(id),AutomationOld.script_crystal_level(id),"crystal level")
 	for run in RUNS:
 		var skills := {}
 		for id in range(1,15):
@@ -42,8 +42,8 @@ func _initialize():
 			ids = []
 			for i in rng.randi_range(0,8):
 				ids.append(rng.randi_range(-1,16))
-		expect(Automation.selections(ids,learned,skills),Automation.script_selections(ids,learned,skills),"selections")
-		expect(Automation.applied(ids,skills),Automation.script_applied(ids,skills),"applied")
+		expect(Automation.selections(ids,learned,skills),AutomationOld.script_selections(ids,learned,skills),"selections")
+		expect(Automation.applied(ids,skills),AutomationOld.script_applied(ids,skills),"applied")
 		var items := {}
 		for id in range(100,112):
 			var item := {"Name":"Thuốc %d"%id,"IconBundleDir":"b","Icon":"i%d"%(id%2)}
@@ -67,7 +67,7 @@ func _initialize():
 		var icons := {"s0":[0],"s1":[1]}
 		var sheets := {"b/i0":[5]}
 		expect(Automation.choices(learned,skills,icons,weapon,faction,route,items,bag,sheets,config),
-			Automation.script_choices(learned,skills,icons,weapon,faction,route,items,bag,sheets,config),"choices")
+			AutomationOld.script_choices(learned,skills,icons,weapon,faction,route,items,bag,sheets,config),"choices")
 	if failures:
 		print("FAIL automation %s %d of %d checks"%[mode,failures,checks])
 		quit(1)

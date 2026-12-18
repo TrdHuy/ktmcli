@@ -5,12 +5,12 @@ extends SceneTree
 # equipment with and without rolls, comparison cards, set pieces, the
 # ornament unlock, enhancement, mounts, books with their skills, formations,
 # signets, timed items, refining, shop prices and bylines.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Details = preload("res://game/item_details.gd")
+const DetailsOld = preload("../out/baseline/game/item_details.gd")
 const Dates = preload("res://game/math/values.gd")
 const RUNS := 1500
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -69,7 +69,7 @@ func _initialize():
 	var tables:Dictionary = json(world,"tables.json")
 	var factions:Dictionary = json(world,"visuals.json").factions
 	var tested := Details.new()
-	var plain := Details.new()
+	var plain := DetailsOld.new()
 	plain.mirror = null
 	tested.setup(upgrades)
 	plain.setup(upgrades)

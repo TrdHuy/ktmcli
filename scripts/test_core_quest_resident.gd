@@ -3,12 +3,12 @@ extends SceneTree
 # Quest NPC lookups from ktmcore gameplay/interactions against the GDScript
 # record: pickup polling and timeouts, resumes after walking, namesakes,
 # interruptions and generation changes.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const QuestResident = preload("res://game/quest_resident.gd")
+const QuestResidentOld = preload("../out/baseline/game/quest_resident.gd")
 const RUNS := 150
 const STEPS := 200
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -24,7 +24,7 @@ func _initialize():
 	rng.seed = 7106
 	for run in RUNS:
 		var tested := QuestResident.new()
-		var plain := QuestResident.new()
+		var plain := QuestResidentOld.new()
 		var units := []
 		var now := 0
 		var current := 1

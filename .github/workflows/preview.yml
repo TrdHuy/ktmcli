@@ -11,11 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          submodules: recursive
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: bash scripts/engine.sh
+      - run: |
+          python3 -m pip install ninja
+          bash native/build.sh linux
       - run: |
           python3 scripts/boundaries.py
           python3 scripts/test_migration.py
@@ -36,11 +40,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          submodules: recursive
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python3 -m pip install -r scripts/requirements.txt
+      - run: python3 -m pip install -r scripts/requirements.txt ninja
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
@@ -58,7 +63,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - if: runner.os == 'Linux'
-        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.1.0'
+        run: |
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager 'platforms;android-36' 'build-tools;36.1.0' 'ndk;28.0.13004108'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
+      - if: runner.os == 'Linux'
+        run: |
+          bash native/build.sh linux
+          bash native/build.sh android
+      - if: runner.os == 'macOS'
+        run: bash native/build.sh ios
       - run: bash scripts/verify.sh
       - if: runner.os == 'Linux'
         run: |

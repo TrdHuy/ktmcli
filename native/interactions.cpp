@@ -1,8 +1,8 @@
 #include "message.hpp"
+#include "ground.hpp"
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
-#include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <ktmcore/gameplay/interactions.hpp>
@@ -28,11 +28,12 @@ std::vector<game::Resident> residents(const Array& rows) {
     }
     return result;
 }
-game::Navigation navigation(const Callable& walkable) {
+game::Navigation navigation(const Array& data) {
     game::Navigation terrain;
     // No terrain: nothing is reachable, and the core then makes no walk.
-    if (!walkable.is_valid()) return terrain;
-    terrain.walkable=[walkable](game::Position point) { return bool(walkable.call(vector(point))); };
+    const ktmbridge::Ground ground(data);
+    if (!ground.present()) return terrain;
+    terrain.walkable=[ground](game::Position point) { return ground.walkable(point.x,point.y); };
     return terrain;
 }
 void interaction(Dictionary& result,const game::Interaction& out) {
@@ -55,7 +56,7 @@ protected:
         ClassDB::bind_method(D_METHOD("call_step","state","name","now"),&KtmGathering::call_step);
         ClassDB::bind_method(D_METHOD("pending_click","state"),&KtmGathering::pending_click);
         ClassDB::bind_method(D_METHOD("update","state","kind","duration","current","text","dt"),&KtmGathering::update);
-        ClassDB::bind_method(D_METHOD("tick","state","now","code","hero","points","busy","walkable"),&KtmGathering::tick);
+        ClassDB::bind_method(D_METHOD("tick","state","now","code","hero","points","busy","ground"),&KtmGathering::tick);
     }
     static game::Gathering load(const Dictionary& state) {
         game::Gathering gather;
@@ -106,10 +107,10 @@ public:
     }
     // points: [id, code, point]. {state, warning | collect | walk}
     Dictionary tick(const Dictionary& state,int64_t now,int64_t code,const Vector2& hero,const Array& rows,bool busy,
-                    const Callable& walkable) const {
+                    const Array& ground) const {
         auto gather=load(state);
         auto points=residents(rows);
-        auto out=gather.tick(now,int(code),position(hero),points,busy,navigation(walkable));
+        auto out=gather.tick(now,int(code),position(hero),points,busy,navigation(ground));
         Dictionary result;
         interaction(result,out);
         result["state"]=save(gather);
@@ -127,7 +128,7 @@ class KtmNpcShortcut : public RefCounted {
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("nearest","units","hero"),&KtmNpcShortcut::nearest);
-        ClassDB::bind_method(D_METHOD("step","state","scene","walkable","now","clicked"),&KtmNpcShortcut::step);
+        ClassDB::bind_method(D_METHOD("step","state","scene","ground","now","clicked"),&KtmNpcShortcut::step);
         ClassDB::bind_method(D_METHOD("walked","state","id","path_end"),&KtmNpcShortcut::walked);
     }
     static game::NpcShortcut load(const Dictionary& state) {
@@ -167,7 +168,7 @@ public:
     // scene: {units, labels (displayed units, optional), generation, hero, intent, playing, online, frozen, selling, alive, flying,
     //  steer_allowed, striking, ready_to_move, action_allowed, path_end or null}.
     // {state, warning | selected [npc | walk]}
-    Dictionary step(const Dictionary& state,const Dictionary& scene,const Callable& walkable,int64_t now,int64_t clicked) const {
+    Dictionary step(const Dictionary& state,const Dictionary& scene,const Array& ground,int64_t now,int64_t clicked) const {
         auto shortcut=load(state);
         auto units=residents(scene["units"]);
         std::vector<game::Resident> labels;
@@ -191,7 +192,7 @@ public:
         s.ready_to_move=scene["ready_to_move"];
         s.action_allowed=scene["action_allowed"];
         s.path_end=path_end(scene["path_end"]);
-        auto out=shortcut.step(s,navigation(walkable),now,clicked);
+        auto out=shortcut.step(s,navigation(ground),now,clicked);
         Dictionary result;
         interaction(result,out);
         result["state"]=save(shortcut);

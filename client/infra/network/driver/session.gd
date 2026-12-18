@@ -44,9 +44,8 @@ var identity := ""
 var villages := []
 var failure := ""
 const SignIn = preload("res://infra/network/driver/sign_in.gd")
-const Core = preload("res://infra/network/driver/core_mode.gd")
-const DeviceId = preload("res://infra/platform/device_id.gd")
-var device := DeviceId.current()
+# The platform owner fills this before the first request.
+var device := ""
 var device_fields := SignIn.device_fields(OS.get_name(),OS.get_model_name())
 var failure_title := ""
 var sdk_unavailable := false
@@ -87,11 +86,17 @@ var opener := OS.shell_open
 # Session.cs keeps the SDK token for the recharge page. Never log either value.
 var sdk_token := ""
 var recharge_account := ""
-# Receives the form values once VerifyAccount accepted them.
-var signed_in := Callable()
+# The form values once VerifyAccount accepted them, until the owner takes them.
+var accepted_login := []
+
+func take_login() -> Array:
+	var login := accepted_login
+	accepted_login = []
+	return login
+
 var login_wait := "login"
 
-const Endpoint = preload("res://infra/network/endpoint.gd")
+const Endpoint = preload("res://infra/network/driver/endpoint.gd")
 
 # session.json sits next to the catalog at the configured origin and names the
 # account service and game ports. Account fields never enter this request.
@@ -168,6 +173,9 @@ func peer_host() -> String:
 			return host
 	return settings.get("game_host","127.0.0.1")
 
+func new_link() -> Link:
+	return preload("res://infra/network/driver/core_link.gd").new()
+
 func connect_local(port:int) -> bool:
 	if socket.state not in [Link.State.NEW,Link.State.CLOSED]:
 		return false
@@ -180,10 +188,8 @@ func connect_local(port:int) -> bool:
 		if not page or not gateway.configure(port,page.gatewayRoutes,page.gatewayTickets):
 			return false
 		socket = gateway
-	elif ProjectSettings.get_setting("ktmcore/tcp",false):
-		socket = preload("res://infra/network/driver/core_link.gd").new()
-	elif socket.state==Link.State.CLOSED:
-		socket = Link.new()
+	else:
+		socket = new_link()
 	var link := socket
 	var host := Endpoint.socket_host(peer_host())
 	if not link.open(port,Time.get_ticks_msec(),host):
@@ -260,7 +266,6 @@ func take_status() -> Array:
 	var result := status_events
 	status_events = []
 	return result
-
 
 const REFUSALS := {1:"Túi đã đầy, không thể tháo trang bị!",2:"Túi đã đầy!"}
 
@@ -491,7 +496,6 @@ func receive_specials(data:PackedByteArray):
 		specials.append({"name":str(row[1]),"point":Vector2(row[2],row[3]),"tag":kind})
 	print("LOCAL_SPECIALS ",specials.size())
 
-
 func receive_owners(data:PackedByteArray):
 	var list = Proto.parse(PackedStringArray(["*guild_war_mini_map"]),{1:[]},Proto.unwrap(data))
 	if list!=null:
@@ -501,51 +505,17 @@ func receive_owners(data:PackedByteArray):
 enum Target { IGNORE, STOP, SWITCH, RELEASE, REPLY, INVENTORY, GAMEPLAY }
 enum Clock { NONE, RECEIVED, CLEAR }
 
-# Where one accepted frame goes, how it is timed and whether it answers the
-# role gate. Effects stay in ingest().
-func script_route(command:int,body:PackedByteArray,expected:int,reply) -> Array:
-	if route.pending:
-		return [Target.STOP,Clock.NONE,false]
-	var gameplay:bool = active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer())
-	if command==ServerSwitch.COMMAND:
-		return [Target.SWITCH if gameplay and not transfer and not parser.failed else Target.IGNORE,Clock.NONE,false]
-	var timed := Clock.NONE
-	# Heartbeat and position replies are timed at dispatch, including
-	# during role selection, before the game scene is active.
-	if command in [23,112]:
-		timed = Clock.RECEIVED
-	elif active:
-		timed = Clock.RECEIVED if command==613 and not body.has(58) else Clock.CLEAR
-	var target := Target.IGNORE
-	if command==release.COMMAND:
-		target = Target.RELEASE
-	elif command==expected and reply==null:
-		target = Target.REPLY
-	elif command==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
-		target = Target.INVENTORY
-	elif gameplay:
-		target = Target.GAMEPLAY
-	return [target,timed,command==23 and not active]
-
 func ingest(chunk:PackedByteArray,expected:=-1):
 	var reply = null
 	var frames := parser.feed(chunk)
 	if parser.failed:
 		socket.close("receive")
-	var router := Core.create("session",&"KtmIngest")
-	if router:
-		router.setup(expected,role_id,ServerSwitch.COMMAND,release.COMMAND)
+	var router := KtmIngest.new()
+	router.setup(expected,role_id,ServerSwitch.COMMAND,release.COMMAND)
 	for frame in frames:
 		if not Wire.accepts(frame[0],frame[1]):
 			continue
-		var decision:Array
-		if router and Core.mode("session")=="native":
-			decision = router.route(frame[0],frame[1],active,route.pending,transfer,parser.failed)
-		else:
-			decision = script_route(frame[0],frame[1],expected,reply)
-			if router:
-				Core.check("session","ingest %d"%frame[0],
-					router.route(frame[0],frame[1],active,route.pending,transfer,parser.failed),decision)
+		var decision:Array = router.route(frame[0],frame[1],active,route.pending,transfer,parser.failed)
 		if decision[0]==Target.STOP:
 			return reply
 		if frame[0]==ServerSwitch.COMMAND:
@@ -1101,7 +1071,6 @@ func drop(keep_servers:=false,keep_role:=false):
 	entry = Entry.new()
 	route = ServerSwitch.new()
 	gate = RoleGate.new()
-	recovery_ticket = null
 	people.clear()
 	icon_states.clear()
 	bonus_updates.clear()
@@ -1238,8 +1207,7 @@ func login(account: String, password: String) -> bool:
 		return false
 	var verified:Dictionary = result.identity
 	sdk_token = login.access
-	if signed_in.is_valid():
-		signed_in.call(account,password)
+	accepted_login = [account,password]
 	if settings.has("forwards"):
 		if not settings.forwards is Dictionary:
 			return false
@@ -1299,7 +1267,7 @@ func open_server(verified:Dictionary) -> bool:
 		return false
 	failure = pulse.sign_in(session)
 	var now := Time.get_ticks_msec()
-	var listing:Dictionary = attempt.authenticated(session,failure.is_empty(),uid,server_id,now)
+	var listing:Dictionary = attempt.authenticated(session,now)
 	if not failure.is_empty() or listing.next!=101:
 		if failure.is_empty():
 			failure = SignIn.INVALID
@@ -1314,20 +1282,19 @@ func open_server(verified:Dictionary) -> bool:
 	if gate!=opening_gate or socket!=game_link:
 		return false
 	identity = uid+":"+str(identity_reply.user)
-	var result:Dictionary = attempt.roster(roles,identity)
+	var result:Dictionary = attempt.roster(roles)
 	if result.next==40000:
 		# The list request is chosen by WorldLogin. Creation owns village
 		# parsing for both new accounts and the existing "new role" action.
 		identity = result.body
 		var loaded := await load_villages()
-		if attempt.bridge and loaded:
-			print("KTM_WORLD_LOGIN ",attempt.mode," 20 100 101 VILLAGES")
+		if loaded:
+			print("KTM_WORLD_LOGIN "," 20 100 101 VILLAGES")
 		return loaded
 	roster = result.rows
 	role_id = result.role
 	if role_id>0:
-		if attempt.bridge:
-			print("KTM_WORLD_LOGIN ",attempt.mode," 20 100 101 ROSTER")
+		print("KTM_WORLD_LOGIN "," 20 100 101 ROSTER")
 		return true
 	gate.list_failed(roles)
 	return false
@@ -1430,7 +1397,7 @@ func begin_play() -> bool:
 	if attempt!=entry or role_id!=selected:
 		return false
 	var now := Time.get_ticks_msec()
-	var plan:Dictionary = attempt.play_reply(selected,played,device_fields[1],transfer,route.pending,now)
+	var plan:Dictionary = attempt.play_reply(played,device_fields[1],transfer,route.pending,now)
 	active = plan.active
 	if not plan.announce:
 		return plan.accepted
@@ -1449,8 +1416,7 @@ func begin_play() -> bool:
 			return false
 		preferences.needs_save = false
 		character[52] = encoded
-	if attempt.bridge:
-		print("KTM_ENTRY ",attempt.mode," 106 READY")
+	print("KTM_ENTRY "," 106 READY")
 	return true
 
 func write_frame(packet:PackedByteArray) -> Error:
@@ -1795,63 +1761,22 @@ func reply_dialog(data:Dictionary) -> bool:
 	var answer := lua_dialog.reply(data)
 	return answer.is_empty() or write_frame(Wire.payload(answer.command,answer.body,Time.get_ticks_msec()))==OK
 
-var recovery_ticket = null
-
-var accounts := Core.create("session",&"KtmAccounts")
+var accounts := KtmAccounts.new()
 
 # Register, recover and change the password through the SDK. The core keeps
-# the recovery token and decides each form in native mode; this host posts it.
+# the recovery token and decides each form; this host posts it.
 func account_request(action:String,data:Dictionary) -> Dictionary:
-	var native:bool = accounts!=null and Core.mode("session")=="native"
 	if action in ["register","recover"]:
-		recovery_ticket = null
 		if not await configure():
-			if accounts:
-				accounts.prepare("cancel",{})
+			accounts.prepare("cancel",{})
 			return {"code":-1,"network":true} if action=="register" else {}
-	var plan := {} if native else account_plan(action,data)
-	var core_post:Dictionary = accounts.prepare(action,data) if accounts else {}
-	if accounts and not native:
-		Core.check("session","account form "+action,core_plan(action,core_post),plan)
-	if native:
-		plan = core_plan(action,core_post)
+	var core_post:Dictionary = accounts.prepare(action,data)
+	var plan := core_plan(action,core_post)
 	if plan.has("reply"):
 		return plan.reply
 	var form := HTTPClient.new().query_string_from_dict(plan.parameters)
 	var fields := await post(plan.endpoint,"application/x-www-form-urlencoded",form.to_utf8_buffer())
-	if native:
-		return account_reply(action,accounts.complete(core_post.revision,fields,sdk_unavailable))
-	var reply := account_finish(action,fields)
-	if accounts:
-		Core.check("session","account reply "+action,
-			account_reply(action,accounts.complete(core_post.revision,fields,sdk_unavailable)),reply)
-	return reply
-
-# The GDScript form: {"reply"} when nothing is sent, else endpoint and parameters.
-func account_plan(action:String,data:Dictionary) -> Dictionary:
-	if action in ["cancel","register","recover"]:
-		recovery_ticket = null
-	if action=="cancel":
-		return {"reply":{}}
-	var endpoint := "ChangePasswordSDK.aspx"
-	var parameters := {"UserName":data.user}
-	match action:
-		"register":
-			endpoint = "RegisterSDK.aspx"
-			parameters.merge({"Password":data.password,"Email":data.email,"PhoneNumber":data.phone})
-		"recover":
-			parameters.merge({"Email":data.email,"Step":"1"})
-		"email","replace":
-			if recovery_ticket==null:
-				return {"reply":{"code":403,"message":"Token không hợp lệ!"}}
-			parameters["Token"] = recovery_ticket
-			if action=="email":
-				parameters.merge({"Step":"2","Email":data.email,"Answer":data.answer})
-			else:
-				parameters.merge({"Step":"3","Pass":data.password})
-		_:
-			return {"reply":{}}
-	return {"endpoint":endpoint,"parameters":parameters}
+	return account_reply(action,accounts.complete(core_post.revision,fields,sdk_unavailable))
 
 const ACCOUNT_ENDPOINTS := {"register":"RegisterSDK.aspx","recover":"ChangePasswordSDK.aspx",
 	"email":"ChangePasswordSDK.aspx","replace":"ChangePasswordSDK.aspx"}
@@ -1863,17 +1788,6 @@ static func core_plan(action:String,post:Dictionary) -> Dictionary:
 	if post.immediate!=null:
 		return {"reply":{"code":post.immediate.code,"message":"Token không hợp lệ!"}}
 	return {"endpoint":ACCOUNT_ENDPOINTS[action],"parameters":post.query}
-
-func account_finish(action:String,fields:Dictionary) -> Dictionary:
-	if fields.is_empty():
-		return {"code":-1,"network":sdk_unavailable} if action=="register" else {}
-	var reply := Account.decode("register" if action=="register" else "change",fields)
-	if action=="recover" and reply.get("code")==200:
-		recovery_ticket = reply.ticket
-	if action=="replace" or reply.get("code")!=200:
-		recovery_ticket = null
-	reply.erase("ticket")
-	return reply
 
 static func account_reply(action:String,result:Dictionary) -> Dictionary:
 	var reply = result.account

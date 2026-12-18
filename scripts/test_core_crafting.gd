@@ -8,7 +8,6 @@ func _initialize():
 	await process_frame
 	preload("res://tests/crafting.gd").run(root,Craft,View,Session)
 	var model := Craft.new()
-	assert(model.mode in ["script","compare","native"])
 	var first := {"ID":21,"Belong":4,"Kind":9,"SkillLevel":1,"MakeTime":18,"Cost":5,"ExpGain":80,
 		"ListProduceOut":[{"ItemTemplateID":35,"Rate":100}],"ListStuffRequest":[{"ItemTemplateID":37,"Number":2}]}
 	var second := first.duplicate(true)
@@ -20,7 +19,6 @@ func _initialize():
 	var state := {"energy":[0,5],"goods":[{2:37,9:1},{2:37,9:1}],"trades":{4:{2:1,3:50}},"production":[]}
 	model.observe(state)
 	assert(model.request().has("warning"))
-	assert((model.core!=null)==(model.mode!="script"))
 	model.choose(4,9,1)
 	assert(model.choices().recipes.keys()==[21,22] and model.rank()==1)
 	assert(model.preview(37,2).source[9]==2 and model.quantity(37)==2)
@@ -48,6 +46,5 @@ func _initialize():
 	model.observe(state)
 	model.advance(0)
 	assert(model.ready and model.percent==100 and model.duration<0)
-	assert(model.mismatches==0)
-	print("PASS crafting ",model.mode)
+	print("PASS crafting ","native")
 	quit()

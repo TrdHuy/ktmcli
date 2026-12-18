@@ -60,7 +60,6 @@ func verify():
 
 	var driver := Driver.new()
 	root.add_child(driver)
-	driver.signed_in = store.accepted
 	var sign := func(user:String,password:String):
 		form.user.text = user
 		form.password.text = password
@@ -68,6 +67,9 @@ func verify():
 		var event:Dictionary = form.drain()[-1]
 		store.wanted = event.remember
 		await driver.login(event.user,event.password)
+		var login:Array = driver.take_login()
+		if login:
+			store.accepted(login[0],login[1])
 
 	# A refused password is never stored.
 	driver.uid_reply = "-1"
@@ -118,10 +120,17 @@ func verify():
 	store.accepted("a","b")
 	assert(not FileAccess.file_exists(PATH))
 
-	# The real service object owns the hook and takes the choice from the form.
+	# The real service object polls the driver and hands the login over once.
 	var services := Services.new()
 	root.add_child(services)
-	assert(services.connection.driver.signed_in==Callable(services.accounts,"accepted"))
+	services.accounts.vault = vault
+	services.accounts.path = PATH
+	services.accounts.wanted = true
+	vault.enabled = true
+	services.connection.driver.accepted_login = ["e","f"]
+	services.session()
+	assert(store.read()=={"user":"e","password":"f"} and services.connection.driver.take_login().is_empty())
+	vault.enabled = false
 	assert(not services.accounts.supported())
 	services.free()
 	driver.free()

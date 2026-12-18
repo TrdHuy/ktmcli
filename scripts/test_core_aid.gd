@@ -3,13 +3,13 @@ extends SceneTree
 # Heal, revive and self buff choices from ktmcore gameplay/combat_run against
 # the GDScript aid: solo and grouped parties, range and death edges, stale
 # party HP, cooldowns, resource costs, weapon limits and server effect lists.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Aid = preload("res://game/aid.gd")
+const AidOld = preload("../out/baseline/game/aid.gd")
 const Spells = preload("res://game/spells.gd")
 const RUNS := 200
 const STEPS := 60
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -45,7 +45,7 @@ func _initialize():
 	for run in RUNS:
 		var spells = book(rng)
 		var tested := Aid.new()
-		var plain := Aid.new()
+		var plain := AidOld.new()
 		plain.mirror = null
 		expect(tested.mirror!=null,mode!="script","mirror")
 		var now := 0

@@ -37,7 +37,7 @@ class Sink extends "res://infra/network/driver/session.gd":
 
 	func write_frame(packet:PackedByteArray) -> Error:
 		var raw := packet.duplicate()
-		Wire.mask_range(raw,0,raw.size(),Wire.MASK)
+		preload("res://tests/social_wire.gd").mask_range(raw,0,raw.size(),Wire.MASK)
 		assert(raw.decode_u32(0)==raw.size()-4)
 		var command := raw.decode_u16(4)
 		captured.append([command,raw.slice(11)])

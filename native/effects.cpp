@@ -2,7 +2,6 @@
 #include <ktmcore/gameplay/buffs.hpp>
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
-#include <godot_cpp/variant/callable.hpp>
 
 namespace {
 using namespace godot;
@@ -59,23 +58,22 @@ Array slot(const game::BuffSlot& value) {
     return result;
 }
 
-// The timed buff strip. The host formats attribute text with `describe`.
+// The timed buff strip. The host passes the text of each
+// attribute string it can format; the others show the skill summary.
 class KtmBuffs : public RefCounted {
     GDCLASS(KtmBuffs,RefCounted)
     game::Buffs buffs;
-    void use(const Callable& describe) {
-        if (describe.is_valid())
-            buffs.describe = [describe](std::string_view attributes,std::string_view summary) {
-                return utf8(String(describe.call(String::utf8(attributes.data(),int(attributes.size())),
-                                                 String::utf8(summary.data(),int(summary.size())))));
-            };
-        else buffs.describe = nullptr;
+    void use(const Dictionary& texts) {
+        buffs.describe = [texts](std::string_view attributes,std::string_view summary) {
+            const auto shown = utf8(String(texts.get(String::utf8(attributes.data(),int(attributes.size())),"")));
+            return shown.empty() ? std::string(summary) : shown;
+        };
     }
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("reset"),&KtmBuffs::reset);
-        ClassDB::bind_method(D_METHOD("receive","skills","event","now","describe"),&KtmBuffs::receive);
-        ClassDB::bind_method(D_METHOD("start","skills","entries","now","describe"),&KtmBuffs::start);
+        ClassDB::bind_method(D_METHOD("receive","skills","event","now","texts"),&KtmBuffs::receive);
+        ClassDB::bind_method(D_METHOD("start","skills","entries","now","texts"),&KtmBuffs::start);
         ClassDB::bind_method(D_METHOD("visible","now"),&KtmBuffs::visible);
         ClassDB::bind_method(D_METHOD("slots"),&KtmBuffs::slots);
         ClassDB::bind_method(D_METHOD("visuals"),&KtmBuffs::visuals);
@@ -84,18 +82,17 @@ protected:
 public:
     void reset() { buffs.reset(); }
     // True when a slot now carries this event as its source.
-    bool receive(const Dictionary& skills,const Dictionary& row,int64_t now,const Callable& describe) {
+    bool receive(const Dictionary& skills,const Dictionary& row,int64_t now,const Dictionary& texts) {
         auto value = event(row);
-        use(describe);
+        use(texts);
         buffs.receive(catalog(skills,{value.id}),value,now);
-        // The callable refers back to the host; keep no cycle after the call.
         buffs.describe = nullptr;
         for (auto& entry : buffs.slots()) if (entry.id == value.id) return same(entry.source,value);
         return false;
     }
     // entries: [_, id, start, duration, level, _, attributes] rows, or null.
-    void start(const Dictionary& skills,const Variant& entries,int64_t now,const Callable& describe) {
-        use(describe);
+    void start(const Dictionary& skills,const Variant& entries,int64_t now,const Dictionary& texts) {
+        use(texts);
         if (entries.get_type() != Variant::ARRAY) {
             buffs.start({},std::nullopt,now);
             buffs.describe = nullptr;

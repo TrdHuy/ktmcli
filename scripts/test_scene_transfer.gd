@@ -10,7 +10,7 @@ class Sink extends "res://infra/network/driver/session.gd":
 		return "9".to_utf8_buffer()
 	func write_frame(packet:PackedByteArray) -> Error:
 		var raw := packet.duplicate()
-		Wire.mask_range(raw,0,raw.size(),Wire.MASK)
+		preload("res://tests/social_wire.gd").mask_range(raw,0,raw.size(),Wire.MASK)
 		var command := raw.decode_u16(4)
 		packets.append([command,raw.slice(11)])
 		return ERR_CONNECTION_ERROR if fail==command else OK
@@ -120,6 +120,7 @@ func verify():
 	assert(sink.team.id==45 and sink.team.snapshot().members.has(73) and not sink.team.listing)
 	sink.transfer = false
 	sink.packets.clear()
+	preload("res://tests/entry_ready.gd").prepare(sink.entry,sink.role_id,Codec)
 	assert(await sink.begin_play())
 	assert(sink.packets[0][0]==688 and sink.packets[1][0]==172 and sink.packets[2][0]==124)
 	assert(sink.packets[1][1].get_string_from_utf8()=="9:73:4:85")

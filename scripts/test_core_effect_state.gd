@@ -3,12 +3,12 @@ extends SceneTree
 # Effect sampling, terrain dimming and attached visibility from ktmcore
 # gameplay/feedback against the GDScript effect state: jobs with missing
 # fields, uneven frame times, loops, hidden owners and terrain zones.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Fx = preload("res://game/actors/effect_state.gd")
+const FxOld = preload("../out/baseline/game/actors/effect_state.gd")
 const RUNS := 400
 const STEPS := 120
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -38,19 +38,19 @@ func _initialize():
 			var dt:float = [1.0/60.0,0.2,0.05,rng.randf_range(0,0.4)][rng.randi_range(0,3)]
 			match rng.randi_range(0,3):
 				0:
-					expect(Fx.due(job,dt),Fx.script_due(plain,dt),"due")
+					expect(Fx.due(job,dt),FxOld.script_due(plain,dt),"due")
 				1:
 					var point := Vector2(rng.randf_range(-20,side*20+20),rng.randf_range(-20,side*20+20))
 					job.point = point
 					plain.point = point
 					Fx.terrain(job,dt,zones,side)
-					Fx.script_terrain(plain,dt,zones,side)
+					FxOld.script_terrain(plain,dt,zones,side)
 				2:
 					var hide := rng.randi_range(0,2)==0
 					var alpha:float = [1.0,0.5,rng.randf()][rng.randi_range(0,2)]
-					expect(Fx.attached(job,dt,hide,alpha),Fx.script_attached(plain,dt,hide,alpha),"attached")
+					expect(Fx.attached(job,dt,hide,alpha),FxOld.script_attached(plain,dt,hide,alpha),"attached")
 				_:
-					expect(Fx.sample(job,count,looping,dt,duration),Fx.script_sample(plain,count,looping,dt,duration),"sample")
+					expect(Fx.sample(job,count,looping,dt,duration),FxOld.script_sample(plain,count,looping,dt,duration),"sample")
 			expect(job,plain,"job")
 	if failures:
 		print("FAIL effect_state %s %d of %d checks"%[mode,failures,checks])

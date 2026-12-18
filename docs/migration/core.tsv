@@ -1,7 +1,7 @@
 script	milestone	destination	state	evidence	unity_sources
 client/app/access.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
 client/app/boot/config.gd	M10	ktmcli/app	TODO	-	-
-client/app/boot/network_gate.gd	M10	ktmcore/session	INTEGRATED	scripts/test_network_gate.gd	-
+client/app/network_gate.gd	M10	ktmcore/session	INTEGRATED	scripts/test_network_gate.gd	-
 client/app/boot/store_update.gd	M10	ktmcli/app	TODO	-	-
 client/app/client_dialog.gd	M10	ktmcli/app	TODO	-	-
 client/app/flow.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
@@ -49,7 +49,6 @@ client/game/auto_target.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-ru
 client/game/automation.gd	M7	ktmcore/gameplay	INTEGRATED	native/combat_run.cpp KtmAutomation | native/check_runtime.sh automation · bed0f71e	-
 client/game/bag_grid.gd	M9	ktmcore/gameplay	INTEGRATED	native/bag_grid.cpp KtmBagGrid | native/check_runtime.sh bag_grid	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBagManager.cs
 client/game/bag_items.gd	M5	ktmcore/state	INTEGRATED	native/bag.cpp | native/check_runtime.sh bag · 0921ed5a	-
-client/game/battle_core.gd	M7	ktmcli/adapter	INTEGRATED	scripts/test_core_battle.gd | ktmcore e1019cc | d16c3e17 · native/check_runtime.sh battle	-
 client/game/calendar.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/calendar.cpp | tests/gameplay/calendar.cpp | 14771e8a · native/check_runtime.sh calendar	Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs
 client/game/camera/mobile.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/MobilePostProcess/MobilePostProcessing.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTSystemSetting_Executor.cs|MobilePostProcess/MobilePostProcessing.cs
 client/game/camera/volume.gd	M10	ktmcli/game	TODO	-	-
@@ -58,14 +57,12 @@ client/game/casting.gd	M7	ktmcore/gameplay	INTEGRATED	native/combat_run.cpp KtmC
 client/game/character_background.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_BackgroundWork.cs
 client/game/combat_intervals.gd	M7	ktmcore/gameplay	INTEGRATED	KtmAid.intervals = interval_ms | native/check_runtime.sh intervals · eae8d06f	-
 client/game/combat_run.gd	M7	ktmcore/gameplay	INTEGRATED	native/combat_run.cpp KtmCombatRun | native/check_runtime.sh combat_run · c8eb5d1e	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs
-client/game/commerce.gd	M9	ktmcli/adapter	INTEGRATED	scripts/test_core_commerce.gd | ktmcore 9af3105 | QA: commerce · docs/migration/core-runtime.md	-
 client/game/consumables.gd	M7	ktmcore/gameplay	INTEGRATED	native/supplies.cpp | native/check_runtime.sh supplies · 3994fa78	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Coroutine.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Food.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Medicine.cs
 client/game/contact_pick.gd	M10	ktmcli/game	TODO	-	-
 client/game/conversions.gd	M9	ktmcore/gameplay	INTEGRATED	native/conversions.cpp KtmConversions | native/check_runtime.sh conversions | compare_reference conversions 670	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs
 client/game/crafting.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/crafting.cpp | tests/gameplay/crafting.cpp | QA: crafting · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_LifeSkill.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting.cs
 client/game/crystals.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/crystals.cpp | tests/gameplay/crystals.cpp | QA: forge · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/CrystalStoneSynthesis/UICrystalStoneSynthesis.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipRefineToFS/UIEquipRefineToFS.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipSplitCrystalStone/UISplitEquipCrystalStones.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SplitCrystalStone/UISplitCrystalStone.cs
 client/game/display.gd	M10	ktmcli/game	TODO	-	-
-client/game/draw_core.gd	M9	ktmcli/adapter	INTEGRATED	scripts/test_core_draw.gd | ktmcore e6428e0 | 14771e8a · native/check_runtime.sh draw	-
 client/game/effect_text.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_MagicAttrib.cs
 client/game/effects.gd	M9	ktmcore/gameplay	INTEGRATED	native/effects.cpp KtmBuffs | native/check_runtime.sh effects	Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/BuffData.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/StaticObjectData.cs|Assets/Scripts/FSPlay/KiemVu/KTConstants.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart_BuffInfo.cs
 client/game/enemy_order.gd	M7	ktmcore/gameplay	INTEGRATED	native/battle.cpp distance_order | native/check_runtime.sh enemy_order · 4f2f25da	-
@@ -74,7 +71,6 @@ client/game/equip_level_up.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core
 client/game/equipment.gd	M9	ktmcore/gameplay	INTEGRATED	native/bag_grid.cpp KtmEquipment | native/check_runtime.sh equipment	-
 client/game/exchange.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp | QA: commerce · docs/migration/core-runtime.md	-
 client/game/field.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_InputCtrl.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Others.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Vars.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Item/Item_Event.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Action_Process.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Skill/SkillManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_FightMonster.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Map.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard.cs
-client/game/forge_core.gd	M9	ktmcli/adapter	INTEGRATED	scripts/test_core_forge.gd | ktmcore 9af3105 | QA: forge · docs/migration/core-runtime.md	-
 client/game/forge_selection.gd	M9	ktmcore/gameplay	INTEGRATED	native/bag_grid.cpp KtmForgeSelection | native/check_runtime.sh forge_selection	-
 client/game/gates.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | docs/migration/core-runtime.md · a8bee4d | QA: travel · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Control/Component/Teleport/Teleport_Event.cs|Assets/Scripts/FSPlay/KiemVu/Entities/Object/Other/TeleportData.cs
 client/game/gathering.gd	M8	ktmcore/gameplay	INTEGRATED	native/interactions.cpp KtmGathering | native/check_runtime.sh gathering · 7c6b564e	Assets/Scripts/FSPlay/KiemVu/Logic/AutoQuest/AutoQuest_CollectGrowPoint.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ProgressBar/UIProgressBar.cs
@@ -128,7 +124,6 @@ client/game/team_cards.gd	M10	ktmcli/game	TODO	-	-
 client/game/wallet.gd	M5	ktmcore/state	INTEGRATED	native/headers.cpp | native/check_runtime.sh headers · f09d81b1	-
 client/game/warehouse.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp | QA: commerce · docs/migration/core-runtime.md	-
 client/game/world/coordinates.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/Drawing/Point.cs|Assets/Scripts/FSPlay/Drawing/PointF.cs
-client/game/world/core_spatial.gd	M6	ktmcli/adapter	INTEGRATED	native/check_runtime.sh spatial · ktmcore a7e9d325	-
 client/game/world/follow.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SmoothCamera2D.cs
 client/game/world/graph.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789	Assets/Scripts/FSPlay/KiemVu/Utilities/Algorithms/Dijkstra.cs
 client/game/world/itinerary.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | docs/migration/core-runtime.md · a8bee4d | QA: travel · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoPath/AutoPathManager_Logic.cs
@@ -205,10 +200,7 @@ client/infra/network/driver/core_guild.gd	M5	ktmcli/adapter	INTEGRATED	scripts/t
 client/infra/network/driver/core_link.gd	M10	ktmcli/infra	INTEGRATED	docs/migration/core-runtime.md · 47d067e	-
 client/infra/network/driver/core_lua_dialog.gd	M3	ktmcli/adapter	INTEGRATED	scripts/test_core_lua_dialog.gd | ktmcore 866e586 | 8bc6f9dd · native/check_runtime.sh lua_dialog	-
 client/infra/network/driver/core_mail.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_groups.gd | ktmcore 9af3105 | QA: groups · docs/migration/core-runtime.md	-
-client/infra/network/driver/core_mode.gd	M3	ktmcli/adapter	INTEGRATED	ba1fbba5 · native/check_runtime.sh	-
 client/infra/network/driver/core_population.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_population.gd | ktmcore 866e586 | 14d6c3a3 · native/check_runtime.sh population	-
-client/infra/network/driver/core_requests.gd	M3	ktmcli/adapter	INTEGRATED	native/check_runtime.sh service_io · ktmcore 9d698204	-
-client/infra/network/driver/core_roles.gd	M4	ktmcli/adapter	INTEGRATED	2d6ae0fe · native/check_runtime.sh roles	-
 client/infra/network/driver/core_server_switch.gd	M4	ktmcli/adapter	INTEGRATED	scripts/test_core_server_switch.gd | ktmcore 9af3105 | QA: server_switch · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Services/KuaFuLoginManager.cs
 client/infra/network/driver/core_special_events.gd	M3	ktmcli/adapter	INTEGRATED	scripts/test_core_welfare.gd | ktmcore e1019cc | fc3e9bcc · native/check_runtime.sh welfare	-
 client/infra/network/driver/core_team.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_team.gd | ktmcore 9af3105 | QA: team · docs/migration/core-runtime.md	-
@@ -282,7 +274,7 @@ client/infra/network/driver/warehouse.gd	M3	ktmcore/protocol	INTEGRATED	scripts/
 client/infra/network/driver/welfare.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	-
 client/infra/network/driver/welfare_tabs.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	-
 client/infra/network/driver/wire.gd	M3	ktmcore/serialization	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md | framing only https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7765622443	tests/ClientBaseline/DtoTests.cs|tests/ClientBaseline/FramingTests.cs|tests/ClientBaseline/PacketTests.cs|tests/ClientBaseline/WireHex.cs
-client/infra/network/endpoint.gd	M3	ktmcli/infra	INTEGRATED	scripts/test_endpoint.gd	Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs
+client/infra/network/driver/endpoint.gd	M3	ktmcli/infra	INTEGRATED	scripts/test_endpoint.gd	Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs
 client/infra/network/loopback.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/network/session.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_lifecycle.gd | ktmcore cd14b55 3387a09 | 6df97c13 · native/check_runtime.sh lifecycle	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
 client/infra/platform/admin_commands.gd	M10	ktmcli/platform	TODO	-	-
@@ -341,6 +333,7 @@ client/tests/effect_state.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/enhance.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/equip_level_up.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/equipment_glow.gd	M10	ktmcli/tests	TODO	-	-
+client/tests/entry_ready.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/exchange.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/faction_rules.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/family_ui.gd	M10	ktmcli/tests	TODO	-	-

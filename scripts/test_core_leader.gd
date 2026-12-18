@@ -3,11 +3,11 @@ extends SceneTree
 # The leader's pixel sample and grid cell from ktmcore gameplay/buffs Leader
 # against the GDScript record: fractions, negatives, cell edges, repeats
 # and resets.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Leader = preload("res://game/leader.gd")
+const LeaderOld = preload("../out/baseline/game/leader.gd")
 const STEPS := 20000
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -22,7 +22,7 @@ func _initialize():
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1066
 	var tested := Leader.new()
-	var plain := Leader.new()
+	var plain := LeaderOld.new()
 	plain.mirror = null
 	var point := Vector2.ZERO
 	var changes := 0

@@ -3,20 +3,21 @@ extends RefCounted
 class Link extends Node:
 	var sent := []
 	# The session routes the request through the driver's special events.
-	var special_events = preload("res://infra/network/driver/core_special_events.gd").new()
+	var special_events
 	func send_text(code:int,value:String) -> bool:
 		sent.append([code,value])
 		return true
 
 const ITEMS := {"745":{"Name":"Rương"},"746":{"Name":"Vỏ sò"},"186":{"Name":"Đá"}}
 
-static func run(root,Shells,Board,Packet,Session):
+static func run(root,Shells,Board,Packet,Session,Events):
 	var model = Shells.new()
 	var panel = Board.new()
 	root.add_child(panel)
 	var session = Session.new()
 	session.driver.free()
 	var link := Link.new()
+	link.special_events = Events.new()
 	session.driver = link
 	session.phase = "playing"
 	var config := {"TreasurePosition":[3,14],"ExchangeSeashells":[],"Cells":[],"BetRates":{"Bet_2":1,"Bet_10":5,"Bet_50":25}}

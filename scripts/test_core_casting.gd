@@ -4,13 +4,13 @@ extends SceneTree
 # the GDScript casting: monsters with drawn positions, players by relation,
 # revive targets, range and chase margins, costs, cooldowns, weapon and
 # school limits, stalls, allies, peers and the scene's own field writes.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Casting = preload("res://game/casting.gd")
+const CastingOld = preload("../out/baseline/game/casting.gd")
 const Spells = preload("res://game/spells.gd")
 const RUNS := 150
 const STEPS := 120
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -47,7 +47,7 @@ func _initialize():
 		far["1301"] = {"1":[0,1,cost(150)["1281"]["1"][2]]}
 		var spells = Spells.new({"skills":skills,"curves":{"cheap":cost(0),"dear":cost(80),"none":{},"far":far}})
 		var tested := Casting.new()
-		var plain := Casting.new()
+		var plain := CastingOld.new()
 		for step in STEPS:
 			var monsters := {}
 			var creatures := {}

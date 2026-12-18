@@ -3,15 +3,15 @@ extends SceneTree
 # The selling trip from ktmcore gameplay/merchant Merchant against the
 # GDScript record: start and retry timing, announcements, the sale queue
 # with stale snapshots, the return trip, the bag guard and stops.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Merchant = preload("res://game/merchant.gd")
+const MerchantOld = preload("../out/baseline/game/merchant.gd")
 const Rating = preload("res://tests/auto_inventory.gd").Rating
 const RUNS := 300
 const STEPS := 70
 const ITEMS := {"106":{"IsEquip":true,"BindType":1,"Name":"A","stars":9},"107":{"IsEquip":true,"BindType":2,"Name":"B","stars":10},
 	"108":{"IsEquip":true,"BindType":3,"Name":"C","stars":1},"109":{"IsEquip":false,"BindType":0,"Name":"D","stars":1}}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -49,7 +49,7 @@ func _initialize():
 	var trips := 0
 	for run in RUNS:
 		var tested := Merchant.new()
-		var plain := Merchant.new()
+		var plain := MerchantOld.new()
 		plain.mirror = null
 		var goods := bag(rng)
 		var now := 0

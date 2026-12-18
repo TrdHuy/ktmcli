@@ -16,9 +16,10 @@ on:
       - '.gitmodules'
       - 'external/**'
       - 'native/**'
+      - 'client/**'
       - 'scripts/core_inventory.py'
       - 'scripts/engine.sh'
-      - 'scripts/test_core_*.gd'
+      - 'scripts/test_*.gd'
       - 'docs/migration/core.tsv'
 permissions:
   contents: read
@@ -55,7 +56,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: bash native/build.sh linux
       - if: matrix.target == 'android'
-        run: bash native/check_runtime.sh
+        run: bash native/check_all_tests.sh 4
       - if: matrix.target == 'web'
         uses: emscripten-core/setup-emsdk@v16
         with:

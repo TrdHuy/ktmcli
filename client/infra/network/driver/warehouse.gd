@@ -2,11 +2,9 @@ extends RefCounted
 
 const Proto = preload("res://infra/network/driver/proto.gd")
 const Wire = preload("res://infra/network/driver/wire.gd")
-const Belongings = preload("res://infra/network/driver/belongings.gd")
-const Core = preload("res://infra/network/driver/core_mode.gd")
-var bridge := Core.create("warehouse",&"KtmStorage")
+var bridge := KtmStorage.new()
 # Warehouse rows reuse the bag notifications decided by ktmcore protocol/storage.
-var items := Core.create("warehouse",&"KtmInventory")
+var items := KtmInventory.new()
 const NOTICES := ["","Trang bị thành công!","Gỡ trang bị thành công!"]
 const ANSWERS := {
 	-1:"Số bạc trong túi không đủ!",
@@ -49,19 +47,7 @@ func receive(command:int,body:PackedByteArray,character:Dictionary,tips:Array):
 
 # The second field of a "role:value" reply, or null.
 func number(text:String):
-	var fields := text.split(":")
-	# Values outside Int64 are rejected like the reference parser.
-	var Integer = preload("res://infra/network/driver/roster.gd")
-	var valid := fields.size()==2 and fields[0].is_valid_int() and fields[1].is_valid_int() \
-		and Integer.fits_integer(fields[0],true) and Integer.fits_integer(fields[1],true)
-	var original = fields[1].to_int() if valid else null
-	if not bridge:
-		return original
-	var actual = bridge.value(text)
-	if Core.mode("warehouse")=="native":
-		return actual
-	Core.check("warehouse","value "+text,actual,original)
-	return original
+	return bridge.value(text)
 
 func add(character:Dictionary,data:Dictionary) -> Dictionary:
 	if data[7]!=1 or character.get(1)!=data[1]:
@@ -76,59 +62,24 @@ func add(character:Dictionary,data:Dictionary) -> Dictionary:
 	return event
 
 func belongings_add(role:Dictionary,data:Dictionary) -> Dictionary:
-	if not items:
-		return Belongings.add(role,data)
-	if Core.mode("warehouse")=="native":
-		return items.add_item(role,data)
-	var shadow := role.duplicate(true)
-	var event:Dictionary = items.add_item(shadow,data)
-	var original := Belongings.add(role,data)
-	Core.check("warehouse","add",[event,shadow[27]],[original,role[27]])
-	return original
+	return items.add_item(role,data)
 
 func belongings_change(role:Dictionary,body:PackedByteArray) -> Dictionary:
-	if not items:
-		return Belongings.change(role,body)
-	var native := Core.mode("warehouse")=="native"
-	var shadow := role if native else role.duplicate(true)
+	var shadow := role
 	var event:Dictionary = items.change_item(shadow,body)
 	if event:
 		event.notice = NOTICES[event.notice]
-	if native:
-		return event
-	var original := Belongings.change(role,body)
-	Core.check("warehouse","change",[event,shadow[27]],[original,role[27]])
-	return original
+	return event
 
 # 174 comes before the add (130) at the new site. Unity looks in the bag first.
+
 func moved(character:Dictionary,body:PackedByteArray) -> Dictionary:
 	var text := body.get_string_from_utf8()
 	var event := {}
-	if items and Core.mode("warehouse")=="native":
-		event = items.remove_item(character,rows,text)
-	else:
-		var shadow := {27:character.get(27),1:rows}.duplicate(true)
-		event = script_moved(character,text)
-		if items:
-			var actual:Dictionary = items.remove_item({27:shadow[27]},shadow[1],text)
-			Core.check("warehouse","moved "+text,[actual,shadow[27],shadow[1]],[event,character.get(27),rows])
+	event = items.remove_item(character,rows,text)
 	if event and not event.bag:
 		changed = true
 	return event
-
-func script_moved(character:Dictionary,text:String) -> Dictionary:
-	var id = number(text)
-	if id==null:
-		return {}
-	for list in [character.get(27),rows]:
-		if list==null:
-			continue
-		for row in list:
-			if row[1]==id:
-				list.erase(row)
-				row[9] = 0
-				return {"row":row,"item":row[2],"amount":0,"bag":is_same(list,character.get(27))}
-	return {}
 
 func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
 	var event := belongings_change({27:rows},body)
@@ -145,17 +96,10 @@ func change(character:Dictionary,body:PackedByteArray) -> Dictionary:
 
 func request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array) -> Array:
 	var now := Time.get_ticks_msec()
-	if not bridge:
-		return script_request(data,role,role_id,role_name,tips,now)
 	var notes := []
 	var actual := core_request(data,role,role_id,role_name,notes,now)
-	if Core.mode("warehouse")=="native":
-		tips.append_array(notes)
-		return actual
-	var first := tips.size()
-	var expected := script_request(data,role,role_id,role_name,tips,now)
-	Core.check("warehouse","request "+str(data.action),[actual,notes],[expected,tips.slice(first)])
-	return expected
+	tips.append_array(notes)
+	return actual
 
 func advert(data:Dictionary,role_name:String,row:Dictionary,now:int) -> Array:
 	var body := Proto.encode("sprite_chat",{1:role_name,2:data.to,3:data.content,4:data.channel,5:[row]})
@@ -186,41 +130,5 @@ func core_request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,t
 					if data.action=="advertise":
 						return advert(data,role_name,row,now)
 					return [131,bridge.transfer(role_id,row)]
-			tips.append("Vật phẩm không tồn tại!")
-	return []
-
-func script_request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,tips:Array,now:int) -> Array:
-	match data.action:
-		"sort":
-			if role.get(27):
-				return [244,str(role_id)]
-		"money":
-			var amount:int = data.amount
-			if amount==0:
-				return []
-			if absi(amount)>role.get(7 if amount>0 else 42,0):
-				tips.append(ANSWERS[-1 if amount>0 else -2])
-				return []
-			return [762,"%d:%d"%[role_id,amount]]
-		"transfer","advertise":
-			var worn:bool = data.action=="advertise" and data.get("item",{}).has("using")
-			if worn:
-				var expected:Dictionary = data.item
-				if expected.db!=data.db or expected.role!=role_id or not preload("res://infra/network/driver/bag_modify.gd").current(expected,role):
-					return []
-			var source = rows if data.site==1 and not worn else role.get(27)
-			if source is Array:
-				for row in source:
-					if row[1]!=data.db or row[7]!=data.site or row[9]<=0 or (row[3]>=0)!=worn:
-						continue
-					if data.has("key"):
-						var key:Dictionary = data.key
-						if key.owner!=role_id or role.get(1)!=role_id or key.site!=row[7] or key.db!=row[1]:
-							continue
-						if key.index!=row[11] or key.id!=row[2] or key.count!=row[9]:
-							continue
-					if data.action=="advertise":
-						return advert(data,role_name,row,now)
-					return [131,"%d:3:%d:%d:-1:%d:%d:-1:"%[role_id,row[1],row[2],1-data.site,row[9]]]
 			tips.append("Vật phẩm không tồn tại!")
 	return []

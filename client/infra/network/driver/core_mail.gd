@@ -10,20 +10,12 @@ func snapshot() -> Dictionary:
 	return core.publish(super.snapshot())
 
 func request(intent:Dictionary,role:int) -> Array:
-	if not core.bridge:
-		return super.request(intent,role)
 	var packet:Array = core.bridge.request(intent,role)
-	if core.mode=="compare":
-		var original := super.request(intent,role)
-		core.check(packet==original,"request")
-		return original
 	if intent.action=="list":
 		reopening = not intent.get("refresh",false)
 	return packet
 
 func receive(code:int,body:PackedByteArray) -> String:
-	if not core.bridge:
-		return super.receive(code,body)
 	var note := ""
 	match code:
 		365:
@@ -44,16 +36,6 @@ func receive(code:int,body:PackedByteArray) -> String:
 	var view:Dictionary = core.bridge.snapshot()
 	if view:
 		core.received = true
-	if core.mode=="compare":
-		var dirty := changed
-		var dirty_open := open
-		changed = false
-		var original := super.receive(code,body)
-		core.check(note==original and changed!=view.is_empty(),"result "+str(code))
-		if view:
-			core.check(view.letters==letters.values() and selected==view.selected and detail_visible==view.detail and open==(dirty_open or view.open),"cache")
-		changed = changed or dirty
-		return original
 	if view:
 		letters.clear()
 		for row in view.letters:

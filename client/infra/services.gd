@@ -25,7 +25,7 @@ var responses := -1
 var charge := -1
 
 func _ready():
-	connection.driver.signed_in = accounts.accepted
+	connection.driver.device = preload("res://infra/platform/device_id.gd").current()
 	add_child(units)
 	add_child(magic)
 	add_child(voice)
@@ -36,6 +36,17 @@ func _ready():
 	add_child(music)
 	add_child(content)
 	add_child(connection)
+
+# The configured origin with a trailing "/", or empty when it is invalid.
+func origin() -> String:
+	const Endpoint = preload("res://infra/network/driver/endpoint.gd")
+	return Endpoint.parse(Endpoint.origin()).get("base","")
+
+# The driver keeps the form values of an accepted sign-in until this poll.
+func remember_login():
+	var login:Array = connection.driver.take_login()
+	if login:
+		accounts.accepted(login[0],login[1])
 
 func voice_session(active:bool):
 	recorder.release()
@@ -256,6 +267,7 @@ func browser_query() -> String:
 	return ""
 
 func session(watch:=0) -> Dictionary:
+	remember_login()
 	if connection.take_switch():
 		perform("reconnect",{})
 	connection.driver.population.watch = watch
@@ -327,6 +339,7 @@ func perform(op:String,data:Dictionary):
 			"server": perf.begin("select_server")
 			"select","create","reconnect": perf.ensure_enter()
 	await connection.perform(op,data)
+	remember_login()
 	if perf.active and op in ["login","server","select","create","reconnect"]:
 		match connection.phase:
 			"servers": perf.finish("server_select_ui")

@@ -1,8 +1,7 @@
 extends RefCounted
 
-const Core = preload("res://infra/network/driver/core_roles.gd")
-
 const Proto = preload("res://infra/network/driver/proto.gd")
+static var roles_core := KtmRoles.new()
 const FALLBACK := "LastServerInfoID"
 var preferences := ConfigFile.new()
 var path := "user://server-history.cfg"
@@ -54,11 +53,4 @@ func visit(uid:String,server:int,stamp:int) -> PackedByteArray:
 	return packet(stamp,server,user) if send else PackedByteArray()
 
 static func choose(user:String,server:int,previous:String,sent:bool) -> Array:
-	var native := Core.shared()
-	if native and Core.mode=="native":
-		return native.history(user,server,previous,sent)
-	var send := previous.is_empty() or not sent or previous.get_slice(",",0)!=str(server)
-	var original := [order(previous,server),send]
-	if native:
-		Core.check("history",native.history(user,server,previous,sent),original)
-	return original
+	return roles_core.history(user,server,previous,sent)

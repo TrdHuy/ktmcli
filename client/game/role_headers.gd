@@ -1,65 +1,26 @@
 extends RefCounted
 
 const Background = preload("res://game/character_background.gd")
-const Core = preload("res://infra/network/driver/core_mode.gd")
+static var headers_core := KtmHeaders.new()
 const DANGER := Background.Display.DANGER
 const ENEMY := Background.Display.ENEMY
 
 # ktmcore/scene: percentages, level lookups and the plate text, samples and
 # anchors come from ktmcore state/headers. Colours and preferences stay here.
 static func percent(current:int,maximum:int) -> int:
-	return Core.route("scene",&"KtmHeaders","header percent",func(core): return core.percent(current,maximum),
-		script_percent.bind(current,maximum))
+	return headers_core.percent(current,maximum)
 
 static func mantle(value:int,levels:Array) -> Dictionary:
-	return Core.route("scene",&"KtmHeaders","header mantle",func(core):
-		var index:int = core.mantle(value,PackedFloat64Array(levels.map(func(level): return level.RoleValue)))
-		return levels[index] if index>=0 else {},
-		script_mantle.bind(value,levels))
+	var index:int = headers_core.mantle(value,PackedFloat64Array(levels.map(func(level): return level.RoleValue)))
+	return levels[index] if index>=0 else {}
 
 static func office(rank:int,levels:Array) -> Dictionary:
-	return Core.route("scene",&"KtmHeaders","header office",func(core):
-		var index:int = core.office(rank,PackedInt64Array(levels.map(func(level): return level.ID)))
-		return levels[index] if index>=0 else {},
-		script_office.bind(rank,levels))
+	var index:int = headers_core.office(rank,PackedInt64Array(levels.map(func(level): return level.ID)))
+	return levels[index] if index>=0 else {}
 
 # flags: [leader, show name, show hp, show mp]
 static func plate(player:Dictionary,pos:Vector2,state:Dictionary,flags:Array) -> Dictionary:
-	return Core.route("scene",&"KtmHeaders","header plate",func(core):
-		return core.header(player,pos,state.focus,state.zoom,flags),
-		script_plate.bind(player,pos,state,flags))
-
-static func script_plate(player:Dictionary,pos:Vector2,state:Dictionary,flags:Array) -> Dictionary:
-	var mounted:bool = player.get(54,false)
-	var show_name:bool = flags[0] or flags[1]
-	var anchor:Vector2 = state.focus+(pos-state.focus)*state.zoom
-	var hp_sample := script_percent(player.get(16,0),player[17]) if player.get(17,0)!=0 else -1
-	var mp_sample := script_percent(player.get(18,0),player[19]) if flags[3] and player.get(19,0)!=0 else -1
-	return {"point":anchor-Vector2(0,90 if mounted else 70)*state.zoom,
-		"bubble":anchor-Vector2(0,130 if mounted else 120)*state.zoom,
-		"name":text(player.get(2)) if show_name else "",
-		"title":text(player.get(57)) if show_name else "","guild":text(player.get(58)) if show_name else "",
-		"hp_sample":hp_sample,"mp_sample":mp_sample,
-		"hp":maxi(hp_sample,0) if flags[0] or flags[2] else -1,
-		"mp":maxi(mp_sample,0) if flags[3] else -1}
-
-static func script_percent(current:int,maximum:int) -> int:
-	@warning_ignore("integer_division")
-	return clampi(current*100/maximum,0,100) if maximum>0 else 0
-
-static func script_mantle(value:int,levels:Array) -> Dictionary:
-	var best := {}
-	var amount := value/10000.0
-	for level in levels:
-		if level.RoleValue<=amount and (not best or level.RoleValue>best.RoleValue):
-			best = level
-	return best
-
-static func script_office(rank:int,levels:Array) -> Dictionary:
-	for level in levels:
-		if level.ID==rank:
-			return level
-	return {}
+	return headers_core.header(player,pos,state.focus,state.zoom,flags)
 
 static func text(value) -> String:
 	return value if value is String else ""

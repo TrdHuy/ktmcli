@@ -1,7 +1,7 @@
+#include "ground.hpp"
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/core/class_db.hpp>
 #include <godot_cpp/variant/array.hpp>
-#include <godot_cpp/variant/callable.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <ktmcore/state/camp.hpp>
 
@@ -100,7 +100,7 @@ class KtmLoot : public RefCounted {
 protected:
     static void _bind_methods() {
         ClassDB::bind_method(D_METHOD("blocked_until","selected","now"),&KtmLoot::blocked_until);
-        ClassDB::bind_method(D_METHOD("order","row","hero","walkable"),&KtmLoot::order);
+        ClassDB::bind_method(D_METHOD("order","row","hero","ground"),&KtmLoot::order);
     }
 public:
     // The pause after choosing a drop, or -1 when nothing was chosen.
@@ -110,7 +110,7 @@ public:
         return selected>=0 ? loot.blocked_until : int64_t(-1);
     }
     // row: [drop id, goods id, x, y]. {take, goods} | {walk} | {warning: true} | {}
-    Dictionary order(const Array& row,const Vector2& hero,const Callable& walkable) const {
+    Dictionary order(const Array& row,const Vector2& hero,const Array& data) const {
         state::Loot loot;
         state::Record drop;
         if (!row.is_empty()) {
@@ -120,9 +120,10 @@ public:
             drop->set(3,int64_t(row[2]));
             drop->set(4,int64_t(row[3]));
         }
+        const ktmbridge::Ground ground(data);
         auto plan=loot.order(drop,position(hero),[&](state::Position goal) {
             // No terrain: a take needs none, and nothing is reachable.
-            return walkable.is_valid() && bool(walkable.call(Vector2(goal.x,goal.y)));
+            return ground.walkable(goal.x,goal.y);
         });
         Dictionary result;
         if (plan.take) { result["take"]=*plan.take; result["goods"]=*plan.goods; }

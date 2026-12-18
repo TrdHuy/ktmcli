@@ -1,12 +1,11 @@
 extends RefCounted
 
-const Core = preload("res://game/forge_core.gd")
-
 const Inventory = preload("res://game/inventory.gd")
 const Format = preload("res://game/tasks.gd")
 const CAPACITY := 15
 var inventory = Inventory.new()
 const Selection = preload("res://game/forge_selection.gd")
+static var forge_core := KtmForge.new()
 var owner := 0
 var hidden := {}
 var opened := false
@@ -43,27 +42,7 @@ func sync(goods,items:Dictionary):
 			slots.erase(i)
 
 func validate(id:int,items:Dictionary) -> String:
-	var bridge := Core.bridge()
-	if not bridge:
-		return script_validate(id,items)
-	var actual:String = bridge.validate(selection(id),items)
-	if Core.mode=="native":
-		return actual
-	var expected := script_validate(id,items)
-	Core.compare("enhance.validate",actual,expected)
-	return expected
-
-func script_validate(id:int,items:Dictionary) -> String:
-	if not stock.has(id):
-		return "Trang bị không tồn tại!"
-	var item:Dictionary = items.get(str(stock[id][2]),{})
-	if item.is_empty():
-		return "Trang bị không tồn tại!"
-	if not equipment(item) or not Inventory.enhanceable(item):
-		return "Trang bị này không thể cường hóa!"
-	if stock[id][4]>=inventory.limit(item):
-		return "Trang bị này đã cường hóa tới cấp độ tối đa!"
-	return ""
+	return forge_core.validate(selection(id),items)
 
 func add(id:int,items:Dictionary) -> String:
 	if not stock.has(id):
@@ -85,99 +64,13 @@ func add(id:int,items:Dictionary) -> String:
 	return warning
 
 func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var bridge := Core.bridge()
-	if not bridge:
-		return script_quote(items,prices)
-	var actual:Dictionary = bridge.quote(50047,selection(target),items,prices,false)
-	if Core.mode=="native":
-		return actual
-	var expected := script_quote(items,prices)
-	Core.compare("enhance.quote",actual,expected)
-	return expected
-
-func script_quote(items:Dictionary,prices:Dictionary) -> Dictionary:
-	# The panel shows zero before stones are added. The underlying material
-	# calculation still supplies a fee for an empty set.
-	if slots.is_empty() or script_validate(target,items):
-		return {"money":0,"rate":0}
-	return script_requirement(items,prices)
+	return forge_core.quote(50047,selection(target),items,prices,false)
 
 func requirement(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var bridge := Core.bridge()
-	if not bridge:
-		return script_requirement(items,prices)
-	var actual:Dictionary = bridge.quote(50047,selection(target),items,prices,true)
-	if Core.mode=="native":
-		return actual
-	var expected := script_requirement(items,prices)
-	Core.compare("enhance.requirement",actual,expected)
-	return expected
-
-func script_requirement(items:Dictionary,prices:Dictionary) -> Dictionary:
-	var result := {"money":0,"rate":0}
-	var equip:Dictionary = stock.get(target,{})
-	if not equip or not items.has(str(equip[2])) or not equipment(items[str(equip[2])]):
-		return result
-	var need := 0
-	for step in prices.List_Enhance_Value:
-		if int(step.EnhanceTimes)==equip[4]+1:
-			need = int(step.Value)
-			break
-	var factor := 1
-	for entry in prices.List_Equip_Type_Rate:
-		if entry.EquipType==items[str(equip[2])].DetailType:
-			# Integer division is intentional, e.g. a rate of 150 gives 1.
-			factor = int(entry.Value)/100
-			break
-	var cost := factor*need
-	if cost<=0:
-		return result
-	var total := 0
-	for id in slots.values():
-		if not stock.has(id) or not items.has(str(stock[id][2])):
-			return result
-		var item:Dictionary = items[str(stock[id][2])]
-		if crystal(item):
-			total += int(item.ItemValue)
-	result.money = int(cost*0.1)
-	result.rate = floori(float(total)/(cost-result.money)*100.0)
-	return result
+	return forge_core.quote(50047,selection(target),items,prices,true)
 
 func submit(session:Dictionary,items:Dictionary,prices:Dictionary) -> Dictionary:
-	var bridge := Core.bridge()
-	if not bridge:
-		return script_submit(session,items,prices)
-	var actual:Dictionary = bridge.submit(50047,selection(target),items,prices,session)
-	if Core.mode=="native":
-		return actual
-	var expected := script_submit(session,items,prices)
-	Core.compare("enhance.submit",actual,expected)
-	return expected
-
-func script_submit(session:Dictionary,items:Dictionary,prices:Dictionary) -> Dictionary:
-	if target==-1:
-		return {"warning":"Hãy đặt vào trang bị cần cường hóa!"}
-	var warning := script_validate(target,items)
-	if warning:
-		return {"warning":warning}
-	var order := {"command":50047,"item":target,"stones":[],"currency":currency}
-	if free_mode:
-		return {"order":order}
-	if slots.is_empty():
-		return {"warning":"Hãy đặt vào Huyền Tinh!"}
-	var price := script_quote(items,prices)
-	if price.rate<10:
-		return {"warning":"Tỷ lệ cường hóa quá thấp!"}
-	if price.rate>=120:
-		return {"warning":"Tỷ lệ cường hóa quá cao, xin đừng lãng phí Huyền Tinh!"}
-	if currency==0 and session.locked<price.money:
-		return {"warning":"Số bạc khóa mang theo không đủ để cường hóa!"}
-	if currency==1 and session.money<price.money:
-		return {"warning":"Số bạc mang theo không đủ để cường hóa!"}
-	for i in CAPACITY:
-		if slots.has(i):
-			order.stones.append(slots[i])
-	return {"order":order}
+	return forge_core.submit(50047,selection(target),items,prices,session)
 
 static func describe(row:Dictionary,items:Dictionary) -> Dictionary:
 	var item:Dictionary = items[str(row[2])]

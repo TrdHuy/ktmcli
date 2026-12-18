@@ -5,15 +5,18 @@ extends SceneTree
 # the ktmcore mirror and to a GDScript-only queue.
 # compare: the mirror reports any differing decision as a mismatch error.
 # native: decisions come from C++ and the visible state must equal GDScript.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const RoleQueue = preload("res://infra/network/driver/role_queue.gd")
+const RoleQueueOld = preload("../out/baseline/infra/network/driver/role_queue.gd")
 const MonsterQueue = preload("res://infra/network/driver/monster_queue.gd")
+const MonsterQueueOld = preload("../out/baseline/infra/network/driver/monster_queue.gd")
 const Objects = preload("res://infra/network/driver/field_objects.gd")
+const ObjectsOld = preload("../out/baseline/infra/network/driver/field_objects.gd")
 const Drops = preload("res://infra/network/driver/drop_queue.gd")
+const DropsOld = preload("../out/baseline/infra/network/driver/drop_queue.gd")
 const RUNS := 40
 const STEPS := 400
 
-var mode := Core.mode("scene")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -24,9 +27,9 @@ func expect(actual,expected,label:String):
 		if failures<=5:
 			push_error("scene queues %s: %s != %s"%[label,actual,expected])
 
-func pair(script:Script,argument=null) -> Array:
+func pair(script:Script,original:Script,argument=null) -> Array:
 	var tested = script.new() if argument==null else script.new(argument)
-	var plain = script.new() if argument==null else script.new(argument)
+	var plain = original.new() if argument==null else original.new(argument)
 	plain.mirror = null
 	expect(tested.mirror!=null,mode!="script","mirror")
 	return [tested,plain]
@@ -39,7 +42,7 @@ func reply(rng:RandomNumberGenerator,id:int) -> Dictionary:
 		8:20,9:rng.randi_range(0,3)}
 
 func roles(rng:RandomNumberGenerator):
-	var queues := pair(RoleQueue)
+	var queues := pair(RoleQueue,RoleQueueOld)
 	var actors := [{},{}]
 	var now := 0
 	for step in STEPS:
@@ -71,7 +74,7 @@ func roles(rng:RandomNumberGenerator):
 
 func roles_loaded(rng:RandomNumberGenerator):
 	# Movement decisions from identical replies.
-	var queues := pair(RoleQueue)
+	var queues := pair(RoleQueue,RoleQueueOld)
 	var actors := {}
 	for id in range(1,7):
 		actors[id] = {1:id,2:"n",3:0,13:1,14:2,15:0,16:9,33:"stall" if id==3 else "",36:[],50:5,51:0,54:0,
@@ -94,7 +97,7 @@ func roles_loaded(rng:RandomNumberGenerator):
 		expect(left,right,"role camp")
 
 func monsters(rng:RandomNumberGenerator):
-	var queues := pair(MonsterQueue)
+	var queues := pair(MonsterQueue,MonsterQueueOld)
 	var table := [{},{}]
 	for step in STEPS:
 		var id := rng.randi_range(1,8)
@@ -126,7 +129,7 @@ func monsters(rng:RandomNumberGenerator):
 		expect(queues[0].pending.size(),queues[1].pending.size(),"monster pending")
 
 func objects(rng:RandomNumberGenerator,base:int):
-	var queues := pair(Objects,base)
+	var queues := pair(Objects,ObjectsOld,base)
 	for step in STEPS:
 		var id := rng.randi_range(1,6)
 		var op := rng.randi_range(0,3)
@@ -147,7 +150,7 @@ func objects(rng:RandomNumberGenerator,base:int):
 		expect(queues[0].serial,queues[1].serial,"object serial")
 
 func drops(rng:RandomNumberGenerator):
-	var queues := pair(Drops)
+	var queues := pair(Drops,DropsOld)
 	var local := 0
 	for step in STEPS:
 		var id := rng.randi_range(1,9)

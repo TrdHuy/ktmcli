@@ -103,6 +103,7 @@ func verify_transfer(d):
 	assert(d.character[16]==60 and d.character[38]==3 and d.character[36][0][1]==77)
 	assert(d.status_events.size()==1 and d.aura_events.size()==1 and d.aura_events[0][1]==7)
 	d.transfer = false
+	preload("res://tests/entry_ready.gd").prepare(d.entry,d.role_id,Codec)
 	assert(await d.begin_play())
 	d.ingest(packet(45010,"g2_c_use_skill",{1:7,2:3,3:78,4:1210,5:985}))
 	assert(d.take_casts()[0].point==Vector2(1210,985))

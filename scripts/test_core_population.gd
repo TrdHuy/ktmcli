@@ -67,5 +67,5 @@ func _initialize():
 	p.changed = true
 	assert(p.drain()=={"units":[]} and not p.drain())
 	d.free()
-	print("PASS population driver ",ProjectSettings.get_setting("ktmcore/population","script"))
+	print("PASS population driver ","native")
 	quit()

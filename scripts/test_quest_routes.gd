@@ -65,8 +65,7 @@ func test_routes():
 	game.markers = {"gather":[[33,"Leaf",100,100]],"npc":[[40,"Guide",1100,100]]}
 	game.travel = Travel.new({"groups":{"-4":{"maps":[2.0,3.0]}},"items":{"22":[0]},"sets":[[[1,3,-1,-1,0,0,1]]],
 		"common":[[1,2,100,100,0,0,100],[2,3,100,100,0,0,10]]})
-	game.tasks.definitions = {"100":{"TargetType":7,"TargetNum":2,"TargetNPC":33}}
-	game.tasks.active = [{1:8,2:100,3:0}]
+	game.tasks.start({"100":{"TargetType":7,"TargetNum":2,"TargetNPC":33}},[{1:8,2:100,3:0}],[])
 	var point := {1:{1:1,2:33,4:200,5:100}}
 	game.gathering.begin_quest(0)
 	assert(game.gathering.tick(500,33,game.hero,point,false,game.terrain).walk==Vector2(155,100))

@@ -16,7 +16,10 @@ static func check(root,settings:Dictionary,fee:String,guild,offline,warehouse,ra
 	assert(screen.events==[{"op":"exit_game"}])
 	screen.free()
 
-	assert(travel.SIT_TIME==settings.SitActionTime)
+	var seat = travel.new()
+	seat.seated = true
+	seat.sample([[0],[1],[2],[3]],"sit")
+	assert(is_equal_approx(seat.next_frame*4,settings.SitActionTime))
 	var player = actor.new()
 	player.fight = 2
 	player.advance(0,true,false,false,false,0,0.0)

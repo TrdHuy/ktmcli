@@ -3,7 +3,6 @@ extends RefCounted
 const Intervals = preload("res://game/combat_intervals.gd")
 
 const Quick = preload("res://game/quickbar.gd")
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const HEAL := 98
 const REVIVE := 110
 var healer_at := 0
@@ -11,7 +10,7 @@ var positive_at := 0
 var notices := []
 # ktmcore/gameplay: heal, revive and self buff choices come from ktmcore
 # gameplay/combat_run, with skills from the shared ktmcore spell book.
-var mirror := Core.create("gameplay",&"KtmAid")
+var mirror := KtmAid.new()
 
 func drain() -> Array:
 	var result := notices
@@ -58,16 +57,6 @@ static func recipient(id:int,session:Dictionary,players:Dictionary,hero:Vector2)
 			return patient.target
 	return -1
 
-static func has_buff(id:int,session:Dictionary,effects:Dictionary) -> bool:
-	# The server list includes effects no longer drawn in the timed strip.
-	if session.has("effects"):
-		if session.effects is Array:
-			for entry in session.effects:
-				if entry[1]==id:
-					return true
-		return false
-	return effects.has(id)
-
 static func available(row:Dictionary,session:Dictionary,book,weapon:Dictionary) -> Dictionary:
 	var level := Quick.level(row)
 	if not level or level>100:
@@ -105,66 +94,15 @@ static func party(session:Dictionary,players:Dictionary,hero:Vector2,effects:Dic
 
 func select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effects:Dictionary,
 		weapon:Dictionary,ready:=true,pk_enemy:=false) -> Dictionary:
-	var spells = book.core_book() if mirror and book.has_method("core_book") else null
+	var spells = book.core_book()
 	if not spells:
-		return script_select(now,session,book,players,hero,effects,weapon,ready,pk_enemy)
+		return {}
 	var decided:Dictionary = mirror.select(now,spells,school(session,weapon),session.get("learned"),session.get("vitals",{}).get("values",[]),
 		session.get("now",0),party(session,players,hero,effects),ready,pk_enemy)
 	var choice := {}
 	if decided.cast:
 		choice = {"id":decided.cast[0],"target":decided.cast[1]}
-	if Core.mode("gameplay")!="native":
-		var before := notices.size()
-		var original := script_select(now,session,book,players,hero,effects,weapon,ready,pk_enemy)
-		Core.check("gameplay","aid select",[choice,decided.notices,decided.healer_at,decided.positive_at],
-			[original,notices.slice(before),healer_at,positive_at])
-		return original
 	notices.append_array(decided.notices)
 	healer_at = decided.healer_at
 	positive_at = decided.positive_at
-	return choice
-
-func script_select(now:int,session:Dictionary,book,players:Dictionary,hero:Vector2,effects:Dictionary,
-		weapon:Dictionary,ready:=true,pk_enemy:=false) -> Dictionary:
-	if not session.learned is Array or not session.auto_config:
-		return {}
-	var choice := {}
-	# Both checks run before the waiting-for-skill gate. An unavailable
-	# cast consumes the check; it must not be queued for a later target.
-	if session.faction==5 and now>=healer_at:
-		healer_at = now+Intervals.HEAL
-		for row in session.learned:
-			var id:int = row[2]
-			if id not in [HEAL,REVIVE] or not available(row,session,book,weapon):
-				continue
-			var matches := patients(id,session,players,hero)
-			for patient in matches:
-				notices.append(patient.notice)
-				if not ready or choice or patient.target<0:
-					continue
-				if Quick.cooldown(session.learned,id,session.now).left>0:
-					notices.append("Kỹ năng đang trong trạng thái phục hồi!")
-					continue
-				# In PK, a nearby living enemy replaces the temporary target
-				# and fails the revive skill's second validity check.
-				if id==REVIVE and pk_enemy:
-					notices.append("Không tìm thấy mục tiêu xung quanh!")
-					continue
-				choice = {"id":id,"target":patient.target}
-			if matches and session.group_id==-1:
-				break
-	if now>=positive_at:
-		positive_at = now+Intervals.BUFF
-		if ready and not choice:
-			for row in session.learned:
-				var id:int = row[2]
-				if id in [HEAL,REVIVE,861,839] or has_buff(id,session,effects):
-					continue
-				var skill:Dictionary = book.skill(id)
-				if not skill or skill.Type!=2 or skill.TargetType not in ["self","team"]:
-					continue
-				if Quick.cooldown(session.learned,id,session.now).left>0:
-					continue
-				if available(row,session,book,weapon):
-					return {"id":id,"target":-1}
 	return choice

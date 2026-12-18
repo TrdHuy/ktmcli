@@ -9,8 +9,7 @@ static func column(value:int) -> Array:
 	return [0,1,values]
 
 func _initialize():
-	var mode := str(ProjectSettings.get_setting("ktmcore/skill_support","script"))
-	assert(mode in ["compare","native"])
+	var mode := "native"
 	var defs := {"64":{"RawPropertiesConfig":"base"}}
 	var curves := {"base":{"1286":{"1":column(120)}}}
 	curves.base["1286"]["1"][2][1] = 151
@@ -20,12 +19,13 @@ func _initialize():
 		defs[key] = {"RawPropertiesConfig":key,"FactionID":row[3],"SubID":row[4]}
 		curves[key] = {"221":{"1":column(row[1]),"2":column(1)}}
 		enchants[str(row[1])] = {"related":{"64":{"1286":{"1":column(row[2])}}}}
+	var plain = preload("../out/baseline/game/spells.gd").new({"skills":defs,"curves":curves,"enchant":enchants})
 	var book := Spells.new({"skills":defs,"curves":curves,"enchant":enchants})
 	var learned := [{2:64,3:1},{2:828,3:1},{2:1203,3:1}]
 	for attempt in 3:
 		learned.reverse()
 		var bonus := book.support(learned,3,1)
-		assert(bonus==book.script_support(learned,3,1))
+		assert(bonus==plain.script_support(learned,3,1))
 		for level in [1,2]:
 			var props := book.properties(64,level)
 			Spells.merge_values(props,bonus[64].props)

@@ -3,12 +3,12 @@ extends SceneTree
 # Bag grid order from ktmcore gameplay/bag BagGrid against the GDScript
 # record: slot, site and count filters, indexed and unindexed rows, repeated
 # indices and database ids, unknown templates, and the returned references.
-const Core = preload("res://infra/network/driver/core_mode.gd")
 const Grid = preload("res://game/bag_grid.gd")
+const GridOld = preload("../out/baseline/game/bag_grid.gd")
 const RUNS := 3000
 const ITEMS := {"10":{},"11":{},"12":{}}
 
-var mode := Core.mode("gameplay")
+var mode := "native"
 var checks := 0
 var failures := 0
 
@@ -45,10 +45,10 @@ func _initialize():
 				row[11] = rng.randi_range(-2,10)
 			goods.append(row)
 		var rows := Grid.rows(goods,ITEMS)
-		var expected := Grid.script_rows(goods,ITEMS)
+		var expected := GridOld.script_rows(goods,ITEMS)
 		expect(same(rows,expected),"rows %s"%[goods])
 		var stock := Grid.stock(goods,ITEMS)
-		var reference := Grid.script_stock(goods,ITEMS)
+		var reference := GridOld.script_stock(goods,ITEMS)
 		expect(stock.keys()==reference.keys() and same(stock.values(),reference.values()),"stock %s"%[goods])
 		kept += rows.size()
 	expect(Grid.rows(null,ITEMS).is_empty() and Grid.stock({},ITEMS).is_empty(),"not an array")

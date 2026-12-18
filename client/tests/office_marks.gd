@@ -51,7 +51,12 @@ static func windows(role,row:Dictionary):
 	for route in [-1,0,1,2]:
 		var session := {"faction":-1 if route<0 else 10,"route":route,"attack_speed":int(row.speed),"cast_speed":100-int(row.speed)}
 		timing.update(session,factions)
-		var edge:int = timing.attack_windows[clampi(session.cast_speed if route==2 else session.attack_speed,0,100)]
+		# The first whole millisecond at which ktmcore allows the next skill.
+		var edge := 0
+		timing.independent = -1
+		timing.regular = 10000
+		while not timing.ready(10000+edge):
+			edge += 1
 		for age in [edge-1,edge]:
 			for quick in [99,100]:
 				for pending in [false,true]:
