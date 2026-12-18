@@ -666,6 +666,7 @@ func compare_updates(path:String):
 	check_sort()
 	check_titles()
 	check_standing()
+	check_forge()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3739,4 +3740,30 @@ func check_standing():
 	panel.refresh(rows,driver.character[59],91,92,9876543210)
 	assert(panel.list.get_item_text(1).ends_with("0/0"))
 	panel.free()
+	driver.free()
+
+func check_forge():
+	const Forge = preload("res://infra/network/driver/forge.gd")
+	var order := {"item":8,"stones":[3,130],"recipe":24,"product":67,"kind":4,"currency":2}
+	assert(Forge.encode(50047,order)==PackedByteArray([8,8,16,3,16,130,1,24,2]))
+	assert(Forge.encode(50048,order)==PackedByteArray([8,3,8,130,1,16,2]))
+	assert(Forge.encode(50049,order)==PackedByteArray([8,8,16,2]))
+	assert(Forge.encode(50075,order)==PackedByteArray([8,8,16,3,16,130,1,24,4]))
+	assert(Forge.encode(50137,order)==PackedByteArray([8,8,16,24,24,3,24,130,1,32,67]))
+	assert(Forge.encode(50138,order)=="8".to_ascii_buffer())
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	for code in [50047,50048,50049,50075]:
+		driver.ingest(server_frame(code,"-1"))
+		assert(not driver.forge_results)
+		driver.ingest(server_frame(code,"0"))
+		assert(driver.forge_results.size()==int(code==50047))
+		if code==50047:
+			var failed:Dictionary = driver.forge_results.pop_front()
+			assert(not failed.effect and not failed.refresh and failed.clear)
+		driver.ingest(server_frame(code,"1"))
+		var result:Dictionary = driver.forge_results.pop_front()
+		assert(result.clear and result.effect==(code in [50047,50075]) and result.remove_source==(code==50049))
+	driver.ingest(server_frame(50137,"")+server_frame(50138,""))
+	assert(driver.forge_results[0].close and driver.forge_results[1].clear)
 	driver.free()
