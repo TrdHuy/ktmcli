@@ -670,6 +670,7 @@ func compare_updates(path:String):
 	check_crystal_flow()
 	check_submission()
 	check_mail()
+	check_shop()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3888,4 +3889,44 @@ func check_mail():
 	panel.receive(box.snapshot())
 	assert(panel.rows.item_count==0 and panel.remove.disabled)
 	box.clear()
+	panel.free()
+
+func check_shop():
+	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Shop = preload("res://game/shop.gd")
+	var driver = preload("res://infra/network/driver/shop.gd").new()
+	var panel = preload("res://ui/shop.gd").new()
+	root.add_child(panel)
+	var role := {41:5}
+	var tab := {1:"Store",2:25,3:[{1:33,2:3141,12:9,13:-1}],5:75}
+	driver.receive(50032,Proto.encode("shop_tab",tab),role)
+	var items := {"3141":{"Name":"Test","Price":11}}
+	var funds := [65,89,99,108]
+	var state:Dictionary = driver.snapshot()
+	var view := Shop.view(state,items,funds)
+	assert(view.offers[0].price==8 and view.offers[0].maximum==8)
+	panel.display(view)
+	panel.select(0)
+	panel.change(1)
+	panel.confirm()
+	assert(driver.request(panel.events[0],9)==[128,"9:33:2:25:-1"])
+	for kind in 4:
+		state.tab[4] = kind
+		var row:Dictionary = state.tab[3][0]
+		for rule in [-1,0,1,2,3]:
+			row[13] = rule
+			row[14] = 2
+			var offer:Dictionary = Shop.view(state,items,funds).offers[0]
+			assert(offer.price==(8 if kind<2 else 9))
+			assert(offer.maximum==([8,11,11,12][kind] if rule in [-1,3] else 2))
+	var sold := Proto.encode("g2_c_player_sell_item_to_npcshop",{1:9,2:{1:81,2:3141,9:3},3:91})
+	for i in 2:
+		driver.receive(129,sold,role)
+	assert(role[41]==91 and driver.tab[8].size()==1)
+	assert(driver.request({"action":"recover","id":81},9)==[128,"9:81:3:9999:-1"])
+	driver.receive(128,"0:0:81".to_utf8_buffer(),role)
+	assert(driver.tab[8].size()==1)
+	driver.receive(128,"1:3:81".to_utf8_buffer(),role)
+	assert(not driver.tab[8] and role[41]==91)
+	driver.clear()
 	panel.free()

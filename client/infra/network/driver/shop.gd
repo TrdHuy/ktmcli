@@ -1,0 +1,69 @@
+extends RefCounted
+
+const Proto = preload("res://infra/network/driver/proto.gd")
+var tab := {}
+var changed := false
+var opening := false
+
+func clear():
+	tab.clear()
+	changed = false
+	opening = false
+
+func receive(code:int,body:PackedByteArray,role:Dictionary):
+	match code:
+		50032:
+			var source = Proto.decode("shop_tab",Proto.unwrap(body),[2])
+			if source==null:
+				return
+			tab = source
+			if not tab[8]:
+				tab[8] = []
+			opening = true
+		128:
+			var parts := body.get_string_from_utf8().split(":")
+			if parts.size()!=3 or parts[0]!="1" or not parts[2].is_valid_int() or not tab:
+				return
+			for i in tab[8].size():
+				if tab[8][i][1]==int(parts[2]):
+					tab[8].remove_at(i)
+					break
+		129:
+			var result = Proto.decode("g2_c_player_sell_item_to_npcshop",Proto.unwrap(body))
+			if result==null:
+				return
+			role[41] = result[3]
+			if not tab or not result[2]:
+				return
+			for entry in tab[8]:
+				if entry[1]==result[2][1]:
+					return
+			tab[8].append(result[2])
+		_:
+			return
+	changed = true
+
+func snapshot() -> Dictionary:
+	if not changed:
+		return {}
+	var state := {"open":opening,"tab":tab.duplicate(true)}
+	changed = false
+	opening = false
+	return state
+
+func request(data:Dictionary,role:int) -> Array:
+	if not tab:
+		return []
+	match data.action:
+		"buy":
+			if tab[3] and data.count>0:
+				for offer in tab[3]:
+					if offer[1]==data.id:
+						return [128,"%d:%d:%d:%d:-1"%[role,data.id,data.count,tab[2]]]
+		"recover":
+			for entry in tab[8]:
+				if entry[1]==data.id:
+					return [128,"%d:%d:%d:9999:-1"%[role,data.id,entry[9]]]
+		"sell":
+			return [129,"%d:%d"%[role,data.id]]
+	return []
