@@ -105,6 +105,8 @@ class Game(StreamRequestHandler):
         if returning:
             manual = record({1:record({1:1,4:1,15:0}),2:record({2:800}),3:record({1:1}),4:record({1:1})})
             replies[104] = record({28:record({1:9,2:1,3:1}),52:base64.b64encode(manual).decode(),27:record({1:37,2:106,3:-1,9:1,11:5}),1:9,2:"Sample",5:12,12:55,13:3000,14:2280,16:45,17:100,50:10})
+            replies[104]+=record({41:500,27:record({1:91,2:183,3:-1,9:1,11:10})})
+            replies[104]+=record({27:record({1:92,2:183,3:-1,9:1,11:11})})
             replies[104]+=record({59:record({1:101,2:1,3:45})})
             for slot,code in [(0,3419),(1,3172),(10,3459)]:
                 replies[104]+=record({27:record({1:50+slot,2:code,3:slot,9:1})})
@@ -190,6 +192,9 @@ class Game(StreamRequestHandler):
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"100"
                 self.wfile.write(struct.pack("<IH",7,50130)+b"9:100")
                 self.server.title_set.set()
+                assert self.server.open_stones.wait(25)
+                window=record({1:"UICrystalStoneSynthesis"})
+                self.wfile.write(struct.pack("<IH",len(window)+2,50044)+window)
                 continue
             if cmd==50077:
                 assert size==7
@@ -201,6 +206,11 @@ class Game(StreamRequestHandler):
                 self.wfile.write(struct.pack("<IH",len(pair)+2,50001)+pair)
                 self.wfile.write(struct.pack("<IH",7,50131)+b"1:100")
                 self.server.profile_open.set()
+                continue
+            if cmd==50048:
+                assert bytes(v ^ 0x8C for v in packet[7:])==bytes([8,91,8,92])
+                self.wfile.write(struct.pack("<IH",3,50048)+b"1")
+                self.server.combined.set()
                 continue
             if cmd==50055:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
@@ -641,6 +651,8 @@ def run():
                 server.title_set = threading.Event()
                 server.face_selected = threading.Event()
                 server.confirm_face = threading.Event()
+                server.open_stones = threading.Event()
+                server.combined = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
@@ -1243,6 +1255,18 @@ def run():
         capture("crafting")
         friends_tap(1565,178,None)
         wait_change("crafting",(290,160,1600,910))
+        capture("before-gems")
+        game.open_stones.set()
+        wait_change("before-gems",(360,180,1500,880))
+        capture("gems")
+        for _ in range(2):
+            friends_tap(415,284,None)
+            friends_tap(1420,647,None)
+        capture("gem-preview")
+        friends_tap(1422,852,None)
+        assert game.combined.wait(5)
+        capture("gem-done")
+        print("PASS 50044 and 50048 composition")
         print("PASS 50001 profile, 50055 selection and confirmed change")
         print("PASS duel invitation and 50035 response")
         print("PASS quest details and 156 cancellation")

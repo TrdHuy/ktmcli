@@ -2,6 +2,7 @@ extends Node
 var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
 var game = preload("res://game/field.gd").new()
+var crystals = preload("res://game/crystals.gd").new()
 var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
 var started := false
@@ -22,7 +23,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -114,6 +115,8 @@ func handle(intent:Dictionary):
 					ui.notice(confirmation.warning)
 				else:
 					ui.message_box.present(confirmation)
+		"crystals":
+			change_stones(intent)
 		"production":
 			produce(intent)
 		"title","sort_bag","swap_set","profile","portrait","duel","friends","people","team","chat","message_reply","revive","challenge","specials","territories":
@@ -301,6 +304,8 @@ func _process(delta):
 	for chat in session.chat:
 		ui.chat.append(chat)
 	if session.phase=="playing":
+		process_windows(session)
+	if session.phase=="playing":
 		game.title = session.name
 		for id in session.nearby:
 			if game.players.has(id):
@@ -441,3 +446,48 @@ func produce(intent:Dictionary):
 			crafting.automatic = false
 	if depth>=0:
 		ui.crafting.refresh(crafting.choices(),depth)
+
+func process_windows(session:Dictionary):
+	for window in session.windows:
+		if window.name=="UICrystalStoneSynthesis":
+			if window.open:
+				crystals = preload("res://game/crystals.gd").new()
+				crystals.load_items(game.items)
+				crystals.sync(session)
+				ui.crystals.display(crystals.view(game.items))
+			else:
+				ui.crystals.hide()
+	if not ui.crystals.visible:
+		return
+	crystals.money = session.money
+	crystals.locked = session.locked
+	for result in session.forge_results:
+		if result.command==50048:
+			crystals.slots.clear()
+			crystals.sync(session)
+			ui.crystals.display(crystals.view(game.items))
+	if session.bag_events:
+		crystals.sync(session)
+		ui.crystals.display(crystals.view(game.items))
+
+func change_stones(intent:Dictionary):
+	if not game.online or not ui.crystals.visible:
+		return
+	match intent.action:
+		"combine":
+			var request:Dictionary = crystals.order(crystals.money,crystals.locked)
+			if request.has("warning"):
+				ui.notice(request.warning)
+			else:
+				infra.perform("forge",request)
+			return
+		"add":
+			if crystals.stock.has(intent.id):
+				var warning:String = crystals.add(crystals.stock[intent.id])
+				if warning:
+					ui.notice(warning)
+		"remove":
+			crystals.slots.erase(intent.id)
+		"payment":
+			crystals.bound = intent.bound
+	ui.crystals.display(crystals.view(game.items))
