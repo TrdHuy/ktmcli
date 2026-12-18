@@ -2,7 +2,7 @@ extends SceneTree
 
 const Sheet = preload("res://ui/admin_sheet.gd")
 const View = preload("res://ui/view.gd")
-const Commands = preload("res://ui/admin_commands.gd")
+const Commands = preload("res://infra/platform/admin_commands.gd")
 const Session = preload("res://infra/network/session.gd")
 
 class Offline extends "res://infra/network/driver/session.gd":
@@ -111,11 +111,12 @@ func verify():
 		ui.bottom.admin.pressed.emit()
 		var events := ui.drain()
 		assert(events==([{"op":"open_admin"}] if grant==1 else []))
+		state.gm_help = [["Alpha","One"],["Beta","Two"]]
 		ui.request_admin()
 		ui.sync_admin(state)
 		assert(ui.admin_visible()==(grant==1))
 		if grant==1:
-			assert(ui.admin_sheet.entries.get_child_count()==Commands.rows().size())
+			assert(ui.admin_sheet.entries.get_child_count()==2)
 			ui.admin_sheet.command.text = "fixture"
 			ui.admin_sheet.request()
 			ui.sync_admin(state)

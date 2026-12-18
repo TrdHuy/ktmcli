@@ -251,7 +251,7 @@ func sync_admin(data:Dictionary):
 		admin_sheet = preload("res://ui/admin_sheet.gd").new(hud.textures)
 		layers.add_ui(admin_sheet)
 		admin_sheet.layout(get_viewport().get_visible_rect().size)
-		admin_sheet.populate(preload("res://ui/admin_commands.gd").rows())
+		admin_sheet.populate(data.get("gm_help",[]))
 	if opening or admin_sheet.visible:
 		for message in admin_sheet.refresh(data,opening):
 			notice(message)

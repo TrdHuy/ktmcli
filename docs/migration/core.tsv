@@ -285,6 +285,7 @@ client/infra/network/driver/wire.gd	M3	ktmcore/serialization	INTEGRATED	https://
 client/infra/network/endpoint.gd	M3	ktmcli/infra	INTEGRATED	scripts/test_endpoint.gd	Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs
 client/infra/network/loopback.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/network/session.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_lifecycle.gd | ktmcore cd14b55 3387a09 | 6df97c13 · native/check_runtime.sh lifecycle	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
+client/infra/platform/admin_commands.gd	M10	ktmcli/platform	TODO	-	-
 client/infra/platform/android_secret.gd	M10	ktmcli/platform	TODO	-	-
 client/infra/platform/device_id.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Others.cs
 client/infra/platform/frame_rate.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/FPSCounter.cs
@@ -457,7 +458,6 @@ client/ui/account/login/role_frame.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/account/login/role_intro.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIAnimatedImage.cs
 client/ui/account/login/servers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/SelectServer/UISelectServer.cs|Assets/Scripts/FSPlay/KiemVu/UI/SelectServer/UISelectServer_ToggleGroupServer.cs
 client/ui/activity_hint.gd	M10	ktmcli/ui	TODO	-	-
-client/ui/admin_commands.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/admin_sheet.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/GMCommand/UIGMCommand.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/GMCommand/UIGMCommand_Item.cs
 client/ui/advertise_item.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Items.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AdvertiseItem/UIAdvertiseItem.cs
 client/ui/agenda.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs
