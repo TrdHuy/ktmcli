@@ -1,0 +1,27 @@
+[gd_scene load_steps=2 format=3]
+
+[sub_resource type="GDScript" id="Probe"]
+script/source = "extends Node
+
+func _ready():
+    if not ClassDB.class_exists(&\"KtmCoreBridge\"):
+        push_error(\"KTMCORE_MISSING\")
+        get_tree().quit(1)
+        return
+    var bridge = ClassDB.instantiate(&\"KtmCoreBridge\")
+    if bridge.api_version() != 1:
+        push_error(\"KTMCORE_API_MISMATCH\")
+        get_tree().quit(1)
+        return
+    var marker := \"KTMCORE_PASS api=1 platform=%s arch=%s\" % [OS.get_name(), Engine.get_architecture_name()]
+    print(marker)
+    if OS.has_feature(\"ios\"):
+        var result := FileAccess.open(\"user://core-ready.txt\", FileAccess.WRITE)
+        result.store_line(marker)
+        result.close()
+    elif not OS.has_feature(\"web\"):
+        get_tree().quit()
+"
+
+[node name="CoreProbe" type="Node"]
+script = SubResource("Probe")

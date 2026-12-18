@@ -10,3 +10,4 @@ out/
 *.dll
 .env*
 __pycache__/
+/client/infra/platform/core_probe/

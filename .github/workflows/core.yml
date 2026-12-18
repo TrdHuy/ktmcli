@@ -1,0 +1,75 @@
+name: Core bridge
+on:
+  workflow_dispatch:
+    inputs:
+      android_emulator:
+        type: boolean
+        description: Run the optional emulator probe
+        default: false
+      include_ios:
+        type: boolean
+        description: Run the optional iOS simulator smoke test
+        default: false
+  pull_request:
+    paths:
+      - '.github/workflows/core.yml'
+      - '.gitmodules'
+      - 'external/**'
+      - 'native/**'
+      - 'scripts/core_inventory.py'
+      - 'scripts/engine.sh'
+      - 'docs/migration/core.tsv'
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(inputs.include_ios && '["android","ios","web"]' || '["android","web"]') }}
+    runs-on: ${{ matrix.target == 'ios' && 'macos-15-intel' || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    env:
+      CORE_TARGET: ${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 scripts/core_inventory.py
+          python3 scripts/boundaries.py
+          python3 -m pip install ninja
+          bash scripts/engine.sh
+      - if: runner.os == 'Linux'
+        run: bash native/build.sh linux
+      - if: matrix.target == 'web'
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: '4.0.11'
+      - if: matrix.target == 'android'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0' 'ndk;28.0.13004108'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
+          sudo chmod 666 /dev/kvm
+      - run: |
+          bash native/build.sh "$CORE_TARGET"
+          python3 native/smoke.py "$CORE_TARGET"
+      - if: matrix.target == 'web'
+        run: |
+          python3 -m pip install playwright
+          python3 native/web_smoke.py
+      - if: matrix.target == 'ios'
+        run: bash native/ios_smoke.sh
+      - if: matrix.target == 'android'
+        run: bash native/sign_probe.sh
+      - if: matrix.target == 'android' && inputs.android_emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash native/android_smoke.sh

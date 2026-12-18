@@ -1,0 +1,27 @@
+cmake_minimum_required(VERSION 3.22)
+project(ktmbridge LANGUAGES CXX)
+
+set(GODOTCPP_API_VERSION "4.7" CACHE STRING "")
+set(GODOTCPP_BUILD_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/build_profile.json" CACHE FILEPATH "")
+set(GODOTCPP_TARGET template_release CACHE STRING "")
+add_subdirectory(../external/ktmcore ktmcore)
+add_subdirectory(../external/godot-cpp godot-cpp)
+
+if(IOS)
+    add_library(ktmbridge STATIC extension.cpp)
+else()
+    add_library(ktmbridge SHARED extension.cpp)
+endif()
+target_link_libraries(ktmbridge PRIVATE ktmcore::ktmcore godot-cpp)
+set_target_properties(ktmbridge PROPERTIES CXX_VISIBILITY_PRESET hidden)
+
+if(IOS)
+    # A static bridge archive alone does not carry its transitive dependencies.
+    add_custom_command(TARGET ktmbridge POST_BUILD
+        COMMAND xcrun libtool -static -o "${CMAKE_CURRENT_BINARY_DIR}/libktmios.a"
+            "$<TARGET_FILE:ktmbridge>" "$<TARGET_FILE:ktmcore>" "$<TARGET_FILE:godot-cpp>"
+        VERBATIM)
+elseif(EMSCRIPTEN)
+    set_target_properties(ktmbridge PROPERTIES SUFFIX ".wasm")
+    target_link_options(ktmbridge PRIVATE -sSIDE_MODULE=1)
+endif()
