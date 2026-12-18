@@ -655,6 +655,7 @@ func compare_updates(path:String):
 	check_conditions()
 	check_contacts()
 	await check_book()
+	await check_clicks()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -1761,7 +1762,17 @@ func check_audio():
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var sounds = preload("res://infra/content/asset_loader.gd").character_sounds(archive)
 	archive.close()
-	assert(sounds.size()==21)
+	assert(sounds.size()==22 and sounds.has("click"))
+	var services = preload("res://infra/services.gd").new()
+	root.add_child(services)
+	services.click.stream = sounds.click
+	services.play_click(0)
+	assert(not services.click.playing)
+	services.play_click(35)
+	assert(services.click.playing and is_equal_approx(services.click.volume_linear,0.35))
+	services.play_click(150)
+	assert(is_equal_approx(services.click.volume_linear,1.0))
+	services.free()
 	var player = preload("res://infra/content/voice.gd").new()
 	root.add_child(player)
 	player.bind(sounds)
@@ -3401,6 +3412,51 @@ func check_book():
 	assert(view.events.back()=={"op":"abandon","id":100,"db":4})
 	view.free()
 	print("PASS quest reward layout 100%, 65%, 55%, currency and cyclic chain")
+func check_clicks():
+	var clicks = preload("res://ui/button_audio.gd").new()
+	var button := Button.new()
+	button.size = Vector2(160,90)
+	root.add_child(button)
+	root.add_child(clicks)
+	var received := []
+	button.pressed.connect(func(): received.append(1))
+	await process_frame
+	button.pressed.emit()
+	assert(clicks.take()==0 and received.size()==1)
+	var move := InputEventMouseMotion.new()
+	move.position = Vector2(20,20)
+	root.push_input(move,true)
+	for cancelled in [true,false]:
+		for down in [true,false]:
+			var event := InputEventMouseButton.new()
+			event.position = move.position
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = down
+			event.canceled = cancelled and not down
+			root.push_input(event,true)
+		assert(clicks.take()==int(not cancelled))
+	for cancelled in [true,false]:
+		for down in [true,false]:
+			var tap := InputEventScreenTouch.new()
+			tap.position = move.position
+			tap.pressed = down
+			tap.canceled = cancelled and not down
+			root.push_input(tap,true)
+		assert(clicks.take()==int(not cancelled))
+	for down in [true,false]:
+		button.grab_focus()
+		var submit := InputEventAction.new()
+		submit.action = "ui_accept"
+		submit.pressed = down
+		root.push_input(submit,true)
+	assert(clicks.take()==1)
+	assert(received.size()==4)
+	button.disabled = true
+	clicks.observe(button)
+	button.pressed.emit()
+	assert(clicks.take()==0)
+	clicks.free()
+	button.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)

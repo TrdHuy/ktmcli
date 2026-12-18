@@ -31,6 +31,7 @@ def convert(root, out):
     appearance["parts"] = {key.removesuffix("ByCode"): {str(code):row["ID"] for code,row in table.items()}
                            for key,table in pieces().items() if key.endswith("ByCode")}
     export_voice(out,appearance["cues"])
+    (out / "voice-click.wav").write_bytes(read("Client", "Assets/Audio/UiClick.wav"))
     (out / "visuals.json").write_text(json.dumps(appearance, ensure_ascii=False, separators=(",", ":")))
     (out / "tables.json").write_text(json.dumps(catalogs(), ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
