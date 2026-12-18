@@ -413,10 +413,7 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPi
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs	868ad8e3c9a8749320fa86e449c1db2cb9607dd7	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs	01db757f2be90eab0297707d47ebb721f8212d0f	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs	74a61623b66607602ee4b4a3e943a723ba106c26	PARTIAL	client/ui/auto_panel.gd	97	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs	c909df4be01cd91c7b7b4a94148ca85654a833ac	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Actions.cs	0ad2b0302750b744bd472b0cb840d8206a84e3f7	PARTIAL	client/game/actors/crowd.gd	98	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimer.cs	62db50b41ede1858d9b977bac6d52f6127a46293	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
-Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs	abae0be6d0aef6b2c4889a9bae215dbcf9f4eba5	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
 Assets/Scripts/FSPlay/GameEngine/Scene/GScene_BackgroundWork.cs	379312cd5e208a482bbabd755092ee7940854641	PARTIAL	client/infra/network/driver/timing.gd	99	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs	023283ab35eb7b0f6eca5a86e858ec27b1e3a328	PARTIAL	client/game/actors/presentation.gd	100	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Factory/AnimationManager/Character/CharacterAnimationManager_Action.cs	d501fa65d81e1f6f892b9ea82e4b6d87fc6983e9	PARTIAL	scripts/layer_packs.py	102	scripts/test_layer_packs.py
@@ -447,3 +444,6 @@ Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_Task.cs	8cd3ddfebd8fefd5a
 Assets/Tests/PlayMode/QuestRewardLayoutTests.cs	e690cfcae59f43a9807a8ff146c9e83e6b9accfb	PORTED	client/ui/quest_book.gd	108	client/check.gd
 Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonAudioInputModule.cs	11f6bb0c01680c9c8c88bd1432fd17c026f53d21	PORTED	client/ui/button_audio.gd	109	client/check.gd
 Assets/Tests/PlayMode/UIButtonAudioTests.cs	a09d90f4babb751b177450a7b94a5f99e1a8d7f6	PORTED	client/ui/button_audio.gd	109	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs	c909df4be01cd91c7b7b4a94148ca85654a833ac	PORTED	client/game/actors/timers.gd	110	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimer.cs	62db50b41ede1858d9b977bac6d52f6127a46293	PARTIAL	client/infra/network/driver/timing.gd	110	client/check.gd
+Assets/Scripts/FSPlay/GameEngine/SilverLight/DispatcherTimerDriver.cs	abae0be6d0aef6b2c4889a9bae215dbcf9f4eba5	PARTIAL	client/infra/network/driver/timing.gd	110	client/check.gd
