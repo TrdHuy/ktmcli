@@ -188,6 +188,7 @@ func _process(delta):
 		RenderingServer.frame_post_draw.connect(frame)
 	var session:Dictionary = infra.session()
 	server_ms = session.now
+	infra.background(delta,game.display[0],session.phase)
 	game.pk_value = session.pk_value
 	game.nearby_ids = session.nearby
 	auto_options = session.auto_config

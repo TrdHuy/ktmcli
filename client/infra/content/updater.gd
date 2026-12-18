@@ -321,3 +321,34 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 			loaded[item.sha256] = part
 		result.parts[key] = loaded[item.sha256]
 	return result
+
+var music_index := {}
+var music_digest := ""
+var music_clip:AudioStreamWAV
+
+func soundtrack(id:int) -> AudioStreamWAV:
+	if not music_index:
+		var response := await fetch(settings.origin+"regions/music.json",524288)
+		if not response:
+			return null
+		var index = JSON.parse_string(response[0].get_string_from_utf8())
+		if not index is Dictionary:
+			return null
+		music_index = index
+	var entry = music_index.get(str(id))
+	if not preload("res://infra/content/region.gd").item(entry):
+		return null
+	if music_digest==entry.sha256:
+		return music_clip
+	if not await ensure(entry):
+		return null
+	var zip := ZIPReader.new()
+	if zip.open(store.path(entry))!=OK:
+		return null
+	var clip := preload("res://infra/content/pcm.gd").stream(zip.read_file("music.wav"))
+	zip.close()
+	if clip and clip.get_length()>0:
+		music_digest = entry.sha256
+		music_clip = clip
+		return clip
+	return null

@@ -3,6 +3,7 @@ var content = preload("res://infra/content/updater.gd").new()
 var connection = preload("res://infra/network/session.gd").new()
 var voice = preload("res://infra/content/voice.gd").new()
 var click := AudioStreamPlayer.new()
+var music := preload("res://infra/content/music.gd").new()
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
@@ -14,6 +15,7 @@ func _ready():
 	add_child(voice)
 	click.max_polyphony = 8
 	add_child(click)
+	add_child(music)
 	add_child(content)
 	add_child(connection)
 
@@ -90,6 +92,7 @@ func load_pending():
 	var id:int = connection.pending_map()
 	if id<=0:
 		return
+	music.change(null)
 	var definition:Dictionary = maps.get(str(id),{})
 	loading = {"name":definition.get("Name",""),"done":0,"total":0,"actors":false}
 	while content.busy:
@@ -102,6 +105,9 @@ func load_pending():
 		loaded_map = id
 	elif id==6:
 		pending = {"markers":await content.landmarks(id)}
+	var track := await content.soundtrack(id)
+	if track:
+		music.change(track)
 	loading.actors = true
 	loading.done = maxi(1,loading.total)
 	print("REGION_ASSETS_READY ",id)
@@ -140,3 +146,10 @@ func play_click(level:int):
 	if level>0 and click.stream:
 		click.volume_linear = clampf(level/100.0,0,1)
 		click.play()
+
+func background(delta:float,level:int,phase:String):
+	if phase=="playing":
+		music.volume_linear = clampf(level/100.0,0,1)
+		music.poll(delta)
+	elif music.stream and phase not in ["entering","loading_region"]:
+		music.change(null)

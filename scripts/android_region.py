@@ -737,6 +737,7 @@ def run():
             print("REPRO baseline stops after command 104 for map 1")
             return
         wait("ENTER_OK map=1 spawn=(5700.0, 3260.0)")
+        wait(json.loads(Path("out/regions/music.json").read_text())["1"]["url"])
         time.sleep(1)
         assert entered.wait(3)
         assert not beat.wait(2)
