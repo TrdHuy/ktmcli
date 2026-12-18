@@ -15,6 +15,7 @@ var startup = preload("res://ui/startup.gd").new()
 var query_progress := preload("res://ui/query_progress.gd").new()
 var cover := preload("res://ui/loading.gd").new()
 var servers = preload("res://ui/account/login/servers.gd").new()
+var login_scene := TextureRect.new()
 var form = preload("res://ui/account/login/form.gd").new()
 var notifications = preload("res://ui/notifications.gd").new()
 var hint := Label.new()
@@ -106,7 +107,10 @@ func _ready():
 		layers.add_underlay(child)
 	for child in [radar,hud]:
 		layers.add_main(child)
-	for child in [form,hint,button,network]:
+	login_scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	login_scene.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	login_scene.hide()
+	for child in [login_scene,form,hint,button,network]:
 		layers.add_ui(child)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
@@ -318,6 +322,7 @@ func layout(view:Vector2,margin:=0.0):
 	startup.layout(view)
 	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
 	form.layout_login(view)
+	login_scene.size = view
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
 	notifications.action_top = INF
@@ -567,6 +572,7 @@ func show_session(data:Dictionary):
 	settings.outfit.visible = ready_to_play
 	button.visible = ready_to_play and not settings.visible and hud.visible and data.phase not in ["servers","disconnected","reconnecting"]
 	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
+	login_scene.visible = form.visible or data.phase=="servers"
 	if data.phase=="servers":
 		form.clear_credentials()
 		servers.open(data)
@@ -605,6 +611,7 @@ func open(textures:Dictionary):
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
+	login_scene.texture = textures.get("login_scene")
 	access.decorate(textures.get("login_controls"))
 	access.glyphs.sheet = textures.get("challenge_glyphs")
 	servers.sheet = textures.get("login_controls")

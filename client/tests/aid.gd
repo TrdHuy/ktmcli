@@ -17,6 +17,7 @@ static func setup(root,Field,book):
 	game.alive = true
 	game.hero = Vector2(20,40)
 	game.motion.facing = 6
+	game.map_id = 6
 	game.tables = {"rules":{"6":{"AllowPK":true}}}
 	game.spells = book
 	game.casting.selected = 56

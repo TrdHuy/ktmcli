@@ -15,7 +15,6 @@ ROOT = Path(os.getenv("INPUT_ROOT", ".."))
 STICK_SOURCES = ("Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs",
                  "Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs")
 SCENE = "Config/MapConfig/shiguzhen/"
-CONFIG = "Config/Config/KT_NPC/NPCs.xml"
 SORT = "Assets/config/characteractionset/characteractionsetlayersort.xml"
 ACTIONS = [
     ("FreeNormalStand", "kongshou", 100),
@@ -61,8 +60,6 @@ def prepare(root):
         return matches[0]
 
     choose("Effect_0/Data/Resources/Effect/DefaultShadow.unity3d")
-    for n in range(1, 33):
-        choose(f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d")
     for name in ["MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle", "MainGame/LocalMapQuestIcon", "MainGame/StarIcon", "MainGame/FriendBox", "MainGame/TeamFrame","MainGame/GMCommand"]:
         choose(f"UI_0/Data/Resources/UI/{name}.unity3d")
     for sex in ("Male", "Female"):
@@ -74,28 +71,6 @@ def prepare(root):
                     choose(
                         f"CharacterActionSet_*/Data/Resources/CharacterActionSet/{sex}/{part}/{action}_{d}.unity3d"
                     )
-    types = {
-        x.get("ID"): x.get("ResName")
-        for x in ET.fromstring(read("Extension", CONFIG)).iter("NPC")
-    }
-    # Unity MonsterAnimationManager.GetSprites uses the direction only for Use8Dir sets.
-    directions = {
-        node.get("ID"): node.get("Use8Dir", "false").lower() == "true"
-        for node in ET.fromstring(
-            read("Client", "Assets/config/monsteractionset.xml")
-        ).iter("Set")
-    }
-    units = []
-    for unit in ET.fromstring(read("Extension", SCENE + "npcs.xml")).iter("NPC"):
-        name = types.get(unit.get("Code"))
-        if not name:
-            continue
-        if name not in directions:
-            print("Unknown NPC set", name)
-            continue
-        suffix = "_" + str(int(unit.get("Dir"))) if directions[name] else ""
-        pattern = f"MonsterActionSet_*/Data/Resources/MonsterActionSet/{name}/NormalStand1{suffix}.unity3d"
-        units.append((unit, choose(pattern)))
     # Batch fetch any missing blobs in a partial checkout.
     blobs = sorted({tree[path] for path in selected})
     missing = git(
@@ -123,5 +98,4 @@ def prepare(root):
         p = root / name
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(read("ClientResources", name))
-    print("SELECTED", len(selected), "blobs,", len(units), "NPCs")
-    return units
+    print("SELECTED", len(selected), "blobs")

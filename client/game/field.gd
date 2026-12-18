@@ -37,11 +37,11 @@ var travel:RefCounted
 var aid = preload("res://game/aid.gd").new()
 var merchant = preload("res://game/merchant.gd").new()
 var trip = preload("res://game/world/itinerary.gd").new()
-var map_id := 6
+# 0 until the server names a map and its pack has been loaded.
+var map_id := 0
 var quest_trace = preload("res://game/quest_trace.gd").new()
 const MapPoints = preload("res://game/world/map_points.gd")
 var markers := {}
-var initial_town := {}
 var terrain = preload("res://game/world/terrain.gd").new()
 var sprites = preload("res://game/actors/sprites.gd").new()
 var pad = preload("res://game/input/pad.gd").new()
@@ -105,11 +105,6 @@ func open(data:Dictionary):
 	visuals = data.visuals
 	elements = Presentation.elements(visuals.elements)
 	travel = preload("res://game/world/travel.gd").new(data.travel)
-	terrain.layers.configure(tables.maps[str(map_id)])
-	terrain.mask = data.mask
-	terrain.zones = data.zones
-	initial_town = data.town
-	sprites.town = initial_town
 	sprites.textures = data.textures.duplicate()
 	clips = data.clips
 	sprites.clips = clips
@@ -1005,7 +1000,8 @@ func step(dt:float,real_dt:float=-1.0):
 				hero.x += move.x
 			if terrain.walkable(hero+Vector2(0,move.y)):
 				hero.y += move.y
-		next += "Run" if hero!=old else "NormalStand"
+		# Without a map there is nothing to walk on, yet the stick still turns the model.
+		next += "Run" if hero!=old or not map_id else "NormalStand"
 	else:
 		next += "NormalStand"
 	if online:
@@ -1054,7 +1050,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if other_actions:
 		tick_other_actions(turns)
 	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":labels,"players":visible_players,"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
-		"portrait":portrait,"title":title,"town":tables.maps[str(map_id)].Name,"armed":armed,"striking":striking,"trial":trial,
+		"portrait":portrait,"title":title,"town":region().get("Name",""),"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"glow_elapsed":glow_elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
 	if online:
@@ -1082,7 +1078,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	state.lift = posture.lift
 	state.trail = posture.trail
 	leader_pose.leader(state,(alive and conditions.stunned()) or display[5]==1)
-	var radar := Rect2(focus-Vector2(600,600),Vector2(1200,1200)) if online and tables.maps[str(map_id)].get("ShowMiniMap",false) else viewport
+	var radar := Rect2(focus-Vector2(600,600),Vector2(1200,1200)) if online and region().get("ShowMiniMap",false) else viewport
 	var ids:Array = terrain.plan(origin,area.merge(radar),hero,dt)
 	state.margin_tiles = terrain.margin_tiles(viewport,radar)
 	display_queue.end_frame()
@@ -1109,6 +1105,10 @@ func village_options(ids:Array) -> Array:
 			choices.append({"id":id,"label":map.Name})
 	return choices
 
+# The definition of the current map, empty before the first one is loaded.
+func region() -> Dictionary:
+	return tables.maps.get(str(map_id),{})
+
 func change_region(data:Dictionary):
 	if data.is_empty():
 		return
@@ -1121,8 +1121,7 @@ func change_region(data:Dictionary):
 	display_queue.reset()
 	posture.cancel()
 	map_id = data.id
-	terrain.configure(data,tables.maps[str(map_id)])
-	sprites.town = initial_town if map_id==6 else {"poses":[],"folks":[]}
+	terrain.configure(data,region())
 
 func actor_request(population:Dictionary) -> Dictionary:
 	sprites.crowd.replace(population)

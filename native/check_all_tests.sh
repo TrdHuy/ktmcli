@@ -15,8 +15,8 @@ SKIP=" browser_index client_baseline components elements gateway_peer headless_j
  web_journey web_storage web_transport win32_pack windows_vectors "
 # The prepared private catalog is absent on CI.
 if [[ ! -f out/http/v2/world.zip ]]; then
-    SKIP+=" core_item_details "
-    echo "SKIP test_core_item_details: no out/http/v2/world.zip"
+    SKIP+=" core_item_details world_pack "
+    echo "SKIP test_core_item_details test_world_pack: no out/http/v2/world.zip"
 fi
 SKIP=" $(echo $SKIP) "
 out=$(mktemp -d)

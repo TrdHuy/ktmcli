@@ -68,8 +68,6 @@ class Handler(BaseHTTPRequestHandler):
         ):
             self.send_error(404)
             return
-        if mode == "npc":
-            version = "npc" if self.path in ("/catalog.json", "/world.zip") else "v2"
         body = (root / version / self.path[1:]).read_bytes()
         if mode == "incompatible" and self.path == "/catalog.json":
             body = body.replace(b'"schema": 1', b'"schema": 9')

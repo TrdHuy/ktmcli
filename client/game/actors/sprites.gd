@@ -9,7 +9,6 @@ var player_clips := {}
 var player_sheets := {}
 var textures := {}
 var clips := {}
-var town := {}
 var state := {}
 var shine := preload("res://game/actors/equipment_glow.gd").new()
 var crowd = preload("res://game/actors/crowd.gd").new()
@@ -87,15 +86,13 @@ func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
 func actor(key:String,pose:Array,p:Vector2,title:String,color:Color,remote:=false,tint:=Color.WHITE,lift:=0.0):
-	if key=="town" or state.trial.actors or not textures.has("role_foot_shadow"):
+	if state.trial.actors or not textures.has("role_foot_shadow"):
 		draw_set_transform(p,0,Vector2(1,0.32))
 		draw_circle(Vector2.ZERO,25,Color(0,0,0,0.32))
 		draw_set_transform(Vector2.ZERO)
 	p.y -= lift
 	var top := -88.0
 	for r in pose:
-		if key=="town" and not valid_region(r,textures[key].get_size()):
-			continue
 		var size := Vector2(r[2],r[3])
 		top = minf(top,r[5])
 		draw_texture_rect_region(player_sheets[key] if remote else textures[key],Rect2(p+MODEL_OFFSET+Vector2(r[4],r[5]),size),Rect2(Vector2(r[0],r[1]),size),tint)
@@ -191,12 +188,6 @@ func _draw():
 				if attached and not entry.portal and entry.has("depth") and entry.actor.size()==3:
 					var owner:int = entry.actor[0] if entry.hostile else preload("res://game/actors/sprite_index.gd").NPC_BASE+entry.actor[0]
 					owners[owner] = entry.depth
-	for unit in ([] if trial.actors or crowd.live else town.folks):
-		if not unit is Array or unit.size()<3 or not unit[0] is String or not whole(unit[1]) or not whole(unit[2]):
-			continue
-		var p := origin+Vector2(unit[1],-unit[2])
-		if area.has_point(p):
-			units.append([p,unit])
 	const Marks = preload("res://game/actors/scene_marks.gd")
 	if state.has("scene_marks"):
 		Marks.enqueue(units,state.scene_marks,origin)
@@ -243,11 +234,6 @@ func _draw():
 			var clip:Dictionary = clips[action]
 			var frame:int = leader_frame(model,clip)
 			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE),state.get("lift",0.0))
-		else:
-			var pose := npc_pose(u,town.poses,elapsed)
-			if pose.is_empty():
-				continue
-			actor("town",pose,entry[0],u[0],Color("89ff95"))
 
 func draw_effect(effect:Dictionary,origin:Vector2):
 	var box:Array = effect.rect
@@ -255,17 +241,6 @@ func draw_effect(effect:Dictionary,origin:Vector2):
 	var factor:float = effect.get("scale",1.0)
 	var point:Vector2 = origin+effect.point*Vector2(1,-1)+Vector2(box[4]+160,box[5]-140)*factor
 	draw_texture_rect_region(effect.image,Rect2(point,size*factor),Rect2(Vector2(box[0],box[1]),size),effect.tint)
-
-# An absent animation affects only its owner. Keep the remaining draw list alive.
-static func npc_pose(unit:Array,poses:Array,elapsed:float) -> Array:
-	if unit.size()<5 or not whole(unit[3]) or not whole(unit[4]):
-		return []
-	var start := int(unit[3])
-	var count := int(unit[4])
-	if start<0 or count<=0 or start>poses.size()-count:
-		return []
-	var pose = poses[start+floori(elapsed*7)%count]
-	return pose if pose is Array else []
 
 static func whole(value) -> bool:
 	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and int(value)==value

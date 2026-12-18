@@ -125,7 +125,7 @@ Bảng theo dõi tách phần mô tả dữ liệu khỏi hành trình sử dụ
 
 ## M2, M3 và M4 · Đường đi trên lưới
 
-Sau khi có `out/http/v2/world.zip`, lệnh đối chiếu chạy thêm 780 trường hợp. Có 768 cặp trên 64 lưới tạo theo seed cố định và 12 cặp từ ô (390, 170) của bản đồ mẫu. So thứ tự các ô sau PathFinderFast, kết quả kiểm tra vật cản và đường sau LineSmoother. Bộ chạy C# dùng cấu trúc Vector2 với đúng hai trường float để cấp dữ liệu cho LineSmoother, không dùng Unity Editor.
+Lệnh đối chiếu chạy thêm 780 trường hợp. Có 768 cặp trên 64 lưới tạo theo seed cố định và 12 cặp từ ô (390, 170) của bản đồ mẫu. So thứ tự các ô sau PathFinderFast, kết quả kiểm tra vật cản và đường sau LineSmoother. Bộ chạy C# dùng cấu trúc Vector2 với đúng hai trường float để cấp dữ liệu cho LineSmoother, không dùng Unity Editor.
 
 `terrain.route` nhận tọa độ ô. Cấu hình khớp lời gọi trong scene, gồm 8 hướng, Manhattan nhân 2, mở lại ô đã duyệt khi chi phí thấp hơn, không phạt đổi hướng. Ưu tiên khi bằng điểm phụ thuộc thứ tự thêm vào heap. Lượt rút gọn đầu kiểm tra cả ô tiếp xúc tại góc. Lượt sau chỉ kiểm tra các ô trên đường raster.
 
@@ -133,7 +133,7 @@ Chưa bao gồm các cấu hình tìm kiếm khác, hiệu chỉnh điểm đầ
 
 ## M3 và M10 · Điểm đầu, đích và vùng di chuyển
 
-Gói world có thêm zones.bin, lấy từ Blur.txt cùng bản đồ với land.bin. Sau khi đổi phiên bản mã, chạy lại `python3 scripts/fixture.py` trước khi so sánh. Gói thiếu dữ liệu vùng sẽ không qua bước nạp. Bản đồ hiện có 744 × 334 ô trong vùng gốc, vùng tìm điểm thay thế 745 × 745 ô và ma trận lưu trữ 1024 × 1024.
+Gói world không chứa bản đồ nào. Mọi bản đồ, kể cả map 6, nằm trong gói riêng dưới `regions/` với land.bin (Obs.txt), zones.bin (Blur.txt) và points.json. Client chỉ tải gói của map do server báo khi vào game. Bộ đối chiếu đọc thẳng Obs.txt và Blur.txt của map 6 từ bản ghim. Bản đồ hiện có 744 × 334 ô trong vùng gốc, vùng tìm điểm thay thế 745 × 745 ô và ma trận lưu trữ 1024 × 1024.
 
 `terrain.journey(origin, target, actor)` nhận ba tọa độ thế giới. Kết quả chứa điểm đầu, đích sau hiệu chỉnh và đường đi. Giữ riêng trường hợp không thể đi (null), tìm kiếm trả danh sách rỗng và hai điểm thuộc cùng ô. Tại biên ngoài ma trận, trả null để tránh truy cập ngoài vùng nhớ. Điều khiển bằng tay vẫn dùng phép kiểm tra của PoC.
 

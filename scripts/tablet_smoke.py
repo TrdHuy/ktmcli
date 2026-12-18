@@ -82,7 +82,7 @@ class Tablet:
 
     def connect(self):
         with urllib.request.urlopen(
-            "http://127.0.0.1:42980/catalog.json", timeout=6
+            f"http://127.0.0.1:{PORTS[41980]}/catalog.json", timeout=6
         ) as r:
             if r.status != 200:
                 raise RuntimeError("CDN unavailable")
@@ -425,6 +425,7 @@ def terminate(signum, _frame):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--serial", required=True)
+    p.add_argument("--content-port", type=int, default=PORTS[41980], help="Host port of the content server")
     p.add_argument("--native-tcp", action="store_true", help="Require transport markers from both QA connections")
     p.add_argument("--navigation", action="store_true", help="Require a native route across grid cells")
     p.add_argument("--framing", choices=("native",))
@@ -465,6 +466,7 @@ if __name__ == "__main__":
     p.add_argument("--core-session", action="store_true", help="Verify QA native login, skill tree and gate decisions")
     p.add_argument("--core-social", action="store_true", help="Read-only native team and contact checks only")
     args = p.parse_args()
+    PORTS[41980] = args.content_port
     if args.core_social:
         if any((args.gates, args.navigation, args.core_session, args.guest, args.item_image,
                 args.portrait_image, args.settings_image, args.chat, args.clock, args.login_audio, args.perf)):

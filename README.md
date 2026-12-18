@@ -54,7 +54,7 @@ adb shell settings put system user_rotation 1
 python3 scripts/android_matrix.py out/field.apk
 ```
 
-The test installs once, verifies the installed digest, forwards port 41980 and changes only the server responses. It checks cold load, restart, single-pack update, invalid hash, short transfer, incompatible catalog, two-finger input, two sets, optional outfit cache and one broken NPC among valid actors. Review `out/android-pair.png`, `out/outfit.png`, `out/npc.png` and `out/requests.log`. The final launch restores v2. Run one device at a time while changing origin modes.
+The test installs once, verifies the installed digest, forwards port 41980 and changes only the server responses. It checks cold load, restart, single-pack update, invalid hash, short transfer, incompatible catalog, two-finger input, two sets and the optional outfit cache. Review `out/android-pair.png`, `out/outfit.png` and `out/requests.log`. The final launch restores v2. Run one device at a time while changing origin modes.
 
 For manual checks on a separate device, select its ADB serial, install the same APK and forward `adb reverse tcp:41980 tcp:41980`. For the isolated login test also forward the SDK and game ports to the local tunnels, for example `adb reverse tcp:41970 tcp:41970` and `adb reverse tcp:41911 tcp:41911`. Open the app, enter the QA account, tap **Đăng nhập**, then select the character. Confirm map 6 using the app's ENTER_OK log. Movement and combat in this PoC are local. Remove test port forwards when finished.
 

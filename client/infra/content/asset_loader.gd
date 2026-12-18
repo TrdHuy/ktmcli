@@ -1,6 +1,6 @@
 extends RefCounted
 const Buffers = preload("res://infra/content/browser_buffers.gd")
-const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat","Bottom_Icon_TuiDo"]
+const HUD := ["Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat","Bottom_Icon_TuiDo"]
 const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
 var visible := {}
@@ -109,6 +109,9 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	if terrain.file_exists("config_back.png") or terrain.file_exists("config_back.webp"):
 		data.textures.config_back = texture(terrain,"config_back")
 		progress.background = data.textures.config_back
+	# Absent from packs built before the login screen stopped borrowing map 6.
+	if terrain.file_exists("login_scene.webp") or terrain.file_exists("login_scene.png"):
+		data.textures.login_scene = texture(terrain,"login_scene")
 	if terrain.file_exists("map_back.png") or terrain.file_exists("map_back.webp"):
 		for key in ["map_back","map_track","map_fill","map_handle"]:
 			data.textures[key] = texture(terrain,key)
@@ -197,13 +200,6 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	data.travel = JSON.parse_string(Buffers.read(terrain,"travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
 		return {}
-	data.mask = Buffers.read(terrain,"land.bin",0,true)
-	data.zones = Buffers.read(terrain,"zones.bin",data.mask.size(),true)
-	if data.zones.size()!=1048576:
-		return {}
-	data.town = JSON.parse_string(Buffers.read(terrain,"town.json",data.mask.size()+data.zones.size(),true).get_string_from_utf8())
-	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
-		return {}
 	await report_group(progress,8)
 	# ZIPReader scans the central directory on each lookup. Reuse its names
 	# only for this load, so switching packs cannot retain a stale index.
@@ -269,9 +265,6 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 				data.textures[key] = texture(terrain,key,entries)
 				if not data.textures[key]:
 					return {}
-	for i in range(1,33):
-		if not entries.has("t%d.webp"%i):
-			return {}
 	return data
 
 func welcome_art(path:String) -> Dictionary:
@@ -404,13 +397,13 @@ static func tables(bytes:PackedByteArray) -> Dictionary:
 	var records = JSON.parse_string(bytes.get_string_from_utf8())
 	if not records is Dictionary:
 		return {}
-	for name in ["maps","atlas","colonies","cross","titles","ranks","trades","settings"]:
+	for name in ["maps","atlas","colonies","cross","titles","ranks","trades"]:
 		if not records.get(name) is Dictionary:
 			return {}
 	for name in ["offices","mantles"]:
 		if not records.get(name) is Array:
 			return {}
-	if not records.maps.has("6") or not records.trades.get("TotalRecipe") is Array:
+	if records.maps.is_empty() or not records.trades.get("TotalRecipe") is Array:
 		return {}
 	return records
 

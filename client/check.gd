@@ -194,14 +194,10 @@ func exercise():
 	map_probe.free()
 	print("PASS movement grid boundary and axis order")
 	const Sprites = preload("res://game/actors/sprites.gd")
-	var poses := [[[0,0,8,8,-1,-1]],null]
-	for bad in [[],["a",0,0,0,0],["a",0,0,1,2],["a",0,0,-1,1],["a",0,0,1,1],["a",0,0,0,"1"]]:
-		assert(Sprites.npc_pose(bad,poses,0.0).is_empty())
-	assert(Sprites.npc_pose(["b",0,0,0,1],poses,1.0)==poses[0])
-	assert(Sprites.valid_region(poses[0][0],Vector2(8,8)))
+	assert(Sprites.valid_region([0,0,8,8,-1,-1],Vector2(8,8)))
 	assert(not Sprites.valid_region([1,0,8,8,0,0],Vector2(8,8)))
 	assert(not Sprites.valid_region(null,Vector2(8,8)))
-	print("PASS missing NPC frames, invalid count and region, adjacent valid animation")
+	print("PASS invalid sprite regions")
 	var inbox := Channel.new()
 	var greeting := Channel.wrap({"op":"hello"})
 	assert(inbox.consume(greeting.slice(0,3)).is_empty())
@@ -680,6 +676,8 @@ func compare_catalogs(path:String,kind:String):
 	else:
 		records = Loader.tables(FileAccess.get_file_as_bytes(path.get_base_dir()+"/tables.json"))
 		assert(Loader.tables("{}".to_utf8_buffer()).is_empty())
+		# The reference parses the rules of the sample map.
+		records.settings = records.rules["6"]
 	var samples := FileAccess.open(path,FileAccess.READ)
 	for key in names:
 		var expected = JSON.parse_string(samples.get_line())
@@ -4666,6 +4664,7 @@ func check_duel():
 func check_fight():
 	var field = preload("res://game/field.gd").new()
 	root.add_child(field)
+	field.map_id = 6
 	var box = preload("res://ui/message_box.gd").new()
 	root.add_child(box)
 	var data := {"role":75,"name":"Peer","points":0}

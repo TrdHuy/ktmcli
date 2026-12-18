@@ -3,7 +3,7 @@ extends RefCounted
 const WINDOW := Vector2i(10,6)
 const FOLLOW_SECONDS := 0.5
 var part := Vector2i(2048,2048)
-var grid := Rect2i(0,0,8,4)
+var grid := Rect2i()
 var window := Rect2i()
 var slots := []
 var previous := 0
