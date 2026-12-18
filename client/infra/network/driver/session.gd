@@ -1289,7 +1289,7 @@ func enter() -> bool:
 	var sync_body:String = attempt.sync_body(raw,protocol_ms())
 	if sync_body.is_empty():
 		return false
-	var synced := (await request(105,sync_body)).get_string_from_utf8()
+	var synced := Wire.text(await request(105,sync_body))
 	if attempt!=entry or attempt.selected!=role_id:
 		return false
 	var ms := protocol_ms() if synced.get_slice(":",0)==str(role_id) else 0
@@ -1308,7 +1308,7 @@ func begin_play() -> bool:
 	var body:String = attempt.play(selected)
 	if body.is_empty():
 		return false
-	var played := (await request(106,body)).get_string_from_utf8()
+	var played := Wire.text(await request(106,body))
 	if attempt!=entry or role_id!=selected:
 		return false
 	var now := Time.get_ticks_msec()

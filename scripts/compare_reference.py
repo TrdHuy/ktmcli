@@ -558,25 +558,26 @@ def compare(kind, label, total, sources, libraries=()):
             expected = {**json.loads((folder / "symbols.json").read_text()), **formats()}
             assert compiled == expected
             (folder / "formats.json").write_text(json.dumps(compiled))
-        result = subprocess.run(
-            [
-                os.environ["G"],
-                "--headless",
-                "--path",
-                "client",
-                # An assertion stops the script before quit(). Return its diagnostics
-                # instead of leaving a headless process idle until the outer timeout.
-                "--quit-after", "600",
-                "--script",
-                "check.gd",
-                "--",
-                "--" + kind,
-                str(path),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        # Isolate the gameplay checks previously run in one process before
+        # comparing the 48 role packets. Each group retains the same deadline.
+        def run_check(option, argument):
+            try:
+                return subprocess.run(
+                    [os.environ["G"], "--headless", "--path", "client", "--quit-after", "600",
+                     "--script", "check.gd", "--", option, str(argument)],
+                    capture_output=True, text=True, timeout=30,
+                )
+            except subprocess.TimeoutExpired as exc:
+                print(((exc.stdout or b"")+(exc.stderr or b"")).decode(errors="replace")[-2000:], flush=True)
+                raise
+
+        if kind == "updates":
+            for group in ("account", "world", "gear", "panels"):
+                part = run_check("--update-group", group)
+                print(part.stdout+part.stderr, end="", flush=True)
+                if part.returncode or part.stderr or f"PASS update group {group}" not in part.stdout.splitlines():
+                    raise SystemExit(f"update group {group} failed")
+        result = run_check("--"+kind, path)
         if kind == "archive":
             for original in folder.glob("input*.zip"):
                 if original.name.endswith(".stage.zip"):
