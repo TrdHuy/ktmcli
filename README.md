@@ -12,7 +12,7 @@ Use Godot 4.7.2 standard with matching export templates, Python 3.12, .NET SDK 8
 |---|---|---|
 | ClientResources | 2aeeb16 | Android map tiles, UI, NPC and character bundles |
 | Client | 67914e6 | Unity action layer order and NPC direction flags |
-| Extension | f02a9bd | Per-map configuration: collision grid, zones, portals, rules and map points |
+| Extension | a412d09 | Per-map configuration: collision grid, zones, portals, rules and map points |
 
 The owners supply read access separately. Partial clones need permission to fetch missing blobs. Keep the input directory, local settings and generated data outside version control.
 
@@ -87,6 +87,23 @@ python3 scripts/cast_audio.py
 ```
 
 Lần đầu, chạy đủ hai lệnh về lớp trang phục để tạo và kiểm tra chỉ mục cho mọi động tác. Nếu bị gián đoạn, chạy lại lệnh chuyển đổi. Script dùng lại từng gói theo mã Git của tệp nguồn và phiên bản bộ chuyển đổi sau khi kiểm tra dung lượng và SHA-256. Để chỉ xử lý một số động tác, truyền tên động tác vào sau `scripts/layer_packs.py`. Các chỉ mục và gói nằm trong `out/regions`.
+
+### Kiểm tra độ đầy đủ và lưu gói lên git
+
+Đối chiếu toàn bộ bundle `.unity3d` của Client.Resources_001 với các gói đã tạo. Lệnh báo lỗi khi thiếu hoặc hỏng gói game có dùng, và ghi kết quả từng file vào `out/audit.csv`. Thêm `--find <chuỗi>` để tra gói của một bundle.
+
+```sh
+python3 scripts/audit_content.py
+```
+
+Bundle giao diện không chuyển 1-1 nên nằm trong nhóm `XEM TAY`.
+
+Gói được lưu ở nhánh `godot` của Client.Resources_001, đặt tên theo đường dẫn Unity, ví dụ `character/Female/Armor/armor00/DartThrow_0.zip`. `export` tạo cây tên dễ đọc từ `out/regions` và `out/http/v2`. `publish` dựng lại bộ tên SHA-256 cho CDN từ cây đó. Cả hai cần thư mục đích trống.
+
+```sh
+python3 scripts/content_tree.py export <thư mục cây>
+python3 scripts/content_tree.py publish <thư mục cây> <thư mục CDN>
+```
 
 Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
 Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đồ khu vực. Chạm một điểm trên ảnh hoặc nhập tọa độ ô rồi chọn **Đến**. Ảnh thu nhỏ là gói tùy chọn, dùng chung theo mã băm.
