@@ -44,7 +44,7 @@ python3 scripts/release/test_release.py
 python3 scripts/release/player.py --platform android --source-sha "$(git rev-parse HEAD)" --output out/release-android
 ```
 
-Bản Web cần thêm `GODOT_TPZ` và `bash native/build.sh web`. Bản iOS chỉ build được trên macOS.
+Bản Web cần thêm `GODOT_TPZ` và `bash native/build.sh web`. Bản iOS chỉ build được trên macOS với Xcode 26.
 
 ## Giới hạn
 

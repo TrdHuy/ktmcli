@@ -55,6 +55,13 @@ jobs:
         uses: emscripten-core/setup-emsdk@v16
         with:
           version: '4.0.11'
+      - if: matrix.platform == 'ios'
+        name: Select Xcode 26
+        # The Godot 4.7.2 device template links symbols from the iOS 26 SDK.
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
       - name: Build ktmcore for the editor and the target
         run: |
           if [[ "$RUNNER_OS" == Linux ]]; then bash native/build.sh linux; fi
