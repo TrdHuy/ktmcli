@@ -1,4 +1,4 @@
-"""Compare published local files with the pinned client and its map loader."""
+"""Compare published local files with Extension, read through the Unity map loader."""
 
 import hashlib
 import json
@@ -9,8 +9,8 @@ import zipfile
 from pathlib import Path
 
 from inputs import read
-from map_packs import DEST, blob, decode, plan
-from region_data import markers
+from map_packs import DEST, plan
+from region_data import config, markers, suspects
 
 
 def reference(root, configs):
@@ -75,9 +75,10 @@ def checked(item):
 
 
 def main():
+    sample = [(1, ["a"], "shiguzhen"), (2, ["a"], "shiguzhen"), (3, ["b"], "shiguzhen")]
+    assert suspects(sample) == [[1, 2, 3]] and not suspects(sample[:2])
     jobs = list(plan())
-    data = dict(decode({oid: blob("ClientResources", oid) for _, _, oid in jobs}))
-    configs = {key: data[oid] for key, _, oid in jobs}
+    configs = {key: config(code) for key, _, code in jobs}
     with tempfile.TemporaryDirectory() as tmp:
         rows = reference(Path(tmp), configs)
     assert len(rows) == len(jobs) == 196
@@ -90,6 +91,8 @@ def main():
         doc = json.loads((DEST / f"{key}.json").read_text())
         assert doc["map"] == key
         with zipfile.ZipFile(checked(doc["grid"])) as grid:
+            # Scripts, spawn rules and safe areas must never leave the server.
+            assert set(grid.namelist()) == {"land.bin", "zones.bin", "points.json"}
             assert grid.read("land.bin") == configs[key]["obs.txt"]
             assert grid.read("zones.bin") == configs[key]["blur.txt"]
             points = json.loads(grid.read("points.json"))

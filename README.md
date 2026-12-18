@@ -12,7 +12,7 @@ Use Godot 4.7.2 standard with matching export templates, Python 3.12, .NET SDK 8
 |---|---|---|
 | ClientResources | 2aeeb16 | Android map tiles, UI, NPC and character bundles |
 | Client | 67914e6 | Unity action layer order and NPC direction flags |
-| Extension | f02a9bd | Map collision grid, NPC definitions and placements |
+| Extension | f02a9bd | Per-map configuration: collision grid, zones, portals, rules and map points |
 
 The owners supply read access separately. Partial clones need permission to fetch missing blobs. Keep the input directory, local settings and generated data outside version control.
 

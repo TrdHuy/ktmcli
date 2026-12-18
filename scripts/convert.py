@@ -123,16 +123,13 @@ def convert(root, out):
     export_voice(out,appearance["cues"])
     (out / "voice-click.wav").write_bytes(read("Client", "Assets/Audio/UiClick.wav"))
     (out / "visuals.json").write_text(json.dumps(appearance, ensure_ascii=False, separators=(",", ":")))
-    from map_packs import plan, blob
-    from region_data import decode
+    from map_packs import plan
+    from region_data import config
     from catalogs import settings, reputation
 
     tables = catalogs()
     tables["reputation"] = reputation()
-    grids = {key: oid for key, _, oid in plan()}
-    bundles = {oid: blob("ClientResources", oid) for oid in set(grids.values())}
-    rules = {oid: settings(ET.fromstring(files["mapsetting.xml"])) for oid, files in decode(bundles)}
-    tables["rules"] = {key: rules[oid] for key, oid in grids.items()}
+    tables["rules"] = {key: settings(ET.fromstring(config(code)["mapsetting.xml"])) for key, _, code in plan()}
     (out / "tables.json").write_text(json.dumps(tables, ensure_ascii=False, separators=(",", ":")))
     (out / "travel.json").write_text(json.dumps(travel_data(), separators=(",", ":")))
     prepare(root)

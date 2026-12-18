@@ -1,90 +1,48 @@
-"""Resolve first-install map configuration, using the pinned client's reader locally."""
+"""Read each map's configuration from Extension, the copy the game server runs on."""
 
-import subprocess
-import tempfile
 import xml.etree.ElementTree as ET
-from pathlib import Path
+from functools import lru_cache
 
-from inputs import read
+from inputs import REPOS, git
 from monster_catalog import templates
 
+ROOT = "Config/MapConfig"
+REQUIRED = {"obs.txt", "blur.txt", "obs.xml", "npcs.xml", "teleports.xml", "monsters.xml", "zones.xml", "mapsetting.xml"}
+# Every other file in a map folder stays on the server.
+FILES = REQUIRED | {"growpoints.xml"}
 
-def installed(files, manifest):
+
+@lru_cache(None)
+def folders():
+    """Blob of every usable file, by map code and file name in lower case."""
     result = {}
-    for row in manifest.iter("Zip"):
-        name = row.get("Name", "").lower()
-        if (
-            not name.startswith("data/resources/map/mapconfig_")
-            or row.get("IsFistDownload") != "true"
-        ):
-            continue
-        prefix = "map/" + Path(name).stem + "/data/mapconfig/"
-        for path, oid in files.items():
-            if path.startswith(prefix) and path.endswith(".unity3d"):
-                result[Path(path).stem] = oid
+    for line in git("Extension", "ls-tree", "-r", REPOS["Extension"], "--", ROOT).decode().splitlines():
+        meta, path = line.split("\t")
+        code, _, name = path.lower().removeprefix(ROOT.lower() + "/").partition("/")
+        if name in FILES:
+            if name in result.setdefault(code, {}):
+                raise ValueError(f"Ambiguous map file {path}")
+            result[code][name] = meta.split()[-1]
     return result
 
 
-def decode(bundles):
-    # Build the private reader only in a disposable directory. The exported
-    # packs contain no executable, initialization data or Unity source files.
-    import UnityPy
+@lru_cache(None)
+def config(code):
+    files = folders().get(code.lower(), {})
+    if not REQUIRED <= files.keys():
+        raise ValueError(f"Extension lacks {sorted(REQUIRED - files.keys())} for map {code}")
+    return {name: git("Extension", "cat-file", "blob", oid) for name, oid in files.items()}
 
-    with tempfile.TemporaryDirectory() as tmp:
-        root = Path(tmp)
-        (root / "Reader.csproj").write_text(
-            '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType>'
-            "<TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>"
-        )
-        (root / "NuGet.Config").write_text(
-            "<configuration><packageSources><clear/></packageSources></configuration>"
-        )
-        code = read(
-            "Client", "Assets/Scripts/FSPlay/KiemVu/Utilities/KTCrypto.cs"
-        ).decode("utf-8-sig")
-        (root / "Reader.cs").write_text(
-            "using System;using System.IO;using System.Text;using System.Linq;"
-            "using System.Collections.Generic;using System.Security.Cryptography;\n"
-            + code[code.index("public static class KTResourceCrypto") :].rstrip()[:-1]
-        )
-        init = read("Client", "Assets/Scripts/FSPlay/MainGame.cs").decode().splitlines()
-        (root / "Program.cs").write_text(
-            "using System.IO;\n"
-            + next(line for line in init if "KTResourceCrypto.SetKey(" in line)
-            + '\nforeach(var file in Directory.GetFiles(".","*.bin"))'
-            " File.WriteAllBytes(file,KTResourceCrypto.Decrypt(File.ReadAllBytes(file)));"
-        )
-        for digest, data in bundles.items():
-            (root / (digest + ".bin")).write_bytes(data)
-        subprocess.run(
-            ["dotnet", "run", "-c", "Release"],
-            cwd=root,
-            check=True,
-            capture_output=True,
-        )
-        for digest in bundles:
-            env = UnityPy.load((root / (digest + ".bin")).read_bytes())
-            yield (
-                digest,
-                {
-                    Path(path).name.lower(): entry.read().m_Script.encode(
-                        "utf-8", "surrogateescape"
-                    )
-                    for path, entry in env.container.items()
-                    if Path(path).name.lower()
-                    in (
-                        "obs.txt",
-                        "blur.txt",
-                        "obs.xml",
-                        "npcs.xml",
-                        "teleports.xml",
-                        "monsters.xml",
-                        "zones.xml",
-                        "growpoints.xml",
-                        "mapsetting.xml",
-                    )
-                },
-            )
+
+def suspects(jobs):
+    """Maps sharing one wall grid although their artwork differs.
+
+    The grid follows the artwork, so all but one of them hold a copied file.
+    """
+    grids = {}
+    for key, tiles, code in jobs:
+        grids.setdefault(config(code)["obs.txt"], {}).setdefault(tuple(tiles), []).append(key)
+    return [sorted(key for keys in art.values() for key in keys) for art in grids.values() if len(art) > 1]
 
 
 def actor_names():
