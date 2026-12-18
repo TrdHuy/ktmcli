@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from inputs import REPOS, git
+from startup_image import publish
 
 dest = Path("out/http")
 
@@ -23,7 +24,7 @@ def archive(files):
 
 def fingerprint():
     digest = hashlib.sha256()
-    for file in ["inputs.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "requirements.txt"]:
+    for file in ["inputs.py", "monster_catalog.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "config_paths.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "recharge_art.py", "monthly_art.py", "decoration_art.py", "welfare_art.py", "daily_art.py", "milestone_art.py", "query_art.py", "round_art.py", "prayer_art.py", "family_art.py", "refine_art.py", "enhance_art.py", "resource_bonus_art.py", "crystal_art.py", "skill_tree_art.py", "advertise_art.py", "disconnect_art.py", "settings_art.py", "event_art.py", "skill_bar_art.py", "shell_art.py", "lucky_art.py", "bag_art.py", "bag_window_art.py", "tooltip_art.py", "login_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "startup_image.py", "stickers.py", "requirements.txt"]:
         digest.update(Path(__file__).with_name(file).read_bytes())
     for package in ["UnityPy", "Pillow"]:
         digest.update(version(package).encode())
@@ -39,7 +40,7 @@ def cached(folder, key):
             == {
                 rev + "/" + name
                 for rev in ("v1", "v2", "v3")
-                for name in ("catalog.json", "actors.zip", "world.zip", "outfit.zip")
+                for name in ("catalog.json", "loading.png", "actors.zip", "world.zip", "intro.zip", "outfit.zip")
             }
             and all(
                 hashlib.sha256((folder / name).read_bytes()).hexdigest() == sha
@@ -48,6 +49,26 @@ def cached(folder, key):
         )
     except (OSError, ValueError, KeyError):
         return False
+
+
+def compact_backgrounds(world):
+    """Use the existing WebP decoder only when every RGBA byte survives."""
+    from PIL import Image
+
+    for key in ("skill_icons", "town", "map_back", "config_back"):
+        name = key + ".png"
+        if name not in world:
+            continue
+        source = Image.open(io.BytesIO(world[name])).convert("RGBA")
+        buf = io.BytesIO()
+        source.save(buf, "WEBP", lossless=True, exact=True, method=3)
+        if buf.tell() >= len(world[name]):
+            continue
+        decoded = Image.open(buf).convert("RGBA")
+        if decoded.size != source.size or decoded.tobytes() != source.tobytes():
+            raise ValueError(f"Changed pixels in {key}")
+        world[key + ".webp"] = buf.getvalue()
+        del world[name]
 
 
 def package(art, folder):
@@ -70,7 +91,10 @@ def package(art, folder):
         and p.name not in ("actors.json", "outfit.json")
         and not p.name.startswith("alt-")
     }
-    packs = {"world": archive(world), "outfit": archive(atlas("outfit.json", "alt-"))}
+    compact_backgrounds(world)
+    loading = world.pop("download_back.png")
+    intro = {key: world.pop(key) for key in list(world) if key.startswith("role_intro")}
+    packs = {"intro": archive(intro), "world": archive(world), "outfit": archive(atlas("outfit.json", "alt-"))}
     for rev in ("v1", "v2", "v3"):
         # Simulate a one-pack revision without changing any gameplay timing.
         table = json.loads(sheets["index.json"])
@@ -79,7 +103,10 @@ def package(art, folder):
         doc = {"schema": 1, "version": rev, "min_app": 1, "max_app": 1, "packs": {}}
         path = folder / rev
         path.mkdir(parents=True)
+        doc["loading"] = publish(path, loading)
         for name, data in packs.items():
+            if len(data) > 64 * 1024 * 1024:
+                raise ValueError(f"Pack {name} exceeds client limit ({len(data)} bytes)")
             entry = {
                 "url": name + ".zip",
                 "group": "optional" if name == "outfit" else "required",
@@ -101,12 +128,18 @@ def main():
         print("REUSE verified content", key)
     else:
         from convert import convert
+        from stickers import atlas
 
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
             root = Path(tmp)
             art = root / "art"
             art.mkdir()
             convert(root / "source", art)
+            from role_intro import build
+            from creation_skin import build as build_creation
+            build_creation(art)
+            build(art)
+            atlas().save(art / "stickers.png")
             folder = root / "result"
             package(art, folder)
             hashes = {

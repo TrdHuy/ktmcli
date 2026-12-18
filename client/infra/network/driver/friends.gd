@@ -31,6 +31,8 @@ static func request(intent:Dictionary,me:int) -> Array:
 			return [143,"-1:%d:%s:%d"%[intent.role,intent.name,intent.kind]]
 		"remove":
 			return [144,"%d:%d"%[intent.db,me]]
+		"ask":
+			return [146,str(intent.role)]
 		"reject":
 			return [145,str(intent.role)]
 	return []

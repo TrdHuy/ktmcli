@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using ProtoBuf;
+using System.Xml.Serialization;
 
 // Exercise the actual serializer, constructors and default values in the pinned assembly.
 class Contracts
@@ -118,7 +119,25 @@ class Contracts
                 "team_info" when type.GetProperty("Members").GetValue(output)!=null => new object[]{type.GetProperty("TotalMembers").GetValue(output)},
                 _ => Array.Empty<object>()
             };
-            Console.WriteLine(JsonSerializer.Serialize(new {name,types,hex,fields=Snapshot(output),points,extra}));
+            object config = null;
+            if (name is "bonus_download" or "rechage_acitivty" or "every_day_on_line_event" or
+                "seven_days_login" or "total_day_login_series" or "level_up_gift_config" or "yue_ka_data")
+            {
+                // .NET 8 reads the computed Items collection before assigning
+                // its backing text attribute. Compare persisted fields only.
+                var overrides = new XmlAttributeOverrides();
+                if (name is "level_up_gift_config" or "total_day_login_series")
+                {
+                    var entry = Kind(Fields(type).First()).GetGenericArguments()[0];
+                    overrides.Add(entry, "Items", new XmlAttributes { XmlIgnore=true });
+                }
+                var serializer = new XmlSerializer(type,overrides);
+                using var xml = new MemoryStream();
+                serializer.Serialize(xml,input);
+                xml.Position = 0;
+                config = new { xml=System.Text.Encoding.UTF8.GetString(xml.ToArray()), fields=Snapshot(serializer.Deserialize(xml)) };
+            }
+            Console.WriteLine(JsonSerializer.Serialize(new {name,types,hex,fields=Snapshot(output),points,extra,config}));
         }
     }
 

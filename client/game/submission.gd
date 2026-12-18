@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Grid = preload("res://game/bag_grid.gd")
 var request := {}
 var stock := {}
 var slots := {}
@@ -11,13 +12,27 @@ func open(data:Dictionary,goods,records:Dictionary):
 	request = data
 	items = records
 	include_gear = data.command==50079
-	stock.clear()
 	slots.clear()
 	equipment = {}
-	if goods is Array:
-		for row in goods:
-			if row[3]<0 and row[9]>0:
-				stock[row[1]] = row
+	sync(goods)
+
+func sync(goods):
+	stock = Grid.stock(goods,items)
+	if equipment:
+		equipment = retain(equipment)
+	for index in slots.keys():
+		var row := retain(slots[index])
+		if row:
+			slots[index] = row
+		else:
+			slots.erase(index)
+
+func retain(previous:Dictionary) -> Dictionary:
+	var current:Dictionary = stock.get(previous[1],{})
+	if not current or current[2]!=previous[2]:
+		return {}
+	stock.erase(previous[1])
+	return current
 
 func put(id:int) -> String:
 	if not stock.has(id):
@@ -30,7 +45,9 @@ func put(id:int) -> String:
 		stock.erase(id)
 		return ""
 	for key in 15:
-		if not slots.has(key):
+		# The equipment form checks for a slot component and replaces
+		# its contents. Only the item-only form checks for an empty slot.
+		if include_gear or not slots.has(key):
 			slots[key] = row
 			stock.erase(id)
 			return ""
@@ -57,17 +74,26 @@ func submit() -> Dictionary:
 			ordered.append(slots[i])
 	return {"command":request.command,"gear":equipment,"rows":ordered,"tag":request.tag}
 
-func name_of(row:Dictionary) -> String:
-	return items.get(str(row[2]),{}).get("Name",str(row[2]))+" × "+str(row[9])
+func cell(row:Dictionary,icons:Dictionary) -> Dictionary:
+	var item:Dictionary = items[str(row[2])]
+	var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
+	var gear:bool = item.get("IsEquip",false)
+	return {"source":row,"id":row[2],"name":item.Name,"count":row[9],"equip":gear,
+		"strong":row.get(12,-1) if gear else -1,"unbound":not gear and row.get(10,0)==0,
+		"icon":icons.get(key,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))}
 
-func view() -> Dictionary:
-	var placed := []
-	var bag := []
-	for id in stock:
-		bag.append([name_of(stock[id]),id])
+func view(icons:Dictionary={},capacity:int=-1) -> Dictionary:
+	var placed := {}
+	var bag := {}
+	var count := maxi(capacity,0)
+	for row in stock.values():
+		var index:int = row.get(11,bag.size())
+		if capacity<0 or index<capacity:
+			bag[index] = cell(row,icons)
+			count = maxi(count,index+1)
 	if equipment:
-		placed.append([name_of(equipment),-1])
-	for i in 15:
-		if slots.has(i):
-			placed.append([name_of(slots[i]),i])
-	return {"bag":bag,"placed":placed,"title":request.title,"message":request.message,"detail":request.detail}
+		placed[-1] = cell(equipment,icons)
+	for index in slots:
+		placed[index] = cell(slots[index],icons)
+	return {"bag":bag,"capacity":count,"placed":placed,"include_gear":include_gear,
+		"title":request.title,"message":request.message,"detail":request.detail}

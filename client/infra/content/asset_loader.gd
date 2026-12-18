@@ -1,20 +1,25 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 const HUD := ["town","Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat","Bottom_Icon_TuiDo"]
 const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
 var visible := {}
+var map_tiles := preload("res://infra/content/map_tiles.gd").new()
 
-func texture(zip:ZIPReader,key:String):
+func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
 	var image := Image.new()
-	if image.load_png_from_buffer(zip.read_file(key+".png"))!=OK:
+	if (entries.has(key+".webp") if entries else zip.file_exists(key+".webp")):
+		if image.load_webp_from_buffer(Buffers.read(zip,key+".webp"))!=OK:
+			return null
+	elif image.load_png_from_buffer(Buffers.read(zip,key+".png"))!=OK:
 		return null
 	return ImageTexture.create_from_image(image)
 
 func animations(path:String,full:bool) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var metadata = JSON.parse_string(zip.read_file("index.json").get_string_from_utf8())
+	var metadata = JSON.parse_string(Buffers.read(zip,"index.json").get_string_from_utf8())
 	var required:Array = ACTIONS if full else ACTIONS.slice(0,4)
 	if not metadata is Dictionary or not metadata.has_all(required):
 		return {}
@@ -64,16 +69,47 @@ func animations(path:String,full:bool) -> Dictionary:
 	zip.close()
 	return {"clips":metadata,"textures":sheets}
 
-func load_set(world:String,actors:String) -> Dictionary:
+# Progress is based on completed groups of work, not elapsed time.
+# Leave the final 100% for activation of the validated set.
+const CONFIG_GROUPS := 12
+
+static func report_group(progress:Dictionary,done:int,index:=0,count:=1):
+	var percent := floori(100.0*(done+float(index)/count)/CONFIG_GROUPS)
+	var redraw:bool = percent>progress.percent
+	if not redraw and (not progress.has("measure") or progress.measure.group==done):
+		return
+	if redraw:
+		progress.percent = percent
+	if progress.has("measure"):
+		var clock := Time.get_ticks_usec()
+		var measure:Dictionary = progress.measure
+		var group:int = measure.group
+		if group!=done:
+			measure.times[group] = measure.elapsed+(clock-measure.clock)
+			measure.elapsed = 0
+			measure.group = done
+		else:
+			measure.elapsed += clock-measure.clock
+		if redraw:
+			await Engine.get_main_loop().process_frame
+		measure.clock = Time.get_ticks_usec()
+		return
+	await Engine.get_main_loop().process_frame
+
+func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	var data := animations(actors,true)
-	if data.is_empty() or terrain.open(world)!=OK:
+	if data.is_empty() or Buffers.open(terrain,world)!=OK:
 		return {}
-	data.effects = JSON.parse_string(terrain.read_file("effects.json").get_string_from_utf8())
+	await report_group(progress,1)
+	data.effects = JSON.parse_string(Buffers.read(terrain,"effects.json").get_string_from_utf8())
 	if not data.effects is Dictionary or not data.effects.get("buffs") is Dictionary or not data.effects.get("icons") is Dictionary:
 		return {}
-	if terrain.file_exists("config_back.png"):
+	if terrain.file_exists("stickers.png"):
+		data.textures.stickers = texture(terrain,"stickers")
+	if terrain.file_exists("config_back.png") or terrain.file_exists("config_back.webp"):
 		data.textures.config_back = texture(terrain,"config_back")
-	if terrain.file_exists("map_back.png"):
+		progress.background = data.textures.config_back
+	if terrain.file_exists("map_back.png") or terrain.file_exists("map_back.webp"):
 		for key in ["map_back","map_track","map_fill","map_handle"]:
 			data.textures[key] = texture(terrain,key)
 			if not data.textures[key]:
@@ -81,7 +117,8 @@ func load_set(world:String,actors:String) -> Dictionary:
 	data.textures.skill_icons = texture(terrain,"skill_icons")
 	if not data.textures.skill_icons:
 		return {}
-	data.spells = JSON.parse_string(terrain.read_file("spells.json").get_string_from_utf8())
+	await report_group(progress,2)
+	data.spells = JSON.parse_string(Buffers.read(terrain,"spells.json").get_string_from_utf8())
 	if not data.spells is Dictionary:
 		return {}
 	for table in ["skills","curves","auto","enchant"]:
@@ -89,75 +126,249 @@ func load_set(world:String,actors:String) -> Dictionary:
 			return {}
 	data.codes = {}
 	if terrain.file_exists("codes.json"):
-		var codes = JSON.parse_string(terrain.read_file("codes.json").get_string_from_utf8())
+		var codes = JSON.parse_string(Buffers.read(terrain,"codes.json").get_string_from_utf8())
 		if not codes is Dictionary or not codes.get("TCPCmdProtocolVer") is Dictionary:
 			return {}
 		data.codes = codes
-	data.symbols = JSON.parse_string(terrain.read_file("symbols.json").get_string_from_utf8())
+	data.symbols = JSON.parse_string(Buffers.read(terrain,"symbols.json").get_string_from_utf8())
 	if not data.symbols is Dictionary or not data.symbols.get("ids") is Dictionary or not data.symbols.get("names") is Dictionary:
 		return {}
-	data.items = JSON.parse_string(terrain.read_file("items.json").get_string_from_utf8())
-	data.upgrades = JSON.parse_string(terrain.read_file("upgrades.json").get_string_from_utf8())
+	await report_group(progress,3)
+	data.items = JSON.parse_string(Buffers.read(terrain,"items.json").get_string_from_utf8())
+	data.upgrades = JSON.parse_string(Buffers.read(terrain,"upgrades.json").get_string_from_utf8())
 	if not data.upgrades is Dictionary or not data.upgrades.get("levels") is Dictionary or not data.upgrades.get("recipes") is Array or not data.upgrades.get("values") is Dictionary:
 		return {}
-	data.icons = JSON.parse_string(terrain.read_file("icons.json").get_string_from_utf8())
+	data.icons = JSON.parse_string(Buffers.read(terrain,"icons.json").get_string_from_utf8())
 	if not data.items is Dictionary or not data.icons is Dictionary:
 		return {}
-	for atlas in ["items1","items2"]:
+	data.drop_pivots = {}
+	if terrain.file_exists("drop_pivots.json"):
+		var pivots = JSON.parse_string(Buffers.read(terrain,"drop_pivots.json").get_string_from_utf8())
+		if not pivots is Dictionary:
+			return {}
+		for key in pivots:
+			var p = pivots[key]
+			if not data.icons.has(key) or not p is Array or p.size()!=2:
+				return {}
+			if typeof(p[0]) not in [TYPE_FLOAT,TYPE_INT] or typeof(p[1]) not in [TYPE_FLOAT,TYPE_INT]:
+				return {}
+			data.drop_pivots[key] = Vector2(p[0],p[1])
+	var atlases := ["items1","items2"]
+	if terrain.file_exists("items3.webp") or terrain.file_exists("items3.png"):
+		atlases.append("items3")
+	var sheets := atlases.duplicate()
+	for optional in ["lucky","shells","skill_tree","crystals","enhance","refine","family","system_menu","advertise","bag_window","tooltip","prayer","rounds","skill_bar","event_board","disconnect"]:
+		if terrain.file_exists(optional+".webp"):
+			sheets.append(optional)
+	var sheet_index := 0
+	for atlas in sheets:
+		await report_group(progress,4,sheet_index,sheets.size())
+		sheet_index += 1
 		data.textures[atlas] = texture(terrain,atlas)
 		if not data.textures[atlas]:
 			return {}
 	for box in data.icons.values():
-		if not box is Array or box.size()!=5 or not integer(box[0]) or int(box[0]) not in [1,2]:
+		if not box is Array or box.size()!=5 or not integer(box[0]) or int(box[0])<1 or int(box[0])>atlases.size():
 			return {}
 		var image:Texture2D = data.textures["items%d"%int(box[0])]
 		if box[1]<0 or box[2]<0 or box[3]<=0 or box[4]<=0 or box[1]+box[3]>image.get_width() or box[2]+box[4]>image.get_height():
 			return {}
-	data.tables = tables(terrain.read_file("tables.json"))
+	var fallback:Array = data.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
+	if fallback:
+		var missing := AtlasTexture.new()
+		missing.atlas = data.textures["items%d"%int(fallback[0])]
+		missing.region = Rect2(fallback[1],fallback[2],fallback[3],fallback[4])
+		data.textures["item_fallback"] = missing
+	await report_group(progress,5)
+	data.tables = tables(Buffers.read(terrain,"tables.json"))
 	if data.tables.is_empty():
 		return {}
-	data.journal = journal(terrain.read_file("journal.json"))
+	data.journal = journal(Buffers.read(terrain,"journal.json"))
 	if data.journal.is_empty():
 		return {}
-	data.sounds = character_sounds(terrain)
+	await report_group(progress,6)
+	data.sounds = await preload("res://infra/content/actor_animation.gd").new().load_sounds(terrain)
 	if data.sounds.is_empty():
 		return {}
-	data.visuals = visuals(terrain.read_file("visuals.json"))
+	data.visuals = visuals(Buffers.read(terrain,"visuals.json"))
 	if data.visuals.is_empty():
 		return {}
-	data.travel = JSON.parse_string(terrain.read_file("travel.json").get_string_from_utf8())
+	await report_group(progress,7)
+	data.travel = JSON.parse_string(Buffers.read(terrain,"travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
 		return {}
-	data.mask = terrain.read_file("land.bin")
-	data.zones = terrain.read_file("zones.bin")
+	data.mask = Buffers.read(terrain,"land.bin",0,true)
+	data.zones = Buffers.read(terrain,"zones.bin",data.mask.size(),true)
 	if data.zones.size()!=1048576:
 		return {}
-	data.town = JSON.parse_string(terrain.read_file("town.json").get_string_from_utf8())
+	data.town = JSON.parse_string(Buffers.read(terrain,"town.json",data.mask.size()+data.zones.size(),true).get_string_from_utf8())
 	if data.mask.size()!=1048576 or not data.town is Dictionary or not data.town.get("folks") is Array or not data.town.get("poses") is Array:
 		return {}
+	await report_group(progress,8)
+	# ZIPReader scans the central directory on each lookup. Reuse its names
+	# only for this load, so switching packs cannot retain a stale index.
+	var entries := {}
+	for name in terrain.get_files():
+		entries[name] = true
 	for key in HUD:
-		data.textures[key] = texture(terrain,key)
+		data.textures[key] = texture(terrain,key,entries)
 		if not data.textures[key]:
 			return {}
-	for entry in data.visuals.portraits.values():
-		var key:String = entry.SpriteName
-		if key not in data.textures and terrain.file_exists(key+".png"):
-			data.textures[key] = texture(terrain,key)
+	var header_icons := ["selection","PK 1","PK 2","PK 3","PK 4","Icon_Doitruong","Icon_Doivien","Background_TheLuc","Avarta_ClassKhac","Scene_HPThumb","Scene_MPThumb"]
+	header_icons.append_array(["PK_HoaBinh","PK_ToDoi","Pk_Bang","Pk_TatCa","Pk_ThienAc","Pk_Custom","Background_bg_thongtin","Icon_Infor","Line_Infor"])
+	header_icons.append_array(["Loading_NhatDo","Loading_NhatDo_Load","btn_dung","btn_dung_active","Btn_Support_KhinhCong","Btn_Support_Thien","Icon_chat","Background_Chat"])
+	for group in ["offices","mantles"]:
+		for row in data.tables.get(group,[]):
+			header_icons.append_array(row.SpriteNames)
+	header_icons.append_array(["Enemy Icon", "GrowPoint Icon", "Leader Icon", "Monster Icon", "NPC Minimap", "Other Icon", "Teammate Icon", "Teleport Icon"])
+	for series in [1001,1022,1002,1023,1003,1024]:
+		for frame in range(1,21):
+			header_icons.append("%d-%d"%[series,frame])
+	for series in [3479,3481,3480,3482,3496,3498,3492,3494,3499,3500]:
+		for frame in range(1,2 if series in [3479,3481] else 11):
+			header_icons.append("%d-%d"%[series,frame])
+	header_icons.append_array(["Brn_ngua2","btn_auto","Btn_GM","cham","Btn_gan","Bottom_Icon_HaoHuu","Bottom_Icon_NhiemVu","Bottom_Icon_KyNangSong","Bottom_Icon_BangHoi","Bottom_Icon_CaiDat","Bottom_Icon_GiaToc","Bottom_Icon_HopThu","Bottom_Icon_TimNguoiChoi_2","bottom_base","bottom_toggle","top_functions","recharge","daily","welfare","decoration","monthly","milestones","query_progress","bag_effects"])
+	header_icons.append_array(["Btn_Haohuu","Btn_Haohuu_Active","Btn_Chan","Btn_Chan_Active","btn_kethu","btn_kethu_active","Btn_Prev","Btn_Prev_Disable","Btn_Next","Btn_Next_Disable"])
+	header_icons.append_array(["team_Avatar","team_Background_Avatar","team_Btn_dongy","team_Btn_tuchoi"])
+	header_icons.append_array(["team_Btn_ThanhVien","team_Btn_ThanhVien_Active","team_Btn_xinvaodoi","team_Btn_xinvaodoi_active","team_Icon_Doitruong"])
+	header_icons.append_array(["team_Icon_Plus","team_Btn_TaoNhom","team_Btn_NhuongDoi","team_Btn_RoiNhom","team_Btn_TrucXuat"])
+	header_icons.append_array(["team_Btn_Close","team_Input_Class","team_Input_Class_Active","team_Input_Name_Level","team_Background"])
+	for key in ["Icon_BacKhoa","Icon_Bac","Icon_Gold","Icon_GoldKhoa","icon_tiencu"]:
+		header_icons.append("token_"+key)
+	for index in range(1,7):
+		header_icons.append("token_icon_goi_%d"%index)
+	header_icons.append_array(["Input_ThongBao","event_BXHTongKim","event_Icon_BxhMonphai","event_icon_chiencong"])
+	header_icons.append_array(["auto_arrow","hand_skill"])
+	header_icons.append("mini_frame")
+	header_icons.append_array(["editor_Input","editor_Btn_close","editor_chep-do","editor_Btn_xacnhan","editor_Background"])
+	header_icons.append_array(["role_foot_shadow","role_ride_shadow"])
+	header_icons.append_array(["Background_name","Background_HP","Background_MP","Background_Physical","ExpBar","ExpBar_Thumb"])
+	header_icons.append("submission")
+	header_icons.append("resource_bonus")
+	header_icons.append_array(["login_controls","challenge_glyphs"])
+	var icon_index := 0
+	for key in header_icons:
+		await report_group(progress,9,icon_index,header_icons.size())
+		icon_index += 1
+		if key not in data.textures and entries.has(key+".png"):
+			data.textures[key] = texture(terrain,key,entries)
 			if not data.textures[key]:
 				return {}
+	await report_group(progress,10)
+	for entry in data.visuals.portraits.values():
+		var key:String = entry.SpriteName
+		if key not in data.textures and entries.has(key+".png"):
+			data.textures[key] = texture(terrain,key,entries)
+			if not data.textures[key]:
+				return {}
+	await report_group(progress,11)
+	for family in ["Metal","Wood","Water","Fire","Earth"]:
+		for field in ["BigImage","SmallImage","NormalImage"]:
+			var key:String = data.visuals.elements.get(family,{}).get(field,"")
+			if key and entries.has(key+".png"):
+				data.textures[key] = texture(terrain,key,entries)
+				if not data.textures[key]:
+					return {}
 	for i in range(1,33):
-		if not terrain.file_exists("t%d.webp"%i):
+		if not entries.has("t%d.webp"%i):
 			return {}
 	return data
 
-func tiles(ids:Array) -> Dictionary:
+func welcome_art(path:String) -> Dictionary:
+	var zip := ZIPReader.new()
+	if Buffers.open(zip,path)!=OK:
+		return {}
+	if not zip.file_exists("role_intro_welcome.webp") or not zip.file_exists("role_intro_ok.png"):
+		return {}
+	return {"frame":texture(zip,"role_intro_welcome"),"ok":texture(zip,"role_intro_ok")}
+
+func roster_art(path:String,animation:bool=true,cached:Dictionary={}) -> Dictionary:
+	if cached and not animation:
+		return {"skins":cached}
+	var zip := ZIPReader.new()
+	if Buffers.open(zip,path)!=OK:
+		return {}
+	var skins := cached
+	if cached.is_empty():
+		skins = {}
+		for part in ["scene","logo","back","slot","picked","exit","enter","male","male_on","female","female_on","name","create"]:
+			var key:String = "role_intro_"+part
+			if zip.file_exists(key+".png"):
+				var skin = texture(zip,key)
+				if not skin:
+					return {}
+				skins[part] = skin
+	if not animation:
+		return {"skins":skins}
+	var clips = JSON.parse_string(Buffers.read(zip,"role_intro.json").get_string_from_utf8())
+	if not clips is Array or clips.size()!=2:
+		return {}
+	var sheets := []
+	for i in 2:
+		var image = texture(zip,"role_intro_%d"%i)
+		if not image or not valid_intro(clips[i],image.get_size()):
+			return {}
+		sheets.append(image)
+	return {"clips":clips,"sheets":sheets,"skins":skins}
+
+static func valid_intro(clip,extent:Vector2) -> bool:
+	if not clip is Dictionary or not clip.get("frames") is Array:
+		return false
+	for key in ["first","repeat","scale"]:
+		if typeof(clip.get(key)) not in [TYPE_INT,TYPE_FLOAT] or clip[key]<=0:
+			return false
+	if not integer(clip.get("start")) or not integer(clip.get("stop")):
+		return false
+	if clip.start<0 or clip.start>=clip.stop or clip.stop>clip.frames.size():
+		return false
+	for frame in clip.frames:
+		if not frame is Array or frame.size()!=6:
+			return false
+		for value in frame:
+			if typeof(value) not in [TYPE_INT,TYPE_FLOAT]:
+				return false
+		if frame[2]<=0 or frame[3]<=0 or not Rect2(Vector2.ZERO,extent).encloses(Rect2(frame[0],frame[1],frame[2],frame[3])):
+			return false
+	return true
+
+func clear_tiles():
+	visible.clear()
+	map_tiles.clear()
+
+func prepare_tile(id:int,onscreen:bool) -> bool:
+	var data:PackedByteArray = map_tiles.read(terrain,id)
+	if data.is_empty() or not onscreen:
+		return not data.is_empty()
+	# Decode into a private image off the rendering thread. Only publish
+	# the GPU texture after joining and checking the archive is still active.
+	var archive := terrain
+	var generation := map_tiles.generation
+	var image := Image.new()
+	var job := WorkerThreadPool.add_task(image.load_webp_from_buffer.bind(data))
+	while not WorkerThreadPool.is_task_completed(job):
+		await Engine.get_main_loop().process_frame
+	if WorkerThreadPool.wait_for_task_completion(job)!=OK or image.is_empty() or terrain!=archive or generation!=map_tiles.generation:
+		return false
+	visible[id] = ImageTexture.create_from_image(image)
+	return true
+
+func tiles(ids:Array,margin:Array=[]) -> Dictionary:
 	var next := {}
+	var active := map_tiles.warming
+	if active and (WorkerThreadPool.is_task_completed(map_tiles.worker) or (active in ids and active not in margin)):
+		var ready:Image = map_tiles.finish()
+		if ready and active in ids:
+			next[active] = ImageTexture.create_from_image(ready)
 	for id in ids:
+		if next.has(id):
+			continue
 		if visible.has(id):
 			next[id] = visible[id]
+		elif id in margin:
+			map_tiles.begin(terrain,id)
 		else:
-			var image := Image.new()
-			if image.load_webp_from_buffer(terrain.read_file("t%d.webp"%id))==OK:
+			var image:Image = map_tiles.decode(terrain,id)
+			if image:
 				next[id] = ImageTexture.create_from_image(image)
 	visible = next
 	return next.duplicate()
@@ -218,21 +429,21 @@ static func visuals(bytes:PackedByteArray) -> Dictionary:
 
 func switch_images(path:String,count:int) -> bool:
 	var candidate := ZIPReader.new()
-	if count<=0 or candidate.open(path)!=OK:
+	if count<=0 or Buffers.open(candidate,path)!=OK:
 		return false
 	for i in range(1,count+1):
 		if not candidate.file_exists("t%d.webp"%i):
 			candidate.close()
 			return false
 	terrain = candidate
-	visible.clear()
+	clear_tiles()
 	return true
 
 func unit_clip(path:String) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var frames = JSON.parse_string(zip.read_file("poses.json").get_string_from_utf8())
+	var frames = JSON.parse_string(Buffers.read(zip,"poses.json").get_string_from_utf8())
 	var atlas = texture(zip,"clip")
 	zip.close()
 	if not atlas or not frames is Array or frames.is_empty():
@@ -264,22 +475,11 @@ static func journal(bytes:PackedByteArray) -> Dictionary:
 				return {}
 	return data
 
-static func character_sounds(terrain:ZIPReader) -> Dictionary:
-	var sounds := {}
-	for entry in terrain.get_files():
-		if entry.begins_with("voice-") and entry.ends_with(".wav"):
-			var name := entry.trim_prefix("voice-").trim_suffix(".wav")
-			var audio := preload("res://infra/content/pcm.gd").stream(terrain.read_file(entry))
-			if audio==null or audio.get_length()<=0:
-				return {}
-			sounds[name] = audio
-	return sounds
-
 func component(path:String) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var rows = JSON.parse_string(zip.read_file("parts.json").get_string_from_utf8())
+	var rows = JSON.parse_string(Buffers.read(zip,"parts.json").get_string_from_utf8())
 	var sheet = texture(zip,"clip")
 	zip.close()
 	if not sheet or not rows is Array or not rows or rows.size()>2048:

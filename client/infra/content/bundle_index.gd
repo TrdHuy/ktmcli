@@ -1,11 +1,12 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
 const Release = preload("res://infra/content/release_xml.gd")
 
 static func attribute(xml:XMLParser,key:String) -> String:
 	return xml.get_named_attribute_value(key) if xml.has_attribute(key) else ""
 
 static func digest(text:String) -> bool:
-	return text.length()==64 and text.to_lower()==text and text.is_valid_hex_number(false) and not text.begins_with("-") and not text.begins_with("+")
+	return Digest.valid(text) and text.to_lower()==text
 
 static func parse(buffer:PackedByteArray,legacy:Dictionary,platform:String,version:String):
 	var xml := XMLParser.new()
@@ -61,7 +62,7 @@ static func parse(buffer:PackedByteArray,legacy:Dictionary,platform:String,versi
 	for group in groups.values():
 		if group.members.is_empty():
 			return null
-	return groups if stack.is_empty() else null
+	return groups if found and stack.is_empty() else null
 
 static func matches(path:String,hash:String,size:int) -> bool:
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -92,8 +93,11 @@ static func plan(groups:Dictionary,root:String,local:Dictionary) -> Dictionary:
 			result.files.append_array(missing)
 	return result
 
-static func install(staged:String,destination:String,hash:String,size:int) -> bool:
+static func install(staged:String,destination:String,hash:String,size:int,review:Dictionary={}) -> bool:
 	if not matches(staged,hash,size):
+		return false
+	if review.get("required_zip",false) and not preload("res://infra/content/archive.gd").readable(staged):
+		review.archive_error = true
 		return false
 	if DirAccess.make_dir_recursive_absolute(destination.get_base_dir())!=OK:
 		return false

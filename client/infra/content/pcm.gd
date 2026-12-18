@@ -52,11 +52,21 @@ static func samples(raw:PackedByteArray,meta:Dictionary) -> PackedFloat32Array:
 			4: result.append(raw.decode_s32(p)/2147483648.0)
 	return result
 
-static func stream(raw:PackedByteArray) -> AudioStreamWAV:
+# Runtime clips are ref-counted resources. Keep the ownership marker on
+# the clip itself so no global table retains assets after a map change.
+static func forget(clip:Variant) -> bool:
+	if not clip is AudioStreamWAV or clip.get_meta(&"_runtime_pcm",0)!=clip.get_instance_id():
+		return false
+	clip.remove_meta(&"_runtime_pcm")
+	return true
+
+static func stream(raw:PackedByteArray,name:="") -> AudioStreamWAV:
 	var meta := inspect(raw)
 	if meta.is_empty():
 		return null
 	var clip := AudioStreamWAV.new()
+	clip.resource_name = name
+	clip.set_meta(&"_runtime_pcm",clip.get_instance_id())
 	clip.stereo = meta.channels==2
 	clip.mix_rate = meta.rate
 	# Godot WAV playback supports at most 16 signed bits per sample.
@@ -65,12 +75,17 @@ static func stream(raw:PackedByteArray) -> AudioStreamWAV:
 		clip.data = raw.slice(meta.start,meta.end)
 	else:
 		var pcm := PackedByteArray()
-		for p in range(meta.start,meta.end,meta.width):
-			if meta.width==1:
-				pcm.append(0)
-				pcm.append(raw[p]^128)
+		var width:int = meta.width
+		var count:int = (int(meta.end)-int(meta.start))/width
+		pcm.resize(count*2)
+		var pos:int = meta.start
+		for i in count:
+			if width==1:
+				pcm[i*2] = 0
+				pcm[i*2+1] = raw[pos]^128
 			else:
-				pcm.append(raw[p+meta.width-2])
-				pcm.append(raw[p+meta.width-1])
+				pcm[i*2] = raw[pos+width-2]
+				pcm[i*2+1] = raw[pos+width-1]
+			pos += width
 		clip.data = pcm
 	return clip

@@ -1,6 +1,7 @@
 """Convert Unity XML to typed data for the local world pack."""
 import xml.etree.ElementTree as ET
 
+from config_paths import CATALOGS, xml_path
 from inputs import SCENE, read
 
 SOURCES = ("mapconfig", "worldmap", "colonymap", "crossservermap", "title",
@@ -91,7 +92,7 @@ def life(root):
 
 def catalogs():
     region, atlas, colonies, cross, roles, offices, mantles, ranks, trades = (
-        ET.fromstring(read("Client", "Assets/config/" + name + ".xml")) for name in SOURCES
+        ET.fromstring(read("Client", xml_path(name))) for name in CATALOGS
     )
     return {
         "maps": maps(region),
@@ -134,7 +135,7 @@ def settings(root):
 
 def reputation():
     result = []
-    for group in ET.fromstring(read("Client", "Assets/config/repute.xml")).findall("camp"):
+    for group in ET.fromstring(read("Client", xml_path("XML_REPUTE"))).findall("camp"):
         classes = []
         for item in group.findall("class"):
             row = fields(item, "Id=id DefaultLevel=default_level DailyLimit=daily_limit", "Name=name")

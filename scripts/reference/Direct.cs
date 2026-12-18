@@ -46,3 +46,20 @@ foreach(long value in new long[]{0,-1,1,127,128,16383,16384,2147483648L,long.Min
     Console.WriteLine(JsonSerializer.Serialize(new {name="fields",field,integer=value.ToString(),text,
         hex=Convert.ToHexString(data).ToLowerInvariant(),size,header=ProtoUtil.GetDictionaryMemberHeader(field)}));
 }
+
+// Optional members can have nonzero defaults. Include both sides of the tag boundary.
+foreach (int tag in new[]{15,16,2047,2048})
+foreach (int number in new[]{0,1,-1,127,128,int.MinValue,int.MaxValue})
+foreach (int fallback in new[]{0,1,-1})
+foreach (bool omit in new[]{true,false}) {
+    var data = new byte[64];
+    int pos = 0;
+    ProtoUtil.IntMemberToBytes(data,tag,ref pos,number,omit,fallback);
+    ProtoUtil.LongMemberToBytes(data,tag+1,ref pos,number,omit,fallback);
+    ProtoUtil.DoubleMemberToBytes(data,tag+2,ref pos,number,omit,fallback);
+    int Size(bool include) => ProtoUtil.GetIntSize(number,include,tag,omit,fallback)
+        + ProtoUtil.GetLongSize(number,include,tag+1,omit,fallback)
+        + ProtoUtil.GetDoubleSize(number,include,tag+2,omit,fallback);
+    Console.WriteLine(JsonSerializer.Serialize(new {name="defaults",tag,number,fallback,omit,
+        hex=Convert.ToHexString(data,0,pos).ToLowerInvariant(),size=Size(true),payload=Size(false)}));
+}

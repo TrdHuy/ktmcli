@@ -24,7 +24,9 @@ func poll(dt:float,hero:Vector2,level:int,portals:Array,maps:Dictionary) -> Dict
 		if gate.is_empty():
 			continue
 		var key:int = gate.id
-		if Vector2(Vector2i(hero)).distance_to(gate.position)>gate.radius:
+		# The server silently ignores requests at or outside the boundary.
+		var distance := Vector2(Vector2i(hero)).distance_to(gate.position)
+		if distance>=gate.radius:
 			warned.erase(key)
 			continue
 		var minimum:int = gate.level
@@ -33,5 +35,6 @@ func poll(dt:float,hero:Vector2,level:int,portals:Array,maps:Dictionary) -> Dict
 				warned[key] = true
 				return {"warning":"Bản đồ này yêu cầu nhân vật đạt cấp %d trở lên."%minimum}
 			continue
-		return {"key":key,"map":gate.destination,"x":gate.exit.x,"y":gate.exit.y}
+		return {"key":key,"map":gate.destination,"x":gate.exit.x,"y":gate.exit.y,
+			"distance":distance,"radius":gate.radius}
 	return {}

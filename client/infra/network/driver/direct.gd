@@ -27,5 +27,5 @@ static func write(kind:String,values:PackedInt32Array):
 		return null
 	var data := PackedByteArray()
 	for i in values.size():
-		Proto.append_value(data,i+1,"int",values[i])
+		Proto.append_member(data,i+1,"int",values[i])
 	return data

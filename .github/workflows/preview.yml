@@ -5,13 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  preview:
-    strategy:
-      fail-fast: false
-      matrix:
-        host: [ubuntu-24.04, macos-15-intel]
-    runs-on: ${{ matrix.host }}
-    timeout-minutes: 25
+  code:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,7 +15,42 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python3 -m pip install pillow==11.3.0
+      - run: bash scripts/engine.sh
+      - run: |
+          python3 scripts/boundaries.py
+          python3 scripts/test_migration.py
+          python3 scripts/test_tablet_cleanup.py
+          "$G" --headless --path client --import
+          "$G" --headless --path client --check-only --script main.gd
+          FIELD_PROJECT="$PWD/client" python3 scripts/test_access.py
+          python3 scripts/test_world.py
+  preview:
+    if: github.event_name == 'workflow_dispatch'
+    environment: port-smoke
+    strategy:
+      fail-fast: false
+      matrix:
+        host: [ubuntu-24.04, macos-15-intel]
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install -r scripts/requirements.txt
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Prepare pinned inputs
+        env:
+          GH_TOKEN: ${{ secrets.KIEMTHE_PROJECT_TOKEN }}
+          INPUT_ROOT: ${{ runner.temp }}/inputs
+        run: |
+          python3 scripts/prepare_smoke.py
+          echo "INPUT_ROOT=$INPUT_ROOT" >> "$GITHUB_ENV"
       - run: bash scripts/engine.sh
       - if: runner.os == 'Linux'
         uses: actions/setup-java@v4
@@ -42,7 +73,7 @@ jobs:
           retention-days: 3
           name: preview-${{ matrix.host }}-${{ github.sha }}
           path: |
-            out/courier.apk
+            out/field.apk
             out/simulator.zip
             out/*.png
             out/SHA256SUMS

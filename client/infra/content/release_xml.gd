@@ -17,6 +17,16 @@ static func integer(s:String) -> bool:
 	return v.is_valid_int() and v.to_int()>=-2147483648 and v.to_int()<=2147483647
 
 static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
+	if buffer.is_empty() or buffer.has(0):
+		return {}
+	if config:
+		var start := 0
+		while start+3<=buffer.size() and buffer[start]==0xEF and buffer[start+1]==0xBB and buffer[start+2]==0xBF:
+			start += 3
+		if start==buffer.size():
+			return {}
+		if start:
+			buffer = buffer.slice(start)
 	var xml := XMLParser.new()
 	if xml.open_buffer(buffer)!=OK:
 		return {}
@@ -29,7 +39,10 @@ static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
 			break
 		if status!=OK:
 			return {}
-		if xml.get_node_type()==XMLParser.NODE_ELEMENT_END:
+		if xml.get_node_type()==XMLParser.NODE_TEXT and stack.is_empty():
+			if not xml.get_node_data().strip_edges().is_empty():
+				return {}
+		elif xml.get_node_type()==XMLParser.NODE_ELEMENT_END:
 			if stack.is_empty() or stack.pop_back()!=xml.get_node_name():
 				return {}
 		elif xml.get_node_type()==XMLParser.NODE_ELEMENT:
@@ -38,7 +51,7 @@ static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
 			if not xml.is_empty():
 				stack.append(tag)
 			if depth==0:
-				if seen:
+				if seen or (not config and tag!="UpdateList"):
 					return {}
 				seen = true
 				if config:
@@ -85,7 +98,9 @@ static func parse(buffer:PackedByteArray,config:bool) -> Dictionary:
 
 static func element(tag:String,row:Dictionary) -> String:
 	var out := "<"+tag
-	for key in row:
+	# NativeSha256 belongs to the transfer plan, never the saved XML.
+	var keys:Array = FILE if tag=="File" else (ZIP if tag=="Zip" else row.keys())
+	for key in keys:
 		out += " "+key+"=\""+str(row[key]).xml_escape(true)+"\""
 	return out+" />"
 
@@ -120,7 +135,10 @@ static func decide(local:Dictionary,remote:Dictionary) -> int:
 	if not integer(local.Resource.VerCode) or not integer(remote.Resource.VerCode):
 		return -1
 	var changed:bool = local.LoadingResourceScreen.MD5.to_lower()!=remote.LoadingResourceScreen.MD5.to_lower()
-	if local.Resource.VerCode.to_int()<remote.Resource.VerCode.to_int():
+	return classify(local.Resource.VerCode.to_int()<remote.Resource.VerCode.to_int(),changed)
+
+static func classify(resources:bool,changed:bool) -> int:
+	if resources:
 		return Decision.BOTH if changed else Decision.RESOURCES
 	return Decision.SCREEN if changed else Decision.PLAY
 
@@ -128,6 +146,8 @@ static func description(doc:Dictionary) -> String:
 	return "%s - Version %s"%[doc.Application.VerText,doc.Application.VerCode]
 
 static func installed(builtin:Dictionary,saved:Dictionary) -> Dictionary:
+	if builtin.is_empty() or not integer(builtin.Application.VerCode):
+		return builtin
 	if saved.is_empty() or not integer(saved.Application.VerCode):
 		return builtin
 	return builtin if builtin.Application.VerCode.to_int()>saved.Application.VerCode.to_int() else saved
@@ -151,7 +171,9 @@ static func delta(local:Dictionary,server:Dictionary,plan:Dictionary={}) -> Dict
 	changes.File.append_array(plan.get("files",[]))
 	return changes
 
-static func missing_maps(manifest:Dictionary,maps:Dictionary,root:String) -> Array:
+# A browser manifest enumerates map keys, while the native release uses
+# directories. An empty web index must not fall through to a native path.
+static func missing_maps(manifest:Dictionary,maps:Dictionary,root:String,web_maps=null) -> Array:
 	var pattern := RegEx.create_from_string("Resources/Map/(\\w+)/Image")
 	var missing := []
 	for pack in manifest.Zip:
@@ -159,6 +181,7 @@ static func missing_maps(manifest:Dictionary,maps:Dictionary,root:String) -> Arr
 			continue
 		var matched := pattern.search(maps[str(pack.Flag)].ImageFolder)
 		var key := matched.get_string(1) if matched else ""
-		if not DirAccess.dir_exists_absolute(root.path_join("Data/Resources/Map").path_join(key)):
+		var present:bool = web_maps.has(key.to_lower()) if web_maps!=null else DirAccess.dir_exists_absolute(root.path_join("Data/Resources/Map").path_join(key))
+		if not present:
 			missing.append(pack)
 	return missing

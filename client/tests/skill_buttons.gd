@@ -1,0 +1,96 @@
+extends RefCounted
+
+static func run(root,Buttons,Bar):
+	var inputs = Buttons.new()
+	inputs.press(3,0,10)
+	assert(inputs.advance(0.09).is_empty())
+	assert(inputs.advance(0.011)==[{"slot":0,"skill":10,"directional":false}])
+	assert(inputs.advance(0.41).size()==1)
+	assert(inputs.release(3,-1,false).skill==10 and not inputs.release(3,0,false))
+	inputs.press(2,1,-1)
+	assert(not inputs.advance(1.0) and inputs.release(2,1,false)=={"edit":true})
+	inputs.press(0,5,9)
+	assert(not inputs.advance(2.0) and inputs.release(0,5,false).skill==9)
+	inputs.press(0,5,-1)
+	assert(inputs.release(0,5,false).edit)
+	inputs.press(0,6,-1)
+	inputs.release(0,6,false)
+	inputs.press(0,3,20)
+	inputs.press(1,4,21)
+	assert(inputs.advance(0.11).size()==2 and inputs.release(1,4,false).directional)
+	assert(not inputs.release(0,3,true) and not inputs.fingers)
+	inputs.press(7,7,-1)
+	assert(inputs.advance(1.0)==[{"settings":true}] and not inputs.release(7,7,false))
+	for pair in [[7,7],[8,8],[8,0]]:
+		inputs.press(2,pair[0],-1)
+		assert(inputs.release(2,pair[0],false).mode==pair[1])
+		assert(inputs.due(10)==(pair[1]!=0) and not inputs.due(209))
+	inputs.reset()
+	assert(not inputs.directional and not inputs.mode)
+	var session := {"learned":[{2:8,4:10,5:200}],"now":100,"faction":2,"route":1}
+	var skills := {"8":{"Type":1,"WeaponLimit":0,"FactionID":0},"3":{"Type":1,"WeaponLimit":0,"FactionID":0}}
+	assert(Buttons.choose([8],3,session,skills,{})==3)
+	session.now = 300
+	assert(Buttons.choose([8],3,session,skills,{})==8)
+	var view = Bar.new()
+	root.add_child(view)
+	var row := {"id":8,"icon":[],"timer":{"duration":3.0,"left":1.5}}
+	var state := {"bar":[row,{},{},{},{}],"margin":0,"aura":{"id":4,"active":true}}
+	var bounds := Vector2(1280,720)
+	view.refresh(state,{},bounds,1000)
+	assert(view.cells.size()==9 and view.cooldowns[0].remaining==0.5 and view.aura_since==1000)
+	for index in 9:
+		assert(view.at(view.cells[index][0])==index)
+	assert(view.at(Vector2(1752,860)/1.5)==0 and view.at(Vector2(1857,1031)/1.5)==6)
+	row.timer.left = 0
+	view.refresh(state,{},bounds,1200)
+	assert(view.cooldowns[0].done==1200 and view.aura_since==1000)
+	state.skill_shift = Vector2(0,720)
+	state.aura.active = false
+	view.refresh(state,{},bounds,1700)
+	assert(not view.cooldowns and view.aura_since==-1 and view.at(Vector2(1120,573))==-1)
+	view.refresh({}, {},bounds,2000)
+	assert(not view.visible and not view.cells)
+	view.free()
+	print("PASS skill pointer timing, direction, hover, casts, cooldown and aura")
+
+static func integration(root,Field,Spells):
+	var field = Field.new()
+	root.add_child(field)
+	field.online = true
+	field.alive = true
+	field.hero = Vector2.ZERO
+	field.tables = {"rules":{"6":{"AllowPK":true}}}
+	field.spells = Spells.new({"skills":{"10":{"ID":10,"Type":5,"AttackRadius":140,
+		"IsSkillNoTarget":false,"TargetType":"enemy","WeaponLimit":0,"FactionID":0,"SubID":0,"RawPropertiesConfig":"test"}},"curves":{}})
+	# The Unity reset hides the slot and writes 1_0. Reload resolves even
+	# a non-aura ID if it is present in the skill table.
+	field.effect_tables = {"icons":{}}
+	field.spells.data.skills["1"] = {"ID":1,"IsArua":false,"Icon":"hand"}
+	field.skill_buttons.aura_reset = true
+	assert(not field.quick_aura("1_0"))
+	field.skill_buttons.aura_reset = false
+	assert(field.quick_aura("1_0").id==1 and not field.quick_aura("1x_0"))
+	field.bar = [10,-1,-1,-1,-1,-1,-1,-1,-1,-1]
+	var data := {"local_id":9,"monsters":{11:{6:23,7:0,9:50,12:1,17:0}},"camp":0,"faction":0,"route":0,"now":1230,
+		"learned":[{2:10,3:1,4:0,5:0,6:0}],"vitals":{"values":[15,25,50]},"hits":[],"casts":[],
+		"nearby":{12:{10:3}},"members":{},"hostile":{},"duel_id":12,"relation":{10:3}}
+	field.skill_buttons.mode = field.skill_buttons.FARM
+	field.tick_auto_button(data)
+	assert(field.casting.selected==11 and field.casting.pending==10)
+	field.casting.reset()
+	field.players = {12:{"hp":1,"point":Vector2(12,14)}}
+	field.skill_buttons.mode = field.skill_buttons.PK
+	field.skill_buttons.next_attack = 0
+	field.tick_auto_button(data)
+	assert(field.casting.selected==12 and field.casting.pending==10)
+	field.casting.reset()
+	field.queue_cast(0,true)
+	assert(field.casting.directional and field.casting.pending==10)
+	var aimed:Dictionary = field.cast_step(data)
+	assert(aimed.skill==10 and aimed.target==-1 and aimed.direction==field.motion.facing)
+	field.casting.resolve(0)
+	field.queue_cast(0)
+	assert(not field.casting.directional)
+	field.free()
+	print("PASS skill field, farm to PK retargeting and direction reset")

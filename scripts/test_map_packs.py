@@ -6,16 +6,19 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from inputs import read
 from map_packs import DEST, blob, decode, plan
+from region_data import markers
 
 
 def reference(root, configs):
     folder = "Assets/Scripts/FSPlay/"
     src = read("Client", folder + "GameEngine/Scene/GScene_Load.cs").decode("utf-8-sig")
+    utilities = read("Client", folder + "GameEngine/Logic/Global.cs").decode("utf-8-sig")
+    start = utilities.index("public static GTeleport GetTeleport(")
+    portal = utilities[start:utilities.index("\n        }", start)+10]
     models = read("Client", folder + "KiemVu/Loader/Loader_Monster.cs").decode(
         "utf-8-sig"
     )
@@ -34,9 +37,10 @@ def reference(root, configs):
             ) : models.index("#region MonsterActionSet")
         ],
         "} partial class Probe {",
+        portal,
     ]
-    for name in ["NPC", "Monster", "GrowPoint"]:
-        start = src.index("private void LoadMinimap" + name + "List(")
+    for name in ["NPCList", "MonsterList", "GrowPointList", "Zone"]:
+        start = src.index("private void LoadMinimap" + name + "(")
         parts.append(src[start : src.index("\n        }", start) + 10])
     (root / "Source.cs").write_text("\n".join(parts + ["}"]))
     shutil.copy("scripts/reference/Markers.cs", root)
@@ -78,6 +82,7 @@ def main():
         rows = reference(Path(tmp), configs)
     assert len(rows) == len(jobs) == 196
     totals = {"npc": 0, "monster": 0, "gather": 0, "portal": 0}
+    zone_count = 0
     seen = set()
     sizes = {key: len(tiles) for key, tiles, _ in jobs}
     for row in rows:
@@ -88,14 +93,13 @@ def main():
             assert grid.read("land.bin") == configs[key]["obs.txt"]
             assert grid.read("zones.bin") == configs[key]["blur.txt"]
             points = json.loads(grid.read("points.json"))
+            assert [p[1:] for p in points.get("zone", [])] == row["zone"], key
+            zone_count += len(row["zone"])
             for category in totals:
                 totals[category] += len(points[category])
                 if category == "portal":
-                    rows_xml = ET.fromstring(configs[key]["teleports.xml"]).findall("Teleports/Teleport")
-                    assert len(rows_xml) == len(points[category])
-                    for portal, xml in zip(points[category], rows_xml):
-                        assert portal[4:] == [int(xml.get(k)) for k in ("To", "Key", "ToX", "ToY", "Radius")]
-                        assert 0 <= portal[5] <= 255 and portal[8] >= 0
+                    assert points[category] == row[category] == markers(configs[key], {})[category], key
+                    assert all(0 <= p[5] <= 255 and p[8] >= 0 for p in points[category])
                 else:
                     assert [p[1:] for p in points[category]] == row[category], (
                         key,
@@ -108,7 +112,7 @@ def main():
                     f"t{i}.webp" for i in range(1, sizes[key] + 1)
                 }
             seen.add(doc["images"]["sha256"])
-    print("PASS", len(rows), "maps", len(seen), "terrain packs", totals)
+    print("PASS", len(rows), "maps", len(seen), "terrain packs", totals, zone_count, "zone labels")
 
 
 if __name__ == "__main__":

@@ -6,8 +6,15 @@ if [[ -n "${GITHUB_ENV:-}" ]]; then
   echo "FIELD_PROJECT=$FIELD_PROJECT" >> "$GITHUB_ENV"
 fi
 python3 scripts/fixture.py | tee out/check.log
+python3 scripts/test_tooltip_probe.py | tee -a out/check.log
 python3 scripts/boundaries.py | tee -a out/check.log
 "$G" --headless --path client --import 2>&1 | tee out/import.log
+python3 scripts/test_resource_zip.py --startup-only --godot "$G" | tee -a out/check.log
+"$G" --headless --path client --script "$PWD/scripts/test_elements.gd" -- "$PWD/out/http/v2/world.zip" 2>&1 | tee -a out/check.log
+grep -q '^PASS five elements' out/check.log
+"$G" --headless --path client --script "$PWD/scripts/test_role_shadows.gd" -- "$PWD/out/http/v2/world.zip" 2>&1 | tee -a out/check.log
+grep -q '^PASS shadow sprites' out/check.log
+python3 scripts/test_world.py | tee -a out/check.log
 python3 scripts/compare_reference.py | tee -a out/check.log
 python3 scripts/serve.py >out/requests.log 2>&1 &
 content=$!

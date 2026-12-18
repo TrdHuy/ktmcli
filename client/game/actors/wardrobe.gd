@@ -1,6 +1,7 @@
 extends RefCounted
 
 var cache := {}
+var poses := {}
 var pending := ""
 var request := {}
 var failed := {}
@@ -9,17 +10,23 @@ var generation := 0
 func reset():
 	generation += 1
 	cache.clear()
+	poses.clear()
 	pending = ""
 	request = {}
 	failed.clear()
 
 func select(skin:Dictionary,male:bool,direction:int,action:String) -> String:
-	var key := str([male,skin.Armor,skin.Weapon,skin.Head,skin.Mantle,skin.Rider,direction,action])
+	# Empty action and unassigned facing are not a load attempt. Leave
+	# the current playback and any pending request untouched.
+	if direction<0 or direction>=8 or action.is_empty() or action=="None":
+		return ""
+	var riding:bool = skin.get("IsRiding",not skin.Rider.is_empty())
+	var key := str([male,skin.Armor,skin.Weapon,skin.Head,skin.Mantle,skin.Rider,riding,direction,action])
 	if cache.has(key):
 		return key
 	if not pending and Time.get_ticks_msec()>=failed.get(key,0):
 		pending = key
-		request = {"key":key,"generation":generation,"skin":skin,"sex":"Male" if male else "Female",
+		request = {"key":key,"generation":generation,"skin":skin.duplicate(),"sex":"Male" if male else "Female",
 			"direction":direction,"action":action}
 	return ""
 
@@ -38,7 +45,10 @@ func complete(job:Dictionary,data:Dictionary):
 		return
 	failed.erase(job.key)
 	if cache.size()>=24:
-		cache.erase(cache.keys()[0])
+		var oldest:String = cache.keys()[0]
+		cache.erase(oldest)
+		poses.erase(oldest)
+	poses[job.key] = data.action
 	cache[job.key] = frames
 
 static func assemble(data:Dictionary,direction:int) -> Array:
@@ -54,21 +64,30 @@ static func assemble(data:Dictionary,direction:int) -> Array:
 	var dirs = action.get("Dirs",{})
 	if not layers is Dictionary or not dirs is Dictionary:
 		return []
+	# Each sprite track advances by ordinal. Its own frame ID selects the
+	# sorting rule, not the frame ID of the body in a different bundle.
 	var frames := []
-	var ids:Array = data.parts.Armor.frames.keys()
-	ids.sort()
-	for id in ids:
-		var rule = layers.get(str(id&255),dirs.get(str(direction),fallback))
-		if not rule is Array:
-			return []
-		var frame := []
-		for part in data.parts.values():
-			var pieces:Dictionary = part.frames.get(id,{})
+	for pieces in data.parts.Armor.frames.values():
+		if pieces.has(5):
+			frames.append([])
+	for part in data.parts.values():
+		var offsets := {}
+		var ids:Array = part.frames.keys()
+		ids.sort()
+		for id in ids:
+			var rule = layers.get(str(id&255),dirs.get(str(direction),fallback))
+			if not rule is Array:
+				return []
+			var pieces:Dictionary = part.frames[id]
 			for idx in pieces:
+				var position:int = offsets.get(idx,0)
+				if position>=frames.size():
+					continue
+				offsets[idx] = position+1
 				var rank:int = rule.find(float(idx))
 				if rank<0:
 					rank = fallback.find(float(idx))
-				frame.append([rank,part.image,pieces[idx]])
+				frames[position].append([rank,part.image,pieces[idx],int(idx)])
+	for frame in frames:
 		frame.sort_custom(func(a,b): return a[0]<b[0])
-		frames.append(frame)
 	return frames

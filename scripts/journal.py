@@ -3,6 +3,7 @@ import xml.etree.ElementTree as ET
 
 from catalogs import fields
 from inputs import read
+from region_data import actor_names
 
 
 def journal():
@@ -26,4 +27,7 @@ def journal():
         row["ItemReward"] = [int(x.text) for x in node.findall("ItemReward")]
         row["Time"] = [fields(x, "Hour=Hours Minute") for x in node.findall("Time")]
         schedule[row["ID"]] = row
-    return {"tasks":tasks,"schedule":schedule}
+    actors = actor_names()
+    references = {row[key] for row in tasks.values() for key in ("TargetNPC", "DestNPC", "SourceNPC")}
+    names = {key: actors[key] for key in sorted(references) if key in actors}
+    return {"tasks":tasks,"schedule":schedule,"names":names}

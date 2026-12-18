@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Search settings used by the Unity scene. Obstructions are stored x first.
+# The standalone search and the scene use different defaults.
 const STEPS := [Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN,Vector2i.LEFT,
 	Vector2i(1,-1),Vector2i(1,1),Vector2i(-1,1),Vector2i(-1,-1)]
 var cells:PackedByteArray
@@ -12,9 +12,9 @@ var heavy := false
 var turns := false
 var reopen := true
 var estimate := 2
-var formula := 1
+var formula := 3
 var tie := false
-var limit := 2147483647
+var limit := 2000
 var penalty := PackedInt32Array()
 var maximum := 0
 var enabled := false
@@ -44,6 +44,12 @@ func heuristic(cell:Vector2i,goal:Vector2i,delta:Vector2i) -> int:
 func _init(grid:PackedByteArray,width:int):
 	cells = grid
 	side = width
+
+func configure_scene():
+	formula = 1
+	limit = 2147483647
+	maximum = side
+	enabled = false
 
 static func key(p:Vector2i) -> int:
 	return (((p.x<<16)|p.y)<<32)>>32
@@ -163,6 +169,13 @@ func find(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
 static func single(value:float) -> float:
 	return Vector2(value,0).x
 
+# Return the touched cells as a rectangle to avoid allocating a list
+# for every sample of a long path. Exact corners cover four cells.
+static func touched(hit:Vector2) -> Rect2i:
+	var cell := Vector2i(hit)
+	var edge := Vector2i(int(hit.x==cell.x),int(hit.y==cell.y))
+	return Rect2i(cell-edge,edge+Vector2i.ONE)
+
 func barrier(a:Vector2i,b:Vector2i) -> bool:
 	if a==b:
 		return false
@@ -182,10 +195,9 @@ func barrier(a:Vector2i,b:Vector2i) -> bool:
 			hit = Vector2(sample,single(slope*sample)+intercept)
 		else:
 			hit = Vector2(first.x if a.x==b.x else single(sample-intercept)/slope,sample)
-		var end := Vector2i(hit)
-		var begin := end-Vector2i(int(hit.x==end.x),int(hit.y==end.y))
-		for x in range(begin.x,end.x+1):
-			for y in range(begin.y,end.y+1):
+		var covered := touched(hit)
+		for y in range(covered.position.y,covered.end.y):
+			for x in range(covered.position.x,covered.end.x):
 				if cost(Vector2i(x,y))==0:
 					return true
 	return false

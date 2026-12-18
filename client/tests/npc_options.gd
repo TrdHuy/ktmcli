@@ -1,0 +1,123 @@
+extends RefCounted
+
+static func run(root,game,shortcut,button,dialog,driver,codec,info):
+	root.add_child(game)
+	root.add_child(button)
+	root.add_child(dialog)
+	game.online = true
+	game.alive = true
+	game.hero = Vector2(100,100)
+	game.terrain.side = 32
+	game.terrain.extent = Vector2i(32,32)
+	game.terrain.mask.resize(1024)
+	game.terrain.mask.fill(1)
+	game.terrain.zones.resize(1024)
+	var crowd = game.sprites.crowd
+	crowd.reset(true,{})
+	crowd.units = [[8,5,"Monster",101,100,0,true],[4,6,"Plant",102,100,0,false,true],
+		[20,9,"A",200,100,0,false],[12,9,"B",201,100,0,false]]
+	assert(shortcut.step(game,0,0,true).is_empty())
+	assert(shortcut.target=={"id":20,"name":"A"})
+	button.display(shortcut.target,true)
+	assert(button.visible and button.text=="A")
+	crowd.units.append([7,9,"C",150,100,0,false])
+	shortcut.step(game,999,0,true)
+	assert(shortcut.target.id==20)
+	button.pressed.emit()
+	var move:Dictionary = shortcut.step(game,1000,button.take(),true)
+	assert(button.take()==0 and shortcut.target.id==7)
+	assert(move.target==Vector2i(155,100))
+	assert(shortcut.step(game,1001,0,true).is_empty())
+	game.hero = game.motion.path.back()
+	game.motion.cancel()
+	assert(shortcut.step(game,1002,0,true)=={"npc":20})
+	assert(crowd.watching.has(20) and shortcut.step(game,1003,0,true).is_empty())
+	game.hero = Vector2(100,100)
+	assert(shortcut.step(game,1004,7,true,true).has("warning"))
+	game.conditions.active[6] = 1.0
+	assert(shortcut.step(game,1005,7,true).has("warning"))
+	game.conditions.active.clear()
+	assert(shortcut.step(game,1006,7,true)=={"npc":7})
+	crowd.units.pop_back()
+	assert(shortcut.step(game,1007,7,true).is_empty() and shortcut.target.is_empty())
+	game.terrain.mask[7*32+5] = 0
+	shortcut.step(game,2000,0,true)
+	assert(shortcut.step(game,2001,20,true).target==Vector2i(200,100))
+	game.pad.intent = Vector2.RIGHT
+	assert(shortcut.step(game,2002,0,true).is_empty() and not shortcut.approaching)
+	game.pad.intent = Vector2.ZERO
+	assert(shortcut.step(game,2003,20,true).has("path"))
+	crowd.reset(true,{})
+	assert(shortcut.step(game,2004,20,true).is_empty() and not shortcut.approaching)
+	button.display(shortcut.target,true)
+	assert(not button.visible)
+	game.items = {"31":{"Name":"A","IconBundleDir":"D","Icon":"N","Series":4},"32":{"Name":"B","IconBundleDir":"D","Icon":"O"}}
+	for entry in game.items.values():
+		entry.merge({"Price":0,"IsEquip":false,"BindType":0,"Level":1,"Intro":"Desc","DetailType":0})
+	root.add_child(info)
+	dialog.layout(Vector2(1280,720))
+	dialog.display({"title":"Test","body":"<color=#aabbcc>Text</color>","items":[],"choices":{},"selectable":false})
+	assert(dialog.body.get_parsed_text()=="Text" and is_equal_approx(dialog.body.size.y,942.31))
+	dialog.display({"title":"Test","body":"","items":[],"choices":{1:"Next"},"selectable":false})
+	assert(is_equal_approx(dialog.body.size.y,529.07))
+	var fields := {1:5,2:20,3:"Choose",4:{7:"Continue"},5:[{1:999,2:1},{1:31,2:2,3:1},{1:32,2:5}],6:false,7:{99:"ref"}}
+	driver.dialog_frame(50005,codec.encode("g2_c_lua_npcdialog",fields))
+	dialog.display(game.describe_dialog(driver.take_dialog()))
+	assert(dialog.options.keys()==[1,2] and not dialog.accept.visible)
+	dialog.options[1].pressed.emit()
+	var request:Dictionary = dialog.drain()[0]
+	assert(request.op=="inspect_item" and request.actions.is_empty())
+	assert(request.row=={2:31,9:2,10:1,12:100,13:4})
+	assert(is_equal_approx(dialog.body.size.y,343.8262) and dialog.scroll.visible)
+	dialog.pick(1)
+	assert(dialog.selected==-1)
+	dialog.content.get_child(-1).pressed.emit()
+	var answer = codec.decode("c2_g_lua_npcdialog",driver.reply_bytes(dialog.drain()[0]))
+	assert(answer[3]==7 and answer[5][99]=="ref")
+	fields[6] = true
+	driver.dialog_frame(50005,codec.encode("g2_c_lua_npcdialog",fields))
+	dialog.display(game.describe_dialog(driver.take_dialog()))
+	assert(dialog.current.choices.is_empty() and dialog.accept.disabled)
+	dialog.options[1].pressed.emit()
+	request = dialog.drain()[0]
+	assert(request.actions.size()==1 and dialog.selected==-1)
+	var card:Dictionary = game.rating.details(request.row,{},game.items,{}, {},{},request.actions)
+	info.display(card,{}, {})
+	assert(info.visible and info.actions.get_child(0).text=="Chọn")
+	dialog.textures = {"milestones":ImageTexture.create_from_image(Image.create(1024,1760,false,Image.FORMAT_RGBA8))}
+	info.actions.get_child(0).pressed.emit()
+	assert(not info.visible)
+	dialog.select_from_card(info.events.pop_back())
+	assert(dialog.options[1].button_pressed and not dialog.accept.disabled)
+	assert(dialog.glow.texture.region==Rect2(0,1520,80,80))
+	dialog._process(1.98)
+	assert(dialog.glow.texture.region==Rect2(240,1680,80,80))
+	dialog.options[2].pressed.emit()
+	request = dialog.drain()[0]
+	info.display(game.rating.details(request.row,{},game.items,{},{},{},request.actions),{}, {})
+	info.close.pressed.emit()
+	assert(dialog.selected==1 and info.events.is_empty())
+	dialog.options[2].pressed.emit()
+	dialog.select_from_card(dialog.drain()[0].actions[0].intent)
+	assert(not dialog.options[1].button_pressed and dialog.options[2].button_pressed)
+	dialog.accept.pressed.emit()
+	answer = codec.decode("c2_g_lua_npcdialog",driver.reply_bytes(dialog.drain()[0]))
+	assert(answer[3]==0 and answer[4][1]==32 and answer[4][2]==5 and answer[5][99]=="ref")
+	dialog.options[1].pressed.emit()
+	var stale:Dictionary = dialog.drain()[0].actions[0].intent
+	fields[1] = 6
+	driver.dialog_frame(50005,codec.encode("g2_c_lua_npcdialog",fields))
+	dialog.display(game.describe_dialog(driver.take_dialog()))
+	dialog.select_from_card(stale)
+	assert(dialog.selected==-1 and dialog.glow==null and dialog.accept.disabled)
+	dialog.confirm()
+	assert(dialog.drain().is_empty())
+	dialog.options[1].pressed.emit()
+	dialog.display({"close":true})
+	assert(not dialog.visible and dialog.drain().is_empty() and dialog.selected==-1)
+	info.free()
+	dialog.free()
+	driver.free()
+	game.free()
+	button.free()
+	print("PASS NPC shortcut, approach, inspection, selection, response and reset")

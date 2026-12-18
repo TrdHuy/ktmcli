@@ -5,7 +5,8 @@ var panel := Panel.new()
 var days := HBoxContainer.new()
 var list := VBoxContainer.new()
 var events := []
-var feedback := Label.new()
+var rows := []
+const ItemBox = preload("res://ui/item_box.gd")
 var scroll := ScrollContainer.new()
 
 func _ready():
@@ -18,6 +19,7 @@ func _ready():
 	add_child(open)
 	add_child(panel)
 	panel.hide()
+	panel.hidden.connect(clear_rows)
 	panel.size = Vector2(1000,560)
 	var close := Button.new()
 	close.text = "Đóng"
@@ -38,53 +40,104 @@ func _ready():
 		days.add_child(button)
 	panel.add_child(scroll)
 	scroll.position = Vector2(24,94)
-	scroll.size = Vector2(952,380)
+	scroll.size = Vector2(952,442)
 	scroll.add_child(list)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.add_child(feedback)
-	feedback.position = Vector2(24,485)
-	feedback.size = Vector2(952,62)
-	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	feedback.add_theme_color_override("font_color",Color("ffdc88"))
 
 func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
 func select(day:int):
+	if day==0 and (panel.visible or events.has({"op":"agenda","day":0})):
+		return
 	events.append({"op":"agenda","day":day})
 
-func join(row:Dictionary):
-	if not row.tip.is_empty():
-		feedback.text = row.tip
-	else:
-		panel.hide()
-		events.append({"op":"world_travel","destination":row.map,"npc":row.npc})
+func join(index:int):
+	var entry:Dictionary = rows[index].data
+	if entry and entry.state==0:
+		events.append({"op":"world_travel","activity":entry.id,"destination":entry.map,"npc":entry.npc})
 
-func show_day(data:Dictionary):
+func inspect(cell:ItemBox):
+	if cell.entry:
+		events.append({"op":"inspect_item","row":cell.entry.source})
+
+func label(width:int) -> Label:
+	var text := Label.new()
+	text.custom_minimum_size = Vector2(width,60)
+	text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	text.clip_text = true
+	return text
+
+func add_row():
+	var line := HBoxContainer.new()
+	list.add_child(line)
+	var goods := ScrollContainer.new()
+	goods.custom_minimum_size = Vector2(220,60)
+	goods.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var cells := HBoxContainer.new()
+	goods.add_child(cells)
+	var button := Button.new()
+	button.custom_minimum_size = Vector2(132,54)
+	button.text = "Tham gia"
+	button.pressed.connect(join.bind(rows.size()))
+	var row := {"line":line,"title":label(246),"time":label(150),"level":label(154),
+		"goods":goods,"cells":cells,"state":label(132),"button":button,"data":{},"items":[]}
+	row.state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for child in [row.title,row.time,row.level,goods,row.state,button]:
+		line.add_child(child)
+	rows.append(row)
+
+func add_item(row:Dictionary):
+	var slot := Control.new()
+	slot.custom_minimum_size = Vector2(44,44)
+	row.cells.add_child(slot)
+	var cell := ItemBox.new()
+	slot.add_child(cell)
+	cell.size = Vector2(80,80)
+	cell.scale = Vector2(0.55,0.55)
+	cell.pressed.connect(inspect.bind(cell))
+	row.items.append(cell)
+
+func clear_rows():
+	for row in rows:
+		row.data = {}
+		row.line.hide()
+		for cell in row.items:
+			cell.display({},{},false)
+			cell.hide()
+		for slot in row.cells.get_children():
+			slot.hide()
+
+func show_day(data:Dictionary,textures:Dictionary={}):
+	clear_rows()
 	panel.show()
-	feedback.text = ""
 	days.get_child(data.day-2).button_pressed = true
-	for node in list.get_children():
-		list.remove_child(node)
-		node.queue_free()
 	scroll.scroll_vertical = 0
-	for entry in data.entries:
-		var row := HBoxContainer.new()
-		list.add_child(row)
-		for part in [[entry.name,246],[entry.time,150],["Yêu cầu cấp %d"%entry.level,154],[entry.rewards,220]]:
-			var text := Label.new()
-			text.text = part[0]
-			text.custom_minimum_size = Vector2(part[1],60)
-			text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-			text.clip_text = true
-			text.tooltip_text = text.text
-			if row.get_child_count()==2 and entry.level>data.level:
-				text.add_theme_color_override("font_color",Color("ff6868"))
-			row.add_child(text)
-		var button := Button.new()
-		button.custom_minimum_size = Vector2(132,54)
-		button.text = ["Tham gia","Đang mở","Đã kết thúc","Chưa mở"][entry.state]
-		button.disabled = entry.state!=0
-		button.pressed.connect(join.bind(entry))
-		row.add_child(button)
+	for index in data.entries.size():
+		if index==rows.size():
+			add_row()
+		var entry:Dictionary = data.entries[index]
+		var row:Dictionary = rows[index]
+		row.data = entry
+		row.title.text = entry.name
+		row.title.tooltip_text = entry.name
+		row.time.text = entry.time
+		row.level.text = "Yêu cầu cấp %d"%entry.level
+		row.level.remove_theme_color_override("font_color")
+		if entry.level>data.level:
+			row.level.add_theme_color_override("font_color",Color.RED)
+		row.button.visible = entry.state==0
+		row.state.visible = not row.button.visible
+		row.state.text = ["","Đang mở","Đã kết thúc","Chưa mở"][entry.state]
+		row.state.add_theme_color_override("font_color",[Color.WHITE,Color.GREEN,Color.GRAY,Color.ORANGE][entry.state])
+		row.goods.scroll_horizontal = 0
+		for i in entry.rewards.size():
+			if i==row.items.size():
+				add_item(row)
+			var cell:ItemBox = row.items[i]
+			row.cells.get_child(i).show()
+			cell.show()
+			cell.display(entry.rewards[i],textures,false)
+			cell.tooltip_text = entry.rewards[i].name
+		row.line.show()

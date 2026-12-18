@@ -1,4 +1,5 @@
 extends RefCounted
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 # Archives come from verified packs. Only extract to a new staging directory.
 const SLICE := 256*1024
@@ -28,8 +29,16 @@ func start_verified(path:String,destination:String,digest:String) -> bool:
 		return false
 	return start(path,destination)
 
-func start(path:String,destination:String) -> bool:
-	if not root.is_empty() or DirAccess.dir_exists_absolute(destination) or reader.open(path)!=OK:
+# Read only the directory. Startup keeps the verified ZIP intact for lazy use.
+static func readable(path:String) -> bool:
+	var archive := new()
+	if not archive.open_directory(path):
+		return false
+	archive.reader.close()
+	return not archive.names.is_empty()
+
+func open_directory(path:String) -> bool:
+	if Buffers.open(reader,path)!=OK:
 		return false
 	names.clear()
 	var seen := {}
@@ -41,6 +50,11 @@ func start(path:String,destination:String) -> bool:
 		seen[key.to_lower()] = true
 		if not name.ends_with("/") and not name.ends_with("\\"):
 			names.append(name)
+	return true
+
+func start(path:String,destination:String) -> bool:
+	if not root.is_empty() or DirAccess.dir_exists_absolute(destination) or not open_directory(path):
+		return false
 	if DirAccess.make_dir_recursive_absolute(destination)!=OK:
 		reader.close()
 		return false
@@ -73,7 +87,7 @@ func step() -> bool:
 			current = FileAccess.open(target,FileAccess.WRITE)
 			if not current:
 				return finish(true)
-			bytes = reader.read_file(name)
+			bytes = Buffers.read(reader,name)
 			offset = 0
 		var count := mini(budget,bytes.size()-offset)
 		if count>0 and not current.store_buffer(bytes.slice(offset,offset+count)):
@@ -93,11 +107,22 @@ func extract(path:String,destination:String) -> bool:
 		pass
 	return not failed
 
-static func compress(folder:String,path:String) -> Dictionary:
+static func compress(folder:String,path:String,base:String="") -> Dictionary:
+	var prefix := ""
+	if base:
+		var root_path := base.simplify_path().trim_suffix("/")
+		var input_path := folder.simplify_path().trim_suffix("/")
+		if input_path!=root_path:
+			if not input_path.begins_with(root_path+"/"):
+				return {}
+			prefix = input_path.trim_prefix(root_path+"/")+"/"
+			if clean(prefix).is_empty():
+				return {}
 	var zip := ZIPPacker.new()
+	zip.compression_level = 9
 	if zip.open(path)!=OK:
 		return {}
-	var ok := append(zip,folder,"")
+	var ok := append(zip,folder,prefix)
 	if zip.close()!=OK or not ok:
 		return {}
 	var output := FileAccess.open(path,FileAccess.READ)

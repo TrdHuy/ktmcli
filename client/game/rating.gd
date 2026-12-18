@@ -90,16 +90,32 @@ func adjusted(item:Dictionary,forge:int) -> float:
 	total = floorf(total/100.0*level_rate)
 	return floorf(total/100.0*type_rate)+floorf(addition/100.0*type_rate)
 
+# The tooltip keeps the first value when the second int.Parse throws.
+# Rating and enhancement both require a complete pair.
+static func signet_fields(params:Dictionary,track:int) -> PackedInt32Array:
+	const Numbers = preload("res://game/math/values.gd")
+	var values := PackedInt32Array()
+	var parts := str(params.get(track,"")).split("|",true,2)
+	for i in mini(parts.size(),2):
+		var raw := parts[i].lstrip(Numbers.NUMERIC_SPACES).rstrip(Numbers.NUMERIC_SPACES)
+		if not raw.is_valid_int():
+			break
+		var number := Numbers.whole(raw,32,false)
+		if number==0 and not raw.trim_prefix("-").trim_prefix("+").lstrip("0").is_empty():
+			break
+		values.append(number)
+	return values
+
 func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 	var total:float = item.ItemValue
 	if item.DetailType<=11:
 		total = adjusted(item,forge)
 	elif item.DetailType==16:
 		for key in [0,1]:
-			var pair:PackedStringArray = params.get(key,"").split("|")
-			if pair.size()<2 or not pair[0].is_valid_int() or not pair[1].is_valid_int():
+			var pair := signet_fields(params,key)
+			if pair.size()<2:
 				break
-			var level:Dictionary = levels.get(str(int(pair[0])-1),{})
+			var level:Dictionary = levels.get(str(pair[0]-1),{})
 			if level.is_empty():
 				break
 			total += level.Value
@@ -113,10 +129,28 @@ func calculate(item:Dictionary,forge:int,params:Dictionary) -> Dictionary:
 		result.Value = total
 	return result
 
+# Convert to single precision before dividing. The tooltip pads the shortest
+# decimal representation that round-trips to that float to four places.
+static func wealth_text(points:int) -> String:
+	var scaled := Vector2(points,0).x/10000.0
+	var single := Vector2(scaled,0).x
+	for place in [1.0,10.0,100.0,1000.0]:
+		var exact:float = single*place
+		# Equal-distance decimal strings use the one with an even last digit.
+		var nearest := roundf(exact)
+		if absf(exact-nearest)==0.5 and int(nearest)%2!=0:
+			nearest = 2*exact-nearest
+		var candidate:float = nearest/place
+		if Vector2(candidate,0).x==single:
+			return "%.4f"%candidate
+	return "%.4f"%single
+
 func color(item:Dictionary,forge:int,params:Dictionary) -> Color:
 	if not item.IsEquip:
 		return Color.WHITE
-	var score := calculate(item,forge,params)
+	return score_color(calculate(item,forge,params))
+
+func score_color(score:Dictionary) -> Color:
 	if score.is_empty():
 		return Color("78ff1f")
 	return Color(COLORS.get(score.NameColor,"ffffff"))

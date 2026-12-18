@@ -4,9 +4,11 @@ const PORTRAIT := 50055
 const STAMINA := 50056
 const PROFESSION := 50057
 
-static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary) -> Array:
+static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dictionary,inspections=null) -> Array:
 	if player.is_empty():
 		return []
+	if command in [138,170]:
+		return funds(command,body,player)
 	if command==141:
 		return experience(body,player)
 	if command==166:
@@ -32,6 +34,8 @@ static func apply(command:int,body:PackedByteArray,player:Dictionary,others:Dict
 	var notices := []
 	match command:
 		PORTRAIT:
+			if inspections!=null:
+				inspections.append([PORTRAIT,key,value])
 			if key==player[1]:
 				player[24] = value
 			elif others.has(key):
@@ -87,3 +91,21 @@ static func resources(body:PackedByteArray,player:Dictionary,others:Dictionary):
 	elif others.has(id):
 		others[id][16] = values[2]
 		others[id][17] = values[5]
+
+static func funds(command:int,body:PackedByteArray,player:Dictionary) -> Array:
+	var fields := body.get_string_from_utf8().split(":")
+	if fields.size()!=3:
+		return []
+	for value in fields:
+		if not value.is_valid_int() or value.to_int() < -2147483648 or value.to_int()>2147483647:
+			return []
+	if int(fields[0])!=player[1]:
+		return []
+	var result := []
+	for i in 2:
+		var key:int = [7,41][i] if command==138 else [32,40][i]
+		var amount := int(fields[i+1])
+		if amount>player.get(key,0):
+			result.append({"currency":[1,0][i] if command==138 else i+2,"amount":amount-player.get(key,0)})
+		player[key] = amount
+	return result

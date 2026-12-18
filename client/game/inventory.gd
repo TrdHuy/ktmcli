@@ -6,6 +6,8 @@ var slots := {}
 
 func load_role(goods):
 	entries = goods if goods is Array else []
+	if entries.has(null):
+		entries = entries.filter(func(row): return row!=null)
 	worn.clear()
 	slots.clear()
 	for row in entries:
@@ -20,6 +22,15 @@ func first(position:int) -> Dictionary:
 		if row[3]==position:
 			return row
 	return {}
+
+func has_item(id:int) -> bool:
+	for row in entries:
+		if row[2]==id and row[9]>0:
+			return true
+	return false
+
+static func can_sell(item:Dictionary,forge:int) -> bool:
+	return not item.is_empty() and item.BindType<3 and not (item.IsEquip and forge>0)
 
 func count(id:int) -> int:
 	var total := 0

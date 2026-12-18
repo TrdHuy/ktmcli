@@ -1,92 +1,195 @@
 extends CanvasLayer
+var layers := preload("res://ui/canvas.gd").new()
+var hit_labels = preload("res://ui/hud/hit_labels.gd").new()
+var resource_bonus = preload("res://ui/resource_bonus.gd").new()
+var top_functions = preload("res://ui/top_functions.gd").new()
+var menu_skins := {}
+var bottom = preload("res://ui/bottom_bar.gd").new()
+var admin_sheet
+var admin_open := false
+var shortcuts := {}
+var caption = preload("res://ui/decoration_text.gd").new()
 var hud = preload("res://ui/hud/overlay.gd").new()
+var first_screen = preload("res://ui/first_screen.gd").new()
 var startup = preload("res://ui/startup.gd").new()
+var query_progress := preload("res://ui/query_progress.gd").new()
 var cover := preload("res://ui/loading.gd").new()
 var servers = preload("res://ui/account/login/servers.gd").new()
 var form = preload("res://ui/account/login/form.gd").new()
+var notifications = preload("res://ui/notifications.gd").new()
 var hint := Label.new()
 var button := Button.new()
+var npc_talk = preload("res://ui/npc_talk.gd").new()
+var npc_preview := false
 var dialogue = preload("res://ui/conversation.gd").new()
 var access = preload("res://ui/account/login/access.gd").new()
 var board = preload("res://ui/event_board.gd").new()
 var submission = preload("res://ui/submission.gd").new()
+var rounds = preload("res://ui/rounds.gd").new()
+var draw_panel = preload("res://ui/prize_draw.gd").new()
 var shop = preload("res://ui/shop.gd").new()
+var trade = preload("res://ui/trade.gd").new()
+var warehouse = preload("res://ui/warehouse.gd").new()
+var stalls = preload("res://ui/stalls.gd").new()
+var headers = preload("res://ui/monster_headers.gd").new()
+var stall_labels = preload("res://ui/stall_labels.gd").new()
+var role_headers = preload("res://ui/role_headers.gd").new()
+var level_up = preload("res://ui/equip_level_up.gd").new()
+var enhance = preload("res://ui/enhance.gd").new()
+var signet = preload("res://ui/signet.gd").new()
 var crystals = preload("res://ui/crystals.gd").new()
 var crafting = preload("res://ui/crafting.gd").new()
 var profile = preload("res://ui/profile.gd").new()
 var book = preload("res://ui/quest_book.gd").new()
+var shells = preload("res://ui/shells.gd").new()
+var prayer = preload("res://ui/prayer.gd").new()
+var welfare = preload("res://ui/welfare.gd").new()
+var tokens = preload("res://ui/tokens.gd").new()
+var skill_tree = preload("res://ui/skill_tree.gd").new()
+var hotkeys = preload("res://ui/hotkeys.gd").new()
+var guild = preload("res://ui/guild.gd").new()
+var family = preload("res://ui/family.gd").new()
 var mail = preload("res://ui/mail.gd").new()
 var friends = preload("res://ui/friends.gd").new()
+var quick_items = preload("res://ui/quick_items.gd").new()
 var auto_panel = preload("res://ui/auto_panel.gd").new()
 var mount := Button.new()
 var settings = preload("res://ui/settings.gd").new()
 var agenda = preload("res://ui/agenda.gd").new()
+var monster_face = preload("res://ui/monster_face.gd").new()
+var nearby = preload("res://ui/nearby.gd").new()
+var radar = preload("res://ui/radar.gd").new()
+var item_details = preload("res://ui/item_details.gd").new()
+var client_dialog = preload("res://ui/client_dialog.gd").new()
+var inspection = preload("res://ui/inspection.gd").new()
 var people = preload("res://ui/people.gd").new()
 var team = preload("res://ui/team.gd").new()
 var chat = preload("res://ui/chat.gd").new()
-var message_box = preload("res://ui/message_box.gd").new()
+var pin_box = preload("res://ui/message_box.gd").new()
+var message_box = preload("res://ui/prompt_stack.gd").new()
 var revival = preload("res://ui/revival.gd").new()
 var challenge = preload("res://ui/challenge.gd").new()
 var offline = preload("res://ui/disconnected.gd").new()
 var local_map = preload("res://ui/local_map.gd").new()
 var bag = preload("res://ui/bag.gd").new()
+var gains = preload("res://ui/gains.gd").new()
 var rewards = preload("res://ui/rewards.gd").new()
 var clicks = preload("res://ui/button_audio.gd").new()
 var events := []
-var network := Label.new()
-var displayed := -1
-var updated := 0
+var network := preload("res://ui/hud/ping.gd").new()
 var ready_to_play := false
+# The eight display surfaces are owned by this view. Only their active
+# models belong to a scene. Release their references on scene exit.
+var role_previews := []
+
+# Keep insertion order and remove one registration at a time, as in the
+# Unity preview manager. The owner iterates directly instead of using callbacks.
+func add_preview(panel):
+	role_previews.append(panel)
+
+func remove_preview(panel):
+	role_previews.erase(panel)
+
+func release_previews():
+	if inspection.current or inspection.underneath:
+		inspection.reset()
+	if profile.gear.state:
+		profile.gear.reset()
+	for preview in role_previews:
+		if preview.model_id!=-1:
+			preview.release_model()
 
 func _ready():
 	add_child(clicks)
-	for child in [hud,form,hint,button]:
-		add_child(child)
-	add_child(network)
+	add_child(layers)
+	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
+		layers.add_underlay(child)
+	for child in [radar,hud]:
+		layers.add_main(child)
+	for child in [form,hint,button,network]:
+		layers.add_ui(child)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
-	network.position = Vector2(16,676)
-	network.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	network.add_theme_constant_override("outline_size",5)
-	add_child(servers)
-	add_child(board)
-	add_child(agenda)
-	add_child(people)
-	add_child(team)
-	add_child(chat)
-	add_child(settings)
+	layers.add_ui(servers)
+	layers.add_ui(board)
+	layers.add_ui(agenda)
+	layers.add_main(monster_face)
+	layers.add_ui(nearby)
+	layers.add_ui(people)
+	layers.add_ui(team)
+	layers.add_ui(chat)
+	layers.add_ui(settings,true)
 	settings.add_child(mount)
 	mount.position = Vector2(800,130)
 	mount.size = Vector2(126,45)
 	mount.pressed.connect(func(): events.append({"op":"mount"}))
-	add_child(auto_panel)
-	add_child(mail)
-	add_child(friends)
-	add_child(book)
-	add_child(profile)
-	add_child(crafting)
-	add_child(shop)
-	add_child(crystals)
-	add_child(submission)
+	layers.add_ui(quick_items)
+	layers.add_main(top_functions)
+	top_functions.hide()
+	layers.add_main(bottom)
+	bottom.hide()
+	layers.add_ui(auto_panel)
+	layers.add_ui(shells)
+	layers.add_ui(prayer)
+	layers.add_ui(welfare)
+	layers.add_ui(tokens)
+	layers.add_ui(skill_tree)
+	layers.add_ui(hotkeys)
+	layers.add_ui(guild)
+	layers.add_ui(family)
+	layers.add_ui(mail)
+	layers.add_ui(friends)
+	layers.add_ui(book)
+	layers.add_ui(profile)
+	layers.add_ui(crafting)
+	layers.add_ui(rounds)
+	layers.add_ui(draw_panel)
+	layers.add_ui(shop)
+	layers.add_ui(trade)
+	layers.add_ui(stalls)
+	layers.add_ui(warehouse)
+	layers.add_ui(crystals)
+	layers.add_ui(level_up)
+	layers.add_ui(enhance)
+	layers.add_ui(signet)
+	layers.add_ui(submission)
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("24221d")
 	surface.border_color = Color("aa8850")
 	surface.set_border_width_all(2)
 	surface.set_corner_radius_all(7)
-	for panel in [submission,shop,crystals,crafting.panel,profile.panel,profile.standing,profile.titles,profile.picker,book.panel,mail.panel,friends.panel,auto_panel.panel,settings.panel,agenda.panel,people.panel,team.panel,team.dialog,chat.panel]:
+	team.dialog.panel.add_theme_stylebox_override("panel",surface)
+	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,level_up,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,inspection,item_details,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
-	add_child(local_map)
-	add_child(bag)
-	add_child(dialogue)
-	add_child(rewards)
-	add_child(cover)
-	add_child(startup)
-	add_child(access)
-	add_child(message_box)
-	add_child(revival)
-	add_child(challenge)
-	add_child(offline)
+	layers.add_ui(local_map)
+	local_map.visibility_changed.connect(update_launchers)
+	layers.add_ui(bag)
+	layers.add_main(npc_talk)
+	layers.add_ui(dialogue)
+	layers.add_ui(resource_bonus)
+	resource_bonus.box.visibility_changed.connect(update_launchers)
+	layers.add_ui(inspection)
+	for panel in [inspection,profile.gear]+team.previews:
+		add_preview(panel)
+	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
+		ad.top_level = false
+		layers.add_ui(ad,true)
+	layers.add_ui(item_details,true)
+	layers.add_ui(rewards,true)
+	layers.add_ui(gains,true)
+	layers.add_static(notifications)
+	layers.add_static(query_progress)
+	layers.add_static(cover)
+	layers.add_static(first_screen)
+	layers.add_static(startup)
+	layers.add_static(access)
+	layers.add_ui(message_box,true)
+	layers.add_static(pin_box)
+	layers.add_ui(revival)
+	layers.add_ui(challenge)
+	layers.add_static(offline)
+	layers.add_static(client_dialog)
 	cover.hide()
 	hud.hide()
 	form.hide()
@@ -98,41 +201,112 @@ func _ready():
 	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 func update_launchers():
-	var available:bool = not (submission.visible or shop.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or mail.panel.visible or friends.panel.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	var available:bool = not (local_map.visible or resource_bonus.box.visible or submission.visible or board.chart.visible or rounds.visible or draw_panel.visible or trade.visible or warehouse.visible or stalls.visible or shop.visible or level_up.visible or enhance.visible or signet.visible or crystals.visible or hud.popup.visible or crafting.panel.visible or profile.panel.visible or book.panel.visible or shells.panel.visible or prayer.panel.visible or skill_tree.panel.visible or hotkeys.visible or tokens.panel.visible or welfare.panel.visible or guild.panel.visible or family.panel.visible or mail.panel.visible or friends.panel.visible or quick_items.picker.visible or auto_panel.panel.visible or settings.panel.visible or agenda.panel.visible or item_details.visible or inspection.visible or people.panel.visible or team.panel.visible or team.dialog.visible or chat.panel.visible)
+	top_functions.visible = settings.visible and available
+	bottom.available = available
 	settings.launch.visible = available
+	quick_items.bar.visible = available
 	auto_panel.launch.visible = available
 	mount.visible = available
+	shells.launch.visible = false
+	prayer.launch.visible = false
+	welfare.launch.visible = false
+	tokens.launch.visible = false
+	skill_tree.launch.visible = available
+	guild.launch.visible = available
+	family.launch.visible = available
 	mail.launch.visible = available
 	friends.launch.visible = available
 	book.launch.visible = available
 	profile.launch.visible = available
+	profile.mode.visible = available
+	profile.portrait_hit.visible = available
 	crafting.launch.visible = available
 	team.launcher.visible = available
-	agenda.open.visible = available
-	people.launch.visible = available
+	agenda.open.visible = false
+	nearby.launch.visible = available
+	board.sync_nearby(nearby.panel.visible)
+	nearby.enemies.visible = available
+	nearby.target.visible = available and nearby.target.role>0
+	people.launch.visible = false
 	chat.preview.visible = available
+	for key in shortcuts:
+		if key!="nearby":
+			shortcuts[key].visible = bottom.visible_key(key)
+	bottom.admin.visible = available and bottom.authorized
 
-func layout(view:Vector2):
-	servers.position = (view-servers.size)/2
+func admin_visible() -> bool:
+	return is_instance_valid(admin_sheet) and admin_sheet.visible
+
+func request_admin():
+	admin_open = bottom.authorized and bottom.available and bottom.admin.is_visible_in_tree()
+
+func sync_admin(data:Dictionary):
+	bottom.sync_access(data)
+	var opening:bool = admin_open and bottom.authorized and bottom.available and bottom.admin.is_visible_in_tree()
+	admin_open = false
+	if not is_instance_valid(admin_sheet):
+		if not opening:
+			return
+		admin_sheet = preload("res://ui/admin_sheet.gd").new(hud.textures)
+		layers.add_ui(admin_sheet)
+		admin_sheet.layout(get_viewport().get_visible_rect().size)
+		admin_sheet.populate([])
+	if opening or admin_sheet.visible:
+		for message in admin_sheet.refresh(data,opening):
+			notice(message)
+		events.append_array(admin_sheet.submissions)
+		admin_sheet.submissions.clear()
+
+func layout(view:Vector2,margin:=0.0):
+	if admin_visible():
+		admin_sheet.layout(view)
+	query_progress.layout(view)
+	resource_bonus.layout(view)
+	top_functions.layout(view,margin)
+	servers.layout(view)
 	access.layout(view)
 	board.layout(view)
 	settings.layout(view)
+	quick_items.layout(view)
 	auto_panel.layout(view)
+	shells.layout(view)
+	prayer.layout(view)
+	welfare.layout(view)
+	tokens.panel.position = (view-tokens.panel.size)/2
+	skill_tree.panel.position = (view-skill_tree.panel.size)/2
+	hotkeys.layout(view)
+	guild.layout(view)
+	family.layout(view)
 	mail.layout(view)
 	friends.layout(view)
 	book.layout(view)
 	profile.size = view
 	crafting.size = view
+	rounds.layout(view)
+	draw_panel.position = (view-draw_panel.size)/2
 	shop.position = (view-shop.size)/2
+	trade.position = (view-trade.size)/2
+	warehouse.position = (view-warehouse.size)/2
+	stalls.position = (view-stalls.size)/2
+	level_up.position = (view-level_up.size)/2
+	enhance.position = (view-enhance.size)/2
+	signet.position = (view-signet.size)/2
 	crystals.position = (view-crystals.size)/2
-	submission.position = (view-submission.size)/2
+	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
 	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
+	nearby.layout(view,margin)
+	monster_face.layout(view,margin)
 	people.layout(view)
+	client_dialog.layout(view)
+	item_details.layout(view)
+	inspection.position = (view-inspection.size)/2
 	team.layout(view)
 	chat.layout(view)
 	message_box.layout(view)
+	pin_box.layout(view)
 	revival.layout(view)
 	challenge.layout(view)
 	offline.layout(view)
@@ -140,37 +314,98 @@ func layout(view:Vector2):
 	bag.layout(view)
 	dialogue.layout(view)
 	cover.layout(view)
+	first_screen.layout(view)
 	startup.layout(view)
-	form.position = Vector2(view.x/2-322,view.y-78)
+	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
+	form.layout_login(view)
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
+	notifications.layout(view)
+	notifications.action_top = INF
+	if friends.pending.is_visible_in_tree():
+		notifications.action_top = friends.pending.accept.global_position.y
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
 func queue_choice():
 	events.append({"op":"outfit" if ready_to_play else "retry"})
 
+func present_prompt(row:Dictionary):
+	if row.has("pin"):
+		pin_box.present(row)
+	else:
+		message_box.present(row)
+
 func drain() -> Array:
+	if form.selection_error and not client_dialog.visible:
+		client_dialog.present(form.take_selection_error())
+	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
+		if ad.inspection:
+			events.append(ad.inspection)
+			ad.inspection = {}
+		if ad.warning:
+			notice(ad.warning)
+			ad.warning = ""
+	if pin_box.warning:
+		notice(pin_box.warning)
+		pin_box.warning = ""
+	if not pin_box.events.is_empty():
+		events.append_array(pin_box.events)
+		pin_box.events.clear()
+	var warning:String = message_box.take_warning()
+	if warning:
+		notice(warning)
 	local_map.handle_places()
-	var result:Array = events+bag.events+submission.events+shop.events+crystals.events+crafting.events+profile.titles.events+profile.events+book.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+people.events+team.events+chat.events+message_box.events+revival.events+access.events+challenge.events+offline.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	for action in friends.popup.events:
+		friends.dispatch(action)
+	friends.popup.events.clear()
+	events.append_array(bottom.drain())
+	events.append_array(welfare.drain_previews())
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
 	revival.events = []
-	message_box.events = []
 	chat.events = []
 	team.events = []
+	team.mini.events = []
+	nearby.events = []
+	client_dialog.events = []
 	people.events = []
+	inspection.events = []
+	item_details.events = []
 	settings.events = []
 	auto_panel.events = []
+	shells.events = []
+	prayer.events = []
+	welfare.events = []
+	tokens.events = []
+	hotkeys.events = []
+	skill_tree.events = []
+	family.events = []
 	mail.events = []
 	friends.events = []
 	book.events = []
+	profile.allocation.events = []
 	profile.events = []
+	profile.gear.events = []
 	profile.titles.events = []
 	crafting.events = []
+	rounds.events = []
+	if rounds.warning:
+		notifications.push(rounds.warning)
+		rounds.warning = ""
+	draw_panel.events = []
 	shop.events = []
+	shop.counter.events = []
+	trade.events = []
+	warehouse.events = []
+	stalls.events = []
 	crystals.events = []
+	level_up.inspections = []
+	enhance.inspections = []
+	signet.inspections = []
 	submission.events = []
+	board.events = []
 	bag.events = []
 	agenda.events = []
 	access.events = []
@@ -179,16 +414,65 @@ func drain() -> Array:
 	return result
 
 func show_update_status(data:Dictionary):
+	var blocking:bool = data.get("web_retry",false) or data.reason in ["app_update","missing_pack","pack_exhausted","browser_storage"]
+	if data.reason=="app_update":
+		startup.release()
+	if data.has("pack_retry") or blocking:
+		var notice := preload("res://ui/download_notice.gd").describe(data)
+		if client_dialog.current!=notice:
+			client_dialog.present(notice)
+		if blocking:
+			button.hide()
+			return
+	elif client_dialog.current.has("download_notice"):
+		client_dialog.dismiss()
+	if first_screen.visible and data.phase not in ["idle","checking","confirm"]:
+		startup.prepare_download(first_screen.art)
+		first_screen.dismiss()
 	startup.display(data)
 	ready_to_play = data.phase=="ready"
 	hint.text = data.phase+"  "+data.version+"  "+data.reason
-	button.visible = ready_to_play or data.phase=="error"
+	button.visible = (ready_to_play and not settings.visible) or data.phase=="error"
 	button.text = "Trang phục" if ready_to_play else "Thử lại"
+	if data.reason=="loading_image":
+		hint.text = "Không thể tải ảnh cập nhật. Vui lòng khởi động lại trò chơi."
+		button.text = "Thoát"
 
 func show_session(data:Dictionary):
+	if data.phase!="roster" and client_dialog.current.has("selection"):
+		client_dialog.dismiss()
+	if data.phase!="playing":
+		admin_open = false
+		if admin_visible():
+			admin_sheet.dismiss()
+	if data.phase!="playing" and query_progress.visible:
+		query_progress.clear()
+	if data.phase!="playing" and settings.visible:
+		notifications.reset()
+	if data.phase=="playing" and not settings.visible:
+		hint.text = ""
 	settings.visible = data.phase=="playing"
-	mount.text = "Xuống ngựa" if data.get("riding",false) else "Lên ngựa"
+	bottom.visible = settings.visible
+	update_launchers()
+	if not settings.visible:
+		if data.phase!="loading_region":
+			top_functions.reset()
+		bottom.reset()
+		if data.phase!="loading_region":
+			resource_bonus.dismiss()
+	resource_bonus.suspend(data.phase=="loading_region")
+	if bottom.visible:
+		bottom.select(false,true)
+	set_riding(data.get("riding",false))
+	quick_items.visible = settings.visible
 	auto_panel.visible = settings.visible
+	shells.visible = settings.visible
+	prayer.visible = settings.visible
+	welfare.visible = settings.visible
+	tokens.visible = settings.visible
+	skill_tree.visible = settings.visible
+	guild.visible = settings.visible
+	family.visible = settings.visible
 	mail.visible = settings.visible
 	friends.visible = settings.visible
 	book.visible = settings.visible
@@ -196,22 +480,54 @@ func show_session(data:Dictionary):
 	crafting.visible = settings.visible
 	if not settings.visible:
 		settings.panel.hide()
-		auto_panel.panel.hide()
-		mail.panel.hide()
+		quick_items.reset()
+		# A map transition closes system settings, but the auto-fight dialog
+		# survives on the hidden UI layer until gameplay resumes.
+		if data.phase!="loading_region":
+			auto_panel.panel.hide()
+		shells.panel.hide()
+		prayer.panel.hide()
+		welfare.dismiss()
+		tokens.panel.hide()
+		hotkeys.dismiss()
+		hotkeys.hide()
+		hotkeys.events.clear()
+		skill_tree.panel.hide()
+		guild.panel.hide()
+		family.panel.hide()
+		if data.phase!="loading_region":
+			mail.dismiss()
 		friends.panel.hide()
 		book.panel.hide()
 		profile.panel.hide()
 		crafting.panel.hide()
+		rounds.hide()
+		draw_panel.hide()
 		shop.hide()
+		trade.display({"open":false})
+		trade.dialog.hide()
+		trade.events.clear()
+		warehouse.hide()
+		stalls.hide()
+		stalls.clear_review()
+		stalls.events.clear()
+		level_up.hide()
+		enhance.hide()
+		signet.hide()
 		crystals.hide()
 		submission.hide()
 	agenda.visible = data.phase=="playing"
 	if not agenda.visible:
 		agenda.panel.hide()
 	people.visible = data.phase=="playing"
+	nearby.visible = people.visible
 	people.me = data.role
 	if not people.visible:
+		inspection.hide()
+		release_previews()
+		item_details.hide()
 		people.panel.hide()
+		nearby.reset()
 	team.visible = data.phase=="playing"
 	team.me = data.role
 	if data.phase in ["disconnected","guest","lost"]:
@@ -223,73 +539,167 @@ func show_session(data:Dictionary):
 		board.reset()
 		chat.panel.hide()
 		if data.phase=="guest":
+			profile.gear.reserve.button_pressed = false
+			board.event_enabled = false
 			chat.reset()
-			chat.draft.clear()
-			chat.target.clear()
-	offline.display(data.phase)
+	offline.display("" if data.phase=="reconnecting" else data.phase)
 	access.visible = data.enabled and data.phase in ["guest","lost"]
 	if data.phase!="playing":
 		message_box.dismiss()
+		pin_box.dismiss()
 		revival.update_prompt({"close":true})
 		challenge.dismiss()
-		rewards.clear()
+		if data.phase=="loading_region":
+			rewards.clear_pending()
+			gains.clear_pending()
+		else:
+			rewards.clear()
+			gains.clear()
 		local_map.dismiss()
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
-	button.visible = ready_to_play and data.phase not in ["servers","disconnected","reconnecting"]
-	form.visible = data.enabled and data.phase not in ["servers","disconnected","reconnecting"]
+	hud.visible = data.phase not in ["roster","creation"]
+	settings.leave.visible = data.enabled
+	settings.outfit.visible = ready_to_play
+	button.visible = ready_to_play and not settings.visible and hud.visible and data.phase not in ["servers","disconnected","reconnecting"]
+	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
 	if data.phase=="servers":
+		form.clear_credentials()
 		servers.open(data)
 	else:
 		servers.hide()
-	if form.visible:
+	if form.visible or data.phase=="playing":
 		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
-		if not data.get("failure","").is_empty():
+		if data.phase=="guest":
+			hint.text = ""
+		elif data.phase!="creation" and not data.get("failure","").is_empty():
 			notice(data.failure)
 
 func notice(message:String):
-	hint.text = message
+	if settings.visible and message:
+		notifications.push(message)
+	else:
+		hint.text = message
 
 func outfit_status(text:String,loading:bool):
 	button.disabled = loading
-	hint.text = text
+	settings.outfit.disabled = loading
+	notice(text)
+
+func wallet(labels:Array):
+	bag.wallet(labels,hud.textures)
+	submission.wallet(labels)
+	shop.wallet(labels,hud.textures)
+	for window in [signet,enhance,level_up,crystals,trade,warehouse,stalls,tokens]:
+		window.purse.wallet(labels,hud.textures)
+
+func set_riding(riding:bool):
+	mount.tooltip_text = "Xuống ngựa" if riding else "Lên ngựa"
+	mount.text = "" if mount.icon else mount.tooltip_text
 
 func open(textures:Dictionary):
 	cover.textures = textures
+	offline.decorate(textures.get("disconnect"))
+	form.decorate(textures.get("login_controls"))
+	access.decorate(textures.get("login_controls"))
+	access.glyphs.sheet = textures.get("challenge_glyphs")
+	servers.sheet = textures.get("login_controls")
+	notifications.marquee.texture = textures.get("Input_ThongBao")
+	local_map.world_map.effects = textures.get("bag_effects")
+	chat.set_stickers(textures.get("stickers"))
+	chat.preview.artwork(textures)
 	rewards.textures = textures
 	dialogue.textures = textures
+	submission.textures = textures
+	team.mini.decorate(textures.get("mini_frame"))
+	board.apply_images(textures)
+	hotkeys.textures = textures
 	hud.textures = textures
+	query_progress.spinner.setup(textures.get("query_progress"),10,1.0)
+	bottom.artwork(textures)
+	settings.artwork(textures.get("system_menu"))
+	top_functions.set_art(textures.get("top_functions"))
+	for pair in [[mount,"Brn_ngua2"],[auto_panel.launch,"btn_auto"]]:
+		var control:Button = pair[0]
+		control.icon = textures.get(pair[1])
+		control.flat = control.icon!=null
+		control.expand_icon = true
+		control.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		control.clip_text = true
+		control.add_theme_font_size_override("font_size",12)
+	auto_panel.launch.tooltip_text = "Tự đánh"
+	auto_panel.launch.text = "" if auto_panel.launch.icon else "Tự đánh"
+	shortcuts = {"bag":bottom.bag,"profile":profile.launch,"skills":skill_tree.launch,"guild":guild.launch,"family":family.launch,
+		"book":book.launch,"friends":friends.launch,"settings":settings.launch,"mail":mail.launch,
+		"crafting":crafting.launch,"people":people.search_button,"nearby":nearby.launch}
+	for key in shortcuts:
+		var link:Button = shortcuts[key]
+		var icon := "Btn_gan" if key=="nearby" else "Bottom_Icon_"+str(bottom.ART[key])
+		if not link.text.is_empty():
+			link.tooltip_text = link.text
+		if not menu_skins.has(key):
+			var skin := preload("res://ui/bottom_skin.gd").new()
+			link.add_child(skin)
+			menu_skins[key] = skin
+		menu_skins[key].setup(null if key=="nearby" else textures.get("bottom_base"),textures.get(icon),textures.get("cham"))
+		link.text = "" if textures.get(icon) else link.tooltip_text
+		link.flat = textures.get(icon)!=null
+		link.clip_text = true
+		link.add_theme_font_size_override("font_size",13)
 	auto_panel.textures = textures
 	book.textures = textures
+	mail.textures = textures
 	hud.show()
 
 func draw_state(data:Dictionary):
-	if board.active:
-		data.tasks = []
+	bag.advertisement.refresh_private(chat.last_private)
+	profile.gear.prompt.refresh_private(chat.last_private)
+	if bottom.visible:
+		var view := get_viewport().get_visible_rect().size
+		bottom.layout(view,data.get("margin",0),get_process_delta_time())
+		# The ping panel sits at the top right, clear of the mini chat.
+		var factor := minf(view.x/2230,view.y/1080)
+		network.scale = Vector2.ONE*factor
+		network.position = Vector2(view.x-data.get("margin",0),0)+Vector2(-451.1,22)*factor-network.size*factor/2
+		if nearby.target.visible and nearby.target.get_global_rect().intersects(Rect2(network.position,network.size*factor)):
+			network.position.y = nearby.target.get_global_rect().end.y+1
+		bottom.toggle.visible = bottom.available
+		mount.position = bottom.mount_area.position
+		mount.size = bottom.mount_area.size
+		auto_panel.launch.position = bottom.config_area.position
+		auto_panel.launch.size = bottom.config_area.size
+		for key in shortcuts:
+			var link:Button = shortcuts[key]
+			var area:Rect2 = bottom.nearby if key=="nearby" else bottom.cells[key]
+			link.visible = bottom.available if key=="nearby" else bottom.visible_key(key)
+			link.disabled = bottom.disabled_key(key)
+			menu_skins[key].update(link.disabled,bottom.marked(key))
+			link.size = area.size
+			link.position = area.position
+		quick_items.bar.visible = bottom.showing_skills()
+		quick_items.bar.position = view-Vector2(78,196)+bottom.skill_shift
+		data.skill_shift = bottom.skill_shift if bottom.showing_skills() else Vector2(0,view.y)
+	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
+	team.mini.update_tasks(data.get("tasks",[]))
+	hit_labels.display(data if hud.visible else {})
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
-	return not cover.visible and not dialogue.visible and point.distance_to(hud.bag_center)<=48
+	return not cover.visible and not dialogue.visible and bottom.bag.is_visible_in_tree() and bottom.bag.get_global_rect().has_point(point)
 
 func open_bag(data:Dictionary):
 	bag.display(data,hud.textures)
 
 func quick_at(point:Vector2) -> int:
 	if not cover.visible and not dialogue.visible:
-		for hit in hud.quick_hits:
-			if point.distance_to(hit[0])<=36:
-				return hit[1]
+		return hud.skill_bar.at(point)
 	return -1
 
-func quest_at(point:Vector2) -> int:
-	if not cover.visible:
-		for hit in hud.task_hits:
-			if hit[0].has_point(point):
-				return hit[1]
-	return 0
-
 func show_dialog(data:Dictionary):
+	if npc_preview:
+		item_details.hide()
+		npc_preview = false
 	if not data.get("close",false):
 		bag.hide()
 	dialogue.display(data)
@@ -298,16 +708,4 @@ func inspect_effect(point:Vector2) -> bool:
 	return not cover.visible and not dialogue.visible and hud.inspect_effect(point)
 
 func network_info(ping:int,responses:int,fps:float,charge:int):
-	network.visible = ping>=0
-	if not network.visible:
-		displayed = -1
-		return
-	if displayed==ping and ping!=9999 and updated==responses:
-		return
-	updated = responses
-	displayed = ping
-	var clock := Time.get_time_dict_from_system()
-	network.text = "Ping: %dms | FPS: %.1f | %02d:%02d"%[ping,fps,clock.hour,clock.minute]
-	if charge>=0:
-		network.text += " | %d%%"%charge
-	network.modulate = Color("17e43e" if ping<=300 else ("fac60d" if ping<=800 else "ff0000"))
+	network.refresh(ping,responses,fps,charge)

@@ -1,10 +1,12 @@
 extends RefCounted
+const Digest = preload("res://infra/content/resource_digest.gd")
+const Buffers = preload("res://infra/content/browser_buffers.gd")
 
 static func item(row) -> bool:
 	if not row is Dictionary or not row.get("sha256") is String:
 		return false
 	var digest:String = row.sha256
-	if digest.length()!=64 or not digest.is_valid_hex_number(false) or digest.to_lower()!=digest:
+	if not Digest.valid(digest) or digest.to_lower()!=digest:
 		return false
 	if row.get("url")!="regions/"+digest+".zip" or typeof(row.get("size")) not in [TYPE_INT,TYPE_FLOAT]:
 		return false
@@ -26,11 +28,11 @@ static func valid(doc,id:int) -> bool:
 
 static func unpack(doc:Dictionary,path:String) -> Dictionary:
 	var zip := ZIPReader.new()
-	if zip.open(path)!=OK:
+	if Buffers.open(zip,path)!=OK:
 		return {}
-	var mask := zip.read_file("land.bin")
-	var zones := zip.read_file("zones.bin")
-	var marks = JSON.parse_string(zip.read_file("points.json").get_string_from_utf8())
+	var mask := Buffers.read(zip,"land.bin",0,true)
+	var zones := Buffers.read(zip,"zones.bin",mask.size(),true)
+	var marks = JSON.parse_string(Buffers.read(zip,"points.json",mask.size()+zones.size(),true).get_string_from_utf8())
 	zip.close()
 	if mask.size()!=doc.side*doc.side or zones.size()!=mask.size() or not marks is Dictionary:
 		return {}

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const WEAPONS := {11:"Triền thủ",12:"Kiếm",13:"Đao",14:"Côn",15:"Thương",16:"Chùy",22:"Phi đao",23:"Tụ tiễn"}
+
 # Indexed by detail type. Both weapon types share one slot.
 const SLOT := [-1,3,3,1,7,8,6,4,2,0,5,9,10,11,12,13,14,15,16]
 const PAIRS := [[1,8],[7,2],[9,5],[8,1],[3,0],[4,6],[0,3],[5,9],[2,7],[6,4],[10,10],[11,11],[12,12]]
@@ -19,3 +21,7 @@ static func activation(index:int) -> Array:
 
 static func label(item:Dictionary) -> String:
 	return "ID = %d, Name = %s, Value = %d"%[item.ItemID,item.Name,item.ItemValue]
+
+# The display scale stores half stars. Tiers start at 6.5, 7.5, 8.5 and 9.5.
+static func tier(units:int) -> int:
+	return clampi((units-11)/2,0,4)

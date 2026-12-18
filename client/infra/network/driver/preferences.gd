@@ -3,6 +3,7 @@ extends RefCounted
 const Proto = preload("res://infra/network/driver/proto.gd")
 var data := {}
 var needs_save := false
+var role_load := 0
 
 static func defaults() -> Dictionary:
 	return {
@@ -13,7 +14,10 @@ static func defaults() -> Dictionary:
 		4:{1:-1,2:-1}}
 
 func load_role(text:String):
+	role_load += 1
 	data = {}
+	# Match Convert.FromBase64String for wrapped role settings.
+	text = text.replace(" ","").replace("\r","").replace("\n","").replace("\t","")
 	if not text.is_empty() and text.length()%4==0:
 		var bytes := Marshalls.base64_to_raw(text)
 		if not bytes.is_empty():

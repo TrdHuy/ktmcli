@@ -1,5 +1,7 @@
 # Theo dõi port theo thư mục Unity
 
+[Xem các khác biệt hành vi đã đối chiếu giữa Godot và Unity](behavior-differences.md).
+
 [Theo dõi nghiệm thu tại Epic #3](https://github.com/TrdHuy/ktmcli/issues/3). Dùng SHA của Client trong `scripts/inputs.py`. Chạy từ thư mục gốc, với Python 3.12 và `INPUT_ROOT` như trong [hướng dẫn build](../../README.md).
 
 ```bash
@@ -21,6 +23,31 @@ Lệnh thứ hai đọc Git tree của checkout Client, ghi một dòng cho từ
 | EXCLUDED | Chủ dự án duyệt loại trừ, báo riêng khi tính tiến độ |
 
 Ba trạng thái cuối cần liên kết tới kết quả review hoặc quyết định. Script chỉ kiểm tra cấu trúc và liên kết, không tự cấp trạng thái nghiệm thu.
+
+## Khai báo delegate đã duyệt loại trừ
+
+Chủ dự án [duyệt riêng GHandler.cs](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7762373197) tại Unity `67914e6`. Hai kiểu ở dòng 13 và 20 trong `FSPlay.GameEngine.Logic` không có nơi sử dụng trong mã C#. `GSprite.cs` dòng 53 và 133 dùng kiểu riêng của `FSPlay.GameEngine.Sprite`. Sự kiện thay đổi tọa độ vẫn thuộc phạm vi port.
+
+## Các khai báo rỗng đã duyệt loại trừ
+
+Đã kiểm tra thân lớp ở mốc `67914e664`. Bốn tệp này chỉ khai báo lớp `partial`, không có trường hoặc phương thức. Chủ dự án đã [duyệt loại trừ 5 tệp](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7746755396) lúc 00h44 ngày 16/12/2026, gồm bốn lớp này và tệp có hàm Apply() rỗng. Việc duyệt chỉ áp dụng cho từng tệp bên dưới, các tệp khác cùng lớp vẫn được rà riêng.
+
+| Nhóm | Tệp Unity | Dòng đã kiểm tra |
+|---|---|---|
+| M7 | `Network/KT_TCPHandler.cs` | 6–9 |
+| M7 | `Network/KT_TCPHandler_Activity.cs` | 15–18 |
+| M9 | `Control/Component/Map/Map_Event.cs` | 12–15 |
+| M10 | `Logic/Global/KTGlobal_Shop.cs` | 11–14 |
+| M10 | `Logic/Settings/KTAutoAttackSetting_Executor.cs` | 17–20 |
+
+Đường dẫn tính từ `Assets/Scripts/FSPlay/KiemVu/`. Hai lệnh hoạt động 50072 và 50135 đi qua `KT_TCPHandler_SpecialEvents.cs`. [Kiểm thử giao thức](../../client/tests/activity_results.gd) bao gồm phản hồi bị chia nhỏ.
+
+`Logic/Settings/KTAutoAttackSetting_Executor.cs:17–20` chỉ có hàm `Apply()` rỗng. Đường thực thi cài đặt đi qua gói 104 và thao tác lưu 50015, xem [kiểm thử tự đánh](../../client/tests/auto_settings.gd).
+
+## Thành phần chờ xác nhận phạm vi
+
+- Chạy `python3 scripts/component_usage.py` với cùng `INPUT_ROOT` để ghi `out/migration/component-usage.tsv`. Ở mốc `67914e664`, chưa tìm thấy tên lớp độc lập hoặc GUID ngoài tệp nguồn của 9 thành phần trong `Utilities/UnityComponent/`. Gồm `AnimatedSprite`, `FadeAnimation`, `FitCollider2D`, `ForceRebuildUILayout`, `LockRotation`, `LockZ`, `SpriteTransition`, `SpriteZoom` và `SwingSprite`. Kiểm tra đối chứng tìm thấy `FPSCounter` trong `MainGame.unity`.
+- Phạm vi dò gồm C#, prefab, scene, asset, XML và asmdef của client. Tên tạo động, DLL và gói ngoài có thể có tham chiếu khác. Các tệp trên vẫn ở TODO chờ kết luận. [Kiểm thử bộ dò](../../scripts/test_component_usage.py) phân biệt `AnimatedSprite` với `UIAnimatedSprite`.
 
 ## Thứ tự và phụ thuộc
 
@@ -90,13 +117,15 @@ Kiểm tra thêm các cặp tọa độ của 15 kiểu gói, từ điển chứ
 
 Bộ direct chạy 675 mẫu từ ba lớp cộng điểm, dùng vật phẩm và thay đổi vật phẩm. C# ghi byte rồi đọc lại từ đoạn có phần đệm. Godot kiểm tra vị trí kết thúc, từng giá trị và toàn bộ byte khi ghi lại. Với trường ngoài định nghĩa hoặc sai kiểu, ba hàm đọc gốc báo lỗi, Godot trả null. Các kiểu hợp đồng thông thường vẫn bỏ qua trường lạ.
 
-50 mẫu còn lại đối chiếu long, double, chuỗi UTF-8 và thẻ từ điển với ProtoUtil. Chưa đối chiếu toàn bộ tùy chọn về giá trị mặc định và các kiểu đầu vào không hợp lệ của ProtoUtil. Chưa tích hợp thao tác dùng đồ hoặc cộng điểm ở giao diện.
+Bộ direct còn có 50 mẫu đối chiếu long, double, chuỗi UTF-8 và thẻ từ điển, cùng 168 mẫu về giá trị mặc định. Tổng cộng 893 mẫu so trực tiếp với C#. Với thẻ từ 2048, hàm ước lượng của Unity vẫn tính hai byte cho thẻ dù khi ghi cần ba byte. Godot giữ cách ước lượng này cho các gói tùy biến và ghi vào bộ đệm có thể tăng kích thước. Các ca sai kiểu, thiếu byte hoặc tràn số được kiểm tra riêng. Godot báo dữ liệu không hợp lệ thay cho ngoại lệ của C#.
 
 ## M7 · Hoạt động và thời gian
 
 Bộ hợp đồng hiện có 700 mẫu cho 175 kiểu từ 129 file. Thời gian DateTime dùng tick nguyên, tránh mất độ chính xác khi đi qua JSON. 160 ca bổ sung dùng hàm tính của Unity để đối chiếu trạng thái quà cấp độ, đăng nhập, online, thẻ tháng, gợi ý và giá. Giá và đồng hồ đến từ dữ liệu kiểm thử. Một số hàm gốc dùng chỉ số từ 1, số khác dùng chỉ số từ 0. Giữ nguyên cả phép so sánh ID của mốc tiếp theo với số giây online trong mã gốc.
 
-XML của các sự kiện, giao diện nhận thưởng, xử lý giao dịch và đồng bộ với server vẫn đang mở. Các hàm kiểm tra thuộc tính hoạt động chưa thay đổi UI hoặc gửi yêu cầu nhận vật phẩm.
+Trên #128, sáu mục phúc lợi đã dùng dữ liệu gói tin và có kiểm thử giao diện. Với đăng nhập tích lũy, dấu báo quà đầu tiên đọc bit 0, còn trạng thái nút nhận quà ID 1 đọc bit 1. Hai kết quả có thể khác nhau như trong SeriesLogin.cs. Bài scripts/test_reward_flags.gd kiểm tra riêng bốn tổ hợp bit và yêu cầu nhận thưởng. Nghiệm thu trên máy chủ QA còn mở.
+
+Bộ chuyển đổi ngoại tuyến `scripts/activity_xml.py` đọc 7 nhóm cấu hình quà tải tài nguyên, nạp, online, cấp, đăng nhập bảy ngày, đăng nhập tích lũy và thẻ tháng. Bộ contracts đối chiếu 28 mẫu XML do .NET tạo từ kiểu gốc. .NET 8 đọc thuộc tính tính toán `Items` trước khi gán chuỗi quà, gây lỗi khi giải tuần tự. Bộ đối chiếu XML bỏ qua riêng thuộc tính chỉ đọc này ở hai kiểu quà cấp và đăng nhập tích lũy. Bộ 160 ca hoạt động kiểm tra phép tính `Items` riêng. Client chỉ nhận quyền lĩnh thưởng từ máy chủ.
 
 ## M4, M5, M6 và M10 · Tìm đường giữa các bản đồ
 
@@ -154,7 +183,34 @@ Sau khi tạo các gói, chạy `bash scripts/verify.sh` và khởi động `pyt
 "$G" --headless --path client --script check.gd -- --regions "$PWD/out"
 ```
 
-Dừng server local sau lượt này. Sau bộ test Android và khi origin đã trở về v2, chạy `python3 scripts/android_region.py` với ANDROID_SERIAL trỏ tới máy ảo thử nghiệm. Script khởi động lại app, dùng tài khoản giả lập trên loopback và chụp ba ảnh trong out. Tùy chọn `--baseline` dành cho APK trước khi thêm hỗ trợ địa hình nhiều map.
+### Kiểm tra tương tác bản đồ trên Linux
+
+Với `G` trỏ tới Godot, chạy `python3 scripts/test_world.py` từ thư mục gốc sau khi import dự án. Tám nhóm kiểm tra chạy độc lập với máy chủ và gói tài nguyên. Script dừng khi thiếu kết quả PASS, khi có lỗi GDScript hoặc khi quá thời gian. Để chạy riêng ca ngồi và khinh công, dùng `"$G" --headless --path client --script "$PWD/scripts/test_character_travel.gd"`.
+
+### Kiểm thử Android theo hành trình
+
+Dùng AVD riêng với khung hình ngang 1920 × 1080 và APK `org.wayfarerlab.audit` đã cài. Dừng server local sau lượt trên, hoàn tất `scripts/android_matrix.py` theo README và kiểm tra `out/http/mode` đang là `v2`. Mỗi lượt tự mở server loopback, khởi động lại app và chụp ảnh các bước. Tài khoản, giao dịch và vật phẩm trong các lượt này đều là dữ liệu mô phỏng. Các lệnh không chạy trên điện thoại thật.
+
+```bash
+export ANDROID_SERIAL=emulator-5584
+python3 scripts/android_region.py --shop --evidence out/evidence/shop
+python3 scripts/android_region.py --welfare --evidence out/evidence/welfare
+```
+
+| Chọn một hành trình | Phạm vi |
+|---|---|
+| `--creation` | Tạo nhân vật nữ từ ô trống, nhập tên, chọn nhân vật mới |
+| `--items` | Vào bản đồ, mở túi và xem chi tiết vật phẩm |
+| `--people` | Mở vật phẩm trong chat, đóng bảng thoại, tìm người, nhận vị trí qua 50066, quay lại danh sách, xem trang bị, xếp hạng, hồ sơ và xử lý lời mời |
+| `--resident` | Theo dõi nhiệm vụ, tới mốc rồi đi thêm 75 đơn vị đến cách NPC 45 đơn vị, mở và trả lời đúng hội thoại |
+| `--stance` | Ngồi qua 50008 và 50007, dùng kỹ năng 10, nhận quỹ đạo 45020 rồi xác nhận gói vị trí 112 tại điểm hạ cánh |
+| `--materials` | Ghép và tách Huyền Tinh, nộp vật phẩm, luyện hóa, kiểm tra mật khẩu phụ giả lập, cường hóa Ấn và trang bị |
+| `--shop` | Mua hai món, bán đúng vật phẩm ID 37 và mua lại |
+| `--welfare` | Tăng cấp, Tích lũy, Online, 7 ngày, Thưởng nạp và Thẻ tháng |
+| Không chọn cờ | Hành trình tích hợp gồm chuyển bản đồ, chiến đấu, kết nối lại, các màn nhân vật và giao dịch |
+| `--baseline` | Tái hiện giới hạn trên APK cũ chỉ hỗ trợ một bản đồ |
+
+Khi thay đổi nhiều module, chạy cả hành trình tích hợp và các nhánh riêng bị ảnh hưởng. Không truyền `--evidence` thì ảnh được lưu ở `out/region-*.png`. Dùng thư mục riêng cho từng lượt để giữ ảnh trước và sau. Các ảnh chứa tài nguyên riêng nên không commit vào kho công khai.
 
 ## Kiểm tra tham chiếu tới trình thông dịch Lua
 
@@ -163,3 +219,9 @@ Chạy `python3 scripts/test_plugin_reach.py`, `python3 scripts/test_dependencie
 Ở mốc 67914e6 có 4.162 blob, trong đó có 5 DLL và 257 file mã plugin MoonSharp. Không tìm thấy tên kiểu đã dò hoặc liên kết GUID tới plugin từ phần còn lại của cây mã. Trong 212 vị trí gọi hàm có khả năng tra cứu động có 211 vị trí trong kiểm thử. Vị trí còn lại lấy tên hàm gọi để ghi log dừng tìm đường. Cả bốn đường dẫn Lua trong cấu hình NPC có đối ứng trong Extension. Không có tệp .lua, .luac hay gói tên Extension.unity3d trong cây tên tệp ClientResources ở mốc đã ghim.
 
 Đây là bằng chứng tĩnh. Công cụ chưa phân giải tên ghép lúc chạy, mã tải từ xa hoặc nội dung nén bên trong từng gói. Cần xác minh lúc chạy và ghi nhận quyết định của chủ dự án trước khi đổi trạng thái 257 file. Xử lý gói hội thoại NPC vẫn là phần bắt buộc của client.
+
+## Chờ phản hồi chuyển bản đồ
+
+`BasePlayZone.cs:118–169` chuyển yêu cầu của máy chủ cho cảnh và chặn yêu cầu trùng. [Kiểm thử chuyển cảnh](../../scripts/test_scene_transfer.gd) kiểm tra lệnh 162, hồi sinh, phản hồi cho người khác, dọn cảnh và tải lại. Cổng trên bản đồ đi qua `Teleport_Event.cs` và gọi thẳng `GScene_Map.cs`. Khi chưa có phản hồi 123, client còn ở bản đồ cũ và có thể thử lại mỗi hai giây nếu vẫn trong bán kính. Không tự chuyển theo vị trí hiển thị. [Kiểm thử đồng hồ](../../scripts/test_scene_idle.gd) kiểm tra ngưỡng 20 giây và trường hợp debug của BasePlayZone.
+
+[Lượt tablet dùng cùng APK và dữ liệu](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7747879171) xác nhận máy chủ cũ có thể xóa đường đi ở bước đầu 0 ms. Khi đó nhân vật đã đứng tại cổng trên client nhưng vị trí server còn ở điểm xuất phát. Sau khi cập nhật GameServer lên `c0f5a92`, 18 lần chuyển đều thành công. Ca kiểm tra này gồm hai lần nhập tọa độ mỗi vòng. Chưa xác nhận một lần chạm tìm đường xuyên nhiều bản đồ.

@@ -5,8 +5,10 @@ const STATES := {4:"Tốt",3:"Bận",2:"Đầy",1:"Bảo trì"}
 var groups := []
 var by_id := {}
 var last := -1
+var failure := ""
 
 func reset():
+	failure = ""
 	groups.clear()
 	by_id.clear()
 	last = -1
@@ -23,8 +25,12 @@ func summarize(records:Array) -> Array:
 
 func load_list(payload:PackedByteArray) -> bool:
 	reset()
+	if payload.is_empty():
+		failure = "Không thể tải danh sách máy chủ. Hãy thử thoát game và đăng nhập lại."
+		return false
 	var result = Proto.decode("buff_server_list_data_ex",Proto.unwrap(payload))
-	if result==null or (result[1].is_empty() and result[2].is_empty()):
+	if result==null or result[2].is_empty():
+		failure = "Dịch vụ đang bảo trì, hãy thử đăng nhập lại sau."
 		return false
 	var rows := summarize(result[1])
 	var recent:int = result[3].get(2,-1) if result[3] is Dictionary else -1

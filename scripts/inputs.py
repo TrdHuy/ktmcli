@@ -12,6 +12,8 @@ CLIENT = "67914e664ec805c9083f71f6ee1431f7478e4325"
 EXTENSION = "f02a9bdfd179aa60ba27cba7ba116ba9319dd134"
 REPOS = {"ClientResources": RES, "Client": CLIENT, "Extension": EXTENSION}
 ROOT = Path(os.getenv("INPUT_ROOT", ".."))
+STICK_SOURCES = ("Assets/Plugins/Joystick Pack/Scripts/Base/Joystick.cs",
+                 "Assets/Plugins/Joystick Pack/Scripts/Joysticks/FloatingJoystick.cs")
 SCENE = "Config/MapConfig/shiguzhen/"
 CONFIG = "Config/Config/KT_NPC/NPCs.xml"
 SORT = "Assets/config/characteractionset/characteractionsetlayersort.xml"
@@ -58,9 +60,10 @@ def prepare(root):
         selected.add(matches[0])
         return matches[0]
 
+    choose("Effect_0/Data/Resources/Effect/DefaultShadow.unity3d")
     for n in range(1, 33):
         choose(f"Map/shiguzhen/Data/Resources/Map/shiguzhen/Image/{n}.unity3d")
-    for name in ["MainGame/MainUI", "RoleAvarta"]:
+    for name in ["MainGame/MainUI", "RoleAvarta", "Elemental", "AnimatedTitle/Office", "AnimatedTitle/Mantle", "MainGame/LocalMapQuestIcon", "MainGame/StarIcon", "MainGame/FriendBox", "MainGame/TeamFrame","MainGame/GMCommand"]:
         choose(f"UI_0/Data/Resources/UI/{name}.unity3d")
     for sex in ("Male", "Female"):
         for action, weapon, _ in ACTIONS:

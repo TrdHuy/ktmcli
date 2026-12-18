@@ -15,6 +15,8 @@ Loader.LoadCharacterActionSetSound(File.ReadAllBytes("character.bin"));
 Loader.LoadMonsterActionSetSound(File.ReadAllBytes("monster.bin"));
 Loader.LoadBulletActionSetSound(File.ReadAllBytes("bullet.bin"));
 Loader.LoadWeaponEnhanceEffectConfig(XElement.Load("glow.xml"));
+Loader.LoadPlayerPray(XElement.Load("playerpray.xml"));
+Loader.LoadSeashellCircle(XElement.Load("ktseashellcircle.xml"));
 var cues=new {
     voice=Loader.CharacterActionSetSoundBundleDir, creature=Loader.MonsterActionSetSoundBundleDir,
     male=CharacterAnimationManager.Instance.MaleSounds, female=CharacterAnimationManager.Instance.FemaleSounds,
@@ -22,8 +24,7 @@ var cues=new {
 };
 foreach(var record in new object[]{
     Loader.RoleAvartas,Loader.Factions,Loader.ListEffects,Loader.ElementXML,
-    XElement.Load("playerpray.xml").Elements("Pray").Select(PlayerPrayXML.Parse),
-    KTSeashellCircle.Parse(XElement.Load("ktseashellcircle.xml")),
+    Loader.PlayerPrays.Values, Loader.SeashellCircleInfo,
     MonsterActionSetXML.Parse(XElement.Load("monsteractionset.xml")),
     XElement.Load("bulletconfig.xml").Elements("Bullet").Select(BulletConfig.Parse),
     BulletActionSetXML.Parse(XElement.Load("bulletactionset.xml")),
@@ -32,6 +33,12 @@ foreach(var record in new object[]{
     })
 }) Console.WriteLine(JsonSerializer.Serialize(record));
 
+namespace FSPlay.KiemVu {
+    // Only needed to compile the schedule type. Journal.cs exercises its clock.
+    static class KTGlobal {
+        public static long GetServerTime() => throw new NotSupportedException();
+    }
+}
 namespace FSPlay.KiemVu.Entities.ActionSet {}
 namespace FSPlay.KiemVu.Factory.Animation {}
 namespace UnityEngine {public class Sprite {}}

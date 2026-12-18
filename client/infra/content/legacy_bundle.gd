@@ -9,13 +9,6 @@ var count := 0
 var tail := 0
 var cursor := 0
 
-static func label_hash(text:String) -> String:
-	var plain := ""
-	for symbol in text:
-		var value := symbol.unicode_at(0)
-		plain += symbol if value<128 else ("??" if value>65535 else "?")
-	return plain.md5_text().to_upper()
-
 func open(bytes:PackedByteArray,key:PackedByteArray) -> bool:
 	if key.size()!=KEY_LENGTH or bytes.size()<HEADER:
 		return false

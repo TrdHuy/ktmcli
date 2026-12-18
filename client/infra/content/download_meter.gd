@@ -19,6 +19,9 @@ func plan(items:Array):
 	transfer = {"total":total}
 	complete = 0
 	done = 0
+	speed = 0
+	sample_time = 0
+	sample_bytes = 0
 	size = 0
 	file = ""
 
@@ -35,8 +38,17 @@ func finish():
 	size = 0
 	speed = 0
 
+# The ZIP passed its digest check, then failed to open. Keep the download
+# complete on screen during the retry delay without committing a bad pack
+# or counting the same bytes again on the next attempt.
+func opening_archive() -> Dictionary:
+	return {"file":file,"done":done+size,"total":total,"speed":0,
+		"percent":100,"files":pending.size(),"complete":complete+1}
+
 func snapshot(now:int) -> Dictionary:
-	var count:int = transfer.request.get_downloaded_bytes() if transfer.has("request") else 0
+	var count:int = transfer.get("waiting_bytes",0)
+	if transfer.has("request"):
+		count = transfer.request.get_downloaded_bytes()
 	return measure(now,count)
 
 func measure(now:int,count:int) -> Dictionary:

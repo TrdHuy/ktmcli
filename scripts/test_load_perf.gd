@@ -1,0 +1,111 @@
+extends SceneTree
+
+const Perf = preload("res://infra/network/driver/load_performance.gd")
+const Driver = preload("res://infra/network/driver/session.gd")
+
+class Observed extends Perf:
+	var reports := []
+	func write(id:int,stage:String,detail:String):
+		reports.append([id,stage,detail])
+
+func check_spans():
+	var trace := Observed.new()
+	var idle = trace.measure()
+	trace.enabled = true
+	trace.begin("startup")
+	var task = trace.measure()
+	trace.end_span(idle,"idle")
+	assert(trace.reports.size()==1)
+	trace.send(104)
+	trace.receive(104," cached=1")
+	trace.receive(104)
+	var reply:Array = trace.reports.back()
+	assert(reply[0]==1 and reply[1]=="server_receive" and reply[2].begins_with("ms="))
+	assert(reply[2].ends_with(" command=init_game cached=1") and trace.reports.size()==3)
+	trace.begin("enter_game")
+	trace.end_span(task,"archive")
+	assert(trace.reports.back()[0]==1 and trace.reports.back()[1]=="archive")
+	assert(trace.active==2 and trace.previous=="begin")
+
+func _initialize():
+	check.call_deferred()
+
+func check():
+	check_spans()
+	assert(not Perf.requested(false,"?ktmLoadPerf=1",true))
+	assert(not Perf.requested(true,"?ktmLoadPerf=10",false))
+	assert(Perf.requested(true,"?x=1&ktmLoadPerf=1",false))
+	assert(Perf.requested(true,"",true))
+	assert(Perf.requested(true,"??ktmLoadPerf=1",false))
+	assert(not Perf.requested(true,"?other=ktmLoadPerf=1",false))
+	assert(Perf.startup_ms()==-1)
+	var driver := Driver.new()
+	var perf = driver.perf
+	perf.begin("startup")
+	perf.send(104)
+	perf.loading(6)
+	assert(not perf.active and not perf.sequence and not perf.requests)
+	perf.enabled = true
+	perf.begin("enter_game")
+	perf.send(104)
+	assert(perf.requests.has(104))
+	perf.receive(104)
+	perf.loading(6)
+	assert(perf.active==1 and perf.destination==6 and not perf.requests)
+	var then:int = perf.changed
+	perf.prepared(2,{"region_stages":[["music",then]]})
+	assert(perf.previous=="overlay_open")
+	perf.prepared(1,{"region_stages":[["initialize",then],["music",then],["components",then]]})
+	assert(perf.previous=="map_tiles" and perf.stages.ends_with(" scene_objectsMs=0 map_musicMs=0"))
+	perf.mark("initial_window")
+	var stages:String = perf.stages
+	perf.mark("initial_window")
+	assert(perf.stages.begins_with(stages+" initial_windowMs="))
+	perf.blocked_by("leader_sprite")
+	stages = perf.stages
+	perf.blocked_by("leader_sprite")
+	assert(stages==perf.stages)
+	perf.mark("leader_sprite")
+	assert(perf.stages.begins_with(stages+" leader_spriteMs="))
+	perf.reveal(Vector2.ONE)
+	assert(perf.waiting_for_move)
+	perf.portal(28,9,3,{"distance":99.0,"radius":100.0})
+	perf.rendered(1)
+	assert(not perf.waiting_for_move and perf.active==2)
+	perf.response(28,9,2,5)
+	perf.response(28,8,3,5)
+	perf.response(6,9,3,5)
+	assert(perf.active==2 and perf.requests.has(123))
+	perf.response(28,9,3,5)
+	assert(not perf.active and not perf.requests)
+	perf.portal(28,9,4)
+	driver.role_id = 1
+	driver.map_change(driver.Proto.encode("scmap_change",{1:1,2:9,3:28,4:100,5:100,7:-1,8:4}))
+	assert(not perf.requests and driver.transfer)
+	perf.loading(28)
+	assert(perf.active==3 and perf.journey=="portal")
+	perf.reveal(Vector2.ONE)
+	perf.rendered(3)
+	assert(not perf.active)
+	perf.movement(Vector2.ONE)
+	assert(perf.waiting_for_move)
+	perf.movement(Vector2.ZERO)
+	assert(not perf.waiting_for_move)
+	perf.begin("startup")
+	var boot_id:int = perf.active
+	perf.mark("manifest_check")
+	var tick:int = perf.changed
+	perf.prepared_boot(boot_id-1,{"boot_stages":[["manifest_ready",tick]]})
+	assert(perf.previous=="manifest_check")
+	perf.prepared_boot(boot_id,{"boot_stages":[["manifest_ready",tick],["update_begin",tick+2],["config_begin",tick+5]]})
+	assert(perf.stages.ends_with(" manifest_checkMs=0 manifest_readyMs=2 update_beginMs=3"))
+	perf.send(101)
+	perf.finish("login_ui_ready")
+	perf.receive(101)
+	assert(not perf.requests)
+	perf.ensure_enter()
+	assert(perf.active!=boot_id and perf.journey=="enter_game")
+	perf.finish("interrupted")
+	driver.free()
+	print("PASS load timings, disabled release, portal correlation and stale frames")
+	quit()

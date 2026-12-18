@@ -6,12 +6,18 @@ using System.Text.Json;
 using System.Xml.Linq;
 
 record Point(int X,int Y);
+class GTeleport {
+    public string Name,Tip;
+    public byte Key;
+    public int To,ToX,ToY,PosX,PosY,Radius;
+    public GTeleport(string sprite) {}
+}
 class GMapData {
-    public List<KeyValuePair<string,Point>> NpcList=new(),MonsterList=new(),GrowPointList=new();
+    public List<KeyValuePair<string,Point>> NpcList=new(),MonsterList=new(),GrowPointList=new(),Zone=new();
     public Dictionary<int,Point> NpcListByID,MonsterListByID,GrowPointListByID;
 }
 class Region {
-    public string NPCList="npcs.xml",MonsterList="monsters.xml",GrowPointList;
+    public string NPCList="npcs.xml",MonsterList="monsters.xml",GrowPointList,Zone="zones.xml";
 }
 class AssetBundle {
     public string folder;
@@ -45,9 +51,17 @@ partial class Probe {
             probe.LoadMinimapNPCList(bundle);
             probe.LoadMinimapMonsterList(bundle);
             probe.LoadMinimapGrowPointList(bundle);
+            probe.LoadMinimapZone(bundle);
             var data=probe.CurrentMapData;
+            var portal=XElement.Load(Path.Combine(folder,"teleports.xml")).Element("Teleports")
+                .Elements("Teleport").Select(node=>{
+                    var gate=GetTeleport(node);
+                    if(gate==null) throw new InvalidDataException($"Invalid portal in map {id}");
+                    return new object[]{(int)node.Attribute("Code"),gate.Tip,gate.PosX,gate.PosY,
+                        gate.To,gate.Key,gate.ToX,gate.ToY,gate.Radius};
+                });
             Console.WriteLine(JsonSerializer.Serialize(new {
-                id,npc=Render(data.NpcList),monster=Render(data.MonsterList),gather=Render(data.GrowPointList)
+                id,portal,zone=Render(data.Zone),npc=Render(data.NpcList),monster=Render(data.MonsterList),gather=Render(data.GrowPointList)
             }));
         }
     }

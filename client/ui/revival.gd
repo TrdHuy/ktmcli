@@ -1,10 +1,14 @@
 extends ColorRect
 
+const Markup = preload("res://ui/hud/markup.gd")
+const Countdown = preload("res://ui/countdown.gd")
+
 var panel := Panel.new()
 var notice := RichTextLabel.new()
 var clock := Label.new()
 var buttons := []
 var events := []
+var last_second := -1
 var elapsed := 0.0
 var expired := false
 
@@ -14,6 +18,7 @@ func _ready():
 	add_child(panel)
 	panel.size = Vector2(650,310)
 	panel.add_child(notice)
+	notice.bbcode_enabled = true
 	notice.position = Vector2(30,24)
 	notice.size = Vector2(590,115)
 	notice.add_theme_font_size_override("normal_font_size",22)
@@ -35,6 +40,20 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
+# The life update can arrive before the server identifies the attacker.
+# Keep the same countdown when that message subsequently updates this prompt.
+func sync_health(alive:bool,maps:Dictionary,map_id:int,point:Vector2) -> bool:
+	if alive:
+		if visible:
+			update_prompt({"close":true})
+		return false
+	if visible or not maps.has(str(map_id)):
+		return false
+	var cell := Vector2i(point/20.0)
+	var location := "Địa điểm trọng thương: <color=green>%s</color>, vị trí <color=#42efff>(%d, %d)</color>." % [maps[str(map_id)].Name,cell.x,cell.y]
+	update_prompt({"message":location+"\nĐối tượng đả thương: <color=yellow>Chưa rõ</color>.","allowed":false})
+	return true
+
 func update_prompt(change:Dictionary):
 	if change.is_empty():
 		return
@@ -48,7 +67,8 @@ func update_prompt(change:Dictionary):
 		elapsed = 0
 		expired = false
 		show()
-	notice.text = RegEx.create_from_string("</?(?:color|size|b|i)(?:=[^>]+)?>").sub(change.message,"",true)
+	var message := RegEx.create_from_string("</?(?:size|b|i)(?:=[^>]+)?>").sub(change.message,"",true)
+	notice.text = Markup.colors(message)
 	buttons[1].disabled = not change.allowed
 	_process(0)
 	if OS.is_debug_build():
@@ -63,7 +83,9 @@ func _process(dt:float):
 		return
 	elapsed += dt
 	var left := maxi(0,300-floori(elapsed))
-	clock.text = "Tự động về thành sau %02d:%02d"%[left/60,left%60]
+	if left!=last_second:
+		last_second = left
+		clock.text = "Tự động về thành sau %s"%Countdown.display(left)
 	if elapsed>=301:
 		expired = true
 		choose(1)
