@@ -10,6 +10,8 @@ var magic = preload("res://infra/content/spell_players.gd").new()
 var click := AudioStreamPlayer.new()
 var music := preload("res://infra/content/music.gd").new()
 var accounts := preload("res://infra/platform/saved_account.gd").new()
+const AdminCommands = preload("res://infra/platform/admin_commands.gd")
+var gm_help = null
 var trial = preload("res://infra/platform/trial.gd").new()
 
 var maps := {}
@@ -270,6 +272,10 @@ func session(watch:=0) -> Dictionary:
 		charge = frames.battery()
 	data.charge = charge
 	data.rate = frames.fps
+	if data.get("gm_auth",0)==1:
+		if gm_help==null:
+			gm_help = AdminCommands.rows()
+		data.gm_help = gm_help
 	if data.transfer:
 		load_pending()
 	if data.phase in ["entering","loading_region"]:
