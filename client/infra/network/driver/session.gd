@@ -343,7 +343,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
-			if frame[0] in [50067,50068,50069,50130,50131]:
+			if frame[0] in [50067,50068,50069,50070,50122,50130,50131,50133]:
 				honors.apply(frame[0],frame[1],character,peers,population.monsters)
 				if frame[0]==50068:
 					role_name = character.get(2,role_name)

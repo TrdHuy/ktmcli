@@ -665,6 +665,7 @@ func compare_updates(path:String):
 	check_production()
 	check_sort()
 	check_titles()
+	check_standing()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3710,3 +3711,32 @@ func check_popup_visibility():
 	screen.hud.popup.hide()
 	assert(screen.auto_panel.launch.visible)
 	screen.free()
+
+func check_standing():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	driver.active = true
+	driver.character = {1:9,59:[{1:101,2:1,3:0}]}
+	driver.peers[7] = {1:7}
+	driver.ingest(server_frame(50070,"9:9876543210"))
+	assert(driver.character[60]==9876543210)
+	driver.ingest(server_frame(50122,"7:5:4:3:2:1"))
+	assert(driver.peers[7]=={1:7,6:5,38:4,8:3,39:2,62:1})
+	driver.ingest(server_frame(50133,"91:92:93:94"))
+	assert(driver.character[47]==91 and driver.character[46]==92)
+	driver.ingest(server_frame(50133,"0:0:x:0"))
+	assert(driver.character[47]==91)
+	driver.ingest(packed_frame(50069,PackedByteArray([8,101,16,1,24,45])))
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	var rows:Array = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).reputation
+	archive.close()
+	assert(rows.size()==12)
+	var panel = preload("res://ui/standing.gd").new()
+	root.add_child(panel)
+	panel.refresh(rows,driver.character[59],91,92,9876543210)
+	assert(panel.list.item_count==13 and panel.list.get_item_text(1).contains("45/100"))
+	driver.character[59][0][2] = 999
+	panel.refresh(rows,driver.character[59],91,92,9876543210)
+	assert(panel.list.get_item_text(1).ends_with("0/0"))
+	panel.free()
+	driver.free()
