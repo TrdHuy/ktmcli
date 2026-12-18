@@ -153,15 +153,22 @@ class Game(StreamRequestHandler):
                     assert decode(config[1],raw=True,first=True)[11]==1
                     assert not self.server.auto_saved.is_set()
                     self.server.auto_saved.set()
-                    for signal,state in [(self.server.mount,b"9:1"),(self.server.dismount,b"9:0")]:
-                        assert signal.wait(15)
-                        self.wfile.write(struct.pack("<IH",len(state)+2,50046)+state)
+                else:
+                    self.server.saved.set()
+                continue
+            if cmd==50046:
+                assert returning and size==7
+                assert not self.server.dismount.is_set()
+                state=b"9:0" if self.server.mount.is_set() else b"9:1"
+                self.wfile.write(struct.pack("<IH",len(state)+2,50046)+state)
+                if state==b"9:1":
+                    self.server.mount.set()
+                else:
+                    self.server.dismount.set()
                     for signal,change in [(self.server.poison,1),(self.server.cured,0)]:
                         assert signal.wait(10)
                         state=record({1:9,2:21,4:change})+struct.pack("<Bf",29,20.0)
                         self.wfile.write(struct.pack("<IH",len(state)+2,45021)+state)
-                else:
-                    self.server.saved.set()
                 continue
             if cmd==112:
                 location=decode(bytes(v ^ 0x8C for v in packet[7:]))
@@ -1067,7 +1074,8 @@ def run():
             else:
                 assert not game.auto_saved.is_set()
         capture("on-foot")
-        game.mount.set()
+        adb("shell","input","tap","1293","225")
+        assert game.mount.wait(5)
         horse = json.loads(Path("out/regions/layers-RideNormalStand.json").read_bytes())
         for _ in range(40):
             log = adb("logcat", "-d", "--pid=" + pid, "-s", "godot").decode()
@@ -1083,7 +1091,8 @@ def run():
             raise AssertionError("Missing matching rider, armor and head")
         time.sleep(0.7)
         capture("mounted")
-        game.dismount.set()
+        adb("shell","input","tap","1293","225")
+        assert game.dismount.wait(5)
         time.sleep(0.8)
         capture("dismounted")
         game.poison.set()

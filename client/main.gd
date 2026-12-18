@@ -74,6 +74,12 @@ func handle(intent:Dictionary):
 				game.equip(outfit)
 				print("OUTFIT_READY")
 			ui.outfit_status("Đã đổi" if not outfit.is_empty() else "Thử lại",false)
+		"mount":
+			var warning:String = game.mount_warning()
+			if warning:
+				ui.notice(warning)
+			else:
+				infra.perform(op,intent)
 		"auto_panel":
 			ui.auto_panel.open(auto_options,game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route))
 		"save_auto":
@@ -276,6 +282,7 @@ func _process(delta):
 		elif action.has("warning"):
 			ui.notice(action.warning)
 	if session.phase=="playing" and game.riding!=session.riding:
+		ui.mount.text = "Xuống ngựa" if session.riding else "Lên ngựa"
 		game.riding = session.riding
 		game.update_suit()
 	var ids:Array = game.advance(delta,infra.stats(),infra.margin(view.x))
