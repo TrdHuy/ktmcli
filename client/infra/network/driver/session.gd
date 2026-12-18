@@ -338,6 +338,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0]==50001:
+				var pair = Proto.parse(PackedStringArray(["role_attributes","bool"]),{1:null,2:false},frame[1],[1])
+				if pair and pair[1]!=null:
+					profiles.append(pair)
+				continue
 			if frame[0] in [50034,50036,50037,50053,50054]:
 				duel.receive(frame[0],frame[1].get_string_from_utf8(),prompts,tips)
 				continue
@@ -549,6 +554,7 @@ func resume_role() -> bool:
 func drop():
 	recovery_ticket = null
 	people.clear()
+	profiles.clear()
 	team.clear()
 	friends.clear()
 	duel = preload("res://infra/network/driver/duel.gd").new()
@@ -1030,3 +1036,14 @@ func account_request(action:String,data:Dictionary) -> Dictionary:
 		recovery_ticket = null
 	reply.erase("ticket")
 	return reply
+
+var profiles := []
+
+func profile_request() -> String:
+	var keys := str(character.get(30,"")).split("|")
+	var skill := -1
+	if keys.size()==10 and keys[0].strip_edges().is_valid_int():
+		var value := keys[0].to_int()
+		if value>=-2147483648 and value<=2147483647:
+			skill = value
+	return "%d:%d"%[role_id,skill]

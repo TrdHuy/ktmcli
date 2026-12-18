@@ -179,6 +179,18 @@ class Game(StreamRequestHandler):
                 assert self.server.invite_duel.wait(15)
                 self.wfile.write(struct.pack("<IH",11,50034)+b"75:Leader")
                 continue
+            if cmd==50001:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"9:-1"
+                pair=record({1:record({1:42,2:960,3:18,4:10}),2:1})
+                self.wfile.write(struct.pack("<IH",len(pair)+2,50001)+pair)
+                self.server.profile_open.set()
+                continue
+            if cmd==50055:
+                assert bytes(v ^ 0x8C for v in packet[7:])==b"1"
+                self.server.face_selected.set()
+                assert self.server.confirm_face.wait(10)
+                self.wfile.write(struct.pack("<IH",5,50055)+b"9:1")
+                continue
             if cmd==50035:
                 assert bytes(v ^ 0x8C for v in packet[7:])==b"75:1"
                 self.server.duel_accepted.set()
@@ -606,6 +618,9 @@ def run():
                 server.stop_unit = stop_unit = threading.Event()
                 server.cancelled = threading.Event()
                 server.invite_duel = threading.Event()
+                server.profile_open = threading.Event()
+                server.face_selected = threading.Event()
+                server.confirm_face = threading.Event()
                 server.duel_accepted = threading.Event()
                 server.contacts = {cmd:threading.Event() for cmd in range(142,146)}
                 server.mount = threading.Event()
@@ -1174,6 +1189,19 @@ def run():
         friends_tap(790,724,None)
         assert game.duel_accepted.wait(5)
         capture("accepted-duel")
+        friends_tap(1850,225,None)
+        assert game.profile_open.wait(5)
+        capture("profile")
+        friends_tap(595,372,None)
+        capture("faces")
+        friends_tap(785,425,None)
+        assert game.face_selected.wait(5)
+        capture("chosen")
+        game.confirm_face.set()
+        wait_change("chosen",(520,307,690,467))
+        capture("confirmed")
+        friends_tap(1310,243,None)
+        print("PASS 50001 profile, 50055 selection and confirmed change")
         print("PASS duel invitation and 50035 response")
         print("PASS quest details and 156 cancellation")
         print("PASS list, accept, reject and remove friend")

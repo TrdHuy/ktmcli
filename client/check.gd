@@ -661,6 +661,7 @@ func compare_updates(path:String):
 	check_duel()
 	check_fight()
 	check_music()
+	check_profile()
 	check_people()
 	check_agenda()
 	check_creatures()
@@ -3574,6 +3575,36 @@ func check_music():
 	player.change(null)
 	assert(not player.playing and player.silent==0)
 	player.free()
+
+func check_profile():
+	var driver = preload("res://infra/network/driver/session.gd").new()
+	var panel = preload("res://ui/profile.gd").new()
+	root.add_child(panel)
+	driver.active = true
+	driver.role_id = 9
+	driver.character = {1:9,24:1000,30:"5|0|0|0|0|0|0|0|0|0"}
+	assert(driver.profile_request()=="9:5")
+	driver.character[30] = "5|0"
+	assert(driver.profile_request()=="9:-1")
+	for flag in [0,1,0]:
+		driver.ingest(packed_frame(50001,PackedByteArray([10,2,8,45,16,flag])))
+		assert(driver.profiles.size()==1)
+		panel.receive(driver.profiles.pop_front())
+		assert(panel.panel.visible==(flag==1 or not panel.values.text.is_empty()))
+	assert(panel.values.text.contains("45"))
+	panel.populate({"a":{"ID":1,"Sex":0,"SpriteName":"M"},"b":{"ID":1001,"Sex":1,"SpriteName":"F"}},{},1)
+	assert(panel.list.get_child_count()==1)
+	panel.face.pressed.emit()
+	panel.list.get_child(0).pressed.emit()
+	assert(not panel.picker.visible and panel.events.pop_front()=={"op":"portrait","id":1001})
+	assert(driver.character[24]==1000)
+	driver.ingest(server_frame(50055,"9:1001"))
+	assert(driver.character[24]==1001)
+	driver.peers[7] = {24:0}
+	driver.ingest(server_frame(50055,"7:2"))
+	assert(driver.peers[7][24]==2 and driver.character[24]==1001)
+	panel.free()
+	driver.free()
 func check_popup_visibility():
 	var screen = preload("res://ui/view.gd").new()
 	root.add_child(screen)
