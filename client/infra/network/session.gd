@@ -77,6 +77,10 @@ func perform(op:String,data:Dictionary):
 			if phase=="playing" and not driver.send_text(50130,str(data.id)):
 				driver.interrupted()
 				phase = "disconnected"
+		"submission":
+			if phase=="playing" and not driver.submit(data):
+				driver.interrupted()
+				phase = "disconnected"
 		"forge":
 			if phase=="playing" and not driver.forge(data):
 				driver.interrupted()

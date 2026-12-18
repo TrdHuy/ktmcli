@@ -2,6 +2,7 @@ extends Node
 var flow = preload("res://app/flow.gd").new()
 var ui = preload("res://ui/view.gd").new()
 var game = preload("res://game/field.gd").new()
+var submission = preload("res://game/submission.gd").new()
 var crystals = preload("res://game/crystals.gd").new()
 var crafting = preload("res://game/crafting.gd").new()
 var infra = preload("res://infra/services.gd").new()
@@ -23,7 +24,7 @@ func _notification(what):
 func _unhandled_input(event):
 	if not started:
 		return
-	if ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
+	if ui.submission.visible or ui.crystals.visible or ui.crafting.panel.visible or ui.profile.panel.visible or ui.book.panel.visible or ui.friends.panel.visible or ui.bag.visible or ui.local_map.visible or ui.offline.visible or ui.challenge.visible or ui.revival.visible or ui.message_box.visible or ui.chat.panel.visible or ui.auto_panel.panel.visible or ui.settings.panel.visible or ui.agenda.panel.visible or ui.people.panel.visible or ui.team.panel.visible or ui.team.dialog.visible or ui.access.modal.visible:
 		return
 	if event is InputEventScreenTouch and event.pressed:
 		if game.online and ui.inspect_effect(event.position):
@@ -115,6 +116,8 @@ func handle(intent:Dictionary):
 					ui.notice(confirmation.warning)
 				else:
 					ui.message_box.present(confirmation)
+		"submission":
+			submit_items(intent)
 		"crystals":
 			change_stones(intent)
 		"production":
@@ -449,6 +452,11 @@ func produce(intent:Dictionary):
 
 func process_windows(session:Dictionary):
 	for window in session.windows:
+		if window.name=="submission":
+			submission.open(window,session.goods,game.items)
+			ui.submission.display(submission.view())
+		if window.name=="UIGiftCode" and window.open:
+			ui.submission.display({})
 		if window.name=="UICrystalStoneSynthesis":
 			if window.open:
 				crystals = preload("res://game/crystals.gd").new()
@@ -491,3 +499,30 @@ func change_stones(intent:Dictionary):
 		"payment":
 			crystals.bound = intent.bound
 	ui.crystals.display(crystals.view(game.items))
+
+func submit_items(intent:Dictionary):
+	if not game.online or not ui.submission.visible:
+		return
+	match intent.action:
+		"put":
+			var warning:String = submission.put(intent.id)
+			if warning:
+				ui.notice(warning)
+		"remove":
+			submission.remove(intent.id)
+		"send":
+			var order:Dictionary
+			if intent.gift:
+				if intent.value.is_empty():
+					ui.notice("Hãy nhập GiftCode!")
+					return
+				order = {"command":252,"code":intent.value}
+			else:
+				order = submission.submit()
+				if order.has("warning"):
+					ui.notice(order.warning)
+					return
+			infra.perform("submission",order)
+			ui.submission.hide()
+			return
+	ui.submission.display(submission.view())

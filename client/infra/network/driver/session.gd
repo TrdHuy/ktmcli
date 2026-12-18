@@ -343,6 +343,11 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 		elif frame[0]==130 and (active or expected in [105,106] or (expected==104 and reply!=null)):
 			inventory_frame(130,frame[1])
 		elif active or (expected==106 and reply!=null and reply==str(role_id).to_utf8_buffer()):
+			if frame[0] in [50078,50079]:
+				var form:Dictionary = Submission.open(frame[0],frame[1])
+				if form:
+					windows.append(form)
+				continue
 			if frame[0]==50044:
 				var window = Proto.decode("g2_c_open_ui",frame[1],[1])
 				if window:
@@ -1079,6 +1084,7 @@ var production := []
 var honors = preload("res://infra/network/driver/identity.gd").new()
 const Forge = preload("res://infra/network/driver/forge.gd")
 var forge_results := []
+const Submission = preload("res://infra/network/driver/submission.gd")
 var windows := []
 var profiles := []
 
@@ -1096,3 +1102,10 @@ func forge(data:Dictionary) -> bool:
 		return false
 	var payload := Forge.encode(data.command,data)
 	return not payload.is_empty() and write_frame(Wire.payload(data.command,payload,Time.get_ticks_msec()))==OK
+
+func submit(order:Dictionary) -> bool:
+	if order.command==252:
+		return send_text(252,"%d:%s"%[role_id,order.code])
+	if order.command not in [50078,50079]:
+		return false
+	return write_frame(Wire.payload(order.command,Submission.encode(order),Time.get_ticks_msec()))==OK
