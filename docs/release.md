@@ -5,7 +5,7 @@ Quy trình theo đúng hợp đồng của repo tổng `TrdHuy/KiemTheMobile`, n
 | Nền tảng | File phát hành | Ghi chú |
 | --- | --- | --- |
 | Android | `Wayfarer-Android.apk` | arm64 và x86_64, ký bằng khóa phát hành cố định |
-| iOS | `Wayfarer-iOS-unsigned.ipa` | Build cho máy thật nhưng chưa ký. Muốn cài phải ký lại bằng tài khoản Apple Developer |
+| iOS | `Wayfarer-iOS-unsigned.ipa` | Build cho máy thật, iOS 16.3 trở lên, chưa ký. Muốn cài phải ký lại bằng tài khoản Apple Developer |
 | Web | `Wayfarer-Web.zip` | Giải nén rồi phục vụ bằng máy chủ web. Xem phần [Giới hạn](#giới-hạn) |
 
 Mỗi bản phát hành có thêm `release-manifest.json`, ghi commit, version, commit của `ktmcore` và `godot-cpp`, địa chỉ máy chủ, dung lượng và SHA-256 của từng file.
@@ -48,5 +48,6 @@ Bản Web cần thêm `GODOT_TPZ` và `bash native/build.sh web`. Bản iOS ch�
 
 ## Giới hạn
 
+- iOS tối thiểu 16.3 vì `ktmcore` dùng `std::to_chars` cho số thực, hàm này chỉ có từ phiên bản đó.
 - Bản Web chỉ nối WebSocket tới `127.0.0.1` theo [quy định hiện có](migration/browser-link.md). Trang phục vụ phải cung cấp `window.gatewayRoutes`. File ZIP không kèm trang đó, nên mở trực tiếp sẽ chưa đăng nhập được.
 - CI kiểm tra bản Web khởi động được trong Chrome và gọi đúng máy chủ. CI không đăng nhập vào game.

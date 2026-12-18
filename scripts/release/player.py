@@ -99,7 +99,7 @@ def ios(output, work, version, code, signed):
     app = work / "derived/Build/Products/Release-iphoneos/Village.app"
     info = plistlib.loads((app / "Info.plist").read_bytes())
     expected = {"CFBundleIdentifier": CONFIG["application_id"], "CFBundleVersion": str(code),
-                "CFBundleShortVersionString": version.rsplit(".", 1)[0]}
+                "CFBundleShortVersionString": version.rsplit(".", 1)[0], "MinimumOSVersion": "16.3"}
     if any(info.get(key) != value for key, value in expected.items()):
         raise ValueError(f"Info.plist differs from the release: { {key: info.get(key) for key in expected} }")
     architectures = subprocess.check_output(["lipo", "-archs", app / info["CFBundleExecutable"]], text=True).split()
