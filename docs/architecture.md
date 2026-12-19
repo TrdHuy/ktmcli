@@ -1,5 +1,14 @@
 # Architecture v1
 
+> [!CAUTION]
+> **CRITICAL: CẤM SỬA FILE NÀY KHI CHƯA ĐƯỢC OWNER CHO PHÉP.**
+>
+> Đây là hợp đồng kiến trúc của dự án. Mọi thay đổi trong file, kể cả sửa câu chữ, đều phải xin phép owner và được
+> đồng ý rõ ràng **trước khi sửa**. Quy định này áp dụng cho mọi agent và người đóng góp.
+>
+> Nếu mã không khớp với file này thì sửa mã, hoặc dừng lại và hỏi owner. Không sửa file để hợp thức hóa mã.
+> PR có thay đổi file này phải ghi rõ nội dung thay đổi và dẫn link tới sự đồng ý của owner.
+
 ## Ownership
 
 A folder groups responsibilities. It implies neither inheritance nor a matching scene hierarchy. Put a coordinator at the common parent. Keep roughly four or five direct feature groups at most and only add groups when code needs them. Place feature scenes beside their scripts.
