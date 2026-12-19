@@ -10,6 +10,7 @@ class Scene extends "res://main.gd":
 		post.world.add_child(game)
 		add_child(ui)
 		started = true
+		ui.in_scene = true
 		game.online = true
 		game.alive = true
 		game.display[6] = 0

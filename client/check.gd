@@ -244,6 +244,18 @@ func exercise():
 	var hub := Vector2(164,view.y-147)
 	var strike := view-Vector2(160,147)
 	var equip := Vector2(view.x-118,75)
+	# Login shows neither the world nor its controls, and they ignore touches.
+	while not scene.ui.form.visible:
+		await process_frame
+	await process_frame
+	assert(not scene.post.world.visible and not scene.ui.hud.visible and not scene.ui.radar.visible)
+	root.push_input(Touch.contact(0,hub,true),true)
+	root.push_input(Touch.drag(0,hub+Vector2(79,0)),true)
+	await process_frame
+	assert(scene.snapshot().intent==Vector2.ZERO)
+	root.push_input(Touch.contact(0,hub,false),true)
+	# The remaining cases exercise the mounted field without a session.
+	scene.ui.in_scene = true
 	for gear in 2:
 		root.push_input(Touch.contact(0,hub,true),true)
 		for d in 8:
