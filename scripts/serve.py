@@ -9,6 +9,8 @@ from pathlib import Path
 from socketserver import TCPServer
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else "out/http")
+# content_sync.py keeps immutable packs outside each release, so clients on the previous index still work.
+packs = os.getenv("PACKS")
 
 
 class LocalOrigin(ThreadingHTTPServer):
@@ -27,6 +29,8 @@ class Handler(BaseHTTPRequestHandler):
             r"/regions/(?:(?:offline|voices|music|atlas|spells|spell-audio|cast-audio|auras)\.json|layers(?:-[A-Za-z0-9]+)?\.json|previews\.json|units(?:-(?:normalrun|fightstand|attack1|attack2|wound|die))?\.json|[0-9]{1,6}\.json|[a-f0-9]{64}\.zip)", self.path
         ):
             target = root.parent / self.path[1:]
+            if packs and target.suffix == ".zip":
+                target = Path(packs) / target.name
             if not target.is_file():
                 self.send_error(404)
                 return

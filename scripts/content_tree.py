@@ -139,51 +139,69 @@ def export(target):
     print("PASS", len(docs), "chỉ mục", len(placed), "gói", len(set(placed.values())), "nội dung khác nhau")
 
 
+def indexes(files, packs, entry):
+    """Dựng chỉ mục cho CDN từ index/*.json. entry(tên gói) trả (sha256, dung lượng)."""
+    used, areas, docs = set(), [], {}
+
+    def fill(value):
+        if isinstance(value, str) and value.endswith(".zip"):
+            used.add(value)
+            sha, size = entry(value)
+            return {"url": f"regions/{sha}.zip", "size": size, "sha256": sha}
+        if isinstance(value, dict):
+            return {k: fill(v) for k, v in value.items()}
+        return [fill(v) for v in value] if isinstance(value, list) else value
+
+    for path, data in sorted(files.items()):
+        path = Path(path)
+        docs[path.stem] = fill(json.loads(data))
+        if path.parent.name == "map":
+            areas.append(docs[path.stem])
+    docs["offline"] = sorted(areas, key=lambda doc: doc["map"])
+    spare = set(packs) - used
+    if spare:
+        raise SystemExit(f"{len(spare)} gói không có trong chỉ mục: {sorted(spare)[:5]}")
+    return docs
+
+
+def write_indexes(docs, regions):
+    for key, doc in docs.items():
+        (regions / (key + ".json")).write_text(json.dumps(doc, separators=(",", ":")), encoding="utf8")
+
+
+def write_catalog(base, target):
+    """Ghi catalog.json với mã băm thật và đặt các gói chính cạnh nó."""
+    catalog = json.loads((base / "catalog.json").read_bytes())
+    for row in (catalog["loading"], *catalog["packs"].values()):
+        path = base / row["url"]
+        row.update({k: digest(path, k) for k in ("sha256", "md5") if k in row}, size=path.stat().st_size)
+        link(path, target / row["url"])
+    (target / "catalog.json").write_text(json.dumps(catalog, sort_keys=True, indent=2))
+
+
 def publish(source, target):
     if target.exists() and any(target.iterdir()):
         raise SystemExit(f"{target} không trống")
     regions = target / "regions"
     regions.mkdir(parents=True)
-    known, areas = {}, []
+    known = {}
 
-    def change(_, value):
+    def entry(value):
         if value not in known:
             path = source / value
             sha = digest(path)
-            known[value] = {"url": f"regions/{sha}.zip", "size": path.stat().st_size, "sha256": sha}
+            known[value] = sha, path.stat().st_size
             if not (regions / (sha + ".zip")).exists():
                 link(path, regions / (sha + ".zip"))
         return known[value]
 
-    def fill(value):
-        if isinstance(value, str) and value.endswith(".zip"):
-            return change((), value)
-        if isinstance(value, dict):
-            return {k: fill(v) for k, v in value.items()}
-        return [fill(v) for v in value] if isinstance(value, list) else value
-
-    def write(key, doc):
-        (regions / (key + ".json")).write_text(json.dumps(doc, separators=(",", ":")), encoding="utf8")
-
-    files = sorted((source / "index").rglob("*.json"))
-    for path in files:
-        doc = fill(json.loads(path.read_bytes()))
-        write(path.stem, doc)
-        if path.parent.name == "map":
-            areas.append(doc)
-    write("offline", sorted(areas, key=lambda doc: doc["map"]))
-    spare = {p.relative_to(source).as_posix() for p in source.rglob("*.zip")
-             if p.relative_to(source).parts[0] not in ("base", ".git")} - known.keys()
-    if spare:
-        raise SystemExit(f"{len(spare)} gói không có trong chỉ mục: {sorted(spare)[:5]}")
-
-    catalog = json.loads((source / "base/catalog.json").read_bytes())
-    for row in (catalog["loading"], *catalog["packs"].values()):
-        path = source / "base" / row["url"]
-        row.update({k: digest(path, k) for k in ("sha256", "md5") if k in row}, size=path.stat().st_size)
-        link(path, target / row["url"])
-    (target / "catalog.json").write_text(json.dumps(catalog, sort_keys=True, indent=2))
-    print("PASS", len(files) + 1, "chỉ mục", len(known), "tên", len(set(v["sha256"] for v in known.values())), "gói")
+    files = {p.relative_to(source).as_posix(): p.read_bytes() for p in (source / "index").rglob("*.json")}
+    packs = {p.relative_to(source).as_posix() for p in source.rglob("*.zip")
+             if p.relative_to(source).parts[0] not in ("base", ".git")}
+    docs = indexes(files, packs, entry)
+    write_indexes(docs, regions)
+    write_catalog(source / "base", target)
+    print("PASS", len(docs), "chỉ mục", len(known), "tên", len({v[0] for v in known.values()}), "gói")
 
 
 if __name__ == "__main__":

@@ -105,6 +105,15 @@ python3 scripts/content_tree.py export <thư mục cây>
 python3 scripts/content_tree.py publish <thư mục cây> <thư mục CDN>
 ```
 
+Trên server asset, `content_sync.py` chuyển sang đúng một commit của nhánh đó. Lệnh chỉ tải file server chưa có, kiểm tra xong mới chuyển, và hỏi lại nếu commit đổi tường hoặc cổng của map. Cần `gh` đã đăng nhập tài khoản đọc được repo.
+
+```sh
+python3 scripts/content_sync.py --root <thư mục asset> version
+python3 scripts/content_sync.py --root <thư mục asset> sync [commit]
+```
+
+`serve.py` phục vụ bản đang chọn khi truyền `<thư mục asset>/current/main` và đặt `PACKS=<thư mục asset>/packs`.
+
 Máy chủ local `scripts/serve.py` đọc các gói trong `out/regions`. Client lấy hình đứng theo mã và hướng của NPC, quái và cổng gần màn hình. Nếu thiếu hình, client bỏ qua clip đó. Bộ chuyển đổi dùng lại các gói đã kiểm tra theo mã băm.
 Khi đã vào game, chạm tên bản đồ ở cạnh trên để mở bản đồ khu vực. Chạm một điểm trên ảnh hoặc nhập tọa độ ô rồi chọn **Đến**. Ảnh thu nhỏ là gói tùy chọn, dùng chung theo mã băm.
 
