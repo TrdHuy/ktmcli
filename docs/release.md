@@ -4,7 +4,7 @@ Quy trình theo đúng hợp đồng của repo tổng `TrdHuy/KiemTheMobile`, n
 
 | Nền tảng | File phát hành | Ghi chú |
 | --- | --- | --- |
-| Android | `Wayfarer-Android.apk` | arm64 và x86_64, ký bằng khóa phát hành cố định |
+| Android | `Wayfarer-Android.apk` | arm64 và x86_64, ký bằng khóa Synclab qua dịch vụ ký |
 | iOS | `Wayfarer-iOS-unsigned.ipa` | Build cho máy thật, iOS 16.3 trở lên, chưa ký. Muốn cài phải ký lại bằng tài khoản Apple Developer |
 | Web | `Wayfarer-Web.zip` | Giải nén rồi phục vụ bằng máy chủ web. Xem phần [Giới hạn](#giới-hạn) |
 
@@ -29,11 +29,12 @@ Merge PR khác không tạo bản phát hành. Chỉ cần một nền tảng l�
 
 ## Cấu hình
 
-- `scripts/release/config.json` giữ địa chỉ máy chủ ghi vào client, tên gói và mã SHA-256 của chứng chỉ Android. Đổi máy chủ chỉ cần sửa `origin`.
-- Secret `ANDROID_RELEASE_KEYSTORE_B64` và `ANDROID_RELEASE_KEYSTORE_PASS` giữ khóa ký, alias là `wayfarer`. Mất khóa thì người dùng phải gỡ app rồi cài lại, nên chủ dự án cần giữ một bản sao ngoài GitHub.
+- `scripts/release/config.json` giữ địa chỉ máy chủ ghi vào client, tên gói và cấu hình ký. Đổi máy chủ chỉ cần sửa `origin`.
+- `signing` trong file đó khai báo dịch vụ ký Synclab, bộ khóa và mã SHA-256 của chứng chỉ. APK build xong được gửi tới dịch vụ để ký, repo này không giữ khóa riêng. APK nhận về sai chứng chỉ hoặc khác nội dung đã gửi thì không phát hành.
+- Secret `SYNCLAB_SIGNING_API_KEY_PROD` là API key để gọi dịch vụ ký. Key bị lộ thì thu hồi trên máy chủ ký rồi tạo key khác, không phải đổi khóa ký.
 - Secret `KIEMTHE_PROJECT_TOKEN` dùng để mở PR version, nhờ đó các bước kiểm tra tự chạy trên PR này.
 
-Build trên PR dùng khóa tạm và không đọc khóa phát hành. PR version (`release-version/…`) không build ba nền tảng, vì `release.yml` sẽ build và ký ngay sau khi merge.
+Build trên PR dùng khóa tạm và không đọc API key ký. PR version (`release-version/…`) không build ba nền tảng, vì `release.yml` sẽ build và ký ngay sau khi merge.
 
 ## Chạy thử trên máy
 

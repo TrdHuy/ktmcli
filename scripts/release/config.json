@@ -1,5 +1,9 @@
 {
   "origin": "http://192.168.1.175:42980/",
   "application_id": "synclab.wayfarer",
-  "android_certificate_sha256": "b5e98fca4dcad884af794a480c81b21200168ec570e86690afee8c553e30f3ab"
+  "signing": {
+    "url": "https://sign.synclab.com.vn",
+    "profile": "prod",
+    "certificate_sha256": "8d1c1e8f11ccae7e8b4f2035f5687e2dd360346e20806a9f7d09a6abc6a8794d"
+  }
 }
