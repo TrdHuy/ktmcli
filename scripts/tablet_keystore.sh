@@ -9,7 +9,7 @@ work=$(mktemp -d)
 package=org.wayfarerlab.probe
 trap 'adb -s "$SERIAL" uninstall "$package" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
 cp "$here/client/infra/platform/android_secret.gd" "$work/"
-sed "s/org.wayfarerlab.audit/$package/" "$here/client/export_presets.cfg" > "$work/export_presets.cfg"
+sed "s/synclab.wayfarer/$package/" "$here/client/export_presets.cfg" > "$work/export_presets.cfg"
 cat > "$work/project.godot" <<'P'
 config_version=5
 [application]

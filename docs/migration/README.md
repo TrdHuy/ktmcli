@@ -223,7 +223,7 @@ Với `G` trỏ tới Godot, chạy `python3 scripts/test_world.py` từ thư m�
 
 ### Kiểm thử Android theo hành trình
 
-Dùng AVD riêng với khung hình ngang 1920 × 1080 và APK `org.wayfarerlab.audit` đã cài. Dừng server local sau lượt trên, hoàn tất `scripts/android_matrix.py` theo README và kiểm tra `out/http/mode` đang là `v2`. Mỗi lượt tự mở server loopback, khởi động lại app và chụp ảnh các bước. Tài khoản, giao dịch và vật phẩm trong các lượt này đều là dữ liệu mô phỏng. Các lệnh không chạy trên điện thoại thật.
+Dùng AVD riêng với khung hình ngang 1920 × 1080 và APK `synclab.wayfarer` đã cài. Dừng server local sau lượt trên, hoàn tất `scripts/android_matrix.py` theo README và kiểm tra `out/http/mode` đang là `v2`. Mỗi lượt tự mở server loopback, khởi động lại app và chụp ảnh các bước. Tài khoản, giao dịch và vật phẩm trong các lượt này đều là dữ liệu mô phỏng. Các lệnh không chạy trên điện thoại thật.
 
 ```bash
 export ANDROID_SERIAL=emulator-5584

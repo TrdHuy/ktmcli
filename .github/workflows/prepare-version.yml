@@ -1,0 +1,41 @@
+name: Prepare client version
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version increment
+        type: choice
+        default: patch
+        options: [patch, build, minor, major]
+permissions:
+  contents: read
+concurrency:
+  group: client-version
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Open the version pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # A pull request opened with this token also starts the checks.
+          PULL_TOKEN: ${{ secrets.KIEMTHE_PROJECT_TOKEN }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          set -euo pipefail
+          version=$(python3 scripts/release/release.py bump --part "$BUMP" | sed -n 's/^version=//p')
+          branch="release-version/$version"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -am "Nâng version client lên $version"
+          git push origin "$branch"
+          GH_TOKEN="${PULL_TOKEN:-$GH_TOKEN}" gh pr create --base master --head "$branch" \
+            --title "Nâng version client lên $version" \
+            --body "Tăng mức \`$BUMP\`. Khi PR này được merge, workflow **Release all** sẽ build Android, iOS, Web rồi phát hành \`product_v$version\`."

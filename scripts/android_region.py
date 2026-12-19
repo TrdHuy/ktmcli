@@ -17,7 +17,7 @@ from pathlib import Path
 from socketserver import StreamRequestHandler, ThreadingTCPServer
 
 DEVICE = os.environ.get("ANDROID_SERIAL","")
-PKG = "org.wayfarerlab.audit"
+PKG = "synclab.wayfarer"
 HOST = "127.0.0.1"
 
 

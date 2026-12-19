@@ -12,7 +12,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-PACKAGE = "org.wayfarerlab.audit"
+PACKAGE = "synclab.wayfarer"
 PORTS = {41911: 41911, 41970: 41970, 41980: 42980}
 
 

@@ -29,13 +29,15 @@ case "${1:-}" in
         cp out/web-core/libktmbridge.wasm "$dest/"
         ;;
     ios)
+        # ktmcore formats numbers with std::to_chars, which Apple ships since iOS 16.3.
+        # Keep application/min_ios_version in client/export_presets.cfg in step.
         build mac-host
         cp out/mac-host/libktmbridge.dylib "$dest/"
         for sdk in iphoneos iphonesimulator; do
             arch=arm64
             if [[ $sdk == iphonesimulator ]]; then arch=$(uname -m); fi
             build "$sdk" -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$(xcrun --sdk "$sdk" --show-sdk-path)" \
-                -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0
+                -DCMAKE_OSX_ARCHITECTURES="$arch" -DCMAKE_OSX_DEPLOYMENT_TARGET=16.3
         done
         temp=$(mktemp -d)
         trap 'rm -rf "$temp"' EXIT

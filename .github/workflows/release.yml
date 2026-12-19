@@ -1,0 +1,71 @@
+name: Release all
+run-name: Release Godot client ${{ inputs.source_sha || github.event.pull_request.merge_commit_sha }}
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full Git SHA of the merged version commit
+        required: true
+        type: string
+  pull_request:
+    types: [closed]
+    branches: [master]
+permissions:
+  contents: read
+concurrency:
+  # Only version merges share the release queue. Other closed pull requests are skipped.
+  group: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release-version/')) && 'client-release-all' || github.run_id }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.head_ref, 'release-version/'))
+    runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ steps.pin.outputs.ready }}
+      sha: ${{ steps.pin.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve the committed version and check the tag before building
+        id: pin
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ inputs.source_sha || github.event.pull_request.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/release/release.py pin --repo "$GITHUB_REPOSITORY" --source-sha "$SOURCE_SHA" > "$RUNNER_TEMP/pin"
+          cat "$RUNNER_TEMP/pin"
+          grep -E '^[a-z]+=' "$RUNNER_TEMP/pin" >> "$GITHUB_OUTPUT"
+  players:
+    needs: prepare
+    if: needs.prepare.outputs.ready == 'true'
+    uses: ./.github/workflows/players.yml
+    with:
+      source_sha: ${{ needs.prepare.outputs.sha }}
+      signed: true
+    secrets: inherit
+  publish:
+    needs: [prepare, players]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: component-player-*
+          path: ${{ runner.temp }}/players
+      - name: Publish the verified players
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.prepare.outputs.sha }}
+        run: |
+          python3 scripts/release/release.py publish --repo "$GITHUB_REPOSITORY" --source-sha "$SOURCE_SHA" \
+            --run-id "$GITHUB_RUN_ID" --artifacts "$RUNNER_TEMP/players"

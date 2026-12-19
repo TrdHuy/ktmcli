@@ -118,7 +118,7 @@ class TabletCleanup(unittest.TestCase):
         self.assertEqual(tablet.adb.call_count, 1)
         tablet.adb = Mock(side_effect=[b"SM-X236B", b"", b""])
         tablet.stop()
-        self.assertEqual(tablet.adb.call_args_list[1], call("shell", "am", "force-stop", "org.wayfarerlab.audit"))
+        self.assertEqual(tablet.adb.call_args_list[1], call("shell", "am", "force-stop", "synclab.wayfarer"))
         self.assertEqual(tablet.cmd, ["adb", "-s", "test-tablet"])
 
 

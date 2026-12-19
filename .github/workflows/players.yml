@@ -1,0 +1,89 @@
+name: Build players
+on:
+  workflow_call:
+    inputs:
+      source_sha:
+        required: true
+        type: string
+      signed:
+        description: Sign Android with the release key
+        required: true
+        type: boolean
+    secrets:
+      ANDROID_RELEASE_KEYSTORE_B64:
+        required: false
+      ANDROID_RELEASE_KEYSTORE_PASS:
+        required: false
+permissions:
+  contents: read
+jobs:
+  player:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {platform: android, host: ubuntu-24.04}
+          - {platform: web, host: ubuntu-24.04}
+          - {platform: ios, host: macos-15-intel}
+    runs-on: ${{ matrix.host }}
+    timeout-minutes: 60
+    env:
+      CORE_TARGET: ${{ matrix.platform }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python3 -m pip install ninja
+          bash scripts/engine.sh
+      - if: matrix.platform == 'android'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - if: matrix.platform == 'android'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.1.0' 'ndk;28.0.13004108'
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.0.13004108" >> "$GITHUB_ENV"
+      - if: matrix.platform == 'web'
+        uses: emscripten-core/setup-emsdk@v16
+        with:
+          version: '4.0.11'
+      - if: matrix.platform == 'ios'
+        name: Select Xcode 26
+        # The Godot 4.7.2 device template links symbols from the iOS 26 SDK.
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$xcode/Contents/Developer" xcodebuild -version
+      - name: Build ktmcore for the editor and the target
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then bash native/build.sh linux; fi
+          bash native/build.sh "$CORE_TARGET"
+      - name: Export and verify the player
+        env:
+          RELEASE_KEYSTORE_B64: ${{ matrix.platform == 'android' && inputs.signed && secrets.ANDROID_RELEASE_KEYSTORE_B64 || '' }}
+          RELEASE_KEYSTORE_PASS: ${{ matrix.platform == 'android' && inputs.signed && secrets.ANDROID_RELEASE_KEYSTORE_PASS || '' }}
+          SIGNED: ${{ inputs.signed && '--signed' || '' }}
+        run: |
+          export GODOT_TPZ="$RUNNER_TEMP/godot/Godot_v4.7.2-stable_export_templates.tpz"
+          python3 scripts/release/player.py --platform "$CORE_TARGET" --source-sha "$SOURCE_SHA" \
+            --output dist/player ${SIGNED:+"$SIGNED"}
+      - if: matrix.platform == 'web'
+        name: Start the exported game in Chrome
+        run: |
+          python3 -m pip install playwright
+          python3 scripts/release/web_start.py dist/player/Wayfarer-Web.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: component-player-${{ matrix.platform }}
+          path: dist/player/
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
