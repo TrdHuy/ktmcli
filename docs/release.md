@@ -5,10 +5,11 @@ Quy trình theo đúng hợp đồng của repo tổng `TrdHuy/KiemTheMobile`, n
 | Nền tảng | File phát hành | Ghi chú |
 | --- | --- | --- |
 | Android | `Wayfarer-Android.apk` | arm64 và x86_64, ký bằng khóa Synclab qua dịch vụ ký |
+| Google Play | `Wayfarer-Android.aab` | Cùng nội dung và khóa ký với APK. Chỉ để tải lên Play Console, không cài trực tiếp được |
 | iOS | `Wayfarer-iOS-unsigned.ipa` | Build cho máy thật, iOS 16.3 trở lên, chưa ký. Muốn cài phải ký lại bằng tài khoản Apple Developer |
 | Web | `Wayfarer-Web.zip` | Giải nén rồi phục vụ bằng máy chủ web. Xem phần [Giới hạn](#giới-hạn) |
 
-Mỗi bản phát hành có thêm `release-manifest.json`, ghi commit, version, commit của `ktmcore` và `godot-cpp`, địa chỉ máy chủ, dung lượng và SHA-256 của từng file.
+Mỗi bản phát hành có thêm `release-manifest.json`, ghi commit, version, commit của `ktmcore` và `godot-cpp`, địa chỉ máy chủ, dung lượng và SHA-256 của từng file. AAB nằm ở mục `store_assets`, vì repo tổng yêu cầu `assets` có đúng ba file APK, IPA và Web.
 
 ## Phát hành bản mới
 
@@ -30,7 +31,7 @@ Merge PR khác không tạo bản phát hành. Chỉ cần một nền tảng l�
 ## Cấu hình
 
 - `scripts/release/config.json` giữ địa chỉ máy chủ ghi vào client, tên gói và cấu hình ký. Đổi máy chủ chỉ cần sửa `origin`.
-- `signing` trong file đó khai báo dịch vụ ký Synclab, bộ khóa và mã SHA-256 của chứng chỉ. APK build xong được gửi tới dịch vụ để ký, repo này không giữ khóa riêng. APK nhận về sai chứng chỉ hoặc khác nội dung đã gửi thì không phát hành.
+- `signing` trong file đó khai báo dịch vụ ký Synclab, bộ khóa và mã SHA-256 của chứng chỉ. APK và AAB build xong được gửi tới dịch vụ để ký, repo này không giữ khóa riêng. File nhận về sai chứng chỉ hoặc khác nội dung đã gửi thì không phát hành.
 - Secret `SYNCLAB_SIGNING_API_KEY_PROD` là API key để gọi dịch vụ ký. Key bị lộ thì thu hồi trên máy chủ ký rồi tạo key khác, không phải đổi khóa ký.
 - Secret `KIEMTHE_PROJECT_TOKEN` dùng để mở PR version, vì token mặc định của workflow có thể không được phép mở PR.
 
@@ -38,7 +39,7 @@ Build trên PR dùng khóa tạm và không đọc API key ký. PR version (`rel
 
 ## Chạy thử trên máy
 
-Chuẩn bị `G`, `ANDROID_HOME`, `ANDROID_NDK_HOME` và thư viện ktmcore theo [README](../README.md), rồi chạy:
+Chuẩn bị `G`, `ANDROID_HOME`, `ANDROID_NDK_HOME`, `BUNDLETOOL` (file `bundletool-all-1.18.3.jar`), template `android_source.zip` của Godot 4.7.2 và thư viện ktmcore theo [README](../README.md), rồi chạy:
 
 ```sh
 python3 scripts/release/test_release.py
@@ -49,6 +50,8 @@ Bản Web cần thêm `GODOT_TPZ` và `bash native/build.sh web`. Bản iOS ch�
 
 ## Giới hạn
 
+- Địa chỉ máy chủ ghi trong AAB là `origin` ở trên. Khi còn trỏ tới máy QA trong mạng LAN, người tải từ Google Play không đăng nhập được.
+- CI dừng nếu AAB sai tên gói, version hoặc target API, thiếu thư viện 64-bit hay chưa hỗ trợ trang nhớ 16 KB. CI không tự tải AAB lên Google Play.
 - iOS tối thiểu 16.3 vì `ktmcore` dùng `std::to_chars` cho số thực, hàm này chỉ có từ phiên bản đó.
 - Bản Web chỉ nối WebSocket tới `127.0.0.1` theo [quy định hiện có](migration/browser-link.md). Trang phục vụ phải cung cấp `window.gatewayRoutes`. File ZIP không kèm trang đó, nên mở trực tiếp sẽ chưa đăng nhập được.
 - CI kiểm tra bản Web khởi động được trong Chrome và gọi đúng máy chủ. CI không đăng nhập vào game.

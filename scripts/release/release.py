@@ -21,6 +21,8 @@ FILES = {
     "ios": "Wayfarer-iOS-unsigned.ipa",
     "web": "Wayfarer-Web.zip",
 }
+# For Google Play. The parent repository expects exactly FILES, so the manifest lists this one apart.
+BUNDLE = "Wayfarer-Android.aab"
 MANIFEST = "release-manifest.json"
 NAME = re.compile(r'(?m)^(version/name=")(\d+\.\d+\.\d+\.\d+)(")$')
 CODE = re.compile(r"(?m)^(version/code=)(\d+)()$")
@@ -167,6 +169,14 @@ def verify(artifacts, sha, version, code, tag):
             raise ValueError(f"{platform}: wrong checksum or unsupported asset size")
         if platform == "android" and not re.fullmatch("[0-9a-f]{64}", record.get("signer_sha256", "")):
             raise ValueError("android: the APK is not signed with the release key")
+        if platform == "android":
+            bundle = record.get("bundle", {})
+            package = folder / BUNDLE
+            if bundle.get("name") != BUNDLE or not package.is_file() or sha256(package) != bundle["sha256"] \
+                    or package.stat().st_size != bundle["bytes"]:
+                raise ValueError("android: the AAB is missing or has a wrong checksum")
+            if bundle.get("signer_sha256") != record["signer_sha256"]:
+                raise ValueError("android: the AAB and the APK are signed with different keys")
         records.append((path, record))
     if len({record["origin"] for _, record in records}) != 1:
         raise ValueError("Players use different server origins")
@@ -188,6 +198,7 @@ def notes(repo, sha, tag, version, origin, published):
     return (f"Client Godot {version}, commit {sha}.\n\n"
             "| File | Cách dùng |\n| --- | --- |\n"
             f"| `{FILES['android']}` | Cài trực tiếp trên Android. |\n"
+            f"| `{BUNDLE}` | Tải lên Google Play. Không cài trực tiếp được. |\n"
             f"| `{FILES['ios']}` | Chưa ký. Cần ký lại bằng tài khoản Apple Developer mới cài được lên máy thật. |\n"
             f"| `{FILES['web']}` | Giải nén rồi phục vụ bằng máy chủ web. Trang chứa game phải cung cấp tuyến WebSocket. |\n\n"
             f"Máy chủ ghi sẵn: `{origin}` (QA). Mã SHA-256 nằm trong `{MANIFEST}`.\n"
@@ -200,12 +211,14 @@ def publish(repo, sha, artifacts, run_id):
         return
     tag, version = state["tag"], state["version"]
     records = verify(artifacts, sha, version, state["code"], tag)
+    bundle = next(record.pop("bundle") for _, record in records if record["platform"] == "android")
     manifest = artifacts / MANIFEST
     manifest.write_text(json.dumps({
         "schema": 1, "tag": tag, "client_sha": sha, "version": version, "version_code": state["code"],
         "submodules": submodules(repo, sha), "release_id": run_id,
-        "assets": [record for _, record in records]}, indent=2) + "\n")
-    files = {path.name: path for path in [manifest, *(path for path, _ in records)]}
+        "assets": [record for _, record in records], "store_assets": [bundle]}, indent=2) + "\n")
+    files = {path.name: path for path in [
+        manifest, artifacts / "component-player-android" / BUNDLE, *(path for path, _ in records)]}
     expected = {name: (path.stat().st_size, "sha256:" + sha256(path)) for name, path in files.items()}
     existing = releases(repo)
     for draft in existing:

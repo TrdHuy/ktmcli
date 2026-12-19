@@ -1,6 +1,7 @@
 {
   "origin": "http://192.168.1.175:42980/",
   "application_id": "synclab.wayfarer",
+  "target_sdk": 36,
   "signing": {
     "url": "https://sign.synclab.com.vn",
     "profile": "prod",

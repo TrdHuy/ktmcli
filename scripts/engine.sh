@@ -8,6 +8,7 @@ case "$(uname -s)-$(uname -m)" in
     platform=linux.x86_64
     digest=cadd3204e728a35d3f13adb7fd0d7902636b79f6b95c40c265eb73b6c35329e4
     target=android_release.apk
+    if [[ ${CORE_TARGET:-} == android ]]; then extra=templates/android_source.zip; fi
     if [[ ${CORE_TARGET:-} == web ]]; then target=web_dlink_nothreads_release.zip; fi
     ;;
   Darwin-x86_64|Darwin-arm64)
@@ -33,6 +34,6 @@ else
   data="$HOME/.local/share/godot"
 fi
 mkdir -p "$data/export_templates/4.7.2.stable"
-unzip -jq Godot_v4.7.2-stable_export_templates.tpz "templates/$target" templates/version.txt -d "$data/export_templates/4.7.2.stable"
+unzip -jq Godot_v4.7.2-stable_export_templates.tpz "templates/$target" ${extra:-} templates/version.txt -d "$data/export_templates/4.7.2.stable"
 echo "G=$engine" >> "$GITHUB_ENV"
 "$engine" --version

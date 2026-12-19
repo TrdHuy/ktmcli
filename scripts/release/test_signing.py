@@ -68,6 +68,14 @@ class SigningTests(unittest.TestCase):
         self.assertEqual(parts, {"profile": b"prod", "metadata": b'{"version": "1.0"}', "apk": package()})
         self.assertEqual(self.target.read_bytes(), package())
 
+    def test_sends_a_bundle_to_its_own_endpoint(self):
+        self.source = self.source.with_suffix(".aab")
+        self.source.write_bytes(package())
+        self.replies = [(200, package())]
+        self.sign()
+        path, _, parts = self.seen[0]
+        self.assertEqual((path, parts["aab"]), ("/v1/sign/android/aab", package()))
+
     def test_stops_on_refusal_redirect_or_endless_outage(self):
         for status, calls in ((401, 1), (307, 1), (500, signing.ATTEMPTS)):
             self.seen.clear()
