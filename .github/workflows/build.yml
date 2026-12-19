@@ -70,7 +70,12 @@ jobs:
           path: out/component/
           if-no-files-found: error
   players:
-    if: github.event_name == 'pull_request' || inputs.scope == 'all'
+    # Merging a version pull request builds and signs the same players in release.yml.
+    if: >-
+      (github.event_name == 'pull_request' &&
+       !(github.event.pull_request.head.repo.full_name == github.repository &&
+         startsWith(github.head_ref, 'release-version/'))) ||
+      inputs.scope == 'all'
     needs: component
     uses: ./.github/workflows/players.yml
     with:
