@@ -24,7 +24,7 @@ jobs:
       - name: Open the version pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          # A pull request opened with this token also starts the checks.
+          # The default workflow token may not be allowed to open pull requests.
           PULL_TOKEN: ${{ secrets.KIEMTHE_PROJECT_TOKEN }}
           BUMP: ${{ inputs.bump }}
         run: |

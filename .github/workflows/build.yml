@@ -35,6 +35,10 @@ permissions:
   contents: read
 jobs:
   component:
+    # A version pull request only changes numbers. release.yml builds it after the merge.
+    if: >-
+      !(github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.head_ref, 'release-version/'))
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -71,12 +75,7 @@ jobs:
           path: out/component/
           if-no-files-found: error
   players:
-    # Merging a version pull request builds and signs the same players in release.yml.
-    if: >-
-      (github.event_name == 'pull_request' &&
-       !(github.event.pull_request.head.repo.full_name == github.repository &&
-         startsWith(github.head_ref, 'release-version/'))) ||
-      inputs.scope == 'all'
+    if: github.event_name == 'pull_request' || inputs.scope == 'all'
     needs: component
     uses: ./.github/workflows/players.yml
     with:

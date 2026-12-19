@@ -32,9 +32,9 @@ Merge PR khác không tạo bản phát hành. Chỉ cần một nền tảng l�
 - `scripts/release/config.json` giữ địa chỉ máy chủ ghi vào client, tên gói và cấu hình ký. Đổi máy chủ chỉ cần sửa `origin`.
 - `signing` trong file đó khai báo dịch vụ ký Synclab, bộ khóa và mã SHA-256 của chứng chỉ. APK build xong được gửi tới dịch vụ để ký, repo này không giữ khóa riêng. APK nhận về sai chứng chỉ hoặc khác nội dung đã gửi thì không phát hành.
 - Secret `SYNCLAB_SIGNING_API_KEY_PROD` là API key để gọi dịch vụ ký. Key bị lộ thì thu hồi trên máy chủ ký rồi tạo key khác, không phải đổi khóa ký.
-- Secret `KIEMTHE_PROJECT_TOKEN` dùng để mở PR version, nhờ đó các bước kiểm tra tự chạy trên PR này.
+- Secret `KIEMTHE_PROJECT_TOKEN` dùng để mở PR version, vì token mặc định của workflow có thể không được phép mở PR.
 
-Build trên PR dùng khóa tạm và không đọc API key ký. PR version (`release-version/…`) không build ba nền tảng, vì `release.yml` sẽ build và ký ngay sau khi merge.
+Build trên PR dùng khóa tạm và không đọc API key ký. PR version (`release-version/…`) chỉ đổi số nên không chạy build hay test. `release.yml` sẽ build và ký ngay sau khi merge.
 
 ## Chạy thử trên máy
 
