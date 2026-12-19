@@ -33,7 +33,7 @@ Merge PR khác không tạo bản phát hành. Chỉ cần một nền tảng l�
 - Secret `ANDROID_RELEASE_KEYSTORE_B64` và `ANDROID_RELEASE_KEYSTORE_PASS` giữ khóa ký, alias là `wayfarer`. Mất khóa thì người dùng phải gỡ app rồi cài lại, nên chủ dự án cần giữ một bản sao ngoài GitHub.
 - Secret `KIEMTHE_PROJECT_TOKEN` dùng để mở PR version, nhờ đó các bước kiểm tra tự chạy trên PR này.
 
-Build trên PR dùng khóa tạm và không đọc khóa phát hành.
+Build trên PR dùng khóa tạm và không đọc khóa phát hành. PR version (`release-version/…`) không build ba nền tảng, vì `release.yml` sẽ build và ký ngay sau khi merge.
 
 ## Chạy thử trên máy
 
