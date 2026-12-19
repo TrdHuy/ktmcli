@@ -54,6 +54,7 @@ jobs:
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           python3 scripts/release/test_release.py
+          python3 scripts/release/test_signing.py
       - name: Build the bridge and load the project
         run: |
           python3 -m pip install ninja
@@ -82,5 +83,4 @@ jobs:
       source_sha: ${{ inputs.source_sha || github.event.pull_request.head.sha }}
       signed: ${{ github.event_name == 'workflow_dispatch' }}
     secrets:
-      ANDROID_RELEASE_KEYSTORE_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_RELEASE_KEYSTORE_B64 || '' }}
-      ANDROID_RELEASE_KEYSTORE_PASS: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_RELEASE_KEYSTORE_PASS || '' }}
+      SYNCLAB_SIGNING_API_KEY_PROD: ${{ github.event_name == 'workflow_dispatch' && secrets.SYNCLAB_SIGNING_API_KEY_PROD || '' }}

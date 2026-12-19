@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Build one player for the committed version and record the identity of the package."""
 import argparse
-import base64
 from contextlib import contextmanager
 import json
 import os
@@ -15,6 +14,7 @@ import tempfile
 import zipfile
 
 from release import FILES, ROOT, SETTINGS, read_version, sha256
+import signing
 
 CONFIG = json.loads((ROOT / "scripts/release/config.json").read_text())
 ORIGIN = re.compile(r"https?://[A-Za-z0-9.:\[\]-]+(/[A-Za-z0-9._~/-]*)?")
@@ -38,22 +38,21 @@ def baked(origin):
         project.write_bytes(original)
 
 
-def android(output, work, version, code, signed):
+def android(output, work, version, code, sha, signed):
     env = {key: value for key, value in os.environ.items()
-           if not key.startswith(("RELEASE_KEYSTORE", "GODOT_ANDROID_KEYSTORE", "KTM_ORIGIN"))}
-    if signed:
-        encoded, password = os.environ.get("RELEASE_KEYSTORE_B64"), os.environ.get("RELEASE_KEYSTORE_PASS")
-        if not encoded or not password:
-            raise ValueError("The release signing secrets are missing")
-        keystore = work / "release.keystore"
-        keystore.touch(0o600)
-        keystore.write_bytes(base64.b64decode(encoded))
-        env.update(GODOT_ANDROID_KEYSTORE_RELEASE_PATH=str(keystore),
-                   GODOT_ANDROID_KEYSTORE_RELEASE_USER=os.environ.get("RELEASE_KEYSTORE_ALIAS") or "wayfarer",
-                   GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=password)
+           if not key.startswith(("SYNCLAB_SIGNING", "GODOT_ANDROID_KEYSTORE", "KTM_ORIGIN"))}
+    # Read the key before the long build. The build itself never sees it.
+    key = signing.api_key(CONFIG["signing"]["profile"]) if signed else None
     run(os.environ["G"], "--headless", "--path", "client", "--import", env=env)
     run("bash", "scripts/package.sh", env=env)
+    # package.sh signs with a throwaway key. The service replaces that signature.
     apk = ROOT / "out/field.apk"
+    if signed:
+        built, apk = apk, work / output.name
+        signing.sign(built, apk, CONFIG["signing"]["url"], CONFIG["signing"]["profile"], {
+            "repo": os.environ.get("GITHUB_REPOSITORY", "local"), "target": "release", "artifactType": "apk",
+            "version": version, "versionCode": str(code), "sha": sha,
+            "run_id": os.environ.get("GITHUB_RUN_ID", "local"), "framework": "ktmcli"}, key)
     tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     badging = subprocess.check_output([tools / "aapt", "dump", "badging", apk], text=True)
     package = next(line for line in badging.splitlines() if line.startswith("package:"))
@@ -67,12 +66,12 @@ def android(output, work, version, code, signed):
     shutil.copyfile(apk, output)
     if not signed:
         return {}
-    if certificates != [CONFIG["android_certificate_sha256"]]:
+    if certificates != [CONFIG["signing"]["certificate_sha256"]]:
         raise ValueError("The APK certificate differs from the committed release certificate")
     return {"signer_sha256": certificates[0]}
 
 
-def web(output, work, version, code, signed):
+def web(output, work, version, code, sha, signed):
     site = work / "site"
     run(sys.executable, "scripts/export_web.py", "--output", site, "--release")
     names = {path.name for path in site.iterdir()}
@@ -86,7 +85,7 @@ def web(output, work, version, code, signed):
     return {}
 
 
-def ios(output, work, version, code, signed):
+def ios(output, work, version, code, sha, signed):
     """Compile for real devices. The package needs signing with an Apple account before install."""
     project = ROOT / "out/ios"
     shutil.rmtree(project, ignore_errors=True)
@@ -116,7 +115,7 @@ def main():
     parser.add_argument("--platform", choices=FILES, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--source-sha", required=True)
-    parser.add_argument("--signed", action="store_true", help="require the release signing key")
+    parser.add_argument("--signed", action="store_true", help="sign Android with the Synclab service")
     args = parser.parse_args()
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != args.source_sha:
         raise ValueError("The checkout differs from source_sha")
@@ -126,7 +125,7 @@ def main():
     package = output / FILES[args.platform]
     with tempfile.TemporaryDirectory() as temp, baked(CONFIG["origin"]):
         extra = {"android": android, "ios": ios, "web": web}[args.platform](
-            package, Path(temp), version, code, args.signed)
+            package, Path(temp), version, code, args.source_sha, args.signed)
     record = {"client_sha": args.source_sha, "version": version, "version_code": code, "tag": "product_v" + version,
               "platform": args.platform, "name": package.name, "bytes": package.stat().st_size,
               "sha256": sha256(package), "origin": CONFIG["origin"], **extra}

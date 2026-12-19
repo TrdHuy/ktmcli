@@ -6,13 +6,11 @@ on:
         required: true
         type: string
       signed:
-        description: Sign Android with the release key
+        description: Sign Android with the Synclab service
         required: true
         type: boolean
     secrets:
-      ANDROID_RELEASE_KEYSTORE_B64:
-        required: false
-      ANDROID_RELEASE_KEYSTORE_PASS:
+      SYNCLAB_SIGNING_API_KEY_PROD:
         required: false
 permissions:
   contents: read
@@ -68,8 +66,7 @@ jobs:
           bash native/build.sh "$CORE_TARGET"
       - name: Export and verify the player
         env:
-          RELEASE_KEYSTORE_B64: ${{ matrix.platform == 'android' && inputs.signed && secrets.ANDROID_RELEASE_KEYSTORE_B64 || '' }}
-          RELEASE_KEYSTORE_PASS: ${{ matrix.platform == 'android' && inputs.signed && secrets.ANDROID_RELEASE_KEYSTORE_PASS || '' }}
+          SYNCLAB_SIGNING_API_KEY_PROD: ${{ matrix.platform == 'android' && inputs.signed && secrets.SYNCLAB_SIGNING_API_KEY_PROD || '' }}
           SIGNED: ${{ inputs.signed && '--signed' || '' }}
         run: |
           export GODOT_TPZ="$RUNNER_TEMP/godot/Godot_v4.7.2-stable_export_templates.tpz"
