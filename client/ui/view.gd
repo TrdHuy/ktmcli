@@ -79,6 +79,10 @@ var clicks = preload("res://ui/button_audio.gd").new()
 var events := []
 var network := preload("res://ui/hud/ping.gd").new()
 var ready_to_play := false
+# Unity loads login, roster and creation as scenes of their own. Here the world
+# and its controls stay mounted, so these phases are the only ones showing them.
+const SCENE_PHASES := ["playing","entering","loading_region","disconnected","reconnecting"]
+var in_scene := false
 # The eight display surfaces are owned by this view. Only their active
 # models belong to a scene. Release their references on scene exit.
 var role_previews := []
@@ -332,7 +336,7 @@ func layout(view:Vector2,margin:=0.0):
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
 func queue_choice():
-	events.append({"op":"outfit" if ready_to_play else "retry"})
+	events.append({"op":"retry"})
 
 func present_prompt(row:Dictionary):
 	if row.has("pin"):
@@ -440,8 +444,8 @@ func show_update_status(data:Dictionary):
 	startup.display(data)
 	ready_to_play = data.phase=="ready"
 	hint.text = data.phase+"  "+data.version+"  "+data.reason
-	button.visible = (ready_to_play and not settings.visible) or data.phase=="error"
-	button.text = "Trang phục" if ready_to_play else "Thử lại"
+	button.visible = data.phase=="error"
+	button.text = "Thử lại"
 	if data.reason=="loading_image":
 		hint.text = "Không thể tải ảnh cập nhật. Vui lòng khởi động lại trò chơi."
 		button.text = "Thoát"
@@ -567,10 +571,12 @@ func show_session(data:Dictionary):
 		bag.hide()
 		dialogue.display({"close":true})
 	cover.visible = data.phase in ["loading_region","entering"]
-	hud.visible = data.phase not in ["roster","creation"]
+	in_scene = data.phase in SCENE_PHASES
+	hud.visible = in_scene
+	layers.underlay.visible = in_scene
 	settings.leave.visible = data.enabled
 	settings.outfit.visible = ready_to_play
-	button.visible = ready_to_play and not settings.visible and hud.visible and data.phase not in ["servers","disconnected","reconnecting"]
+	button.hide()
 	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
 	login_scene.visible = form.visible or data.phase=="servers"
 	if data.phase=="servers":
@@ -592,7 +598,6 @@ func notice(message:String):
 		hint.text = message
 
 func outfit_status(text:String,loading:bool):
-	button.disabled = loading
 	settings.outfit.disabled = loading
 	notice(text)
 

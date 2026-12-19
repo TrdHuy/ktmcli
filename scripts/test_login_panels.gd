@@ -26,6 +26,14 @@ func verify():
 	var session := {"phase":"guest","role":0,"name":"","enabled":true,"failure":"Thử lại"}
 	ui.show_session(session)
 	assert(not ui.hint.text and Dialog.session(session.phase,session.failure).content==session.failure)
+	for phase in ["guest","lost","authenticating","servers","roster","creation","loading_villages"]:
+		ui.show_session({"phase":phase,"role":0,"name":"","enabled":true,"servers":[],"recent":{}})
+		assert(not ui.in_scene and not ui.hud.visible and not ui.layers.underlay.visible,phase)
+		assert(ui.login_scene.visible and not ui.button.visible,phase)
+	for phase in ["playing","loading_region","disconnected","reconnecting"]:
+		ui.show_session({"phase":phase,"role":0,"name":"","enabled":true,"servers":[],"recent":{}})
+		assert(ui.in_scene and ui.hud.visible and ui.layers.underlay.visible,phase)
+	ui.show_session(session)
 	session.erase("failure")
 	ui.layout(Vector2(1280,720))
 	await process_frame
