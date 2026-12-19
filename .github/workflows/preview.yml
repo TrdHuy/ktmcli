@@ -28,6 +28,8 @@ jobs:
           python3 scripts/boundaries.py
           python3 scripts/test_migration.py
           python3 scripts/test_tablet_cleanup.py
+          python3 scripts/test_content_tree.py
+          python3 scripts/test_content_sync.py
           (cd scripts/ios-usb && python3 -B -m unittest test_ios test_game)
           "$G" --headless --path client --import
           "$G" --headless --path client --check-only --script main.gd
