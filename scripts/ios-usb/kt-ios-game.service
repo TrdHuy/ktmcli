@@ -1,0 +1,7 @@
+[Unit]
+Description=Tự gia hạn app game Kiếm Thế trên iPhone
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.local/share/kt-ios/game/renew.py
+UMask=0077
+TimeoutStartSec=45min

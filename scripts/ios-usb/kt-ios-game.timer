@@ -1,0 +1,7 @@
+[Unit]
+Description=Kiểm tra hạn app game trên iPhone mỗi giờ
+[Timer]
+OnCalendar=*-*-* *:20:00
+Persistent=true
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 # Wayfarer mobile field
 
-[Architecture](docs/architecture.md) · [Build và phát hành](docs/release.md) · [Instructions for contributors](AGENTS.md)
+[Architecture](docs/architecture.md) · [Build và phát hành](docs/release.md) · [Cài lên iPhone qua USB](scripts/ios-usb/README.md) · [Instructions for contributors](AGENTS.md)
 
 One Godot project in `client/`, one Android package (`synclab.wayfarer`) and one local HTTP origin. A clean install needs the authorized resource inputs. The APK contains the renderer, controls, session driver and bootstrap. No gameplay artwork or account credentials ship in it.
 

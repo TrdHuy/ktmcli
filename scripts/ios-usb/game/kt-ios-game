@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Build game trên GitHub Actions, tải IPA về, ký, cài và mở trên iPhone cắm USB."""
+import argparse, hashlib, io, json, os, re, subprocess, sys, time, zipfile
+from pathlib import Path
+
+REPO = "TrdHuy/ktmcli"
+WORKFLOW = "build.yml"
+ARTIFACT = "component-player-ios"
+IPA = "Wayfarer-iOS-unsigned.ipa"
+D = Path(__file__).resolve().parent
+BUILDS = D / "builds"
+
+
+def say(text):
+    print(time.strftime("%H:%M:%S"), text, flush=True)
+
+
+def call(*args, raw=False):
+    result = subprocess.run(["gh", "api", "-H", "X-GitHub-Api-Version: 2026-03-10", *args], capture_output=True)
+    if result.returncode:
+        raise RuntimeError("GitHub: " + result.stderr.decode(errors="replace").strip()[:300])
+    return result.stdout if raw else json.loads(result.stdout)
+
+
+def resolve(ref):
+    """Trả về (commit, nhánh để gọi workflow)."""
+    if re.fullmatch(r"#?\d{1,6}", ref):
+        pull = call(f"repos/{REPO}/pulls/{ref.lstrip('#')}")
+        if (pull["head"]["repo"] or {}).get("full_name") != REPO:
+            raise RuntimeError("PR này đến từ repo khác. Không tự cài lên máy.")
+        return pull["head"]["sha"], pull["head"]["ref"]
+    sha = call(f"repos/{REPO}/commits/{ref}")["sha"]
+    if re.fullmatch(r"[0-9a-f]{7,40}", ref):
+        return sha, call(f"repos/{REPO}")["default_branch"]
+    return sha, ref
+
+
+def ios_artifact(run):
+    for item in call(f"repos/{REPO}/actions/runs/{run}/artifacts?per_page=100")["artifacts"]:
+        if item["name"] == ARTIFACT and not item["expired"]:
+            return item
+
+
+def find_run(sha):
+    """Lượt build đã xong hoặc đang chạy của đúng commit."""
+    runs = call(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?head_sha={sha}&per_page=20")["workflow_runs"]
+    runs = [r for r in runs if (r["head_repository"] or {}).get("full_name") == REPO]
+    for run in runs:
+        if ios_artifact(run["id"]):
+            return run["id"]
+    # Lượt gọi tay có thể không gồm iOS, nên chỉ chờ lượt của PR.
+    return next((r["id"] for r in runs if r["status"] != "completed" and r["event"] == "pull_request"), None)
+
+
+def dispatch(sha, branch):
+    try:
+        answer = call(f"repos/{REPO}/actions/workflows/{WORKFLOW}/dispatches", "--method", "POST",
+                      "-f", "ref=" + branch, "-f", "inputs[source_sha]=" + sha, "-f", "inputs[scope]=all")
+    except RuntimeError as error:
+        raise RuntimeError(f"Chưa gọi build được trên nhánh {branch}. Workflow {WORKFLOW} phải có trên nhánh mặc định "
+                           f"và nhánh này. {error}") from None
+    return answer["workflow_run_id"]
+
+
+def wait(run, minutes=90):
+    say(f"Chờ build iOS, thường khoảng 20 phút: https://github.com/{REPO}/actions/runs/{run}")
+    deadline, seen = time.monotonic() + minutes * 60, ""
+    while time.monotonic() < deadline:
+        item = ios_artifact(run)
+        if item:
+            return item
+        info = call(f"repos/{REPO}/actions/runs/{run}")
+        jobs = call(f"repos/{REPO}/actions/runs/{run}/jobs?per_page=100")["jobs"]
+        if info["conclusion"] == "startup_failure":
+            raise RuntimeError("GitHub không cho lượt build khởi động. Lý do nằm trong mục Annotations: " + info["html_url"])
+        job = next((j for j in jobs if "(ios" in j["name"]), None)
+        state = (job["conclusion"] or job["status"]) if job else info["status"]
+        if state != seen:
+            say("iOS: " + state)
+            seen = state
+        if (job and job["conclusion"] not in (None, "success")) or (not job and info["status"] == "completed"):
+            raise RuntimeError("Build iOS không thành công: " + (job or info)["html_url"])
+        time.sleep(30)
+    raise RuntimeError("Quá thời gian chờ build. Chạy lại lệnh để chờ tiếp.")
+
+
+def download(item, sha):
+    say(f"Tải IPA {item['size_in_bytes'] / 1e6:.1f} MB")
+    data = call(f"repos/{REPO}/actions/artifacts/{item['id']}/zip", raw=True)
+    if item.get("digest") and item["digest"] != "sha256:" + hashlib.sha256(data).hexdigest():
+        raise RuntimeError("File tải về không khớp SHA-256 của GitHub.")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        meta, ipa = json.loads(archive.read("artifact.json")), archive.read(IPA)
+    if (meta["platform"], meta["client_sha"], meta["sha256"]) != ("ios", sha, hashlib.sha256(ipa).hexdigest()):
+        raise RuntimeError("IPA không đúng commit hoặc SHA-256.")
+    BUILDS.mkdir(mode=0o700, exist_ok=True)
+    path = BUILDS / (sha + ".ipa")
+    path.with_suffix(".part").write_bytes(ipa)
+    os.replace(path.with_suffix(".part"), path)
+    say(f"Bản {meta['version']}, server {meta['origin']}")
+    return path
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="kt-ios-game", description=__doc__)
+    parser.add_argument("ref", nargs="?", default="master", help="nhánh, commit hoặc số PR (mặc định: master)")
+    parser.add_argument("--file", type=Path, help="cài luôn một IPA có sẵn, không gọi GitHub")
+    parser.add_argument("--download-only", action="store_true", help="chỉ build và tải về, không cài")
+    parser.add_argument("--status", action="store_true", help="xem hạn chữ ký và lần cài gần nhất")
+    args = parser.parse_args()
+    renew = [sys.executable, str(D / "renew.py")]
+    if args.status:
+        return subprocess.run([*renew, "--status"]).returncode
+    path = args.file
+    if not path:
+        sha, branch = resolve(args.ref)
+        say(f"{args.ref} = {sha[:8]}")
+        path = BUILDS / (sha + ".ipa")
+        if path.exists():
+            say("Đã có sẵn IPA của commit này trên máy")
+        else:
+            run = find_run(sha)
+            if run:
+                say("Dùng lượt build có sẵn của commit này")
+            else:
+                say("Chưa có bản build, gọi GitHub Actions")
+                run = dispatch(sha, branch)
+            path = download(ios_artifact(run) or wait(run), sha)
+    if args.download_only:
+        print(path)
+        return 0
+    say("Ký và cài lên iPhone")
+    if subprocess.run([*renew, "--install", str(path)]).returncode:
+        return 1
+    cfg = json.loads((D.parent / "config.json").read_text())
+    opened = subprocess.run([str(D.parent / "ios"), "launch", "org.wayfarerlab.audit", "--udid=" + cfg["udid"],
+                             "--kill-existing"], capture_output=True)
+    say("Đã mở game" if opened.returncode == 0 else "Đã cài nhưng chưa mở được. Hãy mở khóa iPhone rồi bấm vào app.")
+    return 0
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        sys.exit(main())
+    except (RuntimeError, OSError, KeyError, ValueError, zipfile.BadZipFile) as error:
+        sys.exit(f"Lỗi: {error}")
+    except KeyboardInterrupt:
+        sys.exit("Đã dừng.")
