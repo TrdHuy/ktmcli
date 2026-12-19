@@ -6,7 +6,11 @@ permissions:
   contents: read
 jobs:
   code:
-    if: github.event_name == 'pull_request'
+    # A version pull request only changes numbers. release.yml builds it after the merge.
+    if: >-
+      github.event_name == 'pull_request' &&
+      !(github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.head_ref, 'release-version/'))
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
