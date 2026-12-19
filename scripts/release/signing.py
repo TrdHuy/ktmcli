@@ -8,7 +8,7 @@ import uuid
 import zipfile
 
 ATTEMPTS = 3
-TYPE = "application/vnd.android.package-archive"
+TYPES = {"apk": "application/vnd.android.package-archive", "aab": "application/octet-stream"}
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -17,12 +17,12 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def form(fields, name, data):
+def form(fields, kind, name, data):
     boundary = uuid.uuid4().hex
     parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
              for key, value in fields.items()]
-    parts += [f'--{boundary}\r\nContent-Disposition: form-data; name="apk"; filename="{name}"\r\n'
-              f"Content-Type: {TYPE}\r\n\r\n".encode(), data, f"\r\n--{boundary}--\r\n".encode()]
+    parts += [f'--{boundary}\r\nContent-Disposition: form-data; name="{kind}"; filename="{name}"\r\n'
+              f"Content-Type: {TYPES[kind]}\r\n\r\n".encode(), data, f"\r\n--{boundary}--\r\n".encode()]
     return b"".join(parts), "multipart/form-data; boundary=" + boundary
 
 
@@ -33,12 +33,16 @@ def entries(path):
 
 
 def sign(source, target, url, profile, metadata, key, wait=10):
-    """Write the signed copy of source to target. Retry only when the service could not answer."""
+    """Write the signed copy of source to target. Retry only when the service could not answer.
+
+    The service replaces the signature of an APK. It only accepts an AAB without one.
+    """
     if not url.startswith("https://"):
         raise ValueError("The signing service must use https")
-    body, content_type = form({"profile": profile, "metadata": json.dumps(metadata)}, source.name, source.read_bytes())
-    request = urllib.request.Request(url.rstrip("/") + "/v1/sign/android/apk", body, {
-        "X-Synclab-Api-Key": key, "Content-Type": content_type, "Accept": TYPE, "User-Agent": "Synclab-CICD/1.0"})
+    kind = source.suffix[1:]
+    body, content_type = form({"profile": profile, "metadata": json.dumps(metadata)}, kind, source.name, source.read_bytes())
+    request = urllib.request.Request(url.rstrip("/") + "/v1/sign/android/" + kind, body, {
+        "X-Synclab-Api-Key": key, "Content-Type": content_type, "Accept": TYPES[kind], "User-Agent": "Synclab-CICD/1.0"})
     opener = urllib.request.build_opener(NoRedirect)
     for attempt in range(1, ATTEMPTS + 1):
         try:

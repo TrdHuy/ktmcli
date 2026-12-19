@@ -6,6 +6,8 @@ out/
 *.p12
 *.mobileprovision
 *.apk
+*.aab
+/client/android/
 *.ipa
 *.dll
 .env*

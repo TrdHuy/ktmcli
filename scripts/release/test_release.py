@@ -14,7 +14,7 @@ SETTINGS = (release.ROOT / release.SETTINGS).read_text()
 
 class FakeHub:
     def __init__(self):
-        self.tags, self.releases, self.calls = {}, [], []
+        self.tags, self.releases, self.calls, self.manifests = {}, [], [], []
 
     def api(self, repo, endpoint, verb="GET", payload=None):
         self.calls.append((verb, endpoint))
@@ -49,6 +49,8 @@ class FakeHub:
         item = next(entry for entry in self.releases if entry["tag_name"] == tag)
         for path in map(Path, paths):
             data = path.read_bytes()
+            if path.name == release.MANIFEST:
+                self.manifests.append(data)
             item["assets"].append({"name": path.name, "state": "uploaded", "size": len(data),
                                    "digest": "sha256:" + hashlib.sha256(data).hexdigest()})
         return ""
@@ -77,6 +79,9 @@ class ReleaseTests(unittest.TestCase):
                       "sha256": hashlib.sha256(platform.encode()).hexdigest()}
             if platform == "android":
                 record["signer_sha256"] = "d" * 64
+                (folder / release.BUNDLE).write_bytes(b"bundle")
+                record["bundle"] = {"name": release.BUNDLE, "bytes": 6, "signer_sha256": "d" * 64,
+                                    "sha256": hashlib.sha256(b"bundle").hexdigest()}
             record.update(changes.get(platform, {}))
             (folder / "artifact.json").write_text(json.dumps(record))
         return root
@@ -98,11 +103,17 @@ class ReleaseTests(unittest.TestCase):
         item = self.hub.releases[0]
         self.assertFalse(item["draft"])
         self.assertEqual(self.hub.tags[self.tag], SHA)
-        self.assertEqual({asset["name"] for asset in item["assets"]}, {*release.FILES.values(), release.MANIFEST})
+        self.assertEqual({asset["name"] for asset in item["assets"]}, {*release.FILES.values(), release.BUNDLE, release.MANIFEST})
+        manifest = json.loads(self.hub.manifests[-1])
+        # The parent repository refuses a manifest whose assets are not exactly these three.
+        self.assertEqual([record["name"] for record in manifest["assets"]], list(release.FILES.values()))
+        self.assertEqual([record["name"] for record in manifest["store_assets"]], [release.BUNDLE])
         self.assertIn("Thay đổi từ product_v0.9.0.0", item["body"])
         self.assertEqual(release.pin("o/r", SHA)["ready"], "false")
         with self.assertRaisesRegex(ValueError, "Bump the version"):
             release.pin("o/r", "b" * 40)
+        item["assets"] = [asset for asset in item["assets"] if asset["name"] != release.BUNDLE]
+        self.assertEqual(release.pin("o/r", SHA)["ready"], "false", "releases without an AAB stay usable")
         item["assets"].pop()
         with self.assertRaisesRegex(ValueError, "incomplete"):
             release.pin("o/r", SHA)
@@ -119,7 +130,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_wrong_players_never_create_a_tag(self):
         for changes, message in (({"ios": {"version": "9.9.9.9"}}, "does not belong"), ({"web": {"sha256": "0" * 64}}, "checksum"),
-                                 ({"android": {"signer_sha256": ""}}, "release key"), ({"web": {"origin": "http://other/"}}, "origins")):
+                                 ({"android": {"signer_sha256": ""}}, "release key"),
+                                 ({"android": {"bundle": {}}}, "AAB is missing"), ({"android": {"signer_sha256": "e" * 64}}, "different keys"), ({"web": {"origin": "http://other/"}}, "origins")):
             with self.assertRaisesRegex(ValueError, message):
                 release.publish("o/r", SHA, self.artifacts(**changes), "7")
         self.assertFalse(self.hub.tags or self.hub.releases)
