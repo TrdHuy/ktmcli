@@ -1225,7 +1225,8 @@ func sync_residents(session_data:Dictionary):
 	if not session_data.has("residents"):
 		return
 	var changes:Array = sprite_index.sync(residents,session_data.get("npc_states"),
-		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0))
+		session_data.get("population",{}).has("units"),session_data.get("npc_revision",0),
+		magic.allows_aura(session_data.get("rate",0.0)))
 	display_queue.sync_npcs(residents,sprite_index.retired)
 	if sprite_index.retired:
 		sprite_index.retire_effects(magic.auras,hits,other_actions)
