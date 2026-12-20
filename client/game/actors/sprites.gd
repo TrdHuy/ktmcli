@@ -1,8 +1,8 @@
 extends Node2D
 
 # World prefabs anchor the model at (-160, -120) in Y-up coordinates.
-# Existing sheets encode (-160, +140) in canvas space. Only body layers
-# and their afterimages need this correction. Keep the shared poses intact.
+# Existing sheets encode (-160, +140) in canvas space. Body layers, trails and
+# attached effects share the same model anchor. Keep the shared poses intact.
 const MODEL_OFFSET := Vector2(0,120-140)
 
 var player_clips := {}
@@ -235,11 +235,17 @@ func _draw():
 			var frame:int = leader_frame(model,clip)
 			actor(action,clip.poses[frame],focus,"" if state.get("role_headers",false) else title,Color("a8efff"),false,state.get("tint",Color.WHITE),state.get("lift",0.0))
 
+static func effect_position(effect:Dictionary,origin:Vector2) -> Vector2:
+	var box:Array = effect.rect
+	var factor:float = effect.get("scale",1.0)
+	var anchor := MODEL_OFFSET if effect.has("owner") else Vector2(160,-140)
+	return origin+effect.point*Vector2(1,-1)+(Vector2(box[4],box[5])+anchor)*factor
+
 func draw_effect(effect:Dictionary,origin:Vector2):
 	var box:Array = effect.rect
 	var size := Vector2(box[2],box[3])
 	var factor:float = effect.get("scale",1.0)
-	var point:Vector2 = origin+effect.point*Vector2(1,-1)+Vector2(box[4]+160,box[5]-140)*factor
+	var point := effect_position(effect,origin)
 	draw_texture_rect_region(effect.image,Rect2(point,size*factor),Rect2(Vector2(box[0],box[1]),size),effect.tint)
 
 static func whole(value) -> bool:

@@ -849,6 +849,7 @@ func check_updates_gear():
 	check_bursts()
 	check_flights()
 	check_ground_fx()
+	check_quest_anchors()
 	check_auras()
 	check_cast_fx()
 	check_level_fx()
@@ -5731,6 +5732,37 @@ func check_ground_fx():
 	assert(magic.motion.size()==1)
 	magic.advance(1.0,{})
 	assert(not magic.motion)
+
+func check_quest_anchors():
+	const Sprites = preload("res://game/actors/sprites.gd")
+	var actors = preload("res://game/actors/sprite_index.gd").new()
+	var magic = preload("res://game/actors/magic.gd").new()
+	var rows := {1:{1:1,2:77,5:8620,6:3260}}
+	# First poses of main, side and daily markers, including the atlas model offset.
+	var poses := {11:[1,1,59,64,-31,-150],12:[1,1,64,64,-33,-150],
+		67:[1,1,59,62,-30,-160],68:[1,1,64,64,-32,-160],
+		56:[1,1,61,63,-30,-150],57:[1,1,64,64,-33,-155]}
+	var task := 0
+	for id in poses:
+		task += 1
+		for mark in actors.sync(rows,[{1:77,2:task}],true):
+			magic.aura(mark,0,60)
+		var job:Dictionary = magic.take()
+		assert(job.id==id)
+		magic.complete(job,{"loop":true,"ground":false,"image":null,"frames":[poses[id]]})
+		var points := {}
+		actors.append_points(points,{},{},{})
+		var layers:Array = magic.overlays(points,false,0.01)
+		assert(layers.size()==1)
+		for origin in [Vector2.ZERO,Vector2(-140,60)]:
+			var corner := Sprites.effect_position(layers[0],origin)
+			var expected:Vector2 = origin+Vector2(8620,-3260)+Vector2(poses[id][4],poses[id][5]-20)
+			assert(corner==expected,"Quest marker %d at %s, expected %s" % [id,corner,expected])
+	# Independent projectiles and the half-size walking target retain their own pivot.
+	var free_fx := {"point":Vector2(20,10),"rect":[0,0,64,64,-192,108]}
+	assert(Sprites.effect_position(free_fx,Vector2.ZERO)==Vector2(-12,-42))
+	free_fx.scale = 0.5
+	assert(Sprites.effect_position(free_fx,Vector2.ZERO)==Vector2(4,-26))
 
 func check_auras():
 	const Proto = preload("res://infra/network/driver/proto.gd")
