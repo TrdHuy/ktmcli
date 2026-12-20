@@ -15,6 +15,7 @@ var by_template := {}
 var states := []
 var revision := 0
 var marks := {}
+var deferred_marks := false
 var retired := {}
 
 var marked := 0
@@ -30,6 +31,7 @@ func clear():
 	states.clear()
 	revision = 0
 	marks.clear()
+	deferred_marks = false
 	retired.clear()
 
 # The visible player table contains both roles and bots. Only the same
@@ -67,12 +69,12 @@ func same_population(rows:Dictionary) -> bool:
 			return false
 	return true
 
-func sync(rows:Dictionary,tasks,changed:bool,current:=0) -> Array:
+func sync(rows:Dictionary,tasks,changed:bool,current:=0,allow_new_marks:=true) -> Array:
 	if retired:
 		retired.clear()
 	var rebuild := (changed or rows.size()!=residents.size()) and not same_population(rows)
 	var latest:Array = tasks if tasks is Array else []
-	if not rebuild and revision==current and latest==states:
+	if not rebuild and revision==current and latest==states and not (deferred_marks and allow_new_marks):
 		return []
 	revision = current
 	if rebuild:
@@ -96,12 +98,18 @@ func sync(rows:Dictionary,tasks,changed:bool,current:=0) -> Array:
 	for task in states:
 		if not saved.has(task[1]):
 			saved[task[1]] = task[2]
+	deferred_marks = false
 	var next := {}
 	for id in residents:
 		var npc:Dictionary = residents[id]
 		var state:int = npc.get("scene_task",saved.get(npc[2],0))
 		if state>0 and state<MARKS.size():
-			next[id] = MARKS[state]
+			# A slow frame can remove stale marks, but cannot start new auras.
+			# Re-evaluate the latest state once rendering recovers.
+			if allow_new_marks or (not retired.has(id) and marks.get(id)==MARKS[state]):
+				next[id] = MARKS[state]
+			else:
+				deferred_marks = true
 	var delta := []
 	for id in marks:
 		if retired.has(id) or marks[id]!=next.get(id):

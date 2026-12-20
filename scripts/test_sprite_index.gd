@@ -74,6 +74,22 @@ func verify():
 	data.rate = 20
 	game.creature_step(data,0.1)
 	assert(game.magic.auras.is_empty())
+	# A slow entry frame must not consume the only quest update.
+	data.rate = 21
+	game.creature_step(data,0.1)
+	assert(game.magic.auras.has(Vector2i(BASE+6,11)))
+	var attached:Dictionary = game.magic.auras[Vector2i(BASE+6,11)]
+	game.creature_step(data,0.1)
+	assert(is_same(attached,game.magic.auras[Vector2i(BASE+6,11)]))
+	data.rate = 20
+	driver.update_npc_states(153,"42:2".to_utf8_buffer())
+	game.creature_step(data,0.1)
+	assert(game.magic.auras.is_empty())
+	driver.update_npc_states(153,"42:0".to_utf8_buffer())
+	game.creature_step(data,0.1)
+	data.rate = 21
+	game.creature_step(data,0.1)
+	assert(game.magic.auras.is_empty())
 	var spawn := {"peer":6,"spawn":Vector2(40,40),"direction":0,"speed":1,"sex":0,"hp":1,"name":"A"}
 	game.update_player(spawn)
 	game.relations.target = 6

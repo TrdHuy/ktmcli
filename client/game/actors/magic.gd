@@ -261,12 +261,15 @@ func monster_rank(owner:int,kind:int,rate:float):
 		_: return
 	aura({1:owner,3:effect,5:-1,7:1},0,rate)
 
+func allows_aura(rate:float) -> bool:
+	return rate>20
+
 func aura(row:Dictionary,now:int,rate:float):
 	var id := Vector2i(row[1],row[3])
 	auras.erase(id)
 	if row[7]==0:
 		return
-	if rate<=20 or auras.size()>=AURA_LIMIT:
+	if not allows_aura(rate) or auras.size()>=AURA_LIMIT:
 		return
 	var key := request(row[3],"Aura",0)
 	var age := 0.0
@@ -364,7 +367,7 @@ func decorate(owner:int,effect:int,rate:float,monster:=false):
 			if clips.get(old.key,{}).get("loop",false):
 				return
 		auras.erase(id)
-	if rate<=20 or auras.size()>=AURA_LIMIT:
+	if not allows_aura(rate) or auras.size()>=AURA_LIMIT:
 		return
 	var job := {"key":request(effect,"Aura",0),"age":0.0,"time":-1.0,"cast":true,"monster_cast":monster}
 	if old:
