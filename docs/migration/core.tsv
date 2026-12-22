@@ -257,6 +257,7 @@ client/infra/network/driver/scene_updates.gd	M5	ktmcore/state	INTEGRATED	native/
 client/infra/network/driver/server_history.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_roles.gd | ktmcore 9d698204 | 2d6ae0fe · native/check_runtime.sh roles	Assets/Scripts/FSPlay/KiemVu/PlatformUserLogin.cs
 client/infra/network/driver/server_switch.gd	M4	ktmcore/session	INTEGRATED	docs/migration/core-m3.md · d8387ed | QA: server_switch · docs/migration/core-runtime.md	-
 client/infra/network/driver/session.gd	M4	ktmcore/session	INTEGRATED	KtmIngest, KtmAccounts, KtmLifecycle · scripts/test_core_session.gd scripts/test_access.py | 6df97c13 · phần HTTP, socket và gọi driver gameplay giữ ở client · native/check_runtime.sh session	Assets/Scripts/FSPlay/GameEngine/Data/GData.cs|Assets/Scripts/FSPlay/GameEngine/Network/GameInstance.cs|Assets/Scripts/FSPlay/GameEngine/Network/Session.cs|Assets/Scripts/FSPlay/GameEngine/Network/TCPCmdHandler.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Load.cs|Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Network.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_Network.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_GMCommand.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Map.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Notification.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Revive.cs|Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_RoleAttributes.cs
+client/infra/network/driver/spectator_link.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/network/driver/shells.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/e5d700372626ce81b4cfe7f055c74b9e6fa268e5 | docs/migration/core-m3.md | native/check_runtime.sh welfare · ktmcore 9ae95acd	-
 client/infra/network/driver/shop.gd	M3	ktmcore/protocol	INTEGRATED	scripts/test_core_shop.gd | ktmcore 727c9d3 | ba1fbba5 · native/check_runtime.sh shop	Assets/Scripts/FSPlay/KiemVu/Network/KT_TCPHandler_Shop.cs
 client/infra/network/driver/sign_in.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
@@ -839,6 +840,7 @@ scripts/test_scene_objects.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_packages.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_pools.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_transfer.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_spectator.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_updates.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_sdk_http.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_select_item.gd	M10	ktmcli/tests	TODO	-	-

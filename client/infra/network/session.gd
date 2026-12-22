@@ -4,6 +4,8 @@ var bag_requests := preload("res://infra/network/driver/core_bag_request.gd").ne
 # Internal steps write state. An outside write to phase (a test or host
 # restore) is passed to the core as an override.
 var state := "guest"
+# Chế độ khán giả: chỉ đặt bởi thao tác "watch".
+var spectating := false
 var phase:String:
 	get:
 		return state
@@ -74,6 +76,12 @@ func take_switch() -> bool:
 	return true
 
 func snapshot() -> Dictionary:
+	# A spectator receives the bot's 104 instead of answering one itself.
+	# Its first map loads like the region after a transfer.
+	var spectator_entered := false
+	if spectating and phase=="entering" and driver.role_id>0 and driver.map_id>0 and not driver.catching_up:
+		spectator_entered = life.entered(true,driver.map_id,int(driver.spawn.x),int(driver.spawn.y))
+		settle("watch")
 	var checked:bool = phase in ["roster","creation"] or (phase=="entering" and driver.gate.waiting)
 	var connected:bool = driver.check_role_connection() if checked else true
 	report_flags()
@@ -92,6 +100,7 @@ func snapshot() -> Dictionary:
 	elif phase=="playing" and not driver.active:
 		state = "disconnected" if driver.resume_state.has("role") else "lost"
 		print("SESSION_LOST")
+	transfer = transfer or spectator_entered
 	settle("snapshot")
 	var progress:Dictionary = driver.progress_event
 	driver.progress_event = {}
@@ -134,7 +143,7 @@ func snapshot() -> Dictionary:
 	driver.forge_results = []
 	var windows:Array = driver.windows
 	driver.windows = []
-	return {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"warehouse":driver.warehouse.snapshot(driver.character),"has_stall":not driver.stalls.mine.is_empty(),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
+	var data := {"money":driver.character.get(7,0),"locked":driver.character.get(41,0),"windows":windows,"forge_results":forge_results,"standing":driver.character.get(59),"wealth":driver.character.get(60,0),"prestige":driver.character.get(47,0),"honor":driver.character.get(46,0),"honors":driver.character.get(63),"chosen":driver.character.get(64,-1),"energy":[driver.character.get(23,0),driver.character.get(22,0)],"trades":driver.character.get(56),"production":production,"profiles":profiles,"pk_value":driver.character.get(11,0),"warehouse":driver.warehouse.snapshot(driver.character),"has_stall":not driver.stalls.mine.is_empty(),"nearby":driver.peers,"members":driver.team.members,"group_size":driver.team.members.size(),"group_id":driver.team.id,
 		"gm_auth":driver.character.get(43,0),"editor_ready":driver.can_submit_editor(),
 		"aura_key":driver.character.get(31,""),
 		"trade":driver.trade.snapshot(driver.role_id,driver.peers) if phase=="playing" else {},
@@ -176,8 +185,33 @@ func snapshot() -> Dictionary:
 		"villages":driver.villages.duplicate() if phase=="creation" else [],
 		"role_error":driver.gate.message,"role_title":driver.gate.title,
 		"failure":driver.failure,"failure_title":driver.failure_title,"enabled":true,"choices":driver.choices() if phase=="roster" else [],"vitals":driver.vitals(),"rewards":driver.drain_notices(),"phase":phase,"role":driver.role_id,"spawn":driver.spawn,"name":driver.role_name}
+	if spectating:
+		spectator_view(data)
+	return data
+
+# Panels and prompts opened for the bot itself stay closed for a spectator.
+const SPECTATOR_HIDDEN := ["windows","forge_results","production","profiles","people","tokens","shop","trade",
+	"stall","guild","family","mail","friends","welfare","prompt","challenge","dialog","boards","duel_result",
+	"territory_replies","owners","specials","bonus_updates","attackers"]
+
+func spectator_view(data:Dictionary):
+	for key in SPECTATOR_HIDDEN:
+		match typeof(data[key]):
+			TYPE_ARRAY:
+				data[key] = []
+			TYPE_DICTIONARY:
+				data[key] = {}
+			_:
+				data[key] = null
+	if not data.revival.has("close"):
+		data.revival = {}
+	data.welfare_reply = 0
+	data.editor_ready = false
+	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end}
 
 func perform(op:String,data:Dictionary):
+	if spectating:
+		return
 	const Modify = preload("res://infra/network/driver/bag_modify.gd")
 	if op in ["use_items","warehouse"] and data.has("item") and not Modify.current(data.item,driver.character):
 		return
@@ -579,6 +613,12 @@ func perform(op:String,data:Dictionary):
 			else:
 				state = role_failure()
 			settle("entered")
+		"watch":
+			if phase!="guest":
+				return
+			phase = "entering"
+			spectating = true
+			driver.spectate(data.get("route"),data.get("ticket"))
 		"leave":
 			life.leave()
 			driver.drop()
@@ -591,7 +631,11 @@ func pending_map() -> int:
 func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
 	if phase!="loading_region":
 		return
-	var played:bool = loaded and await driver.begin_play()
+	var played := false
+	if loaded and spectating:
+		played = driver.resume_spectating()
+	elif loaded:
+		played = await driver.begin_play()
 	life.finish_region(loaded,played,missing_pack,not map_error.is_empty())
 	if not played:
 		driver.drop()
@@ -605,7 +649,7 @@ func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
 	print("ENTER_OK map=",driver.map_id," spawn=",driver.spawn)
 
 func account_request(action:String,data:Dictionary) -> Dictionary:
-	if phase not in ["guest","lost"]:
+	if spectating or phase not in ["guest","lost"]:
 		return {}
 	return await driver.account_request(action,data)
 

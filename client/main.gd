@@ -47,6 +47,10 @@ func _ready():
 				print("QA_PICKER_SCROLLED"),CONNECT_ONE_SHOT)
 	game.trip.diagnostics = infra.trace_portals()
 	var config:Dictionary = flow.config(infra.origin())
+	# The host page chooses spectator mode before the content check starts.
+	if flow.watch(infra.watch_request())=="watch":
+		game.spectating = true
+		print("WATCH_MODE")
 	var initial:Dictionary = infra.first_screen(config.app_version)
 	ui.first_screen.present(initial)
 	infra.perf.mark("first_screen")
@@ -78,6 +82,8 @@ func forget_click(index:int):
 	contact_pick.touches.erase(index)
 
 func _input(event):
+	if flow.spectating:
+		return
 	# A Control can consume the press before _unhandled_input sees it.
 	if event is InputEventScreenTouch:
 		# Release the owning finger even if a Control consumes the event.
@@ -108,7 +114,7 @@ func over_world_controls(point:Vector2) -> bool:
 	return game.pad.over_controls(point,view,game.pad_margin)
 
 func _unhandled_input(event):
-	if ui.admin_visible():
+	if flow.spectating or ui.admin_visible():
 		return
 	if not started or ui.cover.visible or not ui.in_scene:
 		return
@@ -183,7 +189,7 @@ func skill_on_button(slot:int) -> int:
 	return slots[slot].get("id",-1) if slot>=0 and slot<slots.size() else -1
 
 func handle_skill_button(action:Dictionary):
-	if not action or not game.online or game.frozen or ui.cover.visible:
+	if flow.spectating or not action or not game.online or game.frozen or ui.cover.visible:
 		return
 	if action.has("edit"):
 		ui.hotkeys.open(game.bindings(auto_context))
@@ -654,7 +660,9 @@ func observe_browser():
 	var popup:bool = ui.client_dialog.is_visible_in_tree() and not ui.client_dialog.current.get("welcome",false)
 	if popup or ui.message_box.is_visible_in_tree():
 		ids.append("dialog")
-	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
+	# A spectator page reads the label it shows, e.g. "Đang xem: <tên bot>".
+	var extra := {"spectator":ui.spectator.text if ui.spectator.visible else ""} if flow.spectating else {}
+	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character,extra)
 
 func show_login_wait(stage:String):
 	if stage==flow.login_wait:
@@ -745,6 +753,8 @@ func _process(delta):
 		game.open(assets)
 		ui.open(assets.textures.duplicate())
 		started = true
+		if flow.spectating:
+			infra.perform("watch",flow.spectator)
 		infra.perf.finish("login_ui_ready")
 		RenderingServer.frame_post_draw.connect(first_frame,CONNECT_ONE_SHOT)
 		RenderingServer.frame_post_draw.connect(frame)
@@ -857,6 +867,8 @@ func _process(delta):
 	if session.phase=="authenticating":
 		show_login_wait(session.get("login_wait","login"))
 	show_scene_retry(session.phase,session.get("loading",{}))
+	if flow.spectating:
+		show_spectator(session.get("spectator",{}))
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()
 		if warning:
@@ -883,7 +895,7 @@ func _process(delta):
 			ui.rewards.push(item,game.icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
 	if not session.bag_events.is_empty():
 		var changes:Dictionary = game.refresh_bag(session.goods,session.bag_events)
-		if session.phase=="playing" and changes.stop:
+		if session.phase=="playing" and changes.stop and not flow.spectating:
 			send_motion(changes.stop)
 		for text in changes.messages:
 			ui.notice(text)
@@ -904,7 +916,7 @@ func _process(delta):
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():
 		ui.notice(session.portal_error)
-	if session.phase=="playing" and map_entry.started<0:
+	if session.phase=="playing" and map_entry.started<0 and not flow.spectating:
 		var gate:Dictionary = game.portal(delta,session.vitals.get("level",0))
 		if gate.has("warning"):
 			ui.notice(gate.warning)
@@ -915,13 +927,13 @@ func _process(delta):
 	game.steer(session.vitals,session.steering,session)
 	if session.phase=="playing":
 		game.begin_actor_frame(delta)
-	if session.phase=="playing" and game.display_queue.due(game.local_actor) and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
+	if not flow.spectating and session.phase=="playing" and game.display_queue.due(game.local_actor) and map_entry.started<0 and session.revival.is_empty() and session.vitals.has("values"):
 		if ui.revival.sync_health(game.alive,game.tables.maps,game.map_id,game.hero):
 			game.interrupt_activity()
 	game.loot.selling = session.get("has_stall",false)
 	game.stalls(session.nearby,session.get("own_stall",""))
 	var picked_stall:int = ui.stall_labels.take()
-	if picked_stall and session.phase=="playing" and not game.frozen:
+	if picked_stall and session.phase=="playing" and not game.frozen and not flow.spectating:
 		process_vendor(game.visit_vendor(picked_stall))
 	if session.phase=="playing":
 		refresh_nearby(session,delta)
@@ -931,7 +943,7 @@ func _process(delta):
 	var talk:int = ui.npc_talk.take()
 	if talk:
 		contact_pick.cancel()
-	var contact:Dictionary = contact_pick.step(game,session,Time.get_ticks_msec())
+	var contact:Dictionary = {} if flow.spectating else contact_pick.step(game,session,Time.get_ticks_msec())
 	if contact.has("npc") or (contact.has("path") and not contact_pick.pending.get("gather",true)):
 		monster_pick.stop()
 		game.relations.target = 0
@@ -954,10 +966,14 @@ func _process(delta):
 		if ui.book.selected:
 			ui.book.show_detail(game.book_detail(ui.book.selected.id))
 	if session.phase=="playing":
-		var combat_now := Time.get_ticks_msec()
 		var reply:Dictionary = game.receive_casts(session)
-		if reply.has("warning"):
+		if reply.has("warning") and not flow.spectating:
 			ui.notice(reply.warning)
+	# A spectator draws the bot and its world. Automation stays with the bot.
+	if session.phase=="playing" and flow.spectating:
+		game.creature_step(session,delta)
+	elif session.phase=="playing":
+		var combat_now := Time.get_ticks_msec()
 		var assist:Dictionary = game.camp_support(session,combat_now)
 		if assist.has("notice"):
 			ui.notice(assist.notice)
@@ -1157,7 +1173,7 @@ func _process(delta):
 		# A begin reply resets the progress bar for one frame.
 		crafting.advance(delta)
 		crafting.observe(session)
-		if crafting.automatic and crafting.ready:
+		if crafting.automatic and crafting.ready and not flow.spectating:
 			send_recipe()
 		ui.crafting.update_status(crafting.status())
 	if session.phase=="playing":
@@ -1183,7 +1199,7 @@ func _process(delta):
 			if ui.profile.standing.visible:
 				ui.profile.standing.refresh(game.tables.get("reputation",[]),session.standing,session.prestige,session.honor,session.wealth)
 	game.speed = session.speed
-	if session.phase=="playing" and game.ground.pending:
+	if session.phase=="playing" and game.ground.pending and not flow.spectating:
 		var move:Dictionary = game.check_ground(Time.get_ticks_msec(),session.has_stall)
 		if move.has("path"):
 			contact_pick.cancel()
@@ -1193,7 +1209,7 @@ func _process(delta):
 			send_motion(move)
 		elif move.has("warning"):
 			ui.notice(move.warning)
-	if session.phase=="loading_region" or (session.phase=="playing" and map_entry.started<0):
+	if not flow.spectating and (session.phase=="loading_region" or (session.phase=="playing" and map_entry.started<0)):
 		var action:Dictionary = game.progress(session.rejection)
 		quest_feedback(action)
 		if action.has("goal"):
@@ -1215,7 +1231,7 @@ func _process(delta):
 	var ids:Array = game.advance(delta,infra.stats(),safe_margin)
 	if infra.perf.waiting_for_move and session.phase=="playing":
 		infra.perf.movement(game.hero)
-	if session.phase=="playing":
+	if session.phase=="playing" and not flow.spectating:
 		infra.perform("location",{"point":game.hero})
 		var quick:Dictionary = quick_items.tick(session,game.items,game.icons,game.alive and game.conditions.action_allowed(),ui.quick_items.drain())
 		ui.quick_items.display(quick,ui.hud.textures)
@@ -1233,7 +1249,7 @@ func _process(delta):
 	elif session.phase in ["roster","disconnected"]:
 		quick_items.clear()
 	ui.network_info(session.ping if session.phase=="playing" else -1,session.responses,session.rate,session.charge)
-	if session.phase=="playing":
+	if session.phase=="playing" and not flow.spectating:
 		var vendor:int = game.reached_vendor()
 		if vendor:
 			infra.perform("stall",{"action":7,"id":vendor})
@@ -1258,7 +1274,7 @@ func _process(delta):
 	if not request.is_empty():
 		load_actor(request)
 	game.loot.selling = session.has_stall
-	var shortcut:Dictionary = npc_shortcut.step(game,Time.get_ticks_msec(),talk,session.phase=="playing",session.has_stall)
+	var shortcut:Dictionary = {} if flow.spectating else npc_shortcut.step(game,Time.get_ticks_msec(),talk,session.phase=="playing",session.has_stall)
 	ui.npc_talk.display(npc_shortcut.target,ui.nearby.launch.visible and ui.nearby.visible and not ui.dialogue.visible and not ui.bag.visible and not ui.local_map.visible)
 	if shortcut.has("path") or shortcut.has("npc"):
 		monster_pick.stop()
@@ -1270,7 +1286,7 @@ func _process(delta):
 		infra.perform("talk",shortcut)
 	elif shortcut.has("warning"):
 		ui.notice(shortcut.warning)
-	var arrived:Dictionary = game.arrival(Time.get_ticks_msec(),session.get("has_stall",false))
+	var arrived:Dictionary = {} if flow.spectating else game.arrival(Time.get_ticks_msec(),session.get("has_stall",false))
 	if not arrived.is_empty():
 		if arrived.has("path"):
 			send_motion(arrived)
@@ -1322,6 +1338,15 @@ func _process(delta):
 			print("MAP_PRESENTED map=",game.map_id," wait_ms=",elapsed)
 		elif infra.perf.active:
 			infra.perf.blocked_by(map_entry.blocker)
+
+var spectator_notice := ""
+
+func show_spectator(data:Dictionary):
+	ui.show_spectator(data)
+	var ended:String = data.get("ended","")
+	if ended and ended!=spectator_notice:
+		spectator_notice = ended
+		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(ended,"Kết thúc xem",{}))
 
 func first_frame():
 	infra.report_frame()

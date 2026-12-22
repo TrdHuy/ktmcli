@@ -8,11 +8,30 @@ var phase := "guest"
 var login_wait := ""
 var role := 0
 var bridge := KtmSession.new()
+# Chế độ khán giả: không SDK, không đăng nhập, không chọn role. Chỉ còn các
+# thao tác xem tại chỗ, không có thao tác nào gửi gói game hay HTTP.
+const SPECTATOR_OPS := ["book","inspect_item","agenda","settings","confirm_quit","settings_quit","exit_game"]
+var spectating := false
+var spectator := {}
 
 func config(origin:String) -> Dictionary:
 	return preload("res://app/boot/config.gd").read(origin)
 
+# The host page names a watch route. Its value is checked by the link.
+func watch(request:Dictionary) -> String:
+	var route = request.get("route")
+	if spectating or not route is String or route.is_empty():
+		return ""
+	spectating = true
+	spectator = {"route":route,"ticket":request.get("ticket")}
+	return "watch"
+
 func decide(intent:Dictionary) -> String:
+	if spectating:
+		issue = ""
+		issue_title = ""
+		var op := str(intent.get("op",""))
+		return op if op in SPECTATOR_OPS else ""
 	bridge.observe(phase,role,login_wait=="role_list_sent")
 	var result:Array = bridge.decide(intent)
 	var found:String = Rules.NAME_ISSUES[result[1]]

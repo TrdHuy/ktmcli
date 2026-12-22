@@ -51,17 +51,19 @@ func remember_login():
 
 func voice_session(active:bool):
 	recorder.release()
-	var settings:Dictionary = connection.driver.settings if active else {}
+	var settings:Dictionary = connection.driver.settings if active and not connection.spectating else {}
 	voice_service.configure_session(settings)
 
 func start_voice() -> bool:
+	if connection.spectating:
+		return false
 	if OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions():
 		OS.request_permission("RECORD_AUDIO")
 		return false
 	return recorder.record()
 
 func exchange_voice(action:Dictionary) -> String:
-	if connection.phase!="playing" or action.get("op") not in ["voice_send","voice_download"]:
+	if connection.spectating or connection.phase!="playing" or action.get("op") not in ["voice_send","voice_download"]:
 		return ""
 	var driver = connection.driver
 	var role:int = driver.role_id
@@ -260,6 +262,18 @@ func trace_portals() -> bool:
 			return intent!=null and intent.getBooleanExtra("ktmRenderTrace119",false)
 	return false
 
+# Chế độ khán giả: trang host đặt window.watchRoute và window.watchTicket.
+# Vé chỉ đi tiếp vào giao thức con của WebSocket, không ghi log.
+func watch_request() -> Dictionary:
+	if not OS.has_feature("web"):
+		return {}
+	var bridge = Engine.get_singleton("JavaScriptBridge")
+	var page = bridge.get_interface("window") if bridge else null
+	if not page or not page.watchRoute is String or page.watchRoute.is_empty():
+		return {}
+	var ticket = page.watchTicket
+	return {"route":page.watchRoute,"ticket":ticket if ticket is String else null}
+
 func browser_query() -> String:
 	if OS.has_feature("web"):
 		var browser = Engine.get_singleton("JavaScriptBridge")
@@ -330,6 +344,8 @@ func take_version_warning() -> String:
 	return connection.driver.release.take_warning()
 
 func perform(op:String,data:Dictionary):
+	if connection.spectating and op!="watch":
+		return
 	if op=="login":
 		accounts.wanted = data.get("remember",false)
 	if op in ["select","create","reconnect"]:

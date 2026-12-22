@@ -1,0 +1,175 @@
+extends "res://infra/network/driver/link.gd"
+
+# Chế độ khán giả. Trang host cấp route ws:// hoặc wss:// và vé xem. Link
+# chỉ nhận: mỗi bản ghi là [u8 loại][u32 LE độ dài][nội dung]. Mọi lệnh ghi
+# trả lỗi trước khi chạm socket. Vé chỉ nằm trong bộ nhớ, không vào URL hay log.
+const PROTOCOL := "ktm-watch"
+enum Record { SERVER, BOT, LIVE, END }
+# Khung game dài tối đa 4+131071 byte. Lý do kết thúc là một dòng ngắn.
+const FRAME_LIMIT := 131075
+const REASON_LIMIT := 512
+# Byte chưa xử lý, kể cả lúc client đang tải bản đồ.
+const LIMIT := 8388608
+var channel = WebSocketPeer.new()
+var endpoint := ""
+var records:Array = []
+var queued_bytes := 0
+var pending := PackedByteArray()
+var live := false
+var refused := 0
+
+static func valid_route(route) -> bool:
+	if not route is String or route.length()>2048:
+		return false
+	var scheme := ""
+	for candidate in ["ws://","wss://"]:
+		if route.begins_with(candidate):
+			scheme = candidate
+	if scheme.is_empty():
+		return false
+	var authority:String = route.substr(scheme.length()).get_slice("/",0)
+	if authority.is_empty() or "@" in authority or "?" in authority:
+		return false
+	for ch in route:
+		if ch.unicode_at(0)<=32 or ch.unicode_at(0)>126 or ch in ["#","\\"]:
+			return false
+	return true
+
+# Mỗi giá trị giao thức con phải là token HTTP. Vé rỗng nghĩa là không có vé.
+static func valid_ticket(ticket) -> bool:
+	if ticket==null:
+		return true
+	if not ticket is String or ticket.length()>512:
+		return false
+	for ch in ticket:
+		if not (ch>="a" and ch<="z" or ch>="A" and ch<="Z" or ch>="0" and ch<="9" or ch in ["-",".","_","~"]):
+			return false
+	return true
+
+func configure(route,ticket) -> bool:
+	if state!=State.NEW or not endpoint.is_empty() or not valid_route(route) or not valid_ticket(ticket):
+		return false
+	endpoint = route
+	channel.supported_protocols = PackedStringArray([PROTOCOL,ticket] if ticket else [PROTOCOL])
+	return true
+
+func open(_port:int,now:int,_host:="") -> bool:
+	if state!=State.NEW or endpoint.is_empty():
+		return false
+	remote = "watch"
+	state = State.OPENING
+	deadline = now+FIRST_BYTE_MS
+	channel.inbound_buffer_size = 1048576
+	if channel.connect_to_url(endpoint)!=OK:
+		close("connect")
+		return false
+	return true
+
+# Đọc hết các bản tin đã tới. Bản ghi có thể nằm gọn trong một bản tin hoặc
+# trải qua nhiều bản tin; phần dư chờ bản tin sau.
+func poll(now:int) -> bool:
+	if state not in [State.OPENING,State.OPEN]:
+		return false
+	channel.poll()
+	var status:int = channel.get_ready_state()
+	if status==WebSocketPeer.STATE_OPEN:
+		state = State.OPEN
+	for i in channel.get_available_packet_count():
+		var packet:PackedByteArray = channel.get_packet()
+		if channel.get_packet_error()!=OK or channel.was_string_packet():
+			close("receive")
+			return false
+		if not receive(packet):
+			return false
+	if status>=WebSocketPeer.STATE_CLOSING:
+		close("connect" if state==State.OPENING else "eof")
+		return false
+	if deadline>=0 and now>=deadline:
+		close("connect")
+		return false
+	return true
+
+func receive(packet:PackedByteArray) -> bool:
+	if packet.is_empty():
+		return true
+	deadline = -1
+	total_received += packet.size()
+	pending.append_array(packet)
+	var offset := 0
+	while pending.size()-offset>=5:
+		var kind:int = pending[offset]
+		var size:int = pending.decode_u32(offset+1)
+		if kind>Record.END or size>(REASON_LIMIT if kind==Record.END else FRAME_LIMIT) or (kind<=Record.BOT and size<6):
+			close("receive")
+			return false
+		if pending.size()-offset<5+size:
+			break
+		var content := pending.slice(offset+5,offset+5+size)
+		offset += 5+size
+		# The live marker keeps its place between the frames around it.
+		live = live or kind==Record.LIVE
+		records.append([kind,content])
+		queued_bytes += content.size()
+		if queued_bytes>LIMIT:
+			close("full")
+			return false
+	pending = pending.slice(offset)
+	return true
+
+func take_record() -> Array:
+	if records.is_empty():
+		return []
+	var record:Array = records.pop_front()
+	queued_bytes -= record[1].size()
+	return record
+
+func draining() -> bool:
+	return false
+
+func read() -> PackedByteArray:
+	return PackedByteArray()
+
+func write(_bytes:PackedByteArray) -> Error:
+	refused += 1
+	return ERR_UNAUTHORIZED
+
+# Bản ghi đã nhận vẫn được xử lý sau khi đóng từ xa. Chủ link bỏ chúng bằng
+# discard() khi tự dừng xem.
+func close(cause:="closed"):
+	if state==State.CLOSED:
+		return
+	state = State.CLOSED
+	reason = cause
+	deadline = -1
+	pending = PackedByteArray()
+	channel.close(1000)
+
+func discard():
+	close()
+	records.clear()
+	queued_bytes = 0
+
+# Lý do hiển thị trên màn hình khi hết xem, luôn bằng tiếng Việt.
+static func end_text(cause:String,message:="") -> String:
+	if not message.is_empty():
+		var lower := message.to_lower()
+		if "chậm" in lower or "slow" in lower:
+			return "Kết nối xem bị chậm"
+		if "mất kết nối" in lower or "disconnect" in lower:
+			return "Bot mất kết nối"
+		if "không online" in lower or "offline" in lower:
+			return "Bot không online"
+		if "dừng" in lower or "stop" in lower:
+			return "Bot đã dừng"
+		var clean := ""
+		for ch in message.substr(0,120):
+			clean += ch if ch.unicode_at(0)>=32 else " "
+		return "Kết thúc xem: "+clean.strip_edges()
+	match cause:
+		"connect":
+			return "Không kết nối được kênh xem"
+		"receive":
+			return "Dữ liệu kênh xem bị lỗi"
+		"full":
+			return "Kết nối xem bị chậm"
+	return "Mất kết nối kênh xem"

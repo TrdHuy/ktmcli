@@ -19,6 +19,8 @@ var login_scene := TextureRect.new()
 var form = preload("res://ui/account/login/form.gd").new()
 var notifications = preload("res://ui/notifications.gd").new()
 var hint := Label.new()
+# Chế độ khán giả: tên bot đang xem, luôn hiện trên cảnh.
+var spectator := Label.new()
 var button := Button.new()
 var npc_talk = preload("res://ui/npc_talk.gd").new()
 var npc_preview := false
@@ -116,6 +118,14 @@ func _ready():
 	login_scene.hide()
 	for child in [login_scene,form,hint,button,network]:
 		layers.add_ui(child)
+	spectator.hide()
+	spectator.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spectator.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	spectator.add_theme_font_size_override("font_size",22)
+	spectator.add_theme_color_override("font_color",Color(1.0,0.86,0.45))
+	spectator.add_theme_color_override("font_outline_color",Color.BLACK)
+	spectator.add_theme_constant_override("outline_size",5)
+	layers.add_ui(spectator)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
 	layers.add_ui(servers)
@@ -332,6 +342,9 @@ func layout(view:Vector2,margin:=0.0):
 	notifications.action_top = INF
 	if friends.pending.is_visible_in_tree():
 		notifications.action_top = friends.pending.accept.global_position.y
+	spectator.size = Vector2(view.x*0.6,32)
+	# Below the minimap and its collapse button, above the hero.
+	spectator.position = Vector2(view.x*0.2,164)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
@@ -590,6 +603,13 @@ func show_session(data:Dictionary):
 			hint.text = ""
 		elif data.phase!="creation" and not data.get("failure","").is_empty():
 			notice(data.failure)
+
+func show_spectator(data:Dictionary):
+	var name:String = data.get("name","")
+	var ended:String = data.get("ended","")
+	spectator.visible = (in_scene and not name.is_empty()) or not ended.is_empty()
+	spectator.text = ("Đang xem: "+name if name else "Chế độ xem")+("\n"+ended if ended else "")
+	spectator.size.y = 64 if ended else 32
 
 func notice(message:String):
 	if settings.visible and message:
