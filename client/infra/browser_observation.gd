@@ -3,6 +3,8 @@ extends RefCounted
 # Read-only QA bridge. Never call session.snapshot() here: it drains gameplay events.
 var next_ms := 0
 var started := false
+# Extra fields such as the spectator label, set by main before publish.
+var extra := {}
 
 static func available() -> bool:
 	return OS.has_feature("web") and OS.is_debug_build() and not OS.has_feature("editor")
@@ -36,7 +38,7 @@ func sample(scene:String,frame:int,active:Array,playing:bool,role:Dictionary,poi
 		"x":int(point.x),"y":int(point.y),"hp":role.get(16,0),"mp":role.get(18,0),
 		"money":role.get(7,0),"boundMoney":role.get(41,0),"experience":role.get(9,0),"items":items}
 
-func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:Dictionary,extra:={}):
+func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:Dictionary):
 	if not available():
 		return
 	var bridge = Engine.get_singleton("JavaScriptBridge")

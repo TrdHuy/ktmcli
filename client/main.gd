@@ -661,8 +661,9 @@ func observe_browser():
 	if popup or ui.message_box.is_visible_in_tree():
 		ids.append("dialog")
 	# A spectator page reads the label it shows, e.g. "Đang xem: <tên bot>".
-	var extra := {"spectator":ui.spectator.text if ui.spectator.visible else ""} if flow.spectating else {}
-	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character,extra)
+	if flow.spectating:
+		web_probe.extra = {"spectator":ui.spectator.text if ui.spectator.visible else ""}
+	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
 func show_login_wait(stage:String):
 	if stage==flow.login_wait:
