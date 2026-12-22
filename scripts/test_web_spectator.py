@@ -58,11 +58,14 @@ def fixture():
             for row in rows]
 
 
-def stream():
-    """Snapshot, live map change and fights, then the bot's walk, its stop and the end."""
-    role = message({1: BOT, 2: "QA-Bot", 4: 1, 5: 12, 12: 6, 13: 7800, 14: 3400, 15: 2,
+def role(map_id, x, y):
+    return message({1: BOT, 2: "QA-Bot", 4: 1, 5: 12, 12: map_id, 13: x, 14: y, 15: 2,
                     16: 200, 17: 250, 18: 50, 19: 60, 20: 30, 21: 40, 50: 20})
-    snapshot = (record(SERVER, frame(104, role)) + record(SERVER, frame(105, b"%d:1" % BOT)) +
+
+
+def stream():
+    """Snapshot, live map change and fights, the bot's walk and stop, a new session on map 6, then the end."""
+    snapshot = (record(SERVER, frame(104, role(6, 7800, 3400))) + record(SERVER, frame(105, b"%d:1" % BOT)) +
                 record(BOT_FRAME, frame(112, message({1: BOT, 2: 6, 3: 7810, 4: 3390}))) + record(LIVE))
     rows = fixture()
     # The fixture order: 123 to map 35, monsters and fights, a 183, then 107, 166 x2 and 413.
@@ -71,8 +74,11 @@ def stream():
     fights += record(SERVER, frame(183, str(BOT).encode()))
     fights += record(SERVER, frame(119, message({1: BOT, 2: 960, 3: 910, 4: 5, 6: 180, 7: 50, 8: 30})))
     moves = b"".join(rows[walk:-1])
-    finish = rows[-1] + record(END, "bot đã dừng".encode())
-    return [snapshot, fights, moves, finish]
+    stop = rows[-1]
+    # After a quiet gap the hub sends the bot's new 104 on the same stream.
+    rejoin = record(SERVER, frame(104, role(6, 7700, 3300))) + record(
+        SERVER, frame(166, message({1: BOT, 2: 180, 3: 100, 4: 500, 5: 200, 6: 100, 7: 500})))
+    return [snapshot, fights, moves, stop, rejoin, record(END, "bot đã dừng".encode())]
 
 
 class Dashboard:
@@ -194,10 +200,21 @@ def watch(browser, server, dashboard, assets, evidence):
             page.screenshot(path=str(evidence / "watch-map-35.png"))
         print("PASS Web spectator walks the bot's 107 path to", state["x"], state["y"])
         dashboard.next(page)
-        # The 413 stops the bot back at (958, 908), then the end record arrives.
-        state = wait(page, "s.spectator.includes(arg) && s.uiIds.includes('dialog') && s.x === 958 && s.y === 908",
-                     30000, "Bot đã dừng")
-        assert state["playing"] and state["map"] == 35, state
+        state = wait(page, "s.playing && s.map === 35 && s.x === 958 && s.y === 908", 30000)
+        print("PASS Web spectator stops with the bot's 413 at", state["x"], state["y"])
+        # No message for three seconds: the small rejoin label shows, the scene stays.
+        state = wait(page, "s.spectatorNote === arg", 15000, "Bot đang vào lại game…")
+        assert state["playing"] and state["map"] == 35 and state["spectator"] == "Đang xem: QA-Bot", state
+        if evidence:
+            page.screenshot(path=str(evidence / "watch-rejoining.png"))
+        dashboard.next(page)
+        state = wait(page, "s.playing && s.map === 6 && !s.uiIds.includes('map-loading') && s.x === 7700 && s.y === 3300",
+                     150000)
+        assert state["spectatorNote"] == "" and state["hp"] == 180, state
+        print("PASS Web spectator rejoin label, then the new 104 moves the view to map 6 at", state["x"], state["y"])
+        dashboard.next(page)
+        state = wait(page, "s.spectator.includes(arg) && s.uiIds.includes('dialog')", 30000, "Bot đã dừng")
+        assert state["playing"] and state["map"] == 6, state
         if evidence:
             page.screenshot(path=str(evidence / "watch-ended.png"))
         print("PASS Web spectator end record shows", json.dumps(state["spectator"], ensure_ascii=False))

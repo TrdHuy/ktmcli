@@ -190,8 +190,8 @@ func step(connection,dashboard:Dashboard,seen:Seen):
 	dashboard.poll()
 	seen.take(connection.snapshot())
 
-func role_data() -> PackedByteArray:
-	return Proto.encode("role_data",{1:BOT,2:"QA-Bot",3:0,4:1,5:12,12:6,13:7800,14:3400,15:2,
+func role_data(map:=6,point:=Vector2i(7800,3400)) -> PackedByteArray:
+	return Proto.encode("role_data",{1:BOT,2:"QA-Bot",3:0,4:1,5:12,12:map,13:point.x,14:point.y,15:2,
 		16:200,17:250,18:50,19:60,20:30,21:40,50:20})
 
 func watch(dashboard:Dashboard,seen:Seen,ticket=TICKET):
@@ -257,7 +257,7 @@ func check_replay() -> bool:
 	assert(loaded[0][2]>0 and loaded[1][2]>0)
 	assert(driver.map_id==35 and driver.character[12]==35 and driver.role_name=="QA-Bot")
 	assert(seen.data.phase=="playing" and seen.data.name=="QA-Bot" and seen.data.local_id==BOT)
-	assert(seen.data.spectator=={"name":"QA-Bot","ended":""})
+	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","rejoining":false})
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
 	# Bot movement goes to the local leader, not to another player.
@@ -324,6 +324,44 @@ func check_catch_up() -> bool:
 	dashboard.listener.stop()
 	return true
 
+# The bot enters the game again after a quiet gap: a new 104 on another map.
+func check_rejoin() -> bool:
+	var sent := Link.total_sent
+	var dashboard := Dashboard.new()
+	var seen := Seen.new()
+	var connection = await watch(dashboard,seen)
+	var driver = connection.driver
+	var monsters:Array = fixture().filter(func(r): return r[1]==122)
+	var first := record(0,frame(104,role_data()))+record(2,PackedByteArray())
+	first += record(0,frame(122,monsters[0][2]))+record(0,frame(166,fixture()[1][2]))
+	var loaded:Array = await play(connection,dashboard,seen,first,1)
+	assert(loaded.map(func(r): return r.slice(0,2))==[[6,Vector2(7800,3400)]],str(loaded))
+	var old:Array = driver.population.monsters.keys()
+	assert(old.size()==1 and connection.phase=="playing")
+	# No message for more than three seconds: the label appears, the view stays.
+	var quiet := Time.get_ticks_msec()
+	while not seen.data.spectator.rejoining and Time.get_ticks_msec()-quiet<6000:
+		await step(connection,dashboard,seen)
+	var waited:int = Time.get_ticks_msec()-driver.socket.received_ms
+	assert(seen.data.spectator.rejoining and waited>3000 and waited<4500,str(waited))
+	assert(seen.data.phase=="playing" and seen.data.spectator.ended.is_empty() and driver.spectating)
+	seen.phases = ["playing"]
+	var second := record(0,frame(104,role_data(35,Vector2i(2218,689))))
+	second += record(0,frame(122,monsters[2][2]))
+	loaded = await play(connection,dashboard,seen,second,1)
+	assert(loaded.map(func(r): return r.slice(0,2))==[[35,Vector2(2218,689)]],str(loaded))
+	assert(seen.phases==["playing","loading_region","playing"],str(seen.phases))
+	assert(driver.map_id==35 and driver.character[12]==35 and driver.character[13]==2218 and driver.character[14]==689)
+	# The old session's monster is gone and only the new one is on map 35.
+	var now:Array = driver.population.monsters.keys()
+	assert(now.size()==1 and not old[0] in now,str(now))
+	assert(not seen.data.spectator.rejoining and seen.data.spectator.name=="QA-Bot")
+	assert(dashboard.received==0 and Link.total_sent==sent and driver.socket.refused==0)
+	print("PASS spectator rejoin after a ",waited," ms gap: map 6 to 35 at (2218, 689), old monsters cleared, 0 bytes sent")
+	connection.queue_free()
+	dashboard.listener.stop()
+	return true
+
 func check_dropped() -> bool:
 	var dashboard := Dashboard.new()
 	var seen := Seen.new()
@@ -374,7 +412,7 @@ func _initialize():
 
 # An assertion stops its check, which then returns no value.
 func verify():
-	var results := [check_rules(),check_records(),check_motion(),await check_replay(),await check_catch_up(),await check_dropped()]
+	var results := [check_rules(),check_records(),check_motion(),await check_replay(),await check_catch_up(),await check_rejoin(),await check_dropped()]
 	if results.all(func(r): return r==true):
 		print("PASS spectator")
 		quit()

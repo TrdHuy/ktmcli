@@ -17,6 +17,8 @@ var queued_bytes := 0
 var pending := PackedByteArray()
 var live := false
 var refused := 0
+# Time of the last message, to notice a quiet gap while the bot enters again.
+var received_ms := -1
 
 static func valid_route(route) -> bool:
 	if not route is String or route.length()>2048:
@@ -76,6 +78,7 @@ func poll(now:int) -> bool:
 		state = State.OPEN
 	for i in channel.get_available_packet_count():
 		var packet:PackedByteArray = channel.get_packet()
+		received_ms = now
 		if channel.get_packet_error()!=OK or channel.was_string_packet():
 			close("receive")
 			return false

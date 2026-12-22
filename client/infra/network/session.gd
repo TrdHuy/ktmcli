@@ -207,7 +207,8 @@ func spectator_view(data:Dictionary):
 		data.revival = {}
 	data.welfare_reply = 0
 	data.editor_ready = false
-	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end}
+	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end,
+		"rejoining":driver.spectator_waiting(Time.get_ticks_msec())}
 
 func perform(op:String,data:Dictionary):
 	if spectating:

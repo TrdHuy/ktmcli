@@ -21,6 +21,7 @@ var notifications = preload("res://ui/notifications.gd").new()
 var hint := Label.new()
 # Chế độ khán giả: tên bot đang xem, luôn hiện trên cảnh.
 var spectator := Label.new()
+var spectator_note := Label.new()
 var button := Button.new()
 var npc_talk = preload("res://ui/npc_talk.gd").new()
 var npc_preview := false
@@ -126,6 +127,14 @@ func _ready():
 	spectator.add_theme_color_override("font_outline_color",Color.BLACK)
 	spectator.add_theme_constant_override("outline_size",5)
 	layers.add_ui(spectator)
+	spectator_note.hide()
+	spectator_note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spectator_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	spectator_note.add_theme_font_size_override("font_size",16)
+	spectator_note.add_theme_color_override("font_outline_color",Color.BLACK)
+	spectator_note.add_theme_constant_override("outline_size",4)
+	spectator_note.text = "Bot đang vào lại game…"
+	layers.add_ui(spectator_note)
 	hud.popup.visibility_changed.connect(update_launchers)
 	network.hide()
 	layers.add_ui(servers)
@@ -345,6 +354,8 @@ func layout(view:Vector2,margin:=0.0):
 	spectator.size = Vector2(view.x*0.6,32)
 	# Below the minimap and its collapse button, above the hero.
 	spectator.position = Vector2(view.x*0.2,164)
+	spectator_note.size = Vector2(view.x*0.6,24)
+	spectator_note.position = Vector2(view.x*0.2,198)
 	hint.size = Vector2(650,38)
 	hint.position = Vector2(view.x/2-325,view.y-118 if ready_to_play else view.y/2-24)
 
@@ -610,6 +621,8 @@ func show_spectator(data:Dictionary):
 	spectator.visible = (in_scene and not name.is_empty()) or not ended.is_empty()
 	spectator.text = ("Đang xem: "+name if name else "Chế độ xem")+("\n"+ended if ended else "")
 	spectator.size.y = 64 if ended else 32
+	# A quiet gap while the bot enters the game again. Hidden once frames return.
+	spectator_note.visible = data.get("rejoining",false) and ended.is_empty()
 
 func notice(message:String):
 	if settings.visible and message:

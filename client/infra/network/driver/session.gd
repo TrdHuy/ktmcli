@@ -1978,6 +1978,9 @@ const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
 const SPECTATOR_BUDGET := 512
 const CATCH_UP_BUDGET := 4096
 const CATCH_UP_IDLE_MS := 2000
+# The bot re-enters the game after long walks or network errors. The hub keeps
+# the viewer and sends a new 104 after a quiet gap.
+const REJOIN_GAP_MS := 3000
 var spectating := false
 var spectator_end := ""
 var spectator_frames := []
@@ -2078,11 +2081,15 @@ func spectate_enter(body:PackedByteArray):
 	if role==null or role[1]<=0 or role[2]==null or role[12]<=0:
 		return
 	if not character.is_empty():
-		# The bot entered the world again. Rebuild the scene as on a map change.
+		# The bot entered the game again. Drop the old session's world and load
+		# the new map as on a map change, even when the map is the same.
 		leave_scene()
 		character.clear()
+		revival = {}
+		gate = RoleGate.new()
 		active = false
 		transfer = true
+		print("WATCH_REJOIN map=",role[12])
 	role_id = role[1]
 	role_name = role[2]
 	map_id = role[12]
@@ -2157,6 +2164,12 @@ func spectate_bot(command:int,body:PackedByteArray):
 			if place!=null and place[1]==role_id and place[2]==map_id:
 				spectator_point = Vector2(place[3],place[4])
 				steering.append({"spectator_position":spectator_point})
+
+# Live, no message for a while and no end yet: the bot is probably entering again.
+func spectator_waiting(now:int) -> bool:
+	var link = socket
+	return spectating and spectator_live and spectator_end.is_empty() and not character.is_empty() \
+		and link.state==Link.State.OPEN and link.received_ms>=0 and now-link.received_ms>REJOIN_GAP_MS
 
 func resume_spectating() -> bool:
 	if not spectating or character.is_empty() or catching_up:
