@@ -25,11 +25,20 @@ func _initialize():
 		assert(Endpoint.parse(bad).is_empty(), bad)
 	assert(Endpoint.socket_host("[::1]")=="::1" and Endpoint.socket_host("10.0.0.2")=="10.0.0.2")
 
-	# Precedence: command line, baked export setting, then the local test origin.
+	# Precedence: command line, page origin on the web, baked export setting, then the local test origin.
 	assert(Endpoint.origin(PackedStringArray())==Endpoint.DEFAULT_ORIGIN)
 	ProjectSettings.set_setting(Endpoint.SETTING,"https://prod.example.vn/")
 	assert(Endpoint.origin(PackedStringArray())=="https://prod.example.vn/")
 	assert(Endpoint.origin(PackedStringArray(["--x","--ktm-origin=http://10.1.2.3:41980/"]))=="http://10.1.2.3:41980/")
+	# A valid window.ktmOrigin wins over the baked value. Invalid ones are ignored.
+	assert(Endpoint.from_page("http://host:8798/content")=="http://host:8798/content/")
+	assert(Endpoint.from_page("https://dash.example.vn/")=="https://dash.example.vn/")
+	for bad in [null,5,"","/content/","ftp://host/","http://user@host/","http://host/?x=1","javascript:alert(1)"]:
+		assert(Endpoint.from_page(bad)=="", str(bad))
+	assert(Endpoint.page_origin()=="")
+	assert(Endpoint.origin(PackedStringArray(),Endpoint.from_page("http://192.168.1.24:8727/content/"))=="http://192.168.1.24:8727/content/")
+	assert(Endpoint.origin(PackedStringArray(),Endpoint.from_page("ftp://x/"))=="https://prod.example.vn/")
+	assert(Endpoint.origin(PackedStringArray(["--ktm-origin=http://10.1.2.3:41980/"]),"http://h/")=="http://10.1.2.3:41980/")
 	ProjectSettings.set_setting(Endpoint.SETTING,"")
 	var services = preload("res://infra/services.gd").new()
 	assert(services.origin()==Endpoint.DEFAULT_ORIGIN)

@@ -41,14 +41,15 @@ Bài test bấm nút vào game trong Chromium, kiểm tra ba lệnh tiếp theo 
 
 ## Chế độ khán giả: xem bot live (#228)
 
-Trang host đặt hai biến trên `window` trước khi tải `index.js`:
+Trang host đặt các biến sau trên `window` trước khi tải `index.js`:
 
 | Biến | Giá trị |
 | --- | --- |
 | `window.watchRoute` | URL `ws://` hoặc `wss://` của kênh xem, ví dụ `ws://192.168.1.24:8727/watch/<bot>`. Có biến này thì client vào chế độ khán giả. |
 | `window.watchTicket` | Vé xem, chỉ gồm `A-Z a-z 0-9 - . _ ~`, dài tối đa 512 ký tự. Client gửi vé trong subprotocol `["ktm-watch", vé]` và không ghi vé ra log. Có thể để `null`. |
+| `window.ktmOrigin` | Không bắt buộc. Origin tải nội dung, dạng `http://` hoặc `https://` mà `endpoint.gd` `parse()` chấp nhận, có thể kèm đường dẫn như `http://host:8798/content/`. |
 
-Địa chỉ tải tài nguyên vẫn là địa chỉ đã nhúng lúc xuất bản. Dịch vụ tài nguyên phải cho phép CORS từ origin của trang host.
+Trên web, `window.ktmOrigin` hợp lệ được ưu tiên hơn origin đã nhúng lúc xuất bản. Giá trị sai dạng bị bỏ qua và client dùng origin đã nhúng. Khi dịch vụ nội dung không trả CORS, trang host chuyển tiếp nội dung dưới cùng origin với trang rồi đặt `window.ktmOrigin` trỏ tới đường dẫn đó. Catalog và các gói chỉ dùng URL tương đối với origin: `catalog.json`, `<id>.zip`, `loading.png` và `regions/...`.
 
 Mỗi thông điệp WebSocket chứa một hoặc nhiều bản ghi `[u8 loại][u32 LE độ dài][nội dung]` theo `src/viewer/contract/viewer.hpp` của ktmbot. Loại 0 là khung server gửi bot, loại 1 là khung bot gửi lên đã bỏ XOR theo dạng `[u32 độ dài][u16 lệnh][thân]`, loại 2 đánh dấu hết ảnh chụp, loại 3 là kết thúc kèm lý do UTF-8. Client bỏ qua SDK, đăng nhập và chọn nhân vật, dựng nhân vật từ 104 đầu tiên và không gửi byte nào lên kênh xem.
 

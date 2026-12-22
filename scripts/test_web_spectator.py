@@ -16,7 +16,7 @@ from playwright.sync_api import sync_playwright
 import websockets
 
 from export_web import export
-from test_web_game import CONTENT, Site, files, local_server
+from test_web_game import Site, files, local_server
 
 HERE = Path(__file__).resolve().parent
 BOT = 200108
@@ -138,20 +138,24 @@ def watch(browser, server, dashboard, assets, evidence):
     doc = json.loads((assets / "catalog.json").read_text())
     context = browser.new_context(viewport={"width": 1280, "height": 720}, service_workers="block")
     route = "ws://127.0.0.1:%d/watch/qa-bot" % dashboard.port
-    context.add_init_script("window.watchRoute = %s; window.watchTicket = %s;" % (json.dumps(route), json.dumps(TICKET)))
+    # Content comes from the page's own origin, as a dashboard serves it without CORS.
+    page_origin = server.origin + "/data"
+    context.add_init_script("window.watchRoute = %s; window.watchTicket = %s; window.ktmOrigin = %s;" % (
+        json.dumps(route), json.dumps(TICKET), json.dumps(page_origin)))
     page = context.new_page()
     errors, logs = [], []
 
     def content(request):
         url = request.request.url
-        name = urlsplit(url).path[1:]
-        if url.startswith(CONTENT) and (name in server.paths or re.fullmatch(
+        name = urlsplit(url).path[6:]
+        if url.startswith(page_origin + "/") and (name in server.paths or re.fullmatch(
                 r"regions/(?:(?:[0-9]{1,6}|voices|music|atlas|spells|spell-audio|cast-audio|auras|previews|(?:layers|units)(?:-[A-Za-z0-9]+)?)\.json|[a-f0-9]{64}\.zip)", name)):
             server.paths.setdefault(name, assets.parent.parent / name)
-            return request.continue_(url=server.origin + "/data/" + name)
-        if url.startswith(server.origin + "/"):
+            server.content.append(name)
             return request.continue_()
-        # The SDK, voice, store and game gateway are never contacted.
+        if url.startswith(server.origin + "/") and not url.startswith(page_origin + "/"):
+            return request.continue_()
+        # The baked origin, SDK, voice, store and game gateway are never contacted.
         errors.append("unexpected request " + url.split("?")[0])
         request.abort()
 
@@ -203,7 +207,8 @@ def watch(browser, server, dashboard, assets, evidence):
         assert dashboard.received == 0, dashboard.received
         assert not errors, errors[:5]
         assert any(line.startswith("WATCH_LIVE map=6") for line in logs), logs
-        print("PASS Web spectator sent 0 bytes, subprotocol ktm-watch with the ticket, content", doc["version"])
+        assert "catalog.json" in server.content and "regions/35.json" in server.content, server.content[:8]
+        print("PASS Web spectator sent 0 bytes, subprotocol ktm-watch with the ticket, content", doc["version"], "from window.ktmOrigin", page_origin)
     except Exception:
         print("logs", logs[-12:], "errors", errors[:5], "state", page.evaluate("window.__ktmObservation"))
         raise
@@ -229,7 +234,7 @@ def main():
             export(site, os.environ["GODOT_TPZ"])
         paths, _ = files(args.assets.resolve())
         with local_server(ThreadingHTTPServer, partial(Site, directory=str(site))) as server:
-            server.calls = []
+            server.calls, server.content = [], []
             server.origin = f"http://127.0.0.1:{server.server_port}"
             server.paths = paths
             browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM"), args=["--enable-unsafe-swiftshader"])
