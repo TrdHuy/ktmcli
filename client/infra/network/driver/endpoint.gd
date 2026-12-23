@@ -9,16 +9,34 @@ const DEFAULT_ORIGIN := "http://127.0.0.1:41980/"
 const SETTING := "ktm_endpoint/origin"
 const ARGUMENT := "--ktm-origin="
 
+# Trên web, trang host có thể đặt window.ktmOrigin để tải nội dung cùng
+# origin với trang, ví dụ dashboard chuyển tiếp dịch vụ nội dung ở /content/.
+const PAGE_KEY := "ktmOrigin"
+
 # Command line first so a desktop run can target another origin without a
-# rebuild, then the value baked into an export, then the local test origin.
-static func origin(arguments:PackedStringArray=OS.get_cmdline_user_args()) -> String:
+# rebuild, then a valid page origin on the web, then the value baked into an
+# export, then the local test origin.
+static func origin(arguments:PackedStringArray=OS.get_cmdline_user_args(),page:String=page_origin()) -> String:
 	for argument in arguments:
 		if argument.begins_with(ARGUMENT):
 			return argument.substr(ARGUMENT.length())
+	if not page.is_empty():
+		return page
 	var baked = ProjectSettings.get_setting(SETTING,"")
 	if baked is String and not baked.is_empty():
 		return baked
 	return DEFAULT_ORIGIN
+
+static func page_origin() -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var bridge = Engine.get_singleton("JavaScriptBridge")
+	var page = bridge.get_interface("window") if bridge else null
+	return from_page(page.ktmOrigin if page else null)
+
+# A page value counts only when parse() accepts it as an http(s) base URL.
+static func from_page(value) -> String:
+	return parse(value).get("base","") if value is String else ""
 
 static func valid_host(host:String) -> bool:
 	if host.is_empty() or host.length()>253:

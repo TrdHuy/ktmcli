@@ -31,6 +31,37 @@ func sample_body():
 	if display and now>=display.next_ms:
 		display.report(now,get_downloaded_bytes(),get_body_size())
 
+# HTTPRequest.timeout runs on frame time. After one long frame, such as the
+# 45 s first frame of a slow phone loading the game, it fires before the
+# request even leaves, and the catalog fails with no network traffic.
+# This budget counts at most STALL_MS of each frame instead.
+const STALL_MS := 250
+var budget_ms := 0
+var last_tick := 0
+
+func start_budget(seconds:float):
+	timeout = 0
+	budget_ms = int(seconds*1000)
+	last_tick = Time.get_ticks_msec()
+	get_tree().process_frame.connect(spend_budget)
+
+func stop_budget():
+	if get_tree().process_frame.is_connected(spend_budget):
+		get_tree().process_frame.disconnect(spend_budget)
+
+func spend_budget():
+	var now := Time.get_ticks_msec()
+	budget_ms -= mini(now-last_tick,STALL_MS)
+	last_tick = now
+	if budget_ms<=0:
+		stop_budget()
+		cancel_request()
+		request_completed.emit(RESULT_TIMEOUT,0,PackedStringArray(),PackedByteArray())
+
+# The web export has no threads. A threaded cancel waits for the server.
+func threaded() -> bool:
+	return not OS.has_feature("web")
+
 const Cached = preload("res://infra/content/cached_resource.gd")
 
 static func cached(path:String,limit:int) -> Array:
@@ -66,8 +97,8 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 		if destination.is_empty():
 			local = await Cached.read(url,limit,get_tree()) if OS.has_feature("web") else cached(url,limit)
 		return _finish(progress,local)
-	timeout = 12 if destination.is_empty() else 120
-	use_threads = not OS.has_feature("web")
+	var limit_seconds := 12.0 if destination.is_empty() else 120.0
+	use_threads = threaded()
 	max_redirects = 0
 	accept_gzip = false
 	body_size_limit = limit
@@ -79,12 +110,13 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 		var remaining := int(progress.pack_deadline)-Time.get_ticks_msec()
 		if remaining<=0:
 			return _finish(progress,[])
-		timeout = minf(timeout,remaining/1000.0)
+		limit_seconds = minf(limit_seconds,remaining/1000.0)
 	download_file = "" if web_stage else destination
 	var timed := progress.has("measure")
 	var start := Time.get_ticks_msec() if timed else 0
 	var answer := []
 	if request(url)==OK:
+		start_budget(limit_seconds)
 		if progress.has("total"):
 			display = Progress.new()
 			display.report(Time.get_ticks_msec(),0,0)
@@ -93,6 +125,7 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 			first_chunk = -1 if timed else 0
 			get_tree().process_frame.connect(sample_body)
 		answer = await request_completed
+		stop_budget()
 		if timed or display:
 			get_tree().process_frame.disconnect(sample_body)
 			display = null

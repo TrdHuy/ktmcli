@@ -506,10 +506,14 @@ enum Target { IGNORE, STOP, SWITCH, RELEASE, REPLY, INVENTORY, GAMEPLAY }
 enum Clock { NONE, RECEIVED, CLEAR }
 
 func ingest(chunk:PackedByteArray,expected:=-1):
-	var reply = null
 	var frames := parser.feed(chunk)
 	if parser.failed:
 		socket.close("receive")
+	return dispatch(frames,expected)
+
+# Frames already split by the reader. The spectator path feeds them one by one.
+func dispatch(frames:Array,expected:=-1):
+	var reply = null
 	var router := KtmIngest.new()
 	router.setup(expected,role_id,ServerSwitch.COMMAND,release.COMMAND)
 	for frame in frames:
@@ -560,7 +564,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if window:
 					if window[1]=="UIFamilyList":
 						var listing:Array = family.list_packet(role_id)
-						if not send_text(listing[0],listing[1]):
+						if not spectating and not send_text(listing[0],listing[1]):
 							interrupted()
 						continue
 					if window[1]=="UICreateGuild":
@@ -636,7 +640,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				if frame[0]==50017 and team.id>0 and team.leader==role_id and not character.is_empty():
 					team.members[role_id] = {"name":role_name,"level":character.get(5,0),"map":map_id,"x":int(spawn.x),"y":int(spawn.y),
 						"hp":character.get(16,0),"max_hp":character.get(17,0),"portrait":character.get(24,0),"faction":character.get(4,0)}
-				if frame[0]==50016 and team.invitation_serial!=serial and preferences.accepts():
+				if frame[0]==50016 and team.invitation_serial!=serial and preferences.accepts() and not spectating:
 					send_team("accept",team.invite.from)
 				if not character.is_empty():
 					character[34] = team.id
@@ -784,7 +788,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0] in [175,176]:
 				var reply_order:Array = stalls.receive(frame[0],frame[1],role_id,character.get(54,false),tips)
-				if reply_order and not send_text(reply_order[0],reply_order[1]):
+				if reply_order and not spectating and not send_text(reply_order[0],reply_order[1]):
 					interrupted()
 				continue
 			if frame[0] in [128,129,50032,50043]:
@@ -798,7 +802,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				continue
 			if frame[0] in [50100,50101,50102,50103,50104,50105,50106,50107,50115,50108,50109,50110,50111,50113,50114,50120]:
 				var query:Array = guild.receive(frame[0],frame[1],character,tips)
-				if query and not send_text(query[0],query[1]):
+				if query and not spectating and not send_text(query[0],query[1]):
 					interrupted()
 				continue
 			if frame[0] in [50082,50084,50085,50087,50089,50090,50092]:
@@ -877,7 +881,7 @@ func ingest(chunk:PackedByteArray,expected:=-1):
 				receive_motion(frame[0],frame[1])
 				continue
 			if frame[0]==162:
-				if active and not transfer and not forced_change(frame[1]):
+				if active and not transfer and not spectating and not forced_change(frame[1]):
 					interrupted()
 					break
 				continue
@@ -971,6 +975,9 @@ func drain_notices() -> Array:
 var resume_state := {}
 
 func interrupted():
+	# A spectator never reconnects on its own. Its link decides the end.
+	if spectating:
+		return
 	var saved := resume_state
 	saved.role = role_id
 	saved.token = pulse.token
@@ -1150,9 +1157,18 @@ func drop(keep_servers:=false,keep_role:=false):
 		map_id = 0
 		spawn = Vector2.ZERO
 	active = false
+	if spectating:
+		var watched = socket
+		watched.discard()
+		spectator_frames.clear()
+		if spectator_end.is_empty():
+			spectator_end = "Đã dừng xem"
 	socket.close()
 
 func _process(_dt):
+	if spectating:
+		spectate_step()
+		return
 	if not active or route.pending:
 		return
 	if socket.poll(Time.get_ticks_msec()) and socket.state==Link.State.OPEN:
@@ -1438,7 +1454,8 @@ func advance_monsters(frame:int):
 	var id:int = population.stage.advance(frame)
 	if id:
 		population.changed = true
-		send_text(211,"%d:%d"%[role_id,id])
+		if not spectating:
+			send_text(211,"%d:%d"%[role_id,id])
 
 func drain_population() -> Dictionary:
 	var result:Dictionary = population.drain()
@@ -1604,33 +1621,7 @@ func map_change(payload:PackedByteArray):
 			spawn = Vector2(reply.scene[1],reply.scene[2])
 			for index in 4:
 				character[index+12] = reply.scene[index]
-			lua_dialog.reset()
-			rejection = {}
-			portal_error = ""
-			conversion.leave(role_id,trade,stalls,team)
-			duel = preload("res://infra/network/driver/core_duel.gd").new()
-			people.clear()
-			boards.clear()
-			challenge = null
-			prompts = prompts.filter(func(row):return not row.has("trade") and not row.has("duel"))
-			family.clear()
-			guild.clear()
-			steering.clear()
-			# Casts queued before this reply still refer to the previous world.
-			# Replaying one can snap the leader back to its old cast point.
-			casts.clear()
-			hits.clear()
-			skill_events.clear()
-			level_events.clear()
-			flights.clear()
-			bursts.clear()
-			marks.pending.clear()
-			aura_events = aura_events.filter(func(row): return row[1]==role_id)
-			bots.clear()
-			peers.clear()
-			player_stage.clear()
-			bot_stage.clear()
-			population.clear()
+			leave_scene()
 			active = false
 			transfer = true
 		0: portal_error = "Bản đồ hiện tại không hợp lệ."
@@ -1639,6 +1630,36 @@ func map_change(payload:PackedByteArray):
 		3: portal_error = "Dữ liệu cổng dịch chuyển không tồn tại."
 		4: portal_error = "Không thể tiến nhập bản đồ phía trước."
 		_: portal_error = "Không thể tiến nhập bản đồ phía trước, lỗi chưa rõ!"
+
+# Everything that belongs to the previous world, kept apart from the live role.
+func leave_scene():
+	lua_dialog.reset()
+	rejection = {}
+	portal_error = ""
+	conversion.leave(role_id,trade,stalls,team)
+	duel = preload("res://infra/network/driver/core_duel.gd").new()
+	people.clear()
+	boards.clear()
+	challenge = null
+	prompts = prompts.filter(func(row):return not row.has("trade") and not row.has("duel"))
+	family.clear()
+	guild.clear()
+	steering.clear()
+	# Casts queued before this reply still refer to the previous world.
+	# Replaying one can snap the leader back to its old cast point.
+	casts.clear()
+	hits.clear()
+	skill_events.clear()
+	level_events.clear()
+	flights.clear()
+	bursts.clear()
+	marks.pending.clear()
+	aura_events = aura_events.filter(func(row): return row[1]==role_id)
+	bots.clear()
+	peers.clear()
+	player_stage.clear()
+	bot_stage.clear()
+	population.clear()
 
 func receive_motion(command:int,payload:PackedByteArray):
 	var forms := {107:"sprite_notify_other_move_data",413:"sprite_stop_move",45019:"g2_c_move_speed_changed"}
@@ -1692,7 +1713,7 @@ const PEER_FIELDS := {1:37,2:1,3:2,4:3,5:4,6:45,7:5,8:13,9:14,10:15,11:16,12:17,
 func advance_people(frame:int):
 	for queue in [player_stage,bot_stage]:
 		var id:int = queue.advance(frame,steering)
-		if id and active:
+		if id and active and not spectating:
 			send_text(211,"%d:%d"%[role_id,id])
 
 func receive_player(command:int,payload:PackedByteArray):
@@ -1949,3 +1970,261 @@ func distribute(data:Dictionary) -> bool:
 		return false
 	var payload := Proto.encode("c2_g_distribute_skill_point",{1:data.route,2:data.changes})
 	return not payload.is_empty() and write_frame(Wire.payload(45001,payload,Time.get_ticks_msec()))==OK
+
+# Chế độ khán giả (#228). Trang host cấp route và vé, link chỉ nhận bản ghi
+# từ dashboard. Driver dựng thế giới từ khung server gửi bot và vẽ chuyển động
+# của chính bot từ khung bot gửi lên. Không có đường gửi gói game hay HTTP.
+const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
+const SPECTATOR_BUDGET := 512
+# Ảnh chụp có thể dài cả trăm nghìn khung. Áp theo thời gian, không theo số khung.
+const CATCH_UP_USEC := 30000
+const CATCH_UP_TRIM := 2048
+const CATCH_UP_IDLE_MS := 2000
+# The bot re-enters the game after long walks or network errors. The hub keeps
+# the viewer and sends a new 104 after a quiet gap.
+const REJOIN_GAP_MS := 3000
+var spectating := false
+var spectator_end := ""
+var spectator_frames := []
+var bot_parser := Wire.new()
+# The snapshot before the live marker is applied without drawing it. Only the
+# last map is loaded and the bot appears where it last stood.
+var catching_up := false
+var spectator_live := false
+var catch_up_idle := -1
+# Số khung ảnh chụp đã áp, để màn chờ hiện tiến độ.
+var catch_up_frames := 0
+# Latest unapplied 166 body per role while catching up. 166 carries absolute
+# life values, so only the last one per role matters until another server
+# frame arrives. A bot idle for hours sends mostly these.
+var catch_up_life := {}
+var spectator_point := Vector2.ZERO
+var spectator_spawn := Vector2.ZERO
+
+func spectate(route,ticket) -> bool:
+	drop()
+	spectating = true
+	spectator_end = ""
+	spectator_frames.clear()
+	catching_up = false
+	catch_up_life.clear()
+	spectator_live = false
+	var link := SpectatorLink.new()
+	socket = link
+	parser = Wire.new()
+	bot_parser = Wire.new()
+	if not link.configure(route,ticket):
+		spectator_end = "Đường dẫn xem không hợp lệ"
+		return false
+	if not link.open(0,Time.get_ticks_msec()):
+		spectator_end = SpectatorLink.end_text(link.reason)
+		return false
+	print("WATCH_OPEN")
+	return true
+
+# Áp bản ghi khi chờ 104, khi bắt kịp ảnh chụp hoặc khi đang chơi. Lúc tải
+# bản đồ, phần còn lại nằm chờ trong hàng đợi của link.
+func spectate_step():
+	if not spectator_end.is_empty():
+		return
+	var link = socket
+	var now := Time.get_ticks_msec()
+	link.poll(now)
+	var budget := SPECTATOR_BUDGET
+	var until := Time.get_ticks_usec()+CATCH_UP_USEC
+	while spectator_end.is_empty() and link==socket and (character.is_empty() or active):
+		if catching_up:
+			if catch_up_frames%64==0 and Time.get_ticks_usec()>=until:
+				break
+		elif budget<=0:
+			break
+		if spectator_frames.is_empty():
+			var record:Array = link.take_record()
+			if record.is_empty():
+				break
+			catch_up_idle = -1
+			unpack_record(record[0],record[1])
+			continue
+		var frame:Array = spectator_frames.pop_front()
+		if frame[0]==SpectatorLink.Record.BOT:
+			spectate_bot(frame[1],frame[2])
+		else:
+			spectate_server(frame[1],frame[2])
+		if catching_up:
+			follow_catch_up()
+			catch_up_frames += 1
+			# Nothing from the snapshot is drawn. Keep the queues small meanwhile.
+			if catch_up_frames%CATCH_UP_TRIM==0:
+				drop_transient()
+		else:
+			budget -= 1
+	if catching_up and spectator_frames.is_empty() and link.backlog()==0:
+		# A dashboard without the live marker still starts after a quiet moment.
+		if catch_up_idle<0:
+			catch_up_idle = now
+		elif now-catch_up_idle>=CATCH_UP_IDLE_MS or link.state==Link.State.CLOSED:
+			finish_catch_up()
+	if spectator_end.is_empty() and link.state==Link.State.CLOSED and link.backlog()==0 and spectator_frames.is_empty():
+		spectator_end = SpectatorLink.end_text(link.reason)
+		print("WATCH_END ",link.reason)
+
+func unpack_record(kind:int,content:PackedByteArray):
+	if kind==SpectatorLink.Record.LIVE:
+		spectator_live = true
+		finish_catch_up()
+		return
+	if kind==SpectatorLink.Record.END:
+		finish_catch_up()
+		spectator_end = SpectatorLink.end_text("end",content.get_string_from_utf8())
+		socket.close("end")
+		print("WATCH_END record")
+		return
+	var reader = bot_parser if kind==SpectatorLink.Record.BOT else parser
+	var frames:Array = reader.feed(content)
+	if reader.failed:
+		socket.close("receive")
+		return
+	for frame in frames:
+		spectator_frames.append([kind,frame[0],frame[1]])
+
+func spectate_server(command:int,body:PackedByteArray):
+	if catching_up and command==166 and not character.is_empty():
+		var life = Proto.decode("sprite_life_change_data",Proto.unwrap(body),[1])
+		if life!=null:
+			catch_up_life[life[1]] = body
+			return
+	flush_life()
+	if command==104:
+		spectate_enter(body)
+		return
+	# 105 và 106 là phản hồi cho lượt vào game của bot. Bot tự trả lời 162.
+	if character.is_empty() or command in [105,106,162]:
+		return
+	dispatch([[command,body]])
+
+func flush_life():
+	if catch_up_life.is_empty():
+		return
+	var bodies:Array = catch_up_life.values()
+	catch_up_life.clear()
+	for body in bodies:
+		dispatch([[166,body]])
+
+func spectate_enter(body:PackedByteArray):
+	var role = Proto.decode("role_data",Proto.unwrap(body),[1,2,12,13,14])
+	if role==null or role[1]<=0 or role[2]==null or role[12]<=0:
+		return
+	if not character.is_empty():
+		# The bot entered the game again. Drop the old session's world and load
+		# the new map as on a map change, even when the map is the same.
+		leave_scene()
+		character.clear()
+		revival = {}
+		gate = RoleGate.new()
+		active = false
+		transfer = true
+		print("WATCH_REJOIN map=",role[12])
+	role_id = role[1]
+	role_name = role[2]
+	map_id = role[12]
+	spawn = Vector2(role[13],role[14])
+	bind_goods(role)
+	preferences.load_role(role.get(52,"") if role.get(52) else "")
+	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
+		"history":role[61] if role[61] else []})
+	if not spectator_live:
+		if not catching_up:
+			catch_up_frames = 0
+		catching_up = true
+		active = true
+		transfer = false
+		spectator_spawn = spawn
+		spectator_point = spawn
+	print("WATCH_ROLE map=",map_id)
+
+# While catching up, a map change or revival moves the bot without loading anything.
+func follow_catch_up():
+	if transfer:
+		transfer = false
+		active = true
+	if spawn!=spectator_spawn:
+		spectator_spawn = spawn
+		spectator_point = spawn
+
+func finish_catch_up():
+	if not catching_up:
+		return
+	flush_life()
+	catching_up = false
+	active = false
+	transfer = false
+	spawn = spectator_point
+	character[13] = int(spawn.x)
+	character[14] = int(spawn.y)
+	drop_transient()
+	revival = {}
+	print("WATCH_LIVE map=",map_id," frames=",catch_up_frames)
+
+# Drop what only matters as an animation of the past: effects, floating text,
+# sounds and motion queued while the snapshot was applied.
+func drop_transient():
+	for queue in [steering,casts,hits,skill_events,level_events,flights,bursts,bag_events,item_hints,tips,prompts]:
+		queue.clear()
+	marks.pending.clear()
+
+# Khung bot gửi lên đi vào đúng đường vẽ cục bộ như khi client tự gửi.
+func spectate_bot(command:int,body:PackedByteArray):
+	if character.is_empty():
+		return
+	var data := Proto.unwrap(body)
+	match command:
+		107:
+			var move = Proto.decode("sprite_move_data",data,[1])
+			if move!=null and move[1]==role_id and character.get(16,0)>0:
+				spectator_point = Vector2(move[4],move[5])
+				if not catching_up:
+					steering.append({"from":Vector2(move[2],move[3]),"to":spectator_point,
+						"nodes":move[6] if move[6] is String else "","walk":false})
+		413:
+			var stop = Proto.decode("sprite_stop_move",data,[1])
+			if stop!=null and stop[1]==role_id:
+				spectator_point = Vector2(stop[2],stop[3])
+				if not catching_up:
+					steering.append({"stop":spectator_point,"direction":stop[6]})
+		45009:
+			var use = Proto.decode("c2_g_use_skill",data,[1])
+			if use!=null and not catching_up:
+				# Same as the 45010 the server would show for this role.
+				skill_events.append({1:role_id,2:use[2],3:use[1],4:use[4],5:use[5],6:false})
+				casts.append({"id":use[1],"facing":use[2],"point":Vector2(use[4],use[5]),"special":false})
+		50008:
+			var change = Proto.decode("c2_g_sprite_change_action",data,[4])
+			if change!=null and change[4] in [2,3,8]:
+				spectator_point = Vector2(change[2],change[3])
+				if not catching_up:
+					steering.append({"point":spectator_point,"direction":change[1],"posture":change[4]})
+		112:
+			var place = Proto.decode("sprite_position_data",data,[1])
+			if place!=null and place[1]==role_id and place[2]==map_id:
+				spectator_point = Vector2(place[3],place[4])
+				if not catching_up:
+					steering.append({"spectator_position":spectator_point})
+
+# Live, no message for a while and no end yet: the bot is probably entering again.
+func spectator_waiting(now:int) -> bool:
+	var link = socket
+	return spectating and spectator_live and spectator_end.is_empty() and not character.is_empty() \
+		and link.state==Link.State.OPEN and link.received_ms>=0 and now-link.received_ms>REJOIN_GAP_MS
+
+# Tiến độ nạp ảnh chụp cho màn chờ: số khung đã áp và byte đã nhận.
+func spectator_loading() -> Dictionary:
+	if not spectating or not catching_up:
+		return {}
+	return {"frames":catch_up_frames,"bytes":socket.received_bytes,"pending":socket.backlog()}
+
+func resume_spectating() -> bool:
+	if not spectating or character.is_empty() or catching_up:
+		return false
+	transfer = false
+	active = true
+	return true

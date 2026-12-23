@@ -39,6 +39,30 @@ python3 scripts/test_web_game.py --assets out/http/v2 --sign-in --enter-map --ev
 
 Bài test bấm nút vào game trong Chromium, kiểm tra ba lệnh tiếp theo 104, 105, 106 rồi chờ màn tải đóng. Nhân vật giả ở cấp 10, tọa độ máy chủ (7800, 3400) trên bản đồ 6, có 42 tiền, 45 sinh lực và 60 nội lực. Các chỉ số này lấy từ dữ liệu thử. Bài test chưa mô phỏng người chơi khác, NPC hay chiến đấu.
 
+## Chế độ khán giả: xem bot live (#228)
+
+Trang host đặt các biến sau trên `window` trước khi tải `index.js`:
+
+| Biến | Giá trị |
+| --- | --- |
+| `window.watchRoute` | URL `ws://` hoặc `wss://` của kênh xem, ví dụ `ws://192.168.1.24:8727/watch/<bot>`. Có biến này thì client vào chế độ khán giả. |
+| `window.watchTicket` | Vé xem, chỉ gồm `A-Z a-z 0-9 - . _ ~`, dài tối đa 512 ký tự. Client gửi vé trong subprotocol `["ktm-watch", vé]` và không ghi vé ra log. Có thể để `null`. |
+| `window.ktmOrigin` | Không bắt buộc. Origin tải nội dung, dạng `http://` hoặc `https://` mà `endpoint.gd` `parse()` chấp nhận, có thể kèm đường dẫn như `http://host:8798/content/`. |
+
+Trên web, `window.ktmOrigin` hợp lệ được ưu tiên hơn origin đã nhúng lúc xuất bản. Giá trị sai dạng bị bỏ qua và client dùng origin đã nhúng. Khi dịch vụ nội dung không trả CORS, trang host chuyển tiếp nội dung dưới cùng origin với trang rồi đặt `window.ktmOrigin` trỏ tới đường dẫn đó. Catalog và các gói chỉ dùng URL tương đối với origin: `catalog.json`, `<id>.zip`, `loading.png` và `regions/...`.
+
+Mỗi thông điệp WebSocket chứa một hoặc nhiều bản ghi `[u8 loại][u32 LE độ dài][nội dung]` theo `src/viewer/contract/viewer.hpp` của ktmbot. Loại 0 là khung server gửi bot, loại 1 là khung bot gửi lên đã bỏ XOR theo dạng `[u32 độ dài][u16 lệnh][thân]`, loại 2 đánh dấu hết ảnh chụp, loại 3 là kết thúc kèm lý do UTF-8. Client bỏ qua SDK, đăng nhập và chọn nhân vật, dựng nhân vật từ 104 đầu tiên và không gửi byte nào lên kênh xem. Khi bot vào lại game, hub giữ kết nối và gửi một 104 mới sau một khoảng lặng. Client xóa cảnh của phiên cũ, nạp lại nhân vật và tải bản đồ của 104 mới. Khi không có thông điệp quá 3 giây, màn hình hiện nhãn nhỏ "Bot đang vào lại game…" và ẩn nhãn khi có dữ liệu trở lại.
+
+Ảnh chụp trước bản ghi loại 2 có thể dài hàng trăm nghìn khung khi bot đứng yên lâu. Client áp ảnh chụp theo lát tối đa 30 ms mỗi khung hình. Với 166, client chỉ giữ giá trị cuối của mỗi role cho tới khung server kế tiếp. Với khung bot gửi lên, client chỉ giữ vị trí cuối. Client không phát hiệu ứng, chữ bay hay chuyển động của quá khứ và chỉ dựng cảnh khi nhận loại 2. Hộp thoại chờ hiện "Đang nạp trạng thái bot… <số khung> khung (<dung lượng>)".
+
+Bài test headless `scripts/test_spectator.gd` phát lại đoạn trích `scripts/reference/spectator-wire.jsonl` qua WebSocket trên loopback. Bài test trên Chromium cần bản debug và bộ dữ liệu có bản đồ 6 và 35:
+
+```sh
+python3 scripts/test_web_spectator.py --assets out/http/v2 --evidence out/web-evidence
+```
+
+Cần thêm gói Python `websockets` cho máy chủ xem giả lập. Tùy chọn `--site` dùng lại một bản debug đã xuất.
+
 ## Đối chiếu protobuf trong WebAssembly
 
 Trong môi trường kiểm thử Gateway, chạy `python3 scripts/test_web_gateway.py`. Đặt `G` trỏ tới cùng Godot đã dùng để xuất game. Bài test dùng chung preset Web đơn luồng với game và trình kiểm thử bộ nhớ trình duyệt. Trình kiểm thử Gateway chỉ xuất một cảnh nhỏ để giảm thời gian khởi động.

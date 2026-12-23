@@ -84,6 +84,10 @@ var speed := 0
 var alive := false
 var frozen := false
 var state := {}
+# Chế độ khán giả: hero là bot đang được xem. Nhập liệu, chạm và click không
+# điều khiển được nhân vật. Chuyển động chỉ đến từ khung của bot.
+var spectating := false
+const SPECTATOR_DRIFT := 160.0
 
 func _ready():
 	add_child(terrain)
@@ -542,7 +546,7 @@ func pause():
 	pad.clear_motion()
 
 func accept(event:InputEvent):
-	if frozen:
+	if frozen or spectating:
 		return
 	match pad.accept(event,get_viewport_rect().size,pad_margin):
 		"pulse":
@@ -568,7 +572,7 @@ func ready_to_move(now:int) -> bool:
 	return alive and not loot.selling and conditions.steer_allowed() and skill_finished(now) and now>=skill_timing.action_end
 
 func queue_cast(index:int,directional:=false) -> String:
-	if not online or frozen or index<0 or index>=bar.size() or bar[index]<=0:
+	if spectating or not online or frozen or index<0 or index>=bar.size() or bar[index]<=0:
 		return ""
 	if not alive:
 		return casting.DEAD
@@ -921,6 +925,8 @@ func needs_pose() -> bool:
 	return online and display[5]==0 and not suit.is_empty() and not bundled_suit()
 
 func start_route(route:Dictionary) -> Dictionary:
+	if spectating:
+		return {}
 	var packet:Dictionary = motion.start(route)
 	if motion.initial and needs_pose():
 		motion.defer_departure(hero,speed)
@@ -1150,7 +1156,7 @@ func actor_ready(request:Dictionary,clip:Dictionary):
 func take_movement() -> Dictionary:
 	var packet:Dictionary = motion.packet
 	motion.packet = {}
-	return packet
+	return {} if spectating else packet
 
 func stand_for_transfer():
 	motion.cancel()
@@ -1444,6 +1450,10 @@ func apply_motion(events:Array,data:Dictionary={}):
 			conditions.opacity.depth = 0.0
 			motion.facing = event.direction
 			pad.octant = posmod(event.direction,8)
+		elif event.has("spectator_position"):
+			# The watched bot reports where it stands. Pull back only on a large drift.
+			if not motion.path and hero.distance_to(event.spectator_position)>=SPECTATOR_DRIFT:
+				hero = event.spectator_position
 		elif event.has("resident"):
 			sprites.crowd.residents.changes[event.resident] = event.concealed
 		elif event.has("concealed"):
@@ -1798,6 +1808,8 @@ func travel_to_region(goals:Array,npc:int) -> Dictionary:
 	return first
 
 func touch_drop(point:Vector2) -> bool:
+	if spectating:
+		return false
 	var id:int = loot.hit(point)
 	if id<0:
 		return false
@@ -2072,7 +2084,7 @@ func route_action(action:Dictionary) -> Dictionary:
 	return action
 
 func press_ground(event:InputEventScreenTouch,now:int):
-	if not online or frozen or not state.has("origin") or not ground.schedule(event,now):
+	if spectating or not online or frozen or not state.has("origin") or not ground.schedule(event,now):
 		return
 	trip.stop()
 	reached = 0
@@ -2081,7 +2093,7 @@ func press_ground(event:InputEventScreenTouch,now:int):
 
 func check_ground(now:int,selling:bool) -> Dictionary:
 	var screen:Vector2 = ground.take(now)
-	if not screen.is_finite() or not online or frozen or is_flying() or not alive or not state.has("origin"):
+	if spectating or not screen.is_finite() or not online or frozen or is_flying() or not alive or not state.has("origin"):
 		return {}
 	if selling:
 		return {"warning":"Trong trạng thái bán hàng không thể di chuyển!"}

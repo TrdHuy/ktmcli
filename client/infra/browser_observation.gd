@@ -3,6 +3,8 @@ extends RefCounted
 # Read-only QA bridge. Never call session.snapshot() here: it drains gameplay events.
 var next_ms := 0
 var started := false
+# Extra fields such as the spectator label, set by main before publish.
+var extra := {}
 
 static func available() -> bool:
 	return OS.has_feature("web") and OS.is_debug_build() and not OS.has_feature("editor")
@@ -45,5 +47,6 @@ func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:
 	var state := sample(scene,Engine.get_process_frames(),ids,online and phase=="playing",
 		role,point if online else Vector2.ZERO)
 	state.merge(preload("res://infra/content/browser_buffers.gd").snapshot())
+	state.merge(extra)
 	var window = bridge.get_interface("window")
 	window.__ktmObservation = bridge.get_interface("JSON").parse(JSON.stringify(state))
