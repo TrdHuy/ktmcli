@@ -9,8 +9,10 @@ var login_wait := ""
 var role := 0
 var bridge := KtmSession.new()
 # Chế độ khán giả: không SDK, không đăng nhập, không chọn role. Chỉ còn các
-# thao tác xem tại chỗ, không có thao tác nào gửi gói game hay HTTP.
-const SPECTATOR_OPS := ["book","inspect_item","agenda","settings","confirm_quit","settings_quit","exit_game"]
+# thao tác xem tại chỗ và thử tải lại nội dung, không có thao tác nào gửi gói
+# game hay gọi HTTP ngoài nguồn nội dung.
+const SPECTATOR_OPS := ["book","inspect_item","agenda","settings","confirm_quit","settings_quit","exit_game",
+	"retry","retry_scene_pack","answer_network","answer_update"]
 var spectating := false
 var spectator := {}
 

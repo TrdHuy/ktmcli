@@ -15,6 +15,36 @@ class ObservedRequest:
 		assert(completed and progress.response_code==response_code)
 		events.append("complete")
 
+# A one-second budget stands in for the 12 s catalog limit.
+class ShortBudget:
+	extends "res://infra/content/resource_request.gd"
+	func start_budget(_seconds:float):
+		super.start_budget(1.0)
+	# As in the web export.
+	func threaded() -> bool:
+		return false
+
+# A slow phone spends 45 s in the first frame. HTTPRequest.timeout runs on
+# frame time and used to fail the catalog before the request left. The
+# budget counts at most 250 ms of a long frame, but still ends a silent server.
+func check_stall(origin:String):
+	var request := ShortBudget.new()
+	root.add_child(request)
+	var answer := [null]
+	var reading := func(): answer[0] = await request.read(origin+"200",1024)
+	reading.call()
+	OS.delay_msec(2500)
+	while answer[0]==null:
+		await process_frame
+	assert(answer[0].size()==1 and answer[0][0].get_string_from_utf8()=="download" and not request.failed)
+	var started := Time.get_ticks_msec()
+	assert((await request.read(origin+"slow",1024)).is_empty() and request.failed and request.response_code==0)
+	var waited := Time.get_ticks_msec()-started
+	assert(waited>=900 and waited<2500,str(waited))
+	assert(not process_frame.is_connected(request.spend_budget))
+	request.queue_free()
+	print("PASS a 2.5 s frame keeps the request alive, a silent server still times out after ",waited," ms")
+
 func check_http(origin:String,path:String):
 	var request := ObservedRequest.new()
 	root.add_child(request)
@@ -140,6 +170,7 @@ func verify():
 	var args := OS.get_cmdline_user_args()
 	assert(args.size()==2 and OS.get_user_data_dir().begins_with(args[1]+"/"))
 	var origin := args[0]
+	await check_stall(origin)
 	var request := preload("res://infra/content/resource_request.gd").new()
 	root.add_child(request)
 	var progress := {"total":8}

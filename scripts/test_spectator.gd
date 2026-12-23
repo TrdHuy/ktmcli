@@ -92,6 +92,8 @@ func check_rules() -> bool:
 	for op in ["login","select","motion","cast","portal","travel","team","chat","revive","leave","shop","voice_send","open_bag"]:
 		assert(flow.decide({"op":op})=="",op)
 	assert(flow.decide({"op":"book"})=="book" and flow.decide({"op":"exit_game"})=="exit_game")
+	# The content check and a map pack can still be retried.
+	assert(flow.decide({"op":"retry"})=="retry" and flow.decide({"op":"retry_scene_pack","serial":1})=="retry_scene_pack")
 	assert(flow.watch({"route":"ws://h/watch/b"})=="")
 	for row in [["",""],["eof","Mất kết nối kênh xem"],["connect","Không kết nối được kênh xem"],
 			["receive","Dữ liệu kênh xem bị lỗi"],["full","Kết nối xem bị chậm"]]:
@@ -262,6 +264,7 @@ func check_replay() -> bool:
 	assert(driver.map_id==35 and driver.character[12]==35 and driver.role_name=="QA-Bot")
 	assert(seen.data.phase=="playing" and seen.data.name=="QA-Bot" and seen.data.local_id==BOT)
 	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","rejoining":false,"loading":{}})
+	assert(seen.data.ping==-1)
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
 	# Bot movement goes to the local leader, not to another player.
