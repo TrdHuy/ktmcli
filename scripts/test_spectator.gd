@@ -21,6 +21,7 @@ class Channel:
 	var closes := 0
 	var supported_protocols := PackedStringArray()
 	var inbound_buffer_size := 0
+	var max_queued_packets := 0
 	var is_text := false
 
 	func poll():
@@ -154,6 +155,9 @@ class Dashboard:
 	func start() -> int:
 		assert(listener.listen(0,"127.0.0.1")==OK)
 		peer.supported_protocols = PackedStringArray(["ktm-watch"])
+		# Room for a whole large snapshot sent in one burst.
+		peer.outbound_buffer_size = 33554432
+		peer.max_queued_packets = 65536
 		return listener.get_local_port()
 
 	func poll():
@@ -223,11 +227,11 @@ func play(connection,dashboard:Dashboard,seen:Seen,stream:PackedByteArray,maps:i
 			for wait in 3:
 				await step(connection,dashboard,seen)
 				assert(connection.phase=="loading_region" and not driver.active)
-			loaded.append([id,driver.spawn,driver.socket.records.size()+driver.spectator_frames.size()])
+			loaded.append([id,driver.spawn,driver.socket.backlog()+driver.spectator_frames.size()])
 			await connection.finish_region(true)
 			assert(connection.phase=="playing" and driver.active,str(connection.phase))
 			seen.take(connection.snapshot())
-		if loaded.size()==maps and driver.socket.records.is_empty() and driver.spectator_frames.is_empty():
+		if loaded.size()==maps and driver.socket.backlog()==0 and driver.spectator_frames.is_empty():
 			break
 	for i in 4:
 		await step(connection,dashboard,seen)
@@ -257,7 +261,7 @@ func check_replay() -> bool:
 	assert(loaded[0][2]>0 and loaded[1][2]>0)
 	assert(driver.map_id==35 and driver.character[12]==35 and driver.role_name=="QA-Bot")
 	assert(seen.data.phase=="playing" and seen.data.name=="QA-Bot" and seen.data.local_id==BOT)
-	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","rejoining":false})
+	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","rejoining":false,"loading":{}})
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
 	# Bot movement goes to the local leader, not to another player.
@@ -362,6 +366,59 @@ func check_rejoin() -> bool:
 	dashboard.listener.stop()
 	return true
 
+# A bot idle for hours: 150 000 snapshot frames before the live marker, sent
+# as the dashboard does in 64 KiB chunks at once.
+func check_large_snapshot() -> bool:
+	var sent := Link.total_sent
+	var dashboard := Dashboard.new()
+	var seen := Seen.new()
+	var connection = await watch(dashboard,seen)
+	var driver = connection.driver
+	var stream := record(0,frame(104,role_data()))
+	# Mostly 166 for the bot, its life moving between two values, and every
+	# tenth frame a 112 the bot sent up.
+	var lives := [180,181].map(func(hp): return record(0,frame(166,Proto.encode("sprite_life_change_data",
+		{1:BOT,2:hp,3:100,4:500,5:200,6:100,7:500}))))
+	var last := Vector2i.ZERO
+	var hp := 0
+	for i in 150000:
+		if i%10==9:
+			last = Vector2i(7000+i%977,3000+i%613)
+			stream.append_array(record(1,frame(112,Proto.encode("sprite_position_data",{1:BOT,2:6,3:last.x,4:last.y}))))
+		else:
+			hp = 180+i%2
+			stream.append_array(lives[i%2])
+	stream.append_array(record(2,PackedByteArray()))
+	var started := Time.get_ticks_msec()
+	for offset in range(0,stream.size(),65536):
+		assert(dashboard.peer.put_packet(stream.slice(offset,offset+65536))==OK)
+	var progress := {}
+	var texts := {}
+	while connection.phase!="loading_region" and Time.get_ticks_msec()-started<20000:
+		await step(connection,dashboard,seen)
+		var loading:Dictionary = seen.data.get("spectator",{}).get("loading",{})
+		if loading:
+			progress = loading
+			texts[preload("res://app/spectator_progress.gd").text(loading)] = true
+		assert(seen.data.steering.is_empty() and seen.data.casts.is_empty())
+	var entered := Time.get_ticks_msec()-started
+	assert(connection.phase=="loading_region" and connection.pending_map()==6,connection.phase)
+	assert(entered<=5000,str(entered))
+	assert(driver.spawn==Vector2(last) and driver.character[13]==last.x and driver.character[14]==last.y,str(driver.spawn))
+	assert(driver.character[16]==hp and driver.character[17]==200,str([driver.character[16],hp]))
+	# The 104 and 150 000 frames; progress moved and counted this link's bytes only.
+	assert(driver.catch_up_frames==150001 and texts.size()>=2 and progress.bytes<=stream.size(),str(progress))
+	await connection.finish_region(true)
+	for i in 4:
+		await step(connection,dashboard,seen)
+	assert(connection.phase=="playing" and seen.data.steering.is_empty())
+	assert(dashboard.received==0 and Link.total_sent==sent and driver.socket.refused==0)
+	print("PASS spectator snapshot of 150000 frames (",stream.size()," bytes) entered the scene in ",entered,
+		" ms at the last 112 ",last,", progress ",texts.keys().back(),", 0 bytes sent")
+	connection.queue_free()
+	dashboard.listener.stop()
+	return true
+
 func check_dropped() -> bool:
 	var dashboard := Dashboard.new()
 	var seen := Seen.new()
@@ -412,7 +469,7 @@ func _initialize():
 
 # An assertion stops its check, which then returns no value.
 func verify():
-	var results := [check_rules(),check_records(),check_motion(),await check_replay(),await check_catch_up(),await check_rejoin(),await check_dropped()]
+	var results := [check_rules(),check_records(),check_motion(),await check_replay(),await check_catch_up(),await check_rejoin(),await check_large_snapshot(),await check_dropped()]
 	if results.all(func(r): return r==true):
 		print("PASS spectator")
 		quit()

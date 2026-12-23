@@ -2,6 +2,7 @@ script	milestone	destination	state	evidence	unity_sources
 client/app/access.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
 client/app/boot/config.gd	M10	ktmcli/app	TODO	-	-
 client/app/network_gate.gd	M10	ktmcore/session	INTEGRATED	scripts/test_network_gate.gd	-
+client/app/spectator_progress.gd	M10	ktmcli/app	TODO	-	-
 client/app/boot/store_update.gd	M10	ktmcli/app	TODO	-	-
 client/app/client_dialog.gd	M10	ktmcli/app	TODO	-	-
 client/app/flow.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-

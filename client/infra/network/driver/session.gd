@@ -1976,7 +1976,9 @@ func distribute(data:Dictionary) -> bool:
 # của chính bot từ khung bot gửi lên. Không có đường gửi gói game hay HTTP.
 const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
 const SPECTATOR_BUDGET := 512
-const CATCH_UP_BUDGET := 4096
+# Ảnh chụp có thể dài cả trăm nghìn khung. Áp theo thời gian, không theo số khung.
+const CATCH_UP_USEC := 30000
+const CATCH_UP_TRIM := 2048
 const CATCH_UP_IDLE_MS := 2000
 # The bot re-enters the game after long walks or network errors. The hub keeps
 # the viewer and sends a new 104 after a quiet gap.
@@ -1990,6 +1992,12 @@ var bot_parser := Wire.new()
 var catching_up := false
 var spectator_live := false
 var catch_up_idle := -1
+# Số khung ảnh chụp đã áp, để màn chờ hiện tiến độ.
+var catch_up_frames := 0
+# Latest unapplied 166 body per role while catching up. 166 carries absolute
+# life values, so only the last one per role matters until another server
+# frame arrives. A bot idle for hours sends mostly these.
+var catch_up_life := {}
 var spectator_point := Vector2.ZERO
 var spectator_spawn := Vector2.ZERO
 
@@ -1999,6 +2007,7 @@ func spectate(route,ticket) -> bool:
 	spectator_end = ""
 	spectator_frames.clear()
 	catching_up = false
+	catch_up_life.clear()
 	spectator_live = false
 	var link := SpectatorLink.new()
 	socket = link
@@ -2021,8 +2030,14 @@ func spectate_step():
 	var link = socket
 	var now := Time.get_ticks_msec()
 	link.poll(now)
-	var budget := CATCH_UP_BUDGET if catching_up else SPECTATOR_BUDGET
-	while budget>0 and spectator_end.is_empty() and link==socket and (character.is_empty() or active):
+	var budget := SPECTATOR_BUDGET
+	var until := Time.get_ticks_usec()+CATCH_UP_USEC
+	while spectator_end.is_empty() and link==socket and (character.is_empty() or active):
+		if catching_up:
+			if catch_up_frames%64==0 and Time.get_ticks_usec()>=until:
+				break
+		elif budget<=0:
+			break
 		if spectator_frames.is_empty():
 			var record:Array = link.take_record()
 			if record.is_empty():
@@ -2037,14 +2052,19 @@ func spectate_step():
 			spectate_server(frame[1],frame[2])
 		if catching_up:
 			follow_catch_up()
-		budget -= 1
-	if catching_up and spectator_frames.is_empty() and link.records.is_empty():
+			catch_up_frames += 1
+			# Nothing from the snapshot is drawn. Keep the queues small meanwhile.
+			if catch_up_frames%CATCH_UP_TRIM==0:
+				drop_transient()
+		else:
+			budget -= 1
+	if catching_up and spectator_frames.is_empty() and link.backlog()==0:
 		# A dashboard without the live marker still starts after a quiet moment.
 		if catch_up_idle<0:
 			catch_up_idle = now
 		elif now-catch_up_idle>=CATCH_UP_IDLE_MS or link.state==Link.State.CLOSED:
 			finish_catch_up()
-	if spectator_end.is_empty() and link.state==Link.State.CLOSED and link.records.is_empty() and spectator_frames.is_empty():
+	if spectator_end.is_empty() and link.state==Link.State.CLOSED and link.backlog()==0 and spectator_frames.is_empty():
 		spectator_end = SpectatorLink.end_text(link.reason)
 		print("WATCH_END ",link.reason)
 
@@ -2068,6 +2088,12 @@ func unpack_record(kind:int,content:PackedByteArray):
 		spectator_frames.append([kind,frame[0],frame[1]])
 
 func spectate_server(command:int,body:PackedByteArray):
+	if catching_up and command==166 and not character.is_empty():
+		var life = Proto.decode("sprite_life_change_data",Proto.unwrap(body),[1])
+		if life!=null:
+			catch_up_life[life[1]] = body
+			return
+	flush_life()
 	if command==104:
 		spectate_enter(body)
 		return
@@ -2075,6 +2101,14 @@ func spectate_server(command:int,body:PackedByteArray):
 	if character.is_empty() or command in [105,106,162]:
 		return
 	dispatch([[command,body]])
+
+func flush_life():
+	if catch_up_life.is_empty():
+		return
+	var bodies:Array = catch_up_life.values()
+	catch_up_life.clear()
+	for body in bodies:
+		dispatch([[166,body]])
 
 func spectate_enter(body:PackedByteArray):
 	var role = Proto.decode("role_data",Proto.unwrap(body),[1,2,12,13,14])
@@ -2099,6 +2133,8 @@ func spectate_enter(body:PackedByteArray):
 	task_events.append({"command":104,"tasks":role[26] if role[26] else [],
 		"history":role[61] if role[61] else []})
 	if not spectator_live:
+		if not catching_up:
+			catch_up_frames = 0
 		catching_up = true
 		active = true
 		transfer = false
@@ -2118,18 +2154,23 @@ func follow_catch_up():
 func finish_catch_up():
 	if not catching_up:
 		return
+	flush_life()
 	catching_up = false
 	active = false
 	transfer = false
 	spawn = spectator_point
 	character[13] = int(spawn.x)
 	character[14] = int(spawn.y)
-	# Drop what only matters as an animation of the past.
+	drop_transient()
+	revival = {}
+	print("WATCH_LIVE map=",map_id," frames=",catch_up_frames)
+
+# Drop what only matters as an animation of the past: effects, floating text,
+# sounds and motion queued while the snapshot was applied.
+func drop_transient():
 	for queue in [steering,casts,hits,skill_events,level_events,flights,bursts,bag_events,item_hints,tips,prompts]:
 		queue.clear()
 	marks.pending.clear()
-	revival = {}
-	print("WATCH_LIVE map=",map_id)
 
 # Khung bot gửi lên đi vào đúng đường vẽ cục bộ như khi client tự gửi.
 func spectate_bot(command:int,body:PackedByteArray):
@@ -2141,16 +2182,18 @@ func spectate_bot(command:int,body:PackedByteArray):
 			var move = Proto.decode("sprite_move_data",data,[1])
 			if move!=null and move[1]==role_id and character.get(16,0)>0:
 				spectator_point = Vector2(move[4],move[5])
-				steering.append({"from":Vector2(move[2],move[3]),"to":spectator_point,
-					"nodes":move[6] if move[6] is String else "","walk":false})
+				if not catching_up:
+					steering.append({"from":Vector2(move[2],move[3]),"to":spectator_point,
+						"nodes":move[6] if move[6] is String else "","walk":false})
 		413:
 			var stop = Proto.decode("sprite_stop_move",data,[1])
 			if stop!=null and stop[1]==role_id:
 				spectator_point = Vector2(stop[2],stop[3])
-				steering.append({"stop":spectator_point,"direction":stop[6]})
+				if not catching_up:
+					steering.append({"stop":spectator_point,"direction":stop[6]})
 		45009:
 			var use = Proto.decode("c2_g_use_skill",data,[1])
-			if use!=null:
+			if use!=null and not catching_up:
 				# Same as the 45010 the server would show for this role.
 				skill_events.append({1:role_id,2:use[2],3:use[1],4:use[4],5:use[5],6:false})
 				casts.append({"id":use[1],"facing":use[2],"point":Vector2(use[4],use[5]),"special":false})
@@ -2158,18 +2201,26 @@ func spectate_bot(command:int,body:PackedByteArray):
 			var change = Proto.decode("c2_g_sprite_change_action",data,[4])
 			if change!=null and change[4] in [2,3,8]:
 				spectator_point = Vector2(change[2],change[3])
-				steering.append({"point":spectator_point,"direction":change[1],"posture":change[4]})
+				if not catching_up:
+					steering.append({"point":spectator_point,"direction":change[1],"posture":change[4]})
 		112:
 			var place = Proto.decode("sprite_position_data",data,[1])
 			if place!=null and place[1]==role_id and place[2]==map_id:
 				spectator_point = Vector2(place[3],place[4])
-				steering.append({"spectator_position":spectator_point})
+				if not catching_up:
+					steering.append({"spectator_position":spectator_point})
 
 # Live, no message for a while and no end yet: the bot is probably entering again.
 func spectator_waiting(now:int) -> bool:
 	var link = socket
 	return spectating and spectator_live and spectator_end.is_empty() and not character.is_empty() \
 		and link.state==Link.State.OPEN and link.received_ms>=0 and now-link.received_ms>REJOIN_GAP_MS
+
+# Tiến độ nạp ảnh chụp cho màn chờ: số khung đã áp và byte đã nhận.
+func spectator_loading() -> Dictionary:
+	if not spectating or not catching_up:
+		return {}
+	return {"frames":catch_up_frames,"bytes":socket.received_bytes,"pending":socket.backlog()}
 
 func resume_spectating() -> bool:
 	if not spectating or character.is_empty() or catching_up:

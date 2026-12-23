@@ -10,6 +10,7 @@ import re
 import struct
 import tempfile
 import threading
+import time
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
@@ -22,6 +23,7 @@ HERE = Path(__file__).resolve().parent
 BOT = 200108
 TICKET = "qa-ticket_01"
 SERVER, BOT_FRAME, LIVE, END = range(4)
+SNAPSHOT_FRAMES = 150000
 
 
 def varint(value):
@@ -65,8 +67,19 @@ def role(map_id, x, y):
 
 def stream():
     """Snapshot, live map change and fights, the bot's walk and stop, a new session on map 6, then the end."""
+    # A bot idle for hours: 150 000 snapshot frames, mostly 166 and the 112 it
+    # sent up, before the last position and the live marker.
+    lives = [record(SERVER, frame(166, message({1: BOT, 2: hp, 3: 50, 4: 30, 5: 250, 6: 60, 7: 40})))
+             for hp in (199, 200)]
+    filler = bytearray()
+    for i in range(SNAPSHOT_FRAMES):
+        if i % 10 == 9:
+            filler += record(BOT_FRAME, frame(112, message({1: BOT, 2: 6, 3: 7000 + i % 977, 4: 3000 + i % 613})))
+        else:
+            filler += lives[i % 2]
     snapshot = (record(SERVER, frame(104, role(6, 7800, 3400))) + record(SERVER, frame(105, b"%d:1" % BOT)) +
-                record(BOT_FRAME, frame(112, message({1: BOT, 2: 6, 3: 7810, 4: 3390}))) + record(LIVE))
+                bytes(filler) + record(BOT_FRAME, frame(112, message({1: BOT, 2: 6, 3: 7810, 4: 3390}))) +
+                record(LIVE))
     rows = fixture()
     # The fixture order: 123 to map 35, monsters and fights, a 183, then 107, 166 x2 and 413.
     walk = rows.index(next(r for r in rows if r[9:11] == struct.pack("<H", 107)))
@@ -90,6 +103,7 @@ class Dashboard:
         self.loop = asyncio.new_event_loop()
         self.ready = threading.Event()
         self.connected = threading.Event()
+        self.sent_at = []
 
     async def handle(self, socket):
         self.requests.append(socket.request.path)
@@ -99,10 +113,10 @@ class Dashboard:
         for batch in self.batches:
             await self.release.wait()
             self.release.clear()
-            # Two messages so one record crosses a message boundary.
-            cut = len(batch) // 2 + 3
-            await socket.send(batch[:cut])
-            await socket.send(batch[cut:])
+            # The dashboard forwards TCP reads of up to 64 KiB, so records cross messages.
+            self.sent_at.append(time.monotonic())
+            for offset in range(0, len(batch), 65536):
+                await socket.send(batch[offset:offset + 65536])
             self.sent.release()
         await asyncio.sleep(1.5)
         reader.cancel()
@@ -149,7 +163,10 @@ def watch(browser, server, dashboard, assets, evidence):
     context.add_init_script("window.watchRoute = %s; window.watchTicket = %s; window.ktmOrigin = %s;" % (
         json.dumps(route), json.dumps(TICKET), json.dumps(page_origin)))
     page = context.new_page()
-    errors, logs = [], []
+    errors, logs, live_at = [], [], []
+    # Keep every progress text the waiting dialog showed.
+    context.add_init_script("""window.__progress = new Set(); setInterval(() => {
+        const text = window.__ktmObservation?.spectatorProgress; if (text) window.__progress.add(text); }, 50);""")
 
     def content(request):
         url = request.request.url
@@ -170,6 +187,8 @@ def watch(browser, server, dashboard, assets, evidence):
             errors.append("engine or browser error " + entry.text[:160])
         elif entry.text.startswith(("WATCH_", "ENTER_OK", "MAP_PRESENTED")):
             logs.append(entry.text[:120])
+            if entry.text.startswith("WATCH_LIVE"):
+                live_at.append(time.monotonic())
 
     context.route("**/*", content)
     page.on("console", log)
@@ -187,6 +206,11 @@ def watch(browser, server, dashboard, assets, evidence):
                      150000, "Đang xem: QA-Bot")
         assert [state[k] for k in ("rid", "role", "level", "x", "y")] == [BOT, "QA-Bot", 12, 7810, 3390], state
         assert "login" not in state["uiIds"] and "role-select" not in state["uiIds"], state["uiIds"]
+        applied = live_at[0] - dashboard.sent_at[0]
+        progress = page.evaluate("[...window.__progress]")
+        assert applied <= 5 and progress and all(t.startswith("Đang nạp trạng thái bot…") for t in progress), progress
+        print("PASS Web spectator applied a snapshot of %d frames in %.2f s, progress %s" % (
+            SNAPSHOT_FRAMES, applied, progress[-1]))
         if evidence:
             page.screenshot(path=str(evidence / "watch-map-6.png"))
         print("PASS Web spectator enters map 6 from the bot's 104 at its last position, label", state["spectator"])

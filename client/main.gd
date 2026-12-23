@@ -663,7 +663,8 @@ func observe_browser():
 	# A spectator page reads the label it shows, e.g. "Đang xem: <tên bot>".
 	if flow.spectating:
 		web_probe.extra = {"spectator":ui.spectator.text if ui.spectator.visible else "",
-			"spectatorNote":ui.spectator_note.text if ui.spectator_note.visible else ""}
+			"spectatorNote":ui.spectator_note.text if ui.spectator_note.visible else "",
+			"spectatorProgress":spectator_progress if infra.connection.phase=="entering" else ""}
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
 
 func show_login_wait(stage:String):
@@ -870,7 +871,7 @@ func _process(delta):
 		show_login_wait(session.get("login_wait","login"))
 	show_scene_retry(session.phase,session.get("loading",{}))
 	if flow.spectating:
-		show_spectator(session.get("spectator",{}))
+		show_spectator(session.get("spectator",{}),session.phase)
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()
 		if warning:
@@ -1342,9 +1343,17 @@ func _process(delta):
 			infra.perf.blocked_by(map_entry.blocker)
 
 var spectator_notice := ""
+var spectator_progress := ""
 
-func show_spectator(data:Dictionary):
+func show_spectator(data:Dictionary,phase:String):
 	ui.show_spectator(data)
+	# A long snapshot is applied before the scene is built. Show its progress.
+	var loading:Dictionary = data.get("loading",{})
+	if phase=="entering" and loading and data.get("ended","").is_empty():
+		var text:String = preload("res://app/spectator_progress.gd").text(loading)
+		if text!=spectator_progress:
+			spectator_progress = text
+			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(text))
 	var ended:String = data.get("ended","")
 	if ended and ended!=spectator_notice:
 		spectator_notice = ended

@@ -53,6 +53,8 @@ Trên web, `window.ktmOrigin` hợp lệ được ưu tiên hơn origin đã nh�
 
 Mỗi thông điệp WebSocket chứa một hoặc nhiều bản ghi `[u8 loại][u32 LE độ dài][nội dung]` theo `src/viewer/contract/viewer.hpp` của ktmbot. Loại 0 là khung server gửi bot, loại 1 là khung bot gửi lên đã bỏ XOR theo dạng `[u32 độ dài][u16 lệnh][thân]`, loại 2 đánh dấu hết ảnh chụp, loại 3 là kết thúc kèm lý do UTF-8. Client bỏ qua SDK, đăng nhập và chọn nhân vật, dựng nhân vật từ 104 đầu tiên và không gửi byte nào lên kênh xem. Khi bot vào lại game, hub giữ kết nối và gửi một 104 mới sau một khoảng lặng. Client xóa cảnh của phiên cũ, nạp lại nhân vật và tải bản đồ của 104 mới. Khi không có thông điệp quá 3 giây, màn hình hiện nhãn nhỏ "Bot đang vào lại game…" và ẩn nhãn khi có dữ liệu trở lại.
 
+Ảnh chụp trước bản ghi loại 2 có thể dài hàng trăm nghìn khung khi bot đứng yên lâu. Client áp ảnh chụp theo lát tối đa 30 ms mỗi khung hình. Với 166, client chỉ giữ giá trị cuối của mỗi role cho tới khung server kế tiếp. Với khung bot gửi lên, client chỉ giữ vị trí cuối. Client không phát hiệu ứng, chữ bay hay chuyển động của quá khứ và chỉ dựng cảnh khi nhận loại 2. Hộp thoại chờ hiện "Đang nạp trạng thái bot… <số khung> khung (<dung lượng>)".
+
 Bài test headless `scripts/test_spectator.gd` phát lại đoạn trích `scripts/reference/spectator-wire.jsonl` qua WebSocket trên loopback. Bài test trên Chromium cần bản debug và bộ dữ liệu có bản đồ 6 và 35:
 
 ```sh

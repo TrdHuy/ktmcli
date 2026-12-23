@@ -8,17 +8,26 @@ enum Record { SERVER, BOT, LIVE, END }
 # Khung game dài tối đa 4+131071 byte. Lý do kết thúc là một dòng ngắn.
 const FRAME_LIMIT := 131075
 const REASON_LIMIT := 512
-# Byte chưa xử lý, kể cả lúc client đang tải bản đồ.
+# Byte chưa xử lý, kể cả lúc client đang tải bản đồ. Ảnh chụp của hub tối đa
+# 4 MiB cộng 1 MiB hàng đợi mỗi người xem.
 const LIMIT := 8388608
+# Dashboard chuyển tiếp từng đoạn TCP tới 64 KiB. Cả ảnh chụp có thể tới giữa
+# hai lần poll, nên bộ đệm nhận phải chứa được trọn nó.
+const INBOUND_BYTES := 16777216
+const INBOUND_PACKETS := 524288
 var channel = WebSocketPeer.new()
 var endpoint := ""
 var records:Array = []
+# Đọc theo chỉ số: pop_front trên hàng đợi trăm nghìn bản ghi tốn O(n) mỗi lần.
+var head := 0
 var queued_bytes := 0
 var pending := PackedByteArray()
 var live := false
 var refused := 0
 # Time of the last message, to notice a quiet gap while the bot enters again.
 var received_ms := -1
+# Byte của riêng kênh xem này, cho tiến độ nạp ảnh chụp.
+var received_bytes := 0
 
 static func valid_route(route) -> bool:
 	if not route is String or route.length()>2048:
@@ -61,7 +70,8 @@ func open(_port:int,now:int,_host:="") -> bool:
 	remote = "watch"
 	state = State.OPENING
 	deadline = now+FIRST_BYTE_MS
-	channel.inbound_buffer_size = 1048576
+	channel.inbound_buffer_size = INBOUND_BYTES
+	channel.max_queued_packets = INBOUND_PACKETS
 	if channel.connect_to_url(endpoint)!=OK:
 		close("connect")
 		return false
@@ -97,6 +107,7 @@ func receive(packet:PackedByteArray) -> bool:
 		return true
 	deadline = -1
 	total_received += packet.size()
+	received_bytes += packet.size()
 	pending.append_array(packet)
 	var offset := 0
 	while pending.size()-offset>=5:
@@ -119,10 +130,21 @@ func receive(packet:PackedByteArray) -> bool:
 	pending = pending.slice(offset)
 	return true
 
+func backlog() -> int:
+	return records.size()-head
+
 func take_record() -> Array:
-	if records.is_empty():
+	if head>=records.size():
 		return []
-	var record:Array = records.pop_front()
+	var record:Array = records[head]
+	records[head] = null
+	head += 1
+	if head==records.size():
+		records.clear()
+		head = 0
+	elif head>=4096 and head*2>=records.size():
+		records = records.slice(head)
+		head = 0
 	queued_bytes -= record[1].size()
 	return record
 
@@ -150,6 +172,7 @@ func close(cause:="closed"):
 func discard():
 	close()
 	records.clear()
+	head = 0
 	queued_bytes = 0
 
 # Lý do hiển thị trên màn hình khi hết xem, luôn bằng tiếng Việt.
