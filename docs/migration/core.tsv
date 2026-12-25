@@ -894,6 +894,7 @@ scripts/test_map_download.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_entry.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_layers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_lifecycle.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_map_quest_marks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_points.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_tabs.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_tiles.gd	M10	ktmcli/tests	TODO	-	-
