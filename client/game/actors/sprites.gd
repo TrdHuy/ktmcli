@@ -111,6 +111,7 @@ func resident_shadow(at:Vector2,span:Vector2,tint:Color):
 # Sort on the sampled transform without changing any screen point. Keep
 # an outfit together on equal depth and use live Y for a consistent tie.
 static func order(units:Array,origin:Vector2,owners:Dictionary):
+	var front := []
 	for i in units.size():
 		var row:Array = units[i]
 		var layer:float = row[0].y
@@ -121,7 +122,40 @@ static func order(units:Array,origin:Vector2,owners:Dictionary):
 		elif row[1] is Dictionary and row[1].has("effect") and row[1].has("owner") and owners.has(row[1].owner):
 			layer = origin.y-owners[row[1].owner]+(-0.09 if row[1].ground else 0.09)
 		row.append(Vector3(layer,row[0].y,i))
+		if row[1] is Dictionary and row[1].has("parts"):
+			var upper := split_front(row)
+			if upper:
+				front.append([row[0],upper,Vector3(layer+(EFFECT_RANK+1)*0.01,row[0].y,i)])
+	units.append_array(front)
 	units.sort_custom(func(a,b): return a[2]<b[2])
+
+# Unity draws a body effect at part rank 9 inside the role (EffectAnimation2D.cs:211,
+# CharacterAnimation2D.cs:766, rank/1e6 against Y/1e4). Ranks above it, such as a
+# swung weapon, stay in front of the effect. Rank 9 itself ties in Unity and stays behind.
+const EFFECT_RANK := 9
+
+static func split_front(row:Array) -> Dictionary:
+	var model:Dictionary = row[1]
+	var back := []
+	var ahead := []
+	var top := -88.0
+	for part in model.parts:
+		top = minf(top,part[2][5])
+		if part[0]>EFFECT_RANK:
+			ahead.append(part)
+		else:
+			back.append(part)
+	if ahead.is_empty():
+		return {}
+	# The name is drawn once, after the front parts.
+	var base := model.duplicate()
+	base.parts = back
+	base.unlabeled = true
+	row[1] = base
+	var upper := model.duplicate()
+	upper.parts = ahead
+	upper.top = top
+	return upper
 
 func _draw():
 	if state.is_empty():
@@ -207,7 +241,7 @@ func _draw():
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)
 			actor("MeleeWNormalStand",anim.poses[f],entry[0],"Khách",GOLD)
 		elif u is Dictionary and u.has("parts"):
-			var top := -88.0
+			var top:float = u.get("top",-88.0)
 			var model_at:Vector2 = entry[0]+MODEL_OFFSET+Vector2.UP*u.get("lift",0.0)
 			for part in u.parts:
 				var box:Array = part[2]
@@ -218,7 +252,7 @@ func _draw():
 					draw_multimesh(batch,part[1])
 				else:
 					draw_texture_rect_region(part[1],Rect2(model_at+Vector2(box[4],box[5]),span),Rect2(Vector2(box[0],box[1]),span),u.get("tint",Color.WHITE))
-			if not state.get("role_headers",false):
+			if not state.get("role_headers",false) and not u.has("unlabeled"):
 				label("" if prefs and prefs[3] and not u.has("self") else u.title,entry[0]+Vector2(0,top-8),18,Color("a8efff"))
 		elif u is Dictionary and u.has("player"):
 			actor(u.player,player_clips[u.player].poses[u.frame],entry[0],"" if state.get("role_headers",false) or (prefs and prefs[3]) else u.title,Color("a8efff"),true,u.get("tint",Color.WHITE),u.get("lift",0.0))
