@@ -36,4 +36,5 @@ var quick_items := {}
 var finding_path := false
 var fighting := false
 var entering := false           # cảnh map chưa đủ, còn che màn
+var entry_blocker := ""         # còn thiếu gì nên chưa mở màn, cho Device.mark("blocked"); rỗng khi không che
 var can_act := true             # false khi đã chết hoặc bị khống chế: túi từ chối dùng, mặc, vứt đồ và báo lý do

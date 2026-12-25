@@ -26,12 +26,14 @@ Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ c�
 
 Trước khung đầu tiên: `infra.content().art(FIRST, app_version)` rồi `ui.screen().decorate()`, không chờ `start()`, vì hộp hỏi
 mạng có thể đứng trước nó. `Launch.trace_portals` là true thì gọi `game.trace_portals()` trước `open()`.
+`Launch.trace_panels` là true thì gọi `ui.trace_panels()`.
 
 Tin nhắn thoại: câu báo mà `sound().voice()` trả thì đưa cho `ui.panels().notice()`; tin của `sound().take_recording()` đưa
 nguyên cho `ui.panels().recording()`.
 
-Sự kiện chạm: hỏi `ui.actions().hit()` ngay trong sự kiện đó, rồi `game.controls().touch()`. `click_ready` false thì chỉ chuyển sự kiện nhấc
-tay. Đang xem bot thì không chuyển sự kiện chạm nào.
+Sự kiện chạm: hỏi `ui.actions().hit()` ngay trong sự kiện đó, rồi `game.controls().touch()`. `click_ready` false (có bảng
+đang mở) thì vẫn chuyển cú nhấn với `where = CONTROL`, và cú nhấc với `WORLD` đổi thành `CONTROL`; không chuyển sự kiện kéo.
+Nhờ đó ngón đã nhấn trên bảng rồi kéo ra ngoài không bị hiểu là chạm vào cảnh. Đang xem bot thì không chuyển sự kiện chạm nào.
 
 Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_only()` trước khi kiểm nội dung, gọi
 `infra.connection().watch()` ngay sau bước 2.
