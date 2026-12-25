@@ -880,6 +880,7 @@ scripts/test_family_ui.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_first_screen.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_fitted_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_forge_dispatch.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_full_text.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_queue.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_game_module.gd	M10	ktmcli/tests	TODO	-	-
