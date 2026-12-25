@@ -1,6 +1,6 @@
 extends SceneTree
 
-# Chế độ khán giả (#228). Phát lại một luồng bản ghi giả qua WebSocket thật trên
+# Chế độ khán giả (#228, #237). Phát lại một luồng bản ghi giả qua WebSocket thật trên
 # loopback: 104 tổng hợp, 123 sang bản đồ 35, quái 122, đòn 45022, máu 166,
 # chết 183 và hồi sinh 119, cùng khung bot gửi lên 45009, 112, 107 và 413
 # trích từ log QA full20-m. Kiểm bản đồ được dựng, đường đi của nhân vật,
@@ -96,8 +96,13 @@ func check_rules() -> bool:
 	assert(flow.decide({"op":"login"})=="login")
 	assert(flow.watch({"route":"ws://h/watch/a","ticket":TICKET})=="watch" and flow.spectating)
 	assert(flow.spectator=={"route":"ws://h/watch/a","ticket":TICKET})
-	for op in ["login","select","motion","cast","portal","travel","team","chat","revive","leave","shop","voice_send","open_bag"]:
+	for op in ["login","select","motion","cast","portal","travel","team","chat","revive","leave","shop","voice_send",
+			"bag_modify","use_items","bag_action","sort_bag","stall","attributes","swap_set","title","portrait","pk_mode",
+			"distribute","warehouse"]:
 		assert(flow.decide({"op":op})=="",op)
+	# #237: bags, character and skill panels open locally, only to look.
+	for op in ["open_bag","profile","tree","inspect_item"]:
+		assert(flow.decide({"op":op})==op,op)
 	assert(flow.decide({"op":"book"})=="book" and flow.decide({"op":"exit_game"})=="exit_game")
 	# The content check and a map pack can still be retried.
 	assert(flow.decide({"op":"retry"})=="retry" and flow.decide({"op":"retry_scene_pack","serial":1})=="retry_scene_pack")
@@ -203,6 +208,7 @@ class Seen:
 	var casts := []
 	var skills := []
 	var hits := []
+	var profiles := []
 	var data := {}
 
 	func take(snapshot:Dictionary):
@@ -213,6 +219,7 @@ class Seen:
 		casts.append_array(snapshot.casts)
 		skills.append_array(snapshot.skill_events)
 		hits.append_array(snapshot.hits)
+		profiles.append_array(snapshot.profiles)
 
 func step(connection,dashboard:Dashboard,seen:Seen):
 	await process_frame
@@ -294,7 +301,7 @@ func check_replay() -> bool:
 	assert(loaded[0][2]>0 and loaded[1][2]>0)
 	assert(driver.map_id==35 and driver.character[12]==35 and driver.role_name=="QA-Bot")
 	assert(seen.data.phase=="playing" and seen.data.name=="QA-Bot" and seen.data.local_id==BOT)
-	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","detail":"","rejoining":false,"loading":{}})
+	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","detail":"","attributes":{},"rejoining":false,"loading":{}})
 	assert(seen.data.ping==-1)
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
@@ -458,6 +465,115 @@ func check_large_snapshot() -> bool:
 	dashboard.listener.stop()
 	return true
 
+# 50001: KeyValuePair<RoleAttributes,bool>, true when the server opens the panel.
+static func attributes(stats:Dictionary,open:bool) -> PackedByteArray:
+	var inner := Proto.encode("role_attributes",stats)
+	assert(inner.size()<128)
+	return PackedByteArray([0x0a,inner.size()])+inner+PackedByteArray([0x10,1 if open else 0])
+
+# 45000: KeyValuePair<int,List<SkillData>>, the points left and every skill.
+static func skills(points:int,levels:Dictionary) -> PackedByteArray:
+	var out := PackedByteArray([0x08,points])
+	for id in levels:
+		var row := Proto.encode("skill_data",{1:id,2:levels[id]})
+		out += PackedByteArray([0x12,row.size()])+row
+	return out
+
+# #237: the hub sends the bot's state frames of the whole session after its
+# 104 and before the last map entry. The spectator applies them like the
+# bot, keeps the newest attributes for the character panel without opening
+# it, follows live updates and never sends anything.
+func check_panels() -> bool:
+	var sent := Link.total_sent
+	var dashboard := Dashboard.new()
+	var seen := Seen.new()
+	var connection = await watch(dashboard,seen)
+	var driver = connection.driver
+	var role:Dictionary = Proto.decode("role_data",role_data(),[1])
+	role[27] = [{1:501,2:1001,3:3,9:1}]
+	var stream := record(0,frame(104,Proto.encode("role_data",role)))
+	stream += record(0,frame(45000,skills(3,{100:5})))
+	stream += record(0,frame(50001,attributes({1:4,2:120},true)))
+	stream += record(0,frame(130,Proto.encode("add_goods_data",{1:BOT,2:502,3:1002,5:2,7:0,11:1,13:-1})))
+	stream += record(0,frame(138,("%d:1500:20"%BOT).to_utf8_buffer()))
+	stream += record(0,frame(141,("%d:13:100:5000:0"%BOT).to_utf8_buffer()))
+	for row in fixture().slice(0,16):
+		stream += record(row[0],frame(row[1],row[2]))
+	stream += record(2,PackedByteArray())
+	var loaded:Array = await play(connection,dashboard,seen,stream,1)
+	assert(loaded.map(func(r): return r[0])==[35],str(loaded))
+	assert(seen.data.spectator.attributes.get(1)==4 and seen.data.spectator.attributes.get(2)==120,str(seen.data.spectator))
+	# 45000 writes the points left to 49 and the skills to 28.
+	assert(driver.character[49]==3 and driver.character[28].size()==1 and driver.character[28][0][2]==5)
+	assert(seen.data.money==1500 and seen.data.locked==20 and seen.data.vitals.level==13,str([seen.data.money,seen.data.vitals.level]))
+	var owned:Array = driver.character[27].map(func(item): return item[1])
+	assert(501 in owned and 502 in owned,str(owned))
+	# Live: the bot spent its points, learned a level and earned silver.
+	var live := record(0,frame(50001,attributes({1:0,2:130},false)))
+	live += record(0,frame(45000,skills(2,{100:6})))
+	live += record(0,frame(138,("%d:1600:20"%BOT).to_utf8_buffer()))
+	assert(dashboard.peer.put_packet(live)==OK)
+	for i in 60:
+		await step(connection,dashboard,seen)
+		if seen.data.money==1600 and seen.data.spectator.attributes.get(1)==0:
+			break
+	assert(seen.data.spectator.attributes.get(1)==0 and seen.data.spectator.attributes.get(2)==130)
+	assert(driver.character[49]==2 and driver.character[28][0][2]==6 and seen.data.money==1600)
+	# The panel is never opened by the bot's own 50001.
+	assert(seen.profiles.size()>=1 and seen.profiles.all(func(r): return r[2]==false),str(seen.profiles))
+	# Panel actions never reach the driver.
+	connection.perform("attributes",{"points":[1,0,0,0]})
+	connection.perform("profile",{})
+	connection.perform("bag_modify",{"action":"unequip","item":{"db":501}})
+	connection.perform("distribute",{})
+	assert(dashboard.received==0 and Link.total_sent==sent and driver.socket.refused==0)
+	print("PASS spectator panels: skill level ",driver.character[28][0][2],", points ",driver.character[49],", attributes ",
+		seen.data.spectator.attributes,", silver ",seen.data.money,", level ",seen.data.vitals.level,", 0 bytes sent")
+	connection.queue_free()
+	dashboard.listener.stop()
+	return true
+
+# #237: panels opened by a spectator show no action that changes the bot.
+func check_read_only() -> bool:
+	var bag = preload("res://ui/bag.gd").new()
+	var profile = preload("res://ui/profile.gd").new()
+	var tree = preload("res://ui/skill_tree.gd").new()
+	for node in [bag,profile,tree]:
+		root.add_child(node)
+	bag.read_only()
+	profile.read_only()
+	tree.read_only()
+	for button in [bag.sell,bag.sort_button,bag.deposits[1],bag.deposits[2],profile.swap,tree.apply,tree.keys,
+			profile.allocation.accept,profile.allocation.reset]:
+		assert(not button.visible,str(button))
+	for row in profile.allocation.rows:
+		assert(not row[1].visible and not row[2].visible)
+	assert(profile.face.disabled and profile.mode.disabled and not profile.tabs.repair.visible)
+	profile.tabs.reset()
+	assert(not profile.tabs.repair.visible)
+	profile.tabs.toggle()
+	profile.tabs.toggle()
+	assert(not profile.tabs.repair.visible)
+	profile.titles.update_list([1],1,{"1":{"Text":"Tân thủ","Description":""}})
+	assert(not profile.titles.apply.visible)
+	# The bot's own attributes update an open panel but never open it.
+	var stats := {}
+	for i in range(1,17):
+		stats[i] = i
+	stats[17] = {}
+	profile.receive({1:stats,2:false})
+	assert(not profile.panel.visible)
+	profile.receive({1:stats,2:true})
+	assert(profile.panel.visible and profile.allocation.stats==stats)
+	tree.display({"names":["Kỹ năng"],"selected":0,"remaining":3,"changed":false,"rows":[{"icon":"","learned":true,
+		"name":"Kiếm","short":"","bonus":0,"display":"5/10","buttons":true,"more":true,"less":false}]})
+	assert(tree.panel.visible and not tree.cells[0].more.visible and not tree.cells[0].less.visible)
+	assert(tree.points.text=="3" and tree.cells[0].level.text=="5/10")
+	for node in [bag,profile,tree]:
+		node.queue_free()
+	print("PASS spectator panels hide selling, sorting, swapping, allocation, titles, repair and skill buttons")
+	return true
+
 func check_dropped() -> bool:
 	var dashboard := Dashboard.new()
 	var seen := Seen.new()
@@ -515,7 +631,7 @@ func _initialize():
 
 # An assertion stops its check, which then returns no value.
 func verify():
-	var results := [check_rules(),check_records(),check_motion(),await check_replay(),await check_catch_up(),await check_rejoin(),await check_large_snapshot(),await check_dropped()]
+	var results := [check_rules(),check_records(),check_motion(),check_read_only(),await check_replay(),await check_catch_up(),await check_panels(),await check_rejoin(),await check_large_snapshot(),await check_dropped()]
 	if results.all(func(r): return r==true):
 		print("PASS spectator")
 		quit()

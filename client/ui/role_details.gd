@@ -7,6 +7,8 @@ var extra := ScrollContainer.new()
 var entries := VBoxContainer.new()
 var switch_tab := Button.new()
 var repair := Button.new()
+# Chế độ khán giả: không có nút sửa đồ.
+var locked := false
 var last_vitals := [null,null,null]
 var last_energy := []
 var descriptions := {}
@@ -57,7 +59,7 @@ func _ready():
 
 func reset():
 	extra.hide()
-	repair.show()
+	repair.visible = not locked
 	last_energy.clear()
 	last_vitals.fill(null)
 	switch_tab.text = "Thuộc tính khác"
@@ -85,7 +87,7 @@ func toggle():
 	fields.visible = not details
 	balance.visible = not details
 	extra.visible = details
-	repair.visible = not details
+	repair.visible = not details and not locked
 	switch_tab.text = "Thuộc tính" if details else "Thuộc tính khác"
 	if details:
 		build_entries()
