@@ -1,0 +1,38 @@
+# Kết quả vẽ một khung hình, đủ để ui vẽ lớp trên và infra phát tiếng.
+#
+# state giữ Dictionary: khoảng 50 khóa, trong đó có danh sách người chơi, hiệu ứng, đồ rơi đổi mỗi khung hình.
+# Tách thành kiểu riêng buộc phải chép các danh sách đó 60 lần mỗi giây. Khóa bên ngoài được đọc ghi ở STATE_KEYS;
+# khóa khác là việc riêng của game.
+const STATE_KEYS := [
+	# HUD
+	"hero","title","town","portrait","vitals","element_icon","bar","aura","directional","skill_mode","effects",
+	"progress","tasks","trial","armed","striking","stick","margin","zoom","focus","hits","loot","display",
+	"elapsed","radar_debug",
+	# Tiếng
+	"voice_owner","skill_sounds","voices","role_status","players","voice_pose","action","voice_cycle","fraction","cue","paused_model",
+]
+
+var state := {}
+var muted := false              # nhân vật bị khóa: không phát tiếng
+var generation := 0             # đổi khi cảnh dựng lại; ui bỏ nhãn của cảnh cũ
+# Nhãn trên đầu và dấu trên màn hình
+var actors := []                # quái, NPC đang thấy
+var clips := {}
+var role_rows := []             # nhãn người chơi đã tính vị trí
+var vendors := {}               # gian hàng quanh nhân vật
+var own_stall := ""
+# Radar và bản đồ
+var radar := {}
+var map_tiles := {}
+var map_positions := {}
+var path := []                  # đường đang đi, vẽ trên bản đồ
+var map_point = null            # vị trí nhân vật trên bản đồ, null khi chưa có
+# Mục tiêu
+var target_role := 0
+var target_monster := 0
+var talk_target := {}           # NPC đứng gần, cho nút nói chuyện
+# Trạng thái khác
+var quick_items := {}
+var finding_path := false
+var fighting := false
+var entering := false           # cảnh map chưa đủ, còn che màn

@@ -1,0 +1,45 @@
+# Một thao tác của người chơi. OPS ghi trường luôn có trong data; trường tùy hành động giữ như hiện nay.
+# Mỗi op có đúng một nơi nhận: flow, game hoặc infra (test src/tests kiểm).
+const OPS := {
+	# Khởi động, đăng nhập, chọn nhân vật
+	"answer_network": ["accepted"], "answer_update": ["accepted"], "answer_app_update": ["accepted"], "retry": [],
+	"login": ["user","password","remember"], "access": ["action","fields"], "server": ["id"], "back_login": [],
+	"new_role": [], "select": ["index"], "create": ["nickname","sex","village"], "role_back": [], "role_exit": [],
+	"reconnect": [], "leave": [], "exit_game": [], "confirm_quit": [], "settings_quit": [],
+	"retry_scene_pack": ["serial"],
+	# Di chuyển, bản đồ
+	"open_map": [], "open_world": ["token"], "navigate_here": ["map","position"], "world_travel": ["destination"],
+	"chat_route": ["map","position"], "share_location": ["draft","limit"], "lock_move": [], "jump": [], "sit": [],
+	"mount": [], "toggle_trial": [],
+	# Chiến đấu, mục tiêu, tự đánh
+	"select_peer": ["role","enemy"], "fight": ["role"], "duel": ["role"], "pk_mode": ["mode"], "revive": ["method"],
+	"auto_panel": [], "save_auto": ["values"], "hotkey": ["index","id"], "tree": ["action"], "quick_item": ["slot"],
+	# NPC, gian hàng, mua bán
+	"talk_npc": ["npc"], "visit_stall": ["id"], "answer": [], "stall": ["action"], "shop": ["action"], "trade": ["action"],
+	# Túi đồ, cường hóa, chế tạo
+	"open_bag": [], "inspect_item": ["row"], "use_items": ["ids","item"], "bag_modify": ["action","item"], "sort_bag": [],
+	"swap_set": [], "warehouse": ["action"], "submission": ["action","submit_revision"],
+	# Sự kiện của ba bảng cường hóa: kind, submit, close và các thao tác lên món
+	"level_up_item": ["action"], "enhance_item": ["action"], "signet_item": ["action"],
+	"crystals": ["action"], "production": ["action"],
+	# Nhân vật, nhiệm vụ
+	"profile": [], "preview_pose": ["model","skin","male"], "portrait": ["id"], "attributes": ["points"], "title": ["id"],
+	"book": ["kind"], "quest_detail": ["id"], "abandon": ["id","db"], "agenda": ["day"],
+	# Người chơi khác, chat
+	"people": ["action"], "team": ["action","other"], "guild": ["action"], "family": ["action"], "mail": ["action"],
+	"friends": ["action"], "chat": ["channel","to","content"],
+	"voice_begin": [], "voice_stop": [], "voice_preview": [], "voice_release": [], "voice_send": ["to","channel"],
+	"voice_download": ["id"],
+	# Hoạt động
+	"welfare": ["action","kind"], "bonus_claim": [], "bonus_map": ["id","token"], "shells": ["action","bet"],
+	"draw": ["action","method"], "prayer": ["action"], "rounds": ["action"], "standings": ["event"],
+	"specials": [], "territories": [],
+	# Câu hỏi của server, quản trị
+	"message_reply": ["id","kind","accepted","value"], "second_password": ["value"], "challenge": ["answer"],
+	"submit_editor": ["text","role"],
+	# Thiết lập
+	"settings": [], "save_settings": ["values"], "outfit": [],
+}
+
+var op := ""
+var data := {}

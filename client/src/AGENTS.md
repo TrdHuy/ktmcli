@@ -1,0 +1,48 @@
+# Module `src` (gốc)
+
+Trạng thái: có contract, chưa có cài đặt. Game vẫn chạy bằng `app/main.gd` tới cuối đợt 3.
+
+## Làm gì
+
+`client_app.gd` (đợt 3) dựng `flow`, `ui`, `game`, `infra` và nối chúng. `app/main.gd` chỉ gọi `module.gd` của gốc.
+
+## Contract cung cấp
+
+`Client` (một Node tự chạy) và `Snapshot` (trạng thái nhìn từ ngoài, cho bài kiểm). Hàm tạo: `static func make() -> Client`.
+
+## Một khung hình
+
+Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ có một lần:
+
+1. `infra.connection().poll()` ra `Frame`; `flow.observe(Frame)`; `ui.screen().update(Frame)`.
+2. Nội dung vừa sẵn sàng và `ui.screen().holding()` là false: `take_assets()` rồi `open()` cho `game` và `ui`.
+3. Mỗi `Intent` của `ui`: `flow.decide()`. Được phép thì đưa cho `game` nếu op có trong `Controls.HANDLES`, còn lại cho
+   `infra`.
+4. Đổi phase vào `playing` hoặc `lost`: `game.simulation().change_region(infra.content().take_region())`.
+5. `game.simulation().step()` ra ô nền cần, `infra.content().tiles()` ra ảnh, `game.simulation().draw()` ra `Scene`.
+6. Lấy hết hàng đợi: lệnh của game sang `infra`, bảng của game sang `ui`, phiếu tải sang `infra`, hộp thoại của flow
+   sang `ui`.
+7. `ui.screen().draw(Scene)`, `infra.sound()`, `ui.screen().layout()`.
+
+Sự kiện chạm: hỏi `ui.actions().hit()`, rồi `game.controls().touch()`. `click_ready` false thì chỉ chuyển sự kiện nhấc
+tay. Đang xem bot thì không chuyển sự kiện chạm nào.
+
+Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_only()` trước khi kiểm nội dung, gọi
+`infra.connection().watch()` ngay sau bước 2.
+
+## Quy tắc nối
+
+- Bốn module không có port `@abstract` nào. Con đưa dữ liệu ra bằng hàng đợi, gốc lấy và chuyển.
+- Hai kiểu cùng tên ở hai module (`Scene`, `Surface`, `Dialog`, `View`...) có cùng tên trường. Gốc chép tham chiếu bằng phép
+  gán tường minh, không chép sâu.
+- Gốc không quyết định luật chơi, không ghép dữ liệu bảng, không đặt chữ cho người chơi đọc.
+
+## Test
+
+- `tests/contract_test.gd`: bản giả lập nhỏ, và kiểm bốn module khớp nhau (mỗi thao tác có đúng một nơi nhận, hai bảng
+  `PANELS` bằng nhau, các cặp kiểu cùng trường).
+- `tests/criteria_test.gd`: tiêu chí xong. Tự chạy khi `module.gd` có `make()`.
+- Chạy: `godot --headless --path client --script "$PWD/scripts/test_module_contracts.gd"`. Thêm `KTM_CRITERIA=1` để xem
+  module còn thiếu gì.
+
+Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).
