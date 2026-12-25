@@ -4009,7 +4009,7 @@ class WalkableLoot:
 	func cells() -> Array:
 		return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return KtmNavigation.new().walkable(ground(),point)
+		return KtmNavigation.new().walkable(cells(),point)
 
 func check_loot():
 	preload("../tests/drop_queue.gd").run(preload("../src/infra/network/session.gd"),preload("../tests/social_wire.gd"),preload("../src/game/loot.gd"))

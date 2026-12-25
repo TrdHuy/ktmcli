@@ -3,7 +3,7 @@ extends SceneTree
 # The remember option end to end, with a vault that runs on the desktop. Android
 # Keystore itself is checked on a device by scripts/tablet_keystore.sh.
 const Saved = preload("res://src/infra/saved_account.gd")
-const Form = preload("res://src/ui/account/form.gd")
+const Client = preload("parts/client_scene.gd")
 const Secret = preload("res://src/infra/android_secret.gd")
 const Services = preload("res://src/infra/services.gd")
 const PATH := "user://account_test.bin"
@@ -36,6 +36,11 @@ class Driver extends "res://src/infra/network/driver.gd":
 			return {3:"mock".to_utf8_buffer()}
 		return {1:uid_reply.to_utf8_buffer(),2:"sdk".to_utf8_buffer(),3:1,4:"0".to_utf8_buffer(),5:"mock".to_utf8_buffer()}
 
+# Đổi màn như một khung hình của client.
+func show(scene,phase:String):
+	scene.link.phase = phase
+	scene.wait_login()
+
 func _initialize():
 	verify.call_deferred()
 
@@ -48,15 +53,14 @@ func verify():
 	store.erase()
 	assert(store.read().is_empty())
 
-	var form := Form.new()
-	root.add_child(form)
-	var openings := []
-	form.opened.connect(func():
-		openings.append(true)
-		form.prefill(store.read()))
+	var scene := Client.new()
+	root.add_child(scene)
+	scene.infra.services.accounts = store
+	scene.launch.remembers = true
+	var form = scene.view.form.form
 	assert(form.remember.button_pressed and form.remember.text=="Ghi nhớ tài khoản")
-	form.display("guest",[])
-	assert(openings.size()==1 and form.user.text.is_empty())
+	show(scene,"guest")
+	assert(form.user.text.is_empty())
 
 	var driver := Driver.new()
 	root.add_child(driver)
@@ -83,15 +87,15 @@ func verify():
 
 	# The fields are cleared after login and filled again when the form opens,
 	# not while an attempt is running.
-	form.display("authenticating",[])
-	form.display("servers",[])
+	show(scene,"authenticating")
+	show(scene,"servers")
 	assert(form.user.text.is_empty() and form.password.text.is_empty())
-	form.display("guest",[])
-	assert(openings.size()==2 and form.user.text=="tên:một" and form.password.text=="mật \"khẩu\" <&>")
+	show(scene,"guest")
+	assert(form.user.text=="tên:một" and form.password.text=="mật \"khẩu\" <&>")
 	form.user.text = "khác"
-	form.display("authenticating",[])
-	form.display("guest",[])
-	assert(openings.size()==2 and form.user.text=="khác")
+	show(scene,"authenticating")
+	show(scene,"guest")
+	assert(form.user.text=="khác")
 
 	# Switching the option off forgets the account at the next accepted login.
 	form.remember.button_pressed = false
@@ -134,6 +138,6 @@ func verify():
 	assert(not services.accounts.supported())
 	services.free()
 	driver.free()
-	form.free()
+	scene.free()
 	print("PASS remember account")
 	quit()

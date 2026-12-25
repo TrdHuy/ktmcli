@@ -31,7 +31,7 @@ func enter_phase(name:String):
 
 func take_frame():
 	frame = infra.connection().poll()
-	flow.observe(frame,0)
+	flow.observe(frame,infra.content().failed_pack())
 	ui.screen().update(0,frame)
 	game.desk.read(frame)
 	game.desk.phase = frame.phase
@@ -54,4 +54,10 @@ func settle():
 	send_orders()
 	fetch_loads()
 	send_views()
+	send_dialogs()
+
+# Màn chờ đăng nhập theo từng bước, kèm ảnh nền của màn chọn nhân vật.
+func wait_login():
+	read(0)
+	phase = frame.phase
 	send_dialogs()

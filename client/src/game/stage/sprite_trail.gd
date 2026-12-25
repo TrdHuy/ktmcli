@@ -32,7 +32,6 @@ var frames := []
 var remaining := 0.0
 
 func _init(interval:=0.1,lifetime:=0.3):
-	super()
 	period = interval
 	duration = lifetime
 

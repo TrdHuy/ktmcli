@@ -160,7 +160,7 @@ func check_back(command:int,from_servers:bool):
 func check_waiting():
 	var scene := preload("test_advertise_item.gd").Scene.new()
 	root.add_child(scene)
-	var session = scene.infra.connection
+	var session = scene.link
 	session.driver.free()
 	var driver := Waiting.new()
 	session.driver = driver
@@ -168,39 +168,40 @@ func check_waiting():
 	session.phase = "authenticating"
 	assert(await driver.open_server({"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}))
 	assert(driver.stages==[[20,"server"],[100,"roster"],[101,"role_list_sent"]])
-	var dialog = scene.ui.client_dialog
-	var form = scene.ui.form
-	scene.ui.show_session({"phase":"authenticating","role":0,"enabled":true})
+	var dialog = scene.view.client_dialog
+	var form = scene.view.form.form
+	scene.view.show_session({"phase":"authenticating","role":0,"enabled":true})
 	assert(not form.await_roster({}) and form.login.visible)
 	var store = preload("test_sprite_bundles.gd").LocalPack.new()
-	scene.infra.content.store = store
-	scene.infra.content.active = {"packs":{"intro":{"path":"fixture"}}}
+	var library = scene.infra.services.library
+	library.packs.store = store
+	library.packs.active = {"packs":{"intro":{"path":"fixture"}}}
 	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
 	var skins := {"scene":image,"enter":image,"exit":image,"back":image}
-	assert(scene.infra.sprite_bundles.acquire("fixture",{"role_intro":skins}))
+	assert(library.bundles.acquire("fixture",{"role_intro":skins}))
 	for step in [["login","Đang kiểm tra"],["directory","Đang tải thông tin Server..."],["server","Đang kết nối tới Server..."],["roster","Đang tải danh sách nhân vật"]]:
 		driver.login_wait = step[0]
-		scene.show_login_wait(scene.infra.session().login_wait)
+		scene.wait_login()
 		assert(dialog.visible and dialog.current.content.begins_with(step[1]))
 		assert(not dialog.accept.visible and not dialog.cancel.visible)
 		assert(form.frame.visible==(step[0]=="roster"))
 		assert(form.login.visible==(step[0]=="login"))
-	assert(not form.login.visible and not scene.ui.hud.visible)
+	assert(not form.login.visible and not scene.view.hud.visible)
 	assert(not form.picker.visible and not form.picker.intros and not form.picker.sheets)
 	assert(form.frame.enter.visible and form.frame.scene.texture==image)
 	assert(not form.frame.back.disabled and not form.frame.exit_game.disabled)
 	driver.login_wait = "role_list_sent"
-	scene.show_login_wait(scene.infra.session().login_wait)
+	scene.wait_login()
 	assert(not dialog.visible and not dialog.events)
-	assert(scene.infra.sprite_bundles.references("fixture")==2)
+	assert(library.bundles.references("fixture")==2)
 	form.frame.enter.pressed.emit()
-	scene.ui.drain()
+	scene.view.drain()
 	assert(dialog.current.content=="Xin hãy chọn một nhân vật." and not form.events)
 	dialog.accept.pressed.emit()
-	scene.ui.show_session({"phase":"roster","role":0,"enabled":true,"choices":[{"name":"Test","level":2,"sex":0}]})
+	scene.view.show_session({"phase":"roster","role":0,"enabled":true,"choices":[{"name":"Test","level":2,"sex":0}]})
 	assert(form.picker.visible and not form.frame.back.disabled and not form.frame.exit_game.disabled)
-	scene.infra.release_roster()
-	assert(scene.infra.sprite_bundles.references("fixture")==1)
+	library.release_roster()
+	assert(library.bundles.references("fixture")==1)
 	scene.free()
 
 func _initialize():

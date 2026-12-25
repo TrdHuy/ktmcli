@@ -10,7 +10,7 @@ extends SceneTree
 # - KTM_ORIGIN=http://127.0.0.1:41980/ (chạy scripts/serve.py): dùng gói nội dung, map và hình thật.
 # - KTM_APP_SHOTS=<folder> lưu ảnh hai bên ở từng mốc, phải chạy có màn hình. KTM_APP_ONLY=<tên> chỉ chạy một phần.
 const Client = preload("res://src/client_app.gd")
-const Infra = preload("res://src/infra/infra.gd")
+const InfraNode = preload("res://src/infra/infra.gd")
 const Device = preload("res://src/infra/device.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
 const Updater = preload("res://src/infra/content/updater.gd")
@@ -488,7 +488,7 @@ class New extends "res://src/client_app.gd":
 		super()
 		remove_child(infra)
 		infra.free()
-		infra = Infra.new(NewFeed.new())
+		infra = InfraNode.new(NewFeed.new())
 		infra.machine = Machine.new(infra.services)
 		infra.machine.probe = probe
 		add_child(infra)
