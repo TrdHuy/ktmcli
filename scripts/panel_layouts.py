@@ -44,6 +44,12 @@ class Panel(NamedTuple):
 
 MAP = "Frame/Tab Panel/Tab Contents/Content - "
 
+SHOP = "Frame/Token Shop Panel/"
+# Phần trong của ô vật phẩm đã có item_box.gd vẽ, chỉ giữ nhãn giới hạn mua.
+ITEM_BOX = ("Item Type Text", "Unbound Icon", "Lock Icon", "Item Icon", "Enhance Effect - 1", "Enhance Effect - 2",
+            "Enhance Effect - 3", "Enhance Effect - 4", "Quantity Text", "Durability Text", "Duration Text",
+            "Box Unopened Icon", "Item Used Successfully Effect")
+
 PANELS = {
     "role_info": Panel(
         UI + "MainGame/RoleInfo/UIRoleInfo.prefab",
@@ -65,6 +71,14 @@ PANELS = {
         drop=(MAP + "World Map/Map Scroll View/Viewport/Content", MAP + "Colony Map/Map Scroll View/Viewport/Content",
               MAP + "CrossServer Map/Map Scroll View/Viewport/Content", MAP + "Colony Map/Map Info Frame"),
         extra=("MainGame/LocalMap/Right_Icon_Len",),
+    ),
+    # Hàng tab, lưới món và danh sách gói nạp do token_window.gd nhân bản từ mẫu. Hộp xác nhận mua giữ của tokens.gd.
+    "token_shop": Panel(
+        UI + "MainGame/UITokenShop.prefab",
+        logic=("UITokenShop", "UIMoneyBox", "UIButtonSprite", "UITokenShop_StoreProductBuy"),
+        hold=(SHOP + "Top Panel/Scroll View", SHOP + "Items Grid", "Frame/Buy Store Product Panel/Scroll View"),
+        drop=("Buy Confirm Frame", *(SHOP + "Items Grid/Item Prefab/UIItemBox/" + name for name in ITEM_BOX)),
+        extra=("MainGame/TokenShop/Btn_Prev_Disable", "MainGame/TokenShop/Btn_Next_Disable"),
     ),
 }
 

@@ -713,6 +713,7 @@ client/src/ui/territories.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/U
 client/src/ui/text_input.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/titles.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Titles/UIRoleInfo_TitlesTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Titles/UIRoleInfo_TitlesTab_Item.cs
 client/src/ui/token_shelf.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/StoreProduct/UITokenShop_StoreProductBuy_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_Item.cs
+client/src/ui/token_window.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_Item.cs
 client/src/ui/tokens.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/StoreProduct/UITokenShop_StoreProductBuy.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_ConfirmBuyFrame.cs
 client/src/ui/top_functions.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButtons.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIHintButton.cs
 client/src/ui/trade.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Exchange/UIExchange.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Exchange/UIExchange_ExchangeBagGrid.cs
@@ -742,6 +743,7 @@ scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/shop_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
@@ -914,6 +916,7 @@ scripts/test_mini_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_tasks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_module_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_infra_module.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_token_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_ui_module.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_money_prompt.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_nearby.gd	M10	ktmcli/tests	TODO	-	-

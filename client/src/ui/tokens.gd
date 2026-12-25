@@ -32,6 +32,10 @@ var total_icon := TextureRect.new()
 var purchase := Button.new()
 var item := {}
 var store := 0
+# Khung dựng từ prefab, null khi gói nội dung chưa có: lúc đó dùng bảng vẽ bằng code.
+var window
+var plain := []                                             # phần của bảng cũ, ẩn khi có khung mới
+var shown := 0                                              # số món hoặc gói nạp đang hiện
 
 func _ready():
 	hide()
@@ -55,8 +59,10 @@ func _ready():
 		button.position = Vector2(entry[2],12)
 		button.size = Vector2(135,48)
 		button.pressed.connect(change.bind(entry[0]))
+		plain.append(button)
 	for node in [tabs,scroll,counter,prev,next]:
 		panel.add_child(node)
+	plain.append_array([purse,tabs,scroll,counter,prev,next])
 	tabs.position = Vector2(460,12)
 	tabs.size = Vector2(262,48)
 	tabs.item_selected.connect(func(_index):display(0))
@@ -137,6 +143,43 @@ func _ready():
 		if not panel.visible:
 			close())
 
+# Đổi sang khung dựng từ prefab. Hộp xác nhận mua giữ nguyên, đặt giữa khung.
+func dress(layout_data:Dictionary):
+	if window or layout_data.is_empty():
+		return
+	var frame := preload("token_window.gd").new()
+	if not frame.build(layout_data):
+		push_warning("Bố cục Kỳ Trân Các trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		frame.free()
+		return
+	window = frame
+	for node in plain:
+		node.hide()
+	purse = window
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	panel.move_child(window,0)
+	var shade := ColorRect.new()
+	shade.color = Color(0,0,0,0.51)
+	shade.mouse_filter = MOUSE_FILTER_IGNORE
+	blocker.add_child(shade)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	window.press(window.CLOSE).pressed.connect(change.bind(0))
+	for key in window.SECTIONS:
+		window.press(window.SECTIONS[key]).pressed.connect(change.bind(key))
+	window.press(window.PREV).pressed.connect(func():display(page-1))
+	window.press(window.NEXT).pressed.connect(func():display(page+1))
+	layout(get_viewport_rect().size)
+
+func layout(view:Vector2):
+	if not window:
+		panel.position = (view-panel.size)/2
+		return
+	panel.position = Vector2.ZERO
+	panel.size = view
+	window.layout(view)
+	order.position = (view-order.size)/2
+
 func open(data:Dictionary,images:Dictionary={}):
 	catalog = data
 	textures = images
@@ -148,6 +191,9 @@ func close():
 		events.append({"op":"shop","action":"close_catalog"})
 	order.hide()
 	offers.clear()
+	shown = 0
+	if window:
+		window.clear()
 	picked = {}
 	coupon.icon = null
 	preview.icon = null
@@ -166,21 +212,36 @@ func change(value:int):
 	section = value
 	tabs.clear()
 	for node in [tabs,counter,prev,next]:
-		node.visible = section!=3
+		node.visible = section!=3 and not window
 	if section!=3:
 		for tab in catalog[section]:
 			tabs.add_item(tab.name)
+	if window:
+		window.show_section(section)
+		var buttons:Array = window.show_shops([] if section==3 else catalog[section].map(func(tab):return tab.name))
+		for i in buttons.size():
+			buttons[i].pressed.connect(open_shop.bind(i))
+		window.choose_shop(tabs.selected)
+	display(0)
+
+func open_shop(index:int):
+	tabs.select(index)
 	display(0)
 
 func display(index:int):
 	order.hide()
 	offers.clear()
+	shown = 0
 	scroll.scroll_vertical = 0
 	if section==3:
-		for i in catalog[3].size():
+		shown = catalog[3].size()
+		if window:
+			window.empty(window.packs)
+		for i in shown:
 			var row = catalog[3][i]
 			if row:
-				offers.product(row,textures).pressed.connect(select.bind(i))
+				var pack:Button = window.add_pack(row,textures) if window else offers.product(row,textures)
+				pack.pressed.connect(select.bind(i))
 		return
 	var rows:Array = [] if tabs.selected<0 else catalog[section][tabs.selected].offers
 	var pages := ceili(float(rows.size())/9)
@@ -188,12 +249,22 @@ func display(index:int):
 	prev.disabled = page==0
 	next.disabled = page+1>=pages
 	counter.text = "%d/%d"%[page+1,pages]
-	for i in mini(rows.size()-page*9,9):
+	shown = mini(rows.size()-page*9,9)
+	if window:
+		window.show_page(page,pages)
+	for i in shown:
 		var row:Dictionary = rows[page*9+i]
-		var button := offers.offer(row,textures)
-		if row.exists:
-			button.pressed.connect(select.bind(i))
-			button.get_child(0).pressed.connect(inspect.bind(row,false))
+		if window and not row.exists:                       # Unity ẩn món không có trong bảng vật phẩm, các món sau dồn lên
+			continue
+		var parts := []
+		if window:
+			parts = window.add_offer(row,textures)
+		else:
+			var card := offers.offer(row,textures)
+			parts = [card.get_child(0),card] if row.exists else []
+		if parts:
+			parts[0].pressed.connect(inspect.bind(row,false))
+			parts[1].pressed.connect(select.bind(i))
 
 func inspect(row:Dictionary,confirmation:bool):
 	if not row:
@@ -225,7 +296,7 @@ func select(index:int):
 			return
 		events.append({"op":"shop","action":"pack","id":catalog[3][index].id})
 		return
-	if tabs.selected<0 or index>=offers.item_count:
+	if tabs.selected<0 or index>=shown:
 		return
 	var tab:Dictionary = catalog[section][tabs.selected]
 	item = tab.offers[page*9+index]

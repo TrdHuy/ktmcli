@@ -104,9 +104,9 @@ func box(key:String) -> StyleBox:
 func show_sprite(path:String,key:String):
 	nodes[path].texture = sprite(key)
 
-# Chữ nhiều màu: [[chữ, màu], ...]. Node phải có trong mixed trước khi dựng, hoặc đã có nhiều màu trong prefab.
+# Chữ nhiều màu: [[chữ, màu], ...], thêm true ở cuối để gạch ngang. Node phải có trong mixed trước khi dựng, hoặc đã có nhiều màu trong prefab.
 func write_runs(path:String,runs:Array):
-	spell(nodes[path],specs[path].text,runs.map(func(run): return [run[0],[run[1].r,run[1].g,run[1].b,run[1].a]]))
+	spell(nodes[path],specs[path].text,runs.map(func(run): return [run[0],[run[1].r,run[1].g,run[1].b,run[1].a]]+run.slice(2)))
 
 func write(path:String,value:String,tint=null):
 	var text:Dictionary = specs[path].text
@@ -164,17 +164,74 @@ func add(template:String) -> String:
 # Bỏ mọi dòng đã thêm vào một danh sách. Vị trí cuộn giữ nguyên nếu thêm lại đủ dòng ngay sau đó.
 func clear(list:String):
 	for row in rows.get(list,[]):
-		for path in buttons:
-			if path==row or path.begins_with(row+"/"):
-				buttons[path].button_group = null            # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
-		nodes[list].remove_child(nodes[row])
-		nodes[row].queue_free()
+		discard(row,nodes[list])
 		texts.erase(row)
-		for known in [specs,nodes,buttons]:
-			for path in known.keys():
-				if path==row or path.begins_with(row+"/"):
-					known.erase(path)
 	rows.erase(list)
+
+# Bỏ một bản sao khỏi khung chứa nó.
+func discard(copy:String,parent:Control):
+	for path in buttons:
+		if path==copy or path.begins_with(copy+"/"):
+			buttons[path].button_group = null                # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
+	parent.remove_child(nodes[copy])
+	nodes[copy].queue_free()
+	for known in [specs,nodes,buttons]:
+		for path in known.keys():
+			if path==copy or path.begins_with(copy+"/"):
+				known.erase(path)
+
+# Dựng một bản sao của mẫu nằm trong phần "hold" vào khung do bên gọi tạo. Trả về đường dẫn của bản sao.
+func stamp(template:String,parent:Control) -> String:
+	added += 1
+	var copy := "%s@%d"%[template,added]
+	var spec:Dictionary = moved(specs[template],template,copy)
+	var extent := Vector2(spec.rect[2],spec.rect[3])
+	spec.name = copy.get_file()
+	spec.rect = [0,0,extent.x,extent.y]
+	spec.erase("hidden")
+	spec.erase("anchor")
+	grow(spec,template.get_base_dir(),parent,extent,true)
+	nodes[copy].custom_minimum_size = extent
+	settle()
+	return copy
+
+# Đường dẫn của mẫu mà node này được sao ra.
+static func origin(path:String) -> String:
+	return "/".join(Array(path.split("/")).map(func(name): return name.get_slice("@",0)))
+
+# Xếp lại một hàng hoặc cột sau khi đổi chữ, như LayoutGroup căn giữa bên trái của Unity: chữ tự xuống dòng, phần sau dời
+# theo. Dài hơn chỗ dành sẵn thì thu nhỏ chữ của cột, không bỏ chữ nào.
+func stack(path:String):
+	var spec:Dictionary = specs[path]
+	var axis := 0 if spec.flow.kind=="row" else 1
+	var parts:Array = spec.children.map(func(child): return path+"/"+child.name).filter(func(part): return nodes[part].visible)
+	var room:float = spec.rect[2+axis]-spec.flow.gap*(parts.size()-1)
+	var shrink := 1.0
+	var sizes := parts.map(func(part): return extent_of(part,axis,shrink))
+	while axis==1 and shrink>SMALLEST and sizes.reduce(func(sum,value): return sum+value,0.0)>room:
+		shrink -= 0.05
+		sizes = parts.map(func(part): return extent_of(part,axis,shrink))
+	var at_now:float = 0.0 if axis==0 else maxf(0,(room-sizes.reduce(func(sum,value): return sum+value,0.0))/2)
+	for i in parts.size():
+		var node:Control = nodes[parts[i]]
+		node.set_anchors_preset(PRESET_TOP_LEFT)
+		node.position[axis] = at_now
+		node.size[axis] = sizes[i]
+		at_now += sizes[i]+spec.flow.gap
+
+func extent_of(part:String,axis:int,shrink:float) -> float:
+	var spec:Dictionary = specs[part]
+	if not spec.has("text"):
+		return spec.rect[2+axis]
+	var node:Control = nodes[part]
+	var rich := node is RichTextLabel
+	var font := node.get_theme_font("normal_font" if rich else "font")
+	var points := roundi(letter_size(spec.text)*shrink)
+	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",points)
+	var words:String = node.get_parsed_text() if rich else node.text
+	if axis==0:
+		return ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x)+2
+	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2],points).y
 
 # Khung cuộn chứa danh sách này.
 func scroller(list:String) -> ScrollContainer:
@@ -199,7 +256,7 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 	if spec.has("scroll") and not held:
 		scrolls[spec.scroll.viewport] = spec.scroll
 		scrolls[spec.scroll.content] = spec.scroll
-	var node := scroll_part(path,spec) if scrolls.has(path) else (Control.new() if held else visual(spec,path in mixed))
+	var node := scroll_part(path,spec) if scrolls.has(path) else (Control.new() if held else visual(spec,origin(path) in mixed))
 	specs[path] = spec
 	nodes[path] = node
 	fresh.append(path)
@@ -375,7 +432,11 @@ func spell(node:RichTextLabel,text:Dictionary,runs:Array):
 		node.push_italics()
 	for run in runs:
 		node.push_color(shade(run[1]))
+		if run.size()>2:
+			node.push_strikethrough()
 		node.add_text(run[0])
+		if run.size()>2:
+			node.pop()
 		node.pop()
 
 func settle():

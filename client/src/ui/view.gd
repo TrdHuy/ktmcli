@@ -308,7 +308,7 @@ func layout(view:Vector2,margin:=0.0):
 	shells.layout(view)
 	prayer.layout(view)
 	welfare.layout(view)
-	tokens.panel.position = (view-tokens.panel.size)/2
+	tokens.layout(view)
 	skill_tree.panel.position = (view-skill_tree.panel.size)/2
 	hotkeys.layout(view)
 	guild.layout(view)
@@ -661,6 +661,7 @@ func set_riding(riding:bool):
 func open(textures:Dictionary,panels:={}):
 	profile.dress(panels.get("role_info",{}))
 	local_map.dress(panels.get("local_map",{}))
+	tokens.dress(panels.get("token_shop",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
