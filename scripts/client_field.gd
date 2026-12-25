@@ -31,7 +31,7 @@ func exercise():
 	while not ui.form.visible:
 		await process_frame
 	await process_frame
-	assert(not client.game.camera.world().visible and not ui.hud.visible and not ui.radar.visible)
+	assert(not client.game.field.is_visible_in_tree() and not ui.hud.visible and not ui.radar.visible)
 	root.push_input(Touch.contact(0,hub,true),true)
 	root.push_input(Touch.drag(0,hub+Vector2(79,0)),true)
 	await process_frame
