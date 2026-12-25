@@ -1051,7 +1051,7 @@ scripts/parts/channel.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/loopback.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/sign_in_drivers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/suite.gd	M10	ktmcli/tests	TODO	-	-
-scripts/reference/content.gd	M10	ktmcli/tests	TODO	-	-
+scripts/reference/content.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
 scripts/reference/game.gd	M10	ktmcli/tests	TODO	-	-
 scripts/reference/network.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_bag_checks.gd	M10	ktmcli/tests	TODO	-	-

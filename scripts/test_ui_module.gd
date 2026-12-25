@@ -170,10 +170,9 @@ class Probe:
 	func publish(_name,screens,_online,_hero,_phase,_character):
 		ids = screens
 
-# Ui của bản cũ, theo đường dẫn tuyệt đối như các file trong folder đó gọi nhau.
-static var OLD_UI := ProjectSettings.globalize_path("res://").path_join("../out/truoc-module/src/ui").simplify_path()
-
 class Old extends "../out/truoc-module/main.gd":
+	# Ui của bản cũ, theo đường dẫn tuyệt đối như các file trong folder đó gọi nhau.
+	static var OLD_UI := ProjectSettings.globalize_path("res://").path_join("../out/truoc-module/src/ui").simplify_path()
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []

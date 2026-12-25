@@ -28,7 +28,7 @@ class Terrain:
 					mask[(cell.x*2+i%2)*SIDE+cell.y*2+i/2] = 0
 	func cells() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return KtmNavigation.new().walkable(ground(),point)
+		return KtmNavigation.new().walkable(cells(),point)
 
 func expect(actual,expected,label:String):
 	checks += 1

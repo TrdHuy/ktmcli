@@ -179,7 +179,7 @@ static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
 	var distance := hero.distance_to(seller)
 	if distance<=50:
 		return {"open":true}
-	var destination := terrain.approach(hero,seller)
+	var destination:Vector2 = terrain.approach(hero,seller)
 	if not terrain.walkable(destination):
 		destination = seller
 	if not terrain.walkable(destination):

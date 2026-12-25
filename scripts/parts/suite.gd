@@ -22,7 +22,7 @@ class WalkableLoot:
 	func cells() -> Array:
 		return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return KtmNavigation.new().walkable(ground(),point)
+		return KtmNavigation.new().walkable(cells(),point)
 
 func server_frame(command:int,body:String) -> PackedByteArray:
 	var bytes := PackedByteArray()
