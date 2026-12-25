@@ -4,6 +4,7 @@ from io import BytesIO
 from PIL import Image, ImageDraw, ImageFont
 
 from inputs import read
+from sprite_image import picture
 
 
 def build_challenge(out):
@@ -57,6 +58,6 @@ def build(out):
         raw = read("ClientResources", f"UI_0/Data/Resources/UI/{bundle}.unity3d")
         source = {obj.peek_name(): obj for obj in UnityPy.load(raw).objects if obj.type.name == "Sprite"}
         for name, (x, y, w, h) in regions.items():
-            sprite = source[name].read().image.convert("RGBA")
+            sprite = picture(source[name].read())
             atlas.paste(sprite.resize((w, h), Image.Resampling.LANCZOS), (x, y))
     atlas.save(out / "login_controls.png", optimize=True)

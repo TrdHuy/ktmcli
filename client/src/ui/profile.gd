@@ -22,6 +22,12 @@ var values:Label = tabs.fields
 var picker := preload("portrait_picker.gd").new()
 var list:GridContainer = picker.list
 var swap := Button.new()
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng bảng vẽ bằng code bên dưới.
+var window:Control
+var page := "info"
+var veil:ColorRect
+var viewing := false
+var plain := []                         # nút và chữ chỉ có ở bảng vẽ bằng code
 
 func _ready():
 	hide()
@@ -50,11 +56,11 @@ func _ready():
 	tabs.position = Vector2(150,65)
 	tabs.switch_tab.pressed.connect(switch_tab)
 	panel.hidden.connect(tabs.reset)
-	panel.hidden.connect(points.show)
+	panel.hidden.connect(func(): points.show())
 	swap.position = Vector2(16,206)
 	swap.size = Vector2(122,48)
 	swap.text = "Đổi bộ"
-	swap.pressed.connect(func(): events.append({"op":"swap_set"}))
+	swap.pressed.connect(change_set)
 	panel.add_child(swap)
 	var badge := Button.new()
 	badge.position = Vector2(16,274)
@@ -101,6 +107,8 @@ func _ready():
 		close.size = Vector2(114,48)
 		close.pressed.connect(box.hide)
 		box.add_child(close)
+		if box==panel:
+			plain = [close,face,swap,badge,ranks,points,pk_value]
 	panel.hidden.connect(picker.hide)
 	modes.move_to_front()
 	allocation.move_to_front()
@@ -110,12 +118,105 @@ func _ready():
 	panel.add_child(gear)
 	panel.hidden.connect(gear.reset)
 
+func change_set():
+	events.append({"op":"swap_set"})
+
+# Đổi sang khung dựng từ prefab. Bốn tab, trang bị và phần đầu bảng đều hiện theo Unity.
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("role_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Nhân Vật trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	for node in plain:
+		node.hide()
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	panel.move_child(window,0)
+	for node in [gear,tabs,standing,titles]:
+		panel.remove_child(node)
+	gear.move_into(window)
+	window.press(window.CLOSE).pressed.connect(panel.hide)
+	window.press(window.FACE).pressed.connect(picker.open)
+	window.press(window.CHANGE).pressed.connect(change_set)
+	for key in window.PAGES:
+		window.tab_button(key).pressed.connect(turn_page)
+	# Phần cũ thôi hiện, chỉ giữ trạng thái và luật của từng tab rồi ghi ra khung.
+	var store := Control.new()
+	store.hide()
+	panel.add_child(store)
+	for part in [tabs,standing,titles]:
+		store.add_child(part)
+		part.window = window
+	tabs.locked = true
+	tabs.reset()
+	standing.reset()
+	titles.reset()
+	points = window.press(window.PLUS)
+	points.pressed.connect(allocation.open)
+	window.press(window.CONFIRM).pressed.connect(titles.send)
+	veil = ColorRect.new()
+	veil.color = Color(0,0,0,0.5)
+	veil.hide()
+	panel.add_child(veil)
+	veil.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("201e1c")
+	allocation.add_theme_stylebox_override("panel",surface)
+	allocation.visibility_changed.connect(func(): veil.visible = allocation.visible)
+	allocation.move_to_front()
+	panel.hidden.connect(home)
+	home()
+	if size:                       # bố cục tới sau khi đã biết kích thước màn hình
+		layout(size)
+	if viewing:
+		read_only()
+
+func home():
+	page = "info"
+	window.open_page(page)
+	standing.reset()
+	place_page()
+
+func turn_page():
+	if window.page==page:
+		return
+	page = window.page
+	place_page()
+	if page=="info":
+		events.append({"op":"profile"})
+
+func place_page():
+	tabs.visible = page in ["info","details"]
+	if tabs.extra.visible!=(page=="details"):
+		tabs.toggle()
+	standing.visible = page=="standing"
+	titles.visible = page=="titles"
+
+func layout(view:Vector2):
+	size = view
+	if not window:
+		panel.position = (view-panel.size)/2
+		return
+	panel.position = Vector2.ZERO
+	panel.size = view
+	window.layout(view)
+	allocation.position = (view-allocation.size)/2
+
 # Chế độ khán giả: xem trang bị, chỉ số, tiềm năng, danh hiệu, danh vọng; không đổi gì.
 func read_only():
+	viewing = true
+	if window:
+		window.at(window.CHANGE).hide()
+		window.press(window.FACE).disabled = true
 	swap.hide()
 	face.disabled = true
 	mode.disabled = true
 	titles.locked = true
+	titles.describe()
 	allocation.read_only()
 	tabs.locked = true
 	tabs.repair.hide()
@@ -123,6 +224,8 @@ func read_only():
 func update_face(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
 	avatar.bind(id,picture,portraits)
 	face.texture_normal = avatar.texture(textures)
+	if window:
+		window.show_face(face.texture_normal)
 
 func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
 	portrait_hit.position = RolePart.FACE.position+Vector2(margin,0)
@@ -140,6 +243,8 @@ func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
 		mode.self_modulate = Color(1,0,0.8311391) if selected==6 else Color.WHITE
 	if panel.visible:
 		pk_value.text = "Sát khí  %d"%value
+		if window:
+			window.write(window.FIELDS.pk,str(value))
 
 func choose_mode(id:int):
 	if not modes.visible or not PK.OPTIONS.has(id):

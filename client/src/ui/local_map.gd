@@ -35,6 +35,10 @@ var npc_positions := {}
 var events := []
 var map_id := -1
 var revision := 0
+# Khung dựng từ prefab, null khi gói nội dung chưa có: lúc đó dùng bảng vẽ bằng code.
+var window
+# Tab người chơi vừa chọn, có thể còn chờ dữ liệu bản đồ thế giới.
+var wanted := 0
 
 func _ready():
 	hide()
@@ -51,6 +55,9 @@ func _ready():
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color",Color("ffe2a2"))
 	info.add_theme_color_override("font_color",Color("ffda87"))
+	for input in [x_input,y_input]:
+		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		input.select_all_on_focus = true                    # gõ là thay số cũ, như ô nhập của Unity
 	x_input.placeholder_text = "X"
 	y_input.placeholder_text = "Y"
 	go.text = "Đến"
@@ -66,6 +73,79 @@ func _ready():
 	toggle.pressed.connect(change_tab)
 	close.pressed.connect(dismiss)
 
+# Đổi sang khung dựng từ prefab. Hình bản đồ, danh sách và các bản đồ khác vẫn do các phần cũ giữ, chỉ đổi chỗ và cách vẽ.
+func dress(layout_data:Dictionary):
+	if window or layout_data.is_empty():
+		return
+	var next := preload("map_window.gd").new()
+	if not next.build(layout_data):
+		push_warning("Bố cục bảng Bản Đồ trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	add_child(window)
+	move_child(window,0)
+	for node in [title,close,toggle,go]:
+		node.hide()
+	for i in 2:
+		var input:LineEdit = [x_input,y_input][i]
+		remove_child(input)
+		window.seat_input(window.FIELDS[i],input)
+	window.press(window.CLOSE).pressed.connect(dismiss)
+	window.press(window.GO).pressed.connect(submit)
+	for index in window.PAGES.size():
+		window.tab_button(index).pressed.connect(choose_tab.bind(index))
+	scroll.cover = true
+	clipper.mouse_filter = MOUSE_FILTER_PASS                # khung ở dưới chặn chạm, vùng bản đồ thì chuyển cho bảng này
+	quick.dress(window)
+	world_map.dress(window)
+	info.add_theme_constant_override("outline_size",6)
+	info.add_theme_color_override("font_outline_color",Color.BLACK)
+	info.move_to_front()
+	if size:
+		arrange(size)
+	queue_redraw()
+
+func arrange(view:Vector2):
+	window.layout(view)
+	quick.scale = window.scale
+	quick.position = window.area(window.LIST).position+Vector2(0,window.specs[window.LIST+"/Viewport"].rect[1])*window.scale
+	quick.size = Vector2(window.specs[window.LIST+"/Viewport"].rect[2],window.specs[window.LIST+"/Viewport"].rect[3])
+	info.position = Vector2(scroll.frame.position.x,scroll.frame.end.y-48)
+	info.size = Vector2(scroll.frame.size.x,40)
+	world_map.place(window.area(window.PAGES[window.Tab.WORLD]+window.BOARD),window.area(window.GUILDS),scroll.factor)
+	fit()
+
+# Bốn tab của khung. Ba tab sau cần dữ liệu bản đồ thế giới, tải ở lần mở đầu tiên.
+func choose_tab(index:int):
+	wanted = index
+	info.text = "" if art or index!=window.Tab.LOCAL else "Đang tải bản đồ…"
+	if index==window.Tab.LOCAL:
+		if world_map.visible:
+			change_tab()
+	elif world_map.visible:
+		open_wanted()
+	else:
+		clipper.hide()
+		quick.hide()
+		if not toggle.disabled:
+			toggle.disabled = true
+			events.append({"op":"open_world","token":revision})
+		info.text = "Đang tải bản đồ…"
+		return
+	show_page()
+
+func open_wanted():
+	match wanted:
+		window.Tab.WORLD: world_map.open_area(-1)
+		window.Tab.COLONY: world_map.query()
+		window.Tab.CROSS: world_map.open_cross()
+
+func show_page():
+	clipper.visible = wanted==window.Tab.LOCAL
+	quick.visible = clipper.visible
+	window.open_tab(window.TABS,wanted)
+
 func layout(view:Vector2):
 	if size==view:
 		return
@@ -73,6 +153,9 @@ func layout(view:Vector2):
 	scroll.layout(view)
 	clipper.position = scroll.frame.position
 	clipper.size = scroll.frame.size
+	if window:
+		arrange(view)
+		return
 	quick.position = view/2+Vector2(251.15,-425.57555)*scroll.factor
 	quick.size = Vector2(487.7,779.4043)*scroll.factor
 	world_map.layout(view)
@@ -117,6 +200,11 @@ func present(data:Dictionary) -> int:
 	world = data.world
 	hero = data.hero
 	update_title()
+	if window:
+		world_map.dismiss()
+		toggle.disabled = false                             # yêu cầu cũ mang token cũ, sẽ không có hồi âm
+		wanted = window.Tab.LOCAL
+		show_page()
 	goal = Vector2(-1,-1)
 	x_input.clear()
 	y_input.clear()
@@ -149,12 +237,21 @@ func show_world(token:int,data:Dictionary,images:Dictionary):
 	if token!=revision or not visible:
 		return
 	toggle.disabled = false
+	if window and wanted==window.Tab.LOCAL:                 # người chơi đã quay lại bản đồ khu vực
+		return
 	if images.is_empty():
+		if window:
+			wanted = window.Tab.LOCAL
+			show_page()
 		info.text = "Không thể tải bản đồ."
 		return
 	toggle.text = "Khu vực"
 	scroll.cancel()
 	world_map.display(data,images)
+	if window:
+		info.text = ""
+		open_wanted()
+		show_page()
 
 func sync_quests(records,images:Dictionary):
 	if not visible or world_map.visible:
@@ -213,6 +310,8 @@ func follow(id:int,point:Vector2,allowed:bool):
 
 func update_title():
 	title.text = "%s (%d,%d)"%[map_name,int(hero.x/20),int(hero.y/20)]
+	if window:
+		window.show_place(map_name,Vector2i(hero/20))
 
 func sync_motion(path:Array,members:Dictionary,me:int):
 	if not visible or world_map.visible:
@@ -284,6 +383,8 @@ func _gui_input(event):
 			accept_event()
 
 func _draw():
+	if window:
+		return
 	draw_rect(Rect2(Vector2.ZERO,size),Color("0c141cf5"))
 
 # The local map uses the full segment length, but measures the angle
@@ -293,7 +394,7 @@ func guide_offset() -> Vector2:
 	var segment := goal/world*pixels-hero/world*pixels
 	var axis := segment-Vector2.RIGHT
 	var direction := Vector2.RIGHT if axis==Vector2.ZERO else axis.normalized()
-	return direction*Vector2(1,-1)*segment.length()*scroll.factor
+	return direction*Vector2(1,-1)*segment.length()*scroll.factor*scroll.zoom
 
 func draw_map():
 	surface.draw_set_transform(-bounds.position)
@@ -317,15 +418,27 @@ func draw_map():
 			var span:Vector2 = image.get_size()*2*scroll.factor
 			surface.draw_texture_rect(image,Rect2(where-span/2,span),false)
 	var center := project(hero)
+	if window:
+		draw_route(center)
+		return
 	if goal.x>=0 and bounds.has_point(project(goal)):
 		surface.draw_line(center,center+guide_offset(),Color("f2c357"),2*scroll.factor)
 		surface.draw_circle(project(goal),9,Color("f35454"))
 	surface.draw_circle(center,10,Color("122334"))
 	surface.draw_circle(center,7,Color("67edff"))
 
+func draw_route(center:Vector2):
+	if goal.x>=0 and bounds.has_point(project(goal)):
+		surface.draw_line(center,center+guide_offset(),window.shade(window.specs[window.PATH].image.color),2*scroll.factor)
+		window.pin(surface,window.FLAG,project(goal),scroll.factor)
+	window.pin(surface,window.LEADER,center,scroll.factor)
+
 func draw_marker(marker:Dictionary):
 	var where := project(marker.point)
 	if not bounds.has_point(where):
+		return
+	if window:
+		window.mark(surface,marker.tag,where,marker.name,scroll.factor)
 		return
 	var tint:Color = COLORS[marker.tag]
 	var text_size := 36 if marker.tag=="Zone" else (30 if marker.tag=="TrainArea" else 20)

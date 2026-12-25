@@ -18,7 +18,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-from content_tree import indexes, write_catalog, write_indexes
+from content_tree import check_outfit, indexes, write_catalog, write_indexes
 
 BRANCH = "godot"
 
@@ -144,6 +144,8 @@ class Store:
                 raise SystemExit(f"Chỉ mục trỏ tới gói không có trong commit: {name}")
             return self.blobs[packs[name]]
 
+        if (base / "actors.zip").exists():
+            check_outfit(base / "actors.zip", lambda name: entry(name)[0])
         write_indexes(indexes(files, packs, entry), part / "regions")
         write_catalog(base, part / "main/v2")
         shutil.rmtree(base)

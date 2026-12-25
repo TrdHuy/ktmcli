@@ -11,6 +11,8 @@ var current := -1
 var selected := -1
 var data := {}
 var pending := -1
+# Bảng dựng từ prefab (role_window.gd). Khi có, danh sách ở đây bị ẩn và chỉ giữ trạng thái.
+var window:Control
 
 func _ready():
 	size = Vector2(638,465)
@@ -40,6 +42,7 @@ func reset():
 	detail.text = ""
 	apply.visible = false
 	apply.disabled = true
+	mirror()
 
 func update_list(ids,active:int,records:Dictionary):
 	var values:Array = ids if ids is Array else []
@@ -61,10 +64,12 @@ func update_list(ids,active:int,records:Dictionary):
 			if id==selected:
 				next = index
 	apply.visible = not values.is_empty() and not locked
+	mirror()
 	if list.item_count==0:
 		selected = -1
 		detail.text = ""
 		apply.disabled = true
+		describe()
 		return
 	if next<0:
 		next = 0
@@ -79,12 +84,40 @@ func select(index:int):
 	selected = list.get_item_metadata(index)
 	detail.text = data[str(selected)].Description
 	apply.disabled = selected==current or selected==pending
+	describe()
+
+# Dựng lại các dòng ở bảng prefab theo danh sách hiện có.
+func mirror():
+	if not window:
+		return
+	var shown := []
+	for index in list.item_count:
+		var id:int = list.get_item_metadata(index)
+		shown.append({"name":data[str(id)].Text,"current":id==current})
+	var buttons:Array = window.show_titles(shown)
+	for index in buttons.size():
+		buttons[index].pressed.connect(pick.bind(index))
+	describe()
+
+func describe():
+	if window:
+		var index := -1
+		for i in list.item_count:
+			if list.get_item_metadata(i)==selected:
+				index = i
+		window.show_title(index,detail.text,{"locked":locked,"shown":apply.visible,"enabled":not apply.disabled})
+
+func pick(index:int):
+	list.select(index)
+	select(index)
 
 func send():
 	if selected==-1:
 		detail.text = "Hãy chọn một danh hiệu!"
+		describe()
 		return
 	if selected!=current and not apply.disabled and known.has(selected):
 		pending = selected
 		apply.disabled = true
+		describe()
 		events.append({"op":"title","id":selected})

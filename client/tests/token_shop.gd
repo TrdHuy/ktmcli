@@ -68,7 +68,7 @@ static func run(root,PanelScript,Store,Driver,Proto):
 	panel.change(3)
 	assert(not panel.next.visible and not panel.counter.visible)
 	var pack = panel.offers.get_child(0)
-	assert(pack.icon==sheet and pack.text.contains("Tặng thêm") and pack.text.contains("101.000 đ"))
+	assert(pack.get_child(0).texture==sheet and lines(pack)==["★ Xu","Tặng thêm","101.000 đ"])
 	pack.pressed.emit()
 	assert(driver.request(panel.events.pop_front(),3)==[50200,"2024:pack.a"])
 	panel.select(1)
@@ -76,7 +76,7 @@ static func run(root,PanelScript,Store,Driver,Proto):
 	var missing:Dictionary = Proto.decode("token_shop",Proto.encode("token_shop",{3:[{1:"sample",2:"Sample",6:50}]}))
 	var fallback:Dictionary = Store.catalog(missing,items,[0,0,900,10])
 	var plain = panel.offers.product(fallback[3][0],{})
-	assert(plain.text=="Sample\n50 đ" and not plain.icon)
+	assert(not plain.get_child(0).texture and lines(plain)==["Sample","50 đ"])
 	panel.change(1)
 	panel.select(0)
 	panel.coupon.pressed.emit()
@@ -100,3 +100,7 @@ static func run(root,PanelScript,Store,Driver,Proto):
 	assert(timer.text=="0:00" and timer.advance(1) and not timer.visible)
 	panel.free()
 	print("PASS token shelves, card preview, coupons, limits, alternative prices, packages and timers")
+
+# Các dòng chữ của một gói nạp.
+static func lines(pack:Button) -> Array:
+	return pack.get_children().filter(func(node): return node is Label).map(func(line): return line.text)

@@ -8,6 +8,7 @@ import UnityPy
 from inputs import read
 from recharge_art import sprites
 from top_art import PREFABS
+from sprite_image import picture
 
 
 def build(out):
@@ -40,7 +41,7 @@ def build(out):
         sprite = asset.read()
         if sprite.m_Name not in pending or sprite.m_RD.texture.read().m_Name != "ItemBoxAnimation4":
             continue
-        image = sprite.image.convert("RGBA")
+        image = picture(sprite)
         if image.size != (150, 150):
             raise ValueError(f"Unexpected frame bounds for {sprite.m_Name}")
         sheet.alpha_composite(image, pending.pop(sprite.m_Name))

@@ -64,6 +64,50 @@ This revision covers local Android. Earlier hosted screenshots and the previous 
 
 [Theo dõi migration và cách chạy kiểm tra độ phủ](docs/migration/README.md)
 
+### Bảng giao diện dựng từ prefab Unity
+
+`scripts/panel_layouts.py` đọc prefab ở commit ghim, sinh `panels.json` và ảnh ghép `panel_<tên>.webp` vào gói `world`. Client nạp vào `visuals.panels` của `Assets`, còn `client/src/ui/prefab_view.gd` dựng thành cây Control và tra node theo đường dẫn trong prefab. Gói cũ thiếu các file này vẫn chạy được.
+
+Để thêm một bảng, thêm một dòng vào `PANELS` rồi chạy script. Gặp thành phần chưa hỗ trợ, script dừng và in đường dẫn từng node.
+
+```sh
+python3 scripts/panel_layouts.py out/panels
+python3 scripts/test_unity_prefab.py
+"$G" --headless --path client --script "$PWD/scripts/test_prefab_view.gd"
+python3 scripts/panel_compare.py --reference <ảnh chụp client Unity>
+```
+
+`panel_compare.py` cần màn hình hoặc Xvfb. Script đặt ảnh Godot cạnh ảnh Unity và in độ lệch từng ô vào `out/panel-compare`. Không đưa ảnh này lên repo công khai.
+
+Danh sách cuộn dùng dòng mẫu có sẵn trong prefab: `add()` nhân bản một dòng, `clear()` bỏ các dòng đã thêm. Chữ dài thì dòng tự cao lên và đẩy các dòng sau xuống. Chữ ngoài danh sách thu nhỏ cho vừa ô.
+
+Bảng Nhân Vật trong game dùng khung này qua `client/src/ui/role_window.gd`. Gói thiếu bố cục hoặc thiếu node cần dùng thì `profile.gd` giữ bảng vẽ bằng code. `scripts/role_panel_capture.gd` mở chính client với một nhân vật giả, bấm qua các tab và chụp lại, không cần máy chủ game:
+
+```sh
+"$G" --headless --path client --script "$PWD/scripts/test_role_window.gd"
+python3 scripts/serve.py &
+"$G" --path client --resolution 1920x1200 --script "$PWD/scripts/role_panel_capture.gd" -- \
+    --ktm-origin=http://127.0.0.1:41980/ --out=<thư mục> --name=tablet
+```
+
+Thêm `--watch` để chụp ở chế độ khán giả, `--big` để thử số dài nhất.
+
+Bảng Bản Đồ dùng khung này qua `client/src/ui/map_window.gd`. Hình bản đồ, điểm đánh dấu và danh sách địa điểm do client tự vẽ, nên trong `PANELS` các phần đó khai là `hold` (giữ số đo và hình làm mẫu, không dựng node) hoặc `drop` (bỏ hẳn). Gói thiếu bố cục thì `local_map.gd` giữ bảng vẽ bằng code.
+
+`client/src/ui/keyboard_lift.gd` nâng giao diện lên khi bàn phím ảo che ô đang gõ, dùng chung cho mọi ô nhập và không cần gói nội dung mới.
+
+```sh
+"$G" --headless --path client --script "$PWD/scripts/test_map_window.gd"
+"$G" --path client --resolution 2504x2256 --script "$PWD/scripts/map_panel_capture.gd" -- \
+    --ktm-origin=http://127.0.0.1:41980/ --out=<thư mục> --name=fold --keyboard=0.5
+```
+
+Thêm `--old` để chụp giao diện khi gói chưa có bố cục. Nguồn nội dung cần có thêm gói `regions`.
+
+Kỳ Trân Các dùng khung này qua `client/src/ui/token_window.gd`: hàng tab, lưới món và gói nạp là các bản sao của mẫu trong phần `hold`, `stamp()` nhân bản và `stack()` xếp lại tên, giá khi tên dài hai dòng. Chụp bằng `scripts/shop_panel_capture.gd`, test bằng `scripts/test_token_window.gd`.
+
+Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.
+
 ### Bản đồ và nhân vật trong vùng
 
 Sau khi chuẩn bị đầu vào theo phiên bản đã ghim, chạy từ thư mục gốc trong môi trường Python của dự án.
@@ -100,12 +144,28 @@ python3 scripts/audit_content.py
 
 Bundle giao diện không chuyển 1-1 nên nằm trong nhóm `XEM TAY`.
 
+Tìm hình trong suốt hoàn toàn trong mọi gói ở `out/regions`:
+
+```sh
+python3 scripts/audit_content.py --images
+```
+
+`scripts/fixture.py` cũng kiểm bốn gói chính và dừng khi có hình như vậy.
+
 Gói được lưu ở nhánh `godot` của Client.Resources_001, đặt tên theo đường dẫn Unity, ví dụ `character/Female/Armor/armor00/DartThrow_0.zip`. `export` tạo cây tên dễ đọc từ `out/regions` và `out/http/v2`. `publish` dựng lại bộ tên SHA-256 cho CDN từ cây đó. Cả hai cần thư mục đích trống.
 
 ```sh
 python3 scripts/content_tree.py export <thư mục cây>
 python3 scripts/content_tree.py publish <thư mục cây> <thư mục CDN>
 ```
+
+Client vẽ nhân vật mặc `armor00` và `helm00` bằng tấm ghép sẵn trong `base/actors.zip`. Khi đổi các lớp `armor00`, `helm00`, `kongshou` hoặc `danshoujian01` trong cây, ghép lại tấm đó rồi mới commit:
+
+```sh
+python3 scripts/content_tree.py outfit <thư mục cây>
+```
+
+`publish` và `content_sync.py` từ chối cây có `base/actors.zip` cũ hơn các lớp trên.
 
 Trên server asset, `content_sync.py` chuyển sang đúng một commit của nhánh đó. Lệnh chỉ tải file server chưa có, kiểm tra xong mới chuyển, và hỏi lại nếu commit đổi tường hoặc cổng của map. Cần `gh` đã đăng nhập tài khoản đọc được repo.
 

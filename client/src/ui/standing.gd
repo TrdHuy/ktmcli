@@ -5,6 +5,8 @@ var overview := Label.new()
 var previous := []
 var scores := []
 var groups := []
+# Bảng dựng từ prefab (role_window.gd). Khi có, danh sách ở đây bị ẩn và chỉ giữ trạng thái.
+var window:Control
 
 func _ready():
 	size = Vector2(638,465)
@@ -30,6 +32,8 @@ func reset():
 	groups = []
 	list.clear()
 	overview.text = ""
+	if window:
+		window.show_reputes([])
 
 func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 	# The profile header uses truncated units of ten thousand. Honor packets
@@ -43,7 +47,9 @@ func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 	groups = catalog
 	previous = [entries].duplicate(true)
 	list.clear()
+	var shown := []
 	for group in catalog:
+		shown.append({"name":group.Name,"rows":[]})
 		var index := list.add_item(group.Name)
 		list.set_item_selectable(index,false)
 		list.set_item_custom_fg_color(index,Color("f6d78b"))
@@ -62,4 +68,7 @@ func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 						break
 				var item := list.add_item("    %s · Cấp %d · %s"%[entry.Name,row[2],progress])
 				list.set_item_selectable(item,false)
+				shown.back().rows.append({"name":entry.Name,"level":row[2],"progress":progress})
 				break
+	if window:
+		window.show_reputes(shown)

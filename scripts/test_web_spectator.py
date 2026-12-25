@@ -241,6 +241,12 @@ def watch(browser, server, dashboard, assets, evidence):
         targets = wait(page, "s.spectatorTargets && (s.spectatorTargets.toggle || s.spectatorTargets.profile)", 60000)["spectatorTargets"]
         if "profile" not in targets:
             page.mouse.click(*targets["toggle"])
+        # The menu slides for 0.2 s. A target read on the way is under another button by the time of the click.
+        wait(page, """(() => {
+            const at = String(s.spectatorTargets && s.spectatorTargets.profile || "");
+            if (at !== window.__qaTarget) { window.__qaTarget = at; window.__qaSince = performance.now(); }
+            return at && performance.now() - window.__qaSince > 1000;
+        })()""", 30000)
         page.mouse.click(*wait(page, "s.spectatorTargets && s.spectatorTargets.profile", 30000)["spectatorTargets"]["profile"])
         state = wait(page, "s.spectatorPanels.includes('profile')", 30000)
         if evidence:

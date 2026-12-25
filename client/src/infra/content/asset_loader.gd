@@ -160,7 +160,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	if terrain.file_exists("items3.webp") or terrain.file_exists("items3.png"):
 		atlases.append("items3")
 	var sheets := atlases.duplicate()
-	for optional in ["lucky","shells","skill_tree","crystals","enhance","refine","family","system_menu","advertise","bag_window","tooltip","prayer","rounds","skill_bar","event_board","disconnect"]:
+	for optional in ["lucky","shells","skill_tree","crystals","enhance","refine","family","system_menu","advertise","bag_window","shop","tooltip","prayer","rounds","skill_bar","event_board","disconnect"]:
 		if terrain.file_exists(optional+".webp"):
 			sheets.append(optional)
 	var sheet_index := 0
@@ -196,6 +196,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	data.visuals = visuals(Buffers.read(terrain,"visuals.json"))
 	if data.visuals.is_empty():
 		return {}
+	data.visuals.panels = preload("panel_layouts.gd").read(terrain)
 	await report_group(progress,7)
 	data.travel = JSON.parse_string(Buffers.read(terrain,"travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):
