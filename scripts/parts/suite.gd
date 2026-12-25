@@ -57,6 +57,11 @@ func run():
 	for case in list:
 		await case.call()
 	var name:String = get_script().resource_path.get_file().get_basename()
+	# Hàm check_ viết ra mà không ai gọi thì bài này hỏng, để không có bài nào bị bỏ quên.
+	var source:String = get_script().source_code
+	for method in get_script().get_script_method_list():
+		if method.name.begins_with("check_"):
+			assert(RegEx.create_from_string("\\b%s\\b"%method.name).search_all(source).size()>1,"không ai gọi "+method.name)
 	for case in skipped:
 		print("SKIP ",name," ",case.get_method(),": không có out/http/v2/world.zip")
 	print("PASS ",name," ",list.size()," bài, bỏ qua ",skipped.size())

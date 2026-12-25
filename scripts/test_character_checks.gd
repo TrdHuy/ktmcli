@@ -3,7 +3,8 @@ extends "parts/suite.gd"
 
 func cases() -> Array[Callable]:
 	return [check_profile,
-		check_titles]
+		check_titles,
+		check_display]
 
 func pack_cases() -> Array[Callable]:
 	return [check_standing]
