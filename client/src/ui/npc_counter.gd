@@ -6,10 +6,12 @@ const Fit = preload("fit_text.gd")
 const Item = preload("item_box.gd")
 var grid := preload("bag_slots.gd").new(5)
 var inventory_scroll:ScrollContainer
-# Five whole columns and a bar for the rest. A cut column reads as a broken frame.
-const BAG := Rect2(618,14,680,694)
+# UIShop.prefab: five whole columns and the edge of the sixth, which shows that the
+# bag goes on. Unity draws no scroll bar here.
+const BAG := Rect2(618,14,736,680)
 var returns := VBoxContainer.new()
-var purse := preload("money_grid.gd").new(30)
+# UIShop.prefab: plain money on the first row, bound money below it.
+var purse := preload("money_grid.gd").new(30,[2,1,3,0])
 var sheet := {}
 var events := []
 
@@ -22,7 +24,7 @@ func _ready():
 		var scroll := ScrollContainer.new()
 		if row[1]==grid:
 			inventory_scroll = scroll
-			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		else:
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
