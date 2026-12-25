@@ -29,7 +29,10 @@ func voice(command:Command) -> String:
 		return ""
 	match command.op:
 		"voice_begin":
-			return "" if services.start_voice() else NO_MICROPHONE
+			if services.start_voice():
+				return ""
+			finished.append(false)
+			return NO_MICROPHONE
 		"voice_stop":
 			finish_recording()
 		"voice_preview":
@@ -44,14 +47,8 @@ func voice(command:Command) -> String:
 func finish_recording():
 	finished.append(services.recorder.stop_recording())
 
-# Bản ghi vừa kết thúc: true là ghi được, false là hỏng, null là không có tin. Mỗi tin đọc một lần.
 # Mất micro giữa chừng thì kết thúc bản ghi như khi bấm dừng.
-func next_recording():
+func take_recording() -> Dictionary:
 	if services.recorder.recording and not services.recorder.input:
 		finish_recording()
-	return finished.pop_front()
-
-# Chờ contract: chưa có hình dạng để báo ghi được hay hỏng, nên cửa này luôn trả rỗng.
-func take_recording() -> Dictionary:
-	next_recording()
-	return {}
+	return {"ready":finished.pop_front()} if finished else {}

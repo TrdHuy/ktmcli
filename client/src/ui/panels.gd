@@ -48,7 +48,7 @@ func recording(clip:Dictionary) -> void:
 	var voice = view.chat.voice
 	voice.record.set_pressed_no_signal(false)
 	voice.record.text = "Ghi âm"
-	voice.completed(not clip.is_empty())
+	voice.completed(clip.ready)
 
 # Bảng đang đóng thì bỏ qua View chỉ là cập nhật.
 func show(next:PanelView) -> void:
@@ -211,10 +211,27 @@ func show_hotkeys(data:Dictionary):
 # Bảng đang mở thì giữ phần người chơi đang sửa, chỉ đổi danh sách chiêu và thuốc.
 func show_auto(data:Dictionary):
 	if view.auto_panel.panel.visible:
-		view.auto_panel.choices = data.choices
+		view.auto_panel.choices = keep_medicines(data.choices)
 		view.auto_panel.refresh()
 	else:
 		view.auto_panel.open(data.options,data.choices)
+
+# Thuốc vừa chọn mà chưa lưu thì game không biết. Uống hết viên cuối thì danh sách mới thiếu nó, ô vẫn giữ ảnh cũ.
+func keep_medicines(next:Dictionary) -> Dictionary:
+	var panel = view.auto_panel
+	var saved:Dictionary = next.saved.duplicate()
+	for slot in [["hp",12],["mp",13]]:
+		var id:int = panel.draft[1][slot[1]]
+		var row := picture(panel.choices,slot[0],id)
+		if row and picture(next,slot[0],id).is_empty():
+			saved[slot[0]] = saved[slot[0]].merged({id:row})
+	return next.merged({"saved":saved},true)
+
+static func picture(choices:Dictionary,kind:String,id:int) -> Dictionary:
+	for row in choices[kind]:
+		if row.id==id:
+			return row
+	return choices.saved[kind].get(id,{})
 
 func show_team(team:Dictionary,cards:Dictionary):
 	view.people.leader = team.leader

@@ -1,6 +1,7 @@
 # Module `src/game/camera`
 
-Trạng thái: có contract, chưa có hàm tạo. `client/app/main.gd` còn gọi thẳng `mobile.gd` tới đợt 3b.
+Trạng thái: có contract và hàm tạo. `camera_node.gd` bọc `mobile.gd`, vì `client/app/main.gd` còn gọi thẳng `mobile.gd` tới
+đợt 3b.
 
 ## Làm gì
 
