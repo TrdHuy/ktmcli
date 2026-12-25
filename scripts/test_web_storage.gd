@@ -69,15 +69,29 @@ func check_pack(warm:bool):
 	assert(scene_replies.count(false)==4 and not updater.packages.prompt())
 	updater.queue_free()
 
+func check_scene(observer:RefCounted):
+	var updater := preload("res://src/infra/content/updater.gd").new()
+	add_child(updater)
+	var origin:String = Engine.get_singleton("JavaScriptBridge").get_interface("location").origin+"/"
+	updater.settings = {"origin":origin}
+	updater.animations.deferred = true
+	var pack:Dictionary = JSON.parse_string((await updater.fetch(origin+"fixture.json",2048))[0].get_string_from_utf8())
+	assert(await updater.scene_pack(updater.actors,pack))
+	assert(updater.store.verified(updater.store.path(pack),pack))
+	observer.publish("scene",[],true,Vector2.ZERO,"playing",{})
+
 func _ready():
 	preload("res://audio_buffers.gd").check()
 	var observer := Probe.new()
 	assert(Probe.available())
 	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{})
 	var window = Engine.get_singleton("JavaScriptBridge").get_interface("window")
-	if window.location.search=="?race":
+	if window.location.search in ["?race","?scene"]:
 		while not window.beginPack:
 			await get_tree().process_frame
+	if window.location.search=="?scene":
+		await check_scene(observer)
+		return
 	var warm := FileAccess.file_exists(PATH)
 	if warm:
 		assert(FileAccess.get_file_as_string(PATH)=="persistent-qa")

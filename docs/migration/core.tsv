@@ -613,6 +613,7 @@ client/src/ui/money_grid.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/monster_face.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/OtherFace/UIMonsterFace.cs
 client/src/ui/monster_headers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_DisplayUI.cs|Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIMonsterHeader.cs
 client/src/ui/monthly.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/MonthCard/UIWelfare_MonthCard.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/MonthCard/UIWelfare_MonthCard_ItemBox.cs
+client/src/ui/name_spans.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/nearby.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/NearbyEnemyPlayer/UINearbyEnemyPlayer.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/NearbyEnemyPlayer/UINearbyEnemyPlayer_PlayerInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/NearbyPlayer/UINearbyPlayer.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/NearbyPlayer/UINearbyPlayer_PlayerInfo.cs
 client/src/ui/notifications.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/SystemNotification/UISystemNotification.cs|Assets/Scripts/FSPlay/KiemVu/UI/UINotificationTip/UINotificationTip.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIFadeOutText.cs
 client/src/ui/npc_counter.gd	M10	ktmcli/ui	TODO	-	-
@@ -728,6 +729,7 @@ scripts/test_character_pose.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_character_travel.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_client_baseline.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_clip_player.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_color_names.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_components.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_connection.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_contact_pick.gd	M10	ktmcli/tests	TODO	-	-
@@ -917,6 +919,7 @@ scripts/test_scene_packages.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_pools.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_transfer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_spectator.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_spectator_outfit.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_updates.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_sdk_http.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_select_item.gd	M10	ktmcli/tests	TODO	-	-
