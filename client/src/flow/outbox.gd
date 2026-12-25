@@ -1,4 +1,4 @@
-# Hộp thoại đang chờ gốc lấy. Mọi hộp của phiên dùng chung một key nên hộp sau thay hộp trước, như app/main.gd cũ.
+# Hộp thoại đang chờ gốc lấy. Mọi hộp của phiên dùng chung một key nên hộp sau thay hộp trước.
 extends RefCounted
 
 const Dialog = preload("contract/dialog.gd")

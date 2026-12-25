@@ -1,4 +1,4 @@
-# Bảng và hộp thoại theo sự kiện: mỗi PanelView đổi thành lời gọi mà main.gd đang làm với view.gd.
+# Bảng và hộp thoại theo sự kiện: mỗi PanelView đổi thành lời gọi vào view.gd.
 extends "contract/panels.gd"
 
 const HINT_ICON := "Icon/EquipIcon1.unity3d/hoicham"

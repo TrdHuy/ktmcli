@@ -1,7 +1,6 @@
 # Module `src/ui`
 
-Trạng thái: có contract và hàm tạo. `ui.gd` lắp ráp ba cửa, bọc `view.gd` và các file có sẵn. Game vẫn chạy bằng
-`app/main.gd` gọi thẳng `view.gd` tới bước 3b.
+Trạng thái: có contract và hàm tạo. `ui.gd` lắp ráp ba cửa, bọc `view.gd` và các file có sẵn.
 
 ## Làm gì
 
@@ -53,5 +52,5 @@ Không cần port nào.
 - Không luật chơi, không gửi lệnh, không đọc file. Mật khẩu chỉ ở trong form, không ghi log.
 
 Test: `scripts/test_module_contracts.gd`; tiêu chí xong ở `tests/criteria_test.gd`; `scripts/test_ui_module.gd` so từng
-bảng, từng thao tác và lưới điểm chạm với `app/main.gd` (cần `out/http/v2`; `KTM_UI_SHOTS=<folder>` lưu ảnh hai bên). Đổi `contract/` phải qua PR riêng và
+bảng, từng thao tác và lưới điểm chạm với `scripts/legacy_main.gd` (cần `out/http/v2`; `KTM_UI_SHOTS=<folder>` lưu ảnh hai bên). Đổi `contract/` phải qua PR riêng và
 owner duyệt (docs/architecture.md §3).

@@ -1,10 +1,10 @@
 # Module `src` (gốc)
 
-Trạng thái: có contract, chưa có cài đặt. Game vẫn chạy bằng `app/main.gd` tới cuối đợt 3.
+Trạng thái: game chạy bằng module này. `client_app.gd` là file lắp ráp duy nhất.
 
 ## Làm gì
 
-`client_app.gd` (đợt 3) dựng `flow`, `ui`, `game`, `infra` và nối chúng. `app/main.gd` chỉ gọi `module.gd` của gốc.
+`client_app.gd` dựng `flow`, `ui`, `game`, `infra` và nối chúng. `app/main.gd` chỉ gọi `module.gd` của gốc.
 
 ## Contract cung cấp
 
@@ -50,5 +50,7 @@ Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_
 - `tests/criteria_test.gd`: tiêu chí xong. Tự chạy khi `module.gd` có `make()`.
 - Chạy: `godot --headless --path client --script "$PWD/scripts/test_module_contracts.gd"`. Thêm `KTM_CRITERIA=1` để xem
   module còn thiếu gì.
+- `scripts/test_client_app.gd` so cả client với `scripts/legacy_main.gd` (`main.gd` trước đợt 3b): cùng tin, cùng cử chỉ, so
+  lệnh gửi ra, hộp thoại, bảng và cây nút. Phần chơi cần `out/http/v2`; `KTM_APP_SHOTS=<folder>` lưu ảnh hai bên.
 
 Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).

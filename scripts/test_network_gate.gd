@@ -6,7 +6,7 @@ extends SceneTree
 const Gate = preload("res://src/flow/network_gate.gd")
 
 func _initialize():
-	assert(preload("res://src/infra/platform/reachability.gd").status()=="unknown")
+	assert(preload("res://src/infra/device.gd").new(null).reachability()=="unknown")
 	var none := Gate.dialog("none")
 	assert(none.title=="Lỗi kết nối" and none.content.begins_with("Trò chơi yêu cầu có kết nối mạng"))
 	assert(none.ok=={"op":"answer_network","accepted":false} and none.cancel==null)

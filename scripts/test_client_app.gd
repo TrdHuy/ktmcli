@@ -80,8 +80,8 @@ class Feed extends "res://src/infra/services.gd":
 			rows.append(row)
 	func watch_request() -> Dictionary:
 		return request
-	func session(watch:=0) -> Dictionary:
-		var data:Dictionary = super(watch)
+	func session() -> Dictionary:
+		var data:Dictionary = super()
 		data.merge({"rate":60.0,"charge":80},true)
 		data.merge(extra.duplicate(true),true)
 		return data

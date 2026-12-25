@@ -102,7 +102,7 @@ class Feed extends "res://src/infra/services.gd":
 		pass
 	func _process(_delta):
 		pass
-	func session(_watch:=0) -> Dictionary:
+	func session() -> Dictionary:
 		return data
 	func perform(op:String,order:Dictionary):
 		if not direct:
@@ -1229,94 +1229,6 @@ func check_watch(assets:Dictionary) -> Pair:
 		pair.fail("người xem gửi lệnh %s"%[pair.orders])
 	return pair
 
-# Hai bản chép tạm phải chạy như bản gốc tới khi đợt 3b xóa bản gốc.
-class Stage extends RefCounted:
-	var shown := true
-	var state := {"display":[0,0,0,0,0,0,0,0],"outfit":[],"action":"Run","facing":0,"fraction":0.0,"viewport":Rect2(0,0,800,600),
-		"origin":Vector2(400,900),"elapsed":0.0}
-	var clips := {}
-	var textures := {}
-	var onscreen := []
-	var crowd = self
-	var unavailable := {}
-	var image := {}
-	func is_visible_in_tree() -> bool:
-		return shown
-	func leader_frame(_model,_clip) -> int:
-		return 0
-	func valid_region(region,extent) -> bool:
-		return region[2]<=extent.x
-	func frame(_entry,_elapsed) -> Dictionary:
-		return image
-
-class Closet extends RefCounted:
-	var ready := {}
-	var pending := ""
-	func select(_skin,_male,direction:int,action:String) -> String:
-		var key := "%d%s"%[direction,action]
-		pending = "" if ready.has(key) else key
-		return key if ready.has(key) else ""
-
-func check_gate() -> int:
-	var gates := [load("res://src/game/actors/map_entry.gd").new(),load("res://src/game/entry_gate.gd").new()]
-	var steps := 0
-	var random := RandomNumberGenerator.new()
-	random.seed = 31
-	for turn in 150:
-		var stage := Stage.new()
-		var closet := Closet.new()
-		stage.shown = random.randf()>0.1
-		stage.state.display[5] = int(random.randf()>0.7)
-		stage.state.display[7] = int(random.randf()>0.8)
-		if random.randf()>0.2:
-			stage.clips = {"Run":{"count":1,"poses":[[[0,0,8,8]]]}}
-			stage.textures = {"Run":Tool.image}
-		if random.randf()>0.5:
-			stage.onscreen = [{"hostile":true,"portal":false,"pos":Vector2(100,100),"actor":[5],"key":"a"}]
-		if random.randf()>0.4:
-			stage.image = {"image":Tool.image}
-		var monsters := {5:{9:int(random.randf()>0.2)}}
-		var waiting := [{6:random.randi_range(-900,900),7:random.randi_range(0,900),9:1}] if random.randf()>0.7 else []
-		var results := []
-		for gate in gates:
-			stage.unavailable = {"a":true}
-			gate.begin(turn)
-			gate.directions = [1,2,3]
-			closet.ready = {"1Run":true,"2Run":random.randf()>9.0}
-			var out := [gate.visible_frames(turn+100,stage,monsters,waiting),gate.visible_frames(turn+400,stage,monsters,waiting),gate.blocker,
-				gate.retry_at,gate.prepare(closet,{},true,false),gate.directions.duplicate(),gate.blocker]
-			closet.ready["2Run"] = true
-			closet.ready["3Run"] = true
-			out.append_array([gate.prepare(closet,{},true,false),gate.directions.size()])
-			gate.cancel()
-			out.append(gate.visible_frames(turn+900,stage,monsters,waiting))
-			results.append(out)
-		assert(Tool.same(results[0],results[1]),str(results))
-		steps += int(results[0][1])
-	assert(steps>20 and steps<140,str(steps))
-	return steps
-
-func check_stance() -> int:
-	var twins := [load("res://src/game/actors/stance_request.gd"),load("res://src/game/stance.gd")]
-	var field = load("res://src/game/field.gd").new()
-	root.add_child(field)
-	field.spells = load("res://src/game/spells.gd").new({"skills":{"10":{"ID":10}},"curves":{},"auto":{},"enchant":{}})
-	field.map_id = 1
-	var seen := {}
-	for online in [false,true]:
-		for alive in [false,true]:
-			for flags in 8:
-				for jump in [false,true]:
-					for learned in [null,[],[{2:10,3:1,4:0,5:0,6:0}]]:
-						field.online = online
-						field.alive = alive
-						var results := twins.map(func(one): return one.prepare(field,jump,learned,flags&1==1,flags&2==2,flags&4==4))
-						assert(Tool.same(results[0],results[1]),str(results))
-						seen[str(results[0])] = true
-	field.queue_free()
-	assert(seen.size()>=3,str(seen.keys()))
-	return seen.size()
-
 # Mỗi thao tác có đúng một phần nhận, và không trường nào của Frame bị trùng tên khi trải phẳng.
 func check_wiring():
 	var owned := []
@@ -1345,7 +1257,6 @@ func check_portal_log():
 func start():
 	# Chưa in chữ báo đạt ở đây: hết giờ giữa chừng thì lượt quét phải thấy đỏ.
 	check_portal_log()
-	print("OK hai bản chép giống bản gốc (",check_gate()," lần mở màn, ",check_stance()," kiểu trả lời)")
 	check_wiring()
 	var base := ProjectSettings.globalize_path("res://../out/http/v2")
 	if not FileAccess.file_exists(base+"/world.zip"):
