@@ -27,6 +27,8 @@ func take_assets() -> Data.Assets:
 	var data:Dictionary = services.take_assets()
 	assets.version = services.content.status.version
 	assets.textures = data.textures
+	# Ảnh nền màn cấu hình đã ở Frame.update; cảnh và ui không giữ thêm.
+	assets.textures.erase("config_back")
 	assets.clips = data.clips
 	assets.icons = data.icons
 	assets.items = data.items

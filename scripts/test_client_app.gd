@@ -312,7 +312,12 @@ func fail(text:String):
 		problems.append("%s (khung %d): %s"%[label,ticks,text])
 		if views.size()>1 and is_instance_valid(views[1]):
 			var view = views[1]
-			var open:Array = view.get_children().filter(func(n): return n is CanvasItem and n.is_visible_in_tree()).map(func(n): return n.get_script().resource_path.get_file() if n.get_script() else String(n.name))
+			var open:Array = now.ui.actions().surface().panels.keys()
+			for key in ["resource_bonus","level_up","enhance","signet","quick_items","hud","friends","family","welfare","chat","people"]:
+				var part = view.get(key)
+				for name in ["box","picker","popup","panel"]:
+					if part.get(name) is CanvasItem and part.get(name).is_visible_in_tree():
+						open.append(key+"."+name)
 			print("ĐANG HIỆN ",text.left(60)," | màn che ",view.cover.visible," | nói chuyện ",view.dialogue.visible," | hộp ",view.client_dialog.visible," ",view.client_dialog.current," | ",open)
 
 func check(ok:bool,text:String):
@@ -911,10 +916,9 @@ func check_fingers():
 	await run(8)
 
 func skill_spot(slot:int) -> Vector2:
-	for x in range(VIEW.x-1,0,-6):
-		for y in range(VIEW.y-1,0,-6):
-			if views[1].quick_at(Vector2(x,y))==slot:
-				return Vector2(x,y)-Vector2(6,6)
+	var bar = views[1].hud.skill_bar
+	if slot<bar.cells.size() and views[1].quick_at(bar.cells[slot][0])==slot:
+		return bar.cells[slot][0]
 	fail("không thấy nút kỹ năng %d"%slot)
 	return Vector2.ZERO
 
@@ -1046,7 +1050,8 @@ func check_dialogs():
 	check("cập nhật" in views[1].client_dialog.current.get("content",""),"nhắc bản cũ sau khi trả lời")
 	answer(true)
 	await run(3)
-	check(now.left==["thoát"],"nhắc bản cũ xong thì thoát: %s"%[now.left])
+	# Luật phiên của ktmcore chỉ nhận exit_game khi mất kết nối, nên đang chơi thì bấm Đồng ý chỉ đóng hộp, như bản cũ.
+	check(now.left.is_empty() and not views[1].client_dialog.visible,"nhắc bản cũ lúc đang chơi thì chỉ đóng hộp")
 	await run(3)
 	# Server hỏi khi đang chơi.
 	await once({"prompt":{2:2,4:"Đồng ý không?",5:[]}})
