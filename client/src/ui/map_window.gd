@@ -81,7 +81,7 @@ func seat_input(path:String,input:LineEdit):
 	input.placeholder_text = hint.value
 
 # Vẽ một mẫu: hình rồi chữ căn giữa, tâm của mẫu nằm tại where.
-func stamp(board:Control,tag:String,where:Vector2,title:String,factor:float):
+func mark(board:Control,tag:String,where:Vector2,title:String,factor:float):
 	var spec:Dictionary = specs[MARKERS[tag]]
 	var center := Vector2(spec.rect[2],spec.rect[3])/2
 	for part in spec.children:
