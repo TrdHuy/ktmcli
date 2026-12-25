@@ -93,7 +93,7 @@ func rich(images:Dictionary):
 		assert(whole(box),"balance on the sell tab: "+box.text)
 		assert(box.value.get_theme_font_size("font_size")==purse[0].value.get_theme_font_size("font_size"),"one size for four balances")
 		assert(ui.shop.board.get_global_rect().encloses(box.get_global_rect()))
-	assert(purse.map(func(box): return box.text)==[labels[2],labels[3],labels[1],labels[0]])
+	assert(purse.map(func(box): return box.text)==[labels[2],labels[1],labels[3],labels[0]])
 	for label in counter.returns.get_child(0).find_children("*","Label",true,false):
 		assert(fits(label),"buyback text "+label.text)
 	var scroll:ScrollContainer = counter.inventory_scroll
