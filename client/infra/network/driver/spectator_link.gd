@@ -28,6 +28,15 @@ var refused := 0
 var received_ms := -1
 # Byte của riêng kênh xem này, cho tiến độ nạp ảnh chụp.
 var received_bytes := 0
+# Chẩn đoán khi kênh đóng (#240): số bản tin WebSocket và bản ghi đã nhận,
+# lúc bắt đầu nối, lúc đóng và mã/lý do đóng do phía bên kia gửi. Mã -1 nghĩa
+# là không nhận được khung đóng (trình duyệt tự đóng hoặc mạng đứt).
+var messages := 0
+var record_count := 0
+var opened_ms := -1
+var closed_ms := -1
+var close_code := -1
+var close_reason := ""
 
 static func valid_route(route) -> bool:
 	if not route is String or route.length()>2048:
@@ -69,6 +78,7 @@ func open(_port:int,now:int,_host:="") -> bool:
 		return false
 	remote = "watch"
 	state = State.OPENING
+	opened_ms = Time.get_ticks_msec()
 	deadline = now+FIRST_BYTE_MS
 	channel.inbound_buffer_size = INBOUND_BYTES
 	channel.max_queued_packets = INBOUND_PACKETS
@@ -89,16 +99,20 @@ func poll(now:int) -> bool:
 	for i in channel.get_available_packet_count():
 		var packet:PackedByteArray = channel.get_packet()
 		received_ms = now
+		messages += 1
 		if channel.get_packet_error()!=OK or channel.was_string_packet():
 			close("receive")
 			return false
 		if not receive(packet):
 			return false
 	if status>=WebSocketPeer.STATE_CLOSING:
+		close_code = channel.get_close_code()
+		close_reason = channel.get_close_reason()
 		close("connect" if state==State.OPENING else "eof")
 		return false
+	# Không có byte nào trong hạn chờ: khác với bị từ chối kết nối.
 	if deadline>=0 and now>=deadline:
-		close("connect")
+		close("timeout")
 		return false
 	return true
 
@@ -123,6 +137,7 @@ func receive(packet:PackedByteArray) -> bool:
 		# The live marker keeps its place between the frames around it.
 		live = live or kind==Record.LIVE
 		records.append([kind,content])
+		record_count += 1
 		queued_bytes += content.size()
 		if queued_bytes>LIMIT:
 			close("full")
@@ -165,6 +180,7 @@ func close(cause:="closed"):
 		return
 	state = State.CLOSED
 	reason = cause
+	closed_ms = Time.get_ticks_msec()
 	deadline = -1
 	pending = PackedByteArray()
 	channel.close(1000)
@@ -174,6 +190,26 @@ func discard():
 	records.clear()
 	head = 0
 	queued_bytes = 0
+
+func connected_ms() -> int:
+	if opened_ms<0:
+		return -1
+	return (closed_ms if closed_ms>=0 else Time.get_ticks_msec())-opened_ms
+
+# Một dòng cho console trình duyệt, sau tiền tố WATCH_END. Không chứa vé.
+func diagnosis() -> String:
+	return "reason=%s code=%d ws_reason=%s bytes=%d messages=%d records=%d connected_ms=%d"%[
+		reason if reason else "open",close_code,JSON.stringify(close_reason),received_bytes,messages,
+		record_count,connected_ms()]
+
+# Cùng thông tin cho hộp "Kết thúc xem", để phân biệt lỗi dữ liệu với mất mạng.
+func diagnosis_text() -> String:
+	var code := "không nhận được khung đóng" if close_code<0 else str(close_code)
+	if not close_reason.is_empty():
+		code += " (%s)"%close_reason.substr(0,80).strip_escapes()
+	var seconds := "?" if connected_ms()<0 else "%.1f giây"%(connected_ms()/1000.0)
+	return "Lý do: %s\nMã đóng WebSocket: %s\nĐã nhận %d byte, %d khung, %d bản ghi\nThời gian kết nối: %s"%[
+		reason if reason else "open",code,received_bytes,messages,record_count,seconds]
 
 # Lý do hiển thị trên màn hình khi hết xem, luôn bằng tiếng Việt.
 static func end_text(cause:String,message:="") -> String:
@@ -194,6 +230,8 @@ static func end_text(cause:String,message:="") -> String:
 	match cause:
 		"connect":
 			return "Không kết nối được kênh xem"
+		"timeout":
+			return "Kênh xem không phản hồi"
 		"receive":
 			return "Dữ liệu kênh xem bị lỗi"
 		"full":

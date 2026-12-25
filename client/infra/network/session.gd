@@ -209,7 +209,7 @@ func spectator_view(data:Dictionary):
 	data.editor_ready = false
 	# No heartbeat goes out, so there is no ping to show.
 	data.ping = -1
-	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end,
+	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end,"detail":driver.spectator_detail,
 		"rejoining":driver.spectator_waiting(Time.get_ticks_msec()),"loading":driver.spectator_loading()}
 
 func perform(op:String,data:Dictionary):

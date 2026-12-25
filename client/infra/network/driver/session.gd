@@ -1159,10 +1159,11 @@ func drop(keep_servers:=false,keep_role:=false):
 	active = false
 	if spectating:
 		var watched = socket
+		var stopped:bool = spectator_end.is_empty()
 		watched.discard()
 		spectator_frames.clear()
-		if spectator_end.is_empty():
-			spectator_end = "Đã dừng xem"
+		if stopped:
+			end_watch("Đã dừng xem")
 	socket.close()
 
 func _process(_dt):
@@ -1985,6 +1986,8 @@ const CATCH_UP_IDLE_MS := 2000
 const REJOIN_GAP_MS := 3000
 var spectating := false
 var spectator_end := ""
+# Lý do, mã đóng, byte/khung đã nhận và thời gian kết nối khi kênh đóng (#240).
+var spectator_detail := ""
 var spectator_frames := []
 var bot_parser := Wire.new()
 # The snapshot before the live marker is applied without drawing it. Only the
@@ -2005,6 +2008,7 @@ func spectate(route,ticket) -> bool:
 	drop()
 	spectating = true
 	spectator_end = ""
+	spectator_detail = ""
 	spectator_frames.clear()
 	catching_up = false
 	catch_up_life.clear()
@@ -2017,7 +2021,7 @@ func spectate(route,ticket) -> bool:
 		spectator_end = "Đường dẫn xem không hợp lệ"
 		return false
 	if not link.open(0,Time.get_ticks_msec()):
-		spectator_end = SpectatorLink.end_text(link.reason)
+		end_watch(SpectatorLink.end_text(link.reason))
 		return false
 	print("WATCH_OPEN")
 	return true
@@ -2065,8 +2069,13 @@ func spectate_step():
 		elif now-catch_up_idle>=CATCH_UP_IDLE_MS or link.state==Link.State.CLOSED:
 			finish_catch_up()
 	if spectator_end.is_empty() and link.state==Link.State.CLOSED and link.backlog()==0 and spectator_frames.is_empty():
-		spectator_end = SpectatorLink.end_text(link.reason)
-		print("WATCH_END ",link.reason)
+		end_watch(SpectatorLink.end_text(link.reason))
+
+# Trang ghi lý do kết thúc kèm chẩn đoán của link, console in cùng một dòng.
+func end_watch(text:String):
+	spectator_end = text
+	spectator_detail = socket.diagnosis_text()
+	print("WATCH_END ",socket.diagnosis())
 
 func unpack_record(kind:int,content:PackedByteArray):
 	if kind==SpectatorLink.Record.LIVE:
@@ -2075,9 +2084,8 @@ func unpack_record(kind:int,content:PackedByteArray):
 		return
 	if kind==SpectatorLink.Record.END:
 		finish_catch_up()
-		spectator_end = SpectatorLink.end_text("end",content.get_string_from_utf8())
 		socket.close("end")
-		print("WATCH_END record")
+		end_watch(SpectatorLink.end_text("end",content.get_string_from_utf8()))
 		return
 	var reader = bot_parser if kind==SpectatorLink.Record.BOT else parser
 	var frames:Array = reader.feed(content)
