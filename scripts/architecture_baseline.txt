@@ -1312,7 +1312,6 @@
 1-tuong-doi | client/game/actors/display_queue.gd: res://game/actors/scene_objects.gd
 1-tuong-doi | client/game/actors/display_queue.gd: res://game/actors/sprite_index.gd
 1-tuong-doi | client/game/actors/equipment_glow.gd: res://game/actors/equipment_glow.tres
-1-tuong-doi | client/game/actors/equipment_glow.tres: res://game/actors/equipment_glow.gdshader
 1-tuong-doi | client/game/actors/magic.gd: res://game/actors/aura_timer.gd
 1-tuong-doi | client/game/actors/magic.gd: res://game/actors/effect_state.gd
 1-tuong-doi | client/game/actors/monster_action.gd: res://game/actors/conditions.gd
@@ -1765,7 +1764,6 @@
 1-tuong-doi | client/main.gd: res://infra/platform/reachability.gd
 1-tuong-doi | client/main.gd: res://infra/services.gd
 1-tuong-doi | client/main.gd: res://ui/view.gd
-1-tuong-doi | client/main.tscn: res://main.gd
 1-tuong-doi | client/object_factory.gd: res://game/actors/character_action.gd
 1-tuong-doi | client/object_factory.gd: res://game/actors/character_display.gd
 1-tuong-doi | client/object_factory.gd: res://game/actors/magic.gd
@@ -2108,10 +2106,6 @@
 1-tuong-doi | client/ui/world_map.gd: res://ui/atlas_image.gd
 1-tuong-doi | client/ui/world_map.gd: res://ui/flicker.gd
 1-tuong-doi | client/ui/world_map.gd: res://ui/territories.gd
-2-cau-truc | client/app/boot/assets: thiếu AGENTS.md
-2-cau-truc | client/app/boot/assets: thiếu contract/
-2-cau-truc | client/app/boot/assets: thiếu module.gd
-2-cau-truc | client/app/boot/assets: thiếu tests/
 2-cau-truc | client/app/boot: thiếu AGENTS.md
 2-cau-truc | client/app/boot: thiếu contract/
 2-cau-truc | client/app/boot: thiếu module.gd
@@ -2152,10 +2146,6 @@
 2-cau-truc | client/infra/network: thiếu contract/
 2-cau-truc | client/infra/network: thiếu module.gd
 2-cau-truc | client/infra/network: thiếu tests/
-2-cau-truc | client/infra/platform/ktmcore: thiếu AGENTS.md
-2-cau-truc | client/infra/platform/ktmcore: thiếu contract/
-2-cau-truc | client/infra/platform/ktmcore: thiếu module.gd
-2-cau-truc | client/infra/platform/ktmcore: thiếu tests/
 2-cau-truc | client/infra/platform: thiếu AGENTS.md
 2-cau-truc | client/infra/platform: thiếu contract/
 2-cau-truc | client/infra/platform: thiếu module.gd
