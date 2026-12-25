@@ -1336,14 +1336,18 @@ func creature_step(session_data:Dictionary,dt:float):
 			if event.has("direction") and event.has("from"):
 				unit.motion.facing = event.direction
 			unit.point = unit.motion.redirect(terrain,unit.point,event)
-	# The targeting code must see the position displayed this frame. The actor keeps
-	# its row for the whole visit: name tags and the minimap restart on a new row.
-	var current := units.duplicate() if creatures else units
+	# The targeting code must see the position displayed this frame. An actor that has
+	# moved keeps one row until it leaves: the minimap restarts its dot on a new row.
+	var current := units
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
 		advance_creature(unit,units[id][13],dt,display_queue.due(id))
 		unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side,unit.motion.interpolating())
 		unit.tint = unit.conditions.tint()
+		if not unit.has("shown") and int(unit.point.x)==units[id][6] and int(unit.point.y)==units[id][7]:
+			continue
+		if is_same(current,units):
+			current = units.duplicate()
 		var shown:Dictionary = unit.get_or_add("shown",{})
 		shown.assign(units[id])
 		shown[6] = int(unit.point.x)
