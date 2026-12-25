@@ -1460,6 +1460,12 @@ func apply_motion(events:Array,data:Dictionary={}):
 			# The watched bot reports where it stands. Pull back only on a large drift.
 			if not motion.path and hero.distance_to(event.spectator_position)>=SPECTATOR_DRIFT:
 				hero = event.spectator_position
+		elif event.has("continue_from"):
+			# The page opened while the bot was on its way (#245).
+			seeking = 0
+			posture.cancel()
+			hero = motion.resume(terrain,event)
+			camera.reset()
 		elif event.has("resident"):
 			sprites.crowd.residents.changes[event.resident] = event.concealed
 		elif event.has("concealed"):

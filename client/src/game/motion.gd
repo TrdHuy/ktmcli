@@ -206,6 +206,39 @@ func redirect(world,pos:Vector2,event:Dictionary) -> Vector2:
 		walking = event.walk or exhausted
 	return pos
 
+# Go on with a route someone started before this view opened. The actor was seen
+# at continue_from some seconds ago. Without a route it stands there.
+func resume(world,event:Dictionary) -> Vector2:
+	cancel()
+	var pos:Vector2 = event.continue_from
+	if not event.has("to"):
+		return pos
+	var nodes := between(world,event.from,event.to,event.from) if event.nodes.is_empty() else decode_nodes(event.nodes)
+	var start:Vector2 = event.from
+	var nearest := INF
+	var reached := 0
+	for i in nodes.size():
+		var gap := pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,start,nodes[i]))
+		if gap<nearest:
+			nearest = gap
+			reached = i
+			if start!=nodes[i]:
+				facing = heading(start.direction_to(nodes[i]))
+		start = nodes[i]
+	path = nodes.slice(reached)
+	walking = event.walk or exhausted
+	var left:float = velocity(event.speed)*event.elapsed
+	while path:
+		var step:float = pos.distance_to(path[0])
+		if step>0:
+			facing = heading(pos.direction_to(path[0]))
+		if step>left:
+			return Vector2(Vector2i(pos.move_toward(path[0],left)))
+		left -= step
+		pos = path.pop_front()
+	walking = false
+	return pos
+
 static func cycle_ms(speed:int) -> float:
 	return spatial_core.cycle_ms(speed)
 
