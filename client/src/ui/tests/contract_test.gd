@@ -75,6 +75,7 @@ class FakeUi extends Ui.Ui:
 	func panels() -> Ui.Panels: return windows
 	func actions() -> Ui.Actions: return hands
 	func read_only() -> void: pass
+	func trace_panels() -> void: pass
 
 func panel(name:String,data:Dictionary) -> Ui.PanelView:
 	var view := Ui.PanelView.new()
