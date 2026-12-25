@@ -697,6 +697,7 @@ client/src/ui/standings_rows.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/startup.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/LoadingGame/UILoadingGame.cs|Assets/Scripts/FSPlay/KiemVu/UI/LoadingResources/UILoadingResources.cs
 client/src/ui/streak.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs
 client/src/ui/submission.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/GiftCode/UIGiftCode.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputEquipAndMaterials/UIInputEquipAndMaterials.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputItems/UIInputItems.cs
+client/src/ui/swipe_scroll.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/tab_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UITabPanel.cs
 client/src/ui/target_face.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/team.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Team.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TeamFrame/UITeamFrame.cs
@@ -913,6 +914,7 @@ scripts/test_offer_numbers.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_pack_directory.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_pack_exhaustion.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_panel_drag.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_panel_order.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_playback_cycle.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_player_shop.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_playmode_cases.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/PlayMode/ClientUiSmokeTests.cs
@@ -986,6 +988,7 @@ scripts/test_team_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_texture_formats.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_tooltip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_top_functions.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_touch_scroll.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trail_slots.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_ui_text_input.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_voice_http.gd	M10	ktmcli/tests	TODO	-	-

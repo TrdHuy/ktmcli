@@ -33,6 +33,11 @@ Không cần port nào.
 - Chạm vào radar ra `open_map`; bấm nút nói chuyện ra `talk_npc`; bấm nhãn gian hàng ra `visit_stall`.
 - `read_only()` ẩn mọi nút thao tác của Túi đồ, Nhân vật, Kỹ năng.
 
+- `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần
+  tự đặt `scroll_deadzone` hay `MOUSE_FILTER_PASS`.
+- Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
+  `add_window()`.
+
 ## Các file bọc
 
 | File | Việc |
