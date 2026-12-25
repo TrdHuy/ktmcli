@@ -56,6 +56,8 @@ func _ready():
 	setup.watch_ticket = launch.watch_ticket
 	if launch.trace_portals:
 		game.trace_portals()
+	if launch.trace_panels:
+		ui.trace_panels()
 	plan = flow.start(setup)
 	if plan.spectate:
 		game.watch()
@@ -320,6 +322,8 @@ func mark(scene:Game.Scene):
 		infra.device().mark("move",scene.state.hero)
 		if entering and not scene.entering:
 			infra.device().mark("reveal",scene.state.hero)
+		if scene.entry_blocker:
+			infra.device().mark("blocked",scene.entry_blocker)
 	entering = scene.entering
 
 func draw(scene:Game.Scene):
