@@ -3,6 +3,7 @@ from PIL import Image
 import UnityPy
 
 from inputs import read
+from sprite_image import picture
 
 
 def build(out):
@@ -16,6 +17,6 @@ def build(out):
         sprites = {s.m_Name: s for s in (obj.read() for obj in source.objects if obj.type.name == "Sprite")}
         for row, frames in enumerate(names, start=5 if bundle == "MainUI" else 0):
             for column, name in enumerate(frames):
-                sprite = sprites[name].image.convert("RGBA")
+                sprite = picture(sprites[name])
                 atlas.paste(sprite.resize((80, 80), Image.Resampling.LANCZOS), (column * 80, row * 80))
     atlas.save(out / "bag_effects.png", optimize=True)
