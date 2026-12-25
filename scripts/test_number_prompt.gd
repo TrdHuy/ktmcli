@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Local extends "res://infra/network/driver/session.gd":
+class Local extends "res://src/infra/network/driver/session.gd":
 	var messages := []
 
 	func send_text(command:int,body:String) -> bool:
@@ -19,13 +19,13 @@ func tap(button:Button):
 		root.push_input(event,true)
 
 func verify():
-	var box := preload("res://ui/message_box.gd").new()
+	var box := preload("res://src/ui/message_box.gd").new()
 	var wire := Local.new()
 	root.add_child(box)
 	box.layout(root.get_visible_rect().size)
 	for id in [22,23]:
 		var row := {1:id,2:1,3:"",4:"Count",5:["3","5","0"]}
-		wire.receive_message(preload("res://infra/network/driver/proto.gd").encode("g2_c_show_message_box",row))
+		wire.receive_message(preload("res://src/infra/network/driver/proto.gd").encode("g2_c_show_message_box",row))
 		box.present(wire.prompts.pop_front())
 		await process_frame
 		assert(box.edit.text=="3" and box.less.disabled and not box.more.disabled)

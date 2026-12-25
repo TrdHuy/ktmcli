@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Calendar = preload("res://game/calendar.gd")
+const Calendar = preload("res://src/game/calendar.gd")
 
 func _initialize():
 	await process_frame
-	preload("res://tests/agenda.gd").run(root,preload("res://ui/agenda.gd"),preload("res://game/field.gd"),Calendar)
+	preload("res://tests/agenda.gd").run(root,preload("res://src/ui/agenda.gd"),preload("res://src/game/field.gd"),Calendar)
 	var now := 63800000000000
 	var row := {"ID":5,"LevelJoin":50,"State":2,"Time":null,"MsgTips":"Lịch mở","MapCode":12,
 		"NPCID":7,"ActivityName":"A","DayOfWeek":[2,3,4,5,6,7,8],"ItemReward":[21,21,99]}

@@ -1,13 +1,13 @@
 extends SceneTree
 
-const Art = preload("res://infra/content/first_screen.gd")
+const Art = preload("res://src/infra/content/first_screen.gd")
 const Model = preload("res://app/client_dialog.gd")
-const Prompt = preload("res://ui/client_dialog.gd")
+const Prompt = preload("res://src/ui/client_dialog.gd")
 
 func _initialize():
 	call_deferred("verify")
 
-class IntroStore extends "res://infra/content/cache_store.gd":
+class IntroStore extends "res://src/infra/content/cache_store.gd":
 	var archive := ""
 	var prior := {}
 	var reads := 0
@@ -46,7 +46,7 @@ func check_activation(path:String,item:Dictionary):
 	for name in ["intro","world","actors"]:
 		packs[name] = item.merged({"group":"required","url":name+".zip"})
 	store.prior = {"schema":1,"version":"v1","min_app":1,"max_app":1,"packs":packs}
-	var infra := preload("res://infra/services.gd").new()
+	var infra := preload("res://src/infra/services.gd").new()
 	infra.content.store = store
 	root.add_child(infra)
 	var previous := infra.first_screen(1)

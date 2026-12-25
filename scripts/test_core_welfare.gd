@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Session = preload("res://infra/network/session.gd")
-const Events = preload("res://infra/network/driver/special_events.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Session = preload("res://src/infra/network/session.gd")
+const Events = preload("res://src/infra/network/driver/special_events.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 const Frames = preload("res://tests/social_wire.gd")
 
 class Sink extends Driver:

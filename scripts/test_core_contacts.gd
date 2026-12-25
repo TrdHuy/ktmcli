@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Friends = preload("res://infra/network/driver/friends.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Friends = preload("res://src/infra/network/driver/friends.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 func frame(cmd:int,body:PackedByteArray) -> PackedByteArray:
 	var head := PackedByteArray()
@@ -30,7 +30,7 @@ class Sink extends Driver:
 		return true
 
 func verify():
-	var host := preload("res://infra/network/session.gd").new()
+	var host := preload("res://src/infra/network/session.gd").new()
 	var sink := Sink.new()
 	sink.role_id = 9
 	host.driver.free()
@@ -92,7 +92,7 @@ func verify():
 	assert(book.contacts.is_empty() and book.requests.is_empty() and book.snapshot().is_empty())
 	assert(view.contacts.size()==3)
 	d.free()
-	preload("res://tests/contact_details.gd").run(root,preload("res://ui/friends.gd"),
-		preload("res://infra/network/driver/core_contacts.gd"),Proto)
+	preload("res://tests/contact_details.gd").run(root,preload("res://src/ui/friends.gd"),
+		preload("res://src/infra/network/driver/core_contacts.gd"),Proto)
 	print("PASS contact driver ","native"," ",count)
 	quit()

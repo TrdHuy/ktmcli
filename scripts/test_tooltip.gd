@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Tip = preload("res://ui/item_details.gd")
-const View = preload("res://ui/view.gd")
+const Tip = preload("res://src/ui/item_details.gd")
+const View = preload("res://src/ui/view.gd")
 const SIZE := Vector2(1280,720)
 
 func _initialize():

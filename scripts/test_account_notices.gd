@@ -1,10 +1,10 @@
 extends SceneTree
 
 const Access = preload("res://app/access.gd")
-const Form = preload("res://ui/account/login/access.gd")
-const Dialog = preload("res://ui/client_dialog.gd")
+const Form = preload("res://src/ui/account/login/access.gd")
+const Dialog = preload("res://src/ui/client_dialog.gd")
 
-class Offline extends "res://infra/network/driver/session.gd":
+class Offline extends "res://src/infra/network/driver/session.gd":
 	var down := false
 	func configure() -> bool:
 		return true
@@ -12,7 +12,7 @@ class Offline extends "res://infra/network/driver/session.gd":
 		sdk_unavailable = down
 		return {}
 
-class Waiting extends "res://infra/network/driver/session.gd":
+class Waiting extends "res://src/infra/network/driver/session.gd":
 	var stages := []
 
 	func connect_qa() -> bool:
@@ -47,7 +47,7 @@ class VillageReply extends Waiting:
 		return true
 
 func check_villages():
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	session.driver.free()
 	var driver := VillageReply.new()
 	session.driver = driver
@@ -121,7 +121,7 @@ func submit_email(access):
 	assert(access.step("email",{"answer":"sample"}).submit=="email")
 
 func check_back(command:int,from_servers:bool):
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	session.driver.free()
 	var driver := Delayed.new()
 	driver.wait_for = command
@@ -130,7 +130,7 @@ func check_back(command:int,from_servers:bool):
 	if from_servers:
 		driver.history = History.new()
 		var server := {2:1,5:"Host",7:4}
-		assert(driver.directory.load_list(preload("res://infra/network/driver/proto.gd").encode("buff_server_list_data_ex",
+		assert(driver.directory.load_list(preload("res://src/infra/network/driver/proto.gd").encode("buff_server_list_data_ex",
 			{1:[server],2:[server],3:{2:1}})))
 		driver.settings = {"forwards":{"1":1}}
 		driver.verified_account = {"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}

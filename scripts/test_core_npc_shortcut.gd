@@ -3,7 +3,7 @@ extends SceneTree
 # The NPC shortcut from ktmcore gameplay/interactions against the GDScript
 # shortcut: nearest label, taps on stale labels, talk range, walking up and
 # resuming, joystick take-over, guards, and the scene effects of each click.
-const NpcShortcut = preload("res://game/npc_shortcut.gd")
+const NpcShortcut = preload("res://src/game/npc_shortcut.gd")
 const NpcShortcutOld = preload("../out/baseline/game/npc_shortcut.gd")
 const RUNS := 120
 const STEPS := 220

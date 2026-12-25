@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Travel = preload("res://game/world/travel.gd")
-const Trace = preload("res://game/quest_trace.gd")
-const Population = preload("res://infra/network/driver/population.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Field = preload("res://src/game/field.gd")
+const Travel = preload("res://src/game/world/travel.gd")
+const Trace = preload("res://src/game/quest_trace.gd")
+const Population = preload("res://src/infra/network/driver/population.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -74,7 +74,7 @@ func test_routes():
 	var goal := {"type":"gather","map":-4,"id":33}
 	var begin:Dictionary = game.begin_objective(goal,100)
 	assert(game.trip.path==[1,2] and begin.quest_route==PackedStringArray(["[First]","[Next]"]))
-	var preview = preload("res://ui/mini_chat.gd").new()
+	var preview = preload("res://src/ui/mini_chat.gd").new()
 	root.add_child(preview)
 	preview.quest_path(begin.quest_route)
 	assert(preview.text=="Tự tìm đường: [First] -> [Next]" and preview.rows[0].get_parsed_text()==preview.text)

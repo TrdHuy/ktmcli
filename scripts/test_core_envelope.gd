@@ -19,7 +19,7 @@ func _initialize():
 		assert(codec.decrypt(encrypted.slice(0, -1), spec) == null)
 	for bad in [[], [3, 1, 2, 3], [4, 1, 1, 1], [4, 0, 1, 2, 7]]:
 		assert(codec.encrypt(PackedByteArray(), PackedByteArray(bad), spec) == null)
-	var legacy = preload("res://infra/content/legacy_bundle.gd").new()
+	var legacy = preload("res://src/infra/content/legacy_bundle.gd").new()
 	if not ClassDB.class_exists(&"KtmResourceBlock"):
 		push_error("missing KtmResourceBlock")
 		quit(1)

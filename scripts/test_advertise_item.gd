@@ -1,13 +1,13 @@
 extends SceneTree
 
 # Keep protocol checks local, including the attached item in the chat packet.
-class Capture extends "res://infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver/session.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
 		return OK
 
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	func _ready():
 		infra.connection.driver.free()
 		infra.connection.driver = Capture.new()
@@ -102,7 +102,7 @@ func verify():
 	for i in packet.size():
 		packet[i] ^= 0x8c
 	assert(packet.decode_u16(4)==159)
-	var message = preload("res://infra/network/driver/proto.gd").decode("sprite_chat",packet.slice(11))
+	var message = preload("res://src/infra/network/driver/proto.gd").decode("sprite_chat",packet.slice(11))
 	assert(message[1]=="Visitor" and message[2]=="Peer" and message[3]=="Test" and message[4]==7)
 	assert(message[5].size()==1 and message[5][0][1]==31 and message[5][0][9]==4)
 	scene.handle(request)

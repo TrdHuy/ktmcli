@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Sprites = preload("res://game/actors/sprites.gd")
-const Shade = preload("res://game/actors/opacity.gd")
-const Background = preload("res://game/character_background.gd")
-const Crowd = preload("res://game/actors/crowd.gd")
-const Fx = preload("res://game/actors/effect_state.gd")
+const Sprites = preload("res://src/game/actors/sprites.gd")
+const Shade = preload("res://src/game/actors/opacity.gd")
+const Background = preload("res://src/game/character_background.gd")
+const Crowd = preload("res://src/game/actors/crowd.gd")
+const Fx = preload("res://src/game/actors/effect_state.gd")
 const ORIGIN := Vector2(0,400)
 const NEAR := Vector2(50,100)
 const FAR := Vector2(50,150)

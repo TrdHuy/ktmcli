@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Rules = preload("res://app/validation.gd")
-var access = preload("res://app/access.gd").new()
+const Rules = preload("validation.gd")
+var access = preload("access.gd").new()
 var issue := ""
 var issue_title := ""
 var phase := "guest"
@@ -18,7 +18,7 @@ var spectating := false
 var spectator := {}
 
 func config(origin:String) -> Dictionary:
-	return preload("res://app/boot/config.gd").read(origin)
+	return preload("boot/config.gd").read(origin)
 
 # The host page names a watch route. Its value is checked by the link.
 func watch(request:Dictionary) -> String:

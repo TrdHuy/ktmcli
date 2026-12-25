@@ -12,7 +12,7 @@ class LocalStore:
 	func verified(_path:String,_item:Dictionary) -> bool:
 		return true
 
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	var doc := {"schema":1,"min_app":1,"max_app":1,"version":"v2","packs":{}}
 
 	func _init():
@@ -103,10 +103,10 @@ func check_required_app(ui,config:Dictionary):
 		packs.world.sha256 = digest
 		invalid.append({"packs":packs})
 		var image := {"url":"loading.png","size":512,"md5":"B".repeat(32),"sha256":"A".repeat(64)}
-		assert(preload("res://infra/content/startup_image.gd").valid(image))
+		assert(preload("res://src/infra/content/startup_image.gd").valid(image))
 		invalid.append({"loading":image.merged({"sha256":digest},true)})
 		invalid.append({"loading":image.merged({"md5":digest.left(32)},true)})
-		assert(not preload("res://infra/content/region.gd").item({"sha256":digest,"size":512,
+		assert(not preload("res://src/infra/content/region.gd").item({"sha256":digest,"size":512,
 			"url":"regions/"+digest+".zip"}))
 	for bad in invalid:
 		var original := transfer.doc
@@ -146,7 +146,7 @@ func check_catalog_bytes(config:Dictionary):
 	print("PASS catalog byte order marks, malformed input and previous manifest fallback")
 
 func verify():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	var panel = ui.client_dialog

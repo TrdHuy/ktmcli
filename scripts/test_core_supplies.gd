@@ -3,9 +3,9 @@ extends SceneTree
 # Automatic food and medicine, and the quick item slots, from ktmcore
 # gameplay/consumables against the GDScript originals: changing goods and
 # vitals, missing items, food buffs, picks, holds, uses, role changes, saves.
-const Consumables = preload("res://game/consumables.gd")
+const Consumables = preload("res://src/game/consumables.gd")
 const ConsumablesOld = preload("../out/baseline/game/consumables.gd")
-const QuickItems = preload("res://game/quick_items.gd")
+const QuickItems = preload("res://src/game/quick_items.gd")
 const QuickItemsOld = preload("../out/baseline/game/quick_items.gd")
 const RUNS := 80
 const STEPS := 200

@@ -1,9 +1,9 @@
 extends SceneTree
-const Warehouse = preload("res://game/warehouse.gd")
-const Exchange = preload("res://game/exchange.gd")
-const Shop = preload("res://game/shop.gd")
-const Stall = preload("res://game/stall_items.gd")
-const Field = preload("res://game/field.gd")
+const Warehouse = preload("res://src/game/warehouse.gd")
+const Exchange = preload("res://src/game/exchange.gd")
+const Shop = preload("res://src/game/shop.gd")
+const Stall = preload("res://src/game/stall_items.gd")
+const Field = preload("res://src/game/field.gd")
 
 func _initialize():
 	await process_frame

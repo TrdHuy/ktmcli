@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
+const Field = preload("res://src/game/field.gd")
 const AREA := Rect2(0,0,600,600)
 const OFFSET := Vector2(0,300)
 const STUN := {2:6,3:1.0,4:1}

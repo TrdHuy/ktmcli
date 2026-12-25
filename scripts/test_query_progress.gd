@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	var loader := preload("res://ui/query_progress.gd").new()
+	var loader := preload("res://src/ui/query_progress.gd").new()
 	root.add_child(loader)
 	loader.layout(Vector2(1920,1080))
 	assert(not loader.visible and loader.mouse_filter==Control.MOUSE_FILTER_STOP)
@@ -67,7 +67,7 @@ func verify():
 	spinner.setup(null,10,1.0)
 	loader.begin({"op":"people","action":"rank"})
 	assert(loader.visible and not spinner.playing)
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	root.add_child(session)
 	var request := {"op":"welfare","action":"open","kind":850}
 	loader.begin(request)
@@ -82,6 +82,6 @@ func verify():
 	assert(not loader.visible and session.snapshot().welfare_reply==0)
 	session.free()
 	loader.free()
-	preload("res://tests/player_ranking.gd").run(root,preload("res://ui/people.gd"),preload("res://infra/network/driver/proto.gd"))
+	preload("res://tests/player_ranking.gd").run(root,preload("res://src/ui/people.gd"),preload("res://src/infra/network/driver/proto.gd"))
 	print("PASS query overlay frames, timing, layout, restart, one-shot, missing sheet, ranking and six welfare queries")
 	quit()

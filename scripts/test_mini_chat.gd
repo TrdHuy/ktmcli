@@ -13,7 +13,7 @@ func click(point:Vector2):
 
 func run():
 	root.size = Vector2i(1280,720)
-	var ui = preload("res://ui/view.gd").new()
+	var ui = preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.open({})
 	ui.startup.hide()

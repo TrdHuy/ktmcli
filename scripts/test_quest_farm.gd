@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Pick = preload("res://game/monster_pick.gd")
+const Field = preload("res://src/game/field.gd")
+const Pick = preload("res://src/game/monster_pick.gd")
 
 func _init():
 	call_deferred("verify")
@@ -23,10 +23,10 @@ func verify():
 	game.bar = [9,10]
 	var unit := {6:2,7:3,9:5,11:77,12:1,17:0}
 	var session := {"monsters":{101:unit,102:unit.duplicate()},"camp":2,"casts":[],"hits":[],"goods":[],
-		"auto_config":preload("res://infra/network/driver/preferences.gd").defaults(),"gather_points":{}}
+		"auto_config":preload("res://src/infra/network/driver/preferences.gd").defaults(),"gather_points":{}}
 	var skill := {"IsSkillNoTarget":false,"Type":1,"WeaponLimit":0,"FactionID":0,
 		"TargetType":"enemy","AttackRadius":15,"RawPropertiesConfig":"sample"}
-	game.spells = preload("res://game/spells.gd").new({"skills":{"1":skill,"9":skill},"curves":{}})
+	game.spells = preload("res://src/game/spells.gd").new({"skills":{"1":skill,"9":skill},"curves":{}})
 	session.merge({"vitals":{"values":[10]},"learned":[{2:9,3:1,4:0,5:0,6:0}],
 		"now":1300,"faction":1,"route":1})
 	begin(game,session)

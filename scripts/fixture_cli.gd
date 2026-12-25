@@ -2,7 +2,7 @@ extends SceneTree
 
 # The historical command-line tool uses a different startup sequence than
 # the player. Keep this replay out of exports. Only isolated test ports are used.
-class Replay extends "res://infra/network/driver/session.gd":
+class Replay extends "res://src/infra/network/driver/session.gd":
 	var verified_user := {}
 	var village := 6
 

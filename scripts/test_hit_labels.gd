@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Hits = preload("res://game/hits.gd")
-const Index = preload("res://game/actors/sprite_index.gd")
-const View = preload("res://ui/view.gd")
+const Hits = preload("res://src/game/hits.gd")
+const Index = preload("res://src/game/actors/sprite_index.gd")
+const View = preload("res://src/ui/view.gd")
 
 func _initialize():
 	call_deferred("verify")

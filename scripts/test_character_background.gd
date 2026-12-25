@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Background = preload("res://game/character_background.gd")
-const Headers = preload("res://game/role_headers.gd")
-const Radar = preload("res://game/radar.gd")
+const Background = preload("res://src/game/character_background.gd")
+const Headers = preload("res://src/game/role_headers.gd")
+const Radar = preload("res://src/game/radar.gd")
 
 func _init():
 	call_deferred("verify")
@@ -128,7 +128,7 @@ func verify():
 	assert(background.samples[12].kind=="enemy" and background.samples[12].icon=="Enemy Icon")
 	assert(Headers.project(state,session,{},false)[1].color==Headers.ENEMY)
 	assert(icon(state,session)=="Enemy Icon")
-	var relations = preload("res://game/relations.gd")
+	var relations = preload("res://src/game/relations.gd")
 	assert(not relations.attackable(session,12,true))
 	assert(not relations.nearest_enemy(session,{12:{"hp":10,"point":Vector2.ONE}},Vector2.ZERO,true))
 	for camp in [-1,1]:
@@ -140,7 +140,7 @@ func verify():
 	background.update(session,false,2005)
 	assert(background.samples[12].team=="Icon_Doitruong" and background.samples[12].pk==3)
 	session.bot_headers.clear()
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.update_player({"peer":12,"spawn":Vector2.ZERO,"direction":0,"speed":1,"sex":0,"hp":1,"name":"Peer"})
 	game.creature_step(session,0)
@@ -165,7 +165,7 @@ func verify():
 	assert(opacity.alpha==0.5 and game.background.samples[12].pk==3)
 	# Effects sample CurrentAlpha on their own tick. A concealment packet
 	# changes the limit, never the alpha already sampled by the character.
-	var driver = preload("res://infra/network/driver/session.gd").new()
+	var driver = preload("res://src/infra/network/driver/session.gd").new()
 	driver.active = true
 	driver.role_id = 11
 	driver.peers[12] = {}
@@ -203,15 +203,15 @@ func verify():
 	game.session({"phase":"loading_region"})
 	assert(game.background.samples.is_empty())
 	game.free()
-	preload("res://tests/actor_opacity.gd").run(preload("res://game/actors/opacity.gd"),preload("res://game/actors/resident_opacity.gd").new())
-	preload("res://tests/radar.gd").run(root,Radar,preload("res://ui/radar.gd").new())
-	preload("res://tests/role_headers.gd").run(root,Headers,preload("res://ui/role_headers.gd").new())
+	preload("res://tests/actor_opacity.gd").run(preload("res://src/game/actors/opacity.gd"),preload("res://src/game/actors/resident_opacity.gd").new())
+	preload("res://tests/radar.gd").run(root,Radar,preload("res://src/ui/radar.gd").new())
+	preload("res://tests/role_headers.gd").run(root,Headers,preload("res://src/ui/role_headers.gd").new())
 	print("PASS character background")
 	quit()
 
 func gear_timing():
 	await process_frame
-	var gate := preload("res://game/actors/character_wait.gd").new()
+	var gate := preload("res://src/game/actors/character_wait.gd").new()
 	gate.skip(0,10)
 	assert(gate.take(10) and not gate.take(10))
 	gate.skip(3,10)
@@ -220,7 +220,7 @@ func gear_timing():
 	assert(not gate.take(15,500) and gate.take(16,100))
 	gate.delay(0.2,100,16)
 	assert(not gate.take(17,299) and gate.take(18,300) and not gate.take(19,301))
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.visuals = {"parts":{"MaleArmor":{"0":"base","1":"one","2":"two"},"FemaleArmor":{"0":"base","1":"one","2":"two"}}}
 	game.items = {"11":{"ResMale":1,"ResFemale":1},"12":{"ResMale":2,"ResFemale":2}}
@@ -289,8 +289,8 @@ func gear_timing():
 	print("PASS deferred equipment changes and direction resume")
 
 func check_reuse():
-	var headers := preload("res://ui/role_headers.gd").new()
-	var radar := preload("res://ui/radar.gd").new()
+	var headers := preload("res://src/ui/role_headers.gd").new()
+	var radar := preload("res://src/ui/radar.gd").new()
 	root.add_child(headers)
 	root.add_child(radar)
 	var background := Background.new()
@@ -326,7 +326,7 @@ func check_reuse():
 	print("PASS same-frame ID replacement clears HP, speech and marker lifetime")
 
 func activation():
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	var peer := {1:12,2:"Peer",13:10,14:20,16:90,17:100}
 	var session := {"phase":"playing","local_id":11,"role_extra":{},"nearby":{12:peer},
@@ -408,7 +408,7 @@ func check_role_slots():
 
 # Presentation waits on frame time, independent of the capped movement step.
 func check_glow_clock():
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.online = true
 	game.alive = true

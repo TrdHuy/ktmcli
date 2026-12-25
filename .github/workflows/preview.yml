@@ -32,7 +32,7 @@ jobs:
           python3 scripts/test_content_sync.py
           (cd scripts/ios-usb && python3 -B -m unittest test_ios test_game)
           "$G" --headless --path client --import
-          "$G" --headless --path client --check-only --script main.gd
+          "$G" --headless --path client --check-only --script app/main.gd
           FIELD_PROJECT="$PWD/client" python3 scripts/test_access.py
           python3 scripts/test_world.py
   preview:

@@ -1,14 +1,14 @@
 extends SceneTree
 
-const Book = preload("res://ui/quest_book.gd")
-const Target = preload("res://game/task_box.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Wire = preload("res://infra/network/driver/wire.gd")
-const Session = preload("res://infra/network/session.gd")
-const Field = preload("res://game/field.gd")
-const Travel = preload("res://game/world/travel.gd")
+const Book = preload("res://src/ui/quest_book.gd")
+const Target = preload("res://src/game/task_box.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Wire = preload("res://src/infra/network/driver/wire.gd")
+const Session = preload("res://src/infra/network/session.gd")
+const Field = preload("res://src/game/field.gd")
+const Travel = preload("res://src/game/world/travel.gd")
 
-class Transport extends "res://infra/network/driver/session.gd":
+class Transport extends "res://src/infra/network/driver/session.gd":
 	var sent := PackedByteArray()
 	func write_frame(packet:PackedByteArray) -> Error:
 		sent = packet

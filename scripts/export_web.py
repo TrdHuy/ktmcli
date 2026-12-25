@@ -17,7 +17,7 @@ def build_project(project, site, editor, env, tpz, kind, *, probe=False):
             shutil.copyfileobj(source, target)
     # The game loads ktmcore as a side module. Isolated probes do not need it.
     # Both use the same temporary single-threaded preset.
-    exclude = "" if probe else "check.gd,tests/*,infra/network/loopback.gd"
+    exclude = "" if probe else "*/tests/*,app/check.gd,src/infra/network/loopback.gd"
     (project / "export_presets.cfg").write_text(
         '[preset.0]\nname="Web"\nplatform="Web"\nrunnable=true\nexport_filter="all_resources"\n'
         f'include_filter=""\nexclude_filter="{exclude}"\n[preset.0.options]\n'

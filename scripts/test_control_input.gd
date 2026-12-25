@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Menu = preload("res://ui/contact_menu.gd")
-const Team = preload("res://ui/team.gd")
+const Menu = preload("res://src/ui/contact_menu.gd")
+const Team = preload("res://src/ui/team.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -42,7 +42,7 @@ func verify():
 	await process_frame
 	check_touch(menu,menu,point)
 	menu.free()
-	var guild = preload("res://ui/guild_members.gd").new()
+	var guild = preload("res://src/ui/guild_members.gd").new()
 	root.add_child(guild)
 	guild.display({"me":99,"rank":1,"members":{1:[],2:[
 		{1:42,2:"An",3:1,4:3,5:30,9:"A",11:1},

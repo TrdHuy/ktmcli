@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Dates = preload("res://infra/network/driver/date_ticks.gd")
+const Dates = preload("res://src/infra/network/driver/date_ticks.gd")
 
 const DatesOld = preload("../out/baseline/infra/network/driver/date_ticks.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	for ticks in [0,1,Dates.EPOCH,Dates.LAST-1,Dates.LAST]:

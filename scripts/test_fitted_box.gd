@@ -1,12 +1,12 @@
 extends SceneTree
 
-const Layout = preload("res://ui/layout_refresh.gd")
+const Layout = preload("res://src/ui/layout_refresh.gd")
 
 func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var box := preload("res://game/input/fitted_box.gd").new()
+	var box := preload("res://src/game/input/fitted_box.gd").new()
 	box.fit(Vector2(100,150))
 	assert(box.shape.size==Vector2(100,150) and box.position==Vector2(50,-75))
 	box.pivot = Vector2(0,1)

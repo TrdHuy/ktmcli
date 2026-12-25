@@ -1,8 +1,8 @@
 extends SceneTree
 
-const First = preload("res://ui/first_screen.gd")
-const Art = preload("res://infra/content/first_screen.gd")
-const Prompt = preload("res://ui/client_dialog.gd")
+const First = preload("res://src/ui/first_screen.gd")
+const Art = preload("res://src/infra/content/first_screen.gd")
+const Prompt = preload("res://src/ui/client_dialog.gd")
 const Dialog = preload("res://app/client_dialog.gd")
 
 func fixture(path:String,with_logo:bool) -> Dictionary:
@@ -57,7 +57,7 @@ func verify():
 	assert(prompt.events.is_empty())
 	screen.dismiss()
 	assert(not screen.visible and not screen.backdrop.texture and not screen.logo.texture)
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.first_screen.present({})
 	ui.show_update_status({"phase":"checking","version":"","reason":""})
@@ -85,7 +85,7 @@ func verify():
 	active.prepare_download(previous)
 	assert(not active.caption.texture and active.download_art.map_fill==images[Art.SLIDER[1]])
 	active.prepare_download(images)
-	var track := preload("res://ui/loading_bar.gd").download_track(Vector2(1280,720),192)
+	var track := preload("res://src/ui/loading_bar.gd").download_track(Vector2(1280,720),192)
 	assert(track.size.is_equal_approx(Vector2(1157,30)*1280/2230))
 	assert(track.get_center().is_equal_approx(Vector2(640,360+192*1280.0/2230)))
 	active.display(state.merged({"phase":"ready"},true))

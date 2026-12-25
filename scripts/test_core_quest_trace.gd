@@ -3,7 +3,7 @@ extends SceneTree
 # Monster trace diagnostics from ktmcore gameplay/quest_trace against the
 # GDScript record: query parsing, player scoping, expiry, the log lines and
 # repeated targets. Lines are compared without their time stamp.
-const QuestTrace = preload("res://game/quest_trace.gd")
+const QuestTrace = preload("res://src/game/quest_trace.gd")
 const QuestTraceOld = preload("../out/baseline/game/quest_trace.gd")
 const RUNS := 300
 const STEPS := 120

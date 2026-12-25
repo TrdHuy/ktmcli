@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.startup.hide()
 	var art := ImageTexture.create_from_image(Image.create(331,278,false,Image.FORMAT_RGBA8))

@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Link = preload("res://infra/network/driver/link.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
+const Link = preload("res://src/infra/network/driver/link.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
 const Frames = preload("res://tests/social_wire.gd")
 
 class Peer:

@@ -2,7 +2,7 @@ extends SceneTree
 
 # Target list order from ktmcore gameplay/targeting against the GDScript
 # List.Sort model: short and long lists, truncated ties and repeated values.
-const EnemyOrder = preload("res://game/enemy_order.gd")
+const EnemyOrder = preload("res://src/game/enemy_order.gd")
 const EnemyOrderOld = preload("../out/baseline/game/enemy_order.gd")
 const RUNS := 4000
 

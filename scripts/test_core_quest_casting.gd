@@ -3,7 +3,7 @@ extends SceneTree
 # Quest skill casts from ktmcore gameplay/tasks QuestCasting against the
 # GDScript record: queueing, stopping, resets that keep or free the wire
 # slot, and the checks that keep a delayed cast on one quest monster.
-const QuestCasting = preload("res://game/quest_casting.gd")
+const QuestCasting = preload("res://src/game/quest_casting.gd")
 const QuestCastingOld = preload("../out/baseline/game/quest_casting.gd")
 const Tasks = preload("../out/baseline/game/tasks.gd")
 const RUNS := 500

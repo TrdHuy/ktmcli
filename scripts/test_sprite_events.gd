@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
+const Field = preload("res://src/game/field.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -84,7 +84,7 @@ func verify():
 	quit()
 
 func check_forced_walk() -> bool:
-	const Driver = preload("res://infra/network/driver/session.gd")
+	const Driver = preload("res://src/infra/network/driver/session.gd")
 	const Packets = preload("res://tests/social_wire.gd")
 	var driver := Driver.new()
 	driver.active = true

@@ -12,7 +12,7 @@ class LocalStore:
 	func verified(_path:String,_item:Dictionary) -> bool:
 		return false
 
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	var doc := {"schema":1,"min_app":1,"max_app":1,"version":"v2","packs":{}}
 	var requests := 0
 	var offline := false
@@ -40,7 +40,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	var panel = ui.client_dialog

@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const reference = require("node:child_process").execFileSync("python3", ["-c",
     "import sys,inputs;sys.stdout.buffer.write(inputs.read('Client','Assets/Plugins/WebGL/KiemTheStorage.jslib'))"],
     {encoding:"utf8", env:{...process.env, PYTHONPATH:__dirname}});
-const source = fs.readFileSync(__dirname + "/../client/infra/content/browser_storage.gd", "utf8");
+const source = fs.readFileSync(__dirname + "/../client/src/infra/content/browser_storage.gd", "utf8");
 const begin = source.split('const BEGIN := """')[1].split('"""')[0];
 const read = source.match(/const READ := "(.+)"/)[1];
 

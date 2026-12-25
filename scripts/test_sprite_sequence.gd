@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Fade = preload("res://ui/sprite_fade.gd")
+const Fade = preload("res://src/ui/sprite_fade.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -8,7 +8,7 @@ func _initialize():
 func verify():
 	replacing_frames()
 	fading()
-	var panel := preload("res://ui/sprite_sequence.gd").new()
+	var panel := preload("res://src/ui/sprite_sequence.gd").new()
 	for side in [16,24,32]:
 		panel.frames.append(ImageTexture.create_from_image(Image.create_empty(side,side,false,Image.FORMAT_RGBA8)))
 	panel.duration = 3.0
@@ -63,7 +63,7 @@ func replacing_frames():
 	var group := Node2D.new()
 	root.add_child(group)
 	group.hide()
-	var panel := preload("res://ui/sprite_sequence.gd").new()
+	var panel := preload("res://src/ui/sprite_sequence.gd").new()
 	for side in [10,12,14,16]:
 		panel.frames.append(ImageTexture.create_from_image(Image.create_empty(side,side,false,Image.FORMAT_RGBA8)))
 	panel.duration = 4

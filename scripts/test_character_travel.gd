@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Travel = preload("res://game/actors/character_travel.gd")
-const Motion = preload("res://game/motion.gd")
+const Field = preload("res://src/game/field.gd")
+const Travel = preload("res://src/game/actors/character_travel.gd")
+const Motion = preload("res://src/game/motion.gd")
 const AREA := Rect2(0,0,900,800)
 const ORIGIN := Vector2(0,500)
 const HOME := Vector2(100,100)

@@ -4,8 +4,8 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var gate := preload("res://game/actors/map_entry.gd").new()
-	var sprites := preload("res://game/actors/sprites.gd").new()
+	var gate := preload("res://src/game/actors/map_entry.gd").new()
+	var sprites := preload("res://src/game/actors/sprites.gd").new()
 	var parent := Node2D.new()
 	root.add_child(parent)
 	parent.add_child(sprites)
@@ -100,13 +100,13 @@ func verify():
 	quit()
 
 func check_travel(gate):
-	const Motion = preload("res://game/motion.gd")
+	const Motion = preload("res://src/game/motion.gd")
 	var hero := Vector2(40,40)
 	var points := [hero,hero,Vector2(60.9,40),Vector2(80,40),hero,Vector2(40,80)]
 	assert(Motion.entry_headings(points,hero)==[6,2])
-	var trip = preload("res://game/world/itinerary.gd").new()
-	var graph = preload("res://game/world/travel.gd").new({"items":{},"common":[[1,2,120,40,0,0,100],[2,3,-1,-1,0,0,1]]})
-	var terrain = preload("res://game/world/terrain.gd").new()
+	var trip = preload("res://src/game/world/itinerary.gd").new()
+	var graph = preload("res://src/game/world/travel.gd").new({"items":{},"common":[[1,2,120,40,0,0,100],[2,3,-1,-1,0,0,1]]})
+	var terrain = preload("res://src/game/world/terrain.gd").new()
 	terrain.side = 10
 	terrain.extent = Vector2i(10,10)
 	terrain.mask.resize(100)
@@ -121,7 +121,7 @@ func check_travel(gate):
 	assert(trip.entry_path(graph,terrain,1,hero).is_empty())
 	assert(trip.path==[1,2,3] and not trip.portal and trip.poll==0)
 	terrain.free()
-	var wardrobe = preload("res://game/actors/wardrobe.gd").new()
+	var wardrobe = preload("res://src/game/actors/wardrobe.gd").new()
 	var skin := {"Armor":"a","Head":"b","Weapon":"c","Mantle":"","Rider":""}
 	gate.begin(0)
 	gate.directions = [6,2]
@@ -141,7 +141,7 @@ func check_travel(gate):
 	gate.begin(2000)
 	assert(not gate.directions and not gate.planned)
 
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.map_id = 1
 	game.hero = hero
@@ -169,7 +169,7 @@ func check_travel(gate):
 	game.free()
 
 func check_new_scene(gate):
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	var sprites = game.sprites
 	var sheet := ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))

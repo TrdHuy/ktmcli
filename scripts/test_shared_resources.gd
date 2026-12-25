@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Source extends "res://infra/content/updater.gd":
+class Source extends "res://src/infra/content/updater.gd":
 	signal ready_pack
 	signal ready_voices
 	var packs := 0

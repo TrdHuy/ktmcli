@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Pulse = preload("res://infra/network/driver/pulse.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Pulse = preload("res://src/infra/network/driver/pulse.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	var pulse := Pulse.new()

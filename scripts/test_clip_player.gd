@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Factory = preload("res://object_factory.gd")
-const Recorder = preload("res://infra/content/voice_recorder.gd")
+const Factory = preload("res://src/object_factory.gd")
+const Recorder = preload("res://src/infra/content/voice_recorder.gd")
 
 func _initialize():
 	launch.call_deferred()

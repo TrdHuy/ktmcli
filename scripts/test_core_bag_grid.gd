@@ -3,7 +3,7 @@ extends SceneTree
 # Bag grid order from ktmcore gameplay/bag BagGrid against the GDScript
 # record: slot, site and count filters, indexed and unindexed rows, repeated
 # indices and database ids, unknown templates, and the returned references.
-const Grid = preload("res://game/bag_grid.gd")
+const Grid = preload("res://src/game/bag_grid.gd")
 const GridOld = preload("../out/baseline/game/bag_grid.gd")
 const RUNS := 3000
 const ITEMS := {"10":{},"11":{},"12":{}}

@@ -3,9 +3,9 @@ extends SceneTree
 # Forge window events from ktmcore gameplay/bag ForgeEvent against the
 # GDScript record: owners, picks that went stale when the bag changed, and
 # submissions whose selection no longer matches the bag.
-const Selection = preload("res://game/forge_selection.gd")
+const Selection = preload("res://src/game/forge_selection.gd")
 const SelectionOld = preload("../out/baseline/game/forge_selection.gd")
-const Grid = preload("res://game/bag_grid.gd")
+const Grid = preload("res://src/game/bag_grid.gd")
 const GridOld = preload("../out/baseline/game/bag_grid.gd")
 const RUNS := 4000
 const ITEMS := {"10":{},"11":{},"12":{}}

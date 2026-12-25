@@ -26,9 +26,9 @@ func verify_budget(gains):
 	print("PASS shared allowance for 500 playing and pending notices, expiry and scene clear")
 
 func verify():
-	var gains = preload("res://ui/gains.gd").new()
+	var gains = preload("res://src/ui/gains.gd").new()
 	root.add_child(gains)
-	var notices := preload("res://game/wallet.gd").messages([
+	var notices := preload("res://src/game/wallet.gd").messages([
 		"Kinh nghiệm +42","Hoạt lực +20",{"currency":0,"amount":12},
 		{"currency":1,"amount":1},{"currency":2,"amount":2},{"currency":3,"amount":3},
 		"Tinh lực +4"])
@@ -80,7 +80,7 @@ func verify():
 	assert(gains.pool.size()==7 and not gains.pool.busy)
 	for label in gains.get_children():
 		assert(label.position==Vector2.ZERO and not label.visible)
-	var limited := preload("res://ui/element_pool.gd").new(1)
+	var limited := preload("res://src/ui/element_pool.gd").new(1)
 	var slot := Label.new()
 	var spare := Label.new()
 	assert(limited.register(slot))

@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Keep HTTP, request encoding and protobuf parsing. Replace only SDK discovery.
-class LocalDriver extends "res://infra/network/driver/session.gd":
+class LocalDriver extends "res://src/infra/network/driver/session.gd":
 	func configure() -> bool:
 		var port := int(OS.get_cmdline_user_args()[0])
 		settings = {"sdk_port":port,"sdk":"http://127.0.0.1:%d/"%port}

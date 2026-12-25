@@ -4,9 +4,9 @@ extends SceneTree
 # the GDScript casting: monsters with drawn positions, players by relation,
 # revive targets, range and chase margins, costs, cooldowns, weapon and
 # school limits, stalls, allies, peers and the scene's own field writes.
-const Casting = preload("res://game/casting.gd")
+const Casting = preload("res://src/game/casting.gd")
 const CastingOld = preload("../out/baseline/game/casting.gd")
-const Spells = preload("res://game/spells.gd")
+const Spells = preload("res://src/game/spells.gd")
 const RUNS := 150
 const STEPS := 120
 

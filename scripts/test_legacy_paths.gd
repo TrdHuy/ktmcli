@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Paths = preload("res://infra/content/legacy_paths.gd")
+const Paths = preload("res://src/infra/content/legacy_paths.gd")
 
 func _initialize():
 	var rows = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))

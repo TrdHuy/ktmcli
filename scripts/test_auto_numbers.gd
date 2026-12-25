@@ -13,11 +13,11 @@ func tap(control:Control):
 		root.push_input(mouse,true)
 
 func verify():
-	var ui := preload("res://ui/auto_panel.gd").new()
+	var ui := preload("res://src/ui/auto_panel.gd").new()
 	root.add_child(ui)
 	ui.show()
 	ui.layout(root.get_visible_rect().size)
-	var source := preload("res://infra/network/driver/preferences.gd").defaults()
+	var source := preload("res://src/infra/network/driver/preferences.gd").defaults()
 	var original := source.duplicate(true)
 	ui.open(source)
 	var visited := []

@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Wire = preload("res://infra/network/driver/wire.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Wire = preload("res://src/infra/network/driver/wire.gd")
 
-class Driver extends "res://infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver/session.gd":
 	var sent := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		var raw := packet.duplicate()
@@ -13,7 +13,7 @@ class Driver extends "res://infra/network/driver/session.gd":
 		return OK
 
 class Services extends Node:
-	var session = preload("res://infra/network/session.gd").new()
+	var session = preload("res://src/infra/network/session.gd").new()
 	func _ready():
 		add_child(session)
 		session.driver = Driver.new()
@@ -26,7 +26,7 @@ class Services extends Node:
 	func perform(op:String,data:Dictionary):
 		await session.perform(op,data)
 
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	func _ready():
 		add_child(infra)
 		infra = Services.new()
@@ -111,7 +111,7 @@ func verify():
 	assert(driver.owners.size()==1 and driver.owners[0][2]=="Guild")
 	scene.ui.query_progress.finish(50123)
 	assert(not scene.ui.query_progress.visible)
-	game.travel = preload("res://game/world/travel.gd").new({"items":{},"common":[[1,2,360,300,110,100,100]]})
+	game.travel = preload("res://src/game/world/travel.gd").new({"items":{},"common":[[1,2,360,300,110,100,100]]})
 	await scene.handle({"op":"world_travel","destination":2})
 	assert(not panel.visible and game.trip.path==[1,2])
 	assert(scene.ui.chat.preview.text=="Tự tìm đường: [Field] -> [Village]")

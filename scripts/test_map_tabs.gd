@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("run")
 
 func run():
-	var panel := preload("res://ui/local_map.gd").new()
+	var panel := preload("res://src/ui/local_map.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(1280,720))
 	var points := {"monster":[[5,"Field",200,300]],"zone":[[0,"Hill",150,260]],
@@ -50,7 +50,7 @@ func run():
 		assert(line.distance_to(Vector2(84.33916,-118.07483))<0.001)
 		assert(panel.unproject(panel.project(panel.goal)).is_equal_approx(panel.goal))
 	panel.layout(Vector2(1280,720))
-	var guide = preload("res://ui/local_map.gd").new()
+	var guide = preload("res://src/ui/local_map.gd").new()
 	root.add_child(guide)
 	guide.world = sample.get_size()
 	guide.art = sample
@@ -116,7 +116,7 @@ func run():
 	quit()
 
 func check_movement():
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.online = true
 	game.alive = true

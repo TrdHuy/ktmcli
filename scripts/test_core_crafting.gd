@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Craft = preload("res://game/crafting.gd")
-const Session = preload("res://infra/network/session.gd")
-const View = preload("res://ui/crafting.gd")
+const Craft = preload("res://src/game/crafting.gd")
+const Session = preload("res://src/infra/network/session.gd")
+const View = preload("res://src/ui/crafting.gd")
 
 func _initialize():
 	await process_frame

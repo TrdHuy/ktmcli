@@ -1,6 +1,6 @@
 extends Node
 
-const Link = preload("res://infra/network/driver/browser_link.gd")
+const Link = preload("res://src/infra/network/driver/browser_link.gd")
 
 func _ready():
 	var window = JavaScriptBridge.get_interface("window")

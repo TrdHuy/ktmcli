@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Exercise the real input dispatch without contacting a server.
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	var orders := []
 
 	func _ready():
@@ -70,7 +70,7 @@ func check_folded_radar():
 
 func verify():
 	check_folded_radar()
-	const Click = preload("res://game/input/world_click.gd")
+	const Click = preload("res://src/game/input/world_click.gd")
 	var scene := Scene.new()
 	root.add_child(scene)
 	scene.ui.local_map.show()
@@ -177,8 +177,8 @@ func verify():
 	assert(game.role_touches.is_empty())
 	check_target_identity(scene)
 	scene.free()
-	preload("res://tests/drop_labels.gd").run(preload("res://game/loot.gd").new(),preload("res://game/rating.gd").new())
-	preload("res://tests/monster_face.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/monster_pick.gd").new(),preload("res://ui/monster_face.gd").new())
+	preload("res://tests/drop_labels.gd").run(preload("res://src/game/loot.gd").new(),preload("res://src/game/rating.gd").new())
+	preload("res://tests/monster_face.gd").run(root,preload("res://src/game/field.gd").new(),preload("res://src/game/monster_pick.gd").new(),preload("res://src/ui/monster_face.gd").new())
 	print("PASS peer hitbox, selection, vendor release, UI intercept, cancellation, multi-touch, reuse and map transition")
 	quit()
 

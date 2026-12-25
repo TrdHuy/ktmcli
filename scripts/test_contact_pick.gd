@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-var game := preload("res://game/field.gd").new()
-var pick := preload("res://game/contact_pick.gd").new()
-var population := preload("res://infra/network/driver/population.gd").new()
+const Codec = preload("res://src/infra/network/driver/proto.gd")
+var game := preload("res://src/game/field.gd").new()
+var pick := preload("res://src/game/contact_pick.gd").new()
+var population := preload("res://src/infra/network/driver/population.gd").new()
 var session := {"phase":"playing","has_stall":false}
 
 func _initialize():
@@ -108,7 +108,7 @@ func verify():
 	crowd.reset(true,{})
 	assert(pick.step(game,session,1070).is_empty())
 	game.free()
-	preload("res://tests/npc_options.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/npc_shortcut.gd").new(),
-		preload("res://ui/npc_talk.gd").new(),preload("res://ui/conversation.gd").new(),preload("res://infra/network/driver/session.gd").new(),Codec,preload("res://ui/item_details.gd").new())
+	preload("res://tests/npc_options.gd").run(root,preload("res://src/game/field.gd").new(),preload("res://src/game/npc_shortcut.gd").new(),
+		preload("res://src/ui/npc_talk.gd").new(),preload("res://src/ui/conversation.gd").new(),preload("res://src/infra/network/driver/session.gd").new(),Codec,preload("res://src/ui/item_details.gd").new())
 	print("PASS contact clicks, approach, obstacles, blocked actions, dynamic area, removal, map reset and NPC shortcut")
 	quit()

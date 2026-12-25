@@ -4,7 +4,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var panel = preload("res://ui/notifications.gd").new()
+	var panel = preload("res://src/ui/notifications.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(2230,1080))
 	panel.push("<color=#ffcc00>Mở</color> [b]")

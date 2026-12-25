@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Motion = preload("res://game/motion.gd")
+const Motion = preload("res://src/game/motion.gd")
 
 func _initialize():
 	assert(check_routes())
