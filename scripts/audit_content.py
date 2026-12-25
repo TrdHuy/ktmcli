@@ -8,6 +8,9 @@ Mỗi bundle được xếp vào đúng một trạng thái:
   EXTENSION  cấu hình map, được thay bằng dữ liệu của GameServer.Extension
   XEM TAY    giao diện và cấu hình, không chuyển 1-1 nên script không tự kết luận
 Trả mã 1 khi có bundle THIẾU.
+
+Với --images, script mở từng hình trong mọi gói đã dựng, in các hình trong suốt hoàn toàn và trả mã 1
+khi có hình như vậy.
 """
 import argparse
 import csv
@@ -19,6 +22,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from collections import Counter, defaultdict
 from functools import lru_cache
+from multiprocessing import Pool
 from pathlib import Path
 
 from catalogs import maps
@@ -151,6 +155,44 @@ def audio(path):
     return "OK", f"{target}.json, {len(wanted)} đoạn"
 
 
+def empty_images(path):
+    """Tên các hình trong gói không có điểm ảnh nào thấy được."""
+    import io
+
+    from PIL import Image
+
+    from sprite_image import blank as unseen
+
+    with zipfile.ZipFile(path) as pack:
+        return path, [name for name in pack.namelist() if name.endswith((".png", ".webp"))
+                      and unseen(Image.open(io.BytesIO(pack.read(name))))]
+
+
+def owners(value, found, trail):
+    """Đường dẫn khóa trong chỉ mục của từng gói."""
+    if isinstance(value, dict) and "sha256" in value:
+        found[value["sha256"]].append("/".join(trail))
+    elif isinstance(value, (dict, list)):
+        for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+            owners(item, found, (*trail, str(key)))
+
+
+def images():
+    found = defaultdict(list)
+    for path in sorted(DEST.glob("*.json")):
+        if path.stem != "offline":
+            owners(json.loads(path.read_bytes()), found, (path.stem,))
+    files = [DEST / (sha + ".zip") for sha in sorted(found)]
+    bad = 0
+    with Pool(2) as pool:
+        for path, names in pool.imap_unordered(empty_images, files, chunksize=50):
+            for name in names:
+                bad += 1
+                print(f"TRỐNG {', '.join(found[path.stem][:3])} -> {name}")
+    print(f"Đã mở {len(files)} gói: {bad} hình trong suốt hoàn toàn")
+    return bool(bad)
+
+
 def builders():
     """Tên bundle được nhắc tới trong các script build, để gợi ý phần giao diện cần xem tay."""
     text = "\n".join(p.read_text() for p in Path(__file__).parent.glob("*.py")
@@ -163,7 +205,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--csv", type=Path, default=Path("out/audit.csv"), help="nơi ghi kết quả từng file")
     parser.add_argument("--find", help="chỉ in các bundle có đường dẫn chứa chuỗi này")
+    parser.add_argument("--images", action="store_true", help="tìm hình trong suốt hoàn toàn trong các gói")
     args = parser.parse_args()
+    if args.images:
+        return images()
     tree = {}
     for line in git("ClientResources", "ls-tree", "-r", "-z", RES).decode().split("\0"):
         if line.endswith(".unity3d"):

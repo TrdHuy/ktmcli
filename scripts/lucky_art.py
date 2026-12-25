@@ -4,6 +4,7 @@ from PIL import Image
 
 from inputs import read
 from recharge_art import sprites
+from sprite_image import picture
 
 
 def build(out):
@@ -29,6 +30,6 @@ def build(out):
     for i, frames in enumerate(groups.values()):
         sequence = range(40, 100, 2) if i else range(24)
         for j, n in enumerate(sequence):
-            frame = frames[f"Comp 1_{n:05}"].image
+            frame = picture(frames[f"Comp 1_{n:05}"])
             sheet.paste(frame.resize((80, 80), Image.Resampling.LANCZOS), (80*j, 893+80*i))
     sheet.save(out / "lucky.webp", quality=85, method=4)

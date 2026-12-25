@@ -6,6 +6,7 @@ from pathlib import Path
 import UnityPy
 
 from inputs import read
+from sprite_image import picture
 
 
 def build(out):
@@ -14,7 +15,7 @@ def build(out):
     for key, name in (("male", "Btn_Nam"), ("male_on", "Btn_Nam_hover"),
                       ("female", "Btn_Nu"), ("female_on", "Btn_Nu_hover"),
                       ("name", "Input_Name"), ("create", "Btn_TaoNhanVat")):
-        sprites[name].read().image.save(out / f"role_intro_{key}.png")
+        picture(sprites[name].read()).save(out / f"role_intro_{key}.png")
 
 
 if __name__ == "__main__":

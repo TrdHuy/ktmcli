@@ -26,11 +26,18 @@ func update_state(data:Dictionary):
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
+const TOWN_ROOM := Vector2(136,37)
 
 func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	var at := (p-Vector2(300,0)).round()
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
+
+# view.gd measures the name for TOWN_ROOM and sends the result as town_fit.
+func draw_town(corner:Vector2,town:String):
+	var fitted:Dictionary = state.get("town_fit",{"points":16,"height":font.get_height(16)})
+	draw_multiline_string(font,corner+Vector2(0,(TOWN_ROOM.y-fitted.height)/2+font.get_ascent(fitted.points)),town,
+		HORIZONTAL_ALIGNMENT_CENTER,TOWN_ROOM.x,fitted.points,-1,GOLD)
 
 func sprite(key:String,p:Vector2,diameter:float,alpha:=1.0):
 	draw_texture_rect(textures[key],Rect2(p-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false,Color(1,1,1,alpha))
@@ -91,7 +98,7 @@ func _draw():
 	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))
 	if compact:
 		draw_rect(Rect2(map_center+Vector2(-70,16),Vector2(140,68)),INK)
-		draw_string(font,map_center+Vector2(-68,45),town_name,HORIZONTAL_ALIGNMENT_CENTER,136,16,GOLD)
+		draw_town(map_center+Vector2(-68,18),town_name)
 	else:
 		draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)

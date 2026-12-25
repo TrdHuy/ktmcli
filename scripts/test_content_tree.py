@@ -2,8 +2,10 @@
 import hashlib
 import json
 import tempfile
+import zipfile
 from pathlib import Path
 
+from bundled_outfit import used
 from content_tree import publish
 
 with tempfile.TemporaryDirectory() as tmp:
@@ -44,4 +46,26 @@ with tempfile.TemporaryDirectory() as tmp:
         assert "character/extra.zip" in str(error)
     else:
         raise AssertionError("Không phát hiện gói thừa")
+    (tree / "character/extra.zip").unlink()
+
+    # actors.zip ghi lại các gói lớp đã dùng. Đổi một gói lớp mà không ghép lại thì publish từ chối.
+    rows = {}
+    for name in used():
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        (tree / name).write_bytes(name.encode())
+        folder, clip = name.removeprefix("character/").removesuffix(".zip").rsplit("/", 1)
+        action, direction = clip.rsplit("_", 1)
+        rows.setdefault(action, {}).setdefault(folder, {})[direction] = name
+    for action, table in rows.items():
+        (tree / f"index/layers-{action}.json").write_text(json.dumps(table))
+    with zipfile.ZipFile(tree / "base/actors.zip", "w") as pack:
+        pack.writestr("sources.json", json.dumps({n: hashlib.sha256(n.encode()).hexdigest() for n in used()}))
+    publish(tree, root / "matching")
+    (tree / "character/Male/Armor/armor00/FreeRun_3.zip").write_bytes(b"new suit")
+    try:
+        publish(tree, root / "stale")
+    except SystemExit as error:
+        assert "character/Male/Armor/armor00/FreeRun_3.zip" in str(error)
+    else:
+        raise AssertionError("Không phát hiện actors.zip cũ hơn armor00")
 print("PASS content tree")

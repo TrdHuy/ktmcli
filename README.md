@@ -144,12 +144,28 @@ python3 scripts/audit_content.py
 
 Bundle giao diện không chuyển 1-1 nên nằm trong nhóm `XEM TAY`.
 
+Tìm hình trong suốt hoàn toàn trong mọi gói ở `out/regions`:
+
+```sh
+python3 scripts/audit_content.py --images
+```
+
+`scripts/fixture.py` cũng kiểm bốn gói chính và dừng khi có hình như vậy.
+
 Gói được lưu ở nhánh `godot` của Client.Resources_001, đặt tên theo đường dẫn Unity, ví dụ `character/Female/Armor/armor00/DartThrow_0.zip`. `export` tạo cây tên dễ đọc từ `out/regions` và `out/http/v2`. `publish` dựng lại bộ tên SHA-256 cho CDN từ cây đó. Cả hai cần thư mục đích trống.
 
 ```sh
 python3 scripts/content_tree.py export <thư mục cây>
 python3 scripts/content_tree.py publish <thư mục cây> <thư mục CDN>
 ```
+
+Client vẽ nhân vật mặc `armor00` và `helm00` bằng tấm ghép sẵn trong `base/actors.zip`. Khi đổi các lớp `armor00`, `helm00`, `kongshou` hoặc `danshoujian01` trong cây, ghép lại tấm đó rồi mới commit:
+
+```sh
+python3 scripts/content_tree.py outfit <thư mục cây>
+```
+
+`publish` và `content_sync.py` từ chối cây có `base/actors.zip` cũ hơn các lớp trên.
 
 Trên server asset, `content_sync.py` chuyển sang đúng một commit của nhánh đó. Lệnh chỉ tải file server chưa có, kiểm tra xong mới chuyển, và hỏi lại nếu commit đổi tường hoặc cổng của map. Cần `gh` đã đăng nhập tài khoản đọc được repo.
 
