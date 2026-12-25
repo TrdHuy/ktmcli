@@ -1,0 +1,35 @@
+# Module `src/infra/content`
+
+Trạng thái: có contract, chưa có cài đặt. `services.gd` còn gọi thẳng các file trong folder này.
+
+## Làm gì
+
+Gói nội dung trên máy (kiểm, tải, mở, đọc ảnh, map và âm thanh), loa và micro.
+
+## Contract cung cấp
+
+| Kiểu | Việc |
+|---|---|
+| `Library` | Kiểm và tải nội dung, ảnh theo màn, map và ô nền, hình và tiếng theo yêu cầu, quà tải bản đồ |
+| `Speakers` | Mọi tiếng phát ra loa, gồm nhạc |
+| `Recorder` | Micro, nghe lại, phát tin nhắn thoại |
+
+Hàm tạo khi cài xong: `make() -> Library`, `make_speakers() -> Speakers`, `make_recorder() -> Recorder`. Ba phần không gọi nhau.
+
+## Contract dùng
+
+Không.
+
+## Khi cài đặt
+
+- `Library` nhận lại phần đang nằm ở `services.gd`: giữ ảnh màn chọn nhân vật và bản đồ thế giới (`sprite_bundles.gd`), quà tải
+  bản đồ (`offline_maps.gd`), ảnh màn đầu (`first_screen.gd`).
+- Thứ tự việc khi vào map vẫn ở `infra`, vì nó xen kẽ với phiên và nhạc.
+- `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
+
+## Điều cấm
+
+- Không biết phiên, phase hay nhân vật.
+- Không đọc nguồn nội dung nào khác ngoài `origin` được đưa vào.
+
+Test: `scripts/test_module_contracts.gd`. Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).
