@@ -23,7 +23,7 @@ Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`. Mỗ
 
 | Tệp Unity | Hành vi | Godot | Kiểm thử | Ghi chú |
 |---|---|---|---|---|
-| `MainGame.cs` | Kiểm tra mạng, phiên bản, cập nhật, lỗi nghiêm trọng và số khung hình | [main.gd](../../client/app/main.gd) | [test_catalog_retry.gd](../../scripts/test_catalog_retry.gd) | Lỗi nghiêm trọng cho thử lại, xem dòng 52 |
+| `MainGame.cs` | Kiểm tra mạng, phiên bản, cập nhật, lỗi nghiêm trọng và số khung hình | [client_app.gd](../../client/src/client_app.gd) | [test_catalog_retry.gd](../../scripts/test_catalog_retry.gd) | Lỗi nghiêm trọng cho thử lại, xem dòng 52 |
 | `KiemVu/Logic/PlayZone/PlayZone_Network.cs` | 210 mã lệnh nhận | [session.gd](../../client/src/infra/network/driver/session.gd) | [test_core_goods.gd](../../scripts/test_core_goods.gd) | Xem mục mã lệnh nhận |
 | `KiemVu/Logic/Services/PreGameTCPCmdHandler.cs` | Đăng nhập, danh sách nhân vật, vào game và kết nối lại | [core_world_login.gd](../../client/src/infra/network/driver/core_world_login.gd) | [test_core_world_login.gd](../../scripts/test_core_world_login.gd) | Xem dòng 60 của bảng khác biệt |
 | `GameEngine/Network/TCPGame.cs` | 56 lệnh gửi, lệnh 100 và 14000 theo IP từng máy chủ | [core_entry.gd](../../client/src/infra/network/driver/core_entry.gd) | [test_core_entry.gd](../../scripts/test_core_entry.gd) | IP riêng của từng máy chủ bật bằng `direct_servers` |
@@ -46,7 +46,7 @@ Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`. Mỗ
 | `KiemVu/Loader/Base/LoadConfig.cs` | Nạp 40 bảng cấu hình, âm thanh và ảnh dùng chung | [asset_loader.gd](../../client/src/infra/content/asset_loader.gd) | [test_loading_panels.gd](../../scripts/test_loading_panels.gd) | Bảng nằm sẵn trong APK nên không có hộp "Không thể tải dữ liệu từ file Config.unity3d" |
 | `KiemVu/Factory/Render/CharacterAnimation2D.cs` | Ghép phần thân, tốc độ, âm thanh, giữ khung cũ khi chờ ảnh | [character_cycle.gd](../../client/src/game/actors/character_cycle.gd) | [actor_animation.gd](../../client/tests/actor_animation.gd) | Xem dòng 36 của bảng khác biệt |
 | `Assets/Tests/Editor/DownloadHttpTests.cs` | Kiểm thử 404, 500, ngắt giữa chừng và thử lại | [resource_request.gd](../../client/src/infra/content/resource_request.gd) | [test_resource_request.py](../../scripts/test_resource_request.py) |  |
-| `Assets/Tests/Editor/AnimationLoadTests.cs` | Kiểm thử giữ hình khi ảnh tải chậm | [map_entry.gd](../../client/src/game/actors/map_entry.gd) | [test_map_entry.gd](../../scripts/test_map_entry.gd) |  |
+| `Assets/Tests/Editor/AnimationLoadTests.cs` | Kiểm thử giữ hình khi ảnh tải chậm | [entry_gate.gd](../../client/src/game/entry_gate.gd) | [test_map_entry.gd](../../scripts/test_map_entry.gd) |  |
 | `GameEngine/Network/TCPClient.cs` | Kết nối, gửi, nhận, ngắt và báo lỗi socket | [link.gd](../../client/src/infra/network/driver/link.gd) | [test_connection.gd](../../scripts/test_connection.gd) | Thăm dò theo khung hình thay cho luồng nền |
 | `Common/CaptchaGenerator.cs` | Sinh 6 ký tự, chọn 3, xoay, co giãn, nhiễu và vạch ngang | [challenge_art.gd](../../client/src/ui/account/login/challenge_art.gd) | [test_challenge_ui.gd](../../scripts/test_challenge_ui.gd) | Không ghi PNG ra đĩa. Nhánh "Nhập mã captchar!" không dùng vì prefab bật `useSpecialCap` |
 | `KiemVu/Logic/PlayZone/PlayZone_UI_Control.cs` | Nút chính, quyền GM, khóa joystick, kết nối lại | [bottom_bar.gd](../../client/src/ui/bottom_bar.gd) | [test_reconnect_prompt.gd](../../scripts/test_reconnect_prompt.gd) | Pin yếu trong Unity chỉ ghi log |

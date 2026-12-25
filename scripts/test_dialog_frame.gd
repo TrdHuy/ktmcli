@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Art = preload("res://src/infra/content/first_screen.gd")
-const Model = preload("res://app/client_dialog.gd")
+const Model = preload("res://src/flow/client_dialog.gd")
 const Prompt = preload("res://src/ui/client_dialog.gd")
 
 func _initialize():

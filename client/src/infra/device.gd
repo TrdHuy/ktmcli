@@ -16,6 +16,7 @@ func launch() -> Launch:
 	result.reachability = reachability()
 	result.remembers = services.accounts.supported()
 	result.trace_portals = services.trace_portals()
+	result.trace_panels = OS.has_feature("qa_load_perf") and services.perf.enabled
 	var request:Dictionary = services.watch_request()
 	if request:
 		result.watch_route = request.route
@@ -23,8 +24,7 @@ func launch() -> Launch:
 		result.watch_ticket = request.ticket if request.ticket else ""
 	return result
 
-# Bản sao của platform/reachability.gd: file đó còn được app/main.gd dùng, và gọi vào nó từ đây là vi phạm
-# ranh giới mới. Bỏ một trong hai khi main.gd chuyển sang cửa này.
+# Loại mạng của máy, đọc trước khi kiểm bản cập nhật. Android trả lời qua ConnectivityManager.
 # Lỗi hoặc thiếu quyền trả "unknown", không bao giờ chặn người chơi.
 func reachability() -> String:
 	if OS.get_name()!="Android" or not Engine.has_singleton("AndroidRuntime"):

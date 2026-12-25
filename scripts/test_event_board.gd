@@ -22,7 +22,7 @@ func tap(x:int,y:int):
 
 const Board = preload("res://src/ui/event_board.gd")
 const Codec = preload("res://src/infra/network/driver/proto.gd")
-const Flow = preload("res://app/flow.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
 
 func receive(board:Board,code:int,data:Dictionary):
 	var packet:String = Transport.BOARDS[code]

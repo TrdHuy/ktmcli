@@ -4,7 +4,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var gate := preload("res://src/game/actors/map_entry.gd").new()
+	var gate := preload("res://src/game/entry_gate.gd").new()
 	var sprites := preload("res://src/game/actors/sprites.gd").new()
 	var parent := Node2D.new()
 	root.add_child(parent)

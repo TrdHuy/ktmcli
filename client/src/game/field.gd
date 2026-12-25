@@ -39,7 +39,6 @@ var merchant = preload("merchant.gd").new()
 var trip = preload("world/itinerary.gd").new()
 # 0 until the server names a map and its pack has been loaded.
 var map_id := 0
-var quest_trace = preload("quest_trace.gd").new()
 const MapPoints = preload("world/map_points.gd")
 var markers := {}
 var terrain = preload("world/terrain.gd").new()
@@ -172,7 +171,6 @@ var scene_marks := preload("actors/scene_marks.gd").new()
 func session(data:Dictionary):
 	scene_marks.clear()
 	appearance_changes.clear()
-	quest_trace.player = data.get("local_id",0)
 	if not merchant.active and (data.phase!="playing" or (combat.mode and combat.region!=map_id)):
 		skill_buttons.mode = 0
 		if reached and objective.get("type") in ["monster","gather"]:
@@ -1262,11 +1260,6 @@ func creature_step(session_data:Dictionary,dt:float):
 		release_actor(fallen,inserted)
 		if units.has(inserted):
 			sprites.crowd.respawn(inserted,units[inserted].get(11,0))
-	if quest_trace.role and quest_trace.watching(map_id,now):
-		for row in session_data.get("population",{}).get("observed",[]):
-			quest_trace.spawn("received",row,map_id,now)
-			if not units.has(row[1]) and row not in session_data.get("pending_monsters",[]):
-				quest_trace.spawn("sprite_dropped",row,map_id,now)
 	for id in creatures.keys():
 		if not units.has(id):
 			release_actor(creatures,id)
@@ -1298,8 +1291,6 @@ func creature_step(session_data:Dictionary,dt:float):
 		if row[9]<=0:
 			continue
 		if not creatures.has(id):
-			if quest_trace.role:
-				quest_trace.spawn("sprite_created",row,map_id,now)
 			var walk = Motion.new()
 			walk.facing = row[8]
 			if spells and row.get(14):
@@ -1783,8 +1774,6 @@ func begin_objective(goal:Dictionary,id:int) -> Dictionary:
 		motion.cancel()
 		seeking = goal.id
 		return {}
-	if goal.type=="monster":
-		quest_trace.follow(id,map_id,hero,Time.get_ticks_msec())
 	if goal.type in ["monster","gather"]:
 		var task:Dictionary = tasks.by_id(id)
 		if task.has(1):
@@ -2033,8 +2022,6 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	var action:Dictionary = hunt.tick(now,complete,objective,targeting(session),hero,
 		casting.pending>=0 or casting.waiting or striking or casting.chasing>=0,not motion.path.is_empty(),radius,
 		map_id,choice.get("id",0))
-	if quest_trace.role and fight<0 and not complete:
-		quest_trace.target(reached,map_id,hunt.assigned,session.monsters,now)
 	if objective.type=="gather" and not complete and hunt.report_at<0:
 		var collect:Dictionary = gathering.tick(now,objective.id,hero,session.gather_points,
 			not motion.path.is_empty() or casting.waiting or striking,terrain,display_queue.gathering.ids if display_queue.gathering.ids else null)
@@ -2169,8 +2156,6 @@ func approach_objective(code:int) -> Dictionary:
 	if target!=Vector2.INF:
 		if kind=="use":
 			target = (target/20).floor()*20
-		if kind=="monster" and quest_trace.role:
-			quest_trace.destination(code,map_id,target,Time.get_ticks_msec())
 		if hero==target:
 			seeking = code
 			motion.cancel()
@@ -2209,9 +2194,6 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 			if objective.type=="monster":
 				if kind not in [1,2] or objective.id<=0:
 					return {}
-				if quest_trace.role:
-					quest_trace.position_line("arrived",id,map_id,hero,now)
-					quest_trace.position_line("auto_farm",id,map_id,hero,now)
 			elif kind==7:
 				if not tasks.ready(task):
 					gathering.begin_quest(now)

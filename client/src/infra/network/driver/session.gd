@@ -537,6 +537,11 @@ func dispatch(frames:Array,expected:=-1):
 		if decision[0]==Target.RELEASE:
 			release.receive(frame[1])
 			continue
+		if frame[0]==154 and expected==106 and decision[0]==Target.IGNORE:
+			# The server sends the new map's NPC list before it answers 106. Other
+			# gameplay still waits for that answer.
+			update_npc_states(frame[0],frame[1])
+			continue
 		if decision[0]==Target.REPLY:
 			reply = frame[1]
 		elif decision[0]==Target.INVENTORY:

@@ -45,7 +45,7 @@ func _initialize():
 	verify.call_deferred()
 
 func check_store_intent():
-	const Update = preload("res://app/boot/store_update.gd")
+	const Update = preload("res://src/flow/store_update.gd")
 	var accept := {"op":"answer_app_update","accepted":true}
 	var cancel := {"op":"answer_app_update","accepted":false}
 	var status := {"phase":"error","reason":"app_update","android_store_url":"https://fixture.invalid"}
@@ -92,7 +92,7 @@ func check_required_app(ui,config:Dictionary):
 			panel.reply(existing)
 			var event:Dictionary = panel.events.pop_back()
 			assert(event=={"op":"answer_app_update","accepted":existing})
-			assert(preload("res://app/flow.gd").new().decide(event)=="answer_app_update")
+			assert(preload("res://src/flow/session_rules.gd").new().decide(event)=="answer_app_update")
 			assert(transfer.requests.size()==1)
 	# A bad response cannot force an update or disable the verified install.
 	var invalid := [{"schema":9},{"max_app":1},{"min_app":"2"},{"packs":{}},

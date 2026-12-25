@@ -10,7 +10,7 @@ const SpectatorLink = preload("res://src/infra/network/driver/spectator_link.gd"
 const Link = preload("res://src/infra/network/driver/link.gd")
 const Proto = preload("res://src/infra/network/driver/proto.gd")
 const Connection = preload("res://src/infra/network/session.gd")
-const Flow = preload("res://app/flow.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
 const Motion = preload("res://src/game/motion.gd")
 const BOT := 200108
 const TICKET := "qa-ticket_01.x~"
@@ -453,7 +453,7 @@ func check_large_snapshot() -> bool:
 		var loading:Dictionary = seen.data.get("spectator",{}).get("loading",{})
 		if loading:
 			progress = loading
-			texts[preload("res://app/spectator_progress.gd").text(loading)] = true
+			texts[preload("res://src/flow/spectator_progress.gd").text(loading)] = true
 		assert(seen.data.steering.is_empty() and seen.data.casts.is_empty())
 	var entered := Time.get_ticks_msec()-started
 	assert(connection.phase=="loading_region" and connection.pending_map()==6,connection.phase)

@@ -27,6 +27,8 @@ func take_assets() -> Data.Assets:
 	var data:Dictionary = services.take_assets()
 	assets.version = services.content.status.version
 	assets.textures = data.textures
+	# Ảnh nền màn cấu hình đã ở Frame.update; cảnh và ui không giữ thêm.
+	assets.textures.erase("config_back")
 	assets.clips = data.clips
 	assets.icons = data.icons
 	assets.items = data.items
@@ -92,6 +94,8 @@ func load_job(job:Job) -> Dictionary:
 			var image:Texture2D = await services.preview(request.id)
 			return {"image":image} if image else {}
 		Job.Kind.WORLD_ART:
+			# Lần hỏi sau thay lần hỏi trước còn đang chờ.
+			world_turn += 1
 			var turn := world_turn
 			var pack:Dictionary = await services.world_pack()
 			return services.world_art(pack) if turn==world_turn else {}

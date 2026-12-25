@@ -1,5 +1,4 @@
-# Điều kiện nhảy và ngồi. Bản thay thế actors/stance_request.gd, hiện app/main.gd và app/check.gd dùng;
-# đợt 3b xóa bản đó khi hai nơi này đã chuyển.
+# Điều kiện nhảy và ngồi.
 extends RefCounted
 
 const FLY := 10
