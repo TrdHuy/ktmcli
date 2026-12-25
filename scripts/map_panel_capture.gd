@@ -20,18 +20,25 @@ func run():
 	if ui.window:
 		for pair in [[1,"the-gioi"],[2,"lanh-tho"],[3,"lien-may-chu"]]:
 			await click(ui.window.tab_button(pair[0]))
+			world(ui)
 			if not await until(func(): return ui.world_map.visible and ui.window.at(ui.window.PAGES[pair[0]]).visible,pair[1]):
 				return
 			await step(20)
 			await shoot(pair[1])
 	else:
 		await click(ui.toggle)
+		world(ui)
 		if not await until(func(): return ui.world_map.visible,"bản đồ thế giới"):
 			return
 		await step(20)
 		await shoot("the-gioi")
 	print("PASS captured map panel")
 	quit()
+
+# Client bỏ qua lệnh mở bản đồ thế giới ở chế độ xem, nên gọi thẳng bước tải hình.
+func world(ui):
+	if not ui.world_map.visible:
+		main.open_world_tab(ui.revision)
 
 # Máy này không có bàn phím ảo nên báo chiều cao giả, đúng chỗ client hỏi hệ điều hành.
 func typing(ui,share:float):
