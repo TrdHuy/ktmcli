@@ -61,6 +61,11 @@ jobs:
         run: bash native/build.sh linux
       - if: matrix.target == 'android'
         run: bash native/check_all_tests.sh 4
+      - if: matrix.target == 'android'
+        name: Content packing tests
+        run: |
+          python3 -m pip install -r scripts/requirements.txt
+          for test in sprite_image unity_prefab content_tree content_sync; do python3 "scripts/test_$test.py"; done
       - if: matrix.target == 'web'
         uses: emscripten-core/setup-emsdk@v16
         with:

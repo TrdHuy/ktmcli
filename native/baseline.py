@@ -19,8 +19,23 @@ COMMIT = "cab77eea"
 TAG = "baseline/gdscript-20261218"
 DEST = ROOT / "out/baseline"
 # Step 3b of the module refactor, the last commit where main.gd still ran on the same files.
-# A pull request that changes the panels on purpose moves this to a commit of step 3b holding the same change.
 MODULE_COMMIT = "3525ae5389540e778c95954f4f15a1ea810d8813"
+# Panels rebuilt on purpose after 3b. Only these files come from the second commit, which is step 3b with the pull
+# requests below merged into it. Everything else is still compared with the client of step 3b.
+PANEL_COMMIT = "ff3e0e11f217721f4b758b84d6e26b0bcd1377db"
+PANELS = {
+    "Bảng dựng từ prefab, bàn phím (#159, #161, #179)": """scripts/legacy_main.gd
+        infra/content/asset_loader.gd infra/content/panel_layouts.gd ui/prefab_view.gd ui/keyboard_lift.gd
+        ui/screen.gd ui/view.gd ui/local_scroll.gd""",
+    "Nhân Vật (#161, #163)": """ui/profile.gd ui/profile_gear.gd ui/role_window.gd ui/role_details.gd
+        ui/role_preview.gd ui/standing.gd ui/titles.gd""",
+    "Bản Đồ (#179)": "ui/local_map.gd ui/locations.gd ui/map_window.gd ui/world_map.gd",
+    "Kỳ Trân Các (#180)": "ui/tokens.gd ui/token_shelf.gd ui/token_window.gd ui/fit_text.gd",
+    "Cửa hàng NPC (#175)": """game/shop.gd game/bag_items.gd ui/shop.gd ui/shop_art.gd ui/shop_shelf.gd
+        ui/npc_counter.gd ui/money_box.gd ui/money_grid.gd""",
+    "Chữ bị cắt: tên bản đồ, quái, kỹ năng, Hành Trang, Thiết Lập (#177, #178)": """ui/hud/overlay.gd ui/target_face.gd
+        ui/skill_tree.gd ui/quick_items.gd ui/bag.gd ui/item_box.gd ui/settings.gd""",
+}
 MODULE_DEST = ROOT / "out/truoc-module"
 
 
@@ -38,14 +53,21 @@ def pinned(sha, ref):
     return commit.stdout.decode().strip()
 
 
-def extract(sha, dest, stamp, paths, keep, rewrite):
+def extract(sources, dest, stamp, keep, rewrite):
     done = dest / "commit"
     if done.exists() and done.read_text() == stamp:
         return
-    archive = git("archive", sha, *paths)
-    archive.check_returncode()
     shutil.rmtree(dest, ignore_errors=True)
     dest.mkdir(parents=True)
+    for sha, paths in sources:
+        unpack(sha, dest, paths, keep, rewrite)
+    done.write_text(stamp)
+    print("PASS baseline", *(sha[:8] for sha, _ in sources), sum(1 for _ in dest.rglob("*.gd")), "scripts")
+
+
+def unpack(sha, dest, paths, keep, rewrite):
+    archive = git("archive", sha, *paths)
+    archive.check_returncode()
     with tarfile.open(fileobj=BytesIO(archive.stdout)) as tar:
         for entry in tar:
             path = keep(Path(entry.name)) if entry.isfile() else None
@@ -53,8 +75,6 @@ def extract(sha, dest, stamp, paths, keep, rewrite):
                 continue
             (dest / path).parent.mkdir(parents=True, exist_ok=True)
             (dest / path).write_text(rewrite(tar.extractfile(entry).read().decode()))
-    done.write_text(stamp)
-    print("PASS baseline", sha[:8], sum(1 for _ in dest.rglob("*.gd")), "scripts")
 
 
 def rules():
@@ -69,7 +89,7 @@ def rules():
         return re.sub(r"res://(game|infra|ui)/", r"res://src/\1/", source)
 
     sha = pinned(COMMIT, f"refs/tags/{TAG}:refs/tags/{TAG}")
-    extract(sha, DEST, f"{sha} {DEST} src", ["client"], keep, rewrite)
+    extract([(sha, ["client"])], DEST, f"{sha} {DEST} src", keep, rewrite)
 
 
 def modules():
@@ -85,7 +105,10 @@ def modules():
                       lambda match: f"{MODULE_DEST}/{match[1]}", source)
 
     sha = pinned(MODULE_COMMIT, MODULE_COMMIT)
-    extract(sha, MODULE_DEST, f"{sha} {MODULE_DEST}", ["client/src", "client/libs", "scripts/legacy_main.gd"], keep, rewrite)
+    later = pinned(PANEL_COMMIT, PANEL_COMMIT)
+    panels = [name if name.startswith("scripts/") else "client/src/" + name for names in PANELS.values() for name in names.split()]
+    extract([(sha, ["client/src", "client/libs", "scripts/legacy_main.gd"]), (later, panels)],
+            MODULE_DEST, f"{sha} {later} {MODULE_DEST}", keep, rewrite)
 
 
 def main():

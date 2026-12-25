@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Driver = preload("res://src/infra/network/driver/session.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const Frames = preload("res://tests/social_wire.gd")
 const Data = preload("res://libs/gamedata/src/module.gd")
 const Desk = preload("res://src/game/desk.gd")

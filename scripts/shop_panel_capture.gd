@@ -10,8 +10,8 @@ func more_role() -> Dictionary:
 	return {7:10000000,32:10000000,40:10000000,41:10000000}
 
 func find(title:String) -> int:
-	for id in main.game.items:
-		if main.game.items[id].get("Name","")==title:
+	for id in client.game.field.items:
+		if client.game.field.items[id].get("Name","")==title:
 			return int(id)
 	push_warning("Gói nội dung không có vật phẩm "+title)
 	return -1
@@ -23,8 +23,8 @@ func shop() -> PackedByteArray:
 		if id>=0:
 			rows.append({1:rows.size()+1,2:id,9:row[2],12:row[1],13:-1})
 	# Tên dài nhất trong bảng vật phẩm, đủ các kiểu giới hạn, để thấy không chữ nào bị cắt.
-	var names:Array = main.game.items.keys()
-	names.sort_custom(func(a,b): return str(main.game.items[a].get("Name","")).length()>str(main.game.items[b].get("Name","")).length())
+	var names:Array = client.game.field.items.keys()
+	names.sort_custom(func(a,b): return str(client.game.field.items[a].get("Name","")).length()>str(client.game.field.items[b].get("Name","")).length())
 	var long := []
 	for i in 12:
 		long.append({1:100+i,2:int(names[i]),9:10080,12:123456789,13:i%4-1,14:20})
@@ -38,34 +38,32 @@ func shop() -> PackedByteArray:
 func run():
 	if not await enter():
 		return
-	var ui = main.ui.tokens
-	ui.dress(layout_of("token_shop"))
-	main.balances = []                                      # client ghi lại số dư vào khung vừa dựng
-	# Người xem không thấy cửa hàng của nhân vật, nên giải mã gói tin rồi mở bảng ngay tại đây, đúng các bước của main.gd.
-	var driver = preload("res://src/infra/network/driver/shop.gd").new()
+	var shelf = ui.tokens
+	# Người xem không thấy cửa hàng của nhân vật, nên giải mã gói tin rồi mở bảng ngay tại đây, đúng các bước của game/bag_desk.gd.
+	var driver = preload("res://src/infra/network/shop.gd").new()
 	driver.receive(50043,shop(),{})
-	var game = main.game
-	ui.open(preload("res://src/game/shop.gd").catalog(driver.take_catalog(),game.items,[10000000,10000000,10000000,10000000],[],game.icons),main.ui.hud.textures)
-	assert(ui.panel.visible)
+	var field = client.game.field
+	shelf.open(preload("res://src/game/shop.gd").catalog(driver.take_catalog(),field.items,[10000000,10000000,10000000,10000000],[],field.icons),ui.hud.textures)
+	assert(shelf.panel.visible)
 	await step(20)
 	await shoot("ky-tran-cac")
-	if ui.window:
-		await click(ui.window.press(ui.window.stamped[ui.window.shops][1]))
+	if shelf.window:
+		await click(shelf.window.press(shelf.window.stamped[shelf.window.shops][1]))
 	else:
-		ui.tabs.select(1)
-		ui.tabs.item_selected.emit(1)
+		shelf.tabs.select(1)
+		shelf.tabs.item_selected.emit(1)
 	await shoot("ten-dai")
-	if ui.window:
-		var item:String = ui.window.stamped[ui.window.at(ui.window.GRID)][0]
-		await click(ui.window.press(ui.window.inside(item,ui.window.BUY)))
+	if shelf.window:
+		var item:String = shelf.window.stamped[shelf.window.at(shelf.window.GRID)][0]
+		await click(shelf.window.press(shelf.window.inside(item,shelf.window.BUY)))
 	else:
-		await click(ui.offers.get_child(0))
+		await click(shelf.offers.get_child(0))
 	await shoot("xac-nhan")
-	ui.order.hide()
-	if ui.window:
-		await click(ui.window.press(ui.window.SECTIONS[3]))
+	shelf.order.hide()
+	if shelf.window:
+		await click(shelf.window.press(shelf.window.SECTIONS[3]))
 	else:
-		ui.change(3)
+		shelf.change(3)
 	await shoot("nap")
 	print("PASS captured token shop")
 	quit()

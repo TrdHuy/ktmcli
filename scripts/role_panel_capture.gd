@@ -5,7 +5,7 @@ extends SceneTree
 #   "$G" --path client --resolution 1920x1200 --script "$PWD/scripts/role_panel_capture.gd" -- \
 #       --ktm-origin=http://127.0.0.1:41980/ --out=<thư mục> --name=tablet [--watch] [--big]
 # Có --watch thì chụp bảng ở chế độ chỉ xem, không có thì chụp bảng của người chơi. Có --big thì mọi số đều dài nhất.
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const ROLE := 200108
 # db, vật phẩm, ô, độ bền. Ba món đầu giống nhân vật trong ảnh Unity, bộ dự phòng có thêm vài món.
 const GOODS := [[1,3767,3,100],[2,3304,4,100],[3,3141,6,100],[4,3768,103,65],[5,3152,101,100],[6,3399,100,20],[7,3459,110,100]]
@@ -17,7 +17,8 @@ const PROPERTIES := {1:10,81:25,82:40,85:350,88:3,100:20,101:21,106:12,110:5,114
 var listener := TCPServer.new()
 var peer := WebSocketPeer.new()
 var accepted := false
-var main:Node
+var client
+var ui
 var out := ""
 var title := ""
 
@@ -81,9 +82,19 @@ func step(count:=1):
 			peer.poll()
 		await process_frame
 
+# Trước khi client mở nội dung: đồng ý tải khi máy chưa có gói, và bỏ bố cục mới khi có --old.
+func prepare():
+	if client.opened:
+		return
+	if client.frame.update.phase=="confirm" and ui.client_dialog.visible:
+		ui.client_dialog.reply(true)
+	if "--old" in OS.get_cmdline_user_args():
+		client.infra.services.library.peek().get("visuals",{}).erase("panels")
+
 func until(check:Callable,what:String) -> bool:
 	var limit := Time.get_ticks_msec()+90000
 	while Time.get_ticks_msec()<limit:
+		prepare()
 		if check.call():
 			return true
 		await step()
@@ -119,28 +130,24 @@ func enter() -> bool:
 	assert(listener.listen(0,"127.0.0.1")==OK)
 	peer.supported_protocols = PackedStringArray(["ktm-watch"])
 	peer.outbound_buffer_size = 1048576
-	main = load("res://app/main.tscn").instantiate()
-	root.add_child(main)
+	root.add_child(load("res://app/main.tscn").instantiate())
+	client = root.get_child(-1).get_child(0)
+	ui = client.ui.state.view
 	# Trang web chọn chế độ xem trước khi kiểm tra nội dung. Ở đây đặt tay vì không có trang web.
-	main.flow.watch({"route":"ws://127.0.0.1:%d/watch/qa"%listener.get_local_port(),"ticket":null})
-	main.game.spectating = true
+	client.plan.spectate = true
+	client.plan.watch_route = "ws://127.0.0.1:%d/watch/qa"%listener.get_local_port()
+	client.game.watch()
 	if viewing:
-		main.ui.read_only()
+		client.ui.read_only()
 	if not await until(func(): return accepted and peer.get_ready_state()==WebSocketPeer.STATE_OPEN,"kênh xem"):
 		return false
 	assert(peer.put_packet(stream())==OK)
-	return await until(func(): return main.infra.connection.phase=="playing" and not main.ui.cover.visible,"vào bản đồ")
-
-# Bố cục một bảng trong gói nội dung. Có --old thì bỏ qua để chụp giao diện cũ.
-func layout_of(name:String) -> Dictionary:
-	return {} if "--old" in OS.get_cmdline_user_args() else main.game.visuals.get("panels",{}).get(name,{})
+	return await until(func(): return client.phase=="playing" and not ui.cover.visible,"vào bản đồ")
 
 func run():
 	if not await enter():
 		return
-	var profile = main.ui.profile
-	# Module ui tự dựng bảng này khi mở nội dung. app/main.gd cũ thì không, nên dựng tay cho tới khi nó bị thay (bước 3b).
-	profile.dress(layout_of("role_info"))
+	var profile = ui.profile
 	profile.events.append({"op":"profile"})
 	if not await until(func(): return profile.panel.visible and not profile.gear.waiting_for_pose and not profile.gear.frames.is_empty(),"hình nhân vật"):
 		return
