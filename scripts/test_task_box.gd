@@ -2,13 +2,13 @@ extends SceneTree
 
 const Book = preload("res://src/ui/quest_book.gd")
 const Target = preload("res://src/game/task_box.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
-const Wire = preload("res://src/infra/network/driver/wire.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
 const Session = preload("res://src/infra/network/session.gd")
 const Field = preload("res://src/game/field.gd")
 const Travel = preload("res://src/game/world/travel.gd")
 
-class Transport extends "res://src/infra/network/driver/session.gd":
+class Transport extends "res://src/infra/network/driver.gd":
 	var sent := PackedByteArray()
 	func write_frame(packet:PackedByteArray) -> Error:
 		sent = packet
@@ -41,17 +41,18 @@ func verify():
 	root.add_child(session)
 	session.phase = "playing"
 	driver.role_id = 9
-	game.travel = Travel.new({"groups":{"-1":{"name":"Village","maps":[7]}}})
+	game.trip.links = Travel.new({"groups":{"-1":{"name":"Village","maps":[7]}}})
+	game.destinations = game.trip.links.definitions.groups
 	game.online = true
 	game.alive = true
 	game.map_id = 7
 	game.role_level = 5
 	game.hero = Vector2(100,100)
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.side = 32
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.side = 32
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	game.markers = {"npc":[[40,"Guide",320,120]],"monster":[[33,"Wolf",400,120]],"gather":[[33,"Ore",200,100]]}
 	game.tables = {"maps":{"7":{"Name":"Field"}}}
 	game.items = {"12":{"Name":"Leaf","Series":-1,"Icon":"i","IconBundleDir":"d"}}
@@ -128,7 +129,7 @@ func objectives():
 	for kind in 13:
 		var row := definition(300,kind,0)
 		for done in [false,true]:
-			var data := Target.describe(row,done,game.items,game.journal.names,game.tables.maps,game.travel.definitions.groups,7,game.markers)
+			var data := Target.describe(row,done,game.items,game.journal.names,game.tables.maps,game.trip.links.definitions.groups,7,game.markers)
 			if kind==12:
 				assert(data.is_empty())
 				continue

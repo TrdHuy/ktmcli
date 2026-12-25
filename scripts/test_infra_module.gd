@@ -32,7 +32,7 @@ class Tap extends "res://src/infra/services.gd":
 
 	func session() -> Dictionary:
 		# Không có gói map: coi map sắp vào là map đang mở.
-		loaded_map = connection.driver.map_id
+		loaded_map = gateway.link.driver.map_id
 		last = super()
 		return last
 
@@ -96,8 +96,8 @@ func check_frame_live() -> bool:
 	var link = infra.connection()
 	assert(compare(link.poll(),tap.last))
 	# Vào game không cần server: chỉ đặt trạng thái của driver, không để khung nào của engine xen vào.
-	var driver = tap.connection.driver
-	tap.connection.phase = "playing"
+	var driver = tap.gateway.link.driver
+	tap.gateway.link.phase = "playing"
 	driver.active = true
 	driver.role_id = BOT
 	driver.character = Proto.decode("role_data",role_data(),[1])
@@ -136,11 +136,11 @@ func check_frame_live() -> bool:
 	tap.ops.clear()
 	for phase in Data.Frame.PHASES:
 		if phase!="playing":
-			tap.connection.phase = phase
+			tap.gateway.link.phase = phase
 			link.send(command("mount"))
 	assert(tap.ops.is_empty())
 	for op in Module.Command.ENTRY:
-		assert(await link.enter(command(op))==tap.connection.phase)
+		assert(await link.enter(command(op))==tap.gateway.link.phase)
 	assert(tap.ops==Module.Command.ENTRY.keys())
 	infra.queue_free()
 	print("PASS infra Frame matches session() field by field and one-shot news appears once")
@@ -155,7 +155,7 @@ func check_frame_replay() -> bool:
 	tap.maps = {"6":{"Name":"sáu"},"35":{"Name":"ba lăm"}}
 	var link = infra.connection()
 	link.watch("ws://127.0.0.1:%d/watch/qa-bot"%dashboard.start(),TICKET)
-	var driver = tap.connection.driver
+	var driver = tap.gateway.link.driver
 	var stream := record(0,frame(104,role_data()))+record(2,PackedByteArray())
 	for row in fixture():
 		stream += record(row[0],frame(row[1],row[2]))
@@ -213,12 +213,12 @@ func check_frame_replay() -> bool:
 	for op in Module.Command.VOICE:
 		assert(await infra.sound().voice(command(op,{"id":"1","to":"","channel":0}))=="")
 	assert((await link.account("register",{"user":"a"})).is_empty())
-	assert(tap.ops.is_empty() and not tap.recorder.recording)
+	assert(tap.ops.is_empty() and not tap.recorder.recording())
 	for i in 10:
 		await process_frame
 		dashboard.poll()
 		link.poll()
-	assert(tap.connection.phase=="playing" and dashboard.received==0 and Link.total_sent==sent and driver.socket.refused==0)
+	assert(tap.gateway.link.phase=="playing" and dashboard.received==0 and Link.total_sent==sent and driver.socket.refused==0)
 	infra.queue_free()
 	dashboard.listener.stop()
 	print("PASS infra spectator replay: ",frames," frames match session(), phases ",phases,", 0 bytes sent")
@@ -248,14 +248,14 @@ func check_password() -> bool:
 	var link = infra.connection()
 	tap.hold = true
 	await link.enter(command("login",{"user":"qa","password":SECRET,"remember":true}))
-	tap.connection.phase = "authenticating"
-	tap.connection.driver.login_wait = "login"
+	tap.gateway.link.phase = "authenticating"
+	tap.gateway.link.driver.login_wait = "login"
 	# Driver giữ mật khẩu tới lần poll sau khi dịch vụ tài khoản đồng ý. Máy này không lưu được tài khoản.
-	tap.connection.driver.accepted_login = ["qa",SECRET]
+	tap.gateway.link.driver.accepted_login = ["qa",SECRET]
 	var frame:Data.Frame = link.poll()
 	assert(frame.link.login_wait=="login" and not contains(frame,SECRET))
-	assert(contains(["x",SECRET],SECRET) and tap.connection.driver.accepted_login.is_empty())
-	tap.connection.phase = "guest"
+	assert(contains(["x",SECRET],SECRET) and tap.gateway.link.driver.accepted_login.is_empty())
+	tap.gateway.link.phase = "guest"
 	assert(link.poll().link.login_wait.is_empty())
 	assert(infra.device().saved_account().is_empty() or infra.device().launch().remembers)
 	infra.queue_free()
@@ -266,8 +266,8 @@ class Bytes:
 	func get_downloaded_bytes() -> int:
 		return 25
 
-# Bản giả của services.gd: nhớ lời gọi, trả lại chính tham số.
-class Desk:
+# Bản giả của gói nội dung và phiên: nhớ lời gọi, trả lại chính tham số.
+class Desk extends "res://src/infra/content/library.gd":
 	signal go
 	var calls := []
 	var progress := {}
@@ -276,15 +276,14 @@ class Desk:
 	func note(name:String,arguments:Array) -> Dictionary:
 		calls.append(name)
 		return {"call":name,"with":arguments}
-	func actor_clip(a,b,c): return note("actor",[a,b,c])
+	func unit_clip(a,b,c): return note("actor",[a,b,c])
 	func layers(a): return note("layers",[a])
-	func spell_clip(a): return note("spell",[a])
-	func preview(id): return null if id==0 else PlaceholderTexture2D.new()
-	func request_outfit(): return note("outfit",[])
+	func spell_clip(a,b,c): return note("spell",[a,b,c])
+	func preview(id,_measure): return null if id==0 else PlaceholderTexture2D.new()
+	func outfit(): return note("outfit",[])
 	func bonus_listing(maps): return note("listing",[maps])
-	func item_rolls(rows): return note("rolls",[rows])
-	func clear_bonus(): note("clear",[])
-	func scene_prompt() -> int: return 9
+	func cancel_bonus(): note("clear",[])
+	func failed_pack() -> int: return 9
 	func world_pack():
 		await go
 		return {"sha256":"a"}
@@ -292,27 +291,33 @@ class Desk:
 		held += 1
 		return {"map":1}
 	func release_world(): held = 0
-	func download_bonus_map(_id,counted):
+	func bonus_download(_id,counted):
 		progress = counted
 		await go
 		return "ok"
-	func world_tiles(id,ids,phase,slots,margin): return note("tiles",[id,ids,phase,slots,margin])
+
+class Counter extends "res://src/infra/services.gd":
+	func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
+		return {"with":[id,ids,phase,slots,margin]}
 
 func finish(content,task:Module.Job,out:Array):
 	out.append(await content.load_job(task))
 
 func check_jobs() -> bool:
 	const Kind := Module.Job.Kind
+	var counter := Counter.new()
+	counter.library.free()
 	var desk := Desk.new()
+	counter.library = desk
 	var frame := Data.Frame.new()
-	var content := Content.new(desk,frame)
+	var content := Content.new(counter,frame)
 	assert((await content.load_job(job(Kind.ACTOR,{"resource":"r","direction":2,"motion":"m"}))).with==["r",2,"m"])
 	var ticket := {"skin":{}}
 	assert(is_same((await content.load_job(job(Kind.LAYERS,ticket))).with[0],ticket))
-	assert((await content.load_job(job(Kind.SPELL,ticket))).call=="spell")
+	assert((await content.load_job(job(Kind.SPELL,{"id":3,"phase":"Hit","direction":4}))).with==[3,"Hit",4])
 	assert((await content.load_job(job(Kind.OUTFIT))).call=="outfit")
 	assert((await content.load_job(job(Kind.BONUS_LIST,{"maps":{"6":{}}}))).with==[{"6":{}}])
-	assert((await content.load_job(job(Kind.ROLLS,{"rows":[1]}))).with==[[1]])
+	assert((await content.load_job(job(Kind.ROLLS,{"rows":[{1:4,8:"hỏng"}]}))).is_empty())
 	assert((await content.load_job(job(Kind.PREVIEW,{"id":0}))).is_empty())
 	assert((await content.load_job(job(Kind.PREVIEW,{"id":6}))).image is Texture2D)
 	# Đóng bản đồ thế giới lúc đang tải thì không giữ lại ảnh.
@@ -353,6 +358,8 @@ func check_jobs() -> bool:
 	want.slots = [2]
 	want.margin = [3]
 	assert(content.tiles(want).with==[6,[1],"playing",[2],[3]])
+	for part in [counter.gateway,desk,counter.speakers,counter.recorder,counter]:
+		part.free()
 	print("PASS infra jobs, map bonus progress and cancelled downloads")
 	return true
 
@@ -370,7 +377,7 @@ func check_first_art() -> bool:
 	var content = infra.content()
 	var shelf := Shelf.new()
 	shelf.file = "user://infra-first-%d.zip"%Time.get_ticks_usec()
-	tap.content.store = shelf
+	tap.library.packs.store = shelf
 	const Kind := Module.Content.Art
 	assert(content.art(Kind.FIRST,1).is_empty())
 	var archive := ZIPPacker.new()
@@ -390,9 +397,9 @@ func check_first_art() -> bool:
 	# Màn cấu hình: có khi tài nguyên vừa đọc xong, hết khi đã giao cho game.
 	assert(content.art(Kind.CONFIG).is_empty())
 	var bar := PlaceholderTexture2D.new()
-	tap.content.assets = {"textures":{"map_track":bar,"map_fill":bar,"map_handle":bar,"stickers":bar}}
+	tap.library.packs.assets = {"textures":{"map_track":bar,"map_fill":bar,"map_handle":bar,"stickers":bar}}
 	assert(content.art(Kind.CONFIG)=={"map_track":bar,"map_fill":bar,"map_handle":bar})
-	tap.content.assets = {}
+	tap.library.packs.assets = {}
 	assert(content.art(Kind.CONFIG).is_empty())
 	assert(DirAccess.remove_absolute(shelf.file)==OK)
 	infra.queue_free()
@@ -403,7 +410,7 @@ func check_recording() -> bool:
 	var tap := Tap.new()
 	var infra := open(tap)
 	var sound:Sound = infra.sound()
-	var recorder:Recorder = tap.recorder
+	var recorder:Recorder = tap.recorder.device
 	const GOOD := {"ready":true}
 	const BAD := {"ready":false}
 	assert(sound.take_recording().is_empty())

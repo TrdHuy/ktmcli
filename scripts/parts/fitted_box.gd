@@ -1,6 +1,6 @@
 extends CollisionShape2D
 
-const Click = preload("world_click.gd")
+const Click = preload("res://src/game/world_click.gd")
 var pivot := Vector2(0.5,0.5)
 var touches := {}
 

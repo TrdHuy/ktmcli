@@ -54,11 +54,9 @@ static func packets(root,driver,codec,field):
 	driver.peers[10] = {}
 	driver.population.monsters[11] = {1:11,6:39,7:40,8:0,9:100,11:70,13:10}
 	driver.population.residents[12] = {1:12}
-	field.terrain.side = 4
-	field.terrain.zones.resize(16)
-	field.terrain.zones[6] = 3
-	var crowd = field.sprites.crowd
-	crowd.reset(true,{})
+	field.terrain.grid.side = 4
+	field.terrain.grid.zones.resize(16)
+	field.terrain.grid.zones[6] = 3
 	field.update_player({"peer":10,"spawn":Vector2(20,20),"direction":0,"name":"Guest","sex":0,"hp":100,"speed":10})
 	for enabled in [true,false]:
 		for id in [9,10,11,12,999]:
@@ -81,9 +79,9 @@ static func packets(root,driver,codec,field):
 		unit.conditions.opacity.next_sample = 0
 		field.creature_step({"monsters":driver.population.monsters,"steering":[]},0.0)
 		assert(unit.tint.a==(0.25 if enabled else 0.5))
-		crowd.replace({"units":[[12,103,"NPC",39,40,0,false]]})
-		crowd.residents.sample(Time.get_ticks_msec()+250,field.terrain.zones,4)
-		assert(crowd.residents.active[12].opacity.concealed==enabled)
+		field.resident_opacity.replace([[12,103,"NPC",39,40,0,false]],Time.get_ticks_msec())
+		field.resident_opacity.sample(Time.get_ticks_msec()+250,field.terrain.grid.zones,4)
+		assert(field.resident_opacity.active[12].opacity.concealed==enabled)
 	driver.free()
 	field.free()
 	print("PASS 45023 dispatch, unknown target, omitted zero and terrain blend")

@@ -122,11 +122,11 @@ func check_movement():
 	game.alive = true
 	game.map_id = 1
 	game.hero = Vector2(100,100)
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.side = 32
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.side = 32
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	var point := Vector2(300,100)
 	game.posture.flying = true
 	assert(game.navigate_here(1,point).is_empty())

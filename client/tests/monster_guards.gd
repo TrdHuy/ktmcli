@@ -5,7 +5,7 @@ static func run(root,Field,Spells):
 	root.add_child(scene)
 	scene.spells = Spells.new({"skills":{"22":{"FixedAttackActionCount":2,"IsSkillNoAddAttackSpeedCooldown":false}}})
 	scene.state = {"area":Rect2(0,0,500,500),"origin":Vector2(0,450),"players":[]}
-	var crowd = scene.sprites.crowd
+	var crowd = scene.stage.sprites.crowd
 	var spawn := {6:50,7:100,8:0,9:20,10:20,11:10,13:10}
 	var data := {"monsters":{42:spawn},"steering":[]}
 	var dash := {"monster":42,"flight":true,"blink":true,"point":Vector2(350,100),"duration":1.0}
@@ -34,7 +34,7 @@ static func run(root,Field,Spells):
 	assert(unit.dash==first and trail.frames.size()==1)
 	scene.display[7] = 1
 	assert(not scene.actor_request(population))
-	crowd.animate(scene.sprites.onscreen,0,scene.display)
+	crowd.animate(scene.stage.sprites.onscreen,0,scene.display)
 	assert(not first.trail and not trail.frames and first.flying)
 	scene.creature_step(data,0.25)
 	assert(unit.point==Vector2(125,100))
@@ -50,14 +50,14 @@ static func run(root,Field,Spells):
 	request = scene.actor_request({})
 	assert(request.motion=="attack1")
 	crowd.complete(request,{"image":2,"frames":[[0,0,10,10,0,0],[0,0,10,10,1,1]]})
-	crowd.animate(scene.sprites.onscreen,0.5,scene.display)
+	crowd.animate(scene.stage.sprites.onscreen,0.5,scene.display)
 	assert(is_equal_approx(crowd.players[[42,10,true]].period,0.35))
 	data.steering = []
 	scene.creature_step(data,0.8)
 	assert(unit.action=="fightstand")
 	scene.display[7] = 1
 	assert(not scene.actor_request({}))
-	crowd.animate(scene.sprites.onscreen,1.3,scene.display)
+	crowd.animate(scene.stage.sprites.onscreen,1.3,scene.display)
 	scene.display[7] = 0
 	request = scene.actor_request({})
 	assert(request.motion=="normalstand1" and unit.action=="fightstand")

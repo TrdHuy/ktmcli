@@ -1,7 +1,7 @@
 extends Control
 
 const Box = preload("item_box.gd")
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 
 var events := []
 var panel := Panel.new()

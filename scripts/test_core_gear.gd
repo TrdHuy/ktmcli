@@ -51,10 +51,10 @@ func check_scores(rating):
 func check_profiles():
 	var panel = preload("res://src/ui/inspection.gd").new()
 	root.add_child(panel)
-	preload("res://tests/inspection.gd").check(panel,Inspect,preload("res://src/infra/network/driver/proto.gd"))
+	preload("res://tests/inspection.gd").check(panel,Inspect,preload("res://src/infra/network/proto.gd"),preload("res://src/game/stage/equipment_glow.gd"))
 	panel.free()
 	preload("res://tests/profile_gear.gd").run(root,preload("res://src/ui/profile.gd"),Profile,
-		preload("res://src/infra/network/driver/bag_modify.gd"),preload("res://src/infra/network/driver/warehouse.gd"))
+		preload("res://src/infra/network/bag_modify.gd"),preload("res://src/infra/network/warehouse.gd"))
 	preload("res://tests/item_details.gd").run(root,preload("res://src/game/item_details.gd"),
 		preload("res://src/ui/item_details.gd"),preload("res://src/ui/item_stars.gd"))
 	var row := {1:80,2:43,3:103,14:{3:"Name"},27:"retained"}

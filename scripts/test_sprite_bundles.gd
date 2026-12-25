@@ -35,7 +35,7 @@ func verify():
 	cache.collect(40000)
 	assert(cache.lookup("one","hud","Icon")==null)
 	assert(texture.get_size()==Vector2(4,4))
-	var service := preload("res://src/infra/services.gd").new()
+	var service := preload("res://src/infra/content/library.gd").new()
 	root.add_child(service)
 	var path := "user://roster-test-%d.zip"%OS.get_process_id()
 	var pack := ZIPPacker.new()
@@ -43,31 +43,31 @@ func verify():
 	assert(pack.start_file("role_intro_logo.png")==OK)
 	assert(pack.write_file(texture.get_image().save_png_to_buffer())==OK)
 	assert(pack.close_file()==OK and pack.close()==OK)
-	service.content.store = LocalPack.new()
-	service.content.active = {"packs":{"intro":{"path":path}}}
+	service.packs.store = LocalPack.new()
+	service.packs.active = {"packs":{"intro":{"path":path}}}
 	var first:Dictionary = service.roster_art(false)
 	assert(first.skins.logo.get_size()==Vector2(4,4))
 	assert(DirAccess.remove_absolute(path)==OK)
 	assert(service.roster_art(false).skins.logo==first.skins.logo)
-	assert(service.sprite_bundles.references(path)==1)
+	assert(service.bundles.references(path)==1)
 	service.release_roster()
-	assert(service.sprite_bundles.references(path)==0)
+	assert(service.bundles.references(path)==0)
 	assert(service.roster_art(false).skins.logo==first.skins.logo)
-	service.content.active.packs.intro.path = path+".new"
+	service.packs.active.packs.intro.path = path+".new"
 	assert(service.roster_art(false).is_empty())
-	assert(service.sprite_bundles.references(path)==0)
-	service.sprite_bundles.collect(Time.get_ticks_msec()+20000)
-	assert(service.sprite_bundles.bundles.is_empty())
+	assert(service.bundles.references(path)==0)
+	service.bundles.collect(Time.get_ticks_msec()+20000)
+	assert(service.bundles.bundles.is_empty())
 	var image := check_world(service)
-	service.sprite_bundles.collect(service.sprite_bundles.next_scan)
+	service.bundles.collect(service.bundles.next_scan)
 	service._process(0)
-	assert(not image.get_ref() and not service.sprite_bundles.bundles and not service.is_processing())
+	assert(not image.get_ref() and not service.bundles.bundles and not service.is_processing())
 	service.free()
 	print("PASS sprite bundle names, reference counts, reuse and timed collection")
 	quit()
 
 func check_world(service) -> WeakRef:
-	var cache = service.sprite_bundles
+	var cache = service.bundles
 	var path := "user://world-test-%d.zip"%OS.get_process_id()
 	var pack := ZIPPacker.new()
 	assert(pack.open(path)==OK)

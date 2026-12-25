@@ -6,9 +6,9 @@ extends SceneTree
 # trích từ log QA full20-m. Kiểm bản đồ được dựng, đường đi của nhân vật,
 # số byte gửi lên bằng 0 và thông báo khi kênh kết thúc. Mỗi đòn chỉ phát
 # một lần theo 45010 server gửi, không theo 45009 bot gửi lên (#236).
-const SpectatorLink = preload("res://src/infra/network/driver/spectator_link.gd")
-const Link = preload("res://src/infra/network/driver/link.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const SpectatorLink = preload("res://src/infra/network/spectator_link.gd")
+const Link = preload("res://src/infra/network/link.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Connection = preload("res://src/infra/network/session.gd")
 const Flow = preload("res://src/flow/session_rules.gd")
 const Motion = preload("res://src/game/motion.gd")

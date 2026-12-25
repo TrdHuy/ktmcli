@@ -1,7 +1,7 @@
 extends SceneTree
 
 const TimerBar = preload("res://src/game/gathering.gd")
-const Overlay = preload("res://src/ui/hud/overlay.gd")
+const Overlay = preload("res://src/ui/overlay.gd")
 
 func _initialize():
 	var bar := TimerBar.new()

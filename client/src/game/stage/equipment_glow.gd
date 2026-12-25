@@ -132,3 +132,28 @@ func batch(id:int,part:Array,point:Vector2,tint:Color) -> MultiMesh:
 	mesh.set_instance_transform_2d(0,Transform2D(Vector2(box[2],0),Vector2(0,box[3]),at))
 	mesh.set_instance_color(0,tint)
 	return mesh
+
+# Compile immutable draw data for one standing cycle, leaving shared wardrobe frames untouched.
+static func preview(poses:Array,style:Dictionary) -> Dictionary:
+	if not enabled(style) or poses.is_empty():
+		return {}
+	var effect := new()
+	var starts := {}
+	var frames := []
+	effect.time = DELAY
+	for index in poses.size():
+		var pose:Array = poses[index]
+		var layers := {}
+		effect.prepare(effect.active,index,style,pose)
+		for i in pose.size():
+			var part:Array = pose[i]
+			if part.size()<4 or not effect.active[index].layers.has(part[3]):
+				continue
+			var state:Dictionary = effect.active[index].layers[part[3]]
+			state.start = 0.0
+			var mesh := effect.batch(index,part,Vector2.ZERO,Color.WHITE)
+			if mesh:
+				var ready:float = starts.get_or_add(part[3],DELAY+index*0.5/poses.size())
+				layers[i] = {"mesh":mesh,"ready":ready}
+		frames.append(layers)
+	return {"material":effect.material,"frames":frames} if starts else {}

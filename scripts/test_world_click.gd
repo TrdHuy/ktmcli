@@ -49,8 +49,8 @@ func check_folded_radar():
 	radar.clock_ms += radar.DURATION_MS
 	radar.place(view/2)
 	assert(not scene.over_world_controls(point))
-	game.sprites.crowd.reset(true,{})
-	game.sprites.onscreen.append({"actor":[21,42,true],"pos":game.to_local(point)+Vector2(0,50),"hostile":true})
+	game.stage.sprites.crowd.reset(true,{})
+	game.stage.sprites.onscreen.append({"actor":[21,42,true],"pos":game.to_local(point)+Vector2(0,50),"hostile":true})
 	scene.monster_pick.tick(game,{21:{9:100,17:1}},0.0)
 	scene.touch(0,true,point)
 	assert(scene.monster_pick.touches.has(0))
@@ -70,7 +70,7 @@ func check_folded_radar():
 
 func verify():
 	check_folded_radar()
-	const Click = preload("res://src/game/input/world_click.gd")
+	const Click = preload("res://src/game/world_click.gd")
 	var scene := Scene.new()
 	root.add_child(scene)
 	scene.ui.local_map.show()
@@ -188,11 +188,11 @@ func check_ground(scene):
 	game.scale = Vector2(1.25,1.25)
 	game.hero = Vector2(100,100)
 	game.state = {"origin":Vector2(320,500)}
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	var point:Vector2 = game.to_global(Vector2(520,300))
 	scene.touch(0,true,point,false,true)
 	scene.touch(1,true,point)
@@ -216,10 +216,10 @@ func check_ground(scene):
 	assert(game.sprite_index.marked==0)
 	assert(move.origin==Vector2i(100,100) and move.target==Vector2i(200,200))
 	assert(game.motion.path.back()==Vector2(200,200))
-	game.terrain.zones[330] = 1
+	game.terrain.grid.zones[330] = 1
 	var clip := {"frames":[[1],[2]],"image":null}
-	assert(not game.ground.marker(Vector2.INF,clip,0.75,game.terrain.zones,32))
-	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.1,game.terrain.zones,32)
+	assert(not game.ground.marker(Vector2.INF,clip,0.75,game.terrain.grid.zones,32))
+	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.1,game.terrain.grid.zones,32)
 	assert(ring.rect==[2] and ring.scale==0.5 and ring.tint.a==0.5)
 	game.motion.cancel()
 	assert(not game.motion.marker.is_finite())

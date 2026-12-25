@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Field = preload("res://src/game/field.gd")
-const Driver = preload("res://src/infra/network/driver/session.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -17,7 +17,7 @@ func verify():
 	game.alive = true
 	game.hero = Vector2(100,80)
 	game.local_actor = 9
-	game.terrain.mask.resize(1024*1024)
+	game.terrain.grid.mask.resize(1024*1024)
 	game.camera.advance(game.hero,0.001)
 	game.motion.facing = 4
 	game.motion.path = [Vector2(120,40)]
@@ -111,7 +111,7 @@ func check_entry(game:Field,driver:Driver):
 	game.session(data)
 	assert(game.leader.observe(data.spawn) and game.camera.advance(game.hero,0)==data.spawn)
 
-	var pulse := preload("res://src/infra/network/driver/pulse.gd").new()
+	var pulse := preload("res://src/infra/network/pulse.gd").new()
 	assert(pulse.sign_in("87")=="")
 	assert(pulse.due(9,100) and not pulse.due(9,60099))
 	var parsed = Proto.decode("scclient_heart",pulse.due(9,60100),[1,2,4])

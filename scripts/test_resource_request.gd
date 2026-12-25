@@ -244,7 +244,7 @@ func verify():
 	request.queue_free()
 	var services := preload("res://src/infra/services.gd").new()
 	root.add_child(services)
-	var updater = services.content
+	var updater = services.library.packs
 	updater.settings = {"origin":origin}
 	var digest := HashingContext.new()
 	digest.start(HashingContext.HASH_SHA256)
@@ -282,22 +282,22 @@ func verify():
 	await check_cached_pack(updater,pack)
 	updater.active = doc
 	services.maps = {"3":{"HorizontalCount":1,"VerticalCount":1,"Name":"region"}}
-	services.connection.phase = "loading_region"
-	services.connection.driver.map_id = 3
+	services.gateway.link.phase = "loading_region"
+	services.gateway.link.driver.map_id = 3
 	await services.load_pending()
 	assert(not updater.busy and services.loading.is_empty())
-	assert(services.connection.phase=="resource_error")
-	assert(not services.connection.driver.failure.is_empty())
-	var dialog := preload("res://src/flow/client_dialog.gd").session(services.connection.phase,services.connection.driver.failure)
+	assert(services.gateway.link.phase=="resource_error")
+	assert(not services.gateway.link.driver.failure.is_empty())
+	var dialog := preload("res://src/flow/client_dialog.gd").session(services.gateway.link.phase,services.gateway.link.driver.failure)
 	var flow := preload("res://src/flow/session_rules.gd").new()
-	flow.phase = services.connection.phase
+	flow.phase = services.gateway.link.phase
 	assert(flow.decide(dialog.ok)=="exit_game" and flow.decide({"op":"reconnect"})=="")
 	var missing:Dictionary = await updater.load_region(4,services.maps["3"],progress)
 	assert(missing.is_empty() and progress.response_code==404)
 	assert(not progress.has("request") and not updater.busy)
-	services.connection.phase = "loading_region"
-	await services.connection.finish_region(false)
-	assert(services.connection.phase=="lost")
+	services.gateway.link.phase = "loading_region"
+	await services.gateway.link.finish_region(false)
+	assert(services.gateway.link.phase=="lost")
 	services.queue_free()
 	await process_frame
 	print("PASS transfer status, memory and file output, startup and map 404, 500 retry, cache reuse")

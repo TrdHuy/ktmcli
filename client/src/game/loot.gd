@@ -8,7 +8,7 @@ var blocked_until := 0
 var labels := []
 var selling := false
 var headers := {}
-const WorldClick = preload("input/world_click.gd")
+const WorldClick = preload("world_click.gd")
 static var loot_core := KtmLoot.new()
 var touches := {}
 
@@ -84,7 +84,7 @@ func current(drops:Dictionary) -> bool:
 func order(row:Dictionary,hero:Vector2,terrain) -> Dictionary:
 	# Only a take reads the goods field, as in the script order.
 	var plan:Dictionary = loot_core.order([row[2],row.get(5,0),row[3],row[4]] if row else [],hero,
-		terrain.ground() if terrain else [])
+		terrain.cells() if terrain else [])
 	var decided := {}
 	if plan.has("take"):
 		decided = {"take":plan.take,"goods":plan.goods}

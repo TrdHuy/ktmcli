@@ -1,6 +1,6 @@
 extends Control
 
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
 const SLIDE_TIME := 0.2

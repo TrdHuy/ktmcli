@@ -29,18 +29,18 @@ func send(command:Command) -> void:
 	if not Command.PLAY.has(command.op):
 		push_error("infra: %s không phải lệnh trong game"%command.op)
 		return
-	if not services.connection.spectating and services.connection.phase=="playing":
+	if not services.gateway.spectating() and services.gateway.phase()=="playing":
 		services.perform(command.op,command.data)
 
 func enter(command:Command) -> String:
 	if not Command.ENTRY.has(command.op):
 		push_error("infra: %s không phải bước đăng nhập"%command.op)
-	elif not services.connection.spectating:
+	elif not services.gateway.spectating():
 		await services.perform(command.op,command.data)
-	return services.connection.phase
+	return services.gateway.phase()
 
 func account(action:String,fields:Dictionary) -> Dictionary:
-	return await services.account_request(action,fields)
+	return await services.gateway.account_request(action,fields)
 
 func watch(route:String,ticket:String) -> void:
 	services.perform("watch",{"route":route,"ticket":ticket})
@@ -48,9 +48,9 @@ func watch(route:String,ticket:String) -> void:
 # Khi đã ready thì tiến độ không đổi nữa, trừ khi có lần kiểm mới.
 func fill_update():
 	var update := frame.update
-	if update.phase=="ready" and services.content.status.phase=="ready":
+	var data:Dictionary = services.library.status()
+	if update.phase=="ready" and data.phase=="ready":
 		return
-	var data:Dictionary = services.get_update_status()
 	update.phase = data.phase
 	update.version = data.get("version","")
 	update.reason = data.get("reason","")
@@ -213,7 +213,7 @@ func fill_replies(data:Dictionary):
 
 func fill_watch(data:Dictionary):
 	var watch := frame.watch
-	watch.active = services.connection.spectating
+	watch.active = services.gateway.spectating()
 	if not data.has("spectator"):
 		return
 	var spectator:Dictionary = data.spectator

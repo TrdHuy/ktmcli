@@ -27,11 +27,11 @@ func verify():
 	game.alive = true
 	game.map_id = 7
 	game.hero = Vector2(100,100)
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.side = 32
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.side = 32
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	game.markers = {"npc":[[40,"Guide",100,100]],"gather":[[33,"Leaf",100,100]]}
 	game.tables = {"maps":{"7":{"Name":"Field"},"8":{"Name":"Village"}}}
 	game.items = {"12":{"Name":"Leaf"}}
@@ -44,7 +44,7 @@ func verify():
 	# Receive-item links do not travel to the map printed in the description.
 	assert(game.follow_book(101).is_empty() and game.seeking==40)
 	assert(game.arrival(0).warning=="Không tìm thấy NPC tương ứng!")
-	game.sprites.crowd.units = [[11,40,"Far",130,100,0,false],[12,40,"Near",110,100,0,false]]
+	game.stage.sprites.crowd.units = [[11,40,"Far",130,100,0,false],[12,40,"Near",110,100,0,false]]
 	assert(game.follow_mini(101,9).is_empty() and game.arrival(1)=={"npc":12})
 	var state := {"gather_points":{1:{1:1,2:33,4:116,5:100},2:{1:2,2:33,4:108,5:100}},"monsters":{}}
 	assert(game.follow_mini(100,8).is_empty())

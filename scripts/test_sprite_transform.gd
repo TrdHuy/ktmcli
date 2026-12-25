@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Track = preload("res://src/game/actors/sprite_transform.gd")
+const Track = preload("res://tests/sprite_transform.gd")
 
 func _initialize():
 	verify.call_deferred()

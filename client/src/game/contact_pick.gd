@@ -1,8 +1,6 @@
 extends RefCounted
 
-const Coordinates = preload("world/coordinates.gd")
-
-const Click = preload("input/world_click.gd")
+const Click = preload("world_click.gd")
 const BOX := Click.CREATURE_BOX
 
 var touches := {}
@@ -25,7 +23,7 @@ func clear():
 func hit(game,position:Vector2) -> Dictionary:
 	if not game.online or game.frozen or not game.state.has("area"):
 		return {}
-	if generation!=game.sprites.crowd.generation or not game.sprites.crowd.live:
+	if generation!=game.stage.generation() or not game.stage.live():
 		return {}
 	var mouse:Vector2 = game.to_local(position)
 	var front := -INF
@@ -59,9 +57,9 @@ func release(game,event:InputEventScreenTouch) -> bool:
 	return true
 
 func step(game,session:Dictionary,now:int) -> Dictionary:
-	if generation!=game.sprites.crowd.generation:
+	if generation!=game.stage.generation():
 		clear()
-		generation = game.sprites.crowd.generation
+		generation = game.stage.generation()
 	if session.phase!="playing" or not game.online or game.frozen:
 		if touches or pending or residents or points:
 			clear()
@@ -101,9 +99,9 @@ func step(game,session:Dictionary,now:int) -> Dictionary:
 			return {}
 		if target.gather:
 			return {"collect":target.id}
-		game.sprites.crowd.watch(target.id,game.hero,now)
+		game.stage.watch(target.id,game.hero,now)
 		return {"npc":target.id}
-	var goal := Coordinates.approach(game.hero,point)
+	var goal := game.terrain.approach(game.hero,point)
 	if not game.terrain.walkable(goal):
 		goal = point
 	if not game.terrain.walkable(goal):

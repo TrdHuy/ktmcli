@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MapPoints = preload("res://src/game/world/map_points.gd")
+const MapPoints = preload("res://src/game/map_points.gd")
 const Region = preload("res://src/infra/content/region.gd")
 
 func _initialize():

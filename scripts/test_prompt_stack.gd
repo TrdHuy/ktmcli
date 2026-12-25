@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
-class Local extends "res://src/infra/network/driver/session.gd":
+class Local extends "res://src/infra/network/driver.gd":
 	var sent := []
 	func send_text(command:int,body:String) -> bool:
 		sent.append([command,body])

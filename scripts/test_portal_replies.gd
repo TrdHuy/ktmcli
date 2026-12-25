@@ -1,11 +1,11 @@
 extends SceneTree
 
 const Sink = preload("test_scene_transfer.gd").Sink
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const Gates = preload("res://src/game/gates.gd")
 const Trip = preload("res://src/game/world/itinerary.gd")
 
-class Observed extends "res://src/infra/network/driver/load_performance.gd":
+class Observed extends "res://src/infra/network/load_performance.gd":
 	var reports := []
 	func write(id:int,stage:String,detail:String):
 		reports.append([id,stage,detail])

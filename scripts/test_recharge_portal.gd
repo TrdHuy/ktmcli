@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Portal = preload("res://src/infra/network/driver/recharge_portal.gd")
+const Portal = preload("res://src/infra/network/recharge_portal.gd")
 const Frames = preload("res://tests/social_wire.gd")
 const Session = preload("res://src/infra/network/session.gd")
 

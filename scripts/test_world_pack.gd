@@ -21,7 +21,7 @@ func run():
 	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.open(data)
-	assert(game.map_id==0 and game.region().is_empty() and game.terrain.mask.is_empty())
+	assert(game.map_id==0 and game.region().is_empty() and game.terrain.grid.mask.is_empty())
 	assert(game.advance(0.1,{"actors":0},0.0).is_empty() and game.state.town=="")
 	game.free()
 	var services = preload("res://src/infra/services.gd").new()

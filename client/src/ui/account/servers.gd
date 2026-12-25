@@ -1,8 +1,9 @@
-extends ColorRect
+extends "contract/servers.gd"
 
 const Art = preload("controls.gd")
 const STATUS := {"Tốt":Color("00ff00"),"Bận":Color("ffa333"),"Đầy":Color("ff2e2e")}
 const ICON := {"Tốt":818,"Bận":851,"Đầy":884}
+const SHADE := Color("121a22fa")
 var sheet:Texture2D
 var plane := Control.new()
 var background := TextureRect.new()
@@ -14,10 +15,8 @@ var events := []
 var groups := []
 var previous := {}
 var selected := -1
-var last_error := ""
 
 func _ready():
-	color = Color("121a22fa")
 	hide()
 	add_child(plane)
 	for item in [background,group,list]:
@@ -38,7 +37,13 @@ func _ready():
 	back.pressed.connect(cancel)
 	layout(get_viewport_rect().size)
 
-func layout(view:Vector2):
+func _draw():
+	draw_rect(Rect2(Vector2.ZERO,size),SHADE)
+
+func decorate(texture:Texture2D) -> void:
+	sheet = texture
+
+func layout(view:Vector2) -> void:
 	size = view
 	Art.layout(plane,view)
 	back.position = Vector2.ONE*plane.scale
@@ -48,10 +53,9 @@ func layout(view:Vector2):
 func cancel():
 	events.append({"op":"back_login"})
 
-func open(data:Dictionary):
+func open(data:Dictionary) -> void:
 	groups = data.servers
 	events.clear()
-	last_error = ""
 	previous = {}
 	selected = -1
 	reset(tabs)
@@ -188,7 +192,6 @@ func show_group(index:int):
 		print("SERVER_VIEW group=",index," count=",list.get_child_count())
 
 func choose(id:int):
-	last_error = ""
 	events.append({"op":"server","id":id})
 
 func drain() -> Array:

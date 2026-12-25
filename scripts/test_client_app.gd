@@ -15,8 +15,8 @@ const Device = preload("res://src/infra/device.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
 const Updater = preload("res://src/infra/content/updater.gd")
 const FirstScreen = preload("res://src/infra/content/first_screen.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
 const Frames = preload("res://tests/social_wire.gd")
 const Pair = preload("test_game_module.gd")
 const VIEW := Vector2i(1280,720)
@@ -31,7 +31,7 @@ const PATIENCE := 3
 const STRIDE := 30.0
 
 # Mạng thật không có socket.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:

@@ -9,10 +9,10 @@ extends SceneTree
 const Ui = preload("res://src/ui/module.gd")
 const Data = preload("res://libs/gamedata/src/module.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Frames = preload("res://tests/social_wire.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
-const Actors = preload("res://src/game/actors/presentation.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
+const Actors = preload("res://src/game/presentation.gd")
 const Hit = Ui.Hit.Where
 const ME := 200108
 const ITEM := 100
@@ -21,7 +21,7 @@ const STEP := 0.047
 const VIEW := Vector2(1280,720)
 
 # Phiên mạng thật, không có socket.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:
@@ -1258,7 +1258,7 @@ func check_doors():
 
 # Uống hết thuốc vừa chọn trước khi lưu: ô trong bảng tự đánh vẫn giữ ảnh, và bảng của game không bị sửa.
 func check_medicine():
-	var options:Dictionary = preload("res://src/infra/network/driver/preferences.gd").defaults()
+	var options:Dictionary = preload("res://src/infra/network/preferences.gd").defaults()
 	var choices := func(hp:Array): return {"skills":[],"hp":hp,"mp":[],"saved":{"skills":{},"hp":{},"mp":{}}}
 	show_view("auto_panel",{"options":options,"choices":choices.call([{"id":7,"title":"Kim sang dược","icon":[]}])})
 	view.auto_panel.draft[1][12] = 7

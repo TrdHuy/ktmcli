@@ -2,7 +2,7 @@ extends RefCounted
 
 # Synthetic fixture producer only. Replay the recorded random bytes to compare
 # ciphertext exactly without invoking Windows or overwriting reference data.
-const Envelope = preload("res://src/infra/network/driver/legacy_envelope.gd")
+const Envelope = preload("res://src/infra/network/legacy_envelope.gd")
 const Bundle = preload("res://src/infra/content/legacy_bundle.gd")
 
 static func compare(spec:Dictionary) -> bool:

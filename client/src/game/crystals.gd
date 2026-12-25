@@ -186,11 +186,11 @@ func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
 # Eligibility and the signed quantity are independent. Only null is ineligible.
 static func refined(row:Dictionary,item:Dictionary,now:int) -> Variant:
 	var expires:bool = int(item.get("DetailType",0))==17 and row.get(6)
-	var expiry := preload("math/values.gd").milliseconds(row[6]) if expires else 0
+	var expiry := preload("values.gd").milliseconds(row[6]) if expires else 0
 	return forge_core.refined(row,item,now,expiry,expires)
 
 func quantity(row:Dictionary) -> Variant:
-	var now := preload("math/values.gd").milliseconds(Time.get_datetime_string_from_system(false))
+	var now := preload("values.gd").milliseconds(Time.get_datetime_string_from_system(false))
 	return refined(row,resources.get(str(row[2]),{}),now)
 
 func allowed(row:Dictionary) -> bool:

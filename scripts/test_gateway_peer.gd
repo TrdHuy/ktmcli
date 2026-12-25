@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Wire = preload("res://src/infra/network/driver/wire.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Link = preload("res://src/infra/network/driver/browser_link.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Link = preload("res://src/infra/network/browser_link.gd")
 
 func _initialize():
 	verify.call_deferred()

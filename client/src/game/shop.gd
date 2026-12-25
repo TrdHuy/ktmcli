@@ -1,10 +1,9 @@
 extends RefCounted
 
 const Inventory = preload("inventory.gd")
-const Coordinates = preload("world/coordinates.gd")
 
 const Format = preload("tasks.gd")
-const Dates = preload("math/values.gd")
+const Dates = preload("values.gd")
 static var commerce_core := KtmCommerce.new()
 
 static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,duration_ms:int=0) -> Dictionary:
@@ -180,7 +179,7 @@ static func approach(hero:Vector2,seller:Vector2,terrain) -> Dictionary:
 	var distance := hero.distance_to(seller)
 	if distance<=50:
 		return {"open":true}
-	var destination := Coordinates.approach(hero,seller)
+	var destination := terrain.approach(hero,seller)
 	if not terrain.walkable(destination):
 		destination = seller
 	if not terrain.walkable(destination):

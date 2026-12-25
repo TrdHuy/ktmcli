@@ -32,11 +32,11 @@ func verify():
 	game.speed = 10
 	game.display[5] = 0
 	game.suit = {"Armor":"custom","Head":"a","Weapon":"b","Mantle":"","Rider":""}
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.side = 32
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.side = 32
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	var here:Vector2 = game.hero
 	var first:Dictionary = game.walk_to(Vector2(320,100))
 	scene.send_motion(first)

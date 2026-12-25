@@ -5,6 +5,10 @@ extends Node2D
 # attached effects share the same model anchor. Keep the shared poses intact.
 const MODEL_OFFSET := Vector2(0,120-140)
 
+const Overlays = preload("overlays.gd")
+# Scene-facing NPC IDs are offset, as in game/sprite_index.gd.
+const NPC_BASE := 0x7F000000
+
 var player_clips := {}
 var player_sheets := {}
 var textures := {}
@@ -172,9 +176,8 @@ func _draw():
 	var units := []
 	var owners := {}
 	var attached:bool = not state.get("auras",[]).is_empty()
-	const Fx = preload("effect_state.gd")
-	Fx.enqueue(units,state.get("auras",[]),origin)
-	Fx.enqueue(units,state.get("magic",[]),origin)
+	Overlays.effects(units,state.get("auras",[]),origin)
+	Overlays.effects(units,state.get("magic",[]),origin)
 	if not trial.actors:
 		# Body visibility never disables its separate ground shadow.
 		var footprint:Texture2D = textures.get("role_foot_shadow")
@@ -220,11 +223,10 @@ func _draw():
 					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
 				if attached and not entry.portal and entry.has("depth") and entry.actor.size()==3:
-					var owner:int = entry.actor[0] if entry.hostile else preload("sprite_index.gd").NPC_BASE+entry.actor[0]
+					var owner:int = entry.actor[0] if entry.hostile else NPC_BASE+entry.actor[0]
 					owners[owner] = entry.depth
-	const Marks = preload("scene_marks.gd")
 	if state.has("scene_marks"):
-		Marks.enqueue(units,state.scene_marks,origin)
+		Overlays.marks(units,state.scene_marks,origin)
 	for drop in state.get("loot",[]):
 		units.append([drop.get("sort_at",drop.world),drop])
 	order(units,origin,owners)
@@ -233,7 +235,7 @@ func _draw():
 		if u is Dictionary and u.has("effect"):
 			draw_effect(u,origin)
 		elif u is Dictionary and u.has("scene_mark"):
-			draw_rect(Marks.bounds(entry[0],u),Marks.TINT)
+			draw_rect(Overlays.bounds(entry[0],u),Overlays.MARK_TINT)
 		elif u is Dictionary and u.has("world"):
 			preload("drop_draw.gd").paint(self,u,textures)
 		elif u is int:
@@ -292,3 +294,26 @@ static func valid_region(region,atlas:Vector2) -> bool:
 		if not whole(value):
 			return false
 	return region[0]>=0 and region[1]>=0 and region[2]>0 and region[3]>0 and region[0]+region[2]<=atlas.x and region[1]+region[3]<=atlas.y
+
+# Custom outfits contain one record per layer. A head or mount can
+# arrive before the armor sprite. Bundled poses use one packed atlas.
+func leader_visible(state:Dictionary) -> bool:
+	if state.outfit:
+		for part in state.outfit:
+			if part.size()>=4 and part[3]==5 and part[1] is Texture2D and valid_region(part[2],part[1].get_size()):
+				return true
+		return false
+	var model:Dictionary = state.get("paused_model",state)
+	var action:String = model.get("action","")
+	var clip:Dictionary = clips.get(action,{})
+	var sheet:Texture2D = textures.get(action)
+	if not sheet or clip.get("count",0)<=0 or not model.has_all(["facing","fraction"]):
+		return false
+	var frame:int = leader_frame(model,clip)
+	var poses:Array = clip.get("poses",[])
+	if frame<0 or frame>=poses.size() or not poses[frame]:
+		return false
+	for region in poses[frame]:
+		if not valid_region(region,sheet.get_size()):
+			return false
+	return true

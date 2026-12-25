@@ -32,17 +32,18 @@ func verify():
 	if art:
 		mini.decorate(ImageTexture.create_from_image(Image.load_from_file(art)))
 	team.mini_active(0,false)
-	game.travel = Travel.new({"groups":{"-1":{"name":"Village","maps":[7]}}})
+	game.trip.links = Travel.new({"groups":{"-1":{"name":"Village","maps":[7]}}})
+	game.destinations = game.trip.links.definitions.groups
 	game.online = true
 	game.alive = true
 	game.map_id = 7
 	game.role_level = 4
 	game.hero = Vector2(100,100)
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.side = 32
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.side = 32
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	game.markers = {"npc":[[40,"Guide",320,120]],"monster":[[33,"Wolf",400,120]]}
 	game.tables = {"maps":{"7":{"Name":"Field"}}}
 	var main := definition(100,1,0)

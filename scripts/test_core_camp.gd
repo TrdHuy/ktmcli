@@ -26,7 +26,7 @@ class Terrain:
 			for cell in cells:
 				for i in 4:
 					mask[(cell.x*2+i%2)*SIDE+cell.y*2+i/2] = 0
-	func ground() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func cells() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
 		return KtmNavigation.new().walkable(ground(),point)
 

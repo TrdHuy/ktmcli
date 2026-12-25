@@ -1,6 +1,6 @@
 extends Control
 
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const SLOTS := [
 	Rect2(985.78,491.5,180,180),Rect2(825.78,594.5,134,134),
 	Rect2(825.78,440.9,134,134),Rect2(945.78,333.5,134,134),

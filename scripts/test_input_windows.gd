@@ -1,6 +1,6 @@
 extends "test_map_actions.gd"
 
-const Packet = preload("res://src/infra/network/driver/submission.gd")
+const Packet = preload("res://src/infra/network/submission.gd")
 
 func verify():
 	var scene := Scene.new()

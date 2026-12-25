@@ -1,5 +1,7 @@
 extends RefCounted
 
+# Loại vũ khí phát sáng ở cả hai tay, giống BOTH trong stage/equipment_glow.gd.
+const BOTH_HANDS := [11,16,22,23]
 const ELEMENTS := {1:"Metal",2:"Wood",3:"Water",4:"Fire",5:"Earth"}
 
 static func elements(table:Dictionary) -> Dictionary:
@@ -15,11 +17,14 @@ static func style(table:Dictionary,category:int,series:int,level:int) -> Diction
 	var detail:Dictionary = levels[str(clampi(level,0,16))]
 	# The default color table is also used by hammers. It must not
 	# replace the category used to decide which hand gets the effect.
-	var both := category in preload("equipment_glow.gd").BOTH
+	var both := category in BOTH_HANDS
 	return {"category":category if both or table.has(str(category)) else -1,"threshold":int(detail.BodyGlowThreshold),
 		"from":Color(Color.html(detail.BodyGlowColorFrom),detail.BodyAlpha),
 		"to":Color(Color.html(detail.BodyGlowColorTo),detail.BodyAlpha),
 		"star":Color(Color.html(detail.StarColor),detail.StarAlpha)}
+
+static func glowing(look:Dictionary) -> bool:
+	return not look.is_empty() and look.star.a>0
 
 static func voice(cues:Dictionary,female:bool,pose:String) -> String:
 	var by_pose:Dictionary = cues.female if female else cues.male

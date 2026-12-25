@@ -37,5 +37,12 @@ func sample(now:int,zones:PackedByteArray,side:int):
 		record.opacity.sample(now,Vector2(row[3],row[4]),zones,side)
 		next_sample = mini(next_sample,record.opacity.next_sample)
 
+# Bảng cho cảnh: mã -> [độ sâu, màu].
+func looks() -> Dictionary:
+	var result := {}
+	for id in active:
+		result[id] = [active[id].opacity.depth,active[id].opacity.tint(Color.WHITE)]
+	return result
+
 func tint(id:int) -> Color:
 	return active[id].opacity.tint(Color.WHITE) if active.has(id) else Color.WHITE

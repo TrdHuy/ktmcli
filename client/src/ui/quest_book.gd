@@ -3,7 +3,7 @@ extends Control
 var launch := Button.new()
 var panel := Panel.new()
 var events := []
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const GROUPS := {0:"Chính tuyến",5:"Phụ tuyến"}
 var list := ItemList.new()
 var categories := {}

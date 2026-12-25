@@ -1,6 +1,7 @@
 # Hàng đợi thao tác, điểm chạm và trạng thái màn hình.
 extends "contract/actions.gd"
 
+const Account = preload("account/module.gd")
 const FORGES := ["level_up","enhance","signet"]
 const QUERIES := ["welfare","people","territories","guild"]
 # Lời nhắc chuyển màn: xóa dòng báo cũ trước khi gửi.
@@ -234,16 +235,16 @@ func surface() -> Surface:
 
 func screens() -> Array:
 	var ids := []
-	if view.form.login.is_visible_in_tree():
+	var entry:Account.Entry.Screen = view.form.screen()
+	if entry==Account.Entry.Screen.LOGIN:
 		ids.append("login")
 	if view.servers.is_visible_in_tree():
 		ids.append("server-select")
 	# Khung chọn nhân vật mở trước khi danh sách tới.
-	if view.form.frame.is_visible_in_tree():
-		if view.form.op=="select":
-			ids.append("role-select")
-		elif view.form.op=="create":
-			ids.append("role-create")
+	if entry==Account.Entry.Screen.SELECT:
+		ids.append("role-select")
+	elif entry==Account.Entry.Screen.CREATE:
+		ids.append("role-create")
 	if view.startup.is_visible_in_tree():
 		ids.append("resource-update" if view.startup.downloading else "game-loading")
 	if view.cover.is_visible_in_tree():

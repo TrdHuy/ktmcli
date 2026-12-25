@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	call_deferred("verify")

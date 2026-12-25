@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Layouts = preload("res://src/infra/network/driver/layouts.gd")
+const Layouts = preload("res://src/infra/network/layouts.gd")
 const Checks = preload("res://tests/contracts.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const DateTicks = preload("res://src/infra/network/driver/date_ticks.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const DateTicks = preload("res://src/infra/network/date_ticks.gd")
 
 
 func compare_contracts(codec, path: String):
@@ -29,7 +29,7 @@ func compare_contracts(codec, path: String):
 
 
 func compare_direct(codec, path: String):
-	const Direct = preload("res://src/infra/network/driver/direct.gd")
+	const Direct = preload("res://src/infra/network/direct.gd")
 	var samples := FileAccess.open(path, FileAccess.READ)
 	var count := 0
 	while samples.get_position() < samples.get_length():

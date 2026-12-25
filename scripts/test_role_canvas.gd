@@ -15,7 +15,7 @@ func verify():
 	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.startup.hide()
-	var form = ui.form
+	var form = ui.form.form
 	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	var clip := {"frames":[[0,0,8,8,-8,-24]],"start":0,"stop":1,"scale":1,"first":4.0,"repeat":2.0}
 	for extent in [Vector2i(1920,1080),Vector2i(1920,1200),Vector2i(2400,1080)]:

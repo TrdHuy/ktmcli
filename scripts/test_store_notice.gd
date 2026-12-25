@@ -1,5 +1,5 @@
 extends SceneTree
-class Local extends "res://src/infra/network/driver/session.gd":
+class Local extends "res://src/infra/network/driver.gd":
 	var frames := []
 
 	func send_text(command:int,body:String) -> bool:
@@ -19,7 +19,7 @@ func verify():
 	root.add_child(session)
 	session.phase = "playing"
 	var driver = session.driver
-	driver.shop.receive(50043,preload("res://src/infra/network/driver/proto.gd").encode("token_shop",{3:[{1:"sample"},{1:"A𐐀"}]}),{})
+	driver.shop.receive(50043,preload("res://src/infra/network/proto.gd").encode("token_shop",{3:[{1:"sample"},{1:"A𐐀"}]}),{})
 	assert(driver.shop.request({"action":"pack","id":"sample"},1)==[50200,"2024:sample"])
 	assert(driver.shop.request({"action":"pack","id":"A𐐀"},1)==[50200,"2024:A??"])
 	assert(not driver.shop.request({"action":"pack","id":"unknown"},1))

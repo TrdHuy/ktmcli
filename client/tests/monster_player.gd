@@ -33,7 +33,7 @@ static func run(Crowd,Player):
 	var area := Rect2(0,0,300,300)
 	var origin := Vector2(0,300)
 	var display := [0,0,0,0,0,0,0,0]
-	var unit := {"motion":{"facing":-1},"action":"normalrun","point":Vector2(50,50),"period":0.8,"phase":0.9}
+	var unit := {"facing":-1,"depth":0.0,"action":"normalrun","point":Vector2(50,50),"period":0.8,"phase":0.9}
 	crowd.reset(true,{})
 	crowd.replace({"units":[[11,1,"One",50,50,-1,true]]})
 	crowd.moving[11] = unit
@@ -94,7 +94,7 @@ static func headers(root,Crowd,Headers):
 	var panel = Headers.new()
 	root.add_child(panel)
 	var actor := [11,1,true]
-	var unit := {"motion":{"facing":0},"action":"attack2","point":Vector2(40,40),"period":0.35,"attack_count":2,"left":0.7}
+	var unit := {"facing":0,"depth":0.0,"action":"attack2","point":Vector2(40,40),"period":0.35,"attack_count":2,"left":0.7}
 	crowd.reset(true,{})
 	crowd.replace({"units":[[11,1,"One",40,40,0,true]]})
 	crowd.moving[11] = unit

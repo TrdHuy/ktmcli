@@ -26,15 +26,7 @@ static func run(fx):
 	assert(not fx.attached(buff,0.1,true,1.0))
 	assert(not fx.attached(buff,0.1,false,0.5))
 	assert(fx.attached(buff,0.1,false,0.5) and buff.age==0 and buff.alpha==0.5)
-	var units := [[Vector2(1,100),"actor"]]
-	var point := Vector2(1,100)
-	var effects := [fx.frame(shot,point,clip,0),fx.frame(buff,point,clip,1,true),
-		fx.frame(shot,Vector2(1,110),clip,1)]
-	fx.enqueue(units,effects,Vector2(0,200))
-	units.sort_custom(func(a,b): return a[0].y<b[0].y)
-	assert(units[0][1].point.y==110 and units[1][1].ground and units[2][1]=="actor")
-	assert(units[3][1].point==point and not units[3][1].ground)
-	print("PASS effect sampling, projectile terrain, inherited alpha, pause, replay and depth")
+	print("PASS effect sampling, projectile terrain, inherited alpha, pause and replay")
 
 static func integration(magic):
 	var zones := PackedByteArray()

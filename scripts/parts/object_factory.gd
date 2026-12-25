@@ -2,12 +2,12 @@ extends RefCounted
 
 # Direct prefabs have their own playback lifetime. They do not rent a slot,
 # register with the live scene or share a pending load with another instance.
-const Display = preload("game/actors/character_display.gd")
-const Action = preload("game/actors/character_action.gd")
-const Player = preload("game/actors/monster_player.gd")
-const Portals = preload("game/actors/portals.gd")
-const Magic = preload("game/actors/magic.gd")
-const Audio = preload("infra/content/clip_player.gd")
+const Display = preload("res://src/game/character_display.gd")
+const Action = preload("res://src/game/character_action.gd")
+const Player = preload("res://src/game/stage/monster_player.gd")
+const Portals = preload("res://src/game/stage/portals.gd")
+const Magic = preload("res://src/game/magic.gd")
+const Audio = preload("res://src/infra/content/clip_player.gd")
 
 class Character extends Display:
 	var action := Action.new()

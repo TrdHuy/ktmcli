@@ -43,9 +43,9 @@ func account(page:AccountPage) -> void:
 
 # Mật khẩu vào thẳng ô nhập, không giữ ở đâu khác. Gọi khi màn đăng nhập đang mở.
 func prefill(user:String,password:String,available:bool) -> void:
-	view.form.remember.visible = available
+	view.form.offer_remember(available)
 	if user or password:
-		view.form.prefill({"user":user,"password":password})
+		view.form.prefill(user,password)
 
 func recording(clip:Dictionary) -> void:
 	var voice = view.chat.voice

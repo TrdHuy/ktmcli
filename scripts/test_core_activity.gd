@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Rounds = preload("res://src/infra/network/driver/rounds.gd")
-const Prayer = preload("res://src/infra/network/driver/prayer.gd")
-const Shells = preload("res://src/infra/network/driver/shells.gd")
+const Rounds = preload("res://src/infra/network/rounds.gd")
+const Prayer = preload("res://src/infra/network/prayer.gd")
+const Shells = preload("res://src/infra/network/shells.gd")
 
 
 func _initialize():
@@ -28,7 +28,7 @@ func _initialize():
 				fields.append(str(i % 3))
 			fields.append("x")
 			assert(codec.shells(":".join(fields).to_utf8_buffer()).is_empty())
-	const Activity = preload("res://src/infra/network/driver/activity.gd")
+	const Activity = preload("res://src/infra/network/activity.gd")
 	for text in ["1,1|3,4", "invalid", "1,2,3|1,x", " -8 , +3 |7,2147483648"]:
 		assert(codec.items(text) == Activity.items(text))
 		for index in range(-1, 3):
@@ -80,9 +80,9 @@ func compare_rewards(codec, path: String):
 	print("PASS activities ",count)
 
 func compare_card(codec):
-	const Monthly = preload("res://src/infra/network/driver/monthly.gd")
-	const Proto = preload("res://src/infra/network/driver/proto.gd")
-	const Layouts = preload("res://src/infra/network/driver/layouts.gd")
+	const Monthly = preload("res://src/infra/network/monthly.gd")
+	const Proto = preload("res://src/infra/network/proto.gd")
+	const Layouts = preload("res://src/infra/network/layouts.gd")
 	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
 	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
 	var original := Monthly.new()
@@ -116,9 +116,9 @@ func compare_card(codec):
 				id += 1
 
 func compare_special(codec):
-	const Special = preload("res://src/infra/network/driver/special_events.gd")
-	const Proto = preload("res://src/infra/network/driver/proto.gd")
-	const Layouts = preload("res://src/infra/network/driver/layouts.gd")
+	const Special = preload("res://src/infra/network/special_events.gd")
+	const Proto = preload("res://src/infra/network/proto.gd")
+	const Layouts = preload("res://src/infra/network/layouts.gd")
 	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
 	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
 	for op in ["shells","rounds","prayer","draw","standings","other"]:
@@ -141,9 +141,9 @@ func compare_special(codec):
 			assert((result>=2) == (not tips.is_empty()))
 
 func compare_bonus(codec):
-	const Bonus = preload("res://src/infra/network/driver/bonuses.gd")
-	const Proto = preload("res://src/infra/network/driver/proto.gd")
-	const Layouts = preload("res://src/infra/network/driver/layouts.gd")
+	const Bonus = preload("res://src/infra/network/bonuses.gd")
+	const Proto = preload("res://src/infra/network/proto.gd")
+	const Layouts = preload("res://src/infra/network/layouts.gd")
 	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
 	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
 	for text in ["","1:5","2,1:5","1,x:4","x:4","2,0:2x","1:3x","bad","2:2:3"]:
@@ -170,10 +170,10 @@ func compare_bonus(codec):
 						assert(result[1] == [kind,error])
 
 func compare_welfare():
-	const Proto = preload("res://src/infra/network/driver/proto.gd")
-	const Layouts = preload("res://src/infra/network/driver/layouts.gd")
-	const Welfare = preload("res://src/infra/network/driver/welfare.gd")
-	const Tabs = preload("res://src/infra/network/driver/welfare_tabs.gd")
+	const Proto = preload("res://src/infra/network/proto.gd")
+	const Layouts = preload("res://src/infra/network/layouts.gd")
+	const Welfare = preload("res://src/infra/network/welfare.gd")
+	const Tabs = preload("res://src/infra/network/welfare_tabs.gd")
 	var wire = ClassDB.instantiate(&"KtmProtobufCodec")
 	assert(wire.configure(Layouts.TYPES,Layouts.INITIAL))
 	var original := Welfare.new()

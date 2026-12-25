@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Stalls = preload("res://src/ui/stalls.gd")
-const Driver = preload("res://src/infra/network/driver/stalls.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/stalls.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
 func _init():
 	call_deferred("verify")

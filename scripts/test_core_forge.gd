@@ -1,16 +1,16 @@
 extends SceneTree
-const Forge = preload("res://src/infra/network/driver/forge.gd")
+const Forge = preload("res://src/infra/network/forge.gd")
 const Crystals = preload("res://src/game/crystals.gd")
 
 func _initialize():
 	await process_frame
 	assert("native" in ["script","compare","native"])
 	preload("res://tests/enhance.gd").run(root,preload("res://src/game/enhance.gd"),preload("res://src/ui/enhance.gd"),
-		preload("res://src/infra/network/driver/forge_notice.gd"),Forge)
+		preload("res://src/infra/network/forge_notice.gd"),Forge)
 	preload("res://tests/equip_level_up.gd").run(root,preload("res://src/game/equip_level_up.gd"),
 		preload("res://src/ui/equip_level_up.gd"),Forge)
 	preload("res://tests/signet.gd").run(root,preload("res://src/game/signet.gd"),preload("res://src/ui/signet.gd"),
-		preload("res://src/infra/network/driver/goods_notice.gd"),Forge,preload("res://src/infra/network/driver/proto.gd"))
+		preload("res://src/infra/network/goods_notice.gd"),Forge,preload("res://src/infra/network/proto.gd"))
 	check_stones()
 	if "--catalog" in OS.get_cmdline_user_args():
 		var zip := ZIPReader.new()
@@ -57,7 +57,7 @@ func check_stones():
 	refine.slots[0] = gear
 	assert(refine.order(0,0)=={"command":50138,"item":72})
 	var item := {"DetailType":17,"MakeCost":150000,"IsEquip":true}
-	var now := preload("res://src/game/math/values.gd").milliseconds("2025-01-01T00:00:00")
+	var now := preload("res://src/game/values.gd").milliseconds("2025-01-01T00:00:00")
 	assert(Crystals.refined({4:0,6:"2025-01-01 23:59:59"},item,now)==null)
 	assert(Crystals.refined({4:0,6:"2025-01-03 00:00:00"},item,now)==10)
 	item.DetailType = 1

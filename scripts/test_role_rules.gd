@@ -1,9 +1,9 @@
 extends SceneTree
 
 const Effects = preload("res://src/game/effects.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
-class Login extends "res://src/infra/network/driver/session.gd":
+class Login extends "res://src/infra/network/driver.gd":
 	var received := 0
 
 	func request(command:int,_body:String) -> PackedByteArray:

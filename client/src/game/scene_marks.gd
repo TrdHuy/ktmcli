@@ -1,8 +1,6 @@
 extends RefCounted
 
-# World coordinates, centered on the supplied point. The prefab uses the
-# built-in sliced square, with depth computed from the world Y coordinate.
-const TINT := Color(1.0,0.72823006,0.0,1.0)
+# World coordinates, with depth computed from the world Y coordinate.
 var live := []
 var incoming := []
 
@@ -25,10 +23,3 @@ func advance(delta:float) -> Array:
 		live.append({"point":row.point,"depth":row.point.y,"size":span,"remaining":row.seconds,"scene_mark":true})
 	incoming.clear()
 	return live
-
-static func enqueue(units:Array,marks:Array,origin:Vector2):
-	for mark in marks:
-		units.append([origin+mark.point*Vector2(1,-1),mark])
-
-static func bounds(center:Vector2,mark:Dictionary) -> Rect2:
-	return Rect2(center-mark.size*0.5,mark.size)

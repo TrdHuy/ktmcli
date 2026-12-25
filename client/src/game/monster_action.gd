@@ -12,6 +12,17 @@ static func stand(unit:Dictionary,fresh:bool):
 	unit.span = unit.left
 	unit.phase = 0.0
 
+# Các khóa cảnh đọc thẳng (game/stage), ghi lại mỗi khung trước khi xếp cảnh.
+static func show(unit:Dictionary):
+	unit.facing = unit.motion.facing
+	unit.depth = (unit.conditions.opacity if unit.has("conditions") else unit.opacity).depth
+	if unit.has("dash"):
+		unit.trail = unit.dash.trail
+		unit.dash_time = unit.dash.duration
+	else:
+		unit.erase("trail")
+		unit.erase("dash_time")
+
 static func interrupt(unit:Dictionary):
 	unit.erase("queued")
 	unit.erase("paused")

@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Refused extends "res://src/infra/network/driver/session.gd":
+class Refused extends "res://src/infra/network/driver.gd":
 	signal refused
 	var deferred := false
 	var attempts := 0

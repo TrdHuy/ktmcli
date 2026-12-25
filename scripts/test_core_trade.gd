@@ -2,8 +2,8 @@ extends SceneTree
 
 # Exchange window: invitations, answers, server lines, sheets and changes.
 # compare reports any C++ difference. native must pass the same UI flow.
-const Trade = preload("res://src/infra/network/driver/trade.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Trade = preload("res://src/infra/network/trade.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	verify.call_deferred()

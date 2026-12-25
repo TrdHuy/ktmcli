@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Field = preload("res://src/game/field.gd")
-const Travel = preload("res://src/game/actors/character_travel.gd")
+const Travel = preload("res://src/game/character_travel.gd")
 const Motion = preload("res://src/game/motion.gd")
 const AREA := Rect2(0,0,900,800)
 const ORIGIN := Vector2(0,500)
@@ -75,7 +75,7 @@ func check_travel():
 	assert(track.advance(halfway,motion,0.0,false)==HOME and track.lift==0)
 
 func check_trail(game):
-	var sprites = game.sprites
+	var sprites = game.stage.sprites
 	game.display[12] = 0
 	game.render_rate = 40
 	game.apply_motion([JUMP])

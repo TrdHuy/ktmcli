@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Keep protocol checks local, including the save performed by the real UI.
-class Capture extends "res://src/infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)

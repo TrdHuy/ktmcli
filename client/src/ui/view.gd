@@ -1,6 +1,6 @@
 extends CanvasLayer
 var layers := preload("canvas.gd").new()
-var hit_labels = preload("hud/hit_labels.gd").new()
+var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
 var top_functions = preload("top_functions.gd").new()
 var menu_skins := {}
@@ -9,14 +9,15 @@ var admin_sheet
 var admin_open := false
 var shortcuts := {}
 var caption = preload("decoration_text.gd").new()
-var hud = preload("hud/overlay.gd").new()
+var hud = preload("overlay.gd").new()
 var first_screen = preload("first_screen.gd").new()
 var startup = preload("startup.gd").new()
 var query_progress := preload("query_progress.gd").new()
 var cover := preload("loading.gd").new()
-var servers = preload("account/login/servers.gd").new()
+const Account = preload("account/module.gd")
+var servers = Account.make_servers()
 var login_scene := TextureRect.new()
-var form = preload("account/login/form.gd").new()
+var form = Account.make()
 var notifications = preload("notifications.gd").new()
 var hint := Label.new()
 # Chế độ khán giả: tên bot đang xem, luôn hiện trên cảnh.
@@ -26,7 +27,7 @@ var button := Button.new()
 var npc_talk = preload("npc_talk.gd").new()
 var npc_preview := false
 var dialogue = preload("conversation.gd").new()
-var access = preload("account/login/access.gd").new()
+var access = Account.make_access()
 var board = preload("event_board.gd").new()
 var submission = preload("submission.gd").new()
 var rounds = preload("rounds.gd").new()
@@ -80,7 +81,7 @@ var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
 var events := []
-var network := preload("hud/ping.gd").new()
+var network := preload("ping.gd").new()
 var ready_to_play := false
 # Unity loads login, roster and creation as scenes of their own. Here the world
 # and its controls stay mounted, so these phases are the only ones showing them.
@@ -343,8 +344,7 @@ func layout(view:Vector2,margin:=0.0):
 	cover.layout(view)
 	first_screen.layout(view)
 	startup.layout(view)
-	form.position = Vector2(view.x/2-(4 if form.op=="leave" else 322),view.y-78)
-	form.layout_login(view)
+	form.layout(view)
 	login_scene.size = view
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
@@ -369,8 +369,8 @@ func present_prompt(row:Dictionary):
 		message_box.present(row)
 
 func drain() -> Array:
-	if form.selection_error and not client_dialog.visible:
-		client_dialog.present(form.take_selection_error())
+	if form.has_error() and not client_dialog.visible:
+		client_dialog.present(form.take_error())
 	for ad in [warehouse.advertisement,bag.advertisement,profile.gear.prompt]:
 		if ad.inspection:
 			events.append(ad.inspection)
@@ -393,7 +393,7 @@ func drain() -> Array:
 	friends.popup.events.clear()
 	events.append_array(bottom.drain())
 	events.append_array(welfare.drain_previews())
-	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.events+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
+	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []
 	offline.events = []
 	challenge.events = []
@@ -441,7 +441,6 @@ func drain() -> Array:
 	board.events = []
 	bag.events = []
 	agenda.events = []
-	access.events = []
 	local_map.events = []
 	local_map.world_map.events = []
 	return result
@@ -609,7 +608,7 @@ func show_session(data:Dictionary):
 	else:
 		servers.hide()
 	if form.visible or data.phase=="playing":
-		form.display(data.phase,data.get("choices",[]),data.get("options",[]))
+		form.show_phase(data.phase,data.get("choices",[]),data.get("options",[]))
 		if data.phase=="guest":
 			hint.text = ""
 		elif data.phase!="creation" and not data.get("failure","").is_empty():
@@ -656,9 +655,8 @@ func open(textures:Dictionary):
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
 	login_scene.texture = textures.get("login_scene")
-	access.decorate(textures.get("login_controls"))
-	access.glyphs.sheet = textures.get("challenge_glyphs")
-	servers.sheet = textures.get("login_controls")
+	access.decorate(textures.get("login_controls"),textures.get("challenge_glyphs"))
+	servers.decorate(textures.get("login_controls"))
 	notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
 	chat.set_stickers(textures.get("stickers"))

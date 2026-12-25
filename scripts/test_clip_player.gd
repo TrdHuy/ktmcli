@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Factory = preload("res://src/object_factory.gd")
+const Factory = preload("parts/object_factory.gd")
 const Recorder = preload("res://src/infra/content/voice_recorder.gd")
 
 func _initialize():

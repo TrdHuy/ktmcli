@@ -1,10 +1,10 @@
 extends SceneTree
 
 const Access = preload("res://src/flow/access.gd")
-const Form = preload("res://src/ui/account/login/access.gd")
+const Form = preload("res://src/ui/account/access.gd")
 const Dialog = preload("res://src/ui/client_dialog.gd")
 
-class Offline extends "res://src/infra/network/driver/session.gd":
+class Offline extends "res://src/infra/network/driver.gd":
 	var down := false
 	func configure() -> bool:
 		return true
@@ -12,7 +12,7 @@ class Offline extends "res://src/infra/network/driver/session.gd":
 		sdk_unavailable = down
 		return {}
 
-class Waiting extends "res://src/infra/network/driver/session.gd":
+class Waiting extends "res://src/infra/network/driver.gd":
 	var stages := []
 
 	func connect_qa() -> bool:
@@ -130,7 +130,7 @@ func check_back(command:int,from_servers:bool):
 	if from_servers:
 		driver.history = History.new()
 		var server := {2:1,5:"Host",7:4}
-		assert(driver.directory.load_list(preload("res://src/infra/network/driver/proto.gd").encode("buff_server_list_data_ex",
+		assert(driver.directory.load_list(preload("res://src/infra/network/proto.gd").encode("buff_server_list_data_ex",
 			{1:[server],2:[server],3:{2:1}})))
 		driver.settings = {"forwards":{"1":1}}
 		driver.verified_account = {"uid":"7","account":"mock","mode":"0","timestamp":1,"ticket":"mock"}

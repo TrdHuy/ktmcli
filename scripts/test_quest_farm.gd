@@ -23,7 +23,7 @@ func verify():
 	game.bar = [9,10]
 	var unit := {6:2,7:3,9:5,11:77,12:1,17:0}
 	var session := {"monsters":{101:unit,102:unit.duplicate()},"camp":2,"casts":[],"hits":[],"goods":[],
-		"auto_config":preload("res://src/infra/network/driver/preferences.gd").defaults(),"gather_points":{}}
+		"auto_config":preload("res://src/infra/network/preferences.gd").defaults(),"gather_points":{}}
 	var skill := {"IsSkillNoTarget":false,"Type":1,"WeaponLimit":0,"FactionID":0,
 		"TargetType":"enemy","AttackRadius":15,"RawPropertiesConfig":"sample"}
 	game.spells = preload("res://src/game/spells.gd").new({"skills":{"1":skill,"9":skill},"curves":{}})

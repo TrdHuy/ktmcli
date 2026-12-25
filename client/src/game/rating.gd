@@ -60,7 +60,7 @@ func adjusted(item:Dictionary,forge:int) -> float:
 # The tooltip keeps the first value when the second int.Parse throws.
 # Rating and enhancement both require a complete pair.
 static func signet_fields(params:Dictionary,track:int) -> PackedInt32Array:
-	const Numbers = preload("math/values.gd")
+	const Numbers = preload("values.gd")
 	var values := PackedInt32Array()
 	var parts := str(params.get(track,"")).split("|",true,2)
 	for i in mini(parts.size(),2):

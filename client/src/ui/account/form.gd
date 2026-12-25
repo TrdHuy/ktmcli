@@ -8,8 +8,6 @@ var user := LineEdit.new()
 var password := LineEdit.new()
 var creation := preload("creation.gd").new()
 var remember := preload("remember.gd").new()
-signal opened
-var shown := false
 var plain_name := LineEdit.new()
 var nickname:LineEdit:
 	get:
@@ -184,10 +182,6 @@ func display(phase:String,choices:Array,options:Array=[]):
 	if not user.visible:
 		clear_credentials()
 	password.visible = user.visible
-	if shown!=user.visible:
-		shown = user.visible
-		if shown:
-			opened.emit()
 	op = "select" if phase=="roster" else ("leave" if phase=="playing" else "login")
 	if creating:
 		op = "create"

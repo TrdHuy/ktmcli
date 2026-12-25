@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Login envelope policy with a synthetic profile. No real parameters.
-const Envelope = preload("res://src/infra/network/driver/legacy_envelope.gd")
+const Envelope = preload("res://src/infra/network/legacy_envelope.gd")
 
 var checks := 0
 

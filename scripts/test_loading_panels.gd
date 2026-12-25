@@ -84,7 +84,7 @@ func verify():
 	assert(not start.downloading and start.current==0 and start.lines[1].text==Startup.STARTING)
 	var config = preload("res://src/infra/content/asset_loader.gd")
 	var measure := {"times":{},"clock":Time.get_ticks_usec()-1000,"group":0,"elapsed":0}
-	assert(preload("res://src/infra/network/driver/load_performance.gd").CONFIG_NAMES.size()==config.CONFIG_GROUPS)
+	assert(preload("res://src/infra/network/load_performance.gd").CONFIG_NAMES.size()==config.CONFIG_GROUPS)
 	status.measure = measure
 	await config.report_group(status,4,1,2)
 	assert(measure.times[0]>=1000 and measure.group==4 and status.percent==37)

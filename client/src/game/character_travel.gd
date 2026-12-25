@@ -7,8 +7,8 @@ const RUN := 3
 const SIT := 8
 const SIT_DELAY := 0.2
 
-const Trail = preload("sprite_trail.gd")
-var trail:Trail
+const Stage = preload("stage/module.gd")
+var trail:Stage.Trail
 var sampled_pose := ""
 var waiting := false
 var sampled_slot := -1
@@ -71,7 +71,7 @@ func receive(event:Dictionary,point:Vector2,motion,show_trail:=false) -> bool:
 		blink = event.get("blink",false)
 		dragged = event.get("dragged",false)
 		if show_trail:
-			trail = Trail.new()
+			trail = Stage.make_trail()
 		# Unity recalculates the facing from the flight vector after reading the packet.
 		motion.facing = posmod(6-floori((rad_to_deg(point.direction_to(destination).angle())+22.5)/45.0),8)
 	elif event.posture==SIT:

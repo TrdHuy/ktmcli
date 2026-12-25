@@ -82,6 +82,6 @@ func verify():
 	assert(not loader.visible and session.snapshot().welfare_reply==0)
 	session.free()
 	loader.free()
-	preload("res://tests/player_ranking.gd").run(root,preload("res://src/ui/people.gd"),preload("res://src/infra/network/driver/proto.gd"))
+	preload("res://tests/player_ranking.gd").run(root,preload("res://src/ui/people.gd"),preload("res://src/infra/network/proto.gd"))
 	print("PASS query overlay frames, timing, layout, restart, one-shot, missing sheet, ranking and six welfare queries")
 	quit()

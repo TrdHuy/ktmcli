@@ -7,12 +7,12 @@ static func run(root,game,shortcut,button,dialog,driver,codec,info):
 	game.online = true
 	game.alive = true
 	game.hero = Vector2(100,100)
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
-	var crowd = game.sprites.crowd
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
+	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
 	crowd.units = [[8,5,"Monster",101,100,0,true],[4,6,"Plant",102,100,0,false,true],
 		[20,9,"A",200,100,0,false],[12,9,"B",201,100,0,false]]
@@ -40,7 +40,7 @@ static func run(root,game,shortcut,button,dialog,driver,codec,info):
 	assert(shortcut.step(game,1006,7,true)=={"npc":7})
 	crowd.units.pop_back()
 	assert(shortcut.step(game,1007,7,true).is_empty() and shortcut.target.is_empty())
-	game.terrain.mask[7*32+5] = 0
+	game.terrain.grid.mask[7*32+5] = 0
 	shortcut.step(game,2000,0,true)
 	assert(shortcut.step(game,2001,20,true).target==Vector2i(200,100))
 	game.pad.intent = Vector2.RIGHT

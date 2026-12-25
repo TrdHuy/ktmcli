@@ -2,9 +2,9 @@ extends SceneTree
 
 # The remember option end to end, with a vault that runs on the desktop. Android
 # Keystore itself is checked on a device by scripts/tablet_keystore.sh.
-const Saved = preload("res://src/infra/platform/saved_account.gd")
-const Form = preload("res://src/ui/account/login/form.gd")
-const Secret = preload("res://src/infra/platform/android_secret.gd")
+const Saved = preload("res://src/infra/saved_account.gd")
+const Form = preload("res://src/ui/account/form.gd")
+const Secret = preload("res://src/infra/android_secret.gd")
 const Services = preload("res://src/infra/services.gd")
 const PATH := "user://account_test.bin"
 
@@ -24,7 +24,7 @@ class Vault:
 		return PackedByteArray() if lost else seal(sealed.slice(3)).slice(3)
 
 # Only the two account calls are answered here. Nothing reaches a network.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
 	var uid_reply := "7"
 	func configure() -> bool:
 		settings = {"login_marker":"a","verify_marker":"b","forwards":{}}
@@ -127,9 +127,9 @@ func verify():
 	services.accounts.path = PATH
 	services.accounts.wanted = true
 	vault.enabled = true
-	services.connection.driver.accepted_login = ["e","f"]
+	services.gateway.link.driver.accepted_login = ["e","f"]
 	services.session()
-	assert(store.read()=={"user":"e","password":"f"} and services.connection.driver.take_login().is_empty())
+	assert(store.read()=={"user":"e","password":"f"} and services.gateway.link.driver.take_login().is_empty())
 	vault.enabled = false
 	assert(not services.accounts.supported())
 	services.free()

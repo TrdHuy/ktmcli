@@ -3,7 +3,7 @@ extends RefCounted
 class Terrain:
 	func walkable(_point:Vector2) -> bool: return true
 	# An open map of 256 by 256 cells.
-	func ground() -> Array:
+	func cells() -> Array:
 		var mask := PackedByteArray()
 		mask.resize(65536)
 		mask.fill(1)

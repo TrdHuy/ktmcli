@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Isolated reference compatibility for the unused fixed endpoint search.
-# Gameplay uses src/game/world/route.gd.
+# Gameplay uses tests/route.gd.
 const START := Vector2i(88,159)
 const END := Vector2i(81,160)
 var size := Vector2i.ZERO

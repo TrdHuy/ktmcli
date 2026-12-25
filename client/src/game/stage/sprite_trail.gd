@@ -1,4 +1,4 @@
-extends RefCounted
+extends "contract/trail.gd"
 
 # A scene shares one slot per afterimage layer across heroes and monsters.
 # Recycle the draw records, never a character's current outfit or sprites.
@@ -32,6 +32,7 @@ var frames := []
 var remaining := 0.0
 
 func _init(interval:=0.1,lifetime:=0.3):
+	super()
 	period = interval
 	duration = lifetime
 
@@ -45,13 +46,13 @@ func retire(frame:Dictionary):
 	if frame.slots:
 		frame.slots.retire(frame.layers)
 
-func clear():
+func clear() -> void:
 	for frame in frames:
 		retire(frame)
 	frames.clear()
 	remaining = 0.0
 
-func advance(dt:float):
+func advance(dt:float) -> void:
 	for frame in frames:
 		frame.age += dt
 	while frames and frames.front().age>=duration-0.000001:

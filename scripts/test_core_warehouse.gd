@@ -1,8 +1,8 @@
 extends SceneTree
 
 # Warehouse silver, item transfers, chat adverts and value replies.
-const Driver = preload("res://src/infra/network/driver/warehouse.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/warehouse.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -11,7 +11,7 @@ func verify():
 	var mode := "native"
 	preload("res://tests/warehouse.gd").run(root,Driver,preload("res://src/game/warehouse.gd"),preload("res://src/ui/warehouse.gd"),Proto)
 	preload("res://tests/profile_gear.gd").run(root,preload("res://src/ui/profile.gd"),preload("res://src/game/profile_gear.gd"),
-		preload("res://src/infra/network/driver/bag_modify.gd"),Driver)
+		preload("res://src/infra/network/bag_modify.gd"),Driver)
 	print("PASS warehouse ",mode," ",requests()+replies())
 	quit()
 

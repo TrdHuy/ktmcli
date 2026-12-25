@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Welfare = preload("res://src/infra/network/driver/welfare.gd")
-const Activity = preload("res://src/infra/network/driver/activity.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Welfare = preload("res://src/infra/network/welfare.gd")
+const Activity = preload("res://src/infra/network/activity.gd")
 
 func _initialize():
 	var driver = Welfare.new()

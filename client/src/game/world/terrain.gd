@@ -21,11 +21,11 @@ func route(start:Vector2i,goal:Vector2i) -> Array[Vector2i]:
 	return path
 
 # The walk mask as data for ktmcore: [mask, side, extent].
-func ground() -> Array:
+func cells() -> Array:
 	return [mask,side,extent]
 
 func walkable(p:Vector2) -> bool:
-	return navigation.walkable(ground(),p)
+	return navigation.walkable(cells(),p)
 
 func plan(origin:Vector2,area:Rect2,hero:=Vector2.INF,dt:=0.0) -> Array:
 	return layers.plan(positions,origin,area,hero,dt)

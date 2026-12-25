@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Driver = preload("res://src/infra/network/driver/session.gd")
-const Friends = preload("res://src/infra/network/driver/friends.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Friends = preload("res://src/infra/network/friends.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 func frame(cmd:int,body:PackedByteArray) -> PackedByteArray:
 	var head := PackedByteArray()
@@ -93,6 +93,6 @@ func verify():
 	assert(view.contacts.size()==3)
 	d.free()
 	preload("res://tests/contact_details.gd").run(root,preload("res://src/ui/friends.gd"),
-		preload("res://src/infra/network/driver/core_contacts.gd"),Proto)
+		preload("res://src/infra/network/core_contacts.gd"),Proto)
 	print("PASS contact driver ","native"," ",count)
 	quit()

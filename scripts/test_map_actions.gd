@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Codec = preload("res://src/infra/network/driver/proto.gd")
-const Wire = preload("res://src/infra/network/driver/wire.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
 
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
 	var sent := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		var raw := packet.duplicate()
@@ -99,7 +99,7 @@ func verify():
 	game.conditions.active.clear()
 	await scene.handle({"op":"world_travel","destination":1,"npc":3})
 	assert(panel.visible and game.seeking==3)
-	game.sprites.crowd.units = [[12,3,"Near",105,100,0,false],[18,3,"Far",200,100,0,false]]
+	game.stage.sprites.crowd.units = [[12,3,"Near",105,100,0,false],[18,3,"Far",200,100,0,false]]
 	assert(game.arrival(0)=={"npc":12})
 	await scene.handle({"op":"territories"})
 	assert(scene.ui.query_progress.waiting==50123)
@@ -111,9 +111,9 @@ func verify():
 	assert(driver.owners.size()==1 and driver.owners[0][2]=="Guild")
 	scene.ui.query_progress.finish(50123)
 	assert(not scene.ui.query_progress.visible)
-	game.travel = preload("res://src/game/world/travel.gd").new({"items":{},"common":[[1,2,360,300,110,100,100]]})
+	game.trip.links = preload("res://src/game/world/travel.gd").new({"items":{},"common":[[1,2,360,300,110,100,100]]})
 	await scene.handle({"op":"world_travel","destination":2})
-	assert(not panel.visible and game.trip.path==[1,2])
+	assert(not panel.visible and game.trip.itinerary.path==[1,2])
 	assert(scene.ui.chat.preview.text=="Tự tìm đường: [Field] -> [Village]")
 	driver.sent.clear()
 	check_quick_items(scene,driver)

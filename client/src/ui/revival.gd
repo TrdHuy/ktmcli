@@ -1,6 +1,6 @@
 extends ColorRect
 
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const Countdown = preload("countdown.gd")
 
 var panel := Panel.new()

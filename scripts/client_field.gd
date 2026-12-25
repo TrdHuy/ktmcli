@@ -63,7 +63,7 @@ func exercise():
 	for sex in [0,1]:
 		field.stamina({"sex":sex,"portrait":sex*1000,"values":[100,100,25],"limits":[100,100,100]})
 		assert(field.portrait==("Male_1" if sex==0 else "Female_1"))
-		assert(field.sprites.textures.has(field.portrait))
+		assert(field.stage.sprites.textures.has(field.portrait))
 		for flag in [true,false]:
 			field.armed = flag
 			field.striking = false

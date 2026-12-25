@@ -21,10 +21,3 @@ static func sample(job:Dictionary,count:int,looping:bool,dt:float,duration:=1.0)
 static func frame(job:Dictionary,point:Vector2,clip:Dictionary,index:int,ground:=false) -> Dictionary:
 	return {"effect":true,"point":point,"ground":ground,"rect":clip.frames[index],
 		"image":clip.image,"tint":Color(1,1,1,job.get("alpha",1.0))}
-
-static func enqueue(units:Array,effects:Array,origin:Vector2):
-	for effect in effects:
-		var point:Vector2 = origin+effect.point*Vector2(1,-1)
-		# Resolve the body layer relative to an actor at the same Y without moving the art.
-		point.y += -0.09 if effect.ground else 0.09
-		units.append([point,effect])

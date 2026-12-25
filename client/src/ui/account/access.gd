@@ -1,4 +1,4 @@
-extends Control
+extends "contract/access.gd"
 
 const Art = preload("controls.gd")
 const TABS := ["login","register","recover"]
@@ -79,10 +79,11 @@ func _ready():
 		link.add_theme_font_size_override("font_size",34)
 		link.pressed.connect(open.bind(TABS[i]))
 		links.add_child(link)
-	decorate(null)
+	decorate(null,null)
 
-func decorate(texture:Texture2D):
+func decorate(texture:Texture2D,letters:Texture2D) -> void:
 	sheet = texture
+	glyphs.sheet = letters
 	for input in entries.values():
 		Art.field(input,sheet)
 	Art.action(submit,sheet)
@@ -96,7 +97,10 @@ func select_tab(page:String):
 		Art.skin(button,sheet,Rect2(722 if active else 488,0,232,78))
 		button.add_theme_color_override("font_color",Color.GOLD if active else Color.WHITE)
 
-func layout(view:Vector2):
+func covering() -> bool:
+	return modal.visible
+
+func layout(view:Vector2) -> void:
 	size = view
 	modal.size = view
 	Art.layout(panel,view)
@@ -115,12 +119,17 @@ func open(page:String):
 	modal.show()
 	render({"page":page})
 
-func set_busy(value:bool):
+func set_busy(value:bool) -> void:
 	busy = value
 	for button in [submit,refresh,close]+links.get_children():
 		button.disabled = value
 	for input in entries.values():
 		input.editable = not value
+
+func drain() -> Array:
+	var result := events
+	events = []
+	return result
 
 func confirm():
 	request(mode)
@@ -149,7 +158,7 @@ func cancel():
 	mode = ""
 	events.append({"op":"access","action":"cancel","fields":{}})
 
-func render(result:Dictionary):
+func render(result:Dictionary) -> void:
 	feedback.text = "" if result.has("dialog") else result.get("error","")
 	if not result.has("page"):
 		return

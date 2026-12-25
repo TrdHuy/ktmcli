@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Registry = preload("actors/scene_objects.gd")
+const Registry = preload("scene_objects.gd")
 static var gathering_core := KtmGathering.new()
 
 var text := ""
@@ -64,4 +64,4 @@ func tick(now:int,code:int,hero:Vector2,points:Dictionary,busy:bool,terrain,orde
 	var rows := []
 	for row in Registry.matches(Registry.Kind.GATHER,Registry.Family.SPRITE,points,order):
 		rows.append([row[1],row[2],Vector2(row[4],row[5])])
-	return applied(gathering_core.tick(state(),now,code,hero,rows,busy,terrain.ground() if terrain else []))
+	return applied(gathering_core.tick(state(),now,code,hero,rows,busy,terrain.cells() if terrain else []))

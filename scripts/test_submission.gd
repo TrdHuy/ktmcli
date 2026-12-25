@@ -4,8 +4,8 @@ const Form = preload("res://src/ui/submission.gd")
 const Card = preload("res://src/ui/item_details.gd")
 const Rating = preload("res://src/game/item_details.gd")
 const Model = preload("res://src/game/submission.gd")
-const Packet = preload("res://src/infra/network/driver/submission.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Packet = preload("res://src/infra/network/submission.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	verify.call_deferred()

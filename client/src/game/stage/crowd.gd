@@ -1,6 +1,7 @@
 extends RefCounted
 
-var residents = preload("resident_opacity.gd").new()
+# NPCs, gathering points and areas: ID -> [depth, tint].
+var looks := {}
 var units := []
 var portals = preload("portals.gd").new()
 var clips := {}
@@ -71,8 +72,7 @@ func reset(playing:bool,markers:Dictionary,maps=null):
 		release_track(actor)
 	live = playing
 	units.clear()
-	residents.replace([],Time.get_ticks_msec())
-	residents.changes.clear()
+	looks = {}
 	moving = {}
 	fallen = {}
 	previous.clear()
@@ -84,7 +84,6 @@ func reset(playing:bool,markers:Dictionary,maps=null):
 func replace(data:Dictionary):
 	if live and data.has("units"):
 		units = data.units
-		residents.replace(units,Time.get_ticks_msec())
 
 # A new spawn can reuse the exact same ID and template in one scene tick.
 # Keep the shared clip, but never carry the old action or its last drawn pose.
@@ -98,7 +97,7 @@ func retire_npc(id:int,template:int):
 	release_track(actor)
 	previous.erase(actor)
 	watching.erase(id)
-	residents.active.erase(id)
+	looks.erase(id)
 
 # Both forms use the same timer. A newer turn replaces the prior turn
 # without advancing any other actor or overwriting its base direction.
@@ -147,7 +146,7 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 			var point:Vector2 = unit.point if unit else Vector2(row[3],row[4])
 			var pos := origin+point*Vector2(1,-1)
 			if area.has_point(pos):
-				var heading:int = unit.motion.facing if unit else row[5]
+				var heading:int = unit.facing if unit else row[5]
 				if not row[6] and row.size()==7 and row[1] is int and watching.has(row[0]):
 					heading = watching[row[0]].direction
 				if heading==-1:
@@ -168,14 +167,12 @@ func visible(area:Rect2,origin:Vector2) -> Array:
 				var depth:float = point.y
 				if row[1] is String:
 					depth = visual.get("depth",depth)
-				elif unit.has("conditions"):
-					depth = unit.conditions.opacity.depth
-				elif unit.has("opacity"):
-					depth = unit.opacity.depth
-				elif residents.active.has(row[0]):
-					depth = residents.active[row[0]].opacity.depth
-				items.append({"depth":depth,"trail":unit.dash.trail if unit.has("dash") else null,"key":key,"actor":actor,"pos":pos,"title":row[2] if row[2] is String else "",
-					"tint":visual.get("tint",Color.WHITE) if row[6] or row[1] is String else residents.tint(row[0]),"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
+				elif unit:
+					depth = unit.depth
+				elif looks.has(row[0]):
+					depth = looks[row[0]][0]
+				items.append({"depth":depth,"trail":unit.get("trail"),"key":key,"actor":actor,"pos":pos,"title":row[2] if row[2] is String else "",
+					"tint":visual.get("tint",Color.WHITE) if row[6] or row[1] is String else looks.get(row[0],[0.0,Color.WHITE])[1],"phase":visual.get("phase",-1.0),"hostile":row[6],"portal":row[1] is String})
 	return items
 
 func request_for(key:String) -> Dictionary:
@@ -262,11 +259,7 @@ func animate(items:Array,now:float,display:Array):
 			track.seen = tick
 			seen += 1
 		if not item.portal and item.get("prefs",display)[7]!=0:
-			if item.get("trail"):
-				var unit:Dictionary = moving.get(actor[0],{})
-				if unit.has("dash"):
-					unit.dash.stop_trail()
-				item.trail = null
+			item.trail = null
 			track.disabled = true
 			track.resume_stand = true
 			track.image = null

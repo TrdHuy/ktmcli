@@ -2,11 +2,11 @@ extends SceneTree
 
 const PanelScript = preload("res://src/ui/resource_bonus.gd")
 const Bonus = preload("res://src/ui/resource_bonus_state.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
-const Wire = preload("res://src/infra/network/driver/wire.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
 const Session = preload("res://src/infra/network/session.gd")
 
-class Transport extends "res://src/infra/network/driver/session.gd":
+class Transport extends "res://src/infra/network/driver.gd":
 	var sent := PackedByteArray()
 	func write_frame(packet:PackedByteArray) -> Error:
 		sent = packet

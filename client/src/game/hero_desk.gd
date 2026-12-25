@@ -77,7 +77,7 @@ func pose():
 		var key:String = field.wardrobe.select(wanted.skin,wanted.male,0,"NormalStand")
 		if key:
 			var frames:Array = field.wardrobe.cache[key]
-			desk.view("preview_pose",{"model":model,"poses":frames,"glow":Inspection.preview(frames,wanted.get("glow",{}))})
+			desk.view("preview_pose",{"model":model,"poses":frames,"glow":field.stage.glow_preview(frames,wanted.get("glow",{}))})
 			poses.erase(model)
 
 func team():

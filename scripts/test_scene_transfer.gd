@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
-class Sink extends "res://src/infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver.gd":
 	var packets := []
 	var fail := -1
 	func request(command:int,_body:String) -> PackedByteArray:
@@ -31,7 +31,7 @@ func check_gate_retry():
 	root.add_child(game)
 	game.map_id = 6
 	game.tables = {"maps":{"28":{"Level":0}}}
-	game.sprites.crowd.portals.reset(true,[[1,"gate",3030,4630,28,1,9110,1110,100]],game.tables.maps,0)
+	game.stage.sprites.crowd.portals.reset(true,[[1,"gate",3030,4630,28,1,9110,1110,100]],game.tables.maps,0)
 	var sink := Sink.new()
 	sink.active = true
 	sink.role_id = 9
@@ -57,7 +57,7 @@ func check_gate_retry():
 	sink.free()
 
 func verify():
-	const Identity = preload("res://src/infra/network/driver/sign_in.gd")
+	const Identity = preload("res://src/infra/network/sign_in.gd")
 	assert(Identity.device_fields("Android","SM-X236B")==["SM-X236B","SM-X236B"])
 	assert(Identity.device_fields("iOS","iPhone10,5")==["iPhone10,5","iPhone8Plus"])
 	assert(Identity.device_fields("iOS","iPhone10,2")==["iPhone10,2","iPhone8Plus"])
@@ -211,7 +211,7 @@ func check_resume(game):
 	assert(game.merchant.active and game.merchant.fight==1 and game.skill_buttons.mode==1)
 
 func check_gate_return():
-	var gates = preload("res://src/game/actors/portals.gd").new()
+	var gates = preload("res://src/game/stage/portals.gd").new()
 	var single := [[1,"A",0,10,1]]
 	gates.reset(true,single,null,0)
 	var first:Dictionary = gates.units[0][7]

@@ -8,10 +8,10 @@ extends SceneTree
 # Phần chơi thử cần gói nội dung out/http/v2; máy không có gói thì chỉ chạy phần không cần.
 const Game = preload("res://src/game/module.gd")
 const Data = preload("res://libs/gamedata/src/module.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
 const Frames = preload("res://tests/social_wire.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
 const ME := 200108
 # Hai bên đọc đồng hồ máy, nên mỗi khung dài đúng PERIOD và module chạy sau main.gd đúng LAG: mốc chờ nào cũng tới hạn ở
 # cùng một khung. PERIOD không chia hết các mốc 50, 100, 200 ms của game để không rơi đúng ranh giới.
@@ -24,7 +24,7 @@ const STEP := PERIOD/1000000.0
 const SWORD := 3748
 
 # Phiên mạng thật không có socket: gói tới do test đưa vào, gói gửi đi thì bỏ.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:

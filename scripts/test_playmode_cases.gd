@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Travel = preload("res://src/game/world/travel.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Updates = preload("res://src/infra/network/driver/updates.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Updates = preload("res://src/infra/network/updates.gd")
 const Hunt = preload("res://src/game/hunt.gd")
 
 func _initialize():
@@ -78,8 +78,8 @@ func portals() -> bool:
 	route.entered(2,74)
 	assert(route.loading)
 	route.entered(3,73)
-	assert(route.tick(graph,bag,52,Vector2.ZERO,false,3).is_empty())
-	assert(not route.tick(graph,bag,52,Vector2.ZERO,false,5).is_empty())
+	assert(route.tick(graph,bag.entries,52,Vector2.ZERO,false,3).is_empty())
+	assert(not route.tick(graph,bag.entries,52,Vector2.ZERO,false,5).is_empty())
 	route.path = [47,52]
 	route.entering(6,73)
 	route.stop()
@@ -87,7 +87,7 @@ func portals() -> bool:
 	var old := 0
 	for time in [10,20]:
 		assert(not route.start(graph,[],22,[55],0))
-		route.tick(graph,bag,22,Vector2(10,10),false,time)
+		route.tick(graph,bag.entries,22,Vector2(10,10),false,time)
 		var attempt := route.request_id(22,55)
 		assert(attempt>0 and attempt!=old)
 		if old:
@@ -102,7 +102,7 @@ func portals() -> bool:
 	return true
 
 func awards() -> bool:
-	var driver := preload("res://src/infra/network/driver/session.gd").new()
+	var driver := preload("res://src/infra/network/driver.gd").new()
 	driver.role_id = 73
 	var item := {1:73,2:73001,3:781,5:1,8:1,9:"1900-01-01 12$00$00"}
 	driver.inventory_frame(130,Proto.encode("add_goods_data",item))
@@ -206,8 +206,8 @@ func popup_touch() -> bool:
 	var pick = scene.contact_pick
 	var point := root.get_visible_rect().size/2
 	game.state = {"origin":point-Vector2(100,-100),"area":root.get_visible_rect()}
-	game.sprites.crowd.reset(true,{})
-	pick.generation = game.sprites.crowd.generation
+	game.stage.sprites.crowd.reset(true,{})
+	pick.generation = game.stage.sprites.crowd.generation
 	pick.residents = {7:{5:100,6:100}}
 	assert(pick.hit(game,point).id==7)
 	var panel := Panel.new()

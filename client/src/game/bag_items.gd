@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Dates = preload("math/values.gd")
+const Dates = preload("values.gd")
 static var bag_core := KtmBag.new()
 const ACTIONS := ["equip","use","discard","split","share"]
 const LABELS := {"equip":"Trang bị","use":"Sử dụng","discard":"Vứt bỏ","split":"Tách","share":"Quảng bá"}

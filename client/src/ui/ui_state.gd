@@ -96,8 +96,10 @@ func click_ready() -> bool:
 		return false
 	for node in [view.quick_items.picker,view.board.chart,view.welfare.panel,view.family.panel,view.friends.panel,
 			view.client_dialog,view.offline,view.challenge,view.revival,view.pin_box,view.chat.panel,view.people.panel,
-			view.team.dialog,view.access.modal]:
+			view.team.dialog]:
 		if node.visible:
 			return false
+	if view.access.covering():
+		return false
 	var open := nodes()
 	return not BLOCKING.any(func(key): return open[key].visible)

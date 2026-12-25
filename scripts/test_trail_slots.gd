@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Sprites = preload("res://src/game/actors/sprites.gd")
-const Trail = preload("res://src/game/actors/sprite_trail.gd")
+const Sprites = preload("res://src/game/stage/sprites.gd")
+const Trail = preload("res://src/game/stage/sprite_trail.gd")
 
 func _initialize():
 	check.call_deferred()
