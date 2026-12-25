@@ -10,7 +10,8 @@ var inventory_scroll:ScrollContainer
 # bag goes on. Unity draws no scroll bar here.
 const BAG := Rect2(618,14,736,680)
 var returns := VBoxContainer.new()
-var purse := preload("money_grid.gd").new(30)
+# UIShop.prefab: plain money on the first row, bound money below it.
+var purse := preload("money_grid.gd").new(30,[2,1,3,0])
 var sheet := {}
 var events := []
 
