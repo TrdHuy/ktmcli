@@ -77,6 +77,8 @@ python3 scripts/panel_compare.py --reference <ảnh chụp client Unity>
 
 `panel_compare.py` cần màn hình hoặc Xvfb. Script đặt ảnh Godot cạnh ảnh Unity và in độ lệch từng ô vào `out/panel-compare`. Không đưa ảnh này lên repo công khai.
 
+Danh sách cuộn dùng dòng mẫu có sẵn trong prefab: `add()` nhân bản một dòng, `clear()` bỏ các dòng đã thêm. Chữ dài thì dòng tự cao lên và đẩy các dòng sau xuống. Chữ ngoài danh sách thu nhỏ cho vừa ô.
+
 Bảng Nhân Vật trong game dùng khung này qua `client/src/ui/role_window.gd`. Gói thiếu bố cục hoặc thiếu node cần dùng thì `profile.gd` giữ bảng vẽ bằng code. `scripts/role_panel_capture.gd` mở chính client với một nhân vật giả, bấm qua các tab và chụp lại, không cần máy chủ game:
 
 ```sh
@@ -86,7 +88,7 @@ python3 scripts/serve.py &
     --ktm-origin=http://127.0.0.1:41980/ --out=<thư mục> --name=tablet
 ```
 
-Thêm `--watch` để chụp ở chế độ khán giả.
+Thêm `--watch` để chụp ở chế độ khán giả, `--big` để thử số dài nhất.
 
 Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.
 

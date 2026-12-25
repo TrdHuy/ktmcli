@@ -29,7 +29,7 @@ def adb(*args):
 ROLE_TAPS = {
     "info": (1687,315), "standing": (1687,465), "titles": (1687,615), "details": (1687,765),
     "reserve": (514,435), "change": (689,435), "face": (369,207), "close": (1599,118),
-    "points": (1076,779), "second-title": (1271,342), "set-title": (1465,938),
+    "points": (1279,305), "second-title": (1271,496), "set-title": (1475,934),
 }
 # Bottom-bar cell centers at the fixture's 1920x1080 resolution with no safe inset.
 BOTTOM_TAPS = {

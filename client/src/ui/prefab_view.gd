@@ -8,12 +8,19 @@ extends Control
 #       view.write("Frame/Role Info/Role Name/Background/Name Text","Tên")
 #
 # Đường dẫn là tên các node trong prefab, bỏ node gốc. Node cùng tên với anh em đứng trước có đuôi #2, #3.
+#
+# Danh sách cuộn: dòng mẫu là một node ẩn nằm trong phần cuộn. Mỗi lần gọi add() ra một bản sao có đường dẫn riêng.
+#   view.clear(LIST)
+#   var row := view.add(LIST+"/Item - Prefab")
+#   view.write(row+"/Name Text","Tên dài thì xuống dòng, dòng tự cao lên và đẩy các dòng sau xuống")
 
 # Viền chữ theo material mặc định của TextMesh Pro trong bản Unity (underlay 0.45, màu nâu đỏ sẫm).
 const RIM := Color(0.245,0,0)
 const RIM_SIZE := 0.18
 # Bố cục đo theo font hẹp của bản Unity. Font mặc định của Godot rộng hơn nên thu nhỏ lại cho vừa ô.
 const SUBSTITUTE_SCALE := 0.82
+# Chữ ghi lúc chạy mà dài hơn ô thì thu nhỏ dần, không nhỏ quá mức này.
+const SMALLEST := 0.6
 const ALIGN := {"left":HORIZONTAL_ALIGNMENT_LEFT,"center":HORIZONTAL_ALIGNMENT_CENTER,"right":HORIZONTAL_ALIGNMENT_RIGHT,
 	"fill":HORIZONTAL_ALIGNMENT_FILL,"top":VERTICAL_ALIGNMENT_TOP,"middle":VERTICAL_ALIGNMENT_CENTER,"bottom":VERTICAL_ALIGNMENT_BOTTOM}
 const GROW := {"left":GROW_DIRECTION_END,"center":GROW_DIRECTION_BOTH,"right":GROW_DIRECTION_BEGIN,"fill":GROW_DIRECTION_END,
@@ -28,6 +35,12 @@ var nodes := {}                                             # đường dẫn �
 var buttons := {}                                           # đường dẫn → Button của node bấm được
 var tints := {}                                             # đường dẫn → màu nhân thêm theo trạng thái nút
 var white:Texture2D
+var scrolls := {}                                           # đường dẫn khung nhìn hoặc phần cuộn → dữ liệu ScrollRect
+var rows := {}                                              # đường dẫn phần cuộn → đường dẫn các dòng đã thêm
+var texts := {}                                             # đường dẫn dòng → đường dẫn các chữ trong dòng
+var groups := {}                                            # đường dẫn ToggleGroup → ButtonGroup
+var fresh := []                                             # node vừa dựng, chưa nối trạng thái
+var added := 0
 
 func build(panel:Dictionary) -> bool:
 	if not nodes.is_empty() or not panel.get("root") is Dictionary or not panel.get("sheet") is Texture2D:
@@ -45,8 +58,7 @@ func build(panel:Dictionary) -> bool:
 	size = canvas
 	for child in panel.root.get("children",[]):
 		grow(child,"",self,canvas,false)
-	for path in specs:
-		connect_states(path,specs[path])
+	settle()
 	return true
 
 # Khung tham chiếu luôn nằm trọn trong màn hình, phần dư chia đều qua các mốc neo của prefab.
@@ -85,6 +97,7 @@ func write(path:String,value:String,tint=null):
 	if node is Label:
 		node.text = value
 		node.add_theme_color_override("font_color",color)
+		squeeze(path)
 	else:
 		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]])
 
@@ -98,6 +111,54 @@ func seat(path:String,node:Control):
 func turn(path:String,on:bool):
 	buttons[path].set_pressed_no_signal(on)
 	flip(on,specs[path].toggle)
+
+# Bật hoặc khóa một nút, đổi màu như Selectable của Unity.
+func enable(path:String,on:bool):
+	buttons[path].disabled = not on
+	rest(path)
+
+# Thêm một dòng vào danh sách bằng cách nhân bản node mẫu, trả về đường dẫn của bản sao.
+func add(template:String) -> String:
+	added += 1
+	var list := template.get_base_dir()
+	var row := "%s@%d"%[template,added]
+	var spec:Dictionary = moved(specs[template],template,row)
+	spec.name = row.get_file()
+	spec.erase("hidden")
+	grow(spec,list,nodes[list],nodes[list].size,false)
+	texts[row] = fresh.filter(func(path): return specs[path].has("text"))
+	for path in texts[row]:
+		if nodes[path] is Label:
+			nodes[path].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			nodes[path].clip_text = false
+		if path.get_base_dir()==row:                         # chữ cao theo dòng, không tràn lên dòng trước
+			var box:Array = specs[path].rect
+			nodes[path].set_anchor_and_offset(SIDE_BOTTOM,1,box[1]+box[3]-specs[row].rect[3])
+			nodes[path].set_anchor_and_offset(SIDE_TOP,0,box[1])
+		nodes[path].minimum_size_changed.connect(raise.bind(row))
+	settle()
+	raise(row)
+	rows[list] = rows.get(list,[])+[row]
+	return row
+
+# Bỏ mọi dòng đã thêm vào một danh sách. Vị trí cuộn giữ nguyên nếu thêm lại đủ dòng ngay sau đó.
+func clear(list:String):
+	for row in rows.get(list,[]):
+		for path in buttons:
+			if path==row or path.begins_with(row+"/"):
+				buttons[path].button_group = null            # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
+		nodes[list].remove_child(nodes[row])
+		nodes[row].queue_free()
+		texts.erase(row)
+		for known in [specs,nodes,buttons]:
+			for path in known.keys():
+				if path==row or path.begins_with(row+"/"):
+					known.erase(path)
+	rows.erase(list)
+
+# Khung cuộn chứa danh sách này.
+func scroller(list:String) -> ScrollContainer:
+	return nodes[scrolls[list].viewport]
 
 # Thanh máu, nội lực, thể lực: ratio từ 0 đến 1.
 func fill(path:String,ratio:float):
@@ -114,9 +175,13 @@ func open_tab(path:String,index:int):
 
 func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool):
 	var path:String = above+"/"+spec.name if above else spec.name
-	var node := visual(spec)
+	if spec.has("scroll"):
+		scrolls[spec.scroll.viewport] = spec.scroll
+		scrolls[spec.scroll.content] = spec.scroll
+	var node := scroll_part(path,spec) if scrolls.has(path) else visual(spec)
 	specs[path] = spec
 	nodes[path] = node
+	fresh.append(path)
 	node.name = str(spec.name).validate_node_name()
 	node.visible = not spec.get("hidden",false)
 	node.clip_contents = spec.get("clip",false)
@@ -127,9 +192,15 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 	for side in [SIDE_RIGHT,SIDE_BOTTOM,SIDE_LEFT,SIDE_TOP]:       # mốc trái không được vượt mốc phải
 		node.set_anchor(side,anchor[side],false,false)
 		node.set_offset(side,edges[side]-anchor[side]*extent[side%2])
+	var listed:bool = scrolls.has(above) and scrolls[above].content==above
+	if listed:                                               # dòng của danh sách: phần cuộn tự xếp chỗ
+		node.custom_minimum_size.y = rect.size.y
+	inside = inside or listed
 	var active := spec.has("button") or spec.has("toggle")
 	# Hình trong một nút nhường chạm cho nút đó. Hình còn lại chặn chạm xuống phía dưới như Image của Unity.
 	node.mouse_filter = MOUSE_FILTER_STOP if spec.has("image") and not (active or inside or spec.get("through",false)) else MOUSE_FILTER_IGNORE
+	if node is ScrollContainer:
+		node.mouse_filter = MOUSE_FILTER_STOP                # nhận kéo ở cả khoảng trống giữa các dòng
 	if active:
 		var button := Button.new()
 		button.flat = true
@@ -137,11 +208,54 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 		for state in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 			button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 		button.disabled = spec.get("button",spec.get("toggle")).get("disabled",false)
+		if inside:
+			button.mouse_filter = MOUSE_FILTER_PASS          # kéo bắt đầu từ nút vẫn cuộn được danh sách
+		var group:String = spec.get("toggle",{}).get("group","")
+		if group:
+			if not groups.has(group):
+				groups[group] = ButtonGroup.new()
+			button.button_group = groups[group]
 		node.add_child(button)
 		button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		buttons[path] = button
 	for child in spec.get("children",[]):
 		grow(child,path,node,rect.size,inside or active)
+
+# Khung nhìn và phần cuộn của một ScrollRect. unity_prefab.py chỉ cho qua danh sách xếp dọc, không lề.
+func scroll_part(path:String,spec:Dictionary) -> Control:
+	if path==scrolls[path].content:
+		var column := VBoxContainer.new()
+		column.size_flags_horizontal = SIZE_EXPAND_FILL
+		column.add_theme_constant_override("separation",roundi(spec.get("flow",{}).get("gap",0)))
+		return column
+	var frame := ScrollContainer.new()
+	frame.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	frame.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	frame.scroll_deadzone = 8
+	return frame
+
+# Bản sao của dữ liệu một node, các đường dẫn trỏ vào chính nó đổi theo tên mới.
+static func moved(value,from:String,to:String):
+	if value is Dictionary:
+		var result := {}
+		for key in value:
+			result[key] = moved(value[key],from,to)
+		return result
+	if value is Array:
+		return value.map(func(item): return moved(item,from,to))
+	if value is String and (value==from or value.begins_with(from+"/")):
+		return to+value.substr(from.length())
+	return value
+
+# Dòng cao thêm đúng phần chữ vượt ô, để dòng sau không đè lên.
+func raise(row:String):
+	if not nodes.has(row):
+		return
+	var extra := 0.0
+	for path in texts.get(row,[]):
+		if nodes[path].visible:
+			extra = maxf(extra,nodes[path].get_combined_minimum_size().y-specs[path].rect[3])
+	nodes[row].custom_minimum_size.y = specs[row].rect[3]+extra
 
 func visual(spec:Dictionary) -> Control:
 	if spec.has("text"):
@@ -173,7 +287,7 @@ func words(text:Dictionary) -> Control:
 		letters = FontVariation.new()
 		letters.base_font = face
 		letters.variation_embolden = 0.6
-	var letter_size := roundi(text.size*(1.0 if face else SUBSTITUTE_SCALE))
+	var letter_size := letter_size(text)
 	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",letter_size)
 	if letters:
 		node.add_theme_font_override("normal_font" if rich else "font",letters)
@@ -197,6 +311,26 @@ func words(text:Dictionary) -> Control:
 		node.text = text.value
 	return node
 
+func letter_size(text:Dictionary) -> int:
+	return roundi(text.size*(1.0 if face else SUBSTITUTE_SCALE))
+
+# Thu nhỏ chữ vừa ghi cho vừa ô. Chữ trong danh sách được xuống dòng, vì dòng tự cao lên.
+func squeeze(path:String):
+	var node:Label = nodes[path]
+	var text:Dictionary = specs[path].text
+	var font := node.get_theme_font("font")
+	var normal := letter_size(text)
+	var tall:bool = scrolls.keys().any(func(list): return path.begins_with(list+"/"))
+	var room := Vector2(specs[path].rect[2],maxf(specs[path].rect[3],font.get_height(normal)))
+	var size_now := normal
+	while size_now>ceili(normal*SMALLEST):
+		var need := font.get_multiline_string_size(node.text,HORIZONTAL_ALIGNMENT_LEFT,room.x if text.wrap or tall else -1.0,size_now)
+		if need.x<=room.x+0.5 and (tall or need.y<=room.y+0.5):
+			break
+		size_now -= 1
+	node.add_theme_font_size_override("font_size",size_now)
+	node.add_theme_constant_override("outline_size",roundi(size_now*RIM_SIZE))
+
 func spell(node:RichTextLabel,text:Dictionary,runs:Array):
 	var style:Array = text.get("style",[])
 	node.clear()
@@ -208,6 +342,11 @@ func spell(node:RichTextLabel,text:Dictionary,runs:Array):
 		node.push_color(shade(run[1]))
 		node.add_text(run[0])
 		node.pop()
+
+func settle():
+	for path in fresh:
+		connect_states(path,specs[path])
+	fresh = []
 
 func connect_states(path:String,spec:Dictionary):
 	if spec.has("slider"):
@@ -222,18 +361,28 @@ func connect_states(path:String,spec:Dictionary):
 	var state:Dictionary = spec.get("button",spec.get("toggle"))
 	if state.has("tint"):
 		button.button_down.connect(dye.bind(state.tint,"pressed"))
-		button.button_up.connect(dye.bind(state.tint,"normal"))
-		dye(state.tint,"disabled" if button.disabled else "normal")
+		button.button_up.connect(rest.bind(path))
+		rest(path)
 	if spec.has("toggle"):
 		button.toggled.connect(flip.bind(state))
-		button.set_pressed_no_signal(state.on)
-		flip(state.on,state)
+		var on:bool = state.on and not button.button_group   # nhóm chỉ có một nút bật, bên gọi chọn bằng turn()
+		button.set_pressed_no_signal(on)
+		flip(on,state)
 
 func flip(on:bool,state:Dictionary):
 	if state.has("swap"):
 		show_sprite(state.swap.target,state.swap.on if on else state.swap.off)
 	if state.has("mark"):
 		nodes[state.mark].visible = on
+		if state.get("tint",{}).get("target")==state.mark:
+			dye(state.tint,"pressed" if on else "normal")    # Selectable đang chọn giữ màu đậm
+
+# Màu của nút khi không ai chạm vào.
+func rest(path:String):
+	var state:Dictionary = specs[path].get("button",specs[path].get("toggle"))
+	if state.has("tint"):
+		var on:bool = specs[path].has("toggle") and buttons[path].button_pressed and state.get("mark")==state.tint.target
+		dye(state.tint,"disabled" if buttons[path].disabled else ("pressed" if on else "normal"))
 
 func dye(tint:Dictionary,state:String):
 	var spec:Dictionary = specs[tint.target]

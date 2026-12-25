@@ -11,6 +11,8 @@ var repair := Button.new()
 var locked := false
 var last_vitals := [null,null,null]
 var last_energy := []
+# Bảng dựng từ prefab (role_window.gd). Khi có, các Control ở đây bị ẩn và chỉ giữ trạng thái.
+var window:Control
 var descriptions := {}
 var properties := {}
 var tags := RegEx.create_from_string("<[a-zA-Z/].*?>")
@@ -71,6 +73,8 @@ func reset():
 	balance.show()
 	balance.text = ""
 	fields.text = ""
+	if window:
+		window.clear_stats()
 	properties = {}
 	descriptions = {}
 	clear_entries()
@@ -78,6 +82,8 @@ func reset():
 func clear_entries():
 	for child in entries.get_children():
 		child.free()
+	if window:
+		window.clear_properties()
 	extra.scroll_vertical = 0
 
 func toggle():
@@ -100,6 +106,8 @@ func display(stats:Dictionary):
 	for i in range(0,TITLES.size(),2):
 		lines.append("%s  %d     %s  %d"%[TITLES[i],stats[i+1],TITLES[i+1],stats[i+2]])
 	fields.text = "\n".join(lines)
+	if window:
+		window.show_stats(stats)
 
 func refresh(vitals:Dictionary,energy:Array,symbols:Dictionary):
 	descriptions = symbols.get("ids",{})
@@ -108,6 +116,8 @@ func refresh(vitals:Dictionary,energy:Array,symbols:Dictionary):
 	if energy.size()>=2 and last_energy!=energy:
 		last_energy = energy.duplicate()
 		balance.text = "Tinh lực  %d     Hoạt lực  %d"%[energy[1],energy[0]]
+		if window:
+			window.show_energy(energy[1],energy[0])
 	if vitals.is_empty():
 		return
 	for i in 3:
@@ -118,6 +128,8 @@ func refresh(vitals:Dictionary,energy:Array,symbols:Dictionary):
 			last_vitals[i] = state
 			bars[i].value = float(current)/limit
 			bars[i].get_child(0).text = "%s   %d/%d"%[HEADERS[i],current,limit]
+			if window:
+				window.show_bar(i,current,limit)
 
 func description(id:int) -> String:
 	var record:Dictionary = descriptions.get(str(id),{})
@@ -141,3 +153,5 @@ func build_entries():
 		row.add_child(title)
 		row.add_child(value)
 		entries.add_child(row)
+		if window:
+			window.add_property(title.text,value.text)

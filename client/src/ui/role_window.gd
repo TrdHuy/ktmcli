@@ -1,6 +1,6 @@
 extends "prefab_view.gd"
-# Khung bảng Nhân Vật theo prefab UIRoleInfo: phần đầu bảng, cột trang bị và bốn tab. File này chỉ biết tên node và
-# cách hiện dữ liệu. profile.gd nối nút bấm và đặt các phần có sẵn vào đúng vùng.
+# Bảng Nhân Vật theo prefab UIRoleInfo: phần đầu bảng, cột trang bị và bốn tab. File này chỉ biết tên node và cách hiện
+# dữ liệu. Trạng thái nằm ở role_details.gd, standing.gd, titles.gd, profile_gear.gd; profile.gd nối nút bấm.
 
 const HEAD := "Frame/Role Info/"
 const GEAR := "Frame/Role Equip Info/Equip Info/"
@@ -26,6 +26,40 @@ const PAGES := {
 	"standing":TABS+"/Contents/UIRoleInfo_Reputes",
 	"titles":TABS+"/Contents/UIRoleInfo_Titles",
 	"details":TABS+"/Contents/UIRoleInfo_OtherAttributes"}
+# Tab Nhân Vật. STATS theo thứ tự trường của gói 50001, bắt đầu từ trường 1.
+const INFO := PAGES.info+"/"
+const PLUS := INFO+"Remain Point Box/Button Open Role Remain Point Frame"
+const STATS := [INFO+"Remain Point Box/Remain Point Text",
+	INFO+"Properties/Left Side/Damage Box/Image/Damage Text",
+	INFO+"Properties/Left Side/Crit Atk Box/Image/Crit Atk Text",
+	INFO+"Properties/Left Side/Move Speed Box/Image/Move Speed Text",
+	INFO+"Properties/Left Side/Atk Speed Box/Image/Atk Speed Text",
+	INFO+"Properties/Left Side/Hit Box/Image/Hit Text",
+	INFO+"Properties/Left Side/Dodge Box/Image/Dodge Text",
+	INFO+"Properties/Right Side/Physical Def Box/Image/Physical Def Text",
+	INFO+"Properties/Right Side/Poison Res Box/Image/Poison Res Text",
+	INFO+"Properties/Right Side/Lightning Res Box/Image/Lightning Res Text",
+	INFO+"Properties/Right Side/Ice Res Box/Image/Ice Res Text",
+	INFO+"Properties/Right Side/Fire Res Box/Image/Fire Res Text"]
+const BARS := [INFO+"Base Attributes/HP Box/HP Bar",INFO+"Base Attributes/MP Box/MP Bar",
+	INFO+"Base Attributes/Vitality Box/Vitality Bar"]
+const BAR_TEXTS := [BARS[0]+"/HP Text",BARS[1]+"/MP Text",BARS[2]+"/Vitality Text"]
+const ENERGY := INFO+"Base Attributes/Energy and Potential Box/Energy Box/Input Background/Energy Text"
+const POTENTIAL := INFO+"Base Attributes/Energy and Potential Box/Potential Box/Input Background/Potential Text"
+# Ba tab còn lại, mỗi tab có một danh sách cuộn với dòng mẫu.
+const REPUTES := PAGES.standing+"/Scroll View/Viewport/Content"
+const CAMP := REPUTES+"/Category Prefab"
+const REPUTE := REPUTES+"/Repute Prefab"
+const TITLES := PAGES.titles+"/Scroll View/Viewport/Content"
+const TITLE := TITLES+"/Toggle Item - Prefab"
+const ABOUT := PAGES.titles+"/Title Description Box/Description Text"
+const CHOICE := PAGES.titles+"/Title Description Box/Select As Current Title Box"
+const CONFIRM := CHOICE+"/Button Select As Current Title"
+const PROPERTIES := PAGES.details+"/Scroll View/Viewport/Content"
+const PROPERTY := PROPERTIES+"/Property Box Prefab"
+const ROW_TEXTS := [CAMP+"/Toggle Name Text",REPUTE+"/Repute Name Text",REPUTE+"/Repute Level Text",
+	REPUTE+"/Repute Exp Text",TITLE+"/Title Text",TITLE+"/Mark Current Title",PROPERTY+"/Property Name Text",
+	PROPERTY+"/Property Value Text"]
 # Cùng thứ tự với POSITIONS của role_preview.gd, tức vị trí trang bị của máy chủ.
 const SLOTS := ["Equip Hat","Equip Armor","Equip Belt","Equip Weapon","Equip Shoe","Equip Wristband","Equip Amulet",
 	"Equip Ring","Equip Necklace","Equip Aromatic Handbag","Equip Horse","Equip Mask","Equip Book","Equip Trap",
@@ -47,19 +81,22 @@ func build(panel:Dictionary) -> bool:
 		for part in SLOT_DATA:
 			if at(GEAR+slot+part):
 				at(GEAR+slot+part).hide()
-	for path in PAGES.values():
-		for child in at(path).get_children():
-			child.hide()
+	clear_stats()
+	write(ABOUT,"")
 	open_page("info")
 	return true
 
 # Gói nội dung có thể đi trước hoặc sau client. Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
 func complete() -> bool:
-	var texts := FIELDS.values()+SLOTS.map(func(slot): return GEAR+slot+SLOT_CAPTION)
-	var areas := PAGES.values()+SLOTS.map(func(slot): return GEAR+slot)+[MODEL,FACE_IMAGE]
+	var words := FIELDS.values()+SLOTS.map(func(slot): return GEAR+slot+SLOT_CAPTION)+STATS+BAR_TEXTS+ROW_TEXTS \
+		+[ENERGY,POTENTIAL,ABOUT]
+	var areas := PAGES.values()+SLOTS.map(func(slot): return GEAR+slot)+[MODEL,FACE_IMAGE,CHOICE]
 	var tabs:Array = specs.get(TABS,{}).get("tabs",[]).map(func(tab): return tab.content)
-	return texts.all(func(path): return specs.get(path,{}).has("text")) and areas.all(func(path): return nodes.has(path)) \
-		and [CLOSE,FACE,CHANGE,RESERVE].all(func(path): return buttons.has(path)) and specs[RESERVE].has("toggle") \
+	return words.all(func(path): return specs.get(path,{}).has("text")) and areas.all(func(path): return nodes.has(path)) \
+		and [CLOSE,FACE,CHANGE,RESERVE,PLUS,CONFIRM,TITLE].all(func(path): return buttons.has(path)) \
+		and [RESERVE,TITLE].all(func(path): return specs[path].has("toggle")) \
+		and BARS.all(func(path): return specs.get(path,{}).has("slider")) \
+		and [REPUTES,TITLES,PROPERTIES].all(func(path): return scrolls.has(path)) \
 		and PAGES.values().all(func(path): return path in tabs)
 
 func open_tab(path:String,index:int):
@@ -100,3 +137,64 @@ func show_face(texture:Texture2D):
 
 func show_caption(slot:int,on:bool):
 	at(GEAR+SLOTS[slot]+SLOT_CAPTION).visible = on
+
+# UIRoleInfo_PropertiesTab: Tiềm năng, 11 chỉ số, ba thanh và Tinh lực, Hoạt lực.
+func show_stats(stats:Dictionary):
+	for i in STATS.size():
+		write(STATS[i],str(stats[i+1]))
+
+func show_bar(index:int,current:int,limit:int):
+	write(BAR_TEXTS[index],"%d/%d"%[current,limit])
+	fill(BARS[index],float(current)/limit)
+
+func show_energy(energy:int,potential:int):
+	write(ENERGY,str(energy))
+	write(POTENTIAL,str(potential))
+
+func clear_stats():
+	for path in STATS+BAR_TEXTS+[ENERGY,POTENTIAL]:
+		write(path,"")
+	for path in BARS:
+		fill(path,0)
+
+# UIRoleInfo_ReputesTab: mỗi nhóm một dòng, dưới là các danh vọng đang có. Unity không thu gọn nhóm.
+# groups: [{"name", "rows": [{"name","level","progress"}]}]
+func show_reputes(groups:Array):
+	clear(REPUTES)
+	for group in groups:
+		write(add(CAMP)+"/Toggle Name Text",group.name)
+		for entry in group.rows:
+			var row := add(REPUTE)
+			write(row+"/Repute Name Text",entry.name)
+			write(row+"/Repute Level Text",str(entry.level))
+			write(row+"/Repute Exp Text",entry.progress)
+
+# UIRoleInfo_TitlesTab. titles: [{"name","current"}]. Trả về nút của từng dòng để bên gọi nối vào việc chọn.
+func show_titles(titles:Array) -> Array:
+	clear(TITLES)
+	var found := []
+	for title in titles:
+		var row := add(TITLE)
+		write(row+"/Title Text",title.name)
+		at(row+"/Mark Current Title").visible = title.current
+		raise(row)
+		found.append(press(row))
+	return found
+
+func show_title(index:int,about:String,confirm:Dictionary):
+	var known:Array = rows.get(TITLES,[])
+	if index>=0 and index<known.size():
+		press(known[index]).button_pressed = true
+	write(ABOUT,about)
+	at(CHOICE).visible = not confirm.locked
+	at(CONFIRM).visible = confirm.shown
+	enable(CONFIRM,confirm.enabled)
+
+# UIRoleInfo_AttributesTab.Build: mỗi lần mở lại tab thì thêm một lượt dòng.
+func add_property(title:String,value:String):
+	var row := add(PROPERTY)
+	write(row+"/Property Name Text",title)
+	write(row+"/Property Value Text",value)
+
+func clear_properties():
+	clear(PROPERTIES)

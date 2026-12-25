@@ -509,7 +509,17 @@ def layout(prefab, canvas, sprite_size, logic=()):
         found = by_object.get(key) or by_part.get(key)
         return None if found is None else found.path
 
-    return export(prefab, root, path_of)
+    tree = export(prefab, root, path_of)
+    found = dict(walk(tree))
+    for path, node in found.items():
+        # prefab_view.gd mới dựng được danh sách cuộn dọc, xếp thành cột, không lề.
+        if "scroll" in node:
+            content = found.get(node["scroll"]["content"], {})
+            flow = content.get("flow", {})
+            if (node["scroll"]["axes"] != [False, True] or node["scroll"]["viewport"] not in found
+                    or flow.get("kind") != "column" or any(flow["padding"])):
+                prefab.report(path, "ScrollRect không phải danh sách cuộn dọc xếp thành cột, không lề")
+    return tree
 
 
 def describe(prefab, node):

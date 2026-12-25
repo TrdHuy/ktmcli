@@ -19,6 +19,16 @@ func text(value:String,extra:={}) -> Dictionary:
 func tint(target:String) -> Dictionary:
 	return {"target":target,"normal":[1,1,1,1],"pressed":[0.5,0.5,0.5,1],"disabled":[1,1,1,0.5]}
 
+const ITEM := "Frame/List/View/Items/Item"
+
+# Dòng mẫu của một danh sách chọn một: nút, nền khi được chọn và chữ.
+func item() -> Dictionary:
+	return {"name":"Item","rect":[0,0,200,40],"hidden":true,"children":[
+		{"name":"Glow","rect":[0,0,200,40],"anchor":[0,0,1,1],"image":{"color":[1,1,1,0.5]}},
+		{"name":"Name","rect":[10,0,100,40],"anchor":[0,0,0,1],"text":text("mẫu",{"wrap":true})}],
+		"toggle":{"on":true,"mark":ITEM+"/Glow","group":"Frame/List/View/Items",
+			"tint":{"target":ITEM+"/Glow","normal":[1,1,1,0],"pressed":WHITE,"disabled":[1,1,1,0]}}}
+
 func panel() -> Dictionary:
 	var tab := func(name:String,y:int): return {"name":name,"rect":[600,y,50,40],"anchor":[1,0,1,0],"toggle":{"on":false,"tint":tint("Frame/"+name+"/Face")},
 		"children":[{"name":"Face","rect":[0,0,50,40],"image":{"sprite":"art/off","color":WHITE}}]}
@@ -34,6 +44,9 @@ func panel() -> Dictionary:
 			tab.call("One",0),tab.call("Two",50),
 			{"name":"Page 1","rect":[0,200,100,100],"hidden":true},
 			{"name":"Page 2","rect":[0,200,100,100],"hidden":true},
+			{"name":"List","rect":[300,200,200,100],"scroll":{"viewport":"Frame/List/View","content":"Frame/List/View/Items","axes":[false,true]},
+				"children":[{"name":"View","rect":[0,0,200,100],"anchor":[0,0,1,1],"clip":true,"children":[
+					{"name":"Items","rect":[0,0,200,0],"anchor":[0,0,1,0],"flow":{"kind":"column","padding":[0,0,0,0],"gap":6.0},"children":[item()]}]}]},
 			{"name":"Cell","rect":[0,0,10,10]},
 			{"name":"Cell#2","rect":[20,0,10,10],"raw":{"color":WHITE}}]}
 	return {"root":{"name":"Root","rect":[0,0,1000,500],"children":[
@@ -66,9 +79,11 @@ func run():
 	missing()
 	await shape()
 	await states()
+	await lists()
+	numbers()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
 	if failures==0:
-		print("PASS prefab view, optional content, lookup, scaling, tabs and text")
+		print("PASS prefab view, optional content, lookup, scaling, tabs, text and scrolling lists")
 	quit(failures)
 
 # Gói cũ và gói hỏng không được làm hỏng lượt tải.
@@ -154,4 +169,52 @@ func states():
 		root.push_input(event,true)
 	check(pressed[0]==1 and view.at("Frame/Page 1").visible,"tap reaches the tab")
 	check(view.at("Shade").mouse_filter==Control.MOUSE_FILTER_STOP,"background blocks taps")
+	view.free()
+
+func lists():
+	const LIST := "Frame/List/View/Items"
+	var view := built()
+	view.layout(Vector2(root.size))
+	check(view.scroller(LIST) is ScrollContainer and not view.at(ITEM).visible,"template stays hidden")
+	var rows := []
+	for i in 6:
+		rows.append(view.add(ITEM))
+		view.write(rows[i]+"/Name","Dòng dài phải xuống nhiều hàng mới đủ chỗ" if i==1 else "Ngắn")
+	await process_frame
+	await process_frame
+	check(view.at(ITEM+"/Name").text=="mẫu" and view.at(rows[0]+"/Name").text=="Ngắn","a copy does not touch its template")
+	var heights := rows.map(func(row): return view.at(row).size.y)
+	check(heights[0]==40 and heights[1]>40 and view.at(rows[1]+"/Name").size.y==heights[1],"long text makes its row taller %s"%[heights])
+	for i in range(1,6):
+		check(is_equal_approx(view.at(rows[i]).position.y,view.at(rows[i-1]).position.y+heights[i-1]+6),"row %d follows the previous one"%i)
+	view.write(rows[1]+"/Name","Ngắn")
+	await process_frame
+	await process_frame
+	check(view.at(rows[1]).size.y==40,"row shrinks back")
+	# Nhóm chỉ có một dòng được chọn, và dòng đó giữ nền đậm sau khi nhả tay.
+	var glow := func(): return rows.map(func(row): return view.at(row+"/Glow").visible and view.at(row+"/Glow").self_modulate.a==0.5)
+	check(not glow.call().has(true),"nothing is chosen at first")
+	for i in [2,0,0]:
+		view.press(rows[i]).button_down.emit()
+		view.press(rows[i]).button_pressed = true
+		view.press(rows[i]).button_up.emit()
+		check(glow.call().find(true)==i and glow.call().count(true)==1,"only row %d is chosen"%i)
+	view.enable(rows[3],false)
+	check(view.press(rows[3]).disabled and view.at(rows[3]+"/Glow").self_modulate.a==0,"disabled tint")
+	view.clear(LIST)
+	check(view.at(rows[0])==null and view.press(rows[0])==null and view.at(ITEM)!=null and view.at(LIST).get_child_count()==1,"clear keeps the template")
+	var again := view.add(ITEM)
+	check(again not in rows and view.at(again).visible,"add after clear")
+	view.free()
+
+# Chữ một dòng dài hơn ô thì thu nhỏ, ghi chữ ngắn lại thì về cỡ cũ.
+func numbers():
+	var view := built()
+	view.write("Frame/Title","1".repeat(12))
+	var usual:int = view.at("Frame/Title").get_theme_font_size("font_size")
+	view.write("Frame/Title","1".repeat(26))
+	var small:int = view.at("Frame/Title").get_theme_font_size("font_size")
+	check(small<usual and small>=int(usual*View.SMALLEST) and view.at("Frame/Title").get_minimum_size().x<=300,"long number shrinks %d %d"%[usual,small])
+	view.write("Frame/Title","12")
+	check(view.at("Frame/Title").get_theme_font_size("font_size")==usual,"short number returns to its size")
 	view.free()

@@ -13,6 +13,21 @@ class Dressed extends "res://src/ui/profile.gd":
 		super()
 		dress(plan)
 
+# Hai phần có sẵn, nối vào khung mới như profile.gd làm, để chạy lại bài test hành vi của chúng.
+class FramedTitles extends "res://src/ui/titles.gd":
+	func _ready():
+		super()
+		window = Frame.new()
+		window.build(Dressed.plan)
+		add_child(window)
+
+class FramedStanding extends "res://src/ui/standing.gd":
+	func _ready():
+		super()
+		window = Frame.new()
+		window.build(Dressed.plan)
+		add_child(window)
+
 func _initialize():
 	run.call_deferred()
 
@@ -40,6 +55,42 @@ func put(tree:Dictionary,path:String,node:Dictionary):
 	node.name = names[-1]
 	node.children = node.get("children",[])
 	parent.children.append(node)
+
+# Nội dung bốn tab: chỉ số ở tab đầu, danh sách cuộn với dòng mẫu ở ba tab còn lại.
+func contents(tree:Dictionary):
+	put(tree,Frame.PLUS,{"rect":[0,0,750,60],"button":{},"children":[picture("Background",[690,0,60,60])]})
+	put(tree,Frame.STATS[0],words("",[190,0,400,50]))
+	for i in range(1,12):
+		put(tree,Frame.STATS[i],words("",[370*(i/7),300+(i%7)*60,180,50]))
+	for i in 3:
+		put(tree,Frame.BARS[i],{"rect":[190,70+i*60,500,40],"slider":{"fill":Frame.BARS[i]+"/Fill","value":1.0},
+			"children":[picture("Fill",[0,0,500,40],{"anchor":[0,0,1,1]})]})
+		put(tree,Frame.BAR_TEXTS[i],words("",[0,0,500,40]))
+	put(tree,Frame.ENERGY,words("",[100,250,160,50]))
+	put(tree,Frame.POTENTIAL,words("",[450,250,160,50]))
+	for list in [Frame.REPUTES,Frame.TITLES,Frame.PROPERTIES]:
+		var view:String = list.get_base_dir()
+		put(tree,view.get_base_dir(),{"rect":[0,100,750,400],"scroll":{"content":list,"viewport":view,"axes":[false,true]}})
+		put(tree,view,{"rect":[0,0,750,400],"anchor":[0,0,1,1],"clip":true})
+		put(tree,list,{"rect":[0,0,750,0],"anchor":[0,0,1,0],"flow":{"kind":"column","padding":[0,0,0,0],"gap":5.0}})
+	for row in [[Frame.CAMP,50],[Frame.REPUTE,45],[Frame.PROPERTY,60]]:
+		put(tree,row[0],{"rect":[0,0,750,row[1]],"hidden":true})
+	put(tree,Frame.TITLE,{"rect":[0,0,750,80],"hidden":true,"children":[picture("Background",[0,0,750,80])],
+		"toggle":{"on":true,"group":Frame.TITLES,"mark":Frame.TITLE+"/Background",
+			"tint":{"target":Frame.TITLE+"/Background","normal":[1,1,1,0],"pressed":WHITE,"disabled":WHITE}}})
+	var x := 0
+	for path in Frame.ROW_TEXTS:
+		var height:float = {Frame.CAMP:50,Frame.REPUTE:45,Frame.PROPERTY:60,Frame.TITLE:80}[path.get_base_dir()]
+		put(tree,path,words("",[x%400,0,300,height]))
+		x += 200
+	put(tree,Frame.ABOUT,words("",[30,560,690,100]))
+	put(tree,Frame.CONFIRM,picture("",[400,0,220,60],{"button":{"tint":{"target":Frame.CONFIRM,"normal":WHITE,"pressed":WHITE,
+		"disabled":[1,1,1,0.5]}}}))
+	for path in [Frame.CHOICE]:
+		var node := tree
+		for name in path.split("/"):
+			node = node.children.filter(func(child): return child.name==name)[0]
+		node.rect = [90,720,640,60]
 
 func plan(without:="") -> Dictionary:
 	var tree := {"name":"Root","rect":[0,0,2230,1080],"children":[]}
@@ -70,7 +121,8 @@ func plan(without:="") -> Dictionary:
 	var frame:Dictionary = tree.children[1]
 	frame.children.append({"name":"Right Tab Panel","rect":[900,200,750,800],"tabs":tabs,"children":[]})
 	for key in Frame.PAGES:
-		put(tree,Frame.PAGES[key],{"rect":[0,0,750,800],"hidden":true,"children":[words("Prefab Part",[0,0,50,50])]})
+		put(tree,Frame.PAGES[key],{"rect":[0,0,750,800],"hidden":true})
+	contents(tree)
 	for child in frame.children:
 		if child.name=="Right Tab Panel":
 			child.children[0].rect = [0,0,750,800]
@@ -134,19 +186,21 @@ func run():
 	behaviour()
 	await opening()
 	await pages()
+	await lists()
 	await equipment()
 	await spectator()
 	await screens()
 	in_view()
 	real_pack()
 	if failures==0:
-		print("PASS role window: old packs, open and close, header, tabs, reserve set, 17 slots, spectator and scaling")
+		print("PASS role window: old packs, open and close, header, four tabs, long and empty lists, reserve set, 17 slots, spectator and scaling")
 	quit(failures)
 
 # Gói cũ, gói thiếu node và gói mới hơn: giữ bảng cũ, mọi nút cũ còn dùng được.
 func old_pack():
 	var ui = opened(Profile)
-	for layout in [{},plan(Frame.CHANGE),plan(Frame.MODEL),plan(Frame.FIELDS.pk),plan(Frame.PAGES.titles)]:
+	for layout in [{},plan(Frame.CHANGE),plan(Frame.MODEL),plan(Frame.FIELDS.pk),plan(Frame.PAGES.titles),plan(Frame.STATS[4]),
+			plan(Frame.TITLE),plan(Frame.PROPERTIES),plan(Frame.CONFIRM)]:
 		ui.dress(layout)
 		check(ui.window==null,"incomplete layout keeps the old panel")
 	ui.receive({1:stats(),2:true})
@@ -163,6 +217,13 @@ func behaviour():
 	preload("res://tests/profile_gear.gd").run(root,Dressed,Gear,preload("res://src/infra/network/driver/bag_modify.gd"),
 		preload("res://src/infra/network/driver/warehouse.gd"))
 	preload("res://tests/role_allocation.gd").run(root,Dressed)
+	const Identity = preload("res://src/infra/network/driver/identity.gd")
+	preload("res://tests/title_selection.gd").run(root,FramedTitles,Identity)
+	var standing := FramedStanding.new()
+	root.add_child(standing)
+	preload("res://tests/role_reputation.gd").run(standing,Identity,preload("res://src/infra/network/driver/proto.gd"),
+		[camp(1,"Nhóm",[[1,"Quân",100]]),camp(2,"Trống",[])])
+	standing.free()
 	preload("res://tests/role_part.gd").run(root,Dressed,preload("res://src/ui/hud/meters.gd"),preload("res://src/ui/nearby.gd"))
 
 func opening():
@@ -206,16 +267,26 @@ func pages():
 	var window = ui.window
 	ui.receive({1:stats(),2:true})
 	ui.update_resources({"values":[50,75,9],"limits":[100,100,10]},[27,36],{"ids":{}})
-	var parts := {"info":ui.points,"details":ui.tabs.extra,"standing":ui.standing,"titles":ui.titles}
+	var parts := {"info":Frame.STATS[0],"details":Frame.PROPERTIES,"standing":Frame.REPUTES,"titles":Frame.TITLES}
 	var only := func(key:String):
 		for name in parts:
-			check(parts[name].is_visible_in_tree()==(name==key),"%s while %s is open"%[name,key])
-		check(ui.tabs.fields.is_visible_in_tree()==(key=="info"),"stats while "+key)
-		for name in Frame.PAGES:
-			check(window.at(Frame.PAGES[name]+"/Prefab Part").visible==false,"prefab content is replaced")
+			check(window.at(parts[name]).is_visible_in_tree()==(name==key),"%s while %s is open"%[name,key])
+		for old in [ui.tabs,ui.standing,ui.titles]:
+			check(not old.is_visible_in_tree(),"old part is hidden")
+		check(ui.points.is_visible_in_tree()==(key=="info") and ui.tabs.visible==(key in ["info","details"]) and ui.standing.visible==(key=="standing") and ui.titles.visible==(key=="titles"),"state while "+key)
 	only.call("info")
-	check(ui.values.text.contains("Điểm còn lại  7") and is_equal_approx(ui.tabs.bars[0].value,0.5),"stats")
-	check(not ui.tabs.repair.is_visible_in_tree() and not ui.tabs.switch_tab.is_visible_in_tree(),"buttons without a Unity counterpart")
+	var numbers := func(): return Frame.STATS.map(func(path): return window.at(path).text)
+	check(numbers.call()==["7","2","3","4","5","6","7","8","9","10","11","12"],"stats %s"%[numbers.call()])
+	check(Frame.BAR_TEXTS.map(func(path): return window.at(path).text)==["50/100","75/100","9/10"],"bar texts")
+	check(Frame.BARS.map(func(path): return snappedf(window.at(path+"/Fill").anchor_right,0.01))==[0.5,0.75,0.9],"bars")
+	check(window.at(Frame.ENERGY).text=="36" and window.at(Frame.POTENTIAL).text=="27","energy and potential")
+	# Máy chủ đổi chỉ số lúc bảng đang mở.
+	var later := stats(2)
+	later[2] = 907
+	ui.receive({1:later,2:false})
+	ui.update_resources({"values":[100,0,10],"limits":[100,100,10]},[1,2],{"ids":{}})
+	check(numbers.call().slice(0,3)==["2","907","3"] and window.at(Frame.BAR_TEXTS[0]).text=="100/100" and window.at(Frame.BARS[1]+"/Fill").anchor_right==0 and window.at(Frame.ENERGY).text=="2","live update")
+	ui.receive({1:stats(),2:false})
 	# Chỉ tab Nhân Vật hỏi lại máy chủ, và chỉ khi chuyển từ tab khác sang.
 	for step in [["info",[]],["details",[]],["standing",[]],["titles",[]],["titles",[]],["info",[{"op":"profile"}]],["info",[]]]:
 		await tap(window.tab_button(step[0]))
@@ -225,18 +296,34 @@ func pages():
 		ui.events.clear()
 	# UIRoleInfo_AttributesTab.Build nối thêm mỗi lần mở lại, giữ như bản Unity.
 	await tap(window.tab_button("details"))
-	check(ui.tabs.entries.get_child_count()==4,"details append as in Unity")
+	check(ui.tabs.entries.get_child_count()==4 and shown(window,Frame.PROPERTY).size()==4,"details append as in Unity")
+	check(shown(window,Frame.PROPERTY)[0]==["Symbol '5' not found","-10"],"property %s"%[shown(window,Frame.PROPERTY)[0]])
 	await tap(window.tab_button("standing"))
-	ui.standing.refresh([{"Id":1,"Name":"Nhóm","Class":[{"Id":1,"Name":"Quân","Level":[{"Id":1,"LevelUp":100}]}]}],[{1:101,2:1,3:30}],1,2,30000)
-	check(ui.standing.list.item_count==2 and ui.standing.list.get_item_text(1).contains("30/100"),"standing list")
+	var camps := [camp(1,"Nhóm",[[1,"Quân",100]]),camp(2,"Trống",[])]
+	ui.standing.refresh(camps,[{1:101,2:1,3:30}],1,2,30000)
+	check(shown(window,Frame.CAMP)==[["Nhóm"],["Trống"]] and shown(window,Frame.REPUTE)==[["Quân","1","30/100"]],"standing rows")
+	ui.standing.refresh(camps,[{1:101,2:9,3:31}],1,2,30000)
+	check(shown(window,Frame.REPUTE)==[["Quân","9","0/0"]],"unknown level as in Unity")
 	await tap(window.tab_button("titles"))
 	ui.titles.update_list([1,2],1,{"1":{"Text":"Một","Description":"A"},"2":{"Text":"Hai","Description":"B"}})
-	ui.titles.select(1)
-	await tap(ui.titles.apply)
-	check(ui.titles.events==[{"op":"title","id":2}],"set title")
+	var rows:Array = window.rows[Frame.TITLES]
+	var marks := func(): return window.rows[Frame.TITLES].map(func(row): return window.at(row+"/Mark Current Title").visible)
+	var chosen := func(): return window.rows[Frame.TITLES].map(func(row): return window.at(row+"/Background").is_visible_in_tree() and window.at(row+"/Background").self_modulate.a>0)
+	check(marks.call()==[true,false] and chosen.call()==[true,false] and window.at(Frame.ABOUT).text=="A" and window.press(Frame.CONFIRM).disabled,"current title")
+	await tap(window.press(Frame.CONFIRM))
+	check(ui.titles.events.is_empty(),"the current title cannot be set again")
+	await tap(window.press(rows[1]))
+	check(chosen.call()==[false,true] and window.at(Frame.ABOUT).text=="B" and not window.press(Frame.CONFIRM).disabled,"choose a title")
+	await tap(window.press(rows[1]))
+	check(chosen.call()==[false,true],"a second tap keeps the choice")
+	await tap(window.press(Frame.CONFIRM))
+	await tap(window.press(Frame.CONFIRM))
+	check(ui.titles.events==[{"op":"title","id":2}] and window.press(Frame.CONFIRM).disabled,"set title once")
+	ui.titles.update_list([1,2],2,{"1":{"Text":"Một","Description":"A"},"2":{"Text":"Hai","Description":"B"}})
+	check(marks.call()==[false,true] and chosen.call()==[false,true],"server confirms the title")
 	ui.titles.events.clear()
 	ui.panel.hide()
-	check(ui.page=="info" and window.page=="info" and ui.tabs.entries.get_child_count()==0 and ui.events.is_empty(),"close returns to the first tab")
+	check(ui.page=="info" and window.page=="info" and ui.tabs.entries.get_child_count()==0 and window.rows.is_empty() and window.at(Frame.STATS[1]).text=="" and ui.events.is_empty(),"close returns to the first tab")
 	ui.receive({1:stats(),2:true})
 	only.call("info")
 	await tap(ui.points)
@@ -245,6 +332,104 @@ func pages():
 	check(ui.page=="info","the point window blocks the panel behind it")
 	ui.allocation.ask("close")
 	check(not ui.allocation.visible and not ui.veil.visible,"point window closes")
+	ui.free()
+
+func camp(id:int,name:String,classes:Array) -> Dictionary:
+	return {"Id":id,"Name":name,"Class":classes.map(func(row): return {"Id":row[0],"Name":row[1],"Level":[{"Id":1,"LevelUp":row[2]}]})}
+
+# Chữ của các dòng sinh từ một mẫu, theo thứ tự hiển thị.
+func shown(window,template:String) -> Array:
+	var found := []
+	for row in window.rows.get(template.get_base_dir(),[]):
+		if row.begins_with(template+"@"):
+			found.append(Frame.ROW_TEXTS.filter(func(path): return path.get_base_dir()==template).map(func(path): return window.at(row+path.substr(template.length())).text))
+	return found
+
+# Không dòng nào đè lên dòng sau, không chữ nào cao hơn dòng của nó.
+func check_rows(window,list:String,label:String):
+	await process_frame
+	await process_frame
+	var bottom := -INF
+	for row in window.rows.get(list,[]):
+		var box:Rect2 = window.at(row).get_global_rect()
+		check(box.position.y>=bottom-0.5,label+" rows overlap")
+		bottom = box.end.y
+		for path in window.texts[row]:
+			if window.at(path).visible:
+				check(box.grow(0.5).encloses(window.at(path).get_global_rect()),"%s text outside its row: %s"%[label,window.at(path).text])
+
+func swipe(area:Control,distance:float):
+	var point := area.get_global_rect().get_center()
+	for step in 9:
+		var event:InputEventMouse = InputEventMouseMotion.new()
+		if step in [0,8]:
+			event = InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = step==0
+		else:
+			event.relative = Vector2(0,distance/7)
+			event.button_mask = MOUSE_BUTTON_MASK_LEFT
+			point += event.relative
+		event.position = point
+		root.push_input(event,true)
+	await process_frame
+
+func lists():
+	var ui = opened()
+	var window = ui.window
+	var values := stats()
+	values[17] = {}
+	for i in 20:
+		values[17][i] = -2147483648 if i%3==0 else i
+	var longest := "Tên rất dài vượt xa một dòng của bảng và vẫn phải đọc được trọn vẹn từ đầu tới cuối"
+	ui.receive({1:values,2:true})
+	ui.update_resources({"values":[2147483647,1,1],"limits":[2147483647,1,1]},[2147483647,2147483647],{"ids":{"3":{"Description":longest}}})
+	values[2] = 2147483647
+	ui.receive({1:values,2:false})
+	await process_frame
+	for path in [Frame.STATS[1],Frame.BAR_TEXTS[0],Frame.ENERGY,Frame.POTENTIAL]:
+		var node:Label = window.at(path)
+		check(node.get_minimum_size().x<=window.specs[path].rect[2] and node.size.y<=window.specs[path].rect[3]+0.5 and node.get_line_count()==1,"ten digits fit "+path.get_file())
+	await tap(window.tab_button("details"))
+	check(shown(window,Frame.PROPERTY).size()==20,"every property")
+	await check_rows(window,Frame.PROPERTIES,"properties")
+	var tall:Array = window.rows[Frame.PROPERTIES]
+	check(window.at(tall[3]).size.y>window.at(tall[2]).size.y,"a long name makes its row taller")
+	var scroll:ScrollContainer = window.scroller(Frame.PROPERTIES)
+	await swipe(scroll,-140)
+	check(scroll.scroll_vertical>0,"drag scrolls the list")
+	await tap(window.tab_button("standing"))
+	var classes := []
+	var entries := []
+	for i in 30:
+		classes.append([i+1,longest if i==4 else "Lớp %d"%i,2147483647])
+		entries.append({1:101+i,2:1,3:2147483646})
+	ui.standing.refresh([camp(1,longest,classes),camp(2,"Trống",[])],entries,0,0,0)
+	await check_rows(window,Frame.REPUTES,"reputes")
+	scroll = window.scroller(Frame.REPUTES)
+	await swipe(scroll,-140)
+	var before := scroll.scroll_vertical
+	entries[0][3] = 5
+	ui.standing.refresh([camp(1,longest,classes),camp(2,"Trống",[])],entries,0,0,0)
+	await process_frame
+	await process_frame
+	check(before>0 and scroll.scroll_vertical==before and shown(window,Frame.REPUTE)[0][2]=="5/2147483647","a server update keeps the scroll position")
+	ui.standing.refresh([camp(1,"Nhóm",[])],null,0,0,0)
+	check(shown(window,Frame.REPUTE).is_empty() and shown(window,Frame.CAMP)==[["Nhóm"]],"no reputation yet")
+	await tap(window.tab_button("titles"))
+	check(not window.at(Frame.CONFIRM).visible and window.at(Frame.ABOUT).text=="" and shown(window,Frame.TITLE).is_empty(),"no titles yet")
+	var records := {}
+	for i in 15:
+		records[str(i)] = {"Text":longest if i==1 else "Danh hiệu %d"%i,"Description":(longest+". ").repeat(3) if i==1 else "Mô tả"}
+	ui.titles.update_list(range(15),1,records)
+	await check_rows(window,Frame.TITLES,"titles")
+	await tap(window.press(window.rows[Frame.TITLES][1]))
+	var about:Label = window.at(Frame.ABOUT)
+	await process_frame
+	check(about.text.length()>200 and about.get_line_count()*about.get_line_height()<=window.specs[Frame.ABOUT].rect[3],"a long description fits its box")
+	scroll = window.scroller(Frame.TITLES)
+	await swipe(scroll,-140)
+	check(scroll.scroll_vertical>0 and ui.titles.selected==1,"a drag that starts on a row scrolls and does not choose")
 	ui.free()
 
 func equipment():
@@ -316,9 +501,9 @@ func spectator():
 		check(ui.gear.reserve.button_pressed and ui.events.is_empty(),"reserve set is only a view")
 		await tap(window.tab_button("titles"))
 		ui.titles.update_list([1],2,{"1":{"Text":"Một","Description":"A"}})
-		check(ui.titles.is_visible_in_tree() and not ui.titles.apply.visible,"titles without the button")
+		check(shown(window,Frame.TITLE).size()==1 and window.at(Frame.TITLES).is_visible_in_tree() and not window.at(Frame.CHOICE).visible,"titles without the button")
 		await tap(window.tab_button("info"))
-		check(ui.events==[{"op":"profile"}] and not ui.tabs.repair.visible,"only the local open request")
+		check(ui.events==[{"op":"profile"}] ,"only the local open request")
 		await tap(ui.points)
 		check(ui.allocation.visible and not ui.allocation.accept.visible and not ui.allocation.rows[0][2].visible,"points without buttons")
 		ui.free()

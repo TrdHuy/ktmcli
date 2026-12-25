@@ -56,7 +56,7 @@ func _ready():
 	tabs.position = Vector2(150,65)
 	tabs.switch_tab.pressed.connect(switch_tab)
 	panel.hidden.connect(tabs.reset)
-	panel.hidden.connect(points.show)
+	panel.hidden.connect(func(): points.show())
 	swap.position = Vector2(16,206)
 	swap.size = Vector2(122,48)
 	swap.text = "Đổi bộ"
@@ -108,7 +108,7 @@ func _ready():
 		close.pressed.connect(box.hide)
 		box.add_child(close)
 		if box==panel:
-			plain = [close,face,swap,badge,ranks,pk_value]
+			plain = [close,face,swap,badge,ranks,points,pk_value]
 	panel.hidden.connect(picker.hide)
 	modes.move_to_front()
 	allocation.move_to_front()
@@ -121,8 +121,7 @@ func _ready():
 func change_set():
 	events.append({"op":"swap_set"})
 
-# Đổi sang khung dựng từ prefab. Phần đầu bảng, trang bị và các tab theo Unity, còn nội dung từng tab là các phần có
-# sẵn đặt vào đúng vùng.
+# Đổi sang khung dựng từ prefab. Bốn tab, trang bị và phần đầu bảng đều hiện theo Unity.
 func dress(layout:Dictionary):
 	if window or layout.is_empty():
 		return
@@ -137,7 +136,7 @@ func dress(layout:Dictionary):
 	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	panel.add_child(window)
 	panel.move_child(window,0)
-	for node in [gear,tabs,points,standing,titles]:
+	for node in [gear,tabs,standing,titles]:
 		panel.remove_child(node)
 	gear.move_into(window)
 	window.press(window.CLOSE).pressed.connect(panel.hide)
@@ -145,37 +144,30 @@ func dress(layout:Dictionary):
 	window.press(window.CHANGE).pressed.connect(change_set)
 	for key in window.PAGES:
 		window.tab_button(key).pressed.connect(turn_page)
-	var letters := Theme.new()
-	letters.default_font = window.face
-	letters.default_font_size = 28
-	for key in ["standing","titles"]:
-		var part:Control = {"standing":standing,"titles":titles}[key]
-		part.theme = letters
-		window.at(window.PAGES[key]).add_child(part)
-		part.position = Vector2.ZERO
-		part.embed(window.at(window.PAGES[key]).size)
-	# Chỉ số và Thuộc tính là hai trạng thái của cùng một phần, nên đặt chung ở vùng tab.
-	var small := Theme.new()
-	small.default_font = window.face
-	tabs.theme = small
-	window.at(window.TABS).add_child(tabs)
-	tabs.position = Vector2.ZERO
-	tabs.scale = Vector2.ONE*window.at(window.TABS).size.x/tabs.size.x
-	tabs.mouse_filter = MOUSE_FILTER_IGNORE            # không chắn nút nằm cùng vùng
-	tabs.switch_tab.hide()
+	# Phần cũ thôi hiện, chỉ giữ trạng thái và luật của từng tab rồi ghi ra khung.
+	var store := Control.new()
+	store.hide()
+	panel.add_child(store)
+	for part in [tabs,standing,titles]:
+		store.add_child(part)
+		part.window = window
 	tabs.locked = true
-	tabs.repair.hide()
-	points.theme = letters
-	window.at(window.PAGES.info).add_child(points)
-	points.position = Vector2(0,tabs.switch_tab.position.y*tabs.scale.y)
-	points.size = Vector2(300,80)
-	for button in [points,titles.apply]:
-		for look in ["normal","hover","pressed","disabled"]:
-			var plate := StyleBoxFlat.new()
-			plate.bg_color = Color("4a3f36") if look!="pressed" else Color("322a24")
-			plate.border_color = Color("8b7a66")
-			plate.set_border_width_all(2)
-			button.add_theme_stylebox_override(look,plate)
+	tabs.reset()
+	standing.reset()
+	titles.reset()
+	points = window.press(window.PLUS)
+	points.pressed.connect(allocation.open)
+	window.press(window.CONFIRM).pressed.connect(titles.send)
+	var totals:Label = standing.overview
+	standing.remove_child(totals)
+	window.at(window.PAGES.standing).add_child(totals)
+	totals.position = Vector2(226,0)
+	totals.size = Vector2(526,50)
+	totals.autowrap_mode = TextServer.AUTOWRAP_OFF
+	totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	totals.add_theme_font_size_override("font_size",24)
+	if window.face:
+		totals.add_theme_font_override("font",window.face)
 	veil = ColorRect.new()
 	veil.color = Color(0,0,0,0.5)
 	veil.hide()
@@ -196,6 +188,7 @@ func dress(layout:Dictionary):
 func home():
 	page = "info"
 	window.open_page(page)
+	standing.reset()
 	place_page()
 
 func turn_page():
@@ -233,6 +226,7 @@ func read_only():
 	face.disabled = true
 	mode.disabled = true
 	titles.locked = true
+	titles.describe()
 	allocation.read_only()
 	tabs.locked = true
 	tabs.repair.hide()

@@ -294,6 +294,26 @@ class Parts(unittest.TestCase):
         prefab, _ = convert(w, logic=("Clock",))
         self.assertNotIn(("", "Clock"), prefab.problems)
 
+    def test_scrolling_list(self):
+        def build(axes=(0, 1), pad=(0, 0, 0, 0)):
+            w = Writer()
+            view = w.node("List", w.node("Root"))
+            frame = w.node("View", view)
+            items = w.node("Items", frame)
+            w.part(items, COLUMN, group(gap=6, pad=pad))
+            w.part(view, "1aa08ab6e0800fa44ae55d278d1423e3",
+                   f"  m_Content: {{fileID: {items + 1}}}\n  m_Viewport: {{fileID: {frame + 1}}}\n"
+                   f"  m_Horizontal: {axes[0]}\n  m_Vertical: {axes[1]}")
+            return convert(w)
+
+        prefab, tree = build()
+        self.assertEqual(prefab.problems, [])
+        self.assertEqual(tree["List"]["scroll"], {"content": "List/View/Items", "viewport": "List/View", "axes": [False, True]})
+        self.assertEqual(tree["List/View/Items"]["flow"]["gap"], 6)
+        for changes in ({"axes": (1, 1)}, {"pad": (4, 0, 0, 0)}):
+            prefab, _ = build(**changes)
+            self.assertEqual(prefab.problems, [("List", "ScrollRect không phải danh sách cuộn dọc xếp thành cột, không lề")])
+
     def test_rotation_scale_and_plain_transform(self):
         w = Writer()
         w.node("Root")

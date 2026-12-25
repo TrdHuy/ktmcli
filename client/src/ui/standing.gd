@@ -5,7 +5,8 @@ var overview := Label.new()
 var previous := []
 var scores := []
 var groups := []
-var close := Button.new()
+# Bảng dựng từ prefab (role_window.gd). Khi có, danh sách ở đây bị ẩn và chỉ giữ trạng thái.
+var window:Control
 
 func _ready():
 	size = Vector2(638,465)
@@ -18,21 +19,12 @@ func _ready():
 	overview.position = Vector2(16,16)
 	overview.size = Vector2(456,55)
 	overview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var close := Button.new()
 	close.text = "Đóng"
 	close.position = Vector2(500,10)
 	close.size = Vector2(114,48)
 	close.pressed.connect(hide)
 	add_child(close)
-
-# Nằm gọn trong một tab của khung dựng từ prefab: bỏ nền và nút Đóng riêng.
-func embed(extent:Vector2):
-	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	close.hide()
-	size = extent
-	overview.position = Vector2.ZERO
-	overview.size = Vector2(extent.x,60)
-	list.position = Vector2(0,70)
-	list.size = extent-Vector2(0,70)
 
 func reset():
 	previous = []
@@ -40,6 +32,8 @@ func reset():
 	groups = []
 	list.clear()
 	overview.text = ""
+	if window:
+		window.show_reputes([])
 
 func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 	# The profile header uses truncated units of ten thousand. Honor packets
@@ -53,7 +47,9 @@ func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 	groups = catalog
 	previous = [entries].duplicate(true)
 	list.clear()
+	var shown := []
 	for group in catalog:
+		shown.append({"name":group.Name,"rows":[]})
 		var index := list.add_item(group.Name)
 		list.set_item_selectable(index,false)
 		list.set_item_custom_fg_color(index,Color("f6d78b"))
@@ -72,4 +68,7 @@ func refresh(catalog:Array,entries,prestige:int,honor:int,wealth:int):
 						break
 				var item := list.add_item("    %s · Cấp %d · %s"%[entry.Name,row[2],progress])
 				list.set_item_selectable(item,false)
+				shown.back().rows.append({"name":entry.Name,"level":row[2],"progress":progress})
 				break
+	if window:
+		window.show_reputes(shown)
