@@ -268,7 +268,7 @@ class Gateway extends "res://src/infra/network/gateway.gd":
 			book.note("nội dung",["nhắc bản cũ"])
 		return text
 
-class Library extends "res://src/infra/content/library.gd":
+class Shelf extends "res://src/infra/content/library.gd":
 	var book
 	var downloading := false
 	func _init():
@@ -352,7 +352,7 @@ class NewFeed extends "res://src/infra/services.gd":
 		for part in [gateway,library,speakers]:
 			part.free()
 		gateway = Gateway.new()
-		library = Library.new()
+		library = Shelf.new()
 		speakers = Speakers.new()
 		for part in [gateway,library,speakers]:
 			part.book = self

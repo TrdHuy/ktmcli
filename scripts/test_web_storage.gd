@@ -1,5 +1,6 @@
 extends Node
 
+const BUFFERS = preload("res://src/infra/content/browser_buffers.gd")
 const Sync = preload("res://src/infra/content/browser_storage.gd")
 const Probe = preload("res://src/infra/browser_observation.gd")
 const PATH := "user://content/reload.bin"
@@ -78,13 +79,13 @@ func check_scene(observer:RefCounted):
 	var pack:Dictionary = JSON.parse_string((await updater.fetch(origin+"fixture.json",2048))[0].get_string_from_utf8())
 	assert(await updater.scene_pack(updater.actors,pack))
 	assert(updater.store.verified(updater.store.path(pack),pack))
-	observer.publish("scene",[],true,Vector2.ZERO,"playing",{})
+	observer.publish("scene",[],true,Vector2.ZERO,"playing",{},BUFFERS.snapshot())
 
 func _ready():
 	preload("res://audio_buffers.gd").check()
 	var observer := Probe.new()
 	assert(Probe.available())
-	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{})
+	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{},BUFFERS.snapshot())
 	var window = Engine.get_singleton("JavaScriptBridge").get_interface("window")
 	if window.location.search in ["?race","?scene"]:
 		while not window.beginPack:
@@ -126,4 +127,4 @@ func _ready():
 		assert(completed.has([i,saved]))
 	var stage := "warm" if warm else "cold"
 	var role := {1:14,2:"Thử",12:6,7:42,41:21,9:4455667788,27:[{2:11,9:4,3:-1}],43:"hidden"}
-	observer.publish(stage if saved else "failed",["role-select","dialog"],true,Vector2(7800,3400),"playing",role)
+	observer.publish(stage if saved else "failed",["role-select","dialog"],true,Vector2(7800,3400),"playing",role,BUFFERS.snapshot())
