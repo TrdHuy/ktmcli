@@ -872,7 +872,8 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 			return {}
 		peer = casting.choose_target(skill,session,hero,players,allow,quest_target or combat.training,not automatic and not quest_target,creatures)
 	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer,by_direction)
-	if not again and (automatic or casting.quest):
+	var by_auto:bool = not again and (automatic or casting.quest!=0)
+	if by_auto:
 		combat.used()
 	if not attempt.has("approach"):
 		auto_target.queued = -1
@@ -889,6 +890,9 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 			auto_target.queued = -1
 			return {}
 		return follow_step(attempt.approach,attempt.stop,automatic,now)
+	# Unity's auto fight casts with silentMode (KTAutoFightManager_Logic.cs:476); only the player's own tap explains a refusal.
+	if by_auto and attempt.has("warning"):
+		return {}
 	return attempt
 
 func follow_step(target:Vector2,distance:int,automatic:bool,now:int) -> Dictionary:
