@@ -35,7 +35,8 @@ class FakePanels extends Ui.Panels:
 			dialogs[dialog.key] = dialog
 	func account(_page: Ui.AccountPage) -> void: pass
 	func prefill(_user: String, _password: String, _available: bool) -> void: pass
-	func recording(_clip: Dictionary) -> void: pass
+	var can_send := false
+	func recording(clip: Dictionary) -> void: can_send = clip.ready
 
 class FakeActions extends Ui.Actions:
 	var panels:FakePanels
@@ -102,6 +103,10 @@ func run():
 	polite.polite = true
 	ui.panels().dialog(polite)
 	check(ui.windows.dialogs.keys()==["cho"],"hộp polite chờ hộp đang mở")
+	ui.panels().recording({"ready":true})
+	check(ui.windows.can_send,"ghi được thì gửi được")
+	ui.panels().recording({"ready":false})
+	check(not ui.windows.can_send,"không ghi được thì không gửi được")
 	for name in Ui.PanelView.PANELS:
 		check(Ui.PanelView.PANELS[name] is Array,"bảng %s phải ghi khóa"%name)
 	ui.free()

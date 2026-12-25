@@ -32,7 +32,8 @@ class FakeContent extends Infra.Content:
 	func start(_origin: String, _app_version: int) -> void: pass
 	func answer(_accepted: bool) -> bool: return false
 	func take_assets() -> Data.Assets: return Data.Assets.new()
-	func art(_kind: Infra.Content.Art) -> Dictionary: return {}
+	func art(kind: Infra.Content.Art, app_version := 0) -> Dictionary:
+		return {"role_intro_first.png":null} if kind!=Infra.Content.Art.FIRST or app_version>0 else {}
 	func release_art(_kind: Infra.Content.Art) -> void: pass
 	func take_region() -> Dictionary: return {}
 	func plan_entrance(_plan: Dictionary) -> void: pass
@@ -52,8 +53,13 @@ class FakeSound extends Infra.Sound:
 	func mix(_state: Dictionary, _muted: bool) -> void: pass
 	func music(_delta: float, _level: int) -> void: pass
 	func click(_level: int) -> void: pass
-	func voice(_command: Infra.Command) -> String: return ""
-	func take_recording() -> Dictionary: return {}
+	var clips := []
+	func voice(command: Infra.Command) -> String:
+		if command.op!="voice_begin":
+			return ""
+		clips.append({"ready":false})
+		return "Không có micro"
+	func take_recording() -> Dictionary: return clips.pop_front() if clips else {}
 
 class FakeDevice extends Infra.Device:
 	func launch() -> Infra.Launch: return Infra.Launch.new()
@@ -106,6 +112,12 @@ func run():
 	var want := Infra.Tiles.new()
 	want.ids = [3,4]
 	check(infra.content().tiles(want).size()==2,"tiles trả ảnh theo mã ô")
+	check(infra.content().art(Infra.Content.Art.FIRST,3).size()==1,"ảnh màn đầu có trước start(), chỉ cần phiên bản ứng dụng")
+	check(infra.content().art(Infra.Content.Art.LOGIN).size()==1,"ảnh màn khác không cần phiên bản")
+	check(infra.sound().take_recording().is_empty(),"chưa ghi âm thì không có tin")
+	check(not infra.sound().voice(command("voice_begin")).is_empty(),"không có micro thì trả câu báo")
+	check(infra.sound().take_recording()=={"ready":false},"không ghi được cũng ra một tin")
+	check(infra.sound().take_recording().is_empty(),"mỗi tin chỉ đọc được một lần")
 	check(infra.device().launch().watch_route.is_empty(),"không có route thì chơi bình thường")
 	infra.free()
 	spectator.free()

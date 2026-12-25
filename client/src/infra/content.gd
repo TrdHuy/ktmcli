@@ -41,7 +41,7 @@ func take_assets() -> Data.Assets:
 	assets.drop_pivots = data.get("drop_pivots",{})
 	return assets
 
-func art(kind:Art) -> Dictionary:
+func art(kind:Art,_app_version:=0) -> Dictionary:
 	match kind:
 		Art.FIRST:
 			# Chờ contract: art() chưa nhận phiên bản ứng dụng, nên trước start() chưa có ảnh.

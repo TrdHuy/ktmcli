@@ -60,7 +60,8 @@ class FakeSimulation extends Game.Simulation:
 		var scene := Game.Scene.new()
 		scene.state = state
 		return scene
-	func watched_quest() -> int: return 0
+	var quest := 0
+	func watched_quest() -> int: return quest
 	func snapshot() -> Game.Snapshot: return Game.Snapshot.new()
 
 class FakeLoads extends Game.Loads:
@@ -82,6 +83,7 @@ class FakeGame extends Game.Game:
 	func controls() -> Game.Controls: return hands
 	func loads() -> Game.Loads: return files
 	func watch() -> void: hands.watching = true
+	func trace(query: String, _portals: bool) -> void: world.quest = int(not query.is_empty())
 
 func run():
 	var frame := Data.Frame.new()
@@ -90,6 +92,9 @@ func run():
 	touch.event = InputEventScreenTouch.new()
 	for watching in [false,true]:
 		var game := FakeGame.new()
+		check(game.simulation().watched_quest()==0,"không dò lỗi thì không theo dõi nhiệm vụ nào")
+		game.trace("ktmMonsterTraceRole=1",false)
+		check(game.simulation().watched_quest()!=0,"dò lỗi thì cho biết nhiệm vụ cần theo dõi")
 		if watching:
 			game.watch()
 		check(game.simulation().step(0.016,frame,Game.Surface.new()).ids==[1],"step trả ô nền cần tải")

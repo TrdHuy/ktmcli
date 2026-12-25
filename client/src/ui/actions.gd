@@ -176,7 +176,7 @@ func ask_poses():
 		var look := [preview.model_id,preview.skin,preview.male]
 		if poses.get(preview)!=look:
 			poses[preview] = look.duplicate(true)
-			emit("preview_pose",{"model":preview.model_id,"skin":preview.skin,"male":preview.male})
+			emit("preview_pose",{"model":preview.model_id,"skin":preview.skin,"male":preview.male,"glow":preview.glow})
 
 # Theo dõi cử chỉ; không giữ lại sự kiện nào.
 func observe(event:InputEvent):

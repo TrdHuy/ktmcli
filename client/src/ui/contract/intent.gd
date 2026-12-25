@@ -23,7 +23,7 @@ const OPS := {
 	"level_up_item": ["action"], "enhance_item": ["action"], "signet_item": ["action"],
 	"crystals": ["action"], "production": ["action"],
 	# Nhân vật, nhiệm vụ
-	"profile": [], "preview_pose": ["model","skin","male"], "portrait": ["id"], "attributes": ["points"], "title": ["id"],
+	"profile": [], "preview_pose": ["model","skin","male","glow"], "portrait": ["id"], "attributes": ["points"], "title": ["id"],
 	"book": ["kind"], "quest_detail": ["id"], "abandon": ["id","db"], "agenda": ["day"],
 	# Người chơi khác, chat
 	"people": ["action"], "team": ["action","other"], "guild": ["action"], "family": ["action"], "mail": ["action"],
