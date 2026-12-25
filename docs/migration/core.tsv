@@ -160,6 +160,7 @@ client/infra/content/map_retry.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/
 client/infra/content/map_tiles.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_Load.cs
 client/infra/content/music.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Map/Map_BackgroundWork.cs|Assets/Scripts/FSPlay/KiemVu/Control/LoginScene/LoginSceneManager.cs
 client/infra/content/offline_maps.gd	M10	ktmcli/infra	TODO	-	-
+client/infra/content/panel_layouts.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/pcm.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/BrowserPcmAudio.cs
 client/infra/content/playback_cycle.gd	M10	ktmcli/infra	TODO	-	-
 client/infra/content/region.gd	M10	ktmcli/infra	TODO	-	-
@@ -554,6 +555,7 @@ client/ui/pk_modes.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/
 client/ui/player_location.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/BrowsePlayer/UIBrowsePlayer_PlayerLocationReport.cs
 client/ui/portrait_picker.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Face.cs
 client/ui/prayer.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/PlayerPray/UIPlayerPray.cs
+client/ui/prefab_view.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/prize_draw.gd	M10	ktmcli/ui	TODO	-	-
 client/ui/profile.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RolePart/UIRolePart.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Attributes/UIRoleInfo_AttributesTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Attributes/UIRoleInfo_AttributesTab_PropertyInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Properties/UIRoleInfo_PropertiesTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SelectAvarta/UISelectAvarta.cs
 client/ui/profile_gear.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleInfo.cs
@@ -629,6 +631,7 @@ scripts/client_oracle.gd	M10	ktmcli/tests	TODO	-	tests/ClientOracle/Program.cs
 scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Movement.cs
 scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/Wire.cs
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
@@ -810,6 +813,7 @@ scripts/test_playmode_cases.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/PlayMode/Cli
 scripts/test_portal_replies.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_portrait_picker.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_prayer.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_prefab_view.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_probe_reload.gd	M10	ktmcli/tests	TODO	-	tools/WebGLProbe/BackendProbe.cs
 scripts/test_prompt_stack.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_query_progress.gd	M10	ktmcli/tests	TODO	-	-
