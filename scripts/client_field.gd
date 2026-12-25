@@ -15,6 +15,9 @@ func exercise():
 	# HTTP and filesystem work finish on wall time, independent of render speed.
 	var deadline := Time.get_ticks_msec()+45000
 	while not client.opened and Time.get_ticks_msec()<deadline:
+		# Máy chưa có gói nội dung thì client hỏi trước khi tải.
+		if client.frame.update.phase=="confirm" and ui.client_dialog.visible:
+			ui.client_dialog.reply(true)
 		await process_frame
 	if not client.opened:
 		push_error("No playable content within 45 seconds")

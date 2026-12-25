@@ -927,6 +927,8 @@ func center(control:Control) -> Vector2:
 
 func check_panels():
 	label = "bảng"
+	# Giữ nút kỹ năng ở phần trước mở bảng đổi chiêu.
+	await hide_all()
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(2)
 	both(func(_feed,view): view.bottom.request_bag())
