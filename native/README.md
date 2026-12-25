@@ -44,7 +44,9 @@ CI không có gói nội dung thật, mã C# gốc hay màn hình. Những bài 
 | Các bản đồ trong `out/regions` | `$T "$PWD/scripts/test_components.gd"`, `$T "$PWD/scripts/reference/content.gd" -- --regions "$PWD/out"` |
 | Mã C# gốc và .NET | `bash native/check_reference.sh`, `python3 scripts/test_client_baseline.py` |
 | Màn hình | `"$G" --path client --rendering-method gl_compatibility --script "$PWD/scripts/gpu_checks.gd"` |
-| Trình duyệt | `python3 scripts/test_web_storage.py`, `python3 scripts/test_web_transport.py`, `python3 scripts/test_web_game.py` |
+| Trình duyệt | `python3 scripts/test_web_storage.py --tpz <templates.tpz>`, `python3 scripts/test_web_game.py --assets out/http/v2 --sign-in --enter-map`, `python3 scripts/test_web_spectator.py --assets out/http/v2` |
+
+`test_web_transport.py`, `test_web_gateway.py` và `test_web_journey.py` đang hỏng: project tạm của chúng không kèm thư viện ktmcore nên thiếu lớp `KtmFrameCodec`.
 
 `bash native/check_all_tests.sh` in dòng `SKIP` cho từng bài bị bỏ qua vì thiếu gói. Máy có gói thì lệnh này chạy đủ cả các bài đó.
 
