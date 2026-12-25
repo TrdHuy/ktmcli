@@ -2,6 +2,7 @@ extends GridContainer
 
 const Sale = preload("sale_limit.gd")
 const Cell = preload("item_box.gd")
+const Fit = preload("fit_text.gd")
 const MONEY := ["bạc khóa","bạc","đồng","đồng khóa"]
 
 var timers := []
@@ -102,11 +103,10 @@ func offer(row:Dictionary,textures:Dictionary) -> Button:
 	icon.display(row.card,textures,false)
 	var title := Label.new()
 	title.mouse_filter = MOUSE_FILTER_IGNORE
-	title.position = Vector2(91,8)
-	title.size = Vector2(184,26)
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.text = row.name
+	title.position = Vector2(91,2)
 	card.add_child(title)
+	title.size = Vector2(184,36)
+	Fit.fit(title,row.name,16)
 	draw_price(cost_label(card,Vector2(91,37),190),row,textures)
 	card.tooltip_text = row.name+" · "+price(row)
 	if row.discount:

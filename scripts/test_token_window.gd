@@ -13,6 +13,10 @@ var failures := 0
 func _initialize():
 	run.call_deferred()
 
+# Vùng vẽ của client. Cửa sổ 2504×2256 chỉ có 1280×1153 đơn vị vì giao diện co giãn theo cỡ gốc 1280×720.
+func view_size() -> Vector2:
+	return root.get_visible_rect().size
+
 func check(value:bool,label:String):
 	if not value:
 		failures += 1
@@ -103,7 +107,7 @@ func opened(layout:Dictionary) -> Control:
 	root.add_child(ui)
 	ui.show()
 	ui.dress(layout)
-	ui.layout(Vector2(root.size))
+	ui.layout(view_size())
 	return ui
 
 func tap(control:Control):
@@ -181,7 +185,7 @@ func shelves():
 		check(name.get_visible_line_count()>=name.get_line_count() and name.position.y+name.get_minimum_size().y<=price.position.y+1,"name above the price: "+name.text)
 		check(name.position.x+name.size.x<=window.specs[Frame.INFO].rect[2]+0.5,"name inside the card")
 		check(window.at(Frame.GRID).get_global_rect().grow(1).encloses(window.at(row).get_global_rect()),"card inside the grid")
-		check(Rect2(Vector2.ZERO,Vector2(root.size)).grow(1).encloses(window.at(row).get_global_rect()),"card inside the screen")
+		check(Rect2(Vector2.ZERO,view_size()).grow(1).encloses(window.at(row).get_global_rect()),"card inside the screen")
 	check(part(ui,rows[0],Frame.NAME).text==LONG and part(ui,rows[1],Frame.NAME).text=="Càn Khôn Phù (10)","whole names")
 	check(part(ui,rows[0],Frame.BOX).get_children().any(func(node): return node is Frame.Cell and node.entry.duration=="6d"),"lifetime on the picture")
 	check(part(ui,rows[1],Frame.BOX).get_children().any(func(node): return node is Frame.Cell and node.entry.duration==""),"no lifetime for a permanent item")

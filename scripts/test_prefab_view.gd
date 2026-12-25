@@ -80,6 +80,7 @@ func run():
 	await shape()
 	await states()
 	await lists()
+	await stamped()
 	numbers()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
 	if failures==0:
@@ -205,6 +206,46 @@ func lists():
 	check(view.at(rows[0])==null and view.press(rows[0])==null and view.at(ITEM)!=null and view.at(LIST).get_child_count()==1,"clear keeps the template")
 	var again := view.add(ITEM)
 	check(again not in rows and view.at(again).visible,"add after clear")
+	view.free()
+
+# Nhân bản mẫu của phần "hold" vào khung bên gọi tạo. Tên dài đẩy hàng dưới xuống, không đè lên nhau.
+func stamped():
+	var data := panel()
+	var list:Dictionary = data.root.children[1].children.filter(func(child): return child.name=="List")[0]
+	list.hold = true
+	const CARD := "Frame/List/Card"
+	list.children = [{"name":"Card","rect":[5,5,200,100],"hidden":true,"flow":{"kind":"column","padding":[0,0,0,0],"gap":4.0},"button":{},"children":[
+		{"name":"Name","rect":[0,20,200,40],"text":text("mẫu",{"wrap":true,"size":20.0})},
+		{"name":"Price","rect":[0,64,200,30],"flow":{"kind":"row","padding":[0,0,0,0],"gap":5.0},"children":[
+			{"name":"Label","rect":[0,0,50,30],"text":text("Giá",{"size":20.0})},
+			{"name":"Icon","rect":[60,0,30,30],"image":{"sprite":"art/on","color":WHITE}}]}]}]
+	data.merge({"canvas":Vector2(1000,500),"sheet":ImageTexture.create_from_image(Image.create(64,32,false,Image.FORMAT_RGBA8)),"font":null})
+	var view := View.new()
+	view.mixed = [CARD+"/Price/Label"]
+	check(view.build(data),"build with a held card")
+	root.add_child(view)
+	var holder := HBoxContainer.new()
+	view.seat("Frame/List",holder)
+	var cards := [view.stamp(CARD,holder),view.stamp(CARD,holder)]
+	check(holder.get_child_count()==2 and view.at(cards[0]).visible and view.at(cards[0]).custom_minimum_size==Vector2(200,100) and view.press(cards[1])!=null,"two copies")
+	view.write(cards[0]+"/Name","Ngắn")
+	view.write(cards[1]+"/Name","Tên rất dài phải xuống dòng mới đủ chỗ trong thẻ")
+	for card in cards:
+		view.write_runs(card+"/Price/Label",[["12 Vạn",Color.YELLOW],["15",Color.RED,true]])
+		view.stack(card+"/Price")
+		view.stack(card)
+	await process_frame
+	var tops := []
+	for card in cards:
+		var name:Label = view.at(card+"/Name")
+		var price:Control = view.at(card+"/Price")
+		tops.append(price.position.y)
+		check(name.position.y>=0 and name.position.y+name.get_minimum_size().y<=price.position.y+0.5 and price.position.y+price.size.y<=100.5,"name and price fit the card")
+		var label:Control = view.at(card+"/Price/Label")
+		check(label is RichTextLabel and label.get_parsed_text()=="12 Vạn15" and view.at(card+"/Price/Icon").position.x>=label.size.x+5-0.5,"icon follows the price")
+	check(tops[1]>tops[0],"a long name pushes the price down %s"%[tops])
+	view.discard(cards[0],holder)
+	check(holder.get_child_count()==1 and view.at(cards[0])==null and view.at(cards[1])!=null,"discard one copy")
 	view.free()
 
 # Chữ một dòng dài hơn ô thì thu nhỏ, ghi chữ ngắn lại thì về cỡ cũ.

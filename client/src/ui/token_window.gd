@@ -96,7 +96,7 @@ func put(template:String,holder:Control) -> String:
 	stamped[holder] = stamped.get(holder,[])+[path]
 	return path
 
-func clear():
+func empty_all():
 	for holder in [shops,packs,at(GRID)]:
 		empty(holder)
 	timers.clear()

@@ -193,7 +193,7 @@ func close():
 	offers.clear()
 	shown = 0
 	if window:
-		window.clear()
+		window.empty_all()
 	picked = {}
 	coupon.icon = null
 	preview.icon = null
