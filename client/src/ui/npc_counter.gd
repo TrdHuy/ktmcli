@@ -7,7 +7,7 @@ const Item = preload("item_box.gd")
 var grid := preload("bag_slots.gd").new(5)
 var inventory_scroll:ScrollContainer
 # Five whole columns and a bar for the rest. A cut column reads as a broken frame.
-const BAG := Rect2(650,14,680,694)
+const BAG := Rect2(618,14,680,694)
 var returns := VBoxContainer.new()
 var purse := preload("money_grid.gd").new(30)
 var sheet := {}
