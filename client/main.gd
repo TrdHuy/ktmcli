@@ -50,6 +50,7 @@ func _ready():
 	# The host page chooses spectator mode before the content check starts.
 	if flow.watch(infra.watch_request())=="watch":
 		game.spectating = true
+		ui.read_only()
 		print("WATCH_MODE")
 	var initial:Dictionary = infra.first_screen(config.app_version)
 	ui.first_screen.present(initial)
@@ -282,6 +283,8 @@ func handle(intent:Dictionary):
 			return
 	if op in ["welfare","people","territories","guild"]:
 		ui.query_progress.begin(intent)
+	if flow.spectating and spectator_panel(op,intent):
+		return
 	match op:
 		"bonus_claim":
 			if ui.resource_bonus.state.can_claim and ui.resource_bonus.state.phase=="done":
@@ -664,8 +667,33 @@ func observe_browser():
 	if flow.spectating:
 		web_probe.extra = {"spectator":ui.spectator.text if ui.spectator.visible else "",
 			"spectatorNote":ui.spectator_note.text if ui.spectator_note.visible else "",
-			"spectatorProgress":spectator_progress if infra.connection.phase=="entering" else ""}
+			"spectatorProgress":spectator_progress if infra.connection.phase=="entering" else "",
+			"spectatorPanels":spectator_panels(),"spectatorTargets":spectator_targets()}
 	web_probe.publish(str(name),ids,game.online,game.hero,infra.connection.phase,infra.connection.driver.character)
+
+# Bảng đang mở và tâm các nút trên màn hình, để bài test Web bấm như người xem (#237).
+func spectator_panels() -> Array:
+	var open := []
+	for pair in [["bag",ui.bag],["profile",ui.profile.panel],["skills",ui.skill_tree.panel],
+			["allocation",ui.profile.allocation],["item",ui.item_details]]:
+		if pair[1].is_visible_in_tree():
+			open.append(pair[0])
+	return open
+
+func spectator_targets() -> Dictionary:
+	var targets := {}
+	var controls := {"toggle":ui.bottom.toggle,"bag":ui.bottom.bag,"profile":ui.profile.launch,"skills":ui.skill_tree.launch,
+		"points":ui.profile.points}
+	for slot in ui.profile.gear.equipment.size():
+		if ui.profile.gear.slots.has(slot):
+			controls["gear"] = ui.profile.gear.equipment[slot]
+			break
+	for key in controls:
+		var control:Control = controls[key]
+		if control.is_visible_in_tree():
+			var point:Vector2 = control.get_viewport().get_screen_transform()*control.get_global_rect().get_center()
+			targets[key] = [int(point.x),int(point.y)]
+	return targets
 
 func show_login_wait(stage:String):
 	if stage==flow.login_wait:
@@ -1345,7 +1373,30 @@ func _process(delta):
 var spectator_notice := ""
 var spectator_progress := ""
 
+# Chế độ khán giả (#237): Túi đồ, Nhân vật, Kỹ năng mở tại chỗ từ dữ liệu bot đã nhận,
+# không gửi gì lên. Chi tiết món không có nút thao tác; cây kỹ năng không cộng điểm.
+var spectator_attributes := {}
+
+func spectator_panel(op:String,intent:Dictionary) -> bool:
+	match op:
+		"profile":
+			if infra.connection.phase!="playing":
+				return true
+			ui.profile.populate(game.visuals.portraits,ui.hud.textures,int(game.female))
+			if spectator_attributes:
+				ui.profile.receive({1:spectator_attributes,2:true})
+			else:
+				ui.profile.panel.show()
+			return true
+		"tree":
+			return intent.get("action") not in ["open","tab","close","info"]
+		"inspect_item":
+			intent.actions = []
+			intent.erase("shop")
+	return false
+
 func show_spectator(data:Dictionary,phase:String):
+	spectator_attributes = data.get("attributes",{})
 	ui.show_spectator(data)
 	# A long snapshot is applied before the scene is built. Show its progress.
 	var loading:Dictionary = data.get("loading",{})

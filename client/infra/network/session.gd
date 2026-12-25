@@ -190,11 +190,21 @@ func snapshot() -> Dictionary:
 	return data
 
 # Panels and prompts opened for the bot itself stay closed for a spectator.
-const SPECTATOR_HIDDEN := ["windows","forge_results","production","profiles","people","tokens","shop","trade",
+const SPECTATOR_HIDDEN := ["windows","forge_results","production","people","tokens","shop","trade",
 	"stall","guild","family","mail","friends","welfare","prompt","challenge","dialog","boards","duel_result",
 	"territory_replies","owners","specials","bonus_updates","attackers"]
 
+# Bảng chỉ số mới nhất server gửi cho bot (50001), để người xem mở bảng Nhân vật (#237).
+var spectator_attributes := {}
+
 func spectator_view(data:Dictionary):
+	# Chỉ số của bot chỉ cập nhật bảng đang mở, không tự mở bảng. Bỏ phản hồi cộng điểm của bot.
+	var rows := []
+	for row in data.profiles:
+		if row.get(1) is Dictionary:
+			spectator_attributes = row[1]
+			rows.append({1:row[1],2:false})
+	data.profiles = rows
 	for key in SPECTATOR_HIDDEN:
 		match typeof(data[key]):
 			TYPE_ARRAY:
@@ -209,7 +219,7 @@ func spectator_view(data:Dictionary):
 	data.editor_ready = false
 	# No heartbeat goes out, so there is no ping to show.
 	data.ping = -1
-	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end,
+	data.spectator = {"name":driver.role_name,"ended":driver.spectator_end,"attributes":spectator_attributes,
 		"rejoining":driver.spectator_waiting(Time.get_ticks_msec()),"loading":driver.spectator_loading()}
 
 func perform(op:String,data:Dictionary):

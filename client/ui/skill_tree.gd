@@ -18,6 +18,8 @@ var skill_sheet:Texture2D
 var icons := {}
 var last_scroll := 1.0
 var selected := -1
+# Chế độ khán giả: xem cấp kỹ năng, không cộng điểm hay đặt phím tắt.
+var locked := false
 
 func place(container:Control,node:Control,x:int,y:int,w:int,h:int):
 	container.add_child(node)
@@ -65,6 +67,11 @@ func _ready():
 	keys.pressed.connect(emit.bind("keys"))
 	apply.pressed.connect(emit.bind("save"))
 	panel.visibility_changed.connect(reset_if_hidden)
+
+func read_only():
+	locked = true
+	apply.hide()
+	keys.hide()
 
 func reset_if_hidden():
 	if not panel.visible:
@@ -200,8 +207,8 @@ func display(data:Dictionary,index:=-1,restore:=false):
 		var state:Dictionary = data.rows[i]
 		var cell:Dictionary = cells[i]
 		cell.level.text = state.display
-		cell.more.visible = state.buttons
-		cell.less.visible = state.buttons
+		cell.more.visible = state.buttons and not locked
+		cell.less.visible = state.buttons and not locked
 		cell.more.disabled = not state.more
 		cell.less.disabled = not state.less
 

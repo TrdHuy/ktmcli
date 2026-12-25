@@ -91,6 +91,11 @@ func _ready():
 	hidden.connect(prompt.hide)
 	prompt.popup.dialog.accept.pressed.connect(confirm_prompt)
 
+# Chế độ khán giả: không bày bán, sắp xếp hay nạp tiền.
+func read_only():
+	for button in [sell,sort_button,deposits[1],deposits[2]]:
+		button.hide()
+
 func confirm_prompt():
 	var request:Dictionary = prompt.result()
 	if request:
