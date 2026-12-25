@@ -42,7 +42,7 @@ func _initialize():
 	ProjectSettings.set_setting(Endpoint.SETTING,"")
 	var services = preload("res://src/infra/services.gd").new()
 	assert(services.origin()==Endpoint.DEFAULT_ORIGIN)
-	assert(preload("res://app/boot/config.gd").read(services.origin())=={"origin":Endpoint.DEFAULT_ORIGIN,"app_version":1})
+	assert(preload("res://src/flow/config.gd").read(services.origin())=={"origin":Endpoint.DEFAULT_ORIGIN,"app_version":1})
 	services.free()
 
 	# Services share the origin host on advertised ports unless session.json

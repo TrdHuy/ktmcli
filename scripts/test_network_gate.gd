@@ -3,7 +3,7 @@ extends SceneTree
 # MainGame.Start checks reachability before the version file: no network
 # quits after the dialog, mobile data warns and continues, and anything else
 # (including an unknown platform answer) starts the update without a dialog.
-const Gate = preload("res://app/network_gate.gd")
+const Gate = preload("res://src/flow/network_gate.gd")
 
 func _initialize():
 	assert(preload("res://src/infra/platform/reachability.gd").status()=="unknown")
@@ -15,7 +15,7 @@ func _initialize():
 	assert(carrier.ok=={"op":"answer_network","accepted":true} and carrier.cancel==null)
 	for other in ["local","unknown",""]:
 		assert(Gate.dialog(other).is_empty())
-	var flow = preload("res://app/flow.gd").new()
+	var flow = preload("res://src/flow/session_rules.gd").new()
 	for answer in [none.ok,carrier.ok]:
 		assert(flow.decide(answer)=="answer_network" and flow.phase=="guest")
 	assert(flow.decide({"op":"answer_network"})=="")

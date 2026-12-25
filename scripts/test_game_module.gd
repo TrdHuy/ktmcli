@@ -319,7 +319,7 @@ class Expected:
 			"quick_items.display": return [["vẽ thuốc",a[0]]]
 		return []
 
-class Old extends "res://app/main.gd":
+class Old extends "legacy_main.gd":
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []

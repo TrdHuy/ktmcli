@@ -1,7 +1,7 @@
 extends SceneTree
 
 const View = preload("res://src/ui/view.gd")
-const Dialog = preload("res://app/client_dialog.gd")
+const Dialog = preload("res://src/flow/client_dialog.gd")
 
 func _initialize():
 	verify.call_deferred()

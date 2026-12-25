@@ -11,6 +11,10 @@ var controls = preload("actions.gd").new(state,profile)
 func _init():
 	add_child(state.view)
 
+func _ready():
+	if OS.has_feature("qa_load_perf"):
+		preload("panel_trace.gd").connect_to(state.view)
+
 func screen() -> Screen:
 	return window
 

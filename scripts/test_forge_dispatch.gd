@@ -8,7 +8,7 @@ func start():
 	quit()
 
 func check():
-	var flow = preload("res://app/flow.gd").new()
+	var flow = preload("res://src/flow/session_rules.gd").new()
 	var card = preload("res://src/ui/item_details.gd").new()
 	root.add_child(card)
 	for op in ["signet_item","enhance_item","level_up_item"]:

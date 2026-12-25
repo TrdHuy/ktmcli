@@ -28,7 +28,7 @@ func tap_at(point:Vector2):
 
 const Rounds = preload("res://src/ui/rounds.gd")
 const Packet = preload("res://src/infra/network/driver/rounds.gd")
-const Flow = preload("res://app/flow.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
 var flow := Flow.new()
 
 func sent(action:int,panel:Rounds,session:Session,driver:Transport):
