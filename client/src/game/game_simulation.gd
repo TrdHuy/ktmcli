@@ -338,7 +338,7 @@ func draw(tiles:Dictionary) -> Scene:
 	var maps:Dictionary = field.tables.get("maps",{}).get(str(field.map_id),{})
 	scene.role_rows = RoleHeaders.project(state,session,field.tables.get("titles",{}),rules.get("AllowPK",false),
 		field.tables.get("offices",[]),field.tables.get("mantles",[]))
-	scene.radar = Radar.project(state,session,stage.gates(),maps.get("ShowMiniMap",false),rules.get("AllowPK",false))
+	scene.radar = Radar.project(state,session,stage.gates(),maps.get("ShowMiniMap",false),rules.get("AllowPK",false),field.creatures)
 	state.radar_debug = scene.radar.get("world_position","")
 	scene.state = state
 	scene.muted = field.frozen
