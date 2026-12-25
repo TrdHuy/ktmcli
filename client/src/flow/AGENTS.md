@@ -1,0 +1,40 @@
+# Module `src/flow`
+
+Trạng thái: có contract, chưa có cài đặt. Phần cài đặt hiện nay ở `app/`: `flow.gd`, `access.gd`, `validation.gd`,
+`client_dialog.gd`, `network_gate.gd`, `spectator_progress.gd`, `boot/`.
+
+## Làm gì
+
+Quyết định phiên: thao tác nào được phép ở phase nào, khi nào hỏi người chơi, chữ của hộp thoại hệ thống, các bước đăng ký
+và đổi mật khẩu.
+
+## Contract cung cấp
+
+Hàm tạo: `static func make() -> Flow`.
+
+| Interface | Việc | Tần suất |
+|---|---|---|
+| `Flow` | `start` ra `Plan`; `decide` ra `Verdict`; `observe(Frame)`; hàng đợi `Dialog` | `observe`, `take_dialogs` mỗi khung, `decide` theo thao tác |
+| `Accounts` | Các bước tài khoản, ra `AccountPage` | theo thao tác |
+
+Không cần port nào: `Verdict` và `AccountPage.submit` cho gốc biết phải gọi gì.
+
+## Contract dùng
+
+`libs/gamedata`: `Frame`. ktmcore: `KtmSession`, `KtmRecovery`.
+
+## Ghi chú cho người cài đặt
+
+- `KtmSession.decide()` chưa biết sáu op mới của `ui`: `open_map`, `talk_npc`, `visit_stall`, `quick_item`, `preview_pose`,
+  `toggle_trial`. flow tự cho phép: bốn op đầu khi `playing` và không xem bot, `preview_pose` cả khi xem bot,
+  `toggle_trial` khi không xem bot. Không sửa ktmcore.
+- Các chỗ `main.gd` đang mở hộp thoại hệ thống (`show_login_wait`, `show_scene_retry`, `show_spectator`, đổi phase) chuyển vào
+  `observe()`.
+
+## Điều cấm
+
+- Không vẽ, không mạng, không file, không đọc `OS`. Điều kiện của máy tới qua `Setup`.
+- Đường dẫn cửa hàng chỉ lấy từ cấu hình của bản cài.
+
+Test: `scripts/test_module_contracts.gd`; tiêu chí xong ở `tests/criteria_test.gd`. Đổi `contract/` phải qua PR riêng và
+owner duyệt (docs/architecture.md §3).
