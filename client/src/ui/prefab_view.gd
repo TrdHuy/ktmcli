@@ -13,6 +13,9 @@ extends Control
 #   view.clear(LIST)
 #   var row := view.add(LIST+"/Item - Prefab")
 #   view.write(row+"/Name Text","Tên dài thì xuống dòng, dòng tự cao lên và đẩy các dòng sau xuống")
+#
+# Node có "hold" (panel_layouts.py) là phần bên gọi tự vẽ: chỉ dựng khung rỗng đúng chỗ, số đo và hình của các node bên
+# trong tra ở specs.
 
 # Viền chữ theo material mặc định của TextMesh Pro trong bản Unity (underlay 0.45, màu nâu đỏ sẫm).
 const RIM := Color(0.245,0,0)
@@ -41,6 +44,7 @@ var texts := {}                                             # đường dẫn d�
 var groups := {}                                            # đường dẫn ToggleGroup → ButtonGroup
 var fresh := []                                             # node vừa dựng, chưa nối trạng thái
 var added := 0
+var mixed := []                                             # đường dẫn các chữ sẽ được ghi nhiều màu
 
 func build(panel:Dictionary) -> bool:
 	if not nodes.is_empty() or not panel.get("root") is Dictionary or not panel.get("sheet") is Texture2D:
@@ -85,8 +89,24 @@ func sprite(key:String) -> Texture2D:
 	result.filter_clip = true
 	return result
 
+# Hình của bảng làm nền cho nút hoặc khung, co giãn theo viền 9-slice. null khi gói không có hình này.
+func box(key:String) -> StyleBox:
+	if not sprites.has(key):
+		return null
+	var result := StyleBoxTexture.new()
+	result.texture = sprite(key)
+	var frame:Array = sprites[key]
+	for side in 4:
+		result.set_texture_margin(side,frame[4+side] if frame.size()==8 else 0)
+		result.set_content_margin(side,0)
+	return result
+
 func show_sprite(path:String,key:String):
 	nodes[path].texture = sprite(key)
+
+# Chữ nhiều màu: [[chữ, màu], ...]. Node phải có trong mixed trước khi dựng, hoặc đã có nhiều màu trong prefab.
+func write_runs(path:String,runs:Array):
+	spell(nodes[path],specs[path].text,runs.map(func(run): return [run[0],[run[1].r,run[1].g,run[1].b,run[1].a]]))
 
 func write(path:String,value:String,tint=null):
 	var text:Dictionary = specs[path].text
@@ -175,10 +195,11 @@ func open_tab(path:String,index:int):
 
 func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool):
 	var path:String = above+"/"+spec.name if above else spec.name
-	if spec.has("scroll"):
+	var held:bool = spec.get("hold",false)
+	if spec.has("scroll") and not held:
 		scrolls[spec.scroll.viewport] = spec.scroll
 		scrolls[spec.scroll.content] = spec.scroll
-	var node := scroll_part(path,spec) if scrolls.has(path) else visual(spec)
+	var node := scroll_part(path,spec) if scrolls.has(path) else (Control.new() if held else visual(spec,path in mixed))
 	specs[path] = spec
 	nodes[path] = node
 	fresh.append(path)
@@ -196,6 +217,10 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 	if listed:                                               # dòng của danh sách: phần cuộn tự xếp chỗ
 		node.custom_minimum_size.y = rect.size.y
 	inside = inside or listed
+	if held:
+		node.mouse_filter = MOUSE_FILTER_IGNORE
+		keep(spec,path)
+		return
 	var active := spec.has("button") or spec.has("toggle")
 	# Hình trong một nút nhường chạm cho nút đó. Hình còn lại chặn chạm xuống phía dưới như Image của Unity.
 	node.mouse_filter = MOUSE_FILTER_STOP if spec.has("image") and not (active or inside or spec.get("through",false)) else MOUSE_FILTER_IGNORE
@@ -220,6 +245,11 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 		buttons[path] = button
 	for child in spec.get("children",[]):
 		grow(child,path,node,rect.size,inside or active)
+
+func keep(spec:Dictionary,path:String):
+	specs[path] = spec
+	for child in spec.get("children",[]):
+		keep(child,path+"/"+child.name)
 
 # Khung nhìn và phần cuộn của một ScrollRect. unity_prefab.py chỉ cho qua danh sách xếp dọc, không lề.
 func scroll_part(path:String,spec:Dictionary) -> Control:
@@ -257,9 +287,9 @@ func raise(row:String):
 			extra = maxf(extra,nodes[path].get_combined_minimum_size().y-specs[path].rect[3])
 	nodes[row].custom_minimum_size.y = specs[row].rect[3]+extra
 
-func visual(spec:Dictionary) -> Control:
+func visual(spec:Dictionary,colors:=false) -> Control:
 	if spec.has("text"):
-		return words(spec.text)
+		return words(spec.text,colors)
 	if not spec.has("image") and not spec.has("raw"):
 		return Control.new()
 	var picture:Dictionary = spec.get("image",spec.get("raw"))
@@ -278,15 +308,11 @@ func visual(spec:Dictionary) -> Control:
 	node.self_modulate = shade(picture.color)
 	return node
 
-func words(text:Dictionary) -> Control:
+func words(text:Dictionary,colors:=false) -> Control:
 	var style:Array = text.get("style",[])
-	var rich := text.has("runs") or "underline" in style or "italic" in style
+	var rich := colors or text.has("runs") or "underline" in style or "italic" in style
 	var node:Control = RichTextLabel.new() if rich else Label.new()
-	var letters := face
-	if "bold" in style:
-		letters = FontVariation.new()
-		letters.base_font = face
-		letters.variation_embolden = 0.6
+	var letters := font_of(style)
 	var letter_size := letter_size(text)
 	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",letter_size)
 	if letters:
@@ -310,6 +336,15 @@ func words(text:Dictionary) -> Control:
 			node.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		node.text = text.value
 	return node
+
+# null khi gói không kèm font, lúc đó dùng font mặc định.
+func font_of(style:Array) -> Font:
+	if not "bold" in style:
+		return face
+	var letters := FontVariation.new()
+	letters.base_font = face
+	letters.variation_embolden = 0.6
+	return letters
 
 func letter_size(text:Dictionary) -> int:
 	return roundi(text.size*(1.0 if face else SUBSTITUTE_SCALE))

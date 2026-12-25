@@ -110,6 +110,7 @@ func release_previews():
 func _ready():
 	add_child(clicks)
 	add_child(layers)
+	add_child(preload("keyboard_lift.gd").new(layers))
 	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
 		layers.add_underlay(child)
 	for child in [radar,hud]:
@@ -652,6 +653,7 @@ func set_riding(riding:bool):
 
 func open(textures:Dictionary,panels:={}):
 	profile.dress(panels.get("role_info",{}))
+	local_map.dress(panels.get("local_map",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))

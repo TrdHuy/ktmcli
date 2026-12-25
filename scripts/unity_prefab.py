@@ -40,6 +40,7 @@ PACKAGES = {
     "2a4db7a114972834c8e4117be1d82ba3": "Scrollbar",
     "e19747de3f5aca642ab2be37e372fb86": "Outline",
     "cfabb0440166ab443bba8876756fdfa9": "Shadow",
+    "2da0c512f12947e489f739169773d7ca": "TMP_InputField",
 }
 GROUPS = ("HorizontalLayoutGroup", "VerticalLayoutGroup", "GridLayoutGroup")
 SUPPORTED = {*GROUPS, "Image", "RawImage", "TextMeshProUGUI", "Button", "Toggle", "ToggleGroup", "Slider", "ScrollRect",
@@ -82,8 +83,8 @@ def flag(value):
 
 
 def sprite_key(bundle, name):
-    """Khóa của một hình: đường dẫn bundle không đuôi, rồi tên sprite."""
-    return f"{bundle.removesuffix('.unity3d')}/{name}"
+    """Khóa của một hình: đường dẫn bundle không đuôi, rồi tên sprite. Rỗng khi trạng thái đó không có hình."""
+    return name and f"{bundle.removesuffix('.unity3d')}/{name}"
 
 
 class Prefab:
@@ -654,6 +655,19 @@ def export(prefab, node, path_of):
     return out
 
 
+def prune(tree, hold=(), drop=()):
+    """Bỏ các nhánh `drop`, đánh dấu các nhánh `hold` để client giữ số đo mà không dựng node."""
+    found = dict(walk(tree))
+    for path in (*hold, *drop):
+        if path not in found:
+            raise PrefabError(f"Prefab không có node {path}")
+    for path in hold:
+        found[path]["hold"] = True
+    for path in drop:
+        parent = found[path.rpartition("/")[0]]
+        parent["children"] = [child for child in parent["children"] if child is not found[path]]
+
+
 def sprites_of(tree):
     """Khóa của mọi hình mà cây dùng, kể cả hình của trạng thái bật và tắt."""
     found = set()
@@ -661,7 +675,7 @@ def sprites_of(tree):
         found.add(node.get("image", {}).get("sprite"))
         for states in [node.get("toggle", {}).get("swap", {}), *node.get("tabs", [])]:
             found.update((states.get("off"), states.get("on")))
-    return found - {None}
+    return found - {None, ""}
 
 
 def walk(tree, path=""):
