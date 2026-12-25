@@ -39,9 +39,12 @@ func run():
 		return
 	var ui = main.ui.tokens
 	ui.dress(layout_of("token_shop"))
-	assert(peer.put_packet(record(0,frame(50043,shop()))+record(2,PackedByteArray()))==OK)
-	if not await until(func(): return ui.panel.visible,"cửa hàng"):
-		return
+	# Người xem không thấy cửa hàng của nhân vật, nên giải mã gói tin rồi mở bảng ngay tại đây, đúng các bước của main.gd.
+	var driver = preload("res://src/infra/network/driver/shop.gd").new()
+	driver.receive(50043,shop(),{})
+	var game = main.game
+	ui.open(preload("res://src/game/shop.gd").catalog(driver.take_catalog(),game.items,[10000000,10000000,10000000,10000000],[],game.icons),main.ui.hud.textures)
+	assert(ui.panel.visible)
 	await step(20)
 	await shoot("ky-tran-cac")
 	if ui.window:
