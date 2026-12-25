@@ -30,6 +30,8 @@ jobs:
           python3 scripts/test_tablet_cleanup.py
           python3 scripts/test_content_tree.py
           python3 scripts/test_content_sync.py
+          python3 -m pip install "$(grep PyYAML scripts/requirements.txt)"
+          python3 scripts/test_unity_prefab.py
           (cd scripts/ios-usb && python3 -B -m unittest test_ios test_game)
           "$G" --headless --path client --import
           "$G" --headless --path client --check-only --script main.gd

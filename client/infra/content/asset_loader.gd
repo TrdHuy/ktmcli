@@ -196,6 +196,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	data.visuals = visuals(Buffers.read(terrain,"visuals.json"))
 	if data.visuals.is_empty():
 		return {}
+	data.panels = preload("panel_layouts.gd").read(terrain)
 	await report_group(progress,7)
 	data.travel = JSON.parse_string(Buffers.read(terrain,"travel.json").get_string_from_utf8())
 	if not valid_graph(data.travel):

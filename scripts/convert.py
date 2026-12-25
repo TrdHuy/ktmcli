@@ -98,6 +98,8 @@ def convert(root, out):
     build_bag(out)
     from bag_window_art import build as build_bag_window
     build_bag_window(out)
+    from panel_layouts import build as build_panels
+    build_panels(out)
     export_loading(out)
     export_startup(out)
     from travel import travel_data

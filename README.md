@@ -62,6 +62,23 @@ This revision covers local Android. Earlier hosted screenshots and the previous 
 
 [Theo dõi migration và cách chạy kiểm tra độ phủ](docs/migration/README.md)
 
+### Bảng giao diện dựng từ prefab Unity
+
+`scripts/panel_layouts.py` đọc prefab ở commit ghim, sinh `panels.json` và ảnh ghép `panel_<tên>.webp` vào gói `world`. Client nạp vào `data.panels`, còn `client/ui/prefab_view.gd` dựng thành cây Control và tra node theo đường dẫn trong prefab. Gói cũ thiếu các file này vẫn chạy được.
+
+Để thêm một bảng, thêm một dòng vào `PANELS` rồi chạy script. Gặp thành phần chưa hỗ trợ, script dừng và in đường dẫn từng node.
+
+```sh
+python3 scripts/panel_layouts.py out/panels
+python3 scripts/test_unity_prefab.py
+"$G" --headless --path client --script "$PWD/scripts/test_prefab_view.gd"
+python3 scripts/panel_compare.py --reference <ảnh chụp client Unity>
+```
+
+`panel_compare.py` cần màn hình hoặc Xvfb. Script đặt ảnh Godot cạnh ảnh Unity và in độ lệch từng ô vào `out/panel-compare`. Không đưa ảnh này lên repo công khai.
+
+Font của bản Unity mặc định không vào gói. Đặt `PANEL_FONT=1` khi chạy `fixture.py` hoặc `panel_layouts.py` để thử ở local.
+
 ### Bản đồ và nhân vật trong vùng
 
 Sau khi chuẩn bị đầu vào theo phiên bản đã ghim, chạy từ thư mục gốc trong môi trường Python của dự án.

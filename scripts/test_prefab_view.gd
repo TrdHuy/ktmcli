@@ -1,0 +1,157 @@
+extends SceneTree
+# Bộ dựng bảng từ prefab, dùng dữ liệu tự viết. Phần đọc prefab nằm ở test_unity_prefab.py.
+const View = preload("res://ui/prefab_view.gd")
+const Layouts = preload("res://infra/content/panel_layouts.gd")
+const WHITE := [1.0,1.0,1.0,1.0]
+var failures := 0
+
+func _initialize():
+	run.call_deferred()
+
+func check(value:bool,label:String):
+	if not value:
+		failures += 1
+		push_error("SCRIPT ERROR prefab view: "+label)
+
+func text(value:String,extra:={}) -> Dictionary:
+	return {"value":value,"size":30.0,"color":WHITE,"align":["left","middle"],"wrap":false,"overflow":"show"}.merged(extra,true)
+
+func tint(target:String) -> Dictionary:
+	return {"target":target,"normal":[1,1,1,1],"pressed":[0.5,0.5,0.5,1],"disabled":[1,1,1,0.5]}
+
+func panel() -> Dictionary:
+	var tab := func(name:String,y:int): return {"name":name,"rect":[600,y,50,40],"anchor":[1,0,1,0],"toggle":{"on":false,"tint":tint("Frame/"+name+"/Face")},
+		"children":[{"name":"Face","rect":[0,0,50,40],"image":{"sprite":"art/off","color":WHITE}}]}
+	var frame := {"name":"Frame","rect":[200,50,600,400],"anchor":[0.5,0.5,0.5,0.5],"image":{"sprite":"art/back","color":WHITE},
+		"tabs":[{"header":"Frame/One","content":"Frame/Page 1","off":"art/off","on":"art/on"},
+			{"header":"Frame/Two","content":"Frame/Page 2","off":"art/off","on":"art/on"}],
+		"children":[
+			{"name":"Close","rect":[540,25,20,30],"anchor":[1,0,1,0],"image":{"sprite":"art/edge","sliced":true,"color":WHITE},"button":{"tint":tint("Frame/Close")}},
+			{"name":"Title","rect":[100,10,300,20],"text":text("Tiêu đề",{"style":["upper"]})},
+			{"name":"Hint","rect":[100,40,300,50],"text":text("Một hai",{"runs":[["Một",[1,0,0,1]],[" hai",WHITE]]})},
+			{"name":"Bar","rect":[10,100,200,20],"slider":{"fill":"Frame/Bar/Fill","value":1.0},
+				"children":[{"name":"Fill","rect":[0,0,200,20],"anchor":[0,0,1,1],"image":{"color":[1,0,0,1]}}]},
+			tab.call("One",0),tab.call("Two",50),
+			{"name":"Page 1","rect":[0,200,100,100],"hidden":true},
+			{"name":"Page 2","rect":[0,200,100,100],"hidden":true},
+			{"name":"Cell","rect":[0,0,10,10]},
+			{"name":"Cell#2","rect":[20,0,10,10],"raw":{"color":WHITE}}]}
+	return {"root":{"name":"Root","rect":[0,0,1000,500],"children":[
+		{"name":"Shade","rect":[0,0,1000,500],"anchor":[0,0,1,1],"image":{"color":[0,0,0,0.5]}},frame]},
+		"sprites":{"art/back":[0,0,20,20],"art/on":[20,0,10,10],"art/off":[30,0,10,10],"art/edge":[40,0,12,12,3,4,5,2]}}
+
+func built() -> View:
+	var data := panel()
+	data.merge({"canvas":Vector2(1000,500),"sheet":ImageTexture.create_from_image(Image.create(64,32,false,Image.FORMAT_RGBA8)),"font":null})
+	var view := View.new()
+	check(view.build(data),"build")
+	root.add_child(view)
+	return view
+
+func pack(files:Dictionary) -> ZIPReader:
+	var path := "user://prefab_view_test.zip"
+	var writer := ZIPPacker.new()
+	assert(writer.open(path)==OK)
+	for name in files:
+		writer.start_file(name)
+		writer.write_file(files[name])
+		writer.close_file()
+	writer.close()
+	var zip := ZIPReader.new()
+	assert(zip.open(path)==OK)
+	return zip
+
+func run():
+	content()
+	missing()
+	await shape()
+	await states()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
+	if failures==0:
+		print("PASS prefab view, optional content, lookup, scaling, tabs and text")
+	quit(failures)
+
+# Gói cũ và gói hỏng không được làm hỏng lượt tải.
+func content():
+	var image := Image.create(64,32,false,Image.FORMAT_RGBA8).save_webp_to_buffer()
+	var data := panel()
+	data.sheet = "panel_a"
+	var index := func(change:Dictionary): return JSON.stringify({"schema":1,"canvas":[1000,500],"panels":{"a":data}}.merged(change,true)).to_utf8_buffer()
+	check(Layouts.read(pack({"other.json":PackedByteArray([123,125])})).is_empty(),"old pack")
+	var found := Layouts.read(pack({"panels.json":index.call({}),"panel_a.webp":image}))
+	check(found.has("a") and found.a.sheet.get_size()==Vector2(64,32) and found.a.canvas==Vector2(1000,500),"valid pack")
+	check(found.a.font==null,"font is optional")
+	var view := View.new()
+	check(view.build(found.a) and view.at("Frame/Bar/Fill")!=null,"build from pack")
+	view.free()
+	check(Layouts.read(pack({"panels.json":index.call({})})).is_empty(),"missing sheet")
+	check(Layouts.read(pack({"panels.json":index.call({"schema":2}),"panel_a.webp":image})).is_empty(),"future schema")
+	check(Layouts.read(pack({"panels.json":"[]".to_utf8_buffer(),"panel_a.webp":image})).is_empty(),"broken index")
+	data.sprites["art/on"] = [60,0,10,10]
+	check(Layouts.read(pack({"panels.json":index.call({}),"panel_a.webp":image})).is_empty(),"sprite outside sheet")
+
+func missing():
+	var view := View.new()
+	check(not view.build({}) and not view.build({"root":{},"sheet":null}),"no data")
+	check(view.get_child_count()==0 and view.at("Frame")==null,"empty view")
+	view.free()
+
+func rect(view:View,path:String) -> Rect2:
+	return view.at(path).get_global_rect()
+
+func shape():
+	var view := built()
+	check(view.at("Frame/Cell")!=view.at("Frame/Cell#2") and view.at("Frame/Cell#2") is TextureRect,"repeated names")
+	check(view.at("Frame/None")==null and view.press("Frame/Bar")==null and view.sprite("art/none")==null,"unknown path")
+	check(view.at("Frame/Close") is NinePatchRect and view.at("Frame/Close").patch_margin_top==4 and view.at("Frame/Close").patch_margin_bottom==2,"nine slice")
+	check(view.at("Frame/Bar/Fill").texture!=null and view.at("Frame/Cell#2").texture==null,"solid image and runtime image")
+	for screen in [Vector2(1000,500),Vector2(2504,2256),Vector2(1920,1200),Vector2(640,360)]:
+		view.layout(screen)
+		await process_frame
+		var factor := minf(screen.x/1000,screen.y/500)
+		var frame := rect(view,"Frame")
+		check(frame.size.is_equal_approx(Vector2(600,400)*factor),"uniform scale %s"%screen)
+		check(frame.get_center().is_equal_approx(screen/2),"centered %s"%screen)
+		check(rect(view,"Shade").is_equal_approx(Rect2(Vector2.ZERO,screen)),"stretched %s"%screen)
+		check(rect(view,"Frame/Close").is_equal_approx(Rect2(frame.position+Vector2(540,25)*factor,Vector2(20,30)*factor)),"anchored child %s"%screen)
+	view.layout(Vector2(1000,500))
+	await process_frame
+	# Dòng chữ cao hơn ô 20 thì tràn đều hai phía, không lệch khỏi tâm.
+	var title := rect(view,"Frame/Title")
+	check(title.size.y>=20 and absf(title.get_center().y-(50+10+10))<1.0,"text keeps its center")
+	view.free()
+
+func states():
+	var view := built()
+	check(view.at("Frame/Title").text=="Tiêu đề","text")
+	view.write("Frame/Title","đổi tên")
+	check(view.at("Frame/Title").text=="ĐỔI TÊN","write keeps style")
+	check(view.at("Frame/Hint").get_parsed_text()=="Một hai","colored runs")
+	view.write("Frame/Hint","khác")
+	check(view.at("Frame/Hint").get_parsed_text()=="khác","write colored text")
+	view.fill("Frame/Bar",0.25)
+	await process_frame
+	check(is_equal_approx(view.at("Frame/Bar/Fill").size.x,50),"bar")
+	check(view.at("Frame/Page 1").visible and not view.at("Frame/Page 2").visible,"first tab")
+	view.press("Frame/Two").pressed.emit()
+	check(view.at("Frame/Page 2").visible and not view.at("Frame/Page 1").visible,"second tab")
+	check(view.at("Frame/Two/Face").texture.region==Rect2(20,0,10,10) and view.at("Frame/One/Face").texture.region==Rect2(30,0,10,10),"tab art")
+	var close := view.press("Frame/Close")
+	close.button_down.emit()
+	check(view.at("Frame/Close").self_modulate==Color(0.5,0.5,0.5,1),"pressed tint")
+	close.button_up.emit()
+	check(view.at("Frame/Close").self_modulate==Color.WHITE,"released tint")
+	# Chạm thật: hình trong nút nhường cho nút, nền chặn chạm xuống phía dưới.
+	view.layout(Vector2(root.size))
+	await process_frame
+	var pressed := [0]
+	view.press("Frame/One").pressed.connect(func(): pressed[0] += 1)
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.position = rect(view,"Frame/One/Face").get_center()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event,true)
+	check(pressed[0]==1 and view.at("Frame/Page 1").visible,"tap reaches the tab")
+	check(view.at("Shade").mouse_filter==Control.MOUSE_FILTER_STOP,"background blocks taps")
+	view.free()
