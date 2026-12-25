@@ -492,6 +492,9 @@ const NOISE := ["tape","age","elapsed","check_at","now","next","sale_start","las
 	"enemy_elapsed","remaining","last_update","updated","accumulator","time","until","due_at","last_move","last_received","batch_start","item","clock","clock_ms"]
 
 static func plain(value):
+	# prefab_view.gd tự tạo một điểm ảnh trắng cho mỗi bảng.
+	if value is ImageTexture and value.get_size()==Vector2.ONE:
+		return ["một điểm ảnh",value.get_image().get_pixel(0,0)]
 	if value is AtlasTexture:
 		return [value.atlas,value.region]
 	if value is Vector2:

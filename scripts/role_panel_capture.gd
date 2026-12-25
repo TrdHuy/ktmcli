@@ -136,6 +136,7 @@ func enter() -> bool:
 	# Trang web chọn chế độ xem trước khi kiểm tra nội dung. Ở đây đặt tay vì không có trang web.
 	client.plan.spectate = true
 	client.plan.watch_route = "ws://127.0.0.1:%d/watch/qa"%listener.get_local_port()
+	client.flow.rules.watch({"route":client.plan.watch_route,"ticket":null})
 	client.game.watch()
 	if viewing:
 		client.ui.read_only()
