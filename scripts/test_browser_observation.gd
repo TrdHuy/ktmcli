@@ -37,8 +37,9 @@ func role_screens() -> bool:
 	root.add_child(scene)
 	var capture := Capture.new()
 	scene.watch(capture)
-	var form = scene.view.form.form
-	form.show()
+	var entry = scene.view.form
+	var form = entry.form
+	entry.show()
 	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
 	assert(form.await_roster({"scene":image}))
 	assert(not form.picker.visible)
@@ -55,7 +56,7 @@ func role_screens() -> bool:
 	form.display("creation",[])
 	scene.report()
 	assert(capture.ids.count("role-create")==1 and "role-select" not in capture.ids)
-	form.hide()
+	entry.hide()
 	scene.report()
 	assert("role-select" not in capture.ids and "role-create" not in capture.ids)
 	scene.free()

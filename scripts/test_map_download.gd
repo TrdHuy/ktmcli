@@ -192,7 +192,7 @@ func check_failures():
 	updater.free()
 
 func check_notification(service):
-	var driver = service.connection.driver
+	var driver = service.gateway.link.driver
 	driver.character = driver.Proto.initial("role_data")
 	driver.character[1] = 7
 	driver.role_id = 7
@@ -200,9 +200,9 @@ func check_notification(service):
 	driver.transfer = true
 	var packet := preload("res://tests/social_wire.gd").frame(50071,driver.Proto.encode("bonus_download",{1:true}))
 	driver.ingest(packet)
-	var state:Dictionary = service.connection.snapshot()
+	var state:Dictionary = service.gateway.link.snapshot()
 	assert(state.phase=="loading_region" and not state.bonus_updates)
-	service.connection.phase = "playing"
-	state = service.connection.snapshot()
+	service.gateway.link.phase = "playing"
+	state = service.gateway.link.snapshot()
 	assert(state.bonus_updates.size()==1 and state.bonus_updates[0][1])
-	assert(not service.connection.snapshot().bonus_updates)
+	assert(not service.gateway.link.snapshot().bonus_updates)

@@ -1262,9 +1262,9 @@ func check_wiring():
 # Nhật ký chuyển map chỉ bật khi được gọi.
 func check_portal_log():
 	var game := Game.make()
-	assert(not game.field.trip.diagnostics)
+	assert(not game.field.trip.itinerary.diagnostics)
 	game.trace_portals()
-	assert(game.field.trip.diagnostics)
+	assert(game.field.trip.itinerary.diagnostics)
 	game.free()
 
 func start():

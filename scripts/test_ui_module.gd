@@ -510,6 +510,7 @@ static func unwrap(node:Node) -> Node:
 	return node.form if script and script.resource_path.get_file()=="entry.gd" else node
 
 func compare(a:Node,b:Node,where:String):
+	var shell := b
 	b = unwrap(b)
 	var names := []
 	if a is CanvasItem:
@@ -524,8 +525,10 @@ func compare(a:Node,b:Node,where:String):
 			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
 				names.append(property.name)
 	for key in names:
-		if str(plain(a.get(key)))!=str(plain(b.get(key))):
-			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(b.get(key))])
+		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.
+		var owner := shell if key=="visible" else b
+		if str(plain(a.get(key)))!=str(plain(owner.get(key))):
+			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	if left.size()!=right.size():
