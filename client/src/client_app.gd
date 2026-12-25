@@ -33,6 +33,8 @@ var roster_waiting := false
 var login_shown := false
 var entering := false
 var world_shown := false
+# Đang chờ ảnh bản đồ thế giới. Đóng bản đồ lúc này cũng phải trả, không thì ảnh tới muộn nằm lại trong bộ nhớ.
+var world_asked := false
 # Cặp phiếu đang tải bản đồ của bảng quà: của game và của infra.
 var bonus := []
 # Âm lượng nhạc và tiếng nút trong thiết lập, theo khung đã vẽ gần nhất.
@@ -296,6 +298,8 @@ func fetch(ticket:Game.Load):
 	job.request = ticket.request
 	if job.kind==Infra.Job.Kind.BONUS_MAP:
 		bonus = [ticket,job]
+	if job.kind==Infra.Job.Kind.WORLD_ART:
+		world_asked = true
 	var data:Dictionary = await infra.content().load_job(job)
 	if bonus and bonus[0]==ticket:
 		bonus = []
@@ -312,9 +316,13 @@ func send_views():
 			infra.content().cancel_bonus()
 
 func clean_up():
-	var shown:bool = ui.actions().surface().panels.has("world_map")
-	if world_shown and not shown:
+	var panels := ui.actions().surface().panels
+	var shown:bool = panels.has("world_map")
+	if world_shown and not shown or world_asked and not panels.has("local_map"):
 		infra.content().release_world()
+		world_asked = false
+	elif shown:
+		world_asked = false
 	world_shown = shown
 
 func mark(scene:Game.Scene):

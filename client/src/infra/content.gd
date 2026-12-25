@@ -94,6 +94,8 @@ func load_job(job:Job) -> Dictionary:
 			var image:Texture2D = await services.preview(request.id)
 			return {"image":image} if image else {}
 		Job.Kind.WORLD_ART:
+			# Lần hỏi sau thay lần hỏi trước còn đang chờ.
+			world_turn += 1
 			var turn := world_turn
 			var pack:Dictionary = await services.library.world_pack()
 			return services.library.world_art(pack) if turn==world_turn else {}
