@@ -71,7 +71,9 @@ func monsters():
 			face.vitals({2:MONSTERS[i],5:180+i,10:23969,11:23969},10)
 			assert(face.title.text==MONSTERS[i] and whole(face.title) and whole(face.level) and whole(face.health),"monster "+MONSTERS[i])
 			# The next name must not land on the health bar because the last one stretched the label.
-			assert(face.title.get_line_count()*face.title.get_line_height()<=31 and face.title.size.y<=36,"monster line "+MONSTERS[i])
+			# Two small lines may use the height that one line of the normal size already takes.
+			var tallest:float = face.title.get_theme_font("font").get_height(26 if player else 24)
+			assert(face.title.get_line_count()*face.title.get_line_height()<=tallest and face.title.size.y<=tallest,"monster line "+MONSTERS[i])
 			assert(face.title.get_rect().end.x<=face.border.position.x+1,"monster badge")
 		face.vitals({2:"Hổ",5:5,10:1,11:1},10)
 		assert(face.title.get_theme_font_size("font_size")==(26 if player else 24),"short name keeps its size")
