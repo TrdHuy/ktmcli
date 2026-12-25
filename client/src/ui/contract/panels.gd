@@ -15,5 +15,6 @@ const AccountPage = preload("account_page.gd")
 @abstract func account(page: AccountPage) -> void
 # Điền sẵn tài khoản đã lưu. available false thì ẩn ô "nhớ tài khoản".
 @abstract func prefill(user: String, password: String, available: bool) -> void
-# Bản ghi âm vừa xong; rỗng là không ghi được.
+# Bản ghi âm vừa xong, nguyên tin của Sound.take_recording(): ready false thì không nghe lại, không gửi được. Câu báo
+# lỗi đi riêng ở notice().
 @abstract func recording(clip: Dictionary) -> void

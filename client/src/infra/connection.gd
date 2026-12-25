@@ -9,9 +9,9 @@ func _init(source,shared:Data.Frame):
 	services = source
 	frame = shared
 
-func poll(watched_quest:int) -> Data.Frame:
+func poll() -> Data.Frame:
 	fill_update()
-	var data:Dictionary = services.session(watched_quest)
+	var data:Dictionary = services.session()
 	frame.phase = data.phase
 	fill_link(data)
 	fill_hero(data)

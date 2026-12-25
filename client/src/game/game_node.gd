@@ -34,7 +34,7 @@ func _init():
 	tickets.events = events
 	place()
 
-# Nơi duy nhất gắn cảnh vào cây. Hậu kỳ (camera/mobile.gd) chưa có: khi có camera/module.gd thì cảnh gắn dưới lớp của nó.
+# Nơi duy nhất gắn cảnh vào cây. Khi camera/module.gd có make() thì cảnh gắn dưới Camera.world().
 func place():
 	add_child(field)
 
@@ -50,3 +50,6 @@ func loads() -> Loads:
 func watch():
 	desk.watching = true
 	field.spectating = true
+
+func trace_portals():
+	field.trip.diagnostics = true

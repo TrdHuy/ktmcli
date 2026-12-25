@@ -25,3 +25,4 @@ var quick_items := {}
 var finding_path := false
 var fighting := false
 var entering := false
+var can_act := true

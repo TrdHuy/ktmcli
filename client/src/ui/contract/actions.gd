@@ -12,9 +12,11 @@ const Surface = preload("surface.gd")
 # Số nút vừa bấm, để phát tiếng. Lấy một lần mỗi khung hình.
 @abstract func take_clicks() -> int
 
-# Theo sự kiện chạm: điểm này thuộc về ui hay cảnh.
+# Điểm này thuộc về ui hay cảnh. Chỉ gọi trong _input hoặc _unhandled_input của chính sự kiện chạm đó: nhấn, kéo và nhấc
+# có luật khác nhau, và ui là con của bên gọi nên đã thấy sự kiện trước.
 @abstract func hit(point: Vector2) -> Hit
-# Mỗi khung hình, sau Screen.update().
+# Mỗi khung hình, sau Screen.update() và drain(), ngay trước Simulation.step(). Giữa hai việc đó người chơi không bấm
+# được gì, nên bảng game cập nhật trong khung này đúng là bảng đang mở.
 @abstract func surface() -> Surface
 
 # Cho trang web chứa game: tên các màn đang hiện, và phần thêm của chế độ khán giả (chữ, bảng đang mở, tâm các nút).

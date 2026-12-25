@@ -21,7 +21,7 @@ Không cần port nào. `Surface` là những gì game cần biết về màn h�
 
 ## Contract dùng
 
-`libs/gamedata`: `Frame`, `Assets`.
+`libs/gamedata`: `Frame`, `Assets`. Module con `camera`: `Camera`.
 
 ## Cài đặt
 
@@ -43,13 +43,15 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   `out/http/v2` để so từng lệnh, từng bảng với `main.gd`.
 - `entry_gate.gd` và `stance.gd` là bản thay thế của `actors/map_entry.gd` và `actors/stance_request.gd`, vì file ở đây không
   được gọi vào `actors/`. Đợt 3b xóa hai bản cũ.
-- Chưa có hậu kỳ (`camera/mobile.gd`). Chỗ gắn cảnh là `place()` trong `game_node.gd`.
+- Hậu kỳ là module con `camera/`: có contract, chưa có `make()`. Chỗ gắn cảnh là `place()` trong `game_node.gd`.
 
 ## Quy ước dữ liệu ra
 
 - `View` mở bảng khi có thao tác hoặc server gửi; bảng đang mở (`Surface.panels`) thì gửi lại khi dữ liệu đổi. Không gửi mỗi
   khung hình nếu dữ liệu không đổi.
 - `Scene.state` dùng chung các danh sách với cảnh, chỉ lớp ngoài là bản riêng. Bên đọc không sửa và không giữ sang khung sau.
+
+- Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
 
 ## Điều cấm
 

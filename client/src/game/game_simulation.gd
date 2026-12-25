@@ -367,9 +367,6 @@ func reveal():
 	if field.entry_ready(entry,now,desk.session.monsters,desk.session.pending_monsters):
 		print("MAP_PRESENTED map=",field.map_id," wait_ms=",waited)
 
-func watched_quest() -> int:
-	return field.quest_trace.watching(field.map_id,Time.get_ticks_msec()) if field.quest_trace.role else 0
-
 func snapshot() -> Snapshot:
 	var data:Dictionary = field.snapshot()
 	var result := Snapshot.new()
