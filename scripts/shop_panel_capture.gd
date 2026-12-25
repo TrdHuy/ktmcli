@@ -27,7 +27,7 @@ func shop() -> PackedByteArray:
 	names.sort_custom(func(a,b): return str(main.game.items[a].get("Name","")).length()>str(main.game.items[b].get("Name","")).length())
 	var long := []
 	for i in 12:
-		long.append({1:100+i,2:int(names[i]),9:10080,12:123456789,13:i%5-1,14:20})
+		long.append({1:100+i,2:int(names[i]),9:10080,12:123456789,13:i%4-1,14:20})
 	var packs := []
 	for i in 6:
 		packs.append({1:"pack.%d"%i,2:"Gói %d Đồng"%((i+1)*1000),3:"Tặng thêm %d%%"%(i*10),4:"icon_goi_%d"%(i+1),5:i==1,6:(i+1)*50000})
@@ -39,6 +39,7 @@ func run():
 		return
 	var ui = main.ui.tokens
 	ui.dress(layout_of("token_shop"))
+	main.balances = []                                      # client ghi lại số dư vào khung vừa dựng
 	# Người xem không thấy cửa hàng của nhân vật, nên giải mã gói tin rồi mở bảng ngay tại đây, đúng các bước của main.gd.
 	var driver = preload("res://src/infra/network/driver/shop.gd").new()
 	driver.receive(50043,shop(),{})

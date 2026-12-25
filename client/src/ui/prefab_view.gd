@@ -200,18 +200,20 @@ static func origin(path:String) -> String:
 	return "/".join(Array(path.split("/")).map(func(name): return name.get_slice("@",0)))
 
 # Xếp lại một hàng hoặc cột sau khi đổi chữ, như LayoutGroup căn giữa bên trái của Unity: chữ tự xuống dòng, phần sau dời
-# theo. Dài hơn chỗ dành sẵn thì thu nhỏ chữ của cột, không bỏ chữ nào.
-func stack(path:String):
+# theo. Dài hơn chỗ dành sẵn thì lấn lên khoảng trống phía trên (headroom), vẫn thiếu mới thu nhỏ chữ, không bỏ chữ nào.
+func stack(path:String,headroom:=0.0):
 	var spec:Dictionary = specs[path]
 	var axis := 0 if spec.flow.kind=="row" else 1
 	var parts:Array = spec.children.map(func(child): return path+"/"+child.name).filter(func(part): return nodes[part].visible)
 	var room:float = spec.rect[2+axis]-spec.flow.gap*(parts.size()-1)
 	var shrink := 1.0
 	var sizes := parts.map(func(part): return extent_of(part,axis,shrink))
+	var above := clampf(sizes.reduce(func(sum,value): return sum+value,0.0)-room,0,headroom)
+	room += above
 	while axis==1 and shrink>SMALLEST and sizes.reduce(func(sum,value): return sum+value,0.0)>room:
 		shrink -= 0.05
 		sizes = parts.map(func(part): return extent_of(part,axis,shrink))
-	var at_now:float = 0.0 if axis==0 else maxf(0,(room-sizes.reduce(func(sum,value): return sum+value,0.0))/2)
+	var at_now:float = 0.0 if axis==0 else maxf(0,(room-sizes.reduce(func(sum,value): return sum+value,0.0))/2)-above
 	for i in parts.size():
 		var node:Control = nodes[parts[i]]
 		node.set_anchors_preset(PRESET_TOP_LEFT)

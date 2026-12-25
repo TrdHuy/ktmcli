@@ -49,16 +49,17 @@ func node_at(tree:Dictionary,path:String) -> Dictionary:
 		tree = tree.children.filter(func(child): return child.name==name)[0]
 	return tree
 
+# Như prefab thật, các nút không thuộc ToggleGroup nào.
 func plan(without:="") -> Dictionary:
 	var tree := {"name":"Root","rect":[0,0,2230,1080],"children":[]}
 	put(tree,"Frame",picture([239.5,24,1751,1032]))
 	put(tree,Frame.CLOSE,picture([1629,6,100,100],{"button":{}}))
 	for key in Frame.SECTIONS:
-		put(tree,Frame.SECTIONS[key],picture([38,250+key*170,92,164],{"toggle":{"on":key==1,"group":"left",
+		put(tree,Frame.SECTIONS[key],picture([38,250+key*170,92,164],{"toggle":{"on":false,
 			"swap":{"target":Frame.SECTIONS[key],"off":"a/off","on":"a/on"}}}))
 	put(tree,Frame.TOP,{"rect":[179,6,1434,93],"hold":true})
 	put(tree,Frame.TAB.get_base_dir(),{"rect":[0,0,0,93]}.merged(flow("row",20.0)))
-	put(tree,Frame.TAB,picture([0,14,272,65],{"hidden":true,"toggle":{"on":false,"group":"shops",
+	put(tree,Frame.TAB,picture([0,14,272,65],{"hidden":true,"toggle":{"on":false,
 		"swap":{"target":Frame.TAB,"off":"a/off","on":"a/on"}}}))
 	put(tree,Frame.TAB+"/Shop Name Text",words([0,0,272,65]))
 	put(tree,Frame.GRID,{"rect":[222,130,1424,727],"hold":true}.merged(flow("grid",[20.0,20.0])))
@@ -123,13 +124,14 @@ func tap(control:Control):
 # Mười một món ở cửa hàng đầu để có hai trang. Món 3 không có trong bảng vật phẩm.
 func source() -> Dictionary:
 	var rows := [{1:1,2:80,9:10080,12:400,13:-1,14:0},{1:2,2:81,12:300,13:0,14:5},{1:3,2:888,12:1,13:-1},
-		{1:4,2:82,12:1500,13:1,14:7},{1:5,2:82,12:250,13:2,14:9},{1:6,2:82,12:1,13:3}]
+		{1:4,2:82,12:1500,13:1,14:7},{1:5,2:83,12:250,13:2,14:9},{1:6,2:82,12:1,13:3}]
 	for i in 5:
 		rows.append({1:7+i,2:82,12:10+i,13:-1})
 	return {1:[{1:"Khuyến Mại",2:30,3:rows,4:2,5:40},{1:"Trống",2:31,4:2}],2:[{1:"Khóa",2:32,3:[{1:50,2:82,12:3,13:-1}],4:3}],
 		3:[{1:"pack.a",2:"Gói Một",3:"Tặng thêm",4:"icon_goi_2",5:true,6:101000},{1:"pack.b",2:"Gói Hai",6:50000}]}
 
-const ITEMS := {"80":{"Name":LONG,"Price":500},"81":{"Name":"Càn Khôn Phù (10)","Price":300},"82":{"Name":"Đá","Price":2000},"888":{}}
+const LIMITED := "Vé ưu đãi: Giảm 20% khi mua Lệnh bài chúc phúc"
+const ITEMS := {"80":{"Name":LONG,"Price":500},"81":{"Name":"Càn Khôn Phù (10)","Price":300},"82":{"Name":"Đá","Price":2000},"83":{"Name":LIMITED,"Price":500},"888":{}}
 
 func catalog(driver) -> Dictionary:
 	driver.receive(50043,Proto.encode("token_shop",source()),{})
@@ -163,6 +165,10 @@ func old_pack():
 func offers(ui) -> Array:
 	return ui.window.stamped.get(ui.window.at(Frame.GRID),[])
 
+# Nút nào đang hiện hình bật.
+func lit(window,paths:Array) -> Array:
+	return paths.map(func(path): return window.at(path).texture.region==window.sprite("a/on").region)
+
 func part(ui,row:String,template:String) -> Control:
 	return ui.window.at(Frame.inside(row,template))
 
@@ -195,6 +201,9 @@ func shelves():
 		check(part(ui,rows[step[0]],Frame.BADGE+"/Limitation Text").text==step[1] and part(ui,rows[step[0]],Frame.LIMIT+"/Item Limitation Text").text==step[2] \
 			and part(ui,rows[step[0]],Frame.LIMIT).visible,"limit "+step[1])
 	check(part(ui,rows[4],Frame.CLOCK).visible and not part(ui,rows[4],Frame.LIMIT).visible,"timed offer")
+	var limited:Label = part(ui,rows[3],Frame.NAME)
+	check(limited.text==LIMITED and limited.get_theme_font_size("font_size")>=0.75*window.letter_size(window.specs[Frame.NAME].text),"a long name above a limit stays readable: %d"%limited.get_theme_font_size("font_size"))
+	check(limited.get_global_rect().position.y>=window.at(rows[3]).get_global_rect().position.y,"a long name stays inside the card")
 	# Xem chi tiết, rồi mua: một cái giá 400, tới đúng gói gửi máy chủ.
 	ui.events.clear()
 	await tap(part(ui,rows[0],Frame.BOX))
@@ -222,10 +231,13 @@ func shelves():
 	check(tabs.map(func(tab): return window.at(tab+"/Shop Name Text").text)==["Khuyến Mại","Trống"],"shop names")
 	await tap(window.press(tabs[1]))
 	check(ui.tabs.selected==1 and offers(ui).is_empty() and window.press(tabs[1]).button_pressed and not window.press(tabs[0]).button_pressed,"empty shop")
+	check(lit(window,tabs)==[false,true],"only the open shop is lit")
 	await tap(window.press(tabs[0]))
-	check(offers(ui).size()==8 and ui.page==0,"back to the first shop")
+	check(offers(ui).size()==8 and ui.page==0 and lit(window,tabs)==[true,false],"back to the first shop")
+	await tap(window.press(tabs[0]))
+	check(lit(window,tabs)==[true,false],"tapping the open shop keeps it lit")
 	await tap(window.press(Frame.SECTIONS[2]))
-	check(ui.section==2 and offers(ui).size()==1 and window.press(Frame.SECTIONS[2]).button_pressed,"bound tokens")
+	check(ui.section==2 and offers(ui).size()==1 and lit(window,Frame.SECTIONS.values())==[false,true,false],"bound tokens")
 	ui.events.clear()
 	await tap(window.press(Frame.CLOSE))
 	check(not ui.panel.visible and ui.events==[{"op":"shop","action":"close_catalog"}] and offers(ui).is_empty(),"close %s"%[ui.events])

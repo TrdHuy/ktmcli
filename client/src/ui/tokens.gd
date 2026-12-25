@@ -226,6 +226,8 @@ func change(value:int):
 
 func open_shop(index:int):
 	tabs.select(index)
+	if window:
+		window.choose_shop(index)
 	display(0)
 
 func display(index:int):
