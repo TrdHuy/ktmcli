@@ -428,10 +428,6 @@
 2-cau-truc | client/src/game/world: thiếu contract/
 2-cau-truc | client/src/game/world: thiếu module.gd
 2-cau-truc | client/src/game/world: thiếu tests/
-2-cau-truc | client/src/game: thiếu AGENTS.md
-2-cau-truc | client/src/game: thiếu contract/
-2-cau-truc | client/src/game: thiếu module.gd
-2-cau-truc | client/src/game: thiếu tests/
 2-cau-truc | client/src/infra/content: thiếu AGENTS.md
 2-cau-truc | client/src/infra/content: thiếu contract/
 2-cau-truc | client/src/infra/content: thiếu module.gd
@@ -448,10 +444,6 @@
 2-cau-truc | client/src/infra/platform: thiếu contract/
 2-cau-truc | client/src/infra/platform: thiếu module.gd
 2-cau-truc | client/src/infra/platform: thiếu tests/
-2-cau-truc | client/src/infra: thiếu AGENTS.md
-2-cau-truc | client/src/infra: thiếu contract/
-2-cau-truc | client/src/infra: thiếu module.gd
-2-cau-truc | client/src/infra: thiếu tests/
 2-cau-truc | client/src/ui/account/login: thiếu AGENTS.md
 2-cau-truc | client/src/ui/account/login: thiếu contract/
 2-cau-truc | client/src/ui/account/login: thiếu module.gd
@@ -464,12 +456,4 @@
 2-cau-truc | client/src/ui/hud: thiếu contract/
 2-cau-truc | client/src/ui/hud: thiếu module.gd
 2-cau-truc | client/src/ui/hud: thiếu tests/
-2-cau-truc | client/src/ui: thiếu AGENTS.md
-2-cau-truc | client/src/ui: thiếu contract/
-2-cau-truc | client/src/ui: thiếu module.gd
-2-cau-truc | client/src/ui: thiếu tests/
-2-cau-truc | client/src: thiếu AGENTS.md
-2-cau-truc | client/src: thiếu contract/
-2-cau-truc | client/src: thiếu module.gd
-2-cau-truc | client/src: thiếu tests/
 4-toan-cuc | client/app/check.gd: call_deferred

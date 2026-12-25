@@ -1,0 +1,10 @@
+# Cửa của thư viện: kiểu dữ liệu đi từ infra tới flow, game và ui. Chỉ có dữ liệu, không có hàm tạo.
+const Frame = preload("contract/frame.gd")
+const Link = preload("contract/link.gd")
+const Hero = preload("contract/hero.gd")
+const World = preload("contract/world.gd")
+const Events = preload("contract/events.gd")
+const Replies = preload("contract/replies.gd")
+const Watch = preload("contract/watch.gd")
+const Update = preload("contract/update.gd")
+const Assets = preload("contract/assets.gd")
