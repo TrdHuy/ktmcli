@@ -9,6 +9,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from inputs import REPOS, git
+from sprite_image import reject_blank
 from startup_image import publish
 
 dest = Path("out/http")
@@ -24,7 +25,7 @@ def archive(files):
 
 def fingerprint():
     digest = hashlib.sha256()
-    for file in ["inputs.py", "monster_catalog.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "goods.py", "config_paths.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "recharge_art.py", "monthly_art.py", "decoration_art.py", "welfare_art.py", "daily_art.py", "milestone_art.py", "query_art.py", "round_art.py", "prayer_art.py", "family_art.py", "refine_art.py", "enhance_art.py", "resource_bonus_art.py", "crystal_art.py", "skill_tree_art.py", "advertise_art.py", "disconnect_art.py", "settings_art.py", "event_art.py", "skill_bar_art.py", "shell_art.py", "lucky_art.py", "bag_art.py", "bag_window_art.py", "shop_art.py", "tooltip_art.py", "login_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "startup_image.py", "stickers.py", "requirements.txt"]:
+    for file in ["inputs.py", "monster_catalog.py", "region_data.py", "map_packs.py", "convert.py", "travel.py", "catalogs.py", "visuals.py", "journal.py", "body_sets.py", "bundled_outfit.py", "goods.py", "config_paths.py", "drop_art.py", "role_intro.py", "creation_skin.py", "top_art.py", "recharge_art.py", "monthly_art.py", "decoration_art.py", "welfare_art.py", "daily_art.py", "milestone_art.py", "query_art.py", "round_art.py", "prayer_art.py", "family_art.py", "refine_art.py", "enhance_art.py", "resource_bonus_art.py", "crystal_art.py", "skill_tree_art.py", "advertise_art.py", "disconnect_art.py", "settings_art.py", "event_art.py", "skill_bar_art.py", "shell_art.py", "lucky_art.py", "bag_art.py", "bag_window_art.py", "shop_art.py", "tooltip_art.py", "login_art.py", "modifiers.py", "spells.py", "status_effects.py", "fixture.py", "startup_image.py", "sprite_image.py", "stickers.py", "requirements.txt"]:
         digest.update(Path(__file__).with_name(file).read_bytes())
     for package in ["UnityPy", "Pillow"]:
         digest.update(version(package).encode())
@@ -94,7 +95,10 @@ def package(art, folder):
     compact_backgrounds(world)
     loading = world.pop("download_back.png")
     intro = {key: world.pop(key) for key in list(world) if key.startswith("role_intro")}
-    packs = {"intro": archive(intro), "world": archive(world), "outfit": archive(atlas("outfit.json", "alt-"))}
+    outfit = atlas("outfit.json", "alt-")
+    for files in (sheets, world, intro, outfit):
+        reject_blank(files)
+    packs = {"intro": archive(intro), "world": archive(world), "outfit": archive(outfit)}
     for rev in ("v1", "v2", "v3"):
         # Simulate a one-pack revision without changing any gameplay timing.
         table = json.loads(sheets["index.json"])

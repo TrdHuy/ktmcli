@@ -10,6 +10,7 @@ import UnityPy
 from PIL import Image
 
 from inputs import CLIENT, git, read
+from sprite_image import picture
 
 
 def dialog(out):
@@ -31,7 +32,7 @@ def dialog(out):
 def download_bar(out):
     bundle = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/LoadingResources.unity3d"))
     [title] = [obj.read() for obj in bundle.objects if obj.type.name == "Sprite" and obj.read().m_Name == "title_file"]
-    title.image.save(out / "role_intro_loading_title.png", optimize=True)
+    picture(title).save(out / "role_intro_loading_title.png", optimize=True)
     for suffix in ("bg", "fill", "thumb"):
         art = read("Client", f"Assets/Resources/KiemVu/Images/UI/loading_{suffix}.png")
         (out / f"role_intro_loading_{suffix}.png").write_bytes(art)
@@ -68,7 +69,7 @@ def build(out):
         for row in animation.split("  - BundleDir: ")[1:]:
             name = re.search(r"SpriteName: (\S+)", row)[1]
             ox, oy = map(int, re.search(r"Offset: {x: (-?\d+), y: (-?\d+)}", row).groups())
-            image = sprites[name].read().image.convert("RGBA")
+            image = picture(sprites[name].read())
             box = image.getbbox()
             # Retain the offset of the cropped pixels from the centered Unity pivot.
             x = ox + scale * (box[0] - image.width / 2)
@@ -90,7 +91,7 @@ def export_skin(out, objects, sprites):
     for key, source, name in (("scene", sprites, "Background"), ("back", sprites, "Btn_Back"),
                               ("slot", buttons, "Class_Khung_NV"), ("picked", buttons, "Class_Khung_Hover"),
                               ("exit", buttons, "Btn_ThoatGame"), ("enter", buttons, "Btn_VaoGame")):
-        source[name].read().image.save(out / f"role_intro_{key}.png")
+        picture(source[name].read()).save(out / f"role_intro_{key}.png")
     # The top-right image is a direct reference instead of an atlas sprite.
     logo = next(row for row in objects.values() if "\n  m_Name: Image\n" in row)
     parts = [objects[k] for k in re.findall(r"component: {fileID: (\d+)", logo)]
