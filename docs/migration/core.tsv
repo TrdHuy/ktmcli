@@ -381,7 +381,7 @@ client/src/ui/contract/screen.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/contract/surface.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/contract/ui.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/keyboard_lift.gd	M10	ktmcli/ui	TODO	-	-
-client/src/ui/map_window.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/UILocalMap.cs
+client/src/ui/map_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/module.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/prefab_view.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
