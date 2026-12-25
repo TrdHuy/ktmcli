@@ -25,13 +25,16 @@ const START := """
   async function save(cache, data) {
     let total = size;
     const entries = [];
-    for (const request of await cache.keys()) {
+    // Each region pack is one pose, so the cache holds hundreds of entries. Read
+    // every header in one call: a match() per entry costs a frame each (#245).
+    const [requests, stored] = await Promise.all([cache.keys(), cache.matchAll()]);
+    if (requests.length !== stored.length) return;
+    for (let i = 0; i < requests.length; i++) {
+      const request = requests[i];
       if (request.url === url) continue;
-      const stored = await cache.match(request);
-      if (!stored) continue;
-      const n = Number(stored.headers.get('X-Size'));
+      const n = Number(stored[i].headers.get('X-Size'));
       if (!Number.isSafeInteger(n) || n<=0) {await cache.delete(request); continue;}
-      entries.push({request, n, time:Number(stored.headers.get('X-Used')) || 0});
+      entries.push({request, n, time:Number(stored[i].headers.get('X-Used')) || 0});
       total += n;
     }
     entries.sort((a,b) => a.time - b.time);
@@ -110,10 +113,15 @@ func acquire(tree:SceneTree,item:Dictionary,path:String) -> bool:
 		state = status()
 	return state==2
 
-func release(tree:SceneTree,verified:bool):
+# The browser may keep saving its copy after this call. Nothing waits for that copy:
+# the installed file is already verified.
+func finish(verified:bool):
 	if not id:
 		return
 	bridge.eval(RELEASE%[id,"true" if verified else "false"],false)
-	while status()!=-1 and Time.get_ticks_msec()<deadline:
+
+func release(tree:SceneTree,verified:bool):
+	finish(verified)
+	while id and status()!=-1 and Time.get_ticks_msec()<deadline:
 		await tree.process_frame
 	id = 0

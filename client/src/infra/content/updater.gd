@@ -109,7 +109,10 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	var verified:bool = received and preload("bundle_index.gd").install(part,file,item.sha256,int(item.size),progress)
 	if not verified and FileAccess.file_exists(part):
 		DirAccess.remove_absolute(part)
-	if lease:
+	if lease and progress.has("scope"):
+		# A scene pack is one pose. Its actor stays frozen until this returns (#245).
+		lease.finish(verified)
+	elif lease:
 		# A browser cache write may span frames after the HTTP observer
 		# has detached. Keep verified bytes visible without completing the item.
 		if verified:
@@ -117,6 +120,7 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		await lease.release(get_tree(),verified)
 		progress.erase("waiting_bytes")
 	if not verified:
+		print("PACK_FAILED ",item.url," code=",progress.get("response_code",0)," received=",received)
 		return false
 	if cached and progress.has("measure"):
 		progress.measure.hits = progress.measure.get("hits",0)+1
@@ -552,6 +556,23 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 	request.finished.emit()
 	return {} if batch.gate.retired else batch.index.get(name,{})
 
+static func layer_folder(sex:String,key:String,id:String) -> String:
+	return ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
+
+static func layer_items(index:Dictionary,request:Dictionary,sex:String,riding:bool) -> Array:
+	var items := []
+	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
+		if request.skin[key].is_empty() or (key=="Rider" and not riding):
+			continue
+		var group = index.get(layer_folder(sex,key,request.skin[key]))
+		var item = group.get(str(request.direction)) if group is Dictionary else null
+		if preload("region.gd").item(item):
+			items.append(item)
+	return items
+
+func start_pack(batch:Dictionary,item:Dictionary,done:Dictionary):
+	done[item.sha256] = await scene_pack(batch,item)
+
 func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	const Region = preload("region.gd")
 	var catalog := await layer_index(batch,"layers")
@@ -567,12 +588,17 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 	if not order is Dictionary or not order.get("DEFAULT") is Dictionary:
 		return {}
 	var result := {"order":order,"action":action,"parts":{}}
+	var started := {}
+	if animations.deferred:
+		# Start every part at once. The loop below joins these jobs (#245).
+		for item in layer_items(index,request,sex,riding):
+			if not started.has(item.sha256) and not batch.get("components",{}).has(item.sha256) and not FileAccess.file_exists(store.path(item)):
+				start_pack(batch,item,started)
 	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
 		var id:String = request.skin[key]
 		if id.is_empty() or (key=="Rider" and not riding):
 			continue
-		var folder:String = ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
-		var group = index.get(folder)
+		var group = index.get(layer_folder(sex,key,id))
 		if not group is Dictionary:
 			if key=="Armor":
 				return {}
@@ -586,7 +612,8 @@ func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
 			batch.components = {}
 		var loaded:Dictionary = batch.components
 		if not loaded.has(item.sha256):
-			if not await scene_pack(batch,item) or not await animation_ready(batch):
+			var ready:bool = started[item.sha256] if started.has(item.sha256) else await scene_pack(batch,item)
+			if not ready or not await animation_ready(batch):
 				return {}
 			if loaded.has(item.sha256):
 				result.parts[key] = loaded[item.sha256]
