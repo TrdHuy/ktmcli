@@ -190,7 +190,9 @@ func check_frame_replay() -> bool:
 			settled += 1
 	assert(phases==["entering","loading_region","playing","loading_region","playing"],str(phases))
 	assert(progress.has_all(["components","minimap","complete"]),str(progress))
-	assert(steering.filter(func(e): return e.has("from")).size()==1)
+	# The bot walked and stopped while map 35 loaded: it stands at the stop at once (#245).
+	assert(steering.filter(func(e): return e.has("from")).is_empty())
+	assert(steering.filter(func(e): return e.has("continue_from"))==[{"continue_from":Vector2(958,908)}])
 	assert(steering.filter(func(e): return e.has("revive")).size()==1)
 	assert(casts.filter(func(c): return c.has("id")).size()==2)
 	assert(skills.filter(func(r): return r[1]==BOT and r[3]==1 and r[4]==958 and r[5]==908).size()==2)

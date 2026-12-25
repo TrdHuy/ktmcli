@@ -2003,6 +2003,13 @@ var catch_up_frames := 0
 var catch_up_life := {}
 var spectator_point := Vector2.ZERO
 var spectator_spawn := Vector2.ZERO
+# The bot's walk not finished yet, tracked while nothing is drawn: from the
+# snapshot until the records that waited for the map are applied. The bot
+# reports its place (112) every 800 ms while it walks, so the newest place
+# and the time since then tell where on the route it is (#245).
+var spectator_walk := {}
+var spectator_point_ms := 0
+var settling := false
 
 func spectate(route,ticket) -> bool:
 	drop()
@@ -2013,6 +2020,8 @@ func spectate(route,ticket) -> bool:
 	catching_up = false
 	catch_up_life.clear()
 	spectator_live = false
+	settling = false
+	spectator_walk.clear()
 	var link := SpectatorLink.new()
 	socket = link
 	parser = Wire.new()
@@ -2051,9 +2060,12 @@ func spectate_step():
 			continue
 		var frame:Array = spectator_frames.pop_front()
 		if frame[0]==SpectatorLink.Record.BOT:
-			spectate_bot(frame[1],frame[2])
+			spectate_bot(frame[1],frame[2],frame[3])
 		else:
+			var queued := steering.size()
 			spectate_server(frame[1],frame[2])
+			if catching_up or settling:
+				interrupt_walk(queued)
 		if catching_up:
 			follow_catch_up()
 			catch_up_frames += 1
@@ -2062,6 +2074,9 @@ func spectate_step():
 				drop_transient()
 		else:
 			budget -= 1
+	if settling and active and link==socket and spectator_frames.is_empty() and link.backlog()==0:
+		settling = false
+		continue_walk(Time.get_ticks_msec())
 	if catching_up and spectator_frames.is_empty() and link.backlog()==0:
 		# A dashboard without the live marker still starts after a quiet moment.
 		if catch_up_idle<0:
@@ -2093,7 +2108,7 @@ func unpack_record(kind:int,content:PackedByteArray):
 		socket.close("receive")
 		return
 	for frame in frames:
-		spectator_frames.append([kind,frame[0],frame[1]])
+		spectator_frames.append([kind,frame[0],frame[1],socket.taken_ms])
 
 func spectate_server(command:int,body:PackedByteArray):
 	if catching_up and command==166 and not character.is_empty():
@@ -2132,6 +2147,7 @@ func spectate_enter(body:PackedByteArray):
 		active = false
 		transfer = true
 		print("WATCH_REJOIN map=",role[12])
+	spectator_walk.clear()
 	role_id = role[1]
 	role_name = role[2]
 	map_id = role[12]
@@ -2155,15 +2171,40 @@ func follow_catch_up():
 	if transfer:
 		transfer = false
 		active = true
+		spectator_walk.clear()
+		spectator_spawn = spawn
+		spectator_point = spawn
 	if spawn!=spectator_spawn:
 		spectator_spawn = spawn
 		spectator_point = spawn
+
+# The server moved the bot itself or a new map loads: the old walk is over.
+func interrupt_walk(queued:int):
+	if not active:
+		spectator_walk.clear()
+		settling = false
+	for event in steering.slice(queued):
+		if event.has("peer") or event.has("monster") or event.has("resident"):
+			continue
+		for place in ["relocate","stop","point","from"]:
+			if event.has(place):
+				spectator_walk.clear()
+				spectator_point = event[place]
+
+# Unity gets this from the server for others who walk into view: the current
+# point and the rest of the path (LoadAlreadyData). Here both come from the bot.
+func continue_walk(now:int):
+	if spectator_walk and character.get(16,0)>0:
+		steering.append(spectator_walk.merged({"continue_from":spectator_point,"speed":character.get(50,0),
+			"elapsed":maxi(0,now-spectator_point_ms)/1000.0}))
+	spectator_walk.clear()
 
 func finish_catch_up():
 	if not catching_up:
 		return
 	flush_life()
 	catching_up = false
+	settling = true
 	active = false
 	transfer = false
 	spawn = spectator_point
@@ -2181,7 +2222,7 @@ func drop_transient():
 	marks.pending.clear()
 
 # Khung bot gửi lên đi vào đúng đường vẽ cục bộ như khi client tự gửi.
-func spectate_bot(command:int,body:PackedByteArray):
+func spectate_bot(command:int,body:PackedByteArray,received:int):
 	if character.is_empty():
 		return
 	var data := Proto.unwrap(body)
@@ -2189,14 +2230,18 @@ func spectate_bot(command:int,body:PackedByteArray):
 		107:
 			var move = Proto.decode("sprite_move_data",data,[1])
 			if move!=null and move[1]==role_id and character.get(16,0)>0:
-				spectator_point = Vector2(move[4],move[5])
-				if not catching_up:
-					steering.append({"from":Vector2(move[2],move[3]),"to":spectator_point,
-						"nodes":move[6] if move[6] is String else "","walk":false})
+				var walk := {"from":Vector2(move[2],move[3]),"to":Vector2(move[4],move[5]),
+					"nodes":move[6] if move[6] is String else "","walk":false}
+				if catching_up or settling:
+					spectator_walk = walk
+					spectator_point = walk.from
+					spectator_point_ms = received
+				else:
+					steering.append(walk)
 		413:
 			var stop = Proto.decode("sprite_stop_move",data,[1])
 			if stop!=null and stop[1]==role_id:
-				spectator_point = Vector2(stop[2],stop[3])
+				halt_walk(Vector2(stop[2],stop[3]),stop[6])
 				if not catching_up:
 					steering.append({"stop":spectator_point,"direction":stop[6]})
 		# 45009 is only a request. The client plays the attack once, when the
@@ -2204,15 +2249,25 @@ func spectate_bot(command:int,body:PackedByteArray):
 		50008:
 			var change = Proto.decode("c2_g_sprite_change_action",data,[4])
 			if change!=null and change[4] in [2,3,8]:
-				spectator_point = Vector2(change[2],change[3])
+				halt_walk(Vector2(change[2],change[3]),change[1])
 				if not catching_up:
 					steering.append({"point":spectator_point,"direction":change[1],"posture":change[4]})
 		112:
 			var place = Proto.decode("sprite_position_data",data,[1])
 			if place!=null and place[1]==role_id and place[2]==map_id:
 				spectator_point = Vector2(place[3],place[4])
-				if not catching_up:
+				spectator_point_ms = received
+				if not catching_up and not spectator_walk:
 					steering.append({"spectator_position":spectator_point})
+
+# The bot stopped. Records that waited for the map place it there at once.
+func halt_walk(point:Vector2,direction:int):
+	spectator_walk.clear()
+	spectator_point = point
+	if catching_up:
+		character[15] = direction
+	elif settling:
+		steering.append({"continue_from":point})
 
 # Live, no message for a while and no end yet: the bot is probably entering again.
 func spectator_waiting(now:int) -> bool:
@@ -2231,4 +2286,5 @@ func resume_spectating() -> bool:
 		return false
 	transfer = false
 	active = true
+	settling = true
 	return true
