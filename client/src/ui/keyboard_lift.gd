@@ -41,6 +41,9 @@ func typing() -> Control:
 func covered_by_keyboard() -> float:
 	if pretend>=0:
 		return pretend
+	# Trên web và máy tính, hỏi chiều cao chỉ nhận về một cảnh báo ở mỗi khung.
+	if OS.has_feature("web") or not DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		return 0.0
 	return to_view(DisplayServer.virtual_keyboard_get_height(),DisplayServer.window_get_size().y,get_viewport().get_visible_rect().size.y)
 
 static func to_view(pixels:int,window:int,view:float) -> float:
