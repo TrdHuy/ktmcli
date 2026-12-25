@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Menu = preload("res://ui/top_functions.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const View = preload("res://ui/view.gd")
+const Menu = preload("res://src/ui/top_functions.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
+const View = preload("res://src/ui/view.gd")
 const Flow = preload("res://app/flow.gd")
 const SIZE := Vector2(1280,720)
 

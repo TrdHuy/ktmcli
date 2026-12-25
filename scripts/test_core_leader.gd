@@ -3,7 +3,7 @@ extends SceneTree
 # The leader's pixel sample and grid cell from ktmcore gameplay/buffs Leader
 # against the GDScript record: fractions, negatives, cell edges, repeats
 # and resets.
-const Leader = preload("res://game/leader.gd")
+const Leader = preload("res://src/game/leader.gd")
 const LeaderOld = preload("../out/baseline/game/leader.gd")
 const STEPS := 20000
 

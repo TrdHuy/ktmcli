@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
 
-class Sink extends "res://infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver/session.gd":
 	var packets := []
 	var fail := -1
 	func request(command:int,_body:String) -> PackedByteArray:
@@ -27,7 +27,7 @@ func _initialize():
 	verify.call_deferred()
 
 func check_gate_retry():
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.map_id = 6
 	game.tables = {"maps":{"28":{"Level":0}}}
@@ -57,7 +57,7 @@ func check_gate_retry():
 	sink.free()
 
 func verify():
-	const Identity = preload("res://infra/network/driver/sign_in.gd")
+	const Identity = preload("res://src/infra/network/driver/sign_in.gd")
 	assert(Identity.device_fields("Android","SM-X236B")==["SM-X236B","SM-X236B"])
 	assert(Identity.device_fields("iOS","iPhone10,5")==["iPhone10,5","iPhone8Plus"])
 	assert(Identity.device_fields("iOS","iPhone10,2")==["iPhone10,2","iPhone8Plus"])
@@ -80,7 +80,7 @@ func verify():
 	assert(req[6]==0 and req[8]==0)
 	assert(sink.character[16]==99 and sink.character[18]==70 and sink.character[20]==20)
 	assert(sink.map_id==6 and not sink.transfer)
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.motion.path = [Vector2(330,100)]
 	game.posture.seated = true
@@ -140,7 +140,7 @@ func verify():
 	quit()
 
 func check_windows():
-	var view = preload("res://ui/view.gd").new()
+	var view = preload("res://src/ui/view.gd").new()
 	root.add_child(view)
 	var playing := {"phase":"playing","role":9,"name":"A","enabled":true}
 	view.show_session(playing)
@@ -184,7 +184,7 @@ func check_resume(game):
 	# Keep references to all routes across the scene boundary.
 	var previous := [game.motion]
 	for group in [game.players,game.creatures,game.fallen]:
-		var route = preload("res://game/motion.gd").new()
+		var route = preload("res://src/game/motion.gd").new()
 		group[98] = {"motion":route}
 		previous.append(route)
 	for route in previous:
@@ -211,7 +211,7 @@ func check_resume(game):
 	assert(game.merchant.active and game.merchant.fight==1 and game.skill_buttons.mode==1)
 
 func check_gate_return():
-	var gates = preload("res://game/actors/portals.gd").new()
+	var gates = preload("res://src/game/actors/portals.gd").new()
 	var single := [[1,"A",0,10,1]]
 	gates.reset(true,single,null,0)
 	var first:Dictionary = gates.units[0][7]

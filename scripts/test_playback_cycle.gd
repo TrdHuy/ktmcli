@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Cycle = preload("res://infra/content/playback_cycle.gd")
+const Cycle = preload("res://src/infra/content/playback_cycle.gd")
 
 func _initialize():
 	test()

@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 class Sink extends Driver:
 	var messages := []

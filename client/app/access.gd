@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Dialog = preload("res://app/client_dialog.gd")
+const Dialog = preload("client_dialog.gd")
 enum Page { NONE, LOCAL, SUBMIT, EMAIL, REPLACE, DONE, REGISTRATION, RECOVER }
 const MODES := ["","register","recover","email","replace"]
 const ERRORS := ["","Tên đăng nhập không hợp lệ!","Mật khẩu phải tối thiểu 8 ký tự có chữ hoa và chữ thường",

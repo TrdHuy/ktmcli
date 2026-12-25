@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Bundles = preload("res://infra/content/sprite_bundles.gd")
+const Bundles = preload("res://src/infra/content/sprite_bundles.gd")
 
 class LocalPack:
 	func path(item:Dictionary) -> String:
@@ -35,7 +35,7 @@ func verify():
 	cache.collect(40000)
 	assert(cache.lookup("one","hud","Icon")==null)
 	assert(texture.get_size()==Vector2(4,4))
-	var service := preload("res://infra/services.gd").new()
+	var service := preload("res://src/infra/services.gd").new()
 	root.add_child(service)
 	var path := "user://roster-test-%d.zip"%OS.get_process_id()
 	var pack := ZIPPacker.new()

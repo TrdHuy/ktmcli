@@ -4,9 +4,9 @@ extends SceneTree
 # run: configure with weapon and school limits, skill rotation by use count,
 # cooldowns and costs, the main skill fallback, horse and radius pauses, and
 # the walk home. The scene's own field writes happen between steps.
-const CombatRun = preload("res://game/combat_run.gd")
+const CombatRun = preload("res://src/game/combat_run.gd")
 const CombatRunOld = preload("../out/baseline/game/combat_run.gd")
-const Spells = preload("res://game/spells.gd")
+const Spells = preload("res://src/game/spells.gd")
 const RUNS := 150
 const STEPS := 120
 

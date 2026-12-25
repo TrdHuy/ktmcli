@@ -1,10 +1,10 @@
 extends SceneTree
 
 # Result names, guild and family title rule, and the map conversion target.
-const Codes = preload("res://infra/network/driver/result_codes.gd")
-const GroupName = preload("res://infra/network/driver/group_name.gd")
+const Codes = preload("res://src/infra/network/driver/result_codes.gd")
+const GroupName = preload("res://src/infra/network/driver/group_name.gd")
 const GroupNameOld = preload("../out/baseline/infra/network/driver/group_name.gd")
-const Conversion = preload("res://infra/network/driver/map_conversion.gd")
+const Conversion = preload("res://src/infra/network/driver/map_conversion.gd")
 const ConversionOld = preload("../out/baseline/infra/network/driver/map_conversion.gd")
 
 var checks := 0
@@ -50,7 +50,7 @@ func check_conversion():
 				same(again.is_empty(),expected.is_empty(),"after reset "+payload)
 
 func check_replies():
-	var Proto = preload("res://infra/network/driver/proto.gd")
+	var Proto = preload("res://src/infra/network/driver/proto.gd")
 	for code in range(-3,8):
 		for place in [[12,100,200,3],[0,1,1,0],[12,-1,5,0],[12,5,-1,0],[12,0,0,0]]:
 			for owner in [9,8]:

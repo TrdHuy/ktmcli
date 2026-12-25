@@ -1,0 +1,141 @@
+extends Control
+
+const HintButton = preload("hint_button.gd")
+const LABELS := ["Kỳ trân các","Vỏ sò","Nạp đầu","Phúc lợi","Hoạt động","Xếp hạng","Chúc phúc"]
+const CAPTIONS := ["CỬA\nHÀNG","QUAY\nSÒ","QUÀ\nNẠP ĐẦU","PHÚC\nLỢI","HOẠT\nĐỘNG","BẢNG\nXẾP HẠNG","CHÚC\nPHÚC"]
+const ACTIONS := ["shop","shells","first_recharge","welfare","agenda","rank","prayer"]
+# The prefab orders children independently of the server's function identifiers.
+const GRID := [0,6,3,2,5,1,4]
+const DURATION := 0.2
+const SHOWN_Y := 64.0
+const HIDDEN_Y := -200.0
+var sheet:Texture2D
+var buttons := []
+var strip := Control.new()
+var fold := Button.new()
+var unfold := Button.new()
+var events := []
+var expanded := true
+var elapsed := 0.0
+var offset_y := SHOWN_Y
+
+func _ready():
+	mouse_filter = MOUSE_FILTER_IGNORE
+	size = Vector2(811.8361,194.2537)
+	strip.size = size
+	strip.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(strip)
+	for i in LABELS.size():
+		var button := HintButton.new()
+		button.pressed.connect(select.bind(i))
+		buttons.append(button)
+		strip.add_child(button)
+		button.size = Vector2(110,110)
+	for toggle in [fold,unfold]:
+		toggle.size = Vector2(100,100)
+		toggle.position = Vector2(size.x-120,size.y)
+		toggle.focus_mode = FOCUS_NONE
+		toggle.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		toggle.tooltip_text = "Thu gọn" if toggle==fold else "Mở rộng"
+		toggle.pressed.connect(slide.bind(toggle==unfold))
+		add_child(toggle)
+	reset()
+	paint()
+
+func arrange():
+	var order := []
+	for id in GRID:
+		if buttons[id].visible:
+			order.append(id)
+	var columns := ceili(order.size()/2.0)
+	for i in order.size():
+		var column := i%columns
+		var row := floori(float(i)/columns)
+		buttons[order[i]].position = size-Vector2(110+125*column,110+115*row)
+
+func region(index:int,edge:int) -> AtlasTexture:
+	var sprite := AtlasTexture.new()
+	sprite.atlas = sheet
+	sprite.region = Rect2(index*110,0,edge,edge)
+	sprite.filter_clip = true
+	return sprite
+
+func set_art(texture:Texture2D):
+	if texture==sheet:
+		return
+	sheet = texture if texture and texture.get_size()==Vector2(1100,110) else null
+	if buttons:
+		paint()
+
+func paint():
+	var indicator := region(7,32) if sheet else null
+	for i in buttons.size():
+		buttons[i].set_art(region(i,110) if sheet else null,indicator,CAPTIONS[i],LABELS[i])
+	for toggle in [fold,unfold]:
+		toggle.icon = region(8 if toggle==fold else 9,50) if sheet else null
+		toggle.text = "" if sheet else ("▲" if toggle==fold else "▼")
+		for key in ["normal","hover","pressed"]:
+			if sheet:
+				toggle.add_theme_stylebox_override(key,StyleBoxEmpty.new())
+			else:
+				toggle.remove_theme_stylebox_override(key)
+
+func layout(view:Vector2,margin:=0.0):
+	var factor := minf(view.x/2230.0,view.y/1080.0)
+	scale = Vector2.ONE*factor
+	position = Vector2(view.x-margin-(294+size.x)*factor,offset_y*factor)
+
+func reset():
+	set_process(false)
+	expanded = true
+	offset_y = SHOWN_Y
+	position.y = scale.y*offset_y
+	strip.show()
+	fold.show()
+	unfold.hide()
+	events.clear()
+	for button in buttons:
+		button.change(0)
+	arrange()
+
+func apply(states:Dictionary):
+	var reflow := false
+	for id in states:
+		if id is int and id>=0 and id<5 and states[id] is int:
+			var before:bool = buttons[id].visible
+			buttons[id].change(states[id])
+			reflow = reflow or before!=buttons[id].visible
+	if reflow:
+		arrange()
+
+func select(index:int):
+	if buttons[index].is_visible_in_tree() and not buttons[index].disabled:
+		events.append({"op":"top_function","action":ACTIONS[index]})
+
+func drain() -> Array:
+	var batch := events
+	events = []
+	return batch
+
+func slide(show_bar:bool):
+	if expanded==show_bar or is_processing():
+		return
+	fold.hide()
+	unfold.hide()
+	strip.show()
+	elapsed = 0
+	set_process(true)
+
+func _process(delta:float):
+	if not is_processing():
+		return
+	elapsed = minf(DURATION,elapsed+delta)
+	var part := elapsed/DURATION
+	offset_y = lerpf(SHOWN_Y,HIDDEN_Y,part if expanded else 1-part)
+	position.y = scale.y*offset_y
+	if elapsed>=DURATION:
+		set_process(false)
+		expanded = not expanded
+		strip.visible = expanded
+		fold.visible = expanded
+		unfold.visible = not expanded

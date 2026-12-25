@@ -1,10 +1,10 @@
 extends SceneTree
 
-const World = preload("res://game/field.gd")
-const Travel = preload("res://game/world/travel.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Entry = preload("res://game/actors/map_entry.gd")
+const World = preload("res://src/game/field.gd")
+const Travel = preload("res://src/game/world/travel.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Entry = preload("res://src/game/actors/map_entry.gd")
 
 func _initialize():
 	verify.call_deferred()

@@ -3,7 +3,7 @@ extends SceneTree
 # Item submission forms from ktmcore gameplay/bag Submission against the
 # GDScript record: both form kinds, placement limits, gear replacement,
 # warnings, bag refreshes that keep or drop placed rows, and the bag view.
-const Submission = preload("res://game/submission.gd")
+const Submission = preload("res://src/game/submission.gd")
 const SubmissionOld = preload("../out/baseline/game/submission.gd")
 const RUNS := 200
 const STEPS := 60

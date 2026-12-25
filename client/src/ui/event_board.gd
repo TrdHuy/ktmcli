@@ -1,0 +1,272 @@
+extends Control
+
+const Markup = preload("hud/markup.gd")
+const Duration = preload("sale_limit.gd")
+const SLIDE := 0.2
+var panel := Panel.new()
+var heading := RichTextLabel.new()
+var label := RichTextLabel.new()
+var info := VBoxContainer.new()
+var scroll := ScrollContainer.new()
+var lines := []
+var team := Button.new()
+var collapse := Button.new()
+var expand := Button.new()
+var sheet:Texture2D
+var streak := preload("streak.gd").new()
+var folded := false
+var elapsed := SLIDE
+var detail := ""
+var origin := Vector2.ZERO
+var chart = preload("standings.gd").new()
+# Prefab upper-right pivots and sizes in the 1080p reference canvas.
+const BUTTONS := {
+	20:[223,411,117,118,"Tống\nKim","BXHTongKim"],
+	50:[213.5,411,141,125,"Chiến\ncông","icon_chiencong"],
+	21:[223,411,122,119,"Môn\nphái","Icon_BxhMonphai"],
+}
+var buttons := {}
+var launch:Button:
+	get: return buttons.get(match_id,buttons[20])
+var events := []
+var active := false
+var event_enabled := false
+var nearby_open := false
+var match_id := 0
+var seconds := -1
+var tick := 0.0
+
+func _ready():
+	for id in BUTTONS:
+		var button := Button.new()
+		buttons[id] = button
+		button.focus_mode = FOCUS_NONE
+		button.clip_text = true
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		button.add_theme_font_size_override("font_size",13)
+		button.tooltip_text = BUTTONS[id][4].replace("\n"," ")
+		button.pressed.connect(request.bind(id))
+		add_child(button)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(panel)
+	panel.size = Vector2(450,380)
+	place(heading,Rect2(20.75,6.8,408.5,40.4))
+	place(label,Rect2(20.75,47.2,408.5,40.4))
+	for node in [heading,label]:
+		setup_text(node)
+		node.autowrap_mode = TextServer.AUTOWRAP_OFF
+	heading.add_theme_color_override("default_color",Color("ffc900"))
+	place(scroll,Rect2(0,87.57,450,214.63))
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.add_child(info)
+	info.size_flags_horizontal = SIZE_EXPAND_FILL
+	info.add_theme_constant_override("separation",0)
+	place(team,Rect2(125,312.5,200,55))
+	place(collapse,Rect2(415,155,70,70))
+	place(expand,Rect2(515,155,70,70))
+	collapse.pressed.connect(fold)
+	expand.pressed.connect(fold)
+	team.pressed.connect(open_team)
+	panel.visibility_changed.connect(refresh_detail)
+	add_child(streak)
+	add_child(chart)
+	apply_images({})
+	reset()
+
+func place(node:Control,rect:Rect2):
+	panel.add_child(node)
+	node.position = rect.position
+	node.size = rect.size
+
+func setup_text(node:RichTextLabel):
+	node.bbcode_enabled = true
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+	node.scroll_active = false
+	node.add_theme_font_size_override("normal_font_size",30)
+
+func art(rect:Rect2) -> AtlasTexture:
+	if not sheet:
+		return null
+	var tile := AtlasTexture.new()
+	tile.atlas = sheet
+	tile.region = rect
+	return tile
+
+func skin(button:Button,rect:Rect2,title:String):
+	button.icon = art(rect)
+	button.flat = sheet!=null
+	button.text = "" if sheet else title
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.focus_mode = FOCUS_NONE
+	if sheet:
+		button.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
+	else:
+		button.remove_theme_stylebox_override("normal")
+
+func apply_images(images:Dictionary):
+	for id in buttons:
+		var button:Button = buttons[id]
+		button.icon = images.get("event_"+BUTTONS[id][5])
+		button.flat = button.icon!=null
+		button.text = "" if button.icon else BUTTONS[id][4]
+	sheet = images.get("event_board")
+	if sheet:
+		var style := StyleBoxTexture.new()
+		style.texture = sheet
+		style.region_rect = Rect2(0,0,434,367)
+		panel.add_theme_stylebox_override("panel",style)
+	else:
+		panel.remove_theme_stylebox_override("panel")
+	streak.art(sheet)
+	skin(collapse,Rect2(436,244,68,68),"‹")
+	skin(expand,Rect2(506,244,68,68),"›")
+	skin(team,Rect2(576,244,193,53),"Tổ đội")
+	for line in lines:
+		line.icon.texture = art(Rect2(771,244,17,20))
+
+func open_team():
+	if panel.visible and not folded:
+		events.append({"op":"team","action":"info","other":-1})
+
+func content(rows:Array):
+	while lines.size()<rows.size():
+		var row := Control.new()
+		row.custom_minimum_size = Vector2(450,57.567)
+		row.mouse_filter = MOUSE_FILTER_IGNORE
+		var icon := TextureRect.new()
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.mouse_filter = MOUSE_FILTER_IGNORE
+		icon.position = Vector2(50,18.3)
+		icon.size = Vector2(18,21)
+		icon.texture = art(Rect2(771,244,17,20))
+		row.add_child(icon)
+		var text := RichTextLabel.new()
+		setup_text(text)
+		text.position = Vector2(80,0)
+		text.size = Vector2(350,57.567)
+		text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(text)
+		info.add_child(row)
+		lines.append({"row":row,"icon":icon,"text":text})
+	for i in lines.size():
+		lines[i].row.visible = i<rows.size()
+		if i<rows.size():
+			lines[i].text.text = Markup.colors(rows[i])
+
+func request(id:int):
+	if buttons[id].visible:
+		events.append({"op":"standings","event":id})
+
+func sync_nearby(open:bool):
+	# Initial visibility belongs to the map. Closing Nearby restores the
+	# latest event state, even if it was received in another region.
+	if nearby_open and not open:
+		active = event_enabled
+	nearby_open = open
+	panel.visible = active and not open
+
+func reset():
+	nearby_open = false
+	for button in buttons.values():
+		button.hide()
+	chart.reset()
+	events.clear()
+	active = false
+	match_id = 0
+	seconds = -1
+	panel.hide()
+	streak.hide()
+	elapsed = SLIDE
+	position_panel()
+
+func enter_map(map_id:int):
+	reset()
+	active = map_id==304
+	panel.visible = active
+
+func layout(view:Vector2):
+	var ratio := view.y/1080.0
+	for id in buttons:
+		var box:Array = BUTTONS[id]
+		var button:Button = buttons[id]
+		button.size = Vector2(box[2],box[3])*ratio
+		button.position = Vector2(view.x,0)+Vector2(-box[0],box[1])*ratio-button.size*Vector2(1,0)
+	chart.position = (view-chart.size)/2
+	size = view
+	var factor := minf(ratio,view.x/2230.0)
+	panel.scale = Vector2.ONE*factor
+	origin = Vector2(0,view.y/2-290*factor)
+	position_panel()
+	streak.scale = panel.scale
+	streak.position = Vector2(view.x,0)-Vector2(714,-289)*factor
+
+func position_panel():
+	var part := elapsed/SLIDE
+	panel.position = origin-Vector2(490*panel.scale.x*(part if folded else 1-part),0)
+	collapse.visible = not folded and elapsed>=SLIDE
+	expand.visible = folded and elapsed>=SLIDE
+
+func fold():
+	if elapsed<SLIDE:
+		return
+	folded = not folded
+	elapsed = 0
+	position_panel()
+
+func accept(code:int,row:Dictionary) -> String:
+	if code in [50064,50081,50124,26]:
+		return chart.receive(code,row)
+	match code:
+		50063:
+			match_id = row[1]
+			event_enabled = row[2]==1
+			active = event_enabled
+			if buttons.has(match_id):
+				buttons[match_id].visible = active
+			panel.visible = active
+			if active:
+				heading.text = ""
+				detail = ""
+				content([])
+				refresh_detail()
+		50061:
+			heading.text = Markup.colors(row[1] if row[1] else "")
+			content(row[3] if row[3] is Array else [])
+			detail = row[2] if row[2] else ""
+			refresh_detail()
+		50062:
+			streak.announce(row[1])
+	return ""
+
+func refresh_detail():
+	seconds = -1
+	tick = 0
+	if not panel.visible:
+		elapsed = SLIDE
+		position_panel()
+		return
+	if not detail.contains("TIME"):
+		label.text = Markup.colors(detail)
+		return
+	var value := detail.get_slice("|",1).strip_edges()
+	if value.is_valid_int() and value.to_int()>=0 and value.to_int()<=2147483647:
+		seconds = value.to_int()
+		countdown()
+
+func countdown():
+	label.text = "Thời gian: [color=green]%s[/color]"%Duration.duration(seconds)
+
+func _process(dt:float):
+	if elapsed<SLIDE:
+		elapsed = minf(elapsed+dt,SLIDE)
+		position_panel()
+	if active and seconds>0:
+		tick += dt
+		if tick>=1:
+			seconds = maxi(0,seconds-floori(tick))
+			tick -= floorf(tick)
+			countdown()
+	streak.advance(dt)

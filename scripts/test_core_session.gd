@@ -10,9 +10,9 @@ const Flow = preload("res://app/flow.gd")
 const FlowOld = preload("../out/baseline/app/flow.gd")
 const Access = preload("res://app/access.gd")
 const AccessOld = preload("../out/baseline/app/access.gd")
-const Account = preload("res://infra/network/driver/account.gd")
+const Account = preload("res://src/infra/network/driver/account.gd")
 const AccountOld = preload("../out/baseline/infra/network/driver/account.gd")
-const SignIn = preload("res://infra/network/driver/sign_in.gd")
+const SignIn = preload("res://src/infra/network/driver/sign_in.gd")
 const SignInOld = preload("../out/baseline/infra/network/driver/sign_in.gd")
 
 const PIECES := ["a","Z","đ","Đ","ỹ","Ỹ","ơ","Ư","ã","Õ","é","1","0","9"," ","  ","\t","\n"," "," ","　",
@@ -213,7 +213,7 @@ func check_access():
 # Frame routing at the head of driver/session.gd ingest(): stop, switch,
 # release, awaited reply, inventory or gameplay, timing and gate acknowledgement.
 func check_ingest():
-	var driver = preload("res://infra/network/driver/session.gd").new()
+	var driver = preload("res://src/infra/network/driver/session.gd").new()
 	var original = preload("../out/baseline/infra/network/driver/session.gd").new()
 	var switch_command:int = driver.ServerSwitch.COMMAND
 	var commands := [23,112,613,104,105,106,130,switch_command,675,101,999,50071]
@@ -253,7 +253,7 @@ func check_ingest():
 func check_accounts_requests():
 	if mode=="script":
 		return
-	var driver = preload("res://infra/network/driver/session.gd").new()
+	var driver = preload("res://src/infra/network/driver/session.gd").new()
 	var accounts := KtmAccounts.new()
 	var original = preload("../out/baseline/infra/network/driver/session.gd").new()
 	var data := {"user":"sample01","password":"test & only","email":"qa@example.org","phone":"+123456789","answer":"123456"}

@@ -1,7 +1,7 @@
 extends "test_map_actions.gd"
 
 const Frames := preload("res://tests/social_wire.gd")
-const Exchange := preload("res://game/exchange.gd")
+const Exchange := preload("res://src/game/exchange.gd")
 
 func verify():
 	var scene := Scene.new()

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Spells = preload("res://game/spells.gd")
+const Spells = preload("res://src/game/spells.gd")
 
 static func column(value:int) -> Array:
 	var values := []

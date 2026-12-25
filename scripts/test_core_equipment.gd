@@ -3,7 +3,7 @@ extends SceneTree
 # Equipment rules from ktmcore gameplay/pickup equipment against the GDScript
 # record, over every detail type, activation index, series pair, star tier
 # and a set of item labels, plus the series cycle tables.
-const Equipment = preload("res://game/equipment.gd")
+const Equipment = preload("res://src/game/equipment.gd")
 const EquipmentOld = preload("../out/baseline/game/equipment.gd")
 
 var mode := "native"

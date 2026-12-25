@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Results = preload("res://infra/network/driver/results.gd")
-const Abilities = preload("res://infra/network/driver/abilities.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Results = preload("res://src/infra/network/driver/results.gd")
+const Abilities = preload("res://src/infra/network/driver/abilities.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Layouts = preload("res://src/infra/network/driver/layouts.gd")
 
 func _initialize():
 	var combat = ClassDB.instantiate(&"KtmCombat")
@@ -59,7 +59,7 @@ func _initialize():
 	quit()
 
 func duel_parity(combat):
-	const Duel = preload("res://infra/network/driver/duel.gd")
+	const Duel = preload("res://src/infra/network/driver/duel.gd")
 	var original := Duel.new()
 	for playing in [false,true]:
 		for code in [50139,50034,50053,50036,50037,50054,0]:

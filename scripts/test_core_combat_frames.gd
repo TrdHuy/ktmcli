@@ -1,6 +1,6 @@
 extends SceneTree
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	check_duel()
@@ -42,7 +42,7 @@ func _initialize():
 	driver.free()
 	quit()
 
-class Capture extends "res://infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver/session.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
@@ -51,7 +51,7 @@ class Capture extends "res://infra/network/driver/session.gd":
 func check_duel():
 	var sender := Capture.new()
 	sender.role_id = 9
-	preload("res://tests/combat_order.gd").check_duel(sender,preload("res://infra/network/session.gd"))
+	preload("res://tests/combat_order.gd").check_duel(sender,preload("res://src/infra/network/session.gd"))
 	for text in ["9:1","9:3","9:-1","2:3","9:2147483648"]:
 		sender.duel.receive(50139,text,[],[],9,false)
 	assert(sender.duel.take_attackers()==[1,3])

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Loader = preload("res://infra/content/asset_loader.gd")
+const Loader = preload("res://src/infra/content/asset_loader.gd")
 
 func _initialize():
 	verify()

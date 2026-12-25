@@ -11,7 +11,7 @@ func run():
 	var zip := ZIPReader.new()
 	assert(zip.open(args[0])==OK)
 	var job:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
-	var panels := preload("res://infra/content/panel_layouts.gd").read(zip)
+	var panels := preload("res://src/infra/content/panel_layouts.gd").read(zip)
 	assert(panels.has(job.panel),"PANEL missing "+str(job.panel))
 	var rects := {}
 	for shot in job.shots:
@@ -26,7 +26,7 @@ func run():
 		back.color = Color("5a5048")
 		back.size = port.size
 		port.add_child(back)
-		var view := preload("res://ui/prefab_view.gd").new()
+		var view := preload("res://src/ui/prefab_view.gd").new()
 		assert(view.build(panel))
 		port.add_child(view)
 		view.layout(Vector2(port.size))

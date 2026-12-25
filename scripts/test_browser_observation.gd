@@ -1,12 +1,12 @@
 extends SceneTree
-const Observer = preload("res://infra/browser_observation.gd")
+const Observer = preload("res://src/infra/browser_observation.gd")
 
 class Capture extends Observer:
 	var ids := []
 	func publish(_scene:String,active:Array,_online:bool,_point:Vector2,_phase:String,_role:Dictionary):
 		ids = active
 
-class Boot extends "res://main.gd":
+class Boot extends "res://app/main.gd":
 	func _ready():
 		# Exercise the real frame loop without booting the network or updater.
 		add_child(infra)

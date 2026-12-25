@@ -2,7 +2,7 @@ extends SceneTree
 
 const Harness = preload("test_advertise_item.gd")
 
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	signal release
 	var calls := 0
 	var complete := false
@@ -58,7 +58,7 @@ func check_shared(transfer:Transfer,infra):
 	assert(foreground.finished and owner.finished and transfer.calls==1)
 	assert(not transfer.fetching and not owner.has("request") and infra.loading_status().percent==25)
 
-	const Retry = preload("res://infra/content/map_retry.gd")
+	const Retry = preload("res://src/infra/content/map_retry.gd")
 	foreground.stage = "complete"
 	for attempt in range(1,6):
 		assert(Retry.retry(foreground,9,attempt,5,true)==(attempt<5))
@@ -68,7 +68,7 @@ func check_shared(transfer:Transfer,infra):
 	infra.loading = {}
 
 func check_retry_dialog(scene):
-	const Retry = preload("res://infra/content/map_retry.gd")
+	const Retry = preload("res://src/infra/content/map_retry.gd")
 	var dialog = scene.ui.client_dialog
 	var transfer := {"name":"X","actors":false,"total":100,"done":0}
 	scene.infra.loading = transfer
@@ -131,7 +131,7 @@ func check_queue(scene):
 	panel.finish(retry.token)
 	assert(not panel.visible and panel.state.phase=="closed" and not panel.events)
 
-class Refused extends "res://infra/content/updater.gd":
+class Refused extends "res://src/infra/content/updater.gd":
 	var replies := []
 	var attempts := []
 	func fetch(_url:String,_limit:int,_destination:="",_progress:Dictionary={}) -> Array:
@@ -165,7 +165,7 @@ func check_failures():
 	assert(not result and progress.response_code==500 and updater.attempts.size()==6)
 	assert(not updater.fetching and not updater.busy)
 	assert("6 lần" in progress.map_error and not progress.has("retry_message"))
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	root.add_child(session)
 	session.phase = "loading_region"
 	await session.finish_region(false,false,progress.map_error)
@@ -173,7 +173,7 @@ func check_failures():
 	var dialog := preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure)
 	assert(dialog.ok.op=="exit_game" and dialog.title=="Lỗi tải tài nguyên")
 	session.phase = "loading_region"
-	assert(not preload("res://infra/content/map_retry.gd").retry(progress,9,5,5,true))
+	assert(not preload("res://src/infra/content/map_retry.gd").retry(progress,9,5,5,true))
 	await session.finish_region(false,false,progress.map_error,progress.map_title)
 	dialog = preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure,session.driver.failure_title)
 	assert(dialog.title=="Lỗi giải nén" and dialog.ok.op=="exit_game")

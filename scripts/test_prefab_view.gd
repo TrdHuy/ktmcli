@@ -1,7 +1,7 @@
 extends SceneTree
 # Bộ dựng bảng từ prefab, dùng dữ liệu tự viết. Phần đọc prefab nằm ở test_unity_prefab.py.
-const View = preload("res://ui/prefab_view.gd")
-const Layouts = preload("res://infra/content/panel_layouts.gd")
+const View = preload("res://src/ui/prefab_view.gd")
+const Layouts = preload("res://src/infra/content/panel_layouts.gd")
 const WHITE := [1.0,1.0,1.0,1.0]
 var failures := 0
 

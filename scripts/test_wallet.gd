@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Wallet = preload("res://game/wallet.gd")
+const Wallet = preload("res://src/game/wallet.gd")
 
 func _initialize():
 	start.call_deferred()
@@ -10,7 +10,7 @@ func start():
 	quit()
 
 func verify():
-	var ui = preload("res://ui/view.gd").new()
+	var ui = preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	var bag = ui.bag
 	var submission = ui.submission

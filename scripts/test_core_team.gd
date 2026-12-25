@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Team = preload("res://infra/network/driver/team.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Team = preload("res://src/infra/network/driver/team.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 const Frames = preload("res://tests/social_wire.gd")
 
 class Sink extends Driver:
@@ -15,9 +15,9 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	const Menu = preload("res://ui/team.gd")
-	const Service = preload("res://infra/network/driver/core_team.gd")
-	preload("res://tests/team_frame.gd").run(root,Menu,Service,Proto,preload("res://game/team_cards.gd"))
+	const Menu = preload("res://src/ui/team.gd")
+	const Service = preload("res://src/infra/network/driver/core_team.gd")
+	preload("res://tests/team_frame.gd").run(root,Menu,Service,Proto,preload("res://src/game/team_cards.gd"))
 	preload("res://tests/team_applicants.gd").run(root,Menu,Service,Proto)
 	var menu := Menu.new()
 	root.add_child(menu)
@@ -30,7 +30,7 @@ func verify():
 	driver.team.id = 4
 	driver.team.leader = 9
 	driver.peers = {12:{34:4,35:9},17:{34:-1,35:-1}}
-	Frames.team(driver,root,preload("res://ui/team.gd"))
+	Frames.team(driver,root,preload("res://src/ui/team.gd"))
 	var local:Dictionary = driver.team.snapshot()
 	assert(local.members[9].size()==9 and local.id==32 and local.leader==9)
 	driver.ingest(Frames.frame(50016,"40:8:An"))

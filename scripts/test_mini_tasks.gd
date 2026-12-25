@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Team = preload("res://ui/team.gd")
-const Field = preload("res://game/field.gd")
-const Travel = preload("res://game/world/travel.gd")
+const Team = preload("res://src/ui/team.gd")
+const Field = preload("res://src/game/field.gd")
+const Travel = preload("res://src/game/world/travel.gd")
 
 func _initialize():
 	verify.call_deferred()

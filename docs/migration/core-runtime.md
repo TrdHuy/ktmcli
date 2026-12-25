@@ -9,7 +9,7 @@ Game chỉ dùng ktmcore cho các luật đã chuyển sang C++. Không còn cô
 | Hiển thị, tài nguyên, thao tác, gửi lệnh | Godot |
 | So với GDScript cũ | `scripts/test_core_*.gd`, đọc bản ghim ngoài project, xem [native/README.md](../../native/README.md) |
 
-Luật phân lớp của `scripts/boundaries.py` giữ nguyên, không có ngoại lệ:
+Luật phân lớp do `scripts/architecture_gate.py` kiểm, không có ngoại lệ cho ktmcore:
 
 - File gọi thẳng lớp `Ktm*`, không qua một file chọn chế độ dùng chung giữa các thư mục.
 - Lớp nối nhận dữ liệu, không nhận hàm. Ví dụ địa hình truyền vào dưới dạng `[mask, side, extent]`, nội dung mô tả truyền bằng bảng.
@@ -33,8 +33,8 @@ Bảng core.tsv kiểm tra chính xác các đường dẫn hiện diện trong 
 
 | Nguồn trên #128 | Đích ở ktmcore | Trạng thái |
 |---|---|---|
-| client/infra/network/driver/result_codes.gd | include/ktmcore/protocol/result_codes.hpp | PORTING · đối chiếu 78 mã lệnh |
-| client/infra/network/driver/legacy_envelope.gd | src/serialization/legacy.cpp | PORTING · kiểm định cấu hình và tiền tố, còn phụ thuộc thuật toán nền tảng |
+| client/src/infra/network/driver/result_codes.gd | include/ktmcore/protocol/result_codes.hpp | PORTING · đối chiếu 78 mã lệnh |
+| client/src/infra/network/driver/legacy_envelope.gd | src/serialization/legacy.cpp | PORTING · kiểm định cấu hình và tiền tố, còn phụ thuộc thuật toán nền tảng |
 
 ## Thuộc tính hỗ trợ trên tooltip
 

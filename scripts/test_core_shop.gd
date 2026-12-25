@@ -1,15 +1,15 @@
 extends SceneTree
 
 # NPC shop tab, buyback rows, token catalog, orders and top-up replies.
-const Driver = preload("res://infra/network/driver/shop.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver/shop.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	verify.call_deferred()
 
 func verify():
 	var mode := "native"
-	preload("res://tests/token_shop.gd").run(root,preload("res://ui/tokens.gd"),preload("res://game/shop.gd"),Driver,Proto)
+	preload("res://tests/token_shop.gd").run(root,preload("res://src/ui/tokens.gd"),preload("res://src/game/shop.gd"),Driver,Proto)
 	var steps := sequences()
 	for text in ["-1:5","-01:","\t-001 :x"," -1","-1","-2:1","1:1","-10:1","- 1:1","-1x:1","",":"]:
 		var prompts := []

@@ -12,7 +12,7 @@ func tap(point:Vector2):
 		root.push_input(event,true)
 
 func verify():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.startup.hide()
 	var form = ui.form

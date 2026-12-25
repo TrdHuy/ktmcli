@@ -5,9 +5,9 @@ extends SceneTree
 # equipment with and without rolls, comparison cards, set pieces, the
 # ornament unlock, enhancement, mounts, books with their skills, formations,
 # signets, timed items, refining, shop prices and bylines.
-const Details = preload("res://game/item_details.gd")
+const Details = preload("res://src/game/item_details.gd")
 const DetailsOld = preload("../out/baseline/game/item_details.gd")
-const Dates = preload("res://game/math/values.gd")
+const Dates = preload("res://src/game/math/values.gd")
 const RUNS := 1500
 
 var mode := "native"

@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	var view := preload("res://ui/view.gd").new()
+	var view := preload("res://src/ui/view.gd").new()
 	root.add_child(view)
 	var rewards = view.rewards
 	assert(rewards in view.layers.on_top.get_children())

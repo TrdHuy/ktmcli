@@ -1,6 +1,6 @@
 extends SceneTree
 
-const View = preload("res://ui/view.gd")
+const View = preload("res://src/ui/view.gd")
 const Dialog = preload("res://app/client_dialog.gd")
 
 func _initialize():

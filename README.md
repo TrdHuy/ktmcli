@@ -64,7 +64,7 @@ This revision covers local Android. Earlier hosted screenshots and the previous 
 
 ### Bảng giao diện dựng từ prefab Unity
 
-`scripts/panel_layouts.py` đọc prefab ở commit ghim, sinh `panels.json` và ảnh ghép `panel_<tên>.webp` vào gói `world`. Client nạp vào `data.panels`, còn `client/ui/prefab_view.gd` dựng thành cây Control và tra node theo đường dẫn trong prefab. Gói cũ thiếu các file này vẫn chạy được.
+`scripts/panel_layouts.py` đọc prefab ở commit ghim, sinh `panels.json` và ảnh ghép `panel_<tên>.webp` vào gói `world`. Client nạp vào `data.panels`, còn `client/src/ui/prefab_view.gd` dựng thành cây Control và tra node theo đường dẫn trong prefab. Gói cũ thiếu các file này vẫn chạy được.
 
 Để thêm một bảng, thêm một dòng vào `PANELS` rồi chạy script. Gặp thành phần chưa hỗ trợ, script dừng và in đường dẫn từng node.
 

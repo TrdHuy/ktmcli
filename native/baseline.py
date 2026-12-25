@@ -30,7 +30,7 @@ def main():
         commit.check_returncode()
     sha = commit.stdout.decode().strip()
     stamp = DEST / "commit"
-    if stamp.exists() and stamp.read_text() == f"{sha} {DEST}":
+    if stamp.exists() and stamp.read_text() == f"{sha} {DEST} src":
         return
     archive = git("archive", sha, "client")
     archive.check_returncode()
@@ -41,12 +41,14 @@ def main():
             path = Path(entry.name).relative_to("client")
             if not entry.isfile() or path.suffix != ".gd" or path.parts[0] == "tests" or path.name == "check.gd":
                 continue
-            # Scripts refer to each other inside this folder, other resources stay in the project.
+            # Scripts refer to each other inside this folder, other resources stay in the project,
+            # where the pinned folders game, infra and ui are now under src.
             source = re.sub(r"res://([\w./-]+\.gd)\b", lambda match: f"{DEST}/{match[1]}",
                             tar.extractfile(entry).read().decode())
+            source = re.sub(r"res://(game|infra|ui)/", r"res://src/\1/", source)
             (DEST / path).parent.mkdir(parents=True, exist_ok=True)
             (DEST / path).write_text(source)
-    stamp.write_text(f"{sha} {DEST}")
+    stamp.write_text(f"{sha} {DEST} src")
     print("PASS baseline", sha[:8], sum(1 for _ in DEST.rglob("*.gd")), "scripts")
 
 

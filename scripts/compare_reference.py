@@ -563,7 +563,7 @@ def compare(kind, label, total, sources, libraries=()):
             try:
                 return subprocess.run(
                     [os.environ["G"], "--headless", "--path", "client", "--quit-after", "600",
-                     "--script", "check.gd", "--", option, str(argument)],
+                     "--script", "app/check.gd", "--", option, str(argument)],
                     capture_output=True, text=True, timeout=30,
                 )
             except subprocess.TimeoutExpired as exc:

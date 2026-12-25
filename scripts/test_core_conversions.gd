@@ -3,7 +3,7 @@ extends SceneTree
 # Conversions from ktmcore gameplay/conversions against the GDScript record:
 # directions, grid and map scales, DateTime ticks, durations and the signed
 # and decimal labels. scripts/compare_reference.py also checks them against C#.
-const Convert = preload("res://game/conversions.gd")
+const Convert = preload("res://src/game/conversions.gd")
 const ConvertOld = preload("../out/baseline/game/conversions.gd")
 const RUNS := 3000
 

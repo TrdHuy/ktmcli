@@ -3,9 +3,9 @@ extends SceneTree
 # Auto camp and drop walking from ktmcore state/camp against the GDScript
 # originals: invites, wine with warnings, wood choice with replaced points,
 # camp steps with progress and restarts, and the take/walk/reject decision.
-const Camp = preload("res://game/camp.gd")
+const Camp = preload("res://src/game/camp.gd")
 const CampOld = preload("../out/baseline/game/camp.gd")
-const Loot = preload("res://game/loot.gd")
+const Loot = preload("res://src/game/loot.gd")
 const LootOld = preload("../out/baseline/game/loot.gd")
 const RUNS := 60
 const STEPS := 200

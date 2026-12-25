@@ -8,7 +8,7 @@ func verify():
 	assert(args.size()==2)
 	assert(OS.get_user_data_dir().begins_with(args[1].get_base_dir()+"/"))
 	var manifest:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[1]))
-	var archive = load("res://infra/content/archive.gd")
+	var archive = load("res://src/infra/content/archive.gd")
 	var base := args[1].get_base_dir().path_join("bundle-root")
 	var ui := base.path_join("Data/UI")
 	assert(DirAccess.make_dir_recursive_absolute(ui)==OK)
@@ -39,7 +39,7 @@ func verify():
 		assert(not archive.new().start_verified(row.path,destination,row.sha256))
 		assert(not DirAccess.dir_exists_absolute(destination))
 	print("PASS ZIP sync and sliced extraction, UTF-8, empty files and invalid archives")
-	var updater = load("res://infra/content/updater.gd").new()
+	var updater = load("res://src/infra/content/updater.gd").new()
 	root.add_child(updater)
 	var config := {"origin":args[0],"app_version":1}
 	var store = updater.store
@@ -60,7 +60,7 @@ func verify():
 	rejected(store,manifest.packs.outfit)
 	assert(not (await updater.outfit()).is_empty())
 	var map:Dictionary = updater.assets.tables.maps["6"]
-	var offline = load("res://infra/content/offline_maps.gd").new()
+	var offline = load("res://src/infra/content/offline_maps.gd").new()
 	var list:Dictionary = await offline.listing(updater,{"6":map})
 	assert(list.missing.size()==1 and list.missing[0].id==6)
 	var progress := {"done":0,"total":0}

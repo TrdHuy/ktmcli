@@ -2,9 +2,9 @@ extends SceneTree
 
 # Wallet captions, gain notices and role name plates from ktmcore
 # state/headers against the GDScript originals with seeded inputs.
-const Wallet = preload("res://game/wallet.gd")
+const Wallet = preload("res://src/game/wallet.gd")
 const WalletOld = preload("../out/baseline/game/wallet.gd")
-const Headers = preload("res://game/role_headers.gd")
+const Headers = preload("res://src/game/role_headers.gd")
 const HeadersOld = preload("../out/baseline/game/role_headers.gd")
 const RUNS := 4000
 

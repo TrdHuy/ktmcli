@@ -12,8 +12,8 @@ func tap(control:Control):
 		root.push_input(mouse,true)
 
 func verify():
-	var warehouse := preload("res://ui/warehouse.gd").new()
-	var trade := preload("res://ui/trade.gd").new()
+	var warehouse := preload("res://src/ui/warehouse.gd").new()
+	var trade := preload("res://src/ui/trade.gd").new()
 	for owner in [warehouse,trade]:
 		root.add_child(owner)
 		owner.show()

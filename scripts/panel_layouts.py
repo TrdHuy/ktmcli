@@ -24,7 +24,7 @@ from PIL import Image
 from inputs import REPOS, git, read
 from unity_prefab import Prefab, layout, sprites_of, walk
 
-CANVAS = (2230, 1080)       # khung tham chiếu của CanvasScaler, cùng số với client/ui/bag.gd
+CANVAS = (2230, 1080)       # khung tham chiếu của CanvasScaler, cùng số với client/src/ui/bag.gd
 UI = "Assets/Resources/KiemVu/Prefabs/UINew/"
 FONT = "Assets/Resources/Font/UTM Cafeta.ttf"
 SHEET = 2048

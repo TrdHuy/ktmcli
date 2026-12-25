@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run client/infra/platform/android_secret.gd against the real Android Keystore
+# Run client/src/infra/platform/android_secret.gd against the real Android Keystore
 # in a separate throwaway application. The installed client is not touched.
 set -euo pipefail
 : "${G:?Set G to the Godot editor}" "${SERIAL:?Set SERIAL to the adb device}"
@@ -8,7 +8,7 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 work=$(mktemp -d)
 package=org.wayfarerlab.probe
 trap 'adb -s "$SERIAL" uninstall "$package" >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
-cp "$here/client/infra/platform/android_secret.gd" "$work/"
+cp "$here/client/src/infra/platform/android_secret.gd" "$work/"
 sed "s/synclab.wayfarer/$package/" "$here/client/export_presets.cfg" > "$work/export_presets.cfg"
 cat > "$work/project.godot" <<'P'
 config_version=5

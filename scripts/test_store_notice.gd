@@ -1,5 +1,5 @@
 extends SceneTree
-class Local extends "res://infra/network/driver/session.gd":
+class Local extends "res://src/infra/network/driver/session.gd":
 	var frames := []
 
 	func send_text(command:int,body:String) -> bool:
@@ -10,16 +10,16 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var box := preload("res://ui/message_box.gd").new()
+	var box := preload("res://src/ui/message_box.gd").new()
 	root.add_child(box)
 	box.layout(root.get_visible_rect().size)
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	session.driver.free()
 	session.driver = Local.new()
 	root.add_child(session)
 	session.phase = "playing"
 	var driver = session.driver
-	driver.shop.receive(50043,preload("res://infra/network/driver/proto.gd").encode("token_shop",{3:[{1:"sample"},{1:"A𐐀"}]}),{})
+	driver.shop.receive(50043,preload("res://src/infra/network/driver/proto.gd").encode("token_shop",{3:[{1:"sample"},{1:"A𐐀"}]}),{})
 	assert(driver.shop.request({"action":"pack","id":"sample"},1)==[50200,"2024:sample"])
 	assert(driver.shop.request({"action":"pack","id":"A𐐀"},1)==[50200,"2024:A??"])
 	assert(not driver.shop.request({"action":"pack","id":"unknown"},1))
@@ -46,7 +46,7 @@ func verify():
 	driver.trade.receive("11:7:9:1",9,{7:{2:name}},prompts,[])
 	driver.guild.invitation(50116,"7:A:5:A",{6:5,38:1},prompts)
 	driver.guild.invitation(50118,"7:A:5:A",{6:0,39:1},prompts)
-	var field := preload("res://game/field.gd").new()
+	var field := preload("res://src/game/field.gd").new()
 	root.add_child(field)
 	field.nearby_ids = {7:true}
 	field.tables = {"rules":{str(field.map_id):{"FreePK":false}}}

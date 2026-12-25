@@ -66,7 +66,7 @@ jobs:
           bash native/build.sh linux
       - run: |
           "$G" --headless --path client --import
-          "$G" --headless --path client --check-only --script main.gd
+          "$G" --headless --path client --check-only --script app/main.gd
       - name: Record the build
         run: python3 scripts/release/metadata.py out/component
       - uses: actions/upload-artifact@v4

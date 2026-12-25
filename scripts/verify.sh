@@ -8,7 +8,8 @@ fi
 python3 scripts/fixture.py | tee out/check.log
 python3 scripts/test_tooltip_probe.py | tee -a out/check.log
 python3 scripts/test_unity_prefab.py 2>&1 | tee -a out/check.log
-python3 scripts/boundaries.py | tee -a out/check.log
+python3 scripts/test_architecture_gate.py
+python3 scripts/architecture_gate.py | tee -a out/check.log
 "$G" --headless --path client --import 2>&1 | tee out/import.log
 python3 scripts/test_resource_zip.py --startup-only --godot "$G" | tee -a out/check.log
 "$G" --headless --path client --script "$PWD/scripts/test_elements.gd" -- "$PWD/out/http/v2/world.zip" 2>&1 | tee -a out/check.log
@@ -35,7 +36,7 @@ grep -q LISTENING out/requests.log
 grep -q LISTENING out/server.log
 curl --noproxy "*" --fail --silent --show-error --max-time 10 http://127.0.0.1:41980/catalog.json >/dev/null
 echo "Origin probe complete"
-"$G" --headless --path client --max-fps 120 --quit-after 15000 --script check.gd 2>&1 | tee -a out/check.log
+"$G" --headless --path client --max-fps 120 --quit-after 15000 --script app/check.gd 2>&1 | tee -a out/check.log
 grep -q '^PASS framing' out/check.log
 if grep -q 'ERROR:' out/check.log out/import.log; then exit 1; fi
 wait "$server"

@@ -14,7 +14,8 @@ contract-first. Chỗ khác ktmbot là do GDScript và Godot, ghi rõ ở từng
 
 ## 1. Modular monolith phân cấp, contract-first
 
-**Mọi folder trong `client/src/`, ở mọi cấp, là một module**, trừ chính các folder `contract/` và `tests/`. Mỗi module gồm:
+**Mọi folder trong `client/src/`, ở mọi cấp, là một module**, trừ chính các folder `contract/` và `tests/`, và folder chỉ
+chứa ảnh hoặc dữ liệu, không có code ở mọi cấp bên dưới. Mỗi module gồm:
 
 ```text
 <module>/
@@ -58,7 +59,8 @@ Quy tắc:
    - lớp của engine và lớp `Ktm*` của ktmcore.
 
    File trong `contract/` chỉ tham chiếu `contract/` của cùng module hoặc `module.gd` của thư viện. Tham chiếu tới file
-   trong repo viết bằng đường tương đối để cổng CI kiểm được. Cấm `class_name` và Autoload, vì chúng tạo tên toàn cục đi
+   trong repo viết bằng đường tương đối để cổng CI kiểm được; riêng `.tscn` và `.tres` được dùng `res://`, vẫn kiểm
+   ranh giới module. Cấm `class_name` và Autoload, vì chúng tạo tên toàn cục đi
    vòng qua ranh giới.
 3. **Ép bằng CI.** GDScript không có target build theo module, nên cổng kiến trúc (§2.1) là chỗ ép duy nhất.
 4. **Cửa của module.** `module.gd` chỉ chứa hàm tạo (ví dụ `static func make(config)`) và `const` đặt tên cho các file
@@ -78,7 +80,8 @@ Quy tắc:
    Port chỉ một module cần thì module đó tự khai báo trong `contract/` của nó (quy tắc 8).
 6. **Module không cần thiết thì gộp.** Folder quá nhỏ, không có gì đáng khai báo trong contract, thì gộp vào cha. Scene
    đặt cạnh script của tính năng.
-7. **Test trong từng module** (`<module>/tests/`), độc lập, mock module con theo contract. Test liên module và test với
+7. **Test trong từng module** (`<module>/tests/`), độc lập, mock module con theo contract, chạy bằng script nằm ngoài
+   `client/`. Test liên module và test với
    server thật nằm ở `client/tests/`. Bản export không chứa `tests/` và `app/check.gd`.
 8. **Cha nối anh em bằng file lắp ráp.** Việc dựng và nối các module con nằm trong một file lắp ráp đặt ngay trong folder
    cha (ví dụ `src/client_app.gd`). Đây là nơi duy nhất thấy contract của cả hai module anh em.
@@ -117,7 +120,7 @@ get_parent().enter()
 `scripts/architecture_gate.py` chạy ở mọi PR và push, thay `scripts/boundaries.py`. Nó kiểm:
 
 1. Tham chiếu theo quy tắc 1, 2, 9 trên mọi file `.gd`, `.tscn`, `.tres`, `.gdshader` của `client/`.
-2. Mỗi folder trong `src/` và `libs/<tên>/src/` (trừ `contract/`, `tests/`) có `AGENTS.md`, `module.gd`, `contract/`, `tests/`.
+2. Mỗi folder trong `src/` và `libs/<tên>/src/` (trừ `contract/`, `tests/` và folder không có code) có `AGENTS.md`, `module.gd`, `contract/`, `tests/`.
 3. `contract/` không có logic; `module.gd` chỉ có hàm tạo và `const`.
 4. Không `class_name`, Autoload hay tra cứu node lên cha.
 5. `game/`, `ui/`, `flow/` không tự làm IO (HTTP, file, `user://`, socket).

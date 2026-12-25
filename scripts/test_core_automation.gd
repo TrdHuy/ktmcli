@@ -2,7 +2,7 @@ extends SceneTree
 
 # Crystal grades, saved skill checks and the skill and medicine pickers from
 # ktmcore gameplay/spells against the GDScript automation helpers.
-const Automation = preload("res://game/automation.gd")
+const Automation = preload("res://src/game/automation.gd")
 const AutomationOld = preload("../out/baseline/game/automation.gd")
 const RUNS := 600
 

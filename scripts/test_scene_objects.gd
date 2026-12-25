@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Registry = preload("res://game/actors/scene_objects.gd")
-const Index = preload("res://game/actors/sprite_index.gd")
+const Registry = preload("res://src/game/actors/scene_objects.gd")
+const Index = preload("res://src/game/actors/sprite_index.gd")
 const Kind = Registry.Kind
 
 func _initialize():
@@ -94,9 +94,9 @@ func check_bound():
 	assert(manager.entries()==[rows[5]])
 
 func check_npc_tie():
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
-	var dialog = preload("res://game/npc_shortcut.gd").new()
+	var dialog = preload("res://src/game/npc_shortcut.gd").new()
 	game.online = true
 	game.alive = true
 	game.frozen = false
@@ -135,8 +135,8 @@ func check_queries():
 	assert(not scene.find(8))
 
 func check_picks():
-	var packs := preload("res://infra/network/driver/drop_queue.gd").new()
-	var loot := preload("res://game/loot.gd").new()
+	var packs := preload("res://src/infra/network/driver/drop_queue.gd").new()
+	var loot := preload("res://src/game/loot.gd").new()
 	var points := {}
 	var slots := Registry.Slots.new()
 	for i in [1,2,3]:
@@ -150,19 +150,19 @@ func check_picks():
 	assert(packs.live.keys()==[2,3] and packs.slots==[3,2])
 	var options := {1:true,2:20,10:true}
 	assert(loot.nearest(0,Vector2.ZERO,packs.live,{},[],options,true,true,packs.slots)==3)
-	var camp := preload("res://game/camp.gd").new()
+	var camp := preload("res://src/game/camp.gd").new()
 	assert(camp.choose(0,Vector2.ZERO,points,slots.ids)==3)
-	var quest := preload("res://game/gathering.gd").new()
+	var quest := preload("res://src/game/gathering.gd").new()
 	quest.begin_quest(0)
 	assert(quest.tick(500,20016,Vector2.ZERO,points,false,null,slots.ids)=={"collect":3})
 	var session := {"nearby":{2:{34:-1},3:{34:-1},4:{34:-1}},"auto_config":{1:{14:true},3:{8:false}},"group_id":1,"group_size":2}
 	assert(camp.support(0,session,{},slots.ids).invite==[3,2])
 
 func check_packet_order():
-	const Pop = preload("res://infra/network/driver/population.gd")
-	const Codec = preload("res://infra/network/driver/proto.gd")
+	const Pop = preload("res://src/infra/network/driver/population.gd")
+	const Codec = preload("res://src/infra/network/driver/proto.gd")
 	var pop := Pop.new()
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	for id in [10,20,30]:
 		pop.receive(408,Codec.encode("npcrole",{1:id,2:1}),1)

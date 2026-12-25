@@ -4,13 +4,13 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	const Prefill = preload("res://infra/content/account_prefill.gd")
-	const Codec = preload("res://infra/content/legacy_bundle.gd")
+	const Prefill = preload("res://src/infra/content/account_prefill.gd")
+	const Codec = preload("res://src/infra/content/legacy_bundle.gd")
 	var unavailable := Prefill.new()
 	var untouched := PackedByteArray([1,2,3])
 	assert(unavailable.receive(untouched,false).is_empty() and unavailable.finished and not unavailable.consumed)
 	assert(unavailable.receive(untouched,true).is_empty() and untouched.size()==3)
-	var form = preload("res://ui/account/login/form.gd").new()
+	var form = preload("res://src/ui/account/login/form.gd").new()
 	root.add_child(form)
 	var mask := PackedByteArray()
 	mask.resize(Codec.KEY_LENGTH)

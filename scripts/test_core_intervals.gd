@@ -1,7 +1,7 @@
 extends SceneTree
 
 # The combat durations in combat_intervals.gd against ktmcore interval_ms.
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("res://src/game/combat_intervals.gd")
 
 func _initialize():
 	var mode := "native"

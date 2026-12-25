@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Access = preload("res://ui/account/login/access.gd")
-const ChallengePanel = preload("res://ui/challenge.gd")
-const Countdown = preload("res://ui/account/login/challenge_time.gd")
+const Access = preload("res://src/ui/account/login/access.gd")
+const ChallengePanel = preload("res://src/ui/challenge.gd")
+const Countdown = preload("res://src/ui/account/login/challenge_time.gd")
 
 func _initialize():
 	verify.call_deferred()

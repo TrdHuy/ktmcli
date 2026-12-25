@@ -23,11 +23,11 @@ def export(tmp, godot, tpz):
     source = tmp / "source"
     site = tmp / "site"
     site.mkdir()
-    content = source / "infra/content"
+    content = source / "src/infra/content"
     content.mkdir(parents=True)
-    for path in (HERE.parent / "client/infra/content").glob("*.gd"):
+    for path in (HERE.parent / "client/src/infra/content").glob("*.gd"):
         shutil.copyfile(path, content / path.name)
-    shutil.copyfile(HERE.parent / "client/infra/browser_observation.gd", source / "infra/browser_observation.gd")
+    shutil.copyfile(HERE.parent / "client/src/infra/browser_observation.gd", source / "src/infra/browser_observation.gd")
     shutil.copyfile(HERE / "test_web_storage.gd", source / "probe.gd")
     shutil.copyfile(HERE / "test_audio_buffers.gd", source / "audio_buffers.gd")
     (source / "project.godot").write_text("""config_version=5

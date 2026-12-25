@@ -18,7 +18,7 @@ func test():
 	quit()
 
 func check_pool(refs:Array):
-	var pool := preload("res://infra/content/speech_pool.gd").new()
+	var pool := preload("res://src/infra/content/speech_pool.gd").new()
 	root.add_child(pool)
 	var left := pool.acquire(44100,1,44100)
 	var right := pool.acquire(22050,1,44100)
@@ -54,7 +54,7 @@ func check_pool(refs:Array):
 	pool.free()
 
 func check_capture():
-	var recorder := preload("res://infra/content/voice_recorder.gd").new()
+	var recorder := preload("res://src/infra/content/voice_recorder.gd").new()
 	root.add_child(recorder)
 	assert(recorder.record(true) and recorder.input==null)
 	recorder.feed(PackedFloat32Array([-1,0,1]))

@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Harness = preload("test_advertise_item.gd")
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	signal ready_to_finish
 	var blocked := false
 	var results := []
@@ -22,7 +22,7 @@ func obtain(source:Transfer,name:String,replies:Array):
 	batch.gate.finish()
 	replies.append([name,ok])
 
-class Atlas extends "res://infra/content/asset_loader.gd":
+class Atlas extends "res://src/infra/content/asset_loader.gd":
 	var reads := 0
 	func component(_path:String) -> Dictionary:
 		reads += 1

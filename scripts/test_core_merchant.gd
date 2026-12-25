@@ -3,7 +3,7 @@ extends SceneTree
 # The selling trip from ktmcore gameplay/merchant Merchant against the
 # GDScript record: start and retry timing, announcements, the sale queue
 # with stale snapshots, the return trip, the bag guard and stops.
-const Merchant = preload("res://game/merchant.gd")
+const Merchant = preload("res://src/game/merchant.gd")
 const MerchantOld = preload("../out/baseline/game/merchant.gd")
 const Rating = preload("res://tests/auto_inventory.gd").Rating
 const RUNS := 300

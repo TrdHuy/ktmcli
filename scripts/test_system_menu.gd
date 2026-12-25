@@ -1,13 +1,13 @@
 extends SceneTree
 
 # Keep protocol checks local, including the save performed by the real UI.
-class Capture extends "res://infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver/session.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
 		return OK
 
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	func _ready():
 		infra.connection.driver.free()
 		infra.connection.driver = Capture.new()
@@ -17,7 +17,7 @@ class Scene extends "res://main.gd":
 		add_child(ui)
 		flow.phase = "playing"
 		infra.connection.phase = "playing"
-		game.display = preload("res://game/display.gd").load_values("",true)
+		game.display = preload("res://src/game/display.gd").load_values("",true)
 
 	func _process(_delta):
 		pass

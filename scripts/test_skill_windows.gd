@@ -77,7 +77,7 @@ func check_craft(scene,driver):
 func check_book(scene,driver):
 	scene.game.visuals = {"factions":{"5":{"Subs":{"2":{"ID":2,"Name":"Branch","SkillIDs":[107]}}}}}
 	scene.game.effect_tables = {"icons":{}}
-	scene.game.spells = preload("res://game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10}}})
+	scene.game.spells = preload("res://src/game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10}}})
 	scene.game.spells.data.skills["107"].merge({"ID":107,"Type":1,"FactionID":5,"SubID":2,"IsArua":false,"TargetType":"enemy"})
 	var list := [{1:0,2:107,3:1,4:0,5:0,6:0,7:true}]
 	driver.character[28] = list
@@ -106,7 +106,7 @@ func check_book(scene,driver):
 	scene.refresh_tree(scene.tree.selected)
 	assert(not scene.tree.added and scene.tree.selected==1)
 	scene.game.shortcuts = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
-	scene.game.bar = preload("res://game/quickbar.gd").saved_slots(scene.game.shortcuts)
+	scene.game.bar = preload("res://src/game/quickbar.gd").saved_slots(scene.game.shortcuts)
 	var keys = scene.ui.hotkeys
 	scene.ui.skill_tree.keys.pressed.emit()
 	await scene.handle(scene.ui.skill_tree.events.pop_front())

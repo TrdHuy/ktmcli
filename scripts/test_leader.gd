@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Field = preload("res://game/field.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Field = preload("res://src/game/field.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -42,7 +42,7 @@ func check_entry(game:Field,driver:Driver):
 	var skill := {"StateEffectID":57,"FullDesc":"Test","Icon":"T","Name":"Buff","IsArua":false}
 	var timed:Dictionary = skill.duplicate()
 	timed.StateEffectID = 58
-	game.spells = preload("res://game/spells.gd").new({"skills":{"14":skill,"15":timed}})
+	game.spells = preload("res://src/game/spells.gd").new({"skills":{"14":skill,"15":timed}})
 	game.effect_tables = {"icons":{}}
 	game.tables = {"maps":{str(game.map_id):{"Name":"Region"}}}
 	game.clips = {"Female-MeleeWNormalStand":{"period":100,"count":8}}
@@ -75,16 +75,16 @@ func check_entry(game:Field,driver:Driver):
 	game.advance(0,{"actors":0},0)
 	assert(game.state.action=="Female-MeleeWNormalStand" and game.state.facing==2)
 	assert(game.state.cell_changed and game.state.map_point==Vector2(782,104))
-	var bars := preload("res://game/role_headers.gd").make(9,{2:"A",16:50,17:80,18:20,19:40},game.hero,
+	var bars := preload("res://src/game/role_headers.gd").make(9,{2:"A",16:50,17:80,18:20,19:40},game.hero,
 		game.state,{},[],[],{"kind":"","team":"","pk":0},true)
 	assert(bars.color==Color("2effb2") and bars.hp_color==Color("2eff5f") and bars.hp==62 and bars.mp==50)
 	var session := {"phase":"playing","gm_auth":1,"residents":{},"npc_states":[],"gather_points":{},
 		"monsters":{},"nearby":{},"bot_headers":{}}
-	var radar := preload("res://game/radar.gd")
+	var radar := preload("res://src/game/radar.gd")
 	var icon:Dictionary = radar.project(game.state,session,[],true,false).rows.back()
 	assert(icon.sprite=="Leader Icon" and icon.width==50 and icon.name=="" and icon.offset==Vector2.ZERO)
 	# CoordinateChanged publishes exact map positions even within the same cell.
-	var panel := preload("res://ui/local_map.gd").new()
+	var panel := preload("res://src/ui/local_map.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(1280,720))
 	panel.present({"id":1,"name":"A","hero":game.state.map_point,"world":Vector2(1024,1024),"points":{}})
@@ -111,7 +111,7 @@ func check_entry(game:Field,driver:Driver):
 	game.session(data)
 	assert(game.leader.observe(data.spawn) and game.camera.advance(game.hero,0)==data.spawn)
 
-	var pulse := preload("res://infra/network/driver/pulse.gd").new()
+	var pulse := preload("res://src/infra/network/driver/pulse.gd").new()
 	assert(pulse.sign_in("87")=="")
 	assert(pulse.due(9,100) and not pulse.due(9,60099))
 	var parsed = Proto.decode("scclient_heart",pulse.due(9,60100),[1,2,4])

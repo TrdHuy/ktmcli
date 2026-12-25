@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Direct = preload("res://infra/network/driver/direct.gd")
+const Direct = preload("res://src/infra/network/driver/direct.gd")
 
 const DirectOld = preload("../out/baseline/infra/network/driver/direct.gd")
 

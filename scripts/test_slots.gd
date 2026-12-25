@@ -1,9 +1,9 @@
 extends SceneTree
 
-const View = preload("res://ui/view.gd")
+const View = preload("res://src/ui/view.gd")
 const Flow = preload("res://app/flow.gd")
-const Reel = preload("res://ui/daily_slot.gd")
-const ListPanel = preload("res://ui/slot_list.gd")
+const Reel = preload("res://src/ui/daily_slot.gd")
+const ListPanel = preload("res://src/ui/slot_list.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -50,7 +50,7 @@ func check_spin(cell:Reel):
 	assert(cell.reel.stop==31)
 
 func simulation():
-	var reel = preload("res://ui/slot_simulation.gd").new()
+	var reel = preload("res://src/ui/slot_simulation.gd").new()
 	var values := [{"id":1},{"id":1},{"id":2}]
 	reel.replace(values)
 	assert(reel.find_node(values[1])==1 and reel.find_node({"id":1})==-1)
