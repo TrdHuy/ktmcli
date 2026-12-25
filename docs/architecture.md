@@ -19,6 +19,7 @@ contract-first. Chỗ khác ktmbot là do GDScript và Godot, ghi rõ ở từng
 ```text
 <module>/
   AGENTS.md      module làm gì, contract cung cấp và contract dùng, cách test riêng, điều cấm
+  module.gd      cửa duy nhất của module: hàm tạo module và tên các kiểu trong contract/
   contract/      chỉ interface và kiểu dữ liệu module cung cấp cho cha; không có logic
   tests/         test riêng của module, mock các module con qua contract của chúng
   ...            cài đặt bên trong, file lắp ráp và các module con
@@ -29,9 +30,9 @@ Bố cục:
 ```text
 client/
   project.godot  export_presets.cfg
-  app/           điểm vào: main.tscn, main.gd, check.gd. Chỉ gọi vào src/contract/
+  app/           điểm vào: main.tscn, main.gd, check.gd. Chỉ gọi vào src/module.gd
   src/
-    AGENTS.md  contract/  tests/
+    AGENTS.md  module.gd  contract/  tests/
     client_app.gd        file lắp ráp: dựng và nối các module con
     flow/                quyết định phiên và cấu hình (folder app/ hiện nay, đổi tên)
     ui/                  trình bày và hàng đợi intent
@@ -47,21 +48,32 @@ chỉ đổi dữ liệu phục vụ cho cùng một ứng dụng.
 
 Quy tắc:
 
-1. **Phụ thuộc một chiều.** Module cha chỉ dùng `contract/` của module con trực tiếp. Module con không biết cha và mọi
-   tổ tiên: không preload gì của cha, kể cả `contract/` của cha. Hai module anh em không gọi nhau trực tiếp; cha nối
+1. **Phụ thuộc một chiều.** Module cha chỉ dùng `module.gd` của module con trực tiếp. Module con không biết cha và mọi
+   tổ tiên: không preload gì của cha, kể cả `module.gd` hay `contract/` của cha. Hai module anh em không gọi nhau trực tiếp; cha nối
    chúng.
-2. **Chỉ thấy contract.** Một file trong module M chỉ được `preload`, `load` hoặc `extends`:
+2. **Mỗi module một cửa.** Một file trong module M chỉ được `preload`, `load` hoặc `extends`:
    - file của chính M (không tính phần bên trong module con);
-   - `contract/` của module con trực tiếp của M;
-   - `src/contract/` của một thư viện trong `libs/` (quy tắc 9);
+   - `module.gd` của module con trực tiếp của M;
+   - `src/module.gd` của một thư viện trong `libs/` (quy tắc 9);
    - lớp của engine và lớp `Ktm*` của ktmcore.
 
-   File trong `contract/` chỉ tham chiếu `contract/` khác (trừ `factory.gd` ở quy tắc 4). Tham chiếu tới file trong repo
-   viết bằng đường tương đối để cổng CI kiểm được. Cấm `class_name` và Autoload, vì chúng tạo tên toàn cục đi vòng qua
-   ranh giới.
+   File trong `contract/` chỉ tham chiếu `contract/` của cùng module hoặc `module.gd` của thư viện. Tham chiếu tới file
+   trong repo viết bằng đường tương đối để cổng CI kiểm được. Cấm `class_name` và Autoload, vì chúng tạo tên toàn cục đi
+   vòng qua ranh giới.
 3. **Ép bằng CI.** GDScript không có target build theo module, nên cổng kiến trúc (§2.1) là chỗ ép duy nhất.
-4. **Ai dựng ai.** Module cha tạo module con qua `contract/factory.gd` của con. Đây là file duy nhất trong `contract/`
-   được tham chiếu phần cài đặt, chỉ của chính module đó, và chỉ chứa hàm tạo (ví dụ `static func make_quests(config)`).
+4. **Cửa của module.** `module.gd` chỉ chứa hàm tạo (ví dụ `static func make(config)`) và `const` đặt tên cho các file
+   trong `contract/` mà bên ngoài cần; không có logic. Cha tạo con và lấy kiểu của con đều qua file này.
+
+   ```gdscript
+   # game/quest/module.gd
+   const Quests = preload("contract/quests.gd")
+   static func make(config) -> Quests:
+       return preload("quests.gd").new(config)
+
+   # game/field.gd
+   const Quest = preload("quest/module.gd")
+   var quests: Quest.Quests = Quest.make(config)
+   ```
 5. **Kiểu dữ liệu dùng chung** cho nhiều module đặt trong một thư viện ở `libs/`, không đặt ở `contract/` của tổ tiên.
    Port chỉ một module cần thì module đó tự khai báo trong `contract/` của nó (quy tắc 8).
 6. **Module không cần thiết thì gộp.** Folder quá nhỏ, không có gì đáng khai báo trong contract, thì gộp vào cha. Scene
@@ -78,8 +90,7 @@ Quy tắc:
    khai báo kiểu riêng và module trong `src/` tự chuyển đổi. Chỉ đặt logic vào thư viện khi ít nhất hai module ở hai
    nhánh khác nhau cùng cần.
 
-`contract/` trong GDScript gồm: lớp `@abstract` chỉ có hàm `@abstract`, lớp dữ liệu chỉ có biến, `enum`, `const`, và
-`factory.gd`.
+`contract/` trong GDScript gồm: lớp `@abstract` chỉ có hàm `@abstract`, lớp dữ liệu chỉ có biến, `enum` và `const`.
 
 ### Chiều gọi
 
@@ -106,8 +117,8 @@ get_parent().enter()
 `scripts/architecture_gate.py` chạy ở mọi PR và push, thay `scripts/boundaries.py`. Nó kiểm:
 
 1. Tham chiếu theo quy tắc 1, 2, 9 trên mọi file `.gd`, `.tscn`, `.tres`, `.gdshader` của `client/`.
-2. Mỗi folder trong `src/` và `libs/<tên>/src/` (trừ `contract/`, `tests/`) có `AGENTS.md`, `contract/`, `tests/`.
-3. `contract/` không có logic, trừ hàm tạo trong `factory.gd`.
+2. Mỗi folder trong `src/` và `libs/<tên>/src/` (trừ `contract/`, `tests/`) có `AGENTS.md`, `module.gd`, `contract/`, `tests/`.
+3. `contract/` không có logic; `module.gd` chỉ có hàm tạo và `const`.
 4. Không `class_name`, Autoload hay tra cứu node lên cha.
 5. `game/`, `ui/`, `flow/` không tự làm IO (HTTP, file, `user://`, socket).
 6. Bản export không chứa test.
