@@ -1009,3 +1009,15 @@ scripts/client_field.gd	M10	ktmcli/tests	TODO	-	-
 scripts/legacy_main.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_client_app.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_flow_rules.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/content/contract/library.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/contract/recorder.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/contract/speakers.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/module.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/content/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/network/contract/gateway.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/network/contract/speech.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/network/contract/trace.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/network/module.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/network/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/network/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
