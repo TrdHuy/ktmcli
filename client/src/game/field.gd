@@ -405,7 +405,9 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	outfit_pose = wardrobe.poses.get(key,"")
 	var frames:Array = wardrobe.cache.get(last_outfit,[])
 	if not frames:
-		return []
+		# The bundled body carries a sword. Hold the worn outfit while the new
+		# pose loads, or a bot with flying knives swings that sword (#246).
+		return leader_pose.last.get("outfit",[]) if wardrobe.pending and not riding else []
 	var loop = leader_action.cycle
 	if not key:
 		if moving and not striking and wardrobe.pending:

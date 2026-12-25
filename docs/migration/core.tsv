@@ -911,6 +911,7 @@ scripts/test_scene_packages.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_pools.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_transfer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_spectator.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_spectator_outfit.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_scene_updates.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_sdk_http.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_select_item.gd	M10	ktmcli/tests	TODO	-	-
