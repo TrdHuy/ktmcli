@@ -90,6 +90,18 @@ python3 scripts/serve.py &
 
 Thêm `--watch` để chụp ở chế độ khán giả, `--big` để thử số dài nhất.
 
+Bảng Bản Đồ dùng khung này qua `client/src/ui/map_window.gd`. Hình bản đồ, điểm đánh dấu và danh sách địa điểm do client tự vẽ, nên trong `PANELS` các phần đó khai là `hold` (giữ số đo và hình làm mẫu, không dựng node) hoặc `drop` (bỏ hẳn). Gói thiếu bố cục thì `local_map.gd` giữ bảng vẽ bằng code.
+
+`client/src/ui/keyboard_lift.gd` nâng giao diện lên khi bàn phím ảo che ô đang gõ, dùng chung cho mọi ô nhập và không cần gói nội dung mới.
+
+```sh
+"$G" --headless --path client --script "$PWD/scripts/test_map_window.gd"
+"$G" --path client --resolution 2504x2256 --script "$PWD/scripts/map_panel_capture.gd" -- \
+    --ktm-origin=http://127.0.0.1:41980/ --out=<thư mục> --name=fold --keyboard=0.5
+```
+
+Thêm `--old` để chụp giao diện khi gói chưa có bố cục. Nguồn nội dung cần có thêm gói `regions`.
+
 Kỳ Trân Các dùng khung này qua `client/src/ui/token_window.gd`: hàng tab, lưới món và gói nạp là các bản sao của mẫu trong phần `hold`, `stamp()` nhân bản và `stack()` xếp lại tên, giá khi tên dài hai dòng. Chụp bằng `scripts/shop_panel_capture.gd`, test bằng `scripts/test_token_window.gd`.
 
 Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.

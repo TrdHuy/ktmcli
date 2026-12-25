@@ -80,6 +80,7 @@ var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
 var swipes = preload("swipe_scroll.gd").new()
+var keyboard = preload("keyboard_lift.gd").new()
 var events := []
 var network := preload("hud/ping.gd").new()
 var ready_to_play := false
@@ -113,7 +114,8 @@ func _ready():
 	add_child(swipes)
 	swipes.screen = layers
 	add_child(layers)
-	add_child(preload("keyboard_lift.gd").new(layers))
+	keyboard.layers = layers
+	add_child(keyboard)
 	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
 		layers.add_underlay(child)
 	for child in [radar,hud]:

@@ -80,6 +80,7 @@ func run():
 	await shape()
 	await states()
 	await lists()
+	held()
 	await stamped()
 	numbers()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
@@ -207,6 +208,22 @@ func lists():
 	var again := view.add(ITEM)
 	check(again not in rows and view.at(again).visible,"add after clear")
 	view.free()
+
+# Phần "hold": chỉ dựng khung rỗng không chặn chạm, số đo và hình của node bên trong vẫn tra được. Chữ nhiều màu ghi lúc chạy.
+func held():
+	var data := panel()
+	var list:Dictionary = data.root.children[1].children.filter(func(child): return child.name=="List")[0]
+	list.hold = true
+	data.merge({"canvas":Vector2(1000,500),"sheet":ImageTexture.create_from_image(Image.create(64,32,false,Image.FORMAT_RGBA8)),"font":null})
+	var view := View.new()
+	view.mixed = ["Frame/Title"]
+	check(view.build(data),"build with a held part")
+	root.add_child(view)
+	check(view.at("Frame/List").get_child_count()==0 and view.at("Frame/List").mouse_filter==Control.MOUSE_FILTER_IGNORE,"held part is empty")
+	check(view.at(ITEM)==null and view.specs[ITEM].rect==[0,0,200,40] and view.specs[ITEM+"/Name"].has("text"),"held template keeps its numbers")
+	view.write_runs("Frame/Title",[["Tên",Color.GREEN],[" (1,2)",Color.YELLOW]])
+	check(view.at("Frame/Title").get_parsed_text()=="Tên (1,2)","two colors")
+	check(view.box("art/edge").get_texture_margin(SIDE_TOP)==data.sprites["art/edge"][5] and view.box("art/none")==null,"box from a sprite")
 
 # Nhân bản mẫu của phần "hold" vào khung bên gọi tạo. Tên dài đẩy hàng dưới xuống, không đè lên nhau.
 func stamped():

@@ -46,6 +46,10 @@ static func varint(value:int) -> PackedByteArray:
 	bytes.append(value)
 	return bytes
 
+# Trường của role_data mà bảng khác cần thêm.
+func more_role() -> Dictionary:
+	return {}
+
 func stream() -> PackedByteArray:
 	var big := "--big" in OS.get_cmdline_user_args()
 	var reputes := []
@@ -60,6 +64,7 @@ func stream() -> PackedByteArray:
 		role.merge({16:2147483647,17:2147483647,18:2147483647,19:2147483647,20:2147483647,21:2147483647,22:2147483647,23:2147483647,46:2147483647,47:2147483647,2:"Tên Dài Nhất Có Thể"},true)
 		for i in range(1,13):
 			stats[i] = 2147483647
+	role.merge(more_role(),true)
 	var inner:PackedByteArray = Proto.encode("role_attributes",stats)
 	var pair := PackedByteArray([10])+varint(inner.size())+inner+PackedByteArray([16,0])
 	return record(0,frame(104,Proto.encode("role_data",role)))+record(0,frame(50001,pair))+record(2,PackedByteArray())
@@ -106,7 +111,8 @@ func click(control:Control):
 		Input.parse_input_event(event)
 		await step(3)
 
-func run():
+# Vào game bằng nhân vật giả. false khi hết giờ chờ.
+func enter() -> bool:
 	out = option("out")
 	title = option("name")
 	var viewing := "--watch" in OS.get_cmdline_user_args()
@@ -121,13 +127,20 @@ func run():
 	if viewing:
 		main.ui.read_only()
 	if not await until(func(): return accepted and peer.get_ready_state()==WebSocketPeer.STATE_OPEN,"kênh xem"):
-		return
+		return false
 	assert(peer.put_packet(stream())==OK)
-	if not await until(func(): return main.infra.connection.phase=="playing" and not main.ui.cover.visible,"vào bản đồ"):
+	return await until(func(): return main.infra.connection.phase=="playing" and not main.ui.cover.visible,"vào bản đồ")
+
+# Bố cục một bảng trong gói nội dung. Có --old thì bỏ qua để chụp giao diện cũ.
+func layout_of(name:String) -> Dictionary:
+	return {} if "--old" in OS.get_cmdline_user_args() else main.game.visuals.get("panels",{}).get(name,{})
+
+func run():
+	if not await enter():
 		return
 	var profile = main.ui.profile
 	# Module ui tự dựng bảng này khi mở nội dung. app/main.gd cũ thì không, nên dựng tay cho tới khi nó bị thay (bước 3b).
-	profile.dress(main.game.visuals.get("panels",{}).get("role_info",{}))
+	profile.dress(layout_of("role_info"))
 	profile.events.append({"op":"profile"})
 	if not await until(func(): return profile.panel.visible and not profile.gear.waiting_for_pose and not profile.gear.frames.is_empty(),"hình nhân vật"):
 		return
