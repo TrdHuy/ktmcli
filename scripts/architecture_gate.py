@@ -4,8 +4,8 @@
 Mỗi dòng vi phạm có dạng "<luật> | <file hoặc folder>: <nội dung>", không chứa số dòng code:
   0-bo-cuc      file nằm ngoài bố cục app/, src/, libs/<tên>/src/, tests/ (§1)
   1-tham-chieu  tham chiếu vượt ranh giới module (quy tắc 1, 2, 9), hoặc đường dẫn không kiểm được
-  1-tuong-doi   tham chiếu file trong repo không viết bằng đường tương đối (quy tắc 2)
-  2-cau-truc    folder thiếu AGENTS.md, module.gd, contract/ hoặc tests/
+  1-tuong-doi   tham chiếu file trong repo không viết bằng đường tương đối (quy tắc 2); .tscn và .tres được dùng res://
+  2-cau-truc    folder có code thiếu AGENTS.md, module.gd, contract/ hoặc tests/
   3-contract    contract/ có logic
   3-cua         module.gd có thứ khác ngoài hàm tạo và const trỏ vào contract/
   4-toan-cuc    class_name, Autoload, tra cứu node lên cha, gọi ngược bằng Callable hay signal
@@ -18,9 +18,13 @@ hiện có, nên vi phạm bên trong nó cũng được liệt kê. Cổng ch�
 Vi phạm có sẵn ghi trong scripts/architecture_baseline.txt. Cổng hỏng khi có vi phạm ngoài danh sách và khi
 danh sách còn dòng đã hết vi phạm. Cổng không bao giờ tự ghi danh sách.
 
+Khi dời file, dòng cũ được đổi đường dẫn theo. So với REF, mỗi dòng mới phải khớp một-một với một dòng đã bỏ, cùng
+luật và cùng nội dung sau khi thay đường dẫn theo các file git nhận là đổi tên. Chỉ lý do trong ngoặc của
+1-tham-chieu được khác, vì cặp file vẫn là cặp cũ. Tổng số dòng không được tăng.
+
 Cách dùng:
   architecture_gate.py [repo]                  kiểm, so với danh sách
-  architecture_gate.py [repo] --against REF    như trên; hỏng nếu danh sách có dòng mới so với REF,
+  architecture_gate.py [repo] --against REF    như trên; hỏng nếu danh sách có vi phạm mới so với REF,
                                                cảnh báo khi vừa sửa contract/ vừa sửa phần cài đặt
   architecture_gate.py [repo] --require-empty  như trên và hỏng nếu danh sách chưa rỗng
   architecture_gate.py [repo] --print          in mọi vi phạm hiện có
@@ -42,6 +46,8 @@ APP = "client/app"
 TESTS = "client/tests"
 BASELINE = "scripts/architecture_baseline.txt"
 CODE = (".gd", ".tscn", ".tres", ".gdshader")
+# Folder có một trong các loại này là module, kể cả loại cổng không đọc được bên trong.
+LOGIC = CODE + (".gdshaderinc", ".scn", ".res", ".cs")
 ENTRY = ("main.tscn", "main.gd", "check.gd")
 CHECKS = ("client/check.gd", "client/app/check.gd")
 SPECIAL = ("contract", "tests")
@@ -247,7 +253,7 @@ def check_references(repo):
                 if loads or dst.endswith(CODE):
                     out.append(f"1-tham-chieu | {f}: {path} không có trong client/")
                 continue
-            if absolute:
+            if absolute and not f.endswith((".tscn", ".tres")):
                 out.append(f"1-tuong-doi | {f}: {path}")
             why = forbidden_edge(repo, f, dst)
             if why:
@@ -272,7 +278,7 @@ def check_layout(repo):
 def modules(repo):
     found = {SRC} | {lib + "/src" for lib in repo.libs}
     for f in repo.files:
-        if repo.zone(f) == TESTS:
+        if repo.zone(f) == TESTS or not f.endswith(LOGIC):
             continue
         module, zone = repo.owner(f), repo.zone(f)
         while module != zone:
@@ -485,16 +491,67 @@ def git(root, *args):
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8")
 
 
+def renames(root, ref):
+    """{đường dẫn cũ: đường dẫn mới} của các file git nhận là đổi tên từ ref tới cây làm việc."""
+    diff = git(root, "diff", "--name-status", "-z", "-M", "-l0", "--diff-filter=R", ref, "--", ROOT)
+    if diff.returncode:
+        raise SystemExit(f"Không so được với {ref}: {diff.stderr.strip()}")
+    parts = diff.stdout.split("\0")
+    return {parts[i + 1]: parts[i + 2] for i in range(0, len(parts) - 2, 3)}
+
+
+def moved_folders(moved):
+    """{folder cũ: folder mới}. Folder tách làm nhiều nơi chỉ tính nơi nhận nhiều file nhất."""
+    votes = {}
+    for old, new in moved.items():
+        while basename(old) == basename(new) and "/" in old and "/" in new:
+            old, new = dirname(old), dirname(new)
+            if old != new:
+                votes.setdefault(old, Counter())[new] += 1
+    return {old: count.most_common(1)[0][0] for old, count in votes.items()}
+
+
+def identity(line, moved, folders):
+    """Vi phạm sau khi thay đường dẫn theo file đã dời. Bỏ lý do của 1-tham-chieu, giữ nguyên mọi phần khác."""
+    def place(path):
+        return moved.get(path) or folders.get(path) or path
+
+    rule, rest = line.split(" | ", 1)
+    subject, detail = rest.split(": ", 1)
+    if rule == "1-tham-chieu":
+        target = re.fullmatch(r"(client/\S+) \(.*\)", detail)
+        detail = place(target.group(1)) if target else detail
+    elif rule == "1-tuong-doi" and detail.startswith("res://"):
+        detail = "res://" + place(join(ROOT, detail[6:]))[len(ROOT) + 1:]
+    return rule, place(subject), detail
+
+
 def added_lines(root, ref):
-    """Dòng danh sách chưa có ở ref. Lần đầu (ref chưa có file danh sách) thì được phép."""
+    """Dòng danh sách là vi phạm mới so với ref. Lần đầu (ref chưa có file danh sách) thì được phép.
+
+    Dòng của file đã dời hợp lệ khi khớp với một dòng đã bỏ; mỗi dòng đã bỏ chỉ dùng được một lần.
+    """
     if git(root, "rev-parse", "--verify", "--quiet", ref + "^{commit}").returncode:
         raise SystemExit(f"Không tìm thấy {ref} để so danh sách vi phạm")
     if not git(root, "ls-tree", "--name-only", ref, "--", BASELINE).stdout.strip():
         return []
-    old = git(root, "show", f"{ref}:{BASELINE}")
-    if old.returncode:
+    text = git(root, "show", f"{ref}:{BASELINE}")
+    if text.returncode:
         raise SystemExit(f"Không đọc được {BASELINE} ở {ref}")
-    return sorted(set(read_baseline(root)) - set(baseline_lines(old.stdout)))
+    old, new = set(baseline_lines(text.stdout)), set(read_baseline(root))
+    if not new - old:
+        return []
+    moved = renames(root, ref)
+    folders = moved_folders(moved)
+    unused = Counter(identity(line, moved, folders) for line in old - new)
+    added = []
+    for line in sorted(new - old):
+        key = identity(line, {}, {})
+        if unused[key]:
+            unused[key] -= 1
+        else:
+            added.append(line)
+    return added
 
 
 def mixed_contract(root, ref):

@@ -51,6 +51,12 @@ GOOD = {
         'extends RefCounted\nclass Cell:\n\tvar at := Vector2(1, 2)\nvar id := 0\nvar tags: Array[String] = []\n'
         'var cell := Cell.new()\nconst LIMIT := 4\n',
     "client/src/infra/files.gd": SCRIPT + 'var file = FileAccess.open("user://a", 1)\nvar url := "https://example.test"\n',
+    # Folder chỉ có dữ liệu không phải module. Scene và resource được dùng res:// trong cùng module.
+    "client/src/game/icons/mark.svg": "", "client/src/game/icons/small/dot.webp": "",
+    "client/src/game/scene.tscn": '[ext_resource type="Script" path="res://src/game/field.gd" id="1"]\n',
+    "client/src/game/style.tres": '[ext_resource type="Shader" path="res://src/game/glow.gdshader" id="1"]\n',
+    # Test của module chạy bằng script ngoài client/.
+    "scripts/test_game.gd": 'extends SceneTree\nconst Unit = preload("res://src/game/tests/unit.gd")\n',
     "client/libs/geo/src/path.gd": SCRIPT + 'const Grid = preload("grid/module.gd")\n',
 }
 
@@ -103,6 +109,11 @@ edge(G + "x.gd", SCRIPT + 'var x = ResourceLoader.load("../ui/module.gd", "Scrip
      "module khác nhánh")
 edge(G + "x.tscn", '[ext_resource type="Script" path="../ui/module.gd" id="1"]\n', "client/src/ui/module.gd", "module khác nhánh")
 edge(G + "x.tres", '[ext_resource type="Script" path="../ui/module.gd" id="1"]\n', "client/src/ui/module.gd", "module khác nhánh")
+edge(G + "x.tscn", '[ext_resource type="Script" path="res://src/ui/module.gd" id="1"]\n', "client/src/ui/module.gd",
+     "module khác nhánh")
+edge(G + "x.tres", '[ext_resource type="Script" path="res://src/game/quest/quests.gd" id="1"]\n', G + "quest/quests.gd",
+     "phần bên trong của module con")
+edge("client/app/check.gd", load("../src/game/tests/unit.gd"), G + "tests/unit.gd", "file test")
 edge("client/src/ui/x.gdshader", '#include "../game/part.gdshader"\n', G + "part.gdshader", "module khác nhánh")
 edge(G + "contract/x.gd", load("../field.gd"), G + "field.gd",
      "contract chỉ dùng contract cùng module hoặc module.gd của thư viện")
@@ -131,6 +142,8 @@ BAD += [
     (gate.check_references, {G + "x.gd": load("res://src/game/field.gd")}, [f"1-tuong-doi | {G}x.gd: res://src/game/field.gd"]),
     (gate.check_references, {G + "x.gd": SCRIPT + 'const PATH := "res://src/game/field.gd"\n'},
      [f"1-tuong-doi | {G}x.gd: res://src/game/field.gd"]),
+    (gate.check_references, {G + "x.gdshader": '#include "res://src/game/part.gdshader"\n'},
+     [f"1-tuong-doi | {G}x.gdshader: res://src/game/part.gdshader"]),
     (gate.check_references, {G + "x.gd": load("gone.gd")}, [f"1-tham-chieu | {G}x.gd: gone.gd không có trong client/"]),
     (gate.check_references, {G + "x.gd": load("uid://abc")},
      [f"1-tham-chieu | {G}x.gd: uid://abc không kiểm được, dùng đường tương đối"]),
@@ -142,6 +155,12 @@ BAD += [
      [f"2-cau-truc | client/src/new: thiếu {need}" for need in ("AGENTS.md", "contract/", "module.gd", "tests/")]),
     (gate.check_structure, {"client/libs/geo/src/new/x.gd": SCRIPT},
      [f"2-cau-truc | client/libs/geo/src/new: thiếu {need}" for need in ("AGENTS.md", "contract/", "module.gd", "tests/")]),
+    # Có code ở folder con thì folder cha không được miễn; scene và script Godot loại khác vẫn là code.
+    (gate.check_structure, {G + "icons/small/x.gd": SCRIPT},
+     [f"2-cau-truc | {G}{folder}: thiếu {need}" for folder in ("icons", "icons/small")
+      for need in ("AGENTS.md", "contract/", "module.gd", "tests/")]),
+    (gate.check_structure, {G + "icons/x.scn": ""},
+     [f"2-cau-truc | {G}icons: thiếu {need}" for need in ("AGENTS.md", "contract/", "module.gd", "tests/")]),
     (gate.check_globals, {G + "x.gd": "class_name Field\n"}, [f"4-toan-cuc | {G}x.gd: class_name"]),
     (gate.check_globals, {G + "x.gd": SCRIPT + "var x = get_parent()\n"}, [f"4-toan-cuc | {G}x.gd: get_parent"]),
     (gate.check_globals, {G + "x.gd": SCRIPT + 'var x = $"../Hud"\n'}, [f'4-toan-cuc | {G}x.gd: $"..']),
@@ -277,6 +296,112 @@ class BaselineTest(unittest.TestCase):
         self.baseline()
         self.commit()
         self.assertEqual(self.run_gate("--against", "HEAD^1")[0], 0)      # giảm thì được
+
+    def start_move(self):
+        """Cây chưa dời có đủ loại vi phạm, đã ghi danh sách ở nhánh đích."""
+        filler = "".join(f"var item_{i} := {i}\n" for i in range(20))
+        write(self.root, {
+            "client/main.gd": load("res://game/field.gd") + filler,
+            "client/game/field.gd": load("res://game/actors/unit.gd") + "class_name Field\n" + filler.replace("item", "field"),
+            "client/game/actors/unit.gd": load("res://ui/view.gd") + filler.replace("item", "unit"),
+            "client/ui/view.gd": SCRIPT + filler.replace("item", "view")})
+        self.baseline()
+        self.commit()
+
+    def move(self, *pairs, edit=None):
+        for old, new in pairs:
+            Path(self.root, new).parent.mkdir(parents=True, exist_ok=True)
+            self.git("mv", old, new)
+        write(self.root, edit or {})
+        # Sửa đường dẫn như khi dời thật.
+        for path in Path(self.root, "client").rglob("*.gd"):
+            text = path.read_text(encoding="utf-8")
+            if "res://game/" in text or "res://ui/" in text:
+                path.write_text(text.replace("res://game/", "res://src/old/").replace("res://ui/", "res://src/look/"), encoding="utf-8")
+        self.git("add", "-A")
+        self.baseline()
+        self.commit()
+        return self.run_gate("--against", "HEAD^1")
+
+    MOVES = (("client/main.gd", "client/app/start.gd"), ("client/game", "client/src/old"), ("client/ui", "client/src/look"))
+
+    def test_moved_files_keep_their_lines(self):
+        self.start_move()
+        before = set(gate.read_baseline(self.root))
+        code, out = self.move(*self.MOVES)
+        after = set(gate.read_baseline(self.root))
+        self.assertEqual(code, 0, out)
+        self.assertLess(len(after), len(before))
+        # Lý do trong ngoặc đổi theo chỗ mới, cặp file vẫn là cặp cũ.
+        self.assertIn("1-tham-chieu | client/main.gd: client/game/field.gd (phần bên trong của module con)", before)
+        self.assertIn("1-tham-chieu | client/app/start.gd: client/src/old/field.gd (app/ chỉ gọi src/module.gd)", after)
+        for line in ("1-tuong-doi | client/app/start.gd: res://src/old/field.gd", "2-cau-truc | client/src/old/actors: thiếu tests/",
+                     "4-toan-cuc | client/src/old/field.gd: class_name"):
+            self.assertIn(line, after - before)
+
+    def test_new_violation_behind_a_move_fails(self):
+        for extra, expected in (
+                (SCRIPT + "var x = get_parent()\n", "4-toan-cuc | client/src/old/new.gd: get_parent"),      # file mới
+                (load("res://src/look/view.gd"), "1-tham-chieu | client/src/old/new.gd: client/src/look/view.gd (module khác nhánh)")):
+            with self.subTest(expected=expected):
+                self.setUp()
+                self.start_move()
+                code, out = self.move(*self.MOVES, edit={"client/src/old/new.gd": extra})
+                self.assertEqual(code, 1)
+                self.assertIn(expected, out)
+                self.assertEqual([l for l in out.splitlines() if "DANH SÁCH TĂNG" in l and "new.gd" not in l], [])
+
+    def test_new_violation_inside_a_moved_file_fails(self):
+        self.start_move()
+        text = Path(self.root, "client/game/field.gd").read_text(encoding="utf-8")
+        code, out = self.move(*self.MOVES, edit={"client/src/old/field.gd": text + "var x = get_parent()\n"
+                                                 'const V = preload("../look/view.gd")\n'})
+        self.assertEqual(code, 1)
+        added = [line.split(": ", 1)[1] for line in out.splitlines() if "DANH SÁCH TĂNG" in line]
+        self.assertEqual(added, ["1-tham-chieu | client/src/old/field.gd: client/src/look/view.gd (module khác nhánh)",
+                                 "4-toan-cuc | client/src/old/field.gd: get_parent"])
+
+    def test_old_line_is_used_once(self):
+        self.start_move()
+        text = Path(self.root, "client/game/field.gd").read_text(encoding="utf-8")
+        code, out = self.move(*self.MOVES, edit={"client/src/old/copy.gd": text})
+        self.assertEqual(code, 1)
+        self.assertIn("4-toan-cuc | client/src/old/", out)
+        # Hai dòng mới cùng quy về một dòng cũ thì chỉ một dòng được nhận.
+        old = "1-tham-chieu | client/a.gd: client/b.gd (lý do cũ)"
+        new = [f"1-tham-chieu | client/app/a.gd: client/b.gd ({why})" for why in ("một", "hai")]
+        write(self.root, {gate.BASELINE: old + "\n"})
+        self.commit()
+        write(self.root, {gate.BASELINE: "\n".join(new) + "\n"})
+        with mock.patch.object(gate, "renames", return_value={"client/a.gd": "client/app/a.gd"}):
+            self.assertEqual(len(gate.added_lines(self.root, "HEAD")), 1)
+        # Cùng file, cùng nội dung nhưng khác luật thì không khớp.
+        write(self.root, {gate.BASELINE: "3-contract | client/app/a.gd: var x\n"})
+        self.commit()
+        write(self.root, {gate.BASELINE: "3-cua | client/app/a.gd: var x\n"})
+        self.assertEqual(gate.added_lines(self.root, "HEAD"), ["3-cua | client/app/a.gd: var x"])
+
+    def test_split_folder_needs_new_lines(self):
+        write(self.root, {"client/game/other.gd": "\n".join(f"# {i * 7}" for i in range(30)) + "\n" + SCRIPT})
+        self.start_move()
+        code, out = self.move(*self.MOVES, ("client/src/old/other.gd", "client/src/second/other.gd"))
+        self.assertEqual(code, 1)
+        self.assertIn("2-cau-truc | client/src/second: thiếu module.gd", out)
+
+    def test_layout_line_does_not_pay_for_another_rule(self):
+        write(self.root, {"client/app/flow.gd": SCRIPT + "# quyết định phiên\n" * 5})
+        self.baseline()
+        self.commit()
+        code, out = self.move(("client/app/flow.gd", "client/src/session/flow.gd"))
+        self.assertEqual(code, 1)
+        self.assertIn("2-cau-truc | client/src/session: thiếu module.gd", out)
+
+    def test_same_violation_without_a_move_fails(self):
+        self.start_move()
+        Path(self.root, "client/game/field.gd").unlink()
+        code, out = self.move(edit={"client/game/other.gd": SCRIPT + "class_name Other\n"})
+        self.assertEqual(code, 1)
+        self.assertIn("4-toan-cuc | client/game/other.gd: class_name", out)
 
     def test_unknown_ref_fails(self):
         self.baseline()
