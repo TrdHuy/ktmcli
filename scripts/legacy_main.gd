@@ -794,7 +794,7 @@ func _process(delta):
 		ui.startup.release()
 		assets.textures.erase("config_back")
 		game.open(assets)
-		ui.open(assets.textures.duplicate())
+		ui.open(assets.textures.duplicate(),game.visuals.get("panels",{}))
 		started = true
 		if flow.spectating:
 			infra.perform("watch",flow.spectator)
