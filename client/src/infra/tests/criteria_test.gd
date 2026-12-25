@@ -20,11 +20,11 @@ func run(root:Node):
 	root.add_child(infra)
 	var link := infra.connection()
 	check(link==infra.connection() and infra.content()==infra.content(),"mỗi phần là một đối tượng suốt đời infra")
-	var frame := link.poll(0)
+	var frame := link.poll()
 	check(frame.phase=="guest" and frame.update.phase=="idle","mới mở: guest, chưa tải gì")
 	check(frame.link.failure.is_empty() and frame.hero.goods==null,"chưa đăng nhập thì chưa có dữ liệu nhân vật")
 	link.send(command("mount"))
-	check(link.poll(0).phase=="guest","lệnh trong game bị bỏ qua khi chưa vào game")
+	check(link.poll().phase=="guest","lệnh trong game bị bỏ qua khi chưa vào game")
 	var select := await link.enter(command("select",{"index":0}))
 	check(select=="guest","chọn nhân vật ở phase guest không làm gì")
 	check(infra.device().launch().platform==OS.get_name(),"Launch.platform là tên hệ điều hành")
@@ -37,7 +37,7 @@ func run(root:Node):
 	check((await infra.content().load_job(rolls)).is_empty(),"không có món thì không có chỉ số ngẫu nhiên")
 	# Chế độ khán giả (#237): không còn đường gửi nào. Route sai nên không mở kết nối nào.
 	link.watch("/kiem-thu","")
-	frame = link.poll(0)
+	frame = link.poll()
 	check(frame.watch.active,"watch() bật Frame.watch.active")
 	var phase := frame.phase
 	check(await link.enter(command("login",{"user":"a","password":"b","remember":true}))==phase,"đang xem bot thì không đăng nhập")

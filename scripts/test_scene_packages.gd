@@ -54,6 +54,24 @@ func check_parts(source:Transfer):
 	assert(source.actors.gate.pending==0)
 	source.retire_index()
 	assert(not source.actors.has("components"))
+	# Different parts of one pose load together, not one after another (#245).
+	var second := {"sha256":"d".repeat(64),"size":12,"url":"regions/"+"d".repeat(64)+".zip"}
+	source.actors.index = index.duplicate(true)
+	source.actors.index["layers-Stand"]["Male/Helm/02"] = {"1":second}
+	source.calls.clear()
+	source.blocked = true
+	source.results = [true,true]
+	obtain_layers(source,output)
+	assert(source.calls==[pack.url,second.url])
+	source.blocked = false
+	source.ready_to_finish.emit()
+	source.results = [true,true]
+	for i in 6:
+		await process_frame
+	assert(output.size()==5 and output.back().parts.keys()==["Armor","Head"])
+	output.pop_back()
+	source.loader.reads = 1
+	source.retire_index()
 	source.actors.index = index.duplicate(true)
 	source.results = [true]
 	obtain_layers(source,output)

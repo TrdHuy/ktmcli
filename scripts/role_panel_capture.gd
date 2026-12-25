@@ -126,6 +126,8 @@ func run():
 	if not await until(func(): return main.infra.connection.phase=="playing" and not main.ui.cover.visible,"vào bản đồ"):
 		return
 	var profile = main.ui.profile
+	# Module ui tự dựng bảng này khi mở nội dung. app/main.gd cũ thì không, nên dựng tay cho tới khi nó bị thay (bước 3b).
+	profile.dress(main.game.visuals.get("panels",{}).get("role_info",{}))
 	profile.events.append({"op":"profile"})
 	if not await until(func(): return profile.panel.visible and not profile.gear.waiting_for_pose and not profile.gear.frames.is_empty(),"hình nhân vật"):
 		return

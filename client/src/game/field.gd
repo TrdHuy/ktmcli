@@ -405,7 +405,9 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	outfit_pose = wardrobe.poses.get(key,"")
 	var frames:Array = wardrobe.cache.get(last_outfit,[])
 	if not frames:
-		return []
+		# The bundled body carries a sword. Hold the worn outfit while the new
+		# pose loads, or a bot with flying knives swings that sword (#246).
+		return leader_pose.last.get("outfit",[]) if wardrobe.pending and not riding else []
 	var loop = leader_action.cycle
 	if not key:
 		if moving and not striking and wardrobe.pending:
@@ -870,7 +872,8 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 			return {}
 		peer = casting.choose_target(skill,session,hero,players,allow,quest_target or combat.training,not automatic and not quest_target,creatures)
 	var attempt:Dictionary = casting.prepare(id,spells,weapon,session,hero,motion.facing,again,-1,peer,by_direction)
-	if not again and (automatic or casting.quest):
+	var by_auto:bool = not again and (automatic or casting.quest!=0)
+	if by_auto:
 		combat.used()
 	if not attempt.has("approach"):
 		auto_target.queued = -1
@@ -887,6 +890,9 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 			auto_target.queued = -1
 			return {}
 		return follow_step(attempt.approach,attempt.stop,automatic,now)
+	# Unity's auto fight casts with silentMode (KTAutoFightManager_Logic.cs:476); only the player's own tap explains a refusal.
+	if by_auto and attempt.has("warning"):
+		return {}
 	return attempt
 
 func follow_step(target:Vector2,distance:int,automatic:bool,now:int) -> Dictionary:
@@ -1454,6 +1460,12 @@ func apply_motion(events:Array,data:Dictionary={}):
 			# The watched bot reports where it stands. Pull back only on a large drift.
 			if not motion.path and hero.distance_to(event.spectator_position)>=SPECTATOR_DRIFT:
 				hero = event.spectator_position
+		elif event.has("continue_from"):
+			# The page opened while the bot was on its way (#245).
+			seeking = 0
+			posture.cancel()
+			hero = motion.resume(terrain,event)
+			camera.reset()
 		elif event.has("resident"):
 			sprites.crowd.residents.changes[event.resident] = event.concealed
 		elif event.has("concealed"):

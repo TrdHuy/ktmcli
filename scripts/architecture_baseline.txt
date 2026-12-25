@@ -412,10 +412,6 @@
 2-cau-truc | client/src/game/actors: thiếu contract/
 2-cau-truc | client/src/game/actors: thiếu module.gd
 2-cau-truc | client/src/game/actors: thiếu tests/
-2-cau-truc | client/src/game/camera: thiếu AGENTS.md
-2-cau-truc | client/src/game/camera: thiếu contract/
-2-cau-truc | client/src/game/camera: thiếu module.gd
-2-cau-truc | client/src/game/camera: thiếu tests/
 2-cau-truc | client/src/game/input: thiếu AGENTS.md
 2-cau-truc | client/src/game/input: thiếu contract/
 2-cau-truc | client/src/game/input: thiếu module.gd

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const SLOW_MS := 5000
 var cache := {}
 var poses := {}
 var pending := ""
@@ -27,7 +28,7 @@ func select(skin:Dictionary,male:bool,direction:int,action:String) -> String:
 	if not pending and Time.get_ticks_msec()>=failed.get(key,0):
 		pending = key
 		request = {"key":key,"generation":generation,"skin":skin.duplicate(),"sex":"Male" if male else "Female",
-			"direction":direction,"action":action}
+			"direction":direction,"action":action,"asked":Time.get_ticks_msec()}
 	return ""
 
 func take() -> Dictionary:
@@ -40,7 +41,13 @@ func complete(job:Dictionary,data:Dictionary):
 		return
 	pending = ""
 	var frames := assemble(data,job.direction)
+	# The actor holds its last pose meanwhile. Name the pose for the console (#245).
+	var waited:int = Time.get_ticks_msec()-job.get("asked",Time.get_ticks_msec())
+	if waited>=SLOW_MS:
+		print("OUTFIT_SLOW ",job.key," ms=",waited)
 	if not frames:
+		if not failed.has(job.key):
+			print("OUTFIT_FAILED ",job.key)
 		failed[job.key] = Time.get_ticks_msec()+5000
 		return
 	failed.erase(job.key)

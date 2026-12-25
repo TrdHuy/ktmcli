@@ -26,6 +26,8 @@ var live := false
 var refused := 0
 # Time of the last message, to notice a quiet gap while the bot enters again.
 var received_ms := -1
+# Khi nào bản ghi vừa lấy tới máy này. Bản ghi có thể chờ lâu lúc đang tải bản đồ.
+var taken_ms := 0
 # Byte của riêng kênh xem này, cho tiến độ nạp ảnh chụp.
 var received_bytes := 0
 # Chẩn đoán khi kênh đóng (#240): số bản tin WebSocket và bản ghi đã nhận,
@@ -136,7 +138,7 @@ func receive(packet:PackedByteArray) -> bool:
 		offset += 5+size
 		# The live marker keeps its place between the frames around it.
 		live = live or kind==Record.LIVE
-		records.append([kind,content])
+		records.append([kind,content,Time.get_ticks_msec()])
 		record_count += 1
 		queued_bytes += content.size()
 		if queued_bytes>LIMIT:
@@ -161,7 +163,8 @@ func take_record() -> Array:
 		records = records.slice(head)
 		head = 0
 	queued_bytes -= record[1].size()
-	return record
+	taken_ms = record[2]
+	return record.slice(0,2)
 
 func draining() -> bool:
 	return false

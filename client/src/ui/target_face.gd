@@ -1,5 +1,8 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
+const NAME := Color("ffdf92")
+var raw_title := ""
 var title := Label.new()
 var level := Label.new()
 var bar := ProgressBar.new()
@@ -37,7 +40,7 @@ func setup(player:bool):
 	place(strip,Rect2(1.71,20.23,300,27.95) if player else Rect2(0,22.53,270,28.54))
 	caption(level,Rect2(2,19,43,31) if player else Rect2(0,21,41,31),26 if player else 24)
 	caption(title,Rect2(64,19,218,31) if player else Rect2(41,21,229,31),26 if player else 24)
-	title.add_theme_color_override("font_color",Color("ffdf92"))
+	title.add_theme_color_override("font_color",NAME)
 	var bounds := Rect2(1.71,54.2,300,30) if player else Rect2(0,54.38,271.72,27.25)
 	place(bar,bounds)
 	bar.show_percentage = false
@@ -76,8 +79,11 @@ func decorate(textures:Dictionary):
 
 func vitals(data:Dictionary,hp_key:int):
 	var label:String = data[2] if data.get(2) is String else ""
-	if title.text!=label:
-		title.text = label
+	if raw_title!=label:
+		raw_title = label
+		var parts := Spans.read(label,NAME)
+		title.text = "".join(parts.map(func(part): return part[0]))
+		title.add_theme_color_override("font_color",parts[0][1] if parts else NAME)
 	if level.text.is_empty() or last_level!=data[5]:
 		last_level = data[5]
 		level.text = str(last_level)
@@ -91,6 +97,7 @@ func clear():
 	hide()
 	role = -1
 	last_element = -1
+	raw_title = ""
 	title.text = ""
 	level.text = ""
 	health.text = ""

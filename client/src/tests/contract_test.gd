@@ -59,7 +59,7 @@ func run():
 			["View",Game.View.new(),Ui.PanelView.new(),[],[]],
 			["Dialog",Flow.Dialog.new(),Ui.Dialog.new(),[],[]],
 			["AccountPage",Flow.AccountPage.new(),Ui.AccountPage.new(),["submit","fields"],["busy"]],
-			["Setup",Infra.Launch.new(),Flow.Setup.new(),["query","remembers","trace_portals"],[]],
+			["Setup",Infra.Launch.new(),Flow.Setup.new(),["remembers","trace_portals"],[]],
 			["Order",Game.Order.new(),Infra.Command.new(),[],[]],
 			["Load",Game.Load.new(),Infra.Job.new(),[],[]],
 			["Wanted",Game.Wanted.new(),Infra.Tiles.new(),["entrance"],[]]]:

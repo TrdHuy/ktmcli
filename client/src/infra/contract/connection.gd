@@ -6,9 +6,9 @@ const Data = preload("../../../libs/gamedata/src/module.gd")
 const Command = preload("command.gd")
 
 # Gọi đúng một lần mỗi khung hình, kể cả khi chưa đăng nhập. Tin trong Frame.events đã được lấy khỏi hàng đợi,
-# gọi lần hai trong cùng khung là mất tin. watched_quest là NPC nhiệm vụ cần theo dõi, 0 khi không có.
+# gọi lần hai trong cùng khung là mất tin.
 # Đối tượng trả về dùng lại được ở khung sau (xem libs/gamedata/src/contract/frame.gd).
-@abstract func poll(watched_quest: int) -> Data.Frame
+@abstract func poll() -> Data.Frame
 
 # Gửi một lệnh trong game (Command.PLAY). Không chờ; lỗi hiện ở Frame của khung sau. Không ở trong game, hoặc đang
 # xem bot, thì bỏ qua.

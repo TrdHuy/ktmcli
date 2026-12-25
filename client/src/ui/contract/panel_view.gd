@@ -1,6 +1,13 @@
 # Nội dung mới của một bảng. PANELS ghi khóa bắt buộc của data, cùng bảng với View của game (test src/tests so hai
 # bảng). Ảnh, tên phái, chân dung... ui lấy từ Assets đã nhận ở Screen.open(), không đi kèm data.
 # cells của bag, level_up, enhance, signet là {"slots": ô -> món đã ghép tên và ảnh, "capacity", "used"}.
+# - item: card.main.skill là true thì ảnh lấy ở Assets.effects.icons, còn lại ở Assets.icons.
+# - shop: state.open là false thì chỉ đổi số mua được, bảng giữ món đang chọn; bảng đang đóng thì vẫn đóng.
+# - auto_panel: bảng đang mở thì chỉ nhận choices, giữ phần người chơi đang sửa.
+# - hotkeys.changed: -2 là mở bảng hoặc không ô nào vừa đổi, -1 là vừa xóa hết phím, từ 0 là ô vừa gán.
+# - prayer_spin: tin đầu của một vòng quay là lúc khóa nút.
+# - preview_pose: trả lời một Intent cùng tên. Hai bảng xem cùng một nhân vật thì hỏi lần lượt.
+# - map_image.token là state.id của local_map; world_map.token là token của thao tác open_world.
 const PANELS := {
 	# Chữ và hộp nhỏ
 	"notice": ["text"], "confirm": ["prompt"], "gain": ["row"], "reward": ["item"], "wallet": ["labels"],

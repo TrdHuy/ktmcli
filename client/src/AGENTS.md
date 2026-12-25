@@ -15,16 +15,22 @@ Trạng thái: có contract, chưa có cài đặt. Game vẫn chạy bằng `ap
 Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ có một lần:
 
 1. `infra.connection().poll()` ra `Frame`; `flow.observe(Frame)`; `ui.screen().update(Frame)`.
-2. Nội dung vừa sẵn sàng và `ui.screen().holding()` là false: `take_assets()` rồi `open()` cho `game` và `ui`.
+2. `Frame.update.phase` vừa thành `ready`: `decorate()` cho `CONFIG` và `LOGIN`. Nội dung vừa sẵn sàng và `ui.screen().holding()` là false: `take_assets()` rồi `open()` cho `game` và `ui`.
 3. Mỗi `Intent` của `ui`: `flow.decide()`. Được phép thì đưa cho `game` nếu op có trong `Controls.HANDLES`, còn lại cho
-   `infra`.
+   `infra`. Xong mới đọc `ui.actions().surface()`, để bảng game thấy đúng là bảng đang mở.
 4. Đổi phase vào `playing` hoặc `lost`: `game.simulation().change_region(infra.content().take_region())`.
 5. `game.simulation().step()` ra ô nền cần, `infra.content().tiles()` ra ảnh, `game.simulation().draw()` ra `Scene`.
 6. Lấy hết hàng đợi: lệnh của game sang `infra`, bảng của game sang `ui`, phiếu tải sang `infra`, hộp thoại của flow
    sang `ui`.
 7. `ui.screen().draw(Scene)`, `infra.sound()`, `ui.screen().layout()`.
 
-Sự kiện chạm: hỏi `ui.actions().hit()`, rồi `game.controls().touch()`. `click_ready` false thì chỉ chuyển sự kiện nhấc
+Trước khung đầu tiên: `infra.content().art(FIRST, app_version)` rồi `ui.screen().decorate()`, không chờ `start()`, vì hộp hỏi
+mạng có thể đứng trước nó. `Launch.trace_portals` là true thì gọi `game.trace_portals()` trước `open()`.
+
+Tin nhắn thoại: câu báo mà `sound().voice()` trả thì đưa cho `ui.panels().notice()`; tin của `sound().take_recording()` đưa
+nguyên cho `ui.panels().recording()`.
+
+Sự kiện chạm: hỏi `ui.actions().hit()` ngay trong sự kiện đó, rồi `game.controls().touch()`. `click_ready` false thì chỉ chuyển sự kiện nhấc
 tay. Đang xem bot thì không chuyển sự kiện chạm nào.
 
 Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_only()` trước khi kiểm nội dung, gọi
