@@ -1027,3 +1027,13 @@ client/src/ui/account/contract/servers.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/module.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/account/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
 client/src/ui/account/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/stage/contract/stage.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/stage/contract/trail.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/stage/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/stage/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/stage/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/world/contract/ground.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/contract/trip.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/world/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
