@@ -1,7 +1,7 @@
 extends SceneTree
 
 const View = preload("res://src/ui/view.gd")
-const Flow = preload("res://app/flow.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
 const Reel = preload("res://src/ui/daily_slot.gd")
 const ListPanel = preload("res://src/ui/slot_list.gd")
 

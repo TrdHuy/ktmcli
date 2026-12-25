@@ -6,7 +6,7 @@ class Capture extends Observer:
 	func publish(_scene:String,active:Array,_online:bool,_point:Vector2,_phase:String,_role:Dictionary):
 		ids = active
 
-class Boot extends "res://app/main.gd":
+class Boot extends "legacy_main.gd":
 	func _ready():
 		# Exercise the real frame loop without booting the network or updater.
 		add_child(infra)
@@ -48,7 +48,7 @@ func role_screens() -> bool:
 	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
 	assert(form.await_roster({"scene":image}))
 	assert(not form.picker.visible)
-	scene.ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting("roster"))
+	scene.ui.client_dialog.present(preload("res://src/flow/client_dialog.gd").waiting("roster"))
 	scene.observe_browser()
 	assert(capture.ids.count("role-select")==1 and "dialog" in capture.ids)
 	scene.ui.client_dialog.dismiss()
@@ -73,7 +73,7 @@ func check_dialog() -> bool:
 	var capture := Capture.new()
 	scene.web_probe = capture
 	var ui = scene.ui
-	var model := preload("res://app/client_dialog.gd")
+	var model := preload("res://src/flow/client_dialog.gd")
 	ui.client_dialog.present(model.waiting("directory"))
 	scene.observe_browser()
 	assert(capture.ids.count("dialog")==1)

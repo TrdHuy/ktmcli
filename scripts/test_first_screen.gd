@@ -3,7 +3,7 @@ extends SceneTree
 const First = preload("res://src/ui/first_screen.gd")
 const Art = preload("res://src/infra/content/first_screen.gd")
 const Prompt = preload("res://src/ui/client_dialog.gd")
-const Dialog = preload("res://app/client_dialog.gd")
+const Dialog = preload("res://src/flow/client_dialog.gd")
 
 func fixture(path:String,with_logo:bool) -> Dictionary:
 	var archive := ZIPPacker.new()

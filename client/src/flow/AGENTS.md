@@ -1,7 +1,8 @@
 # Module `src/flow`
 
-Trạng thái: có contract, chưa có cài đặt. Phần cài đặt hiện nay ở `app/`: `flow.gd`, `access.gd`, `validation.gd`,
-`client_dialog.gd`, `network_gate.gd`, `spectator_progress.gd`, `boot/`.
+Trạng thái: có contract và hàm tạo. `flow.gd` cài các cửa của phiên và nội dung, `accounts.gd` cài cửa tài khoản.
+`outbox.gd` là hàng đợi hộp thoại chung của hai cửa; `client_dialog.gd` giữ chữ của hộp thoại, `session_rules.gd` hỏi ktmcore
+thao tác nào được phép.
 
 ## Làm gì
 
@@ -28,8 +29,7 @@ Không cần port nào: `Verdict` và `AccountPage.submit` cho gốc biết ph�
 - `KtmSession.decide()` chưa biết sáu op mới của `ui`: `open_map`, `talk_npc`, `visit_stall`, `quick_item`, `preview_pose`,
   `toggle_trial`. flow tự cho phép: bốn op đầu khi `playing` và không xem bot, `preview_pose` cả khi xem bot,
   `toggle_trial` khi không xem bot. Không sửa ktmcore.
-- Các chỗ `main.gd` đang mở hộp thoại hệ thống (`show_login_wait`, `show_scene_retry`, `show_spectator`, đổi phase) chuyển vào
-  `observe()`.
+- Hộp thoại chờ đăng nhập, gói hình lỗi, tiến độ nạp kênh xem bot và lỗi đổi phase đều ra từ `observe()`.
 
 ## Điều cấm
 

@@ -1,7 +1,6 @@
 # Module `src/game`
 
-Trạng thái: có contract và hàm tạo. `client/app/main.gd` chưa dùng module này (chuyển ở đợt 3b); tới lúc đó mỗi luật nằm ở
-cả hai nơi, sửa một bên phải sửa cả bên kia.
+Trạng thái: có contract và hàm tạo.
 
 ## Làm gì
 
@@ -40,9 +39,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
 
 - Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có
-  `out/http/v2` để so từng lệnh, từng bảng với `main.gd`.
-- `entry_gate.gd` và `stance.gd` là bản thay thế của `actors/map_entry.gd` và `actors/stance_request.gd`, vì file ở đây không
-  được gọi vào `actors/`. Đợt 3b xóa hai bản cũ.
+  `out/http/v2` để so từng lệnh, từng bảng với `scripts/legacy_main.gd`.
 - Cảnh nằm dưới lớp của module con `camera/`; chỗ gắn là `place()` trong `game_node.gd`, mức hậu kỳ do `game_simulation.gd`
   đặt mỗi khung.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.

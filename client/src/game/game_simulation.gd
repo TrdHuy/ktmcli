@@ -1,4 +1,4 @@
-# Một khung hình của game. step() chạy các phần theo đúng thứ tự của app/main.gd: thứ tự này quyết định thứ tự lệnh
+# Một khung hình của game. step() chạy các phần theo một thứ tự cố định: thứ tự này quyết định thứ tự lệnh
 # gửi server và thứ tự bảng đổi, nên không đổi chỗ khi chưa so lại bằng scripts/test_game_module.gd.
 extends "contract/simulation.gd"
 
@@ -364,6 +364,7 @@ func draw(tiles:Dictionary) -> Scene:
 		reveal()
 	desk.entering = entry.started>=0
 	scene.entering = desk.entering
+	scene.entry_blocker = entry.blocker if desk.entering else ""
 	return scene
 
 func reveal():

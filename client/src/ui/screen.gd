@@ -89,7 +89,7 @@ func layout(size:Vector2,margin:float) -> void:
 func show_spectator(watch):
 	view.show_spectator({"name":watch.name,"ended":watch.ended,"rejoining":watch.rejoining})
 
-# Chuỗi việc giữ đúng thứ tự của main.gd: nhãn, radar và HUD của cùng một khung.
+# Thứ tự cố định: nhãn, radar và HUD của cùng một khung.
 func draw(scene:Scene) -> void:
 	var frame:Data.Frame = state.frame
 	var textures:Dictionary = view.hud.textures

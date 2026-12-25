@@ -71,7 +71,7 @@ func verify():
 	assert("actors.zip" in notice.current.content and not ui.button.visible)
 	notice.reply(true)
 	assert(notice.events==[{"op":"retry"}])
-	assert(preload("res://app/flow.gd").new().decide(notice.events[0])=="retry")
+	assert(preload("res://src/flow/session_rules.gd").new().decide(notice.events[0])=="retry")
 	ui.free()
 	transfer.free()
 	print("PASS download notice on retry, success and missing pack")

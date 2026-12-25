@@ -288,8 +288,8 @@ func verify():
 	assert(not updater.busy and services.loading.is_empty())
 	assert(services.connection.phase=="resource_error")
 	assert(not services.connection.driver.failure.is_empty())
-	var dialog := preload("res://app/client_dialog.gd").session(services.connection.phase,services.connection.driver.failure)
-	var flow := preload("res://app/flow.gd").new()
+	var dialog := preload("res://src/flow/client_dialog.gd").session(services.connection.phase,services.connection.driver.failure)
+	var flow := preload("res://src/flow/session_rules.gd").new()
 	flow.phase = services.connection.phase
 	assert(flow.decide(dialog.ok)=="exit_game" and flow.decide({"op":"reconnect"})=="")
 	var missing:Dictionary = await updater.load_region(4,services.maps["3"],progress)
