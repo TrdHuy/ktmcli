@@ -27,7 +27,11 @@ func verify():
 		ui.cover.hide()
 		ui.layout(root.get_visible_rect().size)
 		await frames()
-		await shelf()
+		await shelf(art())
+		# Content packs published before shop.webp still show every item picture.
+		var older := art()
+		older.erase("shop")
+		await shelf(older)
 		ui.free()
 		await frames()
 	print("PASS shop shelf pictures, durations, swipe to the last item, purchase and full titles")
@@ -51,10 +55,9 @@ func fits(label:Label) -> bool:
 	var extent := label.get_theme_font("font").get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,label.size.x if wrap else -1.0,points)
 	return not label.clip_text and extent.x<=label.size.x and extent.y<=label.size.y
 
-func shelf():
+func shelf(images:Dictionary):
 	var field := Field.new()
 	var state := session(0)
-	var images := art()
 	ui.wallet(["5","6","7","8"])
 	ui.shop.set_inventory(Shop.counter(field,state,{}),images)
 	ui.shop.display(Shop.view(state.shop,field.items,[90000,0,0,0]))
@@ -78,13 +81,16 @@ func shelf():
 	ui.shop.events.clear()
 	await swipe_to_end(rows,func():return shown(rows,buttons),Vector2(0,-150))
 	assert(rows.get_global_rect().has_point(middle(last)),"swipe to the last item")
+	ui.shop.handle_shelf()
 	assert(ui.shop.selected==-1 and ui.shop.events.is_empty() and not ui.shop.order.visible,"swipe must not pick")
 	await swipe_to_end(rows,func():return shown(rows,rows.cards.map(func(card):return card.icon)),Vector2(0,150))
+	ui.shop.handle_shelf()
 	assert(rows.scroll_vertical==0 and ui.shop.events.is_empty(),"swipe from a picture")
 	await swipe_to_end(rows,func():return shown(rows,buttons),Vector2(0,-150))
 	await shaky_tap(middle(rows.cards[-1].icon))
-	assert(ui.shop.events.pop_back().row[2]==119 and ui.shop.selected==-1,"picture opens the item")
+	assert(ui.drain().any(func(row):return row.get("op")=="inspect_item" and row.row[2]==119) and ui.shop.selected==-1,"picture opens the item")
 	await shaky_tap(middle(last))
+	ui.drain()
 	assert(ui.shop.selected==19 and ui.shop.order.visible,"tap picks the last item")
 	assert(ui.shop.product.text=="Phi Phong 19" and fits(ui.shop.product))
 	await tap(middle(ui.shop.more))

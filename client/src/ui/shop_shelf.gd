@@ -1,8 +1,7 @@
 extends ScrollContainer
 
 # Four cards per row. The upper half opens the item, the lower half buys it.
-signal picked(index:int)
-signal inspected(index:int)
+# The owner reads and clears events. Each row is {"op":"pick" or "inspect","index":card}.
 
 const Art = preload("shop_art.gd")
 const Cell = preload("item_box.gd")
@@ -12,6 +11,7 @@ const SIDE := 320
 
 var grid := GridContainer.new()
 var cards := []
+var events := []
 var item_count:int:
 	get: return cards.size()
 
@@ -27,6 +27,7 @@ func clear():
 		grid.remove_child(card.node)
 		card.node.queue_free()
 	cards.clear()
+	events.clear()
 	scroll_vertical = 0
 
 func get_item_text(index:int) -> String:
@@ -43,12 +44,12 @@ func add_offer(row:Dictionary,item:Dictionary,textures:Dictionary,price:Dictiona
 	buy.flat = textures.has("shop")
 	buy.focus_mode = FOCUS_NONE
 	buy.tooltip_text = item.name
-	buy.pressed.connect(func():picked.emit(index))
+	buy.pressed.connect(func():events.append({"op":"pick","index":index}))
 	Art.place(node,buy,Rect2(0,155,SIDE,165))
 	var icon := Cell.new()
 	icon.focus_mode = FOCUS_NONE
 	icon.display(item,textures,false)
-	icon.pressed.connect(func():inspected.emit(index))
+	icon.pressed.connect(func():events.append({"op":"inspect","index":index}))
 	Art.place(node,icon,Rect2(100,23,120,120))
 	var title := Art.caption(node,Rect2(12,164,SIDE-24,72),item.color)
 	Fit.fit(title,item.name,26)

@@ -68,8 +68,6 @@ func _ready():
 		Art.place(board,tab,Rect2(51,112+i*155,95,152))
 		tabs.append(tab)
 	Art.place(board,rows,Rect2(197,108,1366,758))
-	rows.picked.connect(select)
-	rows.inspected.connect(inspect_offer)
 	var tray := StyleBoxFlat.new()
 	tray.bg_color = Color("0d0d0d")
 	tray.border_color = Color("1f302a")
@@ -243,6 +241,15 @@ func _process(_dt:float):
 			if elapsed<row.duration_ms:
 				live = true
 	set_process(live)
+
+func handle_shelf():
+	var taps:Array = rows.events
+	rows.events = []
+	for tap in taps:
+		if tap.op=="pick":
+			select(tap.index)
+		else:
+			inspect_offer(tap.index)
 
 func select(index:int):
 	input.close()
