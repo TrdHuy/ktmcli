@@ -15,7 +15,8 @@ import signing
 def package(text="game"):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:
-        archive.writestr("assets/main", text)
+        # A fixed date: two calls must give the same bytes even when the clock ticks between them.
+        archive.writestr(zipfile.ZipInfo("assets/main", (2026, 1, 1, 0, 0, 0)), text)
     return data.getvalue()
 
 

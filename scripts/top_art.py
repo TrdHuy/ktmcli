@@ -6,6 +6,7 @@ from PIL import Image
 import UnityPy
 
 from inputs import read
+from sprite_image import picture
 
 PREFABS = "Assets/Resources/KiemVu/Prefabs/UINew/MainGame/MainUI/"
 CELL = 110
@@ -58,8 +59,8 @@ def build(out):
 
     source = UnityPy.load(read("ClientResources", "UI_0/Data/Resources/UI/MainGame/MainUI.unity3d"))
     sprites = [entry.read() for entry in source.objects if entry.type.name == "Sprite"]
-    [dot] = [entry.image for entry in sprites if entry.m_Name == "cham"]
-    [arrow] = [entry.image for entry in sprites if entry.m_Name == "btn_prev" and entry.image.size == (50, 50)]
+    [dot] = [picture(entry) for entry in sprites if entry.m_Name == "cham"]
+    [arrow] = [picture(entry) for entry in sprites if entry.m_Name == "btn_prev" and entry.image.size == (50, 50)]
     cells.extend((dot, arrow.transpose(Image.Transpose.ROTATE_270), arrow.transpose(Image.Transpose.ROTATE_90)))
     sheet = Image.new("RGBA", (CELL * len(cells), CELL))
     for index, image in enumerate(cells):
@@ -68,7 +69,7 @@ def build(out):
     sign = read("Client", "Assets/Resources/KiemVu/Prefabs/UINew/UICore/UIRoleShopName.prefab").decode()
     if "_SpriteName: Title_shop (2)" not in sign:
         raise ValueError("Unexpected stall sign sprite")
-    [plate] = [entry.image for entry in sprites if entry.m_Name == "Title_shop (2)"]
+    [plate] = [picture(entry) for entry in sprites if entry.m_Name == "Title_shop (2)"]
     if plate.size != (317, 45) or sheet.crop((776, 58, 1093, 103)).getbbox():
         raise ValueError("Cannot fit stall sign below controls")
     sheet.paste(plate, (776, 58))

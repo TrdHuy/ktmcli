@@ -4,8 +4,10 @@ import json
 import xml.etree.ElementTree as ET
 
 import UnityPy
+from bundled_outfit import sheet
 from inputs import ACTIONS, prepare, read
 from PIL import Image
+from sprite_image import picture
 
 
 def faction_icon():
@@ -18,7 +20,7 @@ def faction_icon():
             icons[sprite.m_Name] = sprite
     for key in ("BXH-CLASS", "Icon_BxhMonphai"):
         if key in icons:
-            return icons[key].image.convert("RGBA")
+            return picture(icons[key])
     raise ValueError("Missing faction ranking icon")
 
 
@@ -98,6 +100,10 @@ def convert(root, out):
     build_bag(out)
     from bag_window_art import build as build_bag_window
     build_bag_window(out)
+    from panel_layouts import build as build_panels
+    build_panels(out)
+    from shop_art import build as build_shop
+    build_shop(out)
     export_loading(out)
     export_startup(out)
     from travel import travel_data
@@ -152,7 +158,7 @@ def convert(root, out):
             raise FileNotFoundError(p)
         return matches[0]
 
-    def sprites(p):
+    def sprites(p, layers=False):
         env = UnityPy.load(str(p))
         for ob in env.objects:
             if ob.type.name != "Sprite":
@@ -163,37 +169,8 @@ def convert(root, out):
                 round(-spr.m_Pivot.x * r.width) - 160,
                 140 - round((1 - spr.m_Pivot.y) * r.height),
             ]
-            yield spr.m_Name, spr.image.convert("RGBA"), pos
-
-    def sheet(key, stack, layers=None):
-        atlas = Image.new("RGBA", (2048, 4096))
-        u = v = 2
-        line = 0
-        meta = []
-        for frame in stack:
-            row = []
-            if layers is not None:
-                layers.append([])
-            for im, pos, *layer in frame:
-                box = im.getchannel("A").getbbox()
-                if not box:
-                    continue
-                if layers is not None:
-                    layers[-1].append(layer[0])
-                im = im.crop(box)
-                if u + im.width + 2 > atlas.width:
-                    u = 2
-                    v += line + 4
-                    line = 0
-                assert v + im.height + 2 < atlas.height
-                atlas.paste(im, (u, v))
-                row.append([u, v, *im.size, pos[0] + box[0], pos[1] + box[1]])
-                u += im.width + 4
-                line = max(line, im.height)
-            assert row, key
-            meta.append(row)
-        atlas.crop((0, 0, 2048, v + line + 2)).save(out / (key + ".png"))
-        return meta
+            # Character layers keep the same mesh cut as layer_packs.py.
+            yield spr.m_Name, spr.image.convert("RGBA") if layers else picture(spr), pos
 
     for variant in [0, 1]:
         info = {}
@@ -209,7 +186,7 @@ def convert(root, out):
                         parts[sex+"Weapon"][weapon],
                     ):
                         p = get(f"CharacterActionSet_*/Data/{part['BundleDir']}/{action}_{d}.unity3d")
-                        for nm, im, offset in sprites(p):
+                        for nm, im, offset in sprites(p, layers=True):
                             layer, num = nm.split("_")
                             frames.setdefault(int(num), {})[index[layer]] = (im, offset)
                 assert len(frames) % 8 == 0
@@ -220,11 +197,12 @@ def convert(root, out):
                     stacks.append([(*frames[i][k],indices[k]) for k in sorted(indices,key=indices.get)])
                 print(action, len(stacks), flush=True)
                 key = prefix + action
-                ordering = []
+                atlas, meta, ordering = sheet(stacks)
+                atlas.save(out / (("alt-" if variant else "") + key + ".png"))
                 info[key] = {
                     "period": ms,
                     "count": len(stacks) // 8,
-                    "poses": sheet(("alt-" if variant else "") + key, stacks, ordering),
+                    "poses": meta,
                     "layers": ordering,
                 }
         (out / ("outfit.json" if variant else "actors.json")).write_text(
@@ -300,7 +278,7 @@ def export_loading(out):
         if obj.type.name == "Sprite":
             sprite = obj.read()
             if sprite.m_Name in keys:
-                sprite.image.save(out / (keys.pop(sprite.m_Name) + ".png"))
+                picture(sprite).save(out / (keys.pop(sprite.m_Name) + ".png"))
     if keys:
         raise ValueError("Missing loading artwork")
 
@@ -312,7 +290,7 @@ def export_startup(out):
             if obj.type.name == "Sprite":
                 sprite = obj.read()
                 if sprite.m_Name in ("Background", "LoginSceneBackground"):
-                    sprite.image.save(out / (key + ".png"))
+                    picture(sprite).save(out / (key + ".png"))
                     break
         else:
             raise ValueError("Missing startup background")

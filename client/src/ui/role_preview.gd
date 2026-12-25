@@ -23,6 +23,7 @@ var frame := 0
 var elapsed := 0.0
 var repeat_wait := false
 var scale_factor := 1.0
+var stretch := Vector2.ONE
 var origin := Vector2.ZERO
 
 func label_at(point:Vector2,extent:Vector2,font_size:int) -> Label:
@@ -104,11 +105,14 @@ func animate(poses:Array,preview:Dictionary={}):
 			var rect := Rect2(box[4],box[5],box[2],box[3])
 			bounds = bounds.merge(rect) if bounds.has_area() else rect
 	if bounds.has_area():
-		var area := preview_area()
-		scale_factor = minf(area.size.x/bounds.size.x,area.size.y/bounds.size.y)
-		origin = area.get_center()-bounds.get_center()*scale_factor
+		fit(bounds)
 	waiting_for_pose = false
 	restart_idle()
+
+func fit(bounds:Rect2):
+	var area := preview_area()
+	scale_factor = minf(area.size.x/bounds.size.x,area.size.y/bounds.size.y)
+	origin = area.get_center()-bounds.get_center()*scale_factor
 
 func _process(dt:float):
 	if effects:
@@ -153,7 +157,7 @@ func _draw():
 	if frames.is_empty():
 		return
 	var layers:Dictionary = effects.frames[frame] if effects else {}
-	draw_set_transform(origin,0,Vector2.ONE*scale_factor)
+	draw_set_transform(origin,0,stretch*scale_factor)
 	for i in frames[frame].size():
 		var part:Array = frames[frame][i]
 		if layers.has(i) and glow_ready(i):

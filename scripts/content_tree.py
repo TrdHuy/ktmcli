@@ -2,6 +2,10 @@
 
   export  out/regions + out/http/v2  ->  cây thư mục đặt tên theo đường dẫn Unity
   publish cây thư mục                ->  regions/<sha256>.zip, chỉ mục và gói chính cho CDN
+  outfit  cây thư mục                ->  ghép lại base/actors.zip từ các lớp nhân vật trong cây
+
+Đổi armor00, helm00, kongshou hoặc danshoujian01 thì phải chạy outfit trước khi commit. publish và
+content_sync.py từ chối cây có base/actors.zip cũ hơn các lớp đó.
 
 Trong cây, chỉ mục ghi đường dẫn dễ đọc thay cho url, size và sha256. publish tự tính lại
 ba giá trị đó từ file thật, nên khi sửa một gói không phải sửa tay mã băm.
@@ -14,6 +18,8 @@ import re
 import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
+
+from bundled_outfit import stale
 
 PACKS = Path("out/regions")
 BASE = Path("out/http/v2")
@@ -175,8 +181,34 @@ def write_catalog(base, target):
     for row in (catalog["loading"], *catalog["packs"].values()):
         path = base / row["url"]
         row.update({k: digest(path, k) for k in ("sha256", "md5") if k in row}, size=path.stat().st_size)
-        link(path, target / row["url"])
+        if path != target / row["url"]:
+            link(path, target / row["url"])
     (target / "catalog.json").write_text(json.dumps(catalog, sort_keys=True, indent=2))
+
+
+def outfit(source):
+    """Ghép lại base/actors.zip. Ghi file mới rồi mới thay, vì file cũ có thể là liên kết cứng."""
+    from bundled_outfit import build
+
+    rules = json.loads((source / "index/layers.json").read_bytes())["order"]
+    data = build(lambda name: (source / name).read_bytes(), rules)
+    path = source / "base/actors.zip"
+    part = path.with_suffix(".part")
+    part.write_bytes(data)
+    part.replace(path)
+    write_catalog(source / "base", source / "base")
+    print("PASS", path, len(data), "byte", hashlib.sha256(data).hexdigest())
+
+
+def check_outfit(actors, sha):
+    """Báo lỗi khi áo ghép sẵn khác áo ở các lớp tải riêng. sha(tên gói) trả SHA-256."""
+    changed = stale(actors, sha)
+    if changed is None:
+        print("CHÚ Ý: base/actors.zip chưa có sources.json nên không kiểm được áo mặc định. "
+              "Chạy content_tree.py outfit để ghép lại.")
+    elif changed:
+        raise SystemExit(f"base/actors.zip cũ hơn {len(changed)} gói lớp nhân vật, áo sẽ đổi hình giữa chừng: "
+                         f"{changed[:3]}. Chạy content_tree.py outfit rồi commit lại.")
 
 
 def publish(source, target):
@@ -198,6 +230,8 @@ def publish(source, target):
     files = {p.relative_to(source).as_posix(): p.read_bytes() for p in (source / "index").rglob("*.json")}
     packs = {p.relative_to(source).as_posix() for p in source.rglob("*.zip")
              if p.relative_to(source).parts[0] not in ("base", ".git")}
+    if (source / "base/actors.zip").exists():
+        check_outfit(source / "base/actors.zip", lambda name: entry(name)[0])
     docs = indexes(files, packs, entry)
     write_indexes(docs, regions)
     write_catalog(source / "base", target)
@@ -211,8 +245,11 @@ if __name__ == "__main__":
     command = commands.add_parser("publish")
     command.add_argument("source", type=Path)
     command.add_argument("target", type=Path)
+    commands.add_parser("outfit").add_argument("source", type=Path)
     args = parser.parse_args()
     if args.command == "export":
         export(args.target)
+    elif args.command == "outfit":
+        outfit(args.source)
     else:
         publish(args.source, args.target)

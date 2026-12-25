@@ -80,7 +80,7 @@ func display(item:Dictionary,textures:Dictionary,animate:bool):
 			icon = atlas
 		elif box is Texture2D:
 			icon = box
-		else:
+		elif item.get("id",1)>0:
 			icon = textures.get("item_fallback")
 			if not icon:
 				text = item.get("name","")

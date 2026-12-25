@@ -9,6 +9,8 @@ var admin_sheet
 var admin_open := false
 var shortcuts := {}
 var caption = preload("decoration_text.gd").new()
+const Fit = preload("fit_text.gd")
+var town_fit := {"text":"","points":16,"height":0.0}
 var hud = preload("overlay.gd").new()
 var first_screen = preload("first_screen.gd").new()
 var startup = preload("startup.gd").new()
@@ -81,6 +83,7 @@ var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
 var swipes = preload("swipe_scroll.gd").new()
+var keyboard = preload("keyboard_lift.gd").new()
 var events := []
 var network := preload("ping.gd").new()
 var ready_to_play := false
@@ -114,6 +117,8 @@ func _ready():
 	add_child(swipes)
 	swipes.screen = layers
 	add_child(layers)
+	keyboard.layers = layers
+	add_child(keyboard)
 	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
 		layers.add_underlay(child)
 	for child in [radar,hud]:
@@ -308,7 +313,7 @@ func layout(view:Vector2,margin:=0.0):
 	shells.layout(view)
 	prayer.layout(view)
 	welfare.layout(view)
-	tokens.panel.position = (view-tokens.panel.size)/2
+	tokens.layout(view)
 	skill_tree.panel.position = (view-skill_tree.panel.size)/2
 	hotkeys.layout(view)
 	guild.layout(view)
@@ -316,7 +321,7 @@ func layout(view:Vector2,margin:=0.0):
 	mail.layout(view)
 	friends.layout(view)
 	book.layout(view)
-	profile.size = view
+	profile.layout(view)
 	crafting.size = view
 	rounds.layout(view)
 	draw_panel.position = (view-draw_panel.size)/2
@@ -330,7 +335,6 @@ func layout(view:Vector2,margin:=0.0):
 	crystals.position = (view-crystals.size)/2
 	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
-	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
 	nearby.layout(view,margin)
 	monster_face.layout(view,margin)
@@ -395,6 +399,7 @@ func drain() -> Array:
 	if warning:
 		notice(warning)
 	local_map.handle_places()
+	shop.handle_shelf()
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
@@ -604,8 +609,7 @@ func show_session(data:Dictionary):
 	in_scene = data.phase in SCENE_PHASES
 	hud.visible = in_scene
 	layers.underlay.visible = in_scene
-	settings.leave.visible = data.enabled
-	settings.outfit.visible = ready_to_play
+	settings.show_shortcuts(data.enabled,ready_to_play)
 	button.hide()
 	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
 	login_scene.visible = form.visible or data.phase=="servers"
@@ -657,7 +661,10 @@ func set_riding(riding:bool):
 	mount.tooltip_text = "Xuống ngựa" if riding else "Lên ngựa"
 	mount.text = "" if mount.icon else mount.tooltip_text
 
-func open(textures:Dictionary):
+func open(textures:Dictionary,panels:={}):
+	profile.dress(panels.get("role_info",{}))
+	local_map.dress(panels.get("local_map",{}))
+	tokens.dress(panels.get("token_shop",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
@@ -742,6 +749,10 @@ func draw_state(data:Dictionary):
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
 	hit_labels.display(data if hud.visible else {})
+	var town:String = data.get("town","")
+	if town_fit.text!=town:
+		town_fit = Fit.block(hud.font,town,hud.TOWN_ROOM,16)
+	data.town_fit = town_fit
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
