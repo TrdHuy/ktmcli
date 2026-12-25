@@ -53,7 +53,7 @@ func holding() -> bool:
 func open(assets:Data.Assets) -> void:
 	boot.finish()
 	state.open(assets)
-	view.open(state.textures)
+	view.open(state.textures,state.visuals.get("panels",{}))
 
 func decorate(kind:Art,art:Dictionary) -> void:
 	match kind:

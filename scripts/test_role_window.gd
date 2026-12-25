@@ -3,6 +3,7 @@ extends SceneTree
 const Profile = preload("res://src/ui/profile.gd")
 const Frame = preload("res://src/ui/role_window.gd")
 const Gear = preload("res://src/game/profile_gear.gd")
+const Assets = preload("res://libs/gamedata/src/module.gd").Assets
 const WHITE := [1.0,1.0,1.0,1.0]
 var failures := 0
 
@@ -138,6 +139,7 @@ func run():
 	await spectator()
 	await screens()
 	in_view()
+	in_module()
 	real_pack()
 	if failures==0:
 		print("PASS role window: old packs, open and close, header, tabs, reserve set, 17 slots, spectator and scaling")
@@ -350,6 +352,17 @@ func in_view():
 	view.open({})
 	check(view.profile.window==null,"old pack in view")
 	view.free()
+
+# Đường đi thật: infra trả Assets.visuals.panels, gốc gọi Screen.open(), module ui tự dựng khung.
+func in_module():
+	for panels in [{},{"role_info":plan()}]:
+		var ui = preload("res://src/ui/module.gd").make()
+		root.add_child(ui)
+		var assets := Assets.new()
+		assets.visuals = {"panels":panels} if panels else {}
+		ui.screen().open(assets)
+		check((ui.state.view.profile.window!=null)==(not panels.is_empty()),"module opens %s"%[panels.keys()])
+		ui.free()
 
 # Prefab thật phải còn đủ node mà role_window.gd cần. CI không có gói nội dung nên bỏ qua.
 func real_pack():
