@@ -302,6 +302,7 @@ func pages():
 	var camps := [camp(1,"Nhóm",[[1,"Quân",100]]),camp(2,"Trống",[])]
 	ui.standing.refresh(camps,[{1:101,2:1,3:30}],1,2,30000)
 	check(shown(window,Frame.CAMP)==[["Nhóm"],["Trống"]] and shown(window,Frame.REPUTE)==[["Quân","1","30/100"]],"standing rows")
+	check(not ui.standing.overview.is_visible_in_tree(),"totals are only in the header")
 	ui.standing.refresh(camps,[{1:101,2:9,3:31}],1,2,30000)
 	check(shown(window,Frame.REPUTE)==[["Quân","9","0/0"]],"unknown level as in Unity")
 	await tap(window.tab_button("titles"))

@@ -158,16 +158,6 @@ func dress(layout:Dictionary):
 	points = window.press(window.PLUS)
 	points.pressed.connect(allocation.open)
 	window.press(window.CONFIRM).pressed.connect(titles.send)
-	var totals:Label = standing.overview
-	standing.remove_child(totals)
-	window.at(window.PAGES.standing).add_child(totals)
-	totals.position = Vector2(226,0)
-	totals.size = Vector2(526,50)
-	totals.autowrap_mode = TextServer.AUTOWRAP_OFF
-	totals.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	totals.add_theme_font_size_override("font_size",24)
-	if window.face:
-		totals.add_theme_font_override("font",window.face)
 	veil = ColorRect.new()
 	veil.color = Color(0,0,0,0.5)
 	veil.hide()
