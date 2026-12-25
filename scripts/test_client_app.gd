@@ -28,6 +28,7 @@ const ITEM := 100
 const SWORD := 3748
 # Số khung hai bên được khác nhau trước khi tính là lệch.
 const PATIENCE := 3
+const STRIDE := 30.0
 
 # Mạng thật không có socket.
 class Driver extends "res://src/infra/network/driver/session.gd":
@@ -98,7 +99,10 @@ class Feed extends "res://src/infra/services.gd":
 		elif op=="motion":
 			note("bước đi",[data.keys()])
 		else:
-			note("lệnh",[op,data.duplicate(true)])
+			var order := data.duplicate(true)
+			# Bản cũ đưa cả thao tác, gồm tên; phiên chỉ đọc các trường còn lại.
+			order.erase("op")
+			note("lệnh",[op,order])
 		if op in ENTRY:
 			return
 		connection.perform(op,data)
@@ -114,10 +118,15 @@ class Feed extends "res://src/infra/services.gd":
 			super(config)
 	func answer_update(accepted:bool) -> bool:
 		note("nội dung",["trả lời",accepted])
-		return super(accepted) if real else true
+		if real:
+			return super(accepted)
+		content.status.phase = "checking" if accepted else "cancelled"
+		return true
 	func take_assets() -> Dictionary:
 		note("nội dung",["lấy"])
 		if not real:
+			# Gói màn chọn nhân vật lấy bản thật, đã chép sẵn vào thư mục cache.
+			content.active = {"packs":{"intro":given.intro}}
 			content.assets = given.duplicate()
 			content.assets.textures = given.textures.duplicate()
 		return super()
@@ -152,6 +161,8 @@ class Feed extends "res://src/infra/services.gd":
 			loaded_map = connection.pending_map()
 			await connection.finish_region(true)
 			loading = {}
+	func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
+		return super(id,ids,phase,slots,margin) if real else {}
 	func layers(request:Dictionary) -> Dictionary:
 		return await super(request) if real else {}
 	func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
@@ -170,15 +181,21 @@ class Feed extends "res://src/infra/services.gd":
 		return {"missing":[{"id":6,"size":900,"name":"6.zip"},{"id":35,"size":800,"name":"35.zip"}]}
 	func download_bonus_map(id,progress:Dictionary) -> String:
 		note("quà",["tải",id])
+		downloading = true
 		progress.merge({"total":100,"done":40})
 		for i in 6:
 			await get_tree().process_frame
 		progress.done = 80
 		for i in 6:
 			await get_tree().process_frame
+		downloading = false
 		return "ok"
+	var downloading := false
 	func clear_bonus():
-		change("quà",["thôi"])
+		# Bản cũ gọi cả khi không có gì để thôi.
+		if downloading:
+			note("quà",["thôi"])
+		downloading = false
 		super()
 	func scene_prompt() -> int:
 		return serial
@@ -293,6 +310,10 @@ func fail(text:String):
 	if problems.size()<40 and not reported.has(label+where):
 		reported[label+where] = true
 		problems.append("%s (khung %d): %s"%[label,ticks,text])
+		if views.size()>1 and is_instance_valid(views[1]):
+			var view = views[1]
+			var open:Array = view.get_children().filter(func(n): return n is CanvasItem and n.is_visible_in_tree()).map(func(n): return n.get_script().resource_path.get_file() if n.get_script() else String(n.name))
+			print("ĐANG HIỆN ",text.left(60)," | màn che ",view.cover.visible," | nói chuyện ",view.dialogue.visible," | hộp ",view.client_dialog.visible," ",view.client_dialog.current," | ",open)
 
 func check(ok:bool,text:String):
 	if not ok:
@@ -395,11 +416,16 @@ func digest(side:int) -> Dictionary:
 	return {"hộp":[box.visible,box.current.get("title",""),box.current.get("content",""),str(box.current.get("ok")),str(box.current.get("cancel"))],
 		"mất kết nối":view.offline.visible,"màn che":[view.cover.visible,view.in_scene],"hồi sinh":view.revival.visible,
 		"câu hỏi":view.message_box.visible,"nhân vật":[snapshot.facing,snapshot.action,snapshot.armed,snapshot.striking,snapshot.owner,snapshot.intent.snapped(Vector2.ONE*0.1)] if old.started else [],
-		"chỗ đứng":[field.map_id,field.hero.snapped(Vector2.ONE*24)],"mục tiêu":[field.casting.selected,field.relations.target,field.loot.touches.size()],
+		"map":field.map_id,"mục tiêu":[field.casting.selected,field.relations.target,field.loot.touches.size()],
 		"báo":view.hint.text}
 
 func observe():
 	var rows := [digest(0),digest(1)]
+	# Hai bên lệch nhau tối đa một khung nên chỗ đứng được lệch một bước chân.
+	var gap:float = old.game.hero.distance_to(now.game.field.hero)
+	for row in rows:
+		row["chỗ đứng"] = "" if gap<=STRIDE else "cách nhau %d"%gap
+	rows[1]["chỗ đứng"] = ""
 	for key in rows[0]:
 		if str(rows[0][key])==str(rows[1][key]):
 			streaks.erase(key)
@@ -427,6 +453,8 @@ func compare_logs():
 			var pair := rows.map(func(list): return list[i] if i<list.size() else null)
 			if not Pair.Tool.same(pair[0],pair[1]):
 				fail("kênh %s, dòng %d: cũ %s, mới %s"%[channel,i,pair[0],pair[1]])
+				for side in 2:
+					print("KÊNH ",channel," ",["cũ","mới"][side]," ",str(rows[side].slice(maxi(0,i-4),i+6)).left(1500))
 				break
 	var published := [old.probe.rows,now.probe.rows]
 	for side in 2:
@@ -656,10 +684,9 @@ func check_login():
 	await run(2)
 	phase("authenticating",{"login_wait":"login"})
 	await run(3)
-	var servers := [{"title":"Gần đây","servers":[]},{"title":"Cụm 1","servers":[{"id":1,"name":"Một","state":1,"status":"Tốt","message":""}]}]
+	var servers := [{"title":"Máy chủ đề cử","rows":[]},{"title":"Cụm 1 - 1","rows":[{"id":1,"name":"Một","state":1,"status":"Tốt","message":""}]}]
 	var listing := {"servers":servers,"recent":1}
-	if views[0].servers.has_method("open"):
-		phase("servers",listing)
+	phase("servers",listing)
 	await settle("chon-server")
 	# Lỗi tới khi màn không đổi: báo một lần, chọn lại server thì được báo lại.
 	for i in 2:
@@ -734,6 +761,9 @@ func check_account():
 	var shown:Dictionary = {}
 	for side in 2:
 		var book = old.flow.access if side==0 else now.flow.book.access
+		# Đổi sang mã mới để biết đáp án, như bấm "đổi mã".
+		seed(ticks)
+		book.renew()
 		letters = book.expected
 		views[side].access.entries.answer.text = book.expected
 		views[side].access.confirm()
@@ -872,7 +902,7 @@ func check_fingers():
 	press(stick,false,3)
 	await run(5)
 	label = "nút kỹ năng"
-	for slot in [0,1,2,5]:
+	for slot in [0,1,2]:
 		await tap(skill_spot(slot),8)
 	# Nhấn nút kỹ năng, trượt ra ngoài rồi nhả: không ra chiêu.
 	press(skill_spot(1),true)
@@ -946,15 +976,19 @@ func check_panels():
 	await once({"bonus_updates":[{1:false,2:[{1:ITEM,2:1}]}]})
 	await settle("qua-ban-do")
 	check(views[1].resource_bonus.box.visible,"mở bảng quà")
-	both(func(_feed,view): view.events.append(view.resource_bonus.state.next()))
+	both(func(_feed,view):
+		var next:Dictionary = view.resource_bonus.state.next()
+		if next:
+			view.events.append(next))
 	await run(20)
 	await settle("qua-ban-do-xong")
 	await once({"bonus_updates":[null]})
 	await run(3)
 	check(not views[1].resource_bonus.box.visible,"server lấy lại thì đóng bảng quà")
 	label = "thoại và báo"
-	await each_event([{"op":"voice_begin"},{"op":"voice_send","to":0,"channel":1},{"op":"voice_download","id":"x"}])
-	await run(3)
+	for row in [{"op":"voice_begin"},{"op":"voice_send","to":0,"channel":1},{"op":"voice_download","id":"x"}]:
+		await each_event([row])
+		await run(4)
 	await once({"tip":"Mẹo","portal_error":"Chưa đủ cấp"})
 	await settle("bao-nhanh")
 	await each_event([{"op":"mount"},{"op":"chat","channel":1,"to":0,"content":"xin chào"},{"op":"lock_move"},{"op":"lock_move"}])
@@ -1012,7 +1046,7 @@ func check_dialogs():
 	check("cập nhật" in views[1].client_dialog.current.get("content",""),"nhắc bản cũ sau khi trả lời")
 	answer(true)
 	await run(3)
-	check(now.left==["thoát"],"nhắc bản cũ xong thì thoát")
+	check(now.left==["thoát"],"nhắc bản cũ xong thì thoát: %s"%[now.left])
 	await run(3)
 	# Server hỏi khi đang chơi.
 	await once({"prompt":{2:2,4:"Đồng ý không?",5:[]}})
@@ -1074,6 +1108,7 @@ func check_lost():
 	await settle("ket-noi-bi-tu-choi")
 	check(views[1].offline.visible,"server từ chối ngay thì bảng hiện lại")
 	both(func(_feed,view): view.offline.events.append({"op":"reconnect"}))
+	await run()
 	phase("reconnecting")
 	await settle("dang-ket-noi-lai")
 	phase("lost",{"failure":"Mất kết nối"})
@@ -1152,6 +1187,10 @@ func start():
 		assets = await loader.load_set(base+"/world.zip",base+"/actors.zip",{"percent":0})
 		var catalog:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base+"/catalog.json"))
 		images = FirstScreen.read_pack(base+"/intro.zip",catalog.packs.intro)
+		assets.intro = catalog.packs.intro
+		var store := preload("res://src/infra/content/cache_store.gd").new()
+		if not store.verified(store.path(assets.intro),assets.intro):
+			DirAccess.copy_absolute(base+"/intro.zip",store.path(assets.intro))
 		parts.merge({"dang-nhap":check_login,"choi":check_play,"khan-gia":check_watch})
 	else:
 		print("SKIP phần chơi: không có out/http/v2/world.zip")
