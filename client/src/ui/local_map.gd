@@ -57,6 +57,7 @@ func _ready():
 	info.add_theme_color_override("font_color",Color("ffda87"))
 	for input in [x_input,y_input]:
 		input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
+		input.select_all_on_focus = true                    # gõ là thay số cũ, như ô nhập của Unity
 	x_input.placeholder_text = "X"
 	y_input.placeholder_text = "Y"
 	go.text = "Đến"

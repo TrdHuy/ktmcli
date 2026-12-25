@@ -740,6 +740,7 @@ scripts/client_oracle.gd	M10	ktmcli/tests	TODO	-	tests/ClientOracle/Program.cs
 scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Movement.cs
 scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/Wire.cs
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/map_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-

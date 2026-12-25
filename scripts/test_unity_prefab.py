@@ -2,7 +2,7 @@
 import copy
 import unittest
 
-from unity_prefab import Prefab, PrefabError, control_characters, layout, rich_text, sprites_of, walk
+from unity_prefab import Prefab, PrefabError, control_characters, layout, prune, rich_text, sprites_of, walk
 
 IMAGE, TEXT = "fe87c0e1cc204ed48ad3b37840f39efc", "f4688fdb7df04437aeb418b961361dc5"
 ROW, COLUMN = "30649d3a9faa99c48a7b1166b86bf2a0", "59f8146938fff824cb5fd77236b75775"
@@ -313,6 +313,22 @@ class Parts(unittest.TestCase):
         for changes in ({"axes": (1, 1)}, {"pad": (4, 0, 0, 0)}):
             prefab, _ = build(**changes)
             self.assertEqual(prefab.problems, [("List", "ScrollRect không phải danh sách cuộn dọc xếp thành cột, không lề")])
+
+    def test_hold_and_drop(self):
+        w = Writer()
+        root = w.node("Root")
+        board, other = w.node("Board", root), w.node("Other", root)
+        w.node("Spot", board)
+        w.node("Junk", other)
+        prefab, _ = convert(w)
+        tree = layout(prefab, (1000, 500), lambda key: (10, 10))
+        prune(tree, hold=("Board",), drop=("Other/Junk",))
+        found = dict(walk(tree))
+        self.assertEqual(sorted(found), ["", "Board", "Board/Spot", "Other"])
+        self.assertTrue(found["Board"]["hold"])
+        self.assertNotIn("hold", found["Other"])
+        with self.assertRaisesRegex(PrefabError, "không có node Missing"):
+            prune(tree, drop=("Missing",))
 
     def test_rotation_scale_and_plain_transform(self):
         w = Writer()

@@ -10,6 +10,10 @@ var failures := 0
 func _initialize():
 	run.call_deferred()
 
+# Vùng vẽ của client. Cửa sổ 2504×2256 chỉ có 1280×1153 đơn vị vì giao diện co giãn theo cỡ gốc 1280×720.
+func view_size() -> Vector2:
+	return root.get_visible_rect().size
+
 func check(value:bool,label:String):
 	if not value:
 		failures += 1
@@ -83,33 +87,39 @@ func opened(layout:Dictionary) -> Control:
 	var ui := LocalMap.new()
 	root.add_child(ui)
 	ui.dress(layout)
-	ui.layout(Vector2(root.size))
+	ui.layout(view_size())
 	return ui
 
 func touch(point:Vector2,pressed:bool):
-	for event in [InputEventScreenTouch.new(),InputEventMouseButton.new()]:
-		event.position = point
-		event.pressed = pressed
-		if event is InputEventMouseButton:
-			event.button_index = MOUSE_BUTTON_LEFT
-			event.global_position = point
-		root.push_input(event,true)
+	var event := InputEventScreenTouch.new()
+	event.position = root.get_final_transform()*point
+	event.pressed = pressed
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 func tap_at(point:Vector2):
+	await process_frame
 	await process_frame
 	touch(point,true)
 	touch(point,false)
 
+# Bảng tự hỏi quái đặc biệt mỗi hai giây, không tính vào kết quả của thao tác.
+func acts(ui) -> Array:
+	return ui.events.filter(func(item): return item.op!="specials")
+
 func tap(control:Control):
+	await process_frame
+	await process_frame
 	await tap_at(control.get_global_transform()*(control.size/2))
 
 func drag(from:Vector2,to:Vector2):
 	touch(from,true)
 	for i in 5:
 		var event := InputEventScreenDrag.new()
-		event.position = from.lerp(to,(i+1)/5.0)
-		event.relative = (to-from)/5
-		root.push_input(event,true)
+		event.position = root.get_final_transform()*from.lerp(to,(i+1)/5.0)
+		event.relative = root.get_final_transform().basis_xform((to-from)/5)
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
 	touch(to,false)
 
 func art(width:int,height:int) -> Texture2D:
@@ -136,6 +146,7 @@ func run():
 		await other_pages()
 		await failed_world()
 		await keyboard_over_map()
+		await keyboard_in_client()
 	keyboard_everywhere()
 	if failures==0:
 		print("PASS map window: old packs, close, coordinates, places, tap and drag, four tabs, late and failed world data, keyboard")
@@ -170,11 +181,11 @@ func local_page():
 	var middle:Vector2 = ui.scroll.frame.get_center()
 	var target:Vector2 = ui.unproject(middle)
 	await tap_at(middle)
-	check(ui.events.size()==1 and ui.events[0].op=="navigate_here" and ui.events[0].position.distance_to(target)<1,"tap on the map %s"%[ui.events])
+	check(acts(ui).size()==1 and acts(ui)[0].op=="navigate_here" and acts(ui)[0].position.distance_to(target)<1,"tap on the map %s"%[acts(ui)])
 	ui.events.clear()
 	var before:Vector2 = ui.bounds.position
 	drag(middle,middle+Vector2(60,40))
-	check(ui.events.is_empty() and ui.bounds.position!=before,"drag moves the map")
+	check(acts(ui).is_empty() and ui.bounds.position!=before,"drag moves the map")
 	# Nhập tọa độ rồi bấm nút.
 	await tap(ui.x_input)
 	check(ui.x_input.has_focus() and ui.x_input.virtual_keyboard_type==LineEdit.KEYBOARD_TYPE_NUMBER,"tap X")
@@ -185,11 +196,11 @@ func local_page():
 	type("9")
 	ui.events.clear()
 	await tap(window.press(Frame.GO))
-	check(ui.events==[{"op":"navigate_here","map":1,"position":Vector2(300,180)}],"go to typed place %s"%[ui.events])
+	check(acts(ui)==[{"op":"navigate_here","map":1,"position":Vector2(300,180)}],"go to typed place %s"%[acts(ui)])
 	ui.x_input.text = "a"
 	ui.events.clear()
 	await tap(window.press(Frame.GO))
-	check(ui.events.is_empty() and ui.info.text!="" and ui.info.is_visible_in_tree(),"wrong coordinates")
+	check(acts(ui).is_empty() and ui.info.text!="" and ui.info.is_visible_in_tree(),"wrong coordinates")
 	# Danh sách địa điểm.
 	var quick = ui.quick
 	check(quick.section.keys()==["npc","monster","portal"],"place groups")
@@ -198,7 +209,7 @@ func local_page():
 	await process_frame
 	await tap(quick.section.npc.get_child(1))
 	ui.handle_places()
-	check(ui.events==[{"op":"navigate_here","map":1,"position":Vector2(60,90)}],"choose a place %s"%[ui.events])
+	check(acts(ui)==[{"op":"navigate_here","map":1,"position":Vector2(60,90)}],"choose a place %s"%[acts(ui)])
 	await tap(window.press(Frame.CLOSE))
 	check(not ui.visible and ui.events.is_empty(),"close")
 	ui.free()
@@ -222,7 +233,7 @@ func other_pages():
 	# Bấm tab khi chưa có dữ liệu: chỉ hỏi một lần, dữ liệu về thì mở đúng tab bấm sau cùng.
 	await tap(window.tab_button(Frame.Tab.WORLD))
 	await tap(window.tab_button(Frame.Tab.CROSS))
-	check(ui.events==[{"op":"open_world","token":token}] and not ui.clipper.visible and not world.visible,"asks for the world once %s"%[ui.events])
+	check(acts(ui)==[{"op":"open_world","token":token}] and not ui.clipper.visible and not world.visible,"asks for the world once %s"%[acts(ui)])
 	ui.show_world(token,atlas(),images)
 	check(world.visible and world.selected==-2 and window.at(Frame.PAGES[3]).visible and not ui.quick.visible,"late data opens the last tab")
 	for button in [world.back,world.cross,world.land]:
@@ -285,10 +296,9 @@ func lifted() -> Array:
 	layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(layers)
-	var guard := Lift.new(layers)
-	guard.set_meta("height",0)
-	guard.keyboard = func() -> int: return guard.get_meta("height")
-	guard.screen = func() -> int: return root.size.y
+	var guard := Lift.new()
+	guard.layers = layers
+	guard.pretend = 0
 	root.add_child(guard)
 	guard.set_process(false)
 	return [layers,guard]
@@ -301,15 +311,15 @@ func keyboard_over_map():
 		var ui := LocalMap.new()
 		layers.add_child(ui)
 		ui.dress(layout)
-		ui.layout(Vector2(root.size))
+		ui.layout(view_size())
 		var token := start(ui)
 		ui.receive(token,art(900,900))
 		var button:Button = ui.window.press(Frame.GO) if ui.window else ui.go
 		var home:Vector2 = button.get_global_rect().position
 		await tap(ui.x_input)
-		guard.set_meta("height",root.size.y/2)
+		guard.pretend = view_size().y/2
 		guard._process(0.016)
-		var edge := root.size.y/2.0+0.5
+		var edge := view_size().y/2.0+0.5
 		for node in [ui.x_input,ui.y_input,button]:
 			var box:Rect2 = node.get_global_rect()
 			check(box.end.y<=edge and box.position.y>=0,"%s stays above the keyboard: %s"%[node,box])
@@ -317,40 +327,42 @@ func keyboard_over_map():
 		await tap(ui.y_input)
 		check(ui.y_input.has_focus(),"one tap moves from X to Y above the keyboard")
 		var held:float = guard.lift
-		guard.set_meta("height",0)
+		guard.pretend = 0
 		guard._process(0.05)
 		check(guard.lift==held,"no jump while the keyboard switches fields")
-		guard.set_meta("height",root.size.y/2)
+		guard.pretend = view_size().y/2
 		guard._process(0.016)
 		ui.x_input.text = "3"
 		ui.y_input.text = "4"
 		ui.events.clear()
 		await tap(button)
-		check(ui.events==[{"op":"navigate_here","map":1,"position":Vector2(60,80)}],"go while the keyboard is open %s"%[ui.events])
-		guard.set_meta("height",0)
+		check(acts(ui)==[{"op":"navigate_here","map":1,"position":Vector2(60,80)}],"go while the keyboard is open %s"%[acts(ui)])
+		guard.pretend = 0
 		guard._process(0.1)
 		guard._process(0.15)
 		check(layers.position==Vector2.ZERO and button.get_global_rect().position.is_equal_approx(home),"closing the keyboard restores the panel")
 		# Ô nhập biến mất cùng bảng khi bàn phím còn mở.
 		ui.x_input.grab_focus()
-		guard.set_meta("height",root.size.y/2)
+		guard.pretend = view_size().y/2
 		guard._process(0.016)
 		check(guard.lift>0,"lifted again")
 		ui.dismiss()
 		guard._process(0.3)
 		check(guard.lift==0,"closing the panel restores the layers")
-		guard.set_meta("height",0)
+		guard.pretend = 0
 		ui.free()
 	guard.free()
 	layers.free()
 
 func keyboard_everywhere():
+	# Fold cao 2256 điểm ảnh thật, giao diện cao 720: bàn phím 1128 điểm là nửa giao diện.
+	check(is_equal_approx(Lift.to_view(1128,2256,720),360) and Lift.to_view(10,0,720)==0,"real pixels to view units")
 	var pair := lifted()
 	var layers:Control = pair[0]
 	var guard:Node = pair[1]
-	guard.set_meta("height",root.size.y/2)
+	guard.pretend = view_size().y/2
 	for kind in [LineEdit,TextEdit]:
-		for place in [[10,false],[root.size.y-60,true]]:
+		for place in [[10,false],[view_size().y-60,true]]:
 			var input:Control = kind.new()
 			layers.add_child(input)
 			input.position = Vector2(100,place[0])
@@ -358,9 +370,45 @@ func keyboard_everywhere():
 			input.grab_focus()
 			guard._process(0.016)
 			check((guard.lift>0)==place[1],"only a covered input is lifted")
-			check(input.get_global_rect().end.y<=root.size.y/2.0,"input is visible")
+			check(input.get_global_rect().end.y<=view_size().y/2.0,"input is visible")
 			input.free()
 			guard._process(0.3)
 			check(guard.lift==0,"restored")
 	guard.free()
 	layers.free()
+
+# Mọi ô nhập có sẵn trong client: khung chat, thư, gia tộc, bang hội, tìm người chơi, đăng nhập…
+func keyboard_in_client():
+	var view = preload("res://src/ui/view.gd").new()
+	root.add_child(view)
+	view.layout(view_size())
+	await process_frame
+	view.keyboard.pretend = view_size().y/2
+	view.keyboard.set_process(false)
+	var names := []
+	for input in view.layers.find_children("*","LineEdit",true,false)+view.layers.find_children("*","TextEdit",true,false):
+		var hidden := []
+		var above:Node = input
+		while above!=view.layers:
+			if above is CanvasItem and not above.visible:
+				hidden.append(above)
+				above.show()
+			above = above.get_parent()
+		await process_frame
+		if input.focus_mode!=Control.FOCUS_NONE:
+			var home:float = input.get_global_rect().position.y
+			input.grab_focus()
+			view.keyboard._process(0.016)
+			var box:Rect2 = input.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,input.size)
+			names.append("%s %d→%d"%[view.get_path_to(input).get_name(1),home,box.position.y])
+			# Ô nhập cao hơn cả phần còn trống thì giữ mép trên trong màn hình.
+			var fits:bool = box.end.y<=view_size().y/2.0+0.5 if box.size.y<view_size().y/2.0 else absf(box.position.y)<0.5
+			check(input.has_focus() and fits and box.position.y>=minf(home,0)-0.5,"%s is visible above the keyboard: %s"%[view.get_path_to(input),box])
+			input.release_focus()
+			view.keyboard._process(0.3)
+			check(view.layers.position.y==0,"client returns to its place")
+		for node in hidden:
+			node.hide()
+	check(names.size()>5,"inputs found")
+	print("KEYBOARD ",view_size()," ",names)
+	view.free()
