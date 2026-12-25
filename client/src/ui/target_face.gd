@@ -1,8 +1,10 @@
 extends Control
 
+const Fit = preload("fit_text.gd")
 const Spans = preload("name_spans.gd")
 const NAME := Color("ffdf92")
 var raw_title := ""
+var points := 24
 var title := Label.new()
 var level := Label.new()
 var bar := ProgressBar.new()
@@ -27,7 +29,6 @@ func place(node:Control,box:Rect2):
 
 func caption(node:Label,box:Rect2,points:int):
 	place(node,box)
-	node.clip_text = true
 	node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	node.add_theme_font_size_override("font_size",points)
@@ -35,11 +36,12 @@ func caption(node:Label,box:Rect2,points:int):
 
 func setup(player:bool):
 	hide()
+	points = 26 if player else 24
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(391.84,112.43) if player else Vector2(360.03,100.19)
 	place(strip,Rect2(1.71,20.23,300,27.95) if player else Rect2(0,22.53,270,28.54))
-	caption(level,Rect2(2,19,43,31) if player else Rect2(0,21,41,31),26 if player else 24)
-	caption(title,Rect2(64,19,218,31) if player else Rect2(41,21,229,31),26 if player else 24)
+	caption(level,Rect2(2,19,43,31) if player else Rect2(0,21,41,31),points)
+	caption(title,Rect2(64,19,218,31) if player else Rect2(41,21,229,31),points)
 	title.add_theme_color_override("font_color",NAME)
 	var bounds := Rect2(1.71,54.2,300,30) if player else Rect2(0,54.38,271.72,27.25)
 	place(bar,bounds)
@@ -82,11 +84,11 @@ func vitals(data:Dictionary,hp_key:int):
 	if raw_title!=label:
 		raw_title = label
 		var parts := Spans.read(label,NAME)
-		title.text = "".join(parts.map(func(part): return part[0]))
+		Fit.fit(title,"".join(parts.map(func(part): return part[0])),points)
 		title.add_theme_color_override("font_color",parts[0][1] if parts else NAME)
 	if level.text.is_empty() or last_level!=data[5]:
 		last_level = data[5]
-		level.text = str(last_level)
+		Fit.fit(level,str(last_level),points)
 	if health.text.is_empty() or last_hp!=data[hp_key] or last_max!=data[hp_key+1]:
 		last_hp = data[hp_key]
 		last_max = data[hp_key+1]

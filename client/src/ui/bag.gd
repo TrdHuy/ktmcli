@@ -172,8 +172,7 @@ func show_item(button:ItemBox):
 		return
 	if item.has("source"):
 		events.append({"op":"inspect_item","row":item.source,"actions":item.get("actions",[])})
-	selected.add_theme_color_override("font_color",item.color)
-	selected.text = "%s × %d"%[item.name,item.count]
+	selected.text = ""
 	print("BAG_SELECTED")
 
 func current(intent:Dictionary) -> Dictionary:

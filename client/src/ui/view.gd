@@ -606,8 +606,7 @@ func show_session(data:Dictionary):
 	in_scene = data.phase in SCENE_PHASES
 	hud.visible = in_scene
 	layers.underlay.visible = in_scene
-	settings.leave.visible = data.enabled
-	settings.outfit.visible = ready_to_play
+	settings.show_shortcuts(data.enabled,ready_to_play)
 	button.hide()
 	form.visible = data.enabled and data.phase not in ["playing","servers","disconnected","reconnecting"]
 	login_scene.visible = form.visible or data.phase=="servers"
