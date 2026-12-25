@@ -92,6 +92,8 @@ static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 				for listing in session.shop.tab[3]:
 					if game.items.has(str(listing[2])):
 						cards.slots[listing[1]] = game.describe_item(preview(listing),1)
+						if listing[11]>0:
+							cards.slots[listing[1]].payment = icon(game.items.get(str(listing[11]),{}),game.icons)
 			bag.cards = Cells.decorate(cards,game.items,context).slots
 		var restored := {"slots":{}}
 		for entry in stock(session.shop.tab[8],game.items,true):
@@ -101,6 +103,12 @@ static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 		Cells.decorate(restored,game.items,context)
 		bag.buyback = restored.slots.values()
 	return bag
+
+# Hạn dùng in trên hình món đồ, tính như ô trong túi.
+static func lifetime(source:Dictionary) -> String:
+	const Cells = preload("bag_items.gd")
+	var left := Dates.milliseconds(source[6])-Cells.clock()
+	return Cells.duration(left/1000) if left>0 else ""
 
 static func icon(item:Dictionary,icons:Dictionary) -> Array:
 	return icons.get(item.get("IconBundleDir","")+"/"+item.get("Icon",""),[])
@@ -120,7 +128,7 @@ static func catalog(source:Dictionary,items:Dictionary,funds:Array,goods=null,ic
 				var item:Dictionary = items.get(str(listing[2]),{})
 				var payment:Dictionary = items.get(str(listing[11]),{})
 				row.card = {"id":listing[2],"name":row.name,"count":1,"icon":icon(item,icons),
-					"unbound":state.currency==2 and not item.get("IsEquip",false)}
+					"unbound":state.currency==2 and not item.get("IsEquip",false),"duration":lifetime(row.source)}
 				row.exchange = payment.get("Name","")
 				row.exchange_icon = icon(payment,icons)
 				row.old_text = Format.money(row.original)
