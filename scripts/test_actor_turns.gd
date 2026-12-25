@@ -15,7 +15,7 @@ func check_scene():
 	scene.alive = true
 	scene.frozen = true
 	scene.clips = {"MeleeWNormalStand":{"period":100,"count":8}}
-	scene.terrain.mask.resize(1024*1024)
+	scene.terrain.grid.mask.resize(1024*1024)
 	scene.tables = {"maps":{str(scene.map_id):{"Name":"Map"}}}
 	var bots := {}
 	var events := []

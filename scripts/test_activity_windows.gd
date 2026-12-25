@@ -6,7 +6,9 @@ func verify():
 	var scene := Scene.new()
 	root.add_child(scene)
 	var driver = scene.link.driver
-	driver.character = {1:7,5:20}
+	driver.character = Codec.initial("role_data")
+	driver.character[1] = 7
+	driver.character[5] = 20
 	await check_gift(scene,driver)
 	await check_agenda(scene)
 	await check_shells(scene,driver)

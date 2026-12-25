@@ -91,7 +91,7 @@ func verify():
 	assert(not ad.visible and panel.visible)
 	var post:Dictionary = ui.drain().pop_front()
 	scene.act(post)
-	assert(driver.frames.size()==1 and driver.tips.front().contains("thành công"))
+	assert(driver.frames.size()==1 and driver.tips.front().contains("thành công"),str([driver.frames.size(),driver.tips,post]))
 	var packet:PackedByteArray = driver.frames.front()
 	for i in packet.size():
 		packet[i] ^= 0x8c

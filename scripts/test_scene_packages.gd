@@ -102,7 +102,7 @@ func check():
 	var dialog = scene.view.client_dialog
 	scene.view.cover.show()
 	scene.enter_phase("playing")
-	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null)
+	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null,str([dialog.visible,dialog.current,scene.infra.content().failed_pack()]))
 	var initial:Dictionary = dialog.current.ok
 	scene.act({"op":"retry_scene_pack","serial":0})
 	assert(source.calls.size()==3)

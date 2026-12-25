@@ -268,7 +268,7 @@ class Gateway extends "res://src/infra/network/gateway.gd":
 			book.note("nội dung",["nhắc bản cũ"])
 		return text
 
-class Library extends "res://src/infra/content/library.gd":
+class Shelf extends "res://src/infra/content/library.gd":
 	var book
 	var downloading := false
 	func _init():
@@ -352,7 +352,7 @@ class NewFeed extends "res://src/infra/services.gd":
 		for part in [gateway,library,speakers]:
 			part.free()
 		gateway = Gateway.new()
-		library = Library.new()
+		library = Shelf.new()
 		speakers = Speakers.new()
 		for part in [gateway,library,speakers]:
 			part.book = self
@@ -712,8 +712,9 @@ static func plain(value):
 	return value
 
 func differences(a:Node,b:Node,where:String,out:Array):
+	var shell := b
 	b = unwrap(b)
-	if out.size()>=6 or a is CanvasItem and not a.visible and not b.visible:
+	if out.size()>=6 or a is CanvasItem and not a.visible and not shell.visible:
 		return
 	var names := []
 	if a is CanvasItem:
@@ -728,8 +729,10 @@ func differences(a:Node,b:Node,where:String,out:Array):
 			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
 				names.append(property.name)
 	for key in names:
-		if str(plain(a.get(key)))!=str(plain(b.get(key))):
-			out.append("%s.%s: cũ %s, mới %s"%[where,key,plain(a.get(key)),plain(b.get(key))])
+		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.
+		var owner := shell if key=="visible" else b
+		if str(plain(a.get(key)))!=str(plain(owner.get(key))):
+			out.append("%s.%s: cũ %s, mới %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	if left.size()!=right.size():
@@ -1155,6 +1158,8 @@ func center(control:Control) -> Vector2:
 
 func check_panels():
 	label = "bảng"
+	# Giữ nút kỹ năng ở phần trước mở bảng đổi chiêu.
+	await hide_all()
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(2)
 	both(func(_feed,view): view.bottom.request_bag())

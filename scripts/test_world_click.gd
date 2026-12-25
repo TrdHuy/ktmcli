@@ -23,12 +23,18 @@ class Scene extends "parts/client_scene.gd":
 		event.position = point
 		event.pressed = pressed
 		event.canceled = cancel
+		# handled: một bảng của ui nằm trên điểm chạm và nuốt sự kiện.
+		var cover := Control.new()
+		cover.size = get_viewport().get_visible_rect().size
+		if handled:
+			view.layers.add_ui(cover)
 		ui._input(event)
 		_input(event)
 		if handled:
 			release_press()
 		else:
 			_unhandled_input(event)
+		cover.free()
 		for order in game.controls().take_orders():
 			if order.op=="stall":
 				orders.append({"seller":order.data.id})

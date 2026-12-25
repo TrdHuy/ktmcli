@@ -101,7 +101,7 @@ func step(game,session:Dictionary,now:int) -> Dictionary:
 			return {"collect":target.id}
 		game.stage.watch(target.id,game.hero,now)
 		return {"npc":target.id}
-	var goal := game.terrain.approach(game.hero,point)
+	var goal:Vector2 = game.terrain.approach(game.hero,point)
 	if not game.terrain.walkable(goal):
 		goal = point
 	if not game.terrain.walkable(goal):

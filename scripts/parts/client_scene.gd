@@ -25,7 +25,13 @@ func step(delta:float):
 	super._process(delta)
 
 # Đặt phiên vào một phase rồi cho flow, ui và game đọc, như một khung hình không có tin mới.
+# Đang chơi thì phải có nhân vật, không thì flow bỏ mọi thao tác. Test cần mã nhân vật nào thì tự đặt lại.
 func enter_phase(name:String):
+	if name=="playing" and not link.driver.role_id:
+		link.driver.role_id = 1
+		link.driver.active = true
+		# Không có kết nối thật: để driver tự chạy thì nó coi là mất mạng và xóa phiên.
+		link.driver.set_process(false)
 	link.phase = name
 	take_frame()
 

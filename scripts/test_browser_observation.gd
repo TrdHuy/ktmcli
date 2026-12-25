@@ -9,6 +9,10 @@ class Capture extends Observer:
 class Boot extends "parts/client_scene.gd":
 	func watch(probe:Observer):
 		infra.device().probe = probe
+	# Phần báo trạng thái của một khung hình, không chạy game.
+	func observe():
+		if infra.device().observe_due("login" in ui.actions().screens()):
+			report()
 
 func brief_login() -> bool:
 	var scene := Boot.new()
@@ -19,11 +23,11 @@ func brief_login() -> bool:
 	scene.view.startup.release()
 	scene.view.show_session({"phase":"guest","role":0,"enabled":true})
 	assert(scene.view.form.form.login.is_visible_in_tree())
-	scene.step(0)
+	scene.observe()
 	assert(probe.ids.is_empty())
 	scene.view.form.form.hide()
 	probe.next_ms = 0
-	scene.step(0)
+	scene.observe()
 	assert("login" not in probe.ids)
 	assert(probe.sample("home",3,probe.ids,false,{},Vector2.ZERO).loading=="none")
 	scene.free()
@@ -37,8 +41,9 @@ func role_screens() -> bool:
 	root.add_child(scene)
 	var capture := Capture.new()
 	scene.watch(capture)
-	var form = scene.view.form.form
-	form.show()
+	var entry = scene.view.form
+	var form = entry.form
+	entry.show()
 	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
 	assert(form.await_roster({"scene":image}))
 	assert(not form.picker.visible)
@@ -55,7 +60,7 @@ func role_screens() -> bool:
 	form.display("creation",[])
 	scene.report()
 	assert(capture.ids.count("role-create")==1 and "role-select" not in capture.ids)
-	form.hide()
+	entry.hide()
 	scene.report()
 	assert("role-select" not in capture.ids and "role-create" not in capture.ids)
 	scene.free()
