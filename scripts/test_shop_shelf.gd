@@ -66,7 +66,8 @@ func whole(box) -> bool:
 	var width:float = box.value.get_theme_font("font").get_string_size(box.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
 	return width<=box.value.size.x and points>=16
 
-# Every balance and price shows its last digit, and the bag never rests on a cut column.
+# Every balance and price shows its last digit. The bag shows five whole columns and
+# the edge of the sixth, as UIShop.prefab does.
 func rich(images:Dictionary):
 	var field := Field.new()
 	var state := session(0)
@@ -92,17 +93,16 @@ func rich(images:Dictionary):
 		assert(whole(box),"balance on the sell tab: "+box.text)
 		assert(box.value.get_theme_font_size("font_size")==purse[0].value.get_theme_font_size("font_size"),"one size for four balances")
 		assert(ui.shop.board.get_global_rect().encloses(box.get_global_rect()))
-	assert(purse.map(func(box): return box.text)==[labels[2],labels[3],labels[1],labels[0]])
+	assert(purse.map(func(box): return box.text)==[labels[2],labels[1],labels[3],labels[0]])
 	for label in counter.returns.get_child(0).find_children("*","Label",true,false):
 		assert(fits(label),"buyback text "+label.text)
 	var scroll:ScrollContainer = counter.inventory_scroll
 	var frame := scroll.get_global_rect().grow(0.5)
 	var cells:Array = counter.grid.get_children()
-	for cell in cells:
-		var box:Rect2 = cell.get_global_rect()
-		assert(frame.encloses(box) or not frame.grow(-1).intersects(box),"bag column cut at rest")
-	assert(cells.filter(func(cell): return frame.encloses(cell.get_global_rect())).size()==25)
-	assert(scroll.get_h_scroll_bar().visible,"a bar tells that the bag goes on")
+	assert(cells.filter(func(cell): return frame.encloses(cell.get_global_rect())).size()==25,"five whole columns")
+	var edge:float = scroll.get_global_rect().intersection(cells[25].get_global_rect()).size.x/cells[25].get_global_rect().size.x
+	assert(absf(edge-0.3)<0.02,"the edge of the sixth column, 36 of 120 in Unity")
+	assert(not scroll.get_h_scroll_bar().visible)
 	await swipe_to_end(scroll,shown.bind(scroll,cells),Vector2(-150,0))
 	assert(frame.encloses(cells[-1].get_global_rect()),"swipe to the last bag slot")
 	ui.drain()
