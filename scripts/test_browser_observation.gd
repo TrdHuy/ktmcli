@@ -3,33 +3,27 @@ const Observer = preload("res://src/infra/browser_observation.gd")
 
 class Capture extends Observer:
 	var ids := []
-	func publish(_scene:String,active:Array,_online:bool,_point:Vector2,_phase:String,_role:Dictionary):
+	func publish(_scene:String,active:Array,_online:bool,_point:Vector2,_phase:String,_role:Dictionary,_buffers:Dictionary):
 		ids = active
 
-class Boot extends "legacy_main.gd":
-	func _ready():
-		# Exercise the real frame loop without booting the network or updater.
-		add_child(infra)
-		add_child(post)
-		post.world.add_child(game)
-		add_child(ui)
-		waiting = true
-		set_process(false)
+class Boot extends "parts/client_scene.gd":
+	func watch(probe:Observer):
+		infra.device().probe = probe
 
 func brief_login() -> bool:
 	var scene := Boot.new()
 	root.add_child(scene)
 	var probe := Capture.new()
-	scene.web_probe = probe
+	scene.watch(probe)
 	probe.next_ms = Time.get_ticks_msec()+10000
-	scene.ui.startup.release()
-	scene.ui.show_session({"phase":"guest","role":0,"enabled":true})
-	assert(scene.ui.form.login.is_visible_in_tree())
-	scene._process(0)
+	scene.view.startup.release()
+	scene.view.show_session({"phase":"guest","role":0,"enabled":true})
+	assert(scene.view.form.form.login.is_visible_in_tree())
+	scene.step(0)
 	assert(probe.ids.is_empty())
-	scene.ui.form.hide()
+	scene.view.form.form.hide()
 	probe.next_ms = 0
-	scene._process(0)
+	scene.step(0)
 	assert("login" not in probe.ids)
 	assert(probe.sample("home",3,probe.ids,false,{},Vector2.ZERO).loading=="none")
 	scene.free()
@@ -42,54 +36,54 @@ func role_screens() -> bool:
 	var scene := Boot.new()
 	root.add_child(scene)
 	var capture := Capture.new()
-	scene.web_probe = capture
-	var form = scene.ui.form
+	scene.watch(capture)
+	var form = scene.view.form.form
 	form.show()
 	var image := ImageTexture.create_from_image(Image.create_empty(4,4,false,Image.FORMAT_RGBA8))
 	assert(form.await_roster({"scene":image}))
 	assert(not form.picker.visible)
-	scene.ui.client_dialog.present(preload("res://src/flow/client_dialog.gd").waiting("roster"))
-	scene.observe_browser()
+	scene.view.client_dialog.present(preload("res://src/flow/client_dialog.gd").waiting("roster"))
+	scene.report()
 	assert(capture.ids.count("role-select")==1 and "dialog" in capture.ids)
-	scene.ui.client_dialog.dismiss()
+	scene.view.client_dialog.dismiss()
 	form.display("roster",[])
-	scene.observe_browser()
+	scene.report()
 	assert(capture.ids.count("role-select")==1 and "dialog" not in capture.ids)
 	form.display("loading_villages",[])
-	scene.observe_browser()
+	scene.report()
 	assert("role-select" not in capture.ids and "role-create" not in capture.ids)
 	form.display("creation",[])
-	scene.observe_browser()
+	scene.report()
 	assert(capture.ids.count("role-create")==1 and "role-select" not in capture.ids)
 	form.hide()
-	scene.observe_browser()
+	scene.report()
 	assert("role-select" not in capture.ids and "role-create" not in capture.ids)
 	scene.free()
 	return true
 
 func check_dialog() -> bool:
-	var scene := preload("test_advertise_item.gd").Scene.new()
+	var scene := Boot.new()
 	root.add_child(scene)
 	var capture := Capture.new()
-	scene.web_probe = capture
-	var ui = scene.ui
+	scene.watch(capture)
+	var ui = scene.view
 	var model := preload("res://src/flow/client_dialog.gd")
 	ui.client_dialog.present(model.waiting("directory"))
-	scene.observe_browser()
+	scene.report()
 	assert(capture.ids.count("dialog")==1)
 	ui.message_box.present({1:1,2:0,3:"",4:"",5:["0"]})
-	scene.observe_browser()
+	scene.report()
 	assert(capture.ids.count("dialog")==1)
 	ui.client_dialog.dismiss()
-	scene.observe_browser()
+	scene.report()
 	assert(capture.ids.count("dialog")==1)
 	ui.message_box.dismiss()
 	ui.client_dialog.present(model.welcome())
-	scene.observe_browser()
+	scene.report()
 	assert(not "dialog" in capture.ids)
 	ui.client_dialog.present(model.message("Retry","",{}))
 	ui.client_dialog.reply(true)
-	scene.observe_browser()
+	scene.report()
 	assert(not "dialog" in capture.ids)
 	scene.free()
 	return true

@@ -30,6 +30,12 @@ class Driver extends "res://src/infra/network/driver.gd":
 	func write_frame(_packet:PackedByteArray) -> Error:
 		return OK
 
+class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd":
+	func _process(_delta):
+		pass
+	func write_frame(_packet:PackedByteArray) -> Error:
+		return OK
+
 # Hàm dùng chung cho các lớp trong file này.
 class Tool:
 	# Mốc đồng hồ máy: hai bên chạy sau nhau vài ms.
@@ -52,6 +58,10 @@ class Tool:
 		result.driver.free()
 		result.driver = Driver.new()
 		return result
+
+	static func file(value:RefCounted) -> String:
+		var script:Script = value.get_script()
+		return script.resource_path.get_file() if script else ""
 
 	# So sâu, số thực được lệch rất nhỏ. Ảnh và đối tượng so theo tham chiếu.
 	static func same(a,b) -> bool:
@@ -81,11 +91,12 @@ class Tool:
 			# Hạn dùng tính theo giây của đồng hồ, hai bên có thể rơi hai giây liền nhau.
 			return absf(Time.get_unix_time_from_datetime_string(a)-Time.get_unix_time_from_datetime_string(b))<=1
 		if a is RefCounted and b is RefCounted and not a is Resource:
-			return a.get_script()==b.get_script() and a.get_class()==b.get_class()
+			# Bản cũ nằm ở folder khác.
+			return file(a)==file(b) and a.get_class()==b.get_class()
 		return typeof(a)==typeof(b) and a==b
 
 # infra của main.gd: tin lấy từ phiên, lệnh ghi lại, hình tải xong vào cuối khung như bên module.
-class Feed extends "res://src/infra/services.gd":
+class Feed extends "../out/truoc-module/src/infra/services.gd":
 	signal loaded
 	var data := {}
 	var region := {}
@@ -95,8 +106,8 @@ class Feed extends "res://src/infra/services.gd":
 	# Thao tác ui gửi thẳng cho infra, không qua game.
 	var direct := false
 	func _init():
-		connection.free()
-		connection = Tool.link()
+		connection.driver.free()
+		connection.driver = OldDriver.new()
 		perf = connection.driver.perf
 	func _ready():
 		pass
@@ -319,7 +330,10 @@ class Expected:
 			"quick_items.display": return [["vẽ thuốc",a[0]]]
 		return []
 
-class Old extends "legacy_main.gd":
+# Ui của bản cũ, theo đường dẫn tuyệt đối như các file trong folder đó gọi nhau.
+static var OLD_UI := ProjectSettings.globalize_path("res://").path_join("../out/truoc-module/src/ui").simplify_path()
+
+class Old extends "../out/truoc-module/main.gd":
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []
@@ -327,14 +341,14 @@ class Old extends "legacy_main.gd":
 		infra.free()
 		infra = Feed.new()
 		ui.free()
-		ui = Tape.recorder("res://src/ui/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state","show_session"],tape)
+		ui = Tape.recorder(OLD_UI+"/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state","show_session"],tape)
 		for key in PANELS:
 			ui.get(key).free()
-			ui.set(key,Tape.recorder("res://src/ui/%s.gd"%FILES.get(key,key),key,PANELS[key],tape))
+			ui.set(key,Tape.recorder("%s/%s.gd"%[OLD_UI,FILES.get(key,key)],key,PANELS[key],tape))
 		ui.profile.gear.free()
-		ui.profile.gear = Tape.recorder("res://src/ui/profile_gear.gd","gear",["display_own","animate"],tape)
+		ui.profile.gear = Tape.recorder(OLD_UI+"/profile_gear.gd","gear",["display_own","animate"],tape)
 		ui.chat.preview.free()
-		ui.chat.preview = Tape.recorder("res://src/ui/mini_chat.gd","preview",["quest_path"],tape)
+		ui.chat.preview = Tape.recorder(OLD_UI+"/mini_chat.gd","preview",["quest_path"],tape)
 		tape.view = ui
 	func _ready():
 		add_child(infra)

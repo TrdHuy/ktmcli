@@ -10,23 +10,15 @@ class Refused extends "res://src/infra/network/driver.gd":
 			await refused
 		return false
 
-class Scene extends "legacy_main.gd":
+class Scene extends "parts/client_scene.gd":
+	func _init():
+		super(Refused.new())
 	func _ready():
-		infra.connection.driver.free()
-		infra.connection.driver = Refused.new()
-		add_child(infra)
-		add_child(post)
-		post.world.add_child(game)
-		add_child(ui)
-		flow.phase = "disconnected"
-		previous = flow.phase
-		infra.connection.phase = "disconnected"
-		game.display = preload("res://src/game/display.gd").load_values("",true)
-	func _process(_delta):
-		pass
+		super()
+		field.display = preload("res://src/game/display.gd").load_values("",true)
 	func frame_step():
-		for action in ui.drain():
-			handle(action)
+		flush()
+		take_frame()
 
 func _initialize():
 	call_deferred("verify")
@@ -34,10 +26,10 @@ func _initialize():
 func verify():
 	var scene := Scene.new()
 	root.add_child(scene)
-	var driver = scene.infra.connection.driver
+	var driver = scene.link.driver
 	driver.resume_state = {"ticket":"fixture","user":11,"role":9,"server":2,"token":12,"adult":"0"}
-	var popup = scene.ui.offline
-	scene.ui.show_session(scene.infra.session())
+	var popup = scene.view.offline
+	scene.enter_phase("disconnected")
 	assert(popup.visible and popup.counting)
 	assert(popup.timer.text=="1:00" and popup.notice.visible and popup.again.text=="Kết nối lại")
 	var atlas := ImageTexture.create_from_image(Image.create_empty(700,533,false,Image.FORMAT_RGBA8))
@@ -58,7 +50,7 @@ func verify():
 		popup.again.pressed.emit()
 		assert(popup.events.size()==1)
 		scene.frame_step()
-		assert(driver.attempts==attempt and scene.previous=="disconnected")
+		assert(driver.attempts==attempt and scene.frame.phase=="disconnected")
 		assert(popup.visible and popup.counting and popup.elapsed==0)
 		popup._process(3.5)
 		scene.frame_step()
@@ -66,9 +58,10 @@ func verify():
 	driver.deferred = true
 	popup.again.pressed.emit()
 	scene.frame_step()
-	assert(not popup.visible and scene.infra.connection.phase=="reconnecting")
+	assert(not popup.visible and scene.link.phase=="reconnecting")
 	driver.refused.emit()
-	assert(scene.infra.connection.phase=="disconnected" and driver.attempts==3)
+	scene.frame_step()
+	assert(scene.link.phase=="disconnected" and driver.attempts==3)
 	assert(popup.visible and popup.counting and popup.elapsed==0)
 	popup.leave.pressed.emit()
 	assert(popup.events==[{"op":"exit_game"}])
@@ -81,7 +74,7 @@ func verify():
 	driver.resume_state.clear()
 	popup.again.pressed.emit()
 	scene.frame_step()
-	assert(scene.infra.connection.phase=="guest" and driver.attempts==3 and not popup.visible)
+	assert(scene.link.phase=="guest" and driver.attempts==3 and not popup.visible)
 	scene.free()
 	print("PASS reconnect prompt after immediate failure, retry and timeout")
 	quit()

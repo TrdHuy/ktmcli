@@ -7,20 +7,14 @@ class Capture extends "res://src/infra/network/driver.gd":
 		frames.append(packet)
 		return OK
 
-class Scene extends "legacy_main.gd":
-	func _ready():
-		infra.connection.driver.free()
-		infra.connection.driver = Capture.new()
-		add_child(infra)
-		add_child(post)
-		post.world.add_child(game)
-		add_child(ui)
-		flow.phase = "playing"
-		infra.connection.phase = "playing"
-		game.display = preload("res://src/game/display.gd").load_values("",true)
+class Scene extends "parts/client_scene.gd":
+	func _init():
+		super(Capture.new())
 
-	func _process(_delta):
-		pass
+	func _ready():
+		super()
+		enter_phase("playing")
+		field.display = preload("res://src/game/display.gd").load_values("",true)
 
 func _initialize():
 	call_deferred("verify")
@@ -41,7 +35,7 @@ func verify():
 	if OS.get_cmdline_user_args():
 		var image := Image.load_from_file(OS.get_cmdline_user_args()[0])
 		textures.system_menu = ImageTexture.create_from_image(image)
-	var ui = scene.ui
+	var ui = scene.view
 	ui.open(textures)
 	ui.startup.hide()
 	ui.cover.hide()
@@ -49,11 +43,11 @@ func verify():
 	ui.hud.hide()
 	ui.layout(Vector2(1280,720))
 	var menu = ui.settings
-	var driver = scene.infra.connection.driver
+	var driver = scene.link.driver
 	if textures:
 		assert(menu.sheet==textures.system_menu and menu.sheet!=null)
 	var action := {"op":"settings"}
-	scene.handle(action)
+	scene.act(action)
 	await process_frame
 	await process_frame
 	for child in menu.panel.get_children():
@@ -75,13 +69,13 @@ func verify():
 	assert(menu.controls[3].button_pressed)
 	tap(1590,157)
 	assert(not menu.panel.visible and menu.events.is_empty() and not driver.frames)
-	scene.handle(action)
+	scene.act(action)
 	assert(not menu.controls[3].button_pressed and not menu.controls[10].button_pressed and menu.controls[0].value==1)
 	tap(449,559)
 	tap(1491,901)
 	assert(menu.events.size()==1)
-	scene.handle(menu.events.pop_front())
-	assert(driver.frames.size()==1 and scene.game.display[3]==1)
+	scene.act(menu.events.pop_front())
+	assert(driver.frames.size()==1 and scene.field.display[3]==1)
 	var packet:PackedByteArray = driver.frames.front()
 	for index in packet.size():
 		packet[index] ^= 0x8c
@@ -89,24 +83,24 @@ func verify():
 	var body := packet.slice(11)
 	assert(body.get_string_from_utf8()=="100|100|300|1|0|0|0|0|0|0|0|0|0|0|1")
 	assert(driver.character[53]==body.get_string_from_utf8())
-	scene.handle(action)
+	scene.act(action)
 	assert(menu.controls[3].button_pressed)
 	tap(1644,406)
 	assert(menu.events.size()==1)
-	scene.handle(menu.events.pop_front())
+	scene.act(menu.events.pop_front())
 	assert(ui.client_dialog.visible and ui.client_dialog.current.ok.op=="settings_quit")
 	ui.client_dialog.reply(false)
 	assert(menu.panel.visible and not ui.client_dialog.visible and not ui.client_dialog.events)
 	assert(driver.frames.size()==1)
 	menu.controls[2].value = 190
-	scene.handle(action)
+	scene.act(action)
 	assert(menu.controls[2].value==190 and driver.frames.size()==1)
 	var loading := {"phase":"loading_region","role":9,"enabled":false}
 	var ready := {"phase":"playing","role":9,"enabled":true,"name":"Sample"}
 	ui.show_session(loading)
 	assert(not menu.panel.visible)
 	ui.show_session(ready)
-	scene.handle(action)
+	scene.act(action)
 	assert(menu.controls[2].value==300 and menu.controls[3].button_pressed)
 	menu.finish(false)
 	var auto = ui.auto_panel

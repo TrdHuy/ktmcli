@@ -110,7 +110,7 @@ func check_trail(game):
 	game.step(0.7)
 	assert(game.posture.trail==null and trail.frames.is_empty())
 	# Non-default prefab settings affect sampling and fade independently.
-	var fast := Travel.Trail.new(0.05,0.5)
+	var fast := preload("res://src/game/stage/sprite_trail.gd").new(0.05,0.5)
 	assert(fast.due())
 	fast.capture(HOME,Color.WHITE,[[0,sheet,box]])
 	fast.advance(0.049)

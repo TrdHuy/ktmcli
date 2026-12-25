@@ -200,10 +200,10 @@ func touch(point:Vector2,down:bool):
 func popup_touch() -> bool:
 	var scene := preload("test_world_click.gd").Scene.new()
 	root.add_child(scene)
-	scene.ui.layers.dynamic.hide()
-	scene.ui.layers.underlay.hide()
-	var game = scene.game
-	var pick = scene.contact_pick
+	scene.view.layers.dynamic.hide()
+	scene.view.layers.underlay.hide()
+	var game = scene.field
+	var pick = scene.game.world.targets.contact
 	var point := root.get_visible_rect().size/2
 	game.state = {"origin":point-Vector2(100,-100),"area":root.get_visible_rect()}
 	game.stage.sprites.crowd.reset(true,{})
@@ -214,7 +214,7 @@ func popup_touch() -> bool:
 	panel.position = point-Vector2(80,80)
 	panel.size = Vector2(160,160)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	scene.ui.layers.add_ui(panel,true)
+	scene.view.layers.add_ui(panel,true)
 	touch(point,true)
 	assert(not pick.touches)
 	panel.hide()
@@ -254,9 +254,9 @@ func popup_touch() -> bool:
 	panel.position = point-Vector2(300,100)
 	panel.scale = Vector2(2,1)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	assert(scene.ui.layers.blocks_release(point))
+	assert(scene.view.layers.blocks_release(point))
 	panel.hide()
-	assert(not scene.ui.layers.blocks_release(point))
+	assert(not scene.view.layers.blocks_release(point))
 	panel.free()
 	scene.free()
 	return true

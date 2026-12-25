@@ -21,14 +21,14 @@ const STEP := 0.047
 const VIEW := Vector2(1280,720)
 
 # Phiên mạng thật, không có socket.
-class Driver extends "res://src/infra/network/driver.gd":
+class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:
 		return OK
 
 # infra của main.gd: tin do test đưa vào, không tải gì.
-class Feed extends "res://src/infra/services.gd":
+class Feed extends "../out/truoc-module/src/infra/services.gd":
 	# Báo sau mỗi khung: gói đang tải tiến thêm một bước.
 	signal loaded
 	var data := {}
@@ -36,7 +36,7 @@ class Feed extends "res://src/infra/services.gd":
 	var image:Texture2D
 	func _init():
 		connection.driver.free()
-		connection.driver = Driver.new()
+		connection.driver = OldDriver.new()
 		perf = connection.driver.perf
 	func _ready():
 		pass
@@ -170,7 +170,10 @@ class Probe:
 	func publish(_name,screens,_online,_hero,_phase,_character):
 		ids = screens
 
-class Old extends "legacy_main.gd":
+# Ui của bản cũ, theo đường dẫn tuyệt đối như các file trong folder đó gọi nhau.
+static var OLD_UI := ProjectSettings.globalize_path("res://").path_join("../out/truoc-module/src/ui").simplify_path()
+
+class Old extends "../out/truoc-module/main.gd":
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []
@@ -181,15 +184,15 @@ class Old extends "legacy_main.gd":
 		infra.free()
 		infra = Feed.new()
 		ui.free()
-		ui = Tape.recorder("res://src/ui/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state",
+		ui = Tape.recorder(OLD_UI+"/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state",
 			"show_session","drain","sync_admin"],tape)
 		for key in CALLS:
 			ui.get(key).free()
-			ui.set(key,Tape.recorder("res://src/ui/%s.gd"%FILES.get(key,key),key,CALLS[key],tape))
+			ui.set(key,Tape.recorder("%s/%s.gd"%[OLD_UI,FILES.get(key,key)],key,CALLS[key],tape))
 		ui.profile.gear.free()
-		ui.profile.gear = Tape.recorder("res://src/ui/profile_gear.gd","gear",["display_own"],tape)
+		ui.profile.gear = Tape.recorder(OLD_UI+"/profile_gear.gd","gear",["display_own"],tape)
 		ui.chat.preview.free()
-		ui.chat.preview = Tape.recorder("res://src/ui/mini_chat.gd","preview",["quest_path"],tape)
+		ui.chat.preview = Tape.recorder(OLD_UI+"/mini_chat.gd","preview",["quest_path"],tape)
 	func _ready():
 		add_child(infra)
 		add_child(post)
@@ -502,7 +505,13 @@ static func plain(value):
 		return value.get_class()
 	return value
 
+# Bản mới bọc form trong ui/account/entry.gd.
+static func unwrap(node:Node) -> Node:
+	var script:Script = node.get_script()
+	return node.form if script and script.resource_path.get_file()=="entry.gd" else node
+
 func compare(a:Node,b:Node,where:String):
+	b = unwrap(b)
 	var names := []
 	if a is CanvasItem:
 		names.append_array(["visible","modulate","self_modulate"])
@@ -1162,8 +1171,8 @@ func check_password():
 	label = "mật khẩu"
 	fresh("guest")
 	ui.panels().prefill("ten","bi-mat",true)
-	check(view.form.user.text=="ten" and view.form.password.text=="bi-mat" and view.form.remember.visible,"điền sẵn tài khoản đã lưu")
-	view.form.sign_in.pressed.emit()
+	check(view.form.form.user.text=="ten" and view.form.form.password.text=="bi-mat" and view.form.form.remember.visible,"điền sẵn tài khoản đã lưu")
+	view.form.form.sign_in.pressed.emit()
 	var got := ui.actions().drain()
 	check(got.size()==1 and got[0].op=="login" and got[0].data.password=="bi-mat","bấm Đăng nhập ra một thao tác login")
 	got.clear()
@@ -1219,7 +1228,7 @@ func check_doors():
 	fresh("guest")
 	var picture := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	ui.screen().decorate(Ui.Screen.Art.LOGIN,{"role_intro_logo.png":picture})
-	check(view.form.login_logo.texture==picture,"logo đăng nhập")
+	check(view.form.form.login_logo.texture==picture,"logo đăng nhập")
 	ui.screen().decorate(Ui.Screen.Art.ROSTER,{"skins":{"logo":picture}})
 	check(view.cover.logo==picture,"logo màn vào map")
 	var page := Ui.AccountPage.new()

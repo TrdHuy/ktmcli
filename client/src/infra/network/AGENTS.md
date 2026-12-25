@@ -1,6 +1,6 @@
 # Module `src/infra/network`
 
-Trạng thái: có contract, chưa có cài đặt. `services.gd` còn gọi thẳng `session.gd` và folder `driver/`.
+Trạng thái: đã có cài đặt. `gateway.gd` là cửa, `session.gd` giữ các bước đăng nhập và vào map, `driver.gd` giữ giao thức.
 
 ## Làm gì
 

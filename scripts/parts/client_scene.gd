@@ -1,0 +1,57 @@
+# Client thật cho test bấm từng thao tác: không kiểm bản cập nhật, không chạy vòng khung.
+# view, field và link là phần bên trong của ui, game và infra; chỉ test được với tới.
+extends "res://src/client_app.gd"
+
+var view = ui.state.view
+var field = game.field
+var link = infra.services.gateway.link
+
+# driver: bản giả giữ lại gói gửi đi, thay cho kết nối thật.
+func _init(driver:Node=null):
+	super()
+	if driver:
+		link.driver.free()
+		link.driver = driver
+
+func _ready():
+	opened = true
+	ui.state.opened = true
+	game.desk.opened = true
+
+func _process(_delta:float):
+	pass
+
+func step(delta:float):
+	super._process(delta)
+
+# Đặt phiên vào một phase rồi cho flow, ui và game đọc, như một khung hình không có tin mới.
+func enter_phase(name:String):
+	link.phase = name
+	take_frame()
+
+func take_frame():
+	frame = infra.connection().poll()
+	flow.observe(frame,0)
+	ui.screen().update(0,frame)
+	game.desk.read(frame)
+	game.desk.phase = frame.phase
+	phase = frame.phase
+	send_dialogs()
+
+# Một thao tác của người chơi, đi hết đường: ui, flow, game, rồi lệnh gửi và bảng cập nhật.
+func act(action:Dictionary):
+	view.events.append(action.duplicate())
+	flush()
+
+func flush():
+	for intent in ui.actions().drain():
+		route(intent.op,intent.data)
+	settle()
+
+func settle():
+	game.desk.surface = surface()
+	game.world.answer()
+	send_orders()
+	fetch_loads()
+	send_views()
+	send_dialogs()

@@ -39,7 +39,7 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
 | `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
 
 - Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có
-  `out/http/v2` để so từng lệnh, từng bảng với `scripts/legacy_main.gd`.
+  `out/http/v2` để so từng lệnh, từng bảng với `main.gd` trước đợt 3b (`native/baseline.py` tách ra).
 - Cảnh nằm dưới lớp của module con `camera/`; chỗ gắn là `place()` trong `game_node.gd`, mức hậu kỳ do `game_simulation.gd`
   đặt mỗi khung.
 - Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.

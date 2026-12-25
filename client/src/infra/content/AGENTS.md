@@ -1,6 +1,6 @@
 # Module `src/infra/content`
 
-Trạng thái: có contract, chưa có cài đặt. `services.gd` còn gọi thẳng các file trong folder này.
+Trạng thái: đã có cài đặt. `library.gd` là cửa của gói nội dung, `speakers.gd` của loa, `recorder.gd` của micro.
 
 ## Làm gì
 

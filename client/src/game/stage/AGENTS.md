@@ -1,6 +1,6 @@
 # Module `src/game/stage`
 
-Trạng thái: có contract, chưa có cài đặt. Phần vẽ còn nằm trong `game/actors/`, `field.gd` gọi thẳng.
+Trạng thái: đã có cài đặt. `stage.gd` là cửa của cảnh, `sprite_trail.gd` là bóng của một nhân vật.
 
 ## Làm gì
 

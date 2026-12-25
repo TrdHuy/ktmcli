@@ -7,19 +7,13 @@ class Capture extends "res://src/infra/network/driver.gd":
 		frames.append(packet)
 		return OK
 
-class Scene extends "legacy_main.gd":
-	func _ready():
-		infra.connection.driver.free()
-		infra.connection.driver = Capture.new()
-		add_child(infra)
-		add_child(post)
-		post.world.add_child(game)
-		add_child(ui)
-		flow.phase = "playing"
-		infra.connection.phase = "playing"
+class Scene extends "parts/client_scene.gd":
+	func _init():
+		super(Capture.new())
 
-	func _process(_delta):
-		pass
+	func _ready():
+		super()
+		enter_phase("playing")
 
 func _initialize():
 	call_deferred("verify")
@@ -37,8 +31,8 @@ func verify():
 	root.size = Vector2i(1280,720)
 	var scene := Scene.new()
 	root.add_child(scene)
-	var ui = scene.ui
-	var driver = scene.infra.connection.driver
+	var ui = scene.view
+	var driver = scene.link.driver
 	var textures := {}
 	if OS.get_cmdline_user_args():
 		var image := Image.load_from_file(OS.get_cmdline_user_args()[0])
@@ -71,7 +65,7 @@ func verify():
 	tap(ui.item_details.actions.get_child(1))
 	var request:Dictionary = ui.drain().pop_front()
 	assert(request.action=="share" and not ui.item_details.visible)
-	scene.handle(request)
+	scene.act(request)
 	await process_frame
 	var ad = panel.advertisement
 	assert(ad.visible and ad.preview.entry.source==row and ad.channel.item_count==5)
@@ -83,7 +77,7 @@ func verify():
 	ad.channel.select(4)
 	ad.content.text = "<b>Test</b>"
 	# Opening an existing window rebinds the attachment only.
-	scene.handle(request)
+	scene.act(request)
 	assert(ad.channel.get_selected_id()==7 and ad.content.text=="<b>Test</b>")
 	var other := cell.duplicate(true)
 	other.source[1] = 33
@@ -91,12 +85,12 @@ func verify():
 	ad.present({"db":33},other,textures,"Peer")
 	assert(ad.pending.db==33 and ad.preview.entry.source[1]==33)
 	assert(ad.channel.item_count==5 and ad.channel.get_selected_id()==7 and ad.content.text=="<b>Test</b>")
-	scene.handle(request)
+	scene.act(request)
 	assert(ad.preview.entry.source[1]==31)
 	tap(ad.ok)
 	assert(not ad.visible and panel.visible)
 	var post:Dictionary = ui.drain().pop_front()
-	scene.handle(post)
+	scene.act(post)
 	assert(driver.frames.size()==1 and driver.tips.front().contains("thành công"))
 	var packet:PackedByteArray = driver.frames.front()
 	for i in packet.size():
@@ -105,15 +99,15 @@ func verify():
 	var message = preload("res://src/infra/network/proto.gd").decode("sprite_chat",packet.slice(11))
 	assert(message[1]=="Visitor" and message[2]=="Peer" and message[3]=="Test" and message[4]==7)
 	assert(message[5].size()==1 and message[5][0][1]==31 and message[5][0][9]==4)
-	scene.handle(request)
+	scene.act(request)
 	tap(ad.close)
 	assert(not ad.visible and panel.visible and not ui.drain())
-	scene.handle(request)
+	scene.act(request)
 	cell.count = 3
 	panel.display(data,textures,"")
 	assert(not ad.visible and not ui.drain())
 	row[9] = 3
-	scene.handle(post)
+	scene.act(post)
 	assert(driver.frames.size()==1)
 	scene.free()
 	print("PASS warehouse inspection, share dialog, one item in 159, cancel and stale quantity")

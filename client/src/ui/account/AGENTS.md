@@ -1,6 +1,6 @@
 # Module `src/ui/account`
 
-Trạng thái: có contract, chưa có cài đặt. `ui/view.gd` còn gọi thẳng các file trong folder `login/`.
+Trạng thái: đã có cài đặt. `ui/` chỉ dùng qua `module.gd`.
 
 ## Làm gì
 

@@ -1,4 +1,4 @@
-# Cửa của phiên: phases.gd giữ các bước đăng nhập và vào map, session.gd giữ giao thức.
+# Cửa của phiên: session.gd giữ các bước đăng nhập và vào map, driver.gd giữ giao thức.
 extends "contract/gateway.gd"
 
 const Endpoint = preload("endpoint.gd")

@@ -1,6 +1,6 @@
 # Module `src/game/world`
 
-Trạng thái: có contract, chưa có cài đặt. `field.gd` còn gọi thẳng các file trong folder này.
+Trạng thái: đã có cài đặt. `ground.gd` là cửa của mặt đất, `trip.gd` là cửa của đường đi.
 
 ## Làm gì
 
