@@ -336,6 +336,11 @@ client/src/infra/platform/reachability.gd	M10	ktmcli/platform	INTEGRATED	scripts
 client/src/infra/platform/saved_account.gd	M10	ktmcli/platform	TODO	-	Assets/Scripts/FSPlay/KiemVu/Loader/Base/LoadSavedAccountInfo.cs
 client/src/infra/platform/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/services.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/connection.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/content.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/device.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/infra.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/sound.gd	M10	ktmcli/infra	TODO	-	-
 client/app/main.gd	M10	ktmcli/main	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_GameResDownload.cs|Assets/Scripts/FSPlay/MainGame.cs
 client/src/infra/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
 client/src/infra/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
@@ -865,6 +870,7 @@ scripts/test_map_tiles.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_tasks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_module_contracts.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_infra_module.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_money_prompt.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_nearby.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_network_gate.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
