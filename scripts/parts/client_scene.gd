@@ -30,6 +30,8 @@ func enter_phase(name:String):
 	if name=="playing" and not link.driver.role_id:
 		link.driver.role_id = 1
 		link.driver.active = true
+		# Không có kết nối thật: để driver tự chạy thì nó coi là mất mạng và xóa phiên.
+		link.driver.set_process(false)
 	link.phase = name
 	take_frame()
 
