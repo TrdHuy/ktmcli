@@ -26,7 +26,7 @@ static func run(panel,driver,model,state,items,funds,stock):
 	panel.display(model.view(session.shop,items,funds))
 	panel.switch_to(1)
 	var desk = panel.counter
-	assert(desk.visible and not panel.buy.visible and desk.grid.get_child_count()==36)
+	assert(desk.visible and not panel.order.visible and desk.grid.get_child_count()==36)
 	desk.grid.get_child(0).pressed.emit()
 	var inspect = desk.events.pop_front()
 	assert(inspect.op=="inspect_item" and inspect.actions.is_empty())
@@ -79,7 +79,7 @@ static func buy(panel,model,state,items,funds):
 	assert(inspect.row[10]==1 and inspect.row[13]==4 and inspect.row[9]==1 and inspect.row.has(6))
 	assert(panel.detail.text.contains("gốc 11") and not panel.buy.disabled)
 	panel.input.value = 15
-	assert(panel.count==3 and panel.more.disabled and panel.detail.text.contains("Tổng giá 24"))
+	assert(panel.count==3 and panel.more.disabled and panel.detail.text.contains("Tổng giá: 24"))
 	model.update_funds(panel.offers,[0,0,0,0])
 	panel.refresh()
 	assert(panel.buy.disabled and panel.detail.text.contains("Không đủ"))
@@ -87,7 +87,7 @@ static func buy(panel,model,state,items,funds):
 	panel.confirm()
 	assert(panel.events.size()==before)
 	panel.cancel.pressed.emit()
-	assert(panel.selected==-1 and not panel.buy.visible)
+	assert(panel.selected==-1 and not panel.order.visible)
 	row[10] = 7
 	panel.display(model.view(product,items,[0,0,0,0]))
 	panel.select(0)

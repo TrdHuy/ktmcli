@@ -20,13 +20,13 @@ func check_prices(source:Dictionary):
 		panel.display(Shop.view(state,catalog,funds))
 		panel.select(0)
 		panel.change(1)
-		panel.inspect.pressed.emit()
+		panel.preview.pressed.emit()
 		assert(panel.events.pop_back().row.get(12)==100)
 		var amount := "7501 Vạn 5003" if kind<2 else "5 Vạn 2"
 		var total := "150030006" if kind<2 else "100004"
 		assert(panel.rows.get_item_text(0).contains(amount))
 		assert(panel.detail.text.contains(amount) and panel.detail.text.contains("gốc 1 Ức 2 Vạn 4"))
-		assert(panel.detail.text.contains("Tổng giá "+total))
+		assert(panel.detail.text.contains("Tổng giá: "+total))
 	state.tab[5] = 0
 	panel.display(Shop.view(state,catalog,funds))
 	panel.select(0)
@@ -50,17 +50,17 @@ func check_offer_title(source:Dictionary):
 	panel.set_inventory({"slots":{},"capacity":36,"buyback":[],"cards":{33:card}},{})
 	panel.display(Shop.view(state,goods,funds))
 	panel.select(0)
-	assert(panel.rows.get_item_tooltip(0)==card.name)
-	assert(panel.product.visible and panel.product.text==card.name)
+	assert(panel.rows.cards[0].title.text==card.name)
+	assert(panel.order.visible and panel.product.text==card.name)
 	assert(panel.product.get_theme_color("font_color")==card.color)
 	assert(panel.preview.visible and panel.preview.entry.id==3141)
 	panel.switch_to(1)
-	assert(not panel.product.visible)
+	assert(not panel.order.visible)
 	panel.switch_to(0)
 	panel.select(0)
 	assert(panel.product.text==card.name)
 	panel.dismiss()
-	assert(not panel.product.visible)
+	assert(not panel.order.visible)
 	# Reuse the listing number with another item before the old preview is replaced.
 	state.tab[3][0][2] = 3142
 	panel.display(Shop.view(state,goods,funds))

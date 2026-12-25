@@ -92,6 +92,8 @@ static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
 				for listing in session.shop.tab[3]:
 					if game.items.has(str(listing[2])):
 						cards.slots[listing[1]] = game.describe_item(preview(listing),1)
+						if listing[11]>0:
+							cards.slots[listing[1]].payment = icon(game.items.get(str(listing[11]),{}),game.icons)
 			bag.cards = Cells.decorate(cards,game.items,context).slots
 		var restored := {"slots":{}}
 		for entry in stock(session.shop.tab[8],game.items,true):
