@@ -6,6 +6,7 @@ const Desk = preload("desk.gd")
 const RoleHeaders = preload("role_headers.gd")
 const Radar = preload("radar.gd")
 const Load = preload("contract/load.gd")
+const Camera = preload("camera/module.gd")
 
 # Phase có cảnh để vẽ. Vào map, tạo nhân vật và lỗi nhân vật giữ nguyên cái đang có.
 const SCENE_PHASES := ["playing","entering","loading_region","disconnected","reconnecting"]
@@ -13,6 +14,7 @@ const KEEP_SCENE := ["creating","entering","role_error"]
 
 var desk:Desk
 var field
+var camera:Camera.Camera
 var travel
 var skills
 var targets
@@ -48,6 +50,7 @@ func step(delta:float,frame:Data.Frame,surface:Surface) -> Wanted:
 	if desk.phase!=desk.session.phase:
 		change_phase()
 	field.visible = scene_shown
+	camera.configure(field.display[14] if desk.playing() else 0)
 	refresh_bags()
 	travel.show_dialog()
 	var session := desk.session
@@ -92,6 +95,7 @@ func receive(surface:Surface):
 	desk.server_ms = session.now
 	field.pk_value = session.pk_value
 	field.nearby_ids = session.nearby
+	skills.own_boxes()
 	desk.options = session.auto_config
 	desk.context = {"aura":session.aura_key if session.aura_key else "-1_0","learned":session.learned,"faction":session.faction,
 		"route":session.route,"points":session.points,"standing":session.standing,"wealth":session.wealth,
@@ -338,6 +342,7 @@ func draw(tiles:Dictionary) -> Scene:
 	state.radar_debug = scene.radar.get("world_position","")
 	scene.state = state
 	scene.muted = field.frozen
+	scene.can_act = field.alive and field.conditions.action_allowed()
 	scene.generation = crowd.generation
 	scene.actors = field.sprites.onscreen
 	scene.clips = crowd.clips

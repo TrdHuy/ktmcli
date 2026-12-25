@@ -11,6 +11,8 @@ var pick
 var tree = preload("skill_tree.gd").new()
 var quick_items = preload("quick_items.gd").new()
 var quick_events := []
+# Hai ô thuốc nhanh, ô -> mã món. quick_items sửa bảng này, không sửa bảng của Frame; rỗng khi chưa vào game.
+var boxes := {}
 # Nội dung hai ô thuốc ở khung này, ui vẽ thẳng.
 var quick := {}
 # Thanh nút của khung vẽ gần nhất: ngón tay bấm vào những gì đang thấy.
@@ -168,7 +170,17 @@ func advance_buttons(delta:float):
 	for action in field.skill_buttons.advance(delta):
 		press(action)
 
-# Thuốc nhanh và tự dùng thuốc. Hai ô thuốc nằm trong auto_config của phiên và được sửa tại chỗ như trước.
+# Thay hai ô thuốc trong auto_config của khung này bằng bản riêng. Các phần khác của auto_config vẫn là của Frame.
+func own_boxes():
+	var session := desk.session
+	if session.phase not in ["playing","loading_region","entering"]:
+		boxes = {}
+	elif session.auto_config.get(4) is Dictionary:
+		if boxes.is_empty():
+			boxes = session.auto_config[4].duplicate()
+		session.auto_config = session.auto_config.merged({4:boxes},true)
+
+# Thuốc nhanh và tự dùng thuốc.
 func use_medicine():
 	var session := desk.session
 	var events := quick_events
@@ -177,7 +189,7 @@ func use_medicine():
 	if quick.has("use"):
 		desk.order("use_items",{"ids":[quick.use]})
 	if quick.has("save"):
-		desk.order("save_auto",{"values":quick.save})
+		desk.order("save_auto",{"values":quick.save.duplicate(true)})
 	desk.notice(quick.get("warning",""))
 	var supplies:Dictionary = field.supplies.tick(Time.get_ticks_msec(),session,field.items)
 	for ids in supplies.get("uses",[]):

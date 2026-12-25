@@ -12,8 +12,6 @@ var view
 var left := 0.0
 var ready_shown := false
 var asked := false
-# Khung thanh tiến độ của màn khởi động, dùng tạm cho màn cấu hình vì ảnh trong Assets chỉ tới sau holding().
-var bar := {}
 
 func _init(shared):
 	state = shared
@@ -22,9 +20,15 @@ func _init(shared):
 func holding() -> bool:
 	return left>0 or (state.frame.update.phase=="ready" and not ready_shown)
 
-func keep_bar(art:Dictionary):
-	bar = {"map_track":art.get("role_intro_loading_bg.png"),"map_fill":art.get("role_intro_loading_fill.png"),
-		"map_handle":art.get("role_intro_loading_thumb.png")}
+# Thanh tiến độ của màn cấu hình.
+func decorate(art:Dictionary):
+	view.startup.textures = art
+	view.startup.queue_redraw()
+
+# Logo màn cấu hình là logo màn đăng nhập; ảnh có thể tới sau khi màn đã hiện.
+func sign():
+	if ready_shown:
+		view.startup.config_logo = view.form.login_logo.texture
 
 func advance(delta:float):
 	if left>0:
@@ -53,13 +57,11 @@ func advance(delta:float):
 		ready_shown = true
 		left = HOLD
 		view.startup.config_logo = view.form.login_logo.texture
-		view.startup.textures = bar
 		view.startup.display(status)
 		print("CONFIG_READY ",status.version)
 
 func finish():
 	view.startup.release()
-	bar = {}
 
 # Bảng mà view.gd đang nhận. Khóa tùy chọn chỉ có mặt khi có giá trị, vì view.gd hỏi has().
 static func describe(update) -> Dictionary:

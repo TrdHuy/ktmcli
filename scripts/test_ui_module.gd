@@ -383,6 +383,7 @@ func scene() -> Ui.Scene:
 	if frame.phase=="playing" and not field.frozen and not field.relations.target:
 		result.target_monster = maxi(0,field.casting.selected)
 	result.talk_target = old.npc_shortcut.target
+	result.can_act = field.alive and field.conditions.action_allowed()
 	result.finding_path = frame.phase=="playing" and field.finding_path()
 	result.fighting = frame.phase=="playing" and field.combat_indicator()!=0
 	result.entering = frame.phase=="playing" and old.map_entry.started>=0
@@ -700,6 +701,15 @@ func check_bag():
 		await step()
 	await goods_change(9)
 	await settle("tui-doi")
+	# Đang bị choáng: túi từ chối và báo lý do, không gửi gì.
+	old.game.conditions.active[6] = 9.0
+	await step()
+	ops_seen.erase("bag_modify")
+	await step({},[func(tree): tree.events.append(first_item(tree.bag).entry.actions.filter(func(row): return row.intent.action in ["use","discard"])[0].intent.duplicate(true))])
+	check("khống chế" in view.bag.selected.text and not ops_seen.has("bag_modify") and not view.bag.prompt.visible,"bị choáng thì túi báo lý do: "+view.bag.selected.text)
+	await settle("tui-bi-choang")
+	old.game.conditions.active.erase(6)
+	await step()
 
 # Server đổi số lượng món 801.
 func goods_change(count:int):
@@ -1189,6 +1199,11 @@ func check_boot():
 	check(ui.screen().holding(),"tải xong thì giữ màn 100%")
 	boot("ready",func(_update): pass,1.1)
 	check(ui.screen().holding(),"màn cấu hình cũng giữ một giây")
+	# Ảnh tới sau khi màn đã hiện, cùng khung hình.
+	var bar := PlaceholderTexture2D.new()
+	ui.screen().decorate(Ui.Screen.Art.CONFIG,{"map_track":bar,"map_fill":bar,"map_handle":bar})
+	ui.screen().decorate(Ui.Screen.Art.LOGIN,{"role_intro_logo.png":bar})
+	check(view.startup.textures.map_track==bar and view.startup.config_logo==bar,"màn cấu hình dùng thanh tiến độ và logo vừa tới")
 	boot("ready",func(_update): pass,0.5)
 	check(ui.screen().holding(),"chưa đủ một giây")
 	boot("ready",func(_update): pass,0.6)
@@ -1218,8 +1233,11 @@ func check_doors():
 	show_view("map_note",{"text":"Không tới được"})
 	check(view.local_map.info.text=="Không tới được","dòng chữ dưới bản đồ")
 	view.chat.voice.record.text = "Đang ghi"
-	ui.panels().recording({})
-	check(view.chat.voice.record.text=="Ghi âm","ghi âm hỏng thì trả lại nút")
+	ui.panels().recording({"ready":false})
+	check(view.chat.voice.record.text=="Ghi âm" and view.chat.voice.send.disabled,"ghi âm hỏng thì trả lại nút, không gửi được")
+	ui.panels().recording({"ready":true})
+	check(not view.chat.voice.send.disabled,"ghi được thì gửi được")
+	check_medicine()
 	# Hai hình xem trước cùng nhân vật: mỗi hình hỏi một lần, lần lượt.
 	ui.actions().drain()
 	for i in 2:
@@ -1228,14 +1246,58 @@ func check_doors():
 		view.role_previews.append(preview)
 		preview.model_id = 9
 		preview.skin = {"Armor":1}
+		preview.glow = {"weapon":i+1}
 		preview.waiting_for_pose = true
 	for i in 2:
 		var asked := ui.actions().drain()
-		check(asked.size()==1 and asked[0].op=="preview_pose" and asked[0].data.model==9,"hình thứ %d hỏi dáng đứng"%(i+1))
+		check(asked.size()==1 and asked[0].op=="preview_pose" and asked[0].data.model==9 and asked[0].data.glow=={"weapon":i+1},"hình thứ %d hỏi dáng đứng"%(i+1))
 		check(ui.actions().drain().is_empty(),"chưa có trả lời thì không hỏi lại")
 		show_view("preview_pose",{"model":9,"poses":[[]],"glow":{}})
 	check(ui.actions().drain().is_empty() and not view.role_previews[-1].waiting_for_pose,"có dáng thì thôi hỏi")
 	ui.free()
+
+# Uống hết thuốc vừa chọn trước khi lưu: ô trong bảng tự đánh vẫn giữ ảnh, và bảng của game không bị sửa.
+func check_medicine():
+	var options:Dictionary = preload("res://src/infra/network/driver/preferences.gd").defaults()
+	var choices := func(hp:Array): return {"skills":[],"hp":hp,"mp":[],"saved":{"skills":{},"hp":{},"mp":{}}}
+	show_view("auto_panel",{"options":options,"choices":choices.call([{"id":7,"title":"Kim sang dược","icon":[]}])})
+	view.auto_panel.draft[1][12] = 7
+	var next:Dictionary = choices.call([])
+	for i in 2:
+		show_view("auto_panel",{"options":options,"choices":next})
+		check(view.auto_panel.choices.saved.hp.has(7),"lần %d: ô thuốc đang chọn giữ ảnh"%(i+1))
+	check(next.saved.hp.is_empty() and options[1][12]==-1,"ui không sửa bảng của game")
+	view.auto_panel.panel.hide()
+
+# Bên gọi như file lắp ráp: ui là con của nó, và nó hỏi hit() ngay trong sự kiện.
+class Caller extends Node:
+	var ui:Ui.Ui
+	var seen := []
+	func _input(event:InputEvent):
+		if event is InputEventScreenTouch or event is InputEventScreenDrag:
+			seen.append(ui.actions().hit(event.position).where)
+
+func check_fingers():
+	label = "hai ngón"
+	fresh()
+	root.remove_child(ui)
+	var caller := Caller.new()
+	caller.ui = ui
+	caller.add_child(ui)
+	root.add_child(caller)
+	at("playing")
+	# Mỗi ngón một việc, xen kẽ nhau trên cùng một điểm: kéo là việc của cảnh, nhấn và nhấc là của radar.
+	for data in [[0,"nhấn"],[1,"kéo"],[0,"nhấc"],[1,"kéo"],[2,"nhấn"],[1,"kéo"],[2,"nhấc"]]:
+		var event:InputEvent = InputEventScreenDrag.new() if data[1]=="kéo" else InputEventScreenTouch.new()
+		if data[1]!="kéo":
+			event.pressed = data[1]=="nhấn"
+		event.index = data[0]
+		event.position = radar_point()
+		root.push_input(event)
+	const C := Hit.CONTROL
+	const W := Hit.WORLD
+	check(caller.seen==[C,W,C,W,C,W,C],"hai ngón xen kẽ: %s"%str(caller.seen))
+	caller.free()
 
 func start():
 	root.size = Vector2i(VIEW)
@@ -1244,6 +1306,7 @@ func start():
 	check_password()
 	check_boot()
 	check_doors()
+	check_fingers()
 	if pack:
 		await compare_main()
 	else:

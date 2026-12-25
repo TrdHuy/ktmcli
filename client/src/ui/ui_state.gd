@@ -27,6 +27,8 @@ var visuals := {}
 var elements := {}
 var map_id := 0
 var target_role := 0
+# false: túi đồ từ chối dùng, mặc, vứt.
+var can_act := true
 # Tăng mỗi lần đổi phase; bảng của lần chơi trước không còn giá trị.
 var visit := 0
 # Người chơi vừa bấm "Kết nối lại".

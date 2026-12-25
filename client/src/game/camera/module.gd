@@ -1,2 +1,5 @@
-# Cửa của camera. Hàm tạo có khi phần cài đặt chuyển sang contract này.
+# Cửa của camera.
 const Camera = preload("contract/camera.gd")
+
+static func make() -> Camera:
+	return preload("camera_node.gd").new()

@@ -133,7 +133,7 @@ func act_on_item(event:Dictionary):
 	elif event.get("warehouse",false) and view.warehouse.visible:
 		view.warehouse.act(event)
 	elif view.bag.visible:
-		view.bag.act(event,state.frame.hero.vitals.get("values",[0])[0]>0,view.chat.last_private)
+		view.bag.act(event,state.can_act,view.chat.last_private)
 
 func browse(role:int):
 	var face = view.nearby.target
@@ -173,7 +173,7 @@ func ask_poses():
 		if asking.has(preview.model_id):
 			continue
 		asking[preview.model_id] = true
-		var look := [preview.model_id,preview.skin,preview.male]
+		var look := [preview.model_id,preview.skin,preview.male,preview.glow]
 		if poses.get(preview)!=look:
 			poses[preview] = look.duplicate(true)
 			emit("preview_pose",{"model":preview.model_id,"skin":preview.skin,"male":preview.male,"glow":preview.glow})

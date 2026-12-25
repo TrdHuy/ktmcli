@@ -35,8 +35,6 @@ Hàm tạo: `static func make() -> Infra`. `Infra` là Node, có bốn phần:
 - `Device.mark(step, detail)` nhận các mốc: `first_screen`, `scene_config_loaded`, `presentation_begin` (không có detail),
   `login_ui_ready` (kết thúc chặng khởi động), `reveal` và `move` (detail là vị trí nhân vật, Vector2), `blocked` (detail là
   lý do chưa mở màn map, String). `move` gọi mỗi khung khi đang chơi, infra tự bỏ qua khi không chờ bước đi đầu tiên.
-- Có contract, chưa cài: `Content.art(FIRST, app_version)` trước `start()` (phần đọc ảnh có sẵn ở `first_art()`),
-  `Content.art(CONFIG)`, và `Sound.take_recording()` (có sẵn ở `next_recording()`).
 
 ## Điều cấm
 

@@ -16,7 +16,7 @@ var buffers := []
 var extent := Vector2i.ZERO
 var logical := Vector2.ZERO
 
-func _ready():
+func _init():
 	world.layer = 0
 	add_child(world)
 

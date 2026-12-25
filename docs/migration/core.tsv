@@ -75,6 +75,7 @@ client/src/game/bag_desk.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/bag_grid.gd	M9	ktmcore/gameplay	INTEGRATED	native/bag_grid.cpp KtmBagGrid | native/check_runtime.sh bag_grid	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBagManager.cs
 client/src/game/bag_items.gd	M5	ktmcore/state	INTEGRATED	native/bag.cpp | native/check_runtime.sh bag · 0921ed5a	-
 client/src/game/calendar.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/calendar.cpp | tests/gameplay/calendar.cpp | 14771e8a · native/check_runtime.sh calendar	Assets/Scripts/FSPlay/KiemVu/Entities/Config/ActivityXML.cs
+client/src/game/camera/camera_node.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/camera/contract/camera.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/camera/mobile.gd	M10	ktmcli/game	TODO	-	Assets/Plugins/MobilePostProcess/MobilePostProcessing.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Settings/KTSystemSetting_Executor.cs|MobilePostProcess/MobilePostProcessing.cs
 client/src/game/camera/module.gd	M10	ktmcli/game	TODO	-	-
