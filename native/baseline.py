@@ -19,7 +19,8 @@ COMMIT = "cab77eea"
 TAG = "baseline/gdscript-20261218"
 DEST = ROOT / "out/baseline"
 # Step 3b of the module refactor, the last commit where main.gd still ran on the same files.
-MODULE_COMMIT = "2f43a5fd9df35e47b2938483372f6f2b5674a5ac"
+# A pull request that changes the panels on purpose moves this to a commit of step 3b holding the same change.
+MODULE_COMMIT = "3525ae5389540e778c95954f4f15a1ea810d8813"
 MODULE_DEST = ROOT / "out/truoc-module"
 
 
