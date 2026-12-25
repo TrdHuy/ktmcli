@@ -581,6 +581,7 @@ client/src/ui/role_avatar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/U
 client/src/ui/role_details.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/role_headers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Interface/IDisplayUI.cs|Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIRoleHeader.cs|Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIRoleHeaderChat.cs
 client/src/ui/role_preview.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/CharacterPreview/CharacterPreview_Action.cs
+client/src/ui/role_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/rounds.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/YouLong/UIYouLong.cs
 client/src/ui/sale_limit.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_Item_CountDown.cs
 client/src/ui/select_item.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/SelectItem/UISelectItem.cs
@@ -632,6 +633,7 @@ scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Mo
 scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/Wire.cs
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
@@ -833,6 +835,7 @@ scripts/test_reward_layer.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_canvas.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_rounds.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_runtime_boundaries.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_saved_account.gd	M10	ktmcli/tests	TODO	-	-

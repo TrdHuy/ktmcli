@@ -25,6 +25,12 @@ def adb(*args):
     return subprocess.check_output(["adb", "-s", DEVICE, *args], timeout=25)
 
 
+# Tâm các nút của bảng Nhân Vật dựng từ prefab, cùng cỡ 1920x1080. Gói nội dung phải có panels.json.
+ROLE_TAPS = {
+    "info": (1687,315), "standing": (1687,465), "titles": (1687,615), "details": (1687,765),
+    "reserve": (514,435), "change": (689,435), "face": (369,207), "close": (1599,118),
+    "points": (1076,779), "second-title": (1271,342), "set-title": (1465,938),
+}
 # Bottom-bar cell centers at the fixture's 1920x1080 resolution with no safe inset.
 BOTTOM_TAPS = {
     "toggle": (1856, 563),
@@ -2656,16 +2662,16 @@ def run():
         friends_tap(108,120,None)
         assert game.profile_open.wait(5)
         capture("profile")
-        friends_tap(242,854,None)
+        friends_tap(*ROLE_TAPS["reserve"],None)
         capture("profile-reserve")
-        friends_tap(242,854,None)
-        friends_tap(915,828,None)
+        friends_tap(*ROLE_TAPS["reserve"],None)
+        friends_tap(*ROLE_TAPS["details"],None)
         capture("role-extra")
         game.profile_open.clear()
-        friends_tap(915,828,None)
+        friends_tap(*ROLE_TAPS["info"],None)
         assert game.profile_open.wait(5)
         print("PASS 50001 property list and refresh")
-        friends_tap(594,828,None)
+        friends_tap(*ROLE_TAPS["points"],None)
         friends_tap(1290,452,None)
         friends_tap(1290,668,None)
         friends_tap(1260,814,None)
@@ -2674,27 +2680,25 @@ def run():
         capture("points-applied")
         friends_tap(646,814,None)
         print("PASS 516 nonzero deltas and 50001 refresh")
-        friends_tap(594,540,None)
+        friends_tap(*ROLE_TAPS["change"],None)
         assert game.swapped.wait(5)
-        friends_tap(595,372,None)
+        friends_tap(*ROLE_TAPS["face"],None)
         capture("faces")
         friends_tap(960,559,None)
         assert game.face_selected.wait(5)
         capture("chosen")
         game.confirm_face.set()
-        wait_change("chosen",(520,307,690,467))
+        wait_change("chosen",(326,164,412,250))
         capture("confirmed")
-        friends_tap(594,640,None)
-        friends_tap(700,320,None)
+        friends_tap(*ROLE_TAPS["titles"],None)
+        friends_tap(*ROLE_TAPS["second-title"],None)
         capture("titles")
-        friends_tap(1230,822,None)
+        friends_tap(*ROLE_TAPS["set-title"],None)
         assert game.title_set.wait(5)
         capture("active-title")
-        friends_tap(1310,243,None)
-        friends_tap(594,739,None)
+        friends_tap(*ROLE_TAPS["standing"],None)
         capture("standing")
-        friends_tap(1310,243,None)
-        friends_tap(1310,243,None)
+        friends_tap(*ROLE_TAPS["close"],None)
         capture("before-crafting")
         friends_tap(*BOTTOM_TAPS["crafting"], None)
         wait_change("before-crafting",(290,160,1600,910))

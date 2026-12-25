@@ -308,7 +308,7 @@ func layout(view:Vector2,margin:=0.0):
 	mail.layout(view)
 	friends.layout(view)
 	book.layout(view)
-	profile.size = view
+	profile.layout(view)
 	crafting.size = view
 	rounds.layout(view)
 	draw_panel.position = (view-draw_panel.size)/2
@@ -322,7 +322,6 @@ func layout(view:Vector2,margin:=0.0):
 	crystals.position = (view-crystals.size)/2
 	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
-	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
 	nearby.layout(view,margin)
 	monster_face.layout(view,margin)
@@ -651,7 +650,8 @@ func set_riding(riding:bool):
 	mount.tooltip_text = "Xuống ngựa" if riding else "Lên ngựa"
 	mount.text = "" if mount.icon else mount.tooltip_text
 
-func open(textures:Dictionary):
+func open(textures:Dictionary,panels:={}):
+	profile.dress(panels.get("role_info",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))

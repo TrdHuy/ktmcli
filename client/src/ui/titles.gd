@@ -11,11 +11,11 @@ var current := -1
 var selected := -1
 var data := {}
 var pending := -1
+var close := Button.new()
 
 func _ready():
 	size = Vector2(638,465)
 	hide()
-	var close := Button.new()
 	close.text = "Đóng"
 	close.pressed.connect(hide)
 	apply.text = "Đặt danh hiệu"
@@ -27,6 +27,18 @@ func _ready():
 		row[0].position = Vector2(row[1],row[2])
 		row[0].size = Vector2(row[3],row[4])
 	list.item_selected.connect(select)
+
+# Nằm gọn trong một tab của khung dựng từ prefab: bỏ nền và nút Đóng riêng.
+func embed(extent:Vector2):
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	close.hide()
+	size = extent
+	list.position = Vector2.ZERO
+	list.size = Vector2(extent.x,extent.y-290)
+	detail.position = Vector2(0,extent.y-280)
+	detail.size = Vector2(extent.x,190)
+	apply.position = Vector2(extent.x-300,extent.y-80)
+	apply.size = Vector2(300,80)
 
 # Unity recreates the role panel on close, but keeps the tab while switching views.
 func reset():

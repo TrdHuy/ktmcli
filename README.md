@@ -77,6 +77,17 @@ python3 scripts/panel_compare.py --reference <ảnh chụp client Unity>
 
 `panel_compare.py` cần màn hình hoặc Xvfb. Script đặt ảnh Godot cạnh ảnh Unity và in độ lệch từng ô vào `out/panel-compare`. Không đưa ảnh này lên repo công khai.
 
+Bảng Nhân Vật trong game dùng khung này qua `client/src/ui/role_window.gd`. Gói thiếu bố cục hoặc thiếu node cần dùng thì `profile.gd` giữ bảng vẽ bằng code. `scripts/role_panel_capture.gd` mở chính client với một nhân vật giả, bấm qua các tab và chụp lại, không cần máy chủ game:
+
+```sh
+"$G" --headless --path client --script "$PWD/scripts/test_role_window.gd"
+python3 scripts/serve.py &
+"$G" --path client --resolution 1920x1200 --script "$PWD/scripts/role_panel_capture.gd" -- \
+    --ktm-origin=http://127.0.0.1:41980/ --out=<thư mục> --name=tablet
+```
+
+Thêm `--watch` để chụp ở chế độ khán giả.
+
 Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.
 
 ### Bản đồ và nhân vật trong vùng

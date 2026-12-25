@@ -76,15 +76,28 @@ func sprite(key:String) -> Texture2D:
 func show_sprite(path:String,key:String):
 	nodes[path].texture = sprite(key)
 
-func write(path:String,value:String):
+func write(path:String,value:String,tint=null):
 	var text:Dictionary = specs[path].text
+	var color:Color = tint if tint is Color else shade(text.color)
 	if "upper" in text.get("style",[]):
 		value = value.to_upper()
 	var node:Control = nodes[path]
 	if node is Label:
 		node.text = value
+		node.add_theme_color_override("font_color",color)
 	else:
-		spell(node,text,[[value,text.color]])
+		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]])
+
+# Đặt một Control có sẵn phủ kín vùng của node, nằm trên các hình của node.
+func seat(path:String,node:Control):
+	nodes[path].add_child(node)
+	node.scale = Vector2.ONE
+	node.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+
+# Đổi công tắc theo dữ liệu, không phát sự kiện bấm.
+func turn(path:String,on:bool):
+	buttons[path].set_pressed_no_signal(on)
+	flip(on,specs[path].toggle)
 
 # Thanh máu, nội lực, thể lực: ratio từ 0 đến 1.
 func fill(path:String,ratio:float):
@@ -96,7 +109,8 @@ func open_tab(path:String,index:int):
 	for i in tabs.size():
 		buttons[tabs[i].header].set_pressed_no_signal(i==index)
 		show_sprite(tabs[i].header+"/"+specs[tabs[i].header].children[0].name,tabs[i].on if i==index else tabs[i].off)
-		nodes[tabs[i].content].visible = i==index
+		if nodes.has(tabs[i].content):
+			nodes[tabs[i].content].visible = i==index
 
 func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool):
 	var path:String = above+"/"+spec.name if above else spec.name

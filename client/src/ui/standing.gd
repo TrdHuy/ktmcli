@@ -5,6 +5,7 @@ var overview := Label.new()
 var previous := []
 var scores := []
 var groups := []
+var close := Button.new()
 
 func _ready():
 	size = Vector2(638,465)
@@ -17,12 +18,21 @@ func _ready():
 	overview.position = Vector2(16,16)
 	overview.size = Vector2(456,55)
 	overview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var close := Button.new()
 	close.text = "Đóng"
 	close.position = Vector2(500,10)
 	close.size = Vector2(114,48)
 	close.pressed.connect(hide)
 	add_child(close)
+
+# Nằm gọn trong một tab của khung dựng từ prefab: bỏ nền và nút Đóng riêng.
+func embed(extent:Vector2):
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	close.hide()
+	size = extent
+	overview.position = Vector2.ZERO
+	overview.size = Vector2(extent.x,60)
+	list.position = Vector2(0,70)
+	list.size = extent-Vector2(0,70)
 
 func reset():
 	previous = []
