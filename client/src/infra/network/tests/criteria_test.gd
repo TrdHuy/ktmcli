@@ -25,7 +25,7 @@ func run(root:Node):
 	check(gate.item_rolls([]).is_empty() and gate.item_rolls([{1:4,8:"hỏng"}]).is_empty(),"dữ liệu món hỏng thì bỏ qua")
 	gate.speech().open(true)
 	gate.speech().open(false)
-	check((await gate.speech().receive("")).has("notice"),"mã thoại sai thì có câu báo, không gửi yêu cầu")
+	check((await gate.speech().receive("x")).is_empty(),"chưa vào game thì không tải tin thoại")
 	var log := gate.trace()
 	if not log.enabled():
 		log.begin("startup")
