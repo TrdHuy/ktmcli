@@ -21,7 +21,7 @@ with zipfile.ZipFile(apk) as archive:
     files = [p for p in archive.namelist() if p.startswith("assets/")]
     assert not any(
         p.startswith(
-            ("assets/app/check.gd", "assets/src/infra/network/loopback")
+            ("assets/app/check.gd", "assets/scripts/")
         )
         or "/tests/" in p
         or p.endswith((".zip", ".webp", ".png", "actors.json", "land.bin"))

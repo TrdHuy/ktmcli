@@ -65,7 +65,7 @@ func compare_timing():
 func compare_requests():
 	const Queue = preload("res://src/infra/network/request_queue.gd")
 	const Http = preload("res://src/infra/network/http_task.gd")
-	const Channel = preload("res://src/infra/network/channel.gd")
+	const Channel = preload("parts/channel.gd")
 	var bridge = ClassDB.instantiate(&"KtmRequests")
 	var queue := Queue.new()
 	for item in [["", Queue.Mode.GET, 0, null, 0, null],

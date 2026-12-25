@@ -6,7 +6,7 @@ func _initialize():
 	for file in ["project.binary","app/main.gdc","app/main.tscn.remap","src/infra/network/session.gdc"]:
 		assert(FileAccess.file_exists("res://"+file))
 	assert(not DirAccess.dir_exists_absolute("res://tests"))
-	for file in ["app/check.gdc","src/infra/network/loopback.gdc"]:
+	for file in ["app/check.gdc"]:
 		assert(not FileAccess.file_exists("res://"+file))
 	print("PASS PCK includes scene and session, excludes QA scripts")
 	quit()

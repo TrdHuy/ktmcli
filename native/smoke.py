@@ -19,7 +19,7 @@ WEB = """
 name="Web"
 platform="Web"
 export_filter="all_resources"
-exclude_filter="*/tests/*,app/check.gd,src/infra/network/loopback.gd"
+exclude_filter="*/tests/*,app/check.gd"
 [preset.2.options]
 variant/thread_support=false
 variant/extensions_support=true

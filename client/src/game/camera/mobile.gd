@@ -9,6 +9,7 @@ class SceneLayer extends CanvasLayer:
 
 const Volume = preload("volume.gd")
 const VOLUME_FILTER = preload("volume.gdshader")
+const BLOOM_FILTER = preload("bloom.gdshader")
 var preset := 0
 var world := SceneLayer.new()
 var output:TextureRect
@@ -58,7 +59,7 @@ func build(dimensions:Array,plan:Dictionary):
 		output = sheet(buffers.back(),VOLUME_FILTER)
 		Volume.setup(output.material,plan,buffers.size(),buffers,mobile)
 	else:
-		output = sheet(buffers.front(),preload("bloom.gdshader"))
+		output = sheet(buffers.front(),BLOOM_FILTER)
 		output.material.set_shader_parameter("filtered",buffers.back().get_texture())
 	add_child(output)
 	move_child(world,-1)

@@ -33,6 +33,21 @@ Cảnh thử in `KTMCORE_PASS api=1 platform=… arch=…`. Gói thử `org.wayf
 
 `--contracts` và `--frozen` của `native/smoke.py host` dùng thêm nguồn riêng đã ghim. Không đưa dữ liệu đó vào log hoặc repo.
 
+### Bài kiểm phải chạy tay
+
+CI không có gói nội dung thật, mã C# gốc hay màn hình. Những bài dưới đây tự bỏ qua hoặc không chạy trên CI. Gói nội dung đặt ở `out/http/v2` (xem README chính). `$T` thay cho `"$G" --headless --path client --script`.
+
+| Cần có | Lệnh |
+|---|---|
+| Gói nội dung | `$T "$PWD/scripts/test_X.gd"` với X là `character_checks`, `combat_checks`, `crafting_checks`, `events_checks`, `interface_checks`, `world_checks`, `core_item_details`, `world_pack`, `ui_module`, `game_module`, `client_app`, `spells`, `elements` |
+| Gói nội dung, luồng tải qua HTTP | `bash scripts/verify.sh`, `python3 scripts/test_resource_zip.py --godot "$G"` |
+| Các bản đồ trong `out/regions` | `$T "$PWD/scripts/test_components.gd"`, `$T "$PWD/scripts/reference/content.gd" -- --regions "$PWD/out"` |
+| Mã C# gốc và .NET | `bash native/check_reference.sh`, `python3 scripts/test_client_baseline.py` |
+| Màn hình | `"$G" --path client --rendering-method gl_compatibility --script "$PWD/scripts/gpu_checks.gd"` |
+| Trình duyệt | `python3 scripts/test_web_storage.py`, `python3 scripts/test_web_transport.py`, `python3 scripts/test_web_game.py` |
+
+`bash native/check_all_tests.sh` in dòng `SKIP` cho từng bài bị bỏ qua vì thiếu gói. Máy có gói thì lệnh này chạy đủ cả các bài đó.
+
 ### So với GDScript cũ
 
 Game không còn bản GDScript của các luật đã chuyển. `native/baseline.py` lấy chúng từ commit `cab77eea` (tag `baseline/gdscript-20261218`) vào `out/baseline/`, ngoài project. Các bài `scripts/test_core_*.gd` so kết quả của game với bản này. Bản ghim không thay đổi. Khi luật trong ktmcore đổi có chủ ý, sửa bài kiểm tra tương ứng và ghi lý do.

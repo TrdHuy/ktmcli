@@ -1,7 +1,7 @@
 extends SceneTree
 const Http = preload("res://src/infra/network/http_task.gd")
 const HttpOld = preload("../out/baseline/infra/network/driver/http_task.gd")
-const Channel = preload("res://src/infra/network/channel.gd")
+const Channel = preload("parts/channel.gd")
 const ChannelOld = preload("../out/baseline/infra/network/channel.gd")
 const Queue = preload("res://src/infra/network/request_queue.gd")
 

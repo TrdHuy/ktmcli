@@ -214,7 +214,7 @@ Nếu dừng giữa chừng, chạy lại cùng lệnh. Bộ nhớ đệm `out/r
 Sau khi tạo các gói, chạy `bash scripts/verify.sh` và khởi động `python3 scripts/serve.py` ở terminal riêng. Lệnh sau mở các lưới, giải mã ảnh cuối của mỗi map và kiểm tra tải HTTP từ map 1 sang 6 rồi quay về 1.
 
 ```bash
-"$G" --headless --path client --script app/check.gd -- --regions "$PWD/out"
+"$G" --headless --path client --script "$PWD/scripts/reference/content.gd" -- --regions "$PWD/out"
 ```
 
 ### Kiểm tra tương tác bản đồ trên Linux
