@@ -30,6 +30,8 @@ const SWORD := 3748
 # Số khung hai bên được khác nhau trước khi tính là lệch.
 const PATIENCE := 3
 const STRIDE := 30.0
+# Thục Cương Sơn: đủ nhỏ để hai client cùng mở với hình thật trong trần 3,5 GB.
+const NEXT_MAP := 103
 
 # Mạng thật không có socket.
 class Driver extends "res://src/infra/network/driver/session.gd":
@@ -60,14 +62,14 @@ class Packs extends "res://src/infra/content/updater.gd":
 	const WAIT := 150
 	static var arrivals := {}
 	var turns := {}
-	func together(what:String):
+	func together(what:String,wait:=WAIT):
 		turns[what] = turns.get(what,0)+1
 		var key := "%s#%d"%[what,turns[what]]
 		arrivals[key] = arrivals.get(key,0)+1
 		var since := Engine.get_process_frames()
 		if arrivals[key]==2:
 			arrivals[key+"@"] = since
-		while Engine.get_process_frames()-since<WAIT and arrivals.get(key+"@",since+WAIT)>=Engine.get_process_frames():
+		while Engine.get_process_frames()-since<wait and arrivals.get(key+"@",since+wait)>=Engine.get_process_frames():
 			await get_tree().process_frame
 
 	func install(doc:Dictionary,commit:bool,measure=null) -> bool:
@@ -75,7 +77,7 @@ class Packs extends "res://src/infra/content/updater.gd":
 		if ready:
 			var done := status
 			status = {"phase":"config","version":doc.version,"reason":"","percent":100}
-			await together("nội dung")
+			await together("nội dung",900)
 			status = done
 		return ready
 
@@ -336,6 +338,7 @@ var images := {}
 var ticks := 0
 var begun := 0
 var streaks := {}
+var opening := 0
 # Hộp thoại của từng bên theo thứ tự hiện ra.
 var dialogs := [[],[]]
 var pictures := []
@@ -474,6 +477,14 @@ func observe():
 	for row in rows:
 		row["chỗ đứng"] = "" if gap<=STRIDE else "cách nhau %d"%gap
 	rows[1]["chỗ đứng"] = ""
+	# Màn "tải xong" giữ một giây: bản cũ đếm theo đồng hồ engine, bản mới theo delta mà bài này cho cố định. Máy chậm
+	# thì hai bên hết giây ở khung khác nhau, nên chỉ so khi cả hai cùng đã mở hoặc cùng chưa mở nội dung.
+	if old.started!=now.opened:
+		opening += 1
+		check(opening<60,"một bên mở nội dung trễ hơn hẳn: cũ %s, mới %s"%[old.started,now.opened])
+		rows[0] = {}
+	else:
+		opening = 0
 	for key in rows[0]:
 		if str(rows[0][key])==str(rows[1][key]):
 			streaks.erase(key)
@@ -1063,6 +1074,7 @@ func check_map():
 
 func check_fight():
 	label = "đánh"
+	await hide_all()
 	both(func(_feed,view): view.bottom.select(false,true))
 	for field in [old.game,now.game.field]:
 		field.interrupt_activity()
@@ -1110,10 +1122,10 @@ func check_change_map():
 	label = "đổi map"
 	both(func(feed,_view):
 		var driver = feed.connection.driver
-		driver.map_id = 6
-		driver.character[12] = 6
+		driver.map_id = NEXT_MAP
+		driver.character[12] = NEXT_MAP
 		driver.spawn = Vector2(1400,1500)
-		feed.region = region(6)
+		feed.region = region(NEXT_MAP)
 		driver.transfer = true)
 	await run(2)
 	await wait_scene("sau-doi-map")
@@ -1236,7 +1248,9 @@ func start():
 	var parts := {"log":check_trace,"khoi-dong":check_startup}
 	if FileAccess.file_exists(base+"/world.zip"):
 		var loader := Loader.new()
-		assets = await loader.load_set(base+"/world.zip",base+"/actors.zip",{"percent":0})
+		# Dùng gói thật thì mỗi client tự mở lấy, không giữ thêm một bản ở đây.
+		if not origin:
+			assets = await loader.load_set(base+"/world.zip",base+"/actors.zip",{"percent":0})
 		var catalog:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(base+"/catalog.json"))
 		images = FirstScreen.read_pack(base+"/intro.zip",catalog.packs.intro)
 		assets.intro = catalog.packs.intro
