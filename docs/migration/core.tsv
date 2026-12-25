@@ -1005,3 +1005,13 @@ scripts/test_world_pack.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_sprites.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_zone_interface.gd	M10	ktmcli/tests	TODO	-	-
 scripts/windows_vectors.gd	M2	ktmcli/tests	PARITY_PASS	https://github.com/TrdHuy/ktmcli/commit/3f86cf6c0bbcde17bd28bff912b63d3d79367ea6 | docs/migration/core-m2.md · chỉ chạy khi có bộ vector Windows; giữ PARITY_PASS	Assets/Tests/Editor/WindowsCryptoTests.cs|tests/ClientBaseline/WindowsCryptoTests.cs|tools/WebGLProbe/CodecProbe.cs
+client/src/game/stage/contract/stage.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/stage/contract/trail.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/stage/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/stage/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/stage/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/world/contract/ground.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/contract/trip.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/module.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/world/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/world/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
