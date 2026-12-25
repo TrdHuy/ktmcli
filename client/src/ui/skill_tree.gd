@@ -12,6 +12,7 @@ var keys := Button.new()
 var close := Button.new()
 var prompt := preload("decision_popup.gd").new()
 var cells := []
+const Fit = preload("fit_text.gd")
 var events := []
 var sheet:Texture2D
 var skill_sheet:Texture2D
@@ -170,8 +171,8 @@ func build_cell(row:Dictionary,index:int):
 		if not icon.icon:
 			icon.text = "?"
 	icon.modulate = Color.WHITE if row.learned else Color("797979")
-	label(bg,158,23,410,36,30,"fffc00").text = row.name
-	label(bg,158,61,345,28,20,"bcbcbc").text = row.short
+	Fit.fit(label(bg,158,20,536,42,30,"fffc00"),row.name,30)
+	Fit.fit(label(bg,158,61,345,28,20,"bcbcbc"),row.short,20)
 	label(bg,158,94,104,34,26,"d6c7a9").text = "Cấp độ:"
 	var level := label(bg,263,94,148,34,26,"3dff00")
 	var bonus := label(bg,315,94,100,34,26,"00fff5")
