@@ -26,32 +26,18 @@ func update_state(data:Dictionary):
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
-const Fit = preload("../fit_text.gd")
-var fitted_town := ""
-var town_points := 16
-var town_wraps := false
+const TOWN_ROOM := Vector2(136,37)
 
 func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	var at := (p-Vector2(300,0)).round()
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-# Short names stay on one line. A longer one shrinks, then takes a second line.
-func fit_town(town:String,room:Vector2):
-	if fitted_town==town:
-		return
-	fitted_town = town
-	town_points = Fit.points(font,town,room,16,12,false)
-	town_wraps = font.get_string_size(town,HORIZONTAL_ALIGNMENT_LEFT,-1,town_points).x>room.x
-	if town_wraps:
-		town_points = Fit.points(font,town,room,14)
-
-func draw_town(area:Rect2,town:String):
-	fit_town(town,area.size)
-	var width := area.size.x if town_wraps else -1.0
-	var block := font.get_multiline_string_size(town,HORIZONTAL_ALIGNMENT_CENTER,width,town_points)
-	draw_multiline_string(font,area.position+Vector2(0,(area.size.y-block.y)/2+font.get_ascent(town_points)),town,
-		HORIZONTAL_ALIGNMENT_CENTER,area.size.x,town_points,-1,GOLD)
+# view.gd measures the name for TOWN_ROOM and sends the result as town_fit.
+func draw_town(corner:Vector2,town:String):
+	var fitted:Dictionary = state.get("town_fit",{"points":16,"height":font.get_height(16)})
+	draw_multiline_string(font,corner+Vector2(0,(TOWN_ROOM.y-fitted.height)/2+font.get_ascent(fitted.points)),town,
+		HORIZONTAL_ALIGNMENT_CENTER,TOWN_ROOM.x,fitted.points,-1,GOLD)
 
 func sprite(key:String,p:Vector2,diameter:float,alpha:=1.0):
 	draw_texture_rect(textures[key],Rect2(p-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false,Color(1,1,1,alpha))
@@ -112,7 +98,7 @@ func _draw():
 	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))
 	if compact:
 		draw_rect(Rect2(map_center+Vector2(-70,16),Vector2(140,68)),INK)
-		draw_town(Rect2(map_center+Vector2(-68,18),Vector2(136,37)),town_name)
+		draw_town(map_center+Vector2(-68,18),town_name)
 	else:
 		draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)

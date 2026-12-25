@@ -40,14 +40,13 @@ func towns():
 	var names := TOWNS.duplicate()
 	for row in pack("tables.json").get("maps",{}).values():
 		names.append(row.get("Name",""))
-	var room := Vector2(136,37)
+	var room:Vector2 = overlay.TOWN_ROOM
 	for town in names:
-		overlay.fit_town(town,room)
-		var width:float = room.x if overlay.town_wraps else -1.0
-		var extent:Vector2 = overlay.font.get_multiline_string_size(town,HORIZONTAL_ALIGNMENT_LEFT,width,overlay.town_points)
-		assert(extent.x<=room.x and extent.y<=room.y and overlay.town_points>10,"town "+town)
-	overlay.fit_town(TOWNS[0],room)
-	assert(overlay.town_points==16 and not overlay.town_wraps,"short town keeps its size")
+		var fitted := Fit.block(overlay.font,town,room,16)
+		var extent:Vector2 = overlay.font.get_multiline_string_size(town,HORIZONTAL_ALIGNMENT_LEFT,room.x,fitted.points)
+		assert(extent.x<=room.x and extent.y<=room.y and extent.y==fitted.height and fitted.points>10,"town "+town)
+	var short := Fit.block(overlay.font,TOWNS[0],room,16)
+	assert(short.points==16 and short.height==overlay.font.get_height(16),"short town keeps its size")
 	overlay.free()
 
 func skills():
@@ -73,6 +72,7 @@ func monsters():
 			assert(face.title.text==MONSTERS[i] and whole(face.title) and whole(face.level) and whole(face.health),"monster "+MONSTERS[i])
 			# The next name must not land on the health bar because the last one stretched the label.
 			assert(face.title.get_line_count()*face.title.get_line_height()<=31 and face.title.size.y<=36,"monster line "+MONSTERS[i])
+			assert(face.title.get_rect().end.x<=face.border.position.x+1,"monster badge")
 		face.vitals({2:"Hổ",5:5,10:1,11:1},10)
 		assert(face.title.get_theme_font_size("font_size")==(26 if player else 24),"short name keeps its size")
 		face.free()

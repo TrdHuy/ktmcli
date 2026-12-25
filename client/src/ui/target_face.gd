@@ -41,7 +41,7 @@ func setup(player:bool):
 	size = Vector2(391.84,112.43) if player else Vector2(360.03,100.19)
 	place(strip,Rect2(1.71,20.23,300,27.95) if player else Rect2(0,22.53,270,28.54))
 	caption(level,Rect2(2,19,43,31) if player else Rect2(0,21,41,31),points)
-	caption(title,Rect2(64,19,218,31) if player else Rect2(41,21,229,31),points)
+	caption(title,Rect2(64,19,218,31) if player else Rect2(43,21,213,31),points)
 	title.add_theme_color_override("font_color",NAME)
 	var bounds := Rect2(1.71,54.2,300,30) if player else Rect2(0,54.38,271.72,27.25)
 	place(bar,bounds)

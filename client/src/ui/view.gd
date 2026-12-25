@@ -9,6 +9,8 @@ var admin_sheet
 var admin_open := false
 var shortcuts := {}
 var caption = preload("decoration_text.gd").new()
+const Fit = preload("fit_text.gd")
+var town_fit := {"text":"","points":16,"height":0.0}
 var hud = preload("hud/overlay.gd").new()
 var first_screen = preload("first_screen.gd").new()
 var startup = preload("startup.gd").new()
@@ -744,6 +746,10 @@ func draw_state(data:Dictionary):
 	team.mini_active(data.get("margin",0),board.active or nearby.panel.visible)
 	team.mini.update_tasks(data.get("tasks",[]))
 	hit_labels.display(data if hud.visible else {})
+	var town:String = data.get("town","")
+	if town_fit.text!=town:
+		town_fit = Fit.block(hud.font,town,hud.TOWN_ROOM,16)
+	data.town_fit = town_fit
 	hud.update_state(data)
 
 func bag_at(point:Vector2) -> bool:
