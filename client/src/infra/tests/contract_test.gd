@@ -12,7 +12,7 @@ func check(ok:bool,text:String):
 class FakeConnection extends Infra.Connection:
 	var frame := Data.Frame.new()
 	var sent := []
-	func poll(_watched_quest: int) -> Data.Frame:
+	func poll() -> Data.Frame:
 		frame.events = Data.Events.new()
 		return frame
 	func send(command: Infra.Command) -> void:
@@ -92,7 +92,7 @@ func run():
 	var infra := FakeInfra.new()
 	var link:Infra.Connection = infra.connection()
 	check(link==infra.connection(),"connection() phải trả cùng một đối tượng")
-	check(link.poll(0).phase=="guest","mở game ở phase guest")
+	check(link.poll().phase=="guest","mở game ở phase guest")
 	link.send(command("mount"))
 	check(infra.link.sent.is_empty(),"chưa vào game thì không gửi lệnh nào")
 	check(link.enter(command("login",{"user":"a","password":"b","remember":false}))=="servers","enter trả phase mới")

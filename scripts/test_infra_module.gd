@@ -90,7 +90,7 @@ func check_frame_live() -> bool:
 	var tap := Tap.new()
 	var infra := open(tap)
 	var link = infra.connection()
-	assert(compare(link.poll(0),tap.last))
+	assert(compare(link.poll(),tap.last))
 	# Vào game không cần server: chỉ đặt trạng thái của driver, không để khung nào của engine xen vào.
 	var driver = tap.connection.driver
 	tap.connection.phase = "playing"
@@ -107,9 +107,9 @@ func check_frame_live() -> bool:
 	driver.portal_error = "cổng đóng"
 	driver.progress_event = {"duration":5}
 	driver.challenge = "mã"
-	var frame:Data.Frame = link.poll(7)
+	var frame:Data.Frame = link.poll()
 	assert(compare(frame,tap.last))
-	assert(driver.population.watch==7 and tap.last.has("gm_help"))
+	assert(tap.last.has("gm_help"))
 	var first := frame.events
 	assert(first.tip=="một" and first.prompt.id==1 and first.chat.size()==1 and first.item_hints.size()==1)
 	assert(first.windows.size()==1 and first.rejection.code==3 and first.portal_error=="cổng đóng")
@@ -118,11 +118,11 @@ func check_frame_live() -> bool:
 	assert(is_same(frame.world.nearby,driver.peers) and is_same(frame.world.monsters,driver.population.stage.live))
 	assert(is_same(frame.world.residents,driver.population.residents) and is_same(frame.world.drops,driver.population.drops))
 	# Khung sau chỉ còn tin chưa phát, và không ghi đè tin của khung trước.
-	frame = link.poll(0)
+	frame = link.poll()
 	assert(compare(frame,tap.last) and frame.events!=first and frame.events.tip=="hai" and first.tip=="một")
 	assert(frame.events.chat.is_empty() and frame.events.item_hints.is_empty() and frame.events.challenge==null)
 	assert(frame.events.windows.is_empty() and frame.events.rejection.is_empty() and frame.events.portal_error.is_empty())
-	assert(link.poll(0).events.tip.is_empty())
+	assert(link.poll().events.tip.is_empty())
 	# Lệnh: trong game nhận mọi op của PLAY, ngoài game không nhận op nào.
 	tap.hold = true
 	tap.ops.clear()
@@ -175,7 +175,7 @@ func check_frame_replay() -> bool:
 			written = true
 			assert(dashboard.peer.put_packet(stream.slice(0,stream.size()/3))==OK)
 			assert(dashboard.peer.put_packet(stream.slice(stream.size()/3))==OK)
-		var view:Data.Frame = link.poll(0)
+		var view:Data.Frame = link.poll()
 		frames += 1
 		assert(compare(view,tap.last) and view.watch.active)
 		assert(not TICKET in var_to_str(tap.last))
@@ -213,7 +213,7 @@ func check_frame_replay() -> bool:
 	for i in 10:
 		await process_frame
 		dashboard.poll()
-		link.poll(0)
+		link.poll()
 	assert(tap.connection.phase=="playing" and dashboard.received==0 and Link.total_sent==sent and driver.socket.refused==0)
 	infra.queue_free()
 	dashboard.listener.stop()
@@ -228,7 +228,7 @@ func measure(tap:Tap,link):
 	var table := Time.get_ticks_usec()-began
 	began = Time.get_ticks_usec()
 	for i in ROUNDS:
-		link.poll(0)
+		link.poll()
 	var whole := Time.get_ticks_usec()-began
 	print("FRAME_COST session_us=%.2f poll_us=%.2f frame_us=%.2f"%[float(table)/ROUNDS,float(whole)/ROUNDS,float(whole-table)/ROUNDS])
 
@@ -248,11 +248,11 @@ func check_password() -> bool:
 	tap.connection.driver.login_wait = "login"
 	# Driver giữ mật khẩu tới lần poll sau khi dịch vụ tài khoản đồng ý. Máy này không lưu được tài khoản.
 	tap.connection.driver.accepted_login = ["qa",SECRET]
-	var frame:Data.Frame = link.poll(0)
+	var frame:Data.Frame = link.poll()
 	assert(frame.link.login_wait=="login" and not contains(frame,SECRET))
 	assert(contains(["x",SECRET],SECRET) and tap.connection.driver.accepted_login.is_empty())
 	tap.connection.phase = "guest"
-	assert(link.poll(0).link.login_wait.is_empty())
+	assert(link.poll().link.login_wait.is_empty())
 	assert(infra.device().saved_account().is_empty() or infra.device().launch().remembers)
 	infra.queue_free()
 	print("PASS infra keeps the password out of Frame")

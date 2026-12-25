@@ -51,6 +51,5 @@ func watch():
 	desk.watching = true
 	field.spectating = true
 
-func trace(query:String,portals:bool):
-	field.quest_trace.configure(query)
-	field.trip.diagnostics = portals
+func trace_portals():
+	field.trip.diagnostics = true

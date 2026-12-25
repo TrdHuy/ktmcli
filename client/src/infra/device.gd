@@ -13,7 +13,6 @@ func launch() -> Launch:
 	var result := Launch.new()
 	result.platform = OS.get_name()
 	result.origin = services.origin()
-	result.query = services.browser_query()
 	result.reachability = reachability()
 	result.remembers = services.accounts.supported()
 	result.trace_portals = services.trace_portals()

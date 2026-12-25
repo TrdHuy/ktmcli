@@ -16,6 +16,5 @@ const Loads = preload("loads.gd")
 # Chế độ khán giả, gọi trước open(). Từ đó Controls.take_orders() luôn rỗng: không đi, không đánh, không tự dùng
 # thuốc. Bảng Túi đồ, Nhân vật, Kỹ năng và chi tiết món mở tại chỗ từ dữ liệu bot đã nhận (#237).
 @abstract func watch() -> void
-# Dò lỗi cho QA, gọi trước open(). query là phần sau dấu ? của trang web (Launch.query), chọn nhân vật và nhiệm vụ cần
-# theo dõi; portals (Launch.trace_portals) in từng bước chuyển map. Không gọi thì watched_quest() luôn là 0.
-@abstract func trace(query: String, portals: bool) -> void
+# In nhật ký từng bước chuyển map cho QA, gọi trước open() khi Launch.trace_portals là true.
+@abstract func trace_portals() -> void

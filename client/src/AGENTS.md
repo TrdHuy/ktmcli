@@ -25,7 +25,7 @@ Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ c�
 7. `ui.screen().draw(Scene)`, `infra.sound()`, `ui.screen().layout()`.
 
 Trước khung đầu tiên: `infra.content().art(FIRST, app_version)` rồi `ui.screen().decorate()`, không chờ `start()`, vì hộp hỏi
-mạng có thể đứng trước nó. `game.trace(Launch.query, Launch.trace_portals)` gọi trước `open()`.
+mạng có thể đứng trước nó. `Launch.trace_portals` là true thì gọi `game.trace_portals()` trước `open()`.
 
 Tin nhắn thoại: câu báo mà `sound().voice()` trả thì đưa cho `ui.panels().notice()`; tin của `sound().take_recording()` đưa
 nguyên cho `ui.panels().recording()`.
