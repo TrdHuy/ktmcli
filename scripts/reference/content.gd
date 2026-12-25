@@ -1,6 +1,8 @@
 # Gói nội dung, ảnh và âm thanh, so với kết quả của bản C# gốc. scripts/compare_reference.py gọi với "--<loại> <file>".
 extends "../parts/suite.gd"
 
+const Catalog = preload("res://src/infra/content/catalog.gd")
+
 const KINDS := {"versions":"compare_versions",
 	"lifetime":"compare_lifetime",
 	"archive":"compare_archive",

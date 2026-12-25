@@ -5,7 +5,7 @@ const Channel = preload("parts/channel.gd")
 const Catalog = preload("res://src/infra/content/catalog.gd")
 
 func cases() -> Array[Callable]:
-	return [check_grid,check_regions,check_frames,check_catalog]
+	return [check_grid,check_regions,check_frames,check_catalog,check_manual_scripts]
 
 func check_grid():
 	var map_probe = preload("res://src/game/world/terrain.gd").new()
@@ -46,3 +46,11 @@ func check_catalog():
 	assert(IntroLoader.valid_intro(intro_clip,Vector2(16,16)))
 	intro_clip.frames[0][2] = 17
 	assert(not IntroLoader.valid_intro(intro_clip,Vector2(16,16)))
+
+# CI không chạy được các script này (cần C#, màn hình hoặc máy chủ thử), nhưng chúng vẫn phải biên dịch được.
+func check_manual_scripts():
+	var folder:String = get_script().resource_path.get_base_dir()
+	for name in ["reference/content","reference/game","reference/network","gpu_checks","loopback_check","client_field"]:
+		var script:GDScript = load("%s/%s.gd"%[folder,name])
+		assert(script and script.can_instantiate(),"không biên dịch được "+name)
+	print("PASS manual scripts compile")
