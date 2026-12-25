@@ -1362,7 +1362,7 @@ func _process(delta):
 	ui.stall_labels.update_rows(ui.role_headers.admitted,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
 	var radar_data := preload("res://src/game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
-		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))
+		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.creatures)
 	ui.radar.refresh(radar_data,game.terrain.tiles,game.terrain.positions,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
 	state.radar_shift = ui.radar.shift
 	state.radar_debug = radar_data.get("world_position","")
