@@ -24,6 +24,7 @@ const RIM_SIZE := 0.18
 const SUBSTITUTE_SCALE := 0.82
 # Chữ ghi lúc chạy mà dài hơn ô thì thu nhỏ dần, không nhỏ quá mức này.
 const SMALLEST := 0.6
+const WRAP_SLACK := 3.0
 const ALIGN := {"left":HORIZONTAL_ALIGNMENT_LEFT,"center":HORIZONTAL_ALIGNMENT_CENTER,"right":HORIZONTAL_ALIGNMENT_RIGHT,
 	"fill":HORIZONTAL_ALIGNMENT_FILL,"top":VERTICAL_ALIGNMENT_TOP,"middle":VERTICAL_ALIGNMENT_CENTER,"bottom":VERTICAL_ALIGNMENT_BOTTOM}
 const GROW := {"left":GROW_DIRECTION_END,"center":GROW_DIRECTION_BOTH,"right":GROW_DIRECTION_BEGIN,"fill":GROW_DIRECTION_END,
@@ -233,7 +234,8 @@ func extent_of(part:String,axis:int,shrink:float) -> float:
 	var words:String = node.get_parsed_text() if rich else node.text
 	if axis==0:
 		return ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x)+2
-	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2],points).y
+	# Label ngắt dòng sớm hơn phép đo một chút khi chữ vừa khít, nên đo hẹp hơn để không sót dòng cuối.
+	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2]-WRAP_SLACK,points).y
 
 # Khung cuộn chứa danh sách này.
 func scroller(list:String) -> ScrollContainer:

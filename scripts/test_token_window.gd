@@ -179,7 +179,7 @@ func shelves():
 	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	ui.open(catalog(driver),{"token_Icon_Gold":sheet,"token_Icon_GoldKhoa":sheet})
 	check(window!=null and window.is_visible_in_tree() and ui.plain.all(func(node): return not node.visible),"old controls are hidden")
-	ui.purse.wallet(["1","2","1000","10"],{"token_Icon_Gold":sheet})
+	ui.purse.wallet(["Bạc khóa  1","Bạc  2","Đồng  1000","Đồng khóa  10"],{"token_Icon_Gold":sheet})
 	check(window.at(Frame.BALANCES[2]+"/Token Text").text=="1000" and window.at(Frame.BALANCES[3]+"/Token Text").text=="10","balances")
 	await process_frame
 	var rows := offers(ui)
@@ -204,6 +204,18 @@ func shelves():
 	var limited:Label = part(ui,rows[3],Frame.NAME)
 	check(limited.text==LIMITED and limited.get_theme_font_size("font_size")>=0.75*window.letter_size(window.specs[Frame.NAME].text),"a long name above a limit stays readable: %d"%limited.get_theme_font_size("font_size"))
 	check(limited.get_global_rect().position.y>=window.at(rows[3]).get_global_rect().position.y,"a long name stays inside the card")
+	# Mọi độ dài tên, kể cả vừa khít một dòng: dòng cuối không nằm sau giá.
+	var path:String = Frame.inside(rows[3],Frame.NAME)
+	for length in range(8,60):
+		window.write(path,(LIMITED+" (sơ) thêm vài chữ").left(length))
+		window.stack(Frame.inside(rows[3],Frame.INFO),window.specs[Frame.INFO].rect[1]-Frame.CARD_EDGE)
+		check(limited.position.y+limited.get_line_count()*limited.get_line_height()<=part(ui,rows[3],Frame.PRICE).position.y+1,"every line of the name is above the price: %s"%limited.text)
+	window.write(path,LIMITED)
+	window.stack(Frame.inside(rows[3],Frame.INFO),window.specs[Frame.INFO].rect[1]-Frame.CARD_EDGE)
+	var tag:Control = part(ui,rows[1],Frame.BADGE+"/Limitation Text")
+	var strip:Control = part(ui,rows[1],Frame.BADGE+"/Background")
+	var middle:Vector2 = tag.get_global_transform()*(tag.size/2)
+	check(strip.get_global_rect().has_point(middle),"the limit label sits on its strip")
 	# Xem chi tiết, rồi mua: một cái giá 400, tới đúng gói gửi máy chủ.
 	ui.events.clear()
 	await tap(part(ui,rows[0],Frame.BOX))

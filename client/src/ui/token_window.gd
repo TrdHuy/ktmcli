@@ -172,7 +172,8 @@ func show_limit(row:Dictionary,path:String):
 	if not badge.visible:
 		return
 	var tag:Control = at(inside(path,BADGE+"/Limitation Text"))
-	tag.pivot_offset = tag.size/2
+	var box:Array = specs[BADGE+"/Limitation Text"].rect     # cỡ thật của nhãn chưa đúng khi vừa nhân bản
+	tag.pivot_offset = Vector2(box[2],box[3])/2
 	tag.rotation_degrees = -45                              # prefab xoay chữ nằm theo cạnh chéo của nhãn
 	write(inside(path,BADGE+"/Limitation Text"),TAGS[row.limit])
 	write(inside(path,LIMIT+"/Item Limitation Text"),str(row.remaining))
@@ -208,7 +209,8 @@ func add_pack(row:Dictionary,textures:Dictionary) -> Button:
 # view.gd ghi số dư vào đây như với money_grid.gd.
 func wallet(labels:Array,textures:Dictionary):
 	for kind in BALANCES:
-		var value:String = labels[kind] if kind<labels.size() else ""
+		# Cạnh số dư đã có hình đồng tiền, nên bỏ tên loại tiền đứng trước hai dấu cách như Unity.
+		var value:String = Array(labels[kind].split("  ")).back() if kind<labels.size() else ""
 		if at(BALANCES[kind]+"/Token Text").text!=value:
 			write(BALANCES[kind]+"/Token Text",value)
 		var icon:Texture2D = Money.sprite(kind,textures)
