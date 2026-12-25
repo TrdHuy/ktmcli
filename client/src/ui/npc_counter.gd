@@ -6,6 +6,8 @@ const Fit = preload("fit_text.gd")
 const Item = preload("item_box.gd")
 var grid := preload("bag_slots.gd").new(5)
 var inventory_scroll:ScrollContainer
+# Five whole columns and a bar for the rest. A cut column reads as a broken frame.
+const BAG := Rect2(650,14,680,694)
 var returns := VBoxContainer.new()
 var purse := preload("money_grid.gd").new(30)
 var sheet := {}
@@ -16,11 +18,11 @@ func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
 	returns.size_flags_horizontal = SIZE_EXPAND_FILL
 	returns.add_theme_constant_override("separation",30)
-	for row in [[Rect2(10,36,592,846),returns],[Rect2(618,14,752,680),grid]]:
+	for row in [[Rect2(10,36,592,846),returns],[BAG,grid]]:
 		var scroll := ScrollContainer.new()
 		if row[1]==grid:
 			inventory_scroll = scroll
-			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		else:
 			scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

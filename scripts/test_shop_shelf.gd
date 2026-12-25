@@ -2,6 +2,10 @@ extends "test_touch_scroll.gd"
 
 # Cửa hàng NPC: mỗi món có hình, tên, giá, hạn dùng; vuốt tới món cuối mà không chọn nhầm; tên tiệm và tên món hiện đủ.
 const Shop = preload("res://src/game/shop.gd")
+const Wallet = preload("res://src/game/wallet.gd")
+# 16:9 at two sizes, then the inner and outer screens of the Fold.
+const SCREENS := [Vector2i(1280,720),Vector2i(1920,1080),Vector2i(2504,2256),Vector2i(2316,904)]
+const RICH := [10001429,9999799,9999600,2147483647]
 const TITLE := "Tiệm Phi Phong Hồn Thạch-Kim"
 const LONGEST := "Phi Phong Hỗn Thiên Trấn Nguyên - Siêu Phàm Hi Ký - Chưa cường hóa"
 
@@ -18,7 +22,7 @@ class Field:
 		return {"capacity":36,"slots":{}}
 
 func verify():
-	for size in SIZES:
+	for size in SCREENS:
 		root.size = size
 		ui = View.new()
 		root.add_child(ui)
@@ -32,6 +36,8 @@ func verify():
 		var older := art()
 		older.erase("shop")
 		await shelf(older)
+		for images in [art(),older]:
+			await rich(images)
 		ui.free()
 		await frames()
 	print("PASS shop shelf pictures, durations, swipe to the last item, purchase and full titles")
@@ -54,6 +60,56 @@ func fits(label:Label) -> bool:
 	var wrap := label.autowrap_mode!=TextServer.AUTOWRAP_OFF
 	var extent := label.get_theme_font("font").get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,label.size.x if wrap else -1.0,points)
 	return not label.clip_text and extent.x<=label.size.x and extent.y<=label.size.y
+
+func whole(box) -> bool:
+	var points:int = box.value.get_theme_font_size("font_size")
+	var width:float = box.value.get_theme_font("font").get_string_size(box.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
+	return width<=box.value.size.x and points>=16
+
+# Every balance and price shows its last digit, and the bag never rests on a cut column.
+func rich(images:Dictionary):
+	var field := Field.new()
+	var state := session(0)
+	var labels:Array = Wallet.labels(RICH)
+	assert(labels[0].ends_with("1000 Vạn 1429"),labels[0])
+	ui.wallet(labels)
+	var data:Dictionary = Shop.counter(field,state,{})
+	data.capacity = 100
+	data.slots = {}
+	for i in 100:
+		data.slots[i] = {"source":[0,i+1,101],"name":"Món %d"%i,"id":101,"db":i+1,"count":1,"color":Color.WHITE,"icon":[1,0,0,16,16],"actions":[]}
+	data.buyback = [{"source":[0,900,101],"name":LONGEST,"id":101,"db":900,"count":1,"color":Color.WHITE,"icon":[1,0,0,16,16],"cost":"21 Ức 4748 Vạn 3647 Bạc khóa"}]
+	data.reload = true
+	ui.shop.set_inventory(data,images)
+	ui.shop.display(Shop.view(state.shop,field.items,RICH))
+	await frames()
+	assert(ui.shop.balance.text==labels[0] and whole(ui.shop.balance),"balance on the buy tab")
+	await tap(middle(ui.shop.tabs[1]))
+	await frames()
+	var counter = ui.shop.counter
+	var purse:Array = counter.purse.get_children()
+	for box in purse:
+		assert(whole(box),"balance on the sell tab: "+box.text)
+		assert(box.value.get_theme_font_size("font_size")==purse[0].value.get_theme_font_size("font_size"),"one size for four balances")
+		assert(ui.shop.board.get_global_rect().encloses(box.get_global_rect()))
+	assert(purse.map(func(box): return box.text)==[labels[2],labels[3],labels[1],labels[0]])
+	for label in counter.returns.get_child(0).find_children("*","Label",true,false):
+		assert(fits(label),"buyback text "+label.text)
+	var scroll:ScrollContainer = counter.inventory_scroll
+	var frame := scroll.get_global_rect().grow(0.5)
+	var cells:Array = counter.grid.get_children()
+	for cell in cells:
+		var box:Rect2 = cell.get_global_rect()
+		assert(frame.encloses(box) or not frame.grow(-1).intersects(box),"bag column cut at rest")
+	assert(cells.filter(func(cell): return frame.encloses(cell.get_global_rect())).size()==25)
+	assert(scroll.get_h_scroll_bar().visible,"a bar tells that the bag goes on")
+	await swipe_to_end(scroll,shown.bind(scroll,cells),Vector2(-150,0))
+	assert(frame.encloses(cells[-1].get_global_rect()),"swipe to the last bag slot")
+	ui.drain()
+	await shaky_tap(middle(cells[-1]))
+	assert(ui.drain().any(func(row): return row.get("op")=="inspect_item" and row.row[1]==100),"last bag item opens")
+	await tap(middle(ui.shop.close))
+	ui.drain()
 
 func shelf(images:Dictionary):
 	var field := Field.new()
