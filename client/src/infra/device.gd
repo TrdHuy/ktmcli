@@ -16,6 +16,7 @@ func launch() -> Launch:
 	result.reachability = reachability()
 	result.remembers = services.accounts.supported()
 	result.trace_portals = services.trace_portals()
+	result.trace_panels = OS.has_feature("qa_load_perf") and services.perf.enabled
 	var request:Dictionary = services.watch_request()
 	if request:
 		result.watch_route = request.route

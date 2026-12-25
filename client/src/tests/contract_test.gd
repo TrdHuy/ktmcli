@@ -54,12 +54,12 @@ func run():
 	check(Game.View.PANELS==Ui.PanelView.PANELS,"game và ui ghi khác nhau về bảng")
 	# Cặp kiểu file lắp ráp chép từng trường. Trường chỉ một bên có thì ghi ở đây.
 	for pair in [
-			["Scene",Game.Scene.new(),Ui.Scene.new(),["muted"],[]],
+			["Scene",Game.Scene.new(),Ui.Scene.new(),["muted","entry_blocker"],[]],
 			["Surface",Ui.Surface.new(),Game.Surface.new(),["click_ready"],["margin","trial"]],
 			["View",Game.View.new(),Ui.PanelView.new(),[],[]],
 			["Dialog",Flow.Dialog.new(),Ui.Dialog.new(),[],[]],
 			["AccountPage",Flow.AccountPage.new(),Ui.AccountPage.new(),["submit","fields"],["busy"]],
-			["Setup",Infra.Launch.new(),Flow.Setup.new(),["remembers","trace_portals"],[]],
+			["Setup",Infra.Launch.new(),Flow.Setup.new(),["remembers","trace_portals","trace_panels"],[]],
 			["Order",Game.Order.new(),Infra.Command.new(),[],[]],
 			["Load",Game.Load.new(),Infra.Job.new(),[],[]],
 			["Wanted",Game.Wanted.new(),Infra.Tiles.new(),["entrance"],[]]]:

@@ -28,6 +28,9 @@ func read_only() -> void:
 	state.watching = true
 	state.view.read_only()
 
+func trace_panels() -> void:
+	preload("panel_trace.gd").connect_to(state.view)
+
 func _input(event):
 	controls.observe(event)
 
