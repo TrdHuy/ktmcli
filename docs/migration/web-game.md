@@ -55,6 +55,8 @@ Mỗi thông điệp WebSocket chứa một hoặc nhiều bản ghi `[u8 loại
 
 Ảnh chụp trước bản ghi loại 2 có thể dài hàng trăm nghìn khung khi bot đứng yên lâu. Client áp ảnh chụp theo lát tối đa 30 ms mỗi khung hình. Với 166, client chỉ giữ giá trị cuối của mỗi role cho tới khung server kế tiếp. Với khung bot gửi lên, client chỉ giữ vị trí cuối. Client không phát hiệu ứng, chữ bay hay chuyển động của quá khứ và chỉ dựng cảnh khi nhận loại 2. Hộp thoại chờ hiện "Đang nạp trạng thái bot… <số khung> khung (<dung lượng>)".
 
+Người xem mở được Túi đồ, Nhân vật (trang bị, chỉ số, tiềm năng, danh hiệu, danh vọng) và Kỹ năng của bot (#237). Các bảng mở tại chỗ từ dữ liệu bot đã nhận, chỉ để xem: không có nút bày bán, sắp xếp, đổi bộ, cộng tiềm năng, đặt danh hiệu, sửa đồ, cộng điểm kỹ năng hay đặt phím tắt; chi tiết món không có nút thao tác. Bảng chỉ số dùng báo cáo 50001 mới nhất server gửi cho bot và không tự mở. Kênh xem của hub giữ các khung trạng thái nhân vật của cả phiên, nên người xem vào sau vẫn thấy đủ.
+
 Bài test headless `scripts/test_spectator.gd` phát lại đoạn trích `scripts/reference/spectator-wire.jsonl` qua WebSocket trên loopback. Bài test trên Chromium cần bản debug và bộ dữ liệu có bản đồ 6 và 35:
 
 ```sh

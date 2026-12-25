@@ -51,6 +51,14 @@ func _ready():
 	hidden.connect(stop)
 	set_process(false)
 
+# Chế độ khán giả: xem điểm đã cộng và còn dư, không cộng thêm.
+func read_only():
+	for row in rows:
+		row[1].hide()
+		row[2].hide()
+	accept.hide()
+	reset.hide()
+
 func start(index:int,step:int):
 	var key := Vector2i(index,step)
 	var gesture := Hover.new(0.2,true,0.05)

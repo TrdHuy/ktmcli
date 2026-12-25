@@ -615,6 +615,12 @@ func show_session(data:Dictionary):
 		elif data.phase!="creation" and not data.get("failure","").is_empty():
 			notice(data.failure)
 
+# Chế độ khán giả (#237): các bảng chỉ để xem, ẩn mọi nút thao tác lên nhân vật.
+func read_only():
+	bag.read_only()
+	profile.read_only()
+	skill_tree.read_only()
+
 func show_spectator(data:Dictionary):
 	var name:String = data.get("name","")
 	var ended:String = data.get("ended","")

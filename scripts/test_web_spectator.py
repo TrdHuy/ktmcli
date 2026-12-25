@@ -1,4 +1,4 @@
-"""Watch a synthetic bot in Chromium: a loopback WebSocket plays the dashboard records (#228)."""
+"""Watch a synthetic bot in Chromium: a loopback WebSocket plays the dashboard records (#228, #237)."""
 import argparse
 import asyncio
 from functools import partial
@@ -236,6 +236,16 @@ def watch(browser, server, dashboard, assets, evidence):
                      150000)
         assert state["spectatorNote"] == "" and state["hp"] == 180, state
         print("PASS Web spectator rejoin label, then the new 104 moves the view to map 6 at", state["x"], state["y"])
+        # #237: the bottom menu opens the bot's character panel locally, only to look.
+        # The menu may already be open; the toggle then closes it.
+        targets = wait(page, "s.spectatorTargets && (s.spectatorTargets.toggle || s.spectatorTargets.profile)", 60000)["spectatorTargets"]
+        if "profile" not in targets:
+            page.mouse.click(*targets["toggle"])
+        page.mouse.click(*wait(page, "s.spectatorTargets && s.spectatorTargets.profile", 30000)["spectatorTargets"]["profile"])
+        state = wait(page, "s.spectatorPanels.includes('profile')", 30000)
+        if evidence:
+            page.screenshot(path=str(evidence / "watch-profile.png"))
+        print("PASS Web spectator opens the character panel, panels", state["spectatorPanels"])
         dashboard.next(page)
         state = wait(page, "s.spectator.includes(arg) && s.uiIds.includes('dialog')", 30000, "Bot đã dừng")
         assert state["playing"] and state["map"] == 6, state
@@ -252,6 +262,8 @@ def watch(browser, server, dashboard, assets, evidence):
         print("PASS Web spectator sent 0 bytes, subprotocol ktm-watch with the ticket, content", doc["version"], "from window.ktmOrigin", page_origin)
     except Exception:
         print("logs", logs[-12:], "errors", errors[:5], "state", page.evaluate("window.__ktmObservation"))
+        if evidence:
+            page.screenshot(path=str(evidence / "watch-failure.png"))
         raise
     finally:
         context.close()
