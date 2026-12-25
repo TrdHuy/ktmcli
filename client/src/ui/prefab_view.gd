@@ -24,6 +24,7 @@ const RIM_SIZE := 0.18
 const SUBSTITUTE_SCALE := 0.82
 # Chữ ghi lúc chạy mà dài hơn ô thì thu nhỏ dần, không nhỏ quá mức này.
 const SMALLEST := 0.6
+const SMALLEST_ROW := 0.45                                     # một hàng không xuống dòng được nên phải thu nhỏ hơn
 const WRAP_SLACK := 3.0
 const ALIGN := {"left":HORIZONTAL_ALIGNMENT_LEFT,"center":HORIZONTAL_ALIGNMENT_CENTER,"right":HORIZONTAL_ALIGNMENT_RIGHT,
 	"fill":HORIZONTAL_ALIGNMENT_FILL,"top":VERTICAL_ALIGNMENT_TOP,"middle":VERTICAL_ALIGNMENT_CENTER,"bottom":VERTICAL_ALIGNMENT_BOTTOM}
@@ -201,7 +202,7 @@ static func origin(path:String) -> String:
 	return "/".join(Array(path.split("/")).map(func(name): return name.get_slice("@",0)))
 
 # Xếp lại một hàng hoặc cột sau khi đổi chữ, như LayoutGroup căn giữa bên trái của Unity: chữ tự xuống dòng, phần sau dời
-# theo. Dài hơn chỗ dành sẵn thì lấn lên khoảng trống phía trên (headroom), vẫn thiếu mới thu nhỏ chữ, không bỏ chữ nào.
+# theo. Cột dài hơn chỗ dành sẵn thì lấn lên khoảng trống phía trên (headroom), vẫn thiếu mới thu nhỏ chữ, không bỏ chữ nào.
 func stack(path:String,headroom:=0.0):
 	var spec:Dictionary = specs[path]
 	var axis := 0 if spec.flow.kind=="row" else 1
@@ -211,7 +212,7 @@ func stack(path:String,headroom:=0.0):
 	var sizes := parts.map(func(part): return extent_of(part,axis,shrink))
 	var above := clampf(sizes.reduce(func(sum,value): return sum+value,0.0)-room,0,headroom)
 	room += above
-	while axis==1 and shrink>SMALLEST and sizes.reduce(func(sum,value): return sum+value,0.0)>room:
+	while shrink>(SMALLEST if axis==1 else SMALLEST_ROW) and sizes.reduce(func(sum,value): return sum+value,0.0)>room:
 		shrink -= 0.05
 		sizes = parts.map(func(part): return extent_of(part,axis,shrink))
 	var at_now:float = 0.0 if axis==0 else maxf(0,(room-sizes.reduce(func(sum,value): return sum+value,0.0))/2)-above

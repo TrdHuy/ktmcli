@@ -5,6 +5,7 @@ var panel := Panel.new()
 var purse = preload("money_grid.gd").new(15,[2,3])
 var tabs := OptionButton.new()
 const Shelf = preload("token_shelf.gd")
+const Fit = preload("fit_text.gd")
 var offers := Shelf.new()
 var scroll := ScrollContainer.new()
 var textures := {}
@@ -368,10 +369,13 @@ func refresh():
 	less.disabled = amount<=1
 	coupon.icon = Shelf.atlas(picked.icon,textures) if picked else null
 	coupon.text = picked.name if picked else "Chọn phiếu giảm giá"
+	coupon.add_theme_font_size_override("font_size",Fit.points(coupon.get_theme_font("font"),coupon.text,
+		Vector2(coupon.size.x-coupon.size.y-16,INF),16,8,false))   # tên phiếu có mức giảm, không được cắt
 	details.disabled = id<0
 	Shelf.draw_price(unit,item,textures,id,not coupon_changed and id<0)
 	total_icon.texture = null if purchase.disabled else Shelf.payment_icon(item,textures)
-	total.text = "Không đủ" if purchase.disabled else "%s × %d    •    %s"%[item.name,amount,Shelf.price(item,amount,id)]
+	var bill:String = "Không đủ" if purchase.disabled else "%s × %d    •    %s"%[item.name,amount,Shelf.price(item,amount,id)]
+	Fit.fit(total,bill,16)
 	total.add_theme_color_override("font_color",Color("ff0f0f") if purchase.disabled else Color("ffdf3d"))
 
 func confirm():

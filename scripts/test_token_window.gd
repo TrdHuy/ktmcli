@@ -140,12 +140,13 @@ func catalog(driver) -> Dictionary:
 	return Store.catalog(driver.take_catalog(),goods,[0,0,1000,10],[])
 
 func run():
-	for size in [Vector2i(1280,720),Vector2i(2504,2256),Vector2i(2230,1080)]:
+	for size in [Vector2i(1280,720),Vector2i(1920,1080),Vector2i(2504,2256),Vector2i(2316,904),Vector2i(2230,1080)]:
 		root.size = size
 		await process_frame
 		old_pack()
 		await shelves()
 		await packages()
+		await numbers()
 	if failures==0:
 		print("PASS token window: old packs, full names, durations, prices, limits, pages, shops, sections, purchase and packages")
 	quit(failures)
@@ -271,3 +272,58 @@ func packages():
 	await tap(window.press(rows[1]))
 	check(ui.events.size()==1 and driver.request(ui.events[0],3)==[50200,"2024:pack.b"],"package request %s"%[ui.events])
 	ui.free()
+
+# Gói nạp lấy nguyên chữ của TokenShop.xml trên máy chủ: gói trong ảnh báo lỗi và gói có số dài nhất.
+const PACKS := [["10000 Đồng","Nạp lần đầu tặng thêm 1 vạn đồng khóa",100000],
+	["20000000 Đồng","Nạp lần đầu tặng thêm 2000 vạn Đồng khóa",200000000]]
+const DEAR := 2147483647
+
+# Mọi số tiền, số quà trong bảng cũ và khung mới đều hiện hết, kể cả số lớn nhất.
+func numbers():
+	for layout in [{},plan()]:
+		var ui = opened(layout)
+		var where := "%s, %s"%["new" if ui.window else "old",view_size()]
+		var driver := Driver.new()
+		var packs := PACKS.map(func(row): return {1:"p",2:row[0],3:row[1],4:"icon_goi_1",5:true,6:row[2]})
+		var dear := [{1:1,2:83,9:10080,12:DEAR,13:2,14:DEAR}]
+		driver.receive(50043,Proto.encode("token_shop",{1:[{1:"Đắt",2:30,3:dear,4:2,5:1}],2:[],3:packs}),{})
+		var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
+		ui.open(Store.catalog(driver.take_catalog(),ITEMS,[0,0,DEAR,DEAR],[]),{"token_Icon_Gold":sheet,"token_Icon_GoldKhoa":sheet})
+		ui.purse.wallet(["","","Đồng  21 Ức 4748 Vạn 3647","Đồng khóa  21 Ức 4748 Vạn 3647"],{"token_Icon_Gold":sheet,"token_Icon_GoldKhoa":sheet})
+		await process_frame
+		var cards := texts(ui.window.at(offers(ui)[0]) if ui.window else ui.offers.get_child(0))
+		for node in cards+texts(ui.purse if not ui.window else ui.window.at(Frame.BALANCES[2]))+texts(ui.window.at(Frame.BALANCES[3]) if ui.window else ui.purse):
+			whole(node,where)
+		check(cards.any(func(node): return "21 Ức 4748 Vạn 3647" in letters(node)),"the price is drawn, "+where)
+		ui.select(0)
+		await process_frame
+		for node in [ui.unit,ui.total]:
+			whole(node,where)
+		ui.change(3)
+		await process_frame
+		for i in PACKS.size():
+			var shown := texts(ui.window.at(ui.window.stamped[ui.window.packs][i]) if ui.window else ui.offers.get_child(i))
+			var said:String = "\n".join(shown.map(letters))
+			check(PACKS[i][0] in said and PACKS[i][1] in said and ui.catalog[3][i].amount in said,"package texts: %s, %s"%[said,where])
+			for node in shown:
+				whole(node,where)
+		ui.free()
+
+func texts(node:Node) -> Array:
+	var found := node.find_children("*","Label",true,false)+node.find_children("*","RichTextLabel",true,false)
+	return found.filter(func(item): return item.is_visible_in_tree() and letters(item)!="")
+
+func letters(node:Control) -> String:
+	return node.get_parsed_text() if node is RichTextLabel else node.text
+
+# Chữ nằm trọn trong ô của nó: không cắt ngang, không sót dòng.
+func whole(node:Control,where:String):
+	var said := "%s, %s"%[letters(node),where]
+	if node is RichTextLabel:
+		check(node.get_content_width()<=node.size.x+1 and node.get_line_count()==1,"a price on one whole line: "+said)
+		return
+	var font := node.get_theme_font("font")
+	var points := node.get_theme_font_size("font_size")
+	check(node.text_overrun_behavior==TextServer.OVERRUN_NO_TRIMMING and node.get_visible_line_count()>=node.get_line_count(),"no line is dropped: "+said)
+	if node.autowrap_mode==TextServer.AUTOWRAP_OFF:
+		check(font.get_string_size(node.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x<=node.size.x+1,"a line is as wide as its box: "+said)

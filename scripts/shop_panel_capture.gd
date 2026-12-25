@@ -29,8 +29,9 @@ func shop() -> PackedByteArray:
 	for i in 12:
 		long.append({1:100+i,2:int(names[i]),9:10080,12:123456789,13:i%4-1,14:20})
 	var packs := []
-	for i in 6:
-		packs.append({1:"pack.%d"%i,2:"Gói %d Đồng"%((i+1)*1000),3:"Tặng thêm %d%%"%(i*10),4:"icon_goi_%d"%(i+1),5:i==1,6:(i+1)*50000})
+	# Chữ của TokenShop.xml trên máy chủ, gồm gói có số dài nhất.
+	for row in [[5000,"5000 đồng"],[10000,"1 vạn đồng"],[20000,"2 vạn đồng"],[50000,"5 vạn đồng"],[10000000,"1000 vạn Đồng"],[20000000,"2000 vạn Đồng"]]:
+		packs.append({1:"pack.%d"%row[0],2:"%d Đồng"%row[0],3:"Nạp lần đầu tặng thêm %s khóa"%row[1],4:"icon_goi_%d"%(packs.size()+1),5:true,6:row[0]*10})
 	var tabs := [{1:"Khuyến Mại",2:30,3:rows,4:2},{1:"Huyền Tinh",2:31,3:long,4:2},{1:"Thường dùng",2:32,4:2},{1:"Đạo Cụ",2:33,4:2}]
 	return Proto.encode("token_shop",{1:tabs,2:[{1:"Khuyến Mại",2:34,3:rows,4:3}],3:packs})
 
