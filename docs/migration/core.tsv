@@ -9,6 +9,29 @@ client/app/flow.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 
 client/app/retained_nodes.gd	M10	ktmcli/app	TODO	-	Assets/Scripts/FSPlay/Common/DontUnloadObject.cs
 client/app/validation.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs
 client/app/check.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
+client/libs/gamedata/src/contract/assets.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/events.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/frame.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/hero.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/link.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/replies.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/update.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/watch.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/contract/world.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/module.gd	M10	ktmcli/libs	TODO	-	-
+client/libs/gamedata/src/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/contract/client.gd	M10	ktmcli/app	TODO	-	-
+client/src/contract/snapshot.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/account_page.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/accounts.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/dialog.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/flow.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/plan.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/setup.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/contract/verdict.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/module.gd	M10	ktmcli/app	TODO	-	-
+client/src/flow/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/flow/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
 client/src/game/actors/aura_timer.gd	M5	ktmcli/adapter	INTEGRATED	scripts/test_core_actor_turns.gd | ktmcore 9ae95ac | cb500b21 · native/check_runtime.sh actor_turns	-
 client/src/game/actors/character_action.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Actions.cs|Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Events.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action.cs|Assets/Scripts/FSPlay/KiemVu/Control/Component/Character/Character_Action_Process.cs
 client/src/game/actors/character_cycle.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Render/CharacterAnimation2D.cs
@@ -60,6 +83,18 @@ client/src/game/combat_intervals.gd	M7	ktmcore/gameplay	INTEGRATED	KtmAid.interv
 client/src/game/combat_run.gd	M7	ktmcore/gameplay	INTEGRATED	native/combat_run.cpp KtmCombatRun | native/check_runtime.sh combat_run · c8eb5d1e	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Logic.cs
 client/src/game/consumables.gd	M7	ktmcore/gameplay	INTEGRATED	native/supplies.cpp | native/check_runtime.sh supplies · 3994fa78	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Coroutine.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Food.cs|Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_Medicine.cs
 client/src/game/contact_pick.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/controls.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/game.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/load.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/loads.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/order.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/scene.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/simulation.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/snapshot.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/surface.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/touch.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/view.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/contract/wanted.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/conversions.gd	M9	ktmcore/gameplay	INTEGRATED	native/conversions.cpp KtmConversions | native/check_runtime.sh conversions | compare_reference conversions 670	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Conversion.cs
 client/src/game/crafting.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/crafting.cpp | tests/gameplay/crafting.cpp | QA: crafting · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_LifeSkill.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Crafting/UICrafting.cs
 client/src/game/crystals.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/crystals.cpp | tests/gameplay/crystals.cpp | QA: forge · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/CrystalStoneSynthesis/UICrystalStoneSynthesis.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipRefineToFS/UIEquipRefineToFS.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/EquipSplitCrystalStone/UISplitEquipCrystalStones.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/SplitCrystalStone/UISplitCrystalStone.cs
@@ -94,6 +129,7 @@ client/src/game/math/formula.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/Kie
 client/src/game/math/values.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Common/ConvertExt.cs
 client/src/game/merchant.gd	M9	ktmcore/gameplay	INTEGRATED	native/merchant.cpp KtmMerchant | native/check_runtime.sh merchant	Assets/Scripts/FSPlay/KiemVu/Logic/AutoFight/KTAutoFightManager_AutoSell.cs
 client/src/game/mini_tasks.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	-
+client/src/game/module.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/monster_pick.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Control/Component/Monster/Monster_Event.cs
 client/src/game/motion.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Moving.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_RoleAttributes.cs|Assets/Scripts/FSPlay/KiemVu/Logic/KTLeaderMovingManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Storyboard/KTStoryBoard_Define.cs
 client/src/game/npc_shortcut.gd	M8	ktmcore/gameplay	INTEGRATED	native/interactions.cpp KtmNpcShortcut | native/check_runtime.sh npc_shortcut · 0e85bb49	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIShortcutNPCTalk.cs
@@ -122,6 +158,8 @@ client/src/game/submission.gd	M8	ktmcore/gameplay	INTEGRATED	native/submission.c
 client/src/game/task_box.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	-
 client/src/game/tasks.gd	M8	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 1271f09 | QA: tasks · docs/migration/core-runtime.md	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Quest.cs|Assets/Tests/Editor/GameplayStateTests.cs
 client/src/game/team_cards.gd	M10	ktmcli/game	TODO	-	-
+client/src/game/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/game/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
 client/src/game/wallet.gd	M5	ktmcore/state	INTEGRATED	native/headers.cpp | native/check_runtime.sh headers · f09d81b1	-
 client/src/game/warehouse.gd	M9	ktmcore/gameplay	INTEGRATED	docs/migration/core-runtime.md · 77a3ca1 | src/gameplay/commerce.cpp | tests/gameplay/commerce.cpp | QA: commerce · docs/migration/core-runtime.md	-
 client/src/game/world/coordinates.gd	M6	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · ac23d4f | https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7766139789 | native/check_runtime.sh spatial · ktmcore a7e9d325	Assets/Scripts/FSPlay/Drawing/Point.cs|Assets/Scripts/FSPlay/Drawing/PointF.cs
@@ -178,6 +216,17 @@ client/src/infra/content/updater.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPla
 client/src/infra/content/voice.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/voice_recorder.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioRecorder.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/AudioRecorderAndPlayer.cs
 client/src/infra/content/wave_data.gd	M10	ktmcli/infra	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/WAVUtility.cs
+client/src/infra/contract/command.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/connection.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/content.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/device.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/infra.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/job.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/launch.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/observation.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/sound.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/contract/tiles.gd	M10	ktmcli/infra	TODO	-	-
+client/src/infra/module.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/channel.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md | native/check_runtime.sh service_io · ktmcore 9d698204	-
 client/src/infra/network/driver/abilities.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | native/check_runtime.sh combat_frames · ktmcore 9ae95acd	Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs
 client/src/infra/network/driver/account.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/ChangePasswordModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/LoginRep.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/RegisterRep.cs
@@ -288,7 +337,26 @@ client/src/infra/platform/saved_account.gd	M10	ktmcli/platform	TODO	-	Assets/Scr
 client/src/infra/platform/trial.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/services.gd	M10	ktmcli/infra	TODO	-	-
 client/app/main.gd	M10	ktmcli/main	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIRoleAvartaManager.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Activities.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_GameResDownload.cs|Assets/Scripts/FSPlay/MainGame.cs
+client/src/infra/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/infra/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/module.gd	M10	ktmcli/app	TODO	-	-
 client/src/object_factory.gd	M10	ktmcli/host	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Object2DFactory.cs
+client/src/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/ui/contract/account_page.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/actions.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/dialog.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/hit.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/intent.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/panel_view.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/panels.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/scene.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/screen.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/surface.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/contract/ui.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/module.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/tests/contract_test.gd	M10	ktmcli/tests	TODO	-	-
+client/src/ui/tests/criteria_test.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/activity.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/activity_results.gd	M10	ktmcli/tests	TODO	-	-
 client/tests/actor_animation.gd	M10	ktmcli/tests	TODO	-	-
@@ -796,6 +864,7 @@ scripts/test_map_tabs.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_map_tiles.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_tasks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_module_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_money_prompt.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_nearby.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_network_gate.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
