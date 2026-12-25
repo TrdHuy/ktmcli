@@ -22,7 +22,7 @@ DEST = ROOT / "out/baseline"
 MODULE_COMMIT = "3525ae5389540e778c95954f4f15a1ea810d8813"
 # Panels rebuilt on purpose after 3b. Only these files come from the second commit, which is step 3b with the pull
 # requests below merged into it. Everything else is still compared with the client of step 3b.
-PANEL_COMMIT = "ff3e0e11f217721f4b758b84d6e26b0bcd1377db"
+PANEL_COMMIT = "0b1ebdf9152e49ea817fb1590ebe88f224719c31"
 PANELS = {
     "Bảng dựng từ prefab, bàn phím (#159, #161, #179)": """scripts/legacy_main.gd
         infra/content/asset_loader.gd infra/content/panel_layouts.gd ui/prefab_view.gd ui/keyboard_lift.gd
@@ -30,6 +30,7 @@ PANELS = {
     "Nhân Vật (#161, #163)": """ui/profile.gd ui/profile_gear.gd ui/role_window.gd ui/role_details.gd
         ui/role_preview.gd ui/standing.gd ui/titles.gd""",
     "Bản Đồ (#179)": "ui/local_map.gd ui/locations.gd ui/map_window.gd ui/world_map.gd",
+    "Chấm quái trên bản đồ nhỏ (#189)": "game/radar.gd",
     "Kỳ Trân Các (#180)": "ui/tokens.gd ui/token_shelf.gd ui/token_window.gd ui/fit_text.gd",
     "Cửa hàng NPC (#175)": """game/shop.gd game/bag_items.gd ui/shop.gd ui/shop_art.gd ui/shop_shelf.gd
         ui/npc_counter.gd ui/money_box.gd ui/money_grid.gd""",

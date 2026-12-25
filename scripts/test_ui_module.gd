@@ -198,7 +198,7 @@ class Old extends "../out/truoc-module/main.gd":
 		post.world.add_child(game)
 		add_child(ui)
 		game.open(assets)
-		ui.open(assets.textures.duplicate())
+		ui.open(assets.textures.duplicate(),assets.visuals.get("panels",{}))
 		ui.startup.release()
 		started = true
 	func _process(_delta):
@@ -617,9 +617,6 @@ func begin(assets:Dictionary):
 	var shared := Data.Assets.new()
 	for key in assets:
 		shared.set(key,assets[key])
-	# main.gd cũ không biết bảng dựng từ prefab, nên hai bên cùng chạy bằng bảng cũ. Bảng mới có bài kiểm riêng.
-	shared.visuals = shared.visuals.duplicate()
-	shared.visuals.erase("panels")
 	ui.screen().open(shared)
 	for name in ["link","hero","world","events","replies"]:
 		for key in fields(frame.get(name)):
