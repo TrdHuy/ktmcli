@@ -59,7 +59,7 @@ func skills():
 			names.append(row.Name)
 	for name in names:
 		tree.build_cell({"icon":"","learned":true,"name":name,"short":"Chủ động tấn công ngoại công","bonus":0},0)
-		var labels := tree.grid.get_child(-1).get_children().filter(func(node):return node is Label)
+		var labels:Array = tree.grid.get_child(-1).get_children().filter(func(node):return node is Label)
 		assert(labels[0].text==name and whole(labels[0]) and whole(labels[1]),"skill "+name)
 	tree.free()
 
@@ -71,6 +71,8 @@ func monsters():
 		for i in MONSTERS.size():
 			face.vitals({2:MONSTERS[i],5:180+i,10:23969,11:23969},10)
 			assert(face.title.text==MONSTERS[i] and whole(face.title) and whole(face.level) and whole(face.health),"monster "+MONSTERS[i])
+			# The next name must not land on the health bar because the last one stretched the label.
+			assert(face.title.get_line_count()*face.title.get_line_height()<=31 and face.title.size.y<=36,"monster line "+MONSTERS[i])
 		face.vitals({2:"Hổ",5:5,10:1,11:1},10)
 		assert(face.title.get_theme_font_size("font_size")==(26 if player else 24),"short name keeps its size")
 		face.free()
