@@ -54,7 +54,7 @@ static func audio(root,game,services):
 	# Queue by the live actor's record, not just presence of the stale ID.
 	game.bot_headers = {13:{},12:{}}
 	game.players = {13:{"role_record":game.bot_headers[13]},12:{"role_record":{}}}
-	game.creatures = {14:{"motion":{"facing":0},"opacity":{"depth":0.0}}}
+	game.creatures = {14:{"point":Vector2.ZERO,"motion":{"facing":0},"opacity":{"depth":0.0}}}
 	game.residents = {15:{}}
 	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
