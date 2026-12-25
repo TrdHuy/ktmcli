@@ -9,6 +9,10 @@ class Capture extends Observer:
 class Boot extends "parts/client_scene.gd":
 	func watch(probe:Observer):
 		infra.device().probe = probe
+	# Phần báo trạng thái của một khung hình, không chạy game.
+	func observe():
+		if infra.device().observe_due("login" in ui.actions().screens()):
+			report()
 
 func brief_login() -> bool:
 	var scene := Boot.new()
@@ -19,11 +23,11 @@ func brief_login() -> bool:
 	scene.view.startup.release()
 	scene.view.show_session({"phase":"guest","role":0,"enabled":true})
 	assert(scene.view.form.form.login.is_visible_in_tree())
-	scene.step(0)
+	scene.observe()
 	assert(probe.ids.is_empty())
 	scene.view.form.form.hide()
 	probe.next_ms = 0
-	scene.step(0)
+	scene.observe()
 	assert("login" not in probe.ids)
 	assert(probe.sample("home",3,probe.ids,false,{},Vector2.ZERO).loading=="none")
 	scene.free()

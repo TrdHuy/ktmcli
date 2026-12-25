@@ -102,6 +102,7 @@ func check_retry_dialog(scene):
 	assert(dialog.visible and dialog.current.content=="Khác")
 	dialog.dismiss()
 	services.loading = {}
+	scene.enter_phase("playing")
 
 func change(scene,phase:String):
 	var data := {"phase":phase,"role":7,"enabled":true,"name":"Test","bonus_updates":[]}
