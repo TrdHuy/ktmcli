@@ -2191,12 +2191,8 @@ func spectate_bot(command:int,body:PackedByteArray):
 				spectator_point = Vector2(stop[2],stop[3])
 				if not catching_up:
 					steering.append({"stop":spectator_point,"direction":stop[6]})
-		45009:
-			var use = Proto.decode("c2_g_use_skill",data,[1])
-			if use!=null and not catching_up:
-				# Same as the 45010 the server would show for this role.
-				skill_events.append({1:role_id,2:use[2],3:use[1],4:use[4],5:use[5],6:false})
-				casts.append({"id":use[1],"facing":use[2],"point":Vector2(use[4],use[5]),"special":false})
+		# 45009 is only a request. The client plays the attack once, when the
+		# server's 45010 for this role arrives (Unity KTTCPSkilManager.cs:245-274).
 		50008:
 			var change = Proto.decode("c2_g_sprite_change_action",data,[4])
 			if change!=null and change[4] in [2,3,8]:
