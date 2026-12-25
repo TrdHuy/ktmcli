@@ -19,3 +19,16 @@ func _init(font_size:=23,order:=[2,3,1,0]):
 func wallet(labels:Array,textures:Dictionary):
 	for i in currencies.size():
 		get_child(i).update_amount(currencies[i],labels,textures)
+	share()
+
+func _notification(what:int):
+	if what==NOTIFICATION_RESIZED:
+		share()
+
+func share():
+	var boxes := get_children()
+	var width := (size.x-get_theme_constant("h_separation"))/columns
+	var points:int = boxes.reduce(func(least,box): return mini(least,box.points(width)),100)
+	for box in boxes:
+		box.shared = points
+		box.shrink()

@@ -70,7 +70,8 @@ func display(data:Dictionary,textures:Dictionary):
 			var button = bar.get_child(i)
 			button.display(item,textures,item.flash)
 			button.tooltip_text = item.name
-			if item.id<=0:
+			# An empty slot shows the pattern of its frame, as in the reference.
+			if item.id<=0 and not button.frames:
 				button.text = "+"
 	if data.has("options"):
 		selecting = data.slot
