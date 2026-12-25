@@ -15,8 +15,6 @@ var residents := {}
 var monsters := {}
 var stage = preload("monster_queue.gd").new()
 var changed := false
-var watch := 0
-var observed := []
 var departed_npcs := []
 var departed_points := []
 var npc_revision := 0
@@ -54,7 +52,6 @@ func mark_tasks(updates:Dictionary,previous=null):
 			area.scene_task = updates[area[4]]
 
 func clear():
-	observed.clear()
 	departed_npcs.clear()
 	departed_points.clear()
 	packs.clear()
@@ -83,8 +80,6 @@ func receive(command:int,payload:PackedByteArray,map_id:int):
 			if monster!=null:
 				monsters[monster[1]] = monster
 				stage.receive(monster)
-				if watch and monster[11]==watch:
-					observed.append(monster.duplicate())
 				changed = true
 		409,127,50040,50051:
 			var fields := payload.get_string_from_utf8().split(":")
@@ -133,7 +128,4 @@ func drain() -> Dictionary:
 	if stage.inserted:
 		snapshot.inserted = stage.inserted
 		stage.inserted = 0
-	if observed:
-		snapshot.observed = observed
-		observed = []
 	return snapshot

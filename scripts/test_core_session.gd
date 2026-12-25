@@ -4,11 +4,11 @@ extends SceneTree
 # registration / recovery pages.
 # compare: the routed calls report any C++ difference as a mismatch error.
 # native: the C++ result must equal the original GDScript decision.
-const Rules = preload("res://app/validation.gd")
+const Rules = preload("res://src/flow/validation.gd")
 const RulesOld = preload("../out/baseline/app/validation.gd")
-const Flow = preload("res://app/flow.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
 const FlowOld = preload("../out/baseline/app/flow.gd")
-const Access = preload("res://app/access.gd")
+const Access = preload("res://src/flow/access.gd")
 const AccessOld = preload("../out/baseline/app/access.gd")
 const Account = preload("res://src/infra/network/driver/account.gd")
 const AccountOld = preload("../out/baseline/infra/network/driver/account.gd")

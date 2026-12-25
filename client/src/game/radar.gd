@@ -17,7 +17,9 @@ static func role(result:Dictionary,key:String,offset:Vector2,icon:String,title,d
 	marker(result,key,offset,icon if display.map_icon else "",int(display.map_size.x),
 			display.map_color,title if display.map_name else "",0,display.map_size)
 
-static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bool,pk:bool) -> Dictionary:
+# visits: monster ID to the actor of its current visit. A walking monster gets a new
+# row every frame, so the row cannot tell a new monster from a moving one.
+static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bool,pk:bool,visits:={}) -> Dictionary:
 	if session.phase!="playing" or state.trial.actors:
 		return {}
 	var result := {"anchor":state.get("anchor",state.focus),"focus":state.focus,"rows":[],"allowed":allowed,"tasks":{},"sources":{}}
@@ -54,7 +56,7 @@ static func project(state:Dictionary,session:Dictionary,portals:Array,allowed:bo
 			continue
 		var offset := (Vector2(monster[6],monster[7])-hero)*flip
 		var key := "m%d"%monster[1]
-		result.sources[key] = monster
+		result.sources[key] = visits.get(monster[1],monster)
 		var task:int = monster.get("scene_task",0)
 		if monster.get(17,0)==10:
 			marker(result,key,offset,"NPC Minimap",100,NPC,monster.get(2,""),task)

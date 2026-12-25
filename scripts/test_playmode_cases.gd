@@ -172,7 +172,7 @@ func actions() -> bool:
 	slot.free()
 	var box := preload("res://src/ui/client_dialog.gd").new()
 	root.add_child(box)
-	var model := preload("res://app/client_dialog.gd")
+	var model := preload("res://src/flow/client_dialog.gd")
 	box.frame.decorate(ImageTexture.create_from_image(Image.create_empty(700,457,false,Image.FORMAT_RGBA8)))
 	box.layout(root.get_visible_rect().size)
 	var ok := {"op":"retry"}

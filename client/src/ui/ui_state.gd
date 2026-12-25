@@ -3,7 +3,7 @@ extends RefCounted
 
 const Data = preload("../../libs/gamedata/src/module.gd")
 const ELEMENTS := ["Metal","Wood","Water","Fire","Earth"]
-# Bảng chặn cảnh, ngoài các bảng trong nodes(). Danh sách này và BLOCKING chép từ _unhandled_input của main.gd.
+# Bảng chặn cảnh, ngoài các bảng trong nodes().
 const BLOCKING := ["bonus","level_up","enhance","signet","warehouse","submission","crystals","crafting","profile","book",
 	"shells","rounds","draw","prayer","trade","stall","shop","skills","hotkeys","tokens","guild","mail","bag","local_map",
 	"confirm","auto_panel","settings","agenda","item","inspection","team"]

@@ -1,5 +1,5 @@
 extends SceneTree
-const Main = preload("res://app/main.gd")
+const Main = preload("legacy_main.gd")
 
 func _initialize():
 	call_deferred("run")

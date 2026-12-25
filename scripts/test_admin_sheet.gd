@@ -140,7 +140,7 @@ func verify():
 	ui.sync_admin(state)
 	var batch := ui.drain()
 	assert(batch.size()==1 and batch[0].op=="submit_editor")
-	var flow = preload("res://app/flow.gd").new()
+	var flow = preload("res://src/flow/session_rules.gd").new()
 	flow.observe(state)
 	var item:Dictionary = batch[0]
 	assert(flow.decide(item)=="submit_editor")

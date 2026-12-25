@@ -3,7 +3,7 @@ extends SceneTree
 const Menu = preload("res://src/ui/top_functions.gd")
 const Proto = preload("res://src/infra/network/driver/proto.gd")
 const View = preload("res://src/ui/view.gd")
-const Flow = preload("res://app/flow.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
 const SIZE := Vector2(1280,720)
 
 func _initialize():

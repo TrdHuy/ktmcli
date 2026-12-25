@@ -30,10 +30,10 @@ class Tap extends "res://src/infra/services.gd":
 	func start_voice() -> bool:
 		return not deaf and super()
 
-	func session(watched:=0) -> Dictionary:
+	func session() -> Dictionary:
 		# Không có gói map: coi map sắp vào là map đang mở.
 		loaded_map = connection.driver.map_id
-		last = super(watched)
+		last = super()
 		return last
 
 	func perform(op:String,data:Dictionary):
@@ -228,7 +228,7 @@ func measure(tap:Tap,link):
 	const ROUNDS := 5000
 	var began := Time.get_ticks_usec()
 	for i in ROUNDS:
-		tap.session(0)
+		tap.session()
 	var table := Time.get_ticks_usec()-began
 	began = Time.get_ticks_usec()
 	for i in ROUNDS:

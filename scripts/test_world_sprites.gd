@@ -22,7 +22,7 @@ class Store extends "res://src/infra/content/cache_store.gd":
 	func path(item:Dictionary) -> String:
 		return folder.path_join(item.sha256+".zip")
 
-class Scene extends "res://app/main.gd":
+class Scene extends "legacy_main.gd":
 	func _ready():
 		set_process(false)
 		waiting = true

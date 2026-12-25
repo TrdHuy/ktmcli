@@ -192,11 +192,11 @@ func verify_inventory():
 
 func verify_prompt(client:Origin,item:Dictionary):
 	const Catalog = preload("res://src/infra/content/catalog.gd")
-	const Dialog = preload("res://app/client_dialog.gd")
+	const Dialog = preload("res://src/flow/client_dialog.gd")
 	var panel := preload("res://src/ui/client_dialog.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(1280,720))
-	var dispatcher := preload("res://app/flow.gd").new()
+	var dispatcher := preload("res://src/flow/session_rules.gd").new()
 	client.doc.loading = item.duplicate()
 	client.doc.version = "v10"
 	client.store.last.version = "v9"

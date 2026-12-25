@@ -82,6 +82,7 @@ var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
 var swipes = preload("swipe_scroll.gd").new()
+var keyboard = preload("keyboard_lift.gd").new()
 var events := []
 var network := preload("hud/ping.gd").new()
 var ready_to_play := false
@@ -115,6 +116,8 @@ func _ready():
 	add_child(swipes)
 	swipes.screen = layers
 	add_child(layers)
+	keyboard.layers = layers
+	add_child(keyboard)
 	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
 		layers.add_underlay(child)
 	for child in [radar,hud]:
@@ -309,7 +312,7 @@ func layout(view:Vector2,margin:=0.0):
 	shells.layout(view)
 	prayer.layout(view)
 	welfare.layout(view)
-	tokens.panel.position = (view-tokens.panel.size)/2
+	tokens.layout(view)
 	skill_tree.panel.position = (view-skill_tree.panel.size)/2
 	hotkeys.layout(view)
 	guild.layout(view)
@@ -317,7 +320,7 @@ func layout(view:Vector2,margin:=0.0):
 	mail.layout(view)
 	friends.layout(view)
 	book.layout(view)
-	profile.size = view
+	profile.layout(view)
 	crafting.size = view
 	rounds.layout(view)
 	draw_panel.position = (view-draw_panel.size)/2
@@ -331,7 +334,6 @@ func layout(view:Vector2,margin:=0.0):
 	crystals.position = (view-crystals.size)/2
 	submission.layout(view)
 	crafting.panel.position = (view-crafting.panel.size)/2
-	profile.panel.position = (view-profile.panel.size)/2
 	agenda.layout(view)
 	nearby.layout(view,margin)
 	monster_face.layout(view,margin)
@@ -660,7 +662,10 @@ func set_riding(riding:bool):
 	mount.tooltip_text = "Xuống ngựa" if riding else "Lên ngựa"
 	mount.text = "" if mount.icon else mount.tooltip_text
 
-func open(textures:Dictionary):
+func open(textures:Dictionary,panels:={}):
+	profile.dress(panels.get("role_info",{}))
+	local_map.dress(panels.get("local_map",{}))
+	tokens.dress(panels.get("token_shop",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))

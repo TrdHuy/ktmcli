@@ -8,6 +8,7 @@ fi
 python3 scripts/fixture.py | tee out/check.log
 python3 scripts/test_sprite_image.py | tee -a out/check.log
 python3 scripts/test_tooltip_probe.py | tee -a out/check.log
+python3 scripts/test_unity_prefab.py 2>&1 | tee -a out/check.log
 python3 scripts/test_architecture_gate.py
 python3 scripts/architecture_gate.py | tee -a out/check.log
 "$G" --headless --path client --import 2>&1 | tee out/import.log
@@ -38,5 +39,9 @@ curl --noproxy "*" --fail --silent --show-error --max-time 10 http://127.0.0.1:4
 echo "Origin probe complete"
 "$G" --headless --path client --max-fps 120 --quit-after 15000 --script app/check.gd 2>&1 | tee -a out/check.log
 grep -q '^PASS framing' out/check.log
+"$G" --headless --path client --max-fps 120 --quit-after 15000 --script "$PWD/scripts/client_field.gd" 2>&1 | tee -a out/check.log
+grep -q '^PASS live HTTP assets' out/check.log
+"$G" --headless --path client --quit-after 6000 --script "$PWD/scripts/test_flow_rules.gd" 2>&1 | tee -a out/check.log
+grep -q '^PASS session rules' out/check.log
 if grep -q 'ERROR:' out/check.log out/import.log; then exit 1; fi
 wait "$server"

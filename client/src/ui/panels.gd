@@ -1,4 +1,4 @@
-# Bảng và hộp thoại theo sự kiện: mỗi PanelView đổi thành lời gọi mà main.gd đang làm với view.gd.
+# Bảng và hộp thoại theo sự kiện: mỗi PanelView đổi thành lời gọi vào view.gd.
 extends "contract/panels.gd"
 
 const HINT_ICON := "Icon/EquipIcon1.unity3d/hoicham"
@@ -36,6 +36,9 @@ func account(page:AccountPage) -> void:
 		data.page = page.page
 	if page.back:
 		data.back = page.back
+	# Lỗi đã có hộp thoại thì không nhắc lại ở dòng chữ dưới form.
+	if page.error and view.client_dialog.visible:
+		data.dialog = true
 	view.access.render(data)
 
 # Mật khẩu vào thẳng ô nhập, không giữ ở đâu khác. Gọi khi màn đăng nhập đang mở.

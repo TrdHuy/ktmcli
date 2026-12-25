@@ -1,7 +1,7 @@
 # Module `src/infra`
 
 Trạng thái: có contract và hàm tạo. `infra.gd` lắp ráp, bốn file `connection.gd`, `content.gd`, `sound.gd`, `device.gd`
-bọc `services.gd` và các folder con. Game vẫn chạy bằng `app/main.gd` gọi thẳng `services.gd` tới bước 3b.
+bọc `services.gd` và các folder con.
 
 ## Làm gì
 

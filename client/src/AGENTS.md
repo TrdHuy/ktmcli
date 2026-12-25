@@ -1,10 +1,10 @@
 # Module `src` (gốc)
 
-Trạng thái: có contract, chưa có cài đặt. Game vẫn chạy bằng `app/main.gd` tới cuối đợt 3.
+Trạng thái: game chạy bằng module này. `client_app.gd` là file lắp ráp duy nhất.
 
 ## Làm gì
 
-`client_app.gd` (đợt 3) dựng `flow`, `ui`, `game`, `infra` và nối chúng. `app/main.gd` chỉ gọi `module.gd` của gốc.
+`client_app.gd` dựng `flow`, `ui`, `game`, `infra` và nối chúng. `app/main.gd` chỉ gọi `module.gd` của gốc.
 
 ## Contract cung cấp
 
@@ -26,12 +26,14 @@ Thứ tự này là phần của contract, vì tin trong `Frame.events` chỉ c�
 
 Trước khung đầu tiên: `infra.content().art(FIRST, app_version)` rồi `ui.screen().decorate()`, không chờ `start()`, vì hộp hỏi
 mạng có thể đứng trước nó. `Launch.trace_portals` là true thì gọi `game.trace_portals()` trước `open()`.
+`Launch.trace_panels` là true thì gọi `ui.trace_panels()`.
 
 Tin nhắn thoại: câu báo mà `sound().voice()` trả thì đưa cho `ui.panels().notice()`; tin của `sound().take_recording()` đưa
 nguyên cho `ui.panels().recording()`.
 
-Sự kiện chạm: hỏi `ui.actions().hit()` ngay trong sự kiện đó, rồi `game.controls().touch()`. `click_ready` false thì chỉ chuyển sự kiện nhấc
-tay. Đang xem bot thì không chuyển sự kiện chạm nào.
+Sự kiện chạm: hỏi `ui.actions().hit()` ngay trong sự kiện đó, rồi `game.controls().touch()`. `click_ready` false (có bảng
+đang mở) thì vẫn chuyển cú nhấn với `where = CONTROL`, và cú nhấc với `WORLD` đổi thành `CONTROL`; không chuyển sự kiện kéo.
+Nhờ đó ngón đã nhấn trên bảng rồi kéo ra ngoài không bị hiểu là chạm vào cảnh. Đang xem bot thì không chuyển sự kiện chạm nào.
 
 Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_only()` trước khi kiểm nội dung, gọi
 `infra.connection().watch()` ngay sau bước 2.
@@ -50,5 +52,7 @@ Chế độ khán giả: `Plan.spectate` thì gọi `game.watch()` và `ui.read_
 - `tests/criteria_test.gd`: tiêu chí xong. Tự chạy khi `module.gd` có `make()`.
 - Chạy: `godot --headless --path client --script "$PWD/scripts/test_module_contracts.gd"`. Thêm `KTM_CRITERIA=1` để xem
   module còn thiếu gì.
+- `scripts/test_client_app.gd` so cả client với `scripts/legacy_main.gd` (`main.gd` trước đợt 3b): cùng tin, cùng cử chỉ, so
+  lệnh gửi ra, hộp thoại, bảng và cây nút. Phần chơi cần `out/http/v2`; `KTM_APP_SHOTS=<folder>` lưu ảnh hai bên.
 
 Đổi `contract/` phải qua PR riêng và owner duyệt (docs/architecture.md §3).

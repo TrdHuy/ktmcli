@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Access = preload("res://app/access.gd")
+const Access = preload("res://src/flow/access.gd")
 const Form = preload("res://src/ui/account/login/access.gd")
 const Dialog = preload("res://src/ui/client_dialog.gd")
 
@@ -55,7 +55,7 @@ func check_villages():
 	await session.perform("login",{"user":"mock","password":"mock"})
 	assert(session.phase=="creation" and driver.villages.is_empty())
 	var state := session.snapshot()
-	var message := preload("res://app/client_dialog.gd").session(state.phase,state.failure,state.failure_title)
+	var message := preload("res://src/flow/client_dialog.gd").session(state.phase,state.failure,state.failure_title)
 	assert(message.title=="Lỗi" and message.content.contains("danh sách tân thủ thôn"))
 	var popup := Dialog.new()
 	root.add_child(popup)
@@ -140,7 +140,7 @@ func check_back(command:int,from_servers:bool):
 		session.perform("login",{"user":"mock","password":"mock"})
 	await driver.requested
 	assert(session.phase=="authenticating" and driver.login_wait=="role_list_sent")
-	var flow := preload("res://app/flow.gd").new()
+	var flow := preload("res://src/flow/session_rules.gd").new()
 	flow.observe({"phase":session.phase})
 	for action in ["role_back","role_exit"]:
 		assert(not flow.decide({"op":action}))

@@ -26,10 +26,20 @@ var back := Button.new()
 var cross := Button.new()
 var canvas_size := CANVAS
 var selected := -1
+# Khung dựng từ prefab, null khi dùng kiểu cũ. Có khung thì bảng này chỉ phủ vùng bản đồ và kéo được như Unity.
+var window
+var scroll := preload("local_scroll.gd").new()
+var clipper := Control.new()
+var surface := Control.new()
 
 func _ready():
 	set_process(false)
 	hide()
+	clipper.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(clipper)
+	surface.mouse_filter = MOUSE_FILTER_IGNORE
+	surface.draw.connect(draw_page)
+	clipper.add_child(surface)
 	add_child(land)
 	land.text = "Lãnh thổ"
 	land.add_theme_font_size_override("font_size",20)
@@ -75,8 +85,52 @@ func _ready():
 	back.size = Vector2(152,54)
 	back.pressed.connect(open_area.bind(-1))
 
+func repaint():
+	queue_redraw()
+	surface.queue_redraw()
+
+func dress(frame_view):
+	window = frame_view
+	clipper.clip_contents = true
+	scroll.cover = true
+	for node in [back,cross,land]:
+		node.modulate = Color.TRANSPARENT
+		node.mouse_filter = MOUSE_FILTER_IGNORE
+
+# Đặt vào vùng bản đồ của tab đang mở.
+func place(region:Rect2,list:Rect2,scale_factor:float):
+	var fresh := size!=region.size
+	position = region.position
+	size = region.size
+	clipper.size = size
+	popup.size = Vector2(minf(620,size.x-32),220)
+	popup.position = (size-popup.size)/2
+	legend.position = list.position-position
+	legend.size = list.size
+	scroll.factor = scale_factor
+	scroll.frame = Rect2(Vector2.ZERO,size)
+	if fresh or not is_equal_approx(factor,scale_factor*scroll.zoom):
+		center()
+
+# Mở trang mới thì đưa nơi đang đứng vào giữa khung nhìn, không có thì để góc dưới trái như Unity.
+func center():
+	var focus := Vector2.ZERO
+	for spot in spots:
+		if spot.get("id",-1)==catalog.get("current",0) and not spot.has("npc"):
+			focus = spot.point
+	scroll.center_on(canvas_size,focus,canvas_size)
+	follow_scroll()
+
+func follow_scroll():
+	factor = scroll.factor*scroll.zoom
+	frame = scroll.content
+	repaint()
+
 func layout(view:Vector2):
+	if window:
+		return
 	size = view
+	surface.size = view
 	popup.size = Vector2(minf(620,view.x-32),220)
 	popup.position = (view-popup.size)/2
 	factor = minf((view.x-80)/canvas_size.x,(view.y-185)/canvas_size.y)
@@ -84,7 +138,7 @@ func layout(view:Vector2):
 	back.position = Vector2(24,15)
 	legend.position = Vector2(16,frame.position.y)
 	legend.size = Vector2(clampf(frame.position.x-32,100,260),frame.size.y)
-	queue_redraw()
+	repaint()
 
 func hide_detail():
 	selected_node = -1
@@ -108,13 +162,17 @@ func clear_territory():
 		row.queue_free()
 	territory.load_nodes({"maps":{},"colonies":{}},[])
 	dispute.stop()
-	set_process(false)
+	set_process(window!=null and visible)
 
 func _process(delta:float):
-	dispute.advance(delta)
-	queue_redraw()
+	if dispute.playing:
+		dispute.advance(delta)
+		repaint()
+	if window and scroll.advance(delta):
+		follow_scroll()
 
 func dismiss():
+	scroll.cancel()
 	clear_territory()
 	events.clear()
 	background.disable()
@@ -133,6 +191,7 @@ func display(data:Dictionary,art:Dictionary):
 func bind_background(fallback:Vector2):
 	background.enable(images,page.ImageFileName)
 	canvas_size = background.extent(fallback)
+	scroll.cancel()
 	layout(size)
 
 func query():
@@ -144,8 +203,10 @@ func query():
 	land.hide()
 	# The static nodes are available before the server replies with ownership.
 	populate([],false)
+	if window:
+		center()
 	events.append({"op":"territories"})
-	queue_redraw()
+	repaint()
 
 func populate(rows:Array,received:=true):
 	if selected!=-3 or not visible:
@@ -177,7 +238,7 @@ func populate(rows:Array,received:=true):
 		spots.append({"point":territory.spots[id].point,"node":id})
 	if received:
 		print("TERRITORY_MAP ",spots.size())
-	queue_redraw()
+	repaint()
 
 func open_cross():
 	clear_territory()
@@ -192,7 +253,9 @@ func open_cross():
 		spots.append({"point":Vector2(row.IconPosX,row.IconPosY),"name":row.MapName,
 			"icon":row.IconName,"type":int(row.Type),"id":int(row.NPCMapCode),"npc":int(row.NPCID)})
 	print("CROSS_PAGE ",spots.size())
-	queue_redraw()
+	if window:
+		center()
+	repaint()
 
 func open_area(id:int):
 	clear_territory()
@@ -208,7 +271,7 @@ func open_area(id:int):
 	spots.clear()
 	if page.is_empty():
 		background.disable()
-		queue_redraw()
+		repaint()
 		return
 	bind_background(CANVAS)
 	for row in page.get("Areas",[]):
@@ -221,7 +284,9 @@ func open_area(id:int):
 		var name:String = catalog.maps.get(str(int(row.MapCode)),{}).get("Name","Chưa rõ")
 		spots.append({"point":Vector2(row.IconPosX,row.IconPosY),"name":"Đến "+name})
 	print("WORLD_PAGE ",id," entries=",spots.size())
-	queue_redraw()
+	if window:
+		center()
+	repaint()
 
 func project(point:Vector2) -> Vector2:
 	return frame.position+Vector2(point.x,canvas_size.y-point.y)*factor
@@ -247,15 +312,34 @@ func select_at(point:Vector2):
 		events.append({"op":"world_travel","destination":chosen.id})
 
 func _gui_input(event):
+	if window:
+		pan(event)
+		return
 	if event is InputEventScreenTouch and event.pressed and frame.has_point(event.position):
 		select_at(event.position)
 		accept_event()
 
+# Kéo để xem quanh bản đồ, chạm mà không kéo thì chọn.
+func pan(event:InputEvent):
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			scroll.begin(event.index,event.position)
+		elif event.index==scroll.pointer and scroll.release(event.index,event.position,event.canceled):
+			select_at(event.position)
+		accept_event()
+	elif event is InputEventScreenDrag and event.index==scroll.pointer:
+		scroll.drag(event.index,event.position,get_viewport().get_screen_transform().get_scale())
+		follow_scroll()
+		accept_event()
+
 func _draw():
-	draw_rect(Rect2(Vector2.ZERO,size),Color("0b141d"))
+	if not window:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("0b141d"))
+
+func draw_page():
 	if page.is_empty() or not background.texture:
 		return
-	draw_texture_rect(background.texture,frame,false)
+	surface.draw_texture_rect(background.texture,frame,false)
 	var font := ThemeDB.fallback_font
 	for spot in spots:
 		var at := project(spot.point)
@@ -269,16 +353,16 @@ func _draw():
 			var icon:Texture2D = images.get(spot.icon)
 			if icon:
 				var extent := icon.get_size()*factor
-				draw_texture_rect(icon,Rect2(at-extent/2,extent),false)
+				surface.draw_texture_rect(icon,Rect2(at-extent/2,extent),false)
 			if not spot.has("npc") and catalog.current==spot.id:
-				draw_arc(at,32*factor,0,TAU,40,Color("ffea68"),3,true)
+				surface.draw_arc(at,32*factor,0,TAU,40,Color("ffea68"),3,true)
 			at.y += 42*factor
 		elif spot.has("area"):
-			draw_rect(Rect2(at-Vector2(66,21)*factor,Vector2(132,42)*factor),Color("271a0ed9"))
+			surface.draw_rect(Rect2(at-Vector2(66,21)*factor,Vector2(132,42)*factor),Color("271a0ed9"))
 			at.y += 9*factor
 		var origin := at-Vector2(font.get_string_size(spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x/2,0)
-		draw_string_outline(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,5,Color.BLACK)
-		draw_string(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,tint)
+		surface.draw_string_outline(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,5,Color.BLACK)
+		surface.draw_string(font,origin,spot.name,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,tint)
 
 func draw_node(at:Vector2,node:Dictionary):
 	var kind:int = node.kind
@@ -287,12 +371,12 @@ func draw_node(at:Vector2,node:Dictionary):
 	var span:Vector2 = territory.SIZES[kind]*factor
 	var rect := Rect2(at+territory.OFFSETS[kind]*factor-span/2,span)
 	if kind>=4:
-		draw_rect(rect,Color.RED)
+		surface.draw_rect(rect,Color.RED)
 	else:
 		var icon:Texture2D = images.get("colony-"+territory.ICONS[kind])
 		if icon:
-			draw_texture_rect(icon,rect,false,node.color)
+			surface.draw_texture_rect(icon,rect,false,node.color)
 	if effects and kind in [3,4]:
 		# Frame 791-3 in the shared MainUI sheet.
 		var radius := Vector2(30,30)*factor
-		draw_texture_rect_region(effects,Rect2(at-radius,radius*2),Rect2(160,400,80,80),Color(1,0,0,dispute.alpha))
+		surface.draw_texture_rect_region(effects,Rect2(at-radius,radius*2),Rect2(160,400,80,80),Color(1,0,0,dispute.alpha))

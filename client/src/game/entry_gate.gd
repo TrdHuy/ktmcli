@@ -1,5 +1,4 @@
 # Cổng chờ cảnh đủ hình khi vào map: che màn tới khi nhân vật và quái trong khung nhìn đã có ảnh.
-# Bản thay thế actors/map_entry.gd, hiện chỉ app/main.gd dùng; đợt 3b xóa bản đó khi main.gd thôi dùng.
 extends RefCounted
 
 const INITIAL_MS := 350

@@ -10,7 +10,7 @@ class Refused extends "res://src/infra/network/driver/session.gd":
 			await refused
 		return false
 
-class Scene extends "res://app/main.gd":
+class Scene extends "legacy_main.gd":
 	func _ready():
 		infra.connection.driver.free()
 		infra.connection.driver = Refused.new()
