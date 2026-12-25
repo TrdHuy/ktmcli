@@ -1,8 +1,8 @@
-extends "res://infra/network/driver/guild.gd"
+extends "guild.gd"
 
 const FORMS := {50101:"guild_infomation",50102:"guild_member_data",50105:"guild_vote_info",
 	50106:"office_rank_info",50109:"territory_info",50114:"guild_change_slogan",50115:"guild_share_info"}
-var core = preload("res://infra/network/driver/core_groups.gd").new(&"KtmGuild","GUILD")
+var core = preload("core_groups.gd").new(&"KtmGuild","GUILD")
 
 func clear():
 	core.clear()

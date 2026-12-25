@@ -12,7 +12,7 @@ const RANK := 50076
 const GUILD_LAND := 50109
 const TERRITORIES := 50123
 
-var spinner := preload("res://ui/frame_strip.gd").new()
+var spinner := preload("frame_strip.gd").new()
 var hint := Label.new()
 var waiting := 0
 
@@ -32,7 +32,7 @@ func layout(view:Vector2):
 	if size==view or view.x<=0 or view.y<=0:
 		return
 	size = view
-	var factor := preload("res://ui/loading_bar.gd").scale_for(view)
+	var factor := preload("loading_bar.gd").scale_for(view)
 	spinner.size = Vector2(150,150)*factor
 	spinner.position = (view-spinner.size)/2
 	hint.scale = Vector2.ONE*factor

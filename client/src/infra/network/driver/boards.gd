@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const OPTIONS := {20:50064,21:50081,50:50124}
 const TYPES := {50064:"song_jin_battle_ranking_info",50081:"faction_pvp_ranking_info",50124:"guild_war_report"}
 

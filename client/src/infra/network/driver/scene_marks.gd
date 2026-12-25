@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 static var scene_events_core := KtmSceneEvents.new()
 const COMMAND = 50009
 var pending := []

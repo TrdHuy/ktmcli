@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Sync = preload("res://infra/content/browser_storage.gd")
-const Notice = preload("res://ui/download_notice.gd")
+const Sync = preload("res://src/infra/content/browser_storage.gd")
+const Notice = preload("res://src/ui/download_notice.gd")
 
-class FakeUpdate extends "res://infra/content/updater.gd":
+class FakeUpdate extends "res://src/infra/content/updater.gd":
 	var attempts := 0
 	signal completed(ok:bool)
 	func synchronize_storage():

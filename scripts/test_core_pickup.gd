@@ -3,7 +3,7 @@ extends SceneTree
 # Combat pickup from ktmcore gameplay/pickup Pickup against the GDScript
 # record: the scan clock, attempted packs, full bags, the radius, crystal,
 # equipment and other item rules, and the nearest acceptable drop.
-const Pickup = preload("res://game/pickup.gd")
+const Pickup = preload("res://src/game/pickup.gd")
 const PickupOld = preload("../out/baseline/game/pickup.gd")
 const RUNS := 300
 const STEPS := 60

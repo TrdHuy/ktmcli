@@ -4,13 +4,13 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var chat = preload("res://ui/chat.gd").new()
-	var people = preload("res://ui/people.gd").new()
-	var guild = preload("res://ui/guild.gd").new()
-	var family = preload("res://ui/family_editor.gd").new()
-	var box = preload("res://ui/message_box.gd").new()
-	var filter = preload("res://ui/ignored_items.gd").new()
-	var stall = preload("res://ui/stall_name.gd").new()
+	var chat = preload("res://src/ui/chat.gd").new()
+	var people = preload("res://src/ui/people.gd").new()
+	var guild = preload("res://src/ui/guild.gd").new()
+	var family = preload("res://src/ui/family_editor.gd").new()
+	var box = preload("res://src/ui/message_box.gd").new()
+	var filter = preload("res://src/ui/ignored_items.gd").new()
+	var stall = preload("res://src/ui/stall_name.gd").new()
 	var fields := [chat,people,guild,family,box,filter,stall]
 	for field in fields:
 		root.add_child(field)

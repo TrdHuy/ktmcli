@@ -1,6 +1,6 @@
 extends Node
-var driver = preload("res://infra/network/driver/session.gd").new()
-var bag_requests := preload("res://infra/network/driver/core_bag_request.gd").new()
+var driver = preload("driver/session.gd").new()
+var bag_requests := preload("driver/core_bag_request.gd").new()
 # Internal steps write state. An outside write to phase (a test or host
 # restore) is passed to the core as an override.
 var state := "guest"
@@ -17,7 +17,7 @@ var life := KtmLifecycle.new()
 
 func _ready():
 	# QA bridge builds check the shared result table once at startup.
-	preload("res://infra/network/driver/result_codes.gd").verify()
+	preload("driver/result_codes.gd").verify()
 	add_child(driver)
 
 # The core tracks the phase from the same outcomes. Read it after every step.
@@ -226,7 +226,7 @@ func spectator_view(data:Dictionary):
 func perform(op:String,data:Dictionary):
 	if spectating:
 		return
-	const Modify = preload("res://infra/network/driver/bag_modify.gd")
+	const Modify = preload("driver/bag_modify.gd")
 	if op in ["use_items","warehouse"] and data.has("item") and not Modify.current(data.item,driver.character):
 		return
 	match op:

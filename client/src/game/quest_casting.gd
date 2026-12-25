@@ -1,4 +1,4 @@
-extends "res://game/casting.gd"
+extends "casting.gd"
 static var quest_casting_core := KtmQuestCasting.new()
 
 # The delayed cast belongs to one quest and one concrete monster, even when

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Pickup = preload("res://game/pickup.gd")
+const Pickup = preload("pickup.gd")
 var pickup = Pickup.new()
 var approach := -1
 var target_row:Dictionary = {}
@@ -8,7 +8,7 @@ var blocked_until := 0
 var labels := []
 var selling := false
 var headers := {}
-const WorldClick = preload("res://game/input/world_click.gd")
+const WorldClick = preload("input/world_click.gd")
 static var loot_core := KtmLoot.new()
 var touches := {}
 

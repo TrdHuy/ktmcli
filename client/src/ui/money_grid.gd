@@ -1,6 +1,6 @@
 extends GridContainer
 
-const Box = preload("res://ui/money_box.gd")
+const Box = preload("money_box.gd")
 var currencies := []
 
 func _init(font_size:=23,order:=[2,3,1,0]):

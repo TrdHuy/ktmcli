@@ -1,8 +1,8 @@
 extends Control
 
 const COLORS := [Color("b2bac9"),Color("ffd869"),Color("88e8b2")]
-const ListPanel = preload("res://ui/slot_list.gd")
-const Card = preload("res://ui/recharge_card.gd")
+const ListPanel = preload("slot_list.gd")
+const Card = preload("recharge_card.gd")
 var cells := []
 var sheet:Texture2D
 var opened := false
@@ -46,7 +46,7 @@ static func entries(goods:String,items:Dictionary,icons:Dictionary,textures:Dict
 			texture = AtlasTexture.new()
 			texture.atlas = textures["items%d"%int(box[0])]
 			texture.region = Rect2(box[1],box[2],box[3],box[4])
-		var reward := preload("res://ui/item_box.gd").reward(id,count,item)
+		var reward := preload("item_box.gd").reward(id,count,item)
 		reward.label = "%s ×%d"%[item.Name,count]
 		reward.icon = texture
 		result.append(reward)
@@ -114,7 +114,7 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 		footer.text = "[center]Phúc lợi này chưa được mở![/center]"
 		return
 	for row in view.rows:
-		var cell := preload("res://ui/daily_slot.gd").new()
+		var cell := preload("daily_slot.gd").new()
 		strip.add_child(cell)
 		var options := entries(row.goods,items,{},{})
 		for option in options:

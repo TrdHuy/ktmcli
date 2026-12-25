@@ -1,7 +1,7 @@
 extends HBoxContainer
 
-const Item = preload("res://ui/item_box.gd")
-const Format = preload("res://ui/recharge.gd")
+const Item = preload("item_box.gd")
+const Format = preload("recharge.gd")
 var icon := Item.new()
 var caption := Label.new()
 var cost := Label.new()

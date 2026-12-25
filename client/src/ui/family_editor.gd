@@ -22,7 +22,7 @@ func enforce_limit():
 		set_caret_column(get_line(get_caret_line()).length())
 
 func normalized() -> String:
-	return preload("res://ui/text_input.gd").normalize(limited(text))
+	return preload("text_input.gd").normalize(limited(text))
 
 func _gui_input(event:InputEvent):
 	if event is InputEventKey and event.pressed and event.keycode in [KEY_ENTER,KEY_KP_ENTER]:

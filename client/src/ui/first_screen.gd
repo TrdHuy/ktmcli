@@ -1,6 +1,6 @@
 extends Control
 
-const Bar = preload("res://ui/loading_bar.gd")
+const Bar = preload("loading_bar.gd")
 var art := {}
 var backdrop := TextureRect.new()
 var logo := TextureRect.new()

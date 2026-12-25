@@ -1,7 +1,7 @@
 extends ColorRect
 
 # Pending requests belong to the role that opened this sheet.
-const ArtButton = preload("res://ui/sprite_button.gd")
+const ArtButton = preload("sprite_button.gd")
 const SIZE := Vector2(1588,999)
 const UNAVAILABLE := "Phiên bản này chưa hỗ trợ lệnh GM."
 const EMPTY := "Chưa nhập lệnh GM!!!"

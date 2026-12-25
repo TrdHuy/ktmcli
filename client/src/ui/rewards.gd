@@ -48,7 +48,7 @@ func _process(dt:float):
 	var item := take(dt)
 	if item.is_empty():
 		return
-	var hint := preload("res://ui/reward_hint.gd").new()
+	var hint := preload("reward_hint.gd").new()
 	add_child(hint)
 	hint.present(item,textures,size)
 	print("ITEM_HINT amount=",item.count)

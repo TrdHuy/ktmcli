@@ -1,9 +1,9 @@
 extends Panel
 
-const ItemBox = preload("res://ui/item_box.gd")
+const ItemBox = preload("item_box.gd")
 var events := []
-var purse = preload("res://ui/money_grid.gd").new(13)
-var inventory := preload("res://ui/bag_slots.gd").new(4,66.0)
+var purse = preload("money_grid.gd").new(13)
+var inventory := preload("bag_slots.gd").new(4,66.0)
 var offer := GridContainer.new()
 var received := GridContainer.new()
 var scroll := ScrollContainer.new()
@@ -16,7 +16,7 @@ var change := Button.new()
 var confirm := Button.new()
 var finish := Button.new()
 var cancel := Button.new()
-var popup := preload("res://ui/number_popup.gd").new()
+var popup := preload("number_popup.gd").new()
 var dialog = popup.dialog
 var available := 0
 var state := {}

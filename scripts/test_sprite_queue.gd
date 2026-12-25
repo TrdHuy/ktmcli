@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Field = preload("res://src/game/field.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 const Wire = preload("res://tests/social_wire.gd")
-const Spells = preload("res://game/spells.gd")
+const Spells = preload("res://src/game/spells.gd")
 const STUN := {2:6,3:2.0,4:1}
 const CLEAR := {2:6,3:0.0,4:0}
 var game := Field.new()

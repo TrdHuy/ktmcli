@@ -22,14 +22,14 @@ class SettingNumber extends Button:
 			value = clampi(number,min_value,max_value)
 			text = str(value)
 
-var numbers := preload("res://ui/number_popup.gd").new()
+var numbers := preload("number_popup.gd").new()
 var selected_number:SettingNumber
 var events := []
 var launch := Button.new()
 var panel := Panel.new()
 var pages := []
 var buttons := []
-var headers := preload("res://ui/tab_panel.gd").new()
+var headers := preload("tab_panel.gd").new()
 var fields := []
 var draft := {}
 var arrows := []

@@ -1,6 +1,6 @@
-extends "res://infra/network/driver/lua_dialog.gd"
+extends "lua_dialog.gd"
 
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Layouts = preload("layouts.gd")
 const INPUT := {50005:"g2_c_lua_npcdialog",50030:"g2_c_lua_item_dialog"}
 const OUTPUT := {50006:"c2_g_lua_npcdialog",50031:"c2_g_lua_item_dialog"}
 

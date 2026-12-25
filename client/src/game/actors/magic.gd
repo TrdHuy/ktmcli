@@ -9,14 +9,14 @@ const EXPLOSION_SECONDS := 0.5
 const FLIGHT_LIMIT := 200
 const EXPLOSION_LIMIT := 200
 const AURA_LIMIT := 200
-const Fx = preload("res://game/actors/effect_state.gd")
+const Fx = preload("effect_state.gd")
 
 var clips := {}
 var pending := {}
 var running := []
 var motion := []
 var auras := {}
-var aura_timer := preload("res://game/actors/aura_timer.gd").new()
+var aura_timer := preload("aura_timer.gd").new()
 var sounds := {}
 var voices := {}
 var epoch := 0

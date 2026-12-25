@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Charts = preload("res://infra/network/driver/boards.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Proto = preload("proto.gd")
+const Charts = preload("boards.gd")
+const Layouts = preload("layouts.gd")
 enum Draw { ACCEPT, IGNORE, SHORT, MISSING }
 var codec:RefCounted
 var messages_codec:RefCounted

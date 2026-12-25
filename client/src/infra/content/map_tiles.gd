@@ -1,5 +1,5 @@
 extends RefCounted
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Buffers = preload("browser_buffers.gd")
 
 # Keep compressed WebP data for the moving window, not sixty GPU textures.
 var slots := []

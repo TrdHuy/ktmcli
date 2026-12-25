@@ -10,7 +10,7 @@ var points:Label
 var apply := Button.new()
 var keys := Button.new()
 var close := Button.new()
-var prompt := preload("res://ui/decision_popup.gd").new()
+var prompt := preload("decision_popup.gd").new()
 var cells := []
 var events := []
 var sheet:Texture2D

@@ -1,6 +1,6 @@
 extends Control
 
-const Card = preload("res://ui/recharge_card.gd")
+const Card = preload("recharge_card.gd")
 const NAMES := {1:"Nạp lần đầu",27:"Nạp ngày",38:"Tích nạp",39:"Tích tiêu"}
 var hints := {}
 var buttons := {}
@@ -13,7 +13,7 @@ func _ready():
 		var button := Card.new()
 		add_child(button)
 		buttons[activity] = button
-		var hint := preload("res://ui/activity_hint.gd").new()
+		var hint := preload("activity_hint.gd").new()
 		hint.hide()
 		button.add_child(hint)
 		hints[activity] = hint

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const LIFETIME_MS := 60000
 
 var catalog := {}

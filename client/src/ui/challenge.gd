@@ -1,6 +1,6 @@
 extends ColorRect
 
-const ChallengeTime = preload("res://ui/account/login/challenge_time.gd")
+const ChallengeTime = preload("account/login/challenge_time.gd")
 var picture := TextureRect.new()
 var time_left := Label.new()
 var choices := HBoxContainer.new()

@@ -1,10 +1,10 @@
 extends RefCounted
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Buffers = preload("browser_buffers.gd")
 const HUD := ["Joytick","Joytick_Click","Male_1","Avarta_Class","Background_Level","Bottom_Icon_KyNang","Bottom_Icon_NhanVat","Bottom_Icon_TuiDo"]
 const ACTIONS := ["FreeNormalStand","FreeWalk","FreeRun","FreeAttack","MeleeWNormalStand","MeleeWWalk","MeleeWRun","MeleeWCut"]
 var terrain := ZIPReader.new()
 var visible := {}
-var map_tiles := preload("res://infra/content/map_tiles.gd").new()
+var map_tiles := preload("map_tiles.gd").new()
 
 func texture(zip:ZIPReader,key:String,entries:Dictionary={}):
 	var image := Image.new()
@@ -190,7 +190,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	if data.journal.is_empty():
 		return {}
 	await report_group(progress,6)
-	data.sounds = await preload("res://infra/content/actor_animation.gd").new().load_sounds(terrain)
+	data.sounds = await preload("actor_animation.gd").new().load_sounds(terrain)
 	if data.sounds.is_empty():
 		return {}
 	data.visuals = visuals(Buffers.read(terrain,"visuals.json"))

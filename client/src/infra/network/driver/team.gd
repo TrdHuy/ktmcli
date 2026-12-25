@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const LIMIT := 6
 var id := -1
 var leader := -1

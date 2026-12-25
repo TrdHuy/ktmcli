@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Countdown = preload("res://ui/countdown.gd")
+const Countdown = preload("countdown.gd")
 
 static func duration(seconds:int) -> String:
 	return Countdown.display(seconds)

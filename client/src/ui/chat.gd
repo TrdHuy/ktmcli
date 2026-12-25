@@ -4,9 +4,9 @@ const NAMES := ["Hệ thống","Hệ thống","Bang hội","Gia tộc","Đội n
 const CHANNELS := [5,4,6,2,3,8,10,9,7]
 var events := []
 const CHAT_COLORS := ["fd58fd","fd58fd","feb07c","b67cfe","a072fe","bdfffe","fef472","fe9a9a","5dfd6b","f561e1","9cff38"]
-var preview := preload("res://ui/mini_chat.gd").new()
+var preview := preload("mini_chat.gd").new()
 var panel := Panel.new()
-var lines := preload("res://ui/rich_text.gd").new()
+var lines := preload("rich_text.gd").new()
 var filters := OptionButton.new()
 var channel := Button.new()
 var selected_channel := 5
@@ -17,7 +17,7 @@ var recipient := LineEdit.new()
 var confirm := Button.new()
 var close_picker := Button.new()
 var close := Button.new()
-var popup := preload("res://ui/decision_popup.gd").new()
+var popup := preload("decision_popup.gd").new()
 var hide_stickers := Button.new()
 var displayed := []
 var target := Label.new()
@@ -40,7 +40,7 @@ var remaining := 0.0
 var locate := Button.new()
 var send := Button.new()
 
-var voice = preload("res://ui/voice_chat.gd").new()
+var voice = preload("voice_chat.gd").new()
 var numeric_voice_tag := RegEx.create_from_string('<link="VoiceChat_([0-9]+)">')
 var voice_tag := RegEx.create_from_string('<link="VoiceChat_([a-zA-Z0-9_]{1,128})">')
 
@@ -152,7 +152,7 @@ func toggle_picker():
 	picker.show()
 
 static func normalize(text:String) -> String:
-	return preload("res://ui/text_input.gd").normalize(text)
+	return preload("text_input.gd").normalize(text)
 
 func confirm_private():
 	var name_to := normalize(recipient.text)

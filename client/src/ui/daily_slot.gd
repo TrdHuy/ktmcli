@@ -1,14 +1,14 @@
 extends Control
 
-const Card = preload("res://ui/recharge_card.gd")
-const Item = preload("res://ui/item_box.gd")
+const Card = preload("recharge_card.gd")
+const Item = preload("item_box.gd")
 const SIZE := 76.0
 
 var row := {}
 var prizes := []
 var preview := Button.new()
 var title := Label.new()
-var progress := preload("res://ui/progress_text.gd").new()
+var progress := preload("progress_text.gd").new()
 var mark := TextureRect.new()
 var taken := Label.new()
 var effect := TextureRect.new()
@@ -16,7 +16,7 @@ var tiles := []
 var state := -1
 var frame := 0
 var elapsed := 0.0
-var reel := preload("res://ui/slot_simulation.gd").new()
+var reel := preload("slot_simulation.gd").new()
 
 func _init():
 	reel.rounds = 5

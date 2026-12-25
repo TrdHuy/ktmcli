@@ -1,11 +1,11 @@
 extends Node2D
-const Coordinates = preload("res://game/world/coordinates.gd")
+const Coordinates = preload("coordinates.gd")
 var mask := PackedByteArray()
 var zones := PackedByteArray()
 var side := 1024
 var extent := Vector2i(744,334)
 var search_area := Vector2i(745,745)
-var layers = preload("res://game/world/map_layers.gd").new()
+var layers = preload("map_layers.gd").new()
 var positions := {}
 var tiles := {}
 

@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Coordinates = preload("res://game/world/coordinates.gd")
+const Coordinates = preload("world/coordinates.gd")
 
-const Click = preload("res://game/input/world_click.gd")
+const Click = preload("input/world_click.gd")
 const BOX := Click.CREATURE_BOX
 
 var touches := {}

@@ -1,8 +1,8 @@
 extends RefCounted
 
-var residents = preload("res://game/actors/resident_opacity.gd").new()
+var residents = preload("resident_opacity.gd").new()
 var units := []
-var portals = preload("res://game/actors/portals.gd").new()
+var portals = preload("portals.gd").new()
 var clips := {}
 var unavailable := {}
 var pending := ""
@@ -11,9 +11,9 @@ var moving := {}
 var fallen := {}
 var previous := {}
 var live := false
-const Timers = preload("res://game/actors/timers.gd")
+const Timers = preload("timers.gd")
 var watching := {}
-const Player = preload("res://game/actors/monster_player.gd")
+const Player = preload("monster_player.gd")
 static var crowd_core := KtmCrowd.new()
 var players := {}
 var tick := 0

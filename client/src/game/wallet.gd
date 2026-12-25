@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Format = preload("res://game/tasks.gd")
+const Format = preload("tasks.gd")
 static var headers_core := KtmHeaders.new()
 const NAMES := ["Bạc khóa","Bạc","Đồng","Đồng khóa"]
 

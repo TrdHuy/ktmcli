@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Offline extends "res://infra/content/updater.gd":
+class Offline extends "res://src/infra/content/updater.gd":
 	signal continue_read
 	var document := {}
 	var hold := false
@@ -17,12 +17,12 @@ class Offline extends "res://infra/content/updater.gd":
 			await continue_read
 		return [snapshot]
 
-class Store extends "res://infra/content/cache_store.gd":
+class Store extends "res://src/infra/content/cache_store.gd":
 	var folder := ""
 	func path(item:Dictionary) -> String:
 		return folder.path_join(item.sha256+".zip")
 
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	func _ready():
 		set_process(false)
 		waiting = true

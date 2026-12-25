@@ -1,6 +1,6 @@
 extends Control
 
-const Bar = preload("res://ui/loading_bar.gd")
+const Bar = preload("loading_bar.gd")
 const STARTING := "Đang tải dữ liệu, xin chờ giây lát..."
 const READING := "Đang đọc dữ liệu, xin đợi giây lát..."
 const CONFIG := "Tải xuống dữ liệu hoàn tất..."
@@ -12,7 +12,7 @@ var config_logo:Texture2D:
 			queue_redraw()
 var textures := {}
 var download_art := {}
-var caption := preload("res://ui/atlas_image.gd").new()
+var caption := preload("atlas_image.gd").new()
 const CAPTIONS := [Vector2(-588,129),Vector2(255.5,129),Vector2(-588,226)]
 var downloading := true
 var current := 0

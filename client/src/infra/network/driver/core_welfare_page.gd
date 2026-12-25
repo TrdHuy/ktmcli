@@ -1,7 +1,7 @@
-extends "res://infra/network/driver/welfare.gd"
+extends "welfare.gd"
 
-const Monthly = preload("res://infra/network/driver/monthly.gd")
-const Bonuses = preload("res://infra/network/driver/bonuses.gd")
+const Monthly = preload("monthly.gd")
+const Bonuses = preload("bonuses.gd")
 const LAYOUTS := {541:"every_day_on_line_event",543:"seven_days_login",553:"total_day_login_series",634:"level_up_gift_config"}
 var bridge:RefCounted
 var awake := false

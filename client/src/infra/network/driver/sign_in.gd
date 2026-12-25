@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Account = preload("res://infra/network/driver/account.gd")
+const Account = preload("account.gd")
 static var session_core := KtmSession.new()
 const CONNECT := "Không thể đăng nhập. Hãy kiểm tra kết nối mạng."
 const FAILED := "Đăng nhập thất bại, vui lòng thử lại sau."

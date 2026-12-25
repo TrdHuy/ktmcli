@@ -1,4 +1,4 @@
-extends "res://infra/network/driver/link.gd"
+extends "link.gd"
 
 # Chế độ khán giả. Trang host cấp route ws:// hoặc wss:// và vé xem. Link
 # chỉ nhận: mỗi bản ghi là [u8 loại][u32 LE độ dài][nội dung]. Mọi lệnh ghi

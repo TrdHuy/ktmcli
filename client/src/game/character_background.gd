@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Display = preload("res://game/actors/character_display.gd")
-const Relations = preload("res://game/relations.gd")
-const Opacity = preload("res://game/actors/opacity.gd")
+const Display = preload("actors/character_display.gd")
+const Relations = preload("relations.gd")
+const Opacity = preload("actors/opacity.gd")
 const INTERVAL := Opacity.INTERVAL
 var samples := {}
 var serial := 0

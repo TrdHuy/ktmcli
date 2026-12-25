@@ -3,7 +3,7 @@ extends SceneTree
 # Floating combat text from ktmcore gameplay/feedback against the GDScript
 # hits: bursts per target, the 100 ms interval, full pools, leaders, monsters
 # that die or leave, actors forgotten by the scene and turn order.
-const Hits = preload("res://game/hits.gd")
+const Hits = preload("res://src/game/hits.gd")
 const HitsOld = preload("../out/baseline/game/hits.gd")
 const RUNS := 80
 const STEPS := 300

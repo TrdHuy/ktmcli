@@ -2,7 +2,7 @@ extends Range
 
 # Keep the displayed value until the caller accepts the separate number prompt.
 var button := Button.new()
-var popup := preload("res://ui/number_popup.gd").new()
+var popup := preload("number_popup.gd").new()
 var dialog = popup.dialog
 
 func _ready():

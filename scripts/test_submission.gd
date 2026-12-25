@@ -1,11 +1,11 @@
 extends SceneTree
 
-const Form = preload("res://ui/submission.gd")
-const Card = preload("res://ui/item_details.gd")
-const Rating = preload("res://game/item_details.gd")
-const Model = preload("res://game/submission.gd")
-const Packet = preload("res://infra/network/driver/submission.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Form = preload("res://src/ui/submission.gd")
+const Card = preload("res://src/ui/item_details.gd")
+const Rating = preload("res://src/game/item_details.gd")
+const Model = preload("res://src/game/submission.gd")
+const Packet = preload("res://src/infra/network/driver/submission.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	verify.call_deferred()

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 static var roles_core := KtmRoles.new()
 const FALLBACK := "LastServerInfoID"
 var preferences := ConfigFile.new()

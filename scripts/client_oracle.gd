@@ -2,8 +2,8 @@ extends RefCounted
 
 # Synthetic fixture producer only. Replay the recorded random bytes to compare
 # ciphertext exactly without invoking Windows or overwriting reference data.
-const Envelope = preload("res://infra/network/driver/legacy_envelope.gd")
-const Bundle = preload("res://infra/content/legacy_bundle.gd")
+const Envelope = preload("res://src/infra/network/driver/legacy_envelope.gd")
+const Bundle = preload("res://src/infra/content/legacy_bundle.gd")
 
 static func compare(spec:Dictionary) -> bool:
 	if spec.get("synthetic",[]).size()!=4 or spec.cases.size()!=10:

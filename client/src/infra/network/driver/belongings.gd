@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Direct = preload("res://infra/network/driver/direct.gd")
+const Proto = preload("proto.gd")
+const Direct = preload("direct.gd")
 
 static func add(role:Dictionary,event:Dictionary) -> Dictionary:
 	if role.is_empty() or role[1]!=event[1] or event[2]<0 or event[7]!=0:

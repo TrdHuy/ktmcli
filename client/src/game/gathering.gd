@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Registry = preload("res://game/actors/scene_objects.gd")
+const Registry = preload("actors/scene_objects.gd")
 static var gathering_core := KtmGathering.new()
 
 var text := ""

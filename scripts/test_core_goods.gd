@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Direct = preload("res://infra/network/driver/direct.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Direct = preload("res://src/infra/network/driver/direct.gd")
 const Frames = preload("res://tests/social_wire.gd")
 
 func delta(action:int,db:int,slot:int,site:int,count:int) -> PackedByteArray:
@@ -10,8 +10,8 @@ func delta(action:int,db:int,slot:int,site:int,count:int) -> PackedByteArray:
 
 func _initialize():
 	await process_frame
-	preload("res://tests/auto_inventory.gd").run(root,preload("res://game/field.gd"),preload("res://game/merchant.gd"),
-		preload("res://infra/network/session.gd"))
+	preload("res://tests/auto_inventory.gd").run(root,preload("res://src/game/field.gd"),preload("res://src/game/merchant.gd"),
+		preload("res://src/infra/network/session.gd"))
 	var d := Driver.new()
 	check_orders(d.bag_updates)
 	check_inventory(d.bag_updates)
@@ -101,8 +101,8 @@ func _initialize():
 	quit()
 
 func check_orders(driver):
-	const Forge = preload("res://infra/network/driver/forge.gd")
-	const Submission = preload("res://infra/network/driver/submission.gd")
+	const Forge = preload("res://src/infra/network/driver/forge.gd")
+	const Submission = preload("res://src/infra/network/driver/submission.gd")
 	for code in Forge.COMMANDS:
 		for stones in [[],[7,8]]:
 			var order := {"command":code,"item":2,"currency":3,"kind":4,"recipe":5,"product":6,"stones":stones}
@@ -144,10 +144,10 @@ func check_crafting(job):
 
 
 func check_inventory(core):
-	const Sale = preload("res://infra/network/driver/auto_sale.gd")
-	const Modify = preload("res://infra/network/driver/bag_modify.gd")
-	const Equip = preload("res://infra/network/driver/equip_change.gd")
-	var requests := preload("res://infra/network/driver/core_bag_request.gd").new()
+	const Sale = preload("res://src/infra/network/driver/auto_sale.gd")
+	const Modify = preload("res://src/infra/network/driver/bag_modify.gd")
+	const Equip = preload("res://src/infra/network/driver/equip_change.gd")
+	var requests := preload("res://src/infra/network/driver/core_bag_request.gd").new()
 	for slot in [-1,0,16,17,99,100,116,117]:
 		for binding in [0,1]:
 			var row := {1:2,2:4,3:slot,4:0,7:0,9:5,10:binding,11:8,14:{2:"a"}}

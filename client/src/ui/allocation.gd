@@ -4,13 +4,13 @@ var events := []
 var stats := {}
 var base := {}
 var available := 0
-var popup := preload("res://ui/decision_popup.gd").new()
+var popup := preload("decision_popup.gd").new()
 var delta := [0,0,0,0]
 var remaining := Label.new()
 var rows := []
 var accept:Button
 var reset:Button
-const Hover = preload("res://ui/hover.gd")
+const Hover = preload("hover.gd")
 var presses := {}
 
 func button(title:String,x:int,y:int,width:int=120) -> Button:

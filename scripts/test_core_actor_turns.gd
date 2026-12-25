@@ -7,7 +7,7 @@ class MotionProbe:
 
 func check_state_pass():
 	super.check_state_pass()
-	const Script = preload("res://game/actors/conditions.gd")
+	const Script = preload("res://src/game/actors/conditions.gd")
 	var actual := Field.Conditions.new()
 	var expected := Script.new()
 	var motion := MotionProbe.new()
@@ -28,7 +28,7 @@ func check_state_pass():
 		expected.advance(1.0/60)
 		assert(actual.active==expected.active and actual.elapsed==expected.elapsed)
 	assert(not actual.active)
-	var fx = preload("res://game/actors/magic.gd").new()
+	var fx = preload("res://src/game/actors/magic.gd").new()
 	fx.aura({1:5,3:9,4:10,5:250,7:1},10,60)
 	fx.overlays({},false,0.25,false,{}, {5:Vector2.ZERO},{5:true})
 	assert(fx.auras.size()==1)

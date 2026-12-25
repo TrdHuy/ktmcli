@@ -1,4 +1,4 @@
-extends "res://ui/upgrade_list.gd"
+extends "upgrade_list.gd"
 
 var effect := TextureRect.new()
 var elapsed := -1.0

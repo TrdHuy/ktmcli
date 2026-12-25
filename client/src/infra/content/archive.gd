@@ -1,5 +1,5 @@
 extends RefCounted
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Buffers = preload("browser_buffers.gd")
 
 # Archives come from verified packs. Only extract to a new staging directory.
 const SLICE := 256*1024

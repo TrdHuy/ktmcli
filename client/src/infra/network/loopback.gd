@@ -1,5 +1,5 @@
 extends Node
-const Channel = preload("res://infra/network/channel.gd")
+const Channel = preload("channel.gd")
 
 func exchange() -> bool:
 	var endpoint := StreamPeerTCP.new()

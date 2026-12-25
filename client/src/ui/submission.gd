@@ -1,7 +1,7 @@
 extends Control
 
-const Box = preload("res://ui/item_box.gd")
-const Markup = preload("res://ui/hud/markup.gd")
+const Box = preload("item_box.gd")
+const Markup = preload("hud/markup.gd")
 
 var events := []
 var panel := Panel.new()
@@ -10,7 +10,7 @@ var description := RichTextLabel.new()
 var detail := RichTextLabel.new()
 var code := LineEdit.new()
 var bag := ScrollContainer.new()
-var cells := preload("res://ui/bag_slots.gd").new()
+var cells := preload("bag_slots.gd").new()
 var placed := Control.new()
 var equipment:Box
 var message_box := TextureRect.new()
@@ -55,7 +55,7 @@ func _ready():
 		slot(placed,Vector2(index%5,floori(index/5.0))*155,index)
 	equipment = slot(panel,Vector2(352.73,415.5),-1)
 	for i in 4:
-		var label = preload("res://ui/money_box.gd").new(24)
+		var label = preload("money_box.gd").new(24)
 		place(panel,label,Rect2(847 if i in [1,2] else 1205,760 if i>=2 else 842,337,60))
 		funds.append(label)
 

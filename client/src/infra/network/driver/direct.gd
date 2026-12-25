@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const WIDTH := {"use_item":3,"allocate":5,"item_delta":8}
 
 static var codec := KtmProtobufCodec.new()

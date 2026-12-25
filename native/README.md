@@ -2,7 +2,7 @@
 
 [Kiểm kê](../docs/migration/core.md) · [Cách tích hợp](../docs/migration/core-runtime.md) · [Epic ktmcore](https://github.com/TrdHuy/ktmcore/issues/1)
 
-Game luôn dùng ktmcore. Thư viện C++20 nằm ở `external/ktmcore`, lớp nối với Godot nằm trong thư mục này và dùng godot-cpp 10.0.1 (API 4.7). `client/infra/platform/ktmcore/ktmbridge.gdextension` khai báo thư viện cho từng nền tảng. File nhị phân không commit, nên phải build trước khi mở editor, chạy test hoặc xuất bản.
+Game luôn dùng ktmcore. Thư viện C++20 nằm ở `external/ktmcore`, lớp nối với Godot nằm trong thư mục này và dùng godot-cpp 10.0.1 (API 4.7). `client/src/infra/platform/ktmcore/ktmbridge.gdextension` khai báo thư viện cho từng nền tảng. File nhị phân không commit, nên phải build trước khi mở editor, chạy test hoặc xuất bản.
 
 ```sh
 git submodule update --init --recursive
@@ -10,7 +10,7 @@ export G=/duong/dan/Godot_v4.7.2-stable_linux.x86_64
 bash native/build.sh linux
 ```
 
-Cần Godot 4.7.2, Python 3, CMake 3.22 trở lên, Ninja và trình biên dịch C++20. `native/build.sh` đặt thư viện vào `client/infra/platform/ktmcore/` và ghi `client/.godot/extension_list.cfg`. Khi build cho nền tảng khác, build Linux trước để editor nạp được script lúc xuất.
+Cần Godot 4.7.2, Python 3, CMake 3.22 trở lên, Ninja và trình biên dịch C++20. `native/build.sh` đặt thư viện vào `client/src/infra/platform/ktmcore/` và ghi `client/.godot/extension_list.cfg`. Khi build cho nền tảng khác, build Linux trước để editor nạp được script lúc xuất.
 
 | Nền tảng | Cần có | Lệnh |
 |---|---|---|

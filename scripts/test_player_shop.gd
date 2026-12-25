@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Shop = preload("res://game/shop.gd")
-const Driver = preload("res://infra/network/driver/stalls.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Stalls = preload("res://ui/stalls.gd")
+const Shop = preload("res://src/game/shop.gd")
+const Driver = preload("res://src/infra/network/driver/stalls.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Stalls = preload("res://src/ui/stalls.gd")
 const CATALOG := {"37":{"Name":"Tea","Price":4,"IsEquip":false,"BindType":0,"IconBundleDir":"cup","Icon":"tea"}}
 const GOODS := [{1:55,2:37,3:-1,4:0,9:7,10:0,11:2},{1:56,2:37,3:-1,4:0,9:2,10:1,11:5}]
 const LISTING := {1:7,2:9,4:"Shop",5:[{1:60,2:37,3:-1,4:0,9:2,10:0},{1:61,2:37,3:-1,4:0,9:5,10:0},
@@ -12,7 +12,7 @@ const LISTING := {1:7,2:9,4:"Shop",5:[{1:60,2:37,3:-1,4:0,9:2,10:0},{1:61,2:37,3
 var panel := Stalls.new()
 var driver := Driver.new()
 var tips := []
-var rating := preload("res://game/rating.gd").new()
+var rating := preload("res://src/game/rating.gd").new()
 
 func _initialize():
 	call_deferred("verify")

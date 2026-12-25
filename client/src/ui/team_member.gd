@@ -1,8 +1,8 @@
-extends "res://ui/sprite_button.gd"
+extends "sprite_button.gd"
 
-const COLORS = preload("res://ui/contact_row.gd").COLORS
+const COLORS = preload("contact_row.gd").COLORS
 
-class Standing extends "res://ui/role_preview.gd":
+class Standing extends "role_preview.gd":
 	func preview_area() -> Rect2:
 		return Rect2(0,0,280,355)
 

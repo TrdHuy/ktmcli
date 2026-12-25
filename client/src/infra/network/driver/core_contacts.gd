@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Friends = preload("res://infra/network/driver/friends.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Friends = preload("friends.gd")
+const Proto = preload("proto.gd")
 enum Notice { NONE, ADDED, MISSING, FULL, REMOVED, DECLINED, INVITED }
 
 var bridge := KtmContacts.new()

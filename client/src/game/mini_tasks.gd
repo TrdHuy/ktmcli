@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Text = preload("res://game/task_box.gd")
+const Text = preload("task_box.gd")
 
 static func upcoming(row:Dictionary,level:int,names:Dictionary,maps:Dictionary,groups:Dictionary) -> Dictionary:
 	var id := int(row.get("SourceNPC",-1))

@@ -1,13 +1,13 @@
 extends Control
 
-const Contact = preload("res://ui/contact_row.gd")
-const SpriteButton = preload("res://ui/sprite_button.gd")
+const Contact = preload("contact_row.gd")
+const SpriteButton = preload("sprite_button.gd")
 const TAB_IMAGES := [["Btn_Haohuu","Btn_Haohuu_Active"],["Btn_Chan","Btn_Chan_Active"],["btn_kethu","btn_kethu_active"]]
 var portraits := {}
 var textures := {}
-var pending = preload("res://ui/friend_requests.gd").new()
+var pending = preload("friend_requests.gd").new()
 var total := 0
-var popup = preload("res://ui/contact_menu.gd").new()
+var popup = preload("contact_menu.gd").new()
 var launch := Button.new()
 var panel := Panel.new()
 var lines := VBoxContainer.new()

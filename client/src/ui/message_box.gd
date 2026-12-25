@@ -184,7 +184,7 @@ func reply(ok:bool):
 		value = str(maxi(low,mini(high,edit.text.to_int())))
 	if ok and details[2]==2:
 		value = RegEx.create_from_string("<[a-zA-Z/].*?>").sub(edit.text,"",true)
-		value = preload("res://ui/text_input.gd").normalize(value)
+		value = preload("text_input.gd").normalize(value)
 		if value.is_empty():
 			warning = "Hãy nhập giá trị!"
 			return

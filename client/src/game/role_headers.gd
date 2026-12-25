@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Background = preload("res://game/character_background.gd")
+const Background = preload("character_background.gd")
 static var headers_core := KtmHeaders.new()
 const DANGER := Background.Display.DANGER
 const ENEMY := Background.Display.ENEMY

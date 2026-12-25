@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MapPoints = preload("res://game/world/map_points.gd")
+const MapPoints = preload("world/map_points.gd")
 
 # The book uses the selected definition and completion history. The compact
 # tracker, in contrast, resolves the next task or the active progress counter.

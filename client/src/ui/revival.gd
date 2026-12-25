@@ -1,7 +1,7 @@
 extends ColorRect
 
-const Markup = preload("res://ui/hud/markup.gd")
-const Countdown = preload("res://ui/countdown.gd")
+const Markup = preload("hud/markup.gd")
+const Countdown = preload("countdown.gd")
 
 var panel := Panel.new()
 var notice := RichTextLabel.new()

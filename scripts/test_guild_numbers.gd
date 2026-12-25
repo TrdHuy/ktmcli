@@ -12,7 +12,7 @@ func tap(control:Control):
 		root.push_input(mouse,true)
 
 func verify():
-	var ui := preload("res://ui/guild.gd").new()
+	var ui := preload("res://src/ui/guild.gd").new()
 	root.add_child(ui)
 	ui.show()
 	ui.layout(root.get_visible_rect().size)

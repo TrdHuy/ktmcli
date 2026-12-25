@@ -7,7 +7,7 @@ var sheet := {}
 var changed := false
 var sent_lock := false
 var sent_done := false
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 var bridge := KtmTrade.new()
 
 func clear():

@@ -1,6 +1,6 @@
 extends Panel
 
-const Table = preload("res://ui/guild_table.gd")
+const Table = preload("guild_table.gd")
 var heading := Label.new()
 var rows := Table.new()
 var vote := Button.new()

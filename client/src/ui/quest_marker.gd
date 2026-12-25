@@ -3,7 +3,7 @@ extends RefCounted
 const PREFIX := [0,1001,1022,1002,1023,1003,1024]
 
 # Both local and mini map sprites use a 20-frame, two-second loop.
-var timing := preload("res://ui/sprite_timing.gd").new()
+var timing := preload("sprite_timing.gd").new()
 
 func _init():
 	restart()

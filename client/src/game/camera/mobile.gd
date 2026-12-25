@@ -7,8 +7,8 @@ class SceneLayer extends CanvasLayer:
 		if custom_viewport and custom_viewport!=get_viewport():
 			custom_viewport = get_viewport()
 
-const Volume = preload("res://game/camera/volume.gd")
-const VOLUME_FILTER = preload("res://game/camera/volume.gdshader")
+const Volume = preload("volume.gd")
+const VOLUME_FILTER = preload("volume.gdshader")
 var preset := 0
 var world := SceneLayer.new()
 var output:TextureRect
@@ -47,7 +47,7 @@ func build(dimensions:Array,plan:Dictionary):
 		target.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		if i>0:
 			target.add_child(buffers[i-1])
-			var filter := sheet(buffers[i-1],VOLUME_FILTER if plan else preload("res://game/camera/blur.gdshader"))
+			var filter := sheet(buffers[i-1],VOLUME_FILTER if plan else preload("blur.gdshader"))
 			if plan:
 				Volume.setup(filter.material,plan,i,buffers,mobile)
 			target.add_child(filter)
@@ -58,7 +58,7 @@ func build(dimensions:Array,plan:Dictionary):
 		output = sheet(buffers.back(),VOLUME_FILTER)
 		Volume.setup(output.material,plan,buffers.size(),buffers,mobile)
 	else:
-		output = sheet(buffers.front(),preload("res://game/camera/bloom.gdshader"))
+		output = sheet(buffers.front(),preload("bloom.gdshader"))
 		output.material.set_shader_parameter("filtered",buffers.back().get_texture())
 	add_child(output)
 	move_child(world,-1)

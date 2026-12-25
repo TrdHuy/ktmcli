@@ -1,5 +1,5 @@
 extends RefCounted
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 
 static func open(code:int,body:PackedByteArray) -> Dictionary:
 	var gear := code==50079

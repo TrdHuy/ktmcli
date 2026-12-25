@@ -1,11 +1,11 @@
 extends RefCounted
 
-const Registry = preload("res://game/actors/scene_objects.gd")
+const Registry = preload("actors/scene_objects.gd")
 
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("combat_intervals.gd")
 
 var check_at := 0
-var gather = preload("res://game/gathering.gd").new()
+var gather = preload("gathering.gd").new()
 var ignored := {}
 var target := -1
 var deadline := 0

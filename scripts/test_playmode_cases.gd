@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Travel = preload("res://game/world/travel.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Updates = preload("res://infra/network/driver/updates.gd")
-const Hunt = preload("res://game/hunt.gd")
+const Travel = preload("res://src/game/world/travel.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Updates = preload("res://src/infra/network/driver/updates.gd")
+const Hunt = preload("res://src/game/hunt.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -68,9 +68,9 @@ func portals() -> bool:
 		[100,2710,1130,120,0,Travel.Action.WALK],[1,-1,-1,50,50,Travel.Action.ITEM]]:
 		var link := [22,55,row[1],row[2],0,0,row[0]]
 		assert(Travel.action(link,Vector2(row[1]+row[3],row[2]+row[4]))==row[5])
-	var route := preload("res://game/world/itinerary.gd").new()
+	var route := preload("res://src/game/world/itinerary.gd").new()
 	var graph := Travel.new({"items":{},"sets":[],"common":[[22,55,10,10,0,0,100]]})
-	var bag := preload("res://game/inventory.gd").new()
+	var bag := preload("res://src/game/inventory.gd").new()
 	route.entering(0,73)
 	assert(not route.loading)
 	route.path = [47,52]
@@ -102,7 +102,7 @@ func portals() -> bool:
 	return true
 
 func awards() -> bool:
-	var driver := preload("res://infra/network/driver/session.gd").new()
+	var driver := preload("res://src/infra/network/driver/session.gd").new()
 	driver.role_id = 73
 	var item := {1:73,2:73001,3:781,5:1,8:1,9:"1900-01-01 12$00$00"}
 	driver.inventory_frame(130,Proto.encode("add_goods_data",item))
@@ -124,11 +124,11 @@ func awards() -> bool:
 	return true
 
 func milestones() -> bool:
-	var calendar := preload("res://game/calendar.gd")
+	var calendar := preload("res://src/game/calendar.gd")
 	for args in [[5,20,true],[5,59,true],[5,60,false],[7,20,false]]:
 		var warning := calendar.warning({"ID":args[0],"LevelJoin":60,"MsgTips":""},args[1],true)
 		assert(("yêu cầu cấp 60" in warning)==args[2])
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.tables = {"maps":{}}
 	game.role_level = 41
@@ -154,7 +154,7 @@ func verify():
 	quit()
 
 func actions() -> bool:
-	var slot := preload("res://ui/item_box.gd").new()
+	var slot := preload("res://src/ui/item_box.gd").new()
 	root.add_child(slot)
 	var clicks := []
 	slot.pressed.connect(func(): clicks.append(true))
@@ -170,7 +170,7 @@ func actions() -> bool:
 	slot.pressed.emit()
 	assert(clicks.size()==1)
 	slot.free()
-	var box := preload("res://ui/client_dialog.gd").new()
+	var box := preload("res://src/ui/client_dialog.gd").new()
 	root.add_child(box)
 	var model := preload("res://app/client_dialog.gd")
 	box.frame.decorate(ImageTexture.create_from_image(Image.create_empty(700,457,false,Image.FORMAT_RGBA8)))

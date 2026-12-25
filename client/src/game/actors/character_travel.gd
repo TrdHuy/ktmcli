@@ -7,7 +7,7 @@ const RUN := 3
 const SIT := 8
 const SIT_DELAY := 0.2
 
-const Trail = preload("res://game/actors/sprite_trail.gd")
+const Trail = preload("sprite_trail.gd")
 var trail:Trail
 var sampled_pose := ""
 var waiting := false

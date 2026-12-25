@@ -44,7 +44,7 @@ func validate_input(input:String):
 		caret_column = before.length()
 
 static func normalize(value:String) -> String:
-	return preload("res://ui/text_input.gd").normalize(value)
+	return preload("text_input.gd").normalize(value)
 
 func submit() -> Dictionary:
 	# Unity warns only before normalization. Whitespace alone leaves the form open.

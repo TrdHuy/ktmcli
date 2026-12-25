@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Http = preload("res://infra/network/driver/http_task.gd")
-const Voice = preload("res://infra/network/driver/voice_service.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
+const Http = preload("res://src/infra/network/driver/http_task.gd")
+const Voice = preload("res://src/infra/network/driver/voice_service.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
 
 class FakeRequest extends Node:
 	signal request_completed(result:int,status:int,headers:PackedStringArray,data:PackedByteArray)

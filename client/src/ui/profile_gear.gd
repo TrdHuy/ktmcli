@@ -1,4 +1,4 @@
-extends "res://ui/role_preview.gd"
+extends "role_preview.gd"
 
 var reserve := CheckButton.new()
 var state := {}
@@ -6,7 +6,7 @@ var identity:Label
 var faction:Label
 var scores:Label
 var pictures := {}
-var prompt = preload("res://ui/advertise_item.gd").new()
+var prompt = preload("advertise_item.gd").new()
 
 func _ready():
 	var background := StyleBoxFlat.new()

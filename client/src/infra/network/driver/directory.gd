@@ -2,7 +2,7 @@ extends RefCounted
 
 var bridge := KtmRoles.new()
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const STATES := {4:"Tốt",3:"Bận",2:"Đầy",1:"Bảo trì"}
 var groups := []
 var by_id := {}

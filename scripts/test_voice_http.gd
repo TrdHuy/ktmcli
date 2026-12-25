@@ -1,12 +1,12 @@
 extends SceneTree
 
-const Services = preload("res://infra/services.gd")
-const Chat = preload("res://ui/chat.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Services = preload("res://src/infra/services.gd")
+const Chat = preload("res://src/ui/chat.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
 const PUSH := "http://127.0.0.1:4321/upload"
 const PULL := "http://127.0.0.1:4321/download"
 
-class Capture extends "res://infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver/session.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
@@ -38,7 +38,7 @@ class FakeRequest extends Node:
 	func finish():
 		request_completed.emit(data.result,200,PackedStringArray(),data.response)
 
-class Offline extends "res://infra/network/driver/voice_service.gd":
+class Offline extends "res://src/infra/network/driver/voice_service.gd":
 	var data := {"count":0,"result":HTTPRequest.RESULT_SUCCESS,"response":PackedByteArray([8,1])}
 	func new_voice_request() -> Node:
 		var http := FakeRequest.new()

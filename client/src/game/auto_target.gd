@@ -1,11 +1,11 @@
 extends RefCounted
 
-const Registry = preload("res://game/actors/scene_objects.gd")
+const Registry = preload("actors/scene_objects.gd")
 
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("combat_intervals.gd")
 
-const Casting = preload("res://game/casting.gd")
-const Relations = preload("res://game/relations.gd")
+const Casting = preload("casting.gd")
+const Relations = preload("relations.gd")
 static var battle_core := KtmBattle.new()
 
 var attacker := -1

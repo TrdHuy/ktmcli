@@ -1,4 +1,4 @@
-extends "res://ui/target_face.gd"
+extends "target_face.gd"
 
 var element := Label.new()
 var check_at := 0

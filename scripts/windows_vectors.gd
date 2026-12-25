@@ -1,9 +1,9 @@
 extends RefCounted
 
 # Only loaded by QA probes. Neither the original settings nor the vectors are exported.
-const Bundle = preload("res://infra/content/legacy_bundle.gd")
+const Bundle = preload("res://src/infra/content/legacy_bundle.gd")
 
-const Envelope = preload("res://infra/network/driver/legacy_envelope.gd")
+const Envelope = preload("res://src/infra/network/driver/legacy_envelope.gd")
 
 static func matches(sample:Array, spec:Dictionary) -> bool:
 	var raw := Envelope.decrypt(Marshalls.base64_to_raw(sample[0]),spec)

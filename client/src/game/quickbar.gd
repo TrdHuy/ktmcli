@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Equipment = preload("res://game/equipment.gd")
+const Equipment = preload("equipment.gd")
 
 static func basic(skills:Dictionary,category:int) -> int:
 	# The skill tree may still match a weapon when the hand entry is absent.

@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Spells = preload("res://game/spells.gd")
-const Motion = preload("res://game/motion.gd")
+const Field = preload("res://src/game/field.gd")
+const Spells = preload("res://src/game/spells.gd")
+const Motion = preload("res://src/game/motion.gd")
 const STUN := {"monster":42,"condition":{2:6,3:2.0,4:1}}
 const CLEAR := {"monster":42,"condition":{2:6,3:0.0,4:0}}
 const HIT := {"monster":42,"spell":22,"special":false,"point":Vector2(50,100),"direction":3,"speed":0}

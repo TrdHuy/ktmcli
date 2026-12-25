@@ -1,5 +1,5 @@
 extends RefCounted
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Buffers = preload("browser_buffers.gd")
 
 # Only the browser player splits uncached local animation loads across frames.
 # Downloads remain asynchronous on every platform.
@@ -34,7 +34,7 @@ func load_sounds(archive:ZIPReader) -> Dictionary:
 			await Engine.get_main_loop().process_frame
 			deadline = Time.get_ticks_usec()+2000
 		var name := entry.trim_prefix("voice-").trim_suffix(".wav")
-		var audio := preload("res://infra/content/pcm.gd").stream(Buffers.read(archive,entry))
+		var audio := preload("pcm.gd").stream(Buffers.read(archive,entry))
 		if audio==null or audio.get_length()<=0:
 			return {}
 		clips[name] = audio

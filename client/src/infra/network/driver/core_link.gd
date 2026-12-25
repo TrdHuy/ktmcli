@@ -1,4 +1,4 @@
-extends "res://infra/network/driver/link.gd"
+extends "link.gd"
 
 # Keep a single owner for transport. Totals on Link span reconnects,
 # while the native bridge reports counters for this connection only.
@@ -54,6 +54,6 @@ func read() -> PackedByteArray:
 func write(bytes:PackedByteArray) -> Error:
 	if state!=State.OPEN:
 		return ERR_UNCONFIGURED
-	var outcome:int = transport.write(bytes,preload("res://infra/network/driver/timing.gd").wall_time_ms())
+	var outcome:int = transport.write(bytes,preload("timing.gd").wall_time_ms())
 	sync_status()
 	return outcome as Error

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Dialog = preload("res://app/client_dialog.gd")
+const Dialog = preload("client_dialog.gd")
 
 # MainGame.Start: without a network the game explains and quits; on mobile
 # data it warns once, and OK continues to the version check.

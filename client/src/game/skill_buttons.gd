@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("combat_intervals.gd")
 
 const AURA := 5
 const TARGET := 6
@@ -69,7 +69,7 @@ func due(now:int) -> bool:
 	return true
 
 static func choose(ids:Array,fallback:int,session:Dictionary,skills:Dictionary,weapon:Dictionary) -> int:
-	const Quick = preload("res://game/quickbar.gd")
+	const Quick = preload("quickbar.gd")
 	for id in ids+[fallback]:
 		var skill:Dictionary = skills.get(str(id),{})
 		if skill and Quick.cooldown(session.learned,id,session.now).left<=0 and Quick.validate(skill,weapon,session.faction,session.route).is_empty():

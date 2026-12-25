@@ -1,24 +1,24 @@
 extends Control
 
-const Rows = preload("res://ui/family_rows.gd")
+const Rows = preload("family_rows.gd")
 var launch := Button.new()
 var summary := Label.new()
 var roster := {}
 var factions := {}
 var controls := Control.new()
-var info = preload("res://ui/family_frame.gd").new()
+var info = preload("family_frame.gd").new()
 var drafts := {}
 var view_size := Vector2(1280,720)
 var authority := 0
 var actor := 0
 var page := ""
-var popup := preload("res://ui/decision_popup.gd").new()
+var popup := preload("decision_popup.gd").new()
 var panel := Panel.new()
 var rows := Rows.new()
 var entries := []
 var message := Label.new()
 var creator := LineEdit.new()
-var editor := preload("res://ui/family_editor.gd").new()
+var editor := preload("family_editor.gd").new()
 var title:
 	get: return editor if editor.visible else creator
 var submit := Button.new()

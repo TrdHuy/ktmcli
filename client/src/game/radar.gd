@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Background = preload("res://game/character_background.gd")
+const Background = preload("character_background.gd")
 const VIEW := Rect2(-600,-600,1200,1200)
 const NPC := Color("f5ff2e")
 const MONSTER := Color("ee2eff")

@@ -68,7 +68,7 @@ func open(caption:String,entries:Array,textures:Dictionary):
 			for state in ["normal","hover","pressed","focus"]:
 				button.add_theme_stylebox_override(state,tile)
 		button.tooltip_text = entry.name
-		button.icon = preload("res://ui/token_shelf.gd").atlas(entry.icon,textures)
+		button.icon = preload("token_shelf.gd").atlas(entry.icon,textures)
 		if not button.icon:
 			button.text = entry.name
 		list.add_child(button)

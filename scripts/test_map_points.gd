@@ -1,14 +1,14 @@
 extends SceneTree
 
-const MapPoints = preload("res://game/world/map_points.gd")
-const Region = preload("res://infra/content/region.gd")
+const MapPoints = preload("res://src/game/world/map_points.gd")
+const Region = preload("res://src/infra/content/region.gd")
 
 func _initialize():
 	run.call_deferred()
 
 func run():
-	var game := preload("res://game/field.gd").new()
-	var panel := preload("res://ui/local_map.gd").new()
+	var game := preload("res://src/game/field.gd").new()
+	var panel := preload("res://src/ui/local_map.gd").new()
 	root.add_child(game)
 	root.add_child(panel)
 	panel.layout(Vector2(1280,720))
@@ -53,7 +53,7 @@ func run():
 func verify_regions(folder:String) -> int:
 	var count := 0
 	var repeated := 0
-	var terrain := preload("res://game/world/terrain.gd").new()
+	var terrain := preload("res://src/game/world/terrain.gd").new()
 	for file in DirAccess.get_files_at(folder):
 		if file.get_extension()!="json" or not file.get_basename().is_valid_int():
 			continue

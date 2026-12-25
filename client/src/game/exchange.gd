@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Bag = preload("res://game/bag_items.gd")
-const Format = preload("res://game/tasks.gd")
+const Bag = preload("bag_items.gd")
+const Format = preload("tasks.gd")
 static var commerce_core := KtmCommerce.new()
 const CAPACITY := 10
 

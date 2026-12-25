@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Region = preload("res://infra/content/region.gd")
+const Region = preload("region.gd")
 
 static func item(row:Dictionary,phase:String,direction:int) -> Dictionary:
 	if phase not in ["Fly","FadeOut","Explode"] or direction<0 or direction>=16:

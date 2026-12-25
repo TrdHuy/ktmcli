@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Activity = preload("res://infra/network/driver/activity.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Activity = preload("activity.gd")
+const Proto = preload("proto.gd")
 var category := 0
 var replied := 0
 var rows := []
@@ -10,7 +10,7 @@ var pending := {}
 var roll := {}
 var page := {}
 var received_ms := 0
-var monthly = preload("res://infra/network/driver/monthly.gd").new()
+var monthly = preload("monthly.gd").new()
 
 func clear():
 	monthly.data = {}
@@ -71,7 +71,7 @@ func request(intent:Dictionary,role:int) -> Array:
 	return []
 
 func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get_ticks_msec()):
-	const Bonuses = preload("res://infra/network/driver/bonuses.gd")
+	const Bonuses = preload("bonuses.gd")
 	if code==category:
 		replied = code
 	if category==850:

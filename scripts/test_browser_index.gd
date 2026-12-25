@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Region = preload("res://infra/content/region.gd")
-const Catalog = preload("res://infra/content/catalog.gd")
+const Region = preload("res://src/infra/content/region.gd")
+const Catalog = preload("res://src/infra/content/catalog.gd")
 
 func _initialize():
 	var data = JSON.parse_string(FileAccess.get_file_as_string(OS.get_cmdline_user_args()[0]))

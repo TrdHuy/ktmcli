@@ -1,23 +1,23 @@
 extends SceneTree
-const Forge = preload("res://infra/network/driver/forge.gd")
-const Crystals = preload("res://game/crystals.gd")
+const Forge = preload("res://src/infra/network/driver/forge.gd")
+const Crystals = preload("res://src/game/crystals.gd")
 
 func _initialize():
 	await process_frame
 	assert("native" in ["script","compare","native"])
-	preload("res://tests/enhance.gd").run(root,preload("res://game/enhance.gd"),preload("res://ui/enhance.gd"),
-		preload("res://infra/network/driver/forge_notice.gd"),Forge)
-	preload("res://tests/equip_level_up.gd").run(root,preload("res://game/equip_level_up.gd"),
-		preload("res://ui/equip_level_up.gd"),Forge)
-	preload("res://tests/signet.gd").run(root,preload("res://game/signet.gd"),preload("res://ui/signet.gd"),
-		preload("res://infra/network/driver/goods_notice.gd"),Forge,preload("res://infra/network/driver/proto.gd"))
+	preload("res://tests/enhance.gd").run(root,preload("res://src/game/enhance.gd"),preload("res://src/ui/enhance.gd"),
+		preload("res://src/infra/network/driver/forge_notice.gd"),Forge)
+	preload("res://tests/equip_level_up.gd").run(root,preload("res://src/game/equip_level_up.gd"),
+		preload("res://src/ui/equip_level_up.gd"),Forge)
+	preload("res://tests/signet.gd").run(root,preload("res://src/game/signet.gd"),preload("res://src/ui/signet.gd"),
+		preload("res://src/infra/network/driver/goods_notice.gd"),Forge,preload("res://src/infra/network/driver/proto.gd"))
 	check_stones()
 	if "--catalog" in OS.get_cmdline_user_args():
 		var zip := ZIPReader.new()
 		assert(zip.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 		var items:Dictionary = JSON.parse_string(zip.read_file("items.json").get_string_from_utf8())
 		zip.close()
-		preload("res://tests/crystals.gd").run(root,Crystals,preload("res://ui/crystals.gd"),Forge,items)
+		preload("res://tests/crystals.gd").run(root,Crystals,preload("res://src/ui/crystals.gd"),Forge,items)
 	print("PASS forge ","native")
 	quit()
 
@@ -57,7 +57,7 @@ func check_stones():
 	refine.slots[0] = gear
 	assert(refine.order(0,0)=={"command":50138,"item":72})
 	var item := {"DetailType":17,"MakeCost":150000,"IsEquip":true}
-	var now := preload("res://game/math/values.gd").milliseconds("2025-01-01T00:00:00")
+	var now := preload("res://src/game/math/values.gd").milliseconds("2025-01-01T00:00:00")
 	assert(Crystals.refined({4:0,6:"2025-01-01 23:59:59"},item,now)==null)
 	assert(Crystals.refined({4:0,6:"2025-01-03 00:00:00"},item,now)==10)
 	item.DetailType = 1

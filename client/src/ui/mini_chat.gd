@@ -59,7 +59,7 @@ func add_line(label:String):
 		var first = rows.pop_front()
 		contents.remove_child(first)
 		first.queue_free()
-	var line := preload("res://ui/rich_text.gd").new()
+	var line := preload("rich_text.gd").new()
 	line.fit_content = true
 	line.scroll_active = false
 	line.mouse_filter = MOUSE_FILTER_PASS

@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Jobs = preload("res://infra/content/background_jobs.gd")
-const Region = preload("res://infra/content/region.gd")
+const Jobs = preload("background_jobs.gd")
+const Region = preload("region.gd")
 var generation := 0
 var pending := {}
 var transferring := false

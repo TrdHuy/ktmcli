@@ -1,6 +1,6 @@
 extends AudioStreamPlayer
 
-const Cycle = preload("res://infra/content/playback_cycle.gd")
+const Cycle = preload("playback_cycle.gd")
 
 var sound:AudioStreamWAV
 var delay := 0.0

@@ -1,6 +1,6 @@
-extends "res://infra/network/driver/mail.gd"
+extends "mail.gd"
 
-var core = preload("res://infra/network/driver/core_groups.gd").new(&"KtmMailbox","MAIL")
+var core = preload("core_groups.gd").new(&"KtmMailbox","MAIL")
 
 func clear():
 	core.clear()

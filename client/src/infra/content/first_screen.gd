@@ -1,8 +1,8 @@
 extends RefCounted
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Buffers = preload("browser_buffers.gd")
 
-const Catalog = preload("res://infra/content/catalog.gd")
-const Store = preload("res://infra/content/cache_store.gd")
+const Catalog = preload("catalog.gd")
+const Store = preload("cache_store.gd")
 const DIALOG := "role_intro_dialog.png"
 const SLIDER := ["role_intro_loading_bg.png","role_intro_loading_fill.png","role_intro_loading_thumb.png","role_intro_loading_title.png"]
 const BACK := "role_intro_first.png"
@@ -41,7 +41,7 @@ func controls(store:Store,pack:Dictionary) -> Dictionary:
 	return read_pack(store.path(pack),pack,true) if pack else {}
 
 static func read_pack(path:String,item:Dictionary,controls_only:=false) -> Dictionary:
-	if not preload("res://infra/content/bundle_index.gd").matches(path,item.sha256,int(item.size)):
+	if not preload("bundle_index.gd").matches(path,item.sha256,int(item.size)):
 		return {}
 	var archive := ZIPReader.new()
 	if Buffers.open(archive,path)!=OK:

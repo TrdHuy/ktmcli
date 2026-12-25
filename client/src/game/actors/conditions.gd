@@ -8,7 +8,7 @@ const SHOVE := 14
 const PULL := 15
 const DISABLED := [HURT,STUN,10,12,SHOVE,PULL,18]
 const COLORS := {4:Color("52bfff"),5:Color("ffa229"),11:Color("52bfff"),21:Color("149900")}
-var opacity = preload("res://game/actors/opacity.gd").new()
+var opacity = preload("opacity.gd").new()
 # Wound uses the full duration, even after the first update. Track elapsed
 # time separately and round each addition to the same precision as the actor.
 var active := {}

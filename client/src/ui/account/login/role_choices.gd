@@ -5,7 +5,7 @@ const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("
 var styled := false
 var intros := []
 var sheets := []
-var model := preload("res://ui/account/login/role_intro.gd").new()
+var model := preload("role_intro.gd").new()
 var slots := []
 var selected := -1
 var count := 0
@@ -125,7 +125,7 @@ func layout():
 	# The form remains anchored at bottom center. Place the buttons at the
 	# left of the animated model, retaining the compact layout for old packs.
 	var view := get_viewport_rect().size
-	var ratio := preload("res://ui/account/login/controls.gd").canvas_ratio(view)
+	var ratio := preload("controls.gd").canvas_ratio(view)
 	for i in slots.size():
 		var button:Button = slots[i].button
 		if model.visible or styled:

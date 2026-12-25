@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Activity = preload("res://infra/network/driver/activity.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Activity = preload("activity.gd")
+const Proto = preload("proto.gd")
 const ERRORS := ["","Không có thẻ tháng, không thể nhận thưởng!","Đã quá hạn nhận thưởng!","Đã nhận quà ngày hôm nay rồi!","Chưa đến thời gian nhận quà này!","Túi đồ không đủ khoảng trống!","Lỗi tham số!","Thiết lập hệ thống bị lỗi!","Thiết lập hệ thống bị lỗi!"]
 var data := {}
 var selected := -1

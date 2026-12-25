@@ -1,7 +1,7 @@
 extends Control
 
-const Markup = preload("res://ui/hud/markup.gd")
-const Duration = preload("res://ui/sale_limit.gd")
+const Markup = preload("hud/markup.gd")
+const Duration = preload("sale_limit.gd")
 const SLIDE := 0.2
 var panel := Panel.new()
 var heading := RichTextLabel.new()
@@ -13,12 +13,12 @@ var team := Button.new()
 var collapse := Button.new()
 var expand := Button.new()
 var sheet:Texture2D
-var streak := preload("res://ui/streak.gd").new()
+var streak := preload("streak.gd").new()
 var folded := false
 var elapsed := SLIDE
 var detail := ""
 var origin := Vector2.ZERO
-var chart = preload("res://ui/standings.gd").new()
+var chart = preload("standings.gd").new()
 # Prefab upper-right pivots and sizes in the 1080p reference canvas.
 const BUTTONS := {
 	20:[223,411,117,118,"Tống\nKim","BXHTongKim"],

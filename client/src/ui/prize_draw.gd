@@ -1,6 +1,6 @@
 extends Panel
 
-class Journal extends "res://ui/rich_text.gd":
+class Journal extends "rich_text.gd":
 	var item_count := 0
 	var records := []
 
@@ -25,7 +25,7 @@ class Journal extends "res://ui/rich_text.gd":
 		write_link(records.size(),[["[%s]"%row.name,row.color]])
 		records.append(row)
 
-const Cell = preload("res://ui/draw_cell.gd")
+const Cell = preload("draw_cell.gd")
 var events := []
 var cells := []
 var begin := Button.new()

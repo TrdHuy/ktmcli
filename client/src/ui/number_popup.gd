@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-var dialog := preload("res://ui/message_box.gd").new()
+var dialog := preload("message_box.gd").new()
 
 func _ready():
 	# Keep the full viewport covered even from a clipped or scaled panel.

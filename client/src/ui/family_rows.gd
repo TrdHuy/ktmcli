@@ -1,6 +1,6 @@
 extends ScrollContainer
 
-const COLORS = preload("res://ui/contact_row.gd").COLORS
+const COLORS = preload("contact_row.gd").COLORS
 const HEADINGS := {
 	"list":["Gia tộc","Tộc trưởng","Thành viên","Điểm","Bang hội"],
 	"members":["Tên","Môn phái","Cấp","Chức vụ","Trạng thái"],

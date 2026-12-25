@@ -1,59 +1,59 @@
 extends Node2D
-var tasks = preload("res://game/tasks.gd").new()
+var tasks = preload("tasks.gd").new()
 var tracked := []
 var tracker_level := -1
 var tracker_map := -1
-var inventory = preload("res://game/inventory.gd").new()
+var inventory = preload("inventory.gd").new()
 var capacity := 0
-var camera = preload("res://game/world/follow.gd").new()
-var rating = preload("res://game/item_details.gd").new()
+var camera = preload("world/follow.gd").new()
+var rating = preload("item_details.gd").new()
 var items := {}
 var symbols := {}
-const Quick = preload("res://game/quickbar.gd")
-var hits = preload("res://game/hits.gd").new()
-var magic = preload("res://game/actors/magic.gd").new()
-var offices := preload("res://game/actors/office_marks.gd").new()
+const Quick = preload("quickbar.gd")
+var hits = preload("hits.gd").new()
+var magic = preload("actors/magic.gd").new()
+var offices := preload("actors/office_marks.gd").new()
 var local_actor := -1
-var leader := preload("res://game/leader.gd").new()
-var skill_timing = preload("res://game/actors/skill_timing.gd").new()
-var auto_target = preload("res://game/auto_target.gd").new()
-var skill_buttons = preload("res://game/skill_buttons.gd").new()
-var casting = preload("res://game/quest_casting.gd").new()
+var leader := preload("leader.gd").new()
+var skill_timing = preload("actors/skill_timing.gd").new()
+var auto_target = preload("auto_target.gd").new()
+var skill_buttons = preload("skill_buttons.gd").new()
+var casting = preload("quest_casting.gd").new()
 var shortcuts := ""
 var bar := []
 var spells:RefCounted
 var effect_tables := {}
-var effects = preload("res://game/effects.gd").new()
+var effects = preload("effects.gd").new()
 var upgrades := {}
 var icons := {}
 var journal := {}
 var tables:Dictionary
-const Presentation = preload("res://game/actors/presentation.gd")
+const Presentation = preload("actors/presentation.gd")
 var elements := {}
 var glow := {}
 var cue := ""
 var visuals:Dictionary
 var travel:RefCounted
-var aid = preload("res://game/aid.gd").new()
-var merchant = preload("res://game/merchant.gd").new()
-var trip = preload("res://game/world/itinerary.gd").new()
+var aid = preload("aid.gd").new()
+var merchant = preload("merchant.gd").new()
+var trip = preload("world/itinerary.gd").new()
 # 0 until the server names a map and its pack has been loaded.
 var map_id := 0
-var quest_trace = preload("res://game/quest_trace.gd").new()
-const MapPoints = preload("res://game/world/map_points.gd")
+var quest_trace = preload("quest_trace.gd").new()
+const MapPoints = preload("world/map_points.gd")
 var markers := {}
-var terrain = preload("res://game/world/terrain.gd").new()
-var sprites = preload("res://game/actors/sprites.gd").new()
-var pad = preload("res://game/input/pad.gd").new()
+var terrain = preload("world/terrain.gd").new()
+var sprites = preload("actors/sprites.gd").new()
+var pad = preload("input/pad.gd").new()
 var hero := Vector2(7800,3400)
 var female := false
-const Conditions = preload("res://game/actors/core_conditions.gd")
-const CharacterPose = preload("res://game/actors/character_pose.gd")
+const Conditions = preload("actors/core_conditions.gd")
+const CharacterPose = preload("actors/character_pose.gd")
 var leader_pose := CharacterPose.new()
-const RoleAction = preload("res://game/actors/character_action.gd")
+const RoleAction = preload("actors/character_action.gd")
 var leader_action := RoleAction.new()
-var background := preload("res://game/character_background.gd").new()
-const CharacterTravel = preload("res://game/actors/character_travel.gd")
+var background := preload("character_background.gd").new()
+const CharacterTravel = preload("actors/character_travel.gd")
 var render_rate := 0.0
 var posture := CharacterTravel.new()
 var conditions = Conditions.new()
@@ -73,8 +73,8 @@ var clips := {}
 var base_clips := {}
 var title := "Thiếu hiệp"
 var pad_margin := 0.0
-const Motion = preload("res://game/motion.gd")
-const Gates = preload("res://game/gates.gd")
+const Motion = preload("motion.gd")
+const Gates = preload("gates.gd")
 var gates = Gates.new()
 var lock_move := false
 var previous_refusal := ""
@@ -94,7 +94,7 @@ func _ready():
 	add_child(sprites)
 
 func open(data:Dictionary):
-	spells = preload("res://game/spells.gd").new(data.spells)
+	spells = preload("spells.gd").new(data.spells)
 	effect_tables = data.effects
 	symbols = data.symbols
 	effects.symbols = symbols
@@ -108,7 +108,7 @@ func open(data:Dictionary):
 	tables = data.tables
 	visuals = data.visuals
 	elements = Presentation.elements(visuals.elements)
-	travel = preload("res://game/world/travel.gd").new(data.travel)
+	travel = preload("world/travel.gd").new(data.travel)
 	sprites.textures = data.textures.duplicate()
 	clips = data.clips
 	sprites.clips = clips
@@ -126,14 +126,14 @@ func equip(data:Dictionary):
 	step(0.0)
 
 var drop_pivots := {}
-var loot = preload("res://game/loot.gd").new()
+var loot = preload("loot.gd").new()
 var drops := {}
-var camp = preload("res://game/camp.gd").new()
-var supplies = preload("res://game/consumables.gd").new()
-const Display = preload("res://game/display.gd")
+var camp = preload("camp.gd").new()
+var supplies = preload("consumables.gd").new()
+const Display = preload("display.gd")
 var display := Display.load_values("",OS.get_name()=="Android")
 
-var display_queue = preload("res://game/actors/display_queue.gd").new()
+var display_queue = preload("actors/display_queue.gd").new()
 var bot_headers := {}
 var residents := {}
 
@@ -144,10 +144,10 @@ func apply_display(values:Array):
 func display_text() -> String:
 	return Display.encode(display)
 
-var combat = preload("res://game/combat_run.gd").new()
+var combat = preload("combat_run.gd").new()
 var train_skills := []
 var duel_skills := []
-const Automation = preload("res://game/automation.gd")
+const Automation = preload("automation.gd")
 
 var auto_role_load := -1
 
@@ -167,7 +167,7 @@ func restore_auto(data:Dictionary):
 		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
 		auto_role_load = revision
 
-var scene_marks := preload("res://game/actors/scene_marks.gd").new()
+var scene_marks := preload("actors/scene_marks.gd").new()
 
 func session(data:Dictionary):
 	scene_marks.clear()
@@ -193,9 +193,9 @@ func session(data:Dictionary):
 	display = Display.load_values(data.get("display","") if data.get("display") else "",OS.get_name()=="Android")
 	restore_auto(data)
 	gathering.clear()
-	loot = preload("res://game/loot.gd").new()
+	loot = preload("loot.gd").new()
 	drops = {}
-	camp = preload("res://game/camp.gd").new()
+	camp = preload("camp.gd").new()
 	casting.reset()
 	hits.clear()
 	magic.clear()
@@ -213,7 +213,7 @@ func session(data:Dictionary):
 		trip.entered(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
 	if data.phase in ["disconnected","reconnecting","lost","guest","authenticating"]:
 		merchant.stop()
-		aid = preload("res://game/aid.gd").new()
+		aid = preload("aid.gd").new()
 		trip.stop()
 		reached = 0
 		objective = {}
@@ -348,7 +348,7 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:Ro
 func bundled_suit() -> bool:
 	if riding or suit.Rider or suit.Mantle or suit.Armor!="armor00" or suit.Head!="helm00":
 		return false
-	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("res://game/actors/equipment_glow.gd").enabled(glow))
+	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("actors/equipment_glow.gd").enabled(glow))
 
 func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
 	if not gate.visible_frames(now,sprites,monsters,pending):
@@ -863,7 +863,7 @@ func attack_step(session:Dictionary,now:=Time.get_ticks_msec()) -> Dictionary:
 		if not valid or casting.selected!=auto_target.queued:
 			auto_target.queued = -1
 			return {}
-	if not by_direction and skill and preload("res://game/quickbar.gd").needs_target(skill):
+	if not by_direction and skill and preload("quickbar.gd").needs_target(skill):
 		var allow:bool = tables.get("rules",{}).get(str(map_id),{}).get("AllowPK",false)
 		if automatic and not session.monsters.has(casting.selected) and not auto_target.challenge(session,players,casting.selected,allow):
 			auto_target.queued = -1
@@ -1078,7 +1078,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		if ring:
 			state.auras.append(ring)
 	if sprite_index.marked>0:
-		state.selection = preload("res://game/actors/selection.gd").locate(
+		state.selection = preload("actors/selection.gd").locate(
 			sprite_index.marked,origin,players,creatures,fallen,sprite_index.residents)
 	state.mounted = riding
 	state.lift = posture.lift
@@ -1171,7 +1171,7 @@ func portal(dt:float,level:int) -> Dictionary:
 		stand_for_transfer()
 	return gate
 
-const OtherActions = preload("res://game/actors/other_actions.gd")
+const OtherActions = preload("actors/other_actions.gd")
 var other_actions := {}
 
 func queue_other_action(id:int,process:Dictionary,finish:Dictionary={}):
@@ -1194,7 +1194,7 @@ func tick_other_actions(turns:Variant=null):
 		if turns==null or turns.has(id):
 			other_actions[id].tick()
 
-var sprite_index = preload("res://game/actors/sprite_index.gd").new()
+var sprite_index = preload("actors/sprite_index.gd").new()
 var creatures := {}
 var fallen := {}
 
@@ -1224,7 +1224,7 @@ func release_actor(group:Dictionary,id:int):
 		casting.stop_quest()
 		casting.selected = -1
 
-const MonsterAction = preload("res://game/actors/monster_action.gd")
+const MonsterAction = preload("actors/monster_action.gd")
 
 func sync_residents(session_data:Dictionary):
 	residents = session_data.get("residents",{})
@@ -1482,11 +1482,11 @@ func stamina(vitals:Dictionary):
 	else:
 		motion.stamina(vitals.values[2],vitals.limits[2])
 
-const WorldClick = preload("res://game/input/world_click.gd")
-var ground := preload("res://game/ground_press.gd").new()
+const WorldClick = preload("input/world_click.gd")
+var ground := preload("ground_press.gd").new()
 var role_touches := {}
 var players := {}
-var wardrobe = preload("res://game/actors/wardrobe.gd").new()
+var wardrobe = preload("actors/wardrobe.gd").new()
 
 func update_player(event:Dictionary):
 	var id:int = event.peer
@@ -1546,7 +1546,7 @@ func update_player(event:Dictionary):
 					other.glow = Presentation.style(visuals.glow,category,event.series,event.forge) if event.gear[1]>0 else {}
 				if not other.mounted and skin.Rider.is_empty() and skin.Mantle.is_empty() and skin.Armor=="armor00" and skin.Head=="helm00":
 					other.pose_set = {"kongshou":"Free","danshoujian01":"MeleeW"}.get(skin.Weapon,"")
-					if skin.Weapon=="danshoujian01" and preload("res://game/actors/equipment_glow.gd").enabled(other.get("glow",{})):
+					if skin.Weapon=="danshoujian01" and preload("actors/equipment_glow.gd").enabled(other.get("glow",{})):
 						other.pose_set = ""
 		elif event.has("hp"):
 			if other.hp<=0 and event.get("refresh",false):
@@ -1683,7 +1683,7 @@ func schedule(id:int,server_ms:int) -> Dictionary:
 	var activity = journal.schedule.get(str(id))
 	if not activity:
 		return {}
-	return preload("res://game/calendar.gd").listing(activity,server_ms)
+	return preload("calendar.gd").listing(activity,server_ms)
 
 func quest_updates(events:Array,owner:=0,rate:=0.0) -> Array:
 	var notices := []
@@ -1705,23 +1705,23 @@ func quest_updates(events:Array,owner:=0,rate:=0.0) -> Array:
 		tracker_level = role_level
 		tracker_map = map_id
 		var groups:Dictionary = travel.definitions.groups if travel else {}
-		tracked = preload("res://game/mini_tasks.gd").build(tasks,role_level,items,journal.get("names",{}),
+		tracked = preload("mini_tasks.gd").build(tasks,role_level,items,journal.get("names",{}),
 			tables.get("maps",{}),groups,map_id,markers)
 	return notices
 
 var seeking := 0
 var objective := {}
-var quest_resident = preload("res://game/quest_resident.gd").new()
+var quest_resident = preload("quest_resident.gd").new()
 var role_level := 0
 var reached := 0
-var gathering = preload("res://game/gathering.gd").new()
-var hunt = preload("res://game/hunt.gd").new()
+var gathering = preload("gathering.gd").new()
+var hunt = preload("hunt.gd").new()
 
 func book_detail(id:int) -> Dictionary:
 	var detail:Dictionary = tasks.detail(id,role_level,items,icons)
 	if detail:
 		var groups:Dictionary = travel.definitions.groups if travel else {}
-		detail.objective = preload("res://game/task_box.gd").objective(tasks,id,detail.done,
+		detail.objective = preload("task_box.gd").objective(tasks,id,detail.done,
 			items,journal.get("names",{}),tables.maps,groups,map_id,markers)
 	return detail
 
@@ -2332,10 +2332,10 @@ func navigate_contact(id:int,npc:int) -> Dictionary:
 	return navigate(id,npc)
 
 func agenda(day:int,clock_ms:int,context:Dictionary={}) -> Dictionary:
-	return preload("res://game/calendar.gd").day(journal.schedule,day,clock_ms,role_level,items,icons,context)
+	return preload("calendar.gd").day(journal.schedule,day,clock_ms,role_level,items,icons,context)
 
 func activity_warning(id:int) -> String:
-	return preload("res://game/calendar.gd").warning(journal.schedule[str(id)],role_level,
+	return preload("calendar.gd").warning(journal.schedule[str(id)],role_level,
 		alive and not loot.selling and conditions.steer_allowed())
 
 func auto_choices(learned,faction:int,route:int,config:Dictionary={}) -> Dictionary:
@@ -2371,7 +2371,7 @@ func mount_warning() -> String:
 	return ""
 
 var pk_value := 0
-var relations = preload("res://game/relations.gd").new()
+var relations = preload("relations.gd").new()
 var nearby_ids := {}
 
 func confirm_fight(intent:Dictionary) -> Dictionary:
@@ -2484,11 +2484,11 @@ func quick_aura(key:String) -> Dictionary:
 	return {"id":id,"icon":effect_tables.icons.get(skill.Icon,[]),"active":Quick.parsed_key(parts[1])==1}
 
 func letter(state:Dictionary,context:Dictionary={}) -> Dictionary:
-	const Bag = preload("res://game/bag_items.gd")
+	const Bag = preload("bag_items.gd")
 	if not state.get("detail",true):
 		return state
 	var slots := {}
-	const Format = preload("res://game/tasks.gd")
+	const Format = preload("tasks.gd")
 	var goods := []
 	var money := ""
 	for row in state.letters:
@@ -2516,7 +2516,7 @@ var vendors := {}
 var own_stall := ""
 
 func stalls(nearby:Dictionary,title:String=""):
-	const Poses = preload("res://game/stall_poses.gd")
+	const Poses = preload("stall_poses.gd")
 	if own_stall!=title:
 		own_stall = title
 		if alive:
@@ -2552,7 +2552,7 @@ func visit_vendor(id:int) -> Dictionary:
 		return {}
 	ground.mark_target(Time.get_ticks_msec())
 	var seller:Vector2 = players[id].point
-	var target := preload("res://game/shop.gd").approach(hero,seller,terrain)
+	var target := preload("shop.gd").approach(hero,seller,terrain)
 	if target.has("warning"):
 		return target
 	interrupt_activity()

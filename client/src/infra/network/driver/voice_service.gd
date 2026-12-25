@@ -1,7 +1,7 @@
 extends Node
 
-const HttpTask = preload("res://infra/network/driver/http_task.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const HttpTask = preload("http_task.gd")
+const Proto = preload("proto.gd")
 const MAX_SAMPLES := 44100*10
 const CHANNELS := [2,3,4,5,6,7,8,9,10]
 const INVALID := "ResponseData is not correct"

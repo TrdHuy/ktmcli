@@ -1,6 +1,6 @@
 extends Panel
 
-const Sale = preload("res://ui/sale_limit.gd")
+const Sale = preload("sale_limit.gd")
 var sale_start := 0
 var next_tick := 0
 var events := []
@@ -50,10 +50,10 @@ var buy := Button.new()
 var more := Button.new()
 var less := Button.new()
 var offers := []
-var counter = preload("res://ui/npc_counter.gd").new()
+var counter = preload("npc_counter.gd").new()
 var section := 0
 var unit := ""
-var balance = preload("res://ui/money_box.gd").new(17)
+var balance = preload("money_box.gd").new(17)
 var currency := -1
 var amounts := []
 var currency_art := {}
@@ -65,9 +65,9 @@ func wallet(labels:Array,art:Dictionary):
 
 var selected := -1
 var count := 1
-var input := preload("res://ui/number_picker.gd").new()
+var input := preload("number_picker.gd").new()
 var cancel := Button.new()
-var preview := preload("res://ui/item_box.gd").new()
+var preview := preload("item_box.gd").new()
 var cards := {}
 var textures := {}
 

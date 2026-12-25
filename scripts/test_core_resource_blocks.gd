@@ -1,6 +1,6 @@
 extends SceneTree
-const Cached = preload("res://infra/content/cached_resource.gd")
-const Legacy = preload("res://infra/content/legacy_bundle.gd")
+const Cached = preload("res://src/infra/content/cached_resource.gd")
+const Legacy = preload("res://src/infra/content/legacy_bundle.gd")
 
 var ticks := 0
 

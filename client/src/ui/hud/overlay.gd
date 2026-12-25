@@ -1,14 +1,14 @@
 extends Node2D
 var textures := {}
-var drops := preload("res://ui/hud/item_headers.gd").new()
-var strip = preload("res://ui/hud/effect_strip.gd").new()
+var drops := preload("item_headers.gd").new()
+var strip = preload("effect_strip.gd").new()
 var effect_hits:Array:
 	get:
 		return strip.hits()
-var popup = preload("res://ui/hud/effect_popup.gd").new()
-var skill_bar = preload("res://ui/hud/skill_bar.gd").new()
+var popup = preload("effect_popup.gd").new()
+var skill_bar = preload("skill_bar.gd").new()
 var state := {}
-var meters = preload("res://ui/hud/meters.gd").new()
+var meters = preload("meters.gd").new()
 
 func update_state(data:Dictionary):
 	if data.get("effects",[]).size()!=state.get("effects",[]).size():

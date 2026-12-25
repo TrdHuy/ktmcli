@@ -1,6 +1,6 @@
 extends ColorRect
 
-const Countdown = preload("res://ui/countdown.gd")
+const Countdown = preload("countdown.gd")
 
 var frame := Panel.new()
 var notice := Label.new()
@@ -59,7 +59,7 @@ func decorate(sheet:Texture2D):
 
 func layout(view:Vector2):
 	size = view
-	var factor := preload("res://ui/loading_bar.gd").scale_for(view)
+	var factor := preload("loading_bar.gd").scale_for(view)
 	frame.scale = Vector2.ONE*factor
 	frame.position = (view-frame.size*factor)/2
 

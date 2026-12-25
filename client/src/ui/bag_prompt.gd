@@ -1,7 +1,7 @@
 extends Control
 
 var split := {}
-var popup := preload("res://ui/decision_popup.gd").new()
+var popup := preload("decision_popup.gd").new()
 
 func _ready():
 	hide()

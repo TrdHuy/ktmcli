@@ -1,8 +1,8 @@
 extends RefCounted
 
 # A present leader consumes the save frame. Process one other actor on each following frame.
-const Index = preload("res://game/actors/sprite_index.gd")
-const Registry = preload("res://game/actors/scene_objects.gd")
+const Index = preload("sprite_index.gd")
+const Registry = preload("scene_objects.gd")
 const Slots = Registry.Slots
 const Kind = Registry.Kind
 const PEER := 0

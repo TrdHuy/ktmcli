@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Spells = preload("res://game/spells.gd")
-const Consumables = preload("res://game/consumables.gd")
+const Spells = preload("spells.gd")
+const Consumables = preload("consumables.gd")
 static var automation_core := KtmAutomation.new()
 
 # ktmcore/gameplay: crystal grades, saved skill checks and the pickers come

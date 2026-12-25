@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const GroupName = preload("res://infra/network/driver/group_name.gd")
+const Proto = preload("proto.gd")
+const GroupName = preload("group_name.gd")
 var pending := {}
 var info := {}
 var members := {}

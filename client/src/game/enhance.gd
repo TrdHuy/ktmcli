@@ -1,10 +1,10 @@
 extends RefCounted
 
-const Inventory = preload("res://game/inventory.gd")
-const Format = preload("res://game/tasks.gd")
+const Inventory = preload("inventory.gd")
+const Format = preload("tasks.gd")
 const CAPACITY := 15
 var inventory = Inventory.new()
-const Selection = preload("res://game/forge_selection.gd")
+const Selection = preload("forge_selection.gd")
 static var forge_core := KtmForge.new()
 var owner := 0
 var hidden := {}
@@ -34,7 +34,7 @@ static func equipment(item:Dictionary) -> bool:
 	return item.Genre>=1 and item.Genre<=4
 
 func sync(goods,items:Dictionary):
-	stock = preload("res://game/bag_grid.gd").stock(goods,items)
+	stock = preload("bag_grid.gd").stock(goods,items)
 	if not stock.has(target) or not equipment(items[str(stock[target][2])]):
 		target = -1
 	for i in slots.keys():

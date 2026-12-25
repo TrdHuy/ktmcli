@@ -1,7 +1,7 @@
 extends ScrollContainer
 
 const RANK := ["Bang chúng","Bang chủ","Phó bang chủ","Trưởng lão","Tinh anh"]
-const COLORS = preload("res://ui/contact_row.gd").COLORS
+const COLORS = preload("contact_row.gd").COLORS
 var list := VBoxContainer.new()
 var group := ButtonGroup.new()
 var buttons := []

@@ -2,7 +2,7 @@ extends RefCounted
 
 # Pure state transitions for the inactive native store. No HTTP, platform
 # purchases, receipt logging or client-side currency credits.
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const MAINTENANCE := "Hệ thống thanh toán đang bảo trì vui lòng quay lại sau"
 var products := []
 var catalog = null

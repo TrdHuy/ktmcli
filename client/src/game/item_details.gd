@@ -1,18 +1,18 @@
-extends "res://game/rating.gd"
+extends "rating.gd"
 
-const Spells = preload("res://game/spells.gd")
-const Effects = preload("res://game/effect_text.gd")
+const Spells = preload("spells.gd")
+const Effects = preload("effect_text.gd")
 const SET_SLOTS := ["Head","Body","Belt","Weapon","Foot","Cuff","Amulet","Ring","Necklace","Pendant"]
-const Dates = preload("res://game/math/values.gd")
-const Format = preload("res://game/tasks.gd")
-const Refine = preload("res://game/crystals.gd")
+const Dates = preload("math/values.gd")
+const Format = preload("tasks.gd")
+const Refine = preload("crystals.gd")
 const POSITIONS := [3,3,3,1,7,8,6,4,2,0,5,9,10,11,12,13,14,15,16]
 const TYPES := ["Chưa mở","Vũ Khí","Vũ Khí","Áo","Nhẫn","Hạng Liên","Phù","Giày","Lưng","Mũ","Tay","Bội","Ngựa","Mặt Nạ","Mật Tịch","Trận pháp","Ấn","Phi Phong","Quan Ấn"]
 const ELEMENTS := ["Vô","Kim","Mộc","Thủy","Hỏa","Thổ"]
 const HUES := ["ffffff","ffff1a","00ff00","8abdff","ffac47","c8bcbc"]
 const RESISTS := ["ngũ hành tương ứng","độc công","lôi công","hỏa công","vật công","băng công"]
 const RECOMMEND := {1:"12345",2:"12345",3:"34251",4:"25413",5:"34251",6:"53124",7:"53124",8:"25413",9:"12345",10:"41532",11:"41532"}
-const Equipment = preload("res://game/equipment.gd")
+const Equipment = preload("equipment.gd")
 const SLOT_NAMES := ["Mũ","Áo","Lưng","Vũ Khí","Giày","Tay","Phù","Nhẫn","Hạng Liên","Bội","Ngựa","Mặt Nạ","Mật Tịch","Trận pháp","Ấn","Phi Phong","Quan Ấn"]
 const COINS := ["Bạc khóa","Bạc","Đồng","Đòng khóa"]
 var suites := {}

@@ -4,7 +4,7 @@ extends SceneTree
 # GDScript record: adds, refreshes, removals, unknown skills, permanent
 # auras, visual timers, restored entries with their delayed refresh, and the
 # countdown labels.
-const Effects = preload("res://game/effects.gd")
+const Effects = preload("res://src/game/effects.gd")
 const EffectsOld = preload("../out/baseline/game/effects.gd")
 const RUNS := 300
 const STEPS := 60

@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Loader = preload("res://infra/content/asset_loader.gd")
-const Layers = preload("res://game/world/map_layers.gd")
+const Loader = preload("res://src/infra/content/asset_loader.gd")
+const Layers = preload("res://src/game/world/map_layers.gd")
 
 func _initialize():
 	run.call_deferred()

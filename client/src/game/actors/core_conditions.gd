@@ -1,4 +1,4 @@
-extends "res://game/actors/conditions.gd"
+extends "conditions.gd"
 
 var bridge:RefCounted
 var managed := {}

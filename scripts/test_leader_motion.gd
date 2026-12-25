@@ -6,7 +6,7 @@ class Sink extends Node:
 		assert(op=="motion" and not data.has("held_for_pose"))
 		moves.append(data)
 
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	func _ready():
 		add_child(infra)
 		infra = Sink.new()

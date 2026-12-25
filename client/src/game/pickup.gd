@@ -1,10 +1,10 @@
 extends RefCounted
 
-const Registry = preload("res://game/actors/scene_objects.gd")
+const Registry = preload("actors/scene_objects.gd")
 
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("combat_intervals.gd")
 
-const Auto = preload("res://game/automation.gd")
+const Auto = preload("automation.gd")
 static var pickup_core := KtmPickup.new()
 var check_at := 0
 var reset_at := 0

@@ -1,6 +1,6 @@
 extends Control
 
-const Prompt = preload("res://ui/message_box.gd")
+const Prompt = preload("message_box.gd")
 
 # Each ordinary notification owns its editor and reply target until answered.
 # The independent account dialog never enters this stack.

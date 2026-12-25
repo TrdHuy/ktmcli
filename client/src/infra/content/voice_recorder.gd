@@ -1,9 +1,9 @@
 extends Node
 
-const Speech = preload("res://infra/content/speech.gd")
+const Speech = preload("speech.gd")
 const RATE := 44100
 const LIMIT := RATE*10
-var player := preload("res://infra/content/clip_player.gd").new()
+var player := preload("clip_player.gd").new()
 var input:AudioStreamPlayer
 var capture:AudioEffectCapture
 var bus := ""

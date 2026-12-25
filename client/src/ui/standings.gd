@@ -1,7 +1,7 @@
 extends Panel
 
 var heading := Label.new()
-var list = preload("res://ui/standings_rows.gd").new()
+var list = preload("standings_rows.gd").new()
 var factions := {}
 var windows := []
 var close := Button.new()

@@ -1,8 +1,8 @@
 extends ColorRect
 
-const Item = preload("res://ui/item_box.gd")
-const Region = preload("res://ui/recharge_card.gd")
-const Markup = preload("res://ui/hud/markup.gd")
+const Item = preload("item_box.gd")
+const Region = preload("recharge_card.gd")
+const Markup = preload("hud/markup.gd")
 const RANDOM := "Danh sách vật phẩm ngẫu nhiên nhận được."
 const WELFARE := "Danh sách vật phẩm khi nhận sẽ nhận được <color=orange>ngẫu nhiên</color> <color=green>một món</color>."
 var frame := Panel.new()

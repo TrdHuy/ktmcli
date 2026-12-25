@@ -2,18 +2,18 @@ extends Control
 
 var launch := Button.new()
 var panel := Panel.new()
-var purse = preload("res://ui/money_grid.gd").new(15,[2,3])
+var purse = preload("money_grid.gd").new(15,[2,3])
 var tabs := OptionButton.new()
-const Shelf = preload("res://ui/token_shelf.gd")
+const Shelf = preload("token_shelf.gd")
 var offers := Shelf.new()
 var scroll := ScrollContainer.new()
 var textures := {}
-var preview := preload("res://ui/item_box.gd").new()
+var preview := preload("item_box.gd").new()
 var unit:RichTextLabel
 var less := Button.new()
 var more := Button.new()
 var details := Button.new()
-var picker = preload("res://ui/select_item.gd").new()
+var picker = preload("select_item.gd").new()
 var picked := {}
 var coupon_changed := false
 var blocker := Control.new()
@@ -25,7 +25,7 @@ var catalog := {}
 var section := 1
 var page := 0
 var order := Panel.new()
-var count := preload("res://ui/number_picker.gd").new()
+var count := preload("number_picker.gd").new()
 var coupon := Button.new()
 var total := Label.new()
 var total_icon := TextureRect.new()

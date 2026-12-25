@@ -1,14 +1,14 @@
 extends SceneTree
-const Coordinates = preload("res://game/world/coordinates.gd")
+const Coordinates = preload("res://src/game/world/coordinates.gd")
 const CoordinatesOld = preload("../out/baseline/game/world/coordinates.gd")
-const Geometry = preload("res://game/geometry.gd")
+const Geometry = preload("res://src/game/geometry.gd")
 const GeometryOld = preload("../out/baseline/game/geometry.gd")
-const Points = preload("res://game/world/map_points.gd")
-const Follow = preload("res://game/world/follow.gd")
+const Points = preload("res://src/game/world/map_points.gd")
+const Follow = preload("res://src/game/world/follow.gd")
 
 func _initialize():
-	preload("res://tests/portals.gd").run(preload("res://game/actors/portals.gd").new())
-	preload("res://tests/follow.gd").run(Follow.new(),preload("res://game/actors/selection.gd"))
+	preload("res://tests/portals.gd").run(preload("res://src/game/actors/portals.gd").new())
+	preload("res://tests/follow.gd").run(Follow.new(),preload("res://src/game/actors/selection.gd"))
 	for point in [Vector2.ZERO,Vector2(-1.5,2.5),Vector2(0.5,-0.5),Vector2(3.7,-4.2),Vector2.INF,Vector2(2147483648.0,0)]:
 		assert(Coordinates.truncate(point)==CoordinatesOld.script_truncate(point))
 		assert(Coordinates.ceiling(point)==CoordinatesOld.script_ceiling(point))
@@ -34,7 +34,7 @@ func _initialize():
 	quit()
 
 func check_motion():
-	const Motion = preload("res://game/motion.gd")
+	const Motion = preload("res://src/game/motion.gd")
 	const MotionOld = preload("../out/baseline/game/motion.gd")
 	var actor := Motion.new()
 	var oracle := MotionOld.new()

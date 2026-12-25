@@ -1,7 +1,7 @@
 extends RefCounted
-const Release = preload("res://infra/content/release_xml.gd")
-const Digest = preload("res://infra/content/resource_digest.gd")
-const Startup = preload("res://infra/content/startup_image.gd")
+const Release = preload("release_xml.gd")
+const Digest = preload("resource_digest.gd")
+const Startup = preload("startup_image.gd")
 
 # Some manifest generators prepend a UTF-8 preamble to an already
 # marked document. Only strip leading marks, never data inside a field.

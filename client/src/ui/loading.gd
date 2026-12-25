@@ -1,6 +1,6 @@
 extends Control
 
-const Bar = preload("res://ui/loading_bar.gd")
+const Bar = preload("loading_bar.gd")
 const DOWNLOAD := "Đang tải tài nguyên bản đồ, xin chờ giây lát..."
 const ACTORS := "Đang chuẩn bị hình nhân vật và quái..."
 const STAGES := {

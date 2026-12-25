@@ -1,7 +1,7 @@
 extends Control
 
-var recharge := preload("res://ui/recharge.gd").new()
-const Card = preload("res://ui/recharge_card.gd")
+var recharge := preload("recharge.gd").new()
+const Card = preload("recharge_card.gd")
 var bonus_back := Card.new()
 var bonus_pages := {}
 var bonus_title := Label.new()
@@ -12,7 +12,7 @@ var panel := Panel.new()
 const TAB_LABELS := {637:"Thưởng nạp",541:"Online",543:"7 ngày",553:"Tích lũy",634:"Tăng cấp",850:"Thẻ tháng"}
 var close := Button.new()
 var tabs := {}
-var headers := preload("res://ui/tab_panel.gd").new()
+var headers := preload("tab_panel.gd").new()
 var pages := {}
 var started := {}
 var views := {}
@@ -36,7 +36,7 @@ var rolling:bool:
 	get:
 		return views.get(kind,{}).get("rolling",false)
 var buy := Button.new()
-var monthly := preload("res://ui/monthly.gd").new()
+var monthly := preload("monthly.gd").new()
 var events := []
 var kind := 0
 var items := {}
@@ -67,7 +67,7 @@ func _ready():
 		tab.pressed.connect(choose.bind(code))
 		tabs[code] = tab
 		panel.add_child(tab)
-		var hint := preload("res://ui/activity_hint.gd").new()
+		var hint := preload("activity_hint.gd").new()
 		hint.hide()
 		tab.add_child(hint)
 		hint.position = Vector2(tab.size.x-15,-6)
@@ -79,12 +79,12 @@ func _ready():
 		panel.add_child(content)
 		pages[code] = content
 		if code in [541,543]:
-			var daily := preload("res://ui/welfare_slots.gd").new()
+			var daily := preload("welfare_slots.gd").new()
 			content.add_child(daily)
 			daily_pages[code] = daily
 			add_child(daily.popup)
 		if code in [634,553]:
-			var awards := preload("res://ui/milestones.gd").new()
+			var awards := preload("milestones.gd").new()
 			content.add_child(awards)
 			award_pages[code] = awards
 		if code in [541,543,850]:
@@ -110,7 +110,7 @@ func _ready():
 		node.hide()
 	for activity in recharge.buttons:
 		recharge.buttons[activity].pressed.connect(open_bonus.bind(activity))
-		var page := preload("res://ui/recharge_rows.gd").new()
+		var page := preload("recharge_rows.gd").new()
 		pages[637].add_child(page)
 		bonus_pages[activity] = page
 	bonus_back.position = Vector2(15,80)

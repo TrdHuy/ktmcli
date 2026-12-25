@@ -2,7 +2,7 @@ extends RefCounted
 
 const INTERVAL := 10000
 const NPC := 6781
-const Pickup = preload("res://game/pickup.gd")
+const Pickup = preload("pickup.gd")
 static var merchant_core := KtmMerchant.new()
 var next := 0
 var due := 0

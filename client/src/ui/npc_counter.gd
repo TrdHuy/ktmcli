@@ -1,7 +1,7 @@
 extends Control
 
-const Item = preload("res://ui/item_box.gd")
-var grid := preload("res://ui/bag_slots.gd").new(5,62.0)
+const Item = preload("item_box.gd")
+var grid := preload("bag_slots.gd").new(5,62.0)
 var inventory_scroll:ScrollContainer
 var returns := VBoxContainer.new()
 var events := []

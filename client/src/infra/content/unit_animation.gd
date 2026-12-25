@@ -19,7 +19,7 @@ static func body(index:Dictionary,resource:String,direction:int) -> Dictionary:
 	if not options is Array or options.size() not in [1,8]:
 		return {}
 	var slot := 0 if options.size()==1 else direction
-	if slot<0 or slot>=options.size() or not preload("res://infra/content/region.gd").item(options[slot]):
+	if slot<0 or slot>=options.size() or not preload("region.gd").item(options[slot]):
 		return {}
 	return options[slot]
 

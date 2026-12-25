@@ -1,6 +1,6 @@
 extends RefCounted
-const Digest = preload("res://infra/content/resource_digest.gd")
-const Release = preload("res://infra/content/release_xml.gd")
+const Digest = preload("resource_digest.gd")
+const Release = preload("release_xml.gd")
 
 static func attribute(xml:XMLParser,key:String) -> String:
 	return xml.get_named_attribute_value(key) if xml.has_attribute(key) else ""
@@ -96,7 +96,7 @@ static func plan(groups:Dictionary,root:String,local:Dictionary) -> Dictionary:
 static func install(staged:String,destination:String,hash:String,size:int,review:Dictionary={}) -> bool:
 	if not matches(staged,hash,size):
 		return false
-	if review.get("required_zip",false) and not preload("res://infra/content/archive.gd").readable(staged):
+	if review.get("required_zip",false) and not preload("archive.gd").readable(staged):
 		review.archive_error = true
 		return false
 	if DirAccess.make_dir_recursive_absolute(destination.get_base_dir())!=OK:

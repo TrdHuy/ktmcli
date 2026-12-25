@@ -3,9 +3,9 @@ extends SceneTree
 # Heal, revive and self buff choices from ktmcore gameplay/combat_run against
 # the GDScript aid: solo and grouped parties, range and death edges, stale
 # party HP, cooldowns, resource costs, weapon limits and server effect lists.
-const Aid = preload("res://game/aid.gd")
+const Aid = preload("res://src/game/aid.gd")
 const AidOld = preload("../out/baseline/game/aid.gd")
-const Spells = preload("res://game/spells.gd")
+const Spells = preload("res://src/game/spells.gd")
 const RUNS := 200
 const STEPS := 60
 

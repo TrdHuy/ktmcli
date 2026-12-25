@@ -1,8 +1,8 @@
 extends Control
 
-const Item = preload("res://ui/item_box.gd")
-const Card = preload("res://ui/recharge_card.gd")
-const Menu = preload("res://ui/recharge.gd")
+const Item = preload("item_box.gd")
+const Card = preload("recharge_card.gd")
+const Menu = preload("recharge.gd")
 
 var cells := []
 var selected := -1

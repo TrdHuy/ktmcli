@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Details = preload("res://game/item_details.gd")
-const Equipment = preload("res://game/equipment.gd")
+const Details = preload("item_details.gd")
+const Equipment = preload("equipment.gd")
 
 var groups := []
 var edited := {}

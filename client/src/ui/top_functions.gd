@@ -1,6 +1,6 @@
 extends Control
 
-const HintButton = preload("res://ui/hint_button.gd")
+const HintButton = preload("hint_button.gd")
 const LABELS := ["Kỳ trân các","Vỏ sò","Nạp đầu","Phúc lợi","Hoạt động","Xếp hạng","Chúc phúc"]
 const CAPTIONS := ["CỬA\nHÀNG","QUAY\nSÒ","QUÀ\nNẠP ĐẦU","PHÚC\nLỢI","HOẠT\nĐỘNG","BẢNG\nXẾP HẠNG","CHÚC\nPHÚC"]
 const ACTIONS := ["shop","shells","first_recharge","welfare","agenda","rank","prayer"]

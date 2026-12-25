@@ -124,7 +124,7 @@ func description(id:int) -> String:
 	if record.is_empty():
 		return "Symbol '%d' not found"%id
 	var plain := tags.sub(record.Description,"",true)
-	return preload("res://ui/text_input.gd").trim(tokens.sub(plain,"",true))
+	return preload("text_input.gd").trim(tokens.sub(plain,"",true))
 
 func build_entries():
 	# Unity clears on Awake only. Re-entering Attributes appends another set.

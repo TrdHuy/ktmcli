@@ -3,7 +3,7 @@ extends SceneTree
 # The seashell wheel from ktmcore gameplay/shells Shells against the
 # GDScript record: opens, repeated opens, bets, turns with their animation,
 # prizes and exchanges, the history limit and the reward and stage labels.
-const Shells = preload("res://game/shells.gd")
+const Shells = preload("res://src/game/shells.gd")
 const ShellsOld = preload("../out/baseline/game/shells.gd")
 const RUNS := 300
 const STEPS := 60

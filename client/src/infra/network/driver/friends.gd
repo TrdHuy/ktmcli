@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const TITLES := ["Hảo hữu","Chặn","Kẻ thù"]
 var contacts := {}
 var requests := {}

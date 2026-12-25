@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Proto = preload("proto.gd")
+const Layouts = preload("layouts.gd")
 const ORDER_TYPES := ["equip_enhance","crystal_stone_compose","crystal_stone_split","signet_enhance",
 	"change_equip_data","g2_c_equip_refine","g2_c_input_equip_and_materials","g2_c_input_items","g2_c_open_ui",
 	"c2_g_input_equip_and_materials","c2_g_input_items"]
@@ -108,7 +108,7 @@ func closable(key:String) -> bool:
 	return bridge.window({1:key},true)
 
 func equipment(body:PackedByteArray,leader:int,peers:Dictionary,live:Dictionary,steering:Array,bag:Array):
-	const Equip = preload("res://infra/network/driver/equip_change.gd")
+	const Equip = preload("equip_change.gd")
 	var packet = codec.decode_message("change_equip_data",Proto.unwrap(body),[1])
 	if packet!=null:
 		bridge.equipment(packet,leader,peers,live,steering,bag)

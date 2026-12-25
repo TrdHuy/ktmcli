@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Wire = preload("res://infra/network/driver/wire.gd")
+const Proto = preload("proto.gd")
+const Wire = preload("wire.gd")
 var bridge := KtmStorage.new()
 # Warehouse rows reuse the bag notifications decided by ktmcore protocol/storage.
 var items := KtmInventory.new()
@@ -120,7 +120,7 @@ func core_request(data:Dictionary,role:Dictionary,role_id:int,role_name:String,t
 			var worn:bool = data.action=="advertise" and data.get("item",{}).has("using")
 			if worn:
 				var expected:Dictionary = data.item
-				if expected.db!=data.db or expected.role!=role_id or not preload("res://infra/network/driver/bag_modify.gd").current(expected,role):
+				if expected.db!=data.db or expected.role!=role_id or not preload("bag_modify.gd").current(expected,role):
 					return []
 			var source = rows if data.site==1 and not worn else role.get(27)
 			if source is Array:

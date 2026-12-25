@@ -5,11 +5,11 @@ var launch := Button.new()
 var panel := Panel.new()
 var rows := VBoxContainer.new()
 var enemies := Control.new()
-var target = preload("res://ui/other_face.gd").new()
+var target = preload("other_face.gd").new()
 var elapsed := 1.0
 var age := 0.2
 
-const COLORS = preload("res://ui/contact_row.gd").COLORS
+const COLORS = preload("contact_row.gd").COLORS
 const NAME_COLORS := {"danger":Color("ff52df"),"enemy":Color("ff5200")}
 const ANCHORS := [Vector2(548,388),Vector2(403,575.19),Vector2(594,622),Vector2(733,477.81)]
 var enemy_elapsed := 1.0

@@ -1,10 +1,10 @@
 extends RefCounted
 
-const Inventory = preload("res://game/inventory.gd")
-const Coordinates = preload("res://game/world/coordinates.gd")
+const Inventory = preload("inventory.gd")
+const Coordinates = preload("world/coordinates.gd")
 
-const Format = preload("res://game/tasks.gd")
-const Dates = preload("res://game/math/values.gd")
+const Format = preload("tasks.gd")
+const Dates = preload("math/values.gd")
 static var commerce_core := KtmCommerce.new()
 
 static func offer(tab:Dictionary,row:Dictionary,item:Dictionary,funds:Array,duration_ms:int=0) -> Dictionary:
@@ -74,7 +74,7 @@ static func stock(goods,items:Dictionary,recover:bool) -> Array:
 # NPCs buy a whole stack. Buyback displays one catalog price and uses
 # the item's binding to choose silver, independent of the shop currency.
 static func counter(game,session:Dictionary,context:Dictionary) -> Dictionary:
-	const Cells = preload("res://game/bag_items.gd")
+	const Cells = preload("bag_items.gd")
 	var bag:Dictionary = Cells.decorate(game.bag(),game.items,context)
 	bag.reload = session.bag_events.any(func(change):return change.get("reload",false))
 	for cell in bag.slots.values():
@@ -163,7 +163,7 @@ static func cost(price:int,quantity:int,discount:int) -> int:
 	return int((100-discount)*price/100.0)*quantity
 
 static func stall(state:Dictionary,goods,items:Dictionary,icons:Dictionary={},rating=null) -> Dictionary:
-	const Stall = preload("res://game/stall_items.gd")
+	const Stall = preload("stall_items.gd")
 	if state.mode=="name":
 		return state
 	var tab:Dictionary = state.data

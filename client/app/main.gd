@@ -1,27 +1,27 @@
 extends Node
-var flow = preload("res://app/flow.gd").new()
-var ui = preload("res://ui/view.gd").new()
-var quick_items = preload("res://game/quick_items.gd").new()
-var monster_pick = preload("res://game/monster_pick.gd").new()
-var contact_pick = preload("res://game/contact_pick.gd").new()
-var npc_shortcut = preload("res://game/npc_shortcut.gd").new()
-var post = preload("res://game/camera/mobile.gd").new()
-var game = preload("res://game/field.gd").new()
-var input_windows = preload("res://game/input_windows.gd").new()
-var submission = preload("res://game/submission.gd").new()
-var level_up = preload("res://game/equip_level_up.gd").new()
-var enhance = preload("res://game/enhance.gd").new()
-var signet = preload("res://game/signet.gd").new()
-var crystals = preload("res://game/crystals.gd").new()
-var crafting = preload("res://game/crafting.gd").new()
-var infra = preload("res://infra/services.gd").new()
+var flow = preload("flow.gd").new()
+var ui = preload("../src/ui/view.gd").new()
+var quick_items = preload("../src/game/quick_items.gd").new()
+var monster_pick = preload("../src/game/monster_pick.gd").new()
+var contact_pick = preload("../src/game/contact_pick.gd").new()
+var npc_shortcut = preload("../src/game/npc_shortcut.gd").new()
+var post = preload("../src/game/camera/mobile.gd").new()
+var game = preload("../src/game/field.gd").new()
+var input_windows = preload("../src/game/input_windows.gd").new()
+var submission = preload("../src/game/submission.gd").new()
+var level_up = preload("../src/game/equip_level_up.gd").new()
+var enhance = preload("../src/game/enhance.gd").new()
+var signet = preload("../src/game/signet.gd").new()
+var crystals = preload("../src/game/crystals.gd").new()
+var crafting = preload("../src/game/crafting.gd").new()
+var infra = preload("../src/infra/services.gd").new()
 var started := false
 # Set while the startup network dialog waits for its only button.
 var network_pending := false
 var world_tab_open := false
 var waiting := false
 var previous := ""
-var map_entry := preload("res://game/actors/map_entry.gd").new()
+var map_entry := preload("../src/game/actors/map_entry.gd").new()
 var server_ms := 0
 
 func _ready():
@@ -57,9 +57,9 @@ func _ready():
 	infra.perf.mark("first_screen")
 	ui.form.login_logo.texture = initial.get("role_intro_logo.png")
 	ui.client_dialog.frame.decorate(initial.get("role_intro_dialog.png"))
-	var reachability := preload("res://infra/platform/reachability.gd").status()
+	var reachability := preload("../src/infra/platform/reachability.gd").status()
 	print("NETWORK_STATUS ",reachability)
-	var network := preload("res://app/network_gate.gd").dialog(reachability)
+	var network := preload("network_gate.gd").dialog(reachability)
 	if network:
 		network_pending = true
 		ui.client_dialog.present(network)
@@ -236,7 +236,7 @@ func refresh_bonus(award):
 			if item.get("IsEquip",false):
 				var score:Dictionary = game.rating.calculate(item,0,{})
 				gear[id] = {"tier":clampi((int(score.get("StarLevel",0))-11)/2,0,4),
-					"blocked":not preload("res://game/bag_items.gd").eligible(item,item_context())}
+					"blocked":not preload("../src/game/bag_items.gd").eligible(item,item_context())}
 	ui.resource_bonus.receive(award,result.missing,game.items,game.icons,ui.hud.textures,gear)
 
 func cancel_bonus():
@@ -255,10 +255,10 @@ func item_context() -> Dictionary:
 
 # Explicit only. The reference has both automatic welcome calls disabled.
 func show_welcome():
-	ui.client_dialog.present(preload("res://app/client_dialog.gd").welcome(),infra.welcome_art())
+	ui.client_dialog.present(preload("client_dialog.gd").welcome(),infra.welcome_art())
 
 func show_bag():
-	ui.open_bag(preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context()))
+	ui.open_bag(preload("../src/game/bag_items.gd").decorate(game.bag(),game.items,item_context()))
 
 func finish_voice():
 	var panel = ui.chat.voice
@@ -349,7 +349,7 @@ func handle(intent:Dictionary):
 			infra.retry_scene_pack(intent.serial)
 		"answer_app_update":
 			if not started:
-				var action := preload("res://app/boot/store_update.gd").answer(
+				var action := preload("boot/store_update.gd").answer(
 					flow.config(infra.origin()),OS.get_name(),infra.get_update_status(),intent)
 				if action.get("quit",false):
 					if not action.store.is_empty():
@@ -421,7 +421,7 @@ func handle(intent:Dictionary):
 			game.lock_move = not game.lock_move
 			ui.notice(ui.bottom.set_locked(game.lock_move))
 		"jump","sit":
-			var request:Dictionary = preload("res://game/actors/stance_request.gd").prepare(
+			var request:Dictionary = preload("../src/game/actors/stance_request.gd").prepare(
 				game,op=="jump",auto_context.get("learned"),game.loot.selling,game.is_seated(),game.is_flying())
 			if request.has("warning"):
 				ui.notice(request.warning)
@@ -443,7 +443,7 @@ func handle(intent:Dictionary):
 			ui.settings.open(game.display)
 		"confirm_quit":
 			if ui.settings.panel.visible:
-				ui.client_dialog.present(preload("res://app/client_dialog.gd").message(
+				ui.client_dialog.present(preload("client_dialog.gd").message(
 					"Xác nhận thoát khỏi Game?","Thoát Game",{"op":"settings_quit"},{}))
 		"settings_quit":
 			if ui.settings.panel.visible:
@@ -506,13 +506,13 @@ func handle(intent:Dictionary):
 		"tree":
 			change_tree(intent)
 		"hotkey":
-			var value := preload("res://game/quickbar.gd").assign(game.bar,auto_context.aura,intent.index,intent.id)
+			var value := preload("../src/game/quickbar.gd").assign(game.bar,auto_context.aura,intent.index,intent.id)
 			if value:
 				infra.perform(op,value)
 				if value.has("keys"):
 					game.shortcuts = value["keys"]
 					# Assignment/reset keeps the chosen IDs. Weapon substitution is a reload step.
-					game.bar = preload("res://game/quickbar.gd").saved_slots(game.shortcuts)
+					game.bar = preload("../src/game/quickbar.gd").saved_slots(game.shortcuts)
 				if value.has("aura"):
 					game.skill_buttons.aura_reset = intent.index==-1
 					auto_context.aura = value.aura
@@ -619,7 +619,7 @@ func handle(intent:Dictionary):
 			var result:Dictionary = flow.access.step(intent.action,intent.fields)
 			if result.has("submit"):
 				ui.access.set_busy(true)
-				ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting(result.submit))
+				ui.client_dialog.present(preload("client_dialog.gd").waiting(result.submit))
 				result = flow.access.complete(await infra.account_request(result.submit,result.fields))
 				ui.client_dialog.dismiss()
 				ui.access.set_busy(false)
@@ -627,20 +627,20 @@ func handle(intent:Dictionary):
 			if result.has("dialog"):
 				ui.client_dialog.present(result.dialog)
 		"invalid":
-			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(flow.issue,flow.issue_title,{}))
+			ui.client_dialog.present(preload("client_dialog.gd").message(flow.issue,flow.issue_title,{}))
 		"login","server","back_login","select","leave","new_role","create","answer":
 			ui.notice("")
 			infra.perform(op,intent)
 
 var balances := []
-const Wallet = preload("res://game/wallet.gd")
-var shells = preload("res://game/shells.gd").new()
+const Wallet = preload("../src/game/wallet.gd")
+var shells = preload("../src/game/shells.gd").new()
 var shell_count := 0
-var drawing = preload("res://game/prize_draw.gd").new()
-var prayer = preload("res://game/prayer.gd").new()
+var drawing = preload("../src/game/prize_draw.gd").new()
+var prayer = preload("../src/game/prayer.gd").new()
 var prayer_data := {}
 
-const BrowserObservation = preload("res://infra/browser_observation.gd")
+const BrowserObservation = preload("../src/infra/browser_observation.gd")
 var web_probe = BrowserObservation.new() if BrowserObservation.available() else null
 
 func observe_browser():
@@ -704,7 +704,7 @@ func show_login_wait(stage:String):
 	if stage in ["roster","role_list_sent"] and not ui.form.frame.visible:
 		var art:Dictionary = infra.roster_art(false)
 		ui.form.await_roster(art.get("skins",{}))
-	ui.client_dialog.present(preload("res://app/client_dialog.gd").waiting(stage))
+	ui.client_dialog.present(preload("client_dialog.gd").waiting(stage))
 
 func show_scene_retry(phase:String,loading:Dictionary={}):
 	var serial := infra.scene_prompt() if phase=="playing" else 0
@@ -715,11 +715,11 @@ func show_scene_retry(phase:String,loading:Dictionary={}):
 	if dialog.current.has("map_retry") and (not retrying or dialog.current.content!=loading.message):
 		dialog.dismiss()
 	if retrying and not dialog.visible:
-		var warning := preload("res://app/client_dialog.gd").message(loading.message,loading.retry_title)
+		var warning := preload("client_dialog.gd").message(loading.message,loading.retry_title)
 		warning.map_retry = true
 		dialog.present(warning)
 	if serial and not dialog.visible:
-		var notice := preload("res://app/client_dialog.gd").message(
+		var notice := preload("client_dialog.gd").message(
 			"Không thể tải gói tài nguyên. Ấn OK để thử lại.","Không thể tải tài nguyên",
 			{"op":"retry_scene_pack","serial":serial})
 		notice.scene_retry = serial
@@ -752,7 +752,7 @@ func _process(delta):
 			ui.startup.release()
 			ui.layout(view)
 			if not ui.client_dialog.visible:
-				ui.client_dialog.present(preload("res://app/client_dialog.gd").update_resources())
+				ui.client_dialog.present(preload("client_dialog.gd").update_resources())
 				print("UPDATE_CONFIRM")
 			return
 		if ui.startup.finish_download(status):
@@ -795,7 +795,7 @@ func _process(delta):
 		print("VISUAL draw claim ready")
 	if previous=="playing" and session.phase!="playing":
 		input_windows.clear()
-		submission = preload("res://game/submission.gd").new()
+		submission = preload("../src/game/submission.gd").new()
 	if (session.phase=="playing")!=(previous=="playing"):
 		infra.voice_session(session.phase=="playing")
 	if infra.recorder.recording and not infra.recorder.input:
@@ -848,10 +848,10 @@ func _process(delta):
 		ui.local_map.world_map.populate(session.owners)
 	if previous=="servers" and session.phase=="servers" and not session.servers.is_empty() and not session.failure.is_empty() and session.failure!=ui.servers.last_error:
 		ui.servers.last_error = session.failure
-		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(session.failure,session.failure_title if session.failure_title else "Lỗi",{}))
+		ui.client_dialog.present(preload("client_dialog.gd").message(session.failure,session.failure_title if session.failure_title else "Lỗi",{}))
 	if session.phase in ["loading_region","entering"]:
 		if session.loading.has("region"):
-			infra.queue_tiles(preload("res://game/world/map_layers.gd").entrance(session.loading.region,session.loading.spawn,view,game.display[2]))
+			infra.queue_tiles(preload("../src/game/world/map_layers.gd").entrance(session.loading.region,session.loading.spawn,view,game.display[2]))
 		ui.cover.report(session.loading)
 	if previous!=session.phase:
 		previous = session.phase
@@ -874,7 +874,7 @@ func _process(delta):
 		elif session.phase!="loading_villages":
 			infra.release_roster()
 			ui.form.skins = {}
-		const Dialog = preload("res://app/client_dialog.gd")
+		const Dialog = preload("client_dialog.gd")
 		if session.phase=="role_error":
 			ui.client_dialog.present(Dialog.message(session.role_error,session.role_title,{"op":"role_back"}))
 		else:
@@ -903,7 +903,7 @@ func _process(delta):
 	if session.phase in ["roster","creation","playing"] and not ui.cover.visible and not ui.client_dialog.visible:
 		var warning:String = infra.take_version_warning()
 		if warning:
-			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(warning,"Thông báo",{"op":"exit_game"}))
+			ui.client_dialog.present(preload("client_dialog.gd").message(warning,"Thông báo",{"op":"exit_game"}))
 	var safe_margin := infra.margin(view.x)
 	ui.layout(view,safe_margin)
 	post.configure(game.display[14] if session.phase=="playing" else 0)
@@ -913,7 +913,7 @@ func _process(delta):
 			balances = session.funds
 			ui.wallet(Wallet.labels(balances))
 			if ui.shop.visible:
-				preload("res://game/shop.gd").update_funds(ui.shop.offers,session.funds)
+				preload("../src/game/shop.gd").update_funds(ui.shop.offers,session.funds)
 				ui.shop.refresh()
 		if session.rewards:
 			for gain in Wallet.messages(session.rewards):
@@ -934,15 +934,15 @@ func _process(delta):
 			ui.bag.before_update(session.bag_events)
 			show_bag()
 		if ui.trade.visible:
-			ui.trade.set_inventory(preload("res://game/exchange.gd").inventory(game,item_context()),ui.hud.textures)
+			ui.trade.set_inventory(preload("../src/game/exchange.gd").inventory(game,item_context()),ui.hud.textures)
 		if ui.stalls.visible:
-			var updated_stock:Array = preload("res://game/shop.gd").stock(session.goods,game.items,false)
-			ui.stalls.set_inventory(preload("res://game/stall_items.gd").decorate(updated_stock,game.items,game.icons,game.rating))
+			var updated_stock:Array = preload("../src/game/shop.gd").stock(session.goods,game.items,false)
+			ui.stalls.set_inventory(preload("../src/game/stall_items.gd").decorate(updated_stock,game.items,game.icons,game.rating))
 		if ui.submission.visible and not ui.submission.code.visible:
 			submission.sync(session.goods)
 			render_submission()
 	if session.phase=="playing" and (session.warehouse.open or ui.warehouse.visible):
-		ui.warehouse.display(preload("res://game/warehouse.gd").screen(game,session,item_context()),ui.hud.textures,ui.chat.last_private)
+		ui.warehouse.display(preload("../src/game/warehouse.gd").screen(game,session,item_context()),ui.hud.textures,ui.chat.last_private)
 	if not session.dialog.is_empty():
 		ui.show_dialog(game.describe_dialog(session.dialog))
 	if not session.portal_error.is_empty():
@@ -1069,33 +1069,33 @@ func _process(delta):
 		ui.people.team_id = session.team.id
 		var cards := {}
 		if ui.team.panel.visible or session.team.get("show_team",false):
-			cards = preload("res://game/team_cards.gd").build(session.team.members,session,game.visuals,game.items,
+			cards = preload("../src/game/team_cards.gd").build(session.team.members,session,game.visuals,game.items,
 				ui.profile.gear.reserve.button_pressed,int(game.female))
 		ui.team.receive(session.team,game.visuals.factions,game.visuals.portraits,ui.hud.textures,game.tables.get("maps",{}),cards)
 		if not session.team.tip.is_empty():
 			ui.notice(session.team.tip)
 	if session.trade:
-		ui.trade.display(preload("res://game/exchange.gd").screen(game,session,item_context()),ui.hud.textures)
+		ui.trade.display(preload("../src/game/exchange.gd").screen(game,session,item_context()),ui.hud.textures)
 	elif ui.trade.visible:
 		ui.trade.available = session.money
 	if session.stall:
-		ui.stalls.display(preload("res://game/shop.gd").stall(session.stall,session.goods,game.items,game.icons,game.rating),ui.hud.textures,game.capacity)
+		ui.stalls.display(preload("../src/game/shop.gd").stall(session.stall,session.goods,game.items,game.icons,game.rating),ui.hud.textures,game.capacity)
 	if ui.auto_panel.panel.visible and session.bag_events and session.phase=="playing":
 		ui.auto_panel.choices = game.auto_choices(auto_context.learned,auto_context.faction,auto_context.route,ui.auto_panel.draft)
 		ui.auto_panel.refresh()
 	if session.tokens and not ui.tokens.panel.visible:
-		ui.tokens.open(preload("res://game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods,game.icons),ui.hud.textures)
+		ui.tokens.open(preload("../src/game/shop.gd").catalog(session.tokens,game.items,session.funds,session.goods,game.icons),ui.hud.textures)
 	elif ui.tokens.panel.visible:
-		const TokenShop = preload("res://game/shop.gd")
+		const TokenShop = preload("../src/game/shop.gd")
 		if ui.tokens.catalog.funds!=session.funds:
 			TokenShop.balance(ui.tokens.catalog,session.funds)
 			ui.tokens.refresh()
 		if session.bag_events:
 			TokenShop.replace_coupons(ui.tokens.catalog,session.goods,game.items,game.icons)
 	if session.shop or (ui.shop.visible and session.bag_events):
-		ui.shop.set_inventory(preload("res://game/shop.gd").counter(game,session,item_context()),ui.hud.textures)
+		ui.shop.set_inventory(preload("../src/game/shop.gd").counter(game,session,item_context()),ui.hud.textures)
 	if session.shop:
-		ui.shop.display(preload("res://game/shop.gd").view(session.shop,game.items,session.funds))
+		ui.shop.display(preload("../src/game/shop.gd").view(session.shop,game.items,session.funds))
 	if session.welfare:
 		var was_rolling:bool = ui.welfare.rolling
 		ui.welfare.receive(session.welfare,game.items,game.icons,ui.hud.textures)
@@ -1124,14 +1124,14 @@ func _process(delta):
 			ui.people.avatar(update[1],game.visuals.get("portraits",{}).get(str(update[2]),{}),ui.hud.textures)
 			ui.inspection.portrait(update[1],update[2],game.visuals,ui.hud.textures)
 		elif update[0] in [111,50099]:
-			var card:Dictionary = preload("res://game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
+			var card:Dictionary = preload("../src/game/inspection.gd").build(update[0],update[1],game.visuals,game.elements,game.items)
 			if not card:
 				continue
 			for pos in card.gear:
 				var item:Dictionary = card.gear[pos]
 				if game.items.has(str(item[2])):
 					card.slots[pos] = game.describe_item(item,item[9])
-			preload("res://game/inspection.gd").prepare(card,game.items,item_context())
+			preload("../src/game/inspection.gd").prepare(card,game.items,item_context())
 			ui.inspection.display(card,ui.hud.textures)
 		else:
 			ui.people.factions = game.visuals.get("factions",{})
@@ -1152,7 +1152,7 @@ func _process(delta):
 				if not gear.has(id) and item.get("IsEquip",false):
 					var score:Dictionary = game.rating.calculate(item,0,{})
 					gear[id] = {"tier":clampi((int(score.get("StarLevel",0))-11)/2,0,4),
-						"blocked":not preload("res://game/bag_items.gd").eligible(item,item_context())}
+						"blocked":not preload("../src/game/bag_items.gd").eligible(item,item_context())}
 			ui.rounds.display(round_data,game.items,game.icons,ui.hud.textures,gear,game.visuals.get("round_guide",""))
 			continue
 		if notice[0]==50154:
@@ -1165,7 +1165,7 @@ func _process(delta):
 							if card.source:
 								card.merge(game.describe_item(card.source,1),true)
 								draw_cells.slots[draw_cells.slots.size()] = card
-						preload("res://game/bag_items.gd").decorate(draw_cells,game.items,item_context())
+						preload("../src/game/bag_items.gd").decorate(draw_cells,game.items,item_context())
 					ui.draw_panel.display(drawing.view(),opening,ui.hud.textures)
 				else:
 					ui.notice("Thông tin vòng quay bị lỗi!")
@@ -1215,7 +1215,7 @@ func _process(delta):
 		ui.profile.update_face(session.role,session.vitals.get("portrait",0),game.visuals.portraits,ui.hud.textures)
 		ui.profile.update_mode(session.relation[10],session.pk_value,ui.hud.textures,game.pad_margin)
 		if ui.profile.panel.visible:
-			const Gear = preload("res://game/profile_gear.gd")
+			const Gear = preload("../src/game/profile_gear.gd")
 			var state := Gear.snapshot(session,ui.profile.gear.reserve.button_pressed)
 			if ui.profile.gear.state!=state:
 				var own := Gear.build(state,game.visuals,game.elements,game.items,int(game.female))
@@ -1297,7 +1297,7 @@ func _process(delta):
 			var preview_key:String = game.wardrobe.select(preview.skin,preview.male,0,"NormalStand")
 			if preview_key:
 				var poses:Array = game.wardrobe.cache[preview_key]
-				preview.animate(poses,preload("res://game/inspection.gd").preview(poses,preview.glow))
+				preview.animate(poses,preload("../src/game/inspection.gd").preview(poses,preview.glow))
 	var clothing:Dictionary = game.wardrobe.take()
 	if clothing:
 		load_equipment(clothing)
@@ -1345,11 +1345,11 @@ func _process(delta):
 	if state.vitals:
 		state.portrait = ui.profile.avatar.sprite
 		state.element_icon = ui.hud.meters.element_icon(session.get("faction",0),game.visuals.factions,game.elements)
-	var headers:Array = preload("res://game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
+	var headers:Array = preload("../src/game/role_headers.gd").project(state,session,game.tables.get("titles",{}),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false),game.tables.get("offices",[]),game.tables.get("mantles",[]))
 	ui.role_headers.update_rows(headers,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
 	ui.stall_labels.update_rows(ui.role_headers.admitted,game.vendors,game.own_stall,state.zoom,game.sprites.crowd.generation,Time.get_ticks_msec(),ui.hud.textures.get("top_functions"))
-	var radar_data := preload("res://game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
+	var radar_data := preload("../src/game/radar.gd").project(state,session,game.sprites.crowd.portals.active,
 		game.tables.get("maps",{}).get(str(game.map_id),{}).get("ShowMiniMap",false),
 		game.tables.get("rules",{}).get(str(game.map_id),{}).get("AllowPK",false))
 	ui.radar.refresh(radar_data,game.terrain.tiles,game.terrain.positions,ui.hud.textures,game.sprites.crowd.generation,Time.get_ticks_msec())
@@ -1401,15 +1401,15 @@ func show_spectator(data:Dictionary,phase:String):
 	# A long snapshot is applied before the scene is built. Show its progress.
 	var loading:Dictionary = data.get("loading",{})
 	if phase=="entering" and loading and data.get("ended","").is_empty():
-		var text:String = preload("res://app/spectator_progress.gd").text(loading)
+		var text:String = preload("spectator_progress.gd").text(loading)
 		if text!=spectator_progress:
 			spectator_progress = text
-			ui.client_dialog.present(preload("res://app/client_dialog.gd").message(text))
+			ui.client_dialog.present(preload("client_dialog.gd").message(text))
 	var ended:String = data.get("ended","")
 	if ended and ended!=spectator_notice:
 		spectator_notice = ended
 		var detail:String = data.get("detail","")
-		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(ended+("\n\n"+detail if detail else ""),"Kết thúc xem",{}))
+		ui.client_dialog.present(preload("client_dialog.gd").message(ended+("\n\n"+detail if detail else ""),"Kết thúc xem",{}))
 
 func first_frame():
 	infra.report_frame()
@@ -1464,7 +1464,7 @@ func craft_cards(rows:Array):
 		cells.slots[cells.slots.size()] = card
 		card.merge(game.describe_item(card.source,card.count),true)
 		card.name = game.rating.label(game.items[str(card.id)],0,false)
-	preload("res://game/bag_items.gd").decorate(cells,game.items,item_context())
+	preload("../src/game/bag_items.gd").decorate(cells,game.items,item_context())
 
 func produce(intent:Dictionary):
 	if not game.online or (intent.action!="open" and not ui.crafting.panel.visible):
@@ -1474,7 +1474,7 @@ func produce(intent:Dictionary):
 		"open":
 			if ui.crafting.panel.visible:
 				return
-			crafting = preload("res://game/crafting.gd").new()
+			crafting = preload("../src/game/crafting.gd").new()
 			crafting.data = game.tables.trades
 			crafting.items = game.items
 			ui.crafting.panel.show()
@@ -1514,7 +1514,7 @@ func produce(intent:Dictionary):
 func forge_bag(result:Dictionary) -> Dictionary:
 	if not result.has("view"):
 		return {}
-	return preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context())
+	return preload("../src/game/bag_items.gd").decorate(game.bag(),game.items,item_context())
 
 func process_windows(session:Dictionary):
 	var enhancing:bool = enhance.opened
@@ -1549,7 +1549,7 @@ func process_windows(session:Dictionary):
 			enhancing = window.open
 		if crystals.accepts_window(window,ui.crystals.visible,enhancing):
 			if window.open:
-				crystals = preload("res://game/crystals.gd").new()
+				crystals = preload("../src/game/crystals.gd").new()
 				if not crystals.configure(window.name,window.args,game.items,game.upgrades.values):
 					continue
 				crystals.sync(session)
@@ -1570,7 +1570,7 @@ func process_windows(session:Dictionary):
 		show_crystals()
 
 func show_crystals(opening:=false):
-	var bag:Dictionary = preload("res://game/bag_items.gd").decorate(game.bag(),game.items,item_context())
+	var bag:Dictionary = preload("../src/game/bag_items.gd").decorate(game.bag(),game.items,item_context())
 	ui.crystals.display(crystals.view(game.items,bag,game.icons),ui.hud.textures,opening)
 
 func change_stones(intent:Dictionary):
@@ -1695,12 +1695,12 @@ func load_magic(job:Dictionary):
 	var clip:Dictionary = await infra.spell_clip(job)
 	game.magic.complete(job,clip)
 
-var tree = preload("res://game/skill_tree.gd").new()
+var tree = preload("../src/game/skill_tree.gd").new()
 
 func refresh_tree(index:int):
 	var weapon:Dictionary = game.inventory.first(3)
 	var category:int = game.items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
-	var basic:int = preload("res://game/quickbar.gd").basic(game.spells.data.skills,category)
+	var basic:int = preload("../src/game/quickbar.gd").basic(game.spells.data.skills,category)
 	tree.load_rows(game.visuals.factions.get(str(auto_context.faction),{}),auto_context.route,auto_context.level,
 		auto_context.points,auto_context.learned,game.spells.data.skills,basic)
 	tree.choose(index)

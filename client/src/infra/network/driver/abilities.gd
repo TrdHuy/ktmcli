@@ -1,5 +1,5 @@
 extends RefCounted
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 
 static func update(role:Dictionary,command:int,body:PackedByteArray) -> bool:
 	if role.is_empty():

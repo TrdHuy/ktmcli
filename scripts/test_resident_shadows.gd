@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Probe extends "res://game/actors/sprites.gd":
+class Probe extends "res://src/game/actors/sprites.gd":
 	var shadows := {}
 
 	func resident_shadow(at:Vector2,span:Vector2,tint:Color):

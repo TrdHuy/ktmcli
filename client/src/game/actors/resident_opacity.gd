@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Opacity = preload("res://game/actors/opacity.gd")
+const Opacity = preload("opacity.gd")
 var active := {}
 var changes := {}
 var next_sample := 0

@@ -7,7 +7,7 @@ const DELAY := 0.2
 const REGION_LIMIT := 256
 
 # Each draw binds its own atlas and instance data, so previews can share this material.
-var material := preload("res://game/actors/equipment_glow.tres")
+var material := preload("equipment_glow.tres")
 var active := {}
 var clipped := {}
 var regions := {}

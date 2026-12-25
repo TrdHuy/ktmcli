@@ -3,7 +3,7 @@ extends SceneTree
 # Quest NPC lookups from ktmcore gameplay/interactions against the GDScript
 # record: pickup polling and timeouts, resumes after walking, namesakes,
 # interruptions and generation changes.
-const QuestResident = preload("res://game/quest_resident.gd")
+const QuestResident = preload("res://src/game/quest_resident.gd")
 const QuestResidentOld = preload("../out/baseline/game/quest_resident.gd")
 const RUNS := 150
 const STEPS := 200

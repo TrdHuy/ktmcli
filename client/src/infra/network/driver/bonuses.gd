@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Activity = preload("res://infra/network/driver/activity.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Activity = preload("activity.gd")
+const Proto = preload("proto.gd")
 const PAGES := {1:3,27:4,38:2,39:1}
 
 static func decode(body:PackedByteArray,overview:Dictionary={}) -> Array:

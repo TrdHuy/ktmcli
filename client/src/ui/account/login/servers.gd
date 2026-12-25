@@ -1,6 +1,6 @@
 extends ColorRect
 
-const Art = preload("res://ui/account/login/controls.gd")
+const Art = preload("controls.gd")
 const STATUS := {"Tốt":Color("00ff00"),"Bận":Color("ffa333"),"Đầy":Color("ff2e2e")}
 const ICON := {"Tốt":818,"Bận":851,"Đầy":884}
 var sheet:Texture2D

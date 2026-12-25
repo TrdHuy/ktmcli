@@ -1,8 +1,8 @@
 extends Control
 
-const Card = preload("res://ui/recharge_card.gd")
-const Item = preload("res://ui/item_box.gd")
-const Slots = preload("res://ui/welfare_slots.gd")
+const Card = preload("recharge_card.gd")
+const Item = preload("item_box.gd")
+const Slots = preload("welfare_slots.gd")
 
 var cards := []
 var sheet:Texture2D

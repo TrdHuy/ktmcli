@@ -3,7 +3,7 @@ extends SceneTree
 # Scene object order from ktmcore state/scene_objects against the GDScript
 # registry: slot reuse, bound tables changed by their owner, per-frame turns
 # with the one and five budgets, and family filters with null rows.
-const Registry = preload("res://game/actors/scene_objects.gd")
+const Registry = preload("res://src/game/actors/scene_objects.gd")
 const RegistryOld = preload("../out/baseline/game/actors/scene_objects.gd")
 const RUNS := 80
 const STEPS := 300

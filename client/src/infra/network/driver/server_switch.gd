@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const COMMAND := 14000
 const HOME := "0:0:0:0::0"
 const BLOCKED := "Không thể chuyển máy chủ. Hãy kiểm tra kết nối QA."

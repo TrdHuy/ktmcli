@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Enhance = preload("res://game/enhance.gd")
-const Format = preload("res://game/tasks.gd")
-const Selection = preload("res://game/forge_selection.gd")
+const Enhance = preload("enhance.gd")
+const Format = preload("tasks.gd")
+const Selection = preload("forge_selection.gd")
 static var forge_core := KtmForge.new()
 const EQUIPMENT := -1
 const RECIPE := -3
@@ -47,7 +47,7 @@ func options() -> Array:
 	return recipes.get(stock[target][2],{}).get(stock[recipe][2],[])
 
 func sync(goods,items:Dictionary):
-	stock = preload("res://game/bag_grid.gd").stock(goods,items)
+	stock = preload("bag_grid.gd").stock(goods,items)
 	if not stock.has(target) or not recipes.has(stock[target][2]):
 		remove(EQUIPMENT)
 	elif not stock.has(recipe) or options().is_empty():

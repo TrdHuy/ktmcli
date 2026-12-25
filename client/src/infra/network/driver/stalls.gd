@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const RIDING := "Trong trạng thái cưỡi không thể mở sạp hàng!"
 var mine := {}
 var title := ""

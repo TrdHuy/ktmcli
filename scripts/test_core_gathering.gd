@@ -3,7 +3,7 @@ extends SceneTree
 # Gathering from ktmcore gameplay/interactions against the GDScript gathering:
 # quest and camp clicks, progress windows, cancellations, walk goals through
 # blocked terrain, and the field writes made by camp and the scene.
-const Gathering = preload("res://game/gathering.gd")
+const Gathering = preload("res://src/game/gathering.gd")
 const GatheringOld = preload("../out/baseline/game/gathering.gd")
 const RUNS := 120
 const STEPS := 200

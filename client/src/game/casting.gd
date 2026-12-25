@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Relations = preload("res://game/relations.gd")
-const Quick = preload("res://game/quickbar.gd")
-const Aid = preload("res://game/aid.gd")
+const Relations = preload("relations.gd")
+const Quick = preload("quickbar.gd")
+const Aid = preload("aid.gd")
 static var casting_core := KtmCasting.new()
 const DEAD := "Các hạ đã tử nạn, không thể sử dụng kỹ năng!"
 const STALL := "Trong trạng thái bán hàng không thể sử dụng kỹ năng!"

@@ -1,6 +1,6 @@
 extends Control
 
-const COLORS = preload("res://ui/contact_row.gd").COLORS
+const COLORS = preload("contact_row.gd").COLORS
 var role := -1
 var background := TextureRect.new()
 var border := TextureRect.new()

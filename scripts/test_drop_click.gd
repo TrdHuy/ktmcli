@@ -1,12 +1,12 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Session = preload("res://infra/network/session.gd")
+const Field = preload("res://src/game/field.gd")
+const Session = preload("res://src/infra/network/session.gd")
 const Wire = preload("res://tests/social_wire.gd")
 const ITEM = {"106":{"Name":"Tea","IconBundleDir":"bag","Icon":"tea"}}
 const ROW = {2:31,3:230,4:100,5:106}
 
-class Sink extends "res://infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver/session.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)

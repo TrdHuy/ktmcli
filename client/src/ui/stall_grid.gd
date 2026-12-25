@@ -1,6 +1,6 @@
 extends ScrollContainer
 
-var grid := preload("res://ui/bag_slots.gd").new(4,66.0)
+var grid := preload("bag_slots.gd").new(4,66.0)
 var selected := -1
 var slots := []
 

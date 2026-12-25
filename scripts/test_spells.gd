@@ -4,8 +4,8 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	var loader = load("res://infra/content/asset_loader.gd").new()
-	var updater = load("res://infra/content/updater.gd")
+	var loader = load("res://src/infra/content/asset_loader.gd").new()
+	var updater = load("res://src/infra/content/updater.gd")
 	var root_dir := ProjectSettings.globalize_path("res://../out/regions/")
 	var index = JSON.parse_string(FileAccess.get_file_as_string(root_dir+"spells.json"))
 	if not index is Dictionary or not index:

@@ -1,7 +1,7 @@
 extends GridContainer
 
-const Sale = preload("res://ui/sale_limit.gd")
-const Cell = preload("res://ui/item_box.gd")
+const Sale = preload("sale_limit.gd")
+const Cell = preload("item_box.gd")
 const MONEY := ["bạc khóa","bạc","đồng","đồng khóa"]
 
 var timers := []
@@ -31,7 +31,7 @@ static func payment_icon(row:Dictionary,textures:Dictionary) -> Texture2D:
 	if row.shop.listing[11]>0:
 		return atlas(row.exchange_icon,textures)
 	var kind:int = row.shop.currency
-	return preload("res://ui/money_box.gd").sprite(kind,textures)
+	return preload("money_box.gd").sprite(kind,textures)
 
 static func price(row:Dictionary,quantity:int=0,coupon:int=-1) -> String:
 	if row.guild_cost>0:

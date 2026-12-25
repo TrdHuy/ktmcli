@@ -10,10 +10,10 @@ var player_sheets := {}
 var textures := {}
 var clips := {}
 var state := {}
-var shine := preload("res://game/actors/equipment_glow.gd").new()
-var crowd = preload("res://game/actors/crowd.gd").new()
+var shine := preload("equipment_glow.gd").new()
+var crowd = preload("crowd.gd").new()
 var onscreen := []
-var trail_slots = preload("res://game/actors/sprite_trail.gd").Slots.new()
+var trail_slots = preload("sprite_trail.gd").Slots.new()
 
 # A scene owns its submitted frame. Invalidate the references on teardown,
 # never when a live actor merely switches direction, equipment or action.
@@ -172,7 +172,7 @@ func _draw():
 	var units := []
 	var owners := {}
 	var attached:bool = not state.get("auras",[]).is_empty()
-	const Fx = preload("res://game/actors/effect_state.gd")
+	const Fx = preload("effect_state.gd")
 	Fx.enqueue(units,state.get("auras",[]),origin)
 	Fx.enqueue(units,state.get("magic",[]),origin)
 	if not trial.actors:
@@ -220,9 +220,9 @@ func _draw():
 					draw_trail(entry.trail,origin)
 				units.append([entry.pos,entry])
 				if attached and not entry.portal and entry.has("depth") and entry.actor.size()==3:
-					var owner:int = entry.actor[0] if entry.hostile else preload("res://game/actors/sprite_index.gd").NPC_BASE+entry.actor[0]
+					var owner:int = entry.actor[0] if entry.hostile else preload("sprite_index.gd").NPC_BASE+entry.actor[0]
 					owners[owner] = entry.depth
-	const Marks = preload("res://game/actors/scene_marks.gd")
+	const Marks = preload("scene_marks.gd")
 	if state.has("scene_marks"):
 		Marks.enqueue(units,state.scene_marks,origin)
 	for drop in state.get("loot",[]):
@@ -235,7 +235,7 @@ func _draw():
 		elif u is Dictionary and u.has("scene_mark"):
 			draw_rect(Marks.bounds(entry[0],u),Marks.TINT)
 		elif u is Dictionary and u.has("world"):
-			preload("res://game/actors/drop_draw.gd").paint(self,u,textures)
+			preload("drop_draw.gd").paint(self,u,textures)
 		elif u is int:
 			var anim:Dictionary = clips["MeleeWNormalStand"]
 			var f:int = (u%8)*int(anim.count)+(floori(elapsed*10)+u)%int(anim.count)

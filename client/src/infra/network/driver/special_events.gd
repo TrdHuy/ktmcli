@@ -1,10 +1,10 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Charts = preload("res://infra/network/driver/boards.gd")
-const Shells = preload("res://infra/network/driver/shells.gd")
-const Rounds = preload("res://infra/network/driver/rounds.gd")
-const Prayer = preload("res://infra/network/driver/prayer.gd")
+const Proto = preload("proto.gd")
+const Charts = preload("boards.gd")
+const Shells = preload("shells.gd")
+const Rounds = preload("rounds.gd")
+const Prayer = preload("prayer.gd")
 
 static func request(op:String,data:Dictionary) -> Array:
 	match op:

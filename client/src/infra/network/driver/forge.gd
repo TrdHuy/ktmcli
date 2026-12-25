@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const COMMANDS := [50047,50048,50049,50075,50137,50138]
 
 static func encode(cmd:int,order:Dictionary) -> PackedByteArray:

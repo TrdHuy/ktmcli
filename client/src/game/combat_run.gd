@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Quick = preload("res://game/quickbar.gd")
-const Intervals = preload("res://game/combat_intervals.gd")
-const Aid = preload("res://game/aid.gd")
+const Quick = preload("quickbar.gd")
+const Intervals = preload("combat_intervals.gd")
+const Aid = preload("aid.gd")
 static var combat_run_core := KtmCombatRun.new()
 
 # A positive mode is a button, a negative one owns a specific quest.

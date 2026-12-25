@@ -1,9 +1,9 @@
 extends ScrollContainer
 
-const Card = preload("res://ui/recharge_card.gd")
-const Rewards = preload("res://ui/welfare_slots.gd")
-const ItemBox = preload("res://ui/item_box.gd")
-const Menu = preload("res://ui/recharge.gd")
+const Card = preload("recharge_card.gd")
+const Rewards = preload("welfare_slots.gd")
+const ItemBox = preload("item_box.gd")
+const Menu = preload("recharge.gd")
 var cards := []
 var column := VBoxContainer.new()
 var sheet:Texture2D

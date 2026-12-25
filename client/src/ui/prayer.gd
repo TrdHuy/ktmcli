@@ -1,7 +1,7 @@
 extends Control
 
-const ItemBox = preload("res://ui/item_box.gd")
-const Markup = preload("res://ui/hud/markup.gd")
+const ItemBox = preload("item_box.gd")
+const Markup = preload("hud/markup.gd")
 const CENTER := Vector2(543.72,439.91)
 const ICON_CENTERS := [Vector2(80.1,-105.1),Vector2(140,53),Vector2(0,165),Vector2(-147,54),Vector2(-98,-108.6)]
 const ICON_HEIGHTS := [202,200,200,204,204]

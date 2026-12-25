@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Updates = preload("res://infra/network/driver/updates.gd")
+const Proto = preload("proto.gd")
+const Updates = preload("updates.gd")
 static var character_core := KtmCharacter.new()
 var catalog := {}
 

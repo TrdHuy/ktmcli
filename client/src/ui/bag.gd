@@ -1,8 +1,8 @@
 extends Panel
 
-const ItemBox = preload("res://ui/item_box.gd")
-var prompt = preload("res://ui/bag_prompt.gd").new()
-var advertisement = preload("res://ui/advertise_item.gd").new()
+const ItemBox = preload("item_box.gd")
+var prompt = preload("bag_prompt.gd").new()
+var advertisement = preload("advertise_item.gd").new()
 var pictures := {}
 var balances := []
 var deposits := {}
@@ -12,10 +12,10 @@ var events := []
 var title := Label.new()
 const CANVAS := Vector2(2230,1080)
 const FRAME := Vector2(1090,1080)
-var grid := preload("res://ui/bag_slots.gd").new()
+var grid := preload("bag_slots.gd").new()
 var sort_button := Button.new()
 var sell := Button.new()
-var close := preload("res://ui/bag_close.gd").new()
+var close := preload("bag_close.gd").new()
 var window:Texture2D
 var scroll := ScrollContainer.new()
 var selected := Label.new()
@@ -66,7 +66,7 @@ func _ready():
 	hidden.connect(close_grid)
 	var origins := [Vector2(570,846),Vector2(570,774),Vector2(70,774),Vector2(70,846)]
 	for i in 4:
-		var value = preload("res://ui/money_box.gd").new(28)
+		var value = preload("money_box.gd").new(28)
 		var amount := HBoxContainer.new()
 		amount.position = origins[i]
 		amount.size = Vector2(450,60)

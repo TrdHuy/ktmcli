@@ -1,6 +1,6 @@
-extends "res://infra/network/driver/family.gd"
+extends "family.gd"
 
-var core = preload("res://infra/network/driver/core_groups.gd").new(&"KtmFamily","FAMILY")
+var core = preload("core_groups.gd").new(&"KtmFamily","FAMILY")
 
 func clear():
 	core.clear()

@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Intervals = preload("res://game/combat_intervals.gd")
-const Inventory = preload("res://game/inventory.gd")
+const Intervals = preload("combat_intervals.gd")
+const Inventory = preload("inventory.gd")
 
 var next := 0
 # ktmcore/gameplay: food and medicine choices come from ktmcore

@@ -62,7 +62,7 @@ func spend_budget():
 func threaded() -> bool:
 	return not OS.has_feature("web")
 
-const Cached = preload("res://infra/content/cached_resource.gd")
+const Cached = preload("cached_resource.gd")
 
 static func cached(path:String,limit:int) -> Array:
 	var file := Cached.open(path,limit)
@@ -149,10 +149,10 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 		return _finish(progress,[])
 	if web_stage:
 		var body:PackedByteArray = answer[3]
-		preload("res://infra/content/browser_buffers.gd").response(body.size())
+		preload("browser_buffers.gd").response(body.size())
 		if body.size()>limit:
 			return _finish(progress,[])
-		var writer := preload("res://infra/content/download_writer.gd").new(destination)
+		var writer := preload("download_writer.gd").new(destination)
 		writer.declared = get_body_size()
 		var written := body.is_empty() or writer.append(body,body.size())
 		if not writer.finish() or not written:

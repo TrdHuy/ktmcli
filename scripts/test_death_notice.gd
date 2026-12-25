@@ -2,7 +2,7 @@ extends SceneTree
 
 # Server command 183, without the health packet that usually comes with it.
 const Frames = preload("res://tests/social_wire.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
 
 func _initialize():
 	verify.call_deferred()

@@ -6,7 +6,7 @@ var days := HBoxContainer.new()
 var list := VBoxContainer.new()
 var events := []
 var rows := []
-const ItemBox = preload("res://ui/item_box.gd")
+const ItemBox = preload("item_box.gd")
 var scroll := ScrollContainer.new()
 
 func _ready():

@@ -51,7 +51,7 @@ func open(definitions:Dictionary,ids:Array=[]):
 	show()
 
 func find_items():
-	var token := preload("res://ui/text_input.gd").normalize(markup.sub(input.text,"",true)).to_lower()
+	var token := preload("text_input.gd").normalize(markup.sub(input.text,"",true)).to_lower()
 	if token.is_empty():
 		notice.text = "Nhập tên vật phẩm cần tìm!"
 		return

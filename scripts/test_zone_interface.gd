@@ -4,9 +4,9 @@ func _initialize():
 	run.call_deferred()
 
 func run():
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.open({})
 	ui.startup.hide()

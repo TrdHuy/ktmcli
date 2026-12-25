@@ -29,7 +29,7 @@ static func run(root,camera):
 			if source==target:
 				assert(camera.output==previous)
 			if target==1:
-				assert(camera.buffers.size()==4 and camera.output.material.shader==preload("res://game/camera/bloom.gdshader"))
+				assert(camera.buffers.size()==4 and camera.output.material.shader==preload("../src/game/camera/bloom.gdshader"))
 			else:
 				assert(camera.output.material.shader==camera.VOLUME_FILTER)
 	camera.free()

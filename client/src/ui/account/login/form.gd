@@ -1,13 +1,13 @@
 extends HBoxContainer
 
-const Art = preload("res://ui/account/login/controls.gd")
+const Art = preload("controls.gd")
 var login := Control.new()
 var login_logo := TextureRect.new()
 var sign_in := Button.new()
 var user := LineEdit.new()
 var password := LineEdit.new()
-var creation := preload("res://ui/account/login/creation.gd").new()
-var remember := preload("res://ui/account/login/remember.gd").new()
+var creation := preload("creation.gd").new()
+var remember := preload("remember.gd").new()
 signal opened
 var shown := false
 var plain_name := LineEdit.new()
@@ -18,8 +18,8 @@ var sex := OptionButton.new()
 var village := OptionButton.new()
 var factions := {}
 var skins := {}
-var frame := preload("res://ui/account/login/role_frame.gd").new()
-var picker := preload("res://ui/account/login/role_choices.gd").new()
+var frame := preload("role_frame.gd").new()
+var picker := preload("role_choices.gd").new()
 var button := Button.new()
 var events := []
 var op := "login"

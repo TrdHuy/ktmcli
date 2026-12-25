@@ -1,7 +1,7 @@
 extends Control
 
-const RankRow = preload("res://ui/ranking_row.gd")
-const RankTabs = preload("res://ui/ranking_tabs.gd")
+const RankRow = preload("ranking_row.gd")
+const RankTabs = preload("ranking_tabs.gd")
 var ranks := RankTabs.new()
 var headings := RankRow.new()
 var own := Label.new()
@@ -16,7 +16,7 @@ var name_input := LineEdit.new()
 var submit := Button.new()
 var results := VBoxContainer.new()
 var commands := VBoxContainer.new()
-var report = preload("res://ui/player_location.gd").new()
+var report = preload("player_location.gd").new()
 var footer := Label.new()
 var page := 1
 var pages := 1
@@ -214,7 +214,7 @@ func choose(op:String,data:Dictionary):
 				footer.text = "1/1"
 				query()
 		"find":
-			var player_name := preload("res://ui/text_input.gd").normalize(name_input.text)
+			var player_name := preload("text_input.gd").normalize(name_input.text)
 			if player_name.is_empty():
 				footer.text = "Hãy nhập tên người chơi để tìm kiếm!"
 			else:
@@ -328,7 +328,7 @@ func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary
 			scroll.scroll_vertical = 0
 			var group := ButtonGroup.new()
 			for item in row[1]:
-				var player = preload("res://ui/browse_row.gd").new()
+				var player = preload("browse_row.gd").new()
 				var school:Dictionary = factions.get(str(item.get(5,0)),{})
 				player.display(item,school,RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
 				player.button_group = group

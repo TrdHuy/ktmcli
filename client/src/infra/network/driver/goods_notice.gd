@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 
 # 428 replaces item properties only. Quantity and position come from bag updates.
 static func apply(character:Dictionary,body:PackedByteArray) -> bool:

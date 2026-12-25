@@ -1,16 +1,16 @@
 extends Control
 
-const Applicant = preload("res://ui/team_applicant.gd")
-const Member = preload("res://ui/team_member.gd")
-const SpriteButton = preload("res://ui/sprite_button.gd")
-var mini = preload("res://ui/mini_team.gd").new()
+const Applicant = preload("team_applicant.gd")
+const Member = preload("team_member.gd")
+const SpriteButton = preload("sprite_button.gd")
+var mini = preload("mini_team.gd").new()
 var launcher := Button.new()
 var panel := Panel.new()
 var list := GridContainer.new()
 var roster := HBoxContainer.new()
 var previews := []
 var tabs := []
-var pages := preload("res://ui/tab_panel.gd").new()
+var pages := preload("tab_panel.gd").new()
 var controls := {}
 var actions := HBoxContainer.new()
 var members := ScrollContainer.new()
@@ -20,7 +20,7 @@ var cards := {}
 var art := TextureRect.new()
 var display_order := []
 var invitation := CanvasLayer.new()
-var dialog := preload("res://ui/message_box.gd").new()
+var dialog := preload("message_box.gd").new()
 var shown := {}
 var events := []
 var state := {}

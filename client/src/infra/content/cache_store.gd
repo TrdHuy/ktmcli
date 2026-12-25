@@ -1,5 +1,5 @@
 extends RefCounted
-const Digest = preload("res://infra/content/resource_digest.gd")
+const Digest = preload("resource_digest.gd")
 const ROOT := "user://content/"
 const INDEX := ROOT+"active.json"
 
@@ -22,15 +22,15 @@ func _init():
 		directory.list_dir_end()
 
 func previous():
-	var local := preload("res://infra/content/resource_request.gd").cached(INDEX,65536)
-	return preload("res://infra/content/catalog.gd").decode(local[0]) if local else null
+	var local := preload("resource_request.gd").cached(INDEX,65536)
+	return preload("catalog.gd").decode(local[0]) if local else null
 
 func path(item:Dictionary) -> String:
 	var key:String = item.sha256.to_lower()
 	return ROOT+_aliases.get(key,key+".zip")
 
 func verified(file:String,item:Dictionary) -> bool:
-	return preload("res://infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
+	return preload("bundle_index.gd").matches(file,item.sha256,int(item.size))
 
 func activate(doc:Dictionary) -> bool:
 	var temp := INDEX+".part"

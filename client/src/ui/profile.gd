@@ -1,25 +1,25 @@
 extends Control
 
-const PK = preload("res://ui/pk_modes.gd")
+const PK = preload("pk_modes.gd")
 var points := Button.new()
-const RolePart = preload("res://ui/hud/meters.gd")
+const RolePart = preload("hud/meters.gd")
 var portrait_hit := Button.new()
-var avatar = preload("res://ui/role_avatar.gd").new()
+var avatar = preload("role_avatar.gd").new()
 var mode := Button.new()
 var modes := PK.new()
 var pk_value := Label.new()
 var current_mode := -1
-var allocation = preload("res://ui/allocation.gd").new()
-var titles = preload("res://ui/titles.gd").new()
-var standing = preload("res://ui/standing.gd").new()
+var allocation = preload("allocation.gd").new()
+var titles = preload("titles.gd").new()
+var standing = preload("standing.gd").new()
 var events := []
-var gear = preload("res://ui/profile_gear.gd").new()
+var gear = preload("profile_gear.gd").new()
 var panel := Panel.new()
 var launch := Button.new()
 var face := TextureButton.new()
-var tabs = preload("res://ui/role_details.gd").new()
+var tabs = preload("role_details.gd").new()
 var values:Label = tabs.fields
-var picker := preload("res://ui/portrait_picker.gd").new()
+var picker := preload("portrait_picker.gd").new()
 var list:GridContainer = picker.list
 var swap := Button.new()
 

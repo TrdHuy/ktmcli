@@ -33,8 +33,8 @@ Bảng core.tsv kiểm tra chính xác các đường dẫn hiện diện trong 
 
 | Nguồn trên #128 | Đích ở ktmcore | Trạng thái |
 |---|---|---|
-| client/infra/network/driver/result_codes.gd | include/ktmcore/protocol/result_codes.hpp | PORTING · đối chiếu 78 mã lệnh |
-| client/infra/network/driver/legacy_envelope.gd | src/serialization/legacy.cpp | PORTING · kiểm định cấu hình và tiền tố, còn phụ thuộc thuật toán nền tảng |
+| client/src/infra/network/driver/result_codes.gd | include/ktmcore/protocol/result_codes.hpp | PORTING · đối chiếu 78 mã lệnh |
+| client/src/infra/network/driver/legacy_envelope.gd | src/serialization/legacy.cpp | PORTING · kiểm định cấu hình và tiền tố, còn phụ thuộc thuật toán nền tảng |
 
 ## Thuộc tính hỗ trợ trên tooltip
 

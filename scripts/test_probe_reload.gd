@@ -1,11 +1,11 @@
 extends SceneTree
 
-const Request = preload("res://infra/content/resource_request.gd")
-const Storage = preload("res://infra/content/browser_storage.gd")
+const Request = preload("res://src/infra/content/resource_request.gd")
+const Storage = preload("res://src/infra/content/browser_storage.gd")
 
 # Supply the two protocol snapshots explicitly. This tests the client decoder
 # and role lifecycle, not server persistence or an account service.
-class Session extends "res://infra/network/driver/session.gd":
+class Session extends "res://src/infra/network/driver/session.gd":
 	var requests := []
 	var sent := []
 	var reconnect := false

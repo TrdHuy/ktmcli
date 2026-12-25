@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Reply = preload("res://infra/network/driver/result_codes.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Reply = preload("result_codes.gd")
+const Proto = preload("proto.gd")
 var bridge:RefCounted
 var token := -1:
 	set(value):

@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Browser = preload("res://infra/content/pcm.gd")
-const Speech = preload("res://infra/content/speech.gd")
-const Recording = preload("res://infra/content/wave_data.gd")
+const Browser = preload("res://src/infra/content/pcm.gd")
+const Speech = preload("res://src/infra/content/speech.gd")
+const Recording = preload("res://src/infra/content/wave_data.gd")
 
 static func fixture(width:int,channels:int) -> PackedByteArray:
 	var raw := "RIFF    WAVEfmt ".to_ascii_buffer()

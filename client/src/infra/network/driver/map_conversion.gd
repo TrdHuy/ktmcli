@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 static var protocol_core := KtmProtocol.new()
 var bridge := KtmProtocol.new()
 # The session clears this after the play confirmation or a failed send.

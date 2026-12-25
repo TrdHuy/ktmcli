@@ -1,6 +1,6 @@
-extends "res://ui/item_box.gd"
+extends "item_box.gd"
 
-const Timing = preload("res://ui/sprite_timing.gd")
+const Timing = preload("sprite_timing.gd")
 var glow := Timing.new()
 var flash := Timing.new()
 var sheet:Texture2D

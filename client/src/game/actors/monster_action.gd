@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Conditions = preload("res://game/actors/conditions.gd")
+const Conditions = preload("conditions.gd")
 
 # A newly built model receives a timed stand. Revival is an ordinary stand.
 static func stand(unit:Dictionary,fresh:bool):

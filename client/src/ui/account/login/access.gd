@@ -1,6 +1,6 @@
 extends Control
 
-const Art = preload("res://ui/account/login/controls.gd")
+const Art = preload("controls.gd")
 const TABS := ["login","register","recover"]
 const REGISTRATION := ["user","password","repeat_password","email","phone"]
 var sheet:Texture2D
@@ -12,8 +12,8 @@ var feedback := Label.new()
 var submit := Button.new()
 var close := Button.new()
 var refresh := Button.new()
-const ChallengeTime = preload("res://ui/account/login/challenge_time.gd")
-var glyphs := preload("res://ui/account/login/challenge_art.gd").new()
+const ChallengeTime = preload("challenge_time.gd")
+var glyphs := preload("challenge_art.gd").new()
 var scroll := ScrollContainer.new()
 var stack := Control.new()
 var entries := {}

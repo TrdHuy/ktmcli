@@ -1,4 +1,4 @@
-extends "res://infra/network/driver/team.gd"
+extends "team.gd"
 
 const FORMS := {50018:"team_info",50020:"team_info",50021:"team_member_changed",
 	50024:"team_member_changed",50027:"role_data_mini"}

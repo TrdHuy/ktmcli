@@ -4,7 +4,7 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	var loader = load("res://infra/content/asset_loader.gd").new()
+	var loader = load("res://src/infra/content/asset_loader.gd").new()
 	var root_dir := ProjectSettings.globalize_path("res://../out/regions/")
 	var seen := {}
 	var total := 0

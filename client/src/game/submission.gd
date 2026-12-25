@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Grid = preload("res://game/bag_grid.gd")
+const Grid = preload("bag_grid.gd")
 const FALLBACK_ICON := "Icon/EquipIcon1.unity3d/hoicham"
 var request := {}
 var stock := {}

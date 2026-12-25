@@ -1,18 +1,18 @@
 extends Node
-var content = preload("res://infra/content/updater.gd").new()
-var connection = preload("res://infra/network/session.gd").new()
+var content = preload("content/updater.gd").new()
+var connection = preload("network/session.gd").new()
 var perf = connection.driver.perf
-var recorder = preload("res://infra/content/voice_recorder.gd").new()
-var voice_service = preload("res://infra/network/driver/voice_service.gd").new()
-var voice = preload("res://infra/content/voice.gd").new()
-var units = preload("res://infra/content/unit_players.gd").new()
-var magic = preload("res://infra/content/spell_players.gd").new()
+var recorder = preload("content/voice_recorder.gd").new()
+var voice_service = preload("network/driver/voice_service.gd").new()
+var voice = preload("content/voice.gd").new()
+var units = preload("content/unit_players.gd").new()
+var magic = preload("content/spell_players.gd").new()
 var click := AudioStreamPlayer.new()
-var music := preload("res://infra/content/music.gd").new()
-var accounts := preload("res://infra/platform/saved_account.gd").new()
-const AdminCommands = preload("res://infra/platform/admin_commands.gd")
+var music := preload("content/music.gd").new()
+var accounts := preload("platform/saved_account.gd").new()
+const AdminCommands = preload("platform/admin_commands.gd")
 var gm_help = null
-var trial = preload("res://infra/platform/trial.gd").new()
+var trial = preload("platform/trial.gd").new()
 
 var maps := {}
 # The map whose images the loader has open, 0 before the first one.
@@ -21,12 +21,12 @@ var local_preview:Texture2D
 var pending := {}
 var loading := {}
 
-var frames = preload("res://infra/platform/frame_rate.gd").new()
+var frames = preload("platform/frame_rate.gd").new()
 var responses := -1
 var charge := -1
 
 func _ready():
-	connection.driver.device = preload("res://infra/platform/device_id.gd").current()
+	connection.driver.device = preload("platform/device_id.gd").current()
 	add_child(units)
 	add_child(magic)
 	add_child(voice)
@@ -40,7 +40,7 @@ func _ready():
 
 # The configured origin with a trailing "/", or empty when it is invalid.
 func origin() -> String:
-	const Endpoint = preload("res://infra/network/driver/endpoint.gd")
+	const Endpoint = preload("network/driver/endpoint.gd")
 	return Endpoint.parse(Endpoint.origin()).get("base","")
 
 # The driver keeps the form values of an accepted sign-in until this poll.
@@ -84,7 +84,7 @@ func exchange_voice(action:Dictionary) -> String:
 		recorder.play(result.audio)
 	return result.get("notice","")
 
-var intro := preload("res://infra/content/first_screen.gd").new()
+var intro := preload("content/first_screen.gd").new()
 
 func first_screen(version:int) -> Dictionary:
 	return intro.cached(content.store,version)
@@ -138,12 +138,12 @@ func item_rolls(rows:Array) -> Dictionary:
 			continue
 		var raw := Marshalls.base64_to_raw(value)
 		if raw.size():
-			var rolls = preload("res://infra/network/driver/proto.gd").decode("item_gen_byte_data",raw)
+			var rolls = preload("network/driver/proto.gd").decode("item_gen_byte_data",raw)
 			if rolls!=null:
 				result[row[1]] = rolls
 	return result
 
-var offline_maps = preload("res://infra/content/offline_maps.gd").new()
+var offline_maps = preload("content/offline_maps.gd").new()
 
 func bonus_listing(maps:Dictionary) -> Dictionary:
 	return await offline_maps.listing(content,maps)
@@ -161,7 +161,7 @@ func welcome_art() -> Dictionary:
 	var pack:Dictionary = content.active.get("packs",{}).get("intro",{})
 	return content.loader.welcome_art(content.store.path(pack)) if pack else {}
 
-var sprite_bundles := preload("res://infra/content/sprite_bundles.gd").new()
+var sprite_bundles := preload("content/sprite_bundles.gd").new()
 var roster_key := ""
 var world_key := ""
 

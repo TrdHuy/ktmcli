@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const ERRORS := {
 	-100:"Thư không tồn tại!",
 	-115:"Thư này không gửi cho bạn!",

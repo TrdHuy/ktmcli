@@ -1,10 +1,10 @@
 extends Control
 
-const Marker = preload("res://ui/quest_marker.gd")
+const Marker = preload("quest_marker.gd")
 const SIZE := 116.0
 const SCALE := SIZE/1200.0
 var generation := -1
-var slots := preload("res://ui/hud/header_slots.gd").new()
+var slots := preload("hud/header_slots.gd").new()
 var active := {}
 var rows := []
 var center := Vector2.ZERO

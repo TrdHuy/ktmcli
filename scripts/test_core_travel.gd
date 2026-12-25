@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Travel = preload("res://game/world/travel.gd")
-const Gates = preload("res://game/gates.gd")
-const Itinerary = preload("res://game/world/itinerary.gd")
-const Inventory = preload("res://game/inventory.gd")
+const Travel = preload("res://src/game/world/travel.gd")
+const Gates = preload("res://src/game/gates.gd")
+const Itinerary = preload("res://src/game/world/itinerary.gd")
+const Inventory = preload("res://src/game/inventory.gd")
 
 func _initialize():
 	await process_frame

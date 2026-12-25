@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Geometry = preload("res://game/geometry.gd")
+const Geometry = preload("geometry.gd")
 
 # Coefficients for y = ax² + bx + c. The runtime jump path does not
 # enable the optional parabola flag. Keep the sampler independent.

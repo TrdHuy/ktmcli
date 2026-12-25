@@ -1,4 +1,4 @@
-extends "res://ui/role_preview.gd"
+extends "role_preview.gd"
 
 var unopened := ItemBox.new()
 var current := {}

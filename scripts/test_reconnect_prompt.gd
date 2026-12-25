@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Refused extends "res://infra/network/driver/session.gd":
+class Refused extends "res://src/infra/network/driver/session.gd":
 	signal refused
 	var deferred := false
 	var attempts := 0
@@ -10,7 +10,7 @@ class Refused extends "res://infra/network/driver/session.gd":
 			await refused
 		return false
 
-class Scene extends "res://main.gd":
+class Scene extends "res://app/main.gd":
 	func _ready():
 		infra.connection.driver.free()
 		infra.connection.driver = Refused.new()
@@ -21,7 +21,7 @@ class Scene extends "res://main.gd":
 		flow.phase = "disconnected"
 		previous = flow.phase
 		infra.connection.phase = "disconnected"
-		game.display = preload("res://game/display.gd").load_values("",true)
+		game.display = preload("res://src/game/display.gd").load_values("",true)
 	func _process(_delta):
 		pass
 	func frame_step():

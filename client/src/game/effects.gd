@@ -1,6 +1,6 @@
 extends RefCounted
 
-const EffectText = preload("res://game/effect_text.gd")
+const EffectText = preload("effect_text.gd")
 static var buffs_core := KtmBuffs.new()
 
 # Reserved by the original client. A definition alone does not start a visual effect.

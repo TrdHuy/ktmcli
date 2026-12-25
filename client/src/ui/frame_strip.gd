@@ -5,7 +5,7 @@ var frames := 0
 var duration := 1.0
 var loop := true
 var autoplay := true
-var timing := preload("res://ui/sprite_timing.gd").new()
+var timing := preload("sprite_timing.gd").new()
 var playing:bool:
 	get: return timing.playing
 var index:int:

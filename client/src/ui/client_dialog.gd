@@ -1,7 +1,7 @@
 extends ColorRect
 
-var welcome = preload("res://ui/welcome.gd").new()
-var frame = preload("res://ui/dialog_frame.gd").new()
+var welcome = preload("welcome.gd").new()
+var frame = preload("dialog_frame.gd").new()
 var panel := Panel.new()
 var title := Label.new()
 var content := RichTextLabel.new()

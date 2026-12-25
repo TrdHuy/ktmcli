@@ -1,6 +1,6 @@
 extends Panel
 
-const Table = preload("res://ui/guild_table.gd")
+const Table = preload("guild_table.gd")
 const RANK = Table.RANK
 var families := Table.new()
 var players := Table.new()
@@ -10,7 +10,7 @@ var forward := Button.new()
 var kick := Button.new()
 var close := Button.new()
 var options := HBoxContainer.new()
-var outside := preload("res://ui/outside_press.gd").new()
+var outside := preload("outside_press.gd").new()
 var change := Button.new()
 var picker := HBoxContainer.new()
 var ranks := OptionButton.new()
@@ -19,7 +19,7 @@ var events := []
 var view := {}
 var selected := {}
 var family := {}
-var popup := preload("res://ui/decision_popup.gd").new()
+var popup := preload("decision_popup.gd").new()
 
 func button(node:Button,label:String,point:Vector2):
 	add_child(node)

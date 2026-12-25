@@ -1,15 +1,15 @@
 extends Node
-const Buffers = preload("res://infra/content/browser_buffers.gd")
-const Catalog = preload("res://infra/content/catalog.gd")
-const Loader = preload("res://infra/content/asset_loader.gd")
-var store = preload("res://infra/content/cache_store.gd").new()
+const Buffers = preload("browser_buffers.gd")
+const Catalog = preload("catalog.gd")
+const Loader = preload("asset_loader.gd")
+var store = preload("cache_store.gd").new()
 var loader = Loader.new()
 var status := {"phase":"idle","version":"","reason":""}
 var assets := {}
 var active := {}
 var settings := {}
 var busy := false
-var meter = preload("res://infra/content/download_meter.gd").new()
+var meter = preload("download_meter.gd").new()
 var background:Texture2D
 
 func download_status() -> Dictionary:
@@ -24,7 +24,7 @@ func download_status() -> Dictionary:
 	data.background = data.get("background",background)
 	return data
 
-const Startup = preload("res://infra/content/startup_image.gd")
+const Startup = preload("startup_image.gd")
 
 func loading_image(item,native:bool,measure=null) -> Texture2D:
 	if not Startup.valid(item):
@@ -41,7 +41,7 @@ func loading_image(item,native:bool,measure=null) -> Texture2D:
 	return null if result.is_empty() else Startup.save(item,result[0])
 
 func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
-	var transfer := preload("res://infra/content/resource_request.gd").new()
+	var transfer := preload("resource_request.gd").new()
 	add_child(transfer)
 	var answer := await transfer.read(url,limit,destination,progress)
 	transfer.queue_free()
@@ -87,7 +87,7 @@ func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
 	return ok
 
 func pack_cache():
-	return preload("res://infra/content/browser_pack_cache.gd").new() if OS.has_feature("web") else null
+	return preload("browser_pack_cache.gd").new() if OS.has_feature("web") else null
 
 func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 	var file:String = store.path(item)
@@ -106,7 +106,7 @@ func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
 		var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
 		progress.erase("pack_deadline")
 		received = not result.is_empty()
-	var verified:bool = received and preload("res://infra/content/bundle_index.gd").install(part,file,item.sha256,int(item.size),progress)
+	var verified:bool = received and preload("bundle_index.gd").install(part,file,item.sha256,int(item.size),progress)
 	if not verified and FileAccess.file_exists(part):
 		DirAccess.remove_absolute(part)
 	if lease:
@@ -160,7 +160,7 @@ func answer_update(accepted:bool) -> bool:
 var pending_storage := {}
 
 func synchronize_storage():
-	return await preload("res://infra/content/browser_storage.gd").flush(get_tree())
+	return await preload("browser_storage.gd").flush(get_tree())
 
 func flush_ready():
 	status = {"phase":"config","version":pending_storage.version,"reason":"","percent":100}
@@ -345,10 +345,10 @@ func prepare_region(id:int,progress:Dictionary):
 	await get_tree().process_frame
 
 func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
-	const Region = preload("res://infra/content/region.gd")
+	const Region = preload("region.gd")
 	if busy or active.is_empty() or definition.is_empty():
 		return {}
-	const MapRetry = preload("res://infra/content/map_retry.gd")
+	const MapRetry = preload("map_retry.gd")
 	busy = true
 	progress.erase("map_error")
 	progress.erase("response_code")
@@ -396,10 +396,10 @@ func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary
 	busy = false
 	return data
 
-const Lifetime = preload("res://infra/content/lifetime.gd")
+const Lifetime = preload("lifetime.gd")
 var actors := {"gate":Lifetime.new(),"index":{}}
 
-var packages := preload("res://infra/content/scene_packages.gd").new()
+var packages := preload("scene_packages.gd").new()
 
 # Only declared scene assets participate. A missing optional stand entry
 # resolves to {} in UnitAnimation.body and never starts a download.
@@ -432,8 +432,8 @@ func retire_index():
 		actors.index.clear()
 	actors = {"gate":Lifetime.new(),"index":{}}
 
-const UnitAnimation = preload("res://infra/content/unit_animation.gd")
-var animations = preload("res://infra/content/actor_animation.gd").new()
+const UnitAnimation = preload("unit_animation.gd")
+var animations = preload("actor_animation.gd").new()
 
 func animation_ready(batch:Dictionary) -> bool:
 	if animations.deferred and not batch.gate.retired:
@@ -463,7 +463,7 @@ func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> 
 var previews := {}
 
 func preview(id:int,measure=null) -> Texture2D:
-	const Region = preload("res://infra/content/region.gd")
+	const Region = preload("region.gd")
 	var transfer := {"measure":measure} if measure!=null else {}
 	if previews.is_empty():
 		var response := await fetch(settings.origin+"regions/previews.json",131072,"",transfer)
@@ -487,7 +487,7 @@ func preview(id:int,measure=null) -> Texture2D:
 	return texture
 
 func world_pack() -> Dictionary:
-	const Region = preload("res://infra/content/region.gd")
+	const Region = preload("region.gd")
 	var data := await fetch(settings.origin+"regions/atlas.json",4096)
 	if data.is_empty():
 		return {}
@@ -553,7 +553,7 @@ func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
 	return {} if batch.gate.retired else batch.index.get(name,{})
 
 func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
-	const Region = preload("res://infra/content/region.gd")
+	const Region = preload("region.gd")
 	var catalog := await layer_index(batch,"layers")
 	if not catalog.get("actions") is Dictionary or not catalog.get("order") is Dictionary:
 		return {}
@@ -620,7 +620,7 @@ func music_track(key:String,measure=null) -> AudioStreamWAV:
 			return null
 		music_index = index
 	var entry = music_index.get(key)
-	if not preload("res://infra/content/region.gd").item(entry):
+	if not preload("region.gd").item(entry):
 		return null
 	if key!="login" and music_digest==entry.sha256:
 		if measure!=null:
@@ -632,7 +632,7 @@ func music_track(key:String,measure=null) -> AudioStreamWAV:
 	var zip := ZIPReader.new()
 	if Buffers.open(zip,store.path(entry))!=OK:
 		return null
-	var clip := preload("res://infra/content/pcm.gd").stream(Buffers.read(zip,"music.wav"))
+	var clip := preload("pcm.gd").stream(Buffers.read(zip,"music.wav"))
 	zip.close()
 	if measure!=null:
 		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
@@ -659,7 +659,7 @@ func unit_audio(batch:Dictionary,resource:String,motion:String):
 	return await read_sound(batch,item,true)
 
 func read_sound(batch:Dictionary,item,actor:=false):
-	if not preload("res://infra/content/region.gd").item(item):
+	if not preload("region.gd").item(item):
 		return null
 	if unit_sounds.has(item.sha256):
 		return unit_sounds[item.sha256]
@@ -672,13 +672,13 @@ func read_sound(batch:Dictionary,item,actor:=false):
 	var zip := ZIPReader.new()
 	if Buffers.open(zip,store.path(item))!=OK:
 		return null
-	var sound := preload("res://infra/content/pcm.gd").stream(Buffers.read(zip,"cue.wav"))
+	var sound := preload("pcm.gd").stream(Buffers.read(zip,"cue.wav"))
 	zip.close()
 	if sound:
 		unit_sounds[item.sha256] = sound
 	return sound
 
-const EffectAnimation = preload("res://infra/content/effect_animation.gd")
+const EffectAnimation = preload("effect_animation.gd")
 
 static func spell_item(row:Dictionary,phase:String,direction:int) -> Dictionary:
 	return EffectAnimation.item(row,phase,direction)

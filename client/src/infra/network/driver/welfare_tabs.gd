@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Tab = preload("res://infra/network/driver/welfare.gd")
+const Tab = preload("welfare.gd")
 const CODES := [637,541,543,553,634,850]
 var tabs := {}
 var dismiss := false

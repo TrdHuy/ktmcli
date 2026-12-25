@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Attributes = preload("res://game/attributes.gd")
+const Attributes = preload("attributes.gd")
 var data:Dictionary
 var resolver:RefCounted
 var reported := false

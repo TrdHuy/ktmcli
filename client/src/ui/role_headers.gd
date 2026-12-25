@@ -1,12 +1,12 @@
 extends Control
 
-const Timing = preload("res://ui/sprite_timing.gd")
+const Timing = preload("sprite_timing.gd")
 const REFERENCE := Vector2(2230,1080)
 const OUTLINE := Color("16120f")
 const TEXT_COLORS := {"title":Color("58ff7a"),"guild":Color("00d3ff"),"personal":Color("ff58eb")}
 var font := ThemeDB.fallback_font
 var generation := -1
-var slots := preload("res://ui/hud/header_slots.gd").new()
+var slots := preload("hud/header_slots.gd").new()
 var admitted := []
 var active := {}
 var rows := []

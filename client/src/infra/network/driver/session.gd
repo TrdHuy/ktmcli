@@ -1,23 +1,23 @@
 extends Node
-const Account = preload("res://infra/network/driver/account.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Posture = preload("res://infra/network/driver/posture.gd")
-const Wire = preload("res://infra/network/driver/wire.gd")
-const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
-const Updates = preload("res://infra/network/driver/updates.gd")
-var perf := preload("res://infra/network/driver/load_performance.gd").new()
-var release := preload("res://infra/network/driver/client_release.gd").new()
+const Account = preload("account.gd")
+const Proto = preload("proto.gd")
+const Posture = preload("posture.gd")
+const Wire = preload("wire.gd")
+const Diagnostics = preload("diagnostics.gd")
+const Updates = preload("updates.gd")
+var perf := preload("load_performance.gd").new()
+var release := preload("client_release.gd").new()
 var notices := []
-var population = preload("res://infra/network/driver/core_population.gd").new()
+var population = preload("core_population.gd").new()
 var bots := {}
 var peers := {}
-const RoleQueue = preload("res://infra/network/driver/role_queue.gd")
+const RoleQueue = preload("role_queue.gd")
 var player_stage = RoleQueue.new()
 var bot_stage = RoleQueue.new()
-const Link = preload("res://infra/network/driver/link.gd")
+const Link = preload("link.gd")
 var socket := Link.new()
 var parser := Wire.new()
-const Timing = preload("res://infra/network/driver/timing.gd")
+const Timing = preload("timing.gd")
 var timing := Timing.new()
 # Keep a local time origin for the lifetime of this driver. Monotonic ticks
 # continue through reconnects and changes to the device clock or time zone.
@@ -26,24 +26,24 @@ var stage := "SDK"
 var map_id := 0
 var task_events := []
 var steering := []
-const Conversion = preload("res://infra/network/driver/map_conversion.gd")
+const Conversion = preload("map_conversion.gd")
 var conversion := Conversion.new()
 var transfer := false
-const ServerSwitch = preload("res://infra/network/driver/core_server_switch.gd")
+const ServerSwitch = preload("core_server_switch.gd")
 var route := ServerSwitch.new()
 var progress_event := {}
 var rejection := {}
 var portal_error := ""
-var pulse = preload("res://infra/network/driver/pulse.gd").new()
+var pulse = preload("pulse.gd").new()
 var role_id := 0
-const RoleGate = preload("res://infra/network/driver/role_gate.gd")
+const RoleGate = preload("role_gate.gd")
 var gate := RoleGate.new()
 var roster := []
-const Creation = preload("res://infra/network/driver/creation.gd")
+const Creation = preload("creation.gd")
 var identity := ""
 var villages := []
 var failure := ""
-const SignIn = preload("res://infra/network/driver/sign_in.gd")
+const SignIn = preload("sign_in.gd")
 # The platform owner fills this before the first request.
 var device := ""
 var device_fields := SignIn.device_fields(OS.get_name(),OS.get_model_name())
@@ -53,7 +53,7 @@ var role_name := ""
 var character := {}
 
 var settings := {}
-const Envelope = preload("res://infra/network/driver/legacy_envelope.gd")
+const Envelope = preload("legacy_envelope.gd")
 var local_envelope := {}
 
 func can_submit_editor() -> bool:
@@ -78,10 +78,10 @@ const PROTOCOL := 20140624
 var server_id := 1:
 	set(value):
 		server_id = value if value!=0 else 1
-var history = preload("res://infra/network/driver/server_history.gd").new()
-var directory = preload("res://infra/network/driver/directory.gd").new()
+var history = preload("server_history.gd").new()
+var directory = preload("directory.gd").new()
 var verified_account := {}
-const Portal = preload("res://infra/network/driver/recharge_portal.gd")
+const Portal = preload("recharge_portal.gd")
 var opener := OS.shell_open
 # Session.cs keeps the SDK token for the recharge page. Never log either value.
 var sdk_token := ""
@@ -96,7 +96,7 @@ func take_login() -> Array:
 
 var login_wait := "login"
 
-const Endpoint = preload("res://infra/network/driver/endpoint.gd")
+const Endpoint = preload("endpoint.gd")
 
 # session.json sits next to the catalog at the configured origin and names the
 # account service and game ports. Account fields never enter this request.
@@ -133,7 +133,7 @@ func configure() -> bool:
 	settings = config
 	return true
 
-const HttpTask = preload("res://infra/network/driver/http_task.gd")
+const HttpTask = preload("http_task.gd")
 var sdk_result := HttpTask.Outcome.SUCCESS
 
 func new_sdk_request() -> Node:
@@ -174,7 +174,7 @@ func peer_host() -> String:
 	return settings.get("game_host","127.0.0.1")
 
 func new_link() -> Link:
-	return preload("res://infra/network/driver/core_link.gd").new()
+	return preload("core_link.gd").new()
 
 func connect_local(port:int) -> bool:
 	if socket.state not in [Link.State.NEW,Link.State.CLOSED]:
@@ -184,7 +184,7 @@ func connect_local(port:int) -> bool:
 		if not bridge:
 			return false
 		var page = bridge.get_interface("window")
-		var gateway := preload("res://infra/network/driver/browser_link.gd").new()
+		var gateway := preload("browser_link.gd").new()
 		if not page or not gateway.configure(port,page.gatewayRoutes,page.gatewayTickets):
 			return false
 		socket = gateway
@@ -203,12 +203,12 @@ func connect_local(port:int) -> bool:
 			return false
 	return false
 
-var bag_updates = preload("res://infra/network/driver/core_goods.gd").new()
+var bag_updates = preload("core_goods.gd").new()
 var early_items := []
 var bag_events := []
 var item_hints := []
 var casts := []
-var combat_frames := preload("res://infra/network/driver/core_combat_frames.gd").new()
+var combat_frames := preload("core_combat_frames.gd").new()
 var hits := []
 
 func take_hits() -> Array:
@@ -350,8 +350,8 @@ func update_npc_states(code:int,body:PackedByteArray):
 			row[2] = int(pair[1])
 			break
 
-const OtherRoles = preload("res://infra/network/driver/other_roles.gd")
-var special_events = preload("res://infra/network/driver/core_special_events.gd").new()
+const OtherRoles = preload("other_roles.gd")
+var special_events = preload("core_special_events.gd").new()
 
 func people_reply(code:int,body:PackedByteArray):
 	OtherRoles.receive(code,body,people,tips)
@@ -360,18 +360,18 @@ func people_request(intent:Dictionary) -> bool:
 	var packet := OtherRoles.request(intent,role_id)
 	return packet.is_empty() or send_text(packet[0],packet[1])
 
-var preferences = preload("res://infra/network/driver/preferences.gd").new()
-var team = preload("res://infra/network/driver/core_team.gd").new()
-var duel = preload("res://infra/network/driver/core_duel.gd").new()
-var trade = preload("res://infra/network/driver/trade.gd").new()
-var warehouse = preload("res://infra/network/driver/warehouse.gd").new()
-var stalls = preload("res://infra/network/driver/stalls.gd").new()
-var shop = preload("res://infra/network/driver/shop.gd").new()
-var welfare = preload("res://infra/network/driver/core_welfare_tabs.gd").new()
-var guild = preload("res://infra/network/driver/core_guild.gd").new()
-var family = preload("res://infra/network/driver/core_family.gd").new()
-var mail = preload("res://infra/network/driver/core_mail.gd").new()
-var friends = preload("res://infra/network/driver/core_contacts.gd").new()
+var preferences = preload("preferences.gd").new()
+var team = preload("core_team.gd").new()
+var duel = preload("core_duel.gd").new()
+var trade = preload("trade.gd").new()
+var warehouse = preload("warehouse.gd").new()
+var stalls = preload("stalls.gd").new()
+var shop = preload("shop.gd").new()
+var welfare = preload("core_welfare_tabs.gd").new()
+var guild = preload("core_guild.gd").new()
+var family = preload("core_family.gd").new()
+var mail = preload("core_mail.gd").new()
+var friends = preload("core_contacts.gd").new()
 
 func send_team(action:String,other:int,invitation:int=0) -> bool:
 	if action=="close":
@@ -398,7 +398,7 @@ func send_team(action:String,other:int,invitation:int=0) -> bool:
 	var packet:Array = team.packet(action,other,group)
 	return packet.is_empty() or send_text(packet[0],packet[1])
 
-const Charts = preload("res://infra/network/driver/boards.gd")
+const Charts = preload("boards.gd")
 var boards := []
 const BOARDS := {50061:"g2_c_event_notification",50062:"g2_c_kill_streak",50063:"g2_c_event_state"}
 var chat := []
@@ -675,7 +675,7 @@ func dispatch(frames:Array,expected:=-1):
 				show_revival(frame[1])
 				continue
 			if frame[0] in [120,161]:
-				const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+				const SceneUpdates = preload("scene_updates.gd")
 				if frame[0]==161:
 					var relocation := SceneUpdates.relocate(frame[1],role_id,character,peers,bots)
 					if relocation:
@@ -908,7 +908,7 @@ func dispatch(frames:Array,expected:=-1):
 				chat.append(report("Thăng cấp thành công lên <color=yellow>%d</color>"%character[5]))
 				advance_effect()
 			if frame[0]==183:
-				const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+				const SceneUpdates = preload("scene_updates.gd")
 				var fallen := SceneUpdates.fall(frame[1],character,peers,bots)
 				if population.monsters.has(fallen):
 					population.changed = SceneUpdates.monster_health(population.monsters,population.stage.live,fallen,0) or population.changed
@@ -917,7 +917,7 @@ func dispatch(frames:Array,expected:=-1):
 			if frame[0]==166:
 				var hp = Proto.decode("sprite_life_change_data",Proto.unwrap(frame[1]),[1])
 				if hp!=null and population.monsters.has(hp[1]):
-					const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+					const SceneUpdates = preload("scene_updates.gd")
 					population.changed = SceneUpdates.monster_health(population.monsters,population.stage.live,hp[1],hp[2],hp[5]) or population.changed
 				if hp!=null and hp[1]==role_id and hp[2]>0:
 					revival = {"close":true}
@@ -961,7 +961,7 @@ func request(command: int, body: String) -> PackedByteArray:
 	link.close("timeout")
 	return []
 
-const Entry = preload("res://infra/network/driver/core_entry.gd")
+const Entry = preload("core_entry.gd")
 var entry := Entry.new()
 var uid := ""
 var spawn := Vector2.ZERO
@@ -1097,7 +1097,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	family.clear()
 	mail.clear()
 	friends.clear()
-	duel = preload("res://infra/network/driver/core_duel.gd").new()
+	duel = preload("core_duel.gd").new()
 	preferences.data = {}
 	preferences.needs_save = false
 	boards.clear()
@@ -1237,7 +1237,7 @@ func login(account: String, password: String) -> bool:
 		return true
 	return await open_server(verified)
 
-const WorldLogin = preload("res://infra/network/driver/core_world_login.gd")
+const WorldLogin = preload("core_world_login.gd")
 
 func open_server(verified:Dictionary) -> bool:
 	login_wait = "server"
@@ -1316,7 +1316,7 @@ func open_server(verified:Dictionary) -> bool:
 	gate.list_failed(roles)
 	return false
 
-const Roster = preload("res://infra/network/driver/roster.gd")
+const Roster = preload("roster.gd")
 
 func receive_roster(reply:String) -> bool:
 	roster = Roster.decode(reply)
@@ -1638,7 +1638,7 @@ func leave_scene():
 	rejection = {}
 	portal_error = ""
 	conversion.leave(role_id,trade,stalls,team)
-	duel = preload("res://infra/network/driver/core_duel.gd").new()
+	duel = preload("core_duel.gd").new()
 	people.clear()
 	boards.clear()
 	challenge = null
@@ -1768,7 +1768,7 @@ func take_tasks() -> Array:
 	task_events = []
 	return result
 
-var lua_dialog := preload("res://infra/network/driver/core_lua_dialog.gd").new()
+var lua_dialog := preload("core_lua_dialog.gd").new()
 
 func dialog_frame(command:int,body:PackedByteArray):
 	lua_dialog.receive(command,body)
@@ -1824,10 +1824,10 @@ static func account_reply(action:String,result:Dictionary) -> Dictionary:
 	return reply
 
 var production := []
-var craft_feedback := preload("res://infra/network/driver/craft_feedback.gd").new()
-var hotkeys = preload("res://infra/network/driver/hotkeys.gd").new()
-var honors = preload("res://infra/network/driver/identity.gd").new()
-const Forge = preload("res://infra/network/driver/forge.gd")
+var craft_feedback := preload("craft_feedback.gd").new()
+var hotkeys = preload("hotkeys.gd").new()
+var honors = preload("identity.gd").new()
+const Forge = preload("forge.gd")
 var forge_results := []
 var windows := []
 var profiles := []
@@ -1899,7 +1899,7 @@ func send_family(data:Dictionary) -> bool:
 		return write_frame(Wire.payload(packet[0],packet[1],Time.get_ticks_msec()))==OK
 	return send_text(packet[0],packet[1])
 
-var marks := preload("res://infra/network/driver/scene_marks.gd").new()
+var marks := preload("scene_marks.gd").new()
 var bursts := []
 var flights := []
 
@@ -1975,7 +1975,7 @@ func distribute(data:Dictionary) -> bool:
 # Chế độ khán giả (#228). Trang host cấp route và vé, link chỉ nhận bản ghi
 # từ dashboard. Driver dựng thế giới từ khung server gửi bot và vẽ chuyển động
 # của chính bot từ khung bot gửi lên. Không có đường gửi gói game hay HTTP.
-const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
+const SpectatorLink = preload("spectator_link.gd")
 const SPECTATOR_BUDGET := 512
 # Ảnh chụp có thể dài cả trăm nghìn khung. Áp theo thời gian, không theo số khung.
 const CATCH_UP_USEC := 30000

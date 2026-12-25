@@ -3,7 +3,7 @@ extends Control
 const ACTIONS := ["notice","condition","requests","kick","ranks","quit","back","save","cancel","admit","deny"]
 const TITLES := {"members":"Danh sách thành viên","requests":"Danh sách thành viên xin vào",
 	"notice":"Thay đổi tôn chỉ","condition":"Yêu cầu tham gia gia tộc","ranks":"Bổ nhiệm thành viên"}
-const Rows = preload("res://ui/family_rows.gd")
+const Rows = preload("family_rows.gd")
 var columns := TextureRect.new()
 var labels := []
 var sheet:Texture2D

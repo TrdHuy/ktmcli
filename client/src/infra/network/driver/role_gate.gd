@@ -2,7 +2,7 @@ extends RefCounted
 
 var bridge := KtmRoles.new()
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const PERIOD := 120000
 const INVALID := "Không thể khởi tạo dữ liệu đăng nhập hệ thống."
 

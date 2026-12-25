@@ -3,7 +3,7 @@
 set -euo pipefail
 : "${G:?Set G to the Godot editor}" "${ANDROID_HOME:?Set ANDROID_HOME}"
 for abi in arm64 x86_64; do
-  [[ -f client/infra/platform/ktmcore/libktmbridge.android.$abi.so ]] || { echo "Run native/build.sh android first" >&2; exit 2; }
+  [[ -f client/src/infra/platform/ktmcore/libktmbridge.android.$abi.so ]] || { echo "Run native/build.sh android first" >&2; exit 2; }
 done
 mkdir -p out
 cleanup=()

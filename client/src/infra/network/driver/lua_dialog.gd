@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 # Reserved in the protocol. NPC and item dialogs are separate server messages.
 const CLIENT_SERVER_LUA := 50136
 

@@ -20,7 +20,7 @@ func hit(grid:Control,index:int,x:int,y:int):
 
 func verify():
 	root.size = Vector2i(1280,720)
-	var ui = preload("res://ui/view.gd").new()
+	var ui = preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.open({})
 	ui.startup.hide()

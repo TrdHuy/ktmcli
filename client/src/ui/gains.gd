@@ -7,7 +7,7 @@ const POINTS := Color("ff4de4")
 
 var queue := []
 var active := []
-var pool := preload("res://ui/element_pool.gd").new(500)
+var pool := preload("element_pool.gd").new(500)
 var remaining := 0.0
 
 func _ready():

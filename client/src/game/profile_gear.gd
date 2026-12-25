@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Inspect = preload("res://game/inspection.gd")
+const Inspect = preload("inspection.gd")
 
 static func snapshot(session:Dictionary,reserve:bool) -> Dictionary:
 	return ClassDB.class_call_static(&"KtmInspection",&"snapshot",session,reserve)

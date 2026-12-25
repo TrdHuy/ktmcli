@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("combat_intervals.gd")
 
-const Quick = preload("res://game/quickbar.gd")
+const Quick = preload("quickbar.gd")
 const HEAL := 98
 const REVIVE := 110
 var healer_at := 0

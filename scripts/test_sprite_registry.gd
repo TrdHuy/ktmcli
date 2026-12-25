@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
+const Field = preload("res://src/game/field.gd")
 const PLANT := 0x7f400000+7
 const ZONE := 0x7f410000+7
 

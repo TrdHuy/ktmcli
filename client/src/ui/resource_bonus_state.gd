@@ -64,7 +64,7 @@ func overall() -> int:
 	return 100 if phase=="done" else floori(100.0*(completed+int(verifying))/maxi(1,files.size()))
 
 static func pretty_bytes(value:int) -> String:
-	return preload("res://ui/startup.gd").amount(value)
+	return preload("startup.gd").amount(value)
 
 func summary() -> String:
 	if phase=="done":

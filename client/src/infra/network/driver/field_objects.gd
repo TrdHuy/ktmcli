@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 const POINT_BASE := 0x7F400000
 const AREA_BASE := 0x7F410000
 const INTERVAL := 5

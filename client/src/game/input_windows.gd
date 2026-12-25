@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Submission = preload("res://game/submission.gd")
+const Submission = preload("submission.gd")
 const GIFT := 252
 const ITEMS := 50078
 const MATERIALS := 50079

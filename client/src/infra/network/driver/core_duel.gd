@@ -1,4 +1,4 @@
-extends "res://infra/network/driver/duel.gd"
+extends "duel.gd"
 
 var bridge:RefCounted
 

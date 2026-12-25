@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Inventory = preload("res://game/inventory.gd")
-const Consumables = preload("res://game/consumables.gd")
+const Inventory = preload("inventory.gd")
+const Consumables = preload("consumables.gd")
 const REFRESH_MS := 1000
 const SAVE_MS := 5000
 var refresh_at := 0

@@ -57,7 +57,7 @@ func sync(session:Dictionary):
 	owner = session.get("local_id",0)
 	money = session.money
 	locked = session.locked
-	stock = preload("res://game/bag_grid.gd").stock(session.goods,resources)
+	stock = preload("bag_grid.gd").stock(session.goods,resources)
 	for index in slots.keys():
 		var before:Dictionary = slots[index]
 		var row:Dictionary = stock.get(before[1],{})
@@ -76,7 +76,7 @@ static func identity(row:Dictionary) -> Array:
 func current(intent:Dictionary,actor:int,goods:Array) -> bool:
 	if actor!=owner or intent.owner!=owner or intent.mode!=mode:
 		return false
-	var live := preload("res://game/bag_grid.gd").stock(goods,resources)
+	var live := preload("bag_grid.gd").stock(goods,resources)
 	if intent.action=="add":
 		var row:Dictionary = stock.get(intent.id,{})
 		return row and live.has(intent.id) and identity(row)==intent.key and identity(live[intent.id])==intent.key and allowed(live[intent.id])
@@ -154,7 +154,7 @@ func view(items:Dictionary,bag:Dictionary={},icons:Dictionary={}) -> Dictionary:
 		var item:Dictionary = items[str(entry.id)]
 		entry.icon = icons.get(item.get("IconBundleDir","")+"/"+item.get("Icon",""),[])
 	result.products = products
-	result.fee = preload("res://game/tasks.gd").money(fee)
+	result.fee = preload("tasks.gd").money(fee)
 	return result
 
 func split_stones(row:Dictionary,items:Dictionary,prices:Dictionary,percent:int,gear:bool) -> Array:
@@ -186,11 +186,11 @@ func configure(name:String,args,items:Dictionary,values:Dictionary) -> bool:
 # Eligibility and the signed quantity are independent. Only null is ineligible.
 static func refined(row:Dictionary,item:Dictionary,now:int) -> Variant:
 	var expires:bool = int(item.get("DetailType",0))==17 and row.get(6)
-	var expiry := preload("res://game/math/values.gd").milliseconds(row[6]) if expires else 0
+	var expiry := preload("math/values.gd").milliseconds(row[6]) if expires else 0
 	return forge_core.refined(row,item,now,expiry,expires)
 
 func quantity(row:Dictionary) -> Variant:
-	var now := preload("res://game/math/values.gd").milliseconds(Time.get_datetime_string_from_system(false))
+	var now := preload("math/values.gd").milliseconds(Time.get_datetime_string_from_system(false))
 	return refined(row,resources.get(str(row[2]),{}),now)
 
 func allowed(row:Dictionary) -> bool:

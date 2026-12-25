@@ -1,12 +1,12 @@
 extends Panel
 
 var events := []
-var rows := preload("res://ui/guild_table.gd").new()
+var rows := preload("guild_table.gd").new()
 var heading := Label.new()
 var castle := Button.new()
 var change := Button.new()
 var close := Button.new()
-var popup := preload("res://ui/decision_popup.gd").new()
+var popup := preload("decision_popup.gd").new()
 var current := {}
 var state := {}
 

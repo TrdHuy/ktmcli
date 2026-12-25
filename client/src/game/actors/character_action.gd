@@ -20,12 +20,12 @@ var last_layer := ""
 var replay := false
 var cursor := 0
 var playback := 0
-var cycle := preload("res://game/actors/character_cycle.gd").new()
+var cycle := preload("character_cycle.gd").new()
 var remaining := 0
 var next_frame := 0.0
 var repeat_wait := false
 var resumed_stand := false
-const CharacterWait = preload("res://game/actors/character_wait.gd")
+const CharacterWait = preload("character_wait.gd")
 var reload_wait:CharacterWait
 
 static func spawned():

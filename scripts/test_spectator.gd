@@ -6,12 +6,12 @@ extends SceneTree
 # trích từ log QA full20-m. Kiểm bản đồ được dựng, đường đi của nhân vật,
 # số byte gửi lên bằng 0 và thông báo khi kênh kết thúc. Mỗi đòn chỉ phát
 # một lần theo 45010 server gửi, không theo 45009 bot gửi lên (#236).
-const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
-const Link = preload("res://infra/network/driver/link.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Connection = preload("res://infra/network/session.gd")
+const SpectatorLink = preload("res://src/infra/network/driver/spectator_link.gd")
+const Link = preload("res://src/infra/network/driver/link.gd")
+const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Connection = preload("res://src/infra/network/session.gd")
 const Flow = preload("res://app/flow.gd")
-const Motion = preload("res://game/motion.gd")
+const Motion = preload("res://src/game/motion.gd")
 const BOT := 200108
 const TICKET := "qa-ticket_01.x~"
 
@@ -535,9 +535,9 @@ func check_panels() -> bool:
 
 # #237: panels opened by a spectator show no action that changes the bot.
 func check_read_only() -> bool:
-	var bag = preload("res://ui/bag.gd").new()
-	var profile = preload("res://ui/profile.gd").new()
-	var tree = preload("res://ui/skill_tree.gd").new()
+	var bag = preload("res://src/ui/bag.gd").new()
+	var profile = preload("res://src/ui/profile.gd").new()
+	var tree = preload("res://src/ui/skill_tree.gd").new()
 	for node in [bag,profile,tree]:
 		root.add_child(node)
 	bag.read_only()
@@ -612,7 +612,7 @@ func check_motion() -> bool:
 	for i in 200:
 		hero = motion.integrate(hero,20,0.05)
 	assert(hero==Vector2(965,792) and motion.path.is_empty())
-	var field = preload("res://game/field.gd").new()
+	var field = preload("res://src/game/field.gd").new()
 	field.hero = Vector2(1000,1000)
 	field.apply_motion([{"spectator_position":Vector2(1100,1000)}])
 	assert(field.hero==Vector2(1000,1000))

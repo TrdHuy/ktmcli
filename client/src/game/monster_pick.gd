@@ -4,7 +4,7 @@ var units := {}
 var generation := -1
 var attacking := -1
 var elapsed := 0.0
-const WorldClick = preload("res://game/input/world_click.gd")
+const WorldClick = preload("input/world_click.gd")
 var touches := {}
 
 func stop():

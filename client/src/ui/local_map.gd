@@ -1,7 +1,7 @@
 extends Control
 
-var quick = preload("res://ui/locations.gd").new()
-var world_map = preload("res://ui/world_map.gd").new()
+var quick = preload("locations.gd").new()
+var world_map = preload("world_map.gd").new()
 var toggle := Button.new()
 const COLORS := {"SpecialMonster":Color("c7ff55"),"SpecialBoss":Color("ff5581"),"DragonPillard":Color("fbff00"),
 	"TrainArea":Color("00fff4"),"Zone":Color("ffc200"),"Teleport":Color("fffd00"),"TeamMember":Color("88ff00"),"NPC":Color("fbff00")}
@@ -9,7 +9,7 @@ const GROUPS := {"monster":"TrainArea","zone":"Zone","portal":"Teleport","npc":"
 var labels := []
 var teammates := {}
 var map_name := ""
-const Marker = preload("res://ui/quest_marker.gd")
+const Marker = preload("quest_marker.gd")
 var states := {}
 var quest_icons := {}
 var animation := Marker.new()
@@ -22,7 +22,7 @@ var go := Button.new()
 var x_input := LineEdit.new()
 var y_input := LineEdit.new()
 var art:Texture2D
-var scroll := preload("res://ui/local_scroll.gd").new()
+var scroll := preload("local_scroll.gd").new()
 var clipper := Control.new()
 var surface := Control.new()
 var bounds:Rect2:

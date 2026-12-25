@@ -1,6 +1,6 @@
 extends RefCounted
-const Digest = preload("res://infra/content/resource_digest.gd")
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Digest = preload("resource_digest.gd")
+const Buffers = preload("browser_buffers.gd")
 
 const PATH := "user://content/bootstrap/loading.png"
 const LIMIT := 64 * 1024 * 1024

@@ -1,13 +1,13 @@
 extends Panel
 
 var events := []
-var purse = preload("res://ui/money_grid.gd").new(13)
+var purse = preload("money_grid.gd").new(13)
 var grids := []
 var scrolls := []
 var headers := []
 var note := Label.new()
-var popup := preload("res://ui/number_popup.gd").new()
-var advertisement = preload("res://ui/advertise_item.gd").new()
+var popup := preload("number_popup.gd").new()
+var advertisement = preload("advertise_item.gd").new()
 var pictures := {}
 var selected := {}
 var state := {}
@@ -44,7 +44,7 @@ func _ready():
 		scroll.size = Vector2(496,387)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		var grid := preload("res://ui/bag_slots.gd").new(5,68.0)
+		var grid := preload("bag_slots.gd").new(5,68.0)
 		grids.append(grid)
 		scroll.add_child(grid)
 		add_child(scroll)

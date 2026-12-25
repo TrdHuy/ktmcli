@@ -3,11 +3,11 @@ extends SceneTree
 # Bag rules from ktmcore state/inventory against the GDScript originals:
 # attribute arithmetic, eligibility, cell flags and actions, worn and bag
 # indexes, counts, sale and enhancement limits on seeded goods.
-const Attributes = preload("res://game/attributes.gd")
+const Attributes = preload("res://src/game/attributes.gd")
 const AttributesOld = preload("../out/baseline/game/attributes.gd")
-const Inventory = preload("res://game/inventory.gd")
+const Inventory = preload("res://src/game/inventory.gd")
 const InventoryOld = preload("../out/baseline/game/inventory.gd")
-const BagItems = preload("res://game/bag_items.gd")
+const BagItems = preload("res://src/game/bag_items.gd")
 const BagItemsOld = preload("../out/baseline/game/bag_items.gd")
 const RUNS := 3000
 

@@ -1,7 +1,7 @@
 extends Panel
 
 const GLOW_DELAY := 0.2
-const ItemBox = preload("res://ui/item_box.gd")
+const ItemBox = preload("item_box.gd")
 const POSITIONS := ["Mũ","Áo","Lưng","Vũ khí","Giày","Tay","Phù","Nhẫn","Liên",
 	"Nang","Ngựa","Mặt nạ","Mật tịch","Trận","N.hành ấn","Phi phong","Quan ấn"]
 const GRID := [[0,0],[0,1],[0,2],[4,0],[0,4],[0,3],[4,4],[4,2],[4,1],

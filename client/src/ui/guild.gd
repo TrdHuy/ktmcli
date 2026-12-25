@@ -4,7 +4,7 @@ var launch := Button.new()
 var tools := HBoxContainer.new()
 var prompt := Panel.new()
 var value := LineEdit.new()
-var numbers := preload("res://ui/decision_popup.gd").new()
+var numbers := preload("decision_popup.gd").new()
 var donation := Button.new()
 var contribution := 0
 var hint := Label.new()
@@ -12,10 +12,10 @@ var send := Button.new()
 var cancel := Button.new()
 var action := ""
 var last := {}
-var land := preload("res://ui/guild_land.gd").new()
-var board := preload("res://ui/guild_board.gd").new()
+var land := preload("guild_land.gd").new()
+var board := preload("guild_board.gd").new()
 var actions := HBoxContainer.new()
-var list := preload("res://ui/guild_members.gd").new()
+var list := preload("guild_members.gd").new()
 var members := Button.new()
 var panel := Panel.new()
 var name_box := LineEdit.new()
@@ -210,7 +210,7 @@ func toggle_tools():
 	actions.visible = tools.visible
 
 static func normalize(text:String) -> String:
-	return preload("res://ui/text_input.gd").normalize(text)
+	return preload("text_input.gd").normalize(text)
 
 @warning_ignore("integer_division")
 static func amount(number:int) -> String:

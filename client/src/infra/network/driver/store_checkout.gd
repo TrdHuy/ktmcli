@@ -8,8 +8,8 @@ extends Node
 # "purchased"(receipt) and "failed" signals.
 signal notice(title:String,text:String)
 signal loading(text:String)
-const Orders = preload("res://infra/network/driver/store_orders.gd")
-const Portal = preload("res://infra/network/driver/recharge_portal.gd")
+const Orders = preload("store_orders.gd")
+const Portal = preload("recharge_portal.gd")
 const CREATE := "PaymentCreate.aspx"
 const VERIFY := "PaymentVerify.aspx"
 const TIMEOUT := 10.0

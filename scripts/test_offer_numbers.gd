@@ -12,7 +12,7 @@ func tap(control:Control):
 		root.push_input(mouse,true)
 
 func verify():
-	var guild := preload("res://ui/guild_land.gd").new()
+	var guild := preload("res://src/ui/guild_land.gd").new()
 	root.add_child(guild)
 	guild.position = (root.get_visible_rect().size-guild.size)/2
 	guild.display({"edit":true,"total":2,"rows":[{2:2,3:"A",5:1,6:3,8:0},{2:5,3:"B",5:3,6:2,8:0}]})
@@ -43,7 +43,7 @@ func verify():
 	tap(tax.accept)
 	assert(guild.events==[{"op":"guild","action":"castle","id":2,"confirmed":true}])
 	guild.free()
-	var bag := preload("res://ui/bag.gd").new()
+	var bag := preload("res://src/ui/bag.gd").new()
 	root.add_child(bag)
 	bag.show()
 	var request := {"op":"bag_action","action":"split","item":{"count":6}}

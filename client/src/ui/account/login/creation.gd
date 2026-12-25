@@ -1,7 +1,7 @@
 extends Node2D
 
 const SKIN := ["male","male_on","female","female_on","name","create"]
-var model := preload("res://ui/account/login/role_intro.gd").new()
+var model := preload("role_intro.gd").new()
 var tabs := [TextureButton.new(),TextureButton.new()]
 var name_plate := TextureRect.new()
 var field := LineEdit.new()
@@ -90,7 +90,7 @@ func layout():
 	if not visible:
 		return
 	var view := get_viewport_rect().size
-	var ratio := preload("res://ui/account/login/controls.gd").canvas_ratio(view)
+	var ratio := preload("controls.gd").canvas_ratio(view)
 	var center := Vector2(view.x/2,view.y)
 	for i in 2:
 		tabs[i].size = Vector2(115,96)*ratio

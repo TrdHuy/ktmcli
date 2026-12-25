@@ -5,13 +5,13 @@ extends SceneTree
 # the ktmcore mirror and to a GDScript-only queue.
 # compare: the mirror reports any differing decision as a mismatch error.
 # native: decisions come from C++ and the visible state must equal GDScript.
-const RoleQueue = preload("res://infra/network/driver/role_queue.gd")
+const RoleQueue = preload("res://src/infra/network/driver/role_queue.gd")
 const RoleQueueOld = preload("../out/baseline/infra/network/driver/role_queue.gd")
-const MonsterQueue = preload("res://infra/network/driver/monster_queue.gd")
+const MonsterQueue = preload("res://src/infra/network/driver/monster_queue.gd")
 const MonsterQueueOld = preload("../out/baseline/infra/network/driver/monster_queue.gd")
-const Objects = preload("res://infra/network/driver/field_objects.gd")
+const Objects = preload("res://src/infra/network/driver/field_objects.gd")
 const ObjectsOld = preload("../out/baseline/infra/network/driver/field_objects.gd")
-const Drops = preload("res://infra/network/driver/drop_queue.gd")
+const Drops = preload("res://src/infra/network/driver/drop_queue.gd")
 const DropsOld = preload("../out/baseline/infra/network/driver/drop_queue.gd")
 const RUNS := 40
 const STEPS := 400

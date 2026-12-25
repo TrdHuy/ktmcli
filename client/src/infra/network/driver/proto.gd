@@ -1,7 +1,7 @@
 extends RefCounted
 
-const DateTicks = preload("res://infra/network/driver/date_ticks.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const DateTicks = preload("date_ticks.gd")
+const Layouts = preload("layouts.gd")
 static var typed_codec:RefCounted
 
 static func codec() -> RefCounted:

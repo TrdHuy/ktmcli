@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Bar = preload("res://ui/loading_bar.gd")
-const Loading = preload("res://ui/loading.gd")
-const Startup = preload("res://ui/startup.gd")
+const Bar = preload("res://src/ui/loading_bar.gd")
+const Loading = preload("res://src/ui/loading.gd")
+const Startup = preload("res://src/ui/startup.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -17,7 +17,7 @@ func tap():
 
 func verify():
 	# The last icon and the first portrait both show 83%. Record both groups.
-	const Assets = preload("res://infra/content/asset_loader.gd")
+	const Assets = preload("res://src/infra/content/asset_loader.gd")
 	var timings := {"clock":Time.get_ticks_usec(),"elapsed":0,"times":{},"group":9}
 	var progress := {"percent":82,"measure":timings}
 	await Assets.report_group(progress,9,499,500)
@@ -82,9 +82,9 @@ func verify():
 	assert(start.config_logo==image)
 	assert(start.lines[1].get_rect().get_center().is_equal_approx(view/2+Vector2(0,230)*view.x/2230))
 	assert(not start.downloading and start.current==0 and start.lines[1].text==Startup.STARTING)
-	var config = preload("res://infra/content/asset_loader.gd")
+	var config = preload("res://src/infra/content/asset_loader.gd")
 	var measure := {"times":{},"clock":Time.get_ticks_usec()-1000,"group":0,"elapsed":0}
-	assert(preload("res://infra/network/driver/load_performance.gd").CONFIG_NAMES.size()==config.CONFIG_GROUPS)
+	assert(preload("res://src/infra/network/driver/load_performance.gd").CONFIG_NAMES.size()==config.CONFIG_GROUPS)
 	status.measure = measure
 	await config.report_group(status,4,1,2)
 	assert(measure.times[0]>=1000 and measure.group==4 and status.percent==37)
@@ -118,7 +118,7 @@ func verify():
 	root.add_child(map)
 	map.layout(view)
 	assert(map.message.text==Loading.DOWNLOAD and map.percent.text=="0%" and not map.title.text)
-	var services = preload("res://infra/services.gd").new()
+	var services = preload("res://src/infra/services.gd").new()
 	root.add_child(services)
 	services.loading = {"name":"Town","done":9,"total":10,"actors":false}
 	map.report(services.loading_status())

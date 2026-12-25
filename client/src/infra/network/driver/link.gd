@@ -87,7 +87,7 @@ func write(bytes:PackedByteArray) -> Error:
 			unsent.append(bytes.slice(sent[1]))
 	else:
 		unsent.append(bytes.duplicate())
-	last_send_ms = preload("res://infra/network/driver/timing.gd").wall_time_ms()
+	last_send_ms = preload("timing.gd").wall_time_ms()
 	return OK
 
 # Desktop BeginSend submits without blocking the frame. Resume a short

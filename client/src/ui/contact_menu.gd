@@ -4,7 +4,7 @@ var info := Button.new()
 var remove := Button.new()
 var current := {}
 var events := []
-var outside := preload("res://ui/outside_press.gd").new()
+var outside := preload("outside_press.gd").new()
 
 func _ready():
 	hide()

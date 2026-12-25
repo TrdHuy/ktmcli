@@ -1,10 +1,10 @@
 extends Panel
 
-const ItemBox = preload("res://ui/item_box.gd")
+const ItemBox = preload("item_box.gd")
 var board := Control.new()
 var backdrop := TextureRect.new()
 var scroll := ScrollContainer.new()
-var bag := preload("res://ui/bag_slots.gd").new()
+var bag := preload("bag_slots.gd").new()
 var target := ItemBox.new()
 var slots := GridContainer.new()
 var tabs := []
@@ -13,7 +13,7 @@ var estimate := RichTextLabel.new()
 var submit := Button.new()
 var close := Button.new()
 var events := []
-var purse = preload("res://ui/money_grid.gd").new(23)
+var purse = preload("money_grid.gd").new(23)
 var inspections := []
 var state := {}
 

@@ -1,6 +1,6 @@
 extends TextureRect
 
-var timeline := preload("res://ui/flicker.gd").new()
+var timeline := preload("flicker.gd").new()
 var duration:float:
 	get:
 		return timeline.duration

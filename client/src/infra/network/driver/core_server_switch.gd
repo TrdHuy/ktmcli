@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Route = preload("res://infra/network/driver/server_switch.gd")
+const Route = preload("server_switch.gd")
 const COMMAND = Route.COMMAND
 const BLOCKED = Route.BLOCKED
 enum Resume { RETRY, HOME, DROP, ENTER }

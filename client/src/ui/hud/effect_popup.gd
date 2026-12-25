@@ -48,7 +48,7 @@ func display(effect:Dictionary,anchor:Vector2,texture:Texture2D):
 	position = anchor+(OFFSET-Vector2(size.x/2,0))*scale
 	title.text = effect.name
 	level.text = "Cấp %d"%effect.level
-	details.text = preload("res://ui/hud/markup.gd").colors(effect.attributes)
+	details.text = preload("markup.gd").colors(effect.attributes)
 	set_process(true)
 	show()
 	print("EFFECT_DETAIL ",effect.id)

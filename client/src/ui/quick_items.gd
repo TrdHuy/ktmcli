@@ -1,12 +1,12 @@
 extends Control
 
 var bar := VBoxContainer.new()
-var picker = preload("res://ui/select_item.gd").new()
+var picker = preload("select_item.gd").new()
 var events := []
-const Hover = preload("res://ui/hover.gd")
+const Hover = preload("hover.gd")
 var presses := [Hover.new(),Hover.new()]
 var selecting := 0
-const ItemBox = preload("res://ui/item_box.gd")
+const ItemBox = preload("item_box.gd")
 
 func _ready():
 	hide()

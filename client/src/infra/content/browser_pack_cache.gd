@@ -1,5 +1,5 @@
 extends RefCounted
-const Digest = preload("res://infra/content/resource_digest.gd")
+const Digest = preload("resource_digest.gd")
 
 # Web Locks share a single download across tabs. Only a transient CacheStorage
 # namespace is eligible for eviction. IndexedDB, installed ZIPs and offline

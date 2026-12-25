@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Abilities = preload("res://infra/network/driver/abilities.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Abilities = preload("abilities.gd")
+const Proto = preload("proto.gd")
+const Layouts = preload("layouts.gd")
 
 var bridge:RefCounted
 var codec:RefCounted

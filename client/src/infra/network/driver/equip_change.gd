@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Queue = preload("res://infra/network/driver/role_queue.gd")
+const Codec = preload("proto.gd")
+const Queue = preload("role_queue.gd")
 # Order used by the short player record and wardrobe.
 const SLOTS := [1,3,0,15,10]
 

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Travel = preload("res://game/world/travel.gd")
+const Travel = preload("travel.gd")
 var path := []
 var npc := 0
 var target := Vector2.INF

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("proto.gd")
 
 static func decode(command:int,packet:PackedByteArray) -> Array:
 	var data := Proto.unwrap(packet)

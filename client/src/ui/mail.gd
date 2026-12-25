@@ -2,9 +2,9 @@ extends Control
 
 var launch := Button.new()
 var panel := Panel.new()
-var rows = preload("res://ui/mail_rows.gd").new()
-const ItemBox = preload("res://ui/item_box.gd")
-const Markup = preload("res://ui/hud/markup.gd")
+var rows = preload("mail_rows.gd").new()
+const ItemBox = preload("item_box.gd")
+const Markup = preload("hud/markup.gd")
 var subject := Label.new()
 var sender := Label.new()
 var message := RichTextLabel.new()

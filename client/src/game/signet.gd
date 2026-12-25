@@ -2,7 +2,7 @@ extends RefCounted
 
 const STONE := 506
 const MAX_SLOTS := 15
-const Selection = preload("res://game/forge_selection.gd")
+const Selection = preload("forge_selection.gd")
 static var forge_core := KtmForge.new()
 var owner := 0
 var hidden := {}
@@ -24,7 +24,7 @@ func clear():
 	hidden.clear()
 
 func sync(goods,items:Dictionary):
-	stock = preload("res://game/bag_grid.gd").stock(goods,items)
+	stock = preload("bag_grid.gd").stock(goods,items)
 	if not stock.has(target) or not eligible(items[str(stock[target][2])]):
 		target = -1
 	for index in slots.keys():

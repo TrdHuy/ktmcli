@@ -1,4 +1,4 @@
-extends "res://infra/network/driver/link.gd"
+extends "link.gd"
 
 # Each QA game port has its own browser gateway. The route is supplied by
 # the host page, never by a server packet. Tickets stay in memory.
@@ -127,7 +127,7 @@ func write(bytes:PackedByteArray) -> Error:
 		close("send")
 	else:
 		total_sent += bytes.size()
-		last_send_ms = preload("res://infra/network/driver/timing.gd").wall_time_ms()
+		last_send_ms = preload("timing.gd").wall_time_ms()
 	return result
 
 func close(cause:="closed"):

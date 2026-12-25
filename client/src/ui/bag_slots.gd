@@ -1,7 +1,7 @@
 extends Control
 
 # BagIndex runs down each column before continuing at the top of the next.
-const ItemBox = preload("res://ui/item_box.gd")
+const ItemBox = preload("item_box.gd")
 const CELL := 120
 const PITCH := 140
 var rows:int

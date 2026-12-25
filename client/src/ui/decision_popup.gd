@@ -1,4 +1,4 @@
-extends "res://ui/number_popup.gd"
+extends "number_popup.gd"
 
 # Keep the selected entity and amount local to the full-screen confirmation.
 var pending := {}

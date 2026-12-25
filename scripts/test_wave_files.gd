@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Recording = preload("res://infra/content/wave_data.gd")
+const Recording = preload("res://src/infra/content/wave_data.gd")
 
 func _initialize():
 	var folder := OS.get_environment("AUDIO_TEMP")

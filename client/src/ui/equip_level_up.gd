@@ -1,4 +1,4 @@
-extends "res://ui/upgrade_list.gd"
+extends "upgrade_list.gd"
 
 var recipe := ItemBox.new()
 var product := ItemBox.new()

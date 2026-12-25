@@ -1,11 +1,11 @@
 extends SceneTree
 
-const Layers = preload("res://game/world/map_layers.gd")
-const Cover = preload("res://ui/loading.gd")
+const Layers = preload("res://src/game/world/map_layers.gd")
+const Cover = preload("res://src/ui/loading.gd")
 const VIEW := Vector2(1280,720)
 const SPAWN := Vector2(1024,1024)
 
-class LocalDriver extends "res://infra/network/driver/session.gd":
+class LocalDriver extends "res://src/infra/network/driver/session.gd":
 	var started := []
 	var waiting := false
 	func begin_play() -> bool:
@@ -15,7 +15,7 @@ class LocalDriver extends "res://infra/network/driver/session.gd":
 		waiting = false
 		return true
 
-class LocalContent extends "res://infra/content/updater.gd":
+class LocalContent extends "res://src/infra/content/updater.gd":
 	var reads := []
 	var missing_music := false
 	var image := ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))
@@ -36,7 +36,7 @@ class LocalContent extends "res://infra/content/updater.gd":
 		clip.data = PackedByteArray([0,0,0,0])
 		return clip
 
-class Services extends "res://infra/services.gd":
+class Services extends "res://src/infra/services.gd":
 	var decoded := []
 	var broken := 0
 	func prepare_tile(id:int,onscreen:bool) -> bool:
@@ -163,8 +163,8 @@ func reenter_without_media(service):
 	print("PASS cached terrain re-entry without optional music or minimap")
 
 func check_gate_render():
-	const Radar = preload("res://game/radar.gd")
-	var crowd := preload("res://game/actors/crowd.gd").new()
+	const Radar = preload("res://src/game/radar.gd")
+	var crowd := preload("res://src/game/actors/crowd.gd").new()
 	preload("res://tests/portals.gd").run(crowd.portals)
 	var points := {"portal":[[8,"City",39,40,10,7,1400,800,100],[9,"Missing",20,30,99]]}
 	var maps := {"10":{"Name":"Town","MapType":"city","Level":10}}

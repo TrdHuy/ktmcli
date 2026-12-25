@@ -1,10 +1,10 @@
 extends RefCounted
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-var packs = preload("res://infra/network/driver/drop_queue.gd").new()
+const Proto = preload("proto.gd")
+var packs = preload("drop_queue.gd").new()
 var drops:Dictionary:
 	get: return packs.live
-const Objects = preload("res://infra/network/driver/field_objects.gd")
+const Objects = preload("field_objects.gd")
 var areas = Objects.new(Objects.AREA_BASE)
 var plants = Objects.new(Objects.POINT_BASE)
 var zones:Dictionary:
@@ -13,7 +13,7 @@ var points:Dictionary:
 	get: return plants.live
 var residents := {}
 var monsters := {}
-var stage = preload("res://infra/network/driver/monster_queue.gd").new()
+var stage = preload("monster_queue.gd").new()
 var changed := false
 var watch := 0
 var observed := []

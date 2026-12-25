@@ -1,6 +1,6 @@
-extends "res://infra/network/driver/welfare_tabs.gd"
+extends "welfare_tabs.gd"
 
-const Page = preload("res://infra/network/driver/core_welfare_page.gd")
+const Page = preload("core_welfare_page.gd")
 var bridge := KtmWelfare.new()
 var announced := {}
 

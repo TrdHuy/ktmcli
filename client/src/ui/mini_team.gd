@@ -1,6 +1,6 @@
 extends Control
 
-const Markup = preload("res://ui/hud/markup.gd")
+const Markup = preload("hud/markup.gd")
 const SCHOOL_COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HIDDEN_X := -522.0
 const SLIDE_TIME := 0.2
@@ -304,7 +304,7 @@ func apply(data:Dictionary,me:int,schools:Dictionary,portraits:Dictionary,textur
 		var person:Dictionary = data.members[id]
 		if not rows.has(id):
 			rows[id] = make_row(id)
-			rows[id].avatar = preload("res://ui/role_avatar.gd").new()
+			rows[id].avatar = preload("role_avatar.gd").new()
 		var row:Dictionary = rows[id]
 		# Repeated snapshots contain the old team portrait until the next
 		# team attribute packet. Do not undo a live 50055 in between.

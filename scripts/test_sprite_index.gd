@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Field = preload("res://src/game/field.gd")
+const Driver = preload("res://src/infra/network/driver/session.gd")
+const Codec = preload("res://src/infra/network/driver/proto.gd")
 const BASE := 0x7F000000
 
 func _init():
@@ -120,7 +120,7 @@ func verify():
 	quit()
 
 func check_live_marks(game,driver):
-	const Radar = preload("res://game/radar.gd")
+	const Radar = preload("res://src/game/radar.gd")
 	var pop = driver.population
 	driver.character[29] = []
 	var npc := Codec.encode("npcrole",{1:7,2:42,5:150,6:120})
@@ -169,7 +169,7 @@ func check_live_marks(game,driver):
 	print("PASS NPC state broadcasts by resource, map-only icons on non-NPCs and reused IDs")
 
 func check_turns():
-	var actors := preload("res://game/actors/crowd.gd").new()
+	var actors := preload("res://src/game/actors/crowd.gd").new()
 	actors.reset(true,{})
 	actors.replace({"units":[[15,42,"",0,0,5,false],[22,41,"",20,0,2,false]]})
 	var area := Rect2(-100,-100,200,200)

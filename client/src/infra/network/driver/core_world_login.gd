@@ -1,7 +1,7 @@
 extends RefCounted
 
-const SignIn = preload("res://infra/network/driver/sign_in.gd")
-const Route = preload("res://infra/network/driver/server_switch.gd")
+const SignIn = preload("sign_in.gd")
+const Route = preload("server_switch.gd")
 var bridge := KtmWorldLogin.new()
 
 func authorize(verified:Dictionary,server:int,protocol:int,device:String) -> String:

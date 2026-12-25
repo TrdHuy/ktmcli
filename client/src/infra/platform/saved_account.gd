@@ -8,7 +8,7 @@ extends RefCounted
 const PATH := "user://account.bin"
 const LIMIT := 4096
 
-var vault = preload("res://infra/platform/android_secret.gd")
+var vault = preload("android_secret.gd")
 var path := PATH
 var wanted := false
 

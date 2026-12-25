@@ -1,4 +1,4 @@
-extends "res://infra/network/driver/population.gd"
+extends "population.gd"
 
 var bridge:RefCounted
 var announced := false

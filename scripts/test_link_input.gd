@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Report = preload("res://ui/player_location.gd")
-const Text = preload("res://ui/rich_text.gd")
+const Report = preload("res://src/ui/player_location.gd")
+const Text = preload("res://src/ui/rich_text.gd")
 var hits := []
 
 func _initialize():

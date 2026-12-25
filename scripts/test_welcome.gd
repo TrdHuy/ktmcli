@@ -10,13 +10,13 @@ func start():
 	quit()
 
 func verify():
-	var box = preload("res://ui/client_dialog.gd").new()
+	var box = preload("res://src/ui/client_dialog.gd").new()
 	root.add_child(box)
 	preload("res://tests/client_dialog.gd").check(box,Model)
 	var path := OS.get_environment("WELCOME_PACK")
 	var images := {}
 	if path:
-		images = preload("res://infra/content/asset_loader.gd").new().welcome_art(path)
+		images = preload("res://src/infra/content/asset_loader.gd").new().welcome_art(path)
 	else:
 		for role in ["frame","ok"]:
 			images[role] = ImageTexture.create_from_image(Image.create(2,2,false,Image.FORMAT_RGBA8))

@@ -12,7 +12,7 @@ static func bridge() -> RefCounted:
 
 static func definition(item:Dictionary,context:Dictionary) -> Dictionary:
 	var copy := item.duplicate()
-	copy.eligible = preload("res://game/bag_items.gd").eligible(item,context)
+	copy.eligible = preload("bag_items.gd").eligible(item,context)
 	return copy
 
 static func listing(activity:Dictionary,now_ms:int) -> Dictionary:

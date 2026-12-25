@@ -1,6 +1,6 @@
 extends AudioStreamPlayer
 
-const Cycle = preload("res://infra/content/playback_cycle.gd")
+const Cycle = preload("playback_cycle.gd")
 var cycle := Cycle.new()
 var silent:int:
 	get: return int(cycle.silent)

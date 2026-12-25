@@ -29,7 +29,7 @@ static func core_apply(core:RefCounted,command:int,body:PackedByteArray,player:D
 	if player.is_empty():
 		return []
 	if command==166:
-		const Proto = preload("res://infra/network/driver/proto.gd")
+		const Proto = preload("proto.gd")
 		var values = Proto.decode("sprite_life_change_data",Proto.unwrap(body),[1])
 		if values!=null:
 			write(core.apply(166,values,player,others,{}).writes,player,others)
@@ -72,7 +72,7 @@ static func experience(body:PackedByteArray,player:Dictionary) -> Array:
 	return ["Kinh nghiệm +%d"%reward] if reward>0 else []
 
 static func resources(body:PackedByteArray,player:Dictionary,others:Dictionary):
-	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Proto = preload("proto.gd")
 	var values = Proto.decode("sprite_life_change_data",Proto.unwrap(body),[1])
 	if values==null:
 		return

@@ -1,6 +1,6 @@
 extends Panel
 
-const Contact = preload("res://ui/contact_row.gd")
+const Contact = preload("contact_row.gd")
 var accept := Button.new()
 var reject := Button.new()
 var close := Button.new()

@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Jobs = preload("res://infra/content/background_jobs.gd")
-const Queue = preload("res://infra/network/driver/request_queue.gd")
-const Maps = preload("res://infra/content/offline_maps.gd")
+const Jobs = preload("res://src/infra/content/background_jobs.gd")
+const Queue = preload("res://src/infra/network/driver/request_queue.gd")
+const Maps = preload("res://src/infra/content/offline_maps.gd")
 
 class Work extends Jobs.Job:
 	var count := 0

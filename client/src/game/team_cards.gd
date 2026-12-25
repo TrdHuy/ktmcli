@@ -1,7 +1,7 @@
 extends RefCounted
 
-const Inspect = preload("res://game/inspection.gd")
-const Gear = preload("res://game/profile_gear.gd")
+const Inspect = preload("inspection.gd")
+const Gear = preload("profile_gear.gd")
 
 static func build(members:Dictionary,session:Dictionary,visuals:Dictionary,items:Dictionary,reserve:bool,sex:int) -> Dictionary:
 	var cards := {}

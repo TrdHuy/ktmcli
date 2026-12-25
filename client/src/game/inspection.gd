@@ -1,8 +1,8 @@
 extends RefCounted
 
-const BagItems = preload("res://game/bag_items.gd")
-const Glow = preload("res://game/actors/equipment_glow.gd")
-const Presentation = preload("res://game/actors/presentation.gd")
+const BagItems = preload("bag_items.gd")
+const Glow = preload("actors/equipment_glow.gd")
+const Presentation = preload("actors/presentation.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 
 static func build(code:int,row:Dictionary,visuals:Dictionary,elements:Dictionary,items:Dictionary) -> Dictionary:

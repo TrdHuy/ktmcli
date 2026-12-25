@@ -1,24 +1,24 @@
 extends Control
 
-const ItemBox = preload("res://ui/item_box.gd")
-var state := preload("res://ui/resource_bonus_state.gd").new()
+const ItemBox = preload("item_box.gd")
+var state := preload("resource_bonus_state.gd").new()
 var launch := Button.new()
 var box := Panel.new()
 var info := RichTextLabel.new()
 var warning := RichTextLabel.new()
 var awards := HBoxContainer.new()
 var scroll := ScrollContainer.new()
-var bar := preload("res://ui/progress_text.gd").new()
+var bar := preload("progress_text.gd").new()
 var summary := Label.new()
 var download := Button.new()
 var later := Button.new()
 var claim := Button.new()
 var close := Button.new()
-var prompt := preload("res://ui/decision_popup.gd").new()
+var prompt := preload("decision_popup.gd").new()
 var notice := Label.new()
 var events := []
 var suspended := false
-var tasks := preload("res://ui/frame_tasks.gd").new()
+var tasks := preload("frame_tasks.gd").new()
 var auto_close
 var sheet:Texture2D
 var glow:AtlasTexture

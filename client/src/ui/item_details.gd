@@ -1,7 +1,7 @@
 extends Control
 
-const Region = preload("res://ui/recharge_card.gd")
-const Stars = preload("res://ui/item_stars.gd")
+const Region = preload("recharge_card.gd")
+const Stars = preload("item_stars.gd")
 const WIDTH := 800.0
 const BODY_TOP := 199.25
 const MAX_BODY := 700.0
@@ -151,7 +151,7 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	for row in data.lines:
 		content.push_color(Color(row[1]))
 		if row.size()>2:
-			content.append_text(preload("res://ui/hud/markup.gd").colors(row[2])+"\n")
+			content.append_text(preload("hud/markup.gd").colors(row[2])+"\n")
 		else:
 			content.add_text(row[0]+"\n")
 		content.pop()

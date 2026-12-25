@@ -1,8 +1,8 @@
 extends RefCounted
 
-const Intervals = preload("res://game/combat_intervals.gd")
+const Intervals = preload("combat_intervals.gd")
 
-const Target = preload("res://game/auto_target.gd")
+const Target = preload("auto_target.gd")
 static var battle_core := KtmBattle.new()
 var next_attack := 0
 var report_at := -1

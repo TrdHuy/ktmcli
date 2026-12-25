@@ -102,6 +102,6 @@ func layout():
 	if pose<0:
 		return
 	var view := get_viewport_rect().size
-	var ratio := preload("res://ui/account/login/controls.gd").canvas_ratio(view)
+	var ratio := preload("controls.gd").canvas_ratio(view)
 	scale = native_size/region_rect.size*float(clip.scale)*ratio
 	global_position = Vector2(view.x/2,view.y)+origin*ratio
