@@ -39,6 +39,7 @@ func _init():
 	print("PASS role depth spawn, crossing, repeated coordinate writes and 199/200 ms")
 	check_crowd(zones)
 	check_attached()
+	check_front_parts()
 	quit()
 
 func check_crossing(a,b,front:bool):
@@ -80,3 +81,34 @@ func check_attached():
 	assert(queue[0][1]==null and queue[1][1]==lower and queue[3][1]==layer)
 	assert(layer.point==FAR and lower.point==FAR)
 	print("PASS attached effect sort with unchanged physical coordinates")
+
+# Unity puts a body cast effect at part rank 9 (EffectAnimation2D.cs:211) and
+# each part at its rank (CharacterAnimation2D.cs:766). Rank 10, for example the
+# right weapon of RangeWPuncture facing 2, is drawn over the effect.
+func check_front_parts():
+	var box := [0,0,4,4,0,-120]
+	var parts := []
+	for rank in 11:
+		parts.append([rank,null,box.duplicate(),rank])
+	parts[10][2][5] = -140
+	var effect := {"effect":true,"owner":7,"ground":false,"point":NEAR}
+	var ground:Dictionary = effect.merged({"ground":true},true)
+	var queue := [[Vector2(0,300),{"parts":parts,"title":"Bot"},100.0]]
+	Fx.enqueue(queue,[effect,ground],ORIGIN)
+	Sprites.order(queue,ORIGIN,{7:100.0})
+	var drawn := queue.map(drawn_as)
+	assert(drawn==["ground",range(10),"fx",[10]],str(drawn))
+	# One name, above the highest part of the whole role.
+	assert(queue[1][1].has("unlabeled") and not queue[3][1].has("unlabeled") and queue[3][1].top==-140)
+	assert(parts.size()==11)
+	# No part above rank 9: the role stays one unit under the effect.
+	var plain := [[Vector2(0,300),{"parts":parts.slice(0,10),"title":"Bot"},100.0]]
+	Fx.enqueue(plain,[effect],ORIGIN)
+	Sprites.order(plain,ORIGIN,{7:100.0})
+	assert(plain.size()==2 and plain[0][1].parts.size()==10 and plain[1][1]==effect)
+	print("PASS cast effect at Unity part rank 9: ranks 0-9 under it, rank 10 over it")
+
+static func drawn_as(row:Array):
+	if row[1].has("effect"):
+		return "ground" if row[1].ground else "fx"
+	return row[1].parts.map(func(part): return part[0])
