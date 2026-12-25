@@ -25,17 +25,17 @@ func check_prices(source:Dictionary):
 		var amount := "7501 Vạn 5003" if kind<2 else "5 Vạn 2"
 		var total := "150030006" if kind<2 else "100004"
 		assert(panel.rows.get_item_text(0).contains(amount))
-		assert(panel.detail.text.contains(amount) and panel.detail.text.contains("gốc 1 Ức 2 Vạn 4"))
-		assert(panel.detail.text.contains("Tổng giá: "+total))
+		assert(panel.quote().contains(amount) and panel.quote().contains("1 Ức 2 Vạn 4"))
+		assert(panel.quote().contains("Tổng tiền: "+total))
 	state.tab[5] = 0
 	panel.display(Shop.view(state,catalog,funds))
 	panel.select(0)
-	assert(panel.detail.text.contains("5 Vạn 2") and not panel.detail.text.contains("gốc"))
+	assert(panel.quote().contains("5 Vạn 2") and not panel.quote().contains("1 Ức"))
 	row[10] = 20000
 	panel.display(Shop.view(state,catalog,funds))
 	panel.select(0)
 	panel.change(1)
-	assert(panel.detail.text.contains("20000 Bang cống") and panel.detail.text.contains("40000 Bang cống"))
+	assert(panel.quote().contains("20000 Bang cống") and panel.quote().contains("40000 Bang cống"))
 	panel.free()
 	print("PASS NPC unit, discount, original price and numeric totals for all four currencies")
 

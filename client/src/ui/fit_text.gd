@@ -10,10 +10,15 @@ static func points(font:Font,text:String,area:Vector2,largest:int,smallest:=10,w
 	return smallest
 
 static func fit(label:Label,text:String,largest:int,smallest:=10):
+	# A label grows with its text. Later texts must fit the box it started with.
+	if not label.has_meta("fit_box"):
+		label.set_meta("fit_box",label.size)
+	var box:Vector2 = label.get_meta("fit_box")
 	var font := label.get_theme_font("font")
-	var wrap := label.size.y>=2*font.get_height(smallest)
+	var wrap := box.y>=2*font.get_height(smallest)
 	label.text = text
 	label.clip_text = false
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD if wrap else TextServer.AUTOWRAP_OFF
 	label.add_theme_constant_override("line_spacing",0)
-	label.add_theme_font_size_override("font_size",points(font,text.to_upper() if label.uppercase else text,label.size,largest,smallest,wrap))
+	label.add_theme_font_size_override("font_size",points(font,text.to_upper() if label.uppercase else text,box,largest,smallest,wrap))
+	label.size = box

@@ -32,7 +32,8 @@ var order_frame := Panel.new()
 var order_back:TextureRect
 var order_title:Label
 var product:Label
-var detail:Label
+var unit_price:RichTextLabel
+var total_price:RichTextLabel
 var buy := Button.new()
 var more := Button.new()
 var less := Button.new()
@@ -94,7 +95,8 @@ func build_order():
 	Art.place(order_frame,preview,Rect2(72,122,150,150))
 	preview.pressed.connect(show_details)
 	product = Art.caption(order_frame,Rect2(254,104,400,76),Color.WHITE,30,HORIZONTAL_ALIGNMENT_LEFT)
-	detail = Art.caption(order_frame,Rect2(254,182,410,100),Color("ffd500"),28,HORIZONTAL_ALIGNMENT_LEFT)
+	unit_price = rows.price_line(order_frame,Rect2(254,186,410,42))
+	total_price = rows.price_line(order_frame,Rect2(254,230,410,42))
 	Art.place(order_frame,less,Rect2(80,296,70,70))
 	Art.place(order_frame,input,Rect2(154,296,130,70))
 	Art.place(order_frame,more,Rect2(288,296,70,70))
@@ -215,28 +217,17 @@ func card_of(row:Dictionary) -> Dictionary:
 		return card
 	return {"id":row.source[2],"name":row.name,"color":Color.WHITE,"count":1,"icon":[]}
 
-func price_parts(row:Dictionary,images:Dictionary) -> Dictionary:
+# Only the unit and crossed-out prices use high denominations. A quantity asks for the total.
+func price_parts(row:Dictionary,images:Dictionary,quantity:=0) -> Dictionary:
 	if row.guild_cost>0:
-		return {"now":str(row.guild_cost),"unit":"Bang cống","old":"","icon":null}
+		return {"now":str(row.guild_cost*maxi(1,quantity)),"unit":"Bang cống","old":"","icon":null}
 	if row.shop.listing[11]>0:
 		var box:Array = card_of(row).get("payment",[])
 		var item := preload("token_shelf.gd").atlas(box,images)
-		return {"now":str(row.shop.listing[12]),"unit":"" if item else row.exchange,"old":"","icon":item}
+		return {"now":str(row.shop.listing[12]*maxi(1,quantity)),"unit":"" if item else row.exchange,"old":"","icon":item}
 	var coin:Texture2D = Money.sprite(currency,images)
-	return {"now":row.unit_text,"unit":"" if coin else unit,"old":row.old_text if row.discount else "","icon":coin}
-
-func price_text(row:Dictionary,quantity:int=1,total:bool=false) -> String:
-	if row.guild_cost>0:
-		return "%d Bang cống"%(row.guild_cost*quantity)
-	if row.shop.listing[11]>0:
-		return "%d %s"%[row.shop.listing[12]*quantity,row.exchange]
-	# Only the unit and crossed-out prices use high denominations.
-	if total:
-		return "%d %s"%[row.price*quantity,unit]
-	var price := "%s %s"%[row.unit_text,unit]
-	if row.discount:
-		price += " (gốc %s)"%row.old_text
-	return price
+	return {"now":str(row.price*quantity) if quantity else row.unit_text,"unit":"" if coin else unit,
+		"old":row.old_text if row.discount and not quantity else "","icon":coin}
 
 func _process(_dt:float):
 	var elapsed := Time.get_ticks_msec()-sale_start
@@ -308,8 +299,13 @@ func refresh():
 	preview.visible = card.has("source")
 	Fit.fit(product,card.name,30)
 	product.add_theme_color_override("font_color",card.color)
-	var total := price_text(offer,count,true) if allowed else "Không đủ"
-	Fit.fit(detail,"Đơn giá: %s\nTổng giá: %s"%[price_text(offer),total],28)
+	var images := currency_art.merged(textures,true)
+	var total := price_parts(offer,images,count) if allowed else {"now":"Không đủ","unit":"","old":"","icon":null,"color":Color("ff0f0f")}
+	rows.draw_price(unit_price,"Đơn giá: ",price_parts(offer,images),28,HORIZONTAL_ALIGNMENT_LEFT)
+	rows.draw_price(total_price,"Tổng tiền: ",total,28,HORIZONTAL_ALIGNMENT_LEFT)
+
+func quote() -> String:
+	return unit_price.get_parsed_text()+"\n"+total_price.get_parsed_text()
 
 func confirm():
 	if input.dialog.visible or section!=0 or selected<0 or buy.disabled:

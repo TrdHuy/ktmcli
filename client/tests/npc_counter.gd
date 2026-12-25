@@ -77,12 +77,12 @@ static func buy(panel,model,state,items,funds):
 	panel.show_details()
 	var inspect:Dictionary = panel.events.pop_back()
 	assert(inspect.row[10]==1 and inspect.row[13]==4 and inspect.row[9]==1 and inspect.row.has(6))
-	assert(panel.detail.text.contains("gốc 11") and not panel.buy.disabled)
+	assert(panel.quote().contains("11") and not panel.buy.disabled)
 	panel.input.value = 15
-	assert(panel.count==3 and panel.more.disabled and panel.detail.text.contains("Tổng giá: 24"))
+	assert(panel.count==3 and panel.more.disabled and panel.quote().contains("Tổng tiền: 24"))
 	model.update_funds(panel.offers,[0,0,0,0])
 	panel.refresh()
-	assert(panel.buy.disabled and panel.detail.text.contains("Không đủ"))
+	assert(panel.buy.disabled and panel.quote().contains("Không đủ"))
 	var before:int = panel.events.size()
 	panel.confirm()
 	assert(panel.events.size()==before)
@@ -92,14 +92,14 @@ static func buy(panel,model,state,items,funds):
 	panel.display(model.view(product,items,[0,0,0,0]))
 	panel.select(0)
 	panel.input.value = 1001
-	assert(panel.count==1000 and panel.detail.text.contains("7000 Bang cống"))
+	assert(panel.count==1000 and panel.quote().contains("7000 Bang cống"))
 	row[10] = 0
 	row[11] = 3141
 	row[12] = 9
 	panel.display(model.view(product,items,[0,0,0,0]))
 	panel.select(0)
 	panel.input.value = 3
-	assert(panel.detail.text.contains("27 Test") and not panel.buy.disabled)
+	assert(panel.quote().contains("27 Test") and not panel.buy.disabled)
 	panel.confirm()
 	assert(panel.events.pop_back().count==3 and panel.selected==-1)
 	row[2] = -99
