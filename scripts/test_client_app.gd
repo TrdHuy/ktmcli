@@ -1175,7 +1175,7 @@ func check_trace():
 	root.add_child(ui)
 	var view = ui.state.view
 	var before:int = view.chat.panel.visibility_changed.get_connections().size()
-	preload("res://src/ui/panel_trace.gd").connect_to(view)
+	ui.trace_panels()
 	check(view.chat.panel.visibility_changed.get_connections().size()==before+1,"nối bảng chat")
 	for panel in [view.chat.panel,view.profile.panel,view.profile.picker]:
 		panel.show()
