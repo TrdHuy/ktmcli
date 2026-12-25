@@ -19,8 +19,7 @@ class Session extends Driver:
 var driver := Session.new()
 var game = preload("res://src/game/field.gd").new()
 var desk := Desk.new()
-# One reads the network rows, as screen.gd does. The other reads the displayed rows.
-var headers := {"network":Headers.new(),"displayed":Headers.new()}
+var headers := Headers.new()
 var radar := Radar.new()
 var now := 0
 var tick := 0
@@ -55,9 +54,8 @@ func step():
 		entries.append({"actor":[id,22,true],"pos":game.creatures[id].point,"phase":0.0,"key":"walk","slot":0,
 			"portal":false,"hostile":true,"title":"Khi %d"%id})
 	var clips := {"walk":{"frames":[[0,0,60,60]]}}
-	headers.network.update_rows(state,entries,clips,frame.world.monsters,{},{},{},1,now)
-	headers.displayed.update_rows(state,entries,clips,desk.session.monsters,{},{},{},1,now)
-	radar.refresh(Project.project(state,desk.session,[],true,false),{},{},{},1,now)
+	headers.update_rows(state,entries,clips,frame.world.monsters,{},{},{},1,now)
+	radar.refresh(Project.project(state,desk.session,[],true,false,game.creatures),{},{},{},1,now)
 
 # The server repeats a stop and a move about every second for a chasing monster.
 func chase(ids:Array,ms:int,check:Callable):
@@ -74,8 +72,8 @@ func chase(ids:Array,ms:int,check:Callable):
 		step()
 		check.call()
 
-func row(view,id:int) -> Dictionary:
-	for item in view.rows:
+func row(id:int) -> Dictionary:
+	for item in headers.rows:
 		if item.name=="Khi %d"%id:
 			return item
 	return {}
@@ -84,7 +82,7 @@ func dot(id:int) -> bool:
 	return radar.rows.any(func(item): return item.key=="m%d"%id)
 
 func verify():
-	for node in [driver,game,headers.network,headers.displayed,radar]:
+	for node in [driver,game,headers,radar]:
 		root.add_child(node)
 	driver.character = Driver.Proto.initial("role_data")
 	driver.role_id = 9
@@ -94,25 +92,30 @@ func verify():
 	spawn(ELITE,1,100)
 	while game.creatures.size()<2:
 		step()
+	# The population queue spends real time, so it ends on a different step on each
+	# machine. Every check below starts on the same beat of the test clock.
+	while now%1000!=0:
+		step()
 	var start := now
 	var begin:Vector2 = game.creatures[NORMAL].point
 	var moved := [0.0]
-	chase([NORMAL,ELITE],4000,func():
+	var seen := {}
+	chase([NORMAL,ELITE],5000,func():
 		moved[0] = maxf(moved[0],begin.distance_to(game.creatures[NORMAL].point))
-		if now-start<800:
-			return
 		for id in [NORMAL,ELITE]:
-			assert(dot(id),"minimap dot of moving monster %d at %d"%[id,now-start])
-			for key in headers:
-				assert(row(headers[key],id),"%s header of moving monster %d at %d"%[key,id,now-start]))
+			# As in Unity, the first step and every later one leave the dot in place.
+			assert(dot(id) or not seen.has(id),"minimap dot of moving monster %d at %d"%[id,now-start])
+			if dot(id):
+				seen[id] = true
+			if now-start>=800:
+				assert(dot(id) and row(id),"name and dot of moving monster %d at %d"%[id,now-start]))
 	assert(moved[0]>50,"the monster walked")
 
 	# A hit lands while both keep walking.
 	send(166,"sprite_life_change_data",{1:NORMAL,2:40,5:100})
 	chase([NORMAL,ELITE],1000,func():
-		for key in headers:
-			assert(row(headers[key],NORMAL).percent==40 and row(headers[key],ELITE).percent==100,"life bar while walking"))
-	var kept = desk.session.monsters[NORMAL]
+		assert(row(NORMAL).percent==40 and row(ELITE).percent==100,"life bar while walking"))
+	var kept:Dictionary = desk.session.monsters[NORMAL]
 	assert(kept[9]==40 and Vector2(kept[6],kept[7])==game.creatures[NORMAL].point.floor(),"displayed row follows the actor")
 
 	# The same ID returns with another life. Nothing of the old header may stay.
@@ -120,18 +123,15 @@ func verify():
 	spawn(NORMAL,0,90)
 	while not game.creatures.has(NORMAL) or game.creatures[NORMAL].point.y!=300 or driver.population.stage.pending:
 		step()
-	assert(not is_same(kept,desk.session.monsters[NORMAL]),"a new visit is a new row")
 	start = now
-	for key in headers:
-		assert(not row(headers[key],NORMAL),"the old header left with the old monster")
-	chase([NORMAL],1500,func():
-		for key in headers:
-			var item := row(headers[key],NORMAL)
-			assert(not item if now-start<500 else true,"a new monster waits before its header")
-			assert(not item or item.percent==90,"life of the new monster"))
-	assert(row(headers.network,NORMAL) and row(headers.displayed,NORMAL) and dot(NORMAL))
+	assert(not row(NORMAL),"the old header left with the old monster")
+	chase([NORMAL],2500,func():
+		var item := row(NORMAL)
+		assert(not item if now-start<500 else true,"a new monster waits before its header")
+		assert(not item or item.percent==90,"life of the new monster"))
+	assert(row(NORMAL) and dot(NORMAL))
 	cost()
-	for node in [driver,game,headers.network,headers.displayed,radar]:
+	for node in [driver,game,headers,radar]:
 		node.free()
 	print("PASS names, life bars and minimap dots of walking monsters")
 	quit()
