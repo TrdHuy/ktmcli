@@ -24,6 +24,8 @@ const RIM_SIZE := 0.18
 const SUBSTITUTE_SCALE := 0.82
 # Chữ ghi lúc chạy mà dài hơn ô thì thu nhỏ dần, không nhỏ quá mức này.
 const SMALLEST := 0.6
+const SMALLEST_ROW := 0.45                                     # một hàng không xuống dòng được nên phải thu nhỏ hơn
+const WRAP_SLACK := 3.0
 const ALIGN := {"left":HORIZONTAL_ALIGNMENT_LEFT,"center":HORIZONTAL_ALIGNMENT_CENTER,"right":HORIZONTAL_ALIGNMENT_RIGHT,
 	"fill":HORIZONTAL_ALIGNMENT_FILL,"top":VERTICAL_ALIGNMENT_TOP,"middle":VERTICAL_ALIGNMENT_CENTER,"bottom":VERTICAL_ALIGNMENT_BOTTOM}
 const GROW := {"left":GROW_DIRECTION_END,"center":GROW_DIRECTION_BOTH,"right":GROW_DIRECTION_BEGIN,"fill":GROW_DIRECTION_END,
@@ -200,18 +202,20 @@ static func origin(path:String) -> String:
 	return "/".join(Array(path.split("/")).map(func(name): return name.get_slice("@",0)))
 
 # Xếp lại một hàng hoặc cột sau khi đổi chữ, như LayoutGroup căn giữa bên trái của Unity: chữ tự xuống dòng, phần sau dời
-# theo. Dài hơn chỗ dành sẵn thì thu nhỏ chữ của cột, không bỏ chữ nào.
-func stack(path:String):
+# theo. Cột dài hơn chỗ dành sẵn thì lấn lên khoảng trống phía trên (headroom), vẫn thiếu mới thu nhỏ chữ, không bỏ chữ nào.
+func stack(path:String,headroom:=0.0):
 	var spec:Dictionary = specs[path]
 	var axis := 0 if spec.flow.kind=="row" else 1
 	var parts:Array = spec.children.map(func(child): return path+"/"+child.name).filter(func(part): return nodes[part].visible)
 	var room:float = spec.rect[2+axis]-spec.flow.gap*(parts.size()-1)
 	var shrink := 1.0
 	var sizes := parts.map(func(part): return extent_of(part,axis,shrink))
-	while axis==1 and shrink>SMALLEST and sizes.reduce(func(sum,value): return sum+value,0.0)>room:
+	var above := clampf(sizes.reduce(func(sum,value): return sum+value,0.0)-room,0,headroom)
+	room += above
+	while shrink>(SMALLEST if axis==1 else SMALLEST_ROW) and sizes.reduce(func(sum,value): return sum+value,0.0)>room:
 		shrink -= 0.05
 		sizes = parts.map(func(part): return extent_of(part,axis,shrink))
-	var at_now:float = 0.0 if axis==0 else maxf(0,(room-sizes.reduce(func(sum,value): return sum+value,0.0))/2)
+	var at_now:float = 0.0 if axis==0 else maxf(0,(room-sizes.reduce(func(sum,value): return sum+value,0.0))/2)-above
 	for i in parts.size():
 		var node:Control = nodes[parts[i]]
 		node.set_anchors_preset(PRESET_TOP_LEFT)
@@ -231,7 +235,8 @@ func extent_of(part:String,axis:int,shrink:float) -> float:
 	var words:String = node.get_parsed_text() if rich else node.text
 	if axis==0:
 		return ceilf(font.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x)+2
-	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2],points).y
+	# Label ngắt dòng sớm hơn phép đo một chút khi chữ vừa khít, nên đo hẹp hơn để không sót dòng cuối.
+	return font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,spec.rect[2]-WRAP_SLACK,points).y
 
 # Khung cuộn chứa danh sách này.
 func scroller(list:String) -> ScrollContainer:

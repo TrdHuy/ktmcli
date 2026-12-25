@@ -36,6 +36,8 @@ const PACK_LIST := PACKS+"/Scroll View"
 const PACK := PACK_LIST+"/Viewport/Content/Store Product Prefab"
 const PACK_PARTS := ["/Product Name Text","/Mark Recommend","/Product Icon","/Product Hint Text","/Price Text"]
 const COLUMNS := 3
+# Mép trên của thẻ món tới dòng đầu, khi tên dài phải lấn lên trên.
+const CARD_EDGE := 6.0
 const TAGS := ["Ngày","Tuần","Số lượng","Thời gian"]
 # UIToggleSprite của Toggle Shop Prefab.
 const TAB_COLORS := [Color(1,0.92941177,0.7058824),Color(1,0.99777603,0)]
@@ -115,14 +117,15 @@ func show_shops(names:Array) -> Array:
 	for title in names:
 		var path := put(TAB,shops)
 		write(path+"/Shop Name Text",title,TAB_COLORS[0])
-		buttons[path].toggled.connect(func(on:bool): write(path+"/Shop Name Text",title,TAB_COLORS[1 if on else 0]))
 		found.append(buttons[path])
 	return found
 
+# Prefab không gom các tab vào ToggleGroup, nên mỗi lần chọn phải tắt các tab còn lại.
 func choose_shop(index:int):
 	var tabs:Array = stamped.get(shops,[])
-	if index>=0 and index<tabs.size():
-		buttons[tabs[index]].button_pressed = true
+	for i in tabs.size():
+		turn(tabs[i],i==index)
+		write(tabs[i]+"/Shop Name Text",at(tabs[i]+"/Shop Name Text").text,TAB_COLORS[1 if i==index else 0])
 
 func show_page(index:int,pages:int):
 	write(PAGE,"%d/%d"%[index+1,pages])
@@ -153,7 +156,7 @@ func add_offer(row:Dictionary,textures:Dictionary) -> Array:
 	show_price(row,textures,path)
 	stack(inside(path,PRICE))
 	stack(inside(path,LIMIT))
-	stack(inside(path,INFO))
+	stack(inside(path,INFO),specs[INFO].rect[1]-CARD_EDGE)
 	return [cell,buttons[inside(path,BUY)]]
 
 # Đường dẫn trong bản sao ứng với một node của mẫu.
@@ -169,7 +172,8 @@ func show_limit(row:Dictionary,path:String):
 	if not badge.visible:
 		return
 	var tag:Control = at(inside(path,BADGE+"/Limitation Text"))
-	tag.pivot_offset = tag.size/2
+	var box:Array = specs[BADGE+"/Limitation Text"].rect     # cỡ thật của nhãn chưa đúng khi vừa nhân bản
+	tag.pivot_offset = Vector2(box[2],box[3])/2
 	tag.rotation_degrees = -45                              # prefab xoay chữ nằm theo cạnh chéo của nhãn
 	write(inside(path,BADGE+"/Limitation Text"),TAGS[row.limit])
 	write(inside(path,LIMIT+"/Item Limitation Text"),str(row.remaining))
@@ -205,7 +209,8 @@ func add_pack(row:Dictionary,textures:Dictionary) -> Button:
 # view.gd ghi số dư vào đây như với money_grid.gd.
 func wallet(labels:Array,textures:Dictionary):
 	for kind in BALANCES:
-		var value:String = labels[kind] if kind<labels.size() else ""
+		# Cạnh số dư đã có hình đồng tiền, nên bỏ tên loại tiền đứng trước hai dấu cách như Unity.
+		var value:String = Array(labels[kind].split("  ")).back() if kind<labels.size() else ""
 		if at(BALANCES[kind]+"/Token Text").text!=value:
 			write(BALANCES[kind]+"/Token Text",value)
 		var icon:Texture2D = Money.sprite(kind,textures)

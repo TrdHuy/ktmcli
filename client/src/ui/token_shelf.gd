@@ -3,6 +3,8 @@ extends GridContainer
 const Sale = preload("sale_limit.gd")
 const Cell = preload("item_box.gd")
 const Fit = preload("fit_text.gd")
+const PRICE_POINTS := 14
+const COIN := 20
 const MONEY := ["bạc khóa","bạc","đồng","đồng khóa"]
 
 var timers := []
@@ -52,34 +54,54 @@ static func cost_label(parent:Control,at:Vector2,width:int) -> RichTextLabel:
 	line.mouse_filter = MOUSE_FILTER_IGNORE
 	line.scroll_active = false
 	line.bbcode_enabled = true
-	line.add_theme_font_size_override("normal_font_size",14)
+	line.add_theme_font_size_override("normal_font_size",PRICE_POINTS)
 	parent.add_child(line)
 	return line
 
 static func draw_price(label:RichTextLabel,row:Dictionary,textures:Dictionary,coupon:int=-1,old:bool=true):
 	label.clear()
 	var sprite := payment_icon(row,textures)
+	var reduced:bool = old and row.discount and row.guild_cost<=0 and row.shop.listing[11]<=0
+	var amount := price(row,0,coupon)
+	# Dòng giá chỉ cao một dòng: số dài thì thu nhỏ chữ, nếu xuống dòng sẽ mất phần cuối.
+	var room := Vector2(label.size.x-(COIN if sprite else 0)-2,INF)
+	label.add_theme_font_size_override("normal_font_size",
+		Fit.points(label.get_theme_font("normal_font"),amount+(" "+row.old_text if reduced else ""),room,PRICE_POINTS,7,false))
 	if sprite:
-		label.add_image(sprite,20,20)
+		label.add_image(sprite,COIN,COIN)
 	label.push_color(Color("ffdf3d"))
-	label.add_text(price(row,0,coupon))
+	label.add_text(amount)
 	label.pop()
-	if old and row.discount and row.guild_cost<=0 and row.shop.listing[11]<=0:
+	if reduced:
 		label.append_text(" [s][color=#ff0a0a]%s[/color][/s]"%row.old_text)
 
 func product(row:Dictionary,textures:Dictionary) -> Button:
 	var card := Button.new()
 	card.custom_minimum_size = Vector2(280,144)
-	card.clip_text = true
-	card.expand_icon = true
-	card.add_theme_constant_override("icon_max_width",68)
-	card.icon = textures.get("token_"+str(row.icon))
-	card.text = ("★ " if row.recommended else "")+row.name+"\n"
-	if row.hint:
-		card.text += row.hint+"\n"
-	card.text += row.amount
-	card.tooltip_text = card.text
+	var picture := TextureRect.new()
+	picture.texture = textures.get("token_"+str(row.icon))
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.mouse_filter = MOUSE_FILTER_IGNORE
+	picture.position = Vector2(6,38)
+	picture.size = Vector2(68,68)
+	card.add_child(picture)
 	add_child(card)
+	# Tên gói, quà tặng và giá là số người chơi dựa vào để nạp: xuống dòng hoặc thu nhỏ, không cắt.
+	var lines := PackedStringArray()
+	for part in [[("★ " if row.recommended else "")+row.name,14,26],[row.hint,42,50],[row.amount,96,26]]:
+		if part[0].is_empty():
+			continue
+		var line := Label.new()
+		line.mouse_filter = MOUSE_FILTER_IGNORE
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		line.position = Vector2(80,part[1])
+		card.add_child(line)
+		line.size = Vector2(194,part[2])
+		Fit.fit(line,part[0],16)
+		lines.append(part[0])
+	card.tooltip_text = "\n".join(lines)
 	if row.recommended and textures.has("token_icon_tiencu"):
 		var mark := TextureRect.new()
 		mark.texture = textures.token_icon_tiencu
