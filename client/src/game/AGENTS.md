@@ -1,6 +1,7 @@
 # Module `src/game`
 
-Trạng thái: có contract, chưa có hàm tạo. Phần cài đặt hiện nay là `field.gd` và các file cùng folder.
+Trạng thái: có contract và hàm tạo. `client/app/main.gd` chưa dùng module này (chuyển ở đợt 3b); tới lúc đó mỗi luật nằm ở
+cả hai nơi, sửa một bên phải sửa cả bên kia.
 
 ## Làm gì
 
@@ -20,16 +21,39 @@ Không cần port nào. `Surface` là những gì game cần biết về màn h�
 
 ## Contract dùng
 
-`libs/gamedata`: `Frame`, `Assets`.
+`libs/gamedata`: `Frame`, `Assets`. Module con `camera`: `Camera`.
 
-## Ghi chú cho người cài đặt
+## Cài đặt
 
-- Phần ghép dữ liệu bảng trong `main.gd` (`process_windows`, `produce`, `change_tree`, `show_shells`, `receive_prayer`,
-  `refresh_nearby`, `item_context`...) chuyển vào đây, ra `View`.
+`game_node.gd` dựng và nối các phần, `game_simulation.gd` giữ thứ tự một khung hình, `desk.gd` giữ dữ liệu khung hình và ba
+hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và ghép dữ liệu cho bảng của nhóm đó; `field.gd` giữ mô phỏng.
+
+| File | Nhóm |
+|---|---|
+| `touch_desk.gd` | Chạm, kéo, nút kỹ năng |
+| `travel_desk.gd` | Đi lại, tư thế, bản đồ, nhiệm vụ |
+| `target_desk.gd` | Mục tiêu, người xung quanh, NPC, gian hàng |
+| `skill_desk.gd` | Kỹ năng, tự đánh, thuốc nhanh, thiết lập |
+| `bag_desk.gd` | Túi, chi tiết món, ví, kho, mua bán |
+| `forge_desk.gd` | Cường hóa, chế tạo, cửa sổ nhập đồ |
+| `hero_desk.gd` | Bảng Nhân vật, tổ đội, bang, thư |
+| `event_desk.gd` | Vỏ sò, vòng quay, cầu nguyện, quà bản đồ |
+
+- Đổi thứ tự trong `game_simulation.gd` là đổi thứ tự lệnh gửi server. Chạy `scripts/test_game_module.gd` trên máy có
+  `out/http/v2` để so từng lệnh, từng bảng với `main.gd`.
+- `entry_gate.gd` và `stance.gd` là bản thay thế của `actors/map_entry.gd` và `actors/stance_request.gd`, vì file ở đây không
+  được gọi vào `actors/`. Đợt 3b xóa hai bản cũ.
+- Cảnh nằm dưới lớp của module con `camera/`; chỗ gắn là `place()` trong `game_node.gd`, mức hậu kỳ do `game_simulation.gd`
+  đặt mỗi khung.
+- Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
+
+## Quy ước dữ liệu ra
+
 - `View` mở bảng khi có thao tác hoặc server gửi; bảng đang mở (`Surface.panels`) thì gửi lại khi dữ liệu đổi. Không gửi mỗi
   khung hình nếu dữ liệu không đổi.
-- `field.render()` đang chép sâu cả bảng trạng thái mỗi khung vì `main.gd` sửa bảng đó. Với contract này không ai ngoài
-  game sửa `Scene.state`, nên bỏ được phép chép.
+- `Scene.state` dùng chung các danh sách với cảnh, chỉ lớp ngoài là bản riêng. Bên đọc không sửa và không giữ sang khung sau.
+
+- Không sửa bảng nào trong `Frame`, kể cả `hero.auto_config`: cần đổi thì giữ bản riêng rồi gửi `Order`.
 
 ## Điều cấm
 

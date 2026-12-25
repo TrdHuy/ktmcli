@@ -16,7 +16,8 @@ const STATE_KEYS := ["voice_owner","skill_sounds","voices","role_status","player
 @abstract func click(level: int) -> void
 
 # Tin nhắn thoại (Command.VOICE). Dùng await; trả câu báo lỗi cần hiện, rỗng khi xong. voice_begin trả câu báo
-# khi không ghi âm được.
+# khi không ghi âm được, và lần đó cũng ra một tin hỏng ở take_recording().
 @abstract func voice(command: Command) -> String
-# Bản ghi vừa xong, kể cả khi mất micro giữa chừng. Đọc một lần; rỗng khi không có.
+# Bản ghi vừa xong, kể cả khi mất micro giữa chừng: {"ready": bool}, false là không ghi được. Mỗi tin đọc một lần;
+# rỗng là không có tin.
 @abstract func take_recording() -> Dictionary

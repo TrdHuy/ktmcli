@@ -7,7 +7,8 @@ const Job = preload("job.gd")
 const Tiles = preload("tiles.gd")
 
 # Ảnh theo màn. FIRST và LOGIN có ngay từ gói trong máy; ROSTER_WAIT là ROSTER không kèm hoạt cảnh.
-enum Art { FIRST, LOGIN, ROSTER_WAIT, ROSTER, WELCOME }
+# CONFIG là thanh tiến độ của màn cấu hình (map_track, map_fill, map_handle), có từ lúc Frame.update.phase là ready.
+enum Art { FIRST, CONFIG, LOGIN, ROSTER_WAIT, ROSTER, WELCOME }
 
 # Bắt đầu (hoặc thử lại) kiểm nội dung. origin rỗng thì báo lỗi, không tự chọn server khác.
 # Tiến độ đọc ở Frame.update.
@@ -18,7 +19,8 @@ enum Art { FIRST, LOGIN, ROSTER_WAIT, ROSTER, WELCOME }
 # Chỉ gọi một lần, khi Frame.update.phase là ready.
 @abstract func take_assets() -> Data.Assets
 # Ảnh của một màn: tên ảnh -> Texture2D; ROSTER có thêm clips và sheets.
-@abstract func art(kind: Art) -> Dictionary
+# app_version chỉ FIRST đọc: màn đầu hiện trước start(), gói trong máy phải hợp với phiên bản này.
+@abstract func art(kind: Art, app_version := 0) -> Dictionary
 # Trả ảnh ROSTER về bộ nhớ khi rời màn chọn nhân vật.
 @abstract func release_art(kind: Art) -> void
 

@@ -5758,11 +5758,18 @@ func check_quest_anchors():
 			var corner := Sprites.effect_position(layers[0],origin)
 			var expected:Vector2 = origin+Vector2(8620,-3260)+Vector2(poses[id][4],poses[id][5]-20)
 			assert(corner==expected,"Quest marker %d at %s, expected %s" % [id,corner,expected])
-	# Independent projectiles and the half-size walking target retain their own pivot.
+	# Independent projectiles, explosions and the half-size walking target share that offset (#251).
 	var free_fx := {"point":Vector2(20,10),"rect":[0,0,64,64,-192,108]}
-	assert(Sprites.effect_position(free_fx,Vector2.ZERO)==Vector2(-12,-42))
+	assert(Sprites.effect_position(free_fx,Vector2.ZERO)==Vector2(-172,78))
 	free_fx.scale = 0.5
-	assert(Sprites.effect_position(free_fx,Vector2.ZERO)==Vector2(4,-26))
+	assert(Sprites.effect_position(free_fx,Vector2.ZERO)==Vector2(-76,34))
+	# An explosion sits on the monster it hit, not beside it.
+	var struck := {7:Vector2(8735,2965)}
+	magic.clear()
+	magic.burst({2:21,3:8731,4:2970,5:0.0,6:7},struck,60,false)
+	magic.complete(magic.take(),{"loop":false,"ground":false,"image":null,"frames":[[0,0,100,60,-50,-10]]})
+	var blasts:Array = magic.advance(0.01,struck)
+	assert(blasts.size()==1 and Sprites.effect_position(blasts[0],Vector2.ZERO)==Vector2(8685,-2995))
 
 func check_auras():
 	const Proto = preload("../src/infra/network/driver/proto.gd")

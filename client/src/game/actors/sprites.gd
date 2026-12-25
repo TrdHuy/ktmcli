@@ -272,8 +272,8 @@ func _draw():
 static func effect_position(effect:Dictionary,origin:Vector2) -> Vector2:
 	var box:Array = effect.rect
 	var factor:float = effect.get("scale",1.0)
-	var anchor := MODEL_OFFSET if effect.has("owner") else Vector2(160,-140)
-	return origin+effect.point*Vector2(1,-1)+(Vector2(box[4],box[5])+anchor)*factor
+	# Every Unity effect prefab, attached or free, holds its Model at (-160,-120).
+	return origin+effect.point*Vector2(1,-1)+(Vector2(box[4],box[5])+MODEL_OFFSET)*factor
 
 func draw_effect(effect:Dictionary,origin:Vector2):
 	var box:Array = effect.rect
