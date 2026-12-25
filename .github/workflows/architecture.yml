@@ -1,0 +1,30 @@
+name: Architecture gate
+on:
+  push:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A pull request checks out its merge commit, so HEAD^1 is the target branch.
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/test_architecture_gate.py
+      - if: github.event_name == 'push'
+        run: python3 scripts/architecture_gate.py
+      - if: github.event_name == 'pull_request'
+        run: python3 scripts/architecture_gate.py --against HEAD^1
+      - name: The integration branch reaches master with an empty list
+        if: >-
+          github.event_name == 'pull_request' && !github.event.pull_request.draft &&
+          github.base_ref == 'master' && github.head_ref == 'refactor/module'
+        run: python3 scripts/architecture_gate.py --require-empty
