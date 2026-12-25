@@ -1,0 +1,158 @@
+# Phần vẽ mỗi khung hình: màn khởi động, các màn đăng nhập, bảng đọc thẳng từ Frame và lớp trên cảnh.
+extends "contract/screen.gd"
+
+# Bảng mục tiêu đọc lại người đang chọn theo nhịp này.
+const TARGET_SECONDS := 0.2
+const Dialogs = preload("dialog_queue.gd")
+
+var state
+var view
+var profile
+var dialogs:Dialogs
+var boot
+var phases
+var boards
+var riding := false
+var drawn := false
+
+func _init(shared,profile_panel,queue:Dialogs):
+	state = shared
+	view = shared.view
+	profile = profile_panel
+	dialogs = queue
+	boot = preload("boot_screen.gd").new(shared)
+	phases = preload("phase_screens.gd").new(shared,profile_panel)
+	boards = preload("server_boards.gd").new(shared,profile_panel)
+
+func update(delta:float,frame:Data.Frame) -> void:
+	state.frame = frame
+	state.watching = state.watching or frame.watch.active
+	if not state.opened:
+		boot.advance(delta)
+		dialogs.advance()
+		return
+	view.nearby.age += delta
+	if state.playing():
+		boards.ask()
+	boards.answer()
+	phases.update()
+	if state.watching:
+		show_spectator(frame.watch)
+	boards.update()
+	view.sync_admin({"phase":frame.phase,"gm_auth":frame.link.gm_auth,"gm_help":frame.link.gm_help,
+		"role":frame.link.role,"editor_ready":frame.link.editor_ready})
+	if state.playing() and riding!=frame.hero.riding:
+		riding = frame.hero.riding
+		view.set_riding(riding)
+	view.network_info(frame.link.ping if state.playing() else -1,frame.link.responses,frame.link.rate,frame.link.charge)
+	dialogs.advance()
+
+func holding() -> bool:
+	return not state.opened and boot.holding()
+
+func open(assets:Data.Assets) -> void:
+	boot.finish()
+	state.open(assets)
+	view.open(state.textures)
+
+func decorate(kind:Art,art:Dictionary) -> void:
+	match kind:
+		Art.FIRST:
+			if art:
+				view.first_screen.present(art)
+				boot.keep_bar(art)
+				decorate_login(art)
+		Art.LOGIN:
+			decorate_login(art)
+		Art.ROSTER_WAIT:
+			phases.keep_waiting(art.get("skins",{}))
+		Art.ROSTER:
+			phases.decorate(art)
+		Art.WELCOME:
+			dialogs.welcome_art = art
+
+func decorate_login(art:Dictionary):
+	view.client_dialog.frame.decorate(art.get("role_intro_dialog.png"))
+	view.form.login_logo.texture = art.get("role_intro_logo.png")
+
+func layout(size:Vector2,margin:float) -> void:
+	var fresh:bool = state.size!=size or state.margin!=margin
+	state.size = size
+	state.margin = margin
+	# draw() đã xếp chỗ rồi mới trượt thanh nút; xếp lại sau đó thì thanh nút giật về chỗ cũ.
+	if fresh or not drawn:
+		view.layout(size,margin)
+	drawn = false
+
+func show_spectator(watch):
+	view.show_spectator({"name":watch.name,"ended":watch.ended,"rejoining":watch.rejoining})
+
+# Chuỗi việc giữ đúng thứ tự của main.gd: nhãn, radar và HUD của cùng một khung.
+func draw(scene:Scene) -> void:
+	var frame:Data.Frame = state.frame
+	var textures:Dictionary = view.hud.textures
+	var now:int = state.now()
+	var playing:bool = state.playing()
+	drawn = true
+	if state.size!=Vector2.ZERO:
+		view.layout(state.size,state.margin)
+	state.target_role = scene.target_role
+	refuse_put()
+	boards.settle()
+	profile.settle()
+	if playing:
+		watch_health(scene)
+		show_target(scene)
+		if not state.watching:
+			view.quick_items.display(scene.quick_items,textures)
+	view.monster_face.display(scene.target_monster,frame.world.monsters,state.elements,textures,now,
+		playing and scene.target_monster>0,view.nearby.launch.visible and not view.nearby.target.visible)
+	view.npc_talk.display(scene.talk_target,view.nearby.launch.visible and view.nearby.visible and not view.dialogue.visible
+		and not view.bag.visible and not view.local_map.visible)
+	show_map(scene)
+	view.headers.update_rows(scene.state,scene.actors,scene.clips,frame.world.monsters,frame.world.residents,
+		state.elements,textures,scene.generation,now,frame.world.zones)
+	view.role_headers.update_rows(scene.role_rows,textures,scene.generation,now)
+	view.stall_labels.update_rows(view.role_headers.admitted,scene.vendors,scene.own_stall,scene.state.get("zoom",1.0),
+		scene.generation,now,textures.get("top_functions"))
+	view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now)
+	view.local_map.sync_quests(frame.hero.npc_states,textures)
+	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
+	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.
+	var picture:Dictionary = scene.state.duplicate()
+	picture.radar_shift = view.radar.shift
+	view.draw_state(picture)
+	if playing and not scene.entering:
+		view.cover.hide()
+
+# Game không nhận món vừa bấm "Đặt lên" thì mở lại chi tiết món như cũ.
+func refuse_put():
+	if state.putting:
+		state.putting = false
+		view.item_details.show()
+
+# Máu về 0 có thể tới trước tin hồi sinh của server: mở bảng ngay, tin sau chỉ bổ sung người đánh.
+func watch_health(scene:Scene):
+	var frame:Data.Frame = state.frame
+	if state.watching or scene.entering or frame.events.revival or not frame.hero.vitals.has("values"):
+		return
+	view.revival.sync_health(frame.hero.vitals.values[0]>0,state.tables.get("maps",{}),state.map_id,
+		scene.state.get("hero",Vector2.ZERO))
+
+func show_target(scene:Scene):
+	var panel = view.nearby
+	if not scene.target_role and panel.target.role<=0:
+		return
+	var due:bool = panel.age>=TARGET_SECONDS or panel.target.role!=scene.target_role
+	if due:
+		panel.age = 0.0
+	panel.target.display(scene.target_role,state.frame.world.nearby,state.frame.world.bot_headers,state.factions(),
+		state.portraits(),state.elements,view.hud.textures,due,panel.launch.visible)
+
+func show_map(scene:Scene):
+	var map = view.local_map
+	if not map.visible:
+		return
+	map.sync_motion(scene.path,state.frame.hero.members,view.team.me)
+	if scene.map_point!=null and map.hero!=scene.map_point:
+		map.follow(map.map_id,scene.map_point,true)
