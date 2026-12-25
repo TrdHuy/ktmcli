@@ -1357,7 +1357,8 @@ func show_spectator(data:Dictionary,phase:String):
 	var ended:String = data.get("ended","")
 	if ended and ended!=spectator_notice:
 		spectator_notice = ended
-		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(ended,"Kết thúc xem",{}))
+		var detail:String = data.get("detail","")
+		ui.client_dialog.present(preload("res://app/client_dialog.gd").message(ended+("\n\n"+detail if detail else ""),"Kết thúc xem",{}))
 
 func first_frame():
 	infra.report_frame()

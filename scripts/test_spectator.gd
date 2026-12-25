@@ -4,7 +4,8 @@ extends SceneTree
 # loopback: 104 tổng hợp, 123 sang bản đồ 35, quái 122, đòn 45022, máu 166,
 # chết 183 và hồi sinh 119, cùng khung bot gửi lên 45009, 112, 107 và 413
 # trích từ log QA full20-m. Kiểm bản đồ được dựng, đường đi của nhân vật,
-# số byte gửi lên bằng 0 và thông báo khi kênh kết thúc.
+# số byte gửi lên bằng 0 và thông báo khi kênh kết thúc. Mỗi đòn chỉ phát
+# một lần theo 45010 server gửi, không theo 45009 bot gửi lên (#236).
 const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
 const Link = preload("res://infra/network/driver/link.gd")
 const Proto = preload("res://infra/network/driver/proto.gd")
@@ -23,6 +24,8 @@ class Channel:
 	var inbound_buffer_size := 0
 	var max_queued_packets := 0
 	var is_text := false
+	var code := -1
+	var reason := ""
 
 	func poll():
 		pass
@@ -41,6 +44,10 @@ class Channel:
 	func put_packet(_data:PackedByteArray) -> Error:
 		puts += 1
 		return OK
+	func get_close_code() -> int:
+		return code
+	func get_close_reason() -> String:
+		return reason
 	func close(_code:=1000,_reason:=""):
 		closes += 1
 		status = WebSocketPeer.STATE_CLOSED
@@ -95,7 +102,7 @@ func check_rules() -> bool:
 	# The content check and a map pack can still be retried.
 	assert(flow.decide({"op":"retry"})=="retry" and flow.decide({"op":"retry_scene_pack","serial":1})=="retry_scene_pack")
 	assert(flow.watch({"route":"ws://h/watch/b"})=="")
-	for row in [["",""],["eof","Mất kết nối kênh xem"],["connect","Không kết nối được kênh xem"],
+	for row in [["",""],["eof","Mất kết nối kênh xem"],["connect","Không kết nối được kênh xem"],["timeout","Kênh xem không phản hồi"],
 			["receive","Dữ liệu kênh xem bị lỗi"],["full","Kết nối xem bị chậm"]]:
 		assert(SpectatorLink.end_text(row[0])==row[1] or row[0].is_empty())
 	for row in [["bot đã dừng","Bot đã dừng"],["bot mất kết nối","Bot mất kết nối"],["chậm","Kết nối xem bị chậm"],
@@ -119,6 +126,7 @@ func check_records() -> bool:
 	link.channel.queued = [joined.slice(0,3),joined.slice(3,a.size()+2),joined.slice(a.size()+2)]
 	assert(link.poll(0))
 	assert(link.records.size()==4 and link.live and link.pending.is_empty())
+	assert(link.messages==3 and link.record_count==4 and link.received_bytes==joined.size())
 	assert(link.take_record()==[0,frame(104,PackedByteArray([8,1]))])
 	assert(link.take_record()==[1,frame(107,PackedByteArray([8,2]))])
 	assert(link.take_record()==[2,PackedByteArray()])
@@ -132,12 +140,27 @@ func check_records() -> bool:
 	var closed := open_link()
 	closed.channel.queued = [b]
 	closed.channel.status = WebSocketPeer.STATE_CLOSED
-	assert(not closed.poll(2) and closed.reason=="eof" and closed.records.size()==1)
+	closed.channel.code = 4001
+	closed.channel.reason = "viewer replaced"
+	assert(not closed.poll(2) and closed.reason=="eof" and closed.records.size()==1 and closed.closed_ms>=0)
+	closed.opened_ms = 10000
+	closed.closed_ms = 12500
+	# #240: the close code and reason, counts and duration for the page and console.
+	var line:String = closed.diagnosis()
+	assert(line.begins_with("reason=eof code=4001 ws_reason=\"viewer replaced\" bytes=%d messages=1 records=1 connected_ms=2500"%b.size()),line)
+	var text:String = closed.diagnosis_text()
+	assert(text.begins_with("Lý do: eof\nMã đóng WebSocket: 4001 (viewer replaced)\nĐã nhận %d byte, 1 khung, 1 bản ghi\nThời gian kết nối: 2.5 giây"%b.size()),text)
+	var cut := open_link()
+	cut.channel.queued = [a]
+	cut.channel.status = WebSocketPeer.STATE_CLOSED
+	assert(not cut.poll(2) and cut.diagnosis().begins_with("reason=eof code=-1 ws_reason=\"\" bytes=%d messages=1 records=1 connected_ms=-1"%a.size()),cut.diagnosis())
+	assert("Mã đóng WebSocket: không nhận được khung đóng" in cut.diagnosis_text() and "kết nối: ?" in cut.diagnosis_text())
 	var silent := SpectatorLink.new()
 	assert(silent.configure("ws://127.0.0.1:9/watch/x",null) and silent.open(0,10))
 	silent.channel = Channel.new()
 	silent.channel.status = WebSocketPeer.STATE_CONNECTING
-	assert(silent.poll(15009) and not silent.poll(15010) and silent.reason=="connect")
+	assert(silent.poll(15009) and not silent.poll(15010) and silent.reason=="timeout")
+	assert(silent.diagnosis().begins_with("reason=timeout code=-1 ws_reason=\"\" bytes=0 messages=0 records=0 connected_ms="),silent.diagnosis())
 	var full := open_link()
 	var big := PackedByteArray()
 	big.resize(130000)
@@ -195,6 +218,11 @@ func step(connection,dashboard:Dashboard,seen:Seen):
 	await process_frame
 	dashboard.poll()
 	seen.take(connection.snapshot())
+
+# The 45010 the server sends for a bot 45009: role, direction, skill and point.
+func cast_echo(request:PackedByteArray) -> PackedByteArray:
+	var use = Proto.decode("c2_g_use_skill",request,[1])
+	return Proto.encode("g2_c_use_skill",{1:BOT,2:use[2],3:use[1],4:use[4],5:use[5]})
 
 func role_data(map:=6,point:=Vector2i(7800,3400)) -> PackedByteArray:
 	return Proto.encode("role_data",{1:BOT,2:"QA-Bot",3:0,4:1,5:12,12:map,13:point.x,14:point.y,15:2,
@@ -256,6 +284,9 @@ func check_replay() -> bool:
 	# Live: map change to 35, monsters, the bot's casts, hits, walk and stop.
 	for row in fixture():
 		stream += record(row[0],frame(row[1],row[2]))
+		if row[0]==SpectatorLink.Record.BOT and row[1]==45009:
+			# The server answers each request with its own 45010 for the bot (#236).
+			stream += record(0,frame(45010,cast_echo(row[2])))
 	stream += record(0,frame(183,str(BOT).to_utf8_buffer()))
 	stream += record(0,frame(119,Proto.encode("monster_realive_data",{1:BOT,2:960,3:910,4:5,5:0,6:180,7:50,8:30})))
 	var loaded:Array = await play(connection,dashboard,seen,stream,2)
@@ -263,7 +294,7 @@ func check_replay() -> bool:
 	assert(loaded[0][2]>0 and loaded[1][2]>0)
 	assert(driver.map_id==35 and driver.character[12]==35 and driver.role_name=="QA-Bot")
 	assert(seen.data.phase=="playing" and seen.data.name=="QA-Bot" and seen.data.local_id==BOT)
-	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","rejoining":false,"loading":{}})
+	assert(seen.data.spectator=={"name":"QA-Bot","ended":"","detail":"","rejoining":false,"loading":{}})
 	assert(seen.data.ping==-1)
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
@@ -277,9 +308,12 @@ func check_replay() -> bool:
 	assert(place.size()==1 and place[0].spectator_position==Vector2(958,908))
 	var revive:Array = seen.steering.filter(func(e): return e.has("revive"))
 	assert(revive.size()==1 and revive[0].stop==Vector2(960,910) and revive[0].direction==5)
-	# Two local casts, shown as the server would show the bot's own skill.
-	assert(seen.skills.filter(func(r): return r[1]==BOT and r[3]==1 and r[4]==958 and r[5]==908).size()==2)
-	assert(seen.casts.filter(func(c): return c.get("id")==1 and c.point==Vector2(958,908)).size()==2)
+	# Two requests and two 45010 from the server: one attack each, as in Unity
+	# KTTCPSkilManager.cs:245-274. The bot's 45009 alone plays nothing.
+	var own:Array = seen.skills.filter(func(r): return r[1]==BOT and r[3]==1 and r[4]==958 and r[5]==908)
+	assert(own.size()==2 and own.all(func(r): return r[2]==4),str(own))
+	var attacks:Array = seen.casts.filter(func(c): return c.has("id"))
+	assert(attacks.size()==2 and attacks.all(func(c): return c.id==1 and c.facing==4 and c.point==Vector2(958,908)),str(attacks))
 	# Four monsters on map 35, one of them revived, and a hit by the bot.
 	assert(driver.population.monsters.size()==4,str(driver.population.monsters.keys()))
 	assert(seen.hits.size()>=1)
@@ -297,6 +331,8 @@ func check_replay() -> bool:
 		if seen.data.spectator.ended:
 			break
 	assert(seen.data.spectator.ended=="Bot đã dừng" and seen.data.phase=="playing")
+	var detail:String = seen.data.spectator.detail
+	assert(detail.begins_with("Lý do: end\nMã đóng WebSocket: không nhận được khung đóng\nĐã nhận %d byte, "%(stream.size()+5+"bot đã dừng".to_utf8_buffer().size())),detail)
 	for i in 30:
 		await step(connection,dashboard,seen)
 	# Nothing went up: no packet at the dashboard, no byte counted, no write tried.
@@ -426,18 +462,25 @@ func check_dropped() -> bool:
 	var dashboard := Dashboard.new()
 	var seen := Seen.new()
 	var connection = await watch(dashboard,seen,null)
-	dashboard.peer.close(1001)
+	assert(dashboard.peer.put_packet(record(0,frame(166,PackedByteArray([8,1,16,5]))))==OK)
+	for i in 30:
+		await step(connection,dashboard,seen)
+	dashboard.peer.close(4001,"viewer replaced")
 	for i in 300:
 		await step(connection,dashboard,seen)
 		if seen.data.get("spectator",{}).get("ended"):
 			break
 	assert(seen.data.spectator.ended=="Mất kết nối kênh xem" and connection.phase=="entering")
+	# #240: a close from the dashboard keeps its code and reason for the page.
+	var detail:String = seen.data.spectator.detail
+	assert(detail.begins_with("Lý do: eof\nMã đóng WebSocket: 4001 (viewer replaced)\nĐã nhận 15 byte, 1 khung, 1 bản ghi\nThời gian kết nối: "),detail)
+	assert(connection.driver.socket.diagnosis().begins_with("reason=eof code=4001 ws_reason=\"viewer replaced\" bytes=15 messages=1 records=1 connected_ms="))
 	var invalid = Connection.new()
 	root.add_child(invalid)
 	invalid.perform("watch",{"route":"http://127.0.0.1/watch","ticket":null})
 	await process_frame
 	assert(invalid.snapshot().spectator.ended=="Đường dẫn xem không hợp lệ")
-	print("PASS spectator lost connection and invalid route")
+	print("PASS spectator lost connection with its close code and invalid route: ",detail.replace("\n"," | "))
 	connection.queue_free()
 	invalid.queue_free()
 	dashboard.listener.stop()
