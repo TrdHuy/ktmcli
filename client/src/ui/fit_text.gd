@@ -9,6 +9,13 @@ static func points(font:Font,text:String,area:Vector2,largest:int,smallest:=10,w
 			return size
 	return smallest
 
+# For text drawn without a label. Short text stays on one line. A longer one shrinks, then takes a second line.
+static func block(font:Font,text:String,area:Vector2,largest:int) -> Dictionary:
+	var size := points(font,text,area,largest,roundi(largest*0.75),false)
+	if font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>area.x:
+		size = points(font,text,area,largest)
+	return {"text":text,"points":size,"height":font.get_multiline_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,area.x,size).y}
+
 static func fit(label:Label,text:String,largest:int,smallest:=10):
 	# A label grows with its text. Later texts must fit the box it started with.
 	if not label.has_meta("fit_box"):
