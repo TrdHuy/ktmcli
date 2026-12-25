@@ -397,6 +397,7 @@ func drain() -> Array:
 	if warning:
 		notice(warning)
 	local_map.handle_places()
+	shop.handle_shelf()
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
