@@ -2,7 +2,7 @@ extends Control
 
 const TITLES := ["Nhạc nền:","Âm hiệu:","Tầm nhìn","Ẩn tên đối tượng khác","Ẩn thanh máu đối tượng khác",
 	"Ẩn nhân vật","Ẩn người chơi khác","Ẩn quái và NPC","Ẩn hiệu ứng xuất chiêu","Ẩn hiệu ứng nổ","Ẩn hiệu ứng đạn",
-	"Ẩn hiệu ứng Buff","Hủy hiệu ứng đổ viền","Ẩn hiệu ứng cường hóa vũ khí","Chất lượng hiệu ứng:"]
+	"Ẩn hiệu ứng Buff","Ẩn hiệu ứng đổ bóng","Ẩn hiệu ứng cường hóa vũ khí","Chất lượng hiệu ứng:"]
 const QUALITY := ["Vô hiệu hóa","Trung bình","Vừa","Cao"]
 # Display order differs from the two serialized effect flags.
 const OPTIONS := [3,4,5,6,7,8,9,11,10,12,13]
