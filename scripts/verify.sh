@@ -7,6 +7,7 @@ if [[ -n "${GITHUB_ENV:-}" ]]; then
 fi
 python3 scripts/fixture.py | tee out/check.log
 python3 scripts/test_tooltip_probe.py | tee -a out/check.log
+python3 scripts/test_unity_prefab.py 2>&1 | tee -a out/check.log
 python3 scripts/test_architecture_gate.py
 python3 scripts/architecture_gate.py | tee -a out/check.log
 "$G" --headless --path client --import 2>&1 | tee out/import.log

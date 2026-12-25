@@ -7,6 +7,12 @@ var faction:Label
 var scores:Label
 var pictures := {}
 var prompt = preload("advertise_item.gd").new()
+# Khung dựng từ prefab (role_window.gd), null khi gói nội dung chưa có bảng này.
+var window:Control
+# Unity chụp nhân vật bằng camera thấy 200x200 đơn vị rồi kéo ảnh kín ô. Trong camera, gốc hình thấp hơn gốc ở bản đồ
+# 20 đơn vị: Model của RolePreview.prefab nằm ở y=-160, còn hình trong gói tính theo y=-140.
+const CAMERA := Vector2(200,200)
+const CAMERA_DROP := Vector2(0,20)
 
 func _ready():
 	var background := StyleBoxFlat.new()
@@ -41,8 +47,40 @@ func _ready():
 func preview_area() -> Rect2:
 	return Rect2(77,145,162,218)
 
+func fit(bounds:Rect2):
+	if not window:
+		super(bounds)
+		return
+	stretch = size/CAMERA
+	origin = size/2+CAMERA_DROP*stretch
+
+# Chuyển hình nhân vật và 17 ô trang bị vào đúng chỗ của khung.
+func move_into(next:Control):
+	window = next
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	mouse_filter = MOUSE_FILTER_IGNORE
+	clip_contents = true
+	for node in [identity,faction,scores,reserve]:
+		node.hide()
+	for i in equipment.size():
+		var slot:ItemBox = equipment[i]
+		remove_child(slot)
+		window.seat(window.GEAR+window.SLOTS[i],slot)
+		for look in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
+			slot.add_theme_stylebox_override(look,StyleBoxEmpty.new())
+		if window.face:
+			slot.add_theme_font_override("font",window.face)
+	window.seat(window.MODEL,self)
+	window.turn(window.RESERVE,reserve.button_pressed)
+	reserve.toggled.connect(func(on:bool): window.turn(window.RESERVE,on))
+	window.press(window.RESERVE).toggled.connect(func(on:bool): reserve.button_pressed = on)
+
 func reset():
 	hide()
+	if window:
+		window.clear_role()
+		for i in equipment.size():
+			window.show_caption(i,true)
 	state = {}
 	release_model()
 	slots = {}
@@ -61,13 +99,17 @@ func display_own(card:Dictionary,textures:Dictionary,snapshot:Dictionary):
 	faction.text = "%s   %s"%[card.school,card.element]
 	faction.add_theme_color_override("font_color",card.color)
 	scores.text = "Vinh dự  %d    Uy danh  %d\nTài phú  %d"%[state.world,state.prestige,state.wealth]
+	if window:
+		window.show_role(card,state)
 	pictures = textures
 	slots = card.slots
 	for i in equipment.size():
 		var cell:ItemBox = equipment[i]
 		var data:Dictionary = slots.get(i,{})
 		cell.display(data,textures,false)
-		if not data:
+		if window:
+			window.show_caption(i,data.is_empty())
+		elif not data:
 			cell.text = POSITIONS[i]
 		cell.tooltip_text = data.get("name",POSITIONS[i])
 		cell.add_theme_color_override("font_color",data.get("color",Color.WHITE))
