@@ -60,11 +60,20 @@ func _ready():
 	close.pressed.connect(finish.bind(false))
 	save.pressed.connect(finish.bind(true))
 	quit_game.pressed.connect(func(): events.append({"op":"confirm_quit"}))
-	# Keep existing QA shortcuts outside the game frame.
+	# QA shortcuts sit outside the game frame. See qa_shortcuts().
 	make_button(leave,Rect2(-278,700,242,76),"Thoát QA")
 	make_button(outfit,Rect2(-278,790,242,76),"Trang phục")
 	leave.pressed.connect(request.bind("leave"))
 	outfit.pressed.connect(request.bind("outfit"))
+
+# Players use release builds. Testers keep both shortcuts in a debug build or in an
+# export whose preset adds the qa_shortcuts feature.
+static func qa_shortcuts(debug:=OS.is_debug_build(),tagged:=OS.has_feature("qa_shortcuts")) -> bool:
+	return debug or tagged
+
+func show_shortcuts(signed_in:bool,ready_to_play:bool,allowed:=qa_shortcuts()):
+	leave.visible = allowed and signed_in
+	outfit.visible = allowed and ready_to_play
 
 func make_button(button:Button,area:Rect2,caption:String):
 	panel.add_child(button)
