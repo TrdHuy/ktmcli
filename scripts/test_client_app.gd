@@ -8,7 +8,8 @@ extends SceneTree
 #
 # - Không có out/http/v2: chỉ chạy phần khởi động và hộp thoại.
 # - KTM_ORIGIN=http://127.0.0.1:41980/ (chạy scripts/serve.py): dùng gói nội dung, map và hình thật.
-# - KTM_APP_SHOTS=<folder> lưu ảnh hai bên ở từng mốc, phải chạy có màn hình. KTM_APP_ONLY=<tên> chỉ chạy một phần.
+# - KTM_APP_SHOTS=<folder> lưu ảnh hai bên ở từng mốc, phải chạy có màn hình. KTM_APP_ONLY=<tên> chỉ chạy một phần;
+#   KTM_APP_STEPS=<chặng,chặng> chỉ chạy vài chặng của phần "choi".
 const Client = preload("res://src/client_app.gd")
 const InfraNode = preload("res://src/infra/infra.gd")
 const Device = preload("res://src/infra/device.gd")
@@ -53,9 +54,34 @@ class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd
 	func check_role_connection() -> bool:
 		return true
 
+# Gói thật tải xong ở khung khác nhau. Giao cho hai bên trong cùng một khung, để điểm ảnh khác nhau chỉ còn là khác
+# do code. Quá WAIT khung mà bên kia không xin cùng thứ thì thôi chờ; bài so lệnh và ảnh sẽ báo chỗ lệch.
+class Meeting:
+	const WAIT := 150
+	static var arrivals := {}
+	var turns := {}
+	func together(what:String):
+		turns[what] = turns.get(what,0)+1
+		var key := "%s#%d"%[what,turns[what]]
+		arrivals[key] = arrivals.get(key,0)+1
+		var since := Engine.get_process_frames()
+		if arrivals[key]==2:
+			arrivals[key+"@"] = since
+		while Engine.get_process_frames()-since<WAIT and arrivals.get(key+"@",since+WAIT)>=Engine.get_process_frames():
+			await Engine.get_main_loop().process_frame
+
 # Hai bên dùng chung thư mục cache; mỗi gói chỉ một bên tải mỗi lúc.
 class Packs extends "res://src/infra/content/updater.gd":
 	static var taken := {}
+	var meeting := Meeting.new()
+	func install(doc:Dictionary,commit:bool,measure=null) -> bool:
+		var ready := await super(doc,commit,measure)
+		if ready:
+			var done := status
+			status = {"phase":"config","version":doc.version,"reason":"","percent":100}
+			await meeting.together("nội dung")
+			status = done
+		return ready
 	func ensure(item:Dictionary,progress:={}) -> bool:
 		var key:String = item.sha256
 		while taken.has(key):
@@ -66,6 +92,15 @@ class Packs extends "res://src/infra/content/updater.gd":
 		return ready
 
 class OldPacks extends "../out/truoc-module/src/infra/content/updater.gd":
+	var meeting := Meeting.new()
+	func install(doc:Dictionary,commit:bool,measure=null) -> bool:
+		var ready := await super(doc,commit,measure)
+		if ready:
+			var done := status
+			status = {"phase":"config","version":doc.version,"reason":"","percent":100}
+			await meeting.together("nội dung")
+			status = done
+		return ready
 	func ensure(item:Dictionary,progress:={}) -> bool:
 		var key:String = item.sha256
 		while Packs.taken.has(key):
@@ -74,6 +109,21 @@ class OldPacks extends "../out/truoc-module/src/infra/content/updater.gd":
 		var ready := await super(item,progress)
 		Packs.taken.erase(key)
 		return ready
+
+# Vào map trong cùng một khung.
+class Session extends "res://src/infra/network/session.gd":
+	var meeting:Meeting = null
+	func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
+		if meeting:
+			await meeting.together("map")
+		await super(loaded,missing_pack,map_error,map_title)
+
+class OldSession extends "../out/truoc-module/src/infra/network/session.gd":
+	var meeting:Meeting = null
+	func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
+		if meeting:
+			await meeting.together("map")
+		await super(loaded,missing_pack,map_error,map_title)
 
 # infra của bản cũ, chỉ thay phần ra khỏi máy. Mọi lời gọi đáng so ghi vào log theo kênh.
 class OldFeed extends "../out/truoc-module/src/infra/services.gd":
@@ -88,6 +138,8 @@ class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 	var images := {}
 	var region := {}
 	func _init():
+		connection.free()
+		connection = OldSession.new()
 		connection.driver.free()
 		connection.driver = OldDriver.new()
 		perf = connection.driver.perf
@@ -100,6 +152,9 @@ class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 		var rows:Array = log.get_or_add(channel,[])
 		if rows.is_empty() or rows.back()!=row:
 			rows.append(row)
+	func arrive(what:String,result:Variant) -> Variant:
+		await content.meeting.together(what)
+		return result
 	func watch_request() -> Dictionary:
 		return request
 	func session() -> Dictionary:
@@ -185,16 +240,16 @@ class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 	func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
 		return super(id,ids,phase,slots,margin) if real else {}
 	func layers(request:Dictionary) -> Dictionary:
-		return await super(request) if real else {}
+		return await arrive("áo",await super(request)) if real else {}
 	func actor_clip(resource:String,direction:int,motion:String) -> Dictionary:
-		return await super(resource,direction,motion) if real else Pair.Tool.clip()
+		return await arrive("hình",await super(resource,direction,motion)) if real else Pair.Tool.clip()
 	func spell_clip(job:Dictionary) -> Dictionary:
-		return await super(job) if real else {}
+		return await arrive("chiêu",await super(job)) if real else {}
 	func preview(id:int) -> Texture2D:
-		return await super(id) if real else null
+		return await arrive("bản đồ nhỏ",await super(id)) if real else null
 	func world_pack() -> Dictionary:
 		note("bản đồ",["tải thế giới"])
-		return await super() if real else {}
+		return await arrive("thế giới",await super()) if real else {}
 	func release_world():
 		change("bản đồ",["trả thế giới"])
 		super()
@@ -252,9 +307,12 @@ class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 class Gateway extends "res://src/infra/network/gateway.gd":
 	var book
 	func _init():
+		link.free()
+		link = Session.new()
 		link.driver.free()
 		link.driver = Driver.new()
 		log = preload("res://src/infra/network/trace.gd").new(link.driver.perf)
+		talk = preload("res://src/infra/network/speech.gd").new(link,voice)
 		super()
 	func account_request(action:String,data:Dictionary) -> Dictionary:
 		book.note("tài khoản",[action,data.duplicate(true)])
@@ -294,12 +352,12 @@ class Shelf extends "res://src/infra/content/library.gd":
 		book.change("ảnh",["trả roster"])
 		super()
 	func layers(request:Dictionary) -> Dictionary:
-		return await super(request) if book.real else {}
+		return await book.arrive("áo",await super(request)) if book.real else {}
 	func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
-		return await super(resource,direction,motion) if book.real else Pair.Tool.clip()
+		return await book.arrive("hình",await super(resource,direction,motion)) if book.real else Pair.Tool.clip()
 	func world_pack() -> Dictionary:
 		book.note("bản đồ",["tải thế giới"])
-		return await super() if book.real else {}
+		return await book.arrive("thế giới",await super()) if book.real else {}
 	func release_world() -> void:
 		book.change("bản đồ",["trả thế giới"])
 		super()
@@ -364,6 +422,9 @@ class NewFeed extends "res://src/infra/services.gd":
 		var rows:Array = log.get_or_add(channel,[])
 		if rows.is_empty() or rows.back()!=row:
 			rows.append(row)
+	func arrive(what:String,result:Variant) -> Variant:
+		await content.meeting.together(what)
+		return result
 	func watch_request() -> Dictionary:
 		return request
 	func session() -> Dictionary:
@@ -426,9 +487,9 @@ class NewFeed extends "res://src/infra/services.gd":
 	func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
 		return super(id,ids,phase,slots,margin) if real else {}
 	func spell_clip(job:Dictionary) -> Dictionary:
-		return await super(job) if real else {}
+		return await arrive("chiêu",await super(job)) if real else {}
 	func preview(id:int) -> Texture2D:
-		return await super(id) if real else null
+		return await arrive("bản đồ nhỏ",await super(id)) if real else null
 	func start_voice() -> bool:
 		note("thoại",["bắt đầu"])
 		return false
@@ -544,10 +605,14 @@ func check(ok:bool,text:String):
 		fail(text)
 
 # Dựng hai bên. change(feed) chạy trước khi vào cây.
+# Phần khởi động tự đặt trạng thái tải, nên không nạp gói thật kể cả khi có KTM_ORIGIN.
+var staged := false
+
 func begin(name:String,change:=func(_feed): pass,network:="unknown"):
 	label = name
 	streaks = {}
 	dialogs = [[],[]]
+	Meeting.arrivals = {}
 	old = Old.new()
 	now = New.new()
 	old.name = "Main"
@@ -558,7 +623,8 @@ func begin(name:String,change:=func(_feed): pass,network:="unknown"):
 	for feed in feeds:
 		feed.given = assets
 		feed.images = images
-		feed.real = origin!="" and not assets.is_empty()
+		feed.real = origin!="" and not assets.is_empty() and not staged
+		feed.connection.meeting = feed.content.meeting if feed.real else null
 		change.call(feed)
 	for client in [old,now]:
 		var port := SubViewport.new()
@@ -791,6 +857,7 @@ func answer(accepted:bool):
 	both(func(_feed,view): view.client_dialog.reply(accepted))
 
 func check_startup():
+	staged = true
 	for network in ["none","carrier","local"]:
 		await begin("mạng "+network,func(_feed): pass,network)
 		await settle("khoi-dong-mang-"+network)
@@ -845,6 +912,7 @@ func check_startup():
 		status({"phase":"checking"})
 		await run(4)
 	await finish()
+	staged = false
 
 # --- Phần chơi ---
 
@@ -1085,13 +1153,13 @@ func check_play():
 		await run()
 	await run(20)
 	await settle("quanh-day")
-	await check_fingers()
-	await check_panels()
-	await check_fight()
-	await check_dialogs()
-	await check_change_map()
-	await check_death()
-	await check_lost()
+	# Gói thật có vẽ hình tốn hơn 3 GB cho hai client, nên chạy được từng chặng một.
+	var wanted := OS.get_environment("KTM_APP_STEPS")
+	var steps := {"cham":check_fingers,"bang":check_panels,"danh":check_fight,"hop":check_dialogs,"doi-map":check_change_map,
+		"hoi-sinh":check_death,"mat-mang":check_lost}
+	for name in steps:
+		if not wanted or name in wanted.split(","):
+			await steps[name].call()
 	await finish()
 
 func check_fingers():
