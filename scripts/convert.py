@@ -100,6 +100,8 @@ def convert(root, out):
     build_bag_window(out)
     from panel_layouts import build as build_panels
     build_panels(out)
+    from shop_art import build as build_shop
+    build_shop(out)
     export_loading(out)
     export_startup(out)
     from travel import travel_data
