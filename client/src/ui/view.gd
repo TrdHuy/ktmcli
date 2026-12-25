@@ -79,6 +79,7 @@ var bag = preload("bag.gd").new()
 var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
+var swipes = preload("swipe_scroll.gd").new()
 var events := []
 var network := preload("hud/ping.gd").new()
 var ready_to_play := false
@@ -109,6 +110,8 @@ func release_previews():
 
 func _ready():
 	add_child(clicks)
+	add_child(swipes)
+	swipes.screen = layers
 	add_child(layers)
 	add_child(preload("keyboard_lift.gd").new(layers))
 	for child in [headers,role_headers,stall_labels,caption,hit_labels]:
@@ -190,6 +193,9 @@ func _ready():
 	for panel in [board.chart,submission,rounds,draw_panel,trade,stalls,warehouse,shop,level_up,enhance,signet,crystals,crafting.panel,profile.panel,profile.modes,profile.allocation,profile.standing,profile.titles,profile.picker,book.panel,shells.panel,prayer.panel,welfare.panel,skill_tree.panel,hotkeys,tokens.panel,tokens.order,guild.panel,guild.list,guild.board,guild.land,guild.prompt,family.panel,mail.panel,friends.panel,quick_items.picker,auto_panel.panel,settings.panel,agenda.panel,nearby.panel,people.panel,inspection,item_details,team.panel,team.dialog,chat.panel]:
 		panel.add_theme_stylebox_override("panel",surface)
 		panel.visibility_changed.connect(update_launchers)
+		layers.add_window(panel)
+	for window in [local_map,bag,dialogue,resource_bonus.box,revival,challenge]:
+		layers.add_window(window)
 	layers.add_ui(local_map)
 	local_map.visibility_changed.connect(update_launchers)
 	layers.add_ui(bag)
@@ -278,6 +284,7 @@ func sync_admin(data:Dictionary):
 			return
 		admin_sheet = preload("admin_sheet.gd").new(hud.textures)
 		layers.add_ui(admin_sheet)
+		layers.add_window(admin_sheet)
 		admin_sheet.layout(get_viewport().get_visible_rect().size)
 		admin_sheet.populate(data.get("gm_help",[]))
 	if opening or admin_sheet.visible:

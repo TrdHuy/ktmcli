@@ -7,8 +7,12 @@ var dynamic := Control.new()
 var main := Control.new()
 var on_top := Control.new()
 var persistent := Control.new()
+# Branches of Dynamic UI as mounted, and its open windows from oldest to newest.
+var mounted := []
+var opened := []
 
 func _init():
+	set_process(false)
 	mouse_filter = MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	for layer in [underlay,dynamic,on_top,persistent]:
@@ -44,6 +48,37 @@ func add_main(node:Node):
 
 func add_ui(node:Node,top:=false):
 	attach(on_top if top else dynamic,node)
+	if not top and node not in mounted:
+		mounted.append(node)
+
+# Unity builds a window when it opens and destroys it when it closes, so the
+# newest one is always the last sibling. Windows here stay mounted and only hide.
+func add_window(window:Control):
+	window.visibility_changed.connect(note_window.bind(window))
+
+func note_window(window:Control):
+	if window.visible and window not in opened:
+		opened.append(window)
+	# A refresh may hide and show a window in one go. Unity edits it in place,
+	# so wait until the frame settles before treating it as closed.
+	set_process(true)
+
+func _process(_delta):
+	set_process(false)
+	arrange()
+
+func arrange():
+	mounted = mounted.filter(func(node): return is_instance_valid(node) and node in dynamic.get_children())
+	opened = opened.filter(func(window): return is_instance_valid(window) and window.visible)
+	var order := mounted.duplicate()
+	for window in opened:
+		for node in mounted:
+			if node==window or node.is_ancestor_of(window):
+				order.erase(node)
+				order.append(node)
+	# The HUD keeps the bottom of Dynamic UI.
+	for i in order.size():
+		dynamic.move_child(order[i],i+1)
 
 func add_static(node:Node):
 	attach(persistent,node)
