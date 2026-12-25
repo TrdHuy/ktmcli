@@ -396,23 +396,27 @@ func keyboard_in_client():
 			above = above.get_parent()
 		await process_frame
 		if input.focus_mode!=Control.FOCUS_NONE:
-			var home:float = input.get_global_rect().position.y
+			var home:float = on_screen(input).position.y
 			input.grab_focus()
 			view.keyboard._process(0.016)
-			var box:Rect2 = input.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,input.size)
+			var box := on_screen(input)
 			names.append("%s %d→%d"%[owner_of(input),home,box.position.y])
 			# Ô nhập cao hơn cả phần còn trống thì giữ mép trên trong màn hình.
 			var fits:bool = box.end.y<=view_size().y/2.0+0.5 if box.size.y<view_size().y/2.0 else absf(box.position.y)<0.5
 			check(input.has_focus() and fits and box.position.y>=minf(home,0)-0.5,"%s is visible above the keyboard: %s"%[view.get_path_to(input),box])
 			input.release_focus()
 			view.keyboard._process(0.3)
-			check(view.layers.position.y==0,"client returns to its place")
+			check(view.offset.y==0 and is_equal_approx(on_screen(input).position.y,home),"client returns to its place")
 		for node in hidden:
 			node.hide()
 	check(names.size()>50,"inputs found")
 	await chat_input(view)
 	print("KEYBOARD ",view_size()," ",names)
 	view.free()
+
+# Vị trí thật trên màn hình, tính cả phần dời của CanvasLayer mà get_global_rect bỏ qua.
+func on_screen(control:Control) -> Rect2:
+	return control.get_global_transform_with_canvas()*Rect2(Vector2.ZERO,control.size)
 
 # Tên file của bảng chứa ô nhập, để đọc kết quả.
 func owner_of(node:Node) -> String:
@@ -433,14 +437,14 @@ func chat_input(view):
 		above = above.get_parent()
 	await process_frame
 	var draft:LineEdit = view.chat.draft
-	var home := draft.get_global_rect()
+	var home := on_screen(draft)
 	await tap(draft)
 	check(draft.has_focus(),"tap opens the chat input")
 	view.keyboard._process(0.016)
-	var raised := draft.get_global_rect()
+	var raised := on_screen(draft)
 	check(home.end.y>view_size().y/2 and raised.end.y<=view_size().y/2+0.5 and raised.position.y>=0,"chat input is above the keyboard: %s → %s"%[home,raised])
 	view.keyboard.pretend = 0
 	view.keyboard._process(0.3)
-	check(draft.get_global_rect().is_equal_approx(home),"chat returns to its place")
+	check(on_screen(draft).is_equal_approx(home),"chat returns to its place")
 	view.keyboard.pretend = view_size().y/2
 	print("CHAT %d→%d"%[home.position.y,raised.position.y])
