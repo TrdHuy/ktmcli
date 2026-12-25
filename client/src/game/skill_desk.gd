@@ -1,0 +1,192 @@
+# Kỹ năng, thanh nút, tự đánh, thuốc nhanh và thiết lập.
+extends RefCounted
+
+const Desk = preload("desk.gd")
+const Load = preload("contract/load.gd")
+const Quickbar = preload("quickbar.gd")
+
+var desk:Desk
+var field
+var pick
+var tree = preload("skill_tree.gd").new()
+var quick_items = preload("quick_items.gd").new()
+var quick_events := []
+# Nội dung hai ô thuốc ở khung này, ui vẽ thẳng.
+var quick := {}
+# Thanh nút của khung vẽ gần nhất: ngón tay bấm vào những gì đang thấy.
+var bar := []
+var aura := {}
+
+func _init(shared:Desk,monster_pick:RefCounted):
+	desk = shared
+	field = shared.field
+	pick = monster_pick
+
+func handle(op:String,data:Dictionary) -> bool:
+	match op:
+		"auto_panel":
+			open_auto()
+		"save_auto":
+			field.update_auto(data.values)
+			desk.order("save_auto",data)
+			desk.notice("Lưu thiết lập tự đánh thành công!")
+		"hotkey":
+			assign(data)
+		"tree":
+			if not desk.watching or data.get("action") in ["open","tab","close","info"]:
+				change_tree(data)
+		"quick_item":
+			quick_events.append(data)
+		"settings":
+			desk.show("settings",{"values":field.display})
+		"save_settings":
+			field.apply_display(data.values)
+			desk.order("save_settings",{"text":field.display_text()})
+			desk.notice("Lưu thiết lập hệ thống thành công!")
+		"outfit":
+			desk.view("outfit",{"text":"Đang tải…","loading":true})
+			desk.ask(Load.Kind.OUTFIT,{})
+		_:
+			return false
+	return true
+
+func outfit_ready(data:Dictionary):
+	if data:
+		field.equip(data)
+		print("OUTFIT_READY")
+	desk.view("outfit",{"text":"Đã đổi" if data else "Thử lại","loading":false})
+
+func auto_choices() -> Dictionary:
+	return field.auto_choices(desk.context.learned,desk.context.faction,desk.context.route,desk.options)
+
+func open_auto():
+	desk.show("auto_panel",{"options":desk.options,"choices":auto_choices()})
+
+func refresh_auto():
+	if desk.session.bag_events and desk.showing("auto_panel"):
+		open_auto()
+
+func open_hotkeys():
+	desk.show("hotkeys",{"bindings":field.bindings(desk.context),"changed":-2})
+
+func assign(data:Dictionary):
+	var value := Quickbar.assign(field.bar,desk.context.aura,data.index,data.id)
+	if value:
+		desk.order("hotkey",value)
+		if value.has("keys"):
+			field.shortcuts = value["keys"]
+			# Gán hoặc xóa phím giữ nguyên chiêu đã chọn, chưa đổi theo vũ khí.
+			field.bar = Quickbar.saved_slots(field.shortcuts)
+		if value.has("aura"):
+			field.skill_buttons.aura_reset = data.index==-1
+			desk.context.aura = value.aura
+	desk.view("hotkeys",{"bindings":field.bindings(desk.context),"changed":data.index})
+
+# Hào quang đang bật khi vừa vào map.
+func restore_aura():
+	field.skill_buttons.aura_reset = false
+	var saved:Dictionary = field.quick_aura(desk.context.aura)
+	if saved:
+		desk.order("hotkey",{"aura":"%d_%d"%[saved.id,int(saved.active)]})
+
+# Bảng kỹ năng
+
+func show_tree(index:=-1,restore:=false):
+	desk.show("skills",{"state":tree.view(),"index":index,"restore":restore})
+
+func refresh_tree(index:int):
+	var weapon:Dictionary = field.inventory.first(3)
+	var category:int = field.items.get(str(weapon.get(2,-1)),{}).get("Category",-1)
+	var skills:Dictionary = field.spells.data.skills
+	var context := desk.context
+	tree.load_rows(field.visuals.factions.get(str(context.faction),{}),context.route,context.level,context.points,
+		context.learned,skills,Quickbar.basic(skills,category))
+	tree.choose(index)
+	show_tree(-1,true)
+
+func watch_tree():
+	var session := desk.session
+	if desk.playing() and desk.showing("skills") and tree.needs_refresh(session.learned,session.route,session.points):
+		refresh_tree(tree.selected)
+
+func change_tree(data:Dictionary):
+	var confirmed:bool = data.get("confirmed",false)
+	if data.action in ["tab","close"] and tree.added and not confirmed:
+		desk.view("skills_confirm",{"intent":data,"group":""})
+		return
+	match data.action:
+		"open":
+			refresh_tree(tree.selected if desk.showing("skills") else 0)
+		"tab":
+			tree.choose(data.index)
+			show_tree()
+		"close":
+			tree.choose(0)
+			desk.close("skills")
+		"keys":
+			open_hotkeys()
+		"info":
+			var tip:Dictionary = tree.details(data.index,field.spells,field.symbols,field.visuals.factions,desk.context.faction)
+			if tip:
+				tip.main.fallback_icon = field.icons.get("Icon/EquipIcon1.unity3d/hoicham",[])
+			desk.show("item",{"card":tip})
+		"more","less":
+			tree.adjust(data.index,1 if data.action=="more" else -1)
+			show_tree(data.index)
+		"save":
+			if tree.added and tree.route==0 and not confirmed:
+				desk.view("skills_confirm",{"intent":data,"group":tree.groups[tree.selected].name})
+			elif tree.added:
+				desk.order("distribute",tree.order())
+
+# Thanh nút
+
+func on_button(slot:int) -> int:
+	if slot==5:
+		return aura.get("id",-1)
+	return bar[slot].get("id",-1) if slot>=0 and slot<bar.size() else -1
+
+func press(action:Dictionary):
+	if desk.watching or not action or not field.online or field.frozen or desk.entering:
+		return
+	if action.has("edit"):
+		open_hotkeys()
+	elif action.has("settings"):
+		open_auto()
+	elif action.has("mode"):
+		pick.stop()
+		field.toggle_combat(action.mode)
+	elif action.skill==on_button(action.slot):
+		if action.slot==5:
+			desk.order("toggle_aura")
+		elif action.slot<field.bar.size() and field.bar[action.slot]==action.skill:
+			desk.notice(field.queue_cast(action.slot,action.directional))
+
+func advance_buttons(delta:float):
+	if not desk.surface.skills_shown or field.frozen:
+		field.skill_buttons.fingers.clear()
+	for action in field.skill_buttons.advance(delta):
+		press(action)
+
+# Thuốc nhanh và tự dùng thuốc. Hai ô thuốc nằm trong auto_config của phiên và được sửa tại chỗ như trước.
+func use_medicine():
+	var session := desk.session
+	var events := quick_events
+	quick_events = []
+	quick = quick_items.tick(session,field.items,field.icons,field.alive and field.conditions.action_allowed(),events)
+	if quick.has("use"):
+		desk.order("use_items",{"ids":[quick.use]})
+	if quick.has("save"):
+		desk.order("save_auto",{"values":quick.save})
+	desk.notice(quick.get("warning",""))
+	var supplies:Dictionary = field.supplies.tick(Time.get_ticks_msec(),session,field.items)
+	for ids in supplies.get("uses",[]):
+		desk.order("use_items",{"ids":ids})
+	for text in supplies.get("messages",[]):
+		desk.notice(text)
+
+func rest():
+	quick = {}
+	quick_events.clear()
+	if desk.session.phase in ["roster","disconnected"]:
+		quick_items.clear()
