@@ -41,11 +41,12 @@ func take_assets() -> Data.Assets:
 	assets.drop_pivots = data.get("drop_pivots",{})
 	return assets
 
-func art(kind:Art,_app_version:=0) -> Dictionary:
+func art(kind:Art,app_version:=0) -> Dictionary:
 	match kind:
 		Art.FIRST:
-			# Chờ contract: art() chưa nhận phiên bản ứng dụng, nên trước start() chưa có ảnh.
-			return first_art(services.content.settings.get("app_version",0))
+			return services.first_screen(app_version) if app_version>0 else {}
+		Art.CONFIG:
+			return config_art()
 		Art.LOGIN:
 			return services.login_art()
 		Art.ROSTER_WAIT:
@@ -56,9 +57,14 @@ func art(kind:Art,_app_version:=0) -> Dictionary:
 			return services.welcome_art()
 	return {}
 
-# Ảnh màn khởi động từ gói đã cài, rỗng khi chưa cài hoặc gói không hợp với phiên bản ứng dụng.
-func first_art(app_version:int) -> Dictionary:
-	return services.first_screen(app_version) if app_version>0 else {}
+# Thanh tiến độ của màn cấu hình, nằm trong tài nguyên vừa tải nên có trước take_assets().
+func config_art() -> Dictionary:
+	var textures:Dictionary = services.content.assets.get("textures",{})
+	var images := {}
+	for key in ["map_track","map_fill","map_handle"]:
+		if textures.has(key):
+			images[key] = textures[key]
+	return images
 
 func release_art(kind:Art) -> void:
 	if kind in [Art.ROSTER,Art.ROSTER_WAIT]:

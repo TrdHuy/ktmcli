@@ -587,7 +587,10 @@ class Pair:
 			late += 1
 		seed(tick)
 		clock = Time.get_ticks_usec()
+		var config := str(frame.hero.auto_config)
 		var wanted := game.simulation().step(STEP,frame,seen)
+		if str(frame.hero.auto_config)!=config:
+			fail("module sửa auto_config của Frame")
 		cost[1] += Time.get_ticks_usec()-clock
 		var waiting := slow
 		slow = []
@@ -709,6 +712,8 @@ class Pair:
 		for pair in [["vẽ nhãn",scene.role_rows],["vẽ radar",scene.radar],["vẽ quái",scene.target_monster],
 				["vẽ nói chuyện",scene.talk_target]]:
 			match_scene(pair[0],drawn.get(pair[0]),pair[1])
+		match_scene("mức hậu kỳ",old.post.preset,game.camera.post.preset)
+		match_scene("được thao tác",old.game.alive and old.game.conditions.action_allowed(),scene.can_act)
 		if drawn.has("vẽ thuốc"):
 			match_scene("thuốc nhanh",drawn["vẽ thuốc"],scene.quick_items)
 
@@ -876,6 +881,13 @@ func check_basic(pair:Pair):
 	pair.hide_all()
 	await play(pair,[{"op":"save_auto","values":pair.old.auto_options.duplicate(true)}])
 	await play(pair,[{"op":"save_settings","values":pair.old.game.display.duplicate()}])
+	var calm:Array = pair.old.game.display.duplicate()
+	for quality in [2,calm[14]]:
+		var values := calm.duplicate()
+		values[14] = quality
+		await play(pair,[{"op":"save_settings","values":values}])
+		if pair.game.camera.post.preset!=quality or not pair.game.camera.world().is_ancestor_of(pair.game.field):
+			pair.fail("hậu kỳ mức %d không chạy"%quality)
 	for bind in [[0,21],[5,22],[-1,0],[1,1],[0,1]]:
 		await play(pair,[{"op":"hotkey","index":bind[0],"id":bind[1]}])
 	for day in [0,3]:
@@ -1322,8 +1334,17 @@ func check_wiring():
 	for name in names:
 		assert(names.count(name)==1,name)
 
+# Nhật ký chuyển map chỉ bật khi được gọi.
+func check_portal_log():
+	var game := Game.make()
+	assert(not game.field.trip.diagnostics)
+	game.trace_portals()
+	assert(game.field.trip.diagnostics)
+	game.free()
+
 func start():
 	# Chưa in chữ báo đạt ở đây: hết giờ giữa chừng thì lượt quét phải thấy đỏ.
+	check_portal_log()
 	print("OK hai bản chép giống bản gốc (",check_gate()," lần mở màn, ",check_stance()," kiểu trả lời)")
 	check_wiring()
 	var base := ProjectSettings.globalize_path("res://../out/http/v2")

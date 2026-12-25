@@ -2,6 +2,7 @@
 extends "contract/game.gd"
 
 var field := preload("field.gd").new()
+var camera := preload("camera/module.gd").make()
 var desk := preload("desk.gd").new()
 var world := preload("game_simulation.gd").new()
 var input := preload("game_controls.gd").new()
@@ -17,6 +18,7 @@ func _init():
 	var events := preload("event_desk.gd").new(desk)
 	world.desk = desk
 	world.field = field
+	world.camera = camera
 	world.travel = travel
 	world.skills = skills
 	world.targets = targets
@@ -34,9 +36,10 @@ func _init():
 	tickets.events = events
 	place()
 
-# Nơi duy nhất gắn cảnh vào cây. Khi camera/module.gd có make() thì cảnh gắn dưới Camera.world().
+# Nơi duy nhất gắn cảnh vào cây.
 func place():
-	add_child(field)
+	add_child(camera)
+	camera.world().add_child(field)
 
 func simulation() -> Simulation:
 	return world

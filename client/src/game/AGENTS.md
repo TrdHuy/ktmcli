@@ -43,7 +43,9 @@ hàng đợi đi ra. Mỗi file `*_desk.gd` nhận một nhóm thao tác và gh�
   `out/http/v2` để so từng lệnh, từng bảng với `main.gd`.
 - `entry_gate.gd` và `stance.gd` là bản thay thế của `actors/map_entry.gd` và `actors/stance_request.gd`, vì file ở đây không
   được gọi vào `actors/`. Đợt 3b xóa hai bản cũ.
-- Hậu kỳ là module con `camera/`: có contract, chưa có `make()`. Chỗ gắn cảnh là `place()` trong `game_node.gd`.
+- Cảnh nằm dưới lớp của module con `camera/`; chỗ gắn là `place()` trong `game_node.gd`, mức hậu kỳ do `game_simulation.gd`
+  đặt mỗi khung.
+- Hai ô thuốc nhanh có bản riêng trong `skill_desk.gd`: đổi ô chỉ gửi server sau 5 giây, trong lúc đó `Frame` còn bản cũ.
 
 ## Quy ước dữ liệu ra
 

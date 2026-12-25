@@ -25,6 +25,10 @@ class Tap extends "res://src/infra/services.gd":
 	var last := {}
 	var ops := []
 	var hold := false
+	var deaf := false
+
+	func start_voice() -> bool:
+		return not deaf and super()
 
 	func session(watched:=0) -> Dictionary:
 		# Không có gói map: coi map sắp vào là map đang mở.
@@ -367,7 +371,8 @@ func check_first_art() -> bool:
 	var shelf := Shelf.new()
 	shelf.file = "user://infra-first-%d.zip"%Time.get_ticks_usec()
 	tap.content.store = shelf
-	assert(content.first_art(1).is_empty())
+	const Kind := Module.Content.Art
+	assert(content.art(Kind.FIRST,1).is_empty())
 	var archive := ZIPPacker.new()
 	assert(archive.open(shelf.file)==OK)
 	for key in [Art.BACK,Art.LOGO]:
@@ -379,12 +384,16 @@ func check_first_art() -> bool:
 		"size":FileAccess.open(shelf.file,FileAccess.READ).get_length()}
 	shelf.doc = {"schema":1,"version":"v1","min_app":1,"max_app":1,"packs":{"intro":item,
 		"world":item.merged({"url":"world.zip"},true),"actors":item.merged({"url":"actors.zip"},true)}}
-	assert(content.first_art(1).has_all([Art.BACK,Art.LOGO]))
-	assert(content.first_art(2).is_empty() and content.first_art(0).is_empty())
-	# Cách tạm khi contract chưa nhận phiên bản: trước start() thì chưa có ảnh.
-	assert(content.art(Module.Content.Art.FIRST).is_empty())
-	tap.content.settings = {"app_version":1}
-	assert(content.art(Module.Content.Art.FIRST).has(Art.LOGO))
+	# Chưa start(): chỉ phiên bản đưa vào quyết định gói trong máy dùng được hay không.
+	assert(content.art(Kind.FIRST,1).has_all([Art.BACK,Art.LOGO]))
+	assert(content.art(Kind.FIRST,2).is_empty() and content.art(Kind.FIRST).is_empty())
+	# Màn cấu hình: có khi tài nguyên vừa đọc xong, hết khi đã giao cho game.
+	assert(content.art(Kind.CONFIG).is_empty())
+	var bar := PlaceholderTexture2D.new()
+	tap.content.assets = {"textures":{"map_track":bar,"map_fill":bar,"map_handle":bar,"stickers":bar}}
+	assert(content.art(Kind.CONFIG)=={"map_track":bar,"map_fill":bar,"map_handle":bar})
+	tap.content.assets = {}
+	assert(content.art(Kind.CONFIG).is_empty())
 	assert(DirAccess.remove_absolute(shelf.file)==OK)
 	infra.queue_free()
 	print("PASS infra first screen art with and without an installed pack")
@@ -395,7 +404,9 @@ func check_recording() -> bool:
 	var infra := open(tap)
 	var sound:Sound = infra.sound()
 	var recorder:Recorder = tap.recorder
-	assert(sound.next_recording()==null)
+	const GOOD := {"ready":true}
+	const BAD := {"ready":false}
+	assert(sound.take_recording().is_empty())
 	# Bấm dừng sau khi đã có mẫu.
 	assert(recorder.record(true))
 	var samples := PackedFloat32Array()
@@ -403,22 +414,22 @@ func check_recording() -> bool:
 	samples.fill(0.25)
 	recorder.feed(samples)
 	assert(await sound.voice(command("voice_stop"))=="")
-	assert(sound.next_recording()==true and sound.next_recording()==null)
+	assert(sound.take_recording()==GOOD and sound.take_recording().is_empty())
 	assert(not recorder.result_data.is_empty())
 	# Mất micro giữa chừng: không có mẫu nào thì hỏng, có mẫu thì vẫn ghi được.
-	assert(recorder.record(true) and sound.next_recording()==false and sound.next_recording()==null)
+	assert(recorder.record(true) and sound.take_recording()==BAD and sound.take_recording().is_empty())
 	assert(recorder.record(true))
 	recorder.feed(samples)
-	assert(sound.next_recording()==true and sound.next_recording()==null)
+	assert(sound.take_recording()==GOOD and sound.take_recording().is_empty() and not recorder.recording)
 	# Bỏ bản ghi thì bỏ luôn tin chưa đọc.
 	recorder.record(true)
 	await sound.voice(command("voice_stop"))
 	await sound.voice(command("voice_release"))
-	assert(sound.next_recording()==null and recorder.samples.is_empty())
-	# Cửa contract luôn trả rỗng tới khi owner chốt hình dạng, nhưng vẫn kết thúc bản ghi mất micro.
-	recorder.record(true)
-	recorder.feed(samples)
-	assert(sound.take_recording().is_empty() and not recorder.recording and not recorder.result_data.is_empty())
+	assert(sound.take_recording().is_empty() and recorder.samples.is_empty())
+	# Không mở được micro: có câu báo, và một tin để ui trả lại nút ghi.
+	tap.deaf = true
+	assert(await sound.voice(command("voice_begin"))==sound.NO_MICROPHONE)
+	assert(sound.take_recording()==BAD and sound.take_recording().is_empty())
 	infra.queue_free()
 	print("PASS infra recordings: none, finished, lost microphone")
 	return true

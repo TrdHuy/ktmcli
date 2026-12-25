@@ -60,8 +60,9 @@ func decorate(kind:Art,art:Dictionary) -> void:
 		Art.FIRST:
 			if art:
 				view.first_screen.present(art)
-				boot.keep_bar(art)
 				decorate_login(art)
+		Art.CONFIG:
+			boot.decorate(art)
 		Art.LOGIN:
 			decorate_login(art)
 		Art.ROSTER_WAIT:
@@ -74,6 +75,7 @@ func decorate(kind:Art,art:Dictionary) -> void:
 func decorate_login(art:Dictionary):
 	view.client_dialog.frame.decorate(art.get("role_intro_dialog.png"))
 	view.form.login_logo.texture = art.get("role_intro_logo.png")
+	boot.sign()
 
 func layout(size:Vector2,margin:float) -> void:
 	var fresh:bool = state.size!=size or state.margin!=margin
@@ -97,6 +99,7 @@ func draw(scene:Scene) -> void:
 	if state.size!=Vector2.ZERO:
 		view.layout(state.size,state.margin)
 	state.target_role = scene.target_role
+	state.can_act = scene.can_act
 	refuse_put()
 	boards.settle()
 	profile.settle()
