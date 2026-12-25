@@ -378,10 +378,6 @@
 2-cau-truc | client/src/ui/account/login: thiếu contract/
 2-cau-truc | client/src/ui/account/login: thiếu module.gd
 2-cau-truc | client/src/ui/account/login: thiếu tests/
-2-cau-truc | client/src/ui/account: thiếu AGENTS.md
-2-cau-truc | client/src/ui/account: thiếu contract/
-2-cau-truc | client/src/ui/account: thiếu module.gd
-2-cau-truc | client/src/ui/account: thiếu tests/
 2-cau-truc | client/src/ui/hud: thiếu AGENTS.md
 2-cau-truc | client/src/ui/hud: thiếu contract/
 2-cau-truc | client/src/ui/hud: thiếu module.gd
