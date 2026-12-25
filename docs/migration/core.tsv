@@ -713,7 +713,7 @@ client/src/ui/territories.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/U
 client/src/ui/text_input.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/titles.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Titles/UIRoleInfo_TitlesTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/Titles/UIRoleInfo_TitlesTab_Item.cs
 client/src/ui/token_shelf.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/StoreProduct/UITokenShop_StoreProductBuy_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_Item.cs
-client/src/ui/token_window.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_Item.cs
+client/src/ui/token_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/tokens.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/StoreProduct/UITokenShop_StoreProductBuy.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TokenShop/UITokenShop_ConfirmBuyFrame.cs
 client/src/ui/top_functions.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/TopFunctionButtons/UITopFunctionButtons.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/UIHintButton.cs
 client/src/ui/trade.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Exchange/UIExchange.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Exchange/UIExchange_ExchangeBagGrid.cs
