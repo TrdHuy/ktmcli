@@ -718,12 +718,15 @@ client/src/ui/world_map.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/
 client/src/ui/actions.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/boot_screen.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/dialog_queue.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/fit_text.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/input_forms.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/panels.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/phase_screens.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/profile_panel.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/screen.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/server_boards.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/shop_art.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/shop_shelf.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/ui.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/ui_state.gd	M10	ktmcli/ui	TODO	-	-
 scripts/account_roundtrip.gd	M10	ktmcli/tests	TODO	-	-
@@ -862,6 +865,7 @@ scripts/test_family_ui.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_first_screen.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_fitted_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_forge_dispatch.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_full_text.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_gain_queue.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_game_module.gd	M10	ktmcli/tests	TODO	-	-
@@ -958,6 +962,7 @@ scripts/test_select_item.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_service_jobs.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_shared_resources.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_shop_lifetime.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_shop_shelf.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_skill_windows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_slots.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_spells.gd	M10	ktmcli/tests	TODO	-	-
