@@ -21,6 +21,7 @@ var tabs = preload("res://ui/role_details.gd").new()
 var values:Label = tabs.fields
 var picker := preload("res://ui/portrait_picker.gd").new()
 var list:GridContainer = picker.list
+var swap := Button.new()
 
 func _ready():
 	hide()
@@ -50,7 +51,6 @@ func _ready():
 	tabs.switch_tab.pressed.connect(switch_tab)
 	panel.hidden.connect(tabs.reset)
 	panel.hidden.connect(points.show)
-	var swap := Button.new()
 	swap.position = Vector2(16,206)
 	swap.size = Vector2(122,48)
 	swap.text = "Đổi bộ"
@@ -109,6 +109,16 @@ func _ready():
 	picker.move_to_front()
 	panel.add_child(gear)
 	panel.hidden.connect(gear.reset)
+
+# Chế độ khán giả: xem trang bị, chỉ số, tiềm năng, danh hiệu, danh vọng; không đổi gì.
+func read_only():
+	swap.hide()
+	face.disabled = true
+	mode.disabled = true
+	titles.locked = true
+	allocation.read_only()
+	tabs.locked = true
+	tabs.repair.hide()
 
 func update_face(id:int,picture:int,portraits:Dictionary,textures:Dictionary):
 	avatar.bind(id,picture,portraits)

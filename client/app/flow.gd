@@ -10,9 +10,10 @@ var role := 0
 var bridge := KtmSession.new()
 # Chế độ khán giả: không SDK, không đăng nhập, không chọn role. Chỉ còn các
 # thao tác xem tại chỗ và thử tải lại nội dung, không có thao tác nào gửi gói
-# game hay gọi HTTP ngoài nguồn nội dung.
+# game hay gọi HTTP ngoài nguồn nội dung. Túi đồ, Nhân vật và Kỹ năng mở tại chỗ
+# từ dữ liệu bot nhận được, chỉ để xem (#237).
 const SPECTATOR_OPS := ["book","inspect_item","agenda","settings","confirm_quit","settings_quit","exit_game",
-	"retry","retry_scene_pack","answer_network","answer_update"]
+	"retry","retry_scene_pack","answer_network","answer_update","open_bag","profile","tree"]
 var spectating := false
 var spectator := {}
 
