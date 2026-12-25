@@ -1,4 +1,4 @@
-# Cửa của ui. Đợt 3 thêm hàm tạo: static func make() -> Ui
+# Cửa của ui.
 const Ui = preload("contract/ui.gd")
 const Screen = preload("contract/screen.gd")
 const Panels = preload("contract/panels.gd")
@@ -10,3 +10,6 @@ const PanelView = preload("contract/panel_view.gd")
 const Scene = preload("contract/scene.gd")
 const Dialog = preload("contract/dialog.gd")
 const AccountPage = preload("contract/account_page.gd")
+
+static func make() -> Ui:
+	return preload("ui.gd").new()

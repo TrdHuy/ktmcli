@@ -698,6 +698,17 @@ client/src/ui/welcome.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Ma
 client/src/ui/welfare.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Welfare.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/EverydayOnline/UIWelfare_EverydayOnline.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLogin.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/UIWelfare.cs
 client/src/ui/welfare_slots.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/world_map.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab_MapInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_PlaceInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_WayPortInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_World_AreaInfo.cs
+client/src/ui/actions.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/boot_screen.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/dialog_queue.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/input_forms.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/panels.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/phase_screens.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/profile_panel.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/screen.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/server_boards.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/ui.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/ui_state.gd	M10	ktmcli/ui	TODO	-	-
 scripts/account_roundtrip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/client_oracle.gd	M10	ktmcli/tests	TODO	-	tests/ClientOracle/Program.cs
 scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Movement.cs
@@ -873,6 +884,7 @@ scripts/test_mini_chat.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mini_tasks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_module_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_infra_module.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_ui_module.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_money_prompt.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_nearby.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_network_gate.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
