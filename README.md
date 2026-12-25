@@ -77,7 +77,7 @@ python3 scripts/panel_compare.py --reference <ảnh chụp client Unity>
 
 `panel_compare.py` cần màn hình hoặc Xvfb. Script đặt ảnh Godot cạnh ảnh Unity và in độ lệch từng ô vào `out/panel-compare`. Không đưa ảnh này lên repo công khai.
 
-Font của bản Unity mặc định không vào gói. Đặt `PANEL_FONT=1` khi chạy `fixture.py` hoặc `panel_layouts.py` để thử ở local.
+Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.
 
 ### Bản đồ và nhân vật trong vùng
 

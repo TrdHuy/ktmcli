@@ -8,8 +8,9 @@ Thêm một bảng: thêm một dòng vào PANELS rồi chạy
 Gặp thành phần chưa hỗ trợ thì script dừng và in đủ danh sách. Khi đó hỗ trợ nó trong unity_prefab.py, hoặc ghi vào
 `logic` (script chỉ điều khiển dữ liệu) hay `skip` (cố ý bỏ qua, kèm lý do).
 
-Kết quả là panels.json và một ảnh panel_<tên>.webp cho mỗi bảng, đi vào gói world. Đặt PANEL_FONT=1 để kèm font của
-bản Unity (panel_font.ttf). Mặc định tắt vì chủ dự án chưa chốt quyền dùng font.
+Kết quả là panels.json, một ảnh panel_<tên>.webp cho mỗi bảng và font UTM Cafeta của bản Unity (panel_font.ttf), đi
+vào gói world. Đặt PANEL_FONT=0 để bỏ font, khi đó client dùng font mặc định của Godot. Cờ OS/2 fsType của font hạn chế
+nhúng nên phải xác nhận quyền trước khi phát hành công khai.
 """
 import json
 import os
@@ -50,7 +51,7 @@ PANELS = {
 
 
 def font_enabled():
-    return os.getenv("PANEL_FONT", "0") == "1"
+    return os.getenv("PANEL_FONT", "1") != "0"
 
 
 @lru_cache(None)
@@ -136,7 +137,7 @@ def build(out):
     (out / "panels.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if font_enabled():
         (out / "panel_font.ttf").write_bytes(read("Client", FONT))
-        print("PANEL kèm font của bản Unity, chỉ dùng thử ở local")
+        print("PANEL kèm font UTM Cafeta")
 
 
 if __name__ == "__main__":
