@@ -438,7 +438,7 @@ func draw_marker(marker:Dictionary):
 	if not bounds.has_point(where):
 		return
 	if window:
-		window.stamp(surface,marker.tag,where,marker.name,scroll.factor)
+		window.mark(surface,marker.tag,where,marker.name,scroll.factor)
 		return
 	var tint:Color = COLORS[marker.tag]
 	var text_size := 36 if marker.tag=="Zone" else (30 if marker.tag=="TrainArea" else 20)

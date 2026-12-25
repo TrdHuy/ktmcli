@@ -424,6 +424,13 @@ func owner_of(node:Node) -> String:
 func chat_input(view):
 	view.chat.show()
 	view.chat.panel.show()
+	# Client chưa vào game nên màn đăng nhập và màn chờ đang phủ lên trên. Ẩn mọi thứ ngoài khung chat.
+	var above:Node = view.chat.panel
+	while above!=view.layers:
+		for other in above.get_parent().get_children():
+			if other!=above and (other is CanvasItem or other is CanvasLayer):
+				other.visible = false
+		above = above.get_parent()
 	await process_frame
 	var draft:LineEdit = view.chat.draft
 	var home := draft.get_global_rect()
