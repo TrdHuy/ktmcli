@@ -5,30 +5,28 @@ extends "role_panel_capture.gd"
 func run():
 	if not await enter():
 		return
-	var ui = main.ui.local_map
-	ui.dress(layout_of("local_map"))
-	ui.layout(root.get_visible_rect().size)
-	main.open_local_map()
-	if not await until(func(): return ui.visible and ui.art!=null,"hình bản đồ"):
+	var map = ui.local_map
+	client.game.simulation().travel.open_map()
+	if not await until(func(): return map.visible and map.art!=null,"hình bản đồ"):
 		return
 	await step(20)
-	if ui.window:
-		await click(ui.quick.column.get_child(0))
+	if map.window:
+		await click(map.quick.column.get_child(0))
 	await shoot("ban-do")
 	if option("keyboard"):
-		await typing(ui,float(option("keyboard")))
-	if ui.window:
+		await typing(map,float(option("keyboard")))
+	if map.window:
 		for pair in [[1,"the-gioi"],[2,"lanh-tho"],[3,"lien-may-chu"]]:
-			await click(ui.window.tab_button(pair[0]))
-			world(ui)
-			if not await until(func(): return ui.world_map.visible and ui.window.at(ui.window.PAGES[pair[0]]).visible,pair[1]):
+			await click(map.window.tab_button(pair[0]))
+			world(map)
+			if not await until(func(): return map.world_map.visible and map.window.at(map.window.PAGES[pair[0]]).visible,pair[1]):
 				return
 			await step(20)
 			await shoot(pair[1])
 	else:
-		await click(ui.toggle)
-		world(ui)
-		if not await until(func(): return ui.world_map.visible,"bản đồ thế giới"):
+		await click(map.toggle)
+		world(map)
+		if not await until(func(): return map.world_map.visible,"bản đồ thế giới"):
 			return
 		await step(20)
 		await shoot("the-gioi")
@@ -36,12 +34,12 @@ func run():
 	quit()
 
 # Client bỏ qua lệnh mở bản đồ thế giới ở chế độ xem, nên gọi thẳng bước tải hình.
-func world(ui):
-	if not ui.world_map.visible:
-		main.open_world_tab(ui.revision)
+func world(map):
+	if not map.world_map.visible:
+		client.game.simulation().travel.handle("open_world",{"token":map.revision})
 
 # Máy này không có bàn phím ảo nên báo chiều cao giả, đúng chỗ client hỏi hệ điều hành.
-func typing(ui,share:float):
+func typing(map,share:float):
 	var cover := ColorRect.new()
 	cover.color = Color("30363c")
 	cover.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -52,10 +50,10 @@ func typing(ui,share:float):
 	layer.layer = 100
 	layer.add_child(cover)
 	root.add_child(layer)
-	var lift = main.ui.get("keyboard")
+	var lift = ui.get("keyboard")
 	if lift and not "--old" in OS.get_cmdline_user_args():
 		lift.pretend = view.y*share
-	await click(ui.x_input)
+	await click(map.x_input)
 	await step(20)
 	await shoot("ban-phim")
 	if lift:

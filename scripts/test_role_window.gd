@@ -216,17 +216,17 @@ func old_pack():
 
 # Các bài test hành vi có sẵn phải đạt y nguyên trên khung mới, gồm behavior-differences 04.
 func behaviour():
-	preload("res://tests/profile_gear.gd").run(root,Dressed,Gear,preload("res://src/infra/network/driver/bag_modify.gd"),
-		preload("res://src/infra/network/driver/warehouse.gd"))
+	preload("res://tests/profile_gear.gd").run(root,Dressed,Gear,preload("res://src/infra/network/bag_modify.gd"),
+		preload("res://src/infra/network/warehouse.gd"))
 	preload("res://tests/role_allocation.gd").run(root,Dressed)
-	const Identity = preload("res://src/infra/network/driver/identity.gd")
+	const Identity = preload("res://src/infra/network/identity.gd")
 	preload("res://tests/title_selection.gd").run(root,FramedTitles,Identity)
 	var standing := FramedStanding.new()
 	root.add_child(standing)
-	preload("res://tests/role_reputation.gd").run(standing,Identity,preload("res://src/infra/network/driver/proto.gd"),
+	preload("res://tests/role_reputation.gd").run(standing,Identity,preload("res://src/infra/network/proto.gd"),
 		[camp(1,"Nhóm",[[1,"Quân",100]]),camp(2,"Trống",[])])
 	standing.free()
-	preload("res://tests/role_part.gd").run(root,Dressed,preload("res://src/ui/hud/meters.gd"),preload("res://src/ui/nearby.gd"))
+	preload("res://tests/role_part.gd").run(root,Dressed,preload("res://src/ui/meters.gd"),preload("res://src/ui/nearby.gd"))
 
 func opening():
 	var ui = opened()
@@ -558,6 +558,9 @@ func real_pack():
 		return
 	var zip := ZIPReader.new()
 	assert(zip.open(path)==OK)
+	if not zip.file_exists("panels.json"):
+		print("SKIP real role_info layout: the pack is older than panels.json")
+		return
 	var panels := preload("res://src/infra/content/panel_layouts.gd").read(zip)
 	var window := Frame.new()
 	check(panels.has("role_info") and window.build(panels.role_info),"prefab still has every node")

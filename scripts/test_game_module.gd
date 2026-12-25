@@ -324,7 +324,11 @@ class Expected:
 			"resource_bonus.finish": return [["bonus_result",{"token":a[0],"outcome":a[1]}]]
 			"message_box.present": return [["confirm",{"prompt":a[0]}]]
 			"role_headers.update_rows": return [["vẽ nhãn",a[0]]]
-			"radar.refresh": return [["vẽ radar",a[0]]]
+			"radar.refresh":
+				# visits() cần chính đối tượng quái, không phải bản sao.
+				if a[0].has("sources"):
+					a[0].sources = given[0].sources
+				return [["vẽ radar",a[0]]]
 			"monster_face.display": return [["vẽ quái",maxi(0,a[0]) if a[5] else 0]]
 			"npc_talk.display": return [["vẽ nói chuyện",a[0]]]
 			"quick_items.display": return [["vẽ thuốc",a[0]]]
@@ -425,6 +429,8 @@ class Pair:
 	# khác khi lệch liên tục quá nhiều khung.
 	const PATIENCE := 6
 	var streaks := {}
+	# Mỗi bên: chấm quái -> [con quái, lượt thứ mấy].
+	var met := [{},{}]
 
 	# So với cả hai khung liền trước của bên kia: nhân vật bắt đầu đi sớm hơn một khung thì cả đoạn đường lệch một nhịp.
 	var last := {}
@@ -722,13 +728,30 @@ class Pair:
 			if key=="voice_cycle" and absi(int(state.get(key,0))-int(scene.state.get(key,0)))<=1:
 				continue
 			match_scene("cảnh "+key,state.get(key),scene.state.get(key))
-		for pair in [["vẽ nhãn",scene.role_rows],["vẽ radar",scene.radar],["vẽ quái",scene.target_monster],
+		match_scene("vẽ radar",visits(drawn.get("vẽ radar"),0),visits(scene.radar,1))
+		for pair in [["vẽ nhãn",scene.role_rows],["vẽ quái",scene.target_monster],
 				["vẽ nói chuyện",scene.talk_target]]:
 			match_scene(pair[0],drawn.get(pair[0]),pair[1])
 		match_scene("mức hậu kỳ",old.post.preset,game.camera.post.preset)
 		match_scene("được thao tác",old.game.alive and old.game.conditions.action_allowed(),scene.can_act)
 		if drawn.has("vẽ thuốc"):
 			match_scene("thuốc nhanh",drawn["vẽ thuốc"],scene.quick_items)
+
+	# Radar chỉ hỏi một chấm có còn là con quái cũ không, nên so số lần con quái ở mỗi chấm đổi sang con khác.
+	func visits(radar,side:int):
+		if not radar is Dictionary or not radar.has("sources"):
+			return radar
+		var result:Dictionary = radar.duplicate()
+		result.sources = radar.sources.duplicate()
+		for key in radar.sources:
+			var actor = radar.sources[key]
+			if actor is Dictionary and actor.has("motion"):
+				var known:Array = met[side].get(key,[null,0])
+				if not is_same(known[0],actor):
+					known = [actor,known[1]+1]
+					met[side][key] = known
+				result.sources[key] = "lượt %d"%known[1]
+		return result
 
 	# Mọi khóa main.gd đưa cho ui phải có trong bảng của module và bằng nhau.
 	static func covers(panel:Dictionary,row:Dictionary) -> bool:

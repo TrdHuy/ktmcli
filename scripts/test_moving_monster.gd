@@ -1,7 +1,7 @@
 extends SceneTree
 
 # A monster that walks for seconds keeps its name, its life bar and its minimap dot.
-const Driver = preload("res://src/infra/network/driver/session.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 const Frames = preload("res://tests/social_wire.gd")
 const Data = preload("res://libs/gamedata/src/module.gd")
 const Desk = preload("res://src/game/desk.gd")
