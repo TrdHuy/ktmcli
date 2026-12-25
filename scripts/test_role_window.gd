@@ -558,6 +558,9 @@ func real_pack():
 		return
 	var zip := ZIPReader.new()
 	assert(zip.open(path)==OK)
+	if not zip.file_exists("panels.json"):
+		print("SKIP real role_info layout: the pack is older than panels.json")
+		return
 	var panels := preload("res://src/infra/content/panel_layouts.gd").read(zip)
 	var window := Frame.new()
 	check(panels.has("role_info") and window.build(panels.role_info),"prefab still has every node")
