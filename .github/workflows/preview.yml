@@ -25,7 +25,7 @@ jobs:
           python3 -m pip install ninja
           bash native/build.sh linux
       - run: |
-          python3 scripts/boundaries.py
+          python3 scripts/architecture_gate.py
           python3 scripts/test_migration.py
           python3 scripts/test_tablet_cleanup.py
           python3 scripts/test_content_tree.py
