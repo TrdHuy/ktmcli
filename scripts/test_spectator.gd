@@ -305,10 +305,10 @@ func check_replay() -> bool:
 	assert(seen.data.ping==-1)
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
-	# Bot movement goes to the local leader, not to another player.
-	var walk:Array = seen.steering.filter(func(e): return e.has("from"))
-	assert(walk.size()==1 and not walk[0].has("peer"))
-	assert(walk[0].from==Vector2(958,908) and walk[0].to==Vector2(965,792) and walk[0].nodes=="958_908|965_792")
+	# The walk and its stop both waited for the map: the bot stands there at once.
+	assert(seen.steering.filter(func(e): return e.has("from")).is_empty())
+	var stood:Array = seen.steering.filter(func(e): return e.has("continue_from"))
+	assert(stood==[{"continue_from":Vector2(958,908)}],str(stood))
 	var stop:Array = seen.steering.filter(func(e): return e.has("stop") and not e.has("revive"))
 	assert(stop.size()==1 and stop[0].stop==Vector2(958,908) and stop[0].direction==4 and not stop[0].has("peer"))
 	var place:Array = seen.steering.filter(func(e): return e.has("spectator_position"))
@@ -326,6 +326,14 @@ func check_replay() -> bool:
 	assert(seen.hits.size()>=1)
 	# 166 set the limits to 200, then the revive restored 180 life.
 	assert(seen.data.vitals.values[0]==180 and seen.data.vitals.limits[0]==200 and seen.data.vitals.level==12)
+	# Live bot movement goes to the local leader, not to another player.
+	var moved := record(1,frame(107,fixture().filter(func(r): return r[1]==107)[0][2]))
+	assert(dashboard.peer.put_packet(moved)==OK)
+	for i in 30:
+		await step(connection,dashboard,seen)
+	var walk:Array = seen.steering.filter(func(e): return e.has("from"))
+	assert(walk.size()==1 and not walk[0].has("peer"))
+	assert(walk[0].from==Vector2(958,908) and walk[0].to==Vector2(965,792) and walk[0].nodes=="958_908|965_792")
 	# Spectator actions never reach the driver.
 	connection.perform("motion",{"origin":Vector2(1,1),"target":Vector2(2,2),"path":"1_1|2_2"})
 	connection.perform("location",{"point":Vector2(1,1)})
@@ -339,7 +347,7 @@ func check_replay() -> bool:
 			break
 	assert(seen.data.spectator.ended=="Bot đã dừng" and seen.data.phase=="playing")
 	var detail:String = seen.data.spectator.detail
-	assert(detail.begins_with("Lý do: end\nMã đóng WebSocket: không nhận được khung đóng\nĐã nhận %d byte, "%(stream.size()+5+"bot đã dừng".to_utf8_buffer().size())),detail)
+	assert(detail.begins_with("Lý do: end\nMã đóng WebSocket: không nhận được khung đóng\nĐã nhận %d byte, "%(stream.size()+moved.size()+5+"bot đã dừng".to_utf8_buffer().size())),detail)
 	for i in 30:
 		await step(connection,dashboard,seen)
 	# Nothing went up: no packet at the dashboard, no byte counted, no write tried.

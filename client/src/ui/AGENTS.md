@@ -1,6 +1,7 @@
 # Module `src/ui`
 
-Trạng thái: có contract, chưa có hàm tạo. Phần cài đặt hiện nay là `view.gd` và các file cùng folder.
+Trạng thái: có contract và hàm tạo. `ui.gd` lắp ráp ba cửa, bọc `view.gd` và các file có sẵn. Game vẫn chạy bằng
+`app/main.gd` gọi thẳng `view.gd` tới bước 3b.
 
 ## Làm gì
 
@@ -32,9 +33,25 @@ Không cần port nào.
 - Chạm vào radar ra `open_map`; bấm nút nói chuyện ra `talk_npc`; bấm nhãn gian hàng ra `visit_stall`.
 - `read_only()` ẩn mọi nút thao tác của Túi đồ, Nhân vật, Kỹ năng.
 
+## Các file bọc
+
+| File | Việc |
+|---|---|
+| `screen.gd` | Cửa `Screen`: thứ tự việc của một khung |
+| `panels.gd` | Cửa `Panels`: mỗi `PanelView` thành lời gọi tới bảng của nó |
+| `actions.gd` | Cửa `Actions`: gom hàng đợi của các bảng, bỏ thao tác đã cũ, quy điểm chạm |
+| `ui_state.gd` | Phần ba cửa dùng chung: `Frame`, `Assets`, tên bảng và Control của nó, `click_ready` |
+| `profile_panel.gd` | Nơi gọi vào bảng Nhân vật; đổi bảng thì sửa file này và dòng `profile` trong `ui_state.gd` |
+| `boot_screen.gd`, `phase_screens.gd`, `server_boards.gd` | Màn khởi động; đổi màn theo phase; bảng đọc thẳng `Frame` |
+| `dialog_queue.gd`, `input_forms.gd` | Hộp thoại chờ lượt; bảng nộp đồ và mã quà dùng chung một chỗ |
+
+`screen().draw()` xếp chỗ rồi mới trượt thanh nút, nên `layout()` sau nó chỉ xếp lại khi cỡ màn đổi. Chân dung của người
+đang xem và tin "đã cộng điểm" chờ tới `draw()`, vì bảng của cùng khung tới sau `update()`.
+
 ## Điều cấm
 
 - Không luật chơi, không gửi lệnh, không đọc file. Mật khẩu chỉ ở trong form, không ghi log.
 
-Test: `scripts/test_module_contracts.gd`; tiêu chí xong ở `tests/criteria_test.gd`. Đổi `contract/` phải qua PR riêng và
+Test: `scripts/test_module_contracts.gd`; tiêu chí xong ở `tests/criteria_test.gd`; `scripts/test_ui_module.gd` so từng
+bảng, từng thao tác và lưới điểm chạm với `app/main.gd` (cần `out/http/v2`; `KTM_UI_SHOTS=<folder>` lưu ảnh hai bên). Đổi `contract/` phải qua PR riêng và
 owner duyệt (docs/architecture.md §3).

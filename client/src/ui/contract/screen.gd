@@ -5,8 +5,8 @@ extends RefCounted
 const Data = preload("../../../libs/gamedata/src/module.gd")
 const Scene = preload("scene.gd")
 
-# Ảnh theo màn: khởi động, đăng nhập, chọn và tạo nhân vật.
-enum Art { FIRST, LOGIN, ROSTER_WAIT, ROSTER, WELCOME }
+# Ảnh theo màn: khởi động, cấu hình, đăng nhập, chọn và tạo nhân vật.
+enum Art { FIRST, CONFIG, LOGIN, ROSTER_WAIT, ROSTER, WELCOME }
 
 # Mỗi khung hình, sau Connection.poll(). Theo Frame.update khi đang khởi động, theo Frame.phase khi đã open.
 # Bảng chỉ hiện dữ liệu server (gia tộc, bang, thư mời, xếp hạng, chat...) đọc thẳng Frame ở đây.
@@ -15,7 +15,7 @@ enum Art { FIRST, LOGIN, ROSTER_WAIT, ROSTER, WELCOME }
 @abstract func holding() -> bool
 # Một lần, khi nội dung sẵn sàng và holding() là false. Chuyển sang màn đăng nhập.
 @abstract func open(assets: Data.Assets) -> void
-# art rỗng: trả ảnh của màn đó.
+# art rỗng: trả ảnh của màn đó. Ảnh tới khi màn đang hiện thì vẽ lại ngay.
 @abstract func decorate(kind: Art, art: Dictionary) -> void
 
 # Mỗi khung hình. margin là lề tai thỏ.

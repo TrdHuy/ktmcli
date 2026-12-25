@@ -60,7 +60,6 @@ class FakeSimulation extends Game.Simulation:
 		var scene := Game.Scene.new()
 		scene.state = state
 		return scene
-	func watched_quest() -> int: return 0
 	func snapshot() -> Game.Snapshot: return Game.Snapshot.new()
 
 class FakeLoads extends Game.Loads:
@@ -82,6 +81,7 @@ class FakeGame extends Game.Game:
 	func controls() -> Game.Controls: return hands
 	func loads() -> Game.Loads: return files
 	func watch() -> void: hands.watching = true
+	func trace_portals() -> void: pass
 
 func run():
 	var frame := Data.Frame.new()
