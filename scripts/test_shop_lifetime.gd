@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Shop = preload("res://src/game/shop.gd")
 
 func _initialize():
@@ -72,7 +72,7 @@ func check_offer_title(source:Dictionary):
 
 func verify():
 	var panel = preload("res://src/ui/shop.gd").new()
-	var shop = preload("res://src/infra/network/driver/shop.gd").new()
+	var shop = preload("res://src/infra/network/shop.gd").new()
 	root.add_child(panel)
 	var tab := {1:"Store",2:25,3:[{1:33,2:3141,12:9,13:-1}],5:75}
 	shop.receive(50032,Proto.encode("shop_tab",tab),{})
@@ -137,7 +137,7 @@ func verify():
 	tip.free()
 
 	var signs = preload("res://src/ui/stall_labels.gd").new()
-	var driver = preload("res://src/infra/network/driver/stalls.gd").new()
+	var driver = preload("res://src/infra/network/stalls.gd").new()
 	var game = preload("res://src/game/field.gd").new()
 	root.add_child(signs)
 	assert(signs.pool.size()==5 and signs.pool.capacity==500)

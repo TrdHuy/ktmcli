@@ -3,10 +3,10 @@ extends SceneTree
 # Bot đổi vũ khí khi đang xem (#246). Ba gói theo đúng thứ tự server gửi: 131 gỡ kiếm,
 # 131 mặc phi đao, 137 báo hình. Trong lúc hình mới còn tải, nhân vật giữ hình đang
 # mặc: thân có sẵn trong bản web luôn cầm kiếm nên không được hiện ra.
-const Session = preload("res://src/infra/network/driver/session.gd")
+const Session = preload("res://src/infra/network/driver.gd")
 const Field = preload("res://src/game/field.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
 const BOT := 200108
 const SWORD := 10030
 const KNIFE := 12628

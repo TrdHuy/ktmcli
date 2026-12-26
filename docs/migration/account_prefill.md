@@ -9,7 +9,7 @@ Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`.
 | Đọc thành công | `LoadSavedAccountInfo.cs:88–113` xử lý BOM, phần chú thích và thuộc tính XML | `account_prefill.gd` nhận bộ đệm đã giải mã, xóa nội dung bộ đệm và đọc mẫu XML tự đóng do hàm ghi tạo ra |
 | Đăng nhập thành công | `UILoginGame.prefab:5185,6407` bật sẵn ghi nhớ. `UILoginGame.cs:749–755` chỉ lưu khi tùy chọn này đang bật | Biểu mẫu che mật khẩu, giữ nội dung nếu xác thực thất bại và xóa khi chuyển sang chọn máy chủ. Lưu sau khi máy chủ xác minh thành công nếu đang bật ghi nhớ |
 
-`KTCrypto.cs` để nguyên 136 byte đầu. Với mẫu ngắn, toàn bộ XML nằm trong đoạn này. Do đó không dùng định dạng này để lưu mật khẩu. Godot dùng khóa AES-GCM trong Android Keystore, xem [android_secret.gd](../../client/src/infra/platform/android_secret.gd). Nền tảng không có Keystore thì ẩn lựa chọn ghi nhớ và không lưu gì. Hai bài kiểm thử là [test_remember_account.gd](../../scripts/test_remember_account.gd) và [tablet_keystore.sh](../../scripts/tablet_keystore.sh).
+`KTCrypto.cs` để nguyên 136 byte đầu. Với mẫu ngắn, toàn bộ XML nằm trong đoạn này. Do đó không dùng định dạng này để lưu mật khẩu. Godot dùng khóa AES-GCM trong Android Keystore, xem [android_secret.gd](../../client/src/infra/android_secret.gd). Nền tảng không có Keystore thì ẩn lựa chọn ghi nhớ và không lưu gì. Hai bài kiểm thử là [test_remember_account.gd](../../scripts/test_remember_account.gd) và [tablet_keystore.sh](../../scripts/tablet_keystore.sh).
 
 ## Chạy lại
 

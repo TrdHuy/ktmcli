@@ -25,9 +25,9 @@ func token():
 	var ui = preload("res://src/ui/tokens.gd").new()
 	root.add_child(ui)
 	ui.show()
-	var driver = preload("res://src/infra/network/driver/shop.gd").new()
+	var driver = preload("res://src/infra/network/shop.gd").new()
 	var raw := {1:[{1:"A",2:30,3:[{1:7,2:80,3:3,4:1,9:60,12:101,13:0,14:4}],4:2,5:40}]}
-	driver.receive(50043,preload("res://src/infra/network/driver/proto.gd").encode("token_shop",raw),{})
+	driver.receive(50043,preload("res://src/infra/network/proto.gd").encode("token_shop",raw),{})
 	var items := {"80":{"Name":"Thuốc","Price":18000}}
 	var data:Dictionary = preload("res://src/game/shop.gd").catalog(driver.take_catalog(),items,[0,0,900,10],[])
 	ui.open(data,{})

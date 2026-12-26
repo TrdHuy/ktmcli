@@ -16,13 +16,13 @@ var checks := 0
 var phases := {}
 
 class Directory:
-	extends "res://src/infra/network/driver/directory.gd"
+	extends "res://src/infra/network/directory.gd"
 	var rng:RandomNumberGenerator
 	func select(_id:int,_forwards:Dictionary,_direct:=false) -> Dictionary:
 		return {"port":7000,"host":""} if rng.randi_range(0,3) else {"error":"x"}
 
 class Driver:
-	extends "res://src/infra/network/driver/session.gd"
+	extends "res://src/infra/network/driver.gd"
 	var rng := RandomNumberGenerator.new()
 
 	func coin(chance:=2) -> bool:

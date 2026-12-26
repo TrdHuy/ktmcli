@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Wire = preload("res://src/infra/network/driver/wire.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
 const Session = preload("res://src/infra/network/session.gd")
 
-class Transport extends "res://src/infra/network/driver/session.gd":
+class Transport extends "res://src/infra/network/driver.gd":
 	var sent := PackedByteArray()
 	func write_frame(packet:PackedByteArray) -> Error:
 		sent = packet
@@ -21,7 +21,7 @@ func tap(x:int,y:int):
 		root.push_input(event,true)
 
 const Board = preload("res://src/ui/event_board.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const Flow = preload("res://src/flow/session_rules.gd")
 
 func receive(board:Board,code:int,data:Dictionary):

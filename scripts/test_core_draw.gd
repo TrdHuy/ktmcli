@@ -1,9 +1,9 @@
 extends SceneTree
 const Draw = preload("res://src/game/prize_draw.gd")
 const Prayer = preload("res://src/game/prayer.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
-class Capture extends "res://src/infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
@@ -13,7 +13,7 @@ func _initialize():
 	await process_frame
 	preload("res://tests/activity_results.gd").run(Capture,preload("res://tests/social_wire.gd"),Prayer)
 	preload("res://tests/prize_draw.gd").run(root,Draw,preload("res://src/ui/prize_draw.gd"),
-		preload("res://src/infra/network/session.gd"),preload("res://src/infra/network/driver/core_special_events.gd"))
+		preload("res://src/infra/network/session.gd"),preload("res://src/infra/network/core_special_events.gd"))
 	prayers()
 	board()
 	print("PASS draw ","native")

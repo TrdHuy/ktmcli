@@ -74,7 +74,7 @@ func decorate(kind:Art,art:Dictionary) -> void:
 
 func decorate_login(art:Dictionary):
 	view.client_dialog.frame.decorate(art.get("role_intro_dialog.png"))
-	view.form.login_logo.texture = art.get("role_intro_logo.png")
+	view.form.set_logo(art.get("role_intro_logo.png"))
 	boot.sign()
 
 func layout(size:Vector2,margin:float) -> void:

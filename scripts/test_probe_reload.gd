@@ -5,7 +5,7 @@ const Storage = preload("res://src/infra/content/browser_storage.gd")
 
 # Supply the two protocol snapshots explicitly. This tests the client decoder
 # and role lifecycle, not server persistence or an account service.
-class Session extends "res://src/infra/network/driver/session.gd":
+class Session extends "res://src/infra/network/driver.gd":
 	var requests := []
 	var sent := []
 	var reconnect := false

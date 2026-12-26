@@ -3,12 +3,12 @@ const Coordinates = preload("res://src/game/world/coordinates.gd")
 const CoordinatesOld = preload("../out/baseline/game/world/coordinates.gd")
 const Geometry = preload("res://src/game/geometry.gd")
 const GeometryOld = preload("../out/baseline/game/geometry.gd")
-const Points = preload("res://src/game/world/map_points.gd")
-const Follow = preload("res://src/game/world/follow.gd")
+const Points = preload("res://src/game/map_points.gd")
+const Follow = preload("res://src/game/follow.gd")
 
 func _initialize():
-	preload("res://tests/portals.gd").run(preload("res://src/game/actors/portals.gd").new())
-	preload("res://tests/follow.gd").run(Follow.new(),preload("res://src/game/actors/selection.gd"))
+	preload("res://tests/portals.gd").run(preload("res://src/game/stage/portals.gd").new())
+	preload("res://tests/follow.gd").run(Follow.new(),preload("res://src/game/selection.gd"))
 	for point in [Vector2.ZERO,Vector2(-1.5,2.5),Vector2(0.5,-0.5),Vector2(3.7,-4.2),Vector2.INF,Vector2(2147483648.0,0)]:
 		assert(Coordinates.truncate(point)==CoordinatesOld.script_truncate(point))
 		assert(Coordinates.ceiling(point)==CoordinatesOld.script_ceiling(point))

@@ -5,17 +5,17 @@ var tracker_level := -1
 var tracker_map := -1
 var inventory = preload("inventory.gd").new()
 var capacity := 0
-var camera = preload("world/follow.gd").new()
+var camera = preload("follow.gd").new()
 var rating = preload("item_details.gd").new()
 var items := {}
 var symbols := {}
 const Quick = preload("quickbar.gd")
 var hits = preload("hits.gd").new()
-var magic = preload("actors/magic.gd").new()
-var offices := preload("actors/office_marks.gd").new()
+var magic = preload("magic.gd").new()
+var offices := preload("office_marks.gd").new()
 var local_actor := -1
 var leader := preload("leader.gd").new()
-var skill_timing = preload("actors/skill_timing.gd").new()
+var skill_timing = preload("skill_timing.gd").new()
 var auto_target = preload("auto_target.gd").new()
 var skill_buttons = preload("skill_buttons.gd").new()
 var casting = preload("quest_casting.gd").new()
@@ -28,31 +28,36 @@ var upgrades := {}
 var icons := {}
 var journal := {}
 var tables:Dictionary
-const Presentation = preload("actors/presentation.gd")
+const Presentation = preload("presentation.gd")
 var elements := {}
 var glow := {}
 var cue := ""
 var visuals:Dictionary
-var travel:RefCounted
+# Nhóm nơi đến trong bảng nối map: mã nhóm -> tên và các map.
+var destinations := {}
 var aid = preload("aid.gd").new()
 var merchant = preload("merchant.gd").new()
-var trip = preload("world/itinerary.gd").new()
+const World = preload("world/module.gd")
+var trip := World.make_trip()
 # 0 until the server names a map and its pack has been loaded.
 var map_id := 0
-const MapPoints = preload("world/map_points.gd")
+const MapPoints = preload("map_points.gd")
 var markers := {}
-var terrain = preload("world/terrain.gd").new()
-var sprites = preload("actors/sprites.gd").new()
-var pad = preload("input/pad.gd").new()
+var terrain := World.make()
+const Stage = preload("stage/module.gd")
+var stage := Stage.make()
+# NPC, điểm hái và vùng: ẩn hiện theo vùng khuất.
+var resident_opacity := preload("resident_opacity.gd").new()
+var pad = preload("pad.gd").new()
 var hero := Vector2(7800,3400)
 var female := false
-const Conditions = preload("actors/core_conditions.gd")
-const CharacterPose = preload("actors/character_pose.gd")
+const Conditions = preload("core_conditions.gd")
+const CharacterPose = preload("character_pose.gd")
 var leader_pose := CharacterPose.new()
-const RoleAction = preload("actors/character_action.gd")
+const RoleAction = preload("character_action.gd")
 var leader_action := RoleAction.new()
 var background := preload("character_background.gd").new()
-const CharacterTravel = preload("actors/character_travel.gd")
+const CharacterTravel = preload("character_travel.gd")
 var render_rate := 0.0
 var posture := CharacterTravel.new()
 var conditions = Conditions.new()
@@ -90,7 +95,7 @@ const SPECTATOR_DRIFT := 160.0
 
 func _ready():
 	add_child(terrain)
-	add_child(sprites)
+	add_child(stage)
 
 func open(data:Dictionary):
 	spells = preload("spells.gd").new(data.spells)
@@ -107,18 +112,16 @@ func open(data:Dictionary):
 	tables = data.tables
 	visuals = data.visuals
 	elements = Presentation.elements(visuals.elements)
-	travel = preload("world/travel.gd").new(data.travel)
-	sprites.textures = data.textures.duplicate()
+	trip.configure(data.travel)
+	destinations = data.travel.get("groups",{})
 	clips = data.clips
-	sprites.clips = clips
 	base_clips = clips.duplicate()
-	sprites.player_clips = base_clips
-	sprites.player_sheets = sprites.textures.duplicate()
+	stage.load_art(data.textures,clips,base_clips)
 	step(0.0)
 
 func equip(data:Dictionary):
 	clips.merge(data.clips,true)
-	sprites.textures.merge(data.textures,true)
+	stage.add_textures(data.textures)
 	armed = false
 	striking = false
 	age = 0
@@ -132,7 +135,7 @@ var supplies = preload("consumables.gd").new()
 const Display = preload("display.gd")
 var display := Display.load_values("",OS.get_name()=="Android")
 
-var display_queue = preload("actors/display_queue.gd").new()
+var display_queue = preload("display_queue.gd").new()
 var bot_headers := {}
 var residents := {}
 
@@ -166,7 +169,7 @@ func restore_auto(data:Dictionary):
 		duel_skills = Automation.selections(data.auto_config[1][11],data.learned,spells.data.skills)
 		auto_role_load = revision
 
-var scene_marks := preload("actors/scene_marks.gd").new()
+var scene_marks := preload("scene_marks.gd").new()
 
 func session(data:Dictionary):
 	scene_marks.clear()
@@ -204,11 +207,10 @@ func session(data:Dictionary):
 	local_actor = data.get("local_id",-1) if online else -1
 	leader.reset()
 	if data.phase=="loading_region":
-		trip.entering(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
+		trip.entering(data.get("local_id",0),Time.get_ticks_msec()/1000.0)
 	elif online:
 		tracker_map = -1
-		trip.region = map_id
-		trip.entered(Time.get_ticks_msec()/1000.0,data.get("local_id",0))
+		trip.entered(map_id,data.get("local_id",0),Time.get_ticks_msec()/1000.0)
 	if data.phase in ["disconnected","reconnecting","lost","guest","authenticating"]:
 		merchant.stop()
 		aid = preload("aid.gd").new()
@@ -240,7 +242,7 @@ func session(data:Dictionary):
 	conditions = Conditions.new()
 	leader_pose.reset()
 	background.reset()
-	sprites.release_frame()
+	stage.release()
 	posture.cancel()
 	suit = {}
 	last_outfit = ""
@@ -250,7 +252,9 @@ func session(data:Dictionary):
 	creatures.clear()
 	fallen.clear()
 	camera.reset()
-	sprites.crowd.reset(data.phase=="playing",markers,tables.get("maps"))
+	stage.enter(data.phase=="playing",markers.get("portal",[]),tables.get("maps"))
+	resident_opacity.replace([],Time.get_ticks_msec())
+	resident_opacity.changes.clear()
 	frozen = data.phase in ["disconnected","reconnecting","lost","entering","authenticating","servers","roster","creation","loading_villages","loading_region"]
 	if data.phase=="playing":
 		female = data.get("vitals",{}).get("sex",0)==1
@@ -259,7 +263,7 @@ func session(data:Dictionary):
 		capacity = data.get("capacity",0)
 		shortcuts = data.get("shortcuts","")
 		refresh_shortcuts()
-		terrain.layers.reset()
+		terrain.reset_window()
 		place_leader(data.spawn,motion.facing,data)
 		title = data.name
 
@@ -316,7 +320,7 @@ func update_suit():
 	var next_suit := Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 	if suit and suit!=next_suit:
 		leader_action.gear_changed()
-		sprites.shine.reload_at(0,leader_action.reload_wait.frame)
+		stage.reload_glow(0,leader_action.reload_wait.frame)
 	suit = next_suit
 
 func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:RoleAction,dt:float) -> Array:
@@ -346,14 +350,14 @@ func action_parts(travel_action,skin:Dictionary,male:bool,direction:int,track:Ro
 func bundled_suit() -> bool:
 	if riding or suit.Rider or suit.Mantle or suit.Armor!="armor00" or suit.Head!="helm00":
 		return false
-	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not preload("actors/equipment_glow.gd").enabled(glow))
+	return (suit.Weapon=="kongshou" and not armed) or (suit.Weapon=="danshoujian01" and not Presentation.glowing(glow))
 
 func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
-	if not gate.visible_frames(now,sprites,monsters,pending):
+	if not gate.visible_frames(now,stage,monsters,pending):
 		return false
-	if display[5]==0 and suit and not bundled_suit() and trip.path:
+	if display[5]==0 and suit and not bundled_suit() and trip.active():
 		if not gate.planned:
-			gate.directions = Motion.entry_headings(trip.entry_path(travel,terrain,map_id,hero),hero)
+			gate.directions = Motion.entry_headings(trip.first_steps(terrain,map_id,hero),hero)
 			gate.planned = true
 		if not gate.prepare(wardrobe,suit,not female,motion.tired):
 			return false
@@ -944,7 +948,7 @@ func advance_leader(now:int,dt:float):
 	if allow and not pad.intent.is_zero_approx():
 		motion.marker = Vector2.INF
 		casting.chasing = -1
-		if trip.path or trip.waiting_map!=-1:
+		if trip.active() or trip.transferring():
 			trip.stop()
 		if reached:
 			reached = 0
@@ -1039,7 +1043,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	step(minf(dt,0.1),dt)
 	# The 100 ms movement cap must not slow renderer waits.
 	glow_elapsed += dt
-	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones,terrain.side,motion.interpolating() or is_flying())
+	background.apply_opacity(local_actor,conditions.opacity,Time.get_ticks_msec(),hero,terrain.zones(),terrain.side(),motion.interpolating() or is_flying())
 	var view := get_viewport_rect().size
 	var anchor := (view/2+Vector2(0,44)).round()
 	var zoom := 300.0/clampf(display[2],150.0,450.0)
@@ -1053,13 +1057,13 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	var duration:float = clips[action].period*clips[action].count
 	if online and (action.ends_with("Run") or action.ends_with("Walk")):
 		duration = Motion.cycle_ms(speed)
-	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones,terrain.side,display[1],drop_pivots,dt)
+	loot.project(drops,items,icons,origin,area,focus,zoom,rating,Time.get_ticks_msec(),terrain.zones(),terrain.side(),display[1],drop_pivots,dt)
 	var points := magic_points() if magic.running or magic.motion or magic.auras else {}
 	var labels:Array = hits.advance(Time.get_ticks_msec(),origin,hero,players,creatures,fallen,turns)
 	var visible_players := advance_players(minf(dt,0.1),origin,area,dt)
 	if other_actions:
 		tick_other_actions(turns)
-	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones,terrain.side),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":labels,"players":visible_players,"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
+	state = {"viewport":viewport,"anchor":anchor,"target":sprite_index.marked,"role_headers":online and not trial.actors,"auras":effect_frames(points,display[11]==1,dt,display[8]==1),"magic":magic.advance(dt,points,terrain.zones(),terrain.side()),"tint":conditions.tint(),"outfit":suit_frame(action.ends_with("Run") or action.ends_with("Walk"),age/duration,dt),"loot":loot.labels,"display":display,"zoom":zoom,"cue":cue,"glow":glow,"hits":labels,"players":visible_players,"origin":origin,"area":area,"focus":focus,"hero":hero,"margin":margin,
 		"portrait":portrait,"title":title,"town":region().get("Name",""),"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"glow_elapsed":glow_elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
@@ -1078,11 +1082,11 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 	if online or motion.marker.is_finite():
 		if not ground.playback.has("key"):
 			ground.playback.key = magic.request(75,"Aura",0)
-		var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(ground.playback.key,{}),dt,terrain.zones,terrain.side)
+		var ring:Dictionary = ground.marker(motion.marker,magic.clips.get(ground.playback.key,{}),dt,terrain.zones(),terrain.side())
 		if ring:
 			state.auras.append(ring)
 	if sprite_index.marked>0:
-		state.selection = preload("actors/selection.gd").locate(
+		state.selection = preload("selection.gd").locate(
 			sprite_index.marked,origin,players,creatures,fallen,sprite_index.residents)
 	state.mounted = riding
 	state.lift = posture.lift
@@ -1096,8 +1100,8 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 
 func render(tiles:Dictionary) -> Dictionary:
 	terrain.render(tiles)
-	sprites.crowd.animate(sprites.onscreen,elapsed,display)
-	sprites.render(state)
+	stage.animate(elapsed,display)
+	stage.render(state)
 	var output := state.duplicate(true)
 	output.role_status = background.samples
 	output.voice_owner = background.samples.get(local_actor,{}).get("serial",0)
@@ -1133,18 +1137,27 @@ func change_region(data:Dictionary):
 	map_id = data.id
 	terrain.configure(data,region())
 
+func show_creatures():
+	for group in [creatures,fallen]:
+		for unit in group.values():
+			MonsterAction.show(unit)
+	stage.set_monsters(creatures,fallen)
+
 func actor_request(population:Dictionary) -> Dictionary:
-	sprites.crowd.replace(population)
-	sprites.crowd.orient(hero,Time.get_ticks_msec())
-	sprites.crowd.moving = creatures
-	sprites.crowd.fallen = fallen
-	sprites.crowd.portals.tick(Time.get_ticks_msec(),terrain.zones,terrain.side)
-	sprites.crowd.residents.sample(Time.get_ticks_msec(),terrain.zones,terrain.side)
-	sprites.collect_units(state.area,state.origin)
+	var now := Time.get_ticks_msec()
+	if stage.live() and population.has("units"):
+		stage.set_rows(population.units)
+		resident_opacity.replace(population.units,now)
+	stage.follow_hero(hero,now)
+	show_creatures()
+	stage.tick_gates(now,terrain.zones(),terrain.side())
+	resident_opacity.sample(now,terrain.zones(),terrain.side())
+	stage.set_looks(resident_opacity.looks())
+	stage.collect(state.area,state.origin)
 	if not display_queue.order.is_empty():
 		for peer in state.players:
 			peer.prefs = display_queue.settings(display_queue.PEER,peer.id,players[peer.id],display)
-		for entry in sprites.onscreen:
+		for entry in stage.onscreen():
 			if entry.portal:
 				continue
 			var id:int = entry.actor[0]
@@ -1152,10 +1165,15 @@ func actor_request(population:Dictionary) -> Dictionary:
 			var actors:Dictionary = (fallen if fallen.has(id) else creatures) if entry.hostile else residents
 			if actors.has(id):
 				entry.prefs = display_queue.settings(group,id,actors[id],display)
-	return sprites.crowd.next(sprites.onscreen,display)
+	for entry in stage.onscreen():
+		if entry.trail and entry.get("prefs",display)[7]!=0:
+			# Quái đang ẩn thì bỏ hẳn bóng, hiện lại giữa chừng cũng không vẽ tiếp.
+			creatures[entry.actor[0]].dash.stop_trail()
+			entry.trail = null
+	return stage.next_clip(display)
 
 func actor_ready(request:Dictionary,clip:Dictionary):
-	sprites.crowd.complete(request,clip)
+	stage.complete(request,clip)
 
 func take_movement() -> Dictionary:
 	var packet:Dictionary = motion.packet
@@ -1169,13 +1187,13 @@ func stand_for_transfer():
 	striking = false
 
 func portal(dt:float,level:int) -> Dictionary:
-	var gate:Dictionary = gates.poll(dt,hero,level,sprites.crowd.portals.active,tables.maps)
+	var gate:Dictionary = gates.poll(dt,hero,level,stage.gates(),tables.maps)
 	if gate.has("key"):
 		gate.attempt = trip.request_id(map_id,gate.map)
 		stand_for_transfer()
 	return gate
 
-const OtherActions = preload("actors/other_actions.gd")
+const OtherActions = preload("other_actions.gd")
 var other_actions := {}
 
 func queue_other_action(id:int,process:Dictionary,finish:Dictionary={}):
@@ -1198,14 +1216,14 @@ func tick_other_actions(turns:Variant=null):
 		if turns==null or turns.has(id):
 			other_actions[id].tick()
 
-var sprite_index = preload("actors/sprite_index.gd").new()
+var sprite_index = preload("sprite_index.gd").new()
 var creatures := {}
 var fallen := {}
 
 func release_actor(group:Dictionary,id:int):
 	if is_same(group,players):
 		background.remove(id)
-		sprites.shine.forget(id)
+		stage.forget_glow(id)
 		if group.get(id,{}).has("posture"):
 			group[id].posture.stop_trail()
 	if not group.has(id):
@@ -1228,7 +1246,7 @@ func release_actor(group:Dictionary,id:int):
 		casting.stop_quest()
 		casting.selected = -1
 
-const MonsterAction = preload("actors/monster_action.gd")
+const MonsterAction = preload("monster_action.gd")
 
 func sync_residents(session_data:Dictionary):
 	residents = session_data.get("residents",{})
@@ -1241,7 +1259,8 @@ func sync_residents(session_data:Dictionary):
 	if sprite_index.retired:
 		sprite_index.retire_effects(magic.auras,hits,other_actions)
 		for id in sprite_index.retired:
-			sprites.crowd.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
+			stage.retire_npc(id-sprite_index.NPC_BASE,sprite_index.retired[id])
+			resident_opacity.active.erase(id-sprite_index.NPC_BASE)
 	for mark in changes:
 		magic.aura(mark,0,session_data.rate)
 
@@ -1259,7 +1278,7 @@ func creature_step(session_data:Dictionary,dt:float):
 		release_actor(creatures,inserted)
 		release_actor(fallen,inserted)
 		if units.has(inserted):
-			sprites.crowd.respawn(inserted,units[inserted].get(11,0))
+			stage.respawn(inserted,units[inserted].get(11,0))
 	for id in creatures.keys():
 		if not units.has(id):
 			release_actor(creatures,id)
@@ -1283,7 +1302,7 @@ func creature_step(session_data:Dictionary,dt:float):
 		if not units.has(id) or units[id][9]>0:
 			release_actor(fallen,id)
 		else:
-			actor.opacity.sample(now,actor.point,terrain.zones,terrain.side)
+			actor.opacity.sample(now,actor.point,terrain.zones(),terrain.side())
 			actor.tint = actor.opacity.tint(actor.tint)
 			actor.phase = minf(1.0,actor.age/0.5)
 	for id in units:
@@ -1341,7 +1360,7 @@ func creature_step(session_data:Dictionary,dt:float):
 	for id in creatures:
 		var unit:Dictionary = creatures[id]
 		advance_creature(unit,units[id][13],dt,display_queue.due(id))
-		unit.conditions.opacity.sample(now,unit.point,terrain.zones,terrain.side,unit.motion.interpolating())
+		unit.conditions.opacity.sample(now,unit.point,terrain.zones(),terrain.side(),unit.motion.interpolating())
 		unit.tint = unit.conditions.tint()
 		if int(unit.point.x)==units[id][6] and int(unit.point.y)==units[id][7]:
 			continue
@@ -1458,7 +1477,7 @@ func apply_motion(events:Array,data:Dictionary={}):
 			hero = motion.resume(terrain,event)
 			camera.reset()
 		elif event.has("resident"):
-			sprites.crowd.residents.changes[event.resident] = event.concealed
+			resident_opacity.changes[event.resident] = event.concealed
 		elif event.has("concealed"):
 			conditions.opacity.concealed = event.concealed
 		elif event.has("condition"):
@@ -1485,11 +1504,11 @@ func stamina(vitals:Dictionary):
 	else:
 		motion.stamina(vitals.values[2],vitals.limits[2])
 
-const WorldClick = preload("input/world_click.gd")
+const WorldClick = preload("world_click.gd")
 var ground := preload("ground_press.gd").new()
 var role_touches := {}
 var players := {}
-var wardrobe = preload("actors/wardrobe.gd").new()
+var wardrobe = preload("wardrobe.gd").new()
 
 func update_player(event:Dictionary):
 	var id:int = event.peer
@@ -1542,14 +1561,14 @@ func update_player(event:Dictionary):
 				var skin := Presentation.wardrobe(visuals.parts,items,other.male,event.gear,event.mounted)
 				if other.has("skin") and other.skin!=skin and other.has("combat_pose"):
 					other.combat_pose.gear_changed()
-					sprites.shine.reload_at(id,other.combat_pose.reload_wait.frame)
+					stage.reload_glow(id,other.combat_pose.reload_wait.frame)
 				other.skin = skin
 				if event.has("forge") and visuals.has("glow"):
 					var category:int = items.get(str(event.gear[1]),{}).get("Category",-1)
 					other.glow = Presentation.style(visuals.glow,category,event.series,event.forge) if event.gear[1]>0 else {}
 				if not other.mounted and skin.Rider.is_empty() and skin.Mantle.is_empty() and skin.Armor=="armor00" and skin.Head=="helm00":
 					other.pose_set = {"kongshou":"Free","danshoujian01":"MeleeW"}.get(skin.Weapon,"")
-					if skin.Weapon=="danshoujian01" and preload("actors/equipment_glow.gd").enabled(other.get("glow",{})):
+					if skin.Weapon=="danshoujian01" and Presentation.glowing(other.get("glow",{})):
 						other.pose_set = ""
 		elif event.has("hp"):
 			if other.hp<=0 and event.get("refresh",false):
@@ -1591,11 +1610,10 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 		if combat_pose:
 			combat_pose.advance(dt if real_dt<0 else real_dt,other.hp>0,moving,other.get("mounted",false),
 				airborne or travel_action.seated,walk.facing,other.conditions.active.get(Conditions.HURT,0.0),prefs[6]==1,other.conditions.stunned(),due)
-		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones,terrain.side,moving or airborne)
+		background.apply_opacity(actor_id,other.conditions.opacity,now,other.point,terrain.zones(),terrain.side(),moving or airborne)
 		var where:Vector2 = origin+other.point*Vector2(1,-1)
 		if not area.has_point(where):
-			if sprites.shine.active.has(actor_id):
-				sprites.shine.outside(actor_id,other.get("glow",{}),prefs)
+			stage.keep_glow(actor_id,other.get("glow",{}),prefs)
 			continue
 		var stall:String = vendors.get(actor_id,"")
 		other.voice_hidden = prefs[6]==1
@@ -1707,9 +1725,8 @@ func quest_updates(events:Array,owner:=0,rate:=0.0) -> Array:
 	if events or (tracked and (tracker_level!=role_level or tracker_map!=map_id)):
 		tracker_level = role_level
 		tracker_map = map_id
-		var groups:Dictionary = travel.definitions.groups if travel else {}
 		tracked = preload("mini_tasks.gd").build(tasks,role_level,items,journal.get("names",{}),
-			tables.get("maps",{}),groups,map_id,markers)
+			tables.get("maps",{}),destinations,map_id,markers)
 	return notices
 
 var seeking := 0
@@ -1723,9 +1740,8 @@ var hunt = preload("hunt.gd").new()
 func book_detail(id:int) -> Dictionary:
 	var detail:Dictionary = tasks.detail(id,role_level,items,icons)
 	if detail:
-		var groups:Dictionary = travel.definitions.groups if travel else {}
 		detail.objective = preload("task_box.gd").objective(tasks,id,detail.done,
-			items,journal.get("names",{}),tables.maps,groups,map_id,markers)
+			items,journal.get("names",{}),tables.maps,destinations,map_id,markers)
 	return detail
 
 func follow_book(id:int) -> Dictionary:
@@ -1780,6 +1796,10 @@ func begin_objective(goal:Dictionary,id:int) -> Dictionary:
 			objective.db = task[1]
 	return navigate(goal.map,goal.id)
 
+# Các map của một nhóm nơi đến; nhóm không có thì coi như đã tới nơi.
+func village_maps(name:String) -> Array:
+	return trip.group(name) if destinations.get(name,{}).has("maps") else [map_id]
+
 func navigate(destination:int,npc:int) -> Dictionary:
 	merchant.stop()
 	trip.stop()
@@ -1787,7 +1807,7 @@ func navigate(destination:int,npc:int) -> Dictionary:
 	motion.cancel()
 	var goals:Array = [destination] if destination>0 else [map_id]
 	if destination<0:
-		goals = travel.definitions.groups.get(str(destination),{}).get("maps",[map_id])
+		goals = village_maps(str(destination))
 	if not conditions.steer_allowed():
 		return {"warning":"Bạn đang bị trạng thái khống chế, không thể di chuyển!"}
 	if not goals.any(func(member): return int(member)==map_id):
@@ -1797,11 +1817,11 @@ func navigate(destination:int,npc:int) -> Dictionary:
 	return approach_objective(npc)
 
 func travel_to_region(goals:Array,npc:int) -> Dictionary:
-	var started:Dictionary = trip.start(travel,inventory.entries,map_id,goals,npc)
+	var started:Dictionary = trip.start(inventory.entries,map_id,goals,npc)
 	if started:
 		return started
 	var names := PackedStringArray()
-	for member in trip.path:
+	for member in trip.path():
 		var label:String = tables.get("maps",{}).get(str(member),{}).get("Name",str(member))
 		names.append("[%s]"%label)
 	var first := progress({})
@@ -1838,7 +1858,7 @@ func take_drop(id:int) -> Dictionary:
 	return order
 
 func finding_path() -> bool:
-	return alive and online and not motion.path.is_empty() and (motion.navigating or seeking!=0 or not trip.path.is_empty())
+	return alive and online and not motion.path.is_empty() and (motion.navigating or seeking!=0 or trip.active())
 
 func combat_indicator() -> int:
 	if not online or not alive or frozen:
@@ -1870,7 +1890,7 @@ func auto_inventory(session:Dictionary,now:int) -> Dictionary:
 	var prefs:Dictionary = session.auto_config[2]
 	if merchant.start(now,prefs,session.goods,map_id,hero,session.get("role",-1)):
 		clear_hunt()
-		var goals:Array = travel.definitions.groups.get("-1",{}).get("maps",[map_id]) if travel else [map_id]
+		var goals := village_maps("-1")
 		if not goals.any(func(id): return int(id)==map_id):
 			return merchant_route(goals)
 		return merchant_action(now,session)
@@ -2048,14 +2068,14 @@ func quest_action(session:Dictionary,now:int) -> Dictionary:
 	return {}
 
 func progress(rejection:Dictionary,now:=Time.get_ticks_msec()/1000.0) -> Dictionary:
-	if trip.path.is_empty():
+	if not trip.active():
 		return {}
 	if not pad.intent.is_zero_approx() or (online and not alive):
 		trip.stop()
 		return {}
 	trip.rejected(map_id,rejection,now)
-	var action:Dictionary = trip.tick(travel,inventory,map_id,hero,not motion.path.is_empty() or striking,now)
-	if not trip.advancing:
+	var action:Dictionary = trip.tick(inventory.entries,map_id,hero,not motion.path.is_empty() or striking,now)
+	if not trip.advanced():
 		return action
 	if not merchant.active and (combat.mode or skill_buttons.mode):
 		combat.reset()
@@ -2171,8 +2191,8 @@ func approach_objective(code:int) -> Dictionary:
 func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 	if not seeking:
 		return {}
-	var crowd = sprites.crowd
-	if not alive or not online or not pad.intent.is_zero_approx() or quest_resident.interrupted(motion.path,crowd.generation):
+	var scene := stage.generation()
+	if not alive or not online or not pad.intent.is_zero_approx() or quest_resident.interrupted(motion.path,scene):
 		seeking = 0
 		quest_resident.reset()
 		return {}
@@ -2202,7 +2222,7 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 			objective.erase("farm_stopped")
 			reached = id
 		return {}
-	var result:Dictionary = quest_resident.lookup(crowd.units,wanted,hero,crowd.generation,objective.pickup,now)
+	var result:Dictionary = quest_resident.lookup(stage.rows(),wanted,hero,scene,objective.pickup,now)
 	if result.has("wait"):
 		seeking = wanted
 		return {}
@@ -2219,7 +2239,7 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 	if result.has("npc"):
 		if not conditions.action_allowed():
 			return {}
-		crowd.watch(result.npc,hero,now)
+		stage.watch(result.npc,hero,now)
 		return result
 	var goal:Vector2 = result.goal if terrain.walkable(result.goal) else result.fallback
 	if not terrain.walkable(goal):
@@ -2227,7 +2247,7 @@ func arrival(now:int=Time.get_ticks_msec(),selling:=false) -> Dictionary:
 	var route := walk_to(goal)
 	if route.has("path") and motion.path:
 		seeking = wanted
-		quest_resident.resume(result.approach,crowd.generation,motion.path.back())
+		quest_resident.resume(result.approach,scene,motion.path.back())
 	return route
 
 func describe_dialog(data:Dictionary) -> Dictionary:
@@ -2294,8 +2314,8 @@ func navigate_link(id:int,point:Vector2) -> Dictionary:
 	if id==map_id:
 		return navigate_here(id,point)
 	var result := navigate_map(id)
-	if not trip.path.is_empty():
-		trip.target = point
+	if trip.active():
+		trip.set_target(point)
 	return result
 
 func navigate_map(id:int) -> Dictionary:
@@ -2381,13 +2401,13 @@ func confirm_fight(intent:Dictionary) -> Dictionary:
 		"highlights":[[intent.name,"0acaff","Xác nhận tuyên chiến với ".length()],[change,"00ff00"]]}
 
 func merchant_route(goals:Array) -> Dictionary:
-	var result:Dictionary = trip.start(travel,inventory.entries,map_id,goals,0)
+	var result:Dictionary = trip.start(inventory.entries,map_id,goals,0)
 	if result.has("warning"):
 		merchant.stop()
 	return result
 
 func merchant_action(now:int,session:Dictionary) -> Dictionary:
-	if trip.path or motion.path or striking or casting.waiting:
+	if trip.active() or motion.path or striking or casting.waiting:
 		return {}
 	var prefs:Dictionary = session.auto_config[2]
 	if not prefs[8] and not merchant.returning:
@@ -2447,7 +2467,7 @@ func effect_opacity(dead:Dictionary={}) -> Dictionary:
 				if is_same(players.get(id),actor) and actor.hp<=0:
 					dead[id] = actor.point
 			elif actor:
-				owners[id] = sprites.crowd.residents.tint(actor[1]).a
+				owners[id] = resident_opacity.tint(actor[1]).a
 	return owners
 
 func magic_points() -> Dictionary:

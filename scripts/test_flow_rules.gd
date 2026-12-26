@@ -40,9 +40,9 @@ func check_boxes():
 	root.add_child(local_box)
 	preload("res://tests/client_dialog.gd").check(local_box,preload("res://src/flow/client_dialog.gd"))
 	local_box.free()
-	preload("res://tests/stance_request.gd").check(root,preload("res://src/game/field.gd").new(),preload("res://src/infra/network/driver/session.gd").new(),preload("res://src/infra/network/driver/proto.gd"),preload("res://src/game/stance.gd"),preload("res://src/infra/network/driver/posture.gd"))
+	preload("res://tests/stance_request.gd").check(root,preload("res://src/game/field.gd").new(),preload("res://src/infra/network/driver.gd").new(),preload("res://src/infra/network/proto.gd"),preload("res://src/game/stance.gd"),preload("res://src/infra/network/posture.gd"))
 	preload("res://tests/system_settings.gd").run(root,preload("res://src/ui/settings.gd").new(),Preferences,preload("res://src/flow/session_rules.gd").new())
-	var form = preload("res://src/ui/account/login/form.gd").new()
+	var form = preload("res://src/ui/account/form.gd").new()
 	root.add_child(form)
 	form.display("guest",[])
 	preload("res://tests/creation_skin.gd").check_validation(form,preload("res://src/flow/session_rules.gd").new(),preload("res://src/flow/client_dialog.gd"))
@@ -52,22 +52,22 @@ func check_login():
 	await preload("res://tests/sign_in.gd").run(root,preload("res://src/infra/network/session.gd"),
 		Check.SignInTransport,preload("res://src/flow/client_dialog.gd"))
 	preload("res://tests/server_list.gd").run(root,preload("res://src/infra/network/session.gd"),
-		Check.LoginDirectory,preload("res://src/ui/account/login/servers.gd"),preload("res://src/flow/client_dialog.gd"))
+		Check.LoginDirectory,preload("res://src/ui/account/servers.gd"),preload("res://src/flow/client_dialog.gd"))
 	preload("res://tests/play_refusal.gd").run(root,preload("res://src/infra/network/session.gd"),Check.SwitchSession,
-		preload("res://src/flow/client_dialog.gd"),preload("res://src/infra/network/driver/proto.gd"),
+		preload("res://src/flow/client_dialog.gd"),preload("res://src/infra/network/proto.gd"),
 		preload("res://tests/server_switch.gd"),preload("res://tests/social_wire.gd"))
 	preload("res://tests/role_manager.gd").run(root,preload("res://src/infra/network/session.gd"),Check.CreationSession,
-		preload("res://src/ui/account/login/form.gd"),preload("res://src/flow/session_rules.gd"),preload("res://src/infra/network/driver/proto.gd"))
+		preload("res://src/ui/account/form.gd"),preload("res://src/flow/session_rules.gd"),preload("res://src/infra/network/proto.gd"))
 	var roles = preload("res://src/infra/network/session.gd").new()
 	roles.driver.free()
 	roles.driver = Check.CreationSession.new()
 	root.add_child(roles)
-	preload("res://tests/role_gate.gd").check(roles,preload("res://src/infra/network/driver/proto.gd"),preload("res://src/flow/session_rules.gd").new())
+	preload("res://tests/role_gate.gd").check(roles,preload("res://src/infra/network/proto.gd"),preload("res://src/flow/session_rules.gd").new())
 	roles.free()
 
 func check_access():
 	var access = preload("res://src/flow/access.gd").new()
-	var dialog = preload("res://src/ui/account/login/access.gd").new()
+	var dialog = preload("res://src/ui/account/access.gd").new()
 	root.add_child(dialog)
 	dialog.layout(Vector2(1280,720))
 	dialog.open("register")
@@ -127,7 +127,7 @@ func compare_validation(path:String):
 		assert(Rules.number(row.text)==row.number,str(count))
 		assert(Rules.email(row.text)==row.email,str(count))
 		assert(preload("res://src/ui/text_input.gd").normalize(row.text)==row.normalized,str(count))
-		assert(preload("res://src/infra/network/driver/group_name.gd").has_word(row.text)==row.word,str(count))
+		assert(preload("res://src/infra/network/group_name.gd").has_word(row.text)==row.word,str(count))
 		assert(formatted.plain("<i>"+row.text+"</i>")==row.plain,str(count))
 		var settings:String = row.text+"|100|300|0|0|0|0|0|0|0|0|0|0|0|1"
 		assert(preload("res://src/game/display.gd").load_values(settings,true)[0]==row.volume,str(count))
@@ -145,7 +145,7 @@ func compare_validation(path:String):
 func check_creation():
 	var driver = Check.CreationSession.new()
 	var flow = preload("res://src/flow/session_rules.gd").new()
-	var form = preload("res://src/ui/account/login/form.gd").new()
+	var form = preload("res://src/ui/account/form.gd").new()
 	var field = preload("res://src/game/field.gd").new()
 	field.tables = {"maps":{"6":{"Name":"A"},"7":{"Name":"B"}}}
 	root.add_child(form)

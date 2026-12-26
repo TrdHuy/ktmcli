@@ -110,7 +110,7 @@ func receive(surface:Surface):
 			field.interrupt_activity()
 	wanted.entrance = {}
 	if session.phase in ["loading_region","entering"] and session.loading.has("region"):
-		wanted.entrance = field.terrain.layers.entrance(session.loading.region,session.loading.spawn,
+		wanted.entrance = field.terrain.entrance(session.loading.region,session.loading.spawn,
 			surface.view,field.display[2])
 
 func change_phase():
@@ -281,7 +281,7 @@ func move(delta:float,surface:Surface) -> Wanted:
 	if not desk.watching:
 		arrive()
 	wanted.map_id = field.map_id
-	wanted.slots = field.terrain.layers.slots
+	wanted.slots = field.terrain.slots()
 	wanted.margin = field.state.get("margin_tiles",[])
 	return wanted
 
@@ -310,16 +310,16 @@ func arrive():
 func draw(tiles:Dictionary) -> Scene:
 	var session := desk.session
 	var playing := desk.playing()
-	var crowd = field.sprites.crowd
+	var stage = field.stage
 	field.terrain.render(tiles)
-	crowd.animate(field.sprites.onscreen,field.elapsed,field.display)
-	field.sprites.render(field.state)
+	stage.animate(field.elapsed,field.display)
+	stage.render(field.state)
 	# Bản riêng ở lớp ngoài, các danh sách bên trong dùng chung với cảnh.
 	var state:Dictionary = field.state.duplicate()
 	state.role_status = field.background.samples
 	state.voice_owner = field.background.samples.get(field.local_actor,{}).get("serial",0)
 	state.skill_sounds = field.magic.sounds
-	state.voices = crowd.sounds(field.sprites.onscreen,state.elapsed)
+	state.voices = stage.sounds(state.elapsed)
 	state.progress = progress
 	state.bar = field.quick_slots(session.learned,session.now) if playing else []
 	state.aura = field.quick_aura(desk.context.aura) if playing else {}
@@ -338,18 +338,18 @@ func draw(tiles:Dictionary) -> Scene:
 	var maps:Dictionary = field.tables.get("maps",{}).get(str(field.map_id),{})
 	scene.role_rows = RoleHeaders.project(state,session,field.tables.get("titles",{}),rules.get("AllowPK",false),
 		field.tables.get("offices",[]),field.tables.get("mantles",[]))
-	scene.radar = Radar.project(state,session,crowd.portals.active,maps.get("ShowMiniMap",false),rules.get("AllowPK",false),field.creatures)
+	scene.radar = Radar.project(state,session,stage.gates(),maps.get("ShowMiniMap",false),rules.get("AllowPK",false),field.creatures)
 	state.radar_debug = scene.radar.get("world_position","")
 	scene.state = state
 	scene.muted = field.frozen
 	scene.can_act = field.alive and field.conditions.action_allowed()
-	scene.generation = crowd.generation
-	scene.actors = field.sprites.onscreen
-	scene.clips = crowd.clips
+	scene.generation = stage.generation()
+	scene.actors = stage.onscreen()
+	scene.clips = stage.clips()
 	scene.vendors = field.vendors
 	scene.own_stall = field.own_stall
-	scene.map_tiles = field.terrain.tiles
-	scene.map_positions = field.terrain.positions
+	scene.map_tiles = field.terrain.tiles()
+	scene.map_positions = field.terrain.positions()
 	scene.path = field.motion.path
 	if field.online and maps.get("ShowMiniMap",false):
 		scene.map_point = state.get("map_point")

@@ -38,7 +38,7 @@ func sample(scene:String,frame:int,active:Array,playing:bool,role:Dictionary,poi
 		"x":int(point.x),"y":int(point.y),"hp":role.get(16,0),"mp":role.get(18,0),
 		"money":role.get(7,0),"boundMoney":role.get(41,0),"experience":role.get(9,0),"items":items}
 
-func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:Dictionary):
+func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:Dictionary,buffers:Dictionary):
 	if not available():
 		return
 	var bridge = Engine.get_singleton("JavaScriptBridge")
@@ -46,7 +46,7 @@ func publish(scene:String,ids:Array,online:bool,point:Vector2,phase:String,role:
 		return
 	var state := sample(scene,Engine.get_process_frames(),ids,online and phase=="playing",
 		role,point if online else Vector2.ZERO)
-	state.merge(preload("content/browser_buffers.gd").snapshot())
+	state.merge(buffers)
 	state.merge(extra)
 	var window = bridge.get_interface("window")
 	window.__ktmObservation = bridge.get_interface("JSON").parse(JSON.stringify(state))

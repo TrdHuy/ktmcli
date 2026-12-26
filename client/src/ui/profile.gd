@@ -2,7 +2,7 @@ extends Control
 
 const PK = preload("pk_modes.gd")
 var points := Button.new()
-const RolePart = preload("hud/meters.gd")
+const RolePart = preload("meters.gd")
 var portrait_hit := Button.new()
 var avatar = preload("role_avatar.gd").new()
 var mode := Button.new()

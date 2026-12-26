@@ -2,16 +2,16 @@ extends SceneTree
 
 # Sit and flight postures, debug marks, people lookups and hotkey uploads
 # from ktmcore state/scene against the GDScript originals on seeded packets.
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Posture = preload("res://src/infra/network/driver/posture.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Posture = preload("res://src/infra/network/posture.gd")
 const PostureOld = preload("../out/baseline/infra/network/driver/posture.gd")
-const Marks = preload("res://src/infra/network/driver/scene_marks.gd")
+const Marks = preload("res://src/infra/network/scene_marks.gd")
 const MarksOld = preload("../out/baseline/infra/network/driver/scene_marks.gd")
-const OtherRoles = preload("res://src/infra/network/driver/other_roles.gd")
+const OtherRoles = preload("res://src/infra/network/other_roles.gd")
 const OtherRolesOld = preload("../out/baseline/infra/network/driver/other_roles.gd")
-const Hotkeys = preload("res://src/infra/network/driver/hotkeys.gd")
+const Hotkeys = preload("res://src/infra/network/hotkeys.gd")
 const HotkeysOld = preload("../out/baseline/infra/network/driver/hotkeys.gd")
-const Entity = preload("res://src/infra/network/driver/entity.gd")
+const Entity = preload("res://src/infra/network/entity.gd")
 const EntityOld = preload("../out/baseline/infra/network/driver/entity.gd")
 const RUNS := 3000
 

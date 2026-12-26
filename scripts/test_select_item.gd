@@ -43,5 +43,5 @@ func verify():
 	assert(not popup.visible and not menu.drain())
 	menu.free()
 	preload("res://tests/quick_items.gd").run(root,preload("res://src/game/quick_items.gd"),preload("res://src/ui/quick_items.gd"))
-	preload("res://tests/token_shop.gd").run(root,preload("res://src/ui/tokens.gd"),preload("res://src/game/shop.gd"),preload("res://src/infra/network/driver/shop.gd"),preload("res://src/infra/network/driver/proto.gd"))
+	preload("res://tests/token_shop.gd").run(root,preload("res://src/ui/tokens.gd"),preload("res://src/game/shop.gd"),preload("res://src/infra/network/shop.gd"),preload("res://src/infra/network/proto.gd"))
 	print("PASS selection strip, scrolling, exact item, empty refresh, cancel and coupons")

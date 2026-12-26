@@ -1,6 +1,6 @@
 extends TextureRect
 
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 var heading := RichTextLabel.new()
 var body := RichTextLabel.new()
 var accept := TextureButton.new()

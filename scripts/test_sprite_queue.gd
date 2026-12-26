@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Field = preload("res://src/game/field.gd")
-const Driver = preload("res://src/infra/network/driver/session.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Wire = preload("res://tests/social_wire.gd")
 const Spells = preload("res://src/game/spells.gd")
 const STUN := {2:6,3:2.0,4:1}

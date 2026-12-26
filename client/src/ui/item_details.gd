@@ -151,7 +151,7 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	for row in data.lines:
 		content.push_color(Color(row[1]))
 		if row.size()>2:
-			content.append_text(preload("hud/markup.gd").colors(row[2])+"\n")
+			content.append_text(preload("markup.gd").colors(row[2])+"\n")
 		else:
 			content.add_text(row[0]+"\n")
 		content.pop()

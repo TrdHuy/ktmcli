@@ -50,7 +50,7 @@ def main():
         root = Path(tmp) / "project"
         site = Path(tmp) / "site"
         site.mkdir()
-        folder = Path("src/infra/network/driver")
+        folder = Path("src/infra/network")
         (root / folder).mkdir(parents=True)
         for name in ["browser_link", "link", "timing"]:
             shutil.copy(HERE.parent / "client" / folder / (name + ".gd"), root / folder)

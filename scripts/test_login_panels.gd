@@ -38,7 +38,7 @@ func verify():
 	ui.layout(Vector2(1280,720))
 	await process_frame
 	var access = ui.access
-	var form = ui.form
+	var form = ui.form.form
 	assert(form.user.max_length==0 and form.password.secret)
 	assert(form.sign_in.get_global_rect().get_center().distance_to(Vector2(960,702)/1.5)<1)
 	for pair in [[545,812,"register"],[656,661,"recover"]]:

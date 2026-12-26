@@ -1,6 +1,6 @@
 extends ColorRect
 
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const ItemBox = preload("item_box.gd")
 var textures := {}
 var frame := Panel.new()

@@ -1,36 +1,43 @@
 extends SceneTree
 
 # Exercise the real input dispatch without contacting a server.
-class Scene extends "legacy_main.gd":
+class Scene extends "parts/client_scene.gd":
 	var orders := []
 
 	func _ready():
-		add_child(infra)
-		add_child(post)
-		post.world.add_child(game)
-		add_child(ui)
-		started = true
-		ui.in_scene = true
-		game.online = true
-		game.alive = true
-		game.display[6] = 0
+		super()
+		view.in_scene = true
+		field.online = true
+		field.alive = true
+		field.display[6] = 0
+		ui.state.size = get_viewport().get_visible_rect().size
 
-	func _process(_delta):
-		pass
+	# Radar, nút, biểu tượng trạng thái và cần điều khiển.
+	func covered(point:Vector2) -> bool:
+		return ui.actions().hit(point).where!=Ui.Hit.Where.WORLD \
+			or field.pad.over_controls(point,ui.state.size,field.pad_margin)
 
-	func process_vendor(order:Dictionary):
-		if order:
-			orders.append(order)
-
-	func touch(index:int,pressed:bool,point:Vector2,cancel:=false,handled:=false):
+	func tap(index:int,pressed:bool,point:Vector2,cancel:=false,handled:=false):
 		var event := InputEventScreenTouch.new()
 		event.index = index
 		event.position = point
 		event.pressed = pressed
 		event.canceled = cancel
+		# handled: một bảng của ui nằm trên điểm chạm và nuốt sự kiện.
+		var cover := Control.new()
+		cover.size = get_viewport().get_visible_rect().size
+		if handled:
+			view.layers.add_ui(cover)
+		ui._input(event)
 		_input(event)
-		if not handled:
+		if handled:
+			release_press()
+		else:
 			_unhandled_input(event)
+		cover.free()
+		for order in game.controls().take_orders():
+			if order.op=="stall":
+				orders.append({"seller":order.data.id})
 
 func _initialize():
 	call_deferred("verify")
@@ -38,46 +45,46 @@ func _initialize():
 func check_folded_radar():
 	var scene := Scene.new()
 	root.add_child(scene)
-	var game = scene.game
+	var game = scene.field
 	var view := root.get_visible_rect().size
 	var point := Vector2(view.x/2+40,48)
-	var radar = scene.ui.radar
+	var radar = scene.view.radar
 	radar.show()
 	radar.place(view/2)
-	assert(scene.over_world_controls(point))
+	assert(scene.covered(point))
 	radar.toggle()
 	radar.clock_ms += radar.DURATION_MS
 	radar.place(view/2)
-	assert(not scene.over_world_controls(point))
-	game.sprites.crowd.reset(true,{})
-	game.sprites.onscreen.append({"actor":[21,42,true],"pos":game.to_local(point)+Vector2(0,50),"hostile":true})
-	scene.monster_pick.tick(game,{21:{9:100,17:1}},0.0)
-	scene.touch(0,true,point)
-	assert(scene.monster_pick.touches.has(0))
+	assert(not scene.covered(point))
+	game.stage.sprites.crowd.reset(true,{})
+	game.stage.sprites.onscreen.append({"actor":[21,42,true],"pos":game.to_local(point)+Vector2(0,50),"hostile":true})
+	scene.game.world.targets.pick.tick(game,{21:{9:100,17:1}},0.0)
+	scene.tap(0,true,point)
+	assert(scene.game.world.targets.pick.touches.has(0))
 	radar.toggle()
 	radar.clock_ms += radar.DURATION_MS
 	radar.place(view/2)
-	scene.touch(0,false,point)
-	assert(not scene.monster_pick.touches and scene.monster_pick.attacking==-1)
+	scene.tap(0,false,point)
+	assert(not scene.game.world.targets.pick.touches and scene.game.world.targets.pick.attacking==-1)
 	radar.toggle()
 	radar.clock_ms += radar.DURATION_MS
 	radar.place(view/2)
-	scene.touch(0,true,point)
-	scene.touch(0,false,point)
-	assert(scene.monster_pick.attacking==21)
+	scene.tap(0,true,point)
+	scene.tap(0,false,point)
+	assert(scene.game.world.targets.pick.attacking==21)
 	scene.free()
 	print("PASS monster press after folding the minimap and release over restored UI")
 
 func verify():
 	check_folded_radar()
-	const Click = preload("res://src/game/input/world_click.gd")
+	const Click = preload("res://src/game/world_click.gd")
 	var scene := Scene.new()
 	root.add_child(scene)
-	scene.ui.local_map.show()
-	assert(not scene.ui.mount.visible and not scene.ui.auto_panel.launch.visible)
-	scene.ui.local_map.dismiss()
-	assert(scene.ui.mount.visible and scene.ui.auto_panel.launch.visible)
-	var game = scene.game
+	scene.view.local_map.show()
+	assert(not scene.view.mount.visible and not scene.view.auto_panel.launch.visible)
+	scene.view.local_map.dismiss()
+	assert(scene.view.mount.visible and scene.view.auto_panel.launch.visible)
+	var game = scene.field
 	check_ground(scene)
 	check_lock(game)
 	game.local_actor = 12
@@ -98,81 +105,81 @@ func verify():
 	game.state.players.pop_back()
 	game.vendors[11] = "Shop"
 	game.casting.selected = 21
-	scene.monster_pick.attacking = 21
+	scene.game.world.targets.pick.attacking = 21
 	# A tap on the ground queues a delayed move. Selecting a role before
 	# that callback runs must keep the new target, even on a slow frame.
 	game.state.origin = Vector2.ZERO
 	var floor_at:Vector2 = game.to_global(Vector2(268,310))
-	scene.touch(0,true,floor_at)
-	scene.touch(0,false,floor_at)
+	scene.tap(0,true,floor_at)
+	scene.tap(0,false,floor_at)
 	assert(game.ground.pending.size()==1)
 	var due:int = game.ground.pending[0].due
-	scene.touch(0,true,first)
+	scene.tap(0,true,first)
 	assert(game.role_touches.has(0) and game.casting.selected==21 and game.relations.target==0)
-	scene.touch(1,true,second)
+	scene.tap(1,true,second)
 	assert(scene.orders.is_empty())
-	scene.touch(0,false,first)
-	assert(game.relations.target==10 and game.casting.selected==10 and game.auto_target.last==10 and scene.monster_pick.attacking==-1)
-	assert(scene.ui.nearby.age==0.2 and scene.orders.is_empty())
+	scene.tap(0,false,first)
+	assert(game.relations.target==10 and game.casting.selected==10 and game.auto_target.last==10 and scene.game.world.targets.pick.attacking==-1)
+	assert(scene.game.world.targets.age==0.2 and scene.orders.is_empty())
 	assert(game.check_ground(due+150,false).is_empty())
 	assert(game.sprite_index.marked==10 and game.relations.target==10 and not game.ground.pending)
-	scene.touch(1,false,second)
+	scene.tap(1,false,second)
 	assert(game.relations.target==11 and game.casting.selected==-1 and game.auto_target.last==-1 and scene.orders==[{"seller":11}])
-	scene.touch(1,false,second)
+	scene.tap(1,false,second)
 	assert(scene.orders.size()==1)
-	scene.touch(0,true,first)
-	scene.touch(0,false,second)
-	scene.touch(0,true,first)
-	scene.touch(0,false,first,true)
-	scene.touch(0,true,first)
+	scene.tap(0,true,first)
+	scene.tap(0,false,second)
+	scene.tap(0,true,first)
+	scene.tap(0,false,first,true)
+	scene.tap(0,true,first)
 	game.players[10] = game.players[10].duplicate()
-	scene.touch(0,false,first)
-	scene.touch(0,true,first)
+	scene.tap(0,false,first)
+	scene.tap(0,true,first)
 	game.display[6] = 1
-	scene.touch(0,false,first)
+	scene.tap(0,false,first)
 	assert(game.relations.target==10 and game.casting.selected==10)
 	game.state.players[1].prefs = game.display.duplicate()
-	scene.touch(0,true,second)
-	scene.touch(0,false,second)
+	scene.tap(0,true,second)
+	scene.tap(0,false,second)
 	assert(game.relations.target==11 and scene.orders.size()==2)
 	game.state.players[1].erase("prefs")
 	game.display[6] = 0
-	scene.touch(0,true,first)
-	scene.ui.hud.skill_bar.cells = [[first,3]]
-	scene.touch(0,false,first)
-	scene.ui.hud.skill_bar.cells = []
-	scene.touch(0,true,first)
-	scene.touch(0,false,first,false,true)
-	scene.touch(0,true,first,false,true)
-	scene.touch(0,false,first)
+	scene.tap(0,true,first)
+	scene.view.hud.skill_bar.cells = [[first,3]]
+	scene.tap(0,false,first)
+	scene.view.hud.skill_bar.cells = []
+	scene.tap(0,true,first)
+	scene.tap(0,false,first,false,true)
+	scene.tap(0,true,first,false,true)
+	scene.tap(0,false,first)
 	assert(scene.orders.size()==2 and game.relations.target==11)
 	var pad_point := Vector2(50,root.get_visible_rect().size.y-60)
 	game.state.players[0].pos = game.to_local(pad_point)+Vector2(0,50)
 	assert(game.role_at(pad_point)==10)
 	var view := root.get_visible_rect().size
 	assert(game.pad.presentation(view).get("alpha")==0.3)
-	scene.touch(2,true,pad_point)
+	scene.tap(2,true,pad_point)
 	assert(game.pad.presentation(view).alpha==1.0)
-	scene.touch(3,false,pad_point)
+	scene.tap(3,false,pad_point)
 	assert(game.pad.presentation(view).alpha==1.0)
 	assert(game.pad.owner_finger==2 and not game.role_touches.has(2))
-	scene.touch(2,false,pad_point)
+	scene.tap(2,false,pad_point)
 	assert(game.pad.presentation(view).alpha==0.3)
 	assert(game.pad.owner_finger==-1 and game.relations.target==11)
 	game.state.players[0].pos = a
-	scene.touch(0,true,first)
+	scene.tap(0,true,first)
 	game.state.players[0].pos += Vector2(130,0)
-	scene.touch(0,false,first)
+	scene.tap(0,false,first)
 	assert(game.relations.target==11)
 	game.state.players[0].pos = a
-	scene.touch(0,true,first)
+	scene.tap(0,true,first)
 	scene._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	scene.touch(0,false,first)
+	scene.tap(0,false,first)
 	assert(game.relations.target==11)
 	game.players[10].hp = 0
 	assert(game.role_at(first)==-1)
 	game.players[10].hp = 1
-	scene.touch(0,true,first)
+	scene.tap(0,true,first)
 	game.session({"phase":"loading_region"})
 	assert(game.role_touches.is_empty())
 	check_target_identity(scene)
@@ -183,31 +190,31 @@ func verify():
 	quit()
 
 func check_ground(scene):
-	var game = scene.game
+	var game = scene.field
 	game.position = Vector2(10,15)
 	game.scale = Vector2(1.25,1.25)
 	game.hero = Vector2(100,100)
 	game.state = {"origin":Vector2(320,500)}
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	var point:Vector2 = game.to_global(Vector2(520,300))
-	scene.touch(0,true,point,false,true)
-	scene.touch(1,true,point)
-	scene.touch(1,false,point)
-	scene.touch(0,false,point,false,true)
+	scene.tap(0,true,point,false,true)
+	scene.tap(1,true,point)
+	scene.tap(1,false,point)
+	scene.tap(0,false,point,false,true)
 	assert(not game.ground.pending)
-	scene.touch(0,true,point)
-	scene.touch(0,false,point,true)
+	scene.tap(0,true,point)
+	scene.tap(0,false,point,true)
 	assert(not game.ground.pending)
-	scene.touch(0,true,point)
-	scene.touch(0,false,point)
+	scene.tap(0,true,point)
+	scene.tap(0,false,point)
 	scene._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert(not game.ground.pending)
-	scene.touch(0,true,point)
-	scene.touch(0,false,point)
+	scene.tap(0,true,point)
+	scene.tap(0,false,point)
 	assert(game.ground.pending.size()==1)
 	var due:int = game.ground.pending[0].due
 	game.sprite_index.marked = 13
@@ -216,16 +223,16 @@ func check_ground(scene):
 	assert(game.sprite_index.marked==0)
 	assert(move.origin==Vector2i(100,100) and move.target==Vector2i(200,200))
 	assert(game.motion.path.back()==Vector2(200,200))
-	game.terrain.zones[330] = 1
+	game.terrain.grid.zones[330] = 1
 	var clip := {"frames":[[1],[2]],"image":null}
-	assert(not game.ground.marker(Vector2.INF,clip,0.75,game.terrain.zones,32))
-	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.1,game.terrain.zones,32)
+	assert(not game.ground.marker(Vector2.INF,clip,0.75,game.terrain.grid.zones,32))
+	var ring:Dictionary = game.ground.marker(game.motion.marker,clip,0.1,game.terrain.grid.zones,32)
 	assert(ring.rect==[2] and ring.scale==0.5 and ring.tint.a==0.5)
 	game.motion.cancel()
 	assert(not game.motion.marker.is_finite())
 	for reason in ["rate","stall","attack","animation","transition"]:
-		scene.touch(0,true,point)
-		scene.touch(0,false,point)
+		scene.tap(0,true,point)
+		scene.tap(0,false,point)
 		var next:int = game.ground.pending.front().due
 		if reason=="rate":
 			game.ground.last = next-99
@@ -306,40 +313,53 @@ func check_lock(game):
 	game.pad.clear_motion()
 	assert(game.joystick_notice()=="")
 
+# Một nhịp quét của game rồi khung mục tiêu của ui.
+func refresh(scene,data:Dictionary,delta:float):
+	scene.frame.world.nearby = data.nearby
+	scene.frame.world.bot_headers = data.bot_headers
+	scene.frame.hero.auto_config = data.auto_config
+	scene.game.desk.read(scene.frame)
+	scene.view.nearby.age += delta
+	scene.game.world.targets.scan(delta)
+	var picture := preload("res://src/ui/contract/scene.gd").new()
+	picture.target_role = scene.field.relations.target
+	scene.ui.state.target_role = picture.target_role
+	scene.ui.window.show_target(picture)
+
 func check_target_identity(scene):
-	var game = scene.game
-	var panel = scene.ui.nearby
+	var game = scene.field
+	var panel = scene.view.nearby
 	panel.show()
 	panel.launch.show()
-	scene.ui.people.show()
-	scene.flow.phase = "playing"
+	scene.view.people.show()
+	scene.enter_phase("playing")
 	game.visuals = {"factions":{}}
 	var peer := {1:41,2:"Guest",4:1,5:10,16:2,17:9}
 	var bot := {1:47,2:"Helper",4:2,5:15,16:4,17:5}
 	var data := {"nearby":{41:peer},"bot_headers":{47:bot},"auto_config":{}}
 	game.nearby_ids = data.nearby
-	scene.focus_role(41)
+	scene.game.world.targets.focus(41)
 	assert(game.sprite_index.marked==41)
-	scene.refresh_nearby(data,0.01)
+	refresh(scene,data,0.01)
 	var avatar = panel.target.avatar
 	avatar.button_down.emit()
 	avatar.pressed.emit()
 	var intent = panel.events.pop_front()
-	assert(scene.flow.decide(intent)=="people")
-	scene.handle(intent)
-	assert(scene.ui.people.panel.visible and scene.ui.people.selected_id==41)
-	scene.ui.people.choose("close",{})
+	assert(scene.flow.decide(intent.op,intent).op=="people")
+	scene.act(intent)
+	assert(scene.view.people.panel.visible and scene.view.people.selected_id==41)
+	scene.view.people.choose("close",{})
 	data.nearby[41] = peer.duplicate()
-	scene.handle(intent)
-	assert(not scene.ui.people.panel.visible)
-	scene.focus_role(47)
-	scene.refresh_nearby(data,0.01)
+	scene.act(intent)
+	assert(not scene.view.people.panel.visible)
+	scene.game.world.targets.focus(47)
+	refresh(scene,data,0.01)
 	assert(panel.target.bot and panel.target.role==47 and avatar.disabled)
-	scene.handle(intent)
-	assert(not scene.ui.people.panel.visible)
+	scene.act(intent)
+	assert(not scene.view.people.panel.visible)
 	data.bot_headers.clear()
-	scene.refresh_nearby(data,0.19)
+	refresh(scene,data,0.19)
 	assert(panel.target.visible and game.relations.target==47)
-	scene.refresh_nearby(data,0.02)
+	refresh(scene,data,0.02)
 	assert(not panel.target.visible and game.relations.target==0)
 	print("PASS typed target, browse routing, stale role handoff and 200ms bot expiry")

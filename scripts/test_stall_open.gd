@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Driver = preload("res://src/infra/network/driver/session.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 const Packet = preload("res://tests/social_wire.gd")
 const Shop = preload("res://src/game/shop.gd")
 const PanelUI = preload("res://src/ui/stalls.gd")

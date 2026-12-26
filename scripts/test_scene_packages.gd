@@ -83,8 +83,10 @@ func check_parts(source:Transfer):
 func check():
 	var scene := Harness.Scene.new()
 	var source := Transfer.new()
-	scene.infra.content.free()
-	scene.infra.content = source
+	var library = scene.infra.services.library
+	library.packs.free()
+	library.packs = source
+	library.add_child(source)
 	root.add_child(scene)
 	var replies := []
 	source.results = [false]
@@ -97,27 +99,27 @@ func check():
 		obtain(source,"shirt",replies)
 	obtain(source,"boots",replies)
 	assert(source.calls==["native","shirt","boots"] and not replies)
-	var dialog = scene.ui.client_dialog
-	scene.ui.cover.show()
-	scene.show_scene_retry("playing")
-	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null)
+	var dialog = scene.view.client_dialog
+	scene.view.cover.show()
+	scene.enter_phase("playing")
+	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null,str([dialog.visible,dialog.current,scene.infra.content().failed_pack()]))
 	var initial:Dictionary = dialog.current.ok
-	scene.handle({"op":"retry_scene_pack","serial":0})
+	scene.act({"op":"retry_scene_pack","serial":0})
 	assert(source.calls.size()==3)
 	dialog.reply(true)
-	var events:Array = scene.ui.drain()
+	var events:Array = scene.view.drain()
 	assert(events.has(initial))
-	scene.handle(initial)
+	scene.act(initial)
 	assert(source.calls.size()==4 and not replies)
-	scene.show_scene_retry("playing")
+	scene.enter_phase("playing")
 	assert(dialog.current.ok.serial!=initial.serial)
-	scene.handle(initial)
+	scene.act(initial)
 	assert(source.calls.size()==4)
-	scene.handle(dialog.current.ok)
-	scene.show_scene_retry("playing")
+	scene.act(dialog.current.ok)
+	scene.enter_phase("playing")
 	assert(replies==[["boots",true]] and dialog.visible)
-	scene.handle(dialog.current.ok)
-	scene.show_scene_retry("playing")
+	scene.act(dialog.current.ok)
+	scene.enter_phase("playing")
 	assert(not dialog.visible and replies.count(["shirt",true])==4)
 	assert(source.packages.active.is_empty() and source.actors.gate.pending==0)
 
@@ -127,14 +129,14 @@ func check():
 	source.results = [false,false]
 	for i in 3:
 		obtain(source,"shirt",replies)
-	scene.show_scene_retry("playing")
+	scene.enter_phase("playing")
 	var stale:Dictionary = dialog.current.ok
 	source.retire_index()
-	scene.show_scene_retry("loading_region")
+	scene.enter_phase("loading_region")
 	assert(not dialog.visible and prior.gate.pending==0 and replies.count(["shirt",false])==3)
 	obtain(source,"shirt",replies)
 	var fresh := source.packages.prompt()
-	scene.handle(stale)
+	scene.act(stale)
 	assert(fresh>0 and source.packages.prompt()==fresh)
 	source.retire_index()
 

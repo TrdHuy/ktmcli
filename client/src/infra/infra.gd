@@ -1,4 +1,4 @@
-# File lắp ráp của infra: services.gd giữ driver, gói nội dung, loa và micro; bốn cửa bọc lại nó.
+# File lắp ráp của infra: services.gd nối phiên, gói nội dung, loa và micro; bốn cửa bọc lại nó.
 # Bốn cửa dùng chung một Frame: Connection ghi, Content và Sound đọc phase của khung hiện tại.
 extends "contract/infra.gd"
 
@@ -20,7 +20,7 @@ func _init(source=null):
 	add_child(services)
 
 func _ready():
-	services.perf.boot(services.browser_query())
+	services.trace.boot(services.browser_query())
 
 func _process(_delta:float):
 	packs.measure_bonus()

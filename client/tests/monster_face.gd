@@ -19,14 +19,14 @@ static func run(root,game,picker,panel):
 	game.bar = [123]
 	game.position = Vector2(20,10)
 	game.relations.target = 7
-	var crowd = game.sprites.crowd
+	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
 	var monsters := {12:{1:12,2:"A",4:2,5:99,9:250,10:1000,17:1},
 		13:{1:13,2:"B",4:1,5:60,9:110,10:200,17:1},
 		14:{1:14,2:"C",4:1,5:1,9:1,10:1,17:10}}
 	crowd.clips["idle"] = {"frames":[[0,0,100,130,-50,-110]],"image":null}
 	for id in monsters:
-		game.sprites.onscreen.append({"actor":[id,21,true],"pos":Vector2(420,310+id),"phase":0.0,"hostile":true,"key":"idle"})
+		game.stage.sprites.onscreen.append({"actor":[id,21,true],"pos":Vector2(420,310+id),"phase":0.0,"hostile":true,"key":"idle"})
 	picker.tick(game,monsters,0.0)
 	var drag := InputEventScreenTouch.new()
 	drag.position = Vector2(440,290)

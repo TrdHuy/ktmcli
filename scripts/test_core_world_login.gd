@@ -2,7 +2,7 @@ extends SceneTree
 
 # Fake the two links and record their sends. Use real session code to drive
 # the ticket exchange, role selection, village lookup and handoff to Entry.
-class Session extends "res://src/infra/network/driver/session.gd":
+class Session extends "res://src/infra/network/driver.gd":
 	var scenario := ""
 	var connections := 0
 	var commands := []

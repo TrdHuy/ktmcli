@@ -17,7 +17,7 @@ func verify():
 	root.add_child(ui)
 	ui.show()
 	ui.layout(root.get_visible_rect().size)
-	var source := preload("res://src/infra/network/driver/preferences.gd").defaults()
+	var source := preload("res://src/infra/network/preferences.gd").defaults()
 	var original := source.duplicate(true)
 	ui.open(source)
 	var visited := []

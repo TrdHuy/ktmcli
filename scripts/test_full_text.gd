@@ -36,7 +36,7 @@ func verify():
 	quit()
 
 func towns():
-	var overlay = preload("res://src/ui/hud/overlay.gd").new()
+	var overlay = preload("res://src/ui/overlay.gd").new()
 	var names := TOWNS.duplicate()
 	for row in pack("tables.json").get("maps",{}).values():
 		names.append(row.get("Name",""))

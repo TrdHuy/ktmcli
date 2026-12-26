@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Gateway = preload("res://src/infra/network/driver/browser_link.gd")
+const Gateway = preload("res://src/infra/network/browser_link.gd")
 const ROUTE := "127.0.0.1:12345"
 
 class Drain:
@@ -97,7 +97,7 @@ func final_packet(data:PackedByteArray) -> Gateway:
 
 func check_final_dispatch():
 	const Frames = preload("res://tests/social_wire.gd")
-	const Driver = preload("res://src/infra/network/driver/session.gd")
+	const Driver = preload("res://src/infra/network/driver.gd")
 	var driver := Driver.new()
 	root.add_child(driver)
 	driver.socket = final_packet(Frames.frame(106,"19"))

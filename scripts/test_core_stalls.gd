@@ -1,8 +1,8 @@
 extends SceneTree
 
 # Player stalls: inventories, titles, orders and server replies in random order.
-const Driver = preload("res://src/infra/network/driver/stalls.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/stalls.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	verify.call_deferred()

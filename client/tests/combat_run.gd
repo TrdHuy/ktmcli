@@ -1,22 +1,15 @@
 extends RefCounted
 
-class Terrain:
-	func walkable(_point:Vector2) -> bool: return true
-	# An open map of 256 by 256 cells.
-	func ground() -> Array:
-		var mask := PackedByteArray()
-		mask.resize(65536)
-		mask.fill(1)
-		return [mask,256,Vector2i(256,256)]
-	func journey(origin:Vector2,target:Vector2,_hero:Vector2):
-		return {"path":[origin,target],"origin":origin,"target":target}
-
 static func run(root,Field,Spells,config:Dictionary):
 	var game = Field.new()
 	root.add_child(game)
 	game.online = true
 	game.alive = true
-	game.terrain = Terrain.new()
+	# An open map of 256 by 256 cells.
+	var mask := PackedByteArray()
+	mask.resize(65536)
+	mask.fill(1)
+	game.terrain.configure({"side":256,"bounds":[5120,5120,256,256],"mask":mask,"zones":mask},{"HorizontalCount":0,"VerticalCount":0})
 	game.hero = Vector2(100,100)
 	game.bar = [1]
 	game.train_skills = [2,3,4]

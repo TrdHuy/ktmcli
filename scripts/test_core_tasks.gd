@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Tasks = preload("res://src/game/tasks.gd")
-const Driver = preload("res://src/infra/network/driver/session.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Box = preload("res://src/game/task_box.gd")
 const Mini = preload("res://src/game/mini_tasks.gd")
 

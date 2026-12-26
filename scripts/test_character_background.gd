@@ -149,9 +149,9 @@ func verify():
 	assert(visible.role_status.has(12) and visible.role_status[12].team=="")
 	# Header and terrain share the 200 ms coroutine even when a rendered
 	# frame crosses the deadline after the header has already been sampled.
-	game.terrain.side = 4
-	game.terrain.zones.resize(16)
-	game.terrain.zones[0] = 3
+	game.terrain.grid.side = 4
+	game.terrain.grid.zones.resize(16)
+	game.terrain.grid.zones[0] = 3
 	var opacity = game.players[12].conditions.opacity
 	var due:int = game.background.samples[12].next
 	var offscreen := Rect2(100,100,20,20)
@@ -165,7 +165,7 @@ func verify():
 	assert(opacity.alpha==0.5 and game.background.samples[12].pk==3)
 	# Effects sample CurrentAlpha on their own tick. A concealment packet
 	# changes the limit, never the alpha already sampled by the character.
-	var driver = preload("res://src/infra/network/driver/session.gd").new()
+	var driver = preload("res://src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.role_id = 11
 	driver.peers[12] = {}
@@ -203,7 +203,7 @@ func verify():
 	game.session({"phase":"loading_region"})
 	assert(game.background.samples.is_empty())
 	game.free()
-	preload("res://tests/actor_opacity.gd").run(preload("res://src/game/actors/opacity.gd"),preload("res://src/game/actors/resident_opacity.gd").new())
+	preload("res://tests/actor_opacity.gd").run(preload("res://src/game/opacity.gd"),preload("res://src/game/resident_opacity.gd").new())
 	preload("res://tests/radar.gd").run(root,Radar,preload("res://src/ui/radar.gd").new())
 	preload("res://tests/role_headers.gd").run(root,Headers,preload("res://src/ui/role_headers.gd").new())
 	print("PASS character background")
@@ -211,7 +211,7 @@ func verify():
 
 func gear_timing():
 	await process_frame
-	var gate := preload("res://src/game/actors/character_wait.gd").new()
+	var gate := preload("res://src/game/character_wait.gd").new()
 	gate.skip(0,10)
 	assert(gate.take(10) and not gate.take(10))
 	gate.skip(3,10)
@@ -231,7 +231,7 @@ func gear_timing():
 	var local = game.leader_action
 	var other = game.players[13].combat_pose
 	# Both characters keep the same glow color while the wardrobe changes.
-	var shine = game.sprites.shine
+	var shine = game.stage.sprites.shine
 	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	var hand := [0,sheet,[0,0,8,8,0,0],9]
 	var palette := {"star":Color.WHITE,"threshold":1,"to":Color.GREEN}
@@ -419,7 +419,7 @@ func check_glow_clock():
 	var sheet := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	var hand := [0,sheet,[0,0,8,8,0,0],9]
 	var style := {"star":Color.WHITE,"threshold":1,"to":Color.GREEN}
-	var glow = game.sprites.shine
+	var glow = game.stage.sprites.shine
 	for interval in [1.0/60.0,0.2,0.199]:
 		glow.clear()
 		for i in (13 if interval<0.1 else 2):

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Item = preload("res://src/ui/hud/item_headers.gd")
+const Item = preload("res://src/ui/item_headers.gd")
 const Monster = preload("res://src/ui/monster_headers.gd")
 const Role = preload("res://src/ui/role_headers.gd")
 

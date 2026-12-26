@@ -3,7 +3,7 @@ extends "rating.gd"
 const Spells = preload("spells.gd")
 const Effects = preload("effect_text.gd")
 const SET_SLOTS := ["Head","Body","Belt","Weapon","Foot","Cuff","Amulet","Ring","Necklace","Pendant"]
-const Dates = preload("math/values.gd")
+const Dates = preload("values.gd")
 const Format = preload("tasks.gd")
 const Refine = preload("crystals.gd")
 const POSITIONS := [3,3,3,1,7,8,6,4,2,0,5,9,10,11,12,13,14,15,16]

@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Assets = preload("res://src/infra/content/asset_loader.gd")
-const Presentation = preload("res://src/game/actors/presentation.gd")
-const Meters = preload("res://src/ui/hud/meters.gd")
+const Presentation = preload("res://src/game/presentation.gd")
+const Meters = preload("res://src/ui/meters.gd")
 const Target = preload("res://src/ui/monster_face.gd")
 
 func _initialize():

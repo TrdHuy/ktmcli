@@ -2,6 +2,7 @@ extends RefCounted
 
 const Travel = preload("travel.gd")
 var path := []
+var bag := KtmBagIndex.new()
 var npc := 0
 var target := Vector2.INF
 var attempt := 0
@@ -106,7 +107,7 @@ func rejected(here:int,data:Dictionary,now:float):
 		deadline = minf(deadline,now+2)
 		trace("rejection_applied",now)
 
-func tick(graph:RefCounted,inventory:RefCounted,here:int,hero:Vector2,busy:bool,now:float) -> Dictionary:
+func tick(graph:RefCounted,goods:Array,here:int,hero:Vector2,busy:bool,now:float) -> Dictionary:
 	advancing = false
 	if path.is_empty():
 		return {}
@@ -136,7 +137,7 @@ func tick(graph:RefCounted,inventory:RefCounted,here:int,hero:Vector2,busy:bool,
 		var result := {"npc":npc} if target==Vector2.INF else {"destination":target}
 		stop()
 		return result
-	if graph.selected!=-1 and not inventory.has_item(graph.selected):
+	if graph.selected!=-1 and not bag.has_item(goods,graph.selected):
 		var route = graph.find(-1,here,[path.back()])
 		if route==null:
 			return fail("Không tìm thấy đường đi, hãy thử lại!")

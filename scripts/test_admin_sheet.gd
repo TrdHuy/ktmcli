@@ -2,10 +2,10 @@ extends SceneTree
 
 const Sheet = preload("res://src/ui/admin_sheet.gd")
 const View = preload("res://src/ui/view.gd")
-const Commands = preload("res://src/infra/platform/admin_commands.gd")
+const Commands = preload("res://src/infra/admin_commands.gd")
 const Session = preload("res://src/infra/network/session.gd")
 
-class Offline extends "res://src/infra/network/driver/session.gd":
+class Offline extends "res://src/infra/network/driver.gd":
 	var frames := 0
 	var capture := PackedByteArray()
 	func write_frame(_packet:PackedByteArray) -> Error:

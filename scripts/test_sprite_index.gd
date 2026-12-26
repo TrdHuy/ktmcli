@@ -1,8 +1,8 @@
 extends SceneTree
 
 const Field = preload("res://src/game/field.gd")
-const Driver = preload("res://src/infra/network/driver/session.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const BASE := 0x7F000000
 
 func _init():
@@ -23,16 +23,17 @@ func verify():
 	assert(game.magic.auras.has(Vector2i(BASE+5,11)) and game.magic.auras.has(Vector2i(BASE+6,11)))
 	assert(game.sprite_index.by_resource(42)==[BASE+5,BASE+6])
 	assert(game.magic_points()[BASE+5]==Vector2(150,120))
-	var crowd = game.sprites.crowd
+	var crowd = game.stage.sprites.crowd
 	crowd.live = true
 	crowd.replace(data.population)
+	game.resident_opacity.replace(data.population.units,Time.get_ticks_msec())
 	for id in [5,6,7]:
 		var actor := [id,42 if id!=7 else 55,false]
 		crowd.watch(id,Vector2(200,120),0)
 		crowd.previous[actor] = "old"
 		crowd.players[actor] = crowd.Player.new()
 	game.sprite_index.select_npc(5)
-	game.sprites.crowd.residents.active[5].opacity.alpha = 0.5
+	game.resident_opacity.active[5].opacity.alpha = 0.5
 	assert(game.effect_opacity()[BASE+5]==0.5)
 	var job:Dictionary = game.magic.take()
 	assert(job.id==11 and job.phase=="Aura")
@@ -51,9 +52,10 @@ func verify():
 	data.population = driver.population.drain()
 	game.creature_step(data,0.1)
 	crowd.replace(data.population)
+	game.resident_opacity.replace(data.population.units,Time.get_ticks_msec())
 	assert(crowd.watching.keys()==[6] and game.sprite_index.marked==0)
 	assert(crowd.players.keys()==[[6,42,false]] and crowd.previous.keys()==[[6,42,false]])
-	assert(crowd.residents.active[5].opacity.alpha==1.0)
+	assert(game.resident_opacity.active[5].opacity.alpha==1.0)
 	assert(game.magic.auras[Vector2i(BASE+5,11)].age==0.0)
 	assert(game.magic.auras[Vector2i(BASE+6,11)].age>0.0)
 	assert(game.magic_points()[BASE+5]==Vector2(160,140))
@@ -169,7 +171,7 @@ func check_live_marks(game,driver):
 	print("PASS NPC state broadcasts by resource, map-only icons on non-NPCs and reused IDs")
 
 func check_turns():
-	var actors := preload("res://src/game/actors/crowd.gd").new()
+	var actors := preload("res://src/game/stage/crowd.gd").new()
 	actors.reset(true,{})
 	actors.replace({"units":[[15,42,"",0,0,5,false],[22,41,"",20,0,2,false]]})
 	var area := Rect2(-100,-100,200,200)

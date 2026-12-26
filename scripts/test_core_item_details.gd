@@ -7,7 +7,7 @@ extends SceneTree
 # signets, timed items, refining, shop prices and bylines.
 const Details = preload("res://src/game/item_details.gd")
 const DetailsOld = preload("../out/baseline/game/item_details.gd")
-const Dates = preload("res://src/game/math/values.gd")
+const Dates = preload("res://src/game/values.gd")
 const RUNS := 1500
 
 var mode := "native"

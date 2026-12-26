@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Factory = preload("res://src/object_factory.gd")
+const Factory = preload("parts/object_factory.gd")
 
 func _initialize():
 	launch.call_deferred()
@@ -11,16 +11,16 @@ func launch():
 	check_actor_cleanup(source.pools)
 	check_controls(source.pools)
 	check_passes(source.renders)
-	preload("res://tests/portals.gd").run(preload("res://src/game/actors/portals.gd").new())
-	preload("res://tests/fx_pool.gd").run(preload("res://src/game/actors/magic.gd").new())
-	preload("res://tests/role_previews.gd").run(root,preload("res://src/ui/view.gd").new(),preload("res://src/game/actors/wardrobe.gd").new())
+	preload("res://tests/portals.gd").run(preload("res://src/game/stage/portals.gd").new())
+	preload("res://tests/fx_pool.gd").run(preload("res://src/game/magic.gd").new())
+	preload("res://tests/role_previews.gd").run(root,preload("res://src/ui/view.gd").new(),preload("res://src/game/wardrobe.gd").new())
 	print("PASS scene pools, display limits, isolated previews and group scheduling")
 	quit()
 
 func check_actors(meta:Dictionary):
-	var crowd = preload("res://src/game/actors/crowd.gd").new()
+	var crowd = preload("res://src/game/stage/crowd.gd").new()
 	var role = preload("res://src/game/character_background.gd").new()
-	var slots = preload("res://src/game/actors/sprite_trail.gd").Slots.new()
+	var slots = preload("res://src/game/stage/sprite_trail.gd").Slots.new()
 	var pools := {"Leader":role.groups[0],"OtherRole":role.groups[1],"Bot":role.groups[2],
 		"Monster":crowd.monsters,"NPC":crowd.npcs,"GrowPoint":crowd.gathering,
 		"DynamicArea":crowd.zones,"Teleport":crowd.gates,"SpriteRenderer":slots}
@@ -61,13 +61,13 @@ func check_actors(meta:Dictionary):
 	for d in [["Item",item],["StandaloneAudioPlayer",audio]]:
 		assert(d[1].idle.size()==int(meta[d[0]][0]) and d[1].LIMIT==int(meta[d[0]][1]))
 	audio.free()
-	var magic = preload("res://src/game/actors/magic.gd").new()
+	var magic = preload("res://src/game/magic.gd").new()
 	assert(magic.FLIGHT_LIMIT==int(meta.Bullet[1]) and magic.EXPLOSION_LIMIT==int(meta.ExplodeEffect[1]) and magic.AURA_LIMIT==int(meta.Effect[1]))
 
 # Fill every actor group concurrently, then replace each viewport at its
 # limit. No retained frame, playback cursor or pending clip may cross owners.
 func check_actor_cleanup(meta:Dictionary):
-	var crowd = preload("res://src/game/actors/crowd.gd").new()
+	var crowd = preload("res://src/game/stage/crowd.gd").new()
 	var display := [0,0,0,0,0,0,0,0]
 	var groups := {"Monster":[0,1,true],"NPC":[0,1,false],"GrowPoint":[0,1,false,"gather"],
 		"DynamicArea":[0,1,false,"zone"],"Teleport":[0,"portal",false]}
@@ -133,7 +133,7 @@ func check_controls(meta:Dictionary):
 		node.free()
 	# Direct draws have no inactive Control instances to preallocate.
 	for key in ["UIRoleHeader","UIItemHeader","UIMonsterHeader","UIMinimapReference"]:
-		assert(preload("res://src/ui/hud/header_slots.gd").CAPACITY==int(meta[key][1]))
+		assert(preload("res://src/ui/header_slots.gd").CAPACITY==int(meta[key][1]))
 	for key in ["UITextLeaderDamageTaken","UITextLeaderDamage","UITextLeaderDamageCrit","UITextMiss"]:
 		assert(hit_pool()==int(meta[key][1]))
 
@@ -174,7 +174,7 @@ func check_sign_cleanup(signs,limit:int):
 	print("PASS full seller pool, click transfer, stale release and scene cleanup for ",limit," signs")
 
 func check_passes(renders:Array):
-	var registry := preload("res://src/game/actors/scene_objects.gd").new()
+	var registry := preload("res://src/game/scene_objects.gd").new()
 	for kind in renders.size():
 		var cap := int(renders[kind][0])
 		var enabled:bool = renders[kind][1]

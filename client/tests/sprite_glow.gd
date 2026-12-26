@@ -8,7 +8,7 @@ static func pixel(image:Image,x:int,y:int,source:Color,gain:Vector3):
 		var expected := minf(1.0,source[channel]*source.a*(1+gain[channel]*pow(source.a,2)))
 		assert(absf(actual[channel]-expected)<0.009,"%d,%d channel %d expected %f got %f"%[x,y,channel,expected,actual[channel]])
 
-static func gpu(root:Window,model,inspection):
+static func gpu(root:Window,model):
 	root.size = Vector2i(192,128)
 	root.content_scale_size = root.size
 	var effect = model.new()
@@ -44,7 +44,7 @@ static func gpu(root:Window,model,inspection):
 		layer.draw_multimesh(b,sheet)
 		layer.draw_multimesh(drawn.batch,drawn.texture)
 		layer.draw_texture(sheet,Vector2(70,0)))
-	var preview:Dictionary = inspection.preview([[left,right]],style)
+	var preview:Dictionary = model.preview([[left,right]],style)
 	var card := Node2D.new()
 	card.material = preview.material
 	assert(card.material==layer.material)

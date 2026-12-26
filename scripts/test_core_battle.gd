@@ -1,5 +1,5 @@
 extends SceneTree
-const Timing = preload("res://src/game/actors/skill_timing.gd")
+const Timing = preload("res://src/game/skill_timing.gd")
 const TimingOld = preload("../out/baseline/game/actors/skill_timing.gd")
 const Target = preload("res://src/game/auto_target.gd")
 const Hunt = preload("res://src/game/hunt.gd")
@@ -13,7 +13,7 @@ func _initialize():
 	Fixtures.check_ties(Target)
 	hunting()
 	Fixtures.run(root,Target,preload("res://src/game/hunt.gd"),preload("res://src/game/field.gd"),
-		preload("res://src/game/spells.gd"),preload("res://src/infra/network/driver/session.gd"))
+		preload("res://src/game/spells.gd"),preload("res://src/infra/network/driver.gd"))
 	print("PASS battle ","native")
 	quit()
 

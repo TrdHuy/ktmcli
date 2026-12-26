@@ -8,10 +8,10 @@ extends SceneTree
 # Phần chơi thử cần gói nội dung out/http/v2; máy không có gói thì chỉ chạy phần không cần.
 const Game = preload("res://src/game/module.gd")
 const Data = preload("res://libs/gamedata/src/module.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
 const Frames = preload("res://tests/social_wire.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
 const ME := 200108
 # Hai bên đọc đồng hồ máy, nên mỗi khung dài đúng PERIOD và module chạy sau main.gd đúng LAG: mốc chờ nào cũng tới hạn ở
 # cùng một khung. PERIOD không chia hết các mốc 50, 100, 200 ms của game để không rơi đúng ranh giới.
@@ -24,7 +24,13 @@ const STEP := PERIOD/1000000.0
 const SWORD := 3748
 
 # Phiên mạng thật không có socket: gói tới do test đưa vào, gói gửi đi thì bỏ.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
+	func _process(_delta):
+		pass
+	func write_frame(_packet:PackedByteArray) -> Error:
+		return OK
+
+class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:
@@ -52,6 +58,10 @@ class Tool:
 		result.driver.free()
 		result.driver = Driver.new()
 		return result
+
+	static func file(value:RefCounted) -> String:
+		var script:Script = value.get_script()
+		return script.resource_path.get_file() if script else ""
 
 	# So sâu, số thực được lệch rất nhỏ. Ảnh và đối tượng so theo tham chiếu.
 	static func same(a,b) -> bool:
@@ -81,11 +91,12 @@ class Tool:
 			# Hạn dùng tính theo giây của đồng hồ, hai bên có thể rơi hai giây liền nhau.
 			return absf(Time.get_unix_time_from_datetime_string(a)-Time.get_unix_time_from_datetime_string(b))<=1
 		if a is RefCounted and b is RefCounted and not a is Resource:
-			return a.get_script()==b.get_script() and a.get_class()==b.get_class()
+			# Bản cũ nằm ở folder khác.
+			return file(a)==file(b) and a.get_class()==b.get_class()
 		return typeof(a)==typeof(b) and a==b
 
 # infra của main.gd: tin lấy từ phiên, lệnh ghi lại, hình tải xong vào cuối khung như bên module.
-class Feed extends "res://src/infra/services.gd":
+class Feed extends "../out/truoc-module/src/infra/services.gd":
 	signal loaded
 	var data := {}
 	var region := {}
@@ -95,8 +106,8 @@ class Feed extends "res://src/infra/services.gd":
 	# Thao tác ui gửi thẳng cho infra, không qua game.
 	var direct := false
 	func _init():
-		connection.free()
-		connection = Tool.link()
+		connection.driver.free()
+		connection.driver = OldDriver.new()
 		perf = connection.driver.perf
 	func _ready():
 		pass
@@ -313,13 +324,19 @@ class Expected:
 			"resource_bonus.finish": return [["bonus_result",{"token":a[0],"outcome":a[1]}]]
 			"message_box.present": return [["confirm",{"prompt":a[0]}]]
 			"role_headers.update_rows": return [["vẽ nhãn",a[0]]]
-			"radar.refresh": return [["vẽ radar",a[0]]]
+			"radar.refresh":
+				# visits() cần chính đối tượng quái, không phải bản sao.
+				if a[0].has("sources"):
+					a[0].sources = given[0].sources
+				return [["vẽ radar",a[0]]]
 			"monster_face.display": return [["vẽ quái",maxi(0,a[0]) if a[5] else 0]]
 			"npc_talk.display": return [["vẽ nói chuyện",a[0]]]
 			"quick_items.display": return [["vẽ thuốc",a[0]]]
 		return []
 
-class Old extends "legacy_main.gd":
+class Old extends "../out/truoc-module/main.gd":
+	# Ui của bản cũ, theo đường dẫn tuyệt đối như các file trong folder đó gọi nhau.
+	static var OLD_UI := ProjectSettings.globalize_path("res://").path_join("../out/truoc-module/src/ui").simplify_path()
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []
@@ -327,14 +344,14 @@ class Old extends "legacy_main.gd":
 		infra.free()
 		infra = Feed.new()
 		ui.free()
-		ui = Tape.recorder("res://src/ui/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state","show_session"],tape)
+		ui = Tape.recorder(OLD_UI+"/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state","show_session"],tape)
 		for key in PANELS:
 			ui.get(key).free()
-			ui.set(key,Tape.recorder("res://src/ui/%s.gd"%FILES.get(key,key),key,PANELS[key],tape))
+			ui.set(key,Tape.recorder("%s/%s.gd"%[OLD_UI,FILES.get(key,key)],key,PANELS[key],tape))
 		ui.profile.gear.free()
-		ui.profile.gear = Tape.recorder("res://src/ui/profile_gear.gd","gear",["display_own","animate"],tape)
+		ui.profile.gear = Tape.recorder(OLD_UI+"/profile_gear.gd","gear",["display_own","animate"],tape)
 		ui.chat.preview.free()
-		ui.chat.preview = Tape.recorder("res://src/ui/mini_chat.gd","preview",["quest_path"],tape)
+		ui.chat.preview = Tape.recorder(OLD_UI+"/mini_chat.gd","preview",["quest_path"],tape)
 		tape.view = ui
 	func _ready():
 		add_child(infra)
@@ -412,6 +429,8 @@ class Pair:
 	# khác khi lệch liên tục quá nhiều khung.
 	const PATIENCE := 6
 	var streaks := {}
+	# Mỗi bên: chấm quái -> [con quái, lượt thứ mấy].
+	var met := [{},{}]
 
 	# So với cả hai khung liền trước của bên kia: nhân vật bắt đầu đi sớm hơn một khung thì cả đoạn đường lệch một nhịp.
 	var last := {}
@@ -709,13 +728,30 @@ class Pair:
 			if key=="voice_cycle" and absi(int(state.get(key,0))-int(scene.state.get(key,0)))<=1:
 				continue
 			match_scene("cảnh "+key,state.get(key),scene.state.get(key))
-		for pair in [["vẽ nhãn",scene.role_rows],["vẽ radar",scene.radar],["vẽ quái",scene.target_monster],
+		match_scene("vẽ radar",visits(drawn.get("vẽ radar"),0),visits(scene.radar,1))
+		for pair in [["vẽ nhãn",scene.role_rows],["vẽ quái",scene.target_monster],
 				["vẽ nói chuyện",scene.talk_target]]:
 			match_scene(pair[0],drawn.get(pair[0]),pair[1])
 		match_scene("mức hậu kỳ",old.post.preset,game.camera.post.preset)
 		match_scene("được thao tác",old.game.alive and old.game.conditions.action_allowed(),scene.can_act)
 		if drawn.has("vẽ thuốc"):
 			match_scene("thuốc nhanh",drawn["vẽ thuốc"],scene.quick_items)
+
+	# Radar chỉ hỏi một chấm có còn là con quái cũ không, nên so số lần con quái ở mỗi chấm đổi sang con khác.
+	func visits(radar,side:int):
+		if not radar is Dictionary or not radar.has("sources"):
+			return radar
+		var result:Dictionary = radar.duplicate()
+		result.sources = radar.sources.duplicate()
+		for key in radar.sources:
+			var actor = radar.sources[key]
+			if actor is Dictionary and actor.has("motion"):
+				var known:Array = met[side].get(key,[null,0])
+				if not is_same(known[0],actor):
+					known = [actor,known[1]+1]
+					met[side][key] = known
+				result.sources[key] = "lượt %d"%known[1]
+		return result
 
 	# Mọi khóa main.gd đưa cho ui phải có trong bảng của module và bằng nhau.
 	static func covers(panel:Dictionary,row:Dictionary) -> bool:
@@ -1249,9 +1285,9 @@ func check_wiring():
 # Nhật ký chuyển map chỉ bật khi được gọi.
 func check_portal_log():
 	var game := Game.make()
-	assert(not game.field.trip.diagnostics)
+	assert(not game.field.trip.itinerary.diagnostics)
 	game.trace_portals()
-	assert(game.field.trip.diagnostics)
+	assert(game.field.trip.itinerary.diagnostics)
 	game.free()
 
 func start():

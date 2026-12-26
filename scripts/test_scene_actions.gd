@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Codec = preload("res://src/infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const Wire = preload("res://tests/social_wire.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
 const Field = preload("res://src/game/field.gd")
-const Driver = preload("res://src/infra/network/driver/session.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 
 class Skills extends RefCounted:
 	var data := {"skills":{"1":{"WeaponLimit":11},"2":{"WeaponLimit":15}}}
@@ -138,7 +138,7 @@ func owner(d,game):
 	return true
 
 func actions(game):
-	const Selection = preload("res://src/game/actors/selection.gd")
+	const Selection = preload("res://src/game/selection.gd")
 	var contact := preload("res://src/game/contact_pick.gd").new()
 	var row := {1:4,2:51,5:120,6:100}
 	var data := {"phase":"playing","has_stall":false,"residents":{4:row},"gather_points":{}}

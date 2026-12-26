@@ -54,7 +54,7 @@ static func run(root,Library,Updater,Field,Services):
 	var services = Services.new()
 	root.add_child(services)
 	services.audio(field.state,false)
-	assert(services.voice.pose=="RideRun")
+	assert(services.speakers.voice.pose=="RideRun")
 	field.female = true
 	field.apply_outfit_voice()
 	assert(field.state.cue=="trot")
@@ -65,7 +65,7 @@ static func run(root,Library,Updater,Field,Services):
 	field.apply_outfit_voice()
 	assert(not field.state.cue and not field.state.voice_pose)
 	services.audio(field.state,false)
-	assert(not services.voice.pose)
+	assert(not services.speakers.voice.pose)
 	field.free()
 	services.free()
 	print("PASS character action modes, invalid names, retired browser loads and mounted voice")
@@ -115,7 +115,7 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	var services = Services.new()
 	root.add_child(game)
 	root.add_child(services)
-	services.voice.bind(sounds)
+	services.speakers.voice.bind(sounds)
 	check_reuse(game,services)
 	check_cycles(game.leader_action.cycle)
 	game.leader_action.reset()
@@ -131,7 +131,7 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	assert(not game.suit_frame(false,0.5))
 	game.apply_outfit_voice()
 	services.audio(game.state,false)
-	assert(not services.voice.playing)
+	assert(not services.speakers.voice.playing)
 	var job:Dictionary = game.wardrobe.take()
 	var atlas := ImageTexture.create_from_image(Image.create(1,1,false,Image.FORMAT_RGBA8))
 	var sprite:WeakRef = weakref(atlas)
@@ -146,19 +146,19 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	assert(frame[0][3]==1 and frame[1][3]==5)
 	game.apply_outfit_voice()
 	services.audio(game.state,false)
-	assert(services.voice.playing and services.voice.cycle==1)
-	services.voice.stop()
+	assert(services.speakers.voice.playing and services.speakers.voice.cycle==1)
+	services.speakers.voice.stop()
 	game.state.fraction = 1.2
 	game.leader_action.advance(0.2,true,false,false,false,2,0)
 	assert(game.suit_frame(false,1.2)[0][3]==5)
 	game.apply_outfit_voice()
 	services.audio(game.state,false)
-	assert(not services.voice.playing)
+	assert(not services.speakers.voice.playing)
 	game.leader_action.advance(0.2,true,false,false,false,2,0)
 	game.suit_frame(false,1.2)
 	game.apply_outfit_voice()
 	services.audio(game.state,false)
-	assert(services.voice.playing and services.voice.cycle==2)
+	assert(services.speakers.voice.playing and services.speakers.voice.cycle==2)
 	game.update_player({"peer":11,"spawn":Vector2.ZERO,"sex":1,"name":"P","speed":10,"hp":100,"direction":2})
 	game.players[11].skin = game.suit
 	game.players[11].combat_pose.play("NormalAttack",2,0.8,2)
@@ -166,7 +166,7 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	game.state.players = game.advance_players(0,Vector2.ZERO,area)
 	game.state.display = game.display
 	services.audio(game.state,false)
-	var source = services.units.live[11].source
+	var source = services.speakers.units.live[11].source
 	assert(source.playing and source.stream==sounds.sm001 and is_equal_approx(source.volume_linear,0.35))
 	source.stop()
 	for step in [1,2]:
@@ -176,17 +176,17 @@ static func check_actor_cues(root,Field,Services,sounds:Dictionary):
 	game.display[6] = 1
 	game.state.players = game.advance_players(0,Vector2.ZERO,area)
 	services.audio(game.state,false)
-	assert(not source.playing and not services.units.live)
+	assert(not source.playing and not services.speakers.units.live)
 	game.display[6] = 0
 	game.state.players = game.advance_players(0,Vector2.ZERO,area)
 	services.audio(game.state,false)
-	assert(services.units.live[11].source.playing)
+	assert(services.speakers.units.live[11].source.playing)
 	# Interrupt with an unloaded damage animation. The previous model can
 	# remain visible while waiting but its sound must not start again.
 	game.players[11].combat_pose.play("Magic",2,0.7)
 	game.state.players = game.advance_players(0,Vector2.ZERO,area)
 	services.audio(game.state,false)
-	assert(not services.units.live and game.wardrobe.pending and game.state.players.size()==1)
+	assert(not services.speakers.units.live and game.wardrobe.pending and game.state.players.size()==1)
 	game.update_player({"peer":11,"leave":true})
 	game.state.players.clear()
 	game.wardrobe.reset()
@@ -258,22 +258,22 @@ static func check_reuse(game,services):
 	var session := {"local_id":10,"role_extra":{},"nearby":{11:{}},"bot_headers":{}}
 	game.background.update(session,false,0)
 	services.audio(game.render({}),false)
-	var source = services.units.live[11].source
-	assert(source.playing and services.voice.playing)
+	var source = services.speakers.units.live[11].source
+	assert(source.playing and services.speakers.voice.playing)
 	source.stop()
-	services.voice.stop()
+	services.speakers.voice.stop()
 	services.audio(game.render({}),false)
-	assert(not source.playing and not services.voice.playing)
+	assert(not source.playing and not services.speakers.voice.playing)
 	game.background.remove(11)
 	game.background.update(session,false,1)
 	services.audio(game.render({}),false)
-	assert(services.units.live[11].source.playing and not services.voice.playing)
+	assert(services.speakers.units.live[11].source.playing and not services.speakers.voice.playing)
 	game.background.remove(10)
 	game.background.update(session,false,2)
 	services.audio(game.render({}),false)
-	assert(services.voice.playing)
-	var last = services.units.live[11].source
+	assert(services.speakers.voice.playing)
+	var last = services.speakers.units.live[11].source
 	services.audio(game.render({}),true)
-	assert(last.stream==null and not last.playing and services.voice.stream==null)
+	assert(last.stream==null and not last.playing and services.speakers.voice.stream==null)
 	game.background.reset()
 	print("PASS same-frame actor audio replacement and detached streams")

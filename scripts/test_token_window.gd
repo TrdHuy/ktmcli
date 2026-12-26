@@ -4,8 +4,8 @@ extends SceneTree
 const Tokens = preload("res://src/ui/tokens.gd")
 const Frame = preload("res://src/ui/token_window.gd")
 const Store = preload("res://src/game/shop.gd")
-const Driver = preload("res://src/infra/network/driver/shop.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/shop.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const WHITE := [1.0,1.0,1.0,1.0]
 const LONG := "Vô Hạn Truyền Tống Phù(7 Ngày)"
 var failures := 0

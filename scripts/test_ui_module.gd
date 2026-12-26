@@ -9,10 +9,10 @@ extends SceneTree
 const Ui = preload("res://src/ui/module.gd")
 const Data = preload("res://libs/gamedata/src/module.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Frames = preload("res://tests/social_wire.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
-const Actors = preload("res://src/game/actors/presentation.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
+const Actors = preload("res://src/game/presentation.gd")
 const Hit = Ui.Hit.Where
 const ME := 200108
 const ITEM := 100
@@ -21,14 +21,14 @@ const STEP := 0.047
 const VIEW := Vector2(1280,720)
 
 # Phiên mạng thật, không có socket.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:
 		return OK
 
 # infra của main.gd: tin do test đưa vào, không tải gì.
-class Feed extends "res://src/infra/services.gd":
+class Feed extends "../out/truoc-module/src/infra/services.gd":
 	# Báo sau mỗi khung: gói đang tải tiến thêm một bước.
 	signal loaded
 	var data := {}
@@ -36,7 +36,7 @@ class Feed extends "res://src/infra/services.gd":
 	var image:Texture2D
 	func _init():
 		connection.driver.free()
-		connection.driver = Driver.new()
+		connection.driver = OldDriver.new()
 		perf = connection.driver.perf
 	func _ready():
 		pass
@@ -170,7 +170,9 @@ class Probe:
 	func publish(_name,screens,_online,_hero,_phase,_character):
 		ids = screens
 
-class Old extends "legacy_main.gd":
+class Old extends "../out/truoc-module/main.gd":
+	# Ui của bản cũ, theo đường dẫn tuyệt đối như các file trong folder đó gọi nhau.
+	static var OLD_UI := ProjectSettings.globalize_path("res://").path_join("../out/truoc-module/src/ui").simplify_path()
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []
@@ -181,22 +183,22 @@ class Old extends "legacy_main.gd":
 		infra.free()
 		infra = Feed.new()
 		ui.free()
-		ui = Tape.recorder("res://src/ui/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state",
+		ui = Tape.recorder(OLD_UI+"/view.gd","view",["notice","wallet","open_bag","show_dialog","outfit_status","draw_state",
 			"show_session","drain","sync_admin"],tape)
 		for key in CALLS:
 			ui.get(key).free()
-			ui.set(key,Tape.recorder("res://src/ui/%s.gd"%FILES.get(key,key),key,CALLS[key],tape))
+			ui.set(key,Tape.recorder("%s/%s.gd"%[OLD_UI,FILES.get(key,key)],key,CALLS[key],tape))
 		ui.profile.gear.free()
-		ui.profile.gear = Tape.recorder("res://src/ui/profile_gear.gd","gear",["display_own"],tape)
+		ui.profile.gear = Tape.recorder(OLD_UI+"/profile_gear.gd","gear",["display_own"],tape)
 		ui.chat.preview.free()
-		ui.chat.preview = Tape.recorder("res://src/ui/mini_chat.gd","preview",["quest_path"],tape)
+		ui.chat.preview = Tape.recorder(OLD_UI+"/mini_chat.gd","preview",["quest_path"],tape)
 	func _ready():
 		add_child(infra)
 		add_child(post)
 		post.world.add_child(game)
 		add_child(ui)
 		game.open(assets)
-		ui.open(assets.textures.duplicate())
+		ui.open(assets.textures.duplicate(),assets.visuals.get("panels",{}))
 		ui.startup.release()
 		started = true
 	func _process(_delta):
@@ -490,6 +492,9 @@ const NOISE := ["tape","age","elapsed","check_at","now","next","sale_start","las
 	"enemy_elapsed","remaining","last_update","updated","accumulator","time","until","due_at","last_move","last_received","batch_start","item","clock","clock_ms"]
 
 static func plain(value):
+	# prefab_view.gd tự tạo một điểm ảnh trắng cho mỗi bảng.
+	if value is ImageTexture and value.get_size()==Vector2.ONE:
+		return ["một điểm ảnh",value.get_image().get_pixel(0,0)]
 	if value is AtlasTexture:
 		return [value.atlas,value.region]
 	if value is Vector2:
@@ -502,7 +507,14 @@ static func plain(value):
 		return value.get_class()
 	return value
 
+# Bản mới bọc form trong ui/account/entry.gd.
+static func unwrap(node:Node) -> Node:
+	var script:Script = node.get_script()
+	return node.form if script and script.resource_path.get_file()=="entry.gd" else node
+
 func compare(a:Node,b:Node,where:String):
+	var shell := b
+	b = unwrap(b)
 	var names := []
 	if a is CanvasItem:
 		names.append_array(["visible","modulate","self_modulate"])
@@ -516,8 +528,10 @@ func compare(a:Node,b:Node,where:String):
 			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
 				names.append(property.name)
 	for key in names:
-		if str(plain(a.get(key)))!=str(plain(b.get(key))):
-			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(b.get(key))])
+		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.
+		var owner := shell if key=="visible" else b
+		if str(plain(a.get(key)))!=str(plain(owner.get(key))):
+			fail("%s.%s: main %s, module %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	if left.size()!=right.size():
@@ -606,9 +620,6 @@ func begin(assets:Dictionary):
 	var shared := Data.Assets.new()
 	for key in assets:
 		shared.set(key,assets[key])
-	# main.gd cũ không biết bảng dựng từ prefab, nên hai bên cùng chạy bằng bảng cũ. Bảng mới có bài kiểm riêng.
-	shared.visuals = shared.visuals.duplicate()
-	shared.visuals.erase("panels")
 	ui.screen().open(shared)
 	for name in ["link","hero","world","events","replies"]:
 		for key in fields(frame.get(name)):
@@ -1165,8 +1176,8 @@ func check_password():
 	label = "mật khẩu"
 	fresh("guest")
 	ui.panels().prefill("ten","bi-mat",true)
-	check(view.form.user.text=="ten" and view.form.password.text=="bi-mat" and view.form.remember.visible,"điền sẵn tài khoản đã lưu")
-	view.form.sign_in.pressed.emit()
+	check(view.form.form.user.text=="ten" and view.form.form.password.text=="bi-mat" and view.form.form.remember.visible,"điền sẵn tài khoản đã lưu")
+	view.form.form.sign_in.pressed.emit()
 	var got := ui.actions().drain()
 	check(got.size()==1 and got[0].op=="login" and got[0].data.password=="bi-mat","bấm Đăng nhập ra một thao tác login")
 	got.clear()
@@ -1222,7 +1233,7 @@ func check_doors():
 	fresh("guest")
 	var picture := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	ui.screen().decorate(Ui.Screen.Art.LOGIN,{"role_intro_logo.png":picture})
-	check(view.form.login_logo.texture==picture,"logo đăng nhập")
+	check(view.form.form.login_logo.texture==picture,"logo đăng nhập")
 	ui.screen().decorate(Ui.Screen.Art.ROSTER,{"skins":{"logo":picture}})
 	check(view.cover.logo==picture,"logo màn vào map")
 	var page := Ui.AccountPage.new()
@@ -1261,7 +1272,7 @@ func check_doors():
 
 # Uống hết thuốc vừa chọn trước khi lưu: ô trong bảng tự đánh vẫn giữ ảnh, và bảng của game không bị sửa.
 func check_medicine():
-	var options:Dictionary = preload("res://src/infra/network/driver/preferences.gd").defaults()
+	var options:Dictionary = preload("res://src/infra/network/preferences.gd").defaults()
 	var choices := func(hp:Array): return {"skills":[],"hp":hp,"mp":[],"saved":{"skills":{},"hp":{},"mp":{}}}
 	show_view("auto_panel",{"options":options,"choices":choices.call([{"id":7,"title":"Kim sang dược","icon":[]}])})
 	view.auto_panel.draft[1][12] = 7

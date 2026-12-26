@@ -1,6 +1,6 @@
 extends Control
 
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const Duration = preload("sale_limit.gd")
 const SLIDE := 0.2
 var panel := Panel.new()

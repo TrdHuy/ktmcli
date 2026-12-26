@@ -1,6 +1,6 @@
 extends ColorRect
 
-const ChallengeTime = preload("account/login/challenge_time.gd")
+const SECONDS := 30
 var picture := TextureRect.new()
 var time_left := Label.new()
 var choices := HBoxContainer.new()
@@ -74,8 +74,8 @@ func present(data:Dictionary):
 		button.custom_minimum_size = Vector2(126,50)
 		button.pressed.connect(choose.bind(i))
 		choices.add_child(button)
-	remaining = 30
-	time_left.text = ChallengeTime.display(remaining)
+	remaining = SECONDS
+	time_left.text = clock(remaining)
 	show()
 	if OS.is_debug_build():
 		print("CHALLENGE_OPEN")
@@ -100,4 +100,7 @@ func _process(dt:float):
 		if selected<0 and not options.is_empty():
 			choices.get_child(0).button_pressed = true
 			choose(0)
-		time_left.text = ChallengeTime.display(remaining)
+		time_left.text = clock(remaining)
+
+static func clock(left:float) -> String:
+	return "0:%02d"%maxi(0,ceili(left)-1)

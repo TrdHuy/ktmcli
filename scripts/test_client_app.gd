@@ -1,6 +1,6 @@
 extends SceneTree
 
-# So cả client: src/client_app.gd với main.gd trước đợt 3b (scripts/legacy_main.gd), #160.
+# So cả client: src/client_app.gd với main.gd trước đợt 3b (native/baseline.py tách ra out/truoc-module), #160.
 # Mỗi bên chạy trọn vẹn trong một SubViewport riêng: driver riêng, ui thật, sự kiện chạm đi qua cây nút như trên máy.
 # Hai bên nhận cùng tin và cùng cử chỉ; bài so lệnh gửi ra ngoài, màn, hộp thoại, tiếng, ảnh xin theo màn, và cả cây nút.
 #
@@ -11,13 +11,13 @@ extends SceneTree
 # - KTM_APP_SHOTS=<folder> lưu ảnh hai bên ở từng mốc, phải chạy có màn hình. KTM_APP_ONLY=<tên> chỉ chạy một phần;
 #   KTM_APP_STEPS=<chặng,chặng> chỉ chạy vài chặng của phần "choi".
 const Client = preload("res://src/client_app.gd")
-const Gateway = preload("res://src/infra/infra.gd")
+const InfraNode = preload("res://src/infra/infra.gd")
 const Device = preload("res://src/infra/device.gd")
 const Loader = preload("res://src/infra/content/asset_loader.gd")
 const Updater = preload("res://src/infra/content/updater.gd")
 const FirstScreen = preload("res://src/infra/content/first_screen.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
-const Direct = preload("res://src/infra/network/driver/direct.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
 const Frames = preload("res://tests/social_wire.gd")
 const Pair = preload("test_game_module.gd")
 const VIEW := Vector2i(1280,720)
@@ -34,7 +34,7 @@ const STRIDE := 30.0
 const NEXT_MAP := 103
 
 # Mạng thật không có socket.
-class Driver extends "res://src/infra/network/driver/session.gd":
+class Driver extends "res://src/infra/network/driver.gd":
 	func _process(_delta):
 		pass
 	func write_frame(_packet:PackedByteArray) -> Error:
@@ -45,20 +45,20 @@ class Driver extends "res://src/infra/network/driver/session.gd":
 	func check_role_connection() -> bool:
 		return true
 
-# Hai bên dùng chung thư mục cache; mỗi gói chỉ một bên tải mỗi lúc.
-class Packs extends "res://src/infra/content/updater.gd":
-	static var taken := {}
-	func ensure(item:Dictionary,progress:={}) -> bool:
-		var key:String = item.sha256
-		while taken.has(key):
-			await get_tree().process_frame
-		taken[key] = true
-		var ready := await super(item,progress)
-		taken.erase(key)
-		return ready
+class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd":
+	func _process(_delta):
+		pass
+	func write_frame(_packet:PackedByteArray) -> Error:
+		return OK
+	func begin_play() -> bool:
+		active = true
+		return true
+	func check_role_connection() -> bool:
+		return true
 
-	# Gói thật tải xong ở khung khác nhau. Giao cho hai bên trong cùng một khung, để điểm ảnh khác nhau chỉ còn là khác
-	# do code. Quá WAIT khung mà bên kia không xin cùng thứ thì thôi chờ; bài so lệnh và ảnh sẽ báo chỗ lệch.
+# Gói thật tải xong ở khung khác nhau. Giao cho hai bên trong cùng một khung, để điểm ảnh khác nhau chỉ còn là khác
+# do code. Quá WAIT khung mà bên kia không xin cùng thứ thì thôi chờ; bài so lệnh và ảnh sẽ báo chỗ lệch.
+class Meeting:
 	const WAIT := 150
 	static var arrivals := {}
 	var turns := {}
@@ -70,27 +70,65 @@ class Packs extends "res://src/infra/content/updater.gd":
 		if arrivals[key]==2:
 			arrivals[key+"@"] = since
 		while Engine.get_process_frames()-since<wait and arrivals.get(key+"@",since+wait)>=Engine.get_process_frames():
-			await get_tree().process_frame
+			await Engine.get_main_loop().process_frame
 
+# Hai bên dùng chung thư mục cache; mỗi gói chỉ một bên tải mỗi lúc.
+class Packs extends "res://src/infra/content/updater.gd":
+	static var taken := {}
+	var meeting := Meeting.new()
 	func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		var ready := await super(doc,commit,measure)
 		if ready:
 			var done := status
 			status = {"phase":"config","version":doc.version,"reason":"","percent":100}
-			await together("nội dung",900)
+			await meeting.together("nội dung",900)
 			status = done
+		return ready
+	func ensure(item:Dictionary,progress:={}) -> bool:
+		var key:String = item.sha256
+		while taken.has(key):
+			await get_tree().process_frame
+		taken[key] = true
+		var ready := await super(item,progress)
+		taken.erase(key)
+		return ready
+
+class OldPacks extends "../out/truoc-module/src/infra/content/updater.gd":
+	var meeting := Meeting.new()
+	func install(doc:Dictionary,commit:bool,measure=null) -> bool:
+		var ready := await super(doc,commit,measure)
+		if ready:
+			var done := status
+			status = {"phase":"config","version":doc.version,"reason":"","percent":100}
+			await meeting.together("nội dung",900)
+			status = done
+		return ready
+	func ensure(item:Dictionary,progress:={}) -> bool:
+		var key:String = item.sha256
+		while Packs.taken.has(key):
+			await get_tree().process_frame
+		Packs.taken[key] = true
+		var ready := await super(item,progress)
+		Packs.taken.erase(key)
 		return ready
 
 # Vào map trong cùng một khung.
 class Session extends "res://src/infra/network/session.gd":
-	var packs:Packs = null
+	var meeting:Meeting = null
 	func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
-		if packs:
-			await packs.together("map")
+		if meeting:
+			await meeting.together("map")
 		await super(loaded,missing_pack,map_error,map_title)
 
-# services.gd thật, chỉ thay phần ra khỏi máy. Mọi lời gọi đáng so ghi vào log theo kênh.
-class Feed extends "res://src/infra/services.gd":
+class OldSession extends "../out/truoc-module/src/infra/network/session.gd":
+	var meeting:Meeting = null
+	func finish_region(loaded:bool,missing_pack:=false,map_error:="",map_title:=""):
+		if meeting:
+			await meeting.together("map")
+		await super(loaded,missing_pack,map_error,map_title)
+
+# infra của bản cũ, chỉ thay phần ra khỏi máy. Mọi lời gọi đáng so ghi vào log theo kênh.
+class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 	signal answered(reply:Dictionary)
 	var log := {}
 	var extra := {}
@@ -103,12 +141,12 @@ class Feed extends "res://src/infra/services.gd":
 	var region := {}
 	func _init():
 		connection.free()
-		connection = Session.new()
+		connection = OldSession.new()
 		connection.driver.free()
-		connection.driver = Driver.new()
+		connection.driver = OldDriver.new()
 		perf = connection.driver.perf
 		content.free()
-		content = Packs.new()
+		content = OldPacks.new()
 	func note(channel:String,row:Array):
 		log.get_or_add(channel,[]).append(row)
 	# Chỉ ghi khi đổi, cho những việc gọi mỗi khung.
@@ -117,7 +155,7 @@ class Feed extends "res://src/infra/services.gd":
 		if rows.is_empty() or rows.back()!=row:
 			rows.append(row)
 	func arrive(what:String,result:Variant) -> Variant:
-		await content.together(what)
+		await content.meeting.together(what)
 		return result
 	func watch_request() -> Dictionary:
 		return request
@@ -267,24 +305,228 @@ class Feed extends "res://src/infra/services.gd":
 	func toggle_trial():
 		note("đo",["đổi"])
 
+# infra của bản mới với cùng phần thay thế. Các việc đã chuyển vào network và content thì ghi ở cửa của hai module đó.
+class Gateway extends "res://src/infra/network/gateway.gd":
+	var book
+	func _init():
+		link.free()
+		link = Session.new()
+		link.driver.free()
+		link.driver = Driver.new()
+		log = preload("res://src/infra/network/trace.gd").new(link.driver.perf)
+		talk = preload("res://src/infra/network/speech.gd").new(link,voice)
+		super()
+	func account_request(action:String,data:Dictionary) -> Dictionary:
+		book.note("tài khoản",[action,data.duplicate(true)])
+		if action=="cancel":
+			return {}
+		return await book.answered
+	func take_version_warning() -> String:
+		var text:String = book.warning
+		book.warning = ""
+		if text:
+			book.note("nội dung",["nhắc bản cũ"])
+		return text
+
+class Shelf extends "res://src/infra/content/library.gd":
+	var book
+	var downloading := false
+	func _init():
+		packs.free()
+		packs = Packs.new()
+		super()
+	func answer(accepted:bool) -> bool:
+		book.note("nội dung",["trả lời",accepted])
+		if book.real:
+			return super(accepted)
+		packs.status.phase = "checking" if accepted else "cancelled"
+		return true
+	func first_screen(version:int) -> Dictionary:
+		book.note("ảnh",["first",version])
+		return book.images if not book.real else super(version)
+	func login_art() -> Dictionary:
+		book.note("ảnh",["login"])
+		return book.images if not book.real else super()
+	func roster_art(animated:bool) -> Dictionary:
+		book.note("ảnh",["roster",animated])
+		return super(animated)
+	func release_roster() -> void:
+		book.change("ảnh",["trả roster"])
+		super()
+	func layers(request:Dictionary) -> Dictionary:
+		return await book.arrive("áo",await super(request)) if book.real else {}
+	func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
+		return await book.arrive("hình",await super(resource,direction,motion)) if book.real else Pair.Tool.clip()
+	func world_pack() -> Dictionary:
+		book.note("bản đồ",["tải thế giới"])
+		return await book.arrive("thế giới",await super()) if book.real else {}
+	func release_world() -> void:
+		book.change("bản đồ",["trả thế giới"])
+		super()
+	func bonus_listing(_maps:Dictionary) -> Dictionary:
+		return {"missing":[{"id":6,"size":900,"name":"6.zip"},{"id":35,"size":800,"name":"35.zip"}]}
+	func bonus_download(id:int,progress:Dictionary) -> String:
+		book.note("quà",["tải",id])
+		downloading = true
+		progress.merge({"total":100,"done":40})
+		for i in 6:
+			await get_tree().process_frame
+		progress.done = 80
+		for i in 6:
+			await get_tree().process_frame
+		downloading = false
+		return "ok"
+	func cancel_bonus() -> void:
+		if downloading:
+			book.note("quà",["thôi"])
+		downloading = false
+		super()
+	func failed_pack() -> int:
+		return book.serial
+	func retry_pack(value:int) -> void:
+		book.note("nội dung",["thử lại gói",value])
+		book.serial = 0
+
+class Speakers extends "res://src/infra/content/speakers.gd":
+	var book
+	func click(level:int) -> void:
+		book.note("tiếng nút",[level])
+
+class NewFeed extends "res://src/infra/services.gd":
+	signal answered(reply:Dictionary)
+	var log := {}
+	var extra := {}
+	var request := {}
+	var warning := ""
+	var serial := 0
+	var real := false
+	var given := {}
+	var images := {}
+	var region := {}
+	# Tên bản cũ dùng, để bài này đưa cùng một thứ vào hai bên.
+	var connection:
+		get: return gateway.link
+	var content:
+		get: return library.packs
+	func _init():
+		for part in [gateway,library,speakers]:
+			part.free()
+		gateway = Gateway.new()
+		library = Shelf.new()
+		speakers = Speakers.new()
+		for part in [gateway,library,speakers]:
+			part.book = self
+		trace = gateway.trace()
+	func note(channel:String,row:Array):
+		log.get_or_add(channel,[]).append(row)
+	# Chỉ ghi khi đổi, cho những việc gọi mỗi khung.
+	func change(channel:String,row:Array):
+		var rows:Array = log.get_or_add(channel,[])
+		if rows.is_empty() or rows.back()!=row:
+			rows.append(row)
+	func arrive(what:String,result:Variant) -> Variant:
+		await content.meeting.together(what)
+		return result
+	func watch_request() -> Dictionary:
+		return request
+	func session() -> Dictionary:
+		var data:Dictionary = super()
+		data.merge({"rate":60.0,"charge":80},true)
+		data.merge(extra.duplicate(true),true)
+		return data
+	func perform(op:String,data:Dictionary):
+		if op=="watch":
+			note("lệnh",[op,data.duplicate(true)])
+			connection.spectating = true
+			connection.phase = "entering"
+			return
+		if connection.spectating:
+			return
+		if op=="location":
+			change("vị trí",[data.point.snapped(Vector2.ONE*4)])
+		elif op=="motion":
+			note("bước đi",[data.keys()])
+		else:
+			var order := data.duplicate(true)
+			# Bản cũ đưa cả thao tác, gồm tên; phiên chỉ đọc các trường còn lại.
+			order.erase("op")
+			note("lệnh",[op,order])
+		if op in ENTRY:
+			return
+		connection.perform(op,data)
+	const ENTRY := ["login","server","select","new_role","create","back_login","role_back","role_exit","leave","reconnect"]
+	func start_update(config:Dictionary):
+		note("nội dung",["kiểm",config.origin,config.app_version])
+		if real:
+			super(config)
+	func take_assets() -> Dictionary:
+		note("nội dung",["lấy"])
+		if not real:
+			# Gói màn chọn nhân vật lấy bản thật, đã chép sẵn vào thư mục cache.
+			content.active = {"packs":{"intro":given.intro}}
+			content.assets = given.duplicate()
+			content.assets.textures = given.textures.duplicate()
+		return super()
+	func take_region() -> Dictionary:
+		var data := super.take_region()
+		note("map",["lấy dữ liệu",data.get("id",0)])
+		return data
+	func queue_tiles(plan:Dictionary):
+		change("map",["nền",plan.keys()])
+		super(plan)
+	func load_pending():
+		if real:
+			await super()
+		elif loading.is_empty():
+			var definition:Dictionary = maps.get(str(gateway.pending_map()),{})
+			loading = {"name":definition.get("Name",""),"stage":"components","actors":true}
+			for i in 4:
+				await get_tree().process_frame
+			pending = region.duplicate(true)
+			loaded_map = gateway.pending_map()
+			await gateway.finish_region(true)
+			loading = {}
+	func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
+		return super(id,ids,phase,slots,margin) if real else {}
+	func spell_clip(job:Dictionary) -> Dictionary:
+		return await arrive("chiêu",await super(job)) if real else {}
+	func preview(id:int) -> Texture2D:
+		return await arrive("bản đồ nhỏ",await super(id)) if real else null
+	func start_voice() -> bool:
+		note("thoại",["bắt đầu"])
+		return false
+	func exchange_voice(intent:Dictionary) -> String:
+		note("thoại",[intent.op])
+		return "Không thể gửi tin nhắn thoại."
+	func voice_session(active:bool):
+		change("thoại",["phiên",active])
+	func background(delta:float,level:int,phase:String):
+		change("nhạc",[level,phase])
+		super(delta,level,phase)
+	func audio(state:Dictionary,muted:bool):
+		change("tắt tiếng",[muted])
+		super(state,muted)
+	func toggle_trial():
+		note("đo",["đổi"])
+
 # Nhận trạng thái báo cho trang web.
 class Probe:
 	var extra := {}
 	var rows := []
 	func due(_now,_login) -> bool:
 		return true
-	func publish(name,screens,online,_hero,phase,_character):
+	func publish(name,screens,online,_hero,phase,_character,_buffers:={}):
 		var row := [name,screens.duplicate(),online,phase,extra.duplicate(true)]
 		if rows.is_empty() or rows.back()!=row:
 			rows.append(row)
 
-class Old extends "legacy_main.gd":
+class Old extends "../out/truoc-module/main.gd":
 	var state := "unknown"
 	var left := []
 	var probe := Probe.new()
 	func _init():
 		infra.free()
-		infra = Feed.new()
+		infra = OldFeed.new()
 		web_probe = probe
 	func network_state() -> String:
 		return state
@@ -309,7 +551,7 @@ class New extends "res://src/client_app.gd":
 		super()
 		remove_child(infra)
 		infra.free()
-		infra = Gateway.new(Feed.new())
+		infra = InfraNode.new(NewFeed.new())
 		infra.machine = Machine.new(infra.services)
 		infra.machine.probe = probe
 		add_child(infra)
@@ -373,7 +615,7 @@ func begin(name:String,change:=func(_feed): pass,network:="unknown"):
 	label = name
 	streaks = {}
 	dialogs = [[],[]]
-	Packs.arrivals = {}
+	Meeting.arrivals = {}
 	old = Old.new()
 	now = New.new()
 	old.name = "Main"
@@ -385,7 +627,7 @@ func begin(name:String,change:=func(_feed): pass,network:="unknown"):
 		feed.given = assets
 		feed.images = images
 		feed.real = origin!="" and not assets.is_empty() and not staged
-		feed.connection.packs = feed.content if feed.real else null
+		feed.connection.meeting = feed.content.meeting if feed.real else null
 		change.call(feed)
 	for client in [old,now]:
 		var port := SubViewport.new()
@@ -547,7 +789,9 @@ static func plain(value):
 	return value
 
 func differences(a:Node,b:Node,where:String,out:Array):
-	if out.size()>=6 or a is CanvasItem and not a.visible and not b.visible:
+	var shell := b
+	b = unwrap(b)
+	if out.size()>=6 or a is CanvasItem and not a.visible and not shell.visible:
 		return
 	var names := []
 	if a is CanvasItem:
@@ -562,8 +806,10 @@ func differences(a:Node,b:Node,where:String,out:Array):
 			if property.usage&PROPERTY_USAGE_SCRIPT_VARIABLE and property.type in [TYPE_BOOL,TYPE_INT,TYPE_STRING,TYPE_VECTOR2,TYPE_COLOR] and not property.name in NOISE:
 				names.append(property.name)
 	for key in names:
-		if str(plain(a.get(key)))!=str(plain(b.get(key))):
-			out.append("%s.%s: cũ %s, mới %s"%[where,key,plain(a.get(key)),plain(b.get(key))])
+		# Bản mới ẩn hiện cái vỏ, form bên trong luôn hiện.
+		var owner := shell if key=="visible" else b
+		if str(plain(a.get(key)))!=str(plain(owner.get(key))):
+			out.append("%s.%s: cũ %s, mới %s"%[where,key,plain(a.get(key)),plain(owner.get(key))])
 	var left := a.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	var right := b.get_children(true).filter(func(n): return not n.is_queued_for_deletion() and not n is Popup)
 	if left.size()!=right.size():
@@ -727,9 +973,9 @@ func check_login():
 	await begin("đăng nhập")
 	await open_content()
 	await settle("dang-nhap")
-	check(views[1].form.login.is_visible_in_tree(),"màn đăng nhập hiện")
-	both(func(_feed,view): view.form.user.text = "nguoichoi01"; view.form.password.text = "matkhau")
-	both(func(_feed,view): view.form.sign_in.pressed.emit())
+	check(form(views[1]).login.is_visible_in_tree(),"màn đăng nhập hiện")
+	both(func(_feed,view): form(view).user.text = "nguoichoi01"; form(view).password.text = "matkhau")
+	both(func(_feed,view): form(view).sign_in.pressed.emit())
 	await run(2)
 	for stage in ["login","directory"]:
 		phase("authenticating",{"login_wait":stage})
@@ -737,11 +983,11 @@ func check_login():
 	# Sai mật khẩu: chữ đã gõ còn nguyên.
 	phase("guest",{"failure":"Sai mật khẩu","failure_title":""})
 	await settle("sai-mat-khau")
-	check(views[1].client_dialog.visible and views[1].form.user.text=="nguoichoi01","sai mật khẩu thì báo, giữ chữ đã gõ")
+	check(views[1].client_dialog.visible and form(views[1]).user.text=="nguoichoi01","sai mật khẩu thì báo, giữ chữ đã gõ")
 	answer(true)
 	await run(2)
 	await check_account()
-	both(func(_feed,view): view.form.sign_in.pressed.emit())
+	both(func(_feed,view): form(view).sign_in.pressed.emit())
 	await run(2)
 	phase("authenticating",{"login_wait":"login"})
 	await run(3)
@@ -765,9 +1011,9 @@ func check_login():
 		await settle("cho-"+stage.replace("_","-"))
 	phase("roster",{"choices":[{"id":ME,"name":"QA","level":50,"faction":1,"sex":0}]})
 	await settle("chon-nhan-vat")
-	both(func(_feed,view): view.form.choose_slot(0))
+	both(func(_feed,view): form(view).choose_slot(0))
 	await run(2)
-	both(func(_feed,view): view.form.submit())
+	both(func(_feed,view): form(view).submit())
 	await run(2)
 	phase("entering",{"role":ME})
 	await settle("dang-vao-game")
@@ -779,18 +1025,18 @@ func check_login():
 	await settle("ve-dang-nhap")
 	phase("roster",{"choices":[]})
 	await run(3)
-	both(func(_feed,view): view.form.choose_slot(1))
+	both(func(_feed,view): form(view).choose_slot(1))
 	await run(2)
 	phase("loading_villages")
 	await run(3)
 	phase("creation",{"villages":[1,2]})
 	await settle("tao-nhan-vat")
-	both(func(_feed,view): view.form.nickname.text = "ab"; view.form.submit())
+	both(func(_feed,view): form(view).nickname.text = "ab"; form(view).submit())
 	await run(3)
 	check(views[1].client_dialog.visible,"tên quá ngắn thì báo")
 	answer(true)
 	await run(2)
-	both(func(_feed,view): view.form.nickname.text = "NguoiChoi"; view.form.submit())
+	both(func(_feed,view): form(view).nickname.text = "NguoiChoi"; form(view).submit())
 	await run(3)
 	phase("creating")
 	await settle("dang-tao")
@@ -977,6 +1223,14 @@ func skill_spot(slot:int) -> Vector2:
 		return bar.cells[slot][0]
 	fail("không thấy nút kỹ năng %d"%slot)
 	return Vector2.ZERO
+
+# Bản mới bọc form trong ui/account/entry.gd.
+static func unwrap(node:Node) -> Node:
+	var script:Script = node.get_script()
+	return node.form if script and script.resource_path.get_file()=="entry.gd" else node
+
+static func form(view) -> Node:
+	return unwrap(view.form)
 
 func center(control:Control) -> Vector2:
 	return control.get_global_rect().get_center()
@@ -1177,7 +1431,7 @@ func check_lost():
 	await settle("dang-ket-noi-lai")
 	phase("lost",{"failure":"Mất kết nối"})
 	await settle("mat-han")
-	check(views[1].form.login.is_visible_in_tree(),"mất hẳn thì về màn đăng nhập")
+	check(form(views[1]).login.is_visible_in_tree(),"mất hẳn thì về màn đăng nhập")
 
 func check_watch():
 	await begin("khán giả",func(feed): feed.request = {"route":"/bot","ticket":"ve"})

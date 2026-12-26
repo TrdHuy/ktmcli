@@ -3,16 +3,16 @@ extends SceneTree
 # Server list, history, roster, creation, version report and role gate timer.
 # compare: the drivers report any C++ difference as a mismatch error.
 # native: the C++ result must equal the original GDScript decision.
-const Directory = preload("res://src/infra/network/driver/directory.gd")
-const History = preload("res://src/infra/network/driver/server_history.gd")
-const Roster = preload("res://src/infra/network/driver/roster.gd")
+const Directory = preload("res://src/infra/network/directory.gd")
+const History = preload("res://src/infra/network/server_history.gd")
+const Roster = preload("res://src/infra/network/roster.gd")
 const RosterOld = preload("../out/baseline/infra/network/driver/roster.gd")
-const Creation = preload("res://src/infra/network/driver/creation.gd")
+const Creation = preload("res://src/infra/network/creation.gd")
 const CreationOld = preload("../out/baseline/infra/network/driver/creation.gd")
-const Release = preload("res://src/infra/network/driver/client_release.gd")
-const Gate = preload("res://src/infra/network/driver/role_gate.gd")
+const Release = preload("res://src/infra/network/client_release.gd")
+const Gate = preload("res://src/infra/network/role_gate.gd")
 const GateOld = preload("../out/baseline/infra/network/driver/role_gate.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 var checks := 0
 

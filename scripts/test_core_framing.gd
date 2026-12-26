@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Wire = preload("res://src/infra/network/driver/wire.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
 
 
 func compare_stream(native, stream: PackedByteArray, chunk: int, offset := 0):

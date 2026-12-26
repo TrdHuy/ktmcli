@@ -1,7 +1,7 @@
 extends Panel
 
 const ItemBox = preload("item_box.gd")
-const Markup = preload("hud/markup.gd")
+const Markup = preload("markup.gd")
 const ACTIONS := [0,2,-1,3,4]
 const LABELS := ["Nhận thưởng","Đổi tiền","Thoát","Thử lại","Tiếp tục"]
 const BUTTONS := [Vector2(1062,792),Vector2(1318,792),Vector2(803,903),Vector2(1062,903),Vector2(1318,903)]

@@ -1,8 +1,8 @@
 extends SceneTree
 
 # NPC shop tab, buyback rows, token catalog, orders and top-up replies.
-const Driver = preload("res://src/infra/network/driver/shop.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/shop.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	verify.call_deferred()

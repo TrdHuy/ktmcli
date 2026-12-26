@@ -40,15 +40,13 @@ func change():
 	previous = frame.phase
 	state.visit += 1
 	login_wait = ""
-	view.form.factions = state.factions()
+	view.form.set_factions(state.factions())
 	if frame.phase=="playing":
 		view.board.enter_map(state.map_id)
 	else:
 		profile.forget()
 	if frame.phase not in SILENT:
 		view.show_session(session())
-	if frame.phase=="servers":
-		view.servers.last_error = frame.link.failure
 	if frame.phase=="playing":
 		view.cover.report({"name":map_name,"actors":true})
 		view.cover.show()
@@ -88,7 +86,7 @@ func wait(stage:String):
 		return
 	login_wait = stage
 	if stage in ["directory","server"]:
-		view.form.login.hide()
+		view.form.hide_login()
 	show_waiting()
 
 # Khung chọn nhân vật hiện trước, danh sách tới sau.
@@ -97,19 +95,15 @@ func keep_waiting(skins:Dictionary):
 	show_waiting()
 
 func show_waiting():
-	if login_wait in ["roster","role_list_sent"] and waiting_skins and not view.form.frame.visible:
-		view.form.await_roster(waiting_skins)
+	if login_wait in ["roster","role_list_sent"] and waiting_skins and view.form.show_waiting_roster(waiting_skins):
 		waiting_skins = {}
 
 func decorate(art:Dictionary):
-	var form = view.form
-	form.skins = art.get("skins",{})
+	view.form.set_roster_art(art)
 	if art.is_empty():
 		return
-	view.cover.logo = form.skins.get("logo")
-	form.picker.intros = art.get("clips",[])
-	form.picker.sheets = art.get("sheets",[])
+	view.cover.logo = art.get("skins",{}).get("logo")
 	# Ảnh tới sau khi màn đã mở thì vẽ lại màn đó.
 	if previous in ROSTER:
 		var data := session()
-		form.display(previous,data.choices,data.options)
+		view.form.show_phase(previous,data.choices,data.options)

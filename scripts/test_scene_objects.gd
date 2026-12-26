@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Registry = preload("res://src/game/actors/scene_objects.gd")
-const Index = preload("res://src/game/actors/sprite_index.gd")
+const Registry = preload("res://src/game/scene_objects.gd")
+const Index = preload("res://src/game/sprite_index.gd")
 const Kind = Registry.Kind
 
 func _initialize():
@@ -106,7 +106,7 @@ func check_npc_tie():
 	residents.erase(10)
 	residents[30] = {1:30,2:300,3:"New",5:150,6:100}
 	game.display_queue.sync_npcs(residents,{Index.NPC_BASE+10:100})
-	game.sprites.crowd.units = [[20,200,"Other",50,100,0,false],[30,300,"New",150,100,0,false]]
+	game.stage.sprites.crowd.units = [[20,200,"Other",50,100,0,false],[30,300,"New",150,100,0,false]]
 	dialog.step(game,0,0,true)
 	assert(dialog.target=={"id":30,"name":"New"})
 	game.free()
@@ -135,7 +135,7 @@ func check_queries():
 	assert(not scene.find(8))
 
 func check_picks():
-	var packs := preload("res://src/infra/network/driver/drop_queue.gd").new()
+	var packs := preload("res://src/infra/network/drop_queue.gd").new()
 	var loot := preload("res://src/game/loot.gd").new()
 	var points := {}
 	var slots := Registry.Slots.new()
@@ -159,8 +159,8 @@ func check_picks():
 	assert(camp.support(0,session,{},slots.ids).invite==[3,2])
 
 func check_packet_order():
-	const Pop = preload("res://src/infra/network/driver/population.gd")
-	const Codec = preload("res://src/infra/network/driver/proto.gd")
+	const Pop = preload("res://src/infra/network/population.gd")
+	const Codec = preload("res://src/infra/network/proto.gd")
 	var pop := Pop.new()
 	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)

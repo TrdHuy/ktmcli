@@ -28,7 +28,7 @@ func decorate(art:Dictionary):
 # Logo màn cấu hình là logo màn đăng nhập; ảnh có thể tới sau khi màn đã hiện.
 func sign():
 	if ready_shown:
-		view.startup.config_logo = view.form.login_logo.texture
+		view.startup.config_logo = view.form.logo()
 
 func advance(delta:float):
 	if left>0:
@@ -51,12 +51,12 @@ func advance(delta:float):
 		left = HOLD
 		return
 	if status.phase=="config":
-		view.startup.config_logo = view.form.login_logo.texture
+		view.startup.config_logo = view.form.logo()
 	view.show_update_status(status)
 	if status.phase=="ready":
 		ready_shown = true
 		left = HOLD
-		view.startup.config_logo = view.form.login_logo.texture
+		view.startup.config_logo = view.form.logo()
 		view.startup.display(status)
 		print("CONFIG_READY ",status.version)
 

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Registry = preload("actors/scene_objects.gd")
+const Registry = preload("scene_objects.gd")
 
 const Intervals = preload("combat_intervals.gd")
 

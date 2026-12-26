@@ -29,11 +29,11 @@ func verify():
 	root.add_child(scene)
 	var transfer := Transfer.new()
 	root.add_child(transfer)
-	await check_shared(transfer,scene.infra)
+	await check_shared(transfer,scene.infra.services)
 	transfer.free()
 	check_retry_dialog(scene)
 	check_queue(scene)
-	check_notification(scene.infra)
+	check_notification(scene.infra.services)
 	await check_failures()
 	scene.free()
 	print("PASS map download")
@@ -69,38 +69,47 @@ func check_shared(transfer:Transfer,infra):
 
 func check_retry_dialog(scene):
 	const Retry = preload("res://src/infra/content/map_retry.gd")
-	var dialog = scene.ui.client_dialog
+	var dialog = scene.view.client_dialog
+	var services = scene.infra.services
 	var transfer := {"name":"X","actors":false,"total":100,"done":0}
-	scene.infra.loading = transfer
+	services.loading = transfer
 	for unpack in [false,true]:
 		assert(Retry.retry(transfer,9,1,5,unpack))
-		scene.show_scene_retry("loading_region",scene.infra.loading_status())
-		assert(dialog.visible and dialog.current.has("map_retry"))
+		scene.enter_phase("loading_region")
+		assert(dialog.visible and dialog.current.key=="map_retry")
 		assert(dialog.current.title==("Lỗi giải nén" if unpack else "Lỗi tải tài nguyên"))
 		assert(dialog.current.content.contains("1/5") and not dialog.accept.visible and not dialog.cancel.visible)
 		dialog.reply(true)
 		assert(dialog.visible and not dialog.events)
 		transfer.erase("retry_message")
-		scene.show_scene_retry("loading_region",scene.infra.loading_status())
+		scene.enter_phase("loading_region")
 		assert(not dialog.visible)
 	assert(Retry.retry(transfer,9,2,5))
-	scene.show_scene_retry("loading_region",scene.infra.loading_status())
+	scene.enter_phase("loading_region")
 	assert(dialog.current.content.contains("2/5"))
-	scene.show_scene_retry("lost")
+	scene.enter_phase("playing")
 	assert(not dialog.visible)
+	# Hộp khác đang mở thì câu báo thử lại đợi, và không đóng hộp đó khi hết lỗi.
+	scene.enter_phase("loading_region")
 	dialog.present(preload("res://src/flow/client_dialog.gd").message("Khác","Thông báo",{}))
-	scene.show_scene_retry("loading_region",scene.infra.loading_status())
-	scene.show_scene_retry("playing")
+	transfer.erase("retry_message")
+	scene.take_frame()
+	assert(Retry.retry(transfer,9,3,5))
+	scene.take_frame()
+	assert(dialog.visible and dialog.current.content=="Khác")
+	transfer.erase("retry_message")
+	scene.take_frame()
 	assert(dialog.visible and dialog.current.content=="Khác")
 	dialog.dismiss()
-	scene.infra.loading = {}
+	services.loading = {}
+	scene.enter_phase("playing")
 
 func change(scene,phase:String):
 	var data := {"phase":phase,"role":7,"enabled":true,"name":"Test","bonus_updates":[]}
-	scene.ui.show_session(data)
+	scene.view.show_session(data)
 
 func check_queue(scene):
-	var panel = scene.ui.resource_bonus
+	var panel = scene.view.resource_bonus
 	var files := [{"id":11,"name":"A","size":100},{"id":13,"name":"B","size":50}]
 	change(scene,"playing")
 	panel.receive({1:true},files)
@@ -112,19 +121,19 @@ func check_queue(scene):
 	assert(not panel.visible and panel.state.phase=="loading" and panel.state.percent==40)
 	panel.finish(first.token,"ok")
 	assert(panel.state.completed==1)
-	assert(not scene.ui.drain())
+	assert(not scene.view.drain())
 	change(scene,"playing")
 	assert(panel.visible and not panel.box.visible)
-	var second:Dictionary = scene.ui.drain().pop_front()
+	var second:Dictionary = scene.view.drain().pop_front()
 	assert(second.id==13 and second.token!=first.token)
 	change(scene,"loading_region")
 	panel.finish(second.token,"download")
-	assert(not panel.prompt.dialog.visible and not scene.ui.drain())
+	assert(not panel.prompt.dialog.visible and not scene.view.drain())
 	change(scene,"playing")
 	assert(panel.prompt.dialog.visible)
 	assert(panel.prompt.dialog.cancel.visible)
 	panel.prompt.dialog.accept.pressed.emit()
-	var retry:Dictionary = scene.ui.drain().pop_front()
+	var retry:Dictionary = scene.view.drain().pop_front()
 	assert(retry.id==13 and panel.state.completed==1)
 	change(scene,"loading_region")
 	change(scene,"lost")
@@ -184,7 +193,7 @@ func check_failures():
 	updater.free()
 
 func check_notification(service):
-	var driver = service.connection.driver
+	var driver = service.gateway.link.driver
 	driver.character = driver.Proto.initial("role_data")
 	driver.character[1] = 7
 	driver.role_id = 7
@@ -192,9 +201,9 @@ func check_notification(service):
 	driver.transfer = true
 	var packet := preload("res://tests/social_wire.gd").frame(50071,driver.Proto.encode("bonus_download",{1:true}))
 	driver.ingest(packet)
-	var state:Dictionary = service.connection.snapshot()
+	var state:Dictionary = service.gateway.link.snapshot()
 	assert(state.phase=="loading_region" and not state.bonus_updates)
-	service.connection.phase = "playing"
-	state = service.connection.snapshot()
+	service.gateway.link.phase = "playing"
+	state = service.gateway.link.snapshot()
 	assert(state.bonus_updates.size()==1 and state.bonus_updates[0][1])
-	assert(not service.connection.snapshot().bonus_updates)
+	assert(not service.gateway.link.snapshot().bonus_updates)

@@ -1,6 +1,6 @@
 extends RefCounted
 
-static func check(panel,inspect,model):
+static func check(panel,inspect,model,glow):
 	var portrait := ImageTexture.create_from_image(Image.create(32,32,false,Image.FORMAT_RGBA8))
 	var textures := {"face":portrait,"items0":portrait}
 	var tables := {"portraits":{"5":{"SpriteName":"face"}},"factions":{"2":{"Name":"School","Elemental":4}},
@@ -54,7 +54,7 @@ static func check(panel,inspect,model):
 	var body := [1,portrait,[0,0,16,16,-8,-16],4]
 	var left := [2,portrait,[0,0,16,16,-8,-16],8]
 	var poses := [[body,piece],[body,piece,left]]
-	var effects:Dictionary = inspect.preview(poses,data.glow)
+	var effects:Dictionary = glow.preview(poses,data.glow)
 	assert(effects.frames[0].size()==1 and effects.frames[1].size()==2)
 	assert(effects.frames[0][1].mesh!=effects.frames[1][1].mesh)
 	assert(is_equal_approx(effects.frames[1][2].ready,0.45) and piece.size()==4)

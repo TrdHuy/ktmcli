@@ -1,6 +1,6 @@
 extends RefCounted
 
-static func run(root,transport,wire,crowd_type,header_type):
+static func run(root,transport,wire,crowd_type,header_type,looks):
 	var driver = transport.new()
 	driver.active = true
 	driver.map_id = 55
@@ -22,12 +22,12 @@ static func run(root,transport,wire,crowd_type,header_type):
 	assert(pop.plants.pending.size()==1 and pop.areas.pending.size()==1)
 	var crowd = crowd_type.new()
 	crowd.reset(true,{})
-	crowd.replace(pop.drain())
+	fill(crowd,looks,pop.drain())
 	var plant := 0x7F400007
 	var effect := 0x7F410007
-	assert(crowd.residents.active.size()==3 and crowd.residents.active.has(7))
-	var old_plant = crowd.residents.active[plant].opacity
-	var old_effect = crowd.residents.active[effect].opacity
+	assert(looks.active.size()==3 and looks.active.has(7))
+	var old_plant = looks.active[plant].opacity
+	var old_effect = looks.active[effect].opacity
 	var old_point = pop.points[7]
 	var old_area = pop.zones[7]
 	var entries = crowd.visible(Rect2(0,0,100,100),Vector2(0,100))
@@ -48,10 +48,10 @@ static func run(root,transport,wire,crowd_type,header_type):
 	driver.ingest(wire.frame(50040,"7:56")+wire.frame(50051,"7:56"))
 	assert(not pop.drain() and pop.plants.pending.size()==1 and pop.areas.pending.size()==1)
 	pop.advance_objects(10)
-	crowd.replace(pop.drain())
+	fill(crowd,looks,pop.drain())
 	assert(not is_same(pop.points[7],old_point) and not is_same(pop.zones[7],old_area))
-	assert(not is_same(old_plant,crowd.residents.active[plant].opacity))
-	assert(not is_same(old_effect,crowd.residents.active[effect].opacity))
+	assert(not is_same(old_plant,looks.active[plant].opacity))
+	assert(not is_same(old_effect,looks.active[effect].opacity))
 	assert(not pop.plants.pending and not pop.areas.pending)
 	pop.advance_objects(20000000)
 	assert(pop.points.has(7) and pop.zones.has(7) and not pop.drain())
@@ -59,8 +59,8 @@ static func run(root,transport,wire,crowd_type,header_type):
 	assert(not pop.points and not pop.plants.pending and pop.areas.pending.size()==2)
 	driver.ingest(remove_area)
 	pop.advance_objects(20000005)
-	crowd.replace(pop.drain())
-	assert(not pop.zones and not pop.areas.pending and crowd.residents.active.keys()==[7])
+	fill(crowd,looks,pop.drain())
+	assert(not pop.zones and not pop.areas.pending and looks.active.keys()==[7])
 	driver.ingest(point+area+remove_point+remove_area)
 	pop.advance_objects(20000010)
 	assert(not pop.drain() and not pop.points and not pop.zones)
@@ -70,3 +70,10 @@ static func run(root,transport,wire,crowd_type,header_type):
 	assert(not pop.drain() and not pop.points and not pop.zones)
 	driver.free()
 	print("PASS replacement, scoped removal, queued duplicates, no client expiry, transfer reset")
+
+# Như field.gd: mỗi danh sách mới đi vào cả đám đông và bảng ẩn hiện.
+static func fill(crowd,looks,population:Dictionary):
+	crowd.replace(population)
+	if population.has("units"):
+		looks.replace(population.units,Time.get_ticks_msec())
+	crowd.looks = looks.looks()

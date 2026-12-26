@@ -4,7 +4,7 @@ var units := {}
 var generation := -1
 var attacking := -1
 var elapsed := 0.0
-const WorldClick = preload("input/world_click.gd")
+const WorldClick = preload("world_click.gd")
 var touches := {}
 
 func stop():
@@ -13,7 +13,7 @@ func stop():
 
 func tick(game,monsters:Dictionary,delta:float):
 	units = monsters
-	var current:int = game.sprites.crowd.generation
+	var current:int = game.stage.generation()
 	if generation!=current:
 		stop()
 		touches.clear()
@@ -32,7 +32,7 @@ func tick(game,monsters:Dictionary,delta:float):
 func hit(game,point:Vector2) -> int:
 	var front := -INF
 	var found := -1
-	for entry in game.sprites.onscreen:
+	for entry in game.stage.onscreen():
 		if not entry.hostile or entry.pos.y<front:
 			continue
 		var id:int = entry.actor[0]
@@ -44,7 +44,7 @@ func hit(game,point:Vector2) -> int:
 	return found
 
 func under(game,position:Vector2) -> int:
-	if not game.online or not game.alive or game.frozen or game.sprites.crowd.generation!=generation:
+	if not game.online or not game.alive or game.frozen or game.stage.generation()!=generation:
 		return -1
 	# The floating movement pad and action buttons are drawn directly on the canvas.
 	var bounds:Vector2 = game.get_viewport_rect().size

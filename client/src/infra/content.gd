@@ -17,15 +17,15 @@ func start(origin:String,app_version:int) -> void:
 	services.start_update({"origin":origin,"app_version":app_version})
 
 func answer(accepted:bool) -> bool:
-	return services.answer_update(accepted)
+	return services.library.answer(accepted)
 
 func take_assets() -> Data.Assets:
 	var assets := Data.Assets.new()
-	if services.content.assets.is_empty():
+	if services.library.peek().is_empty():
 		push_error("infra: take_assets() khi nội dung chưa sẵn sàng hoặc đã lấy")
 		return assets
 	var data:Dictionary = services.take_assets()
-	assets.version = services.content.status.version
+	assets.version = services.library.status().version
 	assets.textures = data.textures
 	# Ảnh nền màn cấu hình đã ở Frame.update; cảnh và ui không giữ thêm.
 	assets.textures.erase("config_back")
@@ -46,22 +46,22 @@ func take_assets() -> Data.Assets:
 func art(kind:Art,app_version:=0) -> Dictionary:
 	match kind:
 		Art.FIRST:
-			return services.first_screen(app_version) if app_version>0 else {}
+			return services.library.first_screen(app_version) if app_version>0 else {}
 		Art.CONFIG:
 			return config_art()
 		Art.LOGIN:
-			return services.login_art()
+			return services.library.login_art()
 		Art.ROSTER_WAIT:
-			return services.roster_art(false)
+			return services.library.roster_art(false)
 		Art.ROSTER:
-			return services.roster_art()
+			return services.library.roster_art(true)
 		Art.WELCOME:
-			return services.welcome_art()
+			return services.library.welcome_art()
 	return {}
 
 # Thanh tiến độ của màn cấu hình, nằm trong tài nguyên vừa tải nên có trước take_assets().
 func config_art() -> Dictionary:
-	var textures:Dictionary = services.content.assets.get("textures",{})
+	var textures:Dictionary = services.library.peek().get("textures",{})
 	var images := {}
 	for key in ["map_track","map_fill","map_handle"]:
 		if textures.has(key):
@@ -70,7 +70,7 @@ func config_art() -> Dictionary:
 
 func release_art(kind:Art) -> void:
 	if kind in [Art.ROSTER,Art.ROSTER_WAIT]:
-		services.release_roster()
+		services.library.release_roster()
 
 func take_region() -> Dictionary:
 	return services.take_region()
@@ -85,9 +85,9 @@ func load_job(job:Job) -> Dictionary:
 	var request := job.request
 	match job.kind:
 		Job.Kind.ACTOR:
-			return await services.actor_clip(request.resource,request.direction,request.motion)
+			return await services.library.unit_clip(request.resource,request.direction,request.motion)
 		Job.Kind.LAYERS:
-			return await services.layers(request)
+			return await services.library.layers(request)
 		Job.Kind.SPELL:
 			return await services.spell_clip(request)
 		Job.Kind.PREVIEW:
@@ -97,23 +97,23 @@ func load_job(job:Job) -> Dictionary:
 			# Lần hỏi sau thay lần hỏi trước còn đang chờ.
 			world_turn += 1
 			var turn := world_turn
-			var pack:Dictionary = await services.world_pack()
-			return services.world_art(pack) if turn==world_turn else {}
+			var pack:Dictionary = await services.library.world_pack()
+			return services.library.world_art(pack) if turn==world_turn else {}
 		Job.Kind.OUTFIT:
-			return await services.request_outfit()
+			return await services.library.outfit()
 		Job.Kind.BONUS_LIST:
-			return await services.bonus_listing(request.maps)
+			return await services.library.bonus_listing(request.maps)
 		Job.Kind.BONUS_MAP:
 			return await load_bonus(job)
 		Job.Kind.ROLLS:
-			return services.item_rolls(request.rows)
+			return services.gateway.item_rolls(request.rows)
 	return {}
 
 func load_bonus(job:Job) -> Dictionary:
 	var progress := {}
 	bonus = job
 	counted = progress
-	var outcome:String = await services.download_bonus_map(job.request.id,progress)
+	var outcome:String = await services.library.bonus_download(job.request.id,progress)
 	# Đã thôi hoặc có việc mới hơn thì bỏ kết quả cũ.
 	if bonus!=job:
 		return {}
@@ -135,17 +135,17 @@ func measure_bonus():
 func cancel_bonus() -> void:
 	bonus = null
 	counted = {}
-	services.clear_bonus()
+	services.library.cancel_bonus()
 
 func release_world() -> void:
 	world_turn += 1
-	services.release_world()
+	services.library.release_world()
 
 func failed_pack() -> int:
-	return services.scene_prompt() if frame.phase=="playing" else 0
+	return services.library.failed_pack() if frame.phase=="playing" else 0
 
 func retry_pack(serial:int) -> void:
-	services.retry_scene_pack(serial)
+	services.library.retry_pack(serial)
 
 func take_version_warning() -> String:
-	return services.take_version_warning()
+	return services.gateway.take_version_warning()

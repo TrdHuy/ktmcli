@@ -1,8 +1,8 @@
 extends SceneTree
 
 # Store purchase states and messages. The native store is inactive in games.
-const Orders = preload("res://src/infra/network/driver/store_orders.gd")
-const Proto = preload("res://src/infra/network/driver/proto.gd")
+const Orders = preload("res://src/infra/network/store_orders.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 var checks := 0
 

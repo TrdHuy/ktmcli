@@ -12,11 +12,11 @@ func _init(source):
 func launch() -> Launch:
 	var result := Launch.new()
 	result.platform = OS.get_name()
-	result.origin = services.origin()
+	result.origin = services.gateway.address()
 	result.reachability = reachability()
 	result.remembers = services.accounts.supported()
 	result.trace_portals = services.trace_portals()
-	result.trace_panels = OS.has_feature("qa_load_perf") and services.perf.enabled
+	result.trace_panels = OS.has_feature("qa_load_perf") and services.trace.enabled()
 	var request:Dictionary = services.watch_request()
 	if request:
 		result.watch_route = request.route
@@ -65,18 +65,18 @@ func frame_drawn() -> void:
 
 # Tên mốc ghi ở AGENTS.md.
 func mark(step:String,detail:Variant) -> void:
-	var perf = services.perf
+	var trace:RefCounted = services.trace
 	match step:
 		"login_ui_ready":
-			perf.finish(step)
+			trace.finish(step)
 		"reveal":
-			perf.reveal(detail)
+			trace.reveal(detail)
 		"move":
-			perf.movement(detail)
+			trace.moved(detail)
 		"blocked":
-			perf.blocked_by(detail)
+			trace.blocked(detail)
 		_:
-			perf.mark(step)
+			trace.mark(step)
 
 func observe_due(login_visible:bool) -> bool:
 	return probe!=null and probe.due(Time.get_ticks_msec(),login_visible)
@@ -85,4 +85,4 @@ func observe(state:Observation) -> void:
 	if not probe:
 		return
 	probe.extra = state.extra
-	probe.publish(state.scene,state.screens,state.online,state.hero,services.connection.phase,services.connection.driver.character)
+	probe.publish(state.scene,state.screens,state.online,state.hero,services.gateway.phase(),services.gateway.character(),services.library.buffer_report())

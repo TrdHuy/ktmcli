@@ -55,4 +55,4 @@ func watch():
 	field.spectating = true
 
 func trace_portals():
-	field.trip.diagnostics = true
+	field.trip.trace()

@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Field = preload("res://src/game/field.gd")
-const Index = preload("res://src/game/actors/sprite_index.gd")
+const Index = preload("res://src/game/sprite_index.gd")
 
 func _initialize():
 	check_scene.call_deferred()
@@ -15,7 +15,7 @@ func check_scene():
 	scene.alive = true
 	scene.frozen = true
 	scene.clips = {"MeleeWNormalStand":{"period":100,"count":8}}
-	scene.terrain.mask.resize(1024*1024)
+	scene.terrain.grid.mask.resize(1024*1024)
 	scene.tables = {"maps":{str(scene.map_id):{"Name":"Map"}}}
 	var bots := {}
 	var events := []
@@ -75,7 +75,7 @@ func check_state_pass():
 	game.frozen = true
 	game.tables = {"maps":{str(game.map_id):{"Name":"Map"}}}
 	game.clips = {"MeleeWNormalStand":{"period":100,"count":8},"MeleeWCut":{"period":100,"count":8}}
-	game.terrain.mask.resize(1024*1024)
+	game.terrain.grid.mask.resize(1024*1024)
 	var spell := {"CastActionID":11,"CastEffectID":0,"FixedAttackActionCount":0,
 		"IsSkillNoAddAttackSpeedCooldown":true,"MaleCastSound":"","FemaleCastSound":""}
 	game.spells = preload("res://src/game/spells.gd").new({"skills":{"42":spell}})
@@ -132,7 +132,7 @@ func check_state_pass():
 	assert(not peer.combat_pose.dead and not game.fallen.has(36))
 	assert(game.creatures.has(36) and not game.creatures[36].has("queued"))
 	game.free()
-	var condition = preload("res://src/game/actors/conditions.gd").new()
+	var condition = preload("res://src/game/conditions.gd").new()
 	var motion = Field.Motion.new()
 	condition.change({2:6,3:1.0,4:1},Vector2.ZERO,motion)
 	condition.refresh(0.1,false)

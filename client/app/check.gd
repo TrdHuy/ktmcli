@@ -68,7 +68,7 @@ func _initialize():
 		return
 	if args.size()==2 and args[0]=="--history":
 		var suite = preload("../tests/session_history.gd")
-		var driver = preload("../src/infra/network/driver/session.gd").new()
+		var driver = preload("../src/infra/network/driver.gd").new()
 		print("PASS session history ",suite.check(args[1],driver,preload("../src/game/tasks.gd").new()))
 		quit()
 		return
@@ -127,7 +127,7 @@ func _initialize():
 	if args.size()==2 and args[0]=="--geometry":
 		var suite = preload("../tests/geometry_reference.gd")
 		print("PASS world geometry ",suite.check(args[1],preload("../src/game/geometry.gd"),preload("../src/game/geometry_samples.gd"),
-			preload("../src/game/actors/crowd.gd").new()))
+			preload("../src/game/stage/crowd.gd").new()))
 		quit()
 		return
 	if args.size()==2 and args[0]=="--motion":
@@ -159,7 +159,7 @@ func _initialize():
 		return
 	if args.size()==2 and args[0]=="--incoming":
 		var suite = preload("../tests/dispatch.gd")
-		var driver = preload("../src/infra/network/driver/session.gd").new()
+		var driver = preload("../src/infra/network/driver.gd").new()
 		print("PASS packet dispatch ",suite.check(args[1],driver,preload("../tests/social_wire.gd")))
 		quit()
 		return
@@ -190,7 +190,7 @@ func exercise():
 	assert(map_probe.route(Vector2i(1,2),Vector2i(2,1)).is_empty())
 	map_probe.free()
 	print("PASS movement grid boundary and axis order")
-	const Sprites = preload("../src/game/actors/sprites.gd")
+	const Sprites = preload("../src/game/stage/sprites.gd")
 	assert(Sprites.valid_region([0,0,8,8,-1,-1],Vector2(8,8)))
 	assert(not Sprites.valid_region([1,0,8,8,0,0],Vector2(8,8)))
 	assert(not Sprites.valid_region(null,Vector2(8,8)))
@@ -256,8 +256,8 @@ func compare_points(path:String):
 		quit()
 
 func compare_accounts(path:String):
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	const Account = preload("../src/infra/network/driver/account.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
+	const Account = preload("../src/infra/network/account.gd")
 	var samples := FileAccess.open(path,FileAccess.READ)
 	var cases := 0
 	while samples.get_position()<samples.get_length():
@@ -265,7 +265,7 @@ func compare_accounts(path:String):
 		var expected:Array = row.fields
 		var matches := false
 		if row.kind=="history":
-			var encoded := preload("../src/infra/network/driver/server_history.gd").packet(int(expected[0]),int(expected[1]),expected[2])
+			var encoded := preload("../src/infra/network/server_history.gd").packet(int(expected[0]),int(expected[1]),expected[2])
 			matches = encoded.hex_encode()==row.hex
 		elif row.kind=="request":
 			var request := Proto.verify(expected[0],int(expected[1]),expected[2])
@@ -291,7 +291,7 @@ func compare_accounts(path:String):
 	quit()
 
 func compare_contracts(path:String):
-	const Codec = preload("../src/infra/network/driver/proto.gd")
+	const Codec = preload("../src/infra/network/proto.gd")
 	const Checks = preload("../tests/contracts.gd")
 	var samples := FileAccess.open(path,FileAccess.READ)
 	var cases := 0
@@ -331,7 +331,7 @@ func vector_list(values:Array) -> Array[Vector2i]:
 	return result
 
 func compare_routes(path:String):
-	const Route = preload("../src/game/world/route.gd")
+	const Route = preload("../tests/route.gd")
 	var samples := FileAccess.open(path,FileAccess.READ)
 	var cases := 0
 	var failed := 0
@@ -434,7 +434,7 @@ func compare_journeys(path:String):
 	quit()
 
 func entity_matches(row:Dictionary,record:Dictionary) -> bool:
-	const Entity = preload("../src/infra/network/driver/entity.gd")
+	const Entity = preload("../src/infra/network/entity.gd")
 	const Checks = preload("../tests/contracts.gd")
 	var positions := []
 	for point in Entity.positions(row.name,record):
@@ -455,8 +455,8 @@ func entity_matches(row:Dictionary,record:Dictionary) -> bool:
 	return Checks.equal(extra,row.extra)
 
 func compare_direct(path:String):
-	const Direct = preload("../src/infra/network/driver/direct.gd")
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Direct = preload("../src/infra/network/direct.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	var samples := FileAccess.open(path,FileAccess.READ)
 	var cases := 0
 	while samples.get_position()<samples.get_length():
@@ -500,7 +500,7 @@ func compare_direct(path:String):
 	quit()
 
 func compare_activities(path:String):
-	const Activity = preload("../src/infra/network/driver/activity.gd")
+	const Activity = preload("../src/infra/network/activity.gd")
 	const Sample = preload("../tests/activity.gd")
 	const Checks = preload("../tests/contracts.gd")
 	const REWARDS := "101,1|102,2|invalid|104,x|105,6,7|106,-3"
@@ -535,8 +535,8 @@ func compare_activities(path:String):
 
 func compare_graph(path:String):
 	check_itinerary()
-	const Graph = preload("../src/game/world/graph.gd")
-	const Heap = preload("../src/game/world/priority.gd")
+	const Graph = preload("../tests/graph.gd")
+	const Heap = preload("../tests/priority.gd")
 	const Travel = preload("../src/game/world/travel.gd")
 	const Checks = preload("../tests/contracts.gd")
 	var data = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir()+"/travel.json"))
@@ -592,7 +592,7 @@ func compare_catalogs(path:String,kind:String):
 		assert(Loader.visuals("{}".to_utf8_buffer()).is_empty())
 		assert(records.parts.MaleHead["1"]=="helm11" and records.parts.FemaleHead["1"]=="helm01")
 		assert(records.parts.MaleWeapon["1"]=="danshoujian01" and records.parts.Rider["1"]=="horse01")
-		var look = preload("../src/game/actors/presentation.gd")
+		var look = preload("../src/game/presentation.gd")
 		assert(look.elements(records.elements)[3].name==records.elements.Water.Name)
 		assert(look.voice(records.cues,true,"Female-FreeRun")==records.cues.female.FreeRun.SoundName)
 		assert(look.style(records.glow,999,999,-1)==look.style(records.glow,-1,0,0))
@@ -619,8 +619,8 @@ func compare_catalogs(path:String,kind:String):
 	quit()
 
 func compare_stick(path:String):
-	var pad = preload("../src/game/input/pad.gd").new()
-	var small_pad = preload("../src/game/input/pad.gd").new()
+	var pad = preload("../src/game/pad.gd").new()
+	var small_pad = preload("../src/game/pad.gd").new()
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while file.get_position()<file.get_length():
@@ -684,14 +684,14 @@ func check_updates_account():
 	bonus_panel.free()
 	await preload("../tests/offline_maps.gd").check(preload("../src/infra/content/offline_maps.gd"))
 	preload("../tests/bag_slots.gd").run(root,preload("../src/ui/bag.gd").new(),preload("../src/game/inventory.gd").new())
-	preload("../tests/bag_items.gd").run(root,preload("../src/game/bag_items.gd"),preload("../src/ui/bag.gd"),preload("../src/infra/network/driver/bag_modify.gd"))
+	preload("../tests/bag_items.gd").run(root,preload("../src/game/bag_items.gd"),preload("../src/ui/bag.gd"),preload("../src/infra/network/bag_modify.gd"))
 	preload("../tests/item_details.gd").run(root,preload("../src/game/item_details.gd"),preload("../src/ui/item_details.gd"),preload("../src/ui/item_stars.gd"))
-	preload("../tests/top_functions.gd").run(root,preload("../src/ui/top_functions.gd"),preload("../src/infra/network/driver/proto.gd"))
+	preload("../tests/top_functions.gd").run(root,preload("../src/ui/top_functions.gd"),preload("../src/infra/network/proto.gd"))
 	preload("../tests/pickup.gd").run(preload("../src/game/loot.gd").new())
-	preload("../tests/equip_level_up.gd").run(root,preload("../src/game/equip_level_up.gd"),preload("../src/ui/equip_level_up.gd"),preload("../src/infra/network/driver/forge.gd"))
+	preload("../tests/equip_level_up.gd").run(root,preload("../src/game/equip_level_up.gd"),preload("../src/ui/equip_level_up.gd"),preload("../src/infra/network/forge.gd"))
 	preload("../tests/drop_motion.gd").run(preload("../src/game/loot.gd").new())
-	preload("../tests/follow.gd").run(preload("../src/game/world/follow.gd").new(),preload("../src/game/actors/selection.gd"))
-	preload("../tests/portals.gd").run(preload("../src/game/actors/portals.gd").new())
+	preload("../tests/follow.gd").run(preload("../src/game/follow.gd").new(),preload("../src/game/selection.gd"))
+	preload("../tests/portals.gd").run(preload("../src/game/stage/portals.gd").new())
 	preload("../tests/radar.gd").run(root,preload("../src/game/radar.gd"),preload("../src/ui/radar.gd").new())
 	check_world_map()
 	check_interruption()
@@ -703,13 +703,13 @@ func check_updates_account():
 	check_team()
 	preload("../tests/role_headers.gd").run(root,preload("../src/game/role_headers.gd"),preload("../src/ui/role_headers.gd").new())
 	preload("../tests/enhance.gd").run(root,preload("../src/game/enhance.gd"),preload("../src/ui/enhance.gd"),
-		preload("../src/infra/network/driver/forge_notice.gd"),preload("../src/infra/network/driver/forge.gd"))
+		preload("../src/infra/network/forge_notice.gd"),preload("../src/infra/network/forge.gd"))
 	preload("../tests/monster_headers.gd").run(root,preload("../src/ui/monster_headers.gd").new())
 	preload("../tests/signet.gd").run(root,preload("../src/game/signet.gd"),preload("../src/ui/signet.gd"),
-		preload("../src/infra/network/driver/goods_notice.gd"),preload("../src/infra/network/driver/forge.gd"),preload("../src/infra/network/driver/proto.gd"))
+		preload("../src/infra/network/goods_notice.gd"),preload("../src/infra/network/forge.gd"),preload("../src/infra/network/proto.gd"))
 	preload("../tests/monster_face.gd").run(root,preload("../src/game/field.gd").new(),preload("../src/game/monster_pick.gd").new(),preload("../src/ui/monster_face.gd").new())
 	preload("../tests/advertise_item.gd").run(root,preload("../src/ui/advertise_item.gd"))
-	preload("../tests/warehouse.gd").run(root,preload("../src/infra/network/driver/warehouse.gd"),preload("../src/game/warehouse.gd"),preload("../src/ui/warehouse.gd"),preload("../src/infra/network/driver/proto.gd"))
+	preload("../tests/warehouse.gd").run(root,preload("../src/infra/network/warehouse.gd"),preload("../src/game/warehouse.gd"),preload("../src/ui/warehouse.gd"),preload("../src/infra/network/proto.gd"))
 
 func check_updates_world():
 	# Let the audio mixer retire playback before this isolated group exits.
@@ -736,8 +736,8 @@ func check_updates_world():
 	check_attention()
 	check_layers()
 	check_mount_state()
-	preload("../tests/actor_opacity.gd").run(preload("../src/game/actors/opacity.gd"),preload("../src/game/actors/resident_opacity.gd").new())
-	preload("../tests/actor_opacity.gd").packets(root,preload("../src/infra/network/driver/session.gd").new(),preload("../src/infra/network/driver/proto.gd"),preload("../src/game/field.gd").new())
+	preload("../tests/actor_opacity.gd").run(preload("../src/game/opacity.gd"),preload("../src/game/resident_opacity.gd").new())
+	preload("../tests/actor_opacity.gd").packets(root,preload("../src/infra/network/driver.gd").new(),preload("../src/infra/network/proto.gd"),preload("../src/game/field.gd").new())
 	check_conditions()
 	check_contacts()
 	await check_book()
@@ -759,9 +759,9 @@ func check_updates_gear():
 	check_family()
 	check_roster()
 	check_officers()
-	preload("../tests/equipment_glow.gd").run(preload("../src/game/actors/equipment_glow.gd"))
-	preload("../tests/effect_state.gd").run(preload("../src/game/actors/effect_state.gd"))
-	preload("../tests/effect_state.gd").integration(preload("../src/game/actors/magic.gd").new())
+	preload("../tests/equipment_glow.gd").run(preload("../src/game/stage/equipment_glow.gd"))
+	preload("../tests/effect_state.gd").run(preload("../src/game/effect_state.gd"))
+	preload("../tests/effect_state.gd").integration(preload("../src/game/magic.gd").new())
 	check_bursts()
 	check_flights()
 	check_ground_fx()
@@ -835,7 +835,7 @@ func check_updates_panels():
 
 func compare_updates(path:String):
 	check_packet_contract(path.get_base_dir())
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.role_id = 7
 	driver.active = true
 	driver.character = {1:7,22:8,23:4,24:0,56:{5:{2:0,3:0}}}
@@ -863,9 +863,9 @@ func compare_updates(path:String):
 	quit()
 
 func compare_vitals(path:String):
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var meters = preload("../src/ui/hud/meters.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var meters = preload("../src/ui/meters.gd").new()
 	driver.active = true
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
@@ -893,8 +893,8 @@ func compare_vitals(path:String):
 	quit()
 
 func compare_roster(path:String):
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var form = preload("../src/ui/account/login/form.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var form = preload("../src/ui/account/form.gd").new()
 	root.add_child(form)
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
@@ -926,7 +926,7 @@ func compare_roster(path:String):
 	quit()
 
 class CreationSession:
-	extends "../src/infra/network/driver/session.gd"
+	extends "../src/infra/network/driver.gd"
 
 	var requests := []
 	var replies := {}
@@ -1011,8 +1011,8 @@ func check_population():
 	check_steering()
 	check_players()
 	check_conversation()
-	const Codec = preload("../src/infra/network/driver/proto.gd")
-	var state = preload("../src/infra/network/driver/population.gd").new()
+	const Codec = preload("../src/infra/network/proto.gd")
+	var state = preload("../src/infra/network/population.gd").new()
 	var npc := Codec.encode("npcrole",{1:21,2:90,3:"A",5:40,6:50,7:1,8:3})
 	state.receive(408,npc,1)
 	state.receive(408,Codec.encode("npcrole",{1:21,2:95,3:"B"}),1)
@@ -1036,14 +1036,14 @@ func check_population():
 	print("PASS NPC duplicate, removal by map, monster HP, departure, reset")
 
 func check_crowd():
-	preload("../tests/monster_player.gd").run(preload("../src/game/actors/crowd.gd"),
-		preload("../src/game/actors/monster_player.gd"))
-	preload("../tests/monster_player.gd").headers(root,preload("../src/game/actors/crowd.gd"),
+	preload("../tests/monster_player.gd").run(preload("../src/game/stage/crowd.gd"),
+		preload("../src/game/stage/monster_player.gd"))
+	preload("../tests/monster_player.gd").headers(root,preload("../src/game/stage/crowd.gd"),
 		preload("../src/ui/monster_headers.gd"))
 	await preload("../tests/unit_animation.gd").run(root,preload("../src/infra/content/unit_animation.gd"),
-		preload("../src/infra/content/updater.gd"),preload("../src/game/actors/crowd.gd"),
+		preload("../src/infra/content/updater.gd"),preload("../src/game/stage/crowd.gd"),
 		preload("../src/infra/content/unit_players.gd"))
-	var crowd = preload("../src/game/actors/crowd.gd").new()
+	var crowd = preload("../src/game/stage/crowd.gd").new()
 	var area := Rect2(0,0,100,100)
 	var origin := Vector2(0,100)
 	crowd.reset(true,{"portal":[[2,"Town",80,40,10]]})
@@ -1066,7 +1066,7 @@ func check_crowd():
 	print("PASS portal and resident visibility, clip timing, stale response and missing clip")
 
 func compare_dispatch(path:String):
-	var timer := preload("../src/infra/network/driver/timing.gd").new()
+	var timer := preload("../src/infra/network/timing.gd").new()
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while file.get_position()<file.get_length():
@@ -1132,8 +1132,8 @@ func check_gates():
 	assert(gates.poll(2,point-Vector2.RIGHT,12,portals,tables).is_empty())
 	assert(gates.poll(2,point,12,portals,tables).has("warning"))
 	assert(gates.poll(2,point,15,portals,tables)=={"map":10,"key":7,"x":1330,"y":2530,"distance":99.0,"radius":100.0})
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var proto = preload("../src/infra/network/driver/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var proto = preload("../src/infra/network/proto.gd")
 	driver.role_id = 9
 	driver.active = true
 	driver.map_id = 1
@@ -1150,7 +1150,7 @@ func check_gates():
 	driver.free()
 	print("PASS portal radius, level, warning reset, errors, role and destination")
 
-class CaptureLoad extends "../src/infra/network/driver/load_performance.gd":
+class CaptureLoad extends "../src/infra/network/load_performance.gd":
 	var events := []
 	func write(id:int,stage:String,detail:String):
 		var line := "flow=%d stage=%s"%[id,stage]
@@ -1195,20 +1195,20 @@ func compare_presentation(path:String):
 	quit()
 
 func compare_visits(path:String):
-	const Index = preload("../src/game/actors/sprite_index.gd")
-	const Creation = preload("../src/infra/network/driver/creation.gd")
-	const Fields = preload("../src/infra/network/driver/field_objects.gd")
+	const Index = preload("../src/game/sprite_index.gd")
+	const Creation = preload("../src/infra/network/creation.gd")
+	const Fields = preload("../src/infra/network/field_objects.gd")
 	var directory:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("directory.json")))
 	assert(PackedInt32Array(directory.names)==PackedInt32Array(Creation.NameResult.values()))
 	assert(PackedInt32Array(directory.bases)==PackedInt32Array(Index.Base.values()))
 	assert(Fields.POINT_BASE==Index.Base.GATHER and Fields.AREA_BASE==Index.Base.AREA)
-	var hosts = preload("../src/infra/network/driver/directory.gd").new()
+	var hosts = preload("../src/infra/network/directory.gd").new()
 	assert(hosts.load_list(directory.wire.hex_decode()))
 	assert(hosts.last==directory.lastServer and hosts.by_id[hosts.last][5]=="Node 14")
 	assert(hosts.groups.size()==4 and hosts.groups[1].rows[0].id==21)
 	assert(hosts.groups[0].rows[0].id==directory.suggested and hosts.groups[0].rows[1].id==1)
 	print("PASS name results and scene IDs ",directory.names.size()+directory.bases.size())
-	const Visits = preload("../src/infra/network/driver/server_history.gd")
+	const Visits = preload("../src/infra/network/server_history.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	var temp := "user://visits-%d.cfg"%OS.get_process_id()
@@ -1232,7 +1232,7 @@ func compare_visits(path:String):
 	quit()
 
 func compare_routing(path:String):
-	const Route = preload("../src/infra/network/driver/server_switch.gd")
+	const Route = preload("../src/infra/network/server_switch.gd")
 	var route = Route.new()
 	var config := {"game_port":1111,"cross_forwards":{"127.0.0.1:8000":2222,"127.0.0.1:65535":3333}}
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -1256,8 +1256,8 @@ func compare_routing(path:String):
 	quit()
 
 func compare_pulse(path:String):
-	var pulse = preload("../src/infra/network/driver/pulse.gd").new()
-	var proto = preload("../src/infra/network/driver/proto.gd")
+	var pulse = preload("../src/infra/network/pulse.gd").new()
+	var proto = preload("../src/infra/network/proto.gd")
 	assert("đã đầy" in pulse.sign_in("-100"))
 	assert("Online" in pulse.sign_in("-2"))
 	assert(pulse.sign_in("-2")==pulse.sign_in("-11006"))
@@ -1287,9 +1287,9 @@ func compare_pulse(path:String):
 
 func check_steering():
 	var motion = preload("../src/game/motion.gd").new()
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	var world = preload("../src/game/world/terrain.gd").new()
-	var proto = preload("../src/infra/network/driver/proto.gd")
+	var proto = preload("../src/infra/network/proto.gd")
 	world.side = 64
 	world.mask.resize(4096)
 	world.mask.fill(1)
@@ -1336,8 +1336,8 @@ func compare_gait(path:String):
 	const Card = preload("../src/game/inspection.gd")
 	const Target = preload("../src/game/auto_target.gd")
 	const PALETTES = [preload("../src/ui/contact_row.gd").COLORS,preload("../src/ui/ranking_row.gd").COLORS,
-		preload("../src/ui/mini_team.gd").SCHOOL_COLORS,preload("../src/ui/account/login/role_choices.gd").COLORS]
-	var timing := preload("../src/game/actors/skill_timing.gd").new()
+		preload("../src/ui/mini_team.gd").SCHOOL_COLORS,preload("../src/ui/account/role_choices.gd").COLORS]
+	var timing := preload("../src/game/skill_timing.gd").new()
 	timing.confirm({},1000)
 	const Motion = preload("../src/game/motion.gd")
 	var file := FileAccess.open(path,FileAccess.READ)
@@ -1352,7 +1352,7 @@ func compare_gait(path:String):
 			assert(not timing.ready(threshold-1) and timing.ready(threshold))
 			Attributes.windows(role,row)
 			if row.has("marks") and row.marks!=null:
-				Attributes.events(role,row.marks,preload("../src/infra/network/driver/session.gd").new())
+				Attributes.events(role,row.marks,preload("../src/infra/network/driver.gd").new())
 		else:
 			assert(Motion.should_walk(row.value,row.limit)==row.walk)
 			role.motion.walking = false
@@ -1404,8 +1404,8 @@ func check_players():
 	actor.free()
 	check_component()
 	check_spell_frames()
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var codec = preload("../src/infra/network/driver/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var codec = preload("../src/infra/network/proto.gd")
 	var game = preload("../src/game/field.gd").new()
 	root.add_child(game)
 	driver.role_id = 9
@@ -1448,7 +1448,7 @@ func check_players():
 	game.visuals = {"parts":parts}
 	game.items = {"3737":{"ResMale":1,"ResFemale":1}}
 	var gear := [100,0,3737,0,3737]
-	var look := preload("../src/game/actors/presentation.gd")
+	var look := preload("../src/game/presentation.gd")
 	assert(look.wardrobe(parts,game.items,true,gear,false).Head=="helm11")
 	var alt:Dictionary = look.wardrobe(parts,game.items,false,gear,true)
 	assert(alt.Head=="helm01" and alt.Rider=="horse01" and alt.Armor=="armor00" and alt.Mantle=="")
@@ -1502,24 +1502,25 @@ func compare_journal(path:String):
 
 func compare_quests(path:String):
 	const Loader = preload("../src/infra/content/asset_loader.gd")
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	var game = preload("../src/game/field.gd").new()
 	root.add_child(game)
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	game.journal = Loader.journal(FileAccess.get_file_as_bytes(path.get_base_dir()+"/journal.json"))
 	game.tasks.start(game.journal.tasks,[{1:40,2:101,3:0}],[])
 	var samples := FileAccess.open(path,FileAccess.READ)
 	game.online = true
 	game.alive = true
 	game.map_id = 1
-	game.travel = preload("../src/game/world/travel.gd").new({"groups":{"-1":{"maps":[1.0,6.0]}},"items":{},"common":[]})
-	game.terrain.side = 32
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.trip.links = preload("../src/game/world/travel.gd").new({"groups":{"-1":{"maps":[1.0,6.0]}},"items":{},"common":[]})
+	game.destinations = game.trip.links.definitions.groups
+	game.terrain.grid.side = 32
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	game.hero = Vector2(40,40)
 	game.markers = {"npc":[[3571,"Test",100,100]]}
-	game.sprites.crowd.units = [[501,3571,"B",130,100,0,false],[502,3571,"A",100,100,0,false]]
+	game.stage.sprites.crowd.units = [[501,3571,"B",130,100,0,false],[502,3571,"A",100,100,0,false]]
 	assert(game.follow(101).target==Vector2i(100,100))
 	assert(game.arrival().is_empty())
 	game.hero = game.motion.advance(game.terrain,game.hero,Vector2.ZERO,10,0,2)
@@ -1532,12 +1533,12 @@ func compare_quests(path:String):
 	assert(game.tasks.goal(101,1).id==6786)
 	game.markers = {"npc":[[6786,"A",80,80],[6786,"B",100,100]]}
 	game.hero = Vector2(100,100)
-	game.sprites.crowd.units = []
+	game.stage.sprites.crowd.units = []
 	assert(game.follow(101).is_empty() and game.seeking==6786)
 	assert(game.arrival(0).is_empty())
-	game.sprites.crowd.units = [[503,6786,"B",100,100,0,false]]
+	game.stage.sprites.crowd.units = [[503,6786,"B",100,100,0,false]]
 	assert(game.arrival(90).is_empty() and game.arrival(100)=={"npc":503})
-	game.sprites.crowd.units = []
+	game.stage.sprites.crowd.units = []
 	game.follow(101)
 	assert(game.arrival(200).is_empty() and game.arrival(3200).has("warning"))
 	assert(game.arrival(3300).is_empty())
@@ -1588,10 +1589,10 @@ func compare_quests(path:String):
 	quit()
 
 func check_conversation():
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	var view = preload("../src/ui/conversation.gd").new()
 	root.add_child(view)
-	const Codec = preload("../src/infra/network/driver/proto.gd")
+	const Codec = preload("../src/infra/network/proto.gd")
 	var fields := {1:5,2:40,3:"Text",4:{7:"Choice"},7:{99:"ref"}}
 	driver.population.receive(408,Codec.encode("npcrole",{1:40,2:21,3:"Visitor"}),1)
 	driver.dialog_frame(50005,Codec.encode("g2_c_lua_npcdialog",fields))
@@ -1625,13 +1626,13 @@ func check_conversation():
 	view.free()
 	driver.free()
 	preload("../tests/npc_options.gd").run(root,preload("../src/game/field.gd").new(),preload("../src/game/npc_shortcut.gd").new(),
-		preload("../src/ui/npc_talk.gd").new(),preload("../src/ui/conversation.gd").new(),preload("../src/infra/network/driver/session.gd").new(),Codec,preload("../src/ui/item_details.gd").new())
+		preload("../src/ui/npc_talk.gd").new(),preload("../src/ui/conversation.gd").new(),preload("../src/infra/network/driver.gd").new(),Codec,preload("../src/ui/item_details.gd").new())
 	print("PASS NPC options, item selection, parameters, replacement and close")
 
 func compare_gear(path:String):
 	var wardrobe := {}
 	var missing_requirements := []
-	var appearance = preload("../src/game/actors/presentation.gd")
+	var appearance = preload("../src/game/presentation.gd")
 	var rating = preload("../src/game/rating.gd").new()
 	var goods := {}
 	var inventory = preload("../src/game/inventory.gd").new()
@@ -1656,7 +1657,7 @@ func compare_gear(path:String):
 			preload("../tests/forge_reference.gd").shop(preload("../src/game/item_details.gd"),row.shop,
 				JSON.parse_string(world.read_file("tables.json").get_string_from_utf8()))
 			preload("../tests/forge_reference.gd").mantles(preload("../src/game/crystals.gd"),goods,row.mantles,
-				preload("../src/game/math/values.gd").milliseconds("2026-01-01T00:00:00"))
+				preload("../src/game/values.gd").milliseconds("2026-01-01T00:00:00"))
 			preload("../tests/forge_reference.gd").signets(preload("../src/game/signet.gd").new(),upgrades.levels,row.signets)
 			preload("../tests/forge_reference.gd").positions(preload("../src/game/item_details.gd"),gear,row.positions)
 			preload("../tests/forge_reference.gd").sets(preload("../src/game/item_details.gd").new(),goods,row.suites,row.cards,upgrades,
@@ -1664,7 +1665,7 @@ func compare_gear(path:String):
 			var oracle = preload("../tests/item_oracle.gd")
 			var target = preload("../src/game/item_details.gd").new()
 			target.setup(upgrades)
-			oracle.additions(row.panels.added,preload("../src/infra/network/driver/belongings.gd"))
+			oracle.additions(row.panels.added,preload("../src/infra/network/belongings.gd"))
 			oracle.catalogs(row.panels,goods,preload("../src/game/automation.gd"),
 				preload("../src/game/consumables.gd").new(),preload("../src/game/camp.gd").new(),
 				preload("../src/game/crystals.gd").new())
@@ -1768,9 +1769,9 @@ func packed_frame(command:int,data:PackedByteArray) -> PackedByteArray:
 
 func check_bag_frames():
 	preload("../tests/bag_grid.gd").run(root,preload("../src/game/shop.gd"),preload("../src/game/submission.gd"),preload("../src/game/crystals.gd"),preload("../src/ui/trade.gd"),preload("../src/ui/stalls.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var codec = preload("../src/infra/network/driver/proto.gd")
-	var direct = preload("../src/infra/network/driver/direct.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var codec = preload("../src/infra/network/proto.gd")
+	var direct = preload("../src/infra/network/direct.gd")
 	driver.role_id = 7
 	var body := {1:7,2:40,3:100,5:3,8:1,9:"22$24$59",11:2}
 	var add := packed_frame(130,codec.encode("add_goods_data",body))
@@ -1897,11 +1898,11 @@ func compare_spells(path:String):
 
 func check_status():
 	preload("../tests/skill_sync.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"),
-		preload("../src/infra/network/driver/session.gd"),preload("../src/infra/network/driver/proto.gd"),
+		preload("../src/infra/network/driver.gd"),preload("../src/infra/network/proto.gd"),
 		preload("../src/game/quickbar.gd"))
 	var status = preload("../src/game/effects.gd").new()
-	var codec = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var codec = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.role_id = 7
 	driver.character = {1:7}
@@ -1937,13 +1938,13 @@ func check_status():
 	assert(status.clock(86499)=="1 ngày" and status.clock(3700)=="1 giờ")
 	driver.drop()
 	driver.free()
-	preload("../tests/buff_panel.gd").check(root,status,preload("../src/ui/hud/overlay.gd").new())
+	preload("../tests/buff_panel.gd").check(root,status,preload("../src/ui/overlay.gd").new())
 	print("PASS skill status initial, add, replace, countdown, aura and remove")
 
 func check_shortcuts():
 	var quick = preload("../src/game/quickbar.gd")
-	var proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	var hand := {"WeaponLimit":11,"ID":1,"Type":1,"FactionID":0,"SubID":0}
 	var sword := {"WeaponLimit":12,"ID":2,"Type":1,"FactionID":2,"SubID":3}
 	var config := {"1":hand,"2":sword}
@@ -2052,8 +2053,8 @@ func check_casting():
 	var peer := {"id":66,"point":Vector2(160,0)}
 	assert(cast.prepare(2,book,weapon,session,Vector2.ZERO,2,false,-1,peer).stop==120)
 	assert(cast.prepare(2,book,weapon,session,Vector2(80,0),2,true,-1,peer).target==66)
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var codec = preload("../src/infra/network/driver/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var codec = preload("../src/infra/network/proto.gd")
 	driver.active = true
 	driver.role_id = 7
 	driver.ingest(packed_frame(45009,codec.encode("g2_c_use_skill_result",{1:3})))
@@ -2065,8 +2066,8 @@ func check_casting():
 	print("PASS casting range, target, cooldown, refusal and server action")
 
 func check_results():
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var proto = preload("../src/infra/network/driver/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var proto = preload("../src/infra/network/proto.gd")
 	var hits = preload("../src/game/hits.gd").new()
 	driver.role_id = 7
 	driver.character = {1:7,16:120}
@@ -2102,39 +2103,39 @@ func check_itinerary():
 	var bag = preload("../src/game/inventory.gd").new()
 	var point := Vector2(60,80)
 	assert(route.start(graph,[],1,[3],700).is_empty())
-	assert(route.tick(graph,bag,1,Vector2.ZERO,false,0).walk==point)
-	assert(route.tick(graph,bag,1,point,false,1).is_empty())
+	assert(route.tick(graph,bag.entries,1,Vector2.ZERO,false,0).walk==point)
+	assert(route.tick(graph,bag.entries,1,point,false,1).is_empty())
 	var first:int = route.request_id(1,2)
 	assert(first>0 and route.request_id(1,3)==0)
 	route.start(graph,[],1,[3],700)
-	route.tick(graph,bag,1,point,false,2)
+	route.tick(graph,bag.entries,1,point,false,2)
 	route.rejected(1,{"id":first,"goal":2},2)
 	assert(route.deadline==8)
 	route.rejected(1,{"id":route.request_id(1,2),"goal":2},2)
-	assert(route.tick(graph,bag,1,point,false,4).step==point)
-	assert(route.tick(graph,bag,1,point,false,10).has("warning") and route.path.is_empty())
+	assert(route.tick(graph,bag.entries,1,point,false,4).step==point)
+	assert(route.tick(graph,bag.entries,1,point,false,10).has("warning") and route.path.is_empty())
 	route.start(graph,[],1,[3],700)
 	route.entering(11)
 	route.entered(12)
-	assert(route.tick(graph,bag,2,point,false,12.8).is_empty())
-	assert(route.tick(graph,bag,2,point,false,13)=={"goal":3,"item":-1,"use_npc":true})
-	assert(route.tick(graph,bag,2,point,false,24).is_empty())
-	assert(route.tick(graph,bag,2,point,false,25).has("warning"))
+	assert(route.tick(graph,bag.entries,2,point,false,12.8).is_empty())
+	assert(route.tick(graph,bag.entries,2,point,false,13)=={"goal":3,"item":-1,"use_npc":true})
+	assert(route.tick(graph,bag.entries,2,point,false,24).is_empty())
+	assert(route.tick(graph,bag.entries,2,point,false,25).has("warning"))
 	bag.entries = [{2:22,9:1}]
 	route.start(graph,bag.entries,1,[3],700)
-	assert(route.tick(graph,bag,1,point,false,26)=={"goal":3,"item":22,"use_npc":false})
+	assert(route.tick(graph,bag.entries,1,point,false,26)=={"goal":3,"item":22,"use_npc":false})
 	route.entering(27)
 	route.entered(28)
-	assert(route.tick(graph,bag,3,point,false,29)=={"npc":700})
-	assert(route.tick(graph,bag,3,point,false,30).is_empty())
+	assert(route.tick(graph,bag.entries,3,point,false,29)=={"npc":700})
+	assert(route.tick(graph,bag.entries,3,point,false,30).is_empty())
 	route.start(graph,bag.entries,1,[3],700)
 	bag.entries.clear()
-	assert(route.tick(graph,bag,1,point,false,31).has("warning") and route.path==[1,2,3])
+	assert(route.tick(graph,bag.entries,1,point,false,31).has("warning") and route.path==[1,2,3])
 	route.entering(32)
-	assert(route.tick(graph,bag,1,point,false,44).has("warning"))
+	assert(route.tick(graph,bag.entries,1,point,false,44).has("warning"))
 	route.start(graph,[],1,[3],0)
 	route.target = Vector2(188,299)
-	assert(route.tick(graph,bag,3,point,false,45)=={"destination":Vector2(188,299)})
+	assert(route.tick(graph,bag.entries,3,point,false,45)=={"destination":Vector2(188,299)})
 	assert(route.target==Vector2.INF)
 	route.start(graph,[],1,[3],0)
 	route.target = point
@@ -2143,9 +2144,10 @@ func check_itinerary():
 	print("PASS travel timeouts, stale and matching portal responses, item loss and entry")
 
 func check_gathering():
-	preload("../tests/field_objects.gd").run(root,AidTransport,preload("../tests/social_wire.gd"),preload("../src/game/actors/crowd.gd"),preload("../src/ui/monster_headers.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var proto = preload("../src/infra/network/driver/proto.gd")
+	preload("../tests/field_objects.gd").run(root,AidTransport,preload("../tests/social_wire.gd"),preload("../src/game/stage/crowd.gd"),preload("../src/ui/monster_headers.gd"),
+		preload("../src/game/resident_opacity.gd").new())
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var proto = preload("../src/infra/network/proto.gd")
 	var gather = preload("../src/game/gathering.gd").new()
 	driver.map_id = 55
 	driver.active = true
@@ -2182,8 +2184,8 @@ func check_audio():
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
 	var sounds = await preload("../tests/actor_animation.gd").check_sounds(archive,
-		preload("../src/infra/content/actor_animation.gd"),preload("../src/game/actors/presentation.gd"))
-	preload("../tests/equipment_glow.gd").check_hammer(archive,preload("../src/game/actors/presentation.gd"),preload("../src/game/actors/equipment_glow.gd"))
+		preload("../src/infra/content/actor_animation.gd"),preload("../src/game/presentation.gd"))
+	preload("../tests/equipment_glow.gd").check_hammer(archive,preload("../src/game/presentation.gd"),preload("../src/game/stage/equipment_glow.gd"))
 	var rules:Dictionary = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).rules
 	assert(rules.size()==196 and rules.values().filter(func(row): return row.FreePK).size()==47)
 	archive.close()
@@ -2191,29 +2193,29 @@ func check_audio():
 	preload("../tests/actor_animation.gd").check_actor_cues(root,preload("../src/game/field.gd"),preload("../src/infra/services.gd"),sounds)
 	var services = preload("../src/infra/services.gd").new()
 	root.add_child(services)
-	services.click.stream = sounds.click
-	services.play_click(0)
-	assert(not services.click.playing)
-	services.play_click(35)
-	assert(services.click.playing and is_equal_approx(services.click.volume_linear,0.35))
-	var crowd = preload("../src/game/actors/crowd.gd").new()
+	services.speakers.button.stream = sounds.click
+	services.speakers.click(0)
+	assert(not services.speakers.button.playing)
+	services.speakers.click(35)
+	assert(services.speakers.button.playing and is_equal_approx(services.speakers.button.volume_linear,0.35))
+	var crowd = preload("../src/game/stage/crowd.gd").new()
 	var row := {"portal":false,"key":"9/2/attack1","actor":[490,9,true],"phase":0.0}
 	crowd.clips[row.key] = {"frames":[1,2],"sound":sounds.sm001}
-	services.units.sync(crowd.sounds([row],0),35)
-	var source = services.units.live[row.actor].source
+	services.speakers.units.sync(crowd.sounds([row],0),35)
+	var source = services.speakers.units.live[row.actor].source
 	assert(source.playing and is_equal_approx(source.volume_linear,0.35))
 	source.stop()
-	services.units.sync(crowd.sounds([row],0),35)
+	services.speakers.units.sync(crowd.sounds([row],0),35)
 	assert(not source.playing)
 	row.phase = 0.7
-	services.units.sync(crowd.sounds([row],0),35)
+	services.speakers.units.sync(crowd.sounds([row],0),35)
 	row.phase = 0.0
-	services.units.sync(crowd.sounds([row],0),35)
+	services.speakers.units.sync(crowd.sounds([row],0),35)
 	assert(source.playing)
-	services.units.sync({},35)
-	assert(not services.units.live and not source.playing)
-	services.play_click(150)
-	assert(is_equal_approx(services.click.volume_linear,1.0))
+	services.speakers.units.sync({},35)
+	assert(not services.speakers.units.live and not source.playing)
+	services.speakers.click(150)
+	assert(is_equal_approx(services.speakers.button.volume_linear,1.0))
 	services.free()
 	var player = preload("../src/infra/content/voice.gd").new()
 	root.add_child(player)
@@ -2365,7 +2367,7 @@ func compare_weighted(path:String):
 	quit()
 
 class LoginDirectory:
-	extends "../src/infra/network/driver/session.gd"
+	extends "../src/infra/network/driver.gd"
 	var payload := PackedByteArray()
 
 	func configure() -> bool:
@@ -2430,8 +2432,8 @@ class SignInTransport:
 		return PackedByteArray()
 
 func check_directory():
-	var servers = preload("../src/infra/network/driver/directory.gd").new()
-	var codec = preload("../src/infra/network/driver/proto.gd")
+	var servers = preload("../src/infra/network/directory.gd").new()
+	var codec = preload("../src/infra/network/proto.gd")
 	var rows := []
 	for i in 21:
 		rows.append({2:i+1,5:"Host %d"%i,7:i%4+1})
@@ -2451,8 +2453,8 @@ func check_directory():
 	print("PASS server groups, recent, maintenance, empty and QA mapping")
 
 func check_server_view():
-	preload("../tests/server_history.gd").check(preload("../src/infra/network/driver/server_history.gd"),preload("../src/infra/network/driver/proto.gd"))
-	var servers = preload("../src/ui/account/login/servers.gd").new()
+	preload("../tests/server_history.gd").check(preload("../src/infra/network/server_history.gd"),preload("../src/infra/network/proto.gd"))
+	var servers = preload("../src/ui/account/servers.gd").new()
 	root.add_child(servers)
 	var host := {"id":3,"name":"Sample","status":"Tốt","message":"Test"}
 	servers.open({"recent":3,"servers":[{"title":"Test","rows":[host]},{"title":"Group","rows":[host]}]})
@@ -2499,8 +2501,8 @@ func compare_formatting(path:String):
 			preload("../tests/play_constants.gd").check(root,row.settings,row.fee,
 				preload("../src/ui/guild.gd"),preload("../src/ui/disconnected.gd"),
 				preload("../src/game/warehouse.gd"),preload("../src/game/radar.gd"),
-				preload("../src/game/actors/character_travel.gd"),preload("../src/game/actors/character_action.gd"),
-				preload("../src/game/actors/monster_player.gd"))
+				preload("../src/game/character_travel.gd"),preload("../src/game/character_action.gd"),
+				preload("../src/game/stage/monster_player.gd"))
 		elif row.has("rank"):
 			var rank := int(row.rank)
 			assert(Guild.rank_name(rank)==row.guild)
@@ -2523,7 +2525,7 @@ func compare_formatting(path:String):
 			assert(preload("../src/ui/welfare_slots.gd").duration(seconds)==row.online)
 			if seconds>=0:
 				assert(preload("../src/game/effects.gd").clock(seconds)==row.compact)
-				assert(preload("../src/ui/account/login/challenge_time.gd").display(seconds+1)==row.compact)
+				assert(preload("../src/ui/account/challenge_time.gd").display(seconds+1)==row.compact)
 		count += 1
 	print("PASS UI formatting ",count)
 	quit()
@@ -2586,8 +2588,8 @@ func compare_versions(path:String):
 	quit()
 
 func compare_algorithms(path:String):
-	const Deque = preload("../src/game/math/deque.gd")
-	const Formula = preload("../src/game/math/formula.gd")
+	const Deque = preload("../tests/deque.gd")
+	const Formula = preload("../tests/formula.gd")
 	const Breadth = preload("../tests/breadth_path.gd")
 	var input := FileAccess.open(path,FileAccess.READ)
 	var q := Deque.new(0)
@@ -2683,15 +2685,15 @@ func compare_lifetime(path:String):
 	quit()
 
 func compare_numbers(path:String):
-	const Reply = preload("../src/infra/network/driver/result_codes.gd")
+	const Reply = preload("../src/infra/network/result_codes.gd")
 	var expected:Array = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("error_codes.json")))
 	var results := Reply.World.values()+Reply.Ticket.values()+Reply.Login.values()+[Reply.MATCH_ENDED]
 	assert(results.size()==78 and PackedInt32Array(results)==PackedInt32Array(expected))
 	print("PASS command result codes ",results.size())
-	const Driver = preload("../src/infra/network/driver/session.gd")
+	const Driver = preload("../src/infra/network/driver.gd")
 	var codes:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path.get_base_dir().path_join("codes.json")))
 	assert(Driver.PROTOCOL==codes.TCPCmdProtocolVer.VerSign)
-	const Values = preload("../src/game/math/values.gd")
+	const Values = preload("../src/game/values.gd")
 	var input := FileAccess.open(path,FileAccess.READ)
 	var count := 0
 	while input.get_position()<input.get_length():
@@ -2728,8 +2730,8 @@ func check_local_map():
 	var point:Vector2 = panel.unproject(Vector2(615,659)/1.5)
 	assert(point.distance_to(Vector2(3000,2290))<10)
 	assert(panel.project(point).distance_to(Vector2(615,659)/1.5)<0.01)
-	var net = preload("../src/infra/network/driver/session.gd").new()
-	const Codec = preload("../src/infra/network/driver/proto.gd")
+	var net = preload("../src/infra/network/driver.gd").new()
+	const Codec = preload("../src/infra/network/proto.gd")
 	var wire := PackedByteArray()
 	for k in 3:
 		var entry := Codec.encode("local_map_monster_data",{1:"Sample",2:800,3:1200,4:k==1,5:k>0})
@@ -2797,7 +2799,7 @@ func check_interruption():
 	screen.display("playing")
 	assert(not screen.visible)
 	screen.free()
-	var net = preload("../src/infra/network/driver/session.gd").new()
+	var net = preload("../src/infra/network/driver.gd").new()
 	net.resume_state = {"user":"sample","ticket":"fixture"}
 	net.server_id = 7
 	net.role_id = 9
@@ -2871,8 +2873,8 @@ func check_world_map():
 		ui.select_at(ui.project(item.point))
 		assert(ui.events.back().destination==item.id and ui.events.back().npc==item.npc)
 	ui.query()
-	var net = preload("../src/infra/network/driver/session.gd").new()
-	const Codec = preload("../src/infra/network/driver/proto.gd")
+	var net = preload("../src/infra/network/driver.gd").new()
+	const Codec = preload("../src/infra/network/proto.gd")
 	var wire := PackedByteArray()
 	for code in [90,91]:
 		var packet:PackedByteArray = Codec.encode("guild_war_mini_map",{1:12,2:"Sample",3:code,4:"#22ccaa",5:1,6:8})
@@ -2916,7 +2918,7 @@ func compare_pcm(path:String):
 	quit()
 
 func check_challenge():
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.receive_challenge(PackedByteArray([18,1,65]))
 	assert(driver.challenge==null)
 	var image := Image.create(12,12,false,Image.FORMAT_RGB8)
@@ -3003,8 +3005,8 @@ func check_manifest_delta():
 	print("PASS manifest delta, independent IDs, deferred zip, path, size, case and duplicates")
 
 func check_revival():
-	const Model = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Model = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.role_id = 9
 	driver.character = {1:9}
 	driver.peers[10] = {1:10}
@@ -3063,8 +3065,8 @@ func check_revival():
 
 func check_messages():
 	preload("../tests/social_wire.gd").notifications(root,AidTransport,preload("../src/ui/message_box.gd"),preload("../src/ui/event_board.gd"))
-	const Model = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Model = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	var box = preload("../src/ui/message_box.gd").new()
 	root.add_child(box)
 	box.layout(Vector2(1280,720))
@@ -3144,7 +3146,7 @@ func check_chat():
 		preload("../src/infra/network/session.gd"),AidTransport,preload("../tests/social_wire.gd"))
 	preload("../tests/chat_controls.gd").run(root,preload("../src/ui/chat.gd"))
 	preload("../tests/mini_chat.gd").run(root,preload("../src/ui/chat.gd"))
-	preload("../tests/rich_text.gd").run(root,preload("../src/ui/chat.gd"),preload("../src/infra/network/driver/proto.gd"))
+	preload("../tests/rich_text.gd").run(root,preload("../src/ui/chat.gd"),preload("../src/infra/network/proto.gd"))
 	var panel = preload("../src/ui/voice_chat.gd").new()
 	var recorder = preload("../src/infra/content/voice_recorder.gd").new()
 	root.add_child(panel)
@@ -3152,8 +3154,8 @@ func check_chat():
 	await preload("../tests/voice_chat.gd").check(panel,recorder,preload("../src/infra/content/wave_data.gd"),preload("../src/infra/content/pcm.gd"))
 	panel.free()
 	recorder.free()
-	var service = preload("../src/infra/network/driver/voice_service.gd").new()
-	preload("../tests/voice_protocol.gd").check(service,preload("../src/infra/network/driver/proto.gd"))
+	var service = preload("../src/infra/network/voice_service.gd").new()
+	preload("../tests/voice_protocol.gd").check(service,preload("../src/infra/network/proto.gd"))
 	service.free()
 	var field = preload("../src/game/field.gd").new()
 	root.add_child(field)
@@ -3272,12 +3274,12 @@ func check_board():
 	print("PASS event visibility, countdown, folding and streak refresh")
 
 func check_team():
-	preload("../tests/role_previews.gd").run(root,preload("../src/ui/view.gd").new(),preload("../src/game/actors/wardrobe.gd").new())
+	preload("../tests/role_previews.gd").run(root,preload("../src/ui/view.gd").new(),preload("../src/game/wardrobe.gd").new())
 	preload("../tests/social_wire.gd").run(root,AidTransport,preload("../src/ui/team.gd"),preload("../src/ui/guild.gd"))
-	preload("../tests/team_frame.gd").run(root,preload("../src/ui/team.gd"),preload("../src/infra/network/driver/team.gd"),preload("../src/infra/network/driver/proto.gd"),preload("../src/game/team_cards.gd"))
-	preload("../tests/team_applicants.gd").run(root,preload("../src/ui/team.gd"),preload("../src/infra/network/driver/team.gd"),preload("../src/infra/network/driver/proto.gd"))
-	const Model = preload("../src/infra/network/driver/proto.gd")
-	var team = preload("../src/infra/network/driver/team.gd").new()
+	preload("../tests/team_frame.gd").run(root,preload("../src/ui/team.gd"),preload("../src/infra/network/team.gd"),preload("../src/infra/network/proto.gd"),preload("../src/game/team_cards.gd"))
+	preload("../tests/team_applicants.gd").run(root,preload("../src/ui/team.gd"),preload("../src/infra/network/team.gd"),preload("../src/infra/network/proto.gd"))
+	const Model = preload("../src/infra/network/proto.gd")
+	var team = preload("../src/infra/network/team.gd").new()
 	var ui = preload("../src/ui/team.gd").new()
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
@@ -3322,11 +3324,11 @@ func check_team():
 
 func check_people():
 	preload("../tests/other_roles_events.gd").run(root,AidTransport,preload("../tests/social_wire.gd"),preload("../src/infra/network/session.gd"),preload("../src/ui/people.gd"))
-	preload("../tests/contact_details.gd").run(root,preload("../src/ui/friends.gd"),preload("../src/infra/network/driver/friends.gd"),preload("../src/infra/network/driver/proto.gd"))
-	preload("../tests/player_ranking.gd").run(root,preload("../src/ui/people.gd"),preload("../src/infra/network/driver/proto.gd"))
-	const Model = preload("../src/infra/network/driver/proto.gd")
+	preload("../tests/contact_details.gd").run(root,preload("../src/ui/friends.gd"),preload("../src/infra/network/friends.gd"),preload("../src/infra/network/proto.gd"))
+	preload("../tests/player_ranking.gd").run(root,preload("../src/ui/people.gd"),preload("../src/infra/network/proto.gd"))
+	const Model = preload("../src/infra/network/proto.gd")
 	var ui = preload("../src/ui/people.gd").new()
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	ui.me = 9
@@ -3384,7 +3386,7 @@ func check_people():
 	preload("../tests/browse_actions.gd").check(ui,driver,Model)
 	var card = preload("../src/ui/inspection.gd").new()
 	root.add_child(card)
-	preload("../tests/inspection.gd").check(card,preload("../src/game/inspection.gd"),Model)
+	preload("../tests/inspection.gd").check(card,preload("../src/game/inspection.gd"),Model,preload("../src/game/stage/equipment_glow.gd"))
 	card.free()
 	var npc := Model.encode("npctask_state",{1:42,2:1})
 	driver.update_npc_states(154,PackedByteArray([10,npc.size()])+npc)
@@ -3429,8 +3431,8 @@ func check_agenda():
 func check_creatures():
 	preload("../tests/monster_effect.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"))
 	preload("../tests/monster_guards.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var codec = preload("../src/infra/network/driver/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var codec = preload("../src/infra/network/proto.gd")
 	var game = preload("../src/game/field.gd").new()
 	root.add_child(game)
 	driver.character = {1:9}
@@ -3438,12 +3440,12 @@ func check_creatures():
 	driver.population.receive(122,codec.encode("monster_data",{1:490,2:"Target",6:210,7:100,8:0,9:100,10:100,11:9,13:10}),55)
 	var data := {"monsters":driver.population.monsters,"steering":[]}
 	game.creature_step(data,0)
-	var crowd = game.sprites.crowd
+	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
-	crowd.moving = game.creatures
 	crowd.replace({"units":[[490,9,"Target",210,100,0,true]]})
 	var area := Rect2(0,0,500,500)
 	var origin := Vector2(0,300)
+	game.show_creatures()
 	var items:Array = crowd.visible(area,origin)
 	var first:Dictionary = crowd.next(items)
 	crowd.complete(first,{"image":1,"frames":[[0]]})
@@ -3452,12 +3454,14 @@ func check_creatures():
 	data.steering = driver.take_motion()
 	game.creature_step(data,0.2)
 	assert(data.monsters[490][6]==240 and driver.population.monsters[490][6]==210)
+	game.show_creatures()
 	items = crowd.visible(area,origin)
 	var east:Dictionary = crowd.next(items)
 	assert(is_equal_approx(items[0].phase,200.0/game.creatures[490].motion.cycle_ms(10)))
 	assert(east.direction==6 and east.motion=="normalrun" and items[0].pos==Vector2(240,200))
 	assert(crowd.frame(items[0],0).image==1)
 	crowd.complete(east,{})
+	game.show_creatures()
 	assert(crowd.next(crowd.visible(area,origin)).motion=="normalstand1")
 	driver.receive_motion(413,codec.encode("sprite_stop_move",{1:490,2:250,3:100,5:15,6:4}))
 	data = {"monsters":driver.population.monsters,"steering":driver.take_motion()}
@@ -3493,16 +3497,18 @@ func check_creatures():
 	game.creature_step(data,0)
 	assert(game.creatures.is_empty() and game.fallen.has(490))
 	crowd.reset(true,{})
-	crowd.fallen = game.fallen
+	game.show_creatures()
 	var dying:Array = crowd.visible(area,origin)
 	var death:Dictionary = crowd.next(dying)
 	assert(death.motion=="die" and dying[0].pos.x==350)
 	crowd.complete(death,{"image":1,"frames":[[1],[2],[3]]})
 	game.creature_step(data,0.5)
+	game.show_creatures()
 	assert(crowd.frame(crowd.visible(area,origin)[0],0.0).rect==[3])
 	game.creature_step(data,2.49)
 	assert(game.fallen.size()==1)
 	game.creature_step(data,0.02)
+	game.show_creatures()
 	assert(crowd.frame(crowd.visible(area,origin)[0],0.0).rect==[3])
 	driver.revived(codec.encode("monster_realive_data",{1:490,2:210,3:100,4:7,6:50}))
 	data.steering = driver.take_motion()
@@ -3513,7 +3519,7 @@ func check_creatures():
 	driver.free()
 
 func check_frame_limits():
-	var wire = preload("../src/infra/network/driver/wire.gd")
+	var wire = preload("../src/infra/network/wire.gd")
 	var login := "080000006400313a6f6b3a30".hex_decode()
 	var play := "030000006a0031".hex_decode()
 	var stream := login+play
@@ -3577,7 +3583,7 @@ func check_frame_limits():
 	for code in [20,100,101]:
 		var encoded:PackedByteArray = wire.payload(code,play,5,7)
 		assert((encoded.decode_u16(4)^0x8c8c)==(code+7 if code>100 else code))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	assert(driver.write_frame(PackedByteArray())==ERR_INVALID_DATA)
 	driver.free()
 	print("PASS protocol splits, coalescing and payload limits")
@@ -3611,8 +3617,8 @@ func check_gameplay_baseline():
 
 func check_quest_target_wire():
 	preload("../tests/auto_target.gd").run(root,preload("../src/game/auto_target.gd"),preload("../src/game/hunt.gd"),
-		preload("../src/game/field.gd"),preload("../src/game/spells.gd"),preload("../src/infra/network/driver/session.gd"))
-	var proto = preload("../src/infra/network/driver/proto.gd")
+		preload("../src/game/field.gd"),preload("../src/game/spells.gd"),preload("../src/infra/network/driver.gd"))
+	var proto = preload("../src/infra/network/proto.gd")
 	var picker = preload("../src/game/casting.gd").new()
 	var hunt = preload("../src/game/hunt.gd").new()
 	var units := {}
@@ -3628,8 +3634,8 @@ func check_quest_target_wire():
 	print("PASS dynamic NPC excluded and quest monster required")
 
 func check_packet_contract(folder:String):
-	const Wire = preload("../src/infra/network/driver/wire.gd")
-	const Codec = preload("../src/infra/network/driver/proto.gd")
+	const Wire = preload("../src/infra/network/wire.gd")
+	const Codec = preload("../src/infra/network/proto.gd")
 	var cases := 0
 	for line in FileAccess.get_file_as_string(folder.path_join("packets.txt")).split("\n",false):
 		if line.begins_with("invariants="):
@@ -3672,7 +3678,7 @@ func check_packet_contract(folder:String):
 	assert(compressed[0]==0x78 and Codec.decode("register_rep",Codec.unwrap(part))==full)
 	# Exercise the same SDK receive path used by the registration form.
 	var response := Codec.new().fields(part)
-	var decoded := preload("../src/infra/network/driver/account.gd").decode("register",response)
+	var decoded := preload("../src/infra/network/account.gd").decode("register",response)
 	assert(decoded.code==3 and decoded.message==full[2])
 	assert(Codec.encode("login_rep",{}).is_empty())
 	print("PASS 126 Windows packet vectors and account fields")
@@ -3680,7 +3686,7 @@ func check_packet_contract(folder:String):
 func check_resource_slices():
 	const Bundle = preload("../src/infra/content/legacy_bundle.gd")
 	const Manifest = preload("../src/infra/content/release_xml.gd")
-	const VoiceService = preload("../src/infra/network/driver/voice_service.gd")
+	const VoiceService = preload("../src/infra/network/voice_service.gd")
 	assert(VoiceService.label_hash("")=="D41D8CD98F00B204E9800998ECF8427E")
 	assert(VoiceService.label_hash("abc")=="900150983CD24FB0D6963F7D28E17F72")
 	assert(VoiceService.label_hash("ế")==VoiceService.label_hash("?"))
@@ -3776,7 +3782,7 @@ func check_overlays():
 	print("PASS overlay visibility and opaque panels")
 
 func check_timing():
-	var timer = preload("../src/infra/network/driver/timing.gd").new()
+	var timer = preload("../src/infra/network/timing.gd").new()
 	assert(not timer.due(23,50000))
 	timer.enter(123)
 	assert(not timer.due(23,10122) and timer.due(23,10123))
@@ -3807,12 +3813,12 @@ func check_timing():
 	assert(ui.network.battery.value==74 and ui.network.caption.text.contains("FPS: 60.0"))
 	ui.network_info(801,2,45.0,-1)
 	assert(ui.network.battery.value==0 and ui.network.caption.text.contains("FPS: 45.0") and not ui.network.caption.text.contains("%"))
-	var meter = preload("../src/infra/platform/frame_rate.gd").new()
+	var meter = preload("../src/infra/frame_rate.gd").new()
 	meter.record(16,0.25)
 	assert(meter.fps==64.0)
 	meter.record(17,0.3)
 	assert(is_equal_approx(meter.fps,20.0) and timer.samples==2)
-	preload("../tests/ping.gd").check(preload("../src/infra/network/driver/session.gd").new(),ui)
+	preload("../tests/ping.gd").check(preload("../src/infra/network/driver.gd").new(),ui)
 	ui.network_info(-1,0,0,-1)
 	assert(not ui.network.visible)
 	ui.free()
@@ -3843,7 +3849,7 @@ func check_preferences():
 	preload("../tests/auto_settings.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"),
 		preload("../src/infra/network/session.gd"))
 	const Auto = preload("../src/game/automation.gd")
-	var prefs = preload("../src/infra/network/driver/preferences.gd").new()
+	var prefs = preload("../src/infra/network/preferences.gd").new()
 	prefs.load_role("")
 	assert(prefs.needs_save and prefs.accepts() and prefs.data[1][2]==50 and prefs.data[3][2]==800)
 	var encoded:String = prefs.encode()
@@ -3865,7 +3871,7 @@ func check_preferences():
 
 func check_supplies():
 	var worker = preload("../src/game/consumables.gd").new()
-	var config = preload("../src/infra/network/driver/preferences.gd").defaults()
+	var config = preload("../src/infra/network/preferences.gd").defaults()
 	config[1][12] = 7
 	config[1][13] = 8
 	var state := {"auto_config":config,"effects":null,"goods":[],"vitals":{"values":[50,30],"limits":[100,60]}}
@@ -3892,11 +3898,11 @@ func check_supplies():
 	print("PASS food buff, dual stat priority, HP/MP thresholds and notice throttle")
 
 func check_sprite_glow():
-	const Glow = preload("../src/game/actors/equipment_glow.gd")
+	const Glow = preload("../src/game/stage/equipment_glow.gd")
 	preload("../tests/equipment_glow.gd").run(Glow)
 	print("SpriteGlow model PASS")
 	if DisplayServer.get_name()!="headless":
-		await preload("../tests/sprite_glow.gd").gpu(root,Glow,preload("../src/game/inspection.gd"))
+		await preload("../tests/sprite_glow.gd").gpu(root,Glow)
 	quit()
 
 func check_mobile_post():
@@ -3910,9 +3916,9 @@ func check_mobile_post():
 
 func check_display():
 	preload("../tests/character_action.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"),
-		preload("../src/infra/network/driver/session.gd"),preload("../src/infra/network/driver/proto.gd"),preload("../tests/social_wire.gd"))
-	preload("../tests/office_marks.gd").run(root,preload("../src/game/field.gd"),preload("../src/infra/network/driver/identity.gd"))
-	preload("../tests/display_queue.gd").run(preload("../src/game/actors/display_queue.gd").new())
+		preload("../src/infra/network/driver.gd"),preload("../src/infra/network/proto.gd"),preload("../tests/social_wire.gd"))
+	preload("../tests/office_marks.gd").run(root,preload("../src/game/field.gd"),preload("../src/infra/network/identity.gd"))
+	preload("../tests/display_queue.gd").run(preload("../src/game/display_queue.gd").new())
 	preload("../tests/display_queue.gd").audio(root,preload("../src/game/field.gd").new(),preload("../src/infra/services.gd").new())
 	const Preferences = preload("../src/game/display.gd")
 	var defaults := Preferences.load_values("",true)
@@ -3937,8 +3943,8 @@ func check_display():
 	print("PASS system defaults, bounds, cancel and explicit save")
 
 func check_zones():
-	const Codec = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Codec = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.map_id = 55
 	driver.role_id = 9
@@ -3965,7 +3971,7 @@ func check_zones():
 
 func check_camp():
 	var camp = preload("../src/game/camp.gd").new()
-	var conf := preload("../src/infra/network/driver/preferences.gd").defaults()
+	var conf := preload("../src/infra/network/preferences.gd").defaults()
 	var session := {"auto_config":conf,"group_id":4,"group_size":5,"nearby":{7:{34:-1},9:{34:1}},
 		"effects":[],"zones":{1:{4:20022}},"goods":[{1:2,2:10,9:1},{1:3,2:10,9:1}]}
 	var items := {"10":{"Name":"A","DetailType":1,"ParticularType":48}}
@@ -3987,7 +3993,7 @@ func check_camp():
 	assert(camp.choose(4000,Vector2.ZERO,points)==-1)
 	assert(camp.choose(10000,Vector2.ZERO,points)==-1)
 	preload("../tests/fire_camp.gd").run(root,preload("../src/game/field.gd"),conf,AidTransport,
-		preload("../src/infra/network/driver/proto.gd"),preload("../src/infra/network/session.gd"))
+		preload("../src/infra/network/proto.gd"),preload("../src/infra/network/session.gd"))
 	print("PASS invitation cap, wine buff, nearby wood and exclusion until restart")
 
 class WalkableLoot:
@@ -3998,15 +4004,17 @@ class WalkableLoot:
 		mask.resize(SIDE*SIDE)
 		for i in SIDE*10:
 			mask[i] = 1
-	func ground() -> Array:
+	func approach(hero:Vector2,target:Vector2) -> Vector2:
+		return preload("../src/game/world/coordinates.gd").approach(hero,target)
+	func cells() -> Array:
 		return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return KtmNavigation.new().walkable(ground(),point)
+		return KtmNavigation.new().walkable(cells(),point)
 
 func check_loot():
 	preload("../tests/drop_queue.gd").run(preload("../src/infra/network/session.gd"),preload("../tests/social_wire.gd"),preload("../src/game/loot.gd"))
-	const Codec = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Codec = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.map_id = 55
 	driver.character = {1:9}
@@ -4020,7 +4028,7 @@ func check_loot():
 	var loot = preload("../src/game/loot.gd").new()
 	var land := WalkableLoot.new()
 	var hero := Vector2(100,100)
-	var options:Dictionary = preload("../src/infra/network/driver/preferences.gd").defaults()[2]
+	var options:Dictionary = preload("../src/infra/network/preferences.gd").defaults()[2]
 	var items := {"106":{"IsEquip":false,"Name":"Food","IconBundleDir":"a","Icon":"b"}}
 	assert(loot.order(pop.drops[31],hero,land)=={"take":31,"goods":106})
 	assert(loot.order(pop.drops[31],Vector2(99,100),land).walk==Vector2(105,100))
@@ -4059,7 +4067,7 @@ func check_loot():
 	driver.free()
 
 func check_auto_panel():
-	var prefs = preload("../src/infra/network/driver/preferences.gd").new()
+	var prefs = preload("../src/infra/network/preferences.gd").new()
 	var menu = preload("../src/ui/auto_panel.gd").new()
 	get_root().add_child(menu)
 	var source:Dictionary = prefs.defaults()
@@ -4109,7 +4117,7 @@ func check_pickers():
 	assert(result.hp.size()==1 and result.hp[0].id==1 and result.mp.size()==1 and result.mp[0].id==2)
 	var menu = preload("../src/ui/auto_panel.gd").new()
 	get_root().add_child(menu)
-	var source:Dictionary = preload("../src/infra/network/driver/preferences.gd").defaults()
+	var source:Dictionary = preload("../src/infra/network/preferences.gd").defaults()
 	menu.open(source,result)
 	for button in [0,5,6,8]:
 		menu.show_choices(menu.slots[button])
@@ -4119,12 +4127,12 @@ func check_pickers():
 	assert(data[1][11][0]==1 and data[1][12]==1 and data[1][13]==2 and data[3][4][1]==1)
 	# Only the two skill lists are shared in memory with the open Unity panel.
 	assert(source[1][12]==-1 and source[1][11][0]==1)
-	preload("../tests/auto_fight.gd").run(root,menu,Config,preload("../src/infra/network/driver/preferences.gd"),preload("../src/infra/network/session.gd"))
+	preload("../tests/auto_fight.gd").run(root,menu,Config,preload("../src/infra/network/preferences.gd"),preload("../src/infra/network/session.gd"))
 	menu.free()
 	print("PASS spell and potion filters and five separate slots per mode")
 
 func check_attention():
-	var crowd = preload("../src/game/actors/crowd.gd").new()
+	var crowd = preload("../src/game/stage/crowd.gd").new()
 	crowd.reset(true,{})
 	var area := Rect2(-300,-300,600,600)
 	crowd.replace({"units":[[21,34,"Guide",60,50,1,false],[22,34,"Guide",70,50,2,false]]})
@@ -4153,9 +4161,9 @@ func check_attention():
 	print("PASS NPC facing, independent instances, rescheduling and restoration")
 
 func check_layers():
-	preload("../tests/wardrobe.gd").run(preload("../src/game/actors/wardrobe.gd"),
-		preload("../src/game/actors/presentation.gd"),preload("../src/infra/content/updater.gd"))
-	var rack = preload("../src/game/actors/wardrobe.gd").new()
+	preload("../tests/wardrobe.gd").run(preload("../src/game/wardrobe.gd"),
+		preload("../src/game/presentation.gd"),preload("../src/infra/content/updater.gd"))
+	var rack = preload("../src/game/wardrobe.gd").new()
 	var skin := {"Head":"helm11","Armor":"armor01","Weapon":"danshoujian01","Mantle":"","Rider":""}
 	var data := {"order":{"DEFAULT":{"Dirs":{"6":[5.0,0.0]}},"MeleeWRun":{"Layers":{"96":[0.0,5.0]}}},
 		"action":"MeleeWRun","parts":{"Armor":{"image":"a","frames":{96:{5:[]},97:{5:[]}}},
@@ -4176,7 +4184,7 @@ func check_layers():
 	print("PASS equipment frame-specific order, direction fallback and stale load")
 
 func check_mount_state():
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9,54:false}
@@ -4210,8 +4218,8 @@ func check_mount_state():
 	print("PASS local and nearby mount status by role and equipped slots")
 
 func check_conditions():
-	const Codec = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Codec = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9}
@@ -4249,8 +4257,8 @@ func check_conditions():
 	print("PASS role restrictions, refresh, tint order, removal and pull")
 
 func check_contacts():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	var book = driver.friends
 	driver.active = true
 	driver.role_id = 9
@@ -4340,7 +4348,7 @@ func check_book():
 		assert(view.icons.get_child_count()==pair[1])
 		assert(view.story.get_parsed_text()=="Gặp Bạch Thu [b]ở thôn")
 		assert(view.story.text.contains("[color=#FFCC00]Bạch Thu[/color]"))
-		assert(preload("../src/ui/hud/markup.gd").colors("<color=#00CC00>X")=="[color=#00CC00]X[/color]")
+		assert(preload("../src/ui/markup.gd").colors("<color=#00CC00>X")=="[color=#00CC00]X[/color]")
 		var edge := -INF
 		for icon in view.icons.get_children():
 			var box:Rect2 = icon.get_global_rect()
@@ -4398,9 +4406,9 @@ func check_clicks():
 	button.free()
 
 func check_timers():
-	preload("../tests/timed_effects.gd").check(preload("../src/game/actors/magic.gd").new(),preload("../src/infra/network/driver/duel.gd").new(),preload("../src/infra/network/driver/welfare.gd").new())
+	preload("../tests/timed_effects.gd").check(preload("../src/game/magic.gd").new(),preload("../src/infra/network/duel.gd").new(),preload("../src/infra/network/welfare.gd").new())
 	preload("../tests/frame_tasks.gd").check(preload("../src/ui/frame_tasks.gd").new())
-	var jobs = preload("../src/game/actors/timers.gd").new()
+	var jobs = preload("../src/game/stage/timers.gd").new()
 	jobs.once("turn",0,10)
 	jobs.once("turn",7,10)
 	assert(jobs.advance("turn",10)==jobs.WAITING)
@@ -4439,9 +4447,9 @@ func check_press():
 
 func check_duel():
 	preload("../tests/combat_order.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"),
-		preload("../src/infra/network/driver/preferences.gd").defaults(),AidTransport,preload("../src/infra/network/driver/proto.gd"),
+		preload("../src/infra/network/preferences.gd").defaults(),AidTransport,preload("../src/infra/network/proto.gd"),
 		preload("../src/infra/network/session.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	var box = preload("../src/ui/message_box.gd").new()
 	root.add_child(box)
@@ -4514,13 +4522,13 @@ func check_music():
 	player.free()
 
 func check_profile():
-	preload("../tests/role_part.gd").run(root,preload("../src/ui/profile.gd"),preload("../src/ui/hud/meters.gd"),preload("../src/ui/nearby.gd"))
+	preload("../tests/role_part.gd").run(root,preload("../src/ui/profile.gd"),preload("../src/ui/meters.gd"),preload("../src/ui/nearby.gd"))
 	preload("../tests/role_allocation.gd").run(root,preload("../src/ui/profile.gd"))
-	preload("../tests/profile_gear.gd").run(root,preload("../src/ui/profile.gd"),preload("../src/game/profile_gear.gd"),preload("../src/infra/network/driver/bag_modify.gd"),preload("../src/infra/network/driver/warehouse.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	preload("../tests/profile_gear.gd").run(root,preload("../src/ui/profile.gd"),preload("../src/game/profile_gear.gd"),preload("../src/infra/network/bag_modify.gd"),preload("../src/infra/network/warehouse.gd"))
+	var driver = preload("../src/infra/network/driver.gd").new()
 	var panel = preload("../src/ui/profile.gd").new()
 	root.add_child(panel)
-	preload("../tests/role_tabs.gd").run(panel,preload("../src/infra/network/driver/proto.gd"))
+	preload("../tests/role_tabs.gd").run(panel,preload("../src/infra/network/proto.gd"))
 	for child in panel.panel.get_children():
 		if child is Button:
 			assert(child.get_index()<panel.titles.get_index())
@@ -4589,7 +4597,7 @@ func check_profile():
 
 func check_production():
 	preload("../tests/crafting.gd").run(root,preload("../src/game/crafting.gd"),preload("../src/ui/crafting.gd"),preload("../src/infra/network/session.gd"))
-	var service = preload("../src/infra/network/driver/session.gd").new()
+	var service = preload("../src/infra/network/driver.gd").new()
 	service.active = true
 	service.character = {56:{1:{2:1,3:0}}}
 	var craft = preload("../src/game/crafting.gd").new()
@@ -4637,7 +4645,7 @@ func check_production():
 	service.free()
 
 func check_sort():
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.character = {27:[{1:7}]}
 	driver.ingest(packed_frame(237,PackedByteArray([10,4,8])))
@@ -4650,8 +4658,8 @@ func check_sort():
 	driver.free()
 
 func check_titles():
-	preload("../tests/title_selection.gd").run(root,preload("../src/ui/titles.gd"),preload("../src/infra/network/driver/identity.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	preload("../tests/title_selection.gd").run(root,preload("../src/ui/titles.gd"),preload("../src/infra/network/identity.gd"))
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.character = {1:9,2:"A",59:[{1:3,2:0,3:0}],64:-1}
 	driver.honors.catalog = {"100":{"Text":"Test","Description":"Known"}}
@@ -4691,8 +4699,8 @@ func check_popup_visibility():
 	screen.free()
 
 func check_standing():
-	preload("../tests/role_packets.gd").run(preload("../src/infra/network/session.gd"),preload("../src/infra/network/driver/proto.gd"))
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	preload("../tests/role_packets.gd").run(preload("../src/infra/network/session.gd"),preload("../src/infra/network/proto.gd"))
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.character = {1:9,59:[{1:101,2:1,3:0}]}
 	driver.peers[7] = {1:7}
@@ -4724,15 +4732,15 @@ func check_standing():
 	driver.character[59][0][2] = 999
 	panel.refresh(rows,driver.character[59],91,92,9876543210)
 	assert(panel.list.get_item_text(1).ends_with("0/0"))
-	preload("../tests/role_reputation.gd").run(panel,preload("../src/infra/network/driver/identity.gd"),preload("../src/infra/network/driver/proto.gd"),rows)
+	preload("../tests/role_reputation.gd").run(panel,preload("../src/infra/network/identity.gd"),preload("../src/infra/network/proto.gd"),rows)
 	panel.free()
 	driver.free()
 
 func check_forge():
-	preload("../tests/forge_school.gd").run(root,AidTransport,preload("../src/infra/network/driver/proto.gd"),
-		preload("../src/infra/network/driver/forge.gd"),preload("../src/ui/other_face.gd"),
+	preload("../tests/forge_school.gd").run(root,AidTransport,preload("../src/infra/network/proto.gd"),
+		preload("../src/infra/network/forge.gd"),preload("../src/ui/other_face.gd"),
 		preload("../src/game/field.gd"),preload("../src/game/spells.gd"))
-	const Forge = preload("../src/infra/network/driver/forge.gd")
+	const Forge = preload("../src/infra/network/forge.gd")
 	var order := {"item":8,"stones":[3,130],"recipe":24,"product":67,"kind":4,"currency":2}
 	assert(Forge.encode(50047,order)==PackedByteArray([8,8,16,3,16,130,1,24,2]))
 	assert(Forge.encode(50048,order)==PackedByteArray([8,3,8,130,1,16,2]))
@@ -4740,7 +4748,7 @@ func check_forge():
 	assert(Forge.encode(50075,order)==PackedByteArray([8,8,16,3,16,130,1,24,4]))
 	assert(Forge.encode(50137,order)==PackedByteArray([8,8,16,24,24,3,24,130,1,32,67]))
 	assert(Forge.encode(50138,order)=="8".to_ascii_buffer())
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	for code in [50047,50048,50049,50075]:
 		driver.ingest(server_frame(code,"-1"))
@@ -4764,7 +4772,7 @@ func check_crystal_flow():
 	var items:Dictionary = JSON.parse_string(archive.read_file("items.json").get_string_from_utf8())
 	archive.close()
 	mixer.load_items(items)
-	preload("../tests/crystals.gd").run(root,preload("../src/game/crystals.gd"),preload("../src/ui/crystals.gd"),preload("../src/infra/network/driver/forge.gd"),items)
+	preload("../tests/crystals.gd").run(root,preload("../src/game/crystals.gd"),preload("../src/ui/crystals.gd"),preload("../src/infra/network/forge.gd"),items)
 	assert(mixer.stones.size()==24)
 	var refine = preload("../src/game/crystals.gd").new()
 	assert(refine.configure("UIEquipRefineToFS",null,items,{}))
@@ -4775,7 +4783,7 @@ func check_crystal_flow():
 	assert(refine.order(0,0)=={"command":50138,"item":70})
 	refine.complete()
 	assert(refine.slots.is_empty())
-	var now := preload("../src/game/math/values.gd").milliseconds("2025-01-01T00:00:00")
+	var now := preload("../src/game/values.gd").milliseconds("2025-01-01T00:00:00")
 	gear[6] = "2025-01-01 23:59:59"
 	assert(refine.refined(gear,items["3619"],now)==null)
 	gear[6] = "2025-01-03 00:00:00"
@@ -4820,10 +4828,10 @@ func check_crystal_flow():
 
 func check_submission():
 	preload("../tests/custom_windows.gd").run(AidTransport,preload("../src/infra/network/session.gd"),
-		preload("../src/infra/network/driver/proto.gd"),preload("../src/game/crystals.gd"),
+		preload("../src/infra/network/proto.gd"),preload("../src/game/crystals.gd"),
 		preload("../tests/social_wire.gd"),preload("../tests/forge_school.gd"))
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	const Packet = preload("../src/infra/network/driver/submission.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
+	const Packet = preload("../src/infra/network/submission.gd")
 	var model = preload("../src/game/submission.gd").new()
 	var panel = preload("../src/ui/submission.gd").new()
 	root.add_child(panel)
@@ -4855,8 +4863,8 @@ func check_submission():
 	panel.free()
 
 func check_mail():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var box = preload("../src/infra/network/driver/mail.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var box = preload("../src/infra/network/mail.gd").new()
 	var panel = preload("../src/ui/mail.gd").new()
 	root.add_child(panel)
 	var packet := PackedByteArray()
@@ -4886,9 +4894,9 @@ func check_mail():
 	panel.free()
 
 func check_shop():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	const Shop = preload("../src/game/shop.gd")
-	var driver = preload("../src/infra/network/driver/shop.gd").new()
+	var driver = preload("../src/infra/network/shop.gd").new()
 	var panel = preload("../src/ui/shop.gd").new()
 	root.add_child(panel)
 	var role := {41:5}
@@ -4942,8 +4950,8 @@ func check_shop():
 	panel.free()
 
 func check_charts():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	const Charts = preload("../src/infra/network/driver/boards.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
+	const Charts = preload("../src/infra/network/boards.gd")
 	var ui = preload("../src/ui/event_board.gd").new()
 	root.add_child(ui)
 	for id in [20,21,50]:
@@ -4976,7 +4984,7 @@ func check_charts():
 
 func check_prayer():
 	preload("../tests/activity_results.gd").run(AidTransport,preload("../tests/social_wire.gd"),preload("../src/game/prayer.gd"))
-	const Packet = preload("../src/infra/network/driver/prayer.gd")
+	const Packet = preload("../src/infra/network/prayer.gd")
 	var spin = preload("../src/game/prayer.gd").new()
 	var panel = preload("../src/ui/prayer.gd").new()
 	root.add_child(panel)
@@ -5008,8 +5016,8 @@ func check_prayer():
 	panel.free()
 
 func check_draw():
-	preload("../tests/prize_draw.gd").run(root,preload("../src/game/prize_draw.gd"),preload("../src/ui/prize_draw.gd"),preload("../src/infra/network/session.gd"),preload("../src/infra/network/driver/core_special_events.gd"))
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	preload("../tests/prize_draw.gd").run(root,preload("../src/game/prize_draw.gd"),preload("../src/ui/prize_draw.gd"),preload("../src/infra/network/session.gd"),preload("../src/infra/network/core_special_events.gd"))
+	const Proto = preload("../src/infra/network/proto.gd")
 	var model = preload("../src/game/prize_draw.gd").new()
 	var panel = preload("../src/ui/prize_draw.gd").new()
 	root.add_child(panel)
@@ -5044,7 +5052,7 @@ func check_draw():
 	panel.free()
 
 func check_rounds():
-	const Packet = preload("../src/infra/network/driver/rounds.gd")
+	const Packet = preload("../src/infra/network/rounds.gd")
 	var panel = preload("../src/ui/rounds.gd").new()
 	root.add_child(panel)
 	var items := {"106":{"Name":"Sample"}}
@@ -5072,9 +5080,9 @@ func check_rounds():
 	panel.free()
 
 func check_shells():
-	preload("../tests/shells.gd").run(root,preload("../src/game/shells.gd"),preload("../src/ui/shells.gd"),preload("../src/infra/network/driver/shells.gd"),preload("../src/infra/network/session.gd"),preload("../src/infra/network/driver/core_special_events.gd"))
+	preload("../tests/shells.gd").run(root,preload("../src/game/shells.gd"),preload("../src/ui/shells.gd"),preload("../src/infra/network/shells.gd"),preload("../src/infra/network/session.gd"),preload("../src/infra/network/core_special_events.gd"))
 	const Shells = preload("../src/game/shells.gd")
-	const Packet = preload("../src/infra/network/driver/shells.gd")
+	const Packet = preload("../src/infra/network/shells.gd")
 	assert(Shells.item_name({},746)=="[lb]]")
 	var world := ZIPReader.new()
 	assert(world.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
@@ -5120,7 +5128,7 @@ func check_shells():
 
 func check_wallet():
 	const Wallet = preload("../src/game/wallet.gd")
-	const Update = preload("../src/infra/network/driver/updates.gd")
+	const Update = preload("../src/infra/network/updates.gd")
 	var role := {1:9,7:12,41:66,32:120,40:88}
 	var bag = preload("../src/ui/bag.gd").new()
 	var gains = preload("../src/ui/gains.gd").new()
@@ -5200,7 +5208,7 @@ func check_merchant():
 	assert(not scene.merchant.active)
 	scene.free()
 
-class AidTransport extends "../src/infra/network/driver/session.gd":
+class AidTransport extends "../src/infra/network/driver.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
@@ -5208,7 +5216,7 @@ class AidTransport extends "../src/infra/network/driver/session.gd":
 
 func check_aid():
 	preload("../tests/aid.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"),
-		AidTransport,preload("../src/infra/network/driver/proto.gd"))
+		AidTransport,preload("../src/infra/network/proto.gd"))
 	var aid = preload("../src/game/aid.gd").new()
 	var cast = preload("../src/game/casting.gd").new()
 	var state := {"group_id":-1,"role":9,"faction":5,"route":0,"now":9000,"learned":[],
@@ -5245,9 +5253,9 @@ func check_aid():
 
 func check_family():
 	preload("../tests/social_windows.gd").run(root,AidTransport,preload("../tests/social_wire.gd"),preload("../src/ui/view.gd"))
-	preload("../tests/family_ui.gd").run(root,preload("../src/ui/family.gd"),preload("../src/infra/network/driver/family.gd"),preload("../src/infra/network/driver/proto.gd"))
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var family = preload("../src/infra/network/driver/family.gd").new()
+	preload("../tests/family_ui.gd").run(root,preload("../src/ui/family.gd"),preload("../src/infra/network/family.gd"),preload("../src/infra/network/proto.gd"))
+	const Proto = preload("../src/infra/network/proto.gd")
+	var family = preload("../src/infra/network/family.gd").new()
 	var view = preload("../src/ui/family.gd").new()
 	root.add_child(view)
 	var tips := []
@@ -5285,8 +5293,8 @@ func check_family():
 	view.free()
 
 func check_roster():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var family = preload("../src/infra/network/driver/family.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var family = preload("../src/infra/network/family.gd").new()
 	var view = preload("../src/ui/family.gd").new()
 	root.add_child(view)
 	var tips := []
@@ -5313,8 +5321,8 @@ func check_roster():
 	view.free()
 
 func check_officers():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var family = preload("../src/infra/network/driver/family.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var family = preload("../src/infra/network/family.gd").new()
 	var view = preload("../src/ui/family.gd").new()
 	root.add_child(view)
 	var tips := []
@@ -5367,7 +5375,7 @@ func check_officers():
 
 func check_spell_frames():
 	preload("../tests/effect_animation.gd").run(preload("../src/infra/content/effect_animation.gd"),
-		preload("../src/infra/content/updater.gd"),preload("../src/game/actors/magic.gd"))
+		preload("../src/infra/content/updater.gd"),preload("../src/game/magic.gd"))
 	const Loader = preload("../src/infra/content/updater.gd")
 	var digest := "a".repeat(64)
 	var entry := {"sha256":digest,"url":"regions/"+digest+".zip","size":42}
@@ -5385,10 +5393,10 @@ func check_spell_frames():
 	assert(not Loader.spell_item(row,"Fly",0))
 
 func check_bursts():
-	preload("../tests/fx_pool.gd").run(preload("../src/game/actors/magic.gd").new())
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var magic = preload("../src/game/actors/magic.gd").new()
+	preload("../tests/fx_pool.gd").run(preload("../src/game/magic.gd").new())
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	var row := {1:7,2:1,3:100,4:200,5:0.25,6:9}
 	driver.active = true
 	driver.ingest(packed_frame(45013,Proto.encode("g2_c_bullet_explode",row)))
@@ -5421,10 +5429,10 @@ func check_bursts():
 	assert(not magic.clips)
 
 func check_flights():
-	preload("../tests/flight_playback.gd").run(preload("../src/game/actors/magic.gd").new())
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var magic = preload("../src/game/actors/magic.gd").new()
+	preload("../tests/flight_playback.gd").run(preload("../src/game/magic.gd").new())
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	var row := {1:8,2:100,3:10,4:30,5:110,6:30,7:-1,8:100,9:2.0,10:true,11:0.25,12:9}
 	driver.active = true
 	driver.ingest(packed_frame(45012,Proto.encode("g2_c_create_bullet",row)))
@@ -5472,7 +5480,7 @@ func check_spell_sounds():
 	preload("../tests/spell_pool.gd").run(root,preload("../src/infra/content/spell_players.gd"))
 	var audio = preload("../src/infra/content/spell_players.gd").new()
 	root.add_child(audio)
-	var magic = preload("../src/game/actors/magic.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	var job := {}
 	var stream := AudioStreamWAV.new()
 	stream.data = PackedByteArray([0,1,2,3])
@@ -5499,9 +5507,9 @@ func check_spell_sounds():
 	audio.free()
 
 func check_ground_fx():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var magic = preload("../src/game/actors/magic.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	driver.active = true
 	var row := {1:71,2:100,3:11,4:28,5:60.0,6:9}
 	driver.ingest(packed_frame(50012,Proto.encode("trap_role",row)))
@@ -5526,9 +5534,9 @@ func check_ground_fx():
 	assert(not magic.motion)
 
 func check_quest_anchors():
-	const Sprites = preload("../src/game/actors/sprites.gd")
-	var actors = preload("../src/game/actors/sprite_index.gd").new()
-	var magic = preload("../src/game/actors/magic.gd").new()
+	const Sprites = preload("../src/game/stage/sprites.gd")
+	var actors = preload("../src/game/sprite_index.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	var rows := {1:{1:1,2:77,5:8620,6:3260}}
 	# First poses of main, side and daily markers, including the atlas model offset.
 	var poses := {11:[1,1,59,64,-31,-150],12:[1,1,64,64,-33,-150],
@@ -5564,9 +5572,9 @@ func check_quest_anchors():
 	assert(blasts.size()==1 and Sprites.effect_position(blasts[0],Vector2.ZERO)==Vector2(8685,-2995))
 
 func check_auras():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
-	var magic = preload("../src/game/actors/magic.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9}
@@ -5599,7 +5607,7 @@ func check_auras():
 	assert(not magic.auras)
 
 func check_cast_fx():
-	var magic = preload("../src/game/actors/magic.gd").new()
+	var magic = preload("../src/game/magic.gd").new()
 	var skill := {"CastEffectID":159,"MaleCastSound":"male","FemaleCastSound":"female"}
 	magic.cast(9,skill,0,20,false)
 	assert(not magic.pending)
@@ -5631,7 +5639,7 @@ func check_cast_fx():
 	assert(not magic.overlays(points,false,0.1,false))
 
 func check_level_fx():
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9,5:10,9:100}
@@ -5641,9 +5649,9 @@ func check_level_fx():
 	driver.free()
 
 func check_guild():
-	preload("../tests/guild_ui.gd").run(root,preload("../src/ui/guild.gd"),preload("../src/infra/network/driver/guild.gd"),preload("../src/infra/network/driver/proto.gd"))
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var guild = preload("../src/infra/network/driver/guild.gd").new()
+	preload("../tests/guild_ui.gd").run(root,preload("../src/ui/guild.gd"),preload("../src/infra/network/guild.gd"),preload("../src/infra/network/proto.gd"))
+	const Proto = preload("../src/infra/network/proto.gd")
+	var guild = preload("../src/infra/network/guild.gd").new()
 	var role := {1:9,6:0,38:0}
 	var tips := []
 	assert(not guild.request({"action":"open"},role,tips))
@@ -5663,8 +5671,8 @@ func check_guild():
 	view.free()
 
 func check_membership():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var guild = preload("../src/infra/network/driver/guild.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var guild = preload("../src/infra/network/guild.gd").new()
 	var view = preload("../src/ui/guild_members.gd").new()
 	root.add_child(view)
 	var role := {1:9,6:24,38:1}
@@ -5703,8 +5711,8 @@ func check_membership():
 	view.free()
 
 func check_treasury():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var guild = preload("../src/infra/network/driver/guild.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var guild = preload("../src/infra/network/guild.gd").new()
 	var view = preload("../src/ui/guild.gd").new()
 	root.add_child(view)
 	var actor := {1:9,6:24,7:300,38:2,39:1}
@@ -5742,8 +5750,8 @@ func check_treasury():
 	view.free()
 
 func check_guild_vote():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var guild = preload("../src/infra/network/driver/guild.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var guild = preload("../src/infra/network/guild.gd").new()
 	var view = preload("../src/ui/guild_board.gd").new()
 	root.add_child(view)
 	var actor := {1:9,6:24}
@@ -5773,7 +5781,7 @@ func check_guild_vote():
 
 func check_recruit():
 	const People = preload("../src/ui/people.gd")
-	var guild = preload("../src/infra/network/driver/guild.gd").new()
+	var guild = preload("../src/infra/network/guild.gd").new()
 	var family := {1:9,6:0,8:33,38:0,39:1}
 	var leader := {1:21,6:24,8:57,38:1,39:1}
 	assert(People.guild_action([24,1,57,1],{35:0,38:33,41:1})=="recruit")
@@ -5798,8 +5806,8 @@ func check_recruit():
 	view.free()
 
 func check_lands():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var guild = preload("../src/infra/network/driver/guild.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var guild = preload("../src/infra/network/guild.gd").new()
 	var view = preload("../src/ui/guild_land.gd").new()
 	root.add_child(view)
 	var role := {1:9,6:24,38:2}
@@ -5826,8 +5834,8 @@ func check_lands():
 	view.free()
 
 func check_welfare():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/welfare.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/welfare.gd").new()
 	var panel = preload("../src/ui/welfare.gd").new()
 	root.add_child(panel)
 	var tips := []
@@ -5855,12 +5863,12 @@ func check_welfare():
 	preload("../tests/welfare_slots.gd").check(panel,driver,Proto)
 	preload("../tests/welfare_hints.gd").check(panel,driver,Proto)
 	preload("../tests/milestones.gd").check(panel)
-	preload("../tests/welfare_tabs.gd").check(panel,preload("../src/infra/network/driver/welfare_tabs.gd").new(),Proto)
+	preload("../tests/welfare_tabs.gd").check(panel,preload("../src/infra/network/welfare_tabs.gd").new(),Proto)
 	panel.free()
 
 func check_daily():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/welfare.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/welfare.gd").new()
 	for code in [541,543]:
 		var schema := "every_day_on_line_event" if code==541 else "seven_days_login"
 		var first := 300 if code==541 else 1
@@ -5882,8 +5890,8 @@ func check_daily():
 		driver.clear()
 
 func check_bonuses():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/welfare.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/welfare.gd").new()
 	var panel = preload("../src/ui/welfare.gd").new()
 	root.add_child(panel)
 	var tips := []
@@ -5912,8 +5920,8 @@ func check_bonuses():
 	panel.free()
 
 func check_monthly():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/welfare.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/welfare.gd").new()
 	var panel = preload("../src/ui/welfare.gd").new()
 	root.add_child(panel)
 	var tips := []
@@ -5944,8 +5952,8 @@ func check_monthly():
 	panel.free()
 
 func check_school():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var identity = preload("../src/infra/network/driver/identity.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var identity = preload("../src/infra/network/identity.gd").new()
 	var role := {1:9,4:1,45:3,30:"-1|101|1401|-1|-1|-1|-1|-1|-1|-1",31:"123_1"}
 	for actor in [12,9]:
 		var change := {1:actor,2:5,3:2}
@@ -5956,9 +5964,9 @@ func check_school():
 	assert(role[30]=="-1|-1|-1|-1|-1|-1|-1|-1|-1|-1")
 
 func check_tokens():
-	preload("../tests/token_shop.gd").run(root,preload("../src/ui/tokens.gd"),preload("../src/game/shop.gd"),preload("../src/infra/network/driver/shop.gd"),preload("../src/infra/network/driver/proto.gd"))
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/shop.gd").new()
+	preload("../tests/token_shop.gd").run(root,preload("../src/ui/tokens.gd"),preload("../src/game/shop.gd"),preload("../src/infra/network/shop.gd"),preload("../src/infra/network/proto.gd"))
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/shop.gd").new()
 	var panel = preload("../src/ui/tokens.gd").new()
 	root.add_child(panel)
 	panel.launch.pressed.emit()
@@ -5981,9 +5989,9 @@ func check_tokens():
 	panel.free()
 
 func check_checkout():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	const Store = preload("../src/game/shop.gd")
-	var driver = preload("../src/infra/network/driver/shop.gd").new()
+	var driver = preload("../src/infra/network/shop.gd").new()
 	var panel = preload("../src/ui/tokens.gd").new()
 	root.add_child(panel)
 	var data := {1:[{1:"A",2:25,3:[{1:33,2:37,12:11,13:-1}],4:2}]}
@@ -6015,12 +6023,12 @@ func check_checkout():
 	panel.free()
 
 func check_packs():
-	var driver = preload("../src/infra/network/driver/shop.gd").new()
+	var driver = preload("../src/infra/network/shop.gd").new()
 	var panel = preload("../src/ui/tokens.gd").new()
 	var dialog = preload("../src/ui/message_box.gd").new()
 	root.add_child(panel)
 	root.add_child(dialog)
-	driver.receive(50043,preload("../src/infra/network/driver/proto.gd").encode("token_shop",
+	driver.receive(50043,preload("../src/infra/network/proto.gd").encode("token_shop",
 		{1:[],2:[],3:[{1:"pkg",2:"Demo",3:"",5:false,6:20}]}),{})
 	panel.open(preload("../src/game/shop.gd").catalog(driver.take_catalog(),{},[]))
 	panel.change(3)
@@ -6043,7 +6051,7 @@ func check_packs():
 func check_login_view():
 	preload("../tests/server_switch.gd").run(root,preload("../src/infra/network/session.gd"),
 		SwitchSession,preload("../tests/social_wire.gd"))
-	var form = preload("../src/ui/account/login/form.gd").new()
+	var form = preload("../src/ui/account/form.gd").new()
 	root.add_child(form)
 	form.display("guest",[])
 	form.user.text = "sample"
@@ -6063,17 +6071,17 @@ func check_login_view():
 	preload("../tests/role_choices.gd").check(form)
 	preload("../tests/role_frame.gd").check(form)
 	preload("../tests/creation_skin.gd").check(form)
-	preload("../tests/role_selection.gd").check(form,preload("../src/infra/network/driver/roster.gd"))
+	preload("../tests/role_selection.gd").check(form,preload("../src/infra/network/roster.gd"))
 	form.free()
 
 func check_hotkeys():
 	preload("../tests/combat_run.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"),
-		preload("../src/infra/network/driver/preferences.gd").defaults())
+		preload("../src/infra/network/preferences.gd").defaults())
 	preload("../tests/skill_buttons.gd").integration(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"))
-	preload("../tests/skill_buttons.gd").run(root,preload("../src/game/skill_buttons.gd"),preload("../src/ui/hud/skill_bar.gd"))
+	preload("../tests/skill_buttons.gd").run(root,preload("../src/game/skill_buttons.gd"),preload("../src/ui/skill_bar.gd"))
 	const Quick = preload("../src/game/quickbar.gd")
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/session.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/driver.gd").new()
 	driver.active = true
 	driver.role_id = 9
 	driver.character = {1:9,4:1,45:2,31:"-1_0"}
@@ -6110,7 +6118,7 @@ func check_hotkeys():
 	driver.free()
 
 func check_toggle():
-	var save = preload("../src/infra/network/driver/hotkeys.gd").new()
+	var save = preload("../src/infra/network/hotkeys.gd").new()
 	var role := {31:"-1_0"}
 	assert(not save.toggle(role))
 	save.change({"aura":"25_0"},role,100)
@@ -6134,7 +6142,7 @@ func check_skill_tree():
 	actual.choose(2)
 	actual.adjust(0,1)
 	assert(actual.order()=={"route":2,"changes":{107:1}})
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	var tree = preload("../src/game/skill_tree.gd").new()
 	var panel = preload("../src/ui/skill_tree.gd").new()
 	root.add_child(panel)
@@ -6169,7 +6177,7 @@ func check_skill_tree():
 	panel.free()
 
 func check_attachments():
-	preload("../tests/mail_attachments.gd").run(root,preload("../src/ui/mail.gd"),preload("../src/game/field.gd"),preload("../src/infra/network/driver/mail.gd"),preload("../src/infra/network/driver/proto.gd"))
+	preload("../tests/mail_attachments.gd").run(root,preload("../src/ui/mail.gd"),preload("../src/game/field.gd"),preload("../src/infra/network/mail.gd"),preload("../src/infra/network/proto.gd"))
 	var field = preload("../src/game/field.gd").new()
 	root.add_child(field)
 	var panel = preload("../src/ui/mail.gd").new()
@@ -6192,8 +6200,8 @@ func check_attachments():
 	field.free()
 
 func check_stalls():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
-	var driver = preload("../src/infra/network/driver/stalls.gd").new()
+	const Proto = preload("../src/infra/network/proto.gd")
+	var driver = preload("../src/infra/network/stalls.gd").new()
 	var panel = preload("../src/ui/stalls.gd").new()
 	root.add_child(panel)
 	var tips := []
@@ -6233,9 +6241,9 @@ func check_stalls():
 	panel.free()
 
 func check_browse():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	const Shop = preload("../src/game/shop.gd")
-	var driver = preload("../src/infra/network/driver/stalls.gd").new()
+	var driver = preload("../src/infra/network/stalls.gd").new()
 	var world := WalkableLoot.new()
 	assert(Shop.approach(Vector2.ZERO,Vector2(50,0),world).open)
 	assert(Shop.approach(Vector2.ZERO,Vector2(100,0),world).walk==Vector2(55,0))
@@ -6262,7 +6270,7 @@ func check_browse():
 	panel.free()
 
 func check_trade():
-	var driver = preload("../src/infra/network/driver/trade.gd").new()
+	var driver = preload("../src/infra/network/trade.gd").new()
 	var peers := {93:{2:"Visitor"}}
 	var prompts := []
 	var tips := []
@@ -6287,12 +6295,12 @@ func check_trade():
 	box.free()
 
 func check_exchange():
-	const Proto = preload("../src/infra/network/driver/proto.gd")
+	const Proto = preload("../src/infra/network/proto.gd")
 	const Exchange = preload("../src/game/exchange.gd")
-	preload("../tests/exchange.gd").run(root,preload("../src/game/field.gd"),preload("../src/ui/trade.gd"),preload("../src/infra/network/driver/trade.gd"),Exchange,Proto)
+	preload("../tests/exchange.gd").run(root,preload("../src/game/field.gd"),preload("../src/ui/trade.gd"),preload("../src/infra/network/trade.gd"),Exchange,Proto)
 	var game = preload("../src/game/field.gd").new()
 	root.add_child(game)
-	var driver = preload("../src/infra/network/driver/trade.gd").new()
+	var driver = preload("../src/infra/network/trade.gd").new()
 	var peers := {93:{2:"Visitor"}}
 	driver.request({"role":93,"ticket":7,"accepted":true},9)
 	driver.receive("7:9:93:3",9,peers,[],[])
@@ -6338,7 +6346,7 @@ func check_exchange():
 	game.free()
 
 func check_nearby():
-	preload("../tests/other_face.gd").run(root,preload("../src/ui/nearby.gd"),preload("../src/infra/network/driver/session.gd"),preload("../src/infra/network/driver/proto.gd"))
+	preload("../tests/other_face.gd").run(root,preload("../src/ui/nearby.gd"),preload("../src/infra/network/driver.gd"),preload("../src/infra/network/proto.gd"))
 	preload("../tests/nearby.gd").run(root,preload("../src/ui/nearby.gd"),preload("../src/game/relations.gd"))
 	var bonds = preload("../src/game/relations.gd").new()
 	assert(bonds.classify({10:3},{10:3},false,true,false)=="")

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const Registry = preload("actors/scene_objects.gd")
+const Registry = preload("scene_objects.gd")
 
 static var npc_shortcut_core := KtmNpcShortcut.new()
 
@@ -37,20 +37,20 @@ static func nearest(units:Array,hero:Vector2,order:Variant=null) -> Dictionary:
 	return npc_shortcut_core.nearest(npc_rows(units,order),hero)
 
 func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionary:
-	var crowd = game.sprites.crowd
+	var rows:Array = game.stage.rows()
 	var order:Array = game.display_queue.npcs.ids
 	var path:Array = game.motion.path
 	# A click reaches any NPC; the label scan sees the displayed ones only.
 	var units := []
-	for row in crowd.units:
+	for row in rows:
 		if row.size()==7 and not row[6]:
 			units.append([row[0],row[1],Vector2(row[3],row[4]),str(row[2])])
-	var scene := {"units":units,"labels":npc_rows(crowd.units,order if order else null),"generation":crowd.generation,"hero":game.hero,
+	var scene := {"units":units,"labels":npc_rows(rows,order if order else null),"generation":game.stage.generation(),"hero":game.hero,
 		"intent":game.pad.intent,"playing":playing,"online":game.online,"frozen":game.frozen,"selling":selling,
 		"alive":game.alive,"flying":game.is_flying(),"steer_allowed":game.conditions.steer_allowed(),
 		"striking":game.striking,"ready_to_move":game.ready_to_move(now),"action_allowed":game.conditions.action_allowed(),
 		"path_end":path.back() if path else null}
-	var decided:Dictionary = npc_shortcut_core.step(state(),scene,game.terrain.ground(),now,clicked)
+	var decided:Dictionary = npc_shortcut_core.step(state(),scene,game.terrain.cells(),now,clicked)
 	apply(decided.state)
 	if decided.has("warning"):
 		return {"warning":decided.warning}
@@ -61,7 +61,7 @@ func step(game,now:int,clicked:int,playing:bool,selling:bool=false) -> Dictionar
 	game.ground.mark_target(now)
 	game.sprite_index.select_npc(id)
 	if decided.has("npc"):
-		crowd.watch(id,game.hero,now)
+		game.stage.watch(id,game.hero,now)
 		return {"npc":id}
 	if not decided.has("walk"):
 		return {}
