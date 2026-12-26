@@ -1,0 +1,2 @@
+# Vi phạm kiến trúc có sẵn (docs/architecture.md §2.1). Danh sách chỉ được giảm; thêm dòng phải qua owner.
+# Sửa xong một vi phạm thì xóa đúng dòng đó. Xem: python3 scripts/architecture_gate.py --print

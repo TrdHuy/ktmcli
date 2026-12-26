@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Entity = preload("res://infra/network/driver/entity.gd")
-const Boards = preload("res://infra/network/driver/boards.gd")
-const Abilities = preload("res://infra/network/driver/abilities.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Entity = preload("res://src/infra/network/entity.gd")
+const Boards = preload("res://src/infra/network/boards.gd")
+const Abilities = preload("res://src/infra/network/abilities.gd")
 
 func _initialize():
 	var team = Proto.decode("team_info",Proto.encode("team_info",{1:7,2:8,3:[{2:8},{2:9}]}))

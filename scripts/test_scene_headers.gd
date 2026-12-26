@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Item = preload("res://ui/hud/item_headers.gd")
-const Monster = preload("res://ui/monster_headers.gd")
-const Role = preload("res://ui/role_headers.gd")
+const Item = preload("res://src/ui/item_headers.gd")
+const Monster = preload("res://src/ui/monster_headers.gd")
+const Role = preload("res://src/ui/role_headers.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -119,7 +119,7 @@ func check_limits(item,mob,role,sample:Dictionary,state:Dictionary):
 	people.reverse()
 	role.update_rows(people,{},3,200)
 	assert(role.rows.size()==500 and not role.active.has(501))
-	var signs := preload("res://ui/stall_labels.gd").new()
+	var signs := preload("res://src/ui/stall_labels.gd").new()
 	# Exercise full turnover with a single sign, including preallocation.
 	signs.pool.capacity = 1
 	root.add_child(signs)
@@ -151,7 +151,7 @@ func check_limits(item,mob,role,sample:Dictionary,state:Dictionary):
 	monsters[501] = monsters[501].duplicate()
 	mob.update_rows(state,actors,{},monsters,{},{},{},3,120)
 	assert(mob.active.size()==500 and mob.active[actors[0].actor].ready==220)
-	var radar := preload("res://ui/radar.gd").new()
+	var radar := preload("res://src/ui/radar.gd").new()
 	root.add_child(radar)
 	radar.refresh(map,{},{},{},3,0)
 	radar.refresh(map,{},{},{},3,100)

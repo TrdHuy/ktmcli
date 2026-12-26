@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Rating = preload("res://game/rating.gd")
-const Inspect = preload("res://game/inspection.gd")
-const Profile = preload("res://game/profile_gear.gd")
+const Rating = preload("res://src/game/rating.gd")
+const Inspect = preload("res://src/game/inspection.gd")
+const Profile = preload("res://src/game/profile_gear.gd")
 
 func _initialize():
 	await process_frame
@@ -49,14 +49,14 @@ func check_scores(rating):
 	assert(rating.wealth_text(163840625)=="16384.0620")
 
 func check_profiles():
-	var panel = preload("res://ui/inspection.gd").new()
+	var panel = preload("res://src/ui/inspection.gd").new()
 	root.add_child(panel)
-	preload("res://tests/inspection.gd").check(panel,Inspect,preload("res://infra/network/driver/proto.gd"))
+	preload("res://tests/inspection.gd").check(panel,Inspect,preload("res://src/infra/network/proto.gd"),preload("res://src/game/stage/equipment_glow.gd"))
 	panel.free()
-	preload("res://tests/profile_gear.gd").run(root,preload("res://ui/profile.gd"),Profile,
-		preload("res://infra/network/driver/bag_modify.gd"),preload("res://infra/network/driver/warehouse.gd"))
-	preload("res://tests/item_details.gd").run(root,preload("res://game/item_details.gd"),
-		preload("res://ui/item_details.gd"),preload("res://ui/item_stars.gd"))
+	preload("res://tests/profile_gear.gd").run(root,preload("res://src/ui/profile.gd"),Profile,
+		preload("res://src/infra/network/bag_modify.gd"),preload("res://src/infra/network/warehouse.gd"))
+	preload("res://tests/item_details.gd").run(root,preload("res://src/game/item_details.gd"),
+		preload("res://src/ui/item_details.gd"),preload("res://src/ui/item_stars.gd"))
 	var row := {1:80,2:43,3:103,14:{3:"Name"},27:"retained"}
 	var session := {"local_id":7,"name":"A","faction":3,"honor":1,"prestige":0,"wealth":10200,
 		"goods":[{3:103},row],"vitals":{"level":5}}

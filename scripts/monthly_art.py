@@ -7,6 +7,7 @@ import UnityPy
 from inputs import read
 from recharge_art import sprites
 from top_art import PREFABS
+from sprite_image import picture
 
 
 def build(out):
@@ -29,7 +30,7 @@ def build(out):
             continue
         sprite = entry.read()
         if sprite.m_Name in names and sprite.m_RD.texture.read().m_Name == "ItemBoxAnimation1":
-            frames[sprite.m_Name] = sprite.image.convert("RGBA")
+            frames[sprite.m_Name] = picture(sprite)
     for i, name in enumerate(names):
         tile = frames[name].resize((102, 102), Image.Resampling.LANCZOS)
         sheet.alpha_composite(tile, (i % 10 * 102, 432 + i // 10 * 102))

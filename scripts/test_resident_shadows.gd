@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Probe extends "res://game/actors/sprites.gd":
+class Probe extends "res://src/game/stage/sprites.gd":
 	var shadows := {}
 
 	func resident_shadow(at:Vector2,span:Vector2,tint:Color):
@@ -24,10 +24,13 @@ func verify():
 	var terrain := PackedByteArray()
 	terrain.resize(16)
 	terrain[6] = 1
-	crowd.residents.changes[1] = true
-	crowd.residents.sample(Time.get_ticks_msec()+250,terrain,4)
+	var residents := preload("res://src/game/resident_opacity.gd").new()
+	residents.replace(crowd.units,Time.get_ticks_msec())
+	residents.changes[1] = true
+	residents.sample(Time.get_ticks_msec()+250,terrain,4)
+	crowd.looks = residents.looks()
 	var tint := Color("149900",0.5)
-	crowd.moving[2] = {"point":Vector2(30,40),"motion":{"facing":0},"tint":tint}
+	crowd.moving[2] = {"point":Vector2(30,40),"facing":0,"depth":0.0,"tint":tint}
 	var area := Rect2(0,0,200,200)
 	var origin := Vector2(0,100)
 	sprites.collect_units(area,origin)

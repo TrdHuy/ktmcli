@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Wire = preload("res://infra/network/driver/wire.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
 
-class Transport extends "res://infra/network/driver/session.gd":
+class Transport extends "res://src/infra/network/driver.gd":
 	var sent := PackedByteArray()
 	func write_frame(packet:PackedByteArray) -> Error:
 		sent = packet
@@ -21,37 +21,37 @@ func packet(command:int,body:PackedByteArray) -> PackedByteArray:
 	return frame
 
 func verify():
-	var game = preload("res://game/field.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.online = true
 	game.alive = true
 	game.hero = Vector2(100,100)
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
-	var crowd = game.sprites.crowd
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
+	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
 	crowd.units = [[7,9,"Guide",140,100,0,false]]
-	game.terrain.mask[7*32+5] = 0
-	var shortcut = preload("res://game/npc_shortcut.gd").new()
+	game.terrain.grid.mask[7*32+5] = 0
+	var shortcut = preload("res://src/game/npc_shortcut.gd").new()
 	shortcut.step(game,0,0,true)
 	assert(shortcut.step(game,1,7,true)=={"npc":7})
 	game.posture.flying = true
 	assert(shortcut.step(game,2,7,true).is_empty() and game.is_flying())
 	game.posture.flying = false
 	crowd.units[0][3] = 200
-	game.terrain.mask[10*32+5] = 0
+	game.terrain.grid.mask[10*32+5] = 0
 	assert(shortcut.step(game,3,7,true).is_empty() and not shortcut.approaching)
-	game.terrain.mask[7*32+5] = 1
+	game.terrain.grid.mask[7*32+5] = 1
 	assert(shortcut.step(game,4,7,true).target==Vector2i(155,100))
 
 	var driver := Transport.new()
-	var view = preload("res://ui/conversation.gd").new()
+	var view = preload("res://src/ui/conversation.gd").new()
 	root.add_child(view)
 	game.items = {"31":{"Name":"Reward","IconBundleDir":"D","Icon":"N"},"82":{"Name":"Box"}}
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	session.driver.free()
 	session.driver = driver
 	root.add_child(session)

@@ -3,7 +3,7 @@ extends SceneTree
 # Resident facing and clip requests from ktmcore state/crowd against the
 # GDScript crowd: seeded viewports with hidden actors, loads that succeed or
 # fail, stale requests after a reset, and a cache changed by its host.
-const Crowd = preload("res://game/actors/crowd.gd")
+const Crowd = preload("res://src/game/stage/crowd.gd")
 const CrowdOld = preload("../out/baseline/game/actors/crowd.gd")
 const RUNS := 60
 const STEPS := 200

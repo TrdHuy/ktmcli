@@ -16,7 +16,7 @@ func start():
 	quit()
 
 func verify():
-	var menu = preload("res://ui/quick_items.gd").new()
+	var menu = preload("res://src/ui/quick_items.gd").new()
 	root.size = Vector2i(1280,720)
 	root.add_child(menu)
 	menu.layout(Vector2(1280,720))
@@ -42,6 +42,6 @@ func verify():
 	tap(Vector2(1190,471)/1.5)
 	assert(not popup.visible and not menu.drain())
 	menu.free()
-	preload("res://tests/quick_items.gd").run(root,preload("res://game/quick_items.gd"),preload("res://ui/quick_items.gd"))
-	preload("res://tests/token_shop.gd").run(root,preload("res://ui/tokens.gd"),preload("res://game/shop.gd"),preload("res://infra/network/driver/shop.gd"),preload("res://infra/network/driver/proto.gd"))
+	preload("res://tests/quick_items.gd").run(root,preload("res://src/game/quick_items.gd"),preload("res://src/ui/quick_items.gd"))
+	preload("res://tests/token_shop.gd").run(root,preload("res://src/ui/tokens.gd"),preload("res://src/game/shop.gd"),preload("res://src/infra/network/shop.gd"),preload("res://src/infra/network/proto.gd"))
 	print("PASS selection strip, scrolling, exact item, empty refresh, cancel and coupons")

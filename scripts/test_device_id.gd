@@ -1,6 +1,6 @@
 extends SceneTree
 
-const DeviceId = preload("res://infra/platform/device_id.gd")
+const DeviceId = preload("res://src/infra/device_id.gd")
 const PATH := "user://device_id_test"
 
 func _initialize():
@@ -20,10 +20,10 @@ func _initialize():
 		var fresh := DeviceId.resolve("",PATH)
 		assert(DeviceId.valid(fresh) and fresh!=created)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
-	var services = preload("res://infra/services.gd").new()
+	var services = preload("res://src/infra/services.gd").new()
 	root.add_child(services)
 	await process_frame
-	var sent:String = services.connection.driver.device
+	var sent:String = services.gateway.link.driver.device
 	assert(DeviceId.valid(sent) and sent==DeviceId.current())
 	services.free()
 	print("PASS device id")

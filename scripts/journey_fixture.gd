@@ -1,6 +1,6 @@
 extends RefCounted
 
-class Session extends "res://infra/network/driver/session.gd":
+class Session extends "res://src/infra/network/driver.gd":
 	var sdk_port:int
 	var game_port:int
 

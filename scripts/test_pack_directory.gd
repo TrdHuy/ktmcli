@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Notice = preload("res://ui/download_notice.gd")
+const Notice = preload("res://src/ui/download_notice.gd")
 
 class Store:
 	var root := ""
@@ -10,7 +10,7 @@ class Store:
 	func path(item:Dictionary):
 		return root.path_join(item.sha256+".zip")
 	func verified(file:String,item:Dictionary):
-		return preload("res://infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
+		return preload("res://src/infra/content/bundle_index.gd").matches(file,item.sha256,int(item.size))
 
 class DelayedCache:
 	var deadline := 0
@@ -27,7 +27,7 @@ class DelayedCache:
 			await saved
 			saving = false
 
-class Offline extends "res://infra/content/updater.gd":
+class Offline extends "res://src/infra/content/updater.gd":
 	var doc := {"schema":1,"min_app":1,"max_app":1,"version":"v2","packs":{}}
 	var body := PackedByteArray()
 	var requests := 0
@@ -132,7 +132,7 @@ func verify():
 	assert(not updater.meter.transfer.has("waiting_bytes"))
 	var stage := updater.download_status()
 	assert(stage.opening_zip and stage.progress.complete==1 and stage.progress.percent==100)
-	var display := preload("res://ui/startup.gd").new()
+	var display := preload("res://src/ui/startup.gd").new()
 	root.add_child(display)
 	display.layout(Vector2(1280,720))
 	display.display(stage)

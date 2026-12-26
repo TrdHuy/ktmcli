@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	var responses := []
 	var requests := 0
 
@@ -13,10 +13,10 @@ func _initialize():
 	verify.call_deferred()
 
 func shared_progress(ui):
-	var updater = preload("res://infra/content/updater.gd").new()
+	var updater = preload("res://src/infra/content/updater.gd").new()
 	root.add_child(updater)
 	var item := {"url":"actors.zip","size":128,"sha256":"fixture"}
-	var display = preload("res://infra/content/resource_request.gd").Progress.new()
+	var display = preload("res://src/infra/content/resource_request.gd").Progress.new()
 	display.report(1000,64,128)
 	var owner := {"url":item.url,"size":item.size,"progress":{"request":display},"done":false,"ok":false}
 	updater.fetching[item.sha256] = owner
@@ -39,7 +39,7 @@ func verify_waiter(updater,owner,ui):
 	assert(info.done==64 and info.complete==0)
 
 func verify():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.layout(Vector2(1280,720))
 	await shared_progress(ui)
@@ -71,7 +71,7 @@ func verify():
 	assert("actors.zip" in notice.current.content and not ui.button.visible)
 	notice.reply(true)
 	assert(notice.events==[{"op":"retry"}])
-	assert(preload("res://app/flow.gd").new().decide(notice.events[0])=="retry")
+	assert(preload("res://src/flow/session_rules.gd").new().decide(notice.events[0])=="retry")
 	ui.free()
 	transfer.free()
 	print("PASS download notice on retry, success and missing pack")

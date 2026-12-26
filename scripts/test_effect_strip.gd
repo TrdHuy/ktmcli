@@ -1,0 +1,41 @@
+extends SceneTree
+
+# Dải biểu tượng hiệu ứng nằm giữa thanh máu và bản đồ nhỏ. Màn trong của Fold chỉ còn chỗ cho ba ô một hàng.
+# Tới sáu hiệu ứng thì ô nào cũng phải hiện trọn và bấm được, không đè bản đồ nhỏ hay khung mục tiêu.
+
+const Strip = preload("res://src/ui/effect_strip.gd")
+const RADAR := 119 # radar.gd: mép trái bản đồ nhỏ cách giữa màn
+const TARGET := 123 # target_face.gd: mép trên khung mục tiêu
+
+func _init():
+	verify.call_deferred()
+
+func verify():
+	var failures := 0
+	var strip := Strip.new()
+	root.add_child(strip)
+	# Chiều ngang màn vẽ ở hệ 1280x720: màn trong 1252x1128, màn ngoài 1260x540.
+	for width in [1280.0,1680.0]:
+		for count in [1,3,4,6,7,12]:
+			strip.scroll_horizontal = 0
+			# HUD gọi refresh() mỗi khung hình.
+			for frame in 3:
+				strip.refresh(range(count).map(func(i): return {"icon":[],"timer":"0:%02d"%i,"id":i}),null,0,width)
+				await process_frame
+			var whole := strip.hits().filter(func(hit): return hit[0].size==Vector2(Strip.EDGE,Strip.EDGE)).size()
+			var area := strip.get_global_rect()
+			if (count<=6 and whole<count) or area.end.x>width/2-RADAR or area.end.y>TARGET or area.position.y<0 or area.size.y!=(122.0 if count*Strip.WIDTH>area.size.x else 61.0):
+				failures += 1
+				print("FAIL màn rộng %d, %d hiệu ứng: hiện trọn %d ô, khung %s"%[width,count,whole,area])
+	# Nhiều hơn thì cuộn ngang tới được ô cuối.
+	strip.refresh(range(12).map(func(i): return {"icon":[],"timer":"","id":i}),null,0,1280.0)
+	await process_frame
+	strip.scroll_horizontal = 1000
+	await process_frame
+	await process_frame
+	if not strip.hits().any(func(hit): return is_same(hit[1],strip.slots[11]) and hit[0].size==Vector2(Strip.EDGE,Strip.EDGE)):
+		failures += 1
+		print("FAIL không cuộn tới được hiệu ứng cuối")
+	strip.free()
+	print("FAILED %d"%failures if failures else "PASS effect strip on both Fold screens")
+	quit(mini(failures,1))

@@ -13,9 +13,9 @@ class MigrationTests(unittest.TestCase):
             "Assets/Scripts/FSPlay/Drawing/Point.cs",
             "abc",
             "PARTIAL",
-            "client/main.gd",
+            "client/app/main.gd",
             "1",
-            "client/check.gd",
+            "client/app/main.tscn",
         ]
 
     def test_missing_stays_pending(self):

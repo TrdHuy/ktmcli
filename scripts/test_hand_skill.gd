@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Quick = preload("res://game/quickbar.gd")
-const PanelScript = preload("res://ui/hotkeys.gd")
+const Quick = preload("res://src/game/quickbar.gd")
+const PanelScript = preload("res://src/ui/hotkeys.gd")
 
 func _initialize():
 	verify.call_deferred()

@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Wire = preload("res://infra/network/driver/wire.gd")
-const Session = preload("res://infra/network/session.gd")
+const Wire = preload("res://src/infra/network/wire.gd")
+const Session = preload("res://src/infra/network/session.gd")
 
-class Transport extends "res://infra/network/driver/session.gd":
+class Transport extends "res://src/infra/network/driver.gd":
 	var sent := PackedByteArray()
 	func write_frame(packet:PackedByteArray) -> Error:
 		sent = packet
@@ -20,9 +20,9 @@ func tap(x:int,y:int):
 		event.pressed = down
 		root.push_input(event,true)
 
-const PrayPanel = preload("res://ui/prayer.gd")
-const Spin = preload("res://game/prayer.gd")
-const Packet = preload("res://infra/network/driver/prayer.gd")
+const PrayPanel = preload("res://src/ui/prayer.gd")
+const Spin = preload("res://src/game/prayer.gd")
+const Packet = preload("res://src/infra/network/prayer.gd")
 
 func sent(action:int,panel:PrayPanel,session:Session,driver:Transport):
 	assert(panel.events.size()==1)

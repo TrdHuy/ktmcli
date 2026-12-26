@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Model = preload("res://game/skill_tree.gd")
-const Spells = preload("res://game/spells.gd")
+const Model = preload("res://src/game/skill_tree.gd")
+const Spells = preload("res://src/game/spells.gd")
 
 func _initialize():
 	await process_frame
@@ -67,7 +67,7 @@ func _initialize():
 	print("PASS skill tree ",mode)
 	quit()
 
-# Optional local run against the same packed data and UI tests as check.gd.
+# Optional local run against the same packed data and UI tests as test_combat_checks.gd.
 func check_catalog():
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
@@ -98,6 +98,6 @@ func check_catalog():
 				model.adjust(i,-1)
 				assert(not model.order())
 	assert(branches>0 and skills>0)
-	preload("res://tests/skill_tree.gd").run(root,Model,preload("res://ui/skill_tree.gd"),Spells,
-		preload("res://ui/item_details.gd"),data,symbols,schools["5"])
+	preload("res://tests/skill_tree.gd").run(root,Model,preload("res://src/ui/skill_tree.gd"),Spells,
+		preload("res://src/ui/item_details.gd"),data,symbols,schools["5"])
 	print("PASS skill catalog ","native"," branches=",branches," skills=",skills)

@@ -26,13 +26,13 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def export(godot, root, site):
-    driver = Path("infra/network/driver")
+    driver = Path("src/infra/network")
     (root / driver).mkdir(parents=True)
     for name in ["browser_link", "link", "wire", "timing", "proto", "layouts", "date_ticks", "legacy_envelope"]:
         shutil.copy(HERE.parent / "client" / driver / (name + ".gd"), root / driver)
-    content = root / "infra/content"
+    content = root / "src/infra/content"
     content.mkdir()
-    shutil.copy(HERE.parent / "client/infra/content/legacy_bundle.gd", content)
+    shutil.copy(HERE.parent / "client/src/infra/content/legacy_bundle.gd", content)
     shutil.copy(HERE / "windows_vectors.gd", root)
     source = (HERE / "test_gateway_peer.gd").read_text()
     (root / "peer.gd").write_text(source.replace("extends SceneTree", "extends Node")

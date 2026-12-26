@@ -1,12 +1,12 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
-const Session = preload("res://infra/network/session.gd")
+const Field = preload("res://src/game/field.gd")
+const Session = preload("res://src/infra/network/session.gd")
 const Wire = preload("res://tests/social_wire.gd")
 const ITEM = {"106":{"Name":"Tea","IconBundleDir":"bag","Icon":"tea"}}
 const ROW = {2:31,3:230,4:100,5:106}
 
-class Sink extends "res://infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
@@ -47,11 +47,11 @@ func verify():
 	session.bind_dialog_items(ITEM)
 	emit_drop(5)
 	game.hero = Vector2(100,100)
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	game.online = true
 	game.alive = true
 	# The visible pack is elevated after two long frames. Click its sprite,

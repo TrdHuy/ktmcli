@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Orders = preload("res://infra/network/driver/store_orders.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Orders = preload("res://src/infra/network/store_orders.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	var store := Orders.new()

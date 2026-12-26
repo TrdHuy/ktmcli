@@ -50,7 +50,7 @@ def export(output, tpz):
                 shutil.copyfileobj(source, target)
         (root / "client/export_presets.cfg").write_text(
             '[preset.0]\nname="Win32"\nplatform="Windows Desktop"\nrunnable=true\n'
-            'export_filter="all_resources"\ninclude_filter=""\nexclude_filter="check.gd,tests/*,infra/network/loopback.gd"\n'
+            'export_filter="all_resources"\ninclude_filter=""\nexclude_filter="*/tests/*,app/check.gd"\n'
             f'[preset.0.options]\ncustom_template/release="{template.as_posix()}"\n'
             'debug/export_console_wrapper=0\nbinary_format/architecture="x86_32"\n'
             'binary_format/embed_pck=false\napplication/modify_resources=false\n')

@@ -62,7 +62,7 @@ static func run(root, menu, world, calendar):
 	game.navigate_contact(order.destination,order.npc)
 	assert(game.seeking==7 and game.objective.id==7)
 	assert(game.arrival().warning=="Không tìm thấy NPC tương ứng!")
-	game.sprites.crowd.units = [[501,7,"A",game.hero.x+20,game.hero.y,0,false],[502,7,"B",game.hero.x,game.hero.y,0,false]]
+	game.stage.sprites.crowd.units = [[501,7,"A",game.hero.x+20,game.hero.y,0,false],[502,7,"B",game.hero.x,game.hero.y,0,false]]
 	game.navigate_contact(order.destination,order.npc)
 	assert(game.arrival()=={"npc":502} and game.arrival().is_empty())
 	view.days.get_child(6).pressed.emit()

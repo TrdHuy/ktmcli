@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 const Packet = preload("res://tests/social_wire.gd")
-const Shop = preload("res://game/shop.gd")
-const PanelUI = preload("res://ui/stalls.gd")
+const Shop = preload("res://src/game/shop.gd")
+const PanelUI = preload("res://src/ui/stalls.gd")
 const ITEMS := {"37":{"Name":"Tea","Price":1,"IsEquip":false,"BindType":0}}
 const PEERS := {11:{},12:{}}
 

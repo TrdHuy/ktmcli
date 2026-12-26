@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Graph = preload("res://game/world/graph.gd")
+const Graph = preload("res://tests/graph.gd")
 
 const GraphOld = preload("../out/baseline/game/world/graph.gd")
-const Terrain = preload("res://game/world/terrain.gd")
+const Terrain = preload("res://src/game/world/terrain.gd")
 
 func _initialize():
 	var mode := "native"

@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
+const Field = preload("res://src/game/field.gd")
 
 func _init():
 	call_deferred("verify")
@@ -8,7 +8,7 @@ func _init():
 func start(game,units:Array):
 	game.interrupt_activity()
 	game.hero = Vector2(100,100)
-	game.sprites.crowd.units = units
+	game.stage.sprites.crowd.units = units
 	game.objective = {"id":42,"type":"npc","pickup":true}
 	game.markers = {"npc":[[42,"Marker",100,100]]}
 	game.approach_objective(42)
@@ -19,25 +19,25 @@ func advance(game):
 func check_approach():
 	# Rounding on the near side of x=360 changes which terrain cell is tested.
 	var hero := Vector2(100,100)
-	var npc := preload("res://game/quest_resident.gd").new()
+	var npc := preload("res://src/game/quest_resident.gd").new()
 	var point := Vector2(379,699)
 	var row := [8,42,"Guide",379,699,0,false]
 	assert(npc.lookup([row],42,hero,1,true,0).goal==Vector2(359,658))
-	var terrain := preload("res://game/world/terrain.gd").new()
-	terrain.side = 64
-	terrain.extent = Vector2i(64,64)
-	terrain.mask.resize(64*64)
-	terrain.mask.fill(1)
-	terrain.mask[18*64+32] = 0
-	var loot := preload("res://game/loot.gd").new()
+	var terrain := preload("res://src/game/world/ground.gd").new()
+	terrain.grid.side = 64
+	terrain.grid.extent = Vector2i(64,64)
+	terrain.grid.mask.resize(64*64)
+	terrain.grid.mask.fill(1)
+	terrain.grid.mask[18*64+32] = 0
+	var loot := preload("res://src/game/loot.gd").new()
 	var drop := {2:1,3:379,4:699}
 	assert(loot.order(drop,hero,terrain).walk==Vector2(359,658))
-	var gather := preload("res://game/gathering.gd").new()
+	var gather := preload("res://src/game/gathering.gd").new()
 	var plants := {1:{1:1,2:42,4:379,5:699}}
 	assert(gather.tick(100,42,hero,plants,false,terrain).is_empty())
 	assert(gather.tick(600,42,hero,plants,false,terrain).walk==Vector2(359,658))
-	assert(preload("res://game/shop.gd").approach(hero,point,terrain).walk==Vector2(359,658))
-	terrain.mask[17*64+32] = 0
+	assert(preload("res://src/game/shop.gd").approach(hero,point,terrain).walk==Vector2(359,658))
+	terrain.grid.mask[17*64+32] = 0
 	assert(loot.order(drop,hero,terrain).walk==point)
 	terrain.free()
 	print("PASS same approach cell for NPCs, loot and stalls, fallback on blocked cell")
@@ -48,17 +48,17 @@ func verify():
 	root.add_child(game)
 	game.online = true
 	game.alive = true
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
 	var near := [4,42,"Near",220,100,0,false]
 	var far := [5,42,"Far",270,100,0,false]
 	var duplicate := [6,42,"Other",176,100,0,false]
 	start(game,[])
 	assert(game.arrival(0).is_empty())
-	game.sprites.crowd.units = [[1,42,"Monster",108,100,0,true],
+	game.stage.sprites.crowd.units = [[1,42,"Monster",108,100,0,true],
 		[2,42,"Gather",112,100,0,false,1],[3,99,"Other",126,100,0,false],far,near]
 	assert(game.arrival(90).is_empty())
 	var route:Dictionary = game.arrival(100)
@@ -66,17 +66,17 @@ func verify():
 	assert(game.ground.target_until==200 and game.sprite_index.marked==game.sprite_index.NPC_BASE+4)
 	assert(game.arrival(120).is_empty())
 	advance(game)
-	game.sprites.crowd.units.append(duplicate)
+	game.stage.sprites.crowd.units.append(duplicate)
 	assert(game.arrival(1000)=={"npc":4})
 	assert(game.arrival(1010).is_empty())
-	assert(game.sprites.crowd.watching.has(4))
+	assert(game.stage.sprites.crowd.watching.has(4))
 	for change in ["removed","new_scene","redirect","manual","busy","stall"]:
 		start(game,[near])
 		assert(game.arrival(100).has("path"))
 		advance(game)
 		match change:
-			"removed": game.sprites.crowd.units = [duplicate]
-			"new_scene": game.sprites.crowd.generation += 1
+			"removed": game.stage.sprites.crowd.units = [duplicate]
+			"new_scene": game.stage.sprites.crowd.generation += 1
 			"redirect": game.hero = Vector2(172,100)
 			"manual": game.pad.intent = Vector2.RIGHT
 			"busy": game.casting.waiting = true
@@ -88,9 +88,9 @@ func verify():
 			assert(game.casting.waiting)
 			game.casting.resolve(0)
 	start(game,[near])
-	game.terrain.mask[8*32+5] = 0
+	game.terrain.grid.mask[8*32+5] = 0
 	assert(game.arrival(100).target==Vector2i(220,100))
-	game.terrain.mask.fill(1)
+	game.terrain.grid.mask.fill(1)
 	start(game,[])
 	assert(game.arrival(500).is_empty())
 	assert(game.arrival(3500).has("warning"))

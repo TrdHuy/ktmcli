@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Profile = preload("res://ui/profile.gd")
+const Profile = preload("res://src/ui/profile.gd")
 
 func _initialize():
 	verify.call_deferred()

@@ -3,7 +3,7 @@ extends SceneTree
 # PK relations, nearby slots, closest enemies and target choice from ktmcore
 # state/relations against the GDScript originals on seeded rosters.
 # The slot list runs as a sequence: players move, leave and come back.
-const Relations = preload("res://game/relations.gd")
+const Relations = preload("res://src/game/relations.gd")
 const RelationsOld = preload("../out/baseline/game/relations.gd")
 const RUNS := 60
 const STEPS := 150

@@ -1,7 +1,7 @@
 extends SceneTree
 
 class ObservedRequest:
-	extends "res://infra/content/resource_request.gd"
+	extends "res://src/infra/content/resource_request.gd"
 	var events := []
 
 	func _failure():
@@ -17,7 +17,7 @@ class ObservedRequest:
 
 # A one-second budget stands in for the 12 s catalog limit.
 class ShortBudget:
-	extends "res://infra/content/resource_request.gd"
+	extends "res://src/infra/content/resource_request.gd"
 	func start_budget(_seconds:float):
 		super.start_budget(1.0)
 	# As in the web export.
@@ -74,7 +74,7 @@ func _initialize():
 	call_deferred("verify")
 
 func check_progress():
-	var sample = preload("res://infra/content/resource_request.gd").Progress.new()
+	var sample = preload("res://src/infra/content/resource_request.gd").Progress.new()
 	for row in [[0,0,128,0],[99,64,128,0],[100,64,128,64],[199,96,128,64],
 			[201,96,128,96],[300,124,128,96],[301,130,128,128],[401,130,-1,0],[501,130,0,0]]:
 		sample.report(row[0],row[1],row[2])
@@ -82,7 +82,7 @@ func check_progress():
 	print("PASS transfer sampling, frame drift, missing length and overflow")
 
 func check_cached_catalog(store,doc:Dictionary):
-	const INDEX := preload("res://infra/content/cache_store.gd").INDEX
+	const INDEX := preload("res://src/infra/content/cache_store.gd").INDEX
 	assert(not FileAccess.file_exists(INDEX))
 	var marker := PackedByteArray([239,187,191])
 	var body := JSON.stringify(doc).to_utf8_buffer()
@@ -109,7 +109,7 @@ func check_cached_pack(updater,pack:Dictionary):
 	# Upgrade from an older build that used the literal catalog spelling.
 	var legacy := "user://content/%s.zip"%mixed.sha256
 	assert(original!=legacy and DirAccess.rename_absolute(original,legacy)==OK)
-	var fresh := preload("res://infra/content/cache_store.gd").new()
+	var fresh := preload("res://src/infra/content/cache_store.gd").new()
 	for metadata in [pack,upper,mixed]:
 		assert(fresh.path(metadata)==legacy and fresh.verified(legacy,metadata))
 	assert(not fresh.verified(legacy,pack.merged({"size":int(pack.size)+1},true)))
@@ -120,7 +120,7 @@ func check_buffered_writer(path:String):
 	var old := FileAccess.open(path,FileAccess.WRITE)
 	assert(old.store_string("old data"))
 	old.close()
-	var writer := preload("res://infra/content/download_writer.gd").new(path)
+	var writer := preload("res://src/infra/content/download_writer.gd").new(path)
 	var stage := FileAccess.open(path,FileAccess.READ)
 	assert(stage and stage.get_length()==0)
 	stage.close()
@@ -133,7 +133,7 @@ func check_buffered_writer(path:String):
 	assert(writer.append(PackedByteArray([3,99]),1))
 	assert(writer.finish() and not writer.append(PackedByteArray([4]),1))
 	assert(FileAccess.get_file_as_bytes(path)==PackedByteArray([1,2,3]))
-	writer = preload("res://infra/content/download_writer.gd").new(path)
+	writer = preload("res://src/infra/content/download_writer.gd").new(path)
 	writer.declared = 100
 	assert(writer.append(PackedByteArray([1,2]),2) and writer.finish())
 	assert(is_equal_approx(writer.progress(),0.02))
@@ -171,7 +171,7 @@ func verify():
 	assert(args.size()==2 and OS.get_user_data_dir().begins_with(args[1]+"/"))
 	var origin := args[0]
 	await check_stall(origin)
-	var request := preload("res://infra/content/resource_request.gd").new()
+	var request := preload("res://src/infra/content/resource_request.gd").new()
 	root.add_child(request)
 	var progress := {"total":8}
 	for code in [404,500,204,200]:
@@ -242,9 +242,9 @@ func verify():
 	check_buffered_writer(path)
 	await check_writer(request,origin,path)
 	request.queue_free()
-	var services := preload("res://infra/services.gd").new()
+	var services := preload("res://src/infra/services.gd").new()
 	root.add_child(services)
-	var updater = services.content
+	var updater = services.library.packs
 	updater.settings = {"origin":origin}
 	var digest := HashingContext.new()
 	digest.start(HashingContext.HASH_SHA256)
@@ -282,22 +282,22 @@ func verify():
 	await check_cached_pack(updater,pack)
 	updater.active = doc
 	services.maps = {"3":{"HorizontalCount":1,"VerticalCount":1,"Name":"region"}}
-	services.connection.phase = "loading_region"
-	services.connection.driver.map_id = 3
+	services.gateway.link.phase = "loading_region"
+	services.gateway.link.driver.map_id = 3
 	await services.load_pending()
 	assert(not updater.busy and services.loading.is_empty())
-	assert(services.connection.phase=="resource_error")
-	assert(not services.connection.driver.failure.is_empty())
-	var dialog := preload("res://app/client_dialog.gd").session(services.connection.phase,services.connection.driver.failure)
-	var flow := preload("res://app/flow.gd").new()
-	flow.phase = services.connection.phase
+	assert(services.gateway.link.phase=="resource_error")
+	assert(not services.gateway.link.driver.failure.is_empty())
+	var dialog := preload("res://src/flow/client_dialog.gd").session(services.gateway.link.phase,services.gateway.link.driver.failure)
+	var flow := preload("res://src/flow/session_rules.gd").new()
+	flow.phase = services.gateway.link.phase
 	assert(flow.decide(dialog.ok)=="exit_game" and flow.decide({"op":"reconnect"})=="")
 	var missing:Dictionary = await updater.load_region(4,services.maps["3"],progress)
 	assert(missing.is_empty() and progress.response_code==404)
 	assert(not progress.has("request") and not updater.busy)
-	services.connection.phase = "loading_region"
-	await services.connection.finish_region(false)
-	assert(services.connection.phase=="lost")
+	services.gateway.link.phase = "loading_region"
+	await services.gateway.link.finish_region(false)
+	assert(services.gateway.link.phase=="lost")
 	services.queue_free()
 	await process_frame
 	print("PASS transfer status, memory and file output, startup and map 404, 500 retry, cache reuse")

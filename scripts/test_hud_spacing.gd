@@ -4,7 +4,7 @@ func _initialize():
 	start.call_deferred()
 
 func start():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.open({})
 	for width in [1280,1440,1560]:

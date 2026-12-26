@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Dialog = preload("res://infra/network/driver/lua_dialog.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Dialog = preload("res://src/infra/network/lua_dialog.gd")
+const Layouts = preload("res://src/infra/network/layouts.gd")
 
 func compare_request(dialog, core, wire, identity):
 	var expected = dialog.reply(identity)
@@ -65,7 +65,7 @@ func _initialize():
 	quit()
 
 func mailbox(wire):
-	const Mail = preload("res://infra/network/driver/mail.gd")
+	const Mail = preload("res://src/infra/network/mail.gd")
 	var original := Mail.new()
 	var core = ClassDB.instantiate(&"KtmMailbox")
 	var types := Layouts.TYPES.duplicate()

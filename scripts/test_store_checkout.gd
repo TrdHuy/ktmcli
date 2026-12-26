@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Checkout = preload("res://infra/network/driver/store_checkout.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Checkout = preload("res://src/infra/network/store_checkout.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
 class Store:
 	extends RefCounted

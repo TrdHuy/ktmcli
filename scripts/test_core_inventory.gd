@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Sale = preload("res://infra/network/driver/auto_sale.gd")
-const Modify = preload("res://infra/network/driver/bag_modify.gd")
-const Equip = preload("res://infra/network/driver/equip_change.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
+const Sale = preload("res://src/infra/network/auto_sale.gd")
+const Modify = preload("res://src/infra/network/bag_modify.gd")
+const Equip = preload("res://src/infra/network/equip_change.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Layouts = preload("res://src/infra/network/layouts.gd")
 
 func _initialize():
 	var core = ClassDB.instantiate(&"KtmInventory")
@@ -45,9 +45,9 @@ func _initialize():
 	quit()
 
 func forge_parity(core,codec):
-	const Forge = preload("res://infra/network/driver/forge.gd")
-	const Notice = preload("res://infra/network/driver/forge_notice.gd")
-	const Feedback = preload("res://infra/network/driver/craft_feedback.gd")
+	const Forge = preload("res://src/infra/network/forge.gd")
+	const Notice = preload("res://src/infra/network/forge_notice.gd")
+	const Feedback = preload("res://src/infra/network/craft_feedback.gd")
 	for code in Forge.COMMANDS + [0]:
 		for text in [""," 1 :2","0","-1","2","2147483648","bad"]:
 			assert(Forge.result(code,text.to_utf8_buffer()) == core.forge_result(code,text))
@@ -76,8 +76,8 @@ func forge_parity(core,codec):
 			assert(before == after)
 
 func submission_parity(core,codec):
-	const Notice = preload("res://infra/network/driver/goods_notice.gd")
-	const Submission = preload("res://infra/network/driver/submission.gd")
+	const Notice = preload("res://src/infra/network/goods_notice.gd")
+	const Submission = preload("res://src/infra/network/submission.gd")
 	for id in [1,2]:
 		var before := {27:[{1:2,2:5,3:-1,4:3,9:4,10:1,11:7}]}
 		var after := before.duplicate(true)

@@ -2,9 +2,9 @@ extends SceneTree
 
 # PlayZone_Network.cs 141: what the small chat says about experience and level.
 const Frames = preload("res://tests/social_wire.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
-const Wallet = preload("res://game/wallet.gd")
-const Chat = preload("res://ui/chat.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Wallet = preload("res://src/game/wallet.gd")
+const Chat = preload("res://src/ui/chat.gd")
 
 func _initialize():
 	verify.call_deferred()

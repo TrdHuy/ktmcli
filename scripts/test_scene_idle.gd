@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Session = preload("res://infra/network/session.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
+const Session = preload("res://src/infra/network/session.gd")
 const HERE := Vector2(705,311)
 
-class Sink extends "res://infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver.gd":
 	var clock := 63890000000000
 	var captured := []
 	var reject := -1
@@ -100,7 +100,7 @@ func verify():
 	quit()
 
 func check_silence():
-	var timer := preload("res://infra/network/driver/timing.gd").new()
+	var timer := preload("res://src/infra/network/timing.gd").new()
 	timer.enter(0)
 	for tick in range(1,61):
 		var packet := timer.sample(9,tick*2000,tick*2000)

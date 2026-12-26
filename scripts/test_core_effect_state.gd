@@ -3,7 +3,7 @@ extends SceneTree
 # Effect sampling, terrain dimming and attached visibility from ktmcore
 # gameplay/feedback against the GDScript effect state: jobs with missing
 # fields, uneven frame times, loops, hidden owners and terrain zones.
-const Fx = preload("res://game/actors/effect_state.gd")
+const Fx = preload("res://src/game/effect_state.gd")
 const FxOld = preload("../out/baseline/game/actors/effect_state.gd")
 const RUNS := 400
 const STEPS := 120

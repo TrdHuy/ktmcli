@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Connection = preload("res://infra/network/session.gd")
-const Marks = preload("res://game/actors/scene_marks.gd")
-const Obstacles = preload("res://game/world/obstacle_marks.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Connection = preload("res://src/infra/network/session.gd")
+const Marks = preload("res://src/game/scene_marks.gd")
+const Obstacles = preload("res://tests/obstacle_marks.gd")
 
 func packet(body:PackedByteArray) -> PackedByteArray:
 	var frame := PackedByteArray()
@@ -40,18 +40,18 @@ func verify():
 	link.driver.ingest(packet(payload.compress(FileAccess.COMPRESSION_DEFLATE)))
 	var data := link.snapshot()
 	assert(data.scene_marks.size()==2 and link.snapshot().scene_marks.is_empty())
-	var field := preload("res://game/field.gd").new()
+	var field := preload("res://src/game/field.gd").new()
 	root.add_child(field)
 	data.rate = 60
 	field.receive_casts(data)
 	var marks = field.scene_marks
 	var units := []
 	var origin := Vector2(30,150)
-	Marks.enqueue(units,marks.advance(0.1),origin)
+	preload("res://src/game/stage/overlays.gd").marks(units,marks.advance(0.1),origin)
 	assert(units.size()==2)
-	preload("res://game/actors/sprites.gd").order(units,origin,{})
+	preload("res://src/game/stage/sprites.gd").order(units,origin,{})
 	assert(units[0][0]==Vector2(105,55) and units[1][0]==Vector2(130,70))
-	assert(Marks.bounds(units[1][0],units[1][1])==Rect2(120,60,20,20))
+	assert(preload("res://src/game/stage/overlays.gd").bounds(units[1][0],units[1][1])==Rect2(120,60,20,20))
 	assert(marks.advance(0.25).size()==1)
 	assert(marks.advance(0.25).is_empty())
 	link.driver.ingest(packet(payload))
@@ -99,7 +99,7 @@ func grid():
 	assert(view.slots.is_empty())
 
 func lifecycle():
-	const Diagnostics = preload("res://infra/network/driver/diagnostics.gd")
+	const Diagnostics = preload("res://src/infra/network/diagnostics.gd")
 	for level in Diagnostics.LEVELS:
 		assert(Diagnostics.describe(false,level,Diagnostics.Event.PING_TIMEOUT).is_empty())
 		var entry := Diagnostics.describe(true,level,Diagnostics.Event.PING_TIMEOUT)
@@ -107,7 +107,7 @@ func lifecycle():
 	assert(Diagnostics.describe(true,"unknown",0).is_empty())
 	assert(Diagnostics.describe(true,"exception",-1).is_empty())
 	assert(Diagnostics.describe(true,"log",999).is_empty())
-	var host := preload("res://app/retained_nodes.gd").new()
+	var host := preload("parts/retained_nodes.gd").new()
 	var scene := Node.new()
 	var item := Node2D.new()
 	var active := Node2D.new()
@@ -130,14 +130,14 @@ func lifecycle():
 	assert(active.visible and active.can_process())
 	host.free()
 
-class Probe extends "res://infra/network/driver/session.gd":
+class Probe extends "res://src/infra/network/driver.gd":
 	var sent := PackedByteArray()
 	func write_frame(bytes:PackedByteArray) -> Error:
 		sent = bytes
 		return OK
 
 func probe():
-	const DebugEvents = preload("res://infra/network/driver/diagnostics.gd")
+	const DebugEvents = preload("res://src/infra/network/diagnostics.gd")
 	assert(not DebugEvents.describe(false,"error",DebugEvents.Event.SERVER_TEST))
 	assert(DebugEvents.describe(true,"error",DebugEvents.Event.SERVER_TEST)=={"kind":"error","text":"Receive from GS:"})
 	# A release stays silent even if a preset kept the debug feature.
@@ -173,7 +173,7 @@ func probe():
 	print("PASS test packet ASCII, no auto send and following marker dispatch")
 
 func check_scene_instances():
-	var game := preload("res://game/field.gd").new()
+	var game := preload("res://src/game/field.gd").new()
 	root.add_child(game)
 	game.online = true
 	game.alive = true
@@ -181,7 +181,7 @@ func check_scene_instances():
 	game.hero = Vector2(100,80)
 	game.tables = {"maps":{str(game.map_id):{"Name":"Map"}}}
 	game.clips = {"MeleeWNormalStand":{"period":100,"count":8}}
-	game.terrain.mask.resize(1024*1024)
+	game.terrain.grid.mask.resize(1024*1024)
 	game.advance(0,{"actors":0},0)
 	assert(not game.state.has("selection") and not game.state.auras)
 	var first := game.magic.take()

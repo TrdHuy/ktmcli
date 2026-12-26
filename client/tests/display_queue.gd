@@ -47,16 +47,16 @@ static func audio(root,game,services):
 	root.add_child(services)
 	var clip := AudioStreamWAV.new()
 	clip.data = PackedByteArray([0,0,0,0,0,0])
-	services.voice.bind({"tone":clip})
+	services.speakers.voice.bind({"tone":clip})
 	game.online = true
 	game.local_actor = 11
 	# The server can replace a bot with a player before withdrawing its row.
 	# Queue by the live actor's record, not just presence of the stale ID.
 	game.bot_headers = {13:{},12:{}}
 	game.players = {13:{"role_record":game.bot_headers[13]},12:{"role_record":{}}}
-	game.creatures = {14:{}}
+	game.creatures = {14:{"point":Vector2.ZERO,"motion":{"facing":0},"opacity":{"depth":0.0}}}
 	game.residents = {15:{}}
-	var crowd = game.sprites.crowd
+	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
 	var population := {"units":[[14,1,"Monster",0,0,0,true],[15,2,"NPC",0,0,0,false]]}
 	for id in [1,2]:
@@ -75,11 +75,11 @@ static func audio(root,game,services):
 		game.state.display = game.display
 		game.state.players = [{"id":12,"playback":"tone1","sound":"tone"},{"id":13,"playback":"tone1","sound":"tone"}]
 		game.actor_request(population if turn==0 else {})
-		game.state.voices = crowd.sounds(game.sprites.onscreen,0.1)
+		game.state.voices = crowd.sounds(game.stage.sprites.onscreen,0.1)
 		services.audio(game.state,false)
-		assert(is_equal_approx(services.voice.volume_linear,0.25))
+		assert(is_equal_approx(services.speakers.voice.volume_linear,0.25))
 		for i in sequence.size():
-			var source = services.units.live[sequence[i]].source
+			var source = services.speakers.units.live[sequence[i]].source
 			assert(source==sources.get_or_add(i,source))
 			assert(is_equal_approx(source.volume_linear,0.25 if i<turn else 0.75))
 	# Without a leader, the first peer takes the current frame.

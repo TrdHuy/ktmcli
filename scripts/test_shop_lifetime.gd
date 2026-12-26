@@ -1,13 +1,13 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Shop = preload("res://game/shop.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Shop = preload("res://src/game/shop.gd")
 
 func _initialize():
 	verify.call_deferred()
 
 func check_prices(source:Dictionary):
-	var panel := preload("res://ui/shop.gd").new()
+	var panel := preload("res://src/ui/shop.gd").new()
 	root.add_child(panel)
 	var state := source.duplicate(true)
 	var row:Dictionary = state.tab[3][0]
@@ -20,22 +20,22 @@ func check_prices(source:Dictionary):
 		panel.display(Shop.view(state,catalog,funds))
 		panel.select(0)
 		panel.change(1)
-		panel.inspect.pressed.emit()
+		panel.preview.pressed.emit()
 		assert(panel.events.pop_back().row.get(12)==100)
 		var amount := "7501 Vạn 5003" if kind<2 else "5 Vạn 2"
 		var total := "150030006" if kind<2 else "100004"
 		assert(panel.rows.get_item_text(0).contains(amount))
-		assert(panel.detail.text.contains(amount) and panel.detail.text.contains("gốc 1 Ức 2 Vạn 4"))
-		assert(panel.detail.text.contains("Tổng giá "+total))
+		assert(panel.quote().contains(amount) and panel.quote().contains("1 Ức 2 Vạn 4"))
+		assert(panel.quote().contains("Tổng tiền: "+total))
 	state.tab[5] = 0
 	panel.display(Shop.view(state,catalog,funds))
 	panel.select(0)
-	assert(panel.detail.text.contains("5 Vạn 2") and not panel.detail.text.contains("gốc"))
+	assert(panel.quote().contains("5 Vạn 2") and not panel.quote().contains("1 Ức"))
 	row[10] = 20000
 	panel.display(Shop.view(state,catalog,funds))
 	panel.select(0)
 	panel.change(1)
-	assert(panel.detail.text.contains("20000 Bang cống") and panel.detail.text.contains("40000 Bang cống"))
+	assert(panel.quote().contains("20000 Bang cống") and panel.quote().contains("40000 Bang cống"))
 	panel.free()
 	print("PASS NPC unit, discount, original price and numeric totals for all four currencies")
 
@@ -43,24 +43,24 @@ func check_offer_title(source:Dictionary):
 	var state := source.duplicate(true)
 	var goods := {"3141":{"Name":"Base","Price":11},"3142":{"Name":"Changed","Price":13}}
 	var funds := [500,500,500,500]
-	var panel = preload("res://ui/shop.gd").new()
+	var panel = preload("res://src/ui/shop.gd").new()
 	root.add_child(panel)
 	var card := {"id":3141,"name":"Base - Suffix - Chưa cường hóa","color":Color("14a9ff"),
 		"source":{2:3141},"count":1,"icon":[]}
 	panel.set_inventory({"slots":{},"capacity":36,"buyback":[],"cards":{33:card}},{})
 	panel.display(Shop.view(state,goods,funds))
 	panel.select(0)
-	assert(panel.rows.get_item_tooltip(0)==card.name)
-	assert(panel.product.visible and panel.product.text==card.name)
+	assert(panel.rows.cards[0].title.text==card.name)
+	assert(panel.order.visible and panel.product.text==card.name)
 	assert(panel.product.get_theme_color("font_color")==card.color)
 	assert(panel.preview.visible and panel.preview.entry.id==3141)
 	panel.switch_to(1)
-	assert(not panel.product.visible)
+	assert(not panel.order.visible)
 	panel.switch_to(0)
 	panel.select(0)
 	assert(panel.product.text==card.name)
 	panel.dismiss()
-	assert(not panel.product.visible)
+	assert(not panel.order.visible)
 	# Reuse the listing number with another item before the old preview is replaced.
 	state.tab[3][0][2] = 3142
 	panel.display(Shop.view(state,goods,funds))
@@ -71,8 +71,8 @@ func check_offer_title(source:Dictionary):
 	print("PASS NPC equipment names and colors, tab changes and reused listing number")
 
 func verify():
-	var panel = preload("res://ui/shop.gd").new()
-	var shop = preload("res://infra/network/driver/shop.gd").new()
+	var panel = preload("res://src/ui/shop.gd").new()
+	var shop = preload("res://src/infra/network/shop.gd").new()
 	root.add_child(panel)
 	var tab := {1:"Store",2:25,3:[{1:33,2:3141,12:9,13:-1}],5:75}
 	shop.receive(50032,Proto.encode("shop_tab",tab),{})
@@ -103,7 +103,7 @@ func verify():
 	assert(shop.snapshot().tab[2]==47)
 	panel.free()
 
-	var tokens = preload("res://ui/tokens.gd").new()
+	var tokens = preload("res://src/ui/tokens.gd").new()
 	root.add_child(tokens)
 	var source := {1:[tab],2:[],3:[]}
 	shop.receive(50043,Proto.encode("token_shop",source),{})
@@ -120,7 +120,7 @@ func verify():
 	assert(shop.take_catalog()[1][0][2]==11)
 	tokens.free()
 
-	var tip = preload("res://ui/item_details.gd").new()
+	var tip = preload("res://src/ui/item_details.gd").new()
 	root.add_child(tip)
 	var info := {"name":"Test","icon":"","color":Color.YELLOW,"quality":"blue","units":7,
 		"author":"","price":"","lines":[["Item","abcdef"]]}
@@ -136,9 +136,9 @@ func verify():
 	assert(not tip.visible and tip.events==[{"op":"pick"}])
 	tip.free()
 
-	var signs = preload("res://ui/stall_labels.gd").new()
-	var driver = preload("res://infra/network/driver/stalls.gd").new()
-	var game = preload("res://game/field.gd").new()
+	var signs = preload("res://src/ui/stall_labels.gd").new()
+	var driver = preload("res://src/infra/network/stalls.gd").new()
+	var game = preload("res://src/game/field.gd").new()
 	root.add_child(signs)
 	assert(signs.pool.size()==5 and signs.pool.capacity==500)
 	assert(signs.get_children().all(func(node): return not node.visible))

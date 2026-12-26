@@ -4,7 +4,7 @@ func _initialize():
 	verify.call_deferred()
 
 func verify():
-	var music = preload("res://infra/content/music.gd").new()
+	var music = preload("res://src/infra/content/music.gd").new()
 	root.add_child(music)
 	var clip := AudioStreamWAV.new()
 	clip.format = AudioStreamWAV.FORMAT_16_BITS
@@ -17,7 +17,7 @@ func verify():
 	if args.size()==1:
 		var archive := ZIPReader.new()
 		assert(archive.open(args[0])==OK)
-		clip = preload("res://infra/content/pcm.gd").stream(archive.read_file("music.wav"))
+		clip = preload("res://src/infra/content/pcm.gd").stream(archive.read_file("music.wav"))
 		archive.close()
 		assert(clip.mix_rate==44100 and clip.stereo and absf(clip.get_length()-96.05225)<0.1)
 	var first:int = music.begin_login()

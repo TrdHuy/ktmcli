@@ -1,7 +1,7 @@
 extends SceneTree
 
 const Harness = preload("test_advertise_item.gd")
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	signal ready_to_finish
 	var blocked := false
 	var results := []
@@ -22,7 +22,7 @@ func obtain(source:Transfer,name:String,replies:Array):
 	batch.gate.finish()
 	replies.append([name,ok])
 
-class Atlas extends "res://infra/content/asset_loader.gd":
+class Atlas extends "res://src/infra/content/asset_loader.gd":
 	var reads := 0
 	func component(_path:String) -> Dictionary:
 		reads += 1
@@ -54,6 +54,24 @@ func check_parts(source:Transfer):
 	assert(source.actors.gate.pending==0)
 	source.retire_index()
 	assert(not source.actors.has("components"))
+	# Different parts of one pose load together, not one after another (#245).
+	var second := {"sha256":"d".repeat(64),"size":12,"url":"regions/"+"d".repeat(64)+".zip"}
+	source.actors.index = index.duplicate(true)
+	source.actors.index["layers-Stand"]["Male/Helm/02"] = {"1":second}
+	source.calls.clear()
+	source.blocked = true
+	source.results = [true,true]
+	obtain_layers(source,output)
+	assert(source.calls==[pack.url,second.url])
+	source.blocked = false
+	source.ready_to_finish.emit()
+	source.results = [true,true]
+	for i in 6:
+		await process_frame
+	assert(output.size()==5 and output.back().parts.keys()==["Armor","Head"])
+	output.pop_back()
+	source.loader.reads = 1
+	source.retire_index()
 	source.actors.index = index.duplicate(true)
 	source.results = [true]
 	obtain_layers(source,output)
@@ -65,8 +83,10 @@ func check_parts(source:Transfer):
 func check():
 	var scene := Harness.Scene.new()
 	var source := Transfer.new()
-	scene.infra.content.free()
-	scene.infra.content = source
+	var library = scene.infra.services.library
+	library.packs.free()
+	library.packs = source
+	library.add_child(source)
 	root.add_child(scene)
 	var replies := []
 	source.results = [false]
@@ -79,27 +99,27 @@ func check():
 		obtain(source,"shirt",replies)
 	obtain(source,"boots",replies)
 	assert(source.calls==["native","shirt","boots"] and not replies)
-	var dialog = scene.ui.client_dialog
-	scene.ui.cover.show()
-	scene.show_scene_retry("playing")
-	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null)
+	var dialog = scene.view.client_dialog
+	scene.view.cover.show()
+	scene.enter_phase("playing")
+	assert(dialog.visible and dialog.current.title=="Không thể tải tài nguyên" and dialog.current.cancel==null,str([dialog.visible,dialog.current,scene.infra.content().failed_pack()]))
 	var initial:Dictionary = dialog.current.ok
-	scene.handle({"op":"retry_scene_pack","serial":0})
+	scene.act({"op":"retry_scene_pack","serial":0})
 	assert(source.calls.size()==3)
 	dialog.reply(true)
-	var events:Array = scene.ui.drain()
+	var events:Array = scene.view.drain()
 	assert(events.has(initial))
-	scene.handle(initial)
+	scene.act(initial)
 	assert(source.calls.size()==4 and not replies)
-	scene.show_scene_retry("playing")
+	scene.enter_phase("playing")
 	assert(dialog.current.ok.serial!=initial.serial)
-	scene.handle(initial)
+	scene.act(initial)
 	assert(source.calls.size()==4)
-	scene.handle(dialog.current.ok)
-	scene.show_scene_retry("playing")
+	scene.act(dialog.current.ok)
+	scene.enter_phase("playing")
 	assert(replies==[["boots",true]] and dialog.visible)
-	scene.handle(dialog.current.ok)
-	scene.show_scene_retry("playing")
+	scene.act(dialog.current.ok)
+	scene.enter_phase("playing")
 	assert(not dialog.visible and replies.count(["shirt",true])==4)
 	assert(source.packages.active.is_empty() and source.actors.gate.pending==0)
 
@@ -109,14 +129,14 @@ func check():
 	source.results = [false,false]
 	for i in 3:
 		obtain(source,"shirt",replies)
-	scene.show_scene_retry("playing")
+	scene.enter_phase("playing")
 	var stale:Dictionary = dialog.current.ok
 	source.retire_index()
-	scene.show_scene_retry("loading_region")
+	scene.enter_phase("loading_region")
 	assert(not dialog.visible and prior.gate.pending==0 and replies.count(["shirt",false])==3)
 	obtain(source,"shirt",replies)
 	var fresh := source.packages.prompt()
-	scene.handle(stale)
+	scene.act(stale)
 	assert(fresh>0 and source.packages.prompt()==fresh)
 	source.retire_index()
 

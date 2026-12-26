@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Layouts = preload("res://infra/network/driver/layouts.gd")
-const Friends = preload("res://infra/network/driver/friends.gd")
-const Team = preload("res://infra/network/driver/team.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Layouts = preload("res://src/infra/network/layouts.gd")
+const Friends = preload("res://src/infra/network/friends.gd")
+const Team = preload("res://src/infra/network/team.gd")
 
 func _initialize():
 	var social = ClassDB.instantiate(&"KtmContacts")

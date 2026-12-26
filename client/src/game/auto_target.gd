@@ -1,0 +1,123 @@
+extends RefCounted
+
+const Registry = preload("scene_objects.gd")
+
+const Intervals = preload("combat_intervals.gd")
+
+const Casting = preload("casting.gd")
+const Relations = preload("relations.gd")
+static var battle_core := KtmBattle.new()
+
+var attacker := -1
+var until := 0
+var queued := -1
+var last := -1
+var hp := 0
+var changed := 0
+var failed := -1
+var ignored := {}
+var hit := {}
+var attempts := 0
+
+func reset():
+	attacker = -1
+	until = 0
+	queued = -1
+	last = -1
+	hp = 0
+	changed = 0
+	failed = -1
+	ignored.clear()
+	hit.clear()
+	attempts = 0
+
+func force(now:int,id:int,players:Dictionary,enabled:bool,quest:bool):
+	if not enabled or quest:
+		return
+	var actor:Dictionary = players.get(id,{})
+	if actor and actor.hp>0 and not actor.get("dead",false):
+		attacker = id
+		until = now+20000
+		remember(now,id,actor.hp)
+
+func remember(now:int,id:int,life:int):
+	last = id
+	hp = life
+	changed = now
+	failed = -1
+
+func path_failed(id:int,active:bool):
+	if active and id==last:
+		failed = id
+
+func advance(now:int):
+	if attacker!=-1 and now>=until:
+		attacker = -1
+
+static func challenge(data:Dictionary,players:Dictionary,id:int,allowed:bool) -> bool:
+	var actor:Dictionary = players.get(id,{})
+	return not actor.is_empty() and Relations.alive(data,id,actor) and Relations.attackable(data,id,allowed)
+
+static func element(factions:Dictionary,faction:int) -> int:
+	return int(factions.get(str(faction),{}).get("Elemental",0))
+
+static func search(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,
+		radius:int,pk:bool,only_players:bool,code:int,exclude:Dictionary,skip:int) -> int:
+	var peers := []
+	var source := element(factions,data.get("faction",0))
+	if allowed:
+		for id in Registry.matches(Registry.Kind.PLAYER,Registry.Family.SPRITE,players,data.get("player_slots"),true):
+			if not challenge(data,players,id,allowed):
+				continue
+			var actor:Dictionary = players[id]
+			peers.append([id,actor.hp,actor.point,element(factions,data.nearby[id].get(4,0))])
+	return battle_core.search(data,peers,hero,source,radius,pk,only_players,code,exclude,skip)
+
+func find(data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,pk:bool,
+		radius:=-1,exclude:Dictionary={},skip:=-1) -> int:
+	if pk or attacker!=-1:
+		if attacker!=-1 and players.has(attacker):
+			var actor:Dictionary = players[attacker]
+			if actor.hp<=0 or actor.get("dead",false):
+				attacker = -1
+			elif hero.distance_to(actor.point)<600:
+				return attacker
+		var rival := search(data,players,hero,allowed,factions,radius,pk,true,0,exclude,skip)
+		if pk or rival!=-1:
+			return rival
+	return search(data,players,hero,allowed,factions,radius,false,false,0,exclude,skip)
+
+func choose(now:int,data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,pk:bool,radius:int) -> int:
+	advance(now)
+	var mob:Dictionary = data.monsters.get(last,{})
+	# Live players are rescanned; a surviving monster remains the target.
+	var id := last if not pk and mob and mob[9]>0 else find(data,players,hero,allowed,factions,pk,radius)
+	var life:int = data.monsters.get(id,{}).get(9,players.get(id,{}).get("hp",0))
+	if id!=last:
+		remember(now,id,life)
+	elif id!=-1:
+		var progress := life>0 and hp!=life
+		if progress:
+			ignored.clear()
+			changed = now
+			hp = life
+		if not progress and (failed==id or now-changed>=Intervals.MISS):
+			ignored[id] = true
+			id = find(data,players,hero,allowed,factions,pk,-1,ignored,last)
+		elif progress and not pk and data.get("auto_config",{}).get(3,{}).get(3,1)==2:
+			if attempts>5:
+				hit.clear()
+				attempts = 0
+			hit[id] = true
+			attempts += 1
+			id = find(data,players,hero,allowed,factions,pk,-1,hit,last)
+		failed = -1
+		if id!=last:
+			remember(now,id,data.monsters.get(id,{}).get(9,players.get(id,{}).get("hp",0)))
+	return id
+
+func replace_target(now:int,data:Dictionary,players:Dictionary,hero:Vector2,allowed:bool,factions:Dictionary,pk:bool) -> int:
+	var id := find(data,players,hero,allowed,factions,pk,-1,{},last)
+	remember(now,id,data.monsters.get(id,{}).get(9,players.get(id,{}).get("hp",0)))
+	queued = -1
+	return id

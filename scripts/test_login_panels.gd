@@ -1,7 +1,7 @@
 extends SceneTree
 
-const View = preload("res://ui/view.gd")
-const Dialog = preload("res://app/client_dialog.gd")
+const View = preload("res://src/ui/view.gd")
+const Dialog = preload("res://src/flow/client_dialog.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -38,7 +38,7 @@ func verify():
 	ui.layout(Vector2(1280,720))
 	await process_frame
 	var access = ui.access
-	var form = ui.form
+	var form = ui.form.form
 	assert(form.user.max_length==0 and form.password.secret)
 	assert(form.sign_in.get_global_rect().get_center().distance_to(Vector2(960,702)/1.5)<1)
 	for pair in [[545,812,"register"],[656,661,"recover"]]:

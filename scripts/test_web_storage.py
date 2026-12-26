@@ -14,7 +14,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 from playwright.sync_api import sync_playwright
 
-from export_web import export_probe
+from export_web import build_project
 
 HERE = Path(__file__).resolve().parent
 
@@ -23,11 +23,11 @@ def export(tmp, godot, tpz):
     source = tmp / "source"
     site = tmp / "site"
     site.mkdir()
-    content = source / "infra/content"
+    content = source / "src/infra/content"
     content.mkdir(parents=True)
-    for path in (HERE.parent / "client/infra/content").glob("*.gd"):
+    for path in (HERE.parent / "client/src/infra/content").glob("*.gd"):
         shutil.copyfile(path, content / path.name)
-    shutil.copyfile(HERE.parent / "client/infra/browser_observation.gd", source / "infra/browser_observation.gd")
+    shutil.copyfile(HERE.parent / "client/src/infra/browser_observation.gd", source / "src/infra/browser_observation.gd")
     shutil.copyfile(HERE / "test_web_storage.gd", source / "probe.gd")
     shutil.copyfile(HERE / "test_audio_buffers.gd", source / "audio_buffers.gd")
     (source / "project.godot").write_text("""config_version=5
@@ -45,7 +45,13 @@ renderer/rendering_method="gl_compatibility"
 [node name="Probe" type="Node"]
 script = ExtResource("1")
 """)
-    export_probe(source, site, godot, tpz)
+    # The content modules read files through ktmcore, so the probe loads the same side module as the game.
+    core = "src/infra/platform/ktmcore"
+    shutil.copytree(HERE.parent / "client" / core, source / core)
+    (source / ".godot").mkdir()
+    (source / ".godot/extension_list.cfg").write_text(f"res://{core}/ktmbridge.gdextension\n")
+    env = dict(PATH=os.environ["PATH"], HOME=str(tmp), XDG_DATA_HOME=str(tmp / "data"))
+    build_project(source, site, [godot, "--headless", "--path", str(source)], env, tpz, "debug")
     # Synthetic map metadata and two independent grid buffers. Hash the
     # actual ZIP bytes to exercise the production staging and cache paths.
     points = json.dumps(dict(npc=[], monster=[], gather=[], portal=[])).encode()
@@ -191,6 +197,47 @@ def tabs(browser, origin, archive_size):
     print("PASS Wasm corrupt entry, concurrent tabs, one download, LRU limit and independent offline namespace")
 
 
+def scene(browser, origin):
+    """#245: a pose pack must reach its actor while the browser is still saving its copy,
+    and a save must not read a cache of hundreds of packs one entry at a time."""
+    page = browser.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+    page.add_init_script("""(() => {
+        const match = Cache.prototype.match, put = Cache.prototype.put;
+        window.reads = 0;
+        Cache.prototype.match = function(...args) { window.reads++; return match.apply(this, args); };
+        window.seed = async () => {
+          const cache = await caches.open("temporary-packs-v1");
+          for (let i = 0; i < 300; i++)
+            await put.call(cache, "/.packs/old-" + i, new Response("x", {headers:{"X-Size":"1","X-Used":"1"}}));
+        };
+        const gate = new Promise(done => window.releasePut = done);
+        Cache.prototype.put = async function(...args) { window.saving = true; await gate; return put.apply(this, args); };
+    })()""")
+    page.goto(origin + "?scene")
+    page.wait_for_function("() => window.__ktmObservation?.scene === 'boot'", timeout=20000)
+    page.evaluate("window.seed().then(() => {window.beginPack = true})")
+    page.wait_for_function("() => window.saving", timeout=30000)
+    try:
+        page.wait_for_function("() => window.__ktmObservation?.playing === true", timeout=10000)
+    except Exception:
+        raise AssertionError("The pose pack waited for the browser to save its copy") from None
+    assert page.evaluate("window.__ktmObservation.scene") == "scene"
+    reads = page.evaluate("window.reads")
+    assert reads < 10, f"{reads} cache reads for one pack"
+    page.evaluate("window.releasePut()")
+    page.wait_for_function("""async () => {
+      const cache = await caches.open("temporary-packs-v1");
+      return (await cache.keys()).length === 301;
+    }""", timeout=10000)
+    assert not errors, errors
+    page.close()
+    print(f"PASS Wasm pose pack ready while its copy is saved, {reads} cache reads with 300 packs stored")
+
+
 def quota(browser, origin):
     page = browser.new_page()
     errors = []
@@ -227,6 +274,7 @@ def run():
                 verify(browser, f"http://127.0.0.1:{http.server_port}/", archive_size, live_bytes)
                 denied(browser, f"http://127.0.0.1:{http.server_port}/")
                 tabs(browser, f"http://127.0.0.1:{http.server_port}/", archive_size)
+                scene(browser, f"http://127.0.0.1:{http.server_port}/")
                 quota(browser, f"http://127.0.0.1:{http.server_port}/")
                 browser.close()
             finally:

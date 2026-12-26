@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Perf = preload("res://infra/network/driver/load_performance.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
+const Perf = preload("res://src/infra/network/load_performance.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 
 class Observed extends Perf:
 	var reports := []

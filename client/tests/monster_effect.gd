@@ -41,7 +41,7 @@ static func run(root,Field,Spells):
 	assert(not magic.auras)
 	state.rate = 60
 	game.receive_casts(state)
-	var crowd = game.sprites.crowd
+	var crowd = game.stage.sprites.crowd
 	var actor := [20,9,true]
 	var npc := [20,9,false]
 	var pool = crowd.clocks(actor)

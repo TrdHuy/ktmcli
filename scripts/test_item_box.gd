@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Box = preload("res://ui/item_box.gd")
+const Box = preload("res://src/ui/item_box.gd")
 
 func _initialize():
 	verify.call_deferred()
@@ -94,7 +94,7 @@ func verify():
 	quit()
 
 func rewards():
-	var panel := preload("res://ui/welfare.gd").new()
+	var panel := preload("res://src/ui/welfare.gd").new()
 	root.add_child(panel)
 	var items := {"37":{"Name":"A","Series":2},"38":{"Name":"B","IsEquip":true}}
 	var row := {"goods":"37,3|38,1","threshold":1,"activity":1,"state":0,"id":1}

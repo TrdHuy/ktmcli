@@ -1,6 +1,6 @@
 extends SceneTree
 
-var loot := preload("res://game/loot.gd").new()
+var loot := preload("res://src/game/loot.gd").new()
 const ITEMS := {"71":{"Name":"Test","View":"ring","MapSpriteBundleDir":"sheet","MapSpriteAtlasName":"items"}}
 const ICONS := {"sheet/items/ring":[3,2,4,30,30]}
 const AREA := Rect2(0,0,400,400)
@@ -66,7 +66,7 @@ func _initialize():
 	quit()
 
 func check_drop_slots():
-	var ground := preload("res://game/loot.gd").new()
+	var ground := preload("res://src/game/loot.gd").new()
 	var origin := Vector2(0,300)
 	var items := {}
 	var first

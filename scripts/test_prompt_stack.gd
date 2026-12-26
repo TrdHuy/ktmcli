@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
-class Local extends "res://infra/network/driver/session.gd":
+class Local extends "res://src/infra/network/driver.gd":
 	var sent := []
 	func send_text(command:int,body:String) -> bool:
 		sent.append([command,body])
@@ -20,7 +20,7 @@ func tap(point:Vector2):
 		root.push_input(event,true)
 
 func verify():
-	var ui := preload("res://ui/view.gd").new()
+	var ui := preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.startup.hide()
 	var view := root.get_visible_rect().size
@@ -58,7 +58,7 @@ func verify():
 	ui.show_session({"phase":"guest","role":9,"enabled":false})
 	assert(not ui.message_box.visible and not ui.drain())
 	# Local prompts can omit either action. Server prompts still require OK.
-	var panel := preload("res://ui/message_box.gd").new()
+	var panel := preload("res://src/ui/message_box.gd").new()
 	root.add_child(panel)
 	var local_row := {1:0,2:0,3:"Title",4:"Waiting",5:["0"],"show_ok":false}
 	panel.present(local_row,true)

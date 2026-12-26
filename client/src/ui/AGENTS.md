@@ -1,0 +1,61 @@
+# Module `src/ui`
+
+Trạng thái: có contract và hàm tạo. `ui.gd` lắp ráp ba cửa, bọc `view.gd` và các file có sẵn.
+
+## Làm gì
+
+Mọi thứ người chơi thấy trên lớp cảnh: màn khởi động, đăng nhập, HUD, bảng, hộp thoại; và hàng đợi thao tác.
+
+## Contract cung cấp
+
+Hàm tạo: `static func make() -> Ui`. `Ui` là Node, có ba phần:
+
+| Phần | Việc | Tần suất |
+|---|---|---|
+| `Screen` | `update(Frame)`, `layout`, `draw(Scene)`; `open`, `decorate` | ba hàm đầu mỗi khung |
+| `Panels` | Hiện bảng (`PanelView`), hộp thoại, dòng báo, trang tài khoản | theo sự kiện |
+| `Actions` | Hàng đợi `Intent`; điểm chạm thuộc về đâu; `Surface` | `drain`, `surface` mỗi khung, `hit` theo chạm |
+
+Không cần port nào.
+
+## Contract dùng
+
+`libs/gamedata`: `Frame`, `Assets`.
+
+## Ghi chú cho người cài đặt
+
+- Bảng có tên trong `PanelView.PANELS` chỉ vẽ theo `PanelView`. Bảng khác (gia tộc, bạn bè, phúc lợi, xếp hạng, chat, hồi
+  sinh, câu hỏi của server...) đọc thẳng `Frame` trong `Screen.update()`.
+- Ảnh, tên phái, chân dung lấy từ `Assets` đã nhận ở `open()`.
+- Thao tác chỉ đổi giao diện không ra `drain()`: `top_function`, `bag_action`, `whisper`, `open_admin`, `token_remove`, xem hồ
+  sơ người bên cạnh, và các dòng báo `token_notice`, `voice_notice`, `chat_warning`. Bảng tự gửi thao tác thật khi cần.
+- Chạm vào radar ra `open_map`; bấm nút nói chuyện ra `talk_npc`; bấm nhãn gian hàng ra `visit_stall`.
+- `read_only()` ẩn mọi nút thao tác của Túi đồ, Nhân vật, Kỹ năng.
+
+- `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần
+  tự đặt `scroll_deadzone` hay `MOUSE_FILTER_PASS`.
+- Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
+  `add_window()`.
+
+## Các file bọc
+
+| File | Việc |
+|---|---|
+| `screen.gd` | Cửa `Screen`: thứ tự việc của một khung |
+| `panels.gd` | Cửa `Panels`: mỗi `PanelView` thành lời gọi tới bảng của nó |
+| `actions.gd` | Cửa `Actions`: gom hàng đợi của các bảng, bỏ thao tác đã cũ, quy điểm chạm |
+| `ui_state.gd` | Phần ba cửa dùng chung: `Frame`, `Assets`, tên bảng và Control của nó, `click_ready` |
+| `profile_panel.gd` | Nơi gọi vào bảng Nhân vật; đổi bảng thì sửa file này và dòng `profile` trong `ui_state.gd` |
+| `boot_screen.gd`, `phase_screens.gd`, `server_boards.gd` | Màn khởi động; đổi màn theo phase; bảng đọc thẳng `Frame` |
+| `dialog_queue.gd`, `input_forms.gd` | Hộp thoại chờ lượt; bảng nộp đồ và mã quà dùng chung một chỗ |
+
+`screen().draw()` xếp chỗ rồi mới trượt thanh nút, nên `layout()` sau nó chỉ xếp lại khi cỡ màn đổi. Chân dung của người
+đang xem và tin "đã cộng điểm" chờ tới `draw()`, vì bảng của cùng khung tới sau `update()`.
+
+## Điều cấm
+
+- Không luật chơi, không gửi lệnh, không đọc file. Mật khẩu chỉ ở trong form, không ghi log.
+
+Test: `scripts/test_module_contracts.gd`; tiêu chí xong ở `tests/criteria_test.gd`; `scripts/test_ui_module.gd` so từng
+bảng, từng thao tác và lưới điểm chạm với `main.gd` trước đợt 3b do `native/baseline.py` tách ra (cần `out/http/v2`; `KTM_UI_SHOTS=<folder>` lưu ảnh hai bên). Đổi `contract/` phải qua PR riêng và
+owner duyệt (docs/architecture.md §3).

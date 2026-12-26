@@ -1,5 +1,5 @@
 extends SceneTree
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const ProtoOld = preload("../out/baseline/infra/network/driver/proto.gd")
 
 func _initialize():

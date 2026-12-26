@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Travel = preload("res://game/world/travel.gd")
-const Gates = preload("res://game/gates.gd")
-const Itinerary = preload("res://game/world/itinerary.gd")
-const Inventory = preload("res://game/inventory.gd")
+const Travel = preload("res://src/game/world/travel.gd")
+const Gates = preload("res://src/game/gates.gd")
+const Itinerary = preload("res://src/game/world/itinerary.gd")
+const Inventory = preload("res://src/game/inventory.gd")
 
 func _initialize():
 	await process_frame
@@ -47,22 +47,22 @@ func check_route(mode:String):
 	var route := Itinerary.new()
 	var bag := Inventory.new()
 	assert(route.start(graph,[],1,[3],700).is_empty())
-	assert(route.tick(graph,bag,1,Vector2.ZERO,false,0).walk==hero)
-	assert(route.tick(graph,bag,1,hero,false,1).is_empty())
+	assert(route.tick(graph,bag.entries,1,Vector2.ZERO,false,0).walk==hero)
+	assert(route.tick(graph,bag.entries,1,hero,false,1).is_empty())
 	var first := route.request_id(1,2)
 	route.rejected(1,{"id":first+1,"goal":2},2)
 	assert(route.deadline==7)
-	assert(route.tick(graph,bag,1,hero,false,7).step==hero)
-	assert(route.tick(graph,bag,1,hero,false,13).has("warning") and route.path.is_empty())
+	assert(route.tick(graph,bag.entries,1,hero,false,7).step==hero)
+	assert(route.tick(graph,bag.entries,1,hero,false,13).has("warning") and route.path.is_empty())
 	bag.entries = [{2:22,9:1}]
 	route.start(graph,bag.entries,1,[3],700)
-	assert(route.tick(graph,bag,1,hero,false,14)=={"goal":3,"item":22,"use_npc":false})
+	assert(route.tick(graph,bag.entries,1,hero,false,14)=={"goal":3,"item":22,"use_npc":false})
 	route.start(graph,bag.entries,1,[3],700)
 	bag.entries.clear()
-	assert(route.tick(graph,bag,1,hero,false,15).has("warning") and route.path==[1,2,3])
+	assert(route.tick(graph,bag.entries,1,hero,false,15).has("warning") and route.path==[1,2,3])
 	route.entering(16)
 	route.entered(17)
-	assert(route.tick(graph,bag,2,Vector2(20,80),false,18)=={"goal":3,"item":-1,"use_npc":true})
+	assert(route.tick(graph,bag.entries,2,Vector2(20,80),false,18)=={"goal":3,"item":-1,"use_npc":true})
 	if mode=="native":
 		assert(graph.prepared.is_empty() and graph.network==null)
 

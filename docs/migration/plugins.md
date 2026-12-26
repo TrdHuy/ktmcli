@@ -2,7 +2,7 @@
 
 Trong 340 tệp C# tại mốc rà soát ban đầu, **3 tệp cần port tiếp, 28 tệp có thể thay bằng chức năng Godot và 309 tệp chưa có bằng chứng được dùng khi chơi**. Đề xuất ưu tiên kiểm tra hậu kỳ camera khi đổi chất lượng và màu tại mép sprite bán trong suốt. Hai tệp SpriteGlow đã port cho các nơi sử dụng trong game. Hậu kỳ camera còn PARTIAL. Chủ dự án đã [duyệt loại trừ 257 tệp MoonSharp](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7755304810). Chủ dự án đã [duyệt 80 tệp còn lại](https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7758214951). Loại trừ 4 script Editor, 3 joystick mẫu và 45 tệp SharpZLib chưa thấy sử dụng. Thay 28 tệp SharpZLib bằng ZIPReader/ZIPPacker trong phạm vi đọc và ghi ZIP của client. Giữ nguyên hai script joystick đang dùng.
 
-Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, ClientResources `2aeeb167d2742255219eaadd28527ebe4c8d09b1` và Extension `f02a9bdfd179aa60ba27cba7ba116ba9319dd134`. Tổng số 342 tệp trong `Assets/Plugins` bao gồm hai tệp đã theo dõi ở PR #3. Đã port cả `Joystick.cs` và `FloatingJoystick.cs`. Cả hai đều dùng `client/game/input/pad.gd`.
+Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, ClientResources `2aeeb167d2742255219eaadd28527ebe4c8d09b1` và Extension `f02a9bdfd179aa60ba27cba7ba116ba9319dd134`. Tổng số 342 tệp trong `Assets/Plugins` bao gồm hai tệp đã theo dõi ở PR #3. Đã port cả `Joystick.cs` và `FloatingJoystick.cs`. Cả hai đều dùng `client/src/game/pad.gd`.
 
 | Nhóm | Cần port | Dùng Godot | Chưa thấy dùng | Cơ sở |
 |---|---:|---:|---:|---|
@@ -15,9 +15,9 @@ Mốc đối chiếu là Client `67914e664ec805c9083f71f6ee1431f7478e4325`, Clie
 
 ## Phần cần port hoặc kiểm tra tiếp
 
-**MobilePostProcess.** `MainGame.unity` dòng 1910 gắn `MobilePostProcessing.cs`. Component ban đầu tắt, nhưng `KTSystemSetting_Executor.cs` dòng 21–48 bật nó khi chất lượng hiệu ứng bằng 1. Scene bật bloom với lượng 0,3 và ngưỡng 0,5. Dòng 1943 dẫn đến `MobilePPS.mat`, dòng 11 của material dẫn đến `MobilePostProcess.shader`. Godot có tùy chọn ở `client/ui/settings.gd`. Cần so ảnh cùng vị trí camera và hiệu ứng sáng ở cả bốn mức, gồm chuyển từ mức 1 sang 0, 2, 3 và quay lại. Chỉ việc lưu lựa chọn chưa chứng minh hình ảnh tương đương.
+**MobilePostProcess.** `MainGame.unity` dòng 1910 gắn `MobilePostProcessing.cs`. Component ban đầu tắt, nhưng `KTSystemSetting_Executor.cs` dòng 21–48 bật nó khi chất lượng hiệu ứng bằng 1. Scene bật bloom với lượng 0,3 và ngưỡng 0,5. Dòng 1943 dẫn đến `MobilePPS.mat`, dòng 11 của material dẫn đến `MobilePostProcess.shader`. Godot có tùy chọn ở `client/src/ui/settings.gd`. Cần so ảnh cùng vị trí camera và hiệu ứng sáng ở cả bốn mức, gồm chuyển từ mức 1 sang 0, 2, 3 và quay lại. Chỉ việc lưu lựa chọn chưa chứng minh hình ảnh tương đương.
 
-**SpriteGlow.** Các dòng 1127 và 1241 trong `Leader.prefab`, 344 và 458 trong `OtherRole.prefab`, 638 và 737 trong `RolePreview.prefab` và 2576 trong `UIWelfare.prefab` đều trỏ tới `SpriteGlowEffect.cs`. Dòng 95 của script này lấy material qua `SpriteGlowMaterial.cs`. Script tra shader `Sprites/Outline` theo tên. `Weapon Glow Material.mat` dòng 24 cũng trỏ đến `SpriteOutline.shader`. Shader gốc nhân màu với alpha trước khi cộng ánh sáng. Sáu lớp trang bị trong ba prefab nhân vật đều đặt `AlphaThreshold = 1`. Godot dùng chung material trong `client/game/actors/equipment_glow.tres`, truyền texture theo lượt vẽ và màu theo từng lớp trang bị. `client/tests/sprite_glow.gd` kiểm tra giá trị pixel trên GPU cho nhân vật chính, người chơi khác, khung xem trước và lớp thường. Chạy bằng `godot --path client --script res://check.gd -- --sprite-glow` với trình kết xuất Compatibility. Chạy headless chỉ kiểm tra logic.
+**SpriteGlow.** Các dòng 1127 và 1241 trong `Leader.prefab`, 344 và 458 trong `OtherRole.prefab`, 638 và 737 trong `RolePreview.prefab` và 2576 trong `UIWelfare.prefab` đều trỏ tới `SpriteGlowEffect.cs`. Dòng 95 của script này lấy material qua `SpriteGlowMaterial.cs`. Script tra shader `Sprites/Outline` theo tên. `Weapon Glow Material.mat` dòng 24 cũng trỏ đến `SpriteOutline.shader`. Shader gốc nhân màu với alpha trước khi cộng ánh sáng. Sáu lớp trang bị trong ba prefab nhân vật đều đặt `AlphaThreshold = 1`. Godot dùng chung material trong `client/src/game/stage/equipment_glow.tres`, truyền texture theo lượt vẽ và màu theo từng lớp trang bị. `client/tests/sprite_glow.gd` kiểm tra giá trị pixel trên GPU cho nhân vật chính, người chơi khác, khung xem trước và lớp thường. Chạy bằng `godot --path client --rendering-method gl_compatibility --script "$PWD/scripts/gpu_checks.gd"` trên máy có màn hình. Phần logic nằm trong `scripts/test_effects_checks.gd`, chạy headless.
 
 Riêng `UIWelfare.prefab`, đối tượng Icon có `RectTransform`. Theo `SpriteFromAssetBundle.cs` dòng 183–200 và 282–293, sprite được gán vào `Image`. `SpriteRenderer` vẫn trống, trong khi `SpriteGlowEffect` chỉ áp dụng cho `SpriteRenderer` có sprite. Do đó cấu hình màu đỏ và độ sáng 1000 trong prefab không tạo viền cho icon này.
 
@@ -25,7 +25,7 @@ Riêng `UIWelfare.prefab`, đối tượng Icon có `RectTransform`. Theo `Sprit
 
 **SharpZLib.** `UILoadingResources.cs` dòng 572 và 591, `Map_Download.cs` dòng 146 và `UIGameResDownload.cs` dòng 222 gọi hai hàm đọc của `KTZipFileManager.cs`. `MainGame.cs` dòng 166 đặt UTF-8. Script lần theo tên kiểu từ `ZipInputStream`, `ZipEntry` và `ZipStrings` đến 28 tệp. Cột `evidence` cho biết đường đi từ kiểu gốc tới từng tệp. Đây là quan hệ ở cấp tệp. Ví dụ, `Inflater` nhắc tới `Deflater` nên tệp này được tính vào nhóm cần đối chiếu, dù chưa có bằng chứng game gọi luồng nén.
 
-Đối chiếu `ZIPReader` trong `client/infra/content/archive.gd` và `client/infra/content/updater.gd` bằng gói có đường dẫn UTF-8, tệp rỗng, nhiều thư mục, tải dở, ZIP cắt ngắn và dữ liệu hỏng. Kiểm tra khả năng tiếp tục cập nhật và vào map sau khi tải lại. 45 tệp nằm ngoài đồ thị đọc, gồm các định dạng lưu trữ khác và phần ghi ZIP. Có hàm `CompressDirectory` và lời gọi nội bộ `ZipFolder`, nhưng chưa thấy mã game gọi đầu vào nén. Nếu phát hiện luồng ghi, phải đối chiếu riêng với `ZIPPacker`.
+Đối chiếu `ZIPReader` trong `client/src/infra/content/archive.gd` và `client/src/infra/content/updater.gd` bằng gói có đường dẫn UTF-8, tệp rỗng, nhiều thư mục, tải dở, ZIP cắt ngắn và dữ liệu hỏng. Kiểm tra khả năng tiếp tục cập nhật và vào map sau khi tải lại. 45 tệp nằm ngoài đồ thị đọc, gồm các định dạng lưu trữ khác và phần ghi ZIP. Có hàm `CompressDirectory` và lời gọi nội bộ `ZipFolder`, nhưng chưa thấy mã game gọi đầu vào nén. Nếu phát hiện luồng ghi, phải đối chiếu riêng với `ZIPPacker`.
 
 ### Kết quả đối chiếu ZIP
 
@@ -46,7 +46,7 @@ python3 scripts/test_resource_zip.py --godot "$G"
 
 ## Tay cầm đang dùng
 
-[Pad](../../client/game/input/pad.gd) lấy vị trí núm theo giá trị analog sau khi giới hạn trục và vùng chết. Hướng điều khiển có thể bám trục trong khi núm vẫn di chuyển liên tục. [Bộ so sánh](../../scripts/reference/Stick.cs) chạy hai lớp Unity gốc với bộ mô phỏng canvas .NET. Đã kiểm tra 174 mẫu theo cấu hình prefab và 792 mẫu theo các tổ hợp trục, vùng chết và biên độ, mỗi mẫu ở tỉ lệ 1 và 0,5 trên Godot. Đây là kiểm tra tay cầm ảo. Chưa dùng tay cầm vật lý.
+[Pad](../../client/src/game/pad.gd) lấy vị trí núm theo giá trị analog sau khi giới hạn trục và vùng chết. Hướng điều khiển có thể bám trục trong khi núm vẫn di chuyển liên tục. [Bộ so sánh](../../scripts/reference/Stick.cs) chạy hai lớp Unity gốc với bộ mô phỏng canvas .NET. Đã kiểm tra 174 mẫu theo cấu hình prefab và 792 mẫu theo các tổ hợp trục, vùng chết và biên độ, mỗi mẫu ở tỉ lệ 1 và 0,5 trên Godot. Đây là kiểm tra tay cầm ảo. Chưa dùng tay cầm vật lý.
 
 ## Nhóm chưa thấy dùng trong game
 

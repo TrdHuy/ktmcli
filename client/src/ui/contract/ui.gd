@@ -1,0 +1,19 @@
+# ui: màn hình, bảng, nút và hàng đợi thao tác. Không có luật chơi, không gửi lệnh, không đọc file.
+# Là Node vì chứa các Control. src/client_app.gd add_child đúng một lần, trên game.
+# Ba phần dưới đây sống cùng Ui; gọi lại trả cùng một đối tượng.
+@abstract
+extends Node
+
+const Screen = preload("screen.gd")
+const Panels = preload("panels.gd")
+const Actions = preload("actions.gd")
+
+@abstract func screen() -> Screen
+@abstract func panels() -> Panels
+@abstract func actions() -> Actions
+
+# Chế độ khán giả, gọi trước khi mở nội dung: Túi đồ, Nhân vật, Kỹ năng ẩn mọi nút thao tác lên nhân vật (#237).
+@abstract func read_only() -> void
+# In QA_CHAT_*, QA_PROFILE_*, QA_PICKER_* cho QA, gọi trước khung đầu tiên khi Launch.trace_panels là true.
+# Chỉ ghi việc đóng mở, không ghi nội dung chat hay người nhận.
+@abstract func trace_panels() -> void

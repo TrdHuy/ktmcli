@@ -3,12 +3,12 @@ extends SceneTree
 # Character updates from ktmcore state/updates against the GDScript originals:
 # funds, experience, stamina, portraits, professions, life and mana, relocation,
 # life refresh and monster health, on seeded payloads and shared rows.
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Updates = preload("res://infra/network/driver/updates.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Updates = preload("res://src/infra/network/updates.gd")
 const UpdatesOld = preload("../out/baseline/infra/network/driver/updates.gd")
-const SceneUpdates = preload("res://infra/network/driver/scene_updates.gd")
+const SceneUpdates = preload("res://src/infra/network/scene_updates.gd")
 const SceneUpdatesOld = preload("../out/baseline/infra/network/driver/scene_updates.gd")
-const Identity = preload("res://infra/network/driver/identity.gd")
+const Identity = preload("res://src/infra/network/identity.gd")
 const IdentityOld = preload("../out/baseline/infra/network/driver/identity.gd")
 const RUNS := 4000
 

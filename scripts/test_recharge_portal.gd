@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Portal = preload("res://infra/network/driver/recharge_portal.gd")
+const Portal = preload("res://src/infra/network/recharge_portal.gd")
 const Frames = preload("res://tests/social_wire.gd")
-const Session = preload("res://infra/network/session.gd")
+const Session = preload("res://src/infra/network/session.gd")
 
 func _initialize():
 	verify.call_deferred()

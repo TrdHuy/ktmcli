@@ -3,9 +3,9 @@ extends SceneTree
 # Auto camp and drop walking from ktmcore state/camp against the GDScript
 # originals: invites, wine with warnings, wood choice with replaced points,
 # camp steps with progress and restarts, and the take/walk/reject decision.
-const Camp = preload("res://game/camp.gd")
+const Camp = preload("res://src/game/camp.gd")
 const CampOld = preload("../out/baseline/game/camp.gd")
-const Loot = preload("res://game/loot.gd")
+const Loot = preload("res://src/game/loot.gd")
 const LootOld = preload("../out/baseline/game/loot.gd")
 const RUNS := 60
 const STEPS := 200
@@ -26,9 +26,9 @@ class Terrain:
 			for cell in cells:
 				for i in 4:
 					mask[(cell.x*2+i%2)*SIDE+cell.y*2+i/2] = 0
-	func ground() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func cells() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return KtmNavigation.new().walkable(ground(),point)
+		return KtmNavigation.new().walkable(cells(),point)
 
 func expect(actual,expected,label:String):
 	checks += 1

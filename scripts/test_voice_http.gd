@@ -1,12 +1,12 @@
 extends SceneTree
 
-const Services = preload("res://infra/services.gd")
-const Chat = preload("res://ui/chat.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Services = preload("res://src/infra/services.gd")
+const Chat = preload("res://src/ui/chat.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const PUSH := "http://127.0.0.1:4321/upload"
 const PULL := "http://127.0.0.1:4321/download"
 
-class Capture extends "res://infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
@@ -38,7 +38,7 @@ class FakeRequest extends Node:
 	func finish():
 		request_completed.emit(data.result,200,PackedStringArray(),data.response)
 
-class Offline extends "res://infra/network/driver/voice_service.gd":
+class Offline extends "res://src/infra/network/voice_service.gd":
 	var data := {"count":0,"result":HTTPRequest.RESULT_SUCCESS,"response":PackedByteArray([8,1])}
 	func new_voice_request() -> Node:
 		var http := FakeRequest.new()
@@ -56,12 +56,13 @@ func _initialize():
 func verify():
 	var services := Services.new()
 	var driver := Capture.new()
-	services.connection.driver.free()
-	services.connection.driver = driver
-	services.perf = driver.perf
-	services.voice_service.free()
+	services.gateway.link.driver.free()
+	services.gateway.link.driver = driver
+	services.gateway.voice.free()
 	var voice := Offline.new()
-	services.voice_service = voice
+	services.gateway.voice = voice
+	services.gateway.talk.voice = voice
+	services.gateway.add_child(voice)
 	root.add_child(services)
 	services.voice_session(false)
 	driver.settings = {"sdk_port":4321,"sdk":"http://127.0.0.1:4321/"}
@@ -72,7 +73,7 @@ func verify():
 	root.add_child(chat)
 	chat.target.text = "B"
 	chat.select_channel(7)
-	var recorder = services.recorder
+	var recorder = services.recorder.device
 	assert(recorder.record(true) and recorder.input==null)
 	recorder.feed(PackedFloat32Array([-1,-0.5,0,0.5,1]))
 	chat.voice.completed(recorder.stop_recording())
@@ -82,7 +83,7 @@ func verify():
 	assert(actions.size()==2 and actions[1].op=="voice_release")
 	var send:Dictionary = actions[0]
 	assert((await services.exchange_voice(send)).is_empty() and voice.data.count==0)
-	services.connection.phase = "playing"
+	services.gateway.link.phase = "playing"
 	services.voice_session(true)
 	recorder.result_data = voice.data.samples.duplicate()
 	assert((await services.exchange_voice(send)).contains("Chưa cấu hình") and voice.data.count==0)

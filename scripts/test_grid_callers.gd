@@ -20,7 +20,7 @@ func hit(grid:Control,index:int,x:int,y:int):
 
 func verify():
 	root.size = Vector2i(1280,720)
-	var ui = preload("res://ui/view.gd").new()
+	var ui = preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
 	ui.open({})
 	ui.startup.hide()
@@ -34,7 +34,7 @@ func verify():
 	ui.shop.set_inventory(stock,{})
 	await process_frame
 	await process_frame
-	hit(ui.shop.counter.grid,5,545,380)
+	hit(ui.shop.counter.grid,5,1162,199)
 	assert(ui.shop.counter.events.pop_front().row[1]==105)
 	ui.shop.hide()
 	var warehouse = ui.warehouse

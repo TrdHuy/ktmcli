@@ -1,0 +1,790 @@
+extends Node
+const Buffers = preload("browser_buffers.gd")
+const Catalog = preload("catalog.gd")
+const Loader = preload("asset_loader.gd")
+var store = preload("cache_store.gd").new()
+var loader = Loader.new()
+var status := {"phase":"idle","version":"","reason":""}
+var assets := {}
+var active := {}
+var settings := {}
+var busy := false
+var meter = preload("download_meter.gd").new()
+var background:Texture2D
+
+func download_status() -> Dictionary:
+	var data := status.duplicate()
+	data.erase("measure")
+	if data.has("pack_retry") and data.get("archive_error",false):
+		data.opening_zip = true
+		data.progress = meter.opening_archive()
+	else:
+		data.progress = meter.snapshot(Time.get_ticks_msec())
+	data.app = settings.get("app_version",0)
+	data.background = data.get("background",background)
+	return data
+
+const Startup = preload("startup_image.gd")
+
+func loading_image(item,native:bool,measure=null) -> Texture2D:
+	if not Startup.valid(item):
+		return null
+	if native:
+		var old = store.previous()
+		var legacy:String = store.path(old.packs.world) if Catalog.valid(old,settings.app_version) else ""
+		var cached := Startup.try_use(item,legacy)
+		if cached:
+			if measure!=null:
+				measure.hits = measure.get("hits",0)+1
+			return cached
+	var result := await fetch(settings.origin+item.url,int(item.size),"",{"measure":measure} if measure!=null else {})
+	return null if result.is_empty() else Startup.save(item,result[0])
+
+func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
+	var transfer := preload("resource_request.gd").new()
+	add_child(transfer)
+	var answer := await transfer.read(url,limit,destination,progress)
+	transfer.queue_free()
+	return answer
+
+# Map entry and an optional offline download may need the same archive.
+var fetching := {}
+
+func ensure(item:Dictionary,progress:Dictionary={}) -> bool:
+	progress.erase("response_code")
+	var key:String = item.sha256.to_lower()
+	while fetching.has(key):
+		# Wait on this attempt, even if a caller starts a new attempt before
+		# the next frame. A failed batch must not retry once per waiter.
+		var owner:Dictionary = fetching[key]
+		while not owner.done:
+			if owner.progress.has("request"):
+				progress.waiting_bytes = clampi(owner.progress.request.get_downloaded_bytes(),0,int(item.size))
+			elif owner.progress.has("waiting_bytes"):
+				progress.waiting_bytes = clampi(owner.progress.waiting_bytes,0,int(item.size))
+			await get_tree().process_frame
+		progress.erase("waiting_bytes")
+		if progress.has("scope") and progress.scope.retired:
+			return false
+		# Recheck the installed ZIP after a map transition. Never pass the
+		# old request's failure to the next scene as its own retry prompt.
+		if owner.progress.has("scope") and owner.progress.scope.retired:
+			continue
+		if owner.size==item.size and owner.url==item.get("url",""):
+			if owner.has("response_code"):
+				progress.response_code = owner.response_code
+			if owner.ok and progress.has("measure"):
+				progress.measure.hits = progress.measure.get("hits",0)+1
+			return owner.ok
+	var attempt := {"progress":progress,"size":item.size,"url":item.get("url",""),"done":false}
+	fetching[key] = attempt
+	var ok := await ensure_file(item,progress)
+	if progress.has("response_code"):
+		attempt.response_code = progress.response_code
+	attempt.ok = ok
+	attempt.done = true
+	fetching.erase(key)
+	return ok
+
+func pack_cache():
+	return preload("browser_pack_cache.gd").new() if OS.has_feature("web") else null
+
+func ensure_file(item:Dictionary,progress:Dictionary={}) -> bool:
+	var file:String = store.path(item)
+	if store.verified(file,item):
+		if progress.has("measure"):
+			progress.measure.hits = progress.measure.get("hits",0)+1
+		print("CACHE ",item.url)
+		return true
+	var part := file+".part"
+	var lease = pack_cache()
+	var cached:bool = lease!=null and await lease.acquire(get_tree(),item,file)
+	var received := cached
+	if not cached:
+		if lease:
+			progress.pack_deadline = lease.deadline
+		var result := await fetch(settings.origin+item.url,int(item.size),part,progress)
+		progress.erase("pack_deadline")
+		received = not result.is_empty()
+	var verified:bool = received and preload("bundle_index.gd").install(part,file,item.sha256,int(item.size),progress)
+	if not verified and FileAccess.file_exists(part):
+		DirAccess.remove_absolute(part)
+	if lease and progress.has("scope"):
+		# A scene pack is one pose. Its actor stays frozen until this returns (#245).
+		lease.finish(verified)
+	elif lease:
+		# A browser cache write may span frames after the HTTP observer
+		# has detached. Keep verified bytes visible without completing the item.
+		if verified:
+			progress.waiting_bytes = int(item.size)
+		await lease.release(get_tree(),verified)
+		progress.erase("waiting_bytes")
+	if not verified:
+		print("PACK_FAILED ",item.url," code=",progress.get("response_code",0)," received=",received)
+		return false
+	if cached and progress.has("measure"):
+		progress.measure.hits = progress.measure.get("hits",0)+1
+	print("VERIFIED ",item.url)
+	return true
+
+const MAX_RETRIES := 5
+const RETRY_DELAY := 2.0
+
+# Mandatory downloads and map transfers permit five retries. A map
+# decode failure stops on the fifth attempt, including the initial one.
+func required_pack(item:Dictionary,check_zip:=false) -> bool:
+	for attempt in range(1,MAX_RETRIES+2):
+		if attempt>1:
+			status.pack_retry = {"attempt":attempt-1,"limit":MAX_RETRIES}
+			if meter.transfer.get("archive_error",false):
+				status.archive_error = true
+			await get_tree().create_timer(RETRY_DELAY).timeout
+			status.erase("pack_retry")
+			status.erase("archive_error")
+		meter.transfer.erase("archive_error")
+		meter.begin(item,Time.get_ticks_msec())
+		meter.transfer.required_zip = check_zip
+		var ready := await ensure(item,meter.transfer)
+		meter.transfer.erase("required_zip")
+		if ready:
+			return true
+		if meter.transfer.get("response_code")==404:
+			break
+	return false
+
+signal update_answer(accepted:bool)
+
+func answer_update(accepted:bool) -> bool:
+	if not busy or status.phase!="confirm":
+		return false
+	status.phase = "checking"
+	update_answer.emit(accepted)
+	return true
+
+var pending_storage := {}
+
+func synchronize_storage():
+	return await preload("browser_storage.gd").flush(get_tree())
+
+func flush_ready():
+	status = {"phase":"config","version":pending_storage.version,"reason":"","percent":100}
+	if await synchronize_storage():
+		status = pending_storage
+		pending_storage = {}
+	else:
+		status = {"phase":"error","version":pending_storage.version,"reason":"browser_storage"}
+
+func browser_manifest() -> bool:
+	return OS.has_feature("web")
+
+func retry_nonce() -> String:
+	return Crypto.new().generate_random_bytes(16).hex_encode()
+
+static func boot_stage(measure,stage:String):
+	if measure!=null:
+		if not measure.has("boot_stages"):
+			measure.boot_stages = []
+		measure.boot_stages.append([stage,Time.get_ticks_msec()])
+
+func start(config:Dictionary,measure=null,interactive:=false):
+	if busy:
+		return
+	busy = true
+	if not pending_storage.is_empty():
+		await flush_ready()
+		busy = false
+		return
+	settings = config.duplicate()
+	meter.plan([])
+	var manifest:String = settings.origin+"catalog.json"
+	if interactive and status.get("web_retry",false):
+		manifest += "?retry="+retry_nonce().uri_encode()
+	status = {"phase":"checking","version":"","reason":""}
+	var request := {"measure":measure} if measure!=null else {}
+	var result := await fetch(manifest,65536,"",request)
+	var doc = null
+	if not result.is_empty():
+		doc = Catalog.decode(result[0])
+	if Catalog.requires_app(doc,settings.app_version):
+		status = {"phase":"error","version":"","reason":"app_update","minimum":int(doc.min_app)}
+		if doc.get("new_version_hint") is String:
+			status.hint = doc.new_version_hint.strip_edges()
+		busy = false
+		return
+	var reason := "catalog"
+	var exhausted := false
+	if Catalog.valid(doc,settings.app_version):
+		boot_stage(measure,"manifest_ready")
+		reason = ""
+		var previous = store.previous()
+		if interactive and Catalog.needs_confirmation(previous,doc,settings.app_version):
+			status.phase = "confirm"
+			if not await update_answer:
+				status.phase = "cancelled"
+				busy = false
+				return
+		var missing := []
+		for id in Catalog.required(doc.packs):
+			var item:Dictionary = doc.packs[id]
+			if not store.verified(store.path(item),item):
+				missing.append(item)
+			else:
+				print("CACHE ",item.url)
+		if doc.has("loading") and (missing or Startup.changed(previous,doc.loading)):
+			background = await loading_image(doc.loading,Startup.native_cache(),measure)
+			if not background:
+				status = {"phase":"error","version":"","reason":"loading_image"}
+				busy = false
+				return
+		elif missing and not missing.has(doc.packs.world):
+			background = Startup.decode(Startup.embedded(store.path(doc.packs.world)))
+		meter.plan(missing)
+		if measure!=null:
+			measure.hits = measure.get("hits",0)+Catalog.required(doc.packs).size()-missing.size()
+			meter.transfer.measure = measure
+		if missing:
+			boot_stage(measure,"update_begin")
+		for item in missing:
+			var id:String = item.url.get_basename()
+			status.phase = "loading "+id
+			if not await required_pack(item,true):
+				if meter.transfer.get("response_code")==404:
+					status = {"phase":"error","version":"","reason":"missing_pack"}
+					background = null
+					busy = false
+					return
+				exhausted = true
+				reason = "verification "+id
+				break
+			meter.finish()
+			status.opening_zip = true
+			await get_tree().process_frame
+			status.erase("opening_zip")
+			if id=="world" and not doc.has("loading"):
+				background = Startup.decode(Startup.embedded(store.path(item)))
+		if reason.is_empty() and not await install(doc,true,measure):
+			reason = "activation"
+	if not reason.is_empty():
+		var old = store.previous()
+		if not Catalog.valid(old,settings.app_version) or not await install(old,false,measure):
+			status = {"phase":"error","version":"","reason":reason}
+			if reason=="catalog":
+				status.response_code = request.get("response_code",0)
+				if interactive and browser_manifest():
+					status.web_retry = true
+			if exhausted:
+				status.reason = "pack_exhausted"
+				status.attempts = MAX_RETRIES+1
+				if meter.transfer.get("archive_error",false):
+					status.archive_error = true
+		else:
+			status.reason = reason
+	if status.phase=="ready" and OS.has_feature("web"):
+		pending_storage = status
+		await flush_ready()
+	print("CONTENT phase=",status.phase," version=",status.version," reason=",status.reason)
+	background = null
+	busy = false
+
+func install(doc:Dictionary,commit:bool,measure=null) -> bool:
+	if not commit:
+		for id in Catalog.required(doc.packs):
+			if not store.verified(store.path(doc.packs[id]),doc.packs[id]):
+				return false
+	var candidate = Loader.new()
+	status = {"phase":"config","version":doc.version,"reason":"" if commit else "fallback","percent":0}
+	await get_tree().process_frame
+	if measure!=null:
+		boot_stage(measure,"config_begin")
+		measure.times = {}
+		measure.clock = Time.get_ticks_usec()
+		measure.elapsed = 0
+		measure.group = 0
+		status.measure = measure
+	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
+	if measure!=null:
+		measure.times[measure.group] = measure.elapsed+Time.get_ticks_usec()-measure.clock
+		measure.decode = 0
+		for duration in measure.times.values():
+			measure.decode += int(duration)
+		measure.decode = floori(measure.decode/1000.0)
+	if data.is_empty() or (commit and not store.activate(doc)):
+		return false
+	retire_index()
+	active = doc
+	assets = data
+	loader = candidate
+	status = {"phase":"ready","version":doc.version,"reason":""}
+	return true
+
+func outfit() -> Dictionary:
+	if busy or active.is_empty() or not active.packs.has("outfit"):
+		return {}
+	busy = true
+	var result := {}
+	if await ensure(active.packs.outfit):
+		result = loader.animations(store.path(active.packs.outfit),false)
+	busy = false
+	return result
+
+# Record transitions at the source. A cached track may be ready before
+# the next frame samples the loading panel.
+static func region_stage(progress:Dictionary,stage:String):
+	progress.stage = stage
+	if progress.has("measure"):
+		if not progress.measure.has("region_stages"):
+			progress.measure.region_stages = []
+		progress.measure.region_stages.append([stage,Time.get_ticks_msec()])
+
+# Only the foreground map owns music and a visible loading screen.
+func prepare_region(id:int,progress:Dictionary):
+	if not progress.has("actors"):
+		return
+	region_stage(progress,"initialize")
+	await get_tree().process_frame
+	if not progress.has("track"):
+		region_stage(progress,"music")
+		progress.track = await soundtrack(id,progress.get("measure"))
+	region_stage(progress,"components")
+	await get_tree().process_frame
+
+func load_region(id:int,definition:Dictionary,progress:Dictionary) -> Dictionary:
+	const Region = preload("region.gd")
+	if busy or active.is_empty() or definition.is_empty():
+		return {}
+	const MapRetry = preload("map_retry.gd")
+	busy = true
+	progress.erase("map_error")
+	progress.erase("response_code")
+	var clock := 0
+	var result := await fetch(settings.origin+"regions/%d.json"%id,4096,"",progress)
+	var data := {}
+	if not result.is_empty():
+		var doc = JSON.parse_string(result[0].get_string_from_utf8())
+		if Region.valid(doc,id):
+			progress.total = int(doc.grid.size)+int(doc.images.size)
+			var count := int(definition.HorizontalCount)*int(definition.VerticalCount)
+			for attempt in range(1,MAX_RETRIES+2):
+				if attempt>1:
+					await get_tree().create_timer(RETRY_DELAY).timeout
+				progress.erase("retry_message")
+				progress.done = 0
+				progress.erase("stage")
+				if not await ensure(doc.grid,progress):
+					if not MapRetry.retry(progress,id,attempt,MAX_RETRIES):
+						break
+					continue
+				progress.done = int(doc.grid.size)
+				if not await ensure(doc.images,progress):
+					if not MapRetry.retry(progress,id,attempt,MAX_RETRIES):
+						break
+					continue
+				progress.done = progress.total
+				if progress.has("actors") and progress.get("response_code")==200:
+					region_stage(progress,"unpack")
+					await get_tree().process_frame
+				await prepare_region(id,progress)
+				if progress.has("measure"):
+					clock = Time.get_ticks_msec()
+				data = Region.unpack(doc,store.path(doc.grid))
+				var loaded:bool = not data.is_empty() and loader.switch_images(store.path(doc.images),count)
+				if progress.has("measure"):
+					progress.measure.decode = progress.measure.get("decode",0)+Time.get_ticks_msec()-clock
+				if loaded:
+					break
+				var broken:Dictionary = doc.images if data else doc.grid
+				data.clear()
+				DirAccess.remove_absolute(store.path(broken))
+				if not MapRetry.retry(progress,id,attempt,MAX_RETRIES,true):
+					break
+	busy = false
+	return data
+
+const Lifetime = preload("lifetime.gd")
+var actors := {"gate":Lifetime.new(),"index":{}}
+
+var packages := preload("scene_packages.gd").new()
+
+# Only declared scene assets participate. A missing optional stand entry
+# resolves to {} in UnitAnimation.body and never starts a download.
+func scene_pack(batch:Dictionary,item:Dictionary) -> bool:
+	if batch.gate.retired:
+		return false
+	if not animations.deferred:
+		return await ensure(item)
+	var key := "%s/%d/%s"%[item.sha256,int(item.size),item.url]
+	if packages.active.has(key):
+		return await packages.active[key].finished
+	var job := packages.start(key)
+	while not batch.gate.retired:
+		var ready := await ensure(item,{"scope":batch.gate})
+		if batch.gate.retired:
+			break
+		if ready:
+			packages.finish(job,true)
+			return true
+		packages.pause(job)
+		if not await job.retry:
+			break
+	packages.finish(job,false)
+	return false
+
+func retire_index():
+	actors.gate.request(Lifetime.Mode.DESTROY)
+	packages.cancel()
+	if actors.gate.take()==Lifetime.Mode.DESTROY:
+		actors.index.clear()
+	actors = {"gate":Lifetime.new(),"index":{}}
+
+const UnitAnimation = preload("unit_animation.gd")
+var animations = preload("actor_animation.gd").new()
+
+func animation_ready(batch:Dictionary) -> bool:
+	if animations.deferred and not batch.gate.retired:
+		await get_tree().process_frame
+	return not batch.gate.retired
+
+func unit_clip(resource:String,direction:int,motion:String) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var clip := await read_clip(batch,resource,direction,motion)
+	if clip and not batch.gate.retired:
+		clip.sound = await unit_audio(batch,resource,motion)
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else clip
+
+func read_clip(batch:Dictionary,resource:String,direction:int,motion:String) -> Dictionary:
+	motion = UnitAnimation.motion(motion)
+	if resource.is_empty() or motion.is_empty():
+		return {}
+	var index := await layer_index(batch,motion,true)
+	if not index:
+		return {}
+	return await animation_sheet(batch,UnitAnimation.body(index,resource,direction))
+
+var previews := {}
+
+func preview(id:int,measure=null) -> Texture2D:
+	const Region = preload("region.gd")
+	var transfer := {"measure":measure} if measure!=null else {}
+	if previews.is_empty():
+		var response := await fetch(settings.origin+"regions/previews.json",131072,"",transfer)
+		if response.is_empty():
+			return null
+		var catalog = JSON.parse_string(response[0].get_string_from_utf8())
+		if not catalog is Dictionary:
+			return null
+		previews = catalog
+	var entry = previews.get(str(id))
+	if not Region.item(entry) or not await ensure(entry,transfer):
+		return null
+	var clock := Time.get_ticks_msec() if measure!=null else 0
+	var archive := ZIPReader.new()
+	if Buffers.open(archive,store.path(entry))!=OK:
+		return null
+	var texture = loader.texture(archive,"preview")
+	archive.close()
+	if measure!=null:
+		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
+	return texture
+
+func world_pack() -> Dictionary:
+	const Region = preload("region.gd")
+	var data := await fetch(settings.origin+"regions/atlas.json",4096)
+	if data.is_empty():
+		return {}
+	var pack = JSON.parse_string(data[0].get_string_from_utf8())
+	if not Region.item(pack) or not await ensure(pack):
+		return {}
+	return pack
+
+func world_art(pack:Dictionary) -> Dictionary:
+	var zip := ZIPReader.new()
+	if Buffers.open(zip,store.path(pack))!=OK:
+		return {}
+	var result := {}
+	for item in zip.get_files():
+		if item.ends_with(".png"):
+			var key := item.trim_suffix(".png")
+			result[key] = loader.texture(zip,key)
+	zip.close()
+	return result
+
+func layers(request:Dictionary) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var result := await read_layers(batch,request)
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else result
+
+class IndexLoad extends RefCounted:
+	signal finished
+
+# One request per index and scene. A failed request wakes its waiters
+# without caching a failure or triggering one retry per actor.
+func layer_index(batch:Dictionary,name:String,unit:=false) -> Dictionary:
+	if batch.gate.retired:
+		return {}
+	if batch.index.has(name):
+		return batch.index[name]
+	if not batch.has("loading"):
+		batch.loading = {}
+	if batch.loading.has(name):
+		await batch.loading[name].finished
+		return {} if batch.gate.retired else batch.index.get(name,{})
+	var request := IndexLoad.new()
+	batch.loading[name] = request
+	var path := name
+	if unit:
+		path = "units" if name=="normalstand1" else "units-"+name
+	var limit := 524288 if name=="voices" else (1048576 if unit else 2097152)
+	var response := await fetch(settings.origin+"regions/"+path+".json",limit)
+	if response and not batch.gate.retired:
+		var index = JSON.parse_string(response[0].get_string_from_utf8())
+		if index is Dictionary:
+			if unit and not (index.get("keys") is Dictionary and index.get("clips") is Dictionary):
+				index = null
+			elif name=="voices" and not (index.get("actors") is Dictionary and index.get("clips") is Dictionary):
+				index = null
+			if index!=null:
+				batch.index[name] = index
+	batch.loading.erase(name)
+	request.finished.emit()
+	return {} if batch.gate.retired else batch.index.get(name,{})
+
+static func layer_folder(sex:String,key:String,id:String) -> String:
+	return ("Rider/" if key=="Rider" else sex+"/"+("Helm" if key=="Head" else key)+"/")+id
+
+static func layer_items(index:Dictionary,request:Dictionary,sex:String,riding:bool) -> Array:
+	var items := []
+	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
+		if request.skin[key].is_empty() or (key=="Rider" and not riding):
+			continue
+		var group = index.get(layer_folder(sex,key,request.skin[key]))
+		var item = group.get(str(request.direction)) if group is Dictionary else null
+		if preload("region.gd").item(item):
+			items.append(item)
+	return items
+
+func start_pack(batch:Dictionary,item:Dictionary,done:Dictionary):
+	done[item.sha256] = await scene_pack(batch,item)
+
+func read_layers(batch:Dictionary,request:Dictionary) -> Dictionary:
+	const Region = preload("region.gd")
+	var catalog := await layer_index(batch,"layers")
+	if not catalog.get("actions") is Dictionary or not catalog.get("order") is Dictionary:
+		return {}
+	var riding:bool = request.skin.get("IsRiding",not request.skin.Rider.is_empty())
+	var action:String = animations.action(catalog.actions,request.skin.Weapon,request.action,riding)
+	if not action:
+		return {}
+	var index := await layer_index(batch,"layers-"+action)
+	var sex:String = request.sex
+	var order = catalog.order.get(sex)
+	if not order is Dictionary or not order.get("DEFAULT") is Dictionary:
+		return {}
+	var result := {"order":order,"action":action,"parts":{}}
+	var started := {}
+	if animations.deferred:
+		# Start every part at once. The loop below joins these jobs (#245).
+		for item in layer_items(index,request,sex,riding):
+			if not started.has(item.sha256) and not batch.get("components",{}).has(item.sha256) and not FileAccess.file_exists(store.path(item)):
+				start_pack(batch,item,started)
+	for key in ["Armor","Head","Weapon","Mantle","Rider"]:
+		var id:String = request.skin[key]
+		if id.is_empty() or (key=="Rider" and not riding):
+			continue
+		var group = index.get(layer_folder(sex,key,id))
+		if not group is Dictionary:
+			if key=="Armor":
+				return {}
+			continue
+		var item = group.get(str(request.direction))
+		if item==null and key!="Armor":
+			continue
+		if not Region.item(item) or batch.gate.retired:
+			return {}
+		if not batch.has("components"):
+			batch.components = {}
+		var loaded:Dictionary = batch.components
+		if not loaded.has(item.sha256):
+			var ready:bool = started[item.sha256] if started.has(item.sha256) else await scene_pack(batch,item)
+			if not ready or not await animation_ready(batch):
+				return {}
+			if loaded.has(item.sha256):
+				result.parts[key] = loaded[item.sha256]
+				continue
+			var part := loader.component(store.path(item))
+			if not part:
+				return {}
+			if loaded.size()>=48:
+				loaded.erase(loaded.keys()[0])
+			loaded[item.sha256] = part
+		result.parts[key] = loaded[item.sha256]
+	return result
+
+var music_index := {}
+var music_digest := ""
+var music_clip:AudioStreamWAV
+
+func soundtrack(id:int,measure=null) -> AudioStreamWAV:
+	return await music_track(str(id),measure)
+
+func music_track(key:String,measure=null) -> AudioStreamWAV:
+	if not settings.has("origin"):
+		return null
+	var transfer := {"measure":measure} if measure!=null else {}
+	if not music_index:
+		var response := await fetch(settings.origin+"regions/music.json",524288,"",transfer)
+		if not response:
+			return null
+		var index = JSON.parse_string(response[0].get_string_from_utf8())
+		if not index is Dictionary:
+			return null
+		music_index = index
+	var entry = music_index.get(key)
+	if not preload("region.gd").item(entry):
+		return null
+	if key!="login" and music_digest==entry.sha256:
+		if measure!=null:
+			measure.hits = measure.get("hits",0)+1
+		return music_clip
+	if not await ensure(entry,transfer):
+		return null
+	var clock := Time.get_ticks_msec() if measure!=null else 0
+	var zip := ZIPReader.new()
+	if Buffers.open(zip,store.path(entry))!=OK:
+		return null
+	var clip := preload("pcm.gd").stream(Buffers.read(zip,"music.wav"))
+	zip.close()
+	if measure!=null:
+		measure.decode = measure.get("decode",0)+Time.get_ticks_msec()-clock
+	if clip and clip.get_length()>0:
+		if key=="login":
+			return clip
+		music_digest = entry.sha256
+		music_clip = clip
+		return clip
+	return null
+
+var voice_index := {}
+var unit_sounds := {}
+
+func unit_audio(batch:Dictionary,resource:String,motion:String):
+	if resource.is_empty() or UnitAnimation.motion(motion).is_empty():
+		return null
+	if not voice_index:
+		var data := await layer_index(batch,"voices")
+		if data.is_empty() or batch.gate.retired:
+			return null
+		voice_index = data
+	var item := UnitAnimation.sound(voice_index,resource,motion)
+	return await read_sound(batch,item,true)
+
+func read_sound(batch:Dictionary,item,actor:=false):
+	if not preload("region.gd").item(item):
+		return null
+	if unit_sounds.has(item.sha256):
+		return unit_sounds[item.sha256]
+	if not await scene_pack(batch,item) or batch.gate.retired:
+		return null
+	if actor and not await animation_ready(batch):
+		return null
+	if unit_sounds.has(item.sha256):
+		return unit_sounds[item.sha256]
+	var zip := ZIPReader.new()
+	if Buffers.open(zip,store.path(item))!=OK:
+		return null
+	var sound := preload("pcm.gd").stream(Buffers.read(zip,"cue.wav"))
+	zip.close()
+	if sound:
+		unit_sounds[item.sha256] = sound
+	return sound
+
+const EffectAnimation = preload("effect_animation.gd")
+
+static func spell_item(row:Dictionary,phase:String,direction:int) -> Dictionary:
+	return EffectAnimation.item(row,phase,direction)
+
+# A sheet owns only atlas data. Keep per-monster sounds, and per-skill
+# companion phases, on each fresh playback returned by lookup().
+func animation_sheet(batch:Dictionary,item:Dictionary) -> Dictionary:
+	if not item or batch.gate.retired:
+		return {}
+	if not batch.has("sheets"):
+		batch.sheets = EffectAnimation.new()
+	var ready:Dictionary = batch.sheets.lookup(item.sha256)
+	if ready:
+		return ready
+	if not await scene_pack(batch,item) or not await animation_ready(batch):
+		return {}
+	# A simultaneous request may have finished while this archive downloaded.
+	ready = batch.sheets.lookup(item.sha256)
+	if ready:
+		return ready
+	return batch.sheets.remember(item.sha256,loader.unit_clip(store.path(item)))
+
+func spell_voice(batch:Dictionary,index:Dictionary,id:int,phase:String,clip:Dictionary):
+	var name := EffectAnimation.cue(index,id,phase)
+	if not name or batch.gate.retired:
+		return
+	var sound = await read_sound(batch,index.clips[name],true)
+	if clip and sound:
+		clip.name = name
+		clip.sound = sound
+
+func spell_clip(id:int,phase:String,direction:int) -> Dictionary:
+	if phase=="Aura":
+		return await aura_clip(id)
+	var batch := actors
+	batch.gate.begin()
+	var result := {}
+	var index := await layer_index(batch,"spells")
+	var row = index.get(str(id))
+	if row is Dictionary:
+		result = await animation_sheet(batch,spell_item(row,phase,direction))
+		if result:
+			result.action = row
+			var sounds := await layer_index(batch,"spell-audio")
+			await spell_voice(batch,sounds,id,phase,result)
+			var other := EffectAnimation.companion(phase)
+			if other and not batch.gate.retired:
+				var extra := await animation_sheet(batch,spell_item(row,other,direction))
+				await spell_voice(batch,sounds,id,other,extra)
+				if extra:
+					extra.action = row
+					result.companion = {"phase":other,"clip":extra}
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else result
+
+func aura_clip(id:int) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var result := {}
+	var index := await layer_index(batch,"auras")
+	var row = index.get(str(id))
+	if EffectAnimation.aura(row):
+		result = await animation_sheet(batch,row.item)
+		if result:
+			result.loop = row.Loop
+			result.ground = row.PosType=="ground"
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired else result
+
+func cast_sound(name:String) -> Dictionary:
+	var batch := actors
+	batch.gate.begin()
+	var index := await layer_index(batch,"cast-audio")
+	var sound = await read_sound(batch,index.get(name))
+	batch.gate.finish()
+	if batch.gate.take()==Lifetime.Mode.DESTROY:
+		batch.index.clear()
+	return {} if batch.gate.retired or not sound else {"name":name,"sound":sound}

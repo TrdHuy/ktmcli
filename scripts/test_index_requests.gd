@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Offline extends "res://infra/content/updater.gd":
+class Offline extends "res://src/infra/content/updater.gd":
 	signal released
 	var requests := []
 	var reject := false

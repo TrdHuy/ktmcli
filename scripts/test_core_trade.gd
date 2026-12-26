@@ -2,16 +2,16 @@ extends SceneTree
 
 # Exchange window: invitations, answers, server lines, sheets and changes.
 # compare reports any C++ difference. native must pass the same UI flow.
-const Trade = preload("res://infra/network/driver/trade.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Trade = preload("res://src/infra/network/trade.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	verify.call_deferred()
 
 func verify():
 	var mode := "native"
-	preload("res://tests/exchange.gd").run(root,preload("res://game/field.gd"),preload("res://ui/trade.gd"),Trade,
-		preload("res://game/exchange.gd"),Codec)
+	preload("res://tests/exchange.gd").run(root,preload("res://src/game/field.gd"),preload("res://src/ui/trade.gd"),Trade,
+		preload("res://src/game/exchange.gd"),Codec)
 	var steps := sequences()
 	print("PASS trade ",mode," ",steps)
 	quit()

@@ -1,5 +1,5 @@
 extends SceneTree
-const Buffers = preload("res://infra/content/browser_buffers.gd")
+const Buffers = preload("res://src/infra/content/browser_buffers.gd")
 
 func _initialize():
 	assert(not Buffers.enabled)

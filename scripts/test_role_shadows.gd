@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Probe extends "res://game/actors/sprites.gd":
+class Probe extends "res://src/game/stage/sprites.gd":
 	var calls := {}
 
 	func role_shadow(point:Vector2,mounted:bool,tint:Color):
@@ -13,7 +13,7 @@ func _initialize():
 func verify():
 	var args := OS.get_cmdline_user_args()
 	var source := ZIPReader.new()
-	var loader = preload("res://infra/content/asset_loader.gd").new()
+	var loader = preload("res://src/infra/content/asset_loader.gd").new()
 	if args:
 		assert(source.open(args[0])==OK)
 	var sprites := Probe.new()
@@ -70,7 +70,7 @@ func verify_world_alignment():
 	# 4x4 sample the upper edge is 130 pixels above the sprite pivot.
 	var rect := [0,0,4,4,-2,140-130]
 	var parts := [[0,image,rect,5]]
-	var trail = preload("res://game/actors/sprite_trail.gd").new()
+	var trail = preload("res://src/game/stage/sprite_trail.gd").new()
 	trail.capture(Vector2(140,60),Color.WHITE,parts)
 	sprites.textures = {"role_foot_shadow":image,"selection":image,"idle":image}
 	sprites.clips = {"idle":{"count":1,"poses":[[rect]]}}

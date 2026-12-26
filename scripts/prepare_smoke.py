@@ -47,7 +47,8 @@ def main():
         # out the trees (case collisions are possible on a macOS volume).
         if alias == "Client":
             folders = ["Assets/Scripts", "Assets/Plugins/SharpZLib", "Assets/Plugins/ImportantDLLs",
-                       "Assets/config", "Assets/StreamingAssets/Version.xml", "tests/ClientBaseline", *STICK_SOURCES]
+                       "Assets/config", "Assets/StreamingAssets/Version.xml", "tests/ClientBaseline",
+                       "Assets/Resources/KiemVu/Prefabs/UINew", *STICK_SOURCES]
             blobs = subprocess.check_output(
                 ["git", "ls-tree", "-r", "--format=%(objectname)", revision, "--", *folders],
                 cwd=folder, env=env)

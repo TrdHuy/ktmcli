@@ -1,0 +1,432 @@
+# Nối phiên, gói nội dung, loa và micro, và giữ thứ tự việc khi vào map. Bốn cửa của infra bọc lại phần này.
+extends Node
+
+const Network = preload("network/module.gd")
+const Library = preload("content/module.gd")
+const AdminCommands = preload("admin_commands.gd")
+var gateway := Network.make()
+var trace := gateway.trace()
+var library := Library.make()
+var speakers := Library.make_speakers()
+var recorder := Library.make_recorder()
+var accounts := preload("saved_account.gd").new()
+var trial = preload("trial.gd").new()
+var gm_help = null
+
+var maps := {}
+# The map whose images the library has open, 0 before the first one.
+var loaded_map := 0
+var local_preview:Texture2D
+var pending := {}
+var loading := {}
+
+var frames = preload("frame_rate.gd").new()
+var responses := -1
+var charge := -1
+
+func _ready():
+	gateway.set_device(preload("device_id.gd").current())
+	for part in [speakers,recorder,library,gateway]:
+		add_child(part)
+
+# The gateway keeps the form values of an accepted sign-in until this poll.
+func remember_login():
+	var login:Array = gateway.take_login()
+	if login:
+		accounts.accepted(login[0],login[1])
+
+func voice_session(active:bool):
+	recorder.release()
+	gateway.speech().open(active)
+
+func start_voice() -> bool:
+	if gateway.spectating():
+		return false
+	if OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions():
+		OS.request_permission("RECORD_AUDIO")
+		return false
+	return recorder.record()
+
+func exchange_voice(action:Dictionary) -> String:
+	var speech := gateway.speech()
+	if action.op=="voice_send":
+		return await speech.send(action.to,action.channel,recorder.result())
+	var result := await speech.receive(action.id)
+	if result.has("audio") and not recorder.recording() and recorder.result().is_empty():
+		recorder.play(result.audio)
+	return result.get("notice","")
+
+func start_update(config:Dictionary):
+	if not trace.enabled():
+		library.start(config,null)
+		return
+	if not trace.journey():
+		trace.begin("startup")
+	trace.mark("manifest_check")
+	var id := trace.journey()
+	var measure := {}
+	await library.start(config,measure)
+	if id==trace.journey():
+		trace.prepared_boot(id,measure)
+		trace.resources(measure)
+		var phase:String = library.status().phase
+		if phase=="cancelled":
+			trace.finish("update_cancelled")
+		elif phase=="error":
+			trace.finish("update_error")
+		else:
+			if OS.has_feature("web") and phase=="ready":
+				trace.mark("browser_storage_flushed")
+			trace.mark("config_ready")
+
+func take_assets() -> Dictionary:
+	var result := library.take()
+	speakers.bind(result.get("sounds",{}))
+	gateway.bind_names(result.tables.titles,result.items)
+	maps = result.tables.maps.duplicate(true)
+	return result
+
+# The library keeps the tile window until clear_tiles(). Outside a map it is cleared once, so the
+# frozen scene of a lost session is not decoded again every frame.
+var windowed := false
+
+func focus(slots:Array):
+	windowed = not slots.is_empty()
+	library.focus(slots)
+
+func clear_tiles():
+	windowed = false
+	library.clear_tiles()
+
+# Region loading binds the next archive before gameplay accepts the spawn.
+# During that gap old draws must neither read nor evict the new tile set.
+func world_tiles(id:int,ids:Array,phase:String,slots:Array=[],margin:Array=[]) -> Dictionary:
+	if loading or not loaded_map or id!=loaded_map or phase in ["loading_region","resource_error"]:
+		return {}
+	if phase=="playing" and slots:
+		focus(slots)
+		library.prefetch()
+	var images := library.tiles(ids,margin if phase=="playing" else [])
+	var failed := library.failed_tile()
+	if failed and phase=="playing":
+		gateway.abandon_region(tile_error(id,failed))
+		clear_tiles()
+		return {}
+	return images
+
+static func tile_error(id:int,layer:int) -> String:
+	return "Không thể đọc ảnh %d của bản đồ %d. Hãy kiểm tra gói tài nguyên."%[layer,id]
+
+func margin(width:float) -> float:
+	if not OS.has_feature("mobile"):
+		return 0.0
+	var screen := DisplayServer.screen_get_size()
+	var safe := DisplayServer.get_display_safe_area()
+	return maxf(safe.position.x,screen.x-safe.end.x)*width/screen.x if safe.size.x>0 else 0.0
+
+func toggle_trial():
+	if trial.actors:
+		trial.actors = 0
+	else:
+		trial.begin(1)
+
+func sample():
+	trial.frame()
+
+func stats() -> Dictionary:
+	return {"actors":trial.actors,"window":trial.window}
+
+func report_frame():
+	if OS.get_name()=="iOS":
+		var marker := FileAccess.open("user://scene-ready.txt",FileAccess.WRITE)
+		if marker:
+			marker.store_string("VILLAGE_READY")
+			marker.close()
+	print("VILLAGE_READY ms=",Time.get_ticks_msec())
+
+func trace_portals() -> bool:
+	if not OS.is_debug_build():
+		return false
+	if OS.has_feature("web"):
+		return "ktmRenderTrace=119" in browser_query().trim_prefix("?").split("&")
+	if Engine.has_singleton("AndroidRuntime"):
+		var activity = Engine.get_singleton("AndroidRuntime").getActivity()
+		if activity!=null:
+			var intent = activity.getIntent()
+			return intent!=null and intent.getBooleanExtra("ktmRenderTrace119",false)
+	return false
+
+# Chế độ khán giả: trang host đặt window.watchRoute và window.watchTicket.
+# Vé chỉ đi tiếp vào giao thức con của WebSocket, không ghi log.
+func watch_request() -> Dictionary:
+	if not OS.has_feature("web"):
+		return {}
+	var bridge = Engine.get_singleton("JavaScriptBridge")
+	var page = bridge.get_interface("window") if bridge else null
+	if not page or not page.watchRoute is String or page.watchRoute.is_empty():
+		return {}
+	var ticket = page.watchTicket
+	return {"route":page.watchRoute,"ticket":ticket if ticket is String else null}
+
+func browser_query() -> String:
+	if OS.has_feature("web"):
+		var browser = Engine.get_singleton("JavaScriptBridge")
+		if browser:
+			return browser.get_interface("window").location.search
+	return ""
+
+func session() -> Dictionary:
+	remember_login()
+	if gateway.take_switch():
+		perform("reconnect",{})
+	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
+	var data := gateway.snapshot()
+	if data.phase!="playing":
+		if data.phase!="loading_region" and library.reading_scene():
+			library.retire_scene()
+		responses = -1
+	elif responses!=data.responses or data.ping==9999:
+		responses = data.responses
+		charge = frames.battery()
+	data.charge = charge
+	data.rate = frames.fps
+	if data.get("gm_auth",0)==1:
+		if gm_help==null:
+			gm_help = AdminCommands.rows()
+		data.gm_help = gm_help
+	if data.transfer:
+		load_pending()
+	if data.phase in ["entering","loading_region"]:
+		data.loading = loading_status() if data.phase=="loading_region" else {}
+	return data
+
+func loading_status() -> Dictionary:
+	if loading.is_empty():
+		return {}
+	if loading.has("stage"):
+		var stage:String = loading.stage
+		if stage=="components" and loading.has("tile_percent"):
+			return {"name":loading.name,"actors":false,"percent":loading.tile_percent,"message":"Đang đọc dữ liệu thành phần bản đồ"}
+		var status := {"name":loading.name,"actors":loading.actors,"stage":stage}
+		if stage=="components" and not loading.has("parts") and gateway.pending_map()>0:
+			status.region = maps.get(str(gateway.pending_map()),{})
+			status.spawn = gateway.spawn()
+		return status
+	var received:int = loading.done+loading.get("waiting_bytes",0)
+	if loading.has("request"):
+		received += loading.request.get_downloaded_bytes()
+	var status := {"name":loading.name,"actors":loading.actors,"percent":clampi(floori(100.0*received/maxi(1,loading.total)),0,100)}
+	if loading.has("retry_message"):
+		status.message = loading.retry_message
+		status.retry_title = loading.map_title
+	return status
+
+func perform(op:String,data:Dictionary):
+	if gateway.spectating() and op!="watch":
+		return
+	if op=="login":
+		accounts.wanted = data.get("remember",false)
+	if op in ["select","create","reconnect"]:
+		gateway.set_release(library.app_version(),library.version())
+	if trace.enabled():
+		match op:
+			"login": trace.begin("login")
+			"server": trace.begin("select_server")
+			"select","create","reconnect": trace.ensure_enter()
+	await gateway.perform(op,data)
+	remember_login()
+	if trace.journey() and op in ["login","server","select","create","reconnect"]:
+		match gateway.phase():
+			"servers": trace.finish("server_select_ui")
+			"roster","creation": trace.finish("role_list_ready")
+			"guest","role_error","lost","disconnected": trace.finish("failed")
+	if op not in ["select","create","reconnect"]:
+		return
+	await load_pending()
+
+func queue_tiles(plan:Dictionary):
+	if loading.get("stage")=="components" and not loading.has("parts"):
+		loading.parts = plan
+
+func interrupted(id:int,flow:int) -> bool:
+	if gateway.pending_map()==id:
+		return false
+	if flow and flow==trace.journey():
+		trace.finish("interrupted")
+	loading = {}
+	clear_tiles()
+	local_preview = null
+	speakers.change(null)
+	return true
+
+func load_pending():
+	var id:int = gateway.pending_map()
+	if id<=0:
+		return
+	while loading:
+		await get_tree().process_frame
+		if gateway.pending_map()!=id:
+			return
+	trace.loading(id)
+	library.retire_scene()
+	clear_tiles()
+	local_preview = null
+	var flow:int = trace.journey()
+	if not speakers.in_login():
+		speakers.change(null)
+	var definition:Dictionary = maps.get(str(id),{})
+	loading = {"name":definition.get("Name",""),"done":0,"total":0,"actors":false}
+	if flow:
+		loading.measure = {}
+	if definition.is_empty():
+		trace.finish("resource_error")
+		await gateway.finish_region(false,false,"Không thể tải bản đồ ID = %d. Hãy thoát Game, thử lại hoặc liên hệ với hỗ trợ để được giúp đỡ!"%id,"Lỗi nghiêm trọng")
+		loading = {}
+		return
+	while library.busy():
+		await get_tree().process_frame
+	if interrupted(id,flow):
+		return
+	trace.mark("map_resources")
+	if id!=loaded_map:
+		pending = await library.load_region(id,definition,loading)
+		if pending.is_empty():
+			if flow and flow==trace.journey():
+				trace.prepared_region(flow,loading.measure)
+				trace.resources(loading.measure)
+			if interrupted(id,flow):
+				return
+			trace.finish("resource_error")
+			await gateway.finish_region(false,loading.get("response_code")==404,
+				loading.get("map_error",""),loading.get("map_title",""))
+			loading = {}
+			return
+		loaded_map = id
+	else:
+		await library.prepare_region(id,loading)
+	if interrupted(id,flow):
+		return
+	if flow:
+		trace.prepared_region(flow,loading.measure)
+	# A slot outside the map completes immediately. Each valid WebP is
+	# checked before the cover closes, including those outside the camera.
+	var plan:Dictionary = loading.get("parts",{})
+	if plan:
+		focus(plan.slots)
+		var total:int = plan.slots.size()
+		var done:int = total-library.left_tiles()
+		if done:
+			loading.tile_percent = tile_percent(done,total)
+			await get_tree().process_frame
+			if interrupted(id,flow):
+				return
+		var slice_start := Time.get_ticks_usec()
+		while library.left_tiles():
+			var layer := library.next_tile()
+			var ready := await library.prepare_tile(layer,plan.visible.has(layer))
+			if interrupted(id,flow):
+				return
+			if not ready:
+				clear_tiles()
+				trace.finish("resource_error")
+				await gateway.finish_region(false,false,tile_error(id,layer))
+				loading = {}
+				return
+			done += 1
+			loading.tile_percent = tile_percent(done,total)
+			# Batch short local reads while leaving time for the cover to draw.
+			if done==total or Time.get_ticks_usec()-slice_start>=3000:
+				await get_tree().process_frame
+				if interrupted(id,flow):
+					return
+				slice_start = Time.get_ticks_usec()
+	if flow and flow==trace.journey():
+		trace.mark("minimap")
+	loading.stage = "minimap"
+	await get_tree().process_frame
+	if interrupted(id,flow):
+		return
+	if definition.get("ShowMiniMap",false):
+		local_preview = await library.preview(id,loading.get("measure"))
+		if interrupted(id,flow):
+			return
+	if flow and flow==trace.journey():
+		trace.resources(loading.measure)
+	speakers.change(loading.get("track"),true)
+	if flow and flow==trace.journey():
+		trace.mark("map_2d_ready")
+	loading.stage = "complete"
+	await get_tree().create_timer(0.1).timeout
+	if interrupted(id,flow):
+		return
+	loading.actors = true
+	loading.done = maxi(1,loading.total)
+	print("REGION_ASSETS_READY ",id)
+	trace.mark("wait_server")
+	if speakers.in_login():
+		speakers.attach(loading.get("track"))
+	await gateway.finish_region(true)
+	if flow and flow==trace.journey():
+		if gateway.phase()=="playing":
+			trace.mark("scene_config_begin")
+		else:
+			trace.finish("enter_failed")
+	loading = {}
+
+func take_region() -> Dictionary:
+	var data := pending
+	pending = {}
+	return data
+
+# The first 20 percent of the tile stage is the map data itself.
+static func tile_percent(done:int,total:int) -> int:
+	return 20+floori(75.0*done/total)
+
+func audio(state:Dictionary,muted:bool):
+	speakers.set_owner_role(state.get("voice_owner",0))
+	if muted:
+		speakers.stop_spells()
+	elif state.has("skill_sounds"):
+		speakers.play_spells(state.skill_sounds,state.display[1],frames.fps)
+	var audible:Dictionary = {} if muted else state.get("voices",{}).duplicate()
+	if not muted:
+		var statuses:Dictionary = state.get("role_status",{})
+		for actor in state.get("players",[]):
+			if actor.has("sound") and speakers.has(actor.sound):
+				audible[actor.id] = {"action":actor.playback,"first":true,"clip":speakers.clip(actor.sound),
+					"serial":statuses.get(actor.id,{}).get("serial",0)}
+				if actor.has("prefs"):
+					audible[actor.id].volume = actor.prefs[1]
+	speakers.sync_units(audible,state.display[1] if state.has("display") else 100)
+	if state.has("display"):
+		speakers.set_voice_level(state.display[1])
+	if muted:
+		speakers.speak("",0,"")
+	elif not state.has("paused_model"):
+		speakers.speak(state.get("voice_pose",state.action),state.get("voice_cycle",floori(state.fraction)),state.cue)
+
+func preview(id:int) -> Texture2D:
+	if id==loaded_map and local_preview:
+		return local_preview
+	return await library.preview(id,null)
+
+func background(delta:float,level:int,phase:String):
+	if phase=="playing" or (phase=="loading_region" and loading.get("stage")=="complete"):
+		speakers.advance(delta,level)
+	elif phase not in ["entering","loading_region"]:
+		if windowed:
+			clear_tiles()
+		local_preview = null
+		if phase in ["guest","lost","authenticating","servers","roster","creation","loading_villages","creating","role_error"]:
+			var request := speakers.begin_login()
+			if request:
+				speakers.login_ready(request,await library.music("login"))
+				if OS.has_feature("qa_load_perf") and trace.enabled() and speakers.login_playing():
+					print("QA_LOGIN_MUSIC_STARTED")
+		elif speakers.in_login() or speakers.playing_map():
+			speakers.change(null)
+
+func spell_clip(job:Dictionary) -> Dictionary:
+	if job.phase=="Cast":
+		return await library.cast_sound(job.name)
+	return await library.spell_clip(job.id,job.phase,job.direction)

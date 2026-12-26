@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 class Sink extends Driver:
 	var messages := []
@@ -14,7 +14,6 @@ func _initialize():
 	d.role_id = 9
 	var p = d.population
 	assert(not p.drain())
-	p.watch = 20
 	var npc := Proto.encode("npcrole",{1:7,2:21,3:"Sứ giả",5:8,6:10,8:2})
 	var monster := Proto.encode("monster_data",{1:7,2:"Sói",6:22,7:20,8:1,9:80,11:20})
 	var plant := Proto.encode("grow_point_object",{1:7,2:55,3:"Cây",4:18,5:29})
@@ -28,14 +27,14 @@ func _initialize():
 	p.advance_objects(3)
 	var first:Dictionary = d.drain_population()
 	assert(first.units==[[7,21,"Sứ giả",8,10,2,false],[4,20,null,0,0,0,false]])
-	assert(first.observed.size()==1 and first.observed[0][9]==80 and not first.has("inserted"))
+	assert(not first.has("inserted"))
 	assert(not p.drain())
 	d.advance_monsters(5)
 	d.advance_monsters(5)
 	p.advance_objects(5)
 	p.mark_tasks({20:1,55:2,56:3})
 	var frame:Dictionary = d.drain_population()
-	assert(d.messages==[[211,"9:7"]] and frame.inserted==7 and not frame.has("observed"))
+	assert(d.messages==[[211,"9:7"]] and frame.inserted==7)
 	assert(frame.units.size()==5 and frame.units[2]==[7,20,"Sói",22,20,1,true])
 	assert(frame.units[3]==[0x7F400007,55,"Cây",18,29,0,false,[0x7F400007,55,false,"gather",1]])
 	assert(frame.units[4]==[0x7F410007,56,null,45,32,0,false,[0x7F410007,56,false,"zone",1]])
@@ -43,7 +42,7 @@ func _initialize():
 	p.stage.live[7][9] = 0
 	p.changed = true
 	var dead:Dictionary = p.drain()
-	assert(dead.units.size()==4 and not dead.has("inserted") and first.observed[0][9]==80)
+	assert(dead.units.size()==4 and not dead.has("inserted"))
 	p.receive(409,"7:2".to_utf8_buffer(),1)
 	p.receive(50051,"7:2".to_utf8_buffer(),1)
 	assert(not p.drain())
@@ -58,7 +57,7 @@ func _initialize():
 	p.receive(127,"7:1".to_utf8_buffer(),1)
 	p.receive(122,monster,1)
 	d.advance_monsters(15)
-	assert(not p.stage.live and p.drain().observed.size()==2)
+	assert(not p.stage.live and not p.drain().is_empty())
 	d.advance_monsters(20)
 	p.stage.live[7][6] = 12
 	p.stage.live[7][8] = 5

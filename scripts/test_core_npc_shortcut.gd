@@ -3,7 +3,7 @@ extends SceneTree
 # The NPC shortcut from ktmcore gameplay/interactions against the GDScript
 # shortcut: nearest label, taps on stale labels, talk range, walking up and
 # resuming, joystick take-over, guards, and the scene effects of each click.
-const NpcShortcut = preload("res://game/npc_shortcut.gd")
+const NpcShortcut = preload("res://src/game/npc_shortcut.gd")
 const NpcShortcutOld = preload("../out/baseline/game/npc_shortcut.gd")
 const RUNS := 120
 const STEPS := 220
@@ -24,6 +24,13 @@ class Crowd:
 	var log := []
 	func watch(id:int,hero:Vector2,now:int): log.append(["watch",id,hero,now])
 
+# Bản mới hỏi cảnh qua hàm, bản cũ đọc thẳng crowd.
+class Stage:
+	var crowd:Crowd
+	func rows() -> Array: return crowd.units
+	func generation() -> int: return crowd.generation
+	func watch(id:int,hero:Vector2,now:int): crowd.watch(id,hero,now)
+
 class Terrain:
 	const SIDE := 64
 	var mask := PackedByteArray()
@@ -36,13 +43,16 @@ class Terrain:
 			for cell in cells:
 				for i in 4:
 					mask[(cell.x*2+i%2)*SIDE+cell.y*2+i/2] = 0
-	func ground() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func cells() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func ground() -> Array: return cells()
 	func walkable(point:Vector2) -> bool:
 		return KtmNavigation.new().walkable(ground(),point)
 
 # The scene a shortcut step reads and acts on.
 class Game:
 	var sprites := {"crowd":Crowd.new()}
+	var stage := Stage.new()
+	func _init(): stage.crowd = sprites.crowd
 	var display_queue := {"npcs":{"ids":[]}}
 	var hero := Vector2.ZERO
 	var pad := {"intent":Vector2.ZERO}

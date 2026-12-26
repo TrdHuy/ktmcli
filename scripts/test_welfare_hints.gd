@@ -9,7 +9,7 @@ func start():
 	quit()
 
 func steps():
-	var fade = preload("res://ui/flicker.gd").new()
+	var fade = preload("res://src/ui/flicker.gd").new()
 	fade.play()
 	assert(fade.advance(0.25)==0.25)
 	fade.duration = 4.0
@@ -25,7 +25,7 @@ func steps():
 	print("PASS half cycle timing and restart")
 
 func check_tabs():
-	var panel = preload("res://ui/welfare.gd").new()
+	var panel = preload("res://src/ui/welfare.gd").new()
 	root.add_child(panel)
 	panel.show()
 	panel.open_window()

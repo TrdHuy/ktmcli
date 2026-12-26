@@ -3,7 +3,7 @@ extends SceneTree
 # Gathering from ktmcore gameplay/interactions against the GDScript gathering:
 # quest and camp clicks, progress windows, cancellations, walk goals through
 # blocked terrain, and the field writes made by camp and the scene.
-const Gathering = preload("res://game/gathering.gd")
+const Gathering = preload("res://src/game/gathering.gd")
 const GatheringOld = preload("../out/baseline/game/gathering.gd")
 const RUNS := 120
 const STEPS := 200
@@ -24,9 +24,9 @@ class Terrain:
 			for cell in cells:
 				for i in 4:
 					mask[(cell.x*2+i%2)*SIDE+cell.y*2+i/2] = 0
-	func ground() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
+	func cells() -> Array: return [mask,SIDE,Vector2i(SIDE,SIDE)]
 	func walkable(point:Vector2) -> bool:
-		return KtmNavigation.new().walkable(ground(),point)
+		return KtmNavigation.new().walkable(cells(),point)
 
 func expect(actual,expected,label:String):
 	checks += 1

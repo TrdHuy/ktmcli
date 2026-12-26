@@ -1,22 +1,15 @@
 extends RefCounted
 
-class Terrain:
-	func walkable(_point:Vector2) -> bool: return true
-	# An open map of 256 by 256 cells.
-	func ground() -> Array:
-		var mask := PackedByteArray()
-		mask.resize(65536)
-		mask.fill(1)
-		return [mask,256,Vector2i(256,256)]
-	func journey(origin:Vector2,target:Vector2,_hero:Vector2):
-		return {"path":[origin,target],"origin":origin,"target":target}
-
 static func run(root,Field,Spells,config:Dictionary):
 	var game = Field.new()
 	root.add_child(game)
 	game.online = true
 	game.alive = true
-	game.terrain = Terrain.new()
+	# An open map of 256 by 256 cells.
+	var mask := PackedByteArray()
+	mask.resize(65536)
+	mask.fill(1)
+	game.terrain.configure({"side":256,"bounds":[5120,5120,256,256],"mask":mask,"zones":mask},{"HorizontalCount":0,"VerticalCount":0})
 	game.hero = Vector2(100,100)
 	game.bar = [1]
 	game.train_skills = [2,3,4]
@@ -52,6 +45,19 @@ static func run(root,Field,Spells,config:Dictionary):
 	state.now = 500
 	game.tick_auto_button(state,1200)
 	assert(game.casting.pending==1)
+	# Auto fight stays quiet about a skill it cannot cast yet; the player's own tap is still answered (#260).
+	const COOLING := "Kỹ năng đang trong trạng thái phục hồi!"
+	state.learned[0][5] = 9000
+	assert(game.attack_step(state).is_empty() and game.casting.pending==-1 and not game.casting.waiting)
+	for mode in [game.skill_buttons.FARM,game.skill_buttons.PK]:
+		game.skill_buttons.mode = mode
+		game.casting.pending = 1
+		game.casting.selected = 7
+		game.auto_target.queued = 7
+		assert(game.attack_step(state).is_empty() and game.auto_target.queued==-1)
+		game.casting.pending = 1
+		assert(game.attack_step(state).get("warning")==COOLING)
+	state.learned[0][5] = 0
 	game.interrupt_activity()
 	game.skill_buttons.mode = game.skill_buttons.PK
 	game.tick_auto_button(state,1400)
@@ -76,6 +82,12 @@ static func run(root,Field,Spells,config:Dictionary):
 	assert(game.combat.priority[2]==0)
 	assert(game.attack_step(state).skill==2 and game.combat.priority[2]==1)
 	game.casting.resolve(0)
+	state.learned[2][5] = 9000
+	state.learned[1][5] = 9000
+	game.casting.queue_quest(97,99,7,2)
+	assert(game.attack_step(state).is_empty() and not game.casting.quest)
+	state.learned[2][5] = 200
+	state.learned[1][5] = 0
 	game.quest_action(state,3200)
 	assert(game.casting.pending==3 and game.combat_indicator()==game.skill_buttons.FARM)
 	game.toggle_combat(game.skill_buttons.FARM)

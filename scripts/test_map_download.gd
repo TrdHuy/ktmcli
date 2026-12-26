@@ -2,7 +2,7 @@ extends SceneTree
 
 const Harness = preload("test_advertise_item.gd")
 
-class Transfer extends "res://infra/content/updater.gd":
+class Transfer extends "res://src/infra/content/updater.gd":
 	signal release
 	var calls := 0
 	var complete := false
@@ -29,11 +29,11 @@ func verify():
 	root.add_child(scene)
 	var transfer := Transfer.new()
 	root.add_child(transfer)
-	await check_shared(transfer,scene.infra)
+	await check_shared(transfer,scene.infra.services)
 	transfer.free()
 	check_retry_dialog(scene)
 	check_queue(scene)
-	check_notification(scene.infra)
+	check_notification(scene.infra.services)
 	await check_failures()
 	scene.free()
 	print("PASS map download")
@@ -58,7 +58,7 @@ func check_shared(transfer:Transfer,infra):
 	assert(foreground.finished and owner.finished and transfer.calls==1)
 	assert(not transfer.fetching and not owner.has("request") and infra.loading_status().percent==25)
 
-	const Retry = preload("res://infra/content/map_retry.gd")
+	const Retry = preload("res://src/infra/content/map_retry.gd")
 	foreground.stage = "complete"
 	for attempt in range(1,6):
 		assert(Retry.retry(foreground,9,attempt,5,true)==(attempt<5))
@@ -68,39 +68,48 @@ func check_shared(transfer:Transfer,infra):
 	infra.loading = {}
 
 func check_retry_dialog(scene):
-	const Retry = preload("res://infra/content/map_retry.gd")
-	var dialog = scene.ui.client_dialog
+	const Retry = preload("res://src/infra/content/map_retry.gd")
+	var dialog = scene.view.client_dialog
+	var services = scene.infra.services
 	var transfer := {"name":"X","actors":false,"total":100,"done":0}
-	scene.infra.loading = transfer
+	services.loading = transfer
 	for unpack in [false,true]:
 		assert(Retry.retry(transfer,9,1,5,unpack))
-		scene.show_scene_retry("loading_region",scene.infra.loading_status())
-		assert(dialog.visible and dialog.current.has("map_retry"))
+		scene.enter_phase("loading_region")
+		assert(dialog.visible and dialog.current.key=="map_retry")
 		assert(dialog.current.title==("Lỗi giải nén" if unpack else "Lỗi tải tài nguyên"))
 		assert(dialog.current.content.contains("1/5") and not dialog.accept.visible and not dialog.cancel.visible)
 		dialog.reply(true)
 		assert(dialog.visible and not dialog.events)
 		transfer.erase("retry_message")
-		scene.show_scene_retry("loading_region",scene.infra.loading_status())
+		scene.enter_phase("loading_region")
 		assert(not dialog.visible)
 	assert(Retry.retry(transfer,9,2,5))
-	scene.show_scene_retry("loading_region",scene.infra.loading_status())
+	scene.enter_phase("loading_region")
 	assert(dialog.current.content.contains("2/5"))
-	scene.show_scene_retry("lost")
+	scene.enter_phase("playing")
 	assert(not dialog.visible)
-	dialog.present(preload("res://app/client_dialog.gd").message("Khác","Thông báo",{}))
-	scene.show_scene_retry("loading_region",scene.infra.loading_status())
-	scene.show_scene_retry("playing")
+	# Hộp khác đang mở thì câu báo thử lại đợi, và không đóng hộp đó khi hết lỗi.
+	scene.enter_phase("loading_region")
+	dialog.present(preload("res://src/flow/client_dialog.gd").message("Khác","Thông báo",{}))
+	transfer.erase("retry_message")
+	scene.take_frame()
+	assert(Retry.retry(transfer,9,3,5))
+	scene.take_frame()
+	assert(dialog.visible and dialog.current.content=="Khác")
+	transfer.erase("retry_message")
+	scene.take_frame()
 	assert(dialog.visible and dialog.current.content=="Khác")
 	dialog.dismiss()
-	scene.infra.loading = {}
+	services.loading = {}
+	scene.enter_phase("playing")
 
 func change(scene,phase:String):
 	var data := {"phase":phase,"role":7,"enabled":true,"name":"Test","bonus_updates":[]}
-	scene.ui.show_session(data)
+	scene.view.show_session(data)
 
 func check_queue(scene):
-	var panel = scene.ui.resource_bonus
+	var panel = scene.view.resource_bonus
 	var files := [{"id":11,"name":"A","size":100},{"id":13,"name":"B","size":50}]
 	change(scene,"playing")
 	panel.receive({1:true},files)
@@ -112,26 +121,26 @@ func check_queue(scene):
 	assert(not panel.visible and panel.state.phase=="loading" and panel.state.percent==40)
 	panel.finish(first.token,"ok")
 	assert(panel.state.completed==1)
-	assert(not scene.ui.drain())
+	assert(not scene.view.drain())
 	change(scene,"playing")
 	assert(panel.visible and not panel.box.visible)
-	var second:Dictionary = scene.ui.drain().pop_front()
+	var second:Dictionary = scene.view.drain().pop_front()
 	assert(second.id==13 and second.token!=first.token)
 	change(scene,"loading_region")
 	panel.finish(second.token,"download")
-	assert(not panel.prompt.dialog.visible and not scene.ui.drain())
+	assert(not panel.prompt.dialog.visible and not scene.view.drain())
 	change(scene,"playing")
 	assert(panel.prompt.dialog.visible)
 	assert(panel.prompt.dialog.cancel.visible)
 	panel.prompt.dialog.accept.pressed.emit()
-	var retry:Dictionary = scene.ui.drain().pop_front()
+	var retry:Dictionary = scene.view.drain().pop_front()
 	assert(retry.id==13 and panel.state.completed==1)
 	change(scene,"loading_region")
 	change(scene,"lost")
 	panel.finish(retry.token)
 	assert(not panel.visible and panel.state.phase=="closed" and not panel.events)
 
-class Refused extends "res://infra/content/updater.gd":
+class Refused extends "res://src/infra/content/updater.gd":
 	var replies := []
 	var attempts := []
 	func fetch(_url:String,_limit:int,_destination:="",_progress:Dictionary={}) -> Array:
@@ -165,17 +174,17 @@ func check_failures():
 	assert(not result and progress.response_code==500 and updater.attempts.size()==6)
 	assert(not updater.fetching and not updater.busy)
 	assert("6 lần" in progress.map_error and not progress.has("retry_message"))
-	var session := preload("res://infra/network/session.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
 	root.add_child(session)
 	session.phase = "loading_region"
 	await session.finish_region(false,false,progress.map_error)
 	assert(session.phase=="resource_error" and session.driver.failure==progress.map_error)
-	var dialog := preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure)
+	var dialog := preload("res://src/flow/client_dialog.gd").session(session.phase,session.driver.failure)
 	assert(dialog.ok.op=="exit_game" and dialog.title=="Lỗi tải tài nguyên")
 	session.phase = "loading_region"
-	assert(not preload("res://infra/content/map_retry.gd").retry(progress,9,5,5,true))
+	assert(not preload("res://src/infra/content/map_retry.gd").retry(progress,9,5,5,true))
 	await session.finish_region(false,false,progress.map_error,progress.map_title)
-	dialog = preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure,session.driver.failure_title)
+	dialog = preload("res://src/flow/client_dialog.gd").session(session.phase,session.driver.failure,session.driver.failure_title)
 	assert(dialog.title=="Lỗi giải nén" and dialog.ok.op=="exit_game")
 	session.phase = "loading_region"
 	await session.finish_region(false)
@@ -184,7 +193,7 @@ func check_failures():
 	updater.free()
 
 func check_notification(service):
-	var driver = service.connection.driver
+	var driver = service.gateway.link.driver
 	driver.character = driver.Proto.initial("role_data")
 	driver.character[1] = 7
 	driver.role_id = 7
@@ -192,9 +201,9 @@ func check_notification(service):
 	driver.transfer = true
 	var packet := preload("res://tests/social_wire.gd").frame(50071,driver.Proto.encode("bonus_download",{1:true}))
 	driver.ingest(packet)
-	var state:Dictionary = service.connection.snapshot()
+	var state:Dictionary = service.gateway.link.snapshot()
 	assert(state.phase=="loading_region" and not state.bonus_updates)
-	service.connection.phase = "playing"
-	state = service.connection.snapshot()
+	service.gateway.link.phase = "playing"
+	state = service.gateway.link.snapshot()
 	assert(state.bonus_updates.size()==1 and state.bonus_updates[0][1])
-	assert(not service.connection.snapshot().bonus_updates)
+	assert(not service.gateway.link.snapshot().bonus_updates)

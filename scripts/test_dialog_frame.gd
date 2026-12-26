@@ -1,13 +1,13 @@
 extends SceneTree
 
-const Art = preload("res://infra/content/first_screen.gd")
-const Model = preload("res://app/client_dialog.gd")
-const Prompt = preload("res://ui/client_dialog.gd")
+const Art = preload("res://src/infra/content/first_screen.gd")
+const Model = preload("res://src/flow/client_dialog.gd")
+const Prompt = preload("res://src/ui/client_dialog.gd")
 
 func _initialize():
 	call_deferred("verify")
 
-class IntroStore extends "res://infra/content/cache_store.gd":
+class IntroStore extends "res://src/infra/content/cache_store.gd":
 	var archive := ""
 	var prior := {}
 	var reads := 0
@@ -46,25 +46,25 @@ func check_activation(path:String,item:Dictionary):
 	for name in ["intro","world","actors"]:
 		packs[name] = item.merged({"group":"required","url":name+".zip"})
 	store.prior = {"schema":1,"version":"v1","min_app":1,"max_app":1,"packs":packs}
-	var infra := preload("res://infra/services.gd").new()
-	infra.content.store = store
+	var infra := preload("res://src/infra/services.gd").new()
+	infra.library.packs.store = store
 	root.add_child(infra)
-	var previous := infra.first_screen(1)
-	infra.content.active = store.prior.duplicate(true)
-	infra.content.active.packs.intro.sha256 = item.sha256.to_upper()
-	var same := infra.login_art()
+	var previous := infra.library.first_screen(1)
+	infra.library.packs.active = store.prior.duplicate(true)
+	infra.library.packs.active.packs.intro.sha256 = item.sha256.to_upper()
+	var same := infra.library.login_art()
 	assert(store.reads==1 and same[Art.DIALOG]==previous[Art.DIALOG] and same[Art.LOGO]==previous[Art.LOGO])
 	assert(not same.has(Art.BACK))
-	previous = infra.first_screen(1)
+	previous = infra.library.first_screen(1)
 	var next := fixture(path,Color.PURPLE)
-	infra.content.active = {"packs":{"intro":next}}
-	var changed := infra.login_art()
+	infra.library.packs.active = {"packs":{"intro":next}}
+	var changed := infra.library.login_art()
 	assert(store.reads==3 and changed[Art.DIALOG]!=previous[Art.DIALOG] and changed[Art.LOGO]!=previous[Art.LOGO])
 	assert(changed[Art.LOGO].get_image().get_pixel(0,0).to_html()==Color.PURPLE.to_html())
-	infra.content.active = store.prior
-	assert(not infra.login_art())
-	infra.content.active = {"packs":{}}
-	assert(not infra.login_art())
+	infra.library.packs.active = store.prior
+	assert(not infra.library.login_art())
+	infra.library.packs.active = {"packs":{}}
+	assert(not infra.library.login_art())
 	infra.free()
 	print("PASS intro controls reused on matching pack, switched on activation and cleared on invalid pack")
 

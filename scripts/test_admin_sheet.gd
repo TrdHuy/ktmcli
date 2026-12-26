@@ -1,11 +1,11 @@
 extends SceneTree
 
-const Sheet = preload("res://ui/admin_sheet.gd")
-const View = preload("res://ui/view.gd")
-const Commands = preload("res://infra/platform/admin_commands.gd")
-const Session = preload("res://infra/network/session.gd")
+const Sheet = preload("res://src/ui/admin_sheet.gd")
+const View = preload("res://src/ui/view.gd")
+const Commands = preload("res://src/infra/admin_commands.gd")
+const Session = preload("res://src/infra/network/session.gd")
 
-class Offline extends "res://infra/network/driver/session.gd":
+class Offline extends "res://src/infra/network/driver.gd":
 	var frames := 0
 	var capture := PackedByteArray()
 	func write_frame(_packet:PackedByteArray) -> Error:
@@ -140,7 +140,7 @@ func verify():
 	ui.sync_admin(state)
 	var batch := ui.drain()
 	assert(batch.size()==1 and batch[0].op=="submit_editor")
-	var flow = preload("res://app/flow.gd").new()
+	var flow = preload("res://src/flow/session_rules.gd").new()
 	flow.observe(state)
 	var item:Dictionary = batch[0]
 	assert(flow.decide(item)=="submit_editor")

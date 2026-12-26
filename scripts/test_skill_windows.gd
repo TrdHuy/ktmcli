@@ -5,7 +5,7 @@ const WireFrame = preload("res://tests/social_wire.gd")
 func verify():
 	var scene := Scene.new()
 	root.add_child(scene)
-	var driver = scene.infra.session.driver
+	var driver = scene.link.driver
 	driver.character = {1:7,56:{}}
 	await check_craft(scene,driver)
 	await check_book(scene,driver)
@@ -22,14 +22,14 @@ func check_craft(scene,driver):
 	var alternate := recipe.duplicate()
 	alternate.ID = 4
 	alternate.Belong = 2
-	scene.game.tables = {"trades":{"TotalRecipe":[recipe,alternate],"TotalRecipeDesc":[],"TotalSkill":[],"TotalExp":[]}}
-	scene.game.items = {"11":{"Name":"Sample"}}
-	var book = scene.ui.crafting
+	scene.field.tables = {"trades":{"TotalRecipe":[recipe,alternate],"TotalRecipeDesc":[],"TotalSkill":[],"TotalExp":[]}}
+	scene.field.items = {"11":{"Name":"Sample"}}
+	var book = scene.view.crafting
 	var opening := {"op":"production","action":"open"}
-	await scene.handle(opening)
-	var craft = scene.crafting
-	await scene.handle(opening)
-	assert(is_same(scene.crafting,craft) and book.panel.visible)
+	await scene.act(opening)
+	var craft = scene.game.world.forge.crafting
+	await scene.act(opening)
+	assert(is_same(scene.game.world.forge.crafting,craft) and book.panel.visible)
 	for first in [false,true]:
 		var skills := {1:{2:1,3:0},2:{2:7,3:82}}
 		driver.character[56] = skills
@@ -38,14 +38,14 @@ func check_craft(scene,driver):
 		craft.choose(1,5,1)
 		craft.select(2)
 		assert(craft.ready)
-		await scene.handle({"op":"production","action":"once"})
+		await scene.act({"op":"production","action":"once"})
 		assert(driver.sent.pop_front()==[50058,"2".to_utf8_buffer()])
-		await scene.handle({"op":"production","action":"close"})
+		await scene.act({"op":"production","action":"close"})
 		assert(book.panel.visible and craft.pending)
 		driver.ingest(WireFrame.frame(50058,""))
 		craft.choose(2,5,1)
 		craft.select(4)
-		await scene.handle({"op":"production","action":"once"})
+		await scene.act({"op":"production","action":"once"})
 		assert(craft.recipe.ID==4 and not craft.ready and not driver.sent)
 		var detail := WireFrame.frame(50057,"1:2:9")
 		var done := WireFrame.frame(50059,"2:2:9")
@@ -56,8 +56,8 @@ func check_craft(scene,driver):
 		craft.observe(snapshot)
 		driver.production = []
 		assert(not craft.pending and craft.ready)
-	await scene.handle({"op":"production","action":"close"})
-	await scene.handle({"op":"production","action":"once"})
+	await scene.act({"op":"production","action":"close"})
+	await scene.act({"op":"production","action":"once"})
 	assert(not book.panel.visible and not driver.sent)
 	# Without a matching local selection, the first field is the profession.
 	driver.ingest(WireFrame.frame(50059,"2:8:70"))
@@ -75,24 +75,25 @@ func check_craft(scene,driver):
 	assert(driver.character[56][2][2]==10 and driver.character[56][1][3]==9)
 
 func check_book(scene,driver):
-	scene.game.visuals = {"factions":{"5":{"Subs":{"2":{"ID":2,"Name":"Branch","SkillIDs":[107]}}}}}
-	scene.game.effect_tables = {"icons":{}}
-	scene.game.spells = preload("res://game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10}}})
-	scene.game.spells.data.skills["107"].merge({"ID":107,"Type":1,"FactionID":5,"SubID":2,"IsArua":false,"TargetType":"enemy"})
+	scene.field.visuals = {"factions":{"5":{"Subs":{"2":{"ID":2,"Name":"Branch","SkillIDs":[107]}}}}}
+	scene.field.effect_tables = {"icons":{}}
+	scene.field.spells = preload("res://src/game/spells.gd").new({"skills":{"107":{"Name":"Test","RequireLevel":1,"MaxSkillLevel":10}}})
+	scene.field.spells.data.skills["107"].merge({"ID":107,"Type":1,"FactionID":5,"SubID":2,"IsArua":false,"TargetType":"enemy"})
 	var list := [{1:0,2:107,3:1,4:0,5:0,6:0,7:true}]
 	driver.character[28] = list
-	scene.auto_context = {"aura":"-1_0","faction":5,"route":2,"level":10,"points":3,"learned":list}
+	var skills = scene.game.world.skills
+	scene.game.desk.context = {"aura":"-1_0","faction":5,"route":2,"level":10,"points":3,"learned":list}
 	var open := {"op":"tree","action":"open"}
-	await scene.handle(open)
-	await scene.handle({"op":"tree","action":"tab","index":1})
-	await scene.handle(open)
-	assert(scene.tree.selected==1)
-	await scene.handle({"op":"tree","action":"more","index":0})
+	await scene.act(open)
+	await scene.act({"op":"tree","action":"tab","index":1})
+	await scene.act(open)
+	assert(skills.tree.selected==1)
+	await scene.act({"op":"tree","action":"more","index":0})
 	driver.ingest(WireFrame.frame(45011,Codec.encode("g2_c_skill_cooldown",{1:107,2:500,3:1000})))
-	assert(list[0][4]==500 and not scene.tree.needs_refresh(driver.character[28],2,3))
+	assert(list[0][4]==500 and not skills.tree.needs_refresh(driver.character[28],2,3))
 	driver.ingest(WireFrame.frame(45024,""))
-	assert(list[0][4]==0 and not scene.tree.needs_refresh(driver.character[28],2,3))
-	await scene.handle({"op":"tree","action":"save"})
+	assert(list[0][4]==0 and not skills.tree.needs_refresh(driver.character[28],2,3))
+	await scene.act({"op":"tree","action":"save"})
 	var packet:Array = driver.sent.pop_front()
 	assert(packet[0]==45001 and Codec.decode("c2_g_distribute_skill_point",packet[1])=={1:2,2:{107:1}})
 
@@ -101,26 +102,27 @@ func check_book(scene,driver):
 	Codec.append_value(renew,1,"int",3)
 	Codec.append_value(renew,2,"skill_data",list[0])
 	driver.ingest(WireFrame.frame(45000,renew))
-	assert(driver.character[28]==list and scene.tree.needs_refresh(driver.character[28],2,3))
-	scene.auto_context.learned = driver.character[28]
-	scene.refresh_tree(scene.tree.selected)
-	assert(not scene.tree.added and scene.tree.selected==1)
-	scene.game.shortcuts = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
-	scene.game.bar = preload("res://game/quickbar.gd").saved_slots(scene.game.shortcuts)
-	var keys = scene.ui.hotkeys
-	scene.ui.skill_tree.keys.pressed.emit()
-	await scene.handle(scene.ui.skill_tree.events.pop_front())
+	assert(driver.character[28]==list and skills.tree.needs_refresh(driver.character[28],2,3))
+	scene.game.desk.context.learned = driver.character[28]
+	skills.refresh_tree(skills.tree.selected)
+	scene.settle()
+	assert(not skills.tree.added and skills.tree.selected==1)
+	scene.field.shortcuts = "-1|-1|-1|-1|-1|-1|-1|-1|-1|-1"
+	scene.field.bar = preload("res://src/game/quickbar.gd").saved_slots(scene.field.shortcuts)
+	var keys = scene.view.hotkeys
+	scene.view.skill_tree.keys.pressed.emit()
+	await scene.act(scene.view.skill_tree.events.pop_front())
 	keys.show_group(0)
 	keys.show_group(3)
 	assert(keys.chooser.visible and keys.selected==0)
 	keys.row.get_child(0).pressed.emit()
 	assert(not keys.chooser.visible)
-	await scene.handle(keys.events.pop_front())
-	assert(scene.game.bar[0]==107 and driver.character[30].begins_with("107|"))
+	await scene.act(keys.events.pop_front())
+	assert(scene.field.bar[0]==107 and driver.character[30].begins_with("107|"))
 	var due:int = driver.hotkeys.pending[30]
 	assert(not driver.hotkeys.due(driver.character,due-1))
 	assert(driver.hotkeys.due(driver.character,due)==[[45002,driver.character[30]]])
 	keys.hide()
-	await scene.handle({"op":"tree","action":"close"})
-	await scene.handle(open)
-	assert(scene.tree.selected==0)
+	await scene.act({"op":"tree","action":"close"})
+	await scene.act(open)
+	assert(skills.tree.selected==0)

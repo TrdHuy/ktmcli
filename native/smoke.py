@@ -12,14 +12,14 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "client"
 OUT = ROOT / "out/core"
-STAGE = PROJECT / "infra/platform/core_probe"
-SCENE = "res://infra/platform/core_probe/probe.tscn"
+STAGE = PROJECT / "src/infra/platform/core_probe"
+SCENE = "res://src/infra/platform/core_probe/probe.tscn"
 WEB = """
 [preset.2]
 name="Web"
 platform="Web"
 export_filter="all_resources"
-exclude_filter="check.gd,tests/*,infra/network/loopback.gd"
+exclude_filter="*/tests/*,app/check.gd"
 [preset.2.options]
 variant/thread_support=false
 variant/extensions_support=true
@@ -55,7 +55,7 @@ def run(target, contracts=False, frozen=False):
             presets = PROJECT / "export_presets.cfg"
             for file in (config, presets):
                 stack.callback(file.write_bytes, file.read_bytes())
-            original = 'run/main_scene="res://main.tscn"'
+            original = 'run/main_scene="res://app/main.tscn"'
             if original not in config.read_text():
                 raise SystemExit("Unexpected main scene")
             config.write_text(config.read_text().replace(original, f'run/main_scene="{SCENE}"'))

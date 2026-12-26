@@ -54,6 +54,8 @@ static func run(root,transport,wire,field):
 	var order:Dictionary = driver.take_motion()[0]
 	assert(order.walk and order.to==Vector2(200,130) and order.nodes=="")
 	var bot_death = wire.frame(211,driver.Proto.encode("load_already_data",walk.merged({1:12,5:10},true)))
+	# The C++ queue reads the clock before fallen_at does, so the lower bound starts here.
+	var before := Time.get_ticks_msec()
 	driver.ingest(bot_death)
 	game.apply_motion(driver.take_motion())
 	assert(game.players[12].hp==0 and driver.bots[12][16]==100)
@@ -64,7 +66,7 @@ static func run(root,transport,wire,field):
 	driver.ingest(bot_death+peer_death)
 	assert(stage.fallen_at[12]==start and driver.player_stage.fallen_at.is_empty())
 	game.apply_motion(driver.take_motion())
-	stage.advance(11,driver.steering,start+2999)
+	stage.advance(11,driver.steering,before+2999)
 	assert(driver.steering.is_empty() and game.players.has(12))
 	game.relations.target = 12
 	stage.advance(12,driver.steering,start+3000)

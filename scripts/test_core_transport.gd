@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Link = preload("res://infra/network/driver/link.gd")
-const Gateway = preload("res://infra/network/driver/browser_link.gd")
+const Link = preload("res://src/infra/network/link.gd")
+const Gateway = preload("res://src/infra/network/browser_link.gd")
 
 
 func _initialize():
@@ -13,9 +13,9 @@ func _initialize():
 
 
 func compare_timing():
-	const Timing = preload("res://infra/network/driver/timing.gd")
-	const Pulse = preload("res://infra/network/driver/pulse.gd")
-	const Proto = preload("res://infra/network/driver/proto.gd")
+	const Timing = preload("res://src/infra/network/timing.gd")
+	const Pulse = preload("res://src/infra/network/pulse.gd")
+	const Proto = preload("res://src/infra/network/proto.gd")
 	var timer = ClassDB.instantiate(&"KtmTiming")
 	var reference := Timing.new()
 	timer.enter(0)
@@ -63,9 +63,9 @@ func compare_timing():
 
 
 func compare_requests():
-	const Queue = preload("res://infra/network/driver/request_queue.gd")
-	const Http = preload("res://infra/network/driver/http_task.gd")
-	const Channel = preload("res://infra/network/channel.gd")
+	const Queue = preload("res://src/infra/network/request_queue.gd")
+	const Http = preload("res://src/infra/network/http_task.gd")
+	const Channel = preload("parts/channel.gd")
 	var bridge = ClassDB.instantiate(&"KtmRequests")
 	var queue := Queue.new()
 	for item in [["", Queue.Mode.GET, 0, null, 0, null],

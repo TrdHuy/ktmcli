@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Scroll = preload("res://ui/local_scroll.gd")
+const Scroll = preload("res://src/ui/local_scroll.gd")
 const START := Vector2(2881,2288)
 const WORLD := Vector2(8300,6800)
 const PREVIEW := Vector2(1800,1475)
@@ -54,7 +54,7 @@ func touch(point:Vector2,pressed:bool):
 func run():
 	root.size = Vector2i(1920,1080)
 	motion()
-	var panel := preload("res://ui/local_map.gd").new()
+	var panel := preload("res://src/ui/local_map.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(1280,720))
 	var token := panel.present({"id":55,"world":WORLD,"hero":START,"name":"Field","points":{"npc":[[5,"Guide",3000,2290]]}})

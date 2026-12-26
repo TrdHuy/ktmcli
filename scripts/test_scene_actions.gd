@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const Wire = preload("res://tests/social_wire.gd")
-const Direct = preload("res://infra/network/driver/direct.gd")
-const Field = preload("res://game/field.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
+const Direct = preload("res://src/infra/network/direct.gd")
+const Field = preload("res://src/game/field.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
 
 class Skills extends RefCounted:
 	var data := {"skills":{"1":{"WeaponLimit":11},"2":{"WeaponLimit":15}}}
@@ -20,7 +20,7 @@ func add_goods(id:int,template:int,site:int,amount:int,hint:=1,role:=7) -> Packe
 	return Wire.frame(130,Codec.encode("add_goods_data",{1:role,2:id,3:template,5:amount,7:site,8:hint,11:id,13:-1}))
 
 func check_item_hints():
-	var session = preload("res://infra/network/session.gd").new()
+	var session = preload("res://src/infra/network/session.gd").new()
 	root.add_child(session)
 	var driver = session.driver
 	driver.role_id = 7
@@ -34,7 +34,7 @@ func check_item_hints():
 	var current:Dictionary = session.snapshot()
 	assert(current.bag_events.size()==2 and current.goods.size()==1 and current.goods[0][1]==2)
 	assert(current.warehouse.rows.size()==3 and current.item_hints.size()==4)
-	var panel = preload("res://ui/rewards.gd").new()
+	var panel = preload("res://src/ui/rewards.gd").new()
 	var field := Field.new()
 	root.add_child(field)
 	for id in ["301","302"]:
@@ -138,8 +138,8 @@ func owner(d,game):
 	return true
 
 func actions(game):
-	const Selection = preload("res://game/actors/selection.gd")
-	var contact := preload("res://game/contact_pick.gd").new()
+	const Selection = preload("res://src/game/selection.gd")
+	var contact := preload("res://src/game/contact_pick.gd").new()
 	var row := {1:4,2:51,5:120,6:100}
 	var data := {"phase":"playing","has_stall":false,"residents":{4:row},"gather_points":{}}
 	game.online = true
@@ -165,9 +165,9 @@ func actions(game):
 	assert(index.marked==index.NPC_BASE+4)
 	var actors := {31:{},32:{}}
 	index.marked = 31
-	index.release(actors,32,{},preload("res://game/hits.gd").new())
+	index.release(actors,32,{},preload("res://src/game/hits.gd").new())
 	assert(index.marked==31)
-	index.release(actors,31,{},preload("res://game/hits.gd").new())
+	index.release(actors,31,{},preload("res://src/game/hits.gd").new())
 	actors[31] = {}
 	assert(index.marked==0)
 	index.marked = 31

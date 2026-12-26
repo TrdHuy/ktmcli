@@ -20,7 +20,7 @@ class Site(Quiet):
 
 
 def export(godot, project, site):
-    driver = Path("infra/network/driver")
+    driver = Path("src/infra/network")
     shutil.copytree(HERE.parent / "client" / driver, project / driver,
                     ignore=shutil.ignore_patterns("*.uid"))
     shutil.copy(HERE / "journey_fixture.gd", project)

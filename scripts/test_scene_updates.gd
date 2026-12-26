@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-const Game = preload("res://game/field.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
+const Game = preload("res://src/game/field.gd")
 
-class Sink extends "res://infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver.gd":
 	var sent := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		var raw := packet.duplicate()

@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Offline extends "res://infra/content/updater.gd":
+class Offline extends "res://src/infra/content/updater.gd":
 	signal continue_read
 	var document := {}
 	var hold := false
@@ -17,32 +17,36 @@ class Offline extends "res://infra/content/updater.gd":
 			await continue_read
 		return [snapshot]
 
-class Store extends "res://infra/content/cache_store.gd":
+class Store extends "res://src/infra/content/cache_store.gd":
 	var folder := ""
 	func path(item:Dictionary) -> String:
 		return folder.path_join(item.sha256+".zip")
 
-class Scene extends "res://main.gd":
+class Scene extends "parts/client_scene.gd":
+	func _init():
+		super()
+		var library = infra.services.library
+		library.packs.free()
+		library.packs = Offline.new()
+		library.packs.store = Store.new()
+		library.packs.settings = {"origin":""}
+		library.add_child(library.packs)
+
 	func _ready():
-		set_process(false)
-		waiting = true
-		flow.phase = "playing"
-		infra.content.free()
-		infra.content = Offline.new()
-		infra.content.store = Store.new()
-		infra.content.settings = {"origin":""}
-		add_child(infra)
-		add_child(ui)
-		add_child(post)
-		post.world.add_child(game)
-		game.tables = {"maps":{},"colonies":{},"cross":{"Maps":[]},
+		super()
+		enter_phase("playing")
+		field.tables = {"maps":{},"colonies":{},"cross":{"Maps":[]},
 			"atlas":{"WorldMap":{"ImageFileName":"World","Places":[]},
 				"Areas":[{"ID":1,"ImageFileName":"Valley","Places":[]}]}}
-		ui.layout(Vector2(1280,720))
+		view.layout(Vector2(1280,720))
 
 	func toggle():
-		ui.local_map.change_tab()
-		_process(0.0)
+		view.local_map.change_tab()
+		tick()
+
+	func tick():
+		flush()
+		clean_up()
 
 func _initialize():
 	run.call_deferred()
@@ -65,9 +69,10 @@ func make_archive(store:Store,width:int) -> Dictionary:
 func run():
 	var scene := Scene.new()
 	root.add_child(scene)
-	var source:Offline = scene.infra.content
-	var cache = scene.infra.sprite_bundles
-	var local = scene.ui.local_map
+	var library = scene.infra.services.library
+	var source:Offline = library.packs
+	var cache = library.bundles
+	var local = scene.view.local_map
 	var world = local.world_map
 	var point := {"id":1,"name":"One","hero":Vector2.ONE,"world":Vector2(600,600),"points":{}}
 	var folder := OS.get_cache_dir().path_join("atlas-%d"%Time.get_ticks_usec())
@@ -86,7 +91,7 @@ func run():
 	assert(not world.visible and not world.images and not world.background.texture)
 	scene.toggle()
 	assert(world.background.texture==texture and source.reads==2)
-	var first_key:String = scene.infra.world_key
+	var first_key:String = library.world_key
 	assert(cache.references(first_key)==1)
 	scene.toggle()
 	assert(cache.references(first_key)==0)
@@ -100,15 +105,16 @@ func run():
 	source.document = second
 	local.present(point)
 	scene.toggle()
-	var next_key:String = scene.infra.world_key
+	var next_key:String = library.world_key
 	assert(next_key!=first_key and world.background.texture.get_width()==56)
 	source.continue_read.emit()
+	scene.tick()
 	assert(cache.references(next_key)==1 and cache.references(first_key)==0)
 	assert(world.background.texture.get_width()==56)
 	cache.collect(Time.get_ticks_msec()+21000)
 	assert(not cache.bundles.has(first_key) and cache.references(next_key)==1)
 	local.dismiss()
-	scene._process(0.0)
+	scene.tick()
 	assert(cache.references(next_key)==0 and source.transfers==0)
 
 	# A live texture never bypasses verification when the installed file is gone.
@@ -116,7 +122,7 @@ func run():
 	local.present(point)
 	scene.toggle()
 	assert(source.transfers==1 and not world.visible and not local.toggle.disabled)
-	assert(not scene.infra.world_key and cache.references(next_key)==0)
+	assert(not library.world_key and cache.references(next_key)==0)
 	cache.collect(Time.get_ticks_msec()+42000)
 	assert(cache.bundles.is_empty())
 	assert(DirAccess.remove_absolute(source.store.path(first))==OK)

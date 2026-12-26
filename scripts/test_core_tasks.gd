@@ -1,10 +1,10 @@
 extends SceneTree
 
-const Tasks = preload("res://game/tasks.gd")
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Box = preload("res://game/task_box.gd")
-const Mini = preload("res://game/mini_tasks.gd")
+const Tasks = preload("res://src/game/tasks.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Box = preload("res://src/game/task_box.gd")
+const Mini = preload("res://src/game/mini_tasks.gd")
 
 func _initialize():
 	await process_frame

@@ -1,8 +1,8 @@
 extends SceneTree
 
-const Terrain = preload("res://game/world/terrain.gd")
-const LocalMap = preload("res://ui/local_map.gd")
-const Field = preload("res://game/field.gd")
+const Terrain = preload("res://src/game/world/terrain.gd")
+const LocalMap = preload("res://src/ui/local_map.gd")
+const Field = preload("res://src/game/field.gd")
 
 func _init():
 	call_deferred("verify")

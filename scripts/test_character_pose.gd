@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Field = preload("res://game/field.gd")
+const Field = preload("res://src/game/field.gd")
 const AREA := Rect2(0,0,600,600)
 const OFFSET := Vector2(0,300)
 const STUN := {2:6,3:1.0,4:1}
@@ -83,7 +83,7 @@ func verify():
 	before = game.state
 	assert(before.action=="FreeRun" and before.fraction>0)
 	assert(before.body_frame==2)
-	assert(game.sprites.leader_frame(before,game.clips.FreeRun)%8==2)
+	assert(game.stage.sprites.leader_frame(before,game.clips.FreeRun)%8==2)
 	game.apply_motion([{"condition":STUN}])
 	game.motion.facing = 4
 	game.advance(0.1,{"actors":0},0)
@@ -98,7 +98,7 @@ func verify():
 	quit()
 
 func check_peer_glow(game):
-	var glow = game.sprites.shine
+	var glow = game.stage.sprites.shine
 	var image := ImageTexture.create_from_image(Image.create(8,8,false,Image.FORMAT_RGBA8))
 	var hand := [0,image,[0,0,8,8,0,0],9]
 	var style := {"star":Color.WHITE,"threshold":1,"to":Color.BLUE}

@@ -1,6 +1,6 @@
 extends SceneTree
-const Cached = preload("res://infra/content/cached_resource.gd")
-const InputGate = preload("res://game/ground_press.gd")
+const Cached = preload("res://src/infra/content/cached_resource.gd")
+const InputGate = preload("res://src/game/ground_press.gd")
 
 func _initialize():
 	verify.call_deferred()

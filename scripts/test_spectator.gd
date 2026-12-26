@@ -6,12 +6,12 @@ extends SceneTree
 # trích từ log QA full20-m. Kiểm bản đồ được dựng, đường đi của nhân vật,
 # số byte gửi lên bằng 0 và thông báo khi kênh kết thúc. Mỗi đòn chỉ phát
 # một lần theo 45010 server gửi, không theo 45009 bot gửi lên (#236).
-const SpectatorLink = preload("res://infra/network/driver/spectator_link.gd")
-const Link = preload("res://infra/network/driver/link.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
-const Connection = preload("res://infra/network/session.gd")
-const Flow = preload("res://app/flow.gd")
-const Motion = preload("res://game/motion.gd")
+const SpectatorLink = preload("res://src/infra/network/spectator_link.gd")
+const Link = preload("res://src/infra/network/link.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
+const Connection = preload("res://src/infra/network/session.gd")
+const Flow = preload("res://src/flow/session_rules.gd")
+const Motion = preload("res://src/game/motion.gd")
 const BOT := 200108
 const TICKET := "qa-ticket_01.x~"
 
@@ -305,10 +305,10 @@ func check_replay() -> bool:
 	assert(seen.data.ping==-1)
 	assert(seen.phases==["entering","loading_region","playing","loading_region","playing"],str(seen.phases))
 	assert(driver.spectator_live and not driver.catching_up)
-	# Bot movement goes to the local leader, not to another player.
-	var walk:Array = seen.steering.filter(func(e): return e.has("from"))
-	assert(walk.size()==1 and not walk[0].has("peer"))
-	assert(walk[0].from==Vector2(958,908) and walk[0].to==Vector2(965,792) and walk[0].nodes=="958_908|965_792")
+	# The walk and its stop both waited for the map: the bot stands there at once.
+	assert(seen.steering.filter(func(e): return e.has("from")).is_empty())
+	var stood:Array = seen.steering.filter(func(e): return e.has("continue_from"))
+	assert(stood==[{"continue_from":Vector2(958,908)}],str(stood))
 	var stop:Array = seen.steering.filter(func(e): return e.has("stop") and not e.has("revive"))
 	assert(stop.size()==1 and stop[0].stop==Vector2(958,908) and stop[0].direction==4 and not stop[0].has("peer"))
 	var place:Array = seen.steering.filter(func(e): return e.has("spectator_position"))
@@ -326,6 +326,14 @@ func check_replay() -> bool:
 	assert(seen.hits.size()>=1)
 	# 166 set the limits to 200, then the revive restored 180 life.
 	assert(seen.data.vitals.values[0]==180 and seen.data.vitals.limits[0]==200 and seen.data.vitals.level==12)
+	# Live bot movement goes to the local leader, not to another player.
+	var moved := record(1,frame(107,fixture().filter(func(r): return r[1]==107)[0][2]))
+	assert(dashboard.peer.put_packet(moved)==OK)
+	for i in 30:
+		await step(connection,dashboard,seen)
+	var walk:Array = seen.steering.filter(func(e): return e.has("from"))
+	assert(walk.size()==1 and not walk[0].has("peer"))
+	assert(walk[0].from==Vector2(958,908) and walk[0].to==Vector2(965,792) and walk[0].nodes=="958_908|965_792")
 	# Spectator actions never reach the driver.
 	connection.perform("motion",{"origin":Vector2(1,1),"target":Vector2(2,2),"path":"1_1|2_2"})
 	connection.perform("location",{"point":Vector2(1,1)})
@@ -339,7 +347,7 @@ func check_replay() -> bool:
 			break
 	assert(seen.data.spectator.ended=="Bot đã dừng" and seen.data.phase=="playing")
 	var detail:String = seen.data.spectator.detail
-	assert(detail.begins_with("Lý do: end\nMã đóng WebSocket: không nhận được khung đóng\nĐã nhận %d byte, "%(stream.size()+5+"bot đã dừng".to_utf8_buffer().size())),detail)
+	assert(detail.begins_with("Lý do: end\nMã đóng WebSocket: không nhận được khung đóng\nĐã nhận %d byte, "%(stream.size()+moved.size()+5+"bot đã dừng".to_utf8_buffer().size())),detail)
 	for i in 30:
 		await step(connection,dashboard,seen)
 	# Nothing went up: no packet at the dashboard, no byte counted, no write tried.
@@ -445,7 +453,7 @@ func check_large_snapshot() -> bool:
 		var loading:Dictionary = seen.data.get("spectator",{}).get("loading",{})
 		if loading:
 			progress = loading
-			texts[preload("res://app/spectator_progress.gd").text(loading)] = true
+			texts[preload("res://src/flow/spectator_progress.gd").text(loading)] = true
 		assert(seen.data.steering.is_empty() and seen.data.casts.is_empty())
 	var entered := Time.get_ticks_msec()-started
 	assert(connection.phase=="loading_region" and connection.pending_map()==6,connection.phase)
@@ -535,9 +543,9 @@ func check_panels() -> bool:
 
 # #237: panels opened by a spectator show no action that changes the bot.
 func check_read_only() -> bool:
-	var bag = preload("res://ui/bag.gd").new()
-	var profile = preload("res://ui/profile.gd").new()
-	var tree = preload("res://ui/skill_tree.gd").new()
+	var bag = preload("res://src/ui/bag.gd").new()
+	var profile = preload("res://src/ui/profile.gd").new()
+	var tree = preload("res://src/ui/skill_tree.gd").new()
 	for node in [bag,profile,tree]:
 		root.add_child(node)
 	bag.read_only()
@@ -612,7 +620,7 @@ func check_motion() -> bool:
 	for i in 200:
 		hero = motion.integrate(hero,20,0.05)
 	assert(hero==Vector2(965,792) and motion.path.is_empty())
-	var field = preload("res://game/field.gd").new()
+	var field = preload("res://src/game/field.gd").new()
 	field.hero = Vector2(1000,1000)
 	field.apply_motion([{"spectator_position":Vector2(1100,1000)}])
 	assert(field.hero==Vector2(1000,1000))

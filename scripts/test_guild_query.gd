@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 
 func _initialize():
 	call_deferred("verify")
@@ -14,9 +14,9 @@ func packet(command:int,body:PackedByteArray) -> PackedByteArray:
 	return result
 
 func verify():
-	var session := preload("res://infra/network/session.gd").new()
-	var overlay := preload("res://ui/query_progress.gd").new()
-	var guild := preload("res://ui/guild.gd").new()
+	var session := preload("res://src/infra/network/session.gd").new()
+	var overlay := preload("res://src/ui/query_progress.gd").new()
+	var guild := preload("res://src/ui/guild.gd").new()
 	for child in [session,overlay,guild]:
 		root.add_child(child)
 	guild.panel.show()

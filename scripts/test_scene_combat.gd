@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Sink extends "res://infra/network/driver/session.gd":
+class Sink extends "res://src/infra/network/driver.gd":
 	func request(command:int,_body:String) -> PackedByteArray:
 		assert(command==106)
 		return str(role_id).to_utf8_buffer()
@@ -8,9 +8,9 @@ class Sink extends "res://infra/network/driver/session.gd":
 	func write_frame(_packet:PackedByteArray) -> Error:
 		return OK
 
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 const Wire = preload("res://tests/social_wire.gd")
-const World = preload("res://game/field.gd")
+const World = preload("res://src/game/field.gd")
 
 func _initialize():
 	verify.call_deferred()

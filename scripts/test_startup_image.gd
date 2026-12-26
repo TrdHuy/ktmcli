@@ -1,6 +1,6 @@
 extends SceneTree
 
-class Cached extends "res://infra/content/cache_store.gd":
+class Cached extends "res://src/infra/content/cache_store.gd":
 	var last := {}
 
 	func previous():
@@ -9,7 +9,7 @@ class Cached extends "res://infra/content/cache_store.gd":
 	func verified(_path:String,_item:Dictionary) -> bool:
 		return true
 
-class Origin extends "res://infra/content/updater.gd":
+class Origin extends "res://src/infra/content/updater.gd":
 	var doc := {}
 	var png := PackedByteArray()
 	var calls := []
@@ -32,7 +32,7 @@ func _initialize():
 	call_deferred("verify")
 
 func verify():
-	const Startup = preload("res://infra/content/startup_image.gd")
+	const Startup = preload("res://src/infra/content/startup_image.gd")
 	var args := OS.get_cmdline_user_args()
 	assert(args.size()==2 and OS.get_user_data_dir().begins_with(args[1]+"/"))
 	var doc:Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args[0]+"/catalog.json"))
@@ -128,8 +128,8 @@ func store_text(path:String,text:String):
 	file.close()
 
 func verify_inventory():
-	const Index = preload("res://infra/content/bundle_index.gd")
-	const Version = preload("res://infra/content/release_xml.gd")
+	const Index = preload("res://src/infra/content/bundle_index.gd")
+	const Version = preload("res://src/infra/content/release_xml.gd")
 	var base := "user://content"
 	var archive := "Data/UI.zip"
 	var one := "Data/Loading.unity3d"
@@ -185,18 +185,18 @@ func verify_inventory():
 		if pair[2]==Version.Decision.APP:
 			remote.Application.VerCode = "2"
 		assert(Version.decide(local,remote)==pair[2])
-		const Catalog = preload("res://infra/content/catalog.gd")
+		const Catalog = preload("res://src/infra/content/catalog.gd")
 		const Choices = preload("res://tests/update_choice.gd")
 		assert(Catalog.update_result(Choices.catalog(local),Choices.catalog(remote),1)==pair[2])
 	print("PASS bootstrap isolation, changed member, missing member, replacement and update choices")
 
 func verify_prompt(client:Origin,item:Dictionary):
-	const Catalog = preload("res://infra/content/catalog.gd")
-	const Dialog = preload("res://app/client_dialog.gd")
-	var panel := preload("res://ui/client_dialog.gd").new()
+	const Catalog = preload("res://src/infra/content/catalog.gd")
+	const Dialog = preload("res://src/flow/client_dialog.gd")
+	var panel := preload("res://src/ui/client_dialog.gd").new()
 	root.add_child(panel)
 	panel.layout(Vector2(1280,720))
-	var dispatcher := preload("res://app/flow.gd").new()
+	var dispatcher := preload("res://src/flow/session_rules.gd").new()
 	client.doc.loading = item.duplicate()
 	client.doc.version = "v10"
 	client.store.last.version = "v9"

@@ -1,7 +1,7 @@
 extends SceneTree
 
-const Driver = preload("res://infra/network/driver/session.gd")
-const Proto = preload("res://infra/network/driver/proto.gd")
+const Driver = preload("res://src/infra/network/driver.gd")
+const Proto = preload("res://src/infra/network/proto.gd")
 const Frames = preload("res://tests/social_wire.gd")
 
 class Sink extends Driver:
@@ -28,7 +28,7 @@ func verify():
 	d.role_id = 9
 	d.character = {1:9,6:24,7:300,8:11,34:4,35:9,38:2,39:1}
 	Frames.family(d)
-	Frames.guild(d,root,preload("res://ui/guild.gd"))
+	Frames.guild(d,root,preload("res://src/ui/guild.gd"))
 	d.mail.clear()
 	d.family.clear()
 	d.guild.clear()
@@ -49,13 +49,13 @@ func verify():
 	assert(d.family.snapshot().data[1]==40)
 	assert(not d.frames)
 	d.free()
-	preload("res://tests/family_ui.gd").run(root,preload("res://ui/family.gd"),preload("res://infra/network/driver/core_family.gd"),Proto)
-	preload("res://tests/guild_ui.gd").run(root,preload("res://ui/guild.gd"),preload("res://infra/network/driver/core_guild.gd"),Proto)
+	preload("res://tests/family_ui.gd").run(root,preload("res://src/ui/family.gd"),preload("res://src/infra/network/core_family.gd"),Proto)
+	preload("res://tests/guild_ui.gd").run(root,preload("res://src/ui/guild.gd"),preload("res://src/infra/network/core_guild.gd"),Proto)
 	print("PASS groups driver ","native")
 	quit()
 
 func mail(box):
-	var ref := preload("res://infra/network/driver/mail.gd").new()
+	var ref := preload("res://src/infra/network/mail.gd").new()
 	var data := rows("mail_data",[{1:7,10:0},{1:3},{1:7,10:1,13:44,14:12}])
 	var read := Proto.encode("mail_data",{1:7,12:"Hà",15:[{1:2,2:9,9:2}]})
 	for entry in [[365,data],[366,read],[365,data],[366,read],[367,"-100:9:7"],[367,"-125:9:7"],

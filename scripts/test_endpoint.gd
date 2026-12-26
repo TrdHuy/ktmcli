@@ -3,9 +3,9 @@ extends SceneTree
 # One configured origin decides every address: catalog and session.json at the
 # origin, the account service and game host derived from session.json, and
 # TCP to a real host name or address instead of a fixed loopback.
-const Endpoint = preload("res://infra/network/driver/endpoint.gd")
-const Link = preload("res://infra/network/driver/link.gd")
-const CoreLink = preload("res://infra/network/driver/core_link.gd")
+const Endpoint = preload("res://src/infra/network/endpoint.gd")
+const Link = preload("res://src/infra/network/link.gd")
+const CoreLink = preload("res://src/infra/network/core_link.gd")
 
 func _initialize():
 	var cases := {
@@ -40,9 +40,9 @@ func _initialize():
 	assert(Endpoint.origin(PackedStringArray(),Endpoint.from_page("ftp://x/"))=="https://prod.example.vn/")
 	assert(Endpoint.origin(PackedStringArray(["--ktm-origin=http://10.1.2.3:41980/"]),"http://h/")=="http://10.1.2.3:41980/")
 	ProjectSettings.set_setting(Endpoint.SETTING,"")
-	var services = preload("res://infra/services.gd").new()
-	assert(services.origin()==Endpoint.DEFAULT_ORIGIN)
-	assert(preload("res://app/boot/config.gd").read(services.origin())=={"origin":Endpoint.DEFAULT_ORIGIN,"app_version":1})
+	var services = preload("res://src/infra/services.gd").new()
+	assert(services.gateway.address()==Endpoint.DEFAULT_ORIGIN)
+	assert(preload("res://src/flow/config.gd").read(services.gateway.address())=={"origin":Endpoint.DEFAULT_ORIGIN,"app_version":1})
 	services.free()
 
 	# Services share the origin host on advertised ports unless session.json

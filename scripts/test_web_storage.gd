@@ -1,7 +1,8 @@
 extends Node
 
-const Sync = preload("res://infra/content/browser_storage.gd")
-const Probe = preload("res://infra/browser_observation.gd")
+const BUFFERS = preload("res://src/infra/content/browser_buffers.gd")
+const Sync = preload("res://src/infra/content/browser_storage.gd")
+const Probe = preload("res://src/infra/browser_observation.gd")
 const PATH := "user://content/reload.bin"
 
 var completed := []
@@ -21,7 +22,7 @@ func request_failed_scene(updater,pack:Dictionary):
 	scene_replies.append(await updater.scene_pack(updater.actors,pack))
 
 func check_pack(warm:bool):
-	var updater := preload("res://infra/content/updater.gd").new()
+	var updater := preload("res://src/infra/content/updater.gd").new()
 	add_child(updater)
 	var origin:String = Engine.get_singleton("JavaScriptBridge").get_interface("location").origin+"/"
 	updater.settings = {"origin":origin}
@@ -38,7 +39,7 @@ func check_pack(warm:bool):
 	while downloads.size()<2:
 		await get_tree().process_frame
 	assert(downloads==[true,true] and updater.fetching.is_empty())
-	var map := preload("res://infra/content/region.gd").unpack({"side":128,"map":6,"bounds":[1,1,1,1]},path)
+	var map := preload("res://src/infra/content/region.gd").unpack({"side":128,"map":6,"bounds":[1,1,1,1]},path)
 	assert(map.id==6 and map.mask.size()==16384 and map.zones.size()==16384)
 	assert(not FileAccess.file_exists(path+".part"))
 	if warm:
@@ -69,15 +70,29 @@ func check_pack(warm:bool):
 	assert(scene_replies.count(false)==4 and not updater.packages.prompt())
 	updater.queue_free()
 
+func check_scene(observer:RefCounted):
+	var updater := preload("res://src/infra/content/updater.gd").new()
+	add_child(updater)
+	var origin:String = Engine.get_singleton("JavaScriptBridge").get_interface("location").origin+"/"
+	updater.settings = {"origin":origin}
+	updater.animations.deferred = true
+	var pack:Dictionary = JSON.parse_string((await updater.fetch(origin+"fixture.json",2048))[0].get_string_from_utf8())
+	assert(await updater.scene_pack(updater.actors,pack))
+	assert(updater.store.verified(updater.store.path(pack),pack))
+	observer.publish("scene",[],true,Vector2.ZERO,"playing",{},BUFFERS.snapshot())
+
 func _ready():
 	preload("res://audio_buffers.gd").check()
 	var observer := Probe.new()
 	assert(Probe.available())
-	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{})
+	observer.publish("boot",["login"],false,Vector2.ZERO,"guest",{},BUFFERS.snapshot())
 	var window = Engine.get_singleton("JavaScriptBridge").get_interface("window")
-	if window.location.search=="?race":
+	if window.location.search in ["?race","?scene"]:
 		while not window.beginPack:
 			await get_tree().process_frame
+	if window.location.search=="?scene":
+		await check_scene(observer)
+		return
 	var warm := FileAccess.file_exists(PATH)
 	if warm:
 		assert(FileAccess.get_file_as_string(PATH)=="persistent-qa")
@@ -93,7 +108,7 @@ func _ready():
 	var cached := FileAccess.open(PATH+".slice",FileAccess.WRITE)
 	cached.store_buffer(content)
 	cached.close()
-	var reader := preload("res://infra/content/resource_request.gd").new()
+	var reader := preload("res://src/infra/content/resource_request.gd").new()
 	add_child(reader)
 	await get_tree().process_frame
 	var frame := Engine.get_process_frames()
@@ -112,4 +127,4 @@ func _ready():
 		assert(completed.has([i,saved]))
 	var stage := "warm" if warm else "cold"
 	var role := {1:14,2:"Thử",12:6,7:42,41:21,9:4455667788,27:[{2:11,9:4,3:-1}],43:"hidden"}
-	observer.publish(stage if saved else "failed",["role-select","dialog"],true,Vector2(7800,3400),"playing",role)
+	observer.publish(stage if saved else "failed",["role-select","dialog"],true,Vector2(7800,3400),"playing",role,BUFFERS.snapshot())

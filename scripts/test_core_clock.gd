@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Timing = preload("res://infra/network/driver/timing.gd")
+const Timing = preload("res://src/infra/network/timing.gd")
 
 const TimingOld = preload("../out/baseline/infra/network/driver/timing.gd")
 

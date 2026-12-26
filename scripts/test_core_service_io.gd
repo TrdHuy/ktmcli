@@ -1,9 +1,9 @@
 extends SceneTree
-const Http = preload("res://infra/network/driver/http_task.gd")
+const Http = preload("res://src/infra/network/http_task.gd")
 const HttpOld = preload("../out/baseline/infra/network/driver/http_task.gd")
-const Channel = preload("res://infra/network/channel.gd")
+const Channel = preload("parts/channel.gd")
 const ChannelOld = preload("../out/baseline/infra/network/channel.gd")
-const Queue = preload("res://infra/network/driver/request_queue.gd")
+const Queue = preload("res://src/infra/network/request_queue.gd")
 
 func _initialize():
 	for path in ["VerifyAccount.aspx","LoginSDK.aspx","GetServerList.aspx","RegisterSDK.aspx","ChangePasswordSDK.aspx","unknown"]:

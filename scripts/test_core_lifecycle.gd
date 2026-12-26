@@ -1,11 +1,11 @@
 extends SceneTree
 
 # Login, server, roster, creation, entry, region, resume and play phases of
-# infra/network/session.gd, driven by a scripted driver with seeded outcomes.
+# src/infra/network/session.gd, driven by a scripted driver with seeded outcomes.
 # compare: every phase step reports a C++ difference as a mismatch error.
 # native: the phases taken from C++ must equal a GDScript-only session fed
 # with the same outcomes.
-const Session = preload("res://infra/network/session.gd")
+const Session = preload("res://src/infra/network/session.gd")
 const SessionOld = preload("../out/baseline/infra/network/session.gd")
 const OPS := ["login","login","server","server","back_login","role_back","role_exit","new_role","select","select",
 	"create","create","enter","enter","leave","reconnect","reconnect","title","snapshot","snapshot","switch",
@@ -16,13 +16,13 @@ var checks := 0
 var phases := {}
 
 class Directory:
-	extends "res://infra/network/driver/directory.gd"
+	extends "res://src/infra/network/directory.gd"
 	var rng:RandomNumberGenerator
 	func select(_id:int,_forwards:Dictionary,_direct:=false) -> Dictionary:
 		return {"port":7000,"host":""} if rng.randi_range(0,3) else {"error":"x"}
 
 class Driver:
-	extends "res://infra/network/driver/session.gd"
+	extends "res://src/infra/network/driver.gd"
 	var rng := RandomNumberGenerator.new()
 
 	func coin(chance:=2) -> bool:

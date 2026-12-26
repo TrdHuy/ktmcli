@@ -1,9 +1,9 @@
 extends SceneTree
 
-const Codec = preload("res://infra/network/driver/proto.gd")
-var game := preload("res://game/field.gd").new()
-var pick := preload("res://game/contact_pick.gd").new()
-var population := preload("res://infra/network/driver/population.gd").new()
+const Codec = preload("res://src/infra/network/proto.gd")
+var game := preload("res://src/game/field.gd").new()
+var pick := preload("res://src/game/contact_pick.gd").new()
+var population := preload("res://src/infra/network/population.gd").new()
 var session := {"phase":"playing","has_stall":false}
 
 func _initialize():
@@ -31,12 +31,12 @@ func verify():
 	game.hero = Vector2(100,100)
 	game.position = Vector2(25,27)
 	game.scale = Vector2(1.25,1.25)
-	game.terrain.side = 32
-	game.terrain.extent = Vector2i(32,32)
-	game.terrain.mask.resize(1024)
-	game.terrain.mask.fill(1)
-	game.terrain.zones.resize(1024)
-	var crowd = game.sprites.crowd
+	game.terrain.grid.side = 32
+	game.terrain.grid.extent = Vector2i(32,32)
+	game.terrain.grid.mask.resize(1024)
+	game.terrain.grid.mask.fill(1)
+	game.terrain.grid.zones.resize(1024)
+	var crowd = game.stage.sprites.crowd
 	crowd.reset(true,{})
 	game.state = {"origin":Vector2(310,520),"area":Rect2(0,0,900,700)}
 	population.receive(408,Codec.encode("npcrole",{1:7,2:102,3:"A",5:150,6:100,8:3}),1)
@@ -76,16 +76,16 @@ func verify():
 	game.pad.intent = Vector2.RIGHT
 	assert(pick.step(game,session,1040).is_empty() and pick.pending.is_empty())
 	game.pad.intent = Vector2.ZERO
-	game.terrain.mask[5*32+12] = 0
+	game.terrain.grid.mask[5*32+12] = 0
 	assert(tap(herb).target==Vector2i(100,300))
 	game.hero = game.motion.path.back()
 	game.motion.cancel()
 	assert(pick.step(game,session,1050)=={"collect":9})
 	game.hero = Vector2(100,100)
-	game.terrain.mask[5*32+15] = 0
+	game.terrain.grid.mask[5*32+15] = 0
 	assert(tap(herb).has("warning"))
-	game.terrain.mask[12*32+5] = 0
-	game.terrain.mask[15*32+5] = 0
+	game.terrain.grid.mask[12*32+5] = 0
+	game.terrain.grid.mask[15*32+5] = 0
 	assert(tap(far).is_empty())
 	session.has_stall = true
 	assert(tap(node).has("warning"))
@@ -108,7 +108,7 @@ func verify():
 	crowd.reset(true,{})
 	assert(pick.step(game,session,1070).is_empty())
 	game.free()
-	preload("res://tests/npc_options.gd").run(root,preload("res://game/field.gd").new(),preload("res://game/npc_shortcut.gd").new(),
-		preload("res://ui/npc_talk.gd").new(),preload("res://ui/conversation.gd").new(),preload("res://infra/network/driver/session.gd").new(),Codec,preload("res://ui/item_details.gd").new())
+	preload("res://tests/npc_options.gd").run(root,preload("res://src/game/field.gd").new(),preload("res://src/game/npc_shortcut.gd").new(),
+		preload("res://src/ui/npc_talk.gd").new(),preload("res://src/ui/conversation.gd").new(),preload("res://src/infra/network/driver.gd").new(),Codec,preload("res://src/ui/item_details.gd").new())
 	print("PASS contact clicks, approach, obstacles, blocked actions, dynamic area, removal, map reset and NPC shortcut")
 	quit()

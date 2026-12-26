@@ -2,7 +2,7 @@ extends SceneTree
 
 # The real session owns selection and side effects. Only network IO and time
 # are replaced here. All data comes from synthetic role and clock packets.
-class Session extends "res://infra/network/driver/session.gd":
+class Session extends "res://src/infra/network/driver.gd":
 	var commands := []
 	var sends := []
 	var reject := 0

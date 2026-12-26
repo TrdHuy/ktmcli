@@ -2,7 +2,7 @@ config_version=5
 [application]
 config/name="Wayfarer Village"
 config/icon="res://app/boot/assets/mark.svg"
-run/main_scene="res://main.tscn"
+run/main_scene="res://app/main.tscn"
 ; Unity leaves the Android back key to the game, which ignores it.
 config/quit_on_go_back=false
 [audio]

@@ -1,60 +1,52 @@
 extends SceneTree
 
 # Keep protocol checks local, including the UI events and session transport.
-class Capture extends "res://infra/network/driver/session.gd":
+class Capture extends "res://src/infra/network/driver.gd":
 	var frames := []
 	func write_frame(packet:PackedByteArray) -> Error:
 		frames.append(packet)
 		return OK
 
-class Scene extends "res://main.gd":
-	func _ready():
-		infra.connection.driver.free()
-		infra.connection.driver = Capture.new()
-		add_child(infra)
-		add_child(post)
-		post.world.add_child(game)
-		add_child(ui)
-		flow.phase = "playing"
-		infra.connection.phase = "playing"
-		game.display = preload("res://game/display.gd").load_values("",true)
+class Scene extends "parts/client_scene.gd":
+	func _init():
+		super(Capture.new())
 
-	func _process(_delta):
-		pass
+	func _ready():
+		super()
+		enter_phase("playing")
+		field.display = preload("res://src/game/display.gd").load_values("",true)
 
 func _initialize():
 	call_deferred("verify")
 
 const Wire = preload("res://tests/social_wire.gd")
-const Codec = preload("res://infra/network/driver/proto.gd")
+const Codec = preload("res://src/infra/network/proto.gd")
 var scene := Scene.new()
 
 func click(button:Button,expected:Array):
-	var driver = scene.infra.connection.driver
+	var driver = scene.link.driver
 	button.pressed.emit()
-	for action in scene.ui.drain():
-		scene.handle(action)
+	scene.flush()
 	if expected:
 		assert(driver.frames.size()==1 and Wire.sent(driver)==expected)
 	assert(driver.frames.is_empty())
 
 func deliver(code:int,body):
-	var session = scene.infra.connection
-	session.driver.ingest(Wire.frame(code,body))
-	var state:Dictionary = session.snapshot()
-	if state.mail:
-		scene.ui.mail.receive(scene.game.letter(state.mail,scene.item_context()))
-	return state
+	scene.link.driver.ingest(Wire.frame(code,body))
+	scene.take_frame()
+	scene.game.world.hero.mail()
+	scene.settle()
+	return scene.frame.events
 
 func verify():
 	root.size = Vector2i(1280,720)
 	root.add_child(scene)
-	var ui = scene.ui
+	var ui = scene.view
 	ui.open({})
 	var ready := {"phase":"playing","role":9,"enabled":true,"name":"Reader"}
 	ui.show_session(ready)
 	var box = ui.mail
-	var driver = scene.infra.connection.driver
+	var driver = scene.link.driver
 	driver.active = true
 	driver.role_id = 9
 	driver.character = Codec.initial("role_data")

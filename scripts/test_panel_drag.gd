@@ -16,7 +16,7 @@ func tap(button:Button):
 	mouse(point,false)
 
 func verify():
-	var drag := preload("res://ui/panel_drag.gd").new()
+	var drag := preload("res://src/ui/panel_drag.gd").new()
 	var screen := Vector2(400,300)
 	var box := Rect2(50,50,200,100)
 	drag.begin(1,Vector2(50,50))
@@ -27,7 +27,7 @@ func verify():
 	assert(drag.move(1,Vector2(149,150),box,screen)==Vector2(0,200))
 	drag.finish(1)
 	assert(drag.move(1,Vector2(120,100),box,screen)==box.position)
-	const Console = preload("res://ui/diagnostic_panel.gd")
+	const Console = preload("res://src/ui/diagnostic_panel.gd")
 	Console.write_debug(Console.Severity.LOG,"No console")
 	var panel := Console.new()
 	root.add_child(panel)
