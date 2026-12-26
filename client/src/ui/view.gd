@@ -83,7 +83,6 @@ var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
 var swipes = preload("swipe_scroll.gd").new()
-var presses = preload("press_effect.gd").new()
 var keyboard = preload("keyboard_lift.gd").new()
 var events := []
 var network := preload("ping.gd").new()
@@ -115,11 +114,8 @@ func release_previews():
 
 func _ready():
 	add_child(clicks)
-	bottom.tapped.connect(func(): clicks.pending += 1)
 	add_child(swipes)
 	swipes.screen = layers
-	add_child(presses)
-	presses.screen = layers
 	add_child(layers)
 	keyboard.layers = layers
 	add_child(keyboard)

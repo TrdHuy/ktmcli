@@ -1,5 +1,5 @@
 extends Button
-# Nút đóng túi: vùng chạm và hình là hai nút lồng nhau như prefab. Hiệu ứng nhấn ở press_effect.gd, chung với mọi nút.
+# Nút đóng túi: vùng chạm và hình là hai nút lồng nhau như prefab. Hiệu ứng nhấn ở button_audio.gd, chung với mọi nút.
 
 var graphic := Button.new()
 

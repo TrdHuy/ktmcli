@@ -34,8 +34,8 @@ Không cần port nào.
 
 - `swipe_scroll.gd` mở đường cho cú vuốt bắt đầu trên nút, dùng chung cho mọi vùng cuộn của `view.gd`. Bảng mới không cần
   tự đặt `scroll_deadzone` hay `MOUSE_FILTER_PASS`.
-- `press_effect.gd` là hiệu ứng nhấn của mọi nút (KiemTheMobile#300). Bảng mới không cần và không nên tự thêm hiệu ứng co,
-  sáng cho nút. Chỗ bấm tự vẽ, không phải nút của Godot, thì gọi `hold()`.
+- `button_audio.gd` lo tiếng và hiệu ứng nhấn của mọi nút (KiemTheMobile#300). Bảng mới không cần khai báo gì và không tự
+  thêm hiệu ứng co, sáng.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
 

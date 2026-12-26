@@ -196,10 +196,6 @@ func press(event:InputEvent):
 	if view.radar.hits_map(event.position,state.size):
 		emit("open_map" if state.playing() else "toggle_trial")
 	elif state.playing() and not on_attack(event.position):
-		var slot:int = view.quick_at(event.position)
-		if slot>=0:
-			var cell:Array = view.hud.skill_bar.cells[slot]
-			view.presses.hold(event.index,cell[0],cell[1])
 		view.inspect_effect(event.position)
 
 # Vùng nút đánh khi thanh nút đang mở menu.

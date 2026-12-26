@@ -74,6 +74,17 @@ func pack(files:Dictionary) -> ZIPReader:
 	assert(zip.open(path)==OK)
 	return zip
 
+# Nút là lớp trong suốt phủ lên hình, nên hiệu ứng nhấn phải làm hình nhúc nhích.
+func check_press():
+	var clicks = preload("res://src/ui/button_audio.gd").new()
+	root.add_child(clicks)
+	var view := built()
+	var picture:Control = view.nodes["Frame/Close"]
+	view.buttons["Frame/Close"].button_down.emit()
+	check(picture.offset_transform_enabled and picture.offset_transform_scale.x<1,"hình của nút không co")
+	view.free()
+	clicks.free()
+
 func run():
 	content()
 	missing()
@@ -83,6 +94,7 @@ func run():
 	held()
 	await stamped()
 	numbers()
+	check_press()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
 	if failures==0:
 		print("PASS prefab view, optional content, lookup, scaling, tabs, text and scrolling lists")

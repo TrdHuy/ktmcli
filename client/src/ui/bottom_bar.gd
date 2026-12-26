@@ -1,6 +1,4 @@
 extends Control
-# Bấm nút tự nhận chạm. Các nút này không phát `pressed` nên button_audio.gd không nghe thấy.
-signal tapped
 
 # Bottom-right anchors in canvas coordinates. The control group is positioned
 # by its lower-right corner, its launchers by the group's upper-left corner.
@@ -120,7 +118,9 @@ func attach_action(button:Button,op:String,caption:String):
 	button.tooltip_text = caption
 	button.text = caption.replace(" ","\n")
 	button.gui_input.connect(action_input.bind(button,op))
-	button.hidden.connect(func(): fingers.erase(op))
+	button.hidden.connect(func():
+		fingers.erase(op)
+		button.button_up.emit())
 
 func action_input(event:InputEvent,button:Button,op:String):
 	if not available or not button.is_visible_in_tree():
@@ -138,11 +138,13 @@ func action_input(event:InputEvent,button:Button,op:String):
 	if event.pressed and not event.canceled:
 		if not fingers.has(op):
 			fingers[op] = finger
+			button.button_down.emit()    # nút tự nhận chạm nên Godot không phát, button_audio.gd cần nghe
 	elif fingers.get(op)==finger:
 		fingers.erase(op)
 		if not event.canceled and Rect2(Vector2.ZERO,button.size).has_point(event.position):
 			pending.append({"op":op})
-			tapped.emit()
+			button.pressed.emit()
+		button.button_up.emit()
 
 func drain() -> Array:
 	var out := pending

@@ -10,7 +10,6 @@ func cases() -> Array[Callable]:
 		check_timers,
 		check_book,
 		check_clicks,
-		check_press,
 		check_caption]
 
 func pack_cases() -> Array[Callable]:
@@ -168,8 +167,8 @@ func check_clicks():
 	var clicks = preload("res://src/ui/button_audio.gd").new()
 	var button := Button.new()
 	button.size = Vector2(160,90)
-	root.add_child(button)
 	root.add_child(clicks)
+	root.add_child(button)
 	var received := []
 	button.pressed.connect(func(): received.append(1))
 	await process_frame
@@ -204,21 +203,9 @@ func check_clicks():
 	assert(clicks.take()==1)
 	assert(received.size()==4)
 	button.disabled = true
-	clicks.observe(button)
 	button.pressed.emit()
 	assert(clicks.take()==0)
 	clicks.free()
-	button.free()
-
-func check_press():
-	# Hiệu ứng nhấn nằm ở press_effect.gd, thử trong test_press_effect.gd. Nút đóng túi chỉ còn đổi hình theo trạng thái.
-	var button = preload("res://src/ui/bag_close.gd").new()
-	root.add_child(button)
-	button.size = Vector2(110,52)
-	button.button_down.emit()
-	assert(button.graphic.scale==Vector2.ONE)
-	button.button_up.emit()
-	assert(button.graphic.scale==Vector2.ONE and button.size==Vector2(110,52))
 	button.free()
 
 func check_timers():
