@@ -1,7 +1,7 @@
 extends SceneTree
 
 # Exercise the real input dispatch without contacting a server.
-class Scene extends "res://app/main.gd":
+class Scene extends "legacy_main.gd":
 	var orders := []
 
 	func _ready():

@@ -7,7 +7,7 @@ class Capture extends "res://src/infra/network/driver/session.gd":
 		frames.append(packet)
 		return OK
 
-class Scene extends "res://app/main.gd":
+class Scene extends "legacy_main.gd":
 	func _ready():
 		infra.connection.driver.free()
 		infra.connection.driver = Capture.new()

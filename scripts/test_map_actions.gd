@@ -26,7 +26,7 @@ class Services extends Node:
 	func perform(op:String,data:Dictionary):
 		await session.perform(op,data)
 
-class Scene extends "res://app/main.gd":
+class Scene extends "legacy_main.gd":
 	func _ready():
 		add_child(infra)
 		infra = Services.new()

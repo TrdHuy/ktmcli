@@ -88,7 +88,7 @@ func check_retry_dialog(scene):
 	assert(dialog.current.content.contains("2/5"))
 	scene.show_scene_retry("lost")
 	assert(not dialog.visible)
-	dialog.present(preload("res://app/client_dialog.gd").message("Khác","Thông báo",{}))
+	dialog.present(preload("res://src/flow/client_dialog.gd").message("Khác","Thông báo",{}))
 	scene.show_scene_retry("loading_region",scene.infra.loading_status())
 	scene.show_scene_retry("playing")
 	assert(dialog.visible and dialog.current.content=="Khác")
@@ -170,12 +170,12 @@ func check_failures():
 	session.phase = "loading_region"
 	await session.finish_region(false,false,progress.map_error)
 	assert(session.phase=="resource_error" and session.driver.failure==progress.map_error)
-	var dialog := preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure)
+	var dialog := preload("res://src/flow/client_dialog.gd").session(session.phase,session.driver.failure)
 	assert(dialog.ok.op=="exit_game" and dialog.title=="Lỗi tải tài nguyên")
 	session.phase = "loading_region"
 	assert(not preload("res://src/infra/content/map_retry.gd").retry(progress,9,5,5,true))
 	await session.finish_region(false,false,progress.map_error,progress.map_title)
-	dialog = preload("res://app/client_dialog.gd").session(session.phase,session.driver.failure,session.driver.failure_title)
+	dialog = preload("res://src/flow/client_dialog.gd").session(session.phase,session.driver.failure,session.driver.failure_title)
 	assert(dialog.title=="Lỗi giải nén" and dialog.ok.op=="exit_game")
 	session.phase = "loading_region"
 	await session.finish_region(false)

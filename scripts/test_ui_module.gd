@@ -170,7 +170,7 @@ class Probe:
 	func publish(_name,screens,_online,_hero,_phase,_character):
 		ids = screens
 
-class Old extends "res://app/main.gd":
+class Old extends "legacy_main.gd":
 	var tape := Tape.new()
 	var assets := {}
 	var drained := []

@@ -1,14 +1,6 @@
 # Vi phạm kiến trúc có sẵn (docs/architecture.md §2.1). Danh sách chỉ được giảm; thêm dòng phải qua owner.
 # Sửa xong một vi phạm thì xóa đúng dòng đó. Xem: python3 scripts/architecture_gate.py --print
-0-bo-cuc | client/app/access.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/boot/config.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/boot/store_update.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/client_dialog.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/flow.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/network_gate.gd: chưa nằm đúng chỗ trong bố cục
 0-bo-cuc | client/app/retained_nodes.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/spectator_progress.gd: chưa nằm đúng chỗ trong bố cục
-0-bo-cuc | client/app/validation.gd: chưa nằm đúng chỗ trong bố cục
 1-tham-chieu | client/app/check.gd: client/src/game/actors/character_action.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/actors/character_travel.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/actors/crowd.gd (app/ chỉ gọi src/module.gd)
@@ -25,7 +17,6 @@
 1-tham-chieu | client/app/check.gd: client/src/game/actors/skill_timing.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/actors/sprite_index.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/actors/sprites.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/game/actors/stance_request.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/actors/timers.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/actors/wardrobe.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/game/aid.gd (app/ chỉ gọi src/module.gd)
@@ -137,14 +128,12 @@
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/forge_notice.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/friends.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/goods_notice.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/group_name.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/guild.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/hotkeys.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/identity.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/load_performance.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/mail.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/population.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/posture.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/prayer.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/preferences.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/network/driver/proto.gd (app/ chỉ gọi src/module.gd)
@@ -172,7 +161,6 @@
 1-tham-chieu | client/app/check.gd: client/src/infra/network/session.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/platform/frame_rate.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/infra/services.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/ui/account/login/access.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/account/login/challenge_time.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/account/login/form.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/account/login/role_choices.gd (app/ chỉ gọi src/module.gd)
@@ -187,7 +175,6 @@
 1-tham-chieu | client/app/check.gd: client/src/ui/canvas.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/challenge.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/chat.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/ui/client_dialog.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/contact_row.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/conversation.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/countdown.gd (app/ chỉ gọi src/module.gd)
@@ -239,7 +226,6 @@
 1-tham-chieu | client/app/check.gd: client/src/ui/resource_bonus.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/revival.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/rewards.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/ui/rich_text.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/role_headers.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/rounds.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/sale_limit.gd (app/ chỉ gọi src/module.gd)
@@ -253,7 +239,6 @@
 1-tham-chieu | client/app/check.gd: client/src/ui/startup.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/submission.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/team.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/check.gd: client/src/ui/text_input.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/titles.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/tokens.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/top_functions.gd (app/ chỉ gọi src/module.gd)
@@ -264,44 +249,6 @@
 1-tham-chieu | client/app/check.gd: client/src/ui/welfare.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/welfare_slots.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/app/check.gd: client/src/ui/world_map.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/flow.gd: client/app/boot/config.gd (phần bên trong của module con)
-1-tham-chieu | client/app/main.gd: client/app/boot/store_update.gd (phần bên trong của module con)
-1-tham-chieu | client/app/main.gd: client/src/game/actors/map_entry.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/actors/stance_request.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/bag_items.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/camera/mobile.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/contact_pick.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/crafting.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/crystals.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/enhance.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/equip_level_up.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/exchange.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/field.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/input_windows.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/inspection.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/monster_pick.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/npc_shortcut.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/prayer.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/prize_draw.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/profile_gear.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/quick_items.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/quickbar.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/radar.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/role_headers.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/shells.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/shop.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/signet.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/skill_tree.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/stall_items.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/submission.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/team_cards.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/wallet.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/warehouse.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/game/world/map_layers.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/infra/browser_observation.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/infra/platform/reachability.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/infra/services.gd (app/ chỉ gọi src/module.gd)
-1-tham-chieu | client/app/main.gd: client/src/ui/view.gd (app/ chỉ gọi src/module.gd)
 1-tham-chieu | client/src/game/auto_target.gd: client/src/game/actors/scene_objects.gd (phần bên trong của module con)
 1-tham-chieu | client/src/game/bag_items.gd: client/src/game/math/values.gd (phần bên trong của module con)
 1-tham-chieu | client/src/game/camp.gd: client/src/game/actors/scene_objects.gd (phần bên trong của module con)
@@ -403,11 +350,6 @@
 1-tham-chieu | client/src/ui/view.gd: client/src/ui/hud/ping.gd (phần bên trong của module con)
 1-tham-chieu | client/src/ui/welcome.gd: client/src/ui/hud/markup.gd (phần bên trong của module con)
 1-tham-chieu | client/tests/mobile_post.gd: client/src/game/camera/bloom.gdshader (client/tests chỉ gọi src/module.gd hoặc module.gd của thư viện)
-1-tuong-doi | client/app/check.gd: res://app/main.tscn
-2-cau-truc | client/app/boot: thiếu AGENTS.md
-2-cau-truc | client/app/boot: thiếu contract/
-2-cau-truc | client/app/boot: thiếu module.gd
-2-cau-truc | client/app/boot: thiếu tests/
 2-cau-truc | client/src/game/actors: thiếu AGENTS.md
 2-cau-truc | client/src/game/actors: thiếu contract/
 2-cau-truc | client/src/game/actors: thiếu module.gd

@@ -281,11 +281,10 @@ func browser_query() -> String:
 			return browser.get_interface("window").location.search
 	return ""
 
-func session(watch:=0) -> Dictionary:
+func session() -> Dictionary:
 	remember_login()
 	if connection.take_switch():
 		perform("reconnect",{})
-	connection.driver.population.watch = watch
 	frames.record(Engine.get_process_frames(),Time.get_ticks_usec()/1000000.0)
 	var data:Dictionary = connection.snapshot()
 	if data.phase=="authenticating":

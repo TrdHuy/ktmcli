@@ -1,4 +1,4 @@
-# Cửa của camera, bọc mobile.gd: main.gd còn đọc thẳng mobile.gd tới đợt 3b.
+# Cửa của camera, bọc mobile.gd.
 extends "contract/camera.gd"
 
 var post := preload("mobile.gd").new()

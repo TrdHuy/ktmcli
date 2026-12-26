@@ -559,11 +559,14 @@ def compare(kind, label, total, sources, libraries=()):
             (folder / "formats.json").write_text(json.dumps(compiled))
         # Isolate the gameplay checks previously run in one process before
         # comparing the 48 role packets. Each group retains the same deadline.
+        # Luật form nằm trong src/flow, app/check.gd không được gọi vào đó.
+        script = "scripts/test_flow_rules.gd" if kind == "validation" else "client/app/check.gd"
+
         def run_check(option, argument):
             try:
                 return subprocess.run(
                     [os.environ["G"], "--headless", "--path", "client", "--quit-after", "600",
-                     "--script", "app/check.gd", "--", option, str(argument)],
+                     "--script", os.path.abspath(script), "--", option, str(argument)],
                     capture_output=True, text=True, timeout=30,
                 )
             except subprocess.TimeoutExpired as exc:

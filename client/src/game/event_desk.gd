@@ -17,6 +17,8 @@ var prayer_data := {}
 # Quà tải bản đồ. epoch đổi thì danh sách đang hỏi đã cũ. missing là số map còn phải tải, -1 khi không có quà.
 var epoch := 0
 var missing := -1
+# Đang chờ danh sách bản đồ còn thiếu.
+var listing := false
 var download:Load
 var reported := []
 
@@ -146,6 +148,7 @@ func bonuses():
 			cancel_bonus()
 		elif missing<0:
 			epoch += 1
+			listing = true
 			desk.ask(Load.Kind.BONUS_LIST,{"maps":field.tables.maps,"award":award,"epoch":epoch})
 		elif missing==0 and not award.get(1,false):
 			cancel_bonus()
@@ -156,13 +159,15 @@ func bonuses():
 func cancel_bonus():
 	epoch += 1
 	download = null
-	if missing>=0 or desk.showing("bonus"):
+	if missing>=0 or listing or desk.showing("bonus"):
 		desk.close("bonus")
 	missing = -1
+	listing = false
 
 func bonus_listed(request:Dictionary,data:Dictionary):
 	if request.epoch!=epoch:
 		return
+	listing = false
 	if not data.has("missing"):
 		desk.notice("Không thể kiểm tra danh sách bản đồ cần tải.")
 		return

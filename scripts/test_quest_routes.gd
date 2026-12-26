@@ -2,52 +2,14 @@ extends SceneTree
 
 const Field = preload("res://src/game/field.gd")
 const Travel = preload("res://src/game/world/travel.gd")
-const Trace = preload("res://src/game/quest_trace.gd")
-const Population = preload("res://src/infra/network/driver/population.gd")
-const Codec = preload("res://src/infra/network/driver/proto.gd")
 
 func _initialize():
 	verify.call_deferred()
 
 func verify():
-	test_trace()
 	test_routes()
-	print("PASS quest routes, group maps, travel item, mount threshold, gather and scoped monster trace")
+	print("PASS quest routes, group maps, travel item, mount threshold and gather")
 	quit()
-
-func test_trace():
-	var debug := Trace.new()
-	debug.player = 5
-	assert(debug.follow(258,59,Vector2.ZERO,100)=="")
-	debug.configure("?ktmMonsterTraceRole=0&ktmMonsterTraceRole=2147483648&ktmMonsterTraceRole=6")
-	assert(debug.follow(258,59,Vector2.ZERO,100)=="")
-	debug.player = 6
-	assert(debug.follow(268,59,Vector2.ZERO,100)=="")
-	assert(debug.follow(258,59,Vector2.ZERO,100).begins_with("[KTM107]"))
-	assert(debug.watching(59,120099)==2057 and not debug.watching(59,120100))
-	debug = Trace.new()
-	debug.configure("?ktmMonsterTraceCase=115&ktmMonsterTraceRole=6")
-	debug.player = 6
-	assert(debug.follow(268,59,Vector2.ZERO,500)=="")
-	assert(debug.watching(74,180499)==367 and not debug.watching(74,180500))
-	assert(debug.destination(367,74,Vector2(10,20),800).ends_with("destination x=10 y=20"))
-	assert(debug.destination(368,74,Vector2.ZERO,800)=="")
-	var population := Population.new()
-	var row := {1:3,6:10,7:20,9:18,11:367}
-	var packet := Codec.encode("monster_data",row)
-	population.receive(122,packet,74)
-	assert(not population.drain().has("observed"))
-	population.watch = debug.watching(74,800)
-	population.receive(122,packet,74)
-	population.receive(127,"3:74".to_utf8_buffer(),74)
-	var updates := population.drain()
-	assert(not updates.units and updates.observed.size()==1 and not population.observed)
-	assert(debug.spawn("sprite_dropped",updates.observed[0],74,800).ends_with("sprite_dropped object=3 hp=18 x=10 y=20"))
-	assert(debug.target(268,74,3,{3:row},900).ends_with("target object=3 resource=367"))
-	assert(not debug.target(268,74,3,{3:row},1000))
-	assert(debug.target(268,74,-1,{},1100).ends_with("target none"))
-	debug.player = 5
-	assert(not debug.watching(74,1200))
 
 func test_routes():
 	var game := Field.new()

@@ -14,9 +14,6 @@ func _initialize():
 	if args.size()==2 and args[0]=="--regions":
 		call_deferred("check_regions",args[1])
 		return
-	if args.size()==2 and args[0]=="--validation":
-		call_deferred("compare_validation",args[1])
-		return
 	if args.size()==2 and args[0]=="--roster":
 		call_deferred("compare_roster",args[1])
 		return
@@ -220,86 +217,7 @@ func exercise():
 	assert(IntroLoader.valid_intro(intro_clip,Vector2(16,16)))
 	intro_clip.frames[0][2] = 17
 	assert(not IntroLoader.valid_intro(intro_clip,Vector2(16,16)))
-	var flow = preload("flow.gd").new()
-	assert(flow.decide({"op":"select"})=="")
-	assert(flow.decide({"op":"login"})=="login")
-	flow.observe({"phase":"roster","role":1})
-	assert(flow.decide({"op":"select"})=="select")
-	assert(flow.decide({"op":"role_exit"})=="")
-	for window in ["roster","creation"]:
-		flow.observe({"phase":window})
-		assert(flow.decide({"op":"role_back"})=="role_back")
-		assert(flow.phase=="guest" and flow.decide({"op":"role_exit"})=="")
-	var scene = load("res://app/main.tscn").instantiate()
-	root.add_child(scene)
-	# HTTP and filesystem work finish on wall time, independent of render speed.
-	var deadline := Time.get_ticks_msec()+45000
-	while not scene.started and Time.get_ticks_msec()<deadline:
-		await process_frame
-	if not scene.started:
-		push_error("No playable content within 45 seconds")
-		quit(1)
-		return
-	var view := root.get_visible_rect().size
-	var hub := Vector2(164,view.y-147)
-	var strike := view-Vector2(160,147)
-	var equip := Vector2(view.x-118,75)
-	# Login shows neither the world nor its controls, and they ignore touches.
-	while not scene.ui.form.visible:
-		await process_frame
-	await process_frame
-	assert(not scene.post.world.visible and not scene.ui.hud.visible and not scene.ui.radar.visible)
-	root.push_input(Touch.contact(0,hub,true),true)
-	root.push_input(Touch.drag(0,hub+Vector2(79,0)),true)
-	await process_frame
-	assert(scene.snapshot().intent==Vector2.ZERO)
-	root.push_input(Touch.contact(0,hub,false),true)
-	# The remaining cases exercise the mounted field without a session.
-	scene.ui.in_scene = true
-	for gear in 2:
-		root.push_input(Touch.contact(0,hub,true),true)
-		for d in 8:
-			root.push_input(Touch.drag(0,hub+Vector2.DOWN.rotated(d*PI/4)*79),true)
-			await process_frame
-			await process_frame
-			var walk:Dictionary = scene.snapshot()
-			assert(walk.facing==d and walk.action.ends_with("Run"))
-			root.push_input(Touch.contact(1,strike,true),true)
-			root.push_input(Touch.contact(1,strike,false),true)
-			await process_frame
-			var hit:Dictionary = scene.snapshot()
-			assert(hit.striking and hit.owner==0)
-			assert(hit.action==("MeleeWCut" if gear==0 else "FreeAttack"))
-			while scene.snapshot().striking:
-				await process_frame
-		root.push_input(Touch.contact(0,hub,false),true)
-		await process_frame
-		assert(scene.snapshot().intent==Vector2.ZERO and scene.snapshot().action.ends_with("Stand"))
-		root.push_input(Touch.contact(1,equip,true),true)
-		root.push_input(Touch.contact(1,equip,false),true)
-		await process_frame
-		assert(scene.snapshot().armed==(gear==1))
-	var field = scene.game
-	for sex in [0,1]:
-		field.stamina({"sex":sex,"portrait":sex*1000,"values":[100,100,25],"limits":[100,100,100]})
-		assert(field.portrait==("Male_1" if sex==0 else "Female_1"))
-		assert(field.sprites.textures.has(field.portrait))
-		for flag in [true,false]:
-			field.armed = flag
-			field.striking = false
-			field.step(0.0)
-			var prefix:String = ("" if sex==0 else "Female-")+("MeleeW" if flag else "Free")
-			assert(field.action==prefix+"NormalStand")
-			for suffix in ["Run","Walk","NormalStand",("Cut" if flag else "Attack")]:
-				var clip:Dictionary = field.clips[prefix+suffix]
-				assert(clip.poses.size()==int(clip.count)*8)
-			field.striking = true
-			field.step(0.0)
-			assert(field.action==prefix+("Cut" if flag else "Attack"))
-			field.step(5.0)
-			assert(not field.striking)
-	print("PASS both character sets, all eight directions, action timing and portraits")
-	print("PASS framing, flow, live HTTP assets, eight headings, multitouch, release, two sets")
+	print("PASS framing and flow")
 	quit()
 
 func compare_points(path:String):
@@ -778,7 +696,6 @@ func check_updates_account():
 	check_world_map()
 	check_interruption()
 	check_challenge()
-	check_access()
 	check_revival()
 	check_messages()
 	await check_chat()
@@ -807,7 +724,6 @@ func check_updates_world():
 	check_zones()
 	check_camp()
 	preload("../tests/bottom_bar.gd").run(root,preload("../src/ui/bottom_bar.gd").new())
-	preload("../tests/control_buttons.gd").run(root,preload("../src/ui/view.gd").new(),preload("flow.gd").new())
 	preload("../tests/control_buttons.gd").mock(root,preload("../src/ui/view.gd").new(),
 		preload("../src/infra/network/session.gd"),AidTransport,preload("../tests/social_wire.gd"))
 	check_loot()
@@ -1009,34 +925,6 @@ func compare_roster(path:String):
 	print("PASS role selection ",count)
 	quit()
 
-func compare_validation(path:String):
-	await check_creation()
-	var formatted := preload("../src/ui/rich_text.gd").new()
-	const Rules = preload("validation.gd")
-	var file := FileAccess.open(path,FileAccess.READ)
-	var count := 0
-	while file.get_position()<file.get_length():
-		var row:Dictionary = JSON.parse_string(file.get_line())
-		for bits in 16:
-			assert(Rules.accepts(row.text,bits&1!=0,bits&2!=0,bits&4!=0,bits&8!=0)==row.valid[bits],str(count))
-		assert(Rules.number(row.text)==row.number,str(count))
-		assert(Rules.email(row.text)==row.email,str(count))
-		assert(preload("../src/ui/text_input.gd").normalize(row.text)==row.normalized,str(count))
-		assert(preload("../src/infra/network/driver/group_name.gd").has_word(row.text)==row.word,str(count))
-		assert(formatted.plain("<i>"+row.text+"</i>")==row.plain,str(count))
-		var settings:String = row.text+"|100|300|0|0|0|0|0|0|0|0|0|0|0|1"
-		assert(preload("../src/game/display.gd").load_values(settings,true)[0]==row.volume,str(count))
-		for bits in 4:
-			assert(Rules.standardize(row.text,bits&2!=0,bits&1!=0)==row.forms[bits],str(count))
-		count += 1
-	for value in ["ĐườngMôn","123456","123456789012"]:
-		assert(Rules.name_error(value).is_empty())
-	for value in ["","12345","1234567890123","Tên Lạ","12345!"]:
-		assert(not Rules.name_error(value).is_empty())
-	formatted.free()
-	print("PASS form rules ",count)
-	quit()
-
 class CreationSession:
 	extends "../src/infra/network/driver/session.gd"
 
@@ -1069,43 +957,6 @@ class SwitchSession:
 			requests.append([command,body])
 			return "-11007:::".to_utf8_buffer()
 		return super.request(command,body)
-
-func check_creation():
-	var driver = CreationSession.new()
-	var flow = preload("flow.gd").new()
-	var form = preload("../src/ui/account/login/form.gd").new()
-	var field = preload("../src/game/field.gd").new()
-	field.tables = {"maps":{"6":{"Name":"A"},"7":{"Name":"B"}}}
-	root.add_child(form)
-	root.add_child(field)
-	driver.identity = "12:fixture"
-	driver.replies[40000] = "999:6:7".to_utf8_buffer()
-	assert(await driver.load_villages())
-	assert(driver.requests[0]==[40000,"12:fixture"])
-	var options:Array = field.village_options(driver.villages)
-	assert(options.size()==2 and options[0].id==6)
-	form.display("creation",[],options)
-	flow.observe({"phase":"creation"})
-	form.submit()
-	assert(flow.decide(form.drain()[0])=="invalid" and not flow.issue.is_empty())
-	form.nickname.text = "ĐườngMôn"
-	form.sex.select(1)
-	form.submit()
-	var intent:Dictionary = form.drain()[0]
-	assert(flow.decide(intent)=="create")
-	driver.replies[102] = "-7:2345".to_utf8_buffer()
-	assert(not await driver.create_role(intent))
-	assert(driver.failure.contains("2s"))
-	assert(driver.requests[1]==[102,"12:fixture:1:0:ĐườngMôn$:1:6"])
-	driver.replies[102] = "1:10$0$0$First$5$0$|20$1$0$ĐườngMôn$1$0$".to_utf8_buffer()
-	assert(await driver.create_role(intent) and driver.role_id==20)
-	assert(driver.failure.is_empty())
-	driver.drop()
-	assert(driver.identity.is_empty() and driver.villages.is_empty())
-	form.free()
-	field.free()
-	driver.free()
-	print("PASS creation form, villages, local command 102 and newest role")
 
 func check_regions(folder:String):
 	const Region = preload("../src/infra/content/region.gd")
@@ -2579,10 +2430,6 @@ class SignInTransport:
 		return PackedByteArray()
 
 func check_directory():
-	await preload("../tests/sign_in.gd").run(root,preload("../src/infra/network/session.gd"),
-		SignInTransport,preload("client_dialog.gd"))
-	preload("../tests/server_list.gd").run(root,preload("../src/infra/network/session.gd"),
-		LoginDirectory,preload("../src/ui/account/login/servers.gd"),preload("client_dialog.gd"))
 	var servers = preload("../src/infra/network/driver/directory.gd").new()
 	var codec = preload("../src/infra/network/driver/proto.gd")
 	var rows := []
@@ -3155,55 +3002,6 @@ func check_manifest_delta():
 	assert(Release.missing_maps(all,{},"",[]).is_empty())
 	print("PASS manifest delta, independent IDs, deferred zip, path, size, case and duplicates")
 
-func check_access():
-	var access = preload("access.gd").new()
-	var dialog = preload("../src/ui/account/login/access.gd").new()
-	root.add_child(dialog)
-	dialog.layout(Vector2(1280,720))
-	dialog.open("register")
-	dialog.confirm()
-	assert(dialog.events.pop_front().action=="register")
-	var fields := {"user":"sample01","password":"example","repeat_password":"example","phone":"0123456789","email":"sample@example.org"}
-	assert(access.step("recover",{"user":"sample","email":"a@b.co"}).has("error"))
-	assert(not access.valid_secret("ABCDEFGH") and access.valid_secret("ABCDEFG!"))
-	assert(not access.phone("123") and not access.email("sample@domain"))
-	for action in ["register","recover"]:
-		var challenge:Dictionary = access.step(action,fields)
-		for i in 12:
-			assert(challenge.marked.size()==3 and challenge.text.length()==6 and challenge.seconds==30)
-			dialog.render(challenge)
-			assert(dialog.glyphs.slots.get_child_count()==6)
-			assert(access.step("local",{"answer":" "}).has("error"))
-			dialog._process(30)
-			assert(dialog.events.pop_front().action=="refresh")
-			challenge = access.step("refresh",{})
-		# Answer the last shown challenge: its marked letters in position order.
-		var response := ""
-		for i in 6:
-			if i in challenge.marked:
-				response += challenge.text[i]
-		assert(response.length()==3)
-		assert(access.step("local",{"answer":response}).submit==action)
-		assert(access.step("local",{"answer":response}).is_empty())
-		if action=="register":
-			assert(access.complete({"code":0}).page=="done")
-		else:
-			dialog.render(access.complete({"code":200,"captcha":"sample".md5_text(),"expiry":60}))
-			assert(dialog.seconds==60 and dialog.mode=="email")
-			assert(access.step("email",{"answer":""}).has("error"))
-			assert(access.step("email",{"answer":"wrong"}).has("error"))
-			assert(access.step("email",{"answer":"sample"}).submit=="email")
-			assert(access.complete({"code":200}).page=="replace")
-			assert(access.step("replace",fields).has("error"))
-			fields.password = "Example!"
-			fields.repeat_password = fields.password
-			assert(access.step("replace",fields).submit=="replace")
-			assert(access.complete({"code":200}).page=="done")
-	dialog.cancel()
-	assert(dialog.entries.password.text.is_empty() and access.pending.is_empty())
-	dialog.free()
-	print("PASS account creation, local refresh, recovery codes and password rules")
-
 func check_revival():
 	const Model = preload("../src/infra/network/driver/proto.gd")
 	var driver = preload("../src/infra/network/driver/session.gd").new()
@@ -3324,10 +3122,6 @@ func check_messages():
 	assert(box.edit.text=="long input" and box.edit.max_length==0 and box.edit.placeholder_text=="")
 	box.free()
 	driver.free()
-	var local_box = preload("../src/ui/client_dialog.gd").new()
-	root.add_child(local_box)
-	preload("../tests/client_dialog.gd").check(local_box,preload("client_dialog.gd"))
-	local_box.free()
 	print("PASS confirmation, optional cancel, quantity bounds and nonempty input")
 
 func compare_speech(path:String):
@@ -3635,7 +3429,6 @@ func check_agenda():
 func check_creatures():
 	preload("../tests/monster_effect.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"))
 	preload("../tests/monster_guards.gd").run(root,preload("../src/game/field.gd"),preload("../src/game/spells.gd"))
-	preload("../tests/stance_request.gd").check(root,preload("../src/game/field.gd").new(),preload("../src/infra/network/driver/session.gd").new(),preload("../src/infra/network/driver/proto.gd"),preload("../src/game/actors/stance_request.gd"),preload("../src/infra/network/driver/posture.gd"))
 	var driver = preload("../src/infra/network/driver/session.gd").new()
 	var codec = preload("../src/infra/network/driver/proto.gd")
 	var game = preload("../src/game/field.gd").new()
@@ -4122,7 +3915,6 @@ func check_display():
 	preload("../tests/display_queue.gd").run(preload("../src/game/actors/display_queue.gd").new())
 	preload("../tests/display_queue.gd").audio(root,preload("../src/game/field.gd").new(),preload("../src/infra/services.gd").new())
 	const Preferences = preload("../src/game/display.gd")
-	preload("../tests/system_settings.gd").run(root,preload("../src/ui/settings.gd").new(),Preferences,preload("flow.gd").new())
 	var defaults := Preferences.load_values("",true)
 	assert(Preferences.encode(defaults)=="100|100|300|0|0|0|0|0|0|0|0|0|0|0|1")
 	assert(Preferences.load_values("",false)[14]==3)
@@ -6251,17 +6043,6 @@ func check_packs():
 func check_login_view():
 	preload("../tests/server_switch.gd").run(root,preload("../src/infra/network/session.gd"),
 		SwitchSession,preload("../tests/social_wire.gd"))
-	preload("../tests/play_refusal.gd").run(root,preload("../src/infra/network/session.gd"),SwitchSession,
-		preload("client_dialog.gd"),preload("../src/infra/network/driver/proto.gd"),
-		preload("../tests/server_switch.gd"),preload("../tests/social_wire.gd"))
-	preload("../tests/role_manager.gd").run(root,preload("../src/infra/network/session.gd"),CreationSession,
-		preload("../src/ui/account/login/form.gd"),preload("flow.gd"),preload("../src/infra/network/driver/proto.gd"))
-	var roles = preload("../src/infra/network/session.gd").new()
-	roles.driver.free()
-	roles.driver = CreationSession.new()
-	root.add_child(roles)
-	preload("../tests/role_gate.gd").check(roles,preload("../src/infra/network/driver/proto.gd"),preload("flow.gd").new())
-	roles.free()
 	var form = preload("../src/ui/account/login/form.gd").new()
 	root.add_child(form)
 	form.display("guest",[])
@@ -6282,7 +6063,6 @@ func check_login_view():
 	preload("../tests/role_choices.gd").check(form)
 	preload("../tests/role_frame.gd").check(form)
 	preload("../tests/creation_skin.gd").check(form)
-	preload("../tests/creation_skin.gd").check_validation(form,preload("flow.gd").new(),preload("client_dialog.gd"))
 	preload("../tests/role_selection.gd").check(form,preload("../src/infra/network/driver/roster.gd"))
 	form.free()
 

@@ -1,3 +1,4 @@
+# Luật thao tác theo phase. Phần quyết định nằm ở ktmcore (KtmSession), file này giữ phase và danh sách của khán giả.
 extends RefCounted
 
 const Rules = preload("validation.gd")
@@ -13,12 +14,12 @@ var bridge := KtmSession.new()
 # game hay gọi HTTP ngoài nguồn nội dung. Túi đồ, Nhân vật và Kỹ năng mở tại chỗ
 # từ dữ liệu bot nhận được, chỉ để xem (#237).
 const SPECTATOR_OPS := ["book","inspect_item","agenda","settings","confirm_quit","settings_quit","exit_game",
-	"retry","retry_scene_pack","answer_network","answer_update","open_bag","profile","tree"]
+	"retry","retry_scene_pack","answer_network","answer_update","open_bag","profile","tree","preview_pose"]
 var spectating := false
 var spectator := {}
 
 func config(origin:String) -> Dictionary:
-	return preload("boot/config.gd").read(origin)
+	return preload("config.gd").read(origin)
 
 # The host page names a watch route. Its value is checked by the link.
 func watch(request:Dictionary) -> String:
