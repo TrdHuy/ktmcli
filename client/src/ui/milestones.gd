@@ -175,7 +175,7 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 	clear()
 	has_data = true
 	sheet = textures.get("milestones")
-	if sheet and sheet.get_size()!=Vector2(1024,1520):
+	if sheet and (sheet.get_width()<1024 or sheet.get_height()<1520):   # gói mới nối thêm hình khung hội thoại vào bên phải và dưới
 		sheet = null
 	var level:bool = view.kind==634
 	title.text = "Thưởng cấp" if level else "Tích lũy đăng nhập"

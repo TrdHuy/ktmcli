@@ -94,7 +94,7 @@ func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dic
 			style.texture = Card.region(sheet,Rect2(200,400,128,26) if part=="background" else Rect2(330,400,9,22))
 			progress.add_theme_stylebox_override(part,style)
 	var atlas:Texture2D = textures.get("milestones")
-	if atlas and atlas.get_size()==Vector2(1024,1520):
+	if atlas and atlas.get_width()>=1024 and atlas.get_height()>=1520:
 		effect.texture = Card.region(atlas,Rect2(0,800,80,80))
 	for entry in prizes:
 		var tile := Item.new()

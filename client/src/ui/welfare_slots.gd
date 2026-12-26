@@ -103,7 +103,7 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 	title.visible = not sheet
 	title.text = "Online" if online else "7 ngày"
 	var atlas:Texture2D = textures.get("milestones")
-	if atlas and atlas.get_size()!=Vector2(1024,1520):
+	if atlas and (atlas.get_width()<1024 or atlas.get_height()<1520):
 		atlas = null
 	background.texture = Card.region(atlas,Rect2(0,400,938,170)) if atlas else null
 	background.size.y = 229 if online else 154
