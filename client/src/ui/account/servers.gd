@@ -69,6 +69,7 @@ func open(data:Dictionary) -> void:
 		tab.custom_minimum_size = Vector2(309,90)
 		tab.clip_text = true
 		tab.add_theme_font_size_override("font_size",30)
+		Art.outline(tab)
 		tab.pressed.connect(show_group.bind(i))
 		tabs.add_child(tab)
 		highlight(tab,false)
@@ -121,6 +122,7 @@ func show_recent():
 	background.hide()
 	var title := caption(list,previous.name,Rect2(-234.5,40.5,469,51),30)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Art.outline(title)
 	var box := StyleBoxTexture.new()
 	box.texture = Art.region(sheet,Rect2(284,284,510,70))
 	if box.texture:

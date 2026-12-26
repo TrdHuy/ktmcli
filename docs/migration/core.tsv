@@ -899,6 +899,7 @@ scripts/test_loading_panels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_local_scroll.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_audio.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_mark.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_login_contrast.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_panels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_lua_dialog.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mailbox.gd	M10	ktmcli/tests	TODO	-	-
@@ -1075,6 +1076,7 @@ client/src/infra/network/trace.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
 scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/login_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/loopback_check.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/channel.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/loopback.gd	M10	ktmcli/tests	TODO	-	-

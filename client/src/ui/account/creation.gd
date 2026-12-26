@@ -27,10 +27,9 @@ func _ready():
 	field.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
 	field.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 	field.add_theme_font_size_override("font_size",26)
-	field.add_theme_constant_override("outline_size",5)
-	field.add_theme_color_override("font_outline_color",Color.BLACK)
-	field.add_theme_color_override("font_color",Color.WHITE)
-	field.add_theme_color_override("font_placeholder_color",Color("cfcfcf"))
+	# Tấm bảng tên màu kem, nên chữ phải tối. Unity để chữ trắng viền đen, rất khó đọc (KiemTheMobile#299).
+	field.add_theme_color_override("font_color",Color("2b1608"))
+	field.add_theme_color_override("font_placeholder_color",Color("6d5340"))
 	field.add_theme_color_override("caret_color",Color.BLACK)
 	add_child(field)
 	set_notify_transform(true)
