@@ -613,6 +613,9 @@ func start():
 	await open_content()
 	await enter(35,"trong-game")
 	paced = false
+	# Túi không có thức ăn nên game nhắc "Không tìm thấy thức ăn!" mỗi 5 giây theo đồng hồ máy, như bản Unity. Tắt tự ăn để
+	# câu đó không rơi vào giữa một lần bấm rồi bị đếm là câu trả lời của nút.
+	both(func(feed,_view): feed.connection.driver.preferences.data[1][4] = false)
 	send(Frames.frame(110,Proto.encode("role_data_mini",{1:1,2:18,3:"Bình",4:0,5:1,6:1,7:40,8:970,9:920,10:2,11:100,12:120,15:-1,16:-1,18:-1,19:-1,20:-1,25:1})))
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(5)
