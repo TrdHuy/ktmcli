@@ -31,7 +31,7 @@ Bố cục:
 ```text
 client/
   project.godot  export_presets.cfg
-  app/           điểm vào: main.tscn, main.gd, check.gd. Chỉ gọi vào src/module.gd
+  app/           điểm vào: main.tscn, main.gd. Chỉ gọi vào src/module.gd
   src/
     AGENTS.md  module.gd  contract/  tests/
     client_app.gd        file lắp ráp: dựng và nối các module con
@@ -82,7 +82,7 @@ Quy tắc:
    đặt cạnh script của tính năng.
 7. **Test trong từng module** (`<module>/tests/`), độc lập, mock module con theo contract, chạy bằng script nằm ngoài
    `client/`. Test liên module và test với
-   server thật nằm ở `client/tests/`. Bản export không chứa `tests/` và `app/check.gd`.
+   server thật nằm ở `client/tests/`. Bản export không chứa `tests/`.
 8. **Cha nối anh em bằng file lắp ráp.** Việc dựng và nối các module con nằm trong một file lắp ráp đặt ngay trong folder
    cha (ví dụ `src/client_app.gd`). Đây là nơi duy nhất thấy contract của cả hai module anh em.
    - Module con cần đưa dữ liệu hoặc gọi ra ngoài thì tự khai báo port trong `contract/` của chính nó (lớp `@abstract`),
@@ -117,7 +117,7 @@ get_parent().enter()
 
 ### 2.1 Cổng CI kiến trúc
 
-`scripts/architecture_gate.py` chạy ở mọi PR và push, thay `scripts/boundaries.py`. Nó kiểm:
+`scripts/architecture_gate.py` chạy ở mọi PR, mỗi khi PR có commit mới. Nó kiểm:
 
 1. Tham chiếu theo quy tắc 1, 2, 9 trên mọi file `.gd`, `.tscn`, `.tres`, `.gdshader` của `client/`.
 2. Mỗi folder trong `src/` và `libs/<tên>/src/` (trừ `contract/`, `tests/` và folder không có code) có `AGENTS.md`, `module.gd`, `contract/`, `tests/`.
@@ -135,8 +135,8 @@ nhánh tích hợp vào `master` chỉ ready khi danh sách rỗng.
 ### 2.2 Trong lúc chuyển đổi
 
 Mã hiện tại chưa theo bố cục trên. Cho tới khi một phần được dời, phần đó nằm trong danh sách vi phạm; mã mới phải đúng
-kiến trúc này. Các mục bên dưới còn gọi tên folder cũ: `app/flow` là `src/flow`, `main` và `check` là file trong `app/`
-và phần lắp ráp `src/client_app.gd`.
+kiến trúc này. Các mục bên dưới còn gọi tên folder cũ: `app/flow` là `src/flow`, `main` là file trong `app/`
+và phần lắp ráp `src/client_app.gd`, `check` nay là 15 bài `scripts/test_*_checks.gd`.
 
 ## 3. Agent theo module và quy trình đổi contract
 
