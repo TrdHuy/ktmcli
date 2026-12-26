@@ -40,14 +40,15 @@ func add(parent:Node,at:Vector2) -> Button:
 	parent.add_child(button)
 	return button
 
-# Cỡ lớn nhất của nút từ lúc này tới khi về yên.
-func peak(node:Control) -> float:
-	var most := 0.0
-	var start := Time.get_ticks_msec()
-	while Time.get_ticks_msec()-start<400:
-		most = maxf(most,size_of(node))
-		await process_frame
-	check(size_of(node)==1,"nút không về cỡ thật")
+# Cỡ lớn nhất của nút từ lúc này tới khi về yên. Tự bước 1/60 giây để máy chậm không nhảy qua đỉnh nảy.
+func peak(button:BaseButton) -> float:
+	var most := size_of(button)
+	if button.has_meta("settling"):
+		var tween:Tween = button.get_meta("settling")
+		while tween.is_valid() and tween.custom_step(1.0/60):
+			most = maxf(most,size_of(button))
+	await process_frame
+	check(size_of(button)==1,"nút không về cỡ thật")
 	return most
 
 func run():
