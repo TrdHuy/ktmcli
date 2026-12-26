@@ -4,6 +4,7 @@ const Art = preload("controls.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 
 var styled := false
+var picked:Texture2D
 var intros := []
 var sheets := []
 var model := preload("role_intro.gd").new()
@@ -22,15 +23,7 @@ func _ready():
 		var button := Button.new()
 		button.size = custom_minimum_size
 		add_child(button)
-		# Khung "đang chọn" chỉ có viền vàng, giữa trong suốt. Giữ tấm nền xanh phía sau để chữ không nằm trên trời mây.
-		var base := TextureRect.new()
-		base.show_behind_parent = true
-		base.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		base.hide()
-		button.add_child(base)
-		button.toggled.connect(base.set_visible)
+		button.draw.connect(mark.bind(button))
 		var fields := []
 		for key in ["Tên:","Cấp:","Phái:"]:
 			var field := caption(button,70,70)
@@ -41,7 +34,7 @@ func _ready():
 			field.add_theme_font_size_override("font_size",24)
 			field.hide()
 			fields.append(field)
-		slots.append({"button":button,"base":base,"fields":fields,"title":caption(button,12,142),
+		slots.append({"button":button,"fields":fields,"title":caption(button,12,142),
 			"level":caption(button,156,40),"school":caption(button,198,108)})
 
 func caption(button:Button,x:int,width:int) -> Label:
@@ -55,13 +48,18 @@ func caption(button:Button,x:int,width:int) -> Label:
 	button.add_child(label)
 	return label
 
+# Khung "đang chọn" chỉ có viền vàng, giữa trong suốt. Vẽ nó đè lên tấm nền xanh, để chữ không nằm trên trời mây.
+func mark(button:Button):
+	if picked and button.button_pressed:
+		button.draw_texture_rect(picked,Rect2(Vector2.ZERO,button.size),false)
+
 func skin(skins:Dictionary):
 	if not styled and skins.is_empty():
 		return
 	styled = skins.has_all(["slot","picked"])
+	picked = skins.picked if styled else null
 	for slot in slots:
 		var button:Button = slot.button
-		slot.base.texture = skins.slot if styled else null
 		for style in ["normal","hover","pressed","hover_pressed","focus"]:
 			if not styled:
 				button.remove_theme_stylebox_override(style)
@@ -69,7 +67,7 @@ func skin(skins:Dictionary):
 				button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
 			else:
 				var image := StyleBoxTexture.new()
-				image.texture = skins.picked if style.ends_with("pressed") else skins.slot
+				image.texture = skins.slot
 				button.add_theme_stylebox_override(style,image)
 		if styled:
 			button.add_theme_font_size_override("font_size",30)

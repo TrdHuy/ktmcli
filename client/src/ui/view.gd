@@ -359,7 +359,7 @@ func layout(view:Vector2,margin:=0.0):
 	# Thẻ Đăng ký và Quên mật khẩu mở trên cùng hình nền, thay chỗ ô đăng nhập.
 	var covered:bool = access.visible and access.covering()
 	form.modulate.a = 0.0 if covered else 1.0
-	hint.modulate.a = form.modulate.a
+	hint.modulate.a = 0.0 if covered and hint.text else 1.0
 	login_scene.size = view
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)

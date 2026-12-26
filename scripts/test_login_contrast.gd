@@ -132,14 +132,10 @@ func roster():
 	picker.skin({"slot":slot,"picked":picked})
 	picker.show()
 	picker.display([{"name":"An","level":1},{"name":"Bình","level":2}],{})
-	var bases := []
-	for i in 2:
-		bases.append(picker.slots[i].button.get_children().filter(func(node): return node is TextureRect and node.show_behind_parent))
-	check(bases.all(func(list): return list.size()==1 and list[0].texture==slot),"khung đang chọn không có tấm nền phía sau")
-	if bases[0] and bases[1]:
-		check(bases[0][0].visible and not bases[1][0].visible,"chỉ khung đang chọn cần thêm tấm nền")
-		picker.select(1)
-		check(bases[1][0].visible and not bases[0][0].visible,"tấm nền không theo nhân vật vừa chọn")
+	# Hình "đang chọn" trong suốt ở giữa, nên tấm nền của khung phải còn ở mọi trạng thái.
+	for state in ["normal","pressed","hover_pressed"]:
+		check(picker.slots[0].button.get_theme_stylebox(state).texture==slot,"khung nhân vật (%s) mất tấm nền"%state)
+	check(picker.get("picked")==picked,"khung đang chọn mất viền vàng")
 	# Bảng tên màu kem của màn tạo nhân vật.
 	var field:LineEdit = form.form.creation.field
 	for key in ["font_color","font_placeholder_color"]:

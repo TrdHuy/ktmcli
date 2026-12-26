@@ -19,8 +19,8 @@ func _init():
 	for key in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
 		add_theme_color_override(key,LABEL)
 	var gap := preload("controls.gd").plate(70)
-	# Vùng bấm giữ cỡ của prefab, nền tối chỉ dài tới hết chữ.
-	gap.expand_margin_right = -30
+	gap.content_margin_right = 0
+	gap.expand_margin_right = 12
 	for key in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 		add_theme_stylebox_override(key,gap)
 	toggled.connect(func(_on): queue_redraw())
