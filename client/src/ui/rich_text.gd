@@ -6,6 +6,10 @@ var links := RegEx.create_from_string('(?s)<link="([^"]+)">(.*?)</link>')
 var tags := RegEx.create_from_string("<[a-zA-Z/].*?>")
 var tint := RegEx.create_from_string('^<color=#([0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)>')
 
+# Biểu tượng chat (KiemTheMobile#307): thẻ <sprite=N> vẽ hình thứ N. Để trống thì thẻ bị xóa như mọi thẻ khác.
+var icons := []
+var icon_tag := RegEx.create_from_string("^<sprite=([0-9]{1,3})>$")
+
 func plain(raw:String) -> String:
 	return tags.sub(raw,"",true)
 
@@ -31,12 +35,20 @@ func spans(raw:String) -> Array:
 			var found := paint_tag.search(word)
 			var code := found.get_string(1) if found else ""
 			stack.append(Color(code) if code.begins_with("#") else NAMED.get(code,stack.back()))
+		else:
+			var icon := icon_tag.search(word)
+			if icon and icon.get_string(1).to_int()<icons.size():
+				rows.append([icons[icon.get_string(1).to_int()],null])
 	if start<raw.length():
 		rows.append([raw.substr(start),stack.back()])
 	return rows
 
 func paint(raw:String):
 	for part in spans(raw):
+		if part[0] is Texture2D:
+			# TextMesh Pro cho hình cao bằng phần chữ trên đường gốc.
+			add_image(part[0],0,roundi(get_theme_font("normal_font").get_ascent(get_theme_font_size("normal_font_size"))))
+			continue
 		if part[1] is Color:
 			push_color(part[1])
 		add_text(part[0])
