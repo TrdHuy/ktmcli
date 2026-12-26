@@ -152,8 +152,10 @@ func collect():
 	for panel in FORGES:
 		for event in state.nodes()[panel].drain():
 			if state.playing():
-				event.erase("op")
-				emit(panel+"_item",event)
+				# event có khi chính là intent của nút trên thẻ món, nút đó còn bấm lại được.
+				var data:Dictionary = event.duplicate()
+				data.erase("op")
+				emit(panel+"_item",data)
 	if state.playing() and not state.watching:
 		for event in view.quick_items.drain():
 			emit("quick_item",event)
