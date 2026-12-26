@@ -288,7 +288,7 @@ func apply(data:Dictionary,me:int,schools:Dictionary,portraits:Dictionary,textur
 	if data.id!=group:
 		clear()
 	group = data.id
-	if group<=0:
+	if group==-1:
 		return
 	var sort_leader:bool = leader!=-1 and leader!=data.leader
 	leader = data.leader

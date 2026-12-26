@@ -90,6 +90,13 @@ static func check(ui,team,model):
 	team.ingest(50025,PackedByteArray(),9)
 	ui.receive(team.snapshot())
 	assert(mini.rows.is_empty() and ui.mini_active(0,false) and mini.manage.visible)
+	# Máy chủ đánh số đội từ 0, đội đầu tiên sau khi khởi động mang mã 0.
+	team.ingest(50018,model.encode("team_info",{1:0,2:75,3:[leader,player]}),9)
+	ui.receive(team.snapshot(),schools,portraits,textures)
+	assert(mini.rows.size()==2 and mini.rows[75].star.visible)
+	team.ingest(50025,PackedByteArray(),9)
+	ui.receive(team.snapshot())
+	assert(mini.rows.is_empty())
 	ui.reset()
 	assert(not ui.mini_active(0,false) and mini.quests.button_pressed and mini.shift==0)
 	print("PASS mini frame tabs, slide, board interruption, and reset")
