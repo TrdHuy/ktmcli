@@ -5,6 +5,7 @@ var panel := Panel.new()
 var rows = preload("mail_rows.gd").new()
 const ItemBox = preload("item_box.gd")
 const Markup = preload("markup.gd")
+const Family = preload("family.gd")
 var subject := Label.new()
 var sender := Label.new()
 var message := RichTextLabel.new()
@@ -17,15 +18,20 @@ var claim := Button.new()
 var remove := Button.new()
 var selected := 0
 var events := []
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng bảng vẽ bằng code.
+var window:Control
 
 func button(node:Button,caption:String,point:Vector2,action:String):
 	panel.add_child(node)
 	node.position = point
 	node.size = Vector2(150,50)
 	node.text = caption
-	node.pressed.connect(func():
-		if panel.visible and selected and not node.disabled:
-			events.append({"op":"mail","action":action,"id":selected}))
+	node.pressed.connect(ask.bind(action))
+
+func ask(action:String):
+	var node := claim if action=="claim" else remove
+	if panel.visible and selected and not node.disabled:
+		events.append({"op":"mail","action":action,"id":selected})
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -73,8 +79,37 @@ func _ready():
 	button(claim,"Nhận tất cả",Vector2(320,408),"claim")
 	button(remove,"Xóa thư",Vector2(630,408),"delete")
 
+# Đổi sang khung dựng từ prefab. Danh sách và chữ cũ thôi hiện, chỉ giữ trạng thái.
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("mail_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Hộp Thư trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	for node in panel.get_children():
+		node.hide()
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	window.seat_message(message)
+	window.seat_goods(attachments,slots)
+	claim = window.press(window.CLAIM)
+	claim.pressed.connect(ask.bind("claim"))
+	remove = window.press(window.REMOVE)
+	remove.pressed.connect(ask.bind("delete"))
+	window.press(window.CLOSE).pressed.connect(dismiss)
+	window.picked.connect(func(id): read(id,rows.entries[id].card))
+	clear_detail()
+	if size:
+		layout(size)
+
 func layout(view:Vector2):
 	size = view
+	if window:
+		panel.size = view
+		window.layout(view)
 	panel.position = (view-panel.size)/2
 
 func read(id:int,card:Button):
@@ -85,6 +120,7 @@ func dismiss():
 	panel.hide()
 	selected = 0
 	rows.display([],0)
+	show_rows([])
 	clear_detail()
 
 func receive(state:Dictionary):
@@ -95,6 +131,8 @@ func receive(state:Dictionary):
 		if not state.open:
 			return
 		rows.scroll_vertical = 0
+		if window:
+			window.scroller(window.LIST).scroll_vertical = 0
 		panel.show()
 	selected = 0 if opening and not state.get("detail",true) else state.selected
 	for row in state.letters:
@@ -102,6 +140,7 @@ func receive(state:Dictionary):
 			var entry:Dictionary = rows.make_entry(row[1])
 			entry.card.pressed.connect(read.bind(row[1],entry.card))
 	rows.display(state.letters,selected)
+	show_rows(state.letters)
 	clear_detail()
 	# Rebuilding the list restores its highlight, but only a read or
 	# attachment reply populates the detail pane again.
@@ -113,15 +152,27 @@ func receive(state:Dictionary):
 		subject.text = row[11]
 		sender.text = "Người gửi: "+row[3]
 		message.text = Markup.colors(row[12])
-		message.scroll_to_line(0)
 		remove.disabled = false
-		message.size.y = 114 if row[10]==1 else 252
+		if not window:
+			message.scroll_to_line(0)
+			message.size.y = 114 if row[10]==1 else 252
 		if row[10]==1:
 			funds.text = state.get("money","")
 			claim.disabled = row[13]<=0 and row[14]<=0 and not row[15]
 			for goods in state.get("attachments",[]):
 				add_attachment(goods)
+		if window:
+			var paid:bool = row[10]==1
+			window.show_letter(row[11],row[3],Family.money(row[13]) if paid else "",Family.money(row[14]) if paid else "")
 		break
+
+# Danh sách thư trên khung mới lấy từ các dòng đã dựng của mail_rows.gd để ngày giờ chỉ đọc một lần.
+func show_rows(letters:Array):
+	if not window:
+		return
+	window.show_letters(letters.map(func(row):
+		var entry:Dictionary = rows.entries[row[1]]
+		return {"id":row[1],"title":row[11],"sender":row[3],"date":entry.date.text.trim_suffix(" -"),"clock":entry.clock.text,"read":row[8]==1}),selected)
 
 func clear_detail():
 	subject.text = ""
@@ -135,9 +186,11 @@ func clear_detail():
 	attachments.hide()
 	claim.disabled = true
 	remove.disabled = true
+	if window:
+		window.show_letter("","","","")
 
 func add_attachment(goods:Dictionary):
-	var cell := ItemBox.new()
+	var cell:ItemBox = window.make_item() if window else ItemBox.new()
 	slots.add_child(cell)
 	cell.display(goods,textures,false)
 	cell.tooltip_text = "%s × %d"%[goods.name,goods.count]

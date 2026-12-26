@@ -108,6 +108,8 @@ Bảng cộng điểm tiềm năng mở từ bảng Nhân Vật dùng khung này
 
 Bảng Nhiệm Vụ dùng `client/src/ui/quest_window.gd`: nhánh chính có hơn 400 nhiệm vụ nên chỉ dựng đủ số dòng phủ khung nhìn rồi dùng lại khi cuộn. `item_slot.gd` là ô vật phẩm chung cho các bảng dựng từ prefab. Test bằng `scripts/test_quest_window.gd`, chụp bằng `--panel=nhiem-vu`.
 
+Bảng Hộp Thư dùng `client/src/ui/mail_window.gd`. Test bằng `scripts/test_mail_window.gd`, chụp bằng `--panel=hop-thu`.
+
 Kỳ Trân Các dùng khung này qua `client/src/ui/token_window.gd`: hàng tab, lưới món và gói nạp là các bản sao của mẫu trong phần `hold`, `stamp()` nhân bản và `stack()` xếp lại tên, giá khi tên dài hai dòng. Chụp bằng `scripts/shop_panel_capture.gd`, test bằng `scripts/test_token_window.gd`.
 
 Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.
