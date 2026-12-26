@@ -24,3 +24,15 @@ static func read(source:String,base:Color) -> Array:
 	if offset<source.length():
 		result.append([source.substr(offset),stack[-1]])
 	return result
+
+static func plain(source:String) -> String:
+	return "".join(read(source,Color.WHITE).map(func(part): return part[0]))
+
+# Draws one line centred on `at.x`, baseline at `at.y`.
+static func draw(canvas:CanvasItem,font:Font,parts:Array,at:Vector2,pixels:int,rim_width:int,rim:Color):
+	var widths := parts.map(func(part): return font.get_string_size(part[0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x)
+	at.x -= widths.reduce(func(sum,width): return sum+width,0.0)/2
+	for i in parts.size():
+		canvas.draw_string_outline(font,at,parts[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,rim_width,rim)
+		canvas.draw_string(font,at,parts[i][0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,parts[i][1])
+		at.x += widths[i]

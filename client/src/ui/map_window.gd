@@ -2,6 +2,7 @@ extends "prefab_view.gd"
 # Khung Bản Đồ theo prefab UILocalMap: tiêu đề, bốn tab, vùng nhập tọa độ, dòng vị trí. File này chỉ biết tên node và mẫu
 # vẽ. Hình bản đồ và thao tác nằm ở local_map.gd, world_map.gd; danh sách bên phải ở locations.gd.
 
+const Spans = preload("name_spans.gd")
 const CLOSE := "Frame/Button Close"
 const PLACE := "Frame/Location Text"
 const TABS := "Frame/Tab Panel"
@@ -102,9 +103,9 @@ func label(board:Control,text:Dictionary,top:Vector2,title:String,factor:float):
 	var font := font_of(text.get("style",[]))
 	if not font:
 		font = ThemeDB.fallback_font
+	var parts := Spans.read(title,shade(text.color))
 	if "upper" in text.get("style",[]):
-		title = title.to_upper()
+		for part in parts:
+			part[0] = part[0].to_upper()
 	var pixels := maxi(8,roundi(letter_size(text)*factor))
-	var from := top+Vector2(-font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x/2,font.get_ascent(pixels))
-	board.draw_string_outline(font,from,title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,maxi(2,roundi(pixels*RIM_SIZE)),RIM)
-	board.draw_string(font,from,title,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,shade(text.color))
+	Spans.draw(board,font,parts,top+Vector2(0,font.get_ascent(pixels)),pixels,maxi(2,roundi(pixels*RIM_SIZE)),RIM)
