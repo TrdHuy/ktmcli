@@ -3,6 +3,7 @@ extends Control
 const Item = preload("item_box.gd")
 const Card = preload("recharge_card.gd")
 const Menu = preload("recharge.gd")
+const Markup = preload("markup.gd")
 
 var cells := []
 var selected := -1
@@ -14,7 +15,7 @@ var grid := Control.new()
 var banner := TextureRect.new()
 var side := TextureRect.new()
 var lock := TextureRect.new()
-var slogan := Label.new()
+var slogan := RichTextLabel.new()
 var remaining := Label.new()
 var credit := Label.new()
 var day := Label.new()
@@ -49,8 +50,18 @@ func _ready():
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.mouse_filter = MOUSE_FILTER_IGNORE
 	label(Label.new(),Rect2(0,1,666,28),"Phúc Lợi Thẻ Tháng",21)
-	label(slogan,Rect2(0,27,666,41),"")
+	add_child(slogan)
+	slogan.position = Vector2(0,27)
+	slogan.size = Vector2(666,41)
+	slogan.bbcode_enabled = true
+	slogan.scroll_active = false
 	slogan.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	slogan.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	slogan.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	slogan.add_theme_font_size_override("normal_font_size",16)
+	slogan.add_theme_constant_override("outline_size",3)
+	slogan.add_theme_color_override("font_outline_color",Color.BLACK)
+	slogan.mouse_filter = MOUSE_FILTER_IGNORE
 	label(remaining,Rect2(0,68,666,25),"")
 	label(Label.new(),Rect2(657,101,198,24),"Phần Thưởng",18)
 	label(day,Rect2(657,125,198,22),"")
@@ -178,7 +189,7 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 	apply(stamp,Rect2(719,266,74,61),Rect2(0,312,134,110))
 	stamp.hide()
 	credit.text = Menu.money(view.credit)+("" if sheet else " đồng khóa")
-	slogan.text = view.slogan if view.slogan else ""
+	slogan.text = Markup.colors(view.slogan if view.slogan else "")
 	remaining.text = "Số ngày còn lại: %d"%view.remaining
 	glow.atlas = sheet
 	for row in view.rows:

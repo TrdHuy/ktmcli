@@ -2,20 +2,22 @@ extends ScrollContainer
 
 const WIDTH := 52
 const EDGE := 42
-var row := HBoxContainer.new()
+const HEIGHT := 61
+var row := GridContainer.new()
 var slots := []
 
 func _ready():
 	vertical_scroll_mode = SCROLL_MODE_DISABLED
 	horizontal_scroll_mode = SCROLL_MODE_SHOW_NEVER
 	follow_focus = false
-	row.add_theme_constant_override("separation",0)
+	row.add_theme_constant_override("h_separation",0)
+	row.add_theme_constant_override("v_separation",0)
 	add_child(row)
 	hide()
 
 func make_slot() -> Dictionary:
 	var box := Control.new()
-	box.custom_minimum_size = Vector2(WIDTH,61)
+	box.custom_minimum_size = Vector2(WIDTH,HEIGHT)
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(box)
 	var button := Button.new()
@@ -41,8 +43,13 @@ func make_slot() -> Dictionary:
 func refresh(entries:Array,sheet:Texture2D,margin:float,view_width:float) -> Array:
 	var added := []
 	visible = not entries.is_empty()
-	position = Vector2(margin+342,48)
-	size = Vector2(maxf(WIDTH,view_width/2-124-position.x),61)
+	# Màn hẹp chỉ còn chỗ cho vài ô trước bản đồ nhỏ. Không đủ thì xếp hai hàng, vẫn nằm trên khung mục tiêu.
+	var room := maxf(WIDTH,view_width/2-124-margin-342)
+	var fit := floori(room/WIDTH)
+	var lines := 2 if entries.size()>fit else 1
+	row.columns = maxi(fit,ceili(entries.size()/2.0))
+	position = Vector2(margin+342,48 if lines==1 else 0)
+	size = Vector2(room,HEIGHT*lines)
 	while slots.size()>entries.size():
 		var slot:Dictionary = slots.pop_back()
 		row.remove_child(slot.box)

@@ -10,6 +10,8 @@ const Frames = preload("res://tests/social_wire.gd")
 const TASK := ("<color=#00ff2a>Nhiệm Vụ :</color>Bái kiến<br><br><color=#00ff2a>Bạch Thu Lâm:</color>Ngươi đến rồi."
 	+"<br><br><color=#ff0000>Mục Tiêu :</color>Gặp [Bạch Thu Lâm]")
 
+const SLOGAN := "30 ngày có thể tích lũy hoàn trả <color=yellow>15.000 Đồng Khóa</color> và rất nhiều phần quá giá trị"
+
 func _initialize():
 	verify.call_deferred()
 
@@ -51,6 +53,19 @@ func verify():
 	box.present({1:4,2:0,3:"Thông báo",4:"Ít hơn < 200 ký tự [b]",5:["0"]})
 	assert(box.content.visible and not box.rich.visible and box.content.text=="Ít hơn < 200 ký tự [b]","plain prompt")
 	box.free()
+
+	# CardMonthManager.cs: câu giới thiệu Thẻ tháng.
+	driver.role_id = 7
+	driver.welfare.request({"action":"open","kind":850},7)
+	driver.ingest(Frames.frame(850,Codec.encode("yue_ka_data",{1:false,2:1,3:"0",4:0,5:{1:[{1:1,2:"37,5"}]},7:SLOGAN})))
+	var month = preload("res://src/ui/monthly.gd").new()
+	root.add_child(month)
+	var view:Dictionary = driver.welfare.snapshot()
+	month.display(view,{},{},{})
+	var line:String = month.slogan.get_parsed_text() if month.slogan is RichTextLabel else month.slogan.text
+	assert(line=="30 ngày có thể tích lũy hoàn trả 15.000 Đồng Khóa và rất nhiều phần quá giá trị",line)
+	assert(month.slogan.text.contains("[color=yellow]15.000 Đồng Khóa[/color]"),"slogan color")
+	month.free()
 	driver.free()
 
 	# Quy tắc của TextMesh Pro.
