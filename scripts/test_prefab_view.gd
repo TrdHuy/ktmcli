@@ -37,6 +37,8 @@ func panel() -> Dictionary:
 			{"header":"Frame/Two","content":"Frame/Page 2","off":"art/off","on":"art/on"}],
 		"children":[
 			{"name":"Close","rect":[540,25,20,30],"anchor":[1,0,1,0],"image":{"sprite":"art/edge","sliced":true,"color":WHITE},"button":{"tint":tint("Frame/Close")}},
+			{"name":"Send","rect":[10,140,60,30],"image":{"sprite":"art/off","color":WHITE},
+				"button":{"swap":{"target":"Frame/Send","normal":"art/on","disabled":"art/off"}}},
 			{"name":"Title","rect":[100,10,300,20],"text":text("Tiêu đề",{"style":["upper"]})},
 			{"name":"Hint","rect":[100,40,300,50],"text":text("Một hai",{"runs":[["Một",[1,0,0,1]],[" hai",WHITE]]})},
 			{"name":"Bar","rect":[10,100,200,20],"slider":{"fill":"Frame/Bar/Fill","value":1.0},
@@ -158,6 +160,11 @@ func states():
 	check(view.at("Frame/Close").self_modulate==Color(0.5,0.5,0.5,1),"pressed tint")
 	close.button_up.emit()
 	check(view.at("Frame/Close").self_modulate==Color.WHITE,"released tint")
+	check(view.at("Frame/Send").texture.region==Rect2(20,0,10,10),"button art comes from its state, not from the prefab picture")
+	view.enable("Frame/Send",false)
+	check(view.at("Frame/Send").texture.region==Rect2(30,0,10,10) and view.press("Frame/Send").disabled,"locked button art")
+	view.enable("Frame/Send",true)
+	check(view.at("Frame/Send").texture.region==Rect2(20,0,10,10),"unlocked button art")
 	# Chạm thật: hình trong nút nhường cho nút, nền chặn chạm xuống phía dưới.
 	view.layout(Vector2(root.size))
 	await process_frame

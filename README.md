@@ -104,6 +104,8 @@ Bảng Bản Đồ dùng khung này qua `client/src/ui/map_window.gd`. Hình b�
 
 Thêm `--old` để chụp giao diện khi gói chưa có bố cục. Nguồn nội dung cần có thêm gói `regions`.
 
+Bảng cộng điểm tiềm năng mở từ bảng Nhân Vật dùng khung này qua `client/src/ui/allocation_window.gd`, test bằng `scripts/test_allocation_window.gd`. Chụp bằng `scripts/window_capture.gd --panel=tiem-nang`, tham số khác như `role_panel_capture.gd`.
+
 Kỳ Trân Các dùng khung này qua `client/src/ui/token_window.gd`: hàng tab, lưới món và gói nạp là các bản sao của mẫu trong phần `hold`, `stamp()` nhân bản và `stack()` xếp lại tên, giá khi tên dài hai dòng. Chụp bằng `scripts/shop_panel_capture.gd`, test bằng `scripts/test_token_window.gd`.
 
 Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.

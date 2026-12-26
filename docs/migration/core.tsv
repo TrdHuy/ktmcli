@@ -547,6 +547,7 @@ client/src/ui/admin_sheet.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/U
 client/src/ui/advertise_item.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Items.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AdvertiseItem/UIAdvertiseItem.cs
 client/src/ui/agenda.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs
 client/src/ui/allocation.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleRemainPoint.cs
+client/src/ui/allocation_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/atlas_image.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/SpriteFromAssetBundle.cs
 client/src/ui/auto_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoFarm/UIAutoFight_AutoFarmTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPK/UIAutoFight_AutoPKTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPickUpItemTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/UIAutoFight.cs
 client/src/ui/bag.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Item.cs
@@ -739,8 +740,10 @@ scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/map_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/prefab_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/shop_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/window_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
@@ -953,6 +956,7 @@ scripts/test_role_canvas.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_allocation_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_rounds.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_runtime_boundaries.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_saved_account.gd	M10	ktmcli/tests	TODO	-	-

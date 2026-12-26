@@ -59,6 +59,11 @@ PANELS = {
                "UIRoleInfo_AttributesTab_PropertyInfo"),
         skip={"UIAnimatedImage": "hiệu ứng cường hóa của ô vật phẩm đã có trong bag_effects.png"},
     ),
+    "role_points": Panel(
+        UI + "MainGame/RoleInfo/UIRoleRemainPoint.prefab",
+        logic=("UIRoleRemainPoint", "UIHoverableObject"),
+        skip={"thẻ chữ <b>": "dấu + và - trong lời hướng dẫn đã khác màu", "thẻ chữ </b>": "như trên"},
+    ),
     # Hình bản đồ, điểm đánh dấu và danh sách địa điểm do local_map.gd, world_map.gd, locations.gd vẽ theo mẫu.
     "local_map": Panel(
         UI + "MainGame/UILocalMap.prefab",

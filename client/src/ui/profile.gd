@@ -122,7 +122,8 @@ func change_set():
 	events.append({"op":"swap_set"})
 
 # Đổi sang khung dựng từ prefab. Bốn tab, trang bị và phần đầu bảng đều hiện theo Unity.
-func dress(layout:Dictionary):
+# points là bố cục của bảng cộng điểm tiềm năng, mở từ khung này.
+func dress(layout:Dictionary,points_layout:={}):
 	if window or layout.is_empty():
 		return
 	var next := preload("role_window.gd").new()
@@ -166,7 +167,8 @@ func dress(layout:Dictionary):
 	var surface := StyleBoxFlat.new()
 	surface.bg_color = Color("201e1c")
 	allocation.add_theme_stylebox_override("panel",surface)
-	allocation.visibility_changed.connect(func(): veil.visible = allocation.visible)
+	allocation.dress(points_layout)                          # khung mới tự có nền tối phủ cả màn hình
+	allocation.visibility_changed.connect(func(): veil.visible = allocation.visible and not allocation.window)
 	allocation.move_to_front()
 	panel.hidden.connect(home)
 	home()
@@ -204,7 +206,7 @@ func layout(view:Vector2):
 	panel.position = Vector2.ZERO
 	panel.size = view
 	window.layout(view)
-	allocation.position = (view-allocation.size)/2
+	allocation.layout(view)
 
 # Chế độ khán giả: xem trang bị, chỉ số, tiềm năng, danh hiệu, danh vọng; không đổi gì.
 func read_only():

@@ -662,7 +662,7 @@ func set_riding(riding:bool):
 	mount.text = "" if mount.icon else mount.tooltip_text
 
 func open(textures:Dictionary,panels:={}):
-	profile.dress(panels.get("role_info",{}))
+	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))
 	cover.textures = textures
