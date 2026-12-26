@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Markup = preload("markup.gd")
 var panel := Panel.new()
 var title := Label.new()
 var content := Label.new()
@@ -52,12 +53,15 @@ static func integer(text:String) -> bool:
 		return false
 	return trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
-# Local notices supply ordered literal spans, never markup from a player.
+# Local notices supply ordered literal spans, never markup from a player. Server prompts may carry tags.
 func highlight(parts:Array):
 	rich.clear()
-	rich.visible = not parts.is_empty()
+	var tagged := parts.is_empty() and Markup.tags.search(content.text)!=null
+	rich.visible = tagged or not parts.is_empty()
 	content.visible = not rich.visible
-	if not rich.visible:
+	if tagged:
+		rich.append_text(Markup.colors(content.text))
+	if parts.is_empty():
 		return
 	var offset := 0
 	for pair in parts:

@@ -50,7 +50,7 @@ func description(parent:Control,rect:Rect2,text:String,points:int,justify:=false
 	var label := RichTextLabel.new()
 	label.bbcode_enabled = true
 	label.scroll_active = false
-	label.text = Markup.colors(text).replace("<u>","[u]").replace("</u>","[/u]")
+	label.text = Markup.colors(text)
 	label.add_theme_font_size_override("normal_font_size",points)
 	# Approximate the centered underlay of the assignment prefab's SDF material.
 	if parent==frame:

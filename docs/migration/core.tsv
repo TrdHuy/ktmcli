@@ -1091,5 +1091,6 @@ scripts/test_interface_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_population_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
