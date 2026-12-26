@@ -22,6 +22,7 @@ static func check_duel(sender,Session):
 	# A role-entry reply can share the receive buffer with other packets.
 	# Before PlayGame the duel handlers ignore them.
 	sender.active = false
+	sender.entered = false
 	sender.ingest(frame(106,"9".to_utf8_buffer())+frame(50036,"75:An".to_utf8_buffer())+
 		frame(50034,"75:An".to_utf8_buffer())+frame(50053,"75:An".to_utf8_buffer()),106)
 	assert(sender.duel.opponent==-1 and not sender.duel.hostile and not sender.prompts and not sender.tips)

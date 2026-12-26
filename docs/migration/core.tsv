@@ -1029,6 +1029,7 @@ client/src/ui/panel_trace.gd	M10	ktmcli/ui	TODO	-	-
 scripts/client_field.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_client_app.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_confirm_flow.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_entry_frames.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_press_flow.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_flow_rules.gd	M10	ktmcli/tests	TODO	-	-
 client/src/infra/content/contract/library.gd	M10	ktmcli/infra	TODO	-	-
