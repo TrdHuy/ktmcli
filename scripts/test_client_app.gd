@@ -820,13 +820,15 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(left[i],right[i],where+"/"+(script.resource_path.get_file().get_basename() if script else right[i].get_class())+"[%d]"%i,out)
 
 # Mốc so: chờ hai cây nút giống nhau, tối đa một giây rưỡi, rồi chụp.
-func settle(name:String):
+# apart: các nút client mới cố ý làm khác bản cũ ở mốc này.
+func settle(name:String,apart:=[]):
 	label = name
 	var out := []
 	for i in 30:
 		await run()
 		out = []
 		differences(views[0].layers,views[1].layers,"",out)
+		out = out.filter(func(text): return not apart.any(func(part): return part in text.get_slice(":",0)))
 		if i>=2 and out.is_empty():
 			break
 	for text in out:
@@ -1417,19 +1419,24 @@ func check_death():
 	await settle("song-lai")
 	check(not views[1].revival.visible,"sống lại thì đóng")
 
+# Bản cũ để HUD về cấp 1 và ẩn bản đồ nhỏ khi mất kết nối. Client mới giữ số liệu cuối như Unity.
+const KEPT := ["radar[0]","overlay[1]"]
+
 func check_lost():
 	label = "mất kết nối"
 	await each_event([{"op":"settings"}])
+	var level:int = views[1].hud.meters.level
 	phase("disconnected")
-	await settle("mat-ket-noi")
+	await settle("mat-ket-noi",KEPT)
+	check(views[1].hud.meters.connected and views[1].hud.meters.level==level and views[1].radar.visible,"mất kết nối thì giữ HUD")
 	both(func(_feed,view): view.offline.events.append({"op":"reconnect"}))
 	await run(4)
-	await settle("ket-noi-bi-tu-choi")
+	await settle("ket-noi-bi-tu-choi",KEPT)
 	check(views[1].offline.visible,"server từ chối ngay thì bảng hiện lại")
 	both(func(_feed,view): view.offline.events.append({"op":"reconnect"}))
 	await run()
 	phase("reconnecting")
-	await settle("dang-ket-noi-lai")
+	await settle("dang-ket-noi-lai",KEPT)
 	phase("lost",{"failure":"Mất kết nối"})
 	await settle("mat-han")
 	check(form(views[1]).login.is_visible_in_tree(),"mất hẳn thì về màn đăng nhập")
