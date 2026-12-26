@@ -8,6 +8,11 @@ const QUALITY := ["Vô hiệu hóa","Trung bình","Vừa","Cao"]
 const OPTIONS := [3,4,5,6,7,8,9,11,10,12,13]
 const FRAME := Vector2(1588,999)
 const CANVAS := Vector2(2230,1080)
+# Ba cột tùy chọn nằm trọn giữa chữ đầu mục và cuối đường kẻ, không phải vuốt.
+const OPTION_AREA := Rect2(117,486,1363,362)
+const OPTION_ROWS := 4
+const CAPTION_AT := 84
+const COLUMN_GAP := 24
 var events := []
 var launch := Button.new()
 var panel := Panel.new()
@@ -16,7 +21,6 @@ var outfit := Button.new()
 var save := Button.new()
 var close := Button.new()
 var quit_game := Button.new()
-var scroll := ScrollContainer.new()
 var controls := []
 var readouts := {}
 var decorations := []
@@ -127,32 +131,49 @@ func add_slider(index:int):
 	controls[index] = slider
 
 func add_options():
-	panel.add_child(scroll)
-	scroll.position = Vector2(166,486)
-	scroll.size = Vector2(1257,362)
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	var contents := Control.new()
-	contents.custom_minimum_size = Vector2(1525,356)
-	scroll.add_child(contents)
+	contents.mouse_filter = MOUSE_FILTER_IGNORE
+	contents.position = OPTION_AREA.position
+	contents.size = OPTION_AREA.size
+	panel.add_child(contents)
+	# Cỡ chữ lớn nhất, chung cho mọi ô, mà ba cột vẫn vừa khung.
+	var font := get_theme_font("font","Label")
+	var font_size := 30
+	var columns := option_columns(font,font_size)
+	while font_size>22 and spare(columns)<COLUMN_GAP:
+		font_size -= 1
+		columns = option_columns(font,font_size)
+	var gap := spare(columns)
+	var x := 0.0
 	for cell in OPTIONS.size():
 		var index:int = OPTIONS[cell]
+		var column := floori(cell/float(OPTION_ROWS))
+		if cell and cell%OPTION_ROWS==0:
+			x += columns[column-1]+gap
 		var box := CheckBox.new()
 		contents.add_child(box)
-		box.position = Vector2(floori(cell/4.0)*515,(cell%4)*95)
-		box.size = Vector2(495,70)
+		box.position = Vector2(x,(cell%OPTION_ROWS)*95)
+		box.size = Vector2(columns[column],70)
 		box.accessibility_name = TITLES[index]
 		box.focus_mode = FOCUS_NONE
 		for style_name in ["normal","hover","pressed","hover_pressed","disabled","focus"]:
 			box.add_theme_stylebox_override(style_name,StyleBoxEmpty.new())
-		var caption := label(box,TITLES[index],Rect2(94,0,400,70))
-		var font := caption.get_theme_font("font")
-		var font_size := 30
-		while font_size>22 and font.get_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>400:
-			font_size -= 1
-		caption.add_theme_font_size_override("font_size",font_size)
-		caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label(box,TITLES[index],Rect2(CAPTION_AT,0,columns[column]-CAPTION_AT,70),font_size)
 		controls[index] = box
+
+# Bề rộng từng cột: ô chọn cộng tên dài nhất của cột.
+func option_columns(font:Font,font_size:int) -> Array:
+	var widths := []
+	for cell in OPTIONS.size():
+		if cell%OPTION_ROWS==0:
+			widths.append(0.0)
+		var span := font.get_string_size(TITLES[OPTIONS[cell]],HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x
+		widths[-1] = maxf(widths[-1],CAPTION_AT+ceilf(span))
+	return widths
+
+# Khoảng trống giữa hai cột khi các cột trải hết khung.
+func spare(columns:Array) -> float:
+	return floorf((OPTION_AREA.size.x-columns.reduce(func(sum,width): return sum+width,0.0))/(columns.size()-1))
 
 func region(rect:Rect2) -> AtlasTexture:
 	var result := AtlasTexture.new()
@@ -218,7 +239,6 @@ func open(values:Array):
 		else:
 			controls[i].value = values[i]/100.0 if i<2 else values[i]
 			update_text(controls[i].value,i)
-	scroll.scroll_horizontal = 0
 	panel.show()
 
 func request(op:String):
