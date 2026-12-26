@@ -1,7 +1,7 @@
 extends "role_panel_capture.gd"
 # Chụp một bảng trong chính client. Chạy như role_panel_capture.gd, thêm --panel=<tên trong OPENERS>.
 
-const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends"}
+const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat"}
 
 func run():
 	var panel := option("panel")
@@ -76,3 +76,20 @@ func friends():
 	box.popup.hide()
 	await click(box.window.press(box.window.QUICK) if box.window else box.tabs[3])
 	await shoot("ket-ban-nhanh")
+
+func chat():
+	var box = ui.chat
+	box.open()
+	await shoot("tan-gau-trong")
+	for i in 14:
+		box.append({1:"Tst8d72ba%d"%i,2:"",3:["Chào cả nhà","Ai đi Bạch Hổ Đường không? #12 #30","Mình đang đứng ở đây, tới nhanh nhé, còn thiếu hai người nữa là đủ đội rồi "+"nhanh lên ".repeat(10)][i%3],4:[5,4,8,3,2,6,0][i%7]})
+	await shoot("tan-gau")
+	box.target.text = "Tên Dài Nhất Có Thể"
+	box.select_channel(7)
+	box.toggle_picker()
+	await shoot("tan-gau-kenh")
+	box.picker.hide()
+	box.stickers.show()
+	if box.window:
+		box.voice.panel.show()
+	await shoot("tan-gau-bieu-tuong")

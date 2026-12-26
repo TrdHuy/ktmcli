@@ -668,6 +668,7 @@ func open(textures:Dictionary,panels:={}):
 	book.dress(panels.get("quest_book",{}))
 	mail.dress(panels.get("mail_box",{}))
 	friends.dress(panels.get("friend_box",{}))
+	chat.dress(panels.get("chat_box",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))

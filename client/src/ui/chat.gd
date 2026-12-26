@@ -39,6 +39,8 @@ var special := RichTextLabel.new()
 var remaining := 0.0
 var locate := Button.new()
 var send := Button.new()
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng bảng vẽ bằng code.
+var window:Control
 
 var voice = preload("voice_chat.gd").new()
 var numeric_voice_tag := RegEx.create_from_string('<link="VoiceChat_([0-9]+)">')
@@ -85,7 +87,7 @@ func _ready():
 	hide_stickers.pressed.connect(stickers.hide)
 	hide_stickers.hide()
 	stickers.visibility_changed.connect(func(): hide_stickers.visible = stickers.visible)
-	stickers.visibility_changed.connect(func(): lines.visible = not stickers.visible)
+	stickers.visibility_changed.connect(show_stickers)
 	stickers.hide()
 	stickers.max_columns = 12
 	stickers.fixed_column_width = 56
@@ -111,6 +113,66 @@ func _ready():
 	build_picker()
 	panel.add_child(voice)
 	panel.hidden.connect(cleanup)
+
+# Bảng cũ dùng chung chỗ cho tin nhắn và biểu tượng, khung mới có chỗ riêng.
+func show_stickers():
+	if window:
+		window.at(window.STICKERS).visible = stickers.visible
+	else:
+		lines.visible = not stickers.visible
+
+# Đổi sang khung dựng từ prefab. Các ô nhập, khung tin nhắn và lưới biểu tượng chuyển sang khung mới, phần còn lại của
+# bảng cũ nằm trong một hộp ẩn để giữ trạng thái.
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("chat_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Tán Gẫu trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	var shelf := Control.new()
+	shelf.hide()
+	for node in panel.get_children():
+		node.reparent(shelf,false)
+	panel.add_child(shelf)
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	window.list_filters(range(filters.item_count).map(func(i): return filters.get_item_text(i)))
+	window.filter_picked.connect(func(index):
+		filters.select(index)
+		select_filter(index))
+	window.list_channels(CHANNELS.map(func(id): return [id,NAMES[id]]))
+	window.channel_picked.connect(select_channel)
+	window.seat_messages(lines)
+	lines.show()
+	window.seat_input(window.DRAFT,draft,HORIZONTAL_ALIGNMENT_LEFT)
+	window.seat_input(window.RECIPIENT,recipient,HORIZONTAL_ALIGNMENT_LEFT)
+	window.seat_stickers(stickers)
+	window.press(window.STICKERS_CLOSE).pressed.connect(stickers.hide)
+	window.press(window.STICKER).disabled = sticker_button.disabled
+	sticker_button = window.press(window.STICKER)
+	sticker_button.pressed.connect(func():
+		picker.hide()
+		stickers.visible = not stickers.visible)
+	send = window.press(window.SEND)
+	send.pressed.connect(submit)
+	window.press(window.LOCATE).pressed.connect(func(): events.append({"op":"share_location"}))
+	window.press(window.CLEAR).pressed.connect(ask_clear)
+	window.press(window.CLOSE).pressed.connect(request_close)
+	window.press(window.CHANNEL).pressed.connect(toggle_picker)
+	for choice in choices.values():                          # khung mới có dòng riêng, nút cũ chỉ còn giữ trạng thái
+		choice.reparent(shelf,false)
+	picker.reparent(window,false)
+	window.hand_over(window.PICKER,picker)
+	window.press(window.PICKER_CLOSE).pressed.connect(picker.hide)
+	window.press(window.CONFIRM).pressed.connect(confirm_private)
+	voice.dress(window)
+	change(draft.text)
+	select_channel(selected_channel)
+	if size:
+		layout(size)
 
 func build_picker():
 	panel.add_child(picker)
@@ -149,6 +211,9 @@ func toggle_picker():
 	choices[7].text = "Mật - [%s]"%target.text
 	choices[selected_channel].button_pressed = true
 	recipient.text = target.text
+	if window:
+		window.offer_private(7,NAMES[7],target.text)
+		window.mark_channel(selected_channel)
 	picker.show()
 
 static func normalize(text:String) -> String:
@@ -201,6 +266,9 @@ func layout(view:Vector2):
 	size = view
 	preview.layout(view)
 	special.position = Vector2(view.x/2-320,108)
+	if window:
+		panel.size = view
+		window.layout(view)
 	panel.position = (view-panel.size)/2
 
 func ask_clear():
@@ -279,6 +347,8 @@ func select_channel(id:int):
 	selected_channel = id
 	channel.text = NAMES[id]+" - ["+target.text+"]" if id==7 else NAMES[id]
 	target.visible = id==7
+	if window:
+		window.show_channel(NAMES[id],target.text if id==7 else "")
 	picker.hide()
 	if id in [9,10]:
 		var grade := "tiểu" if id==9 else "trung"
@@ -353,6 +423,8 @@ func includes(kind:int) -> bool:
 	return view in [11,9] or kind==view or (view==0 and kind==1)
 
 func refresh():
+	if window:
+		window.mark_filter(filters.selected)
 	displayed.clear()
 	for row in history:
 		if includes(row[4]):
@@ -464,6 +536,8 @@ func follow(goal:Array,now:int):
 
 func change(value:String):
 	send.disabled = value.is_empty()
+	if window:
+		window.rest(window.SEND)
 
 func submit():
 	var kind := selected_channel
