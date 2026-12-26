@@ -126,7 +126,7 @@ func write(path:String,value:String,tint=null):
 		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]])
 
 # Chữ nằm trong một ô cố định: dài quá thì thu nhỏ cho vừa cả chiều cao. node là chữ đã được lend() vào ô.
-func fit(path:String,node:Control=nodes[path]):
+func fit(path:String,node:Control=nodes[path],smallest:=SMALLEST):
 	var text:Dictionary = specs[path].text
 	var rich := node is RichTextLabel
 	var font := node.get_theme_font("normal_font" if rich else "font")
@@ -134,27 +134,37 @@ func fit(path:String,node:Control=nodes[path]):
 	var room := Vector2(specs[path].rect[2]-WRAP_SLACK,maxf(specs[path].rect[3],font.get_height(normal)))
 	var words:String = node.get_parsed_text() if rich else node.text
 	var points := normal
-	while points>ceili(normal*SMALLEST) and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>room.y:
+	while points>ceili(normal*smallest) and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>room.y:
 		points -= 1
+	# Ô thấp hơn một dòng mà bật xuống dòng thì Godot ẩn luôn cả dòng đó, nên chữ vừa một dòng thì tắt đi.
+	var tall := font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>font.get_height(points)*1.5
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tall else TextServer.AUTOWRAP_OFF
 	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,points)
 	node.add_theme_constant_override("outline_size",roundi(points*RIM_SIZE))
 
 # Đặt một chữ có định dạng của bên gọi vào chỗ một node chữ, theo phông, màu và căn lề của node đó.
 func lend(path:String,node:RichTextLabel):
-	var text:Dictionary = specs[path].text
 	write(path,"")
 	seat(path,node)
+	dress(path,node)
+	fit(path,node)
+
+# Cho một chữ của bên gọi dáng của node chữ này, kể cả node nằm trong phần "hold".
+func dress(path:String,node:RichTextLabel):
+	var text:Dictionary = specs[path].text
 	for style in [["normal_font",[]],["bold_font",["bold"]]]:
 		if font_of(style[1]):
 			node.add_theme_font_override(style[0],font_of(style[1]))
+	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"]:
+		node.add_theme_font_size_override(key,letter_size(text))
 	node.add_theme_color_override("default_color",shade(text.color))
 	node.add_theme_color_override("font_outline_color",RIM)
+	node.add_theme_constant_override("outline_size",roundi(letter_size(text)*RIM_SIZE))
 	node.horizontal_alignment = ALIGN[text.align[0]]
 	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
 	node.show()
-	fit(path,node)
 
 # Đặt một Control có sẵn phủ kín vùng của node, nằm trên các hình của node.
 func seat(path:String,node:Control):

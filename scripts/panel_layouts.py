@@ -51,6 +51,7 @@ ITEM_BOX = ("Item Type Text", "Unbound Icon", "Lock Icon", "Item Icon", "Enhance
             "Box Unopened Icon", "Item Used Successfully Effect")
 
 QUEST_AWARDS = "Frame/Task Content/Award Box/Award Items List"
+MAIL = "Frame/Stick Items View"
 CELL = {"UIAnimatedImage": "hiệu ứng của ô vật phẩm do item_box.gd vẽ"}
 
 PANELS = {
@@ -95,6 +96,15 @@ PANELS = {
         skip=CELL,
         hold=(QUEST_AWARDS,),
         drop=tuple(f"{QUEST_AWARDS}/Award Item Prefab/{name}" for name in ITEM_BOX),
+    ),
+    # Nội dung thư và hàng đính kèm do mail_window.gd đặt vùng cuộn, vì chiều cao phụ thuộc chữ và số món.
+    "mail_box": Panel(
+        UI + "MainGame/UIMailBox.prefab",
+        logic=("UIMailBox", "UIMailBox_Mail", "UIItemBox"),
+        skip=CELL,
+        hold=("Frame/Mail Content View", MAIL),
+        drop=tuple(f"{MAIL}/Viewport/Content/Item Prefab/{name}" for name in ITEM_BOX),
+        extra=("MainGame/MailBox/Background_Thu_hover",),
     ),
 }
 

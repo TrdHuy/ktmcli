@@ -623,6 +623,7 @@ client/src/ui/local_scroll.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/locations.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_TabItem.cs
 client/src/ui/mail.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Mail.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox.cs
 client/src/ui/mail_rows.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox_Mail.cs
+client/src/ui/mail_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/message_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_UI.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/Super.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputNumber.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputSecondPassword/UIInputSecondPassword.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs
 client/src/ui/milestones.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp_ListAward.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp_ListAward_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin_ListAward.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin_ListAward_Item.cs
 client/src/ui/mini_chat.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ChatBoxMini/UIChatBoxMini.cs
@@ -962,6 +963,7 @@ scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_allocation_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_mail_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_quest_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_rounds.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_runtime_boundaries.gd	M10	ktmcli/tests	TODO	-	-
