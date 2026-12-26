@@ -9,6 +9,9 @@ const DECELERATION := 0.135
 const THRESHOLD := 10.0
 
 var factor := 1.0
+# Bật thì hình nhỏ hơn khung được phóng cho kín khung. zoom là số lần phóng thêm.
+var cover := false
+var zoom := 1.0
 var frame := Rect2()
 var content := Rect2()
 var pointer := -1
@@ -24,7 +27,8 @@ func layout(view:Vector2):
 
 func center_on(pixels:Vector2,leader:Vector2,world:Vector2):
 	cancel()
-	content.size = pixels*factor
+	zoom = maxf(1,maxf(frame.size.x/(pixels.x*factor),frame.size.y/(pixels.y*factor))) if cover else 1.0
+	content.size = pixels*factor*zoom
 	# UIScroll_ViewSize is serialized as zero. The normalized value is the
 	# leader's fraction of the *whole* sprite, measured from its bottom left.
 	var ratio := (leader/world).clamp(Vector2.ZERO,Vector2.ONE)

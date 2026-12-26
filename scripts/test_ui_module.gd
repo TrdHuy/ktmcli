@@ -606,6 +606,9 @@ func begin(assets:Dictionary):
 	var shared := Data.Assets.new()
 	for key in assets:
 		shared.set(key,assets[key])
+	# main.gd cũ không biết bảng dựng từ prefab, nên hai bên cùng chạy bằng bảng cũ. Bảng mới có bài kiểm riêng.
+	shared.visuals = shared.visuals.duplicate()
+	shared.visuals.erase("panels")
 	ui.screen().open(shared)
 	for name in ["link","hero","world","events","replies"]:
 		for key in fields(frame.get(name)):
