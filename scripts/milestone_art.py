@@ -7,6 +7,7 @@ import UnityPy
 from inputs import read
 from recharge_art import sprites
 from top_art import PREFABS
+from sprite_image import picture
 
 
 def build(out):
@@ -36,7 +37,7 @@ def build(out):
         sprite = entry.read()
         pos = clips.pop((sprite.m_RD.texture.read().m_Name, sprite.m_Name), None)
         if pos:
-            sheet.alpha_composite(sprite.image.convert("RGBA").resize((80, 80), Image.Resampling.LANCZOS), pos)
+            sheet.alpha_composite(picture(sprite).resize((80, 80), Image.Resampling.LANCZOS), pos)
     if clips:
         raise ValueError(f"Missing {len(clips)} reward frames")
     npc = sprites("NPCDialog", {"background", "background_btn", "Btn_Close"})

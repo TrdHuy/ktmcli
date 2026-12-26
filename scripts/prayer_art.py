@@ -28,7 +28,7 @@ def build(out):
     for quality in (90, 84, 78, 72, 66):
         encoded = BytesIO()
         sheet.save(encoded, format="WEBP", quality=quality, method=5)
-        if encoded.tell() < 195_000:
+        if encoded.tell() < 216_000:
             (out / "prayer.webp").write_bytes(encoded.getvalue())
             return
     raise ValueError("Prayer sheet exceeds world pack budget")

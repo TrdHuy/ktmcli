@@ -6,6 +6,7 @@ import UnityPy
 
 from inputs import read
 from top_art import PREFABS
+from sprite_image import picture
 
 BUTTONS = ("First Recharge", "Everyday Recharge", "Total Recharge", "Total Consume")
 CELL = (256, 660)
@@ -18,7 +19,7 @@ def sprites(bundle, names):
         if entry.type.name == "Sprite":
             sprite = entry.read()
             if sprite.m_Name in names:
-                images[sprite.m_Name] = sprite.image.convert("RGBA")
+                images[sprite.m_Name] = picture(sprite)
     if names - images.keys():
         raise ValueError(f"Missing {bundle} sprites: {names - images.keys()}")
     return images
