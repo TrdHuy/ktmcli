@@ -3,9 +3,12 @@ extends RefCounted
 # The action clock is independent of movement permissions and attack cooldowns.
 const FIGHT_TIME := 10.0
 const DEATH_TIME := 0.5
+# First use of a pose takes one to two seconds to load on the web (#245).
+const LOAD_WAIT := 2.0
 var pose := ""
 var facing := 0
 var elapsed := 0.0
+var held := 0.0
 var resumed_at := 0.0
 # Each attack, spell and wound replaces the previous request. While stunned
 # the displayed pose stays frozen until the next request can actually start.
@@ -52,6 +55,7 @@ func play(name:String,heading:int,span:float,count:=1):
 	resumed_at = 0.0
 	cutoff = span
 	elapsed = 0.0
+	held = 0.0
 	hits = count
 	last_layer = ""
 	replay = true
@@ -160,6 +164,13 @@ func advance(dt:float,alive:bool,moving:bool,mounted:bool,travel:bool,direction:
 		play("FightStand",direction,1.0)
 	else:
 		elapsed += dt
+
+# An attack whose clip is still loading has not been seen yet. Without this its
+# clock runs out first and the hit lands with no swing (#246).
+func hold():
+	if pose in ["NormalAttack","CritAttack","Magic"] and not last_layer and held<LOAD_WAIT:
+		held += elapsed
+		elapsed = 0.0
 
 func run_attack():
 	waiting.clear()
