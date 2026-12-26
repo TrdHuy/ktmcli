@@ -92,7 +92,7 @@ func frame(sheet:Texture2D,instructions:String):
 	skin(close,"Đóng",sheet,Rect2(1110,1024,63,63),18)
 	for i in ACTIONS.size():
 		skin(actions[ACTIONS[i]],LABELS[i],sheet,Rect2(222*i,1024,217,69))
-	guide.text = Markup.colors(instructions).replace("<u>","[u]").replace("</u>","[/u]")
+	guide.text = Markup.colors(instructions)
 	guide.scroll_to_line(0)
 
 func close_dialog():
