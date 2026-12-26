@@ -175,6 +175,28 @@ func seat(path:String,node:Control):
 	node.scale = Vector2.ONE
 	node.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
+# Đặt ô nhập có sẵn vào ô của prefab, chữ và gợi ý theo kiểu của prefab.
+func seat_input(path:String,input:LineEdit,align:=HORIZONTAL_ALIGNMENT_CENTER):
+	seat(path,input)
+	var text:Dictionary = specs[path+"/Text"].text
+	var hint:Dictionary = specs[path+"/Placeholder"].text
+	for part in ["/Text","/Placeholder"]:                     # chữ mẫu của prefab, LineEdit tự vẽ thay
+		at(path+part).hide()
+	if face:
+		input.add_theme_font_override("font",face)
+	input.add_theme_font_size_override("font_size",letter_size(text))
+	input.add_theme_color_override("font_color",shade(text.color))
+	input.add_theme_color_override("caret_color",shade(text.color))
+	input.add_theme_color_override("font_placeholder_color",shade(hint.color))
+	input.alignment = align
+	input.placeholder_text = hint.value
+	# Ô cao ghi chữ sát mép trên như Unity; cả ô vẫn bấm được.
+	var blank := StyleBoxEmpty.new()
+	if hint.align[1]=="top":
+		blank.content_margin_bottom = maxf(0,specs[path].rect[3]-input.get_theme_font("font").get_height(letter_size(text)))
+	for state in ["normal","focus","read_only"]:
+		input.add_theme_stylebox_override(state,blank)
+
 # Đổi công tắc theo dữ liệu, không phát sự kiện bấm.
 func turn(path:String,on:bool):
 	buttons[path].set_pressed_no_signal(on)

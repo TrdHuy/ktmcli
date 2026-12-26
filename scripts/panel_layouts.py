@@ -111,6 +111,16 @@ PANELS = {
         logic=("UIFriendBox", "UIFriendBox_PlayerInfo", "UIRoleAvarta", "UIFriendBox_AskToBeFriendFrame",
                "UIFriendBox_AskToBeFriendFrame_PlayerInfo", "UIFriendBox_InteractionBox", "UIHideIfClickedOutSide"),
     ),
+    # Khung tin nhắn là rich_text.gd, lưới biểu tượng là ItemList của chat.gd.
+    "chat_box": Panel(
+        UI + "MainGame/UIChat.prefab",
+        logic=("UIChat", "UIRichText", "TMP_InputField", "UIChat_SelectChannelFrame", "UIChat_SelectStickerFrame",
+               "UIChat_VoiceChatFrame"),
+        skip={"LayoutElement": "chỉ có ở chữ gợi ý của ô nhập, cha của nó không tự xếp chỗ",
+              "script guid 6366ee97f6b541449155028b9487355a": "không có thuộc tính nào, nằm trên mẫu tin nhắn"},
+        hold=("Frame/Message Box", "Select Sticker Frame/Scroll View"),
+        drop=("Select Sticker Frame/Scroll View/Viewport",),
+    ),
 }
 
 
