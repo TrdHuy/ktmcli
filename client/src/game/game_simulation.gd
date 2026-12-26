@@ -364,6 +364,7 @@ func draw(tiles:Dictionary) -> Scene:
 		reveal()
 	desk.entering = entry.started>=0
 	scene.entering = desk.entering
+	scene.entry_blocker = entry.blocker if desk.entering else ""
 	return scene
 
 func reveal():
