@@ -594,7 +594,10 @@ class Pair:
 			# Hợp đồng của ui kèm chữ đang gõ; ui cũ để main.gd tự đọc.
 			if intent.op=="share_location":
 				intent.merge({"draft":draft,"limit":old.ui.chat.draft.max_length})
-			controls.handle(intent.op,intent)
+			# Client thật tách tên thao tác ra khỏi data ở Intent, nên bài này cũng phải đưa data không có op.
+			var data:Dictionary = intent.duplicate()
+			data.erase("op")
+			controls.handle(intent.op,data)
 		for event in medicine:
 			controls.handle("quick_item",event)
 		if talk:
