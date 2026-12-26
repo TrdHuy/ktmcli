@@ -1,6 +1,7 @@
 extends Control
 
 const Timing = preload("sprite_timing.gd")
+const Spans = preload("name_spans.gd")
 const REFERENCE := Vector2(2230,1080)
 const OUTLINE := Color("16120f")
 const TEXT_COLORS := {"title":Color("58ff7a"),"guild":Color("00d3ff"),"personal":Color("ff58eb")}
@@ -146,11 +147,19 @@ func frame(life:Dictionary,key:String,rank:Dictionary,now:int):
 	return textures.get(rank.SpriteNames[track.timing.index])
 
 func label(text:String,anchor:Vector2,size_px:int,color:Color):
-	if not text:
+	var parts := Spans.read(text,color)
+	if parts.size()==1:
+		draw_run(parts[0],(anchor-Vector2(300,0)).round(),HORIZONTAL_ALIGNMENT_CENTER,600,size_px)
 		return
-	var at := (anchor-Vector2(300,0)).round()
-	draw_string_outline(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,600,size_px,4,Color(OUTLINE,color.a))
-	draw_string(font,at,text,HORIZONTAL_ALIGNMENT_CENTER,600,size_px,color)
+	var widths := parts.map(func(part): return font.get_string_size(part[0],HORIZONTAL_ALIGNMENT_LEFT,-1,size_px).x)
+	var x:float = -widths.reduce(func(sum,width): return sum+width,0.0)/2
+	for i in parts.size():
+		draw_run(parts[i],(anchor+Vector2(x,0)).round(),HORIZONTAL_ALIGNMENT_LEFT,-1,size_px)
+		x += widths[i]
+
+func draw_run(part:Array,at:Vector2,align:HorizontalAlignment,width:float,size_px:int):
+	draw_string_outline(font,at,part[0],align,width,size_px,4,Color(OUTLINE,part[1].a))
+	draw_string(font,at,part[0],align,width,size_px,part[1])
 
 func bars(row:Dictionary,anchor:Vector2,factor:float) -> float:
 	var height := (10 if row.hp>=0 else 0)+(5 if row.mp>=0 else 0)+(2 if row.hp>=0 and row.mp>=0 else 0)
