@@ -15,7 +15,7 @@ class MigrationTests(unittest.TestCase):
             "PARTIAL",
             "client/app/main.gd",
             "1",
-            "client/app/check.gd",
+            "client/app/main.tscn",
         ]
 
     def test_missing_stays_pending(self):

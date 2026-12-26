@@ -8,7 +8,6 @@ client/src/flow/client_dialog.gd	M10	ktmcli/flow	TODO	-	-
 client/src/flow/session_rules.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	-
 scripts/parts/retained_nodes.gd	M10	ktmcli/app	TODO	-	Assets/Scripts/FSPlay/Common/DontUnloadObject.cs
 client/src/flow/validation.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/KTFormValidation.cs
-client/app/check.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
 client/libs/gamedata/src/contract/assets.gd	M10	ktmcli/libs	TODO	-	-
 client/libs/gamedata/src/contract/events.gd	M10	ktmcli/libs	TODO	-	-
 client/libs/gamedata/src/contract/frame.gd	M10	ktmcli/libs	TODO	-	-
@@ -245,7 +244,6 @@ client/src/infra/contract/observation.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/contract/sound.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/contract/tiles.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/module.gd	M10	ktmcli/infra	TODO	-	-
-client/src/infra/network/channel.gd	M3	ktmcore/network	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/4cec53e3fa478d7fc09378613271ee866b902694 | docs/migration/core-m3.md | native/check_runtime.sh service_io · ktmcore 9d698204	-
 client/src/infra/network/abilities.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/f16f46ea6077d0aa672922da8b6fec6d64fe61ac | docs/migration/core-m3.md | native/check_runtime.sh combat_frames · ktmcore 9ae95acd	Assets/Scripts/FSPlay/KiemVu/Network/Skill/KTTCPSkilManager.cs
 client/src/infra/network/account.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_session.gd | 0fda034f · native/check_runtime.sh session	Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/ChangePasswordModel.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/LoginRep.cs|Assets/Scripts/FSPlay/KiemVu/Network/Data/SDKProtobuf/RegisterRep.cs
 client/src/infra/network/activity.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/b98ab9bc12b6cf786f7d62e86b5462b07e9248c0 | docs/migration/core-m3.md | native/check_runtime.sh welfare · ktmcore 9ae95acd	-
@@ -344,7 +342,6 @@ client/src/infra/network/welfare.gd	M3	ktmcore/protocol	INTEGRATED	https://githu
 client/src/infra/network/welfare_tabs.gd	M3	ktmcore/protocol	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/d52d9a0f5decb8d1b1e7e32da754ecc0e1575130 | docs/migration/core-m3.md | fc3e9bcc · native/check_runtime.sh welfare	-
 client/src/infra/network/wire.gd	M3	ktmcore/serialization	INTEGRATED	https://github.com/TrdHuy/ktmcli/commit/bebb2ce56d97a14b40e6dfa3082d2b2c2f5b83ea | docs/migration/core-m3.md | framing only https://github.com/TrdHuy/ktmcli/pull/128#issuecomment-7765622443	tests/ClientBaseline/DtoTests.cs|tests/ClientBaseline/FramingTests.cs|tests/ClientBaseline/PacketTests.cs|tests/ClientBaseline/WireHex.cs
 client/src/infra/network/endpoint.gd	M3	ktmcli/infra	INTEGRATED	scripts/test_endpoint.gd	Assets/Scripts/FSPlay/GameEngine/Logic/Global.cs
-client/src/infra/network/loopback.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/session.gd	M4	ktmcore/session	INTEGRATED	scripts/test_core_lifecycle.gd | ktmcore cd14b55 3387a09 | 6df97c13 · native/check_runtime.sh lifecycle	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone.cs|Assets/Scripts/FSPlay/KiemVu/UI/UIRoleManager/UIRoleManager.cs
 client/src/infra/admin_commands.gd	M10	ktmcli/platform	TODO	-	-
 client/src/infra/android_secret.gd	M10	ktmcli/platform	TODO	-	-
@@ -1072,3 +1069,27 @@ client/src/infra/network/speech.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/network/trace.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
+scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/loopback_check.gd	M10	ktmcli/tests	TODO	-	-
+scripts/parts/channel.gd	M10	ktmcli/tests	TODO	-	-
+scripts/parts/loopback.gd	M10	ktmcli/tests	TODO	-	-
+scripts/parts/sign_in_drivers.gd	M10	ktmcli/tests	TODO	-	-
+scripts/parts/suite.gd	M10	ktmcli/tests	TODO	-	-
+scripts/reference/content.gd	M10	ktmcli/tests	TODO	-	Assets/Tests/Editor/ResourceUpdateTests.cs
+scripts/reference/game.gd	M10	ktmcli/tests	TODO	-	-
+scripts/reference/network.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_bag_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_character_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_chat_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_combat_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_crafting_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_effects_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_events_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_foundation_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_guild_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_interface_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_login_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_population_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-

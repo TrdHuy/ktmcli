@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Tiêu chí xong của game ở đợt 3, phần không cần gói nội dung. Phần cần gói nội dung (đi, đánh, vẽ, mở bảng) do
-# app/check.gd và scripts/test_*.gd hiện có kiểm.
+# scripts/test_*.gd hiện có kiểm.
 const Game = preload("../module.gd")
 const Data = preload("../../../libs/gamedata/src/module.gd")
 var door:Script = preload("../module.gd")

@@ -67,7 +67,7 @@ func _initialize():
 	print("PASS skill tree ",mode)
 	quit()
 
-# Optional local run against the same packed data and UI tests as app/check.gd.
+# Optional local run against the same packed data and UI tests as test_combat_checks.gd.
 func check_catalog():
 	var archive := ZIPReader.new()
 	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)

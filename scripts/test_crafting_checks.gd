@@ -1,0 +1,207 @@
+# Chế tạo, cường hóa, ghép đá và nộp đồ.
+extends "parts/suite.gd"
+
+func cases() -> Array[Callable]:
+	return [check_refining,
+		check_sort,
+		check_forge,
+		check_submission]
+
+func pack_cases() -> Array[Callable]:
+	return [check_production,
+		check_crystal_flow]
+
+func check_production():
+	preload("res://tests/crafting.gd").run(root,preload("res://src/game/crafting.gd"),preload("res://src/ui/crafting.gd"),preload("res://src/infra/network/session.gd"))
+	var service = preload("res://src/infra/network/driver.gd").new()
+	service.active = true
+	service.character = {56:{1:{2:1,3:0}}}
+	var craft = preload("res://src/game/crafting.gd").new()
+	var menu = preload("res://src/ui/crafting.gd").new()
+	root.add_child(menu)
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	craft.data = JSON.parse_string(archive.read_file("tables.json").get_string_from_utf8()).trades
+	archive.close()
+	assert(craft.data.TotalRecipe.size()==1751)
+	craft.items = {"2184":{"Name":"A"},"2194":{"Name":"B"}}
+	var snapshot := {"energy":[0,4],"trades":service.character[56],"goods":[],"production":service.production}
+	craft.observe(snapshot)
+	menu.refresh(craft.choices(),0)
+	assert(menu.menus[1].item_count>1)
+	craft.choose(1,5,1)
+	var list:Dictionary = craft.choices()
+	assert(list.levels.size()==1 and list.recipes[1]=="B")
+	menu.refresh(list,3)
+	craft.select(1)
+	assert(not craft.ready)
+	craft.energy[1] = 5
+	craft.select(1)
+	craft.automatic = true
+	assert(craft.request().has("warning") and not craft.automatic)
+	craft.goods = [{2:2184,9:1},{2:2184,9:2}]
+	assert(craft.quantity(2184)==3 and craft.details().contains("3/1"))
+	assert(craft.request()=={"op":"craft","id":1})
+	service.ingest(server_frame(50058,"1"))
+	craft.begin()
+	craft.advance(0.5)
+	assert(craft.percent==50)
+	craft.advance(0.5)
+	assert(craft.percent==100 and craft.pending and not craft.request())
+	service.ingest(server_frame(50059,"1:2:100"))
+	assert(service.production==[50058,50059])
+	craft.observe(snapshot)
+	assert(craft.ready and not craft.pending and craft.rank()==2)
+	assert(craft.status().text.contains("100/"))
+	service.ingest(server_frame(50059,"-1"))
+	assert(service.production.size()==3 and craft.rank()==2)
+	menu.update_status(craft.status())
+	assert(menu.experience.report.text.contains("100/"))
+	menu.free()
+	service.free()
+
+func check_sort():
+	var driver = preload("res://src/infra/network/driver.gd").new()
+	driver.active = true
+	driver.character = {27:[{1:7}]}
+	driver.ingest(packed_frame(237,PackedByteArray([10,4,8])))
+	assert(driver.character[27][0][1]==7 and not driver.take_bag())
+	driver.ingest(packed_frame(237,PackedByteArray([10,4,8,42,88,2,10,4,8,45,88,1])))
+	assert(driver.character[27].size()==2 and driver.character[27][0][11]==2 and driver.character[27][1][1]==45)
+	assert(driver.take_bag()[0].reload)
+	driver.ingest(packed_frame(237,PackedByteArray()))
+	assert(driver.character[27]==[])
+	driver.free()
+
+func check_forge():
+	preload("res://tests/forge_school.gd").run(root,AidTransport,preload("res://src/infra/network/proto.gd"),
+		preload("res://src/infra/network/forge.gd"),preload("res://src/ui/other_face.gd"),
+		preload("res://src/game/field.gd"),preload("res://src/game/spells.gd"))
+	const Forge = preload("res://src/infra/network/forge.gd")
+	var order := {"item":8,"stones":[3,130],"recipe":24,"product":67,"kind":4,"currency":2}
+	assert(Forge.encode(50047,order)==PackedByteArray([8,8,16,3,16,130,1,24,2]))
+	assert(Forge.encode(50048,order)==PackedByteArray([8,3,8,130,1,16,2]))
+	assert(Forge.encode(50049,order)==PackedByteArray([8,8,16,2]))
+	assert(Forge.encode(50075,order)==PackedByteArray([8,8,16,3,16,130,1,24,4]))
+	assert(Forge.encode(50137,order)==PackedByteArray([8,8,16,24,24,3,24,130,1,32,67]))
+	assert(Forge.encode(50138,order)=="8".to_ascii_buffer())
+	var driver = preload("res://src/infra/network/driver.gd").new()
+	driver.active = true
+	for code in [50047,50048,50049,50075]:
+		driver.ingest(server_frame(code,"-1"))
+		assert(not driver.forge_results)
+		driver.ingest(server_frame(code,"0"))
+		assert(driver.forge_results.size()==int(code==50047))
+		if code==50047:
+			var failed:Dictionary = driver.forge_results.pop_front()
+			assert(not failed.effect and not failed.refresh and failed.clear)
+		driver.ingest(server_frame(code,"1"))
+		var result:Dictionary = driver.forge_results.pop_front()
+		assert(result.clear and result.effect==(code in [50047,50075]) and result.remove_source==(code==50049))
+	driver.ingest(server_frame(50137,"")+server_frame(50138,""))
+	assert(driver.forge_results[0].close and driver.forge_results[1].clear)
+	driver.free()
+
+func check_crystal_flow():
+	var mixer = preload("res://src/game/crystals.gd").new()
+	var archive := ZIPReader.new()
+	assert(archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))==OK)
+	var items:Dictionary = JSON.parse_string(archive.read_file("items.json").get_string_from_utf8())
+	archive.close()
+	mixer.load_items(items)
+	preload("res://tests/crystals.gd").run(root,preload("res://src/game/crystals.gd"),preload("res://src/ui/crystals.gd"),preload("res://src/infra/network/forge.gd"),items)
+	assert(mixer.stones.size()==24)
+	var refine = preload("res://src/game/crystals.gd").new()
+	assert(refine.configure("UIEquipRefineToFS",null,items,{}))
+	var gear := {1:70,2:3619,4:0,6:"",10:1}
+	assert(refine.allowed(gear) and refine.order(0,0).has("warning"))
+	assert(refine.add(gear)=="" and refine.add(gear)!="")
+	assert(refine.view(items).products[0].name=="Ngũ Hành Hồn Thạch" and refine.view(items).products[0].count==153)
+	assert(refine.order(0,0)=={"command":50138,"item":70})
+	refine.complete()
+	assert(refine.slots.is_empty())
+	var now := preload("res://src/game/values.gd").milliseconds("2025-01-01T00:00:00")
+	gear[6] = "2025-01-01 23:59:59"
+	assert(refine.refined(gear,items["3619"],now)==null)
+	gear[6] = "2025-01-03 00:00:00"
+	assert(refine.refined(gear,items["3619"],now)==10)
+	var normal := {"DetailType":3,"MakeCost":1999,"Level":7,"IsEquip":true}
+	gear[10] = 0
+	assert(refine.refined(gear,normal,now)==null)
+	gear[14] = {3:"Maker"}
+	assert(refine.refined(gear,normal,now)==1)
+	gear[4] = 1
+	assert(refine.refined(gear,normal,now)==null)
+	for mode in [-1,-2]:
+		var split = preload("res://src/game/crystals.gd").new()
+		archive.open(ProjectSettings.globalize_path("res://../out/http/v2/world.zip"))
+		var prices:Dictionary = JSON.parse_string(archive.read_file("upgrades.json").get_string_from_utf8()).values
+		archive.close()
+		assert(split.configure("UISplitEquipCrystalStones" if mode==-1 else "UISplitCrystalStone",[10,80],items,prices))
+		assert(split.order(0,0).has("warning"))
+		assert(split.add({1:6,2:3737 if mode==-1 else 183,4:9,10:0})!="")
+		assert(split.add({1:7,2:3737 if mode==-1 else 192,4:10,10:0})=="")
+		assert(split.order(0,0)=={"command":50049,"item":7,"currency":mode})
+		assert(not split.view(items).products.is_empty())
+		split.complete()
+		assert(split.slots.is_empty()==(mode==-2))
+	assert(mixer.order(0,0).has("warning"))
+	for id in 15:
+		assert(mixer.add({1:id,2:183,10:0})=="")
+	assert(mixer.add({1:26,2:183,10:0})!="")
+	mixer.slots.erase(1)
+	mixer.add({1:91,2:183,10:0})
+	assert(mixer.order(10000,0).has("warning"))
+	assert(mixer.order(0,150).stones[1]==91)
+	mixer.bound = false
+	assert(mixer.order(150,0).currency==1)
+	var panel = preload("res://src/ui/crystals.gd").new()
+	root.add_child(panel)
+	panel.display(mixer.view(items))
+	assert(panel.slots.size()==15 and panel.fee.text=="150")
+	panel.slots[1].pressed.emit()
+	assert(panel.events[0].actions[0].intent.id==1)
+	panel.free()
+
+func check_submission():
+	preload("res://tests/custom_windows.gd").run(AidTransport,preload("res://src/infra/network/session.gd"),
+		preload("res://src/infra/network/proto.gd"),preload("res://src/game/crystals.gd"),
+		preload("res://tests/social_wire.gd"),preload("res://tests/forge_school.gd"))
+	const Proto = preload("res://src/infra/network/proto.gd")
+	const Packet = preload("res://src/infra/network/submission.gd")
+	var model = preload("res://src/game/submission.gd").new()
+	var panel = preload("res://src/ui/submission.gd").new()
+	root.add_child(panel)
+	var items := {"10":{"Name":"A","IsEquip":true},"11":{"Name":"B","IsEquip":false}}
+	var stock := [{1:1,2:10,3:-1,9:1},{1:2,2:10,3:-1,9:1}]
+	for i in range(3,19):
+		stock.append({1:i,2:11,3:-1,9:2})
+	for required in [false,true]:
+		var request := Packet.open(50079,Proto.encode("g2_c_input_equip_and_materials",{1:"Test",4:required,5:"tag"}))
+		model.open(request,stock,items)
+		assert(model.submit().has("warning"))
+		assert(model.put(1).is_empty() and not model.put(2).is_empty())
+		assert(model.submit().has("warning")==required)
+		model.put(3)
+		model.put(4)
+		var reply = Proto.decode("c2_g_input_equip_and_materials",Packet.encode(model.submit()))
+		assert(reply[1][1]==1 and reply[2].size()==1 and reply[2][0][1]==4 and reply[3]=="tag")
+		panel.display(model.view())
+		assert(panel.placed.get_child_count()==15 and panel.equipment.entry.source[1]==1)
+		model.remove(-1)
+		assert(model.submit().has("warning"))
+	model.open(Packet.open(50078,Proto.encode("g2_c_input_items",{1:"Test",4:"tag2"})),stock,items)
+	assert(model.submit().has("warning"))
+	model.put(1)
+	var response = Proto.decode("c2_g_input_items",Packet.encode(model.submit()))
+	assert(response[1][0][1]==1 and response[2]=="tag2")
+	panel.display({})
+	assert(panel.code.visible and not panel.bag.visible)
+	panel.free()
+
+func check_refining():
+	preload("res://tests/equip_level_up.gd").run(root,preload("res://src/game/equip_level_up.gd"),preload("res://src/ui/equip_level_up.gd"),preload("res://src/infra/network/forge.gd"))
+	preload("res://tests/enhance.gd").run(root,preload("res://src/game/enhance.gd"),preload("res://src/ui/enhance.gd"),
+		preload("res://src/infra/network/forge_notice.gd"),preload("res://src/infra/network/forge.gd"))
+	preload("res://tests/signet.gd").run(root,preload("res://src/game/signet.gd"),preload("res://src/ui/signet.gd"),
+		preload("res://src/infra/network/goods_notice.gd"),preload("res://src/infra/network/forge.gd"),preload("res://src/infra/network/proto.gd"))

@@ -24,7 +24,7 @@ def android(folder):
         assert archive.testzip() is None
         names = set(archive.namelist())
         assert {"project.binary", "app/main.tscn.remap", "app/main.gdc", "src/infra/network/session.gdc"} <= names
-        assert not any("/tests/" in "/" + name or name.startswith(("app/check.", "src/infra/network/loopback.")) for name in names)
+        assert not any("/tests/" in "/" + name or name.startswith("app/check.") for name in names)
         assert not any(name.endswith((".unity3d", ".zip", ".apk")) for name in names)
         print("PASS Android resource pack", len(names), "entries, main scene and session, no QA scripts")
 

@@ -37,11 +37,14 @@ grep -q LISTENING out/requests.log
 grep -q LISTENING out/server.log
 curl --noproxy "*" --fail --silent --show-error --max-time 10 http://127.0.0.1:41980/catalog.json >/dev/null
 echo "Origin probe complete"
-"$G" --headless --path client --max-fps 120 --quit-after 15000 --script app/check.gd 2>&1 | tee -a out/check.log
+"$G" --headless --path client --max-fps 120 --quit-after 15000 --script "$PWD/scripts/loopback_check.gd" 2>&1 | tee -a out/check.log
 grep -q '^PASS framing' out/check.log
 "$G" --headless --path client --max-fps 120 --quit-after 15000 --script "$PWD/scripts/client_field.gd" 2>&1 | tee -a out/check.log
 grep -q '^PASS live HTTP assets' out/check.log
-"$G" --headless --path client --quit-after 6000 --script "$PWD/scripts/test_flow_rules.gd" 2>&1 | tee -a out/check.log
+for test in flow_rules foundation_checks login_checks chat_checks social_checks guild_checks population_checks world_checks combat_checks effects_checks character_checks crafting_checks trade_checks bag_checks events_checks interface_checks; do
+  "$G" --headless --path client --quit-after 6000 --script "$PWD/scripts/test_$test.gd" 2>&1 | tee -a out/check.log
+done
 grep -q '^PASS session rules' out/check.log
+[[ $(grep -c '^PASS test_.*_checks' out/check.log) == 15 ]]
 if grep -q 'ERROR:' out/check.log out/import.log; then exit 1; fi
 wait "$server"

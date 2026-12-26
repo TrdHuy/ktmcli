@@ -33,6 +33,7 @@ done | xargs -P "$jobs" -I{} bash -c '
     echo "$n $errors"
 ' > "$out/summary.txt"
 echo "$(wc -l < "$out/summary.txt") tests"
+grep -h '^SKIP' "$out"/*.log || true
 failed=$(awk '$2!=0 {print $1}' "$out/summary.txt" | sort)
 if [[ -n $failed ]]; then
     for name in $failed; do

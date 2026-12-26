@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Use the normal C# oracle generation, running native probes in place of app/check.gd."""
+"""Use the normal C# oracle generation, running native probes in place of scripts/reference/network.gd."""
 import os
 from pathlib import Path
 import sys
@@ -12,7 +12,7 @@ def launch():
     index = args.index("--script") + 1
     option = args[args.index("--") + 1]
     feature = {"--direct": "protobuf", "--contracts": "protobuf", "--activities": "activity"}[option]
-    if args[index] != "app/check.gd":
+    if Path(args[index]).name != "network.gd":
         raise SystemExit("Unexpected reference entry point")
     args[index] = str(ROOT / f"scripts/test_core_{feature}.gd")
     engine = os.environ.pop("CORE_GODOT")

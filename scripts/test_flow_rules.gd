@@ -1,9 +1,8 @@
 extends SceneTree
 
 # Luật của phiên: thao tác nào được phép ở phase nào, chữ của hộp thoại hệ thống, đăng nhập, đăng ký, tạo nhân vật, thiết lập.
-# Tách khỏi client/app/check.gd vì các file này nằm trong src/flow, app/ không được gọi thẳng vào.
 # "-- --validation <file>" so luật form với bản C#, scripts/compare_reference.py gọi.
-const Check = preload("res://app/check.gd")
+const Drivers = preload("parts/sign_in_drivers.gd")
 const Preferences = preload("res://src/game/display.gd")
 
 func _initialize():
@@ -50,17 +49,17 @@ func check_boxes():
 
 func check_login():
 	await preload("res://tests/sign_in.gd").run(root,preload("res://src/infra/network/session.gd"),
-		Check.SignInTransport,preload("res://src/flow/client_dialog.gd"))
+		Drivers.SignInTransport,preload("res://src/flow/client_dialog.gd"))
 	preload("res://tests/server_list.gd").run(root,preload("res://src/infra/network/session.gd"),
-		Check.LoginDirectory,preload("res://src/ui/account/servers.gd"),preload("res://src/flow/client_dialog.gd"))
-	preload("res://tests/play_refusal.gd").run(root,preload("res://src/infra/network/session.gd"),Check.SwitchSession,
+		Drivers.LoginDirectory,preload("res://src/ui/account/servers.gd"),preload("res://src/flow/client_dialog.gd"))
+	preload("res://tests/play_refusal.gd").run(root,preload("res://src/infra/network/session.gd"),Drivers.SwitchSession,
 		preload("res://src/flow/client_dialog.gd"),preload("res://src/infra/network/proto.gd"),
 		preload("res://tests/server_switch.gd"),preload("res://tests/social_wire.gd"))
-	preload("res://tests/role_manager.gd").run(root,preload("res://src/infra/network/session.gd"),Check.CreationSession,
+	preload("res://tests/role_manager.gd").run(root,preload("res://src/infra/network/session.gd"),Drivers.CreationSession,
 		preload("res://src/ui/account/form.gd"),preload("res://src/flow/session_rules.gd"),preload("res://src/infra/network/proto.gd"))
 	var roles = preload("res://src/infra/network/session.gd").new()
 	roles.driver.free()
-	roles.driver = Check.CreationSession.new()
+	roles.driver = Drivers.CreationSession.new()
 	root.add_child(roles)
 	preload("res://tests/role_gate.gd").check(roles,preload("res://src/infra/network/proto.gd"),preload("res://src/flow/session_rules.gd").new())
 	roles.free()
@@ -143,7 +142,7 @@ func compare_validation(path:String):
 	quit()
 
 func check_creation():
-	var driver = Check.CreationSession.new()
+	var driver = Drivers.CreationSession.new()
 	var flow = preload("res://src/flow/session_rules.gd").new()
 	var form = preload("res://src/ui/account/form.gd").new()
 	var field = preload("res://src/game/field.gd").new()

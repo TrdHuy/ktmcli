@@ -557,10 +557,12 @@ def compare(kind, label, total, sources, libraries=()):
             expected = {**json.loads((folder / "symbols.json").read_text()), **formats()}
             assert compiled == expected
             (folder / "formats.json").write_text(json.dumps(compiled))
-        # Isolate the gameplay checks previously run in one process before
-        # comparing the 48 role packets. Each group retains the same deadline.
-        # Luật form nằm trong src/flow, app/check.gd không được gọi vào đó.
-        script = "scripts/test_flow_rules.gd" if kind == "validation" else "client/app/check.gd"
+        # Mỗi file trong scripts/reference tự khai các loại nó so được.
+        script = "scripts/test_flow_rules.gd"
+        for part in ("network", "content", "game"):
+            source = f"scripts/reference/{part}.gd"
+            if f'"{kind}":"' in Path(source).read_text():
+                script = source
 
         def run_check(option, argument):
             try:
@@ -573,12 +575,6 @@ def compare(kind, label, total, sources, libraries=()):
                 print(((exc.stdout or b"")+(exc.stderr or b"")).decode(errors="replace")[-2000:], flush=True)
                 raise
 
-        if kind == "updates":
-            for group in ("account", "world", "gear", "panels"):
-                part = run_check("--update-group", group)
-                print(part.stdout+part.stderr, end="", flush=True)
-                if part.returncode or part.stderr or f"PASS update group {group}" not in part.stdout.splitlines():
-                    raise SystemExit(f"update group {group} failed")
         result = run_check("--"+kind, path)
         if kind == "archive":
             for original in folder.glob("input*.zip"):
