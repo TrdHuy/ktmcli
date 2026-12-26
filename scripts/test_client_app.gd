@@ -265,6 +265,9 @@ class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 	func world_pack() -> Dictionary:
 		note("bản đồ",["tải thế giới"])
 		return await arrive("thế giới",await super()) if real else {}
+	# Ảnh bản đồ thế giới dựng tay, nếu bài kiểm có đưa.
+	func world_art(pack:Dictionary) -> Dictionary:
+		return given.world if given.has("world") else super(pack)
 	func release_world():
 		change("bản đồ",["trả thế giới"])
 		super()
@@ -373,6 +376,8 @@ class Shelf extends "res://src/infra/content/library.gd":
 	func world_pack() -> Dictionary:
 		book.note("bản đồ",["tải thế giới"])
 		return await book.arrive("thế giới",await super()) if book.real else {}
+	func world_art(pack:Dictionary) -> Dictionary:
+		return book.given.world if book.given.has("world") else super(pack)
 	func release_world() -> void:
 		book.change("bản đồ",["trả thế giới"])
 		super()
