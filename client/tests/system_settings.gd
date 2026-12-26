@@ -25,7 +25,9 @@ static func run(root,menu,display,flow):
 	assert(not menu.events and not menu.panel.visible)
 	menu.open(original)
 	assert(menu.controls[2].value==300 and not menu.controls[3].button_pressed)
-	assert(menu.controls[11].position==Vector2(515,285) and menu.controls[10].position==Vector2(1030,0))
+	# Bốn hàng mỗi cột: "Buff" cuối cột hai, "đạn" đầu cột ba.
+	assert(menu.controls[11].position==Vector2(menu.controls[7].position.x,285))
+	assert(menu.controls[10].position.y==0 and menu.controls[10].position.x>menu.controls[7].position.x)
 	for selected in menu.OPTIONS:
 		menu.controls[selected].button_pressed = true
 		menu.controls[0].value = 0.629

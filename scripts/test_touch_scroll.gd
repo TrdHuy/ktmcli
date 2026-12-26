@@ -109,30 +109,10 @@ func places():
 	assert(list.selected==row,"places tap")
 	ui.local_map.dismiss()
 
-func settings():
-	var values := []
-	for i in ui.settings.controls.size():
-		values.append(200 if i==2 else 0)
-	ui.settings.show()
-	ui.settings.open(values)
-	await frames()
-	var list:ScrollContainer = ui.settings.scroll
-	var boxes := []
-	for index in ui.settings.OPTIONS:
-		boxes.append(ui.settings.controls[index])
-	await swipe_to_end(list,shown.bind(list,boxes),Vector2(-120,0))
-	assert(list.scroll_horizontal>0,"settings swipe")
-	assert(boxes.all(func(box): return not box.button_pressed),"settings swipe toggled a box")
-	assert(list.get_global_rect().grow(1).encloses(boxes[-1].get_global_rect()),"settings last column")
-	await tap(middle(boxes[-1]))
-	assert(boxes[-1].button_pressed,"settings tap")
-	ui.settings.finish(false)
-	ui.settings.hide()
-
 func verify():
 	for size in SIZES:
 		root.size = size
-		for case in [conversation,places,settings]:
+		for case in [conversation,places]:
 			ui = View.new()
 			root.add_child(ui)
 			ui.startup.hide()

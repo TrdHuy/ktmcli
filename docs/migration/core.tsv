@@ -740,6 +740,7 @@ scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/map_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/settings_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/shop_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
@@ -1096,6 +1097,7 @@ scripts/test_lost_hud.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_effect_strip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_stall_grid.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_population_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_settings_layout.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-

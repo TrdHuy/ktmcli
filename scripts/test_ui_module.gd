@@ -512,7 +512,19 @@ static func unwrap(node:Node) -> Node:
 	var script:Script = node.get_script()
 	return node.form if script and script.resource_path.get_file()=="entry.gd" else node
 
+# Vùng ba cột tùy chọn của bảng Thiết Lập. Bản cũ cắt cột thứ ba và phải vuốt, bản mới xếp vừa khung (KiemTheMobile#257);
+# test_settings_layout.gd đo phần này.
+static func options_box(node:Node) -> bool:
+	if not node is ScrollContainer:
+		return false
+	var script:Script = node.get_node("../..").get_script()
+	while script and script.resource_path.get_file()!="settings.gd":
+		script = script.get_base_script()
+	return script!=null
+
 func compare(a:Node,b:Node,where:String):
+	if options_box(a):
+		return
 	var shell := b
 	b = unwrap(b)
 	var names := []
