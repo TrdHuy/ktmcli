@@ -46,6 +46,9 @@ func tiny() -> Dictionary:
 		for key in [name,"Female-"+name]:
 			clips[key] = {"count":1,"period":1000,"poses":range(8).map(func(_i): return [[0,0,8,8,0,0]])}
 			textures[key] = sheet
+	# Huyền Tinh cấp 1 và cấp 2, loại thường và loại khóa, để ghép.
+	for i in 4:
+		items[str(183+i)] = item.merged({"ItemID":183+i,"Genre":18,"Level":1+i%2,"BindType":floori(i/2.0),"ItemValue":[100,1000][i%2]},true)
 	return {"spells":{"cast":{},"skills":skills,"curves":{},"auto":{},"enchant":{}},"effects":{"buffs":{},"icons":{}},
 		"symbols":{"ids":{},"names":{}},"items":items,"upgrades":{"levels":{},"recipes":[],"values":values,"modifiers":[]},"icons":{},"drop_pivots":{},
 		"journal":{"tasks":{},"schedule":{},"names":{}},"travel":{"groups":{},"sets":[],"items":{},"common":[]},"textures":textures,"clips":clips,
@@ -283,6 +286,16 @@ func check_family():
 	await confirm("gia tộc: duyệt đơn",pick.bind(request),option.call("Duyệt"),yes,no,[["family",{"action":"admit","id":77}]])
 	await confirm("gia tộc: từ chối đơn",pick.bind(request),option.call("Từ chối"),yes,no,[["family",{"action":"deny","id":77}]])
 
+	own({8:0,39:0})
+	var row := PackedByteArray()
+	Proto.append_value(row,1,"bytes",body_of("family_info",{1:9,2:"Tộc",3:"Bình",4:5,5:"Yêu cầu",6:10,7:2,8:""}))
+	var list := func():
+		both(func(feed,_view): feed.connection.driver.family.clear())
+		send(Frames.frame(50085,row))
+		await run(2)
+		await push("chọn gia tộc",func(view): return view.family.rows.buttons[0])
+	await confirm("gia tộc: xin vào",list,func(view): return view.family.submit,yes,no,[["family",{"action":"join","id":9,"confirmed":true}]])
+
 func check_guild():
 	var info := {1:24,2:"Bang",3:1,4:2,5:0,6:0,7:900,8:65,9:0,10:15,11:"Tôn chỉ",12:"QA"}
 	own({6:24,38:1,39:1,7:5000})
@@ -294,6 +307,12 @@ func check_guild():
 		return captioned(view.guild.tools,view.guild.CAPTIONS[key])
 	for row in [["quit",{}],["withdraw",{"value":1}],["profit",{"value":50}]]:
 		await confirm("bang: "+row[0],open,tool.call(row[0]),yes,no,[["guild",row[1].merged({"action":row[0],"confirmed":true})]])
+	var donate := func():
+		await open.call()
+		await push("cống hiến",tool.call("donate"))
+		await push("nhập số",func(view): return view.guild.donation)
+		await push("nhận số",yes)
+	await confirm("bang: cống hiến",donate,func(view): return view.guild.send,yes,no,[["guild",{"action":"donate","value":1,"confirmed":true}]])
 	var land := [{1:1,2:6,3:"Thôn",4:1,5:1,6:2,7:24,8:0},{1:2,2:7,3:"Trấn",4:1,5:2,6:2,7:24,8:0}]
 	var fields := func():
 		await open.call()
@@ -374,6 +393,14 @@ func check_store():
 	await direct("kho: lấy ra",action("Lấy ra"),[["warehouse",{"action":"transfer","db":703,"site":1}]])
 	await push("món trong túi",func(view): return slot_of(view.warehouse,801))
 	await direct("kho: cất vào",action("Cất vào"),[["warehouse",{"action":"transfer","db":801,"site":0}]])
+	for accepted in [false,true]:
+		await hide_all()
+		await open.call()
+		await push("món trong kho",func(view): return slot_of(view.warehouse,703))
+		await push("Quảng bá",action("Quảng bá"))
+		both(func(_feed,view): view.warehouse.advertisement.content.text = "bán rẻ")
+		await direct("kho: quảng bá, "+("đồng ý" if accepted else "từ chối"),func(view): return view.warehouse.advertisement.ok if accepted else view.warehouse.advertisement.close,
+			[["warehouse",{"action":"advertise","db":703,"site":1,"content":"bán rẻ"}]] if accepted else [])
 	await hide_all()
 	var listing := func(id,price): return {1:id,2:ITEM,3:-1,4:0,5:0,6:0,7:0,8:0,9:0,10:0,11:0,12:price,13:-1,14:-1}
 	var tab := {1:"Tạp hóa",2:7,3:[listing.call(1,20),listing.call(2,30)],4:0,5:0,6:"",7:"",8:[]}
@@ -466,12 +493,48 @@ func check_rest():
 		await once({"prompt":{2:2,4:"Nhập mật khẩu cấp 2",5:[],"pin":true}})
 		both(func(_feed,view): view.pin_box.edit.text = "123456")
 	await confirm("mật khẩu cấp 2",pin,Callable(),func(view): return view.pin_box.accept,func(view): return view.pin_box.cancel,[["second_password",{"value":"123456"}]])
+	var yes := func(view): return view.chat.popup.dialog.accept
+	var no := func(view): return view.chat.popup.dialog.cancel
 	var chat := func():
 		await each_event([{"op":"whisper","name":"Bình"}])
 		both(func(_feed,view): view.chat.draft.text = "xin chào")
-	await confirm("chat: đóng khi chưa gửi",chat,func(view): return view.chat.close if "close" in view.chat else captioned(view.chat.panel,"Đóng"),
-		func(view): return view.chat.popup.dialog.accept,func(view): return view.chat.popup.dialog.cancel,[])
+	await confirm("chat: đóng khi chưa gửi",chat,func(view): return captioned(view.chat.panel,"Đóng"),yes,no,[])
 	check(views.all(func(view): return not view.chat.panel.visible),"đồng ý thì đóng chat")
+	await confirm("chat: xóa lịch sử",each_event.bind([{"op":"whisper","name":"Bình"}]),func(view): return captioned(view.chat.panel,"Xóa"),yes,no,[])
+	var voice := func():
+		await each_event([{"op":"whisper","name":"Bình"}])
+		both(func(_feed,view): view.chat.voice.panel.show(); view.chat.voice.completed(true))
+	await confirm("chat: bỏ bản ghi âm",voice,func(view): return view.chat.voice.close,func(view): return view.chat.voice.prompt.dialog.accept,
+		func(view): return view.chat.voice.prompt.dialog.cancel,[])
+	check(views.all(func(view): return not view.chat.voice.panel.visible),"đồng ý thì đóng khung ghi âm")
+	both(func(_feed,view): view.chat.draft.text = ""; view.chat.panel.hide())
+	for accepted in [false,true]:
+		send(Frames.frame(146,Proto.encode("role_data_mini",{1:1,2:18,3:"Bình",5:1,7:40})))
+		send(Frames.frame(142,PackedByteArray()))
+		await run(2)
+		both(func(_feed,view): view.friends.select(3))
+		await run(2)
+		await direct("kết bạn, "+("đồng ý" if accepted else "từ chối"),func(view): return view.friends.pending.accept if accepted else view.friends.pending.reject,
+			[["friends",{"action":"add" if accepted else "reject","role":18}]])
+		both(func(_feed,view): view.friends.panel.hide())
+	for field in [old.game,now.game.field]:
+		field.tasks.active = [{1:71,2:100}]
+	both(func(_feed,view): view.book.panel.show(); view.book.show_detail({"id":100,"db":71,"range":""}))
+	await direct("nhiệm vụ: bỏ",func(view): return view.book.abandon,[["abandon",{"id":100,"db":71}]])
+	for field in [old.game,now.game.field]:
+		field.tasks.active = []
+	await tidy()
+	await once({"windows":[{"open":true,"name":"UICrystalStoneSynthesis","args":[]}]})
+	await run(3)
+	# Đặt hai viên lên, tháo một viên, đặt lại rồi ghép.
+	for db in [810,811]:
+		await push("viên %d"%db,func(view): return slot_of(view.crystals,db))
+		await push("đặt lên",action("Đặt lên"))
+	await push("viên đã đặt",func(view): return slot_of(view.crystals,811))
+	await push("gỡ xuống",func(view): return view.item_details.actions.get_child(0))
+	await push("viên 811",func(view): return slot_of(view.crystals,811))
+	await push("đặt lên",action("Đặt lên"))
+	await direct("Huyền Tinh: ghép",func(view): return view.crystals.submit,[["forge",{}]])
 	var rounds := func():
 		await once({"boards":[[50095,{"step":0,"rows":[[ITEM,2]]}]]})
 		await once({"boards":[[50095,{"step":2}]]})
