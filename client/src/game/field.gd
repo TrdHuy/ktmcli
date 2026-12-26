@@ -250,6 +250,7 @@ func session(data:Dictionary):
 	stage.release()
 	posture.cancel()
 	suit = {}
+	strike_poses = []
 	last_outfit = ""
 	gates = Gates.new()
 	motion = Motion.new()
@@ -316,6 +317,17 @@ func displayed_gear(slot:int) -> Dictionary:
 		return appearance_changes[slot]
 	return inventory.first(slot)
 
+# Attack poses of a weapon just equipped, still to be loaded (#246).
+var strike_poses := []
+
+# Runs after every visible actor has asked for its own pose, so a strike only
+# takes the loader while it is idle.
+func load_strikes():
+	while strike_poses and not wardrobe.pending:
+		if not wardrobe.select(suit,not female,pad.octant,strike_poses[0]) and wardrobe.pending:
+			return
+		strike_poses.pop_front()
+
 func update_suit():
 	if not visuals.has("parts"):
 		return
@@ -324,6 +336,8 @@ func update_suit():
 		ids.append(displayed_gear(slot).get(2,-1))
 	var next_suit := Presentation.wardrobe(visuals.parts,items,not female,ids,riding)
 	if suit and suit!=next_suit:
+		if suit.Weapon!=next_suit.Weapon:
+			strike_poses = ["NormalAttack","CritAttack","Magic"]
 		leader_action.gear_changed()
 		stage.reload_glow(0,leader_action.reload_wait.frame)
 	suit = next_suit
@@ -400,6 +414,7 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 			outfit_cycle = leader_action.playback
 			return selected
 		if wardrobe.pending and leader_pose.last.get("outfit"):
+			leader_action.hold()
 			return leader_pose.last.outfit
 	if bundled_suit():
 		last_outfit = ""
@@ -1080,6 +1095,7 @@ func advance(dt:float,trial:Dictionary,margin:float) -> Array:
 		"portrait":portrait,"title":title,"town":region().get("Name",""),"armed":armed,"striking":striking,"trial":trial,
 		"age":age,"elapsed":elapsed,"glow_elapsed":glow_elapsed,"action":action,"stick":pad.presentation(view,margin),"intent":pad.intent,"facing":pad.octant,
 		"fraction":age/duration}
+	load_strikes()
 	if online:
 		if scene_marks.live or scene_marks.incoming:
 			state.scene_marks = scene_marks.advance(dt)
@@ -1656,6 +1672,8 @@ func advance_players(dt:float,origin:Vector2,area:Rect2,real_dt:float=-1.0) -> A
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall,{"parts":pieces,"glow":other.get("glow",{})}))
 				continue
 			if (wardrobe.pending or other.hp<=0) and other.has("model_frame"):
+				if wardrobe.pending:
+					combat_pose.hold()
 				visible_players.append(CharacterPose.present(other,actor_id,where,stall))
 				continue
 		if other.hp<=0:

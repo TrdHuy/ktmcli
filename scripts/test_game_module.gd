@@ -791,6 +791,9 @@ class Pair:
 				fail("câu báo \"%s\": main %d lần, module %d lần"%[text,counts[0],counts[1]])
 		tables.notice = tables.notice.map(func(rows): return rows.filter(func(row): return row.text not in TIMED))
 
+	# Client mới tải sẵn dáng đánh của vũ khí vừa đổi (#246). Client cũ chỉ xin khi đã ra đòn.
+	const STRIKES := ["\"NormalAttack\"]","\"CritAttack\"]","\"Magic\"]"]
+
 	func compare():
 		if tables.has("notice"):
 			timed_notices()
@@ -803,6 +806,8 @@ class Pair:
 		var wanted := jobs.map(func(rows): return rows.map(func(row): return row[1] if row[0]=="actor" else row[1].key))
 		for side in 2:
 			for key in wanted[side]:
+				if side==1 and STRIKES.any(func(pose): return str(key).ends_with(pose)):
+					continue
 				if key not in wanted[1-side]:
 					fail("chỉ %s xin hình %s"%[["main","module"][side],key])
 		for panel in tables:
