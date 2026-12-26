@@ -405,6 +405,7 @@ func grow(spec:Dictionary,above:String,parent:Control,extent:Vector2,inside:bool
 			if not groups.has(group):
 				groups[group] = ButtonGroup.new()
 			button.button_group = groups[group]
+		button.set_meta("picture",node)
 		node.add_child(button)
 		button.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 		buttons[path] = button
