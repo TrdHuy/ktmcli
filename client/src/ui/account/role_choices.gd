@@ -1,5 +1,6 @@
 extends Control
 
+const Art = preload("controls.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 
 var styled := false
@@ -21,6 +22,15 @@ func _ready():
 		var button := Button.new()
 		button.size = custom_minimum_size
 		add_child(button)
+		# Khung "đang chọn" chỉ có viền vàng, giữa trong suốt. Giữ tấm nền xanh phía sau để chữ không nằm trên trời mây.
+		var base := TextureRect.new()
+		base.show_behind_parent = true
+		base.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		base.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		base.hide()
+		button.add_child(base)
+		button.toggled.connect(base.set_visible)
 		var fields := []
 		for key in ["Tên:","Cấp:","Phái:"]:
 			var field := caption(button,70,70)
@@ -31,7 +41,7 @@ func _ready():
 			field.add_theme_font_size_override("font_size",24)
 			field.hide()
 			fields.append(field)
-		slots.append({"button":button,"fields":fields,"title":caption(button,12,142),
+		slots.append({"button":button,"base":base,"fields":fields,"title":caption(button,12,142),
 			"level":caption(button,156,40),"school":caption(button,198,108)})
 
 func caption(button:Button,x:int,width:int) -> Label:
@@ -41,6 +51,7 @@ func caption(button:Button,x:int,width:int) -> Label:
 	label.size = Vector2(width,48)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Art.outline(label)
 	button.add_child(label)
 	return label
 
@@ -50,6 +61,7 @@ func skin(skins:Dictionary):
 	styled = skins.has_all(["slot","picked"])
 	for slot in slots:
 		var button:Button = slot.button
+		slot.base.texture = skins.slot if styled else null
 		for style in ["normal","hover","pressed","hover_pressed","focus"]:
 			if not styled:
 				button.remove_theme_stylebox_override(style)
@@ -125,7 +137,7 @@ func layout():
 	# The form remains anchored at bottom center. Place the buttons at the
 	# left of the animated model, retaining the compact layout for old packs.
 	var view := get_viewport_rect().size
-	var ratio := preload("controls.gd").canvas_ratio(view)
+	var ratio := Art.canvas_ratio(view)
 	for i in slots.size():
 		var button:Button = slots[i].button
 		if model.visible or styled:

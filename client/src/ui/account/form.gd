@@ -50,6 +50,7 @@ func _ready():
 	password.secret = true
 	for field in [user,password]:
 		login.add_child(field)
+		Art.field(field)
 	login.add_child(remember)
 	user.position = Vector2(-313.5,-168.9)
 	password.position = Vector2(-313.5,-54.9)
@@ -77,8 +78,6 @@ func _ready():
 	button.pressed.connect(submit)
 
 func decorate(sheet:Texture2D):
-	Art.field(user,sheet)
-	Art.field(password,sheet)
 	Art.action(sign_in,sheet)
 
 func release_hidden():

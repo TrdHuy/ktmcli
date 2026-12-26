@@ -2,6 +2,7 @@ extends "contract/access.gd"
 
 const Art = preload("controls.gd")
 const TABS := ["login","register","recover"]
+const SHADE := Color("0e161fe0")
 const REGISTRATION := ["user","password","repeat_password","email","phone"]
 var sheet:Texture2D
 var modal := ColorRect.new()
@@ -27,7 +28,6 @@ func _ready():
 	hide()
 	mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(modal)
-	modal.color = Color("0e161f")
 	modal.hide()
 	modal.add_child(panel)
 	panel.add_child(scroll)
@@ -46,6 +46,7 @@ func _ready():
 		elif key=="phone":
 			input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 		stack.add_child(input)
+		Art.field(input)
 		entries[key] = input
 	for node in [title,feedback,close,refresh,submit]:
 		panel.add_child(node)
@@ -84,8 +85,6 @@ func _ready():
 func decorate(texture:Texture2D,letters:Texture2D) -> void:
 	sheet = texture
 	glyphs.sheet = letters
-	for input in entries.values():
-		Art.field(input,sheet)
 	Art.action(submit,sheet)
 	select_tab(active_tab)
 
@@ -160,12 +159,15 @@ func cancel():
 
 func render(result:Dictionary) -> void:
 	feedback.text = "" if result.has("dialog") else result.get("error","")
+	feedback.add_theme_stylebox_override("normal",Art.plate() if feedback.text else StyleBoxEmpty.new())
 	if not result.has("page"):
 		return
 	var refreshing:bool = mode=="local" and result.page=="local"
 	mode = result.get("back",result.page)
 	var challenge := mode in ["local","email","done"]
 	links.visible = not challenge
+	# Ba thẻ dùng chung hình nền đăng nhập như Unity. Trang mã kiểm tra có chữ đặt thẳng trên nền nên tối lại.
+	modal.color = SHADE if challenge else Color.TRANSPARENT
 	title.visible = challenge
 	title.text = {"local":"Kiểm tra BOT!\nHãy nhập mã captchar được gửi đến!",
 		"email":"Xác thực tài khoản\nHãy nhập mã captchar được gửi đến "+str(result.get("address",""))+"!",
