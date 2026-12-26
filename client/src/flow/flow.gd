@@ -20,6 +20,8 @@ var settings := {}
 var platform := ""
 # Đang chờ trả lời câu hỏi về mạng.
 var network_pending := false
+# Đang nhắc bản cũ. Người chơi đồng ý thì thoát game, ở mọi phase.
+var outdated := false
 # Bước và lý do lỗi của lần kiểm nội dung, chép lại vì Frame chỉ có giá trị trong khung của nó.
 var update_phase := ""
 var update_reason := ""
@@ -87,6 +89,8 @@ func decide(op:String,data:Dictionary) -> Verdict:
 
 # Tên thao tác được phép, rỗng khi không, "invalid" khi người chơi nhập sai.
 func judge(op:String,intent:Dictionary) -> String:
+	if outdated and op=="exit_game":
+		return op
 	if rules.spectating:
 		return rules.decide(intent)
 	if op in LOCAL_OPS or op in PLAY_OPS and rules.phase=="playing":
@@ -127,6 +131,7 @@ func change(frame:Data.Frame):
 	if frame.phase=="authenticating":
 		return
 	outbox.close(Outbox.VERSION)
+	outdated = false
 	if frame.phase=="role_error":
 		outbox.present(Words.message(link.role_error,link.role_title,{"op":"role_back"}))
 	else:
@@ -179,6 +184,7 @@ func report_watch(frame:Data.Frame):
 			outbox.present(pack_warning(),PACK_RETRY,true)
 
 func warn_version(text:String) -> void:
+	outdated = true
 	outbox.present(Words.message(text,"Thông báo",{"op":"exit_game"}),Outbox.VERSION,true)
 
 func take_dialogs() -> Array[Dialog]:

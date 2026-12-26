@@ -57,6 +57,16 @@ func run(_root:Node):
 	check(flow.decide("login",{}).action==Action.IGNORE,"đang chơi thì không đăng nhập")
 	check(flow.decide("confirm_quit",{}).action==Action.IGNORE and flow.take_dialogs().size()==1,"thoát game phải hỏi lại")
 	check(flow.decide("settings_quit",{}).action==Action.QUIT,"đồng ý thoát")
+	# Nhắc bản cũ: Unity bấm OK là thoát game, cả ở màn chọn nhân vật lẫn khi đang chơi.
+	for phase in ["roster","playing"]:
+		var old:Flow.Flow = opened()[0]
+		at(old,phase)
+		old.take_dialogs()
+		check(old.decide("exit_game",{}).action==Action.IGNORE,"%s: không có lời nhắc thì không thoát"%phase)
+		old.warn_version("Phiên bản đã cũ")
+		var notes := old.take_dialogs()
+		check(notes.size()==1 and notes[0].ok.get("op")=="exit_game","%s: nhắc bản cũ một lần"%phase)
+		check(old.decide("exit_game",{}).action==Action.QUIT,"%s: đồng ý lời nhắc bản cũ thì thoát game"%phase)
 	at(flow,"disconnected")
 	check(flow.decide("reconnect",{}).action==Action.PASS,"mất kết nối thì vào lại được")
 	# Hộp thoại theo phase, mỗi lần đổi báo một lần.
