@@ -86,7 +86,7 @@ func check_tap(page:Control):
 		if finger==1:
 			check(size_of(other)<1,"nhả ngón này làm mất hiệu ứng của ngón kia")
 			send(centre(other),false)
-		check(await peak(button)>1.003,"ngón %d: nhả ra không nảy"%finger)
+		check(await peak(button)>1.01,"ngón %d: nhả ra không nảy"%finger)
 	ui.clicks.take()
 	# Bấm dồn: nhịp nảy của lần trước không được kéo nút ra khi ngón tay đang giữ.
 	send(centre(button),true)
@@ -173,7 +173,7 @@ func check_own_buttons():
 		check(ui.drain().any(func(event): return event.op==row[1]),"%s: không gửi thao tác"%title)
 		var heard:int = ui.clicks.take()
 		check(heard==1,"%s: kêu %d tiếng"%[title,heard])
-		check(await peak(button)>1.003,"%s: không nảy"%title)
+		check(await peak(button)>1.01,"%s: không nảy"%title)
 		button.hide()
 	ui.bag.show()
 	await process_frame

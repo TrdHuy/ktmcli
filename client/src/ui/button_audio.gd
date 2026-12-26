@@ -28,7 +28,7 @@ func press(button:BaseButton):
 # `pressed` ngoài lúc giữ là do code phát, không phải người chơi bấm.
 func finish(button:BaseButton,clicked:bool):
 	if button in held:
-		settle(button,Tween.TRANS_BACK if clicked else Tween.TRANS_CUBIC)
+		settle(button,Tween.TRANS_ELASTIC if clicked else Tween.TRANS_CUBIC)
 		held.erase(button)
 		pending += int(clicked)
 
@@ -39,7 +39,7 @@ func swipe():
 func settle(button:BaseButton,curve:Tween.TransitionType):
 	if button in held:
 		var tween := button.create_tween().set_trans(curve).set_ease(Tween.EASE_OUT)
-		tween.tween_method(paint.bind(button),(1.0-shown(button).offset_transform_scale.x)/depth(button),0.0,0.24)
+		tween.tween_method(paint.bind(button),(1.0-shown(button).offset_transform_scale.x)/depth(button),0.0,0.36)
 		button.set_meta("settling",tween)
 
 # Bảng dựng từ prefab đặt nút trong suốt lên hình, khi đó hình mới là thứ nhúc nhích.
