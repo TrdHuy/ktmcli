@@ -1,4 +1,6 @@
 extends Control
+# Bấm nút tự nhận chạm. Các nút này không phát `pressed` nên button_audio.gd không nghe thấy.
+signal tapped
 
 # Bottom-right anchors in canvas coordinates. The control group is positioned
 # by its lower-right corner, its launchers by the group's upper-left corner.
@@ -140,6 +142,7 @@ func action_input(event:InputEvent,button:Button,op:String):
 		fingers.erase(op)
 		if not event.canceled and Rect2(Vector2.ZERO,button.size).has_point(event.position):
 			pending.append({"op":op})
+			tapped.emit()
 
 func drain() -> Array:
 	var out := pending

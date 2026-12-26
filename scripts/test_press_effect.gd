@@ -314,21 +314,39 @@ func check_real_buttons():
 	send(Vector2(5,5),false)
 	ui.bag.hide()
 
-# Nhảy, ngồi, khóa di chuyển và túi tự nhận chạm để ngón thứ hai bấm được. Unity vẫn phát tiếng nút cho chúng.
+# Nhảy, ngồi, khóa di chuyển tự nhận chạm để ngón thứ hai bấm được, nên không phát `pressed`. Túi và GM thì có phát.
+# Unity kêu đúng một tiếng cho cả năm nút, dù bấm bằng ngón đầu hay ngón thứ hai.
 func check_action_sound():
 	var bar = ui.bottom
 	ui.show_session({"phase":"playing","role":1,"name":"An","enabled":true})
 	bar.available = true
-	bar.jump.show()
-	bar.jump.size = Vector2(60,60)
-	bar.jump.position = Vector2(400,300)
-	await process_frame
+	bar.authorized = true
+	bar.select(true,true)
+	for row in [[bar.jump,"jump",0],[bar.jump,"jump",1],[bar.sit,"sit",0],[bar.lock_move,"lock_move",0],[bar.bag,"open_bag",0],[bar.admin,"open_admin",0]]:
+		var button:Button = row[0]
+		var name := "%s, ngón %d"%[row[1],row[2]]
+		button.show()
+		button.size = Vector2(60,60)
+		button.position = Vector2(400,300)
+		button.move_to_front()
+		await process_frame
+		# Khung vừa qua có thể xếp lại thanh nút.
+		button.show()
+		button.size = Vector2(60,60)
+		button.position = Vector2(400,300)
+		ui.drain()
+		ui.clicks.take()
+		check(button.is_visible_in_tree(),"%s chưa hiện để thử"%name)
+		send(centre(button),true,row[2])
+		check(size_of(button)<1,"%s không phản hồi"%name)
+		send(centre(button),false,row[2])
+		check(ui.drain().any(func(event): return event.op==row[1]),"%s không gửi thao tác"%name)
+		var heard:int = ui.clicks.take()
+		check(heard==1,"%s kêu %d tiếng"%[name,heard])
+		await settle()
+		button.hide()
+	# Mở túi bằng đường khác thì không phải là bấm nút.
+	bar.bag.show()
+	bar.request_bag()
 	ui.drain()
-	ui.clicks.take()
-	check(bar.jump.is_visible_in_tree(),"nút nhảy chưa hiện để thử")
-	send(centre(bar.jump),true,1)
-	check(size_of(bar.jump)<1,"nút nhảy không phản hồi")
-	send(centre(bar.jump),false,1)
-	check(ui.drain().any(func(event): return event.op=="jump"),"nút nhảy không gửi thao tác")
-	check(ui.clicks.take()==1,"nút nhảy không kêu")
-	await settle()
+	check(ui.clicks.take()==0,"mở túi không qua nút mà vẫn kêu")
