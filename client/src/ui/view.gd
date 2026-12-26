@@ -665,6 +665,7 @@ func open(textures:Dictionary,panels:={}):
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))
+	book.dress(panels.get("quest_book",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))

@@ -604,6 +604,7 @@ client/src/ui/effect_strip.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/
 client/src/ui/header_slots.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/hit_labels.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs
 client/src/ui/item_headers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIItemHeader.cs
+client/src/ui/item_slot.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/markup.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/meters.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/overlay.gd	M10	ktmcli/ui	TODO	-	-
@@ -653,6 +654,7 @@ client/src/ui/progress_text.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu
 client/src/ui/prompt_stack.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/query_progress.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LoadingProgress/UILoadingProgress.cs
 client/src/ui/quest_book.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Task.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_Task.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_TaskCategory.cs|Assets/Tests/PlayMode/QuestRewardLayoutTests.cs
+client/src/ui/quest_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/quest_marker.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/quick_items.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/radar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap.cs|Assets/Scripts/FSPlay/KiemVu/UI/MinimapCanvasManager.cs
@@ -957,6 +959,7 @@ scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_allocation_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_quest_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_rounds.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_runtime_boundaries.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_saved_account.gd	M10	ktmcli/tests	TODO	-	-

@@ -26,6 +26,8 @@ const SUBSTITUTE_SCALE := 0.82
 const SMALLEST := 0.6
 const SMALLEST_ROW := 0.45                                     # một hàng không xuống dòng được nên phải thu nhỏ hơn
 const WRAP_SLACK := 3.0
+# Căn đều như Unity: dòng cuối của đoạn, kể cả đoạn chỉ có một dòng, không bị kéo giãn.
+const JUSTIFY := TextServer.JUSTIFICATION_KASHIDA|TextServer.JUSTIFICATION_WORD_BOUND|TextServer.JUSTIFICATION_SKIP_LAST_LINE
 const ALIGN := {"left":HORIZONTAL_ALIGNMENT_LEFT,"center":HORIZONTAL_ALIGNMENT_CENTER,"right":HORIZONTAL_ALIGNMENT_RIGHT,
 	"fill":HORIZONTAL_ALIGNMENT_FILL,"top":VERTICAL_ALIGNMENT_TOP,"middle":VERTICAL_ALIGNMENT_CENTER,"bottom":VERTICAL_ALIGNMENT_BOTTOM}
 const GROW := {"left":GROW_DIRECTION_END,"center":GROW_DIRECTION_BOTH,"right":GROW_DIRECTION_BEGIN,"fill":GROW_DIRECTION_END,
@@ -123,9 +125,43 @@ func write(path:String,value:String,tint=null):
 	else:
 		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]])
 
+# Chữ nằm trong một ô cố định: dài quá thì thu nhỏ cho vừa cả chiều cao. node là chữ đã được lend() vào ô.
+func fit(path:String,node:Control=nodes[path]):
+	var text:Dictionary = specs[path].text
+	var rich := node is RichTextLabel
+	var font := node.get_theme_font("normal_font" if rich else "font")
+	var normal := letter_size(text)
+	var room := Vector2(specs[path].rect[2]-WRAP_SLACK,maxf(specs[path].rect[3],font.get_height(normal)))
+	var words:String = node.get_parsed_text() if rich else node.text
+	var points := normal
+	while points>ceili(normal*SMALLEST) and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>room.y:
+		points -= 1
+	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
+		node.add_theme_font_size_override(key,points)
+	node.add_theme_constant_override("outline_size",roundi(points*RIM_SIZE))
+
+# Đặt một chữ có định dạng của bên gọi vào chỗ một node chữ, theo phông, màu và căn lề của node đó.
+func lend(path:String,node:RichTextLabel):
+	var text:Dictionary = specs[path].text
+	write(path,"")
+	seat(path,node)
+	for style in [["normal_font",[]],["bold_font",["bold"]]]:
+		if font_of(style[1]):
+			node.add_theme_font_override(style[0],font_of(style[1]))
+	node.add_theme_color_override("default_color",shade(text.color))
+	node.add_theme_color_override("font_outline_color",RIM)
+	node.horizontal_alignment = ALIGN[text.align[0]]
+	node.justification_flags = JUSTIFY
+	node.vertical_alignment = ALIGN[text.align[1]]
+	node.show()
+	fit(path,node)
+
 # Đặt một Control có sẵn phủ kín vùng của node, nằm trên các hình của node.
 func seat(path:String,node:Control):
-	nodes[path].add_child(node)
+	if node.get_index(true)>=0:                              # đang nằm trong bảng cũ
+		node.reparent(nodes[path],false)
+	else:
+		nodes[path].add_child(node)
 	node.scale = Vector2.ONE
 	node.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 
@@ -165,22 +201,31 @@ func add(template:String) -> String:
 
 # Bỏ mọi dòng đã thêm vào một danh sách. Vị trí cuộn giữ nguyên nếu thêm lại đủ dòng ngay sau đó.
 func clear(list:String):
+	var gone := {}
 	for row in rows.get(list,[]):
-		discard(row,nodes[list])
+		gone[row] = true
 		texts.erase(row)
+		nodes[list].remove_child(nodes[row])
+		nodes[row].queue_free()
 	rows.erase(list)
+	if gone:                                                 # danh sách có thể dài hàng trăm dòng nên chỉ duyệt một lượt
+		forget(list,gone)
+
+# Quên mọi node thuộc các con vừa bỏ của một node.
+func forget(above:String,gone:Dictionary):
+	var lead := above+"/" if above else ""
+	for known in [buttons,specs,nodes]:
+		for path in known.keys():
+			if path.begins_with(lead) and gone.has(lead+path.substr(lead.length()).get_slice("/",0)):
+				if is_same(known,buttons):
+					buttons[path].button_group = null        # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
+				known.erase(path)
 
 # Bỏ một bản sao khỏi khung chứa nó.
 func discard(copy:String,parent:Control):
-	for path in buttons:
-		if path==copy or path.begins_with(copy+"/"):
-			buttons[path].button_group = null                # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
 	parent.remove_child(nodes[copy])
 	nodes[copy].queue_free()
-	for known in [specs,nodes,buttons]:
-		for path in known.keys():
-			if path==copy or path.begins_with(copy+"/"):
-				known.erase(path)
+	forget(copy.get_base_dir(),{copy:true})
 
 # Dựng một bản sao của mẫu nằm trong phần "hold" vào khung do bên gọi tạo. Trả về đường dẫn của bản sao.
 func stamp(template:String,parent:Control) -> String:
@@ -383,6 +428,7 @@ func words(text:Dictionary,colors:=false) -> Control:
 	node.add_theme_color_override("font_outline_color",RIM)
 	node.add_theme_constant_override("outline_size",roundi(letter_size*RIM_SIZE))
 	node.horizontal_alignment = ALIGN[text.align[0]]
+	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
 	# Chữ dài hơn ô thì tràn ra theo hướng căn lề, không đẩy lệch điểm neo.
 	node.grow_horizontal = GROW[text.align[0]]
