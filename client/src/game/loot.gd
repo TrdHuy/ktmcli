@@ -130,7 +130,9 @@ func retire(id:int):
 
 func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int,pivots:Dictionary={}) -> Dictionary:
 	var key := ground_key(item,icons)
-	var box:Array = icons.get(key,[])
+	# Món không có hình rơi riêng thì dùng hình trong túi thay cho dấu hỏi.
+	var art:Array = icons.get(item.get("IconBundleDir","")+"/"+item.get("Icon",""),[])
+	var box:Array = [] if key==DEFAULT_ART and art else icons.get(key,[])
 	var size := Vector2.ZERO
 	var region := Rect2()
 	var sheet := ""
@@ -138,11 +140,11 @@ func create_body(item:Dictionary,icons:Dictionary,row:Dictionary,rating,now:int,
 	# Older content packs contain only inventory artwork.
 	var ground := not box.is_empty()
 	if not ground:
-		box = icons.get(item.IconBundleDir+"/"+item.Icon,[])
+		box = art
 	if box.size()==5:
 		sheet = "items%d"%int(box[0])
 		region = Rect2(box[1],box[2],box[3],box[4])
-		size = region.size if ground else Vector2(32,32)
+		size = region.size if ground else region.size*32/maxf(region.size.x,region.size.y)
 		pivot = size*0.5
 		if ground and pivots.has(key) and icons.has(key):
 			pivot = pivots[key]

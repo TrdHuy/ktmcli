@@ -1,0 +1,581 @@
+Mã	Tên	Hình trong cấu hình	Loại	Hình đang dùng	Nguồn
+631	Rương Niên thú		tạm	Icon/EquipIcon1.unity3d/treasure_box_s	bảng
+670	Gọi người chơi cũ (chưa cần)		tạm	Icon/EquipIcon1.unity3d/yingxiongtie	bảng
+671	Gọi người chơi cũ (chưa cần)		tạm	Icon/EquipIcon1.unity3d/yingxiongtie	bảng
+1051	Song Hồi Dược-Thấp		tạm	Icon/EquipIcon2.unity3d/medicine_511_s	bảng
+1052	Song Hồi Dược-Cao		tạm	Icon/EquipIcon2.unity3d/medicine_512_s	bảng
+1053	Dược phiếu		tạm	Icon/EquipIcon1.unity3d/tb_daijinquan	bảng
+1253	Túi tiền nhỏ	f_209	thật	Icon/EquipIcon1.unity3d/pendant_f_209	bảng
+1367	Hộp Quà-Đào Bảo	tb_lihe	thật	Resources/Item/MapSprite.unity3d/MapSprite/tb_lihe	tên
+1713	Ngạo Thiên	aotian	thật	Resources/Item/MapSprite.unity3d/MapSprite/aotian	tên
+1848	[Mảnh Ghép]Ngựa Cực Phẩm	horse001_s	thật	Icon/EquipIcon2.unity3d/horse_horse001	bảng
+1849	[Mảnh Ghép]Hạng Liên Cực Phẩm	n_112_s	thật	Icon/EquipIcon1.unity3d/necklace_n_112	bảng
+1850	[Mảnh Ghép]Yêu Đái Cực Phẩm	m_tianwen_nan_s	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	bảng
+1851	[Mảnh Ghép]Hộ Uyển Cực Phẩm	m_112_s	thật	Icon/EquipIcon2.unity3d/cuff_m_112	bảng
+1852	[Mảnh Ghép]Ngọc Bội Cực Phẩm	m_112_s	thật	Icon/EquipIcon1.unity3d/pendant_m_112	bảng
+1856	[Mảnh Ghép]Vũ Khí Đồng Hành	n_feibiao_102_s	thật	Icon/EquipIcon1.unity3d/rangeweapon_n_feibiao_102	bảng
+1857	[Mảnh Ghép]Áo Đồng Hành	m_jiayi_305_s	thật	Icon/EquipIcon2.unity3d/armor_m_jiayi_305	bảng
+1858	[Mảnh Ghép]Nhẫn Đồng Hành	n_103_s	thật	Icon/EquipIcon1.unity3d/ring_n_103	bảng
+1859	[Mảnh Ghép]Tay Đồng Hành	n_chanshou_603_s	thật	Icon/EquipIcon1.unity3d/meleeweapon_n_chanshou_603	bảng
+1860	[Mảnh Ghép]Phù Đồng Hành	n_103_s	thật	Icon/EquipIcon2.unity3d/amulet_n_103	bảng
+1934	Kim Long Bảo Châu	vn_jlbaozhu	tạm	Icon/EquipIcon2.unity3d/11_jinzhenzhu	bảng
+1935	Chậu Thủy Tinh (Thường)	BinhThuyTinh	tạm	Icon/EquipIcon1.unity3d/vn_shuiping	bảng
+1936	Chậu Thủy Tinh (Đặc Biệt)	BinhThuyTinh	tạm	Icon/EquipIcon1.unity3d/vn_shuiping	bảng
+1937	Đá Mắt Mèo	vn_maojingshi	tạm	Icon/EquipIcon2.unity3d/baoshi_102_s	bảng
+1938	Chậu Cá Chép	BinhCaChepDo	tạm	Icon/EquipIcon2.unity3d/BinhCa	bảng
+1939	Chậu Cá Vàng	BinhCaChepVang	tạm	Icon/EquipIcon2.unity3d/BinhCa	bảng
+1940	Cá Chép Vàng	CaChepVang	tạm	Icon/EquipIcon2.unity3d/jinyu	bảng
+1941	Cá Chép Đỏ	CaChepDo	tạm	Icon/EquipIcon2.unity3d/jinyu	bảng
+1944	Đá Thạch Anh	vn_shiyingshi	tạm	Icon/EquipIcon1.unity3d/yuanshi_106_s	bảng
+1991	Chậu Thủy Tinh	BinhThuyTinh	tạm	Icon/EquipIcon1.unity3d/vn_shuiping	bảng
+1992	Chậu Cá Vàng	BinhCaChepVang	tạm	Icon/EquipIcon2.unity3d/BinhCa	bảng
+1993	Cá Chép Vàng	CaChepVang	tạm	Icon/EquipIcon2.unity3d/jinyu	bảng
+2005	Mảnh Ghép 1	1	tạm	Icon/EquipIcon1.unity3d/techan_015	bảng
+2006	Mảnh Ghép 2	2	tạm	Icon/EquipIcon1.unity3d/techan_015	bảng
+2007	Mảnh Ghép 3	3	tạm	Icon/EquipIcon1.unity3d/techan_015	bảng
+2008	Mảnh Ghép 4	4	tạm	Icon/EquipIcon1.unity3d/techan_015	bảng
+2009	Mảnh Ghép 5	5	tạm	Icon/EquipIcon1.unity3d/techan_015	bảng
+2010	Mảnh Ghép 6	6	tạm	Icon/EquipIcon1.unity3d/techan_015	bảng
+2011	Mâm Ngũ Quả	MamNguQua	tạm	Icon/EquipIcon1.unity3d/quest_0043_s	bảng
+2013	Túi Quà Siêu Độ	TuiQuaSieuDo	tạm	Icon/EquipIcon1.unity3d/quest_0025_s	bảng
+2014	Túi Quà Siêu Độ (VIP)	HoLoSieuDo	tạm	Icon/EquipIcon1.unity3d/xiaohulu	bảng
+2023	Chân Nguyên Hồi Luyện Hạp	KimBaoHapDaMo	tạm	Icon/EquipIcon2.unity3d/huangjinlingpai	bảng
+2024	Chân Nguyên Hồi Luyện Hạp	KimBaoHap	tạm	Icon/EquipIcon2.unity3d/huangjinlingpai	bảng
+2025	Thánh Linh Tích Linh Hạp	HuyetBaoHapDaMo	tạm	Icon/EquipIcon2.unity3d/huangjinlingpai	bảng
+2026	Thánh Linh Tích Linh Hạp	HuyetBaoHap	tạm	Icon/EquipIcon2.unity3d/huangjinlingpai	bảng
+2027	Ngoại Trang Dung Luyện Hạp	LamBaoHapDaMo	tạm	Icon/EquipIcon2.unity3d/huangjinlingpai	bảng
+2028	Ngoại Trang Dung Luyện Hạp	LamBaoHap	tạm	Icon/EquipIcon2.unity3d/huangjinlingpai	bảng
+2055			tạm	Icon/EquipIcon2.unity3d/baofu	mặc định
+2068	Ích Thọ Âm Dương	yishouyinyang	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2069	Ích Thọ Âm Dương-Tuyệt	yishouyinyang_jue	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2070	Ích Thọ Âm Dương-Cực	yishouyinyang_ji	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2071	Ích Thọ Âm Dương-Chấn	yishouyinyang_zhen	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2072	Ích Thọ Âm Dương-Hàn	yishouyinyang_han	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2073	Ích Thọ Âm Dương-Minh	yishouyinyang_ming	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2074	Như Mộc Xuân Phong-Tuyệt	rumuchunfeng_jue	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2075	Như Mộc Xuân Phong-Cực	rumuchunfeng_ji	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2076	Như Mộc Xuân Phong-Chấn	rumuchunfeng_zhen	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2077	Như Mộc Xuân Phong-Hàn	rumuchunfeng_han	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2078	Như Mộc Xuân Phong-Minh	rumuchunfeng_ming	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2079	Ngũ Hành Vô Tướng	wuxingwuxiang	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2080	Ngũ Hành Vô Tướng-Phục Thạch	wuxingwuxiang_fushi	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2081	Ngũ Hành Vô Tướng-Chu Thiềm	wuxingwuxiang_zhuchan	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2082	Ngũ Hành Vô Tướng-Nghịch Thủy	wuxingwuxiang_nishui	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2083	Ngũ Hành Vô Cước-Việt Quang	wuxingwuxiang_yueguang	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2084	Ngũ Hành Vô Cước-Cự Mộc	wuxingwuxiang_jumu	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2085	Truy Ảnh Quyết	zhuiyingjue	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2086	Vô Niệm Kinh	wunianjing	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2087	Hội Thần Tịnh Tâm	huishenjingxin	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2088	Kinh Hồng Nhất Kích	jinghongyiji	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2089	Đạp Bộ Mê Tung	tabumizong	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2090	Hư Không Thiểm Ảnh	xukongshanying	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2091	Miệu Thủ Hồi Xuân	miaoshouhuichun	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2092	Từ Bi Tế Vũ	cibeixiyu	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2093	Phá Không Trảm Ảnh	pokongzhanying	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2094	Phá Không Trảm Ảnh-Bạch Hổ	pokongzhanying_baihu	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2095	Phá Không Trảm Ảnh-Thanh Long	pokongzhanying_qinglong	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2096	Phá Không Trảm Ảnh-Huyền Vũ	pokongzhanying_xuanwu	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2097	Phá Không Trảm Ảnh-Chu Tước	pokongzhanying_zhuque	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2098	Phá Không Trảm Ảnh-Hoàng Long	pokongzhanying_huanglong	tạm	Icon/EquipIcon1.unity3d/quest_0084_s	bảng
+2099	Cam Vũ Lâm Hoa	ganyulinhua	tạm	Icon/EquipIcon1.unity3d/wulinmiji_chuji	bảng
+2121	Chuông Giáng Sinh	shengdanlingdang	tạm	Icon/EquipIcon1.unity3d/shengdanlihe	bảng
+2122	Vớ nhung ấm áp Giáng Sinh	img_wazi	tạm	Icon/EquipIcon1.unity3d/shengdanwazi	bảng
+2123	Bao tay ấm áp Giáng Sinh	img_shoutao	tạm	Icon/EquipIcon1.unity3d/nuannuanshoutao	bảng
+2124	Hươu Con Giáng Sinh	img_deer	tạm	Icon/EquipIcon2.unity3d/horse_hl_bailu	bảng
+2125	Cây Giáng Sinh	img_tree	tạm	Icon/EquipIcon1.unity3d/shengdanlihe	bảng
+2126	Người tuyết Noel	img_snowboy	tạm	Icon/EquipIcon1.unity3d/xueren2	bảng
+2127	Chuông Bạc Giáng Sinh	img_ring	tạm	Icon/EquipIcon1.unity3d/shengdanlihe	bảng
+2129	Chung Rượu Đẹp	jingmeijiubei	tạm	Icon/EquipIcon1.unity3d/techan_002	bảng
+2130	Tài Bảo Thố	img_caibaotu	tạm	Icon/EquipIcon2.unity3d/horse_View_Tho	bảng
+2131	[Rương thú cưng]	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2132	Bùa Biến Thân	vn_jiangquan	tạm	Icon/EquipIcon1.unity3d/tianyanfu	bảng
+2133	Kẹo Hồ Lô	vn_shengdantang	tạm	Icon/EquipIcon1.unity3d/shengdantangguo	bảng
+2135	Hồ Lô-Rương	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2137	[Rương thú cưng]-Hồ Tiểu Lô	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2145	[Rương thú cưng]-Hồ Tiểu Lô	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2146	[Rương thú cưng]-Hồ Tiểu Lô	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2147	[Rương thú cưng]-Hồ Tiểu Lô	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2148	[Rương thú cưng]-Hồ Tiểu Lô	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2149	[Rương thú cưng] Tài Bảo Thố (7 ngày)	wufulinmen	tạm	Icon/EquipIcon2.unity3d/baibaoxiang_box	bảng
+2151	Hoa xương bồ	duanwu_changpu	tạm	Icon/EquipIcon1.unity3d/quest_0086_s	bảng
+2152	Bánh Đoàn Viên Ngon	duanwu_zongzi3	thật	Icon/EquipIcon1.unity3d/zongzi3	bảng
+2185	Tích khoáng thạch [cấp 2]	kuangshi_102_s	tạm	Icon/EquipIcon2.unity3d/kuangshi_101_s	bảng
+2249	Tơ lãnh trùng [cấp 6]	sixian_106_s	tạm	Icon/EquipIcon2.unity3d/sixian_105_s	bảng
+2260	Lụa ô tàm [cấp 7]	sichou_107_s	tạm	Icon/EquipIcon2.unity3d/sichou_106_s	bảng
+2265	Kết cánh [bổ huyết cấp 2]	yaocai_102_s	tạm	Icon/EquipIcon1.unity3d/yaocai_103_s	bảng
+2462	Mè đen	11_heizhima	tạm	Icon/EquipIcon1.unity3d/vn_lvdou	bảng
+2468	Thiên Nhẫn Tiểu Kỳ	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2470	Hùng đảm thảo	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2475	Dưa hấu	quest_0005_s	tạm	Icon/EquipIcon1.unity3d/quest_0043_s	bảng
+2481	Cờ Ngũ Độc Giáo	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2482	Vong ưu thảo	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2486	Bia đá	quest_0070_s	tạm	Icon/EquipIcon1.unity3d/mibao_shenghen	bảng
+2488	Diên Hương Hương Nang	quest_0064_s	tạm	Icon/EquipIcon1.unity3d/pendant_f_210	bảng
+2490	Nga Hoàng Ca	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2491	Tóc nữ vu	quest_0071_s	tạm	Icon/EquipIcon1.unity3d/quest_0040_s	bảng
+2497	Thổ Phục Linh	quest_0034_s	tạm	Icon/EquipIcon1.unity3d/yaocai_103_s	bảng
+2499	Cửu Tiết Xương Bồ	quest_0036_s	tạm	Icon/EquipIcon2.unity3d/yaocai_208_s	bảng
+2501	Sợi tơ	quest_0072_s	tạm	Icon/EquipIcon2.unity3d/sixian_104_s	bảng
+2505	Thích Giả Đấu Lạp	quest_0075_s	tạm	Icon/EquipIcon2.unity3d/helm_m_pige_301	bảng
+2507	Linh kiện mộc nhân	quest_0038_s	tạm	Icon/EquipIcon2.unity3d/hujiapian	bảng
+2510	Râu Chân Nhân	quest_0076_s	tạm	Icon/EquipIcon1.unity3d/quest_0040_s	bảng
+2516	Châu báu bị cướp	quest_0078_s	tạm	Icon/EquipIcon2.unity3d/jinzhuyucui	bảng
+2518	Tiền thời nhà Thương	quest_0080_s	tạm	Icon/EquipIcon1.unity3d/techan_008	bảng
+2521	Nga My Lục	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2529	Băng lư	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/xianglu	bảng
+2530	Xuân Tuyệt Tâm Pháp	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2531	Sái Vân Thủ	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2532	Tâm Ý Gian	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2533	Trang sách	quest_0028_s	tạm	Icon/EquipIcon1.unity3d/quest_0046_s	bảng
+2534	Món quà của Đường Như	quest_0029_s	tạm	Icon/EquipIcon2.unity3d/baofu	bảng
+2536	Dương Phù	quest_0030_s	tạm	Icon/EquipIcon1.unity3d/techan_026	bảng
+2538	Hỏa Khí Phổ	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2540	Cờ phía đông	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2541	Cờ phía nam	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2542	Cờ phía tây	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2543	Cờ phía bắc	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2544	Hài cốt nữ	quest_0022_s	tạm	Icon/EquipIcon1.unity3d/quest_0052_s	bảng
+2548	Gối bạc hà	quest_0082_s	tạm	Icon/EquipIcon2.unity3d/baofu	bảng
+2551	Tim Thần Vu	quest_0085_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+2556	Soái kỳ	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2560	Cờ đầu lâu	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2561	Ngọc Thoa bị cướp	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/liulichai	bảng
+2562	Hắc Cẩu Huyết	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/lingshouxue	bảng
+2563	Vật tư quân dụng	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/queshenbaoxiang	bảng
+2564	Hoàng Bảng	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/songjinzhaoshu_s	bảng
+2565	Băng xà	quest_0060_s	tạm	Icon/EquipIcon2.unity3d/maopi_207_s	bảng
+2568	Thanh Độc Thảo	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2571	Tử Mẫu Hoàn	quest_0078_s	tạm	Icon/EquipIcon2.unity3d/cuff_f_201	bảng
+2574	Di hài Thiên Trúc Tăng	quest_0022_s	tạm	Icon/EquipIcon1.unity3d/quest_0052_s	bảng
+2575	Ngọc bội của Cốc Nam	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/pendant_m_101	bảng
+2576	Khăn tay thần bí	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/bupi_105_s	bảng
+2577	Vong Linh Siêu Độ Phù	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/panshifu	bảng
+2578	Bia đá thập bát linh	quest_0070_s	tạm	Icon/EquipIcon1.unity3d/mibao_shenghen	bảng
+2579	Mật Chiếu	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/songjinzhaoshu_s	bảng
+2580	Tài liệu bị dán kín	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0011_s	bảng
+2581	Nước bùa	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2582	Độc Dược	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/food_213_s	bảng
+2583	Cơ quan khu nữu	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/hujiapian	bảng
+2584	Bản đồ Mê Cung Sa Mạc	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0050_s	bảng
+2587	Thư của Tiểu Hiển	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0003_s	bảng
+2588	Xá Lợi Tử của Phật Thích Ca Mâu Ni	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0048_s	bảng
+2590	Thảo Liệu	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2591	Thư của Đại Giới thiền sư	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0003_s	bảng
+2592	Ngọn lửa linh hồn	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/huangjinhuoju	bảng
+2593	Chìa khóa bảo rương	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0013_s	bảng
+2594	Danh sách bí mật	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0011_s	bảng
+2595	Thân Tử Bồn	obj_item_lection	tạm	Icon/EquipIcon2.unity3d/sptongyou	bảng
+2597	Bản đồ Hoàng Hạc Lâu	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0050_s	bảng
+2598	Di thư của Yến Tiểu Lục	obj_item_lection	tạm	Icon/EquipIcon1.unity3d/quest_0003_s	bảng
+2605	Thất Tinh Thương Phổ	quest_0087_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2606	Tử Tinh Mẫu Đơn	quest_0045_s	tạm	Icon/EquipIcon1.unity3d/quest_0019_s	bảng
+2610	Hồ điệp thảo	quest_0089_s	tạm	Icon/EquipIcon2.unity3d/yaocai_105_s	bảng
+2611	Túy Hán	quest_0090_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2619	Xương Hươu	quest_0022_s	tạm	Icon/EquipIcon1.unity3d/quest_0052_s	bảng
+2637	Ấn giám Lan Tùng Lâm	quest_0056_s	tạm	Icon/EquipIcon2.unity3d/chop_guanyin3	bảng
+2641	Thạch tượng cơ quan	quest_0092_s	tạm	Icon/EquipIcon1.unity3d/techan_005	bảng
+2645	Liên căn thảo	quest_0093_s	tạm	Icon/EquipIcon2.unity3d/yaocai_108_s	bảng
+2646	Da rắn hổ	quest_0060_s	tạm	Icon/EquipIcon2.unity3d/maopi_107_s	bảng
+2648	Ôn nhuận thảo	quest_0094_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2650	Đào Thoát Hòa Thượng	quest_0095_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2652	Hắc Long Triền	quest_0096_s	tạm	Icon/EquipIcon2.unity3d/baofu	bảng
+2653	Tập chú thơ Đông Pha	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2656	Túi thêu tơ vàng	quest_0064_s	tạm	Icon/EquipIcon1.unity3d/pendant_f_210	bảng
+2657	Hồi môn của Như Ý	quest_0097_s	tạm	Icon/EquipIcon1.unity3d/queshenbaoxiang	bảng
+2663	Hươu nhung	quest_0098_s	tạm	Icon/EquipIcon2.unity3d/amulet_n_102	bảng
+2664	Da hổ	quest_0099_s	tạm	Icon/EquipIcon2.unity3d/maopi_205_s	bảng
+2665	Tay gấu	quest_0100_s	tạm	Icon/EquipIcon1.unity3d/techan_027	bảng
+2667	Du Long Giác	quest_0023_s	tạm	Icon/EquipIcon2.unity3d/amulet_n_102	bảng
+2668	Chu Tước Lệnh Phù	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/yijunlingpai	bảng
+2669	Chìa khóa cơ quan phía Bắc	quest_0104_s	tạm	Icon/EquipIcon1.unity3d/quest_0013_s	bảng
+2670	Hắc Y Nhân	quest_0105_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2672	Hãn Huyết Bảo Mã	quest_0051_s	tạm	Icon/EquipIcon2.unity3d/horse_horse009	bảng
+2679	Thanh Long Lệnh Phù	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/yijunlingpai	bảng
+2680	Huyền Vũ Lệnh Phù	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/yijunlingpai	bảng
+2681	Bạch Hổ Lệnh Phù	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/yijunlingpai	bảng
+2682	Chìa khóa cơ quan phía Tây	quest_0104_s	tạm	Icon/EquipIcon1.unity3d/quest_0013_s	bảng
+2683	Chìa khóa cơ quan phía Nam	quest_0104_s	tạm	Icon/EquipIcon1.unity3d/quest_0013_s	bảng
+2684	Chìa khóa cơ quan phía Đông	quest_0104_s	tạm	Icon/EquipIcon1.unity3d/quest_0013_s	bảng
+2686	Giáng Long Kỳ	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2687	Phục Hổ Kỳ	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2688	Ngự Báo Kỳ	quest_0012_s	tạm	Icon/EquipIcon1.unity3d/qizhi_guyongbing	bảng
+2691	Tiễn xa	quest_0034_s	tạm	Icon/EquipIcon1.unity3d/rangeweapon_n_xiujian_302	bảng
+2702	Bì Giáp Y	quest_0007_s	tạm	Icon/EquipIcon2.unity3d/armor_m_jiayi_305	bảng
+2703	Thùng nước 1	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2704	Thùng nước 2	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2705	Thùng nước 3	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2706	Tế phẩm	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/quest_0043_s	bảng
+2707	Hài cốt đệ tử Cái Bang	quest_0022_s	tạm	Icon/EquipIcon1.unity3d/quest_0052_s	bảng
+2710	Cơ Quan Thú Cốt	quest_0038_s	tạm	Icon/EquipIcon2.unity3d/hujiapian	bảng
+2714	Tử Ngọc Lan	quest_0089_s	tạm	Icon/EquipIcon2.unity3d/yaocai_105_s	bảng
+2716	Hoa Nguyệt Quý	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/rose	bảng
+2718	Xích Luyện Xà	quest_0076_s	tạm	Icon/EquipIcon2.unity3d/maopi_105_s	bảng
+2725	Nửa trên Long Thương	quest_0128_s	tạm	Icon/EquipIcon1.unity3d/meleeweapon_n_qiang_402	bảng
+2726	Nửa dưới Long Thương	quest_0129_s	tạm	Icon/EquipIcon1.unity3d/meleeweapon_n_gun_302	bảng
+2727	Di vật của Độc Cô Kiếm	quest_0076_s	tạm	Icon/EquipIcon2.unity3d/baofu	bảng
+2730	Chiến thương của lão binh	quest_0128_s	tạm	Icon/EquipIcon1.unity3d/meleeweapon_n_qiang_402	bảng
+2733	Phản quân bị bắt làm tù binh	quest_0090_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2735	Trường Ca Lục (quyển 1)	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2736	Trường Ca Lục (quyển 2)	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2737	Trường Ca Lục (quyển 3)	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2738	Thuốc đặc chế	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+2743	Y phục cận vệ Thiết Mộc Chân	quest_0007_s	tạm	Icon/EquipIcon2.unity3d/armor_m_changpao_405	bảng
+2745	Thiết Phù Đồ Mã Khải	quest_0007_s	tạm	Icon/EquipIcon2.unity3d/armor_m_kai_209	bảng
+2746	Thiết Phù Đồ Mã Đao	quest_0080_s	tạm	Icon/EquipIcon1.unity3d/meleeweapon_n_dao_203	bảng
+2747	Mặt Nạ Mã Tặc	quest_0118_s	tạm	Icon/EquipIcon1.unity3d/qinling_mask_item	bảng
+2750	Huyễn Sinh Thảo	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2753	Gỗ sam thượng hạng	quest_0034_s	tạm	Icon/EquipIcon2.unity3d/mucai_103_s	bảng
+2754	Thịt rừng	quest_0060_s	tạm	Icon/EquipIcon1.unity3d/quest_0066_s	bảng
+2762	Linh Phượng Thoa	quest_0129_s	tạm	Icon/EquipIcon2.unity3d/liulichai	bảng
+2766	Mặc Gia Cơ Quan Thuật	quest_0087_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2767	Bình nước	quest_0109_s	tạm	Icon/EquipIcon1.unity3d/quest_0006_s	bảng
+2770	Trang sức	quest_0094_s	tạm	Icon/EquipIcon2.unity3d/jinzhuyucui	bảng
+2772	Cấm Quân Khải Giáp	quest_0007_s	tạm	Icon/EquipIcon2.unity3d/armor_m_kai_203	bảng
+2773	Trái tim của Đại Tế Tư	quest_0085_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+2780	Noãn Ngọc Phật	quest_0120_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_104	bảng
+2781	Dao Chỉ Phiến	quest_0111_s	tạm	Icon/EquipIcon2.unity3d/baofu	bảng
+2782	Hương Nang Ngũ Sắc	quest_0064_s	tạm	Icon/EquipIcon1.unity3d/pendant_f_210	bảng
+2783	Nhánh cây	quest_0034_s	tạm	Icon/EquipIcon2.unity3d/mucai_103_s	bảng
+2787	Thổ Long Bì	quest_0076_s	tạm	Icon/EquipIcon2.unity3d/maopi_107_s	bảng
+2789	Dịch lá khoai	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2790	Sơn Tuyền Thủy	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2792	Du Long Giác	quest_0023_s	tạm	Icon/EquipIcon2.unity3d/amulet_n_102	bảng
+2793	Ký hiệu	quest_0113_s	tạm	Icon/EquipIcon1.unity3d/quest_0119_s	bảng
+2794	Tiền bị cướp	quest_0078_s	tạm	Icon/EquipIcon2.unity3d/bag_001_s	bảng
+2795	Miêu Thú Trảo	quest_0100_s	tạm	Icon/EquipIcon1.unity3d/techan_027	bảng
+2797	Sừng Đằng Giác Dương	quest_0098_s	tạm	Icon/EquipIcon2.unity3d/amulet_n_102	bảng
+2804	Hoàng Thông Mã	quest_0051_s	tạm	Icon/EquipIcon2.unity3d/horse_horse003	bảng
+2805	Tử Thông Mã	quest_0051_s	tạm	Icon/EquipIcon2.unity3d/horse_horse003	bảng
+2806	Ngựa Chúa	quest_0051_s	tạm	Icon/EquipIcon2.unity3d/horse_horse003	bảng
+2807	Lang cốt	quest_0022_s	tạm	Icon/EquipIcon1.unity3d/quest_0052_s	bảng
+2808	Xà dược	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2811	Thú Vương Thợ Săn bị bắt	quest_0105_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2812	Thú Vương Tuần Du bị bắt	quest_0090_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2814	Sừng hươu hoàn mỹ	quest_0098_s	tạm	Icon/EquipIcon2.unity3d/amulet_n_102	bảng
+2815	Thổ Long Bì hoàn mỹ	quest_0076_s	tạm	Icon/EquipIcon2.unity3d/maopi_107_s	bảng
+2816	Ngựa Hoang bị thuần phục	quest_0051_s	tạm	Icon/EquipIcon2.unity3d/horse_horse003	bảng
+2824	Lỗ tai dính đầy máu	quest_0116_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+2827	Thịt Song Thủ	quest_0067_s	tạm	Icon/EquipIcon1.unity3d/quest_0066_s	bảng
+2831	Ly dạ quang	quest_0107_s	tạm	Icon/EquipIcon1.unity3d/techan_002	bảng
+2832	Mặt nạ Lý Thăng Dương	quest_0118_s	tạm	Icon/EquipIcon1.unity3d/qinling_mask_item	bảng
+2834	Mật rắn hổ	quest_0060_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+2835	Bình đựng bột kì lạ	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+2840	Bình rỗng	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2841	Bình nước đầy	quest_0027_s	tạm	Icon/EquipIcon1.unity3d/qm_shuihu	bảng
+2846	Thỏi vàng	quest_0082_s	tạm	Icon/EquipIcon2.unity3d/jintiao_xiao	bảng
+2851	Mật rắn	quest_0085_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+2854	Giấy và bút	quest_0121_s	tạm	Icon/EquipIcon1.unity3d/tongguan	bảng
+2862	Bùa chú phát hiện trong quân doanh	quest_0114_s	tạm	Icon/EquipIcon1.unity3d/panshifu	bảng
+2866	Thiên Cơ Phù	quest_0124_s	tạm	Icon/EquipIcon1.unity3d/panshifu	bảng
+2869	Cầm phổ tán loạn	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2873	Cẩm nang trưởng thành	quest_0064_s	tạm	Icon/EquipIcon1.unity3d/pendant_f_210	bảng
+2874	Gia thư thần bí	f_101_s	tạm	Icon/EquipIcon1.unity3d/quest_0003_s	bảng
+2876	Thịt hươu	quest_0067_s	tạm	Icon/EquipIcon1.unity3d/quest_0066_s	bảng
+2877	Thịt hổ	quest_0068_s	tạm	Icon/EquipIcon1.unity3d/quest_0066_s	bảng
+2881	Huyền tích khoáng thạch	kuangshi_102_s	tạm	Icon/EquipIcon2.unity3d/kuangshi_101_s	bảng
+2884	Dược thảo	yaocai_102_s	tạm	Icon/EquipIcon1.unity3d/yaocai_103_s	bảng
+2901	Tàm Tơ Bố Y	m_changpao_402_s	thật	Icon/EquipIcon2.unity3d/armor_m_changpao_402	bảng
+2903	Mộc Hạng Liên	n_101_s	thật	Icon/EquipIcon1.unity3d/necklace_n_101	bảng
+2913	Chu Nhĩ Đán	quest_0105_s	tạm	Icon/EquipIcon1.unity3d/partner_tra_item_2	bảng
+2916	Da Hổ Vàng	quest_0099_s	tạm	Icon/EquipIcon2.unity3d/maopi_205_s	bảng
+2918	Tai của Ác Viên	quest_0116_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+2926	Bình rỗng	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+2928	Giá Cô Tiêu	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/vn_xiaoniao	bảng
+2929	Không Bạch Tâm Thư (sơ)	xindeshu_1_s	tạm	Icon/EquipIcon1.unity3d/xindeshu_2_s	bảng
+2930	Không Bạch Tâm Thư (trung)	xindeshu_1_s	tạm	Icon/EquipIcon1.unity3d/xindeshu_2_s	bảng
+2931	Không Bạch Tâm Thư (cao)	xindeshu_1_s	tạm	Icon/EquipIcon1.unity3d/xindeshu_2_s	bảng
+2932	Không Bạch Tâm Thư (cấp đại sư)	xindeshu_1_s	tạm	Icon/EquipIcon1.unity3d/xindeshu_2_s	bảng
+2936	Nhất Phẩm Hồng	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0032_s	bảng
+2940	Tử Mẫu Đơn	quest_0045_s	tạm	Icon/EquipIcon1.unity3d/quest_0019_s	bảng
+2943	Huyết Phong Đằng	quest_0036_s	tạm	Icon/EquipIcon2.unity3d/yaocai_208_s	bảng
+2946	Thất Thái Thạch	quest_0134_s	tạm	Icon/EquipIcon1.unity3d/wuxingshi	bảng
+2948	Rương cơ quan	quest_0134_s	tạm	Icon/EquipIcon1.unity3d/quest_0026_s	bảng
+2950	Linh kiện cơ quan	quest_0038_s	tạm	Icon/EquipIcon2.unity3d/hujiapian	bảng
+2953	Cốt Ngọc Đồ Đằng	quest_0024_s	tạm	Icon/EquipIcon1.unity3d/qinling_arm2_2	bảng
+2955	Chim cút quay	quest_0068_s	tạm	Icon/EquipIcon1.unity3d/techan_024	bảng
+2957	Mặc Gia Cơ Quan Thuật	quest_0087_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2958	Giấy viết thư (phần trên)	quest_0028_s	tạm	Icon/EquipIcon1.unity3d/quest_0046_s	bảng
+2961	Thủ Thư Cẩm Nang	quest_0064_s	tạm	Icon/EquipIcon1.unity3d/pendant_f_210	bảng
+2962	Thư quyển (thượng)	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2963	Thư quyển (trung)	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2964	Thư quyển (hạ)	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+2965	Ngưng Thần Đơn	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/bailiandan	bảng
+2969	Vòng hoa	quest_0136_s	tạm	Icon/EquipIcon2.unity3d/helm_f_pige_704	bảng
+2978	Nón thư sinh	quest_0135_s	tạm	Icon/EquipIcon2.unity3d/helm_m_bupi_403	bảng
+2981	Nước uống	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+2983	Con dấu nha môn	quest_0056_s	tạm	Icon/EquipIcon2.unity3d/chop_guanyin3	bảng
+2985	Ma nhân thảo	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+2987	Mảnh sách	quest_0028_s	tạm	Icon/EquipIcon1.unity3d/quest_0046_s	bảng
+2988	Mảnh sách	quest_0028_s	tạm	Icon/EquipIcon1.unity3d/quest_0046_s	bảng
+2989	Mảnh sách	quest_0028_s	tạm	Icon/EquipIcon1.unity3d/quest_0046_s	bảng
+2991	La bàn định vị	quest_0029_s	tạm	Icon/EquipIcon2.unity3d/qinling_refine1_1	bảng
+3006	Đồ búp bê	quest_0124_s	tạm	Icon/EquipIcon1.unity3d/quest_0115_s	bảng
+3007	Nón búp bê	quest_0135_s	tạm	Icon/EquipIcon2.unity3d/helm_m_bupi_403	bảng
+3012	Quỷ Cốc Đạo Thuật	quest_0087_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+3014	Da sói	quest_0076_s	tạm	Icon/EquipIcon2.unity3d/maopi_108_s	bảng
+3015	Đương quy	quest_0093_s	tạm	Icon/EquipIcon2.unity3d/yaocai_108_s	bảng
+3019	Gà rừng	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/vn_xiaoniao	bảng
+3021	Tử Đàn Tùng Mộc	quest_0034_s	tạm	Icon/EquipIcon2.unity3d/mucai_103_s	bảng
+3027	Bản đồ Vương Phủ	quest_0028_s	tạm	Icon/EquipIcon1.unity3d/quest_0050_s	bảng
+3028	Bạch Sam	quest_0007_s	tạm	Icon/EquipIcon2.unity3d/armor_m_changpao_403	bảng
+3030	Dây thừng	quest_0071_s	tạm	Icon/EquipIcon2.unity3d/sixian_107_s	bảng
+3031	Kim Lô Chùy	n_chui_510_s	thật	Icon/EquipIcon1.unity3d/meleeweapon_n_chui_510	bảng
+3035	Thủ Trạc tinh xảo	f_201_s	thật	Icon/EquipIcon2.unity3d/cuff_f_201	bảng
+3036	Lê Hoa Bội	m_103_s	thật	Icon/EquipIcon1.unity3d/pendant_m_103	bảng
+3037	Bí dược Thiên Nhẫn	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+3041	La Bặc	quest_0139_s	tạm	Icon/EquipIcon2.unity3d/yaocai_110_s	bảng
+3046	Vật liệu đá	kuangshi_102_s	tạm	Icon/EquipIcon2.unity3d/kuangshi_101_s	bảng
+3047	Đao cụ	quest_0080_s	tạm	Icon/EquipIcon1.unity3d/meleeweapon_n_dao_201	bảng
+3048	Dây thừng	quest_0071_s	tạm	Icon/EquipIcon2.unity3d/sixian_107_s	bảng
+3056	Bạch Cốt Chùy	quest_0092_s	tạm	Icon/EquipIcon1.unity3d/techan_014	bảng
+3057	Tim Cá Sấu Chúa	quest_0085_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+3059	Thảo dược	quest_0014_s	tạm	Icon/EquipIcon1.unity3d/quest_0021_s	bảng
+3060	Chuột núi	quest_0138_s	tạm	Icon/EquipIcon2.unity3d/baofu	bảng
+3061	Phục Ngưu Sơn Thảo Ngư	quest_0137_s	tạm	Icon/EquipIcon2.unity3d/liyu	bảng
+3066	Cơ Quan Thuật Tâm Đắc	quest_0018_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+3067	Nhiếp Không Thảo	quest_0093_s	tạm	Icon/EquipIcon2.unity3d/yaocai_108_s	bảng
+3073	Sơn Trại Đại Đao	n_dao_201_s	thật	Icon/EquipIcon1.unity3d/meleeweapon_n_dao_201	bảng
+3082	Khuyết Nhất Môn	quest_0087_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+3084	Danh Sách Đảng Cấm	quest_0087_s	tạm	Icon/EquipIcon1.unity3d/techan_020	bảng
+3085	Ngọc Tỷ Hoàng Đế	guanyin8_s	thật	Icon/EquipIcon2.unity3d/chop_guanyin8	bảng
+3086	Chiếu Thư Hoàng Đế	zhenfatu_107	tạm	Icon/EquipIcon1.unity3d/songjinzhaoshu_s	bảng
+3089	Tranh sơn thủy	quest_0114_s	tạm	Icon/EquipIcon2.unity3d/atlas_s	bảng
+3090	Hương nang nhỏ	quest_0064_s	tạm	Icon/EquipIcon1.unity3d/pendant_f_210	bảng
+3093	Toàn ma hiếu y	m_changpao_405_s	thật	Icon/EquipIcon2.unity3d/armor_m_changpao_405	bảng
+3114	Hỏa chủng đặc chế	quest_0027_s	tạm	Icon/EquipIcon2.unity3d/huangjinhuoju	bảng
+3119	Vạn tượng luân	quest_0107_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	bảng
+3122	Tẩu Địa Kê	quest_0103_s	tạm	Icon/EquipIcon1.unity3d/vn_xiaoniao	bảng
+3125	Trường côn phòng thân	n_gun_303_s	thật	Icon/EquipIcon1.unity3d/meleeweapon_n_gun_303	bảng
+3129	Hỏa chủng quân bị	quest_0027_s	tạm	Icon/EquipIcon2.unity3d/huangjinhuoju	bảng
+3130	Hỏa chủng quân nhu	quest_0027_s	tạm	Icon/EquipIcon2.unity3d/huangjinhuoju	bảng
+3131	Du Long Giác-Hùng	quest_0023_s	tạm	Icon/EquipIcon2.unity3d/amulet_n_102	bảng
+3136	Thuốc đặc chế	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+3137	Quỳnh bích hoàn	quest_0024_s	tạm	Icon/EquipIcon1.unity3d/qinling_arm2_2	bảng
+3138	Đoạn Trường Tán	quest_0109_s	tạm	Icon/EquipIcon2.unity3d/food_211_s	bảng
+3140	Cổ hoặc chi tâm	quest_0085_s	tạm	Icon/EquipIcon1.unity3d/quest_0069_s	bảng
+3512	Kim Mao Sư Tử	horse_icon_sutuvang_l	tạm	Icon/EquipIcon2.unity3d/horse_sikui	bảng
+3513	Bạch Mao Sư Tử	horse_icon_sututrang_l	tạm	Icon/EquipIcon2.unity3d/horse_hl_baihu2	bảng
+3515	Lạc Đà Nâu	horse_icon_lacdanau_l	thật	Icon/EquipIcon2.unity3d/horse_horse016	bảng
+3516	Lạc Đà Trắng	horse_icon_lacdatrang_l	tạm	Icon/EquipIcon2.unity3d/horse_horse014	bảng
+3517	Tuyệt Thế Tuyết Vũ	horse_icon_tuyetthetuyetvu	thật	Icon/EquipIcon2.unity3d/horse_jueshixueyu	bảng
+3518	Hãn Huyết Thần Mã	horse_icon_hanhuyetthanma	tạm	Icon/EquipIcon2.unity3d/horse_horse009	bảng
+3520	Tứ Bất Tượng	horse_Icon_Bach_Loc_Xanh_Duong	thật	Icon/EquipIcon2.unity3d/horse_gumu_02a0	bảng
+3880	Ngọa Long Chi Ấn +4	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+3881	Ngọa Long Chi Ấn +5	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+3882	Ngọa Long Chi Ấn +6	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+3883	Ngọa Long Chi Ấn +7	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+3884	Ngọa Long Chi Ấn +8	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+3885	Ngọa Long Chi Ấn +9	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+3886	Ngọa Long Chi Ấn +10	signet_View_LongTuAn	thật	Icon/EquipIcon1.unity3d/View_LongTuAn	bảng
+8117	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8121	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8125	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8129	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8133	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8137	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8141	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8145	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8149	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8153	Trục Lộc Thiên Vấn Viêm Đế Thúc Yêu	belt_m_tianwen_nan	thật	Resources/Item/MapSprite.unity3d/MapSprite/belt_m_tianwen_nan_s	tên
+8745	Bá Vương Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8746	Bá Vương Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8747	Bá Vương Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8748	Bá Vương Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8749	Bá Vương Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8750	Bá Vương Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8751	Bá Vương Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8752	Bá Vương Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8753	Bá Vương Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8754	Bá Vương Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8755	Bá Vương Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8756	Bá Vương Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8757	Bá Vương Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8758	Bá Vương Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8759	Bá Vương Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8760	Bá Vương Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8761	Bá Vương Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8762	Bá Vương Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8763	Bá Vương Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8764	Bá Vương Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8765	Bá Vương Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8766	Bá Vương Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8767	Bá Vương Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8768	Bá Vương Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8769	Bá Vương Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8770	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8771	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8772	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8773	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8774	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8775	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8776	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8777	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8778	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8779	Kim Long Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8780	Kim Long Hàn Băng Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8781	Kim Long Hàn Băng Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8782	Kim Long Hàn Băng Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8783	Kim Long Hàn Băng Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8784	Kim Long Hàn Băng Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8785	Kim Long Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8786	Kim Long Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8787	Kim Long Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8788	Kim Long Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8789	Kim Long Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8790	Kim Long Huyết Phụng Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8791	Kim Long Huyết Phụng Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8792	Kim Long Huyết Phụng Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8793	Kim Long Huyết Phụng Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8794	Kim Long Huyết Phụng Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8795	Kim Long Huyết Phụng Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8796	Kim Long Huyết Phụng Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8797	Kim Long Huyết Phụng Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8798	Kim Long Huyết Phụng Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8799	Kim Long Huyết Phụng Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8810	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8811	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8812	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8813	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8814	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8815	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8816	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8817	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8818	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8819	Huyết Phụng Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8820	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8821	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8822	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8823	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8824	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8825	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8826	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8827	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8828	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8829	Huyết Phụng Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8840	Sát Thần Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8841	Sát Thần Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8842	Sát Thần Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8843	Sát Thần Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8844	Sát Thần Đường Nghệ Giáp	armor_ma_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8845	Sát Thần Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8846	Sát Thần Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8847	Sát Thần Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8848	Sát Thần Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8849	Sát Thần Kim Phụng Giáp	armor_fm_ds_armor_D_s	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8850	Sát Thần Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8851	Sát Thần Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8852	Sát Thần Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8853	Sát Thần Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8854	Sát Thần Thiên Long Phù	amulet_ma_ds_amult_D_s	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8855	Sát Thần Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8856	Sát Thần Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8857	Sát Thần Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8858	Sát Thần Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8859	Sát Thần Vô Danh Giới	ring_ma_ds_ring_D_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8860	Sát Thần Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8861	Sát Thần Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8862	Sát Thần Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8863	Sát Thần Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8864	Sát Thần Vô Danh Giới	ring_ma_ds_ring_C_s	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8865	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8866	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8867	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8868	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8869	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8870	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8871	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8872	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8873	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8874	Linh Quy Băng Thạch Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8875	Linh Quy Tỏa Vân Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8876	Linh Quy Tỏa Vân Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8877	Linh Quy Tỏa Vân Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8878	Linh Quy Tỏa Vân Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8879	Linh Quy Tỏa Vân Bội	pendant_Fifa_zuqiu_s	tạm	Icon/EquipIcon1.unity3d/pendant_m_112	món 8655 Thủy Hoàng Chiến Thần Đằng Vân Bội
+8880	Linh Quy Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8881	Linh Quy Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8882	Linh Quy Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8883	Linh Quy Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8884	Linh Quy Long Tiên Hương Nang	pendant_bag2	tạm	Icon/EquipIcon1.unity3d/pendant_f_212	món 8656 Thủy Hoàng Chiến Thần Băng Tinh Hương Nang
+8885	Linh Quy Phụng Huyết Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8886	Linh Quy Phụng Huyết Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8887	Linh Quy Phụng Huyết Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8888	Linh Quy Phụng Huyết Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8889	Linh Quy Phụng Huyết Quán	helm_wz_fm_2_mao	tạm	Icon/EquipIcon1.unity3d/helm_ma_helm_gold	món 8165 Trục Lộc Kinh Vân Khôi
+8890	Linh Quy Phụng Huyết Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8891	Linh Quy Phụng Huyết Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8892	Linh Quy Phụng Huyết Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8893	Linh Quy Phụng Huyết Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8894	Linh Quy Phụng Huyết Quán	helm_wz_fm_1_mao	tạm	Icon/EquipIcon2.unity3d/helm_f_kui_608	món 8986 Tuyệt Sát Vô Tâm Quán
+8905	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8906	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8907	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8908	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8909	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8910	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8911	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8912	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8913	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8914	Hỏa Lân Phong Luân	cuff_m_tianwen_nan	tạm	Icon/EquipIcon2.unity3d/cuff_m_104	món 9000 Kê Huyết Thiên Địa Hộ Uyển
+8915	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8916	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8917	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8918	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8919	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8920	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8921	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8922	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8923	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8924	Hỏa Lân Hỏa Luân	cuff_m_tianwen_nv	tạm	Icon/EquipIcon2.unity3d/cuff_f_205	món 9010 Kê Huyết Thiên Đia Chi Hoàn
+8935	Long Hồn Huyền Viên Giáp	armor_dsm_armor01	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8936	Long Hồn Huyền Viên Giáp	armor_dsm_armor01	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8937	Long Hồn Huyền Viên Giáp	armor_dsm_armor01	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8938	Long Hồn Huyền Viên Giáp	armor_dsm_armor01	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8939	Long Hồn Huyền Viên Giáp	armor_dsm_armor01	tạm	Icon/EquipIcon1.unity3d/armor_ma_armor_gold	món 8475 Thủy Hoàng Long Lân Y
+8940	Long Hồn Nhu Tình Giáp	armor_dsm_armor02	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8941	Long Hồn Nhu Tình Giáp	armor_dsm_armor02	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8942	Long Hồn Nhu Tình Giáp	armor_dsm_armor02	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8943	Long Hồn Nhu Tình Giáp	armor_dsm_armor02	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8944	Long Hồn Nhu Tình Giáp	armor_dsm_armor02	tạm	Icon/EquipIcon1.unity3d/armor_fm_armor_gold	món 8480 Thủy Hoàng Long Lân Y
+8945	Long Hồn Tam Giới Phù	amulet_dsm_amulet01	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8946	Long Hồn Tam Giới Phù	amulet_dsm_amulet01	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8947	Long Hồn Tam Giới Phù	amulet_dsm_amulet01	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8948	Long Hồn Tam Giới Phù	amulet_dsm_amulet01	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8949	Long Hồn Tam Giới Phù	amulet_dsm_amulet01	tạm	Icon/EquipIcon2.unity3d/amulet_linrixinghuanfu	món 8046 Vũ Uy Lẫm Nhật Tinh Huyễn Phù
+8950	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring01	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8951	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring01	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8952	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring01	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8953	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring01	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8954	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring01	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8955	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring02	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8956	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring02	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8957	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring02	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8958	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring02	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8959	Long Hồn Càn Khôn Giới Chỉ	ring_dsm_ring02	tạm	Icon/EquipIcon1.unity3d/ring_n_gold	món 8696 Vũ Uy Cô Tinh Giới
+8960	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8961	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8962	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8963	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8964	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8965	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8966	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8967	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8968	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8969	Tuyệt Sát Tuyết Giới Liên	necklace_n_113_s	tạm	Icon/EquipIcon1.unity3d/necklace_n_112	món 8642 Trục Lộc Thiên Điệp Lưu Vân Liên
+8970	Tuyệt Sát Thất Tinh Bội	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8971	Tuyệt Sát Thất Tinh Bội	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8972	Tuyệt Sát Thất Tinh Bội	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8973	Tuyệt Sát Thất Tinh Bội	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8974	Tuyệt Sát Thất Tinh Bội	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8975	Tuyệt Sát Long Thần Hương Nang	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8976	Tuyệt Sát Long Thần Hương Nang	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8977	Tuyệt Sát Long Thần Hương Nang	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8978	Tuyệt Sát Long Thần Hương Nang	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8979	Tuyệt Sát Long Thần Hương Nang	pendant_m_104_s	thật	Icon/EquipIcon1.unity3d/pendant_m_104	tên
+8980	Tuyệt Sát Vô Tâm Quán	helm_m_bupi_405_s	thật	Icon/EquipIcon2.unity3d/helm_m_bupi_405	tên
+8981	Tuyệt Sát Vô Tâm Quán	helm_m_bupi_405_s	thật	Icon/EquipIcon2.unity3d/helm_m_bupi_405	tên
+8982	Tuyệt Sát Vô Tâm Quán	helm_m_bupi_405_s	thật	Icon/EquipIcon2.unity3d/helm_m_bupi_405	tên
+8983	Tuyệt Sát Vô Tâm Quán	helm_m_bupi_405_s	thật	Icon/EquipIcon2.unity3d/helm_m_bupi_405	tên
+8984	Tuyệt Sát Vô Tâm Quán	helm_m_bupi_405_s	thật	Icon/EquipIcon2.unity3d/helm_m_bupi_405	tên
+8985	Tuyệt Sát Vô Tâm Quán	helm_f_kui_608_s	thật	Icon/EquipIcon2.unity3d/helm_f_kui_608	tên
+9020	Kê Huyết Thạch Yêu Đái	belt_m_105_s	thật	Icon/EquipIcon2.unity3d/belt_m_105	tên

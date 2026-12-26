@@ -13,6 +13,7 @@ func verify():
 	fallback.atlas = art
 	fallback.region = Rect2(0,0,80,80)
 	var textures := {"items1":art,"bag_effects":art,"item_fallback":fallback}
+	assert(Box.enlarge([3,0,0,36,34])==2 and Box.enlarge([1,0,0,72,72])==1 and Box.enlarge(null)==1)
 	var potion := Box.reward(1,2,{"Name":"A","Series":2})
 	potion.icon = [1,0,0,80,80]
 	potion.unbound = true

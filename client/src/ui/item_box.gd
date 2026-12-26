@@ -127,6 +127,10 @@ func label(value:String,y:float,color:Color,align:HorizontalAlignment,inset:floa
 	draw_string_outline(font,Vector2(inset,y),value,align,size.x-inset*2,points,4,Color.BLACK)
 	draw_string(font,Vector2(inset,y),value,align,size.x-inset*2,points,color)
 
+# Tờ items3 là hình rơi dưới đất, cỡ bằng nửa hình trong túi. Vài món chỉ có hình ở đó.
+static func enlarge(box) -> float:
+	return 2.0 if box is Array and box.size()==5 and int(box[0])==3 else 1.0
+
 static func durability_color(strength:int) -> Color:
 	return Color("57ff29" if strength>=70 else ("ffbf29" if strength>=30 else "ff2929"))
 
@@ -147,7 +151,7 @@ func _draw():
 		if tint.a>0:
 			draw_rect(area,tint)
 		if icon:
-			var extent := icon.get_size()*ratio
+			var extent := icon.get_size()*ratio*enlarge(entry.get("icon"))
 			draw_texture_rect(icon,Rect2((size-extent)/2,extent),false)
 		if frames and tier>0:
 			draw_texture_rect_region(frames,area,Rect2(glow_index*80,tier*80,80,80))

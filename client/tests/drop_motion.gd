@@ -49,4 +49,10 @@ static func run(loot):
 	drops[10] = {2:10,3:60,4:100,5:74}
 	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,2400)
 	assert(loot.labels.is_empty() and not loot.headers.has(10))
+	# Không có hình rơi riêng thì dùng hình trong túi, giữ đúng tỉ lệ, không rơi ra dấu hỏi.
+	items["75"] = {"Name":"Quest","IconBundleDir":"bag","Icon":"key","MapSpriteBundleDir":"ground","MapSpriteAtlasName":"gear","View":"key"}
+	icons["bag/key"] = [1,8,8,64,48]
+	drops[10] = {2:10,3:60,4:100,5:75}
+	loot.project(drops,items,icons,origin,area,Vector2.ZERO,1.0,null,2500)
+	assert(loot.labels[0].sheet=="items1" and loot.labels[0].region==Rect2(8,8,64,48) and loot.labels[0].bounds==Rect2(-16,-12,32,24))
 	print("PASS drop atlas, pivot, fallback, throw, rotation, opacity, volume and offscreen lifetime")

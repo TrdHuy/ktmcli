@@ -27,6 +27,11 @@ Không.
 - Thứ tự việc khi vào map vẫn ở `infra`, vì nó xen kẽ với phiên và nhạc.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
+- Món có tên hình không nằm trong gói: `item_art.gd` trỏ `IconBundleDir`, `Icon` của món sang hình khác lúc nạp gói, nên bên
+  ngoài không cần biết. Bảng chọn ở `item_art.json` (`real` là hình thật, `borrowed` là hình tạm); trang bị không có trong bảng
+  thì mượn món gần nhất. Danh sách từng món: `docs/item-art.tsv`, tạo lại bằng
+  `godot --headless --path client --script $PWD/scripts/test_item_art.gd -- <world.zip> $PWD/docs/item-art.tsv`.
+
 ## Điều cấm
 
 - Không biết phiên, phase hay nhân vật.

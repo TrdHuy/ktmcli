@@ -134,7 +134,7 @@ func draw_card(card:Dictionary,data:Dictionary,icons:Dictionary,textures:Diction
 	var skill:bool = data.get("skill",false)
 	card.backing.visible = not skill
 	card.backing.texture = Region.region(textures.tooltip,Rect2(16,174,120,120)) if textures.get("tooltip") else null
-	var native:Vector2 = card.icon.texture.get_size() if card.icon.texture and not skill else Vector2(100,100)
+	var native:Vector2 = card.icon.texture.get_size()*preload("item_box.gd").enlarge(icons.get(data.icon)) if card.icon.texture and not skill else Vector2(100,100)
 	card.icon.size = native
 	card.icon.position = Vector2(727,127)-native/2
 	card.footer.visible = data.get("show_bottom",true)

@@ -144,6 +144,7 @@ func load_set(world:String,actors:String,progress:Dictionary) -> Dictionary:
 	data.icons = JSON.parse_string(Buffers.read(terrain,"icons.json").get_string_from_utf8())
 	if not data.items is Dictionary or not data.icons is Dictionary:
 		return {}
+	preload("item_art.gd").apply(data.items,data.icons)
 	data.drop_pivots = {}
 	if terrain.file_exists("drop_pivots.json"):
 		var pivots = JSON.parse_string(Buffers.read(terrain,"drop_pivots.json").get_string_from_utf8())
