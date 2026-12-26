@@ -10,6 +10,22 @@ var sheet:Texture2D
 var first := false
 
 var previews := []
+var window:Control                                       # khung dựng từ prefab, null thì trang giữ số đo của bảng cũ
+var tab := ""                                            # mẫu của một dòng quà
+const LIST := "/Award Item List"
+const GOODS := "/Item List/Viewport/Content"
+
+# Mục nạp lần đầu là một trang cố định có hình ngang ở trên, các mục khác lặp lại một dòng mẫu.
+func dress(frame:Control,page:String,part:String):
+	window = frame
+	if window.specs.has(page+part+LIST):
+		tab = page+part+LIST+"/Viewport/Content/UIWelfare_Recharge_ItemList"
+		window.arrange(page,[[part+LIST,self],[part+LIST+"/Viewport/Content",column]])
+	else:
+		tab = page+part+"/Award Item Box"
+		window.arrange(page,[[part+"/Banner",self]])
+		size.y = window.specs[page+part].rect[3]
+		column.add_theme_constant_override("separation",-roundi(window.spot_of(tab,"/../Banner").end.y))
 
 func _ready():
 	hide()
@@ -48,6 +64,10 @@ func contents(host:Control,goods:Array,textures:Dictionary) -> ScrollContainer:
 		box.mouse_filter = MOUSE_FILTER_PASS
 		box.display(entry,textures,false)
 		box.pressed.connect(func(): previews.append(box.preview()))
+	if window:
+		window.arrange(tab,[["/Item List",strip],[GOODS,boxes]])
+		for box in boxes.get_children():
+			window.arrange(tab+GOODS,[["/UIItemBox",box]])
 	return strip
 
 func add_reward(row:Dictionary,goods:Array,textures:Dictionary):
@@ -69,7 +89,7 @@ func add_reward(row:Dictionary,goods:Array,textures:Dictionary):
 	button.flat = sheet!=null
 	host.add_child(button)
 	var art := picture(button,Rect2(Vector2.ZERO,button.size),Rect2(692,784,196,60))
-	var stamp := picture(button,Rect2(button.size/2-Vector2(46,38),Vector2(92,76)),Rect2(900,664,120,98))
+	var stamp := picture(host,Rect2(button.position+button.size/2-Vector2(46,38),Vector2(92,76)),Rect2(900,664,120,98))
 	var amount:Label
 	if not first:
 		amount = Label.new()
@@ -80,6 +100,11 @@ func add_reward(row:Dictionary,goods:Array,textures:Dictionary):
 		amount.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		amount.text = Menu.money(row.threshold)
 		host.add_child(amount)
+	if window:
+		var claim := "/../Button Get" if first else "/Button Get All"
+		window.arrange(tab,[["",host],["",host.get_child(0)],[claim,button],["/../Mark - Already Gotten" if first else "/Mark - Already Gotten",stamp]]
+			+([["/Text Require Amount",amount]] if amount else []))
+		window.arrange((tab+claim).simplify_path(),[["",art]])
 	cards.append({"claim":button,"goods":goods,"id":row.id,"activity":row.activity,"art":art,
 		"stamp":stamp,"amount":amount,"strip":strip,"can_bind":first or row.state==1})
 
@@ -89,10 +114,13 @@ func populate(activity:int,rows:Array,items:Dictionary,icons:Dictionary,textures
 	sheet = textures.get("recharge")
 	if not Card.supported(sheet):
 		sheet = null
-	position = Vector2(185,80 if sheet else 132)
-	size = Vector2(685,450-position.y)
+	if not window:
+		position = Vector2(185,80 if sheet else 132)
+		size = Vector2(685,450-position.y)
 	if first and sheet:
 		picture(column,Rect2(0,0,656,145),Rect2(0,664,689,153)).custom_minimum_size = Vector2(656,145)
+		if window:
+			window.arrange(tab,[["/../Banner",column.get_child(0)]])
 	for row in rows:
 		var goods := Rewards.entries(row.goods,items,{},{})
 		for entry in goods:

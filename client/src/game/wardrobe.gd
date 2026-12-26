@@ -9,20 +9,32 @@ var failed := {}
 var generation := 0
 
 func reset():
-	generation += 1
+	cancel()
 	cache.clear()
 	poses.clear()
+
+# A map change drops the loads of the old scene. Decoded poses stay, so the
+# character arrives in the clothes it left with (#282).
+func cancel():
+	generation += 1
 	pending = ""
 	request = {}
 	failed.clear()
+
+static func pose_key(skin:Dictionary,male:bool,direction:int,action:String) -> String:
+	var riding:bool = skin.get("IsRiding",not skin.Rider.is_empty())
+	return str([male,skin.Armor,skin.Weapon,skin.Head,skin.Mantle,skin.Rider,riding,direction,action])
+
+# The last load of this pose failed and it is not time to retry.
+func unavailable(skin:Dictionary,male:bool,direction:int,action:String) -> bool:
+	return Time.get_ticks_msec()<failed.get(pose_key(skin,male,direction,action),0)
 
 func select(skin:Dictionary,male:bool,direction:int,action:String) -> String:
 	# Empty action and unassigned facing are not a load attempt. Leave
 	# the current playback and any pending request untouched.
 	if direction<0 or direction>=8 or action.is_empty() or action=="None":
 		return ""
-	var riding:bool = skin.get("IsRiding",not skin.Rider.is_empty())
-	var key := str([male,skin.Armor,skin.Weapon,skin.Head,skin.Mantle,skin.Rider,riding,direction,action])
+	var key := pose_key(skin,male,direction,action)
 	if cache.has(key):
 		return key
 	if not pending and Time.get_ticks_msec()>=failed.get(key,0):

@@ -26,6 +26,8 @@ const SUBSTITUTE_SCALE := 0.82
 const SMALLEST := 0.6
 const SMALLEST_ROW := 0.45                                     # một hàng không xuống dòng được nên phải thu nhỏ hơn
 const WRAP_SLACK := 3.0
+# Căn đều như Unity: dòng cuối của đoạn, kể cả đoạn chỉ có một dòng, không bị kéo giãn.
+const JUSTIFY := TextServer.JUSTIFICATION_KASHIDA|TextServer.JUSTIFICATION_WORD_BOUND|TextServer.JUSTIFICATION_SKIP_LAST_LINE
 const ALIGN := {"left":HORIZONTAL_ALIGNMENT_LEFT,"center":HORIZONTAL_ALIGNMENT_CENTER,"right":HORIZONTAL_ALIGNMENT_RIGHT,
 	"fill":HORIZONTAL_ALIGNMENT_FILL,"top":VERTICAL_ALIGNMENT_TOP,"middle":VERTICAL_ALIGNMENT_CENTER,"bottom":VERTICAL_ALIGNMENT_BOTTOM}
 const GROW := {"left":GROW_DIRECTION_END,"center":GROW_DIRECTION_BOTH,"right":GROW_DIRECTION_BEGIN,"fill":GROW_DIRECTION_END,
@@ -123,11 +125,103 @@ func write(path:String,value:String,tint=null):
 	else:
 		spell(node,text,[[value,[color.r,color.g,color.b,color.a]]])
 
+# Chữ nằm trong một ô cố định: dài quá thì thu nhỏ cho vừa cả chiều cao. node là chữ đã được lend() vào ô.
+func fit(path:String,node:Control=nodes[path],smallest:=SMALLEST):
+	var text:Dictionary = specs[path].text
+	var rich := node is RichTextLabel
+	var font := node.get_theme_font("normal_font" if rich else "font")
+	var normal := letter_size(text)
+	var room := Vector2(specs[path].rect[2]-WRAP_SLACK,maxf(specs[path].rect[3],font.get_height(normal)))
+	var words:String = node.get_parsed_text() if rich else node.text
+	var points := normal
+	while points>ceili(normal*smallest) and font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>room.y:
+		points -= 1
+	# Ô thấp hơn một dòng mà bật xuống dòng thì Godot ẩn luôn cả dòng đó, nên chữ vừa một dòng thì tắt đi.
+	var tall := font.get_multiline_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,room.x,points).y>font.get_height(points)*1.5
+	node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if tall else TextServer.AUTOWRAP_OFF
+	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
+		node.add_theme_font_size_override(key,points)
+	node.add_theme_constant_override("outline_size",roundi(points*RIM_SIZE))
+
+# Đặt một chữ có định dạng của bên gọi vào chỗ một node chữ, theo phông, màu và căn lề của node đó.
+func lend(path:String,node:RichTextLabel):
+	write(path,"")
+	seat(path,node)
+	dress(path,node)
+	fit(path,node)
+
+# Cho một chữ của bên gọi dáng của node chữ này, kể cả node nằm trong phần "hold".
+func dress(path:String,node:Control):
+	var text:Dictionary = specs[path].text
+	var rich := node is RichTextLabel
+	for style in [["normal_font",[]],["bold_font",["bold"]]] if rich else [["font",text.get("style",[])]]:
+		if font_of(style[1]):
+			node.add_theme_font_override(style[0],font_of(style[1]))
+	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
+		node.add_theme_font_size_override(key,letter_size(text))
+	node.add_theme_color_override("default_color" if rich else "font_color",shade(text.color))
+	node.add_theme_color_override("font_outline_color",RIM)
+	node.add_theme_constant_override("outline_size",roundi(letter_size(text)*RIM_SIZE))
+	node.horizontal_alignment = ALIGN[text.align[0]]
+	node.justification_flags = JUSTIFY
+	node.vertical_alignment = ALIGN[text.align[1]]
+	node.show()
+
+# Chỗ của node above+part, tính từ góc của above. Dùng được cho cả node trong phần "hold", part có thể đi lên bằng "..".
+func spot_of(above:String,part:String) -> Rect2:
+	var path := (above+part).simplify_path()
+	return Rect2(corner(path)-corner(above),Vector2(specs[path].rect[2],specs[path].rect[3]))
+
+func corner(path:String) -> Vector2:
+	return Vector2(specs[path].rect[0],specs[path].rect[1])+corner(path.get_base_dir()) if path else Vector2.ZERO
+
+# Xếp các Control của bên gọi vào chỗ của prefab: parts là [[phần đường dẫn sau above, Control], ...]. Cha của Control phải
+# nằm đúng góc của above. Chữ nhận luôn kiểu chữ, hàng và cột nhận khoảng cách.
+func arrange(above:String,parts:Array):
+	for part in parts:
+		var node:Control = part[1]
+		var path:String = (above+part[0]).simplify_path()
+		var spot := spot_of(above,part[0])
+		if node is BoxContainer:
+			node.add_theme_constant_override("separation",roundi(specs[path].flow.gap))
+		node.custom_minimum_size = spot.size
+		node.position = spot.position
+		node.size = spot.size
+		if specs[path].has("text"):
+			var seen := node.visible
+			dress(path,node)
+			node.visible = seen
+
 # Đặt một Control có sẵn phủ kín vùng của node, nằm trên các hình của node.
 func seat(path:String,node:Control):
-	nodes[path].add_child(node)
+	if node.get_index(true)>=0:                              # đang nằm trong bảng cũ
+		node.reparent(nodes[path],false)
+	else:
+		nodes[path].add_child(node)
 	node.scale = Vector2.ONE
 	node.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+
+# Đặt ô nhập có sẵn vào ô của prefab, chữ và gợi ý theo kiểu của prefab.
+func seat_input(path:String,input:LineEdit,align:=HORIZONTAL_ALIGNMENT_CENTER):
+	seat(path,input)
+	var text:Dictionary = specs[path+"/Text"].text
+	var hint:Dictionary = specs[path+"/Placeholder"].text
+	for part in ["/Text","/Placeholder"]:                     # chữ mẫu của prefab, LineEdit tự vẽ thay
+		at(path+part).hide()
+	if face:
+		input.add_theme_font_override("font",face)
+	input.add_theme_font_size_override("font_size",letter_size(text))
+	input.add_theme_color_override("font_color",shade(text.color))
+	input.add_theme_color_override("caret_color",shade(text.color))
+	input.add_theme_color_override("font_placeholder_color",shade(hint.color))
+	input.alignment = align
+	input.placeholder_text = hint.value
+	# Ô cao ghi chữ sát mép trên như Unity; cả ô vẫn bấm được.
+	var blank := StyleBoxEmpty.new()
+	if hint.align[1]=="top":
+		blank.content_margin_bottom = maxf(0,specs[path].rect[3]-input.get_theme_font("font").get_height(letter_size(text)))
+	for state in ["normal","focus","read_only"]:
+		input.add_theme_stylebox_override(state,blank)
 
 # Đổi công tắc theo dữ liệu, không phát sự kiện bấm.
 func turn(path:String,on:bool):
@@ -165,22 +259,31 @@ func add(template:String) -> String:
 
 # Bỏ mọi dòng đã thêm vào một danh sách. Vị trí cuộn giữ nguyên nếu thêm lại đủ dòng ngay sau đó.
 func clear(list:String):
+	var gone := {}
 	for row in rows.get(list,[]):
-		discard(row,nodes[list])
+		gone[row] = true
 		texts.erase(row)
+		nodes[list].remove_child(nodes[row])
+		nodes[row].queue_free()
 	rows.erase(list)
+	if gone:                                                 # danh sách có thể dài hàng trăm dòng nên chỉ duyệt một lượt
+		forget(list,gone)
+
+# Quên mọi node thuộc các con vừa bỏ của một node.
+func forget(above:String,gone:Dictionary):
+	var lead := above+"/" if above else ""
+	for known in [buttons,specs,nodes]:
+		for path in known.keys():
+			if path.begins_with(lead) and gone.has(lead+path.substr(lead.length()).get_slice("/",0)):
+				if is_same(known,buttons):
+					buttons[path].button_group = null        # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
+				known.erase(path)
 
 # Bỏ một bản sao khỏi khung chứa nó.
 func discard(copy:String,parent:Control):
-	for path in buttons:
-		if path==copy or path.begins_with(copy+"/"):
-			buttons[path].button_group = null                # nút sắp bỏ không còn nhận lệnh tắt từ nhóm
 	parent.remove_child(nodes[copy])
 	nodes[copy].queue_free()
-	for known in [specs,nodes,buttons]:
-		for path in known.keys():
-			if path==copy or path.begins_with(copy+"/"):
-				known.erase(path)
+	forget(copy.get_base_dir(),{copy:true})
 
 # Dựng một bản sao của mẫu nằm trong phần "hold" vào khung do bên gọi tạo. Trả về đường dẫn của bản sao.
 func stamp(template:String,parent:Control) -> String:
@@ -384,6 +487,7 @@ func words(text:Dictionary,colors:=false) -> Control:
 	node.add_theme_color_override("font_outline_color",RIM)
 	node.add_theme_constant_override("outline_size",roundi(letter_size*RIM_SIZE))
 	node.horizontal_alignment = ALIGN[text.align[0]]
+	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
 	# Chữ dài hơn ô thì tràn ra theo hướng căn lề, không đẩy lệch điểm neo.
 	node.grow_horizontal = GROW[text.align[0]]
@@ -453,7 +557,7 @@ func settle():
 func connect_states(path:String,spec:Dictionary):
 	if spec.has("slider"):
 		fill(path,spec.slider.value)
-	if spec.has("tabs"):
+	if spec.has("tabs") and spec.tabs.all(func(tab): return buttons.has(tab.header)):   # thiếu nút tab thì complete() của bảng loại gói
 		for i in spec.tabs.size():
 			buttons[spec.tabs[i].header].pressed.connect(open_tab.bind(path,i))
 		open_tab(path,0)
@@ -464,7 +568,7 @@ func connect_states(path:String,spec:Dictionary):
 	if state.has("tint"):
 		button.button_down.connect(dye.bind(state.tint,"pressed"))
 		button.button_up.connect(rest.bind(path))
-		rest(path)
+	rest(path)
 	if spec.has("toggle"):
 		button.toggled.connect(flip.bind(state))
 		var on:bool = state.on and not button.button_group   # nhóm chỉ có một nút bật, bên gọi chọn bằng turn()
@@ -479,9 +583,11 @@ func flip(on:bool,state:Dictionary):
 		if state.get("tint",{}).get("target")==state.mark:
 			dye(state.tint,"pressed" if on else "normal")    # Selectable đang chọn giữ màu đậm
 
-# Màu của nút khi không ai chạm vào.
+# Màu và hình của nút khi không ai chạm vào.
 func rest(path:String):
 	var state:Dictionary = specs[path].get("button",specs[path].get("toggle"))
+	if specs[path].has("button") and state.has("swap"):      # UIButtonSprite: nút bị khóa đổi sang hình khác
+		show_sprite(state.swap.target,state.swap.disabled if buttons[path].disabled else state.swap.normal)
 	if state.has("tint"):
 		var on:bool = specs[path].has("toggle") and buttons[path].button_pressed and state.get("mark")==state.tint.target
 		dye(state.tint,"disabled" if buttons[path].disabled else ("pressed" if on else "normal"))

@@ -35,9 +35,6 @@ func build(panel:Dictionary) -> bool:
 	mixed = [PLACE]
 	if not super(panel) or not complete():
 		return false
-	for path in FIELDS:
-		at(path+"/Placeholder").hide()
-		at(path+"/Text").hide()
 	return true
 
 # Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
@@ -64,22 +61,6 @@ func area(path:String) -> Rect2:
 		corner += at(above).position
 		above = above.get_base_dir()
 	return Rect2(corner*scale,at(path).size*scale)
-
-# Đặt ô nhập có sẵn vào ô của prefab, chữ và gợi ý theo kiểu của prefab.
-func seat_input(path:String,input:LineEdit):
-	seat(path,input)
-	var text:Dictionary = specs[path+"/Text"].text
-	var hint:Dictionary = specs[path+"/Placeholder"].text
-	for state in ["normal","focus","read_only"]:
-		input.add_theme_stylebox_override(state,StyleBoxEmpty.new())
-	if face:
-		input.add_theme_font_override("font",face)
-	input.add_theme_font_size_override("font_size",letter_size(text))
-	input.add_theme_color_override("font_color",shade(text.color))
-	input.add_theme_color_override("caret_color",shade(text.color))
-	input.add_theme_color_override("font_placeholder_color",shade(hint.color))
-	input.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	input.placeholder_text = hint.value
 
 # Vẽ một mẫu: hình rồi chữ căn giữa, tâm của mẫu nằm tại where.
 func mark(board:Control,tag:String,where:Vector2,title:String,factor:float):

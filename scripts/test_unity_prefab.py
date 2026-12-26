@@ -9,7 +9,7 @@ ROW, COLUMN = "30649d3a9faa99c48a7b1166b86bf2a0", "59f8146938fff824cb5fd77236b75
 GRID, FITTER = "8a8695521f0d02e499659fee002a26c2", "3245ec927659c4140ac4f8d17403cc18"
 TOGGLE, BUTTON = "9085046f02f69544eb97fd06b6048fe2", "4e29b1a8efbd4b44bb3f3716e73f07ff"
 PROJECT = {"a" * 32: "Scripts/SpriteFromAssetBundle.cs", "b" * 32: "Scripts/UITabPanel.cs", "c" * 32: "Scripts/Clock.cs",
-           "d" * 32: "Box.prefab", "e" * 32: "Outer.prefab"}
+           "1" * 32: "Scripts/UIButtonSprite.cs", "d" * 32: "Box.prefab", "e" * 32: "Outer.prefab"}
 COLORS = "\n".join(f"    m_{n}Color: {{r: 1, g: 1, b: 1, a: 1}}" for n in ("Normal", "Pressed", "Disabled"))
 
 
@@ -295,11 +295,11 @@ class Parts(unittest.TestCase):
         self.assertNotIn(("", "Clock"), prefab.problems)
 
     def test_scrolling_list(self):
-        def build(axes=(0, 1), pad=(0, 0, 0, 0)):
+        def build(axes=(0, 1), pad=(0, 0, 0, 0), **items):
             w = Writer()
             view = w.node("List", w.node("Root"))
             frame = w.node("View", view)
-            items = w.node("Items", frame)
+            items = w.node("Items", frame, **items)
             w.part(items, COLUMN, group(gap=6, pad=pad))
             w.part(view, "1aa08ab6e0800fa44ae55d278d1423e3",
                    f"  m_Content: {{fileID: {items + 1}}}\n  m_Viewport: {{fileID: {frame + 1}}}\n"
@@ -310,7 +310,10 @@ class Parts(unittest.TestCase):
         self.assertEqual(prefab.problems, [])
         self.assertEqual(tree["List"]["scroll"], {"content": "List/View/Items", "viewport": "List/View", "axes": [False, True]})
         self.assertEqual(tree["List/View/Items"]["flow"]["gap"], 6)
-        for changes in ({"axes": (1, 1)}, {"pad": (4, 0, 0, 0)}):
+        # Bật cả hai chiều nhưng phần cuộn vừa khung nhìn thì chỉ có chiều dọc để cuộn.
+        prefab, _ = build(axes=(1, 1))
+        self.assertEqual(prefab.problems, [])
+        for changes in ({"axes": (1, 1), "size": (150, 100)}, {"axes": (1, 0)}, {"pad": (4, 0, 0, 0)}):
             prefab, _ = build(**changes)
             self.assertEqual(prefab.problems, [("List", "ScrollRect không phải danh sách cuộn dọc xếp thành cột, không lề")])
 
@@ -318,6 +321,7 @@ class Parts(unittest.TestCase):
         w = Writer()
         root = w.node("Root")
         board, other = w.node("Board", root), w.node("Other", root)
+        w.part(other, IMAGE, image())
         w.node("Spot", board)
         w.node("Junk", other)
         prefab, _ = convert(w)
@@ -327,6 +331,8 @@ class Parts(unittest.TestCase):
         self.assertEqual(sorted(found), ["", "Board", "Board/Spot", "Other"])
         self.assertTrue(found["Board"]["hold"])
         self.assertNotIn("hold", found["Other"])
+        prune(tree, places=("Other",))
+        self.assertEqual(found["Other"].keys() & {"rect", "image", "hold"}, {"rect", "hold"})
         with self.assertRaisesRegex(PrefabError, "không có node Missing"):
             prune(tree, drop=("Missing",))
 
@@ -359,6 +365,24 @@ class Parts(unittest.TestCase):
         self.assertEqual(tree["Head"]["toggle"]["tint"]["target"], "Head/Face")
         self.assertEqual(tree[""]["tabs"], [{"header": "Head", "content": "Page", "off": "Pack/Art/Off", "on": "Pack/Art/On"}])
         self.assertEqual(sprites_of(tree[""]), {"Pack/Art/Tên 1", "Pack/Art/Off", "Pack/Art/On"})
+
+    def test_button_pictures(self):
+        def made(origin):
+            w = Writer()
+            root = w.node("Root")
+            art = w.part(root, "a" * 32, source("Mẫu"))
+            w.part(root, IMAGE, image())
+            words_part = w.part(w.node("Text", root), TEXT, words("a"))
+            w.part(root, BUTTON, "  m_Transition: 0\n  m_Interactable: 1\n  m_TargetGraphic: {fileID: 0}")
+            w.part(root, "1" * 32, f"  UIText: {{fileID: {words_part}}}\n  UseOriginColor: {origin}\n  UISprite: {{fileID: {art}}}\n"
+                   "  _BundleDir: Pack/Art.unity3d\n  _NormalSpriteName: Send\n  _DisabledSpriteName: Send_Off")
+            return convert(w)
+
+        prefab, tree = made(1)
+        self.assertEqual(prefab.problems, [])
+        self.assertEqual(tree[""]["button"], {"swap": {"target": "", "normal": "Pack/Art/Send", "disabled": "Pack/Art/Send_Off"}})
+        self.assertEqual(sprites_of(tree[""]), {"Pack/Art/Mẫu", "Pack/Art/Send", "Pack/Art/Send_Off"})
+        self.assertEqual(made(0)[0].problems, [("", "UIButtonSprite đổi màu chữ")])
 
     def test_text_sized_by_content_needs_font(self):
         w = Writer()

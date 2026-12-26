@@ -1,8 +1,10 @@
 extends Control
 
+const Art = preload("controls.gd")
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 
 var styled := false
+var picked:Texture2D
 var intros := []
 var sheets := []
 var model := preload("role_intro.gd").new()
@@ -21,6 +23,7 @@ func _ready():
 		var button := Button.new()
 		button.size = custom_minimum_size
 		add_child(button)
+		button.draw.connect(mark.bind(button))
 		var fields := []
 		for key in ["Tên:","Cấp:","Phái:"]:
 			var field := caption(button,70,70)
@@ -41,13 +44,20 @@ func caption(button:Button,x:int,width:int) -> Label:
 	label.size = Vector2(width,48)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	Art.outline(label)
 	button.add_child(label)
 	return label
+
+# Khung "đang chọn" chỉ có viền vàng, giữa trong suốt. Vẽ nó đè lên tấm nền xanh, để chữ không nằm trên trời mây.
+func mark(button:Button):
+	if picked and button.button_pressed:
+		button.draw_texture_rect(picked,Rect2(Vector2.ZERO,button.size),false)
 
 func skin(skins:Dictionary):
 	if not styled and skins.is_empty():
 		return
 	styled = skins.has_all(["slot","picked"])
+	picked = skins.picked if styled else null
 	for slot in slots:
 		var button:Button = slot.button
 		for style in ["normal","hover","pressed","hover_pressed","focus"]:
@@ -57,7 +67,7 @@ func skin(skins:Dictionary):
 				button.add_theme_stylebox_override(style,StyleBoxEmpty.new())
 			else:
 				var image := StyleBoxTexture.new()
-				image.texture = skins.picked if style.ends_with("pressed") else skins.slot
+				image.texture = skins.slot
 				button.add_theme_stylebox_override(style,image)
 		if styled:
 			button.add_theme_font_size_override("font_size",30)
@@ -125,7 +135,7 @@ func layout():
 	# The form remains anchored at bottom center. Place the buttons at the
 	# left of the animated model, retaining the compact layout for old packs.
 	var view := get_viewport_rect().size
-	var ratio := preload("controls.gd").canvas_ratio(view)
+	var ratio := Art.canvas_ratio(view)
 	for i in slots.size():
 		var button:Button = slots[i].button
 		if model.visible or styled:

@@ -547,6 +547,7 @@ client/src/ui/admin_sheet.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/U
 client/src/ui/advertise_item.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Items.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AdvertiseItem/UIAdvertiseItem.cs
 client/src/ui/agenda.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/ActivityList/UIActivityList_ActivityInfo.cs
 client/src/ui/allocation.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/RoleInfo/UIRoleRemainPoint.cs
+client/src/ui/allocation_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/atlas_image.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/SpriteFromAssetBundle.cs
 client/src/ui/auto_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoFarm/UIAutoFight_AutoFarmTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPK/UIAutoFight_AutoPKTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPickUpItemTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/UIAutoFight.cs
 client/src/ui/bag.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Item.cs
@@ -560,6 +561,7 @@ client/src/ui/button_audio.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/
 client/src/ui/canvas.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/CanvasManager.cs
 client/src/ui/challenge.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_AntiBot.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Captcha/UICaptcha_ToggleAnswer.cs
 client/src/ui/chat.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Chat.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Chat.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat_SelectChannelFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat_SelectStickerFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Chat/UIChat_SelectStickerFrame_StickerButton.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/SpecialChatBox/UISpecialChatBox.cs|Assets/Scripts/FSPlay/KiemVu/Utils.cs
+client/src/ui/chat_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/client_dialog.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/contact_menu.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_InteractionBox.cs
 client/src/ui/contact_row.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_PlayerInfo.cs
@@ -589,6 +591,7 @@ client/src/ui/frame_strip.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/frame_tasks.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/TTMonoBehaviour.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/KTTimerManager.cs
 client/src/ui/friend_requests.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/friends.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Friend.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame_PlayerInfo.cs
+client/src/ui/friends_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/gains.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBottomTextManager.cs
 client/src/ui/guild.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Guild.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/CreateGuild/UICreateGuild.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuidDedication/UIGuildDedication.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/UIGuild.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/UIGuild_ChangeSlogan.cs
 client/src/ui/guild_board.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildOfficialRank/UIGuildOfficialRank.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildOfficialRank/UIGuildOfficialRank_MemberInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildShare/UIGuildShare.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildShare/UIGuildShare_MemberInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildVote/UIGuildVote.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildVote/UIGuildVote_MemberInfo.cs
@@ -603,6 +606,7 @@ client/src/ui/effect_strip.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/
 client/src/ui/header_slots.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/hit_labels.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIFlyingText.cs
 client/src/ui/item_headers.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/UICore/UIItemHeader.cs
+client/src/ui/item_slot.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/markup.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/meters.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/overlay.gd	M10	ktmcli/ui	TODO	-	-
@@ -621,6 +625,7 @@ client/src/ui/local_scroll.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/locations.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/LocalMap/UILocalMap_TabItem.cs
 client/src/ui/mail.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Mail.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox.cs
 client/src/ui/mail_rows.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MailBox/UIMailBox_Mail.cs
+client/src/ui/mail_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/message_box.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_UI.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/Super.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputNumber.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputBox/UIInputString.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputSecondPassword/UIInputSecondPassword.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MessageBox/UIMessageBox.cs
 client/src/ui/milestones.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp_ListAward.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/LevelUp/UIWelfare_LevelUp_ListAward_Item.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin_ListAward.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SeriesLogin/UIWelfare_SeriesLogin_ListAward_Item.cs
 client/src/ui/mini_chat.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/ChatBoxMini/UIChatBoxMini.cs
@@ -652,6 +657,7 @@ client/src/ui/progress_text.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu
 client/src/ui/prompt_stack.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/query_progress.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LoadingProgress/UILoadingProgress.cs
 client/src/ui/quest_book.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Task.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_Task.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/TaskBox/UITaskBox_TaskCategory.cs|Assets/Tests/PlayMode/QuestRewardLayoutTests.cs
+client/src/ui/quest_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/quest_marker.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/quick_items.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/radar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/RadarMap/UIRadarMap.cs|Assets/Scripts/FSPlay/KiemVu/UI/MinimapCanvasManager.cs
@@ -717,6 +723,7 @@ client/src/ui/warehouse.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Log
 client/src/ui/welcome.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/WelcomeDialog/UIWelcomeDialog.cs
 client/src/ui/welfare.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Welfare.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/EverydayOnline/UIWelfare_EverydayOnline.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLogin.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/UIWelfare.cs
 client/src/ui/welfare_slots.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/welfare_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/world_map.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab_MapInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_PlaceInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_WayPortInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_World_AreaInfo.cs
 client/src/ui/actions.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/boot_screen.gd	M10	ktmcli/ui	TODO	-	-
@@ -738,9 +745,13 @@ scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Mo
 scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/Wire.cs
 scripts/journey_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/map_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/map_change_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/prefab_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/settings_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/shop_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/window_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_activity_windows.gd	M10	ktmcli/tests	TODO	-	-
@@ -897,6 +908,7 @@ scripts/test_loading_panels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_local_scroll.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_audio.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_mark.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_login_contrast.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_panels.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_lua_dialog.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mailbox.gd	M10	ktmcli/tests	TODO	-	-
@@ -953,6 +965,12 @@ scripts/test_role_canvas.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_allocation_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_welfare_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_chat_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_friends_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_mail_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_quest_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_rounds.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_runtime_boundaries.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_saved_account.gd	M10	ktmcli/tests	TODO	-	-
@@ -1074,6 +1092,7 @@ client/src/infra/network/trace.gd	M10	ktmcli/infra	TODO	-	-
 client/src/ui/account/entry.gd	M10	ktmcli/ui	TODO	-	-
 scripts/parts/client_scene.gd	M10	ktmcli/tests	TODO	-	-
 scripts/gpu_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/login_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/loopback_check.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/channel.gd	M10	ktmcli/tests	TODO	-	-
 scripts/parts/loopback.gd	M10	ktmcli/tests	TODO	-	-
@@ -1095,8 +1114,10 @@ scripts/test_interface_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_lost_hud.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_effect_strip.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_map_outfit.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_stall_grid.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_population_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_settings_layout.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-

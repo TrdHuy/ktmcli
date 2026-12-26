@@ -356,6 +356,10 @@ func layout(view:Vector2,margin:=0.0):
 	first_screen.layout(view)
 	startup.layout(view)
 	form.layout(view)
+	# Thẻ Đăng ký và Quên mật khẩu mở trên cùng hình nền, thay chỗ ô đăng nhập.
+	var covered:bool = access.visible and access.covering()
+	form.modulate.a = 0.0 if covered else 1.0
+	hint.modulate.a = 0.0 if covered and hint.text else 1.0
 	login_scene.size = view
 	button.position = Vector2(view.x/2+(165 if form.visible else -80),view.y-78)
 	notifications.layout(view)
@@ -662,9 +666,14 @@ func set_riding(riding:bool):
 	mount.text = "" if mount.icon else mount.tooltip_text
 
 func open(textures:Dictionary,panels:={}):
-	profile.dress(panels.get("role_info",{}))
+	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))
+	book.dress(panels.get("quest_book",{}))
+	mail.dress(panels.get("mail_box",{}))
+	friends.dress(panels.get("friend_box",{}))
+	chat.dress(panels.get("chat_box",{}))
+	welfare.dress(panels.get("welfare",{}))
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))

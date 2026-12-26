@@ -56,13 +56,10 @@ func verify():
 	for key in menu.OPTIONS:
 		var box = menu.controls[key]
 		assert(box.size.y<=70 and box.get_child(0).size.y<=70)
-	menu.scroll.scroll_horizontal = 268
-	await process_frame
-	assert(menu.scroll.scroll_horizontal>255)
-	tap(1112,559)
+	# Cột thứ ba bấm được ngay, không phải vuốt (KiemTheMobile#257).
+	var third:Vector2 = menu.controls[10].get_global_rect().get_center()*1.5
+	tap(int(third.x),int(third.y))
 	assert(menu.controls[10].button_pressed and not menu.controls[11].button_pressed)
-	menu.scroll.scroll_horizontal = 0
-	await process_frame
 	tap(892,266)
 	assert(menu.controls[0].value>0 and menu.controls[0].value<1)
 	tap(449,559)

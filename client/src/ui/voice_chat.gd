@@ -10,6 +10,7 @@ var prompt := preload("decision_popup.gd").new()
 var events := []
 var browser := OS.has_feature("web")
 var available := false
+var window:Control                                          # bảng Tán Gẫu dựng từ prefab, null khi dùng bảng cũ
 
 func _ready():
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -38,6 +39,30 @@ func _ready():
 	visibility_changed.connect(release_hidden)
 	completed(false)
 
+func dress(next:Control):
+	window = next
+	launch.hide()
+	reparent(window,false)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	window.hand_over(window.RECORDER,panel)
+	window.press(window.VOICE).pressed.connect(toggle)
+	record = window.press(window.RECORD)
+	record.toggled.connect(toggle_record)
+	preview = window.press(window.PLAY)
+	preview.pressed.connect(play)
+	send = window.press(window.VOICE_SEND)
+	send.pressed.connect(submit)
+	close = window.press(window.RECORDER_CLOSE)
+	close.pressed.connect(ask_close)
+	completed(available)
+
+# Khung mới đổi hình micro, bảng cũ đổi chữ.
+func caption(on:bool):
+	if window:
+		window.turn(window.RECORD,on)
+	else:
+		record.text = "Dừng" if on else "Ghi âm"
+
 func toggle():
 	if panel.visible:
 		dismiss()
@@ -52,7 +77,7 @@ func notice(text:String):
 
 func toggle_record(on:bool):
 	completed(false)
-	record.text = "Dừng" if on else "Ghi âm"
+	caption(on)
 	notice("Bắt đầu thu âm!" if on else "Ngừng thu âm!")
 	events.append({"op":"voice_begin" if on else "voice_stop"})
 
@@ -60,10 +85,13 @@ func completed(ok:bool):
 	available = ok
 	send.disabled = not ok
 	preview.disabled = not ok
+	if window:
+		window.rest(window.VOICE_SEND)
+		window.rest(window.PLAY)
 
 func unavailable():
 	record.set_pressed_no_signal(false)
-	record.text = "Ghi âm"
+	caption(false)
 	completed(false)
 	notice("Không thể thu âm. Hãy kiểm tra quyền sử dụng micro.")
 
@@ -97,6 +125,6 @@ func dismiss():
 	panel.hide()
 	prompt.close()
 	record.set_pressed_no_signal(false)
-	record.text = "Ghi âm"
+	caption(false)
 	completed(false)
 	events.append({"op":"voice_release"})

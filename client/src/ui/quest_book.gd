@@ -19,6 +19,9 @@ var icons := HBoxContainer.new()
 var abandon := Button.new()
 var selected := {}
 var textures := {}
+var shelf := ScrollContainer.new()
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng bảng vẽ bằng code.
+var window:Control
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -69,19 +72,51 @@ func _ready():
 	awards.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	awards.clip_text = true
 	awards.modulate = Color("faed00")
-	var scroll := ScrollContainer.new()
-	panel.add_child(scroll)
-	scroll.position = Vector2(378,412)
-	scroll.size = Vector2(600,90)
-	scroll.add_child(icons)
+	panel.add_child(shelf)
+	shelf.position = Vector2(378,412)
+	shelf.size = Vector2(600,90)
+	shelf.add_child(icons)
 	icons.add_theme_constant_override("separation",10)
 	abandon.position = Vector2(762,512)
 	abandon.size = Vector2(216,52)
 	abandon.text = "Hủy nhiệm vụ"
 	abandon.pressed.connect(cancel)
 
+# Đổi sang khung dựng từ prefab. Phần cũ thôi hiện nhưng vẫn giữ trạng thái: danh sách, chữ và nút dùng chung một luật.
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("quest_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Nhiệm Vụ trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	for node in panel.get_children():
+		node.hide()
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	window.lend(window.STORY,story)
+	window.lend(window.OBJECTIVE,objective)
+	window.seat_items(shelf,icons)
+	shelf.show()
+	target = window.press(window.TARGET)
+	target.pressed.connect(go_to_target)
+	abandon = window.press(window.ABANDON)
+	abandon.pressed.connect(cancel)
+	window.press(window.CLOSE).pressed.connect(panel.hide)
+	window.picked.connect(pick)
+	show_detail(selected)
+	if categories:
+		render_categories()
+	if size:
+		layout(size)
+
 func layout(view:Vector2):
 	size = view
+	if window:
+		panel.size = view
+		window.layout(view)
 	panel.position = (view-panel.size)/2
 
 func release_closed():
@@ -102,7 +137,12 @@ func request(kind:int):
 func choose(index:int):
 	if not panel.visible or index<0 or index>=list.item_count:
 		return
-	var value = list.get_item_metadata(index)
+	pick(list.get_item_metadata(index))
+
+# value: {"kind"} của một nhóm hoặc số của một nhiệm vụ.
+func pick(value):
+	if not panel.visible:
+		return
 	if value is Dictionary:
 		expanded[value.kind] = not expanded[value.kind]
 		render_categories()
@@ -122,6 +162,9 @@ func render_categories():
 			list.set_item_metadata(index,row.id)
 			if row.id==selected.get("id",-1):
 				list.select(index)
+	if window and categories:
+		var groups := GROUPS.keys().map(func(kind): return {"kind":kind,"name":GROUPS[kind],"open":expanded[kind],"rows":categories.get(kind,[])})
+		window.show_quests(groups,selected.get("id",-1))
 
 func show_list(rows:Array,side:Array=[]):
 	if panel.visible:
@@ -132,6 +175,8 @@ func show_list(rows:Array,side:Array=[]):
 	render_categories()
 	panel.show()
 	list.get_v_scroll_bar().value = 0
+	if window:
+		window.scroller(window.LIST).scroll_vertical = 0
 	if rows:
 		list.select(1)
 		choose(1)
@@ -170,7 +215,17 @@ func show_detail(row:Dictionary):
 	for node in icons.get_children():
 		icons.remove_child(node)
 		node.queue_free()
+	if window:
+		window.fit(window.STORY,story)
+		window.fit(window.OBJECTIVE,objective)
+		window.show_quest(row)
 	for item in row.get("items",[]):
+		if window:
+			var cell:Button = window.make_item(item,textures)
+			cell.tooltip_text = item.name
+			cell.pressed.connect(preview.bind(item))
+			icons.add_child(cell)
+			continue
 		var button := Button.new()
 		button.text = "×%d"%item.quantity
 		button.tooltip_text = item.name

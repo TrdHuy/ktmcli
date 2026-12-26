@@ -17,9 +17,12 @@ var events := []
 var kind := 0
 var page := 1
 var data := {}
+var shown := []                                             # các liên hệ của trang đang mở
 var factions := {}
 var back := SpriteButton.new()
 var forward := SpriteButton.new()
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng bảng vẽ bằng code.
+var window:Control
 
 func button(parent:Control,caption:String,node:Button=Button.new()) -> Button:
 	parent.add_child(node)
@@ -74,8 +77,40 @@ func _ready():
 	pending.accept.pressed.connect(answer.bind(true))
 	pending.reject.pressed.connect(answer.bind(false))
 
+# Đổi sang khung dựng từ prefab. Bảng cũ thôi hiện, chỉ giữ trạng thái. Tab "Lời mời" của bảng cũ là khung mà bản Unity
+# mở bằng nút "Kết Bạn Nhanh".
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("friends_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Hảo Hữu trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	for node in panel.get_children():
+		node.hide()
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	for i in window.TABS.size():
+		window.press(window.TABS[i]).pressed.connect(select.bind(i))
+	window.press(window.CLOSE).pressed.connect(panel.hide)
+	window.press(window.QUICK).pressed.connect(select.bind(3))
+	window.press(window.BACK).pressed.connect(turn.bind(-1))
+	window.press(window.FORWARD).pressed.connect(turn.bind(1))
+	window.tapped.connect(func(slot,point): popup.open(point,window.size,shown[slot]))
+	pending.dress(window)
+	pending.accept.pressed.connect(answer.bind(true))
+	pending.reject.pressed.connect(answer.bind(false))
+	popup.dress(window)
+	if size:
+		layout(size)
+
 func layout(view:Vector2):
 	size = view
+	if window:
+		panel.size = view
+		window.layout(view)
 	panel.position = (view-panel.size)/2
 
 func receive(view:Dictionary,schools:Dictionary,faces:Dictionary={},images:Dictionary={}):
@@ -125,10 +160,12 @@ func select(index:int):
 		pending.show_list(data.requests,factions)
 		return
 	if not tabs[index].button_pressed:
-		tabs[index].button_pressed = true
+		tabs[index].button_pressed = true                    # gọi lại select() qua tab_changed()
 		return
 	kind = index
 	page = 1
+	if window:
+		window.show_tab(kind)
 	refresh(true)
 
 func turn(step:int):
@@ -166,13 +203,20 @@ func draw_page(rows:Array):
 	heading.text = "%d/%d"%[page,total]
 	back.disabled = page<=1
 	forward.disabled = page==total
-	for row in page_rows(rows,page).slice(0,6):
+	shown = page_rows(rows,page).slice(0,6)
+	for row in shown:
 		var bar := HBoxContainer.new()
 		lines.add_child(bar)
 		var contact := Contact.new()
 		bar.add_child(contact)
 		contact.display(row,factions,photo(row.get(14,0)))
 		contact.pressed.connect(tap.bind(row,contact))
+	if window:
+		window.show_page(lines.get_children().map(func(bar):
+			var entry:Contact = bar.get_child(0)
+			return {"name":entry.title.text,"school":entry.school.text,"color":entry.school.get_theme_color("font_color"),
+				"level":entry.level.text,"online":shown[bar.get_index()].get(6,0)==1,"face":entry.face.texture}),
+			heading.text,not back.disabled,not forward.disabled)
 
 func photo(id:int) -> Texture2D:
 	var key:String = portraits.get(str(id),{}).get("SpriteName","")
@@ -187,6 +231,8 @@ func portrait(id:int,avatar:int):
 			var contact:Contact = line.get_child(0)
 			if contact.role==id:
 				contact.face.texture = image
+				if window:
+					window.show_face(line.get_index(),image)
 
 func tap(row:Dictionary,person:Contact):
 	var position_in_panel := panel.get_global_transform().affine_inverse() * (person.get_global_transform() * person.point)

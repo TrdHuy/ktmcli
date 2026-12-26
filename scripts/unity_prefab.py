@@ -44,7 +44,7 @@ PACKAGES = {
 }
 GROUPS = ("HorizontalLayoutGroup", "VerticalLayoutGroup", "GridLayoutGroup")
 SUPPORTED = {*GROUPS, "Image", "RawImage", "TextMeshProUGUI", "Button", "Toggle", "ToggleGroup", "Slider", "ScrollRect",
-             "RectMask2D", "ContentSizeFitter", "SpriteFromAssetBundle", "UIToggleSprite", "UITabPanel"}
+             "RectMask2D", "ContentSizeFitter", "SpriteFromAssetBundle", "UIToggleSprite", "UIButtonSprite", "UITabPanel"}
 INERT = {"RectTransform", "CanvasRenderer"}
 # Tên màu có sẵn của TextMesh Pro.
 COLORS = {"red": "ff0000", "lightblue": "add8e6", "blue": "0000ff", "grey": "808080", "black": "000000",
@@ -513,11 +513,14 @@ def layout(prefab, canvas, sprite_size, logic=()):
     tree = export(prefab, root, path_of)
     found = dict(walk(tree))
     for path, node in found.items():
-        # prefab_view.gd mới dựng được danh sách cuộn dọc, xếp thành cột, không lề.
+        # prefab_view.gd mới dựng được danh sách cuộn dọc, xếp thành cột, không lề. ScrollRect bật cả hai chiều mà phần
+        # cuộn không rộng hơn khung nhìn thì chiều ngang không có gì để cuộn.
         if "scroll" in node:
             content = found.get(node["scroll"]["content"], {})
             flow = content.get("flow", {})
-            if (node["scroll"]["axes"] != [False, True] or node["scroll"]["viewport"] not in found
+            view = found.get(node["scroll"]["viewport"], {})
+            wide = "rect" in content and "rect" in view and content["rect"][2] > view["rect"][2] + 1
+            if (not node["scroll"]["axes"][1] or (node["scroll"]["axes"][0] and wide) or not view
                     or flow.get("kind") != "column" or any(flow["padding"])):
                 prefab.report(path, "ScrollRect không phải danh sách cuộn dọc xếp thành cột, không lề")
     return tree
@@ -626,6 +629,14 @@ def export(prefab, node, path_of):
                 entry["swap"] = {"target": path_of(swap["UIImage_Background"]),
                                  "off": sprite_key(swap["_BundleDir"], swap["_NormalSprite"]),
                                  "on": sprite_key(swap["_BundleDir"], swap["_ActiveSprite"])}
+        if name == "Button" and "UIButtonSprite" in parts:
+            swap = parts["UIButtonSprite"]
+            if path_of(swap["UISprite"]) is not None and swap["_BundleDir"]:
+                entry["swap"] = {"target": path_of(swap["UISprite"]),
+                                 "normal": sprite_key(swap["_BundleDir"], swap["_NormalSpriteName"]),
+                                 "disabled": sprite_key(swap["_BundleDir"], swap["_DisabledSpriteName"])}
+            if path_of(swap["UIText"]) is not None and not flag(swap["UseOriginColor"]):
+                prefab.report(node.path, "UIButtonSprite đổi màu chữ")
         if name == "Slider":
             if data["m_Direction"] != "0":
                 prefab.report(node.path, f"Slider m_Direction={data['m_Direction']}")
@@ -655,26 +666,33 @@ def export(prefab, node, path_of):
     return out
 
 
-def prune(tree, hold=(), drop=()):
-    """Bỏ các nhánh `drop`, đánh dấu các nhánh `hold` để client giữ số đo mà không dựng node."""
+def prune(tree, hold=(), drop=(), places=()):
+    """Bỏ các nhánh `drop`, đánh dấu các nhánh `hold` để client giữ số đo mà không dựng node. `places` như `hold`
+    nhưng bỏ cả hình, chỉ còn chỗ đặt, cách xếp và kiểu chữ."""
     found = dict(walk(tree))
-    for path in (*hold, *drop):
+    for path in (*hold, *drop, *places):
         if path not in found:
             raise PrefabError(f"Prefab không có node {path}")
-    for path in hold:
+    for path in (*hold, *places):
         found[path]["hold"] = True
+    for path in places:
+        for _, node in walk(found[path]):
+            for key in node.keys() - {"name", "rect", "anchor", "children", "text", "flow", "hold"}:
+                del node[key]
     for path in drop:
         parent = found[path.rpartition("/")[0]]
         parent["children"] = [child for child in parent["children"] if child is not found[path]]
 
 
 def sprites_of(tree):
-    """Khóa của mọi hình mà cây dùng, kể cả hình của trạng thái bật và tắt."""
+    """Khóa của mọi hình mà cây dùng, kể cả hình của trạng thái bật, tắt và khóa."""
     found = set()
     for _, node in walk(tree):
         found.add(node.get("image", {}).get("sprite"))
         for states in [node.get("toggle", {}).get("swap", {}), *node.get("tabs", [])]:
             found.update((states.get("off"), states.get("on")))
+        swap = node.get("button", {}).get("swap", {})
+        found.update((swap.get("normal"), swap.get("disabled")))
     return found - {None, ""}
 
 

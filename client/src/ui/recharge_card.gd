@@ -6,6 +6,8 @@ static func supported(sheet:Texture2D) -> bool:
 var face := TextureRect.new()
 var action := TextureRect.new()
 var total := Label.new()
+var window:Control                                       # khung dựng từ prefab, null thì nút giữ số đo của bảng cũ
+var spot := ""
 
 func _ready():
 	for child in [face,action,total]:
@@ -38,17 +40,21 @@ func display(sheet:Texture2D,index:int,caption:String,amount:String="",back:=fal
 	action.visible = skinned
 	total.visible = amount!="" and (not back or skinned)
 	total.text = amount
-	if skinned:
+	face.texture = region(sheet,Rect2(index*256,0,256,660)) if skinned else null
+	action.texture = region(sheet,Rect2(692,724 if back and index==0 else 664,204,55)) if skinned else null
+	if window:
+		window.arrange(spot,[["",face],["/Fake Button",action]])
+		if amount:
+			var label:String = "/Input Background"+window.child(spot+"/Input Background",1)
+			window.arrange(spot,[[label,total]])
+			window.fit(spot+label,total)
+	elif skinned:
 		size = face.size
-		face.texture = region(sheet,Rect2(index*256,0,256,660))
-		action.texture = region(sheet,Rect2(692,724 if back and index==0 else 664,204,55))
 		total.position = Vector2(18,267)
 		total.size = Vector2(78,28)
 		total.add_theme_font_size_override("font_size",12 if amount.length()<12 else 10)
 	else:
 		size = Vector2(150,45) if back else Vector2(201,370)
-		face.texture = null
-		action.texture = null
 		total.position = Vector2(0,232)
 		total.size = Vector2(201,60)
 		total.remove_theme_font_size_override("font_size")

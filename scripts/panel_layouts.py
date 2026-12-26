@@ -7,7 +7,8 @@ Thêm một bảng: thêm một dòng vào PANELS rồi chạy
 
 Gặp thành phần chưa hỗ trợ thì script dừng và in đủ danh sách. Khi đó hỗ trợ nó trong unity_prefab.py, hoặc ghi vào
 `logic` (script chỉ điều khiển dữ liệu) hay `skip` (cố ý bỏ qua, kèm lý do). Hai cách cho phần client tự vẽ:
-`hold` giữ hình và số đo để client dùng làm mẫu nhưng không dựng node, `drop` bỏ hẳn nhánh đó.
+`hold` giữ hình và số đo để client dùng làm mẫu nhưng không dựng node, `drop` bỏ hẳn nhánh đó. `places` chỉ giữ chỗ
+đặt và kiểu chữ, dùng khi hình đã có trong một ảnh khác của gói.
 
 Kết quả là panels.json, một ảnh panel_<tên>.webp cho mỗi bảng và font UTM Cafeta của bản Unity (panel_font.ttf), đi
 vào gói world. Đặt PANEL_FONT=0 để bỏ font, khi đó client dùng font mặc định của Godot. Cờ OS/2 fsType của font hạn chế
@@ -39,6 +40,7 @@ class Panel(NamedTuple):
     skip: dict = {}
     hold: tuple = ()
     drop: tuple = ()
+    places: tuple = ()
     extra: tuple = ()           # hình mà code Unity tự nạp lúc chạy, không có trong prefab
 
 
@@ -50,6 +52,11 @@ ITEM_BOX = ("Item Type Text", "Unbound Icon", "Lock Icon", "Item Icon", "Enhance
             "Enhance Effect - 3", "Enhance Effect - 4", "Quantity Text", "Durability Text", "Duration Text",
             "Box Unopened Icon", "Item Used Successfully Effect")
 
+QUEST_AWARDS = "Frame/Task Content/Award Box/Award Items List"
+MAIL = "Frame/Stick Items View"
+GIFTS = "Frame/Tab Panel/Tab Contents/Tab - "
+CELL = {"UIAnimatedImage": "hiệu ứng của ô vật phẩm do item_box.gd vẽ"}
+
 PANELS = {
     "role_info": Panel(
         UI + "MainGame/RoleInfo/UIRoleInfo.prefab",
@@ -58,6 +65,11 @@ PANELS = {
                "UIRoleInfo_TitlesTab", "UIRoleInfo_TitlesTab_Item", "UIRoleInfo_AttributesTab",
                "UIRoleInfo_AttributesTab_PropertyInfo"),
         skip={"UIAnimatedImage": "hiệu ứng cường hóa của ô vật phẩm đã có trong bag_effects.png"},
+    ),
+    "role_points": Panel(
+        UI + "MainGame/RoleInfo/UIRoleRemainPoint.prefab",
+        logic=("UIRoleRemainPoint", "UIHoverableObject"),
+        skip={"thẻ chữ <b>": "dấu + và - trong lời hướng dẫn đã khác màu", "thẻ chữ </b>": "như trên"},
     ),
     # Hình bản đồ, điểm đánh dấu và danh sách địa điểm do local_map.gd, world_map.gd, locations.gd vẽ theo mẫu.
     "local_map": Panel(
@@ -79,6 +91,47 @@ PANELS = {
         hold=(SHOP + "Top Panel/Scroll View", SHOP + "Items Grid", "Frame/Buy Store Product Panel/Scroll View"),
         drop=("Buy Confirm Frame", *(SHOP + "Items Grid/Item Prefab/UIItemBox/" + name for name in ITEM_BOX)),
         extra=("MainGame/TokenShop/Btn_Prev_Disable", "MainGame/TokenShop/Btn_Next_Disable"),
+    ),
+    # Ô phần thưởng do quest_window.gd xếp vào một hàng cuộn được, chỉ giữ nền của mẫu.
+    "quest_book": Panel(
+        UI + "MainGame/UITaskBox.prefab",
+        logic=("UITaskBox", "UITaskBox_TaskCategory", "UITaskBox_Task", "UIItemBox"),
+        skip=CELL,
+        hold=(QUEST_AWARDS,),
+        drop=tuple(f"{QUEST_AWARDS}/Award Item Prefab/{name}" for name in ITEM_BOX),
+    ),
+    # Nội dung thư và hàng đính kèm do mail_window.gd đặt vùng cuộn, vì chiều cao phụ thuộc chữ và số món.
+    "mail_box": Panel(
+        UI + "MainGame/UIMailBox.prefab",
+        logic=("UIMailBox", "UIMailBox_Mail", "UIItemBox"),
+        skip=CELL,
+        hold=("Frame/Mail Content View", MAIL),
+        drop=tuple(f"{MAIL}/Viewport/Content/Item Prefab/{name}" for name in ITEM_BOX),
+        extra=("MainGame/MailBox/Background_Thu_hover",),
+    ),
+    "friend_box": Panel(
+        UI + "MainGame/UIFriendBox.prefab",
+        logic=("UIFriendBox", "UIFriendBox_PlayerInfo", "UIRoleAvarta", "UIFriendBox_AskToBeFriendFrame",
+               "UIFriendBox_AskToBeFriendFrame_PlayerInfo", "UIFriendBox_InteractionBox", "UIHideIfClickedOutSide"),
+    ),
+    # Khung tin nhắn là rich_text.gd, lưới biểu tượng là ItemList của chat.gd.
+    "chat_box": Panel(
+        UI + "MainGame/UIChat.prefab",
+        logic=("UIChat", "UIRichText", "TMP_InputField", "UIChat_SelectChannelFrame", "UIChat_SelectStickerFrame",
+               "UIChat_VoiceChatFrame"),
+        skip={"LayoutElement": "chỉ có ở chữ gợi ý của ô nhập, cha của nó không tự xếp chỗ",
+              "script guid 6366ee97f6b541449155028b9487355a": "không có thuộc tính nào, nằm trên mẫu tin nhắn"},
+        hold=("Frame/Message Box", "Select Sticker Frame/Scroll View"),
+        drop=("Select Sticker Frame/Scroll View/Viewport",),
+    ),
+    # Hình của sáu tab đã có trong recharge.png, daily.png, milestones.png, monthly.png nên chỉ lấy chỗ đặt.
+    "welfare": Panel(
+        UI + "MainGame/Welfare/UIWelfare.prefab",
+        logic=("UIWelfare",),
+        skip={"UIFlicker": "chấm báo do activity_hint.gd vẽ",
+              "chỗ sửa đè UIImage_MarkAlreadyGotten": "chỉ nối script với dấu Đã Nhận, recharge_rows.gd tự nối"},
+        places=tuple(GIFTS + name for name in ("Recharge", "Online", "Seven Day Login", "Series Login", "Level Up",
+                                             "Month Card")),
     ),
 }
 
@@ -155,9 +208,9 @@ def convert(name, panel):
         return rect.width, rect.height
 
     tree = layout(prefab, CANVAS, size, panel.logic)
-    prune(tree, panel.hold, panel.drop)
+    prune(tree, panel.hold, panel.drop, panel.places)
     # Bố cục tự động trong phần client tự vẽ không ảnh hưởng tới kết quả.
-    apart = tuple(path + "/" for path in panel.hold + panel.drop)
+    apart = tuple(path + "/" for path in panel.hold + panel.drop + panel.places)
     problems = [(path, what) for path, what in prefab.problems if not (path + "/").startswith(apart)]
     skipped = Counter(what for _, what in problems if what in panel.skip)
     for what, count in skipped.items():

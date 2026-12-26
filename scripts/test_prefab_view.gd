@@ -37,6 +37,8 @@ func panel() -> Dictionary:
 			{"header":"Frame/Two","content":"Frame/Page 2","off":"art/off","on":"art/on"}],
 		"children":[
 			{"name":"Close","rect":[540,25,20,30],"anchor":[1,0,1,0],"image":{"sprite":"art/edge","sliced":true,"color":WHITE},"button":{"tint":tint("Frame/Close")}},
+			{"name":"Send","rect":[10,140,60,30],"image":{"sprite":"art/off","color":WHITE},
+				"button":{"swap":{"target":"Frame/Send","normal":"art/on","disabled":"art/off"}}},
 			{"name":"Title","rect":[100,10,300,20],"text":text("Tiêu đề",{"style":["upper"]})},
 			{"name":"Hint","rect":[100,40,300,50],"text":text("Một hai",{"runs":[["Một",[1,0,0,1]],[" hai",WHITE]]})},
 			{"name":"Bar","rect":[10,100,200,20],"slider":{"fill":"Frame/Bar/Fill","value":1.0},
@@ -94,6 +96,7 @@ func run():
 	held()
 	await stamped()
 	numbers()
+	arranged()
 	check_press()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
 	if failures==0:
@@ -170,6 +173,11 @@ func states():
 	check(view.at("Frame/Close").self_modulate==Color(0.5,0.5,0.5,1),"pressed tint")
 	close.button_up.emit()
 	check(view.at("Frame/Close").self_modulate==Color.WHITE,"released tint")
+	check(view.at("Frame/Send").texture.region==Rect2(20,0,10,10),"button art comes from its state, not from the prefab picture")
+	view.enable("Frame/Send",false)
+	check(view.at("Frame/Send").texture.region==Rect2(30,0,10,10) and view.press("Frame/Send").disabled,"locked button art")
+	view.enable("Frame/Send",true)
+	check(view.at("Frame/Send").texture.region==Rect2(20,0,10,10),"unlocked button art")
 	# Chạm thật: hình trong nút nhường cho nút, nền chặn chạm xuống phía dưới.
 	view.layout(Vector2(root.size))
 	await process_frame
@@ -288,3 +296,20 @@ func numbers():
 	view.write("Frame/Title","12")
 	check(view.at("Frame/Title").get_theme_font_size("font_size")==usual,"short number returns to its size")
 	view.free()
+
+# Control của bên gọi nhận chỗ, kiểu chữ và khoảng cách của node trong phần "hold", kể cả khi đường dẫn đi lên.
+func arranged():
+	var made := preload("prefab_fixture.gd").new()
+	made.put("Page",{"rect":[10,20,400,300],"hold":true})
+	made.put("Page/Rows",{"rect":[5,6,300,200],"flow":{"kind":"column","padding":[0,0,0,0],"gap":7.0}})
+	made.words("Page/Rows/Row/Name",[30,40,120,50],{"align":["right","middle"]})
+	made.tree.children[0].children[0].children[0].rect = [1,2,280,90]
+	var view := View.new()
+	check(view.build(made.layout()) and view.at("Page/Rows")==null,"held page has no nodes")
+	var nodes := [VBoxContainer.new(),Label.new()]
+	nodes[1].hide()
+	view.arrange("Page/Rows/Row",[["/../../Rows",nodes[0]],["/Name",nodes[1]]])
+	check(nodes[0].get_theme_constant("separation")==7 and nodes[0].position==Vector2(-1,-2) and nodes[1].get_rect()==Rect2(30,40,120,50) and view.spot_of("Page","/Rows/Row/Name").position==Vector2(36,48),"places")
+	check(not nodes[1].visible and nodes[1].horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT and nodes[1].get_theme_color("font_color")==Color.GREEN,"text style without showing it")
+	for node in nodes+[view]:
+		node.free()

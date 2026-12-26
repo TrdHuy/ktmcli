@@ -45,5 +45,36 @@ static func run(root,chat,codec):
 	var plain = codec.decode("sprite_chat",codec.encode("sprite_chat",{1:"Peer",3:missing,4:5}),[3])
 	ui.append(plain)
 	assert(ui.lines.get_parsed_text().ends_with("Đá Test [url=foo]fake[/url]"))
+	emotes(ui)
 	ui.free()
 	print("PASS rich text, mixed chat links, DB item keys, per-message bindings, invalid map and unregistered text")
+
+# Người chơi chọn hình, ô nhập ra #N, server đổi thành <sprite=N> (KT_TCPHandler_Chat.cs) và dòng chat phải vẽ đúng hình đó.
+static func emotes(ui):
+	var before:int = drawn(ui.lines,"<sprite=1>")
+	assert(before==0,"chưa có tấm hình thì thẻ bị xóa như cũ")
+	ui.set_stickers(ImageTexture.create_from_image(Image.create(512,320,false,Image.FORMAT_RGBA8)))
+	for index in [0,1,16,147]:
+		ui.draft.clear()
+		ui.stickers.item_clicked.emit(index,Vector2.ZERO,MOUSE_BUTTON_LEFT)
+		var parts:Array = ui.lines.spans("<sprite=%s>"%ui.draft.text.trim_prefix("#"))
+		assert(parts.size()==1 and ui.stickers.get_item_icon(index).region.encloses(parts[0][0].region),"hình %d"%index)
+	# Khung chính, khung nhỏ, chat mật và thanh chat đặc biệt.
+	for kind in [5,7,9]:
+		for outlet in [ui.lines,ui.preview,ui.special]:
+			if kind==9 or outlet!=ui.special:
+				var sizes := []
+				for text in ["ab","a<sprite=1>b<sprite=147>"]:
+					ui.clear_history()
+					ui.append({1:"Peer",2:"Me",3:text,4:kind})
+					var label = ui.preview.rows[-1] if outlet==ui.preview else outlet
+					sizes.append(label.get_total_character_count())
+				assert(sizes[1]==sizes[0]+2,"kênh %d thiếu hình: %s"%[kind,sizes])
+	for wrong in ["<sprite=148>","<sprite=-1>","<sprite=99999999999999999999>","<sprite=>","<sprite name=\"3929-1\">","<b>"]:
+		assert(drawn(ui.lines,wrong)==0 and ui.lines.get_parsed_text()=="ab",wrong)
+	assert(drawn(ui.lines,"[img]res://icon.svg[/img]")==25)
+
+static func drawn(label,middle:String) -> int:
+	label.clear()
+	label.paint("a"+middle+"b")
+	return label.get_total_character_count()-2
