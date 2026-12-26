@@ -295,11 +295,11 @@ class Parts(unittest.TestCase):
         self.assertNotIn(("", "Clock"), prefab.problems)
 
     def test_scrolling_list(self):
-        def build(axes=(0, 1), pad=(0, 0, 0, 0)):
+        def build(axes=(0, 1), pad=(0, 0, 0, 0), **items):
             w = Writer()
             view = w.node("List", w.node("Root"))
             frame = w.node("View", view)
-            items = w.node("Items", frame)
+            items = w.node("Items", frame, **items)
             w.part(items, COLUMN, group(gap=6, pad=pad))
             w.part(view, "1aa08ab6e0800fa44ae55d278d1423e3",
                    f"  m_Content: {{fileID: {items + 1}}}\n  m_Viewport: {{fileID: {frame + 1}}}\n"
@@ -310,7 +310,10 @@ class Parts(unittest.TestCase):
         self.assertEqual(prefab.problems, [])
         self.assertEqual(tree["List"]["scroll"], {"content": "List/View/Items", "viewport": "List/View", "axes": [False, True]})
         self.assertEqual(tree["List/View/Items"]["flow"]["gap"], 6)
-        for changes in ({"axes": (1, 1)}, {"pad": (4, 0, 0, 0)}):
+        # Bật cả hai chiều nhưng phần cuộn vừa khung nhìn thì chỉ có chiều dọc để cuộn.
+        prefab, _ = build(axes=(1, 1))
+        self.assertEqual(prefab.problems, [])
+        for changes in ({"axes": (1, 1), "size": (150, 100)}, {"axes": (1, 0)}, {"pad": (4, 0, 0, 0)}):
             prefab, _ = build(**changes)
             self.assertEqual(prefab.problems, [("List", "ScrollRect không phải danh sách cuộn dọc xếp thành cột, không lề")])
 

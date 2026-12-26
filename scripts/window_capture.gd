@@ -1,7 +1,7 @@
 extends "role_panel_capture.gd"
 # Chụp một bảng trong chính client. Chạy như role_panel_capture.gd, thêm --panel=<tên trong OPENERS>.
 
-const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters"}
+const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends"}
 
 func run():
 	var panel := option("panel")
@@ -60,3 +60,19 @@ func letters():
 		13:123456,14:250012003,15:range(8).map(func(i): return {1:i+1,2:GOODS[i%GOODS.size()][1],4:0,9:i+1,10:i%2})},true)
 	mail.receive(client.game.field.letter(state))
 	await shoot("hop-thu")
+
+func friends():
+	var box = ui.friends
+	var state := {"open":true,"contacts":[],"requests":[]}
+	box.receive(state.duplicate(true),client.ui.state.factions(),client.ui.state.portraits(),ui.hud.textures)
+	await shoot("hao-huu-trong")
+	for i in 14:
+		state.contacts.append({1:i+1,2:1000+i,3:"Tên Dài Nhất Có Thể %d"%(i+1) if i%3==0 else "Tst8d72ba%d"%i,4:180-i*9,5:1+i%5,6:int(i%2==0),10:0,14:i%4})
+		state.requests.append({2:2000+i,3:"NguoiMoi%d"%(i+1),5:1+i%5,7:12+i})
+	box.receive(state.duplicate(true),client.ui.state.factions(),client.ui.state.portraits(),ui.hud.textures)
+	await shoot("hao-huu")
+	await click(box.window.press(box.window.slots[1]) if box.window else box.lines.get_child(1).get_child(0))
+	await shoot("hao-huu-menu")
+	box.popup.hide()
+	await click(box.window.press(box.window.QUICK) if box.window else box.tabs[3])
+	await shoot("ket-ban-nhanh")

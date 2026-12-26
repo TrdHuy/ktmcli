@@ -590,6 +590,7 @@ client/src/ui/frame_strip.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/frame_tasks.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/TTMonoBehaviour.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/Threading/KTTimerManager.cs
 client/src/ui/friend_requests.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/friends.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Friend.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Friend/UIFriendBox_AskToBeFriendFrame_PlayerInfo.cs
+client/src/ui/friends_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/gains.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/UIManager/UIBottomTextManager.cs
 client/src/ui/guild.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Guild.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/CreateGuild/UICreateGuild.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuidDedication/UIGuildDedication.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/UIGuild.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/UIGuild_ChangeSlogan.cs
 client/src/ui/guild_board.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildOfficialRank/UIGuildOfficialRank.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildOfficialRank/UIGuildOfficialRank_MemberInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildShare/UIGuildShare.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildShare/UIGuildShare_MemberInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildVote/UIGuildVote.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Guild/GuildVote/UIGuildVote_MemberInfo.cs
@@ -960,6 +961,7 @@ scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_allocation_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_friends_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mail_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_quest_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_rounds.gd	M10	ktmcli/tests	TODO	-	-

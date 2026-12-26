@@ -8,6 +8,8 @@ var warning := Label.new()
 var list := VBoxContainer.new()
 var scroll := ScrollContainer.new()
 var selected := {}
+# Bảng Hảo Hữu dựng từ prefab, khi có thì khung này hiện bằng phần "Ask To Be Friend Frame" của nó.
+var window:Control
 
 func _ready():
 	var background := StyleBoxFlat.new()
@@ -41,6 +43,29 @@ func _ready():
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 
+func dress(next:Control):
+	window = next
+	for node in get_children():
+		node.hide()
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	reparent(window,false)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var frame:Control = window.at(window.ASK)
+	frame.reparent(self,false)
+	frame.show()
+	accept = window.press(window.ACCEPT)
+	reject = window.press(window.REJECT)
+	close = window.press(window.ASK_CLOSE)
+	close.pressed.connect(hide)
+	window.guest_tapped.connect(func(index): list.get_child(index).button_pressed = true)
+	# Unity báo bằng dòng chữ nổi. Ở đây giữ dòng nhắc ngay trong khung, giữa danh sách và hai nút.
+	warning.reparent(window.at(window.ASK_FRAME),false)
+	warning.position = Vector2(59,680)
+	warning.size = Vector2(840,46)
+	warning.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	warning.add_theme_font_size_override("font_size",28)
+	warning.show()
+
 func show_list(requests:Array,factions:Dictionary):
 	selected = {}
 	warning.text = ""
@@ -48,6 +73,10 @@ func show_list(requests:Array,factions:Dictionary):
 		list.remove_child(child)
 		child.queue_free()
 	scroll.scroll_vertical = 0
+	if window:
+		window.show_guests(requests.map(func(row):
+			var faction:Dictionary = factions.get(str(row[5]),{})
+			return {"name":row[3],"level":str(row[7]),"school":faction.get("Name",""),"color":Contact.COLORS.get(int(faction.get("Elemental",0)),Color.WHITE)}))
 	var group := ButtonGroup.new()
 	for row in requests:
 		var button := Button.new()
@@ -80,6 +109,8 @@ func choose(active:bool,row:Dictionary):
 	if active:
 		selected = row
 		warning.text = ""
+		if window:
+			window.mark_guest(list.get_children().find_custom(func(node): return node.button_pressed))
 
 func reply(allow:bool) -> Dictionary:
 	if selected.is_empty():
