@@ -106,6 +106,11 @@ PANELS = {
         drop=tuple(f"{MAIL}/Viewport/Content/Item Prefab/{name}" for name in ITEM_BOX),
         extra=("MainGame/MailBox/Background_Thu_hover",),
     ),
+    "friend_box": Panel(
+        UI + "MainGame/UIFriendBox.prefab",
+        logic=("UIFriendBox", "UIFriendBox_PlayerInfo", "UIRoleAvarta", "UIFriendBox_AskToBeFriendFrame",
+               "UIFriendBox_AskToBeFriendFrame_PlayerInfo", "UIFriendBox_InteractionBox", "UIHideIfClickedOutSide"),
+    ),
 }
 
 
