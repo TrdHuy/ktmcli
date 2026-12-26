@@ -13,7 +13,8 @@ func release_all():
 
 func handle(op:String,data:Dictionary):
 	if desk.opened and op in HANDLES:
-		desk.intents.append([op,data])
+		# Các phần đọc cả thao tác, và có phần gửi lại đúng thao tác đó cho ui (skills_confirm), nên data phải kèm op.
+		desk.intents.append([op,data.merged({"op":op},true)])
 
 func take_orders() -> Array[Order]:
 	return desk.take_orders()

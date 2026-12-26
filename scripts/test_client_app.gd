@@ -33,11 +33,22 @@ const STRIDE := 30.0
 # Thục Cương Sơn: đủ nhỏ để hai client cùng mở với hình thật trong trần 3,5 GB.
 const NEXT_MAP := 103
 
+# Gói gửi đi: [mã, nội dung], bỏ phần đuôi có giờ gửi. Nội dung nhị phân thì để dạng hex.
+class Packet:
+	static func read(packet:PackedByteArray) -> Array:
+		var plain := packet.duplicate()
+		Frames.mask_range(plain,0,plain.size(),0x8c)
+		var body := plain.slice(11)
+		var binary := Array(body).any(func(value): return value<32)
+		return [plain.decode_u16(4),body.hex_encode() if binary else body.get_string_from_utf8()]
+
 # Mạng thật không có socket.
 class Driver extends "res://src/infra/network/driver.gd":
 	func _process(_delta):
 		pass
-	func write_frame(_packet:PackedByteArray) -> Error:
+	var sent := []
+	func write_frame(packet:PackedByteArray) -> Error:
+		sent.append(Packet.read(packet))
 		return OK
 	func begin_play() -> bool:
 		active = true
@@ -48,7 +59,9 @@ class Driver extends "res://src/infra/network/driver.gd":
 class OldDriver extends "../out/truoc-module/src/infra/network/driver/session.gd":
 	func _process(_delta):
 		pass
-	func write_frame(_packet:PackedByteArray) -> Error:
+	var sent := []
+	func write_frame(packet:PackedByteArray) -> Error:
+		sent.append(Packet.read(packet))
 		return OK
 	func begin_play() -> bool:
 		active = true
@@ -684,9 +697,10 @@ func drag(point:Vector2,index:=0):
 		event.position = point
 		port.push_input(event,true)
 
+# Nhấn rồi nhả ở từng bên: nhấn ở bên kia làm nút đang giữ ở bên này mất lần bấm.
 func click(point:Vector2):
-	for down in [true,false]:
-		for port in ports:
+	for port in ports:
+		for down in [true,false]:
 			var event := InputEventMouseButton.new()
 			event.button_index = MOUSE_BUTTON_LEFT
 			event.position = point
