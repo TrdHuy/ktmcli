@@ -44,7 +44,7 @@ PACKAGES = {
 }
 GROUPS = ("HorizontalLayoutGroup", "VerticalLayoutGroup", "GridLayoutGroup")
 SUPPORTED = {*GROUPS, "Image", "RawImage", "TextMeshProUGUI", "Button", "Toggle", "ToggleGroup", "Slider", "ScrollRect",
-             "RectMask2D", "ContentSizeFitter", "SpriteFromAssetBundle", "UIToggleSprite", "UITabPanel"}
+             "RectMask2D", "ContentSizeFitter", "SpriteFromAssetBundle", "UIToggleSprite", "UIButtonSprite", "UITabPanel"}
 INERT = {"RectTransform", "CanvasRenderer"}
 # Tên màu có sẵn của TextMesh Pro.
 COLORS = {"red": "ff0000", "lightblue": "add8e6", "blue": "0000ff", "grey": "808080", "black": "000000",
@@ -626,6 +626,14 @@ def export(prefab, node, path_of):
                 entry["swap"] = {"target": path_of(swap["UIImage_Background"]),
                                  "off": sprite_key(swap["_BundleDir"], swap["_NormalSprite"]),
                                  "on": sprite_key(swap["_BundleDir"], swap["_ActiveSprite"])}
+        if name == "Button" and "UIButtonSprite" in parts:
+            swap = parts["UIButtonSprite"]
+            if path_of(swap["UISprite"]) is not None and swap["_BundleDir"]:
+                entry["swap"] = {"target": path_of(swap["UISprite"]),
+                                 "normal": sprite_key(swap["_BundleDir"], swap["_NormalSpriteName"]),
+                                 "disabled": sprite_key(swap["_BundleDir"], swap["_DisabledSpriteName"])}
+            if path_of(swap["UIText"]) is not None and not flag(swap["UseOriginColor"]):
+                prefab.report(node.path, "UIButtonSprite đổi màu chữ")
         if name == "Slider":
             if data["m_Direction"] != "0":
                 prefab.report(node.path, f"Slider m_Direction={data['m_Direction']}")
@@ -669,12 +677,14 @@ def prune(tree, hold=(), drop=()):
 
 
 def sprites_of(tree):
-    """Khóa của mọi hình mà cây dùng, kể cả hình của trạng thái bật và tắt."""
+    """Khóa của mọi hình mà cây dùng, kể cả hình của trạng thái bật, tắt và khóa."""
     found = set()
     for _, node in walk(tree):
         found.add(node.get("image", {}).get("sprite"))
         for states in [node.get("toggle", {}).get("swap", {}), *node.get("tabs", [])]:
             found.update((states.get("off"), states.get("on")))
+        swap = node.get("button", {}).get("swap", {})
+        found.update((swap.get("normal"), swap.get("disabled")))
     return found - {None, ""}
 
 

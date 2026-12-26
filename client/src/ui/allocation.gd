@@ -12,6 +12,8 @@ var accept:Button
 var reset:Button
 const Hover = preload("hover.gd")
 var presses := {}
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng các nút và chữ vẽ bằng code.
+var window:Control
 
 func button(title:String,x:int,y:int,width:int=120) -> Button:
 	var b := Button.new()
@@ -38,9 +40,7 @@ func _ready():
 		var row := [label]
 		for sign in [-1,1]:
 			var b := button("+" if sign>0 else "−",425+sign*65,y,100)
-			b.pressed.connect(change.bind(i,sign))
-			b.button_down.connect(start.bind(i,sign))
-			b.button_up.connect(release.bind(i,sign))
+			link(b,i,sign)
 			row.append(b)
 		rows.append(row)
 	accept = button("Đồng ý",460,391)
@@ -51,8 +51,48 @@ func _ready():
 	hidden.connect(stop)
 	set_process(false)
 
+# Đổi sang khung dựng từ prefab: nút của khung thay nút cũ, phần tính điểm giữ nguyên.
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("allocation_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Tiềm Năng trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	for node in get_children():
+		if node is Control:
+			node.hide()
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	add_child(window)
+	move_child(window,0)
+	for i in rows.size():
+		for side in [[1,window.LESS[i],-1],[2,window.MORE[i],1]]:
+			var b:Button = window.press(side[1])
+			link(b,i,side[2])
+			rows[i][side[0]] = b
+	accept = window.press(window.ACCEPT)
+	accept.pressed.connect(ask.bind("save"))
+	reset = window.press(window.RESET)
+	reset.pressed.connect(ask.bind("reset"))
+	window.press(window.CLOSE).pressed.connect(ask.bind("close"))
+
+func link(b:Button,index:int,step:int):
+	b.pressed.connect(change.bind(index,step))
+	b.button_down.connect(start.bind(index,step))
+	b.button_up.connect(release.bind(index,step))
+
+func layout(view:Vector2):
+	if window:
+		size = view
+		window.layout(view)
+	position = (view-size)/2
+
 # Chế độ khán giả: xem điểm đã cộng và còn dư, không cộng thêm.
 func read_only():
+	if window:
+		window.read_only()
 	for row in rows:
 		row[1].hide()
 		row[2].hide()
@@ -118,6 +158,14 @@ func refresh():
 		rows[i][2].disabled = count<=0
 	accept.disabled = count==available
 	reset.disabled = accept.disabled
+	show_window()
+
+# Unity chỉ hiện giá trị sau khi cộng, không ghi phần cộng thêm bên cạnh.
+func show_window():
+	if window:
+		window.show_points([0,1,2,3].map(func(i): return base[13+i]+delta[i]),left())
+		for path in window.LESS+window.MORE+[window.ACCEPT,window.RESET]:
+			window.rest(path)
 
 func ask(action:String):
 	if popup.dialog.visible or not visible or (action!="close" and accept.disabled):
@@ -131,6 +179,7 @@ func ask(action:String):
 	for row in rows:
 		row[1].disabled = true
 		row[2].disabled = true
+	show_window()
 
 func resolve():
 	var decision := popup.confirmed()
@@ -141,6 +190,8 @@ func resolve():
 		"save":
 			if delta.min()<0:
 				remaining.text = "Có sai sót trong thao tác dữ liệu, hãy thử mở lại khung!"
+				if window:
+					popup.notice(remaining.text)
 				return
 			events.append({"op":"attributes","points":[delta[0],delta[3],delta[1],delta[2]]})
 		"reset":

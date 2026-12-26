@@ -463,7 +463,7 @@ func connect_states(path:String,spec:Dictionary):
 	if state.has("tint"):
 		button.button_down.connect(dye.bind(state.tint,"pressed"))
 		button.button_up.connect(rest.bind(path))
-		rest(path)
+	rest(path)
 	if spec.has("toggle"):
 		button.toggled.connect(flip.bind(state))
 		var on:bool = state.on and not button.button_group   # nhóm chỉ có một nút bật, bên gọi chọn bằng turn()
@@ -478,9 +478,11 @@ func flip(on:bool,state:Dictionary):
 		if state.get("tint",{}).get("target")==state.mark:
 			dye(state.tint,"pressed" if on else "normal")    # Selectable đang chọn giữ màu đậm
 
-# Màu của nút khi không ai chạm vào.
+# Màu và hình của nút khi không ai chạm vào.
 func rest(path:String):
 	var state:Dictionary = specs[path].get("button",specs[path].get("toggle"))
+	if specs[path].has("button") and state.has("swap"):      # UIButtonSprite: nút bị khóa đổi sang hình khác
+		show_sprite(state.swap.target,state.swap.disabled if buttons[path].disabled else state.swap.normal)
 	if state.has("tint"):
 		var on:bool = specs[path].has("toggle") and buttons[path].button_pressed and state.get("mark")==state.tint.target
 		dye(state.tint,"disabled" if buttons[path].disabled else ("pressed" if on else "normal"))
