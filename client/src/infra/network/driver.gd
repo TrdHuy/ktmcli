@@ -298,7 +298,7 @@ func inventory_frame(command:int,body:PackedByteArray):
 			warehouse.rows.append(event.row)
 			event.amount = 0
 			warehouse.changed = true
-	if not event.is_empty() and active:
+	if not event.is_empty() and entered:
 		# A warehouse reward has a hint, but never refreshes the backpack.
 		if event.amount>0:
 			item_hints.append(event)
@@ -502,6 +502,12 @@ func receive_owners(data:PackedByteArray):
 		owners = list[1]
 		print("TERRITORY_ROWS ",owners.size())
 
+# Gói đến từ lúc đổi bản đồ tới khi có trả lời 106, theo đúng thứ tự đến. Unity xử lý chúng ngay cả khi đang tải bản đồ.
+# Ở đây chúng đợi trả lời 106 rồi áp dụng một lượt, trước các gói đến sau trả lời đó.
+var held := []
+# Gói đo thời gian chỉ đúng vào lúc nhận, không giữ lại.
+const MOMENTARY := [23,112,613]
+
 enum Target { IGNORE, STOP, SWITCH, RELEASE, REPLY, INVENTORY, GAMEPLAY }
 enum Clock { NONE, RECEIVED, CLEAR }
 
@@ -516,7 +522,10 @@ func dispatch(frames:Array,expected:=-1):
 	var reply = null
 	var router := KtmIngest.new()
 	router.setup(expected,role_id,ServerSwitch.COMMAND,release.COMMAND)
-	for frame in frames:
+	var index := 0
+	while index<frames.size():
+		var frame:Array = frames[index]
+		index += 1
 		if not Wire.accepts(frame[0],frame[1]):
 			continue
 		var decision:Array = router.route(frame[0],frame[1],active,route.pending,transfer,parser.failed)
@@ -537,13 +546,15 @@ func dispatch(frames:Array,expected:=-1):
 		if decision[0]==Target.RELEASE:
 			release.receive(frame[1])
 			continue
-		if frame[0]==154 and expected==106 and decision[0]==Target.IGNORE:
-			# The server sends the new map's NPC list before it answers 106. Other
-			# gameplay still waits for that answer.
-			update_npc_states(frame[0],frame[1])
+		if expected==106 and reply==null and decision[0]!=Target.REPLY and frame[0] not in MOMENTARY:
+			held.append(frame)
 			continue
 		if decision[0]==Target.REPLY:
 			reply = frame[1]
+			if expected==106:
+				frames = held+frames.slice(index)
+				held = []
+				index = 0
 		elif decision[0]==Target.INVENTORY:
 			inventory_frame(130,frame[1])
 		elif decision[0]==Target.GAMEPLAY:
@@ -629,7 +640,7 @@ func dispatch(frames:Array,expected:=-1):
 					profiles.append(pair)
 				continue
 			if frame[0] in [50034,50036,50037,50053,50054,50139]:
-				duel.receive(frame[0],Wire.text(frame[1]),prompts,tips,role_id,active)
+				duel.receive(frame[0],Wire.text(frame[1]),prompts,tips,role_id,entered)
 				continue
 			if frame[0] in [50065,50066,50076,50099,111]:
 				people_reply(frame[0],frame[1])
@@ -762,7 +773,7 @@ func dispatch(frames:Array,expected:=-1):
 				continue
 			if frame[0]==174:
 				var gone:Dictionary = warehouse.moved(character,frame[1])
-				if gone and gone.bag and active:
+				if gone and gone.bag and entered:
 					bag_events.append(gone)
 				continue
 			if frame[0]==50042:
@@ -886,13 +897,14 @@ func dispatch(frames:Array,expected:=-1):
 				receive_motion(frame[0],frame[1])
 				continue
 			if frame[0]==162:
-				if active and not transfer and not spectating and not forced_change(frame[1]):
+				if (active or expected==106) and not transfer and not spectating and not forced_change(frame[1]):
 					interrupted()
 					break
 				continue
 			if frame[0]==123:
 				map_change(frame[1])
 				if transfer:
+					held = frames.slice(index).filter(func(row): return row[0] not in MOMENTARY)
 					break
 				continue
 			if frame[0]==832:
@@ -970,7 +982,12 @@ const Entry = preload("core_entry.gd")
 var entry := Entry.new()
 var uid := ""
 var spawn := Vector2.ZERO
-var active := false
+var active := false:
+	set(value):
+		active = value
+		entered = entered or value
+# PlayGame của Unity: bật khi vào game lần đầu, giữ nguyên khi đổi bản đồ, tắt khi mất kết nối.
+var entered := false
 
 func drain_notices() -> Array:
 	var batch := notices
@@ -1127,6 +1144,7 @@ func drop(keep_servers:=false,keep_role:=false):
 	lua_dialog.reset()
 	task_events.clear()
 	early_items.clear()
+	held.clear()
 	bag_events.clear()
 	item_hints.clear()
 	status_events.clear()
@@ -1162,6 +1180,7 @@ func drop(keep_servers:=false,keep_role:=false):
 		map_id = 0
 		spawn = Vector2.ZERO
 	active = false
+	entered = false
 	if spectating:
 		var watched = socket
 		var stopped:bool = spectator_end.is_empty()
@@ -1362,6 +1381,8 @@ func enter(in_game:=false) -> bool:
 	if role_id<=0:
 		return false
 	early_items.clear()
+	held.clear()
+	entered = false
 	character.clear()
 	entry = Entry.new()
 	var attempt := entry
