@@ -769,6 +769,11 @@ func compare_logs():
 		if channel in ["vị trí","bước đi"]:
 			check(absi(rows[0].size()-rows[1].size())<=maxi(3,rows[0].size()/10),"%s: cũ %d lần, mới %d lần"%[channel,rows[0].size(),rows[1].size()])
 			continue
+		if channel=="tiếng nút":
+			# Bài này gửi chạm thô, không kèm chuột giả lập như điện thoại, nên bản cũ nghe theo con trỏ chuột thì im
+			# (KiemTheMobile#300). Mỗi cú chạm đúng một tiếng: thử ở test_press_effect.gd.
+			check(rows[1].size()>=rows[0].size(),"tiếng nút: cũ %s, mới %s"%rows)
+			continue
 		for i in maxi(rows[0].size(),rows[1].size()):
 			var pair := rows.map(func(list): return list[i] if i<list.size() else null)
 			if not Pair.Tool.same(pair[0],pair[1]):

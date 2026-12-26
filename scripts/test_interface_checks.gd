@@ -10,7 +10,6 @@ func cases() -> Array[Callable]:
 		check_timers,
 		check_book,
 		check_clicks,
-		check_press,
 		check_caption]
 
 func pack_cases() -> Array[Callable]:
@@ -168,8 +167,8 @@ func check_clicks():
 	var clicks = preload("res://src/ui/button_audio.gd").new()
 	var button := Button.new()
 	button.size = Vector2(160,90)
-	root.add_child(button)
 	root.add_child(clicks)
+	root.add_child(button)
 	var received := []
 	button.pressed.connect(func(): received.append(1))
 	await process_frame
@@ -204,31 +203,9 @@ func check_clicks():
 	assert(clicks.take()==1)
 	assert(received.size()==4)
 	button.disabled = true
-	clicks.observe(button)
 	button.pressed.emit()
 	assert(clicks.take()==0)
 	clicks.free()
-	button.free()
-
-func check_press():
-	var button = preload("res://src/ui/bag_close.gd").new()
-	root.add_child(button)
-	button.size = Vector2(110,52)
-	button.button_down.emit()
-	await button.tween.finished
-	assert(button.graphic.scale.is_equal_approx(Vector2(0.9,0.9)) and button.size==Vector2(110,52))
-	button.mouse_exited.emit()
-	await button.tween.finished
-	assert(button.graphic.scale==Vector2.ONE)
-	button.mouse_entered.emit()
-	await button.tween.finished
-	assert(button.graphic.scale.x<1.0)
-	button.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
-	assert(button.graphic.scale==Vector2.ONE and not button.held)
-	button.button_down.emit()
-	button.button_up.emit()
-	await button.tween.finished
-	assert(button.graphic.scale==Vector2.ONE)
 	button.free()
 
 func check_timers():
