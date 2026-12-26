@@ -1363,8 +1363,9 @@ func check_dialogs():
 	check("cập nhật" in views[1].client_dialog.current.get("content",""),"nhắc bản cũ sau khi trả lời")
 	answer(true)
 	await run(3)
-	# Luật phiên của ktmcore chỉ nhận exit_game khi mất kết nối, nên đang chơi thì bấm Đồng ý chỉ đóng hộp, như bản cũ.
-	check(now.left.is_empty() and not views[1].client_dialog.visible,"nhắc bản cũ lúc đang chơi thì chỉ đóng hộp")
+	# Bản cũ chỉ đóng hộp. Unity thoát game, client mới làm theo Unity.
+	check(old.left.is_empty() and now.left==["thoát"] and not views[1].client_dialog.visible,"đồng ý lời nhắc bản cũ thì thoát game: %s"%[now.left])
+	now.left.clear()
 	await run(3)
 	# Server hỏi khi đang chơi.
 	await once({"prompt":{2:2,4:"Đồng ý không?",5:[]}})
