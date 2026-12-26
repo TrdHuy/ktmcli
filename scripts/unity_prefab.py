@@ -666,14 +666,19 @@ def export(prefab, node, path_of):
     return out
 
 
-def prune(tree, hold=(), drop=()):
-    """Bỏ các nhánh `drop`, đánh dấu các nhánh `hold` để client giữ số đo mà không dựng node."""
+def prune(tree, hold=(), drop=(), places=()):
+    """Bỏ các nhánh `drop`, đánh dấu các nhánh `hold` để client giữ số đo mà không dựng node. `places` như `hold`
+    nhưng bỏ cả hình, chỉ còn chỗ đặt, cách xếp và kiểu chữ."""
     found = dict(walk(tree))
-    for path in (*hold, *drop):
+    for path in (*hold, *drop, *places):
         if path not in found:
             raise PrefabError(f"Prefab không có node {path}")
-    for path in hold:
+    for path in (*hold, *places):
         found[path]["hold"] = True
+    for path in places:
+        for _, node in walk(found[path]):
+            for key in node.keys() - {"name", "rect", "anchor", "children", "text", "flow", "hold"}:
+                del node[key]
     for path in drop:
         parent = found[path.rpartition("/")[0]]
         parent["children"] = [child for child in parent["children"] if child is not found[path]]

@@ -43,6 +43,8 @@ var items := {}
 var icons := {}
 var textures := {}
 var seconds := -1
+# Khung dựng từ prefab. null khi gói nội dung chưa có bảng này, lúc đó dùng khung vẽ bằng code.
+var window:Control
 
 func _ready():
 	hide()
@@ -122,6 +124,8 @@ func _ready():
 	pages[850].add_child(monthly)
 	pages[850].add_child(buy)
 	claims[850].move_to_front()
+	claims[850].position = Vector2(700,342)
+	claims[850].size = Vector2(142,49)
 	buy.position = Vector2(686,405)
 	buy.size = Vector2(170,55)
 	buy.text = "Mua ngay"
@@ -129,6 +133,57 @@ func _ready():
 	buy.pressed.connect(func():
 		if kind==850 and buy.visible and not buy.disabled:
 			events.append({"op":"welfare","action":"buy","kind":850}))
+
+# Đổi sang khung dựng từ prefab. Các trang nội dung chuyển vào khung mới và xếp lại theo số đo của prefab, nút tab cũ nằm
+# trong một hộp ẩn để giữ trạng thái.
+func dress(layout:Dictionary):
+	if window or layout.is_empty():
+		return
+	var next := preload("welfare_window.gd").new()
+	if not next.build(layout):
+		push_warning("Bố cục bảng Phúc Lợi trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
+		next.free()
+		return
+	window = next
+	var view := panel.position*2+panel.size                  # khung cũ nằm giữa màn hình
+	var shelf := Control.new()
+	shelf.hide()
+	panel.add_child(shelf)
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	panel.add_child(window)
+	close.reparent(shelf,false)
+	if window.font_of([]):
+		window.theme = Theme.new()
+		window.theme.default_font = window.font_of([])
+	window.press(window.CLOSE).pressed.connect(dismiss)
+	for i in TAB_LABELS.size():
+		var code:int = TAB_LABELS.keys()[i]
+		var header:String = window.tab(i).header
+		window.at(header+window.HINT).hide()
+		hints[code].reparent(window.at(header),false)
+		window.arrange(header,[[window.HINT,hints[code]]])
+		tabs[code].reparent(shelf,false)
+		window.press(header).pressed.connect(choose.bind(code))
+		window.seat(content(code),pages[code])
+	for pages_of in [daily_pages,award_pages,{637:recharge,850:monthly}]:
+		for code in pages_of:
+			pages_of[code].dress(window,content(code))
+	window.arrange(content(541),[["/Item List Box/Button Get",claims[541]]])
+	window.arrange(content(543),[["/Button Get",claims[543]]])
+	window.arrange(content(850),[["/Right Panel/Button Buy Now",buy],["/Right Panel/Button Get Award",claims[850]]])
+	bonus_back.window = window
+	for activity in bonus_pages:
+		bonus_pages[activity].dress(window,content(637),event_part(activity))
+	if kind:
+		window.open_tab(window.TABS,TAB_LABELS.keys().find(kind))
+	layout(view)
+
+# Bốn mục nạp xếp trong prefab cùng thứ tự với bốn thẻ.
+func event_part(activity:int) -> String:
+	return "/Event Contents"+window.child(content(637)+"/Event Contents",recharge.NAMES.keys().find(activity))
+
+func content(code:int) -> String:
+	return window.tab(TAB_LABELS.keys().find(code)).content
 
 func claim_reward(code:int):
 	if kind!=code or not claim.visible or claim.disabled:
@@ -143,7 +198,12 @@ func claim_reward(code:int):
 	claim.disabled = true
 
 func layout(view:Vector2):
-	panel.position = (view-panel.size)/2
+	if window:
+		panel.position = Vector2.ZERO
+		panel.size = view
+		window.layout(view)
+	else:
+		panel.position = (view-panel.size)/2
 	for daily in daily_pages.values():
 		daily.popup.layout(view)
 
@@ -226,6 +286,8 @@ func choose(code:int):
 	if code==0:
 		dismiss()
 		return
+	if window and tabs.has(code):                            # bấm lại tab đang mở thì nút tab vẫn sáng
+		window.open_tab(window.TABS,TAB_LABELS.keys().find(code))
 	if code==kind or not tabs.has(code):
 		return
 	kind = code
@@ -253,9 +315,12 @@ func open_bonus(activity:int):
 	if activity==0:
 		return
 	var total:String = recharge.totals[activity].text if recharge.totals.has(activity) else ""
+	if window:
+		bonus_back.spot = content(637)+event_part(activity)+"/Button Close"
+		window.arrange(content(637),[[event_part(activity)+"/Button Close",bonus_back]])
 	bonus_back.display(textures.get("recharge"),recharge.NAMES.keys().find(activity),"Quay lại",total,true)
 	bonus_title.text = recharge.title(activity)
-	bonus_title.visible = not bonus_back.flat
+	bonus_title.visible = not bonus_back.flat and not window
 
 func claim_bonus(card:Dictionary):
 	if kind==637 and bonus_page==card.activity and not card.claim.disabled:
@@ -310,8 +375,6 @@ func update_month(view:Dictionary):
 	monthly.display(view,items,icons,textures)
 	buy.show()
 	buy.disabled = view.owned
-	button.position = Vector2(700,342)
-	button.size = Vector2(142,49)
 	button.hide()
 	button.disabled = true
 	for spec in [[buy,"Mua ngay",Rect2(372,312,196,68)],[button,"Nhận thưởng",Rect2(228,312,141,51)]]:

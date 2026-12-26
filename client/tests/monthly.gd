@@ -16,7 +16,7 @@ static func check(panel):
 	var textures := {"monthly":sheet,"items0":ImageTexture.create_from_image(Image.create(48,48,false,Image.FORMAT_RGBA8))}
 	panel.receive(view,items,icons,textures)
 	assert(monthly.selected==-1 and monthly.day.text=="" and not panel.claim.visible)
-	assert(monthly.cells.size()==30 and monthly.cells[29].box.position==Vector2(550,240))
+	assert(monthly.cells.size()==30 and monthly.cells[29].box.position==Vector2(5,4)*monthly.step)
 	assert(monthly.credit.text=="1 Ức 2 Vạn 30" and monthly.slogan.text=="Test")
 	assert(monthly.cells[1].available and not monthly.cells[2].available)
 	assert(monthly.is_processing() and monthly.frame==0)

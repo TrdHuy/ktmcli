@@ -85,6 +85,7 @@ func run():
 	held()
 	await stamped()
 	numbers()
+	arranged()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://prefab_view_test.zip"))
 	if failures==0:
 		print("PASS prefab view, optional content, lookup, scaling, tabs, text and scrolling lists")
@@ -283,3 +284,20 @@ func numbers():
 	view.write("Frame/Title","12")
 	check(view.at("Frame/Title").get_theme_font_size("font_size")==usual,"short number returns to its size")
 	view.free()
+
+# Control của bên gọi nhận chỗ, kiểu chữ và khoảng cách của node trong phần "hold", kể cả khi đường dẫn đi lên.
+func arranged():
+	var made := preload("prefab_fixture.gd").new()
+	made.put("Page",{"rect":[10,20,400,300],"hold":true})
+	made.put("Page/Rows",{"rect":[5,6,300,200],"flow":{"kind":"column","padding":[0,0,0,0],"gap":7.0}})
+	made.words("Page/Rows/Row/Name",[30,40,120,50],{"align":["right","middle"]})
+	made.tree.children[0].children[0].children[0].rect = [1,2,280,90]
+	var view := View.new()
+	check(view.build(made.layout()) and view.at("Page/Rows")==null,"held page has no nodes")
+	var nodes := [VBoxContainer.new(),Label.new()]
+	nodes[1].hide()
+	view.arrange("Page/Rows/Row",[["/../../Rows",nodes[0]],["/Name",nodes[1]]])
+	check(nodes[0].get_theme_constant("separation")==7 and nodes[0].position==Vector2(-1,-2) and nodes[1].get_rect()==Rect2(30,40,120,50) and view.spot_of("Page","/Rows/Row/Name").position==Vector2(36,48),"places")
+	check(not nodes[1].visible and nodes[1].horizontal_alignment==HORIZONTAL_ALIGNMENT_RIGHT and nodes[1].get_theme_color("font_color")==Color.GREEN,"text style without showing it")
+	for node in nodes+[view]:
+		node.free()

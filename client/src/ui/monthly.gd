@@ -24,6 +24,13 @@ var stamp := TextureRect.new()
 var taken := Label.new()
 var frame := -1
 var lights := false
+var heading := Label.new()
+var award := Label.new()
+var step := Vector2(110,60)
+var window:Control                                       # khung dựng từ prefab, null thì trang giữ số đo của bảng cũ
+var tab := ""
+const CELL := "/Grid/Item Prefab"
+const SIDE := "/Right Panel"
 
 func label(node:Label,rect:Rect2,value:String,font:int=16):
 	if not node.is_inside_tree():
@@ -49,7 +56,7 @@ func _ready():
 		add_child(art)
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.mouse_filter = MOUSE_FILTER_IGNORE
-	label(Label.new(),Rect2(0,1,666,28),"Phúc Lợi Thẻ Tháng",21)
+	label(heading,Rect2(0,1,666,28),"Phúc Lợi Thẻ Tháng",21)
 	add_child(slogan)
 	slogan.position = Vector2(0,27)
 	slogan.size = Vector2(666,41)
@@ -63,7 +70,7 @@ func _ready():
 	slogan.add_theme_color_override("font_outline_color",Color.BLACK)
 	slogan.mouse_filter = MOUSE_FILTER_IGNORE
 	label(remaining,Rect2(0,68,666,25),"")
-	label(Label.new(),Rect2(657,101,198,24),"Phần Thưởng",18)
+	label(award,Rect2(657,101,198,24),"Phần Thưởng",18)
 	label(day,Rect2(657,125,198,22),"")
 	label(credit,Rect2(657,228,157,40),"")
 	credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -77,6 +84,25 @@ func _ready():
 	glow.filter_clip = true
 	visibility_changed.connect(update_clock)
 	clear()
+
+func dress(frame_:Control,path:String):
+	window = frame_
+	tab = path
+	var purse := HBoxContainer.new()                         # số đồng khóa và hình đồng khóa đứng giữa hàng
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(purse)
+	for node in [credit,lock]:
+		node.reparent(purse)
+		node.size_flags_vertical = SIZE_SHRINK_CENTER
+	for node in [credit,remaining]:
+		node.clip_text = false
+	credit.autowrap_mode = TextServer.AUTOWRAP_OFF
+	window.arrange(tab,[["",self],["/Banner",banner],["/Banner/Title",heading],["/Banner/Slogan Text",slogan],
+		["/Banner/Day Remain Label",remaining],[SIDE,side],[SIDE+"/Title",award],[SIDE+"/Day Text",day],[SIDE+"/Item",preview],
+		[SIDE+"/Mark Already Gotten",stamp],[SIDE+"/Mark Already Gotten",taken],[SIDE+"/Bound Token Box",purse],
+		[SIDE+"/Bound Token Box/Bound Token Text",credit],[SIDE+"/Bound Token Box/Icon",lock],["/Grid",grid]])
+	var gap:Array = window.specs[tab+"/Grid"].flow.gap
+	step = window.spot_of(tab,CELL).size+Vector2(gap[0],gap[1])
 
 func update_clock():
 	set_process(is_visible_in_tree() and lights and sheet!=null)
@@ -101,8 +127,9 @@ func clear():
 	set_process(false)
 
 func apply(art:TextureRect,rect:Rect2,source:Rect2):
-	art.position = rect.position
-	art.size = rect.size
+	if not window:
+		art.position = rect.position
+		art.size = rect.size
 	art.texture = Card.region(sheet,source) if sheet else null
 	art.visible = sheet!=null
 
@@ -134,7 +161,6 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 	var index := cells.size()
 	var box := Item.new()
 	grid.add_child(box)
-	box.position = Vector2(110*(index%6),60*int(index/6))
 	box.custom_minimum_size = Vector2(56,56)
 	box.size = box.custom_minimum_size
 	box.display(reward,textures,false)
@@ -152,8 +178,7 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 	var badge := Label.new()
 	box.add_child(badge)
 	label(badge,Rect2(-7,9,48,16),caption,11)
-	badge.pivot_offset = badge.size/2
-	badge.rotation = -PI/4
+	var parts := [["/UIItemBox",box],["/Date Box",ribbon],["/Date Box/Date Time Text",badge]]
 	if available:
 		lights = true
 		if sheet:
@@ -164,6 +189,7 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 			animation.texture = glow
 			animation.position = Vector2(-8,-8)
 			animation.size = Vector2(72,72)
+			parts.append(["/Animation - Can Get",animation])
 		else:
 			badge.add_theme_color_override("font_color",Color.GOLD)
 	if row.state==2:
@@ -173,8 +199,14 @@ func add_cell(row:Dictionary,reward:Dictionary,textures:Dictionary):
 			mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			mark.mouse_filter = MOUSE_FILTER_IGNORE
 			apply(mark,Rect2(0,5,56,46),Rect2(0,312,134,110))
+			parts.append(["/Mark Already Gotten",mark])
 		else:
 			badge.text = "✓ %d"%row.id
+	if window:
+		window.arrange(tab+CELL,parts)
+	box.position = step*Vector2(index%6,index/6)
+	badge.pivot_offset = badge.size/2
+	badge.rotation = -PI/4
 	cells.append({"box":box,"row":row,"reward":reward,"available":available})
 
 func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
