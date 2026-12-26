@@ -83,6 +83,7 @@ var gains = preload("gains.gd").new()
 var rewards = preload("rewards.gd").new()
 var clicks = preload("button_audio.gd").new()
 var swipes = preload("swipe_scroll.gd").new()
+var presses = preload("press_effect.gd").new()
 var keyboard = preload("keyboard_lift.gd").new()
 var events := []
 var network := preload("ping.gd").new()
@@ -116,6 +117,8 @@ func _ready():
 	add_child(clicks)
 	add_child(swipes)
 	swipes.screen = layers
+	add_child(presses)
+	presses.screen = layers
 	add_child(layers)
 	keyboard.layers = layers
 	add_child(keyboard)
@@ -403,7 +406,10 @@ func drain() -> Array:
 	for action in friends.popup.events:
 		friends.dispatch(action)
 	friends.popup.events.clear()
-	events.append_array(bottom.drain())
+	# Các nút này tự nhận chạm để ngón thứ hai bấm được, nên không phát `pressed` cho button_audio.gd nghe.
+	var taps:Array = bottom.drain()
+	clicks.pending += taps.size()
+	events.append_array(taps)
 	events.append_array(welfare.drain_previews())
 	var result:Array = events+board.events+bag.events+submission.events+rounds.events+draw_panel.events+trade.events+warehouse.events+stalls.events+shop.events+shop.counter.events+crystals.events+level_up.inspections+enhance.inspections+signet.inspections+crafting.events+profile.titles.events+profile.allocation.events+profile.events+profile.gear.events+book.events+shells.events+prayer.events+skill_tree.events+hotkeys.events+tokens.events+welfare.events+guild.take_events()+family.events+mail.events+friends.events+auto_panel.events+settings.events+agenda.events+nearby.events+people.events+top_functions.drain()+resource_bonus.drain()+inspection.events+item_details.events+team.events+team.mini.events+chat.events+chat.take_voice()+message_box.drain()+revival.events+access.drain()+challenge.events+offline.events+client_dialog.events+local_map.world_map.events+local_map.events+servers.drain()+form.drain()+dialogue.drain()
 	events = []

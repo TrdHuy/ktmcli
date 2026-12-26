@@ -211,24 +211,14 @@ func check_clicks():
 	button.free()
 
 func check_press():
+	# Hiệu ứng nhấn nằm ở press_effect.gd, thử trong test_press_effect.gd. Nút đóng túi chỉ còn đổi hình theo trạng thái.
 	var button = preload("res://src/ui/bag_close.gd").new()
 	root.add_child(button)
 	button.size = Vector2(110,52)
 	button.button_down.emit()
-	await button.tween.finished
-	assert(button.graphic.scale.is_equal_approx(Vector2(0.9,0.9)) and button.size==Vector2(110,52))
-	button.mouse_exited.emit()
-	await button.tween.finished
 	assert(button.graphic.scale==Vector2.ONE)
-	button.mouse_entered.emit()
-	await button.tween.finished
-	assert(button.graphic.scale.x<1.0)
-	button.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
-	assert(button.graphic.scale==Vector2.ONE and not button.held)
-	button.button_down.emit()
 	button.button_up.emit()
-	await button.tween.finished
-	assert(button.graphic.scale==Vector2.ONE)
+	assert(button.graphic.scale==Vector2.ONE and button.size==Vector2(110,52))
 	button.free()
 
 func check_timers():

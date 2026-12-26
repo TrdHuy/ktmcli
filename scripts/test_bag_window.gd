@@ -76,7 +76,7 @@ func run():
 	assert(bag.scroll.scroll_horizontal==290)
 	press(1373,131,true)
 	await create_timer(0.15).timeout
-	assert(bag.close.held and bag.close.graphic.scale.x<1)
+	assert(bag.visible and bag.close.is_pressed() and bag.close.graphic.scale==Vector2.ONE)
 	press(1373,131,false)
 	assert(not bag.visible)
 	ui.open_bag(data)

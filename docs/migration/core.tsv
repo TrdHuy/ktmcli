@@ -550,7 +550,7 @@ client/src/ui/allocation.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI
 client/src/ui/atlas_image.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/SpriteFromAssetBundle.cs
 client/src/ui/auto_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoFarm/UIAutoFight_AutoFarmTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPK/UIAutoFight_AutoPKTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/AutoPickUpItem/UIAutoFight_AutoPickUpItemTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectItem.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SelectSkill.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/Component/UIAutoFight_SkillButton.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/AutoFight/UIAutoFight.cs
 client/src/ui/bag.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Item.cs
-client/src/ui/bag_close.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonPressFeedback.cs
+client/src/ui/bag_close.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bag_prompt.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/bag_slots.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/Bag/UIBag_Grid.cs
 client/src/ui/bottom_bar.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Control.cs|Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Role.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/ControlButtons/UIControlButtons.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/BottomBar/UIBottomBar.cs
@@ -696,6 +696,8 @@ client/src/ui/standings_rows.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/startup.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/LoadingGame/UILoadingGame.cs|Assets/Scripts/FSPlay/KiemVu/UI/LoadingResources/UILoadingResources.cs
 client/src/ui/streak.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/MainUI/StreakKillNotification/UIStreakKillNotification.cs
 client/src/ui/submission.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/GiftCode/UIGiftCode.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputEquipAndMaterials/UIInputEquipAndMaterials.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/InputItems/UIInputItems.cs
+client/src/ui/press_effect.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UIButtonPressFeedback.cs
+client/src/ui/press_sparks.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/swipe_scroll.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/tab_panel.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityUI/UITabPanel.cs
 client/src/ui/target_face.gd	M10	ktmcli/ui	TODO	-	-
@@ -733,6 +735,7 @@ client/src/ui/shop_shelf.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/ui.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/ui_state.gd	M10	ktmcli/ui	TODO	-	-
 scripts/account_roundtrip.gd	M10	ktmcli/tests	TODO	-	-
+scripts/press_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/client_oracle.gd	M10	ktmcli/tests	TODO	-	tests/ClientOracle/Program.cs
 scripts/example_movement.gd	M10	ktmcli/tests	TODO	-	MobilePostProcess/Example/Movement.cs
 scripts/fixture_cli.gd	M10	ktmcli/tests	TODO	-	tools/headless-client/Journey.cs|tools/headless-client/Program.cs|tools/headless-client/Wire.cs
@@ -1002,6 +1005,7 @@ scripts/test_team_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_texture_formats.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_tooltip.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_top_functions.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_press_effect.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_touch_scroll.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trail_slots.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_ui_text_input.gd	M10	ktmcli/tests	TODO	-	-
