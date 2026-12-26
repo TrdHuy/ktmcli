@@ -35,7 +35,7 @@ var last_move := -500
 var location_tag := RegEx.create_from_string('<link="GoTo_([0-9]+)_([0-9]+)_([0-9]+)">')
 var sticker_button := Button.new()
 var stickers := ItemList.new()
-var special := RichTextLabel.new()
+var special := preload("rich_text.gd").new()
 var remaining := 0.0
 var locate := Button.new()
 var send := Button.new()
@@ -276,6 +276,7 @@ func ask_clear():
 
 func set_stickers(sheet):
 	stickers.clear()
+	lines.icons = []
 	sticker_button.disabled = sheet==null
 	if sheet==null:
 		return
@@ -284,6 +285,9 @@ func set_stickers(sheet):
 		icon.atlas = sheet
 		icon.region = Rect2((i%16)*32,floori(i/16.0)*32,32,32)
 		stickers.add_icon_item(icon)
+		var inline := icon.duplicate()
+		inline.region = icon.region.grow(-5)    # hình 20 điểm nằm giữa ô 32, bỏ viền trống khi đứng cạnh chữ
+		lines.icons.append(inline)
 
 func choose_sticker(index:int):
 	if index<0 or index>=stickers.item_count:
@@ -397,7 +401,9 @@ func append(row:Dictionary,received:int=Time.get_ticks_msec()):
 		special.push_color(Color("61bff5"))
 		special.add_text("[%s]"%row[1])
 		special.pop()
-		special.add_text(": "+lines.plain(row[3] if row[3] else ""))
+		special.add_text(": ")
+		special.icons = lines.icons
+		special.paint(row[3] if row[3] else "")
 		special.pop()
 		remaining = 10.0
 		special.show()
@@ -449,6 +455,7 @@ func draw_rows():
 			lines.pop()
 
 func write_row(output,row:Dictionary,text:String,mini:bool):
+	output.icons = lines.icons
 	var kind:int = row[4]
 	if kind>=0 and kind<CHAT_COLORS.size():
 		var prefix := "[%s]"%NAMES[kind]
