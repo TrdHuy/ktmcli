@@ -3,6 +3,9 @@ extends "contract/screen.gd"
 
 # Bảng mục tiêu đọc lại người đang chọn theo nhịp này.
 const TARGET_SECONDS := 0.2
+# Unity giữ nguyên HUD sau hộp "Mất Kết Nối" và trong lúc nối lại. Phiên đã bỏ dữ liệu nhân vật thì vẽ tiếp số liệu cuối.
+const LOST := ["disconnected","reconnecting"]
+const HERO := ["vitals","portrait","element_icon","bar","aura","directional","skill_mode","skill_shift","effects","armed"]
 const Dialogs = preload("dialog_queue.gd")
 
 var state
@@ -13,6 +16,7 @@ var boot
 var phases
 var boards
 var riding := false
+var last := {}
 var drawn := false
 
 func _init(shared,profile_panel,queue:Dialogs):
@@ -95,6 +99,7 @@ func draw(scene:Scene) -> void:
 	var textures:Dictionary = view.hud.textures
 	var now:int = state.now()
 	var playing:bool = state.playing()
+	var lost:bool = frame.phase in LOST and not last.is_empty()
 	drawn = true
 	if state.size!=Vector2.ZERO:
 		view.layout(state.size,state.margin)
@@ -118,12 +123,21 @@ func draw(scene:Scene) -> void:
 	view.role_headers.update_rows(scene.role_rows,textures,scene.generation,now)
 	view.stall_labels.update_rows(view.role_headers.admitted,scene.vendors,scene.own_stall,scene.state.get("zoom",1.0),
 		scene.generation,now,textures.get("top_functions"))
-	view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now)
+	if not lost:
+		view.radar.refresh(scene.radar,scene.map_tiles,scene.map_positions,textures,scene.generation,now)
 	view.local_map.sync_quests(frame.hero.npc_states,textures)
 	view.caption.display(state.size,textures.get("decoration"),scene.finding_path,scene.fighting)
 	# view.gd ghi thêm độ lệch của thanh nút, nên vẽ trên một bản riêng ở lớp ngoài.
 	var picture:Dictionary = scene.state.duplicate()
 	picture.radar_shift = view.radar.shift
+	if playing:
+		last = picture
+	elif lost:
+		for key in HERO:
+			if last.has(key):
+				picture[key] = last[key]
+	else:
+		last = {}
 	view.draw_state(picture)
 	if playing and not scene.entering:
 		view.cover.hide()

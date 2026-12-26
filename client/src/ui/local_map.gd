@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 var quick = preload("locations.gd").new()
 var world_map = preload("world_map.gd").new()
 var toggle := Button.new()
@@ -447,5 +448,10 @@ func draw_marker(marker:Dictionary):
 	surface.draw_circle(where,4,tint)
 	var font := ThemeDB.fallback_font
 	var origin := where+Vector2(6,0)
-	surface.draw_string_outline(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,3,Color.BLACK)
-	surface.draw_string(font,origin,marker.name,HORIZONTAL_ALIGNMENT_LEFT,220,pixels,tint)
+	for part in Spans.read(marker.name,tint):
+		var room := where.x+226-origin.x
+		if room<=0:
+			break
+		surface.draw_string_outline(font,origin,part[0],HORIZONTAL_ALIGNMENT_LEFT,room,pixels,3,Color.BLACK)
+		surface.draw_string(font,origin,part[0],HORIZONTAL_ALIGNMENT_LEFT,room,pixels,part[1])
+		origin.x += font.get_string_size(part[0],HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x

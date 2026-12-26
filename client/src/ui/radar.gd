@@ -1,6 +1,7 @@
 extends Control
 
 const Marker = preload("quest_marker.gd")
+const Spans = preload("name_spans.gd")
 const SIZE := 116.0
 const SCALE := SIZE/1200.0
 var generation := -1
@@ -147,9 +148,7 @@ func render():
 			else:
 				surface.draw_circle(point,span.x*0.5,row.color)
 		if row.name:
-			var at := point-Vector2(100,50*SCALE)
-			surface.draw_string_outline(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,3,Color.BLACK)
-			surface.draw_string(font,at,row.name,HORIZONTAL_ALIGNMENT_CENTER,200,12,row.color)
+			Spans.draw(surface,font,Spans.read(row.name,row.color),point-Vector2(0,50*SCALE),12,3,Color.BLACK)
 		if row.task:
 			var image = textures.get(active[row.key].animation.sprite(row.task))
 			if image:

@@ -41,7 +41,7 @@ func _ready():
 	purse.position = Vector2(24,392)
 	purse.size = Vector2(396,74)
 	background = get_theme_stylebox("panel")
-	for row in [[title,22,23,470,48],[name_input,100,175,680,60],[inventory,24,84,396,302],
+	for row in [[title,22,23,470,48],[name_input,100,175,680,60],[inventory,24,84,378,302],
 			[sale,436,84,432,336],[fee,436,420,432,64],[accept,325,266,230,60],[cancel,700,15,167,52],[toggle,508,15,176,52]]:
 		add_child(row[0])
 		row[0].position = Vector2(row[1],row[2])

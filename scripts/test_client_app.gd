@@ -265,6 +265,9 @@ class OldFeed extends "../out/truoc-module/src/infra/services.gd":
 	func world_pack() -> Dictionary:
 		note("bản đồ",["tải thế giới"])
 		return await arrive("thế giới",await super()) if real else {}
+	# Ảnh bản đồ thế giới dựng tay, nếu bài kiểm có đưa.
+	func world_art(pack:Dictionary) -> Dictionary:
+		return given.world if given.has("world") else super(pack)
 	func release_world():
 		change("bản đồ",["trả thế giới"])
 		super()
@@ -373,6 +376,8 @@ class Shelf extends "res://src/infra/content/library.gd":
 	func world_pack() -> Dictionary:
 		book.note("bản đồ",["tải thế giới"])
 		return await book.arrive("thế giới",await super()) if book.real else {}
+	func world_art(pack:Dictionary) -> Dictionary:
+		return book.given.world if book.given.has("world") else super(pack)
 	func release_world() -> void:
 		book.change("bản đồ",["trả thế giới"])
 		super()
@@ -834,13 +839,15 @@ func differences(a:Node,b:Node,where:String,out:Array):
 		differences(left[i],right[i],where+"/"+(script.resource_path.get_file().get_basename() if script else right[i].get_class())+"[%d]"%i,out)
 
 # Mốc so: chờ hai cây nút giống nhau, tối đa một giây rưỡi, rồi chụp.
-func settle(name:String):
+# apart: các nút client mới cố ý làm khác bản cũ ở mốc này.
+func settle(name:String,apart:=[]):
 	label = name
 	var out := []
 	for i in 30:
 		await run()
 		out = []
 		differences(views[0].layers,views[1].layers,"",out)
+		out = out.filter(func(text): return not apart.any(func(part): return part in text.get_slice(":",0)))
 		if i>=2 and out.is_empty():
 			break
 	for text in out:
@@ -1377,8 +1384,9 @@ func check_dialogs():
 	check("cập nhật" in views[1].client_dialog.current.get("content",""),"nhắc bản cũ sau khi trả lời")
 	answer(true)
 	await run(3)
-	# Luật phiên của ktmcore chỉ nhận exit_game khi mất kết nối, nên đang chơi thì bấm Đồng ý chỉ đóng hộp, như bản cũ.
-	check(now.left.is_empty() and not views[1].client_dialog.visible,"nhắc bản cũ lúc đang chơi thì chỉ đóng hộp")
+	# Bản cũ chỉ đóng hộp. Unity thoát game, client mới làm theo Unity.
+	check(old.left.is_empty() and now.left==["thoát"] and not views[1].client_dialog.visible,"đồng ý lời nhắc bản cũ thì thoát game: %s"%[now.left])
+	now.left.clear()
 	await run(3)
 	# Server hỏi khi đang chơi.
 	await once({"prompt":{2:2,4:"Đồng ý không?",5:[]}})
@@ -1430,19 +1438,24 @@ func check_death():
 	await settle("song-lai")
 	check(not views[1].revival.visible,"sống lại thì đóng")
 
+# Bản cũ để HUD về cấp 1 và ẩn bản đồ nhỏ khi mất kết nối. Client mới giữ số liệu cuối như Unity.
+const KEPT := ["radar[0]","overlay[1]"]
+
 func check_lost():
 	label = "mất kết nối"
 	await each_event([{"op":"settings"}])
+	var level:int = views[1].hud.meters.level
 	phase("disconnected")
-	await settle("mat-ket-noi")
+	await settle("mat-ket-noi",KEPT)
+	check(views[1].hud.meters.connected and views[1].hud.meters.level==level and views[1].radar.visible,"mất kết nối thì giữ HUD")
 	both(func(_feed,view): view.offline.events.append({"op":"reconnect"}))
 	await run(4)
-	await settle("ket-noi-bi-tu-choi")
+	await settle("ket-noi-bi-tu-choi",KEPT)
 	check(views[1].offline.visible,"server từ chối ngay thì bảng hiện lại")
 	both(func(_feed,view): view.offline.events.append({"op":"reconnect"}))
 	await run()
 	phase("reconnecting")
-	await settle("dang-ket-noi-lai")
+	await settle("dang-ket-noi-lai",KEPT)
 	phase("lost",{"failure":"Mất kết nối"})
 	await settle("mat-han")
 	check(form(views[1]).login.is_visible_in_tree(),"mất hẳn thì về màn đăng nhập")

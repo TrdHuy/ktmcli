@@ -147,8 +147,8 @@ static func matches(orders:Array,wanted:Array) -> bool:
 	return true
 
 const NAMES := ["cũ","mới"]
-# Mở trang nạp thẻ và nối lại mạng, không phải gói tin trong game.
-const OFFLINE := ["hỏi nạp thẻ, đồng ý","mất kết nối: đăng nhập lại"]
+# Lệnh không có gói tin: mở trang nạp thẻ, nối lại mạng, đóng bảng phúc lợi.
+const OFFLINE := ["phúc lợi: đóng","hỏi nạp thẻ, đồng ý","mất kết nối: đăng nhập lại"]
 var table := []
 
 static func showing(control) -> bool:
@@ -449,6 +449,16 @@ func check_other():
 	await once({"revival":{"close":true}})
 	await run(5)
 
+# Đã có món khác, hoặc món không khắc ấn được: game từ chối.
+func refused(panel:String,db:int):
+	await push("món bị từ chối",func(view): return forge_cell(view.get(panel),db))
+	for turn in 3:
+		both(func(_feed,view): view.notifications.reset())
+		await push("đặt lên lần %d"%(turn+1),action("Đặt lên"))
+		var said := views.map(func(view): return view.notifications.messages.map(func(entry): return entry.node.text))
+		check(said[0]==said[1] and said[1].size()==1,"lần %d: game báo lý do, cũ %s, mới %s"%[turn+1,said[0],said[1]])
+		check(views.all(func(view): return view.item_details.visible),"lần %d: thẻ món còn mở"%(turn+1))
+
 # Game không nhận món thì thẻ món vẫn mở, nên cùng một nút được bấm nhiều lần. Lần nào game cũng phải trả lời.
 func check_forge():
 	for row in [["enhance","UIEnhance",820],["signet","UISignetEnhance",822]]:
@@ -460,14 +470,7 @@ func check_forge():
 			await push("món",func(view): return forge_cell(view.enhance,820))
 			await push("đặt lên",action("Đặt lên"))
 			check(views.all(func(view): return view.enhance.target.get_meta("item",{}).get("db")==820),"đặt món lên")
-		# Đã có món khác, hoặc món không khắc ấn được: game từ chối.
-		await push("món bị từ chối",func(view): return forge_cell(view.get(row[0]),822))
-		for turn in 3:
-			both(func(_feed,view): view.notifications.reset())
-			await push("đặt lên lần %d"%(turn+1),action("Đặt lên"))
-			var said := views.map(func(view): return view.notifications.messages.map(func(entry): return entry.node.text))
-			check(said[0]==said[1] and said[1].size()==1,"lần %d: game báo lý do, cũ %s, mới %s"%[turn+1,said[0],said[1]])
-			check(views.all(func(view): return view.item_details.visible),"lần %d: thẻ món còn mở"%(turn+1))
+		await refused(row[0],822)
 		await hide_item()
 		if row[0]=="enhance":
 			await push("món đang đặt",func(view): return view.enhance.target)
@@ -599,6 +602,10 @@ func run(count:=1):
 		await process_frame
 		observe()
 
+func groups() -> Dictionary:
+	return {"ky-nang":check_skill,"tui":check_bag,"nhan-vat":check_profile,"hoi":check_questions,"gia-toc":check_family,"bang":check_guild,
+		"mua-ban":check_trade,"kho":check_store,"khac":check_other,"ren":check_forge,"con-lai":check_rest,"thoat":check_leave,"mat-mang":check_lost}
+
 func start():
 	root.size = VIEW
 	assets = tiny()
@@ -609,8 +616,7 @@ func start():
 	send(Frames.frame(110,Proto.encode("role_data_mini",{1:1,2:18,3:"Bình",4:0,5:1,6:1,7:40,8:970,9:920,10:2,11:100,12:120,15:-1,16:-1,18:-1,19:-1,20:-1,25:1})))
 	both(func(_feed,view): view.bottom.select(true,true))
 	await run(5)
-	var parts := {"ky-nang":check_skill,"tui":check_bag,"nhan-vat":check_profile,"hoi":check_questions,"gia-toc":check_family,"bang":check_guild,
-		"mua-ban":check_trade,"kho":check_store,"khac":check_other,"ren":check_forge,"con-lai":check_rest,"thoat":check_leave,"mat-mang":check_lost}
+	var parts := groups()
 	var only := OS.get_environment("KTM_FLOWS")
 	for name in parts:
 		if not only or name in only.split(","):

@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Spans = preload("name_spans.gd")
 const GROUPS := {"npc":"NPC","monster":"Bãi train","portal":"Điểm truyền tống"}
 var column := VBoxContainer.new()
 var section := {}
@@ -102,11 +103,16 @@ func display(data:Dictionary):
 		column.add_child(body)
 		section[key] = body
 		for row in entries:
-			var button := caption(row[1])
-			button.tooltip_text = row[1]
+			var parts := Spans.read(row[1],Color.TRANSPARENT)
+			var button := caption(Spans.plain(row[1]))
+			button.tooltip_text = button.text
 			button.add_theme_color_override("font_pressed_color",Color("83ff00"))
 			if window:
 				dress_entry(button)
+			# A button has one color. Names from the server are tagged as a whole.
+			if parts and parts[0][1]!=Color.TRANSPARENT:
+				for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+					button.add_theme_color_override(state,parts[0][1])
 			button.toggled.connect(choose.bind(button,Vector2(row[2],row[3])))
 			body.add_child(button)
 

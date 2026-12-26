@@ -1030,6 +1030,7 @@ scripts/client_field.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_client_app.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_confirm_flow.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_entry_frames.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_press_flow.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_flow_rules.gd	M10	ktmcli/tests	TODO	-	-
 client/src/infra/content/contract/library.gd	M10	ktmcli/infra	TODO	-	-
 client/src/infra/content/contract/recorder.gd	M10	ktmcli/infra	TODO	-	-
@@ -1091,7 +1092,11 @@ scripts/test_foundation_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_guild_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_interface_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_login_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_lost_hud.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_effect_strip.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_stall_grid.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_population_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_social_checks.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_text_tags.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_trade_checks.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_world_checks.gd	M10	ktmcli/tests	TODO	-	-
