@@ -908,6 +908,7 @@ scripts/test_module_contracts.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_infra_module.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_ui_module.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_money_prompt.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_moving_monster.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_nearby.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_network_gate.gd	M10	ktmcli/tests	INTEGRATED	native/check_all_tests.sh	-
 scripts/test_number_prompt.gd	M10	ktmcli/tests	TODO	-	-
