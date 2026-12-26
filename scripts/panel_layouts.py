@@ -50,6 +50,9 @@ ITEM_BOX = ("Item Type Text", "Unbound Icon", "Lock Icon", "Item Icon", "Enhance
             "Enhance Effect - 3", "Enhance Effect - 4", "Quantity Text", "Durability Text", "Duration Text",
             "Box Unopened Icon", "Item Used Successfully Effect")
 
+QUEST_AWARDS = "Frame/Task Content/Award Box/Award Items List"
+CELL = {"UIAnimatedImage": "hiệu ứng của ô vật phẩm do item_box.gd vẽ"}
+
 PANELS = {
     "role_info": Panel(
         UI + "MainGame/RoleInfo/UIRoleInfo.prefab",
@@ -84,6 +87,14 @@ PANELS = {
         hold=(SHOP + "Top Panel/Scroll View", SHOP + "Items Grid", "Frame/Buy Store Product Panel/Scroll View"),
         drop=("Buy Confirm Frame", *(SHOP + "Items Grid/Item Prefab/UIItemBox/" + name for name in ITEM_BOX)),
         extra=("MainGame/TokenShop/Btn_Prev_Disable", "MainGame/TokenShop/Btn_Next_Disable"),
+    ),
+    # Ô phần thưởng do quest_window.gd xếp vào một hàng cuộn được, chỉ giữ nền của mẫu.
+    "quest_book": Panel(
+        UI + "MainGame/UITaskBox.prefab",
+        logic=("UITaskBox", "UITaskBox_TaskCategory", "UITaskBox_Task", "UIItemBox"),
+        skip=CELL,
+        hold=(QUEST_AWARDS,),
+        drop=tuple(f"{QUEST_AWARDS}/Award Item Prefab/{name}" for name in ITEM_BOX),
     ),
 }
 
