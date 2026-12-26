@@ -114,6 +114,8 @@ Bảng Hảo Hữu dùng `client/src/ui/friends_window.gd`. Nút "Kết Bạn Nh
 
 Bảng Tán Gẫu dùng `client/src/ui/chat_window.gd`. Test bằng `scripts/test_chat_window.gd`, chụp bằng `--panel=tan-gau`.
 
+Bảng Phúc Lợi dùng `client/src/ui/welfare_window.gd`. Hình trong sáu tab đã có sẵn ở ảnh khác của gói nên `places` chỉ lấy chỗ đặt và kiểu chữ, các trang cũ nhận qua `arrange()`. Test bằng `scripts/test_welfare_window.gd`, chụp bằng `--panel=phuc-loi`.
+
 Kỳ Trân Các dùng khung này qua `client/src/ui/token_window.gd`: hàng tab, lưới món và gói nạp là các bản sao của mẫu trong phần `hold`, `stamp()` nhân bản và `stack()` xếp lại tên, giá khi tên dài hai dòng. Chụp bằng `scripts/shop_panel_capture.gd`, test bằng `scripts/test_token_window.gd`.
 
 Font UTM Cafeta của bản Unity mặc định đi kèm gói (`panel_font.ttf`), không nằm trong repo này. Đặt `PANEL_FONT=0` khi chạy `fixture.py` hoặc `panel_layouts.py` để bỏ font, khi đó client dùng font mặc định của Godot. Metadata của font ghi miễn phí nhưng cờ `fsType` hạn chế nhúng, nên phải xác nhận quyền trước khi phát hành công khai.

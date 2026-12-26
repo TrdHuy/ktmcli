@@ -6,6 +6,32 @@ var hints := {}
 var buttons := {}
 var totals := {}
 
+var window:Control                                       # khung dựng từ prefab, null thì trang giữ số đo của bảng cũ
+const LIST := "/Event List"
+
+# Bốn thẻ chuyển vào một hàng cuộn ngang như prefab.
+func dress(frame:Control,tab:String):
+	window = frame
+	var strip := ScrollContainer.new()
+	var shelf := Control.new()
+	strip.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	strip.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	strip.scroll_deadzone = 8
+	shelf.mouse_filter = MOUSE_FILTER_PASS
+	add_child(strip)
+	strip.add_child(shelf)
+	window.arrange(tab,[["",self],[LIST,strip],[LIST+"/Viewport/Content",shelf]])
+	var row := tab+LIST+"/Viewport/Content"
+	for i in NAMES.size():
+		var card = buttons.values()[i]
+		card.reparent(shelf,false)
+		card.mouse_filter = MOUSE_FILTER_PASS
+		card.window = window
+		card.spot = row+window.child(row,i)
+		window.arrange(row,[[window.child(row,i),card]])
+		window.arrange(card.spot,[["/UIActivityHint",hints.values()[i]]])
+	refresh({},null)
+
 func _ready():
 	position = Vector2(15,80)
 	size = Vector2(855,370)
@@ -40,7 +66,8 @@ func refresh(overview:Dictionary,sheet:Texture2D,art:Texture2D=null) -> bool:
 		var button = buttons[activity]
 		var amount := money(data.get("amount",0)) if totals.has(activity) else ""
 		button.display(art,index,NAMES[activity],amount)
-		button.position.x = 116+index*160 if button.flat else index*218
+		if not window:
+			button.position.x = 116+index*160 if button.flat else index*218
 		hint.position = Vector2(button.size.x-hint.size.x,0)
 		# Each full refresh first deactivates all four indicators.
 		hint.hide()

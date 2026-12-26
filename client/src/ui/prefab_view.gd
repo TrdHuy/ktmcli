@@ -151,20 +151,46 @@ func lend(path:String,node:RichTextLabel):
 	fit(path,node)
 
 # Cho một chữ của bên gọi dáng của node chữ này, kể cả node nằm trong phần "hold".
-func dress(path:String,node:RichTextLabel):
+func dress(path:String,node:Control):
 	var text:Dictionary = specs[path].text
-	for style in [["normal_font",[]],["bold_font",["bold"]]]:
+	var rich := node is RichTextLabel
+	for style in [["normal_font",[]],["bold_font",["bold"]]] if rich else [["font",text.get("style",[])]]:
 		if font_of(style[1]):
 			node.add_theme_font_override(style[0],font_of(style[1]))
-	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"]:
+	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,letter_size(text))
-	node.add_theme_color_override("default_color",shade(text.color))
+	node.add_theme_color_override("default_color" if rich else "font_color",shade(text.color))
 	node.add_theme_color_override("font_outline_color",RIM)
 	node.add_theme_constant_override("outline_size",roundi(letter_size(text)*RIM_SIZE))
 	node.horizontal_alignment = ALIGN[text.align[0]]
 	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]
 	node.show()
+
+# Chỗ của node above+part, tính từ góc của above. Dùng được cho cả node trong phần "hold", part có thể đi lên bằng "..".
+func spot_of(above:String,part:String) -> Rect2:
+	var path := (above+part).simplify_path()
+	return Rect2(corner(path)-corner(above),Vector2(specs[path].rect[2],specs[path].rect[3]))
+
+func corner(path:String) -> Vector2:
+	return Vector2(specs[path].rect[0],specs[path].rect[1])+corner(path.get_base_dir()) if path else Vector2.ZERO
+
+# Xếp các Control của bên gọi vào chỗ của prefab: parts là [[phần đường dẫn sau above, Control], ...]. Cha của Control phải
+# nằm đúng góc của above. Chữ nhận luôn kiểu chữ, hàng và cột nhận khoảng cách.
+func arrange(above:String,parts:Array):
+	for part in parts:
+		var node:Control = part[1]
+		var path:String = (above+part[0]).simplify_path()
+		var spot := spot_of(above,part[0])
+		if node is BoxContainer:
+			node.add_theme_constant_override("separation",roundi(specs[path].flow.gap))
+		node.custom_minimum_size = spot.size
+		node.position = spot.position
+		node.size = spot.size
+		if specs[path].has("text"):
+			var seen := node.visible
+			dress(path,node)
+			node.visible = seen
 
 # Đặt một Control có sẵn phủ kín vùng của node, nằm trên các hình của node.
 func seat(path:String,node:Control):
@@ -530,7 +556,7 @@ func settle():
 func connect_states(path:String,spec:Dictionary):
 	if spec.has("slider"):
 		fill(path,spec.slider.value)
-	if spec.has("tabs"):
+	if spec.has("tabs") and spec.tabs.all(func(tab): return buttons.has(tab.header)):   # thiếu nút tab thì complete() của bảng loại gói
 		for i in spec.tabs.size():
 			buttons[spec.tabs[i].header].pressed.connect(open_tab.bind(path,i))
 		open_tab(path,0)

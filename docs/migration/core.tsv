@@ -723,6 +723,7 @@ client/src/ui/warehouse.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Log
 client/src/ui/welcome.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/WelcomeDialog/UIWelcomeDialog.cs
 client/src/ui/welfare.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/Logic/PlayZone/PlayZone_UI_Welfare.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/EverydayOnline/UIWelfare_EverydayOnline.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/SevenDayLogin/UIWelfare_SevenDayLogin.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/Welfare/UIWelfare.cs
 client/src/ui/welfare_slots.gd	M10	ktmcli/ui	TODO	-	-
+client/src/ui/welfare_window.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/world_map.gd	M10	ktmcli/ui	TODO	-	Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/CrossServerMap/UILocalMap_CrossServerMapTab_MapInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_PlaceInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_WayPortInfo.cs|Assets/Scripts/FSPlay/KiemVu/UI/Main/LocalMap/WorldMap/UILocalMap_WorldMapTab_World_AreaInfo.cs
 client/src/ui/actions.gd	M10	ktmcli/ui	TODO	-	-
 client/src/ui/boot_screen.gd	M10	ktmcli/ui	TODO	-	-
@@ -962,6 +963,7 @@ scripts/test_role_rules.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_shadows.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_role_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_allocation_window.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_welfare_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_chat_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_friends_window.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_mail_window.gd	M10	ktmcli/tests	TODO	-	-

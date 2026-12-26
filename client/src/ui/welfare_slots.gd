@@ -84,6 +84,16 @@ func _ready():
 	strip.add_theme_constant_override("separation",6)
 	visibility_changed.connect(close_list)
 
+var window:Control                                       # khung dựng từ prefab, null thì trang giữ số đo của bảng cũ
+var tab := ""
+const LIST := "/Item List Box/Scroll View/Viewport"
+
+func dress(frame:Control,path:String):
+	window = frame
+	tab = path
+	window.arrange(tab,[["",self],["/Banner",banner],["/Banner",title],["/Item List Box",background],["/Bottom Panel",bottom],
+		["/Bottom Panel"+window.child(tab+"/Bottom Panel",0),footer],[LIST,scroll],[LIST+"/Content",strip]])
+
 func close_list():
 	if not is_visible_in_tree():
 		popup.dismiss()
@@ -106,7 +116,8 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 	if atlas and (atlas.get_width()<1024 or atlas.get_height()<1520):
 		atlas = null
 	background.texture = Card.region(atlas,Rect2(0,400,938,170)) if atlas else null
-	background.size.y = 229 if online else 154
+	if not window:
+		background.size.y = 229 if online else 154
 	bottom.texture = Card.region(atlas,Rect2(0,572,1022,111)) if atlas else null
 	show()
 	opened = view.get("open",true)
@@ -122,6 +133,8 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 			var key:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
 			var region:Array = icons.get(key,icons.get("Icon/EquipIcon1.unity3d/hoicham",[]))
 			option.icon = region if region.size()==5 else []
+		if window:
+			cell.dress(window,tab+LIST+"/Content/Award Day Prefab")
 		cell.setup(row,options,duration(row.threshold) if online else "Ngày %d"%row.id,online,textures)
 		cell.preview.pressed.connect(show_list.bind(cell))
 		cells.append(cell)

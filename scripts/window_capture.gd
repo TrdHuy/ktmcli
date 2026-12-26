@@ -1,7 +1,7 @@
 extends "role_panel_capture.gd"
 # Chụp một bảng trong chính client. Chạy như role_panel_capture.gd, thêm --panel=<tên trong OPENERS>.
 
-const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat"}
+const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare"}
 
 func run():
 	var panel := option("panel")
@@ -93,3 +93,36 @@ func chat():
 	if box.window:
 		box.voice.panel.show()
 	await shoot("tan-gau-bieu-tuong")
+
+# Gói tin giả của sáu tab Phúc Lợi, dùng chung với test_welfare_window.gd.
+static func welfare_packets(ids:Array) -> Dictionary:
+	var goods := "|".join(ids.map(func(id): return "%d,%d"%[id,1+id%5]))
+	var rewards := ids.map(func(id): return {1:id,2:1+id%5})
+	var gifts := {1:range(6).map(func(i): return {1:i+1,2:50000*(i+1),3:goods}),2:"1,2,0,0,0,0:123450000"}
+	return {
+		637:["rechage_acitivty",{1:gifts,2:gifts,3:{1:rewards,4:"1:0"},4:gifts}],
+		541:["every_day_on_line_event",{2:true,3:range(6).map(func(i): return {1:i+1,2:600*(i+1),3:rewards}),4:1300}],
+		543:["seven_days_login",{1:range(7).map(func(i): return {1:rewards,2:14,3:i+1}),3:true,4:3}],
+		553:["total_day_login_series",{1:range(6).map(func(i): return {1:i+1,2:5*(i+1),3:goods}),3:true,4:12}],
+		634:["level_up_gift_config",{1:range(6).map(func(i): return {1:i+1,2:10*(i+1),3:goods}),2:[0]}],
+		850:["yue_ka_data",{1:true,2:3,3:"1,2",4:27,5:{1:range(30).map(func(i): return {1:i+1,2:"%d,%d"%[ids[i%ids.size()],i+1]})}}]}
+
+# Gói tin đi qua đúng phần dịch gói của client, như scripts/test_events_checks.gd.
+func welfare():
+	var box = ui.welfare
+	var driver = load("res://src/infra/network/welfare_tabs.gd").new()
+	var packets := welfare_packets(GOODS.map(func(row): return row[1]))
+	box.open_window(false,ui.hud.textures)
+	for code in packets:
+		box.choose(code)
+		driver.request({"action":"open","kind":code},ROLE)
+		driver.receive(code,Proto.encode(packets[code][0],packets[code][1]),12,[],Time.get_ticks_msec())
+		box.receive(driver.snapshot(Time.get_ticks_msec()),client.ui.state.items,client.ui.state.icons,ui.hud.textures)
+		if code==850 and not box.monthly.cells.is_empty():
+			box.choose_day(0)
+		await step(10)
+		await shoot("phuc-loi-%d"%code)
+	box.choose(637)
+	for activity in [1,38]:
+		box.open_bonus(activity)
+		await shoot("phuc-loi-nap-%d"%activity)

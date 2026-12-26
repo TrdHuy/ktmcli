@@ -321,6 +321,7 @@ class Parts(unittest.TestCase):
         w = Writer()
         root = w.node("Root")
         board, other = w.node("Board", root), w.node("Other", root)
+        w.part(other, IMAGE, image())
         w.node("Spot", board)
         w.node("Junk", other)
         prefab, _ = convert(w)
@@ -330,6 +331,8 @@ class Parts(unittest.TestCase):
         self.assertEqual(sorted(found), ["", "Board", "Board/Spot", "Other"])
         self.assertTrue(found["Board"]["hold"])
         self.assertNotIn("hold", found["Other"])
+        prune(tree, places=("Other",))
+        self.assertEqual(found["Other"].keys() & {"rect", "image", "hold"}, {"rect", "hold"})
         with self.assertRaisesRegex(PrefabError, "không có node Missing"):
             prune(tree, drop=("Missing",))
 

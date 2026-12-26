@@ -7,7 +7,8 @@ Thêm một bảng: thêm một dòng vào PANELS rồi chạy
 
 Gặp thành phần chưa hỗ trợ thì script dừng và in đủ danh sách. Khi đó hỗ trợ nó trong unity_prefab.py, hoặc ghi vào
 `logic` (script chỉ điều khiển dữ liệu) hay `skip` (cố ý bỏ qua, kèm lý do). Hai cách cho phần client tự vẽ:
-`hold` giữ hình và số đo để client dùng làm mẫu nhưng không dựng node, `drop` bỏ hẳn nhánh đó.
+`hold` giữ hình và số đo để client dùng làm mẫu nhưng không dựng node, `drop` bỏ hẳn nhánh đó. `places` chỉ giữ chỗ
+đặt và kiểu chữ, dùng khi hình đã có trong một ảnh khác của gói.
 
 Kết quả là panels.json, một ảnh panel_<tên>.webp cho mỗi bảng và font UTM Cafeta của bản Unity (panel_font.ttf), đi
 vào gói world. Đặt PANEL_FONT=0 để bỏ font, khi đó client dùng font mặc định của Godot. Cờ OS/2 fsType của font hạn chế
@@ -39,6 +40,7 @@ class Panel(NamedTuple):
     skip: dict = {}
     hold: tuple = ()
     drop: tuple = ()
+    places: tuple = ()
     extra: tuple = ()           # hình mà code Unity tự nạp lúc chạy, không có trong prefab
 
 
@@ -52,6 +54,7 @@ ITEM_BOX = ("Item Type Text", "Unbound Icon", "Lock Icon", "Item Icon", "Enhance
 
 QUEST_AWARDS = "Frame/Task Content/Award Box/Award Items List"
 MAIL = "Frame/Stick Items View"
+GIFTS = "Frame/Tab Panel/Tab Contents/Tab - "
 CELL = {"UIAnimatedImage": "hiệu ứng của ô vật phẩm do item_box.gd vẽ"}
 
 PANELS = {
@@ -120,6 +123,15 @@ PANELS = {
               "script guid 6366ee97f6b541449155028b9487355a": "không có thuộc tính nào, nằm trên mẫu tin nhắn"},
         hold=("Frame/Message Box", "Select Sticker Frame/Scroll View"),
         drop=("Select Sticker Frame/Scroll View/Viewport",),
+    ),
+    # Hình của sáu tab đã có trong recharge.png, daily.png, milestones.png, monthly.png nên chỉ lấy chỗ đặt.
+    "welfare": Panel(
+        UI + "MainGame/Welfare/UIWelfare.prefab",
+        logic=("UIWelfare",),
+        skip={"UIFlicker": "chấm báo do activity_hint.gd vẽ",
+              "chỗ sửa đè UIImage_MarkAlreadyGotten": "chỉ nối script với dấu Đã Nhận, recharge_rows.gd tự nối"},
+        places=tuple(GIFTS + name for name in ("Recharge", "Online", "Seven Day Login", "Series Login", "Level Up",
+                                             "Month Card")),
     ),
 }
 
@@ -196,9 +208,9 @@ def convert(name, panel):
         return rect.width, rect.height
 
     tree = layout(prefab, CANVAS, size, panel.logic)
-    prune(tree, panel.hold, panel.drop)
+    prune(tree, panel.hold, panel.drop, panel.places)
     # Bố cục tự động trong phần client tự vẽ không ảnh hưởng tới kết quả.
-    apart = tuple(path + "/" for path in panel.hold + panel.drop)
+    apart = tuple(path + "/" for path in panel.hold + panel.drop + panel.places)
     problems = [(path, what) for path, what in prefab.problems if not (path + "/").startswith(apart)]
     skipped = Counter(what for _, what in problems if what in panel.skip)
     for what, count in skipped.items():

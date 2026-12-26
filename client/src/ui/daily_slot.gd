@@ -2,7 +2,6 @@ extends Control
 
 const Card = preload("recharge_card.gd")
 const Item = preload("item_box.gd")
-const SIZE := 76.0
 
 var row := {}
 var prizes := []
@@ -15,6 +14,7 @@ var effect := TextureRect.new()
 var tiles := []
 var state := -1
 var frame := 0
+var placed := false
 var elapsed := 0.0
 var reel := preload("slot_simulation.gd").new()
 
@@ -33,7 +33,7 @@ func _ready():
 	title.clip_text = true
 	add_child(preview)
 	preview.position = Vector2(16,33)
-	preview.size = Vector2(SIZE,SIZE)
+	preview.size = Vector2(76,76)
 	preview.clip_contents = true
 	preview.flat = true
 	preview.mouse_filter = MOUSE_FILTER_PASS
@@ -70,6 +70,16 @@ func _ready():
 		update_clock())
 	set_process(false)
 
+# Đặt theo một ô ngày của prefab. Gọi trước setup().
+func dress(window:Control,path:String):
+	placed = true
+	window.arrange(path,[["",self],["/Label",title],["/UIItemSlotBox/Button",preview],["/UIItemSlotBox/Animation - Can Get",effect],
+		["/UIItemSlotBox/Already Get Mark",mark],["/UIItemSlotBox/Already Get Mark/Label",taken]])
+	taken.pivot_offset = taken.size/2
+	if window.specs.has(path+"/Progress Bar"):
+		window.arrange(path,[["/Progress Bar",progress]])
+		window.dress(path+"/Progress Bar/Percent Text",progress.report)
+
 func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dictionary):
 	row = data
 	prizes = options
@@ -80,7 +90,7 @@ func setup(data:Dictionary,options:Array,caption:String,online:bool,textures:Dic
 	title.text = caption
 	title.tooltip_text = caption
 	progress.visible = online
-	if not online:
+	if not online and not placed:
 		preview.position.y -= 18
 		effect.position.y -= 18
 		mark.position.y -= 18
@@ -151,7 +161,7 @@ func draw_tiles():
 	for i in tiles.size():
 		var distance := posmod(i-reel.first,tiles.size())
 		tiles[i].visible = distance<2
-		tiles[i].position.y = (reel.offset/reel.height-distance)*SIZE
+		tiles[i].position.y = (reel.offset/reel.height-distance)*preview.size.y
 
 func _process(delta:float):
 	if effect.texture:

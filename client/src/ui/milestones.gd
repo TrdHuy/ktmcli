@@ -15,6 +15,16 @@ var column := VBoxContainer.new()
 var has_data := false
 
 var previews := []
+var window:Control                                       # khung dựng từ prefab, null thì trang giữ số đo của bảng cũ
+var tab := ""
+const ROW := "/Item List/Viewport/Content/Award Item Prefab"
+const GOODS := "/Item List/Viewport/Content"
+
+func dress(frame:Control,path:String):
+	window = frame
+	tab = path
+	window.arrange(tab,[["",self],["/Banner",banner],["/Banner",title],["/Bottom Panel",bottom],
+		["/Bottom Panel"+window.child(tab+"/Bottom Panel",0),footer],["/Item List",scroll],[GOODS,column]])
 
 func _ready():
 	hide()
@@ -100,6 +110,8 @@ func add_item(card:Dictionary,entry:Dictionary,box_data:Array,textures:Dictionar
 	if sheet:
 		var overlay := picture(box,Rect2(-7,-7,94,94))
 		overlay.texture = card.animation
+	if window:
+		window.arrange(tab+ROW+GOODS+"/Item Prefab",[["/UIItemBox",box]]+([["/Animation - Can Get",box.get_child(-1)]] if sheet else []))
 
 func add_row(row:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionary):
 	var host := Control.new()
@@ -144,6 +156,10 @@ func add_row(row:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictionar
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	host.add_child(status)
+	if window:
+		window.arrange(tab+ROW,[["",host],["",host.get_child(0)],[window.child(tab+ROW,0),value],["/Item List",strip],
+			[GOODS,boxes],["/Button Get",button],["/Mark - Can Not Get",marker],["/Mark - Can Not Get",status]])
+		window.arrange(tab+ROW+"/Button Get",[["",button.get_child(0)]] if sheet else [])
 	var goods := Slots.entries(row.goods,items,{},{})
 	var animation := AtlasTexture.new()
 	animation.atlas = sheet
