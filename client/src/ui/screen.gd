@@ -120,7 +120,7 @@ func draw(scene:Scene) -> void:
 	show_map(scene)
 	view.headers.update_rows(scene.state,scene.actors,scene.clips,frame.world.monsters,frame.world.residents,
 		state.elements,textures,scene.generation,now,frame.world.zones)
-	view.role_headers.update_rows(scene.role_rows,textures,scene.generation,now)
+	view.role_headers.update_rows(scene.role_rows,textures,scene.generation,now,playing and scene.entering)
 	view.stall_labels.update_rows(view.role_headers.admitted,scene.vendors,scene.own_stall,scene.state.get("zoom",1.0),
 		scene.generation,now,textures.get("top_functions"))
 	if not lost:

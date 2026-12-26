@@ -65,6 +65,8 @@ var riding := false
 var suit := {}
 var last_outfit := ""
 var outfit_pose := ""
+# The leader's own outfit is still loading and nothing worn can stand in for it.
+var outfit_missing := false
 var outfit_cycle := 0
 var portrait := "Male_1"
 var armed := true
@@ -238,7 +240,10 @@ func session(data:Dictionary):
 	relations.target = 0
 	other_actions.clear()
 	sprite_index.clear()
-	wardrobe.reset()
+	if data.phase in ["loading_region","playing"]:
+		wardrobe.cancel()
+	else:
+		wardrobe.reset()
 	conditions = Conditions.new()
 	leader_pose.reset()
 	background.reset()
@@ -355,6 +360,11 @@ func bundled_suit() -> bool:
 func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
 	if not gate.visible_frames(now,stage,monsters,pending):
 		return false
+	# Unity opens the map only once the worn armor has a sprite. The bundled
+	# body stands in for a failed load, never for one in progress (#282).
+	if outfit_missing and display[5]==0:
+		gate.blocker = "leader_sprite"
+		return false
 	if display[5]==0 and suit and not bundled_suit() and trip.active():
 		if not gate.planned:
 			gate.directions = Motion.entry_headings(trip.first_steps(terrain,map_id,hero),hero)
@@ -366,6 +376,7 @@ func entry_ready(gate,now:int,monsters:Dictionary,pending:Array=[]) -> bool:
 
 func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	outfit_pose = ""
+	outfit_missing = false
 	outfit_cycle = floori(fraction)
 	if not online or not suit:
 		return []
@@ -409,7 +420,9 @@ func suit_frame(moving:bool,fraction:float,dt:=0.0) -> Array:
 	if not frames:
 		# The bundled body carries a sword. Hold the worn outfit while the new
 		# pose loads, or a bot with flying knives swings that sword (#246).
-		return leader_pose.last.get("outfit",[]) if wardrobe.pending and not riding else []
+		var held:Array = leader_pose.last.get("outfit",[]) if wardrobe.pending and not riding else []
+		outfit_missing = held.is_empty() and not wardrobe.unavailable(suit,not female,pad.octant,stance)
+		return held
 	var loop = leader_action.cycle
 	if not key:
 		if moving and not striking and wardrobe.pending:

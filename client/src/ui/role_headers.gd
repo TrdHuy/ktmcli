@@ -49,7 +49,8 @@ func update_chat(row:Dictionary,now:int,ready:bool) -> bool:
 	chat.ready = true
 	return changed
 
-func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
+# covered: the loading screen still hides the scene.
+func update_rows(entries:Array,images:Dictionary,scene:int,now:int,covered:=false) -> bool:
 	admitted = entries
 	if not entries and not active and not rows:
 		slots.declined.clear()
@@ -80,6 +81,10 @@ func update_rows(entries:Array,images:Dictionary,scene:int,now:int) -> bool:
 				changed = true
 			life = {"serial":serial,"start":now,"leader":row.leader,"mounted":row.mounted,"frames":0,"bubble_frames":0}
 			active[row.id] = life
+			if covered:
+				# Unity waits for the camera to settle on a new character. Behind the
+				# loading screen that wait would outlast it by a second (#282).
+				life.frames = 61
 		# A zero maximum skips the slider update. A hidden slider still accepts
 		# valid samples while the role is present, even during the initial delay.
 		if row.has("hp_sample"):
