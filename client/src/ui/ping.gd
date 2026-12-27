@@ -21,6 +21,14 @@ func _ready():
 	fill.bg_color = Color("00ff49")
 	battery.add_theme_stylebox_override("fill",fill)
 
+func dress(kit):
+	if not kit.ready(["chung/tien_do_khung","chung/tien_do_ruot"]):
+		return
+	kit.write(caption,kit.TEXT,19,Color.WHITE)
+	battery.add_theme_font_override("font",kit.font(kit.TEXT))
+	for row in [["background","chung/tien_do_khung"],["fill","chung/tien_do_ruot"]]:
+		battery.add_theme_stylebox_override(row[0],kit.box(row[1]))
+
 func refresh(ping:int,responses:int,fps:float,charge:int):
 	visible = ping>=0
 	if not visible:

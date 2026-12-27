@@ -74,6 +74,7 @@ func display(sheet:Texture2D,index:int,caption:String,amount:String="",back:=fal
 	var inked:bool = window!=null and window.kit!=null
 	if inked:
 		flat = true
+		window.kit.hush(self)
 		text = ""
 		face.hide()
 		action.hide()

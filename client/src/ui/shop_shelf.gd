@@ -50,6 +50,8 @@ func add_offer(row:Dictionary,item:Dictionary,textures:Dictionary,price:Dictiona
 		Art.picture(node,Rect2(0,0,SIDE,SIDE)).texture = Art.image(textures,"Backgorund_show")
 	var buy := Button.new()
 	buy.flat = kit or textures.has("shop")
+	if kit:
+		kit.hush(buy)
 	buy.focus_mode = FOCUS_NONE
 	buy.tooltip_text = item.name
 	buy.pressed.connect(func():events.append({"op":"pick","index":index}))

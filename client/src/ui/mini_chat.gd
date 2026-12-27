@@ -42,13 +42,21 @@ func artwork(images:Dictionary):
 	queue_redraw()
 
 const ART := ["hud/bang_muc_chat"]
+var face:Font                                                # font của bộ Thủy Mặc
 var paper:TextureRect
 
 func dress(kit):
+	face = kit.font(kit.TEXT)
+	for line in rows:
+		letters(line)
 	paper = kit.picture("hud/bang_muc_chat",Rect2(),TextureRect.STRETCH_SCALE)
 	paper.self_modulate.a = 0.82
 	add_child(paper)
 	move_child(paper,0)
+
+func letters(line:RichTextLabel):
+	line.add_theme_font_override("normal_font",face)
+	line.add_theme_font_size_override("normal_font_size",33)
 
 func _draw():
 	if not paper and not background.texture:
@@ -78,6 +86,8 @@ func add_line(label:String):
 	line.size_flags_horizontal = SIZE_EXPAND_FILL
 	line.add_theme_font_size_override("normal_font_size",30)
 	line.add_theme_constant_override("outline_size",3)
+	if face:
+		letters(line)
 	contents.add_child(line)
 	rows.append(line)
 	text = label

@@ -4,7 +4,7 @@ extends "role_panel_capture.gd"
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
 	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps",
-	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch"}
+	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers"}
 
 func run():
 	var panel := option("panel")
@@ -965,3 +965,70 @@ func watch():
 	for now in [0,2000]:
 		signs.update_rows(rows,{2:"Bán Đồ Cấp 10",3:"Thu Mua Huyền Tinh Các",4:"Tiệm Của Tst8d72ba10",5:"Ô Vân Đạp Tuyết 99 Vạn"},"Hàng Tốt",1.0,1,now,ui.hud.textures.get("top_functions"))
 	await shoot("bien-cua-hang")
+
+# Các bảng ít gặp: vỏ sò, Du Long Các, nộp vật phẩm, quà tải tài nguyên, kiểm tra BOT, chờ dữ liệu và chữ nhận thưởng.
+func leftovers():
+	var field = client.game.field
+	var state = client.ui.state
+	var art:Dictionary = ui.hud.textures
+	var goods:Array = client.game.desk.session.goods
+	var pairs := range(20).map(func(i): return [goods[i%goods.size()][2],1+i*3])
+	ui.shells.display({"bet":10,"rates":{"Bet_10":5},"enabled":[true,true,false,true],"pos":4,"storage":123456,"owned":987,"stage":2,"revision":1,
+		"reward":"Chúc mừng! Nhận [color=green]Vỏ sò x10[/color].","stages":["Vỏ sò","Rương vỏ sò","Bạc khóa","Đồng khóa","Hồn Thạch","Rương vỏ sò vàng"],
+		"history":range(20).map(func(i): return "[color=#fff000]Nhận [color=green]%d[/color] [color=yellow]Rương vỏ sò vàng[/color].[/color]"%(i+1))},true,art)
+	await step(10)
+	await shoot("vo-so")
+	ui.shells.panel.hide()
+	ui.rounds.display({"step":0,"rows":pairs},state.items,state.icons,art,{},field.visuals.get("round_guide",""))
+	ui.rounds.display({"step":1,"row":pairs[2],"coins":120,"remove":true},state.items,state.icons,art)
+	await step(10)
+	await shoot("du-long-cac")
+	ui.rounds.hide()
+	ui.wallet(FUNDS)
+	var store := {"capacity":100,"slots":{}}
+	for i in 25:
+		store.slots[i*2] = field.describe_item(goods[i%goods.size()],goods[i%goods.size()][9])
+	var bag:Dictionary = load("res://src/game/bag_items.gd").decorate(store,field.items,client.game.desk.item_context())
+	for gear in [true,false]:
+		var placed := {}
+		for i in 4:
+			placed[i] = bag.slots.values()[i]
+		if gear:
+			placed[-1] = bag.slots.values()[5]
+		ui.submission.display({"title":"Tinh Luyện","message":"Đặt vào <color=yellow>trang bị</color> và <color=green>Huyền Tinh</color> cần dùng. "+"Vật phẩm đã nộp không lấy lại được. ".repeat(3),
+			"detail":"Tỉ lệ thành công: <color=green>85%</color>","include_gear":gear,"capacity":bag.capacity,"bag":bag.slots,"placed":placed},true)
+		await step(10)
+		await shoot("nop-vat-pham-trang-bi" if gear else "nop-vat-pham")
+	ui.submission.hide()
+	ui.submission.display({})
+	await shoot("gift-code")
+	ui.submission.hide()
+	ui.resource_bonus.receive({1:true,2:range(6).map(func(i): return {1:pairs[i][0],2:pairs[i][1]})},[{"name":"actors.zip","size":104857600}],state.items,state.icons,art)
+	await step(10)
+	await shoot("qua-tai-tai-nguyen")
+	ui.resource_bonus.box.hide()
+	await shoot("nut-tai-tai-nguyen")
+	ui.resource_bonus.dismiss()
+	var picture := Image.create(480,136,false,Image.FORMAT_RGB8)
+	picture.fill(Color("7f9fbf"))
+	ui.challenge.present({1:picture.save_png_to_buffer(),2:["1234","5678","9012","3456"]})
+	await step(5)
+	await shoot("kiem-tra-bot")
+	ui.challenge.dismiss()
+	ui.query_progress.present(50076,"Đang tải dữ liệu bảng xếp hạng...")
+	await shoot("cho-du-lieu")
+	ui.query_progress.clear()
+	for money in [true,false]:
+		ui.gains.play({"text":"Bạc +12345" if money else "Kinh nghiệm +98765","money":money})
+		await step(20)
+	await shoot("chu-nhan-thuong")
+	var sheet = load("res://src/ui/admin_sheet.gd").new(art)
+	ui.layers.add_ui(sheet)
+	if ui.hud.kit and sheet.has_method("dress"):
+		sheet.dress(ui.hud.kit)
+	sheet.layout(ui.get_viewport().get_visible_rect().size)
+	sheet.populate(range(8).map(func(i): return ["AddMoney <loại> <số lượng> %d"%i,"Thêm tiền cho nhân vật đang chơi, loại 0 đến 3."]))
+	sheet.show()
+	await step(10)
+	await shoot("lenh-gm")
+	sheet.queue_free()

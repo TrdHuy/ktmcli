@@ -23,6 +23,10 @@ var auto_close
 var sheet:Texture2D
 var glow:AtlasTexture
 var elapsed := 0.0
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_phu","chung/nut_khoa",
+	"chung/tien_do_khung","chung/tien_do_ruot","hud/can_num"]
+var kit = null
 
 func place(node:Control,rect:Rect2):
 	box.add_child(node)
@@ -81,6 +85,40 @@ func _ready():
 	prompt.dialog.accept.pressed.connect(resolve)
 	prompt.dialog.cancel.pressed.connect(dismiss)
 
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	box.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	for label in box.get_children():
+		if label is Label:
+			kit.write(label,Kit.TEXT,32,Kit.GOLD if label==summary else Kit.INK)
+	for label in [info,warning]:
+		kit.write(label,Kit.TEXT,31)
+		label.add_theme_constant_override("line_separation",-9)
+	warning.text = Kit.on_paper(warning.text)
+	kit.backdrop(box,"Quà tải lần đầu",Rect2(-20,0,box.size.x+40,box.size.y+10))
+	kit.progress(bar,bar.report,34)
+	kit.symbol(close,"chung/nut_dong",64)
+	kit.button(download,"chung/nut_chinh",32)
+	kit.button(claim,"chung/nut_chinh",32)
+	kit.button(later,"chung/nut_phu",32,Kit.INK)
+	download.text = "Xác nhận tải"
+	later.text = "Để sau"
+	claim.text = "Nhận"
+	kit.symbol(launch,"hud/can_num",150)                      # chữ phần trăm nằm đè lên giữa viên ngọc
+	launch.icon = null
+	var gem:TextureRect = kit.picture("hud/can_num",Rect2(Vector2.ZERO,launch.size))
+	gem.show_behind_parent = true
+	launch.add_child(gem)
+	kit.write(launch,Kit.TITLE,44,Kit.CREAM)
+	for state in Kit.STATES.slice(1)+["focus"]:
+		launch.add_theme_color_override("font_%s_color"%state,Kit.CREAM)
+	launch.add_theme_constant_override("outline_size",8)
+	launch.add_theme_color_override("font_outline_color",Kit.EDGE)
+	kit.caption(notice,22)
+
 func layout(view:Vector2):
 	var ratio := minf(view.x/2230.0,view.y/1080.0)
 	box.scale = Vector2.ONE*ratio
@@ -105,6 +143,8 @@ func decorate(button:Button,label:String,rect:Rect2,inset:=0.0):
 		style(button,key,rect,inset)
 
 func setup(textures:Dictionary):
+	if kit:
+		return
 	sheet = textures.get("resource_bonus")
 	style(box,"panel",Rect2(0,0,843,769))
 	style(bar,"background",Rect2(0,844,682,49))
@@ -151,6 +191,8 @@ func drain() -> Array:
 func add_award(id:int,count:int,item:Dictionary,icons:Dictionary,textures:Dictionary,appearance:Dictionary):
 	var button := ItemBox.new()
 	awards.add_child(button)
+	if kit:
+		kit.cell(button)
 	button.custom_minimum_size = Vector2(120,120)
 	var tile:String = item.get("IconBundleDir","")+"/"+item.get("Icon","")
 	var row := {2:id,9:count,10:1,12:100,13:int(item.get("Series",-1))}
@@ -213,13 +255,15 @@ func refresh():
 	later.visible = download.visible
 	claim.visible = not download.visible
 	claim.disabled = state.phase!="done" or not state.can_claim
-	claim.modulate = Color("999999") if claim.disabled else Color.WHITE
+	claim.modulate = Color("999999") if claim.disabled and not kit else Color.WHITE
 	if not state.can_claim:
 		info.text = "Bạn [color=yellow]đã nhận quà[/color] trước đó, [color=green]không thể[/color] nhận thêm phần quà nữa!"
 	elif state.phase=="done":
 		info.text = "Tải xuống [color=green]hoàn tất[/color], bạn có thể [color=orange]nhận được[/color] các [color=yellow]phần quà[/color] bên dưới. Ấn [color=orange]Nhận[/color] để nhận quà."
 	else:
 		info.text = "Để trải nghiệm tốt hơn, bạn cần tải đủ [color=yellow]tài nguyên[/color]. Sau khi [color=orange]tải xong[/color] sẽ nhận được [color=green]phần quà nhỏ[/color], với [color=yellow]mỗi nhân vật[/color] chỉ được nhận [color=green]một lần[/color] duy nhất."
+	if kit:
+		info.text = Kit.on_paper(info.text)
 
 func request_award():
 	if state.phase=="done" and state.can_claim:

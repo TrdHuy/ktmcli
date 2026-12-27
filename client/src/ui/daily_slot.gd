@@ -87,6 +87,7 @@ var kit = null
 func ink(next):
 	kit = next
 	kit.progress(progress,progress.report,26)
+	kit.hush(preview)
 	# Thanh ngắn mà cao, để nguyên thì hai đầu của hình không đủ chỗ, nên vẽ thấp hơn ô.
 	for row in [["background",0,-7],["fill",-3,-11]]:
 		var look:StyleBox = progress.get_theme_stylebox(row[0])

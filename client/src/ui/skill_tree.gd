@@ -186,9 +186,10 @@ func build_cell(row:Dictionary,index:int):
 	bg.texture = region(0,999,710,150) if not kit else null
 	bg.mouse_filter = MOUSE_FILTER_PASS
 	grid.add_child(bg)
+	var icon := Button.new()
 	if kit:
 		bg.add_child(kit.panel("chung/dong_ds",Rect2(0,0,710,150),0.7))
-	var icon := Button.new()
+		kit.hush(icon)
 	icon.flat = true
 	icon.expand_icon = true
 	icon.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER

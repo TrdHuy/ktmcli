@@ -21,6 +21,11 @@ var revision := 0
 var preview := false
 var textures := {}
 var background := StyleBoxTexture.new()
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_khoa",
+	"chung/khung_noi_dung","chung/duong_ke","chung/o_nhap","chung/bac","chung/dong","chung/khoa"]
+var kit = null
+var boards := []                                             # nền của bảng nộp vật phẩm, rồi của GiftCode
 
 func place(parent:Control,node:Control,rect:Rect2):
 	parent.add_child(node)
@@ -59,6 +64,43 @@ func _ready():
 		place(panel,label,Rect2(847 if i in [1,2] else 1205,760 if i>=2 else 842,337,60))
 		funds.append(label)
 
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	for extent in [Vector2(1588,1081),Vector2(834,505)]:
+		var board := Control.new()
+		panel.add_child(board)
+		panel.move_child(board,0)
+		kit.place(board,Rect2(Vector2.ZERO,extent))
+		kit.backdrop(board,"",Rect2(-20,0 if boards else 14,extent.x+40,extent.y+(20 if boards else -14)),620 if not boards else 360)
+		boards.append(board)
+	kit.rule(boards[0],Rect2(816,100,20,920))
+	boards[0].add_child(kit.panel("chung/khung_noi_dung",message_box.get_rect()))
+	message_box.hide()
+	for label in [description,detail]:
+		kit.write(label,Kit.TEXT,34)
+		label.add_theme_constant_override("line_separation",-4)
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kit.button(send,"chung/nut_chinh",34)
+	kit.entry(code,28)
+	cells.rims = kit.rims()
+	cells.face = kit.font(Kit.TEXT)
+	for button in placed.get_children()+[equipment]:
+		kit.cell(button)
+	for i in funds.size():
+		funds[i].largest = 30
+		funds[i].shared = 30
+		kit.write(funds[i].value,Kit.TEXT,30)
+		if i in [0,3]:                                       # bạc khóa, đồng khóa
+			funds[i].picture.add_child(kit.picture("chung/khoa",Rect2(14,11,18,20)))
+
+func ink(words) -> String:
+	var written := Markup.colors(words if words else "")
+	return Kit.on_paper(written) if kit else written
+
 func slot(parent:Control,point:Vector2,index:int) -> Box:
 	var button := Box.new()
 	place(parent,button,Rect2(point,Vector2(120,120)))
@@ -83,8 +125,9 @@ func confirm():
 	events.append({"op":"submission","action":"send","gift":code.visible,"value":code.text,"submit_revision":revision})
 
 func wallet(labels:Array):
+	var pictures:Dictionary = textures.merged(kit.coins(),true) if kit else textures
 	for i in funds.size():
-		funds[i].update_amount(i,labels,textures)
+		funds[i].update_amount(i,labels,pictures)
 
 func layout(view:Vector2):
 	size = view
@@ -99,6 +142,11 @@ func region(box:Rect2) -> AtlasTexture:
 	return image
 
 func decorate(gift:bool):
+	if kit:
+		boards[0].visible = not gift
+		boards[1].visible = gift
+		send.text = "Đồng ý" if gift else "Xác nhận"
+		return
 	var skin:Texture2D = textures.get("submission")
 	if gift or not skin:
 		panel.remove_theme_stylebox_override("panel")
@@ -140,10 +188,17 @@ func display(data:Dictionary,fresh:=false):
 	heading.add_theme_font_size_override("normal_font_size",22 if gift else 36)
 	heading.add_theme_color_override("default_color",Color.WHITE if gift else Color("00ffa4"))
 	heading.text = Markup.colors(data.get("title","GiftCode") if data.get("title","GiftCode") else "")
+	if kit:
+		kit.symbol(close,"chung/nut_dong",48 if gift else 64)   # hình lớn hơn nút thì nút phình ra
 	close.position = Vector2(690,12) if gift else Vector2(1488,0)
 	close.size = Vector2(122,48) if gift else Vector2(100,100)
 	send.position = Vector2(597,432) if gift else Vector2(1207.5,934.5)
 	send.size = Vector2(215,54) if gift else Vector2(330,70)
+	if kit:                                                  # tiêu đề nằm trên biển, có thể nhiều màu do server gửi
+		heading.size = Vector2(300 if gift else 520,82)
+		heading.position = Vector2((panel.size.x-heading.size.x)/2,-20 if gift else -6)
+		heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		kit.write(heading,Kit.TITLE,36 if gift else 42,Kit.CREAM)
 	equipment.visible = gear
 	for node in [description,detail,bag,placed]+funds:
 		node.visible = not gift
@@ -154,12 +209,12 @@ func display(data:Dictionary,fresh:=false):
 	if gift:
 		return
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_FILL if gear else HORIZONTAL_ALIGNMENT_LEFT
-	description.text = Markup.colors(data.message if data.get("message") else "")
+	description.text = ink(data.get("message"))
 	detail.position = Vector2(41.55,990.5 if gear else 929.9)
 	detail.size = Vector2(742,50 if gear else 102)
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if gear else HORIZONTAL_ALIGNMENT_CENTER
-	detail.add_theme_color_override("default_color",Color.WHITE if gear else Color("fffc00"))
-	detail.text = Markup.colors(data.detail if data.get("detail") else "")
+	detail.add_theme_color_override("default_color",Kit.INK if kit else (Color.WHITE if gear else Color("fffc00")))
+	detail.text = ink(data.get("detail"))
 	placed.position.y = 551.5 if gear else 445.7
 	if textures.get("bag_effects"):
 		background.texture = textures.bag_effects

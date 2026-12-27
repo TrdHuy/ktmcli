@@ -9,12 +9,26 @@ var queue := []
 var active := []
 var pool := preload("element_pool.gd").new(500)
 var remaining := 0.0
+var face:Font                                                # font của bộ Thủy Mặc, null thì font cũ
 
 func _ready():
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hide()
 	for i in 5:
 		pool.register(make_label())
+
+func dress(kit):
+	if face or not kit.ready([]):
+		return
+	face = kit.font(kit.TEXT)
+	for label in get_children():
+		letters(label)
+
+func letters(label:Label):
+	label.add_theme_font_override("font",face)
+	label.add_theme_font_size_override("font_size",36)
+	label.add_theme_constant_override("outline_size",8)
+	label.add_theme_color_override("font_outline_color",Color("14191c"))
 
 func make_label() -> Label:
 	var label := Label.new()
@@ -27,6 +41,8 @@ func make_label() -> Label:
 	label.add_theme_constant_override("outline_size",3)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if face:
+		letters(label)
 	label.hide()
 	add_child(label)
 	return label

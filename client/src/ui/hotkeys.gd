@@ -219,6 +219,7 @@ func show_group(index:int):
 			option.flat = true
 			picture(option,ring_disc(110) if kit else Rect2(0,0,110,110)).texture = image
 			if kit:
+				kit.hush(option)
 				option.add_child(kit.picture("hud/vong_ky_nang",Rect2(0,0,110,110)))
 		else:
 			option.text = entry.name

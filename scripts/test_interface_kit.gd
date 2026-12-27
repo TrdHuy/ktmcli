@@ -55,6 +55,15 @@ const MARKET := {"thương khố":Warehouse.ART,"giao dịch":Trade.ART,"bày b�
 	"gói nạp":TokenFrame.ART,"hộp mua đồng":TokenFrame.ART+Tokens.ART}
 const EVENTS := {"hoạt động":Agenda.ART,"quay sò":Draw.ART,"xếp hạng":People.ART,"tìm người":People.ART,"người chơi":People.ART,"vị trí":People.ART,
 	"xếp hạng sự kiện":Standings.ART,"chúc phúc":Prayer.ART,"bản đồ":MapFrame.ART,"thế giới":MapFrame.ART,"lãnh thổ":MapFrame.ART}
+const Rounds = preload("res://src/ui/rounds.gd")
+const Submission = preload("res://src/ui/submission.gd")
+const Bonus = preload("res://src/ui/resource_bonus.gd")
+const Challenge = preload("res://src/ui/challenge.gd")
+const Shells = preload("res://src/ui/shells.gd")
+const Admin = preload("res://src/ui/admin_sheet.gd")
+const Query = preload("res://src/ui/query_progress.gd")
+const RARE := {"vỏ sò":Shells.ART,"du long các":Rounds.ART,"nộp vật phẩm":Submission.ART,"giftcode":Submission.ART,"quà tải":Bonus.ART,
+	"kiểm tra bot":Challenge.ART,"lệnh gm":Admin.ART}
 const Team = preload("res://src/ui/team.gd")
 const Nearby = preload("res://src/ui/nearby.gd")
 const Inspection = preload("res://src/ui/inspection.gd")
@@ -520,7 +529,7 @@ const SOCIAL := ChatPlan.Window_.ART+MailPlan.Window_.ART+FriendPlan.Window_.ART
 # Đủ mọi món các bảng nhân vật, kỹ năng, rèn đúc và xã hội cần, trừ món missing.
 func whole(missing:="") -> Dictionary:
 	var groups := {}
-	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+(MARKET.values()+EVENTS.values()).reduce(func(all,part): return all+part,[])+WelfareFrame.ART+SOCIAL:
+	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+(MARKET.values()+EVENTS.values()+RARE.values()+[Query.ART,Kit.SERIES.values(),["chung/tien_do_khung","chung/tien_do_ruot"]]).reduce(func(all,part): return all+part,[])+WelfareFrame.ART+SOCIAL:
 		if key!=missing:
 			groups.get_or_add(key.get_slice("/",0),{})[key.get_slice("/",1)] = true
 	var paths := {"font":pack("font",letters())}
@@ -886,6 +895,77 @@ func check_events():
 		for row in await events(whole(piece)):
 			check(row[1]!=(piece in EVENTS.get(row[0],WelfareFrame.ART)),"%s: thiếu %s"%[row[0],piece])
 
+# Các bảng ít gặp và những thứ dùng chung còn lại của Godot.
+func rare(kit:Dictionary) -> Array:
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	var textures := {"Elemental_Iron_Medium":ImageTexture.create_from_image(solid(Color.RED)),"Elemental_Iron_Small":ImageTexture.create_from_image(solid(Color.RED))}
+	var old := textures.duplicate()
+	ui.open(textures,{},kit)
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.layout(Vector2(root.size))
+	check((textures.Elemental_Iron_Medium!=old.Elemental_Iron_Medium)==(Kit.new(kit).image("nhan-vat/he_kim")!=null) and textures.Elemental_Iron_Small==old.Elemental_Iron_Small,"huy hiệu hệ")
+	var found := []
+	var note := func(name:String,node:Control,used:bool):
+		for i in 3:
+			await process_frame
+		found.append([name,used,areas(node)])
+	ui.shells.show()
+	ui.shells.display({"bet":10,"rates":{},"enabled":[true,true,true,true],"pos":4,"storage":9,"owned":7,"stage":2,"reward":"Nhận","stages":["Một","Hai","Ba"],"history":["[color=yellow]Một[/color]"]},true)
+	check(ui.shells.highlights[4].modulate.a==1 and ui.shells.borders[2].visible and not ui.shells.borders[1].visible,"vỏ sò: ô và mức đang sáng")
+	await note.call("vỏ sò",ui.shells,ui.shells.kit!=null)
+	ui.shells.panel.hide()
+	var items := {"1":{"Name":"Món","IsEquip":true},"2":{"Name":"Món"}}
+	ui.rounds.display({"step":0,"rows":[[1,1],[2,5]]},items,{},{},{},"<color=yellow>Lời</color> dẫn")
+	ui.rounds.display({"step":1,"row":[2,5],"coins":20,"remove":true},items)
+	await note.call("du long các",ui.rounds,ui.rounds.kit!=null)
+	ui.rounds.hide()
+	var goods := {0:{"id":1,"name":"Món","count":2,"source":{1:1,2:1}}}
+	for gear in [true,false]:
+		ui.submission.display({"title":"<color=red>Nộp</color> đồ","message":"Lời","detail":"Tỉ lệ","include_gear":gear,"capacity":20,"bag":goods,"placed":goods.merged({-1:goods[0]} if gear else {})},true)
+	await note.call("nộp vật phẩm",ui.submission,ui.submission.kit!=null)
+	ui.submission.hide()
+	ui.submission.display({})
+	await note.call("giftcode",ui.submission,ui.submission.kit!=null)
+	ui.submission.hide()
+	ui.resource_bonus.receive({1:true,2:[{1:1,2:1},{1:2,2:3}]},[{"name":"a.zip","size":1000}],items)
+	await note.call("quà tải",ui.resource_bonus,ui.resource_bonus.kit!=null)
+	ui.resource_bonus.dismiss()
+	ui.challenge.present({1:solid(Color.BLUE).save_png_to_buffer(),2:["1","2","3"]})
+	await note.call("kiểm tra bot",ui.challenge,ui.challenge.kit!=null)
+	ui.challenge.dismiss()
+	ui.query_progress.present(1,"Đang tải")
+	var ring:TextureRect = ui.query_progress.ring
+	check((ring!=null)==(Kit.new(kit).ready(Query.ART)) and (not ring or ring.get_rect().size==ui.query_progress.spinner.size),"vòng chờ dữ liệu")
+	ui.query_progress.clear()
+	var sheet := Admin.new({})
+	root.add_child(sheet)
+	sheet.dress(Kit.new(kit))
+	sheet.layout(Vector2(root.size))
+	sheet.populate([["AddMoney <loại>","Thêm tiền"]])
+	sheet.show()
+	await note.call("lệnh gm",sheet,sheet.kit!=null)
+	sheet.free()
+	if Kit.new(kit).ready(["chung/cuon_nen","chung/cuon_num"]):
+		var grey := ui.find_children("*","Button",true,false).filter(func(node): return node.flat and not node.has_theme_stylebox_override("pressed"))
+		check(grey.is_empty(),"nút chỉ có hình còn nháy ô xám: %s"%[grey])
+	ui.free()
+	return found
+
+func check_rare():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var before := await rare({})
+		var after := await rare(whole())
+		check(before.map(func(row): return row[0])==RARE.keys(),"thiếu bảng: %s"%[before.map(func(row): return row[0])])
+		for i in before.size():
+			check(not before[i][1] and after[i][1],"%s: chưa đổi sang bộ hình"%before[i][0])
+			check(before[i][2]==after[i][2] and before[i][2].size()>1,"%s: vùng bấm đổi %s"%[before[i][0],after[i][2].filter(func(area): return area not in before[i][2])])
+	for piece in ["chung/nut_phu","chung/khung_noi_dung","hoat-dong/vo_so","chung/khung_hop_thoai","hud/can_num"]:
+		for row in await rare(whole(piece)):
+			check(row[1]!=(piece in RARE[row[0]]),"%s: thiếu %s"%[row[0],piece])
+
 # Màn chính: gói giả có đủ món, bớt một món missing.
 func main_art(missing:="") -> Dictionary:
 	var view = preload("res://src/ui/view.gd").new()
@@ -959,6 +1039,8 @@ func check_main_screen():
 		check(tints[0]!=tints[1],"chế độ PK dùng chung hình phải khác màu")
 		ui.caption.display(Vector2(extent),null,true,false)
 		check(ui.caption.guide.visible and not ui.caption.path.visible,"Tự tìm đường")
+		ui.caption.display(Vector2(extent),null,true,true)
+		check(ui.caption.duel.visible and not ui.caption.fight.visible and not ui.caption.duel.get_rect().grow(-1).intersects(ui.caption.guide.get_rect().grow(-1)),"Tự động đánh")
 		ui.caption.display(Vector2(extent),null,false,false)
 		check(not ui.caption.guide.visible,"hết tự đi thì tắt")
 		for view in views:
@@ -1083,6 +1165,7 @@ func run():
 	await check_windows()
 	await check_market()
 	await check_events()
+	await check_rare()
 	await check_main_screen()
 	await check_entry()
 	check_opening()

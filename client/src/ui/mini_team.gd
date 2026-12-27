@@ -196,6 +196,8 @@ func image(parent:Control,box:Rect2,rect:Rect2) -> TextureRect:
 func make_row(id:int) -> Dictionary:
 	var card := Button.new()
 	card.flat = true
+	if kit:
+		kit.hush(card)
 	card.custom_minimum_size = Vector2(367,126.68)
 	card.pressed.connect(pick.bind(id))
 	roster.add_child(card)
@@ -272,6 +274,8 @@ func update_tasks(data:Array):
 func make_task(item:Dictionary) -> Button:
 	var card := Button.new()
 	card.flat = true
+	if kit:
+		kit.hush(card)
 	entries.add_child(card)
 	var name_text:String = item.title
 	if item.db==-1:

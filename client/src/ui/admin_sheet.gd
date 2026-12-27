@@ -17,6 +17,12 @@ var pending:Array[String] = []
 var owner_role := 0
 var submissions := []
 var reflow := 0
+const Kit = preload("kit.gd")
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_chinh","chung/nut_khoa","chung/o_nhap",
+	"chung/khung_noi_dung","chung/cuon_nen","chung/cuon_num"]
+var kit = null
+var guide := RichTextLabel.new()
+var prompt:Label
 
 func _init(textures:Dictionary={}):
 	for name in ["Background","Input","Btn_close","Btn_xacnhan","chep-do"]:
@@ -38,7 +44,7 @@ func _init(textures:Dictionary={}):
 		style.content_margin_left = 30
 		style.content_margin_right = 30
 		command.add_theme_stylebox_override("normal",style)
-	text_at(frame,"Nhập lệnh:",Vector2(145,123),Vector2(200,50),36,Color("faff00"))
+	prompt = text_at(frame,"Nhập lệnh:",Vector2(145,123),Vector2(200,50),36,Color("faff00"))
 	command.placeholder_text = "Nhập lệnh vào đây, sau đó ấn Xác nhận..."
 	command.add_theme_font_size_override("font_size",30)
 	command.max_length = 0
@@ -50,7 +56,6 @@ func _init(textures:Dictionary={}):
 	key(frame,close,"Btn_close","×",Vector2(1503,17),Vector2(64,64))
 	submit.pressed.connect(request)
 	close.pressed.connect(dismiss)
-	var guide := RichTextLabel.new()
 	guide.mouse_filter = MOUSE_FILTER_IGNORE
 	guide.bbcode_enabled = true
 	guide.scroll_active = false
@@ -67,6 +72,31 @@ func _init(textures:Dictionary={}):
 	entries.size_flags_horizontal = SIZE_EXPAND_FILL
 	entries.add_theme_constant_override("separation",30)
 	set_process(false)
+
+# Gọi ngay sau khi dựng, trước populate().
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	frame.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	for button in [submit,close]:
+		button.bind_images({})
+	var shelf:Panel = kit.panel("chung/khung_noi_dung",scroll.get_rect().grow_individual(30,10,40,10))
+	frame.add_child(shelf)
+	frame.move_child(shelf,0)
+	kit.backdrop(frame,"Lệnh GM",Rect2(14,24,SIZE.x-28,SIZE.y-40))
+	kit.write(prompt,Kit.TITLE,40)
+	kit.entry(command,32)
+	kit.button(submit,"chung/nut_chinh",36)
+	kit.symbol(close,"chung/nut_dong",64)
+	for style in ["normal_font","italics_font"]:
+		guide.add_theme_font_override(style,kit.font(Kit.TEXT))
+		guide.add_theme_font_size_override(style+"_size",33)
+	guide.add_theme_color_override("default_color",Kit.INK)
+	guide.add_theme_constant_override("line_separation",-6)
+	guide.text = Kit.on_paper(guide.text)
+	kit.scrollbar(scroll.get_v_scroll_bar())
 
 static func place(host:Control,node:Control,point:Vector2,extent:Vector2):
 	host.add_child(node)
@@ -110,10 +140,19 @@ func populate(rows:Array):
 		column.custom_minimum_size = Vector2(1150,90)
 		column.mouse_filter = MOUSE_FILTER_PASS
 		row.add_child(column)
-		help(column,36,Color("05ff00")).text = pair[0]
-		help(column,30,Color("bebebe")).text = pair[1]
+		var lines := [help(column,36,Color("05ff00")),help(column,30,Color("bebebe"))]
+		for i in 2:
+			lines[i].text = pair[i]
+			if kit:
+				# Dòng giữ nguyên chiều cao thì nút Chép không xê dịch.
+				var room:float = ThemeDB.fallback_font.get_height([36,30][i])/kit.font(Kit.TEXT).get_height(100)*100
+				kit.write(lines[i],Kit.TEXT,floori(room),[Kit.shade(Color("05ff00")),Kit.INK][i])
+				lines[i].custom_minimum_size.y = ThemeDB.fallback_font.get_height([36,30][i])
 		var copy := ArtButton.new()
 		key(row,copy,"chep-do","Chép",Vector2.ZERO,Vector2(170,90))
+		if kit:
+			copy.bind_images({})
+			kit.button(copy,"chung/nut_chinh",34)
 		copy.custom_minimum_size = Vector2(170,90)
 		copy.size_flags_vertical = SIZE_SHRINK_CENTER
 		copy.mouse_filter = MOUSE_FILTER_PASS

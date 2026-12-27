@@ -243,6 +243,8 @@ func update_mode(id:int,value:int,textures:Dictionary={},margin:=0.0):
 		mode.icon = image
 		mode.text = "" if image else "PK"
 		mode.flat = image!=null
+		if modes.kit:
+			modes.kit.hush(mode)
 		mode.self_modulate = Color.WHITE if selected!=6 else modes.SERVER if modes.kit else Color(1,0,0.8311391)
 	if panel.visible:
 		pk_value.text = "Sát khí  %d"%value

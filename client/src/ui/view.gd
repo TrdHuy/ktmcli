@@ -290,6 +290,8 @@ func sync_admin(data:Dictionary):
 		admin_sheet = preload("admin_sheet.gd").new(hud.textures)
 		layers.add_ui(admin_sheet)
 		layers.add_window(admin_sheet)
+		if hud.kit:
+			admin_sheet.dress(hud.kit)
 		admin_sheet.layout(get_viewport().get_visible_rect().size)
 		admin_sheet.populate(data.get("gm_help",[]))
 	if opening or admin_sheet.visible:
@@ -675,7 +677,8 @@ func dress(kit:Kit):
 	bag.dress(kit)
 	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,team,people,nearby,inspection,family,guild,
 			bag.advertisement,warehouse.advertisement,profile.gear.prompt,level_up,warehouse,trade,stalls,shop,settings,
-			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer]:
+			auto_panel,quick_items.picker,agenda,draw_panel,board.chart,prayer,
+			shells,submission,rounds,resource_bonus,challenge,query_progress,gains,network]:
 		window.dress(kit)
 	message_box.kit = kit
 	for window in [dialogue,item_details,client_dialog.frame,offline,revival,notifications,rewards]:
@@ -753,6 +756,7 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	auto_panel.textures = textures
 	book.textures = textures
 	mail.textures = textures
+	kit.tidy(self)
 	hud.show()
 
 func draw_state(data:Dictionary):

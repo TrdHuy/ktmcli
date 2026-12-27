@@ -28,6 +28,9 @@ const STATES := ["normal","hover","pressed","hover_pressed"]
 
 const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
 
+# Huy hiệu ngũ hành ở khung mục tiêu và màn chính. Cỡ Small nằm trên đầu nhân vật, không thuộc phần này.
+const SERIES := {"Iron":"nhan-vat/he_kim","Wood":"nhan-vat/he_moc","Water":"nhan-vat/he_thuy","Fire":"nhan-vat/he_hoa","Earth":"nhan-vat/he_tho"}
+
 static var tints := RegEx.create_from_string("\\[color=([^\\]]+)\\]")
 var groups := {}
 var made := {}
@@ -43,11 +46,34 @@ func install(textures:Dictionary,icons:Dictionary):
 		var picture := image(FACES+"/"+face)
 		if picture:
 			textures[face] = picture
+	for series in SERIES:
+		for extent in ["Medium","Large"]:
+			if image(SERIES[series]):
+				textures["Elemental_%s_%s"%[series,extent]] = image(SERIES[series])
 	for code in groups.get(SKILLS,{}):
 		if icons.has(code):
 			skills[tile(icons[code])] = SKILLS+"/"+code
 	if skills:
 		textures.kit = self
+
+# Hai thứ mọi bảng còn dùng của Godot: thanh cuộn xám và ô xám nháy lên khi nhấn một nút chỉ có hình.
+func tidy(root:Node):
+	if not ready(["chung/cuon_nen","chung/cuon_num"]):
+		return
+	for node in root.find_children("*","Control",true,false):
+		if node is ScrollContainer or node is RichTextLabel or node is ItemList:
+			var bars := [node.get_v_scroll_bar()]+([node.get_h_scroll_bar()] if not node is RichTextLabel else [])
+			for bar in bars:
+				if not bar.has_theme_stylebox_override("grabber"):
+					scrollbar(bar)
+		elif node is Button and node.flat:
+			hush(node)
+
+# Nút chỉ có hình dựng sau khi mở màn thì gọi riêng hàm này.
+func hush(node:Button):
+	for state in ["hover","pressed","hover_pressed","disabled","focus"]:
+		if not node.has_theme_stylebox_override(state):
+			node.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 
 static func tile(box:Array) -> Rect2:
 	return Rect2(box[0],box[1],box[2],box[3])
