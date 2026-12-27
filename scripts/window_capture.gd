@@ -709,7 +709,7 @@ func options():
 	ui.auto_panel.panel.hide()
 	var model = client.game.world.forge.level_up
 	for row in field.upgrades.recipes:
-		model.recipes.get_or_add(int(row.SourceEquipID),{}).get_or_add(int(row.RecipeItemID),[]).append(int(row.ProductEquipID))
+		model.learn(row)
 	model.sync(desk.session.goods,field.items)
 	for id in range(300,309):
 		print("UPGRADE_ADD ",id," ",model.add(id,field.items))

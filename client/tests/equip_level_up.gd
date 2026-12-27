@@ -14,7 +14,7 @@ static func run(root,model,view,forge):
 	var prices := {"List_Enhance_Value":[{"EnhanceTimes":1,"Value":1000},{"EnhanceTimes":12,"Value":1000}],
 		"List_Equip_Type_Rate":[{"EquipType":6,"Value":150},{"EquipType":6,"Value":300}]}
 	var upgrades := {"values":prices,"recipes":[{"SourceEquipID":1,"RecipeItemID":2,"ProductEquipID":4,"Fee":10000},
-		{"SourceEquipID":1,"RecipeItemID":2,"ProductEquipID":5}]}
+		{"SourceEquipID":1,"RecipeItemID":2,"ProductEquipID":5,"Fee":50000}]}
 	var gear := {1:11,2:1,3:-1,4:1,7:0,9:1,11:0}
 	var recipe := {1:12,2:2,3:-1,4:0,7:0,9:1,11:1}
 	var stock := [gear,recipe]
@@ -44,8 +44,11 @@ static func run(root,model,view,forge):
 	var preview:Dictionary = panel.inspections.pop_front()
 	assert(preview.op=="inspect_item" and preview.get("actions",[]).is_empty() and panel.drain().is_empty())
 	assert(preview.row[2]==4 and preview.row[4]==1 and preview.row[10]==1 and preview.row[12]==100 and preview.row[13]==4)
+	# Phí ghi trên bảng là phí của công thức đang chọn, cộng phần theo cấp cường hóa (KiemTheMobile#354).
+	assert(panel.details.text=="1 Vạn 150")
 	panel.tabs[1].pressed.emit()
 	panel.display(game.tick(state,items,upgrades,panel.drain()))
+	assert(panel.details.text=="5 Vạn 150")
 	assert(panel.product.entry.name=="Second +1")
 	panel.product.pressed.emit()
 	assert(panel.inspections.pop_front().row[2]==5 and panel.drain().is_empty())
@@ -60,7 +63,7 @@ static func run(root,model,view,forge):
 	assert(game.submit(items,prices).warning.contains("lãng phí"))
 	for pair in [[0,0],[1,150],[12,210],[13,210],[14,150],[16,150]]:
 		gear[4] = pair[0]
-		assert(game.quote(items,prices).money==pair[1])
+		assert(game.quote(items,prices).money==50000+pair[1])
 	gear[4] = 0
 	for i in range(14,28):
 		game.add(i,items)
@@ -95,7 +98,7 @@ static func run(root,model,view,forge):
 		panel.display(game.tick(state,items,upgrades,panel.drain()))
 	assert(not panel.tabs[0].disabled and panel.tabs[1].disabled and not panel.submit.disabled)
 	assert(game.submit(items,prices).order.stones.is_empty())
-	assert(panel.tabs[0].button_pressed and game.choice==0 and panel.details.text=="0")
+	assert(panel.tabs[0].button_pressed and game.choice==0 and panel.details.text=="1 Vạn")
 	choose(panel,panel.bag.get_child(2),"Đặt lên")
 	panel.display(game.tick(state,items,upgrades,panel.drain()))
 	panel.submit.pressed.emit()
