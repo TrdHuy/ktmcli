@@ -115,18 +115,7 @@ func dress(next):
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	var heading := Label.new()
-	heading.text = "Hành Trang"
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	kit.write(heading,kit.TITLE,44,kit.CREAM)
-	var paper = kit.picture("chung/nen",Rect2(20,46,1050,1012),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
-	paper.clip_contents = true
-	var back := [paper,kit.panel("chung/khung",Rect2(0,22,1090,1056),0.5),kit.panel("chung/bien_tieu_de",Rect2(315,2,460,82)),
-		kit.place(heading,Rect2(315,2,460,82)),kit.picture("chung/day_treo",Rect2(-14,104,46,168))]
-	for i in back.size():
-		add_child(back[i])
-		move_child(back[i],i)
+	kit.backdrop(self,"Hành Trang",Rect2(0,22,1090,1056))
 	kit.write(title,kit.TITLE,38)
 	kit.write(selected,kit.TEXT,33,kit.ACCENT)
 	kit.button(sort_button,"chung/nut_chinh",31)
@@ -135,7 +124,7 @@ func dress(next):
 	for i in deposits:
 		kit.symbol(deposits[i],"chung/nut_cong",56)
 	for i in balances.size():
-		kit.write(balances[i].value,kit.TEXT,33)
+		kit.write(balances[i].value,kit.TEXT,37)
 	for i in [0,3]:                                          # bạc khóa, đồng khóa
 		balances[i].picture.add_child(kit.picture("chung/khoa",Rect2(18,14,22,24)))
 	for key in COINS:

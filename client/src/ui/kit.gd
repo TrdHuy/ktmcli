@@ -101,6 +101,22 @@ func picture(key:String,area:Rect2,stretch:=TextureRect.STRETCH_KEEP_ASPECT_CENT
 	node.stretch_mode = stretch
 	return place(node,area)
 
+# Nền giấy, khung, biển tiêu đề và dây treo của một bảng, nằm dưới mọi thứ có sẵn trong bảng. area là chỗ của khung.
+func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0):
+	var heading := Label.new()
+	heading.text = caption
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	write(heading,TITLE,44,CREAM)
+	var sign := Rect2(area.position+Vector2((area.size.x-plate)/2,-20),Vector2(plate,82))
+	var paper := picture("chung/nen",area.grow_individual(-20,-24,-20,-20),TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	paper.clip_contents = true
+	var layers := [paper,panel("chung/khung",area,0.5),panel("chung/bien_tieu_de",sign),place(heading,sign),
+		picture("chung/day_treo",Rect2(area.position+Vector2(-14,82),Vector2(46,168)))]
+	for i in layers.size():
+		window.add_child(layers[i])
+		window.move_child(layers[i],i)
+
 static func place(node:Control,area:Rect2) -> Control:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.position = area.position
