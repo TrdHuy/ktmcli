@@ -16,6 +16,15 @@ func setup(base:Texture2D,image:Texture2D,indicator:Texture2D):
 	dot = indicator
 	queue_redraw()
 
+# Hình mới không có chữ sẵn như hình cũ.
+var kit = null
+var caption = null                                           # chữ dưới hình, chỉ bộ mới mới có
+
+func write(next,text:String):
+	kit = next
+	caption = text
+	queue_redraw()
+
 func update(blocked:bool,highlight:bool):
 	if locked!=blocked or marked!=highlight:
 		locked = blocked
@@ -28,6 +37,9 @@ func _draw():
 		if background:
 			draw_texture_rect(background,Rect2(Vector2.ZERO,size),false,color)
 		draw_texture_rect(picture,Rect2(Vector2.ZERO,size),false,color)
+		if caption:
+			var points := roundi(size.x*0.26)
+			kit.inscribe(self,caption,Vector2(-size.x*0.12,size.y*0.99),size.x*1.24,points,Color(kit.CREAM,color.a))
 	if marked:
 		if dot:
 			draw_texture_rect(dot,Rect2(Vector2(0.68,0)*size,size*0.32),false)

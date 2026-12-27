@@ -16,6 +16,11 @@ func _ready():
 	add_child(row)
 	hide()
 
+var kit = null
+
+func dress(next):
+	kit = next
+
 func make_slot() -> Dictionary:
 	var box := Control.new()
 	box.custom_minimum_size = Vector2(WIDTH,HEIGHT)
@@ -39,6 +44,11 @@ func make_slot() -> Dictionary:
 	label.add_theme_constant_override("outline_size",5)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(label)
+	if kit:
+		kit.caption(label,17)
+		label.position.y = 34
+		for state in kit.STATES:
+			button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	return {"button":button,"picture":picture,"label":label,"effect":{},"sheet":null,"box":box}
 
 func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) -> Array:

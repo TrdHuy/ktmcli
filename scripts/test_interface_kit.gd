@@ -5,6 +5,8 @@ const Kit = preload("res://src/ui/kit.gd")
 const Pack = preload("res://src/infra/content/interface_kit.gd")
 const Bag = preload("res://src/ui/bag.gd")
 const Box = preload("res://src/ui/message_box.gd")
+const HudDress = preload("res://src/ui/hud_dress.gd")
+const Guide = preload("res://src/ui/decoration_text.gd")
 const Strip = preload("res://src/ui/effect_strip.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
@@ -81,14 +83,14 @@ func row(name:String) -> Dictionary:
 	return {"name":name,"url":"regions/"+name.sha256_text()+".zip","size":512,"sha256":name.sha256_text()}
 
 func index() -> Dictionary:
-	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang")},"font":row("font")}
+	return {"schema":1,"packs":{"chung":row("chung"),"hud":row("hud"),"chan-dung":row("chan-dung"),"ky-nang":row("ky-nang"),"hoat-dong":row("hoat-dong")},"font":row("font")}
 
 func check_index():
 	check(Pack.wanted(index()).keys()==["font","chung"],"chỉ lấy font và nhóm đang dùng")
 	for bad in [null,[],{},{"schema":2,"packs":index().packs,"font":row("font")},{"schema":1,"packs":[],"font":row("font")},
 			{"schema":1,"packs":{},"font":row("font")},{"schema":1,"packs":index().packs},{"schema":"1","packs":3}]:
 		check(Pack.wanted(bad)=={},"chỉ mục sai phải bị bỏ: %s"%[bad])
-	check(Pack.extras(index()).keys()==["chan-dung","ky-nang"] and Pack.extras({"packs":{"ky-nang":"hỏng"}})=={},"nhóm thêm")
+	check(Pack.extras(index()).keys()==Pack.EXTRAS and Pack.extras({"packs":{"ky-nang":"hỏng"}})=={},"nhóm thêm")
 	var outside := index()
 	outside.packs.chung.url = "https://fixture.invalid/ui.zip"
 	check(Pack.wanted(outside)=={},"gói trỏ ra ngoài nguồn phải bị bỏ")
@@ -102,14 +104,14 @@ func check_download():
 	update.index = index()
 	var job := {}
 	await update.fetch_kit(job)
-	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung","chan-dung","ky-nang"],"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
-	check((await update.take_kit(job,0)).keys()==["font","chung","chan-dung","ky-nang"],"đọc được đủ gói")
-	for broken in ["chan-dung","ky-nang"]:
+	check(update.asked==["http://fixture.invalid/regions/ui.json","font","chung"]+Pack.EXTRAS,"tải gói cần trước, nhóm thêm sau: %s"%[update.asked])
+	check((await update.take_kit(job,0)).keys()==["font","chung"]+Pack.EXTRAS,"đọc được đủ gói")
+	for broken in Pack.EXTRAS:
 		update.broken = broken
 		job = {}
 		await update.fetch_kit(job)
 		var groups:Array = (await update.take_kit(job,0)).keys()
-		check(groups.size()==3 and not groups.has(broken),"thiếu %s thì các gói khác vẫn dùng"%broken)
+		check(groups.size()==1+Pack.EXTRAS.size() and not groups.has(broken),"thiếu %s thì các gói khác vẫn dùng"%broken)
 	# Nhóm thêm còn đang tải thì vào game ngay, không chờ hết hạn.
 	update.broken = ""
 	update.slow = "chan-dung"
@@ -118,7 +120,7 @@ func check_download():
 	var start := Time.get_ticks_msec()
 	check((await update.take_kit(job,5000)).keys()==["font","chung"] and Time.get_ticks_msec()-start<1000,"nhóm thêm giữ người chơi lại")
 	update.slow = ""
-	while job.extras.size()<2:
+	while job.extras.size()<Pack.EXTRAS.size():
 		await process_frame
 	for broken in ["font","chung"]:
 		update.broken = broken
@@ -332,6 +334,91 @@ func check_replacements():
 		check(not cells[0].more.disabled and cells[1].more.disabled,case[0]+": nút cộng bị khóa")
 		ui.free()
 
+# Màn chính: gói giả có đủ món, bớt một món missing.
+func main_art(missing:="") -> Dictionary:
+	var view = preload("res://src/ui/view.gd").new()
+	var names := {"chung":{},"hud":{},"hoat-dong":{}}
+	for key in HudDress.art(view)+Guide.ART:
+		if key!=missing:
+			names[key.get_slice("/",0)][key.get_slice("/",1)] = true
+	view.free()
+	var result := Pack.read({"font":pack("font",letters())})
+	for group in names:
+		result.merge(fresh(group,names[group].keys()))
+	return result
+
+const SCREEN := {"margin":0.0,"title":"Sample","town":"Thạch Cổ Trấn","hero":Vector2.ZERO,"trial":{"actors":0,"window":0},"armed":false,"striking":false,
+	"portrait":"Male_1","stick":{"center":Vector2(170,630),"diameter":160.0,"alpha":1.0,"offset":Vector2.ZERO,"handle":80.0},
+	"vitals":{"level":120,"values":[130,0,210,7],"limits":[350,101,500,10]},"bar":[{},{"id":1,"icon":TILES["708-1"],"timer":{"duration":10.0,"left":4.0}}],
+	"aura":{"active":true,"id":2,"icon":TILES["709-1"]},"effects":[{"icon":TILES.buff,"timer":"1:00","id":1}]}
+
+func main_screen(kit:Dictionary) -> CanvasLayer:
+	var ui = window(kit)
+	var look := old_art()
+	for key in ["Avarta_Class","Background_Level","Joytick","Joytick_Click"]:
+		look[key] = look.Male_1
+		if not ui.hud.kit:
+			ui.hud.textures[key] = look.Male_1
+	ui.hud.textures.merge(look)
+	ui.hud.show()
+	ui.layout(Vector2(root.size))
+	var person := {"name":"Một","level":9,"map":6,"x":0,"y":0,"hp":3,"max_hp":9,"portrait":1,"faction":1,"sex":0,"outfit":{},"forge":0,"series":0}
+	ui.team.mini.apply({"id":1,"leader":9,"members":{9:person,10:person}},9,{},{},{})
+	ui.team.mini.tab.button_pressed = true
+	ui.nearby.target.display(4,{4:{1:4,2:"Người",4:3,5:118,16:2,17:9,24:1}},{},{},{},{},ui.hud.textures,true,true)
+	ui.draw_state(SCREEN.duplicate(true))
+	return ui
+
+func check_main_screen():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var views := [main_screen({}),main_screen(main_art())]
+		for menu in [false,true]:
+			for ui in views:
+				ui.bottom.select(menu,true)
+				ui.profile.modes.visible = menu
+				ui.draw_state(SCREEN.duplicate(true))
+			await process_frame
+			await process_frame
+			var found := []
+			for ui in views:
+				found.append(areas(ui.layers)+[ui.hud.skill_bar.cells])
+			check(found[0]==found[1] and found[0].size()>20,"vùng bấm màn chính đổi ở cỡ %s, menu %s"%[extent,menu])
+		check(views[0].hud.kit==null and views[1].hud.kit!=null and views[1].caption.guide!=null,"đủ món thì cả màn đổi")
+		var ui = views[1]
+		check(is_new(ui.auto_panel.launch.icon) and is_new(ui.mount.icon) and is_new(ui.menu_skins.bag.picture) and ui.menu_skins.bag.background==null,"nút và menu dùng hình mới")
+		ui.bottom.set_locked(true)
+		var held:Color = ui.bottom.lock_move.self_modulate
+		ui.bottom.set_locked(false)
+		check(held!=ui.bottom.lock_move.self_modulate,"khóa di chuyển phải nhìn ra")
+		ui.caption.display(Vector2(extent),null,true,false)
+		check(ui.caption.guide.visible and not ui.caption.path.visible,"Tự tìm đường")
+		ui.caption.display(Vector2(extent),null,false,false)
+		check(not ui.caption.guide.visible,"hết tự đi thì tắt")
+		for view in views:
+			view.free()
+	for missing in ["hud/bang_muc","hud/pk_server","chung/khung_menu"]:
+		var ui = main_screen(main_art(missing))
+		check(HudDress.parts(ui).all(func(piece): return piece.get("kit")==null) and ui.bottom.kit==null,"thiếu %s mà còn mảnh đổi hình"%missing)
+		check(not ui.hud.textures.has("Btn_gan"),"thiếu %s mà bảng hình bị đổi"%missing)
+		ui.free()
+	var ui = main_screen(main_art("hoat-dong/tu_tim_duong"))
+	check(ui.hud.kit!=null and ui.caption.guide==null,"thiếu hình tự tìm đường thì chỉ giữ chữ cũ")
+	ui.free()
+
+# Ruột thanh: đầy bao nhiêu cũng giữ cỡ của hai đầu, chỉ cắt bớt.
+func check_gauge():
+	var kit := Kit.new(main_art())
+	var bar := ProgressBar.new()
+	bar.size = Vector2(300,30)
+	bar.fill_mode = ProgressBar.FILL_END_TO_BEGIN
+	kit.gauge(bar,"hud/thanh_khung","hud/ruot_mau")
+	var fill = bar.get_theme_stylebox("fill")
+	check(fill.full==bar.size.x and fill.flipped and bar.get_theme_stylebox("background").full==0,"thanh máu cắt theo bề ngang")
+	bar.free()
+	var area := kit.around("hud/khung_chan_dung",Vector2(72,80),92)
+	check(area.has_point(Vector2(72,80)) and is_equal_approx(area.size.x*0.7,92),"khung tròn ôm vừa đĩa")
+
 func check_packs(folder:String):
 	var kit := Kit.new(Pack.read({"font":folder+"/font.zip","chung":folder+"/chung.zip"}))
 	check(kit.ready(Bag.ART+Box.ART),"gói thật thiếu món")
@@ -353,6 +440,8 @@ func run():
 	await check_actions()
 	check_missing()
 	check_replacements()
+	await check_main_screen()
+	check_gauge()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():

@@ -667,6 +667,7 @@ func set_riding(riding:bool):
 
 const MessageBox = preload("message_box.gd")
 const Kit = preload("kit.gd")
+const HudDress = preload("hud_dress.gd")
 
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress(kit:Kit):
@@ -680,6 +681,8 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	var kit := Kit.new(art)
 	kit.install(textures,skills)
 	dress(kit)
+	HudDress.apply(self,kit,textures)
+	caption.dress(kit)
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}))
 	local_map.dress(panels.get("local_map",{}))
 	tokens.dress(panels.get("token_shop",{}))
@@ -731,7 +734,9 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 			var skin := preload("bottom_skin.gd").new()
 			link.add_child(skin)
 			menu_skins[key] = skin
-		menu_skins[key].setup(null if key=="nearby" else textures.get("bottom_base"),textures.get(icon),textures.get("cham"))
+		menu_skins[key].setup(null if key=="nearby" or bottom.kit else textures.get("bottom_base"),textures.get(icon),textures.get("cham"))
+		if bottom.kit:
+			menu_skins[key].write(bottom.kit,bottom.CAPTIONS[key])
 		link.text = "" if textures.get(icon) else link.tooltip_text
 		link.flat = textures.get(icon)!=null
 		link.clip_text = true
@@ -774,7 +779,7 @@ func draw_state(data:Dictionary):
 	hit_labels.display(data if hud.visible else {})
 	var town:String = data.get("town","")
 	if town_fit.text!=town:
-		town_fit = Fit.block(hud.font,town,hud.TOWN_ROOM,16)
+		town_fit = Fit.block(hud.font,town,hud.town_room(),16)
 	data.town_fit = town_fit
 	hud.update_state(data)
 

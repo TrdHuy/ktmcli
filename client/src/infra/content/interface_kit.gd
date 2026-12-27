@@ -7,7 +7,7 @@ const Layouts = preload("panel_layouts.gd")
 # Nhóm hình của các màn đã chuyển.
 const GROUPS := ["chung"]
 # Nhóm thay hình cũ theo từng món. Không ai chờ tải: có sẵn trong máy thì dùng, chưa có thì lần mở sau.
-const EXTRAS := ["chan-dung","ky-nang"]
+const EXTRAS := ["chan-dung","hud","ky-nang","hoat-dong"]
 const SCHEMA := "kiemthe.ui.thuymac.v1"
 
 # Tên nhóm -> gói cần có. Rỗng khi chỉ mục thiếu một gói, vì thiếu font hay thiếu hình thì cũng không dùng được.

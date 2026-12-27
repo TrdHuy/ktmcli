@@ -45,6 +45,16 @@ func _ready():
 	reveal.text = "Bản đồ"
 	reveal.hide()
 
+const ART := ["hud/khung_ban_do","chung/nhan_nho"]
+var kit = null
+
+func dress(next):
+	kit = next
+	add_child(kit.panel("hud/khung_ban_do",Rect2(Vector2.ZERO,size).grow(8),0.28))
+	move_child(get_child(-1),1)
+	for button in [fold,reveal]:
+		kit.button(button,"chung/nhan_nho",19)
+
 func toggle():
 	if started>=0 or not visible:
 		return
@@ -154,4 +164,5 @@ func render():
 			if image:
 				var span:Vector2 = image.get_size()*10*SCALE
 				surface.draw_texture_rect(image,Rect2(point-span/2,span),false)
-	surface.draw_rect(Rect2(Vector2.ZERO,size),Color("bc9d69"),false,2)
+	if not kit:
+		surface.draw_rect(Rect2(Vector2.ZERO,size),Color("bc9d69"),false,2)

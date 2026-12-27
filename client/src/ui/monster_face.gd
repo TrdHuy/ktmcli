@@ -7,6 +7,10 @@ func _ready():
 	setup(false)
 	caption(element,Rect2(260,34,100,32),23)
 
+func dress(next):
+	super.dress(next)
+	kit.caption(element,25)
+
 func clear():
 	super.clear()
 	element.text = ""

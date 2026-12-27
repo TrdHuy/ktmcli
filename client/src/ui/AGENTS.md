@@ -42,6 +42,10 @@ Không cần port nào.
 - Chân dung và icon kỹ năng thay theo từng món, thiếu món nào thì món đó giữ hình cũ. `Kit.install()` ghi chân dung mới vào bảng
   `textures` theo đúng `SpriteName`, nên bảng nào cũng cứ tra `textures` như cũ. Icon kỹ năng và hiệu ứng chỉ lấy qua
   `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ, 11 chân dung giải nén lúc mở.
+- Màn chính (KiemTheMobile#315) đổi cùng lúc qua `hud_dress.gd`: `SWAPS` thế các hình vuông cùng vai trò ngay trong bảng `textures`, mảnh nào
+  có thanh, khung hay chữ thì tự khai `ART` và viết `dress(kit)`. Thiếu một món thì cả màn giữ hình cũ. Màn này vẽ mỗi khung hình nên tạo
+  StyleBox và tra hình một lần trong `dress()`, không tạo trong `_draw()`.
+- Thanh máu, nội, thể lực dùng `kit.gauge()` hoặc `kit.filling()`: ruột bị cắt bớt theo mức còn lại, không bóp méo.
 - Bảng mở sau cùng nằm trên cùng, như `CanvasManager` của Unity. Bảng mới phải được `view.gd` báo cho `canvas.gd` bằng
   `add_window()`.
 

@@ -37,6 +37,17 @@ func _ready():
 	details.add_theme_font_size_override("normal_font_size",26)
 	details.bbcode_enabled = true
 
+const ART := ["chung/khung_toi","chung/nut_dong"]
+
+func dress(kit):
+	color = Color.TRANSPARENT
+	add_child(kit.panel("chung/khung_toi",Rect2(Vector2.ZERO,size),0.5))
+	move_child(get_child(-1),0)
+	kit.write(title,kit.TITLE,27,Color("ffdf92"))
+	kit.write(level,kit.TEXT,30,kit.CREAM)
+	kit.write(details,kit.TEXT,31,kit.CREAM)
+	kit.symbol(close,"chung/nut_dong",56)
+
 func dismiss():
 	hide()
 	print("EFFECT_CLOSED")
