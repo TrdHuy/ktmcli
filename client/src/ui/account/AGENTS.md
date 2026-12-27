@@ -31,6 +31,13 @@ Không.
 Hình nền các màn này rất sáng. Chữ đặt trên hình phải có nền tối `plate()` hoặc viền `outline()` trong `controls.gd`, tương
 phản tối thiểu 4,5:1. `scripts/test_login_contrast.gd` tính theo màu, `scripts/login_capture.gd` đo trên ảnh vẽ thật.
 
+## Nhân vật ở màn chọn và tạo
+
+- `role_intro.gd` phát nhân vật. Dữ liệu có `waves` thì giao cho `live_role.gd` (một tấm tranh, shader uốn theo đồng hồ), còn
+  lại thì lật khung như Unity.
+- Chỗ đứng (`stand`, `base`) nằm trong dữ liệu và khớp với nền `role_intro_scene.png` của cùng gói. Đổi nền thì đổi theo.
+- Hình dựng ở repo Sketch, `UI/ThuyMac/nhan-vat-dong`. `scripts/live_role.py` chép vào thư mục ảnh của gói `intro`.
+
 ## Điều cấm
 
 - Không biết phiên: `show_phase()` nhận phase và danh sách do `ui` đưa vào.

@@ -60,6 +60,8 @@ client/src/game/selection.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu
 client/src/game/skill_timing.gd	M7	ktmcore/gameplay	INTEGRATED	docs/migration/core-m3.md · d8387ed | d16c3e17 · native/check_runtime.sh battle	-
 client/src/game/sprite_index.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Scene/GScene_Sprite.cs|Assets/Scripts/FSPlay/KiemVu/Logic/Global/KTGlobal_Sprite.cs
 client/src/game/stage/sprite_trail.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Factory/Pools/KTObjectPoolManager.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTrailRenderer.cs
+client/src/infra/content/live_role.gd	M10	ktmcli/infra	TODO	-	-
+client/src/ui/account/live_role.gd	M10	ktmcli/ui	TODO	-	-
 client/tests/sprite_transform.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockRotation.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/LockZ.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteTransition.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SpriteZoom.cs|Assets/Scripts/FSPlay/KiemVu/Utilities/UnityComponent/SwingSprite.cs
 client/src/game/stage/sprites.gd	M10	ktmcli/game	TODO	-	-
 client/src/game/stage/timers.gd	M10	ktmcli/game	TODO	-	Assets/Scripts/FSPlay/GameEngine/Sprite/GSprite_Timer.cs
@@ -751,6 +753,7 @@ scripts/prefab_fixture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/role_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/settings_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/shop_panel_capture.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_live_role.gd	M10	ktmcli/tests	TODO	-	-
 scripts/window_capture.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_account_notices.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_action_progress.gd	M10	ktmcli/tests	TODO	-	-
