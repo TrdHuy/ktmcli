@@ -1051,6 +1051,11 @@ func after_test():
 	map.window.show_place("Đông Long Hổ Huyễn Cảnh",Vector2i(244,115))
 	await shoot("ban-do")
 	map.dismiss()
+	busy_screen(art)
+	await step(5)
+	await shoot("man-chinh-day")
+	ui.board.reset()
+	ui.hud.strip.refresh([],art,state.margin,state.size.x)
 	var words := {"title":"Bôn Lôi Toàn Long Thương","id":1,"icon":state.skill_icons.values()[0]}
 	ui.auto_panel.open(client.game.desk.options.duplicate(true),{"skills":[words,words.merged({"title":"Thiên Ngoại Lưu Tinh Tuyệt Kỹ Trấn Phái","id":2},true)]})
 	ui.auto_panel.show_choices(ui.auto_panel.slots[0])
@@ -1114,3 +1119,14 @@ func after_test():
 		tab.disabled = true
 	await shoot("luyen-hoa-chua-dat")
 	ui.level_up.hide()
+
+# Màn chính lúc đông nhất: chat ba dòng, hiệu ứng tính bằng ngày, bảng sự kiện bốn dòng.
+func busy_screen(art:Dictionary):
+	var state = client.ui.state
+	var said := "[Hệ thống]: Chiến trường Tống Kim [Dương Châu (Sơ)] đã chính thức bắt đầu."
+	ui.chat.preview.add_line(said).append_text(said)
+	ui.chat.preview.add_line("Tst1: Ở đâu?").append_text("Tst1: Ở đâu?")
+	var icons:Array = state.skill_icons.values()
+	ui.hud.strip.refresh(["29 ngày","12:34","59:30"].map(func(timer): return {"icon":icons[timer.length()],"timer":timer,"id":timer.length()}),art,state.margin,state.size.x)
+	ui.board.accept(50063,{1:20,2:1})
+	ui.board.accept(50061,{1:"Tống Kim Công Báo",2:"Thời gian: <color=#00ff00>42:18</color>",3:["Giết Địch : 3","Bị Giết : 0","Tích Lũy : 225","Hạng Hiện Tại :1"]})

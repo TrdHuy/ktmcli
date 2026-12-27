@@ -4,6 +4,7 @@ const Kit = preload("kit.gd")
 const WIDTH := 52
 const EDGE := 42
 const HEIGHT := 61
+const SPARE := 8                                             # chữ dưới ô đầu rộng hơn ô, chừa chỗ bên trái để không bị cắt
 var row := GridContainer.new()
 var slots := []
 
@@ -14,6 +15,9 @@ func _ready():
 	row.add_theme_constant_override("h_separation",0)
 	row.add_theme_constant_override("v_separation",0)
 	add_child(row)
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_left = SPARE
+	add_theme_stylebox_override("panel",inset)
 	hide()
 
 var kit = null
@@ -59,8 +63,8 @@ func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) ->
 	var fit := floori(room/WIDTH)
 	var lines := 2 if entries.size()>fit else 1
 	row.columns = maxi(fit,ceili(entries.size()/2.0))
-	position = Vector2(margin+342,48 if lines==1 else 0)
-	size = Vector2(room,HEIGHT*lines)
+	position = Vector2(margin+342-SPARE,48 if lines==1 else 0)
+	size = Vector2(room+SPARE,HEIGHT*lines)
 	while slots.size()>entries.size():
 		var slot:Dictionary = slots.pop_back()
 		row.remove_child(slot.box)
@@ -77,7 +81,10 @@ func refresh(entries:Array,textures:Dictionary,margin:float,view_width:float) ->
 			target.effect = effect
 			target.sheet = sheet
 			target.picture.texture = Kit.skill(textures,effect.icon)
-		target.label.text = effect.timer
+		if target.label.text!=effect.timer:
+			target.label.text = effect.timer
+			if kit:
+				target.label.add_theme_font_size_override("font_size",kit.Fit.points(kit.font(kit.TEXT),effect.timer,target.label.size,17,11,false))
 	return added
 
 func hits() -> Array:

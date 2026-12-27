@@ -146,6 +146,9 @@ func write(node:RichTextLabel,face:String,points:int,color:Color):
 func ink_line(line:Dictionary):
 	line.icon.texture = kit.image("chung/sao_vang")
 	line.icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	line.row.custom_minimum_size.y = scroll.size.y/4             # vừa đủ bốn dòng, dòng cuối không bị cắt chân chữ
+	line.text.size.y = scroll.size.y/4
+	line.icon.position.y = (scroll.size.y/4-line.icon.size.y)/2
 	write(line.text,kit.TEXT,32,kit.CREAM)
 
 func apply_images(images:Dictionary):

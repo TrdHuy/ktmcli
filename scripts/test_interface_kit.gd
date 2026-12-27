@@ -523,6 +523,39 @@ func texts(node:Node) -> Array:
 			found.append(child.text)
 	return found
 
+# Ba khung cuộn trên màn chính phải thấy trọn dòng đầu và dòng cuối.
+func check_hud_letters():
+	var kit = Kit.new(whole())
+	var chat := preload("res://src/ui/mini_chat.gd").new()
+	root.add_child(chat)
+	chat.dress(kit)
+	for i in 5:
+		chat.add_line("").text = "Chiến trường"
+	await process_frame
+	await process_frame
+	var tall:float = kit.font(kit.TEXT).get_height(chat.LETTERS)
+	var pitch:float = chat.rows[4].position.y-chat.rows[3].position.y
+	var seen:float = chat.scroll.size.y-(2*pitch+chat.rows[4].size.y)     # âm: phần trên của dòng thứ ba bị cắt
+	check(seen>=-tall*0.15,"chat nhỏ cắt dòng đầu: %.1f, dòng cao %.1f"%[seen,tall])
+	chat.free()
+	var board := preload("res://src/ui/event_board.gd").new()
+	root.add_child(board)
+	board.dress(kit)
+	board.content(["a","b","c","Hạng"])
+	check(board.lines.reduce(func(sum,line): return sum+line.row.custom_minimum_size.y,0.0)<=board.scroll.size.y+0.1,"bảng sự kiện cắt dòng thứ tư")
+	board.free()
+	var strip := Strip.new()
+	root.add_child(strip)
+	strip.dress(kit)
+	strip.refresh([{"icon":[],"timer":"29 ngày"}],{},0,1280)
+	await process_frame
+	await process_frame
+	var label:Label = strip.slots[0].label
+	var points := label.get_theme_font_size("font_size")
+	var wide := label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x
+	check(label.get_global_rect().get_center().x-wide/2>=strip.get_global_rect().position.x and wide<=label.size.x,"thời gian hiệu ứng bị cắt đầu")
+	strip.free()
+
 func check_leftovers():
 	var ui = window(whole())
 	ui.layout(Vector2(root.size))
@@ -1351,6 +1384,7 @@ func run():
 	check_bound_coins()
 	check_medals()
 	check_leftovers()
+	await check_hud_letters()
 	check_colors()
 	var folder := ""
 	for argument in OS.get_cmdline_user_args():
