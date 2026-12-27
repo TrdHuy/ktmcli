@@ -105,7 +105,9 @@ func paint():
 		var key:String = ["hud/nut_doi_muc_tieu" if directional else "hud/nut_muc_tieu_quai","hud/auto_bat" if chosen else "hud/auto_tat"][mini(i,1)]
 		var extent:Vector2 = Vector2.ONE*place[1]*2.15
 		draw_texture_rect(kit.image(key),Rect2(place[0]-extent/2,extent),false)
-		kit.inscribe(self,["Không" if directional else "Quái","Train","PK"][i],place[0]+Vector2(-place[1]*1.2,place[1]*1.08),place[1]*2.4,roundi(place[1]*0.72))
+		var words:PackedStringArray = ["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")
+		for j in words.size():                               # dòng cuối ngang nhau và nằm trên thanh kinh nghiệm
+			kit.inscribe(self,words[j],place[0]+Vector2(-place[1]*1.2,place[1]*(0.76-0.64*(words.size()-1-j))),place[1]*2.4,roundi(place[1]*0.72))
 
 func radial(center:Vector2,radius:float,value:float):
 	if value>=1.0:

@@ -39,7 +39,7 @@ func _draw():
 		draw_texture_rect(picture,Rect2(Vector2.ZERO,size),false,color)
 		if caption:
 			var points := roundi(size.x*0.26)
-			kit.inscribe(self,caption,Vector2(-size.x*0.12,size.y*0.99),size.x*1.24,points,Color(kit.CREAM,color.a))
+			kit.inscribe(self,caption,Vector2(-size.x*0.12,size.y*0.87),size.x*1.24,points,Color(kit.CREAM,color.a))
 	if marked:
 		if dot:
 			draw_texture_rect(dot,Rect2(Vector2(0.68,0)*size,size*0.32),false)

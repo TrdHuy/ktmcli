@@ -391,6 +391,11 @@ func check_main_screen():
 		var held:Color = ui.bottom.lock_move.self_modulate
 		ui.bottom.set_locked(false)
 		check(held!=ui.bottom.lock_move.self_modulate,"khóa di chuyển phải nhìn ra")
+		var tints := []
+		for mode in [5,6]:
+			ui.profile.update_mode(mode,0,ui.hud.textures)
+			tints.append(ui.profile.mode.self_modulate)
+		check(tints[0]!=tints[1],"chế độ PK dùng chung hình phải khác màu")
 		ui.caption.display(Vector2(extent),null,true,false)
 		check(ui.caption.guide.visible and not ui.caption.path.visible,"Tự tìm đường")
 		ui.caption.display(Vector2(extent),null,false,false)
