@@ -294,6 +294,10 @@ func roster_art(path:String,animation:bool=true,cached:Dictionary={}) -> Diction
 				skins[part] = skin
 	if not animation:
 		return {"skins":skins}
+	# Gói mới có nhân vật uốn bằng shader; gói cũ hoặc bản mới bị hỏng thì lật khung như trước.
+	var live := [preload("live_role.gd").read(zip,0),preload("live_role.gd").read(zip,1)]
+	if live[0] and live[1]:
+		return {"clips":live,"sheets":[live[0].image_body,live[1].image_body],"skins":skins}
 	var clips = JSON.parse_string(Buffers.read(zip,"role_intro.json").get_string_from_utf8())
 	if not clips is Array or clips.size()!=2:
 		return {}
