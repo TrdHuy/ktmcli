@@ -4,7 +4,7 @@ extends "role_panel_capture.gd"
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
 	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps",
-	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers","sau-test":"after_test","goc-phai":"corner"}
+	"to-doi":"party","nguoi-choi":"strangers","gia-toc":"clan","bang-hoi":"alliance","theo-doi":"watch","con-lai":"leftovers","sau-test":"after_test","ten-gm":"titled","goc-phai":"corner"}
 
 func run():
 	var panel := option("panel")
@@ -1153,6 +1153,24 @@ func after_test():
 		tab.disabled = true
 	await shoot("luyen-hoa-chua-dat")
 	ui.level_up.hide()
+
+# Câu hỏi, lời mời và khung chat khi người kia là GM: server gắn thẻ màu ngay trong tên (KiemTheMobile#348).
+func titled():
+	client.process_mode = Node.PROCESS_MODE_DISABLED
+	var rows := []
+	var tips := []
+	var trade = load("res://src/infra/network/trade.gd").new()
+	trade.receive("11:7:9:1",9,{7:{2:GM}},rows,tips)
+	load("res://src/infra/network/duel.gd").notify(50034,7,GM,rows,tips)
+	load("res://src/infra/network/guild.gd").new().invitation(50116,"7:%s:5:A"%GM,{6:5,38:1},rows)
+	for i in rows.size():
+		ui.message_box.present(rows[i])
+		await shoot(["giao-dich","thach-dau","bang-hoi"][i])
+		ui.message_box.dismiss()
+	ui.chat.open()
+	ui.chat.append({1:GM,2:"",3:"Chào cả nhà",4:5})
+	ui.chat.whisper(GM)
+	await shoot("nhan-mat")
 
 # Màn chính lúc đông nhất: chat ba dòng, hiệu ứng tính bằng ngày, bảng sự kiện bốn dòng.
 func busy_screen(art:Dictionary):
