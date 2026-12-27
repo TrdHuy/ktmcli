@@ -10,6 +10,8 @@ var opened := false
 var owner := 0
 var hidden := {}
 var recipes := {}
+# Phí riêng của từng công thức: [trang bị nguồn, luyện hóa đồ, thành phẩm] -> bạc. ktmcore chỉ tính phần theo cấp cường hóa.
+var fees := {}
 var stock := {}
 var slots := {}
 var target := -1
@@ -22,6 +24,7 @@ func selection() -> Dictionary:
 func clear():
 	opened = false
 	recipes.clear()
+	fees.clear()
 	stock.clear()
 	remove(EQUIPMENT)
 	hidden.clear()
@@ -91,7 +94,20 @@ func add(id:int,items:Dictionary) -> String:
 	return ""
 
 func quote(items:Dictionary,prices:Dictionary) -> Dictionary:
-	return forge_core.quote(50137,selection(),items,prices,false)
+	var price:Dictionary = forge_core.quote(50137,selection(),items,prices,false)
+	price.money += recipe_fee()
+	return price
+
+func recipe_fee() -> int:
+	var products := options()
+	return fees.get([stock[target][2],stock[recipe][2],products[choice]],0) if choice<products.size() else 0
+
+func learn(row:Dictionary):
+	var source := int(row.SourceEquipID)
+	var book := int(row.RecipeItemID)
+	var product := int(row.ProductEquipID)
+	recipes.get_or_add(source,{}).get_or_add(book,[]).append(product)
+	fees[[source,book,product]] = int(row.get("Fee",0))
 
 func submit(items:Dictionary,prices:Dictionary) -> Dictionary:
 	return forge_core.submit(50137,selection(),items,prices,{})
@@ -138,7 +154,7 @@ func tick(session:Dictionary,items:Dictionary,upgrades:Dictionary,events:Array) 
 			owner = session.get("local_id",0)
 			result.opening = true
 			for row in upgrades.recipes:
-				recipes.get_or_add(int(row.SourceEquipID),{}).get_or_add(int(row.RecipeItemID),[]).append(int(row.ProductEquipID))
+				learn(row)
 			dirty = true
 			result.erase("close")
 	if not opened:

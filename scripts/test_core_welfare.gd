@@ -103,7 +103,7 @@ func verify():
 	assert(not book.snapshot(99999,7.0))
 	for response in [[554,"0:1:-3"],[635,"-101:1"],[638,"-20:1:x"]]:
 		book.receive(response[0],response[1].to_utf8_buffer(),21,d.tips)
-	assert(d.tips.size()==3 and not book.snapshot())
+	assert(d.tips.size()==3 and book.snapshot()=={"updates":[{"kind":553,"refused":1},{"kind":634,"refused":1}],"kind":634} and not book.snapshot())
 	book.receive(850,PackedByteArray([255]),21,d.tips)
 	assert(book.snapshot().empty_month and not book.request({"action":"buy","kind":850},9))
 	book.receive(541,PackedByteArray([255]),21,d.tips)

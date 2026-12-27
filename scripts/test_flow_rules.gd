@@ -55,8 +55,9 @@ func check_login():
 	preload("res://tests/play_refusal.gd").run(root,preload("res://src/infra/network/session.gd"),Drivers.SwitchSession,
 		preload("res://src/flow/client_dialog.gd"),preload("res://src/infra/network/proto.gd"),
 		preload("res://tests/server_switch.gd"),preload("res://tests/social_wire.gd"))
-	preload("res://tests/role_manager.gd").run(root,preload("res://src/infra/network/session.gd"),Drivers.CreationSession,
-		preload("res://src/ui/account/form.gd"),preload("res://src/flow/session_rules.gd"),preload("res://src/infra/network/proto.gd"))
+	await preload("res://tests/role_manager.gd").run(root,preload("res://src/infra/network/session.gd"),Drivers.CreationSession,
+		preload("res://src/ui/account/form.gd"),preload("res://src/flow/session_rules.gd"),preload("res://src/infra/network/proto.gd"),
+		preload("res://src/flow/client_dialog.gd"))
 	var roles = preload("res://src/infra/network/session.gd").new()
 	roles.driver.free()
 	roles.driver = Drivers.CreationSession.new()

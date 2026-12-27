@@ -1509,7 +1509,7 @@ func load_villages() -> bool:
 	failure = ""
 	failure_title = ""
 	if villages.is_empty():
-		gate.village_error = "Không thể tải dữ liệu danh sách tân thủ thôn. Hãy thử lại lần nữa."
+		gate.keep("Không thể tải dữ liệu danh sách tân thủ thôn. Hãy thử lại lần nữa.")
 	return not villages.is_empty()
 
 func create_role(data:Dictionary) -> bool:
@@ -1520,7 +1520,10 @@ func create_role(data:Dictionary) -> bool:
 	var result := Wire.text(await request(102,body))
 	failure = Creation.error(result)
 	if not result.is_empty() and not failure.is_empty():
-		gate.reject(failure,"Lỗi thao tác")
+		if Creation.can_retry(result):
+			gate.keep(failure,"Lỗi thao tác")
+		else:
+			gate.reject(failure,"Lỗi thao tác")
 	if not failure.is_empty() or not receive_roster(result):
 		return false
 	role_id = int(roster.back().id)

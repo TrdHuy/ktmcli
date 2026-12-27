@@ -155,7 +155,8 @@ func update(online:bool,seconds:int,step:int,hint:bool):
 		if hint:
 			note += " Nhấn [color=yellow]Nhận[/color] để nhận phần thưởng mốc hiện tại."
 	else:
-		note = "Bạn đã đăng nhập liên tiếp [color=green]%d ngày[/color]."%seconds
+		# Máy chủ gửi số ngày thật cộng 1, điều kiện mở nút Nhận dựa vào số đó (KiemTheMobile#353).
+		note = "Bạn đã đăng nhập liên tiếp [color=green]%d ngày[/color]."%maxi(seconds-1,0)
 		if hint:
 			note += "Ấn [color=green]Nhận[/color] để nhận quà."
 	footer.text = "[center]"+(window.kit.on_paper(note) if window and window.kit else note)+"[/center]"

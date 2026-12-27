@@ -7,9 +7,13 @@ var replied := 0
 var rows := []
 var hint_steps := {}
 var pending := {}
+# Máy chủ từ chối trao quà (túi thiếu ô trống...): báo cho bảng mở lại nút Nhận.
+var refused := {}
 var roll := {}
 var page := {}
 var received_ms := 0
+# Số ngày đăng nhập liên tiếp lúc mở bảng.
+var days := 0
 var monthly = preload("monthly.gd").new()
 
 func clear():
@@ -22,6 +26,7 @@ func clear():
 	page = {}
 	rows = []
 	pending = {}
+	refused = {}
 
 func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 	if roll:
@@ -41,8 +46,18 @@ func snapshot(now:int=Time.get_ticks_msec(),delta:float=-1.0) -> Dictionary:
 				row.goods = roll.goods
 		roll = {}
 		refresh()
+	if not pending:
+		return take_refusal()
 	var value := pending
 	pending = {}
+	return value
+
+func refuse(id:=0):
+	refused = {"kind":category,"refused":id}
+
+func take_refusal() -> Dictionary:
+	var value := refused
+	refused = {}
 	return value
 
 func request(intent:Dictionary,role:int) -> Array:
@@ -125,6 +140,8 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 			var messages := {-101:"Cấp độ của bạn chưa đủ để nhận quà phúc lợi này.",-103:"Bạn đã nhận quà ở mốc này rồi, không thể nhận thêm.",-2:"Bạn đã nhận thưởng mốc này rồi!",-3:"Có lỗi khi nhận thưởng!"}
 			if messages.has(result):
 				tips.append(messages[result])
+			if result not in [-2,-103]:                      # hai mã này là đã nhận rồi, nút Nhận khóa luôn
+				refuse(values[1].to_int())
 			return
 		hint_steps.erase(values[1].to_int())
 		for row in rows:
@@ -136,6 +153,13 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 	pending = {"kind":category,"rows":rows.duplicate(true),"hint":not hint_steps.is_empty(),
 		"record":level if category==634 else page.get(4,0),"open":category==634 or page.get(3,false),"refresh":code==category}
 
+# Nhận quà không đổi số ngày. Máy chủ bản cũ trả lời bằng số thật, còn lúc mở bảng gửi số thật cộng 1, nên giữ số lúc mở bảng.
+func steady(reply:String) -> String:
+	var fields := reply.split(":")
+	if category==543 and fields.size()==5:
+		fields[3] = str(days)
+	return ":".join(fields)
+
 func daily(code:int,body:PackedByteArray,now:int):
 	if code==category:
 		var online := code==541
@@ -143,6 +167,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 		if not data:
 			return
 		page = data
+		days = data[4]
 		received_ms = now
 		rows = []
 		roll = {}
@@ -165,8 +190,11 @@ func daily(code:int,body:PackedByteArray,now:int):
 				rows.append({"id":id,"threshold":threshold,"goods":"|".join(labels),"state":0})
 		refresh()
 	elif code==category+1 and page and not roll:
-		var fields := body.get_string_from_utf8().split(":")
-		if fields.size()!=5 or fields[1]!="1" or not fields[2].is_valid_int() or not fields[3].is_valid_int():
+		var fields := steady(body.get_string_from_utf8()).split(":")
+		if fields.size()==5 and fields[1]!="1":
+			refuse()
+			return
+		if fields.size()!=5 or not fields[2].is_valid_int() or not fields[3].is_valid_int():
 			return
 		var goods := fields[4].split(",")
 		if goods.size()<2 or not goods[0].is_valid_int() or not goods[1].is_valid_int():

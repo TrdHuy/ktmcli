@@ -109,6 +109,37 @@ func check_welfare(scene,driver):
 		await scene.act(panel.events.pop_front())
 		var payload := "7" if category in [541,543] else "7:1"
 		assert(driver.sent.pop_front()==[category+1,payload.to_utf8_buffer()])
+	# Túi thiếu ô trống: máy chủ từ chối, nút Nhận sáng lại và bấm được ngay (KiemTheMobile#352).
+	# Thưởng cấp: máy chủ mới trả 5, bản cũ trả -101.
+	for refusal in [[541,"7:-1:0:301:"],[543,"7:-1:0:2:37,1"],[553,"7:1:-3"],[634,"5:1"],[634,"-101:1"]]:
+		panel.choose(refusal[0])
+		var button:Button = panel.milestones.cards[0].claim if refusal[0] in [553,634] else panel.claim
+		assert(button.disabled)
+		driver.ingest(Frames.frame(refusal[0]+1,refusal[1].to_utf8_buffer()))
+		panel.receive(driver.welfare.snapshot(),{"37":{"Name":"Test"}})
+		assert(not button.disabled and not driver.welfare.snapshot())
+		button.pressed.emit()
+		await scene.act(panel.events.pop_front())
+		assert(button.disabled and driver.sent.pop_front()[0]==refusal[0]+1 and panel.events.is_empty())
+	# Đã nhận rồi thì nút khóa luôn.
+	for reply in [[554,"7:1:-2"],[635,"-103:1"]]:
+		driver.ingest(Frames.frame(reply[0],reply[1].to_utf8_buffer()))
+		assert(not driver.welfare.snapshot() and panel.award_pages[reply[0]-1].cards[0].claim.disabled)
+	# Số ngày hiện ra là số thật, giữ nguyên sau khi nhận dù máy chủ trả lời số thật (bản cũ, có thể quá 7) hay số cộng 1 (KiemTheMobile#353).
+	var weekly = panel.daily_pages[543]
+	for days in [1,2,12]:
+		assert(weekly.footer.get_parsed_text().contains("liên tiếp 1 ngày"))
+		driver.welfare.tabs[543].receive(543,Codec.encode("seven_days_login",{1:[{1:rewards,2:14,3:1}],3:true,4:2}),12,[],1000)
+		panel.receive(driver.welfare.snapshot(1000,0.0),{"37":{"Name":"Test"}})
+		assert(not panel.claims[543].disabled)
+		driver.ingest(Frames.frame(544,("7:1:1:%d:37,1"%days).to_utf8_buffer()))
+		panel.receive(driver.welfare.snapshot(1000,0.0),{"37":{"Name":"Test"}})
+		assert(panel.views[543].rolling)
+		panel.receive(driver.welfare.snapshot(1000,7.1),{"37":{"Name":"Test"}})
+		assert(not panel.views[543].rolling and panel.claims[543].disabled and weekly.footer.get_parsed_text().contains("liên tiếp 1 ngày"))
+	driver.ingest(Frames.frame(542,"7:1:1:301:37,1".to_utf8_buffer()))
+	panel.receive(driver.welfare.snapshot(),{"37":{"Name":"Test"}})
+	assert(panel.views[541].rolling and panel.claims[541].disabled)
 	panel.choose(850)
 	panel.buy.pressed.emit()
 	await scene.act(panel.events.pop_front())
@@ -120,6 +151,20 @@ func check_welfare(scene,driver):
 	panel.claim.pressed.emit()
 	await scene.act(panel.events.pop_front())
 	assert(driver.sent.pop_front()==[851,"7:1".to_utf8_buffer()])
+	assert(panel.claim.disabled)
+	driver.ingest(Frames.frame(851,"7:5:1".to_utf8_buffer()))
+	panel.receive(driver.welfare.snapshot(),{"37":{"Name":"Test"}})
+	assert(panel.claim.visible and not panel.claim.disabled)
+	panel.claim.pressed.emit()
+	await scene.act(panel.events.pop_front())
+	assert(driver.sent.pop_front()==[851,"7:1".to_utf8_buffer()])
+	# Ưu đãi nạp: nút không khóa khi bấm nên bị từ chối vẫn bấm lại được.
+	panel.choose(637)
+	driver.ingest(Frames.frame(638,"-20:1:0".to_utf8_buffer()))
+	assert(not driver.welfare.snapshot() and not panel.bonus_pages[1].cards[0].claim.disabled)
+	panel.bonus_pages[1].cards[0].claim.pressed.emit()
+	await scene.act(panel.events.pop_front())
+	assert(driver.sent.pop_front()==[638,"7:1:-1".to_utf8_buffer()])
 	panel.dismiss()
 	await scene.act(panel.events.pop_front())
 	assert(not progress.visible and not driver.welfare.tabs and not driver.sent)

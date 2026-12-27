@@ -213,6 +213,15 @@ func claim_reward(code:int):
 		return
 	claim.disabled = true
 
+# Máy chủ từ chối trao quà: quà còn nguyên nên mở lại nút Nhận.
+func reopen(code:int,id:int):
+	if award_pages.has(code):
+		for card in award_pages[code].cards:
+			if card.id==id:
+				card.claim.disabled = card.state!=1
+	elif views.has(code):
+		claims[code].disabled = views[code].get("rolling",false) or not views[code].rows.any(func(row): return row.state==1)
+
 func layout(view:Vector2):
 	if window:
 		panel.position = Vector2.ZERO
@@ -478,6 +487,9 @@ func receive(view:Dictionary,definitions:Dictionary,images:Dictionary={},atlas:D
 			receive(update,definitions,images,atlas)
 		return
 	if not started.has(view.kind):
+		return
+	if view.has("refused"):
+		reopen(view.kind,view.refused)
 		return
 	items = definitions
 	icons = images
