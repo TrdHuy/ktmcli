@@ -36,7 +36,32 @@ func _ready():
 		add_child(separator)
 		rules.append(separator)
 
+# Theo thứ tự của ICONS.
+const PICTURES := ["hud/pk_luyen_cong","hud/pk_to_doi","hud/pk_bang_hoi","hud/pk_do_sat","hud/pk_thien_ac","hud/pk_server","hud/pk_server"]
+const ART := PICTURES+["chung/khung_menu","chung/duong_ke","chung/nut_phu","chung/nut_khoa"]
+const SERVER := Color(1,0.7,0.45)                              # "Server" và chế độ bản đồ tự đặt (5) dùng chung hình
+var kit = null
+
+func dress(next):
+	kit = next
+	add_theme_stylebox_override("panel",kit.box("chung/khung_menu",0.4))
+	for child in get_children():
+		if child is Label:
+			kit.caption(child,23,Color("ffdf92"),kit.TITLE)
+		elif child is Button and child not in options:
+			kit.button(child,"chung/nut_phu",22,kit.INK)
+	for i in options.size():
+		var option:Button = options[i]
+		kit.symbol(option,PICTURES[OPTIONS.keys()[i]],30)
+		kit.write(option,kit.TITLE,22,kit.CREAM)
+		option.text = OPTIONS.values()[i]
+		option.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	for separator in rules:
+		separator.texture = kit.image("chung/duong_ke")
+
 func skin(textures:Dictionary):
+	if kit:
+		return
 	if background==textures.get("Background_bg_thongtin"):
 		return
 	background = textures.get("Background_bg_thongtin")

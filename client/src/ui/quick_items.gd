@@ -25,6 +25,24 @@ func _ready():
 	hidden.connect(reset)
 	set_process(false)
 
+const Kit = preload("kit.gd")
+const ART := Kit.RIMS+["chung/nut_cong"]
+var kit = null
+var marks := []                                              # dấu cộng của ô còn trống
+
+func dress(next):
+	kit = next
+	var rims := Kit.RIMS.map(func(key): return kit.box(key,0.3))
+	for box in bar.get_children():
+		box.rims = rims
+		box.text = ""
+		box.add_theme_font_override("font",kit.font(kit.TEXT))
+		for state in kit.STATES+["disabled"]:
+			box.add_theme_stylebox_override(state,rims[0])
+		var mark:TextureRect = kit.picture("chung/nut_cong",Rect2(17,17,30,30))
+		box.add_child(mark)
+		marks.append(mark)
+
 func layout(view:Vector2):
 	size = view
 	bar.position = view-Vector2(78,196)
@@ -71,7 +89,9 @@ func display(data:Dictionary,textures:Dictionary):
 			button.display(item,textures,item.flash)
 			button.tooltip_text = item.name
 			# An empty slot shows the pattern of its frame, as in the reference.
-			if item.id<=0 and not button.frames:
+			if kit:
+				marks[i].visible = item.id<=0
+			elif item.id<=0 and not button.frames:
 				button.text = "+"
 	if data.has("options"):
 		selecting = data.slot

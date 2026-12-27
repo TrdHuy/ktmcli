@@ -20,6 +20,10 @@ func _ready():
 		avatar.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	avatar.button_down.connect(func(): pressed_source = source)
 
+func dress(next):
+	super.dress(next)
+	kit.caption(school,29)
+
 func clear():
 	super.clear()
 	source = {}

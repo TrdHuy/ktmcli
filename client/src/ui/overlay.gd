@@ -23,42 +23,85 @@ func update_state(data:Dictionary):
 	skill_bar.refresh(data,textures,get_viewport_rect().size,Time.get_ticks_msec())
 	queue_redraw()
 
+# Hình cũ kéo giãn -> món có lề của bộ Thủy Mặc.
+const PLATES := {"Background_name":"hud/bien_ten","Background_TheLuc":"hud/thanh_khung","ExpBar":"hud/thanh_khung","town":"hud/bien_ban_do"}
+const FILLS := {"Background_HP":"hud/ruot_mau","Background_MP":"hud/ruot_noi","Background_Physical":"hud/ruot_the","ExpBar_Thumb":"hud/ruot_exp"}
+const ART := ["hud/bien_ten","hud/thanh_khung","hud/bien_ban_do","hud/ruot_mau","hud/ruot_noi","hud/ruot_the","hud/ruot_exp"]
+var kit = null
+var skins := {}
+var zoom := 1.0                                              # cỡ chữ so với font cũ
+
+func dress(next):
+	kit = next
+	font = kit.font(kit.TEXT)
+	zoom = 1.2
+	for key in PLATES:
+		skins[key] = kit.box(PLATES[key])
+	for key in FILLS:
+		skins[key] = kit.filling(FILLS[key],136)
+
 var font := ThemeDB.fallback_font
 const GOLD := Color("ffdf92")
 const INK := Color("14191ce8")
 const TOWN_ROOM := Vector2(136,37)
+func town_room() -> Vector2:                                  # biển mới có viền nên chữ hẹp hơn
+	return Vector2(112,34) if kit else TOWN_ROOM
 
 func label(s:String,p:Vector2,sz:int,c:Color=Color.WHITE):
 	var at := (p-Vector2(300,0)).round()
+	sz = roundi(sz*zoom)
 	draw_string_outline(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,5,Color("16120f"))
 	draw_string(font,at,s,HORIZONTAL_ALIGNMENT_CENTER,600,sz,c)
 
-# view.gd measures the name for TOWN_ROOM and sends the result as town_fit.
+# view.gd measures the name for town_room() and sends the result as town_fit.
 func draw_town(corner:Vector2,town:String):
 	var fitted:Dictionary = state.get("town_fit",{"points":16,"height":font.get_height(16)})
-	draw_multiline_string(font,corner+Vector2(0,(TOWN_ROOM.y-fitted.height)/2+font.get_ascent(fitted.points)),town,
-		HORIZONTAL_ALIGNMENT_CENTER,TOWN_ROOM.x,fitted.points,-1,GOLD)
+	var room := town_room()
+	draw_multiline_string(font,corner+Vector2(0,(room.y-fitted.height)/2+font.get_ascent(fitted.points)),town,
+		HORIZONTAL_ALIGNMENT_CENTER,room.x,fitted.points,-1,GOLD)
 
 func sprite(key:String,p:Vector2,diameter:float,alpha:=1.0):
 	draw_texture_rect(textures[key],Rect2(p-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false,Color(1,1,1,alpha))
+
+func draw_header(box:Rect2):
+	if kit:
+		draw_style_box(skins.town,box)
+	else:
+		draw_rect(box,INK)
 
 func disc(p:Vector2,r:float):
 	draw_circle(p,r,INK,true,-1,true)
 	draw_arc(p,r,0,TAU,96,GOLD,2,true)
 
 func plate(key:String,box:Rect2,fallback:Color):
-	if textures.has(key):
+	if kit:
+		draw_style_box(skins[key],box)
+	elif textures.has(key):
 		draw_texture_rect(textures[key],box,false)
 	else:
 		draw_rect(box,fallback)
 
+# Một thanh đang đầy value phần. inset là viền của thanh cũ, thanh mới tự chừa viền.
+func gauge(frame:String,fill:String,box:Rect2,inset:float,value:float,color:Color):
+	plate(frame,box,INK)
+	if not kit:
+		box = box.grow(-inset)
+	elif skins[fill].full!=box.size.x:
+		skins[fill].full = box.size.x
+	box.size.x *= value
+	if box.has_area():
+		plate(fill,box,color)
+
 func draw_role(title:String,view:Vector2,pad_margin:float):
 	draw_set_transform(Vector2(pad_margin,0))
 	var face:Vector2 = meters.FACE.get_center()
-	sprite("Avarta_Class",face,123.33)
+	if not kit:
+		sprite("Avarta_Class",face,123.33)
 	var avatar:String = state.get("portrait","Male_1")
 	if textures.has(avatar):
-		sprite(avatar,face,meters.FACE.size.x)
+		sprite(avatar,face,92.0 if kit else meters.FACE.size.x)
+	if kit:
+		draw_texture_rect(textures.Avarta_Class,kit.around("hud/khung_chan_dung",face,92),false)
 	plate("Background_name",Rect2(3,131.33,138,29.33),INK)
 	label(title,Vector2(72,152),16,GOLD)
 	sprite("Background_Level",Vector2(164,128.67),45.33)
@@ -68,18 +111,12 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 		sprite(element,Vector2(150.67,28.67),33.33)
 	for j in (3 if meters.connected else 2):
 		var y := 42+27*j
-		plate("Background_TheLuc",Rect2(202,y,136,20),INK)
-		if meters.bars[j]>0:
-			plate(meters.FILLS[j],Rect2(205,y+3,130*meters.bars[j],14),meters.COLORS[j])
+		gauge("Background_TheLuc",meters.FILLS[j],Rect2(202,y,136,20),3,meters.bars[j],meters.COLORS[j])
 		if meters.connected:
 			label(meters.labels[j],Vector2(270,y+15),14)
 	draw_set_transform(Vector2.ZERO)
 	if meters.connected:
-		var exp_bar := Rect2(0,view.y-10,view.x,6.67)
-		plate("ExpBar",exp_bar,INK)
-		exp_bar.size.x *= meters.bars[3]
-		if exp_bar.has_area():
-			plate("ExpBar_Thumb",exp_bar,GOLD)
+		gauge("ExpBar","ExpBar_Thumb",Rect2(0,view.y-10,view.x,6.67),0,meters.bars[3],GOLD)
 
 func _draw():
 	if state.is_empty():
@@ -97,10 +134,10 @@ func _draw():
 	var compact:bool = meters.connected and not trial.actors
 	var map_center := middle+Vector2(71 if compact else 0,state.get("radar_shift",0.0))
 	if compact:
-		draw_rect(Rect2(map_center+Vector2(-70,16),Vector2(140,68)),INK)
-		draw_town(map_center+Vector2(-68,18),town_name)
+		draw_header(Rect2(map_center+Vector2(-70,16),Vector2(140,68)))
+		draw_town(map_center+Vector2(-town_room().x/2,18+TOWN_ROOM.y-town_room().y),town_name)
 	else:
-		draw_rect(Rect2(middle+Vector2(-119,16),Vector2(238,68)),INK)
+		draw_header(Rect2(middle+Vector2(-119,16),Vector2(238,68)))
 		label(town_name if not trial.actors else "Đo %d · %d/3"%[trial.actors,trial.window],middle+Vector2(0,45),22,GOLD)
 	label("%d,%d"%[int(hero.x/20),int(hero.y/20)],map_center+Vector2(0,71),17)
 	if state.get("radar_debug",""):

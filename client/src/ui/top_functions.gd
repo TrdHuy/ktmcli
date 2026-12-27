@@ -67,7 +67,23 @@ func set_art(texture:Texture2D):
 	if buttons:
 		paint()
 
+# Cùng thứ tự với LABELS.
+const PICTURES := ["hud/cn_cua_hang","hud/cn_quay_so","hud/cn_nap_dau","hud/cn_phuc_loi","hud/cn_hoat_dong","hud/cn_xep_hang","hud/cn_chuc_phuc"]
+const TITLES := ["Cửa hàng","Quay sò","Quà nạp đầu","Phúc lợi","Hoạt động","Xếp hạng","Chúc phúc"]
+const ART := PICTURES+["hud/nut_mo_rong","chung/nut_mui_ten_xuong","chung/cham_do"]
+var kit = null
+
+func dress(next):
+	kit = next
+	for i in buttons.size():
+		buttons[i].kit = kit
+		buttons[i].set_art(kit.image(PICTURES[i]),kit.image("chung/cham_do"),TITLES[i],LABELS[i])
+	kit.symbol(fold,"hud/nut_mo_rong",60)
+	kit.symbol(unfold,"chung/nut_mui_ten_xuong",60)
+
 func paint():
+	if kit:
+		return
 	var indicator := region(7,32) if sheet else null
 	for i in buttons.size():
 		buttons[i].set_art(region(i,110) if sheet else null,indicator,CAPTIONS[i],LABELS[i])

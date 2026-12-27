@@ -10,6 +10,7 @@ const TITLE := "font/ChiTangBong-Title"                      # tiêu đề, nút
 const TEXT := "font/ChiTangBong-Text"                        # nội dung, số
 const INK := Color("23282d")                                 # chữ trên giấy
 const CREAM := Color("f6e7c1")                               # chữ trên nền mực và nút màu
+const EDGE := Color("14191c")                                # viền chữ trên cảnh game
 const ACCENT := Color("a02a25")                              # chữ cần chú ý trên giấy
 const PAPER := Color("e2d2c1")                               # chỗ sẫm nhất của giấy có chữ, để tính tương phản
 const CONTRAST := 4.5
@@ -18,6 +19,9 @@ const EMBER := Color("a03a00")                              # chữ cam trên gi
 # Ô vật phẩm theo phẩm chất: món thường, rồi trang bị xanh lá, lam, tím, từ cam trở lên.
 const RIMS := ["chung/o_thuong","chung/o_tot","chung/o_hiem","chung/o_tran_quy","chung/o_tuyet_pham"]
 const PLATE_ENDS := 146.0/52                                 # hoa văn hai đầu biển so với chiều cao, chữ không đè lên
+# Lỗ của khung tròn: đường kính theo bề ngang hình, rồi tâm theo hai cạnh hình.
+const HOLES := {"hud/khung_chan_dung":Vector3(0.7,0.506,0.492),"hud/khung_muc_tieu":Vector3(0.69,0.498,0.522),
+	"hud/vong_ky_nang":Vector3(0.84,0.497,0.508),"hud/vong_dang_chon":Vector3(0.71,0.503,0.512)}
 const STATES := ["normal","hover","pressed","hover_pressed"]
 
 const COINS := {"token_Icon_Bac":"chung/bac","token_Icon_BacKhoa":"chung/bac","token_Icon_Gold":"chung/dong","token_Icon_GoldKhoa":"chung/dong"}
@@ -106,6 +110,24 @@ func coins() -> Dictionary:
 		result[key] = image(COINS[key])
 	return result
 
+# Ruột của một thanh, nằm lọt trong viền của thanh. full là bề ngang của cả thanh.
+func filling(key:String,full:float,flipped:=false) -> StyleBox:
+	var result := box(key)
+	result.glow = [-16,-15,-16,-15]
+	result.full = full
+	result.flipped = flipped
+	return result
+
+func gauge(bar:ProgressBar,frame:String,key:String):
+	bar.add_theme_stylebox_override("background",box(frame))
+	bar.add_theme_stylebox_override("fill",filling(key,bar.size.x,bar.fill_mode==ProgressBar.FILL_END_TO_BEGIN))
+
+# Chỗ của khung tròn để lỗ của nó vừa khít một đĩa hình tâm center, đường kính diameter.
+func around(key:String,center:Vector2,diameter:float) -> Rect2:
+	var hole:Vector3 = HOLES[key]
+	var extent:Vector2 = image(key).get_size()*diameter/(image(key).get_width()*hole.x)
+	return Rect2(center-extent*Vector2(hole.y,hole.z),extent)
+
 # Một Panel chỉ để nhìn, không nhận chạm.
 func panel(key:String,area:Rect2,ratio:=0.0) -> Panel:
 	var node := Panel.new()
@@ -189,6 +211,21 @@ func write(node:Control,key:String,points:int,color:=INK):
 	node.add_theme_font_override("normal_font" if rich else "font",font(key))
 	node.add_theme_font_size_override("normal_font_size" if rich else "font_size",points)
 	node.add_theme_color_override("default_color" if rich else "font_color",color)
+
+# Chữ sáng viền tối nằm trên cảnh game hoặc trên hình. Dòng của font này cao hơn font cũ nên nới ô đều trên dưới, chữ không lệch.
+func caption(label:Label,points:int,color:=CREAM,key:=TEXT):
+	write(label,key,points,color)
+	label.add_theme_constant_override("outline_size",6)
+	label.add_theme_color_override("font_outline_color",EDGE)
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var extra := maxf(0,font(key).get_height(points)-label.size.y)
+	label.position.y -= extra/2+points*0.1                   # chữ của font này nằm thấp hơn giữa dòng
+	label.size.y += extra
+
+# Như caption() cho chỗ tự vẽ: một dòng chữ giữa bề ngang width, chân chữ ở left.y.
+func inscribe(canvas:CanvasItem,text:String,left:Vector2,width:float,points:int,color:=CREAM):
+	canvas.draw_string_outline(font(TITLE),left,text,HORIZONTAL_ALIGNMENT_CENTER,width,points,maxi(3,points/4),EDGE)
+	canvas.draw_string(font(TITLE),left,text,HORIZONTAL_ALIGNMENT_CENTER,width,points,color)
 
 # Nút có chữ. Co và sáng khi nhấn do button_audio.gd lo cho mọi nút, bị khóa thì đổi sang hình xám.
 func button(node:Button,key:String,points:int,color:=CREAM):

@@ -63,6 +63,25 @@ func layout(view:Vector2,margin:=0.0):
 	scale = Vector2.ONE*minf(available/width,minf(view.x/2230.0,view.y/1080.0))
 	position = Vector2(right-width*scale.x,123)
 
+const ART := ["hud/khung_muc_tieu","hud/bien_ten","hud/thanh_khung","hud/khung_quai","hud/ruot_mau"]
+var kit = null
+
+func dress(next):
+	kit = next
+	var player := points==26
+	border.texture = kit.image("hud/khung_muc_tieu")
+	border.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var disc := border.size.x*0.7
+	icon.size = Vector2.ONE*disc
+	icon.position = border.position+border.size*Vector2(0.498,0.521)-icon.size/2
+	add_child(kit.panel("hud/bien_ten",strip.get_rect().grow_individual(8,2,0,2)))
+	move_child(get_child(-1),0)
+	kit.gauge(bar,"hud/thanh_khung" if player else "hud/khung_quai","hud/ruot_mau")
+	points += 3
+	for label in [level,title]:
+		kit.caption(label,points)
+	kit.caption(health,29 if player else 25)
+
 func style(key:String,tint:Color) -> StyleBox:
 	if art.has(key):
 		var image := StyleBoxTexture.new()
@@ -74,6 +93,8 @@ func style(key:String,tint:Color) -> StyleBox:
 
 func decorate(textures:Dictionary):
 	art = textures
+	if kit:
+		return
 	strip.texture = textures.get("Background_name")
 	border.texture = textures.get("Avarta_ClassKhac")
 	bar.add_theme_stylebox_override("background",style("Background_TheLuc",Color("14191ce8")))

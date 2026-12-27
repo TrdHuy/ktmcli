@@ -28,9 +28,8 @@ Không.
 - Bộ hình giao diện (`regions/ui.json`, KiemTheMobile#315) là phần không bắt buộc: `updater.gd` tải cùng lúc với bước đọc cấu hình,
   chờ thêm tối đa `KIT_PATIENCE_MS`. Thiếu, hỏng hoặc quá hạn thì `visuals.kit` rỗng và ui dùng giao diện cũ. Màn mới cần nhóm
   hình khác thì thêm tên nhóm vào `GROUPS` của `interface_kit.gd`.
-- Nhóm trong `EXTRAS` (`chan-dung`, `ky-nang`) thay hình cũ theo từng món nên không ai chờ: tải nối sau `GROUPS`, có sẵn trong
-  máy lúc mở nội dung thì dùng, tải xong muộn hơn thì lần mở sau dùng. `hoat-dong` cũng ở đây: màn cần nó giữ giao diện cũ tới
-  khi có. Hỏng hay thiếu một nhóm không ảnh hưởng nhóm khác.
+- Nhóm trong `EXTRAS` không ai chờ: tải nối sau `GROUPS`, có sẵn trong máy lúc mở nội dung thì dùng, tải xong muộn hơn thì
+  lần mở sau dùng. Màn cần nhóm chưa có thì giữ giao diện cũ. Hỏng hay thiếu một nhóm không ảnh hưởng nhóm khác.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
 ## Điều cấm

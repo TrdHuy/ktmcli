@@ -75,6 +75,40 @@ func icon(row:Dictionary,center:Vector2,width:float):
 	if picture:
 		draw_texture_rect(picture,Rect2(center-Vector2.ONE*width/2,Vector2.ONE*width),false)
 
+const ART := ["hud/vong_ky_nang","hud/vong_dang_chon","hud/nen_ky_nang_trong","hud/auto_bat","hud/auto_tat","hud/nut_muc_tieu_quai","hud/nut_doi_muc_tieu"]
+var kit = null
+
+func dress(next):
+	kit = next
+
+# Đĩa icon, lớp hồi chiêu rồi tới vòng khung. shade: phần còn phải chờ, 0 là dùng được.
+func slot(row:Dictionary,center:Vector2,diameter:float,shade:=0.0,active:=false):
+	if Kit.skill(textures,row.get("icon",[])):
+		icon(row,center,diameter)
+	else:
+		draw_texture_rect(kit.image("hud/nen_ky_nang_trong"),Rect2(center-Vector2.ONE*diameter/2,Vector2.ONE*diameter),false)
+	radial(center,diameter/2,shade)
+	var ring := "hud/vong_dang_chon" if active else "hud/vong_ky_nang"
+	draw_texture_rect(kit.image(ring),kit.around(ring,center,diameter),false,Color(1,1,1,0.8+0.2*sin(clock/300.0)) if active else Color.WHITE)
+
+func paint():
+	for i in keys.size():
+		var center:Vector2 = cells[i][0]
+		var state:Dictionary = cooldowns.get(i,{"remaining":0,"done":-1})
+		slot(keys[i],center,124.0 if i==0 else 65.0,state.remaining)
+		if state.done>=0 and textures.has("skill_bar"):
+			tile(9+int((clock-state.done)*15/500.0),center,136.0 if i==0 else 72.0)
+	slot(aura,cells[keys.size()][0],62,0,aura_since>=0)
+	for i in 3:
+		var place:Array = cells[keys.size()+1+i]
+		var chosen:bool = mode==keys.size()+1+i
+		var key:String = ["hud/nut_doi_muc_tieu" if directional else "hud/nut_muc_tieu_quai","hud/auto_bat" if chosen else "hud/auto_tat"][mini(i,1)]
+		var extent:Vector2 = Vector2.ONE*place[1]*2.15
+		draw_texture_rect(kit.image(key),Rect2(place[0]-extent/2,extent),false)
+		var words:PackedStringArray = ["Không" if directional else "Quái","Auto\nTrain","Auto\nPK"][i].split("\n")
+		for j in words.size():                               # dòng cuối ngang nhau và nằm trên thanh kinh nghiệm
+			kit.inscribe(self,words[j],place[0]+Vector2(-place[1]*1.2,place[1]*(0.76-0.64*(words.size()-1-j))),place[1]*2.4,roundi(place[1]*0.72))
+
 func radial(center:Vector2,radius:float,value:float):
 	if value>=1.0:
 		draw_circle(center,radius,Color(0,0,0,0.7647))
@@ -88,6 +122,8 @@ func radial(center:Vector2,radius:float,value:float):
 func _draw():
 	if not cells:
 		return
+	if kit:
+		return paint()
 	for i in keys.size():
 		var center:Vector2 = cells[i][0]
 		var width := 136.0 if i==0 else 72.0

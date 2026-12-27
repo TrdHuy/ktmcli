@@ -76,13 +76,34 @@ func _ready():
 	add_child(path)
 	add_child(fight)
 
+const ART := ["chung/dau_muc","hoat-dong/tu_tim_duong"]
+var guide:Control                                            # thay chữ động "Tự tìm đường" khi có bộ Thủy Mặc
+
+func dress(kit):
+	if guide or not kit.ready(ART):
+		return
+	guide = kit.panel("chung/dau_muc",Rect2(0,0,430,70))
+	guide.add_child(kit.picture("hoat-dong/tu_tim_duong",Rect2(28,-16,78,98)))
+	var label := Label.new()
+	label.text = "Tự tìm đường"
+	guide.add_child(kit.place(label,Rect2(112,0,300,70)))
+	kit.caption(label,42,kit.CREAM,kit.TITLE)
+	guide.hide()
+	add_child(guide)
+	size = Vector2.ZERO
+
 func display(view:Vector2,sheet:Texture2D,finding:bool,fighting:bool):
 	if view!=size:
 		size = view
 		var ratio := minf(view.x/REFERENCE.x,view.y/REFERENCE.y)
 		path.layout(view,ratio)
 		fight.layout(view,ratio)
+		if guide:
+			guide.scale = Vector2.ONE*ratio
+			guide.position = Vector2(view.x/2,view.y-271.75*ratio)-guide.size*ratio/2
 	if sheet and sheet.get_size()!=SHEET:
 		sheet = null
-	path.toggle(sheet,finding)
+	if guide:
+		guide.visible = finding
+	path.toggle(sheet,finding and not guide)
 	fight.toggle(sheet,fighting)
