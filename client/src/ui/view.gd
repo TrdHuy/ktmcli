@@ -672,6 +672,8 @@ const Kit = preload("kit.gd")
 func dress(kit:Kit):
 	bag.dress(kit)
 	message_box.kit = kit
+	for window in [dialogue,item_details,client_dialog.frame,offline,revival,notifications,rewards]:
+		window.dress(kit)
 	for box in find_children("*","ColorRect",true,false):
 		if box is MessageBox:
 			box.dress(kit)
@@ -694,7 +696,8 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	login_scene.texture = textures.get("login_scene")
 	access.decorate(textures.get("login_controls"),textures.get("challenge_glyphs"))
 	servers.decorate(textures.get("login_controls"))
-	notifications.marquee.texture = textures.get("Input_ThongBao")
+	if not notifications.kit:
+		notifications.marquee.texture = textures.get("Input_ThongBao")
 	local_map.world_map.effects = textures.get("bag_effects")
 	chat.set_stickers(textures.get("stickers"))
 	chat.preview.artwork(textures)

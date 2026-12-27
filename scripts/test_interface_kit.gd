@@ -5,6 +5,13 @@ const Kit = preload("res://src/ui/kit.gd")
 const Pack = preload("res://src/infra/content/interface_kit.gd")
 const Bag = preload("res://src/ui/bag.gd")
 const Box = preload("res://src/ui/message_box.gd")
+const Talk = preload("res://src/ui/conversation.gd")
+const Details = preload("res://src/ui/item_details.gd")
+const Dialog = preload("res://src/ui/dialog_frame.gd")
+const Offline = preload("res://src/ui/disconnected.gd")
+const Revival = preload("res://src/ui/revival.gd")
+const Notices = preload("res://src/ui/notifications.gd")
+const Hint = preload("res://src/ui/reward_hint.gd")
 const Strip = preload("res://src/ui/effect_strip.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
@@ -43,10 +50,11 @@ func check(ok:bool,text:String):
 		failures += 1
 		push_error("FAIL "+text)
 
-func names() -> Array:
+func names(group:="chung") -> Array:
 	var result := {}
-	for key in Bag.ART+Box.ART:
-		result[key.get_slice("/",1)] = true
+	for key in Bag.ART+Box.ART+Talk.ART+Details.ART+Dialog.ART+Offline.ART+Revival.ART+Notices.ART+Hint.ART:
+		if key.get_slice("/",0)==group:
+			result[key.get_slice("/",1)] = true
 	return result.keys()
 
 func pack(name:String,files:Dictionary) -> String:
@@ -60,13 +68,13 @@ func pack(name:String,files:Dictionary) -> String:
 	zip.close()
 	return path
 
-func art(missing:="",corrupt:="",schema:=Pack.SCHEMA) -> Dictionary:
+func art(missing:="",corrupt:="",schema:=Pack.SCHEMA,group:="chung") -> Dictionary:
 	var picture := Image.create_empty(64,48,false,Image.FORMAT_RGBA8)
 	picture.fill(Color("557766"))
 	var bytes := picture.save_webp_to_buffer()
 	var files := {}
 	var sizes := {}
-	for name in names():
+	for name in names(group):
 		sizes[name] = {"rong":64,"cao":48,"lat":[16,16,16,16]}
 		if name!=missing:
 			files[name+".webp"] = "hỏng".to_utf8_buffer() if name==corrupt else bytes
@@ -146,6 +154,9 @@ func check_download():
 func read(files:Dictionary,with_font:=true) -> Dictionary:
 	return Pack.read({"font":pack("font",letters() if with_font else {}),"chung":pack("chung",files)})
 
+func full() -> Dictionary:
+	return read(art()).merged(Pack.read({"hoat-dong":pack("hoat-dong",art("","",Pack.SCHEMA,"hoat-dong"))}))
+
 func window(kit:Dictionary) -> CanvasLayer:
 	var ui = preload("res://src/ui/view.gd").new()
 	root.add_child(ui)
@@ -166,7 +177,9 @@ func goods() -> Dictionary:
 func areas(node:Control) -> Array:
 	return node.find_children("*","Control",true,false).filter(func(item):
 		return item.is_visible_in_tree() and (item is BaseButton or item is LineEdit or item is ScrollContainer)
-		).map(func(item): return [item.get_class(),item.get_global_rect(),item.mouse_filter])
+		).map(func(item):
+			var area:Rect2 = item.get_global_rect()
+			return [item.get_class(),area.position.snapped(Vector2.ONE*0.01),area.size.snapped(Vector2.ONE*0.01),item.mouse_filter])
 
 func touchable(node:Control) -> int:
 	return node.find_children("*","Control",true,false).filter(func(item): return item.mouse_filter!=Control.MOUSE_FILTER_IGNORE).size()
@@ -251,6 +264,124 @@ func check_missing():
 	FileAccess.open(broken,FileAccess.WRITE).store_string("không phải zip")
 	check(Pack.read({"font":pack("font",letters()),"chung":broken})=={},"gói hỏng")
 
+# Các màn của đợt 3 theo tên.
+func screens(ui) -> Dictionary:
+	return {"hội thoại":ui.dialogue,"chi tiết":ui.item_details,"hộp hệ thống":ui.client_dialog.frame,"mất kết nối":ui.offline,
+		"hồi sinh":ui.revival,"dòng báo":ui.notifications,"vừa nhận":ui.rewards}
+
+func check_screen_art():
+	for case in [["đủ món",full(),["hội thoại","chi tiết","hộp hệ thống","mất kết nối","hồi sinh","dòng báo","vừa nhận"]],["thiếu nhóm hoat-dong",read(art()),["hội thoại","chi tiết","hộp hệ thống","dòng báo","vừa nhận"]],
+			["thiếu dong_ds",read(art("dong_ds")),["chi tiết","hộp hệ thống","dòng báo","vừa nhận"]],
+			["thiếu sao_trong",read(art("sao_trong")),["hội thoại","hộp hệ thống","dòng báo","vừa nhận"]],
+			["thiếu khung_hop_thoai",read(art("khung_hop_thoai")),["hội thoại","chi tiết","dòng báo","vừa nhận"]],
+			["hỏng toast",read(art("","toast")),["hội thoại","chi tiết","hộp hệ thống"]],["không có gói",{},[]]]:
+		var ui = window(case[1])
+		var found := screens(ui)
+		check(found.keys().filter(func(key): return found[key].kit!=null)==case[2],"%s: %s"%[case[0],found.keys().filter(func(key): return found[key].kit!=null)])
+		ui.free()
+
+var talks := [
+	{"id":1,"npc":7,"title":"<color=yellow>Dã Luyện</color>","body":"Chào <color=yellow>bạn</color>","items":[],"choices":{1:"Một",2:"<color=#00ff2a>Hai</color>",3:"Ba. ".repeat(40),4:"Bốn",5:"Năm"},"selectable":false},
+	{"id":1,"npc":7,"title":"Một tên phù rất dài để thử phần thu chữ của biển (7 Ngày)","body":"Dòng. ".repeat(300),"items":[],"choices":{},"selectable":false},
+	{"id":1,"npc":7,"title":"Lễ Quan","body":"Chọn","choices":{},"selectable":true,"items":range(9).map(func(i):
+		return {"index":i,"name":"Món","icon":[],"quantity":2,"bound":false,"source":{1:i,2:i+1}})}]
+
+func check_screen_areas(extent:Vector2i):
+	root.size = extent
+	var views := [window({}),window(full())]
+	var both := func(work:Callable) -> Array:
+		for ui in views:
+			work.call(ui)
+		await process_frame
+		await process_frame
+		return views
+	await both.call(func(ui): ui.layout(Vector2(extent)))
+	for talk in talks:
+		await both.call(func(ui): ui.dialogue.display(talk.duplicate(true)))
+		check(areas(views[0].dialogue)==areas(views[1].dialogue) and areas(views[0].dialogue).size()>0,"vùng bấm hội thoại đổi: "+talk.title)
+	check(touchable(views[0].dialogue)==touchable(views[1].dialogue),"hình trang trí hội thoại nhận chạm")
+	views[1].dialogue.pick(3)
+	views[1].dialogue.confirm()
+	check(views[1].drain().any(func(row): return row.get("op")=="answer" and row.item==3),"chọn phần thưởng")
+	await both.call(func(ui): ui.dialogue.display({"close":true}))
+	var words = load("res://src/flow/client_dialog.gd")
+	for data in [words.message("Rời khỏi trò chơi?","Thoát Game",{"op":"exit_game"},{}),words.message("Câu dài. ".repeat(80),"Tiêu đề dài. ".repeat(9),{}),words.waiting("server")]:
+		await both.call(func(ui): ui.client_dialog.present(data))
+		# Hộp cũ khi chưa có ảnh dùng khung khác, nên so với chỗ khai trong dialog_frame.gd.
+		var box = views[1].client_dialog.frame
+		var fresh := Dialog.new()
+		root.add_child(fresh)
+		fresh.layout(Vector2(extent))
+		fresh.present(data)
+		check(box.visible and not views[1].client_dialog.panel.visible,"hộp hệ thống dùng khung mới")
+		check(areas(fresh)==areas(box),"vùng bấm hộp hệ thống đổi: %s %s %s"%[data.title.left(12),areas(fresh),areas(box)])
+		check(box.title.get_minimum_size().x<=box.plate.size.x or box.title.clip_text,"tiêu đề tràn khỏi biển: "+data.title)
+		fresh.free()
+	views[1].client_dialog.present(words.message("Rời khỏi trò chơi?","Thoát Game",{"op":"exit_game"},{}))
+	views[1].client_dialog.frame.accept.pressed.emit()
+	check(views[1].drain()==[{"op":"exit_game"}],"nút Đồng ý của Thoát Game")
+	# Mất mạng: hình đã nằm trong bộ nhớ nên bảng vẫn hiện khi không đọc được gói nữa.
+	views[1].offline.kit.groups.clear()
+	for phase in ["disconnected","reconnecting",""]:
+		await both.call(func(ui): ui.offline.display(phase))
+		check(areas(views[0].offline)==areas(views[1].offline),"vùng bấm Mất Kết Nối đổi: "+phase)
+		check(views[1].offline.visible==(phase!=""),"Mất Kết Nối hiện sai: "+phase)
+	for allowed in [false,true]:
+		await both.call(func(ui): ui.revival.update_prompt({"message":"Địa điểm: <color=green>A</color>","allowed":allowed}))
+		check(areas(views[0].revival)==areas(views[1].revival) and areas(views[0].revival).size()==3,"vùng bấm hồi sinh đổi: %s %s"%[areas(views[0].revival),areas(views[1].revival)])
+		check(views[1].revival.buttons[1].disabled!=allowed,"nút Hồi sinh tại chỗ")
+	for ui in views:
+		ui.free()
+
+func check_notices():
+	var ui = window(full())
+	ui.layout(Vector2(root.size))
+	var box = ui.notifications
+	var limit:float = 800*box.tip_scale
+	for text in ["Ngắn","<color=#ffff00>Dài</color> hai dòng ".repeat(12)]:
+		box.push(text)
+	box.broadcast("Chạy ngang")
+	await process_frame
+	box._process(0)
+	for entry in box.messages:
+		var node:RichTextLabel = entry.node
+		var ground := node.get_theme_stylebox("normal")
+		check(node.get_content_width()<=limit and node.size.x>=node.get_content_width()+ground.content_margin_left*2,"chữ đè lên đầu dải: %s"%node.size)
+		check(node.size.y>=node.get_content_height() and absf(node.get_rect().get_center().x-box.size.x/2)<1,"dòng báo lệch chỗ")
+	check(box.marquee.texture==null and box.window.size.is_equal_approx(Vector2(1100.1202,100)),"dải chạy ngang: %s %s"%[box.marquee.texture,box.window.size])
+	ui.rewards.push({"id":7,"name":"Đá","count":2,"color":Color.GOLD,"icon":[]})
+	ui.rewards._process(0.5)
+	check(ui.rewards.get_child(0).kit!=null and ui.rewards.get_child(0).get_child(3).text=="SL: 2","dòng vật phẩm vừa nhận")
+	ui.free()
+
+# Nút đóng và cột nút thao tác giữ chỗ so với khung. Màu thuộc tính vẫn khác nhau và đọc được trên giấy.
+const TONES := {"đỏ":"ff2929","vàng":"ffff1a","cam":"ffac47","xanh lá":"2df600","ngọc":"05ffe6","lam":"057aff","tím":"ff4de4","xám":"c2c2c2","trắng":"ffffff"}
+
+func check_details():
+	var row := {"name":"Long Vân Kiếm +8","icon":"món","color":Color("ff8e3d"),"quality":"orange","units":15,"author":"Người chế","unmet":true,"price":"Giá bán: 1 Bạc",
+		"lines":TONES.keys().map(func(key): return [key,TONES[key]])+[["","ffffff","Độ bền: <color=#ff2929>28/100</color> <color=#ffff1a>+65</color>"]]}
+	var data := {"main":row,"other":row.merged({"quality":"","units":0},true),"actions":[{"label":"Trang bị","intent":{"op":"wear"}},{"label":"Vứt bỏ","intent":{"op":"discard"}}]}
+	var found := []
+	for kit in [{},full()]:
+		var ui = window(kit)
+		ui.layout(Vector2(root.size))
+		var tip = ui.item_details
+		tip.display(data,{},{})
+		await process_frame
+		found.append([tip.close.position,tip.close.size,tip.actions.position,tip.cards[0].box.size.x]+tip.actions.get_children().map(func(node): return node.get_rect()))
+		if kit:
+			check(tip.cards[0].backing.texture==tip.kit.image(Kit.RIMS[4]) and tip.cards[1].backing.texture==tip.kit.image(Kit.RIMS[0]),"viền phẩm chất ở chi tiết")
+			var shades := TONES.values().map(func(tone): return tip.tone(Color(tone)))
+			for i in shades.size():
+				check(Kit.contrast(shades[i])>=Kit.CONTRAST,"màu %s khó đọc"%TONES.keys()[i])
+				for j in i:
+					var gap := Vector3(shades[i].r-shades[j].r,shades[i].g-shades[j].g,shades[i].b-shades[j].b).length()
+					check(gap>0.15,"màu %s và %s lẫn nhau: %.2f"%[TONES.keys()[i],TONES.keys()[j],gap])
+			tip.actions.get_child(1).pressed.emit()
+			check(ui.drain()==[{"op":"discard"}] and not tip.visible,"nút thao tác của chi tiết món")
+		ui.free()
+	check(found[0]==found[1],"nút ở chi tiết món đổi chỗ: %s"%[found])
+
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
@@ -334,7 +465,7 @@ func check_replacements():
 
 func check_packs(folder:String):
 	var kit := Kit.new(Pack.read({"font":folder+"/font.zip","chung":folder+"/chung.zip"}))
-	check(kit.ready(Bag.ART+Box.ART),"gói thật thiếu món")
+	check(kit.ready(names().map(func(name): return "chung/"+name)),"gói thật thiếu món")
 	for key in [Kit.TITLE,Kit.TEXT]:
 		var lacking := Array((VIETNAMESE+VIETNAMESE.to_upper()).split("")).filter(func(letter): return not kit.font(key).has_char(letter.unicode_at(0)))
 		print("FONT_LACKS ",key," ",lacking)
@@ -351,6 +482,11 @@ func run():
 	await check_areas(Vector2i(1280,800))
 	await check_areas(Vector2i(1600,720))
 	await check_actions()
+	check_screen_art()
+	await check_screen_areas(Vector2i(1280,800))
+	await check_screen_areas(Vector2i(1600,720))
+	await check_notices()
+	await check_details()
 	check_missing()
 	check_replacements()
 	check_colors()
@@ -362,9 +498,9 @@ func run():
 		check_packs(folder)
 	else:
 		print("SKIP gói thật: không có --packs")
-	for name in ["font.zip","chung.zip","chan-dung.zip","ky-nang.zip","hong.zip"]:
+	for name in ["font.zip","chung.zip","chan-dung.zip","ky-nang.zip","hoat-dong.zip","hong.zip"]:
 		DirAccess.remove_absolute(base+"/"+name)
 	DirAccess.remove_absolute(base)
 	if not failures:
-		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, vùng bấm, viền phẩm chất, màu chữ")
+		print("PASS interface kit: tải, thiếu hoặc hỏng gói và món, chân dung, icon kỹ năng, vùng bấm, hội thoại, hộp hệ thống, thông báo, chi tiết món, viền phẩm chất, màu chữ")
 	quit(mini(failures,1))

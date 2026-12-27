@@ -66,15 +66,15 @@ This revision covers local Android. Earlier hosted screenshots and the previous 
 
 ### Bộ hình giao diện Thủy Mặc
 
-Client tải `regions/ui.json`, rồi gói `chung` và gói font, cùng lúc với bước đọc cấu hình. Gói đã có trong máy thì không chờ thêm. Lần đầu phải tải thì chờ tối đa 8 giây; quá hạn, thiếu hoặc hỏng gói thì phiên đó dùng giao diện cũ. `client/src/ui/kit.gd` là chỗ duy nhất tra hình theo `nhóm/món`. Hiện có hộp hỏi (`message_box.gd`) và Hành Trang (`bag.gd`) dùng bộ hình này.
+Client tải `regions/ui.json`, rồi gói `chung` và gói font, cùng lúc với bước đọc cấu hình. Gói đã có trong máy thì không chờ thêm. Lần đầu phải tải thì chờ tối đa 8 giây; quá hạn, thiếu hoặc hỏng gói thì phiên đó dùng giao diện cũ. `client/src/ui/kit.gd` là chỗ duy nhất tra hình theo `nhóm/món`. Hiện có hộp hỏi (`message_box.gd`), Hành Trang (`bag.gd`), hội thoại NPC (`conversation.gd`), chi tiết món và kỹ năng (`item_details.gd`), hộp hệ thống (`dialog_frame.gd`), Mất Kết Nối (`disconnected.gd`), hồi sinh (`revival.gd`), dòng báo và dải chạy ngang (`notifications.gd`), vật phẩm vừa nhận (`reward_hint.gd`) dùng bộ hình này.
 
-Gói `chan-dung` và `ky-nang` (16 MB) tải nối sau, không ai chờ: có sẵn trong máy lúc mở nội dung thì dùng, tải xong muộn hơn thì lần mở sau dùng. Hai gói này thay chân dung và icon kỹ năng theo từng món, món thiếu giữ hình cũ.
+Gói `chan-dung` và `ky-nang` (16 MB) tải nối sau, không ai chờ: có sẵn trong máy lúc mở nội dung thì dùng, tải xong muộn hơn thì lần mở sau dùng. Hai gói này thay chân dung và icon kỹ năng theo từng món, món thiếu giữ hình cũ. Gói `hoat-dong` (4 MB) cũng tải nối sau; chưa có nó thì Mất Kết Nối và hồi sinh giữ giao diện cũ.
 
 ```sh
 "$G" --headless --path client --script "$PWD/scripts/test_interface_kit.gd" -- --packs=<thư mục có chung.zip và font.zip>
 ```
 
-Bỏ `--packs` thì test chạy bằng hình tự sinh. Chụp màn bằng `scripts/window_capture.gd` với `--panel=hanh-trang` hoặc `--panel=chan-dung-ky-nang`. Không đưa hình và font của bộ này vào repo.
+Bỏ `--packs` thì test chạy bằng hình tự sinh. Chụp màn bằng `scripts/window_capture.gd` với `--panel=hanh-trang`, `chan-dung-ky-nang`, `hoi-thoai`, `hop-chung` hoặc `chi-tiet`. Không đưa hình và font của bộ này vào repo.
 
 ### Bảng giao diện dựng từ prefab Unity
 
