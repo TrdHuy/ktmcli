@@ -38,6 +38,7 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 			return
 		if code in [541,543]:
 			bridge.daily(code,data,now)
+			days = data[4]
 		else:
 			bridge.milestones(code,data,level)
 			shown_level = level
@@ -54,7 +55,7 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 		if reply.get_slice_count(":")==5 and reply.get_slice(":",1)!="1":
 			refuse()
 			return
-		bridge.roll(reply,now)
+		bridge.roll(steady(reply),now)
 		awake = true
 	else:
 		var result = bridge.reward(body.get_string_from_utf8())

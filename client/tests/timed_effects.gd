@@ -12,7 +12,7 @@ static func check(magic,duel,welfare):
 		for frame in 419:
 			assert(welfare.snapshot(99999,1.0/60).is_empty())
 		var final:Dictionary = welfare.snapshot(99999,1.0/60)
-		assert(not final.rolling and final.rows[0].goods=="37,3" and final.record==700)
+		assert(not final.rolling and final.rows[0].goods=="37,3" and final.record==(700 if code==541 else 0))   # nhận quà không đổi số ngày
 		assert(welfare.snapshot(99999,1.0).is_empty())
 		welfare.clear()
 

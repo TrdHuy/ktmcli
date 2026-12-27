@@ -239,7 +239,7 @@ func check_daily():
 		var page := {2:true,3:[{1:2,2:600,3:goods},{1:1,2:first,3:goods}]} if code==541 else {1:[{1:goods,2:14,3:first},{1:goods,2:18,3:2}],3:true}
 		var claim := {"action":"claim","kind":code}
 		assert(driver.request({"action":"open","kind":code},9)==[code,"9"])
-		for seconds in [first,first+1]:
+		for seconds in [first,first+(1 if code==541 else 2)]:       # quà ngày 2 mở khi số lúc mở bảng lớn hơn mốc đã nhận cộng 1
 			page[4] = seconds
 			driver.receive(code,Proto.encode(schema,page),3,[],100)
 			assert(driver.snapshot(100).rows.size()==2)

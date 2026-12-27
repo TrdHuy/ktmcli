@@ -120,6 +120,18 @@ func check_welfare(scene,driver):
 		button.pressed.emit()
 		await scene.act(panel.events.pop_front())
 		assert(button.disabled and driver.sent.pop_front()[0]==refusal[0]+1 and panel.events.is_empty())
+	# Số ngày hiện ra là số thật, giữ nguyên sau khi nhận dù máy chủ trả lời số thật (bản cũ, có thể quá 7) hay số cộng 1 (KiemTheMobile#353).
+	var weekly = panel.daily_pages[543]
+	for days in [1,2,12]:
+		assert(weekly.footer.get_parsed_text().contains("liên tiếp 1 ngày"))
+		driver.welfare.tabs[543].receive(543,Codec.encode("seven_days_login",{1:[{1:rewards,2:14,3:1}],3:true,4:2}),12,[],1000)
+		panel.receive(driver.welfare.snapshot(1000,0.0),{"37":{"Name":"Test"}})
+		assert(not panel.claims[543].disabled)
+		driver.ingest(Frames.frame(544,("7:1:1:%d:37,1"%days).to_utf8_buffer()))
+		panel.receive(driver.welfare.snapshot(1000,0.0),{"37":{"Name":"Test"}})
+		assert(panel.views[543].rolling)
+		panel.receive(driver.welfare.snapshot(1000,7.1),{"37":{"Name":"Test"}})
+		assert(not panel.views[543].rolling and panel.claims[543].disabled and weekly.footer.get_parsed_text().contains("liên tiếp 1 ngày"))
 	driver.ingest(Frames.frame(542,"7:1:1:301:37,1".to_utf8_buffer()))
 	panel.receive(driver.welfare.snapshot(),{"37":{"Name":"Test"}})
 	assert(panel.views[541].rolling and panel.claims[541].disabled)

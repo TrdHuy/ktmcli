@@ -12,6 +12,8 @@ var refused := {}
 var roll := {}
 var page := {}
 var received_ms := 0
+# Số ngày đăng nhập liên tiếp lúc mở bảng.
+var days := 0
 var monthly = preload("monthly.gd").new()
 
 func clear():
@@ -151,6 +153,13 @@ func receive(code:int,body:PackedByteArray,level:int,tips:Array,now:int=Time.get
 	pending = {"kind":category,"rows":rows.duplicate(true),"hint":not hint_steps.is_empty(),
 		"record":level if category==634 else page.get(4,0),"open":category==634 or page.get(3,false),"refresh":code==category}
 
+# Nhận quà không đổi số ngày. Máy chủ bản cũ trả lời bằng số thật, còn lúc mở bảng gửi số thật cộng 1, nên giữ số lúc mở bảng.
+func steady(reply:String) -> String:
+	var fields := reply.split(":")
+	if category==543 and fields.size()==5:
+		fields[3] = str(days)
+	return ":".join(fields)
+
 func daily(code:int,body:PackedByteArray,now:int):
 	if code==category:
 		var online := code==541
@@ -158,6 +167,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 		if not data:
 			return
 		page = data
+		days = data[4]
 		received_ms = now
 		rows = []
 		roll = {}
@@ -180,7 +190,7 @@ func daily(code:int,body:PackedByteArray,now:int):
 				rows.append({"id":id,"threshold":threshold,"goods":"|".join(labels),"state":0})
 		refresh()
 	elif code==category+1 and page and not roll:
-		var fields := body.get_string_from_utf8().split(":")
+		var fields := steady(body.get_string_from_utf8()).split(":")
 		if fields.size()==5 and fields[1]!="1":
 			refuse()
 			return
