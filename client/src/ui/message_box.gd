@@ -68,15 +68,8 @@ func dress(next):
 	kit.button(cancel,"chung/nut_phu",25,kit.INK)
 	kit.symbol(less,"chung/nut_tru",50)
 	kit.symbol(more,"chung/nut_them",50)
-	kit.write(edit,kit.TEXT,28)
+	kit.field(edit,28)
 	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	edit.add_theme_color_override("caret_color",kit.INK)
-	edit.add_theme_color_override("font_placeholder_color",Color(kit.INK,0.75))
-	for state in ["normal","focus","read_only"]:
-		var field = kit.box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
-		field.content_margin_left = 24
-		field.content_margin_right = 24
-		edit.add_theme_stylebox_override(state,field)
 
 # Câu ngắn thì chữ to, câu dài thì nhỏ dần cho vừa chỗ cũ.
 func fit_words():

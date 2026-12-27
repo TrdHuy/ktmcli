@@ -22,16 +22,16 @@ func check(value:bool,label:String):
 		failures += 1
 		push_error("SCRIPT ERROR token window: "+label)
 
-func words(box:Array,wrap:=true) -> Dictionary:
+static func words(box:Array,wrap:=true) -> Dictionary:
 	return {"rect":box,"text":{"value":"mẫu","size":26.0,"color":[0,1,0,1],"align":["left","middle"],"wrap":wrap,"overflow":"show"}}
 
-func picture(box:Array,extra:={}) -> Dictionary:
+static func picture(box:Array,extra:={}) -> Dictionary:
 	return {"rect":box,"image":{"sprite":"a/off","color":WHITE}}.merged(extra)
 
-func flow(kind:String,gap) -> Dictionary:
+static func flow(kind:String,gap) -> Dictionary:
 	return {"flow":{"kind":kind,"padding":[0,0,0,0],"gap":gap}}
 
-func put(tree:Dictionary,path:String,node:Dictionary):
+static func put(tree:Dictionary,path:String,node:Dictionary):
 	var parent := tree
 	var names := path.split("/")
 	for name in names.slice(0,-1):
@@ -44,13 +44,13 @@ func put(tree:Dictionary,path:String,node:Dictionary):
 	node.children = node.get("children",[])
 	parent.children.append(node)
 
-func node_at(tree:Dictionary,path:String) -> Dictionary:
+static func node_at(tree:Dictionary,path:String) -> Dictionary:
 	for name in path.split("/"):
 		tree = tree.children.filter(func(child): return child.name==name)[0]
 	return tree
 
 # Như prefab thật, các nút không thuộc ToggleGroup nào.
-func plan(without:="") -> Dictionary:
+static func plan(without:="") -> Dictionary:
 	var tree := {"name":"Root","rect":[0,0,2230,1080],"children":[]}
 	put(tree,"Frame",picture([239.5,24,1751,1032]))
 	put(tree,Frame.CLOSE,picture([1629,6,100,100],{"button":{}}))
@@ -122,7 +122,7 @@ func tap(control:Control):
 		root.push_input(event,true)
 
 # Mười một món ở cửa hàng đầu để có hai trang. Món 3 không có trong bảng vật phẩm.
-func source() -> Dictionary:
+static func source() -> Dictionary:
 	var rows := [{1:1,2:80,9:10080,12:400,13:-1,14:0},{1:2,2:81,12:300,13:0,14:5},{1:3,2:888,12:1,13:-1},
 		{1:4,2:82,12:1500,13:1,14:7},{1:5,2:83,12:250,13:2,14:9},{1:6,2:82,12:1,13:3}]
 	for i in 5:
@@ -133,7 +133,7 @@ func source() -> Dictionary:
 const LIMITED := "Vé ưu đãi: Giảm 20% khi mua Lệnh bài chúc phúc"
 const ITEMS := {"80":{"Name":LONG,"Price":500},"81":{"Name":"Càn Khôn Phù (10)","Price":300},"82":{"Name":"Đá","Price":2000},"83":{"Name":LIMITED,"Price":500},"888":{}}
 
-func catalog(driver) -> Dictionary:
+static func catalog(driver) -> Dictionary:
 	driver.receive(50043,Proto.encode("token_shop",source()),{})
 	var goods := ITEMS.duplicate()
 	goods.erase("888")

@@ -13,6 +13,7 @@ const CREAM := Color("f6e7c1")                               # chữ trên nền
 const EDGE := Color("14191c")                                # viền chữ trên cảnh game
 const ACCENT := Color("a02a25")                              # chữ cần chú ý trên giấy
 const PAPER := Color("e2d2c1")                               # chỗ sẫm nhất của giấy có chữ, để tính tương phản
+const SLATE := Color("2c363f")                               # chỗ sáng nhất của nền mực có chữ
 const CONTRAST := 4.5
 const GOLD := Color("7a5400")                               # chữ vàng trên giấy ở chỗ đỏ đã mang nghĩa khác
 const EMBER := Color("a03a00")                              # chữ cam trên giấy
@@ -142,7 +143,7 @@ func picture(key:String,area:Rect2,stretch:=TextureRect.STRETCH_KEEP_ASPECT_CENT
 	return place(node,area)
 
 # Nền giấy, khung, biển tiêu đề và dây treo của một bảng, nằm dưới mọi thứ có sẵn trong bảng. area là chỗ của khung.
-# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào.
+# cord là chỗ của dây treo so với mép trái khung, bảng sát mép màn hình thì kéo vào. plate là bề dài của biển, 0 thì không có biển.
 func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0):
 	var heading := Label.new()
 	heading.text = caption
@@ -154,9 +155,25 @@ func backdrop(window:Control,caption:String,area:Rect2,plate:=460.0,cord:=-14.0)
 	paper.clip_contents = true
 	var layers := [paper,panel("chung/khung",area,0.5),panel("chung/bien_tieu_de",sign),place(heading,sign),
 		picture("chung/day_treo",Rect2(area.position+Vector2(cord,82),Vector2(46,168)))]
+	for part in layers.slice(2,4):
+		part.visible = plate>0
 	for i in layers.size():
 		window.add_child(layers[i])
 		window.move_child(layers[i],i)
+
+# Nền của một bảng nhỏ vẽ theo điểm hiện, không theo khung 2230x1080. brim là phần khung nhô ra quanh bảng: trái, trên, phải,
+# dưới; mép trên nhô nhiều để biển tiêu đề không che nút. Trả về nền, bảng cũ bỏ nền của nó.
+func sheet(window:Control,caption:String,brim:=[10,50,10,20],plate:=460.0) -> Control:
+	var ground := Control.new()
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ground.scale = Vector2.ONE*2/3
+	ground.position = -Vector2(brim[0],brim[1])
+	ground.size = (window.size+Vector2(brim[0]+brim[2],brim[1]+brim[3]))*1.5
+	window.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	window.add_child(ground)
+	window.move_child(ground,0)
+	backdrop(ground,caption,Rect2(Vector2.ZERO,ground.size),plate)
+	return ground
 
 # Khung gỗ của một hộp hỏi và biển tiêu đề đè lên mép trên, đều nằm dưới mọi thứ có sẵn trong hộp. Trả về biển.
 func dialog(frame:Panel,ratio:float,sign:Rect2) -> Panel:
@@ -165,6 +182,12 @@ func dialog(frame:Panel,ratio:float,sign:Rect2) -> Panel:
 	frame.add_child(plate)
 	frame.move_child(plate,0)
 	return plate
+
+# Hộp hỏi không có biển tiêu đề và chữ sát mép: khung vẽ rộng hơn hộp một chút.
+func popup(frame:Panel):
+	var style := box("chung/khung_hop_thoai",0.37)
+	style.spread = [14,14,14,10]
+	frame.add_theme_stylebox_override("panel",style)
 
 # Biển dài theo tiêu đề, giữ nguyên tâm. Tiêu đề dài quá chỗ của nó thì chữ nhỏ dần.
 func headline(plate:Panel,title:Label,least:float,points:int):
@@ -239,6 +262,23 @@ func button(node:Button,key:String,points:int,color:=CREAM):
 	node.add_theme_color_override("font_focus_color",color)
 	node.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
 
+# Nút bật tắt làm đầu trang, nằm ngang.
+func tab(node:Button,points:int):
+	button(node,"chung/tab_ngang",points,INK)
+	for state in ["pressed","hover_pressed"]:
+		node.add_theme_stylebox_override(state,box("chung/tab_ngang_chon"))
+
+# Ô nhập chữ.
+func field(node:LineEdit,points:int):
+	write(node,TEXT,points)
+	node.add_theme_color_override("caret_color",INK)
+	node.add_theme_color_override("font_placeholder_color",Color(INK,0.75))
+	for state in ["normal","focus","read_only"]:
+		var style := box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
+		style.content_margin_left = 24
+		style.content_margin_right = 24
+		node.add_theme_stylebox_override(state,style)
+
 # Nút chỉ có hình, vẽ giữa vùng chạm với cỡ extent.
 func symbol(node:Button,key:String,extent:float):
 	node.text = ""
@@ -272,22 +312,23 @@ func cell(node:Button):
 	node.rims = rims()
 	node.add_theme_font_override("font",font(TEXT))
 
-# Hình dùng làm icon của ô chọn, vì Godot vẽ icon đó theo đúng cỡ hình.
+# Hình dùng làm icon của ô chọn, vì Godot vẽ icon đó theo đúng cỡ hình. extent là chiều cao.
 func icon(key:String,extent:int) -> Texture2D:
 	var name := "%s@%d"%[key,extent]
 	if not made.has(name):
 		made[name] = ImageTexture.create_from_image(image(key).get_image())
-		made[name].set_size_override(Vector2i(extent,extent))
+		made[name].set_size_override(Vector2i(roundi(extent*image(key).get_size().aspect()),extent))
 	return made[name]
 
-# Ô chọn một trong nhiều, có chữ đứng cạnh.
-func choice(node:CheckBox,points:int,extent:int,color:=INK):
+# Ô chọn có chữ đứng cạnh. marks là hình lúc tắt và lúc bật: ô tròn, ô vuông có dấu hoặc công tắc.
+func choice(node:Button,points:int,extent:int,color:=INK,marks:=["chung/o_tron","chung/o_tron_co"]):
 	write(node,TEXT,points,color)
 	node.add_theme_constant_override("outline_size",0)
 	for state in STATES.slice(1)+["focus"]:
 		node.add_theme_color_override("font_%s_color"%state,color)
-	node.add_theme_icon_override("radio_unchecked",icon("chung/o_tron",extent))
-	node.add_theme_icon_override("radio_checked",icon("chung/o_tron_co",extent))
+	for i in 2:
+		for name in ["radio_",""]:
+			node.add_theme_icon_override(name+["unchecked","checked"][i],icon(marks[i],extent))
 
 # Nút chọn từ danh sách xổ xuống.
 func menu(node:OptionButton,points:int):
@@ -324,9 +365,11 @@ func progress(node:ProgressBar,words:Label,points:int):
 static func tone(color:Color) -> Color:
 	return INK if color.s<0.4 else shade(color)
 
-# Màu server hoặc game chọn cho nền tối: giữ sắc, hạ độ sáng tới khi đọc được trên giấy. Vàng hạ sáng thì thành màu ô liu,
+# Màu server hoặc game chọn cho nền tối: giữ sắc, hạ độ sáng tới khi đọc được trên giấy, đã đọc được thì để nguyên. Vàng hạ sáng thì thành màu ô liu,
 # nên đổi sang màu nhấn của bộ; cam thì thành nâu, nên cũng có màu riêng. Trắng là chữ thường.
 static func shade(color:Color,yellow:=ACCENT) -> Color:
+	if contrast(color)>=CONTRAST:
+		return color
 	if color.s>0.3 and color.h>0.1 and color.h<0.19:
 		return yellow
 	if color.s>0.3 and color.h>0.04 and color.h<=0.1:
@@ -335,6 +378,12 @@ static func shade(color:Color,yellow:=ACCENT) -> Color:
 		return INK
 	while contrast(color)<CONTRAST and color.v>0:
 		color.v -= 0.02
+	return color
+
+# Ngược lại với shade(): màu nằm trên nền mực thì sáng dần tới khi đọc được.
+static func lift(color:Color) -> Color:
+	while contrast(color,SLATE)<CONTRAST:
+		color = color.lightened(0.1)
 	return color
 
 static func contrast(color:Color,ground:=PAPER) -> float:

@@ -90,14 +90,7 @@ func dress(next):
 		return
 	kit = next
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
-	var ground := Control.new()
-	ground.scale = Vector2.ONE*2/3                            # backdrop() đo theo khung 2230x1080
-	ground.position = Vector2(-10,-50)
-	ground.size = Vector2(1455,935)
-	panel.add_child(ground)
-	panel.move_child(ground,0)
-	kit.backdrop(ground,"Kỹ Năng Sống",Rect2(Vector2.ZERO,ground.size))
+	kit.sheet(panel,"Kỹ Năng Sống",[10,50,10,17])
 	for choice in menus:
 		kit.menu(choice,21)
 	for title in headers:

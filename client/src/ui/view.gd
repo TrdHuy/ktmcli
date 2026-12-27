@@ -672,7 +672,8 @@ const HudDress = preload("hud_dress.gd")
 # Hộp hỏi nằm rải trong các bảng, nên tìm hết rồi thay một lượt.
 func dress(kit:Kit):
 	bag.dress(kit)
-	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet]:
+	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,level_up,warehouse,trade,stalls,shop,settings,
+			auto_panel,quick_items.picker]:
 		window.dress(kit)
 	message_box.kit = kit
 	for window in [dialogue,item_details,client_dialog.frame,offline,revival,notifications,rewards]:
@@ -689,7 +690,7 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	caption.dress(kit)
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}),kit)
 	local_map.dress(panels.get("local_map",{}))
-	tokens.dress(panels.get("token_shop",{}))
+	tokens.dress(panels.get("token_shop",{}),kit)
 	book.dress(panels.get("quest_book",{}))
 	mail.dress(panels.get("mail_box",{}))
 	friends.dress(panels.get("friend_box",{}))

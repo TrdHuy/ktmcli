@@ -3,7 +3,7 @@ extends "role_panel_capture.gd"
 
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
-	"man-chinh":"main_screen"}
+	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options"}
 
 func run():
 	var panel := option("panel")
@@ -42,6 +42,10 @@ func more_role() -> Dictionary:
 			56:range(1,12).reduce(func(all,belong): return all.merged({belong:{1:belong,2:40+belong,3:1200}}),{})}
 	if option("panel")=="chi-tiet":
 		return fighter().merged({25:100,27:belongings()+GOODS.map(func(row): return {1:row[0],2:row[1],3:row[2],4:8,7:0,9:1,10:1,11:-1,12:row[3],13:1})})
+	if option("panel") in ["mua-ban","ky-tran-cac"]:
+		return {7:9997646,32:9999793,25:100,40:10000000,41:10019200,27:belongings()}
+	if option("panel")=="thiet-lap":
+		return fighter().merged({7:9997646,40:10000000,27:upgradable()})
 	if option("panel")=="man-chinh":
 		return fighter().merged({16:130,18:60,20:210,9:700,44:1000,26:[{1:81,2:QUEST,3:0,4:0}],61:[{1:0,2:112}]})
 	return {26:[{1:81,2:QUEST,3:0,4:0}],61:[{1:0,2:112}]} if option("panel")=="nhiem-vu" else {}
@@ -558,3 +562,148 @@ func tooltips():
 	tree.emit("info",0)
 	await step(10)
 	await shoot("ky-nang")
+
+const FUNDS := ["Bạc khóa  1001 Vạn 9200","Bạc  999 Vạn 9793","Đồng  999 Vạn 7646","Đồng khóa  1000 Vạn"]
+
+# Gói cửa hàng giả: hàng thường, giảm giá, có hạn, đổi bằng vật phẩm.
+func wares(id:int,title:String,currency:int,count:int,discount:=0) -> Dictionary:
+	var field = client.game.field
+	var goods:Array = client.game.desk.session.goods
+	return {1:title,2:id,3:range(count).map(func(i):
+		var item:int = goods[i*3%goods.size()][2]
+		return {1:id*100+i,2:item,3:-1,4:0,9:0,10:350 if i==5 else 0,11:goods[goods.size()-1][2] if i==4 else 0,12:[45,1280,250000,99999999][i%4],13:[-1,-1,1,2,-1,-1,0][i%7],14:3+i}),
+		4:currency,5:discount,7:"",8:goods.slice(20,26).map(func(row): return row.merged({3:-1},true))}
+
+# Kho, tiệm NPC, gian hàng và giao dịch.
+func market():
+	var field = client.game.field
+	var desk = client.game.desk
+	var art:Dictionary = ui.hud.textures
+	var Bag := load("res://src/game/bag_items.gd")
+	var Shop := load("res://src/game/shop.gd")
+	var Exchange := load("res://src/game/exchange.gd")
+	var goods:Array = desk.session.goods
+	var context:Dictionary = desk.item_context()
+	ui.wallet(FUNDS)
+	var store := {"capacity":100,"slots":{}}
+	for i in 25:
+		store.slots[i*2] = field.describe_item(goods[(i*7+3)%goods.size()],goods[(i*7+3)%goods.size()][9])
+	ui.warehouse.display({"open":true,"owner":1,"can_move":true,"money":9999793,"silver":123456789,"hand_label":"999 Vạn 9793","store_label":"1 Ức 2345 Vạn 6789",
+		"bag":Bag.decorate(field.bag(),field.items,context),"store":Bag.decorate(store,field.items,context)},art,"")
+	await step(10)
+	await shoot("kho")
+	ui.warehouse.money(1)
+	await shoot("kho-gui-bac")
+	ui.warehouse.hide()
+	var session:Dictionary = desk.session.duplicate()
+	session.shop = {"open":true,"tab":wares(25,"Tiệm tạp hóa Lâm An",1,9,75)}
+	session.bag_events = []
+	ui.shop.set_inventory(Shop.counter(field,session,context),art)
+	ui.shop.display(Shop.view(session.shop,field.items,[10019200,9999793,9997646,10000000]))
+	await step(10)
+	await shoot("tiem-mua")
+	ui.shop.select(1)
+	await shoot("tiem-hop-mua")
+	ui.shop.select(-1)
+	await click(ui.shop.tabs[1])
+	await shoot("tiem-ban")
+	ui.shop.hide()
+	ui.stalls.display({"mode":"name"})
+	await shoot("ten-cua-hang")
+	var stock:Array = goods.slice(12,30).map(func(row): return row.merged({3:-1,4:0,10:int(row[1]%5==0)},true))
+	var prices := {}
+	for i in stock.size():
+		prices[stock[i][1]] = [1200,45000,9999999,250][i%4]
+	for mode in ["sell","buy"]:
+		var state := {"mode":mode,"data":{2:9,4:"Tiệm Của Tst8d72ba10",5:stock.slice(0,9),6:prices}}
+		ui.stalls.display(Shop.stall(state,stock,field.items,field.icons,field.rating),art,60)
+		await step(5)
+		await shoot("gian-hang-ban" if mode=="sell" else "gian-hang-mua")
+		if mode=="sell":
+			for i in ui.stalls.items.size():
+				if not ui.stalls.items[i].locked:
+					ui.stalls.inventory.select(i)
+					ui.stalls.show_review(ui.stalls.items[i],4)
+					break
+			ui.stalls.price.value = 9999999
+			await shoot("gian-hang-dat-gia")
+		else:
+			ui.stalls.show_review(ui.stalls.listed[2],8)
+			await shoot("gian-hang-hop-mua")
+	ui.stalls.clear_review()
+	ui.stalls.hide()
+	var sides := [goods.slice(0,4),goods.slice(14,21)]
+	for fixed in [false,true]:
+		var trade := {"open":true,"valid":true,"ticket":5,"name":"Tên Dài Nhất Có Thể","offer":1234567,"receive":98765432,"confirmed":fixed,"fixed":fixed,"other":true,"ready":fixed,
+			"mine":sides[0],"theirs":sides[1]}
+		trade.merge(Exchange.project(trade,9999793,field.items),true)
+		trade.bag = Exchange.inventory(field,context)
+		trade.mine = Exchange.display_slots(field,trade.mine,context)
+		trade.theirs = Exchange.display_slots(field,trade.theirs,context)
+		ui.trade.display(trade,art)
+		await step(5)
+		await shoot("giao-dich-da-khoa" if fixed else "giao-dich")
+	ui.trade.hide()
+
+func token_shop():
+	var Shop := load("res://src/game/shop.gd")
+	var field = client.game.field
+	ui.wallet(FUNDS)
+	var packs := []
+	for i in 7:
+		packs.append({1:"pkg%d"%i,2:"Gói %d Đồng"%(1000*(i+1)),3:"Tặng thêm %d Đồng khóa và rương quà tân thủ"%(500*i) if i%2 else "",4:"icon_goi_%d"%(i%6+1),5:i%3==0,6:20000*(i+1)})
+	var data:Dictionary = Shop.catalog({1:["Nổi bật","Thuốc","Cường hóa","Thời trang","Thú cưỡi","Tiện ích"].map(func(name): return wares(30+name.length(),name,2,12,75 if name=="Nổi bật" else 0)),
+		2:[wares(50,"Đồng khóa",3,7)],3:packs},field.items,[10019200,9999793,9997646,10000000],client.game.desk.session.goods,field.icons)
+	ui.tokens.open(data,ui.hud.textures)
+	await step(10)
+	await shoot("ky-tran-cac")
+	ui.tokens.display(1)
+	await shoot("ky-tran-cac-trang-2")
+	ui.tokens.display(0)
+	ui.tokens.select(0)
+	await shoot("ky-tran-cac-hop-mua")
+	ui.tokens.open_coupons()
+	await shoot("ky-tran-cac-phieu")
+	ui.tokens.change(3)
+	await shoot("ky-tran-cac-nap")
+	ui.tokens.change(0)
+
+# Một trang bị có công thức luyện hóa, đủ công thức và Huyền Tinh cho nó.
+func upgradable() -> Array:
+	var field = client.game.field
+	var ids := []
+	for row in field.upgrades.recipes:
+		ids = [int(row.SourceEquipID),int(row.RecipeItemID),int(row.ProductEquipID)]
+		if ids.all(func(id): return field.items.has(str(id)) and field.icons.has(field.items[str(id)].IconBundleDir+"/"+field.items[str(id)].Icon)):
+			break
+	print("UPGRADE ",ids)
+	var goods := [ids[0],ids[1],189,190,190,190,191,191,192,193,194]
+	return GOODS.map(func(row): return {1:row[0],2:row[1],3:row[2],4:8,7:0,9:1,10:1,11:-1,12:row[3],13:1})+range(goods.size()).map(func(i): return {1:300+i,2:goods[i],3:-1,4:0,7:0,9:1,10:1,11:i,12:100,13:1})
+
+func options():
+	var field = client.game.field
+	var desk = client.game.desk
+	ui.wallet(FUNDS)
+	ui.settings.open([80,45,300,1,0,0,1,0,1,0,0,1,1,0,2])
+	await shoot("thiet-lap")
+	ui.settings.panel.hide()
+	var config:Dictionary = desk.options.duplicate(true)
+	config[3][4] = [38,43,46,41,-1]
+	ui.auto_panel.open(config,field.auto_choices(desk.context.learned,desk.context.faction,desk.context.route,desk.options))
+	for page in [2,1,0]:
+		ui.auto_panel.select(page)
+		await shoot("auto-%d"%page)
+	ui.auto_panel.select(2)
+	ui.auto_panel.show_choices(ui.auto_panel.slots[7])
+	await shoot("auto-chon-chieu")
+	ui.auto_panel.panel.hide()
+	var model = client.game.world.forge.level_up
+	for row in field.upgrades.recipes:
+		model.recipes.get_or_add(int(row.SourceEquipID),{}).get_or_add(int(row.RecipeItemID),[]).append(int(row.ProductEquipID))
+	model.sync(desk.session.goods,field.items)
+	for id in range(300,309):
+		print("UPGRADE_ADD ",id," ",model.add(id,field.items))
+	client.game.world.forge.present("level_up",{"opening":true,"view":model.view(field.items,field.upgrades.values)})
+	await step(10)
+	await shoot("luyen-hoa-trang-bi")
+	ui.level_up.hide()

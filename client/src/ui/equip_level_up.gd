@@ -1,7 +1,13 @@
 extends "upgrade_list.gd"
 
 var recipe := ItemBox.new()
+var rate:Label
 var product := ItemBox.new()
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa","chung/o_tron","chung/o_tron_co",
+	"chung/o_nhap","nhan-vat/lo_luyen"]
+var kit = null
 
 func _ready():
 	hide()
@@ -25,6 +31,7 @@ func _ready():
 	caption("Trang bị cần luyện hóa",238,445,200,82,"fff100",26)
 	caption("Luyện hóa đồ",561,429,189,42,"fff100",26)
 	caption("Tỷ lệ",395,305,179,50,"00ff22")
+	rate = board.get_child(-1)
 	caption("Cần bạc khóa:",215,533,209,57,"53ff00",26)
 	place(details,479,533,312,57)
 	style(details,"0","fff100")
@@ -45,11 +52,45 @@ func _ready():
 		tabs.append(tab)
 	build_grid(392,795)
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	backdrop.hide()
+	for line in board.get_children():
+		if line is Label:
+			kit.relabel(line)
+	var furnace:TextureRect = kit.picture("nhan-vat/lo_luyen",Rect2(267,207,256,256))
+	board.add_child(furnace)
+	board.move_child(furnace,0)
+	kit.backdrop(board,"Luyện Hóa Trang Bị",Rect2(0,22,1501,1014),520.0)
+	kit.rule(board,Rect2(752,102,22,880))
+	kit.rule(board,Rect2(790,700,676,22))
+	for tab in tabs:
+		kit.choice(tab,34,48)
+	kit.write(rate,kit.TEXT,30,kit.CREAM)
+	kit.write(estimate,kit.TEXT,34,Color("ffe38a"))
+	details.add_theme_stylebox_override("normal",kit.box("chung/o_nhap"))
+	details.add_theme_color_override("font_color",kit.GOLD)
+	submit.text = "Luyện hóa"
+	kit.button(submit,"chung/nut_chinh",35)
+	kit.symbol(close,"chung/nut_dong",60)
+	for cell in [target,recipe,product]+slots.get_children():
+		kit.cell(cell)
+	bag.rims = kit.rims()
+	bag.face = kit.font(kit.TEXT)
+	purse.dress(kit)
+
 func inspect_product():
 	if visible and state.get("product"):
 		inspections.append({"op":"inspect_item","row":state.product.row})
 
 func artwork(sheet:Texture2D):
+	if kit:
+		return
 	backdrop.texture = region(sheet,0,0,1501,1022)
 	skin(close,"Đóng",region(sheet,0,1022,60,60))
 	skin(submit,"Luyện hóa",region(sheet,60,1022,312,66))

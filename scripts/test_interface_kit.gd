@@ -23,9 +23,24 @@ const Hotkeys = preload("res://src/ui/hotkeys.gd")
 const Crafting = preload("res://src/ui/crafting.gd")
 const Crystals = preload("res://src/ui/crystals.gd")
 const Signet = preload("res://src/ui/signet.gd")
+const Warehouse = preload("res://src/ui/warehouse.gd")
+const Trade = preload("res://src/ui/trade.gd")
+const Stalls = preload("res://src/ui/stalls.gd")
+const Shop = preload("res://src/ui/shop.gd")
+const LevelUp = preload("res://src/ui/equip_level_up.gd")
+const Settings = preload("res://src/ui/settings.gd")
+const Auto = preload("res://src/ui/auto_panel.gd")
+const Choice = preload("res://src/ui/select_item.gd")
+const Tokens = preload("res://src/ui/tokens.gd")
+const TokenFrame = preload("res://src/ui/token_window.gd")
+const Store_ = preload("res://src/game/shop.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 const RolePlan = preload("test_role_window.gd")
 const PointsPlan = preload("test_allocation_window.gd")
+const TokenPlan = preload("test_token_window.gd")
+const MARKET := {"thương khố":Warehouse.ART,"giao dịch":Trade.ART,"bày bán":Stalls.ART,"đặt giá":Stalls.ART,"tiệm mua":Shop.ART,"hộp mua":Shop.ART,
+	"tiệm bán":Shop.ART,"luyện hóa":LevelUp.ART,"thiết lập":Settings.ART,"tự đánh":Auto.ART,"ô nhanh":Choice.ART,"kỳ trân các":TokenFrame.ART,
+	"gói nạp":TokenFrame.ART,"hộp mua đồng":TokenFrame.ART+Tokens.ART}
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
 var failures := 0
 
@@ -397,6 +412,8 @@ func check_details():
 func check_colors():
 	for tone in ["ffff00","ffeb04","24c1ff","66daf4","00ff00","47b9ff","0acaff","ffffff","ff2929","ffbf29"]:
 		check(Kit.contrast(Kit.shade(Color(tone)))>=Kit.CONTRAST,"màu %s khó đọc trên giấy"%tone)
+	for tone in ["b000ff","ff0a0a","00ff00","ffffff"]:
+		check(Kit.contrast(Kit.lift(Color(tone)),Kit.SLATE)>=Kit.CONTRAST,"màu %s khó đọc trên nền mực"%tone)
 	check(Kit.contrast(Kit.INK)>=7 and Kit.contrast(Kit.ACCENT)>=Kit.CONTRAST,"màu chữ chính")
 	check(Kit.on_paper("a[color=#24c1ff]b[/color][b]c[/b]").ends_with("]b[/color][b]c[/b]"),"giữ nguyên các thẻ khác")
 
@@ -478,7 +495,7 @@ func check_replacements():
 # Đủ mọi món các bảng nhân vật, kỹ năng và rèn đúc cần, trừ món missing.
 func whole(missing:="") -> Dictionary:
 	var groups := {}
-	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART:
+	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+MARKET.values().reduce(func(all,part): return all+part,[]):
 		if key!=missing:
 			groups.get_or_add(key.get_slice("/",0),{})[key.get_slice("/",1)] = true
 	var paths := {"font":pack("font",letters())}
@@ -534,6 +551,77 @@ func tour(kit:Dictionary) -> Array:
 	ui.free()
 	return found
 
+# Như tour() cho các bảng mua bán, kho, thiết lập và tự đánh. Mỗi bảng có đủ hàng để mọi nút của nó hiện ra.
+func market(kit:Dictionary) -> Array:
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	ui.open({},{"token_shop":TokenPlan.plan()},kit)
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
+	ui.hud.hide()
+	ui.layout(Vector2(root.size))
+	var found := []
+	var note := func(name:String,node:Control,used:bool):
+		for i in 3:
+			await process_frame
+		found.append([name,used,areas(node)])
+	var stock := goods()
+	for i in stock.slots:
+		stock.slots[i].merge({"db":i+1,"locked":false,"amount":1,"price":5,"money":"5 bạc","cost":"5 bạc"})
+	ui.warehouse.display({"open":true,"owner":9,"hand_label":"999 Vạn 9999","store_label":"0","bag":stock,"store":stock},{},"")
+	await note.call("thương khố",ui.warehouse,ui.warehouse.kit!=null)
+	ui.warehouse.hide()
+	ui.trade.display({"open":true,"available":5,"ticket":1,"name":"B","confirmed":true,"other":true,"fixed":false,"ready":true,"full":false,
+		"labels":["1","2","3"],"bag":stock,"mine":{"capacity":10,"slots":stock.slots},"theirs":{"capacity":10,"slots":{}}},{})
+	await note.call("giao dịch",ui.trade,ui.trade.kit!=null)
+	ui.trade.hide()
+	var rows:Array = stock.slots.values().slice(0,4)
+	ui.stalls.display({"mode":"sell","title":"Tiệm","listed":rows,"items":rows},{},20)
+	await note.call("bày bán",ui.stalls,ui.stalls.kit!=null)
+	ui.stalls.show_review(rows[1],4)
+	await note.call("đặt giá",ui.stalls,ui.stalls.kit!=null)
+	ui.stalls.clear_review()
+	ui.stalls.toggle.pressed.emit()
+	check(ui.stalls.minimized and (not ui.stalls.kit or not ui.stalls.ground.visible),"ẩn cửa hàng thì ẩn cả khung")
+	ui.stalls.hide()
+	ui.shop.set_inventory({"slots":stock.slots,"capacity":60,"buyback":rows,"cards":{}},{})
+	ui.shop.artwork({"shop":ImageTexture.create_from_image(solid(Color.WHITE,Vector2i(2288,1002)))})   # chưa có tấm hình này thì tab cũ rộng theo chữ
+	ui.shop.display(Store_.view({"open":true,"tab":{1:"Tiệm",2:7,3:range(9).map(func(i): return {1:i+1,2:900,3:0,4:1,5:0,6:0,7:0,8:0,9:43200,10:0,11:0,12:153,13:3 if i==1 else -1,14:5}),4:1,5:75,6:"",7:"",8:[]}},
+		{"900":{"Name":"Hồn Thạch","Price":10}},[0,99999,0,0]))
+	await note.call("tiệm mua",ui.shop,ui.shop.kit!=null)
+	ui.shop.select(1)
+	await note.call("hộp mua",ui.shop,ui.shop.kit!=null)
+	ui.shop.select(-1)
+	ui.shop.switch_to(1)
+	await note.call("tiệm bán",ui.shop,ui.shop.kit!=null)
+	ui.shop.hide()
+	ui.level_up.show()
+	await note.call("luyện hóa",ui.level_up,ui.level_up.kit!=null)
+	ui.level_up.hide()
+	ui.settings.show_shortcuts(true,true,true)
+	ui.settings.open([80,45,300,1,0,0,1,0,1,0,0,1,1,0,2])
+	await note.call("thiết lập",ui.settings.panel,ui.settings.kit!=null)
+	ui.settings.panel.hide()
+	var saved := {1:{11:[],12:-1,13:-1},2:{},3:{4:[]},4:[]}
+	for field in ui.auto_panel.fields:
+		saved[field[0]][field[1]] = 1
+	ui.auto_panel.open(saved)
+	await note.call("tự đánh",ui.auto_panel.panel,ui.auto_panel.kit!=null)
+	ui.auto_panel.panel.hide()
+	ui.quick_items.picker.open("Chọn",[{"name":"Thuốc","icon":[]},{"name":"Rượu","icon":[]}],{})
+	await note.call("ô nhanh",ui.quick_items.picker,ui.quick_items.picker.kit!=null)
+	ui.quick_items.picker.hide()
+	ui.tokens.open(TokenPlan.catalog(TokenPlan.Driver.new()))
+	await note.call("kỳ trân các",ui.tokens.panel,ui.tokens.window.kit!=null)
+	ui.tokens.change(3)
+	await note.call("gói nạp",ui.tokens.panel,ui.tokens.window.kit!=null)
+	ui.tokens.change(1)
+	ui.tokens.select(0)
+	await note.call("hộp mua đồng",ui.tokens.order,ui.tokens.kit!=null)
+	ui.free()
+	return found
+
 # Từng bảng: đủ món thì đổi, thiếu một món thì cả bảng giữ cũ, lúc nào vùng bấm cũng như cũ.
 func check_windows():
 	root.size = Vector2i(1600,900)
@@ -548,6 +636,19 @@ func check_windows():
 		for i in before.size():
 			check(lacking[i][1]!=(before[i][0] in case[1]),"%s: thiếu %s"%[before[i][0],case[0]])
 			check(before[i][2]==lacking[i][2],"%s: thiếu %s thì vùng bấm đổi"%[before[i][0],case[0]])
+
+func check_market():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var before := await market({})
+		var after := await market(whole())
+		check(before.map(func(row): return row[0])==MARKET.keys(),"thiếu bảng: %s"%[before.map(func(row): return row[0])])
+		for i in before.size():
+			check(not before[i][1] and after[i][1],"%s: chưa đổi sang bộ hình"%before[i][0])
+			check(before[i][2]==after[i][2] and before[i][2].size()>1,"%s: vùng bấm đổi %s"%[before[i][0],after[i][2].filter(func(area): return area not in before[i][2])])
+	for piece in ["chung/o_nhap","chung/khung_hop_thoai","chung/tab_ngang","hoat-dong/the_hang","hoat-dong/thoat_game","nhan-vat/lo_luyen"]:
+		for row in await market(whole(piece)):
+			check(row[1]!=(piece in MARKET[row[0]]),"%s: thiếu %s"%[row[0],piece])
 
 # Màn chính: gói giả có đủ món, bớt một món missing.
 func main_art(missing:="") -> Dictionary:
@@ -666,6 +767,7 @@ func run():
 	check_missing()
 	check_replacements()
 	await check_windows()
+	await check_market()
 	await check_main_screen()
 	check_gauge()
 	check_colors()

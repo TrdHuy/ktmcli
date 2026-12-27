@@ -13,6 +13,11 @@ var selected := {}
 var state := {}
 var recipient := ""
 var direction := 0
+var close:Button
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa"]
+var kit = null
 
 func action(text:String,x:int) -> Button:
 	var button := Button.new()
@@ -31,7 +36,8 @@ func _ready():
 	action("Gửi bạc",511).pressed.connect(money.bind(1))
 	action("Rút bạc",641).pressed.connect(money.bind(-1))
 	action("Sắp xếp",771).pressed.connect(func(): events.append({"op":"warehouse","action":"sort"}))
-	action("Đóng",901).pressed.connect(hide)
+	close = action("Đóng",901)
+	close.pressed.connect(hide)
 	for site in 2:
 		var heading := Label.new()
 		heading.position = Vector2(23+site*512,68)
@@ -60,6 +66,27 @@ func _ready():
 	advertisement.close.pressed.connect(reset)
 	hidden.connect(reset)
 	reset()
+
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.sheet(self,"Thương Khố")
+	kit.rule(self,Rect2(519,101,16,387))
+	for button in get_children():
+		if button is Button and button!=close:
+			kit.button(button,"chung/nut_phu" if button.text=="Sắp xếp" else "chung/nut_chinh",23,kit.INK if button.text=="Sắp xếp" else kit.CREAM)
+	kit.symbol(close,"chung/nut_dong",46)
+	for heading in headers:
+		kit.write(heading,kit.TITLE,22)
+		heading.position.y -= 5
+	kit.write(note,kit.TEXT,20,kit.ACCENT)
+	purse.dress(kit)
+	for grid in grids:
+		grid.rims = kit.rims()
+		grid.face = kit.font(kit.TEXT)
 
 func reset():
 	advertisement.dismiss()

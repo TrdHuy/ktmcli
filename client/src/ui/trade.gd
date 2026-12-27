@@ -20,6 +20,11 @@ var popup := preload("number_popup.gd").new()
 var dialog = popup.dialog
 var available := 0
 var state := {}
+var title := Label.new()
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const ART := preload("kit.gd").RIMS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/duong_ke","chung/nut_dong","chung/nut_chinh",
+	"chung/nut_phu","chung/nut_khoa","chung/dong","chung/bac","chung/khoa","chung/nut_nguy_hiem"]
+var kit = null
 
 func _ready():
 	hide()
@@ -27,7 +32,6 @@ func _ready():
 	add_child(purse)
 	purse.position = Vector2(20,393)
 	purse.size = Vector2(303,74)
-	var title := Label.new()
 	title.text = "Túi đồ"
 	for row in [[title,22,15,298,52],[mine,342,15,242,52],[partner,342,218,390,46],[cancel,770,15,170,52],
 			[scroll,20,76,303,310],[offer,342,72,360,140],[received,342,265,360,140],
@@ -55,6 +59,28 @@ func _ready():
 	add_child(popup)
 	dialog.accept.pressed.connect(set_money)
 	hidden.connect(popup.close)
+
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô. Bộ hình thiếu món nào thì giữ nguyên bảng cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.sheet(self,"Giao Dịch")
+	kit.rule(self,Rect2(325,72,16,390))
+	kit.rule(self,Rect2(342,208,590,14))
+	for line in [title,mine,partner]:
+		kit.write(line,kit.TITLE,24)
+	for line in [own_money,their_money,tax]:
+		kit.write(line,kit.TEXT,21)
+		line.add_theme_constant_override("line_spacing",-6)
+	kit.button(change,"chung/nut_phu",24,kit.INK)
+	kit.button(confirm,"chung/nut_chinh",25)
+	kit.button(finish,"chung/nut_nguy_hiem",25)
+	kit.symbol(cancel,"chung/nut_dong",46)
+	purse.dress(kit)
+	inventory.rims = kit.rims()
+	inventory.face = kit.font(kit.TEXT)
 
 func input_money():
 	if not change.disabled and is_visible_in_tree():
@@ -103,6 +129,8 @@ func fill(grid:GridContainer,data:Dictionary,textures:Dictionary,action:int):
 			grid.add_child(slot)
 			var cell := ItemBox.new()
 			slot.add_child(cell)
+			if kit:
+				kit.cell(cell)
 			cell.size = Vector2(80,80)
 			cell.scale = Vector2(0.825,0.825)
 			cell.pressed.connect(inspect.bind(cell,action))
