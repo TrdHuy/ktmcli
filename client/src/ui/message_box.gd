@@ -1,6 +1,12 @@
 extends ColorRect
 
 const Markup = preload("markup.gd")
+const Fit = preload("fit_text.gd")
+# Hình của bộ Thủy Mặc hộp này cần, xem kit.gd.
+const ART := ["chung/khung_hop_thoai","chung/bien_tieu_de","chung/nut_chinh","chung/nut_phu","chung/nut_khoa","chung/nut_tru",
+	"chung/nut_them","chung/o_nhap"]
+const PLATE := Rect2(130,-17,300,52)                         # biển tiêu đề đè lên mép trên của khung
+const PLATE_ENDS := 146.0                                    # phần hoa văn hai đầu biển, chữ không đè lên
 var panel := Panel.new()
 var title := Label.new()
 var content := Label.new()
@@ -15,6 +21,8 @@ var details := {}
 var events := []
 var low := 0
 var high := 0
+var kit = null
+var plate:Panel
 
 func _ready():
 	hide()
@@ -47,6 +55,47 @@ func layout(view:Vector2):
 	size = view
 	panel.position = (view-panel.size)/2
 
+# Thay hình và font, không đổi chỗ hay cỡ của nút và ô nhập. Bộ hình thiếu món nào thì giữ nguyên hộp cũ.
+func dress(next):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",kit.box("chung/khung_hop_thoai",0.37))
+	plate = kit.panel("chung/bien_tieu_de",PLATE)
+	panel.add_child(plate)
+	panel.move_child(plate,0)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	content.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rich.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kit.button(accept,"chung/nut_chinh",25)
+	kit.button(cancel,"chung/nut_phu",25,kit.INK)
+	kit.symbol(less,"chung/nut_tru",50)
+	kit.symbol(more,"chung/nut_them",50)
+	kit.write(edit,kit.TEXT,24)
+	edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edit.add_theme_color_override("caret_color",kit.INK)
+	edit.add_theme_color_override("font_placeholder_color",Color(kit.INK,0.75))
+	for state in ["normal","focus","read_only"]:
+		var field = kit.box("chung/o_nhap") if state!="focus" else StyleBoxEmpty.new()
+		field.content_margin_left = 24
+		field.content_margin_right = 24
+		edit.add_theme_stylebox_override(state,field)
+
+# Biển dài theo tiêu đề. Câu ngắn thì chữ to, câu dài thì nhỏ dần cho vừa chỗ cũ.
+func fit_words():
+	plate.visible = not title.text.is_empty()
+	var face:Font = kit.font(kit.TITLE)
+	var points := Fit.points(face,title.text,Vector2(title.size.x-PLATE_ENDS,INF),28,14,false)
+	kit.write(title,kit.TITLE,points,kit.CREAM)
+	plate.size.x = maxf(PLATE.size.x,face.get_string_size(title.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+PLATE_ENDS)
+	plate.position.x = (panel.size.x-plate.size.x)/2
+	title.position.y = PLATE.position.y
+	title.size.y = PLATE.size.y
+	points = Fit.points(kit.font(kit.TEXT),rich.get_parsed_text() if rich.visible else content.text,content.size,24,13)
+	for node in [content,rich]:
+		kit.write(node,kit.TEXT,points)
+
 static func integer(text:String) -> bool:
 	var trimmed := text.strip_edges()
 	if not trimmed.is_valid_int() or trimmed.lstrip("+-0").length()>10:
@@ -60,7 +109,8 @@ func highlight(parts:Array):
 	rich.visible = tagged or not parts.is_empty()
 	content.visible = not rich.visible
 	if tagged:
-		rich.append_text(Markup.colors(content.text))
+		var words := Markup.colors(content.text)
+		rich.append_text(kit.on_paper(words) if kit else words)
 	if parts.is_empty():
 		return
 	var offset := 0
@@ -70,7 +120,7 @@ func highlight(parts:Array):
 		if start<0 or label.is_empty():
 			continue
 		rich.add_text(content.text.substr(offset,start-offset))
-		rich.push_color(Color(pair[1]))
+		rich.push_color(kit.shade(Color(pair[1])) if kit else Color(pair[1]))
 		rich.add_text(label)
 		rich.pop()
 		offset = start+label.length()
@@ -121,6 +171,8 @@ func present(row:Dictionary,local_input:=false):
 	accept.visible = not local_input or kind!=0 or row.get("show_ok",true)
 	cancel.visible = kind!=0 or params[0].to_int()==1
 	accept.position.x = 68 if cancel.visible else 181
+	if kit:
+		fit_words()
 	show()
 	if not local_input and OS.is_debug_build():
 		print("SERVER_PROMPT ",kind)

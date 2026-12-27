@@ -42,6 +42,7 @@ func loading_image(item,native:bool,measure=null) -> Texture2D:
 
 func fetch(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var transfer := preload("resource_request.gd").new()
+	transfer.optional = progress.get("optional",false)
 	add_child(transfer)
 	var answer := await transfer.read(url,limit,destination,progress)
 	transfer.queue_free()
@@ -286,6 +287,30 @@ func start(config:Dictionary,measure=null,interactive:=false):
 	background = null
 	busy = false
 
+const Kit = preload("interface_kit.gd")
+# Lần đầu gói giao diện mới phải tải (khoảng 6 MB). Quá hạn này thì vào game với giao diện cũ, phần tải chạy tiếp và lần
+# mở sau dùng được ngay.
+const KIT_PATIENCE_MS := 8000
+
+# job.packs có khi xong: tên nhóm -> gói đã kiểm trong máy, rỗng khi nguồn không có hoặc tải hỏng.
+func fetch_kit(job:Dictionary):
+	var response := await fetch(settings.origin+"regions/ui.json",65536,"",{"optional":true})
+	var packs := Kit.wanted(JSON.parse_string(response[0].get_string_from_utf8())) if response else {}
+	for item in packs.values():
+		if not await ensure(item,{"optional":true}):
+			packs = {}
+			break
+	job.packs = packs
+
+func take_kit(job:Dictionary,patience:int) -> Dictionary:
+	var limit := Time.get_ticks_msec()+patience
+	while not job.has("packs") and Time.get_ticks_msec()<limit:
+		await get_tree().process_frame
+	var files := {}
+	for group in job.get("packs",{}):
+		files[group] = store.path(job.packs[group])
+	return Kit.read(files)
+
 func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 	if not commit:
 		for id in Catalog.required(doc.packs):
@@ -301,6 +326,13 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		measure.elapsed = 0
 		measure.group = 0
 		status.measure = measure
+	# Chạy cùng lúc với bước đọc cấu hình, nên gói đã có trong máy không làm vào game lâu hơn. Đang dùng bản dự phòng thì
+	# mạng hoặc nguồn có vấn đề, không chờ thêm.
+	var kit := {}
+	if commit:
+		fetch_kit(kit)
+	else:
+		kit.packs = {}
 	var data:Dictionary = await candidate.load_set(store.path(doc.packs.world),store.path(doc.packs.actors),status)
 	if measure!=null:
 		measure.times[measure.group] = measure.elapsed+Time.get_ticks_usec()-measure.clock
@@ -310,6 +342,7 @@ func install(doc:Dictionary,commit:bool,measure=null) -> bool:
 		measure.decode = floori(measure.decode/1000.0)
 	if data.is_empty() or (commit and not store.activate(doc)):
 		return false
+	data.visuals.kit = await take_kit(kit,KIT_PATIENCE_MS)
 	retire_index()
 	active = doc
 	assets = data

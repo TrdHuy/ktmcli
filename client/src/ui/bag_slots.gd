@@ -8,6 +8,9 @@ var rows:int
 var factor:float
 var sheet:Texture2D
 var background:StyleBoxTexture
+# Viền theo phẩm chất và font của bộ Thủy Mặc. Rỗng thì ô vẽ như cũ.
+var rims := []
+var face:Font
 
 func _init(row_count:=4,cell_size:=120.0):
 	rows = row_count
@@ -28,7 +31,10 @@ func resize_slots(capacity:int) -> Array:
 	while get_child_count()<capacity:
 		var index := get_child_count()
 		var cell := ItemBox.new()
+		cell.rims = rims
 		add_child(cell)
+		if face:
+			cell.add_theme_font_override("font",face)
 		cell.focus_mode = FOCUS_NONE
 		# A swipe starting directly over an item must reach the scroll container.
 		cell.mouse_filter = MOUSE_FILTER_PASS
@@ -58,7 +64,7 @@ func display(capacity:int,slots:Dictionary,textures:Dictionary,animate:bool) -> 
 			background.region_rect = Rect2(0,0,80,80)
 	for i in get_child_count():
 		var cell:ItemBox = get_child(i)
-		if changed or i>=start:
+		if not rims and (changed or i>=start):
 			for key in ["normal","disabled","hover","pressed"]:
 				if background:
 					cell.add_theme_stylebox_override(key,background)

@@ -64,6 +64,16 @@ This revision covers local Android. Earlier hosted screenshots and the previous 
 
 [Theo dõi migration và cách chạy kiểm tra độ phủ](docs/migration/README.md)
 
+### Bộ hình giao diện Thủy Mặc
+
+Client tải `regions/ui.json`, rồi gói `chung` và gói font, cùng lúc với bước đọc cấu hình. Gói đã có trong máy thì không chờ thêm. Lần đầu phải tải thì chờ tối đa 8 giây; quá hạn, thiếu hoặc hỏng gói thì phiên đó dùng giao diện cũ. `client/src/ui/kit.gd` là chỗ duy nhất tra hình theo `nhóm/món`. Hiện có hộp hỏi (`message_box.gd`) và Hành Trang (`bag.gd`) dùng bộ hình này.
+
+```sh
+"$G" --headless --path client --script "$PWD/scripts/test_interface_kit.gd" -- --packs=<thư mục có chung.zip và font.zip>
+```
+
+Bỏ `--packs` thì test chạy bằng hình tự sinh. Chụp hai màn bằng `scripts/window_capture.gd --panel=hanh-trang`. Không đưa hình và font của bộ này vào repo.
+
 ### Bảng giao diện dựng từ prefab Unity
 
 `scripts/panel_layouts.py` đọc prefab ở commit ghim, sinh `panels.json` và ảnh ghép `panel_<tên>.webp` vào gói `world`. Client nạp vào `visuals.panels` của `Assets`, còn `client/src/ui/prefab_view.gd` dựng thành cây Control và tra node theo đường dẫn trong prefab. Gói cũ thiếu các file này vẫn chạy được.

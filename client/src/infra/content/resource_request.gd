@@ -59,8 +59,12 @@ func spend_budget():
 		request_completed.emit(RESULT_TIMEOUT,0,PackedStringArray(),PackedByteArray())
 
 # The web export has no threads. A threaded cancel waits for the server.
+# Optional downloads (KiemTheMobile#315) give up while the game is opening, so
+# they run unthreaded: one larger read per frame and an immediate cancel.
+var optional := false
+
 func threaded() -> bool:
-	return not OS.has_feature("web")
+	return not optional and not OS.has_feature("web")
 
 const Cached = preload("cached_resource.gd")
 
@@ -99,6 +103,8 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 		return _finish(progress,local)
 	var limit_seconds := 12.0 if destination.is_empty() else 120.0
 	use_threads = threaded()
+	if optional:
+		download_chunk_size = 1048576
 	max_redirects = 0
 	accept_gzip = false
 	body_size_limit = limit

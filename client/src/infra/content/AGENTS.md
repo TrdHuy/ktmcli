@@ -25,6 +25,9 @@ Không.
 - `Library` nhận lại phần đang nằm ở `services.gd`: giữ ảnh màn chọn nhân vật và bản đồ thế giới (`sprite_bundles.gd`), quà tải
   bản đồ (`offline_maps.gd`), ảnh màn đầu (`first_screen.gd`).
 - Thứ tự việc khi vào map vẫn ở `infra`, vì nó xen kẽ với phiên và nhạc.
+- Bộ hình giao diện (`regions/ui.json`, KiemTheMobile#315) là phần không bắt buộc: `updater.gd` tải cùng lúc với bước đọc cấu hình,
+  chờ thêm tối đa `KIT_PATIENCE_MS`. Thiếu, hỏng hoặc quá hạn thì `visuals.kit` rỗng và ui dùng giao diện cũ. Màn mới cần nhóm
+  hình khác thì thêm tên nhóm vào `GROUPS` của `interface_kit.gd`.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.
 
 ## Điều cấm

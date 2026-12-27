@@ -1,0 +1,45 @@
+extends RefCounted
+# Bộ hình giao diện dùng chung (KiemTheMobile#315). regions/ui.json ghi gói của từng nhóm hình và gói font. Ở đây chỉ kiểm và
+# đọc byte ra khỏi gói; ui/kit.gd giải nén từng hình khi có màn dùng tới, nên hình chưa dùng không chiếm bộ nhớ.
+const Buffers = preload("browser_buffers.gd")
+const Region = preload("region.gd")
+const Layouts = preload("panel_layouts.gd")
+# Nhóm hình của các màn đã chuyển.
+const GROUPS := ["chung"]
+const SCHEMA := "kiemthe.ui.thuymac.v1"
+
+# Tên nhóm -> gói cần có. Rỗng khi chỉ mục thiếu một gói, vì thiếu font hay thiếu hình thì cũng không dùng được.
+static func wanted(index) -> Dictionary:
+	if not index is Dictionary or str(index.get("schema")) not in ["1","1.0"] or not index.get("packs") is Dictionary:
+		return {}
+	var result := {"font":index.get("font")}
+	for group in GROUPS:
+		result[group] = index.packs.get(group)
+	return result if result.values().all(Region.item) else {}
+
+# files: tên nhóm -> đường dẫn gói. Trả tên nhóm -> tên món -> {"data": byte} kèm rong, cao, lat, quang của món.
+static func read(files:Dictionary) -> Dictionary:
+	var result := {}
+	for group in files:
+		var zip := ZIPReader.new()
+		if Buffers.open(zip,files[group])!=OK:
+			return {}
+		var sizes = {}
+		if zip.file_exists("ui.json"):
+			sizes = JSON.parse_string(Buffers.read(zip,"ui.json").get_string_from_utf8())
+			sizes = sizes.get("mon") if sizes is Dictionary and sizes.get("schema") is String and sizes.schema==SCHEMA else null
+		if not sizes is Dictionary:
+			push_warning("INTERFACE_KIT invalid pack ",group)
+			return {}
+		result[group] = {}
+		for name in zip.get_files():
+			var key := name.get_basename()
+			if name.get_extension()=="ttf":
+				result[group][key] = {"data":Buffers.read(zip,name)}
+			elif sizes.has(key) and valid(sizes[key]):
+				result[group][key] = {"data":Buffers.read(zip,name)}.merged(sizes[key])
+	return result
+
+static func valid(piece) -> bool:
+	return piece is Dictionary and Layouts.numbers([piece.get("rong"),piece.get("cao")],2) \
+		and Layouts.numbers(piece.get("lat",[0,0,0,0]),4) and Layouts.numbers(piece.get("quang",[0,0,0,0]),4)
