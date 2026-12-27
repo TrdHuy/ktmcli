@@ -1,4 +1,5 @@
 extends Node2D
+const Spans = preload("name_spans.gd")
 var textures := {}
 var drops := preload("item_headers.gd").new()
 var strip = preload("effect_strip.gd").new()
@@ -119,7 +120,7 @@ func draw_role(title:String,view:Vector2,pad_margin:float):
 	if kit:
 		draw_texture_rect(textures.Avarta_Class,kit.around("hud/khung_chan_dung",face,92),false)
 	plate("Background_name",Rect2(3,131.33,138,29.33),INK)
-	label(title,Vector2(72,152),16,GOLD)
+	label(Spans.plain(title),Vector2(72,152),16,GOLD)
 	sprite("Background_Level",Vector2(164,128.67),45.33)
 	label(str(meters.level),Vector2(164,135),17)
 	var element:String = state.get("element_icon","")

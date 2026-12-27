@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const Fit = preload("fit_text.gd")
 # Hình của bộ Thủy Mặc hộp này cần, xem kit.gd.
@@ -87,6 +88,7 @@ static func integer(text:String) -> bool:
 	return trimmed.to_int()>=-2147483648 and trimmed.to_int()<=2147483647
 
 # Local notices supply ordered literal spans, never markup from a player. Server prompts may carry tags.
+# Tên người chơi có thể mang thẻ màu (GM), hộp hỏi có màu riêng cho tên nên bỏ thẻ ở đây cho mọi câu hỏi.
 func highlight(parts:Array):
 	rich.clear()
 	var tagged := parts.is_empty() and Markup.tags.search(content.text)!=null
@@ -103,12 +105,12 @@ func highlight(parts:Array):
 		var start := content.text.find(label,pair[2] if pair.size()>2 else offset)
 		if start<0 or label.is_empty():
 			continue
-		rich.add_text(content.text.substr(offset,start-offset))
+		rich.add_text(Spans.plain(content.text.substr(offset,start-offset)))
 		rich.push_color(kit.shade(Color(pair[1])) if kit else Color(pair[1]))
-		rich.add_text(label)
+		rich.add_text(Spans.plain(label))
 		rich.pop()
 		offset = start+label.length()
-	rich.add_text(content.text.substr(offset))
+	rich.add_text(Spans.plain(content.text.substr(offset)))
 
 func present(row:Dictionary,local_input:=false):
 	if row.has("pin") and details.has("pin"):

@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 var launch := Button.new()
 var tools := HBoxContainer.new()
 var prompt := Panel.new()
@@ -250,7 +251,7 @@ func receive(view:Dictionary,schools:Dictionary={}):
 	tools.get_child(1).visible = row[10]>1
 	tools.get_child(2).visible = view.get("rank",0) in [1,2]
 	tools.get_child(3).visible = tools.get_child(2).visible
-	summary.text = "%s     Bang chủ %s\n\nGia tộc %d      Thành viên %d      Lãnh thổ %d\nUy danh %d      Quỹ %s      Lợi tức %d%%\nTiền thưởng %s      Cá nhân %s\n\n%s"%[row[2],row[12],row[3],row[4],row[5],row[6],view[7],row[8],view[9],view[10],row[11] if row[11] else ""]
+	summary.text = "%s     Bang chủ %s\n\nGia tộc %d      Thành viên %d      Lãnh thổ %d\nUy danh %d      Quỹ %s      Lợi tức %d%%\nTiền thưởng %s      Cá nhân %s\n\n%s"%[row[2],Spans.plain(row[12]),row[3],row[4],row[5],row[6],view[7],row[8],view[9],view[10],row[11] if row[11] else ""]
 	if kit:
 		summary.size = Vector2(600,300)
 		kit.relabel(summary,summary.text,23)

@@ -1,5 +1,6 @@
 extends "role_preview.gd"
 
+const Spans = preload("name_spans.gd")
 var reserve := CheckButton.new()
 var state := {}
 var identity:Label
@@ -97,7 +98,7 @@ func display_own(card:Dictionary,textures:Dictionary,snapshot:Dictionary):
 		return
 	update_model(card.id,card)
 	state = snapshot.duplicate(true)
-	identity.text = "%s   ·   Cấp %d"%[card.name,card.level]
+	identity.text = "%s   ·   Cấp %d"%[Spans.plain(card.name),card.level]
 	faction.text = "%s   %s"%[card.school,card.element]
 	faction.add_theme_color_override("font_color",card.color)
 	scores.text = "Vinh dự  %d    Uy danh  %d\nTài phú  %d"%[state.world,state.prestige,state.wealth]

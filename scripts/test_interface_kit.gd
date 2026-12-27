@@ -556,6 +556,70 @@ func check_hud_letters():
 	check(label.get_global_rect().get_center().x-wide/2>=strip.get_global_rect().position.x and wide<=label.size.x,"thời gian hiệu ứng bị cắt đầu")
 	strip.free()
 
+# Mọi câu hỏi, câu báo ghép tên người chơi đọc được tên GM mà không lộ thẻ màu.
+func check_questions(ui):
+	var prompts := []
+	var tips := []
+	var trade := preload("res://src/infra/network/trade.gd").new()
+	trade.receive("11:7:9:1",9,{7:{2:GM}},prompts,tips)
+	var duel := preload("res://src/infra/network/duel.gd")
+	for code in [50034,50036,50037]:
+		duel.notify(code,7,GM,prompts,tips)
+	var guild := preload("res://src/infra/network/guild.gd").new()
+	guild.invitation(50116,"7:%s:5:A"%GM,{6:5,38:1},prompts)
+	guild.invitation(50118,"7:%s:5:A"%GM,{6:0,39:1},prompts)
+	var field := preload("res://src/game/field.gd").new()
+	root.add_child(field)
+	field.nearby_ids = {7:true}
+	field.tables = {"rules":{str(field.map_id):{"FreePK":false}}}
+	prompts.append(field.confirm_fight({"name":GM,"role":7,"points":0}))
+	field.free()
+	check(prompts.size()==5 and tips.size()==2,"thiếu câu hỏi: %d, %d"%[prompts.size(),tips.size()])
+	var question := preload("res://src/ui/message_box.gd").new()
+	root.add_child(question)
+	for row in prompts:
+		question.present(row)
+		var asked:String = question.rich.get_parsed_text() if question.rich.visible else question.content.text
+		check("[GM] Punity180" in asked and "<" not in asked,"câu hỏi còn thẻ màu: "+asked)
+		question.dismiss()
+	question.free()
+	ui.family.selected = {1:7,2:GM,3:GM}
+	for action in ["admit","kick","appoint"]:
+		ui.family.confirm_action(action,1)
+		var box = ui.family.popup.dialog
+		check("[GM] Punity180" in box.rich.get_parsed_text() and "<" not in box.rich.get_parsed_text(),"gia tộc %s còn thẻ màu: %s"%[action,box.rich.get_parsed_text()])
+		ui.family.popup.close()
+	ui.family.selected = {}
+	ui.team.display_invitation({"id":7,"name":GM})
+	check("[GM] Punity180" in ui.team.dialog.rich.get_parsed_text() and "<" not in ui.team.dialog.rich.get_parsed_text(),"lời mời đội còn thẻ màu")
+	ui.team.display_invitation({})
+	for tip in tips+["%s đã rời nhóm."%GM,"%s muốn kết hảo hữu với bạn!"%GM]:
+		ui.notifications.push(tip)
+		var said:String = ui.notifications.messages[-1].node.get_parsed_text()
+		check("[GM] Punity180" in said and "<" not in said,"câu báo còn thẻ màu: "+said)
+	ui.notifications.reset()
+
+# Ô nhập và khung chat hiện tên, server nhận lại đúng tên gốc.
+func check_whisper(chat):
+	chat.append({1:GM,2:"Một",3:"Chào",4:5})
+	check("[GM] Punity180: Chào" in chat.preview.rows[-1].get_parsed_text() and "<" not in chat.preview.rows[-1].get_parsed_text(),"khung chat còn thẻ màu: "+chat.preview.rows[-1].get_parsed_text())
+	chat.whisper(GM)
+	check(chat.target.text=="[GM] Punity180" and "<" not in chat.channel.text,"ô nhắn mật còn thẻ màu")
+	chat.toggle_picker()
+	check("<" not in chat.choices[7].text+chat.recipient.text,"chọn kênh mật còn thẻ màu")
+	chat.confirm_private()
+	chat.draft.text = "Ở đâu?"
+	chat.events.clear()
+	chat.submit()
+	check(chat.events.size()==1 and chat.events[0].to==GM and chat.last_private==GM,"tên gửi lại server bị đổi: %s"%[chat.events])
+	chat.target.text = "Một"
+	chat.draft.text = "Ở đâu?"
+	chat.events.clear()
+	chat.submit()
+	check(chat.events[0].to=="Một","gõ tên khác mà vẫn gửi người cũ")
+	chat.reset()
+	chat.panel.hide()
+
 func check_leftovers():
 	var ui = window(whole())
 	ui.layout(Vector2(root.size))
@@ -571,6 +635,8 @@ func check_leftovers():
 	ui.trade.hide()
 	ui.board.chart.reset()
 	people.panel.hide()
+	check_questions(ui)
+	check_whisper(ui.chat)
 	ui.update_launchers()
 	var ready_to_ride:bool = ui.mount.visible
 	ui.bag.show()

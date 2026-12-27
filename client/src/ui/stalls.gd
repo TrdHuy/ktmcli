@@ -1,5 +1,6 @@
 extends Panel
 
+const Spans = preload("name_spans.gd")
 const Entry = preload("stall_entry.gd")
 const Grid = preload("stall_grid.gd")
 var events := []
@@ -227,7 +228,7 @@ func display(state:Dictionary,images:Dictionary={},limit:=0):
 		title.text = "Đặt tên cửa hàng"
 		name_input.clear()
 		return
-	title.text = state.title
+	title.text = Spans.plain(state.title)
 	sale.position.x = 24 if browsing else 436
 	sale.size = Vector2(840,380) if browsing else Vector2(432,336)
 	rows.columns = 2 if browsing else 1

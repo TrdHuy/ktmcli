@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Spans = preload("name_spans.gd")
 var list := VBoxContainer.new()
 var entries := {}
 var item_count:int:
@@ -97,12 +98,12 @@ func display(letters:Array,selected:int):
 		entry.mark.text = "○" if row[8]==1 else "●"
 		entry.mark.add_theme_color_override("font_color",Color("aaaeb3") if row[8]==1 else Color("ffda72"))
 		entry.title.text = row[11]
-		entry.sender.text = row[3]
+		entry.sender.text = Spans.plain(row[3])
 		var sent := stamp(row[4],today,locale)
 		entry.date.text = "" if sent[0].is_empty() else sent[0]+" -"
 		entry.clock.text = sent[1]
 		entry.sender.size.x = 195 if sent[0].is_empty() else 95
-		card.tooltip_text = "%s\n%s · %s"%[row[11],row[3],row[4]]
+		card.tooltip_text = "%s\n%s · %s"%[row[11],Spans.plain(row[3]),row[4]]
 		for state in ["normal","disabled"]:
 			if id==selected:
 				card.add_theme_stylebox_override(state,card.get_theme_stylebox("pressed"))

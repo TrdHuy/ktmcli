@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Spans = preload("name_spans.gd")
 const Markup = preload("markup.gd")
 const CHANNELS := {5:"Lân cận",6:"Môn phái",2:"Bang hội",8:"Thế giới"}
 const FRAME := Vector2(477,578)
@@ -150,7 +151,7 @@ func present(intent:Dictionary,item:Dictionary,textures:Dictionary,whisper:Strin
 	for id in CHANNELS:
 		channel.add_item(CHANNELS[id],id)
 	if recipient:
-		channel.add_item("Mật - [%s]"%recipient,7)
+		channel.add_item("Mật - [%s]"%Spans.plain(recipient),7)
 	channel.select(0)
 	update_caption(0)
 	show()
@@ -171,7 +172,7 @@ func refresh_private(whisper:String):
 	recipient = whisper
 	# Existing private option resolves against the latest conversation on send.
 	if channel.item_count==5:
-		channel.set_item_text(4,"Mật - [%s]"%recipient)
+		channel.set_item_text(4,"Mật - [%s]"%Spans.plain(recipient))
 		if channel.selected==4:
 			update_caption(4)
 

@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const NAMES := ["Hệ thống","Hệ thống","Bang hội","Gia tộc","Đội ngũ","Lân cận","Môn phái","Mật","Thế giới","Đặc biệt","Liên máy chủ","Tất cả"]
 const CHANNELS := [5,4,6,2,3,8,10,9,7]
 var events := []
@@ -11,6 +12,7 @@ var filters := OptionButton.new()
 var channel := Button.new()
 var selected_channel := 5
 var last_private := ""
+var addressed := ""                                          # tên gốc của người nhắn mật, server cần cả thẻ màu; ô nhập chỉ hiện tên
 var picker := Panel.new()
 var choices := {}
 var recipient := LineEdit.new()
@@ -223,15 +225,23 @@ func toggle_picker():
 static func normalize(text:String) -> String:
 	return preload("text_input.gd").normalize(text)
 
+func address(person:String):
+	addressed = person
+	target.text = Spans.plain(person)
+
+# Tên gửi lại server. Ô nhập còn nguyên thì là tên gốc.
+func whom(text:String=target.text) -> String:
+	return addressed if text==Spans.plain(addressed) else text
+
 func confirm_private():
-	var name_to := normalize(recipient.text)
+	var name_to := normalize(whom(recipient.text))
 	if name_to.is_empty():
 		popup.notice("Hãy nhập vào tên người chơi muốn chat cùng, sau đó ấn OK!")
 	elif name_to==me:
 		popup.notice("Không thể tự chat mật với bản thân mình!")
 	else:
 		last_private = name_to
-		target.text = name_to
+		address(name_to)
 		select_channel(7)
 
 func resolve_prompt():
@@ -263,7 +273,7 @@ func take_voice() -> Array:
 	for action in pending:
 		if action.op=="voice_send":
 			action.channel = selected_channel
-			action.to = target.text if target.text else "Chưa có"
+			action.to = whom() if target.text else "Chưa có"
 	return pending
 
 func layout(view:Vector2):
@@ -315,7 +325,7 @@ func reset():
 	remaining = 0
 	special.hide()
 	last_private = ""
-	target.text = ""
+	address("")
 	select_channel(5)
 	cleanup()
 	clear_history()
@@ -338,7 +348,7 @@ func open():
 	if panel.visible:
 		return
 	filters.select(0)
-	target.text = last_private
+	address(last_private)
 	select_channel(7 if last_private else 5)
 	stickers.hide()
 	panel.show()
@@ -403,7 +413,7 @@ func append(row:Dictionary,received:int=Time.get_ticks_msec()):
 		special.clear()
 		special.push_paragraph(HORIZONTAL_ALIGNMENT_CENTER)
 		special.push_color(Color("61bff5"))
-		special.add_text("[%s]"%row[1])
+		special.add_text("[%s]"%Spans.plain(row[1]))
 		special.pop()
 		special.add_text(": ")
 		special.icons = lines.icons
@@ -477,7 +487,7 @@ func write_row(output,row:Dictionary,text:String,mini:bool):
 				if not mini and speaker!=me:
 					output.push_meta(speaker)
 				output.dye(Color("5dabfd"))
-				output.add_text(speaker)
+				output.add_text(Spans.plain(speaker))
 				output.pop()
 				if not mini and speaker!=me:
 					output.pop()
@@ -494,7 +504,7 @@ func clicked(value):
 	elif value is Array:
 		follow(value,Time.get_ticks_msec())
 	elif value is String and value and value!=me:
-		target.text = value
+		address(value)
 		select_channel(7)
 
 func bindings(raw:String,items:Array,mini:=false) -> Dictionary:
@@ -556,8 +566,8 @@ func submit():
 		popup.notice("Hãy nhập vào nội dung chat.")
 		return
 	if kind==7:
-		target.text = normalize(target.text)
-		if target.text==me and not me.is_empty():
+		address(normalize(whom()))
+		if addressed==me and not me.is_empty():
 			popup.notice("Không thể tự chat mật với bản thân mình!")
 			return
 	if kind==7 and target.text.is_empty():
@@ -565,6 +575,6 @@ func submit():
 		return
 	var clean := RegEx.create_from_string("<[a-zA-Z/].*?>").sub(draft.text,"",true)
 	clean = normalize(clean)
-	events.append({"op":"chat","channel":kind,"to":target.text if kind==7 else "","content":clean})
+	events.append({"op":"chat","channel":kind,"to":addressed if kind==7 else "","content":clean})
 	draft.clear()
 	change("")

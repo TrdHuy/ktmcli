@@ -1,5 +1,6 @@
 extends Control
 
+const Spans = preload("name_spans.gd")
 const Rows = preload("family_rows.gd")
 var launch := Button.new()
 var summary := Label.new()
@@ -459,7 +460,7 @@ func choose(action:String,rank:=0):
 			message.text = editor.placeholder_text
 			submit.show()
 		"ranks":
-			message.text = "Bổ nhiệm %s"%selected[2]
+			message.text = "Bổ nhiệm %s"%Spans.plain(selected[2])
 			if authority==1:
 				option(Rows.rank_name(1),"appoint",1)
 				option(Rows.rank_name(2),"appoint",2)

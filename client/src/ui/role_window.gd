@@ -2,6 +2,7 @@ extends "prefab_view.gd"
 # Bảng Nhân Vật theo prefab UIRoleInfo: phần đầu bảng, cột trang bị và bốn tab. File này chỉ biết tên node và cách hiện
 # dữ liệu. Trạng thái nằm ở role_details.gd, standing.gd, titles.gd, profile_gear.gd; profile.gd nối nút bấm.
 
+const Spans = preload("name_spans.gd")
 const HEAD := "Frame/Role Info/"
 const GEAR := "Frame/Role Equip Info/Equip Info/"
 const CLOSE := "Frame/Button Close"
@@ -174,7 +175,7 @@ func tab_button(key:String) -> Button:
 
 # UIRoleInfo.UpdateRoleData: Phái và Ngũ hành cùng đổi màu theo hệ, các ô khác giữ màu của prefab.
 func show_role(card:Dictionary,state:Dictionary):
-	write(FIELDS.name,card.name)
+	write(FIELDS.name,Spans.plain(card.name))
 	write(FIELDS.level,str(card.level))
 	write(FIELDS.school,card.school,card.color)
 	write(FIELDS.element,card.element,card.color)

@@ -1,4 +1,5 @@
 extends CanvasLayer
+const Spans = preload("name_spans.gd")
 var layers := preload("canvas.gd").new()
 var hit_labels = preload("hit_labels.gd").new()
 var resource_bonus = preload("resource_bonus.gd").new()
@@ -640,7 +641,7 @@ func show_spectator(data:Dictionary):
 	var name:String = data.get("name","")
 	var ended:String = data.get("ended","")
 	spectator.visible = (in_scene and not name.is_empty()) or not ended.is_empty()
-	spectator.text = ("Đang xem: "+name if name else "Chế độ xem")+("\n"+ended if ended else "")
+	spectator.text = ("Đang xem: "+Spans.plain(name) if name else "Chế độ xem")+("\n"+ended if ended else "")
 	spectator.size.y = 64 if ended else 32
 	# A quiet gap while the bot enters the game again. Hidden once frames return.
 	spectator_note.visible = data.get("rejoining",false) and ended.is_empty()

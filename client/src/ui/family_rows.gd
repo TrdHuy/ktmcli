@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Spans = preload("name_spans.gd")
 const COLORS = preload("contact_row.gd").COLORS
 const HEADINGS := {
 	"list":["Gia tộc","Tộc trưởng","Thành viên","Điểm","Bang hội"],
@@ -61,7 +62,7 @@ func line(mode:String,values:Array,colors:Dictionary,header:=false) -> Button:
 		field.mouse_filter = MOUSE_FILTER_IGNORE
 		field.clip_text = true
 		field.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		field.text = str(values[i]) if values[i]!=null else ""
+		field.text = Spans.plain(str(values[i])) if values[i]!=null else ""
 		field.add_theme_color_override("font_color",Color("ffda8b") if header else colors.get(i,Color.WHITE))
 		field.position.x = x
 		field.size = Vector2(WIDTHS[mode][i]-4,row.custom_minimum_size.y)

@@ -1,5 +1,6 @@
 extends ScrollContainer
 
+const Spans = preload("name_spans.gd")
 const RANK := ["Bang chúng","Bang chủ","Phó bang chủ","Trưởng lão","Tinh anh"]
 const COLORS = preload("contact_row.gd").COLORS
 var list := VBoxContainer.new()
@@ -51,7 +52,7 @@ func add(values:Array,widths:Array,colors:Dictionary={},selectable:=true) -> But
 	for i in values.size():
 		var field := Label.new()
 		row.add_child(field)
-		field.text = str(values[i]) if values[i]!=null else ""
+		field.text = Spans.plain(str(values[i])) if values[i]!=null else ""
 		field.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		field.clip_text = true
 		field.mouse_filter = MOUSE_FILTER_IGNORE
