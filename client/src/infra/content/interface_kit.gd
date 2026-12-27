@@ -6,7 +6,7 @@ const Region = preload("region.gd")
 const Layouts = preload("panel_layouts.gd")
 # Nhóm hình của các màn đã chuyển.
 const GROUPS := ["chung"]
-# Nhóm thay hình cũ theo từng món, và nhóm của các màn ít gặp. Không ai chờ tải: có sẵn trong máy thì dùng, chưa có thì lần mở sau.
+# Nhóm thay hình cũ theo từng món, và nhóm của từng cụm màn. Thiếu hay hỏng một nhóm thì chỉ cụm đó giữ hình cũ.
 const EXTRAS := ["chan-dung","ky-nang","hud","nhan-vat","hoat-dong","xa-hoi","vao-game"]
 # Hình của màn mở đầu và màn đọc dữ liệu. Hai màn này hiện trước khi hỏi máy chủ nên chỉ dùng gói đã nằm trong máy.
 const OPENING := {"chung":["tien_do_khung","tien_do_ruot"],"vao-game":["nen_tai","logo"]}

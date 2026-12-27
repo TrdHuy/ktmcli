@@ -49,8 +49,16 @@ func stop_budget():
 	if get_tree().process_frame.is_connected(spend_budget):
 		get_tree().process_frame.disconnect(spend_budget)
 
+# A download the player is watching may be slow but must not stand still:
+# with patience_ms set, every new byte refills the budget.
+var patience_ms := 0
+var seen := 0
+
 func spend_budget():
 	var now := Time.get_ticks_msec()
+	if patience_ms>0 and get_downloaded_bytes()>seen:
+		seen = get_downloaded_bytes()
+		budget_ms = patience_ms
 	budget_ms -= mini(now-last_tick,STALL_MS)
 	last_tick = now
 	if budget_ms<=0:
@@ -122,7 +130,8 @@ func read(url:String,limit:int,destination:="",progress:Dictionary={}) -> Array:
 	var start := Time.get_ticks_msec() if timed else 0
 	var answer := []
 	if request(url)==OK:
-		start_budget(limit_seconds)
+		seen = 0
+		start_budget(patience_ms/1000.0 if patience_ms>0 else limit_seconds)
 		if progress.has("total"):
 			display = Progress.new()
 			display.report(Time.get_ticks_msec(),0,0)

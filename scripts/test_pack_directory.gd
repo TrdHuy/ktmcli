@@ -41,6 +41,8 @@ class Offline extends "res://src/infra/content/updater.gd":
 	func fetch(url:String,_limit:int,destination:="",_progress:Dictionary={}) -> Array:
 		if url=="catalog.json":
 			return [JSON.stringify(doc).to_utf8_buffer()]
+		if url.ends_with("regions/ui.json"):                       # nguồn này không có bộ hình giao diện
+			return []
 		assert(url=="world.zip" and destination.ends_with(".part"))
 		requests += 1
 		var output := FileAccess.open(destination,FileAccess.WRITE)

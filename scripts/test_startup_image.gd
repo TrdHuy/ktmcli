@@ -22,6 +22,8 @@ class Origin extends "res://src/infra/content/updater.gd":
 		return true
 
 	func fetch(url:String,limit:int,_destination:="",_progress:Dictionary={}) -> Array:
+		if url.ends_with("regions/ui.json"):                       # nguồn này không có bộ hình giao diện
+			return []
 		calls.append(url)
 		if url=="catalog.json":
 			return [JSON.stringify(doc).to_utf8_buffer()]

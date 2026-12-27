@@ -887,6 +887,7 @@ scripts/test_event_board.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_example_movement.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_exchange_flow.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_family_ui.gd	M10	ktmcli/tests	TODO	-	-
+scripts/test_first_run.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_first_screen.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_fitted_box.gd	M10	ktmcli/tests	TODO	-	-
 scripts/test_forge_dispatch.gd	M10	ktmcli/tests	TODO	-	-

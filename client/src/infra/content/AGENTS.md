@@ -25,11 +25,11 @@ Không.
 - `Library` nhận lại phần đang nằm ở `services.gd`: giữ ảnh màn chọn nhân vật và bản đồ thế giới (`sprite_bundles.gd`), quà tải
   bản đồ (`offline_maps.gd`), ảnh màn đầu (`first_screen.gd`).
 - Thứ tự việc khi vào map vẫn ở `infra`, vì nó xen kẽ với phiên và nhạc.
-- Bộ hình giao diện (`regions/ui.json`, KiemTheMobile#315) là phần không bắt buộc: `updater.gd` tải cùng lúc với bước đọc cấu hình,
-  chờ thêm tối đa `KIT_PATIENCE_MS`. Thiếu, hỏng hoặc quá hạn thì `visuals.kit` rỗng và ui dùng giao diện cũ. Màn mới cần nhóm
-  hình khác thì thêm tên nhóm vào `GROUPS` của `interface_kit.gd`.
-- Nhóm trong `EXTRAS` không ai chờ: tải nối sau `GROUPS`, có sẵn trong máy lúc mở nội dung thì dùng, tải xong muộn hơn thì
-  lần mở sau dùng. Màn cần nhóm chưa có thì giữ giao diện cũ. Hỏng hay thiếu một nhóm không ảnh hưởng nhóm khác.
+- Bộ hình giao diện (`regions/ui.json`, KiemTheMobile#315) là phần không bắt buộc. `updater.gd` hỏi `ui.json` ngay khi catalog hợp lệ, gói nào
+  chưa có trong máy thì tải luôn trong màn tải, có tiến độ, nên lần mở đầu đã đủ hình. Tải chậm vẫn chờ; chỉ khi `kit_patience_ms` trôi qua
+  mà không thêm byte nào thì vào game bằng giao diện cũ, phần thiếu tải tiếp ở nền cho lần mở sau.
+- `GROUPS` là nhóm phải có: thiếu thì `visuals.kit` rỗng và mọi màn dùng giao diện cũ. Nhóm trong `EXTRAS` thiếu hay hỏng không ảnh hưởng
+  nhóm khác. Màn mới cần nhóm hình khác thì thêm tên nhóm vào `EXTRAS`.
 - `OPENING` là bốn hình cho màn mở đầu, đọc từ gói đã có trong máy theo `ui.json` của lần trước (`cache_store.gd`). Chỗ này chạy trước
   khi có mạng và trước khung hình đầu, nên không băm lại gói và không thêm hình khi chưa đo thời gian mở app.
 - `progress` và `measure` là bảng bên gọi đưa vào, `Library` ghi tại chỗ để màn chờ đọc được mỗi khung hình.

@@ -31,6 +31,8 @@ class Transfer extends "res://src/infra/content/updater.gd":
 		return "fixture/next"
 
 	func fetch(url:String,_limit:int,_destination:="",progress:Dictionary={}) -> Array:
+		if url.ends_with("regions/ui.json"):                       # nguồn này không có bộ hình giao diện
+			return []
 		requests.append(url)
 		progress.response_code = response
 		if response!=200:
