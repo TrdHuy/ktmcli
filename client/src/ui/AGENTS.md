@@ -47,6 +47,8 @@ Không cần port nào.
   `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ.
 - `kit.image()` trả ngay một hình trong suốt đúng cỡ, hình thật giải nén ở luồng nền rồi thay vào. Đừng đọc điểm ảnh của hình này. Màn
   hiện ngay trong khung hình đó thì gọi `kit.settle()` với các món nó cần.
+- Hàm nào chạy ở nhiều luồng cùng lúc (`kit.decode()`) thì mọi giá trị phải khai kiểu và không nhận từ điển của luồng chính. Godot ghi đệm
+  phép toán không kiểu ngay trong mã lệnh ở lần chạy đầu, hai luồng gặp nhau ở đó là sập game (signal 11).
 - `view.open()` chỉ mặc các màn đăng nhập, bảng khác vào hàng `fitting` và `fit()` làm dần mỗi khung hình. `phase_screens.gd` làm nốt trước khi
   rời màn đăng nhập. Bảng mới thì thêm vào `windows()`.
 - Màn chính (KiemTheMobile#315) đổi cùng lúc qua `hud_dress.gd`: `SWAPS` thế các hình vuông cùng vai trò ngay trong bảng `textures`, mảnh nào

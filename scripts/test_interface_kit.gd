@@ -475,6 +475,9 @@ func is_new(picture:Texture2D,kit) -> bool:
 
 # Hình giải nén ở luồng nền: cỡ có ngay và không đổi về sau, xong thì đúng hình, dở dang thì tắt được.
 func check_decoding():
+	for method in Kit.new({}).get_method_list():
+		if method.name=="decode":
+			check(method.args.all(func(value): return value.type!=TYPE_NIL and value.type!=TYPE_DICTIONARY),"decode() chạy ở nhiều luồng: tham số phải khai kiểu và không dùng chung từ điển")
 	var wide := {}
 	wide["ui.json"] = JSON.stringify({"schema":Pack.SCHEMA,"mon":{"a":{"rong":80,"cao":40},"b":{"rong":80,"cao":40}}}).to_utf8_buffer()
 	wide["a.webp"] = solid(Color.RED,Vector2i(80,40)).save_webp_to_buffer()
