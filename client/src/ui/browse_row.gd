@@ -16,6 +16,12 @@ func _init():
 		add_child(field)
 		fields.append(field)
 
+func dress(kit):
+	for state in kit.STATES+["disabled","focus"]:
+		add_theme_stylebox_override(state,kit.box("chung/dong_ds_chon" if "pressed" in state else "chung/dong_ds",0.32) if state!="focus" else StyleBoxEmpty.new())
+	for field in fields:
+		kit.write(field,kit.TEXT,kit.Fit.points(kit.font(kit.TEXT),field.text,Vector2(field.size.x,INF),20,12,false),kit.tone(field.get_theme_color("font_color"),kit.GOLD))
+
 func display(row:Dictionary,school:Dictionary,color:Color):
 	fields[0].text = row.get(3,"") if row.get(3) else ""
 	fields[1].text = school.get("Name","")

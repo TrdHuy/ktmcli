@@ -107,18 +107,25 @@ func display(view:Dictionary,items:Dictionary,icons:Dictionary,textures:Dictiona
 	artwork = textures
 	var online:bool = view.kind==541
 	sheet = textures.get("daily")
-	if sheet and sheet.get_size()!=Vector2(1024,492):
+	var inked:bool = window!=null and window.kit!=null
+	if inked or (sheet and sheet.get_size()!=Vector2(1024,492)):
 		sheet = null
 	banner.texture = Card.region(sheet,Rect2(0,0 if online else 200,1022,198)) if sheet else null
 	title.visible = not sheet
 	title.text = "Online" if online else "7 ngày"
 	var atlas:Texture2D = textures.get("milestones")
-	if atlas and (atlas.get_width()<1024 or atlas.get_height()<1520):
+	if inked or (atlas and (atlas.get_width()<1024 or atlas.get_height()<1520)):
 		atlas = null
 	background.texture = Card.region(atlas,Rect2(0,400,938,170)) if atlas else null
 	if not window:
 		background.size.y = 229 if online else 154
 	bottom.texture = Card.region(atlas,Rect2(0,572,1022,111)) if atlas else null
+	if inked:
+		title.hide()
+		window.banner(banner,["Online mỗi ngày","Nhận quà ngẫu nhiên"] if online else ["Đăng nhập nhận thưởng ngẫu nhiên","Số ngày liên tục càng nhiều, thưởng càng nhiều"],
+			"hoat-dong/dong_ho" if online else "hoat-dong/lich")
+		if background.get_child_count()==0:
+			background.add_child(window.kit.panel("chung/khung_sang",Rect2(Vector2.ZERO,background.size),0.6))
 	show()
 	opened = view.get("open",true)
 	if not opened:
@@ -151,7 +158,7 @@ func update(online:bool,seconds:int,step:int,hint:bool):
 		note = "Bạn đã đăng nhập liên tiếp [color=green]%d ngày[/color]."%seconds
 		if hint:
 			note += "Ấn [color=green]Nhận[/color] để nhận quà."
-	footer.text = "[center]"+note+"[/center]"
+	footer.text = "[center]"+(window.kit.on_paper(note) if window and window.kit else note)+"[/center]"
 	for cell in cells:
 		var ready:bool = seconds>=cell.row.threshold if online else cell.row.id==step+1
 		cell.set_state(2 if cell.row.id<=step else int(ready))

@@ -268,6 +268,18 @@ func tab(node:Button,points:int):
 	for state in ["pressed","hover_pressed"]:
 		node.add_theme_stylebox_override(state,box("chung/tab_ngang_chon"))
 
+# Nút bật tắt xếp thành cột ở mép trái của bảng.
+func side_tab(node:Button,points:int):
+	button(node,"chung/tab_doc",points)
+	for state in ["pressed","hover_pressed"]:
+		node.add_theme_stylebox_override(state,box("chung/tab_doc_chon"))
+		node.add_theme_color_override("font_%s_color"%state,INK)
+
+# Hình nền của một dòng do container xếp chỗ. brim là phần hình nhô ra ngoài dòng, âm thì hụt vào.
+func lining(node:Control,key:String,ratio:=0.0,brim:=0.0):
+	var look := box(key,ratio)
+	node.draw.connect(func(): node.draw_style_box(look,Rect2(Vector2.ZERO,node.size).grow(brim)))
+
 # Ô nhập chữ.
 func field(node:LineEdit,points:int):
 	write(node,TEXT,points)
@@ -308,8 +320,8 @@ func relabel(node:Label,words:=node.text):
 	node.add_theme_constant_override("line_spacing",-5)
 
 # Ô vật phẩm lẻ, không nằm trong bag_slots.gd.
-func cell(node:Button):
-	node.rims = rims()
+func cell(node:Button,chosen:=false):
+	node.rims = RIMS.map(func(_key): return box("chung/o_dang_chon",0.36)) if chosen else rims()
 	node.add_theme_font_override("font",font(TEXT))
 
 # Hình dùng làm icon của ô chọn, vì Godot vẽ icon đó theo đúng cỡ hình. extent là chiều cao.
@@ -362,8 +374,8 @@ func progress(node:ProgressBar,words:Label,points:int):
 	words.add_theme_color_override("font_outline_color",INK)
 	words.add_theme_constant_override("outline_size",6)
 
-static func tone(color:Color) -> Color:
-	return INK if color.s<0.4 else shade(color)
+static func tone(color:Color,yellow:=ACCENT) -> Color:
+	return INK if color.s<0.4 else shade(color,yellow)
 
 # Màu server hoặc game chọn cho nền tối: giữ sắc, hạ độ sáng tới khi đọc được trên giấy, đã đọc được thì để nguyên. Vàng hạ sáng thì thành màu ô liu,
 # nên đổi sang màu nhấn của bộ; cam thì thành nâu, nên cũng có màu riêng. Trắng là chữ thường.

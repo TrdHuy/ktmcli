@@ -31,10 +31,54 @@ const PATH := SPOTS+"Path Line"
 const NAME_COLOR := Color("00ff00")
 const POINT_COLOR := Color("fcff2e")
 
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd. Hình bản đồ và các điểm trên bản đồ không thuộc phần này.
+const Kit = preload("kit.gd")
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/tab_ngang","chung/tab_ngang_chon",
+	"chung/khung_sang","chung/dong_ds","chung/dong_ds_chon","chung/nut_nho","chung/mui_len","chung/mui_xuong","chung/o_nhap","chung/nut_chinh",
+	"chung/nut_khoa","chung/nut_phu","chung/khung_hop_thoai","hoat-dong/bd_di_bo"]
+const SHEET := "MainGame/LocalMap/"
+var map_face:Font
+const LABELS := {"HienTai":"Hiện Tại","TheGioi":"Thế Giới","LanhTho":"Lãnh Thổ","LienMayChu":"Liên Máy Chủ"}
+
+# Gọi trước build(). Bộ hình thiếu món nào thì giữ hình của prefab.
+func ink(next:Kit):
+	if not next or not next.ready(ART):
+		return
+	kit = next
+	skins = {"Frame":{},SHEET+"Close":{"piece":"chung/nut_dong"},SHEET+"Right_Btn":{"piece":"chung/nut_nho","ratio":0.45},
+		SHEET+"Right_Btn_Active":{"piece":"chung/dong_ds_chon","ratio":0.5},SHEET+ARROWS[0].get_file():{"piece":"chung/mui_xuong"},
+		SHEET+ARROWS[1].get_file():{"piece":"chung/mui_len"},SHEET+"Right_Icon_Boss":{"piece":"hoat-dong/bd_di_bo"},
+		"MainGame/MainUI/Background_Chat":{"piece":"chung/o_nhap"},"MainGame/MainUI/Btn_ThongTin_ClassKhac":{"piece":"chung/nut_chinh"}}
+	for key in LABELS:
+		for state in ["","_Active"]:
+			skins[SHEET+"Left_Btn_"+key+state] = {"piece":"chung/tab_ngang"+("_chon" if state else ""),"text":LABELS[key],"tint":Kit.INK,
+				"size":25 if key=="LienMayChu" else 29}
+	for page in PAGES.slice(1):
+		skins[page+"/Right Panel"] = {"piece":"chung/khung_sang","ratio":0.4,"spread":[0,0,2,-12]}
+	inks = {GO+"/Label":Kit.CREAM}
+
+func decorate():
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.backdrop(at("Frame"),"Bản Đồ",Rect2(0,-6,1588,1015))
+	for page in PAGES:                                       # viền ôm ngoài hình bản đồ
+		var edge:Panel = kit.panel("chung/khung_sang",Rect2(at(page+BOARD).position,at(page+BOARD).size).grow(8),0.4)
+		at(page).add_child(edge)
+		at(page).move_child(edge,0)
+
+# Danh sách bên phải và mũi tên của nó do locations.gd vẽ theo tên hình của prefab.
+func box(key:String) -> StyleBox:
+	return kit.box(skins[key].piece,skins[key].get("ratio",0.0)) if kit and skins.has(key) else super(key)
+
+func sprite(key:String) -> Texture2D:
+	return kit.image(skins[key].piece) if kit and skins.has(key) else super(key)
+
 func build(panel:Dictionary) -> bool:
+	map_face = panel.get("font")
 	mixed = [PLACE]
 	if not super(panel) or not complete():
 		return false
+	if kit:
+		decorate()
 	return true
 
 # Thiếu một node cần dùng thì bên gọi giữ bảng cũ.
@@ -81,12 +125,18 @@ func pin(board:Control,path:String,where:Vector2,factor:float):
 	board.draw_texture_rect(sprite(spec.image.sprite),Rect2(where-Vector2(span.x/2,span.y),span),false,shade(spec.image.color))
 
 func label(board:Control,text:Dictionary,top:Vector2,title:String,factor:float):
+	var own = [face,kit]                                     # tên trên bản đồ luôn theo font và cỡ của prefab
+	face = map_face
+	kit = null
 	var font := font_of(text.get("style",[]))
+	var points := letter_size(text)
+	face = own[0]
+	kit = own[1]
 	if not font:
 		font = ThemeDB.fallback_font
 	var parts := Spans.read(title,shade(text.color))
 	if "upper" in text.get("style",[]):
 		for part in parts:
 			part[0] = part[0].to_upper()
-	var pixels := maxi(8,roundi(letter_size(text)*factor))
+	var pixels := maxi(8,roundi(points*factor))
 	Spans.draw(board,font,parts,top+Vector2(0,font.get_ascent(pixels)),pixels,maxi(2,roundi(pixels*RIM_SIZE)),RIM)

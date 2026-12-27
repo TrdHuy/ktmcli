@@ -28,6 +28,16 @@ var buffs := RichTextLabel.new()
 var awards := HBoxContainer.new()
 var titles := []
 var sheet:Texture2D
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ELEMENTS := ["nhan-vat/he_kim","nhan-vat/he_moc","nhan-vat/he_thuy","nhan-vat/he_hoa","nhan-vat/he_tho"]
+const ART := Kit.RIMS+ELEMENTS+["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_dong","chung/nut_nguy_hiem","chung/nut_chinh",
+	"chung/nut_khoa","chung/nhan_nho","chung/o_nhap","chung/duong_ke","hoat-dong/banh_xe","hoat-dong/bui_nhang"]
+# Bánh xe của bộ vẽ ô Kim ở chính giữa phía trên, còn tâm ô Kim của game nằm ở 36 độ. Xoay kim ngược lại thì kim luôn chỉ
+# đúng ô, các hình trong bánh xe vẫn đứng thẳng.
+const TURN := -36
+const HUB := Vector2(437,455)                                # tâm bánh xe trong hình
+var kit = null
 
 func place(node:Control,rect:Rect2):
 	panel.add_child(node)
@@ -114,6 +124,44 @@ func _ready():
 	section("Phần thưởng",awards)
 	section("Hiệu quả chúc phúc",buffs)
 
+func dress(next:Kit):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	panel.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	kit.backdrop(panel,"Chúc Phúc",Rect2(20,-6,1489,1023))
+	kit.symbol(close,"chung/nut_dong",64)
+	kit.button(begin,"chung/nut_nguy_hiem",34)
+	kit.button(take,"chung/nut_chinh",34)
+	begin.text = "Chúc phúc"
+	take.text = "Nhận"
+	kit.rule(panel,Rect2(890,110,20,850))
+	var incense:TextureRect = kit.picture("hoat-dong/bui_nhang",Rect2(66,760,160,210))
+	panel.add_child(incense)
+	panel.move_child(incense,wheel.get_index())
+	var face := AtlasTexture.new()                           # bỏ dây tua dưới bánh xe, chỗ đó là dòng kết quả
+	face.atlas = kit.image("hoat-dong/banh_xe")
+	face.region = Rect2(Vector2.ZERO,face.atlas.get_size()*Vector2(1,0.797))
+	wheel.texture = face
+	wheel.size = Vector2(880,877)*321/HUB.x
+	wheel.position = CENTER-HUB*321/HUB.x
+	for i in 5:
+		var toward := Vector2.UP.rotated(deg_to_rad(i*72))
+		signs[i].texture = kit.image(ELEMENTS[i])
+		signs[i].size = Vector2(130,130)
+		signs[i].position = CENTER+toward*168-signs[i].size/2
+		kit.caption(names[i],34)
+		names[i].position = CENTER+toward.rotated(deg_to_rad(21))*218-names[i].size/2
+	kit.write(turns,Kit.TEXT,34)
+	turns.add_theme_stylebox_override("normal",kit.box("chung/o_nhap"))
+	kit.write(history,Kit.TEXT,36)
+	for label in titles:
+		kit.write(label,Kit.TITLE,36,Kit.CREAM)
+		label.add_theme_stylebox_override("normal",kit.box("chung/nhan_nho"))
+	for label in [word,thing,buffs]:
+		kit.write(label,Kit.TEXT,34)
+
 func layout(view:Vector2):
 	size = view
 	panel.scale = Vector2.ONE*minf(view.x/2230.0,view.y/1080.0)
@@ -125,7 +173,7 @@ func request(action:int):
 	events.append({"op":"prayer","action":action})
 
 func point(angle:float,index:int):
-	arrow.rotation_degrees = angle
+	arrow.rotation_degrees = angle+(TURN if kit else 0)
 	for i in signs.size():
 		signs[i].visible = index==i+1
 		names[i].modulate = Color("ffcf68") if index==i+1 else Color.WHITE
@@ -155,6 +203,10 @@ func decorate(button:Button,text:String,rect:Rect2,inset:=0):
 
 func skin(atlas:Texture2D):
 	sheet = atlas
+	arrow.texture = region(Rect2(646,1230,36,284))           # bộ Thủy Mặc không có kim nên vẫn dùng kim cũ
+	fallback.visible = not sheet
+	if kit:
+		return
 	style(panel,"panel",Rect2(0,0,1529,1017))
 	style(turns,"normal",Rect2(688,1230,501,52))
 	for label in titles:
@@ -163,8 +215,6 @@ func skin(atlas:Texture2D):
 	decorate(take,"Nhận thưởng",Rect2(918,1350,225,65))
 	decorate(close,"Đóng",Rect2(1148,1350,64,64),18)
 	wheel.texture = region(Rect2(0,1020,642,642))
-	arrow.texture = region(Rect2(646,1230,36,284))
-	fallback.visible = not sheet
 	for i in 5:
 		signs[i].texture = region(Rect2(646+i*172,1020,167,ICON_HEIGHTS[i]))
 		names[i].visible = not sheet
@@ -173,18 +223,16 @@ func enable(allow_start:bool,allow_claim:bool):
 	begin.disabled = not allow_start
 	take.disabled = not allow_claim
 	for button in [begin,take]:
-		button.modulate = Color("c8c8c880") if button.disabled else Color.WHITE
+		button.modulate = Color("c8c8c880") if button.disabled and not kit else Color.WHITE
 
 func display(data:Dictionary,result:Dictionary,textures:Dictionary={}):
 	if data.action==0:
 		skin(textures.get("prayer"))
 		scroll.scroll_vertical = 0
 		panel.show()
-	turns.text = "Số lượt còn lại: [color=green]%d[/color]"%data.left
-	history.text = Markup.colors(result.history)
-	word.text = Markup.colors(result.word)
-	thing.text = Markup.colors(result.thing)
-	buffs.text = Markup.colors(result.buffs)
+	for row in [[turns,"Số lượt còn lại: [color=green]%d[/color]"%data.left],[history,Markup.colors(result.history)],
+			[word,Markup.colors(result.word)],[thing,Markup.colors(result.thing)],[buffs,Markup.colors(result.buffs)]]:
+		row[0].text = Kit.on_paper(row[1]) if kit else row[1]
 	for child in awards.get_children():
 		awards.remove_child(child)
 		child.queue_free()
@@ -192,6 +240,8 @@ func display(data:Dictionary,result:Dictionary,textures:Dictionary={}):
 		var item := ItemBox.new()
 		awards.add_child(item)
 		item.custom_minimum_size = Vector2(120,120)
+		if kit:
+			kit.cell(item)
 		item.display(award,textures,false)
 		item.pressed.connect(inspect.bind(award.source))
 	enable(data.start,data.claim)

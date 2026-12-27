@@ -48,6 +48,14 @@ func skin(button:Button,template:String,label:String,plain:StyleBox,active:Style
 	button.add_theme_constant_override("outline_size",roundi(window.letter_size(text)*window.RIM_SIZE))
 	for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
 		button.add_theme_color_override(state,window.shade(text.color))
+	if window.kit:
+		var head:bool = template==window.GROUP
+		button.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		button.add_theme_constant_override("outline_size",0)
+		window.kit.write(button,window.kit.TITLE if head else window.kit.TEXT,window.kit.Fit.points(window.kit.font(window.kit.TEXT),button.text,
+			Vector2(window.specs[label].rect[2],INF),34,20,false))
+		for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
+			button.add_theme_color_override(state,window.kit.CREAM if head else window.kit.INK)
 	for box in [plain,active]:
 		box.set_content_margin(SIDE_LEFT,inset)
 		box.set_content_margin(SIDE_RIGHT,window.specs[template].rect[2]-inset-window.specs[label].rect[2])
@@ -57,6 +65,7 @@ func skin(button:Button,template:String,label:String,plain:StyleBox,active:Style
 	var mark := TextureRect.new()
 	mark.texture = window.sprite(icon)
 	mark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if window.kit else TextureRect.STRETCH_SCALE
 	mark.mouse_filter = MOUSE_FILTER_IGNORE
 	button.add_child(mark)
 	var place:Array = window.specs[template+"/Icon"].rect
@@ -112,7 +121,7 @@ func display(data:Dictionary):
 			# A button has one color. Names from the server are tagged as a whole.
 			if parts and parts[0][1]!=Color.TRANSPARENT:
 				for state in ["font_color","font_hover_color","font_pressed_color","font_hover_pressed_color","font_focus_color"]:
-					button.add_theme_color_override(state,parts[0][1])
+					button.add_theme_color_override(state,window.kit.shade(parts[0][1]) if window and window.kit else parts[0][1])
 			button.toggled.connect(choose.bind(button,Vector2(row[2],row[3])))
 			body.add_child(button)
 

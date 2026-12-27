@@ -3,6 +3,8 @@ extends HBoxContainer
 const COLORS := {1:Color("ffff1a"),2:Color("00ff00"),3:Color("8abdff"),4:Color("ffac47"),5:Color("c8bcbc")}
 const HEADERS := ["Hạng","Tên nhân vật","Cấp độ","Môn phái","Giá trị"]
 var fields := []
+var kit = null
+const MEDALS := ["hoat-dong/hang_1","hoat-dong/hang_2","hoat-dong/hang_3"]
 
 func _init():
 	add_theme_constant_override("separation",3)
@@ -15,10 +17,19 @@ func _init():
 		add_child(label)
 		fields.append(label)
 
+# Chữ của bộ Thủy Mặc. Ô hẹp thì chữ nhỏ dần, ba hạng đầu có huy chương.
+func ink(points:int):
+	for label in fields:
+		var words:String = label.text
+		kit.write(label,kit.TEXT,kit.Fit.points(kit.font(kit.TEXT),words,Vector2(label.custom_minimum_size.x,INF),points,12,false),
+			kit.tone(label.get_theme_color("font_color"),kit.GOLD))
+
 func header():
 	for i in fields.size():
 		fields[i].text = HEADERS[i]
 		fields[i].add_theme_color_override("font_color",Color("f7d68b"))
+	if kit:
+		ink(20)
 
 func display(row:Dictionary,factions:Dictionary):
 	var school:Dictionary = factions.get(str(row.get(4,0)),{})
@@ -26,3 +37,13 @@ func display(row:Dictionary,factions:Dictionary):
 	for i in fields.size():
 		fields[i].text = str(values[i]) if row and values[i]!=null else ""
 	fields[3].add_theme_color_override("font_color",COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
+	if not kit:
+		return
+	ink(19)
+	kit.lining(self,"chung/dong_ds",0.22,1)
+	var rank := int(row.get(8,0))
+	if rank>=1 and rank<=MEDALS.size():
+		var beside := StyleBoxEmpty.new()
+		beside.content_margin_left = 32
+		fields[0].add_theme_stylebox_override("normal",beside)
+		fields[0].add_child(kit.picture(MEDALS[rank-1],Rect2(3,2,24,26)))

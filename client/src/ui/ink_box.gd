@@ -1,5 +1,6 @@
 extends StyleBox
 # Khung 9 mảnh vẽ thu nhỏ: hình trong bộ Thủy Mặc lớn hơn cỡ hiện, còn StyleBoxTexture luôn vẽ lề đúng cỡ gốc.
+const SQUEEZE := 2.0                                         # đoạn giữa phải bóp quá mức này thì chỉ lấy một đoạn, bóp cả thì nhòe thành vệt
 var picture:Texture2D
 var sides := [0,0,0,0]                                       # lề trái, trên, phải, dưới, theo điểm của hình
 var glow := [0,0,0,0]                                        # quầng sáng nằm ngoài thân, vẽ tràn ra ngoài ô
@@ -15,23 +16,29 @@ func _draw(item:RID,rect:Rect2):
 	var extent:Vector2 = picture.get_size()
 	var fit:float = ratio if ratio>0 else rect.size.y/(extent.y-glow[1]-glow[3])
 	if full>0:
-		return cut(item,rect,extent,fit)
+		var whole := Rect2(rect.end.x-full if flipped else rect.position.x,rect.position.y,full,rect.size.y)
+		return cut(item,rect,whole.grow_individual(glow[0]*fit,glow[1]*fit,glow[2]*fit,glow[3]*fit),extent,fit)
 	rect = rect.grow_individual(glow[0]*fit,glow[1]*fit,glow[2]*fit,glow[3]*fit)
+	if ratio==0 and (rect.size.x/fit-sides[0]-sides[2])*SQUEEZE<extent.x-sides[0]-sides[2]:
+		return cut(item,rect,rect,extent,fit)
 	var narrow := minf(1.0,rect.size.x/fit/maxf(1.0,sides[0]+sides[2]))        # ô hẹp hơn hai đầu, như thanh máu gần cạn
 	RenderingServer.canvas_item_add_set_transform(item,Transform2D(0,Vector2.ONE*fit,0,rect.position))
 	RenderingServer.canvas_item_add_nine_patch(item,Rect2(Vector2.ZERO,rect.size/fit),Rect2(Vector2.ZERO,extent),picture.get_rid(),
 		Vector2(sides[0]*narrow,sides[1]),Vector2(sides[2]*narrow,sides[3]))
 	RenderingServer.canvas_item_add_set_transform(item,Transform2D.IDENTITY)
 
-# Ba mảnh trái, giữa, phải của thanh lúc đầy, mỗi mảnh chỉ vẽ phần nằm trong ô đang hiện.
-func cut(item:RID,shown:Rect2,extent:Vector2,fit:float):
-	var whole := Rect2(shown.end.x-full if flipped else shown.position.x,shown.position.y,full,shown.size.y)
-	whole = whole.grow_individual(glow[0]*fit,glow[1]*fit,glow[2]*fit,glow[3]*fit)
-	var edges := [whole.position.x,whole.position.x+sides[0]*fit,whole.end.x-sides[2]*fit,whole.end.x]
-	var marks := [0.0,sides[0],extent.x-sides[2],extent.x]
+# Ba mảnh trái, giữa, phải của cả hình (whole), mỗi mảnh chỉ vẽ phần nằm trong ô đang hiện (shown).
+func cut(item:RID,shown:Rect2,whole:Rect2,extent:Vector2,fit:float):
+	var narrow := minf(1.0,whole.size.x/fit/maxf(1.0,sides[0]+sides[2]))
+	var left:float = sides[0]*narrow
+	var right:float = sides[2]*narrow
+	var edges := [whole.position.x,whole.position.x+left*fit,whole.end.x-right*fit,whole.end.x]
+	var marks := [0.0,left,extent.x-right,extent.x]
 	for i in 3:
 		var part := Rect2(edges[i],whole.position.y,edges[i+1]-edges[i],whole.size.y).intersection(shown)
-		if part.has_area():
+		if part.size.x>0.01 and part.size.y>0:                # hai đầu vừa chạm nhau thì không còn đoạn giữa
 			var step:float = (marks[i+1]-marks[i])/(edges[i+1]-edges[i])
+			if step*fit>SQUEEZE:
+				step = 1/fit
 			RenderingServer.canvas_item_add_texture_rect_region(item,part,picture.get_rid(),
 				Rect2(marks[i]+(part.position.x-edges[i])*step,(part.position.y-whole.position.y)/fit,part.size.x*step,part.size.y/fit))

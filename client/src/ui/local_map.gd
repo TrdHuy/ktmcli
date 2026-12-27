@@ -75,10 +75,11 @@ func _ready():
 	close.pressed.connect(dismiss)
 
 # Đổi sang khung dựng từ prefab. Hình bản đồ, danh sách và các bản đồ khác vẫn do các phần cũ giữ, chỉ đổi chỗ và cách vẽ.
-func dress(layout_data:Dictionary):
+func dress(layout_data:Dictionary,kit=null):
 	if window or layout_data.is_empty():
 		return
 	var next := preload("map_window.gd").new()
+	next.ink(kit)
 	if not next.build(layout_data):
 		push_warning("Bố cục bảng Bản Đồ trong gói nội dung thiếu phần cần dùng, giữ bảng cũ")
 		next.free()
@@ -92,6 +93,10 @@ func dress(layout_data:Dictionary):
 		var input:LineEdit = [x_input,y_input][i]
 		remove_child(input)
 		window.seat_input(window.FIELDS[i],input)
+		if window.kit:
+			window.kit.write(input,window.kit.TEXT,34)
+			input.add_theme_color_override("caret_color",window.kit.INK)
+			input.add_theme_color_override("font_placeholder_color",Color(window.kit.INK,0.75))
 	window.press(window.CLOSE).pressed.connect(dismiss)
 	window.press(window.GO).pressed.connect(submit)
 	for index in window.PAGES.size():

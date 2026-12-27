@@ -58,6 +58,8 @@ func contents(host:Control,goods:Array,textures:Dictionary) -> ScrollContainer:
 	strip.add_child(boxes)
 	for entry in goods:
 		var box := ItemBox.new()
+		if inked():
+			window.kit.cell(box)
 		boxes.add_child(box)
 		box.custom_minimum_size = Vector2(88,88)
 		box.tooltip_text = entry.label
@@ -69,6 +71,9 @@ func contents(host:Control,goods:Array,textures:Dictionary) -> ScrollContainer:
 		for box in boxes.get_children():
 			window.arrange(tab+GOODS,[["/UIItemBox",box]])
 	return strip
+
+func inked() -> bool:
+	return window!=null and window.kit!=null
 
 func add_reward(row:Dictionary,goods:Array,textures:Dictionary):
 	var host := Control.new()
@@ -104,6 +109,15 @@ func add_reward(row:Dictionary,goods:Array,textures:Dictionary):
 		var claim := "/../Button Get" if first else "/Button Get All"
 		window.arrange(tab,[["",host],["",host.get_child(0)],[claim,button],["/../Mark - Already Gotten" if first else "/Mark - Already Gotten",stamp]]
 			+([["/Text Require Amount",amount]] if amount else []))
+		if inked():
+			host.get_child(0).add_theme_stylebox_override("panel",window.kit.box("chung/dong_ds",0.9))
+			window.kit.button(button,"chung/nut_chinh",30)
+			button.flat = false
+			stamp.texture = window.kit.image("hoat-dong/dau_da_nhan")
+			stamp.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			if amount:                                       # không đè lên mốc tiền ở dưới nút
+				stamp.size = Vector2(84,84)
+				stamp.position = button.position+(button.size-stamp.size)/2-Vector2(0,6)
 		window.arrange((tab+claim).simplify_path(),[["",art]])
 	cards.append({"claim":button,"goods":goods,"id":row.id,"activity":row.activity,"art":art,
 		"stamp":stamp,"amount":amount,"strip":strip,"can_bind":first or row.state==1})
@@ -112,15 +126,17 @@ func populate(activity:int,rows:Array,items:Dictionary,icons:Dictionary,textures
 	clear()
 	first = activity==1
 	sheet = textures.get("recharge")
-	if not Card.supported(sheet):
+	if not Card.supported(sheet) or inked():
 		sheet = null
 	if not window:
 		position = Vector2(185,80 if sheet else 132)
 		size = Vector2(685,450-position.y)
-	if first and sheet:
+	if first and (sheet or inked()):
 		picture(column,Rect2(0,0,656,145),Rect2(0,664,689,153)).custom_minimum_size = Vector2(656,145)
 		if window:
 			window.arrange(tab,[["/../Banner",column.get_child(0)]])
+		if inked():
+			window.banner(column.get_child(0),["Nạp lần đầu bất kỳ","có thể nhận quà hậu hĩnh!"])
 	for row in rows:
 		var goods := Rewards.entries(row.goods,items,{},{})
 		for entry in goods:
@@ -139,10 +155,10 @@ func update_states(rows:Array):
 		var card:Dictionary = cards[i]
 		card.claim.disabled = state!=1
 		card.claim.tooltip_text = "Đã nhận" if state==2 else "Nhận thưởng"
-		card.claim.text = "" if sheet else card.claim.tooltip_text
+		card.claim.text = ("" if state==2 else "Nhận") if inked() else ("" if sheet else card.claim.tooltip_text)
 		card.art.visible = sheet!=null
 		card.art.self_modulate = Color.WHITE if state==1 else Color(0.55,0.55,0.55)
-		card.stamp.visible = sheet!=null and state==2
+		card.stamp.visible = (sheet!=null or inked()) and state==2
 
 func clear():
 	previews.clear()

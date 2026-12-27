@@ -201,9 +201,9 @@ func dress(path:String,node:Control):
 			node.add_theme_font_override(style[0],font_of(style[1]))
 	for key in ["normal_font_size","bold_font_size","italics_font_size","bold_italics_font_size"] if rich else ["font_size"]:
 		node.add_theme_font_size_override(key,letter_size(text))
-	node.add_theme_color_override("default_color" if rich else "font_color",shade(text.color))
+	node.add_theme_color_override("default_color" if rich else "font_color",tone(path,shade(text.color)))
 	node.add_theme_color_override("font_outline_color",RIM)
-	node.add_theme_constant_override("outline_size",roundi(letter_size(text)*RIM_SIZE))
+	node.add_theme_constant_override("outline_size",rim(path,letter_size(text)))
 	node.horizontal_alignment = ALIGN[text.align[0]]
 	node.justification_flags = JUSTIFY
 	node.vertical_alignment = ALIGN[text.align[1]]

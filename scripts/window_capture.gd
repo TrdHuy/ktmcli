@@ -3,7 +3,7 @@ extends "role_panel_capture.gd"
 
 const OPENERS := {"tiem-nang":"points","nhiem-vu":"quests","hop-thu":"letters","hao-huu":"friends","tan-gau":"chat","phuc-loi":"welfare",
 	"hanh-trang":"satchel","chan-dung-ky-nang":"pictures","nhan-vat":"role","ky-nang":"arts","ren-duc":"smith","hoi-thoai":"talks","hop-chung":"prompts","chi-tiet":"tooltips",
-	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options"}
+	"man-chinh":"main_screen","mua-ban":"market","ky-tran-cac":"token_shop","thiet-lap":"options","hoat-dong":"agenda","quay-so":"lucky","xep-hang":"ranking","chuc-phuc":"blessing","ban-do":"maps"}
 
 func run():
 	var panel := option("panel")
@@ -139,6 +139,11 @@ func welfare():
 			box.choose_day(0)
 		await step(10)
 		await shoot("phuc-loi-%d"%code)
+		if code==541:
+			var page = box.daily_pages[code]
+			page.show_list(page.cells[0])
+			await shoot("phuc-loi-ngau-nhien")
+			page.popup.close_list()
 	box.choose(637)
 	for activity in [1,38]:
 		box.open_bonus(activity)
@@ -707,3 +712,93 @@ func options():
 	await step(10)
 	await shoot("luyen-hoa-trang-bi")
 	ui.level_up.hide()
+
+func agenda():
+	client.game.simulation().travel.handle("agenda",{"day":0})
+	await step(20)
+	await shoot("hoat-dong")
+	ui.agenda.scroll.scroll_vertical = 100000
+	await shoot("hoat-dong-cuoi")
+
+# Gói của máy chủ đi qua đúng phần xử lý sự kiện của game.
+func board(code:int,data:Dictionary):
+	var desk = client.game.desk
+	desk.session.boards = [[code,data]]
+	client.game.world.events.receive()
+	desk.session.boards = []
+
+func lucky():
+	var ids:Array = belongings().map(func(row): return row[2])
+	board(50154,{1:range(28).map(func(i): return {1:ids[i%ids.size()],2:1+i*7%60,3:i%8-1}),2:-1,3:[0]})
+	await step(10)
+	await shoot("quay-so")
+	var prizes = client.game.world.events.prizes
+	for i in 5:
+		prizes.history.append(prizes.rows[i*5])
+	ui.draw_panel.display(prizes.view().merged({"index":7,"claim":true,"begin":false},true))
+	await shoot("quay-so-trung")
+
+func ranking():
+	var people = ui.people
+	var schools:Array = client.game.field.visuals.factions.keys()
+	people.choose("rank",{})
+	var rows := range(11).map(func(i): return {8:i+1 if i<10 else 27,3:"Tên Dài Nhất Có Thể" if i==4 else "Tst%d"%(8720+i*37),6:150-i*3,4:int(schools[(i+1)%schools.size()]),7:987654321-i*7654321})
+	people.receive(50076,{1:rows,2:0,3:97},{},ui.hud.textures)
+	await shoot("xep-hang")
+	people.ranks.select(-1)
+	await shoot("xep-hang-mon-phai")
+	people.panel.hide()
+	people.choose("search",{})
+	people.name_input.text = "Tst"
+	people.receive(50065,{1:rows.slice(0,6).map(func(row): return {2:row[8]+9000,3:row[3],5:row[4],7:row[6],22:-1,25:0,30:0,35:0,36:"Thiên Hạ",38:0,40:0,41:0})},{},ui.hud.textures)
+	await shoot("tim-nguoi")
+	people.results.get_child(2).button_pressed = true
+	await shoot("tim-nguoi-chon")
+	people.panel.hide()
+	var chart = ui.board.chart
+	chart.receive(50064,{1:rows.map(func(row): return {1:row[8],2:row[3],3:row[6],4:row[4],5:12,6:3400-row[8]*90,7:5,8:"Tống" if row[8]%2 else "Kim"}),2:12300,3:11800})
+	await shoot("xep-hang-tong-kim")
+	chart.reset()
+
+func blessing():
+	var records:Array = client.game.field.visuals.prayers
+	var longest:Dictionary = records[0]
+	for row in records:
+		if (row.PrayWord+row.PrayThing).length()>(longest.PrayWord+longest.PrayThing).length() and row.Items:
+			longest = row
+	var Packet := load("res://src/infra/network/prayer.gd")
+	board(50135,Packet.decode("0:3:0:1:0".to_utf8_buffer()))
+	await step(5)
+	await shoot("chuc-phuc")
+	var panel = ui.prayer
+	var game = client.game.world.events.prayer
+	var field = client.game.field
+	panel.display({"action":1,"left":2,"start":false,"claim":true},game.describe({"key":longest.Result},records,field.spells.data.skills,field.items,field.icons),ui.hud.textures)
+	for i in 5:
+		panel.point(i*72+36,i+1)
+		await shoot("chuc-phuc-%d"%(i+1))
+
+func maps():
+	var map = ui.local_map
+	var travel = client.game.simulation().travel
+	travel.open_map()
+	if not await until(func(): return map.visible and map.art!=null,"hình bản đồ"):
+		return
+	map.request(map.hero+Vector2(1500,900))
+	await click(map.quick.column.get_child(0))
+	await step(20)
+	map.quick.section.values()[0].get_child(1).set_pressed_no_signal(true)
+	await shoot("ban-do")
+	for pair in [[1,"the-gioi"],[2,"lanh-tho"],[3,"lien-may-chu"]]:
+		await click(map.window.tab_button(pair[0]))
+		if not map.world_map.visible:
+			travel.handle("open_world",{"token":map.revision})
+		if not await until(func(): return map.world_map.visible and map.window.at(map.window.PAGES[pair[0]]).visible,pair[1]):
+			return
+		if pair[0]==2:
+			map.world_map.populate(range(4).map(func(i): return {1:i+1,2:["Thiên Hạ Đệ Nhất","Hào Kiệt","Bang Tên Dài Nhất Có Thể","Phong Vân"][i],3:map.world_map.spots[i*3].node,4:["#ff5050","#50c0ff","#ffe050","#60ff70"][i],5:1+i%2,6:5*i}))
+		await step(20)
+		await shoot(pair[1])
+		if pair[0]==2:
+			map.world_map.select_at(map.world_map.project(map.world_map.spots[0].point))
+			await shoot("lanh-tho-chi-tiet")

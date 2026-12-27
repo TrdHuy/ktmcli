@@ -26,6 +26,22 @@ func _ready():
 	list.position = Vector2(24,75)
 	list.size = Vector2(832,411)
 
+const Kit = preload("kit.gd")
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_phu","chung/nut_khoa","chung/dong_ds","chung/khung_menu",
+	"chung/cuon_nen","chung/cuon_num"]
+var kit = null
+
+func dress(next:Kit):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.sheet(self,"Xếp Hạng")
+	kit.button(close,"chung/nut_phu",25,Kit.INK)
+	kit.write(heading,Kit.TEXT,23)
+	kit.scrollbar(list.get_v_scroll_bar())
+	list.kit = kit
+
 func reset():
 	windows.clear()
 	set_process(false)

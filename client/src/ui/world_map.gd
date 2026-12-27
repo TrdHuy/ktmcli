@@ -91,11 +91,26 @@ func repaint():
 
 func dress(frame_view):
 	window = frame_view
+	if window.kit:
+		ink(window.kit)
 	clipper.clip_contents = true
 	scroll.cover = true
 	for node in [back,cross,land]:
 		node.modulate = Color.TRANSPARENT
 		node.mouse_filter = MOUSE_FILTER_IGNORE
+
+# Hộp thông tin lãnh thổ theo bộ Thủy Mặc. Hình bản đồ và các điểm giữ nguyên.
+func ink(kit):
+	popup.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var frame_look:StyleBox = kit.box("chung/khung_hop_thoai",0.37)
+	frame_look.spread = [16,16,16,24]
+	for side in 4:                                           # giữ lề cũ để hai nút đứng yên
+		frame_look.set_content_margin(side,popup.get_theme_stylebox("panel").get_margin(side))
+	popup.add_theme_stylebox_override("panel",frame_look)
+	kit.write(detail,kit.TEXT,24)
+	detail.add_theme_constant_override("line_spacing",-4)
+	kit.button(travel,"chung/nut_chinh",26)
+	kit.button(close_detail,"chung/nut_phu",26,kit.INK)
 
 # Đặt vào vùng bản đồ của tab đang mở.
 func place(region:Rect2,list:Rect2,scale_factor:float):
@@ -231,6 +246,8 @@ func populate(rows:Array,received:=true):
 		name_label.clip_text = true
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
+		if window and window.kit:
+			window.kit.write(name_label,window.kit.TEXT,20,window.kit.shade(guild.color,window.kit.GOLD))
 	legend.visible = not territory.guilds.is_empty()
 	legend.scroll_vertical = 0
 	spots.clear()

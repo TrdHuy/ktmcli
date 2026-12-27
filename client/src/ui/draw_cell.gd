@@ -9,6 +9,11 @@ var amount := 0
 var highlighted := false
 var pulse := -1
 var frame := -1
+var chosen:StyleBox                                          # khung sáng của bộ Thủy Mặc, null thì dùng hình trong sheet
+
+func dress(kit):
+	kit.cell(self)
+	chosen = kit.box("chung/o_dang_chon",0.42)
 
 func configure(row:Dictionary,textures:Dictionary):
 	sheet = textures.get("lucky")
@@ -43,8 +48,13 @@ func _draw():
 	super._draw()
 	if sheet and effect>=0:
 		draw_texture_rect_region(sheet,Rect2((size-Vector2(106,106))/2,Vector2(106,106)),Rect2(frame*80,893+80*effect,80,80))
+	if chosen and (highlighted or pulse>=0):                 # hình này có ruột nên nằm dưới món đồ
+		draw_style_box(chosen,Rect2(Vector2.ZERO,size).grow(5))
+		if icon:
+			var extent := icon.get_size()*size.x/120.0
+			draw_texture_rect(icon,Rect2((size-extent)/2,extent),false)
 	label(str(amount),size.y-3,Color.WHITE,HORIZONTAL_ALIGNMENT_RIGHT)
-	if highlighted or pulse>=0:
+	if not chosen and (highlighted or pulse>=0):
 		if sheet:
 			var slot := 0 if highlighted else pulse
 			draw_texture_rect_region(sheet,Rect2((size-Vector2(98,98))/2,Vector2(98,98)),Rect2(1434+slot*98,636,98,98))

@@ -37,6 +37,17 @@ func _ready():
 	close.text = "Đóng"
 	close.pressed.connect(hide)
 
+var kit = null
+
+func dress(next):
+	kit = next
+	kit.popup(self)
+	for field in get_children():
+		if field is Label:
+			kit.relabel(field)
+	kit.write(link,kit.TEXT,25)
+	kit.button(close,"chung/nut_phu",23,kit.INK)
+
 func avatar(id:int,info:Dictionary,textures:Dictionary):
 	if id==role and info.has("SpriteName"):
 		portrait.texture = textures.get(info.SpriteName)
@@ -46,7 +57,7 @@ func display(row:Dictionary,school:Dictionary,color:Color,area:Dictionary):
 	caption.text = row[3] if row.get(3) else ""
 	level.text = "Cấp %d"%row.get(7,0)
 	faction.text = school.get("Name","")
-	faction.add_theme_color_override("font_color",color)
+	faction.add_theme_color_override("font_color",kit.tone(color) if kit else color)
 	guild.text = "Bang hội  "+(row[36] if row.get(36) else "")
 	family.text = "Gia tộc  "+(row[39] if row.get(39) else "")
 	target.clear()
@@ -57,5 +68,6 @@ func display(row:Dictionary,school:Dictionary,color:Color,area:Dictionary):
 		var grid := Vector2(row[8],row[9])
 		# The position report contains cells. Navigation consumes world coordinates.
 		target = {"op":"chat_route","map":row[24],"position":grid*20}
-		link.write_link("GoToTarget",[[area.Name,Color.GREEN],[" ",null],["(%d, %d)"%[row[8],row[9]],Color("05c9ff")]])
+		link.write_link("GoToTarget",[[area.Name,Color.GREEN],[" ",null],["(%d, %d)"%[row[8],row[9]],Color("05c9ff")]].map(
+			func(part): return [part[0],kit.shade(part[1]) if kit and part[1] else part[1]]))
 	show()

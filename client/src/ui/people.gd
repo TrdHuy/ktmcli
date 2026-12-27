@@ -33,6 +33,13 @@ var tab := ""
 var names := {}
 var search_button:Button
 var launch := HBoxContainer.new()
+# Hình của bộ Thủy Mặc bảng này cần, xem kit.gd.
+const Kit = preload("kit.gd")
+const ART := ["chung/nen","chung/khung","chung/bien_tieu_de","chung/day_treo","chung/nut_phu","chung/nut_chinh","chung/nut_nguy_hiem","chung/nut_khoa",
+	"chung/tab_doc","chung/tab_doc_chon","chung/dong_ds","chung/dong_ds_chon","chung/o_nhap","chung/khung_hop_thoai","chung/khung_sang",
+	"chung/cuon_nen","chung/cuon_num"]+RankRow.MEDALS
+var kit = null
+var plate:Panel
 
 func _ready():
 	hide()
@@ -84,6 +91,43 @@ func _ready():
 	panel.hidden.connect(report.hide)
 	panel.hidden.connect(commands.hide)
 
+func dress(next:Kit):
+	if kit or not next.ready(ART):
+		return
+	kit = next
+	panel.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	kit.sheet(panel,"",[10,50,10,20],0)
+	plate = kit.panel("chung/bien_tieu_de",Rect2(277,-63,306,55))
+	panel.add_child(plate)
+	panel.move_child(plate,1)
+	title.position = Vector2(200,-63)
+	title.size = Vector2(460,55)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	for button in panel.get_children():
+		if button is Button:
+			kit.button(button,"chung/nut_phu",23,Kit.INK)
+	kit.button(submit,"chung/nut_chinh",26)
+	kit.field(name_input,22)
+	kit.write(own,Kit.TEXT,23)
+	kit.write(footer,Kit.TEXT,20)
+	kit.scrollbar(scroll.get_v_scroll_bar())
+	ranks.dress(kit)
+	headings.kit = kit
+	report.dress(kit)
+
+# Dòng tên trong menu người chơi giữ bề ngang cũ, vì các nút bên dưới rộng theo nó.
+func letter(text:Label):
+	var width := text.get_minimum_size().x
+	kit.write(text,Kit.TEXT,Kit.Fit.points(kit.font(Kit.TEXT),text.text,Vector2(width,INF),20,12,false),Kit.tone(text.get_theme_color("font_color"),Kit.GOLD))
+	text.clip_text = true
+	text.custom_minimum_size.x = width
+
+func entitle(words:String):
+	title.text = words
+	if kit:
+		kit.headline(plate,title,306,29)
+
 func follow_location(meta):
 	if meta=="GoToTarget" and report.is_visible_in_tree() and not report.target.is_empty():
 		events.append(report.target.duplicate())
@@ -105,6 +149,8 @@ func action(parent:Control,text:String,op:String,data:Dictionary={}) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(116,45)
 	parent.add_child(b)
+	if kit:
+		kit.button(b,"chung/nut_nguy_hiem" if op in ["fight","enemy","block"] else "chung/nut_phu",20,Kit.CREAM if op in ["fight","enemy","block"] else Kit.INK)
 	b.pressed.connect(choose.bind(op,data))
 	return b
 
@@ -164,6 +210,7 @@ func show_ranking(row:Dictionary):
 			mine = "%d/%d"%[rank+1,total]
 		for i in entries.size()-1:
 			var line := RankRow.new()
+			line.kit = kit
 			line.display(entries[i],factions)
 			results.add_child(line)
 		pages = ceili(total/10.0)
@@ -196,7 +243,7 @@ func choose(op:String,data:Dictionary):
 			clear()
 			tab = op
 			panel.show()
-			title.text = "Tìm người chơi" if op=="search" else "Xếp hạng"
+			entitle("Tìm người chơi" if op=="search" else "Xếp hạng")
 			name_input.visible = op=="search"
 			submit.visible = op=="search"
 			loading.hide()
@@ -248,7 +295,7 @@ func other(role:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	if not role.get(1,0) or role[1]==me:
 		return
 	choose("nearby",{})
-	title.text = "Người chơi"
+	entitle("Người chơi")
 	# Target cards use the local role snapshot. Search results already arrive as mini records.
 	details({2:role[1],3:role[2],5:role.get(4,0),7:role[5],22:role.get(34,-1),
 		25:role.get(24,0),30:role.get(11,0),35:role.get(6,0),38:role.get(8,0),
@@ -283,6 +330,9 @@ func details(row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 	faction.text = school.get("Name","")
 	faction.add_theme_color_override("font_color",RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
 	heading.add_child(faction)
+	if kit:
+		for text in [label,faction]:
+			letter(text)
 	var bar := HBoxContainer.new()
 	commands.add_child(bar)
 	var relations := HBoxContainer.new()
@@ -300,6 +350,8 @@ func details(row:Dictionary,portraits:Dictionary={},textures:Dictionary={}):
 		var guild := Label.new()
 		guild.text = row[36] if row.get(36) else ""
 		heading.add_child(guild)
+		if kit:
+			letter(guild)
 		action(bar,"Mật","private",row)
 		action(bar,"Vị trí","location",row)
 		action(relations,"Chặn","block",row)
@@ -331,6 +383,8 @@ func receive(code:int,row:Dictionary,portraits:Dictionary={},textures:Dictionary
 				var player = preload("browse_row.gd").new()
 				var school:Dictionary = factions.get(str(item.get(5,0)),{})
 				player.display(item,school,RankRow.COLORS.get(int(school.get("Elemental",0)),Color.WHITE))
+				if kit:
+					player.dress(kit)
 				player.button_group = group
 				player.toggled.connect(pick_player.bind(item,portraits,textures))
 				results.add_child(player)

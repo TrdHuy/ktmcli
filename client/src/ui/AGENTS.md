@@ -41,6 +41,7 @@ Không cần port nào.
   `dress()` chỉ thay hình, font, màu; không đổi chỗ hay cỡ của nút, ô và vùng cuộn. Hộp có khung gỗ và biển tiêu đề dùng
   `kit.dialog()` với `kit.headline()`, thanh cuộn dùng `kit.scrollbar()`. Bảng vẽ thẳng theo điểm hiện dùng `kit.sheet()` làm nền, bảng đo
   theo khung 2230x1080 dùng `kit.backdrop()`. Màu server gửi thì qua `kit.shade()` khi nằm trên giấy, `kit.lift()` khi nằm trên nền mực.
+- Bản Đồ và Phúc Lợi dựng từ prefab: hình thay theo tên sprite trong `skins`, chữ trong `inks`. Hình bản đồ, điểm và tên trên bản đồ giữ nguyên.
 - Chân dung và icon kỹ năng thay theo từng món, thiếu món nào thì món đó giữ hình cũ. `Kit.install()` ghi chân dung mới vào bảng
   `textures` theo đúng `SpriteName`, nên bảng nào cũng cứ tra `textures` như cũ. Icon kỹ năng và hiệu ứng chỉ lấy qua
   `Kit.skill(textures, ô)`, không tự cắt `skill_icons`. Mỗi icon chỉ giải nén khi có chỗ vẽ, 11 chân dung giải nén lúc mở.

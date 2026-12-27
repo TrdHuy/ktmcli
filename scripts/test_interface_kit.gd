@@ -33,6 +33,16 @@ const Auto = preload("res://src/ui/auto_panel.gd")
 const Choice = preload("res://src/ui/select_item.gd")
 const Tokens = preload("res://src/ui/tokens.gd")
 const TokenFrame = preload("res://src/ui/token_window.gd")
+const Agenda = preload("res://src/ui/agenda.gd")
+const Draw = preload("res://src/ui/prize_draw.gd")
+const People = preload("res://src/ui/people.gd")
+const Standings = preload("res://src/ui/standings.gd")
+const Prayer = preload("res://src/ui/prayer.gd")
+const MapFrame = preload("res://src/ui/map_window.gd")
+const WelfareFrame = preload("res://src/ui/welfare_window.gd")
+const Capture = preload("window_capture.gd")
+const MapPlan = preload("test_map_window.gd")
+const Fixture = preload("prefab_fixture.gd")
 const Store_ = preload("res://src/game/shop.gd")
 const VIETNAMESE := "aăâbcdđeêghiklmnoôơpqrstuưvxyàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ0123456789.,:;!?%()[]+-/"
 const RolePlan = preload("test_role_window.gd")
@@ -41,6 +51,8 @@ const TokenPlan = preload("test_token_window.gd")
 const MARKET := {"thương khố":Warehouse.ART,"giao dịch":Trade.ART,"bày bán":Stalls.ART,"đặt giá":Stalls.ART,"tiệm mua":Shop.ART,"hộp mua":Shop.ART,
 	"tiệm bán":Shop.ART,"luyện hóa":LevelUp.ART,"thiết lập":Settings.ART,"tự đánh":Auto.ART,"ô nhanh":Choice.ART,"kỳ trân các":TokenFrame.ART,
 	"gói nạp":TokenFrame.ART,"hộp mua đồng":TokenFrame.ART+Tokens.ART}
+const EVENTS := {"hoạt động":Agenda.ART,"quay sò":Draw.ART,"xếp hạng":People.ART,"tìm người":People.ART,"người chơi":People.ART,"vị trí":People.ART,
+	"xếp hạng sự kiện":Standings.ART,"chúc phúc":Prayer.ART,"bản đồ":MapFrame.ART,"thế giới":MapFrame.ART,"lãnh thổ":MapFrame.ART}
 var base := OS.get_temp_dir()+"/ktm-interface-kit-%d"%OS.get_process_id()
 var failures := 0
 
@@ -495,7 +507,7 @@ func check_replacements():
 # Đủ mọi món các bảng nhân vật, kỹ năng và rèn đúc cần, trừ món missing.
 func whole(missing:="") -> Dictionary:
 	var groups := {}
-	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+MARKET.values().reduce(func(all,part): return all+part,[]):
+	for key in Role.ART+Points.ART+Picker.ART+Tree_.ART+Hotkeys.ART+Crafting.ART+Crystals.ART+Signet.ART+(MARKET.values()+EVENTS.values()).reduce(func(all,part): return all+part,[])+WelfareFrame.ART:
 		if key!=missing:
 			groups.get_or_add(key.get_slice("/",0),{})[key.get_slice("/",1)] = true
 	var paths := {"font":pack("font",letters())}
@@ -650,6 +662,101 @@ func check_market():
 		for row in await market(whole(piece)):
 			check(row[1]!=(piece in MARKET[row[0]]),"%s: thiếu %s"%[row[0],piece])
 
+# Như market() cho hoạt động, xếp hạng, Chúc Phúc, Bản Đồ và Phúc Lợi. Phúc Lợi cần bố cục thật của prefab nên máy không có gói thì bỏ qua.
+func events(kit:Dictionary) -> Array:
+	var ui = preload("res://src/ui/view.gd").new()
+	root.add_child(ui)
+	var plans := MapPlan.new()
+	var gifts := Fixture.real("welfare")
+	ui.open({},{"local_map":plans.plan(),"welfare":gifts},kit)
+	ui.startup.hide()
+	ui.cover.hide()
+	ui.show_session({"phase":"playing","role":9,"enabled":true,"name":"Sample"})
+	ui.hud.hide()
+	ui.layout(Vector2(root.size))
+	var found := []
+	var note := func(name:String,node:Control,used:bool):
+		for i in 3:
+			await process_frame
+		found.append([name,used,areas(node)])
+	var goods := range(3).map(func(i): return {"id":i+1,"name":"Món","count":2,"source":{2:i+1}})
+	ui.agenda.show_day({"day":6,"level":50,"entries":range(8).map(func(i): return {"id":i,"map":1,"npc":2,"name":"Chiến Trường Tống Kim","time":"20:00","level":40+5*i,"state":i%4,"rewards":goods})})
+	await note.call("hoạt động",ui.agenda.panel,ui.agenda.kit!=null)
+	ui.agenda.panel.hide()
+	var prizes := range(28).map(func(i): return {"id":i+1,"name":"Món","count":1,"qty":5,"effect":i%8-1,"color":Color.YELLOW,"source":{2:i+1}})
+	ui.draw_panel.display({"rows":prizes,"index":3,"running":false,"begin":true,"claim":true,"choices":true,"history":prizes.slice(0,3)},true)
+	await note.call("quay sò",ui.draw_panel,ui.draw_panel.kit!=null)
+	ui.draw_panel.hide()
+	ui.people.factions = {"1":{"Name":"Thiếu Lâm","Elemental":1},"2":{"Name":"Cái Bang","Elemental":4}}
+	ui.people.choose("rank",{})
+	ui.people.show_ranking({1:range(11).map(func(i): return {8:i+1,3:"Tên Dài Nhất Có Thể",6:150,4:1+i%2,7:2147483647}),2:0,3:97})
+	ui.people.ranks.select(-1)
+	await note.call("xếp hạng",ui.people.panel,ui.people.kit!=null)
+	ui.people.panel.hide()
+	ui.people.choose("search",{})
+	var players := range(4).map(func(i): return {2:i+50,3:"Tên Dài Nhất Có Thể",5:1+i%2,7:99,22:-1,36:"Thiên Hạ"})
+	ui.people.receive(50065,{1:players})
+	await note.call("tìm người",ui.people.panel,ui.people.kit!=null)
+	ui.people.details(players[1])
+	await note.call("người chơi",ui.people.panel,ui.people.kit!=null)
+	ui.people.names = {"6":{"Name":"Phượng Tường"}}
+	ui.people.receive(50066,players[1].merged({8:20,9:30,24:6,39:"Gia"}))
+	await note.call("vị trí",ui.people.panel,ui.people.kit!=null)
+	ui.people.panel.hide()
+	ui.board.chart.receive(50064,{1:range(9).map(func(i): return {1:i+1,2:"Tên Dài Nhất Có Thể",3:99,4:1,5:2,6:3400,7:5,8:"Tống"}),2:1,3:2})
+	await note.call("xếp hạng sự kiện",ui.board.chart,ui.board.chart.kit!=null)
+	ui.board.chart.reset()
+	ui.prayer.display({"action":0,"left":2,"start":true,"claim":true},{"history":"<color=#29b4ff>Thủy</color>","word":"Lời giải. ".repeat(9),"thing":"Việc","buffs":"Phúc","awards":[]})   # ô thưởng trôi theo độ dài lời giải
+	for index in 5:                                          # kim phải chỉ vào giữa hình đang sáng
+		ui.prayer.point(index*72+36,index+1)
+		if ui.prayer.kit:
+			var toward:Vector2 = ui.prayer.signs[index].position+ui.prayer.signs[index].size/2-ui.prayer.CENTER
+			check(absf(angle_difference(toward.angle()+PI/2,deg_to_rad(ui.prayer.arrow.rotation_degrees)))<0.01,"kim chúc phúc lệch ô %d"%index)
+	await note.call("chúc phúc",ui.prayer.panel,ui.prayer.kit!=null)
+	ui.prayer.panel.hide()
+	plans.start(ui.local_map)
+	ui.local_map.quick.column.get_child(0).button_pressed = true
+	await note.call("bản đồ",ui.local_map,ui.local_map.window.kit!=null)
+	ui.local_map.choose_tab(1)
+	ui.local_map.show_world(ui.local_map.revision,plans.atlas(),{"all":plans.art(600,600)})
+	await note.call("thế giới",ui.local_map,ui.local_map.window.kit!=null)
+	ui.local_map.choose_tab(2)
+	ui.local_map.world_map.populate([{1:1,2:"Thiên Hạ",3:1,4:"#ffe050",5:1,6:5}])
+	ui.local_map.world_map.select_at(ui.local_map.world_map.project(Vector2(600,600)))
+	await note.call("lãnh thổ",ui.local_map,ui.local_map.window.kit!=null)
+	ui.local_map.dismiss()
+	plans.free()
+	if gifts:
+		var driver := preload("res://src/infra/network/welfare_tabs.gd").new()
+		var data := Capture.welfare_packets([37,37,37,37,37,37,37,37])
+		var sheets := {"recharge":ImageTexture.create_from_image(solid(Color.WHITE,Vector2i(1024,1000)))}   # chưa có tấm hình này thì mục nạp cũ thiếu biểu ngữ
+		ui.welfare.open_window(false,sheets)
+		for code in data:
+			ui.welfare.choose(code)
+			driver.request({"action":"open","kind":code},9)
+			driver.receive(code,Capture.Proto.encode(data[code][0],data[code][1]),12,[],100)
+			ui.welfare.receive(driver.snapshot(100),{"37":{"Name":"Food"}},{},sheets)
+			await note.call("phúc lợi %d"%code,ui.welfare.panel,ui.welfare.window.kit!=null)
+		ui.welfare.choose(637)
+		for activity in ui.welfare.bonus_pages:
+			ui.welfare.open_bonus(activity)
+			await note.call("mục nạp %d"%activity,ui.welfare.panel,ui.welfare.window.kit!=null)
+	ui.free()
+	return found
+
+func check_events():
+	for extent in [Vector2i(1280,800),Vector2i(1600,720)]:
+		root.size = extent
+		var before := await events({})
+		var after := await events(whole())
+		check(before.map(func(row): return row[0]).slice(0,EVENTS.size())==EVENTS.keys(),"thiếu bảng: %s"%[before.map(func(row): return row[0])])
+		for i in before.size():
+			check(not before[i][1] and after[i][1],"%s: chưa đổi sang bộ hình"%before[i][0])
+			check(before[i][2]==after[i][2] and before[i][2].size()>1,"%s: vùng bấm đổi %s"%[before[i][0],after[i][2].filter(func(area): return area not in before[i][2])])
+	for piece in ["chung/dong_ds","hoat-dong/hang_1","hoat-dong/banh_xe","hoat-dong/bd_di_bo","hoat-dong/phao_hoa","hoat-dong/bieu_ngu","chung/tab_ngang"]:
+		for row in await events(whole(piece)):
+			check(row[1]!=(piece in EVENTS.get(row[0],WelfareFrame.ART)),"%s: thiếu %s"%[row[0],piece])
+
 # Màn chính: gói giả có đủ món, bớt một món missing.
 func main_art(missing:="") -> Dictionary:
 	var view = preload("res://src/ui/view.gd").new()
@@ -768,6 +875,7 @@ func run():
 	check_replacements()
 	await check_windows()
 	await check_market()
+	await check_events()
 	await check_main_screen()
 	check_gauge()
 	check_colors()

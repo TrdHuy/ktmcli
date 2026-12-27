@@ -673,7 +673,7 @@ const HudDress = preload("hud_dress.gd")
 func dress(kit:Kit):
 	bag.dress(kit)
 	for window in [profile.picker,skill_tree,hotkeys,crafting,crystals,enhance,signet,level_up,warehouse,trade,stalls,shop,settings,
-			auto_panel,quick_items.picker]:
+			auto_panel,quick_items.picker,agenda,draw_panel,people,board.chart,prayer]:
 		window.dress(kit)
 	message_box.kit = kit
 	for window in [dialogue,item_details,client_dialog.frame,offline,revival,notifications,rewards]:
@@ -689,13 +689,13 @@ func open(textures:Dictionary,panels:={},art:={},skills:={}):
 	HudDress.apply(self,kit,textures)
 	caption.dress(kit)
 	profile.dress(panels.get("role_info",{}),panels.get("role_points",{}),kit)
-	local_map.dress(panels.get("local_map",{}))
+	local_map.dress(panels.get("local_map",{}),kit)
 	tokens.dress(panels.get("token_shop",{}),kit)
 	book.dress(panels.get("quest_book",{}))
 	mail.dress(panels.get("mail_box",{}))
 	friends.dress(panels.get("friend_box",{}))
 	chat.dress(panels.get("chat_box",{}))
-	welfare.dress(panels.get("welfare",{}))
+	welfare.dress(panels.get("welfare",{}),kit)
 	cover.textures = textures
 	offline.decorate(textures.get("disconnect"))
 	form.decorate(textures.get("login_controls"))
